@@ -25,8 +25,7 @@
   - 옛 낱말 `kind` 를 막는 범위(`NamingWords.json` 의 `_scopedWords`)를 `Scripts` · `cmake` · `Tools` 와 문자열로 넓힐지 정한다(지금은 `Source` · `Test` 식별자만 본다). 그대로 두는 것: 일반 영어 "other kind" 5 곳(`AnimationSet.cpp` · `AnimationGraphAsset.cpp` · `XMLSerializer.cpp` · `RHIDrawDiagnostics.cpp` · `IRHIDevice.cpp`)과 외부 철자(VS Code API · clangd AST · LSP · `.vscode/tasks.json` · libclang) — `reports/w-kind.md` 남긴 것 2 ~ 4.
   - Mode 로 볼 수 있는데 Type 인 열거(`ServiceStoreJobType` · `SceneLoadType` · `AsyncIOBackendType` · `TickPrerequisiteType` · `UIGridTrackType`, 중첩 `Type` 둘)와 `ComputeShaderParameters.h` 의 비형식 템플릿 인자 이름 `Type` 을 정한다.
   - `acquire*` 90 개의 동사를 가르고(naming-contracts 에 안내를 더한다) 금지 동사 9 개를 고친다.
-  - `fn…` 매개변수 31 개 · `…List` / `…Array` 110 개와 `fieldList` · `optionList` 36 개 · `gv_` 접두어 · `PROPERTY( Name = "_arrUntilMs" )` 한 곳을 고친다.
-  - 범위 밖에 남은 옛 습관을 고친다: `Scripts` 파이썬의 지역 이름 · Tools 의 JS · 생성 코드가 내는 `s_arr…` · `kArr…`.
+  - 복수 이름이 같은 범위의 다른 이름과 겹쳐 `…List` · `…Array` 로 둔 12 개의 이름을 정한다(`reports/w-names2.md` 남긴 것 1): `_processList` · `_functionList` · `_boneList`(`RigDebugViewModel`) · `_shadowTileViewList` · `_skinResultOffsetList` · `_pPrimitiveList` · `_roomRuleList` · `_objectViewList` · `_creatureViewList` · `_tagList`(`ProjectileDef`) · `kGateInputArray` · `kValueArray`.
   - 이름 계약(`NamingContractsBaseline` — try-out · mutable-query · failing-require, 목록 `reports/w-baseline-naming-contracts.tsv`)을 0 으로 줄인다. `DevMacrosBaseline`(허용 꼴 등록부) · `HeaderIncludeLimitsBaseline`(상한 표)은 줄이는 대상이 아니다. `NetFlowLog.cpp` 를 Dev 모듈로 옮길지 본다.
 - 테스트 형식 이름에 남은 `Probe`(`ScopeProbeSubsystem` · `InstanceStateProbeSubsystem` · `CompanionSenseProbeComponent` 와 그 지역 변수 `probe`)를 `Fixture` · `TestState` 류로 바꿀지 정하고, 주석 · 문장 속의 줄임말 `FQN` 을 풀어 쓴다(`reports/w-anon.md` 남긴 것 5).
 - `NamingCpp.md` 의 상수 규칙 근거 "구글 `kName`" 을 게임 업계 기준으로 다시 정한다.
@@ -82,14 +81,14 @@
 
 ## 5. 렌더 · 검증 · 도구
 
-- 비동기 컴퓨트 포크 · 조인 비용(147 ~ 335 us/프레임)을 줄인다 — `-gv_asyncCompute=0/1` 을 맞대어 재고, 일이 작은 프레임은 그래픽스 큐에서 돌리는지 본다.
+- 비동기 컴퓨트 포크 · 조인 비용(147 ~ 335 us/프레임)을 줄인다 — `-g_asyncCompute=0/1` 을 맞대어 재고, 일이 작은 프레임은 그래픽스 큐에서 돌리는지 본다.
 - 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
 - 전체 검증을 20 분 안으로 줄인다(어림은 `reports/testspeed2.md` 1 절):
   - 게임 인스턴스가 설 때마다 다시 하는 남은 일을 줄인다: `localizationAndInputMap` 150 ms · `audioAndCharacterData` 123 ms(지난 측정 — gamesettings · 로딩 팁을 뺀 뒤 다시 잰다), 오디오의 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`).
   - 프로세스마다 한 번씩 도는 내비메시 굽기(146 ~ 235 ms)를 줄인다. 구운 타일 캐시(`NavMeshBakeCacheSubsystem`)는 항목을 비우지 않는다: 런타임에 씬을 지어 내는 게임이 생기면 바이트 상한을 두고, 캐시 통계에 항목 수를 올린다.
   - 혼자 도는 항목(`RUN_SERIAL`)의 남은 4 곳을 줄인다: `close_window`(전경 · 커서) · `play_reload`(빌드 트리의 모듈을 다시 짓는다) · `device_lost` · `device_recreate`(`RemoveDevice` 가 다른 프로세스에 닿지 않는다는 근거를 공식 문서에서 찾지 못했다).
 - 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기). 긴 시나리오부터(`hub_portals` 가 전체의 8%, 상위 50 개가 39%).
-- `gv_timeScale` 을 직접 거는 시나리오 4 곳을 옮긴다: `character_surface` 는 골든 `rain` · `snow` 를 다시 기록하며, `auto_exposure` 는 그린 대기에 배율을 거는 기능을 실행기에 낸 뒤.
+- `g_timeScale` 을 직접 거는 시나리오 4 곳을 옮긴다: `character_surface` 는 골든 `rain` · `snow` 를 다시 기록하며, `auto_exposure` 는 그린 대기에 배율을 거는 기능을 실행기에 낸 뒤.
 - OpenGL 시작 멈춤의 원인을 멈춘 자식의 스택으로 가린다(프로그램 읽기 · 재컴파일 안내는 아니다).
 - 1 배속과 8 배속의 판정을 대조한다.
 - 시험 틀 · 시나리오를 개편한다(시간 · 흔들림 · 중복, 층 나누기, 빠지는 단언 0).
@@ -147,7 +146,7 @@
 - 컴퓨트 후보를 옮기고 잰다: 먼 캐릭터 애니메이션 평가 · 인스턴스 LOD 고르기.
 - Vulkan `GPU.DepthPrepass` 가 DX12 보다 느린 원인을 가린다.
 - 캐릭터 8000 을 재고 팔레트 · 스키닝 · 화면 밖 그림자를 줄인다. 래그돌 다시 세우기 시나리오를 만든다.
-- `gv_cloudFarBake` 기본값을 정한다.
+- `g_cloudFarBake` 기본값을 정한다.
 - NoChecks 빌드에서 `ContainerBenchTest` 로 vector · small_vector 복사를 잰다.
 - `FileWriteTarget::open` 과 `allowWrite` 의 비용을 잰다.
 - `load/characters` 로 RHI 검증 겹 비용을 잰다.
@@ -181,6 +180,7 @@
 - Engine · Core 밖의 열거 줄 표(`w-switch5`)를 본다(`reports/w-switch5.md`): 리플렉션 생성(끝 표식 `Count` 를 더한 `ENUM()` 열거와 새 `ENUMERATOR( Text )` — `DispatchRadioEvent` · `ServiceSanctionType`, 지운 `HousingLayout::EditType`)이 처음 돈다, 제재 조회 글이 `mute=` · `match=` 에서 `chat_mute=` · `match_ban=` 으로 바뀌었다(저장소 안에서 옛 글을 읽는 곳 0 — 저장소 밖 운영 도구가 읽으면 맞춘다). 먼저 볼 단위 테스트: 상호작용 세션 · 몬스터 전투 · 코스터 트랙 · UI 미리보기 슬롯 끌기 · 집 꾸미기 되돌리기 · 지형 브러시 · 지역 볼륨 · 블랙보드 저장 · 원장 키와 감사 · 영수증 · 로컬 저장 · 예약 일정 · 보스 레이드.
 - 그다음 열거 21 개의 줄 표(`w-switch6`)를 본다(`reports/w-switch6.md`): 리플렉션 생성(`Count` 를 더한 열거)이 처음 돈다. 동작이 달라진 곳 — 크기 0 인 나누기 모디파이어를 스택 2 이상 걸면 `-base` 대신 `base`(`EvaluatedModifier::applyToBase`), 종류가 `Count` 이상인 라인 배틀 명령 본문은 거절. 시나리오의 전역 변수 감시 비교(`Expect` · `WaitUntil`)는 9 칸 목록에서 나온다. 먼저 볼 단위 테스트: 능력 이펙트 · 외형 꾸미기 저장과 공유 코드 · 전역 변수 감시 · 자동화 비교 · 일정 · 카메라 포털 연결 · 보스 레이드 · 농장 · 서바이벌 호러 · 라인 배틀 · 하우징 · 허브 카드 · 모디파이어 스택 문서와 GPU 싣기 · 프로퍼티 모양 손잡이 · 타일맵 칠하기 · 번역 진행 · 버전 관리 · 에디터 단추.
 - 칸 이름 · 지역 id · 속성 이름 겹침(`w-localid2`)을 본다(`reports/w-localid2.md`): 리플렉션 생성 전체(파서가 한 형식 안의 속성 이름 겹침을 모두 거절한다 — 남은 겹침이 있으면 여기서 멈춘다)와 기동 로그의 `Reflection.PropertySharesDataName` 0 건, 파서 픽스처 `PropertyMemberKeyTwice.h`, 단위 테스트 `ReflectionTypeInfoTest.DerivedPropertySharingBaseAttributeNameIsReported` · `SceneAssemblyTest`(새 케이스 3 개 — `InstanceMemberPartsAreComparedWithTheInnerScene` 는 저장한 것을 다시 읽는 확인까지) · `PrefabOverridesTest` · `ObjectStateSerializerTest` · `BodyDataEditTest` · `PackEntryIDPropertiesTest` · `StreamingHLODCookTest`, 되돌리기 · 붙여 넣기 · 플레이 복원(스냅숏과 클립보드에 덮어쓰기 원문 칸이 늘었다), 로드봇 시나리오 읽기.
+- 목록 · 호출체 · 전역 변수 개명(`w-names2`)을 본다(`reports/w-names2.md`): **린트보다 생성 단계가 먼저다** — `build/Cache/AssetReferenceFields.generated.json` 의 키가 `fields` · `writeTargetFields` 로 바뀌어 낡은 표로는 린트가 `Config` 오류를 낸다. 생성 코드의 새 이름(`s_layoutFields` · `s_replicatedFields` · `s_layoutDependencies` · `kEnumTexts`)의 컴파일과 파서 통합 테스트, 전역 변수를 인자로 받는 시나리오(`-g_이름=값`), VS Code 확장 통합 테스트. 개인 `.vscode` 의 `launchArgs.json` 에 남은 옛 접두어 인자는 다시 고른다.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

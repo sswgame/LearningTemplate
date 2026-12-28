@@ -72,7 +72,7 @@ SW_TEST_CASE( StatBlockTest, RepeatedNameFailsReadCheck )
 {
     const TypeInfo* const pType = StatBlock::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const PropertyInfo* const pList = pType->findProperty( hashed_string( "_valueList" ) );
+    const PropertyInfo* const pList = pType->findProperty( hashed_string( "_values" ) );
     SW_REQUIRE_NOT_NULL( pList );
 
     StatBlock cost;

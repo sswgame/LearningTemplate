@@ -191,7 +191,7 @@ namespace sw
     using AnimationBoolParameter    = AnimationParameterKey<AnimationParameterType::Bool>;
     using AnimationTriggerParameter = AnimationParameterKey<AnimationParameterType::Trigger>;
 
-    /** @brief 상태 기계 파라미터 하나(이름 · 종류 · 값)입니다. 그래프의 선언(`AnimationGraphAsset::_parameterList`)에서는 값이 기본값입니다. */
+    /** @brief 상태 기계 파라미터 하나(이름 · 종류 · 값)입니다. 그래프의 선언(`AnimationGraphAsset::_parameters`)에서는 값이 기본값입니다. */
     REFLECT()
     struct SW_API AnimationParameterEntry
     {
@@ -229,7 +229,7 @@ namespace sw
         /** @brief 값을 모두 선언의 기본값으로 되돌립니다(풀 반환). 선언은 남습니다. */
         void resetToDefaults()
         {
-            _entryList = _declaredList;
+            _entries = _declaredList;
             _pendingByNames.clear(); // 앞 생에서 선언 전에 쓴 값이 다음 생으로 넘어가지 않게
         }
 
@@ -253,7 +253,7 @@ namespace sw
          */
         [[nodiscard]] bool setNumberByName( const hashed_string& name, float32 value );
         /** @brief 선언한 키 목록입니다(값은 지금 값). 디버거가 읽는다. */
-        const vector<AnimationParameterEntry>& getEntries() const { return _entryList; }
+        const vector<AnimationParameterEntry>& getEntries() const { return _entries; }
 
     private:
         optional<uint32>         findIndex( NameHash hash, AnimationParameterType type ) const;
@@ -263,7 +263,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<AnimationParameterEntry> _entryList; ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
+        vector<AnimationParameterEntry> _entries; ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
         PROPERTY( Transient )
         vector<AnimationParameterEntry> _declaredList; ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
         PROPERTY( Transient )

@@ -64,7 +64,7 @@ namespace sw::editor
     } // namespace
 
     // 미리보기 씬 · 렌더러 수를 세는 시나리오는 앞 단계가 남긴 폴더의 카드가 씬 하나를 더하지 않게 끈다.
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_editorRenderedThumbnails, true, "콘텐츠 브라우저가 머티리얼 · 메시 · 프리팹을 렌더해 썸네일로 쓴다 (끄면 이미지 미리보기 · 종류 그림만)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, g_editorRenderedThumbnails, true, "콘텐츠 브라우저가 머티리얼 · 메시 · 프리팹을 렌더해 썸네일로 쓴다 (끄면 이미지 미리보기 · 종류 그림만)" );
 
     EditorRenderedThumbnailCache::EditorRenderedThumbnailCache()
         : _viewport{}
@@ -154,7 +154,7 @@ namespace sw::editor
 
     void* EditorRenderedThumbnailCache::findTexture( string_view assetID, EditorThumbnailSubject subject )
     {
-        const bool bRendered = gv_editorRenderedThumbnails && subject != EditorThumbnailSubject::None;
+        const bool bRendered = g_editorRenderedThumbnails && subject != EditorThumbnailSubject::None;
         if ( assetID.empty() || bRendered == false )
             return nullptr;
         Entry* pEntry = _entryMap.findVisible( assetID );

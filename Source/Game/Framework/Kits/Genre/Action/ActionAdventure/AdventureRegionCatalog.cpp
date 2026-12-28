@@ -77,7 +77,7 @@ namespace sw
                 }
                 bool readCell( const XMLNode& node, ValidationContext& context )
                 {
-                    return GameDataXML::readInto( node, context, _region._cellList ) && validateInside( _region, _region._cellList.back()._position, "cell", context );
+                    return GameDataXML::readInto( node, context, _region._cells ) && validateInside( _region, _region._cells.back()._position, "cell", context );
                 }
             };
         };

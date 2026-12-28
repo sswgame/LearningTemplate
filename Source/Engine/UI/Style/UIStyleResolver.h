@@ -60,8 +60,8 @@ namespace sw
 
     private:
         vector<shared_ptr<const UIStyleSheetAsset>> _sheets;
-        vector<RuleRef>                             _ruleList; ///< 적용 순서입니다(특정도 오름차순, 순서 오름차순).
-        vector<Entry>                               _entryList;
+        vector<RuleRef>                             _rules; ///< 적용 순서입니다(특정도 오름차순, 순서 오름차순).
+        vector<Entry>                               _entries;
         unordered_map<uint64, vector<uint32>>       _hashToEntry;
         vector<uint32>                              _matchScratchList;
     };

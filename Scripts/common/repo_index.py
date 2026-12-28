@@ -46,19 +46,19 @@ from common.project_paths import collect_folders
 @functools.cache
 def read_index_keys(project_root: Path) -> dict[str, str]:
     """인덱스(스테이지)의 경로 → 블롭 id(`ls-files -s`, 작업 트리를 걷지 않는다)."""
-    map_key: dict[str, str] = {}
+    key_map: dict[str, str] = {}
     for entry in list_hook_repository_paths(["ls-files", "-s"], cwd=project_root):
         head, _, path = entry.partition("\t")
-        map_key[path] = head.split()[1]
-    return map_key
+        key_map[path] = head.split()[1]
+    return key_map
 
 
 @dataclass(frozen=True)
 class CheckoutChanges:
     """작업 트리가 인덱스와 어떻게 다른가 — 저장소 목록 · 색인 키(`repo_index`) · 부분 스테이지 검사가 함께 쓴다."""
-    set_changed: frozenset[str]     # 작업 트리가 인덱스와 다른 파일(지운 것 포함)
-    set_deleted: frozenset[str]     # 인덱스에 있고 작업 트리에서 지운 파일
-    set_untracked: frozenset[str]   # 무시되지 않은 새 파일
+    changed_set: frozenset[str]     # 작업 트리가 인덱스와 다른 파일(지운 것 포함)
+    deleted_set: frozenset[str]     # 인덱스에 있고 작업 트리에서 지운 파일
+    untracked_set: frozenset[str]   # 무시되지 않은 새 파일
 
 
 @functools.cache
@@ -67,25 +67,25 @@ def read_checkout_changes(project_root: Path) -> CheckoutChanges:
     작업 트리를 `status` 한 번으로 걷는다. 따로 묻던 넷(ls-files --deleted · --others 두 번 · diff)은 작업 트리를 여러 번 걸어 커밋 훅 하나에 약 0.6 초였다.
     `--no-optional-locks` 는 status 가 인덱스를 고쳐 쓰지 않게 한다(커밋 중인 인덱스).
     """
-    set_changed: set[str] = set()
-    set_deleted: set[str] = set()
-    set_untracked: set[str] = set()
+    changed_set: set[str] = set()
+    deleted_set: set[str] = set()
+    untracked_set: set[str] = set()
     for entry in list_hook_repository_paths(["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--no-renames"], cwd=project_root):
         code, path = entry[:2], entry[3:]   # `XY 경로` — Y 는 작업 트리 쪽
         if code == "??":
-            set_untracked.add(path)
+            untracked_set.add(path)
         elif code[1] != " ":
-            set_changed.add(path)
+            changed_set.add(path)
             if code[1] == "D":
-                set_deleted.add(path)
-    return CheckoutChanges(frozenset(set_changed), frozenset(set_deleted), frozenset(set_untracked))
+                deleted_set.add(path)
+    return CheckoutChanges(frozenset(changed_set), frozenset(deleted_set), frozenset(untracked_set))
 
 
 @functools.cache
 def list_repo_files(project_root: Path) -> tuple[str, ...]:
     """git 이 아는 저장소 파일(추적 + 무시되지 않은 새 파일, 작업 트리에서 지운 것은 뺀다) — 저장소 기준 posix 경로, 정렬."""
     state = read_checkout_changes(project_root)
-    return tuple(sorted((read_index_keys(project_root).keys() - state.set_deleted) | state.set_untracked))
+    return tuple(sorted((read_index_keys(project_root).keys() - state.deleted_set) | state.untracked_set))
 
 
 @functools.cache
@@ -106,24 +106,24 @@ def is_under(relative: str, roots: Sequence[str]) -> bool:
 
 @dataclass(frozen=True)
 class LintScope:
-    list_file: tuple[str, ...]      # 볼 파일(있는 것), 저장소 기준 posix 경로
-    list_removed: tuple[str, ...]   # 이 커밋이 지우는 파일 — 역참조 규칙이 본다
+    file_list: tuple[str, ...]      # 볼 파일(있는 것), 저장소 기준 posix 경로
+    removed_list: tuple[str, ...]   # 이 커밋이 지우는 파일 — 역참조 규칙이 본다
     whole_repo: bool
     remembers: bool = True          # 거짓이면 판정 기억(`LintRule.remember`)을 쓰지 않는다 — 판정이 실제로 읽는 파일을 세는 `lint-shape`
 
     def select(self, roots: Sequence[str] = ("",), suffixes: Sequence[str] = (), skip_parts: Sequence[str] = ()) -> list[str]:
         """`roots`(저장소 기준 폴더, `""` 은 전체) 아래, 접미사가 `suffixes`(비우면 모두)이고 `skip_parts` 마디가 없는 파일."""
         tuple_suffix = tuple(suffixes)
-        return [path for path in self.list_file
+        return [path for path in self.file_list
                 if is_under(path, roots) and (not tuple_suffix or path.endswith(tuple_suffix))
                 and not (skip_parts and any(part in skip_parts for part in path.split("/")))]
 
     def touches(self, roots: Sequence[str], suffixes: Sequence[str] = (), files: Iterable[str] = ()) -> bool:
         """(`roots` 는 늘 적는다 — 기본이 저장소 전체이던 때 `files` 만 준 물음이 언제나 참이라, 커밋마다 저장소 전체에 clang-format 을 돌렸다.) 더하거나 고치거나 지운 파일 가운데 `roots` · `suffixes` 에 들거나 `files` 인 것이 있는가 — 색인 규칙이 돌지 정한다."""
         tuple_suffix = tuple(suffixes)
-        set_file = set(files)
-        return any(path in set_file or (is_under(path, roots) and (not tuple_suffix or path.endswith(tuple_suffix)))
-                   for path in (*self.list_file, *self.list_removed))
+        file_set = set(files)
+        return any(path in file_set or (is_under(path, roots) and (not tuple_suffix or path.endswith(tuple_suffix)))
+                   for path in (*self.file_list, *self.removed_list))
 
 
 def make_whole_scope(project_root: Path) -> LintScope:
@@ -132,8 +132,8 @@ def make_whole_scope(project_root: Path) -> LintScope:
 
 def make_changed_scope(project_root: Path) -> LintScope:
     """작업 트리가 HEAD 와 다른 파일과 새 파일 — `format` 의 기본 대상."""
-    set_changed = {*list_hook_repository_paths(["diff", "--name-only", "HEAD"], cwd=project_root), *list_hook_repository_paths(["ls-files", "--others", "--exclude-standard"], cwd=project_root)}
-    return LintScope(tuple(sorted(path for path in set_changed if (project_root / path).is_file())), (), False)
+    changed_set = {*list_hook_repository_paths(["diff", "--name-only", "HEAD"], cwd=project_root), *list_hook_repository_paths(["ls-files", "--others", "--exclude-standard"], cwd=project_root)}
+    return LintScope(tuple(sorted(path for path in changed_set if (project_root / path).is_file())), (), False)
 
 
 def _list_merge_parents(project_root: Path) -> list[str]:
@@ -147,37 +147,37 @@ def _list_merge_parents(project_root: Path) -> list[str]:
 
 def read_parent_texts(project_root: Path, relative: str) -> list[str | None]:
     """HEAD 와 (병합 중이면) 들여오는 커밋마다 @p relative 의 글 — 그 판에 없으면 None. 표의 어느 줄이 바뀌었는지 볼 때 쓴다."""
-    list_spec = [f"{revision}:{relative}" for revision in ["HEAD", *_list_merge_parents(project_root)]]
-    map_blob = read_blobs(project_root, list_spec)
-    return [None if map_blob[spec] is None else map_blob[spec].decode("utf-8") for spec in list_spec]
+    specs = [f"{revision}:{relative}" for revision in ["HEAD", *_list_merge_parents(project_root)]]
+    blob_map = read_blobs(project_root, specs)
+    return [None if blob_map[spec] is None else blob_map[spec].decode("utf-8") for spec in specs]
 
 
-def list_files_with_text(project_root: Path, set_text: set[str]) -> list[str]:
+def list_files_with_text(project_root: Path, text_set: set[str]) -> list[str]:
     """
-    저장소 파일(`list_repo_files`) 가운데 경로나 글에 @p set_text 의 하나가 든 것. 인덱스와 같은 파일은 `git grep --cached` 한 번으로 블롭을 훑고
+    저장소 파일(`list_repo_files`) 가운데 경로나 글에 @p text_set 의 하나가 든 것. 인덱스와 같은 파일은 `git grep --cached` 한 번으로 블롭을 훑고
     (갓 만든 워크트리에서 파일마다 여는 값을 치르지 않는다), 작업 트리가 다른 파일 · 새 파일만 읽는다.
     """
-    if not set_text:
+    if not text_set:
         return []
     state = read_checkout_changes(project_root)
-    set_dirty = state.set_changed | state.set_untracked
-    set_found: set[str] = set()
+    dirty_set = state.changed_set | state.untracked_set
+    found_set: set[str] = set()
     with tempfile.TemporaryDirectory() as folder:
         pattern_path = Path(folder) / "patterns.txt"
-        pattern_path.write_text("".join(f"{text}\n" for text in sorted(set_text)), encoding="utf-8")
+        pattern_path.write_text("".join(f"{text}\n" for text in sorted(text_set)), encoding="utf-8")
         result = run_git_in_hook_repository(["grep", "--cached", "-l", "-z", "-F", "-f", str(pattern_path)], cwd=project_root)
     if result.return_code not in (0, 1):   # 1 은 맞는 파일이 없다
         raise RuntimeError(f"git grep 실패: {result.stderr.strip()}")
-    set_found.update(path for path in result.stdout.split("\0") if path and path not in set_dirty)
+    found_set.update(path for path in result.stdout.split("\0") if path and path not in dirty_set)
     for path in list_repo_files(project_root):
-        if path in set_dirty:
+        if path in dirty_set:
             text = read_text(project_root / path, errors="replace")
-            if text is not None and any(item in text for item in set_text):
-                set_found.add(path)
-        if any(item in path for item in set_text):
-            set_found.add(path)
-    set_repo = set(list_repo_files(project_root))
-    return sorted(path for path in set_found if path in set_repo)
+            if text is not None and any(item in text for item in text_set):
+                found_set.add(path)
+        if any(item in path for item in text_set):
+            found_set.add(path)
+    repo_set = set(list_repo_files(project_root))
+    return sorted(path for path in found_set if path in repo_set)
 
 
 def make_staged_scope(project_root: Path) -> LintScope:
@@ -193,18 +193,18 @@ def make_staged_scope(project_root: Path) -> LintScope:
     for cached in (read_checkout_changes, read_index_keys, list_repo_files, list_repo_folders, get_repo_digest):
         cached.cache_clear()
     with concurrent.futures.ThreadPoolExecutor() as pool:
-        list_state = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
+        states = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
         future_changed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)
         future_removed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D"], cwd=project_root)
-        list_parent = _list_merge_parents(project_root)
-        list_changed, list_removed = future_changed.result(), future_removed.result()
-        for future in list_state:
+        parent_list = _list_merge_parents(project_root)
+        list_changed, removed_list = future_changed.result(), future_removed.result()
+        for future in states:
             future.result()   # 실패는 여기서 올린다
-    for parent in list_parent:
-        set_differ = set(list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", parent], cwd=project_root))
-        list_changed = [path for path in list_changed if path in set_differ]
-        list_removed = [path for path in list_removed if path in set_differ]
-    return LintScope(tuple(sorted(path for path in list_changed if (project_root / path).is_file())), tuple(sorted(list_removed)), False)
+    for parent in parent_list:
+        differ_set = set(list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", parent], cwd=project_root))
+        list_changed = [path for path in list_changed if path in differ_set]
+        removed_list = [path for path in removed_list if path in differ_set]
+    return LintScope(tuple(sorted(path for path in list_changed if (project_root / path).is_file())), tuple(sorted(removed_list)), False)
 
 
 def read_staged_renames(project_root: Path, scope: LintScope) -> dict[str, str]:
@@ -213,7 +213,7 @@ def read_staged_renames(project_root: Path, scope: LintScope) -> dict[str, str]:
     범위는 옮기기를 지우기 + 더하기로 담으므로(`make_staged_scope` 의 `--no-renames`) 지운 파일이 없으면 git 을 부르지 않는다. 기준선 규칙 셋이 커밋마다
     이름 바꾸기 찾기(`-M`)를 따로 띄워 규칙마다 0.3~0.5 초를 썼다.
     """
-    return _read_staged_renames(project_root) if scope.list_removed and not scope.whole_repo else {}
+    return _read_staged_renames(project_root) if scope.removed_list and not scope.whole_repo else {}
 
 
 @functools.cache
@@ -221,12 +221,12 @@ def _read_staged_renames(project_root: Path) -> dict[str, str]:
     result = run_git_in_hook_repository(["diff", "--cached", "--name-status", "-M"], cwd=project_root)
     if result.return_code != 0:
         raise RuntimeError(f"git diff --cached --name-status 실패: {result.stderr.strip()}")
-    map_old: dict[str, str] = {}
+    old_map: dict[str, str] = {}
     for line in result.stdout.splitlines():
         list_part = line.split("\t")
         if len(list_part) == 3 and list_part[0].startswith("R"):
-            map_old[list_part[2]] = list_part[1]
-    return map_old
+            old_map[list_part[2]] = list_part[1]
+    return old_map
 
 
 def list_staged_with_unstaged_changes(project_root: Path, scope: LintScope) -> list[str]:
@@ -235,15 +235,15 @@ def list_staged_with_unstaged_changes(project_root: Path, scope: LintScope) -> l
     판정된다 — 일부만 스테이지한 작업자의 커밋을 린트가 다른 상태로 본다. 인덱스 블롭을 읽게 바꾸는 대신 멈춘다(커밋 훅의 읽기 경로를 둘로 두지 않는다).
     `git commit -a` 의 임시 인덱스(`GIT_INDEX_FILE`)는 작업 폴더와 같아 빈 목록이다. 작업 트리 상태는 @p scope 를 만들 때(`make_staged_scope`) 읽은 것이다.
     """
-    set_unstaged = read_checkout_changes(project_root).set_changed
-    return [path for path in scope.list_file if path in set_unstaged]
+    unstaged_set = read_checkout_changes(project_root).changed_set
+    return [path for path in scope.file_list if path in unstaged_set]
 
 
-def make_file_scope(project_root: Path, list_file_argument: Iterable[str]) -> LintScope:
+def make_file_scope(project_root: Path, file_arguments: Iterable[str]) -> LintScope:
     """규칙 모듈의 `--files` · `--accept` — 절대 · 상대 경로를 저장소 기준으로 푼다(폴더는 그 아래 파일, 저장소 밖 · 없는 파일은 뺀다)."""
     resolved_root = project_root.resolve()
-    list_file: set[str] = set()
-    for item in list_file_argument:
+    file_list: set[str] = set()
+    for item in file_arguments:
         path = Path(item)
         path = (project_root / path if not path.is_absolute() and (project_root / path).exists() else path).resolve()
         try:
@@ -251,11 +251,11 @@ def make_file_scope(project_root: Path, list_file_argument: Iterable[str]) -> Li
         except ValueError:
             continue
         if path.is_file():
-            list_file.add(relative)
+            file_list.add(relative)
         elif path.is_dir():   # 기준선 `--accept <폴더>` — 그 아래 git 이 아는 파일
             prefix = "" if relative == "." else relative + "/"
-            list_file.update(file for file in list_repo_files(project_root) if file.startswith(prefix))
-    return LintScope(tuple(sorted(list_file)), (), False)
+            file_list.update(file for file in list_repo_files(project_root) if file.startswith(prefix))
+    return LintScope(tuple(sorted(file_list)), (), False)
 
 
 @functools.lru_cache(maxsize=4096)
@@ -290,14 +290,14 @@ def clear_read_cache() -> None:
     _read_cached_bytes.cache_clear()
 
 
-def read_texts(project_root: Path, list_relative: Iterable[str], errors: str = "strict") -> list[tuple[str, str]]:
+def read_texts(project_root: Path, relative_list: Iterable[str], errors: str = "strict") -> list[tuple[str, str]]:
     """(경로, 글) 목록. 못 읽는 파일(지웠거나 UTF-8 이 아니면 — `errors="strict"` 일 때)은 건너뛴다(규칙들이 저장소를 걸을 때와 같다)."""
-    list_source: list[tuple[str, str]] = []
-    for relative in list_relative:
+    source_list: list[tuple[str, str]] = []
+    for relative in relative_list:
         text = read_text(project_root / relative, errors)
         if text is not None:
-            list_source.append((relative, text))
-    return list_source
+            source_list.append((relative, text))
+    return source_list
 
 
 # ------------------------------------------------------------------------------
@@ -314,26 +314,26 @@ IMPORT_LINE = re.compile(r"^[ \t]*(?:from[ \t]+(\w[\w.]*)[ \t]+import[ \t]+(\([^
 
 def extract_imports(text: str) -> list[str]:
     """글 하나가 바로 import 하는 이름들 — `from a import b` 는 `a` 와 `a.b`(하위 모듈일 수 있다), `import a as x` 는 `a`."""
-    list_name: list[str] = []
+    name_list: list[str] = []
     for match in IMPORT_LINE.finditer(text):
         module, names, plain = match.groups()
         # 괄호 안 줄 주석을 지우고 쉼표로 나눈 뒤 `a as x` 의 앞 낱말만 쓴다.
         body = " ".join(line.split("#")[0] for line in (names or plain).strip("()").replace("\\", " ").splitlines())
-        list_alias = [part.split()[0] for part in body.split(",") if part.split()]
-        list_name.extend([module, *(f"{module}.{alias}" for alias in list_alias)] if module else list_alias)
-    return list_name
+        aliases = [part.split()[0] for part in body.split(",") if part.split()]
+        name_list.extend([module, *(f"{module}.{alias}" for alias in aliases)] if module else aliases)
+    return name_list
 
 
 def extract_imports_ast(text: str) -> list[str]:
     """`extract_imports` 의 기준 답 — 테스트만 쓴다."""
-    list_name: list[str] = []
+    name_list: list[str] = []
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            list_name.append(node.module)
-            list_name.extend(f"{node.module}.{alias.name}" for alias in node.names)
+            name_list.append(node.module)
+            name_list.extend(f"{node.module}.{alias.name}" for alias in node.names)
         elif isinstance(node, ast.Import):
-            list_name.extend(alias.name for alias in node.names)
-    return list_name
+            name_list.extend(alias.name for alias in node.names)
+    return name_list
 
 
 @functools.cache
@@ -347,25 +347,25 @@ def _list_direct_imports(module_name: str) -> tuple[str, ...] | None:
 
 
 @functools.cache
-def list_imported_module_files(module_name: str, set_leaf: frozenset[str] = frozenset()) -> tuple[str, ...]:
+def list_imported_module_files(module_name: str, leaf_set: frozenset[str] = frozenset()) -> tuple[str, ...]:
     """
     `moduleName`(`lint.rules.cpp_statements`)과 그것이 거쳐서라도 import 하는 Scripts 안 모듈의 파일(저장소 기준) — 손으로 적은 의존 목록은 낡는다.
-    @p set_leaf 의 모듈은 파일만 넣고 그 import 는 따라가지 않는다.
+    @p leaf_set 의 모듈은 파일만 넣고 그 import 는 따라가지 않는다.
     """
-    set_seen: set[str] = set()
-    list_pending = [module_name]
-    while list_pending:
-        name = list_pending.pop()
-        if name in set_seen:
+    seen_set: set[str] = set()
+    pending_list = [module_name]
+    while pending_list:
+        name = pending_list.pop()
+        if name in seen_set:
             continue
-        list_direct = _list_direct_imports(name)
-        if list_direct is None:
+        direct_list = _list_direct_imports(name)
+        if direct_list is None:
             continue   # 표준 · 외부 모듈
-        set_seen.add(name)
-        if name not in set_leaf:
-            list_pending.extend(list_direct)
+        seen_set.add(name)
+        if name not in leaf_set:
+            pending_list.extend(direct_list)
     return tuple(sorted(path.relative_to(SCRIPTS_DIR.parent).as_posix()
-                        for name in set_seen
+                        for name in seen_set
                         for path in (SCRIPTS_DIR / (name.replace(".", "/") + ".py"), SCRIPTS_DIR / name.replace(".", "/") / "__init__.py") if path.is_file()))
 
 
@@ -437,7 +437,7 @@ def get_index_keys(project_root: Path) -> dict[str, str]:
 def get_dirty_files(project_root: Path) -> frozenset[str]:
     """작업 트리가 인덱스와 다른 파일과 새 파일 — 이 파일만 내용을 읽어 키를 낸다."""
     state = read_checkout_changes(project_root)
-    return state.set_changed | state.set_untracked
+    return state.changed_set | state.untracked_set
 
 
 @functools.cache
@@ -465,36 +465,36 @@ def decode_text(data: bytes, errors: str) -> str | None:
         return None
 
 
-def _list_converted_files(project_root: Path, list_relative: list[str]) -> set[str]:
+def _list_converted_files(project_root: Path, relative_list: list[str]) -> set[str]:
     """체크아웃이 바이트를 바꾸는 파일(`filter` — Git LFS · `working-tree-encoding` · `eol=crlf`) — 블롭과 작업 트리 바이트가 다르다."""
-    request = "".join(f"{path}\0" for path in list_relative).encode("utf-8")
+    request = "".join(f"{path}\0" for path in relative_list).encode("utf-8")
     return_code, output, error_text = run_git_bytes(["check-attr", "--stdin", "-z", "filter", "working-tree-encoding", "eol"], cwd=project_root, input_bytes=request,
                                                     hook_repository=True)
     if return_code != 0:
         raise RuntimeError(f"git check-attr 실패: {error_text.strip()}")
-    list_field = output.decode("utf-8").split("\0")
-    return {list_field[index] for index in range(0, len(list_field) - 2, 3)
-            if (list_field[index + 2] == "crlf" if list_field[index + 1] == "eol" else list_field[index + 2] not in ("unspecified", "unset"))}
+    field_list = output.decode("utf-8").split("\0")
+    return {field_list[index] for index in range(0, len(field_list) - 2, 3)
+            if (field_list[index + 2] == "crlf" if field_list[index + 1] == "eol" else field_list[index + 2] not in ("unspecified", "unset"))}
 
 
-def read_index_blobs(project_root: Path, list_relative: list[str]) -> dict[str, bytes]:
+def read_index_blobs(project_root: Path, relative_list: list[str]) -> dict[str, bytes]:
     """
     인덱스 블롭의 바이트 — 작업 트리가 인덱스와 같은 파일이면 작업 트리 바이트와 같다(저장소가 `eol=lf`).
     체크아웃이 바이트를 바꾸는 파일(`_list_converted_files`)과 읽지 못한 경로는 빠진다. `git cat-file --batch` 한 프로세스가 팩에서 읽는다 — 갓 만든 워크트리는
     파일마다 처음 여는 데 약 24 ms(Windows 실시간 검사)가 들어 7,500 파일을 여는 데만 180 초였다.
     """
-    if not list_relative:
+    if not relative_list:
         return {}
-    set_converted = _list_converted_files(project_root, list_relative)
-    map_blob = read_blobs(project_root, [f":{path}" for path in list_relative if path not in set_converted])
-    return {spec[1:]: data for spec, data in map_blob.items() if data is not None}
+    converted_set = _list_converted_files(project_root, relative_list)
+    blob_map = read_blobs(project_root, [f":{path}" for path in relative_list if path not in converted_set])
+    return {spec[1:]: data for spec, data in blob_map.items() if data is not None}
 
 
-def _read_working_tree(project_root: Path, list_relative: list[str], errors: str) -> dict[str, str | None]:
+def _read_working_tree(project_root: Path, relative_list: list[str], errors: str) -> dict[str, str | None]:
     """작업 트리 글 — 인덱스와 같은 파일은 블롭(`read_index_blobs`)으로, 바뀐 · 새 파일만 연다. 못 읽는 파일은 None(규칙이 저장소를 걸을 때처럼 건너뛴다)."""
-    set_dirty = get_dirty_files(project_root)
-    map_data = read_index_blobs(project_root, [relative for relative in list_relative if relative not in set_dirty])
-    return {relative: decode_text(map_data[relative], errors) if relative in map_data else read_text(project_root / relative, errors) for relative in list_relative}
+    dirty_set = get_dirty_files(project_root)
+    data_map = read_index_blobs(project_root, [relative for relative in relative_list if relative not in dirty_set])
+    return {relative: decode_text(data_map[relative], errors) if relative in data_map else read_text(project_root / relative, errors) for relative in relative_list}
 
 
 @functools.cache
@@ -506,23 +506,23 @@ def digest_file(path: Path) -> bytes:
     return hashlib.sha1(path.read_bytes()).digest()
 
 
-def compute_version(list_version_file: Iterable[str]) -> str:
+def compute_version(version_files: Iterable[str]) -> str:
     """뽑는 법을 정하는 파일들의 해시 — Scripts 의 모듈은 그것이 import 하는 모듈까지 넣는다(도우미 모듈이 바뀌어도 다시 뽑는다)."""
-    return _compute_version(tuple(str(file) for file in list_version_file))
+    return _compute_version(tuple(str(file) for file in version_files))
 
 
 @functools.cache
-def _compute_version(list_version_file: tuple[str, ...]) -> str:
-    set_path: set[Path] = {Path(__file__).resolve()}
-    for file in list_version_file:
+def _compute_version(version_files: tuple[str, ...]) -> str:
+    path_set: set[Path] = {Path(__file__).resolve()}
+    for file in version_files:
         path = Path(file).resolve()
         if path.suffix == ".py" and SCRIPTS_DIR in path.parents:
             module_name = path.relative_to(SCRIPTS_DIR).with_suffix("").as_posix().replace("/", ".")
-            set_path.update(SCRIPTS_DIR.parent / relative for relative in list_imported_module_files(module_name, FRAMEWORK_MODULES))
+            path_set.update(SCRIPTS_DIR.parent / relative for relative in list_imported_module_files(module_name, FRAMEWORK_MODULES))
         else:
-            set_path.add(path)
+            path_set.add(path)
     digest = hashlib.sha1(sys.version.encode("utf-8"))   # 구문 오류의 글 · marshal 꼴이 파이썬 판을 따른다
-    for path in sorted(set_path):
+    for path in sorted(path_set):
         digest.update(digest_file(path))
     return digest.hexdigest()
 
@@ -530,8 +530,8 @@ def _compute_version(list_version_file: tuple[str, ...]) -> str:
 class Facts:
     """`open_facts` 의 답."""
 
-    def __init__(self, map_fact: dict[str, Any], digest: int, read_summary: Callable[[], collections.Counter[str]]) -> None:
-        self.map_fact = map_fact   # 물은 경로(`want`)의 사실, `listRelative` 순
+    def __init__(self, fact_map: dict[str, Any], digest: int, read_summary: Callable[[], collections.Counter[str]]) -> None:
+        self.fact_map = fact_map   # 물은 경로(`want`)의 사실, `listRelative` 순
         # 요약에 있는 토큰의 지문(토큰 해시의 합) — 토큰이 생기거나 없어질 때만 바뀌고 수가 바뀌는 것은 담지 않는다. 토큰이 있는지만 보는 판정을 기억하는 열쇠다
         # (`remember_result`). 토큰의 수를 보는 판정의 열쇠로는 쓰지 못한다.
         self.digest = digest
@@ -578,28 +578,28 @@ def _digest_tokens(tokens: Iterable[str]) -> int:
     return sum(_hash_token(token) for token in tokens) & DIGEST_MASK
 
 
-def _count_token_changes(list_new: Iterable[Iterable[str]], list_old: Iterable[Iterable[str]]) -> dict[str, int]:
+def _count_token_changes(new_list: Iterable[Iterable[str]], old_list: Iterable[Iterable[str]]) -> dict[str, int]:
     """새 토큰 묶음들과 옛 토큰 묶음들에서 수가 달라진 토큰 → 늘거나 준 수. 파일을 고쳐도 토큰은 대부분 그대로라 대개 비거나 몇 개다."""
     changed: collections.Counter[str] = collections.Counter()
-    for tokens in list_new:
+    for tokens in new_list:
         changed.update(tokens)
-    for tokens in list_old:
+    for tokens in old_list:
         changed.subtract(tokens)
     return {token: difference for token, difference in changed.items() if difference}
 
 
-def _apply_token_changes(digest: int, map_change: Mapping[str, int], map_before: Mapping[str, int]) -> tuple[int, dict[str, int]]:
-    """토큰의 옛 수(@p map_before, 없으면 0)에 차이를 더한 (새 지문, 토큰 → 새 수). 음수가 되면 요약에 접은 것과 다시 뽑은 사실이 다른 것이다 — 틀린 수를 남기지 않고 처음부터 접는다."""
-    map_after: dict[str, int] = {}
-    for token, difference in map_change.items():
-        before = map_before.get(token, 0)
+def _apply_token_changes(digest: int, change_map: Mapping[str, int], before_map: Mapping[str, int]) -> tuple[int, dict[str, int]]:
+    """토큰의 옛 수(@p before_map, 없으면 0)에 차이를 더한 (새 지문, 토큰 → 새 수). 음수가 되면 요약에 접은 것과 다시 뽑은 사실이 다른 것이다 — 틀린 수를 남기지 않고 처음부터 접는다."""
+    after_map: dict[str, int] = {}
+    for token, difference in change_map.items():
+        before = before_map.get(token, 0)
         after = before + difference
         if after < 0:
             raise CacheBrokenError(token)
         if (before == 0) != (after == 0):
             digest = (digest + (_hash_token(token) if after else -_hash_token(token))) & DIGEST_MASK
-        map_after[token] = after
-    return digest, map_after
+        after_map[token] = after
+    return digest, after_map
 
 
 @dataclass
@@ -608,7 +608,7 @@ class _Tree:
 
     id: int | None = None       # 줄 번호(None 이면 저장에 아직 줄이 없다)
     stamp: int = 0              # 쓴 때(ns). 읽은 뒤 다른 프로세스가 고쳤는지와 오래 쓰지 않았는지를 함께 본다
-    map_key: dict[str, str] = field(default_factory=dict)
+    key_map: dict[str, str] = field(default_factory=dict)
     digest: int = 0
     is_own: bool = False        # 이 작업 폴더의 줄인가(거짓이면 시작점으로 삼은 다른 작업 폴더의 줄)
 
@@ -619,8 +619,8 @@ class _TreeChange:
 
     name: str                                         # 이 작업 폴더(`_get_tree_folder`)
     base: _Tree                                       # 견준 줄
-    map_key: dict[str, str]                           # 새 트리
-    map_change: Mapping[str, int]                     # 수가 달라진 토큰 → 늘거나 준 수
+    key_map: dict[str, str]                           # 새 트리
+    change_map: Mapping[str, int]                     # 수가 달라진 토큰 → 늘거나 준 수
     summary: collections.Counter[str] | None = None   # 처음부터 접은 요약 — 있으면 저장의 요약을 통째로 바꾼다
     tree: _Tree | None = None                         # 쓴 뒤의 줄(`FactsStore.write` 가 채운다)
 
@@ -646,7 +646,7 @@ class FactsStore:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self.map_unsaved: dict[tuple[str, str], str] = {}
+        self.unsaved_map: dict[tuple[str, str], str] = {}
         self._reader: sqlite3.Connection | None = None
         self._keeps_open = False
 
@@ -683,22 +683,22 @@ class FactsStore:
             if not self._keeps_open:
                 self._close_reader()
 
-    def read(self, list_row: Sequence[tuple[str, str]]) -> dict[str, Any]:
+    def read(self, row_list: Sequence[tuple[str, str]]) -> dict[str, Any]:
         """(경로, 내용 키)마다의 사실, 경로 → 사실. 없는 줄은 빠진다."""
-        map_fact = {row[0]: json.loads(self.map_unsaved[row]) for row in list_row if row in self.map_unsaved}
-        list_saved = [row for row in list_row if row not in self.map_unsaved]
+        fact_map = {row[0]: json.loads(self.unsaved_map[row]) for row in row_list if row in self.unsaved_map}
+        saved_list = [row for row in row_list if row not in self.unsaved_map]
 
         def run(connection: sqlite3.Connection) -> dict[str, Any]:
-            map_found: dict[str, Any] = {}
-            for row in list_saved:
+            found_map: dict[str, Any] = {}
+            for row in saved_list:
                 found = connection.execute("SELECT fact FROM fact WHERE path = ? AND key = ?", row).fetchone()
                 if found is not None:
-                    map_found[row[0]] = json.loads(found[0])   # sqlite 는 본문 체크섬이 없어 상한 줄도 오류 없이 준다
-            return map_found
+                    found_map[row[0]] = json.loads(found[0])   # sqlite 는 본문 체크섬이 없어 상한 줄도 오류 없이 준다
+            return found_map
 
-        if list_saved:
-            map_fact.update(self._query(run, {}))
-        return map_fact
+        if saved_list:
+            fact_map.update(self._query(run, {}))
+        return fact_map
 
     def read_tree(self, name: str) -> _Tree | None:
         """작업 폴더 @p name 의 트리 줄. 없거나 상했으면 가장 최근에 쓴 다른 작업 폴더의 줄(새 워크트리의 시작점), 그것도 없으면 None."""
@@ -717,14 +717,14 @@ class FactsStore:
     @staticmethod
     def _select_counts(connection: sqlite3.Connection, tree_id: int, tokens: Iterable[str]) -> dict[str, int]:
         """@p tokens 가운데 요약에 있는 것의 수. 열쇠가 같은데 토큰이 다르면(상했거나 해시가 겹쳤다) CacheBrokenError."""
-        map_count: dict[str, int] = {}
+        count_map: dict[str, int] = {}
         for token in tokens:
             found = connection.execute("SELECT token, count FROM summary WHERE tree = ? AND hash = ?", (tree_id, _hash_row(token))).fetchone()
             if found is not None:
                 if found[0] != token.encode("utf-8"):
                     raise CacheBrokenError(token)
-                map_count[token] = found[1]
-        return map_count
+                count_map[token] = found[1]
+        return count_map
 
     def _read_at(self, tree: _Tree, run: Callable[[sqlite3.Connection], Any]) -> Any:
         """@p tree 줄을 읽은 때 그대로인 저장에서 @p run 의 답. 그 뒤 줄이 바뀌었거나(다른 프로세스) 읽지 못하면 None."""
@@ -752,13 +752,13 @@ class FactsStore:
                 summary: dict[str, int] = marshal.loads(_read_checked_bytes(found[0]))   # 없으면 TypeError
             except TREE_ERRORS:
                 return {token.decode("utf-8"): count for token, count in connection.execute("SELECT token, count FROM summary WHERE tree = ? AND count > 0", (tree.id,))}, True
-            list_dirty = connection.execute("SELECT token, count FROM summary WHERE tree = ? AND dirty", (tree.id,)).fetchall()
-            for token, count in list_dirty:
+            dirty_list = connection.execute("SELECT token, count FROM summary WHERE tree = ? AND dirty", (tree.id,)).fetchall()
+            for token, count in dirty_list:
                 if count:
                     summary[token.decode("utf-8")] = count
                 else:
                     summary.pop(token.decode("utf-8"), None)
-            return summary, bool(list_dirty)
+            return summary, bool(dirty_list)
 
         return self._read_at(tree, run)
 
@@ -803,27 +803,27 @@ class FactsStore:
             return False
         return True
 
-    def write(self, map_row: Mapping[tuple[str, str], Any], *, wait_for_lock: bool = False, change: _TreeChange | None = None) -> bool:
+    def write(self, row_map: Mapping[tuple[str, str], Any], *, wait_for_lock: bool = False, change: _TreeChange | None = None) -> bool:
         """
         사실을 더하고 @p change 가 있으면 트리 줄 · 요약을 한 트랜잭션으로 고친다(`change.tree` 에 쓴 줄). 다른 프로세스가 쓰는 중이라 건너뛰었으면 거짓.
         @p wait_for_lock 은 sqlite3 의 기본 시한만큼 기다린다 — 저장소 전체를 뽑은 결과를 버리면 다음 실행이 다시 뽑는다.
         요약을 쓸 수 없으면(CacheBrokenError) 아무것도 쓰지 않고 올린다.
         """
-        self.map_unsaved.update((row, json.dumps(fact, ensure_ascii=False, separators=(",", ":"))) for row, fact in map_row.items())
-        if not self.map_unsaved and change is None:
+        self.unsaved_map.update((row, json.dumps(fact, ensure_ascii=False, separators=(",", ":"))) for row, fact in row_map.items())
+        if not self.unsaved_map and change is None:
             return True
-        list_tree: list[_Tree] = []
+        trees: list[_Tree] = []
 
         def run(connection: sqlite3.Connection) -> None:
-            connection.executemany("INSERT OR IGNORE INTO fact VALUES(?, ?, ?)", ((path, key, text) for (path, key), text in self.map_unsaved.items()))
+            connection.executemany("INSERT OR IGNORE INTO fact VALUES(?, ?, ?)", ((path, key, text) for (path, key), text in self.unsaved_map.items()))
             if change is not None:
-                list_tree.append(self._write_tree(connection, change))
+                trees.append(self._write_tree(connection, change))
 
         if not self._run_write(run, wait_for_lock=wait_for_lock):
             return False
-        self.map_unsaved.clear()
+        self.unsaved_map.clear()
         if change is not None:
-            change.tree = list_tree[0]
+            change.tree = trees[0]
         return True
 
     def _write_tree(self, connection: sqlite3.Connection, change: _TreeChange) -> _Tree:
@@ -845,10 +845,10 @@ class FactsStore:
             if not base.is_own and base.id is not None:   # 새 워크트리 — 시작점의 요약을 제 것으로 베낀 뒤 차이를 낸다
                 connection.execute("INSERT INTO summary SELECT ?, hash, token, count, dirty FROM summary WHERE tree = ?", (own, base.id))
                 connection.execute("INSERT INTO snapshot SELECT ?, summary FROM snapshot WHERE tree = ?", (own, base.id))
-            digest, map_after = _apply_token_changes(base.digest, change.map_change, self._select_counts(connection, own, change.map_change))
-            connection.executemany("INSERT OR REPLACE INTO summary VALUES(?, ?, ?, ?, 1)", ((own, _hash_row(token), token, count) for token, count in map_after.items()))
+            digest, after_map = _apply_token_changes(base.digest, change.change_map, self._select_counts(connection, own, change.change_map))
+            connection.executemany("INSERT OR REPLACE INTO summary VALUES(?, ?, ?, ?, 1)", ((own, _hash_row(token), token, count) for token, count in after_map.items()))
         stamp = time.time_ns()
-        connection.execute("UPDATE tree SET stamp = ?, digest = ?, keys = ? WHERE id = ?", (stamp, str(digest), _make_checked_bytes(marshal.dumps(change.map_key)), own))
+        connection.execute("UPDATE tree SET stamp = ?, digest = ?, keys = ? WHERE id = ?", (stamp, str(digest), _make_checked_bytes(marshal.dumps(change.key_map)), own))
         # 남의 줄은 하루 동안 쓰지 않았으면 지우고, 폴더가 없어진 줄(지운 워크트리)은 새 작업 폴더가 제 줄을 만들 때 지운다. 줄마다 요약 한 벌이 딸려 있어
         # 지운 워크트리의 줄이 하루씩 남으면 저장이 그만큼 커진다(comment-refs 한 판에 줄 52 개 가운데 42 개가 지운 워크트리의 것이었고 요약 1,240 만 줄 · 1.6 GB, 2026-12-28).
         for stale, folder, written in connection.execute("SELECT id, name, stamp FROM tree WHERE id != ?", (own,)).fetchall():
@@ -856,7 +856,7 @@ class FactsStore:
             if written < stamp - STALE_VERSION_SECONDS * 10**9 or is_removed:
                 for table, column in (("summary", "tree"), ("snapshot", "tree"), ("tree", "id")):
                     connection.execute(f"DELETE FROM {table} WHERE {column} = ?", (stale,))
-        return _Tree(own, stamp, change.map_key, digest, True)
+        return _Tree(own, stamp, change.key_map, digest, True)
 
     def _remove(self) -> None:
         """깨진 파일을 지운다. 옛 WAL 이 남으면 새 파일에 되감기므로 함께 지운다."""
@@ -930,8 +930,8 @@ def _extract_job(extract: Callable[[str, str], Any], item: tuple[str, str]) -> l
     return [(item[0], extract(*item))]
 
 
-def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], list_relative: Iterable[str], extract: Callable[[str, str], Any], *,
-              errors: str = "strict", map_key: dict[str, str] | None = None,
+def open_facts(project_root: Path, name: str, version_files: Sequence[str], relative_list: Iterable[str], extract: Callable[[str, str], Any], *,
+              errors: str = "strict", key_map: dict[str, str] | None = None,
               read_texts: Callable[[list[str]], dict[str, str | None]] | None = None,
               want: Iterable[str] = (),
               contribute: Callable[[str, Any], Iterable[str]] | None = None,
@@ -939,61 +939,61 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
     """
     `listRelative` 의 파일마다 `extract(경로, 글)` 의 결과(JSON 으로 쓸 수 있는 값)를 색인하고, `want` 의 사실과 요약을 돌려준다. 못 읽은 파일은 빠진다.
 
-    - `list_version_file`: 뽑는 법을 정하는 파일(부르는 규칙 모듈 `__file__`, 뽑기가 읽는 표) — 하나라도 바뀌면 다시 뽑는다.
+    - `version_files`: 뽑는 법을 정하는 파일(부르는 규칙 모듈 `__file__`, 뽑기가 읽는 표) — 하나라도 바뀌면 다시 뽑는다.
     - 기본은 작업 트리 내용이고, 인덱스 내용을 보려면 `mapKey` · `read_texts` 를 함께 넘긴다.
     - `want`: 사실을 돌려받을 경로(그 줄만 읽는다). 저장소 전체가 필요한 판정은 요약(`contribute`)으로 낸다.
     - `contribute(경로, 사실)`: 요약에 더할 토큰 — 판정이 이것만으로 나면 사실을 읽지 않는다.
     - `in_processes`: 저장소 전체를 뽑을 때(판이 바뀐 첫 실행) 프로세스로 나눈다. @p extract 가 모듈 최상위 함수일 때만 준다(피클한다). 바뀐 파일 500 개는 이 프로세스에서
       뽑는 1 초보다 풀을 띄우고 기다리는 3 초가 길어 나누지 않는다.
     """
-    list_relative = list(list_relative)
-    if map_key is None:
+    relative_list = list(relative_list)
+    if key_map is None:
         # 인덱스와 같은 파일(거의 모두)의 키는 인덱스 표에서 바로 읽고, 바뀐 · 새 파일만 `get_working_tree_key` 로 낸다. 파일마다 그 함수를 처음 부르면 2.4 µs 라
         # 파일 1 만 1 천 개인 색인 하나에 27 ms 였다(표에서 바로는 3.5 ms, 2026-12-28).
-        set_dirty, index_keys = get_dirty_files(project_root), get_index_keys(project_root)
-        map_key = {relative: key for relative in list_relative
-                   if (key := (None if relative in set_dirty else index_keys.get(relative)) or get_working_tree_key(project_root, relative)) is not None}
+        dirty_set, index_keys = get_dirty_files(project_root), get_index_keys(project_root)
+        key_map = {relative: key for relative in relative_list
+                   if (key := (None if relative in dirty_set else index_keys.get(relative)) or get_working_tree_key(project_root, relative)) is not None}
     if read_texts is None:
         read_texts = functools.partial(_read_working_tree, project_root, errors=errors)
-    version = compute_version(list_version_file)
+    version = compute_version(version_files)
     folder = get_cache_root(project_root) / name / version
     store = get_facts_store(folder / FACTS_FILE)
-    map_current = {relative: map_key[relative] for relative in list_relative if relative in map_key}
-    set_want = set(want)
+    current_map = {relative: key_map[relative] for relative in relative_list if relative in key_map}
+    want_set = set(want)
     with store.keep_open():
         base = store.read_tree(_get_tree_folder(project_root))
         is_new_version = base is None
         base = base or _Tree()
-        list_needed = [path for path, key in map_current.items() if path in set_want or base.map_key.get(path) != key]
-        map_old = {path: key for path, key in base.map_key.items() if map_current.get(path) != key} if contribute is not None else {}
-        map_fact = store.read([(path, map_current[path]) for path in list_needed])
-        map_old_fact = store.read(list(map_old.items()))
-    map_extracted = _extract_missing(map_current, list_needed, map_fact, extract, read_texts, in_processes and is_new_version)
+        needed_list = [path for path, key in current_map.items() if path in want_set or base.key_map.get(path) != key]
+        old_map = {path: key for path, key in base.key_map.items() if current_map.get(path) != key} if contribute is not None else {}
+        fact_map = store.read([(path, current_map[path]) for path in needed_list])
+        old_fact_map = store.read(list(old_map.items()))
+    extracted_map = _extract_missing(current_map, needed_list, fact_map, extract, read_texts, in_processes and is_new_version)
 
     def fold_all() -> collections.Counter[str]:
         """요약을 처음부터 접는다 — 저장의 요약을 이번 차이에 쓸 수 없을 때."""
-        map_fact.update(store.read([(path, map_current[path]) for path in map_current if path not in map_fact]))
-        map_extracted.update(_extract_missing(map_current, list(map_current), map_fact, extract, read_texts, in_processes))
-        return collections.Counter(token for path in map_current for token in contribute(path, map_fact[path]))
+        fact_map.update(store.read([(path, current_map[path]) for path in current_map if path not in fact_map]))
+        extracted_map.update(_extract_missing(current_map, list(current_map), fact_map, extract, read_texts, in_processes))
+        return collections.Counter(token for path in current_map for token in contribute(path, fact_map[path]))
 
     summary: collections.Counter[str] | None = None   # 처음부터 접은 요약(그때만 통째로 안다)
-    map_change: dict[str, int] = {}
+    change_map: dict[str, int] = {}
     if contribute is not None:
-        if len(map_old_fact) != len(map_old):   # 뺄 옛 사실이 저장에 없다
+        if len(old_fact_map) != len(old_map):   # 뺄 옛 사실이 저장에 없다
             summary = fold_all()
         else:
-            map_change = _count_token_changes((contribute(path, map_fact[path]) for path in map_fact if base.map_key.get(path) != map_current[path]),
-                                              (contribute(path, fact) for path, fact in map_old_fact.items()))
+            change_map = _count_token_changes((contribute(path, fact_map[path]) for path in fact_map if base.key_map.get(path) != current_map[path]),
+                                              (contribute(path, fact) for path, fact in old_fact_map.items()))
             if base.id is None:   # 견줄 줄이 없으면 차이가 요약 전체다 — 줄마다 옛 수를 묻지 않고 통째로 쓴다(토큰 30 만 개에 26 초였다)
-                summary, map_change = collections.Counter(map_change), {}
+                summary, change_map = collections.Counter(change_map), {}
 
     def write() -> _Tree | None:
         """사실 · 요약의 차이 · 트리 줄을 쓴 뒤의 이 트리 줄(바뀐 것이 없으면 견준 줄). 다른 프로세스가 쓰는 중이라 건너뛰었으면 None."""
         # 견준 줄이 남의 것이면 트리가 같아도 제 줄을 쓴다. 쓰지 않으면 시작점("가장 최근에 쓴 다른 줄")이 다른 워크트리의 다음 쓰기로 바뀌어, 데운 뒤에도 차이를 다시 읽는다
         # (갓 합친 main 의 `lint --all` 이 lint-shape 의 사실 78 줄로 졌다, 2026-12-28).
-        needs_write = map_current != base.map_key or summary is not None or not base.is_own
-        change = _TreeChange(_get_tree_folder(project_root), base, map_current, map_change, summary) if needs_write else None
-        if not store.write({(path, map_current[path]): fact for path, fact in map_extracted.items()}, wait_for_lock=is_new_version, change=change):
+        needs_write = current_map != base.key_map or summary is not None or not base.is_own
+        change = _TreeChange(_get_tree_folder(project_root), base, current_map, change_map, summary) if needs_write else None
+        if not store.write({(path, current_map[path]): fact for path, fact in extracted_map.items()}, wait_for_lock=is_new_version, change=change):
             return None
         return base if change is None else change.tree
 
@@ -1006,17 +1006,17 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
         _remove_stale_versions(folder.parent, version)
 
     # 쓰지 못했으면 이번 답만 메모리에서 낸다 — 견준 줄의 요약에 차이를 얹는다. 다음 실행이 같은 차이를 다시 낸다.
-    map_pending: dict[str, int] = {}
+    pending_map: dict[str, int] = {}
     if tree is not None:
         digest = tree.digest
     else:
         digest = base.digest
-        if summary is None and map_change:
+        if summary is None and change_map:
             try:
-                map_before = store.read_counts(base, map_change)
-                if map_before is None:
+                before_map = store.read_counts(base, change_map)
+                if before_map is None:
                     raise CacheBrokenError(name)
-                digest, map_pending = _apply_token_changes(base.digest, map_change, map_before)
+                digest, pending_map = _apply_token_changes(base.digest, change_map, before_map)
             except CacheBrokenError:
                 summary = fold_all()
         if summary is not None:
@@ -1028,7 +1028,7 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
         found = store.read_summary(tree) if tree is not None else None   # 쓰지 못했거나 그 사이 줄이 바뀌었으면 견주지 않고 접은 것만 쓴다
         if found is not None and (collections.Counter(found[0]) != summary or tree.digest != digest):
             print(f"[lint-index] {name}: 저장한 요약이 사실에서 접은 것과 달라 다시 지었다(정전 뒤라면 옛 페이지가 남은 것이다)", flush=True)
-            store.write({}, wait_for_lock=True, change=_TreeChange(_get_tree_folder(project_root), tree, map_current, {}, summary))
+            store.write({}, wait_for_lock=True, change=_TreeChange(_get_tree_folder(project_root), tree, current_map, {}, summary))
 
     def read_summary() -> collections.Counter[str]:
         if contribute is None:
@@ -1039,28 +1039,28 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
         if found is None:   # 그 사이 다른 프로세스가 줄을 고쳤거나 읽지 못했다
             return fold_all()
         stored, is_scattered = found
-        if is_scattered and not map_pending:
+        if is_scattered and not pending_map:
             store.compact(tree or base, stored)
-        stored.update(map_pending)
+        stored.update(pending_map)
         return collections.Counter({token: count for token, count in stored.items() if count})
 
-    return Facts({path: map_fact[path] for path in list_relative if path in set_want and path in map_fact}, digest, read_summary)
+    return Facts({path: fact_map[path] for path in relative_list if path in want_set and path in fact_map}, digest, read_summary)
 
 
-def _extract_missing(map_current: dict[str, str], list_path: list[str], map_fact: dict[str, Any], extract: Callable[[str, str], Any],
+def _extract_missing(current_map: dict[str, str], path_list: list[str], fact_map: dict[str, Any], extract: Callable[[str, str], Any],
                      read_texts: Callable[[list[str]], dict[str, str | None]], in_processes: bool) -> dict[str, Any]:
-    """@p list_path 가운데 @p map_fact 에 없는 것을 소스에서 뽑아 @p map_fact 에 더한다 — 새로 뽑은 것을 돌려준다. 못 읽은 파일은 @p map_current 에서 뺀다."""
-    list_missing = [path for path in list_path if path not in map_fact]
+    """@p path_list 가운데 @p fact_map 에 없는 것을 소스에서 뽑아 @p fact_map 에 더한다 — 새로 뽑은 것을 돌려준다. 못 읽은 파일은 @p current_map 에서 뺀다."""
+    list_missing = [path for path in path_list if path not in fact_map]
     if not list_missing:
         return {}
-    map_text = read_texts(list_missing)
-    list_item = [(path, text) for path in list_missing if (text := map_text.get(path)) is not None]
-    map_extracted = dict(flat_map_in_processes(functools.partial(_extract_job, extract), list_item, worker_count=None if in_processes else 1))
+    text_map = read_texts(list_missing)
+    item_list = [(path, text) for path in list_missing if (text := text_map.get(path)) is not None]
+    extracted_map = dict(flat_map_in_processes(functools.partial(_extract_job, extract), item_list, worker_count=None if in_processes else 1))
     for path in list_missing:
-        if path not in map_extracted:
-            del map_current[path]
-    map_fact.update(map_extracted)
-    return map_extracted
+        if path not in extracted_map:
+            del current_map[path]
+    fact_map.update(extracted_map)
+    return extracted_map
 
 
 def fold_facts(path: str, fact: Any) -> list[str]:
@@ -1090,14 +1090,14 @@ def _remove_old_siblings(own_path: Path) -> None:
             pass   # 다른 프로세스가 지금 쓰거나 지웠다
 
 
-def remember_result(project_root: Path, name: str, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
+def remember_result(project_root: Path, name: str, input_list: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
     """
     판정 @p evaluate 의 결과를 입력의 지문으로 기억한다. 저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 커밋 훅마다 다시 내면 초 단위인데,
     입력(요약 지문 `Facts.digest` · 규칙의 판 · 저장소 파일 목록 · 표)은 대부분의 커밋에서 그대로다(ESLint `--cache`, 언리얼 UBT 의 makefile 캐시와 같은 방식).
-    @p list_input 은 판정이 읽는 것 모두의 지문이어야 한다. 하나를 빠뜨리면 낡은 판정이 남으므로, 저장소 전체 실행(`lint --all`)은 기억을 쓰지 않고 늘 다시 낸다
+    @p input_list 은 판정이 읽는 것 모두의 지문이어야 한다. 하나를 빠뜨리면 낡은 판정이 남으므로, 저장소 전체 실행(`lint --all`)은 기억을 쓰지 않고 늘 다시 낸다
     (`LintRule.remember`). 기억은 작업 폴더마다 하나(지난번 것)만 둔다.
     """
-    key = hashlib.sha1(repr(tuple(list_input)).encode("utf-8")).hexdigest()
+    key = hashlib.sha1(repr(tuple(input_list)).encode("utf-8")).hexdigest()
     path = get_cache_root(project_root) / REMEMBERED_FOLDER / f"{name}-{_get_tree_name(project_root)}.json"
     try:
         document = read_json(path)
@@ -1105,11 +1105,11 @@ def remember_result(project_root: Path, name: str, list_input: Sequence[object],
             return document["problems"]
     except (OSError, ValueError, KeyError, TypeError):
         pass   # 없거나 깨졌다 — 다시 낸다
-    list_problem = evaluate()
+    problem_list = evaluate()
     path.parent.mkdir(parents=True, exist_ok=True)
-    write_json(path, {"key": key, "problems": list_problem})
+    write_json(path, {"key": key, "problems": problem_list})
     _remove_old_siblings(path)
-    return list_problem
+    return problem_list
 
 
 RESULT_SUFFIX = ".pickle"   # 결과에 규칙의 데이터 클래스(`Row` · `LiteralRow`)가 들어 JSON · marshal 로는 쓰지 못한다. 읽는 것은 이 캐시를 쓴 린트 자신이다
@@ -1127,27 +1127,27 @@ class ResultStore:
     def __init__(self, project_root: Path, name: str, version: str) -> None:
         self.path = get_cache_root(project_root) / name / f"{version}{RESULT_SUFFIX}"
         try:
-            self.map_old: dict[str, tuple[str, Any]] = pickle.loads(_read_checked(self.path))
+            self.old_map: dict[str, tuple[str, Any]] = pickle.loads(_read_checked(self.path))
         except (OSError, EOFError, ValueError, TypeError, AttributeError, ImportError, pickle.UnpicklingError):
-            self.map_old = {}   # 없거나 깨졌다 — 캐시는 파생물이라 처음부터 짓는다
-        self.map_new: dict[str, tuple[str, Any]] = {}
+            self.old_map = {}   # 없거나 깨졌다 — 캐시는 파생물이라 처음부터 짓는다
+        self.new_map: dict[str, tuple[str, Any]] = {}
 
     def find(self, relative: str, key: str) -> tuple[Any] | None:
         """@p relative 의 결과(내용 키가 @p key 와 같을 때, 한 칸 튜플 — 결과 자신이 거짓 값일 수 있다). 없으면 None."""
-        entry = self.map_old.get(relative)
+        entry = self.old_map.get(relative)
         if entry is None or entry[0] != key:
             return None
-        self.map_new[relative] = entry
+        self.new_map[relative] = entry
         return (entry[1],)
 
     def record(self, relative: str, key: str, value: Any) -> None:
-        self.map_new[relative] = (key, value)
+        self.new_map[relative] = (key, value)
 
     def save(self) -> None:
         """바뀌었으면 쓰고, 같은 이름 폴더에서 하루 동안 쓰지 않은 다른 판은 지운다. 바뀌지 않았으면 쓴 때만 새로 한다(다른 워크트리가 낡았다고 지우지 않게)."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self.map_new == self.map_old and self.path.is_file():
+        if self.new_map == self.old_map and self.path.is_file():
             os.utime(self.path)
             return
-        _write_checked(self.path, pickle.dumps(self.map_new, protocol=pickle.HIGHEST_PROTOCOL))
+        _write_checked(self.path, pickle.dumps(self.new_map, protocol=pickle.HIGHEST_PROTOCOL))
         _remove_old_siblings(self.path)

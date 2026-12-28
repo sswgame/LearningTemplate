@@ -174,7 +174,7 @@ namespace sw
     const LifeStageDef* LifeCareerComponent::findStage() const
     {
         int32 end = 0;
-        for ( const LifeStageDef& stage : _stageList )
+        for ( const LifeStageDef& stage : _stages )
         {
             end += stage._days;
             if ( stage._days == 0 || _ageDays < end )
@@ -186,7 +186,7 @@ namespace sw
     int32 LifeCareerComponent::computeLifeDays() const
     {
         int32 total = 0;
-        for ( const LifeStageDef& stage : _stageList )
+        for ( const LifeStageDef& stage : _stages )
         {
             if ( stage._days == 0 )
                 return 0;

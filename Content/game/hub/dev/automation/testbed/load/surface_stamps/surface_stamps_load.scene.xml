@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="SurfaceStampsLoad">
-	<!-- 표면 도장 부하 시나리오(automation/testbed/load/surface_stamps)의 무대 — 20 m 변형 지면과 그 위 16 m 상자를 채우는 걷는 것(수는 -gv_stressTestSurfaceTrailWalkers).
+	<!-- 표면 도장 부하 시나리오(automation/testbed/load/surface_stamps)의 무대 — 20 m 변형 지면과 그 위 16 m 상자를 채우는 걷는 것(수는 -g_stressTestSurfaceTrailWalkers).
 	     StampLoad 의 SurfaceTrailLoadComponent 가 프레임마다 걷는 것마다 띠 도장 하나를 찍는다(오브젝트는 만들지 않는다). 변형 창은 카메라 앞에 선다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />

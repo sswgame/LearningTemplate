@@ -8,7 +8,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/outdoor/sinking_sand.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.sinking_sand" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:9cb9fa1f20546c963c99f1ac5b977697"/>
+	<Launch variable="g_firstScene" value="guid:9cb9fa1f20546c963c99f1ac5b977697"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.place Walker 8 0.05 2.8"/>
 	<WaitUntil watch="Surface.GroundType" target="Walker" is="Sand" timeoutFrames="60"/> <!-- 모래 위에 섰다 -->

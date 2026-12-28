@@ -36,8 +36,8 @@
 		       text="3D 뷰(XZ 평면 그리드)입니다. 클릭하면 2D 로 바뀝니다." />
 		<entry source="&lt;ComponentType>.&lt;Path> - a number, vector, color, bool or enum value (for example LightComponent._color, MeshComponent.material.tint)"
 		       text="&lt;컴포넌트 타입>.&lt;경로> — 수 · 벡터 · 색 · bool · 열거 값(예: LightComponent._color, MeshComponent.material.tint)" />
-		<entry source="> command or gv_name [value] (Tab completes, Up/Down history, help)"
-		       text="> 명령 또는 gv_name [value] (Tab 자동 완성, 위/아래 기록, help)" />
+		<entry source="> command or g_name [value] (Tab completes, Up/Down history, help)"
+		       text="> 명령 또는 g_name [value] (Tab 자동 완성, 위/아래 기록, help)" />
 		<entry source="A command used by self-tests and scenarios - writes one log line"
 		       text="자체 테스트과 시나리오가 쓰는 커맨드 — 로그 한 줄을 남깁니다" />
 		<entry source="A frame with a border needs the atlas size in pixels"
@@ -256,8 +256,8 @@
 		       text="아틀라스의 픽셀 너비와 높이입니다. 픽셀 테두리에 필요합니다." />
 		<entry source="Attach" text="붙기" />
 		<entry source="Attach by address" text="주소로 붙기" />
-		<entry source="Attach to a server that is already running: its debug channel address (127.0.0.1:port) and token, as given with -gv_debugChannelPort and -gv_debugChannelToken"
-		       text="이미 돌고 있는 서버에 붙습니다. -gv_debugChannelPort · -gv_debugChannelToken 으로 준 디버그 채널 주소(127.0.0.1:포트)와 토큰을 넣습니다" />
+		<entry source="Attach to a server that is already running: its debug channel address (127.0.0.1:port) and token, as given with -g_debugChannelPort and -g_debugChannelToken"
+		       text="이미 돌고 있는 서버에 붙습니다. -g_debugChannelPort · -g_debugChannelToken 으로 준 디버그 채널 주소(127.0.0.1:포트)와 토큰을 넣습니다" />
 		<entry source="Audio Events" text="오디오 이벤트" />
 		<entry source="Audio Graph" text="오디오 그래프" />
 		<entry source="Audio Mixer" text="오디오 믹서" />
@@ -974,8 +974,8 @@
 		<entry source="Game Data XML Tables" text="게임 데이터 XML 표" />
 		<entry source="Game Viewport On-Screen Controller Overlay HUD Settings"
 		       text="게임 뷰포트 화면 컨트롤러 HUD 설정" />
-		<entry source="Game time scale (gv_timeScale). Drag to change it; right-click to reset it to x1.00."
-		       text="게임 시간 배율 (gv_timeScale) — 끌어서 바꾸고, 오른쪽 클릭으로 x1.00 으로 되돌립니다" />
+		<entry source="Game time scale (g_timeScale). Drag to change it; right-click to reset it to x1.00."
+		       text="게임 시간 배율 (g_timeScale) — 끌어서 바꾸고, 오른쪽 클릭으로 x1.00 으로 되돌립니다" />
 		<entry source="Game to package" text="패키징할 게임입니다" />
 		<entry source="Game view aspect ratio - Free (whole panel) or 16:9 (letterboxed on the spare side)"
 		       text="게임 뷰 화면 비율 — 자유(패널 전체) · 16:9(남는 쪽은 레터박스)" />
@@ -1515,8 +1515,8 @@
 		<entry source="No node matches." text="일치하는 노드가 없습니다." />
 		<entry source="No notifies - name one above and press Add Notify"
 		       text="알림이 없습니다 — 위에 이름을 적고 알림 추가를 누르세요" />
-		<entry source="No occlusion tiles. Occlusion culling is off (-gv_occlusionCulling) or this backend has no GPU culling."
-		       text="가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-gv_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다." />
+		<entry source="No occlusion tiles. Occlusion culling is off (-g_occlusionCulling) or this backend has no GPU culling."
+		       text="가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-g_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다." />
 		<entry source="No other modules change." text="다른 모듈은 바뀌지 않습니다." />
 		<entry source="No path from a start node reaches this node - it never runs"
 		       text="시작 노드에서 이 노드로 가는 길이 없어 실행되지 않습니다" />
@@ -2004,8 +2004,8 @@
 		<entry source="Read server" text="읽기 서버" />
 		<entry source="Read the effect file again (after saving it in the Catalog Editor)"
 		       text="효과 파일을 다시 읽습니다(카탈로그 편집기에서 저장한 뒤)" />
-		<entry source="Read the history of another server through its debug channel (it must run with -gv_stateHashHistory)"
-		       text="다른 서버의 기록을 디버그 채널로 읽습니다(그 서버는 -gv_stateHashHistory 로 돌아야 합니다)" />
+		<entry source="Read the history of another server through its debug channel (it must run with -g_stateHashHistory)"
+		       text="다른 서버의 기록을 디버그 채널로 읽습니다(그 서버는 -g_stateHashHistory 로 돌아야 합니다)" />
 		<entry source="Read the imported texture file again" text="임포트한 텍스처 파일을 다시 읽습니다" />
 		<entry source="Read the input map from the path on the left, discarding unsaved edits."
 		       text="저장하지 않은 편집을 버리고 왼쪽 경로의 입력 맵을 읽습니다." />
@@ -3062,10 +3062,10 @@
 		       text="이 빌드에는 Tracy 가 링크되지 않았습니다(SW_ENABLE_TRACY=OFF 또는 Shipping)" />
 		<entry source="Tracy viewer launched and connecting to 127.0.0.1"
 		       text="Tracy 뷰어를 띄웠고 127.0.0.1 에 연결하는 중입니다" />
-		<entry source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.14.1) there or point the variable at it"
-		       text="gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.14.1)를 두거나 변수가 뷰어를 가리키게 하세요" />
-		<entry source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it"
-		       text="gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.15.1)를 두거나 변수가 뷰어를 가리키게 하세요" />
+		<entry source="Tracy viewer not found at g_tracyViewerPath: put tracy-profiler (0.14.1) there or point the variable at it"
+		       text="g_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.14.1)를 두거나 변수가 뷰어를 가리키게 하세요" />
+		<entry source="Tracy viewer not found at g_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it"
+		       text="g_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.15.1)를 두거나 변수가 뷰어를 가리키게 하세요" />
 		<entry source="Tracy: not in this build" text="Tracy: 이 빌드에 없음" />
 		<entry source="Tracy: off" text="Tracy: 꺼짐" />
 		<entry source="Tracy: on (port {tracyPort}, viewer {viewerConnected, select, connected {connected} other {waiting}})"

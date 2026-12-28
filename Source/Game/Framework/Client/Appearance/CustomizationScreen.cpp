@@ -55,7 +55,7 @@ namespace sw
             {
                 AppearanceSelection selection;
                 appearance.captureSelection( selection );
-                const SkinLayerValue* const pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._skinLayerList, layer );
+                const SkinLayerValue* const pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._skinLayers, layer );
                 if ( pValue == nullptr )
                     return false;
                 outValue = *pValue;
@@ -135,7 +135,7 @@ namespace sw
         }
         pRows->clearChildren();
         const CustomizationValueSet values = readValues( *pAppearance, *pSchema );
-        for ( const CustomizationParamDef& param : pSchema->_parameterList )
+        for ( const CustomizationParamDef& param : pSchema->_parameters )
         {
             addRows( *pRows, param, values );
         }
@@ -170,10 +170,10 @@ namespace sw
             }
             else
             {
-                for ( uint32 index = 0; index < param._optionList.size(); ++index )
+                for ( uint32 index = 0; index < param._options.size(); ++index )
                 {
-                    choices.push_back( Internal::makeKey( Internal::kOptionKeyPrefix, param._optionList[index]._name ) );
-                    if ( param._optionList[index]._name == value._option )
+                    choices.push_back( Internal::makeKey( Internal::kOptionKeyPrefix, param._options[index]._name ) );
+                    if ( param._options[index]._name == value._option )
                         selected = index;
                 }
             }
@@ -269,14 +269,14 @@ namespace sw
         if ( pParam == nullptr )
             return;
         const bool bOption  = CustomizationParamDef::isOptionType( pParam->_type );
-        const bool bInRange = selected < ( bOption ? pParam->_optionList.size() : pParam->_swatches.size() );
+        const bool bInRange = selected < ( bOption ? pParam->_options.size() : pParam->_swatches.size() );
         if ( bInRange == false )
             return;
-        const bool bApplied = bOption ? pAppearance->applyOptionValue( pParam->_name, pParam->_optionList[selected]._name ) : pAppearance->applyColorValue( pParam->_name, pParam->_swatches[selected] );
+        const bool bApplied = bOption ? pAppearance->applyOptionValue( pParam->_name, pParam->_options[selected]._name ) : pAppearance->applyColorValue( pParam->_name, pParam->_swatches[selected] );
         if ( bApplied )
             _bEdited = SW_TRUE;
         if ( bApplied && bOption )
-            (void)GameSound::postEvent( pParam->_optionList[selected]._voiceSound ); // 목소리 미리 듣기(빈 이름은 소리 없음)
+            (void)GameSound::postEvent( pParam->_options[selected]._voiceSound ); // 목소리 미리 듣기(빈 이름은 소리 없음)
         refreshEnabled();
     }
 

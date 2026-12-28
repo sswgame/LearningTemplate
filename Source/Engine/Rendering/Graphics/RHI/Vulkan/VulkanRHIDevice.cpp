@@ -3079,9 +3079,9 @@ namespace sw
         if ( _openUploadBuffer == VK_NULL_HANDLE )
             return batch;
         // 이 버퍼의 복사가 읽는 블록은 모두 GPU 가 끝날 때까지 산다 — 열린 블록도 함께 넘긴다(남은 자리는 버린다; 다음 버퍼는 새 블록을 연다).
-        batch._blockList.swap( _usedStagingBlocks );
+        batch._blocks.swap( _usedStagingBlocks );
         if ( _openStagingBlock._buffer != nullptr )
-            batch._blockList.push_back( _openStagingBlock );
+            batch._blocks.push_back( _openStagingBlock );
         _openStagingBlock      = UploadStagingBlock{};
         VkCommandBuffer buffer = _openUploadBuffer;
         _openUploadBuffer      = VK_NULL_HANDLE;
@@ -3104,7 +3104,7 @@ namespace sw
 
     void VulkanRHIDevice::deferUploadBatchRetire( UploadBatch&& batch )
     {
-        if ( batch._buffer == VK_NULL_HANDLE && batch._blockList.empty() )
+        if ( batch._buffer == VK_NULL_HANDLE && batch._blocks.empty() )
             return;
         // 블록 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
         auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]
@@ -3120,7 +3120,7 @@ namespace sw
             VkCommandBuffer buffer = batch._buffer;
             vkFreeCommandBuffers( _device.get(), _uploadCommandPool.get(), 1, &buffer );
         }
-        for ( UploadStagingBlock block : batch._blockList )
+        for ( UploadStagingBlock block : batch._blocks )
         {
             if ( block._buffer == nullptr )
                 continue;
@@ -4492,7 +4492,7 @@ namespace sw
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            VulkanTextureRecord* pTextureRecord          = resolveTexture( key._colorArray[colorIndex] );
+            VulkanTextureRecord* pTextureRecord          = resolveTexture( key._colors[colorIndex] );
             const uint32         mip                     = key._colorMips[colorIndex];
             const VkImageView    colorView               = pTextureRecord != nullptr ? pTextureRecord->findAttachmentView( key._colorSlices[colorIndex], mip ) : VK_NULL_HANDLE;
             const bool           bInvalidColorAttachment = colorView == VK_NULL_HANDLE || pTextureRecord->_bDepthStencil != SW_FALSE;

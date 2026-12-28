@@ -546,7 +546,7 @@ namespace sw
         uint32 getCurrentThreadScratchSlot();
         /**
          * @brief 이 스레드가 받은 도우미 슬롯을 지금 돌려줍니다. 스레드가 끝나면 저절로 돌려주므로, 스레드가 살아 있는 채 이 매니저를 그만 도울 때만 부릅니다.
-         * @details 돌려받지 않으면 백엔드 교체 · `gv_useRenderThread` 토글로 렌더 스레드를 새로 만들 때마다 새 슬롯을 받아, 상한(8)을 넘을 때
+         * @details 돌려받지 않으면 백엔드 교체 · `g_useRenderThread` 토글로 렌더 스레드를 새로 만들 때마다 새 슬롯을 받아, 상한(8)을 넘을 때
          *          두 스레드가 마지막 슬롯을 나눠 써 스크래치 벡터가 겹치고(힙 손상) 깨우기 하나가 엉뚱한 스레드로 갑니다.
          */
         void releaseCurrentThreadHelperSlot() const;

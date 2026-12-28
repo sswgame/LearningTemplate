@@ -32,12 +32,12 @@
 			<GameObject _schemaVersion="0" _name="Plaza" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="35,-0.25,-7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="40,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="80,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="60" />
 				</_components>
@@ -54,12 +54,12 @@
 			<GameObject _schemaVersion="0" _name="SwampPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Mud" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Mud">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.5" />
 				</_components>
@@ -77,12 +77,12 @@
 			<GameObject _schemaVersion="0" _name="DunePad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="8,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Sand">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4.5" />
 				</_components>
@@ -100,12 +100,12 @@
 			<GameObject _schemaVersion="0" _name="QuietDunePad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="15,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Sand">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4.5" />
 				</_components>
@@ -119,9 +119,9 @@
 						<_moduleOverrides>
 							<ZoneBehaviorDef _name="npcAvoid" _op="Remove" />
 							<ZoneBehaviorDef _name="sink">
-								<_paramList>
+								<_params>
 									<ZoneParamDef _name="interval" _value="1" />
-								</_paramList>
+								</_params>
 							</ZoneBehaviorDef>
 						</_moduleOverrides>
 					</ZoneVolumeComponent>
@@ -132,12 +132,12 @@
 			<GameObject _schemaVersion="0" _name="LavaFloor" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="22,-1.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.5" />
 				</_components>
@@ -154,12 +154,12 @@
 			<GameObject _schemaVersion="0" _name="SeaFloor" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="29,-2.75,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2.5,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="5,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.5" />
 				</_components>
@@ -176,12 +176,12 @@
 			<GameObject _schemaVersion="0" _name="SulfurPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="36,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4.5" />
 				</_components>
@@ -199,12 +199,12 @@
 			<GameObject _schemaVersion="0" _name="SpringPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="42,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4.5" />
 				</_components>
@@ -222,12 +222,12 @@
 			<GameObject _schemaVersion="0" _name="SkillPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="48,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4.5" />
 				</_components>
@@ -245,12 +245,12 @@
 			<GameObject _schemaVersion="0" _name="PitPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="54,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.5" />
 				</_components>
@@ -268,12 +268,12 @@
 			<GameObject _schemaVersion="0" _name="ZeroGPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="60,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4.5" />
 				</_components>
@@ -291,12 +291,12 @@
 			<GameObject _schemaVersion="0" _name="IcePad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="66,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Ice" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Ice">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4.5" />
 				</_components>
@@ -306,12 +306,12 @@
 			<GameObject _schemaVersion="0" _name="ThornFloor" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="71,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.5" />
 				</_components>
@@ -321,12 +321,12 @@
 			<GameObject _schemaVersion="0" _name="ThornBush" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="72.5,0.75,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Thorns" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.75,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Thorns">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4.5" />
 				</_components>
@@ -336,12 +336,12 @@
 			<GameObject _schemaVersion="0" _name="NavFloor" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,-0.25,12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="8,0.25,5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="16,0.5,10" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="12" />
 				</_components>
@@ -351,12 +351,12 @@
 			<GameObject _schemaVersion="0" _name="LavaStrip" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,-0.24,12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4.5" />
 					<NavMeshModifierComponent _localID="7476001263293725082" _areaName="Lava" _bIgnoreFromBuild="false" />
@@ -434,9 +434,9 @@
 					</TagPostProcessComponent>
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Character</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -450,9 +450,9 @@
 					<MeshComponent _localID="163494941664531515" _localPosition="0,1.95,0" _localRotation="0,0,0" _localScale="0.5,0.2,0.5" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.4" />
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="ZoneWalker" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="false" />
 					<CharacterGrowthComponent _localID="7306141945205823119" _levelEffect="">
-						<_linkList>
+						<_links>
 							<GrowthLinkDef _statID="link_walker" _effect="GE_WalkerLink" _levelStep="3" _maxLevel="2" />
-						</_linkList>
+						</_links>
 					</CharacterGrowthComponent>
 					<GroundSurfaceComponent _localID="15610695408950179667" _probeLength="0.6" />
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="1.8" _touchDistance="0.15" />
@@ -463,9 +463,9 @@
 					</AIControllerComponent>
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Character</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -482,9 +482,9 @@
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="1.8" _touchDistance="0.15" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Character</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -501,9 +501,9 @@
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="1.8" _touchDistance="0.15" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Character</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -513,20 +513,20 @@
 			<GameObject _schemaVersion="0" _name="SwampKey" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-2,0.3,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.1,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.2,0.6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.45" />
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="0.2" _touchDistance="0.15" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Item.Key</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -536,20 +536,20 @@
 			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="16,0.4,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.3,0.3,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.45" />
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="0.6" _touchDistance="0.15" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Flammable</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -559,12 +559,12 @@
 			<GameObject _schemaVersion="0" _name="StoneBlock" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,0.4,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.3,0.3,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.45" />
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="0.6" _touchDistance="0.15" />
@@ -575,12 +575,12 @@
 			<GameObject _schemaVersion="0" _name="Raft" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="24,0.2,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.15,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.3,1.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.9" />
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="0.3" _touchDistance="0.15" />
@@ -592,12 +592,12 @@
 			<GameObject _schemaVersion="0" _name="FloatCrate" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="28,0.4,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.3,0.3,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.45" />
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="0.6" _touchDistance="0.15" />
@@ -608,20 +608,20 @@
 			<GameObject _schemaVersion="0" _name="Vase" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="32,0.3,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.2,0.3,0.2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.4,0.6,0.4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.45" />
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="0.6" _touchDistance="0.15" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Fragile</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>

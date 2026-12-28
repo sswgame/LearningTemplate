@@ -25,7 +25,7 @@ namespace sw
                 if ( pHistory == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "state hash history service is not running in this host" } );
                 if ( pHistory->isRecording() == false )
-                    return unexpected( Error{ ErrorType::Unsupported, "state hash history is off - start with -gv_stateHashHistory=<ticks>" } );
+                    return unexpected( Error{ ErrorType::Unsupported, "state hash history is off - start with -g_stateHashHistory=<ticks>" } );
                 return pHistory;
             }
 
@@ -172,7 +172,7 @@ namespace sw
     SW_DEV_SCENE_COMMAND( StateObjects, "state.objects", "state.objects", "Print one hash per named object of the active scene (compare two processes to find which object differs)",
                           &StateHashDevCommandsInternal::runStateObjects );
     SW_DEV_COMMAND( StateHashes, "state.hashes", "state.hashes <fromTick> <count> [channel]",
-                    "Print the recorded per-tick state hashes (needs -gv_stateHashHistory); channel is a kit's hash line from state.hashnames, default the scene",
+                    "Print the recorded per-tick state hashes (needs -g_stateHashHistory); channel is a kit's hash line from state.hashnames, default the scene",
                     &StateHashDevCommandsInternal::runStateHashes );
     SW_DEV_COMMAND( StateHashNames, "state.hashnames", "state.hashnames", "List the state hash history's channels (the scene and the lines kits registered, e.g. destruction, rollback)",
                     &StateHashDevCommandsInternal::runStateHashNames );

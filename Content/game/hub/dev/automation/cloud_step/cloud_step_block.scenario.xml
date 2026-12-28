@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/cloud_step/cloud_step_block.scenario.xml -unattended
 -->
 <Scenario name="game.cloud_step.block" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="cloudstep"/>
+	<Launch variable="g_firstMinigame" value="cloudstep"/>
 	<WaitUntil watch="Minigame.Active" is="cloudstep" timeoutWall="60"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Expect watch="Object.Property" target="Crate" key="MeshComponent._meshID" isAsset="guid:276e6d2c0f3c31ac0780b75026feb5db"/>

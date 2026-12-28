@@ -21,13 +21,13 @@ namespace
 
     struct LocalReplySink
     {
-        vector<int32>   _valueList{};
+        vector<int32>   _values{};
         LocalCallTable* _pReopenTable{ nullptr }; ///< 있으면 첫 응답 안에서 호출 하나를 더 올린다
 
         void onReply( const LocalReply& reply )
         {
-            _valueList.push_back( reply._value );
-            if ( _pReopenTable != nullptr && _valueList.size() == 1 )
+            _values.push_back( reply._value );
+            if ( _pReopenTable != nullptr && _values.size() == 1 )
                 (void)_pReopenTable->open( SW_DELEGATE_METHOD( LocalCallTable::ReplyDelegate, &LocalReplySink::onReply, this ) );
         }
     };
@@ -44,11 +44,11 @@ SW_TEST_CASE( OnlineLocalCallTableTest, CallIsAnsweredOnce )
     SW_EXPECT_EQUAL( 1, table.getCount() );
 
     SW_EXPECT_TRUE( table.finish( callID, LocalReply{ 7 } ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), sink._valueList.size() );
-    SW_EXPECT_EQUAL( 7, sink._valueList[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), sink._values.size() );
+    SW_EXPECT_EQUAL( 7, sink._values[0] );
     SW_EXPECT_TRUE( table.isEmpty() );
     SW_EXPECT_FALSE( table.finish( callID, LocalReply{ 8 } ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), sink._valueList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), sink._values.size() );
 }
 
 /** @brief [OnlineLocalCallTableTest] 응답 델리게이트 안에서 다시 올린 호출은 남는다 */

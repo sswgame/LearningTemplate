@@ -1123,7 +1123,7 @@ SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
     const VoxelTerrainReport report = VoxelTerrainRules::fillChunk( world, settings, 0, 0, blocks );
     SW_EXPECT_TRUE( report._minHeight <= report._maxHeight );
     SW_EXPECT_EQUAL( uint32( 0 ), report._treeCount );
-    SW_EXPECT_TRUE( blocks == world.findChunk( 0, 0 )->_blockList ); // 생성 훅이 낸 청크와 같다
+    SW_EXPECT_TRUE( blocks == world.findChunk( 0, 0 )->_blocks ); // 생성 훅이 낸 청크와 같다
     SW_EXPECT_TRUE( world.getBlock( 3, 0, 3 ) == bedrock );
     SW_EXPECT_TRUE( countWorldBlocks( world, grass ) > 0 );
     SW_EXPECT_TRUE( countWorldBlocks( world, dirt ) > 0 );
@@ -1139,7 +1139,7 @@ SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
     {
         for ( int32 chunkX = 0; chunkX < 2; ++chunkX )
         {
-            SW_EXPECT_TRUE( again.findChunk( chunkX, chunkZ )->_blockList == world.findChunk( chunkX, chunkZ )->_blockList );
+            SW_EXPECT_TRUE( again.findChunk( chunkX, chunkZ )->_blocks == world.findChunk( chunkX, chunkZ )->_blocks );
         }
     }
 }

@@ -76,7 +76,7 @@ namespace sw
                 {
                     if ( part._bMoved == SW_FALSE )
                         continue;
-                    state._layerSurfaces[part._layerIndex].setSurfacePositions( part._surfaceIndex, part._positionList );
+                    state._layerSurfaces[part._layerIndex].setSurfacePositions( part._surfaceIndex, part._positions );
                     layerDirtyList[part._layerIndex] = SW_TRUE;
                     part._bMoved                     = SW_FALSE;
                 }
@@ -103,7 +103,7 @@ namespace sw
                 bool bAnyMoved = false;
                 for ( FitPartState& part : state._parts )
                 {
-                    for ( size_t vertex = 0; vertex < part._positionList.size(); ++vertex )
+                    for ( size_t vertex = 0; vertex < part._positions.size(); ++vertex )
                     {
                         const uint32 count = part._displacementCounts[vertex];
                         if ( count == 0 )
@@ -111,7 +111,7 @@ namespace sw
                         const float3 displacement = part._displacements[vertex] * ( 1.0f / static_cast<float32>( count ) );
                         if ( displacement.getLengthSquared() <= kMinDisplacementSquared )
                             continue;
-                        part._positionList[vertex] += displacement;
+                        part._positions[vertex] += displacement;
                         part._bMoved = SW_TRUE;
                         bAnyMoved    = true;
                     }
@@ -131,9 +131,9 @@ namespace sw
                             continue;
                         for ( const FitCorrectiveDelta& delta : corrective._deltas )
                         {
-                            if ( delta._vertex >= part._positionList.size() )
+                            if ( delta._vertex >= part._positions.size() )
                                 continue;
-                            part._positionList[delta._vertex] += delta._offset * weight;
+                            part._positions[delta._vertex] += delta._offset * weight;
                             part._bMoved = SW_TRUE;
                         }
                     }
@@ -186,11 +186,11 @@ namespace sw
             {
                 const AppearanceGeometry& geometry = *part._pInput->_pGeometry;
                 outResult._name                    = part._pInput->_name;
-                outResult.initialize( geometry.getTriangleCount(), static_cast<uint32>( part._positionList.size() ) );
+                outResult.initialize( geometry.getTriangleCount(), static_cast<uint32>( part._positions.size() ) );
                 outResult._vertexRegions = std::move( part._vertexRegions ); // 상태는 결과를 낸 뒤 버린다 — 굽기 쪽 숨김 영역이 다시 구하지 않는다
-                for ( size_t vertex = 0; vertex < part._positionList.size(); ++vertex )
+                for ( size_t vertex = 0; vertex < part._positions.size(); ++vertex )
                 {
-                    outResult._vertexDeltas[vertex] = part._positionList[vertex] - part._bindPositions[vertex];
+                    outResult._vertexDeltas[vertex] = part._positions[vertex] - part._bindPositions[vertex];
                 }
                 vector<uint8> touchesKeptList( geometry.getVertexCount(), SW_FALSE );
                 for ( uint32 triangle = 0; triangle < outResult._triangleCount; ++triangle )
@@ -314,12 +314,12 @@ namespace sw
                 layerNames.push_back( pLayer->_name );
 
             const AppearanceGeometry& geometry = *partInput._pGeometry;
-            part._bindPositions                = geometry._positionList;
-            part._positionList                 = geometry._positionList;
-            if ( geometry._normalList.size() == geometry._positionList.size() )
-                part._normalList = geometry._normalList;
+            part._bindPositions                = geometry._positions;
+            part._positions                    = geometry._positions;
+            if ( geometry._normals.size() == geometry._positions.size() )
+                part._normals = geometry._normals;
             else
-                CharacterGeometryUtil::computeVertexNormals( geometry._positionList, geometry._indexList, part._normalList );
+                CharacterGeometryUtil::computeVertexNormals( geometry._positions, geometry._indices, part._normals );
             part._displacements.assign( geometry.getVertexCount(), float3::Zero );
             part._displacementCounts.assign( geometry.getVertexCount(), 0 );
             part._coveredList.assign( geometry.getTriangleCount(), SW_FALSE );
@@ -344,8 +344,8 @@ namespace sw
         for ( uint32 partIndex = 0; partIndex < outState._parts.size(); ++partIndex )
         {
             FitPartState& part = outState._parts[partIndex];
-            part._surfaceIndex = outState._layerSurfaces[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._positionList,
-                                                                                       part._pInput->_pGeometry->_indexList );
+            part._surfaceIndex = outState._layerSurfaces[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._positions,
+                                                                                       part._pInput->_pGeometry->_indices );
         }
         SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
         engine::parallelFor( span<SurfaceBVH>( outState._layerSurfaces ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )

@@ -43,9 +43,9 @@ namespace sw
     {
         MSDFEdgeType _type{ MSDFEdgeType::Linear };
         uint8        _channels{ MSDFChannel::kWhite }; ///< `MSDFChannel` 비트입니다(`colorEdges` 가 정한다).
-        float2       _pointArray[4]{};
+        float2       _points[4]{};
 
-        /** @brief 종류 @p type 의 간선이 쓰는 `_pointArray` 의 점 수입니다. */
+        /** @brief 종류 @p type 의 간선이 쓰는 `_points` 의 점 수입니다. */
         static constexpr uint32 getPointCount( MSDFEdgeType type )
         {
             switch ( type )

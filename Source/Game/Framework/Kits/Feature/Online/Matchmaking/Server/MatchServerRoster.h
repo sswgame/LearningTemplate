@@ -57,7 +57,7 @@ namespace sw
         int32                _teamCount{ 0 };
         int32                _averageRating{ 0 };
         uint8                _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
-        vector<LobbySetting> _settingList{};      ///< 로비 경기의 방 설정이다. 설정 없는 백필 명단은 같은 경기의 값을 두고 간다
+        vector<LobbySetting> _settings{};         ///< 로비 경기의 방 설정이다. 설정 없는 백필 명단은 같은 경기의 값을 두고 간다
     };
 
     struct CacheReply;

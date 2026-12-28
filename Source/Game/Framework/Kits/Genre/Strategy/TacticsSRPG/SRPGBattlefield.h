@@ -55,8 +55,8 @@ namespace sw
     /** @brief 전장의 유닛 하나입니다. 번호는 `addUnit` 이 반환한 슬롯이며, 격파되어도 슬롯은 남습니다. */
     struct SRPGUnit
     {
-        vector<const SRPGWeaponDef*> _weaponList{}; ///< 기체 정의의 무기 순서를 따른다
-        vector<int32>                _ammoList{};   ///< 무기마다 남은 탄이다(탄 없는 무기는 0)
+        vector<const SRPGWeaponDef*> _weapons{};  ///< 기체 정의의 무기 순서를 따른다
+        vector<int32>                _ammoList{}; ///< 무기마다 남은 탄이다(탄 없는 무기는 0)
         LevelProgress                _pilotLevel{};
         LevelProgress                _unitLevel{}; ///< 기체 레벨이다(개발 조건에 쓴다)
         const SRPGUnitDef*           _pDef{ nullptr };
@@ -238,7 +238,7 @@ namespace sw
         /** @brief 유닛을 고치려고 받습니다. 받는 순간 개정 번호를 올리므로 읽기만 할 때는 `findUnit` 을 씁니다. */
         SRPGUnit*               getMutableUnit( int32 unitIndex );
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
-        const vector<SRPGUnit>& getUnits() const { return _unitList; }
+        const vector<SRPGUnit>& getUnits() const { return _units; }
         const SRPGRules&        getSettings() const { return _settings; }
         DeterministicRandom32&  getRandom() { return _random; }
         int32                   getWidth() const { return _topology._width; }
@@ -293,7 +293,7 @@ namespace sw
         PROPERTY( CustomState )
         vector<const SRPGTerrainDef*> _terrains; ///< 셀마다의 지형이다
         PROPERTY( CustomState )
-        vector<SRPGUnit> _unitList;
+        vector<SRPGUnit> _units;
         PROPERTY( Transient )
         NotificationBuffer<SRPGEvent> _eventBuffer;
         PROPERTY( Transient )

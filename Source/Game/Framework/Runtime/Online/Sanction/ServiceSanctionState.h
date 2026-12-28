@@ -48,7 +48,7 @@ namespace sw
         static constexpr const utf8* kLayout = "server.%x";
     };
 
-    /** @brief 범위 하나에 걸린 제재입니다. 범위는 서버 · 채널 · 대화방(대화 채널 id)의 글입니다. 전체 범위는 `ServiceSanctionState::_untilArray` 입니다. */
+    /** @brief 범위 하나에 걸린 제재입니다. 범위는 서버 · 채널 · 대화방(대화 채널 id)의 글입니다. 전체 범위는 `ServiceSanctionState::_untilByType` 입니다. */
     REFLECT()
     struct SW_GAME_API ServiceScopedSanction
     {
@@ -75,8 +75,8 @@ namespace sw
 
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다
-        PROPERTY( Name = "_arrUntilMs" )
-        EnumArray<ServiceSanctionType, UnixMilliseconds> _untilArray{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
+        PROPERTY( Name = "_untilByTypeMs" )
+        EnumArray<ServiceSanctionType, UnixMilliseconds> _untilByType{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
         /** @brief 지금 걸린 제재마다 받은 이의 신청 수입니다. 그 종류가 새로 걸리면 0 부터 다시 센다(`AdminStoreLogic`). */
         PROPERTY()
         EnumArray<ServiceSanctionType, int32> _appealCounts{};

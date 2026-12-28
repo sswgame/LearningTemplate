@@ -18,13 +18,13 @@ namespace sw::test
     class FakeAEAD final : public INetAEAD
     {
     public:
-        explicit FakeAEAD( const uint8* pKey ) { Memory::copy( _keyArray, pKey, sizeof( _keyArray ) ); }
+        explicit FakeAEAD( const uint8* pKey ) { Memory::copy( _keys, pKey, sizeof( _keys ) ); }
 
         [[nodiscard]] bool seal( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pPlain, int32 plainSize, uint8* pOut ) override
         {
             for ( int32 index = 0; index < plainSize; ++index )
             {
-                pOut[index] = static_cast<uint8>( pPlain[index] ^ _keyArray[0] );
+                pOut[index] = static_cast<uint8>( pPlain[index] ^ _keys[0] );
             }
             tryComputeTag( pNonce, pAad, aadSize, pOut, plainSize, pOut + plainSize );
             return true;
@@ -44,7 +44,7 @@ namespace sw::test
             }
             for ( int32 index = 0; index < plainSize; ++index )
             {
-                pOut[index] = static_cast<uint8>( pCipher[index] ^ _keyArray[0] );
+                pOut[index] = static_cast<uint8>( pCipher[index] ^ _keys[0] );
             }
             return true;
         }
@@ -55,7 +55,7 @@ namespace sw::test
         void tryComputeTag( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOutTag ) const
         {
             Hasher hasher;
-            mix( hasher, _keyArray, static_cast<int32>( sizeof( _keyArray ) ) );
+            mix( hasher, _keys, static_cast<int32>( sizeof( _keys ) ) );
             mix( hasher, pNonce, NetSecurityConstant::kAEADNonceSize );
             mix( hasher, pAad, aadSize );
             mix( hasher, pCipher, cipherSize );
@@ -67,7 +67,7 @@ namespace sw::test
         }
 
     private:
-        uint8 _keyArray[NetSecurityConstant::kAEADKeySize]{};
+        uint8 _keys[NetSecurityConstant::kAEADKeySize]{};
     };
 
     /**

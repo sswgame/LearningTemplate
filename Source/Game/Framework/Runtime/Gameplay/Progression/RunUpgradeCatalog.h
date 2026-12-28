@@ -66,7 +66,7 @@ namespace sw
         PROPERTY( Name = "excludes" )
         vector<hashed_string> _excludes{}; ///< 하나라도 가졌으면 나오지 않는다
         PROPERTY( Name = "tags" )
-        vector<hashed_string> _tagList{}; ///< `<TagSet>` 이 세는 태그. 판 안에서 고르는 종류만 적는다
+        vector<hashed_string> _tags{}; ///< `<TagSet>` 이 세는 태그. 판 안에서 고르는 종류만 적는다
         PROPERTY( Name = "tagBonus" )
         vector<SkillRank> _tagBonuses{}; ///< `tagBonus="iron:2"` — 고르면 그 태그의 개수에 더하는 덧수(수를 빼면 1). `tags` 에 적지 않은 태그도 된다
         PROPERTY( Min = 0.0 )

@@ -2,7 +2,7 @@
  * @file FrameShadowData.h
  * @brief 한 프레임의 그림자 배치를 게임 스레드에서 만듭니다. 그림자 아틀라스의 슬롯 나누기, 뷰마다의 방향광 캐스케이드, 점광과 스폿 타일을 다룹니다.
  * @details 그림자 맵은 아틀라스 둘입니다 — 방향광 캐스케이드의 `ShadowMap` 과 점광 · 스폿의 `LocalShadowMap`(유니티 URP 의 주광 · 추가 광 아틀라스 분리).
- *          한 장에 섞으면 캐스케이드가 사분면을 내줘야 하고 점광 · 스폿 칸이 캐스케이드 수에 묶였다(감사 RN-4). 두 장은 한 변이 같다(`gv_shadowMapResolution`).
+ *          한 장에 섞으면 캐스케이드가 사분면을 내줘야 하고 점광 · 스폿 칸이 캐스케이드 수에 묶였다(감사 RN-4). 두 장은 한 변이 같다(`g_shadowMapResolution`).
  *          큐브나 배열 텍스처가 아니라 2D 슬롯이라 RHI 와 바인딩 계약이 그대로이고, 점광은 슬롯 여섯, 스폿은 슬롯 하나입니다.
  *          렌더 스레드는 씬을 못 보므로 여기서 만든 값(`FrameShadowData`, `ViewShadowData`)만 패킷으로 넘어갑니다.
  */
@@ -143,7 +143,7 @@ namespace sw
         /** @brief 요청 @p requestIndex 의 첫 칸 번호(`getCell`)입니다. 면은 그 뒤에 이어진다. 칸을 받지 못했으면 `kNotPlaced` 입니다. */
         uint32 getFirstCell( uint32 requestIndex ) const { return requestIndex < _firstCells.size() ? _firstCells[requestIndex] : kNotPlaced; }
         /** @brief 칸 @p cellIndex 입니다(`getFirstCell` + 면 번호). */
-        const ShadowAtlasCell& getCell( uint32 cellIndex ) const { return _cellList[cellIndex]; }
+        const ShadowAtlasCell& getCell( uint32 cellIndex ) const { return _cells[cellIndex]; }
         /** @brief 가장 작은 칸 한 변(이번 `build` 의 하한)입니다 — 칸이 모자랄 때의 로그에 쓴다. */
         uint32 getMinTileResolution() const { return _minTileResolution; }
 
@@ -157,9 +157,9 @@ namespace sw
 
     private:
         unordered_map<uint64, ShadowAtlasCell> _lastCellMap;  ///< 지난 프레임 타일 키 → 칸
-        vector<ShadowAtlasCell>                _cellList;     ///< 이번 프레임 칸(요청마다 면 수만큼 이어진다)
+        vector<ShadowAtlasCell>                _cells;        ///< 이번 프레임 칸(요청마다 면 수만큼 이어진다)
         vector<uint32>                         _firstCells;   ///< 요청마다 첫 칸 번호(`kNotPlaced`)
-        vector<uint32>                         _offsets;      ///< 요청마다 `_cellList` 안의 자리(칸을 못 받아도 잡힌다)
+        vector<uint32>                         _offsets;      ///< 요청마다 `_cells` 안의 자리(칸을 못 받아도 잡힌다)
         vector<uint32>                         _sizes;        ///< 요청마다 이번 칸 한 변
         vector<uint8>                          _occupiedList; ///< 격자(한 칸 = 이번 가장 작은 칸)마다 찼는지
         PlanScratch                            _planScratch;  ///< `getMutablePlanScratch`

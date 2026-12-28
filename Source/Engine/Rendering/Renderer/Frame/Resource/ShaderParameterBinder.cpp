@@ -35,7 +35,7 @@ namespace sw
         const uint32 found = findIndex( name );
         if ( found != constant::invalid_index::kUint32 )
         {
-            Entry& entry = _entryList[found];
+            Entry& entry = _entries[found];
             if ( entry._size == byteSize && Memory::compare( entry._data.data(), pData, byteSize ) == 0 )
                 return;
             entry._size = byteSize;
@@ -52,8 +52,8 @@ namespace sw
         entry._buffer = findBuffer( name );
         Memory::copy( entry._data.data(), pData, byteSize );
         ++_bufferVersions[entry._buffer];
-        _entryList.push_back( entry );
-        insertIndex( static_cast<uint32>( _entryList.size() - 1 ) );
+        _entries.push_back( entry );
+        insertIndex( static_cast<uint32>( _entries.size() - 1 ) );
     }
 
     EngineConstantBuffer EngineConstantValues::findBuffer( const hashed_string& name )
@@ -90,8 +90,8 @@ namespace sw
             outSize = 0;
             return nullptr;
         }
-        outSize = _entryList[found]._size;
-        return _entryList[found]._data.data();
+        outSize = _entries[found]._size;
+        return _entries[found]._data.data();
     }
 
     void EngineConstantValues::remove( hashed_string name )
@@ -99,21 +99,21 @@ namespace sw
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )
             return;
-        ++_bufferVersions[_entryList[found]._buffer];
-        VectorUtil::removeAt( _entryList, static_cast<size_t>( found ) );
-        rebuildIndex( _indexList.size() ); // 뒤 항목의 번호가 모두 당겨졌다(드문 길 — 확장 요소가 빌린 칸을 되돌릴 때)
+        ++_bufferVersions[_entries[found]._buffer];
+        VectorUtil::removeAt( _entries, static_cast<size_t>( found ) );
+        rebuildIndex( _indices.size() ); // 뒤 항목의 번호가 모두 당겨졌다(드문 길 — 확장 요소가 빌린 칸을 되돌릴 때)
         ++_version;
     }
 
     uint32 EngineConstantValues::findIndex( const hashed_string& name ) const
     {
-        if ( _indexList.empty() )
+        if ( _indices.empty() )
             return constant::invalid_index::kUint32;
-        const size_t mask = _indexList.size() - 1;
-        for ( size_t slot = name.getIndex() & mask; _indexList[slot] != 0; slot = ( slot + 1 ) & mask )
+        const size_t mask = _indices.size() - 1;
+        for ( size_t slot = name.getIndex() & mask; _indices[slot] != 0; slot = ( slot + 1 ) & mask )
         {
-            const uint32 entryIndex = _indexList[slot] - 1u;
-            if ( _entryList[entryIndex]._name == name )
+            const uint32 entryIndex = _indices[slot] - 1u;
+            if ( _entries[entryIndex]._name == name )
                 return entryIndex;
         }
         return constant::invalid_index::kUint32;
@@ -122,24 +122,24 @@ namespace sw
     void EngineConstantValues::insertIndex( uint32 entryIndex )
     {
         constexpr size_t kMinCapacity = 256; // 엔진 상수(약 100)가 절반 아래로 든다
-        if ( _entryList.size() * 2 > _indexList.size() )
+        if ( _entries.size() * 2 > _indices.size() )
         {
-            rebuildIndex( MathUtil::max( kMinCapacity, _indexList.size() * 2 ) ); // 새 항목도 함께 들어간다
+            rebuildIndex( MathUtil::max( kMinCapacity, _indices.size() * 2 ) ); // 새 항목도 함께 들어간다
             return;
         }
-        const size_t mask = _indexList.size() - 1;
-        size_t       slot = _entryList[entryIndex]._name.getIndex() & mask;
-        while ( _indexList[slot] != 0 )
+        const size_t mask = _indices.size() - 1;
+        size_t       slot = _entries[entryIndex]._name.getIndex() & mask;
+        while ( _indices[slot] != 0 )
         {
             slot = ( slot + 1 ) & mask;
         }
-        _indexList[slot] = entryIndex + 1u;
+        _indices[slot] = entryIndex + 1u;
     }
 
     void EngineConstantValues::rebuildIndex( size_t capacity )
     {
-        _indexList.assign( capacity, 0u );
-        for ( uint32 entryIndex = 0; entryIndex < _entryList.size(); ++entryIndex )
+        _indices.assign( capacity, 0u );
+        for ( uint32 entryIndex = 0; entryIndex < _entries.size(); ++entryIndex )
         {
             insertIndex( entryIndex );
         }
@@ -289,7 +289,7 @@ namespace sw
                     for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
                     {
                         if ( slot._name == s_engineCbNames[buffer] )
-                            bindReserved( slot, engineBuffers._indexArray[buffer], shaderslot::kEngineConstantBuffers[buffer]._slot );
+                            bindReserved( slot, engineBuffers._indices[buffer], shaderslot::kEngineConstantBuffers[buffer]._slot );
                     }
                 }
             }

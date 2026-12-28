@@ -23,7 +23,7 @@
 		                   _position="340,200" />
 		<DialogueAssetNode _id="7" _type="Action" _actionCommand="reputation.act(npc.elder, talk)" _position="540,40" />
 	</_nodes>
-	<_linkList>
+	<_links>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="501" />
 		<DialogueAssetLink _id="2" _fromPin="202" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="302" _toPin="701" />
@@ -31,5 +31,5 @@
 		<DialogueAssetLink _id="5" _fromPin="504" _toPin="201" />
 		<DialogueAssetLink _id="6" _fromPin="602" _toPin="401" />
 		<DialogueAssetLink _id="7" _fromPin="702" _toPin="401" />
-	</_linkList>
+	</_links>
 </DialogueGraphAsset>

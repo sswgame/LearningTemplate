@@ -232,23 +232,23 @@ namespace sw
         auto [table, bValid] = JSONFields::readText<AssetReferenceFieldTable>( text, path.str() );
         if ( bValid == false )
             return false; // 틀린 칸은 읽기가 이름과 함께 남겼다
-        vector<string> writeTargetFieldList;
+        vector<string> writeTargetFields;
         for ( AssetReferenceFieldOwner& owner : table._owners )
         {
             const auto isEmptyText = []( const string& name )
             { return name.empty(); };
-            if ( ContainerUtil::containsIf( owner._fieldList, isEmptyText ) || ContainerUtil::containsIf( owner._writeTargetFieldList, isEmptyText ) )
+            if ( ContainerUtil::containsIf( owner._fields, isEmptyText ) || ContainerUtil::containsIf( owner._writeTargetFields, isEmptyText ) )
             {
                 SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid", "생성 경로 칸 표 %#: 주인 '%#' 에 빈 칸 이름이 있다", path.str(), owner._owner );
                 return false;
             }
-            for ( string& field : owner._fieldList )
+            for ( string& field : owner._fields )
             {
                 (void)_fieldSet.insert( std::move( field ) );
             }
-            writeTargetFieldList.insert( writeTargetFieldList.end(), owner._writeTargetFieldList.begin(), owner._writeTargetFieldList.end() );
+            writeTargetFields.insert( writeTargetFields.end(), owner._writeTargetFields.begin(), owner._writeTargetFields.end() );
         }
-        _writeTargetFieldList = std::move( writeTargetFieldList );
+        _writeTargetFields = std::move( writeTargetFields );
         return true;
     }
 
@@ -316,7 +316,7 @@ namespace sw
 
     bool AssetReferenceFields::isWriteTarget( string_view field ) const
     {
-        return ContainerUtil::containsIf( _writeTargetFieldList, [field]( const string& target )
+        return ContainerUtil::containsIf( _writeTargetFields, [field]( const string& target )
         { return field == target; } );
     }
 
@@ -523,14 +523,14 @@ namespace sw
 
     void AssetReferenceFields::extractXML( string_view text, const vector<size_t>& lineStarts, vector<AssetReference>& outReferences ) const
     {
-        vector<string> openFieldList; // 열린 경로 요소(안의 글이 값이다). `<item>` 은 부모 칸 이름으로 쌓는다
+        vector<string> openFields; // 열린 경로 요소(안의 글이 값이다). `<item>` 은 부모 칸 이름으로 쌓는다
         size_t         cursor = 0;
         while ( cursor < text.size() )
         {
             const size_t tagStart = text.find( '<', cursor );
             const size_t textEnd  = tagStart == string_view::npos ? text.size() : tagStart;
-            if ( openFieldList.empty() == false && textEnd > cursor )
-                appendTokens( text, cursor, textEnd, openFieldList.back(), lineStarts, outReferences );
+            if ( openFields.empty() == false && textEnd > cursor )
+                appendTokens( text, cursor, textEnd, openFields.back(), lineStarts, outReferences );
             if ( tagStart == string_view::npos )
                 break;
             const string_view rest = text.substr( tagStart );
@@ -561,8 +561,8 @@ namespace sw
             const string_view name = text.substr( nameStart, position - nameStart );
             if ( bClosing )
             {
-                if ( openFieldList.empty() == false && openFieldList.back() == name )
-                    openFieldList.pop_back();
+                if ( openFields.empty() == false && openFields.back() == name )
+                    openFields.pop_back();
                 cursor = tagEnd;
                 continue;
             }
@@ -616,9 +616,9 @@ namespace sw
             if ( bSelfClosing == false )
             {
                 if ( isField( name ) )
-                    openFieldList.emplace_back( name );
-                else if ( openFieldList.empty() == false && name == string_view{ kXMLItemTag } )
-                    openFieldList.push_back( openFieldList.back() );
+                    openFields.emplace_back( name );
+                else if ( openFields.empty() == false && name == string_view{ kXMLItemTag } )
+                    openFields.push_back( openFields.back() );
             }
             cursor = tagEnd;
         }

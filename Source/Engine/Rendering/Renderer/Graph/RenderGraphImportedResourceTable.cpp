@@ -71,7 +71,7 @@ namespace sw
         const bool bFirst = slotEntries.empty();
         if ( bFirst == false )
         {
-            const Entry& existing = _entryList[slotEntries.back()];
+            const Entry& existing = _entries[slotEntries.back()];
             if ( existing._initialAccess != entry._initialAccess || existing._viewable != entry._viewable )
             {
                 SW_LOG_ERROR_ID( "RenderGraphImportedResourceTable.SlotMismatch", "Frame resource '%#' slot %# differs from slot %# in type or initial access - the registration is ignored", entry._name.c_str(),
@@ -79,22 +79,22 @@ namespace sw
                 return;
             }
         }
-        const uint32 entryIndex = static_cast<uint32>( _entryList.size() );
+        const uint32 entryIndex = static_cast<uint32>( _entries.size() );
         if ( bFirst )
             _firstEntries.push_back( entryIndex );
         if ( entry._slot >= slotEntries.size() )
             slotEntries.resize( static_cast<size_t>( entry._slot ) + 1u, constant::invalid_index::kUint32 );
         slotEntries[entry._slot] = entryIndex;
-        _entryList.push_back( entry );
+        _entries.push_back( entry );
     }
 
     void RenderGraphImportedResourceTable::reset()
     {
         for ( const uint32 entryIndex : _firstEntries )
         {
-            _slotEntryMap[_entryList[entryIndex]._name].clear();
+            _slotEntryMap[_entries[entryIndex]._name].clear();
         }
-        _entryList.clear();
+        _entries.clear();
         _firstEntries.clear();
     }
 
@@ -110,7 +110,7 @@ namespace sw
         const bool            bNoSlot = pSlots == nullptr || slot >= pSlots->size();
         if ( bNoSlot || ( *pSlots )[slot] == constant::invalid_index::kUint32 )
             return nullptr;
-        return &_entryList[( *pSlots )[slot]];
+        return &_entries[( *pSlots )[slot]];
     }
 
     const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( hashed_string name, uint32 slot, RenderGraphViewableType viewable ) const

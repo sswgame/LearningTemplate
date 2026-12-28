@@ -139,7 +139,7 @@ namespace sw
     {
         hashed_string                  _notify{};
         hashed_string                  _handlerName{};
-        vector<AnimationNotifyParam>   _paramList{};
+        vector<AnimationNotifyParam>   _params{};
         const IAnimationNotifyHandler* _pHandler{ nullptr };
 
         /** @brief 이름의 인자입니다. 처리기가 선언하지 않은 이름이면 nullptr 입니다. */
@@ -180,7 +180,7 @@ namespace sw
         /** @brief 알림 이름의 항목을 반환합니다. 없으면 nullptr 입니다(테이블에 없는 알림은 처리하지 않으며, 게임 코드가 목록을 직접 읽을 수 있습니다). */
         const AnimationNotifyDef* findEntry( const hashed_string& notify ) const;
         /** @brief 줄들입니다. */
-        const vector<AnimationNotifyDef>& getEntries() const { return _entryList; }
+        const vector<AnimationNotifyDef>& getEntries() const { return _entries; }
         /** @brief 발 닿음 감지 줄들입니다(`<FootContact>`). */
         const vector<AnimationFootContactDef>& getFootContacts() const { return _footContacts; }
         /** @brief 그 알림을 발 닿음 감지가 내는지 반환합니다. 그러면 클립의 같은 이름 알림은 처리하지 않습니다. */
@@ -192,7 +192,7 @@ namespace sw
         void readFootContact( const XMLNode& node, CharacterDataReader& reader );
 
     private:
-        vector<AnimationNotifyDef>      _entryList;
+        vector<AnimationNotifyDef>      _entries;
         vector<AnimationFootContactDef> _footContacts;
     };
 

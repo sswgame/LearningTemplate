@@ -154,7 +154,7 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     link._condition = AnimationConditionType::Compare;
     link._compare   = CompareOp::Greater;
     link._parameter = hashed_string( "Speed" );
-    graph._linkList.push_back( link );
+    graph._links.push_back( link );
     AnimationGraphLayerDef layer{};
     layer._name            = hashed_string( "Aim" );
     layer._clipName        = hashed_string( "Aim" );
@@ -167,7 +167,7 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
 
     AnimationGraphEditModel::renameParameter( graph, recorder, hashed_string( "Speed" ), hashed_string( "Pace" ) );
     SW_EXPECT_TRUE( lastLabel == "Rename Animation Parameter" );
-    SW_EXPECT_TRUE( graph._linkList[0]._parameter == hashed_string( "Pace" ) );
+    SW_EXPECT_TRUE( graph._links[0]._parameter == hashed_string( "Pace" ) );
     SW_EXPECT_TRUE( graph._layers[0]._weightParameter == hashed_string( "Pace" ) );
     SW_EXPECT_EQUAL( AnimationGraphEditModel::countUndeclaredParameterUses( graph ), 0u );
 
@@ -179,13 +179,13 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     AnimationGraphEditModel::removeParameter( graph, recorder, hashed_string( "Pace" ) );
     AnimationGraphEditModel::setParameterType( graph, recorder, hashed_string( "Pace" ), AnimationParameterType::Trigger );
     SW_EXPECT_EQUAL( count, countBeforeRefused );
-    SW_EXPECT_EQUAL( graph._parameterList.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( graph._parameters.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_TRUE( graph.findParameter( hashed_string( "Pace" ) )->_type == AnimationParameterType::Float );
 
     // 비교를 트리거로 바꾸면 트리거 선언이 없어 새로 선언하고, 칸이 그 이름을 가리킨다.
-    graph._linkList[0]._condition = AnimationConditionType::Trigger;
-    AnimationGraphEditModel::fitParameter( graph, graph._linkList[0]._parameter, AnimationParameterType::Trigger, AnimationParameterType::Trigger );
-    SW_EXPECT_TRUE( graph._linkList[0]._parameter == hashed_string( "NewTrigger" ) );
+    graph._links[0]._condition = AnimationConditionType::Trigger;
+    AnimationGraphEditModel::fitParameter( graph, graph._links[0]._parameter, AnimationParameterType::Trigger, AnimationParameterType::Trigger );
+    SW_EXPECT_TRUE( graph._links[0]._parameter == hashed_string( "NewTrigger" ) );
     SW_EXPECT_EQUAL( AnimationGraphEditModel::countUndeclaredParameterUses( graph ), 0u );
 
     // 더한 이름은 겹치지 않고, 쓰지 않는 파라미터는 지워진다.

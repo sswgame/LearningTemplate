@@ -55,7 +55,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<RunNodeRule>   _ruleList{};
+        vector<RunNodeRule>   _rules{};
         vector<hashed_string> _forcedFloors{}; ///< 층 번호별로 그 층 전체를 이 종류로 고정한다. 비어 있으면 규칙대로 정한다. 첫 층은 전투, 마지막 층은 보스에 쓴다
         PROPERTY( Name = "floors", Min = 2 )
         int32 _floorCount{ 15 };
@@ -71,7 +71,7 @@ namespace sw
             rules._floorCount  = floorCount;
             rules._columnCount = columnCount;
             rules._pathCount   = pathCount;
-            rules._ruleList    = ruleList;
+            rules._rules       = ruleList;
             for ( const RunForcedFloorDef& forced : forcedList )
             {
                 (void)rules.forceFloor( forced );
@@ -163,7 +163,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<RunNode> _nodes;
         PROPERTY( RuntimeState, Min = -1 )
-        vector<int32> _cellList; ///< 층과 열에서 노드 번호로의 대응(없으면 −1)
+        vector<int32> _cells; ///< 층과 열에서 노드 번호로의 대응(없으면 −1)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _floorCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

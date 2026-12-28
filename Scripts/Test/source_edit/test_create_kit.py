@@ -65,54 +65,54 @@ def _scan_repository_include(include: str) -> tuple[frozenset[str], tuple[str, .
     return None
 
 
-def _scan_included_file(include: str, include_path: str, map_file: dict[str, str]) -> tuple[frozenset[str], tuple[str, ...]] | None:
+def _scan_included_file(include: str, include_path: str, file_map: dict[str, str]) -> tuple[frozenset[str], tuple[str, ...]] | None:
     """include 의 `_scan_text`. 뼈대 안의 파일(`include_path` 머리)이면 뼈대에서, 아니면 저장소에서 읽는다. 없으면 None."""
     if include.startswith(include_path + "/"):
-        text = map_file.get(include[len(include_path) + 1:])
+        text = file_map.get(include[len(include_path) + 1:])
         return None if text is None else _scan_text(text)
     return _scan_repository_include(include)
 
 
-def _find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own: set[str]) -> list[str]:
+def _find_problems(file_map: dict[str, str], include_path: str, tag: str, own_set: set[str]) -> list[str]:
     """
-    `map_file` 은 키트 폴더 기준 경로 → 글, `include_path` 는 키트 폴더의 include 머리(`Game/Framework/Kits/<묶음>/<이름>`), `tag` 는 키트 이름(그 이름이 든 것은 뼈대 자신의 것),
-    `set_own` 은 키트 이름이 들지 않은 뼈대 자신의 이름이다.
+    `file_map` 은 키트 폴더 기준 경로 → 글, `include_path` 는 키트 폴더의 include 머리(`Game/Framework/Kits/<묶음>/<이름>`), `tag` 는 키트 이름(그 이름이 든 것은 뼈대 자신의 것),
+    `own_set` 은 키트 이름이 들지 않은 뼈대 자신의 이름이다.
     """
-    list_problem: list[str] = []
-    set_dll_api_macro = _read_dll_api_macros()
-    for relative, text in map_file.items():
+    problem_list: list[str] = []
+    dll_api_macro_set = _read_dll_api_macros()
+    for relative, text in file_map.items():
         if not relative.endswith(CPP_PAIR_SUFFIXES):
             continue
-        set_known: set[str] = set(set_dll_api_macro)
-        set_seen: set[str] = set()
-        list_pending = QUOTED_INCLUDE.findall(text)
-        for include in list_pending:
-            if _scan_included_file(PCH if include == "pch.h" else include, include_path, map_file) is None:
-                list_problem.append(f"{relative}: include '{include}' 가 없다")
-        while list_pending:
-            include = list_pending.pop()
+        known_set: set[str] = set(dll_api_macro_set)
+        seen_set: set[str] = set()
+        pending_list = QUOTED_INCLUDE.findall(text)
+        for include in pending_list:
+            if _scan_included_file(PCH if include == "pch.h" else include, include_path, file_map) is None:
+                problem_list.append(f"{relative}: include '{include}' 가 없다")
+        while pending_list:
+            include = pending_list.pop()
             include = PCH if include == "pch.h" else include
-            if include in set_seen:
+            if include in seen_set:
                 continue
-            set_seen.add(include)
-            scanned = _scan_included_file(include, include_path, map_file)
+            seen_set.add(include)
+            scanned = _scan_included_file(include, include_path, file_map)
             if scanned is None:
                 continue   # 생성 헤더 · 외부 헤더 — 뼈대가 직접 적은 것은 위에서 봤다
-            set_known.update(scanned[0])
-            list_pending.extend(scanned[1])
+            known_set.update(scanned[0])
+            pending_list.extend(scanned[1])
         for match in USED_NAME.finditer(NOISE.sub(" ", text)):
             name = match.group(1) or match.group(2)
-            if name not in KEYWORDS | set_own and tag not in name and tag[0].lower() + tag[1:] not in name and name not in set_known:
-                list_problem.append(f"{relative}: '{name}' 이 include 한 어느 헤더에도 없다")
-    return sorted(set(list_problem))
+            if name not in KEYWORDS | own_set and tag not in name and tag[0].lower() + tag[1:] not in name and name not in known_set:
+                problem_list.append(f"{relative}: '{name}' 이 include 한 어느 헤더에도 없다")
+    return sorted(set(problem_list))
 
 
-def _find_split_namespace_files(map_file: dict[str, str]) -> list[str]:
+def _find_split_namespace_files(file_map: dict[str, str]) -> list[str]:
     """합칠 수 있는 `namespace sw` 블록이 남은 뼈대 파일(CppStyle.md — 파일마다 블록 하나). 뼈대 글은 저장소에 없어 `cpp-style` 린트가 보지 못한다."""
-    return sorted(relative for relative, text in map_file.items() if relative.endswith(CPP_PAIR_SUFFIXES) and merge_text(text)[1])
+    return sorted(relative for relative, text in file_map.items() if relative.endswith(CPP_PAIR_SUFFIXES) and merge_text(text)[1])
 
 
-def _find_naming_problems(map_file: dict[str, str], kit_root: str, tag: str) -> list[str]:
+def _find_naming_problems(file_map: dict[str, str], kit_root: str, tag: str) -> list[str]:
     """
     뼈대를 `kit_root`(저장소 기준 `Source/…/<키트>`) 아래 파일처럼 이름 린트(naming-words)에 다시 넣는다 — 뼈대 글은 저장소에 없어 커밋 훅이 보지 못하고,
     뼈대로 만든 키트마다 같은 금지 낱말 · 끝말이 새로 들어온다. 키트 이름(`tag`)이 든 이름은 낱말 표에 없는 것이 당연해 뺀다. 새 파일이라 기준선은 0 이다.
@@ -121,13 +121,13 @@ def _find_naming_problems(map_file: dict[str, str], kit_root: str, tag: str) -> 
 
     rule = find_rules(get_project_root())["naming-words"]
     lowered = tag[0].lower() + tag[1:]
-    list_problem: list[str] = []
-    for relative, text in sorted(map_file.items()):
+    problem_list: list[str] = []
+    for relative, text in sorted(file_map.items()):
         path = f"{kit_root}/{relative}"
         rows = (rule.inspect(SourceFile(path, text)) if rule.selects(path) else []) + rule.names.classify_path(path)
         # "kept" 줄은 예외 칸이 판정을 막았다는 표시다(낡은 예외 판정용) — 문제로 세지 않는다
-        list_problem += [row.hint for row in rows if row.rule != "kept" and tag not in row.name and lowered not in row.name]
-    return list_problem
+        problem_list += [row.hint for row in rows if row.rule != "kept" and tag not in row.name and lowered not in row.name]
+    return problem_list
 
 
 # ------------------------------------------------------------------------------
@@ -156,8 +156,8 @@ class NewKitTest(unittest.TestCase):
                     self.assertIn(line[len(prefix):].rstrip('"'), self._files, relative)
 
     def test_code_uses_only_names_the_repository_has(self) -> None:
-        set_own = {"getEntry", "findEntry", "getEntries", "hasEntry", "validateEntries", "ReadsEntriesAndRejectsDuplicates", "applyPlayerDamage", "getPlayerHealthRatio"}
-        self.assertEqual(_find_problems(self._files, f"Game/Framework/Kits/{GROUP}/ZzFishing", "ZzFishing", set_own), [])
+        own_set = {"getEntry", "findEntry", "getEntries", "hasEntry", "validateEntries", "ReadsEntriesAndRejectsDuplicates", "applyPlayerDamage", "getPlayerHealthRatio"}
+        self.assertEqual(_find_problems(self._files, f"Game/Framework/Kits/{GROUP}/ZzFishing", "ZzFishing", own_set), [])
 
     def test_skeleton_passes_the_naming_lint(self) -> None:
         self.assertEqual(_find_naming_problems(self._files, f"{KIT_ROOT}/{GROUP}/ZzFishing", "ZzFishing"), [])
@@ -192,16 +192,16 @@ class NewKitTest(unittest.TestCase):
     def test_plan_picks_the_skeleton_by_group(self) -> None:
         root = get_project_root()
         plan = make_plan(root, "ZzFishing", GROUP)
-        self.assertIn(f"{KIT_ROOT}/{GROUP}/ZzFishing/Game_ZzFishing.module.json", plan.map_file)
-        self.assertEqual([row[0] for row in plan.list_table], [REFERENCE_TABLE])
+        self.assertIn(f"{KIT_ROOT}/{GROUP}/ZzFishing/Game_ZzFishing.module.json", plan.file_map)
+        self.assertEqual([row[0] for row in plan.table_list], [REFERENCE_TABLE])
         online = make_plan(root, "ZzGuildHall", "Feature/Online")
-        self.assertIn(f"{KIT_ROOT}/Feature/Online/ZzGuildHall/Server/Game_Server_ZzGuildHall.module.json", online.map_file)
+        self.assertIn(f"{KIT_ROOT}/Feature/Online/ZzGuildHall/Server/Game_Server_ZzGuildHall.module.json", online.file_map)
         test_root = f"Test/Unit/{KIT_ROOT[len('Source/'):]}"   # 테스트는 키트 경로를 비춘 Test/Unit 아래다
-        self.assertIn(f"{test_root}/{GROUP}/ZzFishing/TestZzFishingCatalog.cpp", plan.map_file)
-        self.assertIn(f"{test_root}/Feature/Online/ZzGuildHall/Server/TestZzGuildHallService.cpp", online.map_file)
-        self.assertFalse(any("/Tests/" in path for path in [*plan.map_file, *online.map_file]))
-        self.assertEqual(len(online.list_table), 2)
-        self.assertTrue(all(text != new_text for _, text, new_text in online.list_table))
+        self.assertIn(f"{test_root}/{GROUP}/ZzFishing/TestZzFishingCatalog.cpp", plan.file_map)
+        self.assertIn(f"{test_root}/Feature/Online/ZzGuildHall/Server/TestZzGuildHallService.cpp", online.file_map)
+        self.assertFalse(any("/Tests/" in path for path in [*plan.file_map, *online.file_map]))
+        self.assertEqual(len(online.table_list), 2)
+        self.assertTrue(all(text != new_text for _, text, new_text in online.table_list))
 
     def test_genre_kit_depends_on_its_genre_base_kit(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -213,8 +213,8 @@ class NewKitTest(unittest.TestCase):
             self.assertIsNone(find_genre_base_module(root, "ActionBase", "Genre/Action"))   # 바탕 키트는 자신에게 기대지 않는다
             self.assertIsNone(find_genre_base_module(root, "ZzParty", "Genre/Casual"))      # 바탕 키트가 없는 장르
             self.assertIsNone(find_genre_base_module(root, "ZzFishing", "Feature/World"))   # 기능 키트는 장르 바탕을 보지 않는다
-        list_name = [row["_name"] for row in json.loads(make_files("ZzDuel", "Genre/Action", "Game_ActionBase")["Game_ZzDuel.module.json"])["_dependencies"]]
-        self.assertEqual(list_name, ["GameFramework", "Game_ActionBase"])
+        name_list = [row["_name"] for row in json.loads(make_files("ZzDuel", "Genre/Action", "Game_ActionBase")["Game_ZzDuel.module.json"])["_dependencies"]]
+        self.assertEqual(name_list, ["GameFramework", "Game_ActionBase"])
         self.assertEqual([row["_name"] for row in json.loads(self._files["Game_ZzFishing.module.json"])["_dependencies"]], ["GameFramework"])
 
     def test_invalid_requests_are_refused(self) -> None:

@@ -27,7 +27,7 @@ namespace sw
     } // namespace
 
     AssetReadDigest::AssetReadDigest()
-        : _entryList{}
+        : _entries{}
         , _readContextRevision{}
         , _bComplete{ SW_FALSE }
         , _bContextRead{ SW_FALSE }
@@ -36,7 +36,7 @@ namespace sw
 
     bool AssetReadDigest::isCurrent() const
     {
-        if ( _bComplete == SW_FALSE || _entryList.empty() )
+        if ( _bComplete == SW_FALSE || _entries.empty() )
             return false;
         // 태그 · 층을 본 읽기는 그것이 바뀌면 같은 파일이 다른 결과가 된다 — 어느 줄이 기댔는지 따지지 않고 낡은 것으로 본다.
         // 보지 않은 읽기는 아래 줄 대조가 전부다(경로 교체는 `AssetIO` 가 지금 표로 다시 푼다).
@@ -44,7 +44,7 @@ namespace sw
         const bool             bContextChanged = revision.has_value() != _readContextRevision.has_value() || ( revision.has_value() && *revision != *_readContextRevision );
         if ( _bContextRead == SW_TRUE && bContextChanged )
             return false;
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             const AssetID id{ entry._source };
             switch ( entry._type )
@@ -165,7 +165,7 @@ namespace sw
             recordUntracked();
         if ( digest._bContextRead == SW_TRUE )
             recordContextRead();
-        for ( const AssetReadDigest::Entry& entry : digest._entryList )
+        for ( const AssetReadDigest::Entry& entry : digest._entries )
         {
             pTrace->addEntry( entry );
         }
@@ -189,7 +189,7 @@ namespace sw
         key.append( entry._source ).append( "|" ).append( entry._extension );
         for ( AssetReadTrace* pTrace = this; pTrace != nullptr; pTrace = pTrace->_pOuter )
         {
-            vector<AssetReadDigest::Entry>& entries = pTrace->_digest._entryList;
+            vector<AssetReadDigest::Entry>& entries = pTrace->_digest._entries;
             const auto [it, bInserted]              = pTrace->_keyToIndex.try_emplace( key, static_cast<uint32>( entries.size() ) );
             if ( bInserted )
             {

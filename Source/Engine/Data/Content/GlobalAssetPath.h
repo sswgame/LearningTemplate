@@ -16,7 +16,7 @@ namespace sw
 {
     /**
      * @class GlobalAssetPath
-     * @brief 에셋 참조 전역 변수입니다(`SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_x, "", "…" )`). 멤버를 더하지 않는다(저장 칸이 `GlobalString` 그대로다).
+     * @brief 에셋 참조 전역 변수입니다(`SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, g_x, "", "…" )`). 멤버를 더하지 않는다(저장 칸이 `GlobalString` 그대로다).
      */
     class GlobalAssetPath : public GlobalString
     {

@@ -219,10 +219,10 @@ namespace sw
                 }
                 DebugLevelMapData data;
                 data.collect( writer.getSceneIterationKey(), *pManager );
-                writer.addLineFormat( "objects", "%#", static_cast<uint32>( data._pointList.size() ) );
+                writer.addLineFormat( "objects", "%#", static_cast<uint32>( data._points.size() ) );
                 for ( uint32 level = 0; level < static_cast<uint32>( data._levelNames.size() ); ++level )
                 {
-                    const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._pointList, level );
+                    const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._points, level );
                     if ( bounds._bEmpty )
                         continue;
                     string label = data._levelNames[level];
@@ -304,10 +304,10 @@ namespace sw
                     return;
                 pDebug->requestStats();
                 const RenderFrameStats stats = pDebug->getStats();
-                writer.addLineFormat( "passes", "%#", static_cast<uint32>( stats._passList.size() ) );
-                for ( size_t index = 0; index < writer.getShownCount( stats._passList.size(), kMaxPasses ); ++index )
+                writer.addLineFormat( "passes", "%#", static_cast<uint32>( stats._passes.size() ) );
+                for ( size_t index = 0; index < writer.getShownCount( stats._passes.size(), kMaxPasses ); ++index )
                 {
-                    const RenderPassStats& pass = stats._passList[index];
+                    const RenderPassStats& pass = stats._passes[index];
                     writer.addLineFormat( pass._passName, "%# draws, %# tris", pass._drawCount, pass._triangleCount );
                 }
                 writeBatches( writer, "mesh", stats._meshes );

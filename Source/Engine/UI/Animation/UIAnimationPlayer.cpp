@@ -92,7 +92,7 @@ namespace sw
         ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, direction );
 
         // 움직임 줄이기이거나 길이가 0 이면 끝 값을 바로 쓰고 이벤트를 모두 보낸다(닫기 애니메이션의 명령도 그대로 간다).
-        if ( gv_uiReduceMotion || active._endTime < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 클립 끝 시각이 float 초라 견주는 자리에서 한 번 되돌린다
+        if ( g_uiReduceMotion || active._endTime < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 클립 끝 시각이 float 초라 견주는 자리에서 한 번 되돌린다
         {
             const float32 end = direction == PlayDirection::Reverse ? 0.0f : active._endTime;
             fireEvents( active, active._time, end, true );
@@ -185,7 +185,7 @@ namespace sw
                 return false;
             }
         }
-        outTrack._valueList.resize( track._keys.size() );
+        outTrack._values.resize( track._keys.size() );
         for ( size_t index = 0; index < track._keys.size(); ++index )
         {
             const UIAnimationKey& key = track._keys[index];
@@ -195,7 +195,7 @@ namespace sw
                                    track._property.c_str() );
                 return false;
             }
-            if ( outTrack._property.parseValue( key._value, outTrack._valueList[index] ) == false )
+            if ( outTrack._property.parseValue( key._value, outTrack._values[index] ) == false )
             {
                 SW_LOG_WARNING_ID( "UIAnimationPlayer.AnimationKeyValueCannot", "[UI] Animation '%#': key value '%#' cannot be read as '%#.%#' — the track is skipped", animation._name.c_str(), key._value.c_str(),
                                    track._widget.c_str(), track._property.c_str() );
@@ -230,7 +230,7 @@ namespace sw
         // 같은 위젯과 경로의 기존 트윈은 지금 값에서 새 끝값으로 대체한다.
         VectorUtil::removeIf( _tweens, [&widget, propertyPath]( const ActiveTween& active )
         { return active._widget == widget && active._path == propertyPath; } );
-        if ( gv_uiReduceMotion || duration < UIAnimationPlayerInternal::kMinDuration )
+        if ( g_uiReduceMotion || duration < UIAnimationPlayerInternal::kMinDuration )
         {
             (void)tween._property.writeValue( *pWidget, tween._to ); // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다
             return true;
@@ -247,7 +247,7 @@ namespace sw
     void UIAnimationPlayer::update( float32 deltaSeconds )
     {
         // 재생 중에 움직임 줄이기를 켜면 남은 것은 모두 끝으로 간다(반복도 이번 바퀴에서 끝).
-        const bool    bReduceMotion = gv_uiReduceMotion;
+        const bool    bReduceMotion = g_uiReduceMotion;
         const float32 step          = bReduceMotion ? 0.0f : MathUtil::max( 0.0f, deltaSeconds );
         // 끝난 것은 표시만 해 두고 목록에서는 한 번에 지운다(한 프레임에 여럿이 끝나도 뒤 원소를 한 번만 옮긴다). 남은 원소의 순서는 지킨다 —
         // 같은 속성을 쓰는 애니메이션은 목록 순서대로 써서 뒤의 것이 이기기 때문이다.
@@ -439,7 +439,7 @@ namespace sw
     {
         const vector<UIAnimationKey>& keys = track._pTrack->_keys;
         if ( time <= keys.front()._time )
-            return track._valueList.front();
+            return track._values.front();
         for ( size_t index = 1; index < keys.size(); ++index )
         {
             const UIAnimationKey& next = keys[index];
@@ -449,8 +449,8 @@ namespace sw
             const float32         span     = next._time - previous._time;
             const float32         progress = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
             const float32         weight   = track._property._type == UIAnimatedValueType::Float ? UIAnimatedProperty::evaluateCurve( next._curve, progress ) : progress;
-            return UIAnimatedValue::blend( track._valueList[index - 1], track._valueList[index], weight, track._property._componentCount );
+            return UIAnimatedValue::blend( track._values[index - 1], track._values[index], weight, track._property._componentCount );
         }
-        return track._valueList.back();
+        return track._values.back();
     }
 } // namespace sw

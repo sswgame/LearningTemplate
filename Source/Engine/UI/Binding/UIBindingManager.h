@@ -90,7 +90,7 @@ namespace sw
      *          뷰모델의 글 칸(`string`)을 글 위젯의 `_text` 에 묶으면 그 위젯은 늘 현지화해 푼다. 플레이어가 친 글처럼 풀면 안 되는 값은 칸에 `LocalizedMessage::literal` 로 넣는다.
      *
      *          설정 바인딩(`{setting:id}`, 기본 양방향): 값은 `getValue`(보류 값 우선)로 읽는다. 필드가 `_value` 이고 위젯에 `_minValue`, `_maxValue`, `_step` 이
-     *          있으면 설정 정의의 범위를 채우고, 필드가 `_selectedIndex` 이고 위젯에 `_optionList` 이 있으면 선택지(`collectChoices` 의 텍스트 키)를 채운다.
+     *          있으면 설정 정의의 범위를 채우고, 필드가 `_selectedIndex` 이고 위젯에 `_options` 이 있으면 선택지(`collectChoices` 의 텍스트 키)를 채운다.
      *          `isSettingEnabled` 는 위젯의 사용 가능 여부로 쓴다. 사용자 입력은 `setPendingValue` 계열로 넣고 다음 단계에서 다시 읽는다(보정된 값이나
      *          거절된 값은 위젯이 설정 값으로 돌아간다). 다른 곳의 변경(되돌리기, 기본값, 확인 카운트다운의 자동 되돌림)은 변경 통보로 받고, 리스너는
      *          이 집합(곧 화면)이 지워질 때 해제한다. 게임 스레드에서만 쓴다.
@@ -122,7 +122,7 @@ namespace sw
         void onSettingEvent( const UserSettingEvent& event );
 
         /** @brief 연결된 바인딩 수입니다(오류로 빠진 것은 제외). */
-        uint32 getBindingCount() const { return static_cast<uint32>( _bindingList.size() ); }
+        uint32 getBindingCount() const { return static_cast<uint32>( _bindings.size() ); }
         /** @brief 마지막으로 연결할 때의 오류입니다(파일, 줄, 식, 이유이며 영어). */
         const vector<string>& getErrors() const { return _errors; }
         /** @brief 이번 `update` 가 비교한 폴링 바인딩 수입니다(프로파일 카운터 UI.PollBindings). */
@@ -138,7 +138,7 @@ namespace sw
             UIPropertyPath      _rangeMin;        ///< 설정 바인딩에서 위젯의 `_minValue` 입니다(없으면 무효).
             UIPropertyPath      _rangeMax;        ///< 설정 바인딩에서 위젯의 `_maxValue` 입니다.
             UIPropertyPath      _rangeStep;       ///< 설정 바인딩에서 위젯의 `_step` 입니다.
-            UIPropertyPath      _optionList;      ///< 설정 바인딩에서 위젯의 `_optionList`(텍스트 목록)입니다.
+            UIPropertyPath      _options;         ///< 설정 바인딩에서 위젯의 `_options`(텍스트 목록)입니다.
             UIBindingConverter  _converter;       ///< 변환기입니다(이름이 비면 없음).
             UIBindingValue      _lastPollValue;   ///< 폴링에서 지난 프레임에 본 값입니다.
             hashed_string       _sourceField;     ///< 뷰모델의 맨 위 필드 이름입니다(알림 단위). 설정 바인딩이면 설정 id 입니다.
@@ -168,7 +168,7 @@ namespace sw
         void releaseViewModel();
 
     private:
-        vector<ActiveBinding>  _bindingList;
+        vector<ActiveBinding>  _bindings;
         vector<string>         _errors;
         UIScreen*              _pScreen;
         UIViewModel*           _pViewModel;

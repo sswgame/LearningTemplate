@@ -323,7 +323,7 @@ namespace sw::editor
         int32                                 _atlasID;
         int2                                  _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
         int2                                  _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
-        int32                                 _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._dataLayerList` 번호). `_layer == Data` 일 때만 의미가 있다
+        int32                                 _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._dataLayers` 번호). `_layer == Data` 일 때만 의미가 있다
         int32                                 _paintDataValue; ///< 데이터 레이어에 칠할 값(지우기는 그 레이어의 기본값)
         uint32                                _strokeSerial;   ///< 캔버스를 누른 횟수. 획 하나를 되돌리기 기록 하나로 묶는다
         PaintLayer                            _layer;

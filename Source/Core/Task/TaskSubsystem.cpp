@@ -1211,7 +1211,7 @@ namespace sw
             if ( elapsed >= kStageWaitReport )
             {
                 // 진행 알림이다(정보) — 판정이 아니다. 고정 벽시계로 오류를 내면 느린 구성 · 부하에서 제때 끝난 긴 일(Debug 의 메시 LOD 짓기)도 실패가 됐다. 멈춤 판정은
-                // 기계 배율을 읽는 행 감시(`AutomationHangWatchdog`, `gv_scenarioWallScale`) 하나다 — 언리얼도 대기가 아니라 `FThreadHeartBeat`(HangDuration 배율)가 판정한다.
+                // 기계 배율을 읽는 행 감시(`AutomationHangWatchdog`, `g_scenarioWallScale`) 하나다 — 언리얼도 대기가 아니라 `FThreadHeartBeat`(HangDuration 배율)가 판정한다.
                 SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, pendingCount(), kStageWaitReport.toMilliseconds(),
                                 describeUnfinished() );
                 reportWatch = Stopwatch{};

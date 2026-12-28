@@ -14,12 +14,12 @@
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0" _bTrigger="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="10,0.25,10" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="20,0.5,20" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" />
 				</_components>
@@ -44,9 +44,9 @@
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Bomb.Attacker</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -66,9 +66,9 @@
 					<InteractionBotComponent _localID="7301592846105370003" _reactionDelay="8" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Bomb.Defender</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -82,14 +82,14 @@
 					<InteractableComponent _localID="10644522701805113517" />
 					<BombSiteComponent _localID="7301592846105370001" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="45" _fuseTime="12" _roundsToWin="2" _swapAfter="1" _intermission="3">
 						<_attackerTags>
-							<_tagList>
+							<_tags>
 								<item>Bomb.Attacker</item>
-							</_tagList>
+							</_tags>
 						</_attackerTags>
 						<_defenderTags>
-							<_tagList>
+							<_tags>
 								<item>Bomb.Defender</item>
-							</_tagList>
+							</_tags>
 						</_defenderTags>
 					</BombSiteComponent>
 					<BombMissionGameModeComponent _localID="7301592846105370004" />

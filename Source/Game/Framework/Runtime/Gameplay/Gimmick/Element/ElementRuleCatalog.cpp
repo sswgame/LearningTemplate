@@ -38,13 +38,13 @@ namespace sw
 
     optional<int32> ElementMaterialDef::getParam( const hashed_string& name ) const
     {
-        const ElementMaterialParam* pParam = VectorUtil::findBy<&ElementMaterialParam::_name>( _paramList, name );
+        const ElementMaterialParam* pParam = VectorUtil::findBy<&ElementMaterialParam::_name>( _params, name );
         return pParam != nullptr ? optional<int32>{ pParam->_value } : nullopt;
     }
 
     void ElementRuleCatalog::clear()
     {
-        _flagList.clear();
+        _flags.clear();
         _materials.clear();
         _statuses.clear();
         _stimuli.clear();
@@ -57,10 +57,10 @@ namespace sw
         optional<int32> existing = findFlag( id );
         if ( existing.has_value() )
             return existing;
-        if ( static_cast<int32>( _flagList.size() ) >= kMaxFlagCount )
+        if ( static_cast<int32>( _flags.size() ) >= kMaxFlagCount )
             return nullopt;
-        _flagList.push_back( id );
-        return static_cast<int32>( _flagList.size() ) - 1;
+        _flags.push_back( id );
+        return static_cast<int32>( _flags.size() ) - 1;
     }
 
     optional<int32> ElementRuleCatalog::addMaterial( const hashed_string& id, const vector<hashed_string>& flags )
@@ -106,7 +106,7 @@ namespace sw
     void ElementRuleCatalog::addStimulusRule( int32 stimulus, const ElementStimulusRule& rule )
     {
         if ( VectorUtil::isValidIndex( _stimuli, stimulus ) )
-            _stimuli[static_cast<size_t>( stimulus )]._ruleList.push_back( rule );
+            _stimuli[static_cast<size_t>( stimulus )]._rules.push_back( rule );
     }
 
     void ElementRuleCatalog::addStepRule( const ElementStepRule& rule )
@@ -116,7 +116,7 @@ namespace sw
 
     optional<int32> ElementRuleCatalog::findFlag( const hashed_string& id ) const
     {
-        return VectorUtil::findIndex<int32>( _flagList, id );
+        return VectorUtil::findIndex<int32>( _flags, id );
     }
 
     optional<int32> ElementRuleCatalog::findMaterial( const hashed_string& id ) const
@@ -267,13 +267,13 @@ namespace sw
     bool ElementRuleCatalog::loadMaterial( const XMLNode& child, ValidationContext& context )
     {
         auto [params, bValid]          = XMLFields::readProperties<ElementMaterialParams>( child, context );
-        const optional<int32> material = addMaterial( params._id, params._flagList );
+        const optional<int32> material = addMaterial( params._id, params._flags );
         if ( material.has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", params._id.c_str() );
             return false;
         }
-        _materials[static_cast<size_t>( *material )]._paramList = std::move( params._paramList );
+        _materials[static_cast<size_t>( *material )]._params = std::move( params._params );
         return bValid;
     }
 

@@ -14,13 +14,13 @@ namespace sw
                                  vector_reference<const MeshSkinVertex> skins, const vector<float4x4>& palettes, const float4x4& world, BodySurfacePick& outSurface,
                                  vector_reference<const uint8> vertexMasks )
     {
-        const bool bSkinned    = skins.size() == vertices.size() && palettes.empty() == false;
-        outSurface._vertexList = vertices;
-        outSurface._positionList.resize( vertices.size() );
-        // 모프는 레스트(바인드) 자리에 먼저 더한다 — 스키닝 컴퓨트와 같은 차례다. 그 자리를 _positionList 에 잠시 둔다.
+        const bool bSkinned  = skins.size() == vertices.size() && palettes.empty() == false;
+        outSurface._vertices = vertices;
+        outSurface._positions.resize( vertices.size() );
+        // 모프는 레스트(바인드) 자리에 먼저 더한다 — 스키닝 컴퓨트와 같은 차례다. 그 자리를 _positions 에 잠시 둔다.
         for ( size_t index = 0; index < vertices.size(); ++index )
         {
-            outSurface._positionList[index] = vertices[index].getPosition();
+            outSurface._positions[index] = vertices[index].getPosition();
         }
         if ( morphWeights.size() == morphTargets.size() )
         {
@@ -31,8 +31,8 @@ namespace sw
                     continue;
                 for ( const MeshMorphDelta& delta : morphTargets[target]._deltas )
                 {
-                    if ( delta._vertexIndex < outSurface._positionList.size() )
-                        outSurface._positionList[delta._vertexIndex] += delta._position * weight;
+                    if ( delta._vertexIndex < outSurface._positions.size() )
+                        outSurface._positions[delta._vertexIndex] += delta._position * weight;
                 }
             }
         }
@@ -43,11 +43,11 @@ namespace sw
             if ( bMasked && vertexMasks[index] == 0 )
                 continue;
             MeshVertex   vertex = vertices[index];
-            const float3 rest   = outSurface._positionList[index];
+            const float3 rest   = outSurface._positions[index];
             vertex.setPosition( rest );
             if ( bSkinned )
                 MeshSkinBinding::skinVertex( palettes, skins[index], vertex );
-            outSurface._positionList[index] = float3::transform( vertex.getPosition(), world );
+            outSurface._positions[index] = float3::transform( vertex.getPosition(), world );
         }
     }
 
@@ -59,7 +59,7 @@ namespace sw
         if ( bSameInput )
             return;
         build( mesh.getCPUView().getVertices(), mesh.getMorphTargets(), morphWeights, mesh.getSkinVertices(), palettes, world, *this, vertexMasks );
-        _indexList         = mesh.getIndices();
+        _indices           = mesh.getIndices();
         _sections          = mesh.getSections();
         _builtContentID    = mesh.getContentID();
         _builtWorld        = world;
@@ -86,9 +86,9 @@ namespace sw
         for ( uint32 surfaceIndex = 0; surfaceIndex < static_cast<uint32>( surfaces.size() ); ++surfaceIndex )
         {
             const BodySurfacePick&                   surface   = surfaces[surfaceIndex];
-            const vector<float3>&                    positions = surface._positionList;
-            const vector_reference<const MeshVertex> vertices  = surface._vertexList;
-            const vector_reference<const uint32>     indices   = surface._indexList;
+            const vector<float3>&                    positions = surface._positions;
+            const vector_reference<const MeshVertex> vertices  = surface._vertices;
+            const vector_reference<const uint32>     indices   = surface._indices;
             for ( uint32 triangle = 0; triangle * 3u + 2u < static_cast<uint32>( indices.size() ); ++triangle )
             {
                 const uint32 a        = indices[static_cast<size_t>( triangle ) * 3u];

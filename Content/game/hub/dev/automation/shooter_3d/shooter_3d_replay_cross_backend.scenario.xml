@@ -5,10 +5,10 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_replay_cross_backend.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_replay_cross_backend" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
 	<SwapBackend backend="dx12"/>
 	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="60"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Shooter.PlayerControllerType" is="AI" timeoutFrames="30"/>
 	<ReplayStartRecording keyIntervalTicks="60"/>
 	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeout="30"/>

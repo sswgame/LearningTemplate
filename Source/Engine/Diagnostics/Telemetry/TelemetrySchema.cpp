@@ -35,7 +35,7 @@ namespace sw
 
     const TelemetryFieldDef* TelemetryEventDef::findField( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&TelemetryFieldDef::_name>( _fieldList, name );
+        return VectorUtil::findBy<&TelemetryFieldDef::_name>( _fields, name );
     }
 
     TelemetrySchema::TelemetrySchema()
@@ -103,7 +103,7 @@ namespace sw
                     bValid = false;
                     continue;
                 }
-                event._fieldList.push_back( field );
+                event._fields.push_back( field );
             }
             if ( VectorUtil::findBy<&TelemetryEventDef::_id>( events, event._id ) != nullptr )
             {

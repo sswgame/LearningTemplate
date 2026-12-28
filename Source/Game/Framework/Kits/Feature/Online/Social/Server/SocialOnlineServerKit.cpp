@@ -86,7 +86,7 @@ namespace sw
                 : _socialLogic{}
                 , _guildLogic{}
                 , _socialService{}
-                , _blockList{ &_socialLogic }
+                , _blocks{ &_socialLogic }
                 , _accountDeletionHook{ &_socialLogic }
                 , _linkPolicy{}
                 , _guildSettings{}
@@ -120,7 +120,7 @@ namespace sw
                 }
                 return registerServerService( context, entry, &_socialService )
                     .and_then( [&]
-                { return exposeInterface<IAccountBlockList>( context, entry, _blockList ); } )
+                { return exposeInterface<IAccountBlockList>( context, entry, _blocks ); } )
                     .and_then( [&]
                 { return addTTLRule( context, entry, GuildLogic::makeInviteTTLRule( kitConfig._expiredInviteTTL.getExpireAfter() ), kitConfig._expiredInviteTTL ); } )
                     .and_then( [&]
@@ -150,7 +150,7 @@ namespace sw
                 // 다른 키트의 초대 알림(파티 초대)도 받는 계정의 차단을 지키게 호스트에 건다. 알림을 낸 키트는 받는 계정의 관계를 모르므로 받는 계정이 붙은 서버가 거른다.
                 _pHost = context._pHost;
                 if ( _pHost != nullptr )
-                    _pHost->setBlockList( &_blockList );
+                    _pHost->setBlockList( &_blocks );
                 return {};
             }
 
@@ -195,7 +195,7 @@ namespace sw
             SocialLogic               _socialLogic;
             GuildLogic                _guildLogic;
             SocialService             _socialService;
-            SocialBlockList           _blockList;
+            SocialBlockList           _blocks;
             SocialAccountDeletionHook _accountDeletionHook;
             SocialLinkSettings        _linkPolicy;             ///< 관계 수 상한(`initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다)
             GuildSettings             _guildSettings;          ///< 길드 운영 값(같다)

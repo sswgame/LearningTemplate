@@ -63,7 +63,7 @@ SW_TEST_CASE( StrandGroomImporterTest, AppliesTransformMirrorsXAndResamples )
     const float3 expectedArray[] = { { -1.0f, 1.0f, 2.0f }, { -1.0f, 2.0f, 2.0f }, { -1.0f, 4.0f, 2.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 1.0f }, { 0.0f, 1.0f, 2.0f } };
     for ( size_t pointIndex = 0; pointIndex < SW_COUNT_OF( expectedArray ); ++pointIndex )
     {
-        SW_EXPECT_NEAR( float3::getDistance( groom._pointList[pointIndex], expectedArray[pointIndex] ), 0.0f, 1e-5f );
+        SW_EXPECT_NEAR( float3::getDistance( groom._points[pointIndex], expectedArray[pointIndex] ), 0.0f, 1e-5f );
     }
 }
 
@@ -76,7 +76,7 @@ SW_TEST_CASE( StrandGroomImporterTest, RefusesBrokenSourcesAndKeepsTheOldGroom )
 
     StrandGroomAsset groom;
     groom._pointCount = 2;
-    groom._pointList  = { float3::Zero, float3::Up };
+    groom._points  = { float3::Zero, float3::Up };
 
     const vector<uint8> garbage( 64, uint8{ 7 } );
     SW_EXPECT_FALSE( StrandGroomImporter::readGroom( garbage, "garbage", groom ) );
@@ -86,7 +86,7 @@ SW_TEST_CASE( StrandGroomImporterTest, RefusesBrokenSourcesAndKeepsTheOldGroom )
     SW_EXPECT_FALSE( StrandGroomImporter::readGroom( zeroLength, "zero length", groom ) );
     const vector<uint8> countMismatch = StrandGroomImporterTestUtil::makeArchive( { { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f } }, { 3 } );
     SW_EXPECT_FALSE( StrandGroomImporter::readGroom( countMismatch, "count mismatch", groom ) );
-    SW_EXPECT_EQUAL( groom._pointList.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( groom._points.size(), size_t{ 2 } );
 }
 
 SW_TEST_FILE_END()

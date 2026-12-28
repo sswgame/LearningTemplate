@@ -50,13 +50,13 @@ namespace sw
          */
         [[nodiscard]] bool declareAll( string_view sourceName, vector<FlagName>* pOutAddedList = nullptr ) const;
 
-        size_t getCount() const { return _entryList.size(); }
+        size_t getCount() const { return _entries.size(); }
 
     private:
         /** @brief 찾은 루트의 줄을 빈 표에 읽습니다(`XMLReadUtil::loadAssetDocument` 의 읽기). 오류가 하나라도 있으면 표를 비우고 false 입니다(`TagCatalog::readRoot` 와 같다). */
         [[nodiscard]] bool readRoot( const XMLNode& root, ValidationContext& context );
 
     private:
-        vector<FlagCatalogEntryParams> _entryList;
+        vector<FlagCatalogEntryParams> _entries;
     };
 } // namespace sw

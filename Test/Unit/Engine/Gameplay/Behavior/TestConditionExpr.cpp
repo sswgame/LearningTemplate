@@ -50,7 +50,7 @@ namespace
 
         static bool readAny( const GameplayContext& /*context*/, const ConditionNameListParams& args )
         {
-            return args._nameList.empty() == false;
+            return args._names.empty() == false;
         }
 
         static float64 readFixed( const GameplayContext& /*context*/, const EmptyParams& /*args*/ )

@@ -111,7 +111,7 @@ namespace sw::editor
         uint8           _bTwoSided{ SW_FALSE };
         uint8           _bMaskInRed{ SW_FALSE }; ///< 마스크 원본을 모두 r 채널에서 읽는다(0.x). 거짓이면 1.0 의 r · g · b 배치다
         /** @brief 칸마다의 glTF 텍스처 번호입니다. */
-        EnumArray<ToonTextureSlot, optional<uint32>> _textureArray;
+        EnumArray<ToonTextureSlot, optional<uint32>> _textures;
 
         // VRM 머티리얼 읽기와 엔진 툰 머티리얼 쓰기를 담당합니다. 모든 함수가 static 입니다. 지원하는 키의 기준은 리플렉션 구조체(`GltfMaterialParams.h` · `VrmMtoon1Params.h`)이고,
         // 0.x 셰이더 프로퍼티 표도 `Vrm0Mtoon*Params` 칸이다. 원본은 바깥 도구(UniVRM)가 쓴 파일이라 모르는 키 · 지원하지 않는 값

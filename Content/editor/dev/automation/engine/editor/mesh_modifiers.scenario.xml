@@ -10,7 +10,7 @@
 -->
 <Scenario name="editor.mesh_modifiers" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.resetOptional"/>
@@ -155,6 +155,6 @@
 	<EditorWaitStable/>
 	<Screenshot file="stacked.ppm"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

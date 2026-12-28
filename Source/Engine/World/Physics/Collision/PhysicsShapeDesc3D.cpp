@@ -76,9 +76,9 @@ namespace sw
                 // shortcut: 껍질 부피 대신 점 상자의 절반으로 본다. 껍질 뜨기가 어긋나면 백엔드의 질량 속성(부피)을 읽는다.
                 float3 low{};
                 float3 high{};
-                for ( size_t index = 0; index < shape._pointList.size(); ++index )
+                for ( size_t index = 0; index < shape._points.size(); ++index )
                 {
-                    const float3& point = shape._pointList[index];
+                    const float3& point = shape._points[index];
                     low                 = index == 0 ? point : float3{ MathUtil::min( low._x, point._x ), MathUtil::min( low._y, point._y ), MathUtil::min( low._z, point._z ) };
                     high                = index == 0 ? point : float3{ MathUtil::max( high._x, point._x ), MathUtil::max( high._y, point._y ), MathUtil::max( high._z, point._z ) };
                 }
@@ -145,13 +145,13 @@ namespace sw
                 // 껍질의 면은 백엔드가 만든다. 점 사이의 별 모양(중심에서 각 점)으로 부피만 보이게 한다.
                 const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
                 float3                     center{};
-                for ( const float3& point : geometry._pointList )
+                for ( const float3& point : geometry._points )
                 {
                     center += point;
                 }
-                if ( geometry._pointList.empty() == false )
-                    center = center * ( 1.0f / static_cast<float32>( geometry._pointList.size() ) );
-                for ( const float3& point : geometry._pointList )
+                if ( geometry._points.empty() == false )
+                    center = center * ( 1.0f / static_cast<float32>( geometry._points.size() ) );
+                for ( const float3& point : geometry._points )
                 {
                     renderer.drawLine( frame.transformPosition( center ), frame.transformPosition( point ), color );
                 }
@@ -160,18 +160,18 @@ namespace sw
             static void drawMeshWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
             {
                 const PhysicsShapeGeometry geometry   = PhysicsMeshShapeCache::acquireGeometry( shape );
-                const size_t               pointCount = geometry._pointList.size();
-                for ( size_t index = 0; index + 2 < geometry._indexList.size(); index += 3 )
+                const size_t               pointCount = geometry._points.size();
+                for ( size_t index = 0; index + 2 < geometry._indices.size(); index += 3 )
                 {
-                    const uint32 indexA           = geometry._indexList[index];
-                    const uint32 indexB           = geometry._indexList[index + 1];
-                    const uint32 indexC           = geometry._indexList[index + 2];
+                    const uint32 indexA           = geometry._indices[index];
+                    const uint32 indexB           = geometry._indices[index + 1];
+                    const uint32 indexC           = geometry._indices[index + 2];
                     const bool   bIndexOutOfRange = indexA >= pointCount || indexB >= pointCount || indexC >= pointCount;
                     if ( bIndexOutOfRange )
                         continue;
-                    const float3 pointA = frame.transformPosition( geometry._pointList[indexA] );
-                    const float3 pointB = frame.transformPosition( geometry._pointList[indexB] );
-                    const float3 pointC = frame.transformPosition( geometry._pointList[indexC] );
+                    const float3 pointA = frame.transformPosition( geometry._points[indexA] );
+                    const float3 pointB = frame.transformPosition( geometry._points[indexB] );
+                    const float3 pointC = frame.transformPosition( geometry._points[indexC] );
                     renderer.drawLine( pointA, pointB, color );
                     renderer.drawLine( pointB, pointC, color );
                     renderer.drawLine( pointC, pointA, color );

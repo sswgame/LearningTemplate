@@ -28,29 +28,29 @@ INTERNAL_FOLDERS = ("generators",)
 
 def _make_command_listing(show_all: bool) -> str:
     """폴더(= 명령 묶음)마다 머리를 달아 찍는다. 빌드 내부 묶음은 `--all` 일 때만."""
-    map_group: dict[str, list[str]] = {}
+    group_map: dict[str, list[str]] = {}
     for name in sorted(COMMANDS):
-        map_group.setdefault(COMMANDS[name].module.split(".")[0], []).append(name)
-    list_line = []
-    for folder in sorted(map_group):
+        group_map.setdefault(COMMANDS[name].module.split(".")[0], []).append(name)
+    line_list = []
+    for folder in sorted(group_map):
         if folder in INTERNAL_FOLDERS and not show_all:
-            list_line.append(f"[{FOLDER_TITLES[folder]}] {len(map_group[folder])} 개 — `--help --all` 로 본다")
+            line_list.append(f"[{FOLDER_TITLES[folder]}] {len(group_map[folder])} 개 — `--help --all` 로 본다")
             continue
-        list_line.append(f"[{FOLDER_TITLES.get(folder, folder)}]")
-        list_line.extend(f"  {name:<22} {COMMANDS[name].help}" for name in map_group[folder])
-    return "\n".join(list_line)
+        line_list.append(f"[{FOLDER_TITLES.get(folder, folder)}]")
+        line_list.extend(f"  {name:<22} {COMMANDS[name].help}" for name in group_map[folder])
+    return "\n".join(line_list)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     # 출력은 늘 UTF-8 — Windows 콘솔 기본(cp949)으로는 `—` · 일부 글자에서 UnicodeEncodeError 로 명령이 죽는다. 읽는 쪽(run_process · 로그)도 UTF-8 이다.
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
-    list_argument = list(sys.argv[1:] if argv is None else argv)
-    if list_argument and list_argument[0] in COMMANDS:
-        return run_command(list_argument[0], list_argument[1:])
-    show_all = "--all" in list_argument
+    argument_list = list(sys.argv[1:] if argv is None else argv)
+    if argument_list and argument_list[0] in COMMANDS:
+        return run_command(argument_list[0], argument_list[1:])
+    show_all = "--all" in argument_list
     if show_all:
-        list_argument.remove("--all")
+        argument_list.remove("--all")
     parser = argparse.ArgumentParser(
         prog="py -3 -m Scripts",
         description="SW Engine 통합 개발 도구체인 CLI",
@@ -59,10 +59,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("command", choices=sorted(COMMANDS), metavar="명령", help="아래 목록의 하나 — 나머지 인자는 그 명령에 그대로 넘어간다")
 
-    if not list_argument:
+    if not argument_list:
         parser.print_help()
         return ExitCode.FAILURE
-    return run_command(parser.parse_args(list_argument[:1]).command, list_argument[1:])
+    return run_command(parser.parse_args(argument_list[:1]).command, argument_list[1:])
 
 
 if __name__ == "__main__":

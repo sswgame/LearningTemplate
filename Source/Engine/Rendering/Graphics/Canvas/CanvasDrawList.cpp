@@ -25,14 +25,14 @@ namespace sw
                 uint32 missingCount = 0;
                 for ( uint32 index = 0; index < source._textureCount; ++index )
                 {
-                    if ( target.findTexture( source._textureArray[index] ).has_value() == false )
+                    if ( target.findTexture( source._textures[index] ).has_value() == false )
                         ++missingCount;
                 }
                 if ( target._textureCount + missingCount > CanvasBatch::kMaxTextureCount )
                     return false;
                 for ( uint32 index = 0; index < source._textureCount; ++index )
                 {
-                    outSlots[index] = *target.addTexture( source._textureArray[index] );
+                    outSlots[index] = *target.addTexture( source._textures[index] );
                 }
                 return true;
             }
@@ -73,7 +73,7 @@ namespace sw
     {
         for ( uint32 slot = 0; slot < _textureCount; ++slot )
         {
-            if ( _textureArray[slot].isEqual( texture ) )
+            if ( _textures[slot].isEqual( texture ) )
                 return slot;
         }
         return nullopt;
@@ -84,7 +84,7 @@ namespace sw
         optional<uint32> slot = findTexture( texture );
         if ( slot.has_value() || _textureCount >= kMaxTextureCount )
             return slot;
-        _textureArray[_textureCount] = texture;
+        _textures[_textureCount] = texture;
         return _textureCount++;
     }
 
@@ -157,7 +157,7 @@ namespace sw
                 return false;
             for ( uint32 slot = 0; slot < lhs._textureCount; ++slot )
             {
-                if ( lhs._textureArray[slot].isEqual( rhs._textureArray[slot] ) == false )
+                if ( lhs._textures[slot].isEqual( rhs._textures[slot] ) == false )
                     return false;
             }
         }

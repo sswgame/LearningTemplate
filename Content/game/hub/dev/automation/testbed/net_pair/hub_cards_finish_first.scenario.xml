@@ -5,7 +5,7 @@
   포커는 두 쪽이 한 번씩 레이즈한 뒤 콜 · 체크로 쇼다운까지 가고, 승자와 칩을 기록한다 — 두 자리의 합이 처음(200)과 같은지는 스크립트가 견준다.
 -->
 <Scenario name="game.testbed.netpair.hub_cards_finish_first" fixedDelta="0.0166667" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_north hub_north_pw_1 hub_server {gv_gameServerAddress}"/>
+	<DevCommand line="net.ticketconnect {g_onlineServerAddress} hub_north hub_north_pw_1 hub_server {g_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="30"/>
 	<Expect watch="Hub.CardsFinished" equals="0"/>
 	<!-- 셰딩 카드 게임 -->

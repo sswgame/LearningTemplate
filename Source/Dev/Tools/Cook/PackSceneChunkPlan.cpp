@@ -106,8 +106,8 @@ namespace sw
             }
             PackSceneEntry& entry = results.emplace_back();
             entry._sceneID        = scene._sceneID;
-            entry._chunkList.assign( chunkSet.begin(), chunkSet.end() );
-            VectorUtil::sort( entry._chunkList );
+            entry._chunks.assign( chunkSet.begin(), chunkSet.end() );
+            VectorUtil::sort( entry._chunks );
         }
         VectorUtil::sort( results, []( const PackSceneEntry& left, const PackSceneEntry& right )
         { return left._sceneID < right._sceneID; } );
@@ -133,7 +133,7 @@ namespace sw
                 const bool   bPacked  = itChunk != assetChunkMap.end();
                 const string chunk    = bPacked ? itChunk->second : string{};
                 const bool   bStartup = bPacked && chunk.empty();
-                const bool   bListed  = bPacked && pEntry != nullptr && VectorUtil::contains( pEntry->_chunkList, chunk );
+                const bool   bListed  = bPacked && pEntry != nullptr && VectorUtil::contains( pEntry->_chunks, chunk );
                 if ( bStartup == false && bListed == false )
                     issues.push_back( PackChunkIssue{ scene._sceneID, assetID, chunk } );
             }

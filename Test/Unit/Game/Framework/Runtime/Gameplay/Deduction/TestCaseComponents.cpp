@@ -57,7 +57,7 @@ namespace
         open._trustRestore                                           = 1;
         (void)add( kOver, DialogueAssetNodeType::Dialogue, "Enough" );
         const auto link = [&asset]( uint32 linkID, uint32 from, uint32 offset, uint32 to )
-        { asset._linkList.push_back( DialogueAssetLink{ linkID, DialogueGraphAsset::encodePin( from, offset ), DialogueGraphAsset::encodeInputPin( to ) } ); };
+        { asset._links.push_back( DialogueAssetLink{ linkID, DialogueGraphAsset::encodePin( from, offset ), DialogueGraphAsset::encodeInputPin( to ) } ); };
         link( 1, kStart, DialogueGraphAsset::kPinOffsetOut, kKey );
         link( 2, kKey, DialogueGraphAsset::kPinOffsetOut, kLock );
         link( 3, kLock, DialogueGraphAsset::kPinOffsetPresent, kTic );

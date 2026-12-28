@@ -377,7 +377,7 @@ namespace sw
             const JRPGSkillBookDef* const pManual = pCatalog->findSkillBook( progress._manualID );
             if ( pManual == nullptr )
                 continue;
-            for ( const JRPGSkillBookLevel& stage : pManual->_stageList )
+            for ( const JRPGSkillBookLevel& stage : pManual->_stages )
             {
                 if ( party.isTechniqueUnlocked( memberIndex, stage._techniqueID ) && tryCast( stage._techniqueID ) )
                     return;

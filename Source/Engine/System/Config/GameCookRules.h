@@ -117,6 +117,6 @@ namespace sw
         vector<PackAlwaysCookRule> _alwaysCooks; ///< 그 게임 몫의 팩 안에서 참조 없이 담는 묶음(패턴은 에셋 id)
 
         PROPERTY()
-        vector<PackEntryIDField> _entryIDFieldList; ///< 그 게임만 쓰는 카탈로그 id 칸
+        vector<PackEntryIDField> _entryIDFields; ///< 그 게임만 쓰는 카탈로그 id 칸
     };
 } // namespace sw

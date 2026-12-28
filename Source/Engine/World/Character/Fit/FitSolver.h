@@ -77,7 +77,7 @@ namespace sw
         uint32  _vertexCount{ 0 };
         float32 _maxDepth{ 0.0f };
         /** @brief 파고든 정점의 바인드 공간 위치입니다(앞의 `kMaxPointCount` 개만). 편집 창이 뷰포트에 점으로 찍습니다. `_vertexCount` 는 전부 센 수입니다. */
-        vector<float3> _pointList{};
+        vector<float3> _points{};
 
         static constexpr uint32 kMaxPointCount = 512;
     };
@@ -120,8 +120,8 @@ namespace sw
     struct FitPartState
     {
         vector<float3>       _bindPositions{}; ///< 입력 위치(변하지 않음)
-        vector<float3>       _positionList{};  ///< 현재 위치다.
-        vector<float3>       _normalList{};    ///< 입력 법선(변위 방향)
+        vector<float3>       _positions{};     ///< 현재 위치다.
+        vector<float3>       _normals{};       ///< 입력 법선(변위 방향)
         vector<float3>       _displacements{}; ///< 이번 반복에 쌓인 변위다.
         vector<uint32>       _displacementCounts{};
         vector<uint16>       _vertexRegions{}; ///< 정점마다 몸 영역 번호(`FitTables` 순서)

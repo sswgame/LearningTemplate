@@ -22,12 +22,12 @@ namespace
     MeshVertex makeVertex( float32 x, float32 normalY, float32 tangentW, float32 dataInTangent )
     {
         MeshVertex vertex{};
-        vertex._positionArray[0] = x;
-        vertex._positionArray[1] = 2.0f;
-        vertex._positionArray[2] = 3.0f;
-        vertex._normalArray[1]   = normalY;
-        vertex._uvArray[0]       = 1024.5f; // 물은 월드 좌표를 UV 로 싣는다 — 줄이지 않는다
-        vertex._colorArray[0]    = 16.0f;   // 지형은 색에 데이터를 싣는다 — 줄이지 않는다
+        vertex._positions[0] = x;
+        vertex._positions[1] = 2.0f;
+        vertex._positions[2] = 3.0f;
+        vertex._normals[1]   = normalY;
+        vertex._uvs[0]       = 1024.5f; // 물은 월드 좌표를 UV 로 싣는다 — 줄이지 않는다
+        vertex._colors[0]    = 16.0f;   // 지형은 색에 데이터를 싣는다 — 줄이지 않는다
         vertex._tangents[0]  = dataInTangent;
         vertex._tangents[3]  = tangentW;
         return vertex;
@@ -48,12 +48,12 @@ SW_TEST_CASE( RHIMeshVertexStreamsTest, PackedSplitsPositionAndAttributes )
     const float32* pPosition = reinterpret_cast<const float32*>( byteList.data() );
     SW_EXPECT_NEAR( 4.0f, pPosition[3], 0.0f ); // 두 번째 정점의 x — 위치는 12 B 씩 붙어 있다
     const RHIPackedMeshAttributes* pAttributes = reinterpret_cast<const RHIPackedMeshAttributes*>( byteList.data() + attributeAt );
-    SW_EXPECT_EQUAL( int8{ 127 }, pAttributes[0]._normalArray[1] );
-    SW_EXPECT_EQUAL( int8{ -127 }, pAttributes[1]._normalArray[1] );
+    SW_EXPECT_EQUAL( int8{ 127 }, pAttributes[0]._normals[1] );
+    SW_EXPECT_EQUAL( int8{ -127 }, pAttributes[1]._normals[1] );
     SW_EXPECT_EQUAL( int8{ -127 }, pAttributes[0]._tangents[3] ); // 바이탄젠트 부호
     SW_EXPECT_EQUAL( int8{ 127 }, pAttributes[1]._tangents[3] );
-    SW_EXPECT_NEAR( 1024.5f, pAttributes[0]._uvArray[0], 0.0f );
-    SW_EXPECT_NEAR( 16.0f, pAttributes[0]._colorArray[0].toFloat(), 0.0f ); // half 가 정확히 담는 값(1 넘는 데이터 — 물의 깊이)
+    SW_EXPECT_NEAR( 1024.5f, pAttributes[0]._uvs[0], 0.0f );
+    SW_EXPECT_NEAR( 16.0f, pAttributes[0]._colors[0].toFloat(), 0.0f ); // half 가 정확히 담는 값(1 넘는 데이터 — 물의 깊이)
 }
 
 SW_TEST_CASE( RHIMeshVertexStreamsTest, PackedKeepsTheSeamMark )
@@ -75,8 +75,8 @@ SW_TEST_CASE( RHIMeshVertexStreamsTest, FullKeepsDataCarriedInTangent )
     SW_EXPECT_EQUAL( 12u + 52u, static_cast<uint32>( byteList.size() ) );
     const RHIHighPrecisionMeshAttributes* pAttributes = reinterpret_cast<const RHIHighPrecisionMeshAttributes*>( byteList.data() + 12 );
     SW_EXPECT_NEAR( 4096.0f, pAttributes->_tangents[0], 0.0f );
-    SW_EXPECT_NEAR( 1.0f, pAttributes->_normalArray[1], 0.0f );
-    SW_EXPECT_NEAR( 16.0f, pAttributes->_colorArray[0], 0.0f );
+    SW_EXPECT_NEAR( 1.0f, pAttributes->_normals[1], 0.0f );
+    SW_EXPECT_NEAR( 16.0f, pAttributes->_colors[0], 0.0f );
 }
 
 SW_TEST_FILE_END()

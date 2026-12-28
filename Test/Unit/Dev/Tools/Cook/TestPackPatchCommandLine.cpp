@@ -140,7 +140,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     PackBuildRecord record;
     SW_REQUIRE_TRUE( record.readFromBytes( recordBytes.data(), recordBytes.size(), "record" ) );
     SW_EXPECT_EQUAL( string( Util::kNewBuild ), record._build );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._entryList.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._entries.size() ) );
 
     // 청크 목록도 같은 키로 서명해 도메인 기본 팩에 담는다. 서명 채널의 마운트는 서명한 목록만 받고, 바이트가 바뀌었거나 서명이 없는 목록은 거절한다.
     string keyPEM;

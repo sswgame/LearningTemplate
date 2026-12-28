@@ -104,6 +104,6 @@ namespace sw::editor
     struct EditorNetPlayLogLine
     {
         string _text;
-        int32  _processIndex{ 0 }; ///< `EditorNetPlaySessionSubsystem::getProcessLabel` · `MultiplayerSessionViewState::_processList` 의 번호
+        int32  _processIndex{ 0 }; ///< `EditorNetPlaySessionSubsystem::getProcessLabel` · `MultiplayerSessionViewState::_processes` 의 번호
     };
 } // namespace sw::editor

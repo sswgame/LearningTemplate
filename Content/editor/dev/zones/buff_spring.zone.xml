@@ -5,22 +5,22 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="regen" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_SpringRegen)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="haste" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_SpringHaste)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="release" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Exit" />
 				<ZoneParamDef _name="do" _value="ability.removeEffect(effect=GE_SpringRegen)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

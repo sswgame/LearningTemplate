@@ -28,7 +28,7 @@ namespace sw
      */
     struct SW_API NavConvexVolume
     {
-        vector<float3> _pointList; ///< Y 는 쓰지 않는다
+        vector<float3> _points; ///< Y 는 쓰지 않는다
         float32        _minY{ 0.0f };
         float32        _maxY{ 0.0f };
         uint8          _area{ NavigationConstant::kNotWalkableArea };
@@ -131,10 +131,10 @@ namespace sw
          */
         uint64 computeRegionHash( const AABB& region ) const;
 
-        const vector<float3>&         getVertices() const { return _vertexList; }
-        const vector<uint32>&         getIndices() const { return _indexList; }
+        const vector<float3>&         getVertices() const { return _vertices; }
+        const vector<uint32>&         getIndices() const { return _indices; }
         const vector<uint8>&          getTriangleAreas() const { return _triangleAreas; }
-        const vector<NavOffMeshLink>& getOffMeshLinks() const { return _linkList; }
+        const vector<NavOffMeshLink>& getOffMeshLinks() const { return _links; }
         uint32                        getTriangleCount() const { return static_cast<uint32>( _triangleAreas.size() ); }
         /** @brief 모든 삼각형과 링크 끝을 덮는 상자를 반환합니다. 비었으면 `AABB::empty()` 입니다. */
         const AABB& getBounds() const { return _bounds; }
@@ -143,7 +143,7 @@ namespace sw
     private:
         void expandBounds( const float3& point );
         /**
-         * @brief `_vertexList` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.
+         * @brief `_vertices` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.
          * @details 비유한 점이 경계에 들어가면 색인 · 타일 격자의 칸 수가 정수로 바뀌는 자리에서 UB 다. 더하는 길(삼각형 · 목록 · 높이장)이 모두 이것을 지난다.
          */
         [[nodiscard]] bool commitVerticesFrom( size_t base, const utf8* pWhat );
@@ -151,10 +151,10 @@ namespace sw
         [[nodiscard]] bool appendPoints( const void* pFirstPoint, size_t pointCount, uint32 stride, const float4x4& world, const utf8* pWhat );
 
     private:
-        vector<float3>         _vertexList;
-        vector<uint32>         _indexList;     ///< 삼각형마다 점 셋을 가진다.
+        vector<float3>         _vertices;
+        vector<uint32>         _indices;       ///< 삼각형마다 점 셋을 가진다.
         vector<uint8>          _triangleAreas; ///< 삼각형마다 하나를 가진다.
-        vector<NavOffMeshLink> _linkList;
+        vector<NavOffMeshLink> _links;
         WorldOrigin            _worldOrigin; ///< 더하는 자리의 원점(`setWorldOrigin`)
         vector<uint32>         _cellStarts;  ///< 셀마다 `_cellTriangles` 의 시작 위치다(셀 수 + 1).
         vector<uint32>         _cellTriangles;

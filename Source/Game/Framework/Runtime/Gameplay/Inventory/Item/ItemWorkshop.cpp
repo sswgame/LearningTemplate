@@ -319,7 +319,7 @@ namespace sw
         if ( pDef == nullptr || pDef->_optionCount <= 0 )
             return InventoryCommandResult::NotUsable;
         // 전부 잠그면 값만 치르고 아무것도 바뀌지 않는다.
-        const bool bValidLock = 0 <= lockedCount && lockedCount <= static_cast<int32>( pTarget->_optionList.size() ) && lockedCount < pDef->_optionCount;
+        const bool bValidLock = 0 <= lockedCount && lockedCount <= static_cast<int32>( pTarget->_options.size() ) && lockedCount < pDef->_optionCount;
         return bValidLock ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidCount;
     }
 
@@ -330,7 +330,7 @@ namespace sw
             return checked;
         InventorySlot  updated = *findTarget( bag, equipment, equipSlot, bagSlot );
         const ItemDef& def     = *bag.getCatalog().find( updated._itemID );
-        ItemOptionDef::reroll( def._optionList, def._optionCount, lockedCount, random, updated._optionList );
+        ItemOptionDef::reroll( def._options, def._optionCount, lockedCount, random, updated._options );
         return ItemWorkshopInternal::writeTarget( bag, equipment, equipSlot, bagSlot, updated ) ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidSlot;
     }
 

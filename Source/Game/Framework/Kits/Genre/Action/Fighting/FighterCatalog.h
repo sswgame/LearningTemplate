@@ -111,7 +111,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string                _name{};
-        vector<FighterMove>   _moveList{};
+        vector<FighterMove>   _moves{};
         vector<hashed_string> _stances{};      ///< 기술들이 쓰는 고유 자세 이름(상태 저장은 이 목록의 인덱스를 쓴다)
         InputCommand          _sidestepUp{};   ///< 화면 안쪽 횡이동(속성 `sidestep`, 평면이 아니면 반드시 적는다 — 보통 "u")
         InputCommand          _sidestepDown{}; ///< 화면 바깥쪽 횡이동(속성 `sidestepDown`, 평면이 아니면 반드시 적는다 — 보통 "d,n")
@@ -127,7 +127,7 @@ namespace sw
          * @details 콤보의 `moves` 는 그 장비를 들었을 때만 나가고(어느 장비에도 없는 기술은 늘 나간다), `switchMove` 는 그 장비로 바꾸는 진입 기술이라
          *          다른 장비를 들었고 전환 쿨다운(`switchCooldown`)이 끝났을 때 나갑니다. 지금 기술의 캔슬 창에 진입 기술이 있으면 전환으로 캔슬합니다.
          */
-        vector<MoveComboDef> _weaponList{};
+        vector<MoveComboDef> _weapons{};
         // 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
         PROPERTY( Name = "sidestep" )
         string _sidestepUpNotation{};
@@ -251,7 +251,7 @@ namespace sw
         /** @brief 캐릭터를 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(`GameCatalog::tryAdd`). */
         [[nodiscard]] expected<int32> addFighter( const FighterDef& fighter );
         /** @brief 읽은 순서의 무대입니다. 없으면 무대 투표를 열 수 없습니다. */
-        const vector<FighterStageDef>& getStages() const { return _stageList; }
+        const vector<FighterStageDef>& getStages() const { return _stages; }
         /** @brief id 의 무대입니다. 없으면 nullptr 입니다. */
         const FighterStageDef* findStage( const hashed_string& id ) const;
 
@@ -263,7 +263,7 @@ namespace sw
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context );
 
     private:
-        vector<FighterStageDef> _stageList{};
+        vector<FighterStageDef> _stages{};
     };
 
     /** @brief 캐릭터 카탈로그를 경로마다 한 벌 나눠 줍니다("fighters", 인스턴스화는 `FighterCatalog.cpp`). 제자리에서 다시 읽습니다(쥔 쪽은 id 로 찾는다). */

@@ -86,13 +86,13 @@ namespace
     struct DelegateBoundState
     {
         sw::string        _label;
-        sw::vector<int32> _valueList;
+        sw::vector<int32> _values;
         int32             _sum{ 0 };
 
         void add( int32 amount )
         {
             _sum += amount;
-            _valueList.push_back( amount );
+            _values.push_back( amount );
         }
     };
 
@@ -823,8 +823,8 @@ SW_TEST_CASE( DelegateTest, BoundStateStructReplacesLargeCapture )
     moved( 4 );
 
     SW_EXPECT_EQUAL( 7, state._sum );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, state._valueList.size() );
-    SW_EXPECT_EQUAL( 4, state._valueList[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, state._values.size() );
+    SW_EXPECT_EQUAL( 4, state._values[1] );
 }
 
 /**

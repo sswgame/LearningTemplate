@@ -76,10 +76,10 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
     path.appendFormat( "%#/PersonEditor", sw::PathUtil::getFolderPart( base ) );
     const sw::string             person( path.view() );
     const sw::vector<sw::string> people{ person };
-    using sw::gv_editorStateDir;
-    using sw::gv_userSettingsFile;
-    const sw::string_view editorStateDir   = SW_GLOBAL_VARIABLE_NAME( gv_editorStateDir );
-    const sw::string_view userSettingsFile = SW_GLOBAL_VARIABLE_NAME( gv_userSettingsFile );
+    using sw::g_editorStateDir;
+    using sw::g_userSettingsFile;
+    const sw::string_view editorStateDir   = SW_GLOBAL_VARIABLE_NAME( g_editorStateDir );
+    const sw::string_view userSettingsFile = SW_GLOBAL_VARIABLE_NAME( g_userSettingsFile );
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, person, people ).has_value() );
     path.clear();
     path.appendFormat( "%#/usersettings.json", person );
@@ -94,7 +94,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
 
     sw::vector<sw::string> sharedList{ "-unattended" };
     sw::StringBuilder<>::emplaceFormatTo( sharedList, "-%#=C:/x", editorStateDir );
-    sharedList.push_back( "-gv_firstScene=a" );
+    sharedList.push_back( "-g_firstScene=a" );
     const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( sharedList );
     SW_EXPECT_TRUE( shared.has_value() && *shared == sharedList[1] );
 

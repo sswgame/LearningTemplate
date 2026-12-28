@@ -246,7 +246,7 @@ namespace sw
             return false;
         }
         (void)_coreScope.registerBorrowed( diagnostics.findMemoryProfiler() ); // 진단 도구를 껐으면(배포본) 없어(nullptr) 걸지 않는다 — 선택 칸이다
-        // 렌더 진단 정책을 명령줄(`-gv_…`, 코어 범위의 명령줄이 막 적용했다)이 든 값으로 내보낸다 — 기동 단계(셰이더 캐시 · 렌더러 초기화)가 이 사본을 읽는다.
+        // 렌더 진단 정책을 명령줄(`-g_…`, 코어 범위의 명령줄이 막 적용했다)이 든 값으로 내보낸다 — 기동 단계(셰이더 캐시 · 렌더러 초기화)가 이 사본을 읽는다.
         RenderDiagnostics::publish();
         // 크래시 보고 프로세스(`-crash-reporter=<폴더>`)는 헤드리스다 — 공용 · 기동 단계를 세우지 않고 App 이 묶음을 보내고 끝낸다.
         // 이 모드에서는 크래시 핸들러(죽으면 보고 프로세스를 또 띄운다) · 콘텐츠 루트를 세우지 않았다.
@@ -791,7 +791,7 @@ namespace sw
     {
         if ( _engine._pEngineUI == nullptr )
             return; // UI 를 짓지 않는 구성(전용 서버)
-        // UI 단위 크기 · 배율 · 안전 영역은 해상도 규칙과 사용자 배율(gv_uiScale)로 정한다.
+        // UI 단위 크기 · 배율 · 안전 영역은 해상도 규칙과 사용자 배율(g_uiScale)로 정한다.
         const ViewportTarget&            mainOutput  = _pViews->getMainOutput();
         const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
         const GenericWindow* const       pMainWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;

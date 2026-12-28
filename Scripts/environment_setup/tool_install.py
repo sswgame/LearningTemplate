@@ -266,8 +266,8 @@ def _invalidate_precompiled_headers(project_root: Path) -> int:
 
     removed = 0
     # 지우는 것은 구성한 빌드 폴더 안뿐이다. `build/` 의 나머지(수십 GB 의 DDC, 지우면 잃는 State)는 훑지 않는다.
-    list_folder = [child for child in build_root.iterdir() if (child / "CMakeCache.txt").is_file()]
-    for folder in list_folder:
+    folder_list = [child for child in build_root.iterdir() if (child / "CMakeCache.txt").is_file()]
+    for folder in folder_list:
         for pattern in ("cmake_pch*.pch", "cmake_pch*.obj", "cmake_pch*.gch"):
             for stale in folder.rglob(pattern):
                 try:
@@ -598,8 +598,8 @@ def find_vcpkg_executable() -> Path | None:
     (연결된 워크트리에는 Tools 가 없고, 빌드 도구는 메인 작업 폴더 하나에만 깐다).
     """
     search = load_search_paths()
-    list_root = [find_tool_root(VCPKG_TOOL_DESC, search), get_main_working_tree(get_project_root()) / str(search[KEY_VCPKG_TOOLS_SUBDIR])]
-    for root in list_root:
+    root_list = [find_tool_root(VCPKG_TOOL_DESC, search), get_main_working_tree(get_project_root()) / str(search[KEY_VCPKG_TOOLS_SUBDIR])]
+    for root in root_list:
         if root is not None and _has_vcpkg_executable(Path(root)):
             return Path(root) / vcpkg_file_name()
     return None
@@ -855,19 +855,19 @@ class PlatformSdk:
 
     def require_presets_match(self) -> None:
         """프리셋의 Tools 경로가 설정의 판 · 폴더와 같은지 봅니다. 다르면 ValueError 로 멈춘다(엉뚱한 NDK · emsdk 로 짓지 않게)."""
-        list_preset = require_value(require_config(PRESET_FILE), "configurePresets", list, PRESET_FILE)
-        presets = {preset["name"]: preset for preset in list_preset}
+        preset_list = require_value(require_config(PRESET_FILE), "configurePresets", list, PRESET_FILE)
+        presets = {preset["name"]: preset for preset in preset_list}
         ndk_home = f"${{sourceDir}}/{self.require('android_sdk_tools_subdir')}/ndk/{self.require('android_ndk_version')}"
         emsdk_home = f"${{sourceDir}}/{self.require('emsdk_tools_subdir')}"
-        list_expected = [
+        expected_list = [
             ("Android-Shipping", "environment", "ANDROID_NDK_HOME", ndk_home),
             ("Web-Shipping", "environment", "EMSDK", emsdk_home),
         ]
-        list_mismatch = []
-        for preset_name, section, key, expected in list_expected:
+        mismatches = []
+        for preset_name, section, key, expected in expected_list:
             actual = presets[preset_name][section][key]
             if actual != expected:
-                list_mismatch.append(f"{preset_name}.{section}.{key} = {actual} (expected {expected})")
-        if list_mismatch:
-            raise ValueError("[PlatformSdk] CMakePresets.json does not match Config/Environment/SearchPaths: " + "; ".join(list_mismatch))
+                mismatches.append(f"{preset_name}.{section}.{key} = {actual} (expected {expected})")
+        if mismatches:
+            raise ValueError("[PlatformSdk] CMakePresets.json does not match Config/Environment/SearchPaths: " + "; ".join(mismatches))
         print("[PlatformSdk] presets match the configured emsdk · NDK")

@@ -72,7 +72,7 @@ namespace sw
     {
         string                  _storeName{};
         string                  _transactionID{}; ///< 스토어의 거래 id 이다. 원장 분개 키가 되며 96바이트 이하이다
-        vector<ReceiptLineItem> _itemList{};      ///< 이 거래로 산 것 전부이다(스팀 주문은 여러 줄이다). Valid 면 모두 지급할 수 있는 줄이다
+        vector<ReceiptLineItem> _items{};         ///< 이 거래로 산 것 전부이다(스팀 주문은 여러 줄이다). Valid 면 모두 지급할 수 있는 줄이다
         string                  _failureText{};   ///< 로그용 문자열이며 영어로 쓴다
         string                  _storeBuyerID{};  ///< 스토어 답이 말한 구매자이다(스토어 계정 id 또는 구매 때 찍은 토큰). 말하지 않았으면 비어 있다
         string                  _deliveryKey{};   ///< 비어 있지 않으면 지급한 뒤 스토어에 알려야 한다(`confirmDelivery`). 뜻은 제공자가 안다(구글은 영수증 글)

@@ -17,10 +17,10 @@ SW_TEST_CASE( AutomationTestParamsTest, LaunchVariablesBecomeCommandLineArgument
     AutomationTestParams params;
     SW_EXPECT_TRUE( params.makeLaunchArguments().empty() );
 
-    params._launchVariables.push_back( NamedText{ "gv_a", "1" } );
-    SW_EXPECT_EQUAL( string( "-gv_a=1" ), params.makeLaunchArguments() );
-    params._launchVariables.push_back( NamedText{ "gv_b", "x" } );
-    SW_EXPECT_EQUAL( string( "-gv_a=1 -gv_b=x" ), params.makeLaunchArguments() );
+    params._launchVariables.push_back( NamedText{ "g_a", "1" } );
+    SW_EXPECT_EQUAL( string( "-g_a=1" ), params.makeLaunchArguments() );
+    params._launchVariables.push_back( NamedText{ "g_b", "x" } );
+    SW_EXPECT_EQUAL( string( "-g_a=1 -g_b=x" ), params.makeLaunchArguments() );
 }
 
 /**

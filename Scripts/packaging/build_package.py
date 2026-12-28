@@ -116,9 +116,9 @@ def _require_key(config: dict[str, Any], key: str, source: str) -> Any:
     return value
 
 
-def _collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_name: str) -> dict[str, Any]:
+def _collect_preset_cache_variables(preset_list: list[dict[str, Any]], preset_name: str) -> dict[str, Any]:
     """프리셋 @p preset_name 의 cacheVariables 를 상속(`inherits` — 글 하나 또는 목록, 앞의 부모가 이긴다) 사슬을 따라 모은다. 자식 값이 부모를 덮는다(CMake 프리셋 규칙)."""
-    by_name = {entry.get("name"): entry for entry in list_preset}
+    by_name = {entry.get("name"): entry for entry in preset_list}
 
     def collect(name: str, visiting: tuple[str, ...]) -> dict[str, Any]:
         if name in visiting:
@@ -127,9 +127,9 @@ def _collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_na
         if preset is None:
             raise ApkError(f"{CMAKE_PRESETS_FILE}: no configure preset '{name}'")
         parents = preset.get("inherits", [])
-        list_parent = [parents] if isinstance(parents, str) else list(parents)
+        parent_list = [parents] if isinstance(parents, str) else list(parents)
         merged: dict[str, Any] = {}
-        for parent in reversed(list_parent):  # 앞의 부모가 뒤의 부모를 이긴다
+        for parent in reversed(parent_list):  # 앞의 부모가 뒤의 부모를 이긴다
             merged.update(collect(parent, visiting + (name,)))
         merged.update(preset.get("cacheVariables", {}))
         return merged
@@ -137,9 +137,9 @@ def _collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_na
     return collect(preset_name, ())
 
 
-def read_preset_android(list_preset: list[dict[str, Any]], preset_name: str) -> tuple[int, str]:
+def read_preset_android(preset_list: list[dict[str, Any]], preset_name: str) -> tuple[int, str]:
     """프리셋 @p preset_name(상속 사슬 포함)의 최소 API(`ANDROID_PLATFORM` = `android-<N>`)와 ABI 입니다."""
-    cache_variables = _collect_preset_cache_variables(list_preset, preset_name)
+    cache_variables = _collect_preset_cache_variables(preset_list, preset_name)
     platform = str(_require_key(cache_variables, "ANDROID_PLATFORM", f"{preset_name}.cacheVariables"))
     match = re.fullmatch(r"android-(\d+)", platform)
     if match is None:
@@ -190,7 +190,7 @@ def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk
 
 def render_manifest(template: str, settings: ApkSettings) -> str:
     """매니페스트 틀의 `${이름}` 자리를 채운 글입니다. 모르는 자리가 남으면 ApkError(빈 값으로 넘기지 않는다)."""
-    map_value = {
+    value_map = {
         "applicationId": settings.application_id,
         "versionCode": str(settings.version_code),
         "versionName": settings.version_name,
@@ -199,10 +199,10 @@ def render_manifest(template: str, settings: ApkSettings) -> str:
         "screenOrientation": settings.screen_orientation,
         "libName": settings.lib_name,
     }
-    list_unknown = sorted({name for name in PLACEHOLDER_PATTERN.findall(template) if name not in map_value})
-    if list_unknown:
-        raise ApkError(f"{MANIFEST_TEMPLATE_PATH}: unknown placeholders {', '.join(list_unknown)}")
-    return PLACEHOLDER_PATTERN.sub(lambda match: map_value[match.group(1)], template)
+    unknown_list = sorted({name for name in PLACEHOLDER_PATTERN.findall(template) if name not in value_map})
+    if unknown_list:
+        raise ApkError(f"{MANIFEST_TEMPLATE_PATH}: unknown placeholders {', '.join(unknown_list)}")
+    return PLACEHOLDER_PATTERN.sub(lambda match: value_map[match.group(1)], template)
 
 
 class AndroidTools:
@@ -221,10 +221,10 @@ class AndroidTools:
         self.zipalign = build_tools / executable_name("zipalign")
         self.apksigner = build_tools / ("apksigner.bat" if is_windows_host() else "apksigner")
         self.d8 = build_tools / ("d8.bat" if is_windows_host() else "d8")
-        list_java = sorted(resolve_tools_subdir("jdk_tools_subdir", search).glob("*/bin/java*"))
-        if not list_java:
+        java_list = sorted(resolve_tools_subdir("jdk_tools_subdir", search).glob("*/bin/java*"))
+        if not java_list:
             raise ApkError("no JDK under Tools/JDK - install with py -3 -m Scripts setup --platform android")
-        self.java_home = list_java[0].parents[1]
+        self.java_home = java_list[0].parents[1]
         self.keytool = self.java_home / "bin" / executable_name("keytool")
         self.javac = self.java_home / "bin" / executable_name("javac")
         list_missing = [str(path) for path in (self.android_jar, self.aapt2, self.zipalign, self.apksigner, self.d8, self.keytool, self.javac) if not path.is_file()]
@@ -252,35 +252,35 @@ def _ensure_debug_keystore(tools: AndroidTools, keystore: Path) -> None:
 
 def collect_java_sources(project_root: Path) -> list[Path]:
     """앱 dex 에 담을 Java 소스(`JAVA_SOURCE_ROOT` 아래, 이름 순)입니다. 없으면 ApkError — 창이 찾는 입력 뷰 클래스가 빠진 APK 를 만들지 않는다."""
-    list_source = sorted((project_root / JAVA_SOURCE_ROOT).rglob("*.java"))
-    if not list_source:
+    source_list = sorted((project_root / JAVA_SOURCE_ROOT).rglob("*.java"))
+    if not source_list:
         raise ApkError(f"no Java sources under {JAVA_SOURCE_ROOT} - the Android window needs its input view class in classes.dex")
-    return list_source
+    return source_list
 
 
-def make_javac_command(javac: Path, android_jar: Path, classes_dir: Path, list_source: list[Path]) -> list[str | Path]:
-    """@p list_source 를 android.jar 위에서 컴파일해 @p classes_dir 에 클래스 파일을 내는 javac 명령입니다."""
+def make_javac_command(javac: Path, android_jar: Path, classes_dir: Path, source_list: list[Path]) -> list[str | Path]:
+    """@p source_list 를 android.jar 위에서 컴파일해 @p classes_dir 에 클래스 파일을 내는 javac 명령입니다."""
     return [javac, "-source", JAVA_LANGUAGE_LEVEL, "-target", JAVA_LANGUAGE_LEVEL, "-bootclasspath", android_jar, "-classpath", android_jar,
-            "-encoding", "UTF-8", "-Xlint:-options", "-Werror", "-d", classes_dir, *list_source]
+            "-encoding", "UTF-8", "-Xlint:-options", "-Werror", "-d", classes_dir, *source_list]
 
 
-def make_d8_command(d8: Path, android_jar: Path, min_sdk: int, dex_dir: Path, list_class: list[Path]) -> list[str | Path]:
-    """@p list_class 를 최소 API @p min_sdk 의 `classes.dex` 하나로 @p dex_dir 에 내는 d8 명령입니다(`--release` — 디버그 정보 없이)."""
-    return [d8, "--release", "--min-api", str(min_sdk), "--lib", android_jar, "--output", dex_dir, *list_class]
+def make_d8_command(d8: Path, android_jar: Path, min_sdk: int, dex_dir: Path, classes: list[Path]) -> list[str | Path]:
+    """@p classes 를 최소 API @p min_sdk 의 `classes.dex` 하나로 @p dex_dir 에 내는 d8 명령입니다(`--release` — 디버그 정보 없이)."""
+    return [d8, "--release", "--min-api", str(min_sdk), "--lib", android_jar, "--output", dex_dir, *classes]
 
 
 def _compile_dex(tools: AndroidTools, project_root: Path, work_dir: Path, min_sdk: int) -> Path:
     """Java 소스를 javac · d8 로 `classes.dex` 하나로 만들고 그 경로를 돌려줍니다."""
-    list_source = collect_java_sources(project_root)
+    source_list = collect_java_sources(project_root)
     classes_dir = work_dir / "classes"
     dex_dir = work_dir / "dex"
     classes_dir.mkdir(parents=True)
     dex_dir.mkdir(parents=True)
-    tools.run("java", make_javac_command(tools.javac, tools.android_jar, classes_dir, list_source))
-    list_class = sorted(classes_dir.rglob("*.class"))
-    if not list_class:
-        raise ApkError(f"java: javac produced no class files from {len(list_source)} sources")
-    tools.run("dex", make_d8_command(tools.d8, tools.android_jar, min_sdk, dex_dir, list_class))
+    tools.run("java", make_javac_command(tools.javac, tools.android_jar, classes_dir, source_list))
+    classes = sorted(classes_dir.rglob("*.class"))
+    if not classes:
+        raise ApkError(f"java: javac produced no class files from {len(source_list)} sources")
+    tools.run("dex", make_d8_command(tools.d8, tools.android_jar, min_sdk, dex_dir, classes))
     dex = dex_dir / DEX_FILE_NAME
     if not dex.is_file():
         raise ApkError(f"dex: d8 did not write {dex}")
@@ -299,9 +299,9 @@ def _add_native_library(apk_path: Path, library: Path, abi: str) -> None:
         archive.write(library, f"lib/{abi}/{library.name}", compress_type=zipfile.ZIP_STORED)
 
 
-def stage_assets(assets_dir: Path, packs_dir: Path, list_pack: list[Path], notice: Path) -> None:
+def stage_assets(assets_dir: Path, packs_dir: Path, pack_list: list[Path], notice: Path) -> None:
     """APK 의 `assets/` 가 될 폴더에 팩(`Bin/Packs` 와 같은 하위 폴더 배치)과 서드파티 고지를 베낍니다."""
-    for pack in list_pack:
+    for pack in pack_list:
         destination = assets_dir / PACK_FOLDER_NAME / pack.relative_to(packs_dir)
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(pack, destination)
@@ -325,14 +325,14 @@ def _make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, pro
     if not library.is_file():
         raise ApkError(f"{library} not found - build the {preset_name} preset first")
     try:
-        list_pack = select_staged_packs(project_root, packs_dir, game, include_automation=False)   # 배포 패키지(`build-package`)만 APK 를 묶는다 — 자동화 실행기가 없다
+        pack_list = select_staged_packs(project_root, packs_dir, game, include_automation=False)   # 배포 패키지(`build-package`)만 APK 를 묶는다 — 자동화 실행기가 없다
     except PackageError as error:
         raise ApkError(str(error)) from error
 
     work_dir = build_dir / "Apk" / game
     shutil.rmtree(work_dir, ignore_errors=True)
     assets_dir = work_dir / "assets"
-    stage_assets(assets_dir, packs_dir, list_pack, notice)
+    stage_assets(assets_dir, packs_dir, pack_list, notice)
     manifest = work_dir / "AndroidManifest.xml"
     manifest.write_text(render_manifest((project_root / MANIFEST_TEMPLATE_PATH).read_text(encoding="utf-8"), settings), encoding="utf-8")
 
@@ -440,13 +440,13 @@ def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path,
 
     @p include_automation 은 자동화 전용 팩(dev)을 담을지다 — 배포 묶기는 거짓, 시나리오를 돌리는 개발 빌드 묶기(`web-package-check --scenario`)는 참.
     """
-    list_app_file = [build_dir / "Bin" / name for name in LIST_APP_FILE_NAME]
-    list_missing = [str(path) for path in list_app_file if path.is_file() is False]
+    app_files = [build_dir / "Bin" / name for name in LIST_APP_FILE_NAME]
+    list_missing = [str(path) for path in app_files if path.is_file() is False]
     if list_missing:
         raise WebPackageError(f"{', '.join(list_missing)} not found - build the {PRESET_NAME} preset first")
     try:
         notice = require_notice_file(build_dir / "Bin")
-        list_pack = select_staged_packs(project_root, packs_dir, game, include_automation=include_automation)
+        pack_list = select_staged_packs(project_root, packs_dir, game, include_automation=include_automation)
     except PackageError as error:
         raise WebPackageError(str(error)) from error
     file_packager = project_root / FILE_PACKAGER_PATH
@@ -458,18 +458,18 @@ def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path,
     out_dir.mkdir(parents=True)
     # file_packager 는 `원본@가상경로` 로 파일마다 자리를 받는다 — 팩 폴더의 다른 팩(다른 게임 · 지난 쿠킹)은 담지 않는다.
     # 미룬 청크는 낱개 파일로 `Packs/chunks/` 에 둔다 — 엔진이 씬을 열 때 페이지 기준 `Packs/chunks/<팩>` 을 fetch 해 같은 가상 자리에 쓴다.
-    list_deferred = [pack for pack in list_pack if pack.parent.name == CHUNK_FOLDER_NAME]
-    list_preload = [f"{pack.as_posix()}@{VIRTUAL_PACK_FOLDER}/{pack.relative_to(packs_dir).as_posix()}" for pack in list_pack if pack not in list_deferred]
-    command = [sys.executable, str(file_packager), str(out_dir / PACK_DATA_NAME), "--preload", *list_preload, f"--js-output={out_dir / PACK_LOADER_NAME}", "--no-node"]
+    deferred_list = [pack for pack in pack_list if pack.parent.name == CHUNK_FOLDER_NAME]
+    preloads = [f"{pack.as_posix()}@{VIRTUAL_PACK_FOLDER}/{pack.relative_to(packs_dir).as_posix()}" for pack in pack_list if pack not in deferred_list]
+    command = [sys.executable, str(file_packager), str(out_dir / PACK_DATA_NAME), "--preload", *preloads, f"--js-output={out_dir / PACK_LOADER_NAME}", "--no-node"]
     result = run_process(command)
     if not result.succeeded:
         raise WebPackageError(f"file_packager failed ({result.return_code}): {result.stderr.strip() or result.stdout.strip()}")
-    for file in (*list_app_file, notice):
+    for file in (*app_files, notice):
         shutil.copy2(file, out_dir / file.name)
-    if list_deferred:
+    if deferred_list:
         chunk_dir = out_dir / PACK_FOLDER_NAME / CHUNK_FOLDER_NAME
         chunk_dir.mkdir(parents=True)
-        for pack in list_deferred:
+        for pack in deferred_list:
             shutil.copy2(pack, chunk_dir / pack.name)
     (out_dir / "index.html").write_text(INDEX_HTML.format(title=game, loader=PACK_LOADER_NAME, reporter=""), encoding="utf-8", newline="\n")
     return out_dir
@@ -550,9 +550,9 @@ class PackageRequest:
     skip_build: bool = False
     skip_cook: bool = False
     received_pack_dir: Path | None = None   # 다른 기계에서 구운 팩 폴더(`--packs`). 있으면 이 빌드는 굽지 않는다
-    list_mod_id: list[str] = field(default_factory=list)
+    mod_ids: list[str] = field(default_factory=list)
     current_step: str = LIST_STEP_NAME[0]
-    list_copied: list[Path] = field(default_factory=list)
+    copied_list: list[Path] = field(default_factory=list)
 
 
 def _begin_step(request: PackageRequest, step_index: int) -> None:
@@ -588,30 +588,30 @@ def _is_third_party_library(path: Path) -> bool:
 
 def select_staged_entries(bin_dir: Path, target: str) -> list[Path]:
     """스테이징이 베끼는 Bin 의 항목입니다(그 타깃의 실행 파일, 쿠킹 전용을 뺀 `ThirdParty/` 공유 라이브러리, 서드파티 고지 — 없으면 실패). 팩은 `select_staged_packs` 가 고른다."""
-    list_entry: list[Path] = []
+    entry_list: list[Path] = []
     executable = bin_dir / MAP_TARGET_EXECUTABLE[target]
     if executable.is_file():
-        list_entry.append(executable)
+        entry_list.append(executable)
     third_party_dir = bin_dir / BIN_THIRD_PARTY_FOLDER
     if third_party_dir.is_dir():
-        list_entry.extend(path for path in sorted(third_party_dir.iterdir()) if path.is_file() and _is_third_party_library(path))
-    list_entry.append(require_notice_file(bin_dir))
-    return list_entry
+        entry_list.extend(path for path in sorted(third_party_dir.iterdir()) if path.is_file() and _is_third_party_library(path))
+    entry_list.append(require_notice_file(bin_dir))
+    return entry_list
 
 
-def select_staged_mods(bin_dir: Path, list_mod_id: list[str]) -> list[tuple[str, list[Path]]]:
+def select_staged_mods(bin_dir: Path, mod_ids: list[str]) -> list[tuple[str, list[Path]]]:
     """패키지에 담는 모드입니다 — 모드마다 배포 형태(`mod.xml` + `content.pack`)의 파일. 형식이 틀린 id · 묶지 않은 모드는 실패다."""
-    list_mod: list[tuple[str, list[Path]]] = []
-    for mod_id in list_mod_id:
+    mods: list[tuple[str, list[Path]]] = []
+    for mod_id in mod_ids:
         if MOD_ID_PATTERN.match(mod_id) is None:
             raise PackageError(f"'{mod_id}' is not a mod id (lowercase letters, digits and _)")
         folder = bin_dir / MOD_EXPORT_FOLDER / mod_id
-        list_file = [folder / name for name in LIST_MOD_FILE_NAME]
-        list_missing = [path.name for path in list_file if path.is_file() is False]
+        file_list = [folder / name for name in LIST_MOD_FILE_NAME]
+        list_missing = [path.name for path in file_list if path.is_file() is False]
         if list_missing:
             raise PackageError(f"mod '{mod_id}' is not packed ({', '.join(list_missing)} missing in {folder}) - run the dev command `mod.pack {mod_id}` first")
-        list_mod.append((mod_id, list_file))
-    return list_mod
+        mods.append((mod_id, file_list))
+    return mods
 
 
 def _measure_bytes(path: Path) -> int:
@@ -621,10 +621,10 @@ def _measure_bytes(path: Path) -> int:
 
 def _make_configure_definitions(request: PackageRequest) -> list[str]:
     """백엔드와 굽기 여부를 고르는 구성 값입니다(게임은 하나라 configure 가 `GAME_NAME` 을 쓴다). 굽기는 늘 적는다 — 빼면 앞서 `--packs` 로 끈 값이 캐시에 남아 다음 빌드가 팩을 굽지 않는다."""
-    list_definition = [f"-DSW_COOK_PACKS={'ON' if request.received_pack_dir is None else 'OFF'}"]
+    definitions = [f"-DSW_COOK_PACKS={'ON' if request.received_pack_dir is None else 'OFF'}"]
     if request.rhi and request.target == "Client":
-        list_definition.append(f"-DSW_SHIPPING_RHI_BACKEND={request.rhi}")
-    return list_definition
+        definitions.append(f"-DSW_SHIPPING_RHI_BACKEND={request.rhi}")
+    return definitions
 
 
 def _make_cook_origin(project_root: Path) -> str:
@@ -635,13 +635,13 @@ def _make_cook_origin(project_root: Path) -> str:
 
 def _list_pack_file_lines(pack_dir: Path) -> list[str]:
     """굽기 기록의 파일 줄 `<팩 폴더 기준 경로> <바이트> <sha256>` 들입니다. 굽는 쪽이 적고 받는 쪽이 받은 폴더에서 다시 만들어 견준다."""
-    list_file = sorted((path.relative_to(pack_dir).as_posix(), path) for path in pack_dir.rglob("*") if path.is_file())
-    return [f"{relative} {path.stat().st_size} {file_sha256(path)}" for relative, path in list_file if relative != COOK_RECORD_FILE_NAME]
+    file_list = sorted((path.relative_to(pack_dir).as_posix(), path) for path in pack_dir.rglob("*") if path.is_file())
+    return [f"{relative} {path.stat().st_size} {file_sha256(path)}" for relative, path in file_list if relative != COOK_RECORD_FILE_NAME]
 
 
-def _require_sources_outside_staging(list_source: list[Path], staging_dir: Path) -> None:
+def _require_sources_outside_staging(source_list: list[Path], staging_dir: Path) -> None:
     """스테이징이 베낄 폴더가 산출 폴더 안에 있으면 실패다 — 스테이징은 산출 폴더부터 비워, 베낄 것을 지운다."""
-    for source in list_source:
+    for source in source_list:
         if source.resolve().is_relative_to(staging_dir.resolve()):
             raise PackageError(f"{source} is inside the package folder {staging_dir}, which staging empties first - move it elsewhere or pass another --output")
 
@@ -656,14 +656,14 @@ def _validate_received_packs(request: PackageRequest, project_root: Path) -> Non
     record_path = pack_dir / COOK_RECORD_FILE_NAME
     if record_path.is_file() is False:
         raise PackageError(f"{record_path} is missing - pass the {PACK_FOLDER_NAME}/ folder of a server package made by build-package --target Server on the cooking machine")
-    if list_change := list_tree_changes(project_root, *LIST_BUILD_INPUT_PATH):   # 고친 형식 코드로 지은 서버가 커밋의 형식으로 구운 팩을 읽게 된다
-        raise PackageError(f"this checkout has uncommitted changes - commit or revert them before taking packs: {', '.join(list_change)}")
-    cooked_origin, *list_cooked_line = record_path.read_text(encoding="utf-8", errors="replace").splitlines() or [""]
+    if changes := list_tree_changes(project_root, *LIST_BUILD_INPUT_PATH):   # 고친 형식 코드로 지은 서버가 커밋의 형식으로 구운 팩을 읽게 된다
+        raise PackageError(f"this checkout has uncommitted changes - commit or revert them before taking packs: {', '.join(changes)}")
+    cooked_origin, *cooked_lines = record_path.read_text(encoding="utf-8", errors="replace").splitlines() or [""]
     origin = _make_cook_origin(project_root)
     if cooked_origin != origin:
         raise PackageError(f"{pack_dir} was cooked from {cooked_origin!a} and this checkout is '{origin}' - cook the same commit on the same platform")
-    if list_different := sorted({line.rsplit(" ", 2)[0] for line in set(list_cooked_line) ^ set(_list_pack_file_lines(pack_dir))}):
-        raise PackageError(f"{pack_dir} is not the folder that was cooked (missing, extra or changed: {', '.join(list_different)}) - copy it again")
+    if different_list := sorted({line.rsplit(" ", 2)[0] for line in set(cooked_lines) ^ set(_list_pack_file_lines(pack_dir))}):
+        raise PackageError(f"{pack_dir} is not the folder that was cooked (missing, extra or changed: {', '.join(different_list)}) - copy it again")
     select_staged_packs(project_root, pack_dir, GAME_NAME, include_automation=False)
 
 
@@ -714,7 +714,7 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
         _stage_platform_package(request, project_root, bin_dir, staging_dir)
         return
     # 멈출 까닭은 옛 패키지를 지우기 전에 모두 본다 — 틀린 모드 id · 빠진 서버 설정으로 멈춰도 앞 패키지는 남는다.
-    list_mod = select_staged_mods(bin_dir, request.list_mod_id)
+    mods = select_staged_mods(bin_dir, request.mod_ids)
     server_config = project_root / make_server_config_path()
     if request.target == "Server" and server_config.is_file() is False:
         raise PackageError(f"{server_config} is missing - the server reads its operations config from disk even in Shipping")
@@ -725,33 +725,33 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
     pack_dir = request.received_pack_dir or bin_dir / PACK_FOLDER_NAME
     if pack_dir.is_dir() is False:
         raise PackageError(f"no {PACK_FOLDER_NAME}/ in {bin_dir} - cook first (a package reads its content only from packs)")
-    list_entry = select_staged_entries(bin_dir, request.target)
+    entry_list = select_staged_entries(bin_dir, request.target)
     if staging_dir.exists():
         shutil.rmtree(staging_dir)
     staging_dir.mkdir(parents=True)
-    for entry in list_entry:
+    for entry in entry_list:
         destination = staging_dir / entry.relative_to(bin_dir)   # Bin 과 같은 배치 — `ThirdParty/` 는 실행 파일 폴더 기준으로 찾는다
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(entry, destination)
-        request.list_copied.append(destination)
+        request.copied_list.append(destination)
     for pack in select_staged_packs(project_root, pack_dir, GAME_NAME, include_automation=False):   # Shipping 이라 자동화 실행기가 없다
         destination = staging_dir / PACK_FOLDER_NAME / pack.relative_to(pack_dir)
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(pack, destination)
-        request.list_copied.append(destination)
+        request.copied_list.append(destination)
     # 모드 설치 폴더는 늘 둔다(플레이어가 묶은 모드를 넣는 자리). 고른 모드는 배포 형태만 담는다.
     (staging_dir / MOD_FOLDER_NAME).mkdir()
-    for mod_id, list_file in list_mod:
+    for mod_id, file_list in mods:
         mod_dir = staging_dir / MOD_FOLDER_NAME / mod_id
         mod_dir.mkdir()
-        for path in list_file:
+        for path in file_list:
             shutil.copy2(path, mod_dir / path.name)
-            request.list_copied.append(mod_dir / path.name)
+            request.copied_list.append(mod_dir / path.name)
     if request.target == "Server":
         destination = staging_dir / make_server_config_path()
         destination.parent.mkdir(parents=True)
         shutil.copy2(server_config, destination)
-        request.list_copied.append(destination)
+        request.copied_list.append(destination)
 
 
 def make_server_config_path() -> Path:
@@ -783,8 +783,8 @@ def _is_allowed_package_file(relative: Path, target: str) -> bool:
 
 def _find_unlisted_package_files(staging_dir: Path, target: str) -> list[str]:
     """데스크톱 패키지에서 허용 목록(`_is_allowed_package_file`) 밖의 파일을 패키지 상대 경로로 돌려줍니다."""
-    list_file = sorted(path.relative_to(staging_dir) for path in staging_dir.rglob("*") if path.is_file())
-    return [relative.as_posix() for relative in list_file if _is_allowed_package_file(relative, target) is False]
+    file_list = sorted(path.relative_to(staging_dir) for path in staging_dir.rglob("*") if path.is_file())
+    return [relative.as_posix() for relative in file_list if _is_allowed_package_file(relative, target) is False]
 
 
 def verify_package(request: PackageRequest, staging_dir: Path) -> None:
@@ -797,9 +797,9 @@ def verify_package(request: PackageRequest, staging_dir: Path) -> None:
         return
     if (staging_dir / MAP_TARGET_EXECUTABLE[request.target]).is_file() is False:
         raise PackageError(f"{MAP_TARGET_EXECUTABLE[request.target]} is missing from the package")
-    list_unlisted = _find_unlisted_package_files(staging_dir, request.target)
-    if list_unlisted:
-        raise PackageError(f"files outside the {request.target} package allowlist (data belongs in packs): {', '.join(list_unlisted)}")
+    unlisted_list = _find_unlisted_package_files(staging_dir, request.target)
+    if unlisted_list:
+        raise PackageError(f"files outside the {request.target} package allowlist (data belongs in packs): {', '.join(unlisted_list)}")
 
 
 def _resolve_bin_dir(request: PackageRequest, project_root: Path) -> Path:
@@ -916,7 +916,7 @@ class PackageCommand(Command):
         request = PackageRequest(target=args.target, rhi=args.rhi, output_root=Path(args.output), platform=args.platform,
                                  bin_dir=Path(args.bin_dir) if args.bin_dir else None, skip_build=args.skip_build, skip_cook=args.skip_cook,
                                  received_pack_dir=Path(args.packs) if args.packs else None,
-                                 list_mod_id=[part.strip() for part in args.mods.split(",") if part.strip()])
+                                 mod_ids=[part.strip() for part in args.mods.split(",") if part.strip()])
         try:
             staging_dir = _make_package(request, context.root)
         except (PackageError, OSError, RuntimeError) as error:   # RuntimeError 는 git 실패(굽기 기록)

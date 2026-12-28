@@ -35,12 +35,12 @@ namespace
 
         FakeNetPeers               _serverPeers;
         TurnRelayServer            _server;
-        vector<unique_ptr<Client>> _clientList;
+        vector<unique_ptr<Client>> _clients;
 
         TurnRelayTest()
             : _serverPeers{ NetPeerRole::Server }
             , _server{}
-            , _clientList{}
+            , _clients{}
         {
             TurnRelayDesc config;
             config._seatCount = 2;
@@ -49,12 +49,12 @@ namespace
 
         Client& addClient()
         {
-            _clientList.push_back( make_unique<Client>() );
-            _clientList.back()->_relay.initialize( &_clientList.back()->_peers );
-            _clientList.back()->_peers.connect( 0 );
-            const int32 connectionID = static_cast<int32>( _clientList.size() ) - 1;
+            _clients.push_back( make_unique<Client>() );
+            _clients.back()->_relay.initialize( &_clients.back()->_peers );
+            _clients.back()->_peers.connect( 0 );
+            const int32 connectionID = static_cast<int32>( _clients.size() ) - 1;
             _serverPeers.connect( connectionID, kFirstPrincipal + static_cast<uint64>( connectionID ) );
-            return *_clientList.back();
+            return *_clients.back();
         }
 
         /** @brief 쌓인 메시지를 오갈 것이 없을 때까지 나릅니다. */
@@ -64,9 +64,9 @@ namespace
             while ( bMoved )
             {
                 bMoved = false;
-                for ( int32 index = 0; index < static_cast<int32>( _clientList.size() ); ++index )
+                for ( int32 index = 0; index < static_cast<int32>( _clients.size() ); ++index )
                 {
-                    const vector<FakeNetPeers::Sent> sentList = _clientList[static_cast<size_t>( index )]->_peers.takeSent();
+                    const vector<FakeNetPeers::Sent> sentList = _clients[static_cast<size_t>( index )]->_peers.takeSent();
                     for ( const FakeNetPeers::Sent& sent : sentList )
                     {
                         SW_EXPECT_TRUE( _server.handleMessage( index, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
@@ -76,7 +76,7 @@ namespace
                 const vector<FakeNetPeers::Sent> outList = _serverPeers.takeSent();
                 for ( const FakeNetPeers::Sent& sent : outList )
                 {
-                    SW_EXPECT_TRUE( _clientList[static_cast<size_t>( sent._connectionID )]->_relay.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+                    SW_EXPECT_TRUE( _clients[static_cast<size_t>( sent._connectionID )]->_relay.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
                     bMoved = true;
                 }
             }
@@ -90,7 +90,7 @@ namespace
             poll();
         }
 
-        [[nodiscard]] TurnRelayClient& relay( int32 index ) { return _clientList[static_cast<size_t>( index )]->_relay; }
+        [[nodiscard]] TurnRelayClient& relay( int32 index ) { return _clients[static_cast<size_t>( index )]->_relay; }
         /** @brief 클라이언트 @p index 가 받아 둔 토큰입니다(`TurnRelayClient::_token` 의 `PROPERTY( Transient )` 칸). */
         [[nodiscard]] uint64 getToken( int32 index ) { return test::ReflectedFieldRead::read<uint64>( relay( index ), kTokenField ); }
 
@@ -387,13 +387,13 @@ SW_TEST_CASE_F( TurnRelayTest, JoinWhileConnectingIsSentOnceConnected )
 {
     startRoom();
     _server.onConnectionClosed( 1, NetDisconnectReason::Timeout );
-    _clientList[1]->_peers.drop( 0 );
+    _clients[1]->_peers.drop( 0 );
     relay( 1 ).join( 7 );
     relay( 1 ).update();
     poll();
     SW_EXPECT_EQUAL( _server.findRoom( 7 )->_seats[1]._connectionID, -1 );
 
-    _clientList[1]->_peers.connect( 0 );
+    _clients[1]->_peers.connect( 0 );
     relay( 1 ).update();
     poll();
     SW_EXPECT_EQUAL( _server.findRoom( 7 )->_seats[1]._connectionID, 1 );
@@ -401,7 +401,7 @@ SW_TEST_CASE_F( TurnRelayTest, JoinWhileConnectingIsSentOnceConnected )
 
     // 보낸 요청은 되풀이하지 않는다.
     relay( 1 ).update();
-    SW_EXPECT_TRUE( _clientList[1]->_peers.takeSent().empty() );
+    SW_EXPECT_TRUE( _clients[1]->_peers.takeSent().empty() );
 }
 
 // 보류한 입장은 떠나면 사라진다 — 붙은 뒤에 떠난 방으로 들어가지 않는다.
@@ -516,7 +516,7 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsWaitBehindQueuedNotifications )
     // 창이 하나 열린 프레임에 행동이 먼저 도착해도, 줄 선 알림보다 앞서 나가지 않는다.
     _serverPeers._heldFragmentCount = 0;
     (void)relay( 0 ).submitAction( makeAction( 1 ) );
-    const vector<FakeNetPeers::Sent> submits = _clientList[0]->_peers.takeSent();
+    const vector<FakeNetPeers::Sent> submits = _clients[0]->_peers.takeSent();
     SW_REQUIRE_EQUAL( submits.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( _server.handleMessage( 0, submits[0]._bytes.data(), static_cast<int32>( submits[0]._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( _serverPeers._sentList.empty() );
@@ -562,7 +562,7 @@ SW_TEST_CASE_F( TurnRelayTest, OversizedActionsAreRefused )
     startRoom();
     SW_EXPECT_LOG( "TurnRelay.TurnActionBytesExceeds" );
     SW_EXPECT_EQUAL( relay( 0 ).submitAction( vector<uint8>( static_cast<size_t>( NetTurnRelayMessage::kMaxActionBytes ) + 1, 0 ) ), IDAllocator<uint32>::kInvalid );
-    SW_EXPECT_TRUE( _clientList[0]->_peers._sentList.empty() );
+    SW_EXPECT_TRUE( _clients[0]->_peers._sentList.empty() );
     SW_EXPECT_EQUAL( relay( 0 ).submitAction( makeAction( 1 ) ), uint32{ 1 } ); // 번호는 1 부터, 거절한 행동은 번호를 쓰지 않았다
 
     // 상한 길이의 본문을 쓰면 본문 형식이 더 쓰지 못하게 막는다(쓰기 실패). 상한 본문 뒤에 바이트를 덧붙인 꾸민 메시지는 남는 비트라 손상이다.

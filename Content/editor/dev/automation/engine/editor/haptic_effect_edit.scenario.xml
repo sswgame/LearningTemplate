@@ -10,7 +10,7 @@
 <Scenario name="editor.haptic_effect_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/engine/editor/haptic_effect_edit" as="scratch/hapticeffectedit"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -86,6 +86,6 @@
 	<DevCommand line="asset.expectScratchUnchanged scratch/hapticeffectedit/ramp.haptic.xml"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

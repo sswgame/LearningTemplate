@@ -7,8 +7,8 @@
   실행: App -scenario=dev/game/automation/mech_arena/mech_arena_hangar.scenario.xml -unattended
 -->
 <Scenario name="game.mech_arena.mech_arena_hangar" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="mecharena"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="mecharena"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWall="60"/>
 	<WaitUntil watch="MechArena.PlayerState" is="Active" timeoutFrames="120"/>
 	<Expect watch="MechArena.SortieCount" equals="2"/>

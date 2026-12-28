@@ -42,7 +42,7 @@ namespace sw::editor
             /** @brief 삼각형 하나와, 안쪽 면이면 그 면을 만든 이웃 시드입니다. */
             struct Triangle
             {
-                MeshVertex _vertexArray[3];
+                MeshVertex _vertices[3];
                 int32      _tag;
             };
 
@@ -91,16 +91,16 @@ namespace sw::editor
                 MeshVertex result{};
                 for ( uint32 axis = 0; axis < 3; ++axis )
                 {
-                    result._positionArray[axis] = from._positionArray[axis] + ( to._positionArray[axis] - from._positionArray[axis] ) * t;
-                    result._normalArray[axis]   = from._normalArray[axis] + ( to._normalArray[axis] - from._normalArray[axis] ) * t;
+                    result._positions[axis] = from._positions[axis] + ( to._positions[axis] - from._positions[axis] ) * t;
+                    result._normals[axis]   = from._normals[axis] + ( to._normals[axis] - from._normals[axis] ) * t;
                 }
                 for ( uint32 axis = 0; axis < 2; ++axis )
                 {
-                    result._uvArray[axis] = from._uvArray[axis] + ( to._uvArray[axis] - from._uvArray[axis] ) * t;
+                    result._uvs[axis] = from._uvs[axis] + ( to._uvs[axis] - from._uvs[axis] ) * t;
                 }
                 for ( uint32 axis = 0; axis < 4; ++axis )
                 {
-                    result._colorArray[axis] = from._colorArray[axis] + ( to._colorArray[axis] - from._colorArray[axis] ) * t;
+                    result._colors[axis] = from._colors[axis] + ( to._colors[axis] - from._colors[axis] ) * t;
                 }
                 const float3 normal = result.getNormal();
                 const float3 unit   = CharacterGeometryUtil::makeUnitOr( normal, float3{ 0.0f, 1.0f, 0.0f } );
@@ -132,9 +132,9 @@ namespace sw::editor
             /** @brief 세 꼭짓점이 모두 다른 위치인지 반환합니다(길이 0 인 변이 없는지). */
             static bool hasDistinctCorners( const Triangle& triangle )
             {
-                const float3 a = triangle._vertexArray[0].getPosition();
-                const float3 b = triangle._vertexArray[1].getPosition();
-                const float3 c = triangle._vertexArray[2].getPosition();
+                const float3 a = triangle._vertices[0].getPosition();
+                const float3 b = triangle._vertices[1].getPosition();
+                const float3 c = triangle._vertices[2].getPosition();
                 return isSamePoint( a, b ) == false && isSamePoint( b, c ) == false && isSamePoint( c, a ) == false;
             }
 
@@ -204,7 +204,7 @@ namespace sw::editor
                     uint32  keptCount = 0;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        distances[corner] = normal.dot( triangle._vertexArray[corner].getPosition() ) - offset;
+                        distances[corner] = normal.dot( triangle._vertices[corner].getPosition() ) - offset;
                         // 평면에 아주 가까운 정점은 평면 위에 있는 것으로 본다. 정점마다 정하므로 이웃 삼각형이 같은 판정을 받고, 셀 꼭짓점 둘레에 아주 짧은 변이 생기지 않는다.
                         if ( MathUtil::abs( distances[corner] ) <= kPlaneEpsilon )
                             distances[corner] = 0.0f;
@@ -230,25 +230,25 @@ namespace sw::editor
                         const bool   bCurrentKept = distances[corner] <= 0.0f;
                         const bool   bNextKept    = distances[next] <= 0.0f;
                         if ( bCurrentKept )
-                            polygons[polygonCount++] = triangle._vertexArray[corner];
+                            polygons[polygonCount++] = triangle._vertices[corner];
                         if ( bCurrentKept && bNextKept == false )
                         {
-                            exitVertex               = intersect( triangle._vertexArray[corner], distances[corner], triangle._vertexArray[next], distances[next] );
+                            exitVertex               = intersect( triangle._vertices[corner], distances[corner], triangle._vertices[next], distances[next] );
                             polygons[polygonCount++] = exitVertex;
                         }
                         else if ( bCurrentKept == false && bNextKept )
                         {
-                            entryVertex              = intersect( triangle._vertexArray[corner], distances[corner], triangle._vertexArray[next], distances[next] );
+                            entryVertex              = intersect( triangle._vertices[corner], distances[corner], triangle._vertices[next], distances[next] );
                             polygons[polygonCount++] = entryVertex;
                         }
                     }
                     for ( uint32 corner = 1; corner + 1 < polygonCount; ++corner )
                     {
                         Triangle piece{};
-                        piece._vertexArray[0] = polygons[0];
-                        piece._vertexArray[1] = polygons[corner];
-                        piece._vertexArray[2] = polygons[corner + 1];
-                        piece._tag            = triangle._tag;
+                        piece._vertices[0] = polygons[0];
+                        piece._vertices[1] = polygons[corner];
+                        piece._vertices[2] = polygons[corner + 1];
+                        piece._tag         = triangle._tag;
                         if ( hasDistinctCorners( piece ) )
                             outOutputs.push_back( piece );
                     }
@@ -295,8 +295,8 @@ namespace sw::editor
                     cap._tag = tag;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        const uint32 pointIndex  = indices[index + corner];
-                        cap._vertexArray[corner] = MeshVertex::make( point3List[pointIndex], normal, point2List[pointIndex] * fractureSettings._interiorUvScale, interiorColor );
+                        const uint32 pointIndex = indices[index + corner];
+                        cap._vertices[corner]   = MeshVertex::make( point3List[pointIndex], normal, point2List[pointIndex] * fractureSettings._interiorUvScale, interiorColor );
                     }
                     // 넓이가 0 에 가까워도 남긴다. 일직선 세 점의 삼각형이 빠지면 옆면과의 이음이 끊긴다. 같은 점이 겹친 것만 뺀다.
                     if ( hasDistinctCorners( cap ) )
@@ -421,7 +421,7 @@ namespace sw::editor
                 unordered_map<uint64, uint32> seenMap;
                 for ( const Triangle& triangle : triangles )
                 {
-                    for ( const MeshVertex& vertex : triangle._vertexArray )
+                    for ( const MeshVertex& vertex : triangle._vertices )
                     {
                         const float3 point = vertex.getPosition();
                         const uint64 key   = makePointKey( point );
@@ -472,7 +472,7 @@ namespace sw::editor
                 PositionWelder welder;
                 for ( Triangle& triangle : inoutTriangles )
                 {
-                    for ( MeshVertex& vertex : triangle._vertexArray )
+                    for ( MeshVertex& vertex : triangle._vertices )
                     {
                         vertex.setPosition( weldPosition( welder, vertex.getPosition() ) );
                     }
@@ -489,20 +489,20 @@ namespace sw::editor
                 vector<uint8>                         removedList( keptList.size(), 0 );
                 for ( uint32 index = 0; index < static_cast<uint32>( keptList.size() ); ++index )
                 {
-                    uint64 keyArray[3];
+                    uint64 keys[3];
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        keyArray[corner] = makePointKey( keptList[index]._vertexArray[corner].getPosition() );
+                        keys[corner] = makePointKey( keptList[index]._vertices[corner].getPosition() );
                     }
                     uint32 first = 0;
                     for ( uint32 corner = 1; corner < 3; ++corner )
                     {
-                        if ( keyArray[corner] < keyArray[first] )
+                        if ( keys[corner] < keys[first] )
                             first = corner;
                     }
-                    const uint64 key0     = keyArray[first];
-                    const uint64 key1     = keyArray[( first + 1 ) % 3];
-                    const uint64 key2     = keyArray[( first + 2 ) % 3];
+                    const uint64 key0     = keys[first];
+                    const uint64 key1     = keys[( first + 1 ) % 3];
+                    const uint64 key2     = keys[( first + 2 ) % 3];
                     const uint64 forward  = makeEdgeKey( makeEdgeKey( key0, key1 ), key2 );
                     const uint64 backward = makeEdgeKey( makeEdgeKey( key0, key2 ), key1 );
                     const auto   iter     = triangleMap.find( backward );
@@ -577,13 +577,13 @@ namespace sw::editor
                         if ( tag < 0 )
                             continue;
                         size_t group = 0;
-                        while ( group < _tagList.size() && _tagList[group] != tag )
+                        while ( group < _tags.size() && _tags[group] != tag )
                         {
                             ++group;
                         }
-                        if ( group == _tagList.size() )
+                        if ( group == _tags.size() )
                         {
-                            _tagList.push_back( tag );
+                            _tags.push_back( tag );
                             _groupTriangles.push_back( vector<uint32>{} );
                         }
                         _groupTriangles[group].push_back( index );
@@ -595,7 +595,7 @@ namespace sw::editor
                 {
                     for ( const Triangle& triangle : triangles )
                     {
-                        for ( const MeshVertex& vertex : triangle._vertexArray )
+                        for ( const MeshVertex& vertex : triangle._vertices )
                         {
                             const float3 point = vertex.getPosition();
                             const uint64 key   = makePointKey( point );
@@ -610,8 +610,8 @@ namespace sw::editor
                 /** @brief 그룹마다 경계 고리를 만듭니다. `groupCapTriangles` 뒤에 부른다. */
                 void makeGroupLoops( const vector<Triangle>& triangles )
                 {
-                    _groupLoops.resize( _tagList.size() );
-                    for ( size_t group = 0; group < _tagList.size(); ++group )
+                    _groupLoops.resize( _tags.size() );
+                    for ( size_t group = 0; group < _tags.size(); ++group )
                     {
                         makeGroupLoop( triangles, group );
                     }
@@ -620,7 +620,7 @@ namespace sw::editor
                 /** @brief 고리를 못 만든 그룹의 점과, 고리에서 일직선이 아닌 점을 남길 점으로 표시합니다. */
                 void markKeptPoints( const vector<Triangle>& triangles )
                 {
-                    for ( size_t group = 0; group < _tagList.size(); ++group )
+                    for ( size_t group = 0; group < _tags.size(); ++group )
                     {
                         if ( _groupLoops[group].empty() )
                         {
@@ -648,8 +648,8 @@ namespace sw::editor
                 /** @brief 다시 만들 그룹을 정합니다. 고리에 없고 삼각형에만 있는 점(그룹 안쪽 점)이 있는 그룹은 다시 만들지 않고 점을 모두 남깁니다. */
                 void markRebuildGroups( const vector<Triangle>& triangles )
                 {
-                    _rebuilds.assign( _tagList.size(), SW_FALSE );
-                    for ( size_t group = 0; group < _tagList.size(); ++group )
+                    _rebuilds.assign( _tags.size(), SW_FALSE );
+                    for ( size_t group = 0; group < _tags.size(); ++group )
                     {
                         if ( _groupLoops[group].empty() )
                             continue;
@@ -664,7 +664,7 @@ namespace sw::editor
                         bool bInnerPoint = false;
                         for ( const uint32 index : _groupTriangles[group] )
                         {
-                            for ( const MeshVertex& vertex : triangles[index]._vertexArray )
+                            for ( const MeshVertex& vertex : triangles[index]._vertices )
                             {
                                 bInnerPoint = bInnerPoint || onLoopMap.find( makePointKey( vertex.getPosition() ) ) == onLoopMap.end();
                             }
@@ -683,7 +683,7 @@ namespace sw::editor
                 bool hasRemovablePoint() const
                 {
                     bool bAnyRemoved = false;
-                    for ( size_t group = 0; group < _tagList.size(); ++group )
+                    for ( size_t group = 0; group < _tags.size(); ++group )
                     {
                         for ( const vector<uint64>& loops : _groupLoops[group] )
                         {
@@ -703,7 +703,7 @@ namespace sw::editor
                 [[nodiscard]] bool rebuildGroup( const vector<Triangle>& triangles, size_t group, const FractureSettings& fractureSettings, vector<uint8>& inoutDrops, vector<Triangle>& inoutNewList )
                 {
                     const Triangle& sample = triangles[_groupTriangles[group][0]];
-                    const float3    normal = sample._vertexArray[0].getNormal();
+                    const float3    normal = sample._vertices[0].getNormal();
                     float3          axisU{};
                     float3          axisV{};
                     float3::makeTangentBasis( normal, axisU, axisV );
@@ -744,12 +744,12 @@ namespace sw::editor
                     for ( size_t index = 0; index + 2 < indices.size(); index += 3 )
                     {
                         Triangle cap{};
-                        cap._tag = _tagList[group];
+                        cap._tag = _tags[group];
                         for ( uint32 corner = 0; corner < 3; ++corner )
                         {
                             const uint32 pointIndex = indices[index + corner];
-                            MeshVertex&  vertex     = cap._vertexArray[corner];
-                            vertex                  = sample._vertexArray[0];
+                            MeshVertex&  vertex     = cap._vertices[corner];
+                            vertex                  = sample._vertices[0];
                             vertex.setPosition( point3List[pointIndex] );
                             vertex.setUV( point2List[pointIndex] * fractureSettings._interiorUvScale );
                         }
@@ -759,7 +759,7 @@ namespace sw::editor
                     return true;
                 }
 
-                size_t getGroupCount() const { return _tagList.size(); }
+                size_t getGroupCount() const { return _tags.size(); }
                 /** @brief @p group 이 다시 만들 그룹인지 반환합니다. `markRebuildGroups` 가 정하고 `rebuildGroup` 이 막히면 끈다. */
                 bool isRebuildGroup( size_t group ) const { return _rebuilds[group] != SW_FALSE; }
 
@@ -775,8 +775,8 @@ namespace sw::editor
                     {
                         for ( uint32 corner = 0; corner < 3; ++corner )
                         {
-                            const uint64 from = makePointKey( triangles[index]._vertexArray[corner].getPosition() );
-                            const uint64 to   = makePointKey( triangles[index]._vertexArray[( corner + 1 ) % 3].getPosition() );
+                            const uint64 from = makePointKey( triangles[index]._vertices[corner].getPosition() );
+                            const uint64 to   = makePointKey( triangles[index]._vertices[( corner + 1 ) % 3].getPosition() );
                             ++edgeMap[makeEdgeKey( from, to )];
                         }
                     }
@@ -785,8 +785,8 @@ namespace sw::editor
                     {
                         for ( uint32 corner = 0; corner < 3; ++corner )
                         {
-                            const uint64 from = makePointKey( triangles[index]._vertexArray[corner].getPosition() );
-                            const uint64 to   = makePointKey( triangles[index]._vertexArray[( corner + 1 ) % 3].getPosition() );
+                            const uint64 from = makePointKey( triangles[index]._vertices[corner].getPosition() );
+                            const uint64 to   = makePointKey( triangles[index]._vertices[( corner + 1 ) % 3].getPosition() );
                             if ( edgeMap.find( makeEdgeKey( to, from ) ) == edgeMap.end() )
                                 nextMap[from].push_back( to );
                         }
@@ -843,7 +843,7 @@ namespace sw::editor
                 {
                     for ( const uint32 index : _groupTriangles[group] )
                     {
-                        for ( const MeshVertex& vertex : triangles[index]._vertexArray )
+                        for ( const MeshVertex& vertex : triangles[index]._vertices )
                         {
                             _keepMap[makePointKey( vertex.getPosition() )] = SW_TRUE;
                         }
@@ -851,7 +851,7 @@ namespace sw::editor
                 }
 
             private:
-                vector<int32>                  _tagList;        ///< 그룹마다 태그
+                vector<int32>                  _tags;           ///< 그룹마다 태그
                 vector<vector<uint32>>         _groupTriangles; ///< 그룹마다 삼각형 번호
                 unordered_map<uint64, uint8>   _surfaceUseMap;  ///< 점마다 겉면이 쓰는지
                 unordered_map<uint64, float3>  _pointMap;
@@ -918,7 +918,7 @@ namespace sw::editor
                 outScratchList.reserve( triangles.size() * 3 );
                 for ( const Triangle& triangle : triangles )
                 {
-                    for ( const MeshVertex& vertex : triangle._vertexArray )
+                    for ( const MeshVertex& vertex : triangle._vertices )
                     {
                         outScratchList.push_back( vertex );
                     }
@@ -928,7 +928,7 @@ namespace sw::editor
 
             struct Face
             {
-                uint32 _indexArray[3];
+                uint32 _indices[3];
                 uint8  _bAlive; ///< `growHull` 이 보이는 면을 걷기 전에 붙이는 표지다. 목록에 남은 면은 모두 살아 있다
             };
 
@@ -1007,8 +1007,8 @@ namespace sw::editor
                     vector<uint32> visibleList;
                     for ( uint32 face = 0; face < static_cast<uint32>( inoutFaces.size() ); ++face )
                     {
-                        const float3& a      = points[inoutFaces[face]._indexArray[0]];
-                        const float3  normal = ( points[inoutFaces[face]._indexArray[1]] - a ).cross( points[inoutFaces[face]._indexArray[2]] - a );
+                        const float3& a      = points[inoutFaces[face]._indices[0]];
+                        const float3  normal = ( points[inoutFaces[face]._indices[1]] - a ).cross( points[inoutFaces[face]._indices[2]] - a );
                         if ( normal.dot( points[point] - a ) > epsilon * normal.getLength() )
                             visibleList.push_back( face );
                     }
@@ -1019,8 +1019,8 @@ namespace sw::editor
                     {
                         for ( uint32 corner = 0; corner < 3; ++corner )
                         {
-                            const uint64 from                = inoutFaces[face]._indexArray[corner];
-                            const uint64 to                  = inoutFaces[face]._indexArray[( corner + 1 ) % 3];
+                            const uint64 from                = inoutFaces[face]._indices[corner];
+                            const uint64 to                  = inoutFaces[face]._indices[( corner + 1 ) % 3];
                             edgeFaceMap[( from << 32 ) | to] = face;
                         }
                     }
@@ -1029,8 +1029,8 @@ namespace sw::editor
                     {
                         for ( uint32 corner = 0; corner < 3; ++corner )
                         {
-                            const uint32 from = inoutFaces[face]._indexArray[corner];
-                            const uint32 to   = inoutFaces[face]._indexArray[( corner + 1 ) % 3];
+                            const uint32 from = inoutFaces[face]._indices[corner];
+                            const uint32 to   = inoutFaces[face]._indices[( corner + 1 ) % 3];
                             if ( edgeFaceMap.find( ( static_cast<uint64>( to ) << 32 ) | from ) == edgeFaceMap.end() )
                                 horizons.emplace_back( from, to );
                         }
@@ -1098,9 +1098,9 @@ namespace sw::editor
                                 continue;
                             const uint32 other = inoutPieces._piecesOfSite[static_cast<uint32>( triangle._tag )];
                             const uint64 key   = ( static_cast<uint64>( piece ) << 32 ) | other;
-                            areaMap[key] += MeshFractureUtilInternal::computeTriangleArea( triangle._vertexArray[0].getPosition(),
-                                                                                           triangle._vertexArray[1].getPosition(),
-                                                                                           triangle._vertexArray[2].getPosition() );
+                            areaMap[key] += MeshFractureUtilInternal::computeTriangleArea( triangle._vertices[0].getPosition(),
+                                                                                           triangle._vertices[1].getPosition(),
+                                                                                           triangle._vertices[2].getPosition() );
                         }
                     }
                     for ( uint32 pieceA = 0; pieceA < pieceCount; ++pieceA )
@@ -1111,10 +1111,10 @@ namespace sw::editor
                             const auto iterBa = areaMap.find( ( static_cast<uint64>( pieceB ) << 32 ) | pieceA );
                             if ( iterAb == areaMap.end() || iterBa == areaMap.end() )
                                 continue;
-                            inoutPieces._graph._linkList.push_back( FractureLink{ pieceA, pieceB, MathUtil::min( iterAb->second, iterBa->second ) } );
+                            inoutPieces._graph._links.push_back( FractureLink{ pieceA, pieceB, MathUtil::min( iterAb->second, iterBa->second ) } );
                         }
                     }
-                    FractureGraph::normalizeLinks( inoutPieces._graph._linkList );
+                    FractureGraph::normalizeLinks( inoutPieces._graph._links );
                 }
 
                 /** @brief 잎 조각마다 정점 · 경계 · 껍질 점을 에셋에 채웁니다. 잎 순서는 계층 구성(`populateHierarchy`)이 정합니다. */
@@ -1126,10 +1126,10 @@ namespace sw::editor
                         const uint32            site      = pieces._sitesOfPiece[leafOrders[leaf]];
                         const vector<Triangle>& triangles = _sitePieces[site];
                         FracturePiece           piece;
-                        piece._firstVertex = static_cast<uint32>( inoutAsset._vertexList.size() );
+                        piece._firstVertex = static_cast<uint32>( inoutAsset._vertices.size() );
                         appendPieceMesh( triangles, _siteSurfaces[site], bProxy, inoutAsset );
-                        piece._vertexCount = static_cast<uint32>( inoutAsset._vertexList.size() ) - piece._firstVertex;
-                        MeshFractureUtilInternal::collectBounds( vector_reference<const MeshVertex>{ inoutAsset._vertexList.data() + piece._firstVertex, piece._vertexCount }, piece._boundsMin,
+                        piece._vertexCount = static_cast<uint32>( inoutAsset._vertices.size() ) - piece._firstVertex;
+                        MeshFractureUtilInternal::collectBounds( vector_reference<const MeshVertex>{ inoutAsset._vertices.data() + piece._firstVertex, piece._vertexCount }, piece._boundsMin,
                                                                  piece._boundsMax );
                         vector<float3> hulls;
                         MeshFractureUtilInternal::makeHull( triangles, inoutAsset._graph._nodes[leaf]._centroid, MathUtil::max( fractureSettings._maxHullPoint, 8u ), hulls );
@@ -1147,10 +1147,10 @@ namespace sw::editor
                 for ( size_t index = 0; index + 2 < inputs.size(); index += 3 )
                 {
                     Triangle triangle{};
-                    triangle._vertexArray[0] = inputs[index];
-                    triangle._vertexArray[1] = inputs[index + 1];
-                    triangle._vertexArray[2] = inputs[index + 2];
-                    triangle._tag            = tag;
+                    triangle._vertices[0] = inputs[index];
+                    triangle._vertices[1] = inputs[index + 1];
+                    triangle._vertices[2] = inputs[index + 2];
+                    triangle._tag         = tag;
                     outTriangles.push_back( triangle );
                 }
             }
@@ -1161,7 +1161,7 @@ namespace sw::editor
                 float32 radiusSquared = 0.0f;
                 for ( const Triangle& triangle : triangles )
                 {
-                    for ( const MeshVertex& vertex : triangle._vertexArray )
+                    for ( const MeshVertex& vertex : triangle._vertices )
                     {
                         radiusSquared = MathUtil::max( radiusSquared, float3::getDistanceSquared( vertex.getPosition(), site ) );
                     }
@@ -1212,7 +1212,7 @@ namespace sw::editor
                         float32       maxDistance = -MathUtil::kMaxFloat;
                         for ( const Triangle& triangle : pieceTriangles )
                         {
-                            for ( const MeshVertex& vertex : triangle._vertexArray )
+                            for ( const MeshVertex& vertex : triangle._vertices )
                             {
                                 maxDistance = MathUtil::max( maxDistance, normal.dot( vertex.getPosition() ) - offset );
                             }
@@ -1245,9 +1245,9 @@ namespace sw::editor
             {
                 const auto appendTriangle = [&inoutAsset]( const Triangle& triangle, FractureSurfaceSlot slot )
                 {
-                    for ( const MeshVertex& vertex : triangle._vertexArray )
+                    for ( const MeshVertex& vertex : triangle._vertices )
                     {
-                        inoutAsset._vertexList.push_back( vertex );
+                        inoutAsset._vertices.push_back( vertex );
                     }
                     inoutAsset._triangleSlots.push_back( static_cast<uint8>( slot ) );
                 };
@@ -1297,7 +1297,7 @@ namespace sw::editor
         MeshFractureUtilInternal::growHull( points, epsilon, faces );
         for ( const MeshFractureUtilInternal::Face& face : faces )
         {
-            MeshFractureUtilInternal::addFace( outVertices, points[face._indexArray[0]], points[face._indexArray[1]], points[face._indexArray[2]] );
+            MeshFractureUtilInternal::addFace( outVertices, points[face._indices[0]], points[face._indices[1]], points[face._indices[2]] );
         }
     }
 
@@ -1307,17 +1307,17 @@ namespace sw::editor
         if ( vertices.size() < 3 )
             return false;
         unordered_map<uint64, uint32> edgeCountMap;
-        vector<uint64>                keyList( vertices.size() );
+        vector<uint64>                keys( vertices.size() );
         for ( size_t index = 0; index < vertices.size(); ++index )
         {
-            keyList[index] = MeshFractureUtilInternal::makePointKey( vertices[index].getPosition() );
+            keys[index] = MeshFractureUtilInternal::makePointKey( vertices[index].getPosition() );
         }
         for ( size_t index = 0; index + 2 < vertices.size(); index += 3 )
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint64 from = keyList[index + corner];
-                const uint64 to   = keyList[index + ( corner + 1 ) % 3];
+                const uint64 from = keys[index + corner];
+                const uint64 to   = keys[index + ( corner + 1 ) % 3];
                 if ( from == to )
                     return false;
                 ++edgeCountMap[MeshFractureUtilInternal::makeEdgeKey( from, to )];
@@ -1327,8 +1327,8 @@ namespace sw::editor
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint64 from          = keyList[index + corner];
-                const uint64 to            = keyList[index + ( corner + 1 ) % 3];
+                const uint64 from          = keys[index + corner];
+                const uint64 to            = keys[index + ( corner + 1 ) % 3];
                 const auto   forward       = edgeCountMap.find( MeshFractureUtilInternal::makeEdgeKey( from, to ) );
                 const auto   backward      = edgeCountMap.find( MeshFractureUtilInternal::makeEdgeKey( to, from ) );
                 const bool   bOpenMeshEdge = forward->second != 1 || backward == edgeCountMap.end() || backward->second != 1;
@@ -1342,16 +1342,16 @@ namespace sw::editor
     bool MeshFractureUtil::isClosedWithinTolerance( vector_reference<const MeshVertex> vertices )
     {
         AppearanceGeometry geometry;
-        geometry._positionList.reserve( vertices.size() );
-        geometry._normalList.reserve( vertices.size() );
-        geometry._uvList.reserve( vertices.size() );
-        geometry._indexList.reserve( vertices.size() );
+        geometry._positions.reserve( vertices.size() );
+        geometry._normals.reserve( vertices.size() );
+        geometry._uvs.reserve( vertices.size() );
+        geometry._indices.reserve( vertices.size() );
         for ( const MeshVertex& vertex : vertices )
         {
-            geometry._indexList.push_back( static_cast<uint32>( geometry._positionList.size() ) );
-            geometry._positionList.push_back( vertex.getPosition() );
-            geometry._normalList.push_back( vertex.getNormal() );
-            geometry._uvList.push_back( vertex.getUV() );
+            geometry._indices.push_back( static_cast<uint32>( geometry._positions.size() ) );
+            geometry._positions.push_back( vertex.getPosition() );
+            geometry._normals.push_back( vertex.getNormal() );
+            geometry._uvs.push_back( vertex.getUV() );
         }
         return geometry.getTriangleCount() > 0 && AppearanceGeometry::isClosed( geometry );
     }

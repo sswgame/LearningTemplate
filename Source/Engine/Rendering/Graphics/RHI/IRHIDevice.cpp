@@ -164,9 +164,9 @@ namespace sw
             RHITextureHandle   _placeholder{ 0 };
         };
 
-        mutex                    _mutex;
-        vector<Entry> _entryList SW_GUARDED_BY( _mutex ); ///< `_mutex` 아래
-        vector<Entry>            _scratchList;            ///< 렌더 스레드가 꺼내 살리는 임시 목록(`_mutex` 밖에서 쓴다 — 살리기가 장치를 부른다)
+        mutex                  _mutex;
+        vector<Entry> _entries SW_GUARDED_BY( _mutex ); ///< `_mutex` 아래
+        vector<Entry>          _scratchList;            ///< 렌더 스레드가 꺼내 살리는 임시 목록(`_mutex` 밖에서 쓴다 — 살리기가 장치를 부른다)
     };
 
     RHITextureSRVIndex IRHIDevice::reserveBindlessTexture( RHITextureHandle placeholder )
@@ -177,7 +177,7 @@ namespace sw
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         ScopedLock<mutex> lock{ _pBindlessReservationQueue->_mutex };
-        _pBindlessReservationQueue->_entryList.push_back( RHIBindlessReservationQueue::Entry{ index, placeholder } );
+        _pBindlessReservationQueue->_entries.push_back( RHIBindlessReservationQueue::Entry{ index, placeholder } );
         return index;
     }
 
@@ -186,9 +186,9 @@ namespace sw
         RHIBindlessReservationQueue& queue = *_pBindlessReservationQueue;
         {
             ScopedLock<mutex> lock{ queue._mutex };
-            if ( queue._entryList.empty() )
+            if ( queue._entries.empty() )
                 return;
-            queue._scratchList.swap( queue._entryList );
+            queue._scratchList.swap( queue._entries );
         }
         for ( const RHIBindlessReservationQueue::Entry& entry : queue._scratchList )
         {

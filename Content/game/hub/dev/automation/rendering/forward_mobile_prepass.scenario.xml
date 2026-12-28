@@ -5,11 +5,11 @@
   실행: App -scenario=dev/game/automation/rendering/forward_mobile_prepass.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.rendering.forward_mobile_prepass" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
-	<Launch variable="gv_renderPipeline" value="guid:4248b9e805b846afb1d9485068611db6"/>
-	<Launch variable="gv_postQuality" value="1"/> <!-- 화면 공간 가림(품질 2 부터, 프리패스 판에만 있다)을 빼고 견준다 -->
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="g_renderPipeline" value="guid:4248b9e805b846afb1d9485068611db6"/>
+	<Launch variable="g_postQuality" value="1"/> <!-- 화면 공간 가림(품질 2 부터, 프리패스 판에만 있다)을 빼고 견준다 -->
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<DevCommand line="gpu.timings on"/> <!-- GPU 패스 구간은 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.active DitherCube 0"/> <!-- 나타남 디더는 시각에 따라 그림이 다르다 -->
@@ -19,7 +19,7 @@
 	<Screenshot file="forward_mobile_prepass.ppm"/>
 	<!-- GPU 구간은 타임스탬프가 읽힌 창에만 값이 있다(몇 프레임 늦다) — 그 창을 기다린다 -->
 	<WaitUntil watch="Profile.ScopeCalls" key="GPU.DepthPrepass" atLeast="1" timeoutFrames="60"/>
-	<Variable name="gv_renderPipeline" value="guid:e5965185bb2be0abebadf7169d26afbb"/>
+	<Variable name="g_renderPipeline" value="guid:e5965185bb2be0abebadf7169d26afbb"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="forward_mobile_prepass_base.ppm"/>

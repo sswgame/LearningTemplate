@@ -118,25 +118,25 @@ namespace sw
              */
             struct KeyedEntryList
             {
-                vector<ListEntry>             _entryList{};
+                vector<ListEntry>             _entries{};
                 unordered_map<string, uint32> _keyToIndex{};
 
                 ListEntry* find( string_view key )
                 {
                     const auto found = ContainerUtil::find( _keyToIndex, key );
-                    return found != _keyToIndex.end() ? &_entryList[found->second] : nullptr;
+                    return found != _keyToIndex.end() ? &_entries[found->second] : nullptr;
                 }
 
                 void append( ListEntry&& entry )
                 {
-                    (void)_keyToIndex.try_emplace( entry._key, static_cast<uint32>( _entryList.size() ) );
-                    _entryList.push_back( std::move( entry ) );
+                    (void)_keyToIndex.try_emplace( entry._key, static_cast<uint32>( _entries.size() ) );
+                    _entries.push_back( std::move( entry ) );
                 }
 
                 /** @brief 있는 열쇠의 원소를 뺍니다. */
                 void erase( string_view key )
                 {
-                    VectorUtil::removeAt( _entryList, static_cast<size_t>( find( key ) - _entryList.data() ) );
+                    VectorUtil::removeAt( _entries, static_cast<size_t>( find( key ) - _entries.data() ) );
                     rebuildIndex();
                 }
 
@@ -144,21 +144,21 @@ namespace sw
                 void moveNextTo( string_view key, string_view anchor, bool bAfter )
                 {
                     ListEntry*      pEntry      = find( key );
-                    const ptrdiff_t entryIndex  = pEntry - _entryList.data();
-                    const ptrdiff_t anchorIndex = find( anchor ) - _entryList.data();
+                    const ptrdiff_t entryIndex  = pEntry - _entries.data();
+                    const ptrdiff_t anchorIndex = find( anchor ) - _entries.data();
                     ListEntry       moved       = *pEntry;
-                    VectorUtil::removeAt( _entryList, static_cast<size_t>( entryIndex ) );
+                    VectorUtil::removeAt( _entries, static_cast<size_t>( entryIndex ) );
                     const ptrdiff_t shiftedAnchor = anchorIndex > entryIndex ? anchorIndex - 1 : anchorIndex;
-                    _entryList.insert( _entryList.begin() + shiftedAnchor + ( bAfter ? 1 : 0 ), std::move( moved ) );
+                    _entries.insert( _entries.begin() + shiftedAnchor + ( bAfter ? 1 : 0 ), std::move( moved ) );
                     rebuildIndex();
                 }
 
                 void rebuildIndex()
                 {
                     _keyToIndex.clear();
-                    for ( size_t index = 0; index < _entryList.size(); ++index )
+                    for ( size_t index = 0; index < _entries.size(); ++index )
                     {
-                        (void)_keyToIndex.try_emplace( _entryList[index]._key, static_cast<uint32>( index ) );
+                        (void)_keyToIndex.try_emplace( _entries[index]._key, static_cast<uint32>( index ) );
                     }
                 }
             };
@@ -389,7 +389,7 @@ namespace sw
                     }
                 }
                 appendWhenElements( parent, child, outValue );
-                for ( const ListEntry& entry : entries._entryList )
+                for ( const ListEntry& entry : entries._entries )
                 {
                     if ( entry._childNode.isValid() == false )
                     {
@@ -530,12 +530,12 @@ namespace sw
                 KeyedEntryList fullEntries;
                 if ( collectParentEntries( full, schema, fullEntries, "delta" ) == false )
                     return false;
-                const vector<ListEntry>& fullList = fullEntries._entryList;
+                const vector<ListEntry>& fullList = fullEntries._entries;
                 if ( writeWhenDelta( full, parent, outValue ) == false )
                     return false;
-                for ( size_t index = parentEntries._entryList.size(); index > 0; --index )
+                for ( size_t index = parentEntries._entries.size(); index > 0; --index )
                 {
-                    const ListEntry& entry = parentEntries._entryList[index - 1];
+                    const ListEntry& entry = parentEntries._entries[index - 1];
                     if ( fullEntries.find( entry._key ) != nullptr )
                         continue;
                     const XMLNode removed = outValue.appendChild( entry._parentNode.getName() );
@@ -545,7 +545,7 @@ namespace sw
                 // 작업 목록은 열쇠의 차례만 든다 — 원소는 부모 쪽 색인에서 찾는다(자리를 옮겨도 색인을 다시 짓지 않는다).
                 vector<string> workingList;
                 workingList.reserve( fullList.size() );
-                for ( const ListEntry& entry : parentEntries._entryList )
+                for ( const ListEntry& entry : parentEntries._entries )
                 {
                     if ( fullEntries.find( entry._key ) != nullptr )
                         workingList.push_back( entry._key );
@@ -634,7 +634,7 @@ namespace sw
                     const bool bTextList = bSequence && pFieldType == nullptr;
                     if ( bTextList && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) )
                     {
-                        outValue._fieldList.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
+                        outValue._fields.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
                         continue;
                     }
                     if ( pFieldType == nullptr || VectorUtil::contains( inoutStacks, pFieldType ) )
@@ -646,7 +646,7 @@ namespace sw
                     if ( pKey != nullptr )
                         field._keyAttribute = pKey->_name.c_str();
                     fill( *pFieldType, field, inoutStacks );
-                    outValue._fieldList.push_back( std::move( field ) );
+                    outValue._fields.push_back( std::move( field ) );
                 }
                 inoutStacks.pop_back();
             }
@@ -681,7 +681,7 @@ namespace sw
         , _keyAttribute{}
         , _keptAttributes{}
         , _identityAttributes{}
-        , _fieldList{}
+        , _fields{}
         , _bEmptyClears{ SW_TRUE }
         , _bSelfNested{ SW_FALSE }
         , _reserved{ 0 }
@@ -725,7 +725,7 @@ namespace sw
 
     const DataInheritanceSchema* DataInheritanceSchema::findField( string_view name ) const
     {
-        for ( const DataInheritanceSchema& field : _fieldList )
+        for ( const DataInheritanceSchema& field : _fields )
         {
             if ( hashed_string::matchesWrittenName( name, field._name ) )
                 return &field;

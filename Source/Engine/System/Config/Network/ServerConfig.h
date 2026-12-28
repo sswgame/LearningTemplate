@@ -124,7 +124,7 @@ namespace sw
         /**
          * @brief 게임(UDP) 포트입니다. 전용 서버의 게임 인스턴스가 늘 이 포트를 엽니다(`NetSessionSubsystem::makeServerParams`, 받는 주소는 `_listenAddress`).
          * @details 0 이면 운영체제가 고른 포트입니다 — 한 기계에서 서버를 여럿 띄우는 테스트용이고, 연 포트는 로그 `Net session listening on UDP port N` 에 남는다.
-         *          개발 빌드에서는 개발 도구의 리슨 덮어쓰기(`-gv_netListenPort`, `NetSessionSubsystem::setLaunchOverride`)가 이 값보다 우선한다.
+         *          개발 빌드에서는 개발 도구의 리슨 덮어쓰기(`-g_netListenPort`, `NetSessionSubsystem::setLaunchOverride`)가 이 값보다 우선한다.
          */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gamePort{ 7777 };
@@ -249,7 +249,7 @@ namespace sw
         bool _bJSONLogs{ false };
         /**
          * @brief 틱 본문이 이 시간(밀리초)을 넘으면 프레임 이력(`ServerFrameHistory`)을 `ServerReports/` 에 덤프합니다(서버 운영 O1). 0 이면 끔.
-         * @details 덤프는 틱 사이에 최소 10 초 간격을 두며 최근 `_frameHistoryTicks` 틱의 시간 · 접속 수 · 메시지 바이트가 든다. Dev 의 `-gv_traceSlowTickMs`(프로파일러 캡처)와는 따로다.
+         * @details 덤프는 틱 사이에 최소 10 초 간격을 두며 최근 `_frameHistoryTicks` 틱의 시간 · 접속 수 · 메시지 바이트가 든다. Dev 의 `-g_traceSlowTickMs`(프로파일러 캡처)와는 따로다.
          */
         PROPERTY( Min = 0, Max = 60000, Units = ms )
         Duration _slowTickDump{};

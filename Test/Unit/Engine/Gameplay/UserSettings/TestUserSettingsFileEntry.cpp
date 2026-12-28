@@ -20,7 +20,7 @@ namespace
 
     const sw::UserSettingsFileEntry* findEntry( const sw::UserSettingsFileContent& content, const char* pKey )
     {
-        for ( const sw::UserSettingsFileEntry& entry : content._entryList )
+        for ( const sw::UserSettingsFileEntry& entry : content._entries )
         {
             if ( entry._key == pKey )
                 return &entry;
@@ -85,7 +85,7 @@ SW_TEST_CASE( UserSettingsFileEntryTest, NewerFileIsNotRewrittenAsOlder )
     sw::UserSettingsFileContent content;
     SW_EXPECT_TRUE( sw::UserSettingsFileEntry::parseJSON( R"({ "versions": { "engine": 3, "game": 1 }, "values": { "audio.master": 0.4 } })", "test", schema, content ) ==
                     sw::UserSettingsFileReadResult::NewerThanBuild );
-    SW_EXPECT_TRUE( content._entryList.empty() );
+    SW_EXPECT_TRUE( content._entries.empty() );
     SW_EXPECT_TRUE( content._foreignOwners.empty() );
 
     // 이 빌드가 쓰는 파일은 자기 판을 주인별로 적는다 — 읽지 않은 새 파일의 값이 섞이지 않는다.
@@ -115,10 +115,10 @@ SW_TEST_CASE( UserSettingsFileEntryTest, UnknownKeysAndOwnersAreKeptAsWritten )
     const sw::UserSettingDef* pMaster = schema.findSetting( sw::hashed_string( "audio.master" ) );
     SW_REQUIRE_TRUE( pMaster != nullptr );
     sw::UserSettingsFileContent carried{ {}, content._foreignOwners };
-    for ( const sw::UserSettingsFileEntry& entry : content._entryList )
+    for ( const sw::UserSettingsFileEntry& entry : content._entries )
     {
         if ( schema.findSetting( sw::hashed_string( entry._key ) ) == nullptr )
-            carried._entryList.push_back( entry );
+            carried._entries.push_back( entry );
     }
     const sw::expected<sw::string> text = sw::UserSettingsFileEntry::makeJSON( schema, {
                                                                                            sw::UserSettingsWriteEntry{ *pMaster, "0.25" }

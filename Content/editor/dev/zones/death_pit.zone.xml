@@ -5,9 +5,9 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="fall" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Enter" />
-			</_paramList>
+			</_params>
 			<_cases>
 				<ZoneCaseDef _name="key" _condition="tag(Item.Key)" _do="object.teleport(to=KeyHome)" />
 				<ZoneCaseDef _name="fall" _condition="" _do="health.kill(ignoreInvulnerable=true)" />

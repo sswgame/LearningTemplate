@@ -63,13 +63,13 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 /** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScaleSettings.cpp`). */
-SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiSafeZone );
+SW_EXTERN_GLOBAL_VARIABLE( float32, g_uiSafeZone );
 
 namespace sw
 {
     /// 한 프레임에 새 글리프를 만드는 데 쓸 시간(마이크로초, 0=제한 없음)입니다. 글리프 하나가 2 ms 안팎이라(한글, FreeType sdf) 4 ms 면 두 개 안팎이 프레임마다 나옵니다.
     /// 예산이 차면 나머지 글리프는 다음 프레임에 그립니다(`GlyphCache::getOrCreateGlyph`, 글리프 래스터화 히치 G2).
-    SW_GLOBAL_VARIABLE( int32, gv_uiGlyphRasterBudgetMicros, 4000, "프레임당 새 글리프 래스터화 시간 예산(마이크로초, 0=제한 없음) — 넘으면 글리프가 다음 프레임에 나타난다" );
+    SW_GLOBAL_VARIABLE( int32, g_uiGlyphRasterBudgetMicros, 4000, "프레임당 새 글리프 래스터화 시간 예산(마이크로초, 0=제한 없음) — 넘으면 글리프가 다음 프레임에 나타난다" );
 
     namespace
     {
@@ -101,8 +101,8 @@ namespace sw
                 }
             }
 
-            /** @brief 글자 배율입니다(`gv_uiTextScale`, 0 이하면 1). 칠하기 · 레이아웃 문맥이 같은 값을 받는다. */
-            static float32 getTextScale() { return gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f; }
+            /** @brief 글자 배율입니다(`g_uiTextScale`, 0 이하면 1). 칠하기 · 레이아웃 문맥이 같은 값을 받는다. */
+            static float32 getTextScale() { return g_uiTextScale > 0.0f ? static_cast<float32>( g_uiTextScale ) : 1.0f; }
 
             /** @brief 지금 텍스트 버전입니다(언어 · 표를 바꾸면 오른다). 지역화가 없으면 0 입니다. */
             static uint32 getTextRevision( const LocalizationSubsystem* pLocalization ) { return pLocalization != nullptr ? pLocalization->getTextRevision() : 0; }
@@ -764,7 +764,7 @@ namespace sw
             context._pGlyphCache = &_pFontSubsystem->getGlyphCache();
             context._frameIndex  = context._pGlyphCache->getFrameIndex(); // 글리프 캐시의 시계다(프로파일러 프레임 수는 꺼지면 늘 0 이라 예산이 되살아나지 않는다)
             // 결정적 실행이면 글리프 캐시의 `FrameTimeBudget` 이 이 예산을 무제한으로 바꾼다.
-            context._pGlyphCache->setRasterBudgetNanoseconds( static_cast<int64>( gv_uiGlyphRasterBudgetMicros ) * constant::time::kNanosecondsPerMicrosecond );
+            context._pGlyphCache->setRasterBudgetNanoseconds( static_cast<int64>( g_uiGlyphRasterBudgetMicros ) * constant::time::kNanosecondsPerMicrosecond );
             context._atlasGeneration = context._pGlyphCache->getAtlas().getGeneration();
         }
         return context;
@@ -876,7 +876,7 @@ namespace sw
 
     UIViewport UISubsystem::computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const
     {
-        return UIScaleSettings::makeViewport( _scaleSettings, physicalSize, gv_uiScale, contentScale, platformSafeInsets, gv_uiSafeZone );
+        return UIScaleSettings::makeViewport( _scaleSettings, physicalSize, g_uiScale, contentScale, platformSafeInsets, g_uiSafeZone );
     }
 
     UILayoutContext UISubsystem::makeLayoutContext() const

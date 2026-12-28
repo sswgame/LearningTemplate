@@ -27,10 +27,10 @@ SW_TEST_CASE( ComboBoxWidgetTest, PopupClosedWithoutChoiceDropsHandle )
 
         unique_ptr<CanvasPanel>    root   = make_unique<CanvasPanel>();
         ComboBoxWidget* const      pCombo = static_cast<ComboBoxWidget*>( root->addChild( make_unique<ComboBoxWidget>() ) );
-        vector<string>             optionList;
-        optionList.push_back( "Low" );
-        optionList.push_back( "High" );
-        pCombo->setChoices( optionList );
+        vector<string>             options;
+        options.push_back( "Low" );
+        options.push_back( "High" );
+        pCombo->setChoices( options );
         SW_REQUIRE_TRUE( uiSystem.pushScreen( make_unique<UIScreen>( UIScreenDef{}, std::move( root ) ) ) != kInvalidUIScreenHandle );
 
         UIActionEvent accept{};

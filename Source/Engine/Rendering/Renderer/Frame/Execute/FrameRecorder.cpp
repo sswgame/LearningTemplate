@@ -106,7 +106,7 @@ namespace sw
         constexpr float4 kDefaultBloomParams{ 0.0f, 0.65f, 0.25f, 0.0f };
 
         /**
-         * @brief 장벽 누락 찾기(`-gv_serializePasses`)가 패스마다, 셰이더 메시지 링이 프레임마다 거는 전역 장벽입니다. `IRHICommandList::fullBarrier` 는 개발 구성에만 있다.
+         * @brief 장벽 누락 찾기(`-g_serializePasses`)가 패스마다, 셰이더 메시지 링이 프레임마다 거는 전역 장벽입니다. `IRHICommandList::fullBarrier` 는 개발 구성에만 있다.
          * @details 템플릿이라 `SW_DEV_ONLY_FUNCTION` 이 배포에서 nullptr 일 때 만들어지지 않는다(본문의 호출이 배포 구성에서 검사되지 않는다 — `ConfigSubsystem::reloadFromSource` 와 같은 꼴).
          */
         template <typename TCommandList>
@@ -145,7 +145,7 @@ namespace sw
             /** @brief 어느 패스가 멀티샘플 첨부를 @p name 에 풀면(리졸브) true 입니다. */
             static bool isResolveTarget( const RenderPipelineDesc& desc, const hashed_string& name )
             {
-                return ContainerUtil::containsIf( desc._passList, [&desc, &name]( const RenderGraphPassDesc& pass )
+                return ContainerUtil::containsIf( desc._passes, [&desc, &name]( const RenderGraphPassDesc& pass )
                 {
                     if ( RenderPassTypeInfo::find( pass._type ).isSourceCopy() == false || VectorUtil::contains( pass._outputs, name ) == false )
                         return false;
@@ -316,7 +316,7 @@ namespace sw
             // 리스트는 만든 디바이스의 것이다. 뷰마다의 리스트도 함께 버린다.
             _frameCommand.reset();
             _asyncComputeCommand.reset();
-            for ( unique_ptr<FrameViewTarget>& pView : _state._viewList )
+            for ( unique_ptr<FrameViewTarget>& pView : _state._views )
             {
                 pView->_commandList.reset();
             }
@@ -345,7 +345,7 @@ namespace sw
     bool FrameRecorder::submitGraph( IRHIDevice* pDevice )
     {
         // 패스 컨텍스트 슬롯은 병렬 기록 전에 맞춘다. 기록 중에 늘리면 워커끼리 경합한다.
-        const size_t passCount = _pipelineResource.getDesc()._passList.size() + _extensionHost.getPasses().size(); // XML 패스 + 모듈 확장 패스(칸 = 그래프 패스 번호)
+        const size_t passCount = _pipelineResource.getDesc()._passes.size() + _extensionHost.getPasses().size(); // XML 패스 + 모듈 확장 패스(칸 = 그래프 패스 번호)
         _passContextSlots.ensureCount( passCount );
         _frameArena.reset(); // 앞 프레임의 아레나 목록(`FrameAllocator`)은 모두 사라졌다(기록 지역 목록만 잡는다)
         _graphTransitionCount = 0;
@@ -422,7 +422,7 @@ namespace sw
         // 주 출력의 캔버스는 주 출력에 마지막으로 그리는 뷰가 그린다. 화면 사각형 뷰는 주 시점 뒤에 겹치므로, 주 시점이 그리면 그 뷰가 UI 를 덮는다.
         // 뷰마다의 계획이 이 값으로 Canvas 를 빼므로(`registerViewResources`) 어느 뷰를 그리기보다 먼저 정한다.
         _pMainOutputCanvasView = &_state.getMainView();
-        for ( const unique_ptr<FrameViewTarget>& pView : _state._viewList )
+        for ( const unique_ptr<FrameViewTarget>& pView : _state._views )
         {
             if ( pView->_bRenderThisFrame == SW_TRUE && pView->_outputType == RenderViewOutputType::ScreenRect )
                 _pMainOutputCanvasView = pView.get();
@@ -488,9 +488,9 @@ namespace sw
 
     bool FrameRecorder::hasExtraViewToRender() const
     {
-        for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._viewList.size(); ++viewIndex )
+        for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._views.size(); ++viewIndex )
         {
-            if ( _state._viewList[viewIndex]->_bRenderThisFrame != SW_FALSE )
+            if ( _state._views[viewIndex]->_bRenderThisFrame != SW_FALSE )
                 return true;
         }
         return false;
@@ -499,9 +499,9 @@ namespace sw
     uint32 FrameRecorder::renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType )
     {
         uint32 renderedCount = 0;
-        for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._viewList.size(); ++viewIndex )
+        for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._views.size(); ++viewIndex )
         {
-            FrameViewTarget& view = *_state._viewList[viewIndex];
+            FrameViewTarget& view = *_state._views[viewIndex];
             if ( view._bRenderThisFrame == SW_FALSE || view._outputType != outputType )
                 continue;
             renderExtraView( pDevice, view );
@@ -976,12 +976,12 @@ namespace sw
         const bool bNoChecks = _pDebugChecks == nullptr || pDevice == nullptr;
         if ( bNoChecks || _pDebugChecks->isNanCheckActive() == false )
             return;
-        _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getDesc()._passList, _state.getMainView()._transientPool, _psoManager.getComputePSO( "NanCheck" ) );
+        _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getDesc()._passes, _state.getMainView()._transientPool, _psoManager.getComputePSO( "NanCheck" ) );
     }
 
     bool FrameRecorder::registerPassCallbacks()
     {
-        const vector<RenderGraphPassDesc>& passes = _pipelineResource.getDesc()._passList;
+        const vector<RenderGraphPassDesc>& passes = _pipelineResource.getDesc()._passes;
         _state._graph.clear();
         // Swapchain 을 쓰는 마지막 패스다. 그래프는 같은 출력의 쓰기를 선언 순서로 연결한다(쓰기 사슬). 스크린샷 캡처를 백버퍼로 복사하는 일은 그 패스 끝에서 한다.
         _pLastSwapchainWriter = nullptr;
@@ -1135,7 +1135,7 @@ namespace sw
             return;
 
         const RenderGraph&                   graph  = _state._graph;
-        const vector<RenderGraphPassDesc>&   passes = _pipelineResource.getDesc()._passList;
+        const vector<RenderGraphPassDesc>&   passes = _pipelineResource.getDesc()._passes;
         unordered_map<hashed_string, size_t> candidateIndexMap;
         vector<RenderGraphAliasCandidate>    candidates;
         const vector<RenderPassAttachment>&  attachments = _pipelineResource.getDesc()._attachments;
@@ -1263,7 +1263,7 @@ namespace sw
         _state._gpuMessages.setRingBarrier( pfnFullBarrier );
         _framePassRecorder.beginFrame( *_pCmd, _importedResourceTable );
         RenderGraph& frameGraph = _state._frameGraph;
-        // 장벽 누락 찾기(`-gv_serializePasses`)는 프레임마다 패킷의 설정 사본으로 두 그래프에 건다. 프레임 그래프가 뷰 그래프보다 먼저 기록된다.
+        // 장벽 누락 찾기(`-g_serializePasses`)는 프레임마다 패킷의 설정 사본으로 두 그래프에 건다. 프레임 그래프가 뷰 그래프보다 먼저 기록된다.
         const RenderGraph::PassBarrierFunction pfnPassBarrier = _state._settings._bSerializePasses != SW_FALSE ? pfnFullBarrier : nullptr;
         frameGraph.setPassBarrier( pfnPassBarrier );
         _state._graph.setPassBarrier( pfnPassBarrier );
@@ -1451,7 +1451,7 @@ namespace sw
             return;
 
         // 패스 번호(`_payload`)는 파이프라인 패스 차례이고 그 뒤가 모듈 확장 패스다(`registerPassCallbacks`) — 이름 해시로 다시 찾지 않는다.
-        const vector<RenderGraphPassDesc>& passes      = _pipelineResource.getDesc()._passList;
+        const vector<RenderGraphPassDesc>& passes      = _pipelineResource.getDesc()._passes;
         const uint32                       passCount   = static_cast<uint32>( passes.size() );
         const uint32                       passIndex   = graphContext._payload;
         const bool                         bModulePass = passIndex >= passCount;
@@ -1503,7 +1503,7 @@ namespace sw
         //
         // 계측에는 비용이 든다. 타임스탬프 하나가 GPU 파이프라인에 표식을 넣고 프레임 끝에
         // resolve 와 읽기가 붙는다. 그래서 (1) Shipping 에서는 이 블록이 통째로 사라지고,
-        // (2) Dev 에서도 프로파일러가 켜져 있을 때만 기록한다(`-gv_profileFrames`).
+        // (2) Dev 에서도 프로파일러가 켜져 있을 때만 기록한다(`-g_profileFrames`).
         const uint32 timestampBegin = GPUTimestampSlotLayout::findPassSlot( passIndex );
         // 패스 슬롯은 패스 번호로 고정이라 주 시점만 기록한다(추가 뷰가 같은 슬롯을 다시 쓰면 주 시점의 시간이 덮인다).
         const bool bWriteGPUTime = _pDevice != nullptr && isRenderingExtraView() == false && _state._gpuPassTimeline.isRecording() &&
@@ -1575,7 +1575,7 @@ namespace sw
 
     void FrameRecorder::selectGraphPlan()
     {
-        const vector<RenderGraphPassDesc>& passes = _pipelineResource.getDesc()._passList;
+        const vector<RenderGraphPassDesc>& passes = _pipelineResource.getDesc()._passes;
         const TransientAttachmentPool&     pool   = getActivePool();
         // 칸마다 — 돈다 · 빠지고 출력은 그대로이거나 없다 · 빠지고 출력이 원본을 가리킨다. 같은 패스가 빠져도 가리키는지가 다르면 읽는 쪽의 전이가 다르다.
         constexpr uint8 kOmitted   = 1;
@@ -2397,16 +2397,16 @@ namespace sw
 
         // 뷰 · 프레임 상수 버퍼는 그 뷰 · 프레임의 첫 패스가 한 번 올린 슬롯을 함께 건다. 이 패스가 이미 찾았으면(세대 · 배치가 같다) 표를 다시 묻지 않는다.
         EngineConstantBufferSlots engineBuffers{};
-        engineBuffers._passSlice                              = context._passCb;
-        engineBuffers._indexArray[EngineConstantBuffer::Pass] = context._passCbIndex;
-        engineBuffers._indexArray[EngineConstantBuffer::View] =
+        engineBuffers._passSlice                           = context._passCb;
+        engineBuffers._indices[EngineConstantBuffer::Pass] = context._passCbIndex;
+        engineBuffers._indices[EngineConstantBuffer::View] =
             resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._engineCbRing.getViewTable(), context._viewCbMemo );
-        engineBuffers._indexArray[EngineConstantBuffer::Frame] =
+        engineBuffers._indices[EngineConstantBuffer::Frame] =
             resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._engineCbRing.getFrameTable(), context._frameCbMemo );
         // 셰이더가 읽는 뷰 · 프레임 버퍼를 못 걸면(배치가 칸보다 크다) 그리지 않는다 — 걸리지 않은 루트 CBV 를 읽으면 DX12 는 페이지 폴트다(바인더가 이유를 남겼다).
         for ( const EngineConstantBuffer buffer : { EngineConstantBuffer::View, EngineConstantBuffer::Frame } )
         {
-            const bool bMissing = pLayout->getEngineCbPlan( buffer ).isEmpty() == false && engineBuffers._indexArray[buffer] == kInvalidDescriptorIndex;
+            const bool bMissing = pLayout->getEngineCbPlan( buffer ).isEmpty() == false && engineBuffers._indices[buffer] == kInvalidDescriptorIndex;
             if ( bMissing )
                 return false;
         }
@@ -2781,10 +2781,10 @@ namespace sw
             string_view         materialName = "(none)";
 #if defined( SW_DO_CHECKS )
             const vector<GPUMaterialGroup>& materialGroups = _state._gpuScene.getMaterialGroups();
-            const bool                      bHasMaterial   = batch._materialGroup < materialGroups.size() && batch._materialIndex < materialGroups[batch._materialGroup]._entryList.size();
+            const bool                      bHasMaterial   = batch._materialGroup < materialGroups.size() && batch._materialIndex < materialGroups[batch._materialGroup]._entries.size();
             if ( bHasMaterial )
             {
-                const shared_ptr<const MaterialRenderSnapshot>& data = materialGroups[batch._materialGroup]._entryList[batch._materialIndex]._binding._data;
+                const shared_ptr<const MaterialRenderSnapshot>& data = materialGroups[batch._materialGroup]._entries[batch._materialIndex]._binding._data;
                 if ( data != nullptr && data->_debugName.empty() == false )
                     materialName = data->_debugName.c_str();
             }
@@ -3283,7 +3283,7 @@ namespace sw
         if ( isAttachmentExtracted( output._attachment ) || tryGetVisualizedTarget( visualized, visualizedName, pVisualized ) )
             return false;
         // 톤맵 출력을 따로 읽거나 그 위에 그리는 패스(파생 파이프라인 · 모듈 확장)가 있으면 첨부가 있어야 한다.
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._passList )
+        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._passes )
         {
             const bool bSkip = &pass == pPresent || &pass == pTonemap || isPassEnabledInView( &pass ) == false ||
                                ( pass._resolvedColorOutputs.empty() == false && pool.isForwarded( pass._resolvedColorOutputs[0]._attachment ) );
@@ -3346,7 +3346,7 @@ namespace sw
             uint32  _width{ 0 };                             ///< 출력 크기
             uint32  _height{ 0 };
             float32 _sourceTexels[2]{ 0.0f, 0.0f };                        ///< 원본 텍셀 크기(1 / 원본 크기)
-            float32 _paramArray[3]{ 0.0f, 0.0f, 0.0f };                    ///< 블룸 g_BloomParams.xyz · 피사계 심도 g_CameraLens.xyz
+            float32 _params[3]{ 0.0f, 0.0f, 0.0f };                        ///< 블룸 g_BloomParams.xyz · 피사계 심도 g_CameraLens.xyz
             float32 _invViewProjColumn3Array[4]{ 0.0f, 0.0f, 0.0f, 0.0f }; ///< g_InvViewProj 의 4 열(뷰 깊이 복원 — 동차 w 만 쓴다)
         };
         static_assert( sizeof( RootConstants ) / sizeof( uint32 ) <= shaderslot::kRootConstantDwords, "compute implementation root constants exceed the root block" );
@@ -3390,8 +3390,8 @@ namespace sw
         const optional<EngineConstant> paramConstant = RenderPassTypeInfo::find( input._passType ).getComputeImplementationConstant();
         SW_ASSERT( paramConstant.has_value() );
         const uint8* pParam = paramConstant.has_value() ? context._passValues.find( EngineConstantNames::getBuiltin().get( *paramConstant ), valueSize ) : nullptr;
-        if ( pParam != nullptr && valueSize >= sizeof( constants._paramArray ) )
-            Memory::copy( constants._paramArray, pParam, sizeof( constants._paramArray ) );
+        if ( pParam != nullptr && valueSize >= sizeof( constants._params ) )
+            Memory::copy( constants._params, pParam, sizeof( constants._params ) );
         const uint8* pInvViewProj = context._passValues.find( EngineConstantNames::getBuiltin().get( EngineConstant::InvViewProj ), valueSize );
         if ( pInvViewProj != nullptr && valueSize == sizeof( float4x4 ) )
         {
@@ -3469,7 +3469,7 @@ namespace sw
     {
         if ( pPass == nullptr )
             return false;
-        const uint32 passIndex = static_cast<uint32>( pPass - _pipelineResource.getDesc()._passList.data() );
+        const uint32 passIndex = static_cast<uint32>( pPass - _pipelineResource.getDesc()._passes.data() );
         return isPassDisabledInView( passIndex ) == false;
     }
 

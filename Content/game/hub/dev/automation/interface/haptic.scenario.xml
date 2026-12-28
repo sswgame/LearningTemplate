@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/interface/haptic.scenario.xml -unattended
 -->
 <Scenario name="game.interface.haptic" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<Expect watch="Input.HapticActive" equals="0"/>
 	<Expect watch="Input.HapticLow" equals="0"/>
 

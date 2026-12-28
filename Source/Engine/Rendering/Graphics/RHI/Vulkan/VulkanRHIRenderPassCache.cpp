@@ -254,7 +254,7 @@ namespace sw
             bool bUses = ( it->first._depth == texture );
             for ( uint32 colorIndex = 0; colorIndex < it->first._colorCount && bUses == false; ++colorIndex )
             {
-                bUses = ( it->first._colorArray[colorIndex] == texture );
+                bUses = ( it->first._colors[colorIndex] == texture );
             }
             if ( bUses )
             {

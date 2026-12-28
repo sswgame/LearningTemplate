@@ -103,7 +103,7 @@ namespace sw
                 RHITextureSRVIndex srv    = kInvalidDescriptorIndex;
                 const Texture2D*   pImage = nullptr;
                 if ( slot < batch._textureCount )
-                    srv = findTextureSRV( batch._textureArray[slot], pImage );
+                    srv = findTextureSRV( batch._textures[slot], pImage );
                 if ( srv == kInvalidDescriptorIndex )
                 {
                     root._textures[slot] = constant::invalid_index::kUint32;
@@ -177,7 +177,7 @@ namespace sw
         {
             for ( uint32 slot = 0; slot < batch._textureCount; ++slot )
             {
-                const CanvasTextureRef& texture  = batch._textureArray[slot];
+                const CanvasTextureRef& texture  = batch._textures[slot];
                 bool                    bArrived = true;
                 if ( texture._texture != nullptr )
                     bArrived = texture._texture->isRHIValid();

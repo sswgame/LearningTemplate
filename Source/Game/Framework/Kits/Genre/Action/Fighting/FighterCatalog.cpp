@@ -119,7 +119,7 @@ namespace sw
                     context.addError( "FighterCatalog.WeaponNeedsSwitchMove", "<Weapon combo=\"%#\"> needs a combo with switchMove=\"...\" - it is the only way to equip it", comboID );
                     return false;
                 }
-                vector<hashed_string> names = pCombo->_moveList;
+                vector<hashed_string> names = pCombo->_moves;
                 names.push_back( pCombo->_switchMove );
                 for ( const hashed_string& moveID : names )
                 {
@@ -133,7 +133,7 @@ namespace sw
                     context.addError( "FighterCatalog.WeaponRepeatedSwitchMove", "<Weapon combo=\"%#\"> repeats the switchMove of another weapon", comboID );
                     return false;
                 }
-                fighter._weaponList.push_back( *pCombo );
+                fighter._weapons.push_back( *pCombo );
                 return true;
             }
         };
@@ -144,9 +144,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     optional<int32> FighterDef::findMoveIndex( const hashed_string& moveID ) const
     {
-        for ( size_t index = 0; index < _moveList.size(); ++index )
+        for ( size_t index = 0; index < _moves.size(); ++index )
         {
-            if ( _moveList[index]._frame._id == moveID )
+            if ( _moves[index]._frame._id == moveID )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -159,9 +159,9 @@ namespace sw
 
     optional<int32> FighterDef::findWeaponEnteredBy( const hashed_string& moveID ) const
     {
-        for ( size_t index = 0; index < _weaponList.size(); ++index )
+        for ( size_t index = 0; index < _weapons.size(); ++index )
         {
-            if ( _weaponList[index]._switchMove == moveID )
+            if ( _weapons[index]._switchMove == moveID )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -173,9 +173,9 @@ namespace sw
         if ( entered.has_value() )
             return *entered != weaponIndex && bSwitchReady;
         bool bAnyWeaponOwns = false;
-        for ( size_t index = 0; index < _weaponList.size(); ++index )
+        for ( size_t index = 0; index < _weapons.size(); ++index )
         {
-            if ( VectorUtil::contains( _weaponList[index]._moveList, moveID ) == false )
+            if ( VectorUtil::contains( _weapons[index]._moves, moveID ) == false )
                 continue;
             if ( static_cast<int32>( index ) == weaponIndex )
                 return true;
@@ -223,11 +223,11 @@ namespace sw
     expected<int32> FighterCatalog::addFighter( const FighterDef& fighter )
     {
         FighterDef copy = fighter;
-        for ( const FighterMove& move : fighter._moveList )
+        for ( const FighterMove& move : fighter._moves )
         {
             FighterCatalogInternal::addStance( copy, move._stance );
         }
-        for ( const FighterMove& move : fighter._moveList )
+        for ( const FighterMove& move : fighter._moves )
         {
             FighterCatalogInternal::addStance( copy, move._enterStance );
         }
@@ -236,7 +236,7 @@ namespace sw
 
     const FighterStageDef* FighterCatalog::findStage( const hashed_string& id ) const
     {
-        return VectorUtil::findIf( _stageList, [&id]( const FighterStageDef& stage )
+        return VectorUtil::findIf( _stages, [&id]( const FighterStageDef& stage )
         { return stage._id == id; } );
     }
 
@@ -296,7 +296,7 @@ namespace sw
                 {
                     FighterMove move;
                     if ( Internal::readMove( child, _parser, _moveCatalog, context, move ) )
-                        fighter._moveList.push_back( move );
+                        fighter._moves.push_back( move );
                     else
                         bMovesRead = false;
                 }
@@ -315,7 +315,7 @@ namespace sw
                     context.addError( "FighterCatalog.FighterWeaponNotRead", "fighter '%#' has a weapon that was not read - not added", fighter._id.c_str() );
                     return false;
                 }
-                if ( fighter._moveList.empty() )
+                if ( fighter._moves.empty() )
                     context.addWarning( "FighterCatalog.FighterNoUsableMove", "fighter '%#' has no usable <Move>", fighter._id.c_str() );
                 return GameDataXML::validateAdded( _catalog.addFighter( fighter ), context );
             }
@@ -330,7 +330,7 @@ namespace sw
                     context.addError( "FighterCatalog.StageTwice", "<Stage id=\"%#\"> is defined twice", stage._id.c_str() );
                     return false;
                 }
-                _catalog._stageList.push_back( stage );
+                _catalog._stages.push_back( stage );
                 return true;
             }
         };

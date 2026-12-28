@@ -11,7 +11,7 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
@@ -93,6 +93,6 @@
 	<EditorWaitStable/>
 	<!-- ④ 화면 -->
 	<CaptureEditorUI file="sequencercuts/cutlane.png"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

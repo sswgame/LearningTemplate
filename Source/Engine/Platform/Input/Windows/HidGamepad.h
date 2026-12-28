@@ -166,7 +166,7 @@ namespace sw
 
     private:
         shared_ptr<PadClaimTracker> _pClaimTracker;
-        Channel                     _channelArray[kMaxChannelCount];
+        Channel                     _channels[kMaxChannelCount];
         SonyPadProtocol             _sony;
         uint32                      _slotIndex;
         uint32                      _channelCount;

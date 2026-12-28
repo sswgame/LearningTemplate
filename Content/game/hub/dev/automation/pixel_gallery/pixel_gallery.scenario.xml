@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   픽셀 아트 전시장(game/maps/pixel_gallery): 타일맵 셋이 타일셋 오류 없이 서고, Sprite Fusion VFX 25 종의 플립북이 모두 움직인다(효과 자리마다 두 사진이 다르다).
-  방출기는 GPU 라 CPU 감시 값이 아니라 그림으로 본다. 시간 0(gv_timeScale)에서 시작해 입자 없는 사진을 찍고 정확히 200 프레임을 흘려 위상을 고정한다
+  방출기는 GPU 라 CPU 감시 값이 아니라 그림으로 본다. 시간 0(g_timeScale)에서 시작해 입자 없는 사진을 찍고 정확히 200 프레임을 흘려 위상을 고정한다
   — 200 프레임은 시트 25 장에서 모든 효과의 칸이 영역의 1 % 이상 차 있는 값이다(시트 · 방출 시간을 바꾸면 다시 고른다).
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.pixel_gallery.pixel_gallery" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:c48ddae2d46e4a3291f4e037c0f00d40"/>
-	<Launch variable="gv_timeScale" value="0"/>
+	<Launch variable="g_firstScene" value="guid:c48ddae2d46e4a3291f4e037c0f00d40"/>
+	<Launch variable="g_timeScale" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="pixel_gallery_empty.ppm"/>
-	<Variable name="gv_timeScale" value="1"/>
+	<Variable name="g_timeScale" value="1"/>
 	<AdvanceSimulation frames="200" render="true"/> <!-- GPU 입자는 그려야 돈다 -->
-	<Variable name="gv_timeScale" value="0"/>
+	<Variable name="g_timeScale" value="0"/>
 	<Screenshot file="pixel_gallery.ppm"/>
 	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.179,0.327,0.232,0.423" minDiffering="0.001"/> <!-- BlackHole -->
 	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.252,0.327,0.306,0.423" minDiffering="0.001"/> <!-- Blood -->
@@ -42,6 +42,6 @@
 	<ExpectLog id="TileMap.TileMapNoTile" count="0"/>
 	<ExpectLog id="TileMap.TileMapPaintsBrush" count="0"/>
 	<ExpectLog id="TileMap.TileSetNoBrush" count="0"/>
-	<Variable name="gv_timeScale" value="1"/>
+	<Variable name="g_timeScale" value="1"/>
 	<Pass/>
 </Scenario>

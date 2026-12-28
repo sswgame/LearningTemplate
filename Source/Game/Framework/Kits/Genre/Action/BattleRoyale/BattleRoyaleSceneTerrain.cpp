@@ -88,9 +88,9 @@ namespace sw
         NavPath path;
         (void)_pManager->getSubsystem<SceneNavigationSubsystem>().findPath( hashed_string{}, toLocal( from, 0.0f ), toLocal( to, 0.0f ), path ); // 실패면 점이 없다
         const WorldOrigin& origin = _pManager->getWorldOrigin();
-        for ( size_t pointIndex = 1; pointIndex < path._pointList.size(); ++pointIndex )
+        for ( size_t pointIndex = 1; pointIndex < path._points.size(); ++pointIndex )
         {
-            const float3 point = origin.toAbsolute( path._pointList[pointIndex] );
+            const float3 point = origin.toAbsolute( path._points[pointIndex] );
             outPoints.push_back( float2{ point._x, point._z } );
         }
         if ( outPoints.empty() )

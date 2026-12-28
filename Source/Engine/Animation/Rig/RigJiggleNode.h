@@ -53,7 +53,7 @@ namespace sw
 
     private:
         vector<hashed_string> _boneNames;
-        vector<uint32>        _boneList;
+        vector<uint32>        _bones;
         RigSpringChain        _chain;
         hashed_string         _group;
         uint8                 _bUseSharedColliders;

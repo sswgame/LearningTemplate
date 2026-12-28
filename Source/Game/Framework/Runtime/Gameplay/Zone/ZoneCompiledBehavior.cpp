@@ -217,10 +217,10 @@ namespace sw
                     const bool bNumberDefault = info._type == ZoneParamType::Number && info._pDefault != nullptr;
                     if ( bNumberDefault && StringUtil::parseFloat( info._pDefault, param._missingValue ) == false )
                         reportFatalError( "지역 모듈 종류 '%#' 가 수치 칸 '%#' 의 기본값을 수가 아닌 '%#' 로 선언했다", def._type.c_str(), info._pName, info._pDefault );
-                    outModule._paramList.push_back( std::move( param ) );
+                    outModule._params.push_back( std::move( param ) );
                 }
                 // 표 밖의 이름 — 할 일 모듈이면 동작이 읽는 값(식), 아니면 오타다.
-                for ( const ZoneParamDef& paramDef : def._paramList )
+                for ( const ZoneParamDef& paramDef : def._params )
                 {
                     const bool bDeclared = ContainerUtil::containsIf( infos, [&paramDef]( const ZoneParamInfo& info )
                     { return paramDef._name == hashed_string( info._pName ); } );
@@ -236,12 +236,12 @@ namespace sw
                     param._name        = paramDef._name;
                     param._bExtraValue = SW_TRUE;
                     bOk                = compileParam( ZoneParamInfo{ paramDef._name.c_str(), ZoneParamType::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
-                    outModule._paramList.push_back( std::move( param ) );
+                    outModule._params.push_back( std::move( param ) );
                 }
-                outModule._nearbyRadiusParam = VectorUtil::findIndexBy<&ZoneCompiledParam::_name, uint32>( outModule._paramList, hashed_string( "radius" ) );
+                outModule._nearbyRadiusParam = VectorUtil::findIndexBy<&ZoneCompiledParam::_name, uint32>( outModule._params, hashed_string( "radius" ) );
                 // 근처 반경은 대상을 고르기 전에 대상 없는 문맥으로 평가한다(`ZoneTracker::resolveRoleTargets`) — 문맥을 읽는 식은 값이 없어 늘 기본값이 된다.
                 const bool bNearbyRadius = outModule._target == ZoneTargetRole::Nearby && outModule._nearbyRadiusParam.has_value();
-                if ( bNearbyRadius && outModule._paramList[*outModule._nearbyRadiusParam].usesContext() )
+                if ( bNearbyRadius && outModule._params[*outModule._nearbyRadiusParam].usesContext() )
                 {
                     SW_LOG_ERROR_ID( "Zone.NearbyRadiusReadsTarget", "%#: 근처 대상의 radius 는 대상을 고르기 전에 정해진다 - 위치 값 · 속성 · 태그를 읽지 않는 수나 식으로 적는다", sourceName );
                     bOk = false;
@@ -276,7 +276,7 @@ namespace sw
 
     const ZoneCompiledParam* ZoneCompiledBehavior::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&ZoneCompiledParam::_name>( _paramList, name );
+        return VectorUtil::findBy<&ZoneCompiledParam::_name>( _params, name );
     }
 
     bool ZoneCompiledParam::usesContext() const
@@ -299,7 +299,7 @@ namespace sw
 
     void ZoneCompiledBehavior::evaluateActionParams( const GameplayContext& context, ActionValues& outValues ) const
     {
-        for ( const ZoneCompiledParam& param : _paramList )
+        for ( const ZoneCompiledParam& param : _params )
         {
             if ( param._bExtraValue == SW_FALSE )
                 continue;

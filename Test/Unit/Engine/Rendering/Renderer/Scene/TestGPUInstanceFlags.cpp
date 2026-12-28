@@ -292,7 +292,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
     CPUFilteredSlotLists lists;
     GPUScene::collectCPUFilteredSlotLists( instances, &orders, static_cast<uint32>( orders.size() ), batches, slots, lists );
     SW_REQUIRE_EQUAL( slots.size(), lists._slotKeys.size() );
-    SW_REQUIRE_FALSE( lists._entryList.empty() );
+    SW_REQUIRE_FALSE( lists._entries.empty() );
     SW_EXPECT_EQUAL( lists._slotKeys[1], lists._slotKeys[3] ); // 같은 (패스, 레이어) 는 목록 하나
     for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( slots.size() ); ++slotIndex )
     {
@@ -311,11 +311,11 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
             const CPUFilteredSlotLists::Range range = key == CPUFilteredSlotLists::kUnfiltered
                                                         ? CPUFilteredSlotLists::Range{ batch._instanceBase, batch._instanceCount }
                                                         : lists._keyBatches[key * lists._batchCount + batchIndex];
-            SW_REQUIRE_TRUE( range._start + range._count <= lists._entryList.size() );
+            SW_REQUIRE_TRUE( range._start + range._count <= lists._entries.size() );
             SW_REQUIRE_EQUAL( expectedList.size(), static_cast<size_t>( range._count ) );
             for ( uint32 entryIndex = 0; entryIndex < range._count; ++entryIndex )
             {
-                SW_EXPECT_EQUAL( expectedList[entryIndex], lists._entryList[range._start + entryIndex] );
+                SW_EXPECT_EQUAL( expectedList[entryIndex], lists._entries[range._start + entryIndex] );
             }
         }
     }
@@ -336,7 +336,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, DefaultSceneBuildsNoCPUFilteredList )
         GPUCullSlotVisibility::makeView( GPUInstance::Flag::Capture, GPUInstance::kAllLayers ) };
     CPUFilteredSlotLists lists;
     GPUScene::collectCPUFilteredSlotLists( instances, nullptr, 3u, batches, slots, lists );
-    SW_EXPECT_TRUE( lists._entryList.empty() );
+    SW_EXPECT_TRUE( lists._entries.empty() );
     for ( const uint32 key : lists._slotKeys )
     {
         SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, key );
@@ -389,11 +389,11 @@ SW_TEST_CASE( GPUInstanceFlagsTest, FailedCPUFilteredUploadDrawsNothingInFiltere
         GPUCullSlotVisibility::makeShadow( 1u ) };
     CPUFilteredSlotLists lists;
     GPUScene::collectCPUFilteredSlotLists( instances, nullptr, 2u, batches, slots, lists );
-    SW_REQUIRE_FALSE( lists._entryList.empty() );
+    SW_REQUIRE_FALSE( lists._entries.empty() );
     SW_REQUIRE_TRUE( lists._slotKeys[1] != CPUFilteredSlotLists::kUnfiltered );
 
     lists.skipFilteredSlots();
-    SW_EXPECT_TRUE( lists._entryList.empty() );
+    SW_EXPECT_TRUE( lists._entries.empty() );
     SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, lists._slotKeys[0] );
     SW_REQUIRE_TRUE( lists._slotKeys[1] != CPUFilteredSlotLists::kUnfiltered );
     for ( const CPUFilteredSlotLists::Range& range : lists._keyBatches )

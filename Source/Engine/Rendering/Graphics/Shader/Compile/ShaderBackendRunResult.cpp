@@ -353,7 +353,7 @@ namespace sw
 
                 void appendTo( vector<LPCWSTR>& argumentList ) const
                 {
-                    static constexpr LPCWSTR kShiftOptionArray[kRegisterClassCount] = { L"-fvk-b-shift", L"-fvk-t-shift", L"-fvk-s-shift", L"-fvk-u-shift" };
+                    static constexpr LPCWSTR kShiftOptions[kRegisterClassCount] = { L"-fvk-b-shift", L"-fvk-t-shift", L"-fvk-s-shift", L"-fvk-u-shift" };
                     argumentList.push_back( L"-spirv" );
                     argumentList.push_back( _targetEnv.c_str() );
                     argumentList.push_back( L"-fvk-use-dx-position-w" );
@@ -367,7 +367,7 @@ namespace sw
                     {
                         if ( _shifts[index].empty() )
                             continue;
-                        argumentList.push_back( kShiftOptionArray[index] );
+                        argumentList.push_back( kShiftOptions[index] );
                         argumentList.push_back( _shifts[index].c_str() );
                         argumentList.push_back( L"0" );
                     }
@@ -548,11 +548,11 @@ namespace sw
              */
             [[nodiscard]] static ShaderBackendRunResult runDXC( const ShaderBackendParams& call, ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult )
             {
-                const ShaderCompileDesc&  desc                = call._desc;
-                const ShaderCompileInput& input               = call._input;
-                const string&             profile             = call._profile;
-                DxcCreateInstanceProc     fnDXCCreateInstance = reinterpret_cast<DxcCreateInstanceProc>( ShaderCompiler::findDXCCreateInstance() );
-                if ( fnDXCCreateInstance == nullptr )
+                const ShaderCompileDesc&  desc                 = call._desc;
+                const ShaderCompileInput& input                = call._input;
+                const string&             profile              = call._profile;
+                DxcCreateInstanceProc     pfnDXCCreateInstance = reinterpret_cast<DxcCreateInstanceProc>( ShaderCompiler::findDXCCreateInstance() );
+                if ( pfnDXCCreateInstance == nullptr )
                 {
                     SW_LOG_ERROR_ID( "ShaderCompiler.DxcCreateInstanceUnavailableLibdxcompilerNot", "DxcCreateInstance unavailable (libdxcompiler not loaded)" );
                     return ShaderBackendRunResult::NoOutput;
@@ -571,9 +571,9 @@ namespace sw
 
                 DxcComPointer<IDxcUtils>     utils;
                 DxcComPointer<IDxcCompiler3> compiler;
-                HRESULT                      hrInit = fnDXCCreateInstance( CLSID_DxcUtils, IID_PPV_ARGS( getDxcAddressOf( utils ) ) );
+                HRESULT                      hrInit = pfnDXCCreateInstance( CLSID_DxcUtils, IID_PPV_ARGS( getDxcAddressOf( utils ) ) );
                 if ( SUCCEEDED( hrInit ) )
-                    fnDXCCreateInstance( CLSID_DxcCompiler, IID_PPV_ARGS( getDxcAddressOf( compiler ) ) );
+                    pfnDXCCreateInstance( CLSID_DxcCompiler, IID_PPV_ARGS( getDxcAddressOf( compiler ) ) );
                 else
                     SW_LOG_ERROR_ID( "ShaderCompiler.DxcCreateInstanceCLSIDDxcUtilsFailed", "DxcCreateInstance(CLSID_DxcUtils) failed: 0x%#", hrInit );
                 if ( utils == nullptr || compiler == nullptr )

@@ -3,32 +3,32 @@
 <MaterialGraphDef formatVersion="0">
 	<_nodes>
 		<MaterialGraphNodeDef _name="Color" _type="ColorParameter" _position="0,0">
-			<_valueList>
+			<_values>
 				<MaterialGraphValue _name="Parameter" _value="_color" />
 				<MaterialGraphValue _name="Default" _value="0.35 0.22 0.1 1" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Rough" _type="ScalarParameter" _position="0,160">
-			<_valueList>
+			<_values>
 				<MaterialGraphValue _name="Parameter" _value="_roughness" />
 				<MaterialGraphValue _name="Default" _value="0.95" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="OutColor" _type="GraphOutput" _position="280,0">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="Value" _fromNode="Color" _fromPin="RGB" />
-			</_linkList>
-			<_valueList>
+			</_links>
+			<_values>
 				<MaterialGraphValue _name="Name" _value="BaseColor" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="OutRough" _type="GraphOutput" _position="280,160">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="Value" _fromNode="Rough" _fromPin="Out" />
-			</_linkList>
-			<_valueList>
+			</_links>
+			<_values>
 				<MaterialGraphValue _name="Name" _value="Roughness" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 	</_nodes>
 </MaterialGraphDef>

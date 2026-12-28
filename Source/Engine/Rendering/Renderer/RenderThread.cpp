@@ -37,10 +37,10 @@ namespace sw
     {
         struct RenderThreadInternal
         {
-            /** @brief `gv_useRenderThread` 의 기본값입니다. 엔진 설정 `_render._bRenderThread` 를 따르라는 뜻이다. */
+            /** @brief `g_useRenderThread` 의 기본값입니다. 엔진 설정 `_render._bRenderThread` 를 따르라는 뜻이다. */
             static constexpr int32 kWorkerFromEngineConfig = -1;
 
-            /** @brief 전용 워커를 띄울지입니다. @p requested(`gv_useRenderThread`)가 음수면 @p bConfigured(엔진 설정), 0 이면 끔, 양수면 켬입니다. */
+            /** @brief 전용 워커를 띄울지입니다. @p requested(`g_useRenderThread`)가 음수면 @p bConfigured(엔진 설정), 0 이면 끔, 양수면 켬입니다. */
             static bool shouldUseDedicatedThread( int32 requested, bool bConfigured ) { return requested < 0 ? bConfigured : requested != 0; }
 
             /** @brief Present 캡처를 켠 뒤 쓰기 전에 더 그릴 프레임 수입니다. 켠 프레임의 캡처 텍스처는 아직 비어 있을 수 있습니다. */
@@ -128,7 +128,7 @@ namespace sw
 
     // 전용 렌더 스레드를 쓸지의 명령줄 · 콘솔 덮어쓰기다. 읽는 곳은 이 파일뿐이다(`attach` 와 `submit`).
     // 음수면 엔진 설정 `_render._bRenderThread` 를 따른다(플랫폼 층이 정하고 웹 층이 끈다). 언리얼 `r.RHIThread.Enable` 이 플랫폼 ini 위에 명령줄로 덮이는 자리다.
-    SW_GLOBAL_VARIABLE( int32, gv_useRenderThread, RenderThreadInternal::kWorkerFromEngineConfig,
+    SW_GLOBAL_VARIABLE( int32, g_useRenderThread, RenderThreadInternal::kWorkerFromEngineConfig,
                         "전용 RenderThread 사용 (-1 = 엔진 설정 _render._bRenderThread, 0 = 게임 스레드 인라인 submit, 1 = 전용 스레드)" );
 
     RenderThread::RenderThread()
@@ -194,7 +194,7 @@ namespace sw
     {
         // 기동 값이다. 품질 단계를 바꿔 엔진 설정을 다시 읽어도 스레드 모드는 그대로다(언리얼 `r.RHIThread.Enable` 도 기동 때 정한다).
         _bConfiguredWorker = engine::getSubsystem<EngineConfig>()._render._bRenderThread ? SW_TRUE : SW_FALSE;
-        const bool bWorker = RenderThreadInternal::shouldUseDedicatedThread( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
+        const bool bWorker = RenderThreadInternal::shouldUseDedicatedThread( g_useRenderThread, _bConfiguredWorker != SW_FALSE );
         return bWorker ? start( pDevice, pFrameRenderer, pOffscreenRenderers ) : linkInline( pDevice, pFrameRenderer, pOffscreenRenderers );
     }
 
@@ -207,7 +207,7 @@ namespace sw
         if ( pDevice != nullptr && pDevice->getCapabilities()._bDedicatedRenderThread == SW_FALSE )
         {
             SW_LOG_ERROR_ID( "RenderThread.DeviceRejectsDedicatedThread",
-                             "Backend %# can only be used on the thread that created it - the dedicated render thread is not started (use -gv_useRenderThread=0 or _render._bRenderThread=false)",
+                             "Backend %# can only be used on the thread that created it - the dedicated render thread is not started (use -g_useRenderThread=0 or _render._bRenderThread=false)",
                              pDevice->getBackendName() );
             return false;
         }
@@ -237,7 +237,7 @@ namespace sw
         {
             // 멈춤 표시는 대기 쪽과 같은 락 안에서 설정한다. 렌더 스레드는 `_mutex` 를 잡은 채 조건(_stop, 새 패킷)을 보고 잠드는데, 락 밖에서
             // 설정하고 알리면 "조건을 거짓으로 본 뒤, 실제로 잠들기 전" 틈에 알림이 끼어 사라지고, 렌더 스레드는 영영 자고 아래 join 이 멈춘다
-            // (백엔드 교체와 gv_useRenderThread 토글에서 가장 잘 드러났다).
+            // (백엔드 교체와 g_useRenderThread 토글에서 가장 잘 드러났다).
             ScopedLock<mutex> lock{ _mutex };
             _stop.requestStop();
         }
@@ -272,8 +272,8 @@ namespace sw
             return;
         }
 
-        // 런타임에 gv_useRenderThread 가 바뀌면 스레드 모드를 그 자리에서 바꾼다.
-        const bool bShouldRunWorker = RenderThreadInternal::shouldUseDedicatedThread( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
+        // 런타임에 g_useRenderThread 가 바뀌면 스레드 모드를 그 자리에서 바꾼다.
+        const bool bShouldRunWorker = RenderThreadInternal::shouldUseDedicatedThread( g_useRenderThread, _bConfiguredWorker != SW_FALSE );
         if ( _bRunning.load( std::memory_order_acquire ) != bShouldRunWorker )
         {
             IRHIDevice*              pSavedDevice             = _pDevice;
@@ -286,14 +286,14 @@ namespace sw
                 if ( start( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers ) == false )
                 {
                     // 거절한 요청을 되돌린다 — 남겨 두면 프레임마다 다시 켜려다 같은 오류를 낸다. 이번 프레임은 아래 인라인 제출로 간다.
-                    GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( gv_useRenderThread );
+                    GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( g_useRenderThread );
                     if ( pVariable != nullptr )
                         (void)pVariable->setValueWithoutNotify<int32>( 0 );
                 }
             }
             else
             {
-                waitIdle( RHIWaitIdleReason::Tool ); // `gv_useRenderThread` 토글은 개발 토글이다(프레임 경로가 아니다)
+                waitIdle( RHIWaitIdleReason::Tool ); // `g_useRenderThread` 토글은 개발 토글이다(프레임 경로가 아니다)
                 // 같은 렌더러로 인라인 제출을 잇는다. 멈춤이 버리는 명령을 넘겨 다음 프레임이 그대로 돌린다.
                 vector<RenderCommandDelegate> carriedCommands;
                 (void)_queuedCommand.takeAll( carriedCommands );
@@ -629,14 +629,14 @@ namespace sw
         // 제출 정책은 매 프레임 갱신한다. 런타임에 gv 를 토글해도 다음 프레임부터 바로 적용된다.
         // 즉시 모드는 제출 횟수가 늘어 성능이 크게 떨어지므로, 모르고 그 상태로 측정하는 일이 없도록
         // 바뀐 순간에 한 번 로그를 남긴다.
-        const bool bImmediateSubmit = packet._settings._bRHIImmediateSubmit != SW_FALSE; // 패킷의 설정 사본(`-gv_rhiImmediateSubmit`) — 렌더 스레드는 변수를 읽지 않는다
+        const bool bImmediateSubmit = packet._settings._bRHIImmediateSubmit != SW_FALSE; // 패킷의 설정 사본(`-g_rhiImmediateSubmit`) — 렌더 스레드는 변수를 읽지 않는다
         if ( bImmediateSubmit != _bLastImmediateSubmit )
         {
             _bLastImmediateSubmit = bImmediateSubmit;
             SW_LOG_INFO_ID( "RenderThread.RHISubmitMode", "RHI submit mode: %#", _bLastImmediateSubmit ? "immediate (debug)" : "batched at endFrame" );
         }
         _pDevice->setImmediateSubmit( bImmediateSubmit );
-        // 개발 강제 회전(`-gv_forceScreenRotation`). 바뀐 프레임에만 스왑체인을 다시 만든다 — 프레임을 열기 전이라 백버퍼를 쥔 기록이 없다(창 크기 바뀜과 같은 자리).
+        // 개발 강제 회전(`-g_forceScreenRotation`). 바뀐 프레임에만 스왑체인을 다시 만든다 — 프레임을 열기 전이라 백버퍼를 쥔 기록이 없다(창 크기 바뀜과 같은 자리).
         _pDevice->setForcedSurfaceTransform( packet._settings._diagnostics._forcedSurfaceTransform );
         // HDR 백버퍼에 내는 길(UI RT 합성 · 인코딩)은 렌더러에 있다. 렌더러가 서지 않았으면(파이프라인 바꾸기 실패) 이 프레임을 열기 전에 장치를 SDR 로 내린다.
         // 게임 스레드도 같은 규칙으로 SDR 을 요청하지만(`EngineRenderer::applyDisplayOutput`) 그 요청은 링에 든 패킷 뒤에 오므로, 그 사이 프레임의 UI 가 HDR 백버퍼에 SDR 형식 PSO 로 그렸다.
@@ -725,7 +725,7 @@ namespace sw
         // 화면에 쓰는 일이 모두 끝났다 — HDR 출력이면 UI 를 합성해 인코딩한다(SDR 은 아무것도 하지 않는다).
         if ( pFrameStream != nullptr && bRendererReady )
             _pFrameRenderer->recordScreenOutput( *pFrameStream );
-        // 회전 시험(`-gv_screenshotBackBuffer`)의 사진은 화면 출력이 돌린 스왑체인 이미지다. 표시 뒤에는 이미지가 버려져 여기서 사본을 뜬다(읽기는 아래 패킷 사진).
+        // 회전 시험(`-g_screenshotBackBuffer`)의 사진은 화면 출력이 돌린 스왑체인 이미지다. 표시 뒤에는 이미지가 버려져 여기서 사본을 뜬다(읽기는 아래 패킷 사진).
         // 캡처가 없는 구성(배포)은 사본을 뜨지 않고, 읽기가 사본 없음으로 알린다(`readPresentedBytes`).
         const bool           bBackBufferScreenshot = packet._settings._bScreenshotFromBackBuffer != SW_FALSE && screenshot.empty() == false && pFrameStream != nullptr && bRendererReady;
         IFrameCapture* const pCapture              = findCapture();

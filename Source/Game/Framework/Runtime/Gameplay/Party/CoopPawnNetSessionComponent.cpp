@@ -79,14 +79,14 @@ namespace sw
         state._serverTick = manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
         state._inputAck   = _replicationServer.getAppliedInput( seat );
         state._ownSeat    = slot < _coopSeats.size() ? _coopSeats[slot] : CoopPawnNetState::kNoSeat;
-        state._bodyList.resize( pGroup->getSeatCount() );
+        state._bodies.resize( pGroup->getSeatCount() );
         for ( uint32 coopSeat = 0; coopSeat < pGroup->getSeatCount(); ++coopSeat )
         {
             const PawnComponent* const  pPawn  = pGroup->findPawn( coopSeat );
             const SceneComponent* const pScene = pPawn != nullptr ? pPawn->getOwner().getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr )
                 continue;
-            CoopPawnNetBody& body = state._bodyList[coopSeat];
+            CoopPawnNetBody& body = state._bodies[coopSeat];
             body._position        = pScene->getWorldPosition();
             body._yaw             = OrientationUtil::computeYawFromWorld( pScene->getWorldMatrix() );
             body._bPresent        = SW_TRUE;
@@ -154,10 +154,10 @@ namespace sw
         _replicationClient.observeState( state._serverTick );
         _ownSeat               = state._ownSeat;
         const string_view path = group.getPawnPrefab().path();
-        _bodyIDs.resize( MathUtil::min( static_cast<size_t>( group.getSeatCount() ), state._bodyList.size() ), 0u );
+        _bodyIDs.resize( MathUtil::min( static_cast<size_t>( group.getSeatCount() ), state._bodies.size() ), 0u );
         for ( size_t seat = 0; seat < _bodyIDs.size(); ++seat )
         {
-            const CoopPawnNetBody& served = state._bodyList[seat];
+            const CoopPawnNetBody& served = state._bodies[seat];
             GameObject*            pBody  = findBody( manager, seat );
             if ( served._bPresent == SW_FALSE )
             {

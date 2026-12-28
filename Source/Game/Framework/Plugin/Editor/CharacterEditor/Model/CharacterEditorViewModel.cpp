@@ -794,7 +794,7 @@ namespace sw::editor
             row._partB       = CharacterEditorViewModelInternal::findPartName( result, penetration._partB );
             row._vertexCount = penetration._vertexCount;
             row._maxDepth    = penetration._maxDepth;
-            row._pointList   = penetration._pointList;
+            row._points      = penetration._points;
             summary._penetrations.push_back( row );
             summary._penetrationVertexCount += penetration._vertexCount;
             summary._maxPenetrationDepth = MathUtil::max( summary._maxPenetrationDepth, penetration._maxDepth );

@@ -112,7 +112,7 @@ namespace sw
             outKeys.reserve( handles.size() );
             for ( const SlotHandle handle : handles )
             {
-                Component* const pKey = _entryList[handle.index()]._pKey;
+                Component* const pKey = _entries[handle.index()]._pKey;
                 if ( isActiveKey( *pKey ) )
                     outKeys.push_back( pKey );
             }
@@ -194,7 +194,7 @@ namespace sw
         /** @brief 질의가 돌려줄 열쇠면 true 입니다 — 꺼진 열쇠는 뺀다(이 헤더는 `Component` 를 전방 선언만 한다). */
         static bool isActiveKey( const Component& key );
 
-        /** @brief 항목 하나입니다. 핸들의 인덱스가 `_entryList` 의 번호입니다. */
+        /** @brief 항목 하나입니다. 핸들의 인덱스가 `_entries` 의 번호입니다. */
         struct Entry
         {
             Component*            _pKey{ nullptr };    ///< nullptr 이면 빈 칸이거나 뒤 버퍼에서 빼기를 기다린다
@@ -273,8 +273,8 @@ namespace sw
         unordered_map<const SceneComponent*, uint32> _sourceEntryMap;    ///< 소스 → 첫 항목 번호(나머지는 `Entry::_nextOfSource`). 열쇠는 견주기만 한다
         vector<SceneComponent*>                      _movedSources;      ///< 이번에 꺼낸 움직인 소스(재사용)
         vector<uint32>                               _pendingEntries[2]; ///< 버퍼마다 고쳐 넣을지 볼 항목 번호(겹쳐 설 수 있다 — 본 번호가 거른다)
-        vector<Entry>                                _entryList;
-        IDAllocator<uint32, IDPolicy::Reuse>         _freeEntry;      ///< 뒤 버퍼에서도 뺀 칸(`_entryList` 의 빈 칸)
+        vector<Entry>                                _entries;
+        IDAllocator<uint32, IDPolicy::Reuse>         _freeEntry;      ///< 뒤 버퍼에서도 뺀 칸(`_entries` 의 빈 칸)
         vector<uint32>                               _removedEntries; ///< 앞 버퍼에서 뺐고 뒤 버퍼에서 빼기를 기다리는 칸(넘긴 일이 끝나면 비운다)
         vector<Layer>                                _layers;
         vector<Change>                               _changes;       ///< 이번에 넘긴 일의 몫

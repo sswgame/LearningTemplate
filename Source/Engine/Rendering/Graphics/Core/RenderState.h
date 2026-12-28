@@ -285,7 +285,7 @@ namespace sw
      */
     struct SW_API RenderState : FixedRenderState
     {
-        BlendTargetState _blendTargetArray[kMaxColorAttachments]; ///< 렌더 타깃마다의 블렌드. 쓰지 않는 칸은 기본값이다
+        BlendTargetState _blendTargets[kMaxColorAttachments]; ///< 렌더 타깃마다의 블렌드. 쓰지 않는 칸은 기본값이다
 
         /** @brief 칸이 모두 같으면 true 입니다. */
         [[nodiscard]] bool operator==( const RenderState& other ) const noexcept;
@@ -334,10 +334,10 @@ namespace sw
             FixedAndBlend, ///< 블렌드까지 모두(포워드 · 반투명)
         };
 
-        FixedRenderState _values;                                 ///< 적은 칸의 값. 적지 않은 칸의 비트는 0 이다
-        FixedRenderState _mask;                                   ///< 적은 칸의 비트가 1 이다
-        BlendTargetState _blendTargetArray[kMaxColorAttachments]; ///< `_blendTargetCount` 칸만 쓴다
-        uint8            _blendTargetCount;                       ///< 0 이면 패스의 블렌드를 그대로 쓴다. 1 이면 모든 타깃에 같은 값이다
+        FixedRenderState _values;                             ///< 적은 칸의 값. 적지 않은 칸의 비트는 0 이다
+        FixedRenderState _mask;                               ///< 적은 칸의 비트가 1 이다
+        BlendTargetState _blendTargets[kMaxColorAttachments]; ///< `_blendTargetCount` 칸만 쓴다
+        uint8            _blendTargetCount;                   ///< 0 이면 패스의 블렌드를 그대로 쓴다. 1 이면 모든 타깃에 같은 값이다
         uint8            _reservedArray[3];
 
         /** @brief 아무것도 덮지 않는 값으로 만듭니다. */

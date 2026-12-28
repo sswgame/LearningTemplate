@@ -590,7 +590,7 @@ namespace sw
             Device, ///< 가림과 상관없는 장치 값. 바인딩이 "보이게 되는 순간" 이미 눌려 있었는지 추적하는 데만 쓴다.
         };
 
-        /** @brief 액션 하나의 정의입니다 — 맵 파일 · 리바인드 · 패널 편집이 정하고 프레임은 바꾸지 않는다(언리얼 `UInputAction` + 매핑 컨텍스트의 몫). 바인딩은 `ActionEntry::_bindingList` 이다. */
+        /** @brief 액션 하나의 정의입니다 — 맵 파일 · 리바인드 · 패널 편집이 정하고 프레임은 바꾸지 않는다(언리얼 `UInputAction` + 매핑 컨텍스트의 몫). 바인딩은 `ActionEntry::_bindings` 이다. */
         struct ActionDef
         {
             InputActionValueType   _valueType;
@@ -649,7 +649,7 @@ namespace sw
         struct ActionEntry
         {
             ActionDef               _definition;
-            vector<BindingEntry>    _bindingList;
+            vector<BindingEntry>    _bindings;
             ActionFrameState        _state;
             ActionFrameState        _hiddenState; ///< `hideFrameEdges` 가 따로 둔 값(칸 안에 두어 액션이 늘고 줄어도 어긋나지 않는다)
             static constexpr size_t kPhaseCount = static_cast<size_t>( ActionPhase::Canceled ) + 1;
@@ -663,7 +663,7 @@ namespace sw
 
             ActionEntry()
                 : _definition{}
-                , _bindingList{}
+                , _bindings{}
                 , _state{}
                 , _hiddenState{}
                 , _onTriggered{}
@@ -680,7 +680,7 @@ namespace sw
         {
             hashed_string         _action{};
             InputActionValueType  _valueType{ InputActionValueType::Boolean };
-            vector<ActionBinding> _bindingList{};
+            vector<ActionBinding> _bindings{};
         };
 
         /** @brief 묶음이 읽은 파일 하나의 기록입니다. 패널 저장이 파일마다 원래 몫을 돌려보내는 데 쓴다. */

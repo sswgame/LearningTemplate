@@ -4,17 +4,17 @@
   실행: ctest -L ^load$ -R testbed.load.vfx_emitters · App -scenario=dev/game/automation/testbed/load/vfx_emitters.scenario.xml -scenario-scale=128 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.vfx_emitters" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_stressTestPrefab" value="guid:26d49c2c86c04e86a7a98b62b7110ede"/>
-	<Launch variable="gv_stressTestPrefabCount" value="{scale}"/>
-	<Launch variable="gv_stressTestPrefabSpacing" value="2"/>
+	<Launch variable="g_stressTestPrefab" value="guid:26d49c2c86c04e86a7a98b62b7110ede"/>
+	<Launch variable="g_stressTestPrefabCount" value="{scale}"/>
+	<Launch variable="g_stressTestPrefabSpacing" value="2"/>
 	<Load frames="900" scales="32,128" scope="GT.Scene.tick,GT.VFX.sortParticles,RT.VFX.Upload,RT.VFX.Simulate"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>
 	<!-- 갈아 끼우기는 창 앞에서 한 바퀴 넘게 한다. 창 안에서 하면 방출기 수명이 규모만큼의 프레임이라 규모마다 방출기당 입자 수가 달라져 증가율이 뜻을 잃는다 -->
 	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
-	<Variable name="gv_stressTestSpawnChurn" value="1"/>
+	<Variable name="g_stressTestSpawnChurn" value="1"/>
 	<AdvanceSimulation frames="160" render="true"/>
-	<Variable name="gv_stressTestSpawnChurn" value="0"/>
+	<Variable name="g_stressTestSpawnChurn" value="0"/>
 	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
 	<AdvanceSimulation frames="240" render="true"/> <!-- 퍼프 수명(3 초)을 지나 입자 수가 일정해지게 -->
 	<BeginLoadWindow/>

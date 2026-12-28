@@ -126,9 +126,9 @@ namespace sw::editor
                 return false;
             // 팝업이 열려 있는 동안 항목은 연 순간의 대상 종류로 다시 모은다 — 모듈 리로드로 등록부가 바뀌어도 낡은 인덱스를 읽지 않는다.
             registry.gatherContextMenu( state._target, menuState );
-            for ( size_t itemIndex = 0; itemIndex < menuState._itemList.size(); ++itemIndex )
+            for ( size_t itemIndex = 0; itemIndex < menuState._items.size(); ++itemIndex )
             {
-                const EditorMenuItem&    item = menuState._itemList[itemIndex];
+                const EditorMenuItem&    item = menuState._items[itemIndex];
                 const EditorCommandDesc& desc = registry.getCommands()[item._commandIndex];
                 if ( item._bSeparatorBefore )
                     ImGui::Separator();

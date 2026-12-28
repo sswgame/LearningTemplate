@@ -86,7 +86,7 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
     MeshAssetData data{};
     SW_REQUIRE_TRUE( SceneHLODMeshCooker::buildMesh( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodmesh.scene.xml", data ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, data._sections.size() ); // 셀 둘, 머티리얼 하나씩
-    SW_EXPECT_EQUAL( static_cast<size_t>( Util::getMergedIndexCount( "Cube" ) * 3 + Util::getMergedIndexCount( "Sphere" ) ), data._indexList.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( Util::getMergedIndexCount( "Cube" ) * 3 + Util::getMergedIndexCount( "Sphere" ) ), data._indices.size() );
     vector<uint8> bytes;
     MeshAssetFormat::makeBytes( data, bytes );
     MeshAssetData readBack{};

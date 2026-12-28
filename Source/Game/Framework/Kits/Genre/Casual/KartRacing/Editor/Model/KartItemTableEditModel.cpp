@@ -36,7 +36,7 @@ namespace sw::editor
         for ( size_t index = 0; index < ranks.size(); ++index )
         {
             _ranks[index]._element = ranks[index];
-            collectChildren( ranks[index], kEntryElement, _ranks[index]._entryList );
+            collectChildren( ranks[index], kEntryElement, _ranks[index]._entries );
         }
     }
 
@@ -53,9 +53,9 @@ namespace sw::editor
 
     optional<int32> KartItemTableEditModel::findEntryElement( uint32 rank, uint32 entry ) const
     {
-        if ( rank >= _ranks.size() || entry >= _ranks[rank]._entryList.size() )
+        if ( rank >= _ranks.size() || entry >= _ranks[rank]._entries.size() )
             return nullopt;
-        return _ranks[rank]._entryList[entry];
+        return _ranks[rank]._entries[entry];
     }
 
     string_view KartItemTableEditModel::getEntryItem( uint32 rank, uint32 entry ) const

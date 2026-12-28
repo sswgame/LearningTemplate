@@ -96,12 +96,12 @@ namespace sw
                     return false;
                 for ( uint32 index = 0; index < inoutChain._faceCount; ++index )
                 {
-                    if ( inoutChain._faceArray[index] == face )
+                    if ( inoutChain._faces[index] == face )
                         return false;
                 }
                 if ( inoutChain._faceCount >= capacity )
                     return true;
-                inoutChain._faceArray[inoutChain._faceCount]       = face;
+                inoutChain._faces[inoutChain._faceCount]           = face;
                 inoutChain._fauxBoldArray[inoutChain._faceCount]   = bFauxBold;
                 inoutChain._fauxItalicArray[inoutChain._faceCount] = bFauxItalic;
                 ++inoutChain._faceCount;
@@ -268,11 +268,11 @@ namespace sw
             return kInvalidFontFaceID;
         for ( uint32 index = 0; index < chain._faceCount; ++index )
         {
-            const optional<uint32> glyphIndex = _rasterizer->findGlyphIndex( chain._faceArray[index], codepoint );
+            const optional<uint32> glyphIndex = _rasterizer->findGlyphIndex( chain._faces[index], codepoint );
             if ( glyphIndex.has_value() )
             {
                 outGlyphIndex = *glyphIndex;
-                return chain._faceArray[index];
+                return chain._faces[index];
             }
         }
         const bool bDrawnCodepoint = TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false;
@@ -281,7 +281,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Text.GlyphMissing", "[Text] No font in the fallback chain has a glyph for codepoint %# - it draws as a box (install a system font that covers it)",
                                codepoint );
         }
-        return chain._faceArray[0];
+        return chain._faces[0];
     }
 
     void FontSubsystem::invalidateFallbackChains()
@@ -312,7 +312,7 @@ namespace sw
             const FontFaceDef* pBest           = nullptr;
             bool               bBestSlantMatch = false;
             uint32             bestDistance    = constant::invalid_index::kUint32;
-            for ( const FontFaceDef& face : pFamily->_faceList )
+            for ( const FontFaceDef& face : pFamily->_faces )
             {
                 const bool   bSlantMatch = face._slant == slant;
                 const uint32 distance    = FontSubsystemInternal::computeWeightDistance( weight, face._weight );

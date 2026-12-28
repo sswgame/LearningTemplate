@@ -171,7 +171,7 @@ namespace sw
             return;
         }
         // 날아가는 투사체의 기술과 그 판정 상자는 대전이 지킨다(`FightingMatch::validateState` · 카탈로그 읽기).
-        const MoveHitbox& hitbox = fighter._pDef->_moveList[static_cast<size_t>( projectile._moveIndex )]._frame._hitboxes.front();
+        const MoveHitbox& hitbox = fighter._pDef->_moves[static_cast<size_t>( projectile._moveIndex )]._frame._hitboxes.front();
         (void)placeBody( manager, body, AbsolutePosition{ float3( projectile._x, projectile._y, projectile._z ) }, float3( hitbox._width, hitbox._height, hitbox._width ) );
     }
 

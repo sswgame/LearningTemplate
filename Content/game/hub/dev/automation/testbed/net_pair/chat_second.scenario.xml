@@ -5,7 +5,7 @@
   ③ 채널 1 의 운영자가 채팅을 금지하면 그 채널 대화방(channel.<번호 16진 16 자리>)의 말은 Muted 로 거절되고 world.hub 의 말은 된다.
 -->
 <Scenario name="game.testbed.netpair.chat_second" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<Launch variable="g_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>

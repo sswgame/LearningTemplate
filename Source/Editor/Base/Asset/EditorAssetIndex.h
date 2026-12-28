@@ -60,8 +60,8 @@ namespace sw::editor
     /** @brief 파일 하나에서 뽑은 것입니다 — 정체성과 나가는 참조. 훑기 캐시에 두는 값도 이것이다. */
     struct EditorAssetContent
     {
-        optional<AssetGUID>     _guid;     ///< 곁 `.meta` 의 정체성(없을 수 있다)
-        vector<EditorAssetLink> _linkList; ///< 나가는 참조(텍스트 에셋만)
+        optional<AssetGUID>     _guid;  ///< 곁 `.meta` 의 정체성(없을 수 있다)
+        vector<EditorAssetLink> _links; ///< 나가는 참조(텍스트 에셋만)
     };
 
     /** @brief 파일 하나의 줄입니다. */
@@ -69,7 +69,7 @@ namespace sw::editor
     {
         string                  _displayPath; ///< 디스크 표기의 에셋 id(대소문자 그대로) — 목록 · 제목에 쓴다. 열쇠는 소문자 id 다
         FileStat                _fileStat{};  ///< 크기 · 쓰기 시각 — 같으면 파일을 열지 않는다
-        vector<EditorAssetLink> _linkList;    ///< 나가는 참조(텍스트 에셋만)
+        vector<EditorAssetLink> _links;       ///< 나가는 참조(텍스트 에셋만)
     };
 
     /** @brief 색인의 상태 전체입니다. 워커가 전체 스캔으로 짓고 UI 스레드가 `EditorAssetIndex::assign` 으로 넣는다. */

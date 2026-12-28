@@ -7,25 +7,25 @@
   실행: ctest -R Scenario.game.testbed.forwardmultisample
 -->
 <Scenario name="game.rendering.forward_multisample" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<!-- 설정 파일이 비어 있으면 App 이 이 PC 에 맞춰 그래픽 프리셋을 고른다 — 기준 상태(높음)로 못 박는다 -->
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<Launch variable="gv_renderQuality" value="high"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
+	<Launch variable="g_renderQuality" value="high"/>
 	<DevCommand line="teleport GameCamera 0 1.6 -6"/>
-	<Variable name="gv_antiAliasing" value="None"/>
+	<Variable name="g_antiAliasing" value="None"/>
 
-	<Variable name="gv_renderPipeline" value="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc"/>
+	<Variable name="g_renderPipeline" value="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc"/>
 	<WaitRenderStable/>
 	<Screenshot file="multisample_off.ppm"/>
 
-	<Variable name="gv_renderPipeline" value="guid:e9aced41bef31e4569a4784613d44a13"/>
+	<Variable name="g_renderPipeline" value="guid:e9aced41bef31e4569a4784613d44a13"/>
 	<WaitRenderStable/>
 	<Screenshot file="multisample_on.ppm"/>
 
 	<ExpectImagesDiffer first="multisample_off.ppm" second="multisample_on.ppm" region="0.05,0.15,0.95,0.75" minDiffering="0.002" maxDiffering="0.25" fullResolution="true"/>
-	<Variable name="gv_renderPipeline" value=""/>
-	<Variable name="gv_antiAliasing" value="TAA"/>
+	<Variable name="g_renderPipeline" value=""/>
+	<Variable name="g_antiAliasing" value="TAA"/>
 	<Pass/>
 </Scenario>

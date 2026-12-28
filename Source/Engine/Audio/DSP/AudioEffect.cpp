@@ -48,11 +48,11 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                const float32 frequency = _parameterList[0];
+                const float32 frequency = _parameters[0];
                 const bool    bOpenLow  = _type == AudioBiquadType::LowPass && frequency >= AudioMath::kFilterOpenHz;
                 const bool    bOpenHigh = _type == AudioBiquadType::HighPass && frequency <= AudioMath::kHighPassOpenHz;
                 _bBypass                = bOpenLow || bOpenHigh;
-                _filter._coefficients   = AudioBiquadCoefficients::make( _type, frequency, _parameterList[1], _parameterList[2], static_cast<float32>( AudioBlockView::kSampleRate ) );
+                _filter._coefficients   = AudioBiquadCoefficients::make( _type, frequency, _parameters[1], _parameters[2], static_cast<float32>( AudioBlockView::kSampleRate ) );
             }
 
         private:
@@ -81,10 +81,10 @@ namespace sw
 
             void process( const AudioBlockView& block ) override
             {
-                const float32 threshold = _parameterList[0];
-                const float32 ratio     = MathUtil::max( 1.0f, _parameterList[1] );
-                const float32 knee      = MathUtil::max( 0.0f, _parameterList[4] );
-                const float32 makeup    = _parameterList[5];
+                const float32 threshold = _parameters[0];
+                const float32 ratio     = MathUtil::max( 1.0f, _parameters[1] );
+                const float32 knee      = MathUtil::max( 0.0f, _parameters[4] );
+                const float32 makeup    = _parameters[5];
                 const float32 slope     = 1.0f / ratio - 1.0f;
                 SW_ASSERT( block._channelCount == _channelCount );
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
@@ -118,8 +118,8 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                _attackCoefficient  = AudioBlockView::computeTimeCoefficient( _parameterList[2] );
-                _releaseCoefficient = AudioBlockView::computeTimeCoefficient( _parameterList[3] );
+                _attackCoefficient  = AudioBlockView::computeTimeCoefficient( _parameters[2] );
+                _releaseCoefficient = AudioBlockView::computeTimeCoefficient( _parameters[3] );
             }
 
         private:
@@ -156,7 +156,7 @@ namespace sw
 
             void process( const AudioBlockView& block ) override
             {
-                const float32 ceiling = AudioMath::dbToLinear( _parameterList[0] );
+                const float32 ceiling = AudioMath::dbToLinear( _parameters[0] );
                 const uint32  window  = _windowLength;
                 SW_ASSERT( block._channelCount == _channelCount );
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
@@ -221,8 +221,8 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                _releaseCoefficient = AudioBlockView::computeTimeCoefficient( _parameterList[1] );
-                const uint32 window = MathUtil::max( 1u, static_cast<uint32>( _parameterList[2] * AudioBlockView::kSamplesPerMillisecond ) );
+                _releaseCoefficient = AudioBlockView::computeTimeCoefficient( _parameters[1] );
+                const uint32 window = MathUtil::max( 1u, static_cast<uint32>( _parameters[2] * AudioBlockView::kSamplesPerMillisecond ) );
                 if ( window != _windowLength || _ringDelay.getCapacity() == 0 )
                 {
                     _windowLength = window;
@@ -389,15 +389,15 @@ namespace sw
             void onParameterChanged() override
             {
                 // Freeverb 의 눈금: 방 크기 0..1 → 피드백 0.7..0.98, 감쇠 0..1 → 0..0.4, wet 은 ×3.
-                _feedback             = _parameterList[0] * kRoomScale + kRoomOffset;
-                _damp                 = _parameterList[1] * kDampScale;
-                const float32 wet     = _parameterList[2] * kWetScale;
-                const float32 width   = _parameterList[4];
+                _feedback             = _parameters[0] * kRoomScale + kRoomOffset;
+                _damp                 = _parameters[1] * kDampScale;
+                const float32 wet     = _parameters[2] * kWetScale;
+                const float32 width   = _parameters[4];
                 _wetMain              = wet * ( width * 0.5f + 0.5f );
                 _wetCross             = wet * ( ( 1.0f - width ) * 0.5f );
-                _dry                  = _parameterList[3];
+                _dry                  = _parameters[3];
                 const uint32 maxSlots = _ringPreDelay.getCapacity();
-                _preDelayLength       = MathUtil::min( maxSlots - 1, static_cast<uint32>( _parameterList[5] * AudioBlockView::kSamplesPerMillisecond ) );
+                _preDelayLength       = MathUtil::min( maxSlots - 1, static_cast<uint32>( _parameters[5] * AudioBlockView::kSamplesPerMillisecond ) );
             }
 
         private:
@@ -459,9 +459,9 @@ namespace sw
             {
                 SW_ASSERT( block._channelCount == _channelCount );
                 const uint32  channelCount = _channelCount;
-                const float32 feedback     = _parameterList[1];
-                const float32 wet          = _parameterList[2];
-                const float32 dry          = _parameterList[3];
+                const float32 feedback     = _parameters[1];
+                const float32 wet          = _parameters[2];
+                const float32 dry          = _parameters[3];
                 // 링은 채널 교차로 늘 가득 차 있다: 끝에서 `지연 프레임 × 채널 수` 번째가 같은 채널의 그만큼 전 값이다(채널마다 읽고 넣어도 간격이 같다).
                 const uint32 delayDistance = _delayFrames * channelCount;
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
@@ -491,8 +491,8 @@ namespace sw
             void onParameterChanged() override
             {
                 const uint32 slotCount = _ringBuffer.getCapacity() / _channelCount;
-                _delayFrames           = MathUtil::clamp( static_cast<uint32>( _parameterList[0] * AudioBlockView::kSamplesPerMillisecond ), 1u, slotCount - 1 );
-                const float32 cutoff   = _parameterList[4];
+                _delayFrames           = MathUtil::clamp( static_cast<uint32>( _parameters[0] * AudioBlockView::kSamplesPerMillisecond ), 1u, slotCount - 1 );
+                const float32 cutoff   = _parameters[4];
                 _dampCoefficient       = cutoff >= AudioMath::kFilterOpenHz ? 0.0f
                                                                             : MathUtil::pow( MathUtil::kEuler, -2.0f * MathUtil::kPi * cutoff / static_cast<float32>( AudioBlockView::kSampleRate ) );
             }
@@ -662,8 +662,8 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                _wet = _parameterList[0];
-                _dry = _parameterList[1];
+                _wet = _parameters[0];
+                _dry = _parameters[1];
             }
 
         private:
@@ -815,14 +815,14 @@ namespace sw
 
     AudioEffect::AudioEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout )
         : _pTypeInfo{ &typeInfo }
-        , _parameterList{}
+        , _parameters{}
         , _channelCount{ AudioChannelLayoutInfo::getChannelCount( layout ) }
         , _layout{ layout }
     {
-        _parameterList.reserve( typeInfo._parameterCount );
+        _parameters.reserve( typeInfo._parameterCount );
         for ( uint32 parameterIndex = 0; parameterIndex < typeInfo._parameterCount; ++parameterIndex )
         {
-            _parameterList.push_back( typeInfo._pParameter[parameterIndex]._defaultValue );
+            _parameters.push_back( typeInfo._pParameter[parameterIndex]._defaultValue );
         }
     }
 
@@ -845,9 +845,9 @@ namespace sw
     {
         const AudioEffectParameterInfo& info    = _pTypeInfo->_pParameter[parameterIndex];
         const float32                   clamped = MathUtil::clamp( value, info._minValue, info._maxValue );
-        if ( _parameterList[parameterIndex] == clamped )
+        if ( _parameters[parameterIndex] == clamped )
             return;
-        _parameterList[parameterIndex] = clamped;
+        _parameters[parameterIndex] = clamped;
         onParameterChanged();
     }
 
@@ -872,7 +872,7 @@ namespace sw
         unique_ptr<AudioEffect> pEffect = pTypeInfo->_pCreate( *pTypeInfo, desc, layout );
         if ( pEffect == nullptr )
             return nullptr;
-        for ( const AudioEffectParameterDef& parameter : desc._parameterList )
+        for ( const AudioEffectParameterDef& parameter : desc._parameters )
         {
             const optional<uint32> parameterIndex = pEffect->findParameterIndex( parameter._name );
             if ( parameterIndex.has_value() == false )

@@ -322,7 +322,7 @@ namespace sw
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
         vector<EconomyPurchaseUse> _purchaseUses{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerItem> _itemList{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
+        vector<LedgerItem> _items{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
         PROPERTY( Min = 0.0 )
         float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고(`EconomyWorkshopAction::Wear`) 한 번의 상한. 0 이면 작업장이 닫혀 보고하지 않는다
     };

@@ -162,7 +162,7 @@ namespace sw
          * @return 꼭짓점이 셋 미만이거나 `shaderslot::kLight2DMaxFreeformEdges` 를 넘으면 오류를 남기고 바꾸지 않은 채 false 입니다.
          */
         [[nodiscard]] bool    setPoints( const vector<float2>& points );
-        const vector<float2>& getPoints() const { return _pointList; }
+        const vector<float2>& getPoints() const { return _points; }
         /** @brief 다각형 밖에서 빛이 0 이 되는 거리(m)와 감쇠 지수입니다. */
         void setFalloff( float32 distance, float32 exponent );
         /** @brief 꼭짓점을 월드 XY 로 옮깁니다. */
@@ -175,7 +175,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Points", Tooltip = "Polygon corners in local XY (3 to 64)", Units = m )
-        vector<float2> _pointList;
+        vector<float2> _points;
         PROPERTY( Category = "Light", DisplayName = "Falloff Distance", Min = 0.0, Tooltip = "Distance outside the polygon at which the light reaches zero", Units = m )
         float32 _falloffDistance{ PointLight2DComponentInternal::kFreeformDefaultFalloff };
         PROPERTY( Category = "Light", DisplayName = "Falloff Exponent", Min = 0.01, Tooltip = "1 fades linearly, larger values fade faster near the edge" )
@@ -254,7 +254,7 @@ namespace sw
     }
 
     FreeformLight2DComponent::FreeformLight2DComponent( GameObject& owner )
-        : Light2DComponent( owner, shaderslot::kLightTypeFreeform2D, false ), _pointList{
+        : Light2DComponent( owner, shaderslot::kLightTypeFreeform2D, false ), _points{
                                                                                   float2{-PointLight2DComponentInternal::kFreeformDefaultHalfSize, -PointLight2DComponentInternal::kFreeformDefaultHalfSize},
                                                                                   float2{ PointLight2DComponentInternal::kFreeformDefaultHalfSize, -PointLight2DComponentInternal::kFreeformDefaultHalfSize},
                                                                                   float2{ PointLight2DComponentInternal::kFreeformDefaultHalfSize,  PointLight2DComponentInternal::kFreeformDefaultHalfSize},
@@ -270,7 +270,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentSetPointsCornersNeeds", "FreeformLight2DComponent::setPoints: %# corners (needs 3 to %#) - the polygon is unchanged", static_cast<uint64>( points.size() ), shaderslot::kLight2DMaxFreeformEdges );
             return false;
         }
-        _pointList = points;
+        _points = points;
         return true;
     }
 
@@ -284,7 +284,7 @@ namespace sw
     {
         outPoints.clear();
         const float4x4 world = getWorldMatrix();
-        for ( const float2& point : _pointList )
+        for ( const float2& point : _points )
         {
             const float3 worldPoint = float3::transform( float3::fromPlanar( point ), world );
             outPoints.push_back( float2{ worldPoint._x, worldPoint._y } );

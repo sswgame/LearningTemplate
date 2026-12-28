@@ -3,9 +3,9 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="rain" _type="NeedsEnvironment">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="key" _value="wet" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

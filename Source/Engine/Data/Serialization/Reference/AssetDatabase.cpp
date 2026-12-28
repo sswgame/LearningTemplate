@@ -1063,10 +1063,10 @@ namespace sw
     AssetIndexLayer AssetDatabase::makeIndexLayer( string_view sourceName ) const
     {
         AssetIndexLayer layer{ string( sourceName ), {}, _redirects };
-        layer._entryList.reserve( _guidToPath.size() );
+        layer._entries.reserve( _guidToPath.size() );
         for ( const auto& [guid, assetID] : _guidToPath )
         {
-            layer._entryList.push_back( AssetIndexEntry{ guid, assetID } );
+            layer._entries.push_back( AssetIndexEntry{ guid, assetID } );
         }
         return layer;
     }

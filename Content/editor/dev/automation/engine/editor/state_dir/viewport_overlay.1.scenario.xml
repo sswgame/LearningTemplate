@@ -2,13 +2,13 @@
 <!--
   에디터 시나리오 묶음 viewportoverlay(1/2) — 씬 뷰 오버레이 바(유니티 씬 뷰 Overlays): 보기 바는 처음에 위쪽 왼편(붙은 쪽 1)이다. 손잡이를 끌어 가운데에 놓으면
   떠 있는 바(0)가 되고 자리가 옮겨지며, 왼쪽 가장자리로 끌면 붙어(3) 세로로 쌓인다. 트랜스폼 바를 접고 도구 바를 숨긴 채 끝낸다(2/2 가 다시 켜서 본다).
-  실행: App.exe -EnableEditor -gv_editorStateDir=<빈 폴더> -scenario=dev/editor/automation/engine/editor/state_dir/viewport_overlay.1.scenario.xml -dx12
+  실행: App.exe -EnableEditor -g_editorStateDir=<빈 폴더> -scenario=dev/editor/automation/engine/editor/state_dir/viewport_overlay.1.scenario.xml -dx12
 -->
 <Scenario name="editor.viewport_overlay.1" fixedDelta="0.0166667" timeoutFrames="400" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
-	<Variable name="gv_editorWatchOverlay" value="view"/>
+	<Variable name="g_editorWatchOverlay" value="view"/>
 	<Expect watch="Editor.OverlayDock" is="Top"/>
 	<Expect watch="Editor.OverlayX" atMost="10"/>
 	<Expect watch="Editor.OverlayY" atMost="10"/>
@@ -22,14 +22,14 @@
 	<EditorDrag mark="overlay.grip.view" dx="-600" dy="0"/>
 	<WaitUntil watch="Editor.OverlayDock" is="Left" timeoutFrames="60"/>
 	<Expect watch="Editor.OverlayVertical" equals="1"/>
-	<Variable name="gv_editorWatchOverlay" value="transform"/>
+	<Variable name="g_editorWatchOverlay" value="transform"/>
 	<EditorWaitStable/>
 	<EditorClick mark="overlay.collapse.transform"/>
 	<WaitUntil watch="Editor.OverlayFlags" equals="11" timeoutFrames="60"/>
 	<DevCommand line="overlay.show tools 0"/>
-	<Variable name="gv_editorWatchOverlay" value="tools"/>
+	<Variable name="g_editorWatchOverlay" value="tools"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.OverlayFlags" equals="0"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

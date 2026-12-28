@@ -330,7 +330,7 @@ namespace sw
     }
 
     JWKSKeyCache::JWKSKeyCache()
-        : _entryList{}
+        : _entries{}
         , _fetchedAt{ 0 }
     {
     }
@@ -373,14 +373,14 @@ namespace sw
         }
         if ( entries.empty() )
             return false;
-        _entryList = std::move( entries );
+        _entries   = std::move( entries );
         _fetchedAt = now;
         return true;
     }
 
     const NetPublicKey* JWKSKeyCache::findKey( string_view keyID ) const
     {
-        const Entry* pEntry = VectorUtil::findBy<&Entry::_keyID>( _entryList, keyID );
+        const Entry* pEntry = VectorUtil::findBy<&Entry::_keyID>( _entries, keyID );
         return pEntry != nullptr ? &pEntry->_publicKey : nullptr;
     }
 } // namespace sw

@@ -98,7 +98,7 @@ SW_TEST_CASE( BugReportTest, ReproCommandPassesTheFolderAsOneWord )
     SW_EXPECT_TRUE( StringUtil::startsWith( repro, "\"Test App.exe\"" ) );
 
     // 셸이 하는 일: 바깥 따옴표 안의 값을 꺼내 `\"` 를 푼다.
-    constexpr string_view kPrefix = "-gv_devConsoleExec=\"";
+    constexpr string_view kPrefix = "-g_devConsoleExec=\"";
     const string_view     text    = repro;
     const size_t          begin   = text.find( kPrefix );
     const size_t          end     = text.rfind( '"' );

@@ -30,7 +30,7 @@ SW_TEST_CASE( SkirmishGameModeTest, AutoPlayRuleOverridesTheScene )
     ContentRuleDef rule;
     rule._id           = hashed_string( "auto_play" );
     rule._defaultValue = 1;
-    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_ruleList" ).push_back( rule );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
     SW_EXPECT_TRUE( pMode->isAutoPlayOn() );
     SW_EXPECT_TRUE( pRules->setRule( hashed_string( "auto_play" ), 0 ) );
     SW_EXPECT_FALSE( pMode->isAutoPlayOn() );

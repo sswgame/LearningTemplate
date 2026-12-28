@@ -165,7 +165,7 @@ namespace sw
     private:
         mutex                                     _mutex;
         uint64                                    _hashes[GPUBreadcrumbs::kMaxName] SW_GUARDED_BY( _mutex ){};
-        fixed_string<GPUBreadcrumbs::kNameLength> _nameArray[GPUBreadcrumbs::kMaxName] SW_GUARDED_BY( _mutex ){};
+        fixed_string<GPUBreadcrumbs::kNameLength> _names[GPUBreadcrumbs::kMaxName] SW_GUARDED_BY( _mutex ){};
         uint32 _count                             SW_GUARDED_BY( _mutex ){ 0 };
         atomic<uint32>                            _lastRecordedID{ 0 };
         atomic<uint32>                            _bLostReported{ 0 };

@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.hub.bomb_mission
 -->
 <Scenario name="game.hub.bomb_mission" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="bombmission"/>
+	<Launch variable="g_firstMinigame" value="bombmission"/>
 	<WaitUntil watch="Minigame.Active" is="bombmission" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="Player" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
 	<Expect watch="Object.Property" target="Bot" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>

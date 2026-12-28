@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/world/nav_links.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.world.nav_links" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:44b826144b13ef341049710ac3239c54"/>
+	<Launch variable="g_firstScene" value="guid:44b826144b13ef341049710ac3239c54"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Nav.PathLength" target="Start" key="Goal" atLeast="6" timeout="5"/>
 

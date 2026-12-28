@@ -299,22 +299,22 @@ namespace sw::editor
                     EditorPanelCollectionSubsystem& panels    = editor::getSubsystem<EditorPanelCollectionSubsystem>();
                     EveryPanelTestState&          testState     = context.getTestState<EveryPanelTestState>();
                     const uint32                  stepIndex = context.getStepIndex();
-                    if ( stepIndex > testState._itemList.size() )
+                    if ( stepIndex > testState._items.size() )
                         return test::TestStep::Done;
                     if ( stepIndex == 0 )
                     {
                         for ( const EditorPanelEntry& entry : panels.getPanels() )
                         {
                             if ( entry._pInstance != nullptr )
-                                testState._itemList.push_back( EveryPanelTestState::Item{ entry._id, entry._title, entry._pInstance->isOpen() } );
+                                testState._items.push_back( EveryPanelTestState::Item{ entry._id, entry._title, entry._pInstance->isOpen() } );
                         }
-                        if ( context.expect( testState._itemList.empty() == false, "no editor panel is registered" ) == false )
+                        if ( context.expect( testState._items.empty() == false, "no editor panel is registered" ) == false )
                             return test::TestStep::Done;
                     }
                     else
                     {
                         // 앞으로 꺼낸 뒤 정지한 화면에 그 창이 그려졌다(지난 프레임에 살아 있고 그린 정점이 있다) — 탭 뒤에 숨거나 바인더가 틀려 다른 ImGui 컨텍스트로 가면 없다.
-                        const EveryPanelTestState::Item& shown   = testState._itemList[stepIndex - 1];
+                        const EveryPanelTestState::Item& shown   = testState._items[stepIndex - 1];
                         const ImGuiWindow*               pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( shown._title.c_str() ).c_str() );
                         const bool                       bDrew   = pWindow != nullptr && pWindow->LastFrameActive >= ImGui::GetFrameCount() - 1 && pWindow->DrawList->VtxBuffer.Size > 0;
                         if ( bDrew == false )
@@ -327,9 +327,9 @@ namespace sw::editor
                         if ( shown._bWasOpen == false )
                             (void)panels.setPanelOpen( shown._id, false ); // 닫히지 않으면(닫기 확인) 다음 테스트가 그 창을 본다 — 빈 상태로 연 패널은 미저장 편집이 없다
                     }
-                    if ( stepIndex == testState._itemList.size() )
+                    if ( stepIndex == testState._items.size() )
                         return test::TestStep::Continue; // 마지막 패널을 닫은 프레임을 그린 뒤 끝낸다
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._itemList[stepIndex]._id );
+                    editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._items[stepIndex]._id );
                     return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                 }
 
@@ -340,7 +340,7 @@ namespace sw::editor
                     string _title;
                     bool   _bWasOpen{ false };
                 };
-                vector<Item> _itemList;
+                vector<Item> _items;
             };
 
             // ------------------------------------------------------------------------------
@@ -434,7 +434,7 @@ namespace sw::editor
                     if ( stepIndex == 0 )
                     {
                         if ( ImGui::GetIO().ConfigDpiScaleFonts == false )
-                            return test::TestStep::Done; // 배율을 직접 정한 실행(gv_editorUiScale)은 모니터를 따르지 않으므로 확인할 것이 없다
+                            return test::TestStep::Done; // 배율을 직접 정한 실행(g_editorUiScale)은 모니터를 따르지 않으므로 확인할 것이 없다
                         testState._baseScale = EditorThemeUtil::getDPIScale();
                         testState._fakeScale = testState._baseScale + 0.5f;
                         testState.installFake( platformIO, &fakeWindowDPIScale );

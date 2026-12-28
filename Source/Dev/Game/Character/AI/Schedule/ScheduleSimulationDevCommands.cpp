@@ -27,7 +27,7 @@ namespace sw
             /**
              * @brief `schedule.trace <npc id | *>`: 살아 있는 일정 시스템마다 그 NPC 의 "왜 여기 있나" 와 오늘 시간표를 답합니다(개발 명령 — 배포본에는 등록되지 않는다).
              * @details 예전에는 테스트용 전역 변수를 일정 시스템이 틱마다 읽었다. 묻는 쪽이 부르는 명령으로 바꿔 런타임 틱에서 개발 분기를 뺐다.
-             *          시작부터 찍으려면 `-gv_devConsoleExec=schedule.trace *`.
+             *          시작부터 찍으려면 `-g_devConsoleExec=schedule.trace *`.
              */
             static DevCommandResult runTrace( const vector<string>& arguments )
             {

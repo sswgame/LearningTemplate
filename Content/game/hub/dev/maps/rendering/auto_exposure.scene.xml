@@ -3,9 +3,9 @@
 	     범위 -5 · 3 EV 는 언리얼 AutoExposureMinBrightness · MaxBrightness 자리다. 어두운 벽에서는 노출이 올라가 있어 밝은 벽이 처음에 하얗게 날아간다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayerList>
+		<_dataLayers>
 			<SceneDataLayerDef _name="Bright" _bInitiallyActive="false" />
-		</_dataLayerList>
+		</_dataLayers>
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">

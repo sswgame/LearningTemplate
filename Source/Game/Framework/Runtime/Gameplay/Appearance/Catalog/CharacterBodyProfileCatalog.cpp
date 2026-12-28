@@ -96,7 +96,7 @@ namespace sw
                 {
                     auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, _source, context );
                     if ( bLayerRead )
-                        _profile._channelList.push_back( layer );
+                        _profile._channels.push_back( layer );
                     return true;
                 }
                 bool readJiggle( const XMLNode& node, ValidationContext& context )

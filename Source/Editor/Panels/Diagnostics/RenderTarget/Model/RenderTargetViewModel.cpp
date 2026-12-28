@@ -212,7 +212,7 @@ namespace sw::editor
         outProbe._channelCount             = RenderTargetReadback::getChannelCount( pSelected->_format, false );
         for ( uint32 channelIndex = 0; channelIndex < 4; ++channelIndex )
         {
-            outProbe._meanings[channelIndex] = ( pDesc != nullptr && channelIndex < pDesc->_channelCount ) ? pDesc->_channelArray[channelIndex]._pMeaning : nullptr;
+            outProbe._meanings[channelIndex] = ( pDesc != nullptr && channelIndex < pDesc->_channelCount ) ? pDesc->_channels[channelIndex]._pMeaning : nullptr;
         }
         if ( pDesc != nullptr )
         {

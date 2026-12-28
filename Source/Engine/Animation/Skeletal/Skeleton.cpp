@@ -65,7 +65,7 @@ namespace sw
     expected<int32> Skeleton::addBone( const hashed_string& name, int32 parentIndex, const BoneTransform& referencePose )
     {
         // 부모가 자식보다 뒤에 있으면 모델 공간을 한 번 훑어서 구할 수 없다. 읽을 때 걸러 낸다.
-        const int32 boneCount = static_cast<int32>( _boneList.size() );
+        const int32 boneCount = static_cast<int32>( _bones.size() );
         if ( parentIndex < constant::invalid_index::kInt32 || boneCount <= parentIndex )
             return unexpected( Error{ ErrorType::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
         // 이름이 본을 찾는 열쇠다(`findBoneIndex` 는 첫 일치). 겹치면 리그 · 클립 트랙 · 소켓이 뒤 본을 찾지 못한다(언리얼 FBX 임포트도 같은 이름 본을 거절한다).
@@ -76,7 +76,7 @@ namespace sw
         bone._name          = name;
         bone._parentIndex   = parentIndex;
         bone._referencePose = referencePose;
-        _boneList.push_back( bone );
+        _bones.push_back( bone );
         _parentIndices.push_back( parentIndex );
         const float4x4 local = referencePose.toMatrix();
         _referenceModels.push_back( parentIndex < 0 ? local : local * _referenceModels[static_cast<uint32>( parentIndex )] );
@@ -121,7 +121,7 @@ namespace sw
 
     optional<uint32> Skeleton::findBoneIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&SkeletonBone::_name, uint32>( _boneList, name );
+        return VectorUtil::findIndexBy<&SkeletonBone::_name, uint32>( _bones, name );
     }
 
     bool Skeleton::hasAncestor( uint32 boneIndex, uint32 ancestorIndex ) const
@@ -139,7 +139,7 @@ namespace sw
 
     void Skeleton::clear()
     {
-        _boneList.clear();
+        _bones.clear();
         _parentIndices.clear();
         _referenceModels.clear();
         _hierarchyHashes.clear();
@@ -223,9 +223,9 @@ namespace sw
             SW_LOG_ERROR_ID( "Skeleton.VariantOverrideUnknownBone", "Skeleton variant '%#': bone override names unknown bone '%#'", sourceLabel, boneOverride._bone.c_str() );
             return false;
         }
-        _clipRules.resize( _boneList.size() );
+        _clipRules.resize( _bones.size() );
         SkeletonClipRule& rule = _clipRules[*boneIndex];
-        BoneTransform&    pose = _boneList[*boneIndex]._referencePose;
+        BoneTransform&    pose = _bones[*boneIndex]._referencePose;
         // 변형의 변형이면 클립의 기준은 맨 위 스켈레톤 그대로이고 나머지 차이가 쌓인다.
         if ( rule._bActive == SW_FALSE )
             rule._sourceTranslation = pose._translation;
@@ -293,7 +293,7 @@ namespace sw
         }
         // 더한 본은 규칙이 없다 — 클립에 없는 본이고 있어도 그대로 재생한다.
         if ( _clipRules.empty() == false )
-            _clipRules.resize( _boneList.size() );
+            _clipRules.resize( _bones.size() );
         for ( const SkeletonSocket& socket : variant._sockets )
         {
             bValid = addSocket( socket, sourceLabel ) && bValid;
@@ -373,13 +373,13 @@ namespace sw
 
     bool Skeleton::rebuildFromLoaded( string_view sourceLabel )
     {
-        if ( _boneList.empty() )
+        if ( _bones.empty() )
         {
-            SW_LOG_ERROR_ID( "Skeleton.SkeletonListBoneMustNot", "Skeleton '%#': _boneList must not be empty", sourceLabel );
+            SW_LOG_ERROR_ID( "Skeleton.SkeletonListBoneMustNot", "Skeleton '%#': _bones must not be empty", sourceLabel );
             return false;
         }
         // 부모가 자식보다 뒤에 있으면 모델 공간을 한 번 훑어서 구할 수 없다. `addBone` 이 거르므로 그 길로 다시 쌓는다.
-        const vector<SkeletonBone>         loadedBones       = std::move( _boneList );
+        const vector<SkeletonBone>         loadedBones       = std::move( _bones );
         const vector<SkeletonAttachment>   loadedAttachments = std::move( _attachments );
         const vector<SkeletonSocket>       loadedSockets     = std::move( _sockets );
         const vector<SkeletonVariantState> loadedStates      = std::move( _variantStates );
@@ -408,7 +408,7 @@ namespace sw
         if ( loadedStates.empty() )
             return true;
         const SkeletonVariantState& state       = loadedStates.front();
-        const bool                  bStateValid = loadedStates.size() == 1 && ( state._clipRules.empty() || state._clipRules.size() == _boneList.size() );
+        const bool                  bStateValid = loadedStates.size() == 1 && ( state._clipRules.empty() || state._clipRules.size() == _bones.size() );
         if ( bStateValid == false )
         {
             SW_LOG_ERROR_ID( "Skeleton.VariantStateInvalid", "Skeleton '%#': _variantStates must be one entry with a clip rule per bone", sourceLabel );

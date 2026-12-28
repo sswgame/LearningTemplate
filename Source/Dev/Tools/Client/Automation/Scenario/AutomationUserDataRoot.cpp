@@ -26,11 +26,11 @@
 namespace sw
 {
     /**
-     * @brief `-gv_automationAllowOutsideUserData=true`: 자동화 실행(`-unattended` · `-scenario`)이 자동화 폴더 밖의 사용자 데이터 뿌리와 사람의 상태 폴더를 쓴다
+     * @brief `-g_automationAllowOutsideUserData=true`: 자동화 실행(`-unattended` · `-scenario`)이 자동화 폴더 밖의 사용자 데이터 뿌리와 사람의 상태 폴더를 쓴다
      *        (환경 변수가 없으면 사람의 OS 사용자 폴더 그대로).
      * @details 기본은 거짓 — 자동화가 사람의 세이브 · 장치 키 · 에디터 상태를 바꾸거나 다른 실행과 한 폴더를 다투지 않게 한다(`AutomationUserDataRoot`). 일부러 실제 세이브로 재현할 때만 켠다.
      */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_automationAllowOutsideUserData, false,
+    SW_TEST_GLOBAL_VARIABLE( bool, g_automationAllowOutsideUserData, false,
                              "자동화 실행이 자동화 폴더(Automation) 밖의 사용자 데이터 폴더와 사람의 상태 폴더를 쓰게 둡니다 (사람의 실제 세이브로 재현할 때만)" );
 
     namespace
@@ -45,12 +45,12 @@ namespace sw
             };
             /**
              * @brief 실행마다 따로 써야 하는 상태 자리를 가리키는 전역 변수입니다 — 값을 주면 자동 자리(사용자 데이터 뿌리 · 프로세스별 폴더) 대신 그 자리를 읽고 쓴다.
-             * @details `gv_editorStateDir`(에디터 상태 폴더, `EditorPaths`), `gv_userSettingsFile`(사용자 설정 파일, `DevToolsHostSubsystem`). 산출물 경로(`gv_screenshot` · 트레이스 · 보고)는
+             * @details `g_editorStateDir`(에디터 상태 폴더, `EditorPaths`), `g_userSettingsFile`(사용자 설정 파일, `DevToolsHostSubsystem`). 산출물 경로(`g_screenshot` · 트레이스 · 보고)는
              *          쓰기만 하고 다음 실행이 읽지 않아 여기 넣지 않는다. 새 상태 자리 변수를 만들면 여기에 더한다.
              */
             static constexpr StateVariable kStateVariables[] = {
-                {  SW_GLOBAL_VARIABLE_NAME( gv_editorStateDir ),   &gv_editorStateDir},
-                {SW_GLOBAL_VARIABLE_NAME( gv_userSettingsFile ), &gv_userSettingsFile},
+                {  SW_GLOBAL_VARIABLE_NAME( g_editorStateDir ),   &g_editorStateDir},
+                {SW_GLOBAL_VARIABLE_NAME( g_userSettingsFile ), &g_userSettingsFile},
             };
 
             /** @brief 감시 값 `UserData.Isolated` — 사용자 데이터 뿌리가 자동화 폴더 아래면 1, 아니면 0 입니다. */
@@ -109,7 +109,7 @@ namespace sw
             bUnder                                 = target.has_value() && target->isUnder( *basePath, RootInclusion::ExcludeRoot );
         }
         if ( bUnder == false )
-            return unexpected( Error{ ErrorType::Unsupported, "an automated run keeps user data under Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
+            return unexpected( Error{ ErrorType::Unsupported, "an automated run keeps user data under Automation (pass -g_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
         return {};
     }
 
@@ -146,7 +146,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax1024> detail;
                 detail.appendFormat( "%#=%#", name, path );
-                return unexpected( Error{ ErrorType::Unsupported, "an automated run may not point a state variable at the person's folder (pass -gv_automationAllowOutsideUserData=true on purpose)",
+                return unexpected( Error{ ErrorType::Unsupported, "an automated run may not point a state variable at the person's folder (pass -g_automationAllowOutsideUserData=true on purpose)",
                                           detail.view() } );
             }
         }
@@ -194,7 +194,7 @@ namespace sw
 
     bool AutomationUserDataRoot::isOutsideAllowed()
     {
-        return gv_automationAllowOutsideUserData;
+        return g_automationAllowOutsideUserData;
     }
 
     UserDataFolderStat UserDataFolderStat::take( const AbsolutePath& folder )

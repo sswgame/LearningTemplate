@@ -277,7 +277,7 @@ namespace sw
         }
 
         // 번짐 상태는 해석의 피부 층마다 하나 — 층 목록이 바뀌면 새로 시작한다.
-        const vector<ResolvedSkinLayer>& layers = appearance.getResolvedAppearance()._skinLayerList;
+        const vector<ResolvedSkinLayer>& layers = appearance.getResolvedAppearance()._skinLayers;
         _smears.assign( layers.size(), SkinLayerSmearState{} );
         _smearResistances.clear();
         for ( size_t index = 0; index < layers.size(); ++index )

@@ -70,7 +70,7 @@ namespace sw
         PROPERTY()
         hashed_string _alias{};
         PROPERTY( Name = "groups" )
-        vector<hashed_string> _groupList{}; ///< 별칭 묶음(`groups="cloth,metal"`)
+        vector<hashed_string> _groups{}; ///< 별칭 묶음(`groups="cloth,metal"`)
         /** @brief 염색(`DyeChannel` 드라이브)이 이 구간을 건너뛰는지입니다(`dyeable="false"` — 버클 · 금속 장식). */
         PROPERTY( Name = "dyeable" )
         bool _bDyeable{ true };
@@ -107,7 +107,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Name = "value" )
-        vector<float32> _valueList{};
+        vector<float32> _values{};
     };
 
     /**

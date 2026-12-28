@@ -192,7 +192,7 @@ namespace sw
         AbilitySystemComponent* const pAbility = findAbilitySystem();
         if ( pStats == nullptr || pAbility == nullptr )
             return;
-        for ( const GrowthLinkDef& link : _linkList )
+        for ( const GrowthLinkDef& link : _links )
         {
             if ( link._statID == _linkRecord )
                 continue; // 자기 기록은 연계가 아니다
@@ -293,7 +293,7 @@ namespace sw
             points += current->getSpentPoints();
             const SkillTreeDef* const pTree    = current->getTree();
             bool                      bLowered = false;
-            for ( const SkillDef& skill : pTree->_skillList )
+            for ( const SkillDef& skill : pTree->_skills )
             {
                 const SkillRank* const pTarget = VectorUtil::findBy<&SkillRank::_id>( pPreset->_ranks, skill._id );
                 const int32            rank    = pTarget != nullptr ? pTarget->_rank : 0;
@@ -593,7 +593,7 @@ namespace sw
             const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
             if ( pTree == nullptr )
                 continue;
-            for ( const SkillDef& skill : pTree->_skillList )
+            for ( const SkillDef& skill : pTree->_skills )
             {
                 const bool bDropped = VectorUtil::contains( inoutGrantedList, skill._id ) && VectorUtil::containsBy<&SkillRank::_id>( ranks, skill._id ) == false;
                 if ( bDropped == false )

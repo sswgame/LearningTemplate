@@ -152,7 +152,7 @@ namespace sw
         hashed_string            _name{};
         vector<hashed_string>    _inputs{};  ///< 입력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
         vector<hashed_string>    _outputs{}; ///< 출력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
-        vector<GimmickParamInfo> _paramList{};
+        vector<GimmickParamInfo> _params{};
         InitializeFunction       _pInitialize{ nullptr }; ///< 처음 상태를 매개변수로 채운다. 매개변수가 틀렸으면 `_pError` 에 이유를 적고 false 를 반환한다
         StepFunction             _pStep{ nullptr };
         /**

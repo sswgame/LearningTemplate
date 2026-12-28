@@ -283,7 +283,7 @@ namespace sw
         /** @brief 위 생성자들이 부르는 몸통입니다. @p bRequireName 은 순서를 고른 목록이면 true 다. */
         RegistrationList( const utf8* pNames, RegistrationOrder order, bool bRequireName, TextCase nameCase, const ReleaseFunction& onRelease )
             : RegistrationListBase( pNames )
-            , _itemList{}
+            , _items{}
             , _keys{}
             , _keptItems{}
             , _keptKeys{}
@@ -379,17 +379,17 @@ namespace sw
         /** @brief 목록의 순서(`_order`)대로 제자리에 넣고 이름 색인에 적습니다. 새로 올리기와 그림자 되돌리기가 함께 쓴다. */
         void insertInOrder( T* pItem, internal::RegistrationEntryKey key )
         {
-            size_t insertIndex = _itemList.size();
+            size_t insertIndex = _items.size();
             if ( _order == RegistrationOrder::ByOrderThenName )
             {
                 insertIndex = 0;
-                while ( insertIndex < _itemList.size() && isBefore( _keys[insertIndex], key ) )
+                while ( insertIndex < _items.size() && isBefore( _keys[insertIndex], key ) )
                 {
                     ++insertIndex;
                 }
             }
             keepStorageBeforeGrowth();
-            _itemList.insert( _itemList.begin() + static_cast<ptrdiff_t>( insertIndex ), pItem );
+            _items.insert( _items.begin() + static_cast<ptrdiff_t>( insertIndex ), pItem );
             _keys.insert( _keys.begin() + static_cast<ptrdiff_t>( insertIndex ), std::move( key ) );
             indexName( _keys[insertIndex]._name, pItem );
         }
@@ -459,7 +459,7 @@ namespace sw
             }
             const size_t index = *foundIndex;
             const string name  = _keys[index]._name;
-            VectorUtil::removeAt( _itemList, index );
+            VectorUtil::removeAt( _items, index );
             VectorUtil::removeAt( _keys, index );
             if ( name.empty() == false )
                 (void)_nameToItem.erase( name ); // 이름은 목록 안에서 하나라 이 줄이 그 항목이다
@@ -490,7 +490,7 @@ namespace sw
         {
             _subscriptions.detachAll();
             _ownedList      = vector<internal::RegistrationOwnedItem>{};
-            _itemList       = vector<T*>{};
+            _items          = vector<T*>{};
             _keys           = vector<EntryKey>{};
             _keptItems      = vector<T*>{};
             _keptKeys       = vector<EntryKey>{};
@@ -515,16 +515,16 @@ namespace sw
          */
         void keepStorageBeforeGrowth()
         {
-            const bool bGrowsNext   = _itemList.empty() == false && _itemList.size() == _itemList.capacity();
+            const bool bGrowsNext   = _items.empty() == false && _items.size() == _items.capacity();
             const bool bKeepsBefore = isStorageKeptOnGrowth() && _keptItems.capacity() == 0; // 기준선 뒤이고 아직 보관한 것이 없다
             if ( bGrowsNext == false || bKeepsBefore == false )
                 return;
-            _keptItems.swap( _itemList );
+            _keptItems.swap( _items );
             _keptKeys.swap( _keys );
             const size_t grownCapacity = _keptItems.size() * 2;
-            _itemList.reserve( grownCapacity );
+            _items.reserve( grownCapacity );
             _keys.reserve( grownCapacity );
-            _itemList.assign( _keptItems.begin(), _keptItems.end() );
+            _items.assign( _keptItems.begin(), _keptItems.end() );
             _keys.assign( _keptKeys.begin(), _keptKeys.end() );
             // 이름 색인도 같은 때 보관한다. 목록 저장소와 함께 처음 블록으로 돌아가야 종료 보고에 남지 않는다.
             _keptNameToItem = std::move( _nameToItem );
@@ -549,7 +549,7 @@ namespace sw
             if ( _keptItems.capacity() == 0 )
                 return;
             size_t keptIndex = 0;
-            for ( size_t index = 0; index < _itemList.size(); ++index )
+            for ( size_t index = 0; index < _items.size(); ++index )
             {
                 while ( keptIndex < _keptItems.size() && isSameEntry( keptIndex, index ) == false )
                 {
@@ -562,7 +562,7 @@ namespace sw
 
             size_t writeIndex = 0;
             keptIndex         = 0;
-            for ( size_t index = 0; index < _itemList.size(); ++index )
+            for ( size_t index = 0; index < _items.size(); ++index )
             {
                 while ( isSameEntry( keptIndex, index ) == false )
                 {
@@ -583,7 +583,7 @@ namespace sw
             }
             _keptItems.erase( _keptItems.begin() + static_cast<ptrdiff_t>( writeIndex ), _keptItems.end() );
             _keptKeys.erase( _keptKeys.begin() + static_cast<ptrdiff_t>( writeIndex ), _keptKeys.end() );
-            _itemList.swap( _keptItems );
+            _items.swap( _keptItems );
             _keys.swap( _keptKeys );
             _keptItems      = vector<T*>{};
             _keptKeys       = vector<EntryKey>{};
@@ -602,7 +602,7 @@ namespace sw
         bool isSameEntry( size_t keptIndex, size_t index ) const
         {
             const EntryKey& keptKey = _keptKeys[keptIndex];
-            return _keptItems[keptIndex] == _itemList[index] && keptKey._order == _keys[index]._order && keptKey._name == _keys[index]._name;
+            return _keptItems[keptIndex] == _items[index] && keptKey._order == _keys[index]._order && keptKey._name == _keys[index]._name;
         }
 
         /**
@@ -612,9 +612,9 @@ namespace sw
          */
         void releaseEmptyStorage()
         {
-            if ( _itemList.empty() )
+            if ( _items.empty() )
             {
-                _itemList.shrink_to_fit();
+                _items.shrink_to_fit();
                 _keys.shrink_to_fit();
                 _nameToItem = NameIndex{};
             }
@@ -642,11 +642,11 @@ namespace sw
         }
 
         /** @brief 올라 있는 항목 수입니다. */
-        uint32 getCount() const override { return static_cast<uint32>( _itemList.size() ); }
+        uint32 getCount() const override { return static_cast<uint32>( _items.size() ); }
         /** @brief 순서대로 index 번째 항목입니다. */
-        T* getAt( uint32 index ) const { return _itemList[index]; }
+        T* getAt( uint32 index ) const { return _items[index]; }
         /** @brief 순서의 마지막 항목입니다(없으면 nullptr). 나중에 오른 것이 이기는 표가 쓴다. */
-        T* findLast() const { return _itemList.empty() ? nullptr : _itemList.back(); }
+        T* findLast() const { return _items.empty() ? nullptr : _items.back(); }
         /** @brief index 번째 항목을 올릴 때 복사한 이름입니다(없으면 빈 글). */
         const string& getNameAt( uint32 index ) const override { return _keys[index]._name; }
         /** @brief 올라 있는 이름을 순서대로 @p outNames 뒤에 붙입니다. 원소는 `string_view` 로 만드는 이름 형식이다(`string` · `hashed_string`). */
@@ -668,7 +668,7 @@ namespace sw
             return joined;
         }
         /** @brief 항목 전부(순서대로)입니다. 소유하지 않습니다. */
-        const vector<T*>& getItems() const { return _itemList; }
+        const vector<T*>& getItems() const { return _items; }
         /**
          * @brief 목록이 바뀔 때마다(올리기 · 덮기 · 빼기 · 비우기) 오르는 번호입니다. 목록에서 만든 값을 들고 있는 쪽이 앞에 본 번호와 비교해 다시 만들 때를 안다.
          * @details 바뀜을 전역 신호로 알리지 않는다 — 알림은 등록자의 정적 초기화 · 모듈 언로드 중에 불려 받는 쪽이 아직(또는 이미) 없을 수 있다. 번호는 받는 쪽이 자기 때에 본다
@@ -683,17 +683,17 @@ namespace sw
         uint32 getRemovalGeneration() const { return _removalGeneration.load( std::memory_order_acquire ); }
 
     private:
-        [[nodiscard]] optional<size_t> findIndex( const T* pItem ) const { return VectorUtil::findIndex( _itemList, pItem ); }
+        [[nodiscard]] optional<size_t> findIndex( const T* pItem ) const { return VectorUtil::findIndex( _items, pItem ); }
 
         /** @brief 같은 이름의 올라 있는 항목을 @p pItem 으로 바꿉니다(제자리). 바뀐 옛 항목은 그림자로 보관합니다(`addOverride`). */
         void replaceByName( T* pItem, string_view name, int32 order )
         {
-            for ( size_t index = 0; index < _itemList.size(); ++index )
+            for ( size_t index = 0; index < _items.size(); ++index )
             {
                 if ( StringUtil::equals( string_view{ _keys[index]._name }, name, _nameCase ) == false )
                     continue;
-                _shadows.push_back( ShadowEntry{ _itemList[index], _keys[index] } );
-                _itemList[index]    = pItem;
+                _shadows.push_back( ShadowEntry{ _items[index], _keys[index] } );
+                _items[index]       = pItem;
                 _keys[index]._order = order;
                 indexName( _keys[index]._name, pItem );
                 return;
@@ -710,7 +710,7 @@ namespace sw
         {
             if ( name.empty() )
                 return;
-            _nameToItem.reserve( _itemList.capacity() );
+            _nameToItem.reserve( _items.capacity() );
             (void)_nameToItem.insert_or_assign( string( name ), pItem );
         }
 
@@ -750,7 +750,7 @@ namespace sw
         using EntryKey    = internal::RegistrationEntryKey;
         using ShadowEntry = internal::RegistrationShadowEntry<T>;
 
-        vector<T*>                              _itemList;          ///< 항목(순서대로). 훑기(`getItems`)가 포인터만 이어 읽도록 이름 · 정렬 값과 따로 둔다
+        vector<T*>                              _items;             ///< 항목(순서대로). 훑기(`getItems`)가 포인터만 이어 읽도록 이름 · 정렬 값과 따로 둔다
         vector<EntryKey>                        _keys;              ///< 항목마다 올릴 때 복사한 이름 · 정렬 값(같은 인덱스)
         vector<T*>                              _keptItems;         ///< 키우기 전 저장소(`keepStorageBeforeGrowth`). 보관 중이 아니면 비고 용량도 없다
         vector<EntryKey>                        _keptKeys;          ///< 키우기 전 저장소의 이름 · 정렬 값

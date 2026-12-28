@@ -614,8 +614,8 @@ namespace sw
     InstanceCustomData MeshComponent::getInstanceCustomData() const
     {
         InstanceCustomData data{};
-        data._valueArray[0] = _customData0;
-        data._valueArray[1] = _customData1;
+        data._values[0] = _customData0;
+        data._values[1] = _customData1;
         return data;
     }
 

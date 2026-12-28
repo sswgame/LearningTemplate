@@ -581,7 +581,7 @@ namespace sw
         bOutSame = true;
         for ( const TradeSide& side : snapshot._sides )
         {
-            for ( const LedgerItem& offered : side._itemList )
+            for ( const LedgerItem& offered : side._items )
             {
                 LedgerItemState current;
                 if ( LedgerStore::readItem( attempt, offered._assetID, current ) != ServiceStoreResult::Ok )
@@ -594,7 +594,7 @@ namespace sw
 
     TradeServiceResult TradeStoreLogic::fillOfferedItems( ServiceCommitAttempt& attempt, TradeSide& inoutSide )
     {
-        inoutSide._itemList.clear();
+        inoutSide._items.clear();
         for ( const LedgerAssetAmount& leg : inoutSide._legs )
         {
             if ( leg._assetID.getType() != LedgerAssetType::ItemInstance )
@@ -611,7 +611,7 @@ namespace sw
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( read == ServiceStoreResult::NotFound || item._state.isTransferable() == false )
                 return TradeResult::NotTradable;
-            inoutSide._itemList.push_back( std::move( item ) );
+            inoutSide._items.push_back( std::move( item ) );
         }
         return TradeResult::Ok;
     }

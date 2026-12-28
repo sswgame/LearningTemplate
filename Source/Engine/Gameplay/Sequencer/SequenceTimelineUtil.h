@@ -120,11 +120,11 @@ namespace sw
      */
     struct SW_API SequenceRestoreEntry
     {
-        float64                _valueArray[kSequenceMaxChannelCount]; ///< 키 트랙: 채널 순서의 값(`SequenceTimelineUtil::readTrackValues`). 프로퍼티 트랙의 int64 · float64 값을 반올림 없이 되돌리려고 float64 다
-        uint32                 _sourceIndex;                          ///< 항목 또는 키 트랙 번호
-        uint8                  _bFromTrack : 1;                       ///< 참이면 키 트랙, 거짓이면 항목
-        uint8                  _bActive    : 1;                       ///< 항목: 재생 전 활성 상태
-        uint8                  _bUnset     : 1;                       ///< 키 트랙: 재생 전에 덮어쓰지 않던 값(머티리얼 · 이펙트 파라미터)
+        float64                _values[kSequenceMaxChannelCount]; ///< 키 트랙: 채널 순서의 값(`SequenceTimelineUtil::readTrackValues`). 프로퍼티 트랙의 int64 · float64 값을 반올림 없이 되돌리려고 float64 다
+        uint32                 _sourceIndex;                      ///< 항목 또는 키 트랙 번호
+        uint8                  _bFromTrack : 1;                   ///< 참이면 키 트랙, 거짓이면 항목
+        uint8                  _bActive    : 1;                   ///< 항목: 재생 전 활성 상태
+        uint8                  _bUnset     : 1;                   ///< 키 트랙: 재생 전에 덮어쓰지 않던 값(머티리얼 · 이펙트 파라미터)
         [[maybe_unused]] uint8 _reserved   : 5;
 
         SequenceRestoreEntry();

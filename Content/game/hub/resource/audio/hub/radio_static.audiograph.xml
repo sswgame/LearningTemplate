@@ -7,17 +7,17 @@
 			<_inputs>
 				<item>Source</item>
 			</_inputs>
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="frequencyHz" _value="1800" />
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 		<AudioGraphNodeDef _name="Level" _type="Gain">
 			<_inputs>
 				<item>Band</item>
 			</_inputs>
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="volumeDb" _value="-18" />
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 	</_nodes>
 </AudioGraphDef>

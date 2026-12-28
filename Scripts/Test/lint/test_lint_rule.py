@@ -61,10 +61,10 @@ class LintRuleTest(unittest.TestCase):
             root = Path(folder)
             (root / "a.h").write_text("bad // bad\n#define bad\n", encoding="utf-8")
             (root / "b.h").write_text("good\n", encoding="utf-8")
-            map_rule = {rule.id: rule for rule in (WordRule(root), LongRule(root))}
+            rule_map = {rule.id: rule for rule in (WordRule(root), LongRule(root))}
             scope = LintScope(("a.h", "b.h", "c.txt"), (), True)
-            with mock.patch.object(lint_rule, "find_rules", return_value=map_rule), mock.patch.object(lint_rule, "read_text", wraps=lint_rule.read_text) as read:
-                found, _ = inspect_files(root, {map_rule["word"]: scope, map_rule["long"]: LintScope(("b.h",), (), False)})
+            with mock.patch.object(lint_rule, "find_rules", return_value=rule_map), mock.patch.object(lint_rule, "read_text", wraps=lint_rule.read_text) as read:
+                found, _ = inspect_files(root, {rule_map["word"]: scope, rule_map["long"]: LintScope(("b.h",), (), False)})
         self.assertEqual(found, {"word": {"a.h": 1}, "long": {}})   # 주석 · 전처리 줄의 낱말은 세지 않는다
         self.assertEqual(sorted(Path(call.args[0]).name for call in read.call_args_list), ["a.h", "b.h"])
 
@@ -127,8 +127,8 @@ class LintRuleTest(unittest.TestCase):
             self.assertEqual(remember(hook_scope, "새 판"), ["새 판"])
 
     def test_discovered_rules_own_every_table(self) -> None:
-        map_rule = find_rules(PROJECT_ROOT)
-        self.assertGreater(len(map_rule), 0)
+        rule_map = find_rules(PROJECT_ROOT)
+        self.assertGreater(len(rule_map), 0)
         self.assertEqual(find_orphan_tables(PROJECT_ROOT), [])
 
     def test_rule_modules_are_read_by_type_not_by_text(self) -> None:
@@ -156,20 +156,20 @@ class LintRuleTest(unittest.TestCase):
 
     def test_shared_module_part_used_by_one_rule_widens_one_rule(self) -> None:
         """여러 규칙이 import 하는 모듈에서 한 규칙만 쓰는 정의를 고치면 그 규칙이 저장소 전체를 보고, 함께 쓰는 정의면 아무도 넓히지 않는다."""
-        map_rule = find_rules(PROJECT_ROOT)
-        for path, name, list_expected in (("Scripts/common/cpp_text.py", "find_function_spans", ["code-patterns"]), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
+        rule_map = find_rules(PROJECT_ROOT)
+        for path, name, expected_list in (("Scripts/common/cpp_text.py", "find_function_spans", ["code-patterns"]), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
                                           ("Scripts/common/content_layout.py", "find_scenario_uses", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["assets"]),
                                           ("Scripts/common/cpp_text.py", "strip_comments_and_strings", [])):
             with self.subTest(path=path, name=name), mock.patch.object(lint_rule, "find_changed_definitions", return_value=frozenset({name})):
                 self.assertIn((path, name), lint_rule.count_definition_users())
-                self.assertEqual([rule.id for rule in map_rule.values() if rule.touches_own_code(LintScope((path,), (), False))], list_expected)
+                self.assertEqual([rule.id for rule in rule_map.values() if rule.touches_own_code(LintScope((path,), (), False))], expected_list)
 
     def test_changed_definitions_ignore_comments(self) -> None:
         old = "from common import cpp_text\nLIMIT = 1\ndef _inner() -> int:\n    return LIMIT\ndef outer() -> int:\n    return _inner() + cpp_text.strip_code(1)\nprint(LIMIT)\n"
         definitions = lint_rule.read_definitions("common.probe", old)
-        self.assertEqual(definitions["_inner"].set_reference, {("common.probe", "LIMIT"), ("common.probe", "int")})
-        self.assertEqual(definitions["outer"].set_reference, {("common.probe", "_inner"), ("common.probe", "int"), ("common.probe", "cpp_text"), ("common.cpp_text", "strip_code")})
-        self.assertIn(("common.probe", "LIMIT"), definitions[""].set_reference)
+        self.assertEqual(definitions["_inner"].reference_set, {("common.probe", "LIMIT"), ("common.probe", "int")})
+        self.assertEqual(definitions["outer"].reference_set, {("common.probe", "_inner"), ("common.probe", "int"), ("common.probe", "cpp_text"), ("common.cpp_text", "strip_code")})
+        self.assertIn(("common.probe", "LIMIT"), definitions[""].reference_set)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "Scripts" / "common" / "probe.py"
             path.parent.mkdir(parents=True)
@@ -237,22 +237,22 @@ class OutsideReadRule(LintRule):
 
 
 class FactsReadRule(LintRule):
-    """요약 대신 @p list_want 의 사실을 읽는다."""
+    """요약 대신 @p wants 의 사실을 읽는다."""
     id, group, blocks, why_not_type = "facts-read", "모양", "x", "y"
-    list_want: tuple[str, ...] = ()
+    wants: tuple[str, ...] = ()
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        open_facts(self.root, self.id, [], ["Source/a.h", "docs/other.md"], lambda _, text: text, want=self.list_want)
+        open_facts(self.root, self.id, [], ["Source/a.h", "docs/other.md"], lambda _, text: text, want=self.wants)
         return []
 
 
 class FactsFoldRule(LintRule):
-    """@p list_file 의 사실을 요약으로만 읽는다."""
+    """@p file_list 의 사실을 요약으로만 읽는다."""
     id, group, blocks, why_not_type = "facts-fold", "모양", "x", "y"
-    list_file: tuple[str, ...] = ()
+    file_list: tuple[str, ...] = ()
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        open_facts(self.root, self.id, [], self.list_file, lambda _, text: text.split(), contribute=lambda _, list_word: list_word)
+        open_facts(self.root, self.id, [], self.file_list, lambda _, text: text.split(), contribute=lambda _, word_list: word_list)
         return []
 
 
@@ -278,9 +278,9 @@ class BlobReadsTest(unittest.TestCase):
             rule = OutsideReadRule(root)
             rule.evaluate(LintScope(("Source/a.h",), (), False), {})   # 앞선 커밋 훅이 남긴 기억
             with mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), mock.patch.object(lint, "list_probe_files", return_value=["Source/a.h"]):
-                list_problem = find_read_bound_problems(root)
-        self.assertEqual(len(list_problem), 1, list_problem)
-        self.assertIn("docs/other.md", list_problem[0])
+                problem_list = find_read_bound_problems(root)
+        self.assertEqual(len(problem_list), 1, problem_list)
+        self.assertIn("docs/other.md", problem_list[0])
 
     def test_facts_rows_are_bounded(self) -> None:
         """사실 저장은 `open` 을 거치지 않으니 읽은 줄을 센다. 스테이지 파일(이나 그 짝) 하나까지다."""
@@ -290,25 +290,25 @@ class BlobReadsTest(unittest.TestCase):
             for name in ("Source/a.h", "docs/other.md"):
                 write_fixture_file(root / name, "1\n")
             rule = FactsReadRule(root)
-            for list_want, count in ((("Source/a.h",), 0), (("Source/a.h", "docs/other.md"), 1)):
-                rule.list_want = list_want
+            for wants, count in ((("Source/a.h",), 0), (("Source/a.h", "docs/other.md"), 1)):
+                rule.wants = wants
                 with mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), mock.patch.object(lint, "list_probe_files", return_value=["Source/a.h"]):
-                    list_problem = find_read_bound_problems(root)
-                self.assertEqual(len(list_problem), count, list_problem)
-        self.assertIn("2 줄", list_problem[0])
+                    problem_list = find_read_bound_problems(root)
+                self.assertEqual(len(problem_list), count, problem_list)
+        self.assertIn("2 줄", problem_list[0])
 
     def test_warm_up_waits_for_another_writer(self) -> None:
         """데우기의 쓰기가 다른 프로세스의 쓰기에 밀려 건너뛰면 탐침이 같은 차이의 사실 줄을 다시 읽어 한도에 걸린다. 줄을 서서 쓴다."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             run_fixture_git(root, "init", "-q")
-            list_file = ("Source/a.h", "docs/other.md", "docs/more.md")
-            for name in list_file:
+            file_list = ("Source/a.h", "docs/other.md", "docs/more.md")
+            for name in file_list:
                 write_fixture_file(root / name, "1\n")
             rule = FactsFoldRule(root)
-            rule.list_file = list_file[:1]
-            rule.evaluate(LintScope(list_file[:1], (), False), {})   # 앞선 실행이 남긴 트리 줄
-            rule.list_file = list_file                              # 그 뒤 파일 둘이 늘었다
+            rule.file_list = file_list[:1]
+            rule.evaluate(LintScope(file_list[:1], (), False), {})   # 앞선 실행이 남긴 트리 줄
+            rule.file_list = file_list                              # 그 뒤 파일 둘이 늘었다
             facts_path, = (root / CACHE_FOLDER / rule.id).glob(f"*/{FACTS_FILE}")
             original_run_write = FactsStore._run_write
             with contextlib.closing(sqlite3.connect(facts_path, isolation_level=None)) as writer:
@@ -321,8 +321,8 @@ class BlobReadsTest(unittest.TestCase):
 
                 with mock.patch.object(FactsStore, "_run_write", run_write), mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), \
                         mock.patch.object(lint, "list_probe_files", return_value=["Source/a.h"]):
-                    list_problem = find_read_bound_problems(root)
-        self.assertEqual(list_problem, [])
+                    problem_list = find_read_bound_problems(root)
+        self.assertEqual(problem_list, [])
 
 
 # ------------------------------------------------------------------------------
@@ -354,9 +354,9 @@ class HeadTest(unittest.TestCase):
 
     def test_every_lint_table_in_repo_has_the_head(self) -> None:
         root = get_project_root()
-        list_table = sorted((root / TABLE_FOLDER).glob("*.json"))
-        self.assertTrue(list_table)
-        for path in list_table:
+        table_list = sorted((root / TABLE_FOLDER).glob("*.json"))
+        self.assertTrue(table_list)
+        for path in table_list:
             read_table(root, path.relative_to(root).as_posix())
 
 class ExceptionTableTest(unittest.TestCase):
@@ -400,8 +400,8 @@ class BaselineTest(unittest.TestCase):
     def make(self, files: dict) -> Baseline:
         return Baseline("x.json", {**HEAD, "_files": files})
 
-    def compare(self, baseline: Baseline, actual: dict, list_path: list[str], map_old: dict | None = None) -> list[str]:
-        return baseline.compare(actual, list_path, map_old or {}, ("float", "integer"), lambda category: f"{category} 를 옮긴다", "x")
+    def compare(self, baseline: Baseline, actual: dict, path_list: list[str], old_map: dict | None = None) -> list[str]:
+        return baseline.compare(actual, path_list, old_map or {}, ("float", "integer"), lambda category: f"{category} 를 옮긴다", "x")
 
     def test_ratchet(self) -> None:
         baseline = self.make({"Source/A.cpp": {"float": 2}, "Source/Old.cpp": {"integer": 1}})

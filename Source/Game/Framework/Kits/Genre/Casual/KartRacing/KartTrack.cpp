@@ -86,8 +86,8 @@ namespace sw
         _itemBoxPositions.clear();
         _coinPositions.clear();
         _boostPads.clear();
-        const vector<float32> defCheckpoints = _def._checkpointList;
-        _def._checkpointList.clear();
+        const vector<float32> defCheckpoints = _def._checkpoints;
+        _def._checkpoints.clear();
         if ( _spline.isValid() == false )
             return false; // 까닭은 부른 쪽이 남겼다
         if ( getLength() < KartTrackInternal::kMinSegmentLength )
@@ -109,7 +109,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "KartTrack.TrackCheckpointOutsideSkipped", "track '%#': checkpoint at %# is outside (0, 1) - skipped", _def._id.c_str(), fraction );
                 continue;
             }
-            _def._checkpointList.push_back( fraction );
+            _def._checkpoints.push_back( fraction );
             _gates.push_back( makeGate( fraction * getLength() ) );
         }
 
@@ -371,7 +371,7 @@ namespace sw
             {
                 auto [checkpoint, bCheckpointRead] = XMLFields::readProperties<KartCheckpointDef>( node, context );
                 bValid                             = bCheckpointRead && bValid;
-                def._checkpointList.push_back( checkpoint._at );
+                def._checkpoints.push_back( checkpoint._at );
             }
             else if ( node.isNamed( "ItemBox" ) )
             {

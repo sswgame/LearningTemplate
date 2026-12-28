@@ -121,7 +121,7 @@ namespace sw
         float32 _partyGuard{ 1.0f };
 
         AwakeningRules           _identity{};
-        vector<BossRaidSkillDef> _skillList{};
+        vector<BossRaidSkillDef> _skills{};
     };
 
     /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(이름은 `BossRaidStat::kEngravingNames`). */

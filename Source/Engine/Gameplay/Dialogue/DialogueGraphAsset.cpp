@@ -34,7 +34,7 @@ namespace sw
                     return pinOffset == DialogueGraphAsset::kPinOffsetTrue || pinOffset == DialogueGraphAsset::kPinOffsetFalse;
                 if ( pInfo->_output == DialogueNodeOutput::Testimony )
                     return pinOffset == DialogueGraphAsset::kPinOffsetPress || pinOffset == DialogueGraphAsset::kPinOffsetPresent;
-                return pInfo->_output == DialogueNodeOutput::Choice && pinOffset >= DialogueGraphAsset::kPinOffsetChoiceBase && pinOffset - DialogueGraphAsset::kPinOffsetChoiceBase < node._choiceList.size();
+                return pInfo->_output == DialogueNodeOutput::Choice && pinOffset >= DialogueGraphAsset::kPinOffsetChoiceBase && pinOffset - DialogueGraphAsset::kPinOffsetChoiceBase < node._choices.size();
             }
 
             /** @brief 입력을 기다리지 않고 지나가는 노드(시작 · 동작 · 분기)인지입니다. 이런 노드끼리 도는 고리는 러너가 한 프레임 안에서 끝없이 돈다. */
@@ -57,7 +57,7 @@ namespace sw
                 };
                 const size_t           nodeCount = asset._nodes.size();
                 vector<vector<size_t>> nextList( nodeCount ); // 노드마다 기다림 없는 다음 노드(링크 순서)
-                for ( const DialogueAssetLink& link : asset._linkList )
+                for ( const DialogueAssetLink& link : asset._links )
                 {
                     const auto from  = nodeMap.find( DialogueGraphAsset::decodePinNodeID( link._fromPin ) );
                     const auto to    = nodeMap.find( DialogueGraphAsset::decodePinNodeID( link._toPin ) );
@@ -148,10 +148,10 @@ namespace sw
         {
             speakerMap.try_emplace( _speakers[speakerIndex]._id, speakerIndex );
         }
-        for ( size_t linkIndex = 0; linkIndex < _linkList.size(); ++linkIndex )
+        for ( size_t linkIndex = 0; linkIndex < _links.size(); ++linkIndex )
         {
-            linkIDMap.try_emplace( _linkList[linkIndex]._id, linkIndex );
-            fromPinMap.try_emplace( _linkList[linkIndex]._fromPin, linkIndex );
+            linkIDMap.try_emplace( _links[linkIndex]._id, linkIndex );
+            fromPinMap.try_emplace( _links[linkIndex]._fromPin, linkIndex );
         }
         for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
@@ -165,12 +165,12 @@ namespace sw
         // 선택지는 핀 오프셋 칸만큼만 담긴다. 넘는 선택지는 핀이 없어 링크를 걸 수 없고, 고르면 기본 출력으로 떨어진다.
         for ( const DialogueAssetNode& node : _nodes )
         {
-            if ( node._choiceList.size() > static_cast<size_t>( getMaxChoiceCount() ) )
-                context.addError( "Dialogue.ChoiceCount", "node %# has %# choices; at most %# fit the pin numbers", node._id, node._choiceList.size(), getMaxChoiceCount() );
+            if ( node._choices.size() > static_cast<size_t>( getMaxChoiceCount() ) )
+                context.addError( "Dialogue.ChoiceCount", "node %# has %# choices; at most %# fit the pin numbers", node._id, node._choices.size(), getMaxChoiceCount() );
         }
-        for ( size_t linkIndex = 0; linkIndex < _linkList.size(); ++linkIndex )
+        for ( size_t linkIndex = 0; linkIndex < _links.size(); ++linkIndex )
         {
-            const DialogueAssetLink& link       = _linkList[linkIndex];
+            const DialogueAssetLink& link       = _links[linkIndex];
             const bool               bDuplicate = linkIDMap.find( link._id )->second != linkIndex;
             const bool               bValidLink = link._id != 0 && bDuplicate == false && link._fromPin != 0 && link._toPin != 0;
             if ( bValidLink )
@@ -191,9 +191,9 @@ namespace sw
             context.addError( "Dialogue.StartNodeCount", "needs exactly one Start node (has %#)", startCount );
         // 링크 끝점은 있는 노드의 있는 핀이어야 한다 — 끊긴 링크는 러너가 조용히 기본 출력으로 떨어지거나 대화를 끝냈다(감사 S-12, Yarn Spinner 는 컴파일 오류).
         // 한 출력 핀에는 링크 하나다 — 둘이면 `findLinkedNodeID` 가 파일 순서의 첫 링크만 따른다.
-        for ( size_t linkIndex = 0; linkIndex < _linkList.size(); ++linkIndex )
+        for ( size_t linkIndex = 0; linkIndex < _links.size(); ++linkIndex )
         {
-            const DialogueAssetLink& link       = _linkList[linkIndex];
+            const DialogueAssetLink& link       = _links[linkIndex];
             const auto               from       = nodeMap.find( decodePinNodeID( link._fromPin ) );
             const auto               to         = nodeMap.find( decodePinNodeID( link._toPin ) );
             const DialogueAssetNode* pFrom      = from != nodeMap.end() ? &_nodes[from->second] : nullptr;
@@ -341,7 +341,7 @@ namespace sw
 
     optional<uint32> DialogueGraphAsset::findLinkedNodeID( uint32 fromNodeID, uint32 pinOffset ) const
     {
-        for ( const DialogueAssetLink& link : _linkList )
+        for ( const DialogueAssetLink& link : _links )
         {
             if ( decodePinNodeID( link._fromPin ) != fromNodeID )
                 continue;

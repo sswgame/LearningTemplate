@@ -8,7 +8,7 @@ namespace sw
 {
     SpanAllocator::SpanAllocator()
         : _freeSpans{}
-        , _deferredSpanList{}
+        , _deferredSpans{}
         , _capacity{ 0 }
         , _allocatedCount{ 0 }
     {
@@ -16,7 +16,7 @@ namespace sw
 
     SpanAllocator::SpanAllocator( uint32 capacity )
         : _freeSpans{}
-        , _deferredSpanList{}
+        , _deferredSpans{}
         , _capacity{ 0 }
         , _allocatedCount{ 0 }
     {
@@ -26,9 +26,9 @@ namespace sw
     void SpanAllocator::reset( uint32 capacity )
     {
         _freeSpans.clear();
-        _deferredSpanList = RetireList<Span>{};
-        _capacity         = capacity;
-        _allocatedCount   = 0;
+        _deferredSpans  = RetireList<Span>{};
+        _capacity       = capacity;
+        _allocatedCount = 0;
         if ( capacity > 0 )
             _freeSpans.push_back( Span{ 0, capacity } );
     }
@@ -101,13 +101,13 @@ namespace sw
             SW_ASSERT( false && "SpanAllocator::freeDeferred: the span is outside the capacity; ignoring it" );
             return;
         }
-        _deferredSpanList.push( Span{ offset, count }, fenceValue );
+        _deferredSpans.push( Span{ offset, count }, fenceValue );
     }
 
     void SpanAllocator::retireDeferred( uint64 fenceValue )
     {
         _readySpans.clear();
-        _deferredSpanList.takeReady( fenceValue, _readySpans ); // 넣은 순서 그대로, 남는 것도 순서를 지킨다
+        _deferredSpans.takeReady( fenceValue, _readySpans ); // 넣은 순서 그대로, 남는 것도 순서를 지킨다
         for ( const Span& span : _readySpans )
         {
             free( span._offset, span._count );

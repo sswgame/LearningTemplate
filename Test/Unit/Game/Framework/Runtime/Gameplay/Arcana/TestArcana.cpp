@@ -34,8 +34,8 @@ namespace
     {
         ArcanaIngredient ingredient;
         ingredient._item = hashed_string( pItem );
-        ingredient._effectList.push_back( hashed_string( pOwnEffect ) );
-        ingredient._effectList.push_back( hashed_string( "vigor" ) );
+        ingredient._effects.push_back( hashed_string( pOwnEffect ) );
+        ingredient._effects.push_back( hashed_string( "vigor" ) );
         return ingredient;
     }
 
@@ -133,8 +133,8 @@ SW_TEST_CASE( ArcanaTest, EnchantNeedsDisenchantedKnowledgeAndSoulGem )
     for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
     {
         const InventorySlot* const pSlot = bag.findFilledSlot( slot );
-        if ( pSlot != nullptr && pSlot->_optionList.empty() == false )
-            attack = pSlot->_optionList.front()._value;
+        if ( pSlot != nullptr && pSlot->_options.empty() == false )
+            attack = pSlot->_options.front()._value;
     }
     SW_EXPECT_EQUAL( attack, 8 );
 

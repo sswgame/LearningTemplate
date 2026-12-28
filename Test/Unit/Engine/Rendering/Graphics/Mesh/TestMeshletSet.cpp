@@ -41,7 +41,7 @@ SW_TEST_CASE( MeshletSetTest, CoversTheDrawStreamWithoutCrossingBoundaries )
     meshlets.build( vertices, span<const MeshVertex>( lodVertices, 3u ), indexList, span<const uint32>( lodIndices, 3u ), span<const uint32>( boundaries, 3u ) );
 
     uint32 covered = 0;
-    for ( const shadermath::GPUMeshlet& meshlet : meshlets._meshletList )
+    for ( const shadermath::GPUMeshlet& meshlet : meshlets._meshlets )
     {
         SW_REQUIRE_TRUE( meshlet._firstIndex == covered );
         SW_REQUIRE_TRUE( meshlet._indexCount > 0u && meshlet._indexCount % 3u == 0u );

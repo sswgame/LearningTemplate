@@ -31,7 +31,7 @@ namespace sw
 
     /**
      * @class ActionTraceSubsystem
-     * @brief 동작 호출의 고정 용량 추적입니다. 켜짐은 테스트 전역 변수 `gv_actionTrace` 이고(`action.trace on|off`), 자동화 단계가 시작 값으로 되돌린다.
+     * @brief 동작 호출의 고정 용량 추적입니다. 켜짐은 테스트 전역 변수 `g_actionTrace` 이고(`action.trace on|off`), 자동화 단계가 시작 값으로 되돌린다.
      * @details 꺼져 있으면 호출마다 변수 읽기 하나다. 켜면 잠금 하나로 고리 `kCapacity` 칸에 이름 · 결과 · 시작/중단을 적는다. 기록은 게임이 끝난 뒤에 읽으므로
      *          게임 인스턴스가 시작할 때 비운다.
      */
@@ -79,10 +79,10 @@ namespace sw
         };
 
     private:
-        mutable mutex                                      _mutex;
-        RingBuffer<ActionTraceEntry, kCapacity> _entryList SW_GUARDED_BY( _mutex );
-        uint64 _recordedCount                              SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
-        ActionCallListener                                 _actionCallListener;
+        mutable mutex                                    _mutex;
+        RingBuffer<ActionTraceEntry, kCapacity> _entries SW_GUARDED_BY( _mutex );
+        uint64 _recordedCount                            SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
+        ActionCallListener                               _actionCallListener;
 
         SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required, HostOnly );
     };

@@ -195,26 +195,26 @@ namespace sw
         /** @brief 다른 확장의 선언을 그 순서대로 뒤에 붙입니다(등록된 모든 확장을 한 목록으로 — `RenderExtensionRegistrySubsystem::refreshDeclarations`). */
         void append( const ExtensionPassBuilder& other )
         {
-            _entryList.insert( _entryList.end(), other._entryList.begin(), other._entryList.end() );
-            for ( const ExtensionTextureDesc& texture : other._textureList )
+            _entries.insert( _entries.end(), other._entries.begin(), other._entries.end() );
+            for ( const ExtensionTextureDesc& texture : other._textures )
             {
                 upsertTexture( texture );
             }
         }
 
         /** @brief 패스를 더합니다. 더한 순서가 같은 자리(`_injectionPoint`)의 패스끼리의 선언 순서입니다(쓰기 사슬 순서). */
-        void addPass( ExtensionPassParams params, ExtensionPassExecuteFunction execute ) { _entryList.push_back( Entry{ std::move( params ), std::move( execute ) } ); }
+        void addPass( ExtensionPassParams params, ExtensionPassExecuteFunction execute ) { _entries.push_back( Entry{ std::move( params ), std::move( execute ) } ); }
 
-        const vector<Entry>&                getEntries() const { return _entryList; }
-        const vector<ExtensionTextureDesc>& getTextures() const { return _textureList; }
+        const vector<Entry>&                getEntries() const { return _entries; }
+        const vector<ExtensionTextureDesc>& getTextures() const { return _textures; }
 
     private:
         /** @brief 같은 이름의 앞 요청을 대체하거나 새로 더합니다(@p texture 의 이름은 이미 첨부 이름이다). */
-        void upsertTexture( const ExtensionTextureDesc& texture ) { VectorUtil::upsertBy<&ExtensionTextureDesc::_name>( _textureList, texture ); }
+        void upsertTexture( const ExtensionTextureDesc& texture ) { VectorUtil::upsertBy<&ExtensionTextureDesc::_name>( _textures, texture ); }
 
     private:
-        vector<Entry>                _entryList;
-        vector<ExtensionTextureDesc> _textureList;
+        vector<Entry>                _entries;
+        vector<ExtensionTextureDesc> _textures;
     };
 
     /** @brief 메시 배치 요소 하나입니다 — 메시 하나를 월드 행렬 하나로 인스턴스 수만큼 그립니다. 모두 값입니다. */

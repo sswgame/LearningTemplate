@@ -163,9 +163,9 @@ namespace sw
             {
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    vertices.push_back( asset._vertexList[firstVertex + corner] );
+                    vertices.push_back( asset._vertices[firstVertex + corner] );
                     MeshSkinVertex skin;
-                    skin._jointArray[0] = static_cast<uint16>( piece );
+                    skin._joints[0] = static_cast<uint16>( piece );
                     skins.push_back( skin );
                 }
             } );
@@ -197,7 +197,7 @@ namespace sw
             {
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    MeshVertex   baked    = asset._vertexList[firstVertex + corner];
+                    MeshVertex   baked    = asset._vertices[firstVertex + corner];
                     const float3 local    = baked.getPosition() - centroid;
                     const float3 position = float3::transform( float3::multiply( local, pose._scale ), pose._rotation ) +
                                             pose._translation;

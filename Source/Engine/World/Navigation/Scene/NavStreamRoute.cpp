@@ -163,7 +163,7 @@ namespace sw
         {
             // 시작 타일이 내려가 있다 — 세밀 경로 없이 대략 점만 낸다(가상 이동의 길).
             outPath = NavPath{};
-            outPath._pointList.push_back( start );
+            outPath._points.push_back( start );
             outPath._status = NavPathStatus::Partial;
             collectCoarsePoints( runtime, route, 1, end, outPath._coarsePoints );
             return outPath._status;

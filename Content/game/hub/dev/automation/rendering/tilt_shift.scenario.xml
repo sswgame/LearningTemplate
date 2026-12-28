@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.game.hub
 -->
 <Scenario name="game.rendering.tilt_shift" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:e6676694b96a248c12bf6f6fb68938de"/>
-	<Launch variable="gv_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
+	<Launch variable="g_firstScene" value="guid:e6676694b96a248c12bf6f6fb68938de"/>
+	<Launch variable="g_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="tilt_shift.ppm"/>

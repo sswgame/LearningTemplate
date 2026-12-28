@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/outdoor/minigame_memory.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.minigame_memory" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
+	<Launch variable="g_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<!-- 1 회차(캐시 · 풀이 차는 몫) -->
 	<DevCommand line="minigame.enter smoketest"/>

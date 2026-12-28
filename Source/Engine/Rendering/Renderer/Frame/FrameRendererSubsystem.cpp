@@ -46,29 +46,29 @@ namespace sw
         // 렌더러를 세우고 고르는 변수 — 이 파일(게임 스레드)만 읽고 렌더러에는 읽은 파이프라인(`RenderPipelineRequest`) · 보기 모드를 넘긴다. 익명 이름공간이라 렌더 쪽 코드는 이름을 볼 수 없다.
 
         /**
-         * @brief `-gv_deferredShading=1` 이면 기본 파이프라인을 디퍼드로 고릅니다(기본은 포워드).
+         * @brief `-g_deferredShading=1` 이면 기본 파이프라인을 디퍼드로 고릅니다(기본은 포워드).
          * @details 디퍼드는 레벨이 나뉘어(레벨 0은 Shadow 와 GBuffer) 병렬 기록이 실제로 도는 유일한 경로이기도 하다.
          */
-        SW_GLOBAL_VARIABLE( bool, gv_deferredShading, false, "기본 파이프라인을 디퍼드로 (기본 포워드)" );
+        SW_GLOBAL_VARIABLE( bool, g_deferredShading, false, "기본 파이프라인을 디퍼드로 (기본 포워드)" );
         /**
-         * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
+         * @brief `-g_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
          * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderSettings::_renderPipelines`)에서 팩 요구 기능(`PackEngineSettings::_requiredRenderFeatures`)을 받는 파일을 고른다.
          *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipelines/forward/forward_2d_pipeline.xml` — 그림자 맵과 톤맵이 없다).
          */
-        SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (guid: 참조나 에셋 경로, 비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
+        SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, g_renderPipeline, "", "이 파이프라인 XML 로 그린다 (guid: 참조나 에셋 경로, 비우면 g_deferredShading · 엔진 렌더 설정의 계열)" );
         /**
-         * @brief `-gv_viewMode=<이름>` 은 주 출력(게임 창)의 보기 모드입니다. 에디터 씬 뷰 툴바와 같은 값을 가리킨다(`RenderViewMode`).
-         * @details 여기 있는 이유는 검증이다 — 뷰 모드가 정말로 픽셀을 바꾸는지 `-gv_screenshot` 으로 확인하려면 에디터를 띄우지 않고 모드를 고를 수 있어야 한다.
+         * @brief `-g_viewMode=<이름>` 은 주 출력(게임 창)의 보기 모드입니다. 에디터 씬 뷰 툴바와 같은 값을 가리킨다(`RenderViewMode`).
+         * @details 여기 있는 이유는 검증이다 — 뷰 모드가 정말로 픽셀을 바꾸는지 `-g_screenshot` 으로 확인하려면 에디터를 띄우지 않고 모드를 고를 수 있어야 한다.
          *          명령줄은 열거자 이름만 받는다(숫자는 오류). 렌더러 기동 때 한 번 읽는다.
          */
-        SW_GLOBAL_VARIABLE( RenderViewMode, gv_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (Lit / Unlit / Wireframe / Normals / Depth / Overdraw / LightingOnly / Roughness / Metallic / Mipmaps / LightComplexity / ShadedWireframe / LODLevel / LODFadeCode / MarkerSlots / ShadingPath / ShadowCascades / BaseColor / AmbientOcclusion / Velocity / PreTonemapHDRColor / ExposureFalseColor)" );
+        SW_GLOBAL_VARIABLE( RenderViewMode, g_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (Lit / Unlit / Wireframe / Normals / Depth / Overdraw / LightingOnly / Roughness / Metallic / Mipmaps / LightComplexity / ShadedWireframe / LODLevel / LODFadeCode / MarkerSlots / ShadingPath / ShadowCascades / BaseColor / AmbientOcclusion / Velocity / PreTonemapHDRColor / ExposureFalseColor)" );
 
         struct FrameRendererSubsystemInternal
         {
-            /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
+            /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-g_deferredShading=1` 을 준다. */
             static RenderPipelineRequest loadChosenPipeline()
             {
-                const string                  commandLinePath = gv_renderPipeline.getPath();
+                const string                  commandLinePath = g_renderPipeline.getPath();
                 RenderPipelineRequest::Choice choice{};
                 choice._commandLinePath      = commandLinePath;
                 choice._deferredPath         = engine::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
@@ -79,7 +79,7 @@ namespace sw
                 }
                 choice._defaultPath      = render._defaultRenderPipeline.get();
                 choice._requiredFeatures = engine::getSubsystem<PackEngineSettings>()._requiredRenderFeatures;
-                choice._bDeferred        = gv_deferredShading;
+                choice._bDeferred        = g_deferredShading;
                 return RenderPipelineRequest::choose( choice );
             }
         };
@@ -129,10 +129,10 @@ namespace sw
         _frameRenderer->linkDependencies( host );
         // 커맨드라인이 주 출력의 보기 모드를 정했으면 여기서 받는다(에디터 씬 뷰는 툴바가 따로 정한다).
         // 모드가 아닌 값(`Count` 표식, 에디터 · 콘솔이 숫자로 넣은 범위 밖 값)은 Lit 으로 바꾸지 않고 기동을 멈춘다 — 검증 실행이 다른 모드를 찍고 통과하면 안 된다.
-        const RenderViewMode viewMode = gv_viewMode;
+        const RenderViewMode viewMode = g_viewMode;
         if ( RenderViewModeInfo::isValidMode( static_cast<int32>( viewMode ) ) == false )
         {
-            SW_LOG_ERROR_ID( "FrameRenderer.Initialize", "initialize: -gv_viewMode=%# is not a view mode (0 .. %#)", static_cast<int64>( viewMode ), static_cast<int64>( RenderViewMode::Count ) - 1 );
+            SW_LOG_ERROR_ID( "FrameRenderer.Initialize", "initialize: -g_viewMode=%# is not a view mode (0 .. %#)", static_cast<int64>( viewMode ), static_cast<int64>( RenderViewMode::Count ) - 1 );
             return SubsystemInitResult::Failed;
         }
         // 다시 읽기 횟수는 읽기 앞에 적는다 — 읽는 도중의 다시 읽기를 놓치지 않는다(`AssetReloadWatch::markSeen`).
@@ -148,14 +148,14 @@ namespace sw
         if ( viewMode != RenderViewMode::Lit )
             _frameRenderer->setViewMode( viewMode );
         GlobalVariableManager&    globalVariables     = engine::getSubsystem<GlobalVariableManager>();
-        GlobalVariableInfo* const pipelineVariables[] = { globalVariables.findVariableOf( gv_renderPipeline ), globalVariables.findVariableOf( gv_deferredShading ) };
+        GlobalVariableInfo* const pipelineVariables[] = { globalVariables.findVariableOf( g_renderPipeline ), globalVariables.findVariableOf( g_deferredShading ) };
         static_assert( std::size( pipelineVariables ) == std::extent_v<decltype( _pipelineVariableSubscriptions )>, "one subscription per pipeline variable" );
         for ( size_t index = 0; index < std::size( pipelineVariables ); ++index )
         {
             GlobalVariableInfo* const pVariable = pipelineVariables[index];
             if ( pVariable == nullptr )
             {
-                SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_deferredShading) is not registered" );
+                SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (g_renderPipeline · g_deferredShading) is not registered" );
                 return SubsystemInitResult::Failed;
             }
             _pipelineVariableSubscriptions[index] = pVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this ) );

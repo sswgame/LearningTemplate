@@ -42,19 +42,19 @@ class CpuSlots:
         self.count = max(1, count or os.cpu_count() or 1)
         self._folder = folder
         self._lock = threading.Lock()   # 같은 프로세스의 스레드끼리(flock 은 같은 프로세스 안에서 배타가 아니다)
-        self._map_file: dict[int, IO[bytes]] = {}
-        self._set_held: set[int] = set()
+        self._file_map: dict[int, IO[bytes]] = {}
+        self._held_set: set[int] = set()
 
     def _try_take(self) -> int | None:
         with self._lock:
             self._folder.mkdir(parents=True, exist_ok=True)
             for index in range(self.count):
-                if index in self._set_held:
+                if index in self._held_set:
                     continue
-                if index not in self._map_file:
-                    self._map_file[index] = open(self._folder / f"slot-{index}.lock", "a+b")
-                if try_lock_file(self._map_file[index]):
-                    self._set_held.add(index)
+                if index not in self._file_map:
+                    self._file_map[index] = open(self._folder / f"slot-{index}.lock", "a+b")
+                if try_lock_file(self._file_map[index]):
+                    self._held_set.add(index)
                     return index
         return None
 
@@ -74,8 +74,8 @@ class CpuSlots:
             yield
         finally:
             with self._lock:
-                unlock_file(self._map_file[taken[0]])
-                self._set_held.discard(taken[0])
+                unlock_file(self._file_map[taken[0]])
+                self._held_set.discard(taken[0])
 
     @contextlib.contextmanager
     def hold_all(self) -> Iterator[None]:
@@ -88,9 +88,9 @@ class CpuSlots:
 
     def close(self) -> None:
         with self._lock:
-            for file in self._map_file.values():
+            for file in self._file_map.values():
                 file.close()
-            self._map_file.clear()
+            self._file_map.clear()
 
 
 @functools.cache
@@ -136,27 +136,27 @@ class MemoryAdmission:
         self._running = 0
         self._clock = clock
         self._slots = cpu_slots or get_machine_slots()
-        self._list_started: list[float] = []
+        self._started_list: list[float] = []
         self._condition = threading.Condition()
 
     @staticmethod
-    def decide(list_started: list[float], now: float, available_megabytes: float, per_job: float, reserve: float, warmup: float, cpu_limit: int) -> bool:
-        """하나 더 띄워도 되나 — @p list_started 는 도는 일의 시작 시각."""
-        if not list_started:
+    def decide(started_list: list[float], now: float, available_megabytes: float, per_job: float, reserve: float, warmup: float, cpu_limit: int) -> bool:
+        """하나 더 띄워도 되나 — @p started_list 는 도는 일의 시작 시각."""
+        if not started_list:
             return True
-        if len(list_started) >= cpu_limit:
+        if len(started_list) >= cpu_limit:
             return False
-        warming = sum(now - started < warmup for started in list_started)
+        warming = sum(now - started < warmup for started in started_list)
         return available_megabytes - reserve - warming * per_job >= per_job
 
     def run(self, function: Callable[..., T], *arguments: object) -> T:
         """자리가 날 때까지 기다렸다가 @p function 을 부른다. 다른 프로세스가 놓은 메모리도 보도록 `RECHECK_SECONDS` 마다 다시 잰다.
         기계 토큰은 조건 잠금 밖에서 기다린다. 안에서 기다리면 끝난 일이 자리를 돌려주지 못해 멈춘다."""
         with self._condition:
-            while not self.decide(self._list_started, self._clock(), read_available_commit_bytes() / MEGABYTE, self._per_job, self._reserve, self._warmup, self.cpu_limit):
+            while not self.decide(self._started_list, self._clock(), read_available_commit_bytes() / MEGABYTE, self._per_job, self._reserve, self._warmup, self.cpu_limit):
                 self._condition.wait(RECHECK_SECONDS)
             started = self._clock()
-            self._list_started.append(started)
+            self._started_list.append(started)
         try:
             with self._slots.hold():
                 with self._condition:
@@ -169,7 +169,7 @@ class MemoryAdmission:
                         self._running -= 1
         finally:
             with self._condition:
-                self._list_started.remove(started)
+                self._started_list.remove(started)
                 self._condition.notify_all()
 
 

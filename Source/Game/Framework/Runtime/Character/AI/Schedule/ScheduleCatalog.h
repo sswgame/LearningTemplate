@@ -156,7 +156,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string            _id{};
         ScheduleCondition        _condition{};
-        vector<ScheduleBlockDef> _blockList{};
+        vector<ScheduleBlockDef> _blocks{};
         PROPERTY()
         int32 _priority{ 0 };
     };
@@ -191,7 +191,7 @@ namespace sw
         PROPERTY( Name = "idle" )
         hashed_string _idleActivity{}; ///< 어느 블록도 없는 시간의 활동(기본 `StayHome`)
         PROPERTY( Name = "tags" )
-        vector<TagID>              _tagList{};  ///< 처음 태그(직업, 성격)
+        vector<TagID>              _tags{};     ///< 처음 태그(직업, 성격)
         vector<ScheduleRoutineDef> _routines{}; ///< 자기 루틴 다음에 아키타입 체인의 루틴이 온다
         PROPERTY( Name = "speed", Min = 0.01 )
         float32 _unitsPerMinute{ 60.0f };
@@ -210,7 +210,7 @@ namespace sw
         vector<hashed_string> _npcs{}; ///< 참가 NPC id
         PROPERTY( Name = "archetypes" )
         vector<hashed_string>    _archetypes{}; ///< 참가 아키타입(체인 어디에 있어도 된다). NPC 와 아키타입이 둘 다 비면 모두 참가한다
-        vector<ScheduleBlockDef> _blockList{};
+        vector<ScheduleBlockDef> _blocks{};
         PROPERTY()
         int32 _priority{ 100 };
     };

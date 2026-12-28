@@ -169,7 +169,7 @@ CheckOptions:
 # -modernize-use-auto                              311  (규약) auto 는 반복자 · 구조적 바인딩에만(CppStyle).
 # -readability-qualified-auto                      105  (규약) 반복자를 auto* 로 바꾼다. SW_ENABLE_STL_CONTAINER 구성의 std 반복자는 포인터가 아니라 컴파일이 깨진다.
 # -cppcoreguidelines-avoid-non-const-global-variables  170
-#                                                       (린트) code-patterns 린트(가변 정적)가 허용 목록(테스트 전역 gv_ · 등록 표)과 함께 본다.
+#                                                       (린트) code-patterns 린트(가변 정적)가 허용 목록(테스트 전역 g_ · 등록 표)과 함께 본다.
 # -readability-function-cognitive-complexity       146  (취향) 길이 지표다. 결함이 아니다.
 # -portability-template-virtual-member-function    119  (취향) MSVC 와 다른 컴파일러의 인스턴스화 차이를 짚는다. 모든 플랫폼이 Clang 이다.
 # -readability-named-parameter                     111  (취향) 쓰지 않는 인자의 이름을 빼는 것이 관례다.

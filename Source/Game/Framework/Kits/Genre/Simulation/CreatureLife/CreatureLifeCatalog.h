@@ -72,10 +72,10 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _capacity{ 1 }; ///< 이 서식지 하나에 머무는 생물 수
 
-        vector<HabitatCell> _cellList{}; ///< 행 우선 배열이다(셀 번호는 `_topology`). `<Key>` · `<Row>` 자식에서 읽는다
+        vector<HabitatCell> _cells{};    ///< 행 우선 배열이다(셀 번호는 `_topology`). `<Key>` · `<Row>` 자식에서 읽는다
         GridTopology        _topology{}; ///< 패턴의 너비와 높이
 
-        const HabitatCell& getCell( int32 x, int32 y ) const { return _cellList[static_cast<size_t>( _topology.toIndex( x, y ) )]; }
+        const HabitatCell& getCell( int32 x, int32 y ) const { return _cells[static_cast<size_t>( _topology.toIndex( x, y ) )]; }
         /** @brief 차지하는 셀 수를 반환합니다(무엇이든 되는 셀은 제외합니다). 큰 서식지를 먼저 맞춥니다. */
         int32 countClaimedCells() const;
     };
@@ -107,7 +107,7 @@ namespace sw
         PROPERTY( Name = "uses", Min = 1 )
         int32 _usesPerDay{ 1 };
 
-        vector<CreatureTileRule> _ruleList{}; ///< `<Rule>` 자식에서 읽는다
+        vector<CreatureTileRule> _rules{}; ///< `<Rule>` 자식에서 읽는다
 
         const CreatureTileRule* findRule( const hashed_string& object ) const;
     };
@@ -129,7 +129,7 @@ namespace sw
         PROPERTY( Name = "habitats" )
         vector<hashed_string> _habitats{}; ///< 좋아하는 서식지이다(이 서식지가 생기면 찾아온다)
         PROPERTY( Name = "abilities" )
-        vector<hashed_string> _abilityList{};
+        vector<hashed_string> _abilities{};
         PROPERTY( Name = "requests" )
         vector<hashed_string> _requests{};       ///< 이 생물이 하는 부탁이다(퀘스트 id)
         ScheduleCondition     _visitCondition{}; ///< 찾아오는 때(`phases`)와 날씨(`weathers`)이며 비어 있으면 언제나 온다. NPC 일정과 같은 조건 판정을 쓴다

@@ -42,7 +42,7 @@ namespace
     /** @brief 받은 사건을 모으는 구독자입니다. */
     struct Receiver
     {
-        vector<string> _nameList;
+        vector<string> _names;
         uint32         _batchCount{ 0 };
 
         void onChanged( const vector<FileChangeEvent>& events )
@@ -50,7 +50,7 @@ namespace
             ++_batchCount;
             for ( const FileChangeEvent& changeEvent : events )
             {
-                _nameList.push_back( changeEvent._filename );
+                _names.push_back( changeEvent._filename );
             }
         }
         FileChangeDelegate makeDelegate() { return SW_DELEGATE_METHOD( FileChangeDelegate, &Receiver::onChanged, this ); }
@@ -219,8 +219,8 @@ namespace
             const int64 deliverMicros = deliverWatch.getElapsed().toMicroseconds();
             const bool  bOverflow     = fileCount > FakeWatcher::kQueueCapacity;
             SW_LOG_INFO_ID( "FileChangeWatcherBenchTest.BurstCost", "%# events in %# folder(s): push %# us / scan and deliver %# us (%# delivered%#)", fileCount * folderCount, folderCount, pushMicros,
-                            deliverMicros, receiver._nameList.size(), bOverflow ? ", queue overflowed" : "" );
-            return bOverflow || receiver._nameList.size() == static_cast<size_t>( fileCount ) * folderCount;
+                            deliverMicros, receiver._names.size(), bOverflow ? ", queue overflowed" : "" );
+            return bOverflow || receiver._names.size() == static_cast<size_t>( fileCount ) * folderCount;
         }
     };
 } // namespace
@@ -273,15 +273,15 @@ SW_TEST_CASE( FileChangeWatcherTest, OneBatchPerFrameReachesOnlyMatchingWatches 
     watcher.push( FileWatcherAction::Added, fileA );
     watcher.push( FileWatcherAction::Modified, "top.txt" );
     fixture.runUntilIdle();
-    SW_EXPECT_TRUE( data._nameList == ( vector<string>{ fileA, fileB, fileA, fileA } ) );
-    SW_EXPECT_TRUE( rootOnly._nameList == vector<string>{ "top.txt" } );
+    SW_EXPECT_TRUE( data._names == ( vector<string>{ fileA, fileB, fileA, fileA } ) );
+    SW_EXPECT_TRUE( rootOnly._names == vector<string>{ "top.txt" } );
     SW_EXPECT_EQUAL( uint32( 1 ), lateTree._batchCount );
-    SW_EXPECT_EQUAL( size_t( 6 ), lateTree._nameList.size() );
-    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._nameList, fileB ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._nameList, image ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._nameList, string{ "top.txt" } ) );
+    SW_EXPECT_EQUAL( size_t( 6 ), lateTree._names.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._names, fileB ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._names, image ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._names, string{ "top.txt" } ) );
     fixture.runUntilIdle(); // 비운 뒤에는 다시 오지 않는다
-    SW_EXPECT_EQUAL( size_t( 4 ), data._nameList.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), data._names.size() );
 }
 
 /**
@@ -370,7 +370,7 @@ SW_TEST_CASE( FileChangeWatcherTest, LostRootIsNotReused )
     SW_REQUIRE_TRUE( fixture._openList[1] != nullptr );
     fixture._openList[1]->push( FileWatcherAction::Modified, "a.txt" );
     fixture.runUntilIdle();
-    SW_EXPECT_TRUE( later._nameList == vector<string>{ "a.txt" } );
+    SW_EXPECT_TRUE( later._names == vector<string>{ "a.txt" } );
 }
 
 /**
@@ -422,15 +422,15 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
     fixture._service.update( atMilliseconds( 159 ) ); // 마지막 사건 뒤 99 ms — 아직 쓰는 중으로 본다
     fixture._service.waitForScan();
     fixture._service.update( atMilliseconds( 159 ) );
-    SW_EXPECT_TRUE_MSG( receiver._nameList.empty(), "changes were dispatched before the root was quiet for the quiet time" );
+    SW_EXPECT_TRUE_MSG( receiver._names.empty(), "changes were dispatched before the root was quiet for the quiet time" );
     fixture._service.update( atMilliseconds( 160 ) );
     fixture._service.waitForScan();
     fixture._service.update( atMilliseconds( 161 ) );
-    SW_EXPECT_TRUE( receiver._nameList == ( vector<string>{ "a.txt", "b.txt" } ) );
+    SW_EXPECT_TRUE( receiver._names == ( vector<string>{ "a.txt", "b.txt" } ) );
     SW_EXPECT_EQUAL( 1u, receiver._batchCount ); // 둘이 한 묶음으로 한 번 불렸다
 
     // 50 ms 마다 쓰기가 이어져도 첫 사건 뒤 1000 ms 에 넘긴다.
-    receiver._nameList.clear();
+    receiver._names.clear();
     int64 nowMilliseconds = 200;
     for ( uint32 number = 0; nowMilliseconds < 1200; ++number, nowMilliseconds += 50 )
     {
@@ -438,12 +438,12 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
         fixture._service.update( atMilliseconds( nowMilliseconds ) );
         fixture._service.waitForScan();
     }
-    SW_EXPECT_TRUE_MSG( receiver._nameList.empty(), "changes were dispatched before the max hold while writes kept coming" );
+    SW_EXPECT_TRUE_MSG( receiver._names.empty(), "changes were dispatched before the max hold while writes kept coming" );
     watcher.push( FileWatcherAction::Modified, "last.txt" );
     fixture._service.update( atMilliseconds( 1200 ) );
     fixture._service.waitForScan();
     fixture._service.update( atMilliseconds( 1201 ) );
-    SW_EXPECT_EQUAL( size_t( 21 ), receiver._nameList.size() );
+    SW_EXPECT_EQUAL( size_t( 21 ), receiver._names.size() );
 }
 
 /** @brief [FileChangeWatcherBenchTest] 사건 1 천 · 1 만 개를 감시 폴더 1 · 32 개에 한 번에 넣고 나눠 줄 때까지의 비용입니다. 폴더 하나에 1 만 개는 큐 상한을 넘어 리스캔이 돈다. */

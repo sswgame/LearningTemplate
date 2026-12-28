@@ -22,12 +22,12 @@ namespace sw::editor
         public:
             void drawFooter( const EditorPropertyGridTarget& target ) override
             {
-                InspectorComponentEditModel::collectTags( target, _tagList );
-                EditorWidgets::drawChipsOnLine( _tagList, SW_THEME_COLOR( "Signal", "Success" ) );
+                InspectorComponentEditModel::collectTags( target, _tags );
+                EditorWidgets::drawChipsOnLine( _tags, SW_THEME_COLOR( "Signal", "Success" ) );
             }
 
         private:
-            vector<string> _tagList{}; ///< 프레임마다 다시 채운다(버퍼를 다시 쓴다)
+            vector<string> _tags{}; ///< 프레임마다 다시 채운다(버퍼를 다시 쓴다)
         };
     } // namespace
 

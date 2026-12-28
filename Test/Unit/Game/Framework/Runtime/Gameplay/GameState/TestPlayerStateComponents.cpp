@@ -308,9 +308,9 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cellList.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cellList[0]._nodes.size() );
-    SW_EXPECT_FALSE( state._cellList[0]._nodes[0]._componentStateBytes.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cells.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cells[0]._nodes.size() );
+    SW_EXPECT_FALSE( state._cells[0]._nodes[0]._componentStateBytes.empty() );
     findWallet()->getWallet().add( hashed_string( "Gold" ), 1000 ); // 저장 뒤의 것 — 복원이 덮는다
 
     objects.clear();
@@ -409,8 +409,8 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cellList.size() );
-    SW_EXPECT_EQUAL( size_t{ 3 }, state._cellList[0]._nodes.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cells.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, state._cells[0]._nodes.size() );
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
     streaming.applySaveState( std::move( state ) );

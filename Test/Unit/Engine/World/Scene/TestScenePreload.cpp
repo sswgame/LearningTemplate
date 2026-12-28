@@ -182,7 +182,7 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
     SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( scene ) );
     SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( second ) );
 
-    // 상한(`gv_scenePreloadAheadCount` 기본 4)이 방금 청한 씬으로 차면 새 청을 거절하고 앞의 것을 남긴다
+    // 상한(`g_scenePreloadAheadCount` 기본 4)이 방금 청한 씬으로 차면 새 청을 거절하고 앞의 것을 남긴다
     ScenePreloadResult last = ScenePreloadResult::Reading;
     const utf8* const names[][2] = {
         { "c.preload.json", "c.scene.xml" },

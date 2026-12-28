@@ -514,7 +514,7 @@ namespace sw
         struct OnlineBlockRecycleBatch
         {
             uint64         _fence{ 0 };
-            vector<uint32> _blockList;
+            vector<uint32> _blocks;
         };
 
         /// @brief 읽기 하나가 들고 있는 것입니다. 읽기 힙 버퍼와 그 안의 배치, 결과를 꺼낼 때 필요한 배치입니다(`takeTextureReadback` 이 Map 해서 읽습니다).

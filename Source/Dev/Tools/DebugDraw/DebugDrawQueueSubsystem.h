@@ -57,7 +57,7 @@ namespace sw
 
     /**
      * @class DebugDrawQueueSubsystem
-     * @brief 디버그 지오메트리 큐입니다. 게임 코드가 채우고 에디터 씬 뷰(`debug_draw` 시각화)가, `-gv_debugDrawGameView=1`(게임 뷰 툴바 단추)이면 게임 화면 위에도 캔버스로 그립니다(`DebugDrawCanvasOverlay`).
+     * @brief 디버그 지오메트리 큐입니다. 게임 코드가 채우고 에디터 씬 뷰(`debug_draw` 시각화)가, `-g_debugDrawGameView=1`(게임 뷰 툴바 단추)이면 게임 화면 위에도 캔버스로 그립니다(`DebugDrawCanvasOverlay`).
      * @details - 보이는 목록은 프레임 끝에 확정됩니다(`endFrame`). 그 프레임에 넣은 것은 게임 업데이트와 씬 틱 어디서 넣었든 다음 에디터
      *            프레임에 모두 보입니다. 그리는 쪽은 `getVisible*` 만 읽습니다.
      *          - 지속 시간: 0 이면 한 프레임, 그보다 크면 그 시간(초) 동안 남습니다. 흐르는 시간은 `endFrame` 의 델타입니다.

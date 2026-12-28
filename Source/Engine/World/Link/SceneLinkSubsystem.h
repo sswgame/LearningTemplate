@@ -4,7 +4,7 @@
  * @details
  * - 원하는 세계: 지금 세계(원천이 든 세계)의 링크 가운데 원천(`SignificanceSourceComponent` — 중요도와 같은 게임 입력, 카메라 아님)이 `_preloadDistance` 안에 든 것의
  *   건너편과, 게임 신호(`SceneLinkComponent::setPreloadSignal`)를 켠 링크의 건너편이다. 원천이 하나도 없으면 판단할 수 없으니 모두 원한다. `_openDistance` 안이면 짓는다(`SceneSubLevelSubsystem::releaseBuild`). `_releaseDistance` 밖이면 놓는다(이력 구간).
- * - 누가 든 세계(원천 · `SubLevelMemberComponent`)는 거리와 상관없이 놓지 않는다. 함께 드는 세계 수는 `gv_linkWorldBudget` 이고 넘으면 점수(거리)가 큰 것부터 놓는다.
+ * - 누가 든 세계(원천 · `SubLevelMemberComponent`)는 거리와 상관없이 놓지 않는다. 함께 드는 세계 수는 `g_linkWorldBudget` 이고 넘으면 점수(거리)가 큰 것부터 놓는다.
  * - 세계 트리: 세계는 공간에 평평하게 놓고, 중첩은 돌아가는 링크(`_worldScene` 없이 `_worldName` 만)로 둔다. 남는 세계의 돌아가는 링크가 가리키는 세계도 남긴다.
  * - 세계마다 시계(`SceneLinkComponent::_worldTimeScale`, 링크가 선 세계의 시계 아래)와 환경(`SubLevelEnvironmentComponent` — 보는 자의 세계 것만 켠다)을 둔다.
  * - 열린 링크 너머의 중요도는 문까지 간 거리로 잰다(`SignificanceSubsystem::addFrameSource`).
@@ -129,7 +129,7 @@ namespace sw
         vector<string>                    _heldList; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
         vector<Source>                    _sources;
         vector<SubLevelRequest>           _requests;
-        vector<LinkFrame>                 _linkList;
+        vector<LinkFrame>                 _links;
         vector<const SceneLinkComponent*> _openDoors; ///< 이번 프레임에 걸칠 수 있는 열린 문
         vector<StreamingSource>           _streamingSources;
         vector<SubLevelClock>             _clocks;          ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다

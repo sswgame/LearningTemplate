@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_shoes.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_shoes" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="600"/>
 	<WaitUntil watch="Body.FootLift" target="PlayerBody" near="0" tolerance="0.001" timeoutFrames="30"/>

@@ -3,7 +3,7 @@
 	  WeightedTransparent 패스가 MATERIAL_TAG_ORDER_INDEPENDENT 머티리얼을 정렬 없이 두 첨부에 누적하고, Fullscreen 패스(weighted_transparent_resolve.hlsl)가 평균 색을 장면 색에 섞는다.
 	  정렬 반투명(Transparent)은 그 머티리얼을 빼고 나머지(굴절 · 입자)를 그 위에 그린다. 그런 머티리얼이 없는 씬은 두 패스 모두 기록하지 않는다.
 	무게의 거리(m) · 상한은 아래 퍼뮤테이션이 정본이다 — 셰이더에 기본값이 없다.
-	고르는 법: `-gv_renderPipeline=engine/pipelines/forward/forward_order_independent_pipeline.xml`. 시나리오: dev/game/automation/rendering/order_independent_transparency.
+	고르는 법: `-g_renderPipeline=engine/pipelines/forward/forward_order_independent_pipeline.xml`. 시나리오: dev/game/automation/rendering/order_independent_transparency.
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ForwardOrderIndependentPipeline">
 	<_attachments>
@@ -12,7 +12,7 @@
 		<!-- r 알파 · 무게의 합. R16_FLOAT 한 칸이면 되지만 RHI 가 렌더 타깃으로 받는 가장 작은 half 형식이 두 칸이다. -->
 		<RenderPassAttachment _name="TransparentWeight" _role="SourceColor" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="TransparentAccumulate"
 		                     _after="DistortionApply"
 		                     _type="WeightedTransparent"
@@ -23,9 +23,9 @@
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="false">
 			<!-- 두 첨부가 같은 블렌드다(색은 더하고 알파는 투과율을 곱한다) — 타깃마다 다른 블렌드 능력에 기대지 않는다. -->
-			<_blendTargetList>
+			<_blendTargets>
 				<BlendTargetState _sourceColor="One" _destinationColor="One" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-			</_blendTargetList>
+			</_blendTargets>
 			<_inputs>
 				<item>SceneDepth</item>
 			</_inputs>
@@ -50,5 +50,5 @@
 			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Transparent" _excludedMaterialDefine="MATERIAL_TAG_ORDER_INDEPENDENT" />
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

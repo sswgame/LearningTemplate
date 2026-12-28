@@ -274,7 +274,7 @@ namespace sw::editor
                 TextureType        maskType{ TextureType::Data };
                 for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
                 {
-                    const optional<uint32>&         textureIndex = toon._textureArray[slot];
+                    const optional<uint32>&         textureIndex = toon._textures[slot];
                     const ModelImportTexture* const pTexture     = textureIndex.has_value() && *textureIndex < textureList.size() ? &textureList[*textureIndex] : nullptr;
                     if ( pTexture == nullptr || pTexture->_bytes.empty() )
                         continue; // 읽지 못한 이미지는 모을 때 알렸다(`collectSectionTextures`)
@@ -393,10 +393,10 @@ namespace sw::editor
     {
         for ( uint32 corner = 0; corner < 3; ++corner )
         {
-            const ModelImportUtil::ImportVertex& vertex = body._vertexList[body._indexList[triangle * 3 + corner]];
+            const ModelImportUtil::ImportVertex& vertex = body._vertices[body._indices[triangle * 3 + corner]];
             for ( uint32 influence = 0; influence < ModelImportUtil::kInfluenceCount; ++influence )
             {
-                const uint32 joint          = vertex._jointArray[influence];
+                const uint32 joint          = vertex._joints[influence];
                 const bool   bHeadInfluence = vertex._weights[influence] > 0.0f && joint < headBones.size() && headBones[joint] == SW_TRUE;
                 if ( bHeadInfluence )
                     return true;
@@ -478,17 +478,17 @@ namespace sw::editor
         vector<uint32>                indices;
         vector<const cgltf_material*> materialList;
         vector<const cgltf_mesh*>     sourceMeshes;
-        indices.reserve( inoutBody._indexList.size() );
+        indices.reserve( inoutBody._indices.size() );
         for ( const uint32 triangle : orders )
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                indices.push_back( inoutBody._indexList[triangle * 3 + corner] );
+                indices.push_back( inoutBody._indices[triangle * 3 + corner] );
             }
             materialList.push_back( inoutBody._triangleMaterials[triangle] );
             sourceMeshes.push_back( triangle < inoutBody._triangleSourceMeshes.size() ? inoutBody._triangleSourceMeshes[triangle] : nullptr );
         }
-        inoutBody._indexList            = std::move( indices );
+        inoutBody._indices              = std::move( indices );
         inoutBody._triangleMaterials    = std::move( materialList );
         inoutBody._triangleSourceMeshes = std::move( sourceMeshes );
 
@@ -544,7 +544,7 @@ namespace sw::editor
         for ( const ModelImportSection& section : inoutResult._sections )
         {
             const ToonMaterialDef& toon = inoutResult._toonMaterials[section._materialIndex];
-            for ( const optional<uint32>& textureIndex : toon._textureArray )
+            for ( const optional<uint32>& textureIndex : toon._textures )
             {
                 if ( textureIndex.has_value() == false )
                     continue;
@@ -557,13 +557,13 @@ namespace sw::editor
             }
         }
 
-        inoutResult._textureList.assign( data.textures_count, ModelImportTexture{} );
+        inoutResult._textures.assign( data.textures_count, ModelImportTexture{} );
         for ( cgltf_size textureIndex = 0; textureIndex < data.textures_count; ++textureIndex )
         {
             const cgltf_image* pImage = data.textures[textureIndex].image;
             if ( usedList[textureIndex] == SW_FALSE )
                 continue;
-            ModelImportTexture& texture = inoutResult._textureList[textureIndex];
+            ModelImportTexture& texture = inoutResult._textures[textureIndex];
             if ( pImage != nullptr )
             {
                 texture._fileStem = ModelImportUtil::makeFileStem( ModelImportUtil::makeNameOrNumbered( pImage->name, "image", static_cast<uint64>( pImage - data.images ) ) );
@@ -622,7 +622,7 @@ namespace sw::editor
                 continue;
             const ToonMaterialDef&             toon = result._toonMaterials[section._materialIndex];
             EnumArray<ToonTextureSlot, string> texturePaths;
-            if ( ModelImportMaterialInternal::writeToonTextures( toon, result._textureList, sourcePath, texturePaths ) == false )
+            if ( ModelImportMaterialInternal::writeToonTextures( toon, result._textures, sourcePath, texturePaths ) == false )
                 return false;
             const string materialText = ToonMaterialDef::makeMaterialXML( toon, texturePaths, toonTemplateText );
             if ( materialText.empty() || writeSlotMaterial( materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sideFolder ) == false )
@@ -636,7 +636,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ModelImporter.VRMMaterialKeysToon", "VRM '%#': material keys the toon material does not support (ignored): %#", sourcePath.str(),
                                StringUtil::join( result._ignoredMaterialKeys, ", " ) );
         }
-        SW_LOG_INFO_ID( "ModelImporter.VRMMaterialSectionsTexture", "VRM '%#': %# material sections, %# texture sources", sourcePath.str(), result._sections.size(), result._textureList.size() );
+        SW_LOG_INFO_ID( "ModelImporter.VRMMaterialSectionsTexture", "VRM '%#': %# material sections, %# texture sources", sourcePath.str(), result._sections.size(), result._textures.size() );
         return true;
     }
 
@@ -747,7 +747,7 @@ namespace sw::editor
         };
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
         {
-            if ( readTexture( Internal::findTexture( material, slot ), Internal::getSlotInfo( slot )._suffix, outPBR._textureArray[slot] ) == false )
+            if ( readTexture( Internal::findTexture( material, slot ), Internal::getSlotInfo( slot )._suffix, outPBR._textures[slot] ) == false )
                 return false;
         }
         Internal::warnUnreadTextures( material, sourcePath, outPBR._name );
@@ -758,7 +758,7 @@ namespace sw::editor
         if ( Internal::needsORMPacking( material ) )
         {
             ModelImportTexture  occlusion;
-            ModelImportTexture& orm = outPBR._textureArray[PBRTextureSlot::Orm];
+            ModelImportTexture& orm = outPBR._textures[PBRTextureSlot::Orm];
             if ( readTexture( material.occlusion_texture.texture, "_occlusion", occlusion ) == false )
                 return false;
             const ModelImportTexture* const pMetallicRoughness = orm._bytes.empty() ? nullptr : &orm;
@@ -836,7 +836,7 @@ namespace sw::editor
         EnumArray<PBRTextureSlot, string> texturePaths;
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
         {
-            if ( writeSource( pbr._textureArray[slot], ModelImportMaterialInternal::getSlotInfo( slot )._type, texturePaths[slot] ) == false )
+            if ( writeSource( pbr._textures[slot], ModelImportMaterialInternal::getSlotInfo( slot )._type, texturePaths[slot] ) == false )
                 return false;
         }
 

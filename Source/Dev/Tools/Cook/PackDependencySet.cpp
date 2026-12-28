@@ -138,12 +138,12 @@ namespace sw
                     _openCatalogMap[file._assetID] = &file;
                     follow( file._text, file._assetID );
                     const bool bWhole = ContainerUtil::contains( _wholeCatalogSet, file._assetID );
-                    for ( const PackDependencyEntry& entry : file._entryList )
+                    for ( const PackDependencyEntry& entry : file._entries )
                     {
                         if ( bWhole || ContainerUtil::contains( _namedKeySet, entry._key ) )
                             visitEntry( entry, file._assetID );
                     }
-                    for ( const PackDependencyEntry& entry : file._entryList )
+                    for ( const PackDependencyEntry& entry : file._entries )
                     {
                         _openEntryMap[entry._key].push_back( OpenEntry{ &entry, &file } );
                     }
@@ -171,7 +171,7 @@ namespace sw
                     if ( catalogIter == _openCatalogMap.end() )
                         return;
                     const PackDependencyFile& file = *catalogIter->second;
-                    for ( const PackDependencyEntry& entry : file._entryList )
+                    for ( const PackDependencyEntry& entry : file._entries )
                     {
                         visitEntry( entry, assetID );
                     }
@@ -675,11 +675,11 @@ namespace sw
             PathRules::forEachAncestorFolder( assetID, [this]( string_view folder )
             { _existingFolderSet.insert( string( folder ) ); } );
         }
-        for ( const string& field : rules._unfollowedFieldList )
+        for ( const string& field : rules._unfollowedFields )
         {
             _unfollowedFieldSet.insert( field );
         }
-        for ( const PackEntryIDField& idField : rules._entryIDFieldList )
+        for ( const PackEntryIDField& idField : rules._entryIDFields )
         {
             _idFieldTypeMap[idField._field].push_back( &idField );
         }
@@ -885,7 +885,7 @@ namespace sw
                 appendUsesBefore( end, outFile._text );
                 continue;
             }
-            PackDependencyEntry& entry = outFile._entryList.emplace_back();
+            PackDependencyEntry& entry = outFile._entries.emplace_back();
             entry._key                 = Internal::makeTabKey( rule._type, span._node.getAttributeText( rule._idAttribute.c_str() ) );
             collectReferences( element, assetID, entry._text );
             collectNamedEntries( span._node, assetID, entry._text );

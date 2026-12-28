@@ -108,12 +108,12 @@ namespace
     struct CompletionLog
     {
         sw::mutex         _mutex;
-        sw::vector<int32> _tagList;
+        sw::vector<int32> _tags;
 
         void add( int32 tag )
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
-            _tagList.push_back( tag );
+            _tags.push_back( tag );
         }
     };
 } // namespace
@@ -265,10 +265,10 @@ SW_TEST_CASE( AsyncFileIOTest, BackloggedRequestsCompleteInPriorityOrder )
 
         // Critical(2) → High(3) → Normal(1) → Normal(4) → Low(0)
         const int32 expectedArray[] = { 2, 3, 1, 4, 0 };
-        SW_REQUIRE_EQUAL( log._tagList.size(), size_t{ 5 } );
+        SW_REQUIRE_EQUAL( log._tags.size(), size_t{ 5 } );
         for ( uint32 index = 0; index < 5; ++index )
         {
-            SW_EXPECT_TRUE_MSG( log._tagList[index] == expectedArray[index], getEnumName( io.getBackendType() ) );
+            SW_EXPECT_TRUE_MSG( log._tags[index] == expectedArray[index], getEnumName( io.getBackendType() ) );
         }
         for ( const sw::AsyncReadHandle& handle : handles )
         {

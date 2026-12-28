@@ -145,7 +145,7 @@ namespace sw
     /**
      * @brief 콤보 하나입니다. 같은 `MoveCatalog` 의 기술 id 를 순서대로 연결하며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다.
      * @details 키트마다 콤보 형식을 따로 두지 않는다. 액션 플랫포머의 무기 콤보와 메카의 근접 콤보가 이 표를 읽는다.
-     *          대전 키트는 이 줄을 장비로 읽는다 — `moves` 는 순서 없이 그 장비를 들었을 때만 나가는 기술이고 `buffer` 는 쓰지 않는다(`FighterDef::_weaponList`).
+     *          대전 키트는 이 줄을 장비로 읽는다 — `moves` 는 순서 없이 그 장비를 들었을 때만 나가는 기술이고 `buffer` 는 쓰지 않는다(`FighterDef::_weapons`).
      */
     REFLECT()
     struct SW_GAME_API MoveComboDef
@@ -155,7 +155,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "moves" )
-        vector<hashed_string> _moveList{}; ///< 속성 `moves`(하나 이상, 모두 이 카탈로그의 기술)
+        vector<hashed_string> _moves{}; ///< 속성 `moves`(하나 이상, 모두 이 카탈로그의 기술)
         PROPERTY( Name = "buffer", Min = 0 )
         int32 _attackBufferFrames{ 8 }; ///< 공격 버튼을 이 프레임 수만큼 기억한다(콤보를 미리 누를 수 있다)
         PROPERTY( Name = "switchMove" )

@@ -46,9 +46,9 @@ namespace sw
             uint64      _generation{ 0 };
             const void* _pOwner{ nullptr };
         };
-        mutable SpinLock         _lock;
-        vector<Entry> _entryList SW_GUARDED_BY( _lock ); ///< 고리(`kCapacity` 칸). 세대 g 는 g % kCapacity 칸이다
-        atomic<uint64>           _generation;
+        mutable SpinLock       _lock;
+        vector<Entry> _entries SW_GUARDED_BY( _lock ); ///< 고리(`kCapacity` 칸). 세대 g 는 g % kCapacity 칸이다
+        atomic<uint64>         _generation;
     };
 
     /**
@@ -87,9 +87,9 @@ namespace sw
             void*        _pOwner{ nullptr };
             PollFunction _poll{ nullptr };
         };
-        mutable SpinLock         _lock;
-        vector<Entry> _entryList SW_GUARDED_BY( _lock );
-        const void* _pPolling    SW_GUARDED_BY( _lock ){ nullptr }; ///< 지금 잠금 밖에서 묻는 주인(`pollAll` 은 한 스레드만 부른다)
-        atomic<uint32>           _pollEndCount{ 0 };                ///< 묻기 하나가 끝날 때마다 오른다. `untrack` 가 이 워드에서 잠든다(`Futex`)
+        mutable SpinLock       _lock;
+        vector<Entry> _entries SW_GUARDED_BY( _lock );
+        const void* _pPolling  SW_GUARDED_BY( _lock ){ nullptr }; ///< 지금 잠금 밖에서 묻는 주인(`pollAll` 은 한 스레드만 부른다)
+        atomic<uint32>         _pollEndCount{ 0 };                ///< 묻기 하나가 끝날 때마다 오른다. `untrack` 가 이 워드에서 잠든다(`Futex`)
     };
 } // namespace sw

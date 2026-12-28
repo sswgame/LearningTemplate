@@ -150,7 +150,7 @@ namespace sw
 
     void SquadBattleDemoComponent::startRound()
     {
-        if ( _bRunning || _choiceList.empty() == false ) // 축복을 고르기 전에는 다음 방이 없다
+        if ( _bRunning || _choices.empty() == false ) // 축복을 고르기 전에는 다음 방이 없다
             return;
         if ( _mode == SquadMode::GuildBoss )
         {
@@ -224,7 +224,7 @@ namespace sw
         }
         else if ( _mode == SquadMode::Dungeon && bWin )
         {
-            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeType::Boon ), SquadBattleDemoComponentInternal::kChoiceCount, _boonRandom, _choiceList );
+            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeType::Boon ), SquadBattleDemoComponentInternal::kChoiceCount, _boonRandom, _choices );
         }
         else if ( _mode == SquadMode::Dungeon )
         {
@@ -243,17 +243,17 @@ namespace sw
         _mode     = _mode == SquadMode::GuildBoss ? SquadMode::Boss : static_cast<SquadMode>( static_cast<uint8>( _mode ) + 1 );
         _bRunning = false;
         _bCleared = false;
-        _choiceList.clear();
+        _choices.clear();
     }
 
     void SquadBattleDemoComponent::pick( int32 index )
     {
-        if ( _choiceList.empty() == false )
+        if ( _choices.empty() == false )
         {
-            if ( index < static_cast<int32>( _choiceList.size() ) && _build.take( *_pBoons, _choiceList[static_cast<size_t>( index )] ) )
+            if ( index < static_cast<int32>( _choices.size() ) && _build.take( *_pBoons, _choices[static_cast<size_t>( index )] ) )
             {
                 ++_boonCount;
-                _choiceList.clear();
+                _choices.clear();
             }
             return;
         }

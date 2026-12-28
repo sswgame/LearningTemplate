@@ -11,7 +11,7 @@
 	     ToneTony: 톤 곡선을 LUT 로 바꾸고 Tony McMapface LUT(raw/common/textures/h3r2tic/tony_mc_mapface/lut_tone_tonymcmapface, 세기 1)를 거는 무한 볼륨(post_process_tone_curve). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayerList>
+		<_dataLayers>
 			<SceneDataLayerDef _name="Volume" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="Grading" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="LensDistortion" _bInitiallyActive="false" />
@@ -28,7 +28,7 @@
 			<SceneDataLayerDef _name="ToneACES" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="ToneAgx" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="ToneTony" _bInitiallyActive="false" />
-		</_dataLayerList>
+		</_dataLayers>
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">

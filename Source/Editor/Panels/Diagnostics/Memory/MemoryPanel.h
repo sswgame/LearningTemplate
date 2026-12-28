@@ -19,7 +19,7 @@ namespace sw::editor
     class MemoryPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-gv_editorOpenPanel`, `panel.focus memory`). */
+        /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-g_editorOpenPanel`, `panel.focus memory`). */
         static constexpr const utf8* kPanelID = "memory";
         /** @brief Memory 창을 만듭니다(닫힌 채 시작한다). */
         MemoryPanel();

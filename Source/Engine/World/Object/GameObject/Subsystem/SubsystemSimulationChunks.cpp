@@ -25,14 +25,14 @@ namespace sw
                 vector<uint8> _bytes;
                 bool          _bClaimed{ false }; ///< 싣지 않는다 — 읽은 뒤 서브시스템과 짝지을 때만 쓴다
             };
-            vector<Chunk> _chunkList;
+            vector<Chunk> _chunks;
 
             SW_DECLARE_STATE_IO();
         };
 
         void SimulationChunkList::serializeState( StateIO& io )
         {
-            io.list( _chunkList, []( StateIO& entryIO, Chunk& chunk )
+            io.list( _chunks, []( StateIO& entryIO, Chunk& chunk )
             {
                 entryIO.value( chunk._name );
                 entryIO.value( chunk._version );
@@ -51,7 +51,7 @@ namespace sw
             const SubsystemSimulationState state = pSubsystem->getSimulationState();
             if ( state.isCarried() == false )
                 continue;
-            SimulationChunkList::Chunk& chunk = list._chunkList.emplace_back();
+            SimulationChunkList::Chunk& chunk = list._chunks.emplace_back();
             if ( state.write( *pSubsystem, chunk._bytes ) == false )
                 return false;
             chunk._name    = string( pSubsystem->getSubsystemName() );
@@ -75,7 +75,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SubsystemSimulationChunks.Unread", "The subsystem simulation state of the replay key could not be read - nothing is restored" );
             return false;
         }
-        vector<Chunk>&       chunks = list._chunkList;
+        vector<Chunk>&       chunks = list._chunks;
         vector<const Chunk*> matchedList( subsystems.size(), nullptr );
         for ( size_t entryIndex = 0; entryIndex < subsystems.size(); ++entryIndex )
         {

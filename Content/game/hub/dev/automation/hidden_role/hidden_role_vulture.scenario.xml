@@ -5,8 +5,8 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/hidden_role/hidden_role_vulture.scenario.xml -unattended
 -->
 <Scenario name="game.hidden_role.hidden_role_vulture" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="hiddenrole"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="hiddenrole"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="HiddenRole.Phase" is="Lobby" timeoutFrames="120"/>
 	<!-- 역할 자리: 0 임의 · 1 시민 · 2 보안관 · 3 임포스터 · 4 독수리. 누름마다 한 칸이라 사이에 뗀 구간을 둔다 -->
 	<ActionAxis name="Move" x="1" holdTime="0.1"/>

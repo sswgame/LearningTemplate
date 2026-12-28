@@ -22,7 +22,7 @@ namespace sw
 
     RHIShaderSlots::RHIShaderSlots()
     {
-        for ( RHIDescriptorIndex( &slots )[kShaderResourceCount] : _indexArray )
+        for ( RHIDescriptorIndex( &slots )[kShaderResourceCount] : _indices )
         {
             for ( RHIDescriptorIndex& index : slots )
             {
@@ -34,7 +34,7 @@ namespace sw
     void RHIShaderSlots::bind( RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index )
     {
         const uint32        typeIndex = static_cast<uint32>( type );
-        RHIDescriptorIndex& current   = _indexArray[typeIndex][slot];
+        RHIDescriptorIndex& current   = _indices[typeIndex][slot];
         if ( current == index )
             return;
         current = index;
@@ -50,7 +50,7 @@ namespace sw
         for ( uint32 type = 0; type < kTypeCount; ++type )
         {
             _boundMasks[type].forEachSet( [this, type]( uint32 slot )
-            { _indexArray[type][slot] = kInvalidDescriptorIndex; } );
+            { _indices[type][slot] = kInvalidDescriptorIndex; } );
             _dirtyMasks[type] |= _boundMasks[type];
             _boundMasks[type] = Mask{};
         }

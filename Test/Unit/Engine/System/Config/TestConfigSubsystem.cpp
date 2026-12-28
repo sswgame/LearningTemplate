@@ -646,7 +646,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
 }
 
 /**
- * @brief [ConfigManagerTest] 커밋된 단계 표(구성 때 구운 사본)의 단계마다 커밋된 엔진 설정 위에 읽히고, 기본 단계 high(`gv_renderQuality`)는 바탕 값 그대로다
+ * @brief [ConfigManagerTest] 커밋된 단계 표(구성 때 구운 사본)의 단계마다 커밋된 엔진 설정 위에 읽히고, 기본 단계 high(`g_renderQuality`)는 바탕 값 그대로다
  * @details high 가 바탕을 바꾸면 기본 실행의 렌더 값이 바뀌어 골든이 흔들린다 — 바탕이 곧 high 다.
  */
 SW_TEST_CASE( ConfigManagerTest, CommittedRenderQualityTiersLoad )
@@ -712,7 +712,7 @@ SW_TEST_CASE( ConfigManagerTest, CommittedMaterialQualityPerPlatformAndTier )
 
 /**
  * @brief [ConfigManagerTest] 단계를 바꾸면 엔진 설정을 제자리에서 다시 읽고 알린다 — 없는 단계는 이전 값 · 이전 단계를 두고, 파일 다시 읽기는 새 단계로 합친다
- * @details 사용자 옵션 `graphics.renderQuality` → `gv_renderQuality` → `applyRenderQuality` 의 끝(언리얼 ScalabilityQuality 즉시 적용).
+ * @details 사용자 옵션 `graphics.renderQuality` → `g_renderQuality` → `applyRenderQuality` 의 끝(언리얼 ScalabilityQuality 즉시 적용).
  */
 SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
 {
@@ -831,7 +831,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
 
 /**
  * @brief [ConfigManagerTest] 엔진 설정을 처음 읽은 스레드 밖에서 덮으려 하면 Release 에서도 거절하고 값은 그대로다
- * @details 울타리는 렌더 스레드만 기다린다. 다른 스레드(콘솔 입력 · 워커)가 `gv_renderQuality` 를 바꿔 덮으면 게임 스레드의 읽기와 겹친다. 변이: 검사를 단언으로 되돌리면 Release 에서 값이 바뀐다.
+ * @details 울타리는 렌더 스레드만 기다린다. 다른 스레드(콘솔 입력 · 워커)가 `g_renderQuality` 를 바꿔 덮으면 게임 스레드의 읽기와 겹친다. 변이: 검사를 단언으로 되돌리면 Release 에서 값이 바뀐다.
  */
 SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
 {

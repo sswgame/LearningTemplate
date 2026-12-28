@@ -54,8 +54,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        string                 _name{};     ///< 적지 않으면 id
-        vector<ReputationLink> _linkList{}; ///< `<Link>`
+        string                 _name{};  ///< 적지 않으면 id
+        vector<ReputationLink> _links{}; ///< `<Link>`
     };
 
     /**
@@ -186,7 +186,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Entry> _entryList{};
+        vector<Entry> _entries{};
         PROPERTY( Transient )
         NotificationBuffer<ReputationEvent> _eventBuffer;
         const ReputationCatalog*            _pCatalog; ///< 빌린 카탈로그(늘 있다 — 생성자가 받는다)

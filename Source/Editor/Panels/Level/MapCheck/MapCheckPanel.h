@@ -17,7 +17,7 @@ namespace sw::editor
     class MapCheckPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-gv_editorOpenPanel`, 상태줄 단추가 연다). */
+        /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-g_editorOpenPanel`, 상태줄 단추가 연다). */
         static constexpr const utf8* kPanelID = "map_check";
 
         /** @brief 맵 검사 창을 만듭니다(닫힌 채 시작한다). */

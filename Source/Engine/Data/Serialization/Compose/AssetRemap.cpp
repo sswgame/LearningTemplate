@@ -41,7 +41,7 @@ namespace sw
             struct State
             {
                 mutex          _mutex{};
-                vector<Entry>  _entryList{};
+                vector<Entry>  _entries{};
                 atomic<uint32> _entryCount{ 0 }; ///< 표가 비었는지 잠금 없이 묻는다 — 모든 에셋 읽기가 지나는 자리다
             };
         };
@@ -86,7 +86,7 @@ namespace sw
             {
                 AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTableSubsystem>().getState();
                 ScopedLock<mutex>          lock{ state._mutex };
-                for ( const AssetRemapInternal::Entry& entry : state._entryList )
+                for ( const AssetRemapInternal::Entry& entry : state._entries )
                 {
                     VectorUtil::addUnique( changedIDs, entry._assetID );
                 }
@@ -94,8 +94,8 @@ namespace sw
                 {
                     VectorUtil::addUnique( changedIDs, entry._assetID );
                 }
-                state._entryList = std::move( entries );
-                state._entryCount.store( static_cast<uint32>( state._entryList.size() ) );
+                state._entries = std::move( entries );
+                state._entryCount.store( static_cast<uint32>( state._entries.size() ) );
             }
             if ( changedIDs.empty() == false )
                 engine::getSubsystem<AssetComposition>().notifyRemapChanged( changedIDs );
@@ -190,7 +190,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ state._mutex };
-            for ( const AssetRemapInternal::Entry& entry : state._entryList )
+            for ( const AssetRemapInternal::Entry& entry : state._entries )
             {
                 if ( entry._assetID != assetID )
                     continue;

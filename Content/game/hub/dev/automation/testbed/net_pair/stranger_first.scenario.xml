@@ -5,7 +5,7 @@
   신호는 플레이 입력(Stranger.Ping)으로 낸다: 첫 사람은 키보드 M, 둘째는 패드 Y.
 -->
 <Scenario name="game.testbed.netpair.stranger_first" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>

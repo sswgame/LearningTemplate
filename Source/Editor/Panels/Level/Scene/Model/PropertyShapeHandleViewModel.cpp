@@ -324,7 +324,7 @@ namespace sw::editor
             {
                 const vector<float3>* pPoints = prop.getValuePointer<vector<float3>>( pInstance );
                 if ( pPoints != nullptr )
-                    outValue._pointList = *pPoints;
+                    outValue._points = *pPoints;
             }
 
             /** @brief 모양 @p type 의 값 꼴이 받는 형식 · 읽는 법입니다. */
@@ -379,7 +379,7 @@ namespace sw::editor
                 outValue                                 = 0.0;
                 if ( value.has_value() == false )
                     return true;
-                for ( const float3& point : value->_pointList )
+                for ( const float3& point : value->_points )
                 {
                     outValue += static_cast<float64>( point._x + point._y + point._z );
                 }
@@ -833,7 +833,7 @@ namespace sw::editor
         if ( cached != _nestedFieldMap.end() )
             return cached->second;
 
-        vector<PropertyShapeNestedField> fieldList;
+        vector<PropertyShapeNestedField> fields;
         const TypeRegistry&              registry = editor::getSubsystem<TypeRegistry>();
         for ( const PropertyInfo& prop : type.getProperties() )
         {
@@ -845,9 +845,9 @@ namespace sw::editor
             if ( pFieldType == nullptr )
                 continue;
             if ( collectDeclarations( *pFieldType ).empty() == false )
-                fieldList.push_back( PropertyShapeNestedField{ &prop, pSequence, pFieldType } );
+                fields.push_back( PropertyShapeNestedField{ &prop, pSequence, pFieldType } );
         }
-        return _nestedFieldMap[&type] = std::move( fieldList );
+        return _nestedFieldMap[&type] = std::move( fields );
     }
 
     const vector<GameObjectHandle>& PropertyShapeHandleSession::collectShapeOwners( const GameObjectManager& manager, const vector<GameObjectHandle>& handles, uint64 selectionRevision )

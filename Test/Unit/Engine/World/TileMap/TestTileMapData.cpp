@@ -447,7 +447,7 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
 
     sw::TileMapData restored;
     SW_REQUIRE_TRUE( restored.loadFromDetachedText( data.toXML() ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), restored._dataLayerList.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), restored._dataLayers.size() );
     int32 value = 0;
     SW_EXPECT_TRUE( restored.findDataLayer( "cost" ) == 0u );
     SW_EXPECT_TRUE( restored.findDataLayer( "footstep" ) == 1u );
@@ -476,7 +476,7 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
         sw::StringBuilder<sw::constant::buffer::kMax512> xml;
         xml.appendFormat( "%#%#</dataLayers></TileMap>", kHead, broken );
         SW_EXPECT_FALSE( map.loadFromDetachedText( xml.view() ) );
-        SW_EXPECT_TRUE( map._dataLayerList.empty() && map._width == 0 );
+        SW_EXPECT_TRUE( map._dataLayers.empty() && map._width == 0 );
     }
 }
 

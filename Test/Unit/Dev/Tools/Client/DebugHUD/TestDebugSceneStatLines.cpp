@@ -99,7 +99,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LightLines )
     manager.mergePendingAdds();
 
     sw::RenderFrameStats stats;
-    stats._passList = {
+    stats._passes = {
         sw::RenderPassStats{"ShadowAtlas",  4, 40},
         sw::RenderPassStats{  "CSMShadow",  6, 60},
         sw::RenderPassStats{    "GBuffer", 10, 90}
@@ -116,7 +116,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LightLines )
 /** @brief [DebugSceneStatLinesTest] 재생 중인 효과 · 방출기 · CPU 입자 수 */
 SW_TEST_CASE( DebugSceneStatLinesTest, ParticleLines )
 {
-    sw::GlobalVariableInfo* const pScale = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
+    sw::GlobalVariableInfo* const pScale = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "g_effectsSpawnScale" );
     SW_REQUIRE_NOT_NULL( pScale );
     const sw::test::ScopedGlobalVariableValue full{ *pScale, "1" };
 

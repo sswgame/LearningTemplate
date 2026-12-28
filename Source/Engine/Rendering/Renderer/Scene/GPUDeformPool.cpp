@@ -55,8 +55,8 @@ namespace sw
             static void writeSkinWeight( const MeshSkinVertex& skin, uint32 deltaStart, uint32 deltaCount, float4* pOut )
             {
                 pOut[0] = float4{ skin._weights[0], skin._weights[1], skin._weights[2], skin._weights[3] };
-                pOut[1] = float4{ static_cast<float32>( skin._jointArray[0] ), static_cast<float32>( skin._jointArray[1] ), static_cast<float32>( skin._jointArray[2] ),
-                                  static_cast<float32>( skin._jointArray[3] ) };
+                pOut[1] = float4{ static_cast<float32>( skin._joints[0] ), static_cast<float32>( skin._joints[1] ), static_cast<float32>( skin._joints[2] ),
+                                  static_cast<float32>( skin._joints[3] ) };
                 pOut[2] = float4{ static_cast<float32>( deltaStart ), static_cast<float32>( deltaCount ), 0.0f, 0.0f };
             }
 
@@ -664,11 +664,11 @@ namespace sw
     GPUDeformResult GPUDeformResult::fromVertex( const MeshVertex& vertex )
     {
         GPUDeformResult result{};
-        result._positionArray[0] = vertex._positionArray[0];
-        result._positionArray[1] = vertex._positionArray[1];
-        result._positionArray[2] = vertex._positionArray[2];
-        result._normal           = OctahedralNormal::fromNormal( vertex.getNormal() );
-        result._tangent          = OctahedralNormal::fromNormal( vertex.getTangent() );
+        result._positions[0] = vertex._positions[0];
+        result._positions[1] = vertex._positions[1];
+        result._positions[2] = vertex._positions[2];
+        result._normal       = OctahedralNormal::fromNormal( vertex.getNormal() );
+        result._tangent      = OctahedralNormal::fromNormal( vertex.getTangent() );
         return result;
     }
 

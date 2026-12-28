@@ -6,11 +6,11 @@
   실행: ctest -R Scenario.game.testbed.postprocess_ssr
 -->
 <Scenario name="game.rendering.post_process_ssr" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:f9c1c17e7eb6184aca470f1a45f1be4a"/>
-	<Launch variable="gv_deferredShading" value="1"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:f9c1c17e7eb6184aca470f1a45f1be4a"/>
+	<Launch variable="g_deferredShading" value="1"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<DevCommand line="camera.cut"/> <!-- 끈 사진도 컷 뒤에 — 비교할 사진이 같은 누적 출발점(지터 위상)에서 찍힌다 -->
 	<Screenshot file="ppssr_off.ppm"/>
 

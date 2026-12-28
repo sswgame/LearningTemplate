@@ -164,7 +164,7 @@ namespace sw
             const Duration away  = _pScene->getWorldTime() - pHeld->_heldSince;
             subLevel._cellState  = std::move( pHeld->_cells );
             subLevel._bKeepNodes = true;
-            for ( SceneStreamingSubsystem::SavedCell& cell : subLevel._cellState._cellList )
+            for ( SceneStreamingSubsystem::SavedCell& cell : subLevel._cellState._cells )
             {
                 if ( cell._bContentHeld )
                 {
@@ -190,7 +190,7 @@ namespace sw
     void SceneSubLevelSubsystem::stashState( SubLevel& subLevel )
     {
         HeldSubLevel held{ subLevel._name, subLevel._scenePath, subLevel._placement, {}, {}, subLevel._timeScale, {}, false };
-        held._bHasCells = subLevel._cellList.empty() == false || subLevel._cellState._cellList.empty() == false || subLevel._bKeepNodes;
+        held._bHasCells = subLevel._cells.empty() == false || subLevel._cellState._cells.empty() == false || subLevel._bKeepNodes;
         if ( held._bHasCells && captureCells( subLevel, held._cells ) == false )
             held._cells = {}; // 까닭은 뜨는 쪽이 남겼다 — 셀은 문서 상태로 다시 선다
         const bool bBuilt = subLevel._pBuild == nullptr && subLevel._objectIDs.empty() == false;
@@ -321,14 +321,14 @@ namespace sw
         if ( bUsable == false )
             SW_LOG_ERROR_ID( "SceneSubLevels.SceneNotLoaded", "Sub-level '%#' could not load scene '%#' - it is not added", name, scenePath );
         // 데이터 레이어를 쓰는 씬은 받지 않는다(레이어 상태를 들 곳이 없다). 셀은 세계마다의 격자가 든다(`addCellWorld`).
-        bool bSplit = doc._sceneSettings._dataLayerList.empty() == false;
+        bool bSplit = doc._sceneSettings._dataLayers.empty() == false;
         for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
         {
-            bSplit = bSplit || node._dataLayerList.empty() == false;
+            bSplit = bSplit || node._dataLayers.empty() == false;
         }
         for ( const SceneDocument::StreamingCell& cell : doc._streamingCells )
         {
-            bSplit = bSplit || cell._dataLayerList.empty() == false;
+            bSplit = bSplit || cell._dataLayers.empty() == false;
         }
         if ( bUsable && bSplit )
         {
@@ -339,7 +339,7 @@ namespace sw
         {
             DocumentContent& content = pRead->getValueToFill();
             makeMemberNodes( doc, name, anchorFileID, content._nodes );
-            content._cellList    = std::move( doc._streamingCells );
+            content._cells       = std::move( doc._streamingCells );
             content._settings    = doc._sceneSettings;
             content._contentPath = doc._sourcePath;
         }
@@ -354,12 +354,12 @@ namespace sw
         DocumentContent& content = subLevel._pRead->getValue();
         if ( subLevel._bKeepNodes == false )
             subLevel._nodes = std::move( content._nodes );
-        subLevel._cellList     = std::move( content._cellList );
+        subLevel._cells        = std::move( content._cells );
         subLevel._cellSettings = content._settings;
         subLevel._contentPath  = std::move( content._contentPath );
         subLevel._state        = state == AsyncLoadState::Ready ? SubLevelState::Queued : SubLevelState::Failed; // 까닭은 읽은 쪽이 남겼다
         const bool bRotated    = subLevel._placement._rotation.getLengthSquared() > MathUtil::kEpsilon;
-        if ( bRotated && subLevel._cellList.empty() == false )
+        if ( bRotated && subLevel._cells.empty() == false )
         {
             SW_LOG_ERROR_ID( "SceneSubLevels.CellsRotated", "Sub-level '%#': scene '%#' streams cells and cannot be placed with a rotation - it is not added", subLevel._name, subLevel._scenePath );
             subLevel._state = SubLevelState::Failed;
@@ -408,11 +408,11 @@ namespace sw
 
     void SceneSubLevelSubsystem::addCellWorld( SubLevel& subLevel )
     {
-        if ( subLevel._cellList.empty() )
+        if ( subLevel._cells.empty() )
             return;
         SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
         // shortcut: 셀의 따라잡기 배속은 떠 둔 적이 있는 세계만 안다(처음 연 세계는 1). 링크가 연 배속 세계의 셀에 따라잡는 컴포넌트가 생기면 세계 시계의 배속을 넘긴다
-        SceneStreamingSubsystem::SubLevelDesc desc{ subLevel._name, subLevel._contentPath, subLevel._cellSettings, subLevel._cellList, subLevel._placement._position,
+        SceneStreamingSubsystem::SubLevelDesc desc{ subLevel._name, subLevel._contentPath, subLevel._cellSettings, subLevel._cells, subLevel._placement._position,
                                                     subLevel._anchorFileID, subLevel._anchorObjectID, subLevel._timeScale };
         if ( streaming.addSubLevel( *_pScene, std::move( desc ) ) == false )
             return; // 까닭은 격자가 남겼다
@@ -680,7 +680,7 @@ namespace sw
             saved._scenePath     = pSubLevel->_scenePath;
             saved._placement     = pSubLevel->_placement;
             saved._bRead         = pSubLevel->_state != SubLevelState::Loading || pSubLevel->_bKeepNodes; // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
-            saved._bHasCells     = pSubLevel->_cellList.empty() == false || pSubLevel->_cellState._cellList.empty() == false || pSubLevel->_bKeepNodes;
+            saved._bHasCells     = pSubLevel->_cells.empty() == false || pSubLevel->_cellState._cells.empty() == false || pSubLevel->_bKeepNodes;
             if ( saved._bHasCells && captureCells( *pSubLevel, saved._cells ) == false )
             {
                 state = SaveState{};

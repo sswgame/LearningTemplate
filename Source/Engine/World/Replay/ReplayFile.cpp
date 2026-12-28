@@ -43,7 +43,7 @@ namespace sw
     }
 
     ReplayFile::ReplayFile( uint64 buildID )
-        : _chunkList{}
+        : _chunks{}
         , _buildID{ buildID }
     {
     }
@@ -52,7 +52,7 @@ namespace sw
     {
         SW_CHECK_INDEX( static_cast<size_t>( track ), kEnumCount<ReplayTrack> );
         SW_ASSERT( bytes.size() <= std::numeric_limits<uint32>::max() ); // 바이트 수 칸이 uint32 다
-        _chunkList.push_back( ReplayChunk{ std::move( bytes ), tick, track } );
+        _chunks.push_back( ReplayChunk{ std::move( bytes ), tick, track } );
     }
 
     void ReplayFile::write( vector<uint8>& outBytes ) const
@@ -61,7 +61,7 @@ namespace sw
         kFormat.write( outBytes );
         ByteOrderCodec::appendUint64( outBytes, _buildID );
         ReplayFileInternal::appendCRC( outBytes, 0 );
-        for ( const ReplayChunk& chunk : _chunkList )
+        for ( const ReplayChunk& chunk : _chunks )
         {
             const size_t recordStart = outBytes.size();
             ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( chunk._track ) );
@@ -72,7 +72,7 @@ namespace sw
         }
         const size_t endStart = outBytes.size();
         ByteOrderCodec::appendUint32( outBytes, ReplayFileInternal::kEndTag );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _chunkList.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _chunks.size() ) );
         ReplayFileInternal::appendCRC( outBytes, endStart );
     }
 
@@ -153,8 +153,8 @@ namespace sw
             chunks.push_back( ReplayChunk{ vector<uint8>( pChunkData, pChunkData + dataBytes ), tick, static_cast<ReplayTrack>( first ) } );
         }
 
-        _chunkList = std::move( chunks );
-        _buildID   = buildID;
+        _chunks  = std::move( chunks );
+        _buildID = buildID;
         return true;
     }
 } // namespace sw

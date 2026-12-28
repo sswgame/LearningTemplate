@@ -21,7 +21,7 @@ namespace sw
         using Element                        = XMLCatalogElement<EstateCatalog>;
         static constexpr Element kElements[] = {
             Element::of<&EstateCatalog::_nodeCatalog>( "Node" ),
-            Element::of<&EstateCatalog::_linkList>( "Link" ),
+            Element::of<&EstateCatalog::_links>( "Link" ),
             Element::of<&EstateCatalog::_workerCatalog>( "Worker" ),
             Element::of<&EstateCatalog::_foods>( "Food" ),
             Element::of<&EstateCatalog::_goodList>( "Good" ),
@@ -31,7 +31,7 @@ namespace sw
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         bool                       bValid = true;
-        for ( const EstateLinkDef& link : _linkList )
+        for ( const EstateLinkDef& link : _links )
         {
             if ( findNode( link._from ) == nullptr || findNode( link._to ) == nullptr )
             {

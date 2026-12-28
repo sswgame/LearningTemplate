@@ -35,7 +35,7 @@ namespace sw::editor
         /** @brief 조건이 있는 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphConditionCount` 가 읽습니다. */
         uint32 countConditionLinks() const;
         /** @brief 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphLinkCount` 가 읽습니다. */
-        uint32 getLinkCount() const { return static_cast<uint32>( _graph._linkList.size() ); }
+        uint32 getLinkCount() const { return static_cast<uint32>( _graph._links.size() ); }
         /** @brief 레이어 수를 반환합니다. 감시 값 `Editor.AnimationGraphLayerCount` 가 읽습니다. */
         uint32 getLayerCount() const { return static_cast<uint32>( _graph._layers.size() ); }
         /** @brief 본 마스크 수를 반환합니다. 감시 값 `Editor.AnimationGraphBoneMaskCount` 가 읽습니다. */
@@ -49,7 +49,7 @@ namespace sw::editor
         /** @brief 레이어 탭 계층 보기의 본 줄 수입니다. 감시 값 `Editor.AnimationGraphMaskBoneRowCount` 가 읽습니다. */
         uint32 getMaskBoneRowCount() const { return _layerEditor.getBoneRowCount(); }
         /** @brief 파라미터 선언 수입니다. 감시 값 `Editor.AnimationGraphParameterCount` 가 읽습니다. */
-        uint32 getParameterCount() const { return static_cast<uint32>( _graph._parameterList.size() ); }
+        uint32 getParameterCount() const { return static_cast<uint32>( _graph._parameters.size() ); }
         /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다(0 이 아니면 저장한 글이 로드 오류). 감시 값 `Editor.AnimationGraphUndeclaredParameterUses` 가 읽습니다. */
         uint32 countUndeclaredParameterUses() const;
 

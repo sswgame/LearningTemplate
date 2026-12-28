@@ -8,7 +8,7 @@
   실행: App -scenario=dev/game/automation/interface/replay_bar.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.interface.replay_bar" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:0a90a1bed33079165be960ce16c27d1e"/>
+	<Launch variable="g_firstScene" value="guid:0a90a1bed33079165be960ce16c27d1e"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 기록 → 저장 → 틀기 → 막대 -->

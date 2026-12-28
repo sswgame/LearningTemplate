@@ -245,7 +245,7 @@ namespace sw::test
         {
             for ( const FontFamilyDef& family : catalog._families )
             {
-                for ( const FontFaceDef& face : family._faceList )
+                for ( const FontFaceDef& face : family._faces )
                 {
                     _fontService->registerMemoryFontFile( face._path, vector<uint8>( 1, static_cast<uint8>( 1 ) ) );
                 }
@@ -279,7 +279,7 @@ namespace sw::test
             FontFaceDef face{};
             face._path   = path;
             face._weight = weight;
-            family._faceList.push_back( face );
+            family._faces.push_back( face );
             inoutCatalog._families.push_back( family );
         }
     };

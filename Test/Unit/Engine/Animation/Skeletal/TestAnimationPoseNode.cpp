@@ -131,9 +131,9 @@ namespace
                 float32                   _time{ 0.0f };
                 float32                   _weight{ 0.0f };
             };
-            vector<Entry> _entryList;
+            vector<Entry> _entries;
 
-            void accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight ) override { _entryList.push_back( Entry{ &playable, time, weight } ); }
+            void accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight ) override { _entries.push_back( Entry{ &playable, time, weight } ); }
         };
 
         static constexpr const utf8* kArmMirrorTable = R"(<SkeletonMirrorTable><_pairs><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_pairs></SkeletonMirrorTable>)";
@@ -434,10 +434,10 @@ SW_TEST_CASE( SkeletonTest, RejectsRepeatedBoneNames )
 
     SW_EXPECT_LOG( "Skeleton.SkeletonBoneRejected" );
     Skeleton loaded;
-    SW_EXPECT_FALSE( loaded.loadFromDetachedText( R"(<Skeleton><_boneList>
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( R"(<Skeleton><_bones>
         <SkeletonBone _name="root" _parentIndex="-1"><_referencePose _translation="0,0,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone>
         <SkeletonBone _name="root" _parentIndex="0"><_referencePose _translation="0,1,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone>
-        </_boneList><_attachments /></Skeleton>)",
+        </_bones><_attachments /></Skeleton>)",
                                                   "repeated.skeleton.xml" ) );
 }
 
@@ -684,8 +684,8 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     SW_EXPECT_EQUAL( 3u, source._callCount );
     Util::RecordingCurveSink montageSink;
     montage->accumulateCurves( parameter, 1.25f, 0.5f, montageSink );
-    SW_REQUIRE_EQUAL( size_t( 1 ), montageSink._entryList.size() );
-    SW_EXPECT_NEAR( 0.75f, montageSink._entryList[0]._time, 1.0e-5f ); // 커브도 섹션을 따른 클립 시각이다
+    SW_REQUIRE_EQUAL( size_t( 1 ), montageSink._entries.size() );
+    SW_EXPECT_NEAR( 0.75f, montageSink._entries[0]._time, 1.0e-5f ); // 커브도 섹션을 따른 클립 시각이다
 
     // 섞기: 둘째 입력(길이 2)은 같은 위상이라 구간이 두 배다 — 0.5 × 1 과 1.0 × 10 을 0.25 로 섞는다.
     const Util::FixedPlayable slow( 1.0f );
@@ -699,10 +699,10 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     SW_EXPECT_NEAR( 0.5f * 0.75f + 10.0f * 0.25f, moved._translation._x, 1.0e-4f );
     Util::RecordingCurveSink blendSink;
     blend.accumulateCurves( parameter, 0.5f, 1.0f, blendSink );
-    SW_REQUIRE_EQUAL( size_t( 2 ), blendSink._entryList.size() );
-    SW_EXPECT_NEAR( 0.75f, blendSink._entryList[0]._weight, 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, blendSink._entryList[1]._time, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.25f, blendSink._entryList[1]._weight, 1.0e-5f );
+    SW_REQUIRE_EQUAL( size_t( 2 ), blendSink._entries.size() );
+    SW_EXPECT_NEAR( 0.75f, blendSink._entries[0]._weight, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, blendSink._entries[1]._time, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, blendSink._entries[1]._weight, 1.0e-5f );
 
     // 비추기(X): 이동의 X 가 뒤집힌다.
     const MirrorPoseNode mirror( slow, AnimationMirrorAxis::X );

@@ -97,7 +97,7 @@ namespace sw
     optional<SceneTreeRow> SceneTreeRow::tryParseLine( string_view line )
     {
         using Internal = SceneTreeRowInternal;
-        string_view fieldArray[Internal::kFieldCount]{};
+        string_view fields[Internal::kFieldCount]{};
         size_t      fieldCount = 0;
         size_t      cursor     = 0;
         string_view field;
@@ -105,20 +105,20 @@ namespace sw
         {
             if ( fieldCount == Internal::kFieldCount )
                 return nullopt; // 칸이 남는다
-            fieldArray[fieldCount++] = field;
+            fields[fieldCount++] = field;
         }
         if ( fieldCount != Internal::kFieldCount )
             return nullopt;
         SceneTreeRow row;
-        if ( StringUtil::parseUint64( fieldArray[0], row._objectID ) == false )
+        if ( StringUtil::parseUint64( fields[0], row._objectID ) == false )
             return nullopt;
-        const bool bActiveKnown = fieldArray[3] == "0" || fieldArray[3] == "1";
+        const bool bActiveKnown = fields[3] == "0" || fields[3] == "1";
         if ( bActiveKnown == false )
             return nullopt;
-        row._bActive                         = fieldArray[3] == "1";
-        const optional<string> name          = Internal::unescape( fieldArray[1] );
-        const optional<string> parentName    = Internal::unescape( fieldArray[2] );
-        const optional<string> components    = Internal::unescape( fieldArray[4] );
+        row._bActive                         = fields[3] == "1";
+        const optional<string> name          = Internal::unescape( fields[1] );
+        const optional<string> parentName    = Internal::unescape( fields[2] );
+        const optional<string> components    = Internal::unescape( fields[4] );
         const bool             bTextsDecoded = name.has_value() && parentName.has_value() && components.has_value();
         if ( bTextsDecoded == false )
             return nullopt;

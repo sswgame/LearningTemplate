@@ -133,10 +133,10 @@ namespace sw
         bool                 isClosed() const { return _bClosed == SW_TRUE; }
         float32              getMaxHeight() const { return _maxHeight; }
         float32              getMinHeight() const { return _minHeight; }
-        const vector<Point>& getPoints() const { return _pointList; }
+        const vector<Point>& getPoints() const { return _points; }
 
     private:
-        vector<Point> _pointList;
+        vector<Point> _points;
         float32       _length;
         float32       _maxHeight;
         float32       _minHeight;
@@ -180,7 +180,7 @@ namespace sw
         void appendPoint( const float3& position, const float3& tangent, float32 bank, uint8 flags );
 
     private:
-        vector<CoasterTrack::Point> _pointList;
+        vector<CoasterTrack::Point> _points;
         float3                      _startPosition;
         float3                      _position;
         float32                     _startHeading;

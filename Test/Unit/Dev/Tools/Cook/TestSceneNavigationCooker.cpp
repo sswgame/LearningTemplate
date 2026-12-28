@@ -61,8 +61,8 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     scene.appendFormat( "<gameObjects>"
                         "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_components>"
                         "<RigidBodyComponent _localPosition=\"0,-0.5,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bodyType=\"Static\" "
-                        "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_shapeList><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
-                        "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_pointList /><_indexList /></PhysicsShapeDesc3D></_shapeList></RigidBodyComponent>"
+                        "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_shapes><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
+                        "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_points /><_indices /></PhysicsShapeDesc3D></_shapes></RigidBodyComponent>"
                         "</_components></GameObject></node>"
                         "<node id=\"2\" name=\"Surface\" prefab=\"%#\" /></gameObjects>",
                         test::ScopedScratchDomain::makeID( "surface.prefab.xml" ).str() );
@@ -94,14 +94,14 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceOnlyInAnInactiveLayerFailsTheCoo
 {
     const string_view ground  = "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_components>"
                                 "<RigidBodyComponent _localPosition=\"0,-0.5,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bodyType=\"Static\" "
-                                "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_shapeList><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
-                                "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_pointList /><_indexList /></PhysicsShapeDesc3D></_shapeList></RigidBodyComponent>"
+                                "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_shapes><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
+                                "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_points /><_indices /></PhysicsShapeDesc3D></_shapes></RigidBodyComponent>"
                                 "</_components></GameObject></node>";
     const string_view surface = "<GameObject _schemaVersion=\"0\" _name=\"Surface\" _bActive=\"true\"><_components>"
                                 "<NavMeshSurfaceComponent _geometrySource=\"Both\" _boundsHalfExtents=\"0,0,0\"><_agentTypes><item>Humanoid</item></_agentTypes>"
                                 "<_excludeTags /></NavMeshSurfaceComponent></_components></GameObject>";
     test::SceneSettingsFixture settings;
-    settings._extraChildren = "<_dataLayerList><SceneDataLayerDef _name=\"Night\" _bInitiallyActive=\"false\" /></_dataLayerList>";
+    settings._extraChildren = "<_dataLayers><SceneDataLayerDef _name=\"Night\" _bInitiallyActive=\"false\" /></_dataLayers>";
     // 표면 씬 오브젝트의 레이어 칸 @p layerAttribute 만 다른 씬 글을 짓는다.
     const auto makeSceneXML = [&]( string_view name, string_view layerAttribute )
     {

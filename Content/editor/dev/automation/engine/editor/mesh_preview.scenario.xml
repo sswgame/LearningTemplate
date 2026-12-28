@@ -8,7 +8,7 @@
 -->
 <Scenario name="editor.mesh_preview" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus mesh_preview"/>
 	<EditorWaitStable/>
@@ -23,6 +23,6 @@
 	<WaitUntil watch="Editor.MeshPreviewSceneFrames" atLeast="60" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.MeshPreviewDrawnLOD" equals="0"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

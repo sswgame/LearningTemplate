@@ -76,7 +76,7 @@ namespace sw::editor
     struct RenderGraphLayoutNode
     {
         float2 _position{};  ///< 캔버스 좌표(왼쪽 위)
-        uint32 _pass{ 0 };   ///< `RenderGraphSnapshot::_passList` 번호
+        uint32 _pass{ 0 };   ///< `RenderGraphSnapshot::_passes` 번호
         uint32 _column{ 0 }; ///< 레벨
         uint32 _row{ 0 };    ///< 레벨 안 차례
     };
@@ -101,7 +101,7 @@ namespace sw::editor
         static constexpr uint32  kIDsPerNode    = 4;      ///< 노드 하나가 쓰는 id 수(노드 · 입력 핀 · 출력 핀)
 
         vector<RenderGraphLayoutNode> _nodes; ///< 실행 순서(패스 번호 순)
-        vector<RenderGraphLayoutLink> _linkList;
+        vector<RenderGraphLayoutLink> _links;
         uint32                        _columnCount{ 0 };
 
         /** @brief @p snapshot 의 배치를 만듭니다. */

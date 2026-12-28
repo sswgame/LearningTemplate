@@ -45,7 +45,7 @@ namespace sw
     struct SW_DEV_TOOLS_API DebugLevelMapData
     {
         vector<string>             _levelNames{};
-        vector<DebugLevelMapPoint> _pointList{};
+        vector<DebugLevelMapPoint> _points{};
 
         /** @brief @p manager 의 루트 컴포넌트가 있는 오브젝트를 모읍니다. 게임 스레드에서 부릅니다. */
         void collect( const SceneIterationKey& key, const GameObjectManager& manager );

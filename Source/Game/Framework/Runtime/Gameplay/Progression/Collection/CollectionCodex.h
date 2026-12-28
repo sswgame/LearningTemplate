@@ -28,7 +28,7 @@ namespace sw
     {
         static constexpr const utf8* kHiddenName = "???"; ///< 못 찾은 칸에 이름 대신 보이는 글(풀지 않는다)
 
-        vector<CodexEntry> _entryList{};
+        vector<CodexEntry> _entries{};
 
         /** @brief 자막의 화자 칸에 넣는 도감 이름의 현지화 키입니다(수집품 · 게시판이 함께 쓴다). 그릴 때 풀린다. */
         static string_view getSpeakerKey();

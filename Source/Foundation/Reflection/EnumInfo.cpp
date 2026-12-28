@@ -52,11 +52,11 @@ namespace sw
 
         // 이름은 한 번만 intern 해 세 표가 같은 이름 객체를 든다(`_denseNames` 의 포인터가 `_valueToName` 과 같다).
         vector<hashed_string> names;
-        names.reserve( desc._entryList.size() );
-        info._nameToValue.reserve( desc._entryList.size() );
-        info._valueToName.reserve( desc._entryList.size() );
-        info._nameHashToValue.reserve( desc._entryList.size() + desc._redirects.size() );
-        for ( const NamedValue<int64>& entry : desc._entryList )
+        names.reserve( desc._entries.size() );
+        info._nameToValue.reserve( desc._entries.size() );
+        info._valueToName.reserve( desc._entries.size() );
+        info._nameHashToValue.reserve( desc._entries.size() + desc._redirects.size() );
+        for ( const NamedValue<int64>& entry : desc._entries )
         {
             const hashed_string name{ entry._pName };
             names.push_back( name );
@@ -75,28 +75,28 @@ namespace sw
         const auto findSentinel = [&desc]( const utf8* pSentinelName, int64& outValue ) -> size_t
         {
             if ( pSentinelName == nullptr )
-                return desc._entryList.size();
-            for ( size_t index = 0; index < desc._entryList.size(); ++index )
+                return desc._entries.size();
+            for ( size_t index = 0; index < desc._entries.size(); ++index )
             {
-                if ( StringUtil::equals( desc._entryList[index]._pName, pSentinelName ) )
+                if ( StringUtil::equals( desc._entries[index]._pName, pSentinelName ) )
                 {
-                    outValue = desc._entryList[index]._value;
+                    outValue = desc._entries[index]._value;
                     return index;
                 }
             }
             reportFatalError( "Enum %# has no sentinel enumerator '%#' - the reflection parser checks this", desc._pFullyQualifiedName, pSentinelName );
-            return desc._entryList.size();
+            return desc._entries.size();
         };
         const size_t invalidIndex = findSentinel( desc._pInvalidName, info._invalidValue );
         const size_t countIndex   = findSentinel( desc._pCountName, info._countValue );
-        info._bHasInvalid         = invalidIndex < desc._entryList.size() ? SW_TRUE : SW_FALSE;
-        info._bHasCount           = countIndex < desc._entryList.size() ? SW_TRUE : SW_FALSE;
+        info._bHasInvalid         = invalidIndex < desc._entries.size() ? SW_TRUE : SW_FALSE;
+        info._bHasCount           = countIndex < desc._entries.size() ? SW_TRUE : SW_FALSE;
 
-        info._enumerators.reserve( desc._entryList.size() );
-        for ( size_t index = 0; index < desc._entryList.size(); ++index )
+        info._enumerators.reserve( desc._entries.size() );
+        for ( size_t index = 0; index < desc._entries.size(); ++index )
         {
             if ( index != countIndex )
-                info._enumerators.push_back( EnumeratorInfo{ names[index], desc._entryList[index]._value } );
+                info._enumerators.push_back( EnumeratorInfo{ names[index], desc._entries[index]._value } );
         }
         // 고정 글은 값으로 열거자에 단다. 같은 값의 별명 열거자는 저마다 제 글을 적었으므로(생성기가 본다) 아직 글이 없는 첫 열거자에 단다.
         for ( const NamedValue<int64>& text : desc._texts )
@@ -111,16 +111,16 @@ namespace sw
         // 값이 곧 인덱스인 이름 목록 — 값은 컴파일러가 계산한 값이라 그대로 믿는다.
         if ( info._bIsBitFlag == SW_FALSE )
         {
-            const size_t          denseCount = desc._entryList.size() - ( invalidIndex < desc._entryList.size() ? 1 : 0 ) -
-                                               ( countIndex < desc._entryList.size() && countIndex != invalidIndex ? 1 : 0 );
+            const size_t          denseCount = desc._entries.size() - ( invalidIndex < desc._entries.size() ? 1 : 0 ) -
+                                               ( countIndex < desc._entries.size() && countIndex != invalidIndex ? 1 : 0 );
             vector<hashed_string> denseList( denseCount );
             vector<uint8>         filledList( denseCount, SW_FALSE );
             bool                  bDense = true;
-            for ( size_t index = 0; index < desc._entryList.size() && bDense; ++index )
+            for ( size_t index = 0; index < desc._entries.size() && bDense; ++index )
             {
                 if ( index == invalidIndex || index == countIndex )
                     continue;
-                const int64 value    = desc._entryList[index]._value;
+                const int64 value    = desc._entries[index]._value;
                 const bool  bInRange = 0 <= value && value < static_cast<int64>( denseCount );
                 bDense               = bInRange && filledList[static_cast<size_t>( value )] == SW_FALSE;
                 if ( bDense )

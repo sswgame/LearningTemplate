@@ -75,12 +75,12 @@ namespace sw
      * @brief 버스의 이펙트 하나입니다. 종류는 `AudioEffectRegistry` 의 이름이고, 적지 않은 파라미터는 종류의 기본값입니다.
      * @code
      *     <AudioEffectDef _type="Compressor" _name="Glue">
-     *         <_parameterList><AudioEffectParameterDef _name="thresholdDb" _value="-18" /></_parameterList>
+     *         <_parameters><AudioEffectParameterDef _name="thresholdDb" _value="-18" /></_parameters>
      *     </AudioEffectDef>
      *     <AudioEffectDef _type="ConvolutionReverb" _impulse="game/mygame/audio/hall_ir.wav" />
      * @endcode
      * @details 컨볼루션 리버브는 임펄스 응답 클립(`_impulse`)이 필수다. 없으면 믹서 에셋을 읽을 때(`validate`) 오류로 멈추고, 읽지 못하면 믹서를 만들 때 멈춘다.
-     *          열쇠 칸을 두지 않았다 — 이름이 비면 종류 이름을 쓰는 규칙이라 열쇠가 비는 원소가 있다. 믹서 변형이 버스의 `_effectList` 를 적으면 통째로 바뀐다(이펙트는 순서가 곧 의미이기도 하다).
+     *          열쇠 칸을 두지 않았다 — 이름이 비면 종류 이름을 쓰는 규칙이라 열쇠가 비는 원소가 있다. 믹서 변형이 버스의 `_effects` 를 적으면 통째로 바뀐다(이펙트는 순서가 곧 의미이기도 하다).
      */
     REFLECT()
     struct SW_API AudioEffectDef
@@ -92,7 +92,7 @@ namespace sw
         PROPERTY( Tooltip = "Name snapshots use to reach this effect; empty means the type name" )
         hashed_string _name{};
         PROPERTY( Tooltip = "Parameter values" )
-        vector<AudioEffectParameterDef> _parameterList{};
+        vector<AudioEffectParameterDef> _parameters{};
         PROPERTY( Tooltip = "Impulse response clip (ConvolutionReverb only; mono or stereo, up to 3 s)" )
         DataPath _impulse;
 
@@ -150,7 +150,7 @@ namespace sw
         PROPERTY( Tooltip = "Sends to other buses (effect returns)" )
         vector<AudioSendDef> _sends{};
         PROPERTY( Tooltip = "Insert effects, in order, before the sends and the fader" )
-        vector<AudioEffectDef> _effectList{};
+        vector<AudioEffectDef> _effects{};
         PROPERTY( Tooltip = "Sidechain ducks: other buses whose output presses this bus down" )
         vector<AudioDuckDef> _ducks{};
         PROPERTY( Tooltip = "Bus fader", Meta = "Units=dB" )

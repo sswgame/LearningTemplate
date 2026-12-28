@@ -10,8 +10,8 @@ namespace sw
 {
     void GPUSceneDirtySlots::resize( uint32 slotCount )
     {
-        const uint32 oldCount = static_cast<uint32>( _flagList.size() );
-        _flagList.resize( slotCount, 0u );
+        const uint32 oldCount = static_cast<uint32>( _flags.size() );
+        _flags.resize( slotCount, 0u );
         if ( slotCount >= oldCount )
             return;
         VectorUtil::removeIf( _slots, [slotCount]( const uint32 slot )
@@ -20,9 +20,9 @@ namespace sw
 
     void GPUSceneDirtySlots::mark( uint32 slot )
     {
-        if ( _flagList[slot] != 0u )
+        if ( _flags[slot] != 0u )
             return;
-        _flagList[slot] = 1u;
+        _flags[slot] = 1u;
         _slots.push_back( slot );
     }
 
@@ -44,7 +44,7 @@ namespace sw
     {
         for ( const uint32 slot : _slots )
         {
-            _flagList[slot] = 0u;
+            _flags[slot] = 0u;
         }
         _slots.clear();
         _bFullUploadPending = SW_FALSE;
@@ -53,7 +53,7 @@ namespace sw
     void GPUSceneDirtySlots::reset()
     {
         _slots.clear();
-        _flagList.clear();
+        _flags.clear();
         _bFullUploadPending = SW_TRUE;
     }
 } // namespace sw

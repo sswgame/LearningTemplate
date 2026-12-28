@@ -214,8 +214,8 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationReadsFieldBoundsTiersAndLinks )
     SW_EXPECT_EQUAL( 10, pTown->_startValue );
     SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_tiers.size() );
     SW_EXPECT_EQUAL( 50, pTown->_tiers[0]._minValue );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_linkList.size() );
-    SW_EXPECT_NEAR( -0.5f, pTown->_linkList[0]._ratio, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_links.size() );
+    SW_EXPECT_NEAR( -0.5f, pTown->_links[0]._ratio, 1e-6f );
     SW_EXPECT_TRUE( catalog.find( hashed_string( "Bad" ) ) == nullptr );
 }
 

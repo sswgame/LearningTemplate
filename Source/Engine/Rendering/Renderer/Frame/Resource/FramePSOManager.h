@@ -85,7 +85,7 @@ namespace sw
          */
         RHIPipelineStateHandle getEnginePSO( hashed_string passType ) const;
         /**
-         * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `_passList` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
+         * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `_passes` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
          * @details 열쇠는 패스 이름이다(`RenderGraphPassDesc::_name`). 서술 · 머티리얼 필터가 앞 패스와 같으면 그 패스의 PSO 를 함께 쓴다.
          *          컴퓨트 패스는 `findPipelineComputePSO` 다.
          */
@@ -132,7 +132,7 @@ namespace sw
          */
         void warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask );
         /**
-         * @brief 머티리얼 변형을 빌더 스레드가 만들게 하는지 반환합니다(`-gv_psoAsync` 가 켜져 있고 백엔드가 `_bThreadSafeResourceCreation` 이면 true).
+         * @brief 머티리얼 변형을 빌더 스레드가 만들게 하는지 반환합니다(`-g_psoAsync` 가 켜져 있고 백엔드가 `_bThreadSafeResourceCreation` 이면 true).
          * @details 결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)은 빌더 스레드를 쓰지 않는다. false 이면 렌더 스레드가 같은 줄을 셋업 구간에서 직접 만든다.
          */
         [[nodiscard]] bool usesAsyncMaterialPSOBuilder() const;

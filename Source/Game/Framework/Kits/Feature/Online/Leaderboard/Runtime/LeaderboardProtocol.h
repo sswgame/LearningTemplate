@@ -120,7 +120,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LeaderboardLimit::kMaxScoresOfCount )
-        vector<LeaderboardEntry> _entryList{}; ///< 상한은 `LeaderboardLimit::kMaxScoresOfCount` 와 같다. 순위 조회는 `kMaxPage` 까지 담는다
+        vector<LeaderboardEntry> _entries{}; ///< 상한은 `LeaderboardLimit::kMaxScoresOfCount` 와 같다. 순위 조회는 `kMaxPage` 까지 담는다
         PROPERTY()
         uint64 _periodID{ 0 };
         PROPERTY()

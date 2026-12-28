@@ -5,7 +5,7 @@
   ② 첫 사람이 쓰러뜨린 졸개와 보스가 이쪽에서도 사라지고, 이 사람의 처치 수는 0 이다.
 -->
 <Scenario name="game.testbed.netpair.raid_coop_second" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>

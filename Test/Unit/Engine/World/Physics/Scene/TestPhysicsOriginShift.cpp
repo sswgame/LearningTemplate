@@ -31,7 +31,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, BodiesWithoutComponentsMoveWithTheOrigin )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D desc;
-    desc._shapeList.push_back( box );
+    desc._shapes.push_back( box );
     desc._position               = float3{ 10.0f, 5.0f, 3.0f };
     desc._type                   = PhysicsBodyType::Dynamic;
     const PhysicsBodyHandle body = pScene->createBody( desc );

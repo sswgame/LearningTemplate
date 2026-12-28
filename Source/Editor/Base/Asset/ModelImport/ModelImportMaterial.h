@@ -68,7 +68,7 @@ namespace sw::editor
         /**
          * @brief 구간 머티리얼이 쓰는 텍스처의 원본 이미지 바이트를 모읍니다. glTF 텍스처 번호로 찾으며, 파일 이름은 이미지 이름입니다(겹치면 `writeEmbeddedImage` 가 바이트를 견준다).
          * @details 내장 이미지(bufferView)는 바이트 그대로, data URI 이미지(`data:image/…;base64,`)는 풀어서 가져오고, 바깥 파일(uri)은 원본 트리 안에서 읽는다(`readImageBytes`).
-         *          머티리얼의 텍스처 칸(`ToonMaterialDef::_textureArray`)을 모두 돈다.
+         *          머티리얼의 텍스처 칸(`ToonMaterialDef::_textures`)을 모두 돈다.
          * @return 원본이 가리키는 바깥 이미지 파일을 읽지 못하거나 텍스처 번호가 파일 밖이면 오류를 남기고 false 입니다(임포트 실패).
          */
         [[nodiscard]] static bool collectSectionTextures( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult );

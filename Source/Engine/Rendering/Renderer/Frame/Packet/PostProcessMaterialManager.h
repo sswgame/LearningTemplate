@@ -50,7 +50,7 @@ namespace sw
         Entry* getOrCreateEntry( const hashed_string& path );
 
     private:
-        vector<Entry> _entryList;
+        vector<Entry> _entries;
         uint64        _frame;
     };
 } // namespace sw

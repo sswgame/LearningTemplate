@@ -143,7 +143,7 @@ namespace sw::editor
         , _state{ stack }
         , _error{}
         , _parsed{}
-        , _groupList{}
+        , _groups{}
         , _inheritance{}
         , _onUndoApplied{}
         , _generation{ 0 }
@@ -220,7 +220,7 @@ namespace sw::editor
     uint32 CatalogDocument::countRows() const
     {
         uint32 rowCount = 0;
-        for ( const Group& group : _groupList )
+        for ( const Group& group : _groups )
         {
             rowCount += static_cast<uint32>( group._rows.size() );
         }
@@ -315,7 +315,7 @@ namespace sw::editor
     void CatalogDocument::rebuildFromText()
     {
         ++_generation;
-        _groupList.clear();
+        _groups.clear();
         _error.clear();
         const expected<void> parsed = _parsed.parse( _text );
         if ( parsed.has_value() == false )
@@ -327,7 +327,7 @@ namespace sw::editor
         {
             const CatalogXMLElement& row    = _parsed.getElement( rowIndex );
             Group*                   pGroup = nullptr;
-            for ( Group& group : _groupList )
+            for ( Group& group : _groups )
             {
                 if ( group._name == row._name )
                 {
@@ -337,8 +337,8 @@ namespace sw::editor
             }
             if ( pGroup == nullptr )
             {
-                _groupList.emplace_back();
-                pGroup        = &_groupList.back();
+                _groups.emplace_back();
+                pGroup        = &_groups.back();
                 pGroup->_name = row._name;
             }
             pGroup->_rows.push_back( rowIndex );
@@ -348,7 +348,7 @@ namespace sw::editor
             }
             _inheritance.collectInheritedColumns( row, pGroup->_columns ); // 물려받은 칸도 보이고 고칠 수 있어야 한다
         }
-        for ( Group& group : _groupList )
+        for ( Group& group : _groups )
         {
             (void)VectorUtil::removeRepeated<unordered_set<string>>( group._columns );                                                   // 처음 나온 순서를 지킨다
             group._duplicateID = CatalogDocumentInternal::findDuplicateID( *this, group, _inheritance.findKeyAttribute( group._name ) ); // 그리기마다 세면 행 수의 제곱이다 — 원문이 바뀔 때만 센다
@@ -426,7 +426,7 @@ namespace sw::editor
         if ( _parsed.isParsed() == false )
             return failNotParsed();
         vector<CatalogXMLNewAttribute> attributes;
-        const Group*                   pGroup  = Internal::findGroup( _groupList, groupName );
+        const Group*                   pGroup  = Internal::findGroup( _groups, groupName );
         const string*                  pKey    = _inheritance.findKeyAttribute( groupName );
         bool                           bHasKey = false;
         if ( pGroup != nullptr )
@@ -468,7 +468,7 @@ namespace sw::editor
         if ( validateElement( elementIndex ) == false )
             return false;
         const CatalogXMLElement& original = _parsed.getElement( elementIndex );
-        const Group*             pGroup   = Internal::findGroup( _groupList, original._name );
+        const Group*             pGroup   = Internal::findGroup( _groups, original._name );
         if ( pGroup == nullptr || original._parent != _parsed.getRootIndex() )
         {
             _error = "only a table row can be duplicated";
@@ -527,7 +527,7 @@ namespace sw::editor
         const CatalogXMLElement& row    = _parsed.getElement( elementIndex );
         const string&            key    = *_inheritance.findKeyAttribute( row._name );
         const string&            id     = row._attributes[row.findAttribute( key ).value()]._value; // 변형을 만들 수 있는 행은 열쇠 속성이 있다(canCreateVariant)
-        const Group*             pGroup = CatalogDocumentInternal::findGroup( _groupList, row._name );
+        const Group*             pGroup = CatalogDocumentInternal::findGroup( _groups, row._name );
         if ( pGroup == nullptr )
         {
             _error = "only a table row can have a variant";

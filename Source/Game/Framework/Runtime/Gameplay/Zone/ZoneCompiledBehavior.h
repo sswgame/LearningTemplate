@@ -114,20 +114,20 @@ namespace sw
         const IZoneBehavior*      _pProcessor{ nullptr };
         ConditionExpr             _condition{};
         ZoneTargetRole            _target{ ZoneTargetRole::Occupant };
-        vector<ZoneCompiledParam> _paramList{};
+        vector<ZoneCompiledParam> _params{};
         vector<ZoneCompiledCase>  _cases{};
-        optional<uint32>          _nearbyRadiusParam{}; ///< 근처 대상(`ZoneTargetRole::Nearby`)의 반경 칸 `radius` 의 `_paramList` 번호. 컴파일이 한 번 찾는다(대상을 고를 때마다 이름으로 찾지 않는다)
+        optional<uint32>          _nearbyRadiusParam{}; ///< 근처 대상(`ZoneTargetRole::Nearby`)의 반경 칸 `radius` 의 `_params` 번호. 컴파일이 한 번 찾는다(대상을 고를 때마다 이름으로 찾지 않는다)
 
         /** @brief 이름의 매개변수입니다(처리기 표에 있는 이름이면 늘 있다 — 기본값으로 채웠다). 사건마다 읽는 처리기는 이름 대신 표 번호(`getParam`)로 읽는다. */
         const ZoneCompiledParam* findParam( const hashed_string& name ) const;
         /**
-         * @brief 처리기 표(`IZoneBehavior::collectParamInfo`)의 @p slot 번째 칸입니다. 컴파일이 표 순서대로 `_paramList` 앞자리에 채운다.
+         * @brief 처리기 표(`IZoneBehavior::collectParamInfo`)의 @p slot 번째 칸입니다. 컴파일이 표 순서대로 `_params` 앞자리에 채운다.
          * @details 사건(체류 · 진입)마다 이름을 해시해 훑지 않게 칸을 번호로 읽는다(언리얼이 `FName` 을 미리 풀어 두는 자리). 표 밖의 번호면 멈춘다.
          */
         const ZoneCompiledParam& getParam( uint32 slot ) const
         {
-            SW_ASSERT( slot < _paramList.size() && _paramList[slot]._bExtraValue == SW_FALSE );
-            return _paramList[slot];
+            SW_ASSERT( slot < _params.size() && _params[slot]._bExtraValue == SW_FALSE );
+            return _params[slot];
         }
         /**
          * @brief 수치 칸 @p slot 을 @p context 로 평가합니다. 값이 없으면(NaN · 무한 — 대상에 없는 속성) 그 칸의 기본값입니다(`ZoneCompiledParam::_missingValue` — 칸을 적지 않은 것과 같다).

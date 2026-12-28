@@ -207,7 +207,7 @@ namespace sw
         uint64   _typeSortKey{ 0 }; ///< (타입 등록 번호 << 32) | 서브틱 id. 기준 길은 0
     };
 
-    /** @struct TickStageEdge @brief 스테이지 안의 순서만 간선 하나입니다 — `_itemList` 의 @c _source 항목이 끝난 뒤 @c _target 항목이 돈다(태스크 간선). */
+    /** @struct TickStageEdge @brief 스테이지 안의 순서만 간선 하나입니다 — `_items` 의 @c _source 항목이 끝난 뒤 @c _target 항목이 돈다(태스크 간선). */
     struct TickStageEdge
     {
         uint32 _source{ 0 };
@@ -220,15 +220,15 @@ namespace sw
      * @details `_bApplyBefore` 가 켜져 있으면 매니저가 이 스테이지를 실행하기 전에 그때까지 쌓인 틱 중 트랜스폼 쓰기를 적용한다
      *          (`SceneTickScheduler`). 앞에서 실행된 선행 조건이 옮긴 위치를 이 스테이지가 같은 프레임에 읽게 하려는 것이다.
      *          기다리는 항목이 없는 스테이지(레벨 0, 같은 레벨을 오브젝트별로 나눈 둘째 이후)에는 켜지 않는다.
-     *          항목(`_itemList`)이 편집의 정본이고, 디스패치는 `refresh` 끝이 거기서 지은 일괄 목록(`_batches`)만 읽는다 — 파도와 같은
-     *          모양이라 같은 잡이 돈다. 간선(`_edges`)이 있으면 일괄 목록이 항목마다 하나(`_batches[i]` = `_itemList[i]`)이고, 디스패치는 항목마다 태스크를
+     *          항목(`_items`)이 편집의 정본이고, 디스패치는 `refresh` 끝이 거기서 지은 일괄 목록(`_batches`)만 읽는다 — 파도와 같은
+     *          모양이라 같은 잡이 돈다. 간선(`_edges`)이 있으면 일괄 목록이 항목마다 하나(`_batches[i]` = `_items[i]`)이고, 디스패치는 항목마다 태스크를
      *          띄워 간선을 `runAfter` 로 건다 — 같은 레벨의 순서만 간선이 장벽 없이 지켜진다.
      */
     struct TickStage
     {
-        vector<TickStageItem> _itemList;                 ///< 자리 키(`TickStageItem`) 순의 항목이다
+        vector<TickStageItem> _items;                    ///< 자리 키(`TickStageItem`) 순의 항목이다
         vector<TickStageEdge> _edges;                    ///< 이 스테이지 항목 사이의 순서만 간선이다(비면 항목 사이에 기다림이 없다 — 일괄 포크-조인)
-        vector<TickBatchList> _batches;                  ///< 이웃한 같은 (타입 함수, 서브틱 id) 항목의 일괄 목록이다(`refresh` 끝이 `_itemList` 에서 짓는다)
+        vector<TickBatchList> _batches;                  ///< 이웃한 같은 (타입 함수, 서브틱 id) 항목의 일괄 목록이다(`refresh` 끝이 `_items` 에서 짓는다)
         vector<uint32>        _runOrders;                ///< 간선이 있으면 항목 번호의 위상 순서다(`refresh` 끝이 짓는다 — 디스패치 순번이 이 순서로 오른다). 없으면 비어 있다
         uint32                _level{ 0 };               ///< 이 스테이지가 속한 선행 조건 레벨이다(0 = 후보 사이에 기다릴 것이 없는 레벨, 순환의 남은 항목은 최댓값)
         uint8                 _group{ 0 };               ///< 이 스테이지 항목의 그룹이다(한 스테이지는 한 그룹)
@@ -310,7 +310,7 @@ namespace sw
     private:
         /** @brief 오브젝트 하나의 항목을 컴포넌트에서 다시 만들고 그룹 멤버십을 맞춘 뒤 스테이지 그래프에 알립니다. */
         void refreshObject( GameObjectManager& manager, GameObject* pObject );
-        /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_tickItemList`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
+        /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_tickItems`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
         void removeMembership( GameObject* pObject );
         /** @brief 오브젝트의 이 그룹 항목 [@p begin, @p end) 를 그 모드(파도 · Task 칸 · Main 칸)에 넣습니다. 계층에서 켜진 오브젝트만 부릅니다. */
         void addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end );

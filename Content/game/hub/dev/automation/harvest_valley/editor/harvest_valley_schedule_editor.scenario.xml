@@ -7,11 +7,11 @@
   실행: App -EnableEditor -scenario=dev/game/automation/harvest_valley/editor/harvest_valley_schedule_editor.scenario.xml -unattended
 -->
 <Scenario name="game.harvest_valley.harvest_valley_schedule_editor" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Launch variable="g_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -41,6 +41,6 @@
 	<Expect watch="Editor.ScheduleTimelineRowCount" sameAs="pierreRows"/>
 	<DevCommand line="stop"/>
 	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="600"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

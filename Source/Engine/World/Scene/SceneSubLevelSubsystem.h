@@ -200,7 +200,7 @@ namespace sw
         struct DocumentContent
         {
             vector<SceneDocument::GameObjectNode> _nodes; ///< 상시 멤버
-            vector<SceneDocument::StreamingCell>  _cellList;
+            vector<SceneDocument::StreamingCell>  _cells;
             SceneSettings                         _settings;
             string                                _contentPath;
         };
@@ -223,7 +223,7 @@ namespace sw
             optional<Duration>                    _heldSince;                             ///< 떠 둔 상태로 짓는 중이면 그 상태를 뜬 세계 시간 — 다 지으면 따라잡고 비운다
             float32                               _timeScale{ 1.0f };                     ///< 내려가 있는 동안의 배속
             bool                                  _bHold{ false };                        ///< 빼는 중이며 상태를 떠 둔다(`stashSubLevel`)
-            vector<SceneDocument::StreamingCell>  _cellList;                              ///< 셀을 나눈 씬의 셀(색인)
+            vector<SceneDocument::StreamingCell>  _cells;                                 ///< 셀을 나눈 씬의 셀(색인)
             SceneSettings                         _cellSettings;
             string                                _contentPath;
             SceneStreamingSubsystem::SaveState    _cellState;           ///< 격자를 더하면 얹을 상태

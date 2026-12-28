@@ -51,7 +51,7 @@ namespace sw::editor
             /** @brief 메뉴 하나의 항목을 구분선과 함께 그립니다. */
             static void drawMenu( const EditorCommandSubsystem& registry, const EditorMenu& menu )
             {
-                for ( const EditorMenuItem& item : menu._itemList )
+                for ( const EditorMenuItem& item : menu._items )
                 {
                     if ( item._bSeparatorBefore )
                         ImGui::Separator();

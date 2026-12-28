@@ -13,7 +13,7 @@
 	<Scratch from="dev/editor/automation/engine/editor/material_preview" as="scratch/saverefusedmaterial"/>
 	<Scratch from="engine/environment" as="scratch/saverefuseddatatable"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -68,6 +68,6 @@
 	<EditorWaitStable/>
 	<!-- 거절 셋(패널마다 하나): ExpectLog 는 그 자리까지 쌓인 로그를 세므로 끝에 둔다 -->
 	<ExpectLog id="AssetWriter.ReadOnly" count="3"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

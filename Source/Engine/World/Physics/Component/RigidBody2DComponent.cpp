@@ -32,13 +32,13 @@ namespace sw
 
     void RigidBody2DComponent::setShapes( const vector<PhysicsShapeDesc2D>& shapes )
     {
-        _shapeList = shapes;
+        _shapes = shapes;
         requestRebuild();
     }
 
     void RigidBody2DComponent::setShape( const PhysicsShapeDesc2D& shape )
     {
-        _shapeList.assign( 1, shape );
+        _shapes.assign( 1, shape );
         requestRebuild();
     }
 
@@ -74,7 +74,7 @@ namespace sw
 
     void RigidBody2DComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        IPhysicsScene2D* pScene = _motion.beginFrame( context.getPhysics(), span<const PhysicsShapeDesc2D>{ _shapeList.data(), _shapeList.size() } );
+        IPhysicsScene2D* pScene = _motion.beginFrame( context.getPhysics(), span<const PhysicsShapeDesc2D>{ _shapes.data(), _shapes.size() } );
         if ( pScene != nullptr )
             _motion.applyPendingCommand( *pScene, false );
     }

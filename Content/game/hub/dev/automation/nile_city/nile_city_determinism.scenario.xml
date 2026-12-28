@@ -6,8 +6,8 @@
   실행: App -scenario=dev/game/automation/nile_city/nile_city_determinism.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.nile_city.nile_city_determinism" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="nilecity"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Launch variable="g_firstMinigame" value="nilecity"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<AdvanceSimulation frames="20"/> <!-- 자동 계획이 돌 시간 — 기록 프레임이 시험 내용 -->
 	<Action name="Nile.NextTool"/>
 	<WaitUntil watch="City.Tool" equals="1" timeoutFrames="10"/> <!-- 다음 도구를 골랐다 -->
@@ -32,7 +32,7 @@
 	<Record watch="Scene.ObjectCount"/>
 	<Record watch="Scene.TransformHash"/>
 	<!-- 범위를 넘는 고정 프레임 시간은 오류로 거절되고 정책은 그대로다. 기록 뒤에 두어 위 기록 프레임은 바뀌지 않는다 -->
-	<Variable name="gv_fixedFrameDelta" value="1e30"/>
+	<Variable name="g_fixedFrameDelta" value="1e30"/>
 	<ExpectLog id="DeterministicRunSwitchSubsystem.DeltaOutOfRange" count="1"/> <!-- 값을 한 번 바꿔 거절도 한 번 -->
 	<Pass/>
 </Scenario>

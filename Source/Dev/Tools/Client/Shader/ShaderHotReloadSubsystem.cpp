@@ -18,10 +18,10 @@
 namespace sw
 {
     /**
-     * @brief `-gv_shaderHotReload=1` — 재컴파일기(Ctrl+F8)를 세웁니다. 기본은 Debug 만 켠다(파일 감시 · 재컴파일 큐를 측정 빌드에 두지 않는다).
+     * @brief `-g_shaderHotReload=1` — 재컴파일기(Ctrl+F8)를 세웁니다. 기본은 Debug 만 켠다(파일 감시 · 재컴파일 큐를 측정 빌드에 두지 않는다).
      * @details 개발 빌드(Release)는 셰이더 리로드 시나리오가 `<Launch>` 로 켠다. 언리얼 `r.ShaderDevelopmentMode` 자리.
      */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_shaderHotReload, build::kDebug, "Build the shader hot reload recompiler (Ctrl+F8). On by default in Debug only; scenarios turn it on in Release" );
+    SW_TEST_GLOBAL_VARIABLE( bool, g_shaderHotReload, build::kDebug, "Build the shader hot reload recompiler (Ctrl+F8). On by default in Debug only; scenarios turn it on in Release" );
 
     ShaderHotReloadSubsystem::ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem,
                                                         ShaderCompileRetrySubscription compileRetryRegistration )
@@ -40,7 +40,7 @@ namespace sw
 
     SubsystemInitResult ShaderHotReloadSubsystem::initializeSubsystem()
     {
-        if ( gv_shaderHotReload )
+        if ( g_shaderHotReload )
         {
             _bReady = SW_FALSE;
             if ( _shaderRecompiler == nullptr )

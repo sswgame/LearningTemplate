@@ -307,7 +307,7 @@ namespace sw
                     , _localList( candidateCount, 0 )
                     , _minSlots( candidateCount, 0 )
                     , _assignedSlots( candidateCount, 0 )
-                    , _positionList( candidateCount, 0 )
+                    , _positions( candidateCount, 0 )
                     , _slots( objectCount, 0 )
                 {
                 }
@@ -452,9 +452,9 @@ namespace sw
                         stage._bApplyBefore = ( bWaits && slot == 0 ) ? SW_TRUE : SW_FALSE;
                         for ( uint32 position = 0; position < members.size(); ++position )
                         {
-                            const StageCandidate& candidate  = candidates[members[position]];
-                            _positionList[members[position]] = position;
-                            stage._itemList.push_back( candidate._stageItem );
+                            const StageCandidate& candidate = candidates[members[position]];
+                            _positions[members[position]]   = position;
+                            stage._items.push_back( candidate._stageItem );
                         }
                         for ( const uint32 member : members )
                         {
@@ -462,7 +462,7 @@ namespace sw
                             {
                                 const uint32 next = graph._targets[edge];
                                 if ( isLevelEdge( next ) && _assignedSlots[next] == slot )
-                                    stage._edges.push_back( TickStageEdge{ _positionList[member], _positionList[next] } );
+                                    stage._edges.push_back( TickStageEdge{ _positions[member], _positions[next] } );
                             }
                         }
                     }
@@ -478,7 +478,7 @@ namespace sw
                 vector<uint32> _localList;     ///< 후보의 그래프 번호(`sortMembers` — 그룹 정렬에서는 그룹 안 자리, 레벨 정렬에서는 순서 키 순위)
                 vector<uint32> _minSlots;      ///< 같은 레벨 순서만 선행이 든 칸 중 가장 뒤 — 이보다 앞 칸에 들지 않는다
                 vector<uint32> _assignedSlots; ///< 후보가 든 레벨 안 칸
-                vector<uint32> _positionList;  ///< 후보의 스테이지 안 자리(간선을 항목 번호로 바꿀 때)
+                vector<uint32> _positions;     ///< 후보의 스테이지 안 자리(간선을 항목 번호로 바꿀 때)
                 vector<uint32> _slots;         ///< 오브젝트 순번마다 이미 든 스테이지 수(레벨 칸 고르기)
             };
 
@@ -524,9 +524,9 @@ namespace sw
             /** @brief 항목을 스테이지에 끼웁니다. 전체 재구축과 같은 순서 규칙(`isOrderedBefore`)을 쓰고, 같은 키면 뒤에 붙는다. */
             static void insertIntoStage( TickStage& inoutStage, const TickStageItem& stageItem )
             {
-                const auto   orderIt = std::upper_bound( inoutStage._itemList.begin(), inoutStage._itemList.end(), stageItem, isOrderedBefore );
-                const size_t low     = static_cast<size_t>( orderIt - inoutStage._itemList.begin() );
-                inoutStage._itemList.insert( orderIt, stageItem );
+                const auto   orderIt = std::upper_bound( inoutStage._items.begin(), inoutStage._items.end(), stageItem, isOrderedBefore );
+                const size_t low     = static_cast<size_t>( orderIt - inoutStage._items.begin() );
+                inoutStage._items.insert( orderIt, stageItem );
                 for ( TickStageEdge& edge : inoutStage._edges ) // 끼운 자리 뒤 항목의 번호가 하나씩 밀렸다
                 {
                     edge._source += edge._source >= low ? 1u : 0u;
@@ -558,7 +558,7 @@ namespace sw
         , _builtStageGeneration{ 0 }
         , _dependentObjectIDSet{}
         , _referencedObjectIDSet{}
-        , _stageList{}
+        , _stages{}
     {
     }
 
@@ -605,7 +605,7 @@ namespace sw
     {
         _dependentObjectIDSet.clear();
         _referencedObjectIDSet.clear();
-        _stageList.clear();
+        _stages.clear();
         _stageRemovals.clear();
         _stageInsertions.clear();
         _stageItemCount = 0;
@@ -665,13 +665,13 @@ namespace sw
         {
             SW_PROFILE_COUNT( "GT.Scene.tick.stageCompacts", 1 ); // 스테이지를 훑어 항목을 걷어 냈다
             vector<uint32> newIndices;                            // 간선이 있는 스테이지의 옛 번호 → 새 번호(빠졌으면 무효)
-            for ( TickStage& stage : _stageList )
+            for ( TickStage& stage : _stages )
             {
-                newIndices.assign( stage._edges.empty() ? 0 : stage._itemList.size(), TickRegistry::kNotInList );
+                newIndices.assign( stage._edges.empty() ? 0 : stage._items.size(), TickRegistry::kNotInList );
                 size_t keptCount = 0;
-                for ( size_t index = 0; index < stage._itemList.size(); ++index )
+                for ( size_t index = 0; index < stage._items.size(); ++index )
                 {
-                    const uint64 objectID = stage._itemList[index]._objectID;
+                    const uint64 objectID = stage._items[index]._objectID;
                     const auto   position = findRemoval( objectID );
                     const bool   bRemoved = position != removals.end() && position->_objectID == objectID;
                     if ( bRemoved )
@@ -680,12 +680,12 @@ namespace sw
                         continue;
                     }
                     if ( keptCount != index )
-                        stage._itemList[keptCount] = stage._itemList[index];
+                        stage._items[keptCount] = stage._items[index];
                     if ( newIndices.empty() == false )
                         newIndices[index] = static_cast<uint32>( keptCount );
                     ++keptCount;
                 }
-                stage._itemList.resize( keptCount );
+                stage._items.resize( keptCount );
                 if ( newIndices.empty() )
                     continue;
                 // 빠진 항목에 닿은 간선은 버린다 — 빠진 쪽이 기다리던 간선이면 기다릴 이가 없고, 빠진 쪽을 기다리던 간선이면 그 순서는 이제 없다.
@@ -711,11 +711,11 @@ namespace sw
             if ( bSuperseded )
                 continue;
             const uint8  group      = insertion._stageItem._item._group;
-            const size_t stageIndex = TickStageGraphInternal::getOrCreateLevelZeroStage( _stageList, group, insertion._slot );
-            TickStageGraphInternal::insertIntoStage( _stageList[stageIndex], insertion._stageItem );
+            const size_t stageIndex = TickStageGraphInternal::getOrCreateLevelZeroStage( _stages, group, insertion._slot );
+            TickStageGraphInternal::insertIntoStage( _stages[stageIndex], insertion._stageItem );
             ++_stageItemCount;
             if ( insertion._bMarkApplyBefore == SW_TRUE )
-                TickStageGraphInternal::markApplyBefore( _stageList, group );
+                TickStageGraphInternal::markApplyBefore( _stages, group );
         }
         _stageRemovals.clear();
         _stageInsertions.clear();
@@ -783,11 +783,11 @@ namespace sw
         // 스테이지 항목도 모드의 일괄 함수로 돈다(가상 호출 대신). 자리 키가 같은 타입 · 서브틱을 붙여 두었으므로 이웃한 같은 (함수, 서브틱 id) 를 한 목록으로
         // 묶으면 디스패치가 파도와 같은 잡으로 목록 하나를 함수 한 번에 넘긴다. 한 스테이지에 한 오브젝트의 항목은 하나라 묶어도 오브젝트 안 순서는 그대로다.
         // 순서만 간선이 있는 스테이지는 항목마다 목록 하나다 — 디스패치가 목록마다 태스크를 띄우고 간선(항목 번호)을 그대로 건다.
-        for ( TickStage& stage : _stageList )
+        for ( TickStage& stage : _stages )
         {
             stage._batches.clear();
             const bool bPerItem = stage._edges.empty() == false;
-            for ( const TickStageItem& entry : stage._itemList )
+            for ( const TickStageItem& entry : stage._items )
             {
                 const TickItem&  item  = entry._item;
                 Component* const pComp = item._pComponent;
@@ -807,7 +807,7 @@ namespace sw
             if ( bPerItem )
             {
                 // 간선은 레벨 안 DAG 에서 지었고 편집은 빼거나 번호만 민다 — 순환이 생길 수 없다. 프레임마다 다시 정렬하지 않게 여기서 한 번 정한다.
-                DependencyGraph dependencyGraph( static_cast<uint32>( stage._itemList.size() ) );
+                DependencyGraph dependencyGraph( static_cast<uint32>( stage._items.size() ) );
                 for ( const TickStageEdge& edge : stage._edges )
                 {
                     dependencyGraph.addDependency( edge._target, edge._source );
@@ -823,7 +823,7 @@ namespace sw
     {
         _builtStageGeneration = _stageGeneration;
         SW_PROFILE_COUNT( "GT.Scene.tick.stageRebuilds", 1 ); // 스테이지를 다시 만들었다 — 잦으면 틱 멤버십이 흔들린다
-        _stageList.clear();
+        _stages.clear();
         _stageRemovals.clear(); // 처음부터 다시 짓는다 — 쌓인 편집은 필요 없다
         _stageInsertions.clear();
         _referencedObjectIDSet.clear();
@@ -895,7 +895,7 @@ namespace sw
                 if ( candidates[index]._stageItem._item._group == group )
                     groupMembers.push_back( index );
             }
-            builder.appendGroupStages( candidates, groupMembers, graph, static_cast<uint8>( group ), _stageList );
+            builder.appendGroupStages( candidates, groupMembers, graph, static_cast<uint8>( group ), _stages );
         }
         _stageItemCount = static_cast<uint32>( candidates.size() );
     }

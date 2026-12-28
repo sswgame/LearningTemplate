@@ -275,7 +275,7 @@ namespace sw
         // 범위 검사가 읽지 못하는 칸의 Min · Max · MaxCount 는 아무것도 막지 않는다. 적힌 경계가 지켜지는 것처럼 보이지 않게 등록에서 멈춘다.
         // 잠금 앞에서 본다. 별칭 형식 이름(`int` 등)은 `findBuiltinIndex` 가 이 레지스트리의 `findType` 으로 푸는데, 쓰기 잠금 안이면 같은 `shared_mutex` 를 다시 잡아 멈춘다.
         // 에디터 메타데이터(`attachEditorMetadata`)는 범위 칸을 바꾸지 않는다.
-        for ( const PropertyInfo& prop : info._propertyList )
+        for ( const PropertyInfo& prop : info._properties )
         {
             if ( prop.isDeclaredRangeReadable( *this ) == false )
             {
@@ -489,7 +489,7 @@ namespace sw
         unique_ptr<TypeEditorMetadataSet> pSet = make_unique<TypeEditorMetadataSet>();
         pSource->fill( *pSet );
         info._metadata.edit()._pEditor = &pSet->_type;
-        TypeRegistryInternal::linkEditorMetadata( info._propertyList, pSet->_propertyMap, []( const PropertyInfo& prop )
+        TypeRegistryInternal::linkEditorMetadata( info._properties, pSet->_propertyMap, []( const PropertyInfo& prop )
         { return prop._name; } );
         TypeRegistryInternal::linkEditorMetadata( info._events, pSet->_eventMap, []( const EventInfo& event )
         { return event._name; } );
@@ -657,7 +657,7 @@ namespace sw
             if ( chain.isLoop() || chain.size() < 2 )
                 continue;
             const TypeInfo* const pParent = chain[1];
-            if ( pType->_propertyList.empty() )
+            if ( pType->_properties.empty() )
                 continue;
             // 기동 때 모든 형식이 지난다 — 기반 칸의 속성 이름은 형식마다 한 번만 짓는다.
             const PropertyListView baseProperties = pParent->getProperties();
@@ -667,7 +667,7 @@ namespace sw
             {
                 baseAttributes.push_back( baseProp.getAttributeName() );
             }
-            for ( const PropertyInfo& prop : pType->_propertyList )
+            for ( const PropertyInfo& prop : pType->_properties )
             {
                 if ( pParent->findProperty( prop._name ) != nullptr )
                 {
@@ -719,7 +719,7 @@ namespace sw
             // 옛 값이 새 필드로 읽힌다 — 같은 철자도 충돌이다(언리얼 CoreRedirects 의 지운 프로퍼티와 같은 자리). 형식 판을 올리지 않고 이 틈을 닫는다.
             for ( const TypeInfo* pDeclaring : pType->getTypeChain() )
             {
-                for ( const hashed_string& removed : pDeclaring->_removedFieldList )
+                for ( const hashed_string& removed : pDeclaring->_removedFields )
                 {
                     const bool bCheckRemoved = removed.empty() == false && clash.empty();
                     if ( bCheckRemoved && index.find( removed.getHash() ) != nullptr )
@@ -776,7 +776,7 @@ namespace sw
         {
             const TypeInfo& level = *chains[chainIndex];
             out.appendFormat( "  [%#]\n", level._fullyQualifiedName.c_str() );
-            for ( const PropertyInfo& prop : level._propertyList )
+            for ( const PropertyInfo& prop : level._properties )
             {
                 out.appendFormat( "    PROPERTY %# : %#", prop._name.c_str(), prop._typeName.c_str() );
                 if ( prop._bIsBitField == SW_TRUE )
@@ -816,13 +816,13 @@ namespace sw
             for ( const FunctionInfo& method : level._methods )
             {
                 out.appendFormat( "    FUNCTION %#(", method._name.c_str() );
-                TypeRegistryInternal::appendParameterList( out, method._parameterList );
+                TypeRegistryInternal::appendParameterList( out, method._parameters );
                 out.appendFormat( ") -> %#\n", method._returnTypeName.empty() ? "void" : method._returnTypeName.c_str() );
             }
             for ( const EventInfo& event : level._events )
             {
                 out.appendFormat( "    EVENT %#(", event._name.c_str() );
-                TypeRegistryInternal::appendParameterList( out, event._parameterList );
+                TypeRegistryInternal::appendParameterList( out, event._parameters );
                 out.append( ")\n" );
             }
         }
@@ -899,7 +899,7 @@ namespace sw
         // 다시 등록되어 물러난 옛 판도 같은 까닭으로 지금 비운다(객체는 레지스트리가 사는 동안 남는다). 이미 비운 판(묘비였던 판)은 건너뛴다 — 비울 때마다 빈 상속 판이 하나씩 쌓인다.
         for ( const unique_ptr<TypeInfo>& pRetired : _retiredClassTypes )
         {
-            const bool bHoldsContent = pRetired->_destroyInstance != nullptr || pRetired->_propertyList.empty() == false || pRetired->_methods.empty() == false ||
+            const bool bHoldsContent = pRetired->_destroyInstance != nullptr || pRetired->_properties.empty() == false || pRetired->_methods.empty() == false ||
                                        pRetired->_events.empty() == false;
             if ( pRetired->_moduleName == hashModule && bHoldsContent )
                 pRetired->clearContent();

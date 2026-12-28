@@ -128,7 +128,7 @@ namespace
         vector<hashed_string>                   _solvedList{};
         vector<pair<hashed_string, int32>> _dials{};
         vector<hashed_string>                   _sequences{}; ///< 순서 퍼즐 id 마다 지금 세션의 bells 회로 상태를 싣는다
-        vector<ClueLink>                        _linkList{};
+        vector<ClueLink>                        _links{};
         hashed_string                           _area{ "hall" };
         float32                                 _health{ 100.0f };
         int32                                   _saveCount{ 0 };
@@ -171,8 +171,8 @@ namespace
                 StateIO::writeName( written, clueID );
                 written << int32{ 0 };
             }
-            written << static_cast<uint32>( _linkList.size() );
-            for ( const ClueLink& link : _linkList )
+            written << static_cast<uint32>( _links.size() );
+            for ( const ClueLink& link : _links )
             {
                 StateIO::writeName( written, link._first );
                 StateIO::writeName( written, link._second );
@@ -364,8 +364,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
     SW_EXPECT_TRUE( catalog.findLock( "redDoor" )->_bConsumeKey );
     SW_REQUIRE_TRUE( catalog.findLock( "safe" ) != nullptr );
     SW_EXPECT_FALSE( catalog.findLock( "safe" )->needsKey() );
-    SW_EXPECT_EQUAL( size_t{ 3 }, catalog.findLock( "safe" )->_digitList.size() );
-    SW_EXPECT_EQUAL( 4, catalog.findLock( "safe" )->_digitList[2] );
+    SW_EXPECT_EQUAL( size_t{ 3 }, catalog.findLock( "safe" )->_digits.size() );
+    SW_EXPECT_EQUAL( 4, catalog.findLock( "safe" )->_digits[2] );
     SW_REQUIRE_TRUE( catalog.findDeduction( "culprit" ) != nullptr );
     SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.findDeduction( "culprit" )->_requiredLinks.size() );
     SW_EXPECT_TRUE( catalog.findDeduction( "culprit" )->_requiredLinks[0].isSame( "gloves", "knife" ) );
@@ -1186,7 +1186,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
         { "safe", 2 }
     };
     good._sequences = { "bells" };
-    good._linkList.push_back( ClueLink{ "knife", "gloves" } );
+    good._links.push_back( ClueLink{ "knife", "gloves" } );
     good._health = 50.0f;
     SW_REQUIRE_TRUE( good.read( *_session ) ); // 형식은 맞다
     SW_EXPECT_NEAR( 50.0f, _session->getHealth(), kHorrorTolerance );
@@ -1245,13 +1245,13 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture = good;
-    fixture._linkList.push_back( ClueLink{ "gloves", "knife" } ); // 겹친다
+    fixture._links.push_back( ClueLink{ "gloves", "knife" } ); // 겹친다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture = good;
-    fixture._linkList.push_back( ClueLink{ "knife", "knife" } );
+    fixture._links.push_back( ClueLink{ "knife", "knife" } );
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture = good;
-    fixture._linkList.push_back( ClueLink{ "knife", "pantry" } ); // 가지지 않았다
+    fixture._links.push_back( ClueLink{ "knife", "pantry" } ); // 가지지 않았다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture       = good;

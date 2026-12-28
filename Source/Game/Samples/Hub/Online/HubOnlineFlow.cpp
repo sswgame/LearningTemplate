@@ -102,7 +102,7 @@ namespace sw
                 const bool                    bSkip    = bSeated || pSession == nullptr;
                 if ( result.isOk() == false || bSkip )
                     return;
-                for ( const ChannelEntry& entry : result._reply._channelList )
+                for ( const ChannelEntry& entry : result._reply._channels )
                 {
                     const bool bRoomy = entry._level < ChannelEntry::kCrowdedLevel;
                     if ( entry._bOpen == SW_FALSE || bRoomy == false )
@@ -218,7 +218,7 @@ namespace sw
             lobby._name           = string( definition._name.view() );
             lobby._modeID         = definition._roomMode;
             lobby._maxMemberCount = PartyLobbyLimit::kMinLobbySize;
-            lobby._settingList    = settingList;
+            lobby._settings       = settingList;
             (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::LobbyCreate>( lobby, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyCreate>, &HubOnlineFlow::onRoomLobbyCreated, this ) );
             return true;
         }
@@ -925,7 +925,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.OnlineTopFailed", "[Hub] online top scores failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
             return;
         }
-        _topKills = result._reply._entryList;
+        _topKills = result._reply._entries;
         SW_LOG_INFO_ID( "Hub.OnlineTopScores", "[Hub] online top scores: %# entries", static_cast<uint32>( _topKills.size() ) );
     }
 
@@ -971,7 +971,7 @@ namespace sw
         OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
         if ( result.isOk() == false || pSession == nullptr )
             return;
-        for ( const SocialLink& link : result._reply._linkList )
+        for ( const SocialLink& link : result._reply._links )
         {
             if ( link._state != SocialLinkState::Incoming )
                 continue;

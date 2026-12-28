@@ -12,9 +12,9 @@ namespace sw::editor
     void AbilityDebugSnapshot::clear()
     {
         _attributes.clear();
-        _effectList.clear();
-        _tagList.clear();
-        _abilityList.clear();
+        _effects.clear();
+        _tags.clear();
+        _abilities.clear();
         _logs.clear();
         _time = 0.0f;
     }
@@ -51,7 +51,7 @@ namespace sw::editor
             row._remainingTime = row._bInfinite ? 0.0f : pEffect->_remaining.getRemaining();
             row._stackCount    = pEffect->_stackCount;
             row._source        = pEffect->_spec._context._sourceName.c_str();
-            outSnapshot._effectList.push_back( std::move( row ) );
+            outSnapshot._effects.push_back( std::move( row ) );
         }
 
         for ( const TagID& tag : abilitySystem.getOwnedTagCounts().getTags().getTags() )
@@ -60,7 +60,7 @@ namespace sw::editor
             const utf8*        pName = tag.getString();
             row._tag                 = pName != nullptr ? pName : "(unnamed)";
             row._count               = abilitySystem.getOwnedTagCounts().getCount( tag );
-            outSnapshot._tagList.push_back( std::move( row ) );
+            outSnapshot._tags.push_back( std::move( row ) );
         }
 
         vector<AbilitySpecHandle> handles;
@@ -75,7 +75,7 @@ namespace sw::editor
             row._name                 = id.empty() ? "(unnamed)" : id.c_str();
             row._bActive              = pAbility->isActive();
             row._cooldownRemaining    = pAbility->getCooldownRemaining();
-            outSnapshot._abilityList.push_back( std::move( row ) );
+            outSnapshot._abilities.push_back( std::move( row ) );
         }
 
         vector<AbilityEffectLogEntry> logs;

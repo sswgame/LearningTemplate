@@ -173,7 +173,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _choiceList{}; ///< 준비 · 축복은 선택지 id, 갈림길은 노드 종류, 가면 · 버리기는 가면 id
+        vector<hashed_string> _choices{}; ///< 준비 · 축복은 선택지 id, 갈림길은 노드 종류, 가면 · 버리기는 가면 id
         PROPERTY( RuntimeState )
         vector<hashed_string> _rescuedList{}; ///< 판을 넘는 구한 NPC
         PROPERTY( RuntimeState )

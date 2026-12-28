@@ -259,14 +259,14 @@ SW_TEST_CASE( TileSetTest, ContentRoundTripsThroughText )
         SW_EXPECT_EQUAL( a._navCost, b._navCost );
         SW_EXPECT_EQUAL( a._bSolid, b._bSolid );
         SW_EXPECT_EQUAL( a._bOutsideIsSame, b._bOutsideIsSame );
-        SW_REQUIRE_EQUAL( static_cast<uint32>( a._ruleList.size() ), static_cast<uint32>( b._ruleList.size() ) );
-        for ( size_t ruleIndex = 0; ruleIndex < a._ruleList.size(); ++ruleIndex )
+        SW_REQUIRE_EQUAL( static_cast<uint32>( a._rules.size() ), static_cast<uint32>( b._rules.size() ) );
+        for ( size_t ruleIndex = 0; ruleIndex < a._rules.size(); ++ruleIndex )
         {
             for ( uint32 neighbor = 0; neighbor < 8; ++neighbor )
             {
-                SW_EXPECT_TRUE( a._ruleList[ruleIndex]._neighbors[neighbor] == b._ruleList[ruleIndex]._neighbors[neighbor] );
+                SW_EXPECT_TRUE( a._rules[ruleIndex]._neighbors[neighbor] == b._rules[ruleIndex]._neighbors[neighbor] );
             }
-            SW_EXPECT_TRUE( a._ruleList[ruleIndex]._visual._frameCells == b._ruleList[ruleIndex]._visual._frameCells );
+            SW_EXPECT_TRUE( a._rules[ruleIndex]._visual._frameCells == b._rules[ruleIndex]._visual._frameCells );
         }
     }
 }
@@ -283,11 +283,11 @@ SW_TEST_CASE( TileSetTest, IssuesPointAtTheBrushAndRule )
     content.validate( issues );
     SW_EXPECT_TRUE( issues.getIssues().empty() );
 
-    content._brushes[0]._ruleList[1]._visual._frameCells[0] = 99; // ground 의 둘째 규칙 — 4 × 4 아틀라스 밖
+    content._brushes[0]._rules[1]._visual._frameCells[0] = 99; // ground 의 둘째 규칙 — 4 × 4 아틀라스 밖
     content._brushes[2]._name                                  = content._brushes[1]._name;
     content.validate( issues );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( issues.getIssues().size() ) );
-    SW_EXPECT_EQUAL( sw::string_view( "_brushes[0]._ruleList[1]" ), issues.getIssues()[0]._propertyName.view() );
+    SW_EXPECT_EQUAL( sw::string_view( "_brushes[0]._rules[1]" ), issues.getIssues()[0]._propertyName.view() );
     SW_EXPECT_EQUAL( sw::string_view( "_brushes[2]" ), issues.getIssues()[1]._propertyName.view() );
 
     SW_EXPECT_LOG( "TileSet.Invalid" );

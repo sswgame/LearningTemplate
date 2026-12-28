@@ -137,7 +137,7 @@ SW_TEST_CASE( AssetEntranceTest, SettingsAndRootFormatsRecordTheComposition )
     SW_EXPECT_TRUE( Util::isRecorded( meshLODID ) );
 
     StringBuilder<constant::buffer::kMax256> liveLinkXML;
-    liveLinkXML.appendFormat( R"(<LiveLinkFaceLayout _packetVersion="6"><_channelList><item>JawOpen</item></_channelList>%#</LiveLinkFaceLayout>)", Util::kWhen );
+    liveLinkXML.appendFormat( R"(<LiveLinkFaceLayout _packetVersion="6"><_channels><item>JawOpen</item></_channels>%#</LiveLinkFaceLayout>)", Util::kWhen );
     Util::write( domain, "a.livelinkface.xml", liveLinkXML.view() );
     const AssetID      layoutID = ScopedScratchDomain::makeID( "a.livelinkface.xml" );
     LiveLinkFaceLayout layout;

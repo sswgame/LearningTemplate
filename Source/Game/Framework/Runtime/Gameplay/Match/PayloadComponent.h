@@ -51,7 +51,7 @@ namespace sw
         PROPERTY( Category = "Payload", DisplayName = "Path Points", Tooltip = "Offsets from the start position the cart passes in order", Units = m )
         vector<float3> _pathPoints{};
         PROPERTY( Category = "Payload", DisplayName = "Checkpoints", Tooltip = "Distances along the path the cart never rolls back past", Units = m )
-        vector<float32> _checkpointList{};
+        vector<float32> _checkpoints{};
         PROPERTY( Category = "Payload", DisplayName = "Radius", Min = 0.0, Units = m )
         float32 _radius{ 4.0f };
         PROPERTY( Category = "Payload", DisplayName = "Speed", Min = 0.0, Units = "m/s" )

@@ -15,7 +15,7 @@
  *   SW_GPU_MESSAGE_PRIMITIVE( message, primitiveID );             // 지오메트리 · 헐 · 도메인: SV_PrimitiveID(`gpu.primitive n` 선택과 비교하는 값)
  *   SW_GPU_PRINT_TEXT( message, "roughness = %f", roughness );    // 고른 픽셀 · 스레드 · 정점 · 프리미티브만 적는다. 값은 스칼라나 벡터(float3 이면 서식 자리 셋)
  *   SW_GPU_PRINT_TEXT( message, "layer %u weight %f", SW_GPU_MESSAGE_ARGS( layer, weight, 0u, 0u ) ); // 형식이 섞인 값 넷
- *   SW_GPU_LOG( message, "level %u", level );                     // 누구든 적되 글당 프레임 예산(`-gv_gpuMessageLogBudget`)까지만
+ *   SW_GPU_LOG( message, "level %u", level );                     // 누구든 적되 글당 프레임 예산(`-g_gpuMessageLogBudget`)까지만
  *   SW_GPU_ASSERT( message, level < levelCount, "level %u is out of range", level ); // 틀리면 오류로 적는다
  *   SW_GPU_WARN( message, GPUMessage::isFinite( w ), "w %f is not finite", w );      // 틀리면 경고로 적는다(그 자리에서 되돌릴 수 있는 입력)
  *   SW_GPU_CHECKS_BEGIN( checks, message )                        // 미뤄 적는 검사 묶음을 연다(블록 `{` 를 연다)
@@ -37,7 +37,7 @@
  *
  * 픽셀 셰이더가 UAV 를 쓰면 이른 깊이 검사가 꺼진다. 메시지를 쓰는 불투명 패스에서는 가려질 픽셀도 한 줄을 적는다(같은 픽셀의 줄이 여럿이면 그중 하나가 화면의 것이다).
  *
- * **퍼뮤테이션이다.** `-gv_gpuMessages` 를 켜면 모든 패스의 셰이더에 `SW_GPU_MESSAGES_ENABLED` 가 붙고(`RenderPassTypeInfo::selectShader`), 그때만 버퍼를 선언하고 기록을 낸다.
+ * **퍼뮤테이션이다.** `-g_gpuMessages` 를 켜면 모든 패스의 셰이더에 `SW_GPU_MESSAGES_ENABLED` 가 붙고(`RenderPassTypeInfo::selectShader`), 그때만 버퍼를 선언하고 기록을 낸다.
  * 아니면 기록 매크로가 비어 글도 코드도 바인딩(u7)도 없다. Shipping 은 그 define 을 붙이지 않는다(`GPUMessageChannel::isRequested`). 조건 · 인자 식도 평가하지 않으므로
  * 부작용 있는 식을 넣지 않는다. 문맥 값과 그 인자는 두 구성 모두 있지만 메시지 변형이 아니면 읽는 곳이 없어 컴파일러가 지운다(셰이더 함수는 모두 인라인된다).
  */

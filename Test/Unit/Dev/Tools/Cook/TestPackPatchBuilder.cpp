@@ -195,7 +195,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     PackBuildRecord record;
     SW_REQUIRE_TRUE( record.readFromBytes( recordBytes.data(), recordBytes.size(), "record" ) );
     SW_EXPECT_EQUAL( string( "2" ), record._build );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._entryList.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._entries.size() ) );
 }
 
 /** @brief [PackPatchBuilderTest] 패치 팩을 쓴 뒤 목록을 쓰지 못하면 팩을 지운다 — 목록 없는 patch_ 팩이 출력 폴더에 남지 않는다 */

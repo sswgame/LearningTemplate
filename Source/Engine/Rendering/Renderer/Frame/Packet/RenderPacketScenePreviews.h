@@ -61,7 +61,7 @@ namespace sw
 
     private:
         /** @brief 미리보기 씬마다의 채우기입니다. 요청이 끊긴 씬의 것은 해제합니다. */
-        vector<ScenePreviewEntry> _entryList;
+        vector<ScenePreviewEntry> _entries;
         /** @brief 새 채우기를 맞출 디바이스입니다(`initialize`). 없으면 미리보기를 채우지 않는다. */
         IRHIDevice* _pDevice;
     };

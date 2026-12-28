@@ -12,20 +12,20 @@ const path = require('path');
 
 class EventEmitter {
     constructor() {
-        this._uniqueListener = new Set();
+        this._listenerSet = new Set();
         this.event = (listener) => {
-            this._uniqueListener.add(listener);
-            return { dispose: () => this._uniqueListener.delete(listener) };
+            this._listenerSet.add(listener);
+            return { dispose: () => this._listenerSet.delete(listener) };
         };
     }
 
     fire(value) {
-        for (const listener of Array.from(this._uniqueListener))
+        for (const listener of Array.from(this._listenerSet))
             listener(value);
     }
 
     dispose() {
-        this._uniqueListener.clear();
+        this._listenerSet.clear();
     }
 }
 
@@ -68,9 +68,9 @@ class StubQuickPick {
 }
 
 /** @brief 설정 값입니다(`구역.이름` → 값). 테스트가 읽고 씁니다. */
-const mapSetting = new Map();
+const settingMap = new Map();
 /** @brief 지금까지 뜬 고르기 창입니다. */
-const listQuickPick = [];
+const quickPicks = [];
 const debugSessionEmitter = new EventEmitter();
 const configurationEmitter = new EventEmitter();
 const makeSilentEvent = () => ({ dispose() {} });
@@ -80,13 +80,13 @@ const vscodeStub = {
     EventEmitter,
     RelativePattern: class {},
     ConfigurationTarget: { Workspace: 2, WorkspaceFolder: 3 },
-    Uri: { file: makeUri, joinPath: (uri, ...listPart) => makeUri(path.join(uri.fsPath, ...listPart)) },
+    Uri: { file: makeUri, joinPath: (uri, ...parts) => makeUri(path.join(uri.fsPath, ...parts)) },
     debug: { onDidStartDebugSession: debugSessionEmitter.event },
     extensions: { getExtension: () => undefined },
     window: {
         createQuickPick() {
             const quickPick = new StubQuickPick();
-            listQuickPick.push(quickPick);
+            quickPicks.push(quickPick);
             return quickPick;
         },
     },
@@ -95,23 +95,23 @@ const vscodeStub = {
         onDidChangeConfiguration: configurationEmitter.event,
         createFileSystemWatcher: () => ({ onDidChange: makeSilentEvent, onDidCreate: makeSilentEvent, onDidDelete: makeSilentEvent, dispose() {} }),
         getConfiguration: (section) => ({
-            get: (key) => mapSetting.get(`${section}.${key}`),
-            inspect: (key) => ({ workspaceValue: mapSetting.get(`${section}.${key}`) }),
+            get: (key) => settingMap.get(`${section}.${key}`),
+            inspect: (key) => ({ workspaceValue: settingMap.get(`${section}.${key}`) }),
             async update(key, value) {
-                mapSetting.set(`${section}.${key}`, value);
+                settingMap.set(`${section}.${key}`, value);
             },
         }),
     },
 };
 
 const originalLoad = Module._load;
-Module._load = function loadWithStub(request, ...listRest) {
-    return request === 'vscode' ? vscodeStub : originalLoad.call(this, request, ...listRest);
+Module._load = function loadWithStub(request, ...restList) {
+    return request === 'vscode' ? vscodeStub : originalLoad.call(this, request, ...restList);
 };
 
 module.exports = {
-    mapSetting,
-    listQuickPick,
+    settingMap,
+    quickPicks,
     debugSessionEmitter,
     configurationEmitter,
     makeUri,

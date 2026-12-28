@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/velmora/velmora_body.scenario.xml -unattended
 -->
 <Scenario name="game.velmora.velmora_body" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<Launch variable="g_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<Expect watch="Adventure.StaminaMax" equals="100"/>
 	<Expect watch="Adventure.Stamina" equals="100"/>

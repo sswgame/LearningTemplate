@@ -5,7 +5,7 @@
   실행: ctest -L ^load$ -R testbed.load.housing_bulk · App -scenario=dev/game/automation/testbed/load/housing_bulk.scenario.xml -scenario-scale=288 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.housing_bulk" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:2936e153e7857998ed401ffbaa32538f"/>
+	<Launch variable="g_firstScene" value="guid:2936e153e7857998ed401ffbaa32538f"/>
 	<Load frames="900" scales="72,288" scope="GPU.DepthPrepass,GT.GPUScene.build"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Housing.LandBound" target="HousingPlot" equals="0"/>

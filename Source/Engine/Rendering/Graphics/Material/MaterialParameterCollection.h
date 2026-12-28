@@ -48,7 +48,7 @@ namespace sw
      * @brief `*.matparams.xml` 하나입니다. 변형은 루트의 `_base` 로 적고 값을 이름으로 합칩니다(계절 · 지역별 묶음).
      * @code
      *     <MaterialParameterCollectionDef>
-     *       <_parameterList><MaterialParameterCollectionEntryDef _name="WorldTint" _value="1, 0.9, 0.8, 1" /></_parameterList>
+     *       <_parameters><MaterialParameterCollectionEntryDef _name="WorldTint" _value="1, 0.9, 0.8, 1" /></_parameters>
      *     </MaterialParameterCollectionDef>
      * @endcode
      */
@@ -67,7 +67,7 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType{ "MaterialParameterCollection", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Values shared by every material that binds this collection" )
-        vector<MaterialParameterCollectionEntryDef> _parameterList{};
+        vector<MaterialParameterCollectionEntryDef> _parameters{};
 
         /** @brief 이름이 비거나 겹치거나, 한 전역 칸을 둘이 먹이면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
@@ -129,7 +129,7 @@ namespace sw
         void assignEntries( const MaterialParameterCollectionDef& desc );
 
     private:
-        vector<Entry>         _entryList;
+        vector<Entry>         _entries;
         MaterialRenderVersion _generation; ///< 값이 바뀔 때마다 오른다 — 묶은 머티리얼이 다시 패킹하므로 렌더 값의 전역 번호도 오른다
     };
 

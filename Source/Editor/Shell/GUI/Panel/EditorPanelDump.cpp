@@ -88,14 +88,14 @@ namespace sw::editor
 {
     // 이 파일만 읽으므로 여기서 정의하고 헤더에는 선언하지 않는다.
     /**
-     * @brief `-gv_editorPanelDump=<N>` 은 N 번째 ImGui 프레임에 에디터 창별 드로우 통계를 덤프합니다.
+     * @brief `-g_editorPanelDump=<N>` 은 N 번째 ImGui 프레임에 에디터 창별 드로우 통계를 덤프합니다.
      * @details 0 이면 아무것도 하지 않습니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_editorPanelDump, 0, "N 번째 프레임에 에디터 ImGui 창별 드로우 통계를 덤프 (0=사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE( int32, g_editorPanelDump, 0, "N 번째 프레임에 에디터 ImGui 창별 드로우 통계를 덤프 (0=사용 안 함)" );
 
     void EditorPanelDump::dumpIfRequested()
     {
-        const int32 targetFrame = gv_editorPanelDump;
+        const int32 targetFrame = g_editorPanelDump;
         if ( targetFrame <= 0 || _bDumped )
             return;
 

@@ -44,15 +44,15 @@ namespace
             vector<MeshVertex> vertices( 3u );
             for ( size_t index = 0; index < vertices.size(); ++index )
             {
-                vertices[index]._positionArray[0] = static_cast<float32>( index % 2u );
-                vertices[index]._positionArray[1] = static_cast<float32>( index );
-                vertices[index]._normalArray[2]   = 1.0f;
+                vertices[index]._positions[0] = static_cast<float32>( index % 2u );
+                vertices[index]._positions[1] = static_cast<float32>( index );
+                vertices[index]._normals[2]   = 1.0f;
             }
             SW_EXPECT_TRUE( _mesh->setGeometryWithTangents( std::move( vertices ), vector<uint32>{ 0, 1, 2 } ) );
             vector<MeshSkinVertex> skins( 3u );
             for ( MeshSkinVertex& skin : skins )
             {
-                skin._jointArray[0]  = 1;
+                skin._joints[0]  = 1;
                 skin._weights[0] = 1.0f;
             }
             SW_EXPECT_TRUE( _mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 2u ) ) );
@@ -100,7 +100,7 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DualQuaternionAndBadJointsGetNo
     vector<MeshSkinVertex>           skins( 3u );
     for ( MeshSkinVertex& skin : skins )
     {
-        skin._jointArray[0]  = 5; // 바인드는 본 둘이다
+        skin._joints[0]  = 5; // 바인드는 본 둘이다
         skin._weights[0] = 1.0f;
     }
     // 메시가 바인드 밖 관절을 거절해 스킨 없는 메시가 되므로 베이커는 건너뛴다.

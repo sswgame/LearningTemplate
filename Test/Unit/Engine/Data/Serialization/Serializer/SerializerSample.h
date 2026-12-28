@@ -189,7 +189,7 @@ namespace sw
         string _name;
 
         PROPERTY( MaxCount = 2 )
-        vector<int32> _valueList;
+        vector<int32> _values;
 
         PROPERTY()
         vector<int32> _freeList;

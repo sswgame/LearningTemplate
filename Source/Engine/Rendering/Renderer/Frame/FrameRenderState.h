@@ -144,7 +144,7 @@ namespace sw
         /// @brief 가림 판정 설정(엔진 설정 `_render._occlusionCulling`)입니다. 게임 스레드가 엔진 설정에서 꺼내 렌더러 초기화에 넘긴다 — 화면 밖 렌더러는 주 렌더러의 사본이다.
         OcclusionCullingSettings _occlusionConfig{};
         GPUScene                 _gpuScene{};
-        /** @brief 파이프라인 XML 의 `_passList` 로 만든 뷰 그래프입니다. 뷰마다 다시 돈다. 렌더러가 다시 만들고(`selectPipeline`) 패스 실행이 콜백을 묶고 돌립니다. */
+        /** @brief 파이프라인 XML 의 `_passes` 로 만든 뷰 그래프입니다. 뷰마다 다시 돈다. 렌더러가 다시 만들고(`selectPipeline`) 패스 실행이 콜백을 묶고 돌립니다. */
         RenderGraph _graph{};
         /** @brief 파이프라인 XML 의 `_framePasses` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameRecorder::recordFrameGraph`). */
         RenderGraph _frameGraph{};
@@ -167,7 +167,7 @@ namespace sw
          * @details 뷰마다 자기 풀 · 히스토리 · 컬링 입력(행렬, 절두체, 상수 버퍼) · 컬링 슬롯을 가진다(언리얼 `FSceneViewFamily::Views` 처럼 주 시점도 목록의 한 원소다).
          *          주의: 이 값들을 뷰 밖 멤버로 흩어 두면 "이 값은 어느 뷰 것인가" 를 사람이 기억해야 하고, 주 시점과 추가 뷰를 따로 도는 코드가 한쪽만 고쳐진다.
          */
-        vector<unique_ptr<FrameViewTarget>> _viewList = makeMainViewList();
+        vector<unique_ptr<FrameViewTarget>> _views = makeMainViewList();
         /**
          * @brief 주 시점 방향광 캐스케이드마다의 그림자 컬링 입력(절두체 · 자기 컬링 상수 버퍼)입니다. 앞 `_cascadeCullCount` 개만 씁니다.
          * @details 컬링 슬롯은 추가 뷰 슬롯 뒤에 붙는다(`_cascadeCullSlotBase` + 캐스케이드 번호). 추가 뷰(CCTV · PiP)는 작은 장면이라 합친 칸 하나를 그대로 쓴다.
@@ -294,11 +294,11 @@ namespace sw
         vector<SmokeHoleDrawData> _frameSmokeHoles{};
         /** @brief 이번 프레임의 가닥 머리카락 그룸입니다(패킷 `_strandHairs`). `_strandHairRenderer` 가 기록 전에 읽습니다. */
         vector<StrandHairDrawData> _frameStrandHairs{};
-        /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`gv_strandHair`).
+        /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`g_strandHair`).
         StrandHairRenderer _strandHairRenderer{};
         /** @brief 이번 프레임의 항적 원천입니다(패킷 `_waterWakes`). `_waterRipple` 이 엔진 상수 시드 앞에서 읽습니다. */
         vector<WaterWakeDrawData> _frameWaterWakes{};
-        /// @brief 물 잔물결 층(항적 · 물거품)의 GPU 상태 · 시뮬레이션입니다(`gv_waterRipple`).
+        /// @brief 물 잔물결 층(항적 · 물거품)의 GPU 상태 · 시뮬레이션입니다(`g_waterRipple`).
         WaterRippleRenderer _waterRipple{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
@@ -312,7 +312,7 @@ namespace sw
         TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
         SurfaceDeformBinding      _surfaceDeform{};                   ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
         FrameRainOcclusion        _rainOcclusion{};                   ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
-        FrameVirtualShadow        _virtualShadow{};                   ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `gv_virtualShadowMap` 이 꺼지면 비어 있다
+        FrameVirtualShadow        _virtualShadow{};                   ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `g_virtualShadowMap` 이 꺼지면 비어 있다
         MaterialGlobals           _materialGlobals{};                 ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updateEngineConstants`)
         float32                   _previousEnvironmentTime{ 0.0f };   ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`) — PassCB `g_PreviousEnvironmentTime`
         /** @brief 2D 빛 쿠키 아틀라스입니다(칸 나누기 · 쿠키 텍스처 수명 · 아틀라스 렌더 타깃). */
@@ -347,7 +347,7 @@ namespace sw
          */
         TemporalJitterSequence _temporalJitter{};
         /**
-         * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. 모든 패스의 셰이더가 u7 로 쓴다(명령 컨텍스트가 PSO 마다 건다).
+         * @brief 셰이더 메시지 링(`-g_gpuMessages`)입니다. 모든 패스의 셰이더가 u7 로 쓴다(명령 컨텍스트가 PSO 마다 건다).
          * @details 업로드 단계가 선택을 올리고(`prepareGPUMessageControl`) `FramePassRecorder::beginFrame` 이 앞 프레임들의 기록을 로그로 내며(`poll`), 컴퓨트 뒤에 되읽기를 요청한다(`requestReadback`) — 그래픽스 패스의 기록은 다음 프레임의 사본에 실린다(누적 카운터라 잃지 않는다).
          *          꺼져 있으면 비어 있다.
          */
@@ -369,8 +369,8 @@ namespace sw
         uint8  _bHasFrameSky{ SW_FALSE }; ///< 이번 프레임의 씬에 하늘이 있다(`_frameSky`). 기록 전에 정하고 패스 콜백은 읽기만 한다
 
         /** @brief 주 시점(뷰 0 번)입니다. 파이프라인이 선언한 첨부(창 크기로 만들고 구성이 바뀔 때만 다시 만든다), TAA 히스토리, 직렬 리스트, 출력 사각형을 가집니다. */
-        FrameViewTarget&       getMainView() { return *_viewList[kMainViewIndex]; }
-        const FrameViewTarget& getMainView() const { return *_viewList[kMainViewIndex]; }
+        FrameViewTarget&       getMainView() { return *_views[kMainViewIndex]; }
+        const FrameViewTarget& getMainView() const { return *_views[kMainViewIndex]; }
         /**
          * @brief 시간으로 구동하는 컴퓨트가 읽을 시간(초)입니다. 렌더러 시계(`_frameClock`)의 누적 시간을 스냅샷의 주기로 접은 값입니다.
          * @details 셰이더 칸이 float 라 접지 않으면 긴 실행에서 끊긴다(감사 C-12). 이 함수를 부르는 디스패치는 업로드된 스냅샷이 있을 때만 돈다.

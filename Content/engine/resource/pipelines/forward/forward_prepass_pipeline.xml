@@ -28,7 +28,7 @@
 		<RenderPassAttachment _name="DBufferB" _role="DBufferB" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
 		<RenderPassAttachment _name="DBufferC" _role="DBufferC" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="DepthPrepass" _after="Shadow" _type="DepthPrepass" _depthAttachment="SceneDepth" _shaderPath="guid:777a8d03e1be7553c570340051c7cc1a" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="Back" _bEnableDepthTest="true" _bEnableDepthWrite="true" _minPostQuality="0">
 			<_inputs />
 			<_outputs>
@@ -62,11 +62,11 @@
 				<item>DBufferB</item>
 				<item>DBufferC</item>
 			</_outputs>
-			<_blendTargetList>
+			<_blendTargets>
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-			</_blendTargetList>
+			</_blendTargets>
 			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 화면 공간 가림(GTAO, gtao.hlsl) — 깊이 프리패스 뒤, 포워드 불투명 앞. G버퍼 노멀이 없어 노멀을 장면 깊이에서 복원한다(SW_AO_NORMAL_FROM_DEPTH, 유니티 URP SSAO 의 Depth 소스 ·
@@ -108,5 +108,5 @@
 				<item>CloudShadowMap</item>
 			</_inputs>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

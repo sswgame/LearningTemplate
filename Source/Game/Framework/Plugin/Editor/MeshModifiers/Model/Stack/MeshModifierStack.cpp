@@ -262,7 +262,7 @@ namespace sw::editor
         MeshModifierEvaluation stackEvaluation = evaluation;
         if ( needsStackInputPosition() && stackEvaluation._pStackInputPositions == nullptr )
         {
-            stackInputPositions                   = inoutMesh._positionList;
+            stackInputPositions                   = inoutMesh._positions;
             stackEvaluation._pStackInputPositions = &stackInputPositions;
         }
         applyRange( inoutMesh, stackEvaluation, 0, getModifierCount() );
@@ -292,7 +292,7 @@ namespace sw::editor
     void MeshModifierStack::finishApply( MeshModifierMesh& inoutMesh ) const
     {
         if ( _bRecomputeNormals )
-            MeshModifier::computeFaceNormals( inoutMesh._positionList, inoutMesh._normalList );
+            MeshModifier::computeFaceNormals( inoutMesh._positions, inoutMesh._normals );
     }
 
     expected<string> MeshModifierStack::makeJSONText( int32 indent ) const

@@ -72,8 +72,8 @@ namespace sw
         [[nodiscard]] bool      link( const hashed_string& first, const hashed_string& second );
         bool                    unlink( const hashed_string& first, const hashed_string& second );
         bool                    isLinked( const hashed_string& first, const hashed_string& second ) const;
-        void                    clearLinks() { _linkList.clear(); }
-        const vector<ClueLink>& getLinks() const { return _linkList; }
+        void                    clearLinks() { _links.clear(); }
+        const vector<ClueLink>& getLinks() const { return _links; }
         /** @brief 단서와 연결을 모두 지웁니다. */
         void clear();
 
@@ -104,6 +104,6 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<ClueEntry> _clues{};
         PROPERTY( RuntimeState )
-        vector<ClueLink> _linkList{};
+        vector<ClueLink> _links{};
     };
 } // namespace sw

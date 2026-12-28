@@ -142,7 +142,7 @@ namespace sw::editor
                 {
                     for ( size_t vertex = 0; vertex < rests.size(); ++vertex )
                     {
-                        const float32* pPosition = rests[vertex]._positionArray;
+                        const float32* pPosition = rests[vertex]._positions;
                         outPositions[vertex]     = float3{ pPosition[0], pPosition[1], pPosition[2] };
                     }
                     return true;
@@ -160,7 +160,7 @@ namespace sw::editor
                     {
                         if ( delta._vertexIndex >= posedList.size() )
                             continue;
-                        float32* pPosition = posedList[delta._vertexIndex]._positionArray;
+                        float32* pPosition = posedList[delta._vertexIndex]._positions;
                         pPosition[0] += delta._position._x * weight;
                         pPosition[1] += delta._position._y * weight;
                         pPosition[2] += delta._position._z * weight;
@@ -172,7 +172,7 @@ namespace sw::editor
                 {
                     if ( palettes.empty() == false )
                         MeshSkinBinding::skinVertex( palettes, skins[vertex], posedList[vertex] );
-                    const float32* pPosition = posedList[vertex]._positionArray;
+                    const float32* pPosition = posedList[vertex]._positions;
                     outPositions[vertex]     = float3{ pPosition[0], pPosition[1], pPosition[2] };
                 }
                 return true;

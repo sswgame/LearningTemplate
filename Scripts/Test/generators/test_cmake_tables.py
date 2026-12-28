@@ -82,24 +82,24 @@ MODULE_ARGUMENTS = ["--platform", "Windows", "--configuration", "Dev", "--target
 
 
 class _Generator:
-    def __init__(self, list_call: list[tuple[str, list[str]]]) -> None:
-        self.list_call = list_call
+    def __init__(self, calls: list[tuple[str, list[str]]]) -> None:
+        self.calls = calls
 
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        self.list_call.append(("generators", [header_dir.name, table_dir.name]))
+        self.calls.append(("generators", [header_dir.name, table_dir.name]))
 
 
-def _run(list_argument: list[str], failing_step: str = "") -> tuple[int, list[tuple[str, list[str]]]]:
+def _run(argument_list: list[str], failing_step: str = "") -> tuple[int, list[tuple[str, list[str]]]]:
     """가짜 단계로 명령을 돌린 (종료 코드, 불린 차례). @p failing_step 은 실패로 끝날 단계 이름이다."""
-    list_call: list[tuple[str, list[str]]] = []
+    calls: list[tuple[str, list[str]]] = []
 
     def run_step(name: str, step_argument: list[str]) -> int:
-        list_call.append((name, list(step_argument)))
+        calls.append((name, list(step_argument)))
         return ExitCode.FAILURE if name == failing_step else ExitCode.PASSED
 
     with mock.patch.object(run_generators, "run_command", run_step), \
-         mock.patch.object(run_generators, "find_generators", lambda: [_Generator(list_call)]):
-        return RunGeneratorsCommand.main(list_argument), list_call
+         mock.patch.object(run_generators, "find_generators", lambda: [_Generator(calls)]):
+        return RunGeneratorsCommand.main(argument_list), calls
 
 
 class RunGeneratorsTest(unittest.TestCase):
@@ -109,9 +109,9 @@ class RunGeneratorsTest(unittest.TestCase):
         self.header_dir, self.table_dir = Path(folder.name) / "h", Path(folder.name) / "t"
 
     def test_steps_run_in_order_with_the_output_paths_and_passed_arguments(self) -> None:
-        exit_code, list_call = _run([str(self.header_dir), str(self.table_dir), "--resolve-modules", *MODULE_ARGUMENTS])
+        exit_code, calls = _run([str(self.header_dir), str(self.table_dir), "--resolve-modules", *MODULE_ARGUMENTS])
         self.assertEqual(exit_code, ExitCode.PASSED)
-        self.assertEqual(list_call, [
+        self.assertEqual(calls, [
             ("setup", ["--cmake-vars", str(self.table_dir / "ToolchainVars.cmake")]),
             ("generators", ["h", "t"]),
             ("resolve-modules", ["--output", str(self.table_dir / "ModuleResolution.cmake"), "--header", str(self.header_dir / "ModuleTable.gen.h"), *MODULE_ARGUMENTS]),
@@ -119,10 +119,10 @@ class RunGeneratorsTest(unittest.TestCase):
         self.assertTrue((self.table_dir / run_generators.INPUT_LIST_FILE_NAME).is_file())
 
     def test_a_failed_step_stops_the_rest(self) -> None:
-        exit_code, list_call = _run([str(self.header_dir), str(self.table_dir), "--resolve-modules", *MODULE_ARGUMENTS], failing_step="setup")
-        self.assertEqual((exit_code, [name for name, _ in list_call]), (ExitCode.FAILURE, ["setup"]))
-        exit_code, list_call = _run([str(self.header_dir), str(self.table_dir), "--resolve-modules", *MODULE_ARGUMENTS], failing_step="resolve-modules")
-        self.assertEqual((exit_code, [name for name, _ in list_call]), (ExitCode.FAILURE, ["setup", "generators", "resolve-modules"]))
+        exit_code, calls = _run([str(self.header_dir), str(self.table_dir), "--resolve-modules", *MODULE_ARGUMENTS], failing_step="setup")
+        self.assertEqual((exit_code, [name for name, _ in calls]), (ExitCode.FAILURE, ["setup"]))
+        exit_code, calls = _run([str(self.header_dir), str(self.table_dir), "--resolve-modules", *MODULE_ARGUMENTS], failing_step="resolve-modules")
+        self.assertEqual((exit_code, [name for name, _ in calls]), (ExitCode.FAILURE, ["setup", "generators", "resolve-modules"]))
 
     def test_module_arguments_are_required(self) -> None:
         with self.assertRaises(SystemExit), mock.patch.object(sys, "stderr"):
@@ -136,9 +136,9 @@ class RunGeneratorsTest(unittest.TestCase):
 class EditorLayersDefaultGuardTest(unittest.TestCase):
     def test_repository_table_reads(self) -> None:
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
-        list_default, list_folder = read_panel_view_default_guard(data, get_project_root())
-        self.assertIn("^Engine/", list_default)
-        self.assertTrue(all(folder.endswith("/") for folder in list_folder))
+        default_list, folder_list = read_panel_view_default_guard(data, get_project_root())
+        self.assertIn("^Engine/", default_list)
+        self.assertTrue(all(folder.endswith("/") for folder in folder_list))
 
     def test_stale_folder_stops(self) -> None:
         data = {"panelViewGuard": {"defaultGuard": ["^Engine/"]}, "panelViewAllowedFolders": {"Engine/NoSuchFolderForTest/": "까닭"}}
@@ -182,10 +182,10 @@ class EditorLayersPanelViewExemptTest(unittest.TestCase):
 
     def test_repository_table_reads(self) -> None:
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
-        list_layer, list_path = read_panel_view_exempt(data, get_project_root(), list(data["layer"]))
-        self.assertIn("Automation", list_layer)
-        self.assertNotIn("Panels", list_layer)
-        self.assertFalse(any(path.startswith("Panels/") for path in list_path))   # 패널은 빠지지 않는다. 테스트는 표 없이 View 가 아니다(Source/Editor/CMakeLists.txt)
+        layer_list, path_list = read_panel_view_exempt(data, get_project_root(), list(data["layer"]))
+        self.assertIn("Automation", layer_list)
+        self.assertNotIn("Panels", layer_list)
+        self.assertFalse(any(path.startswith("Panels/") for path in path_list))   # 패널은 빠지지 않는다. 테스트는 표 없이 View 가 아니다(Source/Editor/CMakeLists.txt)
 
     def test_layer_and_path_rows_split(self) -> None:
         self.assertEqual(self._read({"SelfTest": "까닭", "Panels/A/AView.cpp": "까닭"}), (["SelfTest"], ["Panels/A/AView.cpp"]))
@@ -230,13 +230,13 @@ class EditorLayersModelViewTest(unittest.TestCase):
     def test_repository_table_reads(self) -> None:
         root = get_project_root()
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
-        list_actual = [layer for layer in data["layer"]]
-        list_layer, list_allowed = read_model_view_guard(data, root, list_actual, list_editor_extension_dirs(root))
+        actual_list = [layer for layer in data["layer"]]
+        layer_list, allowed_list = read_model_view_guard(data, root, actual_list, list_editor_extension_dirs(root))
         for layer in ("Panels", "Viewport", "Automation", "Shell/Backend"):
-            self.assertIn(layer, list_layer)
-        self.assertNotIn("Base/Workspace", list_layer)
-        self.assertNotIn("Editor/Shell/Input/EditorInputGUI.h", list_allowed)   # 포인터 값은 입력 Model 이 들고, 어댑터 헤더는 열지 않는다
-        self.assertTrue(all("/Model/" not in header for header in list_allowed))
+            self.assertIn(layer, layer_list)
+        self.assertNotIn("Base/Workspace", layer_list)
+        self.assertNotIn("Editor/Shell/Input/EditorInputGUI.h", allowed_list)   # 포인터 값은 입력 Model 이 들고, 어댑터 헤더는 열지 않는다
+        self.assertTrue(all("/Model/" not in header for header in allowed_list))
 
     def test_layer_missing_from_table_is_guarded_by_default(self) -> None:
         self.assertEqual(self._read({"Base/Workspace": "상태 층"}, {"Editor/NewLayer/NewView.h": "값"}), ["NewLayer"])
@@ -263,9 +263,9 @@ class EditorLayersModelViewTest(unittest.TestCase):
     def test_leaf_header_is_open_and_cannot_be_allowed_too(self) -> None:
         """`[prelude]` 잎 헤더는 Model 가드를 받지 않고 허용 목록에 함께 들며, `[modelViewAllowed]` 에 또 적으면 멈춘다."""
         prelude = {"Editor/NewLayer/NewView.h": "잎 헤더"}
-        list_allowed = read_model_view_guard({"modelLayer": {}, "modelViewExempt": {"Base/Workspace": "상태 층"}, "modelViewAllowed": {}, "prelude": prelude},
+        allowed_list = read_model_view_guard({"modelLayer": {}, "modelViewExempt": {"Base/Workspace": "상태 층"}, "modelViewAllowed": {}, "prelude": prelude},
                                              self._root, ["Base/Workspace", "NewLayer"], ["Ext/Plugin"])[1]
-        self.assertEqual(list_allowed, ["Editor/NewLayer/NewView.h"])
+        self.assertEqual(allowed_list, ["Editor/NewLayer/NewView.h"])
         with self.assertRaises(GeneratorError):
             self._read({"Base/Workspace": "상태 층"}, {"Editor/NewLayer/NewView.h": "값"}, prelude=prelude)
 
@@ -298,8 +298,8 @@ class EditorLayersExtensionViewExemptTest(unittest.TestCase):
     def test_repository_table_reads(self) -> None:
         root = get_project_root()
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
-        list_exempt = read_extension_view_exempt(data, root, list_editor_extension_dirs(root))
-        self.assertTrue(all("/Model/" not in entry for entry in list_exempt))
+        exempt_list = read_extension_view_exempt(data, root, list_editor_extension_dirs(root))
+        self.assertTrue(all("/Model/" not in entry for entry in exempt_list))
 
     def test_rows_read(self) -> None:
         self.assertEqual(self._read({"Ext/Plugin/Commands.cpp": "등록 줄", "Ext/Plugin/Tests": "테스트"}), ["Ext/Plugin/Commands.cpp", "Ext/Plugin/Tests"])
@@ -323,23 +323,23 @@ class EditorLayersExtensionViewExemptTest(unittest.TestCase):
 # ------------------------------------------------------------------------------
 class EngineLayerTableTest(unittest.TestCase):
     def setUp(self) -> None:
-        self._map_layer = read_layer_table("Engine")["layer"]
+        self._layer_map = read_layer_table("Engine")["layer"]
 
-    def _assign(self, *list_relative: str) -> dict[str, int]:
-        return assign_layers(self._map_layer, list_relative, "EngineLayers.toml", "Engine")
+    def _assign(self, *relative_list: str) -> dict[str, int]:
+        return assign_layers(self._layer_map, relative_list, "EngineLayers.toml", "Engine")
 
-    def _assign_existing(self, *list_relative: str) -> dict[str, int]:
+    def _assign_existing(self, *relative_list: str) -> dict[str, int]:
         """실제 파일로 층을 매긴다. 개명 도구는 모듈 기준 경로 글을 못 고치므로, 옮긴 파일의 낡은 이름이 엉뚱한 층 대조로 지지 않고 여기서 먼저 진다."""
         root_dir = get_project_root() / "Source" / MODULE_ROOT_FOLDER["Engine"]
-        self.assertEqual([relative for relative in list_relative if not (root_dir / relative).is_file()], [], "테스트가 가리키는 파일이 없다 — 옮긴 이름으로 고친다")
-        return self._assign(*list_relative)
+        self.assertEqual([relative for relative in relative_list if not (root_dir / relative).is_file()], [], "테스트가 가리키는 파일이 없다 — 옮긴 이름으로 고친다")
+        return self._assign(*relative_list)
 
     def test_file_added_to_automation_root_stays_below_features(self) -> None:
         """감시 값 등록이 뿌리에 쌓여 렌더 감시 값을 끌어 전용 서버 빌드가 깨졌다 — 뿌리 파일도 기능 단(6~) · 렌더러보다 아래 층이라 include 가 린트에 걸린다."""
         for name in ("AutomationNewWatches.cpp", "AutomationNewUtil.h", "Client/AutomationNewWatches.cpp"):
             relative = f"Diagnostics/Automation/{name}"
             with self.subTest(relative=relative):
-                self.assertLess(self._assign(relative)[relative], self._map_layer["Rendering/Visual"])
+                self.assertLess(self._assign(relative)[relative], self._layer_map["Rendering/Visual"])
 
     def test_folder_key_covers_files_below(self) -> None:
         layers = self._assign_existing("Diagnostics/Automation/AutomationReadiness.h", "Base/Module/EngineABIUtil.h", "Base/Module/EngineABIUtil.cpp")
@@ -347,34 +347,34 @@ class EngineLayerTableTest(unittest.TestCase):
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
         root_dir = get_project_root() / "Source" / MODULE_ROOT_FOLDER["Engine"]
-        map_layer = dict(self._map_layer)
-        map_layer["Platform/Input/NoSuchMovedFile.cpp"] = 5
+        layer_map = dict(self._layer_map)
+        layer_map["Platform/Input/NoSuchMovedFile.cpp"] = 5
         with self.assertRaises(GeneratorError) as context:
-            require_no_stale_keys(map_layer, (root_dir,), "EngineLayers.toml")
+            require_no_stale_keys(layer_map, (root_dir,), "EngineLayers.toml")
         self.assertIn("Platform/Input/NoSuchMovedFile.cpp", str(context.exception))
-        require_no_stale_keys(self._map_layer, (root_dir,), "EngineLayers.toml")   # 지금 표에는 낡은 줄이 없다
+        require_no_stale_keys(self._layer_map, (root_dir,), "EngineLayers.toml")   # 지금 표에는 낡은 줄이 없다
 
     def test_test_file_key_resolves_in_unit_test_mirror(self) -> None:
         """위 층을 픽스처로 쓰는 테스트는 짝(`Test/Unit/<모듈 폴더>`)에만 있는 파일 키로 층을 올린다."""
         project_root = get_project_root()
-        map_layer = dict(read_layer_table("GameFramework")["layer"])
+        layer_map = dict(read_layer_table("GameFramework")["layer"])
         key = "Base/Save/Local/TestLocalStore.cpp"
-        self.assertEqual(map_layer.get(key), 1)
+        self.assertEqual(layer_map.get(key), 1)
         source_dir = project_root / "Source" / MODULE_ROOT_FOLDER["GameFramework"]
         with self.assertRaises(GeneratorError):
             require_no_stale_keys({key: 1}, (source_dir,), "GameFrameworkLayers.toml")
-        require_no_stale_keys(map_layer, (source_dir, project_root / "Test" / "Unit" / MODULE_ROOT_FOLDER["GameFramework"]), "GameFrameworkLayers.toml")
+        require_no_stale_keys(layer_map, (source_dir, project_root / "Test" / "Unit" / MODULE_ROOT_FOLDER["GameFramework"]), "GameFrameworkLayers.toml")
 
 
 class LayerLookupTest(unittest.TestCase):
     """생성기와 린트(`layers`)가 함께 쓰는 판정(`common/layer_rules.py`)."""
 
     def test_longest_key_and_folder_boundary(self) -> None:
-        map_layer = {"A": 1, "A/Low": 0, "A/Low/x.h": 3}
-        self.assertEqual(find_layer(map_layer, "A/y.h"), 1)
-        self.assertEqual(find_layer(map_layer, "A/Low/y.h"), 0)
-        self.assertEqual(find_layer(map_layer, "A/Low/x.h"), 3)
-        self.assertIsNone(find_layer(map_layer, "AB/y.h"))
+        layer_map = {"A": 1, "A/Low": 0, "A/Low/x.h": 3}
+        self.assertEqual(find_layer(layer_map, "A/y.h"), 1)
+        self.assertEqual(find_layer(layer_map, "A/Low/y.h"), 0)
+        self.assertEqual(find_layer(layer_map, "A/Low/x.h"), 3)
+        self.assertIsNone(find_layer(layer_map, "AB/y.h"))
 
     def test_editor_layer_name(self) -> None:
         self.assertEqual(get_editor_layer_name("x.h"), EDITOR_ROOT_LAYER)
@@ -383,11 +383,11 @@ class LayerLookupTest(unittest.TestCase):
         self.assertEqual(get_editor_layer_name("Panels/Profiler/x.h"), "Panels")
 
     def test_core_tests_and_root_sources_take_the_top_layer(self) -> None:
-        map_layer = {"Base": 0, "Log": 5, "Log/Backend": 11, "Network": 12}
-        self.assertEqual(find_core_layer(map_layer, "Log/Backend/AsyncLogBackend.cpp", True), 11)
-        self.assertEqual(find_core_layer(map_layer, "CoreTests.cpp", True), 12)
-        self.assertIsNone(find_core_layer(map_layer, "CoreMinimal.h", False))
-        self.assertIsNone(find_core_layer(map_layer, "Unknown/X.cpp", True))
+        layer_map = {"Base": 0, "Log": 5, "Log/Backend": 11, "Network": 12}
+        self.assertEqual(find_core_layer(layer_map, "Log/Backend/AsyncLogBackend.cpp", True), 11)
+        self.assertEqual(find_core_layer(layer_map, "CoreTests.cpp", True), 12)
+        self.assertIsNone(find_core_layer(layer_map, "CoreMinimal.h", False))
+        self.assertIsNone(find_core_layer(layer_map, "Unknown/X.cpp", True))
 
 
 class RealLayerTablesConfigureTest(unittest.TestCase):
@@ -427,11 +427,11 @@ class XMLCatalogRootTableTest(unittest.TestCase):
     def test_source_declarations_are_collected_in_name_order(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            list_match = _write_tree(root, FILES)
-            self.assertEqual(list_match, ["Source/Kit/Beta.cpp", "Source/Kit/GammaCatalog.h", "Test/Unit/TestCatalog.cpp"])
-            list_root = cmake_tables.collect_xml_catalog_roots(root, list_match)
-            self.assertEqual(list_root, ["Alpha", "BetaCatalog", "GammaCatalog"])   # 테스트의 카탈로그와 주석 속 예시는 팩에 없다
-            text = cmake_tables.make_xml_catalog_root_header_text(list_root)
+            matches = _write_tree(root, FILES)
+            self.assertEqual(matches, ["Source/Kit/Beta.cpp", "Source/Kit/GammaCatalog.h", "Test/Unit/TestCatalog.cpp"])
+            root_list = cmake_tables.collect_xml_catalog_roots(root, matches)
+            self.assertEqual(root_list, ["Alpha", "BetaCatalog", "GammaCatalog"])   # 테스트의 카탈로그와 주석 속 예시는 팩에 없다
+            text = cmake_tables.make_xml_catalog_root_header_text(root_list)
             self.assertEqual(re.findall(r'^        (?:"(\w+)",|(nullptr))$', text, re.M), [("Alpha", ""), ("BetaCatalog", ""), ("GammaCatalog", ""), ("", "nullptr")])
             self.assertIn("inline constexpr const utf8* kXMLCatalogRoots[] = {", text)
             self.assertIn("nullptr\n    };", cmake_tables.make_xml_catalog_root_header_text([]))   # 빈 표도 배열이 선다
@@ -439,9 +439,9 @@ class XMLCatalogRootTableTest(unittest.TestCase):
     def test_unread_declaration_name_stops_configure(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            list_match = _write_tree(root, {"Source/Kit/Odd.h": DECLARATION.format(name="Fine") + "    static constexpr const utf8* kXMLRootName = kOtherName;\n"})
+            matches = _write_tree(root, {"Source/Kit/Odd.h": DECLARATION.format(name="Fine") + "    static constexpr const utf8* kXMLRootName = kOtherName;\n"})
             with self.assertRaisesRegex(GeneratorError, "Odd.h.*kXMLRootName"):
-                cmake_tables.collect_xml_catalog_roots(root, list_match)
+                cmake_tables.collect_xml_catalog_roots(root, matches)
 
 
 if __name__ == "__main__":

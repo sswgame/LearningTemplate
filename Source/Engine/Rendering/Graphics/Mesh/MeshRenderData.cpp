@@ -46,7 +46,7 @@ namespace sw
         // 업로드는 CPU 사본을 읽기만 한다 - 원본 메시를 워커(외형 조립)가 함께 읽으므로 const 로 받아 경합 검출기가 쓰기로 보지 않게 한다.
         const vector<uint32>&     indices     = _owner.getIndices();
         const vector<uint32>&     lodIndices  = _owner.getLODIndices();
-        const vector<MeshVertex>& vertices    = _owner._vertexList;
+        const vector<MeshVertex>& vertices    = _owner._vertices;
         const vector<MeshVertex>& lodVertices = _owner._lodVertices;
         // GPU 정점 = [위치 구간][속성 구간](RHIMeshVertexStreams) — 형식은 메시가 정한다. 그릴 정점 흐름은 LOD 0 뒤에 낮은 단계다(배치가 단계의 범위로 그린다).
         const MeshVertexFormat format          = _owner.getVertexFormat();
@@ -127,9 +127,9 @@ namespace sw
         if ( _pUploadedDynamic == pVertices )
             return DynamicUpload::Kept;
         const MeshVertexFormat format = _owner.getVertexFormat();
-        const uint32           count  = static_cast<uint32>( pVertices->_vertexList.size() );
+        const uint32           count  = static_cast<uint32>( pVertices->_vertices.size() );
         vector<uint8>          streamBytes( RHIMeshVertexStreams::computeBufferBytes( format, count ) );
-        RHIMeshVertexStreams::write( format, pVertices->_vertexList.data(), count, 0, count, streamBytes.data() );
+        RHIMeshVertexStreams::write( format, pVertices->_vertices.data(), count, 0, count, streamBytes.data() );
         if ( pDevice->updateBufferRange( _vertex._buffer, streamBytes.data(), static_cast<uint32>( streamBytes.size() ), 0 ) != RHISubmitResult::Accepted )
             return _pUploadedDynamic != nullptr ? DynamicUpload::Kept : DynamicUpload::NoBuffer; // 한 번도 못 올렸으면 버퍼는 첫 기하다 - 그리지 않는다
         _pUploadedDynamic = pVertices;
@@ -164,7 +164,7 @@ namespace sw
         _vertex.release();
         _index.release();
         _pUploadedDynamic.reset();
-        _meshlets._meshletList.clear();
+        _meshlets._meshlets.clear();
     }
 
     void RHIDeviceBuffer::release()

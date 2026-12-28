@@ -87,27 +87,27 @@ def rewrite_command(command: str, main_root: Path, tree_root: Path, list_carried
     return command
 
 
-def find_missing_forced_headers(list_command: list[str], main_root: Path, tree_root: Path) -> list[str]:
+def find_missing_forced_headers(command_list: list[str], main_root: Path, tree_root: Path) -> list[str]:
     """워크트리에서 고쳐 쓴 명령(`rewrite_command`)의 강제 포함이 끌어오는 저장소 헤더 가운데 이 트리에 없는 것(정렬).
 
     PCH 를 푼 헤더와 빌드가 만든 층 pch(`<빌드>/…/pch.h`)는 본 트리를 구성한 커밋의 헤더를 적는다. 워크트리가 그보다 옛 커밋이면
     새 헤더(예: `Core/Base/PassKey.h`)가 이 트리에 없어 TU 마다 같은 이유로 진다 — 돌기 전에 한 번 보고 멈추게 한다.
     """
     source_dir = tree_root / "Source"
-    set_top = {path.name for path in source_dir.iterdir() if path.is_dir()} if source_dir.is_dir() else set()
-    set_missing: set[str] = set()
-    for forced in {unquote_argument(match) for command in list_command for match in FORCED_INCLUDE_PATTERN.findall(command)}:
+    top_set = {path.name for path in source_dir.iterdir() if path.is_dir()} if source_dir.is_dir() else set()
+    missing_set: set[str] = set()
+    for forced in {unquote_argument(match) for command in command_list for match in FORCED_INCLUDE_PATTERN.findall(command)}:
         path = Path(forced)
         if not path.is_file():
             if path.is_relative_to(tree_root):
-                set_missing.add(path.relative_to(tree_root).as_posix())
+                missing_set.add(path.relative_to(tree_root).as_posix())
             continue
         if not path.resolve().is_relative_to(main_root.resolve() / "build"):
             continue
         for include in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):
-            if include.split("/", 1)[0] in set_top and not (source_dir / include).is_file() and not (path.parent / include).is_file():
-                set_missing.add(f"Source/{include}")
-    return sorted(set_missing)
+            if include.split("/", 1)[0] in top_set and not (source_dir / include).is_file() and not (path.parent / include).is_file():
+                missing_set.add(f"Source/{include}")
+    return sorted(missing_set)
 
 
 def _describe_stale_build(list_missing: list[str], preset: str) -> str:
@@ -176,35 +176,35 @@ def _expand_entry(entry: dict) -> list[str]:
 def split_unity_entry(entry: dict) -> list[dict]:
     """유니티 묶음 항목을 원본 하나씩의 항목으로 바꾼다(명령은 그대로, 원본 자리만). 묶음이 아니면 그대로다."""
     unity = entry["file"].replace("\\", "/")
-    list_included = _expand_entry(entry)
-    if list_included == [unity]:
+    included_list = _expand_entry(entry)
+    if included_list == [unity]:
         return [entry]
-    list_entry = []
-    for included in list_included:
+    entry_list = []
+    for included in included_list:
         command = entry["command"]
         for separator in ("/", "\\"):
             command = command.replace(unity.replace("/", separator), included.replace("/", separator))
-        list_entry.append({**entry, "file": included, "command": command})
-    return list_entry
+        entry_list.append({**entry, "file": included, "command": command})
+    return entry_list
 
 
-def expand_unity_entries(list_entry: list[dict]) -> list[dict]:
+def expand_unity_entries(entry_list: list[dict]) -> list[dict]:
     """
     유니티 묶음 항목을 원본 하나씩의 항목으로 펼친 DB(`split_unity_entry`, 묶음 항목은 빠진다). 원본마다 항목은 하나이고, 개별 항목이 있으면 그것을 남긴다.
     묶음 파일이 없으면 RuntimeError(`_expand_entry`).
     """
-    map_entry: dict[str, dict] = {}
-    for entry in sorted(list_entry, key=_is_unity_entry):   # 안정 정렬이라 개별 항목이 먼저 자리를 잡는다(그 파일을 따로 짓는 명령이다)
+    entry_map: dict[str, dict] = {}
+    for entry in sorted(entry_list, key=_is_unity_entry):   # 안정 정렬이라 개별 항목이 먼저 자리를 잡는다(그 파일을 따로 짓는 명령이다)
         for split in split_unity_entry(entry):
-            map_entry.setdefault(split["file"].replace("\\", "/").lower(), split)
-    return list(map_entry.values())
+            entry_map.setdefault(split["file"].replace("\\", "/").lower(), split)
+    return list(entry_map.values())
 
 
-def require_current_build(list_command: list[str], main_root: Path, tree_root: Path, preset: str) -> None:
+def require_current_build(command_list: list[str], main_root: Path, tree_root: Path, preset: str) -> None:
     """워크트리에서 고쳐 쓴 명령의 강제 포함이 이 트리에 없는 헤더를 끌어오면 RuntimeError(`_describe_stale_build`). 본 트리면 보지 않는다."""
     if main_root.resolve() == tree_root.resolve():
         return
-    list_missing = find_missing_forced_headers(list_command, main_root, tree_root)
+    list_missing = find_missing_forced_headers(command_list, main_root, tree_root)
     if list_missing:
         raise RuntimeError(_describe_stale_build(list_missing, preset))
 
@@ -238,30 +238,30 @@ def read_other_platform_folders(tree_root: Path) -> set[str]:
     return {name for name in list_platform_folders(tree_root) if name != HOST_PLATFORM_FOLDER}
 
 
-def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], unit_count: int, set_added: set[str],
+def validate_skipped(tag: str, wanted_list: list[str], skipped_list: list[str], unit_count: int, added_set: set[str],
                   other_platform_folders: set[str]) -> tuple[list[str], bool]:
     """
-    고른 파일(@p list_wanted, `Source/…`) 가운데 TU 에 닿지 못한 것(@p list_skipped)을 세어 끝에 찍을 줄과 진 여부를 돌려준다.
-    다른 플랫폼 폴더 아래 파일은 이 구성이 짓지 않아 따로 센다. 지는 경우는 둘이다: 새로 더한 파일(@p set_added)이 건너뛰었거나,
+    고른 파일(@p wanted_list, `Source/…`) 가운데 TU 에 닿지 못한 것(@p skipped_list)을 세어 끝에 찍을 줄과 진 여부를 돌려준다.
+    다른 플랫폼 폴더 아래 파일은 이 구성이 짓지 않아 따로 센다. 지는 경우는 둘이다: 새로 더한 파일(@p added_set)이 건너뛰었거나,
     다른 플랫폼 밖에 볼 파일이 있는데 TU 가 0 개다. 건너뜀 줄만 찍고 통과하면 새 소스가 한 번도 검사되지 않는다.
     """
     def is_other_platform(relative: str) -> bool:
         return bool(other_platform_folders.intersection(Path(relative).parent.parts))
 
-    list_other = [path for path in list_skipped if is_other_platform(path)]
-    list_missed = [path for path in list_skipped if not is_other_platform(path)]
-    list_added = [path for path in list_missed if path.lower() in set_added and not path.lower().startswith(PARSER_FIXTURE_FOLDER)]
-    wanted_count = sum(not is_other_platform(path) for path in list_wanted)
+    other_list = [path for path in skipped_list if is_other_platform(path)]
+    missed_list = [path for path in skipped_list if not is_other_platform(path)]
+    added_list = [path for path in missed_list if path.lower() in added_set and not path.lower().startswith(PARSER_FIXTURE_FOLDER)]
+    wanted_count = sum(not is_other_platform(path) for path in wanted_list)
     no_unit = wanted_count > 0 and unit_count == 0
-    failed = bool(list_added) or no_unit
-    if not list_skipped and not no_unit:
+    failed = bool(added_list) or no_unit
+    if not skipped_list and not no_unit:
         return [], False
-    list_line = [f"[{tag}] {'FAIL' if failed else '알림'} — 고른 파일 {len(list_wanted)}개 가운데 건너뜀 {len(list_missed)}개(새 파일 {len(list_added)}개), "
-                 f"다른 플랫폼 폴더 {len(list_other)}개, 돈 TU {unit_count}개"]
-    list_line += [f"  새 파일이 어느 TU 에도 닿지 않는다: {path}" for path in list_added]
+    line_list = [f"[{tag}] {'FAIL' if failed else '알림'} — 고른 파일 {len(wanted_list)}개 가운데 건너뜀 {len(missed_list)}개(새 파일 {len(added_list)}개), "
+                 f"다른 플랫폼 폴더 {len(other_list)}개, 돈 TU {unit_count}개"]
+    line_list += [f"  새 파일이 어느 TU 에도 닿지 않는다: {path}" for path in added_list]
     if no_unit:
-        list_line.append(f"  볼 파일이 {wanted_count}개인데 TU 가 0 개다")
-    return list_line, failed
+        line_list.append(f"  볼 파일이 {wanted_count}개인데 TU 가 0 개다")
+    return line_list, failed
 
 
 #: 이만큼 최근에 고친 파일은 include 목록을 캐시에 두지 않는다(git 의 "racy" 항목). 같은 시각 칸 안에서 크기가 같게 또 고치면 시각 · 크기로는 모른다.
@@ -274,13 +274,13 @@ INCLUDE_INDEX_FOLDER_NAME = "include-index"
 INCLUDE_INDEX_CACHE_DIR = Path(DIR_CACHE) / "IncludeIndexCache"
 
 
-def iterate_files(folder: Path, set_extension: set[str]) -> Iterator[os.DirEntry[str]]:
-    """@p folder 아래 확장자가 @p set_extension 에 드는 파일(심볼릭 링크 폴더는 따라가지 않는다). Windows 의 `DirEntry.stat` 은 폴더 목록에서 와 파일을 열지 않는다."""
+def iterate_files(folder: Path, extension_set: set[str]) -> Iterator[os.DirEntry[str]]:
+    """@p folder 아래 확장자가 @p extension_set 에 드는 파일(심볼릭 링크 폴더는 따라가지 않는다). Windows 의 `DirEntry.stat` 은 폴더 목록에서 와 파일을 열지 않는다."""
     with os.scandir(folder) as iterator:
         for entry in iterator:
             if entry.is_dir(follow_symlinks=False):
-                yield from iterate_files(Path(entry.path), set_extension)
-            elif os.path.splitext(entry.name)[1].lower() in set_extension and entry.is_file():
+                yield from iterate_files(Path(entry.path), extension_set)
+            elif os.path.splitext(entry.name)[1].lower() in extension_set and entry.is_file():
                 yield entry
 
 
@@ -294,57 +294,57 @@ class IncludeIndex:
         # 뿌리와 함께 include 를 읽는 꼴(정규식 · 칸 순서)도 이름에 넣는다. 꼴이 바뀌면 옛 목록을 믿지 않고 새 파일로 다시 읽는다.
         roots_digest = hashlib.sha256(repr([INCLUDE_CACHE_FORMAT, QUOTED_INCLUDE.pattern, *(str(root) for root in roots)]).encode("utf-8")).hexdigest()[:16]
         self._cache_file = None if cache_folder is None else cache_folder / f"{roots_digest}.json"
-        self._map_includer: dict[str, list[Path]] | None = None
+        self._includer_map: dict[str, list[Path]] | None = None
 
     def _read_includes(self) -> dict[str, list]:
         """파일 경로 → [고친 시각 ns, 크기, include 글 목록]. 캐시에서 시각 · 크기가 같은 것은 다시 읽지 않는다."""
-        map_cached: dict[str, list] = {}
+        cached_map: dict[str, list] = {}
         if self._cache_file is not None:
             with contextlib.suppress(OSError, ValueError):
-                map_cached = read_json(self._cache_file)
+                cached_map = read_json(self._cache_file)
         racy_after = time.time_ns() - INCLUDE_CACHE_RACY_NS
-        map_file: dict[str, list] = {}
+        file_map: dict[str, list] = {}
         for entry in (entry for root in self._roots if root.is_dir() for entry in iterate_files(root, SOURCE_EXTENSIONS | HEADER_EXTENSIONS)):
             stat = entry.stat()
-            cached = map_cached.get(entry.path)
+            cached = cached_map.get(entry.path)
             if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
-                map_file[entry.path] = cached
+                file_map[entry.path] = cached
                 continue
-            list_include = QUOTED_INCLUDE.findall(Path(entry.path).read_text(encoding="utf-8", errors="replace"))
-            map_file[entry.path] = [stat.st_mtime_ns if stat.st_mtime_ns < racy_after else -1, stat.st_size, list_include]
-        if self._cache_file is not None and map_file != map_cached:
+            include_list = QUOTED_INCLUDE.findall(Path(entry.path).read_text(encoding="utf-8", errors="replace"))
+            file_map[entry.path] = [stat.st_mtime_ns if stat.st_mtime_ns < racy_after else -1, stat.st_size, include_list]
+        if self._cache_file is not None and file_map != cached_map:
             self._cache_file.parent.mkdir(parents=True, exist_ok=True)
-            replace_text_atomically(self._cache_file, json.dumps(map_file))
-        return map_file
+            replace_text_atomically(self._cache_file, json.dumps(file_map))
+        return file_map
 
     def get_including_files(self, include_key: str) -> list[Path]:
-        if self._map_includer is None:
-            self._map_includer = {}
-            for path, (_, _, list_include) in self._read_includes().items():
-                for included in list_include:
-                    self._map_includer.setdefault(included.replace("\\", "/").lower(), []).append(Path(path))
-        return self._map_includer.get(include_key.lower(), [])
+        if self._includer_map is None:
+            self._includer_map = {}
+            for path, (_, _, include_list) in self._read_includes().items():
+                for included in include_list:
+                    self._includer_map.setdefault(included.replace("\\", "/").lower(), []).append(Path(path))
+        return self._includer_map.get(include_key.lower(), [])
 
-    def find_including_units(self, map_start: Mapping[str, tuple[int, str]], tree_root: Path, set_visited: set[str] | None = None) -> dict[str, tuple[int, str]]:
-        """@p map_start(헤더 `Source/…` · `Test/…` → (거리, 출발 꼬리표))를 다른 헤더를 거쳐서라도 포함하는 .cpp(@p tree_root 기준 경로) → 가장 가까운 (거리, 꼬리표).
+    def find_including_units(self, start_map: Mapping[str, tuple[int, str]], tree_root: Path, visited_set: set[str] | None = None) -> dict[str, tuple[int, str]]:
+        """@p start_map(헤더 `Source/…` · `Test/…` → (거리, 출발 꼬리표))를 다른 헤더를 거쳐서라도 포함하는 .cpp(@p tree_root 기준 경로) → 가장 가까운 (거리, 꼬리표).
         포함 하나를 건널 때마다 거리가 1 늘고, 거리 차례로 훑어 처음 닿은 것이 가장 가깝다. 이 표는 @p tree_root 아래 뿌리로 지은 것이어야 한다.
-        @p set_visited 를 주면 지난 헤더(출발 헤더 포함, 소문자)를 담는다 — `#include` 글이 아니라 강제 포함(/FI, pch)으로 TU 에 닿는 헤더를 부르는 쪽이 가린다."""
-        list_heap = [(distance, path, tag) for path, (distance, tag) in map_start.items()]
-        heapq.heapify(list_heap)
-        set_visited = set() if set_visited is None else set_visited
-        map_unit: dict[str, tuple[int, str]] = {}
-        while list_heap:
-            distance, current, tag = heapq.heappop(list_heap)
-            if current.lower() in set_visited:
+        @p visited_set 를 주면 지난 헤더(출발 헤더 포함, 소문자)를 담는다 — `#include` 글이 아니라 강제 포함(/FI, pch)으로 TU 에 닿는 헤더를 부르는 쪽이 가린다."""
+        heaps = [(distance, path, tag) for path, (distance, tag) in start_map.items()]
+        heapq.heapify(heaps)
+        visited_set = set() if visited_set is None else visited_set
+        unit_map: dict[str, tuple[int, str]] = {}
+        while heaps:
+            distance, current, tag = heapq.heappop(heaps)
+            if current.lower() in visited_set:
                 continue
-            set_visited.add(current.lower())
+            visited_set.add(current.lower())
             for includer in self.get_including_files(current.split("/", 1)[1]):
                 relative = includer.relative_to(tree_root).as_posix()
                 if includer.suffix.lower() in SOURCE_EXTENSIONS:
-                    map_unit.setdefault(relative, (distance + 1, tag))
+                    unit_map.setdefault(relative, (distance + 1, tag))
                 else:
-                    heapq.heappush(list_heap, (distance + 1, relative, tag))
-        return map_unit
+                    heapq.heappush(heaps, (distance + 1, relative, tag))
+        return unit_map
 
 
 def make_include_index(tree_root: Path, cache_folder: Path | None = None) -> IncludeIndex:
@@ -382,82 +382,82 @@ class IncludeClosure:
     포함 폴더에서 찾지 못한 것은 시스템 헤더로 보고 닫힘에 넣지 않는다."""
 
     def __init__(self) -> None:
-        self._map_digest: dict[str, str] = {}
-        self._map_include: dict[str, list[tuple[str, bool, bool]]] = {}   # 경로 → (글, 따옴표인가, 매크로인가)
-        self._map_dirs_id: dict[tuple[str, ...], int] = {}
-        self._map_children: dict[tuple[str, int], list[str] | None] = {}
-        self._map_root_closure: dict[tuple[str, int], frozenset[str] | None] = {}
-        self._map_is_file: dict[tuple[str, str], bool] = {}
+        self._digest_map: dict[str, str] = {}
+        self._include_map: dict[str, list[tuple[str, bool, bool]]] = {}   # 경로 → (글, 따옴표인가, 매크로인가)
+        self._dirs_id_map: dict[tuple[str, ...], int] = {}
+        self._children_map: dict[tuple[str, int], list[str] | None] = {}
+        self._root_closure_map: dict[tuple[str, int], frozenset[str] | None] = {}
+        self._is_file_map: dict[tuple[str, str], bool] = {}
         self._lock = threading.Lock()
 
     def _is_file(self, directory: str, spec: str) -> bool:
         """포함 폴더 @p directory 에 @p spec 이 있나. 헤더 · 포함 폴더 목록마다 같은 (폴더, 글) 을 다시 물어, tidy 키 계산 시간의 절반 가까이가 파일 존재 확인이었다(TU 221 개에 72 만 번)."""
         # 이 클래스의 join · isfile · dirname 은 os.path 로 둔다 — pathlib 은 존재 확인이 1.7 배(3 천 헤더 21 → 35 ms), 이어 붙이기가 4 배다.
         key = (directory, spec)
-        if key not in self._map_is_file:
-            self._map_is_file[key] = os.path.isfile(os.path.join(directory, spec))
-        return self._map_is_file[key]
+        if key not in self._is_file_map:
+            self._is_file_map[key] = os.path.isfile(os.path.join(directory, spec))
+        return self._is_file_map[key]
 
     def _children(self, path: str, include_dirs: tuple[str, ...], dirs_id: int) -> list[str] | None:
         """@p path 가 포함하는 파일 중 찾은 것. 매크로 포함이 있으면 None."""
         key = (path, dirs_id)
-        if key not in self._map_children:
-            if path not in self._map_digest:
+        if key not in self._children_map:
+            if path not in self._digest_map:
                 data = Path(path).read_bytes()
-                self._map_digest[path] = hashlib.sha256(data).hexdigest()   # file_sha256 과 같은 값. 포함을 읽느라 이미 든 바이트로 잰다
-                self._map_include[path] = [(quoted or angled or other.strip(), bool(quoted), bool(other))
+                self._digest_map[path] = hashlib.sha256(data).hexdigest()   # file_sha256 과 같은 값. 포함을 읽느라 이미 든 바이트로 잰다
+                self._include_map[path] = [(quoted or angled or other.strip(), bool(quoted), bool(other))
                                            for quoted, angled, other in ANY_INCLUDE_PATTERN.findall(data.decode("utf-8", errors="replace"))]
-            list_child: list[str] | None = []
+            children: list[str] | None = []
             includer_dir = os.path.dirname(path)
-            for spec, quoted, is_macro in self._map_include[path]:
+            for spec, quoted, is_macro in self._include_map[path]:
                 if is_macro:
-                    list_child = None
+                    children = None
                     break
                 candidates = ([includer_dir] if quoted else []) + list(include_dirs)
                 resolved = next((to_cache_key(os.path.join(d, spec)) for d in candidates if self._is_file(d, spec)), None)
                 if resolved is not None:
-                    list_child.append(resolved)
-            self._map_children[key] = list_child
-        return self._map_children[key]
+                    children.append(resolved)
+            self._children_map[key] = children
+        return self._children_map[key]
 
     def _traverse(self, path: str, include_dirs: tuple[str, ...], dirs_id: int, seen: set[str]) -> bool:
         """@p seen 에 @p path 의 닫힘을 더한다(이미 든 것 아래는 닫혀 있어 내려가지 않는다). 매크로 포함을 만나면 거짓."""
-        list_pending = [path]
-        while list_pending:
-            current = list_pending.pop()
+        pending_list = [path]
+        while pending_list:
+            current = pending_list.pop()
             if current in seen:
                 continue
             seen.add(current)
-            list_child = self._children(current, include_dirs, dirs_id)
-            if list_child is None:
+            children = self._children(current, include_dirs, dirs_id)
+            if children is None:
                 return False
-            list_pending.extend(child for child in list_child if child not in seen)
+            pending_list.extend(child for child in children if child not in seen)
         return True
 
-    def collect(self, file_path: str, list_forced: list[str], include_dirs: tuple[str, ...]) -> list[tuple[str, str]] | None:
+    def collect(self, file_path: str, forced_list: list[str], include_dirs: tuple[str, ...]) -> list[tuple[str, str]] | None:
         """
-        @p file_path 와 강제 포함(@p list_forced)의 닫힘을 (경로, 해시) 경로 순으로. @p include_dirs 는 `to_cache_key` 꼴이다. 풀린 경로가 키에 들어가므로
+        @p file_path 와 강제 포함(@p forced_list)의 닫힘을 (경로, 해시) 경로 순으로. @p include_dirs 는 `to_cache_key` 꼴이다. 풀린 경로가 키에 들어가므로
         앞 폴더에 같은 이름 헤더가 새로 생겨도 다음 실행의 키가 바뀐다. 매크로 포함을 만나면 None(풀 수 없어 키가 닫히지 않는다).
         """
         with self._lock:   # shader-syntax-check 는 작업 스레드마다 부른다. 폴더 목록 번호(len 으로 매긴다)가 겹치면 다른 목록의 풀이를 나눠 쓴다
-            return self._collect(file_path, list_forced, include_dirs)
+            return self._collect(file_path, forced_list, include_dirs)
 
-    def _collect(self, file_path: str, list_forced: list[str], include_dirs: tuple[str, ...]) -> list[tuple[str, str]] | None:
-        dirs_id = self._map_dirs_id.setdefault(include_dirs, len(self._map_dirs_id))
+    def _collect(self, file_path: str, forced_list: list[str], include_dirs: tuple[str, ...]) -> list[tuple[str, str]] | None:
+        dirs_id = self._dirs_id_map.setdefault(include_dirs, len(self._dirs_id_map))
         seen: set[str] = set()
-        for forced in map(to_cache_key, list_forced):
+        for forced in map(to_cache_key, forced_list):
             key = (forced, dirs_id)
-            if key not in self._map_root_closure:
+            if key not in self._root_closure_map:
                 closure: set[str] = set()
-                self._map_root_closure[key] = frozenset(closure) if self._traverse(forced, include_dirs, dirs_id, closure) else None
-            if self._map_root_closure[key] is None:
+                self._root_closure_map[key] = frozenset(closure) if self._traverse(forced, include_dirs, dirs_id, closure) else None
+            if self._root_closure_map[key] is None:
                 return None
-            seen |= self._map_root_closure[key]
+            seen |= self._root_closure_map[key]
         if not self._traverse(to_cache_key(file_path), include_dirs, dirs_id, seen):
             return None
-        return sorted((path, self._map_digest[path]) for path in seen)
+        return sorted((path, self._digest_map[path]) for path in seen)
 
-    def collect_paths(self, file_path: Path, list_include_dir: list[Path]) -> set[str] | None:
+    def collect_paths(self, file_path: Path, include_dir_list: list[Path]) -> set[str] | None:
         """강제 포함 없이 @p file_path 의 닫힘 경로(`to_cache_key` 꼴)만. 매크로 포함을 만나면 None."""
-        list_file = self.collect(str(file_path), [], tuple(to_cache_key(str(folder)) for folder in list_include_dir))
-        return None if list_file is None else {path for path, _ in list_file}
+        file_list = self.collect(str(file_path), [], tuple(to_cache_key(str(folder)) for folder in include_dir_list))
+        return None if file_list is None else {path for path, _ in file_list}

@@ -81,7 +81,7 @@ namespace sw
     {
         hashed_string    _name;
         TileVisual       _defaultVisual; ///< 그냥 타일의 모습이다. 규칙 타일은 어느 규칙도 맞지 않을 때의 모습이다.
-        vector<TileRule> _ruleList;      ///< 비어 있으면 그냥 타일이다. 앞 규칙이 먼저 맞는다.
+        vector<TileRule> _rules;         ///< 비어 있으면 그냥 타일이다. 앞 규칙이 먼저 맞는다.
         /// @brief 파일에 `navCost` 를 적지 않은 브러시의 비용입니다(읽기 `TileBrushParams::_navCost` 의 기본값 · 쓰기의 생략 기준).
         static constexpr uint8 kDefaultNavCost = 1;
 
@@ -90,7 +90,7 @@ namespace sw
         uint8 _bOutsideIsSame{ SW_FALSE }; ///< 맵 밖 이웃을 같은 타일로 볼지 정한다(가장자리에 테두리를 그리지 않으려면 켠다).
 
         /** @brief 규칙 타일이면 true 입니다. */
-        bool isRuleTile() const { return _ruleList.empty() == false; }
+        bool isRuleTile() const { return _rules.empty() == false; }
     };
 
     /** @brief `<TileSet>` 루트의 칸입니다. 그림 셀 수(`columns` × `rows`)와 타일 한 칸의 월드 크기(`tileSize`)는 모두 양수다(적지 않으면 1). */
@@ -182,7 +182,7 @@ namespace sw
          * @details 결과의 프로퍼티 이름은 문제가 난 자리의 경로다(`makeIssuePath` — 타일셋 전체면 비어 있다). 읽기는 이것을 로그로 내고, 에디터는 그 브러시 · 규칙 옆에 보인다.
          */
         void validate( ValidationContext& context ) const;
-        /** @brief 검사 결과의 자리 경로입니다: 브러시면 `_brushes[2]`, 그 규칙이면 `_brushes[2]._ruleList[1]`, 타일셋 전체면 빈 글입니다. */
+        /** @brief 검사 결과의 자리 경로입니다: 브러시면 `_brushes[2]`, 그 규칙이면 `_brushes[2]._rules[1]`, 타일셋 전체면 빈 글입니다. */
         static string makeIssuePath( const optional<int32>& brushIndex, const optional<int32>& ruleIndex );
         /**
          * @brief `.tileset.xml` 글로 씁니다. 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)로 쓰고 기본값과 같은 칸은 적지 않습니다.

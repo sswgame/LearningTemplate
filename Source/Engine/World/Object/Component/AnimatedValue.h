@@ -23,7 +23,7 @@ namespace sw
     {
         static constexpr uint32 kMaxChannelCount = 4;
 
-        float64 _channelArray[kMaxChannelCount]{};
+        float64 _channels[kMaxChannelCount]{};
         uint32  _channelCount{ 0 };
         bool    _bStep{ false };  ///< bool · 정수 · 열거 — 키 사이를 섞지 않고 앞 키의 값을 쓴다
         bool    _bUnset{ false }; ///< 덮어쓰지 않은 값(파라미터 덮어쓰기) — 쓰면 덮어쓰기를 지운다

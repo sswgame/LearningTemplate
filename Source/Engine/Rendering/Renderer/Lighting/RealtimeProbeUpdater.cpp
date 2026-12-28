@@ -498,12 +498,12 @@ namespace sw
             _positionScratchList.assign( static_cast<size_t>( mesh.getVertexCount() ) * Internal::kFloatsPerPosition, 0.0f );
             if ( span._pDynamicVertices != nullptr )
             {
-                const vector<MeshVertex>& vertices = span._pDynamicVertices->_vertexList;
+                const vector<MeshVertex>& vertices = span._pDynamicVertices->_vertices;
                 for ( size_t vertexIndex = 0; vertexIndex < vertices.size(); ++vertexIndex )
                 {
                     for ( uint32 component = 0; component < Internal::kFloatsPerPosition; ++component )
                     {
-                        _positionScratchList[vertexIndex * Internal::kFloatsPerPosition + component] = vertices[vertexIndex]._positionArray[component];
+                        _positionScratchList[vertexIndex * Internal::kFloatsPerPosition + component] = vertices[vertexIndex]._positions[component];
                     }
                 }
             }

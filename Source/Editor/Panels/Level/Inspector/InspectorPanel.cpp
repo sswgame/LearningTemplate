@@ -201,11 +201,11 @@ namespace sw::editor
 
     void InspectorPanel::drawFavoritesSection()
     {
-        if ( _state._favoriteList.empty() )
+        if ( _state._favorites.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "FavoritesSection" ) );
         EditorAutomationTags::record( "inspector.favorites" );
-        for ( const EditorPropertyGridTarget& target : _state._favoriteList )
+        for ( const EditorPropertyGridTarget& target : _state._favorites )
         {
             // 같은 타입의 컴포넌트가 둘이면 id 가 겹치므로 컴포넌트 id 로 나눈다(오브젝트 자신은 0).
             const ScopedEditorID idScope( target._componentID );
@@ -387,7 +387,7 @@ namespace sw::editor
     void InspectorPanel::drawSceneAssemblySection()
     {
         const bool bInstanceRelated = _state._bInstanceRelated == SW_TRUE;
-        if ( bInstanceRelated == false && _state._dataLayerList.empty() )
+        if ( bInstanceRelated == false && _state._dataLayers.empty() )
             return;
 
         if ( bInstanceRelated )
@@ -402,10 +402,10 @@ namespace sw::editor
         }
 
         // 멤버의 레이어는 내부 씬의 씬 오브젝트와 앵커가 정한다 — gather 가 줄을 비운다.
-        if ( _state._dataLayerList.empty() == false )
+        if ( _state._dataLayers.empty() == false )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "DataLayers" ) );
-            for ( const InspectorDataLayerRow& layer : _state._dataLayerList )
+            for ( const InspectorDataLayerRow& layer : _state._dataLayers )
             {
                 const ScopedEditorID idScope( layer._name.c_str() );
                 bool                 bOnLayer = layer._bOn == SW_TRUE;
@@ -610,10 +610,10 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "ParentRoot" ) );
         }
 
-        if ( _state._tagList.empty() == false )
+        if ( _state._tags.empty() == false )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Tags" ) );
-            EditorWidgets::drawChipsOnLine( _state._tagList, SW_THEME_COLOR( "Signal", "Success" ) );
+            EditorWidgets::drawChipsOnLine( _state._tags, SW_THEME_COLOR( "Signal", "Success" ) );
         }
     }
 

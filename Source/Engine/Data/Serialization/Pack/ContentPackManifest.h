@@ -123,12 +123,12 @@ namespace sw
         /** @brief 머리의 `dlcAppID` 입니다. DLC 가 아니면 0 입니다. */
         [[nodiscard]] uint32 getDLCAppID() const { return _dlcAppID; }
 
-        const vector<ContentPackEntry>&      getEntries() const { return _entryList; }
+        const vector<ContentPackEntry>&      getEntries() const { return _entries; }
         const vector<ContentPackDependency>& getDependencies() const { return _dependencies; }
 
     private:
         vector<ContentPackDependency> _dependencies;
-        vector<ContentPackEntry>      _entryList;
+        vector<ContentPackEntry>      _entries;
         uint32                        _dlcAppID{ 0 };
         bool                          _bAutomationOnly{ SW_FALSE };
     };

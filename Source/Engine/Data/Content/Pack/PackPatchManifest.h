@@ -86,7 +86,7 @@ namespace sw
     struct SW_API PackBuildRecord
     {
         string                   _build{};                          ///< 빌드 번호(글 그대로 비교한다). `None` 이면 비어 있다
-        vector<PackContentEntry> _entryList{};                      ///< 전체 가상 경로 + 내용 해시(경로 사전순). `None` 이면 비어 있다
+        vector<PackContentEntry> _entries{};                        ///< 전체 가상 경로 + 내용 해시(경로 사전순). `None` 이면 비어 있다
         PackPatchMode            _patching{ PackPatchMode::Chain }; ///< 이 빌드가 패치 사슬을 쓰는가. 파일에는 늘 명시한다
 
         static constexpr FormatDesc  kFormat{ "SWPB" };             ///< 빌드 기록 파일의 바이트 형식

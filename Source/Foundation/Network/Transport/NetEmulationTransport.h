@@ -49,7 +49,7 @@ namespace sw
 
         /**
          * @brief `latency=80 jitter=20 lossPercent=5 duplicatePercent=1 reorderPercent=2 bandwidthKBps=256` 같은 덮어쓰기를 @p base 에 얹은 조건을 돌려줍니다.
-         * @details 키는 개발 도구의 시작 값(`-gv_netEmulation*`, `NetEmulationSubsystem`)과 같은 단위입니다. 빈칸으로 나누며, 모르는 키나 음수 · 숫자가 아닌 값(`inf` · `nan`),
+         * @details 키는 개발 도구의 시작 값(`-g_netEmulation*`, `NetEmulationSubsystem`)과 같은 단위입니다. 빈칸으로 나누며, 모르는 키나 음수 · 숫자가 아닌 값(`inf` · `nan`),
          *          칸의 범위를 넘는 값(나노초 int64 를 넘는 지연, int32 바이트를 넘는 회선 속도)이면 `ErrorType::InvalidArgument`(대상은 틀린 토큰 · 키)이고
          *          부르는 쪽의 조건은 그대로다(돌려준 값만 쓴다).
          */

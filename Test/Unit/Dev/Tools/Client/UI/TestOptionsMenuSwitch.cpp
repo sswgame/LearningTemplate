@@ -20,7 +20,7 @@ SW_TEST_CASE( OptionsMenuSwitchTest, OffSwitchOpensNothing )
 {
     const UIScreenSwitchRegistration* pSwitch = UIScreenSwitches::find( "OptionsMenu" );
     SW_REQUIRE_NOT_NULL( pSwitch );
-    GlobalVariableInfo* pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_uiOptionsMenu" );
+    GlobalVariableInfo* pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_uiOptionsMenu" );
     SW_REQUIRE_NOT_NULL( pVariable );
     const test::ScopedGlobalVariableValue off{ *pVariable, "0" };
     SW_REQUIRE_TRUE( off.isApplied() );

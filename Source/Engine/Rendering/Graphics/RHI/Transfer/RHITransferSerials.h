@@ -164,7 +164,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             const uint64      serial = _serials.issue();
-            _entryList.push_back( Entry{ serial, std::move( probe ) } );
+            _entries.push_back( Entry{ serial, std::move( probe ) } );
             return serial;
         }
 
@@ -177,11 +177,11 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             uint64            doneSerial{ 0 };
-            while ( _entryList.empty() == false && isDone( _entryList.front()._probe ) )
+            while ( _entries.empty() == false && isDone( _entries.front()._probe ) )
             {
-                doneSerial = _entryList.front()._serial;
-                retire( _entryList.front()._probe );
-                _entryList.pop_front();
+                doneSerial = _entries.front()._serial;
+                retire( _entries.front()._probe );
+                _entries.pop_front();
             }
             if ( doneSerial != 0 )
                 _serials.advanceWatermark( doneSerial );
@@ -200,7 +200,7 @@ namespace sw
         [[nodiscard]] uint32 getPendingCount() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return static_cast<uint32>( _entryList.size() );
+            return static_cast<uint32>( _entries.size() );
         }
 
     private:
@@ -210,9 +210,9 @@ namespace sw
             Probe  _probe;
         };
 
-        RHITransferSerials&     _serials;
-        mutable mutex           _mutex;
-        deque<Entry> _entryList SW_GUARDED_BY( _mutex );
+        RHITransferSerials&   _serials;
+        mutable mutex         _mutex;
+        deque<Entry> _entries SW_GUARDED_BY( _mutex );
     };
 
     /**

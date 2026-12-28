@@ -20,7 +20,7 @@ namespace sw::editor
     /** @brief 그래프 한 장(채널 하나)의 값입니다. */
     struct MultiplayerProfilerGraph
     {
-        vector<float32> _valueList{}; ///< 오래된 것부터
+        vector<float32> _values{}; ///< 오래된 것부터
         float32         _latest{ 0.0f };
         float32         _peak{ 0.0f };
     };

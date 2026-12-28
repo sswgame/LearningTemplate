@@ -33,7 +33,7 @@ namespace sw
             const utf8* _pRequiredProperty{ nullptr };         ///< 셰이더가 읽는 필수 프로퍼티
             const utf8* _conflictDefines[kMaxConflictCount]{}; ///< 함께 쓸 수 없는 기능 define
             bool        _bNeedsBackCull{ false };              ///< `cullMode` 를 덮어 뒷면 말고 다른 면을 거르면 안 된다
-            bool        _bNeedsPassBlend{ false };             ///< 블렌드(`blendPreset` · `_blendTargetList`)를 덮으면 안 된다
+            bool        _bNeedsPassBlend{ false };             ///< 블렌드(`blendPreset` · `_blendTargets`)를 덮으면 안 된다
         };
 
         /** @brief 기능 define 표입니다 — 새 기능은 여기 한 줄이다. */
@@ -103,7 +103,7 @@ namespace sw
         for ( const MaterialMultiCompile& multiCompile : desc._permutations._multiCompiles )
         {
             check( multiCompile._selected );
-            for ( const string& option : multiCompile._optionList )
+            for ( const string& option : multiCompile._options )
             {
                 check( option );
             }

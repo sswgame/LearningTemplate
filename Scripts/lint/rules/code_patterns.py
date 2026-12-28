@@ -154,21 +154,21 @@ def _get_scan_key(match: re.Match[str]) -> str:
 
 def _find_same_spelling_switches(code: str) -> list[str]:
     """모든 case 가 열거자 철자를 돌려주는 switch 의 열거 이름을 돌려준다. `default: return nullptr`(거르기)는 이름 표가 아니라 보지 않는다."""
-    list_enum: list[str] = []
+    enums: list[str] = []
     for match in SWITCH_PATTERN.finditer(code):
         body = code[match.end() - 1:match_brace(code, match.end() - 1)]
-        list_case = CASE_PATTERN.findall(body)
-        if len(list_case) < 2 or len(list_case) != len(ANY_CASE_PATTERN.findall(body)) or DEFAULT_NULL_PATTERN.search(body):
+        cases = CASE_PATTERN.findall(body)
+        if len(cases) < 2 or len(cases) != len(ANY_CASE_PATTERN.findall(body)) or DEFAULT_NULL_PATTERN.search(body):
             continue
-        if all(case.split("::")[-1] == text for case, text in list_case):
-            parts = list_case[0][0].split("::")
-            list_enum.append(parts[-2] if len(parts) >= 2 else "?")
-    return list_enum
+        if all(case.split("::")[-1] == text for case, text in cases):
+            parts = cases[0][0].split("::")
+            enums.append(parts[-2] if len(parts) >= 2 else "?")
+    return enums
 
 
 def _find_id_dropping_entrances(code: str) -> list[str]:
     """글을 읽은 뒤 id 를 싣지 않는 에셋 입구(`형식::함수`)를 돌려준다."""
-    list_entrance: list[str] = []
+    entrances: list[str] = []
     for span in find_function_spans(code):
         if ASSET_ENTRANCE_NAME.fullmatch(span.name) is None:
             continue
@@ -179,28 +179,28 @@ def _find_id_dropping_entrances(code: str) -> list[str]:
         id_name = read_match.group(1)
         passes_id = id_name is not None and id_name != "AssetID" and re.search(rf"[(,]\s*{re.escape(id_name)}\s*[,)]", body[read_match.end():]) is not None
         if not passes_id:
-            list_entrance.append(span.name)
-    return list_entrance
+            entrances.append(span.name)
+    return entrances
 
 
 def _find_state_pairs(code: str) -> list[tuple[int, str, str]]:
     """손으로 짝지은 `writeState` · `readState( Archive& )` 의 (줄, 함수, 설명) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글이다."""
-    list_found: list[tuple[int, str, str]] = []
+    found_list: list[tuple[int, str, str]] = []
     for match in STATE_SIGNATURE.finditer(code):
         line = get_line_of(code, match.start())
         owner, name, end = match.group(1), match.group(2), match.group(3)
         if owner is not None or end == ";":
-            list_found.append((line, name, f"손으로 짝지은 `{name}( Archive& )` — `SW_DECLARE_STATE_IO()` 와 `serializeState( StateIO& io )` 하나로 적는다"))
+            found_list.append((line, name, f"손으로 짝지은 `{name}( Archive& )` — `SW_DECLARE_STATE_IO()` 와 `serializeState( StateIO& io )` 하나로 적는다"))
         elif STATE_ENTRY_CALL.search(code[match.end():match.end() + 200]) is None:
-            list_found.append((line, name, f"인라인 `{name}( Archive& )` 는 `StateIO` 입구로만 넘긴다"))
-    return list_found
+            found_list.append((line, name, f"인라인 `{name}( Archive& )` 는 `StateIO` 입구로만 넘긴다"))
+    return found_list
 
 
 def _find_hand_state_functions(code: str) -> list[tuple[int, str]]:
     """상태 바이트 함수 가운데 칸을 손으로 쓰거나 읽고 `StateIO` 선언을 지나지 않는 것의 (줄, 함수) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글이다."""
-    list_found: list[tuple[int, str]] = []
+    found_list: list[tuple[int, str]] = []
     if STATE_FUNCTION_CALL.search(code) is None:
-        return list_found   # 함수 범위 찾기는 비싸다 — 상태 함수 이름이 없는 파일은 건너뛴다
+        return found_list   # 함수 범위 찾기는 비싸다 — 상태 함수 이름이 없는 파일은 건너뛴다
     for span in find_function_spans(code):
         if STATE_FUNCTION_NAME.fullmatch(span.name) is None:
             continue
@@ -209,21 +209,21 @@ def _find_hand_state_functions(code: str) -> list[tuple[int, str]]:
             continue
         hand = HAND_FIELD_CODEC.search(code, span.open_index, span.close_index) is not None
         if hand and STATE_DECLARATION_USE.search(code, span.open_index, span.close_index) is None:
-            list_found.append((get_line_of(code, span.open_index), span.name))
-    return list_found
+            found_list.append((get_line_of(code, span.open_index), span.name))
+    return found_list
 
 
 def _find_literal_names(code: str) -> list[tuple[str, str]]:
     """주석을 뺀 코드에서 프레임 함수 안 리터럴 이름의 (함수 이름, 줄) 을 돌려준다. `static` 줄은 한 번만 만들어지므로 뺀다."""
-    list_found: list[tuple[str, str]] = []
+    found_list: list[tuple[str, str]] = []
     for span in find_function_spans(code):
         name_match = FRAME_FUNCTION_NAME.fullmatch(span.name)
         if name_match is None:
             continue
         for line in code[span.open_index + 1:span.close_index].split("\n"):
             if LITERAL_NAME.search(line) and "static" not in line:
-                list_found.append((name_match.group(1), line.strip()))
-    return list_found
+                found_list.append((name_match.group(1), line.strip()))
+    return found_list
 
 
 def _find_clearing_reads(code: str) -> list[str]:
@@ -235,9 +235,9 @@ def _find_clearing_reads(code: str) -> list[str]:
 
 def _find_state_facts(path: str, code: str) -> list[tuple[str, str, str]]:
     """상태를 선언한 컴포넌트(`stateDeclared`)와 코덱에 올린 컴포넌트(`stateRegistered`)를 (종류, 형식 이름, 경로) 로 돌려준다 — 위반이 아니라 저장소 전체 대조의 재료다."""
-    list_class = list(STATE_CLASS.finditer(code))
-    list_end = [match.start() for match in list_class[1:]] + [len(code)]
-    facts = [("stateDeclared", match.group(1), path) for match, end in zip(list_class, list_end) if STATE_DECLARE.search(code, match.end(), end)]
+    classes = list(STATE_CLASS.finditer(code))
+    ends = [match.start() for match in classes[1:]] + [len(code)]
+    facts = [("stateDeclared", match.group(1), path) for match, end in zip(classes, ends) if STATE_DECLARE.search(code, match.end(), end)]
     return facts + [("stateRegistered", match.group(1) or match.group(2), path) for match in STATE_REGISTRATION.finditer(code)]
 
 
@@ -252,56 +252,56 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     """파일 하나의 (규칙, 예외 열쇠, 설명) 들을 돌려준다."""
     path = file.path
     code = CPP_COMMENT.sub("", file.text)
-    list_violation: list[tuple[str, str, str]] = []
+    violations: list[tuple[str, str, str]] = []
     if not path.startswith("Source/Core/"):
         for enum_name in _find_same_spelling_switches(code):
-            list_violation.append(("enumNameSwitch", f"{path}|{enum_name}", f"철자 같은 열거 이름 표({enum_name}) — ENUM() + getEnumName"))
+            violations.append(("enumNameSwitch", f"{path}|{enum_name}", f"철자 같은 열거 이름 표({enum_name}) — ENUM() + getEnumName"))
     if FIRST_COMPONENT_PATTERN.search(code):
-        list_violation.append(("firstComponent", path, "첫 컴포넌트 손 찾기 — AutomationComponentWatch::findFirst"))
+        violations.append(("firstComponent", path, "첫 컴포넌트 손 찾기 — AutomationComponentWatch::findFirst"))
     if ONE_LINE_VALIDATOR_PATTERN.search(code):
-        list_violation.append(("oneLineValidator", path, "스키마만 읽는 한 줄 검사 함수 — AutomationStepSchema::of<TParams>()"))
+        violations.append(("oneLineValidator", path, "스키마만 읽는 한 줄 검사 함수 — AutomationStepSchema::of<TParams>()"))
     if SAVED_TEXT_PATTERN.search(code):
-        list_violation.append(("savedText", path, "저장 글 칸 — EditorDocumentState"))
+        violations.append(("savedText", path, "저장 글 칸 — EditorDocumentState"))
     if LOCAL_PATH_PATTERN.search(code):
-        list_violation.append(("localPathLiteral", path, "기계의 경로 글(드라이브 문자 · /home · /Users) — 배포 바이너리에 남는다. ProcessRoots · UserDataPath · 설정에서 얻는다"))
+        violations.append(("localPathLiteral", path, "기계의 경로 글(드라이브 문자 · /home · /Users) — 배포 바이너리에 남는다. ProcessRoots · UserDataPath · 설정에서 얻는다"))
     if MAKE_DELTA_PATTERN.search(code):
-        list_violation.append(("makeDelta", path, "부모 차이 손 저장 — AssetComposer::saveDelta"))
+        violations.append(("makeDelta", path, "부모 차이 손 저장 — AssetComposer::saveDelta"))
     for entrance in _find_id_dropping_entrances(code):
-        list_violation.append(("assetEntrance", f"{path}|{entrance}", f"id 를 버리는 에셋 입구({entrance}) — AssetComposeContext::withAsset · parseAssetText · parseAssetRoot"))
+        violations.append(("assetEntrance", f"{path}|{entrance}", f"id 를 버리는 에셋 입구({entrance}) — AssetComposeContext::withAsset · parseAssetText · parseAssetRoot"))
     if ENGINE_CHILD_PATTERN.search(code):
-        list_violation.append(("engineChildCommand", path, "ProcessCommand::at 손 명령 — 엔진 자식은 ProcessCommand::forEngineChild"))
+        violations.append(("engineChildCommand", path, "ProcessCommand::at 손 명령 — 엔진 자식은 ProcessCommand::forEngineChild"))
     if DPI_SCALE_PATTERN.search(code):
-        list_violation.append(("dpiScale", path, "위젯 밖 DPI 배율 곱 — 크기는 EditorPx · EditorWidth · EditorHeight · EditorSize 로 넘긴다"))
+        violations.append(("dpiScale", path, "위젯 밖 DPI 배율 곱 — 크기는 EditorPx · EditorWidth · EditorHeight · EditorSize 로 넘긴다"))
     if "/Editor/" in path and not path.startswith(IMGUI_SIZE_OWNERS):
         for function in sorted(set(IMGUI_SIZE_PATTERN.findall(code))):
-            list_violation.append(("imguiSize", f"{path}|{function}", f"위젯 밖 ImGui::{function} — 크기는 EditorWidth::applyToNextItem · EditorWidgets 의 EditorSize 판으로 넘긴다"))
+            violations.append(("imguiSize", f"{path}|{function}", f"위젯 밖 ImGui::{function} — 크기는 EditorWidth::applyToNextItem · EditorWidgets 의 EditorSize 판으로 넘긴다"))
     if path.startswith(IMGUI_SIZE_OWNERS) and path.endswith(".h"):
         for name in sorted(set(WIDGET_FLOAT_SIZE_PATTERN.findall(code))):
-            list_violation.append(("widgetFloatSize", f"{path}|{name}", f"위젯 공개 헤더의 맨 float 크기({name}) — EditorPx · EditorWidth · EditorHeight · EditorSize 로 받는다"))
+            violations.append(("widgetFloatSize", f"{path}|{name}", f"위젯 공개 헤더의 맨 float 크기({name}) — EditorPx · EditorWidth · EditorHeight · EditorSize 로 받는다"))
     if NAME_HASH_KEY_PATTERN.search(code):
-        list_violation.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashIndex(같은 해시의 다른 이름을 거절)"))
+        violations.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashIndex(같은 해시의 다른 이름을 거절)"))
     if "/Editor/" in path:
         for argument in sorted(set(_get_scan_key(match) for match in EDITOR_SCAN_PATTERN.finditer(code))):
-            list_violation.append(("editorContentScan", f"{path}|{argument}", f"FileUtil 손 훑기({argument}) — 콘텐츠 트리는 EditorContentScan"))
+            violations.append(("editorContentScan", f"{path}|{argument}", f"FileUtil 손 훑기({argument}) — 콘텐츠 트리는 EditorContentScan"))
     if is_our_cpp(path) and path != STATE_ENTRY_FILE:
         for line, name, message in _find_state_pairs(file.code):
-            list_violation.append(("statePair", f"{path}|{name}", f"{line}줄: {message}"))
+            violations.append(("statePair", f"{path}|{name}", f"{line}줄: {message}"))
         for line, function in _find_hand_state_functions(file.code):
-            list_violation.append(("statePair", f"{path}|{function}", f"{line}줄: 상태 바이트 함수 {function} 가 칸을 손으로 맞춘다 — 값 형식에 `SW_DECLARE_STATE_IO()` 를 달고 그 `writeState` · `readState` 로 싣는다"))
+            violations.append(("statePair", f"{path}|{function}", f"{line}줄: 상태 바이트 함수 {function} 가 칸을 손으로 맞춘다 — 값 형식에 `SW_DECLARE_STATE_IO()` 를 달고 그 `writeState` · `readState` 로 싣는다"))
     if path.endswith(".cpp"):
         for function, line in _find_literal_names(code):
-            list_violation.append(("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}"))
+            violations.append(("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}"))
     for function in sorted(set(_find_clearing_reads(file.code))):   # 문자 상수 '{' 가 함수 끝을 밀지 않게 문자열까지 지운 글
-        list_violation.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
+        violations.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
     for match in ERROR_TEXT_PATTERN.finditer(file.code):
-        list_violation.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 toString( error ), 감싸기는 Error( type, \"문장\", 안쪽 ), 맥락은 prependDetail"))
-    return list_violation
+        violations.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 toString( error ), 감싸기는 Error( type, \"문장\", 안쪽 ), 맥락은 prependDetail"))
+    return violations
 
 
 def _find_hand_written_problems(found: Mapping[str, list[tuple[str, str, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
-    list_problem = [f"{path}: {message} (예외는 {table.path} 의 _{rule} 에 '{key}' 와 까닭)"
-                    for path, list_violation in found.items() for rule, key, message in list_violation if not table.allows("_" + rule, key)]
-    return list_problem + table.list_problems(whole_repo)
+    problem_list = [f"{path}: {message} (예외는 {table.path} 의 _{rule} 에 '{key}' 와 까닭)"
+                    for path, violations in found.items() for rule, key, message in violations if not table.allows("_" + rule, key)]
+    return problem_list + table.list_problems(whole_repo)
 
 
 class HandWrittenPart(RulePart):
@@ -504,9 +504,9 @@ IMGUI_ALIAS_PATTERN = re.compile(r"\busing\s+namespace\s+(?:::)?ImGui\b|\bnamesp
 
 def _find_imgui_call_problems(path: str, text: str) -> list[str]:
     code = CPP_COMMENT.sub(lambda match: "\n" * match.group(0).count("\n"), text)   # 줄 번호를 지킨다. 전처리 줄(매크로 몸)은 남긴다
-    list_problem = [f"{path}:{get_line_of(code, match.start())}: ImGui::{match.group(1)} 를 직접 부른다 — {hint}"
+    problem_list = [f"{path}:{get_line_of(code, match.start())}: ImGui::{match.group(1)} 를 직접 부른다 — {hint}"
                     for group, hint, pattern in IMGUI_PATTERNS if path not in IMGUI_CALL_OWNERS[group] for match in pattern.finditer(code)]
-    return list_problem + [f"{path}:{get_line_of(code, match.start())}: ImGui 이름공간을 연다 — `ImGui::` 를 붙여 부른다(금지 판정이 그 접두를 본다)"
+    return problem_list + [f"{path}:{get_line_of(code, match.start())}: ImGui 이름공간을 연다 — `ImGui::` 를 붙여 부른다(금지 판정이 그 접두를 본다)"
                            for match in IMGUI_ALIAS_PATTERN.finditer(code)]
 
 
@@ -523,7 +523,7 @@ class ImGuiCallsPart(RulePart):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         missing = [f"{owner}: 없는 파일 — IMGUI_CALL_OWNERS 를 고친다" for owners in IMGUI_CALL_OWNERS.values() for owner in owners if not (self.root / owner).is_file()]
-        return [problem for list_found in found.values() for problem in list_found] + missing
+        return [problem for found_list in found.values() for problem in found_list] + missing
 
     def self_check(self) -> None:
         panel = "Source/Editor/Panels/a.cpp"
@@ -616,15 +616,15 @@ def _count_failure_only_text(code: str) -> int:
         if opening is None:
             continue
         body = code[opening.end() - 1:match_brace(code, opening.end() - 1)]
-        list_write = list(re.finditer(r"(?<![\w.>])" + name + r"\s*(?:=(?!=)|\+=|\.\s*(?:append|assign|push_back)\s*\()", body))
-        list_pass = list(re.finditer(r"[(,]\s*" + name + r"\s*[,)]", body))
+        writes = list(re.finditer(r"(?<![\w.>])" + name + r"\s*(?:=(?!=)|\+=|\.\s*(?:append|assign|push_back)\s*\()", body))
+        passes = list(re.finditer(r"[(,]\s*" + name + r"\s*[,)]", body))
         head = _find_return_head(code, match.start())
         is_reply = REPLY_NAME.search(name) is not None
-        if is_reply and re.search(r"\*\s*(?:[\w:]+\s*::\s*)?\w+\s*$", head) and (list_write or list_pass):
+        if is_reply and re.search(r"\*\s*(?:[\w:]+\s*::\s*)?\w+\s*$", head) and (writes or passes):
             count += 1
-        elif any(_is_failure_only_write(body, write) for write in list_write):
+        elif any(_is_failure_only_write(body, write) for write in writes):
             count += 1
-        elif is_reply and re.search(r"\bbool\s+(?:[\w:]+\s*::\s*)?\w+\s*$", head) and any(_is_failure_only_write(body, use) for use in list_pass):
+        elif is_reply and re.search(r"\bbool\s+(?:[\w:]+\s*::\s*)?\w+\s*$", head) and any(_is_failure_only_write(body, use) for use in passes):
             count += 1
     return count
 
@@ -638,9 +638,9 @@ def _count_types(code: str) -> dict[str, int]:
 
 def _find_result_type_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable, whole_repo: bool) -> list[str]:
     """어느 파일이나 0 이어야 한다(예외 `경로|종류` 말고)."""
-    list_problem = [f"{path}: {category} {count} — 0 이어야 한다: {ADVICE[category]}" for path, counts in found.items() for category, count in counts.items()
+    problem_list = [f"{path}: {category} {count} — 0 이어야 한다: {ADVICE[category]}" for path, counts in found.items() for category, count in counts.items()
                     if not table.allows("_exemptions", f"{path}|{category}")]
-    return list_problem + table.list_problems(whole_repo)
+    return problem_list + table.list_problems(whole_repo)
 
 
 class ResultTypesPart(RulePart):
@@ -961,10 +961,10 @@ def _classify_accessor(statement: str, owner: str) -> tuple[str, str]:
     if m is None:
         return none
     name, returned = m.group("name"), " ".join(m.group("returned").split())
-    list_parameter: list[str] = []
+    parameters: list[str] = []
     template = ACCESSOR_TEMPLATE.match(returned)
     if template is not None:
-        list_parameter = re.findall(r"\b(?:typename|class)\s+(\w+)", template.group("parameters"))
+        parameters = re.findall(r"\b(?:typename|class)\s+(\w+)", template.group("parameters"))
         returned = template.group("rest")
     if "=" in returned:
         return none
@@ -974,7 +974,7 @@ def _classify_accessor(statement: str, owner: str) -> tuple[str, str]:
     returned = re.sub(r"\s*([&*<>])\s*", r"\1", " ".join(returned.split()))
     if owner != "" and not is_static:
         return none
-    if FACTORY_NAME.search(name) is None and any(re.search(rf"\b{parameter}\b.*[&*]$", returned) for parameter in list_parameter):
+    if FACTORY_NAME.search(name) is None and any(re.search(rf"\b{parameter}\b.*[&*]$", returned) for parameter in parameters):
         return "keyed", name
     if owner == "":
         return none
@@ -1002,9 +1002,9 @@ def _find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
         ch = m.group(0)
         segment = code[last:m.start()]
         last = m.end()
-        list_label = ACCESS_LABEL.findall(segment) if stack and stack[-1][0] == "class" else []
-        if list_label:
-            stack[-1] = (*stack[-1][:2], list_label[-1] == "public")
+        labels = ACCESS_LABEL.findall(segment) if stack and stack[-1][0] == "class" else []
+        if labels:
+            stack[-1] = (*stack[-1][:2], labels[-1] == "public")
         if ch == "}":
             if stack:
                 stack.pop()
@@ -1029,17 +1029,17 @@ def _find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
     return found
 
 
-def _drop_lookup_definitions(path: str, list_accessor: list[tuple[int, str, str, str]]) -> list[tuple[int, str, str, str]]:
+def _drop_lookup_definitions(path: str, accessor_list: list[tuple[int, str, str, str]]) -> list[tuple[int, str, str, str]]:
     """찾기 창구의 정의(`SERVICE_LOOKUP_DEFINITIONS`)를 이름마다 처음 하나만 뺍니다. 정의가 없는 이름은 `lookup` 으로 돌려줍니다."""
     list_missing = list(SERVICE_LOOKUP_DEFINITIONS.get(path, ()))
-    list_kept: list[tuple[int, str, str, str]] = []
-    for accessor in list_accessor:
+    kept_list: list[tuple[int, str, str, str]] = []
+    for accessor in accessor_list:
         _, shape, name, _ = accessor
         if shape == "keyed" and name in list_missing:
             list_missing.remove(name)
         else:
-            list_kept.append(accessor)
-    return list_kept + [(1, "lookup", name, "") for name in list_missing]
+            kept_list.append(accessor)
+    return kept_list + [(1, "lookup", name, "") for name in list_missing]
 
 
 def _find_macro_statics(text: str) -> list[int]:
@@ -1050,24 +1050,24 @@ def _find_macro_statics(text: str) -> list[int]:
 
 def _find_mutable_static_problems(found: Mapping[str, list[tuple[int, str, str, str]]], table: ExceptionTable, whole_repo: bool) -> list[str]:
     """찾은 정적 저장소 · 접근자 가운데 예외 표에 없는 것과 낡은 예외 줄입니다."""
-    list_problem: list[str] = []
-    for path, list_static in found.items():
-        for line, where, name, statement in list_static:
+    problem_list: list[str] = []
+    for path, static_list in found.items():
+        for line, where, name, statement in static_list:
             if where == "macro":
-                list_problem.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN)를 감싼다")
+                problem_list.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN)를 감싼다")
             elif where == "lookup":
-                list_problem.append(f"{path}:{line}: 찾기 창구 `{name}` 의 정의가 없다 — 옮기거나 지웠으면 code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다")
+                problem_list.append(f"{path}:{line}: 찾기 창구 `{name}` 의 정의가 없다 — 옮기거나 지웠으면 code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다")
             elif where == "accessor":
                 if not table.allows("_staticAccessors", f"{path}|{name}"):
-                    list_problem.append(f"{path}:{line}: 단일체 창구 `{statement}` — 값은 주인(패널 · 도구 · 서브시스템 · 컨텍스트)의 멤버로 두고 참조로 넘긴다. 범위가 소유한 서비스는 getSubsystem<T>() · "
+                    problem_list.append(f"{path}:{line}: 단일체 창구 `{statement}` — 값은 주인(패널 · 도구 · 서브시스템 · 컨텍스트)의 멤버로 두고 참조로 넘긴다. 범위가 소유한 서비스는 getSubsystem<T>() · "
                                         f"findSubsystem<T>()(에디터 View 는 findInEditorScope<T>())로 찾는다. 정말 프로세스 바닥이면 {table.hint('_staticAccessors')}")
             elif where in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
                 when = "처음 부르는 스레드가" if where == "deferred" else "정적 초기화 차례(main 전, TU 순서 없음)에"
-                list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} `{statement}` — {when} 값을 읽는다(설정 파일이면 렌더 스레드 · 워커가 디스크를 읽고, 엔진을 다시 세워도 옛 값이 남는다). "
+                problem_list.append(f"{path}:{line}: {WHERE_TEXT[where]} `{statement}` — {when} 값을 읽는다(설정 파일이면 렌더 스레드 · 워커가 디스크를 읽고, 엔진을 다시 세워도 옛 값이 남는다). "
                                     f"엔진 기본값은 EngineDefaultSettings, 기동 전 · 도구 값은 호스트의 초기화 단계가 읽어 주인(서비스 · 서브시스템)이 쥔다. 상수 표 · OS 함수 찾기면 {table.hint('_statics')}")
             elif where not in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
-                list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}")
-    return list_problem + table.list_problems(whole_repo)
+                problem_list.append(f"{path}:{line}: {WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}")
+    return problem_list + table.list_problems(whole_repo)
 
 
 class MutableStaticsPart(RulePart):
@@ -1079,16 +1079,16 @@ class MutableStaticsPart(RulePart):
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str, str, str]]:
-        list_macro = [] if file.path in MACRO_ALLOWED_FILES else _find_macro_statics(file.text)
-        list_accessor = [(line, "lookup" if shape == "lookup" else "accessor", name, statement)
+        macros = [] if file.path in MACRO_ALLOWED_FILES else _find_macro_statics(file.text)
+        accessor_list = [(line, "lookup" if shape == "lookup" else "accessor", name, statement)
                          for line, shape, name, statement in _drop_lookup_definitions(file.path, _find_static_accessors(file.code))
                          if shape not in ("own-const", "foreign") or file.path.endswith(HEADER_SUFFIXES)]  # `.cpp` 안의 const 표(이름 해시 묶음)는 그 파일 밖에서 보이지 않는다
-        return _find_mutable_statics(file.code) + list_accessor + [(line, "macro", "", "") for line in list_macro]
+        return _find_mutable_statics(file.code) + accessor_list + [(line, "macro", "", "") for line in macros]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str, str, str]]]) -> list[str]:
         table = self.load_exceptions("_statics", "_staticAccessors")
-        list_gone = [path for path in SERVICE_LOOKUP_DEFINITIONS if not (get_project_root() / path).is_file()] if scope.whole_repo else []
-        return _find_mutable_static_problems(found, table, scope.whole_repo) + [f"{path}:1: 찾기 창구 헤더가 없다 — code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다" for path in list_gone]
+        gone_list = [path for path in SERVICE_LOOKUP_DEFINITIONS if not (get_project_root() / path).is_file()] if scope.whole_repo else []
+        return _find_mutable_static_problems(found, table, scope.whole_repo) + [f"{path}:1: 찾기 창구 헤더가 없다 — code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다" for path in gone_list]
 
     def self_check(self) -> None:
         def statics(code: str) -> list[str]:
@@ -1226,10 +1226,10 @@ def _to_owner_key(relative: str) -> str:
 
 
 def _find_thread_owner_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
-    list_problem = [f"{path}:{list_line[0]}: 표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지로,"
+    problem_list = [f"{path}:{line_list[0]}: 표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지로,"
                     f" OS 를 막고 기다려야 하면 `sw::thread`(주인은 `ThreadCreationKey` 의 친구)로 만든다(그래도 표준 형식이 꼭 있어야 하면 {table.hint('_owners')})"
-                    for path, list_line in found.items() if not table.allows("_owners", _to_owner_key(path))]
-    return list_problem + table.list_problems(whole_repo)
+                    for path, line_list in found.items() if not table.allows("_owners", _to_owner_key(path))]
+    return problem_list + table.list_problems(whole_repo)
 
 
 class ThreadOwnersPart(RulePart):
@@ -1246,9 +1246,9 @@ class ThreadOwnersPart(RulePart):
         return _find_thread_owner_problems(found, self.load_exceptions("_owners"), scope.whole_repo)
 
     def self_check(self) -> None:
-        def find_case_problems(path: str, text: str, *list_owner: str) -> list[str]:
-            list_line = _find_thread_lines(SourceFile(path, text))
-            return _find_thread_owner_problems({path: list_line} if list_line else {}, ExceptionTable.make(self.id, _owners={owner: "까닭" for owner in list_owner}))
+        def find_case_problems(path: str, text: str, *owner_list: str) -> list[str]:
+            line_list = _find_thread_lines(SourceFile(path, text))
+            return _find_thread_owner_problems({path: line_list} if line_list else {}, ExceptionTable.make(self.id, _owners={owner: "까닭" for owner in owner_list}))
 
         bad = "void A::start()\n{\n    std::thread worker( &A::run, this );\n}\n"
         assert len(find_case_problems("Source/A.cpp", bad)) == 1, "목록 밖 스레드는 잡아야 한다"
@@ -1300,7 +1300,7 @@ NEGATED = re.compile(r"!\s*defined\(\s*SW_PLATFORM_\w+\s*\)")
 
 def _find_platform_chain_problems(path: str, text: str) -> list[str]:
     """글 하나의 사슬 모양 위반을 돌려준다."""
-    list_problem: list[str] = []
+    problem_list: list[str] = []
     lines = text.split("\n")
     stack: list[list[tuple[str, str, int]]] = []
     for line_number, line in enumerate(lines, 1):
@@ -1313,7 +1313,7 @@ def _find_platform_chain_problems(path: str, text: str) -> list[str]:
         if keyword in ("ifdef", "ifndef"):
             condition = f"{'!' if keyword == 'ifndef' else ''}defined( {condition} )"
         if keyword in ("if", "ifdef", "ifndef", "elif") and NEGATED.search(condition):
-            list_problem.append(f"{path}:{line_number}: `!defined( SW_PLATFORM_* )` 는 새 플랫폼까지 삼킨다 — SW_PLATFORM_POSIX 나 플랫폼을 이름으로 적는다")
+            problem_list.append(f"{path}:{line_number}: `!defined( SW_PLATFORM_* )` 는 새 플랫폼까지 삼킨다 — SW_PLATFORM_POSIX 나 플랫폼을 이름으로 적는다")
         if keyword in ("if", "ifdef", "ifndef"):
             stack.append([(keyword, condition, line_number)])
         elif keyword in ("elif", "else"):
@@ -1325,10 +1325,10 @@ def _find_platform_chain_problems(path: str, text: str) -> list[str]:
                 continue
             last = chain[-1]
             if last[0] != "else":
-                list_problem.append(f"{path}:{chain[0][2]}: 플랫폼 사슬에 `#else` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `#else` + `#error` 로 끝낸다")
+                problem_list.append(f"{path}:{chain[0][2]}: 플랫폼 사슬에 `#else` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `#else` + `#error` 로 끝낸다")
             elif not any(body.lstrip().startswith("#error") for body in lines[last[2]:line_number - 1]):
-                list_problem.append(f"{path}:{last[2]}: 플랫폼 사슬의 `#else` 가 몸을 가진다(남은 플랫폼을 가정한다) — `#elif defined( SW_PLATFORM_POSIX )` 처럼 이름으로 적고 `#else` + `#error` 로 끝낸다")
-    return list_problem
+                problem_list.append(f"{path}:{last[2]}: 플랫폼 사슬의 `#else` 가 몸을 가진다(남은 플랫폼을 가정한다) — `#elif defined( SW_PLATFORM_POSIX )` 처럼 이름으로 적고 `#else` + `#error` 로 끝낸다")
+    return problem_list
 
 
 def _is_exempt(path: str, table: ExceptionTable, platform_folders: Sequence[str]) -> bool:
@@ -1362,13 +1362,13 @@ GIT_HINT = "물려받은 GIT_DIR · GIT_INDEX_FILE 을 빼는 입구를 거친�
 
 def _is_cmake_platform_only(condition: str) -> bool:
     """`OR` 로 이은 원자가 모두 플랫폼 검사면 True 다(다른 변수가 섞이면 기능 검사라 보지 않는다)."""
-    list_atom = [atom.strip() for atom in re.split(r"\s+OR\s+", condition.strip())]
-    return bool(list_atom) and all(CMAKE_PLATFORM_ATOM.match(atom) for atom in list_atom)
+    atoms = [atom.strip() for atom in re.split(r"\s+OR\s+", condition.strip())]
+    return bool(atoms) and all(CMAKE_PLATFORM_ATOM.match(atom) for atom in atoms)
 
 
 def _find_cmake_problems_in_text(path: str, text: str) -> list[str]:
     """CMake 글 하나의 플랫폼 사슬 위반을 돌려준다."""
-    list_problem: list[str] = []
+    problem_list: list[str] = []
     lines = text.split("\n")
     stack: list[list[tuple[str, str, int]]] = []
     for line_number, line in enumerate(lines, 1):
@@ -1389,34 +1389,34 @@ def _find_cmake_problems_in_text(path: str, text: str) -> list[str]:
                 continue
             if first[1].strip().startswith("NOT") and len(chain) == 1:
                 if not all(CMAKE_GUARD_BODY.match(body) for body in lines[first[2]:line_number - 1]):
-                    list_problem.append(f"{path}:{first[2]}: 플랫폼 부정(`if(NOT WIN32)`)이 몸을 가진다(남은 플랫폼을 가정한다) — 플랫폼을 이름으로 적고 `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
+                    problem_list.append(f"{path}:{first[2]}: 플랫폼 부정(`if(NOT WIN32)`)이 몸을 가진다(남은 플랫폼을 가정한다) — 플랫폼을 이름으로 적고 `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
                 continue
             if len(chain) < 2:
                 continue
             last = chain[-1]
             if last[0] != "else":
-                list_problem.append(f"{path}:{first[2]}: 플랫폼 사슬에 `else()` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
+                problem_list.append(f"{path}:{first[2]}: 플랫폼 사슬에 `else()` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
             elif not any(CMAKE_FATAL.match(body) for body in lines[last[2]:line_number - 1]):
-                list_problem.append(f"{path}:{last[2]}: 플랫폼 사슬의 `else()` 가 몸을 가진다(남은 플랫폼을 가정한다) — `elseif(UNIX)` 처럼 이름으로 적고 `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
-    return list_problem
+                problem_list.append(f"{path}:{last[2]}: 플랫폼 사슬의 `else()` 가 몸을 가진다(남은 플랫폼을 가정한다) — `elseif(UNIX)` 처럼 이름으로 적고 `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
+    return problem_list
 
 
 def _find_python_problems_in_text(path: str, text: str) -> list[str]:
     """스크립트 하나가 호스트 OS 를 표 밖에서 묻는 줄을 돌려준다."""
     if path == "Scripts/lint/rules/code_patterns.py":   # 이 린트(질의 낱말을 글로 든다)
         return []
-    list_problem: list[str] = []
+    problem_list: list[str] = []
     for line_number, line in enumerate(text.split("\n"), 1):
         code = line.split("#")[0]
         if path != PYTHON_HOST_TABLE and PYTHON_HOST_QUERY.search(code):
-            list_problem.append(f"{path}:{line_number}: 호스트 OS 를 직접 묻는다 — `common/host_platform.py`(isWindowsHost · kHost · executableName)를 쓴다")
+            problem_list.append(f"{path}:{line_number}: 호스트 OS 를 직접 묻는다 — `common/host_platform.py`(isWindowsHost · kHost · executableName)를 쓴다")
         if path != PYTHON_GIT_ENTRANCE and PYTHON_DIRECT_GIT.search(code):
-            list_problem.append(f"{path}:{line_number}: git 을 직접 띄운다 — `common/git.py` 의 runGit(물려받은 GIT_DIR · GIT_INDEX_FILE 을 뺀다)을 쓴다. 커밋 훅이 넘긴"
+            problem_list.append(f"{path}:{line_number}: git 을 직접 띄운다 — `common/git.py` 의 runGit(물려받은 GIT_DIR · GIT_INDEX_FILE 을 뺀다)을 쓴다. 커밋 훅이 넘긴"
                                " 환경을 물려받으면 다른 저장소를 가리킨 명령이 훅의 저장소를 건드린다")
         elif path.startswith("Scripts/") and PYTHON_DIRECT_PROCESS.search(code):
-            list_problem.append(f"{path}:{line_number}: {PROCESS_PROBLEM} — `common/run_process.py` 의 run_process(기다림) · spawn_process(기다리지 않음)를 쓴다(UTF-8 출력,"
+            problem_list.append(f"{path}:{line_number}: {PROCESS_PROBLEM} — `common/run_process.py` 의 run_process(기다림) · spawn_process(기다리지 않음)를 쓴다(UTF-8 출력,"
                                " 못 띄움을 결과 칸으로). 입구 구현이면 Scripts/lint/tables/CodePatterns.json 의 _processEntrance 에 까닭과 함께 적는다")
-    return list_problem
+    return problem_list
 
 
 def _is_build_file(path: str) -> bool:
@@ -1463,9 +1463,9 @@ class PlatformChainsPart(RulePart):
         table = self.load_exceptions("_exemptPaths", "_processEntrance")
         platform_folders = list_platform_folders(self.root)
         # 예외는 걸린 것이 있는 파일에만 묻는다 — 그래야 아무것도 막지 않는 앞머리 줄이 낡은 줄로 남는다
-        list_problem = [problem for path, list_found in found.items() if list_found and (_is_build_file(path) or not _is_exempt(path, table, platform_folders))
-                        for problem in list_found if PROCESS_PROBLEM not in problem or table.allows("_processEntrance", path) is False]
-        return list_problem + table.list_problems(scope.whole_repo)
+        problem_list = [problem for path, found_list in found.items() if found_list and (_is_build_file(path) or not _is_exempt(path, table, platform_folders))
+                        for problem in found_list if PROCESS_PROBLEM not in problem or table.allows("_processEntrance", path) is False]
+        return problem_list + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
         table = ExceptionTable.make(self.id, _exemptPaths={"Source/Editor/": "이유"})
@@ -1539,10 +1539,10 @@ FORMAT_TEXT_START = getattr(tokenize, "FSTRING_START", -1)   # 3.12 미만에는
 FORMAT_TEXT_PIECE = getattr(tokenize, "FSTRING_MIDDLE", -1)
 
 
-def _make_name_patterns(map_name: Mapping[str, str]) -> tuple[frozenset[str], tuple[str, ...]]:
+def _make_name_patterns(name_map: Mapping[str, str]) -> tuple[frozenset[str], tuple[str, ...]]:
     """(그대로 맞출 이름, `이름/` 앞머리) — 역할 → 이름 표에서 만든다."""
-    exact = frozenset(name for role, name in map_name.items() if role not in PATH_ONLY_ROLES and "/" not in name)
-    prefixes = tuple(sorted({name + "/" for name in map_name.values()}))
+    exact = frozenset(name for role, name in name_map.items() if role not in PATH_ONLY_ROLES and "/" not in name)
+    prefixes = tuple(sorted({name + "/" for name in name_map.values()}))
     return exact, prefixes
 
 
@@ -1555,18 +1555,18 @@ def _match_literal(body: str, exact: frozenset[str], prefixes: tuple[str, ...]) 
 
 def _find_cpp_literals(text: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> list[tuple[int, str]]:
     """C++ 글의 (줄, 걸린 글). 주석 · 문자 상수는 건너뛰고 문자열 글(`body`)만 본다."""
-    list_hit: list[tuple[int, str]] = []
+    hits: list[tuple[int, str]] = []
     for match in CPP_TOKEN.finditer(text):
         body = match.group("body")
         hit = _match_literal(body, exact, prefixes) if body is not None else ""
         if hit:
-            list_hit.append((get_line_of(text, match.start()), hit))
-    return list_hit
+            hits.append((get_line_of(text, match.start()), hit))
+    return hits
 
 
 def _find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> list[tuple[int, str]]:
     """파이썬 글의 (줄, 걸린 글). 문자열 토큰만 본다(주석은 토큰이 다르다). 토큰으로 읽지 못하는 글은 빈 목록이다(구문 오류는 다른 검사가 낸다)."""
-    list_hit: list[tuple[int, str]] = []
+    hits: list[tuple[int, str]] = []
     previous_type = tokenize.ENCODING
     try:
         for token in tokenize.generate_tokens(io.StringIO(text).readline):
@@ -1577,19 +1577,19 @@ def _find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str,
                 # 3.12 부터 f 글은 토막 토큰이다 — 첫 토막의 앞머리만 본다(`{…}` 가 뒤에 오면 이름 그대로인지 모른다)
                 hit = next((prefix for prefix in prefixes if token.string.startswith(prefix)), "")
             if hit:
-                list_hit.append((token.start[0], hit))
+                hits.append((token.start[0], hit))
             previous_type = token.type
     except (tokenize.TokenError, SyntaxError):
         return []
-    return list_hit
+    return hits
 
 
 def _find_domain_name_problems(found: Mapping[str, list[tuple[int, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
-    list_problem = [f"{path}:{line}: 도메인 이름 '{hit}' 를 글자로 적었다 — C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬은 "
+    problem_list = [f"{path}:{line}: 도메인 이름 '{hit}' 를 글자로 적었다 — C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬은 "
                     f"`common.content_layout.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _typeFolders · _domainRoles 하나다."
                     f" 같은 낱말의 다른 뜻이면 {table.hint('_domainName')})"
-                    for path, list_hit in found.items() for line, hit in list_hit if not table.allows("_domainName", f"{path}|{hit}")]
-    return list_problem + table.list_problems(whole_repo)
+                    for path, hits in found.items() for line, hit in hits if not table.allows("_domainName", f"{path}|{hit}")]
+    return problem_list + table.list_problems(whole_repo)
 
 
 class DomainNamesPart(RulePart):
@@ -1682,15 +1682,15 @@ def _find_hand_reads(code: str) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     if XML_TYPE.search(code):
         found += [(match.start(), next(name for name in match.groups() if name)) for match in XML_VALUE_READ.finditer(code)]
-        set_node = set(XML_NODE_NAME.findall(code))
-        found += [(match.start(), match.group(2)) for match in XML_SHARED_READ.finditer(code) if match.group(1) is None or match.group(1) in set_node]
+        node_set = set(XML_NODE_NAME.findall(code))
+        found += [(match.start(), match.group(2)) for match in XML_SHARED_READ.finditer(code) if match.group(1) is None or match.group(1) in node_set]
     if "JSONDocument" in code:
         # 같은 이름을 한 파일에서 바깥 문서와 엔진 문서에 함께 쓸 수 있다. 부르기 바로 앞의 선언이 그 문서의 형식이다.
-        list_declared = sorted([(match.start(), match.group(1), match.group(2) is not None) for match in JSON_DOCUMENT.finditer(code)]
+        declared_list = sorted([(match.start(), match.group(1), match.group(2) is not None) for match in JSON_DOCUMENT.finditer(code)]
                                + [(match.start(), match.group(1), False) for match in JSON_DOCUMENT_LIST.finditer(code)])
         for match in JSON_PARSE.finditer(code):
-            list_exact = [exact for start, name, exact in list_declared if name == match.group(1) and start < match.start()]
-            if list_exact and not list_exact[-1]:
+            exact_list = [exact for start, name, exact in declared_list if name == match.group(1) and start < match.start()]
+            if exact_list and not exact_list[-1]:
                 found.append((match.start(), f"JSONDocument::{match.group(2)}"))
     return [(get_line_of(code, start), name) for start, name in sorted(found)]
 
@@ -1712,7 +1712,7 @@ class LoaderHandReadsPart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str]]]) -> list[str]:
         return [f"{path}:{line}: 로더가 문서의 값을 손으로 읽는다({name}) — 값은 `PROPERTY` 구조체로 받는다(`XMLFields` · `JSONFields`). "
                 "출력이 글이나 트리인 가공 코드면 `Serialization/` 폴더로 옮기고, 바깥 명세의 JSON 이면 `JSONDocument{ TextCase::Exact }` 로 읽는다"
-                for path, list_read in found.items() for line, name in list_read]
+                for path, reads in found.items() for line, name in reads]
 
     def self_check(self) -> None:
         def names(text: str) -> list[str]:

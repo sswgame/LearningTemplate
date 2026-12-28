@@ -439,7 +439,7 @@ namespace sw
                 return;
             }
         }
-        for ( const FractureLink& link : _linkList )
+        for ( const FractureLink& link : _links )
         {
             const bool bBadPair     = link._leafA >= link._leafB || link._leafB >= _leafCount;
             const bool bBadArea     = link._area < 0.0f || MathUtil::isFinite( link._area ) == false; // NaN 은 `< 0` 을 지나가 유한 검사가 막는다
@@ -456,7 +456,7 @@ namespace sw
     {
         _nodes.clear();
         _childNodes.clear();
-        _linkList.clear();
+        _links.clear();
         _leafCount = 0;
     }
 
@@ -507,7 +507,7 @@ namespace sw
         }
         const vector<FractureNode> leafNodes( inoutGraph._nodes.begin(), inoutGraph._nodes.begin() + static_cast<std::ptrdiff_t>( leafCount ) );
 
-        const uint32              buildRoot = Internal::clusterLevels( builds, inoutGraph._linkList, leafCount, levelCounts );
+        const uint32              buildRoot = Internal::clusterLevels( builds, inoutGraph._links, leafCount, levelCounts );
         Internal::DepthFirstOrder order;
         Internal::orderDepthFirst( builds, buildRoot, leafCount, outLeafOrders, order );
         FractureGraph result = Internal::assembleGraph( builds, leafNodes, order, outLeafOrders, leafCount );
@@ -517,13 +517,13 @@ namespace sw
         {
             newOfOldList[outLeafOrders[leaf]] = leaf;
         }
-        result._linkList = inoutGraph._linkList;
-        for ( FractureLink& link : result._linkList )
+        result._links = inoutGraph._links;
+        for ( FractureLink& link : result._links )
         {
             link._leafA = newOfOldList[link._leafA];
             link._leafB = newOfOldList[link._leafB];
         }
-        normalizeLinks( result._linkList );
+        normalizeLinks( result._links );
         inoutGraph = std::move( result );
     }
 } // namespace sw

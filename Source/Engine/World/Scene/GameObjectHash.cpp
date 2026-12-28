@@ -366,7 +366,7 @@ namespace sw
         if ( isRecording() == false )
             return;
         // 키트의 줄은 같은 호스트 틱에 남긴다. 제공자가 바꾼 틱이 그 줄의 가장 최근 틱과 같으면 두 번 남기지 않는다(비교가 같은 틱의 두 값을 보지 않게).
-        for ( Channel& channel : _channelList )
+        for ( Channel& channel : _channels )
         {
             StateHashSample sample;
             if ( channel._pProvider == nullptr || channel._pProvider->trySampleStateHash( hostTick, sample ) == false )
@@ -394,7 +394,7 @@ namespace sw
     {
         _capacity = capacity;
         _scene.initialize( capacity );
-        for ( Channel& channel : _channelList )
+        for ( Channel& channel : _channels )
         {
             channel._ring.initialize( capacity );
         }
@@ -434,7 +434,7 @@ namespace sw
     {
         if ( name == kSceneChannelName )
             return &_scene;
-        const Channel* const pChannel = VectorUtil::findBy<&Channel::_name>( _channelList, name );
+        const Channel* const pChannel = VectorUtil::findBy<&Channel::_name>( _channels, name );
         return pChannel != nullptr ? &pChannel->_ring : nullptr;
     }
 
@@ -445,7 +445,7 @@ namespace sw
             SW_LOG_ERROR_ID( "State.ChannelInvalid", "StateHashHistorySubsystem: channel '%#' not registered - the name must be [a-z0-9_.-] (1-32, not 'scene') and the provider must exist", name );
             return Subscription{};
         }
-        Channel* pChannel = VectorUtil::findBy<&Channel::_name>( _channelList, name );
+        Channel* pChannel = VectorUtil::findBy<&Channel::_name>( _channels, name );
         if ( pChannel != nullptr && pChannel->_pProvider != nullptr )
         {
             SW_LOG_ERROR_ID( "State.ChannelTaken", "StateHashHistorySubsystem: channel '%#' is already provided by another owner - not registered", name );
@@ -453,12 +453,12 @@ namespace sw
         }
         if ( pChannel == nullptr )
         {
-            if ( _channelList.size() >= kMaxChannels )
+            if ( _channels.size() >= kMaxChannels )
             {
                 SW_LOG_ERROR_ID( "State.ChannelLimit", "StateHashHistorySubsystem: more than %# channels - '%#' not registered", static_cast<int32>( kMaxChannels ), name );
                 return Subscription{};
             }
-            Channel& added = _channelList.emplace_back();
+            Channel& added = _channels.emplace_back();
             added._name    = string( name );
             added._ring.initialize( _capacity );
             pChannel = &added;
@@ -469,7 +469,7 @@ namespace sw
 
     void StateHashHistorySubsystem::releaseProvider( const IStateHashProvider* pProvider )
     {
-        for ( Channel& channel : _channelList )
+        for ( Channel& channel : _channels )
         {
             channel._pProvider = channel._pProvider == pProvider ? nullptr : channel._pProvider; // 이력은 남긴다
         }
@@ -478,7 +478,7 @@ namespace sw
     void StateHashHistorySubsystem::collectChannelNames( vector<string>& outNames ) const
     {
         outNames.clear();
-        for ( const Channel& channel : _channelList )
+        for ( const Channel& channel : _channels )
         {
             outNames.push_back( channel._name );
         }

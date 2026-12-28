@@ -81,7 +81,7 @@ namespace sw
         void publishCounts();
 
     private:
-        vector<Entry>                                  _entryList;
+        vector<Entry>                                  _entries;
         atomic<uint32>                                 _liveCount;     ///< 서서 그리는 항목 수(렌더 스레드가 공개한 값)
         atomic<uint32>                                 _failedCount;   ///< 서지 못해 멈춘 항목 수(렌더 스레드가 공개한 값)
         IDAllocator<uint32, IDPolicy::AtomicMonotonic> _captureKeyIDs; ///< `allocateCaptureSceneKey` 의 번호 공간(표시 비트 밖, 아무 스레드)

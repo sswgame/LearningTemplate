@@ -133,7 +133,7 @@ namespace sw::editor
         const SequenceBindingView view     = makeBindingView( asset, findBindingContext( documentPath ) );
         GameObjectManager*        pManager = editor::EditorSceneUtil::getActiveObjectManager();
         uint32                    unbound  = 0;
-        for ( const SequenceBinding& binding : asset._bindingList )
+        for ( const SequenceBinding& binding : asset._bindings )
         {
             const bool bSpawned = asset.findSpawnItem( binding._id ) != nullptr;
             if ( bSpawned == false && SequenceTimelineUtil::findTarget( pManager, view, binding._id ) == nullptr )
@@ -145,7 +145,7 @@ namespace sw::editor
     bool SequencerViewModel::readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutValues, const uint32 valueCapacity ) const
     {
         GameObject*  pTarget      = SequenceTimelineUtil::findTarget( editor::EditorSceneUtil::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
-        const uint32 channelCount = static_cast<uint32>( track._channelList.size() );
+        const uint32 channelCount = static_cast<uint32>( track._channels.size() );
         float64      values[kSequenceMaxChannelCount]{};
         const bool   bValuesRead = pOutValues != nullptr && valueCapacity >= channelCount && SequenceTimelineUtil::readTrackValues( pTarget, track, values, kSequenceMaxChannelCount );
         if ( bValuesRead == false )

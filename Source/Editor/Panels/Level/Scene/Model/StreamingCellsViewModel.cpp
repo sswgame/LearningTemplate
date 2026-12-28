@@ -45,7 +45,7 @@ namespace sw::editor
         const bool                        bViolationCached = _gatheredViolationSerial == _previewSerial && _gatheredViolationEditSerial == editSerial;
         _gatheredViolationSerial                           = 0;
         outState._violations.clear();
-        outState._cellList.clear();
+        outState._cells.clear();
         outState._content          = StreamingCellsContent::NoActiveScene;
         outState._bLastSplitFailed = _bLastFailed;
         outState._bHasGameCamera   = SW_FALSE;
@@ -122,11 +122,11 @@ namespace sw::editor
         outState._content              = StreamingCellsContent::Cells;
         outState._bHasGameCamera       = pCamera != nullptr ? SW_TRUE : SW_FALSE;
         outState._alwaysLoadedCount    = static_cast<uint32>( preview._alwaysLoadedIDs.size() );
-        outState._cellList.reserve( preview._cellList.size() );
-        for ( const StreamingCellPreviewCell& cell : preview._cellList )
+        outState._cells.reserve( preview._cells.size() );
+        for ( const StreamingCellPreviewCell& cell : preview._cells )
         {
-            outState._cellList.push_back( StreamingCellRow{ cell._cell._x, cell._cell._z, static_cast<uint32>( cell._objectIDs.size() ),
-                                                            computeState( grid, sceneSettings, cell._cell, pCamera ) } );
+            outState._cells.push_back( StreamingCellRow{ cell._cell._x, cell._cell._z, static_cast<uint32>( cell._objectIDs.size() ),
+                                                         computeState( grid, sceneSettings, cell._cell, pCamera ) } );
         }
     }
 
@@ -158,9 +158,9 @@ namespace sw::editor
 
     void StreamingCellsViewModel::selectCellObjects( uint32 rowIndex )
     {
-        if ( _bHasPreview == SW_FALSE || rowIndex >= _pPreview->_cellList.size() )
+        if ( _bHasPreview == SW_FALSE || rowIndex >= _pPreview->_cells.size() )
             return;
-        selectObjects( _pPreview->_cellList[rowIndex]._objectIDs );
+        selectObjects( _pPreview->_cells[rowIndex]._objectIDs );
     }
 
     void StreamingCellsViewModel::selectAlwaysLoadedObjects()

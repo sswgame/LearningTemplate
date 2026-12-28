@@ -214,8 +214,8 @@ namespace
             {
                 StateIO::writeName( prefix, pMech->_id );
             }
-            prefix << static_cast<uint32>( first._skillList.size() );
-            for ( const MechSkillDef* pSkill : first._skillList )
+            prefix << static_cast<uint32>( first._skills.size() );
+            for ( const MechSkillDef* pSkill : first._skills )
             {
                 StateIO::writeName( prefix, pSkill->_id );
             }
@@ -856,8 +856,8 @@ SW_TEST_CASE_F( MechArenaRulesTest, SnapshotMirrorsTheWorld )
     SW_EXPECT_NEAR( 90.0f, snapshot._pilots[1]._health, kMechTolerance );
     SW_EXPECT_EQUAL( 2, snapshot._pilots[0]._magazineAmmo );
     SW_EXPECT_EQUAL( 1, snapshot._pilots[0]._lockTarget );
-    SW_REQUIRE_EQUAL( size_t( 1 ), snapshot._projectileList.size() );
-    SW_EXPECT_EQUAL( 0, snapshot._projectileList[0]._owner );
+    SW_REQUIRE_EQUAL( size_t( 1 ), snapshot._projectiles.size() );
+    SW_EXPECT_EQUAL( 0, snapshot._projectiles[0]._owner );
 }
 
 /**
@@ -1032,7 +1032,7 @@ SW_TEST_CASE( MechArenaTest, CatalogReadsMechsAndSkills )
     SW_EXPECT_TRUE( pGunner->_rangeClass == MechRangeClass::Mid );
     SW_REQUIRE_EQUAL( size_t( 1 ), pGunner->_modes.size() ); // <Mode> 없이 무기를 달면 형태 하나다
     SW_EXPECT_TRUE( pGunner->_modes[0]._id == hashed_string( "default" ) );
-    const vector<MechWeaponSlotDef>& weapons = pGunner->_modes[0]._weaponList;
+    const vector<MechWeaponSlotDef>& weapons = pGunner->_modes[0]._weapons;
     SW_REQUIRE_EQUAL( size_t( 3 ), weapons.size() );
     SW_EXPECT_TRUE( weapons[1]._type == MechWeaponType::Special );
     SW_EXPECT_TRUE( weapons[1]._projectileID.key() == hashed_string( "missile" ) );

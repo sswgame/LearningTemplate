@@ -153,9 +153,9 @@ namespace sw
             return false;
         vector<hashed_string> sharedList;
         const ArcanaPotion*   pPotion = nullptr;
-        for ( const hashed_string& effect : pFirst->_effectList )
+        for ( const hashed_string& effect : pFirst->_effects )
         {
-            if ( VectorUtil::contains( pSecond->_effectList, effect ) == false )
+            if ( VectorUtil::contains( pSecond->_effects, effect ) == false )
                 continue;
             sharedList.push_back( effect );
             if ( pPotion == nullptr )
@@ -179,10 +179,10 @@ namespace sw
     bool ArcanaComponent::taste( Inventory& bag, const hashed_string& item )
     {
         const ArcanaIngredient* const pIngredient = VectorUtil::findBy<&ArcanaIngredient::_item>( _ingredients, item );
-        const bool                    bKnown      = pIngredient != nullptr && pIngredient->_effectList.empty() == false;
+        const bool                    bKnown      = pIngredient != nullptr && pIngredient->_effects.empty() == false;
         if ( bKnown == false || bag.consumeItem( item, 1 ) == false )
             return false;
-        reveal( item, pIngredient->_effectList.front() );
+        reveal( item, pIngredient->_effects.front() );
         return true;
     }
 
@@ -225,14 +225,14 @@ namespace sw
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
             const InventorySlot* const pSlot = bag.findFilledSlot( slot );
-            const bool                 bFree = pSlot != nullptr && pSlot->_itemID == item && pSlot->_optionList.empty();
+            const bool                 bFree = pSlot != nullptr && pSlot->_itemID == item && pSlot->_options.empty();
             if ( bFree == false )
                 continue;
             InventorySlot updated = *pSlot;
             RolledOption  option;
             option._id    = pEnchantment->_statID;
             option._value = MathUtil::max( 1, static_cast<int32>( static_cast<float32>( pEnchantment->_value ) * pGem->_scale ) );
-            updated._optionList.push_back( option );
+            updated._options.push_back( option );
             ScopedRollback<Inventory> rollback{ bag };
             const bool                bSpent = bag.consumeItem( gem, 1 );
             if ( bSpent == false || bag.setSlotInstance( slot, updated ) == false )

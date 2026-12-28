@@ -4,7 +4,7 @@
   ① 친구가 되어 서로의 활동 문구를 본다. ② 친구를 지우면 양쪽 목록에서 빠진다. ③ 막은 상대의 신청은 오지 않는다(신청한 쪽에는 성공으로 보인다).
 -->
 <Scenario name="game.testbed.netpair.friend_manage_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<Launch variable="g_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>

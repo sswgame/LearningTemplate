@@ -146,7 +146,7 @@ namespace sw
     SpawnStateReset RagdollComponent::resetToSpawnState()
     {
         _controllerSuspension.reset(); // `startRagdoll` 이 세운 것이다(기상은 스스로 놓는다)
-        const size_t bodyCount = _ragdoll._bodyList.size();
+        const size_t bodyCount = _ragdoll._bodies.size();
         _state                 = RagdollState::Animated;
         _bodyWeights.assign( bodyCount, 0.0f );
         _reactionTimes.assign( bodyCount, Countdown{} );
@@ -224,7 +224,7 @@ namespace sw
             bValid = bValid && 0.0f <= blendStart && blendStart <= 1.0f; // NaN 도 여기서 진다
         }
         // 바디마다 한 칸이다. 바디가 아직 서지 않았으면 크기를 견줄 수 없다(프레임이 바디 수로 다시 맞춘다)
-        const size_t bodyCount = _ragdoll._bodyList.size();
+        const size_t bodyCount = _ragdoll._bodies.size();
         const bool   bTooMany  = bodyCount != 0 && ( reactionTimes.size() > bodyCount || partialMasks.size() > bodyCount || blendStarts.size() > bodyCount );
         bValid                 = bValid && bTooMany == false;
         if ( io.validate( bValid ) == false )
@@ -273,7 +273,7 @@ namespace sw
         if ( _phaseTaskLink.findSkeletalMesh() == nullptr || _asset == nullptr )
             return;
         vector<hashed_string> bones;
-        for ( const PhysicsAssetBodyDef& body : _asset->_bodyList )
+        for ( const PhysicsAssetBodyDef& body : _asset->_bodies )
         {
             bones.push_back( body._bone );
         }
@@ -355,7 +355,7 @@ namespace sw
 
     void RagdollComponent::markSubtree( uint32 bodyIndex, vector<uint8>& inoutMasks ) const
     {
-        const size_t bodyCount = _ragdoll._bodyList.size();
+        const size_t bodyCount = _ragdoll._bodies.size();
         inoutMasks.resize( bodyCount, SW_FALSE );
         if ( bodyIndex >= bodyCount )
             return;
@@ -396,11 +396,11 @@ namespace sw
         if ( _asset == nullptr || _detachedBones.empty() )
             return;
         IPhysicsScene3D* const pScene    = &scene;
-        const size_t           bodyCount = _ragdoll._bodyList.size();
+        const size_t           bodyCount = _ragdoll._bodies.size();
         vector<uint8>          detachedList( bodyCount, SW_FALSE );
-        for ( size_t body = 0; body < bodyCount && body < _asset->_bodyList.size(); ++body )
+        for ( size_t body = 0; body < bodyCount && body < _asset->_bodies.size(); ++body )
         {
-            if ( VectorUtil::contains( _detachedBones, _asset->_bodyList[body]._bone ) )
+            if ( VectorUtil::contains( _detachedBones, _asset->_bodies[body]._bone ) )
                 detachedList[body] = SW_TRUE;
         }
         // 관절을 먼저 지운다. 빠진 바디를 잇는 관절이 남으면 솔버가 넓은 단계 밖의 바디를 만진다.
@@ -408,16 +408,16 @@ namespace sw
         {
             const optional<uint32>& parent           = _ragdoll._parentBodies[body];
             const bool              bTouchesDetached = detachedList[body] == SW_TRUE || ( parent.has_value() && detachedList[*parent] == SW_TRUE );
-            if ( bTouchesDetached && _ragdoll._jointList[body].isValid() )
+            if ( bTouchesDetached && _ragdoll._joints[body].isValid() )
             {
-                pScene->destroyJoint( _ragdoll._jointList[body] );
-                _ragdoll._jointList[body] = PhysicsJointHandle{};
+                pScene->destroyJoint( _ragdoll._joints[body] );
+                _ragdoll._joints[body] = PhysicsJointHandle{};
             }
         }
         for ( size_t body = 0; body < bodyCount; ++body )
         {
             if ( detachedList[body] == SW_TRUE )
-                pScene->setBodyEnabled( _ragdoll._bodyList[body], false );
+                pScene->setBodyEnabled( _ragdoll._bodies[body], false );
         }
     }
 
@@ -430,9 +430,9 @@ namespace sw
 
     const PhysicsHitZoneDef* RagdollComponent::findHitZone( uint32 bodyIndex ) const
     {
-        if ( _asset == nullptr || bodyIndex >= _asset->_bodyList.size() )
+        if ( _asset == nullptr || bodyIndex >= _asset->_bodies.size() )
             return nullptr;
-        const PhysicsHitZoneDef& zone = _asset->_bodyList[bodyIndex]._hitZone;
+        const PhysicsHitZoneDef& zone = _asset->_bodies[bodyIndex]._hitZone;
         return zone._name.empty() ? nullptr : &zone;
     }
 
@@ -491,11 +491,11 @@ namespace sw
         // 바디 번호는 줄 때(`onPhysicsFrameBegin`) 다시 본다. 바디를 세우기 전에 온 충격도 쌓아 둔다.
         if ( impulse.getLengthSquared() > 0.0f )
             _pendingImpulses.push_back( PendingImpulse{ impulse, point, bodyIndex } );
-        if ( bodyIndex >= _ragdoll._bodyList.size() || _state == RagdollState::Ragdoll )
+        if ( bodyIndex >= _ragdoll._bodies.size() || _state == RagdollState::Ragdoll )
             return;
         vector<uint8> masks;
         markSubtree( bodyIndex, masks );
-        _reactionTimes.resize( _ragdoll._bodyList.size() );
+        _reactionTimes.resize( _ragdoll._bodies.size() );
         for ( size_t body = 0; body < masks.size(); ++body )
         {
             if ( masks[body] == SW_TRUE )
@@ -565,7 +565,7 @@ namespace sw
                 (void)pAnimator->crossfade( _getUpExitState, LoopMode::Loop, RagdollComponentInternal::kGetUpExitBlendSeconds );
         }
 
-        const size_t bodyCount = _ragdoll._bodyList.size();
+        const size_t bodyCount = _ragdoll._bodies.size();
         if ( bodyCount == 0 )
             return;
         _reactionTimes.resize( bodyCount );
@@ -735,7 +735,7 @@ namespace sw
         {
             model = model * oldUnitWorld * newUnitInverse;
         }
-        _blendStartWeights.assign( _ragdoll._bodyList.size(), 1.0f );
+        _blendStartWeights.assign( _ragdoll._bodies.size(), 1.0f );
         _blendBackElapsed = 0.0f;
         _state            = RagdollState::BlendingBack;
         _bGettingUp       = true;
@@ -783,7 +783,7 @@ namespace sw
                 _asset = nullptr; // 같은 오류를 프레임마다 내지 않는다. 에셋을 고치면 다시 읽는다.
                 return;
             }
-            const size_t bodyCount = _ragdoll._bodyList.size();
+            const size_t bodyCount = _ragdoll._bodies.size();
             _appliedDynamicList.assign( bodyCount, SW_FALSE );
             _bodyDynamicList.resize( bodyCount, SW_FALSE );
             _bodyWeights.resize( bodyCount, 0.0f );
@@ -802,22 +802,22 @@ namespace sw
 
         // 바디 종류는 가중치가 0 보다 크면 동적이다. 맞음 반응만으로 동적인 바디는 중력을 받지 않는다(축 처지지 않고 충격만 받는다).
         const bool bLimp = _state == RagdollState::Ragdoll || _state == RagdollState::Partial;
-        for ( size_t body = 0; body < _ragdoll._bodyList.size(); ++body )
+        for ( size_t body = 0; body < _ragdoll._bodies.size(); ++body )
         {
             const uint8 bWantDynamic = body < _bodyDynamicList.size() ? _bodyDynamicList[body] : SW_FALSE;
             // 꺼진 바디(잘려 나간 영역)는 시뮬레이션 밖이다. 종류를 바꾸지 않는다.
-            if ( bWantDynamic == _appliedDynamicList[body] || pScene->isBodyEnabled( _ragdoll._bodyList[body] ) == false )
+            if ( bWantDynamic == _appliedDynamicList[body] || pScene->isBodyEnabled( _ragdoll._bodies[body] ) == false )
                 continue;
-            pScene->setBodyType( _ragdoll._bodyList[body], bWantDynamic == SW_TRUE ? PhysicsBodyType::Dynamic : PhysicsBodyType::Kinematic );
+            pScene->setBodyType( _ragdoll._bodies[body], bWantDynamic == SW_TRUE ? PhysicsBodyType::Dynamic : PhysicsBodyType::Kinematic );
             const bool bPartialBody = _state == RagdollState::Partial && body < _partialMasks.size() && _partialMasks[body] == SW_TRUE;
-            pScene->setGravityFactor( _ragdoll._bodyList[body], ( _state == RagdollState::Ragdoll || bPartialBody ) && bLimp ? 1.0f : 0.0f );
+            pScene->setGravityFactor( _ragdoll._bodies[body], ( _state == RagdollState::Ragdoll || bPartialBody ) && bLimp ? 1.0f : 0.0f );
             _appliedDynamicList[body] = bWantDynamic;
         }
         for ( const PendingImpulse& impulse : _pendingImpulses )
         {
-            if ( impulse._bodyIndex >= _ragdoll._bodyList.size() )
+            if ( impulse._bodyIndex >= _ragdoll._bodies.size() )
                 continue;
-            const PhysicsBodyHandle body = _ragdoll._bodyList[impulse._bodyIndex];
+            const PhysicsBodyHandle body = _ragdoll._bodies[impulse._bodyIndex];
             if ( pScene->isBodyEnabled( body ) == false )
                 continue;
             if ( impulse._point.getLengthSquared() > 0.0f )
@@ -863,7 +863,7 @@ namespace sw
         const bool             bNoRagdollBodies = pScene == nullptr || _ragdoll.isEmpty() || _phaseTaskLink.findSkeletalMesh() == nullptr;
         if ( bNoRagdollBodies )
             return;
-        const size_t            bodyCount = _ragdoll._bodyList.size();
+        const size_t            bodyCount = _ragdoll._bodies.size();
         const vector<float4x4>& models    = _phaseTaskLink.findSkeletalMesh()->getModelSpaceTransforms();
         if ( stepIndex == 0 )
         {
@@ -877,7 +877,7 @@ namespace sw
                 const RigidTransform target     = RigidTransform::fromMatrix( models[boneIndex] * unitWorld );
                 _kinematicTargetPositions[body] = target._position;
                 _kinematicTargetRotations[body] = target._rotation;
-                if ( pScene->getBodyTransform( _ragdoll._bodyList[body], _kinematicStartPositions[body], _kinematicStartRotations[body] ) == false )
+                if ( pScene->getBodyTransform( _ragdoll._bodies[body], _kinematicStartPositions[body], _kinematicStartRotations[body] ) == false )
                 {
                     _kinematicStartPositions[body] = _kinematicTargetPositions[body];
                     _kinematicStartRotations[body] = _kinematicTargetRotations[body];
@@ -887,11 +887,11 @@ namespace sw
         const float32 fraction = static_cast<float32>( stepIndex + 1 ) / static_cast<float32>( stepCount > 0 ? stepCount : 1 );
         for ( size_t body = 0; body < bodyCount; ++body )
         {
-            if ( _appliedDynamicList[body] == SW_TRUE || pScene->isBodyEnabled( _ragdoll._bodyList[body] ) == false )
+            if ( _appliedDynamicList[body] == SW_TRUE || pScene->isBodyEnabled( _ragdoll._bodies[body] ) == false )
                 continue;
             const float3     position = float3::lerp( _kinematicStartPositions[body], _kinematicTargetPositions[body], fraction );
             const quaternion rotation = quaternion::slerp( _kinematicStartRotations[body], _kinematicTargetRotations[body], fraction );
-            pScene->moveKinematic( _ragdoll._bodyList[body], position, rotation, fixedDeltaTime );
+            pScene->moveKinematic( _ragdoll._bodies[body], position, rotation, fixedDeltaTime );
         }
     }
 
@@ -922,7 +922,7 @@ namespace sw
         if ( _state != RagdollState::Ragdoll )
             return;
         float32 maxSpeed = 0.0f;
-        for ( const PhysicsBodyHandle& body : _ragdoll._bodyList )
+        for ( const PhysicsBodyHandle& body : _ragdoll._bodies )
         {
             maxSpeed = MathUtil::max( maxSpeed, pScene->getLinearVelocity( body ).getLength() );
         }

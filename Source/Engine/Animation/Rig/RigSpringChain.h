@@ -119,7 +119,7 @@ namespace sw
         /** @brief 시뮬레이션 상태가 있는지입니다. */
         bool isSimulating() const { return _bInitialized == SW_TRUE; }
         /** @brief 입자의 월드 위치입니다. */
-        const vector<float3>& getParticles() const { return _positionList; }
+        const vector<float3>& getParticles() const { return _positions; }
         /** @brief 지난 시뮬레이션의 애니메이션 자세(월드)입니다. 입자와의 차이가 흔들림이다(지글 감시 값 · 진단). */
         const vector<float3>& getAnimatedPositions() const { return _animatedList; }
         /** @brief 지난 스텝에서 가장 빨리 움직인 입자의 속도(m/s, 루트 제외)입니다. 시뮬레이션 상태가 없으면 0 입니다. */
@@ -140,7 +140,7 @@ namespace sw
         void simulate( span<const uint32> bones, const RigSpringSettings& settings, span<const RigSpringCollider> colliders, const RigEvaluateContext& context );
 
     private:
-        vector<float3>  _positionList;
+        vector<float3>  _positions;
         vector<float3>  _previousPositions;
         vector<float3>  _animatedList; ///< 이번 프레임 애니메이션 자세다(월드).
         vector<float32> _lengths;      ///< 부모 입자까지의 길이다(애니메이션 자세에서 측정한다).

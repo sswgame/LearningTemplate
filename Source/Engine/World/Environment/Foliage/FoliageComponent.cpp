@@ -259,7 +259,7 @@ namespace sw
 
     FoliageComponent::FoliageComponent( GameObject& owner )
         : SceneComponent{ owner }
-        , _cellList{}
+        , _cells{}
         , _layerMaterials{}
         , _layerCandidates{}
         , _builtLayerShapes{}
@@ -337,7 +337,7 @@ namespace sw
     {
         SceneComponent::onPropertyChanged( propertyName );
         // 패스 · 레이어 값은 지금 셀에 바로 싣는다. 다시 짓기는 내용이 같은 셀을 그대로 둔다.
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._batches )
             {
@@ -400,7 +400,7 @@ namespace sw
     void FoliageComponent::onWorldOriginShifted( const float3& delta )
     {
         // 배치는 영역에 상대적이라 그대로다 — 지은 셀과 영역만 옮긴다(셀 키 · 내용 해시는 다음 다시 계산 때 새 자리로 갈린다).
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             cell._center += delta;
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._batches )
@@ -419,7 +419,7 @@ namespace sw
 
     void FoliageComponent::markCellsDirty()
     {
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._batches )
             {
@@ -469,7 +469,7 @@ namespace sw
     uint32 FoliageComponent::getBatchCount() const
     {
         uint32 count{ 0 };
-        for ( const Cell& cell : _cellList )
+        for ( const Cell& cell : _cells )
         {
             count += static_cast<uint32>( cell._batches.size() );
         }
@@ -481,7 +481,7 @@ namespace sw
         SceneComponent::onTick( context );
         updateRegrow( context.getDeltaTime().count() );
         float3     viewPosition{};
-        const bool bCanUpdateView = _cellList.empty() == false && EnvironmentUtil::findViewPosition( context.getManager(), viewPosition );
+        const bool bCanUpdateView = _cells.empty() == false && EnvironmentUtil::findViewPosition( context.getManager(), viewPosition );
         if ( bCanUpdateView )
             updateView( viewPosition );
     }
@@ -551,7 +551,7 @@ namespace sw
         {
             applyLayerInstances( layerIndex, layerInstances[layerIndex] );
         }
-        SW_LOG_INFO_ID( "FoliageComponent.FoliageRefreshedCellBatches", "Foliage: refreshed %# of %# cell batches after a terrain edit (%# instances, %# us)", _lastRebuiltBatchCount, static_cast<uint32>( _cellList.size() ),
+        SW_LOG_INFO_ID( "FoliageComponent.FoliageRefreshedCellBatches", "Foliage: refreshed %# of %# cell batches after a terrain edit (%# instances, %# us)", _lastRebuiltBatchCount, static_cast<uint32>( _cells.size() ),
                         _instanceCount, stopwatch.getElapsed().toMicroseconds() );
     }
 
@@ -616,8 +616,8 @@ namespace sw
         if ( _pPrimitiveRegistry != nullptr )
         {
             vector<PrimitiveBatch*> batches;
-            batches.reserve( _cellList.size() );
-            for ( Cell& cell : _cellList )
+            batches.reserve( _cells.size() );
+            for ( Cell& cell : _cells )
             {
                 for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._batches )
                 {
@@ -626,7 +626,7 @@ namespace sw
             }
             _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( batches.data(), batches.size() ) );
         }
-        _cellList.clear();
+        _cells.clear();
         _instanceCount = 0;
     }
 
@@ -724,7 +724,7 @@ namespace sw
         {
             applyLayerInstances( layerIndex, layerInstances[layerIndex] );
         }
-        SW_LOG_INFO_ID( "FoliageComponent.FoliageInstancesCellBatches", "Foliage: %# instances in %# cell batches across %# layers (%# us, %#)", _instanceCount, static_cast<uint32>( _cellList.size() ),
+        SW_LOG_INFO_ID( "FoliageComponent.FoliageInstancesCellBatches", "Foliage: %# instances in %# cell batches across %# layers (%# us, %#)", _instanceCount, static_cast<uint32>( _cells.size() ),
                         static_cast<uint32>( _layers.size() ), stopwatch.getElapsed().toMicroseconds(), _bBuiltOnTerrain == SW_TRUE ? "on terrain" : "flat" );
     }
 
@@ -842,19 +842,19 @@ namespace sw
 
         // 이 레이어의 지금 셀을 키로 찾는다. 내용 해시가 같은 셀은 그대로 두고(레지스트리도 그대로), 다른 셀만 새 배치로 바꾼다.
         map<FoliageCellKey, uint32> keyToCell;
-        for ( uint32 cellIndex = 0; cellIndex < _cellList.size(); ++cellIndex )
+        for ( uint32 cellIndex = 0; cellIndex < _cells.size(); ++cellIndex )
         {
-            if ( _cellList[cellIndex]._layerIndex == layerIndex )
-                keyToCell.emplace( _cellList[cellIndex]._key, cellIndex );
+            if ( _cells[cellIndex]._layerIndex == layerIndex )
+                keyToCell.emplace( _cells[cellIndex]._key, cellIndex );
         }
-        vector<uint8> keeps( _cellList.size(), SW_FALSE );
+        vector<uint8> keeps( _cells.size(), SW_FALSE );
 
         vector<Cell> addedCells;
         for ( const auto& [key, indices] : cellToInstance )
         {
             const uint64 contentHash = Internal::computeCellHash( instances, indices );
             const auto   iter        = keyToCell.find( key );
-            const bool   bUnchanged  = iter != keyToCell.end() && _cellList[iter->second]._contentHash == contentHash;
+            const bool   bUnchanged  = iter != keyToCell.end() && _cells[iter->second]._contentHash == contentHash;
             if ( bUnchanged )
             {
                 keeps[iter->second] = SW_TRUE;
@@ -867,10 +867,10 @@ namespace sw
         for ( Cell& cell : addedCells )
         {
             _lastRebuiltBatchCount += static_cast<uint32>( cell._batches.size() );
-            _cellList.push_back( std::move( cell ) );
+            _cells.push_back( std::move( cell ) );
         }
         _instanceCount = 0;
-        for ( const Cell& cell : _cellList )
+        for ( const Cell& cell : _cells )
         {
             _instanceCount += cell._instanceCount;
         }
@@ -921,7 +921,7 @@ namespace sw
     void FoliageComponent::countCutInstances()
     {
         _cutInstanceCount = 0;
-        for ( const Cell& cell : _cellList )
+        for ( const Cell& cell : _cells )
         {
             for ( uint32 entry = 0; entry < cell._instanceCount && cell._batches.empty() == false; ++entry )
             {
@@ -933,7 +933,7 @@ namespace sw
     uint32 FoliageComponent::cut( const float3& center, float32 radius )
     {
         uint32 newlyCutCount = 0;
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             const FoliageLayer& layer  = _layers[cell._layerIndex];
             const bool          bReach = layer._bAllowCut && isCellReached( cell, center, radius );
@@ -976,7 +976,7 @@ namespace sw
     {
         if ( bRestored == false )
             return; // 벤 자리는 지금 값 그대로다
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             applyCuts( cell );
         }
@@ -1013,7 +1013,7 @@ namespace sw
         _cutAreas.resize( keptCount );
         // 만료한 구가 닿는 셀만 다시 맞춘다.
         const float3 origin = getWorldPosition();
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             const bool bReached = ContainerUtil::containsIf( expiredList, [&cell, &origin]( const CutArea& area )
             { return isCellReached( cell, origin + area._offset, area._radius ); } );
@@ -1095,11 +1095,11 @@ namespace sw
         if ( _pPrimitiveRegistry != nullptr )
         {
             vector<PrimitiveBatch*> removedList;
-            for ( size_t cellIndex = 0; cellIndex < _cellList.size(); ++cellIndex )
+            for ( size_t cellIndex = 0; cellIndex < _cells.size(); ++cellIndex )
             {
-                if ( _cellList[cellIndex]._layerIndex != layerIndex || keeps[cellIndex] == SW_TRUE )
+                if ( _cells[cellIndex]._layerIndex != layerIndex || keeps[cellIndex] == SW_TRUE )
                     continue;
-                for ( const unique_ptr<MeshInstanceBatch>& pBatch : _cellList[cellIndex]._batches )
+                for ( const unique_ptr<MeshInstanceBatch>& pBatch : _cells[cellIndex]._batches )
                 {
                     removedList.push_back( pBatch.get() );
                 }
@@ -1107,16 +1107,16 @@ namespace sw
             _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( removedList.data(), removedList.size() ) );
         }
         size_t keptCount{ 0 };
-        for ( size_t cellIndex = 0; cellIndex < _cellList.size(); ++cellIndex )
+        for ( size_t cellIndex = 0; cellIndex < _cells.size(); ++cellIndex )
         {
-            const bool bKeep = _cellList[cellIndex]._layerIndex != layerIndex || keeps[cellIndex] == SW_TRUE;
+            const bool bKeep = _cells[cellIndex]._layerIndex != layerIndex || keeps[cellIndex] == SW_TRUE;
             if ( bKeep == false )
                 continue;
             if ( keptCount != cellIndex )
-                _cellList[keptCount] = std::move( _cellList[cellIndex] );
+                _cells[keptCount] = std::move( _cells[cellIndex] );
             ++keptCount;
         }
-        _cellList.resize( keptCount );
+        _cells.resize( keptCount );
     }
 
     void FoliageComponent::updateView( const float3& viewPosition, bool bKeepHysteresis )
@@ -1124,7 +1124,7 @@ namespace sw
         using Internal = FoliageComponentInternal;
         // 메시 → 임포스터로 가는 쪽은 바로, 돌아오는 쪽은 메시 LOD 와 같은 여유를 두고 바꾼다 — 경계에 선 카메라가 셀을 프레임마다 바꾸지 않게.
         const float32 hysteresis = bKeepHysteresis ? MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis : 0.0f;
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             const FoliageLayer& layer    = _layers[cell._layerIndex];
             const float32       distance = ( cell._center - viewPosition ).getLength() - cell._radius;
@@ -1182,7 +1182,7 @@ namespace sw
     uint32 FoliageComponent::getVisibleImpostorBatchCount() const
     {
         uint32 count{ 0 };
-        for ( const Cell& cell : _cellList )
+        for ( const Cell& cell : _cells )
         {
             count += ( cell._bHasImpostor == SW_TRUE && cell._batches.back()->isVisible() ) ? 1u : 0u;
         }
@@ -1192,7 +1192,7 @@ namespace sw
     uint64 FoliageComponent::getVisibleTriangleCount() const
     {
         uint64 count{ 0 };
-        for ( const Cell& cell : _cellList )
+        for ( const Cell& cell : _cells )
         {
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._batches )
             {

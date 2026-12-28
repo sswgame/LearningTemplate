@@ -159,7 +159,7 @@ namespace sw
          *          파일만 읽는다. 배포 구성은 생성된 JSON 을 읽으며, 그것이 역직렬화되지 않으면(정적 링크에서 리플렉션 등록기가 빠졌다) 실패로 드러낸다.
          */
         SubsystemInitResult initializeSubsystem() override;
-        /** @brief 품질 단계 변수(`gv_renderQuality`)에 건 훅을 뗍니다. */
+        /** @brief 품질 단계 변수(`g_renderQuality`)에 건 훅을 뗍니다. */
         void shutdownSubsystem() override;
 
         /**
@@ -196,7 +196,7 @@ namespace sw
         EngineConfig* loadEngineConfig( const ConfigSource& source );
         /**
          * @brief 품질 단계를 @p tierName 으로 바꿔 엔진 설정의 `_render` 만 제자리에서 덮고 `onConfigReloaded` 를 알립니다(언리얼 `ScalabilityQuality` 즉시 적용 자리).
-         * @details 사용자 옵션 `graphics.renderQuality` 가 `gv_renderQuality` 를 바꾸면 이것이 불린다(기동 때 저장값 적용 포함). 같은 단계면 아무것도 하지 않는다.
+         * @details 사용자 옵션 `graphics.renderQuality` 가 `g_renderQuality` 를 바꾸면 이것이 불린다(기동 때 저장값 적용 포함). 같은 단계면 아무것도 하지 않는다.
          *          단계 층은 형식상 `_render` 밖을 못 바꾸므로 다른 칸은 그대로 둔다(울타리 없이 읽는 워커가 있다). `loadEngineConfig` 를 부른 스레드가 아니면 모든 구성에서 오류를 남기고 false 다(`Config.EngineConfigWrongThread`).
          *          읽지 못하면(없는 단계 · 모르는 키 — 오류를 남겼다) 이전 값과 이전 단계를 그대로 둔다. 디스크 출처면 파일 다시 읽기도 새 단계로 합친다.
          * @return 반영했거나 이미 그 단계면 true, `loadEngineConfig` 전이거나 읽지 못했으면 false 입니다.
@@ -582,7 +582,7 @@ namespace sw
             if ( _writeFence.isBound() )
                 _writeFence();
         }
-        /** @brief `gv_renderQuality` 의 변경 훅 — `applyRenderQuality` 를 부릅니다. */
+        /** @brief `g_renderQuality` 의 변경 훅 — `applyRenderQuality` 를 부릅니다. */
         void onRenderQualityChanged( GlobalVariableInfo* pInfo );
 
     private:
@@ -594,7 +594,7 @@ namespace sw
         unordered_map<uint32, HotReloadType>       _sourceMap;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
         unique_ptr<ConfigSource>                   _pEngineSource;             ///< 엔진 설정을 읽은 출처(`loadEngineConfig`) — 품질 단계만 바꿔 다시 읽는다
         optional<uint64>                           _engineLoadThread;          ///< `loadEngineConfig` 를 부른 스레드의 번호 — 엔진 설정은 같은 스레드에서만 덮는다(`overwriteEngineRender`)
-        Subscription                               _renderQualitySubscription; ///< `gv_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)
+        Subscription                               _renderQualitySubscription; ///< `g_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)
         ConfigReloadedDelegate                     _onConfigReloaded;
         ConfigWriteFenceDelegate                   _writeFence; ///< 덮기 전 울타리(`setWriteFence`) — 없으면(테스트 · 렌더 없는 호스트) 바로 덮는다
     };

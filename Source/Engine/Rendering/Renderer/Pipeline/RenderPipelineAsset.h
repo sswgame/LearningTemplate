@@ -72,7 +72,7 @@ namespace sw
 
         /** @brief 뷰 그래프 노드(이름, 타입, 입력, 출력)입니다. 뷰(주 시점 · 추가 뷰)마다 다시 돈다. 타입은 `RenderPassTypeInfo::isViewPass` 이다. */
         PROPERTY()
-        vector<RenderGraphPassDesc> _passList;
+        vector<RenderGraphPassDesc> _passes;
 
         /**
          * @brief 프레임 그래프의 자원(서브시스템의 버퍼 · 히스토리)입니다. 프레임 패스의 입출력은 이 이름이다(첨부가 아니다).
@@ -277,7 +277,7 @@ namespace sw
         /** @brief 패스 목록으로 짓는 조회 표 묶음입니다. 서술이 바뀔 때 통째로 새로 지어(`rebuildPassSlots`) 표 하나만 옛 번호를 쥐는 일이 없다. */
         struct PassLookup
         {
-            vector<PassSlot> _typeSlots;                                                               ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassTypeInfo::getIndex`, `_passList`). 길이는 표의 줄 수다(`rebuildPassSlots`)
+            vector<PassSlot> _typeSlots;                                                               ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassTypeInfo::getIndex`, `_passes`). 길이는 표의 줄 수다(`rebuildPassSlots`)
             vector<PassSlot> _frameTypeSlots;                                                          ///< 프레임 패스 종류마다(`_framePasses`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
             PassSlot         _shadowDepthRoleSlots[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
             PassSlot         _blendableSlots[kPostProcessBlendableLocationCount]{};                    ///< 후처리 머티리얼 패스(`PostProcessMaterial`)를 자리(`_blendableLocation`)마다
@@ -311,7 +311,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief 여러 파이프라인이 함께 쓰는 묶음 서술입니다(첨부 · 프레임 자원 · 프레임 패스). 파이프라인이 `_renderFeatureRefs` 로 가져옵니다.
-     * @details 뷰 그래프(`_passList`)는 RenderPipelineDesc 가 담당한다. 프레임 패스는 셰이딩 방식과 무관해 포워드 · 디퍼드가 한 벌을 나눈다(`frame_compute.renderfeature.xml`).
+     * @details 뷰 그래프(`_passes`)는 RenderPipelineDesc 가 담당한다. 프레임 패스는 셰이딩 방식과 무관해 포워드 · 디퍼드가 한 벌을 나눈다(`frame_compute.renderfeature.xml`).
      */
     REFLECT()
     struct RenderFeatureDesc

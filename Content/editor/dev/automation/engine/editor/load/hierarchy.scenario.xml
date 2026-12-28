@@ -6,10 +6,10 @@
   ② 루트 {scale} × 마디 20 × 잎 20 트리: 루트(NavMeshModifierComponent 표지) 아래 마디(TagComponent 표지) 아래 잎(큐브)을 잎 · 마디 · 루트 차례로 늘린다(복제는 하위를 함께 옮긴다).
      표지 컴포넌트는 층마다 select.type 으로 그 층만 고르려는 것이다(편집기에서는 아무 일도 하지 않는다).
   측정 창은 트리를 다 지은 자리에서 연다: 아무것도 안 하는 프레임(계층 정지) 뒤 Ctrl+A(전체 선택). 구조가 그대로면 행을 다시 짓지 않는다.
-  실행: ctest -L ^load$ -R editor.load.hierarchy · App -EnableEditor -gv_traceSlowTickMs=100 -scenario=dev/editor/automation/engine/editor/load/hierarchy.scenario.xml -scenario-scale=20 -memory-tracking -unattended
+  실행: ctest -L ^load$ -R editor.load.hierarchy · App -EnableEditor -g_traceSlowTickMs=100 -scenario=dev/editor/automation/engine/editor/load/hierarchy.scenario.xml -scenario-scale=20 -memory-tracking -unattended
 -->
 <Scenario name="editor.load.hierarchy" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive">
-	<Launch variable="gv_traceSlowTickMs" value="100"/>
+	<Launch variable="g_traceSlowTickMs" value="100"/>
 	<AllowLog id="ProfilerTraceFile.SlowTickUsBudget" reason="이 측정은 100 ms 넘는 프레임을 트레이스로 남기려고 느린 틱 추적을 켠다 — 그 알림은 측정 산출물이라 나와도 된다(시간 문턱은 판정하지 않는다)"/>
 	<Load frames="240" scales="5,20" scope="GT.Editor.panel.hierarchy,GT.Editor.hierarchy.gather"/>
 	<EditorWaitStable/>

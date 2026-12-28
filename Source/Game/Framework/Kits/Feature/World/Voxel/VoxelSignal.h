@@ -70,7 +70,7 @@ namespace sw
 
     private:
         VoxelSignalBlocks       _blocks;
-        vector<VoxelCoord>      _cellList;
+        vector<VoxelCoord>      _cells;
         vector<uint8>           _movableList; ///< 블록 번호 → 피스톤이 옮길 수 있다(단단하고 부술 수 있다)
         vector<VoxelBlockIndex> _stepBlocks;  ///< 칸마다 읽은 블록(걸음 그릇)
         vector<int32>           _stepInputs;  ///< 이번 걸음이 읽은 값(걸음 그릇)

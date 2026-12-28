@@ -201,7 +201,7 @@ namespace sw
             const int32 nextIndex = _comboIndex + 1;
             if ( _timeline.isPlaying() == false )
                 bStarted = startMove( 0 );
-            else if ( nextIndex < static_cast<int32>( _pCombo->_moveList.size() ) && _timeline.canCancelInto( _pCombo->_moveList[static_cast<size_t>( nextIndex )] ) )
+            else if ( nextIndex < static_cast<int32>( _pCombo->_moves.size() ) && _timeline.canCancelInto( _pCombo->_moves[static_cast<size_t>( nextIndex )] ) )
                 bStarted = startMove( nextIndex );
             if ( bStarted )
                 _attackBufferFrames = 0;
@@ -292,7 +292,7 @@ namespace sw
 
     bool ActionPlatformerCombatSimulation::startMove( int32 comboIndex )
     {
-        return playMove( _pCombo->_moveList[static_cast<size_t>( comboIndex )], comboIndex );
+        return playMove( _pCombo->_moves[static_cast<size_t>( comboIndex )], comboIndex );
     }
 
     bool ActionPlatformerCombatSimulation::playMove( const hashed_string& moveID, int32 comboIndex )
@@ -329,7 +329,7 @@ namespace sw
         { return _pMoves->findCombo( comboID ); } );
         _timeline.serializeState( io, _pMoves );
         io.expect( _bGunEquipped );
-        const int32 comboMoveCount = _pCombo != nullptr ? static_cast<int32>( _pCombo->_moveList.size() ) : 0;
+        const int32 comboMoveCount = _pCombo != nullptr ? static_cast<int32>( _pCombo->_moves.size() ) : 0;
         if ( io.validate( _comboIndex < comboMoveCount ) == false ) // 칸 사이 검사 — 상한은 읽은 콤보가 정한다
             return;
         // 탄의 편과 화면 평면은 여기서 본다.

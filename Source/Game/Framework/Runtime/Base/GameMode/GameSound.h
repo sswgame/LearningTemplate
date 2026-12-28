@@ -95,8 +95,8 @@ namespace sw
         /** @brief 쌓인 소리를 쌓은 순서대로 내고 비웁니다. 게임 스레드(틱 밖이나 틱 뒤 큐)에서만 부릅니다. */
         void playAll();
         /** @brief 내지 않고 버립니다. 복원하거나 걷을 때 씁니다. */
-        void clear() { _entryList.clear(); }
-        bool isEmpty() const { return _entryList.empty(); }
+        void clear() { _entries.clear(); }
+        bool isEmpty() const { return _entries.empty(); }
 
     private:
         /** @brief 소리 하나를 내는 방식입니다. */
@@ -115,6 +115,6 @@ namespace sw
             Type             _type{ Type::Clip };
         };
 
-        vector<Entry> _entryList;
+        vector<Entry> _entries;
     };
 } // namespace sw

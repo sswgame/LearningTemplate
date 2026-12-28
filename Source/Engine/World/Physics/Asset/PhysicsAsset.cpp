@@ -41,12 +41,12 @@ namespace sw
     {
         // 뼈 집합 하나로 겹침 · 쌍 · 부분 뿌리를 본다 — 뼈마다 목록을 훑으면 바디 수의 제곱이다.
         unordered_set<hashed_string> boneSet;
-        for ( size_t bodyIndex = 0; bodyIndex < _bodyList.size(); ++bodyIndex )
+        for ( size_t bodyIndex = 0; bodyIndex < _bodies.size(); ++bodyIndex )
         {
-            const PhysicsAssetBodyDef& body = _bodyList[bodyIndex];
+            const PhysicsAssetBodyDef& body = _bodies[bodyIndex];
             if ( body._bone.empty() )
                 context.addError( "PhysicsAsset.BodyNoBoneName", "body %# has no bone name", bodyIndex );
-            if ( body._shapeList.empty() )
+            if ( body._shapes.empty() )
                 context.addError( "PhysicsAsset.BodyNoShape", "body '%#' has no shape", body._bone.c_str() );
             if ( boneSet.insert( body._bone ).second == false )
                 context.addError( "PhysicsAsset.BoneTwoBodies", "bone '%#' has two bodies", body._bone.c_str() );
@@ -69,7 +69,7 @@ namespace sw
         {
             skeletonBoneSet.insert( boneName );
         }
-        for ( const PhysicsAssetBodyDef& body : _bodyList )
+        for ( const PhysicsAssetBodyDef& body : _bodies )
         {
             if ( skeletonBoneSet.count( body._bone ) == 0 )
             {
@@ -82,7 +82,7 @@ namespace sw
 
     optional<uint32> PhysicsAsset::findBodyIndex( const hashed_string& bone ) const
     {
-        return VectorUtil::findIndexBy<&PhysicsAssetBodyDef::_bone, uint32>( _bodyList, bone );
+        return VectorUtil::findIndexBy<&PhysicsAssetBodyDef::_bone, uint32>( _bodies, bone );
     }
 
     SW_SHARED_ASSET_CACHE( PhysicsAsset, PhysicsAsset, PhysicsAsset::kAssetType.withLoader( AssetTypeLoader::of<PhysicsAsset>( MemoryTag::Physics ) ) );

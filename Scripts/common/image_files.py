@@ -91,11 +91,11 @@ def _decode_filter(category: int, line: bytearray, above: bytearray, channels: i
 
 def write_rgb_png(path: Path, width: int, rows: Iterable[bytes]) -> None:
     """@p rows 는 줄마다 `width * 3` 바이트(RGB)다."""
-    list_row = list(rows)
+    row_list = list(rows)
 
     def chunk(category: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + category + data + struct.pack(">I", zlib.crc32(category + data) & 0xFFFFFFFF)
 
-    header = struct.pack(">IIBBBBB", width, len(list_row), 8, 2, 0, 0, 0)
-    raw = b"".join(b"\x00" + bytes(row) for row in list_row)
+    header = struct.pack(">IIBBBBB", width, len(row_list), 8, 2, 0, 0, 0)
+    raw = b"".join(b"\x00" + bytes(row) for row in row_list)
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))

@@ -261,14 +261,14 @@ namespace sw::editor
         const TileMapData& tileMap = *_pTileMap;
         outState._width            = tileMap._width;
         outState._height           = tileMap._height;
-        outState._cellList.assign( static_cast<size_t>( tileMap._width ) * static_cast<size_t>( tileMap._height ), static_cast<uint8>( RTSMapCellType::Ground ) );
+        outState._cells.assign( static_cast<size_t>( tileMap._width ) * static_cast<size_t>( tileMap._height ), static_cast<uint8>( RTSMapCellType::Ground ) );
         const optional<uint32> cliffLayer = tileMap.findDataLayer( SkirmishMap::kCliffLayer );
         const optional<uint32> waterLayer = tileMap.findDataLayer( SkirmishMap::kWaterLayer );
         for ( int32 y = 0; y < tileMap._height; ++y )
         {
             for ( int32 x = 0; x < tileMap._width; ++x )
             {
-                uint8& cell = outState._cellList[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )];
+                uint8& cell = outState._cells[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )];
                 if ( RTSMapViewModelInternal::isMarked( tileMap, cliffLayer, x, y ) )
                     cell = static_cast<uint8>( RTSMapCellType::Cliff );
                 else if ( RTSMapViewModelInternal::isMarked( tileMap, waterLayer, x, y ) )
@@ -286,7 +286,7 @@ namespace sw::editor
                 {
                     const bool bInside = 0 <= x && x < tileMap._width && 0 <= y && y < tileMap._height;
                     if ( bInside )
-                        outState._cellList[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )] = type;
+                        outState._cells[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )] = type;
                 }
             }
         }

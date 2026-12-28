@@ -1,4 +1,4 @@
-// EXPECT-ERROR: PROPERTY( CustomState ) on 'sw::fixture::CustomStateWithoutSerializerType::_entryList'
+// EXPECT-ERROR: PROPERTY( CustomState ) on 'sw::fixture::CustomStateWithoutSerializerType::_entries'
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -15,6 +15,6 @@ namespace sw::fixture
         PROPERTY( RuntimeState )
         int32 _count{ 0 };
         PROPERTY( CustomState )
-        vector<int32> _entryList{};
+        vector<int32> _entries{};
     };
 } // namespace sw::fixture

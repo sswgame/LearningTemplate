@@ -53,7 +53,7 @@ REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
 STATIC_ASSERT = re.compile(r"\bstatic_assert\s*\(")
 # 형식 별칭(`using ServerTick = NetMessageBodyDesc<0x00, …>;`)은 별칭 이름이 템플릿 인자의 뜻을 말한다.
 TYPE_ALIAS = re.compile(r"^\s*using\s+\w+\s*=")
-# 네임스페이스 범위의 매크로 문장(`SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 10 );` · `SW_GLOBAL_VARIABLE( int32, gv_x, 30, "…" );`)은 선언이다 — 함수 몸통
+# 네임스페이스 범위의 매크로 문장(`SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 10 );` · `SW_GLOBAL_VARIABLE( int32, g_x, 30, "…" );`)은 선언이다 — 함수 몸통
 # 밖이라 실행문일 수 없고 첫 인자들이 이름을 준다. 등록 줄이 이름 · 순서 · 기본값을 한 줄에 적는 표의 행이다. 매크로 목록을 두지 않고 자리로 가른다(매크로를 더해도 고칠 곳이 없다).
 SCOPE_MACRO = re.compile(r"^\s*SW_[A-Z0-9_]+\s*\(")
 NAMESPACE_HEAD = re.compile(r"\b(?:namespace|extern)\b[^;{}()=]*$")   # `extern "C"` 는 문자열이 지워져 `extern` 만 남는다
@@ -162,26 +162,26 @@ def _is_common_float(value: str) -> bool:
 
 def _find_literals(file: SourceFile) -> list[LiteralRow]:
     """파일 하나의 리터럴을 모읍니다. 주석 · 문자열 · 전처리 줄은 보지 않는다."""
-    list_row: list[LiteralRow] = []
+    row_list: list[LiteralRow] = []
     paren_depth = 0                  # 앞 줄까지 열린 괄호 수 — 주석 · 문자열은 file.code 가 지웠다
     held: str | None = None          # 앞 줄이 열어 둔 문장의 장소(`_find_statement_place`)
     held_depth = 0                   # 그 문장이 연 괄호 · 중괄호 수
-    list_scope: list[bool] = []      # 열린 중괄호마다 네임스페이스 것인가 — 모두 참이면 함수 · 클래스 몸통 밖이다
+    scopes: list[bool] = []      # 열린 중괄호마다 네임스페이스 것인가 — 모두 참이면 함수 · 클래스 몸통 밖이다
     previous = ""                    # 바로 앞의 빈 줄 아닌 줄(`namespace sw` 다음 줄의 `{`)
     for index, line in enumerate(file.code.split("\n")):
         in_call = paren_depth > 0 and held is None
         if held is None:
-            held = _find_statement_place(line, paren_depth == 0 and all(list_scope))
+            held = _find_statement_place(line, paren_depth == 0 and all(scopes))
             held_depth = 0
         statement_place = held
         opened = line.count("(") - line.count(")")
         paren_depth = max(0, paren_depth + opened)
         for match in BRACE.finditer(line):
             if match.group() == "}":
-                del list_scope[-1:]
+                del scopes[-1:]
                 continue
             head = STATEMENT_BREAK.split(line[: match.start()])[-1]
-            list_scope.append(NAMESPACE_HEAD.search(head if head.strip() else previous) is not None)
+            scopes.append(NAMESPACE_HEAD.search(head if head.strip() else previous) is not None)
         if line.strip():
             previous = line
         if held is not None:
@@ -193,7 +193,7 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
         place = _classify_place(file.path, line, in_call, statement_place)
 
         def add_row(category: str, value: str, common: bool) -> None:
-            list_row.append(LiteralRow(index + 1, category, value, place, common))
+            row_list.append(LiteralRow(index + 1, category, value, place, common))
 
         for _ in MINUS_ONE.finditer(line):
             add_row("minus-one", "-1", _is_arithmetic_minus_one(file.lines[index]))   # 뜻은 주석까지 본다(`// 무제한`)
@@ -206,7 +206,7 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
         masked = HEX.sub(lambda match: " " * len(match.group(0)), masked)
         for match in INTEGER.finditer(masked):
             add_row("integer", match.group(0), SHIFT_WIDTH.search(masked[: match.start()]) is not None)
-    return list_row
+    return row_list
 
 
 # --- 규칙 ------------------------------------------------------------------------------------------
@@ -233,10 +233,10 @@ class MagicLiteralsRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[list[object]]]) -> list[str]:
         """리터럴마다 한 줄이다. 허용 수가 없어 하나도 통과하지 못한다."""
         return [f"{path}:{line}: [{category}] {value} — {MAGIC_LITERAL_ADVICE}"
-                for path in scope.list_file if self.selects(path) for line, category, value in found.get(path, ())]
+                for path in scope.file_list if self.selects(path) for line, category, value in found.get(path, ())]
 
     def self_check(self) -> None:
-        arr_case: tuple[tuple[str, bool], ...] = (
+        cases: tuple[tuple[str, bool], ...] = (
             ("static constexpr int32 kNoTeam = -1;", False),
             ("int32 _stock{ -1 }; // 무제한", False),
             ("int64 _priceOverride = -1;", False),
@@ -249,10 +249,10 @@ class MagicLiteralsRule(LintRule):
             ("pushEvent( Type::Sidestep, player, -1 );", False),
             ("foo( a, -1 );", False),
         )
-        for line, expected in arr_case:
+        for line, expected in cases:
             assert _is_arithmetic_minus_one(line) == expected, f"'{line}' -> arithmetic should be {expected}"
-        list_row = _find_literals(SourceFile("Source/Sample.cpp", "int32 last = size - 1;\nint32 none = -1; // -1 in a comment\nfloat32 half = 0.5f;\nuint32 mask = 0xFF;\n"))
-        assert [row.category for row in list_row] == ["minus-one", "float", "hex"], "subtraction and comments are not literals"
+        row_list = _find_literals(SourceFile("Source/Sample.cpp", "int32 last = size - 1;\nint32 none = -1; // -1 in a comment\nfloat32 half = 0.5f;\nuint32 mask = 0xFF;\n"))
+        assert [row.category for row in row_list] == ["minus-one", "float", "hex"], "subtraction and comments are not literals"
         assert _classify_place("Test/Unit/Engine/Foo/TestFoo.cpp", "x = 42;") == "test", "tests are their own place"
         assert _classify_place("Source/Game/Kits/Admin/Editor/AdminToolSelfTests.cpp", "x = 42;") == "test", "an editor self test is a test wherever it lives"
         assert _classify_place("Source/Game/Kits/Admin/Editor/AdminToolPanel.cpp", "x = 42;") == "code", "only the self-test file name is a test"
@@ -305,7 +305,7 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("static_assert( kSlotA == kSlot0 + 10 &&\n               kSlotB == kSlot0 + 11,\n               \"text\" );\nx = 11;") == ["11"], "a wrapped static_assert ends at its parenthesis"
         assert counted_values("using ServerTick = NetMessageBodyDesc<0x0E, NetChannelType::Unreliable, Body>;") == [], "a type alias names its template arguments"
         assert counted_values("namespace sw\n{\n    namespace\n    {\n        SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 9500 );\n    }\n}") == [], "a namespace-scope macro statement is a registration"
-        assert counted_values("SW_GLOBAL_VARIABLE_RANGE( int32, gv_holdFrames, 120,\n                          \"text\", 0, 100 );\nvoid f()\n{\n    g( 120 );\n}") == ["120"], \
+        assert counted_values("SW_GLOBAL_VARIABLE_RANGE( int32, g_holdFrames, 120,\n                          \"text\", 0, 100 );\nvoid f()\n{\n    g( 120 );\n}") == ["120"], \
             "a global variable macro names its default, and the registration ends at its parenthesis"
         assert counted_values("namespace sw\n{\n    void f()\n    {\n        SW_ASSERT( count < 16 );\n    }\n    SW_EDITOR_POPUP( A, 300 );\n}") == ["16"], \
             "a macro call in a function body is code, and the scope closes with the body"
@@ -376,9 +376,9 @@ class DevMacrosRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[str]:
         """늘면 옮기기를, 줄면 기준선 낮추기를 요구한다. 저장소 전체일 때는 고르지 않는 파일(지웠거나 Dev 로 옮긴 파일)의 기준선 줄도 낸다."""
         baseline = Baseline.load(self.root, self.id)
-        list_path = [path for path in scope.list_file if self.selects(path)]
-        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), DEV_MACRO_TYPES, lambda _: DEV_MACRO_GROWN_ADVICE, self.id) if list_path else []
-        return list_problem + (baseline.list_missing(set(list_path)) if scope.whole_repo else [])
+        path_list = [path for path in scope.file_list if self.selects(path)]
+        problem_list = baseline.compare(found, path_list, read_staged_renames(self.root, scope), DEV_MACRO_TYPES, lambda _: DEV_MACRO_GROWN_ADVICE, self.id) if path_list else []
+        return problem_list + (baseline.list_missing(set(path_list)) if scope.whole_repo else [])
 
     def self_check(self) -> None:
         tables = {"_devModuleRoots": ["Dev/Tools/", "Dev/Game/"], "_devFolderAllowed": ["Engine/World/Scene/Dev/", "Game/Samples/"],

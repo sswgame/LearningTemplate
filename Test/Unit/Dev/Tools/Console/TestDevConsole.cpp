@@ -107,17 +107,17 @@ SW_TEST_CASE( DevConsoleTest, SecretVariableStaysOutOfHistoryAndOutput )
     GlobalVariableManager variables;
     GlobalSecret          token;
     GlobalString          label;
-    SW_REQUIRE_TRUE( variables.registerVariable( "gv_testToken", token, string{}, "test" ) );
-    SW_REQUIRE_TRUE( variables.registerVariable( "gv_testLabel", label, string{}, "test" ) );
+    SW_REQUIRE_TRUE( variables.registerVariable( "g_testToken", token, string{}, "test" ) );
+    SW_REQUIRE_TRUE( variables.registerVariable( "g_testLabel", label, string{}, "test" ) );
     DevConsole console( &variables );
-    SW_EXPECT_TRUE( console.submit( "gv_testToken hunter2" ) == DevConsoleResult::Ok );
+    SW_EXPECT_TRUE( console.submit( "g_testToken hunter2" ) == DevConsoleResult::Ok );
     SW_EXPECT_EQUAL( string_view( "hunter2" ), token.reveal().view() );
-    SW_EXPECT_TRUE( console.submit( "set gv_testToken \"hunter2 more\"" ) == DevConsoleResult::Ok );
+    SW_EXPECT_TRUE( console.submit( "set g_testToken \"hunter2 more\"" ) == DevConsoleResult::Ok );
     SW_EXPECT_EQUAL( string_view( "hunter2 more" ), token.reveal().view() );
-    SW_EXPECT_TRUE( console.submit( "get gv_testToken" ) == DevConsoleResult::Ok );
-    SW_EXPECT_TRUE( console.submit( "gv_testLabel visible" ) == DevConsoleResult::Ok );
+    SW_EXPECT_TRUE( console.submit( "get g_testToken" ) == DevConsoleResult::Ok );
+    SW_EXPECT_TRUE( console.submit( "g_testLabel visible" ) == DevConsoleResult::Ok );
 
-    const string histories[] = { string( "gv_testToken ***" ), string( "set gv_testToken ***" ), string( "get gv_testToken" ), string( "gv_testLabel visible" ) };
+    const string histories[] = { string( "g_testToken ***" ), string( "set g_testToken ***" ), string( "get g_testToken" ), string( "g_testLabel visible" ) };
     SW_REQUIRE_EQUAL( size_t{ SW_COUNT_OF( histories ) }, console.getHistory().size() );
     for ( size_t lineIndex = 0; lineIndex < SW_COUNT_OF( histories ); ++lineIndex )
     {

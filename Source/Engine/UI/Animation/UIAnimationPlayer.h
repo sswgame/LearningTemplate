@@ -27,7 +27,7 @@ namespace sw
      *          (반복이면 한 바퀴에 한 번) 화면의 `dispatchCommand` 로 보낸다. 트랙의 곡선 위 사건(`UIAnimationCurveEvent`)은 값이 임계값을 지날 때 같은 길로 보낸다.
      *          트리가 화면에 없으면 이벤트는 버린다.
      *
-     *          `gv_uiReduceMotion`(사용자 설정 `accessibility.reduceMotion`)이 켜져 있으면 애니메이션과 트윈의 길이는 0 이다. 끝 값을 바로 쓰고 이벤트를 모두 보낸다.
+     *          `g_uiReduceMotion`(사용자 설정 `accessibility.reduceMotion`)이 켜져 있으면 애니메이션과 트윈의 길이는 0 이다. 끝 값을 바로 쓰고 이벤트를 모두 보낸다.
      *          시간은 게임 시간 배율과 무관한 실제 프레임 시간이다(정지 메뉴도 움직인다). 게임 스레드에서만 쓴다.
      */
     class SW_API UIAnimationPlayer
@@ -88,7 +88,7 @@ namespace sw
         struct ResolvedTrack
         {
             UIAnimatedProperty      _property{};
-            vector<UIAnimatedValue> _valueList{}; ///< 키마다의 값입니다(트랙 키와 같은 순서).
+            vector<UIAnimatedValue> _values{}; ///< 키마다의 값입니다(트랙 키와 같은 순서).
             const UIAnimationTrack* _pTrack{ nullptr };
             WidgetID                _widget{ kInvalidWidgetID };
         };

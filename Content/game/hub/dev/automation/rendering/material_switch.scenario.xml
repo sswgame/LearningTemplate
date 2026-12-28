@@ -9,7 +9,7 @@
   실행: ctest -R Scenario.game.hub
 -->
 <Scenario name="game.rendering.material_switch" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:88b0a19ea6a86e1e6b6720b63bc4df0b"/>
+	<Launch variable="g_firstScene" value="guid:88b0a19ea6a86e1e6b6720b63bc4df0b"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="materialswitch_on.ppm"/>
 	<DevCommand line="matfind keyword MATERIAL_SURFACE_MODEL_TOON guid:79b3c3894614cf93ad65e9c8600b588f"/> <!-- 태그 색인(MaterialTagIndex) — 읽지 않은 머티리얼도 드는 질의에 툰 구가 든다 -->

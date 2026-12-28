@@ -97,7 +97,7 @@ namespace sw
     Gimmick::Gimmick()
         : _nodes{}
         , _inputWires{}
-        , _paramList{}
+        , _params{}
         , _floatStates{}
         , _intStates{}
         , _orders{}
@@ -113,7 +113,7 @@ namespace sw
     {
         _nodes.clear();
         _inputWires.clear();
-        _paramList.clear();
+        _params.clear();
         _floatStates.clear();
         _intStates.clear();
         _orders.clear();
@@ -202,12 +202,12 @@ namespace sw
                 continue;
             }
             const GimmickNodeType& type = *node._pType;
-            for ( const GimmickParamDef& param : nodeDef._paramList )
+            for ( const GimmickParamDef& param : nodeDef._params )
             {
                 if ( type.findParam( param._name ).has_value() == false )
                 {
                     vector<hashed_string> paramNames;
-                    for ( const GimmickParamInfo& paramInfo : type._paramList )
+                    for ( const GimmickParamInfo& paramInfo : type._params )
                     {
                         paramNames.push_back( paramInfo._name );
                     }
@@ -218,8 +218,8 @@ namespace sw
                     Internal::addError( context, nodeDef._id, message.view() );
                 }
             }
-            node._paramStart = static_cast<uint32>( _paramList.size() );
-            for ( const GimmickParamInfo& paramInfo : type._paramList )
+            node._paramStart = static_cast<uint32>( _params.size() );
+            for ( const GimmickParamInfo& paramInfo : type._params )
             {
                 const string*     pText = nodeDef.findParam( paramInfo._name );
                 GimmickParamValue value;
@@ -231,7 +231,7 @@ namespace sw
                     message.appendFormat( "%#: parameter '%#' is %#: '%#'", def.describeNode( nodeDef ), paramInfo._name.c_str(), pReason, text );
                     Internal::addError( context, nodeDef._id, message.view() );
                 }
-                _paramList.push_back( value );
+                _params.push_back( value );
             }
             node._floatStart = static_cast<uint32>( _floatStates.size() );
             node._intStart   = static_cast<uint32>( _intStates.size() );
@@ -380,7 +380,7 @@ namespace sw
     GimmickNodeContext Gimmick::makeContext( NodeInstance& node )
     {
         GimmickNodeContext context;
-        context._pParam             = _paramList.data() + node._paramStart;
+        context._pParam             = _params.data() + node._paramStart;
         context._pFloatState        = _floatStates.data() + node._floatStart;
         context._pIntState          = _intStates.data() + node._intStart;
         context._triggerValue       = node._triggerValue;
@@ -548,33 +548,33 @@ namespace sw
 
     float32 Gimmick::getParamNumber( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _paramList.size() );
-        return _paramList[slot._index]._vector._x;
+        SW_ASSERT( slot._index < _params.size() );
+        return _params[slot._index]._vector._x;
     }
 
     float3 Gimmick::getParamVector( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _paramList.size() );
-        const float4& value = _paramList[slot._index]._vector;
+        SW_ASSERT( slot._index < _params.size() );
+        const float4& value = _params[slot._index]._vector;
         return float3{ value._x, value._y, value._z };
     }
 
     const string& Gimmick::getParamText( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _paramList.size() );
-        return _paramList[slot._index]._text;
+        SW_ASSERT( slot._index < _params.size() );
+        return _params[slot._index]._text;
     }
 
     const FlagName& Gimmick::getParamFlag( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _paramList.size() );
-        return _paramList[slot._index]._flag;
+        SW_ASSERT( slot._index < _params.size() );
+        return _params[slot._index]._flag;
     }
 
     const AssetID& Gimmick::getParamAsset( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _paramList.size() );
-        return _paramList[slot._index]._asset;
+        SW_ASSERT( slot._index < _params.size() );
+        return _params[slot._index]._asset;
     }
 
     void Gimmick::saveState( GimmickState& outState ) const

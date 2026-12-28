@@ -28,7 +28,7 @@ SW_TEST_CASE( MeshVertexCheckTest, FindsTheVertexWhoseNormalWasLost )
     vector<MeshVertex> vertices( kVertexCount );
     for ( MeshVertex& vertex : vertices )
     {
-        vertex._normalArray[1] = 1.0f;
+        vertex._normals[1] = 1.0f;
     }
     vector<uint8> expectedList( RHIMeshVertexStreams::computeBufferBytes( MeshVertexFormat::Packed, kVertexCount ) );
     RHIMeshVertexStreams::write( MeshVertexFormat::Packed, vertices.data(), kVertexCount, 0, kVertexCount, expectedList.data() );

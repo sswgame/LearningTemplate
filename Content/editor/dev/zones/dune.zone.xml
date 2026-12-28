@@ -7,29 +7,29 @@
 	<_modules>
 		<ZoneBehaviorDef _name="sink" _condition="zoneDepth01 &lt; 0.5" />
 		<ZoneBehaviorDef _name="pull" _type="PhysicsField" _condition="zoneDepth01 &gt;= 0.5">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="direction" _value="ToCenter" />
 				<ZoneParamDef _name="strength" _value="8 * zoneDepth01" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="dragged" _type="Action" _condition="zoneDepth01 &gt;= 0.5">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Became" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_Dragged); flag.add(flag=sandWarnings)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="freed" _type="Action" _condition="zoneDepth01 &gt;= 0.5">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Lost" />
 				<ZoneParamDef _name="do" _value="ability.removeEffect(effect=GE_Dragged)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="swallow" _type="Action" _condition="distanceToCenter &lt; 0.75">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Became" />
 				<ZoneParamDef _name="delay" _value="2" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_Engulfed); health.kill(ignoreInvulnerable=true)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

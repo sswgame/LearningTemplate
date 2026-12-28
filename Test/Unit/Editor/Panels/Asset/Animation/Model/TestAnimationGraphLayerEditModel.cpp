@@ -73,12 +73,12 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, AddEntryToEmptyMaskStartsWithThe
     const hashed_string  rootBone( "pelvis" );
     AnimationBoneMaskDef mask;
     AnimationGraphLayerEditModel::addMaskEntry( mask, rootBone );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, mask._entryList.size() );
-    SW_EXPECT_TRUE( mask._entryList[0]._bone == rootBone );
-    mask._entryList[0]._weight = 0.25f;
+    SW_REQUIRE_EQUAL( size_t{ 1 }, mask._entries.size() );
+    SW_EXPECT_TRUE( mask._entries[0]._bone == rootBone );
+    mask._entries[0]._weight = 0.25f;
     AnimationGraphLayerEditModel::addMaskEntry( mask, rootBone );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, mask._entryList.size() );
-    SW_EXPECT_NEAR( 0.25f, mask._entryList[1]._weight, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, mask._entries.size() );
+    SW_EXPECT_NEAR( 0.25f, mask._entries[1]._weight, 1e-6f );
 }
 
 // 스켈레톤 · 클립 상태가 없어도 이름은 비지 않는다. 빈 이름이면 저장 · 되돌리기 글이 읽히지 않는다.
@@ -87,8 +87,8 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, NewItemsWithoutASourceStillHaveN
     AnimationGraphAsset graph;
     (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
     (void)AnimationGraphLayerEditModel::addLayer( graph );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._boneMasks[0]._entryList.size() );
-    SW_EXPECT_FALSE( graph._boneMasks[0]._entryList[0]._bone.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._boneMasks[0]._entries.size() );
+    SW_EXPECT_FALSE( graph._boneMasks[0]._entries[0]._bone.empty() );
     SW_EXPECT_FALSE( graph._layers[0]._clipName.empty() );
 }
 

@@ -27,8 +27,8 @@ namespace sw
             [[nodiscard]] static bool installAEAD( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetDirectionKeys& sendKeys, const NetDirectionKeys& receiveKeys,
                                                    NetSlotSecurity& inoutSecurity )
             {
-                inoutSecurity._sendAEAD      = provider.createAEAD( algorithm, sendKeys._keyArray );
-                inoutSecurity._receive._aead = provider.createAEAD( algorithm, receiveKeys._keyArray );
+                inoutSecurity._sendAEAD      = provider.createAEAD( algorithm, sendKeys._keys );
+                inoutSecurity._receive._aead = provider.createAEAD( algorithm, receiveKeys._keys );
                 Memory::copy( inoutSecurity._receive._ivs, receiveKeys._ivs, sizeof( inoutSecurity._receive._ivs ) );
                 return inoutSecurity._sendAEAD != nullptr && inoutSecurity._receive._aead != nullptr;
             }
@@ -307,11 +307,11 @@ namespace sw
         if ( bDerived == false )
             return false;
         const uint8* pCursor = blocks;
-        Memory::copy( outKeys._clientToServer._keyArray, pCursor, NetSecurityConstant::kAEADKeySize );
+        Memory::copy( outKeys._clientToServer._keys, pCursor, NetSecurityConstant::kAEADKeySize );
         pCursor += NetSecurityConstant::kAEADKeySize;
         Memory::copy( outKeys._clientToServer._ivs, pCursor, NetSecurityConstant::kAEADNonceSize );
         pCursor += NetSecurityConstant::kAEADNonceSize;
-        Memory::copy( outKeys._serverToClient._keyArray, pCursor, NetSecurityConstant::kAEADKeySize );
+        Memory::copy( outKeys._serverToClient._keys, pCursor, NetSecurityConstant::kAEADKeySize );
         pCursor += NetSecurityConstant::kAEADKeySize;
         Memory::copy( outKeys._serverToClient._ivs, pCursor, NetSecurityConstant::kAEADNonceSize );
         Memory::secureZero( blocks, sizeof( blocks ) );

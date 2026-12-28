@@ -27,7 +27,7 @@ namespace sw::editor
             /** @brief 퀘스트에서 id 가 @p id 인 단계의 번호입니다. 없으면 비어 있습니다. */
             static optional<uint32> findStageIndex( const QuestRow& quest, string_view id )
             {
-                return VectorUtil::findIndexIf<uint32>( quest._stageList, [id]( const QuestStageRow& stage )
+                return VectorUtil::findIndexIf<uint32>( quest._stages, [id]( const QuestStageRow& stage )
                 { return string_view( stage._id ) == id; } );
             }
 
@@ -39,7 +39,7 @@ namespace sw::editor
                 {
                     if ( next.has_value() == false || VectorUtil::contains( removedList, *next ) == false )
                         return next;
-                    next = quest._stageList[*next]._next;
+                    next = quest._stages[*next]._next;
                 }
                 return nullopt;
             }
@@ -47,9 +47,9 @@ namespace sw::editor
             /** @brief @p excludedList 를 뺀 단계 가운데 재도전 표시가 있으면 true 입니다. 없으면 퀘스트의 `retry="Checkpoint"` 도 있을 수 없다(로더의 규칙). */
             static bool hasCheckpointExcept( const QuestRow& quest, const vector<uint32>& excludedList )
             {
-                for ( uint32 stage = 0; stage < static_cast<uint32>( quest._stageList.size() ); ++stage )
+                for ( uint32 stage = 0; stage < static_cast<uint32>( quest._stages.size() ); ++stage )
                 {
-                    if ( quest._stageList[stage]._bCheckpoint && VectorUtil::contains( excludedList, stage ) == false )
+                    if ( quest._stages[stage]._bCheckpoint && VectorUtil::contains( excludedList, stage ) == false )
                         return true;
                 }
                 return false;
@@ -118,10 +118,10 @@ namespace sw::editor
                 {
                     row._objectives.push_back( Internal::makeObjectiveText( objective ) );
                 }
-                quest._stageList.push_back( std::move( row ) );
+                quest._stages.push_back( std::move( row ) );
             }
             // 흐름은 뒤에 적힌 단계도 가리킨다 — 단계를 다 모은 뒤 번호로 푼다
-            for ( QuestStageRow& row : quest._stageList )
+            for ( QuestStageRow& row : quest._stages )
             {
                 row._next = Internal::findStageIndex( quest, parsed.getElement( row._element ).getAttributeValue( stageNextName ) );
                 collectChildren( row._element, Internal::kBranchElement, branchElements );
@@ -142,23 +142,23 @@ namespace sw::editor
 
     void QuestFlowEditModel::computeDepth( QuestRow& quest )
     {
-        if ( quest._stageList.empty() )
+        if ( quest._stages.empty() )
             return;
         // 흐름은 앞 단계로 되돌아갈 수 있다(순환) — 가까운 단계부터 넓혀 처음 닿은 걸음 수만 적는다. 퀘스트는 첫 단계에서 시작한다.
         vector<uint32> openList{ 0 };
-        quest._stageList[0]._bReachable = true;
-        const auto open                 = [&quest, &openList]( const optional<uint32>& next, int32 depth )
+        quest._stages[0]._bReachable = true;
+        const auto open              = [&quest, &openList]( const optional<uint32>& next, int32 depth )
         {
-            if ( next.has_value() == false || quest._stageList[*next]._bReachable )
+            if ( next.has_value() == false || quest._stages[*next]._bReachable )
                 return;
-            quest._stageList[*next]._bReachable = true;
-            quest._stageList[*next]._depth      = depth;
+            quest._stages[*next]._bReachable = true;
+            quest._stages[*next]._depth      = depth;
             openList.push_back( *next );
         };
         // NOLINTNEXTLINE(modernize-loop-convert): 도는 동안 `open` 이 openList 뒤에 붙인다(너비 우선 큐) — 범위 for 는 반복자가 무효가 된다
         for ( size_t index = 0; index < openList.size(); ++index )
         {
-            const QuestStageRow& stage = quest._stageList[openList[index]];
+            const QuestStageRow& stage = quest._stages[openList[index]];
             open( stage._next, stage._depth + 1 );
             for ( const QuestBranchRow& branch : stage._branches )
             {
@@ -169,8 +169,8 @@ namespace sw::editor
 
     const QuestStageRow* QuestFlowEditModel::findStage( uint32 quest, uint32 stage ) const
     {
-        const bool bKnown = quest < _quests.size() && stage < _quests[quest]._stageList.size();
-        return bKnown ? &_quests[quest]._stageList[stage] : nullptr;
+        const bool bKnown = quest < _quests.size() && stage < _quests[quest]._stages.size();
+        return bKnown ? &_quests[quest]._stages[stage] : nullptr;
     }
 
     optional<uint32> QuestFlowEditModel::addStage( uint32 quest )
@@ -180,7 +180,7 @@ namespace sw::editor
             return nullopt;
         const QuestRow&                        row = _quests[quest];
         fixed_string<constant::buffer::kMax32> id;
-        for ( size_t number = row._stageList.size() + 1;; ++number )
+        for ( size_t number = row._stages.size() + 1;; ++number )
         {
             formatstring( id, "stage%#", number );
             if ( Internal::findStageIndex( row, id.c_str() ).has_value() == false )
@@ -212,7 +212,7 @@ namespace sw::editor
         vector<CatalogElementAttribute> attributes;
         const string                    stageNextName  = XMLFields::getFieldAttributeName( &QuestStep::_nextStage );
         const string                    branchNextName = XMLFields::getFieldAttributeName( &QuestBranch::_nextStage );
-        for ( uint32 other = 0; other < static_cast<uint32>( row._stageList.size() ); ++other )
+        for ( uint32 other = 0; other < static_cast<uint32>( row._stages.size() ); ++other )
         {
             if ( VectorUtil::contains( stages, other ) )
                 continue;
@@ -222,9 +222,9 @@ namespace sw::editor
                 const optional<uint32> joined = Internal::findRemainingNext( row, stages, removed );
                 if ( joined.has_value() == false || *joined == other )
                     return nullopt;
-                return row._stageList[*joined]._id;
+                return row._stages[*joined]._id;
             };
-            const QuestStageRow& left = row._stageList[other];
+            const QuestStageRow& left = row._stages[other];
             if ( left._next.has_value() && VectorUtil::contains( stages, *left._next ) )
                 attributes.push_back( CatalogElementAttribute{ left._element, stageNextName, findJoinedID( *left._next ) } );
             for ( const QuestBranchRow& branch : left._branches )

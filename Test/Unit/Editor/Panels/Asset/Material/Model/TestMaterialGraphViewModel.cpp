@@ -49,12 +49,12 @@ SW_TEST_CASE( MaterialGraphViewModelTest, ConnectReplacesLinkAndRejectsCycle )
 
     SW_EXPECT_TRUE( model.connectPins( outFirst, inSecondA ) );
     SW_EXPECT_FALSE( model.connectPins( outSecond, inFirstA ) ); // 1 → 2 → 1
-    SW_EXPECT_TRUE( model.getGraph()._nodes[0]._linkList.empty() );
+    SW_EXPECT_TRUE( model.getGraph()._nodes[0]._links.empty() );
 
     SW_EXPECT_TRUE( model.connectPins( outFirst, inOutput ) );
     SW_EXPECT_TRUE( model.connectPins( outSecond, inOutput ) );
-    SW_REQUIRE_TRUE( model.getGraph()._nodes[2]._linkList.size() == 1 );
-    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._nodes[2]._linkList[0]._fromNode );
+    SW_REQUIRE_TRUE( model.getGraph()._nodes[2]._links.size() == 1 );
+    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._nodes[2]._links[0]._fromNode );
 }
 
 /** @brief [MaterialGraphViewModelTest] 노드를 지우면 그 노드를 읽던 링크도 사라진다 */
@@ -65,7 +65,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RemoveNodeDropsLinksReadingIt )
     SW_EXPECT_TRUE( model.connectPins( model.makeOutputPinID( 0, 0 ), model.makeInputPinID( 2, 0 ) ) );
     model.removeNodes( { model.makeNodeID( 0 ) } );
     SW_REQUIRE_TRUE( model.getGraph()._nodes.size() == 2 );
-    SW_EXPECT_TRUE( model.getGraph()._nodes[1]._linkList.empty() );
+    SW_EXPECT_TRUE( model.getGraph()._nodes[1]._links.empty() );
 }
 
 /** @brief [MaterialGraphViewModelTest] 캔버스 링크 표는 잇기 · 끊기 · 노드 지우기를 따라간다 */

@@ -31,7 +31,7 @@ namespace sw
 
     /**
      * @class GameTimeScaleSubsystem
-     * @brief 게임 시간 배율입니다. 값은 전역 변수 `gv_timeScale` 하나에 있습니다(에디터 툴바 · 전역 변수 패널 · 콘솔 `timescale` 이 같은 값을 씁니다).
+     * @brief 게임 시간 배율입니다. 값은 전역 변수 `g_timeScale` 하나에 있습니다(에디터 툴바 · 전역 변수 패널 · 콘솔 `timescale` 이 같은 값을 씁니다).
      * @details 0 이면 게임 시간이 멈춥니다(에디터 UI 와 에디터 카메라는 자기 시간으로 계속 돕니다). `set` 은 범위 밖을 `kMinScale` · `kMaxScale` 로 자르고, 콘솔 · 명령줄의 전역 변수 쓰기는 범위 밖을 거절합니다(`SW_GLOBAL_VARIABLE_RANGE`).
      *          정지 요청 수와 이번 프레임의 실제 경과는 이 서비스(서비스 범위 — `engine::` · `game::` · `editor::getSubsystem<GameTimeScaleSubsystem>()`)가 든다(정적 칸이 아니다).
      */
@@ -54,7 +54,7 @@ namespace sw
         void set( float32 scale );
         /**
          * @brief 게임 시간을 멈추는 요청을 하나 겁니다. 돌려준 구독이 요청의 주인이며, 풀리거나 사라지면 요청도 풀립니다. 요청은 쌓이고, 하나라도 있으면 멈춥니다.
-         * @details `gv_timeScale` 은 바꾸지 않습니다(에디터 · 콘솔이 정한 배율이 남는다). 걸기와 풀기를 따로 부르게 두면 건 쪽이 사라지는 길마다 풀기를 되풀이해 적어야 하고, 하나를 빠뜨리면 게임이 영영 멈춘다.
+         * @details `g_timeScale` 은 바꾸지 않습니다(에디터 · 콘솔이 정한 배율이 남는다). 걸기와 풀기를 따로 부르게 두면 건 쪽이 사라지는 길마다 풀기를 되풀이해 적어야 하고, 하나를 빠뜨리면 게임이 영영 멈춘다.
          */
         [[nodiscard]] Subscription addPauseRequest( GamePauseReason reason );
         /**

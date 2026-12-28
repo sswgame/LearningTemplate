@@ -35,29 +35,29 @@ function computeIndentLevel(lineText, tabSize) {
 function collectIndentRanges(text, tabSize) {
     if (!Number.isInteger(tabSize) || tabSize <= 0)
         throw new Error('collectIndentRanges: tabSize must be a positive integer');
-    const listLine = text.split('\n');
-    const lineCount = listLine.length;
-    const listRange = [];
+    const lineList = text.split('\n');
+    const lineCount = lineList.length;
+    const rangeList = [];
     // 아래에서 위로 훑는다. 줄 번호는 VS Code 와 같게 1 부터 세고 낼 때 0 부터로 바꾼다.
-    const listRegion = [{ indent: -1, endAbove: lineCount + 1, line: lineCount + 1 }];
+    const regions = [{ indent: -1, endAbove: lineCount + 1, line: lineCount + 1 }];
     for (let line = lineCount; line > 0; --line) {
-        const lineText = listLine[line - 1];
+        const lineText = lineList[line - 1];
         const indent = computeIndentLevel(lineText, tabSize);
-        let previous = listRegion[listRegion.length - 1];
+        let previous = regions[regions.length - 1];
         if (indent === -1)
             continue;
         if (kRegionEndPattern.test(lineText)) {
-            listRegion.push({ indent: kMarkerIndent, endAbove: line, line });
+            regions.push({ indent: kMarkerIndent, endAbove: line, line });
             continue;
         }
         if (kRegionStartPattern.test(lineText)) {
-            let markerIndex = listRegion.length - 1;
-            while (markerIndex > 0 && listRegion[markerIndex].indent !== kMarkerIndent)
+            let markerIndex = regions.length - 1;
+            while (markerIndex > 0 && regions[markerIndex].indent !== kMarkerIndent)
                 --markerIndex;
             if (markerIndex > 0) {
-                listRegion.length = markerIndex + 1;
-                previous = listRegion[markerIndex];
-                listRange.push({ start: line - 1, end: previous.line - 1 });
+                regions.length = markerIndex + 1;
+                previous = regions[markerIndex];
+                rangeList.push({ start: line - 1, end: previous.line - 1 });
                 previous.line = line;
                 previous.indent = indent;
                 previous.endAbove = line;
@@ -66,19 +66,19 @@ function collectIndentRanges(text, tabSize) {
         }
         if (previous.indent > indent) {
             do {
-                listRegion.pop();
-                previous = listRegion[listRegion.length - 1];
+                regions.pop();
+                previous = regions[regions.length - 1];
             } while (previous.indent > indent);
             const endLine = previous.endAbove - 1;
             if (endLine - line >= 1)
-                listRange.push({ start: line - 1, end: endLine - 1 });
+                rangeList.push({ start: line - 1, end: endLine - 1 });
         }
         if (previous.indent === indent)
             previous.endAbove = line;
         else
-            listRegion.push({ indent, endAbove: line, line });
+            regions.push({ indent, endAbove: line, line });
     }
-    return listRange.reverse();
+    return rangeList.reverse();
 }
 
 module.exports = {

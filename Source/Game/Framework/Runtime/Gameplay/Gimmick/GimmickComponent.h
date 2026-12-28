@@ -270,7 +270,7 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )
-        vector<const GimmickSceneBinding*> _bindingList; ///< 노드마다 바인딩 줄(`resolveNodeBindings`). 씬에서 할 일이 없는 종류 · 묶지 못한 노드는 nullptr
+        vector<const GimmickSceneBinding*> _bindings; ///< 노드마다 바인딩 줄(`resolveNodeBindings`). 씬에서 할 일이 없는 종류 · 묶지 못한 노드는 nullptr
         PROPERTY( Transient )
         vector<BoundParams> _boundParams; ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
         PROPERTY( Transient )

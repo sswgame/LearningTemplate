@@ -305,10 +305,10 @@ namespace sw
                 {
                     // 상대가 올린 개체를 내 것처럼 올려 본다 — 서버가 소유를 보고 거절해야 한다
                     const TradeSide* const pPeer = findTradeSide( *pSession, false );
-                    if ( pPeer == nullptr || pPeer->_itemList.empty() )
+                    if ( pPeer == nullptr || pPeer->_items.empty() )
                         return DevCommandFailure::make( "hub.online.trade: the other player offers no equipment" );
                     (void)trade.setOffer( tradeID, vector<LedgerAssetAmount>{
-                                                       LedgerAssetAmount{ pPeer->_itemList.front()._assetID, 1 }
+                                                       LedgerAssetAmount{ pPeer->_items.front()._assetID, 1 }
                     } );
                 }
                 else if ( bGoldShape && DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, MathUtil::kMaxInt32, amount ) )
@@ -498,7 +498,7 @@ namespace sw
                 if ( pSession == nullptr )
                     return false;
                 const TradeSide* const pSide = findTradeSide( *pSession, bOwnSide );
-                setItemText( pSide != nullptr && pSide->_itemList.empty() == false ? &pSide->_itemList.front() : nullptr, outValue );
+                setItemText( pSide != nullptr && pSide->_items.empty() == false ? &pSide->_items.front() : nullptr, outValue );
                 return true;
             }
 

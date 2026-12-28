@@ -30,17 +30,17 @@ namespace sw
 
     void MaterialParameterCollectionDef::validate( ValidationContext& context ) const
     {
-        for ( size_t index = 0; index < _parameterList.size(); ++index )
+        for ( size_t index = 0; index < _parameters.size(); ++index )
         {
-            bool bBadName = _parameterList[index]._name.empty();
+            bool bBadName = _parameters[index]._name.empty();
             for ( size_t otherIndex = 0; otherIndex < index; ++otherIndex )
             {
-                bBadName = bBadName || _parameterList[otherIndex]._name == _parameterList[index]._name;
-                if ( _parameterList[index]._global != MaterialGlobalSlot::None && _parameterList[otherIndex]._global == _parameterList[index]._global )
-                    context.addError( "MaterialParameterCollection.GlobalRepeated", "'%#' and '%#' feed the same shader global", _parameterList[otherIndex]._name, _parameterList[index]._name );
+                bBadName = bBadName || _parameters[otherIndex]._name == _parameters[index]._name;
+                if ( _parameters[index]._global != MaterialGlobalSlot::None && _parameters[otherIndex]._global == _parameters[index]._global )
+                    context.addError( "MaterialParameterCollection.GlobalRepeated", "'%#' and '%#' feed the same shader global", _parameters[otherIndex]._name, _parameters[index]._name );
             }
             if ( bBadName )
-                context.addError( "MaterialParameterCollection.BadName", "parameter %# has an empty or repeated name '%#'", index, _parameterList[index]._name );
+                context.addError( "MaterialParameterCollection.BadName", "parameter %# has an empty or repeated name '%#'", index, _parameters[index]._name );
         }
     }
 
@@ -50,7 +50,7 @@ namespace sw
     }
 
     MaterialParameterCollection::MaterialParameterCollection( const MaterialParameterCollectionDef& desc )
-        : _entryList{}
+        : _entries{}
         , _generation{ 1u }
     {
         assignEntries( desc );
@@ -58,11 +58,11 @@ namespace sw
 
     void MaterialParameterCollection::assignEntries( const MaterialParameterCollectionDef& desc )
     {
-        _entryList.clear();
-        _entryList.reserve( desc._parameterList.size() );
-        for ( const MaterialParameterCollectionEntryDef& parameter : desc._parameterList )
+        _entries.clear();
+        _entries.reserve( desc._parameters.size() );
+        for ( const MaterialParameterCollectionEntryDef& parameter : desc._parameters )
         {
-            _entryList.push_back( Entry{ hashed_string( string_view( parameter._name ) ), parameter._value, parameter._value, parameter._global } );
+            _entries.push_back( Entry{ hashed_string( string_view( parameter._name ) ), parameter._value, parameter._value, parameter._global } );
         }
     }
 
@@ -94,7 +94,7 @@ namespace sw
     {
         uint32 restoredCount{ 0 };
         bool   bMaterialValueRestored{ false };
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             if ( MaterialParameterCollectionInternal::isSameValue( entry._value, entry._fileValue ) )
                 continue;
@@ -109,13 +109,13 @@ namespace sw
 
     const float4* MaterialParameterCollection::findValue( const hashed_string& name ) const
     {
-        const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entryList, name );
+        const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entries, name );
         return pEntry != nullptr ? &pEntry->_value : nullptr;
     }
 
     bool MaterialParameterCollection::setValue( const hashed_string& name, const float4& value )
     {
-        Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entryList, name );
+        Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entries, name );
         if ( pEntry == nullptr )
         {
             SW_LOG_ERROR_ID( "MaterialParameterCollection.UnknownParameter", "Material parameter collection has no parameter '%#'", name.c_str() );
@@ -133,19 +133,19 @@ namespace sw
 
     bool MaterialParameterCollection::isGlobal( const hashed_string& name ) const
     {
-        const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entryList, name );
+        const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entries, name );
         return pEntry != nullptr && pEntry->_global != MaterialGlobalSlot::None;
     }
 
     bool MaterialParameterCollection::writeGlobals( MaterialGlobals& inoutGlobals ) const
     {
         uint32 fedMask{ 0 };
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._global == MaterialGlobalSlot::None )
                 continue;
-            const MaterialGlobal global      = MaterialGlobals::getGlobal( entry._global );
-            inoutGlobals._valueArray[global] = entry._value;
+            const MaterialGlobal global  = MaterialGlobals::getGlobal( entry._global );
+            inoutGlobals._values[global] = entry._value;
             fedMask |= 1u << static_cast<uint32>( global );
         }
         return fedMask == MaterialGlobals::kCollectionGlobalMask;

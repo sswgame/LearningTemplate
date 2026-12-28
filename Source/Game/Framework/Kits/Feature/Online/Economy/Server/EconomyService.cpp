@@ -455,7 +455,7 @@ namespace sw
             return;
         }
         _deliveryScanCursor = page._nextCursor; // 비면 다음 훑기는 처음부터다
-        for ( const ReceiptDeliveryTask& task : page._itemList )
+        for ( const ReceiptDeliveryTask& task : page._items )
         {
             const bool bLate = _now >= task._deadline - _settings._policy._deliveryAlarmMargin;
             if ( bLate && _deliveryAlarmedSet.insert( task._recordKey ).second )

@@ -70,14 +70,14 @@ SW_TEST_CASE( CookReflectionDigestTest, RolesAndMetadataChangeTheDigest )
 {
     const test::ScopedTestModule scopedModule( "TestCookDigest" );
     TypeInfo                     type = DigestTestUtil::makeType( "DigestRole", nullptr );
-    type._propertyList                = { DigestTestUtil::makeProperty( "_value", "int32" ) };
+    type._properties                = { DigestTestUtil::makeProperty( "_value", "int32" ) };
     const uint64 plain                = DigestTestUtil::computeWith( type );
     SW_EXPECT_EQUAL( plain, DigestTestUtil::computeWith( type ) );
 
     const auto computeEdited = [&type]( void ( *pEdit )( PropertyMetadata& ) )
     {
         TypeInfo edited = type;
-        pEdit( edited._propertyList[0]._metadata.edit() );
+        pEdit( edited._properties[0]._metadata.edit() );
         return DigestTestUtil::computeWith( edited );
     };
     SW_EXPECT_EQUAL( plain, computeEdited( []( PropertyMetadata& metadata )
@@ -93,7 +93,7 @@ SW_TEST_CASE( CookReflectionDigestTest, RolesAndMetadataChangeTheDigest )
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
     { metadata._defaultValue = "7"; } ) );
 
-    type._propertyList[0]._container._elementTypeName = hashed_string( "float32" );
+    type._properties[0]._container._elementTypeName = hashed_string( "float32" );
     SW_EXPECT_TRUE( plain != DigestTestUtil::computeWith( type ) );
 }
 
@@ -102,7 +102,7 @@ SW_TEST_CASE( CookReflectionDigestTest, ConstructorDefaultsChangeTheDigest )
 {
     const test::ScopedTestModule scopedModule( "TestCookDigest" );
     TypeInfo                     type = DigestTestUtil::makeType( "DigestDefault", nullptr );
-    type._propertyList                = { DigestTestUtil::makeProperty( "_value", "int32" ) };
+    type._properties                = { DigestTestUtil::makeProperty( "_value", "int32" ) };
     type._size                        = sizeof( DigestSample );
     type._destroyInstance             = []( void* pInstance )
     { std::destroy_at( static_cast<DigestSample*>( pInstance ) ); };
@@ -148,14 +148,14 @@ SW_TEST_CASE( CookReflectionDigestTest, BaseTypeChangesTheDigest )
 {
     const test::ScopedTestModule scopedModule( "TestCookDigest" );
     TypeInfo                     baseA = DigestTestUtil::makeType( "DigestBaseA", nullptr );
-    baseA._propertyList                = { DigestTestUtil::makeProperty( "_a", "int32" ) };
+    baseA._properties                = { DigestTestUtil::makeProperty( "_a", "int32" ) };
     TypeInfo baseB                     = DigestTestUtil::makeType( "DigestBaseB", nullptr );
-    baseB._propertyList                = { DigestTestUtil::makeProperty( "_b", "int32" ) };
+    baseB._properties                = { DigestTestUtil::makeProperty( "_b", "int32" ) };
     (void)DigestTestUtil::computeWith( baseA );
     (void)DigestTestUtil::computeWith( baseB );
 
     TypeInfo derived      = DigestTestUtil::makeType( "DigestDerived", "DigestBaseA" );
-    derived._propertyList = { DigestTestUtil::makeProperty( "_own", "int32" ) };
+    derived._properties = { DigestTestUtil::makeProperty( "_own", "int32" ) };
     const uint64 fromA    = DigestTestUtil::computeWith( derived );
     derived._parentFullyQualifiedName    = baseB._fullyQualifiedName;
     SW_EXPECT_TRUE( fromA != DigestTestUtil::computeWith( derived ) );

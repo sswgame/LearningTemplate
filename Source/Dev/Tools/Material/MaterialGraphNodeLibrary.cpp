@@ -77,7 +77,7 @@ namespace sw
     }
 
     MaterialGraphNodeLibrary::MaterialGraphNodeLibrary()
-        : _entryList{}
+        : _entries{}
     {
     }
 
@@ -85,7 +85,7 @@ namespace sw
 
     bool MaterialGraphNodeLibrary::loadAll( const AbsolutePath& contentRoot )
     {
-        _entryList.clear(); // 다시 읽기 — 고친 선언 파일을 본다
+        _entries.clear(); // 다시 읽기 — 고친 선언 파일을 본다
         vector<string> libraryIDs;
         bool           bAllLoaded = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphNodeLibraryDef::kExtension, libraryIDs );
         for ( const string& libraryID : libraryIDs )
@@ -133,7 +133,7 @@ namespace sw
                 bAllAdded = false;
                 continue; // 지우면 등록에서도 내려간다
             }
-            _entryList.push_back( std::move( pEntry ) );
+            _entries.push_back( std::move( pEntry ) );
         }
         return bAllAdded;
     }

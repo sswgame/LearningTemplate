@@ -9,7 +9,7 @@
 <Scenario name="editor.facial_pose_edit" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/engine/editor/facial_edit" as="scratch/facialposeedit"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus facial"/>
@@ -71,6 +71,6 @@
 	<DevCommand line="asset.expectScratchUnchanged scratch/facialposeedit/head.facial.xml"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

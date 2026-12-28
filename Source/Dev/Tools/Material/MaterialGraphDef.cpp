@@ -19,12 +19,12 @@ namespace sw
 
     const MaterialGraphValue* MaterialGraphNodeDef::findValue( string_view name ) const
     {
-        return VectorUtil::findBy<&MaterialGraphValue::_name>( _valueList, name );
+        return VectorUtil::findBy<&MaterialGraphValue::_name>( _values, name );
     }
 
     const MaterialGraphLink* MaterialGraphNodeDef::findLink( string_view pin ) const
     {
-        return VectorUtil::findBy<&MaterialGraphLink::_pin>( _linkList, pin );
+        return VectorUtil::findBy<&MaterialGraphLink::_pin>( _links, pin );
     }
 
     void MaterialGraphDef::validate( ValidationContext& context ) const

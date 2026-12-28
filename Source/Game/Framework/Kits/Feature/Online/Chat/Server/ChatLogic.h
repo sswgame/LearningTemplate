@@ -227,7 +227,7 @@ namespace sw
 
         struct Member
         {
-            vector<string>             _channelList{};
+            vector<string>             _channels{};
             vector<PendingSend>        _pendingSends{};
             string                     _displayName{};
             ServiceSanctionState       _sanction{};     ///< 읽은 제재. 채널마다 범위 금지가 달라 끝 시각 하나가 아니라 상태를 든다

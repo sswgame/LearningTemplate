@@ -50,18 +50,18 @@ namespace
                 const MeshVertex& a           = vertices[index];
                 const MeshVertex& b           = vertices[index + 1];
                 const MeshVertex& c           = vertices[index + 2];
-                const float32     determinant = ( b._positionArray[2] - c._positionArray[2] ) * ( a._positionArray[0] - c._positionArray[0] ) +
-                                            ( c._positionArray[0] - b._positionArray[0] ) * ( a._positionArray[2] - c._positionArray[2] );
+                const float32     determinant = ( b._positions[2] - c._positions[2] ) * ( a._positions[0] - c._positions[0] ) +
+                                            ( c._positions[0] - b._positions[0] ) * ( a._positions[2] - c._positions[2] );
                 if ( MathUtil::abs( determinant ) < 1.0e-9f )
                     continue;
-                const float32     weightA  = ( ( b._positionArray[2] - c._positionArray[2] ) * ( x - c._positionArray[0] ) + ( c._positionArray[0] - b._positionArray[0] ) * ( z - c._positionArray[2] ) ) / determinant;
-                const float32     weightB  = ( ( c._positionArray[2] - a._positionArray[2] ) * ( x - c._positionArray[0] ) + ( a._positionArray[0] - c._positionArray[0] ) * ( z - c._positionArray[2] ) ) / determinant;
+                const float32     weightA  = ( ( b._positions[2] - c._positions[2] ) * ( x - c._positions[0] ) + ( c._positions[0] - b._positions[0] ) * ( z - c._positions[2] ) ) / determinant;
+                const float32     weightB  = ( ( c._positions[2] - a._positions[2] ) * ( x - c._positions[0] ) + ( a._positions[0] - c._positions[0] ) * ( z - c._positions[2] ) ) / determinant;
                 const float32     weightC  = 1.0f - weightA - weightB;
                 constexpr float32 kSlack   = -MathUtil::kLooseEpsilon;
                 const bool        bOutside = weightA < kSlack || weightB < kSlack || weightC < kSlack;
                 if ( bOutside )
                     continue;
-                outHeight = weightA * a._positionArray[1] + weightB * b._positionArray[1] + weightC * c._positionArray[1];
+                outHeight = weightA * a._positions[1] + weightB * b._positions[1] + weightC * c._positions[1];
                 return true;
             }
             return false;
@@ -70,8 +70,8 @@ namespace
         /** @brief 정점의 UV 가 돌려주는 샘플 좌표입니다. */
         static void findSample( const MeshVertex& vertex, float32 last, uint32& outSampleX, uint32& outSampleZ )
         {
-            outSampleX = MathUtil::roundToInt<uint32>( vertex._uvArray[0] * last );
-            outSampleZ = MathUtil::roundToInt<uint32>( vertex._uvArray[1] * last );
+            outSampleX = MathUtil::roundToInt<uint32>( vertex._uvs[0] * last );
+            outSampleZ = MathUtil::roundToInt<uint32>( vertex._uvs[1] * last );
         }
     };
 } // namespace
@@ -105,22 +105,22 @@ SW_TEST_CASE( TerrainGeomorphTest, BakedDeltaMovesVerticesOntoTheCoarserMesh )
         const bool bOnCoarseGrid = sampleX % 2 == 0 && sampleZ % 2 == 0;
         if ( bOnCoarseGrid )
         {
-            SW_EXPECT_NEAR( 0.0f, vertex._colorArray[0], 0.0f );
+            SW_EXPECT_NEAR( 0.0f, vertex._colors[0], 0.0f );
             continue;
         }
         ++morphedCount;
         // 거친 메시 위의 같은 (x, z) 높이(청크 로컬)와 같은 차이여야 한다 - 메시 둘의 정점은 같은 이동 기준이다.
         float32 coarseHeight{ 0.0f };
-        SW_REQUIRE_TRUE( TerrainGeomorphTestUtil::sampleMeshHeight( coarseList, vertex._positionArray[0], vertex._positionArray[2], coarseHeight ) );
-        SW_EXPECT_NEAR( coarseHeight, vertex._positionArray[1] + vertex._colorArray[0], 1.0e-4f );
+        SW_REQUIRE_TRUE( TerrainGeomorphTestUtil::sampleMeshHeight( coarseList, vertex._positions[0], vertex._positions[2], coarseHeight ) );
+        SW_EXPECT_NEAR( coarseHeight, vertex._positions[1] + vertex._colors[0], 1.0e-4f );
     }
     SW_EXPECT_TRUE( morphedCount > 0u );
 
     // 섞기 구간과 청크 상자(월드) - 청크 (0, 0) 은 0..16 m, 중앙 샘플 (8, 8) 의 높이가 지면이다.
     const MeshVertex& first = fineList[0];
-    SW_EXPECT_NEAR( kLODDistance * TerrainMeshBuilder::kMorphStartRatio, first._colorArray[1], 1.0e-4f );
-    SW_EXPECT_NEAR( kLODDistance * TerrainMeshBuilder::kMorphEndRatio, first._colorArray[2], 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, first._colorArray[3], 1.0e-4f );    // 최소 x
+    SW_EXPECT_NEAR( kLODDistance * TerrainMeshBuilder::kMorphStartRatio, first._colors[1], 1.0e-4f );
+    SW_EXPECT_NEAR( kLODDistance * TerrainMeshBuilder::kMorphEndRatio, first._colors[2], 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, first._colors[3], 1.0e-4f );    // 최소 x
     SW_EXPECT_NEAR( 0.0f, first._tangents[0], 1.0e-4f );  // 최소 z
     SW_EXPECT_NEAR( 16.0f, first._tangents[1], 1.0e-4f ); // 최대 x
     SW_EXPECT_NEAR( 16.0f, first._tangents[2], 1.0e-4f ); // 최대 z
@@ -144,9 +144,9 @@ SW_TEST_CASE( TerrainGeomorphTest, MorphRangeFollowsTheLODAndTheCoarsestLODNever
     TerrainMeshBuilder::makeChunkVertices( field, layout, 1, 1, 2, neighbors, lod2List );
     SW_REQUIRE_TRUE( lod2List.empty() == false );
     TerrainMeshBuilder::applyGeomorph( field, layout, 1, 1, 2, 40.0f, lod2List );
-    SW_EXPECT_NEAR( 40.0f * 4.0f * TerrainMeshBuilder::kMorphStartRatio, lod2List[0]._colorArray[1], 1.0e-3f ); // 임계값 160 m
-    SW_EXPECT_NEAR( 40.0f * 4.0f * TerrainMeshBuilder::kMorphEndRatio, lod2List[0]._colorArray[2], 1.0e-3f );
-    SW_EXPECT_NEAR( 16.0f, lod2List[0]._colorArray[3], 1.0e-4f );   // 청크 (1, 1) 의 최소 x
+    SW_EXPECT_NEAR( 40.0f * 4.0f * TerrainMeshBuilder::kMorphStartRatio, lod2List[0]._colors[1], 1.0e-3f ); // 임계값 160 m
+    SW_EXPECT_NEAR( 40.0f * 4.0f * TerrainMeshBuilder::kMorphEndRatio, lod2List[0]._colors[2], 1.0e-3f );
+    SW_EXPECT_NEAR( 16.0f, lod2List[0]._colors[3], 1.0e-4f );   // 청크 (1, 1) 의 최소 x
     SW_EXPECT_NEAR( 16.0f, lod2List[0]._tangents[0], 1.0e-4f ); // 최소 z
 
     vector<MeshVertex> coarsestList;
@@ -155,8 +155,8 @@ SW_TEST_CASE( TerrainGeomorphTest, MorphRangeFollowsTheLODAndTheCoarsestLODNever
     TerrainMeshBuilder::applyGeomorph( field, layout, 0, 0, layout._maxLOD, 40.0f, coarsestList );
     for ( const MeshVertex& vertex : coarsestList )
     {
-        SW_EXPECT_NEAR( 0.0f, vertex._colorArray[0], 0.0f );
-        SW_EXPECT_TRUE( vertex._colorArray[1] >= 1.0e29f ); // 어떤 거리도 닿지 않는다
+        SW_EXPECT_NEAR( 0.0f, vertex._colors[0], 0.0f );
+        SW_EXPECT_TRUE( vertex._colors[1] >= 1.0e29f ); // 어떤 거리도 닿지 않는다
     }
 }
 

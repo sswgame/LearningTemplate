@@ -60,7 +60,7 @@ namespace sw
         void                shutdownSubsystem() override;
 
         /**
-         * @brief gamesettings 의 서버(개발 구성은 `-gv_onlineServerAddress` 가 덮어쓴 값 — `IGameSettingsOverride`)에 TLS 로 연결을 겁니다. 결과는 `getState` 입니다.
+         * @brief gamesettings 의 서버(개발 구성은 `-g_onlineServerAddress` 가 덮어쓴 값 — `IGameSettingsOverride`)에 TLS 로 연결을 겁니다. 결과는 `getState` 입니다.
          * @return 주소 · 빌드 글이 없거나 TLS 문맥을 만들지 못하면 오류입니다. 평문이나 다른 서버로 대신하지 않습니다.
          */
         [[nodiscard]] FUNCTION( DevCommand = "online.connect", Tooltip = "Connect the online session to the server in gamesettings" )
@@ -110,7 +110,7 @@ namespace sw
         bool              isReady() const { return _client.isReady(); }
         bool              hasLocalServer() const { return _localServer != nullptr; }
         FUNCTION( Watch = "Online.SessionClientCount", Tooltip = "Kit clients the online session built from the loaded kits" )
-        int32 getClientCount() const { return static_cast<int32>( _clientList.size() ); }
+        int32 getClientCount() const { return static_cast<int32>( _clients.size() ); }
 
     private:
         struct ClientEntry
@@ -127,6 +127,6 @@ namespace sw
         unique_ptr<ITLSContext>        _tlsContext; ///< 연결이 빌린다. `_client` 보다 먼저 선언해 나중에 지운다
         unique_ptr<IStreamTransport>   _transport;
         OnlineServiceClient            _client;
-        vector<ClientEntry>            _clientList; ///< `_client` 보다 먼저 지워진다 - 소멸자가 스스로 등록을 푼다
+        vector<ClientEntry>            _clients; ///< `_client` 보다 먼저 지워진다 - 소멸자가 스스로 등록을 푼다
     };
 } // namespace sw

@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/motion/lip_sync.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.motion.lip_sync" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:5115bc2de5be1882c6519acafd5089cf"/>
+	<Launch variable="g_firstScene" value="guid:5115bc2de5be1882c6519acafd5089cf"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Facial.Speaking" target="Head" equals="0"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0"/>

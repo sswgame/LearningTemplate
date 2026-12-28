@@ -7,8 +7,8 @@
   실행: App -scenario=dev/game/automation/asymmetric_horror/asymmetric_horror_slice.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.asymmetric_horror.asymmetric_horror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="asymmetrichorror"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="asymmetrichorror"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-16" tolerance="0.01" timeoutFrames="120"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Expect watch="AsymmetricHorror.Generators" equals="0"/>

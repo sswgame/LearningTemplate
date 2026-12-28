@@ -58,10 +58,10 @@ namespace sw
 
     bool SurvivorsRun::choose( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, int32 slot )
     {
-        const bool bInRow = 0 <= slot && slot < static_cast<int32>( _choiceList.size() );
+        const bool bInRow = 0 <= slot && slot < static_cast<int32>( _choices.size() );
         if ( bInRow == false )
             return false;
-        const hashed_string id = _choiceList[static_cast<size_t>( slot )];
+        const hashed_string id = _choices[static_cast<size_t>( slot )];
         switch ( _phase )
         {
             case SurvivorsPhase::Prepare:
@@ -102,7 +102,7 @@ namespace sw
                     rollLevelChoices( catalog );
                 if ( _pendingLevelCount <= 0 )
                 {
-                    _choiceList.clear();
+                    _choices.clear();
                     _phase = SurvivorsPhase::Playing;
                 }
                 return true;
@@ -142,13 +142,13 @@ namespace sw
 
     bool SurvivorsRun::banish( const RunUpgradeCatalog& catalog, int32 slot )
     {
-        const bool bInRow = 0 <= slot && slot < static_cast<int32>( _choiceList.size() );
+        const bool bInRow = 0 <= slot && slot < static_cast<int32>( _choices.size() );
         if ( _phase != SurvivorsPhase::LevelUp || _banishLeft <= 0 )
             return false;
         if ( bInRow == false )
             return false;
         --_banishLeft;
-        _build.banish( _choiceList[static_cast<size_t>( slot )] );
+        _build.banish( _choices[static_cast<size_t>( slot )] );
         rollLevelChoices( catalog );
         return true;
     }
@@ -196,18 +196,18 @@ namespace sw
 
     void SurvivorsRun::makePrepareChoices( const RunUpgradeCatalog& catalog )
     {
-        _choiceList.clear();
-        _choiceList.push_back( hashed_string( SurvivorsRunInternal::kStart ) );
+        _choices.clear();
+        _choices.push_back( hashed_string( SurvivorsRunInternal::kStart ) );
         for ( const RunUpgradeType type : { RunUpgradeType::Keepsake, RunUpgradeType::Condition, RunUpgradeType::Permanent } )
         {
             for ( const RunUpgradeDef& def : catalog.getAll() )
             {
                 if ( def._type == type )
-                    _choiceList.push_back( def._id );
+                    _choices.push_back( def._id );
             }
         }
         if ( _permanent._ranks.empty() == false )
-            _choiceList.push_back( hashed_string( SurvivorsRunInternal::kRefund ) );
+            _choices.push_back( hashed_string( SurvivorsRunInternal::kRefund ) );
     }
 
     bool SurvivorsRun::startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
@@ -238,7 +238,7 @@ namespace sw
         _enemies.clear();
         _gems.clear();
         _weaponTimers.clear();
-        _choiceList.clear();
+        _choices.clear();
         _level             = LevelProgress{};
         _playerPosition    = float2{};
         _wound             = 0.0f;
@@ -266,7 +266,7 @@ namespace sw
             return;
         const hashed_string type = _map.findNode( nodeIndex )->_type;
         _phase                   = SurvivorsPhase::Playing;
-        _choiceList.clear();
+        _choices.clear();
         _segmentElapsed    = 0.0f;
         _segmentSpawnScale = type == hashed_string( SurvivorsRunInternal::kHorde ) ? rules._hordeScale : 1.0f;
         if ( type == hashed_string( SurvivorsRunInternal::kShrine ) )
@@ -525,8 +525,8 @@ namespace sw
     void SurvivorsRun::rollLevelChoices( const RunUpgradeCatalog& catalog )
     {
         const uint32 typeMask = RunBuild::makeMask( RunUpgradeType::Boon ) | RunBuild::makeMask( RunUpgradeType::Weapon ) | RunBuild::makeMask( RunUpgradeType::Passive ) | RunBuild::makeMask( RunUpgradeType::Evolution );
-        _build.roll( catalog, typeMask, kLevelChoiceCount, _random, _choiceList, &_permanent );
-        if ( _choiceList.empty() == false )
+        _build.roll( catalog, typeMask, kLevelChoiceCount, _random, _choices, &_permanent );
+        if ( _choices.empty() == false )
             return;
         _pendingLevelCount = 0; // 더 고를 것이 없으면 레벨만 오른다
         if ( _phase == SurvivorsPhase::LevelUp )
@@ -546,15 +546,15 @@ namespace sw
             _gold += rules._heatBountyGold * MathUtil::max( 0, heat - _heatCleared );
             _heatCleared = MathUtil::max( _heatCleared, heat );
             _phase       = SurvivorsPhase::Victory;
-            _choiceList.assign( 1, hashed_string( SurvivorsRunInternal::kContinue ) );
+            _choices.assign( 1, hashed_string( SurvivorsRunInternal::kContinue ) );
             return;
         }
         vector<int32> nodes;
         _map.collectChoices( nodes );
-        _choiceList.clear();
+        _choices.clear();
         for ( const int32 node : nodes )
         {
-            _choiceList.push_back( _map.findNode( node )->_type );
+            _choices.push_back( _map.findNode( node )->_type );
         }
         _phase = SurvivorsPhase::Path;
     }
@@ -565,7 +565,7 @@ namespace sw
         settleRun( catalog, rules );
         _playerHP = 0.0f;
         _phase    = SurvivorsPhase::Fallen;
-        _choiceList.assign( 1, hashed_string( SurvivorsRunInternal::kContinue ) );
+        _choices.assign( 1, hashed_string( SurvivorsRunInternal::kContinue ) );
     }
 
     void SurvivorsRun::settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )

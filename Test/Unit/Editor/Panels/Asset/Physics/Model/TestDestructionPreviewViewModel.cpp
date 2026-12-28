@@ -233,7 +233,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
     asset._graph._nodes.resize( 3 );
     asset._graph._nodes[0]._centroid = float3{ 0.5f, 0.5f, 0.5f };
     asset._graph._nodes[1]._centroid = float3{ 1.5f, 0.5f, 0.5f };
-    asset._graph._linkList.push_back( FractureLink{ 0, 1, 1.0f } );
+    asset._graph._links.push_back( FractureLink{ 0, 1, 1.0f } );
     asset._pieces.resize( 2 );
     asset._pieces[0]._boundsMax = float3{ 1.0f, 1.0f, 1.0f };
     asset._pieces[1]._boundsMin = float3{ 1.0f, 0.0f, 0.0f };

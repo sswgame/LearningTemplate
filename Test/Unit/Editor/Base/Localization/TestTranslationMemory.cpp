@@ -49,7 +49,7 @@ SW_TEST_CASE( TranslationMemoryTest, ExactNormalizedAndFuzzyMatches )
 
 /**
  * @brief [TranslationMemoryTest] 빈 메모리도 왕복하고(`<entries>` 는 늘 쓴다), `<entries>` 가 없거나 칸이 빠진 글은 거절하고 지금 내용을 지킨다
- * @details 음성 대조: `_entryList` 가 필수가 아니면 `<entries>` 없는 글이 빈 메모리로 읽혀 지금 내용을 지운다.
+ * @details 음성 대조: `_entries` 가 필수가 아니면 `<entries>` 없는 글이 빈 메모리로 읽혀 지금 내용을 지운다.
  */
 SW_TEST_CASE( TranslationMemoryTest, EmptyRoundTripsAndMissingValuesAreRejected )
 {

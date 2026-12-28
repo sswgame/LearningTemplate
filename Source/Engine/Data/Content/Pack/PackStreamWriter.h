@@ -186,7 +186,7 @@ namespace sw
         vector<PendingEntry>                 _pendingList;
         uint64                               _pendingBytes;
         vector<PackFileEntryOnDisk>          _diskEntries;
-        vector<PackBlockEntryOnDisk>         _blockList;
+        vector<PackBlockEntryOnDisk>         _blocks;
         vector<PackDigest>                   _blockDigests; ///< `_pDigestProvider` 가 있을 때만 — 블록마다 저장 바이트의 SHA-256
         vector<uint8>                        _stringPoolBytes;
         unordered_map<uint64, StoredPayload> _storedPayloadMap; ///< 저장 바이트의 해시 → 처음 쓴 자리(`Sorted` 배치만)

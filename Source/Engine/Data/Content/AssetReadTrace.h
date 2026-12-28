@@ -50,7 +50,7 @@ namespace sw
          */
         [[nodiscard]] bool isCurrent() const;
         /** @brief 적힌 읽기가 하나도 없으면 true 입니다 — 기록이 감싼 일이 이 스레드에서 아무것도 읽지 않았다(든 값을 그대로 받았다). */
-        [[nodiscard]] bool empty() const { return _entryList.empty(); }
+        [[nodiscard]] bool empty() const { return _entries.empty(); }
 
     private:
         friend class AssetReadTrace;
@@ -64,7 +64,7 @@ namespace sw
             AssetReadType _type{ AssetReadType::Content };
         };
 
-        vector<Entry>    _entryList;
+        vector<Entry>    _entries;
         optional<uint64> _readContextRevision; ///< 기록을 시작할 때의 읽기 문맥 번호(`AssetPaths::getReadContextRevision`). 경로 서비스가 없는 호스트(도구)는 비었다
         uint8            _bComplete    : 1;    ///< 적힌 줄만으로 대조할 수 있다(기록이 만든 지문이고 되짚을 수 없는 읽기가 없었다)
         uint8            _bContextRead : 1;    ///< 읽는 동안 합성 문맥(태그 · 층)을 봤다 — 문맥 번호가 오르면 낡는다
@@ -113,7 +113,7 @@ namespace sw
 
     private:
         AssetReadDigest               _digest;
-        unordered_map<string, uint32> _keyToIndex; ///< (종류 묶음, id, 확장자) → `_digest._entryList` 번호. 넣는 자리가 `addEntry` 하나라 어긋나지 않는다
+        unordered_map<string, uint32> _keyToIndex; ///< (종류 묶음, id, 확장자) → `_digest._entries` 번호. 넣는 자리가 `addEntry` 하나라 어긋나지 않는다
         AssetReadTrace*               _pOuter;
     };
 } // namespace sw

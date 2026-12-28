@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/harvest_valley/harvest_valley_friend_visit.scenario.xml -unattended
 -->
 <Scenario name="game.harvest_valley.harvest_valley_friend_visit" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="harvestvalley"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
 	<DevCommand line="cheat.weather sunny 200000"/>
 	<WaitUntil watch="Farm.Raining" equals="0" timeoutFrames="10"/>

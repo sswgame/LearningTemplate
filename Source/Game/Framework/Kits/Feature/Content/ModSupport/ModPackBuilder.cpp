@@ -49,7 +49,7 @@ namespace sw
             template <typename TIndex>
             [[nodiscard]] static bool addGeneratedIndex( const TIndex& index, const AbsolutePath& contentFolder, vector<ModPackEntry>& inoutEntries )
             {
-                if ( index._entryList.empty() )
+                if ( index._entries.empty() )
                     return true;
                 const expected<string> indexText = index.makeText();
                 if ( indexText.has_value() == false )
@@ -85,7 +85,7 @@ namespace sw
         AssetMeta                 meta;
         const optional<AssetGUID> guid = meta.parseXML( text, relativePath );
         if ( guid.has_value() )
-            inoutIndex._entryList.push_back( AssetPackIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
+            inoutIndex._entries.push_back( AssetPackIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
     }
 
     bool ModPackBuilder::addMaterialTags( const string& relativePath, const vector<uint8>& bytes, const AbsolutePath& sourcePath, MaterialTagIndex& inoutIndex )
@@ -105,7 +105,7 @@ namespace sw
         optional<AssetGUID> guid;
         if ( FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, metaText ).has_value() )
             guid = AssetMeta::findGUID( metaText );
-        inoutIndex._entryList.push_back( MaterialTagIndex::makeEntry( AssetIndex::makeReferenceText( relativePath, guid ), *material ) );
+        inoutIndex._entries.push_back( MaterialTagIndex::makeEntry( AssetIndex::makeReferenceText( relativePath, guid ), *material ) );
         return true;
     }
 

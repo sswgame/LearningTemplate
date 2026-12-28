@@ -25,7 +25,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "items" )
-        vector<hashed_string> _itemList{}; ///< `items="a,b"`
+        vector<hashed_string> _items{}; ///< `items="a,b"`
     };
 
     namespace
@@ -37,7 +37,7 @@ namespace sw
             static void readPieceInto( const XMLNode& node, vector<EquipmentSetPieceDef>& inoutPieces, ValidationContext& context, const XMLSourceText& source, const hashed_string& setID )
             {
                 const EquipmentSetPieceDef piece = GameDataXML::readLeafDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
-                if ( piece._slot.empty() || piece._itemList.empty() )
+                if ( piece._slot.empty() || piece._items.empty() )
                 {
                     context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", source._path, setID.c_str() );
                     return;
@@ -54,7 +54,7 @@ namespace sw
             static void readBonusInto( const XMLNode& node, vector<EquipmentSetBonusDef>& inoutBonuses, ValidationContext& context, const XMLSourceText& source, const utf8* pOwner )
             {
                 EquipmentSetBonusDef bonus = GameDataXML::readLeafDef<EquipmentSetBonusDef>( node, source, context )._value;
-                if ( bonus._effectList.empty() )
+                if ( bonus._effects.empty() )
                     context.addError( "Appearance.SetBonusShape", "%#: '%#' <Bonus> needs effects", source._path, pOwner );
                 inoutBonuses.push_back( std::move( bonus ) );
             }
@@ -67,7 +67,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> sourceName;
                     sourceName.appendFormat( "%#:%#/%#", pType, pName, bonus._count );
                     const hashed_string sourceID( sourceName.c_str() );
-                    for ( const CatalogKey<AbilityEffectDef>& effect : bonus._effectList )
+                    for ( const CatalogKey<AbilityEffectDef>& effect : bonus._effects )
                     {
                         outEffects.push_back( EquipmentWornEffect{ effect.key(), sourceID } );
                     }
@@ -173,10 +173,10 @@ namespace sw
                 bool readExclusive( const XMLNode& node, ValidationContext& context )
                 {
                     EquipmentSetExclusiveParams exclusive = GameDataXML::readDef<EquipmentSetExclusiveParams>( node, _entry._source, context )._value;
-                    if ( exclusive._itemList.size() < 2 )
+                    if ( exclusive._items.size() < 2 )
                         context.addError( "Appearance.ExclusiveShape", "%#: <Exclusive> needs two items or more", _entry._source._path );
                     else
-                        _exclusiveList.push_back( std::move( exclusive._itemList ) );
+                        _exclusiveList.push_back( std::move( exclusive._items ) );
                     return true;
                 }
             };
@@ -279,7 +279,7 @@ namespace sw
         {
             EquipmentSetPieceDef* pPiece = VectorUtil::findBy<&EquipmentSetPieceDef::_slot>( outPieces, replacement._slot );
             if ( pPiece != nullptr )
-                pPiece->_itemList = replacement._itemList;
+                pPiece->_items = replacement._items;
         }
     }
 
@@ -303,13 +303,13 @@ namespace sw
             return;
         for ( const EquipmentSetPieceDef& piece : pDef->_pieces )
         {
-            outItemIDs.insert( outItemIDs.end(), piece._itemList.begin(), piece._itemList.end() );
+            outItemIDs.insert( outItemIDs.end(), piece._items.begin(), piece._items.end() );
         }
         for ( const EquipmentSetVariantDef& variant : pDef->_variants )
         {
             for ( const EquipmentSetPieceDef& piece : variant._pieces )
             {
-                outItemIDs.insert( outItemIDs.end(), piece._itemList.begin(), piece._itemList.end() );
+                outItemIDs.insert( outItemIDs.end(), piece._items.begin(), piece._items.end() );
             }
         }
     }

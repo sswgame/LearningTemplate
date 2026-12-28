@@ -197,7 +197,7 @@ namespace
             settings._floorCount  = floors;
             settings._columnCount = columns;
             settings._pathCount   = paths;
-            settings._ruleList.push_back( rule );
+            settings._rules.push_back( rule );
             return settings;
         }
     };
@@ -650,7 +650,7 @@ SW_TEST_CASE_F( SRPGRulesTest, FriendlyFireRuleOverridesTheCatalog )
     SW_REQUIRE_NOT_NULL( pRules );
     sw::ContentRuleDef rule;
     rule._id = sw::hashed_string( "friendly_fire" );
-    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_ruleList" ).push_back( rule );
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
     SW_EXPECT_FALSE( sw::SRPGGameModeComponent::isMapFriendlyFire( &manager, _settings ) );
 }
 
@@ -945,20 +945,20 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
 {
     open();
     const int32                   gm = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
-    sw::vector<sw::hashed_string> optionList;
-    _field->collectDevelopChoices( gm, optionList );
-    SW_EXPECT_TRUE( optionList.empty() ); // 레벨 1
+    sw::vector<sw::hashed_string> options;
+    _field->collectDevelopChoices( gm, options );
+    SW_EXPECT_TRUE( options.empty() ); // 레벨 1
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "gundam" ) );
 
     _field->addXP( gm, 10 );
     SW_EXPECT_EQUAL( 2, unit( gm )._unitLevel.getLevel() );
-    _field->collectDevelopChoices( gm, optionList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), optionList.size() );
+    _field->collectDevelopChoices( gm, options );
+    SW_REQUIRE_EQUAL( size_t( 1 ), options.size() );
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "striker" ) ); // 분기가 아니다
 
     unit( gm )._bAlive = SW_FALSE;
-    _field->collectDevelopChoices( gm, optionList );
-    SW_EXPECT_TRUE( optionList.empty() );
+    _field->collectDevelopChoices( gm, options );
+    SW_EXPECT_TRUE( options.empty() );
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "gundam" ) );
     unit( gm )._bAlive = SW_TRUE;
 
@@ -968,7 +968,7 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
     SW_EXPECT_EQUAL( 5000, unit( gm )._hp );
     SW_EXPECT_EQUAL( 200, unit( gm )._en );
     SW_EXPECT_EQUAL( 1, unit( gm )._unitLevel.getLevel() );
-    SW_EXPECT_EQUAL( size_t( 1 ), unit( gm )._weaponList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), unit( gm )._weapons.size() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Developed ) );
 }
 
@@ -1260,7 +1260,7 @@ SW_TEST_CASE( SRPGRunMapTest, NodeTypes )
     rest._bNoRepeat          = true;
     rest._minFloor           = 2;
     sw::RunMapRules settings = SRPGTestUtil::makeMapSettings( 12, 1, 1 );
-    settings._ruleList       = { battle, rest };
+    settings._rules       = { battle, rest };
     settings._forcedFloors.assign( 12, sw::hashed_string{} );
     settings._forcedFloors[11] = "Boss";
 
@@ -1321,15 +1321,15 @@ SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
 SW_TEST_CASE( SRPGRunMapTest, FloorWithoutTypeIsRefused )
 {
     sw::RunMapRules uncovered        = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
-    uncovered._ruleList[0]._maxFloor = 1;
+    uncovered._rules[0]._maxFloor = 1;
     sw::RunMap map;
     SW_EXPECT_LOG( "RunMap.FloorWithoutType" );
     SW_EXPECT_FALSE( map.generate( uncovered, 3 ) );
     SW_EXPECT_TRUE( map.getNodes().empty() );
 
     sw::RunMapRules onlyRest         = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
-    onlyRest._ruleList[0]._type      = "Rest";
-    onlyRest._ruleList[0]._bNoRepeat = true;
+    onlyRest._rules[0]._type      = "Rest";
+    onlyRest._rules[0]._bNoRepeat = true;
     SW_REQUIRE_TRUE( map.generate( onlyRest, 3 ) );
     for ( const sw::RunNode& node : map.getNodes() )
     {
@@ -1385,7 +1385,7 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
         node._column = column;
         sw::RunMap                source;
         sw::test::ReflectedFieldRead::edit<sw::vector<sw::RunNode>>( source, "_nodes" ).push_back( node );
-        sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( source, "_cellList" ).push_back( cell );
+        sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( source, "_cells" ).push_back( cell );
         sw::test::ReflectedFieldRead::edit<int32>( source, "_floorCount" )  = 1;
         sw::test::ReflectedFieldRead::edit<int32>( source, "_columnCount" ) = 1;
         sw::test::ReflectedFieldRead::edit<int32>( source, "_current" )     = current;

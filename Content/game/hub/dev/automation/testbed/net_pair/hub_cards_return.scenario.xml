@@ -11,7 +11,7 @@
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick1 hub_kick1_pw_1"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
 	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeout="60"/>
 	<DevCommand line="hub.cards join"/>
 	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="90"/>

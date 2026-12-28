@@ -75,14 +75,14 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsFirstTexturedMaterialWithResolvedImagePat
     const ModelImportPBRMaterial& pbr = result._pbrMaterial;
     SW_REQUIRE_TRUE( pbr._bPresent == SW_TRUE );
     SW_EXPECT_EQUAL( string( "wooden_crate" ), pbr._name );
-    SW_EXPECT_EQUAL( string( "wooden_crate_albedo" ), pbr._textureArray[PBRTextureSlot::Albedo]._fileStem );
-    SW_EXPECT_EQUAL( string( "wooden_crate_normal" ), pbr._textureArray[PBRTextureSlot::Normal]._fileStem );
-    SW_EXPECT_EQUAL( string( "wooden_crate_orm" ), pbr._textureArray[PBRTextureSlot::Orm]._fileStem );
-    SW_EXPECT_TRUE( pbr._textureArray[PBRTextureSlot::Albedo]._sourcePath.find( ".." ) == string::npos );
-    SW_EXPECT_TRUE( StringUtil::endsWith( pbr._textureArray[PBRTextureSlot::Albedo]._sourcePath, "/Content/engine/raw/textures/scan/crate_diff_2k.jpg" ) );
-    SW_EXPECT_EQUAL( string( ".jpg" ), pbr._textureArray[PBRTextureSlot::Orm]._extension );
+    SW_EXPECT_EQUAL( string( "wooden_crate_albedo" ), pbr._textures[PBRTextureSlot::Albedo]._fileStem );
+    SW_EXPECT_EQUAL( string( "wooden_crate_normal" ), pbr._textures[PBRTextureSlot::Normal]._fileStem );
+    SW_EXPECT_EQUAL( string( "wooden_crate_orm" ), pbr._textures[PBRTextureSlot::Orm]._fileStem );
+    SW_EXPECT_TRUE( pbr._textures[PBRTextureSlot::Albedo]._sourcePath.find( ".." ) == string::npos );
+    SW_EXPECT_TRUE( StringUtil::endsWith( pbr._textures[PBRTextureSlot::Albedo]._sourcePath, "/Content/engine/raw/textures/scan/crate_diff_2k.jpg" ) );
+    SW_EXPECT_EQUAL( string( ".jpg" ), pbr._textures[PBRTextureSlot::Orm]._extension );
     const string expectedBytes = "crate_arm_2k.jpg";
-    SW_EXPECT_TRUE( pbr._textureArray[PBRTextureSlot::Orm]._bytes == vector<uint8>( expectedBytes.begin(), expectedBytes.end() ) );
+    SW_EXPECT_TRUE( pbr._textures[PBRTextureSlot::Orm]._bytes == vector<uint8>( expectedBytes.begin(), expectedBytes.end() ) );
     SW_EXPECT_NEAR( 0.5f, pbr._baseColor._y, 1e-6f );
     SW_EXPECT_NEAR( 0.2f, pbr._metallic, 1e-6f );
     SW_EXPECT_NEAR( 0.9f, pbr._roughness, 1e-6f );
@@ -128,10 +128,10 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *parsed._pData, sourcePath, result ) );
-    SW_EXPECT_TRUE( result._pbrMaterial._textureArray[PBRTextureSlot::Albedo]._bytes == ( vector<uint8>{ 'a', 'b', 'c' } ) );
-    SW_EXPECT_EQUAL( string( ".jpg" ), result._pbrMaterial._textureArray[PBRTextureSlot::Albedo]._extension );
-    SW_EXPECT_TRUE( result._pbrMaterial._textureArray[PBRTextureSlot::Normal]._bytes == ( vector<uint8>{ 'p', 'n', 'g' } ) );
-    SW_EXPECT_TRUE( StringUtil::endsWith( result._pbrMaterial._textureArray[PBRTextureSlot::Normal]._sourcePath, "/Content/engine/raw/models/my tex.png" ) );
+    SW_EXPECT_TRUE( result._pbrMaterial._textures[PBRTextureSlot::Albedo]._bytes == ( vector<uint8>{ 'a', 'b', 'c' } ) );
+    SW_EXPECT_EQUAL( string( ".jpg" ), result._pbrMaterial._textures[PBRTextureSlot::Albedo]._extension );
+    SW_EXPECT_TRUE( result._pbrMaterial._textures[PBRTextureSlot::Normal]._bytes == ( vector<uint8>{ 'p', 'n', 'g' } ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( result._pbrMaterial._textures[PBRTextureSlot::Normal]._sourcePath, "/Content/engine/raw/models/my tex.png" ) );
 }
 
 /**

@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/wild_west/wild_west_heist.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.wild_west.wild_west_heist" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>
 	<DevCommand line="teleport Player -30 0.05 -10"/>

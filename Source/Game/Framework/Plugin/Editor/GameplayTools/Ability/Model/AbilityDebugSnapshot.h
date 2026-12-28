@@ -63,9 +63,9 @@ namespace sw::editor
     struct AbilityDebugSnapshot
     {
         vector<AbilityDebugAttributeRow> _attributes;
-        vector<AbilityDebugEffectRow>    _effectList;
-        vector<AbilityDebugTagRow>       _tagList;
-        vector<AbilityDebugAbilityRow>   _abilityList;
+        vector<AbilityDebugEffectRow>    _effects;
+        vector<AbilityDebugTagRow>       _tags;
+        vector<AbilityDebugAbilityRow>   _abilities;
         vector<AbilityDebugLogRow>       _logs; ///< 늦은 것부터
         float32                          _time{ 0.0f };
 

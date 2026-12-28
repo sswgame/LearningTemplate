@@ -130,7 +130,7 @@ namespace sw
             static bool readCalendarName( const GameplayContext& context, const ConditionNameListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._nameList, pSchedule->*Field );
+                return pSchedule != nullptr && VectorUtil::contains( args._names, pSchedule->*Field );
             }
 
             static bool readPhase( const GameplayContext& context, const ScheduleDayPhaseParams& args )
@@ -142,13 +142,13 @@ namespace sw
             static bool readDayOfSeason( const GameplayContext& context, const ScheduleNumberListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._valueList, pSchedule->_dayOfSeason );
+                return pSchedule != nullptr && VectorUtil::contains( args._values, pSchedule->_dayOfSeason );
             }
 
             static bool readWeek( const GameplayContext& context, const ScheduleNumberListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._valueList, ( pSchedule->_dayOfSeason - 1 ) / kDaysPerWeek + 1 );
+                return pSchedule != nullptr && VectorUtil::contains( args._values, ( pSchedule->_dayOfSeason - 1 ) / kDaysPerWeek + 1 );
             }
 
             static float64 readAffinity( const GameplayContext& context, const EmptyParams& /*args*/ )
@@ -334,7 +334,7 @@ namespace sw
 
         ScheduleConditionClauseExpr tags;
         tags._clause = ScheduleConditionClause::Tags;
-        for ( const string& token : params._tagList )
+        for ( const string& token : params._tags )
         {
             appendCall( tags, "tag", { token }, false );
         }

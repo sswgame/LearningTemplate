@@ -203,11 +203,11 @@ namespace sw
         MatchResult                    getResult() const { return _result; }
         bool                           isWild() const { return _bWild == SW_TRUE; }
         int32                          getSlotCount() const { return _slotCount; }
-        int32                          getActiveIndex( int32 position ) const { return _positionArray[position]._activeIndex; }
+        int32                          getActiveIndex( int32 position ) const { return _positions[position]._activeIndex; }
         const MonsterInstance&         getActive( int32 position ) const;
         const vector<MonsterInstance>& getParty( int32 team ) const { return _teams[team]._monsters; }
-        int32                          getStage( int32 position, MonsterStat stat ) const { return _positionArray[position]._stageArray[static_cast<size_t>( stat )]; }
-        bool                           needsSwitch( int32 position ) const { return _positionArray[position]._bNeedsSwitch; }
+        int32                          getStage( int32 position, MonsterStat stat ) const { return _positions[position]._stages[static_cast<size_t>( stat )]; }
+        bool                           needsSwitch( int32 position ) const { return _positions[position]._bNeedsSwitch; }
         /** @brief 그 자리에 쓰러지지 않은 개체가 서 있으면 true 입니다. */
         bool isStanding( int32 position ) const;
         /** @brief 이 편에서 개체가 서 있는 자리의 수입니다. */
@@ -230,14 +230,14 @@ namespace sw
             vector<MonsterInstance> _monsters{};
         };
 
-        /** @brief 자리 하나의 상태입니다(리플렉션 상태 칸 `_positionArray` 의 원소 — 나선 개체 · 교체 대기는 전투의 손 본문이 본다). */
+        /** @brief 자리 하나의 상태입니다(리플렉션 상태 칸 `_positions` 의 원소 — 나선 개체 · 교체 대기는 전투의 손 본문이 본다). */
         REFLECT()
         struct PositionState
         {
             REFLECT_BODY();
 
             PROPERTY( Min = MonsterBattle::kMinStage, Max = MonsterBattle::kMaxStage )
-            int32 _stageArray[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
+            int32 _stages[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
             PROPERTY()
             MonsterAction _action{};
             PROPERTY( Min = -1 )
@@ -258,7 +258,7 @@ namespace sw
         /** @brief 읽은 한 자리의 나선 개체와 교체 대기가 맞는지입니다. */
         [[nodiscard]] bool isPositionStateValid( int32 position ) const;
         bool               isPositionUsed( int32 position ) const { return 0 <= position && position < kTeamCount * _slotCount; }
-        MonsterInstance&   getActiveMutable( int32 position ) { return _teams[computeTeam( position )]._monsters[static_cast<size_t>( _positionArray[position]._activeIndex )]; }
+        MonsterInstance&   getActiveMutable( int32 position ) { return _teams[computeTeam( position )]._monsters[static_cast<size_t>( _positions[position]._activeIndex )]; }
         void               pushEvent( MonsterBattleEvent::Type type, int32 position, int32 value = 0, const hashed_string& id = hashed_string{}, float32 multiplier = 1.0f );
         void               executeAction( int32 position );
         void               executeMove( int32 position, const MonsterAction& action );
@@ -290,7 +290,7 @@ namespace sw
         PROPERTY( RuntimeState )
         TeamState _teams[kTeamCount]{};
         PROPERTY( RuntimeState )
-        PositionState _positionArray[kPositionCount]{};
+        PositionState _positions[kPositionCount]{};
         PROPERTY( RuntimeState, Min = 1, Max = MonsterBattle::kMaxSlotCount )
         int32 _slotCount{ 1 };
         PROPERTY( Transient )

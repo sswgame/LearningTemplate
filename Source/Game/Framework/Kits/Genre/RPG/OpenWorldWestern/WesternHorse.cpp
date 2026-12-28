@@ -264,7 +264,7 @@ namespace sw
         _breedCount  = 0;
         _bond        = BondValue{};
         _bondXPCarry = 0.0f;
-        _abilityList.clear();
+        _abilities.clear();
         _hoursSinceBrush = _pCatalog->getBondExperience()._brushCooldownHours;
         applyBondLevel( getBondLevel() );
         return true;
@@ -295,7 +295,7 @@ namespace sw
 
     bool WesternHorse::hasAbility( const hashed_string& abilityID ) const
     {
-        return VectorUtil::contains( _abilityList, abilityID );
+        return VectorUtil::contains( _abilities, abilityID );
     }
 
     float32 WesternHorse::getHealthCore() const
@@ -340,10 +340,10 @@ namespace sw
 
     bool WesternHorse::hasUnlockedAbilities() const
     {
-        if ( VectorUtil::findDuplicate( _abilityList ) != nullptr )
+        if ( VectorUtil::findDuplicate( _abilities ) != nullptr )
             return false;
         const int32 bondLevel = getBondLevel();
-        for ( const hashed_string& ability : _abilityList )
+        for ( const hashed_string& ability : _abilities )
         {
             const bool bUnlocked = ContainerUtil::containsIf( _pCatalog->getBondLevels(), [bondLevel, &ability]( const WesternBondLevelDef& bond )
             { return bond._level <= bondLevel && VectorUtil::contains( bond._unlocks, ability ); } );
@@ -377,7 +377,7 @@ namespace sw
             {
                 if ( hasAbility( unlock ) )
                     continue;
-                _abilityList.push_back( unlock );
+                _abilities.push_back( unlock );
                 WesternHorseEvent event;
                 event._type    = WesternHorseEvent::Type::AbilityUnlocked;
                 event._ability = unlock;

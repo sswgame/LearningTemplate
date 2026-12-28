@@ -116,9 +116,9 @@ namespace
             // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::MonsterBattle                   reflected{ catalog, chart, 7 };
             sw::MonsterBattle::TeamState* const pTeam = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::TeamState>( reflected, "_teams" );
-            sw::MonsterBattle::PositionState* const pPosition = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::PositionState>( reflected, "_positionArray" );
+            sw::MonsterBattle::PositionState* const pPosition = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::PositionState>( reflected, "_positions" );
             pTeam[0]._monsters                     = _players;
-            pPosition[0]._stageArray[0]                 = _stage;
+            pPosition[0]._stages[0]                 = _stage;
             pPosition[0]._action                      = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionType>( _actionType ), 0 };
             pPosition[0]._activeIndex                 = _activeIndex;
             pTeam[1]._monsters.push_back( _foe );

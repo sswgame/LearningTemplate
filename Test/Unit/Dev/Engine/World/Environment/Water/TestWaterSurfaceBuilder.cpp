@@ -100,20 +100,20 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
         SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( *pWater, pWater->getWorldPosition(), nullptr, preview ) );
         const MeshSection* const pSection = Util::findSection( baked, section );
         SW_REQUIRE_NOT_NULL( pSection );
-        SW_REQUIRE_EQUAL( preview._indexList.size(), static_cast<size_t>( pSection->_indexCount ) );
-        const uint32 vertexBase = baked._indexList[pSection->_firstIndex] - preview._indexList[0];
-        for ( size_t index = 0; index < preview._indexList.size(); index += 7 )
+        SW_REQUIRE_EQUAL( preview._indices.size(), static_cast<size_t>( pSection->_indexCount ) );
+        const uint32 vertexBase = baked._indices[pSection->_firstIndex] - preview._indices[0];
+        for ( size_t index = 0; index < preview._indices.size(); index += 7 )
         {
-            const MeshVertex& bakedVertex   = baked._vertexList[baked._indexList[pSection->_firstIndex + index]];
-            const MeshVertex& previewVertex = preview._vertexList[preview._indexList[index]];
-            SW_EXPECT_EQUAL( vertexBase + preview._indexList[index], baked._indexList[pSection->_firstIndex + index] );
+            const MeshVertex& bakedVertex   = baked._vertices[baked._indices[pSection->_firstIndex + index]];
+            const MeshVertex& previewVertex = preview._vertices[preview._indices[index]];
+            SW_EXPECT_EQUAL( vertexBase + preview._indices[index], baked._indices[pSection->_firstIndex + index] );
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                SW_EXPECT_NEAR( previewVertex._positionArray[axis], bakedVertex._positionArray[axis], 1.0e-5f );
+                SW_EXPECT_NEAR( previewVertex._positions[axis], bakedVertex._positions[axis], 1.0e-5f );
             }
             for ( uint32 channel = 0; channel < 4; ++channel )
             {
-                SW_EXPECT_NEAR( previewVertex._colorArray[channel], bakedVertex._colorArray[channel], 1.0e-4f ); // rg 흐름 방향, a 깊이
+                SW_EXPECT_NEAR( previewVertex._colors[channel], bakedVertex._colors[channel], 1.0e-4f ); // rg 흐름 방향, a 깊이
             }
         }
     }
@@ -137,7 +137,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, LongRiverSampleCountIsBounded )
     SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( water, float3{}, nullptr, surface ) );
     const size_t acrossCells  = static_cast<size_t>( kRiverWidth / water.getCellSize() );
     const size_t maxQuadCount = ( static_cast<size_t>( WaterSurfaceBuilder::kMaxRiverSampleCount ) + 1 ) * acrossCells;
-    SW_EXPECT_TRUE( surface._indexList.size() <= maxQuadCount * 6 );
+    SW_EXPECT_TRUE( surface._indices.size() <= maxQuadCount * 6 );
 }
 
 /**
@@ -154,18 +154,18 @@ SW_TEST_CASE( WaterSurfaceCookTest, RiverVertexFlowMatchesFlowQuery )
     MeshAssetData surface{};
     SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( water, float3{}, nullptr, surface ) );
     uint32 compared = 0;
-    for ( const MeshVertex& vertex : surface._vertexList )
+    for ( const MeshVertex& vertex : surface._vertices )
     {
-        const float32 x = vertex._positionArray[0];
-        const float32 z = vertex._positionArray[2];
+        const float32 x = vertex._positions[0];
+        const float32 z = vertex._positions[2];
         float3        flow{};
         const bool    bFirstLeg  = 2.0f < x && x < 8.0f && z < 2.0f;
         const bool    bSecondLeg = 2.0f < z && z < 8.0f && x > 8.0f;
         const bool bInsideLeg = bFirstLeg || bSecondLeg;
         if ( bInsideLeg == false || water.computeFlowVelocity( x, z, flow ) == false )
             continue;
-        SW_EXPECT_NEAR( flow._x, vertex._colorArray[0], 1.0e-4f );
-        SW_EXPECT_NEAR( flow._z, vertex._colorArray[1], 1.0e-4f );
+        SW_EXPECT_NEAR( flow._x, vertex._colors[0], 1.0e-4f );
+        SW_EXPECT_NEAR( flow._z, vertex._colors[1], 1.0e-4f );
         ++compared;
     }
     SW_EXPECT_TRUE( compared > 0u );
@@ -206,11 +206,11 @@ SW_TEST_CASE( WaterSurfaceCookTest, DuplicateRiverPointsAreIgnored )
     MeshAssetData doubledSurface{};
     SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( clean, float3{}, nullptr, cleanSurface ) );
     SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( doubled, float3{}, nullptr, doubledSurface ) );
-    SW_REQUIRE_EQUAL( cleanSurface._vertexList.size(), doubledSurface._vertexList.size() );
-    for ( size_t index = 0; index < cleanSurface._vertexList.size(); ++index )
+    SW_REQUIRE_EQUAL( cleanSurface._vertices.size(), doubledSurface._vertices.size() );
+    for ( size_t index = 0; index < cleanSurface._vertices.size(); ++index )
     {
-        SW_EXPECT_NEAR( cleanSurface._vertexList[index]._positionArray[0], doubledSurface._vertexList[index]._positionArray[0], 1.0e-4f );
-        SW_EXPECT_NEAR( cleanSurface._vertexList[index]._positionArray[2], doubledSurface._vertexList[index]._positionArray[2], 1.0e-4f );
+        SW_EXPECT_NEAR( cleanSurface._vertices[index]._positions[0], doubledSurface._vertices[index]._positions[0], 1.0e-4f );
+        SW_EXPECT_NEAR( cleanSurface._vertices[index]._positions[2], doubledSurface._vertices[index]._positions[2], 1.0e-4f );
     }
 }
 
@@ -228,12 +228,12 @@ SW_TEST_CASE( WaterSurfaceCookTest, VerticalDropKeepsBothEdges )
     SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( water, float3{}, nullptr, surface ) );
     bool bTopEdge    = false;
     bool bBottomEdge = false;
-    for ( const MeshVertex& vertex : surface._vertexList )
+    for ( const MeshVertex& vertex : surface._vertices )
     {
-        if ( MathUtil::abs( vertex._positionArray[0] - 10.0f ) > 1.0e-4f )
+        if ( MathUtil::abs( vertex._positions[0] - 10.0f ) > 1.0e-4f )
             continue;
-        bTopEdge    = bTopEdge || MathUtil::abs( vertex._positionArray[1] - 5.0f ) <= 1.0e-4f;
-        bBottomEdge = bBottomEdge || MathUtil::abs( vertex._positionArray[1] ) <= 1.0e-4f;
+        bTopEdge    = bTopEdge || MathUtil::abs( vertex._positions[1] - 5.0f ) <= 1.0e-4f;
+        bBottomEdge = bBottomEdge || MathUtil::abs( vertex._positions[1] ) <= 1.0e-4f;
     }
     SW_EXPECT_TRUE( bTopEdge );
     SW_EXPECT_TRUE( bBottomEdge );
@@ -260,17 +260,17 @@ SW_TEST_CASE( WaterSurfaceCookTest, FallSideEdgesAreMarkedForBreakup )
     SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( fall, float3{}, nullptr, fallSurface ) );
     SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( flat, float3{}, nullptr, flatSurface ) );
     bool bEdgeMarked = false;
-    for ( const MeshVertex& vertex : fallSurface._vertexList )
+    for ( const MeshVertex& vertex : fallSurface._vertices )
     {
-        if ( vertex._colorArray[2] <= 1.0f )
+        if ( vertex._colors[2] <= 1.0f )
             continue;
         bEdgeMarked = true;
-        SW_EXPECT_NEAR( 2.0f, MathUtil::abs( vertex._positionArray[2] ), 1.0e-3f );
+        SW_EXPECT_NEAR( 2.0f, MathUtil::abs( vertex._positions[2] ), 1.0e-3f );
     }
     SW_EXPECT_TRUE( bEdgeMarked );
-    for ( const MeshVertex& vertex : flatSurface._vertexList )
+    for ( const MeshVertex& vertex : flatSurface._vertices )
     {
-        SW_EXPECT_TRUE( vertex._colorArray[2] <= 1.0f );
+        SW_EXPECT_TRUE( vertex._colors[2] <= 1.0f );
     }
 }
 
@@ -288,12 +288,12 @@ SW_TEST_CASE( WaterSurfaceCookTest, OceanLevelsAreWatertight )
     SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( ocean, float3{}, nullptr, surface ) );
 
     map<uint64, uint32> edgeUseMap;
-    for ( size_t index = 0; index + 2 < surface._indexList.size(); index += 3 )
+    for ( size_t index = 0; index + 2 < surface._indices.size(); index += 3 )
     {
-        const uint32 corners[3] = { surface._indexList[index], surface._indexList[index + 1], surface._indexList[index + 2] };
-        const float32* pA         = surface._vertexList[corners[0]]._positionArray;
-        const float32* pB         = surface._vertexList[corners[1]]._positionArray;
-        const float32* pC         = surface._vertexList[corners[2]]._positionArray;
+        const uint32 corners[3] = { surface._indices[index], surface._indices[index + 1], surface._indices[index + 2] };
+        const float32* pA         = surface._vertices[corners[0]]._positions;
+        const float32* pB         = surface._vertices[corners[1]]._positions;
+        const float32* pC         = surface._vertices[corners[2]]._positions;
         SW_EXPECT_TRUE( ( pB[2] - pA[2] ) * ( pC[0] - pA[0] ) - ( pB[0] - pA[0] ) * ( pC[2] - pA[2] ) > 0.0f ); // 위를 본다
         for ( uint32 edge = 0; edge < 3; ++edge )
         {
@@ -306,8 +306,8 @@ SW_TEST_CASE( WaterSurfaceCookTest, OceanLevelsAreWatertight )
     {
         if ( useCount != 1 )
             continue;
-        const float32* pFrom = surface._vertexList[static_cast<uint32>( key >> 32 )]._positionArray;
-        const float32* pTo   = surface._vertexList[static_cast<uint32>( key )]._positionArray;
+        const float32* pFrom = surface._vertices[static_cast<uint32>( key >> 32 )]._positions;
+        const float32* pTo   = surface._vertices[static_cast<uint32>( key )]._positions;
         const bool     bOuterX = MathUtil::abs( pFrom[0] - pTo[0] ) < 1.0e-3f && MathUtil::abs( MathUtil::abs( pFrom[0] ) - 64.0f ) < 1.0e-3f;
         const bool     bOuterZ = MathUtil::abs( pFrom[2] - pTo[2] ) < 1.0e-3f && MathUtil::abs( MathUtil::abs( pFrom[2] ) - 64.0f ) < 1.0e-3f;
         SW_EXPECT_TRUE( bOuterX || bOuterZ );

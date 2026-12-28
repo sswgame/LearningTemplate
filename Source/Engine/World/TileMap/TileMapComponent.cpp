@@ -589,19 +589,19 @@ namespace sw
         float32            angle{ 0.0f };
         computeColliderFrame( origin, angle, _colliderScale );
         PhysicsBodyDesc2D desc;
-        appendChunkShapes( chunkIndex, solidList, desc._shapeList );
+        appendChunkShapes( chunkIndex, solidList, desc._shapes );
         if ( scene.isBodyValid( body ) )
         {
             // 단단한 칸이 남으면 바디는 두고 셰이프만 간다 — 다시 만들면 이 청크에 닿아 있던 쌍마다 끝 → 시작이 난다(감사 S-4). 레이어 · 재질이 바뀌는
             // 전체 다시 짓기(`refreshCollision`)는 바디를 먼저 놓아 이 길에 오지 않는다.
-            const bool bReshaped = desc._shapeList.empty() == false &&
-                                   scene.setBodyShape( body, span<const PhysicsShapeDesc2D>{ desc._shapeList.data(), desc._shapeList.size() }, _colliderMaterial, 0.0f );
+            const bool bReshaped = desc._shapes.empty() == false &&
+                                   scene.setBodyShape( body, span<const PhysicsShapeDesc2D>{ desc._shapes.data(), desc._shapes.size() }, _colliderMaterial, 0.0f );
             if ( bReshaped )
                 return;
             scene.destroyBody( body );
         }
         body = PhysicsBodyHandle{};
-        if ( desc._shapeList.empty() )
+        if ( desc._shapes.empty() )
             return;
         desc._position = origin;
         desc._rotation = angle;

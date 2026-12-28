@@ -21,7 +21,7 @@ namespace
         {
             LiveLinkFaceLayout layout{};
             layout._packetVersion = kVersion;
-            layout._channelList   = { hashed_string{ "JawOpen" }, hashed_string{ "MouthSmileLeft" }, hashed_string{ "MouthSmileRight" } };
+            layout._channels   = { hashed_string{ "JawOpen" }, hashed_string{ "MouthSmileLeft" }, hashed_string{ "MouthSmileRight" } };
             return layout;
         }
 
@@ -31,7 +31,7 @@ namespace
             frame._deviceID    = "iPhone";
             frame._subjectName = "Actor";
             frame._frameNumber = 42;
-            frame._valueList   = { 0.25f, 0.5f, 1.0f };
+            frame._values   = { 0.25f, 0.5f, 1.0f };
             return frame;
         }
 
@@ -55,15 +55,15 @@ SW_TEST_CASE( LiveLinkFaceTest, PacketRoundTrip )
     SW_EXPECT_TRUE( frame._deviceID == "iPhone" );
     SW_EXPECT_TRUE( frame._subjectName == "Actor" );
     SW_EXPECT_EQUAL( 42, frame._frameNumber );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( frame._valueList.size() ) );
-    SW_EXPECT_NEAR( 0.5f, frame._valueList[1], 0.0001f );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( frame._values.size() ) );
+    SW_EXPECT_NEAR( 0.5f, frame._values[1], 0.0001f );
 }
 
 /** @brief [LiveLinkFaceTest] 값의 바이트 순서는 빅 엔디언이다 — 장치가 보내는 형식과 맞춘 값으로 고정한다 */
 SW_TEST_CASE( LiveLinkFaceTest, ValuesAreBigEndian )
 {
     LiveLinkFaceFrame frame      = Util::makeFrame();
-    frame._valueList             = { 0.0f, 0.0f, 1.0f }; // 1.0f = 0x3F800000
+    frame._values             = { 0.0f, 0.0f, 1.0f }; // 1.0f = 0x3F800000
     const vector<uint8> byteList = Util::makeBytes( frame );
     SW_REQUIRE_TRUE( byteList.size() >= 4u );
     SW_EXPECT_EQUAL( 0x3Fu, static_cast<uint32>( byteList[byteList.size() - 4] ) );
@@ -82,7 +82,7 @@ SW_TEST_CASE( LiveLinkFaceTest, OtherVersionIsRejected )
 SW_TEST_CASE( LiveLinkFaceTest, ChannelCountMismatchLeavesNoPartialFrame )
 {
     LiveLinkFaceFrame source  = Util::makeFrame();
-    source._valueList         = { 0.25f, 0.5f };
+    source._values         = { 0.25f, 0.5f };
     const vector<uint8> bytes = Util::makeBytes( source );
     SW_EXPECT_FALSE( LiveLinkFaceFrame::parse( bytes.data(), bytes.size(), Util::makeLayout() ).has_value() );
 }
@@ -122,12 +122,12 @@ SW_TEST_CASE( LiveLinkFaceTest, BadStringLengthIsRejected )
 SW_TEST_CASE( LiveLinkFaceTest, ChannelValuesAreClampedAndFinite )
 {
     LiveLinkFaceFrame frame = Util::makeFrame();
-    frame._valueList        = { -5.0f, 5.0f, 0.5f };
+    frame._values        = { -5.0f, 5.0f, 0.5f };
     vector<uint8>                     byteList = Util::makeBytes( frame );
     const expected<LiveLinkFaceFrame> clamped  = LiveLinkFaceFrame::parse( byteList.data(), byteList.size(), Util::makeLayout() );
     SW_REQUIRE_TRUE( clamped.has_value() );
-    SW_EXPECT_NEAR( -1.0f, clamped->_valueList[0], 0.0001f );
-    SW_EXPECT_NEAR( 2.0f, clamped->_valueList[1], 0.0001f );
+    SW_EXPECT_NEAR( -1.0f, clamped->_values[0], 0.0001f );
+    SW_EXPECT_NEAR( 2.0f, clamped->_values[1], 0.0001f );
 
     // 마지막 값을 NaN(0x7FC00000)으로 바꾼다
     byteList[byteList.size() - 4] = 0x7F;
@@ -150,7 +150,7 @@ SW_TEST_CASE( LiveLinkFaceTest, SourceSumsScaledChannels )
     LiveLinkFaceMapping      mapping{};
     LiveLinkFaceExpression   smile{};
     smile._expression  = hashed_string{ "Smile" };
-    smile._channelList = {
+    smile._channels = {
         LiveLinkFaceChannelWeight{ hashed_string{ "MouthSmileLeft" }, 0.5f},
         LiveLinkFaceChannelWeight{hashed_string{ "MouthSmileRight" }, 0.5f}
     };
@@ -169,7 +169,7 @@ SW_TEST_CASE( LiveLinkFaceTest, SourceSumsScaledChannels )
 
     // 값 수가 배치 표와 다른 프레임은 무시한다 — 앞 값이 남는다
     LiveLinkFaceFrame shortFrame{};
-    shortFrame._valueList = { 1.0f };
+    shortFrame._values = { 1.0f };
     source.applyFrame( shortFrame );
     SW_EXPECT_NEAR( 0.75f, source.getInputValue( *smileInput ), 0.0001f );
 
@@ -191,12 +191,12 @@ SW_TEST_CASE( LiveLinkFaceTest, LayoutRejectsBadChannels )
     SW_EXPECT_LOG( "LiveLinkFace.LiveLinkFaceLayout" );
     SW_EXPECT_LOG( "LiveLinkFace.LiveLinkFaceLayout2" );
     LiveLinkFaceLayout layout{};
-    SW_EXPECT_TRUE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"><_channelList><item>A</item><item>B</item></_channelList></LiveLinkFaceLayout>", "good" ) );
+    SW_EXPECT_TRUE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"><_channels><item>A</item><item>B</item></_channels></LiveLinkFaceLayout>", "good" ) );
     SW_EXPECT_EQUAL( 6, layout._packetVersion );
     SW_EXPECT_TRUE( layout.findChannelIndex( hashed_string{ "B" } ) == 1u );
     SW_EXPECT_FALSE( layout.findChannelIndex( hashed_string{ "C" } ).has_value() );
 
-    SW_EXPECT_FALSE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"><_channelList><item>A</item><item>A</item></_channelList></LiveLinkFaceLayout>", "duplicate" ) );
+    SW_EXPECT_FALSE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"><_channels><item>A</item><item>A</item></_channels></LiveLinkFaceLayout>", "duplicate" ) );
     SW_EXPECT_TRUE( layout.findChannelIndex( hashed_string{ "B" } ) == 1u ); // 진 다시 읽기는 앞 표를 지킨다
     SW_EXPECT_FALSE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"/>", "empty" ) );
 }
@@ -207,7 +207,7 @@ SW_TEST_CASE( LiveLinkFaceTest, MappingNeedsLayoutPath )
     SW_EXPECT_LOG( "LiveLinkFace.LiveLinkFaceMapping" );
     LiveLinkFaceMapping mapping{};
     SW_EXPECT_FALSE( mapping.loadFromDetachedText( "<LiveLinkFaceMapping/>", "no layout" ) );
-    SW_EXPECT_TRUE( mapping.getLayout()._channelList.empty() );
+    SW_EXPECT_TRUE( mapping.getLayout()._channels.empty() );
 }
 
 /** @brief [LiveLinkFaceTest] 연결 표는 읽을 때 적은 배치 표를 쥐고, 배치 표에 없는 채널을 적으면 읽지 않는다 */
@@ -216,8 +216,8 @@ SW_TEST_CASE( LiveLinkFaceTest, MappingHoldsItsLayout )
     const auto makeMapping = []( string_view channel )
     {
         StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "<LiveLinkFaceMapping _layoutPath=\"engine/animation/live_link_face.xml\"><_expressions><LiveLinkFaceExpression _expression=\"Smile\"><_channelList>"
-                           "<LiveLinkFaceChannelWeight _channel=\"%#\"/></_channelList></LiveLinkFaceExpression></_expressions></LiveLinkFaceMapping>",
+        text.appendFormat( "<LiveLinkFaceMapping _layoutPath=\"engine/animation/live_link_face.xml\"><_expressions><LiveLinkFaceExpression _expression=\"Smile\"><_channels>"
+                           "<LiveLinkFaceChannelWeight _channel=\"%#\"/></_channels></LiveLinkFaceExpression></_expressions></LiveLinkFaceMapping>",
                            channel );
         return text.toString();
     };

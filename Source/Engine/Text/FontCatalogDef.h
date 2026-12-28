@@ -62,7 +62,7 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Family name text styles and the culture table pick it by" )
         string _name{};
         PROPERTY( Tooltip = "Faces of this family (weights and slants)" )
-        vector<FontFaceDef> _faceList;
+        vector<FontFaceDef> _faces;
     };
 
     /** @brief 시스템 폰트 패밀리의 한 플랫폼 면입니다(`SystemFontFamilyDef::_platformFaces`). 플랫폼 이름은 `build::kPlatformName` 과 같다. */

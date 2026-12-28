@@ -465,7 +465,7 @@ namespace sw
         }
 
         SW_LOG_TRACE_ID( "AstVisitor.REFLECTClassPropsMethods", "REFLECT class : %#  (props=%# methods=%# abstract=%# static=%# body=%# factory=%#)",
-                         typeInfo._fullyQualifiedName, typeInfo._propertyList.size(), typeInfo._methods.size(),
+                         typeInfo._fullyQualifiedName, typeInfo._properties.size(), typeInfo._methods.size(),
                          typeInfo._bAbstract ? 1 : 0, typeInfo._bStatic ? 1 : 0, typeInfo._bReflectBody ? 1 : 0,
                          typeInfo._bComponentFactory ? 1 : 0 );
         outHeader._types.push_back( std::move( typeInfo ) );

@@ -16,7 +16,7 @@
 namespace sw::editor
 {
     /** @brief 감시 값 `Editor.AudioMixerBusVolume` 이 볼 버스 이름입니다. 시나리오가 `<Variable>` 로 정합니다. */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchBus, "master", "감시 값 Editor.AudioMixerBusVolume 이 볼 믹서 버스 이름 (시나리오용)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_editorWatchBus, "master", "감시 값 Editor.AudioMixerBusVolume 이 볼 믹서 버스 이름 (시나리오용)" );
 
     namespace
     {
@@ -58,7 +58,7 @@ namespace sw::editor
 
         _watchValues           = AudioMixerWatchValues{};
         _watchValues._busCount = static_cast<uint32>( _busStatuses.size() );
-        const hashed_string watchedBus{ gv_editorWatchBus.get().c_str() }; // 변수 읽기(잠금 · 글 사본)와 해시는 버스마다가 아니라 프레임에 한 번
+        const hashed_string watchedBus{ g_editorWatchBus.get().c_str() }; // 변수 읽기(잠금 · 글 사본)와 해시는 버스마다가 아니라 프레임에 한 번
         for ( size_t busIndex = 0; busIndex < _busStatuses.size(); ++busIndex )
         {
             const AudioBusStatus& status = _busStatuses[busIndex];

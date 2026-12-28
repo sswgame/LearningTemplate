@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_binoculars.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_binoculars" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
 	<DevCommand line="cheat.shooter.god"/>
 	<Expect watch="Mark.Count" target="Player" equals="0"/>
 	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="8" timeoutFrames="1800"/> <!-- 입구에서 나온 적이 상자 뒤를 벗어난다 -->

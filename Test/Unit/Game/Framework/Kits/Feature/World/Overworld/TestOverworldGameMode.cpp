@@ -53,8 +53,8 @@ namespace
             end._id         = 3;
             end._type       = DialogueAssetNodeType::End;
             graph._nodes = { start, line, end };
-            graph._linkList.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
-            graph._linkList.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
+            graph._links.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
+            graph._links.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
             return graph;
         }
 
@@ -69,7 +69,7 @@ namespace
             ask._id         = 2;
             ask._type       = DialogueAssetNodeType::Choice;
             ask._text       = "Where?";
-            ask._choiceList = { "Leave", "Stay" };
+            ask._choices = { "Leave", "Stay" };
             DialogueAssetNode end{};
             end._id   = 3;
             end._type = DialogueAssetNodeType::End;
@@ -78,10 +78,10 @@ namespace
             line._type      = DialogueAssetNodeType::Dialogue;
             line._text      = "Then stay";
             graph._nodes = { start, ask, end, line };
-            graph._linkList.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
-            graph._linkList.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodeChoicePin( 2, 0 ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
-            graph._linkList.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 2, 1 ), DialogueGraphAsset::encodePin( 4, DialogueGraphAsset::kPinOffsetIn ) } );
-            graph._linkList.push_back( DialogueAssetLink{ 4, DialogueGraphAsset::encodePin( 4, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
+            graph._links.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
+            graph._links.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodeChoicePin( 2, 0 ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
+            graph._links.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 2, 1 ), DialogueGraphAsset::encodePin( 4, DialogueGraphAsset::kPinOffsetIn ) } );
+            graph._links.push_back( DialogueAssetLink{ 4, DialogueGraphAsset::encodePin( 4, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
             return graph;
         }
 

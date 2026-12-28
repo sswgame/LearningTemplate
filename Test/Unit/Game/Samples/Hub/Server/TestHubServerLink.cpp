@@ -113,7 +113,7 @@ namespace
         NetMessageRouter            _serverRouter;
         NetMessageRouter            _clientRouters[2];
         HubServerLink               _server;
-        HubClientLink               _clientArray[2];
+        HubClientLink               _clients[2];
         int32                       _clientCount{ 0 };
 
         explicit HubLinkTestFixture( int32 clientCount )
@@ -131,7 +131,7 @@ namespace
             for ( int32 index = 0; index < clientCount; ++index )
             {
                 _pServerPeers->setAccount( _cluster.getClient( index ).getClientIndex().value(), 1000 + static_cast<uint64>( index ) );
-                SW_EXPECT_TRUE( _clientArray[index].initialize( _cluster.getClient( index ), _clientRouters[index] ) );
+                SW_EXPECT_TRUE( _clients[index].initialize( _cluster.getClient( index ), _clientRouters[index] ) );
                 _clientRouters[index].setLocalScene( _cluster.getClient( index ), 0 );
             }
             _serverRouter.openWorld( *_pServerPeers, 0 ); // 클라이언트는 알림을 받고 같은 씬(0)으로 들어온다
@@ -157,7 +157,7 @@ namespace
                 for ( int32 index = 0; index < _clientCount; ++index )
                 {
                     (void)_clientRouters[index].poll( _cluster.getClient( index ) );
-                    _clientArray[index].update();
+                    _clients[index].update();
                 }
             }
         }
@@ -167,7 +167,7 @@ namespace
         {
             for ( int32 strike = 0; strike < 3; ++strike )
             {
-                SW_EXPECT_NOT_EQUAL( 0u, _clientArray[clientIndex].callServerFunction( "attackCreature", { ReflectedValue::make( creatureID ) } ) );
+                SW_EXPECT_NOT_EQUAL( 0u, _clients[clientIndex].callServerFunction( "attackCreature", { ReflectedValue::make( creatureID ) } ) );
                 run( server, 0.6f );
             }
         }
@@ -180,11 +180,11 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
     HubLinkTestFixture fixture( 1 );
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
     fixture.run( fixture._server, 0.5f );
-    const HubPlayerController& agent = fixture._clientArray[0].getPlayerController();
+    const HubPlayerController& agent = fixture._clients[0].getPlayerController();
     SW_REQUIRE_TRUE( agent._avatarID != 0u );
     SW_EXPECT_EQUAL( 1, agent._shownLevel );
     SW_EXPECT_EQUAL( 1, fixture._server.getOnlineCount() );
-    SW_EXPECT_TRUE( fixture._clientArray[0].getView().findNetObject( kNearCreatureID ) != nullptr );
+    SW_EXPECT_TRUE( fixture._clients[0].getView().findNetObject( kNearCreatureID ) != nullptr );
 
     fixture.defeat( fixture._server, 0, kNearCreatureID );
     SW_EXPECT_EQUAL( 3, agent._resultCount );
@@ -193,11 +193,11 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
     SW_EXPECT_EQUAL( 5, agent._shownCoins );
     SW_EXPECT_EQUAL( 1, agent._shownDefeatCount );
     SW_EXPECT_EQUAL( uint64{ 3 }, readRemoteCallStats( fixture._server )._invokedCount );
-    SW_EXPECT_TRUE( fixture._clientArray[0].getView().findNetObject( kNearCreatureID ) == nullptr ); // 쓰러진 짐승은 복제에서 빠진다
+    SW_EXPECT_TRUE( fixture._clients[0].getView().findNetObject( kNearCreatureID ) == nullptr ); // 쓰러진 짐승은 복제에서 빠진다
 
     // 재사용 대기 중의 공격은 서버가 결과로 거절한다(끊지 않는다).
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clientArray[0].callServerFunction( "attackCreature", { ReflectedValue::make( kSideCreatureID ) } ) );
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clientArray[0].callServerFunction( "attackCreature", { ReflectedValue::make( kSideCreatureID ) } ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callServerFunction( "attackCreature", { ReflectedValue::make( kSideCreatureID ) } ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callServerFunction( "attackCreature", { ReflectedValue::make( kSideCreatureID ) } ) );
     fixture.run( fixture._server, 0.2f );
     SW_EXPECT_TRUE( agent._lastResult == HubActionResult::CoolingDown );
     // 결과에는 대기가 끝나는 월드 서버 틱이 실린다 — 이 묶음의 서버 시계는 0 에 서 있어 대기 0.5 초(30 틱)가 곧 그 틱이다.
@@ -217,7 +217,7 @@ SW_TEST_CASE( HubNetSessionTest, OnlyChangedNetObjectsArePublished )
     SW_EXPECT_EQUAL( settledCount, fixture._server.getStats()._publishCount ); // 30 틱 동안 바뀐 것이 없다
 
     // 한 번 친 짐승은 체력이 바뀌어 한 번 더 올라간다.
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clientArray[0].callServerFunction( "attackCreature", { ReflectedValue::make( kNearCreatureID ) } ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callServerFunction( "attackCreature", { ReflectedValue::make( kNearCreatureID ) } ) );
     fixture.run( fixture._server, 0.3f );
     SW_EXPECT_EQUAL( settledCount + 1u, fixture._server.getStats()._publishCount );
 }
@@ -277,7 +277,7 @@ SW_TEST_CASE( HubNetSessionTest, ProfilesReachTheStoreBeforeItStops )
                                              SW_DELEGATE_LAMBDA( HubServiceStoreSource, [&pStore]() -> ServiceStore*
     { return pStore; } ) ) );
     fixture.run( fixture._server, 0.5f );
-    const uint32 avatarID = fixture._clientArray[0].getPlayerController()._avatarID;
+    const uint32 avatarID = fixture._clients[0].getPlayerController()._avatarID;
     SW_REQUIRE_TRUE( avatarID != 0u );
     fixture.defeat( fixture._server, 0, kNearCreatureID ); // 진행이 바뀌었다 — 자동 저장 전이다
     fixture._server.flushProfiles();
@@ -417,14 +417,14 @@ SW_TEST_CASE( HubNetSessionTest, PartyIsServerAuthoritative )
     HubLinkTestFixture fixture( 2 );
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
     fixture.run( fixture._server, 0.5f );
-    const HubPlayerController& leader = fixture._clientArray[0].getPlayerController();
-    const HubPlayerController& member = fixture._clientArray[1].getPlayerController();
+    const HubPlayerController& leader = fixture._clients[0].getPlayerController();
+    const HubPlayerController& member = fixture._clients[1].getPlayerController();
     SW_REQUIRE_TRUE( leader._avatarID != 0u && member._avatarID != 0u );
 
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clientArray[0].callServerFunction( "inviteToParty", { ReflectedValue::make( member._avatarID ) } ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callServerFunction( "inviteToParty", { ReflectedValue::make( member._avatarID ) } ) );
     fixture.run( fixture._server, 0.2f );
     SW_EXPECT_EQUAL( leader._avatarID, member._pendingInviteFromID );
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clientArray[1].callServerFunction( "acceptPartyInvite", { ReflectedValue::make( leader._avatarID ) } ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[1].callServerFunction( "acceptPartyInvite", { ReflectedValue::make( leader._avatarID ) } ) );
     fixture.run( fixture._server, 0.2f );
     SW_EXPECT_EQUAL( 2, leader._shownPartySize );
     SW_EXPECT_EQUAL( 2, member._shownPartySize );
@@ -435,7 +435,7 @@ SW_TEST_CASE( HubNetSessionTest, PartyIsServerAuthoritative )
     SW_EXPECT_EQUAL( 5, leader._shownCoins );
     SW_EXPECT_EQUAL( 0, member._shownCoins );
 
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clientArray[1].callServerFunction( "leaveParty", {} ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[1].callServerFunction( "leaveParty", {} ) );
     fixture.run( fixture._server, 0.2f );
     SW_EXPECT_EQUAL( 1, leader._shownPartySize );
     SW_EXPECT_EQUAL( 1, member._shownPartySize );
@@ -447,11 +447,11 @@ SW_TEST_CASE( HubNetSessionTest, CraftedTargetsAreDisconnected )
     HubLinkTestFixture fixture( 1 );
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
     fixture.run( fixture._server, 0.5f );
-    SW_REQUIRE_TRUE( fixture._clientArray[0].getPlayerController()._avatarID != 0u );
+    SW_REQUIRE_TRUE( fixture._clients[0].getPlayerController()._avatarID != 0u );
     const int32 connectionID = fixture.getConnectionID( 0 ); // 끊긴 뒤에는 클라이언트 번호가 없다 — 끊기 전에 뜬다
     SW_REQUIRE_TRUE( fixture._cluster.getServer().getConnectionState( connectionID ) == NetConnectionState::Connected );
     SW_EXPECT_LOG( "RemoteCall.ValidationFailed" );
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clientArray[0].callServerFunction( "attackCreature", { ReflectedValue::make( uint32{ 7 } ) } ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callServerFunction( "attackCreature", { ReflectedValue::make( uint32{ 7 } ) } ) );
     for ( int32 step = 0; step < 8; ++step )
     {
         fixture._cluster.step();
@@ -469,7 +469,7 @@ SW_TEST_CASE( HubNetSessionTest, ProgressSurvivesReconnectAndServerRestart )
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
     fixture.run( fixture._server, 0.5f );
     fixture.defeat( fixture._server, 0, kNearCreatureID );
-    const HubPlayerController& agent = fixture._clientArray[0].getPlayerController();
+    const HubPlayerController& agent = fixture._clients[0].getPlayerController();
     SW_REQUIRE_EQUAL( 60, agent._shownExperience );
     const uint32 firstAvatarID = agent._avatarID;
 

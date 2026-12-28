@@ -7,10 +7,10 @@
   실행: ctest -R Scenario.game.testbed.postprocess_bloomlens
 -->
 <Scenario name="game.rendering.post_process_bloom_lens" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:f9c1c17e7eb6184aca470f1a45f1be4a"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:f9c1c17e7eb6184aca470f1a45f1be4a"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="scene.layer BloomLamp on"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->

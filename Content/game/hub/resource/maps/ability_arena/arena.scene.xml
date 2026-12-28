@@ -6393,14 +6393,14 @@
 						<_enemyAIPool _maxIdleCount="12" />
 					</ArenaGameModeComponent>
 					<ContentRulesComponent _localID="7310148000000000001">
-						<_ruleList>
+						<_rules>
 							<ContentRuleDef _id="auto_play" _name="Auto battle" _category="Game" _minValue="0" _maxValue="1" _defaultValue="1">
-								<_choiceList>
+								<_choices>
 									<item>Off</item>
 									<item>Allowed</item>
-								</_choiceList>
+								</_choices>
 							</ContentRuleDef>
-						</_ruleList>
+						</_rules>
 					</ContentRulesComponent>
 					<ContentRulesScreenComponent _localID="7310148000000000002" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<ArenaViewComponent _localID="14493084274326530191" _componentName="ArenaViewComponent"

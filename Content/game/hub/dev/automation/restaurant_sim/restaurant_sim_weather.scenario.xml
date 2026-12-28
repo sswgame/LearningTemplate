@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.restaurant_sim.restaurant_sim_weather" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="restaurantsimrain"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="restaurantsimrain"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Restaurant.Gold" equals="200" timeoutFrames="120"/>
 	<Action name="Restaurant.Open"/>
 	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>

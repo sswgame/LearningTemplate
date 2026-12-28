@@ -63,7 +63,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "effects" )
-        vector<CardBattleEffect> _effectList{};
+        vector<CardBattleEffect> _effects{};
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
         PROPERTY()

@@ -139,16 +139,16 @@ namespace sw::editor
 
     void EditorGraphNodeIDTable::reset()
     {
-        _nameList.clear();
+        _names.clear();
         _ids.clear();
         _nextID = 1;
     }
 
     void EditorGraphNodeIDTable::rebuild( const vector<string_view>& names )
     {
-        vector<string> oldNames = std::move( _nameList );
+        vector<string> oldNames = std::move( _names );
         vector<uint32> oldIDs   = std::move( _ids );
-        _nameList.assign( names.begin(), names.end() );
+        _names.assign( names.begin(), names.end() );
         _ids.assign( names.size(), 0 );
         // 이름 → 옛 id 더미. 옛 순서 역순으로 쌓아 `pop_back` 이 같은 이름의 가장 앞 id 를 주고, 받은 id 는 빠져 같은 이름이 둘이어도 한 번만 준다.
         // 노드 수 × 옛 노드 수 문자열 비교를 노드 수에 비례하는 조회로 바꾼다.
@@ -174,7 +174,7 @@ namespace sw::editor
 
     void EditorGraphNodeIDTable::rename( string_view oldName, string_view newName )
     {
-        for ( string& name : _nameList )
+        for ( string& name : _names )
         {
             if ( name == oldName )
             {

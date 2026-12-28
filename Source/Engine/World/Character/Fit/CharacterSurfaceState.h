@@ -82,7 +82,7 @@ namespace sw
         /** @brief 이름의 채널 번호입니다. 없으면 없음입니다. */
         optional<uint32> findChannelIndex( const hashed_string& name ) const;
         /** @brief 채널들입니다. */
-        const vector<SurfaceChannelDef>& getChannels() const { return _channelList; }
+        const vector<SurfaceChannelDef>& getChannels() const { return _channels; }
 
     private:
         /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
@@ -90,7 +90,7 @@ namespace sw
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );
 
     private:
-        vector<SurfaceChannelDef> _channelList;
+        vector<SurfaceChannelDef> _channels;
     };
 
     /**
@@ -190,7 +190,7 @@ namespace sw
         /** @brief 영역 값이나 마스크 셀이 바뀔 때마다 오르는 번호입니다. 머티리얼에 다시 올릴지 이 값으로 가른다(바뀐 것이 없는 프레임은 올리지 않는다). */
         uint64 getRevision() const { return _revision; }
         /** @brief 채널 정의입니다(순서는 `getRegionParameters` 의 값 순서와 같다). */
-        const vector<SurfaceChannelDef>& getChannels() const { return _channelList; }
+        const vector<SurfaceChannelDef>& getChannels() const { return _channels; }
         /** @brief 영역 수입니다. */
         uint32 getRegionCount() const { return _regionCount; }
         /** @brief 부품 수입니다. */
@@ -205,7 +205,7 @@ namespace sw
         void decayChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond );
 
     private:
-        vector<SurfaceChannelDef> _channelList;
+        vector<SurfaceChannelDef> _channels;
         vector<float32>           _regionValues; /**< 영역 × 채널(행 = 영역) */
         vector<SurfaceMask>       _masks;        /**< 부품 × 채널 마스크다(행은 부품). 마스크가 없는 채널은 해상도가 0 이다. */
         uint32                    _regionCount{ 0 };

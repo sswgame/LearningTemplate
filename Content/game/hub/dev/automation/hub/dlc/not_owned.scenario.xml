@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/hub/dlc/not_owned.scenario.xml -unattended -cooked-content
 -->
 <Scenario name="game.hub.dlc.not_owned" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
+	<Launch variable="g_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
 	<Expect watch="Content.GameDataReadable" target="recipes" key="restaurantsim" equals="1"/>
 	<Expect watch="Content.GameDataReadable" target="recipes" key="winterlarder" equals="0"/>
 	<Pass/>

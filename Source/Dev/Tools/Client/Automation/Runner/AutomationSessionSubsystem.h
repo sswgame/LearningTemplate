@@ -138,7 +138,7 @@ namespace sw
         /**
          * @brief 체인의 지금 단계 시나리오를 새 실행기로 시작합니다.
          * @details 둘째 단계부터는 앞 단계의 상태를 이어받지 않는다(언리얼 PIE 가 플레이마다 새 GameInstance 를 만들고 CVar 를 되돌리는 것과 같다) — 전역 변수를 세션 시작의
-         *          값으로 되돌리고(`restoreStartVariables`), `<Launch>` 값을 건 뒤 게임을 처음부터 다시 세운다(`IHostLoop::restartGame`). 새 게임이 기동 때처럼 첫 씬(`gv_firstScene`)을
+         *          값으로 되돌리고(`restoreStartVariables`), `<Launch>` 값을 건 뒤 게임을 처음부터 다시 세운다(`IHostLoop::restartGame`). 새 게임이 기동 때처럼 첫 씬(`g_firstScene`)을
          *          열거나 벤치를 세우므로 단계는 첫 단계와 같은 길로 선다 — 그래서 CTest 는 시나리오 모두를 한 체인으로 돌린다(`Test/Integration/Scenario/CMakeLists.txt`).
          */
         void startStage( uint32 completedScreenshotCount );
@@ -153,7 +153,7 @@ namespace sw
         void restoreStartWindowSize();
         /**
          * @brief 찍어 둔 값 하나를 @p value 로 바꿉니다 — 첫 단계가 명령줄로 받은 `<Launch>` 값은 다음 단계로 넘기지 않고 기본값에서 시작한다.
-         * @details 명령줄이 `<Launch>` 와 다른 값을 줬으면 그것은 체인 전체의 시작 값이라 부르지 않는다(`Scenario.editor` 의 `-gv_firstScene`).
+         * @details 명령줄이 `<Launch>` 와 다른 값을 줬으면 그것은 체인 전체의 시작 값이라 부르지 않는다(`Scenario.editor` 의 `-g_firstScene`).
          */
         void removeStartValue( string_view name, string_view value );
         /**
@@ -170,7 +170,7 @@ namespace sw
         /** @brief 창 제목에 실행 정보를 적습니다(바뀔 때와 일정 프레임마다만 시스템 호출). 시나리오가 없어도 벤치 인자만 있으면 적는다. */
         void updateRunTitle();
         /**
-         * @brief 체인이 끝난 종료 코드를 바로 내지 않고 보이는 실행이면 `gv_scenarioResultHoldFrames` 프레임 뒤에 냅니다 — 지켜보는 사람이 끝 결과(HUD · 창 제목)를 읽을 틈이다.
+         * @brief 체인이 끝난 종료 코드를 바로 내지 않고 보이는 실행이면 `g_scenarioResultHoldFrames` 프레임 뒤에 냅니다 — 지켜보는 사람이 끝 결과(HUD · 창 제목)를 읽을 틈이다.
          * @details 판정 · 보고는 이미 끝났다 — 남기는 프레임은 결과를 바꾸지 않는다. 무인 숨김 실행 · 창 없는 호스트는 바로 낸다.
          */
         [[nodiscard]] EngineFrameExit holdFinalExit( EngineFrameExit exitCode );

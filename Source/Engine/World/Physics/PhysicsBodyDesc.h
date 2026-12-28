@@ -56,7 +56,7 @@ namespace sw
 
     /**
      * @brief 바디 하나를 만드는 값입니다.
-     * @details 셰이프가 둘 이상이면 컴파운드 바디다. `_sharedShape` 가 유효하면 `_shapeList` 대신 미리 만든 셰이프를 쓴다
+     * @details 셰이프가 둘 이상이면 컴파운드 바디다. `_sharedShape` 가 유효하면 `_shapes` 대신 미리 만든 셰이프를 쓴다
      *          (`createShape`. 같은 형태의 파편이나 탄피를 대량으로 만들 때 셰이프를 다시 만들지 않는다).
      */
     template <typename TDimension>
@@ -67,14 +67,14 @@ namespace sw
         using Angular   = typename TDimension::Angular;
         using ShapeDesc = typename TDimension::ShapeDesc;
 
-        vector<ShapeDesc>  _shapeList;
+        vector<ShapeDesc>  _shapes;
         Vector             _position{};
         Rotation           _rotation{};
         Vector             _linearVelocity{};
         Angular            _angularVelocity{};
         uint64             _userData{ 0 };           ///< 이벤트와 질의 결과가 돌려주는 값이다(엔진은 소유 오브젝트 id 를 싣는다).
         hashed_string      _material{};              ///< 셰이프가 재질을 지정하지 않았을 때의 재질 이름이다(비면 물리 설정의 `_defaultMaterial`).
-        PhysicsShapeHandle _sharedShape{};           ///< 미리 만든 셰이프다(`createShape`). 유효하면 `_shapeList` 를 보지 않는다.
+        PhysicsShapeHandle _sharedShape{};           ///< 미리 만든 셰이프다(`createShape`). 유효하면 `_shapes` 를 보지 않는다.
         float32            _mass{ 0.0f };            ///< 0 이면 셰이프 부피 × 밀도를 쓴다.
         float32            _linearDamping{ 0.05f };  ///< 선속도 감쇠(1/초)
         float32            _angularDamping{ 0.05f }; ///< 각속도 감쇠(1/초)
@@ -434,7 +434,7 @@ namespace sw
      */
     struct SW_API PhysicsSoftBodyDesc
     {
-        vector<float3> _vertexList;      ///< 정점(바디 기준 자세의 로컬)
+        vector<float3> _vertices;        ///< 정점(바디 기준 자세의 로컬)
         vector<uint32> _triangleIndices; ///< 삼각형마다 정점 인덱스 셋
         vector<uint32> _pinnedVertices;  ///< 움직이지 않고 자세를 따르는 정점의 인덱스
         /// @brief 뼈를 따르는 정점(`setSoftBodySkinningPose` 가 프레임마다 뼈 자세를 준다). 고정 정점과 겹치면 안 된다.

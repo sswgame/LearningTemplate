@@ -6,7 +6,7 @@
         },
         "directory": {
             "_channel": {
-                "_channelList": [
+                "_channels": [
                     { "_number": 1, "_nameKey": "Hub.ChannelNormal", "_capacity": 100, "_experiencePercent": 100 },
                     { "_number": 2, "_nameKey": "Hub.ChannelPvp", "_capacity": 1, "_experiencePercent": 100 }
                 ]

@@ -644,7 +644,7 @@ namespace sw
 
     void ChatLogic::addLocalMember( AccountID accountID, Member& member, const string& channelID )
     {
-        member._channelList.push_back( channelID );
+        member._channels.push_back( channelID );
         unordered_set<AccountID>& memberSet = _channelToMember[channelID];
         memberSet.insert( accountID );
         if ( memberSet.size() == 1 && _dependencies._pBus != nullptr )
@@ -653,7 +653,7 @@ namespace sw
 
     void ChatLogic::removeLocalMember( AccountID accountID, Member& member, const string& channelID )
     {
-        VectorUtil::removeValue( member._channelList, channelID );
+        VectorUtil::removeValue( member._channels, channelID );
         const auto channelIt = _channelToMember.find( channelID );
         if ( channelIt == _channelToMember.end() )
             return;
@@ -674,9 +674,9 @@ namespace sw
         if ( pMember == nullptr )
             return ChatResult::TargetOffline;
         const string id( channelID );
-        if ( VectorUtil::contains( pMember->_channelList, id ) )
+        if ( VectorUtil::contains( pMember->_channels, id ) )
             return ChatResult::Ok;
-        if ( static_cast<int32>( pMember->_channelList.size() ) >= _settings._maxChannelPerMember )
+        if ( static_cast<int32>( pMember->_channels.size() ) >= _settings._maxChannelPerMember )
             return ChatResult::TooManyChannels;
         addLocalMember( accountID, *pMember, id );
         return ChatResult::Ok;
@@ -705,7 +705,7 @@ namespace sw
         const auto memberIt = _accountToMember.find( accountID );
         if ( memberIt == _accountToMember.end() )
             return;
-        const vector<string> channels = memberIt->second._channelList;
+        const vector<string> channels = memberIt->second._channels;
         for ( const string& channelID : channels )
         {
             removeLocalMember( accountID, memberIt->second, channelID );
@@ -785,8 +785,8 @@ namespace sw
         // 전체 금지, 이 서버 범위 금지, 이 대화방(채널 포함) 금지 가운데 가장 늦게 끝나는 것이다. 귓속말은 서버 · 전체 금지만 걸린다
         const ServiceKey<ServiceServerScopeFormat> serverScope{ _dependencies._serverID };
         UnixMilliseconds                           muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionType::ChatMute, channelID, serverScope.view(), now );
-        if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionType::ChatMute, now ) && muteUntil < member._sanction._untilArray[ServiceSanctionType::ChatMute] )
-            muteUntil = member._sanction._untilArray[ServiceSanctionType::ChatMute];
+        if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionType::ChatMute, now ) && muteUntil < member._sanction._untilByType[ServiceSanctionType::ChatMute] )
+            muteUntil = member._sanction._untilByType[ServiceSanctionType::ChatMute];
         if ( muteUntil.count() != 0 )
         {
             outRetryAfter = muteUntil - now;
@@ -807,7 +807,7 @@ namespace sw
         ChatChannelType type     = ChatChannelType::Whisper;
         if ( bWhisper == false )
         {
-            const bool bMember = VectorUtil::contains( member._channelList, send._channelID );
+            const bool bMember = VectorUtil::contains( member._channels, send._channelID );
             if ( ChatChannelID::tryParse( send._channelID, type ) == false || bMember == false )
             {
                 completeSimple( method, send._requestTag, ChatResult::NotMember );
@@ -851,7 +851,7 @@ namespace sw
         }
         const Member&   member     = memberIt->second;
         ChatChannelType type       = ChatChannelType::Whisper;
-        const bool      bInChannel = bWhisper || ( ChatChannelID::tryParse( send._channelID, type ) && VectorUtil::contains( member._channelList, send._channelID ) );
+        const bool      bInChannel = bWhisper || ( ChatChannelID::tryParse( send._channelID, type ) && VectorUtil::contains( member._channels, send._channelID ) );
         if ( bInChannel == false )
         {
             completeSimple( method, send._requestTag, ChatResult::NotMember ); // 셈을 기다리는 사이 채널에서 빠졌다
@@ -1302,7 +1302,7 @@ namespace sw
         const auto memberIt = _accountToMember.find( accountID );
         if ( memberIt == _accountToMember.end() )
             return false;
-        const vector<string>& channels = memberIt->second._channelList;
+        const vector<string>& channels = memberIt->second._channels;
         return VectorUtil::contains( channels, channelID );
     }
 

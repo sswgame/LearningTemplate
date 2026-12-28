@@ -120,7 +120,7 @@ namespace sw
         _baseID = DataInheritance::findBasePath( text ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
         readRoot( root, types, reader );
         if ( pBones != nullptr )
-            (void)validateBones( pBones->_nameList, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
+            (void)validateBones( pBones->_names, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
     }
 
     bool SocketSet::loadFromAsset( const AssetID& assetID, const SocketTypeTable& types, const CharacterBoneArray* pBones )

@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/outdoor/smoke_screen.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.smoke_screen" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:99d0132c279b91f83521bda5926628e6"/>
+	<Launch variable="g_firstScene" value="guid:99d0132c279b91f83521bda5926628e6"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._seenTarget" is="Runner" timeoutFrames="30"/>

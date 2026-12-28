@@ -87,6 +87,6 @@ namespace sw
         PROPERTY( Transient )
         float32 _noiseRadius;
         PROPERTY( Transient )
-        SlotHandle _entryArray[kEnumCount<AIStimulusType>];
+        SlotHandle _entries[kEnumCount<AIStimulusType>];
     };
 } // namespace sw

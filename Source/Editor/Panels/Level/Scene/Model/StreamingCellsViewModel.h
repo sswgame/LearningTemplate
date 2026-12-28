@@ -77,7 +77,7 @@ namespace sw::editor
         uint32                            _cellCount{ 0 };       ///< 쿠킹본 씬의 셀 수
         uint32                            _alwaysLoadedCount{ 0 };
         vector<StreamingCellViolationRow> _violations{};
-        vector<StreamingCellRow>          _cellList{};
+        vector<StreamingCellRow>          _cells{};
         uint8                             _bLastSplitFailed{ SW_FALSE }; ///< 지난 단추가 나누지 못했다(로그를 보라는 줄을 보인다)
         uint8                             _bHasGameCamera{ SW_FALSE };
     };

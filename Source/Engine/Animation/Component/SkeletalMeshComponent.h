@@ -395,7 +395,7 @@ namespace sw
         struct BoneRequirement
         {
             uint64                _id{ 0 };
-            vector<hashed_string> _boneList{};
+            vector<hashed_string> _bones{};
         };
 
     private:

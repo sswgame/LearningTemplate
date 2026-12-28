@@ -78,7 +78,7 @@ namespace sw
 
     const QuestStep* QuestDef::findStage( const hashed_string& stageID ) const
     {
-        return VectorUtil::findBy<&QuestStep::_id>( _stageList, stageID );
+        return VectorUtil::findBy<&QuestStep::_id>( _stages, stageID );
     }
 
     const QuestCatalog& QuestCatalog::getEmpty()
@@ -135,7 +135,7 @@ namespace sw
                 stage._branches.push_back( branch );
             }
             bValid = readQuestReward( stageNode, "Reward", context, stage._reward ) && bValid;
-            quest._stageList.push_back( stage );
+            quest._stages.push_back( stage );
         }
         bValid = readQuestReward( questNode, "Failure", context, quest._failure ) && bValid;
         // 실패는 동작만 부른다. 아이템 · 값 보상은 실패를 되풀이해 얻는 길이 되고, 값은 단계 보상을 받는 키트가 실패 알림에서 읽지 않는다
@@ -150,7 +150,7 @@ namespace sw
             context.addError( "QuestCatalog.RetryDelayMismatch", "quest '%#': retryDelay goes with retry=\"Delayed\" only, and Delayed needs one above 0", pID );
             bValid = false;
         }
-        const bool bHasCheckpoint = ContainerUtil::containsIf( quest._stageList, []( const QuestStep& stage )
+        const bool bHasCheckpoint = ContainerUtil::containsIf( quest._stages, []( const QuestStep& stage )
         { return stage._bCheckpoint; } );
         if ( bHasCheckpoint != ( quest._retryPolicy == QuestRetryPolicy::Checkpoint ) )
         {
@@ -158,9 +158,9 @@ namespace sw
             bValid = false;
         }
         // 다음 단계와 분기가 가리키는 단계가 있는지, 끝나지 못하는 단계가 없는지 확인한다.
-        for ( size_t stageIndex = 0; stageIndex < quest._stageList.size(); ++stageIndex )
+        for ( size_t stageIndex = 0; stageIndex < quest._stages.size(); ++stageIndex )
         {
-            const QuestStep& stage = quest._stageList[stageIndex];
+            const QuestStep& stage = quest._stages[stageIndex];
             if ( quest.findStage( stage._id ) != &stage )
             {
                 context.addError( "QuestCatalog.QuestDuplicateStage", "quest '%#' has a duplicate stage '%#'", pID, stage._id.c_str() ); // 찾기는 앞의 것만 돌려주어 뒤의 것에는 닿지 못한다
@@ -185,7 +185,7 @@ namespace sw
             }
             // 없는 단계로 가는 다음 · 갈래는 참조 표(`engine/settings/data_catalog_references.xml` — 같은 퀘스트 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 도는 퀘스트가 섰다).
         }
-        if ( quest._stageList.empty() )
+        if ( quest._stages.empty() )
         {
             context.addWarning( "QuestCatalog.QuestNoStages", "quest '%#' has no stages", pID );
             return false;

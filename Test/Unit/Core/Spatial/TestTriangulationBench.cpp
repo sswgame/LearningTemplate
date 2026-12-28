@@ -23,7 +23,7 @@ namespace
     /** @brief 별 하나와 그 안의 네모 구멍들입니다. */
     struct StarPolygon
     {
-        vector<float2>         _pointList{};
+        vector<float2>         _points{};
         vector<vector<uint32>> _loops{};
     };
 
@@ -45,8 +45,8 @@ namespace
             {
                 const float32 angle  = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( vertexCount );
                 const float32 radius = index % 2 == 0 ? kOuterRadius : kInnerRadius;
-                outerList.push_back( static_cast<uint32>( star._pointList.size() ) );
-                star._pointList.push_back( float2{ MathUtil::cos( angle ) * radius, MathUtil::sin( angle ) * radius } );
+                outerList.push_back( static_cast<uint32>( star._points.size() ) );
+                star._points.push_back( float2{ MathUtil::cos( angle ) * radius, MathUtil::sin( angle ) * radius } );
             }
             star._loops.push_back( std::move( outerList ) );
             for ( uint32 holeIndex = 0; holeIndex < holeCount; ++holeIndex )
@@ -54,12 +54,12 @@ namespace
                 const float32 angle   = MathUtil::kTwoPi * static_cast<float32>( holeIndex ) / static_cast<float32>( holeCount );
                 const float32 centerX = MathUtil::cos( angle ) * kHoleRingRadius;
                 const float32 centerY = MathUtil::sin( angle ) * kHoleRingRadius;
-                const uint32  first   = static_cast<uint32>( star._pointList.size() );
+                const uint32  first   = static_cast<uint32>( star._points.size() );
                 // 구멍은 바깥 고리(반시계)와 반대로 감는다
-                star._pointList.push_back( float2{ centerX - kHoleHalfSize, centerY - kHoleHalfSize } );
-                star._pointList.push_back( float2{ centerX - kHoleHalfSize, centerY + kHoleHalfSize } );
-                star._pointList.push_back( float2{ centerX + kHoleHalfSize, centerY + kHoleHalfSize } );
-                star._pointList.push_back( float2{ centerX + kHoleHalfSize, centerY - kHoleHalfSize } );
+                star._points.push_back( float2{ centerX - kHoleHalfSize, centerY - kHoleHalfSize } );
+                star._points.push_back( float2{ centerX - kHoleHalfSize, centerY + kHoleHalfSize } );
+                star._points.push_back( float2{ centerX + kHoleHalfSize, centerY + kHoleHalfSize } );
+                star._points.push_back( float2{ centerX + kHoleHalfSize, centerY - kHoleHalfSize } );
                 star._loops.push_back( vector<uint32>{ first, first + 1, first + 2, first + 3 } );
             }
             return star;
@@ -86,12 +86,12 @@ SW_TEST_CASE( TriangulationBenchTest, StarPolygonCost, ._tags = "bench", ._disab
             for ( uint32 round = 0; round < roundCount; ++round )
             {
                 indices.clear();
-                doneCount += PolygonTriangulationUtil::triangulate( star._pointList, star._loops, indices ) ? 1u : 0u;
+                doneCount += PolygonTriangulationUtil::triangulate( star._points, star._loops, indices ) ? 1u : 0u;
                 indexCount += indices.size();
             }
             const int64 nanos = watch.getElapsed().toNanoseconds() / static_cast<int64>( roundCount );
             SW_LOG_INFO_ID( "TriangulationBenchTest.StarPolygonCost", "star %# vertices, %# holes: %# ns per polygon, %# ns per vertex (indices %#)", vertexCount, holeCount, nanos,
-                            nanos / static_cast<int64>( star._pointList.size() ), indexCount );
+                            nanos / static_cast<int64>( star._points.size() ), indexCount );
             SW_EXPECT_EQUAL( roundCount, doneCount ); // 막힌 고리를 부채꼴로 때웠다면 귀 자르기를 잰 것이 아니다
         }
     }

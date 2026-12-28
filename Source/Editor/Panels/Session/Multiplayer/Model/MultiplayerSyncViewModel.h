@@ -84,7 +84,7 @@ namespace sw::editor
     struct MultiplayerSyncViewState
     {
         MultiplayerSyncSourceRow         _sources[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸 A · B
-        vector<MultiplayerSyncClientRow> _clientList{};                                     ///< 세션이 돌 때만 채운다
+        vector<MultiplayerSyncClientRow> _clients{};                                        ///< 세션이 돌 때만 채운다
         vector<string>                   _differingObjects{};                               ///< 마지막 "Which objects differ" 가 짚은 오브젝트(이름 순)
         string                           _hashChannel{};                                    ///< 읽을 해시 줄 이름
         string                           _comparisonText{};                                 ///< 지금 칸으로 한 비교 결과 한 줄. 낡았거나 없으면 비어 있다

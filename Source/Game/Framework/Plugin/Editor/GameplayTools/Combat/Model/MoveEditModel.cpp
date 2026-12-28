@@ -29,14 +29,14 @@ namespace sw::editor
 
     MoveEditModel::MoveEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogRuntimeEditModel<MoveCatalog>{ stack, std::move( readInteraction ) }
-        , _moveList{}
+        , _moves{}
     {
     }
 
     void MoveEditModel::rebuildRows()
     {
         using Internal = MoveEditModelInternal;
-        _moveList.clear();
+        _moves.clear();
         if ( isRuntimeLoaded() == false )
             return;
         vector<int32> moves;
@@ -44,7 +44,7 @@ namespace sw::editor
         // 로더는 `<Move>` 를 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
         if ( matchRuntimeCount( moves.size(), _runtime.getCount() ) == false )
             return;
-        _moveList.reserve( moves.size() );
+        _moves.reserve( moves.size() );
         for ( size_t index = 0; index < moves.size(); ++index )
         {
             MoveElements elements;
@@ -55,21 +55,21 @@ namespace sw::editor
             const bool           bMatched = matchRuntimeCount( elements._hitboxes.size(), move._hitboxes.size() ) && matchRuntimeCount( elements._cancels.size(), move._cancels.size() );
             if ( bMatched == false )
             {
-                _moveList.clear();
+                _moves.clear();
                 return;
             }
-            _moveList.push_back( std::move( elements ) );
+            _moves.push_back( std::move( elements ) );
         }
     }
 
     const MoveEditModel::MoveElements* MoveEditModel::findMoveElements( uint32 move ) const
     {
-        return move < _moveList.size() ? &_moveList[move] : nullptr;
+        return move < _moves.size() ? &_moves[move] : nullptr;
     }
 
     const MoveFrameData* MoveEditModel::findMove( uint32 move ) const
     {
-        return move < _moveList.size() ? &_runtime.getAt( move ) : nullptr;
+        return move < _moves.size() ? &_runtime.getAt( move ) : nullptr;
     }
 
     MoveFrameSummary MoveEditModel::computeSummary( uint32 move ) const
@@ -228,7 +228,7 @@ namespace sw::editor
         } ) == false )
             return nullopt;
         // 새 기술은 문서의 마지막 `<Move>` 다
-        return _moveList.empty() ? nullopt : optional<uint32>{ static_cast<uint32>( _moveList.size() ) - 1 };
+        return _moves.empty() ? nullopt : optional<uint32>{ static_cast<uint32>( _moves.size() ) - 1 };
     }
 
     bool MoveEditModel::removeMove( uint32 move )

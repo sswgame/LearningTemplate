@@ -23,17 +23,17 @@ namespace
         static MeshAssetData makeData()
         {
             MeshAssetData data{};
-            data._vertexList.resize( 3 );
+            data._vertices.resize( 3 );
             for ( uint32 vertex = 0; vertex < 3u; ++vertex )
             {
-                data._vertexList[vertex]._positionArray[0] = vertex == 1u ? 1.0f : 0.0f;
-                data._vertexList[vertex]._positionArray[1] = vertex == 2u ? 1.0f : 0.0f;
-                data._vertexList[vertex]._uvArray[0]       = data._vertexList[vertex]._positionArray[0];
-                data._vertexList[vertex]._uvArray[1]       = data._vertexList[vertex]._positionArray[1];
-                data._vertexList[vertex]._normalArray[2]   = 1.0f;
-                data._vertexList[vertex]._colorArray[3]    = 1.0f;
+                data._vertices[vertex]._positions[0] = vertex == 1u ? 1.0f : 0.0f;
+                data._vertices[vertex]._positions[1] = vertex == 2u ? 1.0f : 0.0f;
+                data._vertices[vertex]._uvs[0]       = data._vertices[vertex]._positions[0];
+                data._vertices[vertex]._uvs[1]       = data._vertices[vertex]._positions[1];
+                data._vertices[vertex]._normals[2]   = 1.0f;
+                data._vertices[vertex]._colors[3]    = 1.0f;
             }
-            data._indexList      = vector<uint32>{ 0, 1, 2 };
+            data._indices      = vector<uint32>{ 0, 1, 2 };
             data._skinVertices = vector<MeshSkinVertex>( 3 );
             data._skinBinding    = makeBinding();
             return data;
@@ -91,7 +91,7 @@ SW_TEST_CASE( MeshSkinBindingTest, TruncatedOrBadInverseBindsAreRejected )
     badValue[skinEnd + sizeof( uint64 ) + 2u] = 0xC0;
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetNonFinite" );
     SW_EXPECT_FALSE( MeshAssetFormat::readFromBytes( badValue.data(), badValue.size(), read ) );
-    SW_EXPECT_TRUE( read._vertexList.empty() );
+    SW_EXPECT_TRUE( read._vertices.empty() );
 
     vector<uint8> otherVersion = bytes;
     otherVersion[4]            = uint8{ 0xFF };
@@ -107,7 +107,7 @@ SW_TEST_CASE( MeshSkinBindingTest, SetSkinRequiresInverseBinds )
     using Util            = MeshSkinBindingTestUtil;
     MeshAssetData    data = Util::makeData();
     shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( data._vertexList ), std::move( data._indexList ) ) );
+    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( data._vertices ), std::move( data._indices ) ) );
 
     SW_EXPECT_LOG( "Mesh.MeshSkinMismatch" );
     SW_EXPECT_FALSE( mesh->setSkin( vector<MeshSkinVertex>( 3 ), MeshSkinBinding{} ) );
@@ -117,7 +117,7 @@ SW_TEST_CASE( MeshSkinBindingTest, SetSkinRequiresInverseBinds )
     SW_EXPECT_FALSE( mesh->hasSkin() );
     SW_EXPECT_EQUAL( 0u, mesh->getSkinBoneCount() );
     vector<MeshSkinVertex> badJoints( 3 );
-    badJoints[1]._jointArray[0] = 2; // 본은 둘이다
+    badJoints[1]._joints[0] = 2; // 본은 둘이다
     SW_EXPECT_LOG( "Mesh.MeshSkinMismatch" );
     SW_EXPECT_FALSE( mesh->setSkin( std::move( badJoints ), Util::makeBinding() ) );
     SW_EXPECT_FALSE( mesh->hasSkin() );
@@ -156,7 +156,7 @@ SW_TEST_CASE( MeshSkinBindingTest, MatchesComparesLayoutAndInverseBinds )
     MeshSkinBinding        otherUnusedBone = base;
     otherUnusedBone._inverseBinds[1]._11 += 1.0f;
     SW_EXPECT_TRUE( base.matchesForVertices( otherUnusedBone, onBoneZeros ) );
-    onBoneZeros[0]._jointArray[0] = 1;
+    onBoneZeros[0]._joints[0] = 1;
     SW_EXPECT_FALSE( base.matchesForVertices( otherUnusedBone, onBoneZeros ) );
 
     MeshSkinBinding fewerBones = base;

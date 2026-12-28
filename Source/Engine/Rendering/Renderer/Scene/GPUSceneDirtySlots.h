@@ -39,8 +39,8 @@ namespace sw
         void reset();
 
     private:
-        vector<uint32> _slots;    ///< 올리지 않은 바뀐 칸(같은 칸은 한 번 — `_flagList`)
-        vector<uint8>  _flagList; ///< 칸마다 `_slots` 에 들었는지
+        vector<uint32> _slots; ///< 올리지 않은 바뀐 칸(같은 칸은 한 번 — `_flags`)
+        vector<uint8>  _flags; ///< 칸마다 `_slots` 에 들었는지
         uint8          _bFullUploadPending{ SW_TRUE };
     };
 } // namespace sw

@@ -28,7 +28,7 @@ namespace sw
         vector<const DispatchUnitDef*> units;
         for ( int32 level = 1; level <= severity; ++level )
         {
-            for ( const DispatchUnitDef& unit : _unitList )
+            for ( const DispatchUnitDef& unit : _units )
             {
                 const bool bSameType = unit._service == serviceID && unit._bBlock == bBlock;
                 if ( bSameType && unit._minSeverity == level )
@@ -72,7 +72,7 @@ namespace sw
 
     bool DispatchCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readInto( node, context, _unitList );
+        return GameDataXML::readInto( node, context, _units );
     }
 
     bool DispatchCatalog::loadLine( const XMLNode& node, ValidationContext& context )

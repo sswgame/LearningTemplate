@@ -118,7 +118,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, HubSchemaOverridesEngineFieldOfView )
 
 /**
  * @brief [UserSettingsScalabilityTest] 이름은 한 벌이다 — 옵션 `graphics.renderQuality` 의 선택지 = 커밋된 단계 표의 단계 = 품질 프리셋 이름이고, 프리셋마다 같은 이름의 단계를 고른다
- * @details 두 벌이면(옵션 low · 단계 Low) 옵션이 넣은 이름을 단계 표가 찾지 못해 로드 오류가 된다. 옵션은 `gv_renderQuality` 에 선택지 이름 그대로 넣는다.
+ * @details 두 벌이면(옵션 low · 단계 Low) 옵션이 넣은 이름을 단계 표가 찾지 못해 로드 오류가 된다. 옵션은 `g_renderQuality` 에 선택지 이름 그대로 넣는다.
  */
 SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames )
 {
@@ -128,21 +128,21 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( schemaText, "engine.settings.xml" ) );
     const UserSettingDef* pSetting = schema.findSetting( hashed_string( "graphics.renderQuality" ) );
     SW_REQUIRE_NOT_NULL( pSetting );
-    SW_EXPECT_TRUE( pSetting->_targetType == UserSettingTargetType::GlobalVariable && pSetting->_targetName == hashed_string( "gv_renderQuality" ) );
+    SW_EXPECT_TRUE( pSetting->_targetType == UserSettingTargetType::GlobalVariable && pSetting->_targetName == hashed_string( "g_renderQuality" ) );
 
     JSONDocument tiers;
     SW_REQUIRE_TRUE( tiers.parse( shipping_host::kRenderQualityJSON, "RenderQuality.json (configure-time copy)" ) );
     vector<string> tierList = tiers.getRoot().getMemberNames();
-    vector<string> optionList;
-    for ( const UserSettingOption& option : pSetting->_optionList )
+    vector<string> options;
+    for ( const UserSettingOption& option : pSetting->_options )
     {
         SW_EXPECT_TRUE_MSG( option._targetValue.empty(), option._value.c_str() ); // 글 변수에는 선택지 이름이 그대로 간다
-        optionList.push_back( option._value );
+        options.push_back( option._value );
     }
     VectorUtil::sort( tierList );
-    VectorUtil::sort( optionList );
-    SW_EXPECT_TRUE( tierList == optionList );
-    SW_EXPECT_TRUE( pSetting->_defaultValue == "high" ); // gv_renderQuality 의 기본값과 같다(바탕 그대로인 단계)
+    VectorUtil::sort( options );
+    SW_EXPECT_TRUE( tierList == options );
+    SW_EXPECT_TRUE( pSetting->_defaultValue == "high" ); // g_renderQuality 의 기본값과 같다(바탕 그대로인 단계)
 
     bool bFoundGroup = false;
     for ( const ScalabilityGroupDef& group : schema.getScalabilityGroups() )
@@ -152,7 +152,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
         bFoundGroup = true;
         for ( const ScalabilityPresetDef& preset : group._presets )
         {
-            const ScalabilityPresetValue* pValue = VectorUtil::findIf( preset._valueList, []( const ScalabilityPresetValue& value )
+            const ScalabilityPresetValue* pValue = VectorUtil::findIf( preset._values, []( const ScalabilityPresetValue& value )
             { return value._settingID == hashed_string( "graphics.renderQuality" ); } );
             SW_REQUIRE_TRUE_MSG( pValue != nullptr, preset._name.c_str() );
             SW_EXPECT_TRUE_MSG( pValue->_value == preset._name.c_str(), preset._name.c_str() );

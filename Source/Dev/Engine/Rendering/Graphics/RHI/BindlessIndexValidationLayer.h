@@ -1,7 +1,7 @@
 /**
  * @file BindlessIndexValidationLayer.h
  * @brief RHI bindless 검사 칸(`RHI::getBindlessIndexValidatorSlot`)을 감싸는 검사 데코레이터입니다. 개발 기능(DevFeature_RHIValidation)이 붙이고 배포에는 들지 않는다.
- * @details 수준은 진단 정책(`RenderDiagnosticsPolicy::_bindlessIndexCheck`)이 정한다 — `-gv_validateBindlessIndex`(Off · DeadIndex(Debug 기본) · TraceAbsent).
+ * @details 수준은 진단 정책(`RenderDiagnosticsPolicy::_bindlessIndexCheck`)이 정한다 — `-g_validateBindlessIndex`(Off · DeadIndex(Debug 기본) · TraceAbsent).
  *          같은 자리(패스, 필드, 원소)는 한 번만 남긴다. 기록은 이 겹이 들어 기능을 리로드하면 다시 시작한다(같은 자리를 한 번 더 남길 뿐이다).
  *          언리얼 RHI 검증 층(`FValidationRHI`)의 보고 기록이 검증 객체에 있는 자리다.
  */

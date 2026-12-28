@@ -41,7 +41,7 @@ namespace sw
         RHIBackend          commandLineBackend{};
         const EngineConfig& engineConfig = engine::getSubsystem<EngineConfig>();
         if ( RHI::findCommandLineBackend( commandLine, commandLineBackend ) == false )
-            gv_rhiBackend = engineConfig._window._defaultRHI;
+            g_rhiBackend = engineConfig._window._defaultRHI;
 
         const DisplaySettingsRequest& display = engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest();
         // 주 창의 소유자는 서브시스템 MainWindow 다(의존이라 먼저 서 있다). 창이 이미 있으면(임베드한 호스트가 넘겼다) 만들지 않는다.

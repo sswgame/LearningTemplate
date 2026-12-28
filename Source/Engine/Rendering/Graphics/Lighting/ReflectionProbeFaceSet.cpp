@@ -40,7 +40,7 @@ namespace sw
         const float4x4 projection = float4x4::makePerspectiveFieldOfView( MathUtil::kHalfPi, 1.0f, kCaptureNearPlane, kCaptureFarPlane );
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
-            ReflectionProbeFaceCapture& face = faceSet._faceArray[faceIndex];
+            ReflectionProbeFaceCapture& face = faceSet._faces[faceIndex];
             face._forward                    = ReflectionProbeFaceSetInternal::kFaceForwards[faceIndex];
             // 위 · 아래를 보는 면은 위 벡터와 나란하다 - `makeLookAt` 이 다른 위 방향으로 다시 잡는다. 접기는 이 행렬을 그대로 읽으므로 어느 쪽이 위든 맞는다.
             face._viewProj = float4x4::makeLookAt( capturePosition, capturePosition + face._forward, float3::Up ) * projection;
@@ -56,7 +56,7 @@ namespace sw
         ReflectionProbeFace faces[ReflectionProbeAsset::kFaceCount];
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
-            const ReflectionProbeFaceCapture& source = _faceArray[faceIndex];
+            const ReflectionProbeFaceCapture& source = _faces[faceIndex];
             ReflectionProbeFace&              face   = faces[faceIndex];
             const size_t                      size   = source._size;
             face._size                               = source._size;

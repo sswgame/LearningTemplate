@@ -53,7 +53,7 @@ namespace sw
         static constexpr StateFormatDesc kFormat{ "RTSC" };
         static constexpr int32           kMaxUnitCount = 64; ///< 명령 하나가 담는 유닛 상한(락스텝 입력 한 틱 상한 `NetLockstepMessage::kMaxInputBytes` 안에 든다)
 
-        vector<RTSUnitID> _unitList{};
+        vector<RTSUnitID> _units{};
         float3            _target{};
         RTSUnitID         _targetID{};
         hashed_string     _defID{};          ///< Build 는 건물, Train 은 유닛 카탈로그 id, Trade 는 파는 자원

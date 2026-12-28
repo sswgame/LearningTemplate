@@ -33,9 +33,9 @@ namespace sw
      */
     struct SW_API BodySurfacePick
     {
-        vector<float3>                      _positionList{}; ///< 정점마다 지금 포즈의 월드 자리(`_vertexList` 와 같은 순서)
-        vector_reference<const MeshVertex>  _vertexList{};   ///< 메시 정점(UV 를 읽는다)
-        vector_reference<const uint32>      _indexList{};
+        vector<float3>                      _positions{}; ///< 정점마다 지금 포즈의 월드 자리(`_vertices` 와 같은 순서)
+        vector_reference<const MeshVertex>  _vertices{};  ///< 메시 정점(UV 를 읽는다)
+        vector_reference<const uint32>      _indices{};
         vector_reference<const MeshSection> _sections{};
         uint8                               _bSkin{ SW_FALSE }; ///< 피부(몸) 표면이다 — 문신 · 피부 층의 UV 가 이 표면의 것이다
         shared_ptr<const Mesh>              _pKeptMesh{};       ///< 보는 칸의 주인 — 그리기용으로 읽은 메시 대신 `Keep` 으로 읽은 메시를 쓸 때만 든다(메시 캐시는 약한 참조다)
@@ -61,7 +61,7 @@ namespace sw
          * @param skins 정점마다 본 영향입니다. 비었거나 @p palettes 가 비면 스키닝하지 않는다(단단한 부품).
          * @param palettes 유닛의 스킨 팔레트입니다(`SkeletalMeshComponent::getSkinPalette` — 역 바인드 × 모델 공간).
          * @param world 오브젝트의 월드 행렬입니다(스킨 결과는 유닛 모델 공간이다).
-         * @param vertexMasks 비면 모든 정점을, 아니면 0 이 아닌 정점만 월드로 옮깁니다(나머지 `_positionList` 은 쓰지 않는다).
+         * @param vertexMasks 비면 모든 정점을, 아니면 0 이 아닌 정점만 월드로 옮깁니다(나머지 `_positions` 은 쓰지 않는다).
          */
         static void build( vector_reference<const MeshVertex> vertices, vector_reference<const MeshMorphTarget> morphTargets, vector_reference<const float32> morphWeights,
                            vector_reference<const MeshSkinVertex> skins, const vector<float4x4>& palettes, const float4x4& world, BodySurfacePick& outSurface,

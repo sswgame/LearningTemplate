@@ -105,8 +105,8 @@ SW_TEST_CASE( DrawHistoryTest, PityGuaranteesTopAndRerollKeepsLockedLines )
 {
     sw::DrawBannerDef banner;
     banner._pityCount = 3;
-    banner._entryList.push_back( sw::DrawEntryDef{ "Common", 1000000, false } );
-    banner._entryList.push_back( sw::DrawEntryDef{ "Star", 1, true } );
+    banner._entries.push_back( sw::DrawEntryDef{ "Common", 1000000, false } );
+    banner._entries.push_back( sw::DrawEntryDef{ "Star", 1, true } );
     sw::GachaState history;
     history.setSeed( 7 );
     for ( int32 index = 0; index < 3; ++index )
@@ -120,22 +120,22 @@ SW_TEST_CASE( DrawHistoryTest, PityGuaranteesTopAndRerollKeepsLockedLines )
     SW_EXPECT_NEAR( 0.75f, sw::ItemOptionDef::computeChance( defs, "Attack" ), 1.0e-6f );
     sw::DeterministicRandom32 random;
     random.setSeed( 3 );
-    sw::vector<sw::RolledOption> optionList;
-    sw::ItemOptionDef::reroll( defs, 2, 0, random, optionList );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), optionList.size() );
-    if ( optionList.size() != 2 )
+    sw::vector<sw::RolledOption> options;
+    sw::ItemOptionDef::reroll( defs, 2, 0, random, options );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), options.size() );
+    if ( options.size() != 2 )
         return;
-    SW_EXPECT_TRUE( optionList[0]._id != optionList[1]._id );
-    const sw::RolledOption locked = optionList[0];
-    sw::ItemOptionDef::reroll( defs, 2, 1, random, optionList );
-    SW_EXPECT_TRUE( optionList[0]._id == locked._id && optionList[0]._value == locked._value );
+    SW_EXPECT_TRUE( options[0]._id != options[1]._id );
+    const sw::RolledOption locked = options[0];
+    sw::ItemOptionDef::reroll( defs, 2, 1, random, options );
+    SW_EXPECT_TRUE( options[0]._id == locked._id && options[0]._value == locked._value );
 }
 
 SW_TEST_CASE( StoryRosterTest, KeepsProgressPerCharacterAndPlaysChatOnce )
 {
     sw::StoryRules rules;
-    rules._characterList.push_back( sw::StoryCharacterDef{ "Ari", { "ari_1" } } );
-    rules._characterList.push_back( sw::StoryCharacterDef{ "Bom", { "bom_1" } } );
+    rules._characters.push_back( sw::StoryCharacterDef{ "Ari", { "ari_1" } } );
+    rules._characters.push_back( sw::StoryCharacterDef{ "Bom", { "bom_1" } } );
     rules._chats.push_back( sw::PartyChatDef{ "meet", { "Ari", "Bom" }, { "ari_1" } } );
     sw::StoryRoster roster;
     SW_EXPECT_FALSE( roster.playPartyChat( rules, { "Ari", "Bom" } ).has_value() );

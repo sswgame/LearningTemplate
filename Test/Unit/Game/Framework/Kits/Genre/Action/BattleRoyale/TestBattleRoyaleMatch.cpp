@@ -512,10 +512,10 @@ SW_TEST_CASE( BattleRoyaleMatchTest, SupplyDropsFollowTheSchedule )
     fixture.stepFrames( 3 ); // 0.3 초
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._match->getSupplyDrops().size() );
     const sw::BattleRoyaleSupplyDrop& first = fixture._match->getSupplyDrops()[0];
-    SW_REQUIRE_EQUAL( size_t( 1 ), first._itemList.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "gold" ), first._itemList[0]._itemID );
-    SW_EXPECT_EQUAL( 2, first._itemList[0]._count );
-    SW_EXPECT_EQUAL( -1, first._itemList[0]._spotIndex );
+    SW_REQUIRE_EQUAL( size_t( 1 ), first._items.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "gold" ), first._items[0]._itemID );
+    SW_EXPECT_EQUAL( 2, first._items[0]._count );
+    SW_EXPECT_EQUAL( -1, first._items[0]._spotIndex );
     SW_EXPECT_TRUE( fixture._match->getZone().isInside( first._position ) );
 
     const sw::vector<sw::BattleRoyaleEvent> landedList = fixture.drainType( EventType::SupplyDropLanded );
@@ -644,18 +644,18 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
         broken.stepFrames( 3 );
         sw::vector<sw::BattleRoyaleSupplyDrop>& drops = sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyaleSupplyDrop>>( *broken._match, MatchTestAccess::kSupplyDrops );
         SW_REQUIRE_EQUAL( size_t( 1 ), drops.size() );
-        SW_REQUIRE_FALSE( drops[0]._itemList.empty() );
+        SW_REQUIRE_FALSE( drops[0]._items.empty() );
         breakDrop( drops[0] );
         expectRejected( broken );
     };
     expectDropRejected( [nan]( sw::BattleRoyaleSupplyDrop& drop )
     { drop._position._x = nan; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._itemList.back()._count = 0; } );
+    { drop._items.back()._count = 0; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._itemList.back()._count = -3; } );
+    { drop._items.back()._count = -3; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._itemList.back()._quality = -1; } ); // 품질은 0 이상
+    { drop._items.back()._quality = -1; } ); // 품질은 0 이상
 
     MatchFixture withDrop;
     SW_REQUIRE_TRUE( withDrop.setUp( kMatchXML, 1 ) );

@@ -658,7 +658,7 @@ namespace sw::editor
         BodyDataEditModel& shapes = _document.getBodyShapesModel();
         // 몸 채널 — 장비 · 프로필 · 슬라이더를 모은 값과 이 몸의 매핑(스켈레톤마다 *.bodyshape.xml). 매핑은 이 파일에서 고친다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "BodyChannels" ) );
-        if ( state._channelList.empty() )
+        if ( state._channels.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "BodyChannelsEmpty" ) );
             return;
@@ -667,7 +667,7 @@ namespace sw::editor
             const ScopedEditorTable table = EditorWidgets::beginTable( "##BodyChannels", 4, ImGuiTableFlags_SizingStretchProp );
             if ( table.isOpen() == false )
                 return;
-            for ( const BodyCustomizationViewState::ChannelRow& row : state._channelList )
+            for ( const BodyCustomizationViewState::ChannelRow& row : state._channels )
             {
                 const ScopedEditorID idScope( row._channel.c_str() );
                 ImGui::TableNextRow();
@@ -812,14 +812,14 @@ namespace sw::editor
                     const utf8* _pProperty;
                     float32     _value;
                 };
-                const JiggleField fieldArray[] = {
+                const JiggleField fields[] = {
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,    _stiffness ),          params._stiffness},
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,      _damping ),            params._damping},
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams, _gravityScale ),       params._gravityScale},
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,     _maxSwing ), params._maxSwing.degrees()},
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams, _impulseScale ),       params._impulseScale}
                 };
-                for ( const JiggleField& field : fieldArray )
+                for ( const JiggleField& field : fields )
                 {
                     const PropertyGridNumericRange range     = Internal::getDataRange<RigJiggleGroupParams>( field._pProperty );
                     const string                   attribute = Internal::getDataAttribute<RigJiggleGroupParams>( field._pProperty );
@@ -907,12 +907,12 @@ namespace sw::editor
                     float32     _value;
                     float32     _speed;
                 };
-                const FluidField fieldArray[] = {
+                const FluidField fields[] = {
                     {SW_PROPERTY_NAME_TEXT( BodyFluidDef, _ratePerSecond ), row._ratePerSecond,   Internal::kDragSpeed},
                     {SW_PROPERTY_NAME_TEXT( BodyFluidDef,         _speed ),         row._speed, Internal::kUVDragSpeed},
                     {SW_PROPERTY_NAME_TEXT( BodyFluidDef,        _radius ),        row._radius, Internal::kUVDragSpeed}
                 };
-                for ( const FluidField& field : fieldArray )
+                for ( const FluidField& field : fields )
                 {
                     const PropertyGridNumericRange range     = Internal::getDataRange<BodyFluidDef>( field._pProperty );
                     const string                   attribute = Internal::getDataAttribute<BodyFluidDef>( field._pProperty );
@@ -1298,7 +1298,7 @@ namespace sw::editor
         bool          bFirstSlider = true;
         hashed_string category{};
         bool          bFirst = true;
-        for ( const CustomizationParamDef& param : pSchema->_parameterList )
+        for ( const CustomizationParamDef& param : pSchema->_parameters )
         {
             if ( param.isActive( *pSchema, normalized ) == false )
                 continue;
@@ -1317,7 +1317,7 @@ namespace sw::editor
                     float32 number = pValue != nullptr ? pValue->_number._x : param._default;
                     EditorWidgets::drawPropertyRowLabel( param._name.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
                     if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, param._min, param._max ) )
-                        appearance.setNumberSymmetric( pSchema->_parameterList, param, number );
+                        appearance.setNumberSymmetric( pSchema->_parameters, param, number );
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
                     if ( bFirstSlider )
                         EditorAutomationTags::record( "charactereditor.slider.first" ); // 첫 슬라이더 — 자동화가 누를 자리(마지막 것은 스키마가 길면 접힌 아래다)
@@ -1332,7 +1332,7 @@ namespace sw::editor
                     if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##value" ), colors ) )
                     {
                         const float4 edited{ colors[0], colors[1], colors[2], colors[3] };
-                        appearance.setColorSymmetric( pSchema->_parameterList, param, edited );
+                        appearance.setColorSymmetric( pSchema->_parameters, param, edited );
                     }
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
                     break;
@@ -1342,7 +1342,7 @@ namespace sw::editor
                     const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
                     {
-                        for ( const CustomizationOptionDef& option : param._optionList )
+                        for ( const CustomizationOptionDef& option : param._options )
                         {
                             if ( EditorWidgets::drawSelectable( { option._name.empty() ? "(none)" : option._name.c_str(), option._name == current } ) )
                                 (void)appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다

@@ -86,12 +86,12 @@ namespace sw
 
     expected<void> ServerDirectoryService::initializeChannels( const ChannelSettings& policy, const ChannelDependencies& dependencies )
     {
-        if ( policy._channelList.empty() == false && dependencies._pStore == nullptr )
+        if ( policy._channels.empty() == false && dependencies._pStore == nullptr )
             return unexpected( Error{ ErrorType::InvalidArgument, "game channels need a store for sanctions, operators and audit" } );
         _channelDependencies = dependencies;
         _store.linkStore( dependencies._pStore );
         _maintenanceScopes.clear();
-        for ( const ChannelDef& def : policy._channelList )
+        for ( const ChannelDef& def : policy._channels )
         {
             StringBuilder<constant::buffer::kMax32> scope;
             scope.appendFormat( "channel-%#", def._number );
@@ -125,7 +125,7 @@ namespace sw
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ListServers> call, const OnlineCallContext& context, const ServerListRequest& request )
     {
         ServerListReply replies;
-        (void)finish( call, _pService->listServers( request._type, context._now, replies._entryList ), replies );
+        (void)finish( call, _pService->listServers( request._type, context._now, replies._entries ), replies );
     }
 
     void ServerDirectoryService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
@@ -145,8 +145,8 @@ namespace sw
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ListChannels> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         ChannelListReply reply;
-        _channels.makeEntries( reply._channelList );
-        for ( ChannelEntry& entry : reply._channelList )
+        _channels.makeEntries( reply._channels );
+        for ( ChannelEntry& entry : reply._channels )
         {
             entry._experiencePercent = _channels.computeExperiencePercent( entry._number, context._accountID, context._now, _channelDependencies._pEvents );
         }
@@ -326,12 +326,12 @@ namespace sw
     {
         _now                          = now;
         const ChannelSettings& policy = _channels.getPolicy();
-        if ( policy._channelList.empty() )
+        if ( policy._channels.empty() )
             return;
         // 점검 창의 범위 `channel-<번호>`(또는 `all`)로 채널을 비운다
-        for ( size_t index = 0; index < policy._channelList.size(); ++index )
+        for ( size_t index = 0; index < policy._channels.size(); ++index )
         {
-            _channels.setClosed( policy._channelList[index]._number, _pService->isBlockedByMaintenance( _maintenanceScopes[index], kInvalidAccountID, now ), now );
+            _channels.setClosed( policy._channels[index]._number, _pService->isBlockedByMaintenance( _maintenanceScopes[index], kInvalidAccountID, now ), now );
         }
         _channels.update( now );
         applyMoves();

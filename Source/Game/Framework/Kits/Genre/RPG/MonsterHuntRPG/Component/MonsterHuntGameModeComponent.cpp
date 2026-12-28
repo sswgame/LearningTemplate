@@ -178,7 +178,7 @@ namespace sw
     bool MonsterHuntGameModeComponent::initializeSkills()
     {
         _learnedSkills.clear();
-        for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _mutagenList )
+        for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _mutagens )
         {
             if ( _pCatalog->findMutagen( mutagen.key() ) != nullptr )
                 continue;
@@ -278,7 +278,7 @@ namespace sw
             refreshSignIntensity();
             return true;
         }
-        for ( const SkillDef& skill : pTree->_skillList )
+        for ( const SkillDef& skill : pTree->_skills )
         {
             if ( _skills.rankUp( skill._id, getHunterLevel() ) != SkillResult::Ok )
                 continue;
@@ -306,7 +306,7 @@ namespace sw
         {
             if ( mutagens.getMutagen( group ).empty() == false )
                 continue;
-            for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _mutagenList )
+            for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _mutagens )
             {
                 if ( VectorUtil::contains( usedList, mutagen.key() ) || mutagens.equipMutagen( group, mutagen.key() ) != MonsterHuntSlotResult::Ok )
                     continue;

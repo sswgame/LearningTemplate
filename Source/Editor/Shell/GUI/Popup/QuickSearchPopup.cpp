@@ -198,7 +198,7 @@ namespace sw::editor
     SW_AUTOMATION_BLOCKER( quickLauncherIndexing, "QuickSearchIndexing", &QuickSearchPopupInternal::getIndexingReadiness, Clock );
 
     QuickSearchPopup::QuickSearchPopup()
-        : _itemList{}
+        : _items{}
         , _tailItems{}
         , _fileIndexJob{}
         , _searchBuffer{}
@@ -269,20 +269,20 @@ namespace sw::editor
     void QuickSearchPopup::rebuildIndex()
     {
         // 입구마다 제공자 순서만 다르다. Quick Open: 씬 오브젝트 → 에셋(색인이 오면 붙는다) → 명령 → 창. Command Palette: 명령 → 창 → 씬 오브젝트 → 에셋.
-        _itemList.clear();
+        _items.clear();
         _tailItems.clear();
         ++_itemGeneration;
         if ( _mode == QuickSearchMode::QuickOpen )
         {
-            EditorSearchItem::appendGameObjects( _itemList );
+            EditorSearchItem::appendGameObjects( _items );
             EditorSearchItem::appendCommands( _tailItems );
             EditorSearchItem::appendPanels( _tailItems );
         }
         else
         {
-            EditorSearchItem::appendCommands( _itemList );
-            EditorSearchItem::appendPanels( _itemList );
-            EditorSearchItem::appendGameObjects( _itemList );
+            EditorSearchItem::appendCommands( _items );
+            EditorSearchItem::appendPanels( _items );
+            EditorSearchItem::appendGameObjects( _items );
         }
         _badgeFontSize = 0.0f;
         _fileIndexJob.request();
@@ -293,8 +293,8 @@ namespace sw::editor
         vector<EditorAssetIndexEntry> fileEntries;
         if ( _fileIndexJob.take( fileEntries ) != EditorJobPoll::Ready )
             return;
-        EditorSearchItem::appendAssets( fileEntries, _itemList ); // 배지 폭은 그대로다 — 에셋 종류는 미리 다 쟀다(`getWidestBadgeWidth`)
-        ++_itemGeneration;                                        // 더하며 옮긴 항목을 가리키던 거르기 결과는 낡았다
+        EditorSearchItem::appendAssets( fileEntries, _items ); // 배지 폭은 그대로다 — 에셋 종류는 미리 다 쟀다(`getWidestBadgeWidth`)
+        ++_itemGeneration;                                     // 더하며 옮긴 항목을 가리키던 거르기 결과는 낡았다
     }
 
     float32 QuickSearchPopup::getWidestBadgeWidth()
@@ -303,7 +303,7 @@ namespace sw::editor
         if ( _badgeFontSize == fontSize )
             return _widestBadgeWidth;
         _badgeFontSize    = fontSize;
-        _widestBadgeWidth = measureBadgeColumn( _itemList, _tailItems );
+        _widestBadgeWidth = measureBadgeColumn( _items, _tailItems );
         return _widestBadgeWidth;
     }
 
@@ -411,9 +411,9 @@ namespace sw::editor
             if ( bStale )
             {
                 if ( bWithTail )
-                    EditorSearchItem::filter( { &_itemList, &_tailItems }, _searchBuffer.view(), _filteredList );
+                    EditorSearchItem::filter( { &_items, &_tailItems }, _searchBuffer.view(), _filteredList );
                 else
-                    EditorSearchItem::filter( { &_itemList }, _searchBuffer.view(), _filteredList );
+                    EditorSearchItem::filter( { &_items }, _searchBuffer.view(), _filteredList );
                 _filteredPattern    = _searchBuffer.toString();
                 _filteredGeneration = _itemGeneration;
                 _bFilteredWithTail  = bWithTail ? SW_TRUE : SW_FALSE;

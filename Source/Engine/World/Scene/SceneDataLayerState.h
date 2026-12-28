@@ -27,7 +27,7 @@ namespace sw
     /** @brief 플레이 종료 복원이 들고 있는 값입니다(`SceneDataLayerSubsystem::State`). 오브젝트는 원래 id 로 돌아오므로 묶음의 id 목록이 그대로 맞습니다. */
     struct SceneDataLayerState
     {
-        vector<SceneDataLayerGroup> _groupList;
+        vector<SceneDataLayerGroup> _groups;
         vector<string>              _activeLayers;
     };
 } // namespace sw

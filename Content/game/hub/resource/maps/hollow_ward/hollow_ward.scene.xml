@@ -60,12 +60,12 @@
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="73,-0.5,0" _bodyType="Static" _layer="Default" _material="Default">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="83,0.5,10" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="166,1,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" />
 				</_components>
@@ -209,12 +209,12 @@
 			<GameObject _schemaVersion="0" _name="Blob" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="124,0.6,0" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="40">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Sphere" _radius="0.6" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="1.15,1.26,1.09" _attachComponent="#63e709ac676dd304" _meshID="guid:ff4a481b640e4868aa5b2644e459801c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="None" _bLockMouse="false">
@@ -231,12 +231,12 @@
 			<GameObject _schemaVersion="0" _name="BlobArm" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-0.95,-0.25,0" _attachOwner="Blob" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="8">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Sphere" _radius="0.3" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.37,0.45" _attachComponent="#63e709ac676dd304" _meshID="guid:e65d316eb166429082124cb2f236e848" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<JointComponent _localID="17555290165949469737" _localPosition="0.45,0.1,0" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="0,0,1" _normalAxis="1,0,0" _bConnectToWorld="false" />
@@ -247,12 +247,12 @@
 			<GameObject _schemaVersion="0" _name="BlobLeg" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0.95,-0.25,0" _attachOwner="Blob" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="8">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Sphere" _radius="0.3" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.37,0.45" _attachComponent="#63e709ac676dd304" _meshID="guid:e65d316eb166429082124cb2f236e848" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<JointComponent _localID="17555290165949469737" _localPosition="-0.45,0.1,0" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="0,0,1" _normalAxis="1,0,0" _bConnectToWorld="false" />
@@ -271,12 +271,12 @@
 			<GameObject _schemaVersion="0" _name="PlankLow" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="129,0.25,0" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="4">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.25,1" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localPosition="0,0.083,0" _localID="163493842152903304" _localScale="0.15,3.333,1" _attachComponent="#63e709ac676dd304" _meshID="guid:4dd56cce4fa791ec0a930af3c5443a29" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
 				</_components>
@@ -286,12 +286,12 @@
 			<GameObject _schemaVersion="0" _name="PlankHigh" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="129,0.75,0" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="4">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.25,1" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localPosition="0,0.083,0" _localID="163493842152903304" _localScale="0.15,3.333,1" _attachComponent="#63e709ac676dd304" _meshID="guid:4dd56cce4fa791ec0a930af3c5443a29" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
 				</_components>
@@ -302,12 +302,12 @@
 			<GameObject _schemaVersion="0" _name="FarGround" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="175.1,-0.5,0" _bodyType="Static" _layer="Default" _material="Default">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="9.9,0.5,10" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="19.8,1,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" />
 				</_components>
@@ -317,12 +317,12 @@
 			<GameObject _schemaVersion="0" _name="SwingBeam" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="160.5,5.5,0" _bodyType="Static" _layer="Default" _material="Default">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,0.15,2" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localPosition="0,0.05,0" _localID="163493842152903304" _localScale="1,2,2" _attachComponent="#ae80bcb72e918025" _meshID="guid:4dd56cce4fa791ec0a930af3c5443a29" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
 				</_components>
@@ -367,12 +367,12 @@
 			<GameObject _schemaVersion="0" _name="LeverGate" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="173,4,0" _bodyType="Kinematic" _layer="Default" _material="Default">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,4,10" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localRotation="0,1.570796,0" _localPosition="0,-4,0" _localID="163493842152903304" _localScale="5,2,0.5" _attachComponent="#ae80bcb72e918025" _meshID="guid:324b655c78a369890de15390fe88f0ec" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" />
 				</_components>

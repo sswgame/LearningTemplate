@@ -149,17 +149,17 @@ def read_golden_source(root: Path, golden_path: str) -> GoldenSource:
     return GoldenSource(scenario_name, expect)
 
 
-def find_shot_path(root: Path, list_report: Sequence[dict], golden_path: str, shot: str) -> Path:
+def find_shot_path(root: Path, report_list: Sequence[dict], golden_path: str, shot: str) -> Path:
     """
     골든 @p golden_path(저장소 경로)를 견준 가장 최근 실행이 찍은 그림 @p shot(시나리오의 `file`, 실행 폴더 기준). 없으면 멈춘다.
     실행은 단계 보고의 `goldenSamples[].golden` 으로 찾고 폴더는 그 보고의 `outputFolder` 다. 골든 이름이 백엔드를 담으므로 그 백엔드가 찍은 그림이다 —
     시나리오 폴더에서 같은 이름의 가장 새 파일을 고르면 백엔드마다의 줄이 모두 마지막에 돈 백엔드의 그림이 된다.
     """
-    list_found = [report for report in list_report if report.get(ReportKey.outputFolder)
+    found_list = [report for report in report_list if report.get(ReportKey.outputFolder)
                   and any(to_golden_path(root, sample[ReportKey.golden]) == golden_path for sample in report.get(ReportKey.goldenSamples, []))]
-    if not list_found:
+    if not found_list:
         raise CommandError(f"{golden_path} 를 견준 실행의 단계 보고가 없다(`{ReportKey.outputFolder}` · `{ReportKey.goldenSamples}` 칸) — 기록 모드가 아닌 실행을 지금 앱으로 다시 돌린다")
-    path = Path(max(list_found, key=lambda report: report.get(ReportKey.startedAtUnixMs, 0))[ReportKey.outputFolder]) / shot
+    path = Path(max(found_list, key=lambda report: report.get(ReportKey.startedAtUnixMs, 0))[ReportKey.outputFolder]) / shot
     if not path.is_file():
         raise CommandError(f"찍은 그림이 없다: {path}")
     return path
@@ -227,52 +227,52 @@ class GoldenReviewCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root
-        map_shot: dict[str, str] = {}
+        shot_map: dict[str, str] = {}
         if args.golden:
-            list_golden = [to_golden_path(root, text) for text in args.golden]
+            golden_list = [to_golden_path(root, text) for text in args.golden]
         else:
             failures = context.main_root / FAILURES_TABLE
             if not failures.is_file():
                 raise CommandError(f"{failures} 가 없다 — --golden 으로 고른다")
-            map_shot = {to_golden_path(root, golden_id): shot for golden_id, shot in parse_mismatched_shots(failures.read_text(encoding="utf-8")).items()}
-            list_golden = sorted(map_shot)
-        if not list_golden:
+            shot_map = {to_golden_path(root, golden_id): shot for golden_id, shot in parse_mismatched_shots(failures.read_text(encoding="utf-8")).items()}
+            golden_list = sorted(shot_map)
+        if not golden_list:
             print("[golden-review] 볼 골든이 없다")
             return ExitCode.PASSED
-        list_report = [] if args.old is not None else read_reports([get_build_dir(args.preset, context.main_root) / "Bin" / DIR_AUTOMATION])
+        report_list = [] if args.old is not None else read_reports([get_build_dir(args.preset, context.main_root) / "Bin" / DIR_AUTOMATION])
 
-        list_row: list[tuple[str, np.ndarray]] = []
-        list_error: list[str] = []
-        for golden_id in list_golden:
+        row_list: list[tuple[str, np.ndarray]] = []
+        error_list: list[str] = []
+        for golden_id in golden_list:
             try:
                 golden = read_ppm(root / golden_id)
                 if args.old is not None:
-                    list_row.append((golden_id, make_row(read_ppm(args.old / Path(golden_id).name), golden)))
+                    row_list.append((golden_id, make_row(read_ppm(args.old / Path(golden_id).name), golden)))
                     continue
                 source = read_golden_source(root, golden_id)
-                shot = read_ppm(find_shot_path(root, list_report, golden_id, map_shot.get(golden_id) or source.expect.get("file", "")))
+                shot = read_ppm(find_shot_path(root, report_list, golden_id, shot_map.get(golden_id) or source.expect.get("file", "")))
                 region = Region.parse(source.expect["region"]) if source.expect.get("region") else Region()
                 rect = region.to_pixels(shot.shape[1], shot.shape[0])
-                list_row.append((golden_id, make_row(golden, reduce_box(shot, rect, golden.shape[1], golden.shape[0]))))
+                row_list.append((golden_id, make_row(golden, reduce_box(shot, rect, golden.shape[1], golden.shape[0]))))
             except (CommandError, OSError, ElementTree.ParseError) as error:
-                list_error.append(f"{golden_id}: {error}")
+                error_list.append(f"{golden_id}: {error}")
 
         out = args.out or context.main_root / "build" / "golden-review"
         out.mkdir(parents=True, exist_ok=True)
         for stale in out.glob("golden-review-*.png"):
             stale.unlink()
-        for index in range(0, len(list_row), ROWS_PER_SHEET):
-            chunk = list_row[index:index + ROWS_PER_SHEET]
+        for index in range(0, len(row_list), ROWS_PER_SHEET):
+            chunk = row_list[index:index + ROWS_PER_SHEET]
             sheet = out / f"golden-review-{index // ROWS_PER_SHEET + 1}.png"
             write_png(sheet, _stack_rows([row for _, row in chunk]))
             print(sheet)
             for number, (golden_id, _) in enumerate(chunk, 1):
                 print(f"  {number}: {golden_id}")
-        for error in list_error:
+        for error in error_list:
             print(f"[golden-review] 건너뜀 {error}")
-        print(f"[golden-review] {len(list_row)} 줄 — 칸은 {'옮겨 둔 옛 골든' if args.old else '지금 골든'} · "
+        print(f"[golden-review] {len(row_list)} 줄 — 칸은 {'옮겨 둔 옛 골든' if args.old else '지금 골든'} · "
               f"{'지금 골든' if args.old else '찍은 그림(영역 · 골든 크기)'} · 차이 ×{DIFF_GAIN}")
-        return ExitCode.FAILURE if list_error else ExitCode.PASSED
+        return ExitCode.FAILURE if error_list else ExitCode.PASSED
 
 
 # ------------------------------------------------------------------------------
@@ -413,17 +413,17 @@ def measure_vertex_read(controller, action, state):
     return invocations, invocations * sum(buffers[slot].byteStride for slot in slots)
 
 
-def collect_actions(controller, list_action, depth, structured, state):
+def collect_actions(controller, actions, depth, structured, state):
     """액션 트리를 차례로 돌며 액션 · 마커를 모으고 이 줄 아래 [드로우 수, 정점 수, 정점 바이트] 를 돌려준다."""
     total = [0, 0, 0]
-    for action in list_action:
+    for action in actions:
         name = action.GetName(structured)
-        state["list_action"].append([action.eventId, depth, name])
+        state["actions"].append([action.eventId, depth, name])
         state["event_count"] = max(state["event_count"], action.eventId)
         marker = None
         if action.flags & rd.ActionFlags.PushMarker:
             marker = [action.eventId, depth, name, 0, 0, 0]
-            state["list_marker"].append(marker)
+            state["markers"].append(marker)
         if action.flags & rd.ActionFlags.Drawcall:
             total[0] += 1
             state["last_draw"] = action
@@ -474,11 +474,11 @@ def read_capture(request, result):
         if replayed != rd.ResultCode.Succeeded:
             raise RuntimeError("리플레이를 시작하지 못했다: " + str(replayed))
         structured = controller.GetStructuredFile()
-        state = {"list_action": [], "list_marker": [], "event_count": 0, "last_draw": None, "uncounted_draw": 0,
+        state = {"actions": [], "markers": [], "event_count": 0, "last_draw": None, "uncounted_draw": 0,
                  "invocations": find_vertex_invocations(controller) if request["vertices"] else None}
         result["draw_count"] = collect_actions(controller, controller.GetRootActions(), 0, structured, state)[0]
         result["api"] = str(controller.GetAPIProperties().pipelineType)
-        for key in ("list_action", "list_marker", "event_count", "uncounted_draw"):
+        for key in ("actions", "markers", "event_count", "uncounted_draw"):
             result[key] = state[key]
         last = state["last_draw"]
         result["last_draw"] = None if last is None else [last.eventId, last.GetName(structured)]
@@ -533,10 +533,10 @@ def find_latest_capture(main_root: Path, preset: str | None) -> Path:
     (단독 재현은 Debug, 체인은 Release 에서 돈다). 없으면 멈춘다.
     """
     pattern = f"{preset or '*'}/Bin/RenderDoc/{CAPTURE_GLOB}"   # get_build_dir 의 `build/<프리셋>` 자리
-    list_found = [path for path in (main_root / "build").glob(pattern) if path.is_file()]
-    if not list_found:
+    found_list = [path for path in (main_root / "build").glob(pattern) if path.is_file()]
+    if not found_list:
         raise CommandError(f"{main_root / 'build' / pattern} 가 없다. App 을 -renderdoc 로 띄워 renderdoc.capture 로 뜨거나 캡처 경로를 준다")
-    return max(list_found, key=lambda path: path.stat().st_mtime)
+    return max(found_list, key=lambda path: path.stat().st_mtime)
 
 
 def run_replay(qrenderdoc: Path, capture: Path, png: Path | None, vertices: bool, timeout_seconds: float) -> dict[str, Any]:
@@ -568,21 +568,21 @@ def format_report(capture: Path, result: dict[str, Any], show_events: bool, show
     """찍을 줄. 마커는 깊이대로 들여 쓰고 그 아래 드로우 수(@p show_vertices 면 읽은 정점 바이트도)를 붙인다."""
     def format_vertices(vertices: int, vertex_bytes: int) -> str:
         return f" · 정점 {vertices} · {vertex_bytes} B · 정점당 {vertex_bytes / vertices:.1f} B" if show_vertices and vertices else ""
-    list_line = [f"[render-doc-inspect] {capture}",
-                 f"  API {result['api']} · 이벤트 {result['event_count']} · 액션 {len(result['list_action'])} · 드로우 {result['draw_count']}",
-                 f"패스(마커) {len(result['list_marker'])}"]
-    list_line.extend(f"  {'  ' * depth}{event_id}: {name} (드로우 {draws}{format_vertices(vertices, vertex_bytes)})"
-                     for event_id, depth, name, draws, vertices, vertex_bytes in result["list_marker"])
+    line_list = [f"[render-doc-inspect] {capture}",
+                 f"  API {result['api']} · 이벤트 {result['event_count']} · 액션 {len(result['actions'])} · 드로우 {result['draw_count']}",
+                 f"패스(마커) {len(result['markers'])}"]
+    line_list.extend(f"  {'  ' * depth}{event_id}: {name} (드로우 {draws}{format_vertices(vertices, vertex_bytes)})"
+                     for event_id, depth, name, draws, vertices, vertex_bytes in result["markers"])
     if show_vertices:
-        list_line.append(f"정점 수를 세지 못한 드로우 {result['uncounted_draw']}")
+        line_list.append(f"정점 수를 세지 못한 드로우 {result['uncounted_draw']}")
     if show_events:
-        list_line.append("액션")
-        list_line.extend(f"  {'  ' * depth}{event_id}: {name}" for event_id, depth, name in result["list_action"])
+        line_list.append("액션")
+        line_list.extend(f"  {'  ' * depth}{event_id}: {name}" for event_id, depth, name in result["actions"])
     last = result["last_draw"]
-    list_line.append(f"마지막 드로우 {last[0]}: {last[1]}" if last else "마지막 드로우 없음")
+    line_list.append(f"마지막 드로우 {last[0]}: {last[1]}" if last else "마지막 드로우 없음")
     if result["png"]:
-        list_line.append(f"PNG {result['png']}")
-    return list_line
+        line_list.append(f"PNG {result['png']}")
+    return line_list
 
 
 class RenderDocInspectCommand(Command):
@@ -649,7 +649,7 @@ class WatchScenariosCommand(Command):
     사람이 보면서 시나리오를 돌린다(py -3 -m Scripts watch-scenarios [--preset 프리셋] [--backend 백엔드] [--stages a,b] [--speed N] [체인…]).
 
     `Scenario.<체인>` 의 ctest 명령에서 -unattended 를 뺀다 — 창이 뜨고, 단계 판정은 무인 실행과 같다. 시나리오 실행은 VSync 를 끄고 돈다(`-vsync` 를 적지 않으면).
-    --speed N 은 그린 프레임 N 개마다 하나만 화면에 내보낸다(`gv_scenarioPresentInterval` — 그리기 · 사진 · 판정은 매 프레임 그대로라 결과는 같고 내보내기 대기만 준다).
+    --speed N 은 그린 프레임 N 개마다 하나만 화면에 내보낸다(`g_scenarioPresentInterval` — 그리기 · 사진 · 판정은 매 프레임 그대로라 결과는 같고 내보내기 대기만 준다).
     숨긴 창은 검증(`preflight.sh`)이 맡고, 이 명령은 눈으로 볼 때 쓴다. 입력은 시나리오가 잡으므로(input="exclusive") 마우스를 움직여도 판정이 바뀌지 않는다.
     돌리기 전에 프리셋을 증분 빌드한다(고친 코드 대신 옛 바이너리가 뜨지 않게). 기본: Ninja-Release, dx12, editor. --stages 는 편집기 체인(automation/engine/editor)의 단계 이름 묶음이다.
     """
@@ -674,7 +674,7 @@ class WatchScenariosCommand(Command):
             stage_paths = (app_run.read_chain_stages(chain_command) if args.stages is None
                            else [find_editor_stage_id(context.root, n) for n in args.stages.split(',')])
             log = build_dir / 'Testing' / 'Logs' / f'Watch.{chain}.log'
-            command = [*app_run.make_stage_run_command(chain_command, stage_paths, args.backend, log_file=log), app_run.variable('gv_scenarioPresentInterval', args.speed)]
+            command = [*app_run.make_stage_run_command(chain_command, stage_paths, args.backend, log_file=log), app_run.variable('g_scenarioPresentInterval', args.speed)]
             print(f'{chain}: {args.preset} {args.backend} x{args.speed}', flush=True)
             rc = run_process(command, cwd=build_dir / 'Bin', capture=False).return_code
             print(f'{chain} rc={rc} 로그 {log}', flush=True)

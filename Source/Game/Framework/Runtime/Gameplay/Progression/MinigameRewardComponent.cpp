@@ -112,7 +112,7 @@ namespace sw
     bool MinigameRewardComponent::applyResult( const MinigameResult& result )
     {
         bool bAllApplied = true;
-        for ( const MinigameResultValue& reported : result._valueList )
+        for ( const MinigameResultValue& reported : result._values )
         {
             const bool          bCumulative = reported._claimKey.empty() == false;
             MinigameResultValue value       = reported;

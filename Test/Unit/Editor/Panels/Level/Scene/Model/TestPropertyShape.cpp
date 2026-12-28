@@ -228,7 +228,7 @@ SW_TEST_CASE( PropertyShapeTest, PointHandlesSitOnTheWorldPointsAndWriteTheStore
     using Internal           = PropertyShapeTestInternal;
     PropertyShapeValue value = Internal::makeValue( PropertyShapeType::Points );
     value._vectorScale       = sw::float3{ 2.0f, 1.0f, 1.0f };
-    value._pointList         = {
+    value._points         = {
         sw::float3{0.0f, 0.0f, 0.0f},
         sw::float3{1.0f, 0.0f, 0.0f},
         sw::float3{1.0f, 0.0f, 4.0f}
@@ -238,7 +238,7 @@ SW_TEST_CASE( PropertyShapeTest, PointHandlesSitOnTheWorldPointsAndWriteTheStore
     SW_EXPECT_EQUAL( size_t{ 2 }, drawList._lines.size() );
 
     sw::vector<PropertyShapeHandle> handles;
-    value.collectHandles( 7, sw::hashed_string( "_pointList" ), sw::hashed_string{}, handles );
+    value.collectHandles( 7, sw::hashed_string( "_points" ), sw::hashed_string{}, handles );
     SW_REQUIRE_EQUAL( size_t{ 3 }, handles.size() );
     SW_EXPECT_TRUE( handles[0].isSameHandle( handles[0] ) );
     SW_EXPECT_FALSE( handles[0].isSameHandle( handles[1] ) ); // 자리만 다른 점은 다른 손잡이다
@@ -272,7 +272,7 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesOnlyThePickedPoint )
 
     PropertyShapeValue value = Internal::makeValue( PropertyShapeType::Points );
     value._frame._origin     = sw::float3{};
-    value._pointList         = pWater->getRiverPoints();
+    value._points         = pWater->getRiverPoints();
     sw::vector<PropertyShapeHandle> handles;
     value.collectHandles( pWater->getComponentID(), sw::hashed_string( "_riverPoints" ), sw::hashed_string{}, handles );
     SW_REQUIRE_EQUAL( size_t{ 2 }, handles.size() );
@@ -588,14 +588,14 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
 {
     using Internal = PropertyShapeTestInternal;
     sw::PhysicsAssetBodyDef body;
-    body._shapeList.resize( 3 );
-    body._shapeList[0]._type          = sw::PhysicsShapeType3D::Box;
-    body._shapeList[0]._halfExtents   = sw::float3{ 0.5f, 0.5f, 0.5f };
-    body._shapeList[1]._type          = sw::PhysicsShapeType3D::ConvexHull;
-    body._shapeList[2]._type          = sw::PhysicsShapeType3D::Box;
-    body._shapeList[2]._halfExtents   = sw::float3{ 1.0f, 1.0f, 1.0f };
-    body._shapeList[2]._localPosition = sw::float3{ 0.0f, 2.0f, 0.0f };
-    body._shapeList[2]._localRotation = sw::float3{ 0.0f, sw::MathUtil::kPi * 0.5f, 0.0f }; // 요 90°
+    body._shapes.resize( 3 );
+    body._shapes[0]._type          = sw::PhysicsShapeType3D::Box;
+    body._shapes[0]._halfExtents   = sw::float3{ 0.5f, 0.5f, 0.5f };
+    body._shapes[1]._type          = sw::PhysicsShapeType3D::ConvexHull;
+    body._shapes[2]._type          = sw::PhysicsShapeType3D::Box;
+    body._shapes[2]._halfExtents   = sw::float3{ 1.0f, 1.0f, 1.0f };
+    body._shapes[2]._localPosition = sw::float3{ 0.0f, 2.0f, 0.0f };
+    body._shapes[2]._localRotation = sw::float3{ 0.0f, sw::MathUtil::kPi * 0.5f, 0.0f }; // 요 90°
 
     const sw::TypeInfo* pBodyType = sw::PhysicsAssetBodyDef::StaticType();
     SW_REQUIRE_NOT_NULL( pBodyType );
@@ -605,10 +605,10 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
     SW_REQUIRE_EQUAL( size_t{ 12 }, handles.size() ); // 상자 둘 × 6, 볼록 껍질은 없다
     for ( const PropertyShapeHandle& handle : handles )
     {
-        SW_EXPECT_TRUE( handle._listProperty == sw::hashed_string( "_shapeList" ) );
+        SW_EXPECT_TRUE( handle._listProperty == sw::hashed_string( "_shapes" ) );
         SW_EXPECT_TRUE( handle._property == sw::hashed_string( "_halfExtents" ) );
         SW_EXPECT_TRUE( handle._listIndex == 0 || handle._listIndex == 2 );
-        SW_EXPECT_TRUE( handle.getRootProperty() == sw::hashed_string( "_shapeList" ) );
+        SW_EXPECT_TRUE( handle.getRootProperty() == sw::hashed_string( "_shapes" ) );
     }
     const PropertyShapeHandle& turned = handles[6]; // 둘째 상자의 +X — 요 90° 라 수평으로 돌고, 원점은 바디 기준 위치(0, 2, 0)다
     SW_EXPECT_EQUAL( uint32{ 2 }, turned._listIndex );
@@ -624,9 +624,9 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, *pPlusX, down, registry ) );
-    SW_EXPECT_NEAR( 2.0f, body._shapeList[0]._halfExtents._x, Internal::kTolerance );
-    SW_EXPECT_NEAR( 0.5f, body._shapeList[0]._halfExtents._y, Internal::kTolerance );
-    SW_EXPECT_NEAR( 1.0f, body._shapeList[2]._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, body._shapes[0]._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, body._shapes[0]._halfExtents._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, body._shapes[2]._halfExtents._x, Internal::kTolerance );
 
     PropertyShapeHandle gone = *pPlusX;
     gone._listIndex          = 7;
@@ -640,9 +640,9 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
 SW_TEST_CASE( PropertyShapeTest, DeclarationCacheIsDroppedWhenTheTypeTableChanges )
 {
     sw::PhysicsAssetBodyDef body;
-    body._shapeList.resize( 1 );
-    body._shapeList[0]._type        = sw::PhysicsShapeType3D::Box;
-    body._shapeList[0]._halfExtents = sw::float3{ 0.5f, 0.5f, 0.5f };
+    body._shapes.resize( 1 );
+    body._shapes[0]._type        = sw::PhysicsShapeType3D::Box;
+    body._shapes[0]._halfExtents = sw::float3{ 0.5f, 0.5f, 0.5f };
     const sw::TypeInfo* pBodyType   = sw::PhysicsAssetBodyDef::StaticType();
     SW_REQUIRE_NOT_NULL( pBodyType );
 

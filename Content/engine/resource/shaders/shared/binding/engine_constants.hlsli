@@ -68,7 +68,7 @@
     X( float, PreviousEnvironmentTime )
 
 // 전역 머티리얼 값 — FrameCB 의 `float4 g_MaterialGlobal<이름>` 이다. 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽어, 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
-// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_valueArray`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
+// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_values`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
 // 프레임 시드(FrameRenderer::updateEngineConstants)가 열거를 돌며 쓴다. 값을 더할 때는 그 값을 대는 쪽에 맞는 목록에 한 줄을 더한다.
 
 // 파라미터 묶음(*.matparams.xml)의 값이 `_global="<이름>"` 으로 먹이는 값 — 데이터가 적는 C++ 열거 `MaterialGlobalSlot` 의 열거자도 이 줄에서 나온다. 엔진 기본 묶음
@@ -206,7 +206,7 @@
     X( uint, SwPreviousInstanceWorldCount ) /* 지난 월드 행렬 버퍼(g_SwPreviousInstanceWorlds)의 원소 수(인스턴스 수) */ \
     X( uint, SwLightCount )                 /* 씬 라이트 버퍼의 빛 원소 수. 0 이면 빛 없음 — 앰비언트만 받는다 */ \
     X( uint, SwLightElementCount )          /* 씬 라이트 버퍼의 전체 원소 수(빛 + 뒤에 붙은 그림자 타일 원소, LightBuffer::loadElement) */ \
-    X( uint, SwLightGridBase )              /* 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(gv_lightCulling 0) */ \
+    X( uint, SwLightGridBase )              /* 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(g_lightCulling 0) */ \
     X( uint, SwLightGridWordCount )         /* 라이트 그리드 버퍼의 단어 수(LightGrid::loadWord) */ \
     X( uint, SwLightProbeElementCount )     /* 라이트 프로브 버퍼의 원소(float4) 수(LightProbe::readElement) */ \
     X( uint, SwBatchCount )                 /* 씬 배치 표(g_SwBatches)의 원소 수 */ \

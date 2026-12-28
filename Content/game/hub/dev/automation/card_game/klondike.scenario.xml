@@ -7,8 +7,8 @@
   실행: App -scenario=dev/game/automation/card_game/klondike.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.card_game.klondike" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="klondike"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="klondike"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Klondike.Stock" equals="24" timeoutFrames="120"/>
 	<Expect watch="Klondike.Waste" equals="0"/>
 	<Expect watch="Klondike.Foundation" equals="0"/>
@@ -24,9 +24,9 @@
 	<WaitUntil watch="Klondike.Selected" equals="1" timeoutFrames="30"/>
 	<!-- 지는 판: 되돌려 처음 그대로인 판을 자동 플레이에 맡긴다. 59 수(23.6 초) 만에 놓을 데가 없어 막힌다 -->
 	<Expect watch="Match.Result" is="Ongoing"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="2400"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<Expect watch="Klondike.Foundation" equals="6"/>
 	<ExpectLog id="Klondike.Stuck" count="1"/>
 	<ExpectLog id="Klondike.Finished" count="0"/>
@@ -45,9 +45,9 @@
 	<Action name="Card.Draw"/>
 	<WaitUntil watch="Klondike.Stock" equals="22" timeoutFrames="30"/>
 	<Expect watch="Klondike.Waste" equals="2"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="3600"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<Expect watch="Klondike.Foundation" equals="52"/>
 	<ExpectLog id="Klondike.Finished" count="1"/>
 	<ExpectLog id="Klondike.Stuck" count="1"/>

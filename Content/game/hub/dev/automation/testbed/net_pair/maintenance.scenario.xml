@@ -5,7 +5,7 @@
   실행기는 이 시나리오가 묻는 서비스 상태의 답(로그 `Hub.OnlineServiceStatus`)으로 걸음을 센다.
 -->
 <Scenario name="game.testbed.netpair.maintenance" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<Launch variable="g_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>

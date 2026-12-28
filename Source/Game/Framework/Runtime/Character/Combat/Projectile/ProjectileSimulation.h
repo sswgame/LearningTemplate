@@ -254,9 +254,9 @@ namespace sw
         /** @brief 모든 탄을 지웁니다. id 는 이어서 셉니다(지운 탄과 새 탄이 겹치지 않게). */
         void clear();
 
-        const vector<ProjectileState>& getProjectiles() const { return _projectileList; }
+        const vector<ProjectileState>& getProjectiles() const { return _projectiles; }
         /** @brief 쓰는 쪽이 탄을 고칩니다(유도 대상 바꾸기 · 반사 · 맞아서 끝내기). 끝낸 탄은 `removeDead` 나 다음 `step` 이 뺍니다. */
-        vector<ProjectileState>& getMutableProjectiles() { return _projectileList; }
+        vector<ProjectileState>& getMutableProjectiles() { return _projectiles; }
         uint32                   getNextID() const { return _projectileIDAllocator.getNextValue(); }
 
         /**
@@ -271,7 +271,7 @@ namespace sw
         void limitStuck( uint32 maxStuck );
 
     private:
-        vector<ProjectileState> _projectileList;
+        vector<ProjectileState> _projectiles;
         vector<ProjectileEvent> _eventScratchList; ///< 이번 걸음의 사건(`step`). 상태가 아니라 저장하지 않는다
         float3                  _planeNormal;
         IDAllocator<uint32>     _projectileIDAllocator;

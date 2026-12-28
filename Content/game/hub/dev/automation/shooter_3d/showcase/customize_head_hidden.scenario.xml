@@ -6,8 +6,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/showcase/customize_head_hidden.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.customize_head_hidden" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:07fd8e4827554f62a9809a466d2785c7"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstScene" value="guid:07fd8e4827554f62a9809a466d2785c7"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="CameraDirector.ActivePreset" target="ViewCamera" is="showcase"/>

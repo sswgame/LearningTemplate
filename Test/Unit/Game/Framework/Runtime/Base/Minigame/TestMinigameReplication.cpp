@@ -185,7 +185,7 @@ SW_TEST_CASE( MinigameReplicationTest, BodiesAreStrict )
     Bodies::expectStrict<MinigameNetMessage::State>( MinigameStateBody{} );
     Bodies::expectStrict<MinigameNetMessage::State>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, 1.0f ), Util::makeEntry( "themepark", 2, -1.0f ) } } );
     MinigameStateBody tooMany;
-    tooMany._entryList.resize( MinigameNetMessage::kMaxEntry + 1u );
+    tooMany._entries.resize( MinigameNetMessage::kMaxEntry + 1u );
     Bodies::expectWriteRefused<MinigameNetMessage::State>( tooMany );
     const string longName( static_cast<size_t>( MinigameNetMessage::kMaxNameLength ) + 1u, 'a' );
     Bodies::expectWriteRefused<MinigameNetMessage::State>( MinigameStateBody{ { Util::makeEntry( longName, 1, 0.0f ) } } );

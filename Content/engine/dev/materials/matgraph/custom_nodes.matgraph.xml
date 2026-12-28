@@ -3,47 +3,47 @@
 <MaterialGraphDef formatVersion="0">
 	<_nodes>
 		<MaterialGraphNodeDef _name="Frequency" _type="ScalarParameter" _position="0,0">
-			<_valueList>
+			<_values>
 				<MaterialGraphValue _name="Parameter" _value="_frequency" />
 				<MaterialGraphValue _name="Default" _value="6" />
 				<MaterialGraphValue _name="Min" _value="1" />
 				<MaterialGraphValue _name="Max" _value="20" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Bands" _type="CustomFunction" _position="280,0">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="Frequency" _fromNode="Frequency" _fromPin="Out" />
-			</_linkList>
-			<_valueList>
+			</_links>
+			<_values>
 				<MaterialGraphValue _name="File" _value="guid:ec1afa463ba24907d0e32789c7605830" />
 				<MaterialGraphValue _name="Function" _value="computeWaveBands" />
 				<MaterialGraphValue _name="Inputs" _value="UV:float2=context._uv|Frequency:float=6" />
 				<MaterialGraphValue _name="Output" _value="float" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Stripe" _type="Custom" _position="560,0">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="Mask" _fromNode="Bands" _fromPin="Out" />
-			</_linkList>
-			<_valueList>
+			</_links>
+			<_values>
 				<MaterialGraphValue _name="Inputs" _value="Mask:float!|Warm:float3=1 0.55 0.2|Cold:float3=0.1 0.3 0.9" />
 				<MaterialGraphValue _name="Output" _value="float3" />
 				<MaterialGraphValue _name="Body" _value="return lerp( Cold, Warm, Mask );" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Tint" _type="HeightTint" _position="840,0">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="Color" _fromNode="Stripe" _fromPin="Out" />
 				<MaterialGraphLink _pin="Height" _fromNode="Bands" _fromPin="Out" />
-			</_linkList>
+			</_links>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Out" _type="Output" _position="1120,0">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="BaseColor" _fromNode="Tint" _fromPin="Out" />
-			</_linkList>
-			<_valueList>
+			</_links>
+			<_values>
 				<MaterialGraphValue _name="Roughness" _value="0.6" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 	</_nodes>
 </MaterialGraphDef>

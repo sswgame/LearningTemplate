@@ -88,15 +88,15 @@ SW_TEST_CASE( MemoryViewModelTest, SheetTableSortsByValueAndFilters )
     SW_EXPECT_EQUAL( string( "game/sky.dds" ), rows[2]._assetPath );
 
     MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 1, SortOrder::Ascending, "", "", columns, rows ); // 경로 글 오름차순
-    SW_EXPECT_EQUAL( string( "game/rock.dds" ), rows[0]._cellList[1] );
-    SW_EXPECT_EQUAL( string( "game/sky.dds" ), rows[2]._cellList[1] );
+    SW_EXPECT_EQUAL( string( "game/rock.dds" ), rows[0]._cells[1] );
+    SW_EXPECT_EQUAL( string( "game/sky.dds" ), rows[2]._cells[1] );
 
     MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "ROCK", "", columns, rows ); // 이름 거르기는 대소문자 무시
     SW_EXPECT_EQUAL( size_t{ 2 }, rows.size() );
     MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "rock", "Texture", columns, rows ); // 형식 거르기와 함께
     SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
     SW_EXPECT_EQUAL( string( "game/rock.dds" ), rows[0]._assetPath );
-    SW_EXPECT_EQUAL( string( "8.89 KB" ), rows[0]._cellList[2] ); // 9100 바이트
+    SW_EXPECT_EQUAL( string( "8.89 KB" ), rows[0]._cells[2] ); // 9100 바이트
 }
 
 /**
@@ -117,8 +117,8 @@ SW_TEST_CASE( MemoryViewModelTest, DiffTableListsGrownFirstWithStatus )
     SW_REQUIRE_EQUAL( size_t{ 4 }, rows.size() );
     SW_EXPECT_EQUAL( string( "game/tree.mesh" ), rows[0]._assetPath );
     SW_EXPECT_TRUE( rows[0]._status == MemoryDiffStatus::New );
-    SW_EXPECT_EQUAL( string( "+7.81 KB" ), rows[0]._cellList[4] );
-    SW_EXPECT_EQUAL( string( "New" ), rows[0]._cellList[5] );
+    SW_EXPECT_EQUAL( string( "+7.81 KB" ), rows[0]._cells[4] );
+    SW_EXPECT_EQUAL( string( "New" ), rows[0]._cells[5] );
     SW_EXPECT_TRUE( rows[1]._status == MemoryDiffStatus::Same );
 
     MemoryViewModel::populateDiffTable( diff, 4, SortOrder::Descending, "", "Texture", columns, rows ); // 거르기 칸(Type)이 키라 비교에도 걸린다

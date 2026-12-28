@@ -114,7 +114,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ElementText )
-        vector<int32> _valueList{};
+        vector<int32> _values{};
     };
 
     /** @brief 데이터 레이어(`<dataLayers><layer name default>값…</layer>`)의 칸입니다. 본문이 셀마다 값이다(행 우선). 쓰는 쪽은 행마다 줄을 나눈 본문을 직접 적고 이 목록을 비워 둔다. */
@@ -128,7 +128,7 @@ namespace sw
         PROPERTY( Required )
         int32 _default{ 0 };
         PROPERTY( ElementText )
-        vector<int32> _valueList{};
+        vector<int32> _values{};
     };
 
     /** @brief `<t>` 에 적은 플래그 레이어 속성 하나입니다. 이름은 레이어 표(`kTileFlagLayerInfos`)의 속성 이름이고, 값은 0 이 아니면 켜짐이다. */
@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( Name = "tb", Min = 0, Max = 255 )
         int32 _tintB{ 0 };
         PROPERTY( ExtraAttributes )
-        vector<TileFlagValue> _flagList{};
+        vector<TileFlagValue> _flags{};
         PROPERTY( ElementText )
         string _text{};
     };
@@ -272,7 +272,7 @@ namespace sw
         {
             string        _name{};
             int32         _defaultValue{ 0 };
-            vector<int32> _valueList{}; ///< 셀마다 값(행 우선, y 는 아래로)
+            vector<int32> _values{}; ///< 셀마다 값(행 우선, y 는 아래로)
         };
 
         string         _name{};
@@ -296,7 +296,7 @@ namespace sw
         /** @brief 셀마다 팔레트 번호 + 1 (0 = 빈 셀)이며, 행 우선(y 는 아래로)입니다. 타일 레이어가 없으면 비어 있습니다. */
         vector<uint16> _tileCells{};
         /** @brief 이름 붙은 정수 데이터 레이어들입니다(`DataLayer`). 순서는 파일에 적힌 순서이고 에디터 목록도 이 순서입니다. */
-        vector<DataLayer> _dataLayerList{};
+        vector<DataLayer> _dataLayers{};
 
         /** @brief 이름으로 데이터 레이어 번호를 찾습니다. 없으면 비어 있습니다. */
         SW_API optional<uint32> findDataLayer( string_view name ) const;

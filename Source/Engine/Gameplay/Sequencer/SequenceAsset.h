@@ -2,7 +2,7 @@
  * @file SequenceAsset.h
  * @brief 에디터와 런타임이 함께 쓰는 시퀀서 타임라인 XML 에셋입니다.
  * @details 바인딩: 항목과 키 트랙은 씬 오브젝트를 이름이 아니라 에셋 안의 바인딩 id(`SequenceBinding::_id`)로 가리킨다. 어느 오브젝트가 그 id 인지는
- *          시퀀스를 재생하는 쪽(씬의 `SequencePlayerComponent::_bindingList`)이 정한다 — 유니티 Timeline 의 에셋 · PlayableDirector 바인딩 나눔과 같다.
+ *          시퀀스를 재생하는 쪽(씬의 `SequencePlayerComponent::_bindings`)이 정한다 — 유니티 Timeline 의 에셋 · PlayableDirector 바인딩 나눔과 같다.
  *          그래서 같은 시퀀스를 다른 씬 · 다른 캐릭터에 다시 쓰고, 오브젝트 이름을 바꿔도 연결이 끊기지 않는다. 바인딩 이름은 표시용이다(찾는 데 쓰지 않는다).
  */
 #pragma once
@@ -329,7 +329,7 @@ namespace sw
         string _propertyPath;
         /** @brief 채널마다 커브 하나입니다. 수는 종류가 정한다(`getChannelCount`) — 다르면 읽기 오류입니다. */
         PROPERTY( Tooltip = "One curve per channel; the count is set by the type" )
-        vector<FloatCurve> _channelList;
+        vector<FloatCurve> _channels;
         /** @brief 대상 바인딩(`SequenceBinding::_id`)입니다. 0 이면 읽기 오류입니다. */
         PROPERTY( Min = 1, Tooltip = "Binding id of the object the track drives" )
         uint32 _binding{ kSequenceNoBinding };
@@ -395,11 +395,11 @@ namespace sw
         int32 _frameMax{ 100 };
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Free note" )
         string _note;
-        /** @brief 대상 자리입니다. 씬은 `SequencePlayerComponent::_bindingList` 으로 이 id 마다 오브젝트를 묶는다. */
+        /** @brief 대상 자리입니다. 씬은 `SequencePlayerComponent::_bindings` 으로 이 id 마다 오브젝트를 묶는다. */
         PROPERTY( Tooltip = "Objects the sequence drives, by stable id; the scene binds each id to an object" )
-        vector<SequenceBinding> _bindingList;
+        vector<SequenceBinding> _bindings;
         PROPERTY( Tooltip = "Span items (clip, event, camera cut, camera shake, spawn, appearance, animation, audio, subtitle)" )
-        vector<SequenceTrackItem> _itemList;
+        vector<SequenceTrackItem> _items;
         /** @brief 키 트랙(트랜스폼, 프로퍼티, 리그 슬롯, 렌즈)입니다. 클립이나 이벤트와 달리 구간이 아니라 키로 값을 몹니다. */
         PROPERTY( Tooltip = "Key tracks (transform, property, rig slot, camera lens)" )
         vector<SequenceKeyTrack> _tracks;

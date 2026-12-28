@@ -41,10 +41,10 @@ namespace sw::editor
         void discardRename();
         /** @brief 가장 먼저 온 옮기기를 꺼냅니다. 없으면 false 입니다. */
         [[nodiscard]] bool takeNext( Move& outMove );
-        bool               isEmpty() const { return _moveList.empty(); }
+        bool               isEmpty() const { return _moves.empty(); }
 
     private:
-        vector<Move> _moveList;
+        vector<Move> _moves;
     };
 
     /**

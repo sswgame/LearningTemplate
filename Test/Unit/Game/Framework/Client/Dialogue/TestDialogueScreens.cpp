@@ -50,7 +50,7 @@ namespace
             ask._id         = 2;
             ask._type       = DialogueAssetNodeType::Choice;
             ask._text       = "Where?";
-            ask._choiceList = { "Leave", "Stay" };
+            ask._choices = { "Leave", "Stay" };
             DialogueAssetNode end{};
             end._id   = 3;
             end._type = DialogueAssetNodeType::End;
@@ -59,9 +59,9 @@ namespace
             stay._type      = DialogueAssetNodeType::Dialogue;
             stay._text      = "Then stay";
             graph._nodes = { start, ask, end, stay };
-            graph._linkList.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( 2 ) } );
-            graph._linkList.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodeChoicePin( 2, 0 ), DialogueGraphAsset::encodeInputPin( 3 ) } );
-            graph._linkList.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 2, 1 ), DialogueGraphAsset::encodeInputPin( kStayNode ) } );
+            graph._links.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( 2 ) } );
+            graph._links.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodeChoicePin( 2, 0 ), DialogueGraphAsset::encodeInputPin( 3 ) } );
+            graph._links.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 2, 1 ), DialogueGraphAsset::encodeInputPin( kStayNode ) } );
             return graph;
         }
 

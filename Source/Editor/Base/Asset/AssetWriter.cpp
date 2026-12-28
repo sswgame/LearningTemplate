@@ -52,7 +52,7 @@ namespace sw::editor
     }
 
     AssetWriter::AssetWriter( AssetWriteBaseline /*baseline*/ )
-        : _entryList{}
+        : _entries{}
     {
     }
 
@@ -110,7 +110,7 @@ namespace sw::editor
     const AssetWriter::Entry* AssetWriter::find( string_view path ) const
     {
         const ComparableDiskPath key = PathUtil::makeComparableDiskPath( path );
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._key == key.view() )
                 return &entry;
@@ -128,14 +128,14 @@ namespace sw::editor
         Entry* pEntry = find( path.str() );
         if ( hash == 0 )
         {
-            VectorUtil::removeIf( _entryList, [pEntry]( const Entry& entry )
+            VectorUtil::removeIf( _entries, [pEntry]( const Entry& entry )
             { return &entry == pEntry; } );
             return;
         }
         if ( pEntry == nullptr )
         {
-            _entryList.push_back( Entry{ PathUtil::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
-            pEntry = &_entryList.back();
+            _entries.push_back( Entry{ PathUtil::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
+            pEntry = &_entries.back();
         }
         pEntry->_hash        = hash;
         pEntry->_refusedHash = 0;
@@ -181,7 +181,7 @@ namespace sw::editor
         expected<uint64> hash = ContentHash::computeFile( path );
         if ( hash.has_value() && *hash == pEntry->_hash )
             return nullopt;
-        return DiskChange{ static_cast<size_t>( pEntry - _entryList.data() ), std::move( hash ) }; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
+        return DiskChange{ static_cast<size_t>( pEntry - _entries.data() ), std::move( hash ) }; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
     }
 
     bool AssetWriter::isChangedOnDisk( const DiskPath& path ) const
@@ -219,7 +219,7 @@ namespace sw::editor
         const optional<DiskChange> change = findDiskChange( path );
         if ( change.has_value() == false )
             return true;
-        Entry&                  entry = _entryList[change->_entryIndex];
+        Entry&                  entry = _entries[change->_entryIndex];
         const expected<uint64>& hash  = change->_hash;
         if ( hash.has_value() && *hash == entry._refusedHash )
             return true; // 이미 알린 내용이다 — 알고 다시 저장한다. 읽지 못한 파일은 알린 내용과 같다고 볼 수 없어 매번 막는다

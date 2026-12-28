@@ -180,10 +180,10 @@ namespace sw
         void trimLocked() SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex                    _mutex;
-        deque<VisualLogEntry> _entryList SW_GUARDED_BY( _mutex );
-        uint64 _frame                    SW_GUARDED_BY( _mutex );
-        EngineVisualLogger               _engineVisualLogger{ *this };
+        mutable mutex                  _mutex;
+        deque<VisualLogEntry> _entries SW_GUARDED_BY( _mutex );
+        uint64 _frame                  SW_GUARDED_BY( _mutex );
+        EngineVisualLogger             _engineVisualLogger{ *this };
 
         SW_SUBSYSTEM_SLOT( VisualLoggerSubsystem, Required, GameVisible );
     };

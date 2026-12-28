@@ -172,7 +172,7 @@ namespace sw
         string getMountDomain() const;
 
     private:
-        /** @brief `_entryList` 안 번호입니다. */
+        /** @brief `_entries` 안 번호입니다. */
         using EntryIndex = uint32;
 
         /** @brief 폴더 나열 색인 한 줄 — 폴더(마지막 '/' 앞, 대소문자 무시) 경로 해시와 그 바로 아래 항목입니다. (폴더 해시, 항목 번호) 순으로 세운다. */
@@ -199,12 +199,12 @@ namespace sw
             uint32                         _sliceSize{ 0 };   ///< 돌려줄 크기
             CompressionCodecType           _compression{ CompressionCodecType::None };
             bool                           _bVerifyCRC{ false };
-            vector<PackBlockEntryOnDisk>   _blockList;    ///< 걸친 블록 줄
+            vector<PackBlockEntryOnDisk>   _blocks;       ///< 걸친 블록 줄
             vector<PackDigest>             _blockDigests; ///< 걸친 블록의 요약. 신뢰를 받아 연 팩만 든다
             shared_ptr<DigestProviderSlot> _pDigestSlot;  ///< 신뢰를 받아 연 팩만 든다. 완료가 제공자보다 늦을 수 있어 맨 제공자 포인터를 사본으로 들지 않는다
 
             /** @brief 디스크에서 읽을 바이트 수입니다. */
-            uint32 getStoredSize() const { return _blockList.empty() ? 0 : _blockList.back()._compressedEnd - _storedBegin; }
+            uint32 getStoredSize() const { return _blocks.empty() ? 0 : _blocks.back()._compressedEnd - _storedBegin; }
         };
 
         /** @brief @p pathHash 를 이진 탐색합니다. 없으면 nullopt 입니다. */
@@ -252,8 +252,8 @@ namespace sw
         DiskPath _packFilePath                      SW_GUARDED_BY( _fileMutex );
         PackHeader _header                          SW_GUARDED_BY( _fileMutex );
         CompressionCodecType _compression           SW_GUARDED_BY( _fileMutex ); ///< 열 때 판정한 헤더의 압축 방식(`_header._compressionType` 을 읽을 때마다 다시 풀지 않는다)
-        vector<PackFileEntryOnDisk> _entryList      SW_GUARDED_BY( _fileMutex ); ///< 디스크 FAT 그대로(경로 해시 오름차순 — 열 때 확인했다)
-        vector<PackBlockEntryOnDisk> _blockList     SW_GUARDED_BY( _fileMutex ); ///< 디스크 블록 표 그대로
+        vector<PackFileEntryOnDisk> _entries        SW_GUARDED_BY( _fileMutex ); ///< 디스크 FAT 그대로(경로 해시 오름차순 — 열 때 확인했다)
+        vector<PackBlockEntryOnDisk> _blocks        SW_GUARDED_BY( _fileMutex ); ///< 디스크 블록 표 그대로
         vector<FolderEntry> _folderEntries          SW_GUARDED_BY( _fileMutex ); ///< (폴더 해시, 항목 번호) 오름차순. `populateFolderIndex` 가 짓고 읽기만 한다
         string _mountDomain                         SW_GUARDED_BY( _fileMutex ); ///< 스트링 풀 맨 앞의 마운트 도메인
         vector<utf8> _stringPoolBytes               SW_GUARDED_BY( _fileMutex );

@@ -9,8 +9,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/wild_west/wild_west_store.scenario.xml -unattended
 -->
 <Scenario name="game.wild_west.wild_west_store" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/> <!-- 키 입력을 받을 조종자가 쥐었다 -->
 	<WaitUntil watch="Goods.Shown" target="ShelfJerky" key="jerky" equals="4" timeoutFrames="30"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>

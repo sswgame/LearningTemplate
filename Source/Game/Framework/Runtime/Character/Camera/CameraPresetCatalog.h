@@ -376,7 +376,7 @@ namespace sw
      * @details 위상은 대상이 수평으로 간 거리로 간다(시간이 아니다). 그래서 걸음 빠르기와 흔들림이 어긋나지 않는다.
      *          한 주기(`_strideLength`, 왼발과 오른발 두 걸음)에 위아래는 두 번, 좌우는 한 번 흔든다.
      *          크기는 수평 빠르기가 `_referenceSpeed` 일 때 최대이고, 멈추면 `_blendTime` 시간 상수로 0 이 된다. 한 평가에 한 주기보다 멀리 간 것은 순간 이동으로 보고 넣지 않는다.
-     *          사용자 설정 `gameplay.headBob`(`gv_cameraHeadBob`)을 끄면 0 이다. 진폭이 0 이면(기본) 없다.
+     *          사용자 설정 `gameplay.headBob`(`g_cameraHeadBob`)을 끄면 0 이다. 진폭이 0 이면(기본) 없다.
      * @code
      *     <HeadBob verticalAmplitude="0.03" lateralAmplitude="0.015" strideLength="1.6" referenceSpeed="4" blendTime="0.15"/>
      * @endcode
@@ -430,7 +430,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Rail control points (world)", Units = m )
-        vector<float3> _pointList{};
+        vector<float3> _points{};
         PROPERTY( Tooltip = "Distance along the rail added to the point nearest the target", Units = m )
         float32 _pathOffset{ 0.0f };
         PROPERTY( Tooltip = "How the control points are joined" )

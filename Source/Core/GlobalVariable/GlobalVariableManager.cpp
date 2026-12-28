@@ -146,7 +146,7 @@ namespace sw
             bool ( *_isAtDefault )( const GlobalVariableInfo& info );
             /** @brief `_defaultValue` 를 값에 씁니다. 기본값의 타입이 다르면 아무것도 하지 않습니다. */
             void ( *_writeDefault )( GlobalVariableInfo& info );
-            /** @brief 명령줄 인자(`-gv_*`)로 등록합니다. */
+            /** @brief 명령줄 인자(`-g_*`)로 등록합니다. */
             void ( *_addCommandLineArgument )( CommandLine& commandLine, const GlobalVariableInfo& info );
             /**
              * @brief 명령줄 인자 값을 씁니다. 썼으면 true, 인자가 없거나 거절했으면 false 입니다.
@@ -439,7 +439,7 @@ namespace sw
 
             static optional<bool> matchesText( const GlobalVariableInfo& info, string_view expected, float32 /*tolerance*/ )
             {
-                // 열거자 이름으로 견준다 — 명령줄(`-gv_x=`)은 이름만 받으므로 `<Launch>` 가 숫자를 받던 길은 기동이 거절하고, 이름은 여기서 읽지 못해 둘이 엇갈렸다.
+                // 열거자 이름으로 견준다 — 명령줄(`-g_x=`)은 이름만 받으므로 `<Launch>` 가 숫자를 받던 길은 기동이 거절하고, 이름은 여기서 읽지 못해 둘이 엇갈렸다.
                 // 이름은 이 변수를 등록한 매니저의 파서가 바꾼다(`setValueFromString` 의 Enum 행과 같은 읽기).
                 const optional<int64> value = info.tryParseEnumValue( expected );
                 if ( value.has_value() == false )
@@ -708,7 +708,7 @@ namespace sw
     /**
      * @brief 등록된 모든 전역 변수를 CommandLine 의 허용 인자로 등록합니다.
      *
-     * 그래서 커맨드라인에서 -gv_myVar=123 처럼 값을 넘길 수 있습니다.
+     * 그래서 커맨드라인에서 -g_myVar=123 처럼 값을 넘길 수 있습니다.
      */
     void GlobalVariableManager::registerToCommandLine( CommandLine* pCommandLineManager )
     {
@@ -810,14 +810,14 @@ namespace sw
         lock.unlock(); // 잠금은 잎이다. 명령줄 조회 · 값 쓰기 · 변경 콜백 · 경고 로그는 놓은 뒤에 한다
 
         // 모듈(EditorModule · SWGame)이 선언한 변수는 명령줄 파싱이 끝난 뒤 여기로 오고, 그 값은 명령줄의 보류표에 남아 있다.
-        // 등록 직후 꺼내 적용하지 않으면 `-gv_editorPanelDump=25` 같은 모듈 스위치가 조용히 무시된다. 엔진 변수는
+        // 등록 직후 꺼내 적용하지 않으면 `-g_editorPanelDump=25` 같은 모듈 스위치가 조용히 무시된다. 엔진 변수는
         // registerToCommandLine 전에 등록되므로 updateFromCommandLine 이 맡는다.
         if ( pCommandLine == nullptr )
             return true;
         string pendingValue;
         if ( pCommandLine->findPendingGlobalValue( stringName, pendingValue ) == false )
             return true;
-        // 타입에 맞지 않는 값은 경고한다. 값을 빠뜨린 `-gv_editorPanelDump`(보류표에 "true")가 int 변수에서 조용히 실패하지 않게.
+        // 타입에 맞지 않는 값은 경고한다. 값을 빠뜨린 `-g_editorPanelDump`(보류표에 "true")가 int 변수에서 조용히 실패하지 않게.
         // 변경 알림은 setValueFromCommandLine 이 부른다.
         const expected<void> result = pInserted->setValueFromCommandLine( pendingValue );
         if ( result.has_value() == false )

@@ -20,8 +20,8 @@ namespace sw::test
         {
             const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex>     vertices( 3 );
-            vertices[1]._positionArray[0] = 1.0f;
-            vertices[2]._positionArray[1] = 1.0f;
+            vertices[1]._positions[0] = 1.0f;
+            vertices[2]._positions[1] = 1.0f;
             const bool bSet               = mesh->setGeometry( std::move( vertices ), vector<uint32>{ 0, 1, 2 } ); // 값 셋 · 인덱스 셋 — 늘 맞다
             SW_ASSERT( bSet );
             (void)bSet;
@@ -50,12 +50,12 @@ namespace sw::test
             };
             for ( size_t index = 0; index < vertices.size(); ++index )
             {
-                vertices[index]._positionArray[0] = positionArray[index][0];
-                vertices[index]._positionArray[1] = positionArray[index][1];
-                vertices[index]._normalArray[2]   = 1.0f;
-                vertices[index]._uvArray[0]       = positionArray[index][0];
-                vertices[index]._uvArray[1]       = 1.0f - positionArray[index][1];
-                vertices[index]._colorArray[3]    = 1.0f;
+                vertices[index]._positions[0] = positionArray[index][0];
+                vertices[index]._positions[1] = positionArray[index][1];
+                vertices[index]._normals[2]   = 1.0f;
+                vertices[index]._uvs[0]       = positionArray[index][0];
+                vertices[index]._uvs[1]       = 1.0f - positionArray[index][1];
+                vertices[index]._colors[3]    = 1.0f;
             }
             return vertices;
         }
@@ -72,7 +72,7 @@ namespace sw::test
             {
                 for ( const MeshVertex& vertex : mesh->getCPUView().getVertices() )
                 {
-                    positionList.push_back( float3{ vertex._positionArray[0], vertex._positionArray[1] + static_cast<float32>( frame ), vertex._positionArray[2] } );
+                    positionList.push_back( float3{ vertex._positions[0], vertex._positions[1] + static_cast<float32>( frame ), vertex._positions[2] } );
                     normals.push_back( vertex.getNormal() );
                 }
             }

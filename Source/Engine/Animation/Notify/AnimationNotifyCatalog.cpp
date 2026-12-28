@@ -566,7 +566,7 @@ namespace sw
 
     const AnimationNotifyParam* AnimationNotifyDef::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AnimationNotifyParam::_name>( _paramList, name );
+        return VectorUtil::findBy<&AnimationNotifyParam::_name>( _params, name );
     }
 
     const AnimationNotifyParam* AnimationNotifyDef::findDeclaredParam( const hashed_string& name ) const
@@ -618,7 +618,7 @@ namespace sw
 
     const AnimationNotifyDef* AnimationNotifyCatalog::findEntry( const hashed_string& notify ) const
     {
-        return VectorUtil::findBy<&AnimationNotifyDef::_notify>( _entryList, notify );
+        return VectorUtil::findBy<&AnimationNotifyDef::_notify>( _entries, notify );
     }
 
     void AnimationNotifyCatalog::readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader )
@@ -693,7 +693,7 @@ namespace sw
             const NamedText* const pArgument = AnimationNotifyCatalogInternal::findArgument( head._value._arguments, def._pName );
             if ( pArgument != nullptr )
             {
-                entry._paramList.push_back( AnimationNotifyCatalogInternal::readParam( node, def, pArgument->_value, reader ) );
+                entry._params.push_back( AnimationNotifyCatalogInternal::readParam( node, def, pArgument->_value, reader ) );
             }
             else if ( def._bRequired )
             {
@@ -703,7 +703,7 @@ namespace sw
             }
             else
             {
-                entry._paramList.push_back( AnimationNotifyCatalogInternal::makeAbsentParam( def ) );
+                entry._params.push_back( AnimationNotifyCatalogInternal::makeAbsentParam( def ) );
             }
         }
         if ( findEntry( entry._notify ) != nullptr )
@@ -711,7 +711,7 @@ namespace sw
             reader.addError( "Character.NotifyRepeated", node, "repeats notify '%#'", entry._notify.c_str() );
             return;
         }
-        _entryList.push_back( std::move( entry ) );
+        _entries.push_back( std::move( entry ) );
     }
 
     AnimationNotifyHandlerRegistrySubsystem::AnimationNotifyHandlerRegistrySubsystem()

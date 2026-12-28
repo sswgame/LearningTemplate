@@ -51,7 +51,7 @@ namespace sw::editor
             float3  _normal{};
             float2  _uv{};
             float4  _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-            uint16  _jointArray[kInfluenceCount]{ 0, 0, 0, 0 };
+            uint16  _joints[kInfluenceCount]{ 0, 0, 0, 0 };
             float32 _weights[kInfluenceCount]{ 1.0f, 0.0f, 0.0f, 0.0f };
             bool    _bHasNormal{ false };
         };
@@ -59,8 +59,8 @@ namespace sw::editor
         /** @brief 여러 프리미티브를 합친 인덱스 메시입니다. 모프 타깃은 이름이 같은 것끼리 합치고, 타깃마다 정점별 차이를 보관합니다(없는 정점은 0). */
         struct ImportMesh
         {
-            vector<ImportVertex>   _vertexList;
-            vector<uint32>         _indexList;
+            vector<ImportVertex>   _vertices;
+            vector<uint32>         _indices;
             vector<hashed_string>  _morphNames;
             vector<vector<float3>> _morphPositions; ///< [타깃][정점] 위치 차이(엔진 공간)
             vector<vector<float3>> _morphNormals;   ///< [타깃][정점] 노멀 차이(엔진 공간)

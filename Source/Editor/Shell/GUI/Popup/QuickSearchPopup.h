@@ -80,17 +80,17 @@ namespace sw::editor
         float32 getWidestBadgeWidth();
 
     private:
-        vector<EditorSearchItem>                _itemList;  ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 창 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다
+        vector<EditorSearchItem>                _items;     ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 창 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다
         vector<EditorSearchItem>                _tailItems; ///< Quick Open 의 명령 · 창(색인이 온 뒤에만 거른다). Command Palette 에서는 비어 있다
         EditorAssetIndexJob                     _fileIndexJob;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         ListSelection                           _selectedIndex;
         EditorListScrollFollow                  _scrollFollow;       ///< 고른 줄이 바뀐 프레임에만 그 줄로 스크롤한다(그 사이 휠 스크롤을 되돌리지 않는다)
-        vector<const EditorSearchItem*>         _filteredList;       ///< 지난 거르기 결과(`_itemList` · `_tailItems` 을 가리킨다). 검색어 · 항목 · 꼬리 포함이 같으면 다시 거르지 않는다
+        vector<const EditorSearchItem*>         _filteredList;       ///< 지난 거르기 결과(`_items` · `_tailItems` 을 가리킨다). 검색어 · 항목 · 꼬리 포함이 같으면 다시 거르지 않는다
         string                                  _filteredPattern;    ///< `_filteredList` 를 거른 검색어
         uint32                                  _itemGeneration;     ///< 항목 목록을 바꿀 때마다 올린다(다시 짓기 · 색인 도착 — 포인터가 낡는다)
         uint32                                  _filteredGeneration; ///< `_filteredList` 를 거른 때의 `_itemGeneration`
-        float32                                 _widestBadgeWidth;   ///< 나올 수 있는 배지 전부(`_itemList` · `_tailItems` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
+        float32                                 _widestBadgeWidth;   ///< 나올 수 있는 배지 전부(`_items` · `_tailItems` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
         float32                                 _badgeFontSize;      ///< `_widestBadgeWidth` 를 잰 글꼴 크기. 0 이면 다시 잰다
         QuickSearchMode                         _mode;               ///< 연 입구
         uint8                                   _bJustOpened;

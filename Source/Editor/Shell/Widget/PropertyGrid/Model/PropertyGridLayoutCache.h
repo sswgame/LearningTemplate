@@ -73,7 +73,7 @@ namespace sw::editor
             const TypeInfo*             _pType{ nullptr };
             vector<hashed_string>       _drawnNames;
             string                      _filterText;
-            vector<PropertyGridGroup>   _groupList;
+            vector<PropertyGridGroup>   _groups;
             vector<PropertyGridDisplay> _displays; ///< 묶음의 줄(`PropertyGridItem::_pDisplay`)이 가리킨다 — 지을 때 한 번 채우고 크기를 바꾸지 않는다
         };
 

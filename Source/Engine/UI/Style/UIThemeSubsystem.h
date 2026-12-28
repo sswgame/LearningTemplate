@@ -1,6 +1,6 @@
 /**
  * @file UIThemeSubsystem.h
- * @brief 테마 목록, 지금 테마, 사용자 설정(gv_uiTheme) 추적을 맡고 화면의 스타일 세트를 테마 시트, 문서 시트 순서로 다시 짓습니다(엔진 범위 서브시스템 `UIThemes`).
+ * @brief 테마 목록, 지금 테마, 사용자 설정(g_uiTheme) 추적을 맡고 화면의 스타일 세트를 테마 시트, 문서 시트 순서로 다시 짓습니다(엔진 범위 서브시스템 `UIThemes`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -82,7 +82,7 @@ namespace sw
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
-         * @brief 테마 목록을 바꿉니다. 사용자 설정 `gv_uiTheme`(accessibility.uiTheme)의 테마가 목록에 있으면 그 테마로, 없으면 목록의 기본 테마로 바꿉니다.
+         * @brief 테마 목록을 바꿉니다. 사용자 설정 `g_uiTheme`(accessibility.uiTheme)의 테마가 목록에 있으면 그 테마로, 없으면 목록의 기본 테마로 바꿉니다.
          * @details 그 뒤 설정이 바뀌면 `syncSetting` 이 따라간다(모르는 이름이면 경고하고 지금 테마를 유지한다).
          */
         void                  setCatalog( const UIThemeCatalog& catalog );
@@ -94,7 +94,7 @@ namespace sw
          * @details 사용자가 기본이 아닌 테마(고대비)를 골랐으면 그것이 이기고, 설정을 기본으로 되돌리면 건 테마가 보인다 — 접근성 설정이 연출보다 앞선다.
          */
         [[nodiscard]] bool setGameTheme( const hashed_string& name );
-        /** @brief 사용자 설정 `gv_uiTheme` 이 지난번과 다르면 지금 테마를 다시 고릅니다(빈 값이거나 테마 목록이 없으면 그대로 둡니다). UI 갱신(`UISubsystem::update`)의 첫머리가 부릅니다. */
+        /** @brief 사용자 설정 `g_uiTheme` 이 지난번과 다르면 지금 테마를 다시 고릅니다(빈 값이거나 테마 목록이 없으면 그대로 둡니다). UI 갱신(`UISubsystem::update`)의 첫머리가 부릅니다. */
         void syncSetting();
         /** @brief 지금 테마가 바뀔 때마다 부르는 칸입니다(`add` 가 돌려준 구독을 든다). */
         UIThemeChangedEvent& onThemeChanged() { return _onThemeChanged; }
@@ -118,7 +118,7 @@ namespace sw
         UIThemeCatalog            _catalog;
         hashed_string             _themeName;      ///< 지금 테마입니다(없으면 빈 이름이며 문서 시트만 씁니다).
         hashed_string             _gameTheme;      ///< 게임 내용이 건 테마입니다(없으면 빈 이름, `setGameTheme`).
-        string                    _setting;        ///< 마지막으로 본 `gv_uiTheme` 값입니다(바뀔 때만 테마를 고릅니다).
+        string                    _setting;        ///< 마지막으로 본 `g_uiTheme` 값입니다(바뀔 때만 테마를 고릅니다).
         UIDocumentCacheSubsystem* _pStyleSheets;   ///< 테마 · 문서 시트를 읽는 캐시(기동이 찾는다)
         UIThemeChangedEvent       _onThemeChanged; ///< 테마가 바뀐 알림(화면 스택 · 오프스크린 화면)
 

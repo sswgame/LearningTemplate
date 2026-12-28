@@ -74,8 +74,8 @@ namespace sw
                 schema._keptAttributes.emplace_back( "formatVersion" );
                 DataInheritanceSchema settings = DataInheritanceSchema::makeFromType( *SceneSettings::StaticType() );
                 settings._name                 = SceneSettings::kElementName;
-                schema._fieldList.push_back( std::move( settings ) );
-                schema._fieldList.push_back( DataInheritanceSchema::makeKeyedList( kGameObjectNodes, "id" ) );
+                schema._fields.push_back( std::move( settings ) );
+                schema._fields.push_back( DataInheritanceSchema::makeKeyedList( kGameObjectNodes, "id" ) );
                 return schema;
             }
 
@@ -132,7 +132,7 @@ namespace sw
             {
                 for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
                 {
-                    const string* pUndeclared = doc._sceneSettings.findUndeclaredDataLayer( node._dataLayerList );
+                    const string* pUndeclared = doc._sceneSettings.findUndeclaredDataLayer( node._dataLayers );
                     if ( pUndeclared == nullptr )
                         continue;
                     SW_LOG_ERROR_ID( "SceneDocument.DataLayerNotDeclared", "Entity '%#' is on data layer '%#' that <%#> does not declare in %# - the scene is not loaded", node._name, *pUndeclared, SceneSettings::kElementName, absPath );
@@ -155,7 +155,7 @@ namespace sw
                     arch << gameObjectNode._prefabOverrideXML;
                     arch << gameObjectNode._idScope;
                     arch << gameObjectNode._instanceAnchorFileID;
-                    writeTextList( arch, gameObjectNode._dataLayerList );
+                    writeTextList( arch, gameObjectNode._dataLayers );
                     writeTextList( arch, gameObjectNode._instanceOverrideXMLs );
                 }
             }
@@ -180,7 +180,7 @@ namespace sw
                 {
                     SceneDocument::GameObjectNode node{};
                     arch >> node._name >> node._prefab >> node._embeddedXML >> node._embeddedStateBytes >> node._fileID >> node._prefabOverrideXML >> node._idScope >> node._instanceAnchorFileID;
-                    const bool bListsRead = readTextList( arch, node._dataLayerList ) && readTextList( arch, node._instanceOverrideXMLs );
+                    const bool bListsRead = readTextList( arch, node._dataLayers ) && readTextList( arch, node._instanceOverrideXMLs );
                     // 잘린 파일에서 남은 횟수를 마저 도는 것은 빈 노드를 쌓는 일일 뿐이다.
                     if ( bListsRead == false || arch.isError() )
                     {
@@ -259,7 +259,7 @@ namespace sw
                 outNode._name          = std::move( params._name );
                 outNode._prefab        = params._prefab.path();
                 outNode._sceneInstance = params._scene.path();
-                parseDataLayers( params._layers, outNode._dataLayerList );
+                parseDataLayers( params._layers, outNode._dataLayers );
 
                 const XMLNode overrideNode = gameObjectElement.findChild( PrefabOverrides::kRootName );
                 if ( overrideNode.isValid() )
@@ -499,12 +499,12 @@ namespace sw
             expandedAnchor._instancePacking = inner._sceneSettings.usesStaticMeshPacking() ? SceneInstancePacking::StaticMeshes : SceneInstancePacking::Separate;
 
             // 레이어 이름은 전역 집합이다. 같은 이름을 바깥이 선언했으면 바깥의 처음 상태가 이긴다.
-            for ( const SceneDataLayerDef& layer : inner._sceneSettings._dataLayerList )
+            for ( const SceneDataLayerDef& layer : inner._sceneSettings._dataLayers )
             {
                 if ( _sceneSettings.findDataLayer( layer._name ) != nullptr )
                     continue;
-                _sceneSettings._dataLayerList.push_back( layer );
-                _sceneSettings._dataLayerList.back()._bInherited = true;
+                _sceneSettings._dataLayers.push_back( layer );
+                _sceneSettings._dataLayers.back()._bInherited = true;
             }
 
             vector<uint8> partUsedList( parts.size(), SW_FALSE );
@@ -530,8 +530,8 @@ namespace sw
                         member._instanceOverrideXMLs.push_back( parts[partIndex]._overrideXML );
                     }
                 }
-                member._dataLayerList.insert( member._dataLayerList.end(), anchor._dataLayerList.begin(), anchor._dataLayerList.end() );
-                VectorUtil::sortUnique( member._dataLayerList );
+                member._dataLayers.insert( member._dataLayers.end(), anchor._dataLayers.begin(), anchor._dataLayers.end() );
+                VectorUtil::sortUnique( member._dataLayers );
                 expandedList.push_back( std::move( member ) );
             }
             // 프리팹에서 사라진 대상의 덮어쓴 값과 같다 — 내부 씬을 고쳤다고 바깥 씬이 읽히지 않으면 안 된다. 경고하고 얹지 않으며, 저장은 앵커가 읽은 것을 다시 적는다(`Scene::collectSceneInstanceParts`).
@@ -640,7 +640,7 @@ namespace sw
         {
             // 펼침이 들여온 레이어 선언은 내부 씬의 것이다. 다시 읽으면 펼침이 또 들여온다.
             SceneSettings fileSettings = _sceneSettings;
-            (void)VectorUtil::removeIf( fileSettings._dataLayerList, []( const SceneDataLayerDef& layer )
+            (void)VectorUtil::removeIf( fileSettings._dataLayers, []( const SceneDataLayerDef& layer )
             { return layer._bInherited; } );
             XMLDocument sceneSettingsDoc;
             if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType() ) ) == false )
@@ -667,7 +667,7 @@ namespace sw
                 return false;
             }
             XMLNode gameObjectElement = gameObjectElements.appendChild( SceneDocumentInternal::kNode );
-            XMLFields::writeProperties( gameObjectElement, GameObjectParams{ gameObjectNode._fileID, gameObjectNode._name, AssetRef<PrefabAsset>{ gameObjectNode._prefab }, AssetRef<SceneDocument>{ gameObjectNode._sceneInstance }, StringUtil::join( gameObjectNode._dataLayerList, "," ) } );
+            XMLFields::writeProperties( gameObjectElement, GameObjectParams{ gameObjectNode._fileID, gameObjectNode._name, AssetRef<PrefabAsset>{ gameObjectNode._prefab }, AssetRef<SceneDocument>{ gameObjectNode._sceneInstance }, StringUtil::join( gameObjectNode._dataLayers, "," ) } );
             if ( gameObjectNode._prefabOverrideXML.empty() == false )
             {
                 XMLDocument overrideDoc;
@@ -748,7 +748,7 @@ namespace sw
         for ( StreamingCell& cell : _streamingCells )
         {
             arch >> cell._cell._x >> cell._cell._z;
-            const bool bLayersRead = SceneDocumentInternal::readTextList( arch, cell._dataLayerList );
+            const bool bLayersRead = SceneDocumentInternal::readTextList( arch, cell._dataLayers );
             arch >> cell._contentOffset >> cell._contentSize >> cell._hlodFileID;
             arch >> cell._contentBounds._minX >> cell._contentBounds._minZ >> cell._contentBounds._maxX >> cell._contentBounds._maxZ;
             const bool bFileIDsRead = SceneDocumentInternal::readFileIDList( arch, cell._fileIDs );
@@ -826,7 +826,7 @@ namespace sw
             const uint64 contentOffset = content.getSize();
             SceneDocumentInternal::writeGameObjects( content, cell._gameObjectNodes );
             arch << cell._cell._x << cell._cell._z;
-            SceneDocumentInternal::writeTextList( arch, cell._dataLayerList );
+            SceneDocumentInternal::writeTextList( arch, cell._dataLayers );
             arch << contentOffset << ( content.getSize() - contentOffset ) << cell._hlodFileID;
             arch << cell._contentBounds._minX << cell._contentBounds._minZ << cell._contentBounds._maxX << cell._contentBounds._maxZ;
             arch << static_cast<uint32>( cell._gameObjectNodes.size() );

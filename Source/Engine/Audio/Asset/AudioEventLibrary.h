@@ -197,7 +197,7 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType{ "AudioEventLibrary", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Game parameters (RTPC)" )
-        vector<AudioParameterDef> _parameterList{};
+        vector<AudioParameterDef> _parameters{};
         PROPERTY( Tooltip = "Attenuation presets local to this library" )
         vector<AudioAttenuationDef> _attenuations{};
         PROPERTY( HideInInspector, Tooltip = "Events" ) // 이벤트 창의 목록이 고친다

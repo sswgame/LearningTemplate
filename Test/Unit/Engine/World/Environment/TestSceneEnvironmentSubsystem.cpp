@@ -63,12 +63,12 @@ SW_TEST_CASE( SceneEnvironmentTest, EnvironmentTimeFlowsWithTheScene )
 {
     GameObjectManager          manager;
     SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
-    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._valueArray[MaterialGlobal::Environment]._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._values[MaterialGlobal::Environment]._w, 1.0e-6f );
     environment.update( GameSeconds{ 0.25f } );
     environment.update( GameSeconds{ 0.5f } );
-    SW_EXPECT_NEAR( 0.75f, environment.collectMaterialGlobals()._valueArray[MaterialGlobal::Environment]._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.75f, environment.collectMaterialGlobals()._values[MaterialGlobal::Environment]._w, 1.0e-6f );
     manager.clear();
-    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._valueArray[MaterialGlobal::Environment]._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._values[MaterialGlobal::Environment]._w, 1.0e-6f );
 }
 
 /**
@@ -78,7 +78,7 @@ SW_TEST_CASE( SceneEnvironmentTest, MaterialGlobalWindComesFromTheWindComponent 
 {
     GameObjectManager          manager;
     SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
-    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._valueArray[MaterialGlobal::Wind]._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._values[MaterialGlobal::Wind]._w, 1.0e-6f );
 
     GameObject*    pObject = manager.createGameObject( hashed_string( "Wind" ) );
     WindComponent* pWind   = pObject != nullptr ? pObject->addComponent<WindComponent>() : nullptr;
@@ -88,7 +88,7 @@ SW_TEST_CASE( SceneEnvironmentTest, MaterialGlobalWindComesFromTheWindComponent 
     pWind->setDirection( 0.0f );
     pWind->setStrength( 0.5f );
     pWind->setSpeed( 3.0f );
-    const float4 wind = environment.collectMaterialGlobals()._valueArray[MaterialGlobal::Wind];
+    const float4 wind = environment.collectMaterialGlobals()._values[MaterialGlobal::Wind];
     SW_EXPECT_NEAR( 1.0f, wind._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, wind._y, 1.0e-5f );
     SW_EXPECT_NEAR( 3.0f, wind._z, 1.0e-6f );

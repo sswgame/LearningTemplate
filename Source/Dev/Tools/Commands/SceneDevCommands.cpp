@@ -168,7 +168,7 @@ namespace sw
                     return DevCommandFailure::make( "the active scene could not be split into cells - see the log" );
                 if ( preview._violations.empty() == false )
                     return DevCommandFailure::makeFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._violations.size() ) );
-                return DevCommandReply::okFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._cellList.size() ), static_cast<uint32>( preview._alwaysLoadedIDs.size() ) );
+                return DevCommandReply::okFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._cells.size() ), static_cast<uint32>( preview._alwaysLoadedIDs.size() ) );
             }
 
             static DevCommandResult runSceneLeakCurve( const vector<string>& arguments )
@@ -233,7 +233,7 @@ namespace sw
                 {
                     const SceneStreamingSubsystem::LoadQueueEntry& entry = cells[index];
                     string                                         layers;
-                    for ( const string& layer : entry._dataLayerList )
+                    for ( const string& layer : entry._dataLayers )
                     {
                         layers.append( layers.empty() ? " [" : "," ).append( layer );
                     }
@@ -271,8 +271,8 @@ namespace sw
     SW_DEV_COMMAND( WorldOrigin, "world.origin", "world.origin [<x> <z>]", "Move the world origin of the active scene to an absolute XZ position (all root objects shift), or print it",
                     &SceneDevCommandsInternal::runWorldOrigin );
     SW_DEV_COMMAND( TagAdd, "tag.add", "tag.add <object> <tag>", "Add a gameplay tag to a named object of the active scene", &SceneDevCommandsInternal::runTagAdd );
-    SW_DEV_COMMAND( TimeScale, "timescale", "timescale [scale]", "Show or set the game time scale (gv_timeScale, 0 = frozen)",
+    SW_DEV_COMMAND( TimeScale, "timescale", "timescale [scale]", "Show or set the game time scale (g_timeScale, 0 = frozen)",
                     &SceneDevCommandsInternal::runTimeScale );
-    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or gv_timeScale (a held pause is Time.Paused)", &SceneDevCommandsInternal::tryGetTimeScaleSetting,
+    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or g_timeScale (a held pause is Time.Paused)", &SceneDevCommandsInternal::tryGetTimeScaleSetting,
                          Simulation );
 } // namespace sw

@@ -73,7 +73,7 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "rpg.draw", Tooltip = "Draw once from the banner (server roll in an online game)" )
         bool draw() { return _draw.draw( _banner ).has_value(); }
         FUNCTION( DevCommand = "rpg.reroll", Tooltip = "Reroll the gear options, keeping the first locked ones" )
-        void reroll( int32 lockedCount ) { ItemOptionDef::reroll( _optionDefs, _optionCount, lockedCount, _optionRandom, _optionList ); }
+        void reroll( int32 lockedCount ) { ItemOptionDef::reroll( _optionDefs, _optionCount, lockedCount, _optionRandom, _options ); }
         FUNCTION( DevCommand = "rpg.element", Tooltip = "Hit the target with an element; reports the reaction" )
         void hitElement( const hashed_string& element ) { _lastReaction = _pChart->applyElement( _aura, element )._reaction; }
         [[nodiscard]] FUNCTION( DevCommand = "rpg.burst", Tooltip = "Use a squad burst stage (1, 2, 3 in order)" )
@@ -159,7 +159,7 @@ namespace sw
         PROPERTY( RuntimeState )
         GachaState _draw{};
         PROPERTY( RuntimeState )
-        vector<RolledOption> _optionList{};
+        vector<RolledOption> _options{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _optionRandom{};
         PROPERTY( RuntimeState )

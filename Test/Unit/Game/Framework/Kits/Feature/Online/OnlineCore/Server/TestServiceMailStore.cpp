@@ -100,7 +100,7 @@ SW_TEST_CASE( ServiceMailTest, RewriteKeepsUnknownProperties )
     newer._message                      = reward;
     sw::vector<uint8> fieldBytes;
     sw::ByteOrderCodec::appendUint32( fieldBytes, 7u );
-    newer._unknownProperties._fieldList.push_back( sw::SchemaOrphanValue::makeBinary( {}, sw::hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(),
+    newer._unknownProperties._fields.push_back( sw::SchemaOrphanValue::makeBinary( {}, sw::hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(),
                                                                                        static_cast<uint32>( fieldBytes.size() ), sw::kCurrentBinaryWireVersion ) );
     sw::ServiceTransaction write;
     write.put( sw::ServiceMailStore::getMailTable(), "mail/1", newer, sw::ServiceRecord::kAbsentVersion );
@@ -118,7 +118,7 @@ SW_TEST_CASE( ServiceMailTest, RewriteKeepsUnknownProperties )
     sw::ServiceMailStoreRecord rewritten;
     SW_REQUIRE_TRUE( sw::ServiceMailStore::getMailTable().read( database, "mail/1", rewritten ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( rewritten._state == sw::ServiceMailState::Read );
-    SW_EXPECT_EQUAL( size_t( 1 ), rewritten._unknownProperties._fieldList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rewritten._unknownProperties._fields.size() );
 }
 
 /**

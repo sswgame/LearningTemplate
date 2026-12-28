@@ -943,7 +943,7 @@ namespace sw
         unique_ptr<ComponentPoolEntry> pNewEntry  = make_unique<ComponentPoolEntry>( typeSize, alignment );
         ComponentPoolEntry*            pRaw       = pNewEntry.get();
         _entryMap[pTypeInfo->_fullyQualifiedName] = std::move( pNewEntry );
-        _entryList.push_back( pRaw );
+        _entries.push_back( pRaw );
         return pRaw;
     }
 
@@ -975,7 +975,7 @@ namespace sw
 
     void ComponentPoolTable::clearPools()
     {
-        for ( ComponentPoolEntry* pEntry : _entryList )
+        for ( ComponentPoolEntry* pEntry : _entries )
         {
             // 오브젝트 소멸이 컴포넌트마다 `destroyComponentInstance` 를 지나 버킷을 비웠어야 한다. 남았으면 풀을 비우는 순간 매달린 포인터가 된다.
             SW_ASSERT( pEntry->_components.empty() && pEntry->_pType == nullptr );

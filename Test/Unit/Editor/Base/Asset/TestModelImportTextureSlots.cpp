@@ -326,8 +326,8 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, PBREmissionReachesTheMaterial )
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *dark._pData, scratch.getSourcePath(), darkResult ) );
     SW_EXPECT_TRUE( darkResult._pbrMaterial._bPresent == SW_TRUE ); // 기본색 텍스처가 없어도 노멀이 있으면 머티리얼이다
     SW_EXPECT_FALSE( darkResult._pbrMaterial.isEmissive() );
-    SW_EXPECT_TRUE( darkResult._pbrMaterial._textureArray[PBRTextureSlot::Emissive]._bytes.empty() );
-    SW_EXPECT_FALSE( darkResult._pbrMaterial._textureArray[PBRTextureSlot::Normal]._bytes.empty() );
+    SW_EXPECT_TRUE( darkResult._pbrMaterial._textures[PBRTextureSlot::Emissive]._bytes.empty() );
+    SW_EXPECT_FALSE( darkResult._pbrMaterial._textures[PBRTextureSlot::Normal]._bytes.empty() );
 }
 
 /**
@@ -344,14 +344,14 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, SeparateOcclusionIsPackedIntoORM )
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *both._pData, scratch.getSourcePath(), result ) );
     SW_EXPECT_NEAR( 0.5f, result._pbrMaterial._occlusionStrength, 1e-6f );
-    Util::expectTexel( result._pbrMaterial._textureArray[PBRTextureSlot::Orm], Util::SolidImage{ 40, 51, 52 } );
+    Util::expectTexel( result._pbrMaterial._textures[PBRTextureSlot::Orm], Util::SolidImage{ 40, 51, 52 } );
 
     Util::ParsedGltf alone;
     const string_view aloneText = R"({ "name": "Alone", "occlusionTexture": { "index": 0 } })";
     SW_REQUIRE_TRUE( Util::parse( imageList, aloneText, "", alone ) );
     ModelImportResult aloneResult;
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *alone._pData, scratch.getSourcePath(), aloneResult ) );
-    Util::expectTexel( aloneResult._pbrMaterial._textureArray[PBRTextureSlot::Orm], Util::SolidImage{ 40, 255, 255 } );
+    Util::expectTexel( aloneResult._pbrMaterial._textures[PBRTextureSlot::Orm], Util::SolidImage{ 40, 255, 255 } );
 }
 
 /**

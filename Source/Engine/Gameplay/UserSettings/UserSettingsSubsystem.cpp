@@ -43,7 +43,7 @@ namespace sw
         , _userFilePath{}
         , _confirm{}
         , _bStartupApplied{ SW_FALSE }
-        , _startupSchemaFieldList{}
+        , _startupSchemaFields{}
         , _scenarioBaselines{}
     {
     }
@@ -146,7 +146,7 @@ namespace sw
     bool UserSettingsSubsystem::visitPresetMembers( const ScalabilityPresetDef& preset, Func&& func ) const
     {
         bool bAllMatched = true;
-        for ( const ScalabilityPresetValue& value : preset._valueList )
+        for ( const ScalabilityPresetValue& value : preset._values )
         {
             const optional<uint32> memberFound = findIndex( value._settingID );
             string                 normalized;
@@ -243,14 +243,14 @@ namespace sw
         }
         _carriedFile = UserSettingsFileContent{ {}, content._foreignOwners };
         vector<uint8> inFileBytes( _states.size(), 0 ); // 파일에 적혀 있던 설정 — 번들에 새로 묶인 설정을 가린다
-        for ( const UserSettingsFileEntry& entry : content._entryList )
+        for ( const UserSettingsFileEntry& entry : content._entries )
         {
             const optional<uint32> settingFound = findIndex( hashed_string( entry._key ) );
             if ( settingFound.has_value() == false )
             {
                 // 다른 구성(Dev 의 debughud) · 다른 판 빌드의 키일 수 있다 — 버리지 않고 원문 그대로 다음 저장에 다시 쓴다.
                 SW_LOG_INFO_ID( "UserSettings.UnknownKeyKept", "User settings '%#': kept unknown key '%#' as written", sourceName, entry._key );
-                _carriedFile._entryList.push_back( entry );
+                _carriedFile._entries.push_back( entry );
                 continue;
             }
             const uint32               settingIndex = *settingFound;
@@ -436,29 +436,29 @@ namespace sw
         return value;
     }
 
-    void UserSettingsSubsystem::collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outOptionList ) const
+    void UserSettingsSubsystem::collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outOptions ) const
     {
-        outOptionList.clear();
+        outOptions.clear();
         const UserSettingDef* pDef = findSetting( settingID );
         if ( pDef == nullptr )
             return;
-        collectChoicesOf( *pDef, outOptionList );
+        collectChoicesOf( *pDef, outOptions );
     }
 
-    void UserSettingsSubsystem::collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outOptionList ) const
+    void UserSettingsSubsystem::collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outOptions ) const
     {
-        outOptionList.clear();
+        outOptions.clear();
         if ( def._optionProvider.empty() )
         {
-            outOptionList = def._optionList;
+            outOptions = def._options;
             return;
         }
-        (void)_registry.collectChoices( def._optionProvider, outOptionList ); // 공급자가 없거나 비면 아래 고정 선택지가 채운다
-        if ( def._optionList.empty() )
+        (void)_registry.collectChoices( def._optionProvider, outOptions ); // 공급자가 없거나 비면 아래 고정 선택지가 채운다
+        if ( def._options.empty() )
             return;
-        if ( outOptionList.empty() )
+        if ( outOptions.empty() )
         {
-            outOptionList = def._optionList;
+            outOptions = def._options;
             return;
         }
         const optional<uint32> settingFound = findIndex( def._id );
@@ -468,12 +468,12 @@ namespace sw
         const string* values[]     = { &_states[settingIndex]._defaultValue, &getEffectiveValue( settingIndex ) };
         for ( const string* pValue : values )
         {
-            const bool bListed = pValue->empty() || UserSettingOption::find( outOptionList, *pValue ) != nullptr;
+            const bool bListed = pValue->empty() || UserSettingOption::find( outOptions, *pValue ) != nullptr;
             if ( bListed == false )
             {
                 UserSettingOption option;
                 option._value = *pValue;
-                outOptionList.push_back( option );
+                outOptions.push_back( option );
             }
         }
     }
@@ -517,12 +517,12 @@ namespace sw
         const bool bCheckProviderOption = def._type == UserSettingType::Enum && def._optionProvider.empty() == false && outNormalized.empty() == false;
         if ( bCheckProviderOption )
         {
-            vector<UserSettingOption> optionList;
-            collectChoicesOf( def, optionList );
-            const UserSettingOption* const pOption = UserSettingOption::find( optionList, outNormalized );
+            vector<UserSettingOption> options;
+            collectChoicesOf( def, options );
+            const UserSettingOption* const pOption = UserSettingOption::find( options, outNormalized );
             if ( pOption != nullptr )
                 outNormalized = pOption->_value;
-            else if ( optionList.empty() == false )
+            else if ( options.empty() == false )
                 return UserSettingSetResult::Rejected;
         }
         if ( def._type == UserSettingType::KeyBinding )
@@ -1116,7 +1116,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "UserSettings.GameUserSettingsSchema", "Game user settings schema '%#' is not loaded", packSettings._userSettingsSchema.c_str() );
         }
         const EngineDefaultAssets& defaultAssets = engine::getSubsystem<EngineDefaultAssets>();
-        for ( DataPath EngineDefaultAssets::* pSchemaField : _startupSchemaFieldList )
+        for ( DataPath EngineDefaultAssets::* pSchemaField : _startupSchemaFields )
         {
             const DataPath& schemaPath = defaultAssets.*pSchemaField;
             if ( loadSchema( AssetID{ schemaPath.get() } ) == false )
@@ -1134,7 +1134,7 @@ namespace sw
         const bool         bAutomatedRun = commandLine.isAutomatedRun();
         // 사용자 폴더의 파일이다(세이브 게임과 별개). 무인 실행은 그 PC 사용자의 파일을 읽지도 쓰지도 않는다 — 실행 뿌리(`ProcessRoots::_run`) 아래 빈 파일 자리를 쓴다.
         // 예전에는 띄우는 쪽이 파일 자리를 빠뜨리면 사람의 설정이 그림을 바꾸고, 시나리오가 바꾼 값이 사람의 파일에 남았다.
-        // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-gv_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
+        // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-g_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
         if ( _userFilePath.empty() )
         {
             const string gameName = engine::getSubsystem<GameConfig>()._gameName;

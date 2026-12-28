@@ -66,7 +66,7 @@ namespace
         RespawnFlow               _flow;
         RespawnRemoteCallWorld    _world;
         Wallet                    _wallet;
-        vector<RespawnSpawnPoint> _pointList;
+        vector<RespawnSpawnPoint> _points;
         RespawnRemoteTarget       _serverTarget;
         RespawnRemoteTarget       _clientTarget;
         int32                     _connectionID{ -1 };
@@ -100,11 +100,11 @@ namespace
             RespawnSpawnPoint townPoint;
             townPoint._id       = hashed_string( "town" );
             townPoint._position = float3{ 0.0f, 1.0f, 0.0f };
-            _pointList.push_back( townPoint );
+            _points.push_back( townPoint );
             _wallet.add( kGold, 80 );
 
             _serverTarget._pFlow                 = &_flow;
-            _serverTarget._context._pSpawnPoints = &_pointList;
+            _serverTarget._context._pSpawnPoints = &_points;
             _serverTarget._context._pWorld       = &_world;
             _serverTarget._context._pWallet      = &_wallet;
             // 판정은 그 연결의 클라이언트 대상으로 돌려보낸다(게임의 서버 링크 자리).

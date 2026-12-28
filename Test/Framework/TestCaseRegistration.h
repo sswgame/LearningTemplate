@@ -135,7 +135,7 @@ namespace sw::test
         TestCaseEachAutoRegister& operator=( const TestCaseEachAutoRegister& ) = delete;
 
     private:
-        vector<string>                        _nameList;
+        vector<string>                        _names;
         vector<TestCaseRegistration>          _registrations; ///< 크기를 처음에 정한다 — 등록표가 원소의 주소를 쥔다
         vector<unique_ptr<TestCaseAutoRegister>> _autoRegisters;
     };

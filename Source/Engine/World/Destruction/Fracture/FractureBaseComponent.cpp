@@ -38,7 +38,7 @@
 namespace sw
 {
     /** @brief 성능 예산이라 배포본도 바꾼다 — 언리얼 Chaos 의 파괴 예산(`p.Chaos.*` 콘솔 변수)과 같은 자리다. */
-    SW_GLOBAL_VARIABLE( int32, gv_fractureShapeWarmMicroseconds, 500, "파괴 잎 셰이프를 온전한 동안 미리 짓는 시간(us, 스레드마다 4 ms 창마다). 0 이하=처음 깨질 때 모두" );
+    SW_GLOBAL_VARIABLE( int32, g_fractureShapeWarmMicroseconds, 500, "파괴 잎 셰이프를 온전한 동안 미리 짓는 시간(us, 스레드마다 4 ms 창마다). 0 이하=처음 깨질 때 모두" );
 
     /**
      * @class IFracturePhysics
@@ -150,7 +150,7 @@ namespace sw
              */
             static void warmLeafShapes( FractureLeafShapeManager& leafShapes )
             {
-                const int32 budgetMicroseconds = gv_fractureShapeWarmMicroseconds;
+                const int32 budgetMicroseconds = g_fractureShapeWarmMicroseconds;
                 if ( budgetMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
                     return;
                 // 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다(정책이 창 안에서 켜져도 `refill` 이 다시 채운다).
@@ -191,7 +191,7 @@ namespace sw
             {
                 PhysicsShapeDesc3D shape;
                 shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._pointList );
+                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._points );
                 return shape;
             }
         };
@@ -212,7 +212,7 @@ namespace sw
                 FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, points );
                 PhysicsShapeDesc2D shape;
                 shape._type = PhysicsShapeType2D::Polygon;
-                FractureLeafShapeManager::makeConvexPolygon( points, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._pointList );
+                FractureLeafShapeManager::makeConvexPolygon( points, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._points );
                 return shape;
             }
         };

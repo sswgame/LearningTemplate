@@ -16,7 +16,7 @@
 namespace sw::editor
 {
     ContentBrowserMoveQueue::ContentBrowserMoveQueue()
-        : _moveList{}
+        : _moves{}
     {
     }
 
@@ -26,12 +26,12 @@ namespace sw::editor
         Move move;
         move._bRename = true;
         move._newName = string( newName );
-        _moveList.push_back( std::move( move ) );
+        _moves.push_back( std::move( move ) );
     }
 
     void ContentBrowserMoveQueue::addMove( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )
     {
-        for ( Move& move : _moveList )
+        for ( Move& move : _moves )
         {
             if ( move._bRename == false && move._sourceAbs.isSamePath( sourceAbs ) )
             {
@@ -42,21 +42,21 @@ namespace sw::editor
         Move move;
         move._sourceAbs = sourceAbs;
         move._folderAbs = folderAbs;
-        _moveList.push_back( std::move( move ) );
+        _moves.push_back( std::move( move ) );
     }
 
     void ContentBrowserMoveQueue::discardRename()
     {
-        VectorUtil::removeIf( _moveList, []( const Move& move )
+        VectorUtil::removeIf( _moves, []( const Move& move )
         { return move._bRename; } );
     }
 
     bool ContentBrowserMoveQueue::takeNext( Move& outMove )
     {
-        if ( _moveList.empty() )
+        if ( _moves.empty() )
             return false;
-        outMove = std::move( _moveList.front() );
-        VectorUtil::removeAt( _moveList, 0 );
+        outMove = std::move( _moves.front() );
+        VectorUtil::removeAt( _moves, 0 );
         return true;
     }
 

@@ -85,7 +85,7 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
         /** @brief 데이터를 더합니다(코드 · 테스트). 장면은 같은 목록에 적습니다. */
-        void addStage( const LifeStageDef& stage ) { _stageList.push_back( stage ); }
+        void addStage( const LifeStageDef& stage ) { _stages.push_back( stage ); }
         void addCareer( const LifeCareerDef& career ) { _careers.push_back( career ); }
 
         /** @brief 게임 시계의 날이 @p day 가 됐습니다. 처음 부른 날은 기준만 잡고, 지난 날만큼 나이가 듭니다. 지난 날 수를 반환합니다. */
@@ -125,7 +125,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Life", DisplayName = "Stages", Tooltip = "Life stages in order" )
-        vector<LifeStageDef> _stageList{};
+        vector<LifeStageDef> _stages{};
         PROPERTY( Category = "Career", DisplayName = "Careers", Tooltip = "Jobs that can be taken; the join action takes the next one" )
         vector<LifeCareerDef> _careers{};
         PROPERTY( Category = "Career", DisplayName = "Shift Performance", Min = 0, Tooltip = "Performance of one shift in full mood" )

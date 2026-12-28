@@ -52,7 +52,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
     sw::SceneDataLayerDef                 probe{};
     probe._name             = Internal::kProbeLayer;
     probe._bInitiallyActive = false;
-    withProbe._dataLayerList.push_back( probe );
+    withProbe._dataLayers.push_back( probe );
     pScene->setSceneSettings( withProbe );
 
     sw::CommandStack stack{

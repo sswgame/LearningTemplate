@@ -2,11 +2,11 @@
 	편성(동료 · 펫): 조건이 거짓인 영입은 거절되고, 영입한 동료는 플레이어 곁에 서서 AI 로 싸우며, 펫은 줍는 것을 가져오고 주인에게 효과를 건다.
 	대기 명령이면 선다(AI.State Wait). 내보내면 몸이 사라진다. 영입 · 명령은 버튼과 같은 함수를 부르는 개발 명령으로 한다.
 
-	App -gv_scenario=automation/ability_arena/ability_arena_party.scenario.xml -gv_windowVisible=false
+	App -g_scenario=automation/ability_arena/ability_arena_party.scenario.xml -g_windowVisible=false
 -->
 <Scenario name="game.ability_arena.ability_arena_party" fixedDelta="0.0166667" timeoutFrames="14000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="abilityarena"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="abilityarena"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 
 	<WaitUntil watch="Object.Exists" target="ArenaGrunt[1]" equals="1" timeoutFrames="6000"/>
 	<Expect watch="Party.MemberCount" target="ArenaPlayerState" equals="0"/>
@@ -107,9 +107,9 @@
 	<!-- 연계 공격: 자동 전투 AI 와 동료가 같은 적을 잇달아 치면 연계 피해가 걸린다(플레이어 자리를 옮기므로 끝에 둔다) -->
 	<DevCommand line="party.recruit ArenaPlayerState squire"/>
 	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="1" timeoutFrames="600"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Arena.LinkCount" atLeast="1" timeoutFrames="3600"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 
 	<Pass/>
 </Scenario>

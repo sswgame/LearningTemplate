@@ -180,7 +180,7 @@ namespace sw
         /**
          * @brief @p value 단위(한 단위가 @p nanosecondsPerUnit 나노초)의 길이입니다. 정수는 곱하기만 하고 실수는 반올림한다.
          * @details 버리면 0.3 초가 299999999 ns 가 되고(0.3 * 1e9 의 float64 값이 그 아래다) 0.5 ms 를 정수로 받으면 0 이 된다.
-         *          범위 밖 실수는 int64 끝값 가까이로 묶고 NaN 은 0 이다. 그대로 바꾸면 미정의 변환인데, 콘솔 변수(`gv_uiTooltipDelay` …)를 이 길로 바꾸는 자리가 여럿이었다.
+         *          범위 밖 실수는 int64 끝값 가까이로 묶고 NaN 은 0 이다. 그대로 바꾸면 미정의 변환인데, 콘솔 변수(`g_uiTooltipDelay` …)를 이 길로 바꾸는 자리가 여럿이었다.
          *          값을 거절해야 하는 바깥 글은 `fromKeyUnit` 을 쓴다.
          */
         template <typename TNumber>

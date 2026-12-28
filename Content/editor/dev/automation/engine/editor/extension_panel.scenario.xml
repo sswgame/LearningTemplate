@@ -8,7 +8,7 @@
 -->
 <Scenario name="editor.extension_panel" needsModule="Game_EditorPlugin_Admin" fixedDelta="0.0166667" timeoutFrames="300" startAfter="Immediately" input="exclusive">
 	<EditorWaitStable/>
-	<Variable name="gv_editorWatchPanel" value="admin.tool"/>
+	<Variable name="g_editorWatchPanel" value="admin.tool"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
 	<EditorKey key="Ctrl+Shift+P"/>

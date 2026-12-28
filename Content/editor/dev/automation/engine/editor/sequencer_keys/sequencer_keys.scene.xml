@@ -37,9 +37,9 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_components>
 					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:dd82f3ceac3c3dfa3c3ec2736412946c" _framesPerSecond="30" _loopMode="Once" _bAutoPlay="false">
-						<_bindingList>
+						<_bindings>
 							<SequenceBindingSlot _binding="1" _object="2" />
-						</_bindingList>
+						</_bindings>
 					</SequencePlayerComponent>
 				</_components>
 			</GameObject>

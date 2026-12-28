@@ -10,7 +10,7 @@
             { "name": "SW_TEST_GLOBAL_VARIABLE_RANGE", "tag": "test", "label": "테스트 (Shipping 제외)" }
         ],
         "argument_index": { "type": 0, "name": 1, "default_value": 2, "description": 3 },
-        "name_prefix": "gv_",
+        "name_prefix": "g_",
         "type_map": { "sw::GlobalString": "string", "sw::GlobalDiskPath": "string", "sw::GlobalSecret": "string", "sw::GlobalAssetPath": "string" },
         "default_value_macros": {
             "SW_RHI_BACKEND_DEFAULT": { "file": "Config/Build/CookContract.json", "key": "default_rhi_backend" }
@@ -56,7 +56,7 @@
         },
         {
             "label": "씬",
-            "global_variables": [ "gv_firstScene", "gv_editorStartupScene", "gv_stressTestSceneLoadPath" ],
+            "global_variables": [ "g_firstScene", "g_editorStartupScene", "g_stressTestSceneLoadPath" ],
             "files": [
                 { "glob": "Content/game/hub/resource/**/*.scene.xml", "strip_prefix": "Content/game/hub/resource/", "prefix": "game/" },
                 { "glob": "Content/engine/dev/**/*.scene.xml", "strip_prefix": "Content/engine/dev/", "prefix": "dev/engine/" },

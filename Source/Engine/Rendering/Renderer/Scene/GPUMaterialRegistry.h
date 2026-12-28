@@ -112,7 +112,7 @@ namespace sw
         struct MaterialGroupState
         {
             unordered_map<GPUMaterialElementKey, uint32> _entryToIndex;
-            /// @brief 원소별 게임 쪽 기록입니다(스냅샷 그룹의 `_entryList` 와 같은 인덱스).
+            /// @brief 원소별 게임 쪽 기록입니다(스냅샷 그룹의 `_entries` 와 같은 인덱스).
             vector<ElementRecord> _entryRecords;
             /// @brief 회수된 원소 슬롯입니다. 인덱스를 옮기지 않고 재사용합니다. 옮기면 영속 ID 가 아니게 됩니다.
             IDAllocator<uint32, IDPolicy::Reuse> _freeEntry;

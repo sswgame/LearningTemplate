@@ -5,8 +5,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/frontier_town/frontier_town_city.scenario.xml -unattended
 -->
 <Scenario name="game.frontier_town.frontier_town_city" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="frontiertown"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="frontiertown"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="City.BuildingCount" key="temple" equals="1" timeoutFrames="60"/>
 	<Expect watch="Clock.Day" equals="0"/>
 	<Expect watch="Clock.Hour" atMost="7.5"/>

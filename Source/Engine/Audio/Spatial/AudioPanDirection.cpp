@@ -18,7 +18,7 @@ namespace sw
             };
 
             /** @brief 5.1(ITU-R BS.775) 스피커를 방위 오름차순으로 둡니다. LFE 는 링에 없습니다. */
-            static constexpr Speaker kArr51Ring[] = {
+            static constexpr Speaker k51Ring[] = {
                 {4, -110.0f},
                 {0,  -30.0f},
                 {2,    0.0f},
@@ -26,7 +26,7 @@ namespace sw
                 {5,  110.0f},
             };
             /** @brief 7.1(ITU-R BS.775, 옆 ±90 · 뒤 ±150) 스피커를 방위 오름차순으로 둡니다. */
-            static constexpr Speaker kArr71Ring[] = {
+            static constexpr Speaker k71Ring[] = {
                 {4, -150.0f},
                 {6,  -90.0f},
                 {0,  -30.0f},
@@ -121,12 +121,12 @@ namespace sw
             }
             case AudioChannelLayout::Surround51:
             {
-                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::kArr51Ring, azimuth, points );
+                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::k51Ring, azimuth, points );
                 break;
             }
             case AudioChannelLayout::Surround71:
             {
-                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::kArr71Ring, azimuth, points );
+                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::k71Ring, azimuth, points );
                 break;
             }
         }

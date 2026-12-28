@@ -5,9 +5,9 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="slip" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="friction" _value="0.05" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

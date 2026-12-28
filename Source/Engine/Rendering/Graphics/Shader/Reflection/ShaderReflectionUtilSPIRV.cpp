@@ -71,7 +71,7 @@ namespace sw
                 unordered_map<uint32, uint32>                        _locationMap;     ///< OpDecorate Location. 정점 입력 변수
                 RHIThreadGroupSize                                   _groupSize{};     ///< OpExecutionMode LocalSize(컴퓨트)
                 vector<SPIRVExecutionModel>                          _executionModels; ///< OpEntryPoint 마다 하나(기능 판정은 진입점을 모두 본다)
-                vector<SPIRVCapability>                              _capabilityList;  ///< OpCapability 마다 하나
+                vector<SPIRVCapability>                              _capabilities;    ///< OpCapability 마다 하나
                 unordered_map<uint32, uint32>                        _arrayStrideMap;
                 unordered_map<uint32, uint32>                        _constantValueMap;   ///< OpConstant(32비트 정수). 배열 길이 해석용
                 unordered_set<uint32>                                _bufferBlockTypeSet; ///< BufferBlock 데코레이션이 붙은 구조체 타입 id
@@ -500,7 +500,7 @@ namespace sw
                 }
                 else if ( opcode == SPIRVOp::Capability && wordCount >= 2 )
                 {
-                    module._capabilityList.push_back( static_cast<SPIRVCapability>( pInst[1] ) );
+                    module._capabilities.push_back( static_cast<SPIRVCapability>( pInst[1] ) );
                 }
                 else if ( bLocalSizeMode )
                 {
@@ -631,7 +631,7 @@ namespace sw
                 static constexpr uint32 kMaxCapabilityCount = 2;
 
                 RHIDeviceFeature _feature;
-                SPIRVCapability  _capabilityArray[kMaxCapabilityCount];
+                SPIRVCapability  _capabilities[kMaxCapabilityCount];
                 uint32           _capabilityCount;
             };
             /** @brief 목록의 capability 묶음(`( A, B )` · `()`)을 인자로 받아 한 줄을 짓습니다. 묶음이 `kMaxCapabilityCount` 를 넘으면 컴파일되지 않습니다. */
@@ -657,7 +657,7 @@ namespace sw
                 {
                     for ( uint32 index = 0; index < row._capabilityCount; ++index )
                     {
-                        if ( row._capabilityArray[index] != capability )
+                        if ( row._capabilities[index] != capability )
                             continue;
                         outFeature = row._feature;
                         return true;
@@ -771,7 +771,7 @@ namespace sw
         Internal::parseModule( pWords, wordCount, module );
 
         RHIDeviceFeatureMask features = 0;
-        for ( const SPIRVCapability capability : module._capabilityList )
+        for ( const SPIRVCapability capability : module._capabilities )
         {
             RHIDeviceFeature feature{};
             if ( Internal::tryGetCapabilityFeature( capability, feature ) )

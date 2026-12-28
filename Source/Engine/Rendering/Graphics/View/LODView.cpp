@@ -59,7 +59,7 @@ namespace sw
     float32 LODViewSet::computeScreenSize( const float3& center, float32 radius ) const
     {
         float32 screenSize = 0.0f;
-        for ( const LODView& view : _viewList )
+        for ( const LODView& view : _views )
         {
             screenSize = MathUtil::max( screenSize, LODView::computeScreenSize( view, center, radius ) );
         }
@@ -79,7 +79,7 @@ namespace sw
             const float32                           depth      = projection._bMeasurable ? projection._clipW : MathUtil::max( projection._eyeDistance, radius );
             screenSize                                         = MathUtil::max( screenSize, depth > MathUtil::kEpsilon ? radius * projection._scaleY / depth : 1.0f );
         };
-        for ( const LODView& view : _viewList )
+        for ( const LODView& view : _views )
         {
             measure( view );
         }
@@ -91,7 +91,7 @@ namespace sw
     float32 LODViewSet::computeAllowedError( const float3& center, float32 radius, float32 errorNDC ) const
     {
         float32 allowed = MathUtil::kMaxFloat;
-        for ( const LODView& view : _viewList )
+        for ( const LODView& view : _views )
         {
             allowed = MathUtil::min( allowed, LODView::computeAllowedError( view, center, radius, errorNDC ) );
         }

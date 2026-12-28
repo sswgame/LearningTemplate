@@ -83,7 +83,7 @@ namespace sw
 
     shared_ptr<Mesh> MeshLoadOperation::createFromData( MeshAssetData&& data, ScopedAssetLoad& loadScope ) const
     {
-        loadScope.setBytes( data._vertexList.size() * sizeof( MeshVertex ) + data._indexList.size() * sizeof( uint32 ) + data._skinVertices.size() * sizeof( MeshSkinVertex ) );
+        loadScope.setBytes( data._vertices.size() * sizeof( MeshVertex ) + data._indices.size() * sizeof( uint32 ) + data._skinVertices.size() * sizeof( MeshSkinVertex ) );
         shared_ptr<Mesh> loaded = Mesh::createFromAssetData( AssetID{ getPath() }, std::move( data ), _cpuAccess.load( std::memory_order_acquire ) );
         if ( loaded == nullptr )
             return nullptr;

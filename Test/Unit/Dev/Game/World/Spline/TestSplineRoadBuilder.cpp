@@ -88,13 +88,13 @@ namespace
             SW_REQUIRE_TRUE( SplineRoadBuilder::buildMesh( pSpline->getLocalPath(), pRoad->getShape(), preview ) );
             const MeshSection* const pWhole = findSection( baked, section );
             SW_REQUIRE_NOT_NULL( pWhole );
-            SW_REQUIRE_EQUAL( preview._indexList.size(), static_cast<size_t>( pWhole->_indexCount ) );
-            const uint32 vertexBase = baked._indexList[pWhole->_firstIndex] - preview._indexList[0];
-            for ( size_t index = 0; index < preview._indexList.size(); index += 97 )
+            SW_REQUIRE_EQUAL( preview._indices.size(), static_cast<size_t>( pWhole->_indexCount ) );
+            const uint32 vertexBase = baked._indices[pWhole->_firstIndex] - preview._indices[0];
+            for ( size_t index = 0; index < preview._indices.size(); index += 97 )
             {
-                const MeshVertex& bakedVertex = baked._vertexList[baked._indexList[pWhole->_firstIndex + index]];
-                SW_EXPECT_NEAR( 0.0f, float3::getDistance( bakedVertex.getPosition(), preview._vertexList[preview._indexList[index]].getPosition() ), 1.0e-3f );
-                SW_EXPECT_EQUAL( vertexBase + preview._indexList[index], baked._indexList[pWhole->_firstIndex + index] );
+                const MeshVertex& bakedVertex = baked._vertices[baked._indices[pWhole->_firstIndex + index]];
+                SW_EXPECT_NEAR( 0.0f, float3::getDistance( bakedVertex.getPosition(), preview._vertices[preview._indices[index]].getPosition() ), 1.0e-3f );
+                SW_EXPECT_EQUAL( vertexBase + preview._indices[index], baked._indices[pWhole->_firstIndex + index] );
             }
         }
 
@@ -151,28 +151,28 @@ SW_TEST_CASE( SplineRoadTest, MeshVertexCountAndContinuousUV )
 
     const uint32 spanCount = static_cast<uint32>( MathUtil::ceil( path.getLength() / shape._sampleSpacing ) );
     const uint32 ringCount = spanCount + 1;
-    SW_REQUIRE_EQUAL( static_cast<size_t>( ringCount ) * SplineRoadBuilder::kProfileVertexCount, data._vertexList.size() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( spanCount ) * ( SplineRoadBuilder::kProfileVertexCount / 2 ) * 6, data._indexList.size() ); // 고리 사이마다 선분 아홉 × 삼각형 둘
+    SW_REQUIRE_EQUAL( static_cast<size_t>( ringCount ) * SplineRoadBuilder::kProfileVertexCount, data._vertices.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( spanCount ) * ( SplineRoadBuilder::kProfileVertexCount / 2 ) * 6, data._indices.size() ); // 고리 사이마다 선분 아홉 × 삼각형 둘
 
     const size_t lastRing = static_cast<size_t>( spanCount ) * SplineRoadBuilder::kProfileVertexCount;
     for ( uint32 column = 0; column < SplineRoadBuilder::kProfileVertexCount; ++column )
     {
-        const MeshVertex& first = data._vertexList[column];
-        const MeshVertex& last  = data._vertexList[lastRing + column];
+        const MeshVertex& first = data._vertices[column];
+        const MeshVertex& last  = data._vertices[lastRing + column];
         SW_EXPECT_NEAR( 0.0f, float3::getDistance( first.getPosition(), last.getPosition() ), 1.0e-3f ); // 같은 자리
-        SW_EXPECT_NEAR( first._uvArray[0], last._uvArray[0], 1.0e-5f );
-        SW_EXPECT_NEAR( path.getLength() / shape._uvTileLength, last._uvArray[1], 1.0e-3f ); // v 는 되감기지 않는다
+        SW_EXPECT_NEAR( first._uvs[0], last._uvs[0], 1.0e-5f );
+        SW_EXPECT_NEAR( path.getLength() / shape._uvTileLength, last._uvs[1], 1.0e-3f ); // v 는 되감기지 않는다
     }
     // 이웃 고리의 v 차이는 간격 ÷ 타일로 고르다.
     const float32 step = path.getLength() / static_cast<float32>( spanCount );
-    SW_EXPECT_NEAR( step / shape._uvTileLength, data._vertexList[SplineRoadBuilder::kProfileVertexCount]._uvArray[1] - data._vertexList[0]._uvArray[1], 1.0e-4f );
+    SW_EXPECT_NEAR( step / shape._uvTileLength, data._vertices[SplineRoadBuilder::kProfileVertexCount]._uvs[1] - data._vertices[0]._uvs[1], 1.0e-4f );
 
     // 포장 가운데(선분 4 의 두 끝 사이)는 곡선 위이고 위를 본다.
-    const float3 left  = data._vertexList[8].getPosition();
-    const float3 right = data._vertexList[9].getPosition();
+    const float3 left  = data._vertices[8].getPosition();
+    const float3 right = data._vertices[9].getPosition();
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( ( left + right ) * 0.5f, path.sampleAtDistance( 0.0f )._position ), 1.0e-3f );
     SW_EXPECT_NEAR( shape._profile._width, float3::getDistance( left, right ), 1.0e-3f );
-    SW_EXPECT_NEAR( 1.0f, data._vertexList[8]._normalArray[1], 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, data._vertices[8]._normals[1], 1.0e-4f );
 }
 
 /**
@@ -209,18 +209,18 @@ SW_TEST_CASE( SplineRoadTest, SectionsAndBanking )
     SW_REQUIRE_EQUAL( size_t( 2 ), data._sections.size() );
     SW_EXPECT_TRUE( data._sections[0]._name == hashed_string( "slot0" ) );
     SW_EXPECT_TRUE( data._sections[1]._name == hashed_string( "slot2" ) );
-    SW_EXPECT_EQUAL( data._indexList.size(), static_cast<size_t>( data._sections[0]._indexCount + data._sections[1]._indexCount ) );
+    SW_EXPECT_EQUAL( data._indices.size(), static_cast<size_t>( data._sections[0]._indexCount + data._sections[1]._indexCount ) );
 
     // 0.75 에서 10° 기울면 오른쪽 포장 끝이 왼쪽보다 폭 × sin 10° 만큼 높다.
     const float32 length = path.getLength();
     const uint32  ring   = MathUtil::roundToInt<uint32>( MathUtil::ceil( length / shape._sampleSpacing ) * 0.75f );
-    const float3  left   = data._vertexList[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 8].getPosition();
-    const float3  right  = data._vertexList[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 9].getPosition();
+    const float3  left   = data._vertices[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 8].getPosition();
+    const float3  right  = data._vertices[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 9].getPosition();
     SW_EXPECT_NEAR( shape._profile._width * MathUtil::sin( Radians::fromDegrees( 10.0f ).radians() ), right._y - left._y, 0.05f );
 
     shape._bankPoints = { tilted, flat };
     SW_EXPECT_FALSE( SplineRoadBuilder::buildMesh( path, shape, data ) );
-    SW_EXPECT_TRUE( data._vertexList.empty() );
+    SW_EXPECT_TRUE( data._vertices.empty() );
     SW_EXPECT_FALSE( SplineRoadBuilder::buildMesh( SplinePath{}, SplineRoadShape{}, data ) );
 }
 
@@ -355,8 +355,8 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 
         // 충돌 기하는 이 길 구간의 삼각형만이다(다른 길의 삼각형이 섞이지 않는다).
         const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0] );
-        SW_REQUIRE_TRUE( geometry._indexList.empty() == false );
-        SW_EXPECT_TRUE( geometry._indexList.size() <= static_cast<size_t>( Util::findSection( baked, section )->_indexCount ) );
+        SW_REQUIRE_TRUE( geometry._indices.empty() == false );
+        SW_EXPECT_TRUE( geometry._indices.size() <= static_cast<size_t>( Util::findSection( baked, section )->_indexCount ) );
     }
 }
 

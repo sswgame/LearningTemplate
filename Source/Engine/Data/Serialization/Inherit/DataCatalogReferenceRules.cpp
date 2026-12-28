@@ -229,9 +229,9 @@ namespace sw
     } // namespace
 
     DataCatalogReferenceRules::DataCatalogReferenceRules()
-        : _ruleList{}
+        : _rules{}
         , _keyTargets{}
-        , _keyFieldList{}
+        , _keyFields{}
         , _keyStructs{}
         , _keyElements{}
         , _keyDerivedList{}
@@ -336,7 +336,7 @@ namespace sw
             DataCatalogKeyField made;
             if ( Internal::readRow( row, issues, made ) == false )
                 return false;
-            return addRow( row, issues, _rules._keyFieldList, std::move( made ), []( const DataCatalogKeyField& a, const DataCatalogKeyField& b )
+            return addRow( row, issues, _rules._keyFields, std::move( made ), []( const DataCatalogKeyField& a, const DataCatalogKeyField& b )
             { return a._owner == b._owner && a._field == b._field; } );
         }
 
@@ -398,7 +398,7 @@ namespace sw
             DataCatalogReferenceRule rule;
             if ( Internal::readRule( row, _rootName, issues, rule ) == false )
                 return false;
-            _rules._ruleList.push_back( std::move( rule ) );
+            _rules._rules.push_back( std::move( rule ) );
             return true;
         }
     };
@@ -426,7 +426,7 @@ namespace sw
         TableReader       reader{ *this, XMLSourceText::make( doc ) };
         XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kRows, reader._source ).relayTo( issues );
         // 칸 줄의 종류는 표에 있어야 한다 — 없으면 쿠커가 그 칸을 어느 카탈로그와 대조할지 모른다.
-        for ( const DataCatalogKeyField& field : _keyFieldList )
+        for ( const DataCatalogKeyField& field : _keyFields )
         {
             if ( findKeyTarget( field._tag ) == nullptr )
             {
@@ -506,13 +506,13 @@ namespace sw
 
     const DataCatalogKeyField* DataCatalogReferenceRules::findKeyField( string_view owner, string_view field ) const
     {
-        return VectorUtil::findIf( _keyFieldList, [owner, field]( const DataCatalogKeyField& row )
+        return VectorUtil::findIf( _keyFields, [owner, field]( const DataCatalogKeyField& row )
         { return row._owner == owner && row._field == field; } );
     }
 
     bool DataCatalogReferenceRules::hasRulesFor( string_view rootName ) const
     {
-        return ContainerUtil::containsIf( _ruleList, [rootName]( const DataCatalogReferenceRule& rule )
+        return ContainerUtil::containsIf( _rules, [rootName]( const DataCatalogReferenceRule& rule )
         { return DataCatalogReferenceRulesInternal::isRuleForRoot( rule, rootName ); } );
     }
 
@@ -531,7 +531,7 @@ namespace sw
     bool DataCatalogReferenceRules::isRootMentioned( string_view text ) const
     {
         using Internal = DataCatalogReferenceRulesInternal;
-        return ContainerUtil::containsIf( _ruleList, [text]( const DataCatalogReferenceRule& rule )
+        return ContainerUtil::containsIf( _rules, [text]( const DataCatalogReferenceRule& rule )
         {
             // 루트를 가리지 않는 줄은 루트 이름으로 거를 수 없다 — 그 줄이 보는 항목 원소가 적힌 글을 고른다.
             return Internal::isElementMentioned( text, rule._rootName == Internal::kAnyRoot ? rule._ownerPaths[0] : rule._rootName );
@@ -543,7 +543,7 @@ namespace sw
         using Internal             = DataCatalogReferenceRulesInternal;
         const string_view rootName = root.getName();
         bool              bValid   = true;
-        for ( const DataCatalogReferenceRule& rule : _ruleList )
+        for ( const DataCatalogReferenceRule& rule : _rules )
         {
             if ( Internal::isRuleForRoot( rule, rootName ) == false )
                 continue;
@@ -730,7 +730,7 @@ namespace sw
     {
         using Internal           = DataCatalogReferenceRulesInternal;
         const size_t ownerOffset = node.getSourceOffset().value_or( string_view::npos );
-        for ( const DataCatalogKeyField& field : _keyFieldList )
+        for ( const DataCatalogKeyField& field : _keyFields )
         {
             if ( field._owner != typeName )
                 continue;

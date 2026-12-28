@@ -33,7 +33,7 @@ namespace sw
         , _bVisible{ SW_TRUE }
         , _bClearPending{ SW_FALSE }
         , _noiseRadius{ 0.0f }
-        , _entryArray{}
+        , _entries{}
     {
         setCanEverTick( false ); // 자리는 색인이 따라간다
     }
@@ -103,13 +103,13 @@ namespace sw
             return;
         }
         if ( _bVisible )
-            SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusType::Sight ), 0.0f, _entryArray[static_cast<size_t>( AIStimulusType::Sight )] );
-        SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusType::Hearing ), _noiseRadius, _entryArray[static_cast<size_t>( AIStimulusType::Hearing )] );
+            SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusType::Sight ), 0.0f, _entries[static_cast<size_t>( AIStimulusType::Sight )] );
+        SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusType::Hearing ), _noiseRadius, _entries[static_cast<size_t>( AIStimulusType::Hearing )] );
     }
 
     void AIStimulusSourceComponent::removeFromIndex( GameObjectManager& manager )
     {
-        for ( SlotHandle& entry : _entryArray )
+        for ( SlotHandle& entry : _entries )
         {
             SpatialLayerUtil::removeEntry( manager, entry );
         }
@@ -142,13 +142,13 @@ namespace sw
     void AIStimulusSourceComponent::applyHearingExtent()
     {
         const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr || _entryArray[static_cast<size_t>( AIStimulusType::Hearing )].isValid() == false )
+        if ( pManager == nullptr || _entries[static_cast<size_t>( AIStimulusType::Hearing )].isValid() == false )
             return;
         // 틱(워커)에서도 불린다 — 색인은 게임 스레드에서만 고친다(`InteractableComponent::syncSpatialExtent` 와 같다).
         pManager->executeOrDeferPostTickOnComponent( *this, []( AIStimulusSourceComponent& component )
         {
             GameObjectManager* pTarget = component.findMutableManager();
-            const SlotHandle   entry   = component._entryArray[static_cast<size_t>( AIStimulusType::Hearing )];
+            const SlotHandle   entry   = component._entries[static_cast<size_t>( AIStimulusType::Hearing )];
             if ( pTarget != nullptr && entry.isValid() )
                 pTarget->getSubsystem<SceneSpatialGridSubsystem>().setExtent( entry, component._noiseRadius );
         } );

@@ -43,16 +43,16 @@ namespace sw
             {
                 MeshVertex vertex{};
                 vertex.setPosition( localPosition );
-                vertex._normalArray[1] = 1.0f;
+                vertex._normals[1] = 1.0f;
                 vertex.setUV( float2{ localPosition._x, localPosition._z } );
                 // UV 가 xz 그대로라 평평한 수면(호수)의 탄젠트는 +x, 손잡이 +1 이다(`Mesh::computeTangents` 가 구하는 값). 강은 높이가 변해 다시 구한다.
                 vertex.setTangent( float3{ 1.0f, 0.0f, 0.0f } );
                 vertex._tangents[3] = 1.0f;
                 // 색: rg 는 흐름 방향 × 급류 배율(강), b 는 거친 정도(0..1, 띠의 옆 가장자리는 두 배 — 1 을 넘는 몫이 흩어지는 정도), a 는 물 깊이(m)다. water.hlsl 이 읽는다.
-                vertex._colorArray[0] = flow._x;
-                vertex._colorArray[1] = flow._y;
-                vertex._colorArray[2] = turbulence;
-                vertex._colorArray[3] = depth;
+                vertex._colors[0] = flow._x;
+                vertex._colors[1] = flow._y;
+                vertex._colors[2] = turbulence;
+                vertex._colors[3] = depth;
                 return vertex;
             }
 
@@ -319,7 +319,7 @@ namespace sw
         // 호수는 평평해 탄젠트를 정점이 이미 들었다 — 정점 9 만 개의 탄젠트 구하기(Debug 0.6~1 초)를 하지 않는다. 강은 높이가 변해 구한 뒤 합친다(`Mesh::setTriangleListWelded` 와 같은 차례).
         if ( bRiver )
             Mesh::computeTangents( vertices );
-        Mesh::weldTriangleList( vertices, outData._vertexList, outData._indexList );
+        Mesh::weldTriangleList( vertices, outData._vertices, outData._indices );
         outData._colorEncoding = MeshVertexColorEncoding::Float32; // 색 칸이 깊이(m) · 부호 있는 흐름이다(`makeVertex`). 8 비트 색이면 깊이가 1 m 에서 잘린다
         return true;
     }
@@ -376,16 +376,16 @@ namespace sw
                     bFailed = true;
                     return;
                 }
-                const uint32 vertexBase = static_cast<uint32>( baked._vertexList.size() );
+                const uint32 vertexBase = static_cast<uint32>( baked._vertices.size() );
                 MeshSection  section;
                 section._name       = makeBakedSectionName( object._key, index );
-                section._firstIndex = static_cast<uint32>( baked._indexList.size() );
-                section._indexCount = static_cast<uint32>( surface._indexList.size() );
+                section._firstIndex = static_cast<uint32>( baked._indices.size() );
+                section._indexCount = static_cast<uint32>( surface._indices.size() );
                 baked._sections.push_back( section );
-                baked._vertexList.insert( baked._vertexList.end(), surface._vertexList.begin(), surface._vertexList.end() );
-                for ( const uint32 vertexIndex : surface._indexList )
+                baked._vertices.insert( baked._vertices.end(), surface._vertices.begin(), surface._vertices.end() );
+                for ( const uint32 vertexIndex : surface._indices )
                 {
-                    baked._indexList.push_back( vertexBase + vertexIndex );
+                    baked._indices.push_back( vertexBase + vertexIndex );
                 }
             } );
             if ( bFailed )
@@ -399,7 +399,7 @@ namespace sw
             return CookOutputResult::Failed;
         }
         SW_LOG_INFO_ID( "WaterSurfaceBuilder.Baked", "Cooked water surfaces '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._sections.size() ),
-                        static_cast<uint32>( baked._indexList.size() / 3 ) );
+                        static_cast<uint32>( baked._indices.size() / 3 ) );
         return CookOutputResult::Written;
     }
 } // namespace sw

@@ -178,13 +178,13 @@ namespace sw
      * @brief 합성 대조가 어긋난 뒤 끊기 전에 기다리는 시간(초)입니다.
      * @details 복제되는 태그(서버가 켠 데이터 레이어)는 양쪽이 다른 프레임에 바뀌어 잠깐 어긋나는 것이 정상이다. 회선이 나쁜 게임은 늘린다.
      */
-    SW_GLOBAL_VARIABLE( float32, gv_netAssetDigestGraceSeconds, 5.0f, "합성 해시가 어긋난 클라이언트를 끊기 전에 기다리는 시간(초)" );
+    SW_GLOBAL_VARIABLE( float32, g_netAssetDigestGraceSeconds, 5.0f, "합성 해시가 어긋난 클라이언트를 끊기 전에 기다리는 시간(초)" );
     /**
-     * @brief `-gv_netConnectAddress=<주소:포트>`: 게임 인스턴스가 그 서버에 클라이언트로 붙습니다(비면 끄기). 포트를 빼면 7777 입니다.
+     * @brief `-g_netConnectAddress=<주소:포트>`: 게임 인스턴스가 그 서버에 클라이언트로 붙습니다(비면 끄기). 포트를 빼면 7777 입니다.
      * @details 배포 클라이언트도 이것으로 서버에 붙으므로 Shipping 에도 등록한다(언리얼 실행 인자 URL 의 자리).
      * @note PowerShell 은 점이 든 인자를 쪼갠다 — 따옴표로 감쌀 것.
      */
-    SW_GLOBAL_VARIABLE( sw::GlobalString, gv_netConnectAddress, "", "클라이언트로 붙을 게임 서버 주소 (주소:포트, 비면 끄기)" );
+    SW_GLOBAL_VARIABLE( sw::GlobalString, g_netConnectAddress, "", "클라이언트로 붙을 게임 서버 주소 (주소:포트, 비면 끄기)" );
 
     /**
      * @brief 포트 샤드 하나 — 소켓(UDP, 스트림 샤드 · 웹 클라이언트는 스트림 전송), 그것을 감싼 데코레이터(있으면), 호스트, 네트워크 스레드입니다.
@@ -228,7 +228,7 @@ namespace sw
     NetSessionLaunch NetSessionSubsystem::makeLaunchParams( NetSessionParams& outParams )
     {
         outParams                         = NetSessionParams{};
-        const bool             bConnect   = gv_netConnectAddress.get().empty() == false;
+        const bool             bConnect   = g_netConnectAddress.get().empty() == false;
         const NetSessionLaunch overridden = _launchOverride.isBound() ? _launchOverride( outParams ) : NetSessionLaunch::None;
         // 공유 형식(`ServerConfig`)만 찾는다 — 서버 서비스 문맥(`Engine/Network/Server/`)은 클라이언트 구성에 없다. 걸려 있으면 전용 서버다.
         const ServerConfig* pServerConfig = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<const ServerConfig>() : nullptr;
@@ -237,7 +237,7 @@ namespace sw
             // 두 역할을 함께 주면 어느 쪽을 바랐는지 모른다 — 한쪽을 골라 띄우지 않는다.
             if ( bConnect )
             {
-                SW_LOG_ERROR_ID( "NetSessionSubsystem.LaunchOverrideAndConnect", "Both the launch override (listen port) and gv_netConnectAddress are set - pick one role" );
+                SW_LOG_ERROR_ID( "NetSessionSubsystem.LaunchOverrideAndConnect", "Both the launch override (listen port) and g_netConnectAddress are set - pick one role" );
                 outParams = NetSessionParams{};
                 return NetSessionLaunch::Invalid;
             }
@@ -260,10 +260,10 @@ namespace sw
             return makeServerParams( *pServerConfig, outParams ) ? NetSessionLaunch::Open : NetSessionLaunch::Invalid;
         }
         // 기동 때 한 번 막고 푼다 — HTTP 클라이언트의 해석 스레드와 같은 해석기다(이름 · hosts 파일 · 점 넷 숫자).
-        const bool bResolved = PlatformSocketUtil::resolveAddress( gv_netConnectAddress.get(), kDefaultPort, outParams._serverAddress );
+        const bool bResolved = PlatformSocketUtil::resolveAddress( g_netConnectAddress.get(), kDefaultPort, outParams._serverAddress );
         if ( bResolved == false || outParams._serverAddress.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "NetSessionSubsystem.GvNetConnectAddressDidNot", "gv_netConnectAddress '%#' did not resolve to an IP address with a port", gv_netConnectAddress.get() );
+            SW_LOG_ERROR_ID( "NetSessionSubsystem.GvNetConnectAddressDidNot", "g_netConnectAddress '%#' did not resolve to an IP address with a port", g_netConnectAddress.get() );
             return NetSessionLaunch::Invalid;
         }
         outParams._role = NetSessionRole::Client;
@@ -993,7 +993,7 @@ namespace sw
             return;
         }
         vector<AssetDigestMismatch> mismatches;
-        const float32               graceSeconds = gv_netAssetDigestGraceSeconds;
+        const float32               graceSeconds = g_netAssetDigestGraceSeconds;
         _digestComparer.update( DeterministicRunUtil::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), mismatches );
         for ( const AssetDigestMismatch& mismatch : mismatches )
         {

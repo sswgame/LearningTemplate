@@ -176,7 +176,7 @@ namespace sw::editor
         GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
         {
-            outState._entryList.clear();
+            outState._entries.clear();
             outState._selectedObjectIDs.clear();
             outState._selectionStructureGeneration = 0;
             return;
@@ -231,8 +231,8 @@ namespace sw::editor
         size_t entryCount = 0; // 앞 프레임의 항목(라벨 글 저장 공간)을 다시 쓴다
         for ( const uint32 row : _detailRows )
         {
-            appendSkippedRun( nextRow, row, outState._entryList, entryCount );
-            HierarchyRowEntry& entry = HierarchyViewModelInternal::takeEntry( outState._entryList, entryCount );
+            appendSkippedRun( nextRow, row, outState._entries, entryCount );
+            HierarchyRowEntry& entry = HierarchyViewModelInternal::takeEntry( outState._entries, entryCount );
             // 다시 짓기를 미룬 사이에 지워진 행 — 같은 높이의 빈 줄로 둬 아래 행이 밀리지 않는다(다음 다시 짓기에 빠진다).
             if ( fillRowDetail( row, *pManager, workspace, selection, pScene, entry ) == false )
             {
@@ -241,8 +241,8 @@ namespace sw::editor
             }
             nextRow = row + 1;
         }
-        appendSkippedRun( nextRow, static_cast<uint32>( _rowModel.getRows().size() ), outState._entryList, entryCount );
-        outState._entryList.resize( entryCount );
+        appendSkippedRun( nextRow, static_cast<uint32>( _rowModel.getRows().size() ), outState._entries, entryCount );
+        outState._entries.resize( entryCount );
         _revealObjectID = 0; // 따라갈 행을 넘겼다. 필터 밖이라 행이 없으면 따라갈 것도 없다
     }
 
@@ -630,7 +630,7 @@ namespace sw::editor
 
     void HierarchyViewModel::collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu )
     {
-        outMenu._itemList.clear();
+        outMenu._items.clear();
         outMenu._typeCount       = 0;
         const GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound == nullptr )
@@ -639,14 +639,14 @@ namespace sw::editor
         {
             const TypeInfo* pType = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
             if ( pType != nullptr )
-                outMenu._itemList.push_back( HierarchySelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
+                outMenu._items.push_back( HierarchySelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
         }
-        outMenu._typeCount = static_cast<uint32>( outMenu._itemList.size() );
+        outMenu._typeCount = static_cast<uint32>( outMenu._items.size() );
         for ( const TagID tag : pFound->getTags().getTags() )
         {
             fixed_string<constant::buffer::kMax128> label;
             formatTruncated( label, "Tag %#", tag.getString() );
-            outMenu._itemList.push_back( HierarchySelectSameItem{ label.toString(), hashed_string{}, tag } );
+            outMenu._items.push_back( HierarchySelectSameItem{ label.toString(), hashed_string{}, tag } );
         }
     }
 

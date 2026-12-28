@@ -18,7 +18,7 @@ function decodeEntities(text) {
 
 /**
  * @brief XML 글의 루트 원소입니다. 꼴이 틀리면 던집니다.
- * @return `{ name, line, mapAttribute: Map( 이름 → { value, line } ), listChild, text }` — `line` 은 1 부터, `text` 는 앞뒤 빈칸을 뺀 글입니다.
+ * @return `{ name, line, attributeMap: Map( 이름 → { value, line } ), children, text }` — `line` 은 1 부터, `text` 는 앞뒤 빈칸을 뺀 글입니다.
  */
 function parseXML(text) {
     let line = 1;
@@ -30,8 +30,8 @@ function parseXML(text) {
         }
         return line;
     };
-    const document = { name: '', listChild: [], text: '' };
-    const listOpen = [document];
+    const document = { name: '', children: [], text: '' };
+    const openList = [document];
     let parsedEnd = text.startsWith('\uFEFF') ? 1 : 0;
     kTokenPattern.lastIndex = parsedEnd;
     for (const match of text.matchAll(kTokenPattern)) {
@@ -39,29 +39,29 @@ function parseXML(text) {
             break;
         parsedEnd += match[0].length;
         const [, literal, closeName, openName, attributeText, selfClose, characters] = match;
-        const current = listOpen[listOpen.length - 1];
+        const current = openList[openList.length - 1];
         if (openName !== undefined) {
-            const element = { name: openName.toLowerCase(), line: findLine(match.index), mapAttribute: new Map(), listChild: [], text: '' };
+            const element = { name: openName.toLowerCase(), line: findLine(match.index), attributeMap: new Map(), children: [], text: '' };
             const attributeStart = match.index + 1 + openName.length;
             for (const attribute of attributeText.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
                 const value = decodeEntities(attribute[2] !== undefined ? attribute[2] : attribute[3]);
-                element.mapAttribute.set(attribute[1].toLowerCase(), { value, line: findLine(attributeStart + attribute.index) });
+                element.attributeMap.set(attribute[1].toLowerCase(), { value, line: findLine(attributeStart + attribute.index) });
             }
-            current.listChild.push(element);
+            current.children.push(element);
             if (selfClose === '')
-                listOpen.push(element);
+                openList.push(element);
         } else if (closeName !== undefined) {
             if (current.name !== closeName.toLowerCase())
                 throw new Error(`${findLine(match.index)} 줄: </${closeName}> 의 짝이 없다`);
             current.text = current.text.trim();
-            listOpen.pop();
+            openList.pop();
         } else if (literal !== undefined || characters !== undefined) {
             current.text += literal !== undefined ? literal : decodeEntities(characters);
         }
     }
-    if (parsedEnd !== text.length || listOpen.length !== 1 || document.listChild.length !== 1 || document.text.trim() !== '')
+    if (parsedEnd !== text.length || openList.length !== 1 || document.children.length !== 1 || document.text.trim() !== '')
         throw new Error(`${findLine(parsedEnd)} 줄: XML 을 읽지 못했다`);
-    return document.listChild[0];
+    return document.children[0];
 }
 
 module.exports = {

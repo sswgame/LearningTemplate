@@ -28,7 +28,7 @@ namespace sw
         for ( uint32 boneIndex = 0; bSameShape && boneIndex < boneCount; ++boneIndex )
         {
             const SkeletonBone& bone = skeleton.getBone( boneIndex );
-            bSameShape               = inoutBones._nameList[boneIndex] == bone._name && inoutBones._parents[boneIndex] == bone._parentIndex;
+            bSameShape               = inoutBones._names[boneIndex] == bone._name && inoutBones._parents[boneIndex] == bone._parentIndex;
         }
         if ( bSameShape == false )
             makeBindBones( skeleton, inoutBones );

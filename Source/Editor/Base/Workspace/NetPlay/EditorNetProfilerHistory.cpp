@@ -24,7 +24,7 @@ namespace sw::editor
         outValues.reserve( _ring.size() );
         for ( const EditorNetProfilerSample& sample : _ring )
         {
-            outValues.push_back( sample._valueArray[channel] );
+            outValues.push_back( sample._values[channel] );
         }
     }
 
@@ -33,7 +33,7 @@ namespace sw::editor
         float32 peak = 0.0f;
         for ( const EditorNetProfilerSample& sample : _ring )
         {
-            peak = MathUtil::max( peak, sample._valueArray[channel] );
+            peak = MathUtil::max( peak, sample._values[channel] );
         }
         return peak;
     }
@@ -48,18 +48,18 @@ namespace sw::editor
     EditorNetProfilerSample EditorNetProfilerSample::makeSample( const NetStatsReport* pPrevious, Duration elapsed, const NetStatsReport& report )
     {
         EditorNetProfilerSample sample;
-        sample._valueArray[EditorNetProfilerChannel::SentBytesPerSecond]     = report._sentBytesPerSecond;
-        sample._valueArray[EditorNetProfilerChannel::ReceivedBytesPerSecond] = report._receivedBytesPerSecond;
-        sample._valueArray[EditorNetProfilerChannel::RttMilliseconds]        = report._rttMilliseconds;
-        sample._valueArray[EditorNetProfilerChannel::LossPercent]            = report._lossPercent;
+        sample._values[EditorNetProfilerChannel::SentBytesPerSecond]     = report._sentBytesPerSecond;
+        sample._values[EditorNetProfilerChannel::ReceivedBytesPerSecond] = report._receivedBytesPerSecond;
+        sample._values[EditorNetProfilerChannel::RttMilliseconds]        = report._rttMilliseconds;
+        sample._values[EditorNetProfilerChannel::LossPercent]            = report._lossPercent;
         if ( pPrevious == nullptr )
             return sample;
         const float64 elapsedSeconds = elapsed.toSeconds();
-        sample._valueArray[EditorNetProfilerChannel::SentPacketsPerSecond] =
+        sample._values[EditorNetProfilerChannel::SentPacketsPerSecond] =
             computeRate( pPrevious->_sentPacketCount, report._sentPacketCount, elapsedSeconds );
-        sample._valueArray[EditorNetProfilerChannel::ReceivedPacketsPerSecond] =
+        sample._values[EditorNetProfilerChannel::ReceivedPacketsPerSecond] =
             computeRate( pPrevious->_receivedPacketCount, report._receivedPacketCount, elapsedSeconds );
-        sample._valueArray[EditorNetProfilerChannel::ResentMessagesPerSecond] =
+        sample._values[EditorNetProfilerChannel::ResentMessagesPerSecond] =
             computeRate( pPrevious->_resentMessageCount, report._resentMessageCount, elapsedSeconds );
         return sample;
     }

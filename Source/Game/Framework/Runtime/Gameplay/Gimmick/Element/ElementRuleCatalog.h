@@ -86,7 +86,7 @@ namespace sw
     struct SW_GAME_API ElementMaterialDef
     {
         hashed_string                _id{};
-        vector<ElementMaterialParam> _paramList{};
+        vector<ElementMaterialParam> _params{};
         uint32                       _flags{ 0 };
 
         /** @brief 이름에 해당하는 수치입니다. 이 재질이 적지 않은 이름이면 비어 있습니다(부르는 쪽이 그 뜻을 정한다). */
@@ -126,9 +126,9 @@ namespace sw
         PROPERTY()
         hashed_string _id{};
         PROPERTY( Name = "flags" )
-        vector<hashed_string> _flagList{};
+        vector<hashed_string> _flags{};
         PROPERTY( ExtraAttributes )
-        vector<ElementMaterialParam> _paramList{};
+        vector<ElementMaterialParam> _params{};
     };
 
     /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
@@ -219,7 +219,7 @@ namespace sw
     struct ElementStimulusDef
     {
         hashed_string               _id{};
-        vector<ElementStimulusRule> _ruleList{};
+        vector<ElementStimulusRule> _rules{};
     };
 
     /** @brief 스텝 규칙 하나입니다. 해당 종류가 쓰지 않는 필드는 읽지 않습니다. */
@@ -297,7 +297,7 @@ namespace sw
                                       ValidationContext& context ) const;
 
     private:
-        vector<hashed_string>      _flagList{};
+        vector<hashed_string>      _flags{};
         vector<ElementMaterialDef> _materials{};
         vector<ElementStatusDef>   _statuses{};
         vector<ElementStimulusDef> _stimuli{};

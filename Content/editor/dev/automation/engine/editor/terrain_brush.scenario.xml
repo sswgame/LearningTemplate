@@ -10,10 +10,10 @@
 -->
 <Scenario name="editor.terrain_brush" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
 	<EditorWaitStable/>
-	<Variable name="gv_environmentAnimate" value="0"/>
+	<Variable name="g_environmentAnimate" value="0"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.resetOptional"/>
 	<DevCommand line="layout.reset"/>
@@ -108,6 +108,6 @@
 	<EditorKey key="Ctrl+Z"/>
 	<WaitUntil watch="Editor.TerrainResolution" equals="257" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

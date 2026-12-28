@@ -421,9 +421,9 @@ namespace sw
         [[nodiscard]] bool add( T* pItem )
         {
             const T*   pKey      = pItem;
-            const bool bInserted = _indexMap.emplace( pKey, static_cast<uint32>( _itemList.size() ) ).second;
+            const bool bInserted = _indexMap.emplace( pKey, static_cast<uint32>( _items.size() ) ).second;
             if ( bInserted )
-                _itemList.push_back( pItem );
+                _items.push_back( pItem );
             return bInserted;
         }
         /** @brief 원소를 뺍니다(남은 원소의 상대 순서는 그대로). 없으면 false 입니다. */
@@ -435,18 +435,18 @@ namespace sw
             const size_t index = it->second;
             (void)_indexMap.erase( pItem ); // 위에서 찾았으므로 반드시 하나를 지운다
             // 순회 중(`forEach`)에는 칸을 지우거나 접지 않고 비우기만 한다 — 순회가 칸 위치로 걷기 때문이다. 끝 칸도 예외가 아니다.
-            if ( _iterationDepth == 0 && index + 1 == _itemList.size() )
+            if ( _iterationDepth == 0 && index + 1 == _items.size() )
             {
                 // 끝 칸은 바로 뺀다. 그 앞에 비워 둔 칸이 이어지면 같이 걷는다.
-                _itemList.pop_back();
-                while ( _itemList.empty() == false && _itemList.back() == nullptr )
+                _items.pop_back();
+                while ( _items.empty() == false && _items.back() == nullptr )
                 {
-                    _itemList.pop_back();
+                    _items.pop_back();
                     --_removedCount;
                 }
                 return true;
             }
-            _itemList[index] = nullptr;
+            _items[index] = nullptr;
             ++_removedCount;
             return true;
         }
@@ -457,7 +457,7 @@ namespace sw
         {
             SW_ASSERT( _iterationDepth == 0 ); // 순회(`forEach`) 안에서 목록을 접으면 순회 위치가 어긋난다
             compact();
-            return _itemList;
+            return _items;
         }
         /**
          * @brief 등록 순서대로 원소마다 `fn( index, pItem )` 을 부릅니다. `fn` 이 등록 · 해제를 불러도 안전한 순회입니다(원소 훅이 자기 자신이나 다른 원소를 해제하는 경우).
@@ -470,10 +470,10 @@ namespace sw
             if ( _iterationDepth == 0 )
                 compact(); // 시작 위치를 `getItems()` 와 맞춘다(바깥 순회 안에서는 접지 않는다)
             ++_iterationDepth;
-            const size_t count = _itemList.size();
-            for ( size_t index = 0; index < count && index < _itemList.size(); ++index )
+            const size_t count = _items.size();
+            for ( size_t index = 0; index < count && index < _items.size(); ++index )
             {
-                T* pItem = _itemList[index]; // 훅이 더해 저장소가 다시 잡혀도 매번 읽는다
+                T* pItem = _items[index]; // 훅이 더해 저장소가 다시 잡혀도 매번 읽는다
                 if ( pItem != nullptr )
                     fn( static_cast<uint32>( index ), pItem );
             }
@@ -502,20 +502,20 @@ namespace sw
             SW_ASSERT( _compacting.exchange( true ) == false ); // 두 스레드가 동시에 접는다 — 이 목록은 게임 스레드 전용이다
 #endif
             size_t writeIndex = 0;
-            for ( size_t readIndex = 0; readIndex < _itemList.size(); ++readIndex )
+            for ( size_t readIndex = 0; readIndex < _items.size(); ++readIndex )
             {
-                T* pItem = _itemList[readIndex];
+                T* pItem = _items[readIndex];
                 if ( pItem == nullptr )
                     continue;
                 if ( writeIndex != readIndex )
                 {
-                    const T* pKey         = pItem;
-                    _itemList[writeIndex] = pItem;
-                    _indexMap[pKey]       = static_cast<uint32>( writeIndex );
+                    const T* pKey      = pItem;
+                    _items[writeIndex] = pItem;
+                    _indexMap[pKey]    = static_cast<uint32>( writeIndex );
                 }
                 ++writeIndex;
             }
-            _itemList.resize( writeIndex );
+            _items.resize( writeIndex );
             _removedCount = 0;
 #if defined( SW_DO_CHECKS )
             _compacting.store( false );
@@ -523,9 +523,9 @@ namespace sw
         }
 
     private:
-        mutable vector<T*>                      _itemList;            ///< 등록 순서. 해제한 칸은 nullptr 로 남을 수 있다(`compact` 가 접는다)
-        mutable unordered_map<const T*, uint32> _indexMap;            ///< 원소 → `_itemList` 안의 위치
-        mutable uint32                          _removedCount{ 0 };   ///< `_itemList` 안의 비운 칸 수
+        mutable vector<T*>                      _items;               ///< 등록 순서. 해제한 칸은 nullptr 로 남을 수 있다(`compact` 가 접는다)
+        mutable unordered_map<const T*, uint32> _indexMap;            ///< 원소 → `_items` 안의 위치
+        mutable uint32                          _removedCount{ 0 };   ///< `_items` 안의 비운 칸 수
         uint32                                  _iterationDepth{ 0 }; ///< `forEach` 중첩 깊이(0 보다 크면 해제는 칸만 비우고 접지 않는다)
 #if defined( SW_DO_CHECKS )
         mutable atomic<bool> _compacting{ false }; ///< Debug: 접는 중인지(동시 접기 탐지)
@@ -811,7 +811,7 @@ namespace sw
         {
             vector<AnimationPlayer*>             _players;
             vector<float32>                      _weights;
-            vector<hashed_string>                _groupList;
+            vector<hashed_string>                _groups;
             unordered_map<hashed_string, uint32> _groupIndexMap;
             vector<uint32>                       _groupsOfPlayer;
             vector<uint32>                       _groupStarts;

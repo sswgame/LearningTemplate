@@ -25,17 +25,17 @@ from generators.generator_output import GeneratorError, write_generated_file
 # ------------------------------------------------------------------------------
 def read_installed_status(status_path: Path, triplet: str) -> list[dict[str, str]]:
     """@p triplet 에 깔린 단락(핵심 · 기능)마다 칸 이름 → 값. 다른 트리플릿 · 지운 판(`not-installed`)의 단락은 뺀다. 이어지는 줄(앞이 공백)은 읽지 않는다."""
-    list_paragraph: list[dict[str, str]] = []
+    paragraphs: list[dict[str, str]] = []
     for paragraph in status_path.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n\n"):
-        map_field: dict[str, str] = {}
+        field_map: dict[str, str] = {}
         for line in paragraph.split("\n"):
             if ": " in line and line[0] != " ":
                 key, value = line.split(": ", 1)
-                map_field[key] = value
+                field_map[key] = value
         # 깔린 상태는 `install ok installed` 다. `purge ok not-installed` 는 `-installed` 로 끝나 공백 붙은 끝말과 갈린다.
-        if map_field.get("Architecture") == triplet and map_field.get("Status", "").endswith(" installed"):
-            list_paragraph.append(map_field)
-    return list_paragraph
+        if field_map.get("Architecture") == triplet and field_map.get("Status", "").endswith(" installed"):
+            paragraphs.append(field_map)
+    return paragraphs
 
 
 # ------------------------------------------------------------------------------
@@ -59,11 +59,11 @@ MAP_TRIPLET_WORD_TEST = {
 
 def _evaluate_platform(expression: str, triplet: str) -> bool:
     """vcpkg 플랫폼 식(`!` · `&` · `|` · `,` · 괄호)을 @p triplet 으로 풉니다. 모르는 낱말은 거짓입니다."""
-    list_token = re.findall(r"[A-Za-z0-9_-]+|[!&|,()]", expression)
+    token_list = re.findall(r"[A-Za-z0-9_-]+|[!&|,()]", expression)
     position = [0]
 
     def _peek() -> str:
-        return list_token[position[0]] if position[0] < len(list_token) else ""
+        return token_list[position[0]] if position[0] < len(token_list) else ""
 
     def _take() -> str:
         token = _peek()
@@ -95,29 +95,29 @@ def _evaluate_platform(expression: str, triplet: str) -> bool:
             value = _parse_and() or value
         return value
 
-    return _parse_or() if list_token else True
+    return _parse_or() if token_list else True
 
 
-def read_manifest_ports(manifest_path: str | Path, triplet: str, list_feature: Sequence[str] = ()) -> set[str]:
-    """매니페스트의 직접 의존과 켠 선택 기능(@p list_feature — `VCPKG_MANIFEST_FEATURES`)의 의존 가운데 이 트리플릿에 해당하는 포트 이름입니다.
+def read_manifest_ports(manifest_path: str | Path, triplet: str, feature_list: Sequence[str] = ()) -> set[str]:
+    """매니페스트의 직접 의존과 켠 선택 기능(@p feature_list — `VCPKG_MANIFEST_FEATURES`)의 의존 가운데 이 트리플릿에 해당하는 포트 이름입니다.
 
     켠 기능의 포트도 배포물에 들어간다(복합 문자) — 직접 의존만 보면 고지에서 빠진다. 매니페스트에 없는 기능 이름은 오류다.
     """
     with open(manifest_path, "r", encoding="utf-8") as handle:
         manifest = json.load(handle)
-    map_feature = manifest.get("features", {})   # features 는 vcpkg 형식의 선택 칸(선택 기능이 없는 매니페스트에는 없다)
-    list_dependency = list(manifest["dependencies"])
-    for feature in list_feature:
-        if feature not in map_feature:
+    feature_map = manifest.get("features", {})   # features 는 vcpkg 형식의 선택 칸(선택 기능이 없는 매니페스트에는 없다)
+    dependency_list = list(manifest["dependencies"])
+    for feature in feature_list:
+        if feature not in feature_map:
             raise KeyError(f"vcpkg manifest has no feature '{feature}': {manifest_path}")
-        list_dependency += map_feature[feature]["dependencies"]
-    set_port: set[str] = set()
-    for dependency in list_dependency:
+        dependency_list += feature_map[feature]["dependencies"]
+    port_set: set[str] = set()
+    for dependency in dependency_list:
         if isinstance(dependency, str):
-            set_port.add(dependency)
+            port_set.add(dependency)
         elif _evaluate_platform(dependency.get("platform") or "", triplet):   # platform 은 vcpkg 형식의 선택 칸(없으면 모든 플랫폼)
-            set_port.add(dependency["name"])
-    return set_port
+            port_set.add(dependency["name"])
+    return port_set
 
 
 # ------------------------------------------------------------------------------
@@ -144,71 +144,71 @@ LIST_CONTENT_CREDITS_PATTERN = ("*/resource/credits.md", "*/*/resource/credits.m
 
 def _read_status_depends(status_path: Path, triplet: str) -> dict[str, list[str]]:
     """`vcpkg/status` 에서 이 트리플릿에 깔린 포트마다 의존 이름(핵심 + 깔린 기능 전부)을 모읍니다."""
-    map_depends: dict[str, list[str]] = {}
-    for map_field in read_installed_status(status_path, triplet):
-        list_depends = map_depends.setdefault(map_field["Package"], [])
+    depends_map: dict[str, list[str]] = {}
+    for field_map in read_installed_status(status_path, triplet):
+        depends = depends_map.setdefault(field_map["Package"], [])
         # 의존이 없는 포트에는 Depends 줄이 없다.
-        for item in (map_field["Depends"].split(",") if "Depends" in map_field else []):
+        for item in (field_map["Depends"].split(",") if "Depends" in field_map else []):
             name = re.split(r"[\[:\s(]", item.strip(), maxsplit=1)[0]
             if name:
-                list_depends.append(name)
-    return map_depends
+                depends.append(name)
+    return depends_map
 
 
-def _collect_ports(set_root: set[str], map_depends: dict[str, list[str]]) -> list[str]:
+def _collect_ports(set_root: set[str], depends_map: dict[str, list[str]]) -> list[str]:
     """직접 의존에서 시작해 깔린 의존을 따라 닫은 포트 이름을 정렬해 돌려줍니다."""
-    set_visited: set[str] = set()
-    list_pending = sorted(set_root)
-    while list_pending:
-        name = list_pending.pop()
-        if name in set_visited or name not in map_depends:
+    visited_set: set[str] = set()
+    pending_list = sorted(set_root)
+    while pending_list:
+        name = pending_list.pop()
+        if name in visited_set or name not in depends_map:
             continue
-        set_visited.add(name)
-        list_pending.extend(map_depends[name])
-    return sorted(name for name in set_visited if name.startswith(BUILD_HELPER_PREFIX) is False)
+        visited_set.add(name)
+        pending_list.extend(depends_map[name])
+    return sorted(name for name in visited_set if name.startswith(BUILD_HELPER_PREFIX) is False)
 
 
 def _collect_vendored_licenses(vendored_root: str | None) -> list[tuple[str, Path]]:
     """`<vendored_root>/<이름>/LICENSE.md` 가 있는 폴더마다 (이름, 라이선스 경로)입니다. 이름 순서입니다."""
     if vendored_root is None or Path(vendored_root).is_dir() is False:
         return []
-    list_vendored: list[tuple[str, Path]] = []
+    vendored_list: list[tuple[str, Path]] = []
     for name in sorted(path.name for path in Path(vendored_root).iterdir()):
         license_path = Path(vendored_root) / name / VENDORED_LICENSE_FILE_NAME
         if license_path.is_file():
-            list_vendored.append((name, license_path))
-    return list_vendored
+            vendored_list.append((name, license_path))
+    return vendored_list
 
 
 def collect_content_credits(content_root: Path) -> list[tuple[str, Path]]:
     """배포 콘텐츠 도메인마다 (도메인 id, 출처 문서 경로)입니다. 이름 순서입니다. 하나도 없으면 경로가 틀린 것이라 멈춥니다."""
-    list_credits = sorted((path.parent.parent.relative_to(content_root).as_posix(), path) for pattern in LIST_CONTENT_CREDITS_PATTERN for path in content_root.glob(pattern))
-    if not list_credits:
+    credits_list = sorted((path.parent.parent.relative_to(content_root).as_posix(), path) for pattern in LIST_CONTENT_CREDITS_PATTERN for path in content_root.glob(pattern))
+    if not credits_list:
         raise GeneratorError(content_root, "콘텐츠 출처 문서(resource/credits.md)가 없다")
-    return list_credits
+    return credits_list
 
 
-def make_notice_text(list_port: list[str], share_root: Path, list_vendored: Sequence[tuple[str, Path]] = (), list_content_credits: Sequence[tuple[str, Path]] = ()) -> str:
+def make_notice_text(ports: list[str], share_root: Path, vendored_list: Sequence[tuple[str, Path]] = (), content_credits: Sequence[tuple[str, Path]] = ()) -> str:
     """포트마다 절 하나(이름 + copyright 전문)를 이어 붙이고, 저장소에 둔 코드의 라이선스와 콘텐츠 출처 문서를 뒤에 붙입니다. copyright 가 없는 포트는 그 사실을 적습니다."""
-    list_line = list(LIST_PREFACE_LINE)
-    list_line += ["", "Included: " + ", ".join(list(list_port) + [name for name, _ in list_vendored]), ""]
-    for port in list_port:
-        list_line += [SECTION_RULE, port, SECTION_RULE, ""]
+    line_list = list(LIST_PREFACE_LINE)
+    line_list += ["", "Included: " + ", ".join(list(ports) + [name for name, _ in vendored_list]), ""]
+    for port in ports:
+        line_list += [SECTION_RULE, port, SECTION_RULE, ""]
         copyright_path = share_root / port / "copyright"
         if copyright_path.is_file():
             with open(copyright_path, "r", encoding="utf-8", errors="replace") as handle:
-                list_line.append(handle.read().replace("\r\n", "\n").rstrip("\n"))
+                line_list.append(handle.read().replace("\r\n", "\n").rstrip("\n"))
         else:
-            list_line.append("(no license file was installed for this port)")
-        list_line.append("")
-    list_repository = [(f"{name} (source kept in ThirdParty/{name})", path) for name, path in list_vendored]
-    list_repository += [(f"Content credits: {domain}", path) for domain, path in list_content_credits]
-    for title, license_path in list_repository:
-        list_line += [SECTION_RULE, title, SECTION_RULE, ""]
+            line_list.append("(no license file was installed for this port)")
+        line_list.append("")
+    repositories = [(f"{name} (source kept in ThirdParty/{name})", path) for name, path in vendored_list]
+    repositories += [(f"Content credits: {domain}", path) for domain, path in content_credits]
+    for title, license_path in repositories:
+        line_list += [SECTION_RULE, title, SECTION_RULE, ""]
         with open(license_path, "r", encoding="utf-8", errors="replace") as handle:
-            list_line.append(handle.read().replace("\r\n", "\n").rstrip("\n"))
-        list_line.append("")
-    return "\n".join(list_line) + "\n"
+            line_list.append(handle.read().replace("\r\n", "\n").rstrip("\n"))
+        line_list.append("")
+    return "\n".join(line_list) + "\n"
 
 
 class ThirdPartyNoticesCommand(Command):
@@ -244,11 +244,11 @@ class ThirdPartyNoticesCommand(Command):
         status_path = Path(args.installed) / "vcpkg" / "status"
         if status_path.is_file() is False:
             raise GeneratorError(status_path, "vcpkg 상태 파일이 없다")
-        map_depends = _read_status_depends(status_path, args.triplet)
-        list_feature = [feature for feature in args.features.split(",") if feature]
-        list_port = _collect_ports(read_manifest_ports(args.manifest, args.triplet, list_feature), map_depends)
-        list_vendored = _collect_vendored_licenses(args.vendored_root)
-        list_content_credits = collect_content_credits(Path(args.content_root)) if args.content_root is not None else []
-        text = make_notice_text(list_port, Path(args.installed) / args.triplet / "share", list_vendored, list_content_credits)
-        write_generated_file(Path(args.out), text, tag="ThirdPartyNotices", summary=f"{len(list_port) + len(list_vendored)} libraries, {len(list_content_credits)} content credits", newline="\n", report_unchanged=False)
+        depends_map = _read_status_depends(status_path, args.triplet)
+        feature_list = [feature for feature in args.features.split(",") if feature]
+        ports = _collect_ports(read_manifest_ports(args.manifest, args.triplet, feature_list), depends_map)
+        vendored_list = _collect_vendored_licenses(args.vendored_root)
+        content_credits = collect_content_credits(Path(args.content_root)) if args.content_root is not None else []
+        text = make_notice_text(ports, Path(args.installed) / args.triplet / "share", vendored_list, content_credits)
+        write_generated_file(Path(args.out), text, tag="ThirdPartyNotices", summary=f"{len(ports) + len(vendored_list)} libraries, {len(content_credits)} content credits", newline="\n", report_unchanged=False)
         return ExitCode.PASSED

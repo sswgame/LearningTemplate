@@ -156,12 +156,12 @@ namespace sw
         void clear();
 
     private:
-        mutable mutex                            _mutex;
-        vector<HotReloadTrackerEntry> _entryList SW_GUARDED_BY( _mutex );
-        IDAllocator<uint64> _sequenceAllocator   SW_GUARDED_BY( _mutex );
-        uint32                                   _attemptCounts[kTypeCount] SW_GUARDED_BY( _mutex );
-        Duration                                 _lastElapsedArray[kTypeCount] SW_GUARDED_BY( _mutex );
-        ModuleReloadPhases _lastModulePhases     SW_GUARDED_BY( _mutex );
-        uint32 _failedCount                      SW_GUARDED_BY( _mutex );
+        mutable mutex                          _mutex;
+        vector<HotReloadTrackerEntry> _entries SW_GUARDED_BY( _mutex );
+        IDAllocator<uint64> _sequenceAllocator SW_GUARDED_BY( _mutex );
+        uint32                                 _attemptCounts[kTypeCount] SW_GUARDED_BY( _mutex );
+        Duration                               _lastElapsedArray[kTypeCount] SW_GUARDED_BY( _mutex );
+        ModuleReloadPhases _lastModulePhases   SW_GUARDED_BY( _mutex );
+        uint32 _failedCount                    SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

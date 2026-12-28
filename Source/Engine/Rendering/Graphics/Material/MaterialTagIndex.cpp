@@ -58,11 +58,11 @@ namespace sw
                     const auto foundIt = inoutIndexMap.find( entry._reference );
                     if ( foundIt != inoutIndexMap.end() )
                     {
-                        inoutIndex._entryList[foundIt->second] = std::move( entry );
+                        inoutIndex._entries[foundIt->second] = std::move( entry );
                         continue;
                     }
-                    inoutIndexMap.emplace( entry._reference, inoutIndex._entryList.size() );
-                    inoutIndex._entryList.push_back( std::move( entry ) );
+                    inoutIndexMap.emplace( entry._reference, inoutIndex._entries.size() );
+                    inoutIndex._entries.push_back( std::move( entry ) );
                 }
             }
 
@@ -114,7 +114,7 @@ namespace sw
     expected<string> MaterialTagIndex::makeText() const
     {
         using Internal                      = MaterialTagIndexInternal;
-        vector<MaterialTagEntry> sortedList = _entryList;
+        vector<MaterialTagEntry> sortedList = _entries;
         Internal::sortByReference( sortedList );
         const expected<void> valid = Internal::validateReferences( sortedList, kFileName );
         if ( valid.has_value() == false )
@@ -146,9 +146,9 @@ namespace sw
                 entryRead = XMLFields::readPropertiesAndReport<MaterialTagEntry>( line, sourceName );
             if ( entryRead._bValid == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );
-            index._entryList.push_back( std::move( entryRead._value ) );
+            index._entries.push_back( std::move( entryRead._value ) );
         }
-        vector<MaterialTagEntry> sortedList = index._entryList;
+        vector<MaterialTagEntry> sortedList = index._entries;
         Internal::sortByReference( sortedList );
         const expected<void> valid = Internal::validateReferences( sortedList, sourceName );
         if ( valid.has_value() == false )
@@ -179,7 +179,7 @@ namespace sw
             expected<MaterialTagIndex> domainIndex = parseText( text, indexID );
             if ( domainIndex.has_value() == false )
                 return unexpected( domainIndex.error() );
-            Internal::mergeEntries( std::move( domainIndex->_entryList ), index, indexMap );
+            Internal::mergeEntries( std::move( domainIndex->_entries ), index, indexMap );
         }
         // 패치 · 모드 팩(도메인 없음)이 팩 루트에 실은 색인을 도메인 층 뒤에 마운트 차례(낮은 우선순위부터)로 쌓는다 — 에셋 색인(`AssetManager::installAssetIndex`)과 같은 층 규칙이다.
         // 소스 실행에서도 붙인 모드 팩은 읽는다(`PackManager::hasPatchFile` 이 낱개 파일보다 먼저 보는 것과 같다). 엔진 없이 도는 도구는 팩이 없다.
@@ -195,7 +195,7 @@ namespace sw
             expected<MaterialTagIndex> patchTagIndex = parseText( patchTexts[patchIndex], patchSources[patchIndex] );
             if ( patchTagIndex.has_value() == false )
                 return unexpected( patchTagIndex.error() );
-            Internal::mergeEntries( std::move( patchTagIndex->_entryList ), index, indexMap );
+            Internal::mergeEntries( std::move( patchTagIndex->_entries ), index, indexMap );
         }
         return index;
     }
@@ -203,7 +203,7 @@ namespace sw
     vector<string> MaterialTagIndex::findByKeyword( string_view keyword ) const
     {
         vector<string> foundList;
-        for ( const MaterialTagEntry& entry : _entryList )
+        for ( const MaterialTagEntry& entry : _entries )
         {
             if ( MaterialPermutation::hasDefineName( entry._defines, keyword ) )
                 foundList.push_back( entry._reference );
@@ -214,7 +214,7 @@ namespace sw
     vector<string> MaterialTagIndex::findByShaderPath( string_view shaderPath ) const
     {
         vector<string> foundList;
-        for ( const MaterialTagEntry& entry : _entryList )
+        for ( const MaterialTagEntry& entry : _entries )
         {
             if ( StringUtil::equals( entry._shaderPath, shaderPath, TextCase::IgnoreCase ) )
                 foundList.push_back( entry._reference );
@@ -225,7 +225,7 @@ namespace sw
     vector<string> MaterialTagIndex::findDrawnByPass( const MaterialPassFilter& filter ) const
     {
         vector<string> foundList;
-        for ( const MaterialTagEntry& entry : _entryList )
+        for ( const MaterialTagEntry& entry : _entries )
         {
             if ( filter.shouldDraw( &entry._defines ) )
                 foundList.push_back( entry._reference );

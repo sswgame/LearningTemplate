@@ -107,7 +107,7 @@ namespace sw::editor
     {
         string                 _name;
         string                 _centerBone; ///< 비면 월드 기준이다
-        vector<VrmSpringJoint> _jointList;
+        vector<VrmSpringJoint> _joints;
         vector<uint32>         _colliderGroups; ///< `VrmAvatarDef::_colliderGroups` 의 번호
     };
 

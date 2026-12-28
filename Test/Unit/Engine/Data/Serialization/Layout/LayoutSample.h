@@ -131,7 +131,7 @@ namespace sw
         string _name;
 
         PROPERTY( MaxCount = 4 )
-        vector<int16> _valueList;
+        vector<int16> _values;
 
         PROPERTY()
         array<uint8, 3> _byteArray{};
@@ -207,7 +207,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        array<int32, 3> _valueArray{};
+        array<int32, 3> _values{};
     };
 
     /** @brief 열거자로 색인하는 배열 칸입니다 — 머리(스키마 해시) 뒤의 본문은 원소 수가 같은 고정 배열과 한 비트도 다르지 않아야 한다. 해시는 타입 · 칸 철자를 섞어 다르다. */
@@ -217,6 +217,6 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        EnumArray<LayoutSampleMode, int32> _valueArray{};
+        EnumArray<LayoutSampleMode, int32> _values{};
     };
 } // namespace sw

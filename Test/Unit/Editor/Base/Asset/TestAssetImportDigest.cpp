@@ -66,7 +66,7 @@ namespace
         uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
         {
             const AbsolutePath extraPath = sourcePath.removeExtension().appendSuffix( ".extra" );
-            outInput._fileList.push_back( extraPath );
+            outInput._files.push_back( extraPath );
             const expected<uint64> sourceHash = AssetImportPipeline::computeFileHash( sourcePath );
             const expected<uint64> extraHash  = AssetImportPipeline::computeFileHash( extraPath );
             if ( sourceHash.has_value() == false || extraHash.has_value() == false )

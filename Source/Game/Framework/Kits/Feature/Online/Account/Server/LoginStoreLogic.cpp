@@ -1497,7 +1497,7 @@ namespace sw
         if ( page.isOk() == false )
             return page._result;
         outPage._nextCursor                      = page._nextCursor;
-        vector<LoginRevocationEntry>& outEntries = outPage._itemList;
+        vector<LoginRevocationEntry>& outEntries = outPage._items;
         for ( ServiceRecord& record : records )
         {
             string_view provider;
@@ -1586,7 +1586,7 @@ namespace sw
         {
             const ServiceSanctionType type = static_cast<ServiceSanctionType>( index );
             if ( ServiceSanctionStore::isActive( state, type, now ) )
-                outSanctions.push_back( AccountSanctionView{ state._reasonCode, state._untilArray[type], state._appealCounts[type], type } );
+                outSanctions.push_back( AccountSanctionView{ state._reasonCode, state._untilByType[type], state._appealCounts[type], type } );
         }
         return LoginResult::Ok;
     }

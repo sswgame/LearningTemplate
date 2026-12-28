@@ -5,10 +5,10 @@
   실행: ctest -R Scenario.game.testbed.matparamcollection (Shipping 은 개발 명령이 없어 건너뛴다)
 -->
 <Scenario name="game.surface.mat_param_collection" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:116e9ff13121e955b7b21737fd2c6904"/>
-	<Launch variable="gv_deferredShading" value="0"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:116e9ff13121e955b7b21737fd2c6904"/>
+	<Launch variable="g_deferredShading" value="0"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="matparam_before.ppm"/>
 	<DevCommand line="matparam guid:f86795fce96284b1e6c06badd9b71f0f WorldTint 0.1 0.2 0.9 1"/>

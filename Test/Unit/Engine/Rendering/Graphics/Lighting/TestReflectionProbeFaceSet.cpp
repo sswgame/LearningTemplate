@@ -30,7 +30,7 @@ namespace
     {
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
-            ReflectionProbeFaceCapture& face       = inoutFaceSet._faceArray[faceIndex];
+            ReflectionProbeFaceCapture& face       = inoutFaceSet._faces[faceIndex];
             const float3                color      = makeFaceColor( faceIndex );
             const half                  halves[4] = { half::fromFloat( color._x ), half::fromFloat( color._y ), half::fromFloat( color._z ), half::fromFloat( 1.0f ) };
             face._rowBytes                         = face._size * static_cast<uint32>( sizeof( halves ) ) + paddingBytes;
@@ -52,7 +52,7 @@ SW_TEST_CASE( ReflectionProbeFaceSetTest, FaceCamerasLookAlongTheirAxis )
     const float3                 position{ 3.0f, -2.0f, 7.0f };
     const ReflectionProbeFaceSet faceSet = ReflectionProbeFaceSet::make( position, 16u, 8u, 4u, 3u );
     float3                       forwardSum{};
-    for ( const ReflectionProbeFaceCapture& face : faceSet._faceArray )
+    for ( const ReflectionProbeFaceCapture& face : faceSet._faces )
     {
         SW_EXPECT_EQUAL( face._size, 16u );
         SW_EXPECT_NEAR( face._forward.getLength(), 1.0f, kTolerance );
@@ -86,7 +86,7 @@ SW_TEST_CASE( ReflectionProbeFaceSetTest, FoldedDataReturnsEachFaceColor )
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
             // 텍셀 가운데가 아닌 축 방향은 이웃 텍셀과 섞이지만 이웃도 같은 면이다. 옥타헤드럴 귀퉁이(-Y)만 자르기로 한 텍셀을 읽는다.
-            const float3 color = data.sampleLevel( 0u, faceSet._faceArray[faceIndex]._forward );
+            const float3 color = data.sampleLevel( 0u, faceSet._faces[faceIndex]._forward );
             SW_EXPECT_NEAR( ( color - makeFaceColor( faceIndex ) ).getLength(), 0.0f, 0.01f );
         }
     }
@@ -99,7 +99,7 @@ SW_TEST_CASE( ReflectionProbeFaceSetTest, ShortFaceIsRejected )
     ReflectionProbeAsset   data;
     SW_EXPECT_FALSE( faceSet.makeProbeData( data ).has_value() ); // 픽셀이 하나도 없다
     fillFaces( faceSet, 0u );
-    faceSet._faceArray[3]._bytes.pop_back();
+    faceSet._faces[3]._bytes.pop_back();
     SW_EXPECT_FALSE( faceSet.makeProbeData( data ).has_value() );
 }
 

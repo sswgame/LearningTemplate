@@ -127,13 +127,13 @@ namespace sw::editor
                 {
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( value );
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
-                        formatTruncated( pOutBuffer, capacity, "%#", floats._valueArray[0] );
+                        formatTruncated( pOutBuffer, capacity, "%#", floats._values[0] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 2 )
-                        formatTruncated( pOutBuffer, capacity, "(%#, %#)", floats._valueArray[0], floats._valueArray[1] );
+                        formatTruncated( pOutBuffer, capacity, "(%#, %#)", floats._values[0], floats._values[1] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 3 )
-                        formatTruncated( pOutBuffer, capacity, "(%#, %#, %#)", floats._valueArray[0], floats._valueArray[1], floats._valueArray[2] );
+                        formatTruncated( pOutBuffer, capacity, "(%#, %#, %#)", floats._values[0], floats._values[1], floats._values[2] );
                     else
-                        formatTruncated( pOutBuffer, capacity, "(%#, %#, %#, %#)", floats._valueArray[0], floats._valueArray[1], floats._valueArray[2], floats._valueArray[3] );
+                        formatTruncated( pOutBuffer, capacity, "(%#, %#, %#, %#)", floats._values[0], floats._values[1], floats._values[2], floats._values[3] );
                 }
                 else
                 {
@@ -212,13 +212,13 @@ namespace sw::editor
 
     bool PropertyGridBuiltinValue::prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutSlots )
     {
-        const size_t paramCount = method._parameterList.size();
+        const size_t paramCount = method._parameters.size();
         bool         bAllFilled = paramCount <= kMaxMethodArgumentCount;
         inoutSlots.resize( paramCount < kMaxMethodArgumentCount ? paramCount : kMaxMethodArgumentCount );
         for ( size_t paramIndex = 0; paramIndex < inoutSlots.size(); ++paramIndex )
         {
             PropertyGridMethodArgumentSlot& slot = inoutSlots[paramIndex];
-            const PropertyGridBuiltinValue* pRow = findBuiltin( method._parameterList[paramIndex]._typeName );
+            const PropertyGridBuiltinValue* pRow = findBuiltin( method._parameters[paramIndex]._typeName );
             if ( pRow == nullptr )
             {
                 slot._value.reset();

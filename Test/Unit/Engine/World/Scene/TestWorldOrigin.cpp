@@ -44,12 +44,12 @@ namespace
             doc._gameObjectNodes.push_back( makeNode( 1, "Ground", "1000,0,500" ) );
             doc._gameObjectNodes.push_back( makeNode( 2, "Lid", "0,2,0", "_attachOwner=\"Ground\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) );
             SceneDocument::GameObjectNode snow = makeNode( 3, "Snow", "5,0,0" );
-            snow._dataLayerList.push_back( "Winter" );
+            snow._dataLayers.push_back( "Winter" );
             doc._gameObjectNodes.push_back( std::move( snow ) );
             SceneDataLayerDef winter{};
             winter._name             = "Winter";
             winter._bInitiallyActive = true;
-            doc._sceneSettings._dataLayerList.push_back( winter );
+            doc._sceneSettings._dataLayers.push_back( winter );
             return doc;
         }
 

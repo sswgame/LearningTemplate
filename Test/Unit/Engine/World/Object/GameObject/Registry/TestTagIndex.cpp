@@ -143,7 +143,7 @@ SW_TEST_CASE( TagIndexTest, LoadedTagListIsSortedAndUnique )
     GameObject*       pObject = manager.createGameObject( hashed_string( "Loaded" ) );
     const bool        bLoaded = ObjectStateSerializer::load( pObject,
                                                              R"(<GameObject _schemaVersion="0" _name="Loaded" _bActive="true"><_components>)"
-                                                                    R"(<TagComponent><_tags><_tagList><item>Load.First</item><item>Load.Second</item><item>Load.First</item></_tagList></_tags></TagComponent>)"
+                                                                    R"(<TagComponent><_tags><_tags><item>Load.First</item><item>Load.Second</item><item>Load.First</item></_tags></_tags></TagComponent>)"
                                                                     R"(</_components></GameObject>)",
                                                              SerializeFormat::XML,
                                                              ObjectLoadContext{ SerializePurpose::Authoring } );
@@ -168,7 +168,7 @@ SW_TEST_CASE( TagIndexTest, AnyReadTagContainerIsSortedAndUnique )
     const TagID  second = test::declareTestTag( "Load.Second" );
     TagContainer tags;
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &tags, *TagContainer::StaticType(),
-                                                 R"(<TagContainer><_tagList><item>Load.Second</item><item>Load.First</item><item>Load.Second</item></_tagList></TagContainer>)" )
+                                                 R"(<TagContainer><_tags><item>Load.Second</item><item>Load.First</item><item>Load.Second</item></_tags></TagContainer>)" )
                          .isRead() );
     const vector<TagID>& tagList = tags.getTags();
     SW_EXPECT_EQUAL( size_t{ 2 }, tagList.size() );

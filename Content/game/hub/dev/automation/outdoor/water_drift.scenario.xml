@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/outdoor/water_drift.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.water_drift" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b9ecd0b40cff4b25ab5d942cc3ce484c"/>
+	<Launch variable="g_firstScene" value="guid:b9ecd0b40cff4b25ab5d942cc3ce484c"/>
 	<WaitUntil watch="Object.X" target="Apple" atLeast="-6" timeoutFrames="900"/>
 	<Expect watch="Object.Z" target="Apple" near="0" tolerance="0.8"/>
 	<WaitUntil watch="Object.X" target="Apple" atLeast="0" timeoutFrames="900"/>

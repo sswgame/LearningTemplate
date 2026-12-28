@@ -6,8 +6,8 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/lane_battle/lane_battle_draft.scenario.xml -unattended
 -->
 <Scenario name="game.lane_battle.lane_battle_draft" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="lanebattle"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="lanebattle"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
 	<Expect watch="LaneBattle.PlayerPick" equals="-1"/>
 	<!-- 차례 여섯(3 초씩)과 자리 바꾸기 4 초를 넘지 않는다 -->

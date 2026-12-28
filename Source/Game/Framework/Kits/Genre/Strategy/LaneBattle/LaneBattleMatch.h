@@ -182,7 +182,7 @@ namespace sw
         uint32                      getStepCount() const { return _stepCount; }
         float32                     getTime() const { return static_cast<float32>( _stepCount ) * kStep; }
         uint32                      getSeed() const { return _seed; }
-        const vector<LaneUnit>&     getUnits() const { return _unitList; }
+        const vector<LaneUnit>&     getUnits() const { return _units; }
         const vector<LaneChampion>& getChampions() const { return _champions; }
         const vector<LaneCommand>&  getCommandLog() const { return _logs; }
         /** @brief 어빌리티 @p ability 를 @p origin 에서 @p point 로 겨눌 때의 바닥 모양입니다(피해 판정 · 범위 표시 공용). */
@@ -235,7 +235,7 @@ namespace sw
         void    addExperience( LaneChampion& champion, int32 amount );
         int32   findNearestEnemy( int32 unit, float32 range, bool bNeedSight ) const;
         bool    canDamage( int32 attackerTeam, int32 target ) const;
-        bool    isUnitID( int32 unit ) const { return 0 <= unit && unit < static_cast<int32>( _unitList.size() ); }
+        bool    isUnitID( int32 unit ) const { return 0 <= unit && unit < static_cast<int32>( _units.size() ); }
         void    rebuildVision();
         int2    computeCell( const float2& position ) const;
         int32   findBrush( const float2& position ) const;
@@ -245,10 +245,10 @@ namespace sw
         struct Lane
         {
             hashed_string  _id{};
-            vector<float2> _pointList{};
+            vector<float2> _points{};
         };
 
-        vector<LaneUnit>         _unitList{};
+        vector<LaneUnit>         _units{};
         vector<LaneChampion>     _champions{};
         vector<LaneCommand>      _logs{};
         vector<Lane>             _lanes{};         ///< 배치 줄에 나온 차례(`initialize` 가 카탈로그에서 모은다)

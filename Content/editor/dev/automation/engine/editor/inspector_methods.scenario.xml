@@ -18,9 +18,9 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="2300" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
-	<Variable name="gv_editorWatchProperty" value="EditorPropertyTestComponent._targetMesh"/>
+	<Variable name="g_editorWatchProperty" value="EditorPropertyTestComponent._targetMesh"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close prefab_editor"/>
 	<!-- ① 기본 목록 -->
@@ -116,6 +116,6 @@
 	<EditorKey key="Ctrl+Z"/>
 	<WaitUntil watch="Editor.SelectedHandle" is="(none)" timeoutFrames="60"/>
 	<Expect watch="Editor.UndoIndex" sameAs="undoBatch"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

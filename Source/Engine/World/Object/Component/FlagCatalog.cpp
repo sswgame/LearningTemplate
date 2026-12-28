@@ -18,19 +18,19 @@
 namespace sw
 {
     FlagCatalog::FlagCatalog()
-        : _entryList{}
+        : _entries{}
     {
     }
 
     bool FlagCatalog::loadFromAsset( const AssetID& assetID )
     {
-        _entryList.clear();
+        _entries.clear();
         return XMLReadUtil::loadAssetDocument( assetID, "Flags", *this, &FlagCatalog::readRoot );
     }
 
     bool FlagCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        _entryList.clear();
+        _entries.clear();
         return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "Flags", *this, &FlagCatalog::readRoot );
     }
 
@@ -47,20 +47,20 @@ namespace sw
             if ( bParamsRead == false )
                 continue;
             const hashed_string name = params._name;
-            if ( name.empty() || VectorUtil::addUniqueBy<&FlagCatalogEntryParams::_name>( _entryList, std::move( params ) ) == false )
+            if ( name.empty() || VectorUtil::addUniqueBy<&FlagCatalogEntryParams::_name>( _entries, std::move( params ) ) == false )
             {
                 context.addError( "FlagCatalog.NameInvalid", "<Flag name=\"%#\"> is empty or listed twice", name.c_str() );
                 continue;
             }
         }
         if ( context.hasError() )
-            _entryList.clear();
+            _entries.clear();
         return context.hasError() == false;
     }
 
     bool FlagCatalog::declareAll( string_view sourceName, vector<FlagName>* pOutAddedList ) const
     {
-        for ( const FlagCatalogEntryParams& entry : _entryList )
+        for ( const FlagCatalogEntryParams& entry : _entries )
         {
             const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( entry._name, entry._lifetime );
             if ( declared.has_value() == false )

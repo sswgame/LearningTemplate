@@ -124,18 +124,18 @@ namespace sw::editor
             value._layer   = layer;
             value._color   = color;
             value._opacity = opacity;
-            _selection._skinLayerList.push_back( value );
+            _selection._skinLayers.push_back( value );
             return true;
         } );
     }
 
     bool AppearanceEditModel::removeSkinLayer( uint32 index )
     {
-        if ( index >= _selection._skinLayerList.size() )
+        if ( index >= _selection._skinLayers.size() )
             return false;
         return commitEdit( "Remove Skin Layer", [this, index]
         {
-            VectorUtil::removeAt( _selection._skinLayerList, index );
+            VectorUtil::removeAt( _selection._skinLayers, index );
             return true;
         } );
     }
@@ -143,23 +143,23 @@ namespace sw::editor
     bool AppearanceEditModel::moveSkinLayer( uint32 index, int32 delta )
     {
         const int64 target   = static_cast<int64>( index ) + delta;
-        const bool  bInRange = index < _selection._skinLayerList.size() && 0 <= target && target < static_cast<int64>( _selection._skinLayerList.size() );
+        const bool  bInRange = index < _selection._skinLayers.size() && 0 <= target && target < static_cast<int64>( _selection._skinLayers.size() );
         if ( bInRange == false || delta == 0 )
             return false;
         return commitEdit( "Move Skin Layer", [this, index, target]
         {
-            std::swap( _selection._skinLayerList[index], _selection._skinLayerList[static_cast<size_t>( target )] );
+            std::swap( _selection._skinLayers[index], _selection._skinLayers[static_cast<size_t>( target )] );
             return true;
         } );
     }
 
     bool AppearanceEditModel::setSkinLayer( uint32 index, const SkinLayerValue& value )
     {
-        if ( index >= _selection._skinLayerList.size() || _selection._skinLayerList[index] == value )
+        if ( index >= _selection._skinLayers.size() || _selection._skinLayers[index] == value )
             return false;
         return commitEdit( "Edit Skin Layer", [this, index, &value]
         {
-            _selection._skinLayerList[index] = value;
+            _selection._skinLayers[index] = value;
             return true;
         } );
     }
@@ -334,8 +334,8 @@ namespace sw::editor
             bool bChanged = false;
             for ( const EquipmentSetPieceDef& piece : pieces )
             {
-                if ( piece._itemList.empty() == false )
-                    bChanged = AppearanceEditModelInternal::assignSlotItem( _selection, piece._slot, piece._itemList.front() ) || bChanged;
+                if ( piece._items.empty() == false )
+                    bChanged = AppearanceEditModelInternal::assignSlotItem( _selection, piece._slot, piece._items.front() ) || bChanged;
             }
             return bChanged;
         } );

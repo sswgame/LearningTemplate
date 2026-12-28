@@ -485,8 +485,8 @@ SW_TEST_CASE( EconomyPurchaseTest, BoundEquipmentUsesOwnStashOnly )
 
     EconomyWalletReply wallet;
     SW_REQUIRE_TRUE( EconomyStoreLogic::readWallet( fixture.database, kBuyer, wallet ) == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), wallet._itemList.size() );
-    SW_EXPECT_EQUAL( int32( 3 ), wallet._itemList[0]._state._enhanceLevel );
+    SW_REQUIRE_EQUAL( size_t( 1 ), wallet._items.size() );
+    SW_EXPECT_EQUAL( int32( 3 ), wallet._items[0]._state._enhanceLevel );
 
     EconomyStashReply reply;
     SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, true, 1, reply ) == EconomyResult::Ok );
@@ -630,8 +630,8 @@ SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
     LedgerItemState state;
     SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, pInstance->_assetID, state ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int32( 2 ), state._transferLeft );
-    SW_REQUIRE_EQUAL( size_t( 1 ), state._optionList.size() );
-    SW_EXPECT_EQUAL( int32( 7 ), state._optionList[0]._value );
+    SW_REQUIRE_EQUAL( size_t( 1 ), state._options.size() );
+    SW_EXPECT_EQUAL( int32( 7 ), state._options[0]._value );
 
     const uint64 hashAfterFirst = fixture.database.computeContentHash();
     input._randomRoll           = 0x5678; // 재시도는 새 난수를 뽑는다

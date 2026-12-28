@@ -242,7 +242,7 @@ namespace sw
             {
                 s_state._peerResult = result.isOk() ? "Ok" : OnlineError::getName( result._errorCode );
                 if ( result.isOk() )
-                    s_state._blockedCount = VectorUtil::countBy<&SocialLink::_state>( result._reply._linkList, SocialLinkState::Blocked );
+                    s_state._blockedCount = VectorUtil::countBy<&SocialLink::_state>( result._reply._links, SocialLinkState::Blocked );
                 SW_LOG_INFO_ID( "Hub.PeerLinks", "[Hub] 관계 목록의 답: %#, 막은 사람 %#", s_state._peerResult.c_str(), s_state._blockedCount );
             }
 
@@ -359,10 +359,10 @@ namespace sw
             static void onAround( const OnlineResult<LeaderboardEntriesReply>& result )
             {
                 onReply<LeaderboardMethod::GetAround, &OnlineRequestState::_boardResult>( result );
-                s_state._aroundCount                         = static_cast<int32>( result._reply._entryList.size() );
+                s_state._aroundCount                         = static_cast<int32>( result._reply._entries.size() );
                 s_state._ownRank                             = 0;
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                const LeaderboardEntry* const       pOwn     = pSession != nullptr ? VectorUtil::findBy<&LeaderboardEntry::_accountID>( result._reply._entryList, getOwnID( *pSession ) ) : nullptr;
+                const LeaderboardEntry* const       pOwn     = pSession != nullptr ? VectorUtil::findBy<&LeaderboardEntry::_accountID>( result._reply._entries, getOwnID( *pSession ) ) : nullptr;
                 if ( pOwn != nullptr )
                     s_state._ownRank = pOwn->_rank;
             }

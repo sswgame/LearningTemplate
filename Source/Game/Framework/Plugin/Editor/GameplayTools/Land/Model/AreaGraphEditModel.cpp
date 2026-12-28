@@ -31,7 +31,7 @@ namespace sw::editor
     AreaGraphEditModel::AreaGraphEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogRuntimeEditModel<AreaGraph>{ stack, std::move( readInteraction ) }
         , _areas{}
-        , _linkList{}
+        , _links{}
     {
     }
 
@@ -39,7 +39,7 @@ namespace sw::editor
     {
         using Internal = AreaGraphEditModelInternal;
         _areas.clear();
-        _linkList.clear();
+        _links.clear();
         if ( isRuntimeLoaded() == false )
             return;
         const CatalogXMLText& parsed = getDocument().getParsed();
@@ -85,7 +85,7 @@ namespace sw::editor
             row._to       = *to;
             row._element  = element;
             (void)StringUtil::tryParseBool( link.getAttributeValue( oneWayName ), row._bOneWay ); // 적지 않으면 양방향이다
-            _linkList.push_back( std::move( row ) );
+            _links.push_back( std::move( row ) );
         }
     }
 
@@ -185,7 +185,7 @@ namespace sw::editor
         if ( area >= _areas.size() )
             return false;
         vector<int32> elements{ _areas[area]._element };
-        for ( const AreaLinkRow& link : _linkList )
+        for ( const AreaLinkRow& link : _links )
         {
             if ( link._from == area || link._to == area )
                 elements.push_back( link._element );
@@ -197,7 +197,7 @@ namespace sw::editor
     {
         using Internal            = AreaGraphEditModelInternal;
         const bool bTwoAreas      = from < _areas.size() && to < _areas.size() && from != to;
-        const bool bAlreadyLinked = ContainerUtil::containsIf( _linkList, [from, to]( const AreaLinkRow& link )
+        const bool bAlreadyLinked = ContainerUtil::containsIf( _links, [from, to]( const AreaLinkRow& link )
         { return ( link._from == from && link._to == to ) || ( link._from == to && link._to == from ); } );
         if ( bTwoAreas == false || bAlreadyLinked )
             return false;
@@ -211,23 +211,23 @@ namespace sw::editor
 
     bool AreaGraphEditModel::removeLink( uint32 link )
     {
-        return link < _linkList.size() && removeElement( _linkList[link]._element );
+        return link < _links.size() && removeElement( _links[link]._element );
     }
 
     bool AreaGraphEditModel::setLinkType( uint32 link, string_view type )
     {
-        return link < _linkList.size() && setText( _linkList[link]._element, XMLFields::getFieldAttributeName( &AreaLinkParams::_type ), type );
+        return link < _links.size() && setText( _links[link]._element, XMLFields::getFieldAttributeName( &AreaLinkParams::_type ), type );
     }
 
     bool AreaGraphEditModel::setLinkCondition( uint32 link, string_view condition )
     {
-        return link < _linkList.size() && setText( _linkList[link]._element, XMLFields::getFieldAttributeName( &AreaLinkParams::_requires ), condition );
+        return link < _links.size() && setText( _links[link]._element, XMLFields::getFieldAttributeName( &AreaLinkParams::_requires ), condition );
     }
 
     bool AreaGraphEditModel::setLinkOneWay( uint32 link, bool bOneWay )
     {
-        if ( link >= _linkList.size() || _linkList[link]._bOneWay == bOneWay )
+        if ( link >= _links.size() || _links[link]._bOneWay == bOneWay )
             return false;
-        return setText( _linkList[link]._element, XMLFields::getFieldAttributeName( &AreaLinkParams::_bOneWay ), bOneWay ? string_view( "true" ) : string_view{} );
+        return setText( _links[link]._element, XMLFields::getFieldAttributeName( &AreaLinkParams::_bOneWay ), bOneWay ? string_view( "true" ) : string_view{} );
     }
 } // namespace sw::editor

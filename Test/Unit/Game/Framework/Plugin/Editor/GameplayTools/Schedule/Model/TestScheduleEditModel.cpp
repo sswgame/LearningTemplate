@@ -52,8 +52,8 @@ SW_TEST_CASE( ScheduleEditModelTest, BlockStartDragRoundTrips )
     SW_EXPECT_TRUE( model.getOwnerRows()[0]._type == ScheduleOwnerType::NPC );
     SW_EXPECT_TRUE( model.getOwnerRows()[1]._type == ScheduleOwnerType::Event );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.getOwnerRows()[1]._routines.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), model.getOwnerRows()[1]._routines[0]._blockList.size() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.getOwnerRows()[0]._routines[0]._blockList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), model.getOwnerRows()[1]._routines[0]._blocks.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getOwnerRows()[0]._routines[0]._blocks.size() );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getPlaceRows().size() );
 
     SW_REQUIRE_TRUE( model.moveBlockEdge( kMorningBlock, EditorTimelineDragTarget::SectionBegin, 90 ) );
@@ -68,8 +68,8 @@ SW_TEST_CASE( ScheduleEditModelTest, BlockStartDragRoundTrips )
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "ScheduleEditModelTest" ) );
     const NPCScheduleDef* pNPC = reloaded.findNPC( hashed_string( "mira" ) );
     SW_REQUIRE_TRUE( pNPC != nullptr );
-    SW_REQUIRE_TRUE( pNPC->_routines.empty() == false && pNPC->_routines[0]._blockList.empty() == false );
-    SW_EXPECT_EQUAL( 630, pNPC->_routines[0]._blockList[0]._startMinute );
+    SW_REQUIRE_TRUE( pNPC->_routines.empty() == false && pNPC->_routines[0]._blocks.empty() == false );
+    SW_EXPECT_EQUAL( 630, pNPC->_routines[0]._blocks[0]._startMinute );
 
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( 540, model.findBlock( kMorningBlock )->_startMinute );
@@ -210,7 +210,7 @@ SW_TEST_CASE( ScheduleEditModelTest, AddsAndRemovesBlocks )
 
     SW_REQUIRE_TRUE( model.removeBlock( added ) );
     SW_EXPECT_TRUE( model.findBlock( added ) == nullptr );
-    SW_EXPECT_EQUAL( size_t( 3 ), model.getOwnerRows()[0]._routines[0]._blockList.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), model.getOwnerRows()[0]._routines[0]._blocks.size() );
     SW_EXPECT_FALSE( model.addBlock( 0, 9 ) ); // 없는 루틴
 }
 

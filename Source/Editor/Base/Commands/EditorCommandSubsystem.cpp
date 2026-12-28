@@ -30,8 +30,8 @@
 
 namespace sw::editor
 {
-    // `-gv_editorCommandTimes=N` — 켜짐 조건 함수마다 N 번의 판정 시간을 모아 한 번 찍는다. 조건마다 프로파일러 칸을 쓰지 않는다(패널의 `gv_editorPanelTimes` 와 같다).
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_editorCommandTimes, 0, "N 번 동안 명령 켜짐 조건마다 판정 시간을 모아 한 번 로그로 찍는다 (0=끄기)" );
+    // `-g_editorCommandTimes=N` — 켜짐 조건 함수마다 N 번의 판정 시간을 모아 한 번 찍는다. 조건마다 프로파일러 칸을 쓰지 않는다(패널의 `g_editorPanelTimes` 와 같다).
+    SW_TEST_GLOBAL_VARIABLE( int32, g_editorCommandTimes, 0, "N 번 동안 명령 켜짐 조건마다 판정 시간을 모아 한 번 로그로 찍는다 (0=끄기)" );
 
     namespace
     {
@@ -161,9 +161,9 @@ namespace sw::editor
             }
 
             const bool bSeparatorBefore =
-                pMenu->_itemList.empty() == false &&
-                EditorCommandSubsystemInternal::isGroupBoundary( _commands[pMenu->_itemList.back()._commandIndex]._menuOrder, desc._menuOrder );
-            pMenu->_itemList.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
+                pMenu->_items.empty() == false &&
+                EditorCommandSubsystemInternal::isGroupBoundary( _commands[pMenu->_items.back()._commandIndex]._menuOrder, desc._menuOrder );
+            pMenu->_items.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
         }
     }
 
@@ -206,10 +206,10 @@ namespace sw::editor
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.commandEnabledState" );                     // 확장 모듈의 판정 함수가 무거워도 여기서 보인다
         const bool bSceneEditsAllowed = EditorPlaySessionSubsystem::allowsSceneEdits(); // 판정 함수는 세션을 바꾸지 않는다 — 묶음 안에서 답이 같다
         _enabledSnapshotBytes.resize( _commands.size() );
-        const bool bTimed = gv_editorCommandTimes > 0 && _timedPublishCount < static_cast<uint32>( gv_editorCommandTimes );
+        const bool bTimed = g_editorCommandTimes > 0 && _timedPublishCount < static_cast<uint32>( g_editorCommandTimes );
         if ( bTimed )
             _enabledNanosList.resize( _commands.size() );
-        Stopwatch stopwatch; // 명령마다의 시계 읽기는 `-gv_editorCommandTimes` 를 켠 동안만
+        Stopwatch stopwatch; // 명령마다의 시계 읽기는 `-g_editorCommandTimes` 를 켠 동안만
         for ( size_t index = 0; index < _commands.size(); ++index )
         {
             if ( bTimed )
@@ -219,7 +219,7 @@ namespace sw::editor
                 _enabledNanosList[index] += static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );
         }
         _snapshotRevision = _commandRevision;
-        if ( bTimed && ++_timedPublishCount == static_cast<uint32>( gv_editorCommandTimes ) )
+        if ( bTimed && ++_timedPublishCount == static_cast<uint32>( g_editorCommandTimes ) )
             reportEnabledTimes();
     }
 
@@ -373,11 +373,11 @@ namespace sw::editor
 
     void EditorCommandSubsystem::gatherContextMenu( const EditorCommandTarget& target, EditorContextMenuState& outState ) const
     {
-        collectContextMenuItems( target._type, outState._itemList );
-        outState._enabledList.resize( outState._itemList.size() );
-        for ( size_t index = 0; index < outState._itemList.size(); ++index )
+        collectContextMenuItems( target._type, outState._items );
+        outState._enabledList.resize( outState._items.size() );
+        for ( size_t index = 0; index < outState._items.size(); ++index )
         {
-            outState._enabledList[index] = isEnabled( _commands[outState._itemList[index]._commandIndex], target ) ? uint8{ 1 } : uint8{ 0 };
+            outState._enabledList[index] = isEnabled( _commands[outState._items[index]._commandIndex], target ) ? uint8{ 1 } : uint8{ 0 };
         }
     }
 
@@ -449,7 +449,7 @@ namespace sw::editor
             outReport += " (부모가 ";
             outReport += commandmenu::kMainMenuBar;
             outReport += " 도 아니고 commandmenu::kHostedMenuPaths 에도 없다): ";
-            outReport += _commands[menu._itemList.front()._commandIndex]._id;
+            outReport += _commands[menu._items.front()._commandIndex]._id;
             outReport += "\n";
         }
 

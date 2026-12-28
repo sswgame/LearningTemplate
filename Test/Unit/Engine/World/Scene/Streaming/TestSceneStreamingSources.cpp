@@ -345,7 +345,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, CellOnUndeclaredLayerIsRefused )
 {
     SW_EXPECT_LOG( "SceneStreaming.CellLayerNotDeclared" );
     SceneDocument doc = Internal::makeDocument( Internal::kWholeBudgetMicroseconds );
-    doc._streamingCells[1]._dataLayerList.push_back( "Wintr" );
+    doc._streamingCells[1]._dataLayers.push_back( "Wintr" );
     Scene scene{ "UndeclaredCellLayer" };
     SW_EXPECT_FALSE( scene.instantiate( doc ) );
     SW_EXPECT_EQUAL( 0u, scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getCellCount() );

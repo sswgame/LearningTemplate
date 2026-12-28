@@ -6,13 +6,13 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="lift" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="direction" _value="Uniform" />
 				<ZoneParamDef _name="axis" _value="0,1,0" />
 				<ZoneParamDef _name="strength" _value="3" />
 				<ZoneParamDef _name="gravityScale" _value="0" />
 				<ZoneParamDef _name="drag" _value="0.8" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

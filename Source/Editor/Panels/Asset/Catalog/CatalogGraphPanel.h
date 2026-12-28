@@ -100,8 +100,8 @@ namespace sw::editor
 
     private:
         EditorNodeGraph          _nodeGraph;
-        vector<CatalogGraphNode> _nodes;    ///< 이번 프레임에 그리는 노드
-        vector<CatalogGraphLink> _linkList; ///< 이번 프레임에 그리는 연결(링크 id = 번호 + 1)
+        vector<CatalogGraphNode> _nodes; ///< 이번 프레임에 그리는 노드
+        vector<CatalogGraphLink> _links; ///< 이번 프레임에 그리는 연결(링크 id = 번호 + 1)
         const utf8*              _pNodeType;
         optional<uint32>         _pickOutput; ///< 이을 노드를 고르는 중이면 그 나가는 핀 번호
         uint32                   _selectedEntry;

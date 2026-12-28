@@ -83,7 +83,7 @@ namespace
             DataInheritanceSchema schema{ "Doc" };
             DataInheritanceSchema items{ "Items" };
             items._keyAttribute = "name";
-            schema._fieldList.push_back( std::move( items ) );
+            schema._fields.push_back( std::move( items ) );
             return schema;
         }
     };

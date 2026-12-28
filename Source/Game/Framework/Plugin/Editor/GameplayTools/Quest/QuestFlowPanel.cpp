@@ -66,8 +66,8 @@ namespace sw::editor
 
         uint32        getEntryCount() const override { return static_cast<uint32>( _model.getQuestRows().size() ); }
         const string& getEntryID( uint32 entry ) const override { return _model.getQuestRows()[entry]._id; }
-        uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getQuestRows()[entry]._stageList.size() ); }
-        const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getQuestRows()[entry]._stageList[node]._id; }
+        uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getQuestRows()[entry]._stages.size() ); }
+        const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getQuestRows()[entry]._stages[node]._id; }
         void          collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const override;
         const utf8*   getAddNodeLabel() const override { return SW_LOCKEY( "EdQuestFlow", "AddStage" ); }
         const utf8*   getSelectHint() const override { return SW_LOCKEY( "EdQuestFlow", "PickStageHint" ); }
@@ -133,7 +133,7 @@ namespace sw::editor
 
     void QuestFlowPanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const
     {
-        const vector<QuestStageRow>& stages = _model.getQuestRows()[entry]._stageList;
+        const vector<QuestStageRow>& stages = _model.getQuestRows()[entry]._stages;
         for ( uint32 stage = 0; stage < static_cast<uint32>( stages.size() ); ++stage )
         {
             const QuestStageRow& row = stages[stage];

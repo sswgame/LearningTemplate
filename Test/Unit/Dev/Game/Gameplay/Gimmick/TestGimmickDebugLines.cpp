@@ -33,7 +33,7 @@ SW_TEST_CASE( GimmickDebugLinesTest, LinesNamePortsAndTransitions )
     GimmickParamInfo threshold;
     threshold._name        = hashed_string( "Threshold" );
     threshold._defaultText = "1";
-    trigger._paramList     = { threshold };
+    trigger._params     = { threshold };
     trigger._pStep         = &stepTrigger;
     SW_REQUIRE_TRUE( registry.registerType( trigger ) );
 

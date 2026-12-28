@@ -60,7 +60,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<hashed_string> _nameList{};
+        vector<hashed_string> _names{};
     };
 
     /**

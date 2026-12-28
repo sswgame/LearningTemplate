@@ -167,7 +167,7 @@ namespace sw
         PROPERTY()
         string _selected{};
         PROPERTY( ChildElement, ExternalKey = "_options" )
-        vector<string> _optionList{};
+        vector<string> _options{};
     };
 
     /** @brief 머티리얼 퍼뮤테이션 define 목록(용도 · 품질 · 키워드)과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다. */

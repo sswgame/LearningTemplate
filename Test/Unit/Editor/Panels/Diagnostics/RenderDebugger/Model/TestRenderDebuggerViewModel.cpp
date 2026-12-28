@@ -37,19 +37,19 @@ namespace
 SW_TEST_CASE( RenderGraphLayoutTest, NodesMatchPassesAndColumnsMatchLevels )
 {
     const RenderGraphSnapshot snapshot = makeThreePassSnapshot();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, snapshot._passList.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, snapshot._passes.size() );
     const RenderGraphLayout layout = RenderGraphLayout::make( snapshot );
-    SW_EXPECT_EQUAL( snapshot._passList.size(), layout._nodes.size() );
+    SW_EXPECT_EQUAL( snapshot._passes.size(), layout._nodes.size() );
     SW_EXPECT_EQUAL( snapshot._levelCount, layout._columnCount );
     SW_EXPECT_EQUAL( 0u, layout._nodes[0]._column );
     SW_EXPECT_EQUAL( 1u, layout._nodes[1]._column );
     SW_EXPECT_EQUAL( 1u, layout._nodes[2]._row ); // B 와 C 는 같은 레벨의 두 행
     SW_EXPECT_NEAR( RenderGraphLayout::kColumnSpacing, layout._nodes[1]._position._x, 1.0e-4f );
     // 쓴 A → 읽은 B · C, 두 링크
-    SW_REQUIRE_EQUAL( size_t{ 2 }, layout._linkList.size() );
-    SW_EXPECT_EQUAL( 0u, layout._linkList[0]._fromPass );
-    SW_EXPECT_EQUAL( 1u, layout._linkList[0]._toPass );
-    SW_EXPECT_EQUAL( 2u, layout._linkList[1]._toPass );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, layout._links.size() );
+    SW_EXPECT_EQUAL( 0u, layout._links[0]._fromPass );
+    SW_EXPECT_EQUAL( 1u, layout._links[0]._toPass );
+    SW_EXPECT_EQUAL( 2u, layout._links[1]._toPass );
     // id 는 노드 · 핀 · 링크가 겹치지 않는다
     SW_EXPECT_TRUE( RenderGraphLayout::makeOutputPinID( 0 ) != RenderGraphLayout::makeInputPinID( 1 ) );
     SW_EXPECT_TRUE( RenderGraphLayout::makeLinkID( 1 ) < RenderGraphLayout::getNodeID( 0 ) );

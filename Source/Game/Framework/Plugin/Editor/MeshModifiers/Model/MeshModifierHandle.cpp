@@ -504,10 +504,10 @@ namespace sw::editor
                 if ( _pointSet.isValid() )
                 {
                     _pointSet.collectHandles( _frame, selectedPoint, outState._handles );
-                    outState._pointList = _pointSet.getWorldPoints();
-                    outState._countX    = _pointSet.getCountX();
-                    outState._countY    = _pointSet.getCountY();
-                    outState._countZ    = _pointSet.getCountZ();
+                    outState._points = _pointSet.getWorldPoints();
+                    outState._countX = _pointSet.getCountX();
+                    outState._countY = _pointSet.getCountY();
+                    outState._countZ = _pointSet.getCountZ();
                 }
                 _frame.collectGizmoHandles( outState._handles );
                 outState._pointPickRadius = _frame._worldSize * Internal::kPointPickRatio;
@@ -584,7 +584,7 @@ namespace sw::editor
             }
         }
         if ( outHandle.has_value() == false && _bPointSet )
-            outPoint = ModifierGizmoMath::findPointOnRay( ray._origin, ray._direction, _pointList, _pointPickRadius );
+            outPoint = ModifierGizmoMath::findPointOnRay( ray._origin, ray._direction, _points, _pointPickRadius );
     }
 
     void MeshModifierHandleViewState::gather( MeshModifierHandleViewState& outState )
@@ -624,11 +624,11 @@ namespace sw::editor
             outCommands.push_back( command );
             return;
         }
-        if ( hoveredPoint.has_value() == false || static_cast<size_t>( *hoveredPoint ) >= state._pointList.size() )
+        if ( hoveredPoint.has_value() == false || static_cast<size_t>( *hoveredPoint ) >= state._points.size() )
             return;
         // 점을 누르면 고르고, 그대로 끌면 카메라를 마주 보는 평면에서 옮긴다
         command._handle = MeshModifierHandle{
-            MeshModifierHandleType::PointFree, 0, state._pointList[static_cast<size_t>( *hoveredPoint )], float3{ 0.0f, 0.0f, 0.0f },
+            MeshModifierHandleType::PointFree, 0, state._points[static_cast<size_t>( *hoveredPoint )], float3{ 0.0f, 0.0f, 0.0f },
             0.0f
         };
         command._pointIndex   = *hoveredPoint;

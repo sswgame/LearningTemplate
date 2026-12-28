@@ -6,18 +6,18 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="prick" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Stay" />
 				<ZoneParamDef _name="interval" _value="0.5" />
 				<ZoneParamDef _name="damage" _value="2 + impactSpeed * 3" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_ThornPrick, setByCaller=Data.Damage, value=damage)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="shatter" _type="Action" _condition="tag(Fragile) &amp;&amp; impactSpeed &gt; 4">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Became" />
 				<ZoneParamDef _name="do" _value="object.destroy" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

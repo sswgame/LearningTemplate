@@ -22,12 +22,12 @@
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="20,0.5,20" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="40,1,40" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:e008c61f4630344a9417725cd9a9bf5e" _boundsRadius="0.866" />
 				</_components>
@@ -168,12 +168,12 @@
 			<GameObject _schemaVersion="0" _name="WallSite" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="1,0.8,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.8,0.1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="10,-0.655,0" _localRotation="0,0,0" _localScale="10,2.909,0.173" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
@@ -186,12 +186,12 @@
 			<GameObject _schemaVersion="0" _name="WestWall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="-5,0.8,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.8,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.655,-40" _localRotation="0,1.570796,0" _localScale="40,2.909,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
@@ -203,12 +203,12 @@
 			<GameObject _schemaVersion="0" _name="EastWall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="5,0.8,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.8,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.655,-40" _localRotation="0,1.570796,0" _localScale="40,2.909,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
@@ -312,9 +312,9 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.261" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<ItemBoxComponent _localID="8802144070180032001" _openBy="Use" _maxOpenCount="1" _bHideWhenOpened="false">
-						<_choiceList>
+						<_choices>
 							<ItemBoxChoice _item="wood_log" _weight="1" _count="3" />
-						</_choiceList>
+						</_choices>
 					</ItemBoxComponent>
 				</_components>
 			</GameObject>
@@ -327,9 +327,9 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0.7,0" _localScale="1,0.4,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:a413262817eb476a86d7995c6d0970d8" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<ItemBoxComponent _localID="8802144070180032002" _openBy="Use" _openCountPerRespawn="3" _respawnDelay="30">
-						<_choiceList>
+						<_choices>
 							<ItemBoxChoice _item="wood_log" _weight="1" _count="1" />
-						</_choiceList>
+						</_choices>
 					</ItemBoxComponent>
 				</_components>
 			</GameObject>

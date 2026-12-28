@@ -74,7 +74,7 @@ namespace sw
         void add( IRHIDevice* pDevice, const RHIBindlessTexture& resource )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _itemList.push_back( Item{ pDevice, resource } );
+            _items.push_back( Item{ pDevice, resource } );
         }
 
         /** @brief @p pDevice 의 것을 모두 `releaseHandle` 로 해제합니다(게임 스레드 — 이미 만든 패킷이 끝날 때까지 미룬다). */
@@ -83,15 +83,15 @@ namespace sw
             vector<Item> releases;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                for ( size_t index = 0; index < _itemList.size(); )
+                for ( size_t index = 0; index < _items.size(); )
                 {
-                    if ( _itemList[index]._pDevice != pDevice )
+                    if ( _items[index]._pDevice != pDevice )
                     {
                         ++index;
                         continue;
                     }
-                    releases.push_back( _itemList[index] );
-                    VectorUtil::removeAtSwap( _itemList, index );
+                    releases.push_back( _items[index] );
+                    VectorUtil::removeAtSwap( _items, index );
                 }
             }
             for ( const Item& item : releases )
@@ -108,13 +108,13 @@ namespace sw
         void clearRHI( IRHIDevice* pDevice ) override
         {
             ScopedLock<mutex> lock{ _mutex };
-            VectorUtil::removeIf( _itemList, [pDevice]( const Item& item )
+            VectorUtil::removeIf( _items, [pDevice]( const Item& item )
             { return item._pDevice == pDevice; } );
         }
 
     private:
-        mutable mutex          _mutex;
-        vector<Item> _itemList SW_GUARDED_BY( _mutex );
+        mutable mutex       _mutex;
+        vector<Item> _items SW_GUARDED_BY( _mutex );
     };
 
     struct TextureCache::Impl
@@ -444,7 +444,7 @@ namespace sw
          * @brief 텍스처를 읽을 때 버리는 위쪽 밉 수입니다. 사용자 설정 `graphics.textureQuality` 선택지의 `targetValue` 가 넣는다(`engine.settings.xml`, 다시 시작해야 반영).
          * @details Graphics 가 UserSettings 보다 아래 층이라 이 변수는 읽는 쪽인 여기에 둔다(설정은 이름으로 넣는다). 언리얼 `r.Streaming.MipBias` 처럼 기동 때 정한다.
          */
-        SW_GLOBAL_VARIABLE( int32, gv_textureMipDrop, 0, "텍스처를 읽을 때 버리는 위쪽 밉 수 (사용자 설정 graphics.textureQuality 의 targetValue, 다시 시작해야 반영)" );
+        SW_GLOBAL_VARIABLE( int32, g_textureMipDrop, 0, "텍스처를 읽을 때 버리는 위쪽 밉 수 (사용자 설정 graphics.textureQuality 의 targetValue, 다시 시작해야 반영)" );
     } // namespace
 
     TextureCache::TextureCache()
@@ -462,7 +462,7 @@ namespace sw
         // 로드 워커 · 렌더 스레드는 변수를 직접 읽지 않는다 — 게임 스레드가 여기서 뜬 사본만 본다(언리얼 콘솔 변수의 렌더 스레드 사본과 같은 생각).
         if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().ensureMainThread();
-        _impl->_qualityMipDrop.store( gv_textureMipDrop, std::memory_order_relaxed );
+        _impl->_qualityMipDrop.store( g_textureMipDrop, std::memory_order_relaxed );
     }
 
     TextureCache::~TextureCache() = default;

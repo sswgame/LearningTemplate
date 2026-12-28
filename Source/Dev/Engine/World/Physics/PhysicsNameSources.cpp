@@ -36,7 +36,7 @@ namespace sw
                 PropertyNameSource::collectDefNames( getSettings()._profiles, outNames, PhysicsSettings::kMaxLayerCount );
             }
 
-            static void collectChannelNames( vector<hashed_string>& outNames ) { PropertyNameSource::collectDefNames( getSettings()._channelList, outNames ); }
+            static void collectChannelNames( vector<hashed_string>& outNames ) { PropertyNameSource::collectDefNames( getSettings()._channels, outNames ); }
 
             static void collectMaterialNames( vector<hashed_string>& outNames ) { PropertyNameSource::collectDefNames( getSettings()._materials, outNames ); }
         };

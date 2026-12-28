@@ -68,7 +68,7 @@ namespace sw::editor
     /** @brief Memory 탭이 한 프레임 그릴 값입니다. 프로파일러에 닿지 않는다(MVVM 계약). */
     struct ProfilerMemoryViewState
     {
-        vector<ProfilerMemoryTagRow>     _tagList;        ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
+        vector<ProfilerMemoryTagRow>     _tags;           ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
         vector<CallStackAllocationStats> _topStacks;      ///< `gatherTopCallStacks` 가 채운다(세부 추적 섹션을 펼쳤을 때만)
         unordered_map<uint64, string>    _stackTextMap;   ///< 펼친 스택의 심볼 글(키는 스택 해시). `_topStacks` 을 새로 뜰 때 비운다
         MonotonicNanoseconds             _topStackTime{}; ///< `_topStacks` 을 마지막으로 채운 시각

@@ -161,11 +161,11 @@ namespace sw
         PROPERTY()
         string _entry{};
         PROPERTY( ChildElement, ItemElement = "parameter", Name = "parameters" )
-        vector<AnimationGraphParameterParams> _parameterList{};
+        vector<AnimationGraphParameterParams> _parameters{};
         PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
         vector<AnimationGraphNodeParams> _nodes{};
         PROPERTY( ChildElement, ItemElement = "link", Name = "links" )
-        vector<AnimationGraphLinkParams> _linkList{};
+        vector<AnimationGraphLinkParams> _links{};
         PROPERTY( ChildElement, ItemElement = "bone_mask", Name = "bone_masks" )
         vector<AnimationGraphBoneMaskParams> _boneMasks{};
         PROPERTY( ChildElement, ItemElement = "layer", Name = "layers" )

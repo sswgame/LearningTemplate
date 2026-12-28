@@ -15,7 +15,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<CapturePointComponent _localID="7301592846105379421" _radius="4" _captureTime="1"><_firstTeamTags><_tagList><item>Objective.TeamA</item></_tagList></_firstTeamTags><_secondTeamTags><_tagList><item>Objective.TeamB</item></_tagList></_secondTeamTags></CapturePointComponent>
+					<CapturePointComponent _localID="7301592846105379421" _radius="4" _captureTime="1"><_firstTeamTags><_tags><item>Objective.TeamA</item></_tags></_firstTeamTags><_secondTeamTags><_tags><item>Objective.TeamB</item></_tags></_secondTeamTags></CapturePointComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -24,7 +24,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="1,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>Objective.TeamA</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamA</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -33,7 +33,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="30,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<CapturePointComponent _localID="7301592846105379421" _radius="4" _captureTime="1"><_firstTeamTags><_tagList><item>Objective.TeamA</item></_tagList></_firstTeamTags><_secondTeamTags><_tagList><item>Objective.TeamB</item></_tagList></_secondTeamTags></CapturePointComponent>
+					<CapturePointComponent _localID="7301592846105379421" _radius="4" _captureTime="1"><_firstTeamTags><_tags><item>Objective.TeamA</item></_tags></_firstTeamTags><_secondTeamTags><_tags><item>Objective.TeamB</item></_tags></_secondTeamTags></CapturePointComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -42,7 +42,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="29,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>Objective.TeamA</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamA</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -51,7 +51,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="31,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>Objective.TeamB</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamB</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -68,7 +68,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.8,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<PayloadComponent _localID="5928174630295817346" _radius="5" _speed="2" _rollbackSpeed="0.5"><_pathPoints><item>2,0,0</item></_pathPoints><_pusherTags><_tagList><item>Objective.TeamA</item></_tagList></_pusherTags><_blockerTags><_tagList><item>Objective.TeamB</item></_tagList></_blockerTags></PayloadComponent>
+					<PayloadComponent _localID="5928174630295817346" _radius="5" _speed="2" _rollbackSpeed="0.5"><_pathPoints><item>2,0,0</item></_pathPoints><_pusherTags><_tags><item>Objective.TeamA</item></_tags></_pusherTags><_blockerTags><_tags><item>Objective.TeamB</item></_tags></_blockerTags></PayloadComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -77,7 +77,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>Objective.TeamA</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamA</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -86,7 +86,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="30,0,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.8,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<PayloadComponent _localID="5928174630295817346" _radius="5" _speed="2" _rollbackSpeed="0.5"><_pathPoints><item>2,0,0</item></_pathPoints><_pusherTags><_tagList><item>Objective.TeamA</item></_tagList></_pusherTags><_blockerTags><_tagList><item>Objective.TeamB</item></_tagList></_blockerTags></PayloadComponent>
+					<PayloadComponent _localID="5928174630295817346" _radius="5" _speed="2" _rollbackSpeed="0.5"><_pathPoints><item>2,0,0</item></_pathPoints><_pusherTags><_tags><item>Objective.TeamA</item></_tags></_pusherTags><_blockerTags><_tags><item>Objective.TeamB</item></_tags></_blockerTags></PayloadComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -95,7 +95,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="29,1,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>Objective.TeamA</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamA</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -104,7 +104,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="31,1,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>Objective.TeamB</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamB</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>

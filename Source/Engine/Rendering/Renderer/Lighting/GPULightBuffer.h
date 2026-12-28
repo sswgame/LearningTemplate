@@ -230,7 +230,7 @@ namespace sw
         struct LightCullScratch
         {
             vector<Frustum>   _frustums;
-            vector<LightUnit> _unitList;
+            vector<LightUnit> _units;
             vector<uint32>    _orders;
             vector<uint8>     _keptList;
         };

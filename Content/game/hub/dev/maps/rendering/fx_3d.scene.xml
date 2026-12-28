@@ -3,13 +3,13 @@
 	     반짝이는 모래 바닥 · 카드 포일 판을 둔다. 거울 크기 8 x 3 m 와 렌더 텍스처 512 x 192 의 가로세로 비가 같다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayerList>
+		<_dataLayers>
 			<SceneDataLayerDef _name="Mirror" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="BehindCamera" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="Sand" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="SandStill" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="Foil" _bInitiallyActive="false" />
-		</_dataLayerList>
+		</_dataLayers>
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">

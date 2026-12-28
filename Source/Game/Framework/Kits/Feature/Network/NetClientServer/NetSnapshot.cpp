@@ -163,7 +163,7 @@ namespace sw
         outBody._ownerState            = source._ownerState; // 복제 객체 예산 순서 밖에서 늘 통째로 싣는다
         outBody._removedList.clear();
         outBody._fullList.clear();
-        outBody._chunkList.clear();
+        outBody._chunks.clear();
         NetBodyBudget budget{ maxBytes };
         budget.reserve( outBody );
 
@@ -214,9 +214,9 @@ namespace sw
             NetSnapshotChunkBody chunk;
             if ( bInBaseline && NetSnapshotInternal::fillChunkDelta( netObject, pFound->_revision, chunk ) )
             {
-                if ( outBody._chunkList.size() == kMaxListed || budget.tryReserve( chunk ) == false )
+                if ( outBody._chunks.size() == kMaxListed || budget.tryReserve( chunk ) == false )
                     continue;
-                outBody._chunkList.push_back( std::move( chunk ) );
+                outBody._chunks.push_back( std::move( chunk ) );
             }
             else
             {
@@ -291,7 +291,7 @@ namespace sw
         }
         // 기준에 있던 복제 객체는 그 항목을 고치고(id 순이므로 이분 탐색), 새 복제 객체는 뒤에 붙인 뒤 끝에서 한 번 정렬한다.
         const size_t baselineCount = netObjects.size(); // [0, baselineCount) 는 id 오름차순이다
-        for ( const NetSnapshotChunkBody& chunk : body._chunkList )
+        for ( const NetSnapshotChunkBody& chunk : body._chunks )
         {
             NetObjectState* const pNetObject = NetSnapshotInternal::findSorted( netObjects, baselineCount, chunk._netObjectID );
             if ( pNetObject == nullptr )

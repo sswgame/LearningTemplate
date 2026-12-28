@@ -5,7 +5,7 @@
   ② 서버가 졸개를 세우면 이 사람만 쏜다(자동 플레이). 둘 다 쓰러뜨리면 두 쪽에서 적이 사라지고, 처치 수 2 는 이 사람의 것이다.
 -->
 <Scenario name="game.testbed.netpair.raid_coop_first" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
@@ -22,9 +22,9 @@
 	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
 	<!-- ② 졸개가 서면 쏘기 시작한다 -->
 	<WaitUntil watch="Shooter.EnemyCount" equals="2" timeout="60"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Shooter.EnemyCount" equals="0" timeout="180"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Shooter.ServerKillCount" equals="2" timeout="10"/>
 	<DevCommand line="minigame.quit"/>
 	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>

@@ -66,12 +66,12 @@
 			<GameObject _schemaVersion="0" _name="DirtPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.01,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Dirt" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,0.01,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Dirt">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.011,0" _localRotation="0,0,0" _localScale="3,1,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="PlaneDense" _materialPath="guid:957c306f190d4c88aa615b3e1b90ef94" _boundsRadius="3" />
 				</_components>
@@ -95,12 +95,12 @@
 			<GameObject _schemaVersion="0" _name="MudPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.01,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Mud" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,0.01,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Mud">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.011,0" _localRotation="0,0,0" _localScale="3,1,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="PlaneDense" _materialPath="guid:4318d5b5973d4f06bd5623c7b2f74fb3" _boundsRadius="3" />
 				</_components>

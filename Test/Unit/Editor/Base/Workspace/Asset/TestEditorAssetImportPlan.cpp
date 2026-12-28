@@ -17,7 +17,7 @@ namespace
     {
         static void importA( AssetSourceBatch& /*batch*/ ) {}
         // 본문이 importA 와 달라야 한다 — 같으면 Release 링커가 두 함수를 하나로 접어(ICF) 주소가 같아지고, 계획이 "다른 임포터" 를 가르지 못한다.
-        static void importB( AssetSourceBatch& batch ) { batch._itemList.clear(); }
+        static void importB( AssetSourceBatch& batch ) { batch._items.clear(); }
     };
 } // namespace
 

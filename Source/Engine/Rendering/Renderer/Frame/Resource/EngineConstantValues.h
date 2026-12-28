@@ -29,8 +29,8 @@ namespace sw
         /** @brief 모든 값을 비웁니다. */
         void clear()
         {
-            _entryList.clear();
-            _indexList.clear();
+            _entries.clear();
+            _indices.clear();
             ++_version;
             for ( uint32& bufferVersion : _bufferVersions )
             {
@@ -88,8 +88,8 @@ namespace sw
         void rebuildIndex( size_t capacity );
 
     private:
-        vector<Entry>                           _entryList;
-        vector<uint32>                          _indexList; ///< 열린 주소 표: 이름 번호(`hashed_string::getIndex`) → 항목 번호 + 1(0 = 빈 칸). 항목 번호와 같은 폭이라 값이 많아도 감기지 않는다
+        vector<Entry>                           _entries;
+        vector<uint32>                          _indices; ///< 열린 주소 표: 이름 번호(`hashed_string::getIndex`) → 항목 번호 + 1(0 = 빈 칸). 항목 번호와 같은 폭이라 값이 많아도 감기지 않는다
         uint32                                  _version{ 0 };
         EnumArray<EngineConstantBuffer, uint32> _bufferVersions{}; ///< 버퍼마다 그 버퍼 칸이 바뀐 수(`getVersion( buffer )`)
     };

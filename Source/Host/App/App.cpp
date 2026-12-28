@@ -635,7 +635,7 @@ namespace sw
     GameStepFlow App::Frame::stopIfQuitRequested()
     {
         _app._pFramePacer->markFrameStart();
-        // 프로파일 실행(-gv_profileFrames=N, 개발 도구의 프레임 관찰자)과 자동화 시나리오(-scenario)는 스스로 끝난다(종료 코드는 `finishMainLoop`). 부모 프로세스는 표준 입력의 quit 으로 끝낸다(개발 도구 관찰자).
+        // 프로파일 실행(-g_profileFrames=N, 개발 도구의 프레임 관찰자)과 자동화 시나리오(-scenario)는 스스로 끝난다(종료 코드는 `finishMainLoop`). 부모 프로세스는 표준 입력의 quit 으로 끝낸다(개발 도구 관찰자).
         if ( _app._launch.getEngine().isQuitRequested() == false )
             return GameStepFlow::Continue;
         _app._pWindow->forceClose();
@@ -695,7 +695,7 @@ namespace sw
 
     void App::Frame::beginFramePacing()
     {
-        // 이번 프레임의 페이싱 상태를 정한다 — 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤다. 실행 인자(`-gv_framePacing` · 시나리오 · 프로파일 · 리슨 포트)가
+        // 이번 프레임의 페이싱 상태를 정한다 — 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤다. 실행 인자(`-g_framePacing` · 시나리오 · 프로파일 · 리슨 포트)가
         // 고른 상태가 창 · 에디터 상태(최소화 · 유휴 · 포커스)보다 앞선다.
         _app._pFramePacer->beginFrame( _app.makeFramePacingInputs() );
     }
@@ -725,7 +725,7 @@ namespace sw
 
     void App::Frame::applyDeviceChange()
     {
-        // 프레임 경계의 장치 교체 · 다시 만들기 — 개발 구성의 백엔드 교체(`gv_rhiBackend`)와 배포도 쓰는 장치 분실 재생성(`RHIDeviceLostPolicy::Recreate`)이 같은 길이다.
+        // 프레임 경계의 장치 교체 · 다시 만들기 — 개발 구성의 백엔드 교체(`g_rhiBackend`)와 배포도 쓰는 장치 분실 재생성(`RHIDeviceLostPolicy::Recreate`)이 같은 길이다.
         // 창 모달 루프 안의 프레임은 건너뛴다 — 교체가 창을 다시 만들면 아직 그 창에서 도는 모달 루프의 HWND 가 사라진다. 예약은 남아 루프가 끝난 뒤 첫 프레임이 한다.
         // 실패는 반환값으로 따로 다루지 않는다 — 장치나 모듈 인스턴스가 없으면 게임 호스트 루프가 종료(DeviceLost)를 이미 요청했고, 되돌린 교체는 렌더러가 센다(`RHI.SwapFailedCount`).
         if ( _app._pWindow->isInModalLoopUpdate() == false )

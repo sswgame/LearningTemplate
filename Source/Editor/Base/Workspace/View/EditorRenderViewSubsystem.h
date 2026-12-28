@@ -129,7 +129,7 @@ namespace sw::editor
     struct EditorTargetSnapshot
     {
         EnumArray<EditorViewType, EditorViewTargetState> _views{};
-        vector<EditorPreviewTargetState>                 _previewList{};
+        vector<EditorPreviewTargetState>                 _previews{};
     };
 
     /**
@@ -170,7 +170,7 @@ namespace sw::editor
         };
 
         EnumArray<EditorViewType, ViewMark> _views{};
-        PreviewRequest                      _previewArray[kMaxEditorPreviewView]{};
+        PreviewRequest                      _previews[kMaxEditorPreviewView]{};
         uint32                              _previewCount{ 0 };
         uint32                              _redrawReasons{ 0 };                   ///< UI 쪽 다시 그릴 까닭(`EditorRedrawReason` 비트 — 입력 · 잡은 항목 · 연속 프레임 요청). 게임 쪽 까닭은 읽는 쪽이 더한다
         uint8                               _bGameViewFocused{ SW_FALSE };         ///< 게임 뷰 창이 포커스를 가졌다

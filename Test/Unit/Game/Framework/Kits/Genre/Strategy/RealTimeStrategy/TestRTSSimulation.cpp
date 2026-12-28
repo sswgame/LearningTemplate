@@ -742,7 +742,7 @@ SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
     // 게임 길과 같다: 입력은 명령 값(`CancelTrain`)으로 `applyCommand` 에 들어간다. 남의 건물은 주인 검사가 거른다.
     sw::RTSCommand cancel;
     cancel._type     = sw::RTSCommandType::CancelTrain;
-    cancel._unitList = { depot };
+    cancel._units = { depot };
     SW_REQUIRE_EQUAL( 1, match._world->applyCommand( 0, cancel ) );
     const sw::RTSUnit* pDepot = match._world->findUnit( depot );
     SW_REQUIRE_NOT_NULL( pDepot );
@@ -758,7 +758,7 @@ SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
     SW_EXPECT_EQUAL( before, match._wallets[0].getBalance( minerals ) );
 
     SW_EXPECT_EQUAL( 0, match._world->applyCommand( 0, cancel ) ); // 빈 대기열
-    cancel._unitList = { sw::RTSUnitID{} };
+    cancel._units = { sw::RTSUnitID{} };
     SW_EXPECT_EQUAL( 0, match._world->applyCommand( 0, cancel ) );
     SW_EXPECT_EQUAL( before, match._wallets[0].getBalance( minerals ) ); // 거절은 돈을 건드리지 않는다
 }

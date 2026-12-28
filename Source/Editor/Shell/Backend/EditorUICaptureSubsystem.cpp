@@ -31,11 +31,11 @@
 namespace sw::editor
 {
     /**
-     * @brief `-gv_screenshotEditor=<경로>.png` 입니다. 에디터 UI 전체(패널 + 플로팅 창)를 한 장 찍습니다. 게임 뷰만 찍는 `-gv_screenshot` 의 에디터판입니다.
-     * @details `-gv_screenshotEditorFrame=N`(기본 60) 번째 에디터 UI 프레임에 찍는다. 도킹 배치와 글꼴 아틀라스가 자리 잡을 때까지 기다리는 값이다.
+     * @brief `-g_screenshotEditor=<경로>.png` 입니다. 에디터 UI 전체(패널 + 플로팅 창)를 한 장 찍습니다. 게임 뷰만 찍는 `-g_screenshot` 의 에디터판입니다.
+     * @details `-g_screenshotEditorFrame=N`(기본 60) 번째 에디터 UI 프레임에 찍는다. 도킹 배치와 글꼴 아틀라스가 자리 잡을 때까지 기다리는 값이다.
      */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_screenshotEditor, "", "에디터 UI 전체(ImGui 패널 + 플로팅 창)를 이 경로(.png)에 한 장 찍는다 (비면 사용 안 함)" );
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotEditorFrame, 60, "-gv_screenshotEditor 를 찍을 에디터 UI 프레임 번호 (기본 60)", 1, MathUtil::kMaxInt32 );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, g_screenshotEditor, "", "에디터 UI 전체(ImGui 패널 + 플로팅 창)를 이 경로(.png)에 한 장 찍는다 (비면 사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_screenshotEditorFrame, 60, "-g_screenshotEditor 를 찍을 에디터 UI 프레임 번호 (기본 60)", 1, MathUtil::kMaxInt32 );
 
     namespace
     {
@@ -47,7 +47,7 @@ namespace sw::editor
             /** @brief 결과를 이만큼만 들고 오래된 것부터 버립니다. 시나리오는 요청 직후 결과를 읽는다. */
             static constexpr size_t kMaxResultCount = 64;
 
-            /** @brief 개발 도구의 시작 인자 사진 장부입니다. 없으면(렌더러 없음) @p what 을 적은 오류를 남기고 nullptr 입니다 — `-gv_screenshotQuit` 이 끝낼 근거를 잃는다. */
+            /** @brief 개발 도구의 시작 인자 사진 장부입니다. 없으면(렌더러 없음) @p what 을 적은 오류를 남기고 nullptr 입니다 — `-g_screenshotQuit` 이 끝낼 근거를 잃는다. */
             static StartupCaptureSubsystem* findStartupCaptureSubsystem( string_view what )
             {
                 StartupCaptureSubsystem* const pStartupCapture = editor::findSubsystem<StartupCaptureSubsystem>();
@@ -56,7 +56,7 @@ namespace sw::editor
                 return pStartupCapture;
             }
 
-            /** @brief `-gv_screenshotEditor` 를 찍겠다고 장부에 알립니다. */
+            /** @brief `-g_screenshotEditor` 를 찍겠다고 장부에 알립니다. */
             static void expectStartupCapture()
             {
                 StartupCaptureSubsystem* const pStartupCapture = findStartupCaptureSubsystem( "was announced" );
@@ -64,7 +64,7 @@ namespace sw::editor
                     pStartupCapture->expectCapture( StartupCaptureType::EditorUI );
             }
 
-            /** @brief 읽지 못한 `-gv_screenshotEditor` 건의 끝(쓰지 못함)을 장부에 알립니다. 렌더 스레드에서 부른다. */
+            /** @brief 읽지 못한 `-g_screenshotEditor` 건의 끝(쓰지 못함)을 장부에 알립니다. 렌더 스레드에서 부른다. */
             static void reportStartupCaptureFailed()
             {
                 StartupCaptureSubsystem* const pStartupCapture = findStartupCaptureSubsystem( "finished" );
@@ -218,14 +218,14 @@ namespace sw::editor
     {
         dispatchWrites();
         ++_uiFrameCount;
-        if ( _uiFrameCount == 1u && gv_screenshotEditor.get().empty() == false )
+        if ( _uiFrameCount == 1u && g_screenshotEditor.get().empty() == false )
             EditorUICaptureSubsystemInternal::expectStartupCapture(); // 첫 사진(기본 60 프레임 뒤)보다 앞서 알린다
-        const bool bGlobalDue = gv_screenshotEditor.get().empty() == false && _bGlobalRequested == SW_FALSE &&
-                                _uiFrameCount >= static_cast<uint32>( static_cast<int32>( gv_screenshotEditorFrame ) );
+        const bool bGlobalDue = g_screenshotEditor.get().empty() == false && _bGlobalRequested == SW_FALSE &&
+                                _uiFrameCount >= static_cast<uint32>( static_cast<int32>( g_screenshotEditorFrame ) );
         if ( bGlobalDue )
         {
             _bGlobalRequested = SW_TRUE;
-            (void)request( gv_screenshotEditor.getPath() ); // 결과는 쓰기 워커(`runWriteJob`)가 로그로 남기고 우편함에 알린다
+            (void)request( g_screenshotEditor.getPath() ); // 결과는 쓰기 워커(`runWriteJob`)가 로그로 남기고 우편함에 알린다
             _queuedList.back()._bFromStartupArgument = true;
         }
         if ( _queuedList.empty() )
@@ -343,7 +343,7 @@ namespace sw::editor
 
     void EditorUICaptureSubsystem::addResult( const EditorUICaptureResult& result )
     {
-        // 읽지 못한 시작 인자 건은 여기가 끝이다 — `-gv_screenshotQuit` 이 이 알림으로 앱을 끝낸다(렌더 스레드 안에서 부른다). 읽은 건은 워커가 파일을 쓴 뒤 알린다.
+        // 읽지 못한 시작 인자 건은 여기가 끝이다 — `-g_screenshotQuit` 이 이 알림으로 앱을 끝낸다(렌더 스레드 안에서 부른다). 읽은 건은 워커가 파일을 쓴 뒤 알린다.
         if ( result._job._bFromStartupArgument && result._bCaptured == SW_FALSE )
             EditorUICaptureSubsystemInternal::reportStartupCaptureFailed();
         const ScopedLock<mutex> lock{ _resultMutex };

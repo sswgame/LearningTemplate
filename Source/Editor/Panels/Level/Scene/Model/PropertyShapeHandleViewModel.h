@@ -24,7 +24,7 @@
  *            Radians 프로퍼티면 로컬 XY 평면의 한 각이다(2D 셰이프 `_localAngle`, Box2D `b2MakeRot` 와 같은 방향).
  *          - 값 형식: 상자 · 화살표 · 원기둥은 float3 또는 float2(2D — 상자는 XY 사각형이고 Z 손잡이가 없다), 숫자 모양(구 · 원 · 캡슐)은 float32 또는 벡터 칸의 x 다
  *            (지역 볼륨 `Shape=Box|Sphere|Cylinder` 는 반 크기 float3 하나를 나눠 쓴다). `ShapeCenter=` 는 float3 또는 float2 다.
- *          - 구조체 시퀀스(`vector<PhysicsShapeDesc3D> _shapeList` · 2D `vector<PhysicsShapeDesc2D>`)는 원소 형식의 선언을 원소마다 그린다. 원소 형식에 선언이 있으면 시퀀스에 따로 적을 것이 없다.
+ *          - 구조체 시퀀스(`vector<PhysicsShapeDesc3D> _shapes` · 2D `vector<PhysicsShapeDesc2D>`)는 원소 형식의 선언을 원소마다 그린다. 원소 형식에 선언이 있으면 시퀀스에 따로 적을 것이 없다.
  *            구조체 칸 하나(볼륨 모양 `VolumeShape _volume`)도 같은 길로 그 칸 자리에서 그린다.
  *            손잡이는 (시퀀스, 원소 자리, 필드)를 들고, 되돌리기 · 알림은 시퀀스 단위다. 강체 셰이프는 이 길로 그린다
  *            (`Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics`).

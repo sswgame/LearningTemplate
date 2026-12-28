@@ -50,11 +50,11 @@
 namespace sw
 {
     /**
-     * @brief `-gv_defaultMaterial=<guid:… 나 에셋 경로>` 는 씬 기본 머티리얼을 EngineDefaultAssets 대신 이 머티리얼로 정합니다.
+     * @brief `-g_defaultMaterial=<guid:… 나 에셋 경로>` 는 씬 기본 머티리얼을 EngineDefaultAssets 대신 이 머티리얼로 정합니다.
      * @details 벤치와 시각 검증용입니다(예: engine/materials/default/bench_textured.material 로 텍스처 샘플링 경로를 봅니다).
      *          비어 있으면 EngineDefaultAssets._defaultMaterial 을 씁니다.
      */
-    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_defaultMaterial, "", "씬 기본 머티리얼 덮어쓰기 (guid: 참조나 에셋 경로, 비면 EngineDefaultAssets)" );
+    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, g_defaultMaterial, "", "씬 기본 머티리얼 덮어쓰기 (guid: 참조나 에셋 경로, 비면 EngineDefaultAssets)" );
 
     namespace
     {
@@ -64,12 +64,12 @@ namespace sw
             static constexpr float32 kDefaultCameraDistance = 3.2f;
 
             /**
-             * @brief 기본 머티리얼 경로를 반환합니다(-gv_defaultMaterial 이 있으면 그것, 없으면 엔진 데이터 설정, 그것도 없으면 빈 문자열).
+             * @brief 기본 머티리얼 경로를 반환합니다(-g_defaultMaterial 이 있으면 그것, 없으면 엔진 데이터 설정, 그것도 없으면 빈 문자열).
              */
             static string resolveDefaultMaterialPath( const EngineDefaultAssets* pDefaultAssets )
             {
-                // -gv_defaultMaterial 이 있으면 그것이 먼저다(선언은 이 파일 위쪽).
-                string overridePath = gv_defaultMaterial.getPath();
+                // -g_defaultMaterial 이 있으면 그것이 먼저다(선언은 이 파일 위쪽).
+                string overridePath = g_defaultMaterial.getPath();
                 if ( overridePath.empty() == false )
                     return overridePath;
                 return pDefaultAssets != nullptr ? pDefaultAssets->_defaultMaterial.get() : string{};
@@ -546,16 +546,16 @@ namespace sw
         SceneDataLayerSubsystem&              dataLayers = _objectManager->getSubsystem<SceneDataLayerSubsystem>();
         vector<SceneDocument::GameObjectNode> alwaysList;
         vector<SceneDocument::GameObjectNode> layeredList;
-        if ( doc._sceneSettings._dataLayerList.empty() == false )
+        if ( doc._sceneSettings._dataLayers.empty() == false )
         {
             for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
             {
-                ( node._dataLayerList.empty() ? alwaysList : layeredList ).push_back( node );
+                ( node._dataLayers.empty() ? alwaysList : layeredList ).push_back( node );
             }
         }
-        if ( instantiateNodes( doc._sceneSettings._dataLayerList.empty() ? doc._gameObjectNodes : alwaysList, NodeBuild::Document, nullptr, stopToken ) == false )
+        if ( instantiateNodes( doc._sceneSettings._dataLayers.empty() ? doc._gameObjectNodes : alwaysList, NodeBuild::Document, nullptr, stopToken ) == false )
             return false;
-        if ( doc._sceneSettings._dataLayerList.empty() == false )
+        if ( doc._sceneSettings._dataLayers.empty() == false )
             dataLayers.beginScene( *this, doc._sceneSettings, std::move( layeredList ), _bBuildAllDataLayers );
         // 셀로 나눈 쿠킹본이면 셀은 지금 짓지 않는다 — 스트리밍 원점이 다가올 때 서비스가 나눠 짓는다(`beginCellBuild`).
         if ( doc._streamingCells.empty() )
@@ -852,7 +852,7 @@ namespace sw
             }
             const vector<string>* const pLayers = _objectDataLayerTable.find( objectID );
             if ( pLayers != nullptr )
-                node._dataLayerList = *pLayers;
+                node._dataLayers = *pLayers;
             // 조립 기록도 싣는다 — 빠지면 내렸다 올린 뒤의 저장이 인스턴스를 풀어 앵커가 빈 오브젝트가 되고 멤버의 덮어쓰기를 잃는다.
             const auto anchorIt = _sceneInstanceMap.find( objectID );
             if ( anchorIt != _sceneInstanceMap.end() )
@@ -999,8 +999,8 @@ namespace sw
             _instanceMemberMap[pGo->getObjectID()] =
                 InstanceMember{ gameObjectNode._instanceAnchorFileID, gameObjectNode._idScope, gameObjectNode._instancePartPath, gameObjectNode._instanceTopOverrideXML };
         }
-        if ( gameObjectNode._dataLayerList.empty() == false )
-            _objectDataLayerTable.set( pGo->getObjectID(), gameObjectNode._dataLayerList );
+        if ( gameObjectNode._dataLayers.empty() == false )
+            _objectDataLayerTable.set( pGo->getObjectID(), gameObjectNode._dataLayers );
         // 셀 짓기는 하위 레벨(다른 씬 파일)과 떠 둔 상태도 지나므로 이 씬의 파일을 적지 않는다. 그쪽은 부른 쪽이 씬 경로를 적는다.
         const string_view               sourceName = build == NodeBuild::Cell ? string_view{} : string_view( _sourcePath );
         const SceneInternal::StateApply applied    = SceneInternal::applyGameObjectState( pGo, gameObjectNode, prefabInstanceState, sourceName, context._batch );
@@ -1150,7 +1150,7 @@ namespace sw
             {
                 const vector<string>* const pLayers = _objectDataLayerTable.find( pGo->getObjectID() );
                 if ( pLayers != nullptr )
-                    node._dataLayerList = *pLayers;
+                    node._dataLayers = *pLayers;
                 const auto instanceIt = _sceneInstanceMap.find( pGo->getObjectID() );
                 if ( instanceIt != _sceneInstanceMap.end() )
                 {

@@ -20,7 +20,7 @@
 		<RenderPassAttachment _name="LitColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" />
 		<!-- r = 가림(1 = 없음), gba = 굽은 노멀 0.5 + 0.5 × n(0.5 = 0 벡터, 굽은 노멀 없음 — binding_texture.hlsli PassTexture::sampleAmbientOcclusion) -->
 		<RenderPassAttachment _name="AOColor" _role="AmbientOcclusion" _format="R8G8B8A8_UNORM" _clearColor="1,0.5,0.5,0.5" _loadOp="Clear" />
-		<!-- 방향광 그림자의 모멘트 맵 둘(가로 · 세로 블러) — 역할은 ShadowMoment 이고 한 변은 ShadowMap 과 같다. gv_shadowFilter 가 2 · 3 일 때만 만든다. -->
+		<!-- 방향광 그림자의 모멘트 맵 둘(가로 · 세로 블러) — 역할은 ShadowMoment 이고 한 변은 ShadowMap 과 같다. g_shadowFilter 가 2 · 3 일 때만 만든다. -->
 		<RenderPassAttachment _name="ShadowMomentHorizontal" _role="ShadowMoment" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<RenderPassAttachment _name="ShadowMoment" _role="ShadowMoment" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- 접촉 그림자 마스크 — 채널 넷이 접촉 그림자를 켠 빛 넷이다(1 빛 받음 · 0 가림). 켠 빛이 없으면 패스가 돌지 않아 만들지도 않는다. -->
@@ -57,7 +57,7 @@
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="Shadow"
 		                     _type="Shadow"
 		                     _depthAttachment="ShadowMap"
@@ -87,7 +87,7 @@
 			</_outputs>
 			<_permutations />
 		</RenderGraphPassDesc>
-		<!-- 지수 · 분산 그림자(shadow_moment.hlsl) — 방향광 깊이를 모멘트로 바꾸며 가로로, 이어서 세로로 흐린다. gv_shadowFilter 가 2 · 3 일 때만 돈다.
+		<!-- 지수 · 분산 그림자(shadow_moment.hlsl) — 방향광 깊이를 모멘트로 바꾸며 가로로, 이어서 세로로 흐린다. g_shadowFilter 가 2 · 3 일 때만 돈다.
 		     읽는 패스는 ShadowMap 과 ShadowMoment 를 함께 적는다. 돌면 셰이더가 ShadowMoment 를 읽고, 돌지 않으면 칸이 비어 깊이를 읽는다. -->
 		<RenderGraphPassDesc _name="ShadowMomentHorizontal"
 		                     _type="ShadowMoment"
@@ -182,7 +182,7 @@
 			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 구름 그림자 맵(volumetric_clouds.hlsl 의 굽기 — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리) — 볼륨 구름의 밀도로 해 쪽 전달률을 굽는다. 조명이 방향광에 곱한다.
-		     볼륨 구름이 없거나 gv_cloudShadows 가 끄면 돌지 않고 출력도 없다(조명은 1). -->
+		     볼륨 구름이 없거나 g_cloudShadows 가 끄면 돌지 않고 출력도 없다(조명은 1). -->
 		<RenderGraphPassDesc _name="CloudShadow"
 		                     _type="CloudShadow"
 		                     _vertexEntryPoint="VSMain"
@@ -234,11 +234,11 @@
 				<item>DBufferB</item>
 				<item>DBufferC</item>
 			</_outputs>
-			<_blendTargetList>
+			<_blendTargets>
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-			</_blendTargetList>
+			</_blendTargets>
 			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="GBuffer"
@@ -448,7 +448,7 @@
 				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
 			</_permutations>
 		</RenderGraphPassDesc>
-		<!-- 먼 구름 맵(volumetric_clouds.hlsl 의 굽기) — gv_cloudFarBake 가 켠 뷰만. 구름 · 빛 값이 그대로면 남은 맵을 읽는다. 볼륨 구름 패스가 선택 입력으로 읽는다. -->
+		<!-- 먼 구름 맵(volumetric_clouds.hlsl 의 굽기) — g_cloudFarBake 가 켠 뷰만. 구름 · 빛 값이 그대로면 남은 맵을 읽는다. 볼륨 구름 패스가 선택 입력으로 읽는다. -->
 		<RenderGraphPassDesc _name="CloudFarBake"
 		                     _type="CloudFarBake"
 		                     _vertexEntryPoint="VSMain"
@@ -962,7 +962,7 @@
 		<RenderGraphPassDesc _name="PostMaterialAfterTonemap" _after="PostMaterialReplacingTonemap" />
 		<RenderGraphPassDesc _name="Present" _after="PostMaterialAfterTonemap" />
 		<RenderGraphPassDesc _name="Canvas" _after="Present" />
-	</_passList>
+	</_passes>
 	<_renderFeatureRefs>
 		<item>guid:57bd09488b11feda78cbced691b416fe</item>
 		<item>guid:85dda27761602296f8342aa3e0fda17e</item>

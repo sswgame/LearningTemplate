@@ -36,7 +36,7 @@ namespace sw
 
         DeadlineQueue()
             : _keyToSequence{}
-            , _itemList{}
+            , _items{}
             , _lastNow{ UnixMilliseconds::min() }
             , _nextSequence{ 0 }
         {
@@ -62,7 +62,7 @@ namespace sw
         void clear()
         {
             _keyToSequence.clear();
-            _itemList.clear();
+            _items.clear();
         }
 
         /**
@@ -75,12 +75,12 @@ namespace sw
             _lastNow = now;
             for ( size_t count = 0; count < maxCount; )
             {
-                const bool bDue = _itemList.empty() == false && _itemList.front()._deadline <= now;
+                const bool bDue = _items.empty() == false && _items.front()._deadline <= now;
                 if ( bDue == false )
                     return;
-                std::pop_heap( _itemList.begin(), _itemList.end(), &Item::isLater );
-                const Item item = std::move( _itemList.back() );
-                _itemList.pop_back();
+                std::pop_heap( _items.begin(), _items.end(), &Item::isLater );
+                const Item item = std::move( _items.back() );
+                _items.pop_back();
                 if ( isLive( item ) == false )
                     continue; // 그 뒤에 다시 적었거나 지운 열쇠의 옛 줄이다
                 _keyToSequence.erase( item._key );
@@ -123,9 +123,9 @@ namespace sw
         {
             const uint64 sequence = _nextSequence++;
             _keyToSequence[key]   = sequence;
-            _itemList.push_back( Item{ deadline, wait, sequence, key } );
-            std::push_heap( _itemList.begin(), _itemList.end(), &Item::isLater );
-            if ( _itemList.size() > _keyToSequence.size() * 2 + kStaleSlack )
+            _items.push_back( Item{ deadline, wait, sequence, key } );
+            std::push_heap( _items.begin(), _items.end(), &Item::isLater );
+            if ( _items.size() > _keyToSequence.size() * 2 + kStaleSlack )
                 removeStaleItems();
         }
 
@@ -137,25 +137,25 @@ namespace sw
 
         void removeStaleItems()
         {
-            VectorUtil::removeIf( _itemList, [this]( const Item& item )
+            VectorUtil::removeIf( _items, [this]( const Item& item )
             { return isLive( item ) == false; } );
-            std::make_heap( _itemList.begin(), _itemList.end(), &Item::isLater );
+            std::make_heap( _items.begin(), _items.end(), &Item::isLater );
         }
 
         /** @brief 자기 대기보다 멀리 남은 줄을 @p now 에서 그 대기만큼 다시 기다리게 하고 힙을 다시 짓습니다(시계가 되돌아간 드문 호출이라 줄 수에 비례해도 된다). */
         void restartWait( UnixMilliseconds now )
         {
-            for ( Item& item : _itemList )
+            for ( Item& item : _items )
             {
                 if ( item._wait != kNoWait )
                     item._deadline = MathUtil::min( item._deadline, now + item._wait );
             }
-            std::make_heap( _itemList.begin(), _itemList.end(), &Item::isLater );
+            std::make_heap( _items.begin(), _items.end(), &Item::isLater );
         }
 
     private:
         unordered_map<TKey, uint64> _keyToSequence; ///< 열쇠 → 그 열쇠의 산 줄 순번
-        vector<Item>                _itemList;      ///< 기한 순 최소 힙. 옛 줄이 섞여 있다
+        vector<Item>                _items;         ///< 기한 순 최소 힙. 옛 줄이 섞여 있다
         UnixMilliseconds            _lastNow;       ///< 마지막 `takeDue` 의 시각(그 뒤의 `set` 이 더 늦으면 그 시각). 이보다 이른 시각이 오면 시계가 되돌아간 것이다
         uint64                      _nextSequence;
     };

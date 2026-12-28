@@ -58,7 +58,7 @@ namespace
             clip._binding = heroID;
             clip._start   = 0;
             clip._end     = 10;
-            asset._itemList.push_back( clip );
+            asset._items.push_back( clip );
             SequenceKeyTrack track{};
             track._type    = SequenceTrackType::Transform;
             track._binding = heroID;
@@ -111,7 +111,7 @@ namespace
                 item._name  = frame == 0 ? "E0" : ( frame == 5 ? "E5" : "E10" );
                 item._start = frame;
                 item._end   = frame;
-                asset._itemList.push_back( item );
+                asset._items.push_back( item );
             }
             return asset;
         }
@@ -347,7 +347,7 @@ SW_TEST_CASE( SequencePlaybackTest, AnimationSpanNeedsAnAnimator )
     animation._clip    = "none";
     animation._start   = 2;
     animation._end     = 6;
-    asset._itemList.push_back( animation );
+    asset._items.push_back( animation );
 
     vector<SequenceBindingSlot> slots( 1 );
     slots[0]._binding = animation._binding;
@@ -720,7 +720,7 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseCameraCutsComeInReverseOrder )
         cut._name    = binding == cutA ? "A" : "B";
         cut._start   = binding == cutA ? 2 : 6;
         cut._end     = binding == cutA ? 4 : 8;
-        asset._itemList.push_back( cut );
+        asset._items.push_back( cut );
     }
     SequencePlayer player;
     player.setAsset( asset );
@@ -765,7 +765,7 @@ SW_TEST_CASE( SequencePlaybackTest, SpansFollowTheCurrentFrame )
     audio._sound = "Beat";
     audio._start = 2;
     audio._end   = 4;
-    asset._itemList.push_back( audio );
+    asset._items.push_back( audio );
     vector<SequenceBindingSlot>   slots;
     vector<SequenceSpawnedObject> spawnedList;
     SequenceBindingView           view;
@@ -918,8 +918,8 @@ SW_TEST_CASE( SequencePlaybackTest, EasedKeysGiveTheSameValueInReverse )
     track.fitChannelsToType();
     (void)track.setChannelKey( 0, 0.0f, 0.0f );
     (void)track.setChannelKey( 0, 10.0f, 10.0f );
-    track._channelList[0]._keys[0]._interpolation = CurveInterpolation::Eased;
-    track._channelList[0]._keys[0]._easing        = BlendCurve::SmoothStep;
+    track._channels[0]._keys[0]._interpolation = CurveInterpolation::Eased;
+    track._channels[0]._keys[0]._easing        = BlendCurve::SmoothStep;
     asset._tracks.push_back( track );
     pPlayer->setSequence( asset );
     pPlayer->setBinding( heroID, pHero->getHandle() );
@@ -1219,7 +1219,7 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     color._type         = SequenceTrackType::Property;
     color._binding      = lampID;
     color._propertyPath = "PointLightComponent._color";
-    color._channelList.resize( 3 );
+    color._channels.resize( 3 );
     (void)color.setChannelKey( 0, 0.0f, 0.0f );
     (void)color.setChannelKey( 0, 10.0f, 1.0f );
     (void)color.setChannelKey( 2, 0.0f, 0.5f );
@@ -1251,22 +1251,22 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     AnimatedValue value{};
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
     SW_REQUIRE_EQUAL( 4u, value._channelCount );
-    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._channelArray[0] ), 1e-3f );
-    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( value._channelArray[1] ), 1e-4f );
-    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._channelArray[2] ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._channels[0] ), 1e-3f );
+    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( value._channels[1] ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._channels[2] ), 1e-4f );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
-    SW_EXPECT_EQUAL( 0.0, value._channelArray[0] );
+    SW_EXPECT_EQUAL( 0.0, value._channels[0] );
 
     SequenceTimelineUtil::applyFrame( &manager, asset, view, 9, cameraCut );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
-    SW_EXPECT_EQUAL( 1.0, value._channelArray[0] );
+    SW_EXPECT_EQUAL( 1.0, value._channels[0] );
 
     SequenceTimelineUtil::applyRestoreState( &manager, asset, view, restores );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
-    SW_EXPECT_EQUAL( 0.0, value._channelArray[0] );
-    SW_EXPECT_EQUAL( 0.0, value._channelArray[2] );
+    SW_EXPECT_EQUAL( 0.0, value._channels[0] );
+    SW_EXPECT_EQUAL( 0.0, value._channels[2] );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
-    SW_EXPECT_EQUAL( 0.0, value._channelArray[0] );
+    SW_EXPECT_EQUAL( 0.0, value._channels[0] );
 }
 
 /** @brief [SequencePlaybackTest] `TweenTiming` 은 지연 동안 시작하지 않고, 왕복의 둘째 바퀴는 거꾸로이며, 반복 수를 채우면 끝난다 */
@@ -1299,9 +1299,9 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     SW_REQUIRE_NOT_NULL( pTween );
     AnimatedValue value{};
     value._channelCount  = 1;
-    value._channelArray[0] = 2.0;
+    value._channels[0] = 2.0;
     SW_REQUIRE_TRUE( pLight->writeAnimatedValue( "_radius", value ) );
-    value._channelArray[0] = 0.0;
+    value._channels[0] = 0.0;
     (void)pLight->writeAnimatedValue( "_intensity", value ); // 기본값이 0 이면 바뀌지 않는다
 
     vector<TweenDesc>& tweens = test::ReflectedFieldRead::edit<vector<TweenDesc>>( *pTween, "_tweens" );
@@ -1344,7 +1344,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     {
         AnimatedValue current{};
         (void)pLight->readAnimatedValue( pPath, current ); // 못 읽으면 0 이라 부르는 쪽의 비교가 진다
-        return static_cast<float32>( current._channelArray[0] );
+        return static_cast<float32>( current._channels[0] );
     };
 
     step( 0.5f );

@@ -51,7 +51,7 @@ namespace sw
         struct ReadbackMeta
         {
             vector<GPUScene::ScreenEffectBatch> _batches;
-            vector<CullViewSlot>                _viewList; ///< 빠진 수를 센 프레임에 돈 슬롯(세지 않으면 비었다)
+            vector<CullViewSlot>                _views; ///< 빠진 수를 센 프레임에 돈 슬롯(세지 않으면 비었다)
             uint64                              _frameNumber{ 0 };
             uint32                              _candidateInstances{ 0 };
             uint32                              _batchCount{ 0 };

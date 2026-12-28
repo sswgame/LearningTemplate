@@ -12,7 +12,7 @@
 		<RenderPassAttachment _name="BloomColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" _resolutionSpace="Output" />
 		<RenderPassAttachment _name="OutlineColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" _resolutionSpace="Output" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<!-- FXAA 는 원본을 읽는 첫 단계(블룸 패스)에 둔다. 합친 체인(post_chain.hlsl)과 같은 차례(FXAA → 블룸 → 외곽선 → 톤맵)라야 두 판이 같은 그림이다. 블룸 피라미드(BloomUp1)가 BloomBright 를 다 쓴 뒤에 돈다. -->
 		<RenderGraphPassDesc _name="PostBloom" _after="BloomUp1" _type="Bloom" _depthAttachment="" _shaderPath="guid:052843551f53fd4f9483eb403837966e" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _minPostQuality="0">
 			<_inputs>
@@ -48,5 +48,5 @@
 				<item _op="Remove">SW_POST_FXAA=1</item>
 			</_permutations>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

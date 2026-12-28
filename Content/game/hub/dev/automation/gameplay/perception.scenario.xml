@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/gameplay/perception.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.perception" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:789f2064e4b4bbfe74e18e50e467a147"/>
+	<Launch variable="g_firstScene" value="guid:789f2064e4b4bbfe74e18e50e467a147"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 등 뒤 · 같은 팀 -->

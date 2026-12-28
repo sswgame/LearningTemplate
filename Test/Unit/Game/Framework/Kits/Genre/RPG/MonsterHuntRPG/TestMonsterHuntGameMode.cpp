@@ -120,7 +120,7 @@ namespace
                                      "_skillTreeCatalog=\"%#\" _skillTree=\"hunter\" _skillPoints=\"2\" _attackStat=\"attackPower\" _brewRecipe=\"beast_oil\"",
                                      test::ScopedScratchDomain::makeID( "marsh/oils.elementchart.xml" ).str(), test::ScopedScratchDomain::makeID( "marsh/hunter.skilltrees.xml" ).str() );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterHuntGameModeComponent>();
-            return readDirector( _pGameMode, attributes.view(), "<_brewItems><item>fat</item></_brewItems><_mutagenList><item>gland</item></_mutagenList>" );
+            return readDirector( _pGameMode, attributes.view(), "<_brewItems><item>fat</item></_brewItems><_mutagens><item>gland</item></_mutagens>" );
         }
 
         /** @brief 판을 열고 빈 프레임 하나를 돌립니다(첫 프레임은 틱 그룹을 옮기는 일이 든다). */

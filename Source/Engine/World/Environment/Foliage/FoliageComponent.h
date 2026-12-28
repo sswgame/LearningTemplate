@@ -352,7 +352,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<CutArea> _cutAreas{}; ///< 벤 자리들(상태 스냅샷이 싣는다)
         PROPERTY( Transient )
-        vector<Cell> _cellList;
+        vector<Cell> _cells;
         PROPERTY( Transient )
         vector<LayerMaterials> _layerMaterials; ///< 레이어마다 하나다(바람 값을 레이어마다 싣는다).
         PROPERTY( Transient )

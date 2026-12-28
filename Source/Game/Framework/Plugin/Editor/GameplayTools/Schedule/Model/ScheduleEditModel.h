@@ -43,7 +43,7 @@ namespace sw::editor
     struct ScheduleRoutineRow
     {
         string                   _id{};
-        vector<ScheduleBlockRow> _blockList{};
+        vector<ScheduleBlockRow> _blocks{};
         int32                    _element{ 0 }; ///< 칸을 담는 원소(`<Routine>` · `<Event>`)
     };
 

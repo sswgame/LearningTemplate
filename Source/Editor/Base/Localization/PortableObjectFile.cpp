@@ -79,7 +79,7 @@ namespace sw
         /** @brief 읽는 동안의 상태입니다. 지금 항목과 다 읽은 항목들을 가집니다. */
         struct PortableObjectParseState
         {
-            vector<PortableObjectEntry> _entryList;
+            vector<PortableObjectEntry> _entries;
             PortableObjectEntry         _current;
             string                      _language;
             string                      _projectName;
@@ -97,7 +97,7 @@ namespace sw
                 }
                 else if ( _bHasSource )
                 {
-                    _entryList.push_back( std::move( _current ) );
+                    _entries.push_back( std::move( _current ) );
                 }
                 _current         = PortableObjectEntry{};
                 _bHasSource      = false;
@@ -249,7 +249,7 @@ namespace sw
         state.finishEntry();
         _language    = state._language;
         _projectName = state._projectName;
-        _entryList   = std::move( state._entryList );
+        _entries     = std::move( state._entries );
         return {};
     }
 
@@ -260,7 +260,7 @@ namespace sw
         StringBuilder<>::appendFormatTo( text, "\"Language: %#\\n\"\n\"X-Localization-Project: %#\\n\"\n", escapeText( _language ), escapeText( _projectName ) );
         text.append( "\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n" );
         text.append( "\"X-Message-Format: ICU\\n\"\n\"X-Generator: SWEngine LocalizationTools\\n\"\n" );
-        for ( const PortableObjectEntry& entry : _entryList )
+        for ( const PortableObjectEntry& entry : _entries )
         {
             text.push_back( '\n' );
             if ( entry._translatorComment.empty() == false )

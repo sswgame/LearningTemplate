@@ -21,8 +21,8 @@ namespace sw
 
     class IRenderSurface;
 
-    /** @brief `-gv_rhiBackend`: 쓸 RHI 백엔드입니다. 개발 도구(백엔드 교체기 · 시나리오 실행기)도 이 심볼로 읽습니다. */
-    SW_API SW_EXTERN_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend );
+    /** @brief `-g_rhiBackend`: 쓸 RHI 백엔드입니다. 개발 도구(백엔드 교체기 · 시나리오 실행기)도 이 심볼로 읽습니다. */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( RHIBackend, g_rhiBackend );
 
     /**
      * @class RHI
@@ -36,7 +36,7 @@ namespace sw
          * @brief 커맨드라인이 백엔드를 명시했는지, 명시했다면 무엇인지 반환합니다.
          * @details 이 질문은 두 곳에서 필요합니다. `Engine` 은 "명시했는가"를 묻고(안 했으면 설정
          *          기본값으로 덮습니다), `RHI::initialize` 는 "무엇인가"를 묻습니다. 이를 통해 쓸 수 없을 때
-         *          조용히 폴백해도 되는지도 정합니다. 두 곳이 이 함수 하나로 답해야 `-vk` 와 `-gv_rhiBackend` 가
+         *          조용히 폴백해도 되는지도 정합니다. 두 곳이 이 함수 하나로 답해야 `-vk` 와 `-g_rhiBackend` 가
          *          같은 백엔드를 고를 때 같은 결과(쓸 수 없으면 에러)가 납니다.
          * @param commandLine 파싱이 끝난 커맨드라인
          * @param outBackend 명시했을 때만 채워집니다
@@ -83,7 +83,7 @@ namespace sw
          */
         [[nodiscard]] static bool recreateSurfaceForSwap( IRenderSurface* pSurface, RHIBackend previousBackend, RHIBackend nextBackend );
 
-        /** @brief gv_rhiBackend 가 바뀌면 백엔드 교체를 예약합니다. */
+        /** @brief g_rhiBackend 가 바뀌면 백엔드 교체를 예약합니다. */
         void schedulePendingBackendChange( RHIBackend requested );
         /** @brief 대기 중인 백엔드 변경이 있는지 반환합니다. */
         bool hasPendingBackendChange() const { return _bPendingBackendChange == SW_TRUE; }

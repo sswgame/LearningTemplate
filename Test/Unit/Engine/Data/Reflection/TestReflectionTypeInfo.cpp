@@ -142,7 +142,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyCount )
     if ( pInfo == nullptr )
         return;
 
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( pInfo->_propertyList.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( pInfo->_properties.size() ) );
 }
 
 /**
@@ -205,10 +205,10 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
         { "flagged", "bool", 8u, &kMeta },
     };
     const sw::TypeInfo info{ sw::TypeDesc::makePrimitive( "DescTableTest", "DescTableTestModule", 16 ).withProperties( kProperties ) };
-    SW_REQUIRE_EQUAL( size_t{ 2 }, info._propertyList.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, info._properties.size() );
 
-    const sw::PropertyInfo& plain   = info._propertyList[0];
-    const sw::PropertyInfo& flagged = info._propertyList[1];
+    const sw::PropertyInfo& plain   = info._properties[0];
+    const sw::PropertyInfo& flagged = info._properties[1];
     SW_EXPECT_TRUE( plain.matchesName( sw::hashed_string( "oldValue" ) ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "value" ).getHash(), plain.getNameHash() );
     SW_EXPECT_EQUAL( size_t{ 4 }, plain.getOffset() );
@@ -636,7 +636,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
     // 인자 타입의 갈래는 컴파일 때 정해진다 — 원격 호출 · 이벤트 배선이 부를 때마다 이름으로 찾지 않는다.
     static_assert( sw::ReflectTypeOpsOf<int32>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kint32 && sw::ReflectTypeOpsOf<int32>::kOps._bEnum == SW_FALSE );
     static_assert( sw::ReflectTypeOpsOf<sw::ReflectBuiltinType>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kNone && sw::ReflectTypeOpsOf<sw::ReflectBuiltinType>::kOps._bEnum == SW_TRUE );
-    funcInfo._parameterList.push_back( sw::FunctionParameterInfo( "delta", "int32", &sw::ReflectTypeOpsOf<int32>::kOps ) );
+    funcInfo._parameters.push_back( sw::FunctionParameterInfo( "delta", "int32", &sw::ReflectTypeOpsOf<int32>::kOps ) );
     funcInfo._invoker = SW_DELEGATE_LAMBDA( sw::Delegate<sw::TaskValue( void*, const sw::TaskArgs& )>, []( void* pInvokeTarget, const sw::TaskArgs& args ) -> sw::TaskValue
     {
         static_cast<InvokableTestSubject*>( pInvokeTarget )->addScore( args.get<int32>( 0 ) );
@@ -739,15 +739,15 @@ namespace
         static const utf8* const kNames[] = { "_a", "_b", "_c" };
         for ( uint32 index = 0; index < propertyCount; ++index )
         {
-            info._propertyList.push_back( sw::PropertyInfo{ sw::hashed_string( kNames[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
+            info._properties.push_back( sw::PropertyInfo{ sw::hashed_string( kNames[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
         }
-        info._propertyList[0]._metadata.edit()._flags |= sw::PropertyMetadataFlag::kSaveGame;
+        info._properties[0]._metadata.edit()._flags |= sw::PropertyMetadataFlag::kSaveGame;
         return info;
     }
 
     struct alignas( 32 ) Aligned32Sample
     {
-        float32 _valueArray[8];
+        float32 _values[8];
     };
 } // namespace
 
@@ -772,9 +772,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
     const sw::FunctionInfo& method = info._methods[0];
     SW_EXPECT_TRUE( method._hashName == sw::hashed_string( "addScore" ) );
     SW_REQUIRE_EQUAL( 1u, method.getParameterCount() );
-    SW_EXPECT_EQUAL( sw::string( "delta" ), method._parameterList[0]._name );
-    SW_EXPECT_TRUE( method._parameterList[0].hasDefaultValue() );
-    SW_EXPECT_EQUAL( sw::string( "1" ), method._parameterList[0]._defaultArgument );
+    SW_EXPECT_EQUAL( sw::string( "delta" ), method._parameters[0]._name );
+    SW_EXPECT_TRUE( method._parameters[0].hasDefaultValue() );
+    SW_EXPECT_EQUAL( sw::string( "1" ), method._parameters[0]._defaultArgument );
     SW_EXPECT_TRUE( method._pReturnType != nullptr );
     SW_EXPECT_TRUE( method._metadata->hasFlag( sw::FunctionMetadataFlag::kConst ) );
 
@@ -1334,7 +1334,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
     SW_REQUIRE_NOT_NULL( pBase );
 
     const sw::PropertyListView mergedList = pSubject->getProperties();
-    SW_EXPECT_TRUE( mergedList.size() >= pSubject->_propertyList.size() );
+    SW_EXPECT_TRUE( mergedList.size() >= pSubject->_properties.size() );
     uint32 checkedCount = 0;
     for ( const sw::PropertyInfo& prop : mergedList )
     {
@@ -1373,19 +1373,19 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLa
     typeRoot._name               = sw::hashed_string( "MapRoot" );
     typeRoot._fullyQualifiedName = sw::hashed_string( "swtest::MapRoot" );
     typeRoot._moduleName         = sw::hashed_string( "TestHierarchyMap" );
-    typeRoot._propertyList.emplace_back( sw::hashed_string( "_alpha" ), sw::hashed_string( "int32" ), size_t{ 0 } );
-    typeRoot._propertyList.emplace_back( sw::hashed_string( "_beta" ), sw::hashed_string( "int32" ), size_t{ 4 } );
-    typeRoot._propertyList.emplace_back( sw::hashed_string( "_gamma" ), sw::hashed_string( "int32" ), size_t{ 8 } );
-    typeRoot._propertyList.back()._aliases.push_back( sw::hashed_string( "_gammaOld" ) );
+    typeRoot._properties.emplace_back( sw::hashed_string( "_alpha" ), sw::hashed_string( "int32" ), size_t{ 0 } );
+    typeRoot._properties.emplace_back( sw::hashed_string( "_beta" ), sw::hashed_string( "int32" ), size_t{ 4 } );
+    typeRoot._properties.emplace_back( sw::hashed_string( "_gamma" ), sw::hashed_string( "int32" ), size_t{ 8 } );
+    typeRoot._properties.back()._aliases.push_back( sw::hashed_string( "_gammaOld" ) );
 
     sw::TypeInfo typeLeaf;
     typeLeaf._name               = sw::hashed_string( "MapLeaf" );
     typeLeaf._fullyQualifiedName = sw::hashed_string( "swtest::MapLeaf" );
     typeLeaf._parentFullyQualifiedName          = sw::hashed_string( "swtest::MapRoot" );
     typeLeaf._moduleName         = sw::hashed_string( "TestHierarchyMap" );
-    typeLeaf._propertyList.emplace_back( sw::hashed_string( "_delta" ), sw::hashed_string( "int32" ), size_t{ 12 } );
-    typeLeaf._propertyList.emplace_back( sw::hashed_string( "_beta" ), sw::hashed_string( "int32" ), size_t{ 16 } ); // 기반 이름을 다시 적는다
-    typeLeaf._propertyList.emplace_back( sw::hashed_string( "_epsilon" ), sw::hashed_string( "int32" ), size_t{ 20 } );
+    typeLeaf._properties.emplace_back( sw::hashed_string( "_delta" ), sw::hashed_string( "int32" ), size_t{ 12 } );
+    typeLeaf._properties.emplace_back( sw::hashed_string( "_beta" ), sw::hashed_string( "int32" ), size_t{ 16 } ); // 기반 이름을 다시 적는다
+    typeLeaf._properties.emplace_back( sw::hashed_string( "_epsilon" ), sw::hashed_string( "int32" ), size_t{ 20 } );
 
     registry.registerClass( typeRoot );
     SW_EXPECT_LOG( "Reflection.PropertyHidesBase" );
@@ -1430,14 +1430,14 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DerivedPropertySharingBaseAttributeNameIsR
     typeBase._name               = sw::hashed_string( "SharedNameBase" );
     typeBase._fullyQualifiedName = sw::hashed_string( "swtest::SharedNameBase" );
     typeBase._moduleName         = sw::hashed_string( "TestSharedDataName" );
-    typeBase._propertyList.emplace_back( sw::hashed_string( "_bGlide" ), sw::hashed_string( "bool" ), size_t{ 0 } );
+    typeBase._properties.emplace_back( sw::hashed_string( "_bGlide" ), sw::hashed_string( "bool" ), size_t{ 0 } );
 
     sw::TypeInfo typeDerived;
     typeDerived._name                      = sw::hashed_string( "SharedNameDerived" );
     typeDerived._fullyQualifiedName        = sw::hashed_string( "swtest::SharedNameDerived" );
     typeDerived._parentFullyQualifiedName  = sw::hashed_string( "swtest::SharedNameBase" );
     typeDerived._moduleName                = sw::hashed_string( "TestSharedDataName" );
-    typeDerived._propertyList.emplace_back( sw::hashed_string( "_glide" ), sw::hashed_string( "float32" ), size_t{ 4 } );
+    typeDerived._properties.emplace_back( sw::hashed_string( "_glide" ), sw::hashed_string( "float32" ), size_t{ 4 } );
 
     registry.registerClass( typeBase );
     SW_EXPECT_LOG( "Reflection.PropertySharesDataName" );
@@ -1689,7 +1689,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
     sw::vector<sw::string> violations;
     sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&bitFieldCount, &violations]( const sw::TypeInfo& typeInfo )
     {
-        const sw::vector<sw::PropertyInfo>& properties    = typeInfo._propertyList;
+        const sw::vector<sw::PropertyInfo>& properties    = typeInfo._properties;
         const auto                          isPlainProperty = []( const sw::PropertyInfo& property )
         {
             return property._bIsBitField != SW_TRUE && property._pValueAccessor == nullptr;
@@ -1789,12 +1789,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
     type._name               = sw::hashed_string( "RangedAlias" );
     type._fullyQualifiedName = sw::hashed_string( "swtest::RangedAlias" );
     type._moduleName         = sw::hashed_string( "TestRangedAlias" );
-    type._propertyList.push_back( prop );
+    type._properties.push_back( prop );
     registry.registerClass( std::move( type ) );
 
     const sw::TypeInfo* pRegistered = registry.findType( sw::hashed_string( "swtest::RangedAlias" ) );
     SW_REQUIRE_NOT_NULL( pRegistered );
-    SW_EXPECT_TRUE( pRegistered->_propertyList.front().isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( pRegistered->_properties.front().isDeclaredRangeReadable( registry ) );
     registry.unregisterTypesByModule( "TestRangedAlias" );
 }
 
@@ -1856,7 +1856,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, OneSidedRangeOnlyBoundsThatSide )
 
 /**
  * @brief [ReflectionTypeInfoTest] `describeType` · `describeEnum` 은 등록된 그대로(부모 사슬 · 실제 자리 · 범위 · 열거자 값)를 글로 보여 준다
- * @details 등록 내용을 묻는 창구다. `-gv_dumpReflection` 이 이것을 첫 프레임에 찍는다.
+ * @details 등록 내용을 묻는 창구다. `-g_dumpReflection` 이 이것을 첫 프레임에 찍는다.
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DescribeTypeShowsTheRegisteredLayout )
 {
@@ -1923,7 +1923,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
     base._fullyQualifiedName = sw::hashed_string( "swtest::MergeBase" );
     base._moduleName         = sw::hashed_string( "TestMergeBase" );
     base._size               = 8;
-    base._propertyList       = { makeProperty( "_a", 0 ) };
+    base._properties       = { makeProperty( "_a", 0 ) };
 
     sw::TypeInfo derived;
     derived._name               = sw::hashed_string( "MergeDerived" );
@@ -1931,7 +1931,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
     derived._parentFullyQualifiedName          = sw::hashed_string( "swtest::MergeBase" );
     derived._moduleName         = sw::hashed_string( "TestMergeDerived" );
     derived._size               = 12;
-    derived._propertyList       = { makeProperty( "_b", 8 ) };
+    derived._properties       = { makeProperty( "_b", 8 ) };
 
     registry.registerClass( base );
     registry.registerClass( derived );
@@ -1941,7 +1941,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
 
     // 기반이 바뀌어 다시 올라온다(핫 리로드). 파생 모듈은 그대로다 — 파생 쪽 목록 · 배치 해시가 새 기반을 본다.
     const uint32 layoutHashBefore = pDerived->getSchemaLayoutHash();
-    base._propertyList            = { makeProperty( "_a", 0 ), makeProperty( "_c", 4 ) };
+    base._properties            = { makeProperty( "_a", 0 ), makeProperty( "_c", 4 ) };
     registry.registerClass( base );
     SW_EXPECT_EQUAL( 3u, pDerived->getProperties().size() );
     SW_EXPECT_TRUE( layoutHashBefore != pDerived->getSchemaLayoutHash() );
@@ -1963,7 +1963,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeScopeSeparatesOwnFromInherited )
     {
         info._moduleName = sw::hashed_string( "TestTypeScope" );
         info._size       = 8;
-        info._propertyList.push_back( sw::PropertyInfo{ sw::hashed_string( pProperty ), sw::hashed_string( "int32" ), 0u } );
+        info._properties.push_back( sw::PropertyInfo{ sw::hashed_string( pProperty ), sw::hashed_string( "int32" ), 0u } );
         sw::FunctionInfo method;
         method._name     = pMethod;
         method._hashName = sw::hashed_string( pMethod );
@@ -2034,7 +2034,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SchemaLayoutHashFollowsTheAuthoredProp
         info._name               = sw::hashed_string( "SchemaLayoutHashType" );
         info._fullyQualifiedName = sw::hashed_string( "swtest::SchemaLayoutHashType" );
         info._size               = 8;
-        info._propertyList       = { property };
+        info._properties       = { property };
         info.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
         return info.getSchemaLayoutHash();
     };
@@ -2068,7 +2068,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, PropertyHandleGoesStaleWhenItsDeclarin
     base._fullyQualifiedName = sw::hashed_string( "swtest::HandleBase" );
     base._moduleName         = sw::hashed_string( "TestHandleBase" );
     base._size               = 8;
-    base._propertyList       = { makeProperty( "_a", 0 ), makeProperty( "_b", 4 ) };
+    base._properties       = { makeProperty( "_a", 0 ), makeProperty( "_b", 4 ) };
 
     sw::TypeInfo derived;
     derived._name               = sw::hashed_string( "HandleDerived" );
@@ -2076,7 +2076,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, PropertyHandleGoesStaleWhenItsDeclarin
     derived._parentFullyQualifiedName          = sw::hashed_string( "swtest::HandleBase" );
     derived._moduleName         = sw::hashed_string( "TestHandleDerived" );
     derived._size               = 12;
-    derived._propertyList       = { makeProperty( "_c", 8 ) };
+    derived._properties       = { makeProperty( "_c", 8 ) };
 
     registry.registerClass( base );
     registry.registerClass( derived );
@@ -2123,7 +2123,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnrelatedRegistrationKeepsInheritedPro
     base._fullyQualifiedName = sw::hashed_string( "swtest::StableBase" );
     base._moduleName         = sw::hashed_string( "TestStableBase" );
     base._size               = 4;
-    base._propertyList       = {
+    base._properties       = {
         sw::PropertyInfo{ sw::hashed_string( "_a" ), sw::hashed_string( "int32" ), 0 }
     };
     sw::TypeInfo derived;
@@ -2140,7 +2140,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnrelatedRegistrationKeepsInheritedPro
     SW_REQUIRE_NOT_NULL( pDerived );
     const sw::PropertyInfo* pHeld = pDerived->findProperty( sw::hashed_string( "_a" ) );
     SW_REQUIRE_NOT_NULL( pHeld );
-    SW_EXPECT_TRUE( pHeld == &pBase->_propertyList[0] ); // 사본이 아니라 선언한 타입의 원소다
+    SW_EXPECT_TRUE( pHeld == &pBase->_properties[0] ); // 사본이 아니라 선언한 타입의 원소다
 
     sw::TypeInfo other;
     other._name                    = sw::hashed_string( "StableOther" );
@@ -2267,7 +2267,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, FieldNameHashClashIsReported )
     info._fullyQualifiedName = sw::hashed_string( "swtest::FieldClashType" );
     info._moduleName         = sw::hashed_string( "TestFieldNameClash" );
     info._size               = 8;
-    info._propertyList       = {
+    info._properties       = {
         sw::PropertyInfo{sw::hashed_string( kHashTwinA ), sw::hashed_string( "int32" ), 0},
         sw::PropertyInfo{sw::hashed_string( kHashTwinB ), sw::hashed_string( "int32" ), 4},
     };
@@ -2291,23 +2291,23 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RemovedFieldNameReuseIsReported )
     clean._fullyQualifiedName = sw::hashed_string( "swtest::RemovedFieldClean" );
     clean._moduleName         = sw::hashed_string( "TestRemovedField" );
     clean._size               = 4;
-    clean._propertyList       = {
+    clean._properties       = {
         sw::PropertyInfo{ sw::hashed_string( "_current" ), sw::hashed_string( "int32" ), 0 }
     };
-    clean._removedFieldList = { sw::hashed_string( "_gone" ) };
+    clean._removedFields = { sw::hashed_string( "_gone" ) };
     registry.registerClass( clean ); // 겹치지 않으면 조용하다
 
     sw::TypeInfo reused          = clean;
     reused._name                 = sw::hashed_string( "RemovedFieldReused" );
     reused._fullyQualifiedName   = sw::hashed_string( "swtest::RemovedFieldReused" );
-    reused._removedFieldList     = { sw::hashed_string( "_current" ) }; // 같은 철자를 다시 쓴다
+    reused._removedFields     = { sw::hashed_string( "_current" ) }; // 같은 철자를 다시 쓴다
     sw::TypeInfo hashTwin        = clean;
     hashTwin._name               = sw::hashed_string( "RemovedFieldHashTwin" );
     hashTwin._fullyQualifiedName = sw::hashed_string( "swtest::RemovedFieldHashTwin" );
-    hashTwin._propertyList       = {
+    hashTwin._properties       = {
         sw::PropertyInfo{ sw::hashed_string( "fd.key361848" ), sw::hashed_string( "int32" ), 0 }
     };
-    hashTwin._removedFieldList = { sw::hashed_string( "fd.key1029844" ) }; // 해시가 같다
+    hashTwin._removedFields = { sw::hashed_string( "fd.key1029844" ) }; // 해시가 같다
     SW_EXPECT_LOG( "Reflection.FieldNameHashClash" );
     registry.registerClass( reused );
     registry.registerClass( hashTwin );
@@ -2518,14 +2518,14 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringSwapsInANewTypeInfoAndRet
     SW_EXPECT_TRUE( pNew != pOld );
     SW_EXPECT_TRUE( pNew->isAlive() );
     SW_EXPECT_EQUAL( typeID, pNew->_typeID ); // 실행 중 색인은 이어진다
-    SW_EXPECT_EQUAL( size_t( 3 ), pNew->_propertyList.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), pNew->_properties.size() );
     SW_EXPECT_TRUE( pNew->hasDerivedFlags() );
     SW_EXPECT_TRUE( pNew->hasSaveGameProperty() );
     SW_EXPECT_NOT_NULL( pNew->findProperty( sw::hashed_string( "_c" ) ) );
 
     // 옛 판 — 죽었고, 든 포인터로 읽으면 옛 내용이 온전히 보인다.
     SW_EXPECT_FALSE( pOld->isAlive() );
-    SW_EXPECT_EQUAL( size_t( 2 ), pOld->_propertyList.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), pOld->_properties.size() );
     SW_EXPECT_EQUAL( size_t( 2 ), pOld->getProperties().size() );
 }
 
@@ -2556,9 +2556,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeI
     uint32           brokenCount = 0;
     for ( uint32 round = 0; round < 20000; ++round )
     {
-        const bool          bHeldIntact = pHeld->_propertyList.size() == 2 && pHeld->_propertyList[1]._name == sw::hashed_string( "_b" );
+        const bool          bHeldIntact = pHeld->_properties.size() == 2 && pHeld->_properties[1]._name == sw::hashed_string( "_b" );
         const sw::TypeInfo* pCurrent    = registry.findType( fullyQualifiedName );
-        const size_t        count       = pCurrent != nullptr ? pCurrent->_propertyList.size() : 0;
+        const size_t        count       = pCurrent != nullptr ? pCurrent->_properties.size() : 0;
         const bool          bCurrentOK  = pCurrent != nullptr && ( count == 2 || count == 3 ) && pCurrent->hasDerivedFlags() && pCurrent->hasSaveGameProperty();
         brokenCount += bHeldIntact && bCurrentOK ? 0u : 1u;
     }

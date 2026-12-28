@@ -53,7 +53,7 @@ namespace sw
 
         LootTableDef table;
         table._id                   = rank._tableID;
-        table._entryList            = entries;
+        table._entries              = entries;
         const expected<int32> added = _lootCatalog.tryAdd( table );
         if ( added.has_value() == false )
             return added; // 같은 순위 구간을 두 번 적었다. 앞 표를 지킨다

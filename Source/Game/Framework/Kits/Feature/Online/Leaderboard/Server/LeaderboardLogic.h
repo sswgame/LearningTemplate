@@ -85,7 +85,7 @@ namespace sw
     /** @brief 요청 하나의 완료입니다. 바인딩이 `_operation` 으로 메서드의 응답 타입을 고른다. */
     struct LeaderboardCompletion
     {
-        vector<LeaderboardEntry>    _entryList{};
+        vector<LeaderboardEntry>    _entries{};
         vector<LeaderboardStat>     _stats{};
         vector<UnlockedAchievement> _achievements{};
         vector<AchievementProgress> _progressList{};
@@ -286,7 +286,7 @@ namespace sw
 
         struct RankQuery
         {
-            vector<LeaderboardEntry> _entryList{};
+            vector<LeaderboardEntry> _entries{};
             PendingRead              _read{};
             int32                    _outstandingNameCount{ 0 };
         };

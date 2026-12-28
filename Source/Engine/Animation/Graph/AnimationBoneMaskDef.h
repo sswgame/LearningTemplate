@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( ChildElement, ItemElement = "entry", Name = "roots" )
         vector<AnimationBoneMaskEntryParams> _roots{};
         PROPERTY( ChildElement, ItemElement = "entry", Name = "bones" )
-        vector<AnimationBoneMaskEntryParams> _boneList{};
+        vector<AnimationBoneMaskEntryParams> _bones{};
     };
 
     /**
@@ -75,7 +75,7 @@ namespace sw
 
         hashed_string                  _name{};
         string                         _filePath{}; ///< 프리셋 파일에서 읽었으면 그 경로입니다. 그래프를 쓸 때 본문 대신 이 경로를 씁니다.
-        vector<AnimationBoneMaskEntry> _entryList{};
+        vector<AnimationBoneMaskEntry> _entries{};
 
         /** @brief 읽은 칸 @p params 의 항목으로 바꿉니다. 항목이 하나도 없으면 @p context 에 오류를 적고 false 입니다. */
         [[nodiscard]] bool assignEntries( const AnimationBoneMaskRootParams& params, ValidationContext& context );

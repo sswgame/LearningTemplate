@@ -7,7 +7,7 @@
 	2 단계 가림의 뒤 단계도 없다. 뒤 단계가 더한 물체는 단일 샘플 깊이에 없어 반투명이 뚫고 보인다.
 
 	한계: 불투명과 외곽선을 두 번 래스터한다. 컷오프 머티리얼의 구멍 가장자리는 부드러워지지 않는다(알파 투 커버리지 없음). 톤맵 앞의 선형 평균이라 아주 밝은 가장자리에는 계단이 남는다.
-	고르는 법: `-gv_renderPipeline=engine/pipelines/forward/forward_multisample_pipeline.xml`. 시나리오: dev/game/automation/rendering/forward_multisample.
+	고르는 법: `-g_renderPipeline=engine/pipelines/forward/forward_multisample_pipeline.xml`. 시나리오: dev/game/automation/rendering/forward_multisample.
 -->
 <RenderPipelineDesc _base="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc" _name="ForwardMultisamplePipeline">
 	<_unsupportedFeatures>
@@ -31,7 +31,7 @@
 		<RenderPassAttachment _name="TonemapColor" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="PostMaterialLDRColor" _resolutionSpace="Render" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="LateOcclusion" _op="Remove" />
 		<RenderGraphPassDesc _name="ForwardOpaque" _depthAttachment="SceneDepthMultisample">
 			<_outputs>
@@ -132,5 +132,5 @@
 				<item>BloomBright</item>
 			</_inputs>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

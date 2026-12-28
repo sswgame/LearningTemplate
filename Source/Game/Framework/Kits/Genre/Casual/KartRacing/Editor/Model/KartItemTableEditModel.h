@@ -18,13 +18,13 @@ namespace sw::editor
     /** @brief 순위 구간 하나(`<RankTable from to>`)의 원소입니다. 번호는 런타임 표(`KartItemCatalog::getRankTables`)와 같다. */
     struct KartRankTableRow
     {
-        vector<int32> _entryList;    ///< `<Entry>` 원소(문서 순서)
+        vector<int32> _entries;      ///< `<Entry>` 원소(문서 순서)
         int32         _element{ 0 }; ///< `<RankTable>` 원소 번호
     };
 
     /**
      * @class KartItemTableEditModel
-     * @brief 파일 머리말 참고. 줄 번호는 그 구간의 `_entryList` 번호다.
+     * @brief 파일 머리말 참고. 줄 번호는 그 구간의 `_entries` 번호다.
      */
     class KartItemTableEditModel final : public CatalogRuntimeEditModel<KartItemCatalog>
     {

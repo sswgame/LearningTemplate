@@ -48,7 +48,7 @@ namespace sw
             }
             slotArray[slotIndex] = Slot{ range, index };
         }
-        frameSlots._chunkList.push_back( chunk );
+        frameSlots._chunks.push_back( chunk );
         for ( const Slot& slot : slotArray )
         {
             frameSlots._slots.push_back( slot );
@@ -87,7 +87,7 @@ namespace sw
                 {
                     pDevice->releaseBindlessIndex( slot._index );
                 }
-                for ( const RHIBufferHandle chunk : frameSlots._chunkList )
+                for ( const RHIBufferHandle chunk : frameSlots._chunks )
                 {
                     pDevice->releaseHandle( chunk );
                 }
@@ -100,7 +100,7 @@ namespace sw
     {
         for ( FrameSlots& frameSlots : _frameSlots )
         {
-            frameSlots._chunkList.clear();
+            frameSlots._chunks.clear();
             frameSlots._slots.clear();
         }
         _pDevice           = nullptr; // 장치가 사라졌거나 놓았다 — 늘리지 않는다

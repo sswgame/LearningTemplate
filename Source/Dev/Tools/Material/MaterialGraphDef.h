@@ -3,16 +3,16 @@
  * @brief 머티리얼 그래프 저작 데이터(`*.matgraph.xml`)입니다. 노드 · 연결 · 값 · 캔버스 위치만 담고, 노드 종류의 뜻은 등록표(`MaterialGraphNodeRegistry`)가 정합니다.
  * @details 언리얼 Material Editor · 유니티 Shader Graph · Godot Visual Shader 의 저작 형식 자리입니다(비교는 기억에 의존).
  *          - 개발 전용이다. `Dev/` 폴더라 배포 구성은 짓지 않고, 팩도 이 파일을 담지 않는다(`Config/Engine/PackConfig.json`). 런타임은 컴파일이 낸 `.hlsl` · `.gen.material` 만 읽는다.
- *          - 연결의 기준은 받는 노드의 입력 목록이다(`_linkList` — 소리 그래프와 같은 선). 링크 표를 따로 두면 두 표가 어긋난다. 입력 핀 하나는 링크 하나만 받는다.
+ *          - 연결의 기준은 받는 노드의 입력 목록이다(`_links` — 소리 그래프와 같은 선). 링크 표를 따로 두면 두 표가 어긋난다. 입력 핀 하나는 링크 하나만 받는다.
  *          - 변형. 루트의 `_base` 와 열쇠(`_name` · `_pin`)로 부모 그래프의 차이만 적는다(`docs/agents/DataInheritance.md`). 값만 바꾸는 변형은 생성된 머티리얼의 `_base`(언리얼 Material Instance)가 먼저다 — 그래프 변형은 셰이더가 달라지는 경우에 쓴다.
  * @code
  *     <MaterialGraphDef formatVersion="0">
  *         <_nodes>
  *             <MaterialGraphNodeDef _name="Tint" _type="ColorParameter" _position="0,0">
- *                 <_valueList><MaterialGraphValue _name="Parameter" _value="_tint" /></_valueList>
+ *                 <_values><MaterialGraphValue _name="Parameter" _value="_tint" /></_values>
  *             </MaterialGraphNodeDef>
  *             <MaterialGraphNodeDef _name="Out" _type="Output" _position="300,0">
- *                 <_linkList><MaterialGraphLink _pin="BaseColor" _fromNode="Tint" _fromPin="RGB" /></_linkList>
+ *                 <_links><MaterialGraphLink _pin="BaseColor" _fromNode="Tint" _fromPin="RGB" /></_links>
  *             </MaterialGraphNodeDef>
  *         </_nodes>
  *     </MaterialGraphDef>
@@ -77,9 +77,9 @@ namespace sw
         PROPERTY( Tooltip = "Registered node type (MaterialGraphNodeRegistry)" )
         string _type{};
         PROPERTY( Tooltip = "Connected input pins" )
-        vector<MaterialGraphLink> _linkList{};
+        vector<MaterialGraphLink> _links{};
         PROPERTY( Tooltip = "Settings and constants of unconnected pins; values left out keep the type's default" )
-        vector<MaterialGraphValue> _valueList{};
+        vector<MaterialGraphValue> _values{};
         PROPERTY( Tooltip = "Default texture of a texture parameter node" )
         AssetRef<Texture2D> _texture;
         PROPERTY( Tooltip = "Graph of a subgraph or layer node" )

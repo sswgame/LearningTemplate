@@ -159,7 +159,7 @@ namespace sw
 
     void TickRegistry::refreshObject( GameObjectManager& manager, GameObject* pObject )
     {
-        TickItemList& items = pObject->_tickItemList;
+        TickItemList& items = pObject->_tickItems;
         // 지금 버퍼의 위치(칸 · 파도 원소)로 먼저 뺀다 — 버퍼를 다시 지으면 위치를 잃는다.
         removeMembership( pObject );
         items.clear();
@@ -260,7 +260,7 @@ namespace sw
 
     void TickRegistry::addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end )
     {
-        TickItemList& items = pObject->_tickItemList;
+        TickItemList& items = pObject->_tickItems;
         // 모드는 그 오브젝트 그룹 항목의 가장 큰 선언이다 — 오브젝트 안 순서를 한 스레드(Task) · 게임 스레드(Main)가 지키게.
         TickMode objectMode = _bBatchPathEnabled == SW_TRUE ? TickMode::Batch : TickMode::Task;
         for ( uint32 index = begin; index < end && objectMode == TickMode::Batch; ++index )
@@ -457,7 +457,7 @@ namespace sw
 
     void TickRegistry::removeMembership( GameObject* pObject )
     {
-        for ( TickItem& item : pObject->_tickItemList )
+        for ( TickItem& item : pObject->_tickItems )
         {
             if ( item._batchKey != TickItem::kNotInBatch )
                 removeWaveElement( pObject, item );
@@ -505,7 +505,7 @@ namespace sw
         _pStageGraph->unregisterObject( pObject->getObjectID() );
         _prerequisiteCount -= pObject->_tickPrerequisiteCount;
         pObject->_tickPrerequisiteCount = 0;
-        pObject->_tickItemList.clear();
+        pObject->_tickItems.clear();
     }
 
     void TickRegistry::clear()

@@ -202,7 +202,7 @@ namespace sw
                 creature._speciesID  = species._id;
                 creature._habitat    = instance._id;
                 creature._arrivalDay = getDay();
-                creature._abilityUses.assign( species._abilityList.size(), 0 );
+                creature._abilityUses.assign( species._abilities.size(), 0 );
                 _creatures.push_back( creature );
                 _eventBuffer.push( CreatureTownEvent{ species._id, {}, 0, CreatureTownEvent::Type::CreatureArrived, instance._id } );
                 (void)_pReputation->changeValue( CreatureTownInternal::makeFactionID( species._id ), 0 ); // 세력 항목을 만들어 둔다(시작값)
@@ -293,12 +293,12 @@ namespace sw
         const CreatureAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
         if ( pSpecies == nullptr || pAbility == nullptr )
             return CreatureAbilityResult::NotKnown;
-        const optional<size_t> abilitySlot = VectorUtil::findIndex( pSpecies->_abilityList, abilityID );
+        const optional<size_t> abilitySlot = VectorUtil::findIndex( pSpecies->_abilities, abilityID );
         if ( abilitySlot.has_value() == false )
             return CreatureAbilityResult::NotKnown;
         TownCreature& creature = _creatures[static_cast<size_t>( *foundCreature )];
-        if ( creature._abilityUses.size() < pSpecies->_abilityList.size() )
-            creature._abilityUses.resize( pSpecies->_abilityList.size(), 0 );
+        if ( creature._abilityUses.size() < pSpecies->_abilities.size() )
+            creature._abilityUses.resize( pSpecies->_abilities.size(), 0 );
         int32& usedCount = creature._abilityUses[*abilitySlot];
         if ( usedCount >= pAbility->_usesPerDay )
             return CreatureAbilityResult::NoUsesLeft;
@@ -435,7 +435,7 @@ namespace sw
         const bool                bAbilityDataMissing = pCreature == nullptr || pSpecies == nullptr || pAbility == nullptr;
         if ( bAbilityDataMissing )
             return 0;
-        const optional<size_t> slot = VectorUtil::findIndex( pSpecies->_abilityList, abilityID );
+        const optional<size_t> slot = VectorUtil::findIndex( pSpecies->_abilities, abilityID );
         if ( slot.has_value() == false )
             return 0;
         const int32 usedCount = *slot < pCreature->_abilityUses.size() ? pCreature->_abilityUses[*slot] : 0;
@@ -760,11 +760,11 @@ namespace sw
         for ( const TownCreature& creature : _creatures )
         {
             const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( creature._speciesID );
-            if ( creature._abilityUses.size() > pSpecies->_abilityList.size() )
+            if ( creature._abilityUses.size() > pSpecies->_abilities.size() )
                 return false;
             for ( size_t slot = 0; slot < creature._abilityUses.size(); ++slot )
             {
-                const CreatureAbilityDef* pAbility = _pCatalog->findAbility( pSpecies->_abilityList[slot] );
+                const CreatureAbilityDef* pAbility = _pCatalog->findAbility( pSpecies->_abilities[slot] );
                 if ( pAbility != nullptr && creature._abilityUses[slot] > pAbility->_usesPerDay )
                     return false;
             }

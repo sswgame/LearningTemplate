@@ -239,7 +239,7 @@ namespace sw
     private:
         vector<NodeInstance>                                     _nodes;
         vector<InputWire>                                        _inputWires;
-        vector<GimmickParamValue>                                _paramList;
+        vector<GimmickParamValue>                                _params;
         vector<float32>                                          _floatStates;
         vector<int32>                                            _intStates;
         vector<uint32>                                           _orders; ///< 평가 순서. 고리를 끊는 노드가 먼저 온다

@@ -55,7 +55,7 @@ namespace sw::editor
             /** @brief 줄의 칸을 구역의 열 순서로 채웁니다. 합친 값이 없는 칸(뺀 원소)은 적은 값 · 빈 글입니다. */
             static void fillCells( const CatalogChildSection& section, const CatalogXMLElement* pWritten, const XMLNode& flat, const XMLNode& parent, CatalogChildNode& inoutNode )
             {
-                inoutNode._cellList.clear();
+                inoutNode._cells.clear();
                 for ( const string& column : section._columns )
                 {
                     CatalogChildCell cell;
@@ -73,14 +73,14 @@ namespace sw::editor
                         cell._value       = pFlat != nullptr ? string( pFlat ) : string();
                         cell._bInherited  = parent.isValid() && parent.findAttribute( column.c_str() ) != nullptr;
                     }
-                    inoutNode._cellList.push_back( std::move( cell ) );
+                    inoutNode._cells.push_back( std::move( cell ) );
                 }
             }
 
             /** @brief 칸 이름을 모읍니다. 규칙의 칸이 먼저라 원소가 없어도 구역이 선다. */
             static void collectNames( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, vector<string>& outNames )
             {
-                for ( const DataInheritanceSchema& field : schema._fieldList )
+                for ( const DataInheritanceSchema& field : schema._fields )
                 {
                     outNames.push_back( field._name );
                 }
@@ -170,14 +170,14 @@ namespace sw::editor
                     node._bRemoved   = true;
                     fillCells( target, nullptr, row._parent, row._parent, node );
                     // 뺀 원소의 열쇠는 뺀 표시에 적혀 있다.
-                    for ( CatalogChildCell& cell : node._cellList )
+                    for ( CatalogChildCell& cell : node._cells )
                     {
                         if ( cell._bKey )
                             cell._value = row._step._key;
                     }
                     target._nodes.push_back( std::move( node ) );
                 }
-                if ( field._fieldList.empty() )
+                if ( field._fields.empty() )
                     return;
                 for ( const Row& row : rows )
                 {

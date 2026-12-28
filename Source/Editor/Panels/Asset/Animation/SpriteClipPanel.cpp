@@ -332,10 +332,10 @@ namespace sw::editor
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RemoveKey" ) } ) )
             (void)_model.removeSelectedKey(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
-        EditorVirtualList keyList( static_cast<int32>( _model.getKeys().size() ) );
-        while ( keyList.step() )
+        EditorVirtualList keys( static_cast<int32>( _model.getKeys().size() ) );
+        while ( keys.step() )
         {
-            for ( int32 keyIndex = keyList.getBegin(); keyIndex < keyList.getEnd(); ++keyIndex )
+            for ( int32 keyIndex = keys.getBegin(); keyIndex < keys.getEnd(); ++keyIndex )
             {
                 const ScopedEditorID                   idScope( kSpriteKeyRowIDBase + keyIndex );
                 fixed_string<constant::buffer::kMax32> label;

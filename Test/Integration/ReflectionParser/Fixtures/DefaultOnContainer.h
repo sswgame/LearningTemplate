@@ -12,6 +12,6 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY( Default = "1" )
-        vector<int32> _valueList{};
+        vector<int32> _values{};
     };
 } // namespace sw::fixture

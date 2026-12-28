@@ -24,10 +24,10 @@ namespace
     /** @brief 단계마다 그때의 할당 태그를 적는 프레임입니다. */
     struct TagProbeFrame
     {
-        vector<MemoryTag> _tagList;
+        vector<MemoryTag> _tags;
         GameStepFlow      _flow{ GameStepFlow::Continue };
 
-        void         record() { _tagList.push_back( Memory::getCurrentMemoryTag() ); }
+        void         record() { _tags.push_back( Memory::getCurrentMemoryTag() ); }
         GameStepFlow recordAndDecide()
         {
             record();
@@ -80,10 +80,10 @@ SW_TEST_CASE( FrameStepTest, EachStepRunsUnderItsOwnMemoryTag )
         const MemoryTag previousTag = Memory::getCurrentMemoryTag();
         TagProbeFrame   frame;
         SW_EXPECT_TRUE( FrameStep<TagProbeFrame>::run( frame, kSteps ) == GameStepFlow::Continue );
-        SW_REQUIRE_TRUE( frame._tagList.size() == 3 );
-        SW_EXPECT_TRUE( frame._tagList[0] == MemoryTag::Audio );
-        SW_EXPECT_TRUE( frame._tagList[1] == MemoryTag::Scene );
-        SW_EXPECT_TRUE( frame._tagList[2] == MemoryTag::UI );
+        SW_REQUIRE_TRUE( frame._tags.size() == 3 );
+        SW_EXPECT_TRUE( frame._tags[0] == MemoryTag::Audio );
+        SW_EXPECT_TRUE( frame._tags[1] == MemoryTag::Scene );
+        SW_EXPECT_TRUE( frame._tags[2] == MemoryTag::UI );
         SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == previousTag );
     }
 }
@@ -102,7 +102,7 @@ SW_TEST_CASE( FrameStepTest, EndFrameSkipsRemainingSteps )
     TagProbeFrame   frame;
     frame._flow = GameStepFlow::EndFrame;
     SW_EXPECT_TRUE( FrameStep<TagProbeFrame>::run( frame, kSteps ) == GameStepFlow::EndFrame );
-    SW_EXPECT_TRUE( frame._tagList.size() == 1 );
+    SW_EXPECT_TRUE( frame._tags.size() == 1 );
     SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == previousTag );
 }
 

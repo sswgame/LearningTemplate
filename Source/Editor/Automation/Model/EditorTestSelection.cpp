@@ -63,7 +63,7 @@ namespace sw::editor
 
     void EditorTestSelection::rebuildVisible()
     {
-        _groupList.clear();
+        _groups.clear();
         _visiblePattern.clear();
         const EditorListFilter filter{ string_view( _filter ) };
         for ( uint32 index = 0; index < static_cast<uint32>( _cases.size() ); ++index )
@@ -75,19 +75,19 @@ namespace sw::editor
 
             // 뒤에서부터 찾는다 — 스위트는 대개 붙어 있어 바로 맞는다.
             const string_view suite  = TestRunOutputParser::findSuiteName( name );
-            size_t            group  = _groupList.size();
+            size_t            group  = _groups.size();
             bool              bFound = false;
             while ( group > 0 && bFound == false )
             {
                 --group;
-                bFound = string_view( _groupList[group]._name ) == suite;
+                bFound = string_view( _groups[group]._name ) == suite;
             }
             if ( bFound == false )
             {
-                group = _groupList.size();
-                _groupList.push_back( EditorTestGroup{ string( suite ), {} } );
+                group = _groups.size();
+                _groups.push_back( EditorTestGroup{ string( suite ), {} } );
             }
-            _groupList[group]._caseIndices.push_back( index );
+            _groups[group]._caseIndices.push_back( index );
         }
         rebuildSelectedPattern();
     }
@@ -95,7 +95,7 @@ namespace sw::editor
     void EditorTestSelection::rebuildSelectedPattern()
     {
         _selectedPattern.clear();
-        for ( const EditorTestGroup& group : _groupList )
+        for ( const EditorTestGroup& group : _groups )
         {
             for ( const uint32 index : group._caseIndices )
             {

@@ -48,7 +48,7 @@ namespace sw::editor
         {
             _openID = comboID;
             _search.clear();
-            TName::Registry::collectAll( _nameList );
+            TName::Registry::collectAll( _names );
             collectTree();
         }
         (void)EditorWidgets::drawSearchField( "##search", _search );
@@ -58,7 +58,7 @@ namespace sw::editor
             outPicked = TName{};
             bPicked   = true;
         }
-        if ( _nameList.empty() )
+        if ( _names.empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "NoDeclaredNames" ) );
         // 검색 글이 있으면 맞는 전체 이름의 목록이다 — 나무로 거르면 맞는 이름의 조상을 모두 펴야 하고, 목록은 `Ammo.Arrow` 처럼 자리까지 보인다.
         if ( _treeRows.empty() == false && _search.empty() )
@@ -68,9 +68,9 @@ namespace sw::editor
         }
         const EditorListFilter filter{ _search.c_str() };
         _shownIndices.clear();
-        for ( uint32 index = 0; index < static_cast<uint32>( _nameList.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _names.size() ); ++index )
         {
-            if ( filter.matches( _nameList[index].getString() ) )
+            if ( filter.matches( _names[index].getString() ) )
                 _shownIndices.push_back( index );
         }
         EditorVirtualList virtualList( static_cast<int32>( _shownIndices.size() ) ); // 선언 표는 수백 줄이 될 수 있다 — 보이는 줄만 그린다
@@ -78,7 +78,7 @@ namespace sw::editor
         {
             for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
             {
-                const TName& name      = _nameList[_shownIndices[static_cast<size_t>( shownIndex )]];
+                const TName& name      = _names[_shownIndices[static_cast<size_t>( shownIndex )]];
                 const utf8*  pName     = name.getString();
                 const bool   bSelected = current == string_view( pName );
                 if ( EditorWidgets::drawSelectable( { pName, bSelected } ) && bSelected == false )
@@ -98,12 +98,12 @@ namespace sw::editor
         _treeRows.clear();
         if constexpr ( std::is_same_v<TName, TagID> )
         {
-            const uint32                  count = static_cast<uint32>( _nameList.size() );
-            unordered_map<uint64, uint32> indexMap; // 이름 id → `_nameList` 자리
+            const uint32                  count = static_cast<uint32>( _names.size() );
+            unordered_map<uint64, uint32> indexMap; // 이름 id → `_names` 자리
             indexMap.reserve( count );
             for ( uint32 index = 0; index < count; ++index )
             {
-                indexMap.emplace( _nameList[index].getID(), index );
+                indexMap.emplace( _names[index].getID(), index );
             }
             // 뒤에서부터 넣어 자식 목록 · 뿌리 더미가 이름 역순이다 — 더미에서 꺼내면 이름순이 된다.
             vector<vector<uint32>> children( count );
@@ -111,7 +111,7 @@ namespace sw::editor
             vector<uint32>         stacks;
             for ( uint32 index = count; index > 0; --index )
             {
-                const TName parent  = TName::Registry::getParent( _nameList[index - 1] );
+                const TName parent  = TName::Registry::getParent( _names[index - 1] );
                 const auto  itFound = parent.isValid() ? indexMap.find( parent.getID() ) : indexMap.end();
                 if ( itFound == indexMap.end() )
                     stacks.push_back( index - 1 ); // 뿌리(부모가 목록에 없으면 뿌리로 보인다)
@@ -123,9 +123,9 @@ namespace sw::editor
             {
                 const uint32 index = stacks.back();
                 stacks.pop_back();
-                const string_view fullName{ _nameList[index].getString() };
+                const string_view fullName{ _names[index].getString() };
                 const size_t      lastDot = fullName.rfind( '.' );
-                _treeRows.push_back( TreeRow{ _nameList[index], depths[index], lastDot == string_view::npos ? 0u : static_cast<uint32>( lastDot + 1 ),
+                _treeRows.push_back( TreeRow{ _names[index], depths[index], lastDot == string_view::npos ? 0u : static_cast<uint32>( lastDot + 1 ),
                                               children[index].empty() == false } );
                 for ( const uint32 child : children[index] )
                 {

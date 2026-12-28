@@ -227,7 +227,7 @@ namespace sw::editor
                         const auto itEntry = data._entryMap.find( referrerID );
                         if ( itEntry == data._entryMap.end() )
                             continue;
-                        for ( const EditorAssetLink& link : itEntry->second._linkList )
+                        for ( const EditorAssetLink& link : itEntry->second._links )
                         {
                             if ( link._target == key )
                                 visit( referrerID, link );
@@ -302,8 +302,8 @@ namespace sw::editor
                 writer.writeUint64( sidecarStat._sizeBytes );
                 writer.writeUint64( sidecarStat._writeTime );
                 writer.writeString( content._guid.has_value() ? content._guid->toString() : string{} );
-                writer.writeUint32( static_cast<uint32>( content._linkList.size() ) );
-                for ( const EditorAssetLink& link : content._linkList )
+                writer.writeUint32( static_cast<uint32>( content._links.size() ) );
+                for ( const EditorAssetLink& link : content._links )
                 {
                     writer.writeString( link._target );
                     writer.writeUint32( link._line );
@@ -323,7 +323,7 @@ namespace sw::editor
                 const uint64       sidecarTime = reader.readUint64();
                 const string       guidText    = reader.readString();
                 EditorAssetContent content;
-                const bool         bLinks     = reader.readCountedList( content._linkList, kMinLinkBytes, [&reader]( EditorAssetLink& outLink )
+                const bool         bLinks     = reader.readCountedList( content._links, kMinLinkBytes, [&reader]( EditorAssetLink& outLink )
                 {
                     outLink._target   = reader.readString();
                     outLink._line     = reader.readUint32();
@@ -420,7 +420,7 @@ namespace sw::editor
         const auto itEntry = inoutData._entryMap.find( assetID );
         if ( itEntry != inoutData._entryMap.end() )
         {
-            for ( const EditorAssetLink& link : itEntry->second._linkList )
+            for ( const EditorAssetLink& link : itEntry->second._links )
             {
                 const auto itReferrer = inoutData._referrerMap.find( link._target );
                 if ( itReferrer == inoutData._referrerMap.end() )
@@ -450,7 +450,7 @@ namespace sw::editor
     {
         EditorAssetContent content;
         if ( pText != nullptr )
-            extractLinks( *pText, content._linkList, mountedDomains );
+            extractLinks( *pText, content._links, mountedDomains );
         if ( pMetaText != nullptr )
             content._guid = AssetMeta::findGUID( *pMetaText ); // 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다
         return content;
@@ -463,8 +463,8 @@ namespace sw::editor
         EditorAssetEntry& entry = inoutData._entryMap[assetID];
         entry._displayPath      = string( displayPath );
         entry._fileStat         = fileStat;
-        entry._linkList         = std::move( content._linkList );
-        for ( const EditorAssetLink& link : entry._linkList )
+        entry._links            = std::move( content._links );
+        for ( const EditorAssetLink& link : entry._links )
         {
             vector<string>& referrers = inoutData._referrerMap[link._target];
             if ( referrers.empty() || referrers.back() != assetID ) // 이 파일의 줄은 방금 넣은 것이 맨 뒤다 — 같은 대상을 여러 번 적어도 한 번만
@@ -711,7 +711,7 @@ namespace sw::editor
         const auto   itEntry    = _data._entryMap.find( referrerID );
         if ( itEntry == _data._entryMap.end() )
             return;
-        for ( const EditorAssetLink& link : itEntry->second._linkList )
+        for ( const EditorAssetLink& link : itEntry->second._links )
         {
             string targetID = link._target;
             if ( AssetIndex::isReferenceText( targetID ) )

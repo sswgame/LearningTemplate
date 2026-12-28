@@ -197,7 +197,7 @@ namespace sw
         [[nodiscard]] bool spawnEnemy( const SurvivorsRules& rules, const float2& position, bool bElite );
 
         SurvivorsPhase                getPhase() const { return _phase; }
-        const vector<hashed_string>&  getChoices() const { return _choiceList; }
+        const vector<hashed_string>&  getChoices() const { return _choices; }
         const vector<SurvivorsEnemy>& getEnemies() const { return _enemies; }
         const vector<SurvivorsGem>&   getGems() const { return _gems; }
         const float2&                 getPlayerPosition() const { return _playerPosition; }
@@ -285,7 +285,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<SurvivorsWeaponTimer> _weaponTimers{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _choiceList{};
+        vector<hashed_string> _choices{};
         PROPERTY( RuntimeState )
         float2 _playerPosition{};
         PROPERTY( RuntimeState )

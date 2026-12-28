@@ -69,7 +69,7 @@ namespace sw
                 {
                     type._outputs.push_back( hashed_string( pPort ) );
                 }
-                type._paramList.assign( params.begin(), params.end() );
+                type._params.assign( params.begin(), params.end() );
                 type._floatStateCount = floatCount;
                 type._intStateCount   = intCount;
                 type._pInitialize     = pInitialize;
@@ -803,7 +803,7 @@ namespace sw
 
     optional<uint32> GimmickNodeType::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&GimmickParamInfo::_name, uint32>( _paramList, name );
+        return VectorUtil::findIndexBy<&GimmickParamInfo::_name, uint32>( _params, name );
     }
 
     SubsystemInitResult GimmickNodeRegistrySubsystem::initializeSubsystem()
@@ -838,7 +838,7 @@ namespace sw
         // 상태 슬롯 상한은 회로 상태의 스키마 결합형 상한이다. 여기서 막아 두면 만들어진 회로의 상태는 늘 쓸 수 있다.
         const bool bTooManySlots = type._floatStateCount > GimmickNodeState::kMaxSlotCount || type._intStateCount > GimmickNodeState::kMaxSlotCount;
         // 대상 종류 없는 에셋 매개변수는 아무 경로나 받고, 다른 형식에 단 종류는 아무도 보지 않는다.
-        const bool bBadAssetParam = VectorUtil::findIndexIf( type._paramList, []( const GimmickParamInfo& paramInfo )
+        const bool bBadAssetParam = VectorUtil::findIndexIf( type._params, []( const GimmickParamInfo& paramInfo )
         { return ( paramInfo._type == GimmickParamType::Asset ) != ( paramInfo._pAssetType != nullptr ); } )
                                         .has_value();
         const bool bInvalidType   = bTooManyPorts || bTooManySlots || bBadAssetParam || type._pStep == nullptr;

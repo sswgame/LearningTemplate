@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/metroidvania/metroidvania_wander.scenario.xml -unattended
 -->
 <Scenario name="game.metroidvania.metroidvania_wander" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="metroidvania"/>
+	<Launch variable="g_firstMinigame" value="metroidvania"/>
 	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWall="60"/>
 	<WaitUntil watch="Metroidvania.VisitedAreas" equals="1" timeoutFrames="120"/>
 	<Expect watch="Metroidvania.ToolAmmo" equals="3"/>

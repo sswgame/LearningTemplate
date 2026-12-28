@@ -30,12 +30,12 @@ namespace sw::test
         /** @brief 받은 문장 하나입니다. */
         struct Statement
         {
-            vector<SQLValue> _paramList{};
+            vector<SQLValue> _params{};
             string           _sql{};
         };
 
         FakeSQLDriver()
-            : _ruleList{}
+            : _rules{}
             , _statements{}
             , _mutex{}
             , _openCount{ 0 }
@@ -118,10 +118,10 @@ namespace sw::test
             Statement&        statement = _statements.emplace_back();
             statement._sql              = string( sql );
             if ( paramCount > 0 )
-                statement._paramList.assign( pParam, pParam + paramCount );
+                statement._params.assign( pParam, pParam + paramCount );
             if ( pOutRowSet != nullptr )
                 pOutRowSet->clear();
-            for ( Rule& rule : _ruleList )
+            for ( Rule& rule : _rules )
             {
                 if ( rule._useCount == 0 || sql.find( rule._fragment ) == string_view::npos )
                     continue;
@@ -160,7 +160,7 @@ namespace sw::test
         void addRule( string_view fragment, SQLResult result, vector<vector<SQLValue>> rows, int64 affectedRowCount, int32 useCount )
         {
             ScopedLock<mutex> lock{ _mutex };
-            Rule&             rule = *_ruleList.emplace( _ruleList.begin() );
+            Rule&             rule = *_rules.emplace( _rules.begin() );
             rule._fragment         = string( fragment );
             rule._result           = result;
             rule._rows          = std::move( rows );
@@ -169,7 +169,7 @@ namespace sw::test
         }
 
     private:
-        vector<Rule>      _ruleList;
+        vector<Rule>      _rules;
         vector<Statement> _statements;
         mutable mutex     _mutex;
         int32             _openCount;

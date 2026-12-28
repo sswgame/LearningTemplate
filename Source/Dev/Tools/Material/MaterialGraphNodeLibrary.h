@@ -92,10 +92,10 @@ namespace sw
         /** @brief 읽은 선언 @p def 를 올립니다. @p sourceID 는 문제 글과 겹침 판정에 쓰는 파일 id 입니다. */
         [[nodiscard]] bool addTypes( const MaterialGraphNodeLibraryDef& def, string_view sourceID );
         /** @brief 이 소유자가 올린 종류의 수입니다. */
-        [[nodiscard]] size_t getTypeCount() const { return _entryList.size(); }
+        [[nodiscard]] size_t getTypeCount() const { return _entries.size(); }
 
     private:
         struct Entry;
-        vector<unique_ptr<Entry>> _entryList;
+        vector<unique_ptr<Entry>> _entries;
     };
 } // namespace sw

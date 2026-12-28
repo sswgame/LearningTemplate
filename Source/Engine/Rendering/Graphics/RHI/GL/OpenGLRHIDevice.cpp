@@ -219,7 +219,7 @@ namespace sw
         key._colorCount = colorCount > kMaxColorAttachments ? kMaxColorAttachments : colorCount;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            key._colorArray[colorIndex]  = pColor[colorIndex];
+            key._colors[colorIndex]      = pColor[colorIndex];
             key._colorSlices[colorIndex] = pColorSlice != nullptr ? pColorSlice[colorIndex] : uint16{ 0 };
             key._colorMips[colorIndex]   = pColorMip != nullptr ? pColorMip[colorIndex] : uint8{ 0 };
         }
@@ -237,9 +237,9 @@ namespace sw
         uint32                     attachedColors{ 0 };
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            if ( key._colorArray[colorIndex] == nullptr )
+            if ( key._colors[colorIndex] == nullptr )
                 continue;
-            const OpenGLTextureRecord* pRecord                 = resolveTexture( key._colorArray[colorIndex] );
+            const OpenGLTextureRecord* pRecord                 = resolveTexture( key._colors[colorIndex] );
             const bool                 bInvalidColorAttachment = pRecord == nullptr || pRecord->_bDepthStencil != SW_FALSE || key._colorSlices[colorIndex] >= pRecord->_arraySize ||
                                                                  key._colorMips[colorIndex] >= pRecord->_mipLevels;
             if ( bInvalidColorAttachment )

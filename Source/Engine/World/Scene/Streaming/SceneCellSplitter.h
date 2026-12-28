@@ -1,6 +1,6 @@
 /**
  * @file SceneCellSplitter.h
- * @brief 스트리밍하는 씬 문서(`SceneSettings::_bStreaming`)의 씬 오브젝트를 격자 셀로 나눕니다 — 소스 실행(`gv_sceneStreamSourceCells`) · 에디터 미리보기 · 쿠킹(DevTools `SceneCooker`)이 같은 나누기를 쓴다.
+ * @brief 스트리밍하는 씬 문서(`SceneSettings::_bStreaming`)의 씬 오브젝트를 격자 셀로 나눕니다 — 소스 실행(`g_sceneStreamSourceCells`) · 에디터 미리보기 · 쿠킹(DevTools `SceneCooker`)이 같은 나누기를 쓴다.
  * @details 언리얼 World Partition 의 런타임 해시 생성이 에디터 재생과 쿠킹에서 같은 함수인 자리다. 런타임이 소스 씬도 셀로 열어 엔진에 있고, 쿠커는 부르기만 한다.
  */
 #pragma once
@@ -29,7 +29,7 @@ namespace sw
     /** @brief 열린 씬을 쿠커처럼 셀로 나눠 본 결과입니다. id 는 모두 미리 본 씬의 런타임 오브젝트 id 입니다. */
     struct StreamingCellPreview
     {
-        vector<StreamingCellPreviewCell> _cellList;        ///< z, x 오름차순(쿠킹본과 같다)
+        vector<StreamingCellPreviewCell> _cells;           ///< z, x 오름차순(쿠킹본과 같다)
         vector<uint64>                   _alwaysLoadedIDs; ///< 기본 목록(늘 올라 있거나 자리가 없는 씬 오브젝트)
         vector<StreamingCellReference>   _violations;      ///< 셀을 넘는 참조. 비어 있지 않으면 쿠킹이 실패한다. 씬에 없는 쪽(되돌릴 수 없는 파일 id)은 0 이다
 

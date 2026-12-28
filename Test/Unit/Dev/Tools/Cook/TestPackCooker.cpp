@@ -43,12 +43,12 @@ namespace
         config._globalExcludeFolders.push_back( "temp" );
         config._globalExcludePatterns.push_back( "*.psd" );
 
-        PackExcludeRule& topRule = config._ruleList.emplace_back();
+        PackExcludeRule& topRule = config._rules.emplace_back();
         topRule._name            = "editor";
         topRule._excludeFolders.push_back( "editor" );
         topRule._bRecursive = SW_FALSE;
 
-        PackExcludeRule& deepRule = config._ruleList.emplace_back();
+        PackExcludeRule& deepRule = config._rules.emplace_back();
         deepRule._name            = "sources";
         deepRule._excludeFolders.push_back( "source" );
         deepRule._excludePatterns.push_back( "docs/*.md" );

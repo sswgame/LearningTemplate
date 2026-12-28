@@ -114,7 +114,7 @@ namespace sw::editor
         void drawContent() override;
 
     private:
-        deque<OutputLogEntry> _entryList           SW_GUARDED_BY( _entriesMutex );
+        deque<OutputLogEntry> _entries             SW_GUARDED_BY( _entriesMutex );
         ThreadRole                                 _uiThread;                  ///< UI 스레드 역할 — 그리기용 사본 · 행 · 선택은 패널을 그리는 스레드만 만진다(잠금이 아니라 분석용 능력)
         deque<OutputLogEntry> _drawSnapshots       SW_GUARDED_BY( _uiThread ); ///< 꽉 찬 뒤에도 새 줄마다 앞줄을 O(1) 로 뺀다(vector 앞 지우기는 전체를 민다)
         vector<string> _tagCaches                  SW_GUARDED_BY( _uiThread ); ///< 태그 팝업이 보이는 태그 목록. `_snapshotGeneration` 이 바뀐 뒤 팝업을 열 때만 다시 짓는다

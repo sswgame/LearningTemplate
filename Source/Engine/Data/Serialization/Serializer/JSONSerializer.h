@@ -50,7 +50,7 @@ namespace sw
         static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
-         * @brief `PROPERTY( Required )` 칸 가운데 @p object 에 적히지 않은 것을 경로(`_boneList[2]._parentIndex`)로 모읍니다.
+         * @brief `PROPERTY( Required )` 칸 가운데 @p object 에 적히지 않은 것을 경로(`_bones[2]._parentIndex`)로 모읍니다.
          * @details 구조체 칸과 구조체 목록(배열)의 원소 안으로 들어간다. 필수 칸의 초기값은 형식일 뿐이라, 빠진 칸을 초기값으로 읽으면
          *          "적지 않음" 이 조용히 그럴듯한 값(루트 본의 부모 -1 같은)이 된다. @p prefix 는 경로 앞부분이다(최상위는 빈 값).
          */

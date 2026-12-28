@@ -275,14 +275,14 @@ namespace sw::editor
     {
         if ( EditorWidgets::drawSearchField( "##memoryNameFilter", _nameFilter, SW_LOCKEY( "EditorMemory", "FilterHint" ), EditorWidth::columns( MemoryPanelInternal::kSearchColumns ), true, "memory.nameFilter" ) )
             _viewModel.setNameFilter( _nameFilter.c_str() );
-        if ( _viewState._filterOptionList.empty() == false )
+        if ( _viewState._filterOptions.empty() == false )
         {
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kTypeFilterColumns );
             const auto getFilterLabel = [this]( uint32 index )
-            { return _viewState._filterOptionList[index].c_str(); };
+            { return _viewState._filterOptions[index].c_str(); };
             uint32 filterIndex = _viewState._filterIndex;
-            if ( EditorWidgets::comboIndex( "##memoryTypeFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._filterOptionList.size() ), getFilterLabel, filterIndex ) )
+            if ( EditorWidgets::comboIndex( "##memoryTypeFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._filterOptions.size() ), getFilterLabel, filterIndex ) )
                 _viewModel.setFilterIndex( filterIndex );
             EditorAutomationTags::record( "memory.typeFilter" );
         }
@@ -346,7 +346,7 @@ namespace sw::editor
                 const MemoryTableRow& row = _viewState._rows[static_cast<size_t>( rowIndex )];
                 const ScopedEditorID  idScope2( rowIndex );
                 ImGui::TableNextRow();
-                for ( size_t column = 0; column < columnCount && column < row._cellList.size(); ++column )
+                for ( size_t column = 0; column < columnCount && column < row._cells.size(); ++column )
                 {
                     ImGui::TableNextColumn();
                     const bool bNumeric = columnList[column]._bNumeric != SW_FALSE;
@@ -354,17 +354,17 @@ namespace sw::editor
                     {
                         // 줄 고르기 — 첫 칸의 고르기 칸이 줄 전체에 걸친다(고른 줄만 강조색).
                         const bool bSelected = row._assetPath.empty() == false && row._assetPath == _selectedAssetPath;
-                        if ( EditorWidgets::drawSelectable( { row._cellList[column].c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && row._assetPath.empty() == false )
+                        if ( EditorWidgets::drawSelectable( { row._cells[column].c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && row._assetPath.empty() == false )
                             _selectedAssetPath = row._assetPath;
                         continue;
                     }
                     const bool bDiffValue = bCompareMode && column + MemoryPanelInternal::kDiffTailColumns >= columnCount; // Delta · Status 칸
                     if ( bDiffValue )
-                        MemoryPanelInternal::drawStatusText( row._cellList[column], row._status, bNumeric );
+                        MemoryPanelInternal::drawStatusText( row._cells[column], row._status, bNumeric );
                     else if ( bNumeric )
-                        MemoryPanelInternal::drawTextRightAligned( row._cellList[column] );
+                        MemoryPanelInternal::drawTextRightAligned( row._cells[column] );
                     else
-                        ImGui::TextUnformatted( row._cellList[column].c_str() );
+                        ImGui::TextUnformatted( row._cells[column].c_str() );
                 }
             }
         }

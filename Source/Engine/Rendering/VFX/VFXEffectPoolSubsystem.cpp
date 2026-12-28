@@ -68,32 +68,32 @@ namespace sw
     uint32 VFXEffectPoolSubsystem::getPoolSize( const hashed_string& effectPath ) const
     {
         const auto found = _poolMap.find( effectPath );
-        return found != _poolMap.end() ? static_cast<uint32>( found->second._effectList.size() ) : 0;
+        return found != _poolMap.end() ? static_cast<uint32>( found->second._effects.size() ) : 0;
     }
 
     VFXComponent* VFXEffectPoolSubsystem::acquireEffect( EffectPool& pool, const hashed_string& effectPath, uint32 poolLimit )
     {
-        for ( const TComponentHandle<VFXComponent>& handle : pool._effectList )
+        for ( const TComponentHandle<VFXComponent>& handle : pool._effects )
         {
             VFXComponent* pEffect = _pManager->resolveComponent( handle );
             if ( pEffect != nullptr && pEffect->isPlaying() == false )
                 return pEffect;
         }
-        if ( pool._effectList.size() < poolLimit )
+        if ( pool._effects.size() < poolLimit )
         {
             VFXComponent* pEffect = createEffect( effectPath );
             if ( pEffect != nullptr )
-                pool._effectList.push_back( TComponentHandle<VFXComponent>{ pEffect } );
+                pool._effects.push_back( TComponentHandle<VFXComponent>{ pEffect } );
             return pEffect;
         }
         // 모두 재생 중이고 상한이다 — 가장 오래 전에 튼 칸을 새 자리에서 다시 튼다.
-        const uint32  slot    = pool._nextSlot % static_cast<uint32>( pool._effectList.size() );
-        VFXComponent* pEffect = _pManager->resolveComponent( pool._effectList[slot] );
+        const uint32  slot    = pool._nextSlot % static_cast<uint32>( pool._effects.size() );
+        VFXComponent* pEffect = _pManager->resolveComponent( pool._effects[slot] );
         pool._nextSlot        = slot + 1;
         if ( pEffect == nullptr )
         {
-            pEffect                = createEffect( effectPath ); // 누가 지운 칸 — 그 자리에 다시 만든다
-            pool._effectList[slot] = TComponentHandle<VFXComponent>{ pEffect };
+            pEffect             = createEffect( effectPath ); // 누가 지운 칸 — 그 자리에 다시 만든다
+            pool._effects[slot] = TComponentHandle<VFXComponent>{ pEffect };
         }
         return pEffect;
     }

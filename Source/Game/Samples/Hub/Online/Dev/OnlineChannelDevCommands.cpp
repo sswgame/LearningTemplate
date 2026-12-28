@@ -88,7 +88,7 @@ namespace sw
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
-                outValue = static_cast<float64>( pSession->get<ServerDirectoryClient>().getChannelList()._channelList.size() );
+                outValue = static_cast<float64>( pSession->get<ServerDirectoryClient>().getChannelList()._channels.size() );
                 return true;
             }
 
@@ -112,7 +112,7 @@ namespace sw
                     return false;
                 const ServerDirectoryClient& client = pSession->get<ServerDirectoryClient>();
                 outValue                            = 0.0;
-                for ( const ChannelEntry& entry : client.getChannelList()._channelList )
+                for ( const ChannelEntry& entry : client.getChannelList()._channels )
                 {
                     if ( entry._number == client.getChannelNumber() )
                         outValue = static_cast<float64>( entry.*pField );

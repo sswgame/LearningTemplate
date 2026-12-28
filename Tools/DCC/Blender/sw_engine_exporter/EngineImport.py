@@ -40,13 +40,13 @@ def makeImportCommand(appPath: str) -> tuple[list[str], str]:
 
 def startImport(appPath: str) -> subprocess.Popen:
     """임포트를 띄웁니다(기다리지 않는다 — Blender UI 를 막지 않는다). 끝은 `pollImport` 로 본다."""
-    listArgument, workingFolder = makeImportCommand(appPath)
-    return subprocess.Popen(listArgument, cwd=workingFolder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    argumentList, workingFolder = makeImportCommand(appPath)
+    return subprocess.Popen(argumentList, cwd=workingFolder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace")
 
 
 def summarizeImportOutput(output: str) -> tuple[bool, list[str]]:
     """App 출력에서 (오류가 없었나, 알릴 줄들) 을 고릅니다 — `[Error]` 줄과 임포트 요약 줄(`Model import: …`)."""
-    listLine = [line.strip() for line in output.splitlines() if "[Error]" in line or "Model import" in line or "Model check" in line]
-    bClean = not any("[Error]" in line for line in listLine)
-    return bClean, listLine
+    lineList = [line.strip() for line in output.splitlines() if "[Error]" in line or "Model import" in line or "Model check" in line]
+    bClean = not any("[Error]" in line for line in lineList)
+    return bClean, lineList

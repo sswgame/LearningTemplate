@@ -55,7 +55,7 @@ namespace sw::editor
 
     void AnimationGraphEditModel::addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationStateTransition& link )
     {
-        inoutGraph._linkList.push_back( link );
+        inoutGraph._links.push_back( link );
         recorder.notifyEdited( "Link Animation Graph Nodes" );
     }
 
@@ -137,7 +137,7 @@ namespace sw::editor
         {
             static AnimationParameterEntry* findEntry( AnimationGraphAsset& inoutGraph, const hashed_string& name )
             {
-                return VectorUtil::findBy<&AnimationParameterEntry::_name>( inoutGraph._parameterList, name );
+                return VectorUtil::findBy<&AnimationParameterEntry::_name>( inoutGraph._parameters, name );
             }
 
             /** @brief "New<종류>" 에서 시작해 선언에 없을 때까지 번호를 붙인 이름입니다. */
@@ -220,7 +220,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "AnimationGraphParameters.RemoveRefusedByUses", "Parameter '%#' is used by %# field(s) - pick another parameter there before removing it", name.c_str(), useCount );
             return;
         }
-        if ( VectorUtil::removeIf( inoutGraph._parameterList, [&name]( const AnimationParameterEntry& entry )
+        if ( VectorUtil::removeIf( inoutGraph._parameters, [&name]( const AnimationParameterEntry& entry )
         { return entry._name == name; } ) > 0 )
             recorder.notifyEdited( "Remove Animation Parameter" );
     }
@@ -263,7 +263,7 @@ namespace sw::editor
         const AnimationParameterEntry* pCurrent = inoutGraph.findParameter( inoutName );
         if ( pCurrent != nullptr && accepts( *pCurrent ) )
             return;
-        for ( const AnimationParameterEntry& entry : inoutGraph._parameterList )
+        for ( const AnimationParameterEntry& entry : inoutGraph._parameters )
         {
             if ( accepts( entry ) )
             {

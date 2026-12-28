@@ -7,13 +7,13 @@
 namespace sw
 {
     VoxelBlueprint::VoxelBlueprint()
-        : _cellList{}
+        : _cells{}
     {
     }
 
     uint32 VoxelBlueprint::capture( const VoxelWorld& world, const VoxelCoord& anchor, int32 radius, int32 height )
     {
-        _cellList.clear();
+        _cells.clear();
         // 아래에서 위로 담아 붙여넣을 때 모래 같은 떨어지는 블록이 받침 뒤에 놓인다.
         for ( int32 offsetY = 0; offsetY < height; ++offsetY )
         {
@@ -24,10 +24,10 @@ namespace sw
                     const VoxelCoord      offset{ offsetX, offsetY, offsetZ };
                     const VoxelBlockIndex block = world.getBlock( anchor + offset );
                     if ( block != kVoxelAirBlock )
-                        _cellList.push_back( VoxelBlueprintCell{ offset, block } );
+                        _cells.push_back( VoxelBlueprintCell{ offset, block } );
                 }
             }
         }
-        return static_cast<uint32>( _cellList.size() );
+        return static_cast<uint32>( _cells.size() );
     }
 } // namespace sw

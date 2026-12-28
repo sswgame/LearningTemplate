@@ -32,7 +32,7 @@ namespace
     struct EconomyTestReply
     {
         vector<LedgerBalance> _balances{};
-        vector<LedgerItem>    _itemList{};
+        vector<LedgerItem>    _items{};
         float32               _maxWearPerReport{ 0.0f };
         EconomyResult         _result{ EconomyResult::Ok };
         uint16                _wearErrorCode{ OnlineError::kOk }; ///< kOk 가 아니면 마모 보고가 이 공통 오류로 끝난다
@@ -87,7 +87,7 @@ namespace
             }
             EconomyWorkshopReply reply;
             reply._result = _reply._result;
-            for ( LedgerItem& item : _reply._itemList )
+            for ( LedgerItem& item : _reply._items )
             {
                 const bool bWorn = item._assetID == request._assetID && reply._result == EconomyResult::Ok;
                 if ( bWorn == false )
@@ -105,7 +105,7 @@ namespace
             {
                 EconomyWalletReply reply;
                 reply._balances      = _reply._balances;
-                reply._itemList         = _reply._itemList;
+                reply._items         = _reply._items;
                 reply._maxWearPerReport = _reply._maxWearPerReport;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
@@ -225,7 +225,7 @@ namespace
     {
         EconomyClientFixture        _client{};
         FakeBillingBridge           _bridge{};
-        vector<StorePurchaseReport> _reportList{};
+        vector<StorePurchaseReport> _reports{};
         OfferCatalog                _offers{};
         StorePurchaseFlow           _flow;
 
@@ -236,7 +236,7 @@ namespace
                 R"(<OfferCatalog><Offer id="gem100" payAmount="1200"><Product store="google" id="gem100"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
         }
 
-        void onReport( const StorePurchaseReport& report ) { _reportList.push_back( report ); }
+        void onReport( const StorePurchaseReport& report ) { _reports.push_back( report ); }
 
         void poll()
         {
@@ -262,7 +262,7 @@ namespace
             core._state._durability = 40.0f;
             EconomyTestReply& reply = _client._service._reply;
             reply._balances.push_back( LedgerBalance{ core._assetID, 1 } );
-            reply._itemList.push_back( core );
+            reply._items.push_back( core );
             reply._maxWearPerReport = 10.0f;
             (void)_client._economy.call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
             _client.poll();
@@ -614,9 +614,9 @@ SW_TEST_CASE( StorePurchaseFlowTest, PurchasedIsRedeemedThenFinished )
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._client._service._redeems.size() );
     SW_EXPECT_EQUAL( string( "google" ), fixture._client._service._redeems[0]._storeName );
     SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), fixture._client._service._redeems[0]._payload );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reportList.size() );
-    SW_EXPECT_TRUE( fixture._reportList[0]._result == EconomyResult::Ok );
-    SW_EXPECT_TRUE( fixture._reportList[0]._bRetryable == SW_FALSE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reports.size() );
+    SW_EXPECT_TRUE( fixture._reports[0]._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture._reports[0]._bRetryable == SW_FALSE );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._bridge._finishedList.size() );
     SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), fixture._bridge._finishedList[0] );
 }
@@ -628,19 +628,19 @@ SW_TEST_CASE( StorePurchaseFlowTest, PendingRedeemRetriesWithTheSameKey )
     fixture._client._service._reply._result = EconomyResult::ReceiptPending;
     fixture._bridge.pushPurchased( "gem100|TOKEN" );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reportList.size() );
-    SW_EXPECT_TRUE( fixture._reportList[0]._bRetryable == SW_TRUE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reports.size() );
+    SW_EXPECT_TRUE( fixture._reports[0]._bRetryable == SW_TRUE );
     SW_EXPECT_TRUE( fixture._bridge._finishedList.empty() );
 
     fixture._client._service._reply._result = EconomyResult::Ok;
-    const StorePurchaseReport pending   = fixture._reportList[0];
+    const StorePurchaseReport pending   = fixture._reports[0];
     fixture._flow.retryRedeem( pending );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), fixture._client._service._keys.size() );
     SW_EXPECT_TRUE( fixture._client._service._keys[0] == fixture._client._service._keys[1] );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._bridge._finishedList.size() );
 
-    fixture._flow.retryRedeem( fixture._reportList[1] ); // 끝난 결과는 다시 내지 않는다
+    fixture._flow.retryRedeem( fixture._reports[1] ); // 끝난 결과는 다시 내지 않는다
     fixture.poll();
     SW_EXPECT_EQUAL( size_t( 2 ), fixture._client._service._keys.size() );
 }
@@ -656,8 +656,8 @@ SW_TEST_CASE( StorePurchaseFlowTest, RefusedPurchaseStaysOpen )
         fixture._bridge.pushPurchased( "gem100|TOKEN" );
         fixture.poll();
         SW_EXPECT_TRUE( fixture._bridge._finishedList.empty() );
-        SW_EXPECT_TRUE( fixture._reportList.back()._result == result );
-        SW_EXPECT_TRUE( fixture._reportList.back()._bRetryable == SW_FALSE );
+        SW_EXPECT_TRUE( fixture._reports.back()._result == result );
+        SW_EXPECT_TRUE( fixture._reports.back()._bRetryable == SW_FALSE );
     }
     fixture._client._service._reply._result = EconomyResult::ReceiptRefunded;
     fixture._bridge.pushPurchased( "gem100|TOKEN" );
@@ -675,9 +675,9 @@ SW_TEST_CASE( StorePurchaseFlowTest, AlreadyRedeemedPurchaseIsFinished )
     fixture._client._service._reply._result = EconomyResult::AlreadyRedeemed;
     fixture._bridge.pushPurchased( "gem100|TOKEN" );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reportList.size() );
-    SW_EXPECT_TRUE( fixture._reportList[0]._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_TRUE( fixture._reportList[0]._bRetryable == SW_FALSE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reports.size() );
+    SW_EXPECT_TRUE( fixture._reports[0]._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( fixture._reports[0]._bRetryable == SW_FALSE );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._bridge._finishedList.size() );
     SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), fixture._bridge._finishedList[0] );
 }
@@ -694,10 +694,10 @@ SW_TEST_CASE( StorePurchaseFlowTest, UnpaidResultsNeverReachTheServer )
     }
     fixture.poll();
     SW_EXPECT_TRUE( fixture._client._service._methods.empty() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._reportList.size() );
-    SW_EXPECT_TRUE( fixture._reportList[0]._billing == StoreBillingStatus::Cancelled );
-    SW_EXPECT_EQUAL( string( "text" ), fixture._reportList[1]._failureText );
-    SW_EXPECT_TRUE( fixture._reportList[2]._billing == StoreBillingStatus::Pending );
+    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._reports.size() );
+    SW_EXPECT_TRUE( fixture._reports[0]._billing == StoreBillingStatus::Cancelled );
+    SW_EXPECT_EQUAL( string( "text" ), fixture._reports[1]._failureText );
+    SW_EXPECT_TRUE( fixture._reports[2]._billing == StoreBillingStatus::Pending );
     SW_EXPECT_TRUE( fixture._bridge._finishedList.empty() );
 }
 

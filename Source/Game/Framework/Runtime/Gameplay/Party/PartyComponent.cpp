@@ -61,10 +61,10 @@ namespace sw
     {
         Component::onBeginPlay();
         const ConditionNameResolver names = GameFlags::makeNameResolver();
-        _ruleList.clear();
+        _rules.clear();
         for ( const PartyMemberDef& def : _definitions )
         {
-            CompiledRule& rule     = _ruleList.emplace_back();
+            CompiledRule& rule     = _rules.emplace_back();
             const bool    bRecruit = ConditionExpr::compile( def._recruitWhen, def._id.view(), rule._recruitCondition, names );
             const bool    bLeave   = ConditionExpr::compile( def._leaveWhen, def._id.view(), rule._leaveCondition, names );
             const bool    bCoop    = ConditionExpr::compile( def._coopWhen, def._id.view(), rule._coopCondition, names );
@@ -81,7 +81,7 @@ namespace sw
     const PartyComponent::CompiledRule* PartyComponent::findRule( const hashed_string& id ) const
     {
         const PartyMemberDef* const pDef = findDefinition( id );
-        return pDef != nullptr ? VectorUtil::findAt( _ruleList, static_cast<int32>( pDef - _definitions.data() ) ) : nullptr;
+        return pDef != nullptr ? VectorUtil::findAt( _rules, static_cast<int32>( pDef - _definitions.data() ) ) : nullptr;
     }
 
     void PartyComponent::onTick( TickContext& context )

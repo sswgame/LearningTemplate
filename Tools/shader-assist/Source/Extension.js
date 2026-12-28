@@ -15,7 +15,7 @@ const vscode = require('vscode');
 const { AssetIndex } = require('vscode-shared/Source/AssetIndex');
 const { kIdentityTablePath, kLayoutTablePath } = require('vscode-shared/Source/ContentLayout');
 
-const { kArrSourceFolder } = require('./MacroSource');
+const { kSourceFolders } = require('./MacroSource');
 const { NameType } = require('./MaterialDefine');
 const { kOutsideTitle, MaterialReport } = require('./MaterialReport');
 const { kMessageHeaderSpec, makeMessageSnippets } = require('./MessageSnippet');
@@ -74,27 +74,27 @@ class ShaderProject {
         this._materialReport = new CachedLoad(async () => MaterialReport.open(this.root, (await this._index.get()).contentFolder));
         /** @brief 아직 시작하지 않은 서버 설정 쓰기입니다(`ShaderAssistController::updateServerConfig`). 없으면 null 입니다. */
         this.pendingServerConfig = null;
-        const watch = (glob, listCache) => {
+        const watch = (glob, caches) => {
             const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, glob));
             for (const event of [watcher.onDidCreate, watcher.onDidChange, watcher.onDidDelete])
-                event(() => listCache.forEach((cache) => cache.reset()));
+                event(() => caches.forEach((cache) => cache.reset()));
             return watcher;
         };
-        const listWatcher = [
+        const watchers = [
             watch(`{${kLayoutTablePath},${kEngineConstantsPath}}`, [this._index, this._materialReport]),
             watch('**/*.{hlsl,hlsli}', [this._index]),
-            ...[kIdentityTablePath, '**/*.{material,meta,xml}', ...kArrSourceFolder.map((sourceFolder) => `${sourceFolder}/**/*.{h,cpp,inl}`)].map((glob) => watch(glob, [this._materialReport])),
+            ...[kIdentityTablePath, '**/*.{material,meta,xml}', ...kSourceFolders.map((sourceFolder) => `${sourceFolder}/**/*.{h,cpp,inl}`)].map((glob) => watch(glob, [this._materialReport])),
         ];
         // 저장하지 않고 닫으면 덮은 글을 버리고 디스크의 글로 돌아간다.
         const closeSubscription = vscode.workspace.onDidCloseTextDocument((document) => {
             if (vscode.languages.match(kDocumentSelector, document) > 0)
                 this._index.reset();
         });
-        this._listSubscription = [...listWatcher, closeSubscription];
+        this._subscriptionList = [...watchers, closeSubscription];
     }
 
     async dispose() {
-        this._listSubscription.forEach((subscription) => subscription.dispose());
+        this._subscriptionList.forEach((subscription) => subscription.dispose());
         await this.checker.dispose();
     }
 
@@ -129,7 +129,7 @@ class ShaderProject {
 class ShaderAssistController {
     constructor() {
         /** @brief 작업 폴더 URI → `ShaderProject` 입니다. */
-        this._mapProject = new Map();
+        this._projectMap = new Map();
         this._output = vscode.window.createOutputChannel('Shader Assist');
         this._diagnostics = vscode.languages.createDiagnosticCollection('shader-assist');
         this._status = vscode.window.createStatusBarItem('shaderAssist.status', vscode.StatusBarAlignment.Left);
@@ -141,9 +141,9 @@ class ShaderAssistController {
     }
 
     async dispose() {
-        const listProject = Array.from(this._mapProject.values());
-        this._mapProject.clear();
-        await Promise.all(listProject.map((project) => project.dispose()));
+        const projects = Array.from(this._projectMap.values());
+        this._projectMap.clear();
+        await Promise.all(projects.map((project) => project.dispose()));
         this._diagnostics.dispose();
         this._status.dispose();
         this._output.dispose();
@@ -164,23 +164,23 @@ class ShaderAssistController {
         if (folder === undefined || !fs.existsSync(path.join(folder.uri.fsPath, kLayoutTablePath)))
             return null;
         const key = folder.uri.toString();
-        if (!this._mapProject.has(key)) {
+        if (!this._projectMap.has(key)) {
             const project = new ShaderProject(folder, (checked, state) => this._handleCheck(checked, state));
-            this._mapProject.set(key, project);
+            this._projectMap.set(key, project);
             // 서버 확장이 있는데 덮어쓰기 파일이 아직 없으면(새 클론 · 새 워크트리) 한 번 쓴다. 그 뒤로는 명령으로 다시 쓴다.
             const overridePath = project.getServerOverridePath();
             if (vscode.extensions.getExtension(kServerExtensionId) !== undefined && overridePath !== null && !fs.existsSync(overridePath))
                 void this.updateServerConfig(project);
         }
-        return this._mapProject.get(key);
+        return this._projectMap.get(key);
     }
 
     /** @brief @p folder(URI 글)의 저장소, 주지 않으면 활성 편집기나 열린 작업 폴더의 저장소입니다. 없으면 알리고 null 입니다. */
     _findOpenProject(folder) {
         const activeEditor = vscode.window.activeTextEditor;
-        const listUri = folder !== undefined ? [vscode.Uri.parse(folder)]
+        const uris = folder !== undefined ? [vscode.Uri.parse(folder)]
             : [...(activeEditor === undefined ? [] : [activeEditor.document.uri]), ...(vscode.workspace.workspaceFolders || []).map((workspaceFolder) => workspaceFolder.uri)];
-        const project = listUri.map((uri) => this.getProject(uri)).find((candidate) => candidate !== null);
+        const project = uris.map((uri) => this.getProject(uri)).find((candidate) => candidate !== null);
         if (project === undefined)
             void vscode.window.showWarningMessage(`Shader Assist: no open folder has ${kLayoutTablePath}`);
         return project || null;
@@ -216,10 +216,10 @@ class ShaderAssistController {
             const variantPath = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Writing the shader server config' }, async () => {
                 const [plan, index, assetIndex] = await Promise.all([readCompilePlan(project.root), project.getIndex(), AssetIndex.open(project.root)]);
                 const config = makeServerConfig(plan, path.join(project.root, index.contentFolder), makeSourceMap(project.root, index.getFiles(), assetIndex.layout));
-                const variantCount = config.listVariantFile.reduce((count, { variants }) => count + variants.length, 0);
-                this._output.appendLine(`Shader server config: ${config.format}, ${config.listVariantFile.length} shaders, ${variantCount} variants -> ${overridePath}`);
-                if (config.listMissing.length > 0)
-                    this._output.appendLine(`Not on disk, so without variants: ${config.listMissing.join(', ')}`);
+                const variantCount = config.variantFiles.reduce((count, { variants }) => count + variants.length, 0);
+                this._output.appendLine(`Shader server config: ${config.format}, ${config.variantFiles.length} shaders, ${variantCount} variants -> ${overridePath}`);
+                if (config.missingList.length > 0)
+                    this._output.appendLine(`Not on disk, so without variants: ${config.missingList.join(', ')}`);
                 return writeServerConfig(overridePath, config);
             });
             const server = vscode.extensions.getExtension(kServerExtensionId);
@@ -237,8 +237,8 @@ class ShaderAssistController {
     }
 
     async dropFolder(folder) {
-        const project = this._mapProject.get(folder.uri.toString());
-        this._mapProject.delete(folder.uri.toString());
+        const project = this._projectMap.get(folder.uri.toString());
+        this._projectMap.delete(folder.uri.toString());
         if (project !== undefined)
             await project.dispose();
         this._publishDiagnostics();
@@ -254,7 +254,7 @@ class ShaderAssistController {
 
     /**
      * @brief 커서 자리의 include 나 이름을 풉니다. 풀 것이 없으면 null 입니다.
-     * @return `{ project, index, range, listSymbol, includePath, spec }` — include 줄이면 `listSymbol` 이 비고 `spec` 이 그 글입니다(파일이 없으면 `includePath` 가 null).
+     * @return `{ project, index, range, symbols, includePath, spec }` — include 줄이면 `symbols` 이 비고 `spec` 이 그 글입니다(파일이 없으면 `includePath` 가 null).
      */
     async resolveAt(document, position) {
         const project = this.getProject(document.uri);
@@ -263,45 +263,45 @@ class ShaderAssistController {
         const index = await project.getIndex();
         const filePath = index.toRelativePath(document.uri.fsPath);
         const file = index.getFile(filePath);
-        const include = file === undefined ? undefined : file.listInclude.find(({ line, start, end }) => line === position.line && start <= position.character && position.character <= end);
+        const include = file === undefined ? undefined : file.includeList.find(({ line, start, end }) => line === position.line && start <= position.character && position.character <= end);
         if (include !== undefined)
-            return { project, index, range: new vscode.Range(include.line, include.start, include.line, include.end), listSymbol: [], includePath: index.resolveInclude(filePath, include.spec), spec: include.spec };
+            return { project, index, range: new vscode.Range(include.line, include.start, include.line, include.end), symbols: [], includePath: index.resolveInclude(filePath, include.spec), spec: include.spec };
         const name = findNameAt(document.lineAt(position.line).text, position.character);
-        const listSymbol = name === null ? [] : index.findSymbols(filePath, name);
-        return listSymbol.length === 0 ? null : { project, index, range: new vscode.Range(position.line, name.start, position.line, name.end), listSymbol, includePath: null, spec: null };
+        const symbols = name === null ? [] : index.findSymbols(filePath, name);
+        return symbols.length === 0 ? null : { project, index, range: new vscode.Range(position.line, name.start, position.line, name.end), symbols, includePath: null, spec: null };
     }
 
     async provideDefinition(document, position) {
         const resolved = await this.resolveAt(document, position);
         if (resolved === null)
             return null;
-        const { project, range, listSymbol, includePath } = resolved;
+        const { project, range, symbols, includePath } = resolved;
         const makeLink = (filePath, line, start, end) => ({ originSelectionRange: range, targetUri: project.toUri(filePath), targetRange: new vscode.Range(line, start, line, end) });
         if (includePath !== null)
             return [makeLink(includePath, 0, 0, 0)];
-        return listSymbol.map((symbol) => makeLink(symbol.path, symbol.line, symbol.character, symbol.character + symbol.name.length));
+        return symbols.map((symbol) => makeLink(symbol.path, symbol.line, symbol.character, symbol.character + symbol.name.length));
     }
 
     async provideHover(document, position) {
         const [resolved, materialHover] = await Promise.all([this.resolveAt(document, position), this._makeMaterialHover(document, position)]);
         if (resolved === null)
             return materialHover;
-        const { project, index, range, listSymbol, includePath, spec } = resolved;
+        const { project, index, range, symbols, includePath, spec } = resolved;
         const appendLink = (markdown, filePath, line) => appendFileLinkInternal(markdown, project, filePath, line);
         if (spec !== null) {
             if (includePath !== null)
                 return new vscode.Hover(appendLink(new vscode.MarkdownString(), includePath, 0), range);
-            return new vscode.Hover(new vscode.MarkdownString('**Include not found** - looked in the folder of this file, then ').appendText(index.listIncludeRoot.join(', ')), range);
+            return new vscode.Hover(new vscode.MarkdownString('**Include not found** - looked in the folder of this file, then ').appendText(index.includeRoots.join(', ')), range);
         }
-        const listContent = listSymbol.slice(0, kMaxHoverSymbols).map((symbol) => {
+        const contentList = symbols.slice(0, kMaxHoverSymbols).map((symbol) => {
             const markdown = new vscode.MarkdownString().appendCodeblock(symbol.source, 'hlsl');
             if (symbol.comment !== '')
                 markdown.appendText(symbol.comment).appendMarkdown('\n\n');
             return appendLink(markdown, symbol.path, symbol.line + 1);
         });
-        if (listSymbol.length > kMaxHoverSymbols)
-            listContent.push(new vscode.MarkdownString(`${listSymbol.length - kMaxHoverSymbols} more - use Go to Definition to list them.`));
-        return new vscode.Hover([...listContent, ...(materialHover === null ? [] : materialHover.contents)], range);
+        if (symbols.length > kMaxHoverSymbols)
+            contentList.push(new vscode.MarkdownString(`${symbols.length - kMaxHoverSymbols} more - use Go to Definition to list them.`));
+        return new vscode.Hover([...contentList, ...(materialHover === null ? [] : materialHover.contents)], range);
     }
 
     /** @brief 커서의 매크로를 켜는 머티리얼 수와 목록을 여는 링크, 머티리얼이 정하지 않으면 정하는 곳입니다. 매크로가 아니면 null 입니다. */
@@ -320,19 +320,19 @@ class ShaderAssistController {
         }
         if (!report.hasMacro(name.name, index))
             return null;
-        const { summary, listSection } = report.describe(NameType.Macro, name.name, index);
+        const { summary, sections } = report.describe(NameType.Macro, name.name, index);
         const markdown = new vscode.MarkdownString().appendText(summary);
         markdown.isTrusted = { enabledCommands: [kShowMaterialsCommand] };
-        const outside = listSection.find(({ title }) => title === kOutsideTitle);
+        const outside = sections.find(({ title }) => title === kOutsideTitle);
         if (outside !== undefined) {
-            const { listRow } = outside;
+            const { rows } = outside;
             markdown.appendMarkdown(' - ');
-            if (listRow[0].path === null)
-                markdown.appendText(listRow[0].label);
+            if (rows[0].path === null)
+                markdown.appendText(rows[0].label);
             else
-                appendFileLinkInternal(markdown.appendText(`${listRow[0].description}: `), project, listRow[0].path, listRow[0].line);
-            if (listRow.length > 1)
-                markdown.appendText(` and ${listRow.length - 1} more`);
+                appendFileLinkInternal(markdown.appendText(`${rows[0].description}: `), project, rows[0].path, rows[0].line);
+            if (rows.length > 1)
+                markdown.appendText(` and ${rows.length - 1} more`);
         }
         const query = encodeURIComponent(JSON.stringify([{ folder: project.folder.uri.toString(), type: NameType.Macro, name: name.name }]));
         markdown.appendMarkdown(` - [Show list](command:${kShowMaterialsCommand}?${query})`);
@@ -354,19 +354,19 @@ class ShaderAssistController {
         const makeSeparator = (label) => ({ label, kind: vscode.QuickPickItemKind.Separator });
         let query = target;
         if (query === undefined) {
-            const listName = report.listNames(index).map((row) => ({ label: row.name, description: row.type === NameType.Macro ? row.summary : `${row.type} - ${row.summary}`, bMaterial: row.bMaterial, query: { type: row.type, name: row.name } }));
+            const nameList = report.listNames(index).map((row) => ({ label: row.name, description: row.type === NameType.Macro ? row.summary : `${row.type} - ${row.summary}`, bMaterial: row.bMaterial, query: { type: row.type, name: row.name } }));
             const picked = await vscode.window.showQuickPick([
-                makeSeparator('Declared by materials'), ...listName.filter(({ bMaterial }) => bMaterial),
-                makeSeparator('Not set by a material'), ...listName.filter(({ bMaterial }) => !bMaterial),
+                makeSeparator('Declared by materials'), ...nameList.filter(({ bMaterial }) => bMaterial),
+                makeSeparator('Not set by a material'), ...nameList.filter(({ bMaterial }) => !bMaterial),
             ], { title: `Macros and Switches - ${report.materialIndex.getMaterials().length} materials`, placeHolder: 'Pick a macro, static switch or multi compile name', matchOnDescription: true });
             if (picked === undefined)
                 return;
             query = picked.query;
         }
 
-        const { summary, listSection } = report.describe(query.type, query.name, index);
-        const listItem = listSection.flatMap(({ title, listRow }) => [makeSeparator(`${title} (${listRow.length})`), ...listRow.map(({ label, description, detail, path: filePath, line }) => ({ label, description, detail, filePath, line }))]);
-        const picked = await vscode.window.showQuickPick(listItem, { title: query.name, placeHolder: summary, matchOnDescription: true, matchOnDetail: true });
+        const { summary, sections } = report.describe(query.type, query.name, index);
+        const itemList = sections.flatMap(({ title, rows }) => [makeSeparator(`${title} (${rows.length})`), ...rows.map(({ label, description, detail, path: filePath, line }) => ({ label, description, detail, filePath, line }))]);
+        const picked = await vscode.window.showQuickPick(itemList, { title: query.name, placeHolder: summary, matchOnDescription: true, matchOnDetail: true });
         if (picked === undefined || picked.filePath === null)
             return;
         const position = new vscode.Position(Math.max(0, picked.line - 1), 0);
@@ -392,7 +392,7 @@ class ShaderAssistController {
         });
     }
 
-    _handleCheck(project, { bRunning, reason, listUnreached, output }) {
+    _handleCheck(project, { bRunning, reason, unreachedList, output }) {
         this._status.show();
         this._status.backgroundColor = undefined;
         if (bRunning) {
@@ -415,9 +415,9 @@ class ShaderAssistController {
         if (problemCount > 0) {
             this._status.text = `$(error) Shader: ${problemCount}`;
             this._status.tooltip = 'Problems in the shaders checked so far';
-        } else if (listUnreached.length > 0) {
+        } else if (unreachedList.length > 0) {
             this._status.text = '$(warning) Shader: not cooked';
-            this._status.tooltip = `No cook request includes these files, so they were not compiled:\n${listUnreached.map((filePath) => path.relative(project.root, filePath)).join('\n')}`;
+            this._status.tooltip = `No cook request includes these files, so they were not compiled:\n${unreachedList.map((filePath) => path.relative(project.root, filePath)).join('\n')}`;
         } else {
             this._status.text = '$(check) Shader';
             this._status.tooltip = 'The saved shader compiles';
@@ -426,20 +426,20 @@ class ShaderAssistController {
 
     /** @brief 모든 저장소의 진단을 문제 창에 올리고 그 수를 돌려줍니다. */
     _publishDiagnostics() {
-        const mapFile = new Map();
-        const listAll = Array.from(this._mapProject.values()).flatMap((project) => project.checker.getDiagnostics());
-        for (const { path: filePath, line, column, severity, message, listSource, listVariant } of listAll) {
+        const fileMap = new Map();
+        const listAll = Array.from(this._projectMap.values()).flatMap((project) => project.checker.getDiagnostics());
+        for (const { path: filePath, line, column, severity, message, sourceList, variantList } of listAll) {
             // 빈 범위는 VS Code 가 그 자리의 낱말에 밑줄을 긋는다
             const position = new vscode.Position(line - 1, column - 1);
-            const otherCount = listVariant.length - 1;
-            const from = listSource.includes(filePath) ? '' : ` in ${path.basename(listSource[0])}`;
-            const diagnostic = new vscode.Diagnostic(new vscode.Range(position, position), `${message}\n${listVariant[0]}${from}${otherCount > 0 ? ` and ${otherCount} more` : ''}`,
+            const otherCount = variantList.length - 1;
+            const from = sourceList.includes(filePath) ? '' : ` in ${path.basename(sourceList[0])}`;
+            const diagnostic = new vscode.Diagnostic(new vscode.Range(position, position), `${message}\n${variantList[0]}${from}${otherCount > 0 ? ` and ${otherCount} more` : ''}`,
                 severity === 'error' ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning);
             diagnostic.source = 'shader-syntax-check';
-            mapFile.set(filePath, [...(mapFile.get(filePath) || []), diagnostic]);
+            fileMap.set(filePath, [...(fileMap.get(filePath) || []), diagnostic]);
         }
         this._diagnostics.clear();
-        this._diagnostics.set(Array.from(mapFile, ([filePath, listDiagnostic]) => [vscode.Uri.file(filePath), listDiagnostic]));
+        this._diagnostics.set(Array.from(fileMap, ([filePath, diagnosticList]) => [vscode.Uri.file(filePath), diagnosticList]));
         return listAll.length;
     }
 }

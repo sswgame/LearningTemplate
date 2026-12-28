@@ -174,7 +174,7 @@ namespace sw::editor
             requestClose();
         }
 
-        /** @brief 다음 `draw()` 의 `gather` 시간을 잴지 정합니다(패널 매니저 — `-gv_editorPanelTimes` · 감시 값 `Editor.PanelGatherUs`). */
+        /** @brief 다음 `draw()` 의 `gather` 시간을 잴지 정합니다(패널 매니저 — `-g_editorPanelTimes` · 감시 값 `Editor.PanelGatherUs`). */
         void setGatherTimed( bool bTimed ) { _bGatherTimed = bTimed ? SW_TRUE : SW_FALSE; }
         /** @brief 지난 `setGatherTimed` 뒤 `gatherViewState` 로 잰 시간(ns)을 꺼내고 0 으로 돌립니다. `gatherViewState` 를 쓰지 않는 패널은 0 이다(그리기에 들어 있다). */
         uint64 takeGatherNanoseconds()

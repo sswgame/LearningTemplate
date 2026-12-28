@@ -435,7 +435,7 @@ namespace sw
             return false;
         BattleRoyaleSupplyDrop drop;
         drop._position = position;
-        (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::invalid_index::kInt32, 1, _random, drop._itemList );
+        (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::invalid_index::kInt32, 1, _random, drop._items );
         _supplyDrops.push_back( drop );
         BattleRoyaleEvent event;
         event._type     = BattleRoyaleEvent::Type::SupplyDropLanded;

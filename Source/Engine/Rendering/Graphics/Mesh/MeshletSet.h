@@ -28,7 +28,7 @@ namespace sw
         /** @brief LOD 0 삼각형이 이보다 적은 메시는 나누지 않는다 — 메시렛마다 드로우 하나를 더 내는 비용이 거르는 이득보다 크다. */
         static constexpr uint32 kMinMeshTriangles = 4096;
 
-        vector<shadermath::GPUMeshlet> _meshletList;
+        vector<shadermath::GPUMeshlet> _meshlets;
 
         /** @brief 정점이 GPU 에서 바뀌지 않는 정지 메시이고 삼각형이 `kMinMeshTriangles` 이상이면 true 입니다(변형하면 메시렛 경계가 틀린다). */
         [[nodiscard]] static bool isEligible( const Mesh& mesh );

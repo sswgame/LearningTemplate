@@ -40,7 +40,7 @@ namespace sw
         const float32 rawArray[4] = { raw._x, raw._y, raw._z, raw._w };
         for ( uint32 channel = 0; channel < desc._channelCount; ++channel )
         {
-            const GBufferChannelDesc& channelDesc = desc._channelArray[channel];
+            const GBufferChannelDesc& channelDesc = desc._channels[channel];
             switch ( channelDesc._type )
             {
                 case GBufferChannelType::Unused:

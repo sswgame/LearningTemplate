@@ -54,12 +54,12 @@ namespace sw
         auto [combo, bComboRead] = XMLFields::readProperties<MoveComboDef>( node, context );
         if ( bComboRead == false )
             return false;
-        if ( combo._moveList.empty() )
+        if ( combo._moves.empty() )
         {
             context.addError( "FrameData.ComboNeedsMoves", "<Combo id=\"%#\"> needs moves=\"...\" with at least one move", combo._id.c_str() );
             return false;
         }
-        vector<hashed_string> names = combo._moveList;
+        vector<hashed_string> names = combo._moves;
         if ( combo._switchMove.empty() == false )
             names.push_back( combo._switchMove );
         for ( const hashed_string& moveID : names )

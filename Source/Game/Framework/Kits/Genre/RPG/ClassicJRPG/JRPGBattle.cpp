@@ -1015,7 +1015,7 @@ namespace sw
     {
         _counter.advance();
         const JRPGAreaDef* pArea = _pCatalog->findArea( areaID );
-        if ( pArea == nullptr || pArea->_groupList.empty() )
+        if ( pArea == nullptr || pArea->_groups.empty() )
             return nullptr;
         // 판정은 기반 걸음 조우 규칙이다. 확률 방식은 걸음마다 난수를 하나 쓰고(유예 중에는 쓰지 않는다), 걸은 거리 방식은 난수를 쓰지 않는다.
         StepEncounterRule rule;
@@ -1028,12 +1028,12 @@ namespace sw
         if ( _counter.roll( rule, &_random ) == false )
             return nullptr;
 
-        const optional<int32> groupIndex = _random.pickWeightedIndex( pArea->_groupList, []( const JRPGEncounterGroup& group )
+        const optional<int32> groupIndex = _random.pickWeightedIndex( pArea->_groups, []( const JRPGEncounterGroup& group )
         { return group._weight; } );
         if ( groupIndex.has_value() == false )
             return nullptr;
         _counter.markEncounter();
-        return pArea->_groupList.data() + *groupIndex;
+        return pArea->_groups.data() + *groupIndex;
     }
 
     void JRPGRandomEncounter::serializeState( StateIO& io )

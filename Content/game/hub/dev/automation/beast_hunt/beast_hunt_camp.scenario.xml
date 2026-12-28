@@ -4,8 +4,8 @@
   야영지(마친 사냥 수 · 남은 식사 시간)가 남아 있다. 훈제 늪고기를 요리하는 시나리오는 이것 하나다(앞 시나리오의 사냥 수는 판정하지 않는다).
 -->
 <Scenario name="game.beast_hunt.beast_hunt_camp" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="beasthunt"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="beasthunt"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
 	<Action name="BeastHunt.Meal"/>
 	<WaitUntil watch="BeastHunt.Meal" equals="1" timeoutFrames="30"/>

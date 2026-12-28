@@ -7,25 +7,25 @@
   ④ 순위표의 값은 서버가 낸 것이다 — 클라이언트가 낸 999 는 거절되고 순위표는 그대로다.
 -->
 <Scenario name="game.testbed.netpair.match_round_trip" fixedDelta="0.0166667" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<Expect watch="Hub.NetRole" is="Alone"/>
 	<!-- ① 허브 접속 -->
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
 	<DevCommand line="hub.online.login"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
-	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="30"/>
 	<Expect watch="Hub.MatchState" is="None"/>
 	<!-- ② 줄 → 배정 → 매치 서버 -->
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
 	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="30"/>
 	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="60"/>
 	<WaitUntil watch="Minigame.Active" is="shooter3d_match" timeout="30"/>
 	<WaitUntil watch="Shooter.ServerKillCount" atLeast="1" timeout="90"/>
 	<!-- ③ 나감 → 허브 -->
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="minigame.quit"/>
 	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
 	<WaitUntil watch="Hub.MatchState" is="None" timeout="30"/>

@@ -56,8 +56,8 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
     const string plainGUID  = AssetIndex::makeReferenceText( AssetGUID::fromName( "test/plain.material" ) );
 
     MaterialTagIndex index;
-    index._entryList.push_back( MaterialTagIndex::makeEntry( detailGUID, *detail ) );
-    index._entryList.push_back( MaterialTagIndex::makeEntry( plainGUID, *plain ) );
+    index._entries.push_back( MaterialTagIndex::makeEntry( detailGUID, *detail ) );
+    index._entries.push_back( MaterialTagIndex::makeEntry( plainGUID, *plain ) );
 
     const vector<string> details = index.findByKeyword( "MATERIAL_DETAIL" );
     SW_REQUIRE_EQUAL( size_t( 1 ), details.size() );
@@ -77,12 +77,12 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
     SW_REQUIRE_TRUE( text.has_value() );
     const expected<MaterialTagIndex> read = MaterialTagIndex::parseText( *text, "test" );
     SW_REQUIRE_TRUE( read.has_value() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read->_entryList.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read->_entries.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), read->findByKeyword( "MATERIAL_PLAIN" ).size() );
     SW_EXPECT_TRUE( read->findByKeyword( "MATERIAL_PLAIN" )[0] == plainGUID );
 
     MaterialTagIndex duplicated = index;
-    duplicated._entryList.push_back( MaterialTagIndex::makeEntry( plainGUID, *plain ) );
+    duplicated._entries.push_back( MaterialTagIndex::makeEntry( plainGUID, *plain ) );
     SW_EXPECT_FALSE( duplicated.makeText().has_value() );
     SW_EXPECT_FALSE( MaterialTagIndex::parseText( "<MaterialIndex formatVersion=\"1\"/>", "newer" ).has_value() );
 }
@@ -109,7 +109,7 @@ SW_TEST_CASE( MaterialTagIndexTest, SkippedMaterialIsKeyedByPath )
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
     MaterialTagIndex index;
-    index._entryList.push_back( MaterialTagIndex::makeEntry( *skippedReference, *material ) );
+    index._entries.push_back( MaterialTagIndex::makeEntry( *skippedReference, *material ) );
     const expected<string> text = index.makeText();
     SW_REQUIRE_TRUE( text.has_value() );
     const expected<MaterialTagIndex> read = MaterialTagIndex::parseText( *text, "test" );
@@ -141,7 +141,7 @@ SW_TEST_CASE( MaterialTagIndexTest, SourceIndexWalksTheWholeDomain )
 
     const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( { test::ScopedScratchDomain::kDomain } );
     SW_REQUIRE_TRUE( index.has_value() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), index->_entryList.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), index->_entries.size() );
     const vector<string> details = index->findByKeyword( "MATERIAL_DETAIL" );
     SW_REQUIRE_EQUAL( size_t( 1 ), details.size() );
     SW_EXPECT_TRUE( details[0] == AssetIndex::makeReferenceText( nested ) );

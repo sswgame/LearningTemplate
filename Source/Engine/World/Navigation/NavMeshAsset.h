@@ -109,7 +109,7 @@ namespace sw
         /** @brief 항목을 더하거나(같은 종류면) 바꿉니다. */
         void setEntry( NavMeshAssetEntry entry );
 
-        const vector<NavMeshAssetEntry>& getEntries() const { return _entryList; }
+        const vector<NavMeshAssetEntry>& getEntries() const { return _entries; }
 
     private:
         /**
@@ -119,7 +119,7 @@ namespace sw
         [[nodiscard]] bool readHead( const uint8* pHead, size_t headSize, uint64 contentSize, const uint8* pContent, string_view sourceLabel );
 
     private:
-        vector<NavMeshAssetEntry> _entryList;
+        vector<NavMeshAssetEntry> _entries;
         uint8                     _bHeadOnly : 1; ///< 머리만 읽었다(`loadHeadFromAsset`) — 타일 바이트가 없다
     };
 

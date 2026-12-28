@@ -8,8 +8,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_replay_killcam_play.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_replay_killcam_play" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<ReplayStartRecording keyIntervalTicks="30"/>
 	<Expect watch="Replay.Recording" equals="1"/>
 	<AdvanceSimulation frames="120"/> <!-- 킬캠이 다시 틀 기록(시간이 내용) -->

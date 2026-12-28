@@ -402,7 +402,7 @@ namespace sw
     }
 
     ProjectileSimulation::ProjectileSimulation()
-        : _projectileList{}
+        : _projectiles{}
         , _eventScratchList{}
         , _planeNormal{}
         , _projectileIDAllocator{}
@@ -438,7 +438,7 @@ namespace sw
 
     uint32 ProjectileSimulation::spawn( const ProjectileState& projectile )
     {
-        ProjectileState& added = _projectileList.emplace_back( projectile );
+        ProjectileState& added = _projectiles.emplace_back( projectile );
         added._id              = _projectileIDAllocator.allocate();
         added._bAlive          = SW_TRUE;
         added._velocity        = ProjectileSimulationInternal::constrain( added._velocity, _planeNormal );
@@ -451,7 +451,7 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return _eventScratchList;
         uint32 maxStuck = 0;
-        for ( ProjectileState& projectile : _projectileList )
+        for ( ProjectileState& projectile : _projectiles )
         {
             if ( projectile._bAlive == SW_FALSE )
                 continue;
@@ -473,7 +473,7 @@ namespace sw
         {
             uint32           stuckCount = 0;
             ProjectileState* pOldest    = nullptr;
-            for ( ProjectileState& projectile : _projectileList )
+            for ( ProjectileState& projectile : _projectiles )
             {
                 if ( projectile._bAlive == SW_FALSE || projectile._bStuck == SW_FALSE )
                     continue;
@@ -490,7 +490,7 @@ namespace sw
     uint32 ProjectileSimulation::takeStuck( const float3& center, float32 radius, vector<ProjectileState>& outProjectiles )
     {
         outProjectiles.clear();
-        for ( ProjectileState& projectile : _projectileList )
+        for ( ProjectileState& projectile : _projectiles )
         {
             const bool bStuck = projectile._bAlive == SW_TRUE && projectile._bStuck == SW_TRUE;
             if ( bStuck && float3::getDistanceSquared( projectile._position, center ) <= radius * radius )
@@ -506,7 +506,7 @@ namespace sw
     uint32 ProjectileSimulation::takeFlying( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outProjectiles )
     {
         outProjectiles.clear();
-        for ( ProjectileState& projectile : _projectileList )
+        for ( ProjectileState& projectile : _projectiles )
         {
             const bool bFlying = projectile._bAlive == SW_TRUE && projectile._bStuck == SW_FALSE;
             const bool bRoom   = outProjectiles.size() < maxCount;
@@ -524,7 +524,7 @@ namespace sw
 
     void ProjectileSimulation::applyWorldOffset( const float3& delta )
     {
-        for ( ProjectileState& projectile : _projectileList )
+        for ( ProjectileState& projectile : _projectiles )
         {
             projectile._position += delta;
             projectile._previousPosition += delta;
@@ -533,13 +533,13 @@ namespace sw
 
     void ProjectileSimulation::removeDead()
     {
-        VectorUtil::removeIf( _projectileList, []( const ProjectileState& projectile )
+        VectorUtil::removeIf( _projectiles, []( const ProjectileState& projectile )
         { return projectile._bAlive == SW_FALSE; } );
     }
 
     void ProjectileSimulation::clear()
     {
-        _projectileList.clear();
+        _projectiles.clear();
     }
 
     void ProjectileSimulation::serializeState( StateIO& io )
@@ -547,7 +547,7 @@ namespace sw
         using Internal = ProjectileSimulationInternal;
         // 쓰는 쪽이 끝냈지만 아직 빼지 않은 탄(`removeDead` 전)은 싣지 않는다 — 읽기는 살아 있는 탄만 받는다.
         uint32 projectileCount = 0;
-        for ( const ProjectileState& projectile : _projectileList )
+        for ( const ProjectileState& projectile : _projectiles )
         {
             projectileCount += projectile._bAlive == SW_TRUE ? 1u : 0u;
         }
@@ -561,12 +561,12 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            _projectileList.clear();
-            _projectileList.resize( projectileCount );
+            _projectiles.clear();
+            _projectiles.resize( projectileCount );
         }
         // 탄은 `spawn` 이 오르는 id 로 뒤에 붙이고 `removeDead` 가 차례를 지켜 빼므로 목록의 id 는 늘 오름차순이다 — 겹치거나 거꾸로인 id 는 깨진 바이트다(id 로 찾는 쪽이 다른 탄을 집는다).
         uint32 previousID = 0;
-        for ( ProjectileState& projectile : _projectileList )
+        for ( ProjectileState& projectile : _projectiles )
         {
             if ( io.isWriting() && projectile._bAlive == SW_FALSE )
                 continue;

@@ -302,7 +302,7 @@ namespace sw
                 if ( inoutState._bDollyPathBuilt == SW_FALSE )
                 {
                     // 점이 모자라면 곡선이 비고 isValid 가 false 다. 그때는 오프셋 위치에 선다.
-                    (void)inoutState._dollyPath.initialize( def._dolly._pointList, def._dolly._type, def._dolly._bClosed );
+                    (void)inoutState._dollyPath.initialize( def._dolly._points, def._dolly._type, def._dolly._bClosed );
                     inoutState._bDollyPathBuilt = SW_TRUE;
                 }
                 if ( inoutState._dollyPath.isValid() )

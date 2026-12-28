@@ -68,20 +68,20 @@ namespace sw
             context.addError( "ModAllowList.BadEntry", "<Mod> needs id (a-z, 0-9, _), version (major.minor.patch) and contentHash (64 hex digits, SHA-256)" );
             return false;
         }
-        if ( VectorUtil::findBy<&ModDigestEntry::_id>( _entryList, entry._id ) != nullptr )
+        if ( VectorUtil::findBy<&ModDigestEntry::_id>( _entries, entry._id ) != nullptr )
         {
             context.addError( "ModAllowList.DuplicateID", "mod '%#' is listed twice", entry._id );
             return false;
         }
-        _entryList.push_back( std::move( entry ) );
+        _entries.push_back( std::move( entry ) );
         return true;
     }
 
     bool ModAllowList::validateDigest( const ModSetDigest& digest ) const
     {
-        for ( const ModDigestEntry& active : digest._entryList )
+        for ( const ModDigestEntry& active : digest._entries )
         {
-            const ModDigestEntry* pAllowed = VectorUtil::findBy<&ModDigestEntry::_id>( _entryList, active._id ); // 같은 id 는 읽기가 거절했다
+            const ModDigestEntry* pAllowed = VectorUtil::findBy<&ModDigestEntry::_id>( _entries, active._id ); // 같은 id 는 읽기가 거절했다
             if ( pAllowed == nullptr )
             {
                 SW_LOG_ERROR_ID( "ModAllowList.NotAllowed", "Mod '%#' is not on the server's allow list", active._id );

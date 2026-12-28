@@ -21,7 +21,7 @@ namespace sw
             outFlags.assign( piece.getVertexCount(), SW_FALSE );
             for ( uint32 vertex = 0; vertex < piece.getVertexCount(); ++vertex )
             {
-                const float3& position = piece._positionList[vertex];
+                const float3& position = piece._positions[vertex];
                 const auto    first    = VectorUtil::lowerBoundBy<&float3::_x>( seamPositionsByX, position._x - kSeamDistance );
                 for ( auto seam = first; seam != seamPositionsByX.end() && seam->_x <= position._x + kSeamDistance; ++seam )
                 {
@@ -47,7 +47,7 @@ namespace sw
             uint32 cornersInRegion = 0;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint32 vertex = body._indexList[triangle * 3 + corner];
+                const uint32 vertex = body._indices[triangle * 3 + corner];
                 if ( vertex >= vertexRegions.size() )
                     continue;
                 for ( const uint16 region : severedRegions )
@@ -76,14 +76,14 @@ namespace sw
             vector<uint8>& usedList = outResult._triangleSeveredList[triangle] == SW_TRUE ? usedBySeveredList : usedByKeptList;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                usedList[body._indexList[triangle * 3 + corner]] = SW_TRUE;
+                usedList[body._indices[triangle * 3 + corner]] = SW_TRUE;
             }
         }
         vector<float3> seamPositions;
         for ( uint32 vertex = 0; vertex < body.getVertexCount(); ++vertex )
         {
             if ( usedByKeptList[vertex] == SW_TRUE && usedBySeveredList[vertex] == SW_TRUE )
-                seamPositions.push_back( body._positionList[vertex] );
+                seamPositions.push_back( body._positions[vertex] );
         }
         VectorUtil::sort( seamPositions, []( const float3& lhs, const float3& rhs )
         { return lhs._x < rhs._x; } );

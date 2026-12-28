@@ -670,7 +670,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PoseModifier.PhysicsAssetCouldNot", "Physics asset '%#' could not be loaded for spring colliders", _physicsAssetPath.c_str() );
         if ( pAsset != nullptr )
         {
-            for ( const PhysicsAssetBodyDef& body : pAsset->_bodyList )
+            for ( const PhysicsAssetBodyDef& body : pAsset->_bodies )
             {
                 // 물리 에셋을 이 유닛의 스켈레톤과 다른 것과 짝지었다 — 그 바디만 알리고 뺀다.
                 const optional<uint32> bone = _phaseTaskLink.findSkeletalMesh()->getSkeleton().findBoneIndex( body._bone );
@@ -679,7 +679,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PoseModifier.SpringColliderBoneUnknown", "Physics asset '%#': body bone '%#' is not in the skeleton - its spring colliders are skipped", _physicsAssetPath.c_str(), body._bone.c_str() );
                     continue;
                 }
-                for ( const PhysicsShapeDesc3D& shape : body._shapeList )
+                for ( const PhysicsShapeDesc3D& shape : body._shapes )
                 {
                     const optional<float32> coreHalfLength = shape.findCoreHalfLength();
                     if ( coreHalfLength.has_value() == false )

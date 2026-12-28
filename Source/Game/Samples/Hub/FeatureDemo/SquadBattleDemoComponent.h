@@ -83,7 +83,7 @@ namespace sw
         FUNCTION( Watch = "Squad.Sway", Tooltip = "Largest spring offset of the models in millimetres" )
         int32 getSway() const;
         FUNCTION( Watch = "Squad.Choices", Tooltip = "Blessings offered and not yet picked" )
-        int32 getChoiceCount() const { return static_cast<int32>( _choiceList.size() ); }
+        int32 getChoiceCount() const { return static_cast<int32>( _choices.size() ); }
         FUNCTION( Watch = "Squad.GuildTries", Tooltip = "Guild boss entries left today" )
         int32 getGuildTries() const;
         FUNCTION( Watch = "Squad.GuildRank", Tooltip = "Rank of the best guild boss damage, 0 before the first run" )
@@ -178,7 +178,7 @@ namespace sw
         PROPERTY( RuntimeState )
         RunBuild _build{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _choiceList{};
+        vector<hashed_string> _choices{};
         PROPERTY( RuntimeState )
         PeriodicProgress _guild{};
         PROPERTY( RuntimeState )

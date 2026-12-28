@@ -3,9 +3,9 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="radiation" _type="NeedsEnvironment">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="key" _value="radiation" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

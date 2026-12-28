@@ -125,10 +125,10 @@ namespace sw
     bool BeastHuntCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntWeaponDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Move", context, def._moveList ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Move", context, def._moves ) && bValid;
         bValid             = GameDataXML::readChildrenInto( node, "Sharpness", context, def._sharpnesses ) && bValid;
         bool bCombo        = false;
-        for ( const BeastHuntMoveDef& move : def._moveList )
+        for ( const BeastHuntMoveDef& move : def._moves )
         {
             bCombo = bCombo || move._type == BeastHuntMoveType::Combo;
         }

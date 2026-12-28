@@ -146,7 +146,7 @@ namespace sw
                 {
                     pManager->destroyGameObject( responder._unit );
                 }
-                for ( const DispatchBlock& block : incident._blockList )
+                for ( const DispatchBlock& block : incident._blocks )
                 {
                     pManager->destroyGameObject( block._car );
                 }
@@ -211,7 +211,7 @@ namespace sw
         int32 count = 0;
         for ( const DispatchIncident& incident : _incidents )
         {
-            for ( const DispatchBlock& block : incident._blockList )
+            for ( const DispatchBlock& block : incident._blocks )
             {
                 if ( pManager->resolveGameObject( block._car ) != nullptr )
                     ++count;
@@ -369,14 +369,14 @@ namespace sw
         using Internal                             = DispatchComponentInternal;
         const DispatchCatalogRootParams& params    = _pCatalog->getParams();
         const float3                     target    = manager.getWorldOrigin().toLocal( inoutIncident._position );
-        const size_t                     lostCount = VectorUtil::removeIf( inoutIncident._blockList, [&manager, &inoutIncident]( const DispatchBlock& block )
+        const size_t                     lostCount = VectorUtil::removeIf( inoutIncident._blocks, [&manager, &inoutIncident]( const DispatchBlock& block )
         {
             const bool bRefill = inoutIncident._bHeld && block._bRefused == false; // 붙들지 않은 신고는 잃은 차를 다시 세우지 않는다
             return bRefill && manager.resolveGameObject( block._car ) == nullptr;
         } );
         if ( lostCount > 0 )
             inoutIncident.reportLoss( service );
-        (void)VectorUtil::removeIf( inoutIncident._blockList, [&]( const DispatchBlock& block )
+        (void)VectorUtil::removeIf( inoutIncident._blocks, [&]( const DispatchBlock& block )
         {
             const GameObject* pCar = manager.resolveGameObject( block._car );
             if ( pCar == nullptr || Internal::isLeftBehind( params, *pCar, target ) == false )
@@ -387,7 +387,7 @@ namespace sw
 
         const vector<const DispatchUnitDef*> units = _pCatalog->collectUnits( inoutIncident._serviceID, inoutIncident._severity, 0, true );
         DispatchBlock                        block;
-        while ( VectorUtil::containsBy<&DispatchBlock::_rosterIndex>( inoutIncident._blockList, block._rosterIndex ) )
+        while ( VectorUtil::containsBy<&DispatchBlock::_rosterIndex>( inoutIncident._blocks, block._rosterIndex ) )
         {
             ++block._rosterIndex;
         }
@@ -397,7 +397,7 @@ namespace sw
         optional<TrafficLaneSpot> found;
         for ( const GameObject* pRoad : TrafficLaneSpot::collectLanes( manager, target, params._blockRadius ) )
         {
-            if ( VectorUtil::containsBy<&DispatchBlock::_road>( inoutIncident._blockList, pRoad->getHandle() ) )
+            if ( VectorUtil::containsBy<&DispatchBlock::_road>( inoutIncident._blocks, pRoad->getHandle() ) )
                 continue;
             found       = Internal::findBlockSpot( manager, params, *pRoad, target );
             block._road = pRoad->getHandle();
@@ -412,13 +412,13 @@ namespace sw
         {
             pCar->setStopped( true );
             block._car = pBlock->getHandle();
-            inoutIncident._blockList.push_back( block );
+            inoutIncident._blocks.push_back( block );
             speak( inoutIncident._serviceID, DispatchRadioEvent::Blocked );
             return;
         }
         block._road     = GameObjectHandle{};
         block._bRefused = true;
-        inoutIncident._blockList.push_back( block );
+        inoutIncident._blocks.push_back( block );
         if ( pBlock == nullptr )
             return; // 못 세운 까닭은 프리팹 캐시가 남긴다
         SW_LOG_ERROR_ONCE_ID( "Dispatch.BlockPrefabUnusable", "봉쇄 프리팹 '%#' 에 장면 루트나 TrafficVehicleComponent 가 없다 - 세우지 않는다", pBlock->getName().c_str() );
@@ -427,11 +427,11 @@ namespace sw
 
     void DispatchComponent::startReturn( GameObjectManager& manager, DispatchIncident& inoutIncident )
     {
-        for ( const DispatchBlock& block : inoutIncident._blockList )
+        for ( const DispatchBlock& block : inoutIncident._blocks )
         {
             releaseBlock( manager, block );
         }
-        inoutIncident._blockList.clear();
+        inoutIncident._blocks.clear();
         speak( inoutIncident._serviceID, DispatchRadioEvent::Cleared );
     }
 

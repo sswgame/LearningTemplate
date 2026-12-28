@@ -70,7 +70,7 @@ namespace sw
             }
             if ( target._historyResource.empty() == false )
                 bindNamed( target._indexConstant, recorder.transitionOutputHistoryForRead( context, passDesc ) );
-            for ( const RenderPassValue& value : passDesc._valueList )
+            for ( const RenderPassValue& value : passDesc._values )
             {
                 context._passValues.setFloat( value._resolvedConstant, value._resolvedValue );
             }

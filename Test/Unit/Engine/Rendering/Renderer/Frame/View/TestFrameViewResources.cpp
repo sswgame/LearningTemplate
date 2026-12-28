@@ -88,7 +88,7 @@ namespace
         /** @brief 이름이 @p pPassName 인 패스의 번호(`FrameViewTarget::_passDisabledList` 자리)입니다. 그런 패스가 없으면 패스 수입니다. */
         size_t findPassIndex( const utf8* pPassName ) const
         {
-            const vector<RenderGraphPassDesc>& passes = _pipeline.getDesc()._passList;
+            const vector<RenderGraphPassDesc>& passes = _pipeline.getDesc()._passes;
             const hashed_string                name{ pPassName };
             size_t                             passIndex = 0;
             while ( passIndex < passes.size() && passes[passIndex]._name != name )
@@ -261,7 +261,7 @@ SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
     SW_REQUIRE_TRUE( fixture.load() );
     const RenderGraphPassDesc* const pOutline = fixture._pipeline.findUniquePass( "MeshOutline" );
     SW_REQUIRE_NOT_NULL( pOutline );
-    const size_t                           outlineIndex = static_cast<size_t>( pOutline - fixture._pipeline.getDesc()._passList.data() );
+    const size_t                           outlineIndex = static_cast<size_t>( pOutline - fixture._pipeline.getDesc()._passes.data() );
     FrameViewResources::ViewPassSceneState sceneState{};
     sceneState._bOutlineBatches = SW_TRUE;
     (void)fixture.select( sceneState );

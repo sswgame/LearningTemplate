@@ -20,7 +20,7 @@
 	Footstep.* 는 발걸음이다(표면 종류 표의 반응 — 덮어쓰기 층 layers/shooter_3d/surface_reactions 가 종류마다 적는다).
 -->
 <AudioEventLibrary>
-	<_parameterList>
+	<_parameters>
 		<AudioParameterDef _name="WeatherRain" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="1" />
 		<AudioParameterDef _name="WeatherWind" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="1" />
 		<AudioParameterDef _name="WeatherOpenness" _minValue="0" _maxValue="1" _defaultValue="1" _seekSpeed="2" />
@@ -30,7 +30,7 @@
 		<AudioParameterDef _name="Speed" _minValue="0" _maxValue="10" _defaultValue="0" _seekSpeed="20" />
 		<!-- 1 이면 욕설 음성을 죽인다(ContentRatingSubsystem 이 연령 규칙대로 건다). 욕설이 든 음성 이벤트는 아래처럼 볼륨 곡선을 잇는다. -->
 		<AudioParameterDef _name="ContentVoiceMute" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="100" />
-	</_parameterList>
+	</_parameters>
 	<_attenuations>
 		<AudioAttenuationDef _name="RTSBattlefield" _curve="Linear" _minDistance="8" _maxDistance="60" _bOcclusion="false" />
 		<AudioAttenuationDef _name="FarCamera" _curve="Linear" _minDistance="26" _maxDistance="90" _bOcclusion="false" />

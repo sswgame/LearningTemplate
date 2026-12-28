@@ -53,9 +53,9 @@ SW_TEST_CASE( RadiansTest, ComponentIsDegreesAndKeepsShortAuthoredValues )
     for ( const float32 authored : { 0.0f, 0.5f, 0.6f, 2.5f, 6.0f, 25.0f, 28.64789f, 40.0f, 45.0f, 60.0f, 90.0f, 180.0f, -135.0f, 359.5f } )
     {
         sw::PackedFloats floats{};
-        floats._valueArray[0]       = authored;
+        floats._values[0]       = authored;
         const sw::Radians angle   = Traits::fromFloats( floats );
-        const float32     written = Traits::toFloats( angle )._valueArray[0];
+        const float32     written = Traits::toFloats( angle )._values[0];
         SW_EXPECT_EQUAL( authored, written );
         SW_EXPECT_TRUE( sw::Radians::fromDegrees( written ) == angle );
     }
@@ -81,14 +81,14 @@ SW_TEST_CASE( RadiansTest, EulerAnglesAreThreeDegreeComponents )
 {
     using Traits = sw::PackedValueTraits<sw::EulerAngles>;
     sw::PackedFloats floats{};
-    floats._valueArray[0]          = 0.0f;
-    floats._valueArray[1]          = -25.0f;
-    floats._valueArray[2]          = 2.5f;
+    floats._values[0]          = 0.0f;
+    floats._values[1]          = -25.0f;
+    floats._values[2]          = 2.5f;
     const sw::EulerAngles angles = Traits::fromFloats( floats );
     SW_EXPECT_NEAR( -25.0f * sw::MathUtil::kDegreeToRadian, angles.radians()._y, 1e-6f );
     SW_EXPECT_NEAR( 2.5f, angles.degrees()._z, 1e-4f );
-    SW_EXPECT_EQUAL( -25.0f, Traits::toFloats( angles )._valueArray[1] );
-    SW_EXPECT_EQUAL( 2.5f, Traits::toFloats( angles )._valueArray[2] );
+    SW_EXPECT_EQUAL( -25.0f, Traits::toFloats( angles )._values[1] );
+    SW_EXPECT_EQUAL( 2.5f, Traits::toFloats( angles )._values[2] );
 
     sw::EulerAngles sum = sw::EulerAngles::fromRadians( sw::float3{ 0.5f, 0.0f, 0.0f } );
     sum += sw::EulerAngles::fromRadians( sw::float3{ 1.0f, 0.25f, 0.0f } ) * 0.5f;

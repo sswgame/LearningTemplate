@@ -490,13 +490,13 @@ namespace sw
                     []( const void* pPointer )
                 {
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( *static_cast<const T*>( pPointer ) );
-                    return writeNumberList<float32, static_cast<int32>( PackedValueTraits<T>::kComponentCount )>( floats._valueArray );
+                    return writeNumberList<float32, static_cast<int32>( PackedValueTraits<T>::kComponentCount )>( floats._values );
                 },
                     []( void* pPointer, string_view stringView )
                 {
                     constexpr int32 kCount = static_cast<int32>( PackedValueTraits<T>::kComponentCount );
                     PackedFloats    floats{};
-                    if ( readNumberList<float32, kCount>( stringView, floats._valueArray ) == false )
+                    if ( readNumberList<float32, kCount>( stringView, floats._values ) == false )
                         return false;
                     if ( floats.isInRange<T>() == false )
                     {

@@ -166,10 +166,10 @@ namespace sw
         [[nodiscard]] bool  replaceFromJWKS( string_view jwksJSON, UnixMilliseconds now );
         const NetPublicKey* findKey( string_view keyID ) const;
         UnixMilliseconds    getFetchedAt() const { return _fetchedAt; }
-        bool                hasKeys() const { return _entryList.empty() == false; }
+        bool                hasKeys() const { return _entries.empty() == false; }
 
     private:
-        vector<Entry>    _entryList;
+        vector<Entry>    _entries;
         UnixMilliseconds _fetchedAt;
     };
 } // namespace sw

@@ -36,7 +36,7 @@ namespace sw
     template <typename TItem>
     struct ServiceScanPage
     {
-        vector<TItem> _itemList{};
+        vector<TItem> _items{};
         string        _nextCursor{}; ///< 쪽이 가득 찼으면 그 쪽의 마지막 키이다. 비면 끝이다
 
         [[nodiscard]] bool hasMore() const { return _nextCursor.empty() == false; }

@@ -55,7 +55,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax1024> builder;
             builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components>"
-                                  "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_shapeList><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"%#\"/></_shapeList></RigidBodyComponent>"
+                                  "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_shapes><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"%#\"/></_shapes></RigidBodyComponent>"
                                   "</_components></GameObject></Prefab>",
                                   pName, pName, pHalfExtents );
             return builder.toString();

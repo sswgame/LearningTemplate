@@ -59,7 +59,7 @@ namespace sw::editor
             }
             EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", getEnumName( type ) );
         }
-        if ( inoutGraph._parameterList.empty() )
+        if ( inoutGraph._parameters.empty() )
         {
             EditorWidgets::drawEmptyHint( "No parameters yet. Transition conditions, layer weights and montage branches pick their parameter from this list." );
             return bEdited;
@@ -77,10 +77,10 @@ namespace sw::editor
         },
                                                                               ImGuiTableFlags_SizingStretchProp ) )
         {
-            for ( size_t index = 0; index < inoutGraph._parameterList.size(); ++index )
+            for ( size_t index = 0; index < inoutGraph._parameters.size(); ++index )
             {
                 // 사본으로 읽는다 — 이름 바꾸기 · 종류 바꾸기가 이 칸을 고친다.
-                const AnimationParameterEntry entry = inoutGraph._parameterList[index];
+                const AnimationParameterEntry entry = inoutGraph._parameters[index];
                 const ScopedEditorID          idScope( static_cast<int32>( index ) );
                 ImGui::TableNextRow();
 
@@ -114,7 +114,7 @@ namespace sw::editor
                 if ( entry._type == AnimationParameterType::Float )
                 {
                     EditorWidth::fill().applyToNextItem();
-                    float32& value = inoutGraph._parameterList[index]._value;
+                    float32& value = inoutGraph._parameters[index]._value;
                     (void)EditorWidgets::dragFloat( SW_WIDGET_ID( "##default" ), &value, AnimationGraphParameterEditorInternal::kDefaultDragSpeed );
                     if ( ImGui::IsItemDeactivatedAfterEdit() )
                     {
@@ -198,7 +198,7 @@ namespace sw::editor
             EditorAutomationTags::recordFormat( "%#.none", pMark );
         }
         bool bAnyListed = false;
-        for ( const AnimationParameterEntry& entry : graph._parameterList )
+        for ( const AnimationParameterEntry& entry : graph._parameters )
         {
             if ( AnimationGraphParameterEditorInternal::isAcceptedType( entry._type, type, otherType ) == false )
                 continue;

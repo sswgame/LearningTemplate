@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/motion/dismemberment.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.motion.dismemberment" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:d9c0a74a5927680c5048ad84c27854d6"/>
+	<Launch variable="g_firstScene" value="guid:d9c0a74a5927680c5048ad84c27854d6"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="SkeletalDismemberment.SeveredCount" target="Skeleton" equals="0"/>
 	<Expect watch="Object.Exists" target="Skeleton_Arm_L" equals="0"/>

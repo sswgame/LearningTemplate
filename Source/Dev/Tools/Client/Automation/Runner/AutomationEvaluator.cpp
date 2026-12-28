@@ -436,9 +436,9 @@ namespace sw
             if ( pRegistration == nullptr || readRegistered( context, *pRegistration, watch._target, watch._key, value ) == false )
                 continue;
             string text = AutomationStepArgsUtil::makeValueText( value );
-            if ( watch._valueList.empty() == false && watch._valueList.back() == text )
+            if ( watch._values.empty() == false && watch._values.back() == text )
                 continue;
-            watch._valueList.push_back( std::move( text ) );
+            watch._values.push_back( std::move( text ) );
             watch._frames.push_back( context.getFrameIndex() );
         }
     }
@@ -467,10 +467,10 @@ namespace sw
         }
         size_t                                   wantIndex = 0;
         StringBuilder<constant::buffer::kMax256> seen;
-        for ( size_t index = first; pWatch != nullptr && index < pWatch->_valueList.size(); ++index )
+        for ( size_t index = first; pWatch != nullptr && index < pWatch->_values.size(); ++index )
         {
-            seen.appendFormat( "%#%#@%#", seen.size() == 0 ? "" : " > ", pWatch->_valueList[index], pWatch->_frames[index] );
-            if ( wantIndex < wants.size() && pWatch->_valueList[index] == wants[wantIndex] )
+            seen.appendFormat( "%#%#@%#", seen.size() == 0 ? "" : " > ", pWatch->_values[index], pWatch->_frames[index] );
+            if ( wantIndex < wants.size() && pWatch->_values[index] == wants[wantIndex] )
                 ++wantIndex;
         }
         if ( wantIndex == wants.size() )

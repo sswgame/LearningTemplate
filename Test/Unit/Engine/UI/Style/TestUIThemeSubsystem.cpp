@@ -38,7 +38,7 @@ namespace
 /** @brief [UIThemeSubsystemTest] 게임 테마는 걸 때 · 풀 때 알리고, 풀면 기본 테마로 돌아온다. 목록에 없는 이름은 오류이고 건 테마를 바꾸지 않는다 */
 SW_TEST_CASE( UIThemeSubsystemTest, GameThemeAppliesUntilReleased )
 {
-    GlobalVariableInfo* const pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_uiTheme" );
+    GlobalVariableInfo* const pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_uiTheme" );
     SW_REQUIRE_NOT_NULL( pInfo );
     const test::ScopedGlobalVariableValue setting{ *pInfo, "default" };
 
@@ -68,7 +68,7 @@ SW_TEST_CASE( UIThemeSubsystemTest, GameThemeAppliesUntilReleased )
  */
 SW_TEST_CASE( UIThemeSubsystemTest, UserHighContrastBeatsGameTheme )
 {
-    GlobalVariableInfo* const pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_uiTheme" );
+    GlobalVariableInfo* const pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_uiTheme" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue setting{ *pInfo, "highcontrast" };
 

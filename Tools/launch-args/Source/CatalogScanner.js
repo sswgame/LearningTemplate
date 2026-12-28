@@ -45,14 +45,14 @@ const kConstructedValueRe = /^([A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*)\s*[({]/;
  * @details 프로필 `string_types` 의 형식을 만드는 식(`형식{}` · `형식::만들기( … )`)은 빈 글이 기본값인 글 인자입니다 —
  *          견본 값은 저장 타입만 정하고 값으로 쓰이지 않습니다.
  */
-function readArgumentDefaultInternal(text, listStringType) {
+function readArgumentDefaultInternal(text, stringTypes) {
     const literal = CppTextUtil.parseLiteral(text);
     const match = literal.type === CppTextUtil.LiteralType.Expression ? kConstructedValueRe.exec(literal.value) : null;
     if (match === null)
         return literal;
     const calledName = CppTextUtil.normalizeTypeName(match[1]);
     const ownerName = calledName.includes('::') ? calledName.slice(0, calledName.lastIndexOf('::')) : '';
-    const bStringType = listStringType.some((typeName) => CppTextUtil.isSameTypeName(calledName, typeName)
+    const bStringType = stringTypes.some((typeName) => CppTextUtil.isSameTypeName(calledName, typeName)
         || (ownerName !== '' && CppTextUtil.isSameTypeName(ownerName, typeName)));
     return bStringType ? { type: CppTextUtil.LiteralType.String, value: '' } : literal;
 }
@@ -65,11 +65,11 @@ function escapeRegExpInternal(text) {
 }
 
 /** @brief 매크로 이름 목록에 맞는 호출 정규식(`g`, 긴 이름 먼저)입니다. */
-function makeCallRegExpInternal(listMacroName) {
-    const listSorted = listMacroName.filter((name) => name !== '').sort((left, right) => right.length - left.length);
-    if (listSorted.length === 0)
+function makeCallRegExpInternal(macroNames) {
+    const sortedList = macroNames.filter((name) => name !== '').sort((left, right) => right.length - left.length);
+    if (sortedList.length === 0)
         return null;
-    return new RegExp(`\\b(${listSorted.map(escapeRegExpInternal).join('|')})\\s*\\(`, 'g');
+    return new RegExp(`\\b(${sortedList.map(escapeRegExpInternal).join('|')})\\s*\\(`, 'g');
 }
 
 /** @brief 경로를 저장소 루트 기준 `/` 구분 글로 바꿉니다. */
@@ -86,13 +86,13 @@ function classifyModuleInternal(relativePath, moduleProfile) {
     const rootPrefix = moduleProfile.root === '' ? '' : `${moduleProfile.root}/`;
     if (relativePath.startsWith(rootPrefix) === false)
         return result;
-    const listPart = relativePath.slice(rootPrefix.length).split('/');
-    if (listPart.length < 2)
+    const parts = relativePath.slice(rootPrefix.length).split('/');
+    if (parts.length < 2)
         return result;
-    result.moduleName = listPart[0];
-    const variant = moduleProfile.listVariantFolder.find((item) => item.folder === listPart[0]);
-    if (variant !== undefined && listPart.length > 2) {
-        result.variantName = listPart[1];
+    result.moduleName = parts[0];
+    const variant = moduleProfile.variantFolders.find((item) => item.folder === parts[0]);
+    if (variant !== undefined && parts.length > 2) {
+        result.variantName = parts[1];
         result.variantCacheVariable = variant.cacheVariable;
     }
     return result;
@@ -100,24 +100,24 @@ function classifyModuleInternal(relativePath, moduleProfile) {
 
 /** @brief `enum class` 몸통 글에서 열거자 이름을 순서대로 뽑습니다. */
 function parseEnumeratorListInternal(bodyText) {
-    const listEnumerator = [];
+    const enumeratorList = [];
     for (const itemText of bodyText.split(',')) {
         const match = /^\s*([A-Za-z_]\w*)/.exec(itemText);
         if (match !== null)
-            listEnumerator.push(match[1]);
+            enumeratorList.push(match[1]);
     }
-    return listEnumerator;
+    return enumeratorList;
 }
 
 /**
  * @brief 소스 파일 하나의 글에서 전역 변수 정의와 `enum class` 정의를 읽습니다.
- * @return `{ listGlobalVariable, listEnum, listProblem }`
+ * @return `{ globalVariables, enums, problems }`
  */
 function parseSourceText(relativePath, text, profile) {
-    const result = { listGlobalVariable: [], listEnum: [], listProblem: [] };
+    const result = { globalVariables: [], enums: [], problems: [] };
     const globalProfile = profile.globalVariable;
-    const callRe = makeCallRegExpInternal(globalProfile.listMacro.map((macro) => macro.name));
-    const bHasCall = callRe !== null && globalProfile.listMacro.some((macro) => text.includes(macro.name));
+    const callRe = makeCallRegExpInternal(globalProfile.macroList.map((macro) => macro.name));
+    const bHasCall = callRe !== null && globalProfile.macroList.some((macro) => text.includes(macro.name));
     const bHasEnum = /\benum\s+(?:class|struct)\b/.test(text);
     if (bHasCall === false && bHasEnum === false)
         return result;
@@ -127,18 +127,18 @@ function parseSourceText(relativePath, text, profile) {
     const index = globalProfile.index;
     const requiredCount = Math.max(index.type, index.name, index.defaultValue) + 1;
     for (const call of bHasCall ? CppTextUtil.findMacroCalls(blankedText, callRe) : []) {
-        if (call.listArgument.length < requiredCount) {
-            result.listProblem.push(`${relativePath}:${call.lineNumber}: ${call.macroName} has ${call.listArgument.length} arguments, the profile reads index ${requiredCount - 1}`);
+        if (call.argumentList.length < requiredCount) {
+            result.problems.push(`${relativePath}:${call.lineNumber}: ${call.macroName} has ${call.argumentList.length} arguments, the profile reads index ${requiredCount - 1}`);
             continue;
         }
-        const typeName = CppTextUtil.normalizeTypeName(call.listArgument[index.type]);
-        const defaultLiteral = CppTextUtil.parseLiteral(call.listArgument[index.defaultValue]);
-        const descriptionText = index.description < call.listArgument.length ? call.listArgument[index.description] : '';
+        const typeName = CppTextUtil.normalizeTypeName(call.argumentList[index.type]);
+        const defaultLiteral = CppTextUtil.parseLiteral(call.argumentList[index.defaultValue]);
+        const descriptionText = index.description < call.argumentList.length ? call.argumentList[index.description] : '';
         const description = CppTextUtil.parseStringLiteralSequence(descriptionText);
-        const macro = globalProfile.listMacro.find((item) => item.name === call.macroName);
-        const mappedValueType = CatalogProfile.findValueType(globalProfile.mapType, typeName);
-        result.listGlobalVariable.push({
-            name: call.listArgument[index.name],
+        const macro = globalProfile.macroList.find((item) => item.name === call.macroName);
+        const mappedValueType = CatalogProfile.findValueType(globalProfile.typeMap, typeName);
+        result.globalVariables.push({
+            name: call.argumentList[index.name],
             typeName,
             valueType: mappedValueType === null ? ValueType.Enum : mappedValueType,
             defaultText: defaultLiteral.value,
@@ -150,7 +150,7 @@ function parseSourceText(relativePath, text, profile) {
             variantCacheVariable: moduleInfo.variantCacheVariable,
             relativePath,
             lineNumber: call.lineNumber,
-            listEnumerator: [],
+            enumeratorList: [],
         });
     }
 
@@ -160,9 +160,9 @@ function parseSourceText(relativePath, text, profile) {
         const splitResult = CppTextUtil.splitMacroArguments(blankedText, openBraceIndex);
         if (splitResult === null)
             continue;
-        result.listEnum.push({
+        result.enums.push({
             name: match[1],
-            listEnumerator: parseEnumeratorListInternal(blankedText.slice(openBraceIndex + 1, splitResult.closeIndex)),
+            enumeratorList: parseEnumeratorListInternal(blankedText.slice(openBraceIndex + 1, splitResult.closeIndex)),
             relativePath,
         });
     }
@@ -174,84 +174,84 @@ function parseSourceText(relativePath, text, profile) {
  * @details 바로 위의 같은 매크로 줄들(한 무리)을 건너뛰고, 그 위로 이어지는 `//` 블록을 씁니다. @p maxCommentLine 줄을 넘는
  *          블록은 개별 인자가 아니라 표 전체에 대한 설명이라 붙이지 않습니다.
  */
-function findArgumentCommentInternal(listLine, lineIndex, macroName, maxCommentLine) {
+function findArgumentCommentInternal(lineList, lineIndex, macroName, maxCommentLine) {
     const siblingRe = new RegExp(`^\\s*${escapeRegExpInternal(macroName)}\\s*\\(`);
     let index = lineIndex - 1;
-    while (0 <= index && siblingRe.test(listLine[index]))
+    while (0 <= index && siblingRe.test(lineList[index]))
         index -= 1;
-    const listComment = [];
-    while (0 <= index && /^\s*\/\//.test(listLine[index])) {
-        listComment.unshift(listLine[index].replace(/^\s*\/\/\s?/, '').trim());
+    const commentList = [];
+    while (0 <= index && /^\s*\/\//.test(lineList[index])) {
+        commentList.unshift(lineList[index].replace(/^\s*\/\/\s?/, '').trim());
         index -= 1;
     }
-    if (listComment.length === 0 || maxCommentLine < listComment.length)
+    if (commentList.length === 0 || maxCommentLine < commentList.length)
         return '';
-    return listComment.join(' ');
+    return commentList.join(' ');
 }
 
 /**
  * @brief 인자 파일 하나의 글에서 인자 목록을 읽습니다. 순서는 파일 순서입니다.
- * @param mapJson 배타 묶음이 쓰는 JSON 파일(저장소 기준 경로 → 읽은 객체, 못 읽었으면 null)입니다.
- * @return `{ listArgument, listProblem }`
+ * @param jsonMap 배타 묶음이 쓰는 JSON 파일(저장소 기준 경로 → 읽은 객체, 못 읽었으면 null)입니다.
+ * @return `{ argumentList, problems }`
  */
-function parseArgumentText(relativePath, text, profile, mapJson) {
-    const result = { listArgument: [], listProblem: [] };
+function parseArgumentText(relativePath, text, profile, jsonMap) {
+    const result = { argumentList: [], problems: [] };
     const argumentProfile = profile.argument;
-    const listTableGroup = argumentProfile.listExclusiveGroup.filter((group) => group.tableMacro !== '');
-    const callRe = makeCallRegExpInternal([argumentProfile.macroName].concat(listTableGroup.map((group) => group.tableMacro)));
+    const tableGroups = argumentProfile.exclusiveGroups.filter((group) => group.tableMacro !== '');
+    const callRe = makeCallRegExpInternal([argumentProfile.macroName].concat(tableGroups.map((group) => group.tableMacro)));
     if (callRe === null)
         return result;
-    const listLine = text.split(/\r?\n/);
+    const lineList = text.split(/\r?\n/);
     const index = argumentProfile.index;
     for (const call of CppTextUtil.findMacroCalls(CppTextUtil.blankComments(text), callRe)) {
-        const tableGroup = listTableGroup.find((group) => group.tableMacro === call.macroName);
+        const tableGroup = tableGroups.find((group) => group.tableMacro === call.macroName);
         if (tableGroup !== undefined) {
-            const json = mapJson.get(tableGroup.file);
-            const listRow = json !== undefined && json !== null && Array.isArray(json[tableGroup.rowsKey]) ? json[tableGroup.rowsKey] : null;
-            if (listRow === null) {
-                result.listProblem.push(`${tableGroup.file}: "${tableGroup.rowsKey}" not found - arguments of group ${tableGroup.id} are missing`);
+            const json = jsonMap.get(tableGroup.file);
+            const rows = json !== undefined && json !== null && Array.isArray(json[tableGroup.rowsKey]) ? json[tableGroup.rowsKey] : null;
+            if (rows === null) {
+                result.problems.push(`${tableGroup.file}: "${tableGroup.rowsKey}" not found - arguments of group ${tableGroup.id} are missing`);
                 continue;
             }
-            for (const row of listRow) {
+            for (const row of rows) {
                 // 철자 칸은 문자열 하나(`command_line_name`)이거나 문자열 배열이다.
                 const spellingValue = row[tableGroup.spellingsKey];
-                const listSpelling = Array.isArray(spellingValue) ? spellingValue.filter((item) => typeof item === 'string')
+                const spellings = Array.isArray(spellingValue) ? spellingValue.filter((item) => typeof item === 'string')
                     : (typeof spellingValue === 'string' ? [spellingValue] : []);
-                if (typeof row[tableGroup.nameKey] !== 'string' || listSpelling.length === 0) {
-                    result.listProblem.push(`${tableGroup.file}: a "${tableGroup.rowsKey}" row lacks "${tableGroup.nameKey}" or "${tableGroup.spellingsKey}"`);
+                if (typeof row[tableGroup.nameKey] !== 'string' || spellings.length === 0) {
+                    result.problems.push(`${tableGroup.file}: a "${tableGroup.rowsKey}" row lacks "${tableGroup.nameKey}" or "${tableGroup.spellingsKey}"`);
                     continue;
                 }
                 const label = tableGroup.labelKey !== '' && typeof row[tableGroup.labelKey] === 'string' ? row[tableGroup.labelKey] : row[tableGroup.nameKey];
-                result.listArgument.push({
-                    name: row[tableGroup.nameKey], listSpelling, valueType: ValueType.Boolean, defaultText: 'false',
+                result.argumentList.push({
+                    name: row[tableGroup.nameKey], spellings, valueType: ValueType.Boolean, defaultText: 'false',
                     description: '', group: tableGroup.id, label, relativePath: tableGroup.file, lineNumber: 1,
                 });
             }
             continue;
         }
         const requiredCount = Math.max(index.name, index.defaultValue, index.spellingStart) + 1;
-        if (call.listArgument.length < requiredCount) {
-            result.listProblem.push(`${relativePath}:${call.lineNumber}: ${call.macroName} has ${call.listArgument.length} arguments, the profile reads index ${requiredCount - 1}`);
+        if (call.argumentList.length < requiredCount) {
+            result.problems.push(`${relativePath}:${call.lineNumber}: ${call.macroName} has ${call.argumentList.length} arguments, the profile reads index ${requiredCount - 1}`);
             continue;
         }
-        const defaultLiteral = readArgumentDefaultInternal(call.listArgument[index.defaultValue], argumentProfile.listStringType);
-        const listSpelling = [];
-        for (const spellingText of call.listArgument.slice(index.spellingStart)) {
+        const defaultLiteral = readArgumentDefaultInternal(call.argumentList[index.defaultValue], argumentProfile.stringTypes);
+        const spellings = [];
+        for (const spellingText of call.argumentList.slice(index.spellingStart)) {
             const spelling = CppTextUtil.parseStringLiteralSequence(spellingText);
             if (spelling !== null && spelling !== '')
-                listSpelling.push(spelling);
+                spellings.push(spelling);
         }
-        if (listSpelling.length === 0 || kMapLiteralToValueType.has(defaultLiteral.type) === false) {
-            result.listProblem.push(`${relativePath}:${call.lineNumber}: cannot read ${call.listArgument[index.name]} (spelling or default value)`);
+        if (spellings.length === 0 || kMapLiteralToValueType.has(defaultLiteral.type) === false) {
+            result.problems.push(`${relativePath}:${call.lineNumber}: cannot read ${call.argumentList[index.name]} (spelling or default value)`);
             continue;
         }
-        const name = call.listArgument[index.name];
-        result.listArgument.push({
+        const name = call.argumentList[index.name];
+        result.argumentList.push({
             name,
-            listSpelling,
+            spellings,
             valueType: kMapLiteralToValueType.get(defaultLiteral.type),
             defaultText: defaultLiteral.value,
-            description: findArgumentCommentInternal(listLine, call.lineNumber - 1, argumentProfile.macroName, argumentProfile.maxCommentLine),
+            description: findArgumentCommentInternal(lineList, call.lineNumber - 1, argumentProfile.macroName, argumentProfile.maxCommentLine),
             group: kGeneralGroup,
             label: name,
             relativePath,
@@ -272,7 +272,7 @@ function compareGlobalVariableInternal(left, right) {
 
 /**
  * @brief 작업 폴더 하나의 카탈로그를 만들고 소스가 바뀌면 고칩니다.
- * @details 파일 하나의 결과를 `_mapFileResult` 에 들고 있다가 `makeCatalog` 가 합칩니다. 그래서 저장 한 번에 그 파일만 다시 읽습니다.
+ * @details 파일 하나의 결과를 `_fileResultMap` 에 들고 있다가 `makeCatalog` 가 합칩니다. 그래서 저장 한 번에 그 파일만 다시 읽습니다.
  */
 class CatalogScanner {
     /**
@@ -288,30 +288,30 @@ class CatalogScanner {
         /** @brief 파일 읽기입니다. */
         this._fileSystem = fileSystem;
         /** @brief 전역 변수 소스 glob 의 정규식입니다(바뀐 파일이 스캔 대상인지 가른다). */
-        this._listGlobalFileRe = profile.globalVariable.listFileGlob.map(FileGlob.makeGlobRegExp);
+        this._globalFileRes = profile.globalVariable.fileGlobs.map(FileGlob.makeGlobRegExp);
         /** @brief 인자 파일 glob 의 정규식입니다. */
-        this._listArgumentFileRe = profile.argument.listFileGlob.map(FileGlob.makeGlobRegExp);
+        this._argumentFileRes = profile.argument.fileGlobs.map(FileGlob.makeGlobRegExp);
         /** @brief 프로필이 읽는 JSON 파일(저장소 기준 경로)입니다. 바뀌면 인자 · 기본값을 다시 읽습니다. */
-        this._uniqueJsonFile = new Set();
-        for (const group of profile.argument.listExclusiveGroup) {
+        this._jsonFileSet = new Set();
+        for (const group of profile.argument.exclusiveGroups) {
             if (group.file !== '')
-                this._uniqueJsonFile.add(group.file);
+                this._jsonFileSet.add(group.file);
         }
-        for (const source of Object.values(profile.globalVariable.mapDefaultValueMacro)) {
+        for (const source of Object.values(profile.globalVariable.defaultValueMacroMap)) {
             if (source.file !== '')
-                this._uniqueJsonFile.add(source.file);
+                this._jsonFileSet.add(source.file);
         }
-        /** @brief 저장소 기준 소스 경로 → 그 파일에서 읽은 `{ listGlobalVariable, listEnum, listProblem }` 입니다. */
-        this._mapFileResult = new Map();
+        /** @brief 저장소 기준 소스 경로 → 그 파일에서 읽은 `{ globalVariables, enums, problems }` 입니다. */
+        this._fileResultMap = new Map();
         /** @brief 인자 파일들과 JSON 표에서 읽은 결과입니다. */
-        this._argumentResult = { listArgument: [], listProblem: [] };
+        this._argumentResult = { argumentList: [], problems: [] };
         /** @brief 저장소 기준 JSON 경로 → 읽은 객체(못 읽었으면 null)입니다. */
-        this._mapJson = new Map();
+        this._jsonMap = new Map();
     }
 
     /** @brief 감시할 glob 목록입니다(소스 · 인자 파일 · JSON 표). */
     getWatchGlobList() {
-        return this._profile.globalVariable.listFileGlob.concat(this._profile.argument.listFileGlob, Array.from(this._uniqueJsonFile));
+        return this._profile.globalVariable.fileGlobs.concat(this._profile.argument.fileGlobs, Array.from(this._jsonFileSet));
     }
 
     /**
@@ -323,32 +323,32 @@ class CatalogScanner {
     async scanAll(scanCache = null, bReuseCached = true) {
         // 파일 결과는 전역 변수 매크로 · 타입 표 · 모듈 규칙에만 달려 있다 — 그 칸이 같으면 프로필의 다른 칸이 바뀌어도 캐시를 쓴다.
         const scanRecord = scanCache === null ? null : await scanCache.open(JSON.stringify([this._profile.globalVariable, this._profile.module]), bReuseCached);
-        const listFile = await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.globalVariable.listFileGlob, this._fileSystem);
-        const listFileResult = new Array(listFile.length).fill(null);
+        const fileList = await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.globalVariable.fileGlobs, this._fileSystem);
+        const fileResults = new Array(fileList.length).fill(null);
         let cachedCount = 0;
-        await FileGlob.runPooled(listFile.map((relativePath, fileIndex) => fileIndex), FileGlob.kFileConcurrency, async (fileIndex) => {
-            const scanned = await this._scanSourceFile(listFile[fileIndex], scanRecord);
-            listFileResult[fileIndex] = scanned.fileResult;
+        await FileGlob.runPooled(fileList.map((relativePath, fileIndex) => fileIndex), FileGlob.kFileConcurrency, async (fileIndex) => {
+            const scanned = await this._scanSourceFile(fileList[fileIndex], scanRecord);
+            fileResults[fileIndex] = scanned.fileResult;
             if (scanned.bCached)
                 cachedCount += 1;
         });
         // 끝난 순서가 아니라 경로 순으로 담는다 — 같은 소스면 실행마다 같은 카탈로그가 나온다(같은 이름이 둘일 때 "먼저 정의된 곳" 포함).
-        const mapFileResult = new Map();
-        for (let fileIndex = 0; fileIndex < listFile.length; fileIndex += 1) {
-            if (listFileResult[fileIndex] !== null)
-                mapFileResult.set(listFile[fileIndex], listFileResult[fileIndex]);
+        const fileResultMap = new Map();
+        for (let fileIndex = 0; fileIndex < fileList.length; fileIndex += 1) {
+            if (fileResults[fileIndex] !== null)
+                fileResultMap.set(fileList[fileIndex], fileResults[fileIndex]);
         }
-        this._mapFileResult = mapFileResult;
+        this._fileResultMap = fileResultMap;
         let cacheProblem = '';
         if (scanRecord !== null) {
             try {
-                await scanRecord.save(listFile);
+                await scanRecord.save(fileList);
             } catch (error) {
                 cacheProblem = error.message;   // 캐시가 없어도 카탈로그는 온전하다 — 다음 시작이 소스를 다시 읽을 뿐이다
             }
         }
         await this._scanArguments();
-        return { fileCount: listFile.length, cachedCount, cacheProblem };
+        return { fileCount: fileList.length, cachedCount, cacheProblem };
     }
 
     /**
@@ -357,75 +357,75 @@ class CatalogScanner {
      */
     async rescanFile(absolutePath) {
         const relativePath = makeRelativePathInternal(this._workspaceRoot, absolutePath);
-        const bArgumentFile = this._listArgumentFileRe.some((fileRe) => fileRe.test(relativePath));
-        if (bArgumentFile || this._uniqueJsonFile.has(relativePath)) {
+        const bArgumentFile = this._argumentFileRes.some((fileRe) => fileRe.test(relativePath));
+        if (bArgumentFile || this._jsonFileSet.has(relativePath)) {
             await this._scanArguments();
             return true;
         }
-        if (this._listGlobalFileRe.some((fileRe) => fileRe.test(relativePath)) === false)
+        if (this._globalFileRes.some((fileRe) => fileRe.test(relativePath)) === false)
             return false;
         const fileResult = await this._parseSourceFile(relativePath);
-        const bHadResult = this._mapFileResult.has(relativePath);
+        const bHadResult = this._fileResultMap.has(relativePath);
         if (fileResult === null)
-            this._mapFileResult.delete(relativePath);
+            this._fileResultMap.delete(relativePath);
         else
-            this._mapFileResult.set(relativePath, fileResult);
+            this._fileResultMap.set(relativePath, fileResult);
         return bHadResult || fileResult !== null;
     }
 
     /**
      * @brief 읽어 둔 결과를 합쳐 카탈로그를 만듭니다.
-     * @return `{ listGlobalVariable, listTag, listArgument, listExclusiveGroup, listProblem }` — 전역 변수는 이름 순, 인자는 파일 순,
-     *         `listTag` 는 프로필 매크로 순서의 `[{ tag, label, count }]`(같은 태그는 하나, 빈 태그 = 일반)입니다.
+     * @return `{ globalVariables, tagList, argumentList, exclusiveGroups, problems }` — 전역 변수는 이름 순, 인자는 파일 순,
+     *         `tagList` 는 프로필 매크로 순서의 `[{ tag, label, count }]`(같은 태그는 하나, 빈 태그 = 일반)입니다.
      */
     makeCatalog() {
-        const listGlobalVariable = [];
-        const mapEnum = new Map();
-        const listProblem = [];
-        for (const fileResult of this._mapFileResult.values()) {
+        const globalVariables = [];
+        const enumMap = new Map();
+        const problems = [];
+        for (const fileResult of this._fileResultMap.values()) {
             // 사본을 고친다 — 아래에서 기본값 · enum 을 풀어 적는데, 파일 결과에 적으면 다음 `makeCatalog` 가 이미 풀린 값을 다시 풀지 못한다
             // (enum 정의가 나중에 생겨도 글 칸으로 남고, JSON 표의 기본값이 바뀌어도 옛 값이 남는다).
-            for (const variable of fileResult.listGlobalVariable)
-                listGlobalVariable.push({ ...variable });
-            listProblem.push(...fileResult.listProblem);
-            for (const enumInfo of fileResult.listEnum) {
-                if (mapEnum.has(enumInfo.name) === false)
-                    mapEnum.set(enumInfo.name, []);
-                mapEnum.get(enumInfo.name).push(enumInfo);
+            for (const variable of fileResult.globalVariables)
+                globalVariables.push({ ...variable });
+            problems.push(...fileResult.problems);
+            for (const enumInfo of fileResult.enums) {
+                if (enumMap.has(enumInfo.name) === false)
+                    enumMap.set(enumInfo.name, []);
+                enumMap.get(enumInfo.name).push(enumInfo);
             }
         }
-        listGlobalVariable.sort(compareGlobalVariableInternal);
+        globalVariables.sort(compareGlobalVariableInternal);
 
-        const mapSeenName = new Map();
-        for (const variable of listGlobalVariable) {
+        const seenNameMap = new Map();
+        for (const variable of globalVariables) {
             const seenKey = `${variable.name}|${variable.variantName}`;
-            if (mapSeenName.has(seenKey))
-                listProblem.push(`${variable.relativePath}:${variable.lineNumber}: ${variable.name} is also defined at ${mapSeenName.get(seenKey)}`);
+            if (seenNameMap.has(seenKey))
+                problems.push(`${variable.relativePath}:${variable.lineNumber}: ${variable.name} is also defined at ${seenNameMap.get(seenKey)}`);
             else
-                mapSeenName.set(seenKey, `${variable.relativePath}:${variable.lineNumber}`);
+                seenNameMap.set(seenKey, `${variable.relativePath}:${variable.lineNumber}`);
             this._resolveDefaultValue(variable);
             if (variable.valueType === ValueType.Enum)
-                this._resolveEnum(variable, mapEnum, listProblem);
+                this._resolveEnum(variable, enumMap, problems);
         }
 
-        const listTag = [];
-        for (const macro of this._profile.globalVariable.listMacro) {
-            if (listTag.some((item) => item.tag === macro.tag) === false)
-                listTag.push({ tag: macro.tag, label: macro.label, count: listGlobalVariable.filter((variable) => variable.tag === macro.tag).length });
+        const tagList = [];
+        for (const macro of this._profile.globalVariable.macroList) {
+            if (tagList.some((item) => item.tag === macro.tag) === false)
+                tagList.push({ tag: macro.tag, label: macro.label, count: globalVariables.filter((variable) => variable.tag === macro.tag).length });
         }
 
-        const listExclusiveGroup = [];
-        for (const group of this._profile.argument.listExclusiveGroup) {
-            const json = this._mapJson.get(group.file);
+        const exclusiveGroups = [];
+        for (const group of this._profile.argument.exclusiveGroups) {
+            const json = this._jsonMap.get(group.file);
             const defaultLabel = group.defaultKey !== '' && json !== undefined && json !== null && typeof json[group.defaultKey] === 'string' ? json[group.defaultKey] : '';
-            listExclusiveGroup.push({ id: group.id, label: group.label, defaultLabel });
+            exclusiveGroups.push({ id: group.id, label: group.label, defaultLabel });
         }
         return {
-            listGlobalVariable,
-            listTag,
-            listArgument: this._argumentResult.listArgument,
-            listExclusiveGroup,
-            listProblem: listProblem.concat(this._argumentResult.listProblem),
+            globalVariables,
+            tagList,
+            argumentList: this._argumentResult.argumentList,
+            exclusiveGroups,
+            problems: problems.concat(this._argumentResult.problems),
         };
     }
 
@@ -471,7 +471,7 @@ class CatalogScanner {
     /** @brief 소스 글 하나를 해석합니다. 담긴 것이 없으면 null 입니다. */
     _parseSourceText(relativePath, text) {
         const fileResult = parseSourceText(relativePath, text, this._profile);
-        const bEmpty = fileResult.listGlobalVariable.length === 0 && fileResult.listEnum.length === 0 && fileResult.listProblem.length === 0;
+        const bEmpty = fileResult.globalVariables.length === 0 && fileResult.enums.length === 0 && fileResult.problems.length === 0;
         return bEmpty ? null : fileResult;
     }
 
@@ -483,55 +483,55 @@ class CatalogScanner {
 
     /** @brief JSON 표와 인자 파일을 다시 읽습니다. */
     async _scanArguments() {
-        const listProblem = [];
-        this._mapJson = new Map();
-        for (const relativePath of this._uniqueJsonFile) {
+        const problems = [];
+        this._jsonMap = new Map();
+        for (const relativePath of this._jsonFileSet) {
             try {
-                this._mapJson.set(relativePath, JSON.parse(await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8')));
+                this._jsonMap.set(relativePath, JSON.parse(await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8')));
             } catch (error) {
-                this._mapJson.set(relativePath, null);
-                listProblem.push(`${relativePath}: ${error.message}`);
+                this._jsonMap.set(relativePath, null);
+                problems.push(`${relativePath}: ${error.message}`);
             }
         }
-        const listArgument = [];
-        for (const relativePath of await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.argument.listFileGlob, this._fileSystem)) {
+        const argumentList = [];
+        for (const relativePath of await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.argument.fileGlobs, this._fileSystem)) {
             let text;
             try {
                 text = await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8');
             } catch (error) {
-                listProblem.push(`${relativePath}: ${error.message}`);
+                problems.push(`${relativePath}: ${error.message}`);
                 continue;
             }
-            const fileResult = parseArgumentText(relativePath, text, this._profile, this._mapJson);
-            listArgument.push(...fileResult.listArgument);
-            listProblem.push(...fileResult.listProblem);
+            const fileResult = parseArgumentText(relativePath, text, this._profile, this._jsonMap);
+            argumentList.push(...fileResult.argumentList);
+            problems.push(...fileResult.problems);
         }
         // 이름 목록으로 적은 배타 묶음은 이미 읽은 인자에 묶음 id 를 붙인다.
-        for (const group of this._profile.argument.listExclusiveGroup) {
-            for (const argumentName of group.listArgumentName) {
-                const argument = listArgument.find((item) => item.name === argumentName);
+        for (const group of this._profile.argument.exclusiveGroups) {
+            for (const argumentName of group.argumentNames) {
+                const argument = argumentList.find((item) => item.name === argumentName);
                 if (argument === undefined)
-                    listProblem.push(`exclusive group ${group.id}: argument ${argumentName} not found`);
+                    problems.push(`exclusive group ${group.id}: argument ${argumentName} not found`);
                 else if (argument.valueType !== ValueType.Boolean)
-                    listProblem.push(`exclusive group ${group.id}: argument ${argumentName} is not a flag`);
+                    problems.push(`exclusive group ${group.id}: argument ${argumentName} is not a flag`);
                 else
                     argument.group = group.id;
             }
         }
-        this._argumentResult = { listArgument, listProblem };
+        this._argumentResult = { argumentList, problems };
     }
 
     /** @brief 기본값이 프로필 `default_value_macros` 의 매크로면 그 값으로 풉니다(`Ns::MACRO` 의 끝 토막으로 찾는다). */
     _resolveDefaultValue(variable) {
         const lastSegment = variable.defaultText.split('::').pop().trim();
-        const source = this._profile.globalVariable.mapDefaultValueMacro[lastSegment];
+        const source = this._profile.globalVariable.defaultValueMacroMap[lastSegment];
         if (source === undefined)
             return;
         if (source.file === '') {
             variable.defaultText = source.value;
             return;
         }
-        const json = this._mapJson.get(source.file);
+        const json = this._jsonMap.get(source.file);
         if (json !== undefined && json !== null && json[source.key] !== undefined)
             variable.defaultText = String(json[source.key]);
     }
@@ -541,22 +541,22 @@ class CatalogScanner {
      * @details 같은 이름의 정의가 여럿이면 열거자가 모두 같을 때만 씁니다(전방 선언은 몸통이 없어 세지 않는다).
      *          정의는 이름공간 없는 이름으로 모으므로 `Ns::Mode` 로 적은 변수도 끝 토막 `Mode` 로 찾습니다.
      */
-    _resolveEnum(variable, mapEnum, listProblem) {
+    _resolveEnum(variable, enumMap, problems) {
         const enumName = variable.typeName.split('::').pop();
-        const listDefinition = mapEnum.has(enumName) ? mapEnum.get(enumName) : [];
-        const uniqueSignature = new Set(listDefinition.map((definition) => definition.listEnumerator.join(',')));
-        if (listDefinition.length === 0 || uniqueSignature.size !== 1) {
-            const reason = listDefinition.length === 0 ? 'type is not in type_map and no enum definition was found' : 'enum is defined differently in several files';
-            listProblem.push(`${variable.relativePath}:${variable.lineNumber}: ${variable.name}: ${reason} for ${variable.typeName} - edited as text`);
+        const definitions = enumMap.has(enumName) ? enumMap.get(enumName) : [];
+        const signatureSet = new Set(definitions.map((definition) => definition.enumeratorList.join(',')));
+        if (definitions.length === 0 || signatureSet.size !== 1) {
+            const reason = definitions.length === 0 ? 'type is not in type_map and no enum definition was found' : 'enum is defined differently in several files';
+            problems.push(`${variable.relativePath}:${variable.lineNumber}: ${variable.name}: ${reason} for ${variable.typeName} - edited as text`);
             variable.valueType = ValueType.String;
             return;
         }
-        variable.listEnumerator = listDefinition[0].listEnumerator.slice();
+        variable.enumeratorList = definitions[0].enumeratorList.slice();
         // 끝 열거자 `Count` 는 개수 표식이라 고를 값이 아니다(리플렉션 파서 `CursorReader::resolveCountEnumerator` 와 같은 규칙)
-        if (variable.listEnumerator[variable.listEnumerator.length - 1] === 'Count')
-            variable.listEnumerator.pop();
+        if (variable.enumeratorList[variable.enumeratorList.length - 1] === 'Count')
+            variable.enumeratorList.pop();
         const lastSegment = variable.defaultText.split('::').pop().trim();
-        if (variable.listEnumerator.includes(lastSegment))
+        if (variable.enumeratorList.includes(lastSegment))
             variable.defaultText = lastSegment;
     }
 }

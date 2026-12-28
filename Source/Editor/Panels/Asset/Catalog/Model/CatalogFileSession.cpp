@@ -173,7 +173,7 @@ namespace sw::editor
 
     CatalogFileList::CatalogFileList()
         : _rows{}
-        , _groupList{}
+        , _groups{}
         , _groupFilter{}
         , _groupRebuildCount{ 0 }
         , _bGroupsStale{ SW_TRUE }
@@ -190,24 +190,24 @@ namespace sw::editor
     const vector<CatalogFileGroup>& CatalogFileList::updateGroups( string_view filter )
     {
         if ( _bGroupsStale == SW_FALSE && string_view{ _groupFilter } == filter )
-            return _groupList;
+            return _groups;
         _bGroupsStale = SW_FALSE;
         _groupFilter  = string{ filter };
         ++_groupRebuildCount;
-        _groupList.clear();
+        _groups.clear();
         const EditorListFilter filters{ filter };
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _rows.size() ); ++rowIndex )
         {
             const CatalogFileRow& row = _rows[rowIndex];
             if ( filters.matchesAny( { string_view( row._assetID ), string_view( row._typeLabel ) } ) == false )
                 continue;
-            if ( _groupList.empty() || _groupList.back()._typeLabel != row._typeLabel )
+            if ( _groups.empty() || _groups.back()._typeLabel != row._typeLabel )
             {
-                _groupList.emplace_back();
-                _groupList.back()._typeLabel = row._typeLabel;
+                _groups.emplace_back();
+                _groups.back()._typeLabel = row._typeLabel;
             }
-            _groupList.back()._rows.push_back( rowIndex );
+            _groups.back()._rows.push_back( rowIndex );
         }
-        return _groupList;
+        return _groups;
     }
 } // namespace sw::editor

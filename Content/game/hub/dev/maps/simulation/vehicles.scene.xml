@@ -51,7 +51,7 @@
 					                    _material="None"
 					                    _mass="0"
 					                    _bTrigger="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="200,0.5,200"
 							                    _radius="0.5"
@@ -59,10 +59,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0"
 					               _localRotation="0,0,0"
@@ -96,7 +96,7 @@
 					                    _bContinuous="false"
 					                    _bLockRotation="false"
 					                    _bInterpolate="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="0.9,0.4,2"
 							                    _radius="0.5"
@@ -104,10 +104,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0"
 					               _localRotation="0,0,0"
@@ -175,12 +175,12 @@
 				<_components>
 					<RigidBodyComponent _localID="72623859790382856" _localPosition="0,-0.2,2.2" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic" _layer="Default"
 					                    _material="None" _mass="10" _bActive="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.9,0.1,0.08" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="2305843009213693952" _localScale="1.8,0.2,0.16" _attachComponent="#0102030405060708" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
@@ -252,12 +252,12 @@
 			<GameObject _schemaVersion="0" _name="Truck" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-20,1.4,0" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5000">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.2,0.5,3.5" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="2.4,1,7" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
@@ -284,12 +284,12 @@
 					<!-- 트럭 강체의 자식이다. 견인 관절(경첩, 세로축)의 상대 바디는 부모 사슬의 강체다. 관절을 끄거나 지우면 떨어진다. -->
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,-6.5" _attachOwner="Truck" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic"
 					                    _layer="Default" _material="None" _mass="2000">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.1,0.5,2.5" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="2.2,1,5" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
@@ -307,12 +307,12 @@
 			<GameObject _schemaVersion="0" _name="Bike" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,1,0" _bodyType="Dynamic" _layer="Default" _material="None" _mass="240">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.2,0.3,0.7" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.4,0.6,1.4" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />

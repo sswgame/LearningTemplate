@@ -64,12 +64,12 @@
 					                          _falloffExponent="1"
 					                          _normalMapHeight="1"
 					                          _bCastShadows="false">
-						<_pointList>
+						<_points>
 							<item>-2,-1.5</item>
 							<item>2,-1.5</item>
 							<item>1,1.5</item>
 							<item>-1,1.5</item>
-						</_pointList>
+						</_points>
 					</FreeformLight2DComponent>
 				</_components>
 			</GameObject>
@@ -86,11 +86,11 @@
 					                      _layer="Static"
 					                      _material="None"
 					                      _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="30,0.5" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
-								<_pointList />
+								<_points />
 							</PhysicsShapeDesc2D>
-						</_shapeList>
+						</_shapes>
 					</RigidBody2DComponent>
 				</_components>
 			</GameObject>
@@ -137,11 +137,11 @@
 					                      _bContinuous="false"
 					                      _bLockRotation="false"
 					                      _bInterpolate="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="1.5,0.2" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
-								<_pointList />
+								<_points />
 							</PhysicsShapeDesc2D>
-						</_shapeList>
+						</_shapes>
 					</RigidBody2DComponent>
 					<Joint2DComponent _localID="5299188361001153383" _localPosition="-1.5,0,0"
 					                  _localRotation="0,0,0"
@@ -167,11 +167,11 @@
 					                      _layer="Static"
 					                      _material="None"
 					                      _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="1,1" _localPosition="0,1" _localAngle="0" _material="None" _bLoop="false">
-								<_pointList />
+								<_points />
 							</PhysicsShapeDesc2D>
-						</_shapeList>
+						</_shapes>
 					</RigidBody2DComponent>
 					<Fracture2DComponent _localID="6417571625465336947" _localPosition="0,0,0"
 					                     _localRotation="0,0,0"
@@ -196,7 +196,7 @@
 					                _attachComponent="None" />
 					<GimmickTriggerComponent _localID="5906677949702648734" _defaultWeight="1" _bCountTriggers="false">
 						<_requiredTags>
-							<_tagList />
+							<_tags />
 						</_requiredTags>
 						<_occupants />
 					</GimmickTriggerComponent>
@@ -231,11 +231,11 @@
 					                      _bContinuous="false"
 					                      _bLockRotation="true"
 					                      _bInterpolate="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.25,0.25" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
-								<_pointList />
+								<_points />
 							</PhysicsShapeDesc2D>
-						</_shapeList>
+						</_shapes>
 					</RigidBody2DComponent>
 				</_components>
 			</GameObject>

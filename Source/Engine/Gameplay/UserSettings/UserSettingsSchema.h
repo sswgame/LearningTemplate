@@ -64,7 +64,7 @@ namespace sw
     enum class UserSettingTargetType : uint8
     {
         None,           ///< 대상이 없습니다. 게임 코드가 `UserSettingsSubsystem::getValue` 와 변경 통보로 읽습니다(난이도 등).
-        GlobalVariable, ///< 전역 변수(`target="gv_<이름>"`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
+        GlobalVariable, ///< 전역 변수(`target="g_<이름>"`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
         Handler,        ///< 이름 붙은 핸들러(`target="<이름>"`)입니다. `UserSettingsHandlerRegistry` 에서 찾습니다.
         Count,          ///< 끝 표식(종류 수). 값으로 쓰지 않는다
     };
@@ -118,8 +118,8 @@ namespace sw
         PROPERTY()
         string _targetValue{}; ///< 전역 변수 대상에 넘길 글. 비면 선택지 순번(0 부터)입니다.
 
-        /** @brief @p optionList 에서 이름(`_value`)이 @p value 와 같은 선택지입니다(철자 그대로 견준다). 없으면 nullptr 입니다. */
-        [[nodiscard]] static const UserSettingOption* find( const vector<UserSettingOption>& optionList, string_view value );
+        /** @brief @p options 에서 이름(`_value`)이 @p value 와 같은 선택지입니다(철자 그대로 견준다). 없으면 nullptr 입니다. */
+        [[nodiscard]] static const UserSettingOption* find( const vector<UserSettingOption>& options, string_view value );
     };
 
     /**
@@ -142,7 +142,7 @@ namespace sw
         PROPERTY( Name = "default" )
         string _defaultValue{}; ///< 정규화한 기본값입니다(게임 프리셋 덮어쓰기 전).
         PROPERTY( RepeatedElement, Name = "Option" )
-        vector<UserSettingOption> _optionList{}; ///< 열거형 선택지(공급자를 쓰면 빈 목록)
+        vector<UserSettingOption> _options{}; ///< 열거형 선택지(공급자를 쓰면 빈 목록)
         PROPERTY( Name = "optionsFrom" )
         hashed_string _optionProvider{}; ///< 런타임 선택지 공급자 이름(`optionsFrom`)
         PROPERTY( Name = "target" )
@@ -213,7 +213,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{}; ///< 번들 설정(`graphics.quality`)의 선택지 이름입니다.
         PROPERTY( RepeatedElement, Name = "Value" )
-        vector<ScalabilityPresetValue> _valueList{};
+        vector<ScalabilityPresetValue> _values{};
     };
 
     /** @brief 첫 실행에 프리셋을 고르는 규칙 하나입니다. 조건을 모두 넘는 첫 규칙이 이깁니다. */
@@ -432,7 +432,7 @@ namespace sw
         /** @brief 주인 @p owner 를 찾습니다. 없으면 nullptr 입니다. */
         const UserSettingsSchemaOwner*        findOwner( const hashed_string& owner ) const;
         const vector<UserSettingCategoryDef>& getCategories() const { return _categories; }
-        const vector<UserSettingDef>&         getSettings() const { return _settingList; }
+        const vector<UserSettingDef>&         getSettings() const { return _settings; }
         const vector<ScalabilityGroupDef>&    getScalabilityGroups() const { return _scalabilityGroups; }
 
         /** @brief id 로 설정을 찾습니다. 없으면 nullptr 입니다. */
@@ -452,10 +452,10 @@ namespace sw
 
     private:
         vector<UserSettingCategoryDef>       _categories;
-        vector<UserSettingDef>               _settingList;
+        vector<UserSettingDef>               _settings;
         vector<ScalabilityGroupDef>          _scalabilityGroups;
         vector<UserSettingsSchemaOwner>      _owners;
         vector<hashed_string>                _hiddenSettings;
-        unordered_map<hashed_string, uint32> _settingIndexMap; ///< id 에서 `_settingList` 인덱스를 찾는 맵입니다.
+        unordered_map<hashed_string, uint32> _settingIndexMap; ///< id 에서 `_settings` 인덱스를 찾는 맵입니다.
     };
 } // namespace sw

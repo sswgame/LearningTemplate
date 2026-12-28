@@ -89,8 +89,8 @@ namespace sw::editor
         for ( const EditorNetProfilerChannel channel : EnumRange<EditorNetProfilerChannel>{} )
         {
             MultiplayerProfilerGraph& graph = outState._graphs[channel];
-            track._series.copyChannel( channel, graph._valueList );
-            graph._latest = pLatest != nullptr ? pLatest->_valueArray[channel] : 0.0f;
+            track._series.copyChannel( channel, graph._values );
+            graph._latest = pLatest != nullptr ? pLatest->_values[channel] : 0.0f;
             graph._peak   = track._series.computePeak( channel );
         }
         _typeEntryScratchList.clear();

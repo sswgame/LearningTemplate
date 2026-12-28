@@ -11,8 +11,8 @@
   실행: App -scenario=dev/game/automation/outdoor/weather_garden.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.weather_garden" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b70f2e95d3c84a61924ae6f1c8d07b52"/>
-	<Launch variable="gv_deferredShading" value="1"/> <!-- 데칼은 디퍼드(또는 프리패스 포워드)만 그린다 -->
+	<Launch variable="g_firstScene" value="guid:b70f2e95d3c84a61924ae6f1c8d07b52"/>
+	<Launch variable="g_deferredShading" value="1"/> <!-- 데칼은 디퍼드(또는 프리패스 포워드)만 그린다 -->
 	<!-- 콘텐츠 규칙: 시각 · 날씨를 붙든다. 6 시에서 240 프레임(게임 4 분) 흘러도 시계가 그대로다. 날씨는 아래 치트가 바꾸니 끝까지 붙든다 -->
 	<DevCommand line="exec Rules setRule world.timeCycle 0"/>
 	<DevCommand line="exec Rules setRule world.weatherCycle 0"/>
@@ -81,11 +81,11 @@
 	<Screenshot file="weathergarden_storm.ppm"/>
 	<ExpectImagesDiffer first="weathergarden_clear.ppm" second="weathergarden_storm.ppm" region="0,0,1,1" minDiffering="0.2"/>
 
-	<!-- 이펙트 품질(gv_effectsSpawnScale) — 초당 800 방울 · 수명 1.1 초라 배율 1 은 880, 0.25 는 220 안팎이 떠 있다 -->
-	<Variable name="gv_effectsSpawnScale" value="0.25"/>
+	<!-- 이펙트 품질(g_effectsSpawnScale) — 초당 800 방울 · 수명 1.1 초라 배율 1 은 880, 0.25 는 220 안팎이 떠 있다 -->
+	<Variable name="g_effectsSpawnScale" value="0.25"/>
 	<AdvanceSimulation frames="90"/> <!-- 앞 배율로 난 비가 다 떨어지는 1.5 초(시간이 내용) -->
 	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atMost="250"/>
-	<Variable name="gv_effectsSpawnScale" value="1"/>
+	<Variable name="g_effectsSpawnScale" value="1"/>
 	<AdvanceSimulation frames="90"/>
 	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atLeast="500"/>
 

@@ -154,7 +154,7 @@ namespace
 
         static const CatalogChildCell* findCell( const CatalogChildNode& node, string_view column )
         {
-            return VectorUtil::findIf( node._cellList, [column]( const CatalogChildCell& cell )
+            return VectorUtil::findIf( node._cells, [column]( const CatalogChildCell& cell )
             { return string_view( cell._column ) == column; } );
         }
 

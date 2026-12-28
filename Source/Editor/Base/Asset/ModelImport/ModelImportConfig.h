@@ -178,7 +178,7 @@ namespace sw::editor
          */
         [[nodiscard]] ModelImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& overrides ) const;
 
-        const vector<ModelImportRule>& getRules() const { return _ruleList; }
+        const vector<ModelImportRule>& getRules() const { return _rules; }
         /**
          * @brief 조건 있는 규칙 중 @p assetPaths(콘텐츠 루트 기준 원본 경로 — `findMatchingRule` 이 받는 경로) 어느 것에도 맞지 않는 규칙의 이름입니다.
          * @details 그런 규칙은 죽은 패턴이다 — 원본 폴더를 옮기며 패턴만 남은 것이 조용히 기본 규칙으로 임포트된다. 일괄 임포트가 문제로 알려 설정을 고치게 한다. 조건 없는 규칙(나머지)은 보지 않는다.
@@ -195,6 +195,6 @@ namespace sw::editor
         /** @brief 읽은 `lods` 의 비율이 단계마다 줄어드는지 봅니다(칸 · 범위는 `ModelImportLODRule` 의 PROPERTY 가 본다). 앞 단계보다 크거나 같으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool validateLODOrder( const ModelImportRule& rule );
 
-        vector<ModelImportRule> _ruleList;
+        vector<ModelImportRule> _rules;
     };
 } // namespace sw::editor

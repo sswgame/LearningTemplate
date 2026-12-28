@@ -2,7 +2,7 @@
  * @file VolumetricFogViewModel.h
  * @brief 볼륨 안개 창의 ViewModel — 주 화면 볼륨 상태 · 진단 보기 변수 · 씬의 안개 오브젝트를 값으로 모으고(`gather`), 진단 보기 · 단면 조각 · 안개 고르기 명령을 받습니다.
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
- * @details 진단 보기는 개발 빌드 변수(`gv_fogDebugView` · `gv_fogDebugSlice`)라 저장 · 되돌리기에 남지 않는다. 저작 값은 씬의 `FogComponent` 가 정본이라
+ * @details 진단 보기는 개발 빌드 변수(`g_fogDebugView` · `g_fogDebugSlice`)라 저장 · 되돌리기에 남지 않는다. 저작 값은 씬의 `FogComponent` 가 정본이라
  *          이 창은 사본을 두지 않고 안개 오브젝트를 골라 인스펙터가 고치게 한다(고르기도 문서 데이터가 아니다).
  */
 #pragma once
@@ -30,8 +30,8 @@ namespace sw::editor
     struct VolumetricFogViewState
     {
         FogVolumeState _volumeState{};    ///< 지난 주 화면 볼륨 안개 상태(`FrameFog::getLastMainVolumeState`)
-        string         _debugView{};      ///< `gv_fogDebugView` 의 지금 글(열거 이름)
-        int32          _slice{ 0 };       ///< `gv_fogDebugSlice` 의 지금 값
+        string         _debugView{};      ///< `g_fogDebugView` 의 지금 글(열거 이름)
+        int32          _slice{ 0 };       ///< `g_fogDebugSlice` 의 지금 값
         string         _fogObjectName{};  ///< 씬의 첫 안개 오브젝트 이름
         uint64         _fogObjectID{ 0 }; ///< 그 오브젝트 id(없으면 0)
     };

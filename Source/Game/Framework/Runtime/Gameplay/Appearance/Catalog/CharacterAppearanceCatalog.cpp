@@ -31,9 +31,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "option" )
-        vector<hashed_string> _optionList{}; ///< 후보(`option="a,b"`)
+        vector<hashed_string> _options{}; ///< 후보(`option="a,b"`)
         PROPERTY( Name = "color" )
-        vector<float4> _colorList{}; ///< 후보(`color="r g b a; r g b a"`)
+        vector<float4> _colors{}; ///< 후보(`color="r g b a; r g b a"`)
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY()
@@ -67,7 +67,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "item" )
-        vector<hashed_string> _itemList{}; ///< 후보(하나면 고정)
+        vector<hashed_string> _items{}; ///< 후보(하나면 고정)
         PROPERTY()
         hashed_string _set{};
         PROPERTY()
@@ -104,15 +104,15 @@ namespace sw
                 if ( bRead == false )
                     return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
                 CharacterAppearanceValueDef value;
-                value._parameter  = params._name;
-                value._optionList = params._optionList;
-                value._colorList  = params._colorList;
+                value._parameter = params._name;
+                value._options   = params._options;
+                value._colors    = params._colors;
                 // 고정값이면 min = max = value 이다. 구간은 두 끝을 함께 적고, 고정값과 섞지 않는다.
                 value._min                   = params._min.value_or( params._value.value_or( 0.0f ) );
                 value._max                   = params._max.value_or( params._value.value_or( 0.0f ) );
                 const bool  bRangeGiven      = params._min.has_value() || params._max.has_value();
                 const bool  bRangeIncomplete = params._min.has_value() != params._max.has_value();
-                const int32 shapeCount       = ( params._value.has_value() ? 1 : 0 ) + ( bRangeGiven ? 1 : 0 ) + ( value._optionList.empty() ? 0 : 1 ) + ( value._colorList.empty() ? 0 : 1 );
+                const int32 shapeCount       = ( params._value.has_value() ? 1 : 0 ) + ( bRangeGiven ? 1 : 0 ) + ( value._options.empty() ? 0 : 1 ) + ( value._colors.empty() ? 0 : 1 );
                 value._bHasNumber            = params._value.has_value() || bRangeGiven ? SW_TRUE : SW_FALSE;
                 const bool bBadRange         = bRangeIncomplete || value._max < value._min;
                 if ( shapeCount != 1 || bBadRange )
@@ -120,7 +120,7 @@ namespace sw
                     context.addError( "Appearance.PresetValueShape", "%#: preset '%#' <Value name='%#'> needs exactly one of value / min+max / option / color", source._path, inoutDef._id.c_str(), value._parameter.c_str() );
                     return;
                 }
-                (void)GameDataXML::addUnique<&CharacterAppearanceValueDef::_parameter>( value, node, source, context, inoutDef._valueList, inoutDef._id.c_str() ); // 두 번 적은 값은 오류로 남는다
+                (void)GameDataXML::addUnique<&CharacterAppearanceValueDef::_parameter>( value, node, source, context, inoutDef._values, inoutDef._id.c_str() ); // 두 번 적은 값은 오류로 남는다
             }
 
             static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, ValidationContext& context, const XMLSourceText& source, const hashed_string& presetID )
@@ -183,7 +183,7 @@ namespace sw
                 {
                     SkinLayerValue layer;
                     if ( layer.readFromXML( node, context, _source ) )
-                        _def._skinLayerList.push_back( layer );
+                        _def._skinLayers.push_back( layer );
                     return true;
                 }
                 bool readSocketOverride( const XMLNode& node, ValidationContext& context )
@@ -205,17 +205,17 @@ namespace sw
                 {
                     if ( params._slot.has_value() )
                         context.addError( "Appearance.EquipmentSetAndSlot", "%#: preset '%#' <Equip> names both a set and a slot", source._path, inoutDef._id.c_str() );
-                    inoutDef._setList.push_back( params._set );
+                    inoutDef._sets.push_back( params._set );
                     return;
                 }
                 CharacterAppearanceSlotDef slot;
                 slot._slot          = params._slot.value_or( hashed_string{} ); // 세트가 없으면 필수 — 아래에서 확인한다
-                slot._itemList      = params._itemList;
+                slot._items         = params._items;
                 slot._visibleVisual = params._visible;
                 slot._state         = params._state;
                 slot._damage        = params._damage;
                 slot._bClear        = params._bClear ? SW_TRUE : SW_FALSE;
-                if ( params._bClear && slot._itemList.empty() == false )
+                if ( params._bClear && slot._items.empty() == false )
                     context.addError( "Appearance.EquipClearWithItem", "%#: preset '%#' <Equip slot='%#'> has both clear and item", source._path, inoutDef._id.c_str(), slot._slot.c_str() );
                 using Element                        = XMLCatalogElement<SlotReader>;
                 static constexpr Element kElements[] = {
@@ -307,14 +307,14 @@ namespace sw
                     node.setAttribute( "min", value._min );
                     node.setAttribute( "max", value._max );
                 }
-                else if ( value._optionList.empty() == false )
+                else if ( value._options.empty() == false )
                 {
-                    appendNameList( node, "option", value._optionList );
+                    appendNameList( node, "option", value._options );
                 }
                 else
                 {
                     string colors;
-                    StringUtil::appendJoined( colors, value._colorList, "; ", &formatColor );
+                    StringUtil::appendJoined( colors, value._colors, "; ", &formatColor );
                     node.setAttribute( "color", string_view( colors ) );
                 }
             }
@@ -326,7 +326,7 @@ namespace sw
                 if ( slot._bClear == SW_TRUE )
                     node.setAttribute( "clear", "true" );
                 else
-                    appendNameList( node, "item", slot._itemList );
+                    appendNameList( node, "item", slot._items );
                 appendName( node, "visible", slot._visibleVisual );
                 appendName( node, "state", slot._state );
                 if ( slot._damage != 0.0f )
@@ -344,7 +344,7 @@ namespace sw
                 if ( socketOverride._placement._rotation != EulerAngles{} )
                 {
                     const PackedFloats degrees = PackedValueTraits<EulerAngles>::toFloats( socketOverride._placement._rotation ); // 다시 읽으면 같은 각인 가장 짧은 도
-                    node.setAttribute( "rotation", string_view( formatNumbers( { degrees._valueArray[0], degrees._valueArray[1], degrees._valueArray[2] } ) ) );
+                    node.setAttribute( "rotation", string_view( formatNumbers( { degrees._values[0], degrees._values[1], degrees._values[2] } ) ) );
                 }
             }
 
@@ -366,7 +366,7 @@ namespace sw
             static void pickCustomization( const CharacterAppearanceDef& merged, const CustomizationSchemaCatalog& schemas, uint32 seed, ExpandedAppearance& inoutSpec )
             {
                 const CustomizationSchemaDef* pSchema = schemas.findSchema( merged._schema );
-                for ( const CharacterAppearanceValueDef& value : merged._valueList )
+                for ( const CharacterAppearanceValueDef& value : merged._values )
                 {
                     const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
                     if ( pParam == nullptr )
@@ -382,7 +382,7 @@ namespace sw
             static void applySlotLayer( const CharacterAppearanceDef& level, const EquipmentSetCatalog& sets, uint32 seed, vector<EquipmentSetPieceDef>& inoutPieces,
                                         ExpandedAppearance& inoutSpec )
             {
-                for ( const hashed_string& setID : level._setList )
+                for ( const hashed_string& setID : level._sets )
                 {
                     const EquipmentSetDef* pSet = sets.findSet( setID );
                     if ( pSet == nullptr )
@@ -395,7 +395,7 @@ namespace sw
                             continue;
                         *pRequest         = AppearanceSlotRequest{};
                         pRequest->_slot   = piece._slot;
-                        pRequest->_itemID = piece._itemList.front();
+                        pRequest->_itemID = piece._items.front();
                     }
                 }
                 for ( const CharacterAppearanceSlotDef& slot : level._slots )
@@ -409,9 +409,9 @@ namespace sw
                         pRequest->_slot = slot._slot;
                         continue;
                     }
-                    if ( slot._itemList.empty() == false )
+                    if ( slot._items.empty() == false )
                     {
-                        const hashed_string itemID = pickName( slot._itemList, seed, slot._slot.getHash() ^ kKeySlot );
+                        const hashed_string itemID = pickName( slot._items, seed, slot._slot.getHash() ^ kKeySlot );
                         if ( itemID != pRequest->_itemID )
                         {
                             *pRequest       = AppearanceSlotRequest{};
@@ -510,8 +510,8 @@ namespace sw
         Internal::appendName( outNode, "bodyProfile", def._bodyProfile );
         Internal::appendNameList( outNode, "bodyType", def._bodyTypes );
         Internal::appendNameList( outNode, "bodyShape", def._bodyShapes );
-        Internal::appendNameList( outNode, "face", def._faceList );
-        Internal::appendNameList( outNode, "body", def._bodyList );
+        Internal::appendNameList( outNode, "face", def._faces );
+        Internal::appendNameList( outNode, "body", def._bodies );
         string tags;
         for ( const TagID& tag : def._tags.getTags() )
         {
@@ -521,11 +521,11 @@ namespace sw
         }
         if ( tags.empty() == false )
             outNode.setAttribute( "tags", string_view( tags ) );
-        for ( const CharacterAppearanceValueDef& value : def._valueList )
+        for ( const CharacterAppearanceValueDef& value : def._values )
         {
             Internal::writeValue( outNode, value );
         }
-        for ( const hashed_string& setID : def._setList )
+        for ( const hashed_string& setID : def._sets )
         {
             outNode.appendChild( "Equip" ).setAttribute( "set", setID.c_str() );
         }
@@ -537,7 +537,7 @@ namespace sw
         {
             Internal::writeSocketOverride( outNode, socketOverride );
         }
-        for ( const SkinLayerValue& layer : def._skinLayerList )
+        for ( const SkinLayerValue& layer : def._skinLayers )
         {
             layer.writeToXML( outNode.appendChild( "SkinLayer" ) );
         }
@@ -572,19 +572,19 @@ namespace sw
                 outMerged._schema = level._schema;
             if ( level._bodyProfile.empty() == false )
                 outMerged._bodyProfile = level._bodyProfile;
-            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._skinLayerList, level._skinLayerList );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._skinLayers, level._skinLayers );
             CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._bodyTypes, level._bodyTypes );
             CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._bodyShapes, level._bodyShapes );
-            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._faceList, level._faceList );
-            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._bodyList, level._bodyList );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._faces, level._faces );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._bodies, level._bodies );
             for ( const TagID tag : level._tags.getTags() )
             {
                 outMerged._tags.addTag( tag );
             }
-            outMerged._setList.insert( outMerged._setList.end(), level._setList.begin(), level._setList.end() );
-            for ( const CharacterAppearanceValueDef& value : level._valueList )
+            outMerged._sets.insert( outMerged._sets.end(), level._sets.begin(), level._sets.end() );
+            for ( const CharacterAppearanceValueDef& value : level._values )
             {
-                VectorUtil::upsertBy<&CharacterAppearanceValueDef::_parameter>( outMerged._valueList, value );
+                VectorUtil::upsertBy<&CharacterAppearanceValueDef::_parameter>( outMerged._values, value );
             }
             for ( const CharacterAppearanceSlotDef& slot : level._slots )
             {
@@ -628,10 +628,10 @@ namespace sw
         outSpec._tags            = merged._tags;
         outSpec._bodyType        = Internal::pickName( merged._bodyTypes, seed, Internal::kKeyBodyType );
         outSpec._bodyShape       = Internal::pickName( merged._bodyShapes, seed, Internal::kKeyBodyShape );
-        outSpec._face            = Internal::pickName( merged._faceList, seed, Internal::kKeyFace );
-        outSpec._bodyVisual      = Internal::pickName( merged._bodyList, seed, Internal::kKeyBody );
+        outSpec._face            = Internal::pickName( merged._faces, seed, Internal::kKeyFace );
+        outSpec._bodyVisual      = Internal::pickName( merged._bodies, seed, Internal::kKeyBody );
         outSpec._socketOverrides = merged._socketOverrides;
-        outSpec._skinLayerList   = merged._skinLayerList;
+        outSpec._skinLayers      = merged._skinLayers;
         Internal::pickCustomization( merged, schemas, seed, outSpec );
 
         for ( const AppearanceSlotDef& slotDef : slotTable.getSlots() )

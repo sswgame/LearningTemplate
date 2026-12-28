@@ -111,7 +111,7 @@ namespace sw::editor
 
     optional<int32> MultiplayerPanel::drawTargetPicker()
     {
-        const int32 processCount = static_cast<int32>( _viewState._processList.size() );
+        const int32 processCount = static_cast<int32>( _viewState._processes.size() );
         if ( processCount == 0 )
             return nullopt; // 안내는 탭마다 제 자리에 있다(Session 의 "No processes" · Conditions · Profiler) — 탭 위에 한 줄 더 두면 같은 말을 두 번 한다
         _targetProcessIndex = MathUtil::clamp( _targetProcessIndex, 0, processCount - 1 );
@@ -120,7 +120,7 @@ namespace sw::editor
         ImGui::SameLine();
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
         const auto getProcessLabel = [this]( uint32 index )
-        { return _viewState._processList[index]._label.c_str(); };
+        { return _viewState._processes[index]._label.c_str(); };
         uint32 targetIndex = static_cast<uint32>( _targetProcessIndex );
         if ( EditorWidgets::comboIndex( "##MultiplayerTarget", getProcessLabel( targetIndex ), static_cast<uint32>( processCount ), getProcessLabel, targetIndex ) )
             _targetProcessIndex = static_cast<int32>( targetIndex );

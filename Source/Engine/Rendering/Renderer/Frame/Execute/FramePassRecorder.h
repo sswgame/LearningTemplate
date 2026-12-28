@@ -4,7 +4,7 @@
  *        GPU 컬링(+ 인스턴스 정렬) · 라이트 그리드 · 볼륨 안개 · 실시간 프로브 · 화면 마커 투영.
  * @details 종류마다의 기록 함수(실행 원형)는 `<원형>PassExecutor.cpp` 에 있고 이 클래스는 원형들이 함께 쓰는 상태 · 도움 함수와 프레임의 처음 · 끝을 맡는다.
  *          무엇이 어떤 순서로 도는지는 코드가 아니라 파이프라인 XML 이 정한다. 프레임 그래프(`FrameRenderState::_frameGraph`)가 패스의 읽기 · 쓰기 선언
- *          (`_resources` 의 이름)으로 순서를 정하고, 패스마다 `executePass` 가 그 종류의 일을 기록한다. 뷰 그래프(`_passList`)와 달리 프레임에 한 번
+ *          (`_resources` 의 이름)으로 순서를 정하고, 패스마다 `executePass` 가 그 종류의 일을 기록한다. 뷰 그래프(`_passes`)와 달리 프레임에 한 번
  *          돌고 모든 뷰의 몫(컬링 슬롯 · 라이트 그리드 · 깊이 히스토리)을 한꺼번에 기록한다 — 뷰 그래프보다 먼저 큐에 낸다(인다이렉트 인자 준비가 앞선다).
  *          언리얼 RDG 는 한 그래프에 뷰 패스와 컴퓨트 패스를 함께 넣지만, 이 엔진의 뷰 그래프는 뷰마다 다시 돌아 프레임 범위 일을 따로 둔다.
  *          패스 실행기(`FrameRecorder`)가 소유한다. 렌더러는 업로드 전에 `usesGPUGeneratedCommands` · `prepareMeshMorphPool` · `makeVFXSimulationInput` 을 묻는다.
@@ -72,7 +72,7 @@ namespace sw
         void releaseResources();
         /**
          * @brief 프레임 그래프를 돌리기 전에 부릅니다 — 앞 프레임들의 셰이더 메시지 기록이 도착했으면 로그로 내고, 이번 프레임의 컬링 · HZB · 가림 타일 표시를 비우고,
-         *        그래프가 전이를 낼 자원(지금은 HZB · 가림 타일 — 짓는 뷰만)을 @p table 에 등록합니다(뷰 칸 = 뷰 번호 `FrameRenderState::_viewList`).
+         *        그래프가 전이를 낼 자원(지금은 HZB · 가림 타일 — 짓는 뷰만)을 @p table 에 등록합니다(뷰 칸 = 뷰 번호 `FrameRenderState::_views`).
          * @details 표시를 여기서 비우는 까닭: 파이프라인이 그 패스를 선언하지 않으면 패스가 돌지 않아 지난 파이프라인의 값이 남는다.
          *          짓지 않는 뷰는 등록하지 않는다 — 등록하면 그래프가 쓰지 않는 버퍼에 전이를 낸다(가림 판정은 기본 끔).
          * @param cmd 프레임 그래프를 기록할 리스트입니다 — 셰이더 메시지 링의 UAV 전이를 그래프 앞에 넣는다.
@@ -157,7 +157,7 @@ namespace sw
         [[nodiscard]] static bool isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount );
         /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCull.x`(반지름 < 값 × 거리면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
         [[nodiscard]] static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY );
-        /** @brief @p mode(`-gv_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`initialize` 가 멈춘다). */
+        /** @brief @p mode(`-g_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`initialize` 가 멈춘다). */
         [[nodiscard]] static bool isMeshMorphDiagValid( MeshMorphDiagMode mode );
         /**
          * @brief 모프 풀을 이번 프레임의 배치 메시에 맞추고 배치에 풀 오프셋을 기록합니다. 업로드 전에 부릅니다.

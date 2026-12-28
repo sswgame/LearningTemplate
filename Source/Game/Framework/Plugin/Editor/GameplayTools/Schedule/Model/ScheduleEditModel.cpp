@@ -100,7 +100,7 @@ namespace sw::editor
                     owner._routines.emplace_back();
                     owner._routines.back()._id      = owner._id;
                     owner._routines.back()._element = element;
-                    collectBlocks( element, owner._routines.back()._blockList );
+                    collectBlocks( element, owner._routines.back()._blocks );
                 }
                 else
                 {
@@ -110,7 +110,7 @@ namespace sw::editor
                         owner._routines.emplace_back();
                         owner._routines.back()._id      = string( parsed.getElement( routineElement ).getAttributeValue( routineIDName ) );
                         owner._routines.back()._element = routineElement;
-                        collectBlocks( routineElement, owner._routines.back()._blockList );
+                        collectBlocks( routineElement, owner._routines.back()._blocks );
                     }
                 }
                 _owners.push_back( std::move( owner ) );
@@ -155,9 +155,9 @@ namespace sw::editor
         if ( block._owner >= _owners.size() )
             return nullptr;
         const vector<ScheduleRoutineRow>& routines = _owners[block._owner]._routines;
-        if ( block._routine >= routines.size() || block._block >= routines[block._routine]._blockList.size() )
+        if ( block._routine >= routines.size() || block._block >= routines[block._routine]._blocks.size() )
             return nullptr;
-        return &routines[block._routine]._blockList[block._block];
+        return &routines[block._routine]._blocks[block._block];
     }
 
     bool ScheduleEditModel::moveBlockEdge( const ScheduleBlockRef& block, EditorTimelineDragTarget target, int32 deltaMinutes )
@@ -214,7 +214,7 @@ namespace sw::editor
         for ( int32 start = 0; start + Internal::kNewBlockMinutes <= constant::time::kMinutesPerDay; start += kSnapMinutes )
         {
             const int32 end   = start + Internal::kNewBlockMinutes;
-            const bool  bFree = ContainerUtil::containsIf( row._blockList, [start, end]( const ScheduleBlockRow& block )
+            const bool  bFree = ContainerUtil::containsIf( row._blocks, [start, end]( const ScheduleBlockRow& block )
             { return Internal::isOverlapping( block, start, end ); } ) == false;
             if ( bFree )
             {

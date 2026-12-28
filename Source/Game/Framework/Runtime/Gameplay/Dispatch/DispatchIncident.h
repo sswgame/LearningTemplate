@@ -78,7 +78,7 @@ namespace sw
         PROPERTY()
         vector<DispatchResponder> _responders{};
         PROPERTY()
-        vector<DispatchBlock> _blockList{};
+        vector<DispatchBlock> _blocks{};
         PROPERTY()
         DispatchPhase _phase{ DispatchPhase::Called };
         PROPERTY()

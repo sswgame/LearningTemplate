@@ -225,7 +225,7 @@ namespace sw
         {
             vector<uint8> mask = requiredMask;
             mask.resize( boneCount, SW_FALSE );
-            for ( const uint16 joint : lod._jointList ) // 메시가 단계를 받을 때 모아 둔 것이다 — 같은 메시를 입은 유닛마다 정점을 다시 훑지 않는다
+            for ( const uint16 joint : lod._joints ) // 메시가 단계를 받을 때 모아 둔 것이다 — 같은 메시를 입은 유닛마다 정점을 다시 훑지 않는다
             {
                 if ( joint < boneCount )
                     mask[joint] = SW_TRUE;
@@ -283,15 +283,15 @@ namespace sw
             return found;
         key._userBones = userBones; // 넣을 때만 베낀다 — 적중(같은 차림의 유닛 대부분)은 할당이 없다
         key._maskSet   = built;
-        _entryList.push_back( std::move( key ) );
+        _entries.push_back( std::move( key ) );
         return built;
     }
 
     shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::acquireLocked( const Entry& key, const vector<hashed_string>& userBones )
     {
-        VectorUtil::removeIf( _entryList, []( const Entry& entry )
+        VectorUtil::removeIf( _entries, []( const Entry& entry )
         { return entry._maskSet.expired(); } );
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             const bool bSame = entry._skeletonID == key._skeletonID && entry._boneLODRevision == key._boneLODRevision && entry._meshContentID == key._meshContentID &&
                                entry._userBones == userBones;
@@ -304,7 +304,7 @@ namespace sw
     DataInheritanceSchema SkeletonBoneLOD::makeInheritanceSchema()
     {
         DataInheritanceSchema schema{ "SkeletonBoneLOD" };
-        schema._fieldList.push_back( DataInheritanceSchema::makeKeyedList( "coreBones", "name" ) );
+        schema._fields.push_back( DataInheritanceSchema::makeKeyedList( "coreBones", "name" ) );
         return schema; // `levels` 는 규칙에 없어 자식이 적으면 통째로 바뀐다(단계 표는 한 벌로 맞춘다)
     }
 

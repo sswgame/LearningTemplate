@@ -212,7 +212,7 @@
       <Item Name="[write index]" ExcludeView="simple">writeIndex()</Item>
       <IndexListItems>
         <Size>writeIndex() - readIndex()</Size>
-        <ValueNode>(*($T1**)&amp;_valueArray)[(readIndex() + $i) &amp; _mask]</ValueNode>
+        <ValueNode>(*($T1**)&amp;_values)[(readIndex() + $i) &amp; _mask]</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
@@ -248,7 +248,7 @@
         <Loop>
           <Break Condition="i == _keys._size"/>
           <If Condition="_keys._pData[i] != 0xFFFFFFFF">
-            <Item Name="[{_keys._pData[i]}]">_entryList._pData[i]</Item>
+            <Item Name="[{_keys._pData[i]}]">_entries._pData[i]</Item>
           </If>
           <Exec>i++</Exec>
         </Loop>
@@ -267,7 +267,7 @@
         <Variable Name="pChunk" InitialValue="($T1*)0"/>
         <Loop>
           <Break Condition="c == $T3"/>
-          <Exec>pChunk = *($T1**)&amp;_chunkArray[c]</Exec>
+          <Exec>pChunk = *($T1**)&amp;_chunks[c]</Exec>
           <If Condition="pChunk != 0">
             <Exec>j = 0</Exec>
             <Loop>
@@ -288,10 +288,10 @@
     <DisplayString>{{ size={_size} }}</DisplayString>
     <Expand>
       <Item Name="[size]" ExcludeView="simple">_size</Item>
-      <Item Name="[chunk count]" ExcludeView="simple">_chunkList._size</Item>
+      <Item Name="[chunk count]" ExcludeView="simple">_chunks._size</Item>
       <IndexListItems>
         <Size>_size</Size>
-        <ValueNode>_chunkList._pData[$i / perChunk()][$i % perChunk()]</ValueNode>
+        <ValueNode>_chunks._pData[$i / perChunk()][$i % perChunk()]</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
@@ -321,14 +321,14 @@
 
   <!-- sw::EnumArray<E, T> — 열거자 이름을 칸 이름으로 보인다 -->
   <Type Name="sw::EnumArray&lt;*,*&gt;">
-    <DisplayString>{{ size={sizeof(_valueArray) / sizeof(_valueArray[0])} }}</DisplayString>
+    <DisplayString>{{ size={sizeof(_values) / sizeof(_values[0])} }}</DisplayString>
     <Expand>
-      <Item Name="[size]" ExcludeView="simple">sizeof(_valueArray) / sizeof(_valueArray[0])</Item>
+      <Item Name="[size]" ExcludeView="simple">sizeof(_values) / sizeof(_values[0])</Item>
       <CustomListItems MaxItemsPerView="5000">
         <Variable Name="i" InitialValue="0"/>
         <Loop>
-          <Break Condition="i == sizeof(_valueArray) / sizeof(_valueArray[0])"/>
-          <Item Name="[{($T1)i}]">_valueArray[i]</Item>
+          <Break Condition="i == sizeof(_values) / sizeof(_values[0])"/>
+          <Item Name="[{($T1)i}]">_values[i]</Item>
           <Exec>i++</Exec>
         </Loop>
       </CustomListItems>
@@ -342,7 +342,7 @@
       <Item Name="[size]" ExcludeView="simple">_bitCount</Item>
       <IndexListItems>
         <Size>_bitCount</Size>
-        <ValueNode>(bool)((_blockList._pData[$i &gt;&gt; 6] &gt;&gt; ($i &amp; 63)) &amp; 1)</ValueNode>
+        <ValueNode>(bool)((_blocks._pData[$i &gt;&gt; 6] &gt;&gt; ($i &amp; 63)) &amp; 1)</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
@@ -457,9 +457,9 @@
     Reuse 는 빈 슬롯 스택(끝이 다음에 나간다), Monotonic · AtomicMonotonic 은 다음에 내줄 값을 원자 칸의 주소로 읽는다.
   -->
   <Type Name="sw::IDAllocator&lt;*,*&gt;" Priority="High">
-    <DisplayString>free {_indexList}</DisplayString>
+    <DisplayString>free {_indices}</DisplayString>
     <Expand>
-      <ExpandedItem>_indexList</ExpandedItem>
+      <ExpandedItem>_indices</ExpandedItem>
     </Expand>
   </Type>
   <Type Name="sw::IDAllocator&lt;*,*&gt;" Priority="Medium">

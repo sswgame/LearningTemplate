@@ -43,35 +43,35 @@ def makeSocketDraft(name: str, parentBone: str, localMatrix: Conventions.Matrix4
     )
 
 
-def makeSocketXml(listSocket: list[SocketDraft]) -> str:
+def makeSocketXml(socketList: list[SocketDraft]) -> str:
     """소켓 목록을 XML 텍스트로 씁니다(이름순 · 기본값인 칸은 생략 · 끝에 줄바꿈). 이름이 겹치면 ValueError 입니다."""
-    uniqueName: set[str] = set()
-    listLine = ["<SocketSet>"]
-    for socket in sorted(listSocket, key=lambda item: item.name):
-        if socket.name in uniqueName:
+    nameSet: set[str] = set()
+    lineList = ["<SocketSet>"]
+    for socket in sorted(socketList, key=lambda item: item.name):
+        if socket.name in nameSet:
             raise ValueError(f"socket '{socket.name}' appears twice")
-        uniqueName.add(socket.name)
-        listAttribute = [f"name={quoteattr(socket.name)}"]
+        nameSet.add(socket.name)
+        attributes = [f"name={quoteattr(socket.name)}"]
         if socket.parent:
-            listAttribute.append(f"parent={quoteattr(socket.parent)}")
-        listAttribute.append(f"type={quoteattr(socket.socketType)}")
-        listAttribute.append(f'translation="{Conventions.formatFloat3(socket.translation)}"')
+            attributes.append(f"parent={quoteattr(socket.parent)}")
+        attributes.append(f"type={quoteattr(socket.socketType)}")
+        attributes.append(f'translation="{Conventions.formatFloat3(socket.translation)}"')
         if any(abs(value) > 1e-4 for value in socket.rotationDegrees):
-            listAttribute.append(f'rotation="{Conventions.formatFloat3(socket.rotationDegrees)}"')
+            attributes.append(f'rotation="{Conventions.formatFloat3(socket.rotationDegrees)}"')
         if any(abs(value - 1.0) > 1e-4 for value in socket.scale):
-            listAttribute.append(f'scale="{Conventions.formatFloat3(socket.scale)}"')
+            attributes.append(f'scale="{Conventions.formatFloat3(socket.scale)}"')
         if socket.preview:
-            listAttribute.append(f"preview={quoteattr(socket.preview)}")
-        listLine.append(f"\t<Socket {' '.join(listAttribute)} />")
-    listLine.append("</SocketSet>")
-    return "\n".join(listLine) + "\n"
+            attributes.append(f"preview={quoteattr(socket.preview)}")
+        lineList.append(f"\t<Socket {' '.join(attributes)} />")
+    lineList.append("</SocketSet>")
+    return "\n".join(lineList) + "\n"
 
 
-def writeSocketXmlIfMissing(path: str, listSocket: list[SocketDraft]) -> bool:
+def writeSocketXmlIfMissing(path: str, socketList: list[SocketDraft]) -> bool:
     """파일이 없을 때만 씁니다. 썼으면 True, 이미 있어 두었으면 False 입니다(소켓이 없으면 쓰지 않고 False)."""
-    if not listSocket or Path(path).exists():
+    if not socketList or Path(path).exists():
         return False
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as file:
-        file.write(makeSocketXml(listSocket))
+        file.write(makeSocketXml(socketList))
     return True

@@ -98,7 +98,7 @@ namespace sw::editor
                 {
                     if ( pMergedCategory == nullptr )
                         pGroup = nullptr;
-                    for ( const PropertyGridItem& item : source._itemList )
+                    for ( const PropertyGridItem& item : source._items )
                     {
                         if ( keep( item ) == false )
                             continue;
@@ -108,9 +108,9 @@ namespace sw::editor
                                 outGroups.emplace_back();
                             pGroup = &outGroups[groupCount++];
                             pGroup->_category.assign( pMergedCategory != nullptr ? pMergedCategory : source._category.c_str() );
-                            pGroup->_itemList.clear();
+                            pGroup->_items.clear();
                         }
-                        pGroup->_itemList.push_back( item );
+                        pGroup->_items.push_back( item );
                     }
                 }
                 outGroups.resize( groupCount );
@@ -432,7 +432,7 @@ namespace sw::editor
         , _layoutCache{}
         , _scratchUnitFormat{}
         , _filteredGroups{}
-        , _bindingList{}
+        , _bindings{}
         , _rowHeightMap{}
         , _flippedKeySet{}
         , _reportedHandleSet{}
@@ -494,7 +494,7 @@ namespace sw::editor
         _targetScope        = EditorPropertyGridScope::None;
         _targetObjectID     = 0;
         _targetComponentID  = 0;
-        _bindingList.clear();
+        _bindings.clear();
     }
 
     bool PropertyGridViewModel::isTargetInstance( const void* pInstance ) const
@@ -534,7 +534,7 @@ namespace sw::editor
         outState._filledCount = 0;
         outState._bNoMatch    = SW_FALSE;
         outState._bHasRows    = SW_FALSE;
-        _bindingList.clear();
+        _bindings.clear();
         if ( _pInstance == nullptr || _pType == nullptr )
             return;
         const TypeInfo& type = *_pType;
@@ -586,9 +586,9 @@ namespace sw::editor
 
         for ( const PropertyGridGroup& group : *pGroups )
         {
-            const uint64      categoryKey     = Hash::compute<HashAlgorithm::Local>( salt, Hash::compute( group._category, TextCase::Exact ) );
-            PropertyValueRow& category        = appendRow( outState, PropertyRowType::Category, 0, categoryKey );
-            _bindingList.back()._bDefaultOpen = 1; // 카테고리는 처음에 펼쳐져 있다(언리얼 Details 와 같다)
+            const uint64      categoryKey  = Hash::compute<HashAlgorithm::Local>( salt, Hash::compute( group._category, TextCase::Exact ) );
+            PropertyValueRow& category     = appendRow( outState, PropertyRowType::Category, 0, categoryKey );
+            _bindings.back()._bDefaultOpen = 1; // 카테고리는 처음에 펼쳐져 있다(언리얼 Details 와 같다)
             if ( params._openAllRequest != OpenAllRequest::None )
                 storeExpanded( categoryKey, true, params._openAllRequest == OpenAllRequest::ExpandAll );
             const bool bCategoryOpen = isExpanded( categoryKey, true );
@@ -598,7 +598,7 @@ namespace sw::editor
             if ( bCategoryOpen == false )
                 continue;
 
-            for ( const PropertyGridItem& item : group._itemList )
+            for ( const PropertyGridItem& item : group._items )
             {
                 const PropertyInfo& prop = *item._pProperty;
                 // `EditCondition` 이 거짓이면 숨기거나(EditConditionHides) 막는다.
@@ -660,7 +660,7 @@ namespace sw::editor
         binding._key         = key;
         binding._rootRowID   = rowID;
         binding._parentRowID = rowID; // 자식 행은 부모가 고쳐 쓴다(`appendChildRows`)
-        _bindingList.push_back( binding );
+        _bindings.push_back( binding );
         if ( type != PropertyRowType::Category && type != PropertyRowType::Skipped )
             ++outState._filledCount;
         return row;
@@ -673,7 +673,7 @@ namespace sw::editor
 
         PropertyValueRow& row   = appendRow( outState, PropertyRowType::Unreadable, depth, key );
         const uint32      rowID = row._rowID;
-        RowBinding&       bind  = _bindingList.back();
+        RowBinding&       bind  = _bindings.back();
         bind._instance          = instance;
         bind._pProp             = &prop;
         bind._pDisplay          = pDisplay;
@@ -792,8 +792,8 @@ namespace sw::editor
     {
         using Internal = PropertyGridViewModelInternal;
 
-        const uint32 rootRowID  = _bindingList[rowID]._rootRowID;
-        const uint64 parentKey  = _bindingList[rowID]._key;
+        const uint32 rootRowID  = _bindings[rowID]._rootRowID;
+        const uint64 parentKey  = _bindings[rowID]._key;
         const uint16 childDepth = static_cast<uint16>( outState._rows[rowID]._depth + 1 );
         const bool   bDisabled  = outState._rows[rowID]._bDisabled != SW_FALSE;
         const bool   bReadOnly  = prop._metadata->hasFlag( PropertyMetadataFlag::kReadOnly );
@@ -818,7 +818,7 @@ namespace sw::editor
                 child._markName         = pFieldType->_name.c_str();
                 child._markName += ".";
                 child._markName += nestedProp._name.c_str();
-                _bindingList[childRowID]._parentRowID = rowID;
+                _bindings[childRowID]._parentRowID = rowID;
             } ); // 구조체의 기반 필드도 그린다(컴포넌트와 같은 규칙)
             return;
         }
@@ -844,13 +844,13 @@ namespace sw::editor
                 const uint32 childRowID = outState._rowCount;
                 appendValueRow( outState, MutableObjectAddress{ pValue }, valueProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( ordinal ) ),
                                 PropertyRowChild::MapEntry, bElementDisabled, nullptr );
-                PropertyValueRow& entry               = outState._rows[childRowID];
-                entry._parentRowID                    = rowID;
-                entry._ordinal                        = ordinal;
-                entry._label                          = Internal::formatValueText( pKey, prop._container._keyTypeName );
-                entry._bRemovable                     = bReadOnly ? SW_FALSE : SW_TRUE;
-                _bindingList[childRowID]._parentRowID = rowID;
-                _bindingList[childRowID]._ordinal     = ordinal;
+                PropertyValueRow& entry            = outState._rows[childRowID];
+                entry._parentRowID                 = rowID;
+                entry._ordinal                     = ordinal;
+                entry._label                       = Internal::formatValueText( pKey, prop._container._keyTypeName );
+                entry._bRemovable                  = bReadOnly ? SW_FALSE : SW_TRUE;
+                _bindings[childRowID]._parentRowID = rowID;
+                _bindings[childRowID]._ordinal     = ordinal;
                 ++ordinal;
             };
             pMap->forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [&visitEntry]( const void* pKey, void* pValue )
@@ -865,7 +865,7 @@ namespace sw::editor
             for ( size_t elementIndex = 0; elementIndex < count; ++elementIndex )
             {
                 PropertyValueRow& element = appendRow( outState, PropertyRowType::KeyedElement, childDepth, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ) );
-                RowBinding&       bind    = _bindingList.back();
+                RowBinding&       bind    = _bindings.back();
                 bind._instance            = instance;
                 bind._pProp               = &prop;
                 bind._rootRowID           = rootRowID;
@@ -895,11 +895,11 @@ namespace sw::editor
             PropertyValueRow&                      element = outState._rows[childRowID];
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "[%#]", elementIndex );
-            element._label                        = pSeq->isOptional() ? "value" : label.c_str(); // optional 의 원소는 번호가 없는 칸의 값이다
-            element._parentRowID                  = rowID;
-            element._ordinal                      = static_cast<uint32>( elementIndex );
-            _bindingList[childRowID]._parentRowID = rowID;
-            _bindingList[childRowID]._ordinal     = static_cast<uint32>( elementIndex );
+            element._label                     = pSeq->isOptional() ? "value" : label.c_str(); // optional 의 원소는 번호가 없는 칸의 값이다
+            element._parentRowID               = rowID;
+            element._ordinal                   = static_cast<uint32>( elementIndex );
+            _bindings[childRowID]._parentRowID = rowID;
+            _bindings[childRowID]._ordinal     = static_cast<uint32>( elementIndex );
         }
     }
 
@@ -981,7 +981,7 @@ namespace sw::editor
 
     const PropertyGridViewModel::RowBinding* PropertyGridViewModel::findBinding( uint32 rowID ) const
     {
-        return rowID < _bindingList.size() ? &_bindingList[rowID] : nullptr;
+        return rowID < _bindings.size() ? &_bindings[rowID] : nullptr;
     }
 
     const PropertyGridViewModel::RowBinding* PropertyGridViewModel::findValueBinding( uint32 rowID ) const
@@ -1100,11 +1100,11 @@ namespace sw::editor
     {
         for ( PropertyGridGroup& group : inoutGroups )
         {
-            VectorUtil::removeIf( group._itemList, [this, instance, defaultInstance]( const PropertyGridItem& item )
+            VectorUtil::removeIf( group._items, [this, instance, defaultInstance]( const PropertyGridItem& item )
             { return isItemModified( item, instance, defaultInstance ) == false; } );
         }
         VectorUtil::removeIf( inoutGroups, []( const PropertyGridGroup& group )
-        { return group._itemList.empty(); } );
+        { return group._items.empty(); } );
     }
 
     // ------------------------------------------------------------------------------

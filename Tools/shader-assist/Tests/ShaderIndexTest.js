@@ -23,13 +23,13 @@ function readRepositoryFile(filePath) {
 test('include roots come from the C++ constants, and a table that cannot be read is an error', () => {
     const layout = JSON.stringify({ _contentFolder: 'Data', _typeFolders: [{ _folder: 'live', _type: 'authored' }] });
     const constants = 'const utf8* kA = "one";\nconst utf8* kB = "two";\nconst utf8* kSharedPacks[] = { kA, kB };\nconst utf8* kShaderFolder = "fx";';
-    assert.deepEqual(readShaderLayout(layout, constants), { contentFolder: 'Data', listIncludeRoot: ['Data/one/live/fx', 'Data/two/live/fx'] });
+    assert.deepEqual(readShaderLayout(layout, constants), { contentFolder: 'Data', includeRoots: ['Data/one/live/fx', 'Data/two/live/fx'] });
     assert.throws(() => readShaderLayout(layout, constants.replace('kB = ', 'kC = ')), /kSharedPacks/);
     assert.throws(() => readShaderLayout('{}', constants), /_contentFolder/);
 });
 
 test('the folder of the including file wins over the include roots', () => {
-    const index = new ShaderIndex('/r', { contentFolder: 'C', listIncludeRoot: ['C/engine', 'C/common'] });
+    const index = new ShaderIndex('/r', { contentFolder: 'C', includeRoots: ['C/engine', 'C/common'] });
     for (const filePath of ['C/game/a.hlsl', 'C/game/x.hlsli', 'C/engine/x.hlsli', 'C/engine/y.hlsli', 'C/common/y.hlsli', 'C/common/z.hlsli'])
         index.setText(filePath, '');
     assert.deepEqual(['x.hlsli', 'y.hlsli', 'z.hlsli', '../common/z.hlsli', 'none.hlsli'].map((spec) => index.resolveInclude('C/game/a.hlsl', spec)),
@@ -37,7 +37,7 @@ test('the folder of the including file wins over the include roots', () => {
 });
 
 test('names in included files win, and a definition hides its declaration', () => {
-    const index = new ShaderIndex('/r', { contentFolder: 'C', listIncludeRoot: ['C'] });
+    const index = new ShaderIndex('/r', { contentFolder: 'C', includeRoots: ['C'] });
     index.setText('C/a.hlsl', '#include "b.hlsli"\n');
     index.setText('C/b.hlsli', '#include "b.hlsli"\n#define SW_X 1\nstruct S { float f(); };\nfloat S::f() { return 0; }\n');
     index.setText('C/other.hlsl', '#define SW_X 2\n#define SW_Y 3\nfloat f() { return 1; }\n');
@@ -50,25 +50,25 @@ test('every include and every Struct::function call of this repository resolves'
     const startTime = Date.now();
     const index = await ShaderIndex.open(kRepositoryRoot);
     const openTime = Date.now() - startTime;
-    const listMissing = [];
+    const missingList = [];
     let includeCount = 0;
     let callCount = 0;
     for (const filePath of index.getFiles()) {
-        for (const { spec } of index.getFile(filePath).listInclude) {
+        for (const { spec } of index.getFile(filePath).includeList) {
             includeCount += 1;
             // shader_shared.hlsli 의 C++ 갈래만 `.h` 를 include 한다(린트 shaders). 셰이더 include 뿌리의 파일이 아니다.
             if (!spec.endsWith('.h') && index.resolveInclude(filePath, spec) === null)
-                listMissing.push(`${filePath}: ${spec}`);
+                missingList.push(`${filePath}: ${spec}`);
         }
         for (const [call, qualifier, name] of maskComments(readRepositoryFile(filePath)).matchAll(/\b([A-Za-z_]\w*)::([A-Za-z_]\w*)\s*\(/g)) {
             callCount += 1;
             if (qualifier !== 'vk' && index.findSymbols(filePath, { name, qualifier, bMember: false }).length === 0)   // vk:: 는 DXC 의 속성이다
-                listMissing.push(`${filePath}: ${call}`);
+                missingList.push(`${filePath}: ${call}`);
         }
     }
     context.diagnostic(`셰이더 ${index.getFiles().length}, include ${includeCount}, 멤버 함수 부르기 ${callCount}, 읽기 ${openTime} ms`);
     assert.ok(includeCount > 0 && callCount > 0);
-    assert.deepEqual(listMissing, []);
+    assert.deepEqual(missingList, []);
 });
 
 test('message snippets are the macros at the head of a usage line, and BEGIN comes with its END', () => {
@@ -84,10 +84,10 @@ test('every usage macro of the real header gets a snippet', async () => {
     const index = await ShaderIndex.open(kRepositoryRoot);
     const headerPath = index.resolveInclude(`${index.contentFolder}/any.hlsl`, kMessageHeaderSpec);
     const headerText = readRepositoryFile(headerPath);
-    const listSnippet = makeMessageSnippets(index.getFile(headerPath), headerText);
+    const snippetList = makeMessageSnippets(index.getFile(headerPath), headerText);
     // 매크로 이름을 여기 다시 적지 않는다 — 적어 두면 헤더에 매크로를 더할 때마다 이 테스트가 진다.
-    const uniqueUsage = new Set(Array.from(headerText.matchAll(/^ \*\s+(SW_GPU_\w+)\(/gm), ([, name]) => name).filter((name) => !name.endsWith('_END')));
-    assert.ok(uniqueUsage.size > 0, '헤더의 쓰는 법에 매크로가 있다');
-    assert.deepEqual(listSnippet.map(({ name }) => name).sort(), Array.from(uniqueUsage).sort());
-    assert.ok(listSnippet.every(({ name, body, description }) => body.startsWith(`${name}(`) && description !== ''), '헤더의 쓰는 법에 매크로마다 설명이 있다');
+    const usageSet = new Set(Array.from(headerText.matchAll(/^ \*\s+(SW_GPU_\w+)\(/gm), ([, name]) => name).filter((name) => !name.endsWith('_END')));
+    assert.ok(usageSet.size > 0, '헤더의 쓰는 법에 매크로가 있다');
+    assert.deepEqual(snippetList.map(({ name }) => name).sort(), Array.from(usageSet).sort());
+    assert.ok(snippetList.every(({ name, body, description }) => body.startsWith(`${name}(`) && description !== ''), '헤더의 쓰는 법에 매크로마다 설명이 있다');
 });

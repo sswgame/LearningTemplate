@@ -16,13 +16,13 @@ SW_TEST_FILE_BEGIN( TestAssetLoadProfilerSubsystem )
 using namespace sw;
 
 /**
- * @brief [AssetLoadProfilerTest] 콘솔이 `gv_assetLoadProfile` 을 바꿔도 다시 뜨기(`refreshEnabled`) 전까지 사본은 그대로고, 뜬 뒤에 새 값이다
+ * @brief [AssetLoadProfilerTest] 콘솔이 `g_assetLoadProfile` 을 바꿔도 다시 뜨기(`refreshEnabled`) 전까지 사본은 그대로고, 뜬 뒤에 새 값이다
  * @details 변이: `isEnabled` 가 변수를 직접 읽으면(다른 스레드의 잠금 없는 읽기) 첫 기대가 진다.
  */
 SW_TEST_CASE( AssetLoadProfilerTest, OtherThreadsReadTheRefreshedCopy )
 {
     GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
-    GlobalVariableInfo*    pInfo     = variables.findVariable( "gv_assetLoadProfile" );
+    GlobalVariableInfo*    pInfo     = variables.findVariable( "g_assetLoadProfile" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue profileValue{ *pInfo, "1" }; // 케이스가 어떻게 끝나도 앞 값으로 되돌린다
     SW_REQUIRE_TRUE( profileValue.isApplied() );

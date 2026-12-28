@@ -103,7 +103,7 @@ namespace
     {
     public:
         vector<ServiceControlCompletion>  _completions{};
-        vector<uint64>                    _tagList{};
+        vector<uint64>                    _tags{};
         ServerDirectoryMaintenanceChange  _maintenance{};
         ServerDirectoryAnnouncementChange _announcement{};
         string                            _clearedScope{};
@@ -112,25 +112,25 @@ namespace
         void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _maintenance = change;
-            _tagList.push_back( requestTag );
+            _tags.push_back( requestTag );
         }
 
         void clearMaintenance( string_view scope, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _clearedScope = string( scope );
-            _tagList.push_back( requestTag );
+            _tags.push_back( requestTag );
         }
 
         void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& /*instigator*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _announcement = change;
-            _tagList.push_back( requestTag );
+            _tags.push_back( requestTag );
         }
 
         void removeAnnouncement( uint64 announcementID, const ServiceOperator& /*instigator*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _removedAnnouncementID = announcementID;
-            _tagList.push_back( requestTag );
+            _tags.push_back( requestTag );
         }
 
         void pollControlCompletions( vector<ServiceControlCompletion>& outCompletions ) override
@@ -142,7 +142,7 @@ namespace
             _completions.clear();
         }
 
-        void finishLast( uint16 errorCode ) { _completions.push_back( ServiceControlCompletion{ _tagList.back(), errorCode } ); }
+        void finishLast( uint16 errorCode ) { _completions.push_back( ServiceControlCompletion{ _tags.back(), errorCode } ); }
     };
 
     /** @brief 라이브 이벤트 명령을 적어 두고, 테스트가 정한 결과로 끝냅니다. */
@@ -150,7 +150,7 @@ namespace
     {
     public:
         vector<ServiceControlCompletion> _completions{};
-        vector<uint64>                   _tagList{};
+        vector<uint64>                   _tags{};
         vector<string>                   _eventJSONs{};
         string                           _setEventJSON{};
         string                           _removedEventID{};
@@ -158,13 +158,13 @@ namespace
         void setEventJSON( string_view definitionJSON, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _setEventJSON = string( definitionJSON );
-            _tagList.push_back( requestTag );
+            _tags.push_back( requestTag );
         }
 
         void removeEvent( string_view eventID, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _removedEventID = string( eventID );
-            _tagList.push_back( requestTag );
+            _tags.push_back( requestTag );
         }
 
         void collectEventJSON( vector<string>& outJSONs ) const override { outJSONs = _eventJSONs; }
@@ -178,7 +178,7 @@ namespace
             _completions.clear();
         }
 
-        void finishLast( uint16 errorCode ) { _completions.push_back( ServiceControlCompletion{ _tagList.back(), errorCode } ); }
+        void finishLast( uint16 errorCode ) { _completions.push_back( ServiceControlCompletion{ _tags.back(), errorCode } ); }
     };
 
     /** @brief 어떤 콘텐츠든 kPlayer 의 것으로 내리는 콘텐츠 키트입니다. */
@@ -331,7 +331,7 @@ SW_TEST_CASE( AdminServiceTest, AccountWithoutRoleGetsNoCommand )
         const uint16 method = static_cast<uint16>( AdminMethod::LookupAccount::kID + index );
         SW_EXPECT_TRUE( fixture.call( kPlayer, method, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
     }
-    SW_EXPECT_TRUE( fixture._directoryControl._tagList.empty() );
+    SW_EXPECT_TRUE( fixture._directoryControl._tags.empty() );
 }
 
 /** @brief [AdminServiceTest] 입구: 로그인 전은 NotSignedIn, 모르는 명령은 Forbidden, 저장소 없이 시작하면 서지 않고 Unavailable 이다 */
@@ -428,7 +428,7 @@ SW_TEST_CASE( AdminServiceTest, BanRevokesEvenWithPastTime )
 
     const AdminTestReply reply = fixture.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_TRUE( reply._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( reply._sanction._untilArray[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent );
+    SW_EXPECT_TRUE( reply._sanction._untilByType[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._sessions._revokedList.size() );
 }
 
@@ -460,7 +460,7 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     maintenance._accountIDs.push_back( kPlayer );
 
     SW_EXPECT_TRUE( fixture.call( kViewer, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( fixture._directoryControl._tagList.empty() );
+    SW_EXPECT_TRUE( fixture._directoryControl._tags.empty() );
 
     fixture.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
     SW_EXPECT_TRUE( fixture._sink._replies.empty() ); // 아직 끝나지 않았다
@@ -511,7 +511,7 @@ SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
     fixture._liveControl._eventJSONs.push_back( string( static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) + 1, 'x' ) );
     const AdminTestReply listed = fixture.call( kViewer, AdminMethod::ListLiveEvents::kID, makeRequest() );
     SW_EXPECT_TRUE( listed._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), listed._liveEventList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), listed._liveEvents.size() );
 
     AdminRequest setRequest = makeRequest();
     setRequest._eventJSON   = "{\"id\":\"b\"}";
@@ -682,7 +682,7 @@ SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
         SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
         ServiceSanctionState state;
         SW_REQUIRE_TRUE( ServiceSanctionStore::readState( fixture._database, target, state ) == ServiceStoreResult::Ok );
-        SW_EXPECT_TRUE( state._untilArray[ServiceSanctionType::Suspend] == UnixMilliseconds{} );
+        SW_EXPECT_TRUE( state._untilByType[ServiceSanctionType::Suspend] == UnixMilliseconds{} );
     }
     SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( fixture._database, kOperator ) );
     AdminRequest superOnSuper = makeSanction( ServiceSanctionType::Ban, until );

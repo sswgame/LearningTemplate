@@ -82,7 +82,7 @@ namespace sw
     {
         float3         _from{};                           ///< 시작(월드) — 요청한 때의 자리
         float3         _target{};                         ///< 목표(월드)
-        vector<float3> _pointList{};                      ///< 결과 — 행위자가 따라갈 경로(`NavAgent::followPath`)
+        vector<float3> _points{};                         ///< 결과 — 행위자가 따라갈 경로(`NavAgent::followPath`)
         GridPathResult _result{ GridPathResult::NoPath }; ///< 결과 — `Found` · `Partial` 이면 따라간다
     };
 

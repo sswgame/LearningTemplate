@@ -80,7 +80,7 @@ namespace sw
         PROPERTY( Required )
         uint64 _frame{ 0 }; ///< 다음에 적을 프레임
         PROPERTY( Name = "entries", Required )
-        vector<VisualLogFileEntry> _entryList{};
+        vector<VisualLogFileEntry> _entries{};
     };
 
     namespace
@@ -94,23 +94,23 @@ namespace sw
     } // namespace
 
     /** @brief 기록을 켭니다. 개발 명령 · 도구의 켬 스위치는 전역 변수다 — 자동화 단계가 시작 값으로 되돌린다. */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_visualLogger, false, "비주얼 로그 기록을 켠다 (개발 명령 vlog 와 같다)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, g_visualLogger, false, "비주얼 로그 기록을 켠다 (개발 명령 vlog 와 같다)" );
 
     VisualLoggerSubsystem::VisualLoggerSubsystem()
         : _mutex{}
-        , _entryList{}
+        , _entries{}
         , _frame{ 0 }
     {
     }
 
     void VisualLoggerSubsystem::setEnabled( bool bEnabled )
     {
-        gv_visualLogger = bEnabled;
+        g_visualLogger = bEnabled;
     }
 
     bool VisualLoggerSubsystem::isEnabled() const
     {
-        return gv_visualLogger;
+        return g_visualLogger;
     }
 
     void VisualLoggerSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
@@ -139,20 +139,20 @@ namespace sw
     void VisualLoggerSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _entryList.clear();
+        _entries.clear();
     }
 
     size_t VisualLoggerSubsystem::getEntryCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _entryList.size();
+        return _entries.size();
     }
 
     void VisualLoggerSubsystem::trimLocked()
     {
-        while ( _entryList.size() > kCapacity )
+        while ( _entries.size() > kCapacity )
         {
-            _entryList.pop_front();
+            _entries.pop_front();
         }
     }
 
@@ -164,7 +164,7 @@ namespace sw
             entry._category = hashed_string( DebugDrawQueueSubsystem::kDefaultCategoryName ); // 재생이 같은 큐 카테고리로 들어가야 하므로 이름은 큐의 것 하나다
         ScopedLock<mutex> lock{ _mutex };
         entry._frame = _frame;
-        _entryList.push_back( std::move( entry ) );
+        _entries.push_back( std::move( entry ) );
         trimLocked();
     }
 
@@ -203,8 +203,8 @@ namespace sw
         outEntries.clear();
         ScopedLock<mutex> lock{ _mutex };
         // 기록은 프레임 순으로 쌓인다 — HUD 범주가 프레임마다 이번 프레임만 묻는다.
-        const auto first = VectorUtil::lowerBoundBy<&VisualLogEntry::_frame>( _entryList, firstFrame );
-        for ( auto iterator = first; iterator != _entryList.end() && iterator->_frame <= lastFrame; ++iterator )
+        const auto first = VectorUtil::lowerBoundBy<&VisualLogEntry::_frame>( _entries, firstFrame );
+        for ( auto iterator = first; iterator != _entries.end() && iterator->_frame <= lastFrame; ++iterator )
         {
             if ( matchesFilter( *iterator, objectID, category ) )
                 outEntries.push_back( *iterator );
@@ -214,10 +214,10 @@ namespace sw
     bool VisualLoggerSubsystem::findFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( _entryList.empty() )
+        if ( _entries.empty() )
             return false;
-        outFirstFrame = _entryList.front()._frame; // 기록은 프레임 순으로 쌓인다
-        outLastFrame  = _entryList.back()._frame;
+        outFirstFrame = _entries.front()._frame; // 기록은 프레임 순으로 쌓인다
+        outLastFrame  = _entries.back()._frame;
         return true;
     }
 
@@ -271,10 +271,10 @@ namespace sw
             // 한 번에 뜬다 — 사이에 append · endFrame 이 끼면 기록의 프레임이 `frame` 을 넘어 loadFromFile 이 파일을 거절한다.
             ScopedLock<mutex> lock{ _mutex };
             file._frame = _frame;
-            file._entryList.reserve( _entryList.size() );
-            for ( const VisualLogEntry& entry : _entryList )
+            file._entries.reserve( _entries.size() );
+            for ( const VisualLogEntry& entry : _entries )
             {
-                file._entryList.push_back( VisualLogFileEntry::make( entry ) );
+                file._entries.push_back( VisualLogFileEntry::make( entry ) );
             }
         }
         JSONDocument document;
@@ -300,7 +300,7 @@ namespace sw
         if ( bRead == false )
             return false; // 칸 읽기가 기록 번호와 함께 알렸다
         deque<VisualLogEntry> loadedList;
-        for ( const VisualLogFileEntry& entry : file._entryList )
+        for ( const VisualLogFileEntry& entry : file._entries )
         {
             // 질의(`collect` 의 lower_bound · `findFrameRange`)는 기록이 프레임 순이고 다음에 적을 프레임(`frame`)을 넘지 않는다고 본다. 손으로 고친 파일은 그 순서를 지키지 않을 수 있다.
             const bool bOutOfOrder = loadedList.empty() == false && loadedList.back()._frame > entry._frame;
@@ -312,8 +312,8 @@ namespace sw
             loadedList.push_back( entry.makeEntry() );
         }
         ScopedLock<mutex> lock{ _mutex };
-        _entryList = std::move( loadedList );
-        _frame     = file._frame;
+        _entries = std::move( loadedList );
+        _frame   = file._frame;
         trimLocked();
         return true;
     }

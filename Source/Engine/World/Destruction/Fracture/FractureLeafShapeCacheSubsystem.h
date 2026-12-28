@@ -65,7 +65,7 @@ namespace sw
         IPhysicsScene3D*                _pScene3D; ///< 둘 중 하나만 있다
         IPhysicsScene2D*                _pScene2D;
         shared_ptr<const FractureAsset> _asset;
-        vector<PhysicsShapeHandle>      _shapeList; ///< 잎마다 하나다
+        vector<PhysicsShapeHandle>      _shapes; ///< 잎마다 하나다
         hashed_string                   _material;
         float32                         _scale;
         float32                         _shrink;

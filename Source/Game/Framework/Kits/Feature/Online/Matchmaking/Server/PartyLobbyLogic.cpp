@@ -73,7 +73,7 @@ namespace sw
                 const bool bInvalidLobbyRequest = request._name.empty() || request._maxMemberCount < PartyLobbyLimit::kMinLobbySize || MatchmakingLimit::isValidMatchModeID( request._modeID ) == false;
                 if ( bInvalidLobbyRequest )
                     return false;
-                for ( const LobbySetting& setting : request._settingList )
+                for ( const LobbySetting& setting : request._settings )
                 {
                     if ( StringUtil::isTokenText( setting._key, PartyLobbyLimit::kMaxSettingKeySize, "_." ) == false )
                         return false;

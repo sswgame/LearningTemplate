@@ -27,9 +27,9 @@
 
 namespace sw
 {
-    /** @brief `-gv_serverPoseOverlayPort=N`: 클라이언트가 서버의 디버그 채널(루프백 포트 N)에서 포즈를 읽어 권위 고스트를 겹칩니다(0=끄기). Shipping 에는 없습니다. */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_serverPoseOverlayPort, 0, "서버 디버그 채널 포트 - 서버 포즈를 고스트로 겹침 (0=끄기)", 0, constant::network::kMaxPort );
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalSecret, gv_serverPoseOverlayToken, "", "서버 디버그 채널 토큰" );
+    /** @brief `-g_serverPoseOverlayPort=N`: 클라이언트가 서버의 디버그 채널(루프백 포트 N)에서 포즈를 읽어 권위 고스트를 겹칩니다(0=끄기). Shipping 에는 없습니다. */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_serverPoseOverlayPort, 0, "서버 디버그 채널 포트 - 서버 포즈를 고스트로 겹침 (0=끄기)", 0, constant::network::kMaxPort );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalSecret, g_serverPoseOverlayToken, "", "서버 디버그 채널 토큰" );
 
     namespace
     {
@@ -101,8 +101,8 @@ namespace sw
             static DevCommandResult runGhostReport( const vector<string>& /*arguments*/ )
             {
                 string reply;
-                if ( gv_serverPoseOverlayPort <= 0 )
-                    return DevCommandFailure::make( "authority ghost is off - start with -gv_serverPoseOverlayPort=<server debug channel port> -gv_serverPoseOverlayToken=<token>" );
+                if ( g_serverPoseOverlayPort <= 0 )
+                    return DevCommandFailure::make( "authority ghost is off - start with -g_serverPoseOverlayPort=<server debug channel port> -g_serverPoseOverlayToken=<token>" );
                 const ServerPoseOverlaySubsystem* pGhost = engine::findSubsystem<ServerPoseOverlaySubsystem>();
                 if ( pGhost == nullptr )
                     return DevCommandFailure::make( "authority ghost service is not running in this host" );
@@ -126,7 +126,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( NetGhost, "net.serverOverlay", "net.serverOverlay", "Report the position difference between this client and the server poses (-gv_serverPoseOverlayPort)",
+    SW_DEV_COMMAND( NetGhost, "net.serverOverlay", "net.serverOverlay", "Report the position difference between this client and the server poses (-g_serverPoseOverlayPort)",
                     &ServerPoseOverlaySubsystemInternal::runGhostReport );
 
     ServerPoseOverlaySubsystem::ServerPoseOverlaySubsystem()
@@ -303,7 +303,7 @@ namespace sw
             _pClient = make_unique<DebugChannelClient>();
         int64 delayNanoseconds = ServerPoseOverlaySubsystemInternal::kPollIntervalNanoseconds;
         if ( _pClient->isConnected() == false &&
-             _pClient->connect( NetAddress::makeLoopback( static_cast<uint16>( gv_serverPoseOverlayPort ) ), gv_serverPoseOverlayToken.reveal().view(), ServerPoseOverlaySubsystemInternal::kRequestTimeout ) == false )
+             _pClient->connect( NetAddress::makeLoopback( static_cast<uint16>( g_serverPoseOverlayPort ) ), g_serverPoseOverlayToken.reveal().view(), ServerPoseOverlaySubsystemInternal::kRequestTimeout ) == false )
             delayNanoseconds = ServerPoseOverlaySubsystemInternal::kReconnectNanoseconds;
         DebugChannelReply reply     = _pClient->request( "scene.poses", ServerPoseOverlaySubsystemInternal::kRequestTimeout ); // 붙지 않았으면 실패로 돌아온다
         const bool        bReceived = reply.has_value();
@@ -332,12 +332,12 @@ namespace sw
     void ServerPoseOverlaySubsystem::update( Scene* pScene, DebugDrawQueueSubsystem& queue )
     {
         _updateThread.assertHeld(); // update 는 게임 스레드 하나가 부른다
-        if ( gv_serverPoseOverlayPort <= 0 )
+        if ( g_serverPoseOverlayPort <= 0 )
             return;
         if ( _bStarted == SW_FALSE )
         {
             _bStarted = SW_TRUE;
-            SW_LOG_INFO_ID( "ServerPoseOverlaySubsystem.AuthorityGhostPollingServer", "Authority ghost polling the server debug channel on 127.0.0.1:%#", static_cast<int32>( gv_serverPoseOverlayPort ) );
+            SW_LOG_INFO_ID( "ServerPoseOverlaySubsystem.AuthorityGhostPollingServer", "Authority ghost polling the server debug channel on 127.0.0.1:%#", static_cast<int32>( g_serverPoseOverlayPort ) );
         }
         schedulePoll();
         GameObjectManager* pManager = Scene::findObjectManager( pScene );

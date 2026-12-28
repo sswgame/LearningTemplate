@@ -215,7 +215,7 @@ namespace sw
             Count,
         };
 
-        EnumArray<Value, float32> _valueArray;
+        EnumArray<Value, float32> _values;
 
         /** @brief 엔진 설정에서 사본을 뜹니다. 설정 덮기와 겹치지 않는 스레드(게임 스레드 · 렌더 스레드)에서만 부른다. */
         [[nodiscard]] SW_API static ShaderEnginePolicy capture();

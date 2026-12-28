@@ -31,21 +31,21 @@ namespace sw
     class StateIO;
 
     /**
-     * @brief 레벨에 따라 커지는 수입니다. 레벨별 표(`_valueList`)가 있으면 그 값이고, 없으면 `base + perLevel × (level - 1)` 입니다.
+     * @brief 레벨에 따라 커지는 수입니다. 레벨별 표(`_values`)가 있으면 그 값이고, 없으면 `base + perLevel × (level - 1)` 입니다.
      * @details 언리얼 `FScalableFloat` 자리다. 직선으로 적을 수 없는 성장은 표(커브 테이블 대신 레벨 1 부터의 값 목록)로 적는다.
      */
     struct ScalableFloat
     {
         float32         _baseValue{ 0.0f }; ///< 레벨 1 의 값
         float32         _perLevel{ 0.0f };  ///< 레벨이 하나 오를 때 더할 값
-        vector<float32> _valueList{};       ///< [n-1] 이 레벨 n 의 값. 표보다 높은 레벨은 마지막 값
+        vector<float32> _values{};          ///< [n-1] 이 레벨 n 의 값. 표보다 높은 레벨은 마지막 값
 
         /** @brief @p level 에서의 값입니다. 1 보다 작은 레벨은 1 로 취급합니다. */
         float32 compute( int32 level ) const
         {
             const int32 clampedLevel = level < 1 ? 1 : level;
-            if ( _valueList.empty() == false )
-                return _valueList[static_cast<size_t>( clampedLevel ) < _valueList.size() ? static_cast<size_t>( clampedLevel ) - 1 : _valueList.size() - 1];
+            if ( _values.empty() == false )
+                return _values[static_cast<size_t>( clampedLevel ) < _values.size() ? static_cast<size_t>( clampedLevel ) - 1 : _values.size() - 1];
             return _baseValue + _perLevel * static_cast<float32>( clampedLevel - 1 );
         }
     };

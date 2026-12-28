@@ -80,7 +80,7 @@ namespace sw
          */
         virtual void submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) = 0;
 
-        /** @brief 장치 교체 · 다시 만들기가 예약돼 있으면 true 입니다(`gv_rhiBackend` 변경 · 장치 분실의 `Recreate`). 프레임 경계에서 묻는다. */
+        /** @brief 장치 교체 · 다시 만들기가 예약돼 있으면 true 입니다(`g_rhiBackend` 변경 · 장치 분실의 `Recreate`). 프레임 경계에서 묻는다. */
         [[nodiscard]] virtual bool hasPendingBackendChange() const = 0;
         /** @brief 예약된 장치 교체 · 다시 만들기를 수행합니다. 모듈 인스턴스는 부르는 쪽이 이미 내렸다(`GameHostLoop::applyPendingDeviceChange`). */
         [[nodiscard]] virtual BackendChangeResult applyPendingBackendChange() = 0;
@@ -98,7 +98,7 @@ namespace sw
         /** @brief 씬 @p pManager 의 주 화면 캡처까지 남은 일 수입니다(`CaptureReadiness::countPendingJobs`). */
         [[nodiscard]] virtual uint32 countPendingCaptureJobs( const GameObjectManager* pManager ) const = 0;
         /**
-         * @brief 장치 분실 정책을 설정 값(`EngineConfig::_deviceLostPolicy`) 대신 @p policy 로 덮습니다. 개발 구성의 시나리오 입구(`-gv_deviceLostPolicy` — 개발 도구의 `StartupFaultSwitchSubsystem`)만 부른다.
+         * @brief 장치 분실 정책을 설정 값(`EngineConfig::_deviceLostPolicy`) 대신 @p policy 로 덮습니다. 개발 구성의 시나리오 입구(`-g_deviceLostPolicy` — 개발 도구의 `StartupFaultSwitchSubsystem`)만 부른다.
          * @details 기동 순서와 상관없이 이긴다 — 설정 읽기(`onStartupFinished`)는 덮은 값을 지우지 않는다. `None` 은 받지 않는다(덮지 않음은 부르지 않는 것이다).
          */
         virtual void overrideDeviceLostPolicy( RHIDeviceLostPolicy policy ) = 0;

@@ -106,7 +106,7 @@ namespace sw
     struct LootTableDef
     {
         hashed_string     _id{};
-        vector<LootEntry> _entryList{};  ///< 가중치로 하나씩 뽑는다
+        vector<LootEntry> _entries{};    ///< 가중치로 하나씩 뽑는다
         vector<LootEntry> _alwaysList{}; ///< 굴릴 때마다 확률로 따로 판정한다
         float32           _noneWeight{ 0.0f };
         int32             _minRolls{ 1 };

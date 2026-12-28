@@ -14,7 +14,7 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<!-- ① 안쪽 프리팹 lamp -->
 	<EditorWaitStable/>
@@ -101,6 +101,6 @@
 	<Expect watch="Object.Property" target="Lamp" key="PointLightComponent._radius" equals="7"/>
 	<Expect watch="Object.Property" target="LampTop" key="PointLightComponent._radius" equals="7"/>
 	<Expect watch="Editor.SceneDirty" equals="0"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

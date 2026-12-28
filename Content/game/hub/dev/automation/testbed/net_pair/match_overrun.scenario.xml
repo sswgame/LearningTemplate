@@ -5,12 +5,12 @@
   쓰러짐 3 · 다시 태어남 2 · ShooterPlayer.MatchOver 1 은 스크립트가 매치 서버 로그에서 센다.
 -->
 <Scenario name="game.testbed.netpair.match_overrun" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
 	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="90"/>

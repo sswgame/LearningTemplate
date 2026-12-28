@@ -93,7 +93,7 @@ SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
     uint32                                            radiansCount{ 0 };
     for ( const sw::TypeInfo* pType : types )
     {
-        for ( const sw::PropertyInfo& prop : pType->_propertyList )
+        for ( const sw::PropertyInfo& prop : pType->_properties )
         {
             const sw::ReflectUnit*                          pUnits = sw::ReflectUnit::findUnit( prop._metadata->_unit );
             const sw::string                                units  = ( pUnits != nullptr ) ? sw::string{ pUnits->_pName } : sw::string{};

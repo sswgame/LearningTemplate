@@ -162,7 +162,7 @@ namespace sw
         if ( pDonor == nullptr )
             return false;
         vector<CardBattleImprint> movedList;
-        for ( const CardBattleEffect& effect : pDonor->_effectList )
+        for ( const CardBattleEffect& effect : pDonor->_effects )
         {
             CardBattleImprint imprint;
             imprint._deckIndex = targetIndex;

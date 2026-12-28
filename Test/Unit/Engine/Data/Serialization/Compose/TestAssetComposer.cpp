@@ -25,9 +25,9 @@ namespace
         /** @brief 두 규칙이 합치는 데 쓰는 칸(이름 · 열쇠 · 자식)이 같으면 true 입니다. 칸 순서는 보지 않습니다. */
         static bool isSameMergeRule( const DataInheritanceSchema& left, const DataInheritanceSchema& right )
         {
-            if ( left._keyAttribute != right._keyAttribute || left._fieldList.size() != right._fieldList.size() )
+            if ( left._keyAttribute != right._keyAttribute || left._fields.size() != right._fields.size() )
                 return false;
-            for ( const DataInheritanceSchema& field : left._fieldList )
+            for ( const DataInheritanceSchema& field : left._fields )
             {
                 const DataInheritanceSchema* pOther = right.findField( field._name );
                 if ( pOther == nullptr || isSameMergeRule( field, *pOther ) == false )

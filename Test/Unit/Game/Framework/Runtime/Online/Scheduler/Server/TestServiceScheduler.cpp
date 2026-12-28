@@ -375,7 +375,7 @@ SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
     SW_REQUIRE_TRUE( ServiceScheduler::getTable().decode( records[0], claimed ) );
     vector<uint8> fieldBytes;
     ByteOrderCodec::appendUint32( fieldBytes, 7u );
-    claimed._unknownProperties._fieldList.push_back(
+    claimed._unknownProperties._fields.push_back(
         SchemaOrphanValue::makeBinary( {}, hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(), static_cast<uint32>( fieldBytes.size() ), kCurrentBinaryWireVersion ) );
     ServiceTransaction rewrite;
     rewrite.put( ServiceScheduler::getTable(), records[0]._key, claimed, records[0]._version );
@@ -392,7 +392,7 @@ SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
     SW_EXPECT_TRUE( finished._state == ServiceScheduleRunState::Succeeded );
     SW_EXPECT_EQUAL( kNow.count(), finished._start.count() );
     SW_EXPECT_EQUAL( ( kNow + Duration::fromSeconds( 30 ) ).count(), finished._end.count() );
-    SW_EXPECT_EQUAL( size_t( 1 ), finished._unknownProperties._fieldList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), finished._unknownProperties._fields.size() );
 }
 
 /** @brief [ServiceSchedulerTest] TTL: 회차마다 쌓이는 차지 레코드를 끝난 뒤 기간이 지나면 지운다. 레코드보다 긴 구간 작업은 등록을 거절한다(감사 O-9) */

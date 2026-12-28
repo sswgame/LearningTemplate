@@ -30,7 +30,7 @@
 				<_components>
 					<SceneComponent _localID="5113020150877000004" _localPosition="40,0.05,40" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AreaIndicatorComponent _localID="5113020150877000005" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _bHostile="false">
-						<_targetTags><_tagList><item>Team.Enemy</item></_tagList></_targetTags>
+						<_targetTags><_tags><item>Team.Enemy</item></_tags></_targetTags>
 					</AreaIndicatorComponent>
 				</_components>
 			</GameObject>

@@ -19,9 +19,9 @@ namespace
 {
     struct LogContextEntryCapture
     {
-        vector<LogEntry> _entryList{};
+        vector<LogEntry> _entries{};
 
-        void onLog( const LogEntry& entry ) { _entryList.push_back( entry ); }
+        void onLog( const LogEntry& entry ) { _entries.push_back( entry ); }
     };
 
     void readOtherThread( bool* pOutEmpty )
@@ -114,10 +114,10 @@ SW_TEST_CASE( LogContextTest, OnlyLinesWithAContextCarryTheTag )
     SW_EXPECT_TRUE_MSG( plain.find( "[Test] [Info] - plain line\n" ) != string::npos, plain.c_str() ); // 문맥 없는 줄은 예전 형식 그대로
     SW_EXPECT_TRUE_MSG( tagged.find( "[Test] [Info] [trace=0123456789abcdef0000000000000001 acct=0000000000000042] - context line\n" ) != string::npos,
                         tagged.c_str() );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( entryCapture._entryList.size() ) );
-    SW_EXPECT_TRUE( entryCapture._entryList[0]._metadata._context.isEmpty() );
-    SW_EXPECT_TRUE( entryCapture._entryList[1]._metadata._context._traceID == context._traceID );
-    SW_EXPECT_EQUAL( entryCapture._entryList[1]._metadata._context._principalID, uint64( 0x42 ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( entryCapture._entries.size() ) );
+    SW_EXPECT_TRUE( entryCapture._entries[0]._metadata._context.isEmpty() );
+    SW_EXPECT_TRUE( entryCapture._entries[1]._metadata._context._traceID == context._traceID );
+    SW_EXPECT_EQUAL( entryCapture._entries[1]._metadata._context._principalID, uint64( 0x42 ) );
 }
 
 /**

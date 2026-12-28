@@ -46,12 +46,12 @@ namespace sw
             /** @brief 합친 대리 컴포넌트 하나의 부품을 합쳐 구간 하나로 더합니다. */
             [[nodiscard]] static bool appendSection( const InstancedMeshComponent& component, const hashed_string& sectionName, string_view scenePath, MeshAssetData& inoutData )
             {
-                const uint32 firstIndex = static_cast<uint32>( inoutData._indexList.size() );
+                const uint32 firstIndex = static_cast<uint32>( inoutData._indices.size() );
                 for ( const HLODMeshPart& part : component.getParts() )
                 {
                     const string&          meshID = part._meshID.path();
                     const shared_ptr<Mesh> mesh   = MeshCache::acquireAssetOrPrimitive( meshID, MeshCPUAccess::Keep );
-                    if ( mesh == nullptr || InstancedMeshComponent::appendPart( part, *mesh, inoutData._vertexList, inoutData._indexList ) == false )
+                    if ( mesh == nullptr || InstancedMeshComponent::appendPart( part, *mesh, inoutData._vertices, inoutData._indices ) == false )
                     {
                         SW_LOG_ERROR_ID( "SceneHLODMeshCooker.PartNotMerged", "Scene HLOD mesh cook: '%#' - part '%#' (section '%#') could not be merged", scenePath, meshID, part._sectionName.c_str() );
                         return false;
@@ -60,7 +60,7 @@ namespace sw
                 MeshSection section;
                 section._name       = sectionName;
                 section._firstIndex = firstIndex;
-                section._indexCount = static_cast<uint32>( inoutData._indexList.size() ) - firstIndex;
+                section._indexCount = static_cast<uint32>( inoutData._indices.size() ) - firstIndex;
                 inoutData._sections.push_back( section );
                 return true;
             }

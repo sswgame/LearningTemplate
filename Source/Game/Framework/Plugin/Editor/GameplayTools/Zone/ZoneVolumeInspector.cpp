@@ -178,12 +178,12 @@ namespace sw::editor
                 unordered_set<hashed_string> ownParamSet; // 이 자리가 적은 매개변수 이름
                 if ( pOverride != nullptr )
                 {
-                    for ( const ZoneParamDef& param : pOverride->_paramList )
+                    for ( const ZoneParamDef& param : pOverride->_params )
                     {
                         ownParamSet.insert( param._name );
                     }
                 }
-                for ( const ZoneParamDef& param : merged._paramList )
+                for ( const ZoneParamDef& param : merged._params )
                 {
                     const bool           bOwn        = ownParamSet.find( param._name ) != ownParamSet.end();
                     const bool           bRevertable = bOwn && bInPreset;

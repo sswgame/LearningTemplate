@@ -182,7 +182,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _framesLeft{ 0 };
         PROPERTY( Min = -1 )
-        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 쏜 기술(`FighterDef::_moveList` 인덱스)
+        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 쏜 기술(`FighterDef::_moves` 인덱스)
 
         bool isActive() const { return _framesLeft > 0; }
     };
@@ -230,7 +230,7 @@ namespace sw
         PROPERTY()
         FighterProjectile _projectile{}; ///< 쏜 투사체. 주인이 멈추거나 맞아도 날아간다
         PROPERTY( Min = -1 )
-        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 지금 쓰는 기술(`_pDef->_moveList` 인덱스)
+        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 지금 쓰는 기술(`_pDef->_moves` 인덱스)
         PROPERTY( Min = -1 )
         int32 _bufferedMove{ constant::invalid_index::kInt32 };
         PROPERTY( Min = 0 )
@@ -246,7 +246,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _heatFrames{ 0 };
         PROPERTY( Min = 0 )
-        int32 _weaponIndex{ 0 }; ///< 지금 든 장비(`_pDef->_weaponList` 인덱스). 장비가 없는 캐릭터는 0
+        int32 _weaponIndex{ 0 }; ///< 지금 든 장비(`_pDef->_weapons` 인덱스). 장비가 없는 캐릭터는 0
         PROPERTY( Min = 0 )
         int32 _switchCooldownFrames{ 0 }; ///< 다시 장비를 바꿀 수 있을 때까지 남은 프레임
         PROPERTY( Min = 0 )

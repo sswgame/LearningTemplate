@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/meadow_village/meadow_village_home.scenario.xml -unattended
 -->
 <Scenario name="game.meadow_village.meadow_village_home" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="meadowvillage"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Housing.LandBound" target="VillageState" equals="1" timeoutFrames="10"/>
 
 	<!-- ⓪ 부지: 사기 전에는 짓지 못한다. 500 에 산 뒤 6 x 6 -->

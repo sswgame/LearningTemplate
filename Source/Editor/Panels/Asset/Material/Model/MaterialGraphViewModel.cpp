@@ -268,7 +268,7 @@ namespace sw::editor
         if ( inoutSeenList[fromIndex] != 0 )
             return false;
         inoutSeenList[fromIndex] = 1;
-        for ( const MaterialGraphLink& link : _graph._nodes[fromIndex]._linkList )
+        for ( const MaterialGraphLink& link : _graph._nodes[fromIndex]._links )
         {
             const optional<uint32> upstream = _graph.findNodeIndex( link._fromNode );
             if ( upstream.has_value() && usesNode( *upstream, targetIndex, inoutSeenList ) )
@@ -298,7 +298,7 @@ namespace sw::editor
         newLink._pin                         = _nodePins[toNode]._inputs[toSlot]._name;
         newLink._fromNode                    = _graph._nodes[fromNode]._name;
         newLink._fromPin                     = _nodePins[fromNode]._outputs[fromSlot]._name;
-        vector<MaterialGraphLink>& links     = _graph._nodes[toNode]._linkList;
+        vector<MaterialGraphLink>& links     = _graph._nodes[toNode]._links;
         bool                       bReplaced = false;
         for ( MaterialGraphLink& link : links )
         {
@@ -321,7 +321,7 @@ namespace sw::editor
         if ( tryDecodePin( inputPin, nodeIndex, slot, bInput ) == false || bInput == false )
             return false;
         const string& pinName = _nodePins[nodeIndex]._inputs[slot]._name;
-        VectorUtil::removeIf( _graph._nodes[nodeIndex]._linkList, [&pinName]( const MaterialGraphLink& link )
+        VectorUtil::removeIf( _graph._nodes[nodeIndex]._links, [&pinName]( const MaterialGraphLink& link )
         { return link._pin == pinName; } );
         recordEdit( "Disconnect Material Graph Pin", true );
         return true;
@@ -368,7 +368,7 @@ namespace sw::editor
         { return ContainerUtil::contains( removedSet, node._name ); } );
         for ( MaterialGraphNodeDef& node : _graph._nodes )
         {
-            VectorUtil::removeIf( node._linkList, [&removedSet]( const MaterialGraphLink& link )
+            VectorUtil::removeIf( node._links, [&removedSet]( const MaterialGraphLink& link )
             { return ContainerUtil::contains( removedSet, link._fromNode ); } );
         }
         resetCanvasState();
@@ -418,7 +418,7 @@ namespace sw::editor
         MaterialGraphNodeDef& node    = _graph._nodes[nodeIndex];
         const string          written = MaterialGraphViewModelInternal::isAssetValue( node, name ) ? AssetIndex::makeIndexedReferenceText( text ) : string{ text };
         bool                  bSet    = false;
-        for ( MaterialGraphValue& value : node._valueList )
+        for ( MaterialGraphValue& value : node._values )
         {
             if ( value._name != name )
                 continue;
@@ -430,7 +430,7 @@ namespace sw::editor
             MaterialGraphValue value;
             value._name  = string{ name };
             value._value = written;
-            node._valueList.push_back( std::move( value ) );
+            node._values.push_back( std::move( value ) );
         }
         rebuildNodePins( nodeIndex ); // 하위 그래프 입력 노드의 `Type` · `Name` 이 그 노드의 핀을 바꾼다(핀은 노드 정의 하나로 정해진다)
         recordEdit( "Edit Material Graph Value", true );

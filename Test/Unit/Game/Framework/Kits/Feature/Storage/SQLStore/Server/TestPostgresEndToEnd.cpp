@@ -240,7 +240,7 @@ namespace
         {
             vector<uint8>                 _inBytes{};
             unordered_map<string, string> _statementMap{}; ///< 준비된 문장 이름 → SQL
-            vector<string>                _paramList{};    ///< 지금 묶인 매개변수(NULL 은 쓰지 않는다)
+            vector<string>                _params{};    ///< 지금 묶인 매개변수(NULL 은 쓰지 않는다)
             string                        _boundSQL{};
             uint8                         _bStarted{ SW_FALSE };
             uint8                         _bInTransaction{ SW_FALSE };
@@ -461,10 +461,10 @@ namespace
                 (void)body.readInt16(); // 글과 바이트 모두 그대로 담는다
             }
             const int32 paramCount = body.readInt16();
-            peer._paramList.clear();
+            peer._params.clear();
             for ( int32 index = 0; index < paramCount; ++index )
             {
-                peer._paramList.push_back( body.readBytes( body.readInt32() ) );
+                peer._params.push_back( body.readBytes( body.readInt32() ) );
             }
             const auto statementIt = peer._statementMap.find( statement );
             peer._boundSQL         = statementIt != peer._statementMap.end() ? statementIt->second : string{};
@@ -497,7 +497,7 @@ namespace
 
         void handleExecute( Peer& peer, vector<uint8>& outBytes )
         {
-            const Result result = runStatement( peer._boundSQL, peer._paramList );
+            const Result result = runStatement( peer._boundSQL, peer._params );
             if ( result._errorState.empty() == false )
             {
                 appendError( outBytes, result._errorState, result._errorText );

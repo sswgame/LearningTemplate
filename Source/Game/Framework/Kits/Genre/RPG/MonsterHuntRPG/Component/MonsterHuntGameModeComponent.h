@@ -340,7 +340,7 @@ namespace sw
         PROPERTY( Category = "Skills", DisplayName = "Hunter Level", Tooltip = "Level that opens skills and slot groups", Min = 1 )
         int32 _hunterLevel{ 1 };
         PROPERTY( Category = "Skills", DisplayName = "Mutagens", Tooltip = "Mutagen ids (catalog) the hunter carries" )
-        vector<CatalogKey<MonsterHuntMutagenDef>> _mutagenList{};
+        vector<CatalogKey<MonsterHuntMutagenDef>> _mutagens{};
         PROPERTY( Category = "Skills", DisplayName = "Attack Stat", Tooltip = "Stat (percent) from skills and mutagens that scales weapon damage" )
         hashed_string _attackStat{};
         PROPERTY( Category = "Gear", DisplayName = "Bag Slots", Min = 3 )

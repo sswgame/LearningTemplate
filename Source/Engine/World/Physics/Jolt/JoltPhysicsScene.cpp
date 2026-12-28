@@ -961,8 +961,8 @@ namespace sw
             {
                 const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
                 JPH::Array<JPH::Vec3>      points;
-                points.reserve( geometry._pointList.size() );
-                for ( const float3& point : geometry._pointList )
+                points.reserve( geometry._points.size() );
+                for ( const float3& point : geometry._points )
                 {
                     points.push_back( JoltUtil::toJolt( point ) );
                 }
@@ -976,16 +976,16 @@ namespace sw
             {
                 const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
                 JPH::VertexList            vertices;
-                vertices.reserve( geometry._pointList.size() );
-                for ( const float3& point : geometry._pointList )
+                vertices.reserve( geometry._points.size() );
+                for ( const float3& point : geometry._points )
                 {
                     vertices.push_back( JPH::Float3{ point._x, point._y, point._z } );
                 }
                 JPH::IndexedTriangleList triangles;
-                triangles.reserve( geometry._indexList.size() / 3 );
-                for ( size_t index = 0; index + 2 < geometry._indexList.size(); index += 3 )
+                triangles.reserve( geometry._indices.size() / 3 );
+                for ( size_t index = 0; index + 2 < geometry._indices.size(); index += 3 )
                 {
-                    triangles.push_back( JPH::IndexedTriangle{ geometry._indexList[index], geometry._indexList[index + 1], geometry._indexList[index + 2], 0 } );
+                    triangles.push_back( JPH::IndexedTriangle{ geometry._indices[index], geometry._indices[index + 1], geometry._indices[index + 2], 0 } );
                 }
                 JPH::PhysicsMaterialList materials;
                 materials.push_back( pMaterial );
@@ -1155,10 +1155,10 @@ namespace sw
         }
         else
         {
-            pShape = createJoltShape( span<const PhysicsShapeDesc3D>{ desc._shapeList.data(), desc._shapeList.size() }, desc._material, desc._type != PhysicsBodyType::Dynamic );
+            pShape = createJoltShape( span<const PhysicsShapeDesc3D>{ desc._shapes.data(), desc._shapes.size() }, desc._material, desc._type != PhysicsBodyType::Dynamic );
             if ( pShape == nullptr )
                 return handle;
-            record._pShapes = make_shared<const ShapeDescList>( desc._shapeList );
+            record._pShapes = make_shared<const ShapeDescList>( desc._shapes );
         }
         if ( desc._type == PhysicsBodyType::Dynamic && pShape->MustBeStatic() )
         {
@@ -1626,7 +1626,7 @@ namespace sw
 
     JoltCharacterSnapshotCollision::JoltCharacterSnapshotCollision( const JoltObjectLayerPairFilter& layerFilter )
         : _pLayerFilter{ &layerFilter }
-        , _entryList{}
+        , _entries{}
         , _handleMap{}
         , _grid{ kCellSize }
         , _nextSequence{ 0 }
@@ -1637,9 +1637,9 @@ namespace sw
     void JoltCharacterSnapshotCollision::add( const JPH::CharacterVirtual* pCharacter, JPH::Ref<JPH::CharacterVirtual> pMirror, uint8 layer )
     {
         const SlotHandle gridHandle = SlotHandle::make( _nextSequence++, 1 );
-        _entryList.push_back( Entry{ pCharacter, std::move( pMirror ), gridHandle, layer } );
+        _entries.push_back( Entry{ pCharacter, std::move( pMirror ), gridHandle, layer } );
         _handleMap[pCharacter] = gridHandle;
-        refreshGrid( _entryList.back() );
+        refreshGrid( _entries.back() );
     }
 
     void JoltCharacterSnapshotCollision::remove( const JPH::CharacterVirtual* pCharacter )
@@ -1647,7 +1647,7 @@ namespace sw
         const auto it = _handleMap.find( pCharacter );
         if ( it == _handleMap.end() )
             return;
-        Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _entryList, it->second );
+        Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _entries, it->second );
         SW_ASSERT( pEntry != nullptr );
         _grid.remove( pEntry->_gridHandle );
         _handleMap.erase( pCharacter );
@@ -1656,17 +1656,17 @@ namespace sw
         pEntry->_pCharacter = nullptr;
         pEntry->_pMirror    = nullptr;
         ++_emptyEntryCount;
-        if ( static_cast<size_t>( _emptyEntryCount ) * 2 <= _entryList.size() )
+        if ( static_cast<size_t>( _emptyEntryCount ) * 2 <= _entries.size() )
             return;
         // 절반 넘게 비면 한 번에 당긴다(남은 것의 차례는 그대로다) — 지우기 하나의 몫은 평균 상수다.
-        VectorUtil::removeIf( _entryList, []( const Entry& entry )
+        VectorUtil::removeIf( _entries, []( const Entry& entry )
         { return entry._pMirror == nullptr; } );
         _emptyEntryCount = 0;
     }
 
     void JoltCharacterSnapshotCollision::clear()
     {
-        _entryList.clear();
+        _entries.clear();
         _handleMap.clear();
         _grid.clear();
         _emptyEntryCount = 0;
@@ -1681,12 +1681,12 @@ namespace sw
     JoltCharacterSnapshotCollision::Entry* JoltCharacterSnapshotCollision::findEntry( const JPH::CharacterVirtual* pCharacter )
     {
         const auto it = _handleMap.find( pCharacter );
-        return it != _handleMap.end() ? VectorUtil::findSortedBy<&Entry::_gridHandle>( _entryList, it->second ) : nullptr;
+        return it != _handleMap.end() ? VectorUtil::findSortedBy<&Entry::_gridHandle>( _entries, it->second ) : nullptr;
     }
 
     const JoltCharacterSnapshotCollision::Entry& JoltCharacterSnapshotCollision::getEntry( SlotHandle gridHandle ) const
     {
-        const Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _entryList, gridHandle );
+        const Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _entries, gridHandle );
         SW_ASSERT( pEntry != nullptr );
         return *pEntry;
     }
@@ -2202,11 +2202,11 @@ namespace sw
     {
         using ContactTracker = PhysicsContactTracker<PhysicsDimension3D>;
 
-        vector<SavedSimulationBody>       _bodyList;
+        vector<SavedSimulationBody>       _bodies;
         vector<ContactTracker::SavedPair> _pairs;
         vector<SavedSimulationConstraint> _constraints;
-        vector<SavedSimulationCharacter>  _characterList;
-        vector<SavedSimulationSoftBody>   _softBodyList;
+        vector<SavedSimulationCharacter>  _characters;
+        vector<SavedSimulationSoftBody>   _softBodies;
         vector<uint8>                     _systemBytes; ///< Jolt `PhysicsSystem::SaveState`(`kSimulationStateParts`)
 
         SW_DECLARE_STATE_IO();
@@ -2223,7 +2223,7 @@ namespace sw
             entryIO.flag( body._bOverlapOnly );
             entryIO.value( body._surface );
         };
-        io.list( _bodyList, []( StateIO& entryIO, SavedSimulationBody& body )
+        io.list( _bodies, []( StateIO& entryIO, SavedSimulationBody& body )
         {
             entryIO.value( body._userData );
             entryIO.value( body._ordinal );
@@ -2249,7 +2249,7 @@ namespace sw
             entryIO.value( constraint._solveOrder );
             entryIO.value( constraint._bytes );
         } );
-        io.list( _characterList, []( StateIO& entryIO, SavedSimulationCharacter& character )
+        io.list( _characters, []( StateIO& entryIO, SavedSimulationCharacter& character )
         {
             entryIO.value( character._userData );
             entryIO.value( character._ordinal );
@@ -2258,7 +2258,7 @@ namespace sw
             entryIO.value( character._groundYawRate );
             entryIO.value( character._bytes );
         } );
-        io.list( _softBodyList, []( StateIO& entryIO, SavedSimulationSoftBody& softBody )
+        io.list( _softBodies, []( StateIO& entryIO, SavedSimulationSoftBody& softBody )
         {
             entryIO.value( softBody._userData );
             entryIO.value( softBody._ordinal );
@@ -2277,11 +2277,11 @@ namespace sw
         collectSimulationBodies( bodyList );
         unordered_map<uint64, uint32> bodyIndexMap; // 핸들 → 짝 표 자리(접촉 쌍 · 구속이 자리로 바디를 적는다)
         bodyIndexMap.reserve( bodyList.size() );
-        state._bodyList.reserve( bodyList.size() );
+        state._bodies.reserve( bodyList.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( bodyList.size() ); ++index )
         {
             const SimulationBody& body = bodyList[index];
-            state._bodyList.push_back( SavedSimulationBody{ body._userData, body._ordinal, index, body._bodyID } );
+            state._bodies.push_back( SavedSimulationBody{ body._userData, body._ordinal, index, body._bodyID } );
             bodyIndexMap[body._body.getPacked()] = index;
         }
         // 접촉 추적기의 닿은 쌍. 빠지면 되돌린 뒤 Jolt 캐시의 접촉은 유지로만 와서 추적기가 모르는 쌍이 되고, 떨어져도 끝이 나오지 않는다.
@@ -2305,25 +2305,25 @@ namespace sw
         }
         vector<SimulationCharacter> characters;
         collectSimulationCharacters( characters );
-        state._characterList.reserve( characters.size() );
+        state._characters.reserve( characters.size() );
         for ( const SimulationCharacter& character : characters )
         {
             const CharacterRecord& record = *_characters.find( character._character.getSlot() );
             JPH::StateRecorderImpl characterRecorder;
             record._pCharacter->SaveState( characterRecorder );
             // 엔진 상태 가운데 Jolt 캐릭터에서 다시 셀 수 없는 몫(옮겨진 거리로 센 속도, 바닥이 실어 준 속도 · 요 속도)이다.
-            state._characterList.push_back( SavedSimulationCharacter{ character._userData, character._ordinal, record._state._velocity, record._state._carriedVelocity,
-                                                                      record._state._groundYawRate, Internal::copyRecorded( characterRecorder ) } );
+            state._characters.push_back( SavedSimulationCharacter{ character._userData, character._ordinal, record._state._velocity, record._state._carriedVelocity,
+                                                                   record._state._groundYawRate, Internal::copyRecorded( characterRecorder ) } );
         }
         vector<SimulationSoftBody> softBodies;
         collectSimulationSoftBodies( softBodies );
-        state._softBodyList.reserve( softBodies.size() );
+        state._softBodies.reserve( softBodies.size() );
         for ( const SimulationSoftBody& softBody : softBodies )
         {
             const JPH::BodyLockRead lock( _system.GetBodyLockInterfaceNoLock(), softBody._bodyID );
             JPH::StateRecorderImpl  softBodyRecorder;
             lock.GetBody().SaveState( softBodyRecorder );
-            state._softBodyList.push_back( SavedSimulationSoftBody{ softBody._userData, softBody._ordinal, lock.GetBody().IsActive(), Internal::copyRecorded( softBodyRecorder ) } );
+            state._softBodies.push_back( SavedSimulationSoftBody{ softBody._userData, softBody._ordinal, lock.GetBody().IsActive(), Internal::copyRecorded( softBodyRecorder ) } );
         }
         // 짝 표에 든 바디(와 그 바디끼리의 접촉)만 싣는다. 속 바디는 캐릭터가 다시 짓고, 소프트 바디는 위에서 몸마다 따로 떴다.
         class Filter final : public JPH::StateRecorderFilter
@@ -2368,7 +2368,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
             return false;
         }
-        vector<SavedSimulationBody>& savedList  = state._bodyList;
+        vector<SavedSimulationBody>& savedList  = state._bodies;
         const uint32                 savedCount = static_cast<uint32>( savedList.size() );
         vector<SimulationBody>       liveList;
         collectSimulationBodies( liveList );
@@ -2463,13 +2463,13 @@ namespace sw
             return false;
         vector<SimulationCharacter> characters;
         collectSimulationCharacters( characters );
-        vector<SavedSimulationCharacter>& savedCharacters = state._characterList;
+        vector<SavedSimulationCharacter>& savedCharacters = state._characters;
         vector<uint32>                    characterLiveList; // 캐릭터 칸 자리 → 산 캐릭터 자리
         if ( readSimulationCharacters( userDataMap, characters, savedCharacters, characterLiveList ) == false )
             return false;
         vector<SimulationSoftBody> softBodies;
         collectSimulationSoftBodies( softBodies );
-        vector<SavedSimulationSoftBody>& savedSoftBodies = state._softBodyList;
+        vector<SavedSimulationSoftBody>& savedSoftBodies = state._softBodies;
         vector<uint32>                   softBodyLiveList; // 소프트 바디 칸 자리 → 산 소프트 바디 자리
         if ( readSimulationSoftBodies( userDataMap, softBodies, savedSoftBodies, softBodyLiveList ) == false )
             return false;

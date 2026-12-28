@@ -212,7 +212,7 @@ namespace sw
         int32                  _renderQueue{ 0 };                          ///< 그리기 순서입니다. 작은 것부터 그립니다(유니티 renderQueue · 언리얼 Translucency Sort Priority 자리). 0 이 기본입니다
         uint8                  _bTwoSidedLighting{ SW_FALSE };             ///< 뒷면에서 노멀을 뒤집습니다(`MATERIAL_TWO_SIDED`). `cullMode="None"` 과 함께 적습니다
         string                 _blendPreset;                               ///< 블렌드 프리셋 이름입니다. 저장용 — 값은 `_renderStateOverride` 에 풀려 있다
-        RenderStateOverride    _renderStateOverride;                       ///< 패스의 렌더 상태 위에 덮는 칸입니다(표: `docs/agents/Rendering.md`). 프리셋이 없으면 블렌드 칸 `[0, _blendTargetCount)` 가 `.material` 의 `_blendTargetList` 이다
+        RenderStateOverride    _renderStateOverride;                       ///< 패스의 렌더 상태 위에 덮는 칸입니다(표: `docs/agents/Rendering.md`). 프리셋이 없으면 블렌드 칸 `[0, _blendTargetCount)` 가 `.material` 의 `_blendTargets` 이다
         MaterialPermutationDef _permutations;
         /** @brief 부모 머티리얼(`.material` 루트의 `_base`)입니다. 비어 있지 않으면 위 칸은 부모를 펼친 값이고, 저장은 부모와 다른 칸만 적는다. */
         string _parentPath;
@@ -221,7 +221,7 @@ namespace sw
     /// @brief 런타임 머티리얼 데이터입니다(패킹 버퍼와 프로퍼티 — 프로퍼티의 정본은 여기 하나다, 저장도 이것을 쓴다).
     struct MaterialData
     {
-        vector<MaterialProperty> _propertyList;
+        vector<MaterialProperty> _properties;
         vector<uint8>            _bytes;
     };
 

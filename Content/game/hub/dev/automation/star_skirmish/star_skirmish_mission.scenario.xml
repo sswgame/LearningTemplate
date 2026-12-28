@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_mission.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_mission" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="starskirmish"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="starskirmish"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Skirmish.TriggerCount" equals="1" timeoutFrames="180"/> <!-- 판이 열리고 1 초 뒤 브리핑 -->
 	<Expect watch="Skirmish.ResearchCount" equals="1"/>
 	<DevCommand line="skirmish.spawn academy 18 18"/>

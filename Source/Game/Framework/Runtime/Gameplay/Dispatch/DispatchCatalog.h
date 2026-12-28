@@ -143,7 +143,7 @@ namespace sw
 
     private:
         DispatchCatalogRootParams _params{};
-        vector<DispatchUnitDef>   _unitList{};
+        vector<DispatchUnitDef>   _units{};
         vector<BarkLineDef>       _lines{};
     };
 

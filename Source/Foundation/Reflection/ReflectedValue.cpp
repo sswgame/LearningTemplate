@@ -210,7 +210,7 @@ namespace sw
                     // 성분이 하나인 압축 타입(half · unorm · snorm)만 숫자로 읽힌다. 무한대 · NaN 은 정수 변환이 정의되지 않으므로 숫자로 읽지 않는다(인자 변환이 거절).
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
                     {
-                        const float32 asFloat = PackedValueTraits<T>::toFloats( value )._valueArray[0];
+                        const float32 asFloat = PackedValueTraits<T>::toFloats( value )._values[0];
                         if ( PackedFloats{ { asFloat } }.isInRange<T>() )
                             outValue.setFloatNumber( static_cast<float64>( asFloat ) );
                     }
@@ -305,9 +305,9 @@ namespace sw
                     {
                         if ( isInPackedRange<T>( source._floatValue ) == false )
                             return false;
-                        floats._valueArray[0] = static_cast<float32>( source._floatValue );
+                        floats._values[0] = static_cast<float32>( source._floatValue );
                     }
-                    else if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, floats._valueArray, Traits::kComponentCount ) == false )
+                    else if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, floats._values, Traits::kComponentCount ) == false )
                     {
                         return false;
                     }
@@ -441,12 +441,12 @@ namespace sw
              */
             static const array<hashed_string, kBuiltinTypeCount>& getNameTable()
             {
-                static const array<hashed_string, kBuiltinTypeCount> s_nameArray{ {
+                static const array<hashed_string, kBuiltinTypeCount> s_names{ {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) hashed_string( #Canon ),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 } };
-                return s_nameArray;
+                return s_names;
             }
 
             /** @brief 내장 타입 값 하나를 사람이 읽는 글로 씁니다. */
@@ -516,13 +516,13 @@ namespace sw
                     // 저장된 값을 정확히 나타내는 성분 실수입니다(`PackedValueTraits`). 옥타헤드럴 법선은 방향이 아니라 저장된 좌표 (u, v) 입니다.
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( value );
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
-                        formatstring( textBuffer, "%#", floats._valueArray[0] );
+                        formatstring( textBuffer, "%#", floats._values[0] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 2 )
-                        formatstring( textBuffer, "%#, %#", floats._valueArray[0], floats._valueArray[1] );
+                        formatstring( textBuffer, "%#, %#", floats._values[0], floats._values[1] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 3 )
-                        formatstring( textBuffer, "%#, %#, %#", floats._valueArray[0], floats._valueArray[1], floats._valueArray[2] );
+                        formatstring( textBuffer, "%#, %#, %#", floats._values[0], floats._values[1], floats._values[2] );
                     else
-                        formatstring( textBuffer, "%#, %#, %#, %#", floats._valueArray[0], floats._valueArray[1], floats._valueArray[2], floats._valueArray[3] );
+                        formatstring( textBuffer, "%#, %#, %#, %#", floats._values[0], floats._values[1], floats._values[2], floats._values[3] );
                 }
                 else
                 {
@@ -543,7 +543,7 @@ namespace sw
                 else if constexpr ( kIsPackedValue<T> )
                 {
                     static_assert( PackedValueTraits<T>::kComponentCount == 1, "ReflectedValue: Number packed type must have one component" );
-                    outValue = static_cast<float64>( PackedValueTraits<T>::toFloats( *static_cast<const T*>( pValue ) )._valueArray[0] );
+                    outValue = static_cast<float64>( PackedValueTraits<T>::toFloats( *static_cast<const T*>( pValue ) )._values[0] );
                     return true;
                 }
                 else
@@ -612,8 +612,8 @@ namespace sw
                     {
                         using Traits = PackedValueTraits<T>;
                         PackedFloats floats{};
-                        floats._valueArray[0] = static_cast<float32>( MathUtil::clamp( value, static_cast<float64>( Traits::kRangeMin ), static_cast<float64>( Traits::kRangeMax ) ) );
-                        field                 = Traits::fromFloats( floats );
+                        floats._values[0] = static_cast<float32>( MathUtil::clamp( value, static_cast<float64>( Traits::kRangeMin ), static_cast<float64>( Traits::kRangeMax ) ) );
+                        field             = Traits::fromFloats( floats );
                     }
                     else if constexpr ( std::is_integral_v<T> )
                     {

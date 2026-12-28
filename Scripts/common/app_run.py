@@ -30,7 +30,7 @@ from common.run_process import run_process
 # App 명령줄 인자를 만들고 · 읽고 · 고치는 한 곳 — 스크립트는 인자 철자를 직접 적지 않고 여기를 거친다(`-name` · `--name` 모두).
 #
 # 정본은 C++ 이다: 인자는 층마다의 표(`ARGUMENT_TABLES` — 핵심 `Source/Core/CommandLine/ArgumentList.xxx`, 읽는 층의 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` · `ServerArgumentList.xxx`)의
-# `SW_REGISTER_ARGUMENT` 줄과 RHI 백엔드 줄(`SW_RHI_BACKEND_TABLE`, 철자는 쿠킹 표), 전역 변수(`-gv_…`)는 `SW_*GLOBAL_VARIABLE( 형, 이름, …)`.
+# `SW_REGISTER_ARGUMENT` 줄과 RHI 백엔드 줄(`SW_RHI_BACKEND_TABLE`, 철자는 쿠킹 표), 전역 변수(`-g_…`)는 `SW_*GLOBAL_VARIABLE( 형, 이름, …)`.
 # 여기는 그 표를 읽어 이름이 있는지, 값을 받는 인자인지(기본값이 bool 이면 `-key` 만, 아니면 `-key=value`)를 확인하고 틀리면 멈춘다 —
 # 인자 이름을 바꾸면 스크립트가 엉뚱한 명령을 조용히 만드는 대신(예: 걸러야 할 `-scenario-backends=` 를 못 걸러 백엔드 넷이 돈다) 시작에서 진다.
 # ctest 의 체인 명령(`Scenario.<체인>`)을 읽는 것도 여기 하나다.
@@ -52,7 +52,7 @@ RHI_BACKEND_ARGUMENT_LINE = re.compile(r'^#define SW_REGISTER_RHI_BACKEND_ARGUME
 RHI_BACKEND_TABLE_LINE = re.compile(r'^SW_RHI_BACKEND_TABLE\(\s*SW_REGISTER_RHI_BACKEND_ARGUMENT\s*\)\s*$', re.MULTILINE)
 #: 배포 구성이 철자를 등록하지 않는 범위 — 배포 App 에 주면 기동이 멈춘다.
 SHIPPING_REJECTED_SCOPE_SET = frozenset({'Dev', 'AndroidDev'})
-GLOBAL_VARIABLE = re.compile(r'SW_[A-Z_]*GLOBAL_VARIABLE[A-Z_]*\(\s*[\w:<> ]+?\s*,\s*(gv_\w+)\s*,')
+GLOBAL_VARIABLE = re.compile(r'SW_[A-Z_]*GLOBAL_VARIABLE[A-Z_]*\(\s*[\w:<> ]+?\s*,\s*(g_\w+)\s*,')
 
 
 class AppArgumentError(RuntimeError):
@@ -63,7 +63,7 @@ class AppArgumentError(RuntimeError):
 def _read_argument_lines() -> tuple[tuple[str, bool, str], ...]:
     """표마다 철자마다 (철자, 값을 받는가, 받는 범위). 한 줄의 철자 여럿(백엔드 별칭)은 모두 같은 모양이다."""
     root = get_project_root()
-    rhi_command_line_names = [backend.command_line_name for backend in CookContractConfig.load(root).list_backend]
+    rhi_command_line_names = [backend.command_line_name for backend in CookContractConfig.load(root).backend_list]
     lines: list[tuple[str, bool, str]] = []
     for table, scope in ARGUMENT_TABLES:
         lines += parse_argument_lines((root / table).read_text(encoding='utf-8'), rhi_command_line_names, scope, table)
@@ -102,7 +102,7 @@ def read_shipping_rejected_arguments() -> list[str]:
 
 @functools.cache
 def read_global_variable_names() -> frozenset[str]:
-    """`Source/` 가 등록하는 전역 변수 이름(`gv_…`)."""
+    """`Source/` 가 등록하는 전역 변수 이름(`g_…`)."""
     # 파일 1 만 9 천 개를 하나씩 열면 실행기마다 1 분이었다 — git 색인으로 그 글이 든 줄만 읽는다(아직 추적하지 않은 새 파일도).
     grepped = search_tracked_files(get_project_root(), '--untracked', '-h', 'GLOBAL_VARIABLE', '--', 'Source')
     return frozenset(GLOBAL_VARIABLE.findall(grepped))
@@ -129,7 +129,7 @@ def option(name: str, value: object, dash: str = '-') -> str:
 
 
 def variable(name: str, value: object) -> str:
-    """전역 변수 `-gv_<이름>=<값>`."""
+    """전역 변수 `-g_<이름>=<값>`."""
     if name not in read_global_variable_names():
         raise AppArgumentError(f'-{name}: Source/ 에 등록된 전역 변수가 아니다(SW_*GLOBAL_VARIABLE)')
     return f'-{name}={value}'
@@ -184,14 +184,14 @@ def read_dash(command: Sequence[str], name: str) -> str:
 
 def expand_response_files(command: Sequence[str]) -> list[str]:
     """`@파일` 인자를 그 파일의 줄(줄 하나가 인자 하나)로 펼친다 — ctest 의 체인 항목은 시나리오 목록을 파일로 준다(Windows 명령줄 한도). C++ 은 `CommandLine::parse` 가 같은 규칙으로 읽는다."""
-    list_argument: list[str] = []
+    argument_list: list[str] = []
     for token in command:
         if token.startswith('@'):
             lines = Path(token[1:]).read_text(encoding='utf-8').splitlines()
-            list_argument.extend(line.strip() for line in lines if line.strip())
+            argument_list.extend(line.strip() for line in lines if line.strip())
         else:
-            list_argument.append(token)
-    return list_argument
+            argument_list.append(token)
+    return argument_list
 
 
 def find_chain_command(build_dir: Path, chain: str, env: Mapping[str, str] | None = None) -> list[str]:
@@ -394,10 +394,10 @@ def make_stage_report_path(report_path: Path, stage_index: int, stage_count: int
 def find_dump_path(log_path: str) -> str:
     """자식 로그의 크래시 보고 파일 목록(`CrashHandler::writeReport`)에 적힌 덤프 경로. 없으면 빈 글."""
     try:
-        list_dump = DUMP_PATH.findall(Path(log_path).read_text(encoding="utf-8", errors="replace")) if log_path else []
+        dumps = DUMP_PATH.findall(Path(log_path).read_text(encoding="utf-8", errors="replace")) if log_path else []
     except OSError:
         return ""
-    return list_dump[-1] if list_dump else ""
+    return dumps[-1] if dumps else ""
 
 
 def _make_crash_report(name: str, backend: str, entry: dict, cause: str = "보고 없이 끝났다") -> dict:
@@ -417,23 +417,23 @@ def read_stage_runs(entry: dict) -> list[StageRun]:
     칸: name(백엔드, 모르면 빈 글) · result(ProcessExitCodes.json label) · exitCode · log · report(`-scenario-report` 경로) · startedAtUnixMs · stages.
     """
     backend, result = str(entry.get(ReportKey.name, "")), str(entry.get(ReportKey.result, ""))
-    list_stage_entry = entry[ReportKey.stages]
-    list_stage: list[StageRun] = []
+    stage_entries = entry[ReportKey.stages]
+    stage_list: list[StageRun] = []
     is_ended = result in SKIP_EXIT_LABELS
-    for index, stage in enumerate(list_stage_entry):
-        report_path = make_stage_report_path(Path(str(entry.get(ReportKey.report, ""))), index, len(list_stage_entry))
+    for index, stage in enumerate(stage_entries):
+        report_path = make_stage_report_path(Path(str(entry.get(ReportKey.report, ""))), index, len(stage_entries))
         report = read_stage_report(report_path)
         if report is None and not is_ended:
             is_ended = True
-            is_halted = result == AppExitLabel.Failed and any(previous.report is not None and previous.report.get(ReportKey.result) not in PASSED_RESULTS for previous in list_stage)
+            is_halted = result == AppExitLabel.Failed and any(previous.report is not None and previous.report.get(ReportKey.result) not in PASSED_RESULTS for previous in stage_list)
             report = None if is_halted else _make_crash_report(str(stage[ReportKey.name]), backend, entry)
-        list_stage.append(StageRun(str(stage[ReportKey.path]), str(stage[ReportKey.name]), report_path, report))
+        stage_list.append(StageRun(str(stage[ReportKey.path]), str(stage[ReportKey.name]), report_path, report))
     # 단계 보고는 모두 통과인데 자식이 졌으면 종료 중에 진 것이다(오류 줄 15 · 행 12 · 크래시). 끝 단계에 적지 않으면 단계만 보는 표가 통과로 센다.
     is_process_failed = result not in SKIP_EXIT_LABELS and result not in ("", AppExitLabel.Passed)
-    if is_process_failed and list_stage and all(run.report is not None and run.report.get(ReportKey.result) in PASSED_RESULTS for run in list_stage):
-        last = list_stage[-1]
-        list_stage[-1] = replace(last, report=_make_crash_report(last.name, backend, entry, "모든 단계가 통과한 뒤 종료 중에 졌다"))
-    return list_stage
+    if is_process_failed and stage_list and all(run.report is not None and run.report.get(ReportKey.result) in PASSED_RESULTS for run in stage_list):
+        last = stage_list[-1]
+        stage_list[-1] = replace(last, report=_make_crash_report(last.name, backend, entry, "모든 단계가 통과한 뒤 종료 중에 졌다"))
+    return stage_list
 
 
 # ------------------------------------------------------------------------------
@@ -442,7 +442,7 @@ def read_stage_runs(entry: dict) -> list[StageRun]:
 #: `free_port` 가 고르는 번호의 범위. Windows(49152~65535)와 리눅스(32768~60999)의 임시 포트 밖이라, 포트 0 으로 묶거나 나가는 연결을 만든 다른 프로세스가 OS 에게서 이 번호를 받지 않는다.
 _LAUNCH_PORTS = range(20000, 32768)
 #: 이 프로세스가 내준 번호의 표지. 프로세스가 끝나면 OS 가 닫는다.
-_list_port_marker: list[socket.socket] = []
+_port_markers: list[socket.socket] = []
 
 
 def free_port(category: int) -> int:
@@ -461,7 +461,7 @@ def free_port(category: int) -> int:
         except OSError:
             marker.close()   # 남이 쥔 번호이거나 OS 가 떼어 둔 번호
             continue
-        _list_port_marker.append(marker)
+        _port_markers.append(marker)
         return port
     raise OSError(f"루프백 포트 {_LAUNCH_PORTS.start}~{_LAUNCH_PORTS.stop - 1} 에 빈 번호가 없다")
 

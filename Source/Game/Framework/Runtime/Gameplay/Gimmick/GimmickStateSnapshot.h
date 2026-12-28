@@ -48,11 +48,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 항목 수의 상한입니다. `_entryList` 의 `MaxCount` 가 이 상수입니다. */
+        /** @brief 항목 수의 상한입니다. `_entries` 의 `MaxCount` 가 이 상수입니다. */
         static constexpr uint32 kMaxEntryCount = 65536;
 
         PROPERTY( MaxCount = kMaxEntryCount )
-        vector<GimmickStateEntry> _entryList{};
+        vector<GimmickStateEntry> _entries{};
 
         /**
          * @brief 오브젝트 이름의 키입니다(대소문자를 가리지 않는 64 비트 해시).
@@ -70,7 +70,7 @@ namespace sw
          */
         uint32 apply( GameObjectManager& manager, uint32* pOutSkippedCount = nullptr ) const;
 
-        /** @brief 스키마 결합형 바이트로 씁니다(`_entryList` 순서 그대로). 선언한 범위 밖 값(상한을 넘는 항목 수 등)이 있으면 false 이고 @p outBytes 는 비어 있습니다. */
+        /** @brief 스키마 결합형 바이트로 씁니다(`_entries` 순서 그대로). 선언한 범위 밖 값(상한을 넘는 항목 수 등)이 있으면 false 이고 @p outBytes 는 비어 있습니다. */
         [[nodiscard]] bool write( vector<uint8>& outBytes ) const;
         /** @brief 스키마 결합형 바이트를 읽습니다. `Ok` 가 아니면 번들은 그대로입니다. */
         [[nodiscard]] LayoutReadResult read( const uint8* pData, size_t size );

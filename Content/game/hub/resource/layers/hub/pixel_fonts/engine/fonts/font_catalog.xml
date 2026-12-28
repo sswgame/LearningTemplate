@@ -6,14 +6,14 @@
 <FontCatalogDef _base="guid:64b288a8dc8ce06ea4011e7b7e58b5f5">
 	<_families>
 		<FontFamilyDef _name="Galmuri11">
-			<_faceList>
+			<_faces>
 				<FontFaceDef _path="guid:308c5217ba8c9c9892097e91296e26d0" />
-			</_faceList>
+			</_faces>
 		</FontFamilyDef>
 		<FontFamilyDef _name="NeoDunggeunmo">
-			<_faceList>
+			<_faces>
 				<FontFaceDef _path="guid:93cf197e549e59a470be80738498a8c0" />
-			</_faceList>
+			</_faces>
 		</FontFamilyDef>
 	</_families>
 </FontCatalogDef>

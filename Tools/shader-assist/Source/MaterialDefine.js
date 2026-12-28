@@ -12,12 +12,12 @@ const NameType = Object.freeze({ Macro: 'macro', StaticSwitch: 'static switch', 
 /** @brief `.material` 이 적지 않은 칸의 엔진 기본값입니다(`MaterialPermutationDef` · `MaterialDef` 의 초기값). `surfaceModel` 은 필수 칸이라 없습니다. */
 const kMapFieldDefault = Object.freeze({ quality: 'High', shaderlod: '300', usage: 'StaticMesh', alphamode: 'Opaque', twosidedlighting: 'false' });
 /** @brief `MaterialQualityLevel` 의 차례입니다. 번호가 `MATERIAL_QUALITY` 의 값입니다. */
-const kArrQualityLevel = Object.freeze(['Low', 'Medium', 'High', 'Epic']);
-const kArrForwardOnlySurfaceModel = Object.freeze(['Toon', 'Hair', 'CustomLit']);
+const kQualityLevels = Object.freeze(['Low', 'Medium', 'High', 'Epic']);
+const kForwardOnlySurfaceModels = Object.freeze(['Toon', 'Hair', 'CustomLit']);
 /** @brief 텍스처 종류의 이름과 별칭(`MaterialPacking::stringToType`)입니다. */
-const kArrTextureType = Object.freeze(['Texture2D', 'TextureCube', 'Texture3D', 'Texture2DArray', 'Cubemap', 'Volume']);
+const kTextureTypes = Object.freeze(['Texture2D', 'TextureCube', 'Texture3D', 'Texture2DArray', 'Cubemap', 'Volume']);
 /** @brief `shaderKeyword` 를 켜는 종류의 이름과 별칭입니다. */
-const kArrKeywordType = Object.freeze(['Keyword', 'Bool', 'StaticSwitch', 'Toggle']);
+const kKeywordTypes = Object.freeze(['Keyword', 'Bool', 'StaticSwitch', 'Toggle']);
 const kMaxTextureCount = 16;
 
 const kDefine = Object.freeze({
@@ -33,55 +33,55 @@ const kDefine = Object.freeze({
 });
 
 /** @brief 칸 하나의 값과 적은 자리 `{ value, path, line }` 를 이름으로 든 표를 자식의 것으로 덮습니다. */
-function overlayAttributesInternal(mapTarget, element, filePath) {
-    for (const [name, { value, line }] of element.mapAttribute) {
+function overlayAttributesInternal(targetMap, element, filePath) {
+    for (const [name, { value, line }] of element.attributeMap) {
         if (!['_op', '_before', '_after'].includes(name))
-            mapTarget.set(name, { value, path: filePath, line });
+            targetMap.set(name, { value, path: filePath, line });
     }
 }
 
 /**
  * @brief 열쇠가 있는 목록에 자식의 줄을 얹습니다. `_op="Remove"` 는 지우고 `_op="Replace"` 는 부모의 줄을 버리고 새로 씁니다.
- * @param mapItem 열쇠 → `{ mapAttribute, listOption }` 입니다.
+ * @param itemMap 열쇠 → `{ attributeMap, optionList }` 입니다.
  */
-function overlayItemsInternal(mapItem, list, readKey, filePath, listProblem) {
-    for (const item of list === undefined ? [] : list.listChild) {
+function overlayItemsInternal(itemMap, list, readKey, filePath, problems) {
+    for (const item of list === undefined ? [] : list.children) {
         const key = readKey(item);
-        const operation = item.mapAttribute.get('_op');
+        const operation = item.attributeMap.get('_op');
         if (operation !== undefined && operation.value === 'Remove') {
-            if (!mapItem.delete(key))
-                listProblem.push(`${filePath}:${item.line}: 지울 '${key}' 가 부모에 없다`);
+            if (!itemMap.delete(key))
+                problems.push(`${filePath}:${item.line}: 지울 '${key}' 가 부모에 없다`);
             continue;
         }
-        const inherited = operation !== undefined && operation.value === 'Replace' ? undefined : mapItem.get(key);
-        const merged = inherited === undefined ? { mapAttribute: new Map(), listOption: [] } : { mapAttribute: new Map(inherited.mapAttribute), listOption: inherited.listOption };
-        merged.mapAttribute.set('', { value: key, path: filePath, line: item.line });
-        overlayAttributesInternal(merged.mapAttribute, item, filePath);
-        const options = item.listChild.find(({ name }) => name === '_options');
+        const inherited = operation !== undefined && operation.value === 'Replace' ? undefined : itemMap.get(key);
+        const merged = inherited === undefined ? { attributeMap: new Map(), optionList: [] } : { attributeMap: new Map(inherited.attributeMap), optionList: inherited.optionList };
+        merged.attributeMap.set('', { value: key, path: filePath, line: item.line });
+        overlayAttributesInternal(merged.attributeMap, item, filePath);
+        const options = item.children.find(({ name }) => name === '_options');
         if (options !== undefined)
-            merged.listOption = options.listChild.map((option) => ({ value: option.text, path: filePath, line: option.line }));
-        mapItem.set(key, merged);
+            merged.optionList = options.children.map((option) => ({ value: option.text, path: filePath, line: option.line }));
+        itemMap.set(key, merged);
     }
 }
 
 /**
  * @brief 상속 사슬을 펼칩니다.
- * @param listLayer 자기부터 맨 위 부모까지 `[{ path, root }]` 입니다(`root` 는 `parseXML` 의 결과).
- * @return `{ mapField, mapProperty, mapAlways, mapSwitch, mapMultiCompile }`
+ * @param layers 자기부터 맨 위 부모까지 `[{ path, root }]` 입니다(`root` 는 `parseXML` 의 결과).
+ * @return `{ fieldMap, propertyMap, alwaysMap, switchMap, multiCompileMap }`
  */
-function resolveMaterial(listLayer, listProblem) {
-    const resolved = { mapField: new Map(), mapProperty: new Map(), mapAlways: new Map(), mapSwitch: new Map(), mapMultiCompile: new Map() };
-    const readName = (item) => (item.mapAttribute.get('name') || { value: '' }).value;
-    for (const { path: filePath, root } of [...listLayer].reverse()) {
-        const findChild = (parent, name) => (parent === undefined ? undefined : parent.listChild.find((child) => child.name === name));
+function resolveMaterial(layers, problems) {
+    const resolved = { fieldMap: new Map(), propertyMap: new Map(), alwaysMap: new Map(), switchMap: new Map(), multiCompileMap: new Map() };
+    const readName = (item) => (item.attributeMap.get('name') || { value: '' }).value;
+    for (const { path: filePath, root } of [...layers].reverse()) {
+        const findChild = (parent, name) => (parent === undefined ? undefined : parent.children.find((child) => child.name === name));
         const permutations = findChild(root, '_permutations');
-        overlayAttributesInternal(resolved.mapField, root, filePath);
+        overlayAttributesInternal(resolved.fieldMap, root, filePath);
         if (permutations !== undefined)
-            overlayAttributesInternal(resolved.mapField, permutations, filePath);
-        overlayItemsInternal(resolved.mapProperty, findChild(root, '_properties'), readName, filePath, listProblem);
-        overlayItemsInternal(resolved.mapAlways, findChild(permutations, '_alwaysdefines'), (item) => item.text, filePath, listProblem);
-        overlayItemsInternal(resolved.mapSwitch, findChild(permutations, '_staticswitches'), readName, filePath, listProblem);
-        overlayItemsInternal(resolved.mapMultiCompile, findChild(permutations, '_multicompiles'), readName, filePath, listProblem);
+            overlayAttributesInternal(resolved.fieldMap, permutations, filePath);
+        overlayItemsInternal(resolved.propertyMap, findChild(root, '_properties'), readName, filePath, problems);
+        overlayItemsInternal(resolved.alwaysMap, findChild(permutations, '_alwaysdefines'), (item) => item.text, filePath, problems);
+        overlayItemsInternal(resolved.switchMap, findChild(permutations, '_staticswitches'), readName, filePath, problems);
+        overlayItemsInternal(resolved.multiCompileMap, findChild(permutations, '_multicompiles'), readName, filePath, problems);
     }
     return resolved;
 }
@@ -97,80 +97,80 @@ function parseBoolInternal(text) {
  *         `bRuntime` 은 켬 · 끔을 모두 쿠킹하는 스위치(`bShaderFeature="0"`)입니다. 스위치 · 멀티 컴파일 · 프로퍼티는 그 이름의 줄도 따로 냅니다.
  * @details 값을 정한 자리는 그 define 에 쓰인 칸 가운데 자식에 가장 가까운 것입니다(부모의 스위치를 자식이 켜면 자식의 줄).
  */
-function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, mapMultiCompile }, listLayer) {
-    const listEntry = [];
-    const mapDepth = new Map(listLayer.map((layer, depth) => [layer.path, depth]));
-    const findNearest = (listSource) => listSource.filter((source) => source !== undefined)
-        .reduce((nearest, source) => (nearest === null || mapDepth.get(source.path) < mapDepth.get(nearest.path) ? source : nearest), null);
-    const add = (type, name, define, bOn, field, listSource, bRuntime = false) => {
+function computeDefines({ fieldMap, propertyMap, alwaysMap, switchMap, multiCompileMap }, layers) {
+    const entryList = [];
+    const depthMap = new Map(layers.map((layer, depth) => [layer.path, depth]));
+    const findNearest = (sourceList) => sourceList.filter((source) => source !== undefined)
+        .reduce((nearest, source) => (nearest === null || depthMap.get(source.path) < depthMap.get(nearest.path) ? source : nearest), null);
+    const add = (type, name, define, bOn, field, sourceList, bRuntime = false) => {
         if (name !== '')
-            listEntry.push({ type, name, define, bOn, bRuntime, field, source: findNearest(listSource) });
+            entryList.push({ type, name, define, bOn, bRuntime, field, source: findNearest(sourceList) });
     };
-    const addMacro = (define, bOn, field, listSource, bRuntime = false) => add(NameType.Macro, define.split('=')[0].trim(), define, bOn, field, listSource, bRuntime);
-    const readField = (name) => mapField.get(name) || { value: kMapFieldDefault[name] };
-    const addField = (define, field) => addMacro(define, true, field, [mapField.get(field.toLowerCase())]);
-    const readValue = (item, name) => (item.mapAttribute.get(name) || { value: '' }).value;
+    const addMacro = (define, bOn, field, sourceList, bRuntime = false) => add(NameType.Macro, define.split('=')[0].trim(), define, bOn, field, sourceList, bRuntime);
+    const readField = (name) => fieldMap.get(name) || { value: kMapFieldDefault[name] };
+    const addField = (define, field) => addMacro(define, true, field, [fieldMap.get(field.toLowerCase())]);
+    const readValue = (item, name) => (item.attributeMap.get(name) || { value: '' }).value;
 
-    for (const [define, item] of mapAlways)
-        addMacro(define, true, '_alwaysDefines', [item.mapAttribute.get('')]);
+    for (const [define, item] of alwaysMap)
+        addMacro(define, true, '_alwaysDefines', [item.attributeMap.get('')]);
 
-    const surfaceModel = mapField.get('surfacemodel');
+    const surfaceModel = fieldMap.get('surfacemodel');
     if (surfaceModel !== undefined) {
         addField(kDefine.SurfaceModelPrefix + surfaceModel.value.toUpperCase(), 'surfaceModel');
-        if (kArrForwardOnlySurfaceModel.includes(surfaceModel.value))
+        if (kForwardOnlySurfaceModels.includes(surfaceModel.value))
             addField(kDefine.ForwardOnly, 'surfaceModel');
     }
     const quality = readField('quality').value;
-    addField(`${kDefine.Quality}=${kArrQualityLevel.indexOf(quality)}`, 'quality');
+    addField(`${kDefine.Quality}=${kQualityLevels.indexOf(quality)}`, 'quality');
     addField(kDefine.QualityPrefix + quality.toUpperCase(), 'quality');
     addField(`${kDefine.ShaderLOD}=${readField('shaderlod').value}`, 'shaderLOD');
     for (const usage of readField('usage').value.split(/[|,]/).map((name) => name.trim()).filter((name) => name !== '' && name !== 'None'))
         addField(kDefine.UsagePrefix + usage.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase(), 'usage');
 
-    const listTexture = Array.from(mapProperty.values()).filter((item) => kArrTextureType.includes(readValue(item, 'type')));
-    addMacro(`${kDefine.TextureCount}=${Math.min(listTexture.length, kMaxTextureCount)}`, true, '_properties (texture count)', listTexture.map((item) => item.mapAttribute.get('type')));
+    const textures = Array.from(propertyMap.values()).filter((item) => kTextureTypes.includes(readValue(item, 'type')));
+    addMacro(`${kDefine.TextureCount}=${Math.min(textures.length, kMaxTextureCount)}`, true, '_properties (texture count)', textures.map((item) => item.attributeMap.get('type')));
     if (readField('alphamode').value === 'Mask')
         addField(kDefine.AlphaCutoff, 'alphaMode');
     if (parseBoolInternal(readField('twosidedlighting').value))
         addField(kDefine.TwoSided, 'twoSidedLighting');
 
-    for (const [name, item] of mapSwitch) {
+    for (const [name, item] of switchMap) {
         const bEnabled = parseBoolInternal(readValue(item, 'benabled'));
-        const bRuntime = item.mapAttribute.has('bshaderfeature') && !parseBoolInternal(readValue(item, 'bshaderfeature'));
+        const bRuntime = item.attributeMap.has('bshaderfeature') && !parseBoolInternal(readValue(item, 'bshaderfeature'));
         const field = `_staticSwitches ${name}`;
-        const listSource = (keywordName) => [item.mapAttribute.get(keywordName), item.mapAttribute.get('benabled')];
+        const sourceList = (keywordName) => [item.attributeMap.get(keywordName), item.attributeMap.get('benabled')];
         const [keyword, keywordOff] = [readValue(item, 'keyword'), readValue(item, 'keywordoff')];
-        addMacro(keyword, bEnabled, field, listSource('keyword'), bRuntime);
-        addMacro(keywordOff, !bEnabled, field, listSource('keywordoff'), bRuntime);
-        add(NameType.StaticSwitch, name, bEnabled ? keyword : keywordOff, bEnabled, field, bEnabled ? listSource('keyword') : listSource('keywordoff'), bRuntime);
+        addMacro(keyword, bEnabled, field, sourceList('keyword'), bRuntime);
+        addMacro(keywordOff, !bEnabled, field, sourceList('keywordoff'), bRuntime);
+        add(NameType.StaticSwitch, name, bEnabled ? keyword : keywordOff, bEnabled, field, bEnabled ? sourceList('keyword') : sourceList('keywordoff'), bRuntime);
     }
-    for (const [name, item] of mapMultiCompile) {
-        const selected = item.mapAttribute.get('selected') || { value: '' };
+    for (const [name, item] of multiCompileMap) {
+        const selected = item.attributeMap.get('selected') || { value: '' };
         const field = `_multiCompiles ${name}`;
-        addMacro(selected.value, true, field, [item.mapAttribute.get('selected')]);
-        for (const option of item.listOption.filter(({ value }) => value !== selected.value))
+        addMacro(selected.value, true, field, [item.attributeMap.get('selected')]);
+        for (const option of item.optionList.filter(({ value }) => value !== selected.value))
             addMacro(option.value, false, field, [option]);
-        add(NameType.MultiCompile, name, selected.value, selected.value !== '', field, [item.mapAttribute.get('selected') || item.mapAttribute.get('')]);
+        add(NameType.MultiCompile, name, selected.value, selected.value !== '', field, [item.attributeMap.get('selected') || item.attributeMap.get('')]);
     }
-    for (const [name, item] of mapProperty) {
+    for (const [name, item] of propertyMap) {
         const keyword = readValue(item, 'shaderkeyword');
-        if (keyword === '' || !kArrKeywordType.includes(readValue(item, 'type')))
+        if (keyword === '' || !kKeywordTypes.includes(readValue(item, 'type')))
             continue;
         const valueName = readValue(item, 'value') === '' ? 'defaultvalue' : 'value';
         const bOn = parseBoolInternal(readValue(item, valueName));
-        const listSource = [item.mapAttribute.get('shaderkeyword'), item.mapAttribute.get(valueName)];
-        addMacro(keyword, bOn, `_properties ${name}`, listSource);
-        add(NameType.Property, name, bOn ? keyword : '', bOn, `_properties ${name}`, listSource);
+        const sourceList = [item.attributeMap.get('shaderkeyword'), item.attributeMap.get(valueName)];
+        addMacro(keyword, bOn, `_properties ${name}`, sourceList);
+        add(NameType.Property, name, bOn ? keyword : '', bOn, `_properties ${name}`, sourceList);
     }
 
     // 엔진은 같은 글을 한 번만 넣는다. 켠 곳이 하나라도 있으면 꺼진 선언은 뜻이 없다.
-    const uniqueOn = new Set(listEntry.filter(({ bOn }) => bOn).map(({ type, name }) => `${type}:${name}`));
-    const uniqueText = new Set();
-    return listEntry.filter(({ type, name, define, bOn }) => {
+    const onSet = new Set(entryList.filter(({ bOn }) => bOn).map(({ type, name }) => `${type}:${name}`));
+    const textSet = new Set();
+    return entryList.filter(({ type, name, define, bOn }) => {
         const text = `${type}:${name}:${define}`;
-        if ((!bOn && uniqueOn.has(`${type}:${name}`)) || uniqueText.has(text))
+        if ((!bOn && onSet.has(`${type}:${name}`)) || textSet.has(text))
             return false;
-        uniqueText.add(text);
+        textSet.add(text);
         return true;
     });
 }
@@ -178,10 +178,10 @@ function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, mapMultiC
 module.exports = {
     NameType,
     kMapFieldDefault,
-    kArrQualityLevel,
-    kArrForwardOnlySurfaceModel,
-    kArrTextureType,
-    kArrKeywordType,
+    kQualityLevels,
+    kForwardOnlySurfaceModels,
+    kTextureTypes,
+    kKeywordTypes,
     kMaxTextureCount,
     kDefine,
     resolveMaterial,

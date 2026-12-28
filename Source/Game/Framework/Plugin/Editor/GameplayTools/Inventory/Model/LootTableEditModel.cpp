@@ -65,7 +65,7 @@ namespace sw::editor
             row._element            = tables[index];
             collectChildren( row._element, Internal::kEntryElement, entries );
             collectChildren( row._element, Internal::kAlwaysElement, alwaysList );
-            const bool bMatched = matchRuntimeCount( entries.size(), def._entryList.size() ) && matchRuntimeCount( alwaysList.size(), def._alwaysList.size() );
+            const bool bMatched = matchRuntimeCount( entries.size(), def._entries.size() ) && matchRuntimeCount( alwaysList.size(), def._alwaysList.size() );
             if ( bMatched == false )
             {
                 _tables.clear();
@@ -74,23 +74,23 @@ namespace sw::editor
 
             // 줄 것이 없는 테이블(가중치 합 0)은 런타임이 뽑기를 하지 않는다 — 몫이 모두 "없음" 이다
             float32 entryWeight = 0.0f;
-            for ( const LootEntry& entry : def._entryList )
+            for ( const LootEntry& entry : def._entries )
             {
                 entryWeight += entry._weight;
             }
             const float32 total = entryWeight > 0.0f ? entryWeight + def._noneWeight : 0.0f;
             row._noneShare      = total > 0.0f ? def._noneWeight / total : 1.0f;
-            row._entryList.reserve( entries.size() + alwaysList.size() );
+            row._entries.reserve( entries.size() + alwaysList.size() );
             for ( size_t entry = 0; entry < entries.size(); ++entry )
             {
-                const LootEntry& item = def._entryList[entry];
+                const LootEntry& item = def._entries[entry];
                 LootEntryRow     entryRow;
                 entryRow._label      = Internal::makeLabel( item );
                 entryRow._value      = item._weight;
                 entryRow._share      = total > 0.0f ? item._weight / total : 0.0f;
                 entryRow._dropChance = item._itemID.empty() ? 1.0f - LootCatalog::computeMissChance( def, entryRow._share ) : _runtime.computeDropChance( def._id, item._itemID );
                 entryRow._element    = entries[entry];
-                row._entryList.push_back( std::move( entryRow ) );
+                row._entries.push_back( std::move( entryRow ) );
             }
             for ( size_t entry = 0; entry < alwaysList.size(); ++entry )
             {
@@ -102,17 +102,17 @@ namespace sw::editor
                 entryRow._dropChance = item._itemID.empty() ? item._chance : _runtime.computeDropChance( def._id, item._itemID );
                 entryRow._element    = alwaysList[entry];
                 entryRow._bAlways    = true;
-                row._entryList.push_back( std::move( entryRow ) );
+                row._entries.push_back( std::move( entryRow ) );
             }
         }
     }
 
     bool LootTableEditModel::setEntryValue( uint32 table, uint32 entry, float32 value )
     {
-        const bool bFound = table < _tables.size() && entry < _tables[table]._entryList.size();
+        const bool bFound = table < _tables.size() && entry < _tables[table]._entries.size();
         if ( bFound == false )
             return false;
-        const LootEntryRow& row  = _tables[table]._entryList[entry];
+        const LootEntryRow& row  = _tables[table]._entries[entry];
         const string        name = row._bAlways ? XMLFields::getFieldAttributeName( &LootEntryParams::_chance ) : XMLFields::getFieldAttributeName( &LootEntryParams::_weight );
         return value != row._value && setAttributes( row._element, { makeNumber( name, value ) } );
     }

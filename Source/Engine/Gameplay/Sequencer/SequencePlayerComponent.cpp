@@ -94,7 +94,7 @@ namespace sw
         vector<SequenceRestoreEntry>& restores = io.isReading() ? reads : _state._restores;
         io.list( restores, []( StateIO& entryIO, SequenceRestoreEntry& entry )
         {
-            for ( float64& value : entry._valueArray )
+            for ( float64& value : entry._values )
             {
                 entryIO.value( value );
             }
@@ -538,7 +538,7 @@ namespace sw
     void SequencePlayerComponent::copyTimelineFrom( const SequencePlayerComponent& source )
     {
         setSequence( source._player.getAsset() ); // 파일 경로가 아니라 열린 시퀀스를 옮긴다 — 경로를 옮기면 시작(onBeginPlay)이 다시 열며 재생을 끝낸다
-        _bindingList.clear();
+        _bindings.clear();
         _framesPerSecond = source._framesPerSecond;
         _playRate        = source._playRate;
         _loopMode        = source._loopMode;
@@ -561,14 +561,14 @@ namespace sw
             SW_LOG_ERROR_ID( "SequencePlayer.BindingIDNone", "바인딩 id 0(바인딩 없음)에는 오브젝트를 묶을 수 없다" );
             return;
         }
-        for ( auto it = _bindingList.begin(); it != _bindingList.end(); ++it )
+        for ( auto it = _bindings.begin(); it != _bindings.end(); ++it )
         {
             if ( it->_binding != bindingID )
                 continue;
             if ( object.isValid() )
                 it->_object = object;
             else
-                _bindingList.erase( it );
+                _bindings.erase( it );
             return;
         }
         if ( object.isValid() == false )
@@ -576,14 +576,14 @@ namespace sw
         SequenceBindingSlot slot;
         slot._binding = bindingID;
         slot._object  = object;
-        _bindingList.push_back( slot );
+        _bindings.push_back( slot );
     }
 
     SequenceBindingView SequencePlayerComponent::makeBindingView() const
     {
         SequenceBindingView view;
         view._pAsset       = &_player.getAsset();
-        view._pSlots       = &_bindingList;
+        view._pSlots       = &_bindings;
         view._pSpawnedList = &_state._spawnedList;
         return view;
     }

@@ -102,7 +102,7 @@ namespace sw
         PROPERTY( Required, ExternalKey = "_selector" )
         string _selector{};
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _entryList{};
+        vector<NamedText> _entries{};
     };
 
     /** @brief `<Rule>` 의 자식 원소(구조체 스타일 필드 하나)입니다. 속성은 그 구조체의 칸이라 열린 이름 목록이 받는다. */
@@ -112,7 +112,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _entryList{};
+        vector<NamedText> _entries{};
     };
 
     /** @struct UIStyleRule @brief 선택자 하나와 필드들입니다. */
@@ -151,7 +151,7 @@ namespace sw
         static constexpr utf8                 kRootElementName[] = "UIStyleSheet";
 
         string              _path{};
-        vector<UIStyleRule> _ruleList{}; ///< 시트 안의 순서입니다(같은 특정도에서는 뒤의 규칙이 이깁니다).
+        vector<UIStyleRule> _rules{}; ///< 시트 안의 순서입니다(같은 특정도에서는 뒤의 규칙이 이깁니다).
 
         // 스타일 시트 텍스트를 읽고, 규칙 필드를 계산된 스타일에 씁니다.
         /** @brief 스타일 시트 텍스트를 읽습니다. 실패하면 false 를 반환하고 오류는 `<경로>:<줄>: <이유>` 형식입니다. */

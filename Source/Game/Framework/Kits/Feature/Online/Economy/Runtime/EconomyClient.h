@@ -72,7 +72,7 @@ namespace sw
         /** @brief 캐시의 잔액 전체(원장 사본)입니다. 판매 화면이 가진 아이템(`item.`)을 고른다. */
         const vector<LedgerBalance>& getBalances() const { return _balances; }
         /** @brief 마지막 지갑 · 작업장 응답의 장비 개체 상태입니다. 지금 가졌는지는 잔액이 정본이다(알림은 상태를 싣지 않는다). */
-        const vector<LedgerItem>& getItems() const { return _itemList; }
+        const vector<LedgerItem>& getItems() const { return _items; }
         /** @brief 마지막 구매 내역 첫 쪽입니다(`call<EconomyMethod::GetHistory>` 뒤). */
         const vector<EconomyHistoryEntry>& getHistory() const { return _histories; }
 
@@ -125,7 +125,7 @@ namespace sw
         optional<int64>             _monthPaid;
         vector<EconomyHistoryEntry> _histories;
         vector<EconomyPurchaseUse>  _purchaseUses;
-        vector<LedgerItem>          _itemList;
+        vector<LedgerItem>          _items;
         vector<PendingWear>         _pendingWears;
         EconomyWorkshopRequest      _wearRequest; ///< 결과를 모르는 마모 보고. 다시 보낼 때 본문이 같아야 하므로 그 뒤에 닳은 것은 `_pendingWears` 에 쌓는다
         NetIdempotencyKey           _wearKey;     ///< `_wearRequest` 의 키. 무효면 결과를 기다리는 보고가 없다

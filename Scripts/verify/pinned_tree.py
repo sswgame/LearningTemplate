@@ -35,29 +35,29 @@ def _remove_pinned_tree(main_root: Path, tree: Path) -> None:
     shutil.rmtree(tree, ignore_errors=True)
 
 
-def prepare_pinned_tree(main_root: Path, sha: str, list_pattern: Sequence[str], list_copy: Sequence[str]) -> Path:
+def prepare_pinned_tree(main_root: Path, sha: str, patterns: Sequence[str], list_copy: Sequence[str]) -> Path:
     """
     @p sha 의 추적 파일을 푼 떼어 낸 워크트리를 그 커밋에 맞춰 돌려준다. 메인 작업 폴더의 HEAD · 파일이 그사이 바뀌어도 이 트리는 그 커밋 그대로다.
     트리는 남겨 두고 다음 실행은 바뀐 파일만 옮긴다(2026-12-28 새로 풀면 12698 파일 · 176 MB 에 136 초, 지우기 12 초). 깨졌거나 죽은 실행이 남긴 폴더는 새로 만든다.
-    @p list_pattern 은 풀 경로를 고르는 sparse-checkout 줄이다(https://git-scm.com/docs/git-sparse-checkout 의 non-cone 꼴 — 뒤 줄이 이긴다).
+    @p patterns 은 풀 경로를 고르는 sparse-checkout 줄이다(https://git-scm.com/docs/git-sparse-checkout 의 non-cone 꼴 — 뒤 줄이 이긴다).
     풀지 않은 파일은 git 이 바뀐 것으로 보지 않아 `git diff` 로 범위를 고르는 도구가 그대로 돈다.
     @p list_copy(저장소 기준 폴더 · 파일)는 git 이 모르는 빌드 입력(생성 헤더)이라 메인 작업 폴더의 지금 것을 같은 자리에 사본으로 둔다. 만들지 못하면 RuntimeError.
     """
     tree = find_pinned_tree(main_root)
     if (tree / ".git").is_file():
         with contextlib.suppress(RuntimeError, OSError):
-            _fill_pinned_tree(main_root, tree, sha, list_pattern, list_copy)
+            _fill_pinned_tree(main_root, tree, sha, patterns, list_copy)
             return tree
     _remove_pinned_tree(main_root, tree)
     tree.parent.mkdir(parents=True, exist_ok=True)
     # --force: 폴더만 사라지고 등록이 남은 트리(임시 폴더 정리)를 덮는다. --no-checkout: 고르는 줄을 적기 전에 전부 풀지 않는다.
     run_git_or_raise(["worktree", "add", "--quiet", "--force", "--detach", "--no-checkout", str(tree), sha], cwd=main_root)
-    _fill_pinned_tree(main_root, tree, sha, list_pattern, list_copy)
+    _fill_pinned_tree(main_root, tree, sha, patterns, list_copy)
     return tree
 
 
-def _fill_pinned_tree(main_root: Path, tree: Path, sha: str, list_pattern: Sequence[str], list_copy: Sequence[str]) -> None:
-    run_git_or_raise(["sparse-checkout", "set", "--no-cone", *list_pattern], cwd=tree)
+def _fill_pinned_tree(main_root: Path, tree: Path, sha: str, patterns: Sequence[str], list_copy: Sequence[str]) -> None:
+    run_git_or_raise(["sparse-checkout", "set", "--no-cone", *patterns], cwd=tree)
     run_git_or_raise(["reset", "--quiet", "--hard", sha], cwd=tree)   # 떼어 낸 HEAD 를 옮기고 바뀐 · 지워진 파일만 다시 푼다
     for relative in list_copy:
         _mirror(main_root / relative, tree / relative)
@@ -89,7 +89,7 @@ def find_head_drift(main_root: Path, record: str, sha: str) -> str:
     if head == sha:
         return ""
     try:
-        list_input = list_stage_input_changes(main_root, record, sha, head)
+        input_list = list_stage_input_changes(main_root, record, sha, head)
     except RuntimeError:
         return f"도는 중에 HEAD 가 {head[:10]} 로 옮겨 갔고 두 커밋을 견주지 못했다"
-    return f"도는 중에 HEAD 가 {head[:10]} 로 옮겨 가 입력 {len(list_input)} 개가 바뀌었다(예: {list_input[0]})" if list_input else ""
+    return f"도는 중에 HEAD 가 {head[:10]} 로 옮겨 가 입력 {len(input_list)} 개가 바뀌었다(예: {input_list[0]})" if input_list else ""

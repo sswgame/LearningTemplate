@@ -235,7 +235,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 {
     LiveOpsFixture fixture;
     LiveEventDef   withPush = LiveOpsTestUtil::makeEvent( "with.push" );
-    withPush._parameterList.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPushConstant::kTitleParameter, "push.title.key" ) );
+    withPush._parameters.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPushConstant::kTitleParameter, "push.title.key" ) );
     withPush._regions.push_back( "kr" );
     SW_EXPECT_TRUE( fixture.setEvent( withPush ) == LiveOpsResult::Ok );
     SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
@@ -282,9 +282,9 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
     LiveOpsFixture fixture;
     fixture.setConfigText( "sale.percent", "30" );
     LiveEventDef definition = LiveOpsTestUtil::makeEvent();
-    definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "percent", "@sale.percent" ) );
-    definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
-    definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
+    definition._parameters.push_back( LiveOpsTestUtil::makeParameter( "percent", "@sale.percent" ) );
+    definition._parameters.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
+    definition._parameters.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
     SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
     fixture.update( kStart );
 
@@ -309,7 +309,7 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersDoNotResolveHiddenRemoteConfig )
     LiveOpsFixture fixture;
     fixture.setConfigText( "server.secret", "hidden-value", SW_FALSE );
     LiveEventDef definition = LiveOpsTestUtil::makeEvent();
-    definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "leak", "@server.secret" ) );
+    definition._parameters.push_back( LiveOpsTestUtil::makeParameter( "leak", "@server.secret" ) );
     SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
     fixture.update( kStart );
 

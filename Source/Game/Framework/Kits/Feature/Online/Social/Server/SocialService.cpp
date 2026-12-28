@@ -330,7 +330,7 @@ namespace sw
 
     void SocialService::fillReply( SocialLinksReply& reply, SocialCompletion& completion )
     {
-        reply._linkList = std::move( completion._linkList );
+        reply._links = std::move( completion._links );
     }
 
     void SocialService::fillReply( SocialPresenceReply& reply, SocialCompletion& completion )

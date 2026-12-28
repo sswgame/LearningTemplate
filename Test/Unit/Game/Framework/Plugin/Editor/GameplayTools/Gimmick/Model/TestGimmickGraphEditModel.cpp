@@ -80,7 +80,7 @@ SW_TEST_CASE( GimmickGraphEditModelTest, AssetParamIsWrittenByIdentityAndShownAs
 
     const GimmickNodeType* const pType = model.findTypeByGraphID( *spawnerID );
     SW_REQUIRE_TRUE( pType != nullptr );
-    const GimmickParamInfo& prefabInfo = pType->_paramList[pType->findParam( hashed_string( "prefab" ) ).value()];
+    const GimmickParamInfo& prefabInfo = pType->_params[pType->findParam( hashed_string( "prefab" ) ).value()];
     SW_EXPECT_EQUAL( string( "game/x/prefabs/barrel.prefab.xml" ), GimmickGraphEditModel::readParam( model.getNodes()[0]._params, prefabInfo ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead" ), GimmickGraphEditModel::readParam( "prefab=guid:0000000000000000000000000000dead", prefabInfo ) );
 }

@@ -15,7 +15,7 @@ namespace sw
         /** @brief 생성할 청크 하나의 블록입니다. 청크 밖 좌표는 읽으면 공기이고 쓰기는 버린다 — 이웃 청크에 선 나무의 잎이 이 청크에 걸친 몫만 남는다. */
         struct VoxelTerrainChunk
         {
-            vector<VoxelBlockIndex>& _blockList;
+            vector<VoxelBlockIndex>& _blocks;
             int32                    _originX;
             int32                    _originZ;
 
@@ -24,12 +24,12 @@ namespace sw
                 return x >= _originX && z >= _originZ && x < _originX + kVoxelChunkSize && z < _originZ + kVoxelChunkSize && 0 <= y && y < kVoxelChunkHeight;
             }
             size_t          computeIndex( int32 x, int32 y, int32 z ) const { return VoxelChunk::computeLocalIndex( x - _originX, y, z - _originZ ); }
-            VoxelBlockIndex get( int32 x, int32 y, int32 z ) const { return contains( x, y, z ) ? _blockList[computeIndex( x, y, z )] : kVoxelAirBlock; }
+            VoxelBlockIndex get( int32 x, int32 y, int32 z ) const { return contains( x, y, z ) ? _blocks[computeIndex( x, y, z )] : kVoxelAirBlock; }
             /** @brief 청크 안이면 씁니다. 청크 밖은 건너뜁니다. */
             void place( int32 x, int32 y, int32 z, VoxelBlockIndex block )
             {
                 if ( contains( x, y, z ) )
-                    _blockList[computeIndex( x, y, z )] = block;
+                    _blocks[computeIndex( x, y, z )] = block;
             }
         };
 

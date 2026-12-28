@@ -10,7 +10,7 @@
 <Scenario name="editor.move_frame_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_GameplayTools">
 	<Scratch from="dev/editor/automation/engine/editor/move_frame_edit" as="scratch/moveframeedit"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -47,6 +47,6 @@
 	<DevCommand line="asset.expectScratchUnchanged scratch/moveframeedit/duel.moves.xml"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

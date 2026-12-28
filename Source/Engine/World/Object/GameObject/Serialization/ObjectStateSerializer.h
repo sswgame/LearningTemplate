@@ -335,7 +335,7 @@ namespace sw
                                                    bool& bOutInvalid ) const;
 
     private:
-        vector<Entry>                        _entryList;
+        vector<Entry>                        _entries;
         unordered_map<uint64, GameObject*>   _savedIDToObject;
         unordered_map<hashed_string, uint32> _savedNameToEntry;
         ComponentKeyTextMap                  _componentKeyTextMap; ///< 읽은 핸들의 키 글이다(`addComponentKeyTexts`)

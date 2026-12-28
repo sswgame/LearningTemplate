@@ -51,13 +51,13 @@ namespace
 SW_TEST_CASE_F( BodyCustomizationEditTest, AddLayerUsesDefaultsAndUndoes )
 {
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addSkinLayer( _model, _database, hashed_string( "lipstick" ) ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, _model.getSelection()._skinLayerList.size() );
-    SW_EXPECT_NEAR( 0.8f, _model.getSelection()._skinLayerList[0]._opacity, 1e-6f );
-    SW_EXPECT_NEAR( 0.7f, _model.getSelection()._skinLayerList[0]._color._r, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, _model.getSelection()._skinLayers.size() );
+    SW_EXPECT_NEAR( 0.8f, _model.getSelection()._skinLayers[0]._opacity, 1e-6f );
+    SW_EXPECT_NEAR( 0.7f, _model.getSelection()._skinLayers[0]._color._r, 1e-6f );
     SW_EXPECT_TRUE( _model.isUnsaved() );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::addSkinLayer( _model, _database, hashed_string( "unknown" ) ) );
     SW_REQUIRE_TRUE( _stack.undo() );
-    SW_EXPECT_TRUE( _model.getSelection()._skinLayerList.empty() );
+    SW_EXPECT_TRUE( _model.getSelection()._skinLayers.empty() );
     SW_EXPECT_FALSE( _model.isUnsaved() );
 }
 
@@ -69,13 +69,13 @@ SW_TEST_CASE_F( BodyCustomizationEditTest, ReorderHideRemoveAndHideSlot )
     (void)BodyCustomizationViewModel::addSkinLayer( _model, _database, hashed_string( "lipstick" ) );
     (void)BodyCustomizationViewModel::addSkinLayer( _model, _database, hashed_string( "rose" ) );
     SW_REQUIRE_TRUE( _model.moveSkinLayer( 1, -1 ) );
-    SW_EXPECT_TRUE( _model.getSelection()._skinLayerList[0]._layer == hashed_string( "rose" ) );
+    SW_EXPECT_TRUE( _model.getSelection()._skinLayers[0]._layer == hashed_string( "rose" ) );
     SW_EXPECT_FALSE( _model.moveSkinLayer( 0, -1 ) );
 
-    SkinLayerValue hidden = _model.getSelection()._skinLayerList[1];
+    SkinLayerValue hidden = _model.getSelection()._skinLayers[1];
     hidden._bHidden       = SW_TRUE;
     SW_REQUIRE_TRUE( _model.setSkinLayer( 1, hidden ) );
-    SW_EXPECT_EQUAL( SW_TRUE, _model.getSelection()._skinLayerList[1]._bHidden );
+    SW_EXPECT_EQUAL( SW_TRUE, _model.getSelection()._skinLayers[1]._bHidden );
     SW_EXPECT_FALSE( _model.setSkinLayer( 1, hidden ) ); // 같은 값은 기록하지 않는다
 
     SW_REQUIRE_TRUE( _model.setSlotHidden( hashed_string( "Head" ), true ) );
@@ -84,7 +84,7 @@ SW_TEST_CASE_F( BodyCustomizationEditTest, ReorderHideRemoveAndHideSlot )
 
     SW_REQUIRE_TRUE( _model.removeSkinLayer( 0 ) );
     SW_EXPECT_FALSE( _model.removeSkinLayer( 5 ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, _model.getSelection()._skinLayerList.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, _model.getSelection()._skinLayers.size() );
 
     BodyCustomizationViewState state;
     BodyCustomizationViewModel::gather( _model, _database, nullptr, constant::invalid_index::kUint32, state );

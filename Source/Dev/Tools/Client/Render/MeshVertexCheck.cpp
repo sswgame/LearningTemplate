@@ -70,7 +70,7 @@ namespace sw
             {
                 for ( size_t vertexIndex = 0; vertexIndex < vertices.size(); ++vertexIndex )
                 {
-                    const float32( &normals )[3] = vertices[vertexIndex]._normalArray;
+                    const float32( &normals )[3] = vertices[vertexIndex]._normals;
                     const bool bZeroNormal       = normals[0] == 0.0f && normals[1] == 0.0f && normals[2] == 0.0f;
                     if ( bZeroNormal == false )
                         continue;

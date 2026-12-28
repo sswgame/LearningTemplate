@@ -119,8 +119,8 @@ namespace sw::editor
         [[nodiscard]] optional<uint32> findIndex( uint32 nodeID ) const;
 
     private:
-        vector<string> _nameList{}; ///< 노드 번호 순의 이름(다음 `rebuild` 가 옛 id 를 찾는 열쇠)
-        vector<uint32> _ids{};      ///< 노드 번호 순의 id
+        vector<string> _names{}; ///< 노드 번호 순의 이름(다음 `rebuild` 가 옛 id 를 찾는 열쇠)
+        vector<uint32> _ids{};   ///< 노드 번호 순의 id
         uint32         _nextID{ 1 };
     };
 

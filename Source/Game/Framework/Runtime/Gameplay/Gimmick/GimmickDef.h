@@ -68,7 +68,7 @@ namespace sw
         PROPERTY()
         hashed_string _type{};
         PROPERTY( ExtraAttributes )
-        vector<GimmickParamDef> _paramList{};
+        vector<GimmickParamDef> _params{};
     };
 
     /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */
@@ -76,7 +76,7 @@ namespace sw
     {
         hashed_string           _id{};
         hashed_string           _type{};
-        vector<GimmickParamDef> _paramList{};
+        vector<GimmickParamDef> _params{};
 
         /** @brief 매개변수를 추가하거나(새 이름) 바꿉니다. */
         void setParam( const hashed_string& name, string_view text );

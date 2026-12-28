@@ -504,9 +504,9 @@ namespace sw::editor
             }
         }
         const int32 firstColumn = bActions ? 1 : 0;
-        for ( size_t cellIndex = 0; cellIndex < node._cellList.size(); ++cellIndex )
+        for ( size_t cellIndex = 0; cellIndex < node._cells.size(); ++cellIndex )
         {
-            const CatalogChildCell& cell = node._cellList[cellIndex];
+            const CatalogChildCell& cell = node._cells[cellIndex];
             ImGui::TableSetColumnIndex( firstColumn + static_cast<int32>( cellIndex ) );
             const ScopedEditorID idScope2( cell._column.c_str() );
             const bool           bReadOnly = bLocked || ( cell._bKey && node._bInherited );

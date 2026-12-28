@@ -8,13 +8,13 @@
  *          위치는 이 뼈의 원점이다. 루트 바디(부모 쪽 바디가 없는 것)의 관절은 쓰지 않는다.
  * @code
  *     <PhysicsAsset _defaultLayer="Ragdoll" _bCollideJointedBodies="false">
- *         <_bodyList>
+ *         <_bodies>
  *             <PhysicsAssetBodyDef _bone="spine" _mass="20" _material="Flesh">
- *                 <_shapeList><PhysicsShapeDesc3D _type="Capsule" _radius="0.15" _halfHeight="0.1" _localPosition="0,0.2,0" /></_shapeList>
+ *                 <_shapes><PhysicsShapeDesc3D _type="Capsule" _radius="0.15" _halfHeight="0.1" _localPosition="0,0.2,0" /></_shapes>
  *                 <_joint _type="Cone" _twistAxis="0,1,0" _normalAxis="1,0,0" _swingLimitNormal="28.64789" _swingLimitPlane="28.64789" _twistMin="-17.188735" _twistMax="17.188735" />
  *                 <_hitZone _name="Torso" _damageMultiplier="1" />
  *             </PhysicsAssetBodyDef>
- *         </_bodyList>
+ *         </_bodies>
  *         <_disabledPairs><PhysicsAssetPairDef _boneA="spine" _boneB="head" /></_disabledPairs>
  *     </PhysicsAsset>
  * @endcode
@@ -87,7 +87,7 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Bone name" )
         hashed_string _bone{};
         PROPERTY( Tooltip = "Collision shapes in bone space" )
-        vector<PhysicsShapeDesc3D> _shapeList;
+        vector<PhysicsShapeDesc3D> _shapes;
         PROPERTY( Min = 0.0, Tooltip = "Mass in kg; 0 computes it from the shapes and material density", Units = kg )
         float32 _mass{ 0.0f };
         PROPERTY( Tooltip = "Physics material name (empty: the physics settings' _defaultMaterial)", NameSource = PhysicsMaterial )
@@ -132,7 +132,7 @@ namespace sw
         PROPERTY( DefaultName, Tooltip = "Collision layer of bodies that do not name one" )
         hashed_string _defaultLayer{ "Ragdoll" };
         PROPERTY( Tooltip = "Bodies, one per bone" )
-        vector<PhysicsAssetBodyDef> _bodyList;
+        vector<PhysicsAssetBodyDef> _bodies;
         PROPERTY( Tooltip = "Bone pairs that never collide" )
         vector<PhysicsAssetPairDef> _disabledPairs;
         /**

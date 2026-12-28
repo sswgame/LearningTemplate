@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @enum MeshMorphDiagMode
-     * @brief GPU 메시 모프 진단 모드입니다(`-gv_meshMorphDebugMode=SkipDispatch`). 백엔드 능력 표와 상관없이 모프 경로를 돌려 보는 스위치입니다.
+     * @brief GPU 메시 모프 진단 모드입니다(`-g_meshMorphDebugMode=SkipDispatch`). 백엔드 능력 표와 상관없이 모프 경로를 돌려 보는 스위치입니다.
      * @details 리플렉션 enum 이라 명령줄이 이름으로 고르고 숫자는 받지 않는다(`GlobalVariableInfo::setValueFromCommandLine`).
      */
     ENUM()
@@ -42,7 +42,7 @@ namespace sw
         GPUDeformPool _meshMorphPool{};
         /// @brief 정점 애니메이션(VAT) 테이블 풀입니다. RT 가 소유합니다(GPUVertexAnimationPool 참고).
         GPUVertexAnimationPool _vertexAnimationPool{};
-        /// @brief 진단(`-gv_meshMorphDebugMode=SkipDispatch`)이 결과 버퍼에 올리는 레스트 결과입니다. 스크래치이므로 프레임 밖에서는 의미가 없습니다.
+        /// @brief 진단(`-g_meshMorphDebugMode=SkipDispatch`)이 결과 버퍼에 올리는 레스트 결과입니다. 스크래치이므로 프레임 밖에서는 의미가 없습니다.
         vector<GPUDeformResult> _scratchRestResults{};
         /// @brief 이번 프레임 모프 대상 메시입니다. 프레임마다 할당하지 않으려고 보관합니다.
         vector<Mesh*> _scratchMorphMeshes{};
@@ -57,7 +57,7 @@ namespace sw
         vector<Mesh*> _scratchVertexAnimationMeshes{};
         /// @brief 이번 프레임에 이미 분류한 메시입니다. 배치마다 세 목록을 선형 탐색하지 않으려고 둡니다. clear 는 버킷을 남기므로 프레임마다 할당하지 않습니다.
         unordered_set<const Mesh*> _scratchSeenMeshSet{};
-        /// @brief 진단(`-gv_meshMorphDebugMode=SkipDispatch`)으로 변형 컴퓨트를 건너뛰었는지 여부입니다 — 스킨 결과가 없어 칸 표를 걸지 않는다.
+        /// @brief 진단(`-g_meshMorphDebugMode=SkipDispatch`)으로 변형 컴퓨트를 건너뛰었는지 여부입니다 — 스킨 결과가 없어 칸 표를 걸지 않는다.
         uint8 _bDeformDispatchSkipped{ SW_FALSE };
 
         /** @brief 세 디스패치 상수 버퍼를 만듭니다. 만들지 못한 버퍼는 `isValid()` 가 걸러 그 디스패치만 꺼지고(그리기는 산다), 꺼진 이유는 여기서 한 번 알린다. */

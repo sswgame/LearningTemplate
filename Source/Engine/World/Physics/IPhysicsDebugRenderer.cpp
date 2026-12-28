@@ -151,12 +151,12 @@ namespace sw
             case PhysicsShapeType2D::Polygon:
             case PhysicsShapeType2D::Chain:
             {
-                const size_t pointCount = shape._pointList.size();
+                const size_t pointCount = shape._points.size();
                 const bool   bClosed    = shape._type == PhysicsShapeType2D::Polygon || shape._bLoop;
                 for ( size_t index = 0; index + 1 < pointCount + ( bClosed ? 1 : 0 ); ++index )
                 {
-                    const float2& pointA = shape._pointList[index];
-                    const float2& pointB = shape._pointList[( index + 1 ) % pointCount];
+                    const float2& pointA = shape._points[index];
+                    const float2& pointB = shape._points[( index + 1 ) % pointCount];
                     renderer.drawLine( frame.transformPosition( float3::fromPlanar( pointA ) ), frame.transformPosition( float3::fromPlanar( pointB ) ), color );
                 }
                 break;

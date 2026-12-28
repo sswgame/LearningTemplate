@@ -100,8 +100,8 @@ namespace sw
                     continue; // 늦게 읽은 옛 명단이다(목록은 새 기록부터 나온다) — 받는지는 새 자리가 정했다
                 if ( seat._matchID != match._matchID || seat._ticketID != ticketID )
                     seat._bTaken = SW_FALSE; // 새 자리다
-                if ( match._settingList.empty() == false || seat._matchID != match._matchID )
-                    seat._settingList = match._settingList; // 백필 명단은 방 설정을 싣지 않는다
+                if ( match._settings.empty() == false || seat._matchID != match._matchID )
+                    seat._settings = match._settings; // 백필 명단은 방 설정을 싣지 않는다
                 seat._modeID        = match._modeID;
                 seat._matchID       = match._matchID;
                 seat._ticketID      = ticketID;

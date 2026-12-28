@@ -81,7 +81,7 @@
                     "_rhiBackend",
                     "_scale",
                     "_microPerFrame",
-                    "_worstFrameMicroList",
+                    "_worstFrameMicros",
                     "_pacingMedianMicro",
                     "_p95FrameMicro",
                     "_peakResidentBytes",

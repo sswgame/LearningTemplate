@@ -188,7 +188,7 @@ namespace sw
         [[nodiscard]] static ShaderCompileDesc makeLiveCompileDesc( const ShaderCompileDesc& desc, bool bDebugCodegen );
         /**
          * @brief 실시간 컴파일의 디버그 코드젠 깃발입니다. 진단 정책(`RenderDiagnosticsPolicy::_bShaderDebugCodegen`)을 기동(`initialize`, 기동 스레드)에서 한 번 뜬 값이다.
-         * @details 진단 정책의 채우는 쪽은 개발 변수(`gv_shaderDebugCodegen`)를 읽는다 — 컴파일 워커가 그것을 직접 읽으면 콘솔 쓰기와 겹친다. 기동 때 컴파일한 셰이더도 따라야 해
+         * @details 진단 정책의 채우는 쪽은 개발 변수(`g_shaderDebugCodegen`)를 읽는다 — 컴파일 워커가 그것을 직접 읽으면 콘솔 쓰기와 겹친다. 기동 때 컴파일한 셰이더도 따라야 해
          *          명령줄로 주는 값이라 실행 중 바꿀 일이 없다 — 공급자(`RuntimeShaderBytecodeProvider`)가 만들 때 사본을 든다.
          */
         [[nodiscard]] bool isRuntimeDebugCodegen() const { return _bLiveDebugCodegen != SW_FALSE; }

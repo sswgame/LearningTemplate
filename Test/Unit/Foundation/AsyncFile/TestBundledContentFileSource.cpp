@@ -44,7 +44,7 @@ namespace
 
         explicit FakeBundledReader( const utf8* pScratchName )
             : _bundledPath{ test::makeScratchPath( pScratchName ).str() }
-            , _entryList{}
+            , _entries{}
         {
         }
 
@@ -54,7 +54,7 @@ namespace
             vector<uint8> bytes{ 'A', 'P', 'K', '!' }; // 묶음 머리 — 첫 파일도 0 에서 시작하지 않는다
             for ( const auto& [name, content] : files )
             {
-                _entryList.push_back( Entry{ name, bytes.size(), content.size() } );
+                _entries.push_back( Entry{ name, bytes.size(), content.size() } );
                 bytes.insert( bytes.end(), content.begin(), content.end() );
                 bytes.push_back( '#' ); // 다음 파일 앞 구분 — 구간 끝을 넘어 읽으면 섞인다
             }
@@ -65,7 +65,7 @@ namespace
         {
             if ( ThreadUtil::getCurrentThreadID() == _callerThread )
                 _callerOpenCount.fetch_add( 1 );
-            for ( const Entry& entry : _entryList )
+            for ( const Entry& entry : _entries )
             {
                 if ( entry._name == bundledName )
                     return AsyncFileHandle::openNativeRange( PlatformFileUtil::openNativeFileForRead( FileUtil::toDiskPath( _bundledPath ) ), entry._offset, entry._size, entry._name );
@@ -78,7 +78,7 @@ namespace
             StringBuilder<constant::buffer::kMax1024> prefixBuilder;
             prefixBuilder.appendFormat( "%#/", bundledFolder );
             const string prefix( prefixBuilder.view() );
-            for ( const Entry& entry : _entryList )
+            for ( const Entry& entry : _entries )
             {
                 const bool bUnder = entry._name.compare( 0, prefix.size(), prefix ) == 0 && entry._name.find( '/', prefix.size() ) == string::npos;
                 if ( bUnder )
@@ -89,7 +89,7 @@ namespace
 
     private:
         string        _bundledPath;
-        vector<Entry> _entryList;
+        vector<Entry> _entries;
     };
 
     vector<uint8> toBytes( string_view text )

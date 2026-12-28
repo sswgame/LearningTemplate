@@ -15,7 +15,7 @@
 namespace sw
 {
     LandRegistry::LandRegistry()
-        : _cellList{}
+        : _cells{}
         , _ownerNames{}
         , _topology{}
         , _origin{}
@@ -28,7 +28,7 @@ namespace sw
     {
         SW_ASSERT( cellSize > 0.0f ); // 전제 조건이다. 맞춰 돌지 않는다(판 상태는 받을 때 거절한다)
         _topology = GridTopology( width, height );
-        _cellList.assign( static_cast<size_t>( _topology.getCellCount() ), Cell{} );
+        _cells.assign( static_cast<size_t>( _topology.getCellCount() ), Cell{} );
         _ownerNames.clear();
         _origin   = origin._value;
         _cellSize = cellSize;
@@ -66,7 +66,7 @@ namespace sw
         {
             for ( int32 x = minX; x <= maxX; ++x )
             {
-                Cell& cell      = _cellList[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                Cell& cell      = _cells[static_cast<size_t>( _topology.toIndex( x, y ) )];
                 cell._owner     = owner;
                 cell._bBlocking = claim == LandTraversal::Blocking ? SW_TRUE : SW_FALSE;
             }
@@ -88,7 +88,7 @@ namespace sw
         {
             for ( int32 x = fromX; x <= toX; ++x )
             {
-                Cell& cell = _cellList[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                Cell& cell = _cells[static_cast<size_t>( _topology.toIndex( x, y ) )];
                 if ( cell._owner != owner )
                     continue;
                 cell     = Cell{};
@@ -118,7 +118,7 @@ namespace sw
     uint16 LandRegistry::getOwner( int32 x, int32 y ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
-        return cellIndex.has_value() ? _cellList[*cellIndex]._owner : kNoOwner;
+        return cellIndex.has_value() ? _cells[*cellIndex]._owner : kNoOwner;
     }
 
     hashed_string LandRegistry::getOwnerName( int32 x, int32 y ) const
@@ -132,7 +132,7 @@ namespace sw
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
         if ( cellIndex.has_value() == false )
             return false;
-        const uint16 cellOwner = _cellList[*cellIndex]._owner;
+        const uint16 cellOwner = _cells[*cellIndex]._owner;
         return cellOwner == kNoOwner || cellOwner == owner;
     }
 
@@ -141,7 +141,7 @@ namespace sw
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
         if ( cellIndex.has_value() == false )
             return false;
-        const Cell& cell = _cellList[*cellIndex];
+        const Cell& cell = _cells[*cellIndex];
         return cell._owner != kNoOwner && cell._owner != owner && cell._bBlocking == SW_TRUE;
     }
 
@@ -192,7 +192,7 @@ namespace sw
         }
         // 칸마다 주인(2) + 막음(1)
         GridTopologyIO::serializeCells(
-            io, _topology, savedTopology, _cellList, kCellStateMinBytes,
+            io, _topology, savedTopology, _cells, kCellStateMinBytes,
             [&]( StateIO& cellIO, Cell& cell )
         {
             uint16 savedOwner = cell._owner;

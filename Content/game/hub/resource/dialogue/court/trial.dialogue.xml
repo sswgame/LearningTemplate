@@ -32,10 +32,10 @@
 		<DialogueAssetNode _id="4" _type="Dialogue" _speaker="2" _text="The defendant took the shop lantern at midnight."
 		                   _grant="receipt" _position="580,40" />
 		<DialogueAssetNode _id="5" _type="Choice" _speaker="1" _text="Is the defense ready?" _timeLimit="5" _bRemember="true" _position="760,40">
-			<_choiceList>
+			<_choices>
 				<item>Ready, Your Honor.</item>
 				<item>We need more time.</item>
-			</_choiceList>
+			</_choices>
 		</DialogueAssetNode>
 		<DialogueAssetNode _id="6" _type="Check" _checkStat="court.lawSkill" _checkDifficulty="8" _position="940,40" />
 		<DialogueAssetNode _id="7" _type="Dialogue" _text="You notice the witness avoiding your eyes." _position="1120,-40" />
@@ -58,7 +58,7 @@
 		<DialogueAssetNode _id="21" _type="Action" _actionCommand="reputation.add(court.judge, 5)" _position="760,-80" />
 		<DialogueAssetNode _id="22" _type="Action" _actionCommand="reputation.add(court.judge, -5)" _position="760,160" />
 	</_nodes>
-	<_linkList>
+	<_links>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
 		<DialogueAssetLink _id="2" _fromPin="202" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="302" _toPin="401" />
@@ -87,5 +87,5 @@
 		<DialogueAssetLink _id="26" _fromPin="511" _toPin="2201" />
 		<DialogueAssetLink _id="27" _fromPin="2102" _toPin="601" />
 		<DialogueAssetLink _id="28" _fromPin="2202" _toPin="601" />
-	</_linkList>
+	</_links>
 </DialogueGraphAsset>

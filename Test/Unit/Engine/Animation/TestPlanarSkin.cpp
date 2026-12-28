@@ -24,7 +24,7 @@ SW_TEST_CASE( PlanarSkinTest, MeshIsSkinnedToAVerticalChainAndFacesTheCamera )
     for ( const MeshSkinVertex& skin : mesh->getSkinVertices() )
     {
         SW_EXPECT_NEAR( 1.0f, skin._weights[0] + skin._weights[1], 1.0e-5f );
-        SW_EXPECT_TRUE( skin._jointArray[0] < 4u && skin._jointArray[1] < 4u );
+        SW_EXPECT_TRUE( skin._joints[0] < 4u && skin._joints[1] < 4u );
     }
     const vector<MeshVertex>& vertices = mesh->getCPUView().getVertices();
     SW_REQUIRE_TRUE( vertices.size() >= 3 );

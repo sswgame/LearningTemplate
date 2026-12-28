@@ -2,7 +2,7 @@
  * @file MultiplayerConditionsViewModel.h
  * @brief Multiplayer 창 Conditions 탭의 ViewModel — 대상 프로세스의 회선 패널 값과 프리셋 단추를 모으고(`gather`), 회선 · 프리셋 · 끊기 · 재접속 · 스파이크 · 통계 명령을 받습니다. ImGui 를 모릅니다.
  * @details 명령은 그 프로세스의 표준 입력에 개발 명령(`net.emulation` …)으로 간다(서버 디버깅 S4, 언리얼 Net Emulation · 유니티 Network Simulator).
- *          패널 값은 프로세스마다 따로 들고, 세션이 새로 서면(포트가 바뀌면) 지운다 — 자식은 `-gv_netEmulation*` 기본값(꺼짐)으로 다시 뜬다.
+ *          패널 값은 프로세스마다 따로 들고, 세션이 새로 서면(포트가 바뀌면) 지운다 — 자식은 `-g_netEmulation*` 기본값(꺼짐)으로 다시 뜬다.
  *          자식 프로세스의 회선이지 씬 문서가 아니라 되돌리기에 남지 않는다. 감시 값(`Editor.NetPlayResentMessages` …)과 개발 명령(`netplay.command` · `stats` · `waitResent`)도 이 .cpp 에 있다.
  */
 #pragma once
@@ -118,9 +118,9 @@ namespace sw::editor
 
     private:
         PROPERTY( Transient )
-        vector<ProcessLink>     _linkList;
+        vector<ProcessLink>     _links;
         NetEmulationPresetTable _presetTable;
-        uint16                  _sessionPort;               ///< `_linkList` 가 맞춰진 세션(포트) — 바뀌면 지운다
+        uint16                  _sessionPort;               ///< `_links` 가 맞춰진 세션(포트) — 바뀌면 지운다
         uint8                   _bPresetTableAttempted : 1; ///< 표를 읽어 봤다(실패도 한 번만 알린다)
         uint8                   _bPresetTableFailed    : 1;
     };

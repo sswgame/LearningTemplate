@@ -95,8 +95,8 @@ namespace sw
         for ( const PackSceneEntry& entry : _sceneSet )
         {
             writer.writeString( entry._sceneID );
-            writer.writeUint32( static_cast<uint32>( entry._chunkList.size() ) );
-            for ( const string& chunkName : entry._chunkList )
+            writer.writeUint32( static_cast<uint32>( entry._chunks.size() ) );
+            for ( const string& chunkName : entry._chunks )
             {
                 writer.writeString( chunkName );
             }
@@ -131,7 +131,7 @@ namespace sw
             // 씬의 청크는 다른 도메인의 청크일 수 있다. 합친 뒤 씬을 열 때 본다(`appendScenePackFiles`).
             PackSceneEntry entry;
             entry._sceneID             = reader.readString();
-            const bool bChunkNamesRead = reader.readCountedList( entry._chunkList, Internal::kStringMinBytes, [&reader]( string& chunkName )
+            const bool bChunkNamesRead = reader.readCountedList( entry._chunks, Internal::kStringMinBytes, [&reader]( string& chunkName )
             { chunkName = reader.readString(); } );
             if ( bChunkNamesRead == false )
                 break;
@@ -224,7 +224,7 @@ namespace sw
         const auto   sceneIter  = _sceneSet.find( string_view{ normalized } );
         if ( sceneIter == _sceneSet.end() )
             return true;
-        for ( const string& chunkName : sceneIter->_chunkList )
+        for ( const string& chunkName : sceneIter->_chunks )
         {
             const auto chunkIter = _chunkSet.find( string_view{ chunkName } );
             if ( chunkIter == _chunkSet.end() )

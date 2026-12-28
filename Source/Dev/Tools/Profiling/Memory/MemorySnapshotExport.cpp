@@ -27,24 +27,24 @@ namespace sw
             static constexpr uint32 kMaxSameSecondSuffix = 100;
 
             /** @brief 칸 하나를 CSV 표 줄에 더합니다 — 바이트 칸은 원값과 MB 둘, 수는 원값, 글은 그대로. */
-            static void appendCells( const MemoryColumn& column, const MemoryCell& cell, vector<string>& outFieldList )
+            static void appendCells( const MemoryColumn& column, const MemoryCell& cell, vector<string>& outFields )
             {
                 switch ( column._type )
                 {
                     case MemoryColumnType::Text:
                     {
-                        outFieldList.push_back( cell._text );
+                        outFields.push_back( cell._text );
                         return;
                     }
                     case MemoryColumnType::Count:
                     {
-                        outFieldList.push_back( to_string( cell._value ) );
+                        outFields.push_back( to_string( cell._value ) );
                         return;
                     }
                     case MemoryColumnType::Bytes:
                     {
-                        outFieldList.push_back( to_string( cell._value ) );
-                        outFieldList.push_back( MemorySnapshotExport::formatMegabytes( static_cast<float64>( cell._value ) ) );
+                        outFields.push_back( to_string( cell._value ) );
+                        outFields.push_back( MemorySnapshotExport::formatMegabytes( static_cast<float64>( cell._value ) ) );
                         return;
                     }
                 }
@@ -90,20 +90,20 @@ namespace sw
     string CSVTable::writeText() const
     {
         string     text{ kByteOrderMark };
-        const auto appendLine = [&text]( const vector<string>& fieldList )
+        const auto appendLine = [&text]( const vector<string>& fields )
         {
-            for ( size_t index = 0; index < fieldList.size(); ++index )
+            for ( size_t index = 0; index < fields.size(); ++index )
             {
                 if ( index > 0 )
                     text += ',';
-                appendField( text, fieldList[index] );
+                appendField( text, fields[index] );
             }
             text += "\r\n"; // RFC 4180 의 줄 끝 — 엑셀 · 스프레드시트가 둘 다 읽는다
         };
         appendLine( _headers );
-        for ( const vector<string>& fieldList : _rows )
+        for ( const vector<string>& fields : _rows )
         {
-            appendLine( fieldList );
+            appendLine( fields );
         }
         return text;
     }
@@ -140,11 +140,11 @@ namespace sw
         table._rows.reserve( sheet._rows.size() );
         for ( const MemoryRow& row : sheet._rows )
         {
-            vector<string>& fieldList = table._rows.emplace_back();
-            fieldList.reserve( table._headers.size() );
+            vector<string>& fields = table._rows.emplace_back();
+            fields.reserve( table._headers.size() );
             for ( uint32 column = 0; column < schema._columnCount; ++column )
             {
-                Internal::appendCells( schema._pColumn[column], column < row._cellList.size() ? row._cellList[column] : MemoryCell{}, fieldList );
+                Internal::appendCells( schema._pColumn[column], column < row._cells.size() ? row._cells[column] : MemoryCell{}, fields );
             }
         }
         return table;
@@ -172,19 +172,19 @@ namespace sw
         table._rows.reserve( diff._rows.size() );
         for ( const MemoryDiffRow& row : diff._rows )
         {
-            vector<string>& fieldList = table._rows.emplace_back( row._keyTexts );
+            vector<string>& fields = table._rows.emplace_back( row._keyTexts );
             for ( const uint64 value : { row._before, row._after } )
             {
-                fieldList.push_back( to_string( value ) );
+                fields.push_back( to_string( value ) );
                 if ( bBytes )
-                    fieldList.push_back( formatMegabytes( static_cast<float64>( value ) ) );
+                    fields.push_back( formatMegabytes( static_cast<float64>( value ) ) );
             }
             string delta;
             StringUtil::appendNumber( delta, row._delta );
-            fieldList.push_back( std::move( delta ) );
+            fields.push_back( std::move( delta ) );
             if ( bBytes )
-                fieldList.push_back( formatMegabytes( static_cast<float64>( row._delta ) ) );
-            fieldList.push_back( getEnumName( row._status ) );
+                fields.push_back( formatMegabytes( static_cast<float64>( row._delta ) ) );
+            fields.push_back( getEnumName( row._status ) );
         }
         return table;
     }
@@ -246,7 +246,7 @@ namespace sw
         expected<MemoryExportFile> summary = writeTable( makeSummaryTable( snapshot ), folder.join( kSummaryFileName ) );
         if ( summary.has_value() == false )
             return unexpected( summary.error() );
-        result._fileList.push_back( std::move( *summary ) );
+        result._files.push_back( std::move( *summary ) );
         for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
         {
             const MemorySheetType                    type = static_cast<MemorySheetType>( sheetIndex );
@@ -255,9 +255,9 @@ namespace sw
             expected<MemoryExportFile> file = writeTable( makeSheetTable( snapshot, type ), folder.join( fileName.view() ) );
             if ( file.has_value() == false )
                 return unexpected( file.error() );
-            result._fileList.push_back( std::move( *file ) );
+            result._files.push_back( std::move( *file ) );
         }
-        SW_LOG_INFO_ID( "MemoryExport.Written", "memory export: %# files in %#", result._fileList.size(), result._folder );
+        SW_LOG_INFO_ID( "MemoryExport.Written", "memory export: %# files in %#", result._files.size(), result._folder );
         return result;
     }
 } // namespace sw

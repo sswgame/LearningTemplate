@@ -262,7 +262,7 @@ SW_TEST_CASE( UserContentServiceTest, BannedAuthorsContentIsHidden )
     SW_REQUIRE_TRUE( fixture.list( fixture._strangerClient )._reply._contents.size() == 1 );
 
     ServiceSanctionState banned;
-    banned._untilArray[ServiceSanctionType::Ban] = ServiceSanctionState::kPermanent;
+    banned._untilByType[ServiceSanctionType::Ban] = ServiceSanctionState::kPermanent;
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kAuthor, banned );
     SW_REQUIRE_TRUE( fixture._rig._database.commit( transaction ) == ServiceStoreResult::Ok );

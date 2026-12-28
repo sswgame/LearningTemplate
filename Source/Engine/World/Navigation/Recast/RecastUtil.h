@@ -88,9 +88,9 @@ namespace sw
      */
     struct RecastLinkArrays
     {
-        vector<float32> _vertexList;
+        vector<float32> _vertices;
         vector<float32> _radii;
-        vector<uint16>  _flagList;
+        vector<uint16>  _flags;
         vector<uint8>   _areas;
         vector<uint8>   _directions;
         vector<uint32>  _userIDs;
@@ -98,9 +98,9 @@ namespace sw
         /** @brief 배열을 비우고 @p links 로 다시 채웁니다. */
         void assign( const vector<NavOffMeshLink>& links )
         {
-            _vertexList.clear();
+            _vertices.clear();
             _radii.clear();
-            _flagList.clear();
+            _flags.clear();
             _areas.clear();
             _directions.clear();
             _userIDs.clear();
@@ -109,11 +109,11 @@ namespace sw
                 const uint8 recastArea = RecastUtil::toRecastArea( link._area );
                 for ( const float3* pPoint : { &link._start, &link._end } )
                 {
-                    _vertexList.insert( _vertexList.end(), { pPoint->_x, pPoint->_y, pPoint->_z } );
+                    _vertices.insert( _vertices.end(), { pPoint->_x, pPoint->_y, pPoint->_z } );
                 }
                 _radii.push_back( link._radius );
                 _areas.push_back( recastArea );
-                _flagList.push_back( RecastUtil::toPolyFlags( recastArea ) );
+                _flags.push_back( RecastUtil::toPolyFlags( recastArea ) );
                 _directions.push_back( link._bBidirectional == SW_TRUE ? static_cast<uint8>( DT_OFFMESH_CON_BIDIR ) : static_cast<uint8>( 0 ) );
                 _userIDs.push_back( link._userID );
             }
@@ -122,9 +122,9 @@ namespace sw
         /** @brief 짓기 인자 @p outParams 의 링크 칸이 이 배열을 가리키게 합니다. */
         void applyTo( dtNavMeshCreateParams& outParams ) const
         {
-            outParams.offMeshConVerts  = _vertexList.data();
+            outParams.offMeshConVerts  = _vertices.data();
             outParams.offMeshConRad    = _radii.data();
-            outParams.offMeshConFlags  = _flagList.data();
+            outParams.offMeshConFlags  = _flags.data();
             outParams.offMeshConAreas  = _areas.data();
             outParams.offMeshConDir    = _directions.data();
             outParams.offMeshConUserID = _userIDs.data();

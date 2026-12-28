@@ -62,10 +62,10 @@ namespace sw
                 for ( size_t batchIndex = 0; batchIndex < batches.size(); ++batchIndex )
                 {
                     const GPUMeshBatch& batch       = batches[batchIndex];
-                    const bool          bHasElement = batch._materialGroup < groups.size() && batch._materialIndex < groups[batch._materialGroup]._entryList.size();
+                    const bool          bHasElement = batch._materialGroup < groups.size() && batch._materialIndex < groups[batch._materialGroup]._entries.size();
                     if ( bHasElement == false )
                         continue;
-                    const MaterialRenderBinding& binding = groups[batch._materialGroup]._entryList[batch._materialIndex]._binding;
+                    const MaterialRenderBinding& binding = groups[batch._materialGroup]._entries[batch._materialIndex]._binding;
                     if ( binding.isValid() == false )
                         continue;
                     GPUMeshBatchBinding& gpu = inoutBindings[batchIndex];
@@ -1021,25 +1021,25 @@ namespace sw
                 continue;
             outLists._keys.push_back( visibility );
             // 첫 열쇠 앞에 차례 → 칸 그대로를 둔다 — 거르지 않는 슬롯은 배치의 인스턴스 시작(차례)으로 이 앞부분을 읽는다.
-            if ( outLists._entryList.empty() )
+            if ( outLists._entries.empty() )
             {
-                outLists._entryList.reserve( static_cast<size_t>( orderCount ) * 2u );
+                outLists._entries.reserve( static_cast<size_t>( orderCount ) * 2u );
                 for ( uint32 order = 0; order < orderCount; ++order )
                 {
-                    outLists._entryList.push_back( findSlot( order ) );
+                    outLists._entries.push_back( findSlot( order ) );
                 }
             }
             for ( const GPUMeshBatch& batch : batches )
             {
-                const uint32 start = static_cast<uint32>( outLists._entryList.size() );
+                const uint32 start = static_cast<uint32>( outLists._entries.size() );
                 const uint32 end   = MathUtil::min( batch._instanceBase + batch._instanceCount, orderCount );
                 for ( uint32 order = batch._instanceBase; order < end; ++order )
                 {
                     const uint32 slot = findSlot( order );
                     if ( slot < instanceCount && visibility.isVisible( instances[slot]._instanceFlags ) )
-                        outLists._entryList.push_back( slot );
+                        outLists._entries.push_back( slot );
                 }
-                outLists._keyBatches.push_back( CPUFilteredSlotLists::Range{ start, static_cast<uint32>( outLists._entryList.size() ) - start } );
+                outLists._keyBatches.push_back( CPUFilteredSlotLists::Range{ start, static_cast<uint32>( outLists._entries.size() ) - start } );
             }
         }
     }
@@ -1055,11 +1055,11 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.GPUScene.cpuFilteredLists" );
         collectCPUFilteredSlotLists( _snapshot.getInstances(), _snapshot._pInstanceSlots.get(), _snapshot.getInstanceOrderCount(), _snapshot.getAllBatches(), _slotVisibilities,
                                      _cpuFiltered );
-        if ( _cpuFiltered._entryList.empty() )
+        if ( _cpuFiltered._entries.empty() )
             return;
-        const uint32 count     = static_cast<uint32>( _cpuFiltered._entryList.size() );
+        const uint32 count     = static_cast<uint32>( _cpuFiltered._entries.size() );
         const bool   bUploaded = _cpuFilteredList.ensureCapacity( &phase.getDevice(), static_cast<uint32>( sizeof( uint32 ) ), count, kRHIStructuredReadUsage, true, false, nullptr ) &&
-                                 _cpuFilteredList.upload( phase, _cpuFiltered._entryList.data(), count * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted;
+                                 _cpuFilteredList.upload( phase, _cpuFiltered._entries.data(), count * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted;
         if ( bUploaded )
             return;
         // 목록을 걸 수 없으면 거르는 슬롯은 그리지 않는다. 마스크 없이 그리면 숨긴 레이어나 그림자를 끈 물체가 보인다. 다음 업로드가 다시 올린다.
@@ -1165,7 +1165,7 @@ namespace sw
         // 원소 stride 는 셰이더 리플렉션이 준 구조버퍼 원소 크기다(게임 스레드가 맞춘 `Material::getElementStride` 를 사본이 싣는다).
         // 그룹은 (셰이더 경로, stride)별이다. 핫 리로드로 그룹 안의 stride 가 바뀌면 가장 큰 것을 쓴다.
         uint32 stride{ 0 };
-        for ( const GPUMaterialElement& entry : group._entryList )
+        for ( const GPUMaterialElement& entry : group._entries )
         {
             // 레이아웃 오류(오류는 게임 스레드가 남겼다)면 바이트가 비어 stride 에 끼지 않고 원소는 복사되지 않는다. 레거시 MaterialCB 는 stride 0 이지만 바이트가 있다.
             const MaterialRenderSnapshot* pData = entry._binding._data.get();
@@ -1186,7 +1186,7 @@ namespace sw
         if ( stride == 0 )
             return RHISubmitResult::Accepted;
 
-        const uint32            elementCount = static_cast<uint32>( group._entryList.size() );
+        const uint32            elementCount = static_cast<uint32>( group._entries.size() );
         const uint32            needBytes    = stride * elementCount;
         GPUMaterialGroupBuffer& gpu          = _materialGroupBufferMap[group._bufferKey];
         // 모자랄 때만 두 배로 키운다. 주의: "원소 수 × 2" 를 매번 요구하면 16 개를 넘은 뒤로는 머티리얼이 하나 늘 때마다 다시
@@ -1222,7 +1222,7 @@ namespace sw
             uint32 uploadedCount = 0;
             for ( uint32 element = 0; element < elementCount; ++element )
             {
-                const shared_ptr<const MaterialRenderSnapshot>& data = group._entryList[element]._binding._data;
+                const shared_ptr<const MaterialRenderSnapshot>& data = group._entries[element]._binding._data;
                 if ( data == gpu._uploadedDataList[element] )
                     continue;
                 gpu._uploadedDataList[element] = data;
@@ -1248,7 +1248,7 @@ namespace sw
         gpu._uploadedDataList.resize( elementCount );
         for ( uint32 element = 0; element < elementCount; ++element )
         {
-            gpu._uploadedDataList[element] = group._entryList[element]._binding._data;
+            gpu._uploadedDataList[element] = group._entries[element]._binding._data;
             packElement( gpu._uploadedDataList[element].get(), _materialScratchList.data() + static_cast<size_t>( element ) * stride );
         }
         const bool bChanged = bRecreate || gpu._lastBytes.size() != needBytes || Memory::compare( gpu._lastBytes.data(), _materialScratchList.data(), needBytes ) != 0;
@@ -1280,7 +1280,7 @@ namespace sw
                 continue;
             resolvedList[groupIndex]._buffer       = it->second._slot._buffer;
             resolvedList[groupIndex]._srv          = it->second._slot._srv;
-            resolvedList[groupIndex]._elementCount = static_cast<uint32>( group._entryList.size() );
+            resolvedList[groupIndex]._elementCount = static_cast<uint32>( group._entries.size() );
         }
 
         const vector<GPUMeshBatch>& batches = _snapshot.getAllBatches();
@@ -1312,7 +1312,7 @@ namespace sw
             RHISubmitResult result = RHISubmitResult::Accepted;
             for ( const GPUMaterialGroup& group : _snapshot.getMaterialGroups() )
             {
-                if ( group._entryList.empty() )
+                if ( group._entries.empty() )
                     continue;
                 result = mergeSubmitResults( result, uploadMaterialGroup( phase, group ) );
             }

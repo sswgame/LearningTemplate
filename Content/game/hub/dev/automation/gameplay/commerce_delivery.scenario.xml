@@ -4,7 +4,7 @@
   무대 maps/gameplay/commerce_demo(시작 돈 100, 거리 6 m, 보수 20, 기한 3 일, 달리기 1 m 에 0.04 손상). 실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.gameplay.commerce_delivery" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
+	<Launch variable="g_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Commerce.Gold" target="CommerceDemo" equals="100" timeoutFrames="300"/>
 	<DevCommand line="exec CommerceDemo acceptJob"/>

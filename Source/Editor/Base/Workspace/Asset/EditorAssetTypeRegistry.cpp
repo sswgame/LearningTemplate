@@ -112,7 +112,7 @@ namespace sw::editor
                 for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
                 {
                     const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-                    for ( const EditorAssetMatchRule& rule : registration._ruleList )
+                    for ( const EditorAssetMatchRule& rule : registration._rules )
                     {
                         // 이길 수 없는 규칙은 경로를 보지 않는다 — 우선순위가 뒤인 규칙이 대부분이다.
                         if ( best._pRule != nullptr && rule._priority > best._pRule->_priority )
@@ -129,7 +129,7 @@ namespace sw::editor
             /** @brief 종류의 규칙 하나에라도 맞으면 true 입니다. */
             static bool matchesAnyRule( const EditorAssetTypeRegistration& registration, string_view path )
             {
-                return ContainerUtil::containsIf( registration._ruleList, [&]( const EditorAssetMatchRule& rule )
+                return ContainerUtil::containsIf( registration._rules, [&]( const EditorAssetMatchRule& rule )
                 { return matchRule( rule, path ) != 0; } );
             }
 
@@ -291,7 +291,7 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._pPanelTitle == nullptr )
                 continue;
-            for ( const EditorAssetMatchRule& rule : registration._ruleList )
+            for ( const EditorAssetMatchRule& rule : registration._rules )
             {
                 EditorAssetTypeRegistryInternal::forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
@@ -349,7 +349,7 @@ namespace sw::editor
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
         {
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-            for ( const EditorAssetMatchRule& rule : registration._ruleList )
+            for ( const EditorAssetMatchRule& rule : registration._rules )
             {
                 if ( EditorAssetTypeRegistryInternal::isReloadable( rule ) )
                     EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outSuffixes );
@@ -362,7 +362,7 @@ namespace sw::editor
         const EditorAssetTypeRegistration* pRegistration = findTypeInfo( type );
         if ( pRegistration == nullptr )
             return;
-        for ( const EditorAssetMatchRule& rule : pRegistration->_ruleList )
+        for ( const EditorAssetMatchRule& rule : pRegistration->_rules )
         {
             EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outSuffixes );
         }
@@ -376,7 +376,7 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._bImportable == false )
                 continue;
-            for ( const EditorAssetMatchRule& rule : registration._ruleList )
+            for ( const EditorAssetMatchRule& rule : registration._rules )
             {
                 EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outExtensions );
             }

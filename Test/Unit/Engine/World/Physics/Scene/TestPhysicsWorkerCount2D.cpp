@@ -28,7 +28,7 @@ namespace
         static const utf8* getSettingsText()
         {
             return R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="1048576" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-                <_channelList><CollisionChannelDef _name="Solid" /></_channelList>
+                <_channels><CollisionChannelDef _name="Solid" /></_channels>
                 <_profiles><CollisionProfileDef _name="Solid" _objectChannel="Solid" /></_profiles>
                 <_materials><PhysicsMaterialDef _name="Default" /></_materials>
                 <_groundQueryLayers><item>Solid</item></_groundQueryLayers>
@@ -41,7 +41,7 @@ namespace
             box._type        = PhysicsShapeType2D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc2D desc;
-            desc._shapeList.push_back( box );
+            desc._shapes.push_back( box );
             desc._position = position;
             desc._type     = type;
             desc._layer    = layer;

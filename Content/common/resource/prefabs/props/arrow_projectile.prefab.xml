@@ -37,7 +37,7 @@
 			                    _bContinuous="true"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_shapeList>
+				<_shapes>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="0.008,0.008,0.35"
 					                    _radius="0.5"
@@ -45,10 +45,10 @@
 					                    _localPosition="0,0,0.35"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_pointList />
-						<_indexList />
+						<_points />
+						<_indices />
 					</PhysicsShapeDesc3D>
-				</_shapeList>
+				</_shapes>
 			</RigidBodyComponent>
 			<LaunchVelocityComponent _localID="4321671468974136411" _componentName="LaunchVelocityComponent"
 			                         _bActive="true"

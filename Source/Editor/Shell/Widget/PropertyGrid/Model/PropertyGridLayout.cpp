@@ -56,7 +56,7 @@ namespace sw::editor
                 outGroups.push_back( PropertyGridGroup{ string{ category }, {} } );
                 pGroup = &outGroups.back();
             }
-            pGroup->_itemList.push_back( PropertyGridItem{ &prop, nullptr } );
+            pGroup->_items.push_back( PropertyGridItem{ &prop, nullptr } );
             return ReflectVisitFlow::Continue;
         } );
     }

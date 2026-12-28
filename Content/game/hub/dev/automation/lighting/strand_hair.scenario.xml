@@ -7,11 +7,11 @@
   실행: ctest -R Scenario.game.testbed.strand_hair
 -->
 <Scenario name="game.lighting.strand_hair" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:4832ef434107e345059190189e1c1581"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<Launch variable="gv_strandHair" value="true"/>
+	<Launch variable="g_firstScene" value="guid:4832ef434107e345059190189e1c1581"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
+	<Launch variable="g_strandHair" value="true"/>
 	<WaitRenderStable/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Render.StrandHairStrands" equals="4000" timeoutFrames="120"/>
@@ -20,7 +20,7 @@
 	<DevCommand line="camera.cut"/> <!-- 사진마다 같은 누적 출발점 -->
 	<Screenshot file="hair_on.ppm"/>
 
-	<Variable name="gv_strandHair" value="false"/>
+	<Variable name="g_strandHair" value="false"/>
 	<WaitUntil watch="Render.StrandHairStrands" equals="0" timeoutFrames="120"/>
 	<WaitUntil watch="Render.StrandHairShadowDraws" equals="0" timeoutFrames="120"/>
 	<DevCommand line="camera.cut"/>
@@ -28,7 +28,7 @@
 	<!-- 영역은 머리 구와 늘어진 가닥이 덮는 자리다(기둥 · 상자 밖) -->
 	<ExpectImagesDiffer first="hair_on.ppm" second="hair_off.ppm" region="0.44,0.28,0.56,0.42" minDiffering="0.2"/>
 
-	<Variable name="gv_strandHair" value="true"/>
+	<Variable name="g_strandHair" value="true"/>
 	<WaitUntil watch="Render.StrandHairStrands" equals="4000" timeoutFrames="120"/>
 	<DevCommand line="teleport Hair 2.4 1.6 0"/>
 	<DevCommand line="camera.cut"/>

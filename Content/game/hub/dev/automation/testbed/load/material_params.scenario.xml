@@ -9,11 +9,11 @@
   실행: ctest -L ^load$ -R testbed.load.material_params · App -scenario=dev/game/automation/testbed/load/material_params.scenario.xml -scenario-scale=512 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.material_params" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_stressTestMeshes" value="{scale}"/>
-	<Launch variable="gv_stressTestMaterialInstances" value="1"/>
-	<Launch variable="gv_stressTestTransparent" value="0"/>
-	<Launch variable="gv_stressTestAnimate" value="0"/>
-	<Launch variable="gv_stressTestMaterialChurn" value="32"/>
+	<Launch variable="g_stressTestMeshes" value="{scale}"/>
+	<Launch variable="g_stressTestMaterialInstances" value="1"/>
+	<Launch variable="g_stressTestTransparent" value="0"/>
+	<Launch variable="g_stressTestAnimate" value="0"/>
+	<Launch variable="g_stressTestMaterialChurn" value="32"/>
 	<Load frames="900" scales="128,512" scope="RT.GPUScene.uploadMaterials,GT.GPUScene.build"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>

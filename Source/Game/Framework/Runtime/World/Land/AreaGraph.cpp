@@ -34,7 +34,7 @@ namespace sw
 
     AreaGraph::AreaGraph()
         : _catalog{}
-        , _linkList{}
+        , _links{}
         , _adjacencies{}
         , _visitedList{}
         , _discoveredList{}
@@ -53,7 +53,7 @@ namespace sw
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kElements );
         resetState();
         // 컴파일하지 못한 연결 조건(선언하지 않은 이름 포함)은 그래프 읽기 실패다. 잠긴 연결로 남기면 오타가 영영 열리지 않는 문이 된다.
-        const bool bConditionInvalid = ContainerUtil::containsIf( _linkList, []( const AreaLink& link )
+        const bool bConditionInvalid = ContainerUtil::containsIf( _links, []( const AreaLink& link )
         { return link._bInvalidCondition == SW_TRUE; } );
         return bConditionInvalid ? XMLElementReadResult::makeFailed() : result;
     }
@@ -101,7 +101,7 @@ namespace sw
     void AreaGraph::clear()
     {
         _catalog.clear();
-        _linkList.clear();
+        _links.clear();
         _adjacencies.clear();
         resetState();
     }
@@ -138,10 +138,10 @@ namespace sw
         // 틀린 조건은 부르는 쪽이 어느 연결인지 함께 알린다
         const expected<void> compiled = ConditionExpr::tryCompile( condition, link._requires, GameFlags::makeNameResolver() );
         link._bInvalidCondition       = compiled.has_value() ? SW_FALSE : SW_TRUE;
-        const int32 linkIndex         = static_cast<int32>( _linkList.size() );
+        const int32 linkIndex         = static_cast<int32>( _links.size() );
         _adjacencies[static_cast<size_t>( link._fromIndex )].push_back( linkIndex );
         _adjacencies[static_cast<size_t>( link._toIndex )].push_back( linkIndex );
-        _linkList.push_back( link );
+        _links.push_back( link );
         return compiled;
     }
 
@@ -189,7 +189,7 @@ namespace sw
         markVisited( areaIndex );
         for ( const int32 linkIndex : _adjacencies[static_cast<size_t>( areaIndex )] )
         {
-            const optional<int32> otherIndex = findOtherSide( _linkList[static_cast<size_t>( linkIndex )], areaIndex );
+            const optional<int32> otherIndex = findOtherSide( _links[static_cast<size_t>( linkIndex )], areaIndex );
             if ( otherIndex.has_value() )
                 _discoveredList[static_cast<size_t>( *otherIndex )] = SW_TRUE;
         }
@@ -227,7 +227,7 @@ namespace sw
 
     const AreaLink* AreaGraph::findLinkBetween( const hashed_string& firstID, const hashed_string& secondID ) const
     {
-        return VectorUtil::findIf( _linkList, [&firstID, &secondID]( const AreaLink& link )
+        return VectorUtil::findIf( _links, [&firstID, &secondID]( const AreaLink& link )
         {
             const bool bForward  = link._from == firstID && link._to == secondID;
             const bool bBackward = link._from == secondID && link._to == firstID;
@@ -270,7 +270,7 @@ namespace sw
         const int32 toIndex   = *foundTo;
         for ( const int32 linkIndex : _adjacencies[static_cast<size_t>( fromIndex )] )
         {
-            const AreaLink& link = _linkList[static_cast<size_t>( linkIndex )];
+            const AreaLink& link = _links[static_cast<size_t>( linkIndex )];
             if ( findOtherSide( link, fromIndex ) == toIndex && isUnlocked( link, flags ) )
                 return true;
         }
@@ -309,7 +309,7 @@ namespace sw
             const int32 areaIndex = queues[head];
             for ( const int32 linkIndex : _adjacencies[static_cast<size_t>( areaIndex )] )
             {
-                const AreaLink&       link       = _linkList[static_cast<size_t>( linkIndex )];
+                const AreaLink&       link       = _links[static_cast<size_t>( linkIndex )];
                 const optional<int32> otherIndex = findOtherSide( link, areaIndex );
                 if ( otherIndex.has_value() == false || routes._steps[static_cast<size_t>( *otherIndex )] >= 0 )
                     continue;

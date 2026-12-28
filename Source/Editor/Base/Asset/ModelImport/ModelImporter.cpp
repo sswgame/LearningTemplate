@@ -327,7 +327,7 @@ namespace sw::editor
                         return reportUnreadableMesh( sourcePath, node, data );
                 }
                 ModelImportGeometry::makeMeshData( part, 0, attachment._mesh );
-                if ( attachment._mesh._vertexList.empty() == false )
+                if ( attachment._mesh._vertices.empty() == false )
                     inoutResult._attachments.push_back( std::move( attachment ) );
                 return true;
             }
@@ -401,7 +401,7 @@ namespace sw::editor
                     if ( readAttachment( data, *pNode, *pJoint, jointBoneMap, usedStemSet, sourcePath.str(), outResult ) == false )
                         return false;
                 }
-                if ( body._indexList.empty() )
+                if ( body._indices.empty() )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFSkinButNo", "glTF '%#' has a skin but no triangles bound to it", sourcePath.str() );
                     return false;
@@ -689,7 +689,7 @@ namespace sw::editor
                 if ( data.animations_count > 0 )
                     SW_LOG_WARNING_ID( "ModelImporter.GlTFAnimationsButNo", "glTF '%#' has %# animations but no skin - node animations are not imported", sourcePath.str(), data.animations_count );
 
-                if ( merged._indexList.empty() )
+                if ( merged._indices.empty() )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFNoTrianglesDefault", "glTF '%#' has no triangles in its default scene (%# primitives skipped)", sourcePath.str(), merged._skippedPrimitiveCount );
                     return false;
@@ -743,7 +743,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.FractureRuleMatchedSkinned", "Fracture rule '%#' matched skinned model %# - only static meshes fracture", rule._name.c_str(), sourcePath );
                     return false;
                 }
-                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( hashCombineBakeSteps( rule, 0 ).makeKey<MeshFractureUtil>(), result._mesh._vertexList, result._mesh._indexList, *rule._fracture );
+                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( hashCombineBakeSteps( rule, 0 ).makeKey<MeshFractureUtil>(), result._mesh._vertices, result._mesh._indices, *rule._fracture );
                 if ( fractured.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FractureFailed", "Fracture of %# failed: %#", sourcePath, fractured.error() );
@@ -756,7 +756,7 @@ namespace sw::editor
                     return false;
                 }
                 SW_LOG_INFO_ID( "ModelImporter.FracturedPiecesLinksLevels", "Fractured %# -> %# (%# pieces, %# links, %# levels, %# interior triangles)", sourcePath, fracturePath.c_str(), fracture.getPieceCount(),
-                                fracture._graph._linkList.size(), fracture._graph.getDepthCount(), fracture.countTriangles( FractureSurfaceSlot::Interior ) );
+                                fracture._graph._links.size(), fracture._graph.getDepthCount(), fracture.countTriangles( FractureSurfaceSlot::Interior ) );
                 return true;
             }
 
@@ -769,7 +769,7 @@ namespace sw::editor
                 outSurface                       = MeshImpostorSurface{};
                 outSurface._baseColor            = pbr._baseColor;
                 outSurface._alphaCutoff          = pbr._bAlphaCutoff == SW_TRUE ? pbr._alphaCutoff : 0.0f;
-                const ModelImportTexture& albedo = pbr._textureArray[PBRTextureSlot::Albedo];
+                const ModelImportTexture& albedo = pbr._textures[PBRTextureSlot::Albedo];
                 if ( albedo._bytes.empty() )
                     return true;
                 RawImageData image;
@@ -893,7 +893,7 @@ namespace sw::editor
                 {
                     if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
                         return false;
-                    SW_LOG_INFO_ID( "ModelImporter.ImportedModelTriangles", "Imported model: %# -> %# (%# triangles)", sourcePath.str(), outputPath.str(), result._mesh._indexList.size() / 3 );
+                    SW_LOG_INFO_ID( "ModelImporter.ImportedModelTriangles", "Imported model: %# -> %# (%# triangles)", sourcePath.str(), outputPath.str(), result._mesh._indices.size() / 3 );
                     return true;
                 }
 
@@ -914,7 +914,7 @@ namespace sw::editor
                 if ( writeClips( assetPaths, result, rule, sideFolder, stem, rawByteTotal, compressedByteTotal ) == false )
                     return false;
                 SW_LOG_INFO_ID( "ModelImporter.ImportedSkinnedModelTriangles", "Imported skinned model: %# -> %# (%# triangles, %# bones, %# attachments, %# clips, clips %# -> %# bytes)", sourcePath.str(),
-                                outputPath.str(), result._mesh._indexList.size() / 3, result._skeleton.getBoneCount(), result._attachments.size(), result._clips.size(), rawByteTotal,
+                                outputPath.str(), result._mesh._indices.size() / 3, result._skeleton.getBoneCount(), result._attachments.size(), result._clips.size(), rawByteTotal,
                                 compressedByteTotal );
                 return true;
             }
@@ -1201,7 +1201,7 @@ namespace sw::editor
         // 디스크에서 바로 읽는다 — 공유 캐시(`MeshCache`)는 열린 에디터가 쥔 옛 몸일 수 있어, 새 몸의 내용으로 적은 원본 해시와 다른 몸의 가중치가 결과에 남았다.
         MeshAssetData    bodyData{};
         shared_ptr<Mesh> body      = Mesh::create( MeshCPUAccess::Keep );
-        const bool       bBodyRead = MeshAssetFormat::loadFromAsset( AssetID{ rule._bodySurface }, bodyData ) && body->setGeometryWithTangents( std::move( bodyData._vertexList ), std::move( bodyData._indexList ) );
+        const bool       bBodyRead = MeshAssetFormat::loadFromAsset( AssetID{ rule._bodySurface }, bodyData ) && body->setGeometryWithTangents( std::move( bodyData._vertices ), std::move( bodyData._indices ) );
         if ( bBodyRead == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.ImportRuleBodyMesh", "Import rule '%#': body mesh '%#' for the surface transfer of %# cannot be read", rule._name.c_str(), rule._bodySurface.c_str(), sourcePath );
@@ -1217,7 +1217,7 @@ namespace sw::editor
         if ( body->setSkin( std::move( bodyData._skinVertices ), std::move( bodyData._skinBinding ) ) == false || body->setMorphTargets( std::move( bodyData._morphTargets ) ) == false )
             return false; // 메시가 까닭을 남겼다
         shared_ptr<Mesh> garment = Mesh::create( MeshCPUAccess::Keep );
-        if ( garment->setGeometryWithTangents( vector<MeshVertex>( inoutMesh._vertexList ), vector<uint32>( inoutMesh._indexList ) ) == false )
+        if ( garment->setGeometryWithTangents( vector<MeshVertex>( inoutMesh._vertices ), vector<uint32>( inoutMesh._indices ) ) == false )
             return false; // 메시가 까닭을 남겼다(임포트가 만든 번호라 생기지 않아야 한다)
         // 옷의 뼈 번호가 몸 본 수 밖이면 setSkin 이 거절한다(옷 규칙이 몸과 다른 스켈레톤을 쓴 것이다).
         if ( garment->setSkin( inoutMesh._skinVertices, body->getSkinBinding() ) == false || garment->setMorphTargets( inoutMesh._morphTargets ) == false )
@@ -1611,7 +1611,7 @@ namespace sw::editor
         // 부가 데이터(클립 반복, 알림, 커브)를 고쳐도 다시 임포트해야 한다.
         vector<uint8>      clipDataBytes;
         const AbsolutePath clipDataPath = makeClipDataPath( sourcePath );
-        outInput._fileList.push_back( clipDataPath ); // 없어도 자리를 적는다(입력 기록) — 새로 만들어도 다시 임포트한다
+        outInput._files.push_back( clipDataPath ); // 없어도 자리를 적는다(입력 기록) — 새로 만들어도 다시 임포트한다
         const bool   bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ).has_value() && clipDataBytes.empty() == false;
         const size_t clipDataSize = bHasClipData ? clipDataBytes.size() : 0; // 없으면 길이 0 을 넣어 다음 칸(옆 파일)과 경계가 남는다
         hasher                    = Hasher{ hash };
@@ -1619,7 +1619,7 @@ namespace sw::editor
         hasher.add( clipDataBytes.data(), clipDataSize );
 
         // 버퍼 · 이미지를 옆 파일로 둘 수 있다. 그 바이트가 바뀌어도 어긋남이어야 한다(이미지는 텍스처 원본으로 꺼낸다). data URI 는 이미 본문에 있다.
-        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, hasher.finish(), outInput._fileList );
+        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, hasher.finish(), outInput._files );
     }
 
     void ModelImporter::collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outPaths )

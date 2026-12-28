@@ -14,11 +14,11 @@
 					<LifeSkillComponent _localID="5830174926618450238" _componentName="LifeSkillComponent" _bActive="true" />
 					<NeedsComponent _localID="5830174926618450240" _catalog="guid:ea876f123a294ca79202b584f8fecc20" _secondsPerUnit="6" />
 					<LifeCareerComponent _localID="5830174926618450239" _componentName="LifeCareerComponent" _bActive="true" _joinAction="Farm.Career" _shiftAction="Farm.Shift" _shiftNeedAction="work.shift" _dawnNeedAction="day.rest">
-						<_stageList>
+						<_stages>
 							<LifeStageDef _id="YoungAdult" _days="3" />
 							<LifeStageDef _id="Adult" _days="56" />
 							<LifeStageDef _id="Elder" _days="28" _bEmployable="false" />
-						</_stageList>
+						</_stages>
 						<_careers>
 							<LifeCareerDef _id="forager">
 								<levels>

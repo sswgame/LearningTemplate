@@ -11,7 +11,7 @@
 <Scenario name="editor.clip_notify_edit" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
 	<Scratch from="fixture/clipnotify/models" as="scratch/raw/clipnotify/models"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWall="60"/>
@@ -91,6 +91,6 @@
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<ExpectLog id="ClipTrackEditModel.ClipDataSaved" count="1"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

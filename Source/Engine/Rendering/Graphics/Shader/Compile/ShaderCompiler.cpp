@@ -725,7 +725,7 @@ namespace sw
                     , _actionKeys( end - begin, 0 )
                     , _pendingList( end - begin )
                     , _writtenList( end - begin )
-                    , _groupList{}
+                    , _groups{}
                     , _groupIndices( end - begin, 0 )
                     , _winners{}
                     , _followers{}
@@ -764,7 +764,7 @@ namespace sw
                     _slotResult       = span<ShaderCompileResult>( _results.data(), _results.size() );
                     _slotRequest      = span<const uint32>( _requests.data(), _requests.size() );
                     _slotGroupIndex   = span<const uint32>( _groupIndices.data(), _groupIndices.size() );
-                    _slotGroup        = span<const Group>( _groupList.data(), _groupList.size() );
+                    _slotGroup        = span<const Group>( _groups.data(), _groups.size() );
                     _slotWinner       = span<const uint32>( _winners.data(), _winners.size() );
                     _slotFollower     = span<const Follower>( _followers.data(), _followers.size() );
                     _slotCompileOrder = span<const uint32>( _compileOrders.data(), _compileOrders.size() );
@@ -822,13 +822,13 @@ namespace sw
                         group._end   = findGroupEnd( _descs, _requests, begin );
                         for ( size_t index = group._begin; index < group._end; ++index )
                         {
-                            _groupIndices[index]                     = static_cast<uint32>( _groupList.size() );
+                            _groupIndices[index]                     = static_cast<uint32>( _groups.size() );
                             const optional<CompileSetup>& setup      = _slotSetup[index];
                             const bool                    bUsesCache = setup.has_value() && setup->_action._bUseCache;
                             if ( group._source._description.empty() && bUsesCache )
                                 group._source = findSourceRecord( *setup->_pCache, setup->_call._desc, setup->_action, _session );
                         }
-                        _groupList.push_back( std::move( group ) );
+                        _groups.push_back( std::move( group ) );
                     }
                 }
 
@@ -952,7 +952,7 @@ namespace sw
                 void writeSourceRecords()
                 {
                     const expected<DerivedDataCache>& cache = getDerivedDataCache();
-                    for ( const Group& group : _groupList )
+                    for ( const Group& group : _groups )
                     {
                         ShaderSourceRecord record;
                         bool               bChanged = false;
@@ -982,8 +982,8 @@ namespace sw
                 vector<uint64>                                              _actionKeys;       ///< 요청마다 동작 키
                 vector<optional<PendingCompile>>                            _pendingList;      ///< 요청마다 한 칸. 적중 · 실패 · 바로 컴파일한 요청은 비어 있다
                 vector<WrittenResult>                                       _writtenList;      ///< 요청마다 한 칸(소스 기록을 쓰는 묶음만)
-                vector<Group>                                               _groupList;        ///< 소스 무리(소스 기록을 쓰는 묶음만)
-                vector<uint32>                                              _groupIndices;     ///< 요청마다 `_groupList` 자리
+                vector<Group>                                               _groups;           ///< 소스 무리(소스 기록을 쓰는 묶음만)
+                vector<uint32>                                              _groupIndices;     ///< 요청마다 `_groups` 자리
                 vector<uint32>                                              _winners;          ///< 컴파일하는 요청(토막 안 번호)
                 vector<Follower>                                            _followers;        ///< 같은 글의 나머지 요청
                 vector<uint32>                                              _compileOrders;    ///< `_winners` 자리를 긴 글부터 세운 차례
@@ -1034,7 +1034,7 @@ namespace sw
         ShaderEnginePolicy    policy;
         for ( const ShaderEnginePolicy::Value value : EnumRange<ShaderEnginePolicy::Value>{} )
         {
-            policy._valueArray[value] = ShaderCompilerInternal::getPolicyRow( value )._pfnRead( render );
+            policy._values[value] = ShaderCompilerInternal::getPolicyRow( value )._pfnRead( render );
         }
         return policy;
     }
@@ -1061,7 +1061,7 @@ namespace sw
         {
             ShaderMacroDefine define;
             define._name  = ShaderCompilerInternal::getPolicyRow( value )._pMacro;
-            define._value = to_string( enginePolicy._valueArray[value] );
+            define._value = to_string( enginePolicy._values[value] );
             inoutList.push_back( std::move( define ) );
         }
     }

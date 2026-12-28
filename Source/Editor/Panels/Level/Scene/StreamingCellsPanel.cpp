@@ -39,7 +39,7 @@ namespace sw::editor
     class StreamingCellsPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-gv_editorOpenPanel`). */
+        /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-g_editorOpenPanel`). */
         static constexpr const utf8* kPanelID = "world_cells";
 
         /** @brief 월드 셀 창을 만듭니다(닫힌 채 시작한다). */
@@ -47,7 +47,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Streaming Cells"; }
         /** @brief 마지막으로 그린 셀 줄 수입니다(나눠 보기 전에는 0). */
-        size_t getCellRowCount() const { return _viewState._cellList.size(); }
+        size_t getCellRowCount() const { return _viewState._cells.size(); }
 
     protected:
         void drawContent() override;
@@ -161,7 +161,7 @@ namespace sw::editor
             _viewModel.selectAlwaysLoadedObjects();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "AlwaysLoadedTip" ) );
         ImGui::SameLine();
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "GameObjectsCells", TextArgumentList().addInteger( "alwaysLoadedIDCount", static_cast<int64>( _viewState._alwaysLoadedCount ) ).addInteger( "cellCount", static_cast<int64>( _viewState._cellList.size() ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "GameObjectsCells", TextArgumentList().addInteger( "alwaysLoadedIDCount", static_cast<int64>( _viewState._alwaysLoadedCount ) ).addInteger( "cellCount", static_cast<int64>( _viewState._cells.size() ) ) ).c_str() );
         if ( _viewState._bHasGameCamera == SW_FALSE )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NoGameCamera" ) );
 
@@ -171,13 +171,13 @@ namespace sw::editor
                                                                          kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        EditorVirtualList virtualList( static_cast<int32>( _viewState._cellList.size() ) ); // 셀은 월드 넓이의 제곱으로 는다 — 보이는 줄만 그린다
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._cells.size() ) ); // 셀은 월드 넓이의 제곱으로 는다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
             for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
             {
                 const uint32            rowIndex = static_cast<uint32>( rowPosition );
-                const StreamingCellRow& cell     = _viewState._cellList[rowIndex];
+                const StreamingCellRow& cell     = _viewState._cells[rowIndex];
                 const ScopedEditorID    idScope( rowPosition );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );

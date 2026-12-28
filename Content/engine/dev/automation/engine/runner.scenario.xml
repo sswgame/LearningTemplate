@@ -4,7 +4,7 @@
   실행: App -scenario=dev/engine/automation/engine/runner.scenario.xml -unattended (ctest -L hostgpu 가 같은 명령으로 돈다)
 -->
 <Scenario name="engine.runner" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/> <!-- 그림의 무대(팩 시작 맵은 마을이다) -->
+	<Launch variable="g_firstScene" value="guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/> <!-- 그림의 무대(팩 시작 맵은 마을이다) -->
 	<!-- 게임에 가지 않는 키(ScrollLock)를 가상 키보드로 누르고 뗀다 -->
 	<Tap slot="Key.ScrollLock" hold="2"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>

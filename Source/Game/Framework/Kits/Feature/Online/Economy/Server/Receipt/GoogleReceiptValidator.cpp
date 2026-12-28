@@ -238,7 +238,7 @@ namespace sw
         outInfo._storeBuyerID                 = purchase._buyerToken;
         if ( purchase._purchaseTime > 0 )
             outInfo._purchaseTime = UnixMilliseconds{ purchase._purchaseTime };
-        outInfo._itemList.push_back( ReceiptLineItem{ purchase._productID, purchase._quantity } );
+        outInfo._items.push_back( ReceiptLineItem{ purchase._productID, purchase._quantity } );
         outInfo._status   = mapPurchaseState( purchase._purchaseState );
         outInfo._bSandbox = purchase._purchaseType == 0 ? SW_TRUE : SW_FALSE; // 라이선스 테스트 구매
         if ( outInfo._status != ReceiptStatus::Valid )

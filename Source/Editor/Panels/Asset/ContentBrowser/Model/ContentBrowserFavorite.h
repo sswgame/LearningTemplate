@@ -45,7 +45,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Favorite folders in list order" )
-        vector<ContentBrowserFavorite> _favoriteList{};
+        vector<ContentBrowserFavorite> _favorites{};
     };
 
     /**
@@ -59,7 +59,7 @@ namespace sw::editor
         const vector<ContentBrowserFavorite>& acquire();
 
     private:
-        vector<ContentBrowserFavorite> _favoriteList{};
+        vector<ContentBrowserFavorite> _favorites{};
         uint32                         _revision{ 0 };       ///< 푼 때의 현지화 글 판
         uint8                          _bLoaded{ SW_FALSE }; ///< 표를 읽었다(실패해도 다시 읽지 않는다 — 오류는 한 번)
     };

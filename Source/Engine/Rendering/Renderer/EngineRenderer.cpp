@@ -417,7 +417,7 @@ namespace sw
             if ( packet._screenshot.getExposure() == PacketScreenshotExposure::Instant )
             {
                 packet._mainView._bInstantExposure = SW_TRUE;
-                for ( RenderViewRequest& request : packet._viewList )
+                for ( RenderViewRequest& request : packet._views )
                 {
                     request._settings._bInstantExposure = SW_TRUE;
                 }
@@ -475,7 +475,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "Engine.RecreateDeviceFailedRestoringPrevious", "recreateDevice failed; restoring previous backend %#",
                              RHI::getBackendTypeName( previous ) );
-            gv_rhiBackend = previous;
+            g_rhiBackend = previous;
             _failedBackendChangeCount.add();
             // 장치 없이 돌지 않는다 — 끝내는 일은 결과를 받은 게임 호스트 루프가 한다(`GameHostLoop::applyPendingDeviceChange`).
             if ( _pRHI->recreateDevice( previous ) == false )

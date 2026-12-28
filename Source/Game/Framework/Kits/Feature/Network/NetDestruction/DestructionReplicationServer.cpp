@@ -123,7 +123,7 @@ namespace sw
     static_assert( NetDestructionMessage::Table::kWorldScoped, "late join rides world enter/leave and the router drops old-world messages by the world generation byte - the table must be world scoped" );
 
     DestructionReplicationServer::DestructionReplicationServer()
-        : _entryList{}
+        : _entries{}
         , _requests{}
         , _entryIndexMap{}
         , _requestIndexMap{}
@@ -148,7 +148,7 @@ namespace sw
         _pHost    = pHost;
         _pManager = pManager;
         _settings = settings;
-        _entryList.clear();
+        _entries.clear();
         _requests.clear();
         _entryIndexMap.clear();
         _requestIndexMap.clear();
@@ -163,15 +163,15 @@ namespace sw
         Entry* pEntry = findEntry( netID );
         if ( pEntry == nullptr )
         {
-            _entryIndexMap.try_emplace( netID, _entryList.size() );
-            _entryList.emplace_back();
-            pEntry = &_entryList.back();
+            _entryIndexMap.try_emplace( netID, _entries.size() );
+            _entries.emplace_back();
+            pEntry = &_entries.back();
         }
         *pEntry                 = Entry{};
         pEntry->_netID          = netID;
         pEntry->_component      = TComponentHandle<FractureBaseComponent>{ &component };
         pEntry->_sentEventCount = component.getEventLog()._firstEvent + static_cast<uint32>( component.getEventLog()._events.size() );
-        const float32 phase     = DestructionReplicationServerInternal::computeRegistrationPhase( static_cast<size_t>( pEntry - _entryList.data() ) );
+        const float32 phase     = DestructionReplicationServerInternal::computeRegistrationPhase( static_cast<size_t>( pEntry - _entries.data() ) );
         pEntry->_poseTime       = phase * DestructionReplicationServerInternal::computePosePeriod( component ).toSecondsFloat32();
         pEntry->_hashTime       = phase * _settings._hashInterval.toSecondsFloat32();
     }
@@ -179,7 +179,7 @@ namespace sw
     DestructionReplicationServer::Entry* DestructionReplicationServer::findEntry( NetObjectID netID )
     {
         const auto found = _entryIndexMap.find( netID );
-        return found != _entryIndexMap.end() ? &_entryList[found->second] : nullptr;
+        return found != _entryIndexMap.end() ? &_entries[found->second] : nullptr;
     }
 
     FractureBaseComponent* DestructionReplicationServer::resolve( const Entry& entry ) const
@@ -189,7 +189,7 @@ namespace sw
 
     void DestructionReplicationServer::onPeerEnteredWorld( int32 connectionID )
     {
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             queueRequest( connectionID, entry._netID, SW_FALSE );
         }
@@ -278,14 +278,14 @@ namespace sw
         // 간격은 흐른 서버 틱으로 잰다 — 서버의 프레임 길이가 자세 · 해시의 주기를 바꾸지 않는다.
         const float32 elapsedSeconds = serverTick > _lastTick ? static_cast<float32>( serverTick - _lastTick ) * NetClock::kTickStep : 0.0f;
         _lastTick                    = serverTick;
-        DestructionReplicationServerInternal::removeDestroyed( _pManager, _entryList, _entryIndexMap, [this]( NetObjectID netID )
+        DestructionReplicationServerInternal::removeDestroyed( _pManager, _entries, _entryIndexMap, [this]( NetObjectID netID )
         {
             for ( auto& connection : _sentSnapshotTickMap )
             {
                 (void)connection.second.erase( netID );
             }
         } );
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             FractureBaseComponent* pComponent = resolve( entry );
             if ( pComponent != nullptr )
@@ -324,7 +324,7 @@ namespace sw
                 recordSnapshotSent( request, serverTick );
         }
         _tickSnapshotMap.clear(); // 이번 틱에 만든 스냅숏 바이트 — 다음 틱의 상태는 다르다
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             FractureBaseComponent* pComponent = resolve( entry );
             if ( pComponent == nullptr )
@@ -434,17 +434,17 @@ namespace sw
                 continue;
             ChunkSendState state;
             state._groupID = pose._groupID;
-            if ( previousCursor < entry._chunkList.size() && entry._chunkList[previousCursor]._groupID == pose._groupID )
+            if ( previousCursor < entry._chunks.size() && entry._chunks[previousCursor]._groupID == pose._groupID )
             {
-                state = entry._chunkList[previousCursor++];
+                state = entry._chunks[previousCursor++];
             }
             else
             {
-                const ChunkSendState* pPrevious = VectorUtil::findBy<&ChunkSendState::_groupID>( entry._chunkList, pose._groupID );
+                const ChunkSendState* pPrevious = VectorUtil::findBy<&ChunkSendState::_groupID>( entry._chunks, pose._groupID );
                 if ( pPrevious != nullptr )
                 {
                     state          = *pPrevious;
-                    previousCursor = static_cast<size_t>( pPrevious - entry._chunkList.data() ) + 1;
+                    previousCursor = static_cast<size_t>( pPrevious - entry._chunks.data() ) + 1;
                 }
             }
             if ( pose._bResting == SW_TRUE )
@@ -483,7 +483,7 @@ namespace sw
             }
             _keepScratchList.push_back( state );
         }
-        entry._chunkList.swap( _keepScratchList );
+        entry._chunks.swap( _keepScratchList );
 
         // 자세는 세 종류로 보낸다. 움직이는 덩어리(비신뢰, 양자화), 멈춤 확정(신뢰, 비트 그대로), 멈춤 반복(비신뢰, 비트 그대로)이다. 메시지 하나가 예산을 넘으면 나눠 보낸다.
         // 비신뢰를 쓰는 이유: 받는 쪽이 틱으로 순서를 맞추므로 늦게 온 자세도 보간에 쓸 수 있다.
@@ -553,7 +553,7 @@ namespace sw
     }
 
     DestructionReplicationClient::DestructionReplicationClient()
-        : _entryList{}
+        : _entries{}
         , _entryIndexMap{}
         , _settings{}
         , _stats{}
@@ -570,7 +570,7 @@ namespace sw
         _pHost    = pHost;
         _pManager = pManager;
         _settings = settings;
-        _entryList.clear();
+        _entries.clear();
         _entryIndexMap.clear();
         _stats       = DestructionReplicationStats{};
         _pWorldClock = &worldClock;
@@ -585,9 +585,9 @@ namespace sw
         Entry* pEntry = findEntry( netID );
         if ( pEntry == nullptr )
         {
-            _entryIndexMap.try_emplace( netID, _entryList.size() );
-            _entryList.emplace_back();
-            pEntry = &_entryList.back();
+            _entryIndexMap.try_emplace( netID, _entries.size() );
+            _entries.emplace_back();
+            pEntry = &_entries.back();
         }
         *pEntry            = Entry{};
         pEntry->_netID     = netID;
@@ -598,7 +598,7 @@ namespace sw
     DestructionReplicationClient::Entry* DestructionReplicationClient::findEntry( NetObjectID netID )
     {
         const auto found = _entryIndexMap.find( netID );
-        return found != _entryIndexMap.end() ? &_entryList[found->second] : nullptr;
+        return found != _entryIndexMap.end() ? &_entries[found->second] : nullptr;
     }
 
     FractureBaseComponent* DestructionReplicationClient::resolve( const Entry& entry ) const
@@ -763,22 +763,22 @@ namespace sw
     void DestructionReplicationClient::insertPose( Entry& entry, size_t& inoutTrackCursor, uint32 serverTick, uint32 groupID, const RigidTransform& pose, bool bRest )
     {
         // 앞 트랙의 다음 칸이 보통 그 덩어리다(자세마다 전체를 훑으면 덩어리 수의 제곱이다)
-        ChunkTrack* pTrack = inoutTrackCursor < entry._chunkList.size() && entry._chunkList[inoutTrackCursor]._groupID == groupID
-                               ? &entry._chunkList[inoutTrackCursor]
-                               : VectorUtil::findBy<&ChunkTrack::_groupID>( entry._chunkList, groupID );
-        if ( pTrack == nullptr && entry._chunkList.size() >= kMaxChunkTrackCount )
+        ChunkTrack* pTrack = inoutTrackCursor < entry._chunks.size() && entry._chunks[inoutTrackCursor]._groupID == groupID
+                               ? &entry._chunks[inoutTrackCursor]
+                               : VectorUtil::findBy<&ChunkTrack::_groupID>( entry._chunks, groupID );
+        if ( pTrack == nullptr && entry._chunks.size() >= kMaxChunkTrackCount )
         {
             ++_stats._overflowCount; // 그룹 번호는 서버가 준 값이다 — 번호마다 트랙을 새로 만들지 않는다
             return;
         }
         if ( pTrack == nullptr )
         {
-            entry._chunkList.emplace_back();
-            pTrack           = &entry._chunkList.back();
+            entry._chunks.emplace_back();
+            pTrack           = &entry._chunks.back();
             pTrack->_groupID = groupID;
             pTrack->_poseBuffer.initialize( DestructionReplicationServerInternal::kMaxPoseSample );
         }
-        inoutTrackCursor = static_cast<size_t>( pTrack - entry._chunkList.data() ) + 1;
+        inoutTrackCursor = static_cast<size_t>( pTrack - entry._chunks.data() ) + 1;
         // 틱 순서로 끼워 넣는다. 멈춤 확정은 다른 채널로 오므로 앞질러 도착할 수 있다. 같은 틱이면 멈춤 쪽이 이기고, 넘치면 가장 오래된 표본을 버린다.
         pTrack->_poseBuffer.insert( serverTick, pose, bRest );
     }
@@ -794,11 +794,11 @@ namespace sw
     void DestructionReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
         _renderClock.reset(); // 새 월드의 틱은 앞 월드보다 작다(월드의 시계는 라우터가 되돌린다)
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             const bool bTouched = entry._nextEventIndex != 0;
             entry._futureEvents.clear();
-            entry._chunkList.clear();
+            entry._chunks.clear();
             entry._hashChecks.clear();
             entry._nextEventIndex    = 0;
             entry._bAwaitingSnapshot = SW_FALSE;
@@ -815,8 +815,8 @@ namespace sw
         // 빨리 떨어지는 덩어리는 이때 미터 단위로 어긋난다.
         if ( _pWorldClock != nullptr )
             _renderClock.follow( *_pWorldClock );
-        DestructionReplicationServerInternal::removeDestroyed( _pManager, _entryList, _entryIndexMap, []( NetObjectID ) {} );
-        for ( Entry& entry : _entryList )
+        DestructionReplicationServerInternal::removeDestroyed( _pManager, _entries, _entryIndexMap, []( NetObjectID ) {} );
+        for ( Entry& entry : _entries )
         {
             if ( entry._bRequestPending == SW_TRUE )
                 entry._bRequestPending = sendSnapshotRequest( entry ) ? SW_FALSE : SW_TRUE;
@@ -893,19 +893,19 @@ namespace sw
     void DestructionReplicationClient::driveChunks( Entry& entry, FractureBaseComponent& component )
     {
         const float64 renderTick = _renderClock.getRenderTick();
-        if ( renderTick < 0.0 || entry._chunkList.empty() )
+        if ( renderTick < 0.0 || entry._chunks.empty() )
             return;
         // 그룹 번호는 늘어나기만 한다. 지금 가장 큰 번호보다 작은데 없는 그룹은 갈라져 사라진 것이고, 큰 번호는 그 이벤트가 아직 오지 않은 것이다. 자세를 먼저 받은 경우이다.
         const auto&  groups     = component.getState().getGroups(); // 번호 오름차순이다(`DestructionState::findGroup` 이 이분 탐색한다)
         const uint32 maxGroupID = groups.empty() ? 0u : groups.back()._id;
-        for ( size_t trackIndex = 0; trackIndex < entry._chunkList.size(); )
+        for ( size_t trackIndex = 0; trackIndex < entry._chunks.size(); )
         {
-            ChunkTrack& track     = entry._chunkList[trackIndex];
+            ChunkTrack& track     = entry._chunks[trackIndex];
             const bool  bHasGroup = component.getState().findGroup( track._groupID ) != nullptr;
             const bool  bRemoved  = bHasGroup == false && track._groupID < maxGroupID && component.hasPendingDamage() == false;
             if ( bRemoved )
             {
-                VectorUtil::removeAt( entry._chunkList, trackIndex );
+                VectorUtil::removeAt( entry._chunks, trackIndex );
                 continue;
             }
             ++trackIndex;

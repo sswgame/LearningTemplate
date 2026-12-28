@@ -362,7 +362,7 @@ namespace sw
 
     void GameInstance::startFirstScene()
     {
-        // 실행 전역 변수 `gv_firstMinigame` 는 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵)보다 위다 — 그 미니게임의 맵으로 들어간다. 지면 씬 없이 오류로 남는다(다른 씬으로 대신하지 않는다).
+        // 실행 전역 변수 `g_firstMinigame` 는 첫 씬(`g_firstScene` > 타이틀 > 시작 맵)보다 위다 — 그 미니게임의 맵으로 들어간다. 지면 씬 없이 오류로 남는다(다른 씬으로 대신하지 않는다).
         if ( getSubsystem<MinigameSubsystem>().enterFirstMinigame() )
             return;
         (void)getSubsystem<GameSceneSubsystem>().requestFirstScene(); // 실패는 씬 흐름이 알리고, 다시 선 인스턴스는 살아 있는 씬을 쓴다

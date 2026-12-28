@@ -64,7 +64,7 @@ namespace sw
         /// @brief 합성 프레임버퍼 캐시 키입니다(컬러와 깊이 핸들 + loadOp).
         struct CompositeKey
         {
-            RHITextureHandle _colorArray[kMaxColorAttachments]{};
+            RHITextureHandle _colors[kMaxColorAttachments]{};
             uint32           _colorCount{ 0 };
             RHITextureHandle _depth{ 0 };
             uint8            _colorLoadOps[kMaxColorAttachments]{};
@@ -81,7 +81,7 @@ namespace sw
             /** @brief 같은 나열의 색 첨부 하나입니다. */
             auto getColorKey( uint32 colorIndex ) const
             {
-                return std::make_tuple( _colorArray[colorIndex].getPacked(), _colorLoadOps[colorIndex], _colorStoreOps[colorIndex], _colorSlices[colorIndex], _colorMips[colorIndex] );
+                return std::make_tuple( _colors[colorIndex].getPacked(), _colorLoadOps[colorIndex], _colorStoreOps[colorIndex], _colorSlices[colorIndex], _colorMips[colorIndex] );
             }
             /** @brief 키가 같으면 true 를 반환합니다. */
             bool operator==( const CompositeKey& other ) const;

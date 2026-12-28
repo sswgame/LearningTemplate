@@ -24,13 +24,13 @@ namespace
             {
                 for ( uint32 row = 0; row <= 1u; ++row )
                 {
-                    geometry._positionList.push_back( float3{ originX + static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
+                    geometry._positions.push_back( float3{ originX + static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
                 }
             }
             for ( uint32 quad = 0; quad < quadCount; ++quad )
             {
                 const uint32 corner = quad * 2u;
-                geometry._indexList.insert( geometry._indexList.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
+                geometry._indices.insert( geometry._indices.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
             }
             return geometry;
         }
@@ -44,10 +44,10 @@ namespace
             for ( uint32 vertex = 0; vertex < inoutGeometry.getVertexCount(); ++vertex )
             {
                 SkinInfluence skin;
-                skin._jointArray[0]  = static_cast<uint16>( vertex );
+                skin._joints[0]  = static_cast<uint16>( vertex );
                 skin._weights[0] = 1.0f;
-                inoutGeometry._normalList.push_back( float3::UnitZ );
-                inoutGeometry._uvList.push_back( float2( static_cast<float32>( vertex ), 0.0f ) );
+                inoutGeometry._normals.push_back( float3::UnitZ );
+                inoutGeometry._uvs.push_back( float2( static_cast<float32>( vertex ), 0.0f ) );
                 inoutGeometry._skins.push_back( skin );
                 inoutGeometry._vertexGroups.push_back( static_cast<uint16>( 0 ) );
                 morph._positionDeltas.push_back( float3{ static_cast<float32>( vertex ), 0.0f, 0.0f } );
@@ -67,7 +67,7 @@ namespace
         static AppearanceGeometry makeBox( bool bTop, bool bBottom )
         {
             AppearanceGeometry geometry;
-            geometry._positionList = {
+            geometry._positions = {
                 float3{0.0f, 0.0f, 0.0f},
                 float3{1.0f, 0.0f, 0.0f},
                 float3{1.0f, 0.0f, 1.0f},
@@ -90,20 +90,20 @@ namespace
 
         static void addQuad( AppearanceGeometry& inoutGeometry, uint32 a, uint32 b, uint32 c, uint32 d )
         {
-            inoutGeometry._indexList.insert( inoutGeometry._indexList.end(), { a, b, c, a, c, d } );
+            inoutGeometry._indices.insert( inoutGeometry._indices.end(), { a, b, c, a, c, d } );
         }
 
         /** @brief 정사면체 모양의 닫힌 형상입니다(삼각형 넷, 감음이 맞습니다). */
         static AppearanceGeometry makeTetrahedron()
         {
             AppearanceGeometry geometry;
-            geometry._positionList = {
+            geometry._positions = {
                 float3{0.0f, 0.0f, 0.0f},
                 float3{1.0f, 0.0f, 0.0f},
                 float3{0.0f, 1.0f, 0.0f},
                 float3{0.0f, 0.0f, 1.0f}
             };
-            geometry._indexList = { 0u, 2u, 1u, 0u, 1u, 3u, 0u, 3u, 2u, 1u, 2u, 3u };
+            geometry._indices = { 0u, 2u, 1u, 0u, 1u, 3u, 0u, 3u, 2u, 1u, 2u, 3u };
             return geometry;
         }
 
@@ -112,9 +112,9 @@ namespace
             float32 area = 0.0f;
             for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
             {
-                const float3& a = geometry._positionList[geometry._indexList[static_cast<size_t>( triangle ) * 3]];
-                const float3& b = geometry._positionList[geometry._indexList[static_cast<size_t>( triangle ) * 3 + 1]];
-                const float3& c = geometry._positionList[geometry._indexList[static_cast<size_t>( triangle ) * 3 + 2]];
+                const float3& a = geometry._positions[geometry._indices[static_cast<size_t>( triangle ) * 3]];
+                const float3& b = geometry._positions[geometry._indices[static_cast<size_t>( triangle ) * 3 + 1]];
+                const float3& c = geometry._positions[geometry._indices[static_cast<size_t>( triangle ) * 3 + 2]];
                 area += ( b - a ).cross( c - a ).getLength() * 0.5f;
             }
             return area;
@@ -142,7 +142,7 @@ SW_TEST_CASE( GeometryCutTest, ExtractKeepsUsedVerticesInOriginalOrder )
     selectedList[3] = SW_TRUE;
 
     AppearanceGeometry out;
-    out._positionList.push_back( float3{ 9.0f, 9.0f, 9.0f } ); // 받는 쪽의 옛 내용은 지운다
+    out._positions.push_back( float3{ 9.0f, 9.0f, 9.0f } ); // 받는 쪽의 옛 내용은 지운다
     vector<uint32> remaps;
     AppearanceGeometry::extractTriangles( source, selectedList, out, &remaps );
 
@@ -158,16 +158,16 @@ SW_TEST_CASE( GeometryCutTest, ExtractKeepsUsedVerticesInOriginalOrder )
     const uint32 expectedIndices[] = { 0u, 2u, 3u, 0u, 3u, 1u };
     for ( size_t corner = 0; corner < SW_COUNT_OF( expectedIndices ); ++corner )
     {
-        SW_EXPECT_EQUAL( expectedIndices[corner], out._indexList[corner] );
+        SW_EXPECT_EQUAL( expectedIndices[corner], out._indices[corner] );
     }
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( out._skins.size() ) );
     SW_EXPECT_NEAR( 1.0f, Util::computeArea( out ), 1.0e-5f );
     for ( uint32 vertex = 0; vertex < 4u; ++vertex )
     {
         const uint32 original = vertex + 2u;
-        SW_EXPECT_TRUE( out._positionList[vertex] == source._positionList[original] );
-        SW_EXPECT_NEAR( static_cast<float32>( original ), out._uvList[vertex]._x, 1.0e-6f );
-        SW_EXPECT_EQUAL( static_cast<uint32>( original ), static_cast<uint32>( out._skins[vertex]._jointArray[0] ) );
+        SW_EXPECT_TRUE( out._positions[vertex] == source._positions[original] );
+        SW_EXPECT_NEAR( static_cast<float32>( original ), out._uvs[vertex]._x, 1.0e-6f );
+        SW_EXPECT_EQUAL( static_cast<uint32>( original ), static_cast<uint32>( out._skins[vertex]._joints[0] ) );
         SW_EXPECT_NEAR( static_cast<float32>( original ), out._morphs[0]._positionDeltas[vertex]._x, 1.0e-6f );
         SW_EXPECT_NEAR( static_cast<float32>( original ), out._morphs[0]._normalDeltas[vertex]._y, 1.0e-6f );
     }
@@ -183,14 +183,14 @@ SW_TEST_CASE( GeometryCutTest, ExtractToleratesShortMaskAndPartialProperties )
 {
     using Util                = GeometryCutTestUtil;
     AppearanceGeometry source = Util::makeStrip( 2 );
-    source._normalList.push_back( float3::UnitZ ); // 정점 수와 맞지 않다
+    source._normals.push_back( float3::UnitZ ); // 정점 수와 맞지 않다
     AppearanceGeometry out;
 
     const vector<uint8> shortList( 2, SW_TRUE );
     AppearanceGeometry::extractTriangles( source, shortList, out );
     SW_EXPECT_EQUAL( 2u, out.getTriangleCount() );
     SW_EXPECT_EQUAL( 4u, out.getVertexCount() );
-    SW_EXPECT_TRUE( out._normalList.empty() );
+    SW_EXPECT_TRUE( out._normals.empty() );
     SW_EXPECT_TRUE( out.isValid() );
 
     const vector<uint8> emptyList;
@@ -198,7 +198,7 @@ SW_TEST_CASE( GeometryCutTest, ExtractToleratesShortMaskAndPartialProperties )
     AppearanceGeometry::extractTriangles( source, emptyList, out, &remaps );
     SW_EXPECT_EQUAL( 0u, out.getTriangleCount() );
     SW_EXPECT_EQUAL( 0u, out.getVertexCount() );
-    SW_REQUIRE_EQUAL( source._positionList.size(), remaps.size() );
+    SW_REQUIRE_EQUAL( source._positions.size(), remaps.size() );
     SW_EXPECT_EQUAL( 0xFFFFFFFFu, remaps[0] );
 }
 
@@ -224,8 +224,8 @@ SW_TEST_CASE( GeometryCutTest, SplitConservesAreaAndDuplicatesSeamVertices )
     SW_EXPECT_EQUAL( source.getVertexCount() + 2u, kept.getVertexCount() + severed.getVertexCount() ); // 잘린 열 하나(정점 둘)
     SW_EXPECT_NEAR( Util::computeArea( source ), Util::computeArea( kept ) + Util::computeArea( severed ), 1.0e-5f );
     SW_EXPECT_NEAR( 2.0f, Util::computeArea( kept ), 1.0e-5f );
-    SW_EXPECT_NEAR( 2.0f, severed._positionList[severed.getVertexCount() - 1]._x, 1.0e-6f ); // 떨어진 쪽의 끝은 x = 2 열
-    SW_EXPECT_NEAR( 2.0f, kept._positionList[0]._x, 1.0e-6f );                               // 남은 쪽의 시작도 x = 2 열
+    SW_EXPECT_NEAR( 2.0f, severed._positions[severed.getVertexCount() - 1]._x, 1.0e-6f ); // 떨어진 쪽의 끝은 x = 2 열
+    SW_EXPECT_NEAR( 2.0f, kept._positions[0]._x, 1.0e-6f );                               // 남은 쪽의 시작도 x = 2 열
 }
 
 /**
@@ -268,7 +268,7 @@ SW_TEST_CASE( GeometryCutTest, AppendOffsetsIndicesAndFillsParts )
     SW_REQUIRE_TRUE( target.isValid() );
     SW_EXPECT_EQUAL( 10u, target.getVertexCount() );
     SW_EXPECT_EQUAL( 6u, target.getTriangleCount() );
-    SW_EXPECT_EQUAL( 4u + source._indexList[0], target._indexList[6] );
+    SW_EXPECT_EQUAL( 4u + source._indices[0], target._indices[6] );
     SW_EXPECT_NEAR( 3.0f, Util::computeArea( target ), 1.0e-5f );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( target._triangleParts.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( CharacterGeometryConstant::kNoPart ), static_cast<uint32>( target._triangleParts[0] ) ); // 앞쪽은 부품이 없었다
@@ -297,11 +297,11 @@ SW_TEST_CASE( GeometryCutTest, AppendFillsMissingOptionalProperties )
     AppearanceGeometry::appendGeometry( target, source );
 
     SW_REQUIRE_TRUE( target.isValid() );
-    SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( target._normalList.size() ) );
-    SW_EXPECT_TRUE( target._normalList[0] == float3::UnitY );
-    SW_EXPECT_TRUE( target._normalList[4] == float3::UnitZ );
-    SW_EXPECT_NEAR( 0.0f, target._uvList[3]._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 2.0f, target._uvList[6]._x, 1.0e-6f );
+    SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( target._normals.size() ) );
+    SW_EXPECT_TRUE( target._normals[0] == float3::UnitY );
+    SW_EXPECT_TRUE( target._normals[4] == float3::UnitZ );
+    SW_EXPECT_NEAR( 0.0f, target._uvs[3]._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 2.0f, target._uvs[6]._x, 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, target._skins[0]._weights[0], 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, target._skins[4]._weights[0], 1.0e-6f );
     SW_EXPECT_EQUAL( static_cast<uint32>( CharacterGeometryConstant::kNoGroup ), static_cast<uint32>( target._vertexGroups[0] ) );
@@ -311,7 +311,7 @@ SW_TEST_CASE( GeometryCutTest, AppendFillsMissingOptionalProperties )
     AppearanceGeometry bare = Util::makeStrip( 1, 9.0f );
     AppearanceGeometry::appendGeometry( target, bare );
     SW_REQUIRE_TRUE( target.isValid() );
-    SW_EXPECT_TRUE( target._normalList[8] == float3::UnitY );
+    SW_EXPECT_TRUE( target._normals[8] == float3::UnitY );
     SW_EXPECT_EQUAL( static_cast<uint32>( CharacterGeometryConstant::kNoGroup ), static_cast<uint32>( target._vertexGroups[8] ) );
 }
 
@@ -425,12 +425,12 @@ SW_TEST_CASE( GeometryCutTest, BoundaryLoopFollowsWinding )
     vector<vector<uint32>> loops;
 
     AppearanceGeometry triangle;
-    triangle._positionList = {
+    triangle._positions = {
         float3{0.0f, 0.0f, 0.0f},
         float3{1.0f, 0.0f, 0.0f},
         float3{0.0f, 1.0f, 0.0f}
     };
-    triangle._indexList = { 0u, 1u, 2u };
+    triangle._indices = { 0u, 1u, 2u };
     AppearanceGeometry::findBoundaryLoops( triangle, loops );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( loops.size() ) );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( loops[0].size() ) );
@@ -456,7 +456,7 @@ SW_TEST_CASE( GeometryCutTest, BoundaryLoopWeldsUVSeam )
 {
     // 사각형 둘이 가운데 열을 위치만 같은 다른 정점(2 · 3 과 4 · 5)으로 나눈다.
     AppearanceGeometry geometry;
-    geometry._positionList = {
+    geometry._positions = {
         float3{0.0f, 0.0f, 0.0f},
         float3{0.0f, 1.0f, 0.0f},
         float3{1.0f, 0.0f, 0.0f},
@@ -466,7 +466,7 @@ SW_TEST_CASE( GeometryCutTest, BoundaryLoopWeldsUVSeam )
         float3{2.0f, 0.0f, 0.0f},
         float3{2.0f, 1.0f, 0.0f}
     };
-    geometry._indexList = { 0u, 2u, 3u, 0u, 3u, 1u, 4u, 6u, 7u, 4u, 7u, 5u };
+    geometry._indices = { 0u, 2u, 3u, 0u, 3u, 1u, 4u, 6u, 7u, 4u, 7u, 5u };
 
     vector<vector<uint32>> loops;
     AppearanceGeometry::findBoundaryLoops( geometry, loops );
@@ -484,25 +484,25 @@ SW_TEST_CASE( GeometryCutTest, BoundaryLoopWeldsUVSeam )
 SW_TEST_CASE( GeometryCutTest, BoundaryLoopHandlesDegenerateInput )
 {
     AppearanceGeometry bowtie;
-    bowtie._positionList = {
+    bowtie._positions = {
         float3{ 0.0f,  0.0f, 0.0f},
         float3{ 1.0f,  0.0f, 0.0f},
         float3{ 0.0f,  1.0f, 0.0f},
         float3{-1.0f,  0.0f, 0.0f},
         float3{ 0.0f, -1.0f, 0.0f}
     };
-    bowtie._indexList = { 0u, 1u, 2u, 0u, 3u, 4u };
+    bowtie._indices = { 0u, 1u, 2u, 0u, 3u, 4u };
     vector<vector<uint32>> loops;
     AppearanceGeometry::findBoundaryLoops( bowtie, loops );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( loops.size() ) );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( loops[0].size() ) );
 
     AppearanceGeometry degenerate;
-    degenerate._positionList = {
+    degenerate._positions = {
         float3{0.0f, 0.0f, 0.0f},
         float3{1.0f, 0.0f, 0.0f}
     };
-    degenerate._indexList = { 0u, 1u, 0u };
+    degenerate._indices = { 0u, 1u, 0u };
     AppearanceGeometry::findBoundaryLoops( degenerate, loops );
     SW_EXPECT_TRUE( loops.empty() );
 }
@@ -522,20 +522,20 @@ SW_TEST_CASE( GeometryCutTest, CapClosesHoleFacingOutward )
     SW_REQUIRE_EQUAL( 5u, cap.getVertexCount() ); // 중심 + 고리 넷(복사)
     SW_REQUIRE_EQUAL( 4u, cap.getTriangleCount() );
     SW_EXPECT_NEAR( 1.0f, Util::computeArea( cap ), 1.0e-5f );
-    Util::expectNear( float3{ 0.5f, 1.0f, 0.5f }, cap._positionList[0], 1.0e-5f );
-    SW_EXPECT_NEAR( 0.5f, cap._uvList[0]._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.5f, cap._uvList[0]._y, 1.0e-6f );
+    Util::expectNear( float3{ 0.5f, 1.0f, 0.5f }, cap._positions[0], 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, cap._uvs[0]._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, cap._uvs[0]._y, 1.0e-6f );
     for ( uint32 vertex = 0; vertex < cap.getVertexCount(); ++vertex )
     {
-        Util::expectNear( float3::UnitY, cap._normalList[vertex], 1.0e-5f );
-        SW_EXPECT_TRUE( -1.0e-5f <= cap._uvList[vertex]._x && cap._uvList[vertex]._x <= 1.0f + 1.0e-5f );
-        SW_EXPECT_TRUE( -1.0e-5f <= cap._uvList[vertex]._y && cap._uvList[vertex]._y <= 1.0f + 1.0e-5f );
+        Util::expectNear( float3::UnitY, cap._normals[vertex], 1.0e-5f );
+        SW_EXPECT_TRUE( -1.0e-5f <= cap._uvs[vertex]._x && cap._uvs[vertex]._x <= 1.0f + 1.0e-5f );
+        SW_EXPECT_TRUE( -1.0e-5f <= cap._uvs[vertex]._y && cap._uvs[vertex]._y <= 1.0f + 1.0e-5f );
     }
     for ( uint32 triangle = 0; triangle < cap.getTriangleCount(); ++triangle )
     {
-        const float3& a = cap._positionList[cap._indexList[static_cast<size_t>( triangle ) * 3]];
-        const float3& b = cap._positionList[cap._indexList[static_cast<size_t>( triangle ) * 3 + 1]];
-        const float3& c = cap._positionList[cap._indexList[static_cast<size_t>( triangle ) * 3 + 2]];
+        const float3& a = cap._positions[cap._indices[static_cast<size_t>( triangle ) * 3]];
+        const float3& b = cap._positions[cap._indices[static_cast<size_t>( triangle ) * 3 + 1]];
+        const float3& c = cap._positions[cap._indices[static_cast<size_t>( triangle ) * 3 + 2]];
         SW_EXPECT_TRUE( ( b - a ).cross( c - a )._y > 0.0f );
     }
 
@@ -560,11 +560,11 @@ SW_TEST_CASE( GeometryCutTest, CapCopiesSkinFromLoop )
     AppearanceGeometry cap;
     SW_REQUIRE_EQUAL( 1u, AppearanceGeometry::createCaps( box, cap ) );
     SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( cap._skins.size() ) );
-    SW_EXPECT_EQUAL( loops[0][0], static_cast<uint32>( cap._skins[0]._jointArray[0] ) );
+    SW_EXPECT_EQUAL( loops[0][0], static_cast<uint32>( cap._skins[0]._joints[0] ) );
     for ( uint32 corner = 0; corner < 4u; ++corner )
     {
-        SW_EXPECT_EQUAL( loops[0][corner], static_cast<uint32>( cap._skins[corner + 1u]._jointArray[0] ) );
-        SW_EXPECT_TRUE( cap._positionList[corner + 1u] == box._positionList[loops[0][corner]] );
+        SW_EXPECT_EQUAL( loops[0][corner], static_cast<uint32>( cap._skins[corner + 1u]._joints[0] ) );
+        SW_EXPECT_TRUE( cap._positions[corner + 1u] == box._positions[loops[0][corner]] );
     }
 }
 
@@ -586,12 +586,12 @@ SW_TEST_CASE( GeometryCutTest, CapSeamFilterSelectsLoops )
     seams[6] = SW_TRUE; // 윗면 고리의 정점
     SW_EXPECT_EQUAL( 1u, AppearanceGeometry::createCaps( box, cap, &seams ) );
     SW_REQUIRE_EQUAL( 5u, cap.getVertexCount() );
-    SW_EXPECT_NEAR( 1.0f, cap._positionList[0]._y, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, cap._positions[0]._y, 1.0e-5f );
 
     // 표시가 고리보다 짧아도 읽지 않을 뿐 오류가 아니다.
     const vector<uint8> shortList( 2, SW_TRUE );
     SW_EXPECT_EQUAL( 1u, AppearanceGeometry::createCaps( box, cap, &shortList ) );
-    SW_EXPECT_NEAR( 0.0f, cap._positionList[0]._y, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, cap._positions[0]._y, 1.0e-5f );
 }
 
 /**
@@ -601,17 +601,17 @@ SW_TEST_CASE( GeometryCutTest, CapHandlesDegenerateLoop )
 {
     using Util = GeometryCutTestUtil;
     AppearanceGeometry collinear;
-    collinear._positionList = {
+    collinear._positions = {
         float3{0.0f, 0.0f, 0.0f},
         float3{1.0f, 0.0f, 0.0f},
         float3{2.0f, 0.0f, 0.0f}
     };
-    collinear._indexList = { 0u, 1u, 2u };
+    collinear._indices = { 0u, 1u, 2u };
     AppearanceGeometry cap;
     SW_REQUIRE_EQUAL( 1u, AppearanceGeometry::createCaps( collinear, cap ) );
     SW_REQUIRE_TRUE( cap.isValid() );
-    SW_EXPECT_TRUE( cap._normalList[0] == float3::UnitY );
-    for ( const float2& uv : cap._uvList )
+    SW_EXPECT_TRUE( cap._normals[0] == float3::UnitY );
+    for ( const float2& uv : cap._uvs )
     {
         SW_EXPECT_TRUE( uv.isFinite() );
     }
@@ -636,15 +636,15 @@ SW_TEST_CASE( GeometryCutTest, IsClosedRequiresConsistentManifold )
     SW_EXPECT_FALSE( AppearanceGeometry::isClosed( empty ) );
 
     AppearanceGeometry flipped = Util::makeTetrahedron();
-    std::swap( flipped._indexList[0], flipped._indexList[1] );
+    std::swap( flipped._indices[0], flipped._indices[1] );
     SW_EXPECT_FALSE( AppearanceGeometry::isClosed( flipped ) );
 
     AppearanceGeometry duplicated = Util::makeTetrahedron();
-    duplicated._indexList.insert( duplicated._indexList.end(), { 0u, 2u, 1u } ); // 같은 면이 두 번
+    duplicated._indices.insert( duplicated._indices.end(), { 0u, 2u, 1u } ); // 같은 면이 두 번
     SW_EXPECT_FALSE( AppearanceGeometry::isClosed( duplicated ) );
 
     AppearanceGeometry degenerate = Util::makeTetrahedron();
-    degenerate._indexList.insert( degenerate._indexList.end(), { 0u, 0u, 1u } );
+    degenerate._indices.insert( degenerate._indices.end(), { 0u, 0u, 1u } );
     SW_EXPECT_FALSE( AppearanceGeometry::isClosed( degenerate ) );
 }
 
@@ -655,8 +655,8 @@ SW_TEST_CASE( GeometryCutTest, IsClosedWeldsDuplicatedVertices )
 {
     using Util                  = GeometryCutTestUtil;
     AppearanceGeometry geometry = Util::makeTetrahedron();
-    geometry._positionList.push_back( geometry._positionList[0] ); // 정점 0 의 복사본 4
-    geometry._indexList[0] = 4u;
+    geometry._positions.push_back( geometry._positions[0] ); // 정점 0 의 복사본 4
+    geometry._indices[0] = 4u;
     SW_EXPECT_TRUE( AppearanceGeometry::isClosed( geometry ) );
 }
 

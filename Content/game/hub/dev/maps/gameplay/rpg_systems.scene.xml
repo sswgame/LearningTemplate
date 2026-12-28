@@ -30,7 +30,7 @@
 							</_checkInRewards>
 						</_liveRules>
 						<_storyRules>
-							<_characterList>
+							<_characters>
 								<StoryCharacterDef _id="Ari">
 									<_chapters>
 										<item>ari_1</item>
@@ -42,7 +42,7 @@
 										<item>bom_1</item>
 									</_chapters>
 								</StoryCharacterDef>
-							</_characterList>
+							</_characters>
 							<_chats>
 								<PartyChatDef _id="meet">
 									<_members>
@@ -78,10 +78,10 @@
 							<item>Haste</item>
 						</_wornPassiveList>
 						<_banner _pityCount="3" _maxLimitBreak="6">
-							<_entryList>
+							<_entries>
 								<DrawEntryDef _id="Common" _weight="1000000" />
 								<DrawEntryDef _id="Star" _weight="1" _bTopRarity="true" />
-							</_entryList>
+							</_entries>
 						</_banner>
 						<_optionDefs>
 							<ItemOptionDef _id="Attack" _weight="1" _min="5" _max="5" />

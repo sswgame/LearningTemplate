@@ -52,8 +52,8 @@ SW_TEST_CASE( UIDocumentWriterTest, WriteThenReadIsTheSame )
     SW_EXPECT_EQUAL( string( "engine/ui/a.uss.xml" ), reread._styleSheets[0] );
     SW_REQUIRE_EQUAL( size_t( 1 ), reread._animations.size() );
     SW_REQUIRE_EQUAL( size_t( 3 ), reread._nodes.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), reread._nodes[2]._bindingList.size() );
-    SW_EXPECT_EQUAL( string( "{bind:_health}" ), reread._nodes[2]._bindingList[0]._expression );
+    SW_REQUIRE_EQUAL( size_t( 1 ), reread._nodes[2]._bindings.size() );
+    SW_EXPECT_EQUAL( string( "{bind:_health}" ), reread._nodes[2]._bindings[0]._expression );
 
     vector<UIBindingDef> seconds;
     unique_ptr<Widget>   secondRoot = reread.instantiate( cache, AssetTagSet{}, seconds, 0 ).value_or( nullptr );

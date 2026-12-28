@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/outdoor/dev_commands.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.dev_commands" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
+	<Launch variable="g_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
 	<!-- 시각 로그 -->
 	<DevCommand line="visuallog.on"/>
 	<Expect watch="VisualLog.Recording" equals="1"/>

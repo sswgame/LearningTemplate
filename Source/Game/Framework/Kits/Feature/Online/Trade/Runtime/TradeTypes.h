@@ -91,7 +91,7 @@ namespace sw
         vector<LedgerAssetAmount> _legs{}; ///< 상한은 `TradeConstant::kMaxLegsPerSide` 와 같다
         /// `_legs` 의 장비 개체(인스턴스 아이템)마다 서버가 원장에서 읽어 채운 상태다. 상대 거래 창이 강화 · 끼운 어빌리티를 보인다(클라이언트가 보낸 값이 아니다)
         PROPERTY( MaxCount = TradeConstant::kMaxLegsPerSide )
-        vector<LedgerItem> _itemList{};
+        vector<LedgerItem> _items{};
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
         PROPERTY()

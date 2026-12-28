@@ -138,12 +138,12 @@ namespace sw::editor
                     return;
                 HierarchySelectSameMenu menu{};
                 HierarchyViewModel::collectSelectSameMenu( objectID, menu );
-                for ( uint32 itemIndex = 0; itemIndex < menu._itemList.size(); ++itemIndex )
+                for ( uint32 itemIndex = 0; itemIndex < menu._items.size(); ++itemIndex )
                 {
                     if ( itemIndex == menu._typeCount )
                         ImGui::Separator(); // 종류와 태그 사이
-                    if ( EditorWidgets::drawMenuItem( { menu._itemList[itemIndex]._label.c_str() } ) )
-                        HierarchyViewModel::selectAllWith( menu._itemList[itemIndex] );
+                    if ( EditorWidgets::drawMenuItem( { menu._items[itemIndex]._label.c_str() } ) )
+                        HierarchyViewModel::selectAllWith( menu._items[itemIndex] );
                 }
             }
 
@@ -308,7 +308,7 @@ namespace sw::editor
             EditorWidgets::dummy( EditorSize{ EditorWidth::inherit(), EditorHeight::measured( pendingHeight - rowSpacing ) } ); // Dummy 도 줄 간격을 더한다
             pendingHeight = 0.0f;
         };
-        for ( const HierarchyRowEntry& entry : _state._entryList )
+        for ( const HierarchyRowEntry& entry : _state._entries )
         {
             if ( entry.isSkippedRun() )
             {

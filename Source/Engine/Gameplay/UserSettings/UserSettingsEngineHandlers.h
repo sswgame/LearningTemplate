@@ -25,7 +25,7 @@ namespace sw
     struct UserSettingsTargets
     {
         GlobalVariableManager* _pGlobalVariableManager{ nullptr };
-        const CommandLine*     _pCommandLine{ nullptr }; ///< 있으면 명령줄로 준 전역 변수(`-gv_*`)는 기동 적용이 덮지 않는다(명령줄이 이긴다)
+        const CommandLine*     _pCommandLine{ nullptr }; ///< 있으면 명령줄로 준 전역 변수(`-g_*`)는 기동 적용이 덮지 않는다(명령줄이 이긴다)
         InputMap*              _pInputMap{ nullptr };
         LocalizationSubsystem* _pLocalizationManager{ nullptr };
     };
@@ -103,8 +103,8 @@ namespace sw
         [[nodiscard]] bool applyWindowMode( const UserSettingApplyParams& context );
         [[nodiscard]] bool applyResolution( const UserSettingApplyParams& context );
         [[nodiscard]] bool applyVSync( const UserSettingApplyParams& context );
-        void               collectLanguages( vector<UserSettingOption>& outOptionList ) const;
-        void               collectResolutions( vector<UserSettingOption>& outOptionList );
+        void               collectLanguages( vector<UserSettingOption>& outOptions ) const;
+        void               collectResolutions( vector<UserSettingOption>& outOptions );
 
         static bool isWindowModeName( string_view value );
         static bool isResolutionText( string_view value );

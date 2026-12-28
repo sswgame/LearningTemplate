@@ -4,11 +4,11 @@
   실행: ctest -L ^load$ -R testbed.load.capture_views · App -scenario=dev/game/automation/testbed/load/capture_views.scenario.xml -scenario-scale=4 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.capture_views" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_stressTestMeshes" value="1024"/>
-	<Launch variable="gv_stressTestTransparent" value="0"/>
-	<Launch variable="gv_stressTestViews" value="{scale}"/>
-	<Launch variable="gv_renderViewBudget" value="0"/>
-	<Launch variable="gv_renderViewMegapixelBudget" value="0"/>
+	<Launch variable="g_stressTestMeshes" value="1024"/>
+	<Launch variable="g_stressTestTransparent" value="0"/>
+	<Launch variable="g_stressTestViews" value="{scale}"/>
+	<Launch variable="g_renderViewBudget" value="0"/>
+	<Launch variable="g_renderViewMegapixelBudget" value="0"/>
 	<Load frames="900" scales="1,4" scope="RT.Packet.extraViews,RT.Submit.renderTextureViews,GPU.Frame"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="RenderView.DrawnCount" equals="{scale}" timeoutFrames="600"/>

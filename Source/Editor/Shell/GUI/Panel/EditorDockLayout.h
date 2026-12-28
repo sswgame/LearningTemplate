@@ -69,12 +69,12 @@ namespace sw::editor
         void applyPendingNamedLayout();
 
         /**
-         * @brief `-gv_editorOpenPanel` 이 시작할 때 열 패널을 정하고 있으면 true 입니다. 값은 `all` 이거나 패널 id 입니다.
+         * @brief `-g_editorOpenPanel` 이 시작할 때 열 패널을 정하고 있으면 true 입니다. 값은 `all` 이거나 패널 id 입니다.
          * @details 그동안은 저장된 레이아웃을 읽지도 쓰지도 않는다. 한 번 준 스위치가 다음 실행의 레이아웃으로 굳지 않게 하기 위해서다.
          *          헤드리스 셸은 저장 경로를 정하지 않아(`initializePersistencePaths` 를 부르지 않는다) 이 스위치와 무관하게 저장소가 없다.
          */
         bool isPanelOverrideActive() const;
-        /** @brief `-gv_editorOpenPanel=all` 로 등록된 패널을 전부 떠 있는 창으로 여는 중이면 true 입니다. */
+        /** @brief `-g_editorOpenPanel=all` 로 등록된 패널을 전부 떠 있는 창으로 여는 중이면 true 입니다. */
         static bool isOpeningAllPanels();
 
         /** @brief 메인 뷰포트를 덮는 도크스페이스의 루트 노드입니다. 없으면 nullptr 입니다(배치 검사 — 시나리오 단계 `EditorExpectDockLayout` · 자체 테스트가 읽는다). */

@@ -30,7 +30,7 @@ namespace sw
             /** @brief 읽고 나면 버리는 화면이라 한 이름을 덮어씁니다. */
             static AbsolutePath makeShotPath() { return ProcessRoots::get()._output.join( constant::path::kScreenshotsFolder ).join( "overdraw_measure.ppm" ); }
 
-            /** @brief `overdraw.measure [layers]`: 다음 프레임의 화면에서 겹침을 잽니다. 보기 모드는 `gv_viewMode Overdraw` 로 먼저 바꿉니다. */
+            /** @brief `overdraw.measure [layers]`: 다음 프레임의 화면에서 겹침을 잽니다. 보기 모드는 `g_viewMode Overdraw` 로 먼저 바꿉니다. */
             static DevCommandResult runMeasure( const vector<string>& arguments )
             {
                 uint64 threshold = kDefaultThreshold;
@@ -52,7 +52,7 @@ namespace sw
                     writer.addLine( "state", "measuring" );
                 if ( pMeasure->hasResult() == false )
                 {
-                    writer.addLine( "result", "none (gv_viewMode Overdraw, overdraw.measure)" );
+                    writer.addLine( "result", "none (g_viewMode Overdraw, overdraw.measure)" );
                     return;
                 }
                 const OverdrawStats& result = pMeasure->getResult();

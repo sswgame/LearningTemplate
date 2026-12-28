@@ -89,7 +89,7 @@ namespace
             PackAlwaysCookRule& maps = rules._alwaysCooks.emplace_back();
             maps._name               = "Maps";
             maps._patterns.push_back( "game/*/maps/**" );
-            rules._unfollowedFieldList.push_back( "assetRoots" );
+            rules._unfollowedFields.push_back( "assetRoots" );
             return rules;
         }
 
@@ -169,7 +169,7 @@ namespace
 
         static void addField( PackCookRules& inoutRules, const utf8* pField, const utf8* pType )
         {
-            PackEntryIDField& field = inoutRules._entryIDFieldList.emplace_back();
+            PackEntryIDField& field = inoutRules._entryIDFields.emplace_back();
             field._field            = pField;
             field._type             = pType;
         }
@@ -879,10 +879,10 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     PackAlwaysCookRule& maps = game._alwaysCooks.emplace_back();
     maps._name               = "Maps"; // 엔진 규칙과 같은 이름 — 이 게임 팩에서는 게임 쪽이 이긴다
     maps._patterns.push_back( "game/x/levels/**" );
-    PackEntryIDField& villagers = game._entryIDFieldList.emplace_back();
+    PackEntryIDField& villagers = game._entryIDFields.emplace_back();
     villagers._field            = "_villagerPresets";
     villagers._type             = "preset";
-    PackEntryIDField& body      = game._entryIDFieldList.emplace_back();
+    PackEntryIDField& body      = game._entryIDFields.emplace_back();
     body._field                 = "body"; // 엔진 칸과 같은 이름
     body._type                  = "preset";
 
@@ -895,16 +895,16 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     SW_EXPECT_EQUAL( string( "game/x/levels/**" ), rules._alwaysCooks[2]._patterns[0] );
     SW_EXPECT_TRUE( rules._alwaysCooks[2]._scope.isApplicableTo( "game/x/levels/a.scene.xml" ) );
     SW_EXPECT_FALSE( rules._alwaysCooks[2]._scope.isApplicableTo( "game/xy/levels/a.scene.xml" ) ); // 이름이 앞부분만 같은 팩은 아니다
-    SW_REQUIRE_EQUAL( size_t( 4 ), rules._entryIDFieldList.size() );
-    SW_EXPECT_FALSE( rules._entryIDFieldList[1]._scope.isApplicableTo( "game/x/data/a.xml" ) ); // 엔진 body 칸은 이 게임 팩에서 물러난다
-    SW_EXPECT_EQUAL( string( "_villagerPresets" ), rules._entryIDFieldList[2]._field );
-    SW_EXPECT_EQUAL( string( "preset" ), rules._entryIDFieldList[3]._type );
+    SW_REQUIRE_EQUAL( size_t( 4 ), rules._entryIDFields.size() );
+    SW_EXPECT_FALSE( rules._entryIDFields[1]._scope.isApplicableTo( "game/x/data/a.xml" ) ); // 엔진 body 칸은 이 게임 팩에서 물러난다
+    SW_EXPECT_EQUAL( string( "_villagerPresets" ), rules._entryIDFields[2]._field );
+    SW_EXPECT_EQUAL( string( "preset" ), rules._entryIDFields[3]._type );
 
     SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x" }, game ) ); // 같은 게임을 다시 합쳐도 늘지 않는다
     SW_EXPECT_EQUAL( size_t( 3 ), rules._alwaysCooks.size() );
-    SW_EXPECT_EQUAL( size_t( 4 ), rules._entryIDFieldList.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), rules._entryIDFields.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), rules._alwaysCooks[0]._scope._excludedPackRoots.size() ); // 엔진 규칙이 물러날 팩도 한 번만 든다
-    SW_EXPECT_EQUAL( size_t( 1 ), rules._entryIDFieldList[1]._scope._excludedPackRoots.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rules._entryIDFields[1]._scope._excludedPackRoots.size() );
 
     // 빈 팩 목록 · 빈 루트는 엔진 규칙을 모든 팩에서 물릴 수 있다 — 합치지 않고 거절한다.
     SW_EXPECT_LOG( "PackCookRules.EmptyGamePackRoot" );

@@ -616,7 +616,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_EXPECT_TRUE( state._cellList.empty() == false );
+    SW_EXPECT_TRUE( state._cells.empty() == false );
 
     // 저장 뒤에 바꾼다 — 복원이 덮는다.
     pCrate3 = Util::findByFileID( scene, 3 );

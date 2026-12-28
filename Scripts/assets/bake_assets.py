@@ -275,8 +275,8 @@ def make_tone_lut_meta(file_name: str, existing_text: str | None) -> str:
     if meta is None:
         raise ValueError(f"{file_name}.meta 를 읽지 못했다 — 손으로 고친 뒤 다시 굽는다")
     guid, source, overrides, outputs, remaps = meta
-    set_declared = {key for key, _ in _TONE_LUT_OVERRIDES}
-    kept = tuple((key, value) for key, value in overrides if key not in set_declared)
+    declared_set = {key for key, _ in _TONE_LUT_OVERRIDES}
+    kept = tuple((key, value) for key, value in overrides if key not in declared_set)
     return make_meta_text(file_name, guid, _TONE_LUT_OVERRIDES + kept, source, outputs, remaps)
 
 # AgX 기본 행렬(GLSL 열 차례 그대로 — 결과 채널 i = sum_j value[j] * MATRIX[j][i]) · log2 범위 · 대비 다항식. display_encode.hlsli applyAgx 와 같다.
@@ -334,14 +334,14 @@ def _decode_stimulus(encoded: float) -> float:
 
 def _to_strip(size: int, texel: Callable[[int, int, int], tuple[float, float, float]]) -> list[bytearray]:
     """LUT 띠의 행(위에서 아래, 초록 0 부터)을 RGB8 로 돌려준다. @p texel 은 (빨강, 초록, 파랑) 번호의 [0,1] sRGB 부호화 값이다."""
-    list_row: list[bytearray] = []
+    row_list: list[bytearray] = []
     for green in range(size):
         row = bytearray()
         for blue in range(size):
             for red in range(size):
                 row.extend(int(round(_saturate(value) * 255.0)) for value in texel(red, green, blue))
-        list_row.append(row)
-    return list_row
+        row_list.append(row)
+    return row_list
 
 
 def bake_strip(curve: str, size: int) -> list[bytearray]:
@@ -378,9 +378,9 @@ def read_rgb9e5_volume(data: bytes) -> tuple[int, list[tuple[float, float, float
     return width, [_decode_rgb9e5(packed) for packed in struct.unpack_from(f"<{count}I", data, _DDS_HEADER_SIZE)]
 
 
-def convert_volume_strip(size: int, list_texel: list[tuple[float, float, float]]) -> list[bytearray]:
+def convert_volume_strip(size: int, texel_list: list[tuple[float, float, float]]) -> list[bytearray]:
     """선형 출력 3D LUT 를 띠로 옮긴다. 입력 꼴(`x / (x + 1)`, 텍셀 중심 맞춤)이 같아 다시 표본하지 않는다."""
-    return _to_strip(size, lambda red, green, blue: tuple(_encode_srgb(value) for value in list_texel[(blue * size + green) * size + red]))   # type: ignore[arg-type]
+    return _to_strip(size, lambda red, green, blue: tuple(_encode_srgb(value) for value in texel_list[(blue * size + green) * size + red]))   # type: ignore[arg-type]
 
 
 class BakeToneLutCommand(Command):
@@ -414,23 +414,23 @@ class BakeToneLutCommand(Command):
             self.parser.error("--out 은 .png 여야 한다")
         if args.dds is not None:
             try:
-                size, list_texel = read_rgb9e5_volume(args.dds.read_bytes())
+                size, texel_list = read_rgb9e5_volume(args.dds.read_bytes())
             except ValueError as error:
                 self.parser.error(f"--dds {args.dds}: {error}")
-            list_row = convert_volume_strip(size, list_texel)
+            row_list = convert_volume_strip(size, texel_list)
             label = args.dds.name
         else:
             if args.size < 2:
                 self.parser.error("--size 는 2 이상이어야 한다")
             size = args.size
-            list_row = bake_strip(args.curve, size)
+            row_list = bake_strip(args.curve, size)
             label = args.curve
         meta_path = args.out.with_name(args.out.name + ".meta")
         try:
             meta_text = make_tone_lut_meta(args.out.name, meta_path.read_text(encoding="utf-8") if meta_path.is_file() else None)
         except ValueError as error:
             self.parser.error(str(error))
-        write_rgb_png(args.out, size * size, list_row)
+        write_rgb_png(args.out, size * size, row_list)
         meta_path.write_bytes(meta_text.encode("utf-8"))
         print(f"{args.out} ({size * size}x{size}, {label}) · {meta_path.name}(type LUT, sRGB)")
         return ExitCode.PASSED
@@ -573,9 +573,9 @@ def ensure_radiance_map_guid(radiance_map: Path) -> str:
     return meta[0]
 
 
-def make_prefab_text(name: str, list_coefficient: Sequence[float], texture_guid: str, radiance_map_guid: str, local_id: str | None) -> str:
+def make_prefab_text(name: str, coefficients: Sequence[float], texture_guid: str, radiance_map_guid: str, local_id: str | None) -> str:
     """하늘 프리팹 글(`write_with_identity` 가 없는 .meta 를 함께 쓴다). @p local_id 는 있던 컴포넌트의 `_localID`(처음이면 None)."""
-    items = "\n".join(f"\t\t\t\t\t<item>{value:.6f}</item>" for value in list_coefficient)
+    items = "\n".join(f"\t\t\t\t\t<item>{value:.6f}</item>" for value in coefficients)
     local_id_attribute = f' {_ComponentField._localID}="{local_id}"' if local_id else ""
     return f"""<!-- Scripts/assets/bake_assets.py 가 지었다 — 손으로 고치지 않는다. 그림은 텍스처, 간접 조명은 원본을 투영한 SH9 계수, 반사는 곁의 .radiancemap 을 거른 것이다. -->
 <Prefab formatVersion="0" name="Sky_{name}">
@@ -598,11 +598,11 @@ def read_local_id(prefab: Path) -> str | None:
     return match.group(1) if match else None
 
 
-def _write_prefab(name: str, list_coefficient: list[float]) -> None:
+def _write_prefab(name: str, coefficients: list[float]) -> None:
     prefab = _OUTPUT / f"{name}.prefab.xml"
     texture_guid = read_texture_guid(_SOURCE / f"{name}.hdr{META_EXTENSION}")
     radiance_map_guid = ensure_radiance_map_guid(_OUTPUT / f"{name}.radiancemap")
-    write_with_identity(prefab, make_prefab_text(name, list_coefficient, texture_guid, radiance_map_guid, read_local_id(prefab)))
+    write_with_identity(prefab, make_prefab_text(name, coefficients, texture_guid, radiance_map_guid, read_local_id(prefab)))
 
 
 class MakeSkyHdriPrefabsCommand(Command):

@@ -637,7 +637,7 @@ SW_TEST_CASE( TileMapViewModelTest, RemovingDataLayersFallsBackToFlags )
     SW_EXPECT_EQUAL( 0, document.getDataLayerIndex() );
     SW_EXPECT_TRUE( document.removeSelectedDataLayer() );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
-    SW_EXPECT_TRUE( document.getMap()._dataLayerList.empty() );
+    SW_EXPECT_TRUE( document.getMap()._dataLayers.empty() );
 }
 
 // 없는 파일은 새 문서다 - 앞 문서의 내용으로 시작하면 저장할 때 그 내용이 새 파일에 쓰였고, "저장 안 함" 도 편집을 버리지 못했다.
@@ -653,7 +653,7 @@ SW_TEST_CASE( TileMapViewModelTest, MissingFileStartsANewMap )
     const AbsolutePath missingPath = test::makeScratchPath( "SwTileMapDocumentMissing.tilemap.xml" );
     SW_EXPECT_TRUE( document.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Missing );
     SW_EXPECT_EQUAL( TileMapViewModel::kNewMapSide, document.getMap()._width );
-    SW_EXPECT_TRUE( document.getMap()._dataLayerList.empty() );
+    SW_EXPECT_TRUE( document.getMap()._dataLayers.empty() );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
 }
 

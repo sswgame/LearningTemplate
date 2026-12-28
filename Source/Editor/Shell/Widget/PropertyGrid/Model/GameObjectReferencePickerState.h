@@ -32,7 +32,7 @@ namespace sw::editor
     struct GameObjectReferenceScene
     {
         string                            _title;                ///< 씬 파일 이름. 비어 있으면 저장한 적 없는 씬이라 참조를 만들 수 없다(줄도 없다)
-        vector<GameObjectReferenceChoice> _choiceList;           ///< 이름 순
+        vector<GameObjectReferenceChoice> _choices;              ///< 이름 순
         uint64                            _currentObjectID{ 0 }; ///< 지금 값이 이 씬에서 가리키는 오브젝트(없으면 0) — 그 줄을 고른 줄로 보인다
     };
 

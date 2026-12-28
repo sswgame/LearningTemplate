@@ -134,7 +134,7 @@ namespace sw
         /** @brief 날고 있는 탄 전부입니다. 탄 id 는 판 안에서 늘기만 한다 — 뷰(`ArenaViewComponent`)가 처음 보는 탄에 모습을 세웁니다(틱 밖). */
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         /** @brief 스폰한 유닛 전부입니다(쓰러져 정리를 기다리는 것 포함). 이번 프레임에 스폰한 것도 있다 — 뷰가 처음 보는 유닛에 색을 입힙니다(틱 밖). */
-        const vector<ArenaUnit>& getUnits() const { return _unitList; }
+        const vector<ArenaUnit>& getUnits() const { return _units; }
         [[nodiscard]] bool       tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
         {
             outFocusObject   = _playerObject;
@@ -338,7 +338,7 @@ namespace sw
         hashed_string _enemyFellSound;
 
         PROPERTY( CustomState )
-        vector<ArenaUnit> _unitList; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
+        vector<ArenaUnit> _units; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
         PROPERTY( CustomState )
         vector<ArenaUnitSnapshot> _unitViews; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
         PROPERTY( CustomState )

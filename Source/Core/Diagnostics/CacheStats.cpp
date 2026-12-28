@@ -26,7 +26,7 @@ namespace sw
                 mutex              _mutex{};
                 uint32 _entryCount SW_GUARDED_BY( _mutex ){ 0 };
                 WindowBase         _windowBaseArray[CacheStats::kMaxCacheCount] SW_GUARDED_BY( _mutex ){};
-                CacheStatsCounters _entryArray[CacheStats::kMaxCacheCount]{}; ///< 핸들이 잠금 없이 센다(원자 값). 이름은 핸들을 내주기 전에 한 번 적는다
+                CacheStatsCounters _entries[CacheStats::kMaxCacheCount]{}; ///< 핸들이 잠금 없이 센다(원자 값). 이름은 핸들을 내주기 전에 한 번 적는다
             };
 
             /** @brief 레지스트리입니다. 함수 정적 변수라 첫 사용 때 서고, 소멸자가 하는 일이 없어 정적 소멸 뒤의 기록도 안전하다. */
@@ -41,7 +41,7 @@ namespace sw
             {
                 for ( uint32 index = 0; index < registry._entryCount; ++index )
                 {
-                    if ( registry._entryArray[index].getName() == name )
+                    if ( registry._entries[index].getName() == name )
                         return index;
                 }
                 return nullopt;
@@ -64,7 +64,7 @@ namespace sw
                     outFailure = AddFailure::Full;
                     return nullptr;
                 }
-                CacheStatsCounters& entry = registry._entryArray[registry._entryCount];
+                CacheStatsCounters& entry = registry._entries[registry._entryCount];
                 if ( entry.trySetName( name ) == false )
                 {
                     outFailure = AddFailure::BadName;
@@ -93,7 +93,7 @@ namespace sw
         {
             ScopedLock<mutex>      lock{ registry._mutex };
             const optional<uint32> index = CacheStatsInternal::findIndex( registry, name );
-            handle                       = index.has_value() ? CacheStatsHandle{ &registry._entryArray[*index] } : CacheStatsHandle{ CacheStatsInternal::addEntry( registry, name, failure ) };
+            handle                       = index.has_value() ? CacheStatsHandle{ &registry._entries[*index] } : CacheStatsHandle{ CacheStatsInternal::addEntry( registry, name, failure ) };
         }
         CacheStatsInternal::reportAddFailure( failure, name );
         return handle;
@@ -105,7 +105,7 @@ namespace sw
         ScopedLock<mutex>             lock{ registry._mutex };
         for ( uint32 index = 0; index < registry._entryCount; ++index )
         {
-            const CacheStatsCounters& entry  = registry._entryArray[index];
+            const CacheStatsCounters& entry  = registry._entries[index];
             registry._windowBaseArray[index] = { entry.getHitCount(), entry.getMissCount(), entry.getClearCount() };
         }
     }
@@ -118,7 +118,7 @@ namespace sw
         outSnapshots.reserve( registry._entryCount );
         for ( uint32 index = 0; index < registry._entryCount; ++index )
         {
-            const CacheStatsCounters&             entry      = registry._entryArray[index];
+            const CacheStatsCounters&             entry      = registry._entries[index];
             const CacheStatsInternal::WindowBase& windowBase = registry._windowBaseArray[index];
             CacheStatsSnapshot                    snapshot{};
             snapshot._name            = string( entry.getName() );

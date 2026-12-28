@@ -639,7 +639,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentTradeKeepsItsState )
 
     const TradeCompletion offered = fixture.offer( kAlice, tradeID, kSocketedBlade, 1 );
     SW_REQUIRE_TRUE( offered._result == TradeResult::Ok );
-    const vector<LedgerItem>& shownList = offered._snapshot._sides[0]._itemList;
+    const vector<LedgerItem>& shownList = offered._snapshot._sides[0]._items;
     SW_REQUIRE_TRUE( shownList.size() == 1 );
     SW_EXPECT_EQUAL( int32( 2 ), shownList[0]._state._enhanceLevel );
     SW_EXPECT_TRUE( shownList[0]._state._socketedList == state._socketedList );

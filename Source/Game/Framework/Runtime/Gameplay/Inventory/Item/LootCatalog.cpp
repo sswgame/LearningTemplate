@@ -67,7 +67,7 @@ namespace sw
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         for ( const LootTableDef& table : getAll() )
         {
-            for ( const LootEntry& entry : table._entryList )
+            for ( const LootEntry& entry : table._entries )
             {
                 if ( entry._tableID.empty() == false && find( entry._tableID ) == nullptr )
                     context.addWarning( "LootTable.TableRefersUnknownTable", "table '%#' refers to unknown table '%#'", table._id.c_str(), entry._tableID.c_str() );
@@ -95,7 +95,7 @@ namespace sw
         const auto readEntry = [&]( const XMLNode& child, LootEntry& outEntry )
         { return readLootEntry( child, context, outEntry ); };
         // 두 목록을 다 읽어 틀린 줄을 한 번에 알리고, 하나라도 틀리면 테이블을 넣지 않는다(줄이 빠진 테이블은 확률이 바뀐다).
-        bool bEntriesRead = GameDataXML::readChildrenInto( node, "Entry", table._entryList, readEntry );
+        bool bEntriesRead = GameDataXML::readChildrenInto( node, "Entry", table._entries, readEntry );
         bEntriesRead      = GameDataXML::readChildrenInto( node, "Always", table._alwaysList, readEntry ) && bEntriesRead;
         return bEntriesRead && GameDataXML::addUnique( table, context, *this );
     }
@@ -154,16 +154,16 @@ namespace sw
             if ( random.nextChance( MathUtil::saturate( entry._chance * luck ) ) )
                 giveEntry( entry, random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
-        if ( DeterministicRandom32::sumWeights( table._entryList, getEntryWeight ) <= 0.0f )
+        if ( DeterministicRandom32::sumWeights( table._entries, getEntryWeight ) <= 0.0f )
             return; // 줄 것이 없다 — 굴림 수도 굴리지 않는다
         const int32 rollCount = random.nextInt( table._minRolls, table._maxRolls );
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )
         {
             if ( inoutSteps.spend() == false )
                 return;
-            const optional<int32> index = random.pickWeightedIndex( table._entryList, getEntryWeight, table._noneWeight / luck );
+            const optional<int32> index = random.pickWeightedIndex( table._entries, getEntryWeight, table._noneWeight / luck );
             if ( index.has_value() ) // 비면 "없음" 몫이다
-                giveEntry( table._entryList[static_cast<size_t>( *index )], random, outItems, pOutWallet, luck, depth, inoutSteps );
+                giveEntry( table._entries[static_cast<size_t>( *index )], random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
     }
 
@@ -184,12 +184,12 @@ namespace sw
         {
             missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth, inoutSteps );
         }
-        const float32 entryWeight = DeterministicRandom32::sumWeights( table._entryList, getEntryWeight );
+        const float32 entryWeight = DeterministicRandom32::sumWeights( table._entries, getEntryWeight );
         if ( entryWeight > 0.0f )
         {
             const float32 totalWeight = entryWeight + table._noneWeight;
             float32       pickChance  = 0.0f;
-            for ( const LootEntry& entry : table._entryList )
+            for ( const LootEntry& entry : table._entries )
             {
                 pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth, inoutSteps );
             }

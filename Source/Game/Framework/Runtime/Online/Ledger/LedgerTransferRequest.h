@@ -227,7 +227,7 @@ namespace sw
         PROPERTY( MaxCount = LedgerItemState::kMaxSockets )
         vector<LedgerAssetID> _socketedList{}; ///< 어빌리티 칸에 끼운 아이템 정의 `item.<정의>`(칸 번호 순서, 빈 칸은 빈 id)
         PROPERTY( MaxCount = LedgerItemState::kMaxOptionLines )
-        vector<LedgerItemOption> _optionList{}; ///< 굴려 붙은 부옵션
+        vector<LedgerItemOption> _options{}; ///< 굴려 붙은 부옵션
         PROPERTY( MaxCount = LedgerItemState::kMaxPastForms )
         vector<LedgerAssetID> _pastForms{}; ///< 진화를 되돌릴 앞 아이템 정의 `item.<정의>`
         PROPERTY( Min = 0 )

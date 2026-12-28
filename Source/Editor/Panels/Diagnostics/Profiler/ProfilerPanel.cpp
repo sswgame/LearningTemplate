@@ -101,7 +101,7 @@ namespace sw::editor
 
                 // 행은 살아 있는 바이트가 큰 태그부터다(`ProfilerViewModel::gatherMemory`).
                 const uint64 liveBytes = state._liveBytes;
-                for ( const ProfilerMemoryTagRow& row : state._tagList )
+                for ( const ProfilerMemoryTagRow& row : state._tags )
                 {
                     const MemoryTag           tag   = row._tag;
                     const MemoryProfileStats& stats = row._stats;
@@ -152,7 +152,7 @@ namespace sw::editor
                 if ( table.isOpen() == false )
                     return;
                 uint32 displayCount = 0;
-                for ( const LeakSpanEntry& entry : inoutReport._entryList )
+                for ( const LeakSpanEntry& entry : inoutReport._entries )
                 {
                     if ( displayCount++ >= LeakSpanReport::kDefaultMaxPrintedEntry )
                         break;

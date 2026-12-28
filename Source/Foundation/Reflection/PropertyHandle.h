@@ -1,7 +1,7 @@
 /**
  * @file PropertyHandle.h
  * @brief 오래 드는 프로퍼티 참조 — (선언 타입, 색인, 세대)입니다. `const PropertyInfo*` 를 프레임을 넘겨 들지 않는다.
- * @details `PropertyInfo` 는 선언 타입의 `_propertyList` 원소다. 그 타입이 다시 등록되거나(핫 리로드) 모듈과 함께 내려가면 목록이 바뀌어 들고 있던 포인터가
+ * @details `PropertyInfo` 는 선언 타입의 `_properties` 원소다. 그 타입이 다시 등록되거나(핫 리로드) 모듈과 함께 내려가면 목록이 바뀌어 들고 있던 포인터가
  *          매달린다. 이 핸들은 선언 타입의 주소(레지스트리가 고정한다) · 목록 색인 · 등록 세대(`TypeInfo::_contentGeneration`)를 들고, 풀 때 세대가
  *          다르면 nullptr 를 준다 — 매달린 포인터 대신 "낡음" 이 보인다. 언리얼 `TFieldPath`(소유 구조체 + 이름, 소유자 직렬 번호로 해소 캐시를 버린다)와 같은 자리.
  *          한 프레임 안의 지역 변수 · 같은 호출 안의 목록은 그대로 `const PropertyInfo*` 를 쓴다.
@@ -20,7 +20,7 @@ namespace sw
     struct SW_API PropertyHandle
     {
         const TypeInfo* _pType{ nullptr };                          ///< 선언 타입(`TypeInfo` 의 주소는 레지스트리 수명 동안 고정)
-        uint32          _index{ constant::invalid_index::kUint32 }; ///< 선언 타입 `_propertyList` 의 색인
+        uint32          _index{ constant::invalid_index::kUint32 }; ///< 선언 타입 `_properties` 의 색인
         uint32          _generation{ 0 };                           ///< 만들 때의 `TypeInfo::_contentGeneration`
 
         /**

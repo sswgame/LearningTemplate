@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/motion/soft_body.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.motion.soft_body" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:2588ea876aafb85cfd92510d2947ed34"/>
+	<Launch variable="g_firstScene" value="guid:2588ea876aafb85cfd92510d2947ed34"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 매달림 -->

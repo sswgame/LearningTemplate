@@ -85,7 +85,7 @@ namespace
             result._resultName = hashed_string( "win" );
             for ( const MinigameResultValue& value : values )
             {
-                result._valueList.push_back( value );
+                result._values.push_back( value );
             }
             return result;
         }
@@ -203,7 +203,7 @@ SW_TEST_CASE( MinigameRewardTest, CumulativeValuePaysOnlyWhatIsUnpaid )
     const auto makeTotal = [&valueName]( int64 total )
     {
         MinigameResult result = MinigameRewardFixture::makeResult( {} );
-        MinigameResultValue::addCumulative( result._valueList, hashed_string( "season" ), valueName, total );
+        MinigameResultValue::addCumulative( result._values, hashed_string( "season" ), valueName, total );
         return result;
     };
 
@@ -231,8 +231,8 @@ SW_TEST_CASE( MinigameRewardTest, CumulativeValuePaysOnlyWhatIsUnpaid )
 
     // 한 결과의 같은 이름 줄은 합으로 모인다 — 나뉘면 둘째 줄이 첫째 줄의 준 양에 가려 빠진다.
     MinigameResult result = makeTotal( 30 );
-    MinigameResultValue::addCumulative( result._valueList, hashed_string( "season" ), valueName, 5 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, result._valueList.size() );
+    MinigameResultValue::addCumulative( result._values, hashed_string( "season" ), valueName, 5 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, result._values.size() );
     SW_EXPECT_TRUE( pRestored->applyResult( result ) );
     SW_EXPECT_EQUAL( int64{ 55 }, pWallet->getWallet().getBalance( gold ) );
 }

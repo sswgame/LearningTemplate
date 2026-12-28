@@ -60,11 +60,11 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
     source._slots[0]  = 7;
     source._slots[1]  = 8;
     source._slots[2]  = 9;
-    source._pointArray[1] = sw::float3( 1.0f, 2.0f, 3.0f );
+    source._points[1] = sw::float3( 1.0f, 2.0f, 3.0f );
     source._after       = 42;
     const auto isSame   = []( const sw::DisplayMetaSubject& subject )
     {
-        return subject._slots[0] == 7 && subject._slots[1] == 8 && subject._slots[2] == 9 && subject._pointArray[1]._z == 3.0f && subject._after == 42;
+        return subject._slots[0] == 7 && subject._slots[1] == 8 && subject._slots[2] == 9 && subject._points[1]._z == 3.0f && subject._after == 42;
     };
 
     const sw::string       xml = sw::XMLSerializer::serialize( &source, *pType );

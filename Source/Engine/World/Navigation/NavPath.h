@@ -96,7 +96,7 @@ namespace sw
      */
     struct NavPath
     {
-        vector<float3>              _pointList;
+        vector<float3>              _points;
         vector<NavPathLinkCrossing> _linkCrossings; ///< 오프 메시 링크를 건너는 곳(경로 순서)
         vector<float3>              _coarsePoints;  ///< 계층 경로(스트리밍 월드 — `NavStreamRoute::findPath`)만: 세밀 경로 끝 너머 오르지 않은 타일을 지나는 대략 점(마지막은 끝). 비면 세밀 경로가 전부다
         NavPathStatus               _status{ NavPathStatus::Failed };
@@ -108,10 +108,10 @@ namespace sw
         float32 computeRouteLength() const
         {
             float32 length = computeLength();
-            float3  from   = _pointList.empty() ? float3{} : _pointList.back();
+            float3  from   = _points.empty() ? float3{} : _points.back();
             for ( size_t pointIndex = 0; pointIndex < _coarsePoints.size(); ++pointIndex )
             {
-                if ( pointIndex > 0 || _pointList.empty() == false )
+                if ( pointIndex > 0 || _points.empty() == false )
                     length += ( _coarsePoints[pointIndex] - from ).getLength();
                 from = _coarsePoints[pointIndex];
             }
@@ -122,9 +122,9 @@ namespace sw
         float32 computeLength() const
         {
             float32 length = 0.0f;
-            for ( size_t pointIndex = 1; pointIndex < _pointList.size(); ++pointIndex )
+            for ( size_t pointIndex = 1; pointIndex < _points.size(); ++pointIndex )
             {
-                length += ( _pointList[pointIndex] - _pointList[pointIndex - 1] ).getLength();
+                length += ( _points[pointIndex] - _points[pointIndex - 1] ).getLength();
             }
             return length;
         }

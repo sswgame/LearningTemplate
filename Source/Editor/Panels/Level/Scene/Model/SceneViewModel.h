@@ -45,7 +45,7 @@ namespace sw::editor
     /** @brief 씬 뷰 창의 ViewModel 입니다(상태 없음 — 개발 명령의 요청은 `SceneViewSubsystem` 에 쌓인다). */
     struct SceneViewModel
     {
-        /** @brief 엔진 프레임의 실제 경과(초 — 시간 배율 · 정지와 무관)입니다. 고정 프레임 시간(`-gv_fixedFrameDelta`)으로 도는 시나리오에서 카메라 비행이 결정적이다. */
+        /** @brief 엔진 프레임의 실제 경과(초 — 시간 배율 · 정지와 무관)입니다. 고정 프레임 시간(`-g_fixedFrameDelta`)으로 도는 시나리오에서 카메라 비행이 결정적이다. */
         static float32 getUnscaledDeltaTime();
         /** @brief 디버그 그리기 큐에 나온 범주와 켜짐을 채웁니다(@p outRows 를 비우고 채운다). */
         static void gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outRows );

@@ -340,13 +340,13 @@ def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
     """엔진 시설이 있는 표준 · C 함수와 손으로 쓴 split 반복을 짚는다(규칙 23~26). 시설 자신의 구현은 `_facilityOwner` 에 `경로|종류`(`BANNED_FACILITY` 의 열쇠 · `split`) → 까닭으로 둔다.
     파일 하나를 통째로 빼지 않는다 — 한 종류의 구현이라는 까닭이 그 파일의 다른 금지까지 덮었다."""
     hint = f"(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} `경로|종류` 로 적는다"
-    list_finding: list[Finding] = []
+    findings: list[Finding] = []
     for match in BANNED_CALL.finditer(code):
         name, facility = BANNED_FACILITY[match.lastgroup]
-        list_finding.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{match.lastgroup}"))
-    list_finding += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", f"{relative}|split")
+        findings.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{match.lastgroup}"))
+    findings += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", f"{relative}|split")
                      for start in _find_hand_split_loops(code)]
-    return list_finding
+    return findings
 
 
 RANGE_OPERAND = r"(?:[^&|()?:;{}<>=]|::|->|<[\w:\s,*&]*>|\((?:[^()]|\([^()]*\))*\))+?"
@@ -371,7 +371,7 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
     """`&&` · `||` 로 이은 부분이 셋 이상인 `if` · `while` 조건을 짚는다(규칙 29). 람다 몸통 안의 연산자는 세지 않는다."""
     if "&&" not in code and "||" not in code:
         return []
-    list_problem: list[tuple[int, str]] = []
+    problem_list: list[tuple[int, str]] = []
     for head in CONDITION_HEAD.finditer(code):
         paren_depth, brace_depth, operator_count, position = 1, 0, 0, head.end()
         while position < len(code) and paren_depth > 0:
@@ -390,8 +390,8 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
                     position += 1
             position += 1
         if operator_count > MAX_CONDITION_OPERATORS:
-            list_problem.append((get_line_of(code, head.start()), f"조건의 부분이 {operator_count + 1} 개다 — 부분에 지역 변수로 이름을 붙여 둘 이하로 줄인다(`const bool bX = …;`)"))
-    return list_problem
+            problem_list.append((get_line_of(code, head.start()), f"조건의 부분이 {operator_count + 1} 개다 — 부분에 지역 변수로 이름을 붙여 둘 이하로 줄인다(`const bool bX = …;`)"))
+    return problem_list
 
 
 # ------------------------------------------------------------------------------
@@ -506,24 +506,24 @@ ONLINE_INTERFACE_PATTERN = re.compile(r"public\s+(IOnlineServerService|OnlineCli
 
 def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Finding]]) -> list[str]:
     """`.cpp` 생성자의 자리를 짝 헤더의 PROPERTY 칸과 견준다. 헤더는 내용 해시 색인으로 읽는다(커밋 훅이 스테이지 밖 파일을 inspect 에서 읽지 않는다)."""
-    map_pending = {path: [finding for finding in list_finding if finding[2] == PROPERTY_CTOR_PENDING] for path, list_finding in found.items()}
-    map_pending = {path: list_finding for path, list_finding in map_pending.items() if list_finding}
-    if not map_pending:
+    pending_map = {path: [finding for finding in findings if finding[2] == PROPERTY_CTOR_PENDING] for path, findings in found.items()}
+    pending_map = {path: findings for path, findings in pending_map.items() if findings}
+    if not pending_map:
         return []
     # 색인에는 짝 .cpp 가 있는 헤더를 모두 넘긴다. 묻는 헤더만 넘기면 색인이 나머지를 지운 파일로 보고 버려서, 파일 하나만 보는 실행 다음의 lint --all 이 헤더 약 640 개를 다시 뽑는다.
     # 짝 헤더가 없는 .cpp 의 헤더 이름은 넘기지 않는다 — 없는 파일은 키가 없어 실행마다 다시 읽으려고 git 을 두 번 띄웠다.
-    set_repo = set(list_repo_files(root))
-    set_paired = {path[:-len(".cpp")] + ".h" for path in set_repo if path.endswith(".cpp")} & set_repo
+    repo_set = set(list_repo_files(root))
+    paired_set = {path[:-len(".cpp")] + ".h" for path in repo_set if path.endswith(".cpp")} & repo_set
     # PROPERTY 칸이 있는 헤더의 사실만 요약에 접는다. 사실을 물으면(`want`) 저장소 전체 실행이 헤더마다의 줄을 모두 읽는다.
-    facts = open_facts(root, "cpp-style-property-defaults", [__file__], sorted(set_paired), extract_header_property_defaults,
+    facts = open_facts(root, "cpp-style-property-defaults", [__file__], sorted(paired_set), extract_header_property_defaults,
                        contribute=lambda path, classes: fold_facts(path, classes or None))
-    map_classes = expand_facts(facts.summary)
-    list_problem: list[str] = []
-    for path, list_finding in map_pending.items():
-        classes = map_classes.get(path[:-len(".cpp")] + ".h", {})
-        list_constant = [(line, *key.split("|", 2)) for line, key, _, _ in list_finding]
-        list_problem += [f"{path}:{line}: {message}" for line, message in find_property_ctor_problems(list_constant, classes)]
-    return list_problem
+    classes_map = expand_facts(facts.summary)
+    problem_list: list[str] = []
+    for path, findings in pending_map.items():
+        classes = classes_map.get(path[:-len(".cpp")] + ".h", {})
+        constants = [(line, *key.split("|", 2)) for line, key, _, _ in findings]
+        problem_list += [f"{path}:{line}: {message}" for line, message in find_property_ctor_problems(constants, classes)]
+    return problem_list
 
 
 FORWARD_PENDING = "_forwardDeclarationPending"   # 헤더의 `#include "…"` 자리. 판정은 `evaluate` 가 include 그래프와 색인으로
@@ -536,10 +536,10 @@ def _find_header_includes(text: str, relative: str) -> list[Finding]:
     """Source 헤더(`.h`)의 따옴표 include 자리와 낱말 쓰임. 규칙 28 은 `evaluate` 가 판정한다(include 한 파일이 주는 이름이 필요하다)."""
     if not (relative.startswith(SOURCE_ROOT) and relative.endswith(".h")):
         return []
-    list_finding = [(get_line_of(text, match.start()), match.group(1), FORWARD_PENDING, "") for match in QUOTED_INCLUDE_LINE.finditer(text)]
-    if list_finding:
-        list_finding.append((0, json.dumps(cpp_types.collect_header_uses(text)), FORWARD_USES, ""))
-    return list_finding
+    findings = [(get_line_of(text, match.start()), match.group(1), FORWARD_PENDING, "") for match in QUOTED_INCLUDE_LINE.finditer(text)]
+    if findings:
+        findings.append((0, json.dumps(cpp_types.collect_header_uses(text)), FORWARD_USES, ""))
+    return findings
 
 
 def _contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
@@ -552,42 +552,42 @@ def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, l
     규칙 28: 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 선언에만 쓰면 앞 선언으로 바꾼다. 판정은 `lint/rules/cpp_types.py` 다.
     include 한 헤더와 그 닫힘이 주는 이름은 `repo_index` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다). @p read_edges 는 Source 의 include 그래프다(`CppStyleRule._read_edges`).
     """
-    map_line: dict[tuple[str, str], int] = {}
-    map_uses: dict[str, dict] = {}
+    line_map: dict[tuple[str, str], int] = {}
+    uses_map: dict[str, dict] = {}
     edges: dict[str, list[str]] | None = None
-    for path, list_finding in found.items():
+    for path, findings in found.items():
         header = path[len(SOURCE_ROOT):]
-        list_include = [finding for finding in list_finding if finding[2] == FORWARD_PENDING]
-        if not list_include:
+        include_list = [finding for finding in findings if finding[2] == FORWARD_PENDING]
+        if not include_list:
             continue
         edges = edges if edges is not None else read_edges()
-        map_uses[header] = next(json.loads(finding[1]) for finding in list_finding if finding[2] == FORWARD_USES)
+        uses_map[header] = next(json.loads(finding[1]) for finding in findings if finding[2] == FORWARD_USES)
         folder = header.rpartition("/")[0]
-        for line, spec, _, _ in list_include:
+        for line, spec, _, _ in include_list:
             include = spec if spec in edges else f"{folder}/{spec}"
             if include.endswith(".h") and include != header and include in edges.get(header, ()):
-                map_line.setdefault((header, include), line)
-    if edges is None or not map_line:
+                line_map.setdefault((header, include), line)
+    if edges is None or not line_map:
         return []
     facts = open_facts(root, "cpp-style-forward-declarations", [__file__, cpp_types.__file__],
                        [SOURCE_ROOT + path for path in edges if not path.endswith(".cpp")],
                        lambda _, text: cpp_types.collect_provided_names(text), errors="replace", contribute=_contribute_provided_names)
-    map_token = {token.partition("\t")[0][len(SOURCE_ROOT):]: token.partition("\t")[2] for token in facts.summary}
-    map_provided: dict[str, dict | None] = {}
+    token_map = {token.partition("\t")[0][len(SOURCE_ROOT):]: token.partition("\t")[2] for token in facts.summary}
+    provided_map: dict[str, dict | None] = {}
 
     def provided_of(path: str) -> dict | None:
-        if path not in map_provided:
-            map_provided[path] = json.loads(map_token[path]) if path in map_token else None
-        return map_provided[path]
+        if path not in provided_map:
+            provided_map[path] = json.loads(token_map[path]) if path in token_map else None
+        return provided_map[path]
 
-    list_problem: list[str] = []
-    for (header, include), used in sorted(cpp_types.find_candidates(edges, map_line, map_uses, provided_of).items()):
+    problem_list: list[str] = []
+    for (header, include), used in sorted(cpp_types.find_candidates(edges, line_map, uses_map, provided_of).items()):
         if table.allows(FORWARD_SECTION, f"{SOURCE_ROOT}{header}|{include}"):
             continue
         names = " · ".join(f"`{name}`" for name in used)
-        list_problem.append(f"{SOURCE_ROOT}{header}:{map_line[(header, include)]}: `{include}` 의 {names} 를 포인터 · 참조 · 선언에만 쓴다. 앞 선언(`class X;`)으로 바꾸고"
+        problem_list.append(f"{SOURCE_ROOT}{header}:{line_map[(header, include)]}: `{include}` 의 {names} 를 포인터 · 참조 · 선언에만 쓴다. 앞 선언(`class X;`)으로 바꾸고"
                             f" include 는 .cpp 로 옮긴다(CppStyle.md Includes and layers). 완전한 형식이 필요하면 {HINT.format(FORWARD_SECTION)} 적는다")
-    return list_problem
+    return problem_list
 
 
 def _find_anonymous_namespace_problems(code: str) -> list[tuple[int, str]]:
@@ -697,16 +697,16 @@ def _get_duration_float_type(match: re.Match[str]) -> str | None:
 
 def _find_duration_float_problems(code: str, relative: str, allowed_names: re.Pattern[str]) -> list[Finding]:
     """시간 길이 이름의 실수 칸 · 상수 · 인자 · 반환형을 짚는다(규칙 16). 누적 · 남은 시간 · 시간 위치 낱말(@p allowed_names)은 뺀다."""
-    list_finding: list[Finding] = []
+    findings: list[Finding] = []
     if "float" not in code and "double" not in code:
-        return list_finding   # 실수 형 글자가 없으면 맞을 수 없다. 머리 갈래가 자리마다 도는 정규식을 파일마다 돌리지 않는다(--all 에서 파일당 약 1.5 ms)
+        return findings   # 실수 형 글자가 없으면 맞을 수 없다. 머리 갈래가 자리마다 도는 정규식을 파일마다 돌리지 않는다(--all 에서 파일당 약 1.5 ms)
     for match in DURATION_FLOAT.finditer(code):
         category = _get_duration_float_type(match)
         if category is None or allowed_names.search(match.group("name")):
             continue
-        list_finding.append((get_line_of(code, match.start("name")), f"`{match.group('name')}` 는 시간 길이다. 실수 {category} 대신 `Duration` 으로 둔다"
+        findings.append((get_line_of(code, match.start("name")), f"`{match.group('name')}` 는 시간 길이다. 실수 {category} 대신 `Duration` 으로 둔다"
                                                                      f"(deltaTime 누적과 견줄 때만 `toSecondsFloat32()`, CppStyle.md Constants)", "", ""))
-    return list_finding
+    return findings
 
 
 def _find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
@@ -727,10 +727,10 @@ def _find_online_protocol_table_problems(code: str, relative: str) -> list[tuple
     normalized = relative.replace("\\", "/")
     if normalized.startswith(ONLINE_KIT_ROOT) is False or normalized.startswith(ONLINE_CORE_FOLDER) or is_test_path(normalized):
         return []
-    list_problem: list[tuple[int, str]] = []
+    problem_list: list[tuple[int, str]] = []
     for match in ONLINE_INTERFACE_PATTERN.finditer(code):
-        list_problem.append((get_line_of(code, match.start()), f"온라인 키트는 {match.group(1)} 를 직접 잇지 않고 OnlineProtocolService · OnlineProtocolClient 로 선다(예외 없음)"))
-    return list_problem
+        problem_list.append((get_line_of(code, match.start()), f"온라인 키트는 {match.group(1)} 를 직접 잇지 않고 OnlineProtocolService · OnlineProtocolClient 로 선다(예외 없음)"))
+    return problem_list
 
 
 NET_MESSAGE_FOLDERS = ("Source/Game/Framework/Kits/Feature/Network/", "Source/Engine/Network/Session/", "Source/Game/Samples/")
@@ -746,11 +746,11 @@ def _find_net_message_table_problems(code: str, relative: str) -> list[tuple[int
     normalized = relative.replace("\\", "/")
     if normalized.startswith(NET_MESSAGE_FOLDERS) is False or is_test_path(normalized):
         return []
-    list_problem: list[tuple[int, str]] = []
+    problem_list: list[tuple[int, str]] = []
     for pattern, message in MANUAL_NET_MESSAGE_PATTERNS:
         for match in pattern.finditer(code):
-            list_problem.append((get_line_of(code, match.start()), message))
-    return list_problem
+            problem_list.append((get_line_of(code, match.start()), message))
+    return problem_list
 
 
 DELEGATE_FOLDER = "Source/Core/Delegate/"   # 맨 API 의 정의 · 구현 · 그 테스트
@@ -763,9 +763,9 @@ DELEGATE_ALIAS = re.compile(r"SW_DECLARE_DELEGATE[ \t]*\([ \t]*[^,\n]+,[ \t]*(\w
 
 def collect_delegate_names(output: str) -> frozenset[str]:
     """별칭 선언들(줄마다 하나)에서 `Delegate` 를 가리키는 이름 — 별칭의 별칭까지 닫는다."""
-    list_alias = [match.groups() for match in DELEGATE_ALIAS.finditer(output)]
-    names = {"Delegate", *(declared for declared, _, _ in list_alias if declared)}
-    while added := {alias for _, alias, target in list_alias if target in names and alias not in names}:
+    aliases = [match.groups() for match in DELEGATE_ALIAS.finditer(output)]
+    names = {"Delegate", *(declared for declared, _, _ in aliases if declared)}
+    while added := {alias for _, alias, target in aliases if target in names and alias not in names}:
         names |= added
     return frozenset(names)
 
@@ -801,13 +801,13 @@ def _find_split_namespace_problems(text: str, code: str, path: str) -> list[Find
     """규칙 32: 같은 이름의 `namespace sw…` 블록을 또 연 줄. 블록이 하나면(대부분) 틈을 찾지 않는다."""
     if len(NAMESPACE_OPEN.findall(code)) < 2:
         return []
-    list_gap = find_gap_list(text)
-    if list_gap is None:
+    gaps = find_gap_list(text)
+    if gaps is None:
         return [(1, "`#if` 갈래마다 중괄호 짝이 달라 `namespace` 블록을 셀 수 없다 — 갈래를 블록 안에서 짝이 맞게 나눈다", SPLIT_NAMESPACE, f"{path}|brace")]
     return [(get_line_of(text, gap.second.start),
              f"`namespace {gap.second.name}` 블록을 또 열었다 — " + (f"순서를 바꿔 앞 블록에 합친다(사이에 있는 것: {gap.reason})" if gap.reason
                                                           else "앞 블록에 합친다(`py -3 -m Scripts merge-namespaces <파일>`)"), SPLIT_NAMESPACE, f"{path}|{gap.second.name}")
-            for gap in list_gap]
+            for gap in gaps]
 
 
 class CppStyleRule(LintRule):
@@ -833,56 +833,56 @@ class CppStyleRule(LintRule):
 
     def inspect(self, file: SourceFile) -> list[Finding]:
         code = file.code
-        list_plain: list[tuple[int, str]] = []
-        list_finding: list[Finding] = []
+        plains: list[tuple[int, str]] = []
+        findings: list[Finding] = []
         for info in collect_classes(code):
-            list_finding += find_multiple_base_problems(info, file.path)
-            list_finding += find_pass_key_base_problems(info, file.path)
-            list_plain += find_pure_interface_export_problems(info)
-            list_plain += find_declaration_order_problems(info)
-            list_plain += find_bool_flag_problems(info, file.lines)
-            list_plain += find_bit_field_run_problems(info, file.lines, file.path)
+            findings += find_multiple_base_problems(info, file.path)
+            findings += find_pass_key_base_problems(info, file.path)
+            plains += find_pure_interface_export_problems(info)
+            plains += find_declaration_order_problems(info)
+            plains += find_bool_flag_problems(info, file.lines)
+            plains += find_bit_field_run_problems(info, file.lines, file.path)
         if file.path.endswith(".cpp"):
-            list_plain += _find_anonymous_namespace_problems(code)
-            list_finding += find_state_mutator_problems(code, file.path, self.state_mutator_minimum)
-        list_finding += find_static_owner_problems(code, file.path)
-        list_finding += find_std_member_problems(code, file.path)
-        list_finding += find_free_function_problems(code, file.path)
-        list_plain += _find_include_inside_brace_problems(file.text, code)
-        list_plain += _find_file_tag_problems(file.text, file.path)
-        list_plain += _find_shared_test_temp_problems(code, file.path)
-        list_plain += _find_unchecked_property_chain_problems(code)
-        list_plain += _find_manual_depletion_problems(code, file.path)
-        list_plain += _find_inline_browser_js_problems(code)
-        list_plain += _find_online_protocol_table_problems(code, file.path)
-        list_plain += _find_net_message_table_problems(code, file.path)
-        list_finding += [(line, name, DELEGATE_PENDING, "") for line, name in _find_delegate_create_candidates(code, file.path)]
-        list_plain += _find_visible_type_auto_problems(code)
-        list_plain += _find_not_operator_problems(code)
+            plains += _find_anonymous_namespace_problems(code)
+            findings += find_state_mutator_problems(code, file.path, self.state_mutator_minimum)
+        findings += find_static_owner_problems(code, file.path)
+        findings += find_std_member_problems(code, file.path)
+        findings += find_free_function_problems(code, file.path)
+        plains += _find_include_inside_brace_problems(file.text, code)
+        plains += _find_file_tag_problems(file.text, file.path)
+        plains += _find_shared_test_temp_problems(code, file.path)
+        plains += _find_unchecked_property_chain_problems(code)
+        plains += _find_manual_depletion_problems(code, file.path)
+        plains += _find_inline_browser_js_problems(code)
+        plains += _find_online_protocol_table_problems(code, file.path)
+        plains += _find_net_message_table_problems(code, file.path)
+        findings += [(line, name, DELEGATE_PENDING, "") for line, name in _find_delegate_create_candidates(code, file.path)]
+        plains += _find_visible_type_auto_problems(code)
+        plains += _find_not_operator_problems(code)
         if "PROPERTY" in file.text or file.path.endswith(".cpp"):
-            list_local, list_pending = inspect_property_ctor_constants(file.path, code, file.text)
-            list_plain += list_local
-            list_finding += list_pending
-        list_finding += _find_duration_float_problems(code, file.path, self.duration_float_names)
-        list_plain += find_loop_brace_problems(code)
-        list_plain += find_range_check_problems(code)
-        list_plain += _find_long_condition_problems(code)
-        list_plain += find_if_init_problems(code)
-        list_plain += find_if_brace_problems(code, file.text)
-        list_plain += find_case_brace_problems(code)
-        list_finding += find_facility_ban_problems(code, file.path)
-        list_finding += _find_header_includes(file.text, file.path)
-        list_finding += _find_split_namespace_problems(file.text, code, file.path)
-        return list_finding + [(line, message, "", "") for line, message in list_plain]
+            local_list, pending_list = inspect_property_ctor_constants(file.path, code, file.text)
+            plains += local_list
+            findings += pending_list
+        findings += _find_duration_float_problems(code, file.path, self.duration_float_names)
+        plains += find_loop_brace_problems(code)
+        plains += find_range_check_problems(code)
+        plains += _find_long_condition_problems(code)
+        plains += find_if_init_problems(code)
+        plains += find_if_brace_problems(code, file.text)
+        plains += find_case_brace_problems(code)
+        findings += find_facility_ban_problems(code, file.path)
+        findings += _find_header_includes(file.text, file.path)
+        findings += _find_split_namespace_problems(file.text, code, file.path)
+        return findings + [(line, message, "", "") for line, message in plains]
 
     def _load_delegate_names(self, scope: LintScope) -> frozenset[str]:
         """
         `Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`). 별칭 선언은 색인 요약에 두고, 선언이 생기거나 없어진 커밋만 이름을 다시 닫는다.
         커밋마다 `git grep` 으로 Source 전체를 훑던 때는 맨 create 자리가 있는 커밋마다 150 ~ 190 ms 였다(2026-12-28, Source 6,921 파일).
         """
-        list_source = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(DELEGATE_ALIAS_SUFFIXES)]
-        facts = open_facts(self.root, "cpp-style-delegate-aliases", [__file__], list_source, extract_delegate_aliases, errors="replace",
-                           contribute=lambda _, list_alias: list_alias)
+        source_list = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(DELEGATE_ALIAS_SUFFIXES)]
+        facts = open_facts(self.root, "cpp-style-delegate-aliases", [__file__], source_list, extract_delegate_aliases, errors="replace",
+                           contribute=lambda _, aliases: aliases)
         return frozenset(self.remember(scope, "delegate-names", (facts.digest,), lambda: sorted(collect_delegate_names("\n".join(facts.summary)))))
 
     def _read_edges(self, scope: LintScope) -> dict[str, list[str]]:
@@ -895,24 +895,24 @@ class CppStyleRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION)
-        has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
+        has_delegate_create = any(section == DELEGATE_PENDING for findings in found.values() for _, _, section, _ in findings)
         delegate_names = self._load_delegate_names(scope) if has_delegate_create else frozenset()
 
-        def list_file_problems(list_finding: list[Finding]) -> list[tuple[int, str]]:
+        def list_file_problems(findings: list[Finding]) -> list[tuple[int, str]]:
             """파일 하나의 inspect 자리 가운데 이 파일만으로 난 위반(줄 순). 짝 헤더 · include 그래프가 필요한 자리는 아래에서 따로 낸다."""
-            set_problem: set[tuple[int, str]] = set()
-            for line, message, section, key in list_finding:
+            problem_set: set[tuple[int, str]] = set()
+            for line, message, section, key in findings:
                 if section == DELEGATE_PENDING:
                     if message in delegate_names:
-                        set_problem.add((line, DELEGATE_CREATE_MESSAGE))
+                        problem_set.add((line, DELEGATE_CREATE_MESSAGE))
                 elif section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and table.allows(section, key)):
-                    set_problem.add((line, message))
-            return sorted(set_problem)
+                    problem_set.add((line, message))
+            return sorted(problem_set)
 
-        list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in list_file_problems(list_finding)]
-        list_problem += find_pending_property_ctor_problems(self.root, found)
-        list_problem += _find_pending_forward_declaration_problems(self.root, found, table, lambda: self._read_edges(scope))
-        return list_problem + table.list_problems(scope.whole_repo)
+        problem_list = [f"{path}:{line}: {message}" for path, findings in found.items() for line, message in list_file_problems(findings)]
+        problem_list += find_pending_property_ctor_problems(self.root, found)
+        problem_list += _find_pending_forward_declaration_problems(self.root, found, table, lambda: self._read_edges(scope))
+        return problem_list + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
         container = "class vector\n{\npublic:\n    void push_back( int32 v );\n    void resizeFast( int32 n );\n    int32& operator[]( int32 i );\nprivate:\n    void grow();\n};\n"
@@ -940,19 +940,19 @@ class CppStyleRule(LintRule):
         assert _find_file_tag_problems("# @file Source/X/A.h", "Source/X/A.h") == []   # 끝이 맞는 경로
         assert _find_file_tag_problems("/**\n * @file Old.h\n */", "Source/X/A.h")[0][0] == 2   # 양성: 옮기기 전 이름
         assert _find_file_tag_problems("/**\n * @file BA.h\n */", "Source/X/A.h") != []   # 양성: 끝 글자만 같은 이름
-        helper =("struct CapState\n{\n    vector<int32> _groupList;\n    int32 _count = 0;\n};\n"
-                  "struct FooInternal\n{\n    static void group( CapState& inoutState ) { inoutState._groupList.push_back( 1 ); }\n"
+        helper =("struct CapState\n{\n    vector<int32> _groups;\n    int32 _count = 0;\n};\n"
+                  "struct FooInternal\n{\n    static void group( CapState& inoutState ) { inoutState._groups.push_back( 1 ); }\n"
                   "    static void count( CapState* pState ) { pState->_count += 1; }\n"
                   "    static int32 read( const CapState& state ) { return state._count; }\n};\n")
         assert len(find_state_mutator_problems(helper, "Source/Engine/Foo.cpp", 2)) == 1, "two Internal statics mutating a .cpp state's public fields are flagged"
         assert find_state_mutator_problems(helper, "Source/Engine/Foo.h", 2) == [], "headers are rule 4's job"
         assert find_state_mutator_problems(helper, "Source/Engine/Foo.cpp", 3) == [], "the threshold is data"
-        readers = helper.replace("CapState& inoutState ) { inoutState._groupList.push_back( 1 ); }", "const CapState& state ) { use( state._groupList ); }")
+        readers = helper.replace("CapState& inoutState ) { inoutState._groups.push_back( 1 ); }", "const CapState& state ) { use( state._groups ); }")
         assert find_state_mutator_problems(readers, "Source/Engine/Foo.cpp", 2) == [], "const readers are not counted"
         factory = helper.replace("CapState& inoutState ) { inoutState.", "CapState& outState ) { outState.")
         assert find_state_mutator_problems(factory, "Source/Engine/Foo.cpp", 2) == [], "an outX fill (parser · factory record) is not counted"
-        owned = ("class CapState\n{\npublic:\n    void group();\nprivate:\n    vector<int32> _groupList;\n};\n"
-                 "struct FooInternal\n{\n    static void a( CapState& s ) { s._groupList.clear(); }\n    static void b( CapState& s ) { s._groupList.clear(); }\n};\n")
+        owned = ("class CapState\n{\npublic:\n    void group();\nprivate:\n    vector<int32> _groups;\n};\n"
+                 "struct FooInternal\n{\n    static void a( CapState& s ) { s._groups.clear(); }\n    static void b( CapState& s ) { s._groups.clear(); }\n};\n")
         assert find_state_mutator_problems(owned, "Source/Engine/Foo.cpp", 2) == [], "private fields are not counted"
         def pass_key_problems(source: str) -> list[Finding]:
             return [finding for info in collect_classes(strip_code(source)) for finding in find_pass_key_base_problems(info, "Source/Engine/Foo.h")]
@@ -978,7 +978,7 @@ class CppStyleRule(LintRule):
         wrapped = "void f()\n{\n    auto d = SW_DELEGATE_METHOD( DoneDelegate, &Foo::bar, this );\n    auto m = Mesh::create( desc );\n}\n"
         assert _find_bare_delegate_create_problems(strip_code(wrapped), "Source/Engine/Foo.cpp", names) == [], "the macro form and a non-delegate factory pass"
         flagged = ("void f()\n{\n    auto pSelf = this;\n    const auto* pBytes = reinterpret_cast<const uint8*>( p );\n    auto pOwned = sw::make_unique<Foo>();\n"
-                   "    auto pShared = make_shared<Foo>( 1 );\n    static constexpr auto kName = \"gv_\";\n    const auto count = 4u;\n    auto* pRaw = new Foo();\n}\n")
+                   "    auto pShared = make_shared<Foo>( 1 );\n    static constexpr auto kName = \"g_\";\n    const auto count = 4u;\n    auto* pRaw = new Foo();\n}\n")
         assert [line for line, _ in _find_visible_type_auto_problems(strip_code(flagged))] == [3, 4, 5, 6, 7, 8, 9], "this · cast · make_unique/make_shared · literal · new are flagged"
         kept = ("void f()\n{\n    const auto it = std::find( list.begin(), list.end(), v );\n    for ( auto it = list.begin(); it != list.end(); ++it ) {}\n"
                 "    const auto [key, value] = pair;\n    auto onDone = [this]() { return 1; };\n    decltype( auto ) ref = get();\n    const auto offset = static_cast<int32>( a ) - b == 0 ? 1 : 2;\n"

@@ -181,7 +181,7 @@ namespace sw::editor
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
             {
-                return HeightfieldImporter::computeSourceHash( sourcePath, outInput._fileList );
+                return HeightfieldImporter::computeSourceHash( sourcePath, outInput._files );
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view /*assetPath*/ ) const override
             {

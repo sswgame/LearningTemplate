@@ -178,12 +178,12 @@ def _pack_rgb9e5(red: int, green: int, blue: int, exponent: int) -> int:
     return red | (green << 9) | (blue << 18) | (exponent << 27)
 
 
-def _make_dds(size: int, list_packed: list[int], dxgi_format: int = 67, dimension: int = 4) -> bytes:
+def _make_dds(size: int, packed_list: list[int], dxgi_format: int = 67, dimension: int = 4) -> bytes:
     header = bytearray(124)
     struct.pack_into("<7I", header, 0, 124, 0, size, size, 0, size, 1)   # 크기 · 플래그 · 높이 · 너비 · 피치 · 깊이 · 밉
     header[80:84] = b"DX10"   # DDS_PIXELFORMAT.dwFourCC(머리 안 72 + 8)
     dx10 = struct.pack("<5I", dxgi_format, dimension, 0, 1, 0)
-    return b"DDS " + bytes(header) + dx10 + struct.pack(f"<{len(list_packed)}I", *list_packed)
+    return b"DDS " + bytes(header) + dx10 + struct.pack(f"<{len(packed_list)}I", *packed_list)
 
 
 # 가수 256 · 지수 15 는 256 × 2^(15 - 24) = 0.5, 가수 511 · 지수 16 은 511/256 ≈ 2 다(자르면 1).
@@ -194,22 +194,22 @@ EXPONENT_HALF = 15
 class BakeToneLutTest(unittest.TestCase):
     def test_volume_maps_to_strip_order(self) -> None:
         # x(빨강) → y(초록) → z(파랑) 차례. 텍셀 (r=1, g=0, b=1) 만 빨강 0.5 이고 나머지는 0 이다.
-        list_packed = [0] * 8
-        list_packed[(1 * 2 + 0) * 2 + 1] = _pack_rgb9e5(HALF, 0, 0, EXPONENT_HALF)
-        size, list_texel = read_rgb9e5_volume(_make_dds(2, list_packed))
+        packed_list = [0] * 8
+        packed_list[(1 * 2 + 0) * 2 + 1] = _pack_rgb9e5(HALF, 0, 0, EXPONENT_HALF)
+        size, texel_list = read_rgb9e5_volume(_make_dds(2, packed_list))
         self.assertEqual(size, 2)
-        self.assertEqual(list_texel[5], (0.5, 0.0, 0.0))
-        list_row = convert_volume_strip(size, list_texel)
-        self.assertEqual(len(list_row), 2)
-        self.assertEqual(len(list_row[0]), 4 * 3)
+        self.assertEqual(texel_list[5], (0.5, 0.0, 0.0))
+        row_list = convert_volume_strip(size, texel_list)
+        self.assertEqual(len(row_list), 2)
+        self.assertEqual(len(row_list[0]), 4 * 3)
         # 띠 가로 번호 = 파랑 1 × 2 + 빨강 1 = 3, 세로 = 초록 0. 0.5 의 sRGB 부호화는 0.7354 → 188.
-        self.assertEqual(bytes(list_row[0][9:12]), bytes((188, 0, 0)))
-        self.assertEqual(sum(list_row[0][:9]) + sum(list_row[1]), 0)
+        self.assertEqual(bytes(row_list[0][9:12]), bytes((188, 0, 0)))
+        self.assertEqual(sum(row_list[0][:9]) + sum(row_list[1]), 0)
 
     def test_values_above_one_are_clamped(self) -> None:
-        list_packed = [_pack_rgb9e5(511, 511, 511, 16)] * 8
-        _, list_texel = read_rgb9e5_volume(_make_dds(2, list_packed))
-        self.assertEqual(set(convert_volume_strip(2, list_texel)[1]), {255})
+        packed_list = [_pack_rgb9e5(511, 511, 511, 16)] * 8
+        _, texel_list = read_rgb9e5_volume(_make_dds(2, packed_list))
+        self.assertEqual(set(convert_volume_strip(2, texel_list)[1]), {255})
 
     def test_rejects_wrong_dds(self) -> None:
         with self.assertRaises(ValueError):
@@ -238,9 +238,9 @@ class BakeToneLutTest(unittest.TestCase):
             make_tone_lut_meta("lut_tone_x.png", "<NotMeta/>")
 
     def test_curve_strip_shape(self) -> None:
-        list_row = bake_strip("aces", 4)
-        self.assertEqual(len(list_row), 4)
-        self.assertTrue(all(len(row) == 16 * 3 for row in list_row))
+        row_list = bake_strip("aces", 4)
+        self.assertEqual(len(row_list), 4)
+        self.assertTrue(all(len(row) == 16 * 3 for row in row_list))
 
 
 # ------------------------------------------------------------------------------
@@ -249,15 +249,15 @@ class BakeToneLutTest(unittest.TestCase):
 # ------------------------------------------------------------------------------
 class SkyPrefabTest(unittest.TestCase):
     def test_rebuilt_prefabs_match_the_committed_bytes(self) -> None:
-        list_prefab = sorted(sky._OUTPUT.glob("*.prefab.xml"))
-        self.assertTrue(list_prefab)
-        for prefab in list_prefab:
+        prefabs = sorted(sky._OUTPUT.glob("*.prefab.xml"))
+        self.assertTrue(prefabs)
+        for prefab in prefabs:
             with self.subTest(prefab=prefab.name):
                 name = prefab.name[:-len(".prefab.xml")]
                 committed = prefab.read_bytes().decode("utf-8")
-                list_coefficient = [float(value) for value in re.findall(r"<item>([-0-9.]+)</item>", committed)]
-                self.assertEqual(len(list_coefficient), 27)
-                text = sky.make_prefab_text(name, list_coefficient, sky.read_texture_guid(sky._SOURCE / f"{name}.hdr.meta"),
+                coefficients = [float(value) for value in re.findall(r"<item>([-0-9.]+)</item>", committed)]
+                self.assertEqual(len(coefficients), 27)
+                text = sky.make_prefab_text(name, coefficients, sky.read_texture_guid(sky._SOURCE / f"{name}.hdr.meta"),
                                             sky.ensure_radiance_map_guid(sky._OUTPUT / f"{name}.radiancemap"), sky.read_local_id(prefab))
                 self.assertEqual(text, committed)
 

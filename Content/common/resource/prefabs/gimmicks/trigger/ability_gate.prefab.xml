@@ -33,9 +33,9 @@
 			                      _bStaysOpen="true"
 			                      _bPlanar="true">
 				<_requiredTags>
-					<_tagList>
+					<_tags>
 						<item>Ability.Bomb</item>
-					</_tagList>
+					</_tags>
 				</_requiredTags>
 			</TagGateComponent>
 		</_components>

@@ -133,20 +133,20 @@ namespace sw
 #undef SW_REGISTER_ARGUMENT
 
         // 층이 선언한 인자는 정적 초기화 순서로 올라오므로 철자순으로 찍는다.
-        vector<const ArgumentRecord*> optionList;
+        vector<const ArgumentRecord*> options;
         for ( const ArgumentRecord& argument : _arguments )
         {
             if ( argument._pSpelling != nullptr )
-                optionList.push_back( &argument );
+                options.push_back( &argument );
         }
-        VectorUtil::sort( optionList, []( const ArgumentRecord* pLeft, const ArgumentRecord* pRight )
+        VectorUtil::sort( options, []( const ArgumentRecord* pLeft, const ArgumentRecord* pRight )
         { return string_view{ pLeft->_pSpelling } < string_view{ pRight->_pSpelling }; } );
-        for ( const ArgumentRecord* pOption : optionList )
+        for ( const ArgumentRecord* pOption : options )
         {
             appendUsageLine( text, { string_view{ pOption->_pSpelling } }, *pOption );
         }
 
-        text += "  -gv_<name>=<value>  (global variable)\n";
+        text += "  -g_<name>=<value>  (global variable)\n";
         return text;
     }
 
@@ -347,7 +347,7 @@ namespace sw
             // (collectPendingGlobalNames).
             if ( StringUtil::startsWith( cleanKey, kGlobalVariablePrefix ) )
             {
-                // 값 없이 적은 `-gv_flag` 는 플래그다. setValue 와 같은 뜻으로 "true" 를 남긴다.
+                // 값 없이 적은 `-g_flag` 는 플래그다. setValue 와 같은 뜻으로 "true" 를 남긴다.
                 _pendingGlobalMap[string{ cleanKey }] = bHasValue ? string{ valueString } : string{ "true" };
                 return false;
             }
@@ -370,7 +370,7 @@ namespace sw
         }
 
         // 필수 값이 빠졌는지 검사한다. 값 없이 적어도 되는 것은 bool 뿐이다. `-dx12` 는 "true" 라는 뜻이지만 `-W` 나
-        // `-gv_stressTestMeshes` 에는 그런 뜻이 없다. 판단은 타입이 한다(`isFlagArgument`) — 받아 주면 값을 빠뜨린 `-gv_stressTestMeshes` 가
+        // `-g_stressTestMeshes` 에는 그런 뜻이 없다. 판단은 타입이 한다(`isFlagArgument`) — 받아 주면 값을 빠뜨린 `-g_stressTestMeshes` 가
         // int32 항목에 bool 을 밀어 넣고 경고 한 줄 없이 아무 일도 하지 않는다(readValue 의 get_if 가 nullptr).
         if ( bHasValue == false && argument.isFlagArgument() == false )
         {

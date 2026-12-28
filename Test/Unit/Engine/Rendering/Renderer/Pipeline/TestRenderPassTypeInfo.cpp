@@ -183,7 +183,7 @@ namespace
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View"/>)", "RenderPassTypeTable.RuleBroken" },
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BypassesToSource | OmittedWhenOff"/>)", "RenderPassTypeTable.RuleBroken" },
         // 새 칸의 규칙 — 규칙은 뷰 패스만 받는다, 이름으로 읽는 풀스크린은 역할 계약이 없다, 깊이 프리패스 뒤의 슬롯은 종류마다 하나다
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal"><_ruleList><item>DepthAttachment</item></_ruleList></RenderPassTypeInfo>)",
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal"><_rules><item>DepthAttachment</item></_rules></RenderPassTypeInfo>)",
           "RenderPassTypeTable.RuleBroken" },
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BindsInputsByName | HasInputContract"/>)", "RenderPassTypeTable.RuleBroken" },
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="A" _scope="Internal" _targetSourceType="Invalid"/><RenderPassTypeInfo _name="B" _scope="Internal" _targetSourceType="Invalid"/>)",
@@ -312,7 +312,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, TypeAddedInDataNeedsNoCode )
         R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/>
            <RenderPassTypeInfo _name="Sepia" _scope="View" _defaultShader="_shaderTonemap" _flags="HasInputContract | GenericFullscreen | BypassesToSource | PostChain">
                <_requiredInputs><item>SourceColor</item></_requiredInputs>
-               <_ruleList><item>DepthAttachment</item></_ruleList>
+               <_rules><item>DepthAttachment</item></_rules>
            </RenderPassTypeInfo>)",
         table ) );
     const RenderPassTypeInfo* const pAdded = table.tryGet( "Sepia" );
@@ -444,7 +444,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PipelinePassDefinesAreReadBySomeShader )
     {
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
-        for ( const vector<RenderGraphPassDesc>* pPasses : { &asset.getDesc()._passList, &asset.getDesc()._framePasses } )
+        for ( const vector<RenderGraphPassDesc>* pPasses : { &asset.getDesc()._passes, &asset.getDesc()._framePasses } )
         {
             for ( const RenderGraphPassDesc& pass : *pPasses )
             {

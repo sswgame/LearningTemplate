@@ -31,7 +31,7 @@ class IndexEntry {
         this._onDidUpdate = onDidUpdate;
         this._watcher = null;
         this._timer = null;
-        this._uniqueChangedPath = new Set();
+        this._changedPathSet = new Set();
         this._bDisposed = false;
         /** @brief 색인 작업의 사슬입니다. 기다리면 색인을 주고, 첫 읽기가 실패했으면 던집니다. */
         this.ready = this._load();
@@ -57,7 +57,7 @@ class IndexEntry {
         // 폴더를 지우거나 옮기면 폴더 하나만 알리기도 해 `*.meta` 만 보지 않는다.
         this._watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(this.folder, `${index.layout.contentFolder}/**`));
         const enqueue = (uri) => {
-            this._uniqueChangedPath.add(path.relative(index.root, uri.fsPath).split(path.sep).join('/'));
+            this._changedPathSet.add(path.relative(index.root, uri.fsPath).split(path.sep).join('/'));
             if (this._timer === null)   // 이벤트마다 미루면 긴 임포트가 끝날 때까지 갱신되지 않는다
                 this._timer = setTimeout(() => this._flush(index), kUpdateDelayMs);
         };
@@ -71,10 +71,10 @@ class IndexEntry {
 
     _flush(index) {
         this._timer = null;
-        const listPath = Array.from(this._uniqueChangedPath);
-        this._uniqueChangedPath.clear();
+        const paths = Array.from(this._changedPathSet);
+        this._changedPathSet.clear();
         this.ready = this.ready.then(async () => {
-            await index.update(listPath);
+            await index.update(paths);
             return index;
         });
         this.ready.then(() => this._onDidUpdate(this), (error) => this._onDidUpdate(this, error));
@@ -84,7 +84,7 @@ class IndexEntry {
 class AssetGuidController {
     constructor() {
         /** @brief 작업 폴더 URI → `IndexEntry` 입니다. */
-        this._mapEntry = new Map();
+        this._entryMap = new Map();
         this._output = vscode.window.createOutputChannel('Asset GUID');
         this._decorationType = vscode.window.createTextEditorDecorationType({ after: { margin: '0 0 0 2em' } });
         // 표가 바뀌면 색인을 버리고 다시 만든다(없거나 틀려서 실패한 색인도 이 길로 되살아난다).
@@ -94,9 +94,9 @@ class AssetGuidController {
     }
 
     dispose() {
-        for (const entry of this._mapEntry.values())
+        for (const entry of this._entryMap.values())
             entry.dispose();
-        this._mapEntry.clear();
+        this._entryMap.clear();
         this._tableWatcher.dispose();
         this._decorationType.dispose();
         this._output.dispose();
@@ -107,14 +107,14 @@ class AssetGuidController {
         if (folder === undefined || folder.uri.scheme !== 'file')
             return null;
         const key = folder.uri.toString();
-        if (!this._mapEntry.has(key)) {
+        if (!this._entryMap.has(key)) {
             if (!fs.existsSync(path.join(folder.uri.fsPath, kLayoutTablePath)))
                 return null;
             const entry = new IndexEntry(folder, (updated, error) => this._handleUpdate(updated, error));
-            this._mapEntry.set(key, entry);
+            this._entryMap.set(key, entry);
             entry.ready.then(() => this._handleUpdate(entry), (error) => this._handleUpdate(entry, error));
         }
-        return this._mapEntry.get(key);
+        return this._entryMap.get(key);
     }
 
     /** @brief 커서 자리의 참조와 그것이 가리키는 에셋들입니다. 참조가 없거나 색인할 저장소가 아니면 null 입니다. */
@@ -124,21 +124,21 @@ class AssetGuidController {
         if (entry === null)
             return null;
         const index = await entry.ready;
-        const listTarget = await Promise.all(index.find(reference.guid).map(async (target) => {
+        const targets = await Promise.all(index.find(reference.guid).map(async (target) => {
             const uri = makeTargetUri(index, target);
             return { ...target, uri, bOnDisk: await isOnDisk(uri) };
         }));
-        return { guid: reference.guid, range: new vscode.Range(position.line, reference.start, position.line, reference.end), listTarget };
+        return { guid: reference.guid, range: new vscode.Range(position.line, reference.start, position.line, reference.end), targets };
     }
 
     async provideHover(document, position) {
         const resolved = await this.resolveAt(document, position);
         if (resolved === null)
             return null;
-        const { guid, range, listTarget } = resolved;
-        if (listTarget.length === 0)
+        const { guid, range, targets } = resolved;
+        if (targets.length === 0)
             return new vscode.Hover(new vscode.MarkdownString(`**Unknown GUID** - no \`.meta\` file in this workspace folder has \`${guid}\`.`), range);
-        const listContent = listTarget.map((target) => {
+        const contentList = targets.map((target) => {
             const markdown = new vscode.MarkdownString(`**${target.domain}** : `);
             if (target.bOnDisk)
                 markdown.appendMarkdown('[').appendText(target.relative).appendMarkdown(`](${target.uri.toString()})`);
@@ -148,16 +148,16 @@ class AssetGuidController {
                 markdown.appendMarkdown('\n\nImported from ').appendText(target.sourcePath);
             return markdown;
         });
-        if (listTarget.length > 1)
-            listContent.unshift(new vscode.MarkdownString(`**Duplicate GUID** - ${listTarget.length} assets have it.`));
-        return new vscode.Hover(listContent, range);
+        if (targets.length > 1)
+            contentList.unshift(new vscode.MarkdownString(`**Duplicate GUID** - ${targets.length} assets have it.`));
+        return new vscode.Hover(contentList, range);
     }
 
     async provideDefinition(document, position) {
         const resolved = await this.resolveAt(document, position);
         if (resolved === null)
             return null;
-        return resolved.listTarget.filter((target) => target.bOnDisk)
+        return resolved.targets.filter((target) => target.bOnDisk)
             .map((target) => ({ originSelectionRange: resolved.range, targetUri: target.uri, targetRange: new vscode.Range(0, 0, 0, 0) }));
     }
 
@@ -166,19 +166,19 @@ class AssetGuidController {
         const { document } = editor;
         if (document.uri.scheme !== kDocumentSelector.scheme || !vscode.workspace.getConfiguration(kConfigurationSection, document).get('showPaths'))
             return [];
-        const listLabel = [];
+        const labels = [];
         for (const range of editor.visibleRanges) {
             for (let line = range.start.line; line <= Math.min(range.end.line, document.lineCount - 1); ++line) {
-                const listReference = findGuidReferences(document.lineAt(line).text);
-                if (listReference.length === 0)
+                const references = findGuidReferences(document.lineAt(line).text);
+                if (references.length === 0)
                     continue;
                 const entry = this.getEntry(vscode.workspace.getWorkspaceFolder(document.uri));
                 if (entry === null || entry.index === null)
                     return [];
-                listLabel.push({ line, text: listReference.map(({ guid }) => entry.index.find(guid).map((target) => target.id).join(' = ') || 'unknown GUID').join('  |  ') });
+                labels.push({ line, text: references.map(({ guid }) => entry.index.find(guid).map((target) => target.id).join(' = ') || 'unknown GUID').join('  |  ') });
             }
         }
-        return listLabel;
+        return labels;
     }
 
     refreshEditor(editor) {
@@ -195,8 +195,8 @@ class AssetGuidController {
 
     /** @brief 명령 `Search Assets by GUID or Path` — 고르면 열고, 줄의 단추는 `guid:` 참조를 복사합니다. 통합 테스트가 쓰도록 고르는 창을 돌려줍니다. */
     async search() {
-        const listEntry = (vscode.workspace.workspaceFolders || []).map((folder) => this.getEntry(folder)).filter((entry) => entry !== null);
-        if (listEntry.length === 0) {
+        const entryList = (vscode.workspace.workspaceFolders || []).map((folder) => this.getEntry(folder)).filter((entry) => entry !== null);
+        if (entryList.length === 0) {
             void vscode.window.showWarningMessage(`Asset GUID: no workspace folder has ${kLayoutTablePath}.`);
             return undefined;
         }
@@ -222,8 +222,8 @@ class AssetGuidController {
         picker.show();
         const copyButton = { iconPath: new vscode.ThemeIcon('copy'), tooltip: 'Copy guid: reference' };
         try {
-            const listIndex = await Promise.all(listEntry.map((entry) => entry.ready));
-            picker.items = listIndex.flatMap((index) => index.getTargets().map((target) => ({
+            const indices = await Promise.all(entryList.map((entry) => entry.ready));
+            picker.items = indices.flatMap((index) => index.getTargets().map((target) => ({
                 label: target.id, description: kReferencePrefix + target.guid, uri: makeTargetUri(index, target), buttons: [copyButton],
             })));
             picker.busy = false;
@@ -235,15 +235,15 @@ class AssetGuidController {
 
     _dropEntry(folder) {
         const key = folder === undefined ? '' : folder.uri.toString();
-        if (this._mapEntry.has(key)) {
-            this._mapEntry.get(key).dispose();
-            this._mapEntry.delete(key);
+        if (this._entryMap.has(key)) {
+            this._entryMap.get(key).dispose();
+            this._entryMap.delete(key);
         }
         this.refreshVisibleEditors();
     }
 
     _handleUpdate(entry, error) {
-        if (this._mapEntry.get(entry.folder.uri.toString()) !== entry)
+        if (this._entryMap.get(entry.folder.uri.toString()) !== entry)
             return;   // 표가 바뀌어 버린 색인이다
         if (error !== undefined) {
             this._output.appendLine(`${entry.folder.name}: 색인 실패 - ${error.stack || error}`);

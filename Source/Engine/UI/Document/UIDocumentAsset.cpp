@@ -79,7 +79,7 @@ namespace sw
                         {
                             StringBuilder<constant::buffer::kMax256> propertyPath;
                             propertyPath.appendFormat( "%#.%#", path, attribute._name );
-                            inoutNode._bindingList.push_back( UIBindingDef{ propertyPath.toString(), attribute._value, kInvalidWidgetID, findLine( source ) } );
+                            inoutNode._bindings.push_back( UIBindingDef{ propertyPath.toString(), attribute._value, kInvalidWidgetID, findLine( source ) } );
                             continue;
                         }
                         destination.setAttribute( attribute._name.c_str(), string_view{ attribute._value } );
@@ -129,7 +129,7 @@ namespace sw
                             fragment = attribute._value;
                         if ( isBindingValue( attribute._value.c_str() ) )
                         {
-                            node._bindingList.push_back( UIBindingDef{ attribute._name, attribute._value, kInvalidWidgetID, node._sourceLine } );
+                            node._bindings.push_back( UIBindingDef{ attribute._name, attribute._value, kInvalidWidgetID, node._sourceLine } );
                             continue;
                         }
                         propertyRoot.setAttribute( pName, string_view{ attribute._value } );
@@ -329,7 +329,7 @@ namespace sw
 
                     if ( namePrefix.empty() == false && widget->getName().empty() == false )
                         widget->setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( namePrefix, widget->getName().c_str() ) ) );
-                    for ( const UIBindingDef& binding : node._bindingList )
+                    for ( const UIBindingDef& binding : node._bindings )
                     {
                         UIBindingDef instanceBinding = binding;
                         instanceBinding._widget      = widget->getID();

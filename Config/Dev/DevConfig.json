@@ -81,7 +81,7 @@
         "_minAgeSeconds": 3600,
         "_trashFolder": ".Trash",
         "_defaultKeepCount": 20,
-        "_ruleList": [
+        "_rules": [
             { "_folder": "Automation", "_keepCount": 3, "_bPerChild": true },
             { "_folder": "Logs", "_keepCount": 30, "_bPerChild": false },
             { "_folder": "Screenshots", "_keepCount": 50, "_bPerChild": false },

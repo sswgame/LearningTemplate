@@ -1395,7 +1395,7 @@ namespace sw
             {
                 D3D12_RENDER_TARGET_BLEND_DESC& target = psoDesc.BlendState.RenderTarget[targetIndex];
                 const bool                      bUsed  = targetIndex < psoDesc.NumRenderTargets;
-                RHIDxRenderState::fillBlendTarget( bUsed ? renderState._blendTargetArray[targetIndex < kMaxColorAttachments ? targetIndex : 0u] : unusedTarget, target );
+                RHIDxRenderState::fillBlendTarget( bUsed ? renderState._blendTargets[targetIndex < kMaxColorAttachments ? targetIndex : 0u] : unusedTarget, target );
                 target.LogicOp = D3D12_LOGIC_OP_NOOP;
                 if ( bUsed )
                     psoDesc.RTVFormats[targetIndex] = DXGIFormatRow::toNative( desc._rtvFormats[targetIndex] );

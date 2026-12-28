@@ -9,7 +9,7 @@
   실행: App -scenario=dev/game/automation/simulation/force_field.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.simulation.force_field" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:2e4a6c8f0b1d4375986a5c7e9f1b3d50"/>
+	<Launch variable="g_firstScene" value="guid:2e4a6c8f0b1d4375986a5c7e9f1b3d50"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.X" target="WindCrate" near="0" tolerance="0.05"/>
 	<Expect watch="Object.X" target="ImplosionCrate" near="8" tolerance="0.05"/>

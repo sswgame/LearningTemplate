@@ -29,10 +29,10 @@ namespace
             for ( const auto& corner : corners )
             {
                 MeshVertex vertex{};
-                vertex._positionArray[0] = corner[0] * size;
-                vertex._positionArray[2] = corner[1] * size;
-                vertex._uvArray[0]       = corner[0] * uvExtent;
-                vertex._uvArray[1]       = corner[1] * uvExtent;
+                vertex._positions[0] = corner[0] * size;
+                vertex._positions[2] = corner[1] * size;
+                vertex._uvs[0]       = corner[0] * uvExtent;
+                vertex._uvs[1]       = corner[1] * uvExtent;
                 outVertices.push_back( vertex );
             }
             outIndices = { 0u, 1u, 2u, 0u, 2u, 3u };

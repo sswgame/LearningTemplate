@@ -106,7 +106,7 @@ namespace sw
             const bool                            bDialLock  = pLock != nullptr && pLock->isDial();
             const bool                            bCodeKnown = spot._clue.empty() || self.requireSession().hasClue( spot._clue );
             if ( bDialLock && bCodeKnown )
-                (void)self.requireSession().enterDialCode( spot._id, pLock->_digitList ); // 단서가 번호를 알려 준다
+                (void)self.requireSession().enterDialCode( spot._id, pLock->_digits ); // 단서가 번호를 알려 준다
         }
         static void useDeduction( SurvivalHorrorGameModeComponent& self, size_t spotIndex ) { self.submitDeduction( self._stage._spots[spotIndex] ); }
         static void useSavePoint( SurvivalHorrorGameModeComponent& self, size_t )

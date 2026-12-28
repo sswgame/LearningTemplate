@@ -30,9 +30,9 @@ namespace sw
     };
 
     /**
-     * @brief 상속 포함 프로퍼티 목록의 읽기 뷰입니다(`TypeInfo::getProperties`). 원소는 그 프로퍼티를 선언한 타입의 `_propertyList` 에 있습니다.
+     * @brief 상속 포함 프로퍼티 목록의 읽기 뷰입니다(`TypeInfo::getProperties`). 원소는 그 프로퍼티를 선언한 타입의 `_properties` 에 있습니다.
      * @details 상속된 프로퍼티는 선언 타입의 원소를 가리키므로, 다른 타입의 등록이나 해제에 영향을 받지 않습니다.
-     *          포인터는 선언 타입이 다시 등록되거나 해제될 때까지 유효합니다. 부모가 없으면 포인터 배열을 만들지 않고 `_propertyList`를 그대로 씁니다.
+     *          포인터는 선언 타입이 다시 등록되거나 해제될 때까지 유효합니다. 부모가 없으면 포인터 배열을 만들지 않고 `_properties`를 그대로 씁니다.
      */
     class PropertyListView
     {
@@ -63,14 +63,14 @@ namespace sw
             const PropertyInfo* const* _ppItem; ///< 포인터 배열을 볼 때의 위치
         };
 
-        /** @brief 값 배열(부모 없는 타입의 `_propertyList`)을 봅니다. */
+        /** @brief 값 배열(부모 없는 타입의 `_properties`)을 봅니다. */
         PropertyListView( const PropertyInfo* pValues, size_t count ) noexcept
             : _pValues{ pValues }
             , _ppItems{ nullptr }
             , _count{ count }
         {
         }
-        /** @brief 선언 목록(`TypeInfo::_propertyList`)을 그대로 봅니다 — 목록을 받는 도구(`PropertySerializer::findPropertyIndexByKey`)에 자기 선언만 넘길 때 쓴다. */
+        /** @brief 선언 목록(`TypeInfo::_properties`)을 그대로 봅니다 — 목록을 받는 도구(`PropertySerializer::findPropertyIndexByKey`)에 자기 선언만 넘길 때 쓴다. */
         PropertyListView( const vector<PropertyInfo>& properties ) noexcept // NOLINT(misc-explicit-constructor): 선언 목록도 같은 뷰로 받는다
             : PropertyListView{ properties.data(), properties.size() }
         {
@@ -119,7 +119,7 @@ namespace sw
      */
     struct TypeInterfaceTable
     {
-        TypeInterfaceEntry _entryArray[constant::reflection::kMaxInterfaceCount]{};
+        TypeInterfaceEntry _entries[constant::reflection::kMaxInterfaceCount]{};
         uint32             _count{ 0 };
 
         /**
@@ -130,7 +130,7 @@ namespace sw
         {
             if ( _count >= constant::reflection::kMaxInterfaceCount || find( interfaceName ) != nullptr )
                 return false;
-            _entryArray[_count] = TypeInterfaceEntry{ interfaceName, portOffset };
+            _entries[_count] = TypeInterfaceEntry{ interfaceName, portOffset };
             ++_count;
             return true;
         }
@@ -139,15 +139,15 @@ namespace sw
         {
             for ( uint32 index = 0; index < _count; ++index )
             {
-                if ( _entryArray[index]._interfaceName == interfaceName )
-                    return &_entryArray[index];
+                if ( _entries[index]._interfaceName == interfaceName )
+                    return &_entries[index];
             }
             return nullptr;
         }
         bool                      empty() const { return _count == 0; }
         uint32                    size() const { return _count; }
-        const TypeInterfaceEntry* begin() const { return _entryArray; }
-        const TypeInterfaceEntry* end() const { return _entryArray + _count; }
+        const TypeInterfaceEntry* begin() const { return _entries; }
+        const TypeInterfaceEntry* end() const { return _entries + _count; }
 
         bool operator==( const TypeInterfaceTable& other ) const
         {
@@ -155,7 +155,7 @@ namespace sw
                 return false;
             for ( uint32 index = 0; index < _count; ++index )
             {
-                if ( _entryArray[index] != other._entryArray[index] )
+                if ( _entries[index] != other._entries[index] )
                     return false;
             }
             return true;
@@ -218,7 +218,7 @@ namespace sw
         /** @brief 발행되는 판 하나입니다. 발행 뒤에는 바뀌지 않는다. */
         struct Snapshot
         {
-            vector<const PropertyInfo*>                       _propertyList;             ///< 기반부터, 파생이 같은 이름을 제자리에서 덮는다
+            vector<const PropertyInfo*>                       _properties;               ///< 기반부터, 파생이 같은 이름을 제자리에서 덮는다
             unordered_map<hashed_string, const PropertyInfo*> _nameToProperty;           ///< 이름과 별칭에서 항목으로. 뒤의 항목(파생)이 앞(기반)을 덮는다
             TypeInterfaceTable                                _interfaces;               ///< 조상부터 합친 인터페이스 표(`PROPERTY( Interface )`) — 찾기에 사슬 걷기가 없다
             vector<hashed_string>                             _registeredComponentTypes; ///< 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식의 FQN(`SW_REGISTERED_COMPONENT`)
@@ -233,7 +233,7 @@ namespace sw
         void publish( unique_ptr<Snapshot> pSnapshot )
         {
             const Snapshot* const pCurrent     = _pPublished.load( std::memory_order_relaxed );
-            const bool            bSameContent = pCurrent != nullptr && pCurrent->_propertyList == pSnapshot->_propertyList && pCurrent->_interfaces == pSnapshot->_interfaces &&
+            const bool            bSameContent = pCurrent != nullptr && pCurrent->_properties == pSnapshot->_properties && pCurrent->_interfaces == pSnapshot->_interfaces &&
                                                  pCurrent->_registeredComponentTypes == pSnapshot->_registeredComponentTypes;
             if ( bSameContent )
                 return;
@@ -285,7 +285,7 @@ namespace sw
     struct TypeDerivedCache
     {
         /**
-         * @brief 상속 병합 목록과 그 이름 맵의 발행된 판입니다 — 원소는 선언한 타입의 `_propertyList` 를 가리킨다(`PropertyListView`).
+         * @brief 상속 병합 목록과 그 이름 맵의 발행된 판입니다 — 원소는 선언한 타입의 `_properties` 를 가리킨다(`PropertyListView`).
          * @details `TypeRegistry` 가 등록 · 해제 때 그 타입과 자손만 독점 잠금 안에서 새 판으로 바꾼다(`rebuildDerivedCaches`). 조회는 잠금 없이 판 하나를 읽는다
          *          (`TypeInheritedPropertySlot`) — `mutable` 지연 캐시가, 다음에는 잠금 밖 제자리 다시 짓기가 워커의 조회와 경합하던 자리다.
          */
@@ -380,12 +380,12 @@ namespace sw
         hashed_string           _fullyQualifiedName;
         hashed_string           _parentFullyQualifiedName;
         hashed_string           _moduleName;
-        vector<PropertyInfo>    _propertyList;
+        vector<PropertyInfo>    _properties;
         vector<FunctionInfo>    _methods;
         vector<EventInfo>       _events; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEvent` 가 따라 올라가며 찾는다
         /// @brief `REFLECT( RemovedField = … )` 로 적은 지운 필드 이름입니다. 옛 세이브에는 이 이름의 해시가 남아 있어 새 필드가 그 이름 · 해시를 쓰면 등록이 오류를 남긴다
         ///        (`TypeRegistry::reportFieldNameHashClashes`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
-        vector<hashed_string> _removedFieldList;
+        vector<hashed_string> _removedFields;
         /**
          * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 멤버(생성 코드 `TypeDesc::withDevProperties`). 평범한 값이 아닌 멤버는
          *        이름 · 형식 글 · 자리만 든 칸이라 `getValuePointer<T>` 로만 읽는다(형식 검사 없음).

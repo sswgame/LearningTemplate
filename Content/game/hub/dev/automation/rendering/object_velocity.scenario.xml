@@ -8,12 +8,12 @@
   실행: ctest -R Scenario.game.testbed.objectvelocity
 -->
 <Scenario name="game.rendering.object_velocity" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:412730abd95451370ee7f3c90f1bd7da"/>
-	<Launch variable="gv_deferredShading" value="1"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<Variable name="gv_motionBlur" value="1"/>
+	<Launch variable="g_firstScene" value="guid:412730abd95451370ee7f3c90f1bd7da"/>
+	<Launch variable="g_deferredShading" value="1"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
+	<Variable name="g_motionBlur" value="1"/>
 	<Screenshot file="still.ppm"/>
 
 	<!-- 이어진 움직임 — 프레임마다 0.05 m. TAA 기록이 움직이는 동안 몇 프레임 쌓인 뒤 찍는다. -->

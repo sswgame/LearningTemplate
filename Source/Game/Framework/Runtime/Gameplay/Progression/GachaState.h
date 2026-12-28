@@ -38,7 +38,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<DrawEntryDef> _entryList{};
+        vector<DrawEntryDef> _entries{};
         PROPERTY( Min = 0 )
         int32 _pityCount{ 0 }; ///< 이 횟수째에는 최고 등급이 나온다(0 은 천장 없음)
         PROPERTY( Min = 0 )

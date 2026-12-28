@@ -7,9 +7,9 @@
   실행: App -scenario=dev/game/automation/hub/hub_portals.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.hub.hub_portals" fixedDelta="0.0166667" timeoutFrames="28800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Launch variable="g_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<AllowLog id="Hub.MatchNeedsLogin" reason="매치형 입구는 로그인 전에 들어가지 않는 것이 이 시나리오의 조건이다"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<!-- 자리: 시작(-24, 32)에서 X 로 7 m 마다 -->

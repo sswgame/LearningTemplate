@@ -7,9 +7,9 @@
 	<_modules>
 		<ZoneBehaviorDef _name="poison" _modulePath="guid:703df9c6665064002a337488cb604a41" />
 		<ZoneBehaviorDef _name="cough" _type="Blackboard">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="key" _value="Coughing" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

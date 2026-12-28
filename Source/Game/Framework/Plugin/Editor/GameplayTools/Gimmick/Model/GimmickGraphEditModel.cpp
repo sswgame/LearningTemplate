@@ -336,7 +336,7 @@ namespace sw::editor
         const optional<size_t> found      = GimmickGraphEditModelInternal::findParamIndex( names, name );
         const GimmickNodeType* pType      = findType( node );
         const optional<uint32> paramIndex = pType != nullptr ? pType->findParam( hashed_string( name ) ) : nullopt;
-        const bool             bAsset     = paramIndex.has_value() && pType->_paramList[*paramIndex]._type == GimmickParamType::Asset;
+        const bool             bAsset     = paramIndex.has_value() && pType->_params[*paramIndex]._type == GimmickParamType::Asset;
         const string           written    = bAsset ? AssetIndex::makeIndexedReferenceText( value ) : string( value );
         if ( value.empty() )
         {

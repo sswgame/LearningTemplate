@@ -608,10 +608,10 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
     const string_view     scene{ kJRPGSceneXML };
     const string_view     sceneBody = scene.substr( string_view( kOpenTag ).size(), scene.size() - string_view( kOpenTag ).size() - string_view( kCloseTag ).size() );
     StringBuilder<constant::buffer::kMax4096> dungeonScene;
-    dungeonScene.appendFormat( "%#_dungeonPosition=\"0,0.5\" %#%#%#", kOpenTag, sceneBody, R"(  <_storyRules><_characterList>
+    dungeonScene.appendFormat( "%#_dungeonPosition=\"0,0.5\" %#%#%#", kOpenTag, sceneBody, R"(  <_storyRules><_characters>
     <StoryCharacterDef _id="guard"><_chapters><item>guard_1</item></_chapters></StoryCharacterDef>
     <StoryCharacterDef _id="lamp"><_chapters><item>lamp_1</item></_chapters></StoryCharacterDef>
-  </_characterList></_storyRules>
+  </_characters></_storyRules>
   <_chapters>
     <JRPGChapterDef _id="guard_1"><_bosses><item>bramble</item></_bosses></JRPGChapterDef>
     <JRPGChapterDef _id="lamp_1"><_bosses><item>hollow</item></_bosses></JRPGChapterDef>
@@ -661,10 +661,10 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     <entry key="WeaknessRevealed">Sound</entry><entry key="Broken">Sound</entry><entry key="Recovered">Sound</entry><entry key="Shot">Sound</entry><entry key="Ultimate">Sound</entry>
   </_eventSounds>
   <_storyRules>
-    <_characterList>
+    <_characters>
       <StoryCharacterDef _id="guard"><_chapters><item>guard_1</item></_chapters></StoryCharacterDef>
       <StoryCharacterDef _id="lamp"><_chapters><item>lamp_1</item></_chapters></StoryCharacterDef>
-    </_characterList>
+    </_characters>
     <_chats><PartyChatDef _id="oath"><_members><item>guard</item><item>lamp</item></_members></PartyChatDef></_chats>
   </_storyRules>
   <_chapters>

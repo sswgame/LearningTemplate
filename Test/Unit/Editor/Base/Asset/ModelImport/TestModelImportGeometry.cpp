@@ -34,9 +34,9 @@ namespace
             vertex._position   = positions[index];
             vertex._normal     = float3::UnitY;
             vertex._bHasNormal = index != 3;
-            mesh._vertexList.push_back( vertex );
+            mesh._vertices.push_back( vertex );
         }
-        mesh._indexList = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
+        mesh._indices = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
         mesh._morphNames.push_back( hashed_string( "Lift" ) );
         mesh._morphPositions.push_back( vector<float3>{
             float3{},
@@ -58,12 +58,12 @@ SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder 
     MeshAssetData                     data;
     ModelImportGeometry::makeMeshDataInOrder( source, 0, data );
     // 삼각형 (0, 2, 1) → 정점 0 · 1 · 2 가 원본 0 · 2 · 1. 삼각형 (0, 3, 2) → 원본 0 · 2 는 나눠 쓰고 원본 3 은 노멀이 없어 새 정점 3 이다.
-    SW_REQUIRE_EQUAL( size_t{ 4 }, data._vertexList.size() );
-    SW_EXPECT_TRUE( data._indexList == ( vector<uint32>{ 0, 1, 2, 0, 3, 1 } ) );
-    SW_EXPECT_NEAR( 1.0f, data._vertexList[1]._positionArray[0], 1e-6f ); // 출력 1 = 원본 2 (1, 0, 1)
-    SW_EXPECT_NEAR( 1.0f, data._vertexList[1]._positionArray[2], 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, data._vertices.size() );
+    SW_EXPECT_TRUE( data._indices == ( vector<uint32>{ 0, 1, 2, 0, 3, 1 } ) );
+    SW_EXPECT_NEAR( 1.0f, data._vertices[1]._positions[0], 1e-6f ); // 출력 1 = 원본 2 (1, 0, 1)
+    SW_EXPECT_NEAR( 1.0f, data._vertices[1]._positions[2], 1e-6f );
     // 노멀 없는 정점은 그 삼각형의 면 노멀(+Y — 감김이 위를 본다)을 받는다.
-    SW_EXPECT_NEAR( 1.0f, MathUtil::abs( data._vertexList[3]._normalArray[1] ), 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, MathUtil::abs( data._vertices[3]._normals[1] ), 1e-5f );
     SW_REQUIRE_EQUAL( size_t{ 1 }, data._morphTargets.size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, data._morphTargets[0]._deltas.size() );
     SW_EXPECT_EQUAL( 1u, data._morphTargets[0]._deltas[0]._vertexIndex ); // 원본 2 의 출력 정점
@@ -141,15 +141,15 @@ SW_TEST_CASE( ModelImportGeometryTest, OutOfRangeIndexFailsThePrimitive )
     const float32 worlds[16]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
 
     ModelImportUtil::ImportMesh mesh;
-    mesh._vertexList.resize( 6 );
+    mesh._vertices.resize( 6 );
     SW_REQUIRE_TRUE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, worlds, 3, 3, mesh ) );
-    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._indexList.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._indices.size() );
 
     view.size      = sizeof( indexArray ) - sizeof( uint32 ) * 3;
     buffer.data    = &indexArray[3];
     SW_EXPECT_LOG( "ModelImporter.GlTFIndexOutOfRange" );
     SW_EXPECT_FALSE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, worlds, 3, 3, mesh ) );
-    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._indexList.size() ); // 앞 삼각형만 남고 감긴 삼각형은 더하지 않았다
+    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._indices.size() ); // 앞 삼각형만 남고 감긴 삼각형은 더하지 않았다
 }
 
 SW_TEST_FILE_END()

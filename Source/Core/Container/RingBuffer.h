@@ -368,7 +368,7 @@ namespace sw
             const uint32 pushCount  = static_cast<uint32>( values.size() ) < freeCount ? static_cast<uint32>( values.size() ) : freeCount;
             for ( uint32 offset = 0; offset < pushCount; ++offset )
             {
-                _valueArray[( writeIndex + offset ) & _mask] = values[offset];
+                _values[( writeIndex + offset ) & _mask] = values[offset];
             }
             _writeIndex.store( writeIndex + pushCount, std::memory_order_release ); // 값을 다 쓴 뒤 보인다
             return pushCount;
@@ -383,7 +383,7 @@ namespace sw
             const uint32 popCount   = static_cast<uint32>( outValues.size() ) < available ? static_cast<uint32>( outValues.size() ) : available;
             for ( uint32 offset = 0; offset < popCount; ++offset )
             {
-                outValues[offset] = _valueArray[( readIndex + offset ) & _mask];
+                outValues[offset] = _values[( readIndex + offset ) & _mask];
             }
             _readIndex.store( readIndex + popCount, std::memory_order_release ); // 읽은 칸을 생산자에게 돌려준다
             return popCount;
@@ -405,12 +405,12 @@ namespace sw
         /** @brief (바깥 소비자) 쓰기 위치의 주소입니다. 생산자가 값을 쓴 뒤 늘린다. */
         uint32* getWriteIndexAddress() { return reinterpret_cast<uint32*>( &_writeIndex ); }
         /** @brief (바깥 소비자) 값 배열의 첫 원소입니다(길이 `capacity`). */
-        T* data() { return _valueArray.get(); }
+        T* data() { return _values.get(); }
 
     private:
         /** @brief 2 의 거듭제곱이 된 @p capacity 로 만듭니다. 둘째 인자는 공용 생성자와 가르는 표지입니다. */
         RingBuffer( uint32 capacity, int32 )
-            : _valueArray{ make_unique<T[]>( capacity ) }
+            : _values{ make_unique<T[]>( capacity ) }
             , _capacity{ capacity }
             , _mask{ capacity - 1 }
             , _readIndex{ 0 }
@@ -428,9 +428,9 @@ namespace sw
         }
 
     private:
-        unique_ptr<T[]> _valueArray; ///< 값 배열입니다(`_capacity` 개). 생산자와 소비자가 서로 다른 칸을 동시에 만지므로 레이스 탐지 컨테이너를 쓰지 않는다.
-        uint32          _capacity;   ///< 용량(2 의 거듭제곱)입니다.
-        uint32          _mask;       ///< `_capacity - 1` 입니다.
+        unique_ptr<T[]> _values;   ///< 값 배열입니다(`_capacity` 개). 생산자와 소비자가 서로 다른 칸을 동시에 만지므로 레이스 탐지 컨테이너를 쓰지 않는다.
+        uint32          _capacity; ///< 용량(2 의 거듭제곱)입니다.
+        uint32          _mask;     ///< `_capacity - 1` 입니다.
         // 생산자와 소비자가 서로의 캐시 라인을 무효화하지 않도록 떨어뜨린다(`ConcurrentQueue` 와 같다).
         alignas( kIndexAlignment ) atomic<uint32> _readIndex;  ///< 소비자가 다음에 읽을 위치입니다.
         alignas( kIndexAlignment ) atomic<uint32> _writeIndex; ///< 생산자가 다음에 쓸 위치입니다.

@@ -59,7 +59,7 @@ SW_TEST_CASE( TextShaperTest, ClustersAreByteOffsets )
     sw::ShapingRun                        run{};
     run._text = "A\xEA\xB0\x80"
                 "B"; // "A가B"
-    run._face = chain._faceArray[0];
+    run._face = chain._faces[0];
     shaper->shape( fixture._fontService->getRasterizer(), run, glyphs );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( glyphs.size() ) );
     SW_EXPECT_EQUAL( 0u, glyphs[0]._cluster );
@@ -87,7 +87,7 @@ SW_TEST_CASE( TextShaperTest, DefaultShaperIsChosenByTheBuild )
     const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
     sw::ShapingRun          run{};
     run._text = "AB";
-    run._face = chain._faceArray[0];
+    run._face = chain._faces[0];
     sw::vector<sw::ShapedGlyph> defaultList;
     sw::vector<sw::ShapedGlyph> simpleList;
     pShaper->shape( fixture._fontService->getRasterizer(), run, defaultList );
@@ -109,7 +109,7 @@ SW_TEST_CASE( TextShaperTest, KerningAddsToPreviousAdvance )
     sw::vector<sw::ShapedGlyph>           glyphs;
     sw::ShapingRun                        run{};
     run._text = "AV\xCC\x81"; // "AV" + U+0301(결합 예음)
-    run._face = chain._faceArray[0];
+    run._face = chain._faces[0];
     shaper->shape( fixture._fontService->getRasterizer(), run, glyphs );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( glyphs.size() ) );
     SW_EXPECT_NEAR( 0.4f, glyphs[0]._advance, 1e-5f );
@@ -128,7 +128,7 @@ SW_TEST_CASE( TextShaperTest, RightToLeftRunKernsVisualPair )
     sw::vector<sw::ShapedGlyph>           glyphs;
     sw::ShapingRun                        run{};
     run._text      = "\xD7\x90\xD7\x91"; // 논리 "אב" — 눈에는 "בא"
-    run._face      = chain._faceArray[0];
+    run._face      = chain._faces[0];
     run._direction = sw::TextDirection::RightToLeft;
     shaper->shape( fixture._fontService->getRasterizer(), run, glyphs );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( glyphs.size() ) );
@@ -153,9 +153,9 @@ SW_TEST_CASE( TextShaperTest, ItemizerSplitsOnFaceCoverage )
     SW_EXPECT_TRUE( TextShaperTestUtil::runText( runs[0] ) == "Hi " );
     SW_EXPECT_TRUE( TextShaperTestUtil::runText( runs[1] ) == "\xEC\x95\x88\xEB\x85\x95 " );
     SW_EXPECT_TRUE( TextShaperTestUtil::runText( runs[2] ) == "OK" );
-    SW_EXPECT_EQUAL( chain._faceArray[0], runs[0]._face );
-    SW_EXPECT_EQUAL( chain._faceArray[1], runs[1]._face );
-    SW_EXPECT_EQUAL( chain._faceArray[0], runs[2]._face );
+    SW_EXPECT_EQUAL( chain._faces[0], runs[0]._face );
+    SW_EXPECT_EQUAL( chain._faces[1], runs[1]._face );
+    SW_EXPECT_EQUAL( chain._faces[0], runs[2]._face );
     SW_EXPECT_EQUAL( 3u, runs[1]._byteOffset );
 }
 

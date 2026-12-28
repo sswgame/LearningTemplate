@@ -161,10 +161,10 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="12,0,14" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<LawPursuitComponent _localID="8802144070180011015">
-						<_unitList>
+						<_units>
 							<item>Deputy</item>
 							<item>SecondDeputy</item>
-						</_unitList>
+						</_units>
 					</LawPursuitComponent>
 				</_components>
 			</GameObject>

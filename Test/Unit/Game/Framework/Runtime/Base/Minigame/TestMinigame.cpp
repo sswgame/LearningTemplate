@@ -450,9 +450,9 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._results.size() );
     SW_EXPECT_EQUAL( string( "game/maps/test/town.scene.xml" ), state._results[0]._scenePath );
     SW_EXPECT_TRUE( state._results[0]._result._minigame == hashed_string( "fishing" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._results[0]._result._valueList.size() );
-    SW_EXPECT_TRUE( state._results[0]._result._valueList[0]._amount == 30 );
-    SW_EXPECT_TRUE( state._results[0]._result._valueList[0]._claimKey == hashed_string( "season" ) ); // 빠지면 쌓인 합을 통째로 다시 준다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._results[0]._result._values.size() );
+    SW_EXPECT_TRUE( state._results[0]._result._values[0]._amount == 30 );
+    SW_EXPECT_TRUE( state._results[0]._result._values[0]._claimKey == hashed_string( "season" ) ); // 빠지면 쌓인 합을 통째로 다시 준다
     stack.clearResults();
     vector<uint8> noResult;
     SW_REQUIRE_TRUE( stack.writeSaveState( noResult ) ); // 칸 셋 + 결과 수 0
@@ -546,9 +546,9 @@ SW_TEST_CASE( MinigameTest, ResultCarriesDirectorOwnedValues )
                            { receivedList.push_back( result ); } ) );
     finished.broadcast( MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), std::move( values ) } );
     SW_REQUIRE_TRUE( receivedList.size() == 1 );
-    SW_REQUIRE_TRUE( receivedList[0]._valueList.size() == 1 );
-    SW_EXPECT_TRUE( receivedList[0]._valueList[0]._name == hashed_string( "gold" ) );
-    SW_EXPECT_TRUE( receivedList[0]._valueList[0]._amount == 120 );
+    SW_REQUIRE_TRUE( receivedList[0]._values.size() == 1 );
+    SW_EXPECT_TRUE( receivedList[0]._values[0]._name == hashed_string( "gold" ) );
+    SW_EXPECT_TRUE( receivedList[0]._values[0]._amount == 120 );
 }
 
 /** @brief [MinigameTest] 번 돈은 공통 값 이름으로 나가고 손해 · 본전은 나가지 않는다 — 통화 보상은 0 보다 커야 한다 */

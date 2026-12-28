@@ -32,12 +32,12 @@ namespace
                 for ( uint32 corner = 0; corner < 4u; ++corner )
                 {
                     MeshVertex& vertex     = vertices[first + corner];
-                    vertex._positionArray[0] = static_cast<float>( corner % 2u );
+                    vertex._positions[0] = static_cast<float>( corner % 2u );
                     const uint32 cornerRow = corner / 2u;
-                    vertex._positionArray[1] = static_cast<float>( cornerRow );
-                    vertex._positionArray[2] = static_cast<float>( quad );
-                    vertex._normalArray[2]   = 1.0f;
-                    vertex._colorArray[3]    = 1.0f;
+                    vertex._positions[1] = static_cast<float>( cornerRow );
+                    vertex._positions[2] = static_cast<float>( quad );
+                    vertex._normals[2]   = 1.0f;
+                    vertex._colors[3]    = 1.0f;
                 }
                 const uint32 firstIndex = static_cast<uint32>( indices.size() );
                 indices.insert( indices.end(), { first, first + 1u, first + 2u, first, first + 2u, first + 3u } );

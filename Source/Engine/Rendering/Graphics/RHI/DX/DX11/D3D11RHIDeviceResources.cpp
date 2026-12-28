@@ -864,7 +864,7 @@ namespace sw
             const BlendTargetState unusedTarget{};
             for ( uint32 targetIndex = 0; targetIndex < D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT; ++targetIndex )
             {
-                RHIDxRenderState::fillBlendTarget( targetIndex < kMaxColorAttachments ? renderState._blendTargetArray[targetIndex] : unusedTarget, blendDesc.RenderTarget[targetIndex] );
+                RHIDxRenderState::fillBlendTarget( targetIndex < kMaxColorAttachments ? renderState._blendTargets[targetIndex] : unusedTarget, blendDesc.RenderTarget[targetIndex] );
             }
             D3D11_DEPTH_STENCIL_DESC dsDesc{};
             RHIDxRenderState::fillDepthStencil( renderState, dsDesc );

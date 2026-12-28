@@ -51,11 +51,11 @@ namespace
     constexpr const utf8* kKeyTable = R"(<DataCatalogReferenceTable>
   <CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
   <Field owner="LootComponent" field="_item" tag="ItemDef"/>
-  <Field owner="LootComponent" field="_itemList" tag="ItemDef"/>
+  <Field owner="LootComponent" field="_items" tag="ItemDef"/>
 </DataCatalogReferenceTable>)";
 
     constexpr const utf8* kLootScene = R"(<Scene><gameObjects><node id="1"><GameObject><_components>
-  <LootComponent _item="helmet_knight"><_itemList><item>cape_rogue</item><item> my_extra </item></_itemList></LootComponent>
+  <LootComponent _item="helmet_knight"><_items><item>cape_rogue</item><item> my_extra </item></_items></LootComponent>
 </_components></GameObject></node></gameObjects></Scene>)";
 
     /** @brief 글 @p xmlText 를 데이터 문서로 읽어(`_base` 를 펼친다) @p inoutCheck 에 넘깁니다. */
@@ -288,11 +288,11 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyRowsAreChecked )
     SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
     SW_REQUIRE_TRUE( rules.findKeyTarget( "ItemDef" ) != nullptr );
     SW_EXPECT_EQUAL( string( "id" ), rules.findKeyTarget( "ItemDef" )->_targetKey );
-    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_itemList" ) != nullptr );
+    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_items" ) != nullptr );
     SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_other" ) == nullptr );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Field owner="A" field="_b" tag="Missing"/></DataCatalogReferenceTable>)", "table" ) );
-    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_itemList" ) != nullptr ); // 깨진 표는 옮기지 않는다 - 앞 표 그대로다
+    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_items" ) != nullptr ); // 깨진 표는 옮기지 않는다 - 앞 표 그대로다
     SW_EXPECT_TRUE( rules.findKeyField( "A", "_b" ) == nullptr );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C" entry="E"/><CatalogKey tag="T" catalog="C" entry="E"/></DataCatalogReferenceTable>)", "table" ) );
@@ -333,7 +333,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
     SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
     DataCatalogKeyCheck check( rules );
     addDataText( check, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
-    addDataText( check, R"(<Prefab><GameObject><LootComponent _item="nope"><_itemList><item>my_extra</item><item>None</item><item>gone</item></_itemList></LootComponent></GameObject></Prefab>)",
+    addDataText( check, R"(<Prefab><GameObject><LootComponent _item="nope"><_items><item>my_extra</item><item>None</item><item>gone</item></_items></LootComponent></GameObject></Prefab>)",
                  "game/prefabs/test/loot.prefab.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
@@ -342,7 +342,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
     // 열거자 표(`EnumArray<E, CatalogKey<T>>`)의 `<entry>` 값도 본다. 빈 값은 명시적 없음이다.
     DataCatalogKeyCheck mapCheck( rules );
     addDataText( mapCheck, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
-    addDataText( mapCheck, R"(<Prefab><GameObject><LootComponent><_itemList><entry key="A">my_extra</entry><entry key="B"></entry><entry key="C">gone</entry></_itemList></LootComponent></GameObject></Prefab>)",
+    addDataText( mapCheck, R"(<Prefab><GameObject><LootComponent><_items><entry key="A">my_extra</entry><entry key="B"></entry><entry key="C">gone</entry></_items></LootComponent></GameObject></Prefab>)",
                  "game/prefabs/test/lootmap.prefab.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_FALSE( mapCheck.validate() );
@@ -474,7 +474,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         const string_view leafName = colon == string_view::npos ? parent : parent.substr( colon + 1 );
         if ( leafName.empty() == false )
             parents.emplace_back( string( type._name.view() ), string( leafName ) );
-        for ( const PropertyInfo& prop : type._propertyList )
+        for ( const PropertyInfo& prop : type._properties )
         {
             PropertyRecord record;
             record._owner           = string( type._name.view() );

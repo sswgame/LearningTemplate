@@ -203,24 +203,24 @@ namespace sw
         };
     } // namespace
 
-    /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
-    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/game/automation/effects/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
-    SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
+    /** @brief `-g_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
+    SW_TEST_GLOBAL_VARIABLE( int32, g_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
+    /** @brief `-g_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/game/automation/effects/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
+    SW_TEST_GLOBAL_VARIABLE( float32, g_autoRenderScaleForce, 0.0f,
                              "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
-    /** @brief `-gv_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
-    SW_TEST_GLOBAL_VARIABLE( ThermalStatus, gv_thermalStatusForce, ThermalStatus::Unknown,
+    /** @brief `-g_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
+    SW_TEST_GLOBAL_VARIABLE( ThermalStatus, g_thermalStatusForce, ThermalStatus::Unknown,
                              "Pretend the device is in this thermal state for the auto render scale (None, Light, Moderate, Severe, Critical, Emergency, Shutdown; Unknown = ask the platform)" );
     /**
-     * @brief `-gv_crashTest=N`: 기동 때(렌더러 뒤) 일부러 크래시를 냅니다(리포트 경로 검증용). N 은 `CrashInjectionType` 입니다.
+     * @brief `-g_crashTest=N`: 기동 때(렌더러 뒤) 일부러 크래시를 냅니다(리포트 경로 검증용). N 은 `CrashInjectionType` 입니다.
      * @details 크래시 리포트 경로를 실제로 확인하는 유일한 방법이다(리포트는 크래시가 나야만 만들어진다).
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_crashTest, 0, "일부러 크래시를 내 리포트 경로를 검증합니다 (1=널 쓰기 2=스택 오버플로 3=작업 스레드 스택 오버플로 4=abort 5=순수 가상 호출)" );
+    SW_TEST_GLOBAL_VARIABLE( int32, g_crashTest, 0, "일부러 크래시를 내 리포트 경로를 검증합니다 (1=널 쓰기 2=스택 오버플로 3=작업 스레드 스택 오버플로 4=abort 5=순수 가상 호출)" );
     /**
-     * @brief `-gv_deviceLostPolicy=<정책>`: 장치 분실 정책을 설정 파일(`EngineConfig::_deviceLostPolicy`) 대신 고릅니다. `None` 이면 설정 값을 쓴다.
-     * @details 설정 파일을 고치지 않고 Recreate 길을 끝까지 본다(`device_recreate.scenario.xml` 의 `<Launch variable="gv_deviceLostPolicy" value="Recreate"/>`). 리플렉션 enum 이라 정책이 아닌 값은 명령줄에서 거절된다.
+     * @brief `-g_deviceLostPolicy=<정책>`: 장치 분실 정책을 설정 파일(`EngineConfig::_deviceLostPolicy`) 대신 고릅니다. `None` 이면 설정 값을 쓴다.
+     * @details 설정 파일을 고치지 않고 Recreate 길을 끝까지 본다(`device_recreate.scenario.xml` 의 `<Launch variable="g_deviceLostPolicy" value="Recreate"/>`). 리플렉션 enum 이라 정책이 아닌 값은 명령줄에서 거절된다.
      */
-    SW_TEST_GLOBAL_VARIABLE( RHIDeviceLostPolicy, gv_deviceLostPolicy, RHIDeviceLostPolicy::None, "장치 분실 정책 덮기 (None=EngineConfig 값, Quit, Recreate — 시나리오가 Recreate 길을 끝까지 볼 때)" );
+    SW_TEST_GLOBAL_VARIABLE( RHIDeviceLostPolicy, g_deviceLostPolicy, RHIDeviceLostPolicy::None, "장치 분실 정책 덮기 (None=EngineConfig 값, Quit, Recreate — 시나리오가 Recreate 길을 끝까지 볼 때)" );
 
     namespace
     {
@@ -248,7 +248,7 @@ namespace sw
     {
         /**
          * @class StartupFaultSwitchSubsystem
-         * @brief 렌더러 실패 길을 보는 기동 스위치 둘을 엔진 렌더러 뒤에 겁니다: `-gv_deviceLostPolicy` 는 장치 분실 정책을 덮고, `-gv_crashTest=N` 은 일부러 죽는다(`CrashInjectionType`).
+         * @brief 렌더러 실패 길을 보는 기동 스위치 둘을 엔진 렌더러 뒤에 겁니다: `-g_deviceLostPolicy` 는 장치 분실 정책을 덮고, `-g_crashTest=N` 은 일부러 죽는다(`CrashInjectionType`).
          * @details 엔진 렌더러(RHI 뒤)가 선 뒤라 백엔드 이름이 크래시 문맥에 들어가 있고, 덮은 정책은 설정 읽기(`EngineRenderer::onStartupFinished`)보다 이긴다.
          *          런타임 렌더러가 이 변수들을 읽지 않도록 개발 도구 클라이언트가 붙인다.
          */
@@ -264,10 +264,10 @@ namespace sw
 
             SubsystemInitResult initializeSubsystem() override
             {
-                if ( gv_deviceLostPolicy != RHIDeviceLostPolicy::None )
-                    _engineRenderer.overrideDeviceLostPolicy( gv_deviceLostPolicy );
-                if ( gv_crashTest != 0 )
-                    CrashInjector::crash( static_cast<CrashInjectionType>( static_cast<int32>( gv_crashTest ) ) );
+                if ( g_deviceLostPolicy != RHIDeviceLostPolicy::None )
+                    _engineRenderer.overrideDeviceLostPolicy( g_deviceLostPolicy );
+                if ( g_crashTest != 0 )
+                    CrashInjector::crash( static_cast<CrashInjectionType>( static_cast<int32>( g_crashTest ) ) );
                 return SubsystemInitResult::Succeeded;
             }
             span<const utf8* const> getSubsystemDependencies() const override
@@ -289,12 +289,12 @@ namespace sw
         {
         private:
             /**
-             * @brief `-gv_meshLodForce` 를 활성 씬의 LOD 시스템에 맞춥니다 — 런타임 고정 창구(`MeshLODSubsystem::setForcedLOD`, 메시 미리보기 창이 쓰는 길)를 부른다.
+             * @brief `-g_meshLodForce` 를 활성 씬의 LOD 시스템에 맞춥니다 — 런타임 고정 창구(`MeshLODSubsystem::setForcedLOD`, 메시 미리보기 창이 쓰는 길)를 부른다.
              * @details 건 고정은 활성 씬의 LOD 시스템이 든다 — 그 칸을 거는 곳은 이 스위치뿐이라 "지난 프레임에 걸었나" 를 따로 두지 않고 -1 로 돌아오면 풀기만 한다(씬이 바뀌면 새 씬에 다시 건다).
              */
             static void applyMeshLODForce()
             {
-                const int32              forcedLOD = gv_meshLodForce;
+                const int32              forcedLOD = g_meshLodForce;
                 GameObjectManager* const pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
@@ -305,7 +305,7 @@ namespace sw
             }
 
             /**
-             * @brief `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedDynamicResolutionScale` · `setForcedThermalStatus`).
+             * @brief `-g_autoRenderScaleForce` · `-g_thermalStatusForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedDynamicResolutionScale` · `setForcedThermalStatus`).
              *        0 · Unknown 으로 돌아오면 고정을 풀고, 렌더러가 없는 실행은 아무것도 하지 않는다.
              */
             static void applyAutoRenderScaleForce()
@@ -313,9 +313,9 @@ namespace sw
                 FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return;
-                const float32 forced = static_cast<float32>( gv_autoRenderScaleForce );
+                const float32 forced = static_cast<float32>( g_autoRenderScaleForce );
                 pSubsystem->getPacketBuilder().getViewSetup().setForcedDynamicResolutionScale( forced > 0.0f ? forced : 0.0f );
-                pSubsystem->getPacketBuilder().getViewSetup().setForcedThermalStatus( gv_thermalStatusForce );
+                pSubsystem->getPacketBuilder().getViewSetup().setForcedThermalStatus( g_thermalStatusForce );
             }
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -405,7 +405,7 @@ namespace sw
 
             void addStartupSubsystems( SubsystemCollection& startup ) override
             {
-                (void)startup.emplaceSubsystem<AudioDumpSubsystem>();         // `-gv_audioDumpPath` 의 쌓은 렌더
+                (void)startup.emplaceSubsystem<AudioDumpSubsystem>();         // `-g_audioDumpPath` 의 쌓은 렌더
                 (void)startup.emplaceSubsystem<AutomationScratchSubsystem>(); // 시나리오 사본을 끝까지 만든 횟수(세대 번호)
                 // `-scenario` 실행의 사용자 데이터 뿌리를 자동화 폴더 아래로 정한다 — 호스트 서브시스템(게임 · 로컬 저장)가 뿌리를 읽기 전이다. 밖이면 기동을 멈춘다(종료 11).
                 (void)startup.emplaceSubsystem<AutomationUserDataSubsystem>();
@@ -416,10 +416,10 @@ namespace sw
                 {
                     (void)startup.emplaceSubsystem<ShaderHotReloadSubsystem>(
                         *pFrameRenderer, *pRenderThread, registerShaderCompileRetryDialog( findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
-                    // `-gv_deviceLostPolicy` · `-gv_crashTest` — 엔진 렌더러가 선 기동만(렌더러를 끈 기동은 엔진 렌더러가 없다)
+                    // `-g_deviceLostPolicy` · `-g_crashTest` — 엔진 렌더러가 선 기동만(렌더러를 끈 기동은 엔진 렌더러가 없다)
                     if ( EngineRendererSubsystem* const pEngineRenderer = startup.find<EngineRendererSubsystem>() )
                         (void)startup.emplaceSubsystem<StartupFaultSwitchSubsystem>( pEngineRenderer->getEngineRenderer() );
-                    (void)startup.emplaceSubsystem<StartupCaptureSubsystem>();  // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
+                    (void)startup.emplaceSubsystem<StartupCaptureSubsystem>();  // `-g_screenshot` · `-g_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
                     (void)startup.emplaceSubsystem<OverdrawMeasureSubsystem>(); // 개발 명령 `overdraw.measure` — 같은 창구로 찍어 겹침을 센다
                 }
                 // 디버그 HUD · 콘솔 뷰는 UI 스택 밖의 개발 화면이다 — UI 가 있는 실행만(개발 화면 목록이 HUD 보다 먼저 선다).
@@ -435,8 +435,8 @@ namespace sw
 
             void onAfterSceneTick( InputMap* pShellMap ) override
             {
-                applyMeshLODForce();         // `-gv_meshLodForce` — 다음 프레임의 LOD 선택부터 든다
-                applyAutoRenderScaleForce(); // `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
+                applyMeshLODForce();         // `-g_meshLodForce` — 다음 프레임의 LOD 선택부터 든다
+                applyAutoRenderScaleForce(); // `-g_autoRenderScaleForce` · `-g_thermalStatusForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
                 if ( DebugHUDSubsystem* const pDebugHUD = engine::findSubsystem<DebugHUDSubsystem>() )
                     pDebugHUD->update( pShellMap );
             }
@@ -450,7 +450,7 @@ namespace sw
                     _bAssertDialogChecked = SW_TRUE;
                     installAssertDialogForInteractiveRun( engine::getSubsystem<CommandLine>() );
                 }
-                // 셰이더 재컴파일 · 강제 리로드 단축키(`ReloadShaders`)는 재컴파일기가 선 실행만(`gv_shaderHotReload`). 단축키의 뜻은 재컴파일기를 가진 이쪽이 읽는다(디버그 키 맵은 입력 사실만 낸다).
+                // 셰이더 재컴파일 · 강제 리로드 단축키(`ReloadShaders`)는 재컴파일기가 선 실행만(`g_shaderHotReload`). 단축키의 뜻은 재컴파일기를 가진 이쪽이 읽는다(디버그 키 맵은 입력 사실만 낸다).
                 ShaderHotReloadSubsystem* const pShaderHotReload = engine::findSubsystem<ShaderHotReloadSubsystem>();
                 if ( ShaderRecompiler* const pRecompiler = pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr )
                 {
@@ -461,7 +461,7 @@ namespace sw
                         SW_LOG_INFO_ID( "DevTools.ForceShaderReload", "%#: force shader reload", DefaultInputActions::kReloadShaders );
                     }
                 }
-                // 시작 인자 사진(`-gv_screenshot`)의 차례 · 결과와 `-gv_screenshotQuit` 의 종료 — 렌더러가 있는 실행만 섰다.
+                // 시작 인자 사진(`-g_screenshot`)의 차례 · 결과와 `-g_screenshotQuit` 의 종료 — 렌더러가 있는 실행만 섰다.
                 StartupCaptureSubsystem* const pStartupCapture = engine::findSubsystem<StartupCaptureSubsystem>();
                 return pStartupCapture != nullptr ? pStartupCapture->update() : kEngineFrameRunning;
             }

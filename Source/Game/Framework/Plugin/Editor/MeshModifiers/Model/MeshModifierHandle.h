@@ -77,10 +77,10 @@ namespace sw::editor
     /** @brief 화면 도구가 이번 프레임에 그릴 값입니다(`gather`). */
     struct MeshModifierHandleViewState
     {
-        vector<MeshModifierRangeShape> _ranges;    ///< 범위 도형
-        vector<MeshModifierHandle>     _handles;   ///< 집을 수 있는 손잡이(고른 제어점 축 → 기즈모 순)
-        vector<float3>                 _pointList; ///< 제어점(월드, x 가 가장 빨리 도는 격자 순)
-        MeshModifierHandle             _active{};  ///< 끄는 손잡이(`_bDragging` 일 때만)
+        vector<MeshModifierRangeShape> _ranges;   ///< 범위 도형
+        vector<MeshModifierHandle>     _handles;  ///< 집을 수 있는 손잡이(고른 제어점 축 → 기즈모 순)
+        vector<float3>                 _points;   ///< 제어점(월드, x 가 가장 빨리 도는 격자 순)
+        MeshModifierHandle             _active{}; ///< 끄는 손잡이(`_bDragging` 일 때만)
         float3                         _centerWorld{ 0.0f, 0.0f, 0.0f };
         float3                         _axisFrom{ 0.0f, 0.0f, 0.0f }; ///< 주축 선(기존 표시)
         float3                         _axisTo{ 0.0f, 0.0f, 0.0f };

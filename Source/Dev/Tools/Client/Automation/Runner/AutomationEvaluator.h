@@ -46,19 +46,19 @@ namespace sw
         /** @brief @p name 의 글을 놓습니다. 이미 있으면 바꿉니다. */
         void set( string_view name, string text )
         {
-            Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entryList, name );
+            Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entries, name );
             if ( pEntry != nullptr )
                 pEntry->_text = std::move( text );
             else
-                _entryList.push_back( Entry{ string( name ), std::move( text ) } );
+                _entries.push_back( Entry{ string( name ), std::move( text ) } );
         }
         /** @brief @p name 으로 기억한 글입니다. 없으면 nullptr 입니다. 포인터는 다음 `set` · `clear` 까지 산다. */
         [[nodiscard]] const string* find( string_view name ) const
         {
-            const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entryList, name );
+            const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entries, name );
             return pEntry != nullptr ? &pEntry->_text : nullptr;
         }
-        void clear() { _entryList.clear(); }
+        void clear() { _entries.clear(); }
 
     private:
         struct Entry
@@ -66,7 +66,7 @@ namespace sw
             string _name{};
             string _text{};
         };
-        vector<Entry> _entryList{};
+        vector<Entry> _entries{};
     };
 
     struct AutomationWatchRegistration;
@@ -181,8 +181,8 @@ namespace sw
          */
         struct WatchHistory
         {
-            vector<string> _valueList{}; ///< 바뀐 값(끝의 0 을 정리한 글)
-            vector<uint32> _frames{};    ///< 그 값이 처음 보인 시나리오 프레임
+            vector<string> _values{}; ///< 바뀐 값(끝의 0 을 정리한 글)
+            vector<uint32> _frames{}; ///< 그 값이 처음 보인 시나리오 프레임
             string         _watch{};
             string         _target{};
             string         _key{};

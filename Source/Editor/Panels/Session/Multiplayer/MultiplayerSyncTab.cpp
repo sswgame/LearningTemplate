@@ -60,12 +60,12 @@ namespace sw::editor
     private:
         MultiplayerSyncViewModel _viewModel;
         MultiplayerSyncViewState _viewState;
-        string                   _channelName;                                         ///< 읽을 해시 줄 이름(편집 필드)
-        string                   _paths[EditorNetPlayParams::kSyncSourceCount];        ///< 슬롯마다 파일 경로(편집 필드)
-        MultiplayerChannelInput  _channelArray[EditorNetPlayParams::kSyncSourceCount]; ///< 슬롯마다 채널 주소 · 토큰(편집 필드)
-        string                   _replayPath;                                          ///< 재생할 `.swreplay` 경로(편집 필드)
-        int32                    _replayStepCount;                                     ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
-        uint8                    _bChannelNameLoaded : 1;                              ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
+        string                   _channelName;                                     ///< 읽을 해시 줄 이름(편집 필드)
+        string                   _paths[EditorNetPlayParams::kSyncSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
+        MultiplayerChannelInput  _channels[EditorNetPlayParams::kSyncSourceCount]; ///< 슬롯마다 채널 주소 · 토큰(편집 필드)
+        string                   _replayPath;                                      ///< 재생할 `.swreplay` 경로(편집 필드)
+        int32                    _replayStepCount;                                 ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
+        uint8                    _bChannelNameLoaded : 1;                          ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
     };
 
     MultiplayerSyncTab::MultiplayerSyncTab()
@@ -73,7 +73,7 @@ namespace sw::editor
         , _viewState{}
         , _channelName{}
         , _paths{}
-        , _channelArray{}
+        , _channels{}
         , _replayPath{}
         , _replayStepCount{ 1 }
         , _bChannelNameLoaded{ SW_FALSE }
@@ -84,7 +84,7 @@ namespace sw::editor
     {
         if ( _viewState._bSessionRunning == SW_FALSE )
             return;
-        for ( const MultiplayerSyncClientRow& client : _viewState._clientList )
+        for ( const MultiplayerSyncClientRow& client : _viewState._clients )
         {
             const ScopedEditorID idScope( client._processIndex );
             if ( client._processIndex > 1 )
@@ -115,7 +115,7 @@ namespace sw::editor
         ImGui::SameLine();
         drawClientSources( sourceIndex );
 
-        MultiplayerChannelInput& channel = _channelArray[sourceIndex];
+        MultiplayerChannelInput& channel = _channels[sourceIndex];
         channel.draw();
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ReadServer" ), SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) ) ) )
             _viewModel.loadFromChannel( sourceIndex, channel._address.c_str(), channel._token.c_str() );

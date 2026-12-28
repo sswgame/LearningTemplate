@@ -330,7 +330,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHonoursLargerAlignment )
 {
     struct alignas( 64 ) WideBlock
     {
-        float32 _valueArray[16];
+        float32 _values[16];
     };
     sw::TypedPoolAllocator<WideBlock> typedPool( sw::MemoryTag::EngineMisc, 4 );
     sw::PoolAllocator                 pool{ 40, sw::MemoryTag::EngineMisc, 4, 32 }; // 블록 크기도 정렬의 배수로 올린다
@@ -624,7 +624,7 @@ namespace
 
     struct alignas( 16 ) SixteenAligned
     {
-        float32 _valueArray[4]{ 1.f, 2.f, 3.f, 4.f };
+        float32 _values[4]{ 1.f, 2.f, 3.f, 4.f };
     };
 
     /**

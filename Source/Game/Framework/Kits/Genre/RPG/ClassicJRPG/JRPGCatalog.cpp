@@ -137,7 +137,7 @@ namespace sw
     bool JRPGCatalog::loadSkillBook( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<JRPGSkillBookDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Stage", context, def._stageList ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Stage", context, def._stages ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _manualCatalog );
     }
 
@@ -166,7 +166,7 @@ namespace sw
             }
             return read;
         };
-        bValid = GameDataXML::readChildrenInto( node, "Group", def._groupList, readGroup ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Group", def._groups, readGroup ) && bValid;
         if ( def._minSteps > def._maxSteps && def._maxSteps > 0 )
         {
             context.addError( "JRPGCatalog.AreaStepRangeInverted", "지역 '%#' 의 stepsMin 이 stepsMax 보다 크다", def._id.c_str() );

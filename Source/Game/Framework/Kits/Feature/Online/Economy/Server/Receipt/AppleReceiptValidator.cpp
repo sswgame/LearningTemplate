@@ -218,7 +218,7 @@ namespace sw
         const AppleSignedTransaction& transaction = read._value;
         outInfo._transactionID                    = transaction._transactionID;
         outInfo._storeBuyerID                     = transaction._buyerToken;
-        outInfo._itemList.push_back( ReceiptLineItem{ transaction._productID, transaction._quantity } );
+        outInfo._items.push_back( ReceiptLineItem{ transaction._productID, transaction._quantity } );
         if ( transaction._purchaseTime.has_value() )
             outInfo._purchaseTime = UnixMilliseconds{ *transaction._purchaseTime };
         if ( transaction._bundleID != _settings._bundleID )

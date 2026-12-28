@@ -60,7 +60,7 @@ namespace
         static string makeNode( string_view name, string_view type, string_view links = {}, string_view values = {} )
         {
             string text{ "<MaterialGraphNodeDef _name=\"" };
-            text.append( name ).append( "\" _type=\"" ).append( type ).append( "\"><_linkList>" );
+            text.append( name ).append( "\" _type=\"" ).append( type ).append( "\"><_links>" );
             for ( const string_view link : StringUtil::split( links, "," ) )
             {
                 const size_t equals = link.find( '=' );
@@ -69,7 +69,7 @@ namespace
                     continue;
                 text.append( "<MaterialGraphLink _pin=\"" ).append( link.substr( 0, equals ) ).append( "\" _fromNode=\"" ).append( link.substr( equals + 1, dot - equals - 1 ) ).append( "\" _fromPin=\"" ).append( link.substr( dot + 1 ) ).append( "\" />" );
             }
-            text.append( "</_linkList><_valueList>" );
+            text.append( "</_links><_values>" );
             for ( const string_view value : StringUtil::split( values, "," ) )
             {
                 const size_t equals = value.find( '=' );
@@ -77,7 +77,7 @@ namespace
                     continue;
                 text.append( "<MaterialGraphValue _name=\"" ).append( value.substr( 0, equals ) ).append( "\" _value=\"" ).append( value.substr( equals + 1 ) ).append( "\" />" );
             }
-            text.append( "</_valueList></MaterialGraphNodeDef>" );
+            text.append( "</_values></MaterialGraphNodeDef>" );
             return text;
         }
 
@@ -143,7 +143,7 @@ namespace
 
         [[nodiscard]] static const MaterialGraphField* findField( const MaterialGraphCompileResult& result, string_view name )
         {
-            for ( const MaterialGraphField& field : result._fieldList )
+            for ( const MaterialGraphField& field : result._fields )
             {
                 if ( field._name == name )
                     return &field;
@@ -773,13 +773,13 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
 
     string child{ "<MaterialGraphDef _base=\"" };
     child.append( test::ScopedScratchDomain::makeID( "parent.matgraph.xml" ).str() );
-    child.append( "\"><_nodes><MaterialGraphNodeDef _name=\"Tint\"><_valueList><MaterialGraphValue _name=\"Default\" _value=\"0 1 0 1\" /></_valueList></MaterialGraphNodeDef></_nodes></MaterialGraphDef>" );
+    child.append( "\"><_nodes><MaterialGraphNodeDef _name=\"Tint\"><_values><MaterialGraphValue _name=\"Default\" _value=\"0 1 0 1\" /></_values></MaterialGraphNodeDef></_nodes></MaterialGraphDef>" );
     MaterialGraphDef graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( child, "child" ) );
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, "child", result ) );
     bool bFound = false;
-    for ( const MaterialGraphField& field : result._fieldList )
+    for ( const MaterialGraphField& field : result._fields )
     {
         if ( field._name != "_tint" )
             continue;
@@ -1043,7 +1043,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomBodyKeepsItsLines )
     MaterialGraphValue body;
     body._name  = "Body";
     body._value = string{ kBody };
-    graph._nodes[0]._valueList.push_back( body );
+    graph._nodes[0]._values.push_back( body );
 
     MaterialGraphDef reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( graph.saveToString(), MaterialGraphTestUtil::kSource ) );

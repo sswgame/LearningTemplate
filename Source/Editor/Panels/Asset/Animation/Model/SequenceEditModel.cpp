@@ -118,12 +118,12 @@ namespace sw::editor
     void SequenceEditModel::restoreAsset( const SequenceAsset& asset )
     {
         _asset = asset;
-        _itemSelection.clamp( _asset._itemList.size() );
+        _itemSelection.clamp( _asset._items.size() );
         _trackSelection.clamp( _asset._tracks.size() );
         if ( _curveTrack >= static_cast<int32>( _asset._tracks.size() ) )
             _curveTrack = constant::invalid_index::kInt32;
         if ( _asset.findBinding( _selectedBinding ) == nullptr )
-            _selectedBinding = _asset._bindingList.empty() ? kSequenceNoBinding : _asset._bindingList[0]._id;
+            _selectedBinding = _asset._bindings.empty() ? kSequenceNoBinding : _asset._bindings[0]._id;
         // 고른 키는 지금 문서의 프레임을 가리킨다 — 되돌린 문서에는 없을 수 있다.
         _selectedKeys.clear();
     }
@@ -133,7 +133,7 @@ namespace sw::editor
         _itemSelection.clear();
         _trackSelection.select( _asset._tracks.empty() ? ListSelection::kNone : 0 );
         _curveTrack      = constant::invalid_index::kInt32;
-        _selectedBinding = _asset._bindingList.empty() ? kSequenceNoBinding : _asset._bindingList[0]._id;
+        _selectedBinding = _asset._bindings.empty() ? kSequenceNoBinding : _asset._bindings[0]._id;
         _bItemDraft      = SW_FALSE;
         _selectedKeys.clear();
         fitView(); // 새 문서는 전체를 본다
@@ -169,7 +169,7 @@ namespace sw::editor
         {
             if ( name.empty() )
                 return false;
-            for ( SequenceBinding& binding : _asset._bindingList )
+            for ( SequenceBinding& binding : _asset._bindings )
             {
                 if ( binding._id != bindingID )
                     continue;
@@ -186,10 +186,10 @@ namespace sw::editor
         {
             if ( _asset.findBinding( bindingID ) == nullptr || _asset.countBindingUses( bindingID ) > 0 )
                 return false;
-            (void)VectorUtil::removeIf( _asset._bindingList, [bindingID]( const SequenceBinding& binding )
+            (void)VectorUtil::removeIf( _asset._bindings, [bindingID]( const SequenceBinding& binding )
             { return binding._id == bindingID; } );
             if ( _selectedBinding == bindingID )
-                _selectedBinding = _asset._bindingList.empty() ? kSequenceNoBinding : _asset._bindingList[0]._id;
+                _selectedBinding = _asset._bindings.empty() ? kSequenceNoBinding : _asset._bindings[0]._id;
             return true;
         } );
     }
@@ -214,7 +214,7 @@ namespace sw::editor
         item._start   = _asset._frameMin;
         item._end     = MathUtil::min( _asset._frameMin + SequenceEditModelInternal::kNewItemFrameLength, _asset._frameMax );
         item._color   = pInfo->_defaultColor;
-        item._name    = SequenceEditModelInternal::makeNumberedName( _asset._itemList, typeName );
+        item._name    = SequenceEditModelInternal::makeNumberedName( _asset._items, typeName );
         item._binding = pInfo->allowsField( SequenceItemField::Binding ) ? _selectedBinding : kSequenceNoBinding;
         // 스폰은 바인딩 하나를 혼자 채운다 — 이미 스폰하는 바인딩이면 초안에서 다른 바인딩을 고른다.
         if ( pInfo->_bSpawns && _asset.findSpawnItem( item._binding ) != nullptr )
@@ -225,8 +225,8 @@ namespace sw::editor
             _bItemDraft = SW_TRUE;
             return nullopt;
         }
-        _asset._itemList.push_back( std::move( item ) );
-        return static_cast<int32>( _asset._itemList.size() ) - 1;
+        _asset._items.push_back( std::move( item ) );
+        return static_cast<int32>( _asset._items.size() ) - 1;
     }
 
     bool SequenceEditModel::isDraftingItem() const
@@ -240,9 +240,9 @@ namespace sw::editor
         {
             if ( isDraftingItem() == false || isItemAcceptable( _itemEdit ) == false )
                 return nullopt;
-            _asset._itemList.push_back( _itemEdit );
+            _asset._items.push_back( _itemEdit );
             _bItemDraft = SW_FALSE;
-            _itemSelection.select( static_cast<int32>( _asset._itemList.size() ) - 1 );
+            _itemSelection.select( static_cast<int32>( _asset._items.size() ) - 1 );
             return _itemSelection.get();
         } );
     }
@@ -260,7 +260,7 @@ namespace sw::editor
     void SequenceEditModel::syncItemEdit()
     {
         if ( isDraftingItem() == false && hasSelectedItem() )
-            _itemEdit = _asset._itemList[static_cast<size_t>( _itemSelection.get() )];
+            _itemEdit = _asset._items[static_cast<size_t>( _itemSelection.get() )];
     }
 
     FloatCurve SequenceEditModel::makeEaseWeightPreview( const SequenceTrackItem& item )
@@ -285,7 +285,7 @@ namespace sw::editor
         {
             if ( isDraftingItem() || hasSelectedItem() == false )
                 return false;
-            SequenceTrackItem& item      = _asset._itemList[static_cast<size_t>( _itemSelection.get() )];
+            SequenceTrackItem& item      = _asset._items[static_cast<size_t>( _itemSelection.get() )];
             SequenceTrackItem  candidate = item;
             candidate._name              = _itemEdit._name;
             candidate._binding           = _itemEdit._binding;
@@ -310,38 +310,38 @@ namespace sw::editor
 
     bool SequenceEditModel::removeItem( int32 itemIndex )
     {
-        if ( VectorUtil::isValidIndex( _asset._itemList, itemIndex ) == false )
+        if ( VectorUtil::isValidIndex( _asset._items, itemIndex ) == false )
             return false;
-        VectorUtil::removeAt( _asset._itemList, itemIndex );
+        VectorUtil::removeAt( _asset._items, itemIndex );
         _itemSelection.onItemRemoved( itemIndex );
         return true;
     }
 
     expected<int32> SequenceEditModel::duplicateItem( int32 itemIndex )
     {
-        if ( VectorUtil::isValidIndex( _asset._itemList, itemIndex ) == false )
+        if ( VectorUtil::isValidIndex( _asset._items, itemIndex ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the item index is out of range" } );
-        SequenceTrackItem           copy  = _asset._itemList[static_cast<size_t>( itemIndex )];
+        SequenceTrackItem           copy  = _asset._items[static_cast<size_t>( itemIndex )];
         const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( copy._type );
         if ( pInfo != nullptr && pInfo->_bSpawns )
             return unexpected( Error{ ErrorType::InvalidArgument, "a spawn item cannot be duplicated" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다
         copy._name += " Copy";
-        copy._name = SequenceEditModelInternal::makeCopyName( _asset._itemList, copy._name );
-        _asset._itemList.push_back( std::move( copy ) );
-        return static_cast<int32>( _asset._itemList.size() ) - 1;
+        copy._name = SequenceEditModelInternal::makeCopyName( _asset._items, copy._name );
+        _asset._items.push_back( std::move( copy ) );
+        return static_cast<int32>( _asset._items.size() ) - 1;
     }
 
     void SequenceEditModel::collectCameraCutTrack( vector<int32>& outItemIndices ) const
     {
         outItemIndices.clear();
-        for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._itemList.size() ); ++itemIndex )
+        for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._items.size() ); ++itemIndex )
         {
-            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( _asset._itemList[static_cast<size_t>( itemIndex )]._type );
+            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( _asset._items[static_cast<size_t>( itemIndex )]._type );
             if ( pInfo != nullptr && pInfo->_bCutsCamera )
                 outItemIndices.push_back( itemIndex );
         }
         VectorUtil::sort<SortStability::Stable>( outItemIndices, [this]( int32 left, int32 right )
-        { return _asset._itemList[static_cast<size_t>( left )]._start < _asset._itemList[static_cast<size_t>( right )]._start; } );
+        { return _asset._items[static_cast<size_t>( left )]._start < _asset._items[static_cast<size_t>( right )]._start; } );
     }
 
     expected<int32> SequenceEditModel::addCameraCut( int32 frame )
@@ -356,13 +356,13 @@ namespace sw::editor
             // 거절은 문서를 고치기 전에 한다 — 겹친 컷(파일에서 온 항목)이 있으면 앞 컷을 줄인 뒤에 거절해 되돌리기 없는 편집이 남았다.
             for ( const int32 cutIndex : cuts )
             {
-                if ( _asset._itemList[static_cast<size_t>( cutIndex )]._start == frame )
+                if ( _asset._items[static_cast<size_t>( cutIndex )]._start == frame )
                     return unexpected( Error{ ErrorType::InvalidArgument, "a cut already starts at this frame" } ); // 둘이 같은 프레임에서 시작할 수 없다
             }
             int32 end = _asset._frameMax;
             for ( const int32 cutIndex : cuts )
             {
-                SequenceTrackItem& cut = _asset._itemList[static_cast<size_t>( cutIndex )];
+                SequenceTrackItem& cut = _asset._items[static_cast<size_t>( cutIndex )];
                 if ( cut._start > frame )
                 {
                     end = MathUtil::min( end, cut._start - 1 );
@@ -378,9 +378,9 @@ namespace sw::editor
             item._start   = frame;
             item._end     = MathUtil::max( end, frame );
             item._color   = SequenceAsset::findItemTypeInfo( SequenceItemType::CameraCut )->_defaultColor;
-            item._name    = SequenceEditModelInternal::makeNumberedName( _asset._itemList, "Cut" );
-            _asset._itemList.push_back( std::move( item ) );
-            _itemSelection.select( static_cast<int32>( _asset._itemList.size() ) - 1 );
+            item._name    = SequenceEditModelInternal::makeNumberedName( _asset._items, "Cut" );
+            _asset._items.push_back( std::move( item ) );
+            _itemSelection.select( static_cast<int32>( _asset._items.size() ) - 1 );
             return _itemSelection.get();
         } );
     }
@@ -435,10 +435,10 @@ namespace sw::editor
     FloatCurve* SequenceEditModel::findCurveChannel()
     {
         SequenceKeyTrack* pTrack          = findCurveTrack();
-        const bool        bChannelInRange = pTrack != nullptr && VectorUtil::isValidIndex( pTrack->_channelList, _curveChannel );
+        const bool        bChannelInRange = pTrack != nullptr && VectorUtil::isValidIndex( pTrack->_channels, _curveChannel );
         if ( bChannelInRange == false )
             return nullptr;
-        return &pTrack->_channelList[static_cast<size_t>( _curveChannel )];
+        return &pTrack->_channels[static_cast<size_t>( _curveChannel )];
     }
 
     void SequenceEditModel::selectKey( int32 trackIndex, float32 frame, SelectionMode mode )
@@ -637,19 +637,19 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Split Camera Cut", [&]() -> expected<int32>
         {
-            for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._itemList.size() ); ++itemIndex )
+            for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._items.size() ); ++itemIndex )
             {
-                SequenceTrackItem&          cut   = _asset._itemList[static_cast<size_t>( itemIndex )];
+                SequenceTrackItem&          cut   = _asset._items[static_cast<size_t>( itemIndex )];
                 const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( cut._type );
                 const bool                  bHit  = pInfo != nullptr && pInfo->_bCutsCamera && cut._start < frame && frame <= cut._end;
                 if ( bHit == false )
                     continue;
                 SequenceTrackItem tail = cut;
                 tail.setSpan( frame, cut._end );
-                tail._name = SequenceEditModelInternal::makeNumberedName( _asset._itemList, "Cut" );
+                tail._name = SequenceEditModelInternal::makeNumberedName( _asset._items, "Cut" );
                 cut.setSpan( cut._start, frame - 1 );
-                _asset._itemList.push_back( std::move( tail ) );
-                _itemSelection.select( static_cast<int32>( _asset._itemList.size() ) - 1 );
+                _asset._items.push_back( std::move( tail ) );
+                _itemSelection.select( static_cast<int32>( _asset._items.size() ) - 1 );
                 return _itemSelection.get();
             }
             return unexpected( Error{ ErrorType::InvalidArgument, "no cut covers the frame past its first frame" } );
@@ -660,10 +660,10 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Delete Camera Cut", [&]
         {
-            const bool bInRange = VectorUtil::isValidIndex( _asset._itemList, itemIndex );
+            const bool bInRange = VectorUtil::isValidIndex( _asset._items, itemIndex );
             if ( bInRange == false )
                 return false;
-            const SequenceTrackItem     removed = _asset._itemList[static_cast<size_t>( itemIndex )];
+            const SequenceTrackItem     removed = _asset._items[static_cast<size_t>( itemIndex )];
             const SequenceItemTypeInfo* pInfo   = SequenceAsset::findItemTypeInfo( removed._type );
             if ( pInfo == nullptr || pInfo->_bCutsCamera == false )
                 return false;
@@ -672,7 +672,7 @@ namespace sw::editor
             collectCameraCutTrack( cuts );
             for ( const int32 cutIndex : cuts )
             {
-                SequenceTrackItem& cut = _asset._itemList[static_cast<size_t>( cutIndex )];
+                SequenceTrackItem& cut = _asset._items[static_cast<size_t>( cutIndex )];
                 if ( cutIndex != itemIndex && cut._end == removed._start - 1 )
                     cut.setSpan( cut._start, removed._end );
             }
@@ -684,10 +684,10 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Set Camera Cut Camera", [&]
         {
-            const bool bInRange = VectorUtil::isValidIndex( _asset._itemList, itemIndex );
+            const bool bInRange = VectorUtil::isValidIndex( _asset._items, itemIndex );
             if ( bInRange == false || _asset.findBinding( bindingID ) == nullptr )
                 return false;
-            SequenceTrackItem&          cut   = _asset._itemList[static_cast<size_t>( itemIndex )];
+            SequenceTrackItem&          cut   = _asset._items[static_cast<size_t>( itemIndex )];
             const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( cut._type );
             if ( pInfo == nullptr || pInfo->_bCutsCamera == false )
                 return false;
@@ -727,13 +727,13 @@ namespace sw::editor
         // 파일 읽기(`SequenceAsset::validateFile`)가 거절하는 것부터 — 저장하면 다시 열리지 않는다.
         if ( pInfo == nullptr )
             return SequenceTrackIssue::UnknownType;
-        if ( SequenceKeyTrack::supportsChannelCount( track._type, track._channelList.size() ) == false )
+        if ( SequenceKeyTrack::supportsChannelCount( track._type, track._channels.size() ) == false )
             return SequenceTrackIssue::ChannelCount;
         if ( _asset.findBinding( track._binding ) == nullptr )
             return SequenceTrackIssue::MissingBinding;
         if ( pInfo->_bUsesPropertyPath && track._propertyPath.empty() )
             return SequenceTrackIssue::MissingPropertyPath;
-        for ( const FloatCurve& channel : track._channelList )
+        for ( const FloatCurve& channel : track._channels )
         {
             for ( const FloatCurveKey& key : channel._keys )
             {
@@ -776,13 +776,13 @@ namespace sw::editor
             SequenceCopiedKey       copied{};
             copied._trackOffset  = key._track - topTrack;
             copied._frameOffset  = MathUtil::roundToInt<int32>( key._frame ) - firstFrame;
-            copied._channelCount = static_cast<uint32>( track._channelList.size() );
+            copied._channelCount = static_cast<uint32>( track._channels.size() );
             for ( uint32 channelIndex = 0; channelIndex < copied._channelCount && channelIndex < kSequenceMaxChannelCount; ++channelIndex )
             {
                 const optional<uint32> keyIndex = track.findChannelKey( channelIndex, key._frame );
                 if ( keyIndex.has_value() == false )
                     continue;
-                copied._channelKeys[channelIndex] = track._channelList[channelIndex]._keys[*keyIndex];
+                copied._channelKeys[channelIndex] = track._channels[channelIndex]._keys[*keyIndex];
                 copied._channelMask |= 1u << channelIndex;
             }
             if ( copied._channelMask != 0 )
@@ -807,12 +807,12 @@ namespace sw::editor
                 if ( bTrack == false || findTimelineFrame( static_cast<float32>( target ) ).has_value() == false )
                     continue;
                 SequenceKeyTrack& track = _asset._tracks[static_cast<size_t>( trackIndex )];
-                if ( track._channelList.size() != copied._channelCount )
+                if ( track._channels.size() != copied._channelCount )
                     continue; // 채널 수가 다른 종류에 붙이면 값의 뜻이 바뀐다(이동 X 가 화각이 된다)
                 for ( uint32 channelIndex = 0; channelIndex < copied._channelCount && channelIndex < kSequenceMaxChannelCount; ++channelIndex )
                 {
                     if ( ( copied._channelMask & ( 1u << channelIndex ) ) != 0 )
-                        SequenceEditModelInternal::placeChannelKey( track._channelList[channelIndex], static_cast<float32>( target ), copied._channelKeys[channelIndex] );
+                        SequenceEditModelInternal::placeChannelKey( track._channels[channelIndex], static_cast<float32>( target ), copied._channelKeys[channelIndex] );
                 }
                 _selectedKeys.push_back( SequenceKeyRef{ trackIndex, static_cast<float32>( target ) } );
                 ++pastedCount;
@@ -825,7 +825,7 @@ namespace sw::editor
     {
         if ( hasSelectedItem() == false )
             return false;
-        _copiedItem  = _asset._itemList[static_cast<size_t>( _itemSelection.get() )];
+        _copiedItem  = _asset._items[static_cast<size_t>( _itemSelection.get() )];
         _bItemCopied = SW_TRUE;
         return true;
     }
@@ -843,11 +843,11 @@ namespace sw::editor
             SequenceTrackItem pasted = _copiedItem;
             const int32       length = pasted._end - pasted._start;
             pasted.setSpan( frame, MathUtil::min( frame + length, _asset._frameMax ) );
-            pasted._name = SequenceEditModelInternal::makeCopyName( _asset._itemList, pasted._name );
+            pasted._name = SequenceEditModelInternal::makeCopyName( _asset._items, pasted._name );
             if ( isItemAcceptable( pasted ) == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
-            _asset._itemList.push_back( std::move( pasted ) );
-            _itemSelection.select( static_cast<int32>( _asset._itemList.size() ) - 1 );
+            _asset._items.push_back( std::move( pasted ) );
+            _itemSelection.select( static_cast<int32>( _asset._items.size() ) - 1 );
             return _itemSelection.get();
         } );
     }
@@ -887,12 +887,12 @@ namespace sw::editor
 
     const SequenceTrackItem* SequenceEditModel::findSelectedItem() const
     {
-        return hasSelectedItem() ? &_asset._itemList[static_cast<size_t>( _itemSelection.get() )] : nullptr;
+        return hasSelectedItem() ? &_asset._items[static_cast<size_t>( _itemSelection.get() )] : nullptr;
     }
 
     bool SequenceEditModel::hasSelectedItem() const
     {
-        return _itemSelection.isActiveInRange( _asset._itemList.size() );
+        return _itemSelection.isActiveInRange( _asset._items.size() );
     }
 
     // 위젯이 문서를 바로 고친 자리의 확정
@@ -934,9 +934,9 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Edit Sequence Track", [&]
         {
-            if ( SequenceKeyTrack::supportsChannelCount( track._type, channelCount ) == false || track._channelList.size() == channelCount )
+            if ( SequenceKeyTrack::supportsChannelCount( track._type, channelCount ) == false || track._channels.size() == channelCount )
                 return false;
-            track._channelList.resize( channelCount );
+            track._channels.resize( channelCount );
             clearKeySelection(); // 없어진 채널의 키를 고른 채 두지 않는다
             return true;
         } );

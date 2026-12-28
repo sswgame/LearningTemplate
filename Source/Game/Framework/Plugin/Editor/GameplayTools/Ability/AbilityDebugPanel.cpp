@@ -144,7 +144,7 @@ namespace sw::editor
                                                                                     { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
                                                                                   kTableFlags ) )
             {
-                for ( const AbilityDebugEffectRow& row : _state._snapshot._effectList )
+                for ( const AbilityDebugEffectRow& row : _state._snapshot._effects )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -166,7 +166,7 @@ namespace sw::editor
         {
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Tags", { { SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) } }, kTableFlags ) )
             {
-                for ( const AbilityDebugTagRow& row : _state._snapshot._tagList )
+                for ( const AbilityDebugTagRow& row : _state._snapshot._tags )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -183,7 +183,7 @@ namespace sw::editor
                                                                                   { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) } },
                                                                                   kTableFlags ) )
             {
-                for ( const AbilityDebugAbilityRow& row : _state._snapshot._abilityList )
+                for ( const AbilityDebugAbilityRow& row : _state._snapshot._abilities )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -250,5 +250,5 @@ namespace sw::editor
                                      "Recent effect log rows (applied, rejected with the reason, removed with the cause) of the Ability Debugger's target as it last drew",
                                      AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_logs, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorAbilityDebugAbilityCount, "Editor.AbilityDebugAbilityCount", "Granted abilities of the Ability Debugger's target as it last drew",
-                                     AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_abilityList, Simulation );
+                                     AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_abilities, Simulation );
 } // namespace sw::editor

@@ -9,7 +9,7 @@
 namespace sw::editor
 {
     EditorDrawReleaseQueue::EditorDrawReleaseQueue()
-        : _entryList{}
+        : _entries{}
         , _mutex{}
         , _lastPublishedSequence{ 0 }
     {
@@ -23,7 +23,7 @@ namespace sw::editor
             return;
 
         ScopedLock<mutex> lock{ _mutex };
-        _entryList.push( std::move( releaseDelegate ), _lastPublishedSequence + 1 );
+        _entries.push( std::move( releaseDelegate ), _lastPublishedSequence + 1 );
     }
 
     void EditorDrawReleaseQueue::markSnapshotPublished( uint64 snapshotSequence )
@@ -40,7 +40,7 @@ namespace sw::editor
         vector<RHIResourceReleaseDelegate> readyList;
         {
             UniqueLock<mutex> lock{ _mutex };
-            _entryList.extractReadyReserving( lock, renderedSnapshotSequence, readyList );
+            _entries.extractReadyReserving( lock, renderedSnapshotSequence, readyList );
         }
 
         for ( RHIResourceReleaseDelegate& releaseDelegate : readyList )
@@ -55,7 +55,7 @@ namespace sw::editor
         RetireList<RHIResourceReleaseDelegate> flushes;
         {
             ScopedLock<mutex> lock{ _mutex };
-            flushes.swap( _entryList );
+            flushes.swap( _entries );
         }
 
         vector<RHIResourceReleaseDelegate> readyList;
@@ -69,6 +69,6 @@ namespace sw::editor
     uint32 EditorDrawReleaseQueue::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<uint32>( _entryList.size() );
+        return static_cast<uint32>( _entries.size() );
     }
 } // namespace sw::editor

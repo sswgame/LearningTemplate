@@ -41,7 +41,7 @@ namespace sw
         struct Series
         {
             string                    _label{};
-            vector<optional<float32>> _valueList{}; ///< 표본 번호 차례. 길이는 늘 `_sampleCount`
+            vector<optional<float32>> _values{}; ///< 표본 번호 차례. 길이는 늘 `_sampleCount`
         };
 
         vector<Series> _seriesList{};

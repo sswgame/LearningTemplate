@@ -43,7 +43,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "tags" )
-        vector<TagID> _tagList{}; ///< 비면 태그 거르기와 상관없이 늘 낸다. 태그 등록 표에 선언된 태그만 읽힌다
+        vector<TagID> _tags{}; ///< 비면 태그 거르기와 상관없이 늘 낸다. 태그 등록 표에 선언된 태그만 읽힌다
         PROPERTY( Min = 0.0 )
         float32 _cost{ 1.0f };
         PROPERTY( Min = 0.0 )

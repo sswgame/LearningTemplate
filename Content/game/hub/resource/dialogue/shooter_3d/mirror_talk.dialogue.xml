@@ -10,9 +10,9 @@
 		<DialogueAssetNode _id="3" _type="Dialogue" _speaker="2" _text="Better than the helmet did." _position="440,200" />
 		<DialogueAssetNode _id="4" _type="End" _position="660,200" />
 	</_nodes>
-	<_linkList>
+	<_links>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
 		<DialogueAssetLink _id="2" _fromPin="202" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="302" _toPin="401" />
-	</_linkList>
+	</_links>
 </DialogueGraphAsset>

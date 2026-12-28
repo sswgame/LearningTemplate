@@ -74,7 +74,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RuntimeState )
-        vector<NeedValue> _valueList; ///< 표에 적은 순서
+        vector<NeedValue> _values; ///< 표에 적은 순서
 
         SW_DECLARE_STATE_IO();
 

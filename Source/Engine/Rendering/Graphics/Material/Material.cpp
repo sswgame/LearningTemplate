@@ -289,7 +289,7 @@ namespace sw
                 _textureSlots.resize( ordinal + 1u );
             return _textureSlots[ordinal];
         };
-        for ( const MaterialProperty& prop : _data._propertyList )
+        for ( const MaterialProperty& prop : _data._properties )
         {
             if ( MaterialPacking::isTextureType( prop._type ) == false )
                 continue;
@@ -376,7 +376,7 @@ namespace sw
 
     uint32 Material::getTextureSlotCount() const
     {
-        return MaterialInternal::countTextureSlots( _data._propertyList );
+        return MaterialInternal::countTextureSlots( _data._properties );
     }
 
     optional<uint32> Material::findTextureSlot( hashed_string name ) const
@@ -415,7 +415,7 @@ namespace sw
         _textureSlots.clear();           // 진짜 텍스처의 참조는 칸의 핸들이 쥐었다 — 놓으면 캐시에 돌려준다
         _bAwaitingColorSpace = SW_FALSE; // 지켜보기는 남아도 기다릴 텍스처가 없어 다음 물음에서 끝난다
         _bufferGeneration.bump( this );  // 슬롯 목록이 비었다 — 놓은 텍스처의 SRV 를 렌더 사본에 남기지 않는다
-        for ( MaterialProperty& prop : _data._propertyList )
+        for ( MaterialProperty& prop : _data._properties )
         {
             if ( MaterialPacking::isTextureType( prop._type ) == false || prop._assetPath.empty() )
                 continue;
@@ -478,7 +478,7 @@ namespace sw
     void Material::rebuildCollectionBindings()
     {
         _collectionBindings.clear();
-        for ( const MaterialProperty& prop : _data._propertyList )
+        for ( const MaterialProperty& prop : _data._properties )
         {
             if ( prop._collectionPath.empty() )
                 continue;
@@ -697,7 +697,7 @@ namespace sw
     bool Material::matchPropertiesToSchema( const ShaderBufferInfo& schema )
     {
         bool bAllPacked{ true };
-        for ( MaterialProperty& prop : _data._propertyList )
+        for ( MaterialProperty& prop : _data._properties )
         {
             // 키워드 · UI 전용 필드는 머티리얼 원소의 멤버가 아니다.
             // 텍스처는 멤버다(`uint ...Map`: 인덱스 · 서수). 다른 프로퍼티처럼 리플렉션 오프셋을 받는다. 건너뛰면 XML 순서로 쌓은 자리에
@@ -743,7 +743,7 @@ namespace sw
         for ( const ShaderVariableInfo& var : schema._variables )
         {
             bool bListed = shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( var._name ); // 채움 칸(SW_MATERIAL_PADDING)은 적지 않는다
-            for ( const MaterialProperty& prop : _data._propertyList )
+            for ( const MaterialProperty& prop : _data._properties )
             {
                 if ( prop._name == var._name )
                 {
@@ -763,13 +763,13 @@ namespace sw
     void Material::packPropertiesIntoBytes( uint32 minimumByteSize )
     {
         uint32 maxEnd = minimumByteSize;
-        for ( const MaterialProperty& prop : _data._propertyList )
+        for ( const MaterialProperty& prop : _data._properties )
         {
             if ( MaterialPacking::isNonBufferType( prop._type ) == false )
                 maxEnd = MathUtil::max( maxEnd, prop._offset + prop._size );
         }
         _data._bytes.assign( maxEnd, 0 );
-        for ( MaterialProperty& prop : _data._propertyList )
+        for ( MaterialProperty& prop : _data._properties )
         {
             MaterialPacking::packPropertyIntoBuffer( prop, _data._bytes );
         }
@@ -783,14 +783,14 @@ namespace sw
     {
         // 리플렉션이 오프셋을 준 재질은 그 값을 그대로 쓰고, 하나도 없을 때만 HLSL 규칙으로 차례대로 쌓는다.
         bool bSequential{ true };
-        for ( const MaterialProperty& prop : _data._propertyList )
+        for ( const MaterialProperty& prop : _data._properties )
         {
             if ( MaterialPacking::isNonBufferType( prop._type ) == false && prop._offset != 0 )
                 bSequential = false;
         }
 
         uint32 currentOffset{ 0 };
-        for ( MaterialProperty& prop : _data._propertyList )
+        for ( MaterialProperty& prop : _data._properties )
         {
             if ( MaterialPacking::isNonBufferType( prop._type ) )
             {
@@ -918,8 +918,8 @@ namespace sw
 
     const MaterialProperty* Material::findProperty( const MaterialParameterHandle& handle ) const
     {
-        const bool bCurrent = handle._layoutGeneration == _layoutGeneration && handle._index < _data._propertyList.size();
-        return bCurrent ? &_data._propertyList[handle._index] : nullptr;
+        const bool bCurrent = handle._layoutGeneration == _layoutGeneration && handle._index < _data._properties.size();
+        return bCurrent ? &_data._properties[handle._index] : nullptr;
     }
 
     const MaterialProperty* Material::findProperty( hashed_string name ) const
@@ -927,7 +927,7 @@ namespace sw
         for ( size_t index = 0; index < _propertyNames.size(); ++index )
         {
             if ( _propertyNames[index] == name )
-                return &_data._propertyList[index];
+                return &_data._properties[index];
         }
         return nullptr;
     }
@@ -959,7 +959,7 @@ namespace sw
     {
         _defineCache.refresh( [this]( vector<string>& outDefines ) -> uint64
         {
-            computeShaderDefines( _desc, _data._propertyList, _desc._permutations, _qualityLevel, _maxShaderLOD, outDefines );
+            computeShaderDefines( _desc, _data._properties, _desc._permutations, _qualityLevel, _maxShaderLOD, outDefines );
             return computePermutationHash( outDefines );
         } );
         return _defineCache._defines;
@@ -1032,7 +1032,7 @@ namespace sw
 
     void Material::collectRuntimeSwitchVariants( vector<vector<string>>& outDefines, vector<uint64>& outPermutationHashes ) const
     {
-        MaterialInternal::collectRuntimeSwitchDefines( _desc, _data._propertyList, _qualityLevel, _maxShaderLOD, outDefines );
+        MaterialInternal::collectRuntimeSwitchDefines( _desc, _data._properties, _qualityLevel, _maxShaderLOD, outDefines );
         outPermutationHashes.clear();
         for ( const vector<string>& defines : outDefines )
         {
@@ -1061,7 +1061,7 @@ namespace sw
                 baseDesc._staticSwitches[switchIndex]._bEnabled = false;
             }
         }
-        computeShaderDefines( _desc, _data._propertyList, baseDesc, _qualityLevel, _maxShaderLOD, outDefines );
+        computeShaderDefines( _desc, _data._properties, baseDesc, _qualityLevel, _maxShaderLOD, outDefines );
     }
 
     uint64 Material::getRenderPropertiesHash() const
@@ -1180,7 +1180,7 @@ namespace sw
         XMLFields::writeEveryAttribute( root, rootParams );
         MaterialXML::appendRenderProperties( root, _desc );
 
-        MaterialXML::appendPropertyNodes( root, _data._propertyList );
+        MaterialXML::appendPropertyNodes( root, _data._properties );
         MaterialXML::appendPermutationNode( root, _desc._permutations );
         return doc.saveToString();
     }
@@ -1224,7 +1224,7 @@ namespace sw
             desc._parentPath = parentPath;
             desc._shaderPath = _desc._shaderPath; // 옮긴 뒤 setShaderPath 가 바꾼다. 경로 해시 표시가 함께 가야 한다
 
-            for ( const MaterialPropertyParams& params : rootParams._propertyList )
+            for ( const MaterialPropertyParams& params : rootParams._properties )
             {
                 optional<MaterialProperty> prop = MaterialXML::makeProperty( params );
                 if ( prop.has_value() == false )
@@ -1297,7 +1297,7 @@ namespace sw
 
     void Material::applyProperties( vector<MaterialProperty>&& properties )
     {
-        _data._propertyList = std::move( properties );
+        _data._properties = std::move( properties );
         rebuildPropertyNames();
         // 다시 로드하면 프로퍼티가 XML 순서로 다시 쌓인다 — 셰이더 레이아웃에 맞춘 상태도 함께 풀어야 다음 ensureShaderLayout 이 다시 맞춘다.
         // 표시가 남으면 XML 순서 바이트와 옛 stride 가 함께 GPUScene 에 올라간다(셰이더가 읽는 자리에 다른 프로퍼티 값).
@@ -1312,8 +1312,8 @@ namespace sw
     void Material::rebuildPropertyNames()
     {
         _propertyNames.clear();
-        _propertyNames.reserve( _data._propertyList.size() );
-        for ( const MaterialProperty& prop : _data._propertyList )
+        _propertyNames.reserve( _data._properties.size() );
+        for ( const MaterialProperty& prop : _data._properties )
         {
             _propertyNames.push_back( hashed_string( prop._name.c_str() ) );
         }

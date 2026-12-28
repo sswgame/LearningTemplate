@@ -75,7 +75,7 @@ namespace sw
                 }
                 if ( pBones == nullptr )
                     return bValid;
-                for ( const BoneProportionEntry& entry : side._boneList )
+                for ( const BoneProportionEntry& entry : side._bones )
                 {
                     if ( pBones->findBone( entry._bone ).has_value() )
                         continue;
@@ -89,11 +89,11 @@ namespace sw
 
     BoneProportionEntry& BoneProportion::getOrCreateEntry( const hashed_string& bone )
     {
-        BoneProportionEntry* pFound = VectorUtil::findBy<&BoneProportionEntry::_bone>( _entryList, bone );
+        BoneProportionEntry* pFound = VectorUtil::findBy<&BoneProportionEntry::_bone>( _entries, bone );
         if ( pFound != nullptr )
             return *pFound;
-        _entryList.push_back( BoneProportionEntry{ bone, float3( 1.0f ), float3::Zero, EulerAngles{} } );
-        return _entryList.back();
+        _entries.push_back( BoneProportionEntry{ bone, float3( 1.0f ), float3::Zero, EulerAngles{} } );
+        return _entries.back();
     }
 
     void BoneProportion::setBone( const hashed_string& bone, const float3& scale, const float3& offset )
@@ -119,12 +119,12 @@ namespace sw
 
     const BoneProportionEntry* BoneProportion::findBone( const hashed_string& bone ) const
     {
-        return VectorUtil::findBy<&BoneProportionEntry::_bone>( _entryList, bone );
+        return VectorUtil::findBy<&BoneProportionEntry::_bone>( _entries, bone );
     }
 
     void BoneProportion::apply( CharacterBoneArray& inoutBones ) const
     {
-        for ( const BoneProportionEntry& entry : _entryList )
+        for ( const BoneProportionEntry& entry : _entries )
         {
             const optional<uint32> boneIndex = inoutBones.findBone( entry._bone );
             if ( boneIndex.has_value() == false )
@@ -141,7 +141,7 @@ namespace sw
     bool BoneProportion::validateBones( const Skeleton& skeleton, string_view sourceLabel ) const
     {
         bool bValid = true;
-        for ( const BoneProportionEntry& entry : _entryList )
+        for ( const BoneProportionEntry& entry : _entries )
         {
             if ( skeleton.findBoneIndex( entry._bone ).has_value() )
                 continue;
@@ -153,7 +153,7 @@ namespace sw
 
     void BoneProportion::applyToPose( const Skeleton& skeleton, Pose& inoutPose ) const
     {
-        for ( const BoneProportionEntry& entry : _entryList )
+        for ( const BoneProportionEntry& entry : _entries )
         {
             // 스켈레톤에 없는 본은 `validateBones` 가 알렸다.
             const optional<uint32> boneIndex = skeleton.findBoneIndex( entry._bone );
@@ -235,7 +235,7 @@ namespace sw
             }
             BoneProportionEntry entry = reader.readProperties<BoneProportionEntry>( boneNode )._value;
             if ( entry._bone.empty() == false )
-                outSide._boneList.push_back( entry );
+                outSide._bones.push_back( entry );
         }
         return outSide;
     }
@@ -277,7 +277,7 @@ namespace sw
             if ( weight <= 0.0f )
                 continue;
             BodyShapeSetInternal::addMorphWeight( outMorphWeights, side._morph, weight );
-            for ( const BoneProportionEntry& entry : side._boneList )
+            for ( const BoneProportionEntry& entry : side._bones )
             {
                 outProportion.accumulate( entry, weight );
             }

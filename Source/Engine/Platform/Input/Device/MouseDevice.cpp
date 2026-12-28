@@ -240,7 +240,7 @@ namespace sw
     }
 
     TouchDevice::TouchDevice()
-        : _positionArray{}
+        : _positions{}
         , _pointers{}
         , _hiddenPointers{}
     {
@@ -290,12 +290,12 @@ namespace sw
     {
         if ( pointerIndex >= kMaxPointerCount )
             return;
-        _positionArray[pointerIndex] = int2{ x, y };
+        _positions[pointerIndex] = int2{ x, y };
         _pointers.setDown( pointerIndex, bDown );
     }
 
     int2 TouchDevice::getPointerPosition( const uint16 pointerIndex ) const
     {
-        return pointerIndex < kMaxPointerCount ? _positionArray[pointerIndex] : int2{};
+        return pointerIndex < kMaxPointerCount ? _positions[pointerIndex] : int2{};
     }
 } // namespace sw

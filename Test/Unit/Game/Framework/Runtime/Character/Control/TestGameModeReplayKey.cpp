@@ -81,7 +81,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
     constexpr float32               kStep      = 1.0f / 60.0f;
     const test::ScopedScratchDomain domain;
     const string                    enemyPrefab( "<Prefab formatVersion=\"0\" name=\"Enemy\"><GameObject _schemaVersion=\"0\" _name=\"Enemy\" _bActive=\"true\"><_components>"
-                                                                    "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_shapeList><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"0.5,0.5,0.5\"/></_shapeList>"
+                                                                    "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_shapes><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"0.5,0.5,0.5\"/></_shapes>"
                                                                     "</RigidBodyComponent></_components></GameObject></Prefab>" );
     const string                    effectPrefab( "<Prefab formatVersion=\"0\" name=\"Effect\"><GameObject _schemaVersion=\"0\" _name=\"Effect\" _bActive=\"true\"><_components>"
                                                                      "</_components></GameObject></Prefab>" );
@@ -192,7 +192,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedBodyStateFollowsTheKey )
     constexpr float32               kStep      = 1.0f / 60.0f;
     const test::ScopedScratchDomain domain;
     const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_components>"
-                                                                   "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_shapeList><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"0.5,0.5,0.5\"/></_shapeList>"
+                                                                   "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_shapes><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"0.5,0.5,0.5\"/></_shapes>"
                                                                    "</RigidBodyComponent><GameModeBodyCounterTestComponent _localID=\"7002\"/></_components></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
 

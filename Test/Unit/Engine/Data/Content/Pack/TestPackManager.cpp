@@ -517,15 +517,15 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
 {
     PackBuildRecord record;
     record._build     = "7";
-    record._entryList = { { "game/b.txt", 2 }, { "engine/a.txt", 1 } };
+    record._entries = { { "game/b.txt", 2 }, { "engine/a.txt", 1 } };
     vector<uint8> bytes;
     record.makeBytes( bytes );
     PackBuildRecord read;
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "record" ) );
     SW_EXPECT_EQUAL( string( "7" ), read._build );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, read._entryList.size() );
-    SW_EXPECT_EQUAL( string( "engine/a.txt" ), read._entryList[0]._path );
-    SW_EXPECT_EQUAL( uint64{ 1 }, read._entryList[0]._contentHash );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._entries.size() );
+    SW_EXPECT_EQUAL( string( "engine/a.txt" ), read._entries[0]._path );
+    SW_EXPECT_EQUAL( uint64{ 1 }, read._entries[0]._contentHash );
     vector<uint8> rewritten;
     read.makeBytes( rewritten );
     SW_EXPECT_TRUE( rewritten == bytes );
@@ -534,20 +534,20 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
     none._patching = PackPatchMode::None;
     none.makeBytes( bytes );
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "none" ) );
-    SW_EXPECT_TRUE( read._patching == PackPatchMode::None && read._build.empty() && read._entryList.empty() );
+    SW_EXPECT_TRUE( read._patching == PackPatchMode::None && read._build.empty() && read._entries.empty() );
 
     bytes.back() = 7; // `None` 기록의 마지막 바이트가 패치 방식이다
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordPatching" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "unknown" ) );
 
     PackBuildRecord noBuild;
-    noBuild._entryList = record._entryList;
+    noBuild._entries = record._entries;
     noBuild.makeBytes( bytes );
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordNoBuild" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "no build" ) );
 
     PackBuildRecord twice = record;
-    twice._entryList.push_back( { "Engine/A.txt", 3 } );
+    twice._entries.push_back( { "Engine/A.txt", 3 } );
     twice.makeBytes( bytes );
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "twice" ) );

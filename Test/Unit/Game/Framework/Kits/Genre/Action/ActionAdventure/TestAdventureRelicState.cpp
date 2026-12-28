@@ -427,9 +427,9 @@ SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime
                                                    "<Cell at=\"1.5,2.5\" material=\"Water\"/></Region></AdventureRegionCatalog>",
                                                    "AdventureRelicStateTest" ) );
     const AdventureRegionDef& region = regions.getAll().front();
-    SW_REQUIRE_TRUE( region._cellList.size() == 1 );
-    SW_EXPECT_TRUE( region._cellList.front()._material == AdventureMaterial::Water );
-    SW_EXPECT_NEAR( 2.5f, region._cellList.front()._position._y, 0.001f );
+    SW_REQUIRE_TRUE( region._cells.size() == 1 );
+    SW_EXPECT_TRUE( region._cells.front()._material == AdventureMaterial::Water );
+    SW_EXPECT_NEAR( 2.5f, region._cells.front()._position._y, 0.001f );
     SW_EXPECT_LOG( "Adventure.RaceWithoutTime" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     AdventureRegionCatalog broken;

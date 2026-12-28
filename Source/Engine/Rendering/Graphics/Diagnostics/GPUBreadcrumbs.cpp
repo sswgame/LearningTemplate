@@ -30,7 +30,7 @@ namespace sw
             return 0;
         }
         _hashes[_count] = hash;
-        _nameArray[_count].assignTruncated( name ); // 찾기는 해시가 하고 이름은 보고 글에만 쓴다
+        _names[_count].assignTruncated( name ); // 찾기는 해시가 하고 이름은 보고 글에만 쓴다
         ++_count;
         return _count;
     }
@@ -40,7 +40,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( id == 0 || id > _count )
             return false;
-        formatTruncated( pOutName, capacity, "%#", _nameArray[id - 1].c_str() );
+        formatTruncated( pOutName, capacity, "%#", _names[id - 1].c_str() );
         return true;
     }
 

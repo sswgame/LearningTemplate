@@ -49,7 +49,7 @@ namespace sw
         /** @brief 색인 글의 판(루트 `formatVersion`, `AssetXMLFormat` 이 읽고 쓴다)입니다. 꼴이 바뀌면 올린다. 표는 루트 이름이라 `FormatDesc` 를 쓰지 않는다. */
         static constexpr uint32 kFormatVersion = 0;
 
-        vector<MaterialTagEntry> _entryList;
+        vector<MaterialTagEntry> _entries;
 
         /** @brief 읽은 머티리얼 @p material 의 줄입니다(참조 글 @p reference — `AssetIdentityRules::makeIdentityReference`). */
         [[nodiscard]] static MaterialTagEntry makeEntry( string reference, const Material& material );

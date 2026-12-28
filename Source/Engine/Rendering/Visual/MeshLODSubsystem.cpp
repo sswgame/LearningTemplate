@@ -159,7 +159,7 @@ namespace sw
 
     void MeshLODSubsystem::setViews( const vector<LODView>& viewList )
     {
-        _views._viewList = viewList;
+        _views._views = viewList;
     }
 
     void MeshLODSubsystem::setPendingView( const LODView& view )

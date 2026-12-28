@@ -58,7 +58,7 @@ namespace sw
     {
         if ( _state != ActionStageState::Playing )
             return false;
-        const optional<int32> index = VectorUtil::findIndex<int32>( _pStage->_checkpointList, checkpointID );
+        const optional<int32> index = VectorUtil::findIndex<int32>( _pStage->_checkpoints, checkpointID );
         if ( index.has_value() == false )
             return false;
         // 앞쪽 체크포인트로 되돌아가지 않는다. 이미 지난 체크포인트를 다시 밟아도 시작점은 그대로다(공통 상태의 앞으로만 규칙).
@@ -175,8 +175,8 @@ namespace sw
         bool bCheckpointsValid = _checkpoints.isConsistent();
         for ( const CheckpointRecord& record : _checkpoints.getActivated() )
         {
-            const bool bInStage = _pStage != nullptr && 0 <= record._order && record._order < static_cast<int32>( _pStage->_checkpointList.size() );
-            bCheckpointsValid   = bCheckpointsValid && bInStage && _pStage->_checkpointList[static_cast<size_t>( record._order )] == record._id;
+            const bool bInStage = _pStage != nullptr && 0 <= record._order && record._order < static_cast<int32>( _pStage->_checkpoints.size() );
+            bCheckpointsValid   = bCheckpointsValid && bInStage && _pStage->_checkpoints[static_cast<size_t>( record._order )] == record._id;
         }
         const bool bStageKnown = _state == ActionStageState::NotStarted || _pStage != nullptr;
         if ( io.validate( bCheckpointsValid && bStageKnown ) == false )

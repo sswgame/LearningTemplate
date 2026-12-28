@@ -53,7 +53,7 @@ namespace sw
         int32 _order{ 0 };
     };
 
-    /** @brief 몸 영역 하나입니다. 본 가중치(`_boneList` 의 가중치 합 ≥ `_minWeight`)나 칠한 정점 그룹(`_group`)으로 정합니다. */
+    /** @brief 몸 영역 하나입니다. 본 가중치(`_bones` 의 가중치 합 ≥ `_minWeight`)나 칠한 정점 그룹(`_group`)으로 정합니다. */
     REFLECT()
     struct SW_API BodyRegionDef
     {
@@ -64,7 +64,7 @@ namespace sw
         PROPERTY()
         hashed_string _group{};
         PROPERTY( Name = "bones" )
-        vector<hashed_string> _boneList{};
+        vector<hashed_string> _bones{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _minWeight{ 0.5f };
     };

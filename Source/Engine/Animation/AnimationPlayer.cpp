@@ -254,11 +254,11 @@ namespace sw
         // 되살린 값(시작 전에 읽은 상태)은 같은 이름 · 종류의 키에 남긴다.
         for ( AnimationParameterEntry& merged : mergedList )
         {
-            const AnimationParameterEntry* pCurrent = VectorUtil::findBy<&AnimationParameterEntry::_name>( _entryList, merged._name );
+            const AnimationParameterEntry* pCurrent = VectorUtil::findBy<&AnimationParameterEntry::_name>( _entries, merged._name );
             if ( pCurrent != nullptr && pCurrent->_type == merged._type )
                 merged._value = pCurrent->_value;
         }
-        _entryList = std::move( mergedList );
+        _entries = std::move( mergedList );
         // 선언 전에 이름으로 쓴 값을 이제 적용한다 — 모르는 이름 · 트리거는 선언 뒤에 쓴 것과 같은 오류다.
         vector<AnimationParameterEntry> pendingList = std::move( _pendingByNames );
         _pendingByNames.clear();
@@ -271,9 +271,9 @@ namespace sw
 
     optional<uint32> AnimationParameterSet::findIndex( NameHash hash, AnimationParameterType type ) const
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _entryList.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _entries.size() ); ++index )
         {
-            const AnimationParameterEntry& entry = _entryList[index];
+            const AnimationParameterEntry& entry = _entries[index];
             if ( entry._name.getHash() == hash && entry._type == type )
                 return index;
         }
@@ -282,7 +282,7 @@ namespace sw
 
     AnimationParameterEntry* AnimationParameterSet::findEntryByName( const hashed_string& name )
     {
-        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _entryList, name );
+        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _entries, name );
     }
 
     void AnimationParameterSet::store( NameHash hash, const utf8* pName, AnimationParameterType type, float32 value )
@@ -294,7 +294,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is written but the animation graph does not declare it with that type", pName, getEnumName( type ) );
         SW_ASSERT( index.has_value() );
         if ( index.has_value() )
-            _entryList[*index]._value = value;
+            _entries[*index]._value = value;
     }
 
     float32 AnimationParameterSet::load( NameHash hash, const utf8* pName, AnimationParameterType type ) const
@@ -305,12 +305,12 @@ namespace sw
         if ( index.has_value() == false )
             SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is read but the animation graph does not declare it with that type", pName, getEnumName( type ) );
         SW_ASSERT( index.has_value() );
-        return index.has_value() ? _entryList[*index]._value : 0.0f;
+        return index.has_value() ? _entries[*index]._value : 0.0f;
     }
 
     float32 AnimationParameterSet::getValueByName( const hashed_string& name ) const
     {
-        const AnimationParameterEntry* pEntry = VectorUtil::findBy<&AnimationParameterEntry::_name>( _entryList, name );
+        const AnimationParameterEntry* pEntry = VectorUtil::findBy<&AnimationParameterEntry::_name>( _entries, name );
         if ( pEntry == nullptr )
             SW_LOG_ERROR_ID( "AnimationParameter.UndeclaredName", "animation parameter '%#' is read by name but the animation graph does not declare it", name.c_str() );
         SW_ASSERT( pEntry != nullptr );

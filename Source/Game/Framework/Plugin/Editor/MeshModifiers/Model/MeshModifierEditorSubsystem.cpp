@@ -67,15 +67,15 @@ namespace sw::editor
             {
                 vector<MeshVertex>     vertices;
                 vector<MeshSkinVertex> skins;
-                vertices.reserve( inoutData._indexList.size() );
-                for ( const uint32 index : inoutData._indexList )
+                vertices.reserve( inoutData._indices.size() );
+                for ( const uint32 index : inoutData._indices )
                 {
-                    vertices.push_back( inoutData._vertexList[index] );
+                    vertices.push_back( inoutData._vertices[index] );
                     if ( inoutData._skinVertices.empty() == false )
                         skins.push_back( inoutData._skinVertices[index] );
                 }
-                inoutData._indexList    = Mesh::makeTriangleListIndices( static_cast<uint32>( vertices.size() ) );
-                inoutData._vertexList   = std::move( vertices );
+                inoutData._indices      = Mesh::makeTriangleListIndices( static_cast<uint32>( vertices.size() ) );
+                inoutData._vertices     = std::move( vertices );
                 inoutData._skinVertices = std::move( skins );
             }
 
@@ -86,10 +86,10 @@ namespace sw::editor
                 for ( size_t index = 0; index < vertices.size(); ++index )
                 {
                     MeshVertex& vertex = vertices[index];
-                    vertex.setPosition( mesh._positionList[index] );
-                    vertex.setNormal( mesh._normalList[index] );
-                    vertex.setUV( mesh._uvList[index] );
-                    vertex.setColor( mesh._colorList[index] );
+                    vertex.setPosition( mesh._positions[index] );
+                    vertex.setNormal( mesh._normals[index] );
+                    vertex.setUV( mesh._uvs[index] );
+                    vertex.setColor( mesh._colors[index] );
                 }
                 return vertices;
             }
@@ -115,9 +115,9 @@ namespace sw::editor
             static vector<MeshVertex> makeColoredVertices( const vector<MeshVertex>& sources, const MeshModifierMesh& mesh )
             {
                 vector<MeshVertex> vertices = sources;
-                for ( size_t index = 0; index < vertices.size() && index < mesh._colorList.size(); ++index )
+                for ( size_t index = 0; index < vertices.size() && index < mesh._colors.size(); ++index )
                 {
-                    vertices[index].setColor( mesh._colorList[index] );
+                    vertices[index].setColor( mesh._colors[index] );
                 }
                 return vertices;
             }
@@ -393,8 +393,8 @@ namespace sw::editor
         _meshPath = string( meshPath );
         _target   = target;
 
-        _sourcePositions.reserve( _sourceData._vertexList.size() );
-        for ( const MeshVertex& vertex : _sourceData._vertexList )
+        _sourcePositions.reserve( _sourceData._vertices.size() );
+        for ( const MeshVertex& vertex : _sourceData._vertices )
         {
             _sourcePositions.push_back( vertex.getPosition() );
         }
@@ -619,8 +619,8 @@ namespace sw::editor
             return;
         }
         // 텍스처를 읽는 모디파이어가 있으면 프로그램이 정점 UV 표를 싣는다(원본 UV 와 같다 - UV 를 바꾸는 모디파이어는 GPU 로 못 옮기는 쪽이다)
-        const vector<float2>* pUVs = _previewMesh.hasUV() ? &_previewMesh._uvList : nullptr;
-        if ( MeshModifierGPUProgram::tryMake( _stack, evaluation, inputBoundsList, &inputWeights, static_cast<uint32>( _previewMesh._positionList.size() ), pUVs, _gpuPrograms ) )
+        const vector<float2>* pUVs = _previewMesh.hasUV() ? &_previewMesh._uvs : nullptr;
+        if ( MeshModifierGPUProgram::tryMake( _stack, evaluation, inputBoundsList, &inputWeights, static_cast<uint32>( _previewMesh._positions.size() ), pUVs, _gpuPrograms ) )
         {
             // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
             // 메시 하나를 동적 메시로 만들어 두고 색만 갱신한다(모프의 레스트는 처음 정점 그대로다). 색을 안 칠하는 스택이 되면 원본 색으로 한 번 되돌린다.
@@ -630,7 +630,7 @@ namespace sw::editor
             if ( bWriteColors )
             {
                 shared_ptr<Mesh>   gpuMesh  = bFresh ? Mesh::create( MeshCPUAccess::Keep ) : _gpuPreviewMesh;
-                vector<MeshVertex> vertices = bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._vertexList, _previewMesh ) : _sourceData._vertexList;
+                vector<MeshVertex> vertices = bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._vertices, _previewMesh ) : _sourceData._vertices;
                 if ( gpuMesh->setDynamicVertices( std::move( vertices ) ) == false )
                     return; // 빈 원본 - 그릴 것이 없다
                 if ( bFresh )
@@ -648,8 +648,8 @@ namespace sw::editor
         // GPU 표에 없는 모디파이어가 있다 - 방금 건 CPU 결과를 정점으로 올린다. 동적 메시 하나를 두고 정점만 바꾼다(`Mesh::setDynamicVertices`)
         // - 끌기 중 프레임마다 메시를 새로 만들지 않는다. 원본이 삼각형 목록이라(`expandToTriangleList`) 인덱스가 그대로 맞는다.
         SW_PROFILE_SCOPE( "Editor.MeshModifiers.CPUMesh" );
-        SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( _previewMesh._positionList.size() ) );
-        vector<MeshVertex> vertices = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._vertexList, _previewMesh );
+        SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( _previewMesh._positions.size() ) );
+        vector<MeshVertex> vertices = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._vertices, _previewMesh );
         const bool         bReuse   = _cpuPreviewMesh != nullptr && _cpuPreviewMesh->getVertexCount() == vertices.size();
         shared_ptr<Mesh>   cpuMesh  = bReuse ? _cpuPreviewMesh : Mesh::create( MeshCPUAccess::Keep );
         if ( cpuMesh->setDynamicVertices( std::move( vertices ) ) == false )
@@ -741,7 +741,7 @@ namespace sw::editor
         if ( _bInputBoundsDirty )
         {
             _bInputBoundsDirty = SW_FALSE;
-            _inputBounds       = AABB::fromPoints( _prefixMesh._positionList );
+            _inputBounds       = AABB::fromPoints( _prefixMesh._positions );
         }
         return _inputBounds.isValid() ? _inputBounds : _sourceBounds;
     }
@@ -749,16 +749,16 @@ namespace sw::editor
     void MeshModifierEditorSubsystem::makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outSegmentPoints )
     {
         outSegmentPoints.clear();
-        const size_t triangleCount = mesh._positionList.size() / 3;
+        const size_t triangleCount = mesh._positions.size() / 3;
         if ( triangleCount == 0 )
             return;
         const size_t stride = ( triangleCount + kMaxPreviewTriangleCount - 1 ) / kMaxPreviewTriangleCount;
         outSegmentPoints.reserve( ( triangleCount / stride + 1 ) * 6 );
         for ( size_t triangle = 0; triangle < triangleCount; triangle += stride )
         {
-            const float3 pointA = float3::transform( mesh._positionList[triangle * 3], meshToWorld );
-            const float3 pointB = float3::transform( mesh._positionList[triangle * 3 + 1], meshToWorld );
-            const float3 pointC = float3::transform( mesh._positionList[triangle * 3 + 2], meshToWorld );
+            const float3 pointA = float3::transform( mesh._positions[triangle * 3], meshToWorld );
+            const float3 pointB = float3::transform( mesh._positions[triangle * 3 + 1], meshToWorld );
+            const float3 pointC = float3::transform( mesh._positions[triangle * 3 + 2], meshToWorld );
             outSegmentPoints.push_back( pointA );
             outSegmentPoints.push_back( pointB );
             outSegmentPoints.push_back( pointB );
@@ -841,15 +841,15 @@ namespace sw::editor
 
     bool MeshModifierEditorSubsystem::bake( string* pOutPath ) const
     {
-        if ( hasTarget() == false || _sourceData._vertexList.empty() )
+        if ( hasTarget() == false || _sourceData._vertices.empty() )
             return false;
         MeshModifierMesh mesh{};
         makeSourceMesh( mesh );
         _stack.apply( mesh, makeEvaluation() ); // 스택 입력 위치는 원본 위치라 `makeSourceMesh` 의 위치와 같다
 
         MeshAssetData baked{};
-        baked._vertexList   = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._vertexList, mesh );
-        baked._indexList    = _sourceData._indexList;
+        baked._vertices     = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._vertices, mesh );
+        baked._indices      = _sourceData._indices;
         baked._skinVertices = _sourceData._skinVertices;
         baked._skinBinding  = _sourceData._skinBinding;
         if ( _sourceData._morphTargets.empty() == false )
@@ -949,19 +949,19 @@ namespace sw::editor
 
     void MeshModifierEditorSubsystem::makeSourceMesh( MeshModifierMesh& outMesh ) const
     {
-        const size_t count = _sourceData._vertexList.size();
-        outMesh._positionList.resize( count );
-        outMesh._normalList.resize( count );
-        outMesh._uvList.resize( count );
-        outMesh._colorList.resize( count );
+        const size_t count = _sourceData._vertices.size();
+        outMesh._positions.resize( count );
+        outMesh._normals.resize( count );
+        outMesh._uvs.resize( count );
+        outMesh._colors.resize( count );
         outMesh._weights.clear();
         for ( size_t index = 0; index < count; ++index )
         {
-            const MeshVertex& vertex     = _sourceData._vertexList[index];
-            outMesh._positionList[index] = vertex.getPosition();
-            outMesh._normalList[index]   = vertex.getNormal();
-            outMesh._uvList[index]       = vertex.getUV();
-            outMesh._colorList[index]    = float4{ vertex._colorArray[0], vertex._colorArray[1], vertex._colorArray[2], vertex._colorArray[3] };
+            const MeshVertex& vertex  = _sourceData._vertices[index];
+            outMesh._positions[index] = vertex.getPosition();
+            outMesh._normals[index]   = vertex.getNormal();
+            outMesh._uvs[index]       = vertex.getUV();
+            outMesh._colors[index]    = float4{ vertex._colors[0], vertex._colors[1], vertex._colors[2], vertex._colors[3] };
         }
     }
 

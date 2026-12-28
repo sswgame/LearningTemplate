@@ -77,7 +77,7 @@ namespace sw
         , _initTimings{}
         , _shutdownTimings{}
         , _error{}
-        , _entryList{}
+        , _entries{}
         , _mountedList{}
         , _pParent{ pParent }
         , _bSorted{ SW_FALSE }
@@ -319,11 +319,11 @@ namespace sw
     {
         destroyMountedScopes();
         // 조회 칸을 먼저 지운다. 소멸자가 같은 컬렉션을 조회해도 지워지는 서브시스템을 돌려주지 않는다.
-        VectorUtil::removeIf( _entryList, []( const Entry& entry )
+        VectorUtil::removeIf( _entries, []( const Entry& entry )
         { return entry._pOwner != nullptr; } );
         // 빌린 칸까지 모두 빠졌으면 저장소도 놓는다(아래 목록과 같은 이유: 기동 뒤에 자란 칸이 종료 누수 보고에 남지 않게).
-        if ( _entryList.empty() )
-            _entryList.shrink_to_fit();
+        if ( _entries.empty() )
+            _entries.shrink_to_fit();
         // 소멸은 늘 종료 뒤다. 종료하지 않은 것이 남았으면 여기서 먼저 내린다.
         shutdownOwned();
         _stoppedList.clear();
@@ -547,7 +547,7 @@ namespace sw
 
     const SubsystemCollection::Entry* SubsystemCollection::findOwnEntry( uint64 typeHash ) const
     {
-        return VectorUtil::findBy<&Entry::_typeHash>( _entryList, typeHash );
+        return VectorUtil::findBy<&Entry::_typeHash>( _entries, typeHash );
     }
 
     void* SubsystemCollection::findPublished( uint64 typeHash ) const
@@ -565,13 +565,13 @@ namespace sw
             return false;
         Entry entry{ typeHash, pObject, pOwner };
         entry._moduleVisibility = moduleVisibility;
-        _entryList.push_back( entry );
+        _entries.push_back( entry );
         return true;
     }
 
     bool SubsystemCollection::publishEntry( uint64 typeHash, void* pObject, Subsystem* pOwner )
     {
-        Entry* const pEntry = VectorUtil::findBy<&Entry::_typeHash>( _entryList, typeHash );
+        Entry* const pEntry = VectorUtil::findBy<&Entry::_typeHash>( _entries, typeHash );
         if ( pEntry != nullptr )
         {
             if ( pEntry->_pObject != pObject )
@@ -581,7 +581,7 @@ namespace sw
         }
         Entry entry{ typeHash, pObject, pOwner };
         entry._bPublished = true;
-        _entryList.push_back( entry );
+        _entries.push_back( entry );
         return true;
     }
 
@@ -608,7 +608,7 @@ namespace sw
     void SubsystemCollection::collectBoundTypes( vector<uint64>& outTypeHashes ) const
     {
         outTypeHashes.clear();
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             outTypeHashes.push_back( entry._typeHash );
         }
@@ -616,11 +616,11 @@ namespace sw
 
     void SubsystemCollection::unregisterBorrowedEntry( uint64 typeHash )
     {
-        for ( size_t index = 0; index < _entryList.size(); ++index )
+        for ( size_t index = 0; index < _entries.size(); ++index )
         {
-            if ( _entryList[index]._typeHash == typeHash && _entryList[index]._pOwner == nullptr )
+            if ( _entries[index]._typeHash == typeHash && _entries[index]._pOwner == nullptr )
             {
-                VectorUtil::removeAt( _entryList, index );
+                VectorUtil::removeAt( _entries, index );
                 return;
             }
         }

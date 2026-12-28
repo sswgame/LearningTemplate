@@ -4,9 +4,9 @@
 	     지형 정점 셰이더(엔진 텍스처 칸 SurfaceDeform · g_SurfaceDeformParams)가 정점을 내리고 픽셀이 법선을 기울인다. 낮은 해가 홈의 그늘을 드러낸다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayerList>
+		<_dataLayers>
 			<SceneDataLayerDef _name="Stamp" _bInitiallyActive="false" />
-		</_dataLayerList>
+		</_dataLayers>
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">

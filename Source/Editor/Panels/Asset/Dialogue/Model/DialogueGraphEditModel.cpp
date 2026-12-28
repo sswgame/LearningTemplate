@@ -45,7 +45,7 @@ namespace sw::editor
     {
         outGraph._speakers.clear();
         outGraph._nodes.clear();
-        outGraph._linkList.clear();
+        outGraph._links.clear();
         outGraph._speakers.push_back( DialogueSpeaker{ 1, kNewSpeakerName } );
 
         // 본문 · 선택지는 종류 표의 새 노드 값이다(`DialogueCursor::makeNode`). 이 그래프만의 대사나 사건 이름을 두지 않는다.
@@ -65,11 +65,11 @@ namespace sw::editor
 
         const auto pinIn  = &DialogueGraphAsset::encodeInputPin;
         const auto pinOut = &DialogueGraphAsset::encodeOutputPin;
-        outGraph._linkList.push_back( DialogueAssetLink{ 1, pinOut( 1 ), pinIn( 2 ) } );
-        outGraph._linkList.push_back( DialogueAssetLink{ 2, pinOut( 2 ), pinIn( 3 ) } );
-        outGraph._linkList.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 3, 0 ), pinIn( 5 ) } );
-        outGraph._linkList.push_back( DialogueAssetLink{ 4, DialogueGraphAsset::encodeChoicePin( 3, 1 ), pinIn( 4 ) } );
-        outGraph._linkList.push_back( DialogueAssetLink{ 5, pinOut( 4 ), pinIn( 5 ) } );
+        outGraph._links.push_back( DialogueAssetLink{ 1, pinOut( 1 ), pinIn( 2 ) } );
+        outGraph._links.push_back( DialogueAssetLink{ 2, pinOut( 2 ), pinIn( 3 ) } );
+        outGraph._links.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 3, 0 ), pinIn( 5 ) } );
+        outGraph._links.push_back( DialogueAssetLink{ 4, DialogueGraphAsset::encodeChoicePin( 3, 1 ), pinIn( 4 ) } );
+        outGraph._links.push_back( DialogueAssetLink{ 5, pinOut( 4 ), pinIn( 5 ) } );
     }
 
     void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeType type, uint32 nodeID )
@@ -97,7 +97,7 @@ namespace sw::editor
     void DialogueGraphEditModel::linkPins( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 linkID, uint32 fromPin, uint32 toPin )
     {
         // 출력 핀 하나는 링크 하나다(읽기 검증 `Dialogue.LinkDangling`). 이미 나간 링크가 있으면 새 대상으로 옮긴다 — 머티리얼 그래프의 입력 핀 교체와 같은 꼴이다.
-        for ( DialogueAssetLink& link : inoutGraph._linkList )
+        for ( DialogueAssetLink& link : inoutGraph._links )
         {
             if ( link._fromPin != fromPin )
                 continue;
@@ -107,11 +107,11 @@ namespace sw::editor
             recorder.notifyEdited( "Link Dialogue Nodes" );
             return;
         }
-        decltype( inoutGraph._linkList )::value_type newLink{};
+        decltype( inoutGraph._links )::value_type newLink{};
         newLink._id      = linkID;
         newLink._fromPin = fromPin;
         newLink._toPin   = toPin;
-        inoutGraph._linkList.push_back( newLink );
+        inoutGraph._links.push_back( newLink );
         recorder.notifyEdited( "Link Dialogue Nodes" );
     }
 
@@ -166,9 +166,9 @@ namespace sw::editor
     {
         return recorder.edit( "Edit Dialogue Node", [&]
         {
-            if ( choiceIndex >= inoutNode._choiceList.size() )
+            if ( choiceIndex >= inoutNode._choices.size() )
                 return false;
-            inoutNode._choiceList[choiceIndex] = string{ text };
+            inoutNode._choices[choiceIndex] = string{ text };
             return true;
         } );
     }
@@ -187,31 +187,31 @@ namespace sw::editor
 
     void DialogueGraphEditModel::removeChoice( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, DialogueAssetNode& inoutNode, size_t choiceIndex )
     {
-        if ( choiceIndex >= inoutNode._choiceList.size() )
+        if ( choiceIndex >= inoutNode._choices.size() )
             return;
         const uint32 removedPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( choiceIndex ) );
-        VectorUtil::removeIf( inoutGraph._linkList, [removedPin]( const DialogueAssetLink& link )
+        VectorUtil::removeIf( inoutGraph._links, [removedPin]( const DialogueAssetLink& link )
         { return link._fromPin == removedPin; } );
         // 뒤 선택지의 링크는 번호가 하나 당겨진다 — 그대로 두면 다른 선택지를 가리키거나 없는 핀이 된다.
-        for ( size_t index = choiceIndex + 1; index < inoutNode._choiceList.size(); ++index )
+        for ( size_t index = choiceIndex + 1; index < inoutNode._choices.size(); ++index )
         {
             const uint32 oldPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) );
             const uint32 newPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) - 1 );
-            for ( DialogueAssetLink& link : inoutGraph._linkList )
+            for ( DialogueAssetLink& link : inoutGraph._links )
             {
                 if ( link._fromPin == oldPin )
                     link._fromPin = newPin;
             }
         }
-        VectorUtil::removeAt( inoutNode._choiceList, choiceIndex );
+        VectorUtil::removeAt( inoutNode._choices, choiceIndex );
         recorder.notifyEdited( "Edit Dialogue Node" );
     }
 
     void DialogueGraphEditModel::addChoice( DialogueAssetNode& inoutNode, const DocumentEditRecorder& recorder, string_view text )
     {
-        if ( inoutNode._choiceList.size() >= static_cast<size_t>( DialogueGraphAsset::getMaxChoiceCount() ) )
+        if ( inoutNode._choices.size() >= static_cast<size_t>( DialogueGraphAsset::getMaxChoiceCount() ) )
             return; // 더 넣으면 핀이 없는 선택지가 되고 저장한 파일을 읽기 검증이 거절한다
-        inoutNode._choiceList.push_back( string{ text } );
+        inoutNode._choices.push_back( string{ text } );
         recorder.notifyEdited( "Edit Dialogue Node" );
     }
 } // namespace sw::editor

@@ -135,13 +135,13 @@ namespace sw
     }
 
     AssetTagSet::AssetTagSet()
-        : _tagList{}
+        : _tags{}
     {
     }
 
     bool AssetTagSet::contains( string_view tag ) const
     {
-        return ContainerUtil::containsIf( _tagList, [tag]( const string& existing )
+        return ContainerUtil::containsIf( _tags, [tag]( const string& existing )
         { return existing == tag; } );
     }
 
@@ -154,8 +154,8 @@ namespace sw
     {
         if ( contains( tag ) )
             return;
-        _tagList.emplace_back( tag );
-        VectorUtil::sort( _tagList );
+        _tags.emplace_back( tag );
+        VectorUtil::sort( _tags );
     }
 
     void AssetTagSet::add( string_view axisName, string_view value )
@@ -165,13 +165,13 @@ namespace sw
 
     void AssetTagSet::remove( string_view tag )
     {
-        (void)VectorUtil::removeIf( _tagList, [tag]( const string& existing )
+        (void)VectorUtil::removeIf( _tags, [tag]( const string& existing )
         { return existing == tag; } );
     }
 
     void AssetTagSet::removeAxis( string_view axisName )
     {
-        (void)VectorUtil::removeIf( _tagList, [axisName]( const string& existing )
+        (void)VectorUtil::removeIf( _tags, [axisName]( const string& existing )
         {
             string_view existingAxis;
             string_view value;
@@ -181,7 +181,7 @@ namespace sw
 
     void AssetTagSet::overrideAxes( const AssetTagSet& overrideTags )
     {
-        for ( const string& tag : overrideTags._tagList )
+        for ( const string& tag : overrideTags._tags )
         {
             string_view axisName;
             string_view value;
@@ -369,7 +369,7 @@ namespace sw
         AssetTagSet next = _storedTags;
         for ( const Contribution& contribution : _contributions )
         {
-            for ( const string& tag : contribution._tagList )
+            for ( const string& tag : contribution._tags )
             {
                 next.add( tag );
             }
@@ -395,7 +395,7 @@ namespace sw
         if ( pAxis == nullptr || values.empty() )
             return {};
         Contribution contribution;
-        if ( AssetTagsInternal::tryMakeTags( *pAxis, values, contribution._tagList ) == false )
+        if ( AssetTagsInternal::tryMakeTags( *pAxis, values, contribution._tags ) == false )
             return {};
         vector<string> changedList;
         uint64         id{ 0 };

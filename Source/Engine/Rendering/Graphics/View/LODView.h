@@ -61,14 +61,14 @@ namespace sw
      */
     struct SW_API LODViewSet
     {
-        vector<LODView>   _viewList{};
+        vector<LODView>   _views{};
         optional<LODView> _pendingView{};
 
         /**
          * @brief 잴 뷰가 하나라도 있으면 true 입니다.
          * @details 뷰가 0 개인 프레임(카메라를 지운 프레임 · 씬을 바꾸는 사이)은 "모른다" 이지 "멀다" 가 아니다 — 쓰는 쪽은 지난 단계 · 등급을 그대로 둔다. 화면 크기 0 으로 고르면 모두 가장 거친 단계로 간다.
          */
-        bool hasViewToMeasure() const { return _viewList.empty() == false || _pendingView.has_value(); }
+        bool hasViewToMeasure() const { return _views.empty() == false || _pendingView.has_value(); }
         /** @brief 모든 뷰에서 본 가장 큰 화면 크기(`LODView::computeScreenSize`)입니다. 어느 뷰에도 없으면 0 입니다. */
         float32 computeScreenSize( const float3& center, float32 radius ) const;
         /**

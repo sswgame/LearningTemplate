@@ -73,7 +73,7 @@ namespace sw
         PROPERTY( Name = "time" )
         string _time{};
         PROPERTY( Required, Name = "items" )
-        vector<SteamOrderItem> _itemList{};
+        vector<SteamOrderItem> _items{};
     };
 
     /** @brief GetReport 의 주문 한 줄입니다. 품목은 부분 환불일 때만 쓴다. */
@@ -88,7 +88,7 @@ namespace sw
         PROPERTY( Name = "time" )
         string _time{};
         PROPERTY( Name = "items" )
-        vector<SteamOrderItem> _itemList{};
+        vector<SteamOrderItem> _items{};
     };
 
     namespace
@@ -179,21 +179,21 @@ namespace sw
             if ( text[Internal::kTimeSeparatorIndices[index]] != Internal::kTimeSeparators[index] )
                 return false;
         }
-        int64 fieldArray[Internal::kTimeFieldCount]{};
+        int64 fields[Internal::kTimeFieldCount]{};
         for ( int32 index = 0; index < Internal::kTimeFieldCount; ++index )
         {
             const string_view field = text.substr( Internal::kTimeFieldStarts[index], Internal::kTimeFieldSizes[index] );
-            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, fieldArray[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
+            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, fields[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
                 return false;
         }
-        const bool bDateRangeOk = 1 <= fieldArray[1] && fieldArray[1] <= Internal::kMaxMonth && 1 <= fieldArray[2] && fieldArray[2] <= Internal::kMaxDay;
-        const bool bTimeRangeOk = fieldArray[3] <= Internal::kMaxHour && fieldArray[4] <= Internal::kMaxMinute && fieldArray[5] <= Internal::kMaxSecond;
+        const bool bDateRangeOk = 1 <= fields[1] && fields[1] <= Internal::kMaxMonth && 1 <= fields[2] && fields[2] <= Internal::kMaxDay;
+        const bool bTimeRangeOk = fields[3] <= Internal::kMaxHour && fields[4] <= Internal::kMaxMinute && fields[5] <= Internal::kMaxSecond;
         if ( bDateRangeOk == false || bTimeRangeOk == false )
             return false;
-        const CalendarDate date{ fieldArray[0], static_cast<int32>( fieldArray[1] ), static_cast<int32>( fieldArray[2] ) };
+        const CalendarDate date{ fields[0], static_cast<int32>( fields[1] ), static_cast<int32>( fields[2] ) };
         if ( date.isValid() == false )
             return false; // 그 달에 없는 날(02-31)이 다음 달로 넘어가 다른 시각이 되지 않게 한다
-        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + fieldArray[3] * constant::time::kSecondsPerHour + fieldArray[4] * constant::time::kSecondsPerMinute + fieldArray[5] ) * constant::time::kMillisecondsPerSecond };
+        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + fields[3] * constant::time::kSecondsPerHour + fields[4] * constant::time::kSecondsPerMinute + fields[5] ) * constant::time::kMillisecondsPerSecond };
         return true;
     }
 
@@ -285,9 +285,9 @@ namespace sw
         outInfo._transactionID = order._orderID;
         outInfo._storeBuyerID  = order._steamID;
         outInfo._bSandbox      = _settings._bSandbox;
-        for ( const SteamOrderItem& item : order._itemList )
+        for ( const SteamOrderItem& item : order._items )
         {
-            outInfo._itemList.push_back( ReceiptLineItem{ item._itemID, item._quantity } );
+            outInfo._items.push_back( ReceiptLineItem{ item._itemID, item._quantity } );
         }
         UnixMilliseconds purchaseTime{};
         if ( parseTime( order._time, purchaseTime ) ) // 틀린 시각은 판정에 쓰지 않는다 — 시각만 빈다
@@ -342,7 +342,7 @@ namespace sw
                 continue;
             }
             // 부분 환불: 스팀은 환불 수량 칸이 없고 품목마다 상태가 있다. 돌려준 품목 줄을 그 품목 id 로 알린다(보고서는 지금 상태를 다시 보내므로 id 가 같으면 한 번만 거둔다).
-            for ( const SteamOrderItem& item : order._itemList )
+            for ( const SteamOrderItem& item : order._items )
             {
                 if ( isRefundedItemStatus( item._itemStatus ) )
                     addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), order._orderID, item._itemID, item._itemID, item._quantity, refunded ) );

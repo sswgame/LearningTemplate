@@ -152,7 +152,7 @@ namespace sw
         PROPERTY()
         string _flags{};
         PROPERTY( Name = "tags" )
-        vector<string> _tagList{};
+        vector<string> _tags{};
         PROPERTY( Name = "notTags" )
         vector<string> _notTags{};
         PROPERTY()
@@ -180,7 +180,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<int32> _valueList{};
+        vector<int32> _values{};
     };
 
     /** @brief 계절을 넘나드는 날짜 범위의 칸입니다(`date(fromSeason=Spring, fromDay=20, toSeason=Summer, toDay=5)`). 날이 0 이면 그쪽 한계가 없습니다. */

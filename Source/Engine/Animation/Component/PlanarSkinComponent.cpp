@@ -140,10 +140,10 @@ namespace sw
             const float32  blend       = static_cast<float32>( row ) / static_cast<float32>( segmentsPerBone ) - static_cast<float32>( lower );
             const float32  upperWeight = upper != lower ? blend : 0.0f;
             MeshSkinVertex skin;
-            skin._jointArray[0] = static_cast<uint16>( lower );
-            skin._jointArray[1] = static_cast<uint16>( upper );
-            skin._weights[0]    = 1.0f - upperWeight;
-            skin._weights[1]    = upperWeight;
+            skin._joints[0]  = static_cast<uint16>( lower );
+            skin._joints[1]  = static_cast<uint16>( upper );
+            skin._weights[0] = 1.0f - upperWeight;
+            skin._weights[1] = upperWeight;
             skins.push_back( skin );
         };
         for ( uint32 row = 0; row < rowCount; ++row )

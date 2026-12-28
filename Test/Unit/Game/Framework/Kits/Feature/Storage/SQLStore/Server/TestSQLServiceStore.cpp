@@ -534,13 +534,13 @@ SW_TEST_CASE( SQLServiceStoreTest, ValuesTravelAsParameters )
     {
         SW_EXPECT_TRUE( statement._sql.find( "DROP" ) == string::npos );
     }
-    SW_REQUIRE_EQUAL( size_t( 5 ), statements[0]._paramList.size() );
-    SW_EXPECT_TRUE( statements[0]._paramList[0].getText() == "parity" );
-    SW_EXPECT_TRUE( statements[0]._paramList[1].getText() == hostile );
-    SW_EXPECT_TRUE( statements[0]._paramList[3].getText() == hostile );
-    SW_EXPECT_EQUAL( int64( 3 ), statements[0]._paramList[4]._integer );
-    SW_REQUIRE_EQUAL( size_t( 4 ), statements[1]._paramList.size() );
-    SW_EXPECT_TRUE( statements[1]._paramList[2].getText() == hostile ); // 내림차순은 커서가 범위 끝이다
+    SW_REQUIRE_EQUAL( size_t( 5 ), statements[0]._params.size() );
+    SW_EXPECT_TRUE( statements[0]._params[0].getText() == "parity" );
+    SW_EXPECT_TRUE( statements[0]._params[1].getText() == hostile );
+    SW_EXPECT_TRUE( statements[0]._params[3].getText() == hostile );
+    SW_EXPECT_EQUAL( int64( 3 ), statements[0]._params[4]._integer );
+    SW_REQUIRE_EQUAL( size_t( 4 ), statements[1]._params.size() );
+    SW_EXPECT_TRUE( statements[1]._params[2].getText() == hostile ); // 내림차순은 커서가 범위 끝이다
 }
 
 /** @brief 키 규칙을 어긴 커밋 · 읽기는 DB 에 닿지 않는다. */

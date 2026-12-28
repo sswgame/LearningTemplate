@@ -217,7 +217,7 @@ namespace sw
             // 회수된 슬롯을 먼저 재사용한다. 새 슬롯만 늘리면 버퍼가 단조 증가한다. 사본은 이번 빌드의 `refreshMaterialBindings` 가 채운다.
             // 그룹 목록은 새 원소가 생길 때만 고친다(공유 중이면 이때 베낀다 — `GPUSceneSnapshot::getMutableMaterialGroups`).
             GPUMaterialGroup& group = inoutSnapshot.getMutableMaterialGroups()[groupIndex];
-            elementIndex            = state._freeEntry.allocate( group._entryList, GPUMaterialElement{ key, MaterialRenderBinding{} } );
+            elementIndex            = state._freeEntry.allocate( group._entries, GPUMaterialElement{ key, MaterialRenderBinding{} } );
             if ( elementIndex >= state._entryRecords.size() )
                 state._entryRecords.resize( elementIndex + 1 );
             state._entryRecords[elementIndex] = ElementRecord{ material, instance, 0 }; // 소유가 키(생포인터)를 살려 둔다 — 회수 전에는 키가 가리키는 것이 사라지지 않는다
@@ -270,10 +270,10 @@ namespace sw
         for ( size_t groupIndex = 0; groupIndex < groupCount; ++groupIndex )
         {
             MaterialGroupState& state      = _materialGroupStates[groupIndex];
-            const uint32        entryCount = static_cast<uint32>( inoutSnapshot.getMaterialGroups()[groupIndex]._entryList.size() );
+            const uint32        entryCount = static_cast<uint32>( inoutSnapshot.getMaterialGroups()[groupIndex]._entries.size() );
             for ( uint32 index = 0; index < entryCount; ++index )
             {
-                const GPUMaterialElementKey key = inoutSnapshot.getMaterialGroups()[groupIndex]._entryList[index]._key;
+                const GPUMaterialElementKey key = inoutSnapshot.getMaterialGroups()[groupIndex]._entries[index]._key;
                 if ( key._pMaterial == nullptr )
                     continue;
                 if ( index < state._entryRecords.size() && state._entryRecords[index]._lastUsedBuild >= staleBefore )
@@ -286,7 +286,7 @@ namespace sw
                     unlinkOwner( key._pInstance, ref );
                 // 슬롯은 비워 두고 프리리스트로 돌린다. 뒤 원소를 당겨오면 그들의 인덱스가 바뀌어
                 // 이미 인스턴스에 기록된 materialIndex 가 엉뚱한 머티리얼을 가리킨다.
-                inoutSnapshot.getMutableMaterialGroups()[groupIndex]._entryList[index] = GPUMaterialElement{};
+                inoutSnapshot.getMutableMaterialGroups()[groupIndex]._entries[index] = GPUMaterialElement{};
                 if ( index < state._entryRecords.size() )
                     state._entryRecords[index] = ElementRecord{};
                 state._freeEntry.push( index );
@@ -311,17 +311,17 @@ namespace sw
         if ( ref._group >= _materialGroupStates.size() || ref._group >= inoutSnapshot.getMaterialGroups().size() )
             return false;
         const MaterialGroupState& state = _materialGroupStates[ref._group];
-        if ( ref._index >= state._entryRecords.size() || ref._index >= inoutSnapshot.getMaterialGroups()[ref._group]._entryList.size() )
+        if ( ref._index >= state._entryRecords.size() || ref._index >= inoutSnapshot.getMaterialGroups()[ref._group]._entries.size() )
             return false;
         const ElementRecord& record = state._entryRecords[ref._index];
         if ( record._material == nullptr )
             return false; // 회수된 칸이다
         MaterialRenderBinding        binding = ( record._instance != nullptr ) ? record._instance->getRenderBinding( inputs ) : record._material->getRenderBinding( inputs );
-        const MaterialRenderBinding& current = inoutSnapshot.getMaterialGroups()[ref._group]._entryList[ref._index]._binding;
+        const MaterialRenderBinding& current = inoutSnapshot.getMaterialGroups()[ref._group]._entries[ref._index]._binding;
         if ( binding._proxy == current._proxy && binding._data == current._data )
             return false;
         // 사본이 바뀐 원소가 있을 때만 그룹 목록을 고친다(공유 중이면 그때 베낀다) — 맞추기가 돌아도 값이 그대로면 패킷은 같은 목록을 받는다(렌더 스레드는 목록이 같으면 올리지 않는다).
-        inoutSnapshot.getMutableMaterialGroups()[ref._group]._entryList[ref._index]._binding = std::move( binding );
+        inoutSnapshot.getMutableMaterialGroups()[ref._group]._entries[ref._index]._binding = std::move( binding );
         return true;
     }
 

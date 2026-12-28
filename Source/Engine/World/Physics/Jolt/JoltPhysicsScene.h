@@ -266,11 +266,11 @@ namespace sw
 
     private:
         const JoltObjectLayerPairFilter*                        _pLayerFilter;
-        vector<Entry>                                           _entryList; ///< 올린 차례 = 격자 핸들 순. 내린 캐릭터의 칸은 사본이 빈 채로 남아 있을 수 있다(`remove`)
+        vector<Entry>                                           _entries;   ///< 올린 차례 = 격자 핸들 순. 내린 캐릭터의 칸은 사본이 빈 채로 남아 있을 수 있다(`remove`)
         unordered_map<const JPH::CharacterVirtual*, SlotHandle> _handleMap; ///< 캐릭터 → 격자 핸들
         SpatialHashGrid2D                                       _grid;      ///< 사본의 수평(XZ) 상자(패딩을 넓힌 것)
         uint32                                                  _nextSequence;
-        uint32                                                  _emptyEntryCount; ///< `_entryList` 의 빈 칸 수
+        uint32                                                  _emptyEntryCount; ///< `_entries` 의 빈 칸 수
     };
 
     /**

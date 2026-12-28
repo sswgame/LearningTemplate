@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/harvest_valley/harvest_valley_actions.scenario.xml -unattended
 -->
 <Scenario name="game.harvest_valley.harvest_valley_actions" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="harvestvalley"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Farm.FarmerControllerType" is="Player" timeoutFrames="60"/>
 	<Expect watch="Farm.FarmerX" near="6" tolerance="0.01"/>
 	<Expect watch="Farm.FarmerTool" is="Hoe"/>

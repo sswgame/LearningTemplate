@@ -40,7 +40,7 @@ namespace sw
             /**
              * @brief 측정 캐시가 담는 항목 수의 상한입니다. 넘치면 가장 오래 안 쓴 항목 하나만 버립니다(`TextMeasureCache`).
              * @details 화면 하나의 글 수(위젯 수백 + 목록 항목)를 넉넉히 넘는 크기이고, 항목은 글 사본과 float2 라 해시 표 오버헤드 포함 수백 KB 안입니다(8192 × 약 40 B + 글).
-             *          측정으로 정한 값이 아니며, 적중률은 `[CacheStats] TextMeasure` 줄(`-gv_profileFrames`)로 본다.
+             *          측정으로 정한 값이 아니며, 적중률은 `[CacheStats] TextMeasure` 줄(`-g_profileFrames`)로 본다.
              */
             static constexpr size_t kMeasureCacheCapacity = 8192;
             /** @brief 측정 캐시의 계측 칸 이름입니다(`CacheStats`). 엔진의 모든 `TextLayoutEngine` 이 한 칸에 합쳐집니다. */
@@ -239,7 +239,7 @@ namespace sw
                 const vector<ShapedGlyph>& _shapedList;  ///< 셰이핑 결과(논리 순서)
                 const vector<float32>&     _widths;      ///< 폭(UI 단위, 자간 포함)
                 const vector<float32>&     _sizes;       ///< 폰트 크기
-                const vector<uint32>&      _colorList;   ///< 색(0xFFFFFFFF = 위젯 색)
+                const vector<uint32>&      _colors;      ///< 색(0xFFFFFFFF = 위젯 색)
                 const vector<uint8>&       _fauxList;    ///< 가짜 굵게 · 기울임 비트
                 const vector<uint8>&       _breaks;      ///< 뒤의 줄 바꿈 기회(`BreakType`)
                 const vector<uint8>&       _glyphLevels; ///< 양방향 수준
@@ -444,7 +444,7 @@ namespace sw
                             glyph._fontSize         = glyphSize;
                             glyph._glyphIndex       = shaped._glyphIndex;
                             glyph._cluster          = shaped._cluster;
-                            glyph._colorRGBA        = _colorList[index];
+                            glyph._colorRGBA        = _colors[index];
                             glyph._face             = shaped._face;
                             glyph._bFauxBold        = ( fauxBits & kFauxBoldBit ) != 0 ? SW_TRUE : SW_FALSE;
                             glyph._bFauxItalic      = ( fauxBits & kFauxItalicBit ) != 0 ? SW_TRUE : SW_FALSE;
@@ -486,9 +486,9 @@ namespace sw
                                                      const EllipsisGlyph& ellipsis )
             {
                 LineFaceMetrics faceMetrics{};
-                faceMetrics.accumulate( rasterizer, chain._faceArray[0], style._fontSize );
+                faceMetrics.accumulate( rasterizer, chain._faces[0], style._fontSize );
                 // 같은 면 · 같은 크기가 이어지면 다시 묻지 않는다(더해도 값이 같다) — 줄은 대개 면 하나라 글리프마다의 면 조회가 줄에 한 번으로 준다
-                FontFaceID previousFace = chain._faceArray[0];
+                FontFaceID previousFace = chain._faces[0];
                 float32    previousSize = style._fontSize;
                 for ( uint32 index = range._begin; index < end; ++index )
                 {
@@ -765,7 +765,7 @@ namespace sw
             context = Hash::compute<HashAlgorithm::Local>( context, Hash::compute( chain._language.data(), chain._language.size(), TextCase::IgnoreCase ) );
         for ( uint32 index = 0; index < chain._faceCount; ++index )
         {
-            context = Hash::compute<HashAlgorithm::Local>( context, chain._faceArray[index].getValue() );
+            context = Hash::compute<HashAlgorithm::Local>( context, chain._faces[index].getValue() );
         }
         if ( pSpans != nullptr )
         {

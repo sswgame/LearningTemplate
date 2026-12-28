@@ -1,9 +1,9 @@
 {
-    "_comment": "에셋 정체성 판정의 공통 사례 — C++ AssetDatabase::build(Test/Unit/Engine/Data/Serialization/Reference/TestAssetDatabase.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 evaluate_identities(Scripts/Test/assets/test_asset_references.py)가 같은 파일을 읽어 같은 결함 · GUID 표를 내는지 본다. 규칙은 프로젝트 정책 Config/Dev/AssetIdentity.json 이다. _fileList 은 에셋 id 와 글(.meta · 리다이렉트 표만, 그 밖은 빈 글), _issues 의 _kind 는 파이썬 결함 이름이다(C++ AssetIdentityIssueType 와 짝). 순서는 보지 않는다. 판정이 갈렸던 것을 담는다: 정체성(.meta) 없는 콘텐츠 파일은 같은 콘텐츠 경로의 원본 서술(raw/… 의 .meta)이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 원본이 없으면 .meta 가 빠진 결함이다, 원본 도메인 raw/… 의 파일은 산출물이 아니다, .meta 산출물 표의 줄은 산출물이 디스크에 없어도 정체성이다, 리다이렉트 표(<도메인>/redirects.xml)의 정체성 대체 줄을 검사한다. _redirectTableCases 는 리다이렉트 표 자리 규칙(C++ AssetRedirect::makeTableID ↔ 파이썬 make_redirect_table_id)의 사례다 — 도메인은 첫 마디다.",
+    "_comment": "에셋 정체성 판정의 공통 사례 — C++ AssetDatabase::build(Test/Unit/Engine/Data/Serialization/Reference/TestAssetDatabase.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 evaluate_identities(Scripts/Test/assets/test_asset_references.py)가 같은 파일을 읽어 같은 결함 · GUID 표를 내는지 본다. 규칙은 프로젝트 정책 Config/Dev/AssetIdentity.json 이다. _files 은 에셋 id 와 글(.meta · 리다이렉트 표만, 그 밖은 빈 글), _issues 의 _kind 는 파이썬 결함 이름이다(C++ AssetIdentityIssueType 와 짝). 순서는 보지 않는다. 판정이 갈렸던 것을 담는다: 정체성(.meta) 없는 콘텐츠 파일은 같은 콘텐츠 경로의 원본 서술(raw/… 의 .meta)이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 원본이 없으면 .meta 가 빠진 결함이다, 원본 도메인 raw/… 의 파일은 산출물이 아니다, .meta 산출물 표의 줄은 산출물이 디스크에 없어도 정체성이다, 리다이렉트 표(<도메인>/redirects.xml)의 정체성 대체 줄을 검사한다. _redirectTableCases 는 리다이렉트 표 자리 규칙(C++ AssetRedirect::makeTableID ↔ 파이썬 make_redirect_table_id)의 사례다 — 도메인은 첫 마디다.",
     "_cases": [
         {
             "_name": "source-domain-shares-output-folder-names-but-is-not-an-output",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "raw/game/x/models/bare.glb",
                     "_text": ""
@@ -29,7 +29,7 @@
         },
         {
             "_name": "xml-and-binary-keep-identity-beside",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "game/x/prefabs/a.prefab.xml",
                     "_text": "<Prefab formatVersion=\"0\"/>\n"
@@ -55,7 +55,7 @@
         },
         {
             "_name": "missing-and-orphan",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "game/x/prefabs/b.prefab.xml",
                     "_text": "<Prefab formatVersion=\"0\"/>\n"
@@ -90,7 +90,7 @@
         },
         {
             "_name": "duplicate-guid",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "game/x/prefabs/d1.prefab.xml",
                     "_text": "<Prefab formatVersion=\"0\"/>\n"
@@ -121,7 +121,7 @@
         },
         {
             "_name": "content-file-without-identity-beside-a-source-is-an-output",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "raw/game/x/models/hero.glb",
                     "_text": ""
@@ -158,7 +158,7 @@
         },
         {
             "_name": "meta-output-rows-are-identities-without-the-output-on-disk",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "raw/game/x/models/rig.glb",
                     "_text": ""
@@ -204,7 +204,7 @@
         },
         {
             "_name": "output-place-file-with-its-own-meta-wins-over-the-table-row",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "game/x/models/tree.skeleton.xml",
                     "_text": "<Skeleton/>\n"
@@ -230,7 +230,7 @@
         },
         {
             "_name": "two-table-rows-at-one-place-are-a-defect-of-the-later-meta",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "raw/game/x/models/pine.glb",
                     "_text": ""
@@ -263,7 +263,7 @@
         },
         {
             "_name": "redirect-table-identity-rows",
-            "_fileList": [
+            "_files": [
                 {
                     "_assetID": "game/redirects.xml",
                     "_text": "<Redirects>\n\t<IdentityRedirect from=\"0123456789abcdef000000000000000d\" to=\"0123456789abcdef000000000000000e\" />\n</Redirects>\n"

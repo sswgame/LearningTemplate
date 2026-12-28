@@ -1,5 +1,5 @@
 <Skeleton>
-	<_boneList>
+	<_bones>
 		<SkeletonBone _name="cape0" _parentIndex="-1">
 			<_referencePose _translation="0,-0,0" _rotation="0,0,0,1" _scale="1,1,1" />
 		</SkeletonBone>
@@ -12,6 +12,6 @@
 		<SkeletonBone _name="cape3" _parentIndex="2">
 			<_referencePose _translation="0,-0.3739,0.0072" _rotation="0,0,0,1" _scale="1,1,1" />
 		</SkeletonBone>
-	</_boneList>
+	</_bones>
 	<_attachments />
 </Skeleton>

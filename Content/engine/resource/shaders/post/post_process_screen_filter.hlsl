@@ -1,7 +1,7 @@
 /**
  * post_process_screen_filter.hlsl — 화면 필터 후처리 머티리얼: CRT(곡면 · 주사선 · 형광체 줄), VHS(색 번짐 · 테이프 흔들림 · 잡음), 저해상도 · 디더 · 단색(Inscryption · Obra Dinn 식).
  * 머티리얼은 engine/materials/post_process/{crt,vhs,low_res,dither_mono}.material 이고 0 인 칸은 그 효과를 끈다.
- * 그레인 · 색수차 · 렌즈 왜곡은 `PostProcessSettings` 칸이 이미 하므로 여기 두지 않는다. 시간은 환경 시간이라 gv_timeScale 0 이면 멈춘다(시나리오 결정성).
+ * 그레인 · 색수차 · 렌즈 왜곡은 `PostProcessSettings` 칸이 이미 하므로 여기 두지 않는다. 시간은 환경 시간이라 g_timeScale 0 이면 멈춘다(시나리오 결정성).
  */
 #include "lighting/lighting.hlsli"
 #include "shared/common/hash.hlsli"

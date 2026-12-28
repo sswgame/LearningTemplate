@@ -159,9 +159,9 @@ namespace sw
             if ( _match.has_value() == false )
                 return nullopt;
             const FighterInstance& fighter = _match->getFighter( kPlayer );
-            if ( fighter._pDef == nullptr || fighter._pDef->_weaponList.empty() )
+            if ( fighter._pDef == nullptr || fighter._pDef->_weapons.empty() )
                 return nullopt;
-            return fighter._pDef->_weaponList[static_cast<size_t>( fighter._weaponIndex )]._id;
+            return fighter._pDef->_weapons[static_cast<size_t>( fighter._weaponIndex )]._id;
         }
         FUNCTION( Watch = "Fighting.Distance", Tooltip = "Ground distance between the two fighters in metres" )
         optional<float32> findDistance() const { return _match.transform( &FightingMatch::computeDistance ); }

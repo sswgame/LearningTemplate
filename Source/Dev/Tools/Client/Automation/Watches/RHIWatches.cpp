@@ -84,7 +84,7 @@ namespace sw
                 { return static_cast<float64>( device.getCopyQueueSubmitCount().get() ); } );
             }
 
-            /** @brief 감시 값 `RHI.ForcedSurfaceTransform` · `RHI.ForcedHDROutput` 입니다. 개발 강제 회전(`-gv_forceScreenRotation`) · 강제 HDR 출력(`-gv_forceHDROutput`)을 받는 장치면 1 입니다. */
+            /** @brief 감시 값 `RHI.ForcedSurfaceTransform` · `RHI.ForcedHDROutput` 입니다. 개발 강제 회전(`-g_forceScreenRotation`) · 강제 HDR 출력(`-g_forceHDROutput`)을 받는 장치면 1 입니다. */
             template <bool ( IRHIDevice::*kQuery )() const>
             [[nodiscard]] static bool tryGetDeviceSupport( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -126,12 +126,12 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( displaySDRFallback, "Display.SDRFallback", "1 when the requested HDR display output (-gv_displayOutput, display.hdr) fell back to SDR because the backend or monitor does not take it",
+    SW_AUTOMATION_WATCH( displaySDRFallback, "Display.SDRFallback", "1 when the requested HDR display output (-g_displayOutput, display.hdr) fell back to SDR because the backend or monitor does not take it",
                          &RHIWatchesInternal::tryGetDisplaySDRFallback, Render );
     SW_AUTOMATION_WATCH( rhiGPUIdleWaits, "RHI.GPUIdleWaits", "Times waitIdle stalled for the whole GPU (cumulative) - scene activation and asset hot reload must not raise it", &RHIWatchesInternal::tryGetGPUIdleWaits, Render );
     SW_AUTOMATION_WATCH( rhiForcedSurfaceTransform, "RHI.ForcedSurfaceTransform",
-                         "1 when this device takes the development screen rotation (-gv_forceScreenRotation: DX11, DX12, OpenGL) - 0 on Vulkan and WebGPU", &RHIWatchesInternal::tryGetDeviceSupport<&IRHIDevice::supportsForcedSurfaceTransform>, Render );
-    SW_AUTOMATION_WATCH( rhiForcedHDROutput, "RHI.ForcedHDROutput", "1 when this device takes the development HDR output (-gv_forceHDROutput: DX11, DX12) - 0 on Vulkan, OpenGL and WebGPU",
+                         "1 when this device takes the development screen rotation (-g_forceScreenRotation: DX11, DX12, OpenGL) - 0 on Vulkan and WebGPU", &RHIWatchesInternal::tryGetDeviceSupport<&IRHIDevice::supportsForcedSurfaceTransform>, Render );
+    SW_AUTOMATION_WATCH( rhiForcedHDROutput, "RHI.ForcedHDROutput", "1 when this device takes the development HDR output (-g_forceHDROutput: DX11, DX12) - 0 on Vulkan, OpenGL and WebGPU",
                          &RHIWatchesInternal::tryGetDeviceSupport<&IRHIDevice::supportsForcedHDROutput>, Render );
     SW_AUTOMATION_WATCH( displayHDROutput, "Display.HDROutput", "1 when the main swap chain is in an HDR color space (HDR10, scRGB) and the HDR encode pass writes the screen",
                          &RHIWatchesInternal::tryGetHDROutput, Render );

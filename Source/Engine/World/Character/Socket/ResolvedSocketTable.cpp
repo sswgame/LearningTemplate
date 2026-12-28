@@ -26,7 +26,7 @@ namespace sw
 
     ResolvedSocketTable::ResolvedSocketTable()
         : _slots{}
-        , _unitList{}
+        , _units{}
         , _nameToSocket{}
     {
     }
@@ -38,7 +38,7 @@ namespace sw
             slot._bActive  = SW_FALSE;
             slot._redirect = kInvalidSocketID;
         }
-        _unitList.clear();
+        _units.clear();
     }
 
     hashed_string ResolvedSocketTable::makeFullName( const hashed_string& prefix, const hashed_string& name )
@@ -64,20 +64,20 @@ namespace sw
 
     const ResolvedSocketTable::Unit* ResolvedSocketTable::findUnit( uint32 unitIndex ) const
     {
-        return VectorUtil::findBy<&Unit::_unitIndex>( _unitList, unitIndex );
+        return VectorUtil::findBy<&Unit::_unitIndex>( _units, unitIndex );
     }
 
     bool ResolvedSocketTable::addUnit( const hashed_string& prefix, uint32 unitIndex, const SocketSet& sockets, const CharacterBoneArray& bindBones,
                                        const AppearanceGeometry* pBindGeometry, ValidationContext& outIssues )
     {
-        if ( sockets.validateBones( bindBones._nameList, &outIssues ) == false )
+        if ( sockets.validateBones( bindBones._names, &outIssues ) == false )
             return false;
         Unit unit;
         unit._sockets   = sockets;
         unit._prefix    = prefix;
         unit._unitIndex = unitIndex;
-        _unitList.push_back( std::move( unit ) );
-        const Unit& addedUnit = _unitList.back();
+        _units.push_back( std::move( unit ) );
+        const Unit& addedUnit = _units.back();
 
         SurfaceBVH bindSurface;
         bool       bSurfaceBuilt = false;
@@ -106,7 +106,7 @@ namespace sw
                 continue;
             if ( bSurfaceBuilt == false )
             {
-                bindSurface.addSurface( 0, pBindGeometry->_positionList, pBindGeometry->_indexList );
+                bindSurface.addSurface( 0, pBindGeometry->_positions, pBindGeometry->_indices );
                 bindSurface.build();
                 bSurfaceBuilt = true;
             }

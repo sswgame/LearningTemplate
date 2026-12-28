@@ -59,12 +59,12 @@ namespace
             {
                 for ( uint32 column = 0; column < 2; ++column )
                 {
-                    geometry._positionList.push_back( float3{ static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
-                    geometry._normalList.push_back( float3{ 0.0f, 0.0f, -1.0f } );
-                    geometry._uvList.push_back( float2{ 0.0f, 0.0f } );
+                    geometry._positions.push_back( float3{ static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
+                    geometry._normals.push_back( float3{ 0.0f, 0.0f, -1.0f } );
+                    geometry._uvs.push_back( float2{ 0.0f, 0.0f } );
                 }
             }
-            geometry._indexList = { 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4 };
+            geometry._indices = { 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4 };
             return geometry;
         }
 
@@ -74,15 +74,15 @@ namespace
             const AppearanceGeometry strip = makeStrip();
             vector<MeshVertex>       vertices;
             vector<MeshSkinVertex>   skins;
-            for ( const uint32 index : strip._indexList )
+            for ( const uint32 index : strip._indices )
             {
                 MeshVertex vertex{};
-                vertex._positionArray[0] = strip._positionList[index]._x;
-                vertex._positionArray[1] = strip._positionList[index]._y;
-                vertex._normalArray[2]   = -1.0f;
+                vertex._positions[0] = strip._positions[index]._x;
+                vertex._positions[1] = strip._positions[index]._y;
+                vertex._normals[2]   = -1.0f;
                 vertices.push_back( vertex );
                 MeshSkinVertex skin{};
-                skin._jointArray[0]  = index >= 4 ? uint16{ 1 } : uint16{ 0 };
+                skin._joints[0]  = index >= 4 ? uint16{ 1 } : uint16{ 0 };
                 skin._weights[0] = 1.0f;
                 skins.push_back( skin );
             }
@@ -101,10 +101,10 @@ namespace
             {
                 MeshVertex vertex{};
                 vertex.setPosition( position );
-                vertex._normalArray[1]   = 1.0f;
+                vertex._normals[1]   = 1.0f;
                 vertices.push_back( vertex );
                 MeshSkinVertex skin{};
-                skin._jointArray[0]  = joint;
+                skin._joints[0]  = joint;
                 skin._weights[0] = 1.0f;
                 skins.push_back( skin );
             };
@@ -132,8 +132,8 @@ namespace
         static string writeMesh( const test::ScopedScratchDomain& domain, const utf8* pFileName, const Mesh& mesh )
         {
             MeshAssetData data{};
-            data._vertexList     = mesh.getCPUView().getVertices();
-            data._indexList      = mesh.getIndices();
+            data._vertices     = mesh.getCPUView().getVertices();
+            data._indices      = mesh.getIndices();
             data._skinVertices = mesh.getSkinVertices();
             data._skinBinding    = mesh.getSkinBinding();
             vector<uint8> bytes;
@@ -177,7 +177,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, NothingToSeverReturnsFalse )
     const uint16             severedRegion = 7;
     DismemberResult          result;
     SW_EXPECT_FALSE( DismemberResult::severRegions( strip, vector_reference<const uint16>{ regions, 6 }, vector_reference<const uint16>{ &severedRegion, 1 }, result ) );
-    SW_EXPECT_EQUAL( strip._indexList.size(), result._remaining._indexList.size() );
+    SW_EXPECT_EQUAL( strip._indices.size(), result._remaining._indices.size() );
 }
 
 /** @brief [SkeletalDismembermentTest] 자른 적이 없는 몸(갓 스폰)은 되돌려도 몸 메시 · 잘린 영역 · 조각이 그대로다 — 풀이 처음 만든 인스턴스로 계약을 확인할 때 아무것도 바꾸지 않는다 */
@@ -392,7 +392,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     manager.endPlay();
 }
 
-/** @brief [SkeletalDismembermentTest] 감염체의 다리가 부서지면 그 영역이 떨어지고, 연령 설정(`gv_gore`)을 끄면 몸은 온전한 채 기어 오기만 한다 */
+/** @brief [SkeletalDismembermentTest] 감염체의 다리가 부서지면 그 영역이 떨어지고, 연령 설정(`g_gore`)을 끄면 몸은 온전한 채 기어 오기만 한다 */
 SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
 {
     SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다
@@ -426,7 +426,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
 
     GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
     SW_REQUIRE_NOT_NULL( pVariables );
-    GlobalVariableInfo* pGore = pVariables->findVariable( "gv_gore" );
+    GlobalVariableInfo* pGore = pVariables->findVariable( "g_gore" );
     SW_REQUIRE_NOT_NULL( pGore );
     {
         const test::ScopedGlobalVariableValue gore{ *pGore, "false" };

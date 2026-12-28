@@ -17,7 +17,7 @@ SW_TEST_FILE_BEGIN( TestFrameProfileSessionSubsystem )
 
 /**
  * @brief [FrameProfileSessionSubsystemTest] 측정 창은 프레임 목표와 시간 목표 가운데 먼저 닿는 쪽이 닫는다
- * @details 장시간 실행(soak)은 `-gv_profileSeconds` 로 끊는다. 시간 목표만 주면 프레임 목표 0 은 "기준 없음" 이어야 하고
+ * @details 장시간 실행(soak)은 `-g_profileSeconds` 로 끊는다. 시간 목표만 주면 프레임 목표 0 은 "기준 없음" 이어야 하고
  *          (0 프레임에서 바로 닫히면 soak 이 워밍업 직후 끝난다), 둘 다 주면 먼저 닿는 쪽이 닫는다.
  */
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, MeasureWindowClosesOnTheFirstTargetReached )
@@ -159,8 +159,8 @@ namespace FrameProfileSessionTestUtil
     {
         using namespace sw;
         session.resetMeasureWindow();
-        SW_REQUIRE_TRUE( gv_profileFrames.trySet( frameCount ) );
-        gv_profileReportPath.set( path.str() );
+        SW_REQUIRE_TRUE( g_profileFrames.trySet( frameCount ) );
+        g_profileReportPath.set( path.str() );
         const uint64 frameLimit = FrameProfileSessionSubsystem::kWarmupFrames + static_cast<uint64>( frameCount ) + 2; // 여는 프레임 · 워밍업을 버리는 프레임
         for ( uint64 frame = 0; frame < frameLimit && session.isCompleted() == false; ++frame )
         {
@@ -171,8 +171,8 @@ namespace FrameProfileSessionTestUtil
             engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
             SW_EXPECT_FALSE( session.onFrameEnd( "" ).has_value() );
         }
-        SW_EXPECT_TRUE( gv_profileFrames.trySet( 0 ) );
-        gv_profileReportPath.set( "" );
+        SW_EXPECT_TRUE( g_profileFrames.trySet( 0 ) );
+        g_profileReportPath.set( "" );
         SW_REQUIRE_TRUE( session.isCompleted() );
         string text;
         SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
@@ -195,13 +195,13 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
     FrameProfileSessionTestUtil::runWindow( session, 8, test::makeScratchPath( "first.profile.json" ), first );
     SW_EXPECT_EQUAL( 50u, first._scale );
     SW_EXPECT_EQUAL( int64( 8 ), first._frames );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), first._worstFrameMicroList.size() );
-    SW_EXPECT_TRUE( first._worstFrameMicroList.back() > 0 );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), first._worstFrameMicros.size() );
+    SW_EXPECT_TRUE( first._worstFrameMicros.back() > 0 );
     // 히치 줄은 임계값마다 하나이고 그 임계값을 함께 싣는다(임계값을 더해도 보고 칸을 따로 고치지 않는다).
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( FrameProfileSessionSubsystem::kHitchThresholdMicros ), first._hitchCountList.size() );
-    for ( size_t index = 0; index < first._hitchCountList.size(); ++index )
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( FrameProfileSessionSubsystem::kHitchThresholdMicros ), first._hitchCounts.size() );
+    for ( size_t index = 0; index < first._hitchCounts.size(); ++index )
     {
-        SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::kHitchThresholdMicros[index], first._hitchCountList[index]._thresholdMicro );
+        SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::kHitchThresholdMicros[index], first._hitchCounts[index]._thresholdMicro );
     }
 
     session.setLoadScale( 200 );
@@ -209,9 +209,9 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
     FrameProfileSessionTestUtil::runWindow( session, 1, test::makeScratchPath( "second.profile.json" ), second );
     SW_EXPECT_EQUAL( 200u, second._scale );
     SW_EXPECT_EQUAL( int64( 1 ), second._frames );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), second._worstFrameMicroList.size() );
-    SW_EXPECT_TRUE( second._worstFrameMicroList[0] > 0 );
-    SW_EXPECT_EQUAL( int64( 0 ), second._worstFrameMicroList[1] );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), second._worstFrameMicros.size() );
+    SW_EXPECT_TRUE( second._worstFrameMicros[0] > 0 );
+    SW_EXPECT_EQUAL( int64( 0 ), second._worstFrameMicros[1] );
 }
 
 SW_TEST_FILE_END()

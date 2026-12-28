@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/beast_hunt/beast_hunt_season.scenario.xml -unattended
 -->
 <Scenario name="game.beast_hunt.beast_hunt_season" fixedDelta="0.0166667" timeoutFrames="4500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="beasthunt"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="beasthunt"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
 	<DevCommand line="beasthunt.season Director 3" expect="Failed"/>
 	<DevCommand line="beasthunt.season Director 0"/>

@@ -54,8 +54,8 @@ namespace sw
             static DataInheritanceSchema makeInheritanceSchema()
             {
                 DataInheritanceSchema schema{ "RigAsset" };
-                schema._fieldList.push_back( DataInheritanceSchema::makeKeyedList( "targets", "name" ) );
-                schema._fieldList.push_back( DataInheritanceSchema::makeKeyedList( "nodes", "name" ) );
+                schema._fields.push_back( DataInheritanceSchema::makeKeyedList( "targets", "name" ) );
+                schema._fields.push_back( DataInheritanceSchema::makeKeyedList( "nodes", "name" ) );
                 return schema;
             }
         };

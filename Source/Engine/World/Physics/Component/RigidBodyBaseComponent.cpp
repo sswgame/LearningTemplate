@@ -130,7 +130,7 @@ namespace sw
     template <typename TDimension>
     PhysicsBodyHandle RigidBodyMotion<TDimension>::getBodyHandle() const
     {
-        return _pPosePage->_bodyArray[getPoseIndex()];
+        return _pPosePage->_bodies[getPoseIndex()];
     }
 
     template <typename TDimension>
@@ -282,10 +282,10 @@ namespace sw
                                                                            const float3& scale ) const
     {
         PhysicsBodyDesc<TDimension> desc;
-        desc._shapeList.reserve( shapes.size() );
+        desc._shapes.reserve( shapes.size() );
         for ( const ShapeDesc& shape : shapes )
         {
-            desc._shapeList.push_back( PhysicsComponent::makeScaledShape( shape, scale ) );
+            desc._shapes.push_back( PhysicsComponent::makeScaledShape( shape, scale ) );
         }
         desc._position         = position;
         desc._rotation         = rotation;
@@ -322,7 +322,7 @@ namespace sw
         PhysicsTransformChange       change = _owner.consumeTransformChange();
         PhysicsBodyPage<TDimension>& page   = *_pPosePage;
         const uint32                 index  = getPoseIndex();
-        PhysicsBodyHandle            body   = page._bodyArray[index];
+        PhysicsBodyHandle            body   = page._bodies[index];
         Vector                       position{};
         Rotation                     rotation{};
         // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysicsSubsystem::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
@@ -333,7 +333,7 @@ namespace sw
                 return nullptr; // 배율 0 — 바디를 만들지 않는다(`readWorldPose` 가 알렸다). 배율이 돌아오면 이 길로 만든다
             createBody( physics, *pScene, shapes, position, rotation );
             (void)_owner.consumeTeleport();
-            return page._bodyArray[index].isValid() ? pScene : nullptr;
+            return page._bodies[index].isValid() ? pScene : nullptr;
         }
 
         if ( _appliedBodyType != _owner._bodyType )
@@ -391,7 +391,7 @@ namespace sw
     void RigidBodyMotion<TDimension>::applyPendingCommand( Scene& scene, const bool bKeepAwake )
     {
         const uint32            index = getPoseIndex();
-        const PhysicsBodyHandle body  = _pPosePage->_bodyArray[index];
+        const PhysicsBodyHandle body  = _pPosePage->_bodies[index];
         applyTimeScale( scene, body );
         if ( _timeScale == 0.0f )
             return; // 멈춘 동안 명령은 칸에 쌓인다
@@ -424,7 +424,7 @@ namespace sw
         ScenePhysicsSubsystem&  physics = context.getPhysics();
         Scene*                  pScene  = physics.findScene<TDimension>();
         const uint32            index   = getPoseIndex();
-        const PhysicsBodyHandle body    = _pPosePage->_bodyArray[index];
+        const PhysicsBodyHandle body    = _pPosePage->_bodies[index];
         if ( pScene == nullptr || body.isValid() == false )
             return nullptr;
         if ( _owner._bodyType == PhysicsBodyType::Kinematic )
@@ -450,7 +450,7 @@ namespace sw
     void RigidBodyMotion<TDimension>::pushDynamic( Scene& scene, const Vector* pExtraForce )
     {
         const uint32            index = getPoseIndex();
-        const PhysicsBodyHandle body  = _pPosePage->_bodyArray[index];
+        const PhysicsBodyHandle body  = _pPosePage->_bodies[index];
         Vector                  force{};
         Angular                 torque{};
         {
@@ -527,7 +527,7 @@ namespace sw
             command._torque          = Angular{};
             command._surfaceVelocity = Vector{};
         } );
-        if ( page._bodyArray[index].isValid() == false || _owner._bodyType != PhysicsBodyType::Dynamic )
+        if ( page._bodies[index].isValid() == false || _owner._bodyType != PhysicsBodyType::Dynamic )
             return;
         // 마지막 스텝에 잠들어 있었으면(움직인 바디 목록에 없었다) 보간할 사이가 없다. 그 자세를 한 번 쓴 뒤로는 깰 때까지 트랜스폼을 건드리지 않는다.
         const bool bMovedLastStep = page._movedSteps[index] == context.getClockGroup()._lastStepSerial;
@@ -553,7 +553,7 @@ namespace sw
     {
         const uint32                 index = getPoseIndex();
         PhysicsBodyPage<TDimension>& page  = *_pPosePage;
-        if ( page._bodyArray[index].isValid() == false || _owner.absorbWorldOriginShift( delta ) == false )
+        if ( page._bodies[index].isValid() == false || _owner.absorbWorldOriginShift( delta ) == false )
             return;
         Vector shift{};
         RigidBodyBaseComponentInternal::toBodyVector( delta, shift );
@@ -569,7 +569,7 @@ namespace sw
     void RigidBodyMotion<TDimension>::restoreFromBody( const Scene& scene )
     {
         const uint32            index = getPoseIndex();
-        const PhysicsBodyHandle body  = _pPosePage->_bodyArray[index];
+        const PhysicsBodyHandle body  = _pPosePage->_bodies[index];
         if ( body.isValid() == false )
             return;
         Vector   position{};
@@ -596,7 +596,7 @@ namespace sw
             PhysicsBodyPage<TDimension>&       page     = *_pPosePage;
             const uint32                       index    = getPoseIndex();
             const ScenePhysicsSubsystem* const pPhysics = _owner.findScenePhysics();
-            const bool                         bNoBody  = pPhysics == nullptr || page._bodyArray[index].isValid() == false || _owner._bodyType == PhysicsBodyType::Static;
+            const bool                         bNoBody  = pPhysics == nullptr || page._bodies[index].isValid() == false || _owner._bodyType == PhysicsBodyType::Static;
             if ( bNoBody )
                 return;
             // 깨어 있음은 스텝 번호 비교다(`endFrame` · `stepKinematic`). 되돌리면 번호가 새로 매겨지므로 견준 답을 싣는다.
@@ -634,7 +634,7 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::releaseBody( ScenePhysicsSubsystem& physics )
     {
-        PhysicsBodyHandle& body = _pPosePage->_bodyArray[getPoseIndex()];
+        PhysicsBodyHandle& body = _pPosePage->_bodies[getPoseIndex()];
         if ( body.isValid() == false )
             return;
         physics.unregisterBodyOwner( *this );
@@ -665,9 +665,9 @@ namespace sw
         const optional<uint8> layer = physics.resolveLayer( _owner._layer );
         if ( layer.has_value() == false )
             return; // 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
-        const uint32 index            = getPoseIndex();
-        _pPosePage->_bodyArray[index] = scene.createBody( makeBodyDesc( shapes, *layer, position, rotation, _worldScale ) );
-        if ( _pPosePage->_bodyArray[index].isValid() )
+        const uint32 index         = getPoseIndex();
+        _pPosePage->_bodies[index] = scene.createBody( makeBodyDesc( shapes, *layer, position, rotation, _worldScale ) );
+        if ( _pPosePage->_bodies[index].isValid() )
             _owner.markBodyCreated();
         _pPosePage->resetPose( index, position, rotation );
         _appliedBodyType = _owner._bodyType;
@@ -692,7 +692,7 @@ namespace sw
     PhysicsBodyHandle RigidBodyMotion<TDimension>::applyScaledShape( ScenePhysicsSubsystem& physics, Scene& scene, span<const ShapeDesc> shapes )
     {
         // 셰이프는 지을 때 배율을 굽는다 — 바디를 다시 지으면 핸들이 바뀌어 닿아 있던 쌍마다 끝 → 시작이 나므로 셰이프만 간다(감사 S-4).
-        const PhysicsBodyHandle body = _pPosePage->_bodyArray[getPoseIndex()];
+        const PhysicsBodyHandle body = _pPosePage->_bodies[getPoseIndex()];
         vector<ShapeDesc>       scaledList;
         scaledList.reserve( shapes.size() );
         for ( const ShapeDesc& shape : shapes )

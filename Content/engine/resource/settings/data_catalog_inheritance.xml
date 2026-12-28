@@ -6,7 +6,7 @@
 -->
 <DataCatalogInheritanceTable>
 	<Document root="AudioEventLibrary">
-		<Field name="_parameterList" key="_name"/>
+		<Field name="_parameters" key="_name"/>
 		<Field name="_attenuations" key="_name">
 			<Field name="_customCurve"/>
 			<Field name="_lowPassCurve"/>
@@ -15,7 +15,7 @@
 	</Document>
 	<Document root="AudioGraphDef">
 		<Field name="_nodes" key="_name">
-			<Field name="_parameterList" key="_name">
+			<Field name="_parameters" key="_name">
 				<Field name="_curve"/>
 			</Field>
 		</Field>
@@ -58,31 +58,31 @@
 	</Document>
 	<Document root="MaterialGraphDef">
 		<Field name="_nodes" key="_name">
-			<Field name="_linkList" key="_pin"/>
-			<Field name="_valueList" key="_name"/>
+			<Field name="_links" key="_pin"/>
+			<Field name="_values" key="_name"/>
 		</Field>
 	</Document>
 	<Document root="MaterialParameterCollectionDef">
-		<Field name="_parameterList" key="_name"/>
+		<Field name="_parameters" key="_name"/>
 	</Document>
 	<Document root="PhysicsAsset">
-		<Field name="_bodyList" key="_bone">
+		<Field name="_bodies" key="_bone">
 			<Field name="_joint"/>
 			<Field name="_hitZone"/>
 		</Field>
 	</Document>
 	<Document root="RenderPipelineDesc">
 		<Field name="_attachments" key="_name"/>
-		<Field name="_passList" key="_name">
+		<Field name="_passes" key="_name">
 			<Field name="_inputRoles" key="_input"/>
 			<Field name="_permutations" key="#text"/>
-			<Field name="_valueList" key="_name"/>
+			<Field name="_values" key="_name"/>
 		</Field>
 		<Field name="_resources" key="_name"/>
 		<Field name="_framePasses" key="_name">
 			<Field name="_inputRoles" key="_input"/>
 			<Field name="_permutations" key="#text"/>
-			<Field name="_valueList" key="_name"/>
+			<Field name="_values" key="_name"/>
 		</Field>
 		<Field name="_renderFeatureRefs" key="#text"/>
 		<Field name="_unsupportedFeatures" key="#text"/>
@@ -124,12 +124,12 @@
 		<Field name="_userParameters" key="_name"/>
 	</Document>
 	<Document root="ZoneBehaviorDef">
-		<Field name="_paramList" key="_name"/>
+		<Field name="_params" key="_name"/>
 		<Field name="_cases" key="_name"/>
 	</Document>
 	<Document root="ZoneProfile">
 		<Field name="_modules" key="_name">
-			<Field name="_paramList" key="_name"/>
+			<Field name="_params" key="_name"/>
 			<Field name="_cases" key="_name"/>
 		</Field>
 	</Document>

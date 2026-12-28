@@ -8,11 +8,11 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="burn" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Stay" />
 				<ZoneParamDef _name="interval" _value="1" />
 				<ZoneParamDef _name="damage" _value="20 * (1 - zoneAttribute(Target, FireResist))" />
-			</_paramList>
+			</_params>
 			<_cases>
 				<ZoneCaseDef _name="immune" _condition="tag(State.Fireproof)" _do="" />
 				<ZoneCaseDef _name="ignite" _condition="tag(Flammable)" _do="object.replace(prefab=guid:e0ac33deab927c23a8c52d721e3938b7)" />
@@ -20,30 +20,30 @@
 			</_cases>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="scorch" _type="SurfaceChannel" _condition="tag(State.Fireproof) == 0">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="channel" _value="Dirt" />
 				<ZoneParamDef _name="rate" _value="0.5" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="molten" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="fluidDensity" _value="3" />
 				<ZoneParamDef _name="drag" _value="3" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="humansAvoid" _type="NavArea">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="area" _value="Lava" />
 				<ZoneParamDef _name="agents" _value="Humanoid" />
 				<ZoneParamDef _name="blocked" _value="1" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="spiritsPass" _type="NavArea">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="area" _value="Lava" />
 				<ZoneParamDef _name="agents" _value="Spirit" />
 				<ZoneParamDef _name="cost" _value="1" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="npcAvoid" _modulePath="guid:8783944de90f47de0998e2cafb506306" />
 	</_modules>

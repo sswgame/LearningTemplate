@@ -5,11 +5,11 @@
   실행: ctest -R Scenario.game.testbed.matgraph_layer
 -->
 <Scenario name="game.surface.matgraph_layer" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:55567f826570db5b6ed12f2ed8771884"/>
-	<Launch variable="gv_deferredShading" value="0"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:55567f826570db5b6ed12f2ed8771884"/>
+	<Launch variable="g_deferredShading" value="0"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="matgraph_layer_on.ppm"/>
 	<LoadScene path="guid:69ecbe00154d19cc6e89f2e978800264" timeoutFrames="600"/>

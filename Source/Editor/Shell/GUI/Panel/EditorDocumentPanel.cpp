@@ -238,7 +238,7 @@ namespace sw::editor
             _assetsMovedSubscription = pWorkspace->getAssetsMovedDelegate().add(
                 SW_DELEGATE_LAMBDA( EditorAssetsMovedDelegate, [this]( const EditorAssetMoveEvent& event )
             {
-                for ( const EditorAssetIDMove& move : event._moveList )
+                for ( const EditorAssetIDMove& move : event._moves )
                 {
                     onAssetMoved( move._oldID, move._newID );
                 }
@@ -614,7 +614,7 @@ namespace sw::editor
 
     bool EditorDocumentPanel::applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutRecentList )
     {
-        for ( const EditorAssetIDMove& move : event._moveList )
+        for ( const EditorAssetIDMove& move : event._moves )
         {
             if ( inoutLoaded == move._oldID )
                 inoutLoaded = move._newID;

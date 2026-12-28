@@ -402,7 +402,7 @@ namespace sw
                         if ( volume.isValid() == false )
                         {
                             // NaN 점은 경계 비교를 모두 지나 Recast 칠하기에 들어간다. 덧칠 부피는 장애물 컴포넌트 같은 바깥에서 오므로 여기서 거른다.
-                            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshVolumeInvalid", "Navmesh volume has %# points or a non-finite point or height - the volume is left out", static_cast<uint32>( volume._pointList.size() ) );
+                            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshVolumeInvalid", "Navmesh volume has %# points or a non-finite point or height - the volume is left out", static_cast<uint32>( volume._points.size() ) );
                             continue;
                         }
                         const AABB volumeBounds = volume.computeBounds();
@@ -411,14 +411,14 @@ namespace sw
                         if ( bOverlaps == false )
                             continue;
                         volumePoints.clear();
-                        for ( const float3& point : volume._pointList )
+                        for ( const float3& point : volume._points )
                         {
                             volumePoints.push_back( point._x );
                             volumePoints.push_back( volume._minY );
                             volumePoints.push_back( point._z );
                         }
                         const uint8    recastArea  = RecastUtil::toRecastArea( volume._area );
-                        const int32    pointCount  = static_cast<int32>( volume._pointList.size() );
+                        const int32    pointCount  = static_cast<int32>( volume._points.size() );
                         const float32* pPolygon    = volumePoints.data();
                         int32          polygonSize = pointCount;
                         if ( recastArea == RC_NULL_AREA && agentRadius > 0.0f )
@@ -1127,7 +1127,7 @@ namespace sw
     NavPathStatus RecastNavMesh::findPath( const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath ) const
     {
         using Internal = RecastNavMeshInternal;
-        outPath._pointList.clear();
+        outPath._points.clear();
         outPath._linkCrossings.clear();
         outPath._status    = NavPathStatus::Failed;
         outPath._polyCount = 0;
@@ -1163,10 +1163,10 @@ namespace sw
                                                                    &straightCount, kMaxStraight, 0 );
         if ( dtStatusFailed( straightStatus ) || straightCount == 0 )
             return NavPathStatus::Failed;
-        outPath._pointList.reserve( static_cast<size_t>( straightCount ) );
+        outPath._points.reserve( static_cast<size_t>( straightCount ) );
         for ( int32 pointIndex = 0; pointIndex < straightCount; ++pointIndex )
         {
-            outPath._pointList.push_back( float3( &straightArray[static_cast<ptrdiff_t>( pointIndex ) * 3] ) );
+            outPath._points.push_back( float3( &straightArray[static_cast<ptrdiff_t>( pointIndex ) * 3] ) );
             // 링크에 오르는 점이다 — 그 점의 폴리곤이 링크 폴리곤이다. 링크 번호는 그 링크의 사용자 번호다.
             if ( ( straightFlags[pointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) == 0 )
                 continue;

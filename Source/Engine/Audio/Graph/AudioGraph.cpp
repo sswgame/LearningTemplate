@@ -208,17 +208,17 @@ namespace sw
             const span<const AudioEffectParameterInfo> parameterInfos = typeInfo._pGetParameters();
             for ( size_t parameterIndex = 0; parameterIndex < parameterInfos.size(); ++parameterIndex )
             {
-                node._parameterArray[parameterIndex] = parameterInfos[parameterIndex]._defaultValue;
+                node._parameters[parameterIndex] = parameterInfos[parameterIndex]._defaultValue;
             }
             for ( const hashed_string& input : desc._inputs )
             {
                 node._inputs.push_back( dataToOrder[def.findNodeIndex( input ).value()] ); // makeProcessingOrder 가 없는 입력을 거절했다
             }
-            for ( const AudioGraphParameterDef& parameterDesc : desc._parameterList )
+            for ( const AudioGraphParameterDef& parameterDesc : desc._parameters )
             {
                 const uint32                    parameterIndex = AudioGraphRegistry::findParameterIndex( typeInfo, parameterDesc._name ).value(); // AudioGraphDef::validate 가 모르는 값 이름을 거른다
                 const AudioEffectParameterInfo& info           = parameterInfos[parameterIndex];
-                node._parameterArray[parameterIndex]           = MathUtil::clamp( parameterDesc._value, info._minValue, info._maxValue );
+                node._parameters[parameterIndex]               = MathUtil::clamp( parameterDesc._value, info._minValue, info._maxValue );
                 if ( parameterDesc._parameter.empty() )
                     continue;
                 Binding binding;
@@ -229,7 +229,7 @@ namespace sw
                 binding._inputIndex              = nameIndex.value_or( static_cast<uint32>( pGraph->_parameterNames.size() ) );
                 if ( nameIndex.has_value() == false )
                     pGraph->_parameterNames.push_back( parameterDesc._parameter );
-                pGraph->_bindingList.push_back( std::move( binding ) );
+                pGraph->_bindings.push_back( std::move( binding ) );
             }
             if ( typeInfo._bNeedsClip == false )
                 continue;
@@ -321,7 +321,7 @@ namespace sw
         const vector<AudioGraph::Node>& nodes = _pGraph->getNodes();
         for ( uint32 nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
         {
-            Memory::copy( getBlockParameters( nodeIndex ), nodes[nodeIndex]._parameterArray, sizeof( nodes[nodeIndex]._parameterArray ) );
+            Memory::copy( getBlockParameters( nodeIndex ), nodes[nodeIndex]._parameters, sizeof( nodes[nodeIndex]._parameters ) );
         }
         for ( const AudioGraph::Binding& binding : _pGraph->getBindings() )
         {

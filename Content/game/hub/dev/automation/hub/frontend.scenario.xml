@@ -7,7 +7,7 @@
   실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.hub.frontend" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:ac9a07ae3c134a3f76c5d51792e7e6cd"/>
+	<Launch variable="g_firstScene" value="guid:ac9a07ae3c134a3f76c5d51792e7e6cd"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="60"/> <!-- 타이틀 컴포넌트가 메뉴를 열었다 -->
 	<Expect watch="Time.Paused" equals="0"/>
 
@@ -52,8 +52,8 @@
 	<Expect watch="UI.ActionGlyph" key="UI.Accept" differsFrom="padAccept"/>
 
 	<!-- 안전 영역 5 % · 글자 1.5 배 · 의사 현지화(글이 30~40 % 늘어난다)에서 메뉴와 대화 상자의 글이 제 칸을 넘지 않는다 -->
-	<Variable name="gv_uiSafeZone" value="0.05"/>
-	<Variable name="gv_uiTextScale" value="1.5"/>
+	<Variable name="g_uiSafeZone" value="0.05"/>
+	<Variable name="g_uiTextScale" value="1.5"/>
 	<DevCommand line="settings.apply language.text=qps_ploc"/>
 	<AdvanceSimulation frames="2"/> <!-- 다시 배치한 프레임 뒤에 센다 -->
 	<Expect watch="UI.TextOverflowCount" equals="0"/>
@@ -66,8 +66,8 @@
 	<Tap slot="Key.Escape" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="30"/>
 	<DevCommand line="settings.apply language.text="/> <!-- 체인의 다음 단계가 의사 문화권을 물려받지 않게 기동 때 고른 언어로 돌린다(빈 값 = 게임 기본 언어, `UserSettingsEngineHandlers::applyLanguage`) -->
-	<Variable name="gv_uiTextScale" value="1"/>
-	<Variable name="gv_uiSafeZone" value="0"/>
+	<Variable name="g_uiTextScale" value="1"/>
+	<Variable name="g_uiSafeZone" value="0"/>
 
 	<!-- 패드로 시작: 위로 둘 → StartGame → A. 새 씬이 서면 타이틀 씬이 내려가며 메뉴도 닫힌다 -->
 	<Tap slot="Gamepad.DPadUp" hold="1"/>

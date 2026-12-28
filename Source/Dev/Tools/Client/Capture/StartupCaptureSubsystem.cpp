@@ -54,43 +54,43 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-gv_screenshot=<파일경로>` 입니다. 화면에 나간 이미지(Present 결과)를 한 장 씁니다(확장자가 `.png` 면 PNG, 아니면 PPM — 백엔드별 시각 검증용).
+     * @brief `-g_screenshot=<파일경로>` 입니다. 화면에 나간 이미지(Present 결과)를 한 장 씁니다(확장자가 `.png` 면 PNG, 아니면 PPM — 백엔드별 시각 검증용).
      * @details Win32 PrintWindow 캡처는 DX11, GL, Vulkan 에서 빈 화면이 자주 나온다(스왑체인이 GDI 로 합성되지 않는다). 그래서 렌더 스레드가 GPU 에서 직접 읽는다.
      */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_screenshot, "", "화면에 나간 그림(Present 결과)을 덤프할 경로 (비면 사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, g_screenshot, "", "화면에 나간 그림(Present 결과)을 덤프할 경로 (비면 사용 안 함)" );
 
-    /** @brief `-gv_screenshotAttachment=<이름>` 입니다. Present 결과 대신 이 렌더 타깃(파이프라인 XML 의 첨부 이름, `RenderTargetRegistrySubsystem`)을 씁니다. */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_screenshotAttachment, "", "Present 결과 대신 덤프할 렌더 타깃(첨부) 이름 (비면 Present 결과)" );
+    /** @brief `-g_screenshotAttachment=<이름>` 입니다. Present 결과 대신 이 렌더 타깃(파이프라인 XML 의 첨부 이름, `RenderTargetRegistrySubsystem`)을 씁니다. */
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_screenshotAttachment, "", "Present 결과 대신 덤프할 렌더 타깃(첨부) 이름 (비면 Present 결과)" );
 
     /**
-     * @brief `-gv_screenshotFrame=<N>` 입니다. 몇 번째 프레임에서 찍을지 정합니다(기본이자 최소 10, 그보다 작은 값은 받지 않는다).
-     * @details 시간에 따라 움직이는 것(GPU 인스턴스 회전 등)을 검증하려면 서로 다른 시각의 장면이 필요하다. `-gv_profileFrames` 는 찍는 시각을 바꾸지 않는다.
+     * @brief `-g_screenshotFrame=<N>` 입니다. 몇 번째 프레임에서 찍을지 정합니다(기본이자 최소 10, 그보다 작은 값은 받지 않는다).
+     * @details 시간에 따라 움직이는 것(GPU 인스턴스 회전 등)을 검증하려면 서로 다른 시각의 장면이 필요하다. `-g_profileFrames` 는 찍는 시각을 바꾸지 않는다.
      */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotFrame, static_cast<int32>( StartupCaptureSubsystemInternal::kMinWarmupFrames ), "스크린샷을 찍을 프레임 번호 (기본 10)",
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_screenshotFrame, static_cast<int32>( StartupCaptureSubsystemInternal::kMinWarmupFrames ), "스크린샷을 찍을 프레임 번호 (기본 10)",
                                    static_cast<int32>( StartupCaptureSubsystemInternal::kMinWarmupFrames ), MathUtil::kMaxInt32 );
 
     /**
-     * @brief `-gv_screenshotStableFrames=<N>` 입니다. 1 이상이면 `-gv_screenshotFrame` 대신, 화면이 자리 잡은 프레임부터 N 프레임을 이어 센 뒤 찍습니다.
+     * @brief `-g_screenshotStableFrames=<N>` 입니다. 1 이상이면 `-g_screenshotFrame` 대신, 화면이 자리 잡은 프레임부터 N 프레임을 이어 센 뒤 찍습니다.
      * @details 자리 잡음은 활성 씬이 플레이를 시작했고 로딩 화면 · 화면 페이드 · 에셋 읽기가 끝난 것이다. 로딩 화면의 최소 표시 시간과 페이드는 실제 시간이라,
      *          프레임이 빠른 기계에서는 고정 프레임 번호가 로딩 화면을 찍는다(골든 이미지). 다 세기 전에 자리 잡음이 풀리면 처음부터 다시 센다.
-     *          시한(`kStabilityTimeout`) 안에 다 세지 못하면 오류로 적고 찍지 않는다(`-gv_screenshotQuit` 은 `CaptureWriteFailed` 로 끝난다).
+     *          시한(`kStabilityTimeout`) 안에 다 세지 못하면 오류로 적고 찍지 않는다(`-g_screenshotQuit` 은 `CaptureWriteFailed` 로 끝난다).
      *          언리얼 자동화 스크린샷이 로드 · 스트리밍이 끝나기를 기다린 뒤 지연을 두고 찍는 것과 같다.
      */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotStableFrames, 0, "1 이상이면 화면이 자리 잡은(로딩 화면 · 페이드 · 에셋 읽기 끝) 뒤 이 프레임 수만큼 지나 찍는다 (0=gv_screenshotFrame)", 0,
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_screenshotStableFrames, 0, "1 이상이면 화면이 자리 잡은(로딩 화면 · 페이드 · 에셋 읽기 끝) 뒤 이 프레임 수만큼 지나 찍는다 (0=g_screenshotFrame)", 0,
                                    MathUtil::kMaxInt32 );
 
     /**
-     * @brief `-gv_screenshotCount=<N>` 과 `-gv_screenshotInterval=<K>` 입니다. 첫 장부터 K 프레임마다 N 장을 찍습니다(움직임과 튐 확인용).
+     * @brief `-g_screenshotCount=<N>` 과 `-g_screenshotInterval=<K>` 입니다. 첫 장부터 K 프레임마다 N 장을 찍습니다(움직임과 튐 확인용).
      * @details 두 장 이상이면 파일 이름의 확장자 앞에 `_000`, `_001` 등이 붙는다. 장은 한 번에 하나씩 맡긴다(앞 장을 다 쓴 뒤 다음 장) — 쓰기가 K 프레임보다 길면 간격이 그만큼 늘어난다.
      */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotCount, 1, "연속으로 찍을 스크린샷 수 (기본 1)", 1, MathUtil::kMaxInt32 );
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotInterval, 1, "연속 스크린샷 사이 프레임 수 (기본 1)", 1, MathUtil::kMaxInt32 );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_screenshotCount, 1, "연속으로 찍을 스크린샷 수 (기본 1)", 1, MathUtil::kMaxInt32 );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_screenshotInterval, 1, "연속 스크린샷 사이 프레임 수 (기본 1)", 1, MathUtil::kMaxInt32 );
 
     /**
-     * @brief `-gv_screenshotQuit` 입니다. `-gv_screenshot` · `-gv_screenshotEditor` 로 요청한 사진을 모두 찍으면 앱이 스스로 끝납니다(`Passed`, 쓰지 못했으면 `CaptureWriteFailed`).
-     * @details 기본은 끄기입니다. `-gv_profileFrames` 와 함께 쓰는 실행이 사진 뒤에 일찍 끝나지 않게 하려는 것입니다. 사진 인자를 주지 않으면 끝낼 근거가 없어 아무 일도 하지 않습니다.
+     * @brief `-g_screenshotQuit` 입니다. `-g_screenshot` · `-g_screenshotEditor` 로 요청한 사진을 모두 찍으면 앱이 스스로 끝납니다(`Passed`, 쓰지 못했으면 `CaptureWriteFailed`).
+     * @details 기본은 끄기입니다. `-g_profileFrames` 와 함께 쓰는 실행이 사진 뒤에 일찍 끝나지 않게 하려는 것입니다. 사진 인자를 주지 않으면 끝낼 근거가 없어 아무 일도 하지 않습니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_screenshotQuit, false, "요청한 스크린샷을 모두 찍으면 앱이 스스로 끝난다 (Passed, 파일을 쓰지 못했으면 CaptureWriteFailed)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, g_screenshotQuit, false, "요청한 스크린샷을 모두 찍으면 앱이 스스로 끝난다 (Passed, 파일을 쓰지 못했으면 CaptureWriteFailed)" );
 
     StartupCaptureSubsystem::StartupCaptureSubsystem()
         : _expectedMask{ 0u }
@@ -130,7 +130,7 @@ namespace sw
     EngineFrameExit StartupCaptureSubsystem::update()
     {
         updateGameView();
-        if ( gv_screenshotQuit == false )
+        if ( g_screenshotQuit == false )
             return kEngineFrameRunning;
         const uint32 expected = _expectedMask.load();
         const bool   bAllDone = expected != 0u && ( _finishedMask.load() & expected ) == expected;
@@ -141,7 +141,7 @@ namespace sw
 
     void StartupCaptureSubsystem::updateGameView()
     {
-        if ( gv_screenshot.get().empty() || _bGameViewFinished == SW_TRUE )
+        if ( g_screenshot.get().empty() || _bGameViewFinished == SW_TRUE )
             return;
         if ( _bGameViewStarted == SW_FALSE )
         {
@@ -149,7 +149,7 @@ namespace sw
             _waitStart        = MonotonicClock::now();
             expectCapture( StartupCaptureType::GameView ); // 에디터 사진의 알림과 어느 쪽이 먼저든, 첫 사진(10 프레임 뒤)보다 앞선다
         }
-        const uint32 shotTotal = static_cast<uint32>( gv_screenshotCount );
+        const uint32 shotTotal = static_cast<uint32>( g_screenshotCount );
         if ( _pendingPath.empty() == false && collectPendingShot() == false )
         {
             ++_frameCounter; // 쓰는 동안에도 시각은 흐른다 — 다음 장의 차례는 센 프레임으로 정한다
@@ -162,8 +162,8 @@ namespace sw
         }
 
         // 첫 장 전에 자리 잡음이 풀리면 처음부터 다시 센다 — N 프레임 내내 자리 잡은 그림을 찍는다. 시한을 넘기면 찍지 않고 실패로 끝낸다.
-        const bool   bCountFromStable = gv_screenshotStableFrames > 0;
-        const uint32 firstFrame       = bCountFromStable ? static_cast<uint32>( gv_screenshotStableFrames ) : static_cast<uint32>( gv_screenshotFrame );
+        const bool   bCountFromStable = g_screenshotStableFrames > 0;
+        const uint32 firstFrame       = bCountFromStable ? static_cast<uint32>( g_screenshotStableFrames ) : static_cast<uint32>( g_screenshotFrame );
         const bool   bBeforeFirstShot = bCountFromStable && _shotCount == 0u && _frameCounter < firstFrame;
         if ( bBeforeFirstShot && isScreenStable() == false )
         {
@@ -171,14 +171,14 @@ namespace sw
             if ( MonotonicClock::now() - _waitStart > StartupCaptureSubsystemInternal::kStabilityTimeout )
             {
                 SW_LOG_ERROR_ID( "StartupCapture.ScreenNotStable", "Screenshot was not taken: the screen did not settle within %# s (loading screen, screen fade or asset loads never finished) - %#",
-                                 TimeLimitConfig::kStartupCaptureStabilitySeconds, gv_screenshot.get().c_str() );
+                                 TimeLimitConfig::kStartupCaptureStabilitySeconds, g_screenshot.get().c_str() );
                 _bGameViewFailed = SW_TRUE;
                 finishGameView();
             }
             return;
         }
         // 장 k 의 차례는 첫 장 + k × 간격 프레임이다(앞 장 쓰기가 길었으면 늦은 만큼 곧바로 찍는다).
-        const uint32 interval = static_cast<uint32>( gv_screenshotInterval );
+        const uint32 interval = static_cast<uint32>( g_screenshotInterval );
         const uint32 frame    = ++_frameCounter;
         if ( frame >= firstFrame + _shotCount * interval )
             requestNextShot( shotTotal );
@@ -208,7 +208,7 @@ namespace sw
 
     void StartupCaptureSubsystem::requestNextShot( uint32 shotTotal )
     {
-        string path{ gv_screenshot.get() };
+        string path{ g_screenshot.get() };
         if ( shotTotal > 1u )
         {
             StringBuilder<constant::buffer::kMax1024> numbered;
@@ -217,7 +217,7 @@ namespace sw
         }
         ++_shotCount;
         // 중간 단계를 보고 싶다고 첨부 이름을 지정했으면 그 렌더 타깃을, 아니면 화면에 나간 이미지를 읽는다.
-        const string     attachment = gv_screenshotAttachment.get();
+        const string     attachment = g_screenshotAttachment.get();
         RenderTargetInfo target{};
         if ( attachment.empty() == false && StartupCaptureSubsystemInternal::findAttachment( attachment, target ) == false )
         {

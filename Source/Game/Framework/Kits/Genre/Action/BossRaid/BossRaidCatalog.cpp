@@ -69,7 +69,7 @@ namespace sw
         const XMLNode identityNode = node.findChild( "Identity" );
         if ( identityNode )
             bValid = XMLFields::overlayProperties( identityNode, def._identity, context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Skill", def._skillList, [&]( const XMLNode& skillNode )
+        bValid = GameDataXML::readChildrenInto( node, "Skill", def._skills, [&]( const XMLNode& skillNode )
         {
             PropertyReadResult<BossRaidSkillDef> read = XMLFields::readProperties<BossRaidSkillDef>( skillNode, context );
             for ( const XMLNode tripodNode : skillNode.children( "Tripod" ) )
@@ -80,7 +80,7 @@ namespace sw
             }
             return read;
         } ) && bValid;
-        if ( def._skillList.empty() )
+        if ( def._skills.empty() )
         {
             context.addError( "BossRaid.ClassWithoutSkill", "<Class id=\"%#\"> needs at least one <Skill>", def._id.c_str() );
             bValid = false;

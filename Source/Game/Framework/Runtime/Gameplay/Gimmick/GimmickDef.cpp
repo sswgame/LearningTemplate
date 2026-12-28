@@ -31,10 +31,10 @@ namespace sw
 
     void GimmickNodeDef::setParam( const hashed_string& name, string_view text )
     {
-        GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _paramList, name );
+        GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _params, name );
         if ( pParam == nullptr )
         {
-            pParam        = &_paramList.emplace_back();
+            pParam        = &_params.emplace_back();
             pParam->_name = name;
         }
         pParam->_text = string( text );
@@ -54,7 +54,7 @@ namespace sw
 
     const string* GimmickNodeDef::findParam( const hashed_string& name ) const
     {
-        const GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _paramList, name );
+        const GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _params, name );
         return pParam != nullptr ? &pParam->_text : nullptr;
     }
 
@@ -124,7 +124,7 @@ namespace sw
             context.addWarning( "GimmickDef.NodeNeedsBothId", "<Node> needs both id and type" );
             return false;
         }
-        addNode( params._id, params._type )._paramList = std::move( params._paramList );
+        addNode( params._id, params._type )._params = std::move( params._params );
         return true;
     }
 

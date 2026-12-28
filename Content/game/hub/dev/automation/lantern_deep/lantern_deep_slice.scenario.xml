@@ -9,7 +9,7 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/lantern_deep/lantern_deep_slice.scenario.xml -unattended
 -->
 <Scenario name="game.lantern_deep.lantern_deep_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="lanterndeep"/>
+	<Launch variable="g_firstMinigame" value="lanterndeep"/>
 	<WaitUntil watch="Minigame.Active" is="lanterndeep" timeoutWall="60"/>
 	<WaitUntil watch="Metroidvania.VisitedAreas" equals="1" timeoutFrames="120"/>
 	<Expect watch="Metroidvania.DeathsLeft" equals="3"/>

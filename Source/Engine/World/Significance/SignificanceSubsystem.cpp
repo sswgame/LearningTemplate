@@ -25,7 +25,7 @@ namespace sw
         , _policies{}
         , _sources{}
         , _frameSources{}
-        , _entryList{}
+        , _entries{}
         , _tierCounts{}
         , _nextPolicyID{ 0 }
         , _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SignificanceSubsystem::releasePolicy, this ) }
@@ -75,7 +75,7 @@ namespace sw
                 _sources.push_back( pRoot->getWorldPosition() );
         }
 
-        _entryList.clear();
+        _entries.clear();
         for ( SignificanceComponent* pComponent : items )
         {
             if ( pComponent->isActiveInHierarchy() == false )
@@ -107,11 +107,11 @@ namespace sw
             {
                 pComponent->clearScore();
             }
-            _entryList.push_back( entry );
+            _entries.push_back( entry );
         }
 
         // 수 제한은 태그마다 점수가 작은 것부터 채운다. 같은 점수는 오브젝트 이름 해시로 갈라 서버 · 클라이언트 · 다시 연 씬에서 같다(id 는 해시까지 같을 때만)
-        VectorUtil::sort( _entryList, []( const Entry& left, const Entry& right )
+        VectorUtil::sort( _entries, []( const Entry& left, const Entry& right )
         {
             if ( left._tagHash != right._tagHash )
                 return left._tagHash < right._tagHash;
@@ -128,7 +128,7 @@ namespace sw
         const uint64           frameIndex = _manager.getRunningUpdateCount();
         uint32                 tagHash    = 0;
         _tierCounts.clear();
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._tagHash != tagHash )
             {
@@ -172,7 +172,7 @@ namespace sw
         // 정책은 건 쪽(게임 모드)의 구독이 푼다
         _sources.clear();
         _frameSources.clear();
-        _entryList.clear();
+        _entries.clear();
         _tierCounts.clear();
     }
 } // namespace sw

@@ -73,7 +73,7 @@ namespace
             GimmickParamInfo threshold;
             threshold._name          = hashed_string( "Threshold" );
             threshold._defaultText   = "1";
-            trigger._paramList       = { threshold };
+            trigger._params       = { threshold };
             trigger._floatStateCount = 1;
             trigger._pStep           = &stepTrigger;
             SW_REQUIRE_TRUE( registry.registerType( trigger ) );
@@ -115,7 +115,7 @@ namespace
             label._name         = hashed_string( "Label" );
             label._defaultText  = "door";
             label._type         = GimmickParamType::Text;
-            ranged._paramList   = { amount, move, label };
+            ranged._params   = { amount, move, label };
             ranged._pInitialize = &initRanged;
             ranged._pStep       = &stepNothing;
             SW_REQUIRE_TRUE( registry.registerType( ranged ) );
@@ -492,16 +492,16 @@ SW_TEST_CASE( GimmickTest, AssetParameterWithoutATypeIsNotRegistered )
     GimmickParamInfo paramInfo;
     paramInfo._name = hashed_string( "model" );
     paramInfo._type = GimmickParamType::Asset;
-    type._paramList = { paramInfo };
+    type._params = { paramInfo };
     SW_EXPECT_FALSE( registry.registerType( type ) );
 
     paramInfo._type       = GimmickParamType::Text;
     paramInfo._pAssetType = &PrefabAssetType::kAssetType;
-    type._paramList       = { paramInfo };
+    type._params       = { paramInfo };
     SW_EXPECT_FALSE( registry.registerType( type ) );
 
     paramInfo._type = GimmickParamType::Asset; // 짝이 맞으면 등록된다 — 위 둘을 막은 것은 이 조건이다
-    type._paramList = { paramInfo };
+    type._params = { paramInfo };
     SW_EXPECT_TRUE( registry.registerType( type ) );
 }
 
@@ -796,7 +796,7 @@ SW_TEST_CASE( GimmickDefTest, SetParamReplacesAndFindReads )
     GimmickNodeDef node;
     node.setParam( hashed_string( "A" ), "1" );
     node.setParam( hashed_string( "A" ), "2" );
-    SW_EXPECT_EQUAL( size_t{ 1 }, node._paramList.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, node._params.size() );
     SW_EXPECT_TRUE( *node.findParam( hashed_string( "A" ) ) == "2" );
     SW_EXPECT_TRUE( node.findParam( hashed_string( "B" ) ) == nullptr );
 }
@@ -1048,8 +1048,8 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
     record.pulse();
     GimmickStateSnapshot snapshot;
     snapshot.collect( record._manager );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._entryList.size() );
-    SW_EXPECT_FALSE( snapshot._entryList[0]._checkpoint.isEmpty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._entries.size() );
+    SW_EXPECT_FALSE( snapshot._entries[0]._checkpoint.isEmpty() );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( snapshot.write( bytes ) );
 

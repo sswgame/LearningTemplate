@@ -182,11 +182,11 @@ namespace sw::editor
     {
         EditorNetPlaySessionSubsystem& session = getSession();
         const int32                    count   = session.getProcessCount();
-        outState._processList.resize( static_cast<size_t>( count ) );
+        outState._processes.resize( static_cast<size_t>( count ) );
         for ( int32 processIndex = 0; processIndex < count; ++processIndex )
         {
             const EditorNetPlayProcessStatus& status = session.getProcessStatus( processIndex );
-            MultiplayerProcessRow&            row    = outState._processList[static_cast<size_t>( processIndex )];
+            MultiplayerProcessRow&            row    = outState._processes[static_cast<size_t>( processIndex )];
             row._label                               = status._label;
             row._lastLine                            = status._lastLine;
             row._emulationReport                     = status._emulationReport;

@@ -153,10 +153,10 @@ namespace sw
             ++_resultCount;
             _lastPathLength = path._status == NavPathStatus::Failed ? -1.0f : path.computeLength();
             // 첫 완전 경로가 오면 같은 오브젝트의 에이전트를 보낸다(요청 → 결과 → 도착). 끝점은 대상 자리를 내비메시에 붙인 곳이다.
-            const bool bSendAgent = _bAgentSent == SW_FALSE && pAgent != nullptr && path._status == NavPathStatus::Complete && path._pointList.empty() == false;
+            const bool bSendAgent = _bAgentSent == SW_FALSE && pAgent != nullptr && path._status == NavPathStatus::Complete && path._points.empty() == false;
             if ( bSendAgent )
             {
-                pAgent->setDestination( path._pointList.back() );
+                pAgent->setDestination( path._points.back() );
                 _bAgentSent = SW_TRUE;
             }
         }

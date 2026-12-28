@@ -5,10 +5,10 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/voxel_craft/voxel_craft_ai.scenario.xml -unattended
 -->
 <Scenario name="game.voxel_craft.voxel_craft_ai" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="voxelcraft"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="120"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="VoxelAutoPlay" timeoutFrames="30"/>
 	<Expect watch="AI.State" target="VoxelAutoPlay" is="Walk"/>
 	<!-- 첫 주기의 놓기(9 초)까지 걷기 → 부수기 → 걷기 → 놓기를 이 순서로 거친다. 놓기는 한 틱이지만 이력은 값이 바뀔 때 적으므로 남는다.
@@ -18,7 +18,7 @@
 	<Expect watch="Voxel.BrokenCount" atLeast="1"/>
 	<Record watch="Voxel.BrokenCount"/>
 	<!-- 끄면 플레이어 조종자가 되찾고 자동 플레이 조종자 오브젝트는 사라진다. -->
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="30"/>
 	<WaitUntil watch="Object.Exists" target="VoxelAutoPlay" equals="0" timeoutFrames="30"/>
 	<Pass/>

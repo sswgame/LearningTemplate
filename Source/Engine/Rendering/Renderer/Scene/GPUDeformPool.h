@@ -96,7 +96,7 @@ namespace sw
      */
     struct GPUDeformResult
     {
-        float32          _positionArray[3]{};
+        float32          _positions[3]{};
         OctahedralNormal _normal{};
         OctahedralNormal _tangent{};
 

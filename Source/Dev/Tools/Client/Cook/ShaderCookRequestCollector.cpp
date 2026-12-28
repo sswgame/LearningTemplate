@@ -337,11 +337,11 @@ namespace sw
                 }
                 // 패스 XML 이 지오메트리 · 헐 · 도메인을 적은 PSO 는 그 스테이지가 없는 백엔드가 만들지 않으니 VS · PS 도 그 형식에 굽지 않는다.
                 PipelineUse use;
-                for ( const RenderPassShaderStage& stage : stages._stageList )
+                for ( const RenderPassShaderStage& stage : stages._stages )
                 {
                     use._stages |= ShaderStageInfo::toFlag( stage._stage );
                 }
-                for ( const RenderPassShaderStage& stage : stages._stageList )
+                for ( const RenderPassShaderStage& stage : stages._stages )
                 {
                     outRequests.addUniqueRequest( stage._shaderPath, stage._entryPoint, stage._stage, stage._defines, origins, roleMask, use );
                 }
@@ -379,7 +379,7 @@ namespace sw
                         bAllRead = false;
                     }
 
-                    for ( const RenderGraphPassDesc& pass : pipelineAsset.getDesc()._passList )
+                    for ( const RenderGraphPassDesc& pass : pipelineAsset.getDesc()._passes )
                     {
                         // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::makePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
                         // `_shaderPath`, 비어 있으면 패스 종류 표의 기본 셰이더다. define 은 XML 퍼뮤테이션 + 패스 define(G버퍼의
@@ -471,7 +471,7 @@ namespace sw
                     if ( info.usesWaveOperations() )
                     {
                         RenderPassShaderStages noWaveStages = tableStages;
-                        for ( RenderPassShaderStage& stage : noWaveStages._stageList )
+                        for ( RenderPassShaderStage& stage : noWaveStages._stages )
                         {
                             RenderPassTypeInfo::appendWaveOperationDefine( passType, false, stage._defines );
                         }
@@ -867,7 +867,7 @@ namespace sw
             }
 
             /**
-             * @brief 5') 개발 실행의 조합입니다. 메시 패스 x 머티리얼은 5) 와 같고, 곱하는 축만 다르다 — 보기 모드는 엔진 기본 머티리얼 둘에만, 메시지 변형(`-gv_gpuMessages`)은 엔진 패스와 기본 셰이더의 머티리얼에 얹는다.
+             * @brief 5') 개발 실행의 조합입니다. 메시 패스 x 머티리얼은 5) 와 같고, 곱하는 축만 다르다 — 보기 모드는 엔진 기본 머티리얼 둘에만, 메시지 변형(`-g_gpuMessages`)은 엔진 패스와 기본 셰이더의 머티리얼에 얹는다.
              * @details 보기 모드로 도는 무대는 기본 머티리얼로 그린다(모든 머티리얼에 곱하지 않는 까닭은 `makePassesWithoutViewMode`).
              *          메시지 변형은 표가 패스마다 같은 define 하나를 더한 것이다(`RenderPassTypeInfo::selectShader`). 켜는 값은 시나리오가 정하므로 둘 다 모은다. 메시지 무대의 바닥은 기본 셰이더의 격자 머티리얼이다.
              * @param engineRequestCount 머티리얼과 무관한 앞 단계 1) ~ 3) 이 낸 요청 수(목록의 앞부분)

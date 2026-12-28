@@ -55,9 +55,9 @@ namespace sw::editor
         /** @brief 바인딩 문맥(이 시퀀스를 트는 플레이어)에서 묶이지 않은 바인딩 수입니다. 문맥이 없으면 모든 바인딩입니다. */
         [[nodiscard]] uint32 countUnboundBindings() const;
         /** @brief 문서의 바인딩 수입니다(감시 값 `Editor.SequencerBindingCount`). */
-        size_t getBindingCount() const { return _document._asset._bindingList.size(); }
+        size_t getBindingCount() const { return _document._asset._bindings.size(); }
         /** @brief 문서의 구간 항목 수입니다(카메라 컷 포함, 감시 값 `Editor.SequencerItemCount`). */
-        size_t getItemCount() const { return _document._asset._itemList.size(); }
+        size_t getItemCount() const { return _document._asset._items.size(); }
         /** @brief 문서의 카메라 컷 수입니다(컷 차선, 감시 값 `Editor.SequencerCutCount`). */
         [[nodiscard]] size_t countCuts() const;
         /** @brief 키 띠에서 고른 키 수입니다(감시 값 `Editor.SequencerSelectedKeyCount`). */

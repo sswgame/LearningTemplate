@@ -66,7 +66,7 @@ namespace sw
                         flag = cell._text[0] != '0' ? 1 : 0;
                 }
                 bool bKnown = true;
-                for ( const TileFlagValue& value : cell._flagList )
+                for ( const TileFlagValue& value : cell._flags )
                 {
                     // 속성 이름은 레이어 표 하나가 정본이다(이름을 따로 적지 않는다).
                     const TileFlagLayerInfo* pFound = nullptr;
@@ -272,7 +272,7 @@ namespace sw
                     context.addError( "TileMap.InvalidTileLayer", "<cells> holds something that is not a number" );
                     return false;
                 }
-                return fillTileCells( cells._valueList, data, count, context );
+                return fillTileCells( cells._values, data, count, context );
             }
 
             /** @brief `<dataLayers>` 의 `<layer>` 를 읽습니다. 이름 · 기본값 필수, 이름은 겹치지 않고, 값 수 = 셀 수. 하나라도 어긋나면 false 입니다(모자란 칸을 기본값으로 메우지 않는다). */
@@ -287,7 +287,7 @@ namespace sw
                         context.addError( "TileMap.InvalidDataLayer", "<dataLayers><layer> needs a unique non-empty name, a default and integer values (name '%#')", params._name );
                         return false;
                     }
-                    if ( params._valueList.size() != count )
+                    if ( params._values.size() != count )
                     {
                         context.addError( "TileMap.InvalidDataLayer", "data layer '%#' needs %# integer values (one per cell)", params._name, static_cast<uint32>( count ) );
                         return false;
@@ -295,8 +295,8 @@ namespace sw
                     TileMapData::DataLayer layer;
                     layer._name         = std::move( params._name );
                     layer._defaultValue = params._default;
-                    layer._valueList    = std::move( params._valueList );
-                    data._dataLayerList.push_back( std::move( layer ) );
+                    layer._values       = std::move( params._values );
+                    data._dataLayers.push_back( std::move( layer ) );
                 }
                 return true;
             }
@@ -415,11 +415,11 @@ namespace sw
             /** @brief 데이터 레이어를 씁니다. 있을 때만 쓴다(없는 맵은 이전과 바이트까지 같다). 값은 한 행씩 줄을 바꿔 적고, 배열이 짧으면 모자란 칸은 그 레이어의 기본값이다(`appendTiles` 와 같은 규칙). */
             static void appendDataLayers( const XMLNode& root, const TileMapData& data )
             {
-                if ( data._dataLayerList.empty() )
+                if ( data._dataLayers.empty() )
                     return;
                 const XMLNode      dataLayers = root.appendChild( "dataLayers" );
                 const GridTopology grid       = data.getTopology();
-                for ( const TileMapData::DataLayer& layer : data._dataLayerList )
+                for ( const TileMapData::DataLayer& layer : data._dataLayers )
                 {
                     StringBuilder<constant::buffer::kMax4096> values;
                     values.append( '\n' );
@@ -428,7 +428,7 @@ namespace sw
                         for ( int32 x = 0; x < data._width; ++x )
                         {
                             const size_t cellIndex = grid.toOffset( x, y );
-                            values.appendFormat( "%#", cellIndex < layer._valueList.size() ? layer._valueList[cellIndex] : layer._defaultValue );
+                            values.appendFormat( "%#", cellIndex < layer._values.size() ? layer._values[cellIndex] : layer._defaultValue );
                             values.append( ( x + 1 < data._width ) ? ' ' : '\n' );
                         }
                     }
@@ -548,9 +548,9 @@ namespace sw
             getFlagLayer( info._layer ).assign( count, info._defaultValue );
         }
         _visualList.assign( count, Visual{} );
-        for ( DataLayer& layer : _dataLayerList )
+        for ( DataLayer& layer : _dataLayers )
         {
-            layer._valueList.assign( count, layer._defaultValue );
+            layer._values.assign( count, layer._defaultValue );
         }
         _warps.clear();
         if ( _tileSetPath.empty() == false || _tileCells.empty() == false )
@@ -560,7 +560,7 @@ namespace sw
 
     optional<uint32> TileMapData::findDataLayer( string_view name ) const
     {
-        return VectorUtil::findIndexBy<&DataLayer::_name, uint32>( _dataLayerList, name );
+        return VectorUtil::findIndexBy<&DataLayer::_name, uint32>( _dataLayers, name );
     }
 
     bool TileMapData::addDataLayer( string_view name, int32 defaultValue )
@@ -570,8 +570,8 @@ namespace sw
         DataLayer layer;
         layer._name         = string( name );
         layer._defaultValue = defaultValue;
-        layer._valueList.assign( static_cast<size_t>( MathUtil::max( _width, 0 ) ) * static_cast<size_t>( MathUtil::max( _height, 0 ) ), defaultValue );
-        _dataLayerList.push_back( std::move( layer ) );
+        layer._values.assign( static_cast<size_t>( MathUtil::max( _width, 0 ) ) * static_cast<size_t>( MathUtil::max( _height, 0 ) ), defaultValue );
+        _dataLayers.push_back( std::move( layer ) );
         return true;
     }
 
@@ -583,10 +583,10 @@ namespace sw
     bool TileMapData::tryGetCellData( int32 layerIndex, int32 x, int32 y, int32& outValue ) const
     {
         const optional<size_t> cellIndex = getTopology().findOffset( x, y );
-        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _dataLayerList.size() || cellIndex.has_value() == false;
+        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _dataLayers.size() || cellIndex.has_value() == false;
         if ( bOutside )
             return false;
-        const vector<int32>& valueList = _dataLayerList[static_cast<size_t>( layerIndex )]._valueList;
+        const vector<int32>& valueList = _dataLayers[static_cast<size_t>( layerIndex )]._values;
         if ( *cellIndex >= valueList.size() )
             return false;
         outValue = valueList[*cellIndex];
@@ -596,10 +596,10 @@ namespace sw
     bool TileMapData::setCellData( int32 layerIndex, int32 x, int32 y, int32 value )
     {
         const optional<size_t> cellIndex = getTopology().findOffset( x, y );
-        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _dataLayerList.size() || cellIndex.has_value() == false;
+        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _dataLayers.size() || cellIndex.has_value() == false;
         if ( bOutside )
             return false;
-        vector<int32>& valueList = _dataLayerList[static_cast<size_t>( layerIndex )]._valueList;
+        vector<int32>& valueList = _dataLayers[static_cast<size_t>( layerIndex )]._values;
         if ( *cellIndex >= valueList.size() )
             return false;
         valueList[*cellIndex] = value;

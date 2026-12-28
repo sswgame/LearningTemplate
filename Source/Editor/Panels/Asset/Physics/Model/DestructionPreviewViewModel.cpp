@@ -487,7 +487,7 @@ namespace sw::editor
         if ( bLinks == false )
             return;
         const bool                  bStateReady = pState != nullptr && pState->isInitialized();
-        const vector<FractureLink>& links       = asset._graph._linkList;
+        const vector<FractureLink>& links       = asset._graph._links;
         for ( uint32 link = 0; link < static_cast<uint32>( links.size() ); ++link )
         {
             if ( bStateReady && pState->isLinkBroken( link ) )

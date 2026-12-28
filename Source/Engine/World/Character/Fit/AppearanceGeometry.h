@@ -27,7 +27,7 @@ namespace sw
     /** @brief 정점 하나의 스킨 가중치입니다. 가중치 합은 1 이고, 쓰지 않는 슬롯은 가중치가 0 입니다. */
     struct SW_API SkinInfluence
     {
-        uint16  _jointArray[CharacterGeometryConstant::kMaxSkinInfluence]{ 0, 0, 0, 0 };
+        uint16  _joints[CharacterGeometryConstant::kMaxSkinInfluence]{ 0, 0, 0, 0 };
         float32 _weights[CharacterGeometryConstant::kMaxSkinInfluence]{ 0.0f, 0.0f, 0.0f, 0.0f };
 
         /** @brief 가중치가 가장 큰 본입니다. 가중치가 모두 0 이면 비어 있습니다. */
@@ -52,10 +52,10 @@ namespace sw
      */
     struct SW_API AppearanceGeometry
     {
-        vector<float3>              _positionList{};
-        vector<float3>              _normalList{};
-        vector<float2>              _uvList{};
-        vector<uint32>              _indexList{};
+        vector<float3>              _positions{};
+        vector<float3>              _normals{};
+        vector<float2>              _uvs{};
+        vector<uint32>              _indices{};
         vector<SkinInfluence>       _skins{};
         vector<uint16>              _vertexGroups{};
         vector<hashed_string>       _groupNames{};
@@ -63,13 +63,13 @@ namespace sw
         vector<GeometryMorphTarget> _morphs{};
 
         /** @brief 정점 수입니다. */
-        uint32 getVertexCount() const { return static_cast<uint32>( _positionList.size() ); }
+        uint32 getVertexCount() const { return static_cast<uint32>( _positions.size() ); }
         /** @brief 삼각형 수입니다. */
-        uint32 getTriangleCount() const { return static_cast<uint32>( _indexList.size() / 3 ); }
+        uint32 getTriangleCount() const { return static_cast<uint32>( _indices.size() / 3 ); }
         /** @brief 삼각형 @p triangle 의 @p corner 번째(0..2) 꼭짓점 정점 번호입니다. */
-        uint32 getCornerVertexIndex( uint32 triangle, uint32 corner ) const { return _indexList[static_cast<size_t>( triangle ) * 3 + corner]; }
+        uint32 getCornerVertexIndex( uint32 triangle, uint32 corner ) const { return _indices[static_cast<size_t>( triangle ) * 3 + corner]; }
         /** @brief 스킨 가중치가 있으면 true 입니다. */
-        bool isSkinned() const { return _skins.empty() == false && _skins.size() == _positionList.size(); }
+        bool isSkinned() const { return _skins.empty() == false && _skins.size() == _positions.size(); }
         /** @brief 배열 길이가 서로 맞고 인덱스가 정점 안을 가리키면 true 를 반환합니다. */
         bool isValid() const;
         /** @brief 인덱스가 정점 안을 가리키고 모프 위치 델타가 정점 수와 같으면 true 입니다(정점 번호로 바로 읽어도 된다). 선택 배열의 길이는 보지 않습니다 — 맞지 않으면 없는 것으로 친다. */
@@ -122,7 +122,7 @@ namespace sw
      */
     struct SW_API CharacterBoneArray
     {
-        vector<hashed_string> _nameList{};
+        vector<hashed_string> _names{};
         vector<int32>         _parents{};
         vector<float4x4>      _localList{};
         vector<float4x4>      _models{};
@@ -134,7 +134,7 @@ namespace sw
         /** @brief 이름의 본 모델 변환입니다. 없으면 비어 있습니다. */
         optional<float4x4> findModelTransform( const hashed_string& name ) const;
         /** @brief 본 수입니다. */
-        uint32 getBoneCount() const { return static_cast<uint32>( _nameList.size() ); }
+        uint32 getBoneCount() const { return static_cast<uint32>( _names.size() ); }
         /** @brief 로컬 변환에서 모델 변환을 다시 계산합니다. */
         void computeModelTransforms();
     };

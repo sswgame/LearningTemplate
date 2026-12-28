@@ -51,7 +51,7 @@ namespace sw
             _link.close();
             return false; // 까닭은 세션이 남겼다
         }
-        // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 확인된 프레임의 해시를 `rollback` 줄로 남긴다 — 두 쪽 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
+        // 해시 이력(`-g_stateHashHistory`)이 켜져 있으면 확인된 프레임의 해시를 `rollback` 줄로 남긴다 — 두 쪽 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
         StateHashHistorySubsystem* const pHistory = game::findSubsystem<StateHashHistorySubsystem>();
         if ( pHistory != nullptr && pHistory->isRecording() )
             _hashSubscription = pHistory->registerChannel( "rollback", &_session.getStateHashProvider() );

@@ -232,8 +232,8 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
     float32      maxX             = -MathUtil::kMaxFloat;
     for ( const MeshVertex& vertex : vertices )
     {
-        minX = MathUtil::min( minX, vertex._positionArray[0] );
-        maxX = MathUtil::max( maxX, vertex._positionArray[0] );
+        minX = MathUtil::min( minX, vertex._positions[0] );
+        maxX = MathUtil::max( maxX, vertex._positions[0] );
         SW_EXPECT_NEAR( 1.0f, vertex.getNormal().getLength(), 1e-4f );
     }
     const float32 cubeWidth = cube->getLocalBoundsMax()._x - cube->getLocalBoundsMin()._x;

@@ -71,7 +71,7 @@ namespace sw::editor
         /** @brief 현재 선택한 플래그 레이어에서 켜진 셀 수를 반환합니다. 플래그 레이어가 아니면 0 입니다. 감시 값 `Editor.TileMapFlagCells` 가 읽습니다. */
         uint32 countSelectedFlagCells() const { return _document.countSelectedFlagCells(); }
         /** @brief 맵의 데이터 레이어 수를 반환합니다. 감시 값 `Editor.TileMapDataLayers` 가 읽습니다. */
-        uint32 getDataLayerCount() const { return static_cast<uint32>( _document.getMap()._dataLayerList.size() ); }
+        uint32 getDataLayerCount() const { return static_cast<uint32>( _document.getMap()._dataLayers.size() ); }
         /** @brief 모든 데이터 레이어에서 기본값과 다른 칸 수의 합을 반환합니다. 고른 레이어와 상관없습니다. 감시 값 `Editor.TileMapDataCells` 가 읽습니다. */
         uint32 countDataCells() const { return _document.countDataCells(); }
         /** @brief 현재 칠 도구입니다. 감시 값 `Editor.TileMapTool` 이 그 이름을 읽습니다. */

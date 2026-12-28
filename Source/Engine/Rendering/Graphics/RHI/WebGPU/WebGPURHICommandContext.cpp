@@ -319,7 +319,7 @@ namespace sw
         namespace wgpu = shaderslot::wgpu;
         using Internal = WebGPURHICommandContextInternal;
         WebGPUBoundGroup bound{};
-        if ( pipeline._groupLayout == nullptr || pipeline._bindingList.empty() )
+        if ( pipeline._groupLayout == nullptr || pipeline._bindings.empty() )
             return bound;
         // 메모 · 그룹 캐시 · 상수 링은 잠그지 않는다. 병렬 기록이 없는 계약(WebGPURHIDevice.cpp 의 static_assert, FrameRecorder · RenderGraph 가 그 능력으로 거른다)을
         // 루트 상수가 바뀌지 않은 그리기에서도 Debug 에서 스레드로 확인한다(`allocateConstantSlice` 의 확인은 새 칸을 받을 때만 지난다).
@@ -343,14 +343,14 @@ namespace sw
             return pBuffer != nullptr ? Internal::makeBufferEntry( binding, pBuffer->_buffer.get(), 0, pBuffer->_sizeBytes ) : Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer.get(), 0, WGPU_WHOLE_SIZE );
         };
         entries.clear();
-        entries.reserve( pipeline._bindingList.size() );
-        for ( size_t bindingIndex = 0; bindingIndex < pipeline._bindingList.size(); ++bindingIndex )
+        entries.reserve( pipeline._bindings.size() );
+        for ( size_t bindingIndex = 0; bindingIndex < pipeline._bindings.size(); ++bindingIndex )
         {
-            const WebGPUPipelineBinding& pipelineBinding = pipeline._bindingList[bindingIndex];
+            const WebGPUPipelineBinding& pipelineBinding = pipeline._bindings[bindingIndex];
             const uint32                 binding         = pipelineBinding._binding;
             if ( bReuseResources && binding >= wgpu::kTShift )
             {
-                entries.push_back( memo._entryList[bindingIndex] ); // 같은 레이아웃 = 같은 파이프라인이라 칸 차례가 같다
+                entries.push_back( memo._entries[bindingIndex] ); // 같은 레이아웃 = 같은 파이프라인이라 칸 차례가 같다
                 continue;
             }
             if ( binding >= wgpu::kUShift )
@@ -454,7 +454,7 @@ namespace sw
         }
         // 앞 그리기와 항목이 같으면(같은 PSO 묶음의 연속 그리기가 흔하다) 캐시의 해시 · 맵 검색 없이 그 그룹을 다시 건다.
         memo._bindlessSerial = bindlessSerial;
-        if ( bMemoUsable && WebGPUBindGroupCache::isSameEntryList( memo._entryList, entries ) )
+        if ( bMemoUsable && WebGPUBindGroupCache::isSameEntryList( memo._entries, entries ) )
         {
             cache.recordReuse();
             bound._group = memo._group;
@@ -465,7 +465,7 @@ namespace sw
         memo._layout     = pipeline._groupLayout.get();
         memo._group      = bound._group;
         memo._generation = cache.getGeneration();
-        std::swap( memo._entryList, entries );
+        std::swap( memo._entries, entries );
         return bound;
     }
 

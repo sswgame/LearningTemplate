@@ -69,7 +69,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<BattleRoyaleGroundItem> _itemList{};
+        vector<BattleRoyaleGroundItem> _items{};
         PROPERTY()
         float2 _position{};
     };

@@ -103,7 +103,7 @@ namespace sw
         PROPERTY( RuntimeState )
         AwakeningGauge _identity{};
         PROPERTY( RuntimeState )
-        vector<BossRaidSkillStats> _skillList{};
+        vector<BossRaidSkillStats> _skills{};
         PROPERTY( RuntimeState )
         vector<Countdown> _cooldowns{};
         PROPERTY( RuntimeState )

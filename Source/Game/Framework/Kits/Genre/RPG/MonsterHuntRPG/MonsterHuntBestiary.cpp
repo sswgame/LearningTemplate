@@ -87,12 +87,12 @@ namespace sw
 
     MonsterHuntBestiary::Entry& MonsterHuntBestiary::getOrCreateEntry( const hashed_string& monsterID )
     {
-        return VectorUtil::getOrCreateBy<&Entry::_monsterID>( _entryList, monsterID );
+        return VectorUtil::getOrCreateBy<&Entry::_monsterID>( _entries, monsterID );
     }
 
     const MonsterHuntBestiary::Entry* MonsterHuntBestiary::findEntry( const hashed_string& monsterID ) const
     {
-        return VectorUtil::findBy<&Entry::_monsterID>( _entryList, monsterID );
+        return VectorUtil::findBy<&Entry::_monsterID>( _entries, monsterID );
     }
 
     bool MonsterHuntBestiary::raiseKnowledge( const hashed_string& monsterID, int32 level )
@@ -128,7 +128,7 @@ namespace sw
         io.reflected( *this );
         if ( io.isWriting() )
             return;
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             io.validate( _pCatalog->findMonster( entry._monsterID ) != nullptr ); // 카탈로그 검사만 손으로 — 수의 범위는 `PROPERTY( Min )` 이 지킨다
         }

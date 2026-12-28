@@ -6,9 +6,9 @@
  *
  *          | 프로세스 | 인자 |
  *          |---|---|
- *          | 서버 | `-gv_netListenPort=<포트>` (+ 트레이스면 `-gv_traceSaveOnExit=<폴더>/server.trace.json`) |
- *          | 전용 서버만 | `-gv_debugChannelPort=<TCP 포트> -gv_stateHashHistory=<kServerStateHashHistoryTicks>`, 띄운 뒤 표준 입력에 `set gv_debugChannelToken <세션마다 새 토큰>`(명령줄은 다른 사용자도 읽는다) — Inspector · Sync 탭이 이 채널로 붙는다(`getDebugChannelPort`) |
- *          | 클라이언트 | `-gv_netConnectAddress=127.0.0.1:<포트> -gv_standardInputCommands=1 -gv_stateHashHistory=<kServerStateHashHistoryTicks> -gv_framePacing=FullSpeed`(서버 틱 번호로 해시를 남기고, 포커스 없이도 전속) (+ `-gv_traceSaveOnExit=<폴더>/clientN.trace.json`) |
+ *          | 서버 | `-g_netListenPort=<포트>` (+ 트레이스면 `-g_traceSaveOnExit=<폴더>/server.trace.json`) |
+ *          | 전용 서버만 | `-g_debugChannelPort=<TCP 포트> -g_stateHashHistory=<kServerStateHashHistoryTicks>`, 띄운 뒤 표준 입력에 `set g_debugChannelToken <세션마다 새 토큰>`(명령줄은 다른 사용자도 읽는다) — Inspector · Sync 탭이 이 채널로 붙는다(`getDebugChannelPort`) |
+ *          | 클라이언트 | `-g_netConnectAddress=127.0.0.1:<포트> -g_standardInputCommands=1 -g_stateHashHistory=<kServerStateHashHistoryTicks> -g_framePacing=FullSpeed`(서버 틱 번호로 해시를 남기고, 포커스 없이도 전속) (+ `-g_traceSaveOnExit=<폴더>/clientN.trace.json`) |
  *          | `App` 마다(창 배치를 켜면) | `-W=<너비> -H=<높이> -WinTile=<번째> -WinTileColumns=<열 수>` — 리슨 호스트 · 클라이언트 순서로 나란히(`makeWindowArguments`) |
  *
  *          - 로그: 프로세스마다 읽기 스레드가 줄을 모은다. `update` 가 게임 스레드에서 `[Server]`, `[Client1]` 같은 태그를 붙여 에디터 로그에 다시 쓰므로
@@ -113,7 +113,7 @@ namespace sw::editor
         static constexpr size_t kMaxLogLine = 4000;
         /** @brief 합친 트레이스의 파일 이름입니다. */
         static constexpr const utf8* kMergedTraceFileName = "merged.trace.json";
-        /** @brief 세션이 띄운 전용 서버가 남기는 틱별 상태 해시 이력의 길이입니다(`-gv_stateHashHistory`, Sync 탭이 읽는다). 60 Hz 로 1 분입니다. */
+        /** @brief 세션이 띄운 전용 서버가 남기는 틱별 상태 해시 이력의 길이입니다(`-g_stateHashHistory`, Sync 탭이 읽는다). 60 Hz 로 1 분입니다. */
         static constexpr int32 kServerStateHashHistoryTicks = 3600;
         /**
          * @brief `updateUntil` 이 자식의 줄 · 끝남 없이 조건을 다시 보는 가장 긴 간격입니다.
@@ -139,12 +139,12 @@ namespace sw::editor
 
         /**
          * @brief 프로세스들을 실행합니다. 이미 실행 중이거나 하나라도 실행하지 못하면 이미 실행한 것을 종료하고 false 를 반환합니다. 이유는 로그에 남습니다.
-         * @param firstScenePath 비어 있지 않으면 모든 프로세스(서버 · 호스트 · 클라이언트)가 팩 설정의 시작 씬 대신 이 씬으로 시작합니다(`-gv_firstScene`).
+         * @param firstScenePath 비어 있지 않으면 모든 프로세스(서버 · 호스트 · 클라이언트)가 팩 설정의 시작 씬 대신 이 씬으로 시작합니다(`-g_firstScene`).
          *        언리얼 PIE 의 별도 서버가 편집 중인 레벨을 여는 것에 해당한다(기억에 의존). 비우면 게임의 시작 씬이다.
          */
         [[nodiscard]] bool start( const EditorNetPlayParams& playParams, string_view firstScenePath );
         /**
-         * @brief 서버 하나만 멈춘 채(`-gv_serverStartPaused=1`) 띄우고 `intent.play <파일>` 을 겁니다(서버 디버깅 S7 되감기 · O7 운영에서 개발로).
+         * @brief 서버 하나만 멈춘 채(`-g_serverStartPaused=1`) 띄우고 `intent.play <파일>` 을 겁니다(서버 디버깅 S7 되감기 · O7 운영에서 개발로).
          * @details 클라이언트는 없다. 서버가 틱 0 에서 멈춰 있으므로 부른 쪽이 `sendServerCommand( "step N" )` 으로 목표 틱까지 정확히 진행한다.
          *          구성은 `getPlayParams` 를 따르되 모드는 전용 서버로 고정한다. 실패하면 띄운 프로세스를 끄고 false 입니다.
          */
@@ -186,7 +186,7 @@ namespace sw::editor
         [[nodiscard]] bool sendServerCommand( string_view command );
         /**
          * @brief 프로세스 하나(`getProcessStatus` 의 번호)의 표준 입력에 한 줄을 보냅니다. 끝났거나 번호가 없으면 false 입니다.
-         * @details 클라이언트 · 리슨 호스트(`App -gv_standardInputCommands=1`)와 전용 서버(Dev)는 그 줄을 개발 명령으로 돌리고 답을 로그 줄로 남긴다.
+         * @details 클라이언트 · 리슨 호스트(`App -g_standardInputCommands=1`)와 전용 서버(Dev)는 그 줄을 개발 명령으로 돌리고 답을 로그 줄로 남긴다.
          */
         [[nodiscard]] bool sendProcessCommand( int32 processIndex, string_view command );
         /**

@@ -97,7 +97,7 @@ namespace
                     continue;
                 }
                 ServerListReply reply;
-                reply._entryList = makeKnownList();
+                reply._entries = makeKnownList();
                 (void)host.respondMessage<ServerDirectoryProtocol::MessageTypes>( held._token, reply );
             }
             _heldList.clear();

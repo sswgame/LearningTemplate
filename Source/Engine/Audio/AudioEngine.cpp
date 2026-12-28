@@ -309,7 +309,7 @@ namespace sw
                     bValid = false;
                 }
             }
-            for ( const AudioParameterDef& parameter : library._parameterList )
+            for ( const AudioParameterDef& parameter : library._parameters )
             {
                 if ( entry.second->findParameter( parameter._name ) != nullptr )
                 {
@@ -838,7 +838,7 @@ namespace sw
 
     void AudioEngine::applySetEmitterParameter( const Command& command )
     {
-        vector<EmitterParameter>& parameters = _emitterMap[command._emitterID]._parameterList;
+        vector<EmitterParameter>& parameters = _emitterMap[command._emitterID]._parameters;
         if ( EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( parameters, command._name ) )
             pParameter->_value = command._value;
         else
@@ -1530,7 +1530,7 @@ namespace sw
 
     void AudioEngine::applyLibraryParameters( const AudioEventLibrary& library )
     {
-        for ( const AudioParameterDef& desc : library._parameterList )
+        for ( const AudioParameterDef& desc : library._parameters )
         {
             const bool      bNew      = _parameterMap.find( desc._name ) == _parameterMap.end();
             ParameterState& parameter = _parameterMap[desc._name];
@@ -1848,7 +1848,7 @@ namespace sw
             const auto emitterIt = _emitterMap.find( emitterID );
             if ( emitterIt != _emitterMap.end() )
             {
-                if ( const EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( emitterIt->second._parameterList, name ) )
+                if ( const EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( emitterIt->second._parameters, name ) )
                     return pParameter->_value;
             }
         }

@@ -35,7 +35,7 @@ namespace sw::editor
             /** @brief 파일에서 모은 곡선입니다(엔진 공간). */
             struct CurveSet
             {
-                vector<float3> _pointList;
+                vector<float3> _points;
                 vector<uint32> _vertexCounts; ///< 곡선마다 정점 수
             };
 
@@ -98,7 +98,7 @@ namespace sw::editor
                 {
                     Alembic::Abc::V3d world;
                     toWorld.multVecMatrix( Alembic::Abc::V3d( ( *pPositions )[pointIndex] ), world );
-                    outCurves._pointList.push_back( float3{ static_cast<float32>( -world.x ), static_cast<float32>( world.y ), static_cast<float32>( world.z ) } );
+                    outCurves._points.push_back( float3{ static_cast<float32>( -world.x ), static_cast<float32>( world.y ), static_cast<float32>( world.z ) } );
                 }
                 return true;
             }
@@ -217,8 +217,8 @@ namespace sw::editor
 
         StrandGroomAsset staged;
         staged._pointCount = MathUtil::clamp( longestVertexCount, StrandHairShape::kMinPointCount, StrandHairShape::kMaxPointCount );
-        staged._pointList.reserve( strandCount * staged._pointCount );
-        const float3* pPoint = curves._pointList.data();
+        staged._points.reserve( strandCount * staged._pointCount );
+        const float3* pPoint = curves._points.data();
         for ( const uint32 vertexCount : curves._vertexCounts )
         {
             const float32 length = Internal::computeLength( pPoint, vertexCount );
@@ -228,9 +228,9 @@ namespace sw::editor
                 return false;
             }
             if ( vertexCount == staged._pointCount )
-                staged._pointList.insert( staged._pointList.end(), pPoint, pPoint + vertexCount );
+                staged._points.insert( staged._points.end(), pPoint, pPoint + vertexCount );
             else
-                Internal::appendResampled( pPoint, vertexCount, length, staged._pointCount, staged._pointList );
+                Internal::appendResampled( pPoint, vertexCount, length, staged._pointCount, staged._points );
             pPoint += vertexCount;
         }
         SW_ASSERT( staged.isValid() ); // 개수와 유한함은 위에서 걸렀다

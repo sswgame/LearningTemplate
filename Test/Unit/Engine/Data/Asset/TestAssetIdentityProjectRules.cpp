@@ -69,7 +69,7 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
     {
         const JSONValue           testCase = cases.at( caseIndex );
         const string              caseName = testCase.get( "_name" ).asString();
-        const JSONValue           files    = testCase.get( "_fileList" );
+        const JSONValue           files    = testCase.get( "_files" );
         vector<AssetIdentityFile> fileList;
         for ( size_t fileIndex = 0; fileIndex < files.size(); ++fileIndex )
         {

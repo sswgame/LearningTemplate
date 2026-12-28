@@ -140,24 +140,24 @@ namespace
     struct HubCardTwoClientFixture
     {
         HubCardTestWorld       _server;
-        HubCardTestWorld       _clientArray[2];
+        HubCardTestWorld       _clients[2];
         HubCardTableComponent* _tables[2];
 
         HubCardTwoClientFixture()
             : _server( NetPeerRole::Server )
-            , _clientArray{ HubCardTestWorld( NetPeerRole::Client ), HubCardTestWorld( NetPeerRole::Client ) }
+            , _clients{ HubCardTestWorld( NetPeerRole::Client ), HubCardTestWorld( NetPeerRole::Client ) }
             , _tables{ nullptr, nullptr }
         {
             for ( int32 index = 0; index < 2; ++index )
             {
                 _server._peers.connect( index, 1000u + static_cast<uint64>( index ) ); // 티켓을 받는 링크라 연결마다 계정이 있다 — 계정 없는 주체는 방을 만들지 못한다(`ITurnGame::canCreateRoom`)
-                _clientArray[index]._peers.connect( 0 );
+                _clients[index]._peers.connect( 0 );
             }
             for ( int32 index = 0; index < 2; ++index )
             {
-                _tables[index] = HubCardTableComponent::findClientTable( _clientArray[index]._manager );
+                _tables[index] = HubCardTableComponent::findClientTable( _clients[index]._manager );
                 SW_REQUIRE_NOT_NULL( _tables[index] );
-                SW_EXPECT_TRUE( _tables[index] == _clientArray[index]._pTable );
+                SW_EXPECT_TRUE( _tables[index] == _clients[index]._pTable );
             }
         }
 
@@ -167,7 +167,7 @@ namespace
             {
                 for ( int32 index = 0; index < 2; ++index )
                 {
-                    const vector<FakeNetPeers::Sent> sentList = _clientArray[index]._peers.takeSent();
+                    const vector<FakeNetPeers::Sent> sentList = _clients[index]._peers.takeSent();
                     for ( const FakeNetPeers::Sent& sent : sentList )
                     {
                         _server.receive( index, sent._bytes );
@@ -177,9 +177,9 @@ namespace
                 const vector<FakeNetPeers::Sent> outList = _server._peers.takeSent();
                 for ( const FakeNetPeers::Sent& sent : outList )
                 {
-                    _clientArray[sent._connectionID].receive( 0, sent._bytes );
+                    _clients[sent._connectionID].receive( 0, sent._bytes );
                 }
-                for ( HubCardTestWorld& client : _clientArray )
+                for ( HubCardTestWorld& client : _clients )
                 {
                     client._manager.update( GameSeconds{ 1.0f / 60.0f } );
                 }

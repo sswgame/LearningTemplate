@@ -314,7 +314,7 @@ namespace sw
             key._colorCount = colorCount;
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                key._colorArray[colorIndex]    = colorHandles[colorIndex];
+                key._colors[colorIndex]        = colorHandles[colorIndex];
                 key._colorLoadOps[colorIndex]  = static_cast<uint8>( beginInfo._loadOps[colorIndex] );
                 key._colorStoreOps[colorIndex] = static_cast<uint8>( beginInfo._storeOps[colorIndex] );
                 key._colorSlices[colorIndex]   = beginInfo._colorTargetSlices[colorIndex];
@@ -328,7 +328,7 @@ namespace sw
 
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                VulkanRHIDevice::VulkanTextureRecord* pTexture = _pDevice->resolveTexture( key._colorArray[colorIndex] );
+                VulkanRHIDevice::VulkanTextureRecord* pTexture = _pDevice->resolveTexture( key._colors[colorIndex] );
                 if ( pTexture == nullptr )
                     return RHIRenderPassBeginResult::Failed;
                 constexpr uint32 aspect = VK_IMAGE_ASPECT_COLOR_BIT;

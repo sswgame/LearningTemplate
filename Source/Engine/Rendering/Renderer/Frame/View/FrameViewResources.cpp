@@ -418,7 +418,7 @@ namespace sw
         // 파이프라인의 기록 첨부 차례와 같게 둔다 — 파이프라인을 바꾸면 어긋난 칸부터 놓고 다시 더한다(텍스처는 쓰는 프레임에 `updateOutputHistory` 가 만든다).
         vector<FrameAttachmentHistory>& histories = view._attachmentHistories;
         size_t                          matched   = 0;
-        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._passList )
+        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._passes )
         {
             for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._resolvedColorOutputs )
             {
@@ -525,7 +525,7 @@ namespace sw
         {
             if ( pPass == nullptr )
                 return;
-            const size_t passIndex = static_cast<size_t>( pPass - pipeline.getDesc()._passList.data() );
+            const size_t passIndex = static_cast<size_t>( pPass - pipeline.getDesc()._passes.data() );
             if ( passIndex < view._passDisabledList.size() )
                 view._passDisabledList[passIndex] = SW_TRUE;
         };
@@ -570,7 +570,7 @@ namespace sw
                 const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
-                const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._passList, attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._passes, attachment._name, _pDevice->supportsNativeBindlessSampling() );
                 const bool bShareable = name != AttachmentNames::getBuiltin()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
                 const bool bCaptured   = view._captureSerial != 0; // 되읽을 그림이라 메모리에 남아야 한다
@@ -619,7 +619,7 @@ namespace sw
         // 모션 블러의 속도는 카메라(지난 뷰-투영과의 차이)와 물체(화면 속도)다. 컷이거나 둘 다 서 있으면 모든 픽셀이 원본이다(motion_blur.hlsl).
         const bool                         bCameraStill = Memory::compare( &view._previousViewProj, &viewProj, sizeof( float4x4 ) ) == 0;
         const bool                         bMotionStill = view._bHistoryReset == SW_TRUE || ( bCameraStill && bObjectMotion == false );
-        const vector<RenderGraphPassDesc>& passes       = _pipeline.getDesc()._passList;
+        const vector<RenderGraphPassDesc>& passes       = _pipeline.getDesc()._passes;
         const RenderPipelineDesc&          pipelineDesc = _pipeline.getDesc();
         TransientAttachmentPool&           pool         = view._transientPool;
         // 선언한 첨부 자리마다 "이번 프레임에 읽힌다" 하나 — 크기가 같으면 할당하지 않는다(프레임마다 · 뷰마다 부른다).

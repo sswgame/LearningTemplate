@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( Name = "axis" )
         float3 _axis{ 0.0f, 1.0f, 0.0f };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<RigBoneWeightParams> _boneList{};
+        vector<RigBoneWeightParams> _bones{};
     };
 
     /** @brief 본 스케일(`ScaleBone`)의 칸입니다. 성분이 음수가 아닌지는 노드가 본다. */
@@ -257,7 +257,7 @@ namespace sw
         PROPERTY( Name = "match_rotation" )
         bool _bMatchRotation{ false };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<hashed_string> _boneList{};
+        vector<hashed_string> _bones{};
         PROPERTY( ChildElement, Name = "limits" )
         vector<RigJointLimitParams> _limits{};
     };
@@ -402,7 +402,7 @@ namespace sw
         PROPERTY( Name = "match_rotation" )
         bool _bMatchRotation{ false };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<hashed_string> _boneList{};
+        vector<hashed_string> _bones{};
     };
 
     /** @brief 전신 IK(`FullBodyIK`)의 칸입니다. */
@@ -472,11 +472,11 @@ namespace sw
         PROPERTY( Name = "gravity" )
         optional<float3> _gravity{};
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<hashed_string> _boneList{};
+        vector<hashed_string> _bones{};
         PROPERTY( ChildElement, Name = "colliders" )
         vector<RigSpringColliderParams> _colliders{};
         PROPERTY( ChildElement, Name = "joints" )
-        vector<RigSpringJointParams> _jointList{};
+        vector<RigSpringJointParams> _joints{};
     };
 
     /** @brief 지글 노드(`type="Jiggle"`)의 속성 칸입니다. */
@@ -490,7 +490,7 @@ namespace sw
         PROPERTY( Name = "use_shared_colliders" )
         bool _bUseSharedColliders{ false };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<hashed_string> _boneList{};
+        vector<hashed_string> _bones{};
     };
 
     /** @brief 포즈의 모프 가중치(`<morphs><item morph weight/>`) 하나입니다. */
@@ -532,7 +532,7 @@ namespace sw
         PROPERTY( ChildElement, Name = "morphs" )
         vector<RigDriverMorphParams> _morphs{};
         PROPERTY( ChildElement, Name = "bones" )
-        vector<RigCorrectiveBoneParams> _boneList{};
+        vector<RigCorrectiveBoneParams> _bones{};
     };
 
     /** @brief 포즈 구동(`PoseDriver`)의 칸입니다. */

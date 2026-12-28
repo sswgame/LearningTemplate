@@ -111,16 +111,16 @@ namespace sw::editor
         uint64           _lockedObjectID;
         string           _objectName;
         string           _parentName; ///< 부모 이름. 루트이면 비어 있다(`_bHasParent`)
-        vector<string>   _tagList;
+        vector<string>   _tags;
         // 프리팹 · 씬 인스턴스
         string                        _prefabPath;      ///< 프리팹 인스턴스의 프리팹 경로. 아니면 비어 있다
         string                        _outerName;       ///< 중첩 부품이면 바깥 인스턴스 이름
         string                        _outerPrefabPath; ///< 그 바깥 인스턴스의 프리팹 경로
         string                        _instanceLabel;   ///< 씬 인스턴스 앵커 이름(없으면 인스턴스 경로)
-        vector<InspectorDataLayerRow> _dataLayerList;   ///< 씬이 선언한 데이터 레이어(앵커 멤버는 비운다)
+        vector<InspectorDataLayerRow> _dataLayers;      ///< 씬이 선언한 데이터 레이어(앵커 멤버는 비운다)
         // 컴포넌트
         vector<InspectorComponentCard>   _components;             ///< 단일 · 미리보기: 오브젝트의 컴포넌트, 다중: 공통 컴포넌트(주 선택의 것)
-        vector<EditorPropertyGridTarget> _favoriteList;           ///< 즐겨찾기 구역에 그릴 대상(즐겨찾기가 있는 것만)
+        vector<EditorPropertyGridTarget> _favorites;              ///< 즐겨찾기 구역에 그릴 대상(즐겨찾기가 있는 것만)
         string                           _previewSceneName;       ///< 미리보기 창 씬 이름
         uint32                           _selectedCount;          ///< 다중 선택 수
         uint32                           _unsharedCount;          ///< 다중 선택에서 공통이 아니라 빠진 컴포넌트 수

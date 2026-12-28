@@ -89,12 +89,12 @@ namespace sw
 
     bool ActionPlatformerGameModeComponent::validateMarkers( const ActionStageDef& stage ) const
     {
-        const bool bCheckpointsMatch = _checkpointXs.size() == stage._checkpointList.size();
+        const bool bCheckpointsMatch = _checkpointXs.size() == stage._checkpoints.size();
         const bool bSecretsMatch     = _secretPositions.size() == stage._secrets.size();
         if ( bCheckpointsMatch && bSecretsMatch )
             return true;
         SW_LOG_ERROR_ID( "ActionPlatformer.MarkerMismatch", "Action platformer game mode: stage '%#' has %# checkpoints and %# secrets but the scene places %# and %# - the stage does not open",
-                         stage._id.c_str(), stage._checkpointList.size(), stage._secrets.size(), _checkpointXs.size(), _secretPositions.size() );
+                         stage._id.c_str(), stage._checkpoints.size(), stage._secrets.size(), _checkpointXs.size(), _secretPositions.size() );
         return false;
     }
 
@@ -573,9 +573,9 @@ namespace sw
         const size_t nextCheckpoint = static_cast<size_t>( run.getCheckpointIndex() ) + 1;
         // 체크포인트의 부활 자리는 그 X 와 시작 높이다(내려앉는다).
         const bool bCheckpointReached = nextCheckpoint < _checkpointXs.size() && position._x >= _checkpointXs[nextCheckpoint] &&
-                                        run.reachCheckpoint( stage._checkpointList[nextCheckpoint], float3{ _checkpointXs[nextCheckpoint], _startPosition._y, 0.0f } );
+                                        run.reachCheckpoint( stage._checkpoints[nextCheckpoint], float3{ _checkpointXs[nextCheckpoint], _startPosition._y, 0.0f } );
         if ( bCheckpointReached )
-            SW_LOG_INFO_ID( "ActionPlatformer.Checkpoint", "[ActionPlatformer] checkpoint '%#'", stage._checkpointList[nextCheckpoint].c_str() );
+            SW_LOG_INFO_ID( "ActionPlatformer.Checkpoint", "[ActionPlatformer] checkpoint '%#'", stage._checkpoints[nextCheckpoint].c_str() );
         for ( size_t secretIndex = 0; secretIndex < _secretPositions.size(); ++secretIndex )
         {
             const bool bInReach  = float2::getDistanceSquared( position, _secretPositions[secretIndex] ) <= _pickupRadius * _pickupRadius;

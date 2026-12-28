@@ -151,7 +151,7 @@ namespace sw
         };
 
         /** @brief 줄의 칸 표입니다. `makeLine` 이 이 차례로 쓰고 `tryParseLine` 이 키로 찾는다. */
-        constexpr NetStatsReportInternal::Field kStatsFieldArray[] = {
+        constexpr NetStatsReportInternal::Field kStatsFields[] = {
             {                        "connections",        &DebugReplyLine::appendNumberField<&NetStatsReport::_connectionCount>,        &DebugReplyLine::parseNumberField<&NetStatsReport::_connectionCount>},
             {                        "sentPackets",        &DebugReplyLine::appendNumberField<&NetStatsReport::_sentPacketCount>,        &DebugReplyLine::parseNumberField<&NetStatsReport::_sentPacketCount>},
             {                    "receivedPackets",    &DebugReplyLine::appendNumberField<&NetStatsReport::_receivedPacketCount>,    &DebugReplyLine::parseNumberField<&NetStatsReport::_receivedPacketCount>},
@@ -181,7 +181,7 @@ namespace sw
     string NetStatsReport::makeLine() const
     {
         string text{ kLinePrefix };
-        DebugReplyLine::appendKeyValues( text, kStatsFieldArray, *this );
+        DebugReplyLine::appendKeyValues( text, kStatsFields, *this );
         // 종류 칸은 각 `kMaxTypeEntry` 개라 머리는 상한에 한참 못 미친다. 길이가 열린 칸은 복제 셈(이름 길이 제한 없음)뿐이라 거기서만 줄인다.
         return DebugReplyLine::makeCapped( std::move( text ), [this]( string& inoutText, size_t maxBytes )
         {
@@ -191,6 +191,6 @@ namespace sw
 
     bool NetStatsReport::tryParseLine( string_view line, NetStatsReport& outReport )
     {
-        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kStatsFieldArray, outReport );
+        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kStatsFields, outReport );
     }
 } // namespace sw

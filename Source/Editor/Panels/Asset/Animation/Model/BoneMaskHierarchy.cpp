@@ -18,10 +18,10 @@ namespace sw::editor
         // 스켈레톤에 있는 항목만으로 런타임 규칙을 돌린다 — 없는 본이 하나라도 있으면 런타임은 마스크 전체를 버리므로 그 이름은 따로 알린다.
         AnimationBoneMaskDef known{};
         known._name = mask._name;
-        for ( const AnimationBoneMaskEntry& entry : mask._entryList )
+        for ( const AnimationBoneMaskEntry& entry : mask._entries )
         {
             if ( skeleton.findBoneIndex( entry._bone ).has_value() )
-                known._entryList.push_back( entry );
+                known._entries.push_back( entry );
             else
                 outMissingBones.push_back( entry._bone );
         }
@@ -45,7 +45,7 @@ namespace sw::editor
             row._weight                     = weights[boneIndex];
             bool bHasRoot                   = false;
             bool bHasSingle                 = false;
-            for ( const AnimationBoneMaskEntry& entry : known._entryList )
+            for ( const AnimationBoneMaskEntry& entry : known._entries )
             {
                 if ( entry._bone != bone._name )
                     continue;
@@ -74,8 +74,8 @@ namespace sw::editor
         bool          bFound     = false;
         // 자손까지 칠하면 이 본 하나의 항목은 그 값을 덮어 가리므로 지운다. 이 본 하나만 칠하면 자손에 퍼지는 값은 그대로 둔다.
         vector<AnimationBoneMaskEntry> entries;
-        entries.reserve( inoutMask._entryList.size() + 1 );
-        for ( const AnimationBoneMaskEntry& entry : inoutMask._entryList )
+        entries.reserve( inoutMask._entries.size() + 1 );
+        for ( const AnimationBoneMaskEntry& entry : inoutMask._entries )
         {
             const bool bSameBone      = entry._bone == bone;
             const bool bSubtreeOfBone = bSameBone && bSubtree;
@@ -104,24 +104,24 @@ namespace sw::editor
             bChanged = true;
         }
         if ( bChanged )
-            inoutMask._entryList = std::move( entries );
+            inoutMask._entries = std::move( entries );
         return bChanged;
     }
 
     bool BoneMaskHierarchy::resetBone( AnimationBoneMaskDef& inoutMask, const hashed_string& bone )
     {
         vector<AnimationBoneMaskEntry> entries;
-        entries.reserve( inoutMask._entryList.size() );
-        for ( const AnimationBoneMaskEntry& entry : inoutMask._entryList )
+        entries.reserve( inoutMask._entries.size() );
+        for ( const AnimationBoneMaskEntry& entry : inoutMask._entries )
         {
             if ( entry._bone != bone )
                 entries.push_back( entry );
         }
         // 항목이 없는 마스크는 로드 오류다 — 마지막 본의 항목은 지우지 않는다.
-        const bool bNothingRemoved = entries.size() == inoutMask._entryList.size();
+        const bool bNothingRemoved = entries.size() == inoutMask._entries.size();
         if ( bNothingRemoved || entries.empty() )
             return false;
-        inoutMask._entryList = std::move( entries );
+        inoutMask._entries = std::move( entries );
         return true;
     }
 } // namespace sw::editor

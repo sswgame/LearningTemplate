@@ -4,7 +4,7 @@
   서버는 접속자에게 끊김 사유를 알린 뒤 기다린다 — 알림을 받은 뒤에도 매치와 서비스 연결이 살아 있고, 나가면 서버가 점수를 저장하고 기한 전에 스스로 끝난다(실행기가 본다).
 -->
 <Scenario name="game.testbed.netpair.drain" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>

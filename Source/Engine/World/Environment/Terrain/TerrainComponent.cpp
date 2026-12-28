@@ -60,26 +60,26 @@ namespace sw
 
             static const hashed_string& getLayerColorName( uint32 layerIndex )
             {
-                static const hashed_string s_nameArray[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Color" ), hashed_string( "_layer1Color" ), hashed_string( "_layer2Color" ),
-                                                                                             hashed_string( "_layer3Color" ), hashed_string( "_layer4Color" ), hashed_string( "_layer5Color" ),
-                                                                                             hashed_string( "_layer6Color" ), hashed_string( "_layer7Color" ) };
-                return s_nameArray[layerIndex];
+                static const hashed_string s_names[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Color" ), hashed_string( "_layer1Color" ), hashed_string( "_layer2Color" ),
+                                                                                         hashed_string( "_layer3Color" ), hashed_string( "_layer4Color" ), hashed_string( "_layer5Color" ),
+                                                                                         hashed_string( "_layer6Color" ), hashed_string( "_layer7Color" ) };
+                return s_names[layerIndex];
             }
             /** @brief 레이어 @p layerIndex 의 규칙 띠 칸(terrain.hlsl `_layer<N>Rule` — 경사 아래 · 위, 높이 아래 · 위)입니다. */
             static const hashed_string& getLayerRuleName( uint32 layerIndex )
             {
-                static const hashed_string s_nameArray[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Rule" ), hashed_string( "_layer1Rule" ), hashed_string( "_layer2Rule" ),
-                                                                                             hashed_string( "_layer3Rule" ), hashed_string( "_layer4Rule" ), hashed_string( "_layer5Rule" ),
-                                                                                             hashed_string( "_layer6Rule" ), hashed_string( "_layer7Rule" ) };
-                return s_nameArray[layerIndex];
+                static const hashed_string s_names[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Rule" ), hashed_string( "_layer1Rule" ), hashed_string( "_layer2Rule" ),
+                                                                                         hashed_string( "_layer3Rule" ), hashed_string( "_layer4Rule" ), hashed_string( "_layer5Rule" ),
+                                                                                         hashed_string( "_layer6Rule" ), hashed_string( "_layer7Rule" ) };
+                return s_names[layerIndex];
             }
             /** @brief 레이어 @p layerIndex 의 규칙 페이드 · 세기 · 반짝이 칸(terrain.hlsl `_layer<N>Params`)입니다. */
             static const hashed_string& getLayerParamsName( uint32 layerIndex )
             {
-                static const hashed_string s_nameArray[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Params" ), hashed_string( "_layer1Params" ), hashed_string( "_layer2Params" ),
-                                                                                             hashed_string( "_layer3Params" ), hashed_string( "_layer4Params" ), hashed_string( "_layer5Params" ),
-                                                                                             hashed_string( "_layer6Params" ), hashed_string( "_layer7Params" ) };
-                return s_nameArray[layerIndex];
+                static const hashed_string s_names[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Params" ), hashed_string( "_layer1Params" ), hashed_string( "_layer2Params" ),
+                                                                                         hashed_string( "_layer3Params" ), hashed_string( "_layer4Params" ), hashed_string( "_layer5Params" ),
+                                                                                         hashed_string( "_layer6Params" ), hashed_string( "_layer7Params" ) };
+                return s_names[layerIndex];
             }
 
             /**
@@ -134,8 +134,8 @@ namespace sw
             /** @brief 청크 하나의 메시 결과 칸입니다(`ChunkVertexJob` 이 청크마다 하나 쓴다). */
             struct ChunkMeshBuild
             {
-                vector<MeshVertex> _vertexList; ///< 합친 정점(삼각형 목록으로 만든 뒤 합친다)
-                vector<uint32>     _indexList;  ///< 합친 정점 안의 인덱스
+                vector<MeshVertex> _vertices; ///< 합친 정점(삼각형 목록으로 만든 뒤 합친다)
+                vector<uint32>     _indices;  ///< 합친 정점 안의 인덱스
             };
 
             /**
@@ -164,7 +164,7 @@ namespace sw
                     else
                         Mesh::computeTangents( triangleVertices );
                     // 격자 정점은 이웃 삼각형 여섯이 나눠 쓴다 — 비트까지 같은 정점을 합친다(지오모프 값도 정점 칸이라 같이 본다). 정점 셰이더 · 업로드가 약 1/6 이다.
-                    Mesh::weldTriangleList( triangleVertices, outBuild._vertexList, outBuild._indexList );
+                    Mesh::weldTriangleList( triangleVertices, outBuild._vertices, outBuild._indices );
                 }
             };
 
@@ -192,7 +192,7 @@ namespace sw
         , _baseHeights{}
         , _heightOverlay{}
         , _layout{}
-        , _chunkList{}
+        , _chunks{}
         , _wantedLODs{}
         , _chunkGenerations{}
         , _chunkSplatRevisions{}
@@ -251,7 +251,7 @@ namespace sw
     {
         SceneComponent::onPropertyChanged( propertyName );
         // 패스 · 레이어 값은 지금 청크에 바로 싣는다. 같은 에셋의 다시 읽기는 청크를 그대로 둔다.
-        for ( Chunk& chunk : _chunkList )
+        for ( Chunk& chunk : _chunks )
         {
             if ( chunk._batch != nullptr )
                 chunk._batch->setOwnerComponent( this, _renderFlags );
@@ -287,7 +287,7 @@ namespace sw
 
     void TerrainComponent::markChunksDirty()
     {
-        for ( Chunk& chunk : _chunkList )
+        for ( Chunk& chunk : _chunks )
         {
             if ( chunk._batch != nullptr )
                 chunk._batch->markAllEntriesDirty();
@@ -308,11 +308,11 @@ namespace sw
             return;
         _bOriginDirty.store( false, std::memory_order_relaxed ); // 다시 읽지 않는다 — 모양은 그대로고 자리만 옮는다
         _heightfield.setOrigin( getWorldPosition() );            // 루트는 이미 옮겨졌다
-        for ( uint32 chunkIndex = 0; chunkIndex < _chunkList.size(); ++chunkIndex )
+        for ( uint32 chunkIndex = 0; chunkIndex < _chunks.size(); ++chunkIndex )
         {
             const float3 translation = _layout.computeChunkTranslation( _heightfield, _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ) );
-            if ( _chunkList[chunkIndex]._batch != nullptr )
-                _chunkList[chunkIndex]._batch->setWorld( 0, float4x4::makeTranslation( translation ) );
+            if ( _chunks[chunkIndex]._batch != nullptr )
+                _chunks[chunkIndex]._batch->setWorld( 0, float4x4::makeTranslation( translation ) );
         }
     }
 
@@ -330,7 +330,7 @@ namespace sw
         }
         rebuildStaleChunkMeshes();
         float3     viewPosition{};
-        const bool bHasChunks = _chunkList.empty() == false;
+        const bool bHasChunks = _chunks.empty() == false;
         if ( bHasChunks && EnvironmentUtil::findViewPosition( context.getManager(), viewPosition ) )
             (void)updateLODs( viewPosition );
     }
@@ -357,7 +357,7 @@ namespace sw
         {
             const uint32 chunkIndex = _staleChunks[index];
             // LOD 교체가 먼저 다시 만들었으면 이미 최신이다.
-            if ( chunkIndex >= _chunkList.size() || _chunkList[chunkIndex]._bMeshStale == false )
+            if ( chunkIndex >= _chunks.size() || _chunks[chunkIndex]._bMeshStale == false )
                 continue;
             rebuilds.push_back( chunkIndex );
         }
@@ -491,14 +491,14 @@ namespace sw
     bool TerrainComponent::composeHeights( const TerrainSampleRect& rect )
     {
         const vector<float32>& composedList = applyHeightOverlay( getBaseHeights(), rect );
-        if ( _chunkList.empty() == false )
+        if ( _chunks.empty() == false )
             return writeComposedHeights( composedList, rect );
         return _heightfield.writeHeightSamples( composedList, rect ); // 등록 전이면 청크가 없다. 높이장만 고치고 등록이 청크를 짓는다
     }
 
     bool TerrainComponent::writeComposedHeights( const vector<float32>& composedList, const TerrainSampleRect& rect )
     {
-        if ( _chunkList.empty() || _heightfield.writeHeightSamples( composedList, rect ) == false )
+        if ( _chunks.empty() || _heightfield.writeHeightSamples( composedList, rect ) == false )
             return false;
         using Internal = TerrainComponentInternal;
         // 충돌은 바뀐 샘플을 가진 청크만 낡는다(청크 경계 샘플은 양쪽 청크가 쓴다). 메시는 노멀이 이웃 샘플을 읽으므로 한 샘플 바깥까지 다시 만든다.
@@ -512,7 +512,7 @@ namespace sw
 
     bool TerrainComponent::writeHoles( const vector<uint8>& holes, const TerrainSampleRect& cellRect )
     {
-        if ( _chunkList.empty() || _heightfield.writeHoleCells( holes, cellRect ) == false )
+        if ( _chunks.empty() || _heightfield.writeHoleCells( holes, cellRect ) == false )
             return false;
         _bHolesWritten = true;
         // 셀 c 는 청크 c / 칸 하나에만 든다 — 충돌과 메시 모두 그 청크만 낡는다(노멀은 구멍을 보지 않는다).
@@ -542,7 +542,7 @@ namespace sw
             for ( uint32 chunkX = meshChunks._minX; chunkX <= meshChunks._maxX; ++chunkX )
             {
                 const uint32 chunkIndex = _layout.toChunkIndex( chunkX, chunkZ );
-                Chunk&       chunk      = _chunkList[chunkIndex];
+                Chunk&       chunk      = _chunks[chunkIndex];
                 chunk._batch->setLocalBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
                 if ( chunk._bMeshStale == false )
                     _staleChunks.push_back( chunkIndex );
@@ -583,7 +583,7 @@ namespace sw
     {
         TerrainChunkLayout layout{};
         const bool         bLayoutFits = resolution >= 2 && TerrainMeshBuilder::makeLayout( resolution, _chunkCells, layout );
-        if ( _chunkList.empty() )
+        if ( _chunks.empty() )
             return false;
         if ( bLayoutFits == false )
         {
@@ -963,14 +963,14 @@ namespace sw
         if ( _pPrimitiveRegistry != nullptr )
         {
             vector<PrimitiveBatch*> batches;
-            batches.reserve( _chunkList.size() );
-            for ( Chunk& chunk : _chunkList )
+            batches.reserve( _chunks.size() );
+            for ( Chunk& chunk : _chunks )
             {
                 batches.push_back( chunk._batch.get() );
             }
             _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( batches.data(), batches.size() ) );
         }
-        _chunkList.clear();
+        _chunks.clear();
         _staleChunks.clear();
     }
 
@@ -978,13 +978,13 @@ namespace sw
     {
         releaseChunks();
         const uint32 chunkCount = _layout.getChunkCount();
-        _chunkList.resize( chunkCount );
+        _chunks.resize( chunkCount );
         vector<uint32> allChunks( chunkCount );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             const uint32 chunkX = _layout.getChunkX( chunkIndex );
             const uint32 chunkZ = _layout.getChunkZ( chunkIndex );
-            Chunk&       chunk  = _chunkList[chunkIndex];
+            Chunk&       chunk  = _chunks[chunkIndex];
             chunk._lod          = 0;
             for ( uint32& neighborLOD : chunk._neighborLODs )
             {
@@ -1002,7 +1002,7 @@ namespace sw
         rebuildChunkMeshes( allChunks );
         if ( _pPrimitiveRegistry == nullptr )
             return;
-        for ( Chunk& chunk : _chunkList )
+        for ( Chunk& chunk : _chunks )
         {
             _pPrimitiveRegistry->addInstanceBatch( chunk._batch.get() );
         }
@@ -1016,7 +1016,7 @@ namespace sw
         buildChunks.reserve( chunkIndices.size() );
         for ( const uint32 chunkIndex : chunkIndices )
         {
-            Chunk&       chunk = _chunkList[chunkIndex];
+            Chunk&       chunk = _chunks[chunkIndex];
             const uint32 key   = Internal::makeChunkMeshKey( chunk._lod, chunk._neighborLODs );
             uint32       found = kChunkMeshCacheCount;
             for ( uint32 slot = 0; slot < kChunkMeshCacheCount && chunk._bMeshStale == false; ++slot )
@@ -1045,7 +1045,7 @@ namespace sw
         vector<Internal::ChunkMeshBuild>   builds( rebuildCount );
         for ( uint32 index = 0; index < rebuildCount; ++index )
         {
-            const Chunk&                chunk   = _chunkList[buildChunks[index]];
+            const Chunk&                chunk   = _chunks[buildChunks[index]];
             Internal::ChunkMeshRequest& request = requests[index];
             request._chunkIndex                 = buildChunks[index];
             request._lod                        = chunk._lod;
@@ -1064,14 +1064,14 @@ namespace sw
         // 메시 생성과 배치 교체는 레지스트리 더티 표시를 건드리므로 이 스레드에서 한다.
         for ( uint32 index = 0; index < rebuildCount; ++index )
         {
-            Chunk& chunk          = _chunkList[buildChunks[index]];
-            chunk._vertexCount    = static_cast<uint32>( builds[index]._vertexList.size() );
+            Chunk& chunk          = _chunks[buildChunks[index]];
+            chunk._vertexCount    = static_cast<uint32>( builds[index]._vertices.size() );
             chunk._bMeshStale     = false;
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             // 지오모프는 색 · 탄젠트 칸에 단위 벡터가 아닌 값(델타 · 청크 경계 · 지면 높이)을 싣는다 — 노멀 · 탄젠트를 줄이는 기본 형식에 넣지 않는다(언리얼 랜드스케이프 전용 vertex factory 자리).
             mesh->setVertexFormat( MeshVertexFormat::HighPrecision );
             // 탄젠트(또는 지오모프 값)와 인덱스는 워커가 채웠다 — 번호는 합친 정점 안이다.
-            (void)mesh->setGeometryWithTangents( std::move( builds[index]._vertexList ), std::move( builds[index]._indexList ) );
+            (void)mesh->setGeometryWithTangents( std::move( builds[index]._vertices ), std::move( builds[index]._indices ) );
             // 가장 오래 쓰지 않은 칸을 버리고 앞에 넣는다.
             std::rotate( chunk._cachedMeshes, chunk._cachedMeshes + kChunkMeshCacheCount - 1, chunk._cachedMeshes + kChunkMeshCacheCount );
             chunk._cachedMeshes[0] = ChunkMeshCacheEntry{ mesh, Internal::makeChunkMeshKey( chunk._lod, chunk._neighborLODs ), chunk._vertexCount };
@@ -1091,12 +1091,12 @@ namespace sw
     uint32 TerrainComponent::updateLODs( const float3& viewPosition, bool bKeepHysteresis )
     {
         using Internal          = TerrainComponentInternal;
-        const uint32 chunkCount = static_cast<uint32>( _chunkList.size() );
+        const uint32 chunkCount = static_cast<uint32>( _chunks.size() );
         _wantedLODs.resize( chunkCount );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             const float32 distance   = Internal::computeChunkDistance( _heightfield, _layout, _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), viewPosition );
-            const uint32  currentLOD = _chunkList[chunkIndex]._lod;
+            const uint32  currentLOD = _chunks[chunkIndex]._lod;
             uint32        wantedLOD  = TerrainMeshBuilder::selectLOD( distance, _lodDistance, _layout._maxLOD );
             // 임계값 근처에서 흔들리지 않게 한다. 바꾸는 쪽으로 10 % 더 넘어야 바꾼다.
             if ( bKeepHysteresis && wantedLOD != currentLOD )
@@ -1111,7 +1111,7 @@ namespace sw
         vector<uint32> rebuilds;
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            Chunk& chunk = _chunkList[chunkIndex];
+            Chunk& chunk = _chunks[chunkIndex];
             uint32 neighborLODs[4]{};
             fillNeighborLODs( _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), _wantedLODs, neighborLODs );
             bool bChanged = chunk._lod != _wantedLODs[chunkIndex];
@@ -1136,7 +1136,7 @@ namespace sw
     uint32 TerrainComponent::getChunkLOD( uint32 chunkX, uint32 chunkZ ) const
     {
         const size_t chunkIndex = static_cast<size_t>( chunkZ ) * _layout._chunkCountX + chunkX; // size_t 로 곱한다: 범위 밖 좌표가 uint32 에서 감겨 안쪽 청크를 가리키지 않게
-        return ( chunkX < _layout._chunkCountX && chunkIndex < _chunkList.size() ) ? _chunkList[chunkIndex]._lod : 0u;
+        return ( chunkX < _layout._chunkCountX && chunkIndex < _chunks.size() ) ? _chunks[chunkIndex]._lod : 0u;
     }
 
     TerrainComponent* TerrainComponent::findTerrainAt( const GameObjectManager& manager, float32 worldX, float32 worldZ )

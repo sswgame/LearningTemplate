@@ -100,7 +100,7 @@ namespace sw
         /** @brief 버킷에 든 컴포넌트를 뺍니다(마지막 원소를 빈 자리로 옮긴다). 버킷이 비면 `_pType` 을 놓아 언로드된 모듈의 `TypeInfo` 를 가리키지 않게 합니다. */
         void removeFromBucket( Component* pComp );
         /** @brief 항목을 처음 나온 순서로 돌려줍니다. 타입별 순회(`visitComponentsOfType`)가 이 목록을 돈다. */
-        const vector<ComponentPoolEntry*>& getEntries() const { return _entryList; }
+        const vector<ComponentPoolEntry*>& getEntries() const { return _entries; }
 #if defined( SW_DO_CHECKS )
         /** @brief 타입(FQN)마다 풀 사용량을 @p outUsages 뒤에 더합니다. */
         void appendPoolUsage( vector<ObjectPoolUsage>& outUsages ) const;
@@ -109,8 +109,8 @@ namespace sw
         void clearPools();
 
     private:
-        unordered_map<hashed_string, unique_ptr<ComponentPoolEntry>> _entryMap;  ///< 키는 타입 FQN 이다(`getOrCreate` 설명 참고)
-        vector<ComponentPoolEntry*>                                  _entryList; ///< 항목을 처음 나온 순서로 둔다
+        unordered_map<hashed_string, unique_ptr<ComponentPoolEntry>> _entryMap; ///< 키는 타입 FQN 이다(`getOrCreate` 설명 참고)
+        vector<ComponentPoolEntry*>                                  _entries;  ///< 항목을 처음 나온 순서로 둔다
     };
 
     class GameObjectRegistry;

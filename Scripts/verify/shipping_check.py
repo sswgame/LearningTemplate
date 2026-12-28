@@ -23,7 +23,7 @@ Scripts/verify/shipping_check.py
 
 배포 `Bin` 에 허용 목록(`ALLOWED_SHIPPING_DLL_NAMES`) 밖의 `.dll` 이 있으면 실패다 — 배포는 실행 파일 하나에 정적으로 링크한다.
 
-배포 실행 파일에 테스트용 전역 변수 이름(`SW_TEST_GLOBAL_VARIABLE` 의 `gv_…`)이 하나라도 남아 있으면 실패다 — 배포 구성에서 그 변수는 상수라
+배포 실행 파일에 테스트용 전역 변수 이름(`SW_TEST_GLOBAL_VARIABLE` 의 `g_…`)이 하나라도 남아 있으면 실패다 — 배포 구성에서 그 변수는 상수라
 등록(이름 글)도 읽는 분기도 접혀 사라져야 한다. 남았다면 상수 접기가 안 되는 자리(주소를 넘기는 곳 · 쓰는 곳)이니 그 자리를 배포 구성에서 뺀다.
 개발 등록(`SW_DEV_COMMAND` · `SW_AUTOMATION_*WATCH` · `SW_DEBUG_HUD_*`)의 이름 글도 같은 방식으로 본다. 런타임 소스가 같은 글을 쓰는 이름은 뺀다.
 남았다면 개발 코드가 배포 링크에 든 것이다(Dev · Editor 종류 판정은 `Config/Build/DevFolders.json`).
@@ -116,7 +116,7 @@ class SmokeResult:
     log_path: Path
     passed: bool
     reason: str
-    list_expected_error: list[str] = field(default_factory=list)
+    expected_errors: list[str] = field(default_factory=list)
     skipped: bool = False   # 이 기계에서 돌릴 수 없어 보지 않았다(까닭은 `reason`) — 통과로 찍지 않는다
 
     @property
@@ -137,7 +137,7 @@ def _count_log_lines(log_path: Path) -> dict[str, int]:
 
 
 def _is_expected_line(result: SmokeResult, body: str) -> bool:
-    return any(expected in body for expected in result.list_expected_error)
+    return any(expected in body for expected in result.expected_errors)
 
 
 def _count_unexpected_errors(result: SmokeResult) -> int:
@@ -165,8 +165,8 @@ def report_log_lines(result: SmokeResult) -> None:
 # ------------------------------------------------------------------------------
 # 배포 이미지 · Bin 에 남으면 안 되는 것
 # ------------------------------------------------------------------------------
-#: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
-TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE(?:_RANGE)?\(\s*[^,]+?,\s*(gv_\w+)")
+#: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, g_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
+TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE(?:_RANGE)?\(\s*[^,]+?,\s*(g_\w+)")
 #: 배포 실행 파일에 이름이 남으면 안 되는 개발 등록의 종류(개발 명령 · 감시 값 · 디버그 HUD) — 등록 줄 읽기는 린트 feature-refs 와 같은 `common.cpp_text.find_dev_registrations` 다.
 #: 자동화 단계는 뺀다: 이름이 흔한 낱말(`Press` · `Fail`)이라 런타임 글과 겹쳐도 등록이 남은 것이 아니다.
 ABSENT_DEV_REGISTRATION_TYPES = (DEV_COMMAND, DEV_WATCH, DEV_HUD)
@@ -189,7 +189,7 @@ ALLOWED_SHIPPING_DLL_NAMES: frozenset[str] = frozenset()
 class AbsentNames:
     """배포 실행 파일에 없어야 할 이름 — `Source/` 를 한 번 훑어 모은다(두 번 훑으면 그만큼 느리다)."""
 
-    test_variables: list[str]      # `SW_TEST_GLOBAL_VARIABLE` 의 `gv_…`(.cpp)
+    test_variables: list[str]      # `SW_TEST_GLOBAL_VARIABLE` 의 `g_…`(.cpp)
     dev_registrations: list[str]   # 개발 명령 · 감시 값 · 디버그 HUD 의 등록 이름 가운데 런타임 소스에 같은 글이 없는 것
 
 
@@ -199,59 +199,59 @@ def collect_absent_names(project_root: Path) -> AbsentNames:
     같은 글을 쓰면(`"object.destroy"` 게임 액션 · `"pause"` 기믹 인자) 실행 파일에 있어도 등록이 남은 것이 아니라 뺀다. 테스트 폴더는 배포 구성이 짓지 않는다.
     """
     tables = load_tables(project_root)
-    set_test: set[str] = set()
-    set_dev: set[str] = set()
-    set_runtime_literal: set[str] = set()
+    test_set: set[str] = set()
+    dev_set: set[str] = set()
+    runtime_literal_set: set[str] = set()
     for path in (project_root / "Source").rglob("*"):
         if path.suffix not in NAME_SOURCE_SUFFIXES or is_test_path(path.relative_to(project_root)):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if path.suffix == ".cpp":
-            set_test.update(TEST_VARIABLE_PATTERN.findall(text))
-        set_dev.update(registration.name for registration in find_dev_registrations(text) if registration.category in ABSENT_DEV_REGISTRATION_TYPES)
+            test_set.update(TEST_VARIABLE_PATTERN.findall(text))
+        dev_set.update(registration.name for registration in find_dev_registrations(text) if registration.category in ABSENT_DEV_REGISTRATION_TYPES)
         if not is_dev_type_path(path.relative_to(project_root).as_posix(), tables):
-            set_runtime_literal.update(STRING_LITERAL_PATTERN.findall(text))
-            set_runtime_literal.update(f"{namespace}.{key}" for namespace, key in LOCALIZATION_KEY_PATTERN.findall(text))
-    return AbsentNames(sorted(set_test), sorted(set_dev - set_runtime_literal - NAMES_FROM_OTHER_TABLES.keys()))
+            runtime_literal_set.update(STRING_LITERAL_PATTERN.findall(text))
+            runtime_literal_set.update(f"{namespace}.{key}" for namespace, key in LOCALIZATION_KEY_PATTERN.findall(text))
+    return AbsentNames(sorted(test_set), sorted(dev_set - runtime_literal_set - NAMES_FROM_OTHER_TABLES.keys()))
 
 
 #: 실행 파일 안의 C 문자열 하나(앞이 글자가 아니고 NUL 로 끝나는 두 바이트 이상의 글). UTF-8 이름도 맞게 0x80 위 바이트를 글자로 센다.
 C_STRING_PATTERN = re.compile(rb"(?<![\x20-\x7e\x80-\xff])([\x20-\x7e\x80-\xff]{2,})\x00")
 
 
-def find_names_left(data: bytes, list_name: list[str], whole_string: bool) -> list[str]:
-    """@p data 에 남은 @p list_name 의 이름. 이름마다 실행 파일 전체를 훑으면 이름 수 × 실행 파일 크기라 한 번만 훑는다.
+def find_names_left(data: bytes, name_list: list[str], whole_string: bool) -> list[str]:
+    """@p data 에 남은 @p name_list 의 이름. 이름마다 실행 파일 전체를 훑으면 이름 수 × 실행 파일 크기라 한 번만 훑는다.
     @p whole_string 이면 C 문자열 하나와 같은 이름만 남은 것이다(짧은 명령 이름 `help` 가 다른 글 속에 든 것은 아니다). 아니면 글 어디든 맞고(긴 이름 먼저),
     다른 이름을 품은 긴 이름이 남으면 긴 이름만 적힌다."""
-    if not list_name:
+    if not name_list:
         return []
     if whole_string:
-        set_name = {name.encode("utf-8") for name in list_name}
-        return sorted({text.decode("utf-8", errors="replace") for text in C_STRING_PATTERN.findall(data) if text in set_name})
-    name_pattern = re.compile(b"|".join(re.escape(name.encode("utf-8")) for name in sorted(list_name, key=len, reverse=True)))
+        name_set = {name.encode("utf-8") for name in name_list}
+        return sorted({text.decode("utf-8", errors="replace") for text in C_STRING_PATTERN.findall(data) if text in name_set})
+    name_pattern = re.compile(b"|".join(re.escape(name.encode("utf-8")) for name in sorted(name_list, key=len, reverse=True)))
     return sorted({match.decode("utf-8") for match in name_pattern.findall(data)})
 
 
 def list_shipping_binaries(project_root: Path) -> list[Path]:
     """배포 프리셋 둘에서 우리가 지은 이미지 — 실행 파일과 `Bin/Modules` 의 라이브러리(Windows 는 코드가 거기 있고 `App.exe` 는 부트스트랩이다).
     `Bin/ThirdParty` 는 vcpkg 산출물이라 뺀다. 없는 실행 파일도 목록에 남겨 부르는 쪽이 진다."""
-    list_binary: list[Path] = []
+    binary_list: list[Path] = []
     for preset, stem in zip(SHIPPING_PRESETS, ("App", "Server")):
         bin_dir = get_bin_dir(preset, project_root)
-        list_binary.append(bin_dir / executable_name(stem))
-        list_binary += sorted(path for path in (bin_dir / "Modules").rglob("*") if path.suffix in (".dll", ".so"))
-    return list_binary
+        binary_list.append(bin_dir / executable_name(stem))
+        binary_list += sorted(path for path in (bin_dir / "Modules").rglob("*") if path.suffix in (".dll", ".so"))
+    return binary_list
 
 
 def find_root_paths(data: bytes, root: str) -> list[str]:
     """@p data 에 남은 저장소 루트 @p root 아래 경로 글(종류마다 하나씩). 구분자는 `/` · `\\`(겹친 것 포함), 대소문자는 무시하고, 좁은 글 · UTF-16LE(`_CRT_WIDE`)를 본다."""
     list_part = [part for part in re.split(r"[\\/]+", root) if part]
-    set_found: set[str] = set()
+    found_set: set[str] = set()
     for encoding, separator, tail, end in (("utf-8", rb"[\\/]+", rb"[^\x00-\x1f\"]{0,80}", rb"(?![\w.-])"),
                                            ("utf-16-le", rb"(?:[\\/]\x00)+", rb"(?:[^\x00-\x1f\"]\x00){0,80}", rb"(?![\w.-]\x00)")):
         pattern = re.compile(separator.join(re.escape(part.encode(encoding)) for part in list_part) + end + tail, re.IGNORECASE)
-        set_found.update(match.decode(encoding, errors="replace") for match in pattern.findall(data))
-    return sorted(set_found)
+        found_set.update(match.decode(encoding, errors="replace") for match in pattern.findall(data))
+    return sorted(found_set)
 
 
 @dataclass(frozen=True)
@@ -266,24 +266,24 @@ class ImageScan:
 def validate_shipping_images(project_root: Path) -> list[SmokeResult]:
     """
     배포 이미지에 테스트용 전역 변수 이름 · 개발 등록 이름 · 빌드 기계의 저장소 경로가 남지 않았는지 본다. 이미지는 한 번씩만 읽어 검사 셋이 같은 바이트를 본다(검사마다 읽으면 이미지를 세 번 연다).
-    테스트용 전역 변수 이름(`gv_` 로 시작해 다른 글과 섞이지 않는다)은 글 어디에 있든 남은 것이고, 개발 등록 이름은 C 문자열 하나와 같아야 남은 것이다.
+    테스트용 전역 변수 이름(`g_` 로 시작해 다른 글과 섞이지 않는다)은 글 어디에 있든 남은 것이고, 개발 등록 이름은 C 문자열 하나와 같아야 남은 것이다.
     저장소 경로는 `__FILE__` · `__builtin_FILE` 이 남긴다(cmake 의 -fmacro-prefix-map 이 상대 경로로 적는다).
     """
     names = collect_absent_names(project_root)
     root = str(project_root.resolve())
-    list_scan = [ImageScan("NoTestVariables", f"{len(names.test_variables)} test variable names checked", lambda data: find_names_left(data, names.test_variables, False)),
+    scans = [ImageScan("NoTestVariables", f"{len(names.test_variables)} test variable names checked", lambda data: find_names_left(data, names.test_variables, False)),
                  ImageScan("NoDevRegistrations", f"{len(names.dev_registrations)} dev registration names checked", lambda data: find_names_left(data, names.dev_registrations, True)),
                  ImageScan("NoBuildMachinePaths", "no repository path in the shipping binaries", lambda data: find_root_paths(data, root))]
-    list_left: list[list[str]] = [[] for _ in list_scan]
+    left_list: list[list[str]] = [[] for _ in scans]
     for binary in list_shipping_binaries(project_root):
         if binary.is_file() is False:
-            return [SmokeResult(scan.name, binary, False, f"{binary} is missing") for scan in list_scan]
+            return [SmokeResult(scan.name, binary, False, f"{binary} is missing") for scan in scans]
         data = binary.read_bytes()
-        for left, scan in zip(list_left, list_scan):
+        for left, scan in zip(left_list, scans):
             left += [f"{binary.name}:{text}" for text in scan.find(data)]
     folder = get_bin_dir(HOST_SHIPPING_CLIENT_PRESET, project_root)
     return [SmokeResult(scan.name, folder, not left, scan.passed_reason if not left else f"{len(left)} left in the shipping binaries: {', '.join(left[:20])}")
-            for left, scan in zip(list_left, list_scan)]
+            for left, scan in zip(left_list, scans)]
 
 
 def find_unlisted_libraries(bin_dir: Path) -> list[str]:
@@ -294,9 +294,9 @@ def find_unlisted_libraries(bin_dir: Path) -> list[str]:
 
 def _validate_no_libraries(project_root: Path) -> SmokeResult:
     """배포 프리셋 둘의 `Bin` 에 허용 목록 밖의 DLL 이 없는지 본다."""
-    list_left = [f"{preset}: {name}" for preset in SHIPPING_PRESETS for name in find_unlisted_libraries(get_bin_dir(preset, project_root))]
-    reason = "no unlisted DLL in the shipping Bin folders" if not list_left else f"unlisted DLLs: {', '.join(list_left)}"
-    return SmokeResult("NoLibraries", get_bin_dir(HOST_SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
+    left_list = [f"{preset}: {name}" for preset in SHIPPING_PRESETS for name in find_unlisted_libraries(get_bin_dir(preset, project_root))]
+    reason = "no unlisted DLL in the shipping Bin folders" if not left_list else f"unlisted DLLs: {', '.join(left_list)}"
+    return SmokeResult("NoLibraries", get_bin_dir(HOST_SHIPPING_CLIENT_PRESET, project_root), not left_list, reason)
 
 
 # ------------------------------------------------------------------------------
@@ -410,14 +410,14 @@ def _wait_until_app_ready(process: subprocess.Popen[bytes], start_seconds: float
     return wait_until(lambda: _has_main_window(process.pid), start_seconds, stop=lambda: process.poll() is not None)
 
 
-def _launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = HOST_SHIPPING_CLIENT_PRESET,
+def _launch_and_close_app(project_root: Path, name: str, extra_list: list[str], preset: str = HOST_SHIPPING_CLIENT_PRESET,
                           start_seconds: float = START_TIMEOUT_SECONDS) -> SmokeResult:
-    """@p preset 의 App 을 @p list_extra 인자로 띄우고, 주 창이 @p start_seconds 안에 생기면 창을 닫아 정상 종료를 본다."""
+    """@p preset 의 App 을 @p extra_list 인자로 띄우고, 주 창이 @p start_seconds 안에 생기면 창을 닫아 정상 종료를 본다."""
     log_path = _make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(f"{name} ({preset})", log_path, False, f"{executable} is missing")
-    process = spawn_process([executable, app_run.flag("unattended"), app_run.option("log-file", log_path), *list_extra], cwd=project_root,
+    process = spawn_process([executable, app_run.flag("unattended"), app_run.option("log-file", log_path), *extra_list], cwd=project_root,
                             environment=_make_run_environment(project_root, preset))
     if _wait_until_app_ready(process, start_seconds) is False:
         if process.poll() is not None:
@@ -468,7 +468,7 @@ def run_replay_record(project_root: Path) -> SmokeResult:
     return SmokeResult(name, log_path, passed, reason)
 
 
-def _run_replay_app(project_root: Path, name: str, replay_path: Path, expected_code: int, list_expected_error: list[str]) -> SmokeResult:
+def _run_replay_app(project_root: Path, name: str, replay_path: Path, expected_code: int, expected_errors: list[str]) -> SmokeResult:
     """배포 App 을 `-replay` · `-replayExit` 로 띄워 스스로 끝나기를 기다린다. 종료 코드가 @p expected_code 이고 기대한 오류 글이 모두 로그에 있으면 통과다."""
     preset = HOST_SHIPPING_CLIENT_PRESET
     log_path = _make_log_path(project_root, preset, name)
@@ -481,12 +481,12 @@ def _run_replay_app(project_root: Path, name: str, replay_path: Path, expected_c
                           app_run.flag("replayExit")], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
                          environment=_make_run_environment(project_root, preset))
     log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-    list_missing = [text for text in list_expected_error if text not in log_text]
+    list_missing = [text for text in expected_errors if text not in log_text]
     passed = result.launched and not result.timed_out and result.return_code == expected_code and not list_missing
     reason = "timed out" if result.timed_out else f"exit code {result.return_code} (expected {expected_code})"
     if list_missing:
         reason += f", log lacks: {' | '.join(list_missing)}"
-    return SmokeResult(name, log_path, passed, reason, list_expected_error)
+    return SmokeResult(name, log_path, passed, reason, expected_errors)
 
 
 def run_replay_play(project_root: Path) -> SmokeResult:
@@ -494,14 +494,14 @@ def run_replay_play(project_root: Path) -> SmokeResult:
     return _run_replay_app(project_root, "ReplayPlay", _find_replay_path(project_root), AppExitCode.Passed, [])
 
 
-def _run_replay_copy(project_root: Path, name: str, suffix: str, alter: Callable[[bytearray], bytes], list_expected_error: list[str]) -> SmokeResult:
+def _run_replay_copy(project_root: Path, name: str, suffix: str, alter: Callable[[bytearray], bytes], expected_errors: list[str]) -> SmokeResult:
     """녹화 파일을 @p alter 로 고친 사본을 틀어, 읽기 경계가 거절하고 `LoadError` 로 끝나는지 본다."""
     source = _find_replay_path(project_root)
     if source.is_file() is False:
         return SmokeResult(name, source, False, f"{source} is missing (the ReplayRecord line writes it)")
     copy_path = _find_replay_path(project_root, suffix)
     copy_path.write_bytes(alter(bytearray(source.read_bytes())))
-    return _run_replay_app(project_root, name, copy_path, AppExitCode.LoadError, list_expected_error)
+    return _run_replay_app(project_root, name, copy_path, AppExitCode.LoadError, expected_errors)
 
 
 def _raise_replay_version(data: bytearray) -> bytes:
@@ -587,8 +587,8 @@ SERVICE_ACCOUNT = "NT AUTHORITY\\LocalService"
 def parse_service_state(text: str) -> tuple[str, int]:
     """`sc queryex` 의 출력에서 (상태 낱말, 0 이 아닌 첫 종료 코드)를 뽑는다. 상태 줄이 없으면(등록이 없다) 빈 글이다."""
     state = SERVICE_STATE_PATTERN.search(text)
-    list_code = [int(code) for _, code in SERVICE_EXIT_CODE_PATTERN.findall(text)]
-    return (state.group(1) if state else ""), next((code for code in list_code if code != 0), 0)
+    codes = [int(code) for _, code in SERVICE_EXIT_CODE_PATTERN.findall(text)]
+    return (state.group(1) if state else ""), next((code for code in codes if code != 0), 0)
 
 
 def is_elevated() -> bool:
@@ -662,51 +662,51 @@ def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult("DevArguments", log_path, False, f"{executable} is missing")
-    list_rejected = app_run.read_shipping_rejected_arguments()
-    result = run_process([executable, app_run.flag("unattended"), app_run.option("log-file", log_path), *list_rejected], cwd=project_root,
+    rejected_list = app_run.read_shipping_rejected_arguments()
+    result = run_process([executable, app_run.flag("unattended"), app_run.option("log-file", log_path), *rejected_list], cwd=project_root,
                          timeout_seconds=EXIT_TIMEOUT_SECONDS, environment=_make_run_environment(project_root, preset))
     # 명령줄 오류는 로거보다 먼저라 표준 오류로 간다 — 그 글을 이 실행의 로그로 남겨 아래 줄 모음이 읽게 한다.
     log_path.write_text(result.stderr + result.stdout, encoding="utf-8")
-    list_accepted = [argument for argument in list_rejected if f"{UNKNOWN_ARGUMENT_ERROR} {argument.split('=', 1)[0]} (" not in result.stderr]
-    passed = result.launched and not result.timed_out and result.return_code != 0 and not list_accepted
-    reason = f"exit code {result.return_code}, {len(list_rejected) - len(list_accepted)}/{len(list_rejected)} rejected"
-    if list_accepted:
-        reason += f", accepted: {' '.join(list_accepted[:20])}"
+    accepted_list = [argument for argument in rejected_list if f"{UNKNOWN_ARGUMENT_ERROR} {argument.split('=', 1)[0]} (" not in result.stderr]
+    passed = result.launched and not result.timed_out and result.return_code != 0 and not accepted_list
+    reason = f"exit code {result.return_code}, {len(rejected_list) - len(accepted_list)}/{len(rejected_list)} rejected"
+    if accepted_list:
+        reason += f", accepted: {' '.join(accepted_list[:20])}"
     return SmokeResult("DevArguments", log_path, passed, reason, [UNKNOWN_ARGUMENT_ERROR])
 
 
-def find_missing_redirect_tables(project_root: Path, pack_dir: Path, list_pack_name: list[str]) -> tuple[int, list[str]]:
+def find_missing_redirect_tables(project_root: Path, pack_dir: Path, pack_names: list[str]) -> tuple[int, list[str]]:
     """배포 도메인의 리다이렉트 표 수와, 그 도메인 팩(나눈 팩 포함)에 없는 표의 목록입니다. 팩 파일 이름의 줄기가 도메인이다."""
     table_count = 0
     list_missing: list[str] = []
-    for pack_name in list_pack_name:
+    for pack_name in pack_names:
         domain = Path(pack_name).stem
         if (project_root / make_source_disk_path(f"{domain}/redirects.xml")).is_file() is False:
             continue
         table_count += 1
-        set_path: set[str] = set()
+        path_set: set[str] = set()
         for pack in [pack_dir / pack_name, *list_sibling_packs(pack_dir, pack_name)]:
-            set_path |= read_pack_paths(pack)
-        if "redirects.xml" not in set_path:
+            path_set |= read_pack_paths(pack)
+        if "redirects.xml" not in path_set:
             list_missing.append(f"{domain}/redirects.xml ({pack_name})")
     return table_count, list_missing
 
 
 def validate_redirect_tables(project_root: Path) -> SmokeResult:
     """배포 프리셋 둘의 팩에 배포 도메인의 리다이렉트 표가 모두 들었는지 본다."""
-    list_problem: list[str] = []
+    problem_list: list[str] = []
     table_count = 0
     for preset in SHIPPING_PRESETS:
         pack_dir = get_bin_dir(preset, project_root) / PACK_FOLDER_NAME
         try:
-            list_pack_name = list_pack_name_of_game(project_root, GAME_NAME, include_automation=False)
-            count, list_missing = find_missing_redirect_tables(project_root, pack_dir, list_pack_name)
+            pack_names = list_pack_name_of_game(project_root, GAME_NAME, include_automation=False)
+            count, list_missing = find_missing_redirect_tables(project_root, pack_dir, pack_names)
             table_count += count
-            list_problem += [f"{preset}: {missing}" for missing in list_missing]
+            problem_list += [f"{preset}: {missing}" for missing in list_missing]
         except (PackIndexError, OSError) as error:
-            list_problem.append(f"{preset}: {error}")
-    reason = f"{table_count} redirect tables are in the shipping packs" if not list_problem else f"not in the shipping packs: {', '.join(list_problem)}"
-    return SmokeResult("RedirectTables", get_bin_dir(HOST_SHIPPING_CLIENT_PRESET, project_root) / PACK_FOLDER_NAME, not list_problem, reason)
+            problem_list.append(f"{preset}: {error}")
+    reason = f"{table_count} redirect tables are in the shipping packs" if not problem_list else f"not in the shipping packs: {', '.join(problem_list)}"
+    return SmokeResult("RedirectTables", get_bin_dir(HOST_SHIPPING_CLIENT_PRESET, project_root) / PACK_FOLDER_NAME, not problem_list, reason)
 
 
 def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
@@ -726,10 +726,10 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
                 (run_replay_record, HOST_SHIPPING_CLIENT_PRESET), (run_replay_play, HOST_SHIPPING_CLIENT_PRESET), (run_replay_truncated, HOST_SHIPPING_CLIENT_PRESET),
                 (run_replay_newer_version, HOST_SHIPPING_CLIENT_PRESET))
     if skip_build is False:
-        list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if _build_preset(project_root, preset) is False]
-        if list_failed_build:
-            print(f"[shipping-check] FAILED build: {', '.join(list_failed_build)}", flush=True)
-            for preset in list_failed_build:
+        failed_builds = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if _build_preset(project_root, preset) is False]
+        if failed_builds:
+            print(f"[shipping-check] FAILED build: {', '.join(failed_builds)}", flush=True)
+            for preset in failed_builds:
                 _report_cook_log(project_root, preset)
             return ExitCode.FAILURE
 
@@ -738,7 +738,7 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     for result in [*validate_shipping_images(project_root), validate_redirect_tables(project_root), _validate_no_libraries(project_root)]:
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
         all_passed = all_passed and result.passed
-    list_failed_preset: list[str] = []
+    failed_presets: list[str] = []
     for run, preset in list_run:
         result = evaluate_result(run(project_root))
         print(f"[shipping-check] {result.name}: {result.label} - {result.reason} ({result.log_path})", flush=True)
@@ -747,8 +747,8 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
         report_log_lines(result)
         if result.passed is False:
             all_passed = False
-            list_failed_preset.append(preset)
-    for preset in dict.fromkeys(list_failed_preset):
+            failed_presets.append(preset)
+    for preset in dict.fromkeys(failed_presets):
         _report_cook_log(project_root, preset)  # 실행이 진 까닭이 팩(빠진 셰이더 · 데이터)이면 굽기 로그에 그 줄이 있다
     return ExitCode.PASSED if all_passed else ExitCode.FAILURE
 
@@ -841,7 +841,7 @@ SCENARIO_REPORTER_SCRIPT = """<script>
 
 def _make_scenario_arguments(scenario: str) -> list[str]:
     """시나리오 하나를 돌리는 앱 인자다. 웹의 사용자 폴더는 페이지의 가상 폴더(임시 프로필)라 자동화 폴더 밖이어도 사람의 상태를 건드리지 않는다."""
-    return [app_run.option("scenario", scenario), app_run.flag("unattended"), app_run.variable("gv_automationAllowOutsideUserData", "true")]
+    return [app_run.option("scenario", scenario), app_run.flag("unattended"), app_run.variable("g_automationAllowOutsideUserData", "true")]
 
 
 def _find_browser() -> str | None:
@@ -856,7 +856,7 @@ def _find_browser() -> str | None:
 class RunReport:
     """한 번의 브라우저 실행이 보낸 보고입니다."""
 
-    list_line: list[str] = field(default_factory=list)
+    line_list: list[str] = field(default_factory=list)
     gpu: str = ""
     adapter: str = ""
     exit: str = ""
@@ -879,7 +879,7 @@ class CheckRequestHandler(IsolatedRequestHandler):
         report = CheckRequestHandler.report
         text = body.decode("utf-8", errors="replace")
         if category == "log":
-            report.list_line.append(text)
+            report.line_list.append(text)
         elif category == "gpu":
             report.gpu = text
         elif category == "adapter":
@@ -952,40 +952,40 @@ def _run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeou
 
 def evaluate_run(name: str, report: RunReport) -> list[str]:
     """한 실행의 실패 까닭 목록입니다(비면 통과)."""
-    list_failure: list[str] = []
+    failure_list: list[str] = []
     if report.done.is_set() is False:
-        list_failure.append(f"{name}: the page did not finish the check in time")
+        failure_list.append(f"{name}: the page did not finish the check in time")
     if report.gpu != "yes":
-        list_failure.append(f"{name}: navigator.gpu is missing ({report.gpu or 'no report'})")
+        failure_list.append(f"{name}: navigator.gpu is missing ({report.gpu or 'no report'})")
     elif report.adapter != "yes":
-        list_failure.append(f"{name}: navigator.gpu.requestAdapter() gave no adapter ({report.adapter or 'no report'})")
+        failure_list.append(f"{name}: navigator.gpu.requestAdapter() gave no adapter ({report.adapter or 'no report'})")
     if report.exit:
-        list_failure.append(f"{name}: the app ended during the check ({report.exit})")
-    if any(line.startswith(AUDIO_STARTED_LINE) for line in report.list_line) is False:
-        list_failure.append(f"{name}: the audio worklet never pulled samples from the mixer ring ('{AUDIO_STARTED_LINE[2:]}' missing)")
-    list_failure.extend(f"{name}: {line[2:]}" for line in report.list_line if line.startswith("E "))
-    return list_failure
+        failure_list.append(f"{name}: the app ended during the check ({report.exit})")
+    if any(line.startswith(AUDIO_STARTED_LINE) for line in report.line_list) is False:
+        failure_list.append(f"{name}: the audio worklet never pulled samples from the mixer ring ('{AUDIO_STARTED_LINE[2:]}' missing)")
+    failure_list.extend(f"{name}: {line[2:]}" for line in report.line_list if line.startswith("E "))
+    return failure_list
 
 
 def evaluate_scenario(report: RunReport) -> list[str]:
     """시나리오 실행의 실패 까닭 목록입니다(비면 통과)."""
-    list_failure: list[str] = []
+    failure_list: list[str] = []
     if report.done.is_set() is False:
-        list_failure.append("scenario: the app did not end in time")
+        failure_list.append("scenario: the app did not end in time")
     if report.gpu != "yes" or report.adapter != "yes":
-        list_failure.append(f"scenario: no WebGPU adapter (navigator.gpu {report.gpu or 'no report'}, adapter {report.adapter or 'no report'})")
+        failure_list.append(f"scenario: no WebGPU adapter (navigator.gpu {report.gpu or 'no report'}, adapter {report.adapter or 'no report'})")
     if report.exit != "exit 0":
-        list_failure.append(f"scenario: the app ended with '{report.exit or 'no report'}' (Config/Build/ProcessExitCodes.json)")
-    list_failure.extend(f"scenario: {line[2:]}" for line in report.list_line if line.startswith("E "))
-    return list_failure
+        failure_list.append(f"scenario: the app ended with '{report.exit or 'no report'}' (Config/Build/ProcessExitCodes.json)")
+    failure_list.extend(f"scenario: {line[2:]}" for line in report.line_list if line.startswith("E "))
+    return failure_list
 
 
-def _print_result(game: str, list_failure: list[str], out_dir: Path) -> int:
-    for failure in list_failure:
+def _print_result(game: str, failure_list: list[str], out_dir: Path) -> int:
+    for failure in failure_list:
         print(f"[web-package-check] {failure}")
-    status = "FAILED" if list_failure else "PASSED"
+    status = "FAILED" if failure_list else "PASSED"
     print(f"[web-package-check] {status} {game} — logs in {out_dir}")
-    return ExitCode.FAILURE if list_failure else ExitCode.PASSED
+    return ExitCode.FAILURE if failure_list else ExitCode.PASSED
 
 
 def _run_until_adapter(browser: str, profile: Path, url: str, headed: bool, timeout_seconds: int) -> tuple[RunReport, bool]:
@@ -1032,7 +1032,7 @@ class WebCheckCommand(Command):
         handler = functools.partial(CheckRequestHandler, directory=str(folder))
         server = make_server(handler, "127.0.0.1", DEFAULT_PORT)
         serve_in_background(server)
-        list_failure: list[str] = []
+        failure_list: list[str] = []
         if args.scenario:
             try:
                 with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
@@ -1040,7 +1040,7 @@ class WebCheckCommand(Command):
             finally:
                 server.shutdown()
                 server.server_close()
-            (out_dir / "scenario.log").write_text("\n".join(report.list_line) + "\n", encoding="utf-8", newline="\n")
+            (out_dir / "scenario.log").write_text("\n".join(report.line_list) + "\n", encoding="utf-8", newline="\n")
             return _print_result(GAME_NAME, evaluate_scenario(report), out_dir)
         try:
             with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
@@ -1053,15 +1053,15 @@ class WebCheckCommand(Command):
             server.server_close()
 
         for name, report in (("run1", first), ("run2", second)):
-            (out_dir / f"{name}.log").write_text("\n".join(report.list_line) + "\n", encoding="utf-8", newline="\n")
-            list_failure.extend(evaluate_run(name, report))
+            (out_dir / f"{name}.log").write_text("\n".join(report.line_list) + "\n", encoding="utf-8", newline="\n")
+            failure_list.extend(evaluate_run(name, report))
         if first.screen:
             (out_dir / "screen.png").write_bytes(first.screen)
         else:
-            list_failure.append("run1: no screen image (canvas.toBlob gave nothing)")
+            failure_list.append("run1: no screen image (canvas.toBlob gave nothing)")
         if first.probe != f"written {token}":
-            list_failure.append(f"run1: IDBFS write failed ({first.probe or 'no report'})")
+            failure_list.append(f"run1: IDBFS write failed ({first.probe or 'no report'})")
         if second.probe != f"read {token}":
-            list_failure.append(f"run2: IDBFS did not keep the marker across sessions ({second.probe or 'no report'})")
+            failure_list.append(f"run2: IDBFS did not keep the marker across sessions ({second.probe or 'no report'})")
 
-        return _print_result(GAME_NAME, list_failure, out_dir)
+        return _print_result(GAME_NAME, failure_list, out_dir)

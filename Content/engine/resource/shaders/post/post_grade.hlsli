@@ -223,7 +223,7 @@ static float3 CameraGrade::apply( float2 uv, float3 color )
     const float  falloff  = saturate( dot( centered, centered ) * 2.0f );
     color *= 1.0f - g_CameraGrade.w * falloff;
 
-    // 색각 보정(gv_colorVisionMode) — 화면 · 호스트 출력 뷰만 z 에 방식이 실리고 렌더 텍스처 뷰는 0 이다(주 화면에서 그 텍스처가 다시 보정되므로).
+    // 색각 보정(g_colorVisionMode) — 화면 · 호스트 출력 뷰만 z 에 방식이 실리고 렌더 텍스처 뷰는 0 이다(주 화면에서 그 텍스처가 다시 보정되므로).
     color = ColorVision::applyCorrection( color, (uint)g_CameraFrame.z );
 
     // 레터박스: 남길 비율이 화면보다 넓으면 위아래, 좁으면 좌우를 검게 지운다. 0 이면 끈다. 고르기는 early-return 이 아니라 값 선택이다.

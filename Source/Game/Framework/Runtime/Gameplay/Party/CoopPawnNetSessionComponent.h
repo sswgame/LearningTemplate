@@ -41,7 +41,7 @@ namespace sw
         static constexpr float32         kMaxPosition = 100000.0f;                    ///< 이보다 먼 자리는 거절한다(m)
         static constexpr uint32          kNoSeat      = CoopGroupComponent::kMaxSeat; ///< 받는 연결이 앉은 협동 자리가 없다
 
-        vector<CoopPawnNetBody> _bodyList{}; ///< 협동 자리 차례
+        vector<CoopPawnNetBody> _bodies{}; ///< 협동 자리 차례
         uint32                  _serverTick{ 0 };
         uint32                  _inputAck{ 0 };      ///< 받는 자리의 폰에 이미 든 마지막 입력 차례(`SeatInput::_sequence`)
         uint32                  _ownSeat{ kNoSeat }; ///< 받는 연결의 협동 자리
@@ -49,7 +49,7 @@ namespace sw
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
-            io.list( _bodyList, []( StateIO& entry, CoopPawnNetBody& body )
+            io.list( _bodies, []( StateIO& entry, CoopPawnNetBody& body )
             {
                 entry.value( body._position._x );
                 entry.value( body._position._y );
@@ -66,7 +66,7 @@ namespace sw
             io.value( _serverTick );
             io.value( _inputAck );
             io.value( _ownSeat );
-            io.validate( _bodyList.size() <= CoopGroupComponent::kMaxSeat && _ownSeat <= kNoSeat );
+            io.validate( _bodies.size() <= CoopGroupComponent::kMaxSeat && _ownSeat <= kNoSeat );
             io.end();
         }
     };

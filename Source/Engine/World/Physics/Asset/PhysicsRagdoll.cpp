@@ -59,7 +59,7 @@ namespace sw
 
     optional<uint32> PhysicsRagdoll::findBodyIndex( PhysicsBodyHandle body ) const
     {
-        return VectorUtil::findIndex<uint32>( _bodyList, body );
+        return VectorUtil::findIndex<uint32>( _bodies, body );
     }
 
     bool PhysicsRagdoll::create( IPhysicsScene3D& scene, const PhysicsAsset& asset, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
@@ -70,12 +70,12 @@ namespace sw
             return false;
 
         const size_t boneCount = skeleton._boneNames.size();
-        const size_t bodyCount = asset._bodyList.size();
+        const size_t bodyCount = asset._bodies.size();
         outRagdoll._bodiesOfBone.assign( boneCount, nullopt );
         outRagdoll._boneIndices.assign( bodyCount, int32{ constant::invalid_index::kInt32 } );
         for ( size_t bodyIndex = 0; bodyIndex < bodyCount; ++bodyIndex )
         {
-            const optional<uint32> boneIndex = VectorUtil::findIndex<uint32>( skeleton._boneNames, asset._bodyList[bodyIndex]._bone );
+            const optional<uint32> boneIndex = VectorUtil::findIndex<uint32>( skeleton._boneNames, asset._bodies[bodyIndex]._bone );
             if ( boneIndex.has_value() == false )
                 continue; // validateAgainstSkeleton 이 이미 오류로 막았다
             outRagdoll._boneIndices[bodyIndex]   = static_cast<int32>( *boneIndex );
@@ -86,7 +86,7 @@ namespace sw
         vector<PhysicsBodyDesc3D> descs( bodyCount );
         for ( size_t bodyIndex = 0; bodyIndex < bodyCount; ++bodyIndex )
         {
-            const PhysicsAssetBodyDef& body  = asset._bodyList[bodyIndex];
+            const PhysicsAssetBodyDef& body  = asset._bodies[bodyIndex];
             const optional<uint8>      layer = PhysicsRagdollInternal::resolveLayer( params, body._bone, body._layer.empty() ? asset._defaultLayer : body._layer );
             if ( layer.has_value() == false )
             {
@@ -98,7 +98,7 @@ namespace sw
             const RigidTransform pose      = RigidTransform::fromMatrix( skeleton._modelSpaceBones[static_cast<size_t>( boneIndex )] * worldFromModel );
             desc._position                 = pose._position;
             desc._rotation                 = pose._rotation;
-            desc._shapeList                = body._shapeList;
+            desc._shapes                   = body._shapes;
             desc._userData                 = params._userData;
             desc._material                 = body._material;
             desc._mass                     = body._mass;
@@ -106,8 +106,8 @@ namespace sw
             desc._layer                    = *layer;
             desc._bAllowTypeChange         = true;
         }
-        scene.createBodies( span<const PhysicsBodyDesc3D>{ descs.data(), descs.size() }, outRagdoll._bodyList );
-        for ( const PhysicsBodyHandle& body : outRagdoll._bodyList )
+        scene.createBodies( span<const PhysicsBodyDesc3D>{ descs.data(), descs.size() }, outRagdoll._bodies );
+        for ( const PhysicsBodyHandle& body : outRagdoll._bodies )
         {
             if ( body.isValid() == false )
             {
@@ -119,7 +119,7 @@ namespace sw
 
         // 관절은 부모 체인에서 가장 가까운 바디가 있는 뼈와 연결한다. 위치는 이 뼈의 원점이고, 축은 뼈 로컬 축을 월드로 돌린 것이다.
         outRagdoll._parentBodies.assign( bodyCount, nullopt );
-        outRagdoll._jointList.assign( bodyCount, PhysicsJointHandle{} );
+        outRagdoll._joints.assign( bodyCount, PhysicsJointHandle{} );
         for ( size_t bodyIndex = 0; bodyIndex < bodyCount; ++bodyIndex )
         {
             int32 parentBone = skeleton._parentIndices[static_cast<size_t>( outRagdoll._boneIndices[bodyIndex] )];
@@ -131,23 +131,23 @@ namespace sw
                 continue; // 스켈레톤 부모 번호는 저장 데이터의 -1(루트)이다
             outRagdoll._parentBodies[bodyIndex] = outRagdoll._bodiesOfBone[static_cast<size_t>( parentBone )];
 
-            const PhysicsAssetJointDef& joint = asset._bodyList[bodyIndex]._joint;
+            const PhysicsAssetJointDef& joint = asset._bodies[bodyIndex]._joint;
             const RigidTransform        pose  = RigidTransform::fromMatrix( skeleton._modelSpaceBones[static_cast<size_t>( outRagdoll._boneIndices[bodyIndex] )] * worldFromModel );
             PhysicsJointDesc3D          desc;
-            desc._bodyA                      = outRagdoll._bodyList[*outRagdoll._parentBodies[bodyIndex]];
-            desc._bodyB                      = outRagdoll._bodyList[bodyIndex];
-            desc._anchor                     = pose._position;
-            desc._anchorB                    = pose._position;
-            desc._axis                       = float3::transform( joint._twistAxis, pose._rotation ).normalized();
-            desc._normalAxis                 = float3::transform( joint._normalAxis, pose._rotation ).normalized();
-            desc._minLimit                   = joint._twistMin.radians();
-            desc._maxLimit                   = joint._twistMax.radians();
-            desc._swingLimitNormal           = joint._swingLimitNormal.radians();
-            desc._swingLimitPlane            = joint._swingLimitPlane.radians();
-            desc._type                       = joint._type;
-            desc._bLimitsEnabled             = true;
-            desc._bCollideConnectedBodies    = asset._bCollideJointedBodies;
-            outRagdoll._jointList[bodyIndex] = scene.createJoint( desc );
+            desc._bodyA                   = outRagdoll._bodies[*outRagdoll._parentBodies[bodyIndex]];
+            desc._bodyB                   = outRagdoll._bodies[bodyIndex];
+            desc._anchor                  = pose._position;
+            desc._anchorB                 = pose._position;
+            desc._axis                    = float3::transform( joint._twistAxis, pose._rotation ).normalized();
+            desc._normalAxis              = float3::transform( joint._normalAxis, pose._rotation ).normalized();
+            desc._minLimit                = joint._twistMin.radians();
+            desc._maxLimit                = joint._twistMax.radians();
+            desc._swingLimitNormal        = joint._swingLimitNormal.radians();
+            desc._swingLimitPlane         = joint._swingLimitPlane.radians();
+            desc._type                    = joint._type;
+            desc._bLimitsEnabled          = true;
+            desc._bCollideConnectedBodies = asset._bCollideJointedBodies;
+            outRagdoll._joints[bodyIndex] = scene.createJoint( desc );
         }
 
         for ( const PhysicsAssetPairDef& pair : asset._disabledPairs )
@@ -160,7 +160,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsRagdoll.DisabledPairNamesBone", "Ragdoll: disabled pair '%#' - '%#' names a bone without a body - the pair is skipped", pair._boneA.c_str(), pair._boneB.c_str() );
                 continue;
             }
-            scene.setPairCollisionEnabled( outRagdoll._bodyList[*bodyA], outRagdoll._bodyList[*bodyB], false );
+            scene.setPairCollisionEnabled( outRagdoll._bodies[*bodyA], outRagdoll._bodies[*bodyB], false );
         }
         return true;
     }
@@ -169,7 +169,7 @@ namespace sw
     {
         // 바디를 지우면 붙은 관절도 지워진다.
         vector<PhysicsBodyHandle> validList;
-        for ( const PhysicsBodyHandle& body : inoutRagdoll._bodyList )
+        for ( const PhysicsBodyHandle& body : inoutRagdoll._bodies )
         {
             if ( body.isValid() )
                 validList.push_back( body );
@@ -180,7 +180,7 @@ namespace sw
 
     void PhysicsRagdoll::setBodyType( IPhysicsScene3D& scene, const PhysicsRagdoll& ragdoll, PhysicsBodyType type )
     {
-        for ( const PhysicsBodyHandle& body : ragdoll._bodyList )
+        for ( const PhysicsBodyHandle& body : ragdoll._bodies )
         {
             scene.setBodyType( body, type );
         }
@@ -189,13 +189,13 @@ namespace sw
     void PhysicsRagdoll::driveToPose( IPhysicsScene3D& scene, const PhysicsRagdoll& ragdoll, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
                                       float32 deltaTime )
     {
-        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._bodyList.size(); ++bodyIndex )
+        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._bodies.size(); ++bodyIndex )
         {
             const size_t boneIndex = static_cast<size_t>( ragdoll._boneIndices[bodyIndex] );
             if ( boneIndex >= skeleton._modelSpaceBones.size() )
                 continue;
             const RigidTransform    pose = RigidTransform::fromMatrix( skeleton._modelSpaceBones[boneIndex] * worldFromModel );
-            const PhysicsBodyHandle body = ragdoll._bodyList[bodyIndex];
+            const PhysicsBodyHandle body = ragdoll._bodies[bodyIndex];
             if ( scene.isBodyEnabled( body ) == false )
                 continue; // 시뮬레이션에서 뺀 바디(잘려 나간 영역)는 움직이지 않는다
             if ( deltaTime > 0.0f && scene.getBodyType( body ) == PhysicsBodyType::Kinematic )
@@ -208,16 +208,16 @@ namespace sw
     void PhysicsRagdoll::driveToPoseWithMotors( IPhysicsScene3D& scene, const PhysicsAsset& asset, const PhysicsRagdoll& ragdoll, const PhysicsSkeletonView& skeleton,
                                                 const float4x4& worldFromModel, float32 maxTorque )
     {
-        const bool bAssetMismatch = asset._bodyList.size() != ragdoll._bodyList.size() || ragdoll._jointList.size() != ragdoll._bodyList.size();
+        const bool bAssetMismatch = asset._bodies.size() != ragdoll._bodies.size() || ragdoll._joints.size() != ragdoll._bodies.size();
         if ( bAssetMismatch )
         {
             SW_LOG_ERROR_ID( "PhysicsRagdoll.DriveToPoseWithMotorsAssetRagdollDisagree", "driveToPoseWithMotors: the asset and the ragdoll disagree on the body count" );
             return;
         }
-        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._bodyList.size(); ++bodyIndex )
+        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._bodies.size(); ++bodyIndex )
         {
             const optional<uint32>& parentBody = ragdoll._parentBodies[bodyIndex];
-            const bool              bDriven    = parentBody.has_value() && ragdoll._jointList[bodyIndex].isValid() && asset._bodyList[bodyIndex]._joint._type == PhysicsJointType::Cone;
+            const bool              bDriven    = parentBody.has_value() && ragdoll._joints[bodyIndex].isValid() && asset._bodies[bodyIndex]._joint._type == PhysicsJointType::Cone;
             if ( bDriven == false )
                 continue; // 루트 · Cone 이 아닌 관절은 모터가 없다(파일 머리말)
             const size_t boneIndex       = static_cast<size_t>( ragdoll._boneIndices[bodyIndex] );
@@ -227,7 +227,7 @@ namespace sw
             // 바디의 좌표계가 곧 뼈의 좌표계다(`create`) — 두 뼈의 월드 자세가 두 바디의 목표 자세다.
             const RigidTransform parentPose = RigidTransform::fromMatrix( skeleton._modelSpaceBones[parentBoneIndex] * worldFromModel );
             const RigidTransform childPose  = RigidTransform::fromMatrix( skeleton._modelSpaceBones[boneIndex] * worldFromModel );
-            scene.driveJointToRotation( ragdoll._jointList[bodyIndex], parentPose._rotation, childPose._rotation, maxTorque );
+            scene.driveJointToRotation( ragdoll._joints[bodyIndex], parentPose._rotation, childPose._rotation, maxTorque );
         }
     }
 
@@ -249,7 +249,7 @@ namespace sw
             const optional<uint32>& bodyIndex  = ragdoll._bodiesOfBone[boneIndex];
             float3                  position{};
             quaternion              rotation{};
-            if ( bodyIndex.has_value() && scene.getBodyTransform( ragdoll._bodyList[*bodyIndex], position, rotation ) )
+            if ( bodyIndex.has_value() && scene.getBodyTransform( ragdoll._bodies[*bodyIndex], position, rotation ) )
             {
                 float3     inputScale{};
                 quaternion inputRotation{};

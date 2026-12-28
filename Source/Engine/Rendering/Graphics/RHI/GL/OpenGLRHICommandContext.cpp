@@ -145,7 +145,7 @@ namespace sw
 
                 for ( uint32 targetIndex = 0; targetIndex < colorCount; ++targetIndex )
                 {
-                    const BlendTargetState& target = state._blendTargetArray[targetIndex];
+                    const BlendTargetState& target = state._blendTargets[targetIndex];
                     const uint32            mask   = static_cast<uint32>( target._colorWriteMask );
                     glColorMaski( targetIndex, ( mask & 1u ) != 0, ( mask & 2u ) != 0, ( mask & 4u ) != 0, ( mask & 8u ) != 0 );
                     if ( target._bEnableBlend == SW_FALSE )

@@ -99,7 +99,7 @@ namespace sw::editor
         /** @brief 이전 폴더로 돌아갈 수 있으면 true 입니다. */
         bool canNavigateBack() const { return _currentIndex > 0; }
         /** @brief 다음 폴더로 나아갈 수 있으면 true 입니다. */
-        bool canNavigateForward() const { return _currentIndex >= 0 && _currentIndex + 1 < static_cast<int32>( _entryList.size() ); }
+        bool canNavigateForward() const { return _currentIndex >= 0 && _currentIndex + 1 < static_cast<int32>( _entries.size() ); }
         /**
          * @brief 이전 항목으로 옮기고 그 항목을 반환합니다. 돌아갈 곳이 없으면 nullptr 이고 위치는 그대로입니다.
          * @warning 반환한 포인터는 다음 `record` 전까지만 유효합니다.
@@ -108,12 +108,12 @@ namespace sw::editor
         /** @brief 다음 항목으로 옮기고 그 항목을 반환합니다. 나아갈 곳이 없으면 nullptr 입니다. 유효 기간은 `stepBack` 과 같습니다. */
         const ContentBrowserHistoryEntry* stepForward();
         /** @brief 적어 둔 항목 수를 반환합니다. */
-        uint32 getEntryCount() const { return static_cast<uint32>( _entryList.size() ); }
+        uint32 getEntryCount() const { return static_cast<uint32>( _entries.size() ); }
         /** @brief 지금 위치를 반환합니다. 비어 있으면 -1 입니다. */
         int32 getCurrentIndex() const { return _currentIndex; }
 
     private:
-        vector<ContentBrowserHistoryEntry> _entryList;
+        vector<ContentBrowserHistoryEntry> _entries;
         int32                              _currentIndex;
     };
 } // namespace sw::editor

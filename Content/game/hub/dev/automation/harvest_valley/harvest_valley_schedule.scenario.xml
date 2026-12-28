@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/harvest_valley/harvest_valley_schedule.scenario.xml -unattended
 -->
 <Scenario name="game.harvest_valley.harvest_valley_schedule" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="harvestvalley"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<!-- 6 시 — 모두 집에서 잔다. 몸은 집 위치(pierre_house 22,0,2)에 서 있다. -->
 	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
 	<!-- 0 일은 맑음으로 고정한다 — 비는 판 상태 날씨(definitions/harvest_valley/farm.weather.xml)가 씨앗으로 고르고, 비 오는 날은 pierre 의 저녁이 집(rain_indoors)이다 -->

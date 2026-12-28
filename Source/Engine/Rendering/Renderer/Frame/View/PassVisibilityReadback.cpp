@@ -106,7 +106,7 @@ namespace sw
         stats._bValid             = SW_TRUE;
         // 컬링이 시점마다 센 빠진 수(gpu_cull.hlsl `countCulled` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림, meshlet_cull.hlsl — `_startIndexLocation` meshlet)
         vector<RenderViewCullStats> viewStatsList;
-        for ( const CullViewSlot& view : meta._viewList )
+        for ( const CullViewSlot& view : meta._views )
         {
             const uint32 argsBase = view._cullSlot * meta._argsPerSlot;
             if ( bytes.size() < ( static_cast<size_t>( argsBase ) + meta._argsPerSlot ) * Internal::kArgsSize )
@@ -186,7 +186,7 @@ namespace sw
         }
         meta._candidateInstances = candidates;
         meta._hiddenMask         = _hiddenMaskFrame == frameNumber ? _hiddenMask : 0u;
-        meta._viewList           = std::move( views );
+        meta._views              = std::move( views );
         meta._argsPerSlot        = layout._argsPerSlot;
         meta._statsArgumentIndex = gpuScene.getCullStatsArgumentIndex();
         // false 면 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 판정은 앞 값으로 둔다(기다리지 않는다).

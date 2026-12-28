@@ -54,7 +54,7 @@ namespace sw
                 int32          _reach{ 2 };
                 vector<int32>  _heads;    ///< 셀마다 마지막에 놓인 점(-1 이면 비었다)
                 vector<int32>  _nextList; ///< 점마다 같은 셀의 앞 점
-                vector<float2> _pointList;
+                vector<float2> _points;
 
                 /** @param pointCount 놓을 수 있는 점 수의 상한입니다. 점이 적으면 셀을 키워 빈 셀을 잡지 않는다. */
                 void initialize( const AABB2D& region, float32 minDistance, uint32 pointCount )
@@ -86,7 +86,7 @@ namespace sw
                     const int32   maxU    = MathUtil::min( centerU + _reach, _cellCountU - 1 );
                     const int32*  pHead   = _heads.data();
                     const int32*  pNext   = _nextList.data();
-                    const float2* pPoint  = _pointList.data();
+                    const float2* pPoint  = _points.data();
                     for ( int32 v = minV; v <= maxV; ++v )
                     {
                         for ( int32 u = minU; u <= maxU; ++u )
@@ -107,8 +107,8 @@ namespace sw
                 {
                     const size_t cell = static_cast<size_t>( cellV( position._y ) ) * static_cast<size_t>( _cellCountU ) + static_cast<size_t>( cellU( position._x ) );
                     _nextList.push_back( _heads[cell] );
-                    _heads[cell] = static_cast<int32>( _pointList.size() );
-                    _pointList.push_back( position );
+                    _heads[cell] = static_cast<int32>( _points.size() );
+                    _points.push_back( position );
                 }
             };
 

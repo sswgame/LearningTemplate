@@ -91,8 +91,8 @@ namespace sw
         bool hasSeen( uint32 nodeID ) const;
         void markSeen( uint32 nodeID );
 
-        void                                addChoice( const DialogueChoiceRecord& choice ) { _choiceList.push_back( choice ); }
-        const vector<DialogueChoiceRecord>& getChoices() const { return _choiceList; }
+        void                                addChoice( const DialogueChoiceRecord& choice ) { _choices.push_back( choice ); }
+        const vector<DialogueChoiceRecord>& getChoices() const { return _choices; }
 
         /** @brief 이 노드의 마지막 판정입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<DialogueCheckRecord> findCheck( uint32 nodeID ) const;
@@ -123,7 +123,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<uint32> _seenNodes{}; ///< 넘기기(Skip)는 여기 있는 줄만 건너뛴다
         PROPERTY( RuntimeState )
-        vector<DialogueChoiceRecord> _choiceList{};
+        vector<DialogueChoiceRecord> _choices{};
         PROPERTY( RuntimeState )
         vector<DialogueCheckRecord> _checks{};
         PROPERTY( RuntimeState )

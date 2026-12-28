@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.theme_park.theme_park_manage" fixedDelta="0.0166667" timeoutFrames="32000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:f947709c4342f28d37ed4bf6089d2700"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstScene" value="guid:f947709c4342f28d37ed4bf6089d2700"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="minigame.enter themepark ParkEntrance"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="ThemePark.RideCount" equals="2" timeoutFrames="60"/>

@@ -43,7 +43,7 @@ namespace sw::editor
     /** @brief 세션 하나가 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerSessionViewState
     {
-        vector<MultiplayerProcessRow> _processList{};
+        vector<MultiplayerProcessRow> _processes{};
         vector<string>                _presetNames{};
         EditorNetPlayParams           _playParams{};         ///< 다음 세션의 구성 사본 — 고친 값은 `setPlayParams` 로 돌려준다
         string                        _selectedPresetName{}; ///< 고른 프리셋. 비어 있으면 고른 것이 없다

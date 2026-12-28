@@ -105,8 +105,8 @@ namespace sw
             const bool       bLimited = value != pRules->getChosenValue( rule );
             LocalizedMessage label    = bLimited ? SW_LOCALIZED_MESSAGE( "ContentRules", "RuleLimited" ) : SW_LOCALIZED_MESSAGE( "ContentRules", "Rule" );
             label.addKey( "category", rule._category.c_str() ).addKey( "name", rule._name.empty() ? rule._id.c_str() : rule._name.c_str() );
-            if ( choice < rule._choiceList.size() )
-                label.addKey( "value", rule._choiceList[choice] );
+            if ( choice < rule._choices.size() )
+                label.addKey( "value", rule._choices[choice] );
             else
                 label.addInteger( "value", value );
             if ( bLimited )

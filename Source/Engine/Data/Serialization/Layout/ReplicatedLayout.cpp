@@ -21,7 +21,7 @@ namespace sw
 
         // 스키마는 이 타입이 선언한 칸만이다. 상속분까지 센 `Replicated` 칸이 더 많으면 기반의 칸이 빠진다 — 조용히 복제하지 않는 대신 거절한다.
         uint32 ownCount = 0;
-        for ( const PropertyInfo& prop : type._propertyList )
+        for ( const PropertyInfo& prop : type._properties )
         {
             if ( prop._metadata->hasFlag( PropertyMetadataFlag::kReplicated ) )
                 ++ownCount;
@@ -39,7 +39,7 @@ namespace sw
 
     bool ReplicatedLayout::hasRepNotify( const TypeInfo& type )
     {
-        return ContainerUtil::containsIf( type._propertyList, []( const PropertyInfo& prop )
+        return ContainerUtil::containsIf( type._properties, []( const PropertyInfo& prop )
         { return prop._metadata->hasFlag( PropertyMetadataFlag::kReplicated ) && prop._pRepNotify != nullptr; } );
     }
 

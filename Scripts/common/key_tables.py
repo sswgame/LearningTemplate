@@ -74,15 +74,15 @@ REPORT_KEY_SHAPE = re.compile(r"[a-z][A-Za-z0-9]*")
 
 def read_report_keys(project_root: Path | None = None) -> list[str]:
     path = (project_root or get_project_root()) / REPORT_KEYS_PATH
-    list_key = require_value(require_table(path), "_keys", list, path)
-    if not list_key:
+    key_list = require_value(require_table(path), "_keys", list, path)
+    if not key_list:
         raise ConfigError(path, "`_keys` 가 비었다")
-    for key in list_key:
+    for key in key_list:
         if not isinstance(key, str) or REPORT_KEY_SHAPE.fullmatch(key) is None:
             raise ConfigError(path, f"키 {key!r} 는 camelCase 글이어야 한다")
-    if len(set(list_key)) != len(list_key):
+    if len(set(key_list)) != len(key_list):
         raise ConfigError(path, "`_keys` 에 같은 키가 두 번 있다")
-    return list_key
+    return key_list
 
 
 #: 보고 키 — `ReportKey.startedAtUnixMs == "startedAtUnixMs"`. 글자를 스크립트마다 다시 적지 않는다.
@@ -118,10 +118,10 @@ def read_test_report(path: Path, category: str) -> dict:
 
 def flatten_scenario_report(document: dict) -> dict:
     """시나리오 단계 보고(항목 하나)를 `run` 칸과 그 항목 칸을 합친 한 사전으로 편다. 단계 하나를 다루는 읽는 쪽이 칸을 한 자리에서 읽는다."""
-    list_item = document[ReportKey.items]
-    if len(list_item) != 1:
-        raise StaleReportError(f"시나리오 보고의 항목이 {len(list_item)} 개다(하나여야 한다)")
-    return {**document[ReportKey.run], **list_item[0]}
+    item_list = document[ReportKey.items]
+    if len(item_list) != 1:
+        raise StaleReportError(f"시나리오 보고의 항목이 {len(item_list)} 개다(하나여야 한다)")
+    return {**document[ReportKey.run], **item_list[0]}
 
 
 #: 시나리오 보고의 `run` 칸(C++ `AutomationReportRun::write`). 나머지 칸은 항목에 있다.
@@ -129,9 +129,9 @@ SCENARIO_RUN_KEYS = (ReportKey.backend, ReportKey.game, ReportKey.startedAt, Rep
                      ReportKey.reproduce, ReportKey.hang)
 
 
-def make_test_report(category: str, run: dict, list_item: list[dict]) -> dict:
+def make_test_report(category: str, run: dict, item_list: list[dict]) -> dict:
     """공통 형식의 보고 사전(`TestReportWriter` 와 같은 모양). 테스트가 고정 보고를 지을 때 쓴다."""
-    return {ReportKey.schemaVersion: REPORT_SCHEMA_VERSION, ReportKey.type: category, ReportKey.run: run, ReportKey.items: list_item}
+    return {ReportKey.schemaVersion: REPORT_SCHEMA_VERSION, ReportKey.type: category, ReportKey.run: run, ReportKey.items: item_list}
 
 
 def make_scenario_report(flat: dict) -> dict:
@@ -169,53 +169,53 @@ def read_script_read_keys(project_root: Path | None = None) -> tuple[dict[str, l
     """(`_keys` 묶음 → 키 목록, `_members` 의 C++ 헤더(include 경로) → `MemberHeader`)."""
     path = (project_root or get_project_root()) / SCRIPT_KEYS_PATH
     table = require_table(path)
-    map_key = {group: _require_names(names, MEMBER_KEY_SHAPE, f"_keys.{group}", path) for group, names in require_value(table, "_keys", dict, path).items()}
-    map_header: dict[str, MemberHeader] = {}
-    set_type: set[str] = set()
+    key_map = {group: _require_names(names, MEMBER_KEY_SHAPE, f"_keys.{group}", path) for group, names in require_value(table, "_keys", dict, path).items()}
+    header_map: dict[str, MemberHeader] = {}
+    type_set: set[str] = set()
     for header, row in require_value(table, "_members", dict, path).items():
         if not isinstance(row, dict):
             raise ConfigError(path, f"`_members.{header}` 은 객체여야 한다")
         types = {type_name: _require_names(names, MEMBER_SHAPE, f"_members.{header}.{type_name}", path) for type_name, names in require_value(row, "types", dict, path).items()}
-        if not types or not set_type.isdisjoint(types):
+        if not types or not type_set.isdisjoint(types):
             raise ConfigError(path, f"`_members.{header}.types` 가 비었거나 다른 헤더와 형식 이름이 겹친다")
-        set_type.update(types)
-        map_header[header] = MemberHeader(require_value(row, "source", str, path), types)
-    if len({PurePosixPath(header).stem for header in map_header}) != len(map_header):
+        type_set.update(types)
+        header_map[header] = MemberHeader(require_value(row, "source", str, path), types)
+    if len({PurePosixPath(header).stem for header in header_map}) != len(header_map):
         raise ConfigError(path, "`_members` 의 헤더 줄기가 겹친다 — 생성 헤더 이름이 하나가 된다")
-    return map_key, map_header
+    return key_map, header_map
 
 
 def _make_namespace(names: list[str]) -> SimpleNamespace:
     return SimpleNamespace(**{name: name for name in names})
 
 
-_map_key, _map_header = read_script_read_keys()
+_key_map, _header_map = read_script_read_keys()
 #: `--write-state-layouts` 글(와 출시 스냅숏의 `states` · `records`)의 키.
-StateLayoutKey = _make_namespace(_map_key["StateLayoutKey"])
+StateLayoutKey = _make_namespace(_key_map["StateLayoutKey"])
 #: 파괴 해시 로그 줄 본문(C++ `DestructionNetSession::formatHashLine`)의 키.
-DestructionHashLineKey = _make_namespace(_map_key["DestructionHashLineKey"])
+DestructionHashLineKey = _make_namespace(_key_map["DestructionHashLineKey"])
 #: 서버가 받기 시작할 때 남기는 와이어 버전 로그 줄 본문(C++ `NetSessionSubsystem::logListening`)의 키. 값은 부하 봇의 `--game-wire-version` 에 그대로 준다.
-NetWireVersionLineKey = _make_namespace(_map_key["NetWireVersionLineKey"])
+NetWireVersionLineKey = _make_namespace(_key_map["NetWireVersionLineKey"])
 #: 페어드 애니메이션 세션 사건 로그 줄 본문(C++ `NetPairedAnimationMessage::formatEventLine`)의 키.
-PairedAnimationEventLineKey = _make_namespace(_map_key["PairedAnimationEventLineKey"])
+PairedAnimationEventLineKey = _make_namespace(_key_map["PairedAnimationEventLineKey"])
 #: 셰이더 컴파일 계획(C++ `ShaderBatchCooker::writeCompilePlan`)의 키.
-ShaderPlanKey = _make_namespace(_map_key["ShaderPlanKey"])
+ShaderPlanKey = _make_namespace(_key_map["ShaderPlanKey"])
 #: 크래시 묶음을 보낸 로그 줄 본문(C++ `TelemetryUploadSubsystem::uploadCrashReports`)의 키.
-CrashReportsSentKey = _make_namespace(_map_key["CrashReportsSentKey"])
+CrashReportsSentKey = _make_namespace(_key_map["CrashReportsSentKey"])
 #: 크래시 묶음 매니페스트(C++ `CrashReportSubsystem`)의 키. 스크립트가 써서 C++ 가 읽는다.
-CrashReportManifestKey = _make_namespace(_map_key["CrashReportManifestKey"])
+CrashReportManifestKey = _make_namespace(_key_map["CrashReportManifestKey"])
 #: 골든 메타(C++ `AutomationGoldenUtil::makeMetaText`)의 키.
-GoldenMetaKey = _make_namespace(_map_key["GoldenMetaKey"])
+GoldenMetaKey = _make_namespace(_key_map["GoldenMetaKey"])
 #: 개발 설정 `Config/Dev/DevConfig.json` 에서 C++ 도 읽는 섹션 이름.
-DevConfigSection = _make_namespace(_map_key["DevConfigSection"])
+DevConfigSection = _make_namespace(_key_map["DevConfigSection"])
 #: 생성물 표지 칸(에디터가 이 칸으로 읽기 전용을 정한다).
-GeneratedFileKey = _make_namespace(_map_key["GeneratedFileKey"])
+GeneratedFileKey = _make_namespace(_key_map["GeneratedFileKey"])
 #: 모듈 매니페스트에서 C++(에디터 모듈 창)도 읽고 쓰는 칸.
-ModuleManifestKey = _make_namespace(_map_key["ModuleManifestKey"])
+ModuleManifestKey = _make_namespace(_key_map["ModuleManifestKey"])
 #: 저작 XML 의 형식 판 칸(C++ `kSchemaVersionKey`).
-SchemaKey = _make_namespace(_map_key["SchemaKey"])
+SchemaKey = _make_namespace(_key_map["SchemaKey"])
 #: 리플렉션 형식의 멤버 이름 — `ScriptMember.<C++ 형식>.<멤버>`.
-ScriptMember = SimpleNamespace(**{type_name: _make_namespace(names) for row in _map_header.values() for type_name, names in row.types.items()})
+ScriptMember = SimpleNamespace(**{type_name: _make_namespace(names) for row in _header_map.values() for type_name, names in row.types.items()})
 
 
 # ------------------------------------------------------------------------------
@@ -230,7 +230,7 @@ EXIT_CODES_PATH = Path("Config") / "Build" / "ProcessExitCodes.json"
 def read_exit_codes(project_root: Path | None = None, path: Path | None = None) -> list[tuple[str, int, str]]:
     """(name, code, label) 줄 목록 — 표의 차례 그대로."""
     path = path or (project_root or get_project_root()) / EXIT_CODES_PATH
-    list_row = []
+    row_list = []
     for row in require_value(require_config(path), "exit_codes", list, path):
         try:
             name, code, label = row["name"], row["code"], row["label"]
@@ -238,8 +238,8 @@ def read_exit_codes(project_root: Path | None = None, path: Path | None = None) 
             raise ConfigError(path, f"exit_codes 줄의 칸이 없거나 꼴이 틀렸다({exception!r})") from exception
         if not isinstance(name, str) or not isinstance(label, str) or not isinstance(code, int) or isinstance(code, bool):
             raise ConfigError(path, f"exit_codes 줄 {row!r} 은 name · label 이 글, code 가 정수여야 한다")
-        list_row.append((name, code, label))
-    return list_row
+        row_list.append((name, code, label))
+    return row_list
 
 
 _ROWS = read_exit_codes()
@@ -294,39 +294,39 @@ class CookContractConfig:
     configure 단계의 헤더 생성이 그 자리에서 멈춘다.
     """
 
-    _map_cached: dict[Path, CookContractConfig] = {}
+    _cached_map: dict[Path, CookContractConfig] = {}
 
     def __init__(self, contract_data: dict) -> None:
-        self.list_backend: list[RHIBackendInfo] = [_make_backend(row) for row in contract_data["rhi_backends"]]
+        self.backend_list: list[RHIBackendInfo] = [_make_backend(row) for row in contract_data["rhi_backends"]]
         #: 빌드 타깃 → 그 타깃이 빼는 제외 묶음 이름(표 순서, 엔진 `AssetTypeDesc::_excludeGroup`).
-        self.map_excluded_type_by_target: dict[str, tuple[str, ...]] = {
+        self.excluded_type_by_target: dict[str, tuple[str, ...]] = {
             str(row["target"]): tuple(str(category) for category in row["types"]) for row in contract_data["target_excluded_asset_types"]
         }
         #: 플랫폼 → 만들 수 있는 백엔드(건너갈 순서).
-        self.map_backend_order_by_platform: dict[str, tuple[str, ...]] = {
+        self.backend_order_by_platform: dict[str, tuple[str, ...]] = {
             str(row["platform"]): tuple(str(name) for name in row["backends"]) for row in contract_data["platform_rhi_backends"]
         }
         #: 플랫폼 → 그 플랫폼의 기본 백엔드(`default` 필수 칸, backends 안의 이름). 칸이 없으면 KeyError 로 멈춘다.
-        self.map_default_backend_by_platform: dict[str, str] = {
+        self.default_backend_by_platform: dict[str, str] = {
             str(row["platform"]): str(row["default"]) for row in contract_data["platform_rhi_backends"]
         }
         #: 플랫폼 → 검증 체인(`-scenario-backends=all`)이 묶음마다 도는 백엔드 — 만들 수 있는 것의 부분집합. 새 백엔드는 골든을 갖춘 뒤 여기에 든다
         #: (데스크톱 WebGPU 는 만들 수 있지만 골든이 없어 아직 아니다 — 언리얼 자동화도 플랫폼 기본 RHI 로 돌고 다른 RHI 는 따로 지정한다).
-        self.map_scenario_backends_by_platform: dict[str, tuple[str, ...]] = {
+        self.scenario_backends_by_platform: dict[str, tuple[str, ...]] = {
             str(row["platform"]): tuple(str(name) for name in row["scenario_backends"]) for row in contract_data["platform_rhi_backends"]
         }
-        backend_names = {backend.name for backend in self.list_backend}
-        for platform, list_name in self.map_backend_order_by_platform.items():
-            if not list_name or any(name not in backend_names for name in list_name):
-                raise ValueError(f"platform_rhi_backends '{platform}': 비었거나 rhi_backends 에 없는 이름이 있습니다 {list_name}")
-            if self.map_default_backend_by_platform[platform] not in list_name:
-                raise ValueError(f"platform_rhi_backends '{platform}': default '{self.map_default_backend_by_platform[platform]}' 가 backends 에 없습니다 {list_name}")
-            list_scenario = self.map_scenario_backends_by_platform[platform]
-            if not list_scenario or any(name not in list_name for name in list_scenario):
-                raise ValueError(f"platform_rhi_backends '{platform}': scenario_backends 는 그 플랫폼 backends 의 비지 않은 부분집합이어야 합니다 {list_scenario}")
+        backend_names = {backend.name for backend in self.backend_list}
+        for platform, name_list in self.backend_order_by_platform.items():
+            if not name_list or any(name not in backend_names for name in name_list):
+                raise ValueError(f"platform_rhi_backends '{platform}': 비었거나 rhi_backends 에 없는 이름이 있습니다 {name_list}")
+            if self.default_backend_by_platform[platform] not in name_list:
+                raise ValueError(f"platform_rhi_backends '{platform}': default '{self.default_backend_by_platform[platform]}' 가 backends 에 없습니다 {name_list}")
+            scenario_list = self.scenario_backends_by_platform[platform]
+            if not scenario_list or any(name not in name_list for name in scenario_list):
+                raise ValueError(f"platform_rhi_backends '{platform}': scenario_backends 는 그 플랫폼 backends 의 비지 않은 부분집합이어야 합니다 {scenario_list}")
         default_name = str(contract_data["default_rhi_backend"])
         self.default_backend: RHIBackendInfo = next(
-            (backend for backend in self.list_backend if backend.name == default_name), None
+            (backend for backend in self.backend_list if backend.name == default_name), None
         )
         if self.default_backend is None:
             raise ValueError(f"default_rhi_backend '{default_name}' 는 rhi_backends 에 없습니다")
@@ -335,9 +335,9 @@ class CookContractConfig:
     @classmethod
     def load(cls, project_root: Path | None = None) -> CookContractConfig:
         root = (project_root or get_project_root()).resolve()
-        if root not in cls._map_cached:
-            cls._map_cached[root] = cls(require_config(root / COOK_CONTRACT_CONFIG_RELATIVE))
-        return cls._map_cached[root]
+        if root not in cls._cached_map:
+            cls._cached_map[root] = cls(require_config(root / COOK_CONTRACT_CONFIG_RELATIVE))
+        return cls._cached_map[root]
 
 
 def _make_backend(row: dict) -> RHIBackendInfo:
@@ -371,19 +371,19 @@ def _make_backend(row: dict) -> RHIBackendInfo:
 
 def _validate(contract_data: CookContractConfig) -> None:
     """표 전체 규칙 — 이름 · 폴더 · 명령줄 이름이 백엔드끼리 겹치지 않고, 타깃 제외가 아는 종류만 가리킨다. 쿡 접미사는 엔진의 에셋 종류 표(`AssetTypeRegistry`)가 가진다."""
-    map_owner_by_name: dict[str, str] = {}
-    for backend in contract_data.list_backend:
+    owner_by_name: dict[str, str] = {}
+    for backend in contract_data.backend_list:
         for name in {backend.name.lower(), backend.shader_folder, backend.command_line_name, backend.module_name, backend.source_folder,
                      backend.graphics_libs, backend.shipping_define}:
-            owner = map_owner_by_name.setdefault(name, backend.name)
+            owner = owner_by_name.setdefault(name, backend.name)
             if owner != backend.name:
                 raise ValueError(f"rhi_backends: '{name}' 를 '{owner}' 와 '{backend.name}' 가 같이 씁니다")
 
-    for target, list_type in contract_data.map_excluded_type_by_target.items():
+    for target, type_list in contract_data.excluded_type_by_target.items():
         if target not in LIST_BUILD_TARGET:
             raise ValueError(f"target_excluded_asset_types: 모르는 빌드 타깃 '{target}' ({' · '.join(LIST_BUILD_TARGET)})")
         if target == "Game":
             raise ValueError("target_excluded_asset_types: Game 타깃은 클라이언트 · 서버를 다 담으므로 아무것도 빼지 않습니다")
-        for type_name in list_type:
+        for type_name in type_list:
             if not _IDENTIFIER_PATTERN.match(type_name):
                 raise ValueError(f"target_excluded_asset_types '{target}': '{type_name}' 는 C++ 식별자가 아닙니다")

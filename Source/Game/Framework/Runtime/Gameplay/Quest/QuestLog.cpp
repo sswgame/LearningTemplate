@@ -136,7 +136,7 @@ namespace sw
         }
         // 실패 뒤의 재도전이면 체크포인트 단계부터, 아니면 첫 단계부터
         const bool          bResume    = pProgress->_status == QuestStatus::Failed && pProgress->_checkpointStageID.empty() == false;
-        const hashed_string firstStage = bResume ? pProgress->_checkpointStageID : pQuest->_stageList.front()._id;
+        const hashed_string firstStage = bResume ? pProgress->_checkpointStageID : pQuest->_stages.front()._id;
         if ( bResume == false )
             pProgress->_checkpointStageID = hashed_string{};
         pProgress->_status = QuestStatus::Active;

@@ -199,7 +199,7 @@ namespace sw::test
             : _transport{ network.createTransport() }
             , _endpoint{}
             , _requestClient{}
-            , _clientList{}
+            , _clients{}
             , _handles{}
             , _loginClientServices{}
         {
@@ -212,7 +212,7 @@ namespace sw::test
 
         ~OnlineTestClients() override
         {
-            for ( unique_ptr<OnlineServiceClient>& client : _clientList )
+            for ( unique_ptr<OnlineServiceClient>& client : _clients )
             {
                 client->shutdown();
             }
@@ -227,14 +227,14 @@ namespace sw::test
         /** @brief 연결을 열고 @p services 를 등록합니다(테스트 로그인 서비스는 언제나 함께). 연결 번호입니다 — 열리면 Hello 를 한다. */
         int32 connect( uint16 port, std::initializer_list<OnlineClientService*> services )
         {
-            unique_ptr<OnlineServiceClient>& client = _clientList.emplace_back( make_unique<OnlineServiceClient>() );
+            unique_ptr<OnlineServiceClient>& client = _clients.emplace_back( make_unique<OnlineServiceClient>() );
             SW_EXPECT_TRUE( client->registerClientService( _loginClientServices.emplace_back( make_unique<TestLoginClientService>() ).get() ) ); // 키트 하나는 클라이언트 하나에만 오른다
             for ( OnlineClientService* pService : services )
             {
                 SW_EXPECT_TRUE( client->registerClientService( pService ) );
             }
             _handles.push_back( _endpoint.connect( NetAddress::makeLoopback( port ) ) );
-            return static_cast<int32>( _clientList.size() ) - 1;
+            return static_cast<int32>( _clients.size() ) - 1;
         }
 
         /** @brief 테스트 로그인을 보냅니다(응답은 기다리지 않는다 — 다음 `OnlineTestUtil::updateAll` 뒤면 붙어 있다). */
@@ -248,14 +248,14 @@ namespace sw::test
         /** @brief 연결을 끊습니다(서버는 계정이 떠났다고 본다). */
         void drop( int32 clientIndex ) { _endpoint.close( _handles[static_cast<size_t>( clientIndex )], StreamCloseMode::Abort ); }
 
-        OnlineServiceClient& getClient( int32 clientIndex ) { return *_clientList[static_cast<size_t>( clientIndex )]; }
+        OnlineServiceClient& getClient( int32 clientIndex ) { return *_clients[static_cast<size_t>( clientIndex )]; }
 
         void update( MonotonicMilliseconds now )
         {
             (void)_transport->pollIO( 0 );
             (void)_endpoint.poll( *this );
             _requestClient.update();
-            for ( unique_ptr<OnlineServiceClient>& client : _clientList )
+            for ( unique_ptr<OnlineServiceClient>& client : _clients )
             {
                 client->update( now );
             }
@@ -298,9 +298,9 @@ namespace sw::test
         unique_ptr<IStreamTransport>               _transport;
         StreamMessageEndpoint                      _endpoint;
         NetRequestClient                           _requestClient;
-        vector<unique_ptr<OnlineServiceClient>>    _clientList;
+        vector<unique_ptr<OnlineServiceClient>>    _clients;
         vector<StreamConnectionHandle>             _handles;
-        vector<unique_ptr<TestLoginClientService>> _loginClientServices; ///< 클라이언트마다 하나. `_clientList` 뒤에 선언해 먼저 파괴된다(키트 소멸자가 제 클라이언트에서 내린다)
+        vector<unique_ptr<TestLoginClientService>> _loginClientServices; ///< 클라이언트마다 하나. `_clients` 뒤에 선언해 먼저 파괴된다(키트 소멸자가 제 클라이언트에서 내린다)
     };
 
     /**

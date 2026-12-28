@@ -5,9 +5,9 @@
 <ZoneProfile _base="guid:b2d4604d7e9afca863b73f6fce982c47">
 	<_modules>
 		<ZoneBehaviorDef _name="cough">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="key" _value="CoughingGas" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

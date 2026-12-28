@@ -71,13 +71,13 @@ namespace sw
             {
                 MSDFEdgeType _type{ MSDFEdgeType::Linear };
                 uint8        _channels{ MSDFChannel::kWhite };
-                Vec          _pointArray[4]{};
+                Vec          _points[4]{};
                 Vec          _boundsMin{};
                 Vec          _boundsMax{};
 
                 Vec getLastPoint() const
                 {
-                    return _pointArray[MSDFEdge::getPointCount( _type ) - 1];
+                    return _points[MSDFEdge::getPointCount( _type ) - 1];
                 }
 
                 Vec evaluate( float64 t ) const
@@ -86,12 +86,12 @@ namespace sw
                     switch ( _type )
                     {
                         case MSDFEdgeType::Linear:
-                            return lerp( _pointArray[0], _pointArray[1], t );
+                            return lerp( _points[0], _points[1], t );
                         case MSDFEdgeType::Quadratic:
-                            return add( add( scale( _pointArray[0], mt * mt ), scale( _pointArray[1], 2.0 * mt * t ) ), scale( _pointArray[2], t * t ) );
+                            return add( add( scale( _points[0], mt * mt ), scale( _points[1], 2.0 * mt * t ) ), scale( _points[2], t * t ) );
                         case MSDFEdgeType::Cubic:
-                            return add( add( scale( _pointArray[0], mt * mt * mt ), scale( _pointArray[1], kCubicMiddleWeight * mt * mt * t ) ),
-                                        add( scale( _pointArray[2], kCubicMiddleWeight * mt * t * t ), scale( _pointArray[3], t * t * t ) ) );
+                            return add( add( scale( _points[0], mt * mt * mt ), scale( _points[1], kCubicMiddleWeight * mt * mt * t ) ),
+                                        add( scale( _points[2], kCubicMiddleWeight * mt * t * t ), scale( _points[3], t * t * t ) ) );
                     }
                     return Vec{};
                 }
@@ -102,12 +102,12 @@ namespace sw
                     switch ( _type )
                     {
                         case MSDFEdgeType::Linear:
-                            return sub( _pointArray[1], _pointArray[0] );
+                            return sub( _points[1], _points[0] );
                         case MSDFEdgeType::Quadratic:
-                            return scale( add( scale( sub( _pointArray[1], _pointArray[0] ), mt ), scale( sub( _pointArray[2], _pointArray[1] ), t ) ), 2.0 );
+                            return scale( add( scale( sub( _points[1], _points[0] ), mt ), scale( sub( _points[2], _points[1] ), t ) ), 2.0 );
                         case MSDFEdgeType::Cubic:
-                            return scale( add( add( scale( sub( _pointArray[1], _pointArray[0] ), mt * mt ), scale( sub( _pointArray[2], _pointArray[1] ), 2.0 * mt * t ) ),
-                                               scale( sub( _pointArray[3], _pointArray[2] ), t * t ) ),
+                            return scale( add( add( scale( sub( _points[1], _points[0] ), mt * mt ), scale( sub( _points[2], _points[1] ), 2.0 * mt * t ) ),
+                                               scale( sub( _points[3], _points[2] ), t * t ) ),
                                           kCubicDerivativeScale );
                     }
                     return Vec{};
@@ -123,12 +123,12 @@ namespace sw
                         }
                         case MSDFEdgeType::Quadratic:
                         {
-                            return scale( add( sub( _pointArray[2], scale( _pointArray[1], 2.0 ) ), _pointArray[0] ), 2.0 );
+                            return scale( add( sub( _points[2], scale( _points[1], 2.0 ) ), _points[0] ), 2.0 );
                         }
                         case MSDFEdgeType::Cubic:
                         {
-                            const Vec first  = add( sub( _pointArray[2], scale( _pointArray[1], 2.0 ) ), _pointArray[0] );
-                            const Vec second = add( sub( _pointArray[3], scale( _pointArray[2], 2.0 ) ), _pointArray[1] );
+                            const Vec first  = add( sub( _points[2], scale( _points[1], 2.0 ) ), _points[0] );
+                            const Vec second = add( sub( _points[3], scale( _points[2], 2.0 ) ), _points[1] );
                             return scale( add( scale( first, 1.0 - t ), scale( second, t ) ), kCubicSecondDerivativeScale );
                         }
                     }
@@ -141,7 +141,7 @@ namespace sw
                     const uint32 last = MSDFEdge::getPointCount( _type ) - 1;
                     for ( uint32 step = 1; step <= last; ++step )
                     {
-                        const Vec direction = bAtEnd ? sub( _pointArray[last], _pointArray[last - step] ) : sub( _pointArray[step], _pointArray[0] );
+                        const Vec direction = bAtEnd ? sub( _points[last], _points[last - step] ) : sub( _points[step], _points[0] );
                         if ( dot( direction, direction ) > 0.0 )
                             return direction;
                     }
@@ -193,12 +193,12 @@ namespace sw
                     EdgeHit hit{};
                     if ( _type == MSDFEdgeType::Linear )
                     {
-                        const Vec     edge     = sub( _pointArray[1], _pointArray[0] );
-                        const Vec     toward   = sub( point, _pointArray[0] );
+                        const Vec     edge     = sub( _points[1], _points[0] );
+                        const Vec     toward   = sub( point, _points[0] );
                         const float64 length2  = dot( edge, edge );
                         const float64 t        = length2 > 0.0 ? dot( toward, edge ) / length2 : 0.0;
                         const float64 clamped  = MathUtil::clamp( t, 0.0, 1.0 );
-                        const Vec     offset   = sub( point, lerp( _pointArray[0], _pointArray[1], clamped ) );
+                        const Vec     offset   = sub( point, lerp( _points[0], _points[1], clamped ) );
                         const float64 distance = length( offset );
                         hit._distance          = cross( edge, offset ) >= 0.0 ? distance : -distance;
                         hit._orthogonality     = ( 0.0 < t && t < 1.0 ) ? 0.0 : MathUtil::abs( dot( normalize( edge ), normalize( offset ) ) );
@@ -225,7 +225,7 @@ namespace sw
                     if ( hit._param <= kParamEpsilon )
                     {
                         const Vec     direction = normalize( computeEndDirection( false ) );
-                        const Vec     toward    = sub( point, _pointArray[0] );
+                        const Vec     toward    = sub( point, _points[0] );
                         const float64 along     = dot( toward, direction );
                         if ( along < 0.0 )
                         {
@@ -263,16 +263,16 @@ namespace sw
                 curve._type             = edge._type;
                 curve._channels         = edge._channels;
                 const uint32 pointCount = MSDFEdge::getPointCount( edge._type );
-                curve._boundsMin        = makeVector( edge._pointArray[0] );
+                curve._boundsMin        = makeVector( edge._points[0] );
                 curve._boundsMax        = curve._boundsMin;
                 for ( uint32 index = 0; index < pointCount; ++index )
                 {
-                    const Vec point          = makeVector( edge._pointArray[index] );
-                    curve._pointArray[index] = point;
-                    curve._boundsMin._x      = MathUtil::min( curve._boundsMin._x, point._x );
-                    curve._boundsMin._y      = MathUtil::min( curve._boundsMin._y, point._y );
-                    curve._boundsMax._x      = MathUtil::max( curve._boundsMax._x, point._x );
-                    curve._boundsMax._y      = MathUtil::max( curve._boundsMax._y, point._y );
+                    const Vec point      = makeVector( edge._points[index] );
+                    curve._points[index] = point;
+                    curve._boundsMin._x  = MathUtil::min( curve._boundsMin._x, point._x );
+                    curve._boundsMin._y  = MathUtil::min( curve._boundsMin._y, point._y );
+                    curve._boundsMax._x  = MathUtil::max( curve._boundsMax._x, point._x );
+                    curve._boundsMax._y  = MathUtil::max( curve._boundsMax._y, point._y );
                 }
                 return curve;
             }
@@ -316,29 +316,29 @@ namespace sw
                 Vec points[4]{};
                 for ( uint32 index = 0; index < MSDFEdge::getPointCount( edge._type ); ++index )
                 {
-                    points[index] = makeVector( edge._pointArray[index] );
+                    points[index] = makeVector( edge._points[index] );
                 }
                 switch ( edge._type )
                 {
                     case MSDFEdgeType::Linear:
                     {
-                        part._pointArray[0] = toFloat2( lerp( points[0], points[1], t0 ) );
-                        part._pointArray[1] = toFloat2( lerp( points[0], points[1], t1 ) );
+                        part._points[0] = toFloat2( lerp( points[0], points[1], t0 ) );
+                        part._points[1] = toFloat2( lerp( points[0], points[1], t1 ) );
                         break;
                     }
                     case MSDFEdgeType::Quadratic:
                     {
-                        part._pointArray[0] = toFloat2( blossom2( points, t0, t0 ) );
-                        part._pointArray[1] = toFloat2( blossom2( points, t0, t1 ) );
-                        part._pointArray[2] = toFloat2( blossom2( points, t1, t1 ) );
+                        part._points[0] = toFloat2( blossom2( points, t0, t0 ) );
+                        part._points[1] = toFloat2( blossom2( points, t0, t1 ) );
+                        part._points[2] = toFloat2( blossom2( points, t1, t1 ) );
                         break;
                     }
                     case MSDFEdgeType::Cubic:
                     {
-                        part._pointArray[0] = toFloat2( blossom3( points, t0, t0, t0 ) );
-                        part._pointArray[1] = toFloat2( blossom3( points, t0, t0, t1 ) );
-                        part._pointArray[2] = toFloat2( blossom3( points, t0, t1, t1 ) );
-                        part._pointArray[3] = toFloat2( blossom3( points, t1, t1, t1 ) );
+                        part._points[0] = toFloat2( blossom3( points, t0, t0, t0 ) );
+                        part._points[1] = toFloat2( blossom3( points, t0, t0, t1 ) );
+                        part._points[2] = toFloat2( blossom3( points, t0, t1, t1 ) );
+                        part._points[3] = toFloat2( blossom3( points, t1, t1, t1 ) );
                         break;
                     }
                 }
@@ -486,7 +486,7 @@ namespace sw
                 return false;
             }
 
-            static void correctArtifacts( vector<float32>& inoutFieldList, uint32 width, uint32 height )
+            static void correctArtifacts( vector<float32>& inoutFields, uint32 width, uint32 height )
             {
                 static constexpr int32 kNeighbors[4][2] = {
                     { 1, 0},
@@ -512,7 +512,7 @@ namespace sw
                                 if ( bColumnOut || bRowOut )
                                     continue;
                                 const size_t other = static_cast<size_t>( nextRow ) * width + static_cast<uint32>( nextColumn );
-                                if ( hasInterpolationArtifact( &inoutFieldList[index * 4], &inoutFieldList[other * 4] ) )
+                                if ( hasInterpolationArtifact( &inoutFields[index * 4], &inoutFields[other * 4] ) )
                                 {
                                     markedList[index] = 1;
                                     markedList[other] = 1;
@@ -528,7 +528,7 @@ namespace sw
                     {
                         if ( markedList[index] == 0 )
                             continue;
-                        float32*      pTexel = &inoutFieldList[index * 4];
+                        float32*      pTexel = &inoutFields[index * 4];
                         const float32 median = getMedian( pTexel[0], pTexel[1], pTexel[2] );
                         pTexel[0] = pTexel[1] = pTexel[2] = median;
                         markedList[index]                 = 0;

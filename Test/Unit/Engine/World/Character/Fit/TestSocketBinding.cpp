@@ -379,7 +379,7 @@ SW_TEST_CASE( SocketBindingTest, UnitPoseRebuildsBonesOfAnotherRig )
     (void)bones.addBone( hashed_string( "tail" ), 0, float4x4::Identity );
     (void)CharacterPoseUtil::copyUnitPose( *pMesh, bones );
     SW_REQUIRE_EQUAL( 2u, bones.getBoneCount() );
-    SW_EXPECT_TRUE( bones._nameList[1] == hashed_string( "arm" ) );
+    SW_EXPECT_TRUE( bones._names[1] == hashed_string( "arm" ) );
 }
 
 /** @brief [SocketBindingTest] 붙임 자리(`SocketAnchorComponent`)는 같은 오브젝트 유닛의 뼈를 따라가고 뼈의 배율은 물려주지 않는다 — 뼈가 내려가면 붙인 자식(안장)도 그만큼 내려간다 */

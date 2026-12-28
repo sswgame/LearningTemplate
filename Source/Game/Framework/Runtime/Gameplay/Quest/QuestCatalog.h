@@ -157,7 +157,7 @@ namespace sw
         string _name{}; ///< 적지 않으면 id
         PROPERTY( Name = "requires" )
         vector<hashed_string> _requiredQuests{}; ///< 끝낸(완료한) 퀘스트
-        vector<QuestStep>     _stageList{};
+        vector<QuestStep>     _stages{};
         PROPERTY( Name = "requiresFailed" )
         vector<hashed_string> _requiredFailedQuests{}; ///< 실패한 적 있는 퀘스트 — 실패 분기 퀘스트가 적는다
         QuestReward           _failure{};              ///< `<Failure>` — 실패하면 부르는 동작(세계 상태 · 평판 · NPC). 재도전해도 되돌리지 않는다

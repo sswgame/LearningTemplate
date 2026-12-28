@@ -122,27 +122,27 @@ namespace sw
         [[nodiscard]] constexpr T& operator[]( E key ) noexcept
         {
             SW_CHECK_INDEX( key, kSize ); // `Count` 같은 끝 표식 · 정수에서 바꾼 값이 칸을 넘는다
-            return _valueArray[static_cast<size_t>( key )];
+            return _values[static_cast<size_t>( key )];
         }
         [[nodiscard]] constexpr const T& operator[]( E key ) const noexcept
         {
             SW_CHECK_INDEX( key, kSize );
-            return _valueArray[static_cast<size_t>( key )];
+            return _values[static_cast<size_t>( key )];
         }
 
         [[nodiscard]] static constexpr size_t size() noexcept { return kSize; }
-        [[nodiscard]] constexpr T*            data() noexcept { return _valueArray; }
-        [[nodiscard]] constexpr const T*      data() const noexcept { return _valueArray; }
+        [[nodiscard]] constexpr T*            data() noexcept { return _values; }
+        [[nodiscard]] constexpr const T*      data() const noexcept { return _values; }
 
-        [[nodiscard]] constexpr iterator       begin() noexcept { return _valueArray; }
-        [[nodiscard]] constexpr iterator       end() noexcept { return _valueArray + kSize; }
-        [[nodiscard]] constexpr const_iterator begin() const noexcept { return _valueArray; }
-        [[nodiscard]] constexpr const_iterator end() const noexcept { return _valueArray + kSize; }
+        [[nodiscard]] constexpr iterator       begin() noexcept { return _values; }
+        [[nodiscard]] constexpr iterator       end() noexcept { return _values + kSize; }
+        [[nodiscard]] constexpr const_iterator begin() const noexcept { return _values; }
+        [[nodiscard]] constexpr const_iterator end() const noexcept { return _values + kSize; }
 
         /** @brief 모든 원소를 @p value 로 덮습니다. */
         constexpr void fill( const T& value )
         {
-            for ( T& element : _valueArray )
+            for ( T& element : _values )
             {
                 element = value;
             }
@@ -153,7 +153,7 @@ namespace sw
         {
             for ( size_t index = 0; index < kSize; ++index )
             {
-                if ( ( _valueArray[index] == other._valueArray[index] ) == false )
+                if ( ( _values[index] == other._values[index] ) == false )
                     return false;
             }
             return true;
@@ -168,7 +168,7 @@ namespace sw
 
         template <size_t... Index>
         constexpr EnumArray( CopyTag, const EnumTableRow<E, T>* pRow, std::index_sequence<Index...> )
-            : _valueArray{ pRow[Index]._value... }
+            : _values{ pRow[Index]._value... }
         {
         }
 
@@ -179,7 +179,7 @@ namespace sw
         }
 
     private:
-        T _valueArray[kSize]{};
+        T _values[kSize]{};
     };
 
     /** @brief 열거자를 칸으로 든 표를 거꾸로 찾고 줄 순서를 봅니다. */

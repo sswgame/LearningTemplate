@@ -58,7 +58,7 @@ namespace sw
          */
         static constexpr uint32 kMaxFaceCount = 12;
 
-        FontFaceID _faceArray[kMaxFaceCount]{};       ///< 앞이 먼저입니다. 쓰지 않는 슬롯은 kInvalidFontFaceID 입니다.
+        FontFaceID _faces[kMaxFaceCount]{};           ///< 앞이 먼저입니다. 쓰지 않는 슬롯은 kInvalidFontFaceID 입니다.
         uint8      _fauxBoldArray[kMaxFaceCount]{};   ///< 그 면의 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
         uint8      _fauxItalicArray[kMaxFaceCount]{}; ///< 그 면의 가족에 기운 면이 없어 기울여 그립니다.
         uint8      _faceCount{ 0 };                   ///< 쓰는 슬롯 수입니다.
@@ -80,7 +80,7 @@ namespace sw
         {
             for ( uint32 index = 0; index < _faceCount; ++index )
             {
-                if ( _faceArray[index] == face )
+                if ( _faces[index] == face )
                     return flags[index];
             }
             return SW_FALSE;

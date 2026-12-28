@@ -64,10 +64,10 @@ namespace sw
         AssetIndexLayer makePackIndexLayer( const string& source, const AssetPackIndex& index, string_view domain )
         {
             AssetIndexLayer layer{ source, {}, index._redirects };
-            layer._entryList.reserve( index._entryList.size() );
-            for ( const AssetPackIndexEntry& entry : index._entryList )
+            layer._entries.reserve( index._entries.size() );
+            for ( const AssetPackIndexEntry& entry : index._entries )
             {
-                layer._entryList.push_back( AssetIndexEntry{ entry._guid, domain.empty() ? string{ entry._path } : AssetPaths::makeAssetID( domain, entry._path ) } );
+                layer._entries.push_back( AssetIndexEntry{ entry._guid, domain.empty() ? string{ entry._path } : AssetPaths::makeAssetID( domain, entry._path ) } );
             }
             return layer;
         }

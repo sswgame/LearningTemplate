@@ -237,7 +237,7 @@ namespace sw
             struct ChildStageReports
             {
                 vector<string>                          _paths;
-                vector<expected<AutomationStageReport>> _reportList;
+                vector<expected<AutomationStageReport>> _reports;
             };
 
             /** @brief 자식마다 단계 보고를 한 번 읽습니다(@p scenarios 는 자식 순서). 판정 모으기와 기록 대조가 같은 읽기를 쓴다. */
@@ -253,7 +253,7 @@ namespace sw
                     reports._paths             = AutomationScenarioChain::splitList( scenarios[childIndex] );
                     for ( size_t stage = 0; stage < reports._paths.size(); ++stage )
                     {
-                        reports._reportList.push_back( AutomationStageReport::load( AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, reports._paths.size() ) ) );
+                        reports._reports.push_back( AutomationStageReport::load( AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, reports._paths.size() ) ) );
                     }
                 }
                 return childReportsList;
@@ -287,7 +287,7 @@ namespace sw
                     for ( size_t stage = 0; stage < paths.size(); ++stage )
                     {
                         ++summary._stageCount;
-                        const expected<AutomationStageReport>& runResult = childReportList[childIndex]._reportList[stage];
+                        const expected<AutomationStageReport>& runResult = childReportList[childIndex]._reports[stage];
                         if ( runResult.has_value() == false )
                         {
                             ++summary._notRunCount;
@@ -330,7 +330,7 @@ namespace sw
                     const vector<string>& paths = childReportList[childIndex]._paths;
                     for ( size_t stage = 0; stage < paths.size(); ++stage )
                     {
-                        const expected<AutomationStageReport>& stageReport = childReportList[childIndex]._reportList[stage];
+                        const expected<AutomationStageReport>& stageReport = childReportList[childIndex]._reports[stage];
                         if ( stageReport.has_value() == false )
                         {
                             if ( child._exitCode == 0 )
@@ -540,7 +540,7 @@ namespace sw
     vector<string> AutomationPerBackend::assignScenarios( const AutomationPerBackendParams& params, const AutomationScenarioTable& table )
     {
         using Internal = AutomationPerBackendInternal;
-        vector<string> scenarioLists( params._backendList.size() );
+        vector<string> scenarioLists( params._backends.size() );
         size_t         nextBackend = static_cast<size_t>( MathUtil::max<int32>( 0, params._splitOffset ) );
         // 판정이 백엔드에 달린 시나리오를 가려 모두에게 주는 나누기 — Independent 와 그 두 몫. 두 몫은 같은 판정 · 같은 돌림 차례를 쓰므로 합치면 Independent 의 배정이다.
         const bool bChecksBackendEvaluation = params._split == AutomationBackendSplit::Independent || params._split == AutomationBackendSplit::EveryBackendPart ||
@@ -703,7 +703,7 @@ namespace sw
         // 나눌 때 배정의 시작점 — 주지 않았으면 UTC 날짜(일)로 정해 날마다 한 칸씩 돌린다. 백엔드와 무관하다고 본 시나리오도 나흘이면 모든 백엔드를 거친다.
         AutomationPerBackendParams assignParams = params;
         if ( params._split != AutomationBackendSplit::None && assignParams._splitOffset < 0 )
-            assignParams._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, params._backendList.size() ) ) );
+            assignParams._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, params._backends.size() ) ) );
         if ( params._split != AutomationBackendSplit::None )
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendSplitOffset", "[Scenario] per-backend: split offset %# (rerun the same assignment with -scenario-backend-split-offset=%#)", assignParams._splitOffset, assignParams._splitOffset );
         const AutomationScenarioTable scenarioTable = loadScenarios( params._scenarioPath, params._loadRequest );
@@ -719,7 +719,7 @@ namespace sw
         }
         const vector<string>                scenarios = assignScenarios( assignParams, scenarioTable );
         vector<unique_ptr<Internal::Child>> children;
-        for ( const string& backend : params._backendList )
+        for ( const string& backend : params._backends )
         {
             unique_ptr<Internal::Child> pChild = make_unique<Internal::Child>();
             pChild->_backend                   = backend;
@@ -796,7 +796,7 @@ namespace sw
             child._bLaunched        = child._process.launch( child._command, child._params );
             if ( child._bLaunched == false )
             {
-                // 명령줄 전체는 적지 않는다 — 넘겨받은 인자에 비밀(`-gv_…` 비밀 변수 · 토큰)이 들 수 있다. 실행 파일과 백엔드면 무엇을 띄우지 못했는지 안다.
+                // 명령줄 전체는 적지 않는다 — 넘겨받은 인자에 비밀(`-g_…` 비밀 변수 · 토큰)이 들 수 있다. 실행 파일과 백엔드면 무엇을 띄우지 못했는지 안다.
                 SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot2", "[Scenario] per-backend: could not launch %# for %#", params._executablePath.str(), child._backend.c_str() );
                 child._exitCode = AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed ); // 띄우지 못한 자식은 결과가 실패다(숫자 -1 로 남겨 뒤에서 다시 바꾸지 않는다)
                 return;

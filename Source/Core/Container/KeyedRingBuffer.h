@@ -120,7 +120,7 @@ namespace sw
         static constexpr uint32 kEmpty = constant::invalid_index::kUint32;
 
         KeyedRingBuffer()
-            : _entryList{}
+            : _entries{}
             , _keys{}
             , _count{ 0 }
             , _newest{ 0 }
@@ -135,7 +135,7 @@ namespace sw
             }
             if constexpr ( kIsFixed )
             {
-                _entryList.resize( TCapacity );
+                _entries.resize( TCapacity );
                 _keys.assign( TCapacity, kEmpty );
             }
         }
@@ -145,7 +145,7 @@ namespace sw
         {
             static_assert( kIsFixed == false, "a fixed-capacity KeyedRingBuffer is sized by its type" );
             const size_t size = static_cast<size_t>( capacity > 0 ? capacity : 1 );
-            _entryList.assign( size, T{} );
+            _entries.assign( size, T{} );
             _keys.assign( size, kEmpty );
             _count      = 0;
             _newest     = 0;
@@ -175,7 +175,7 @@ namespace sw
                 _newest     = key;
                 _bHasNewest = SW_TRUE;
             }
-            return _entryList[index];
+            return _entries[index];
         }
 
         /** @brief (감기는 키) 넣고 그 칸을 원소가 밝힌 방법으로 되돌려 돌려줍니다. 지금 가장 새 것보다 크기 이상 낡았으면 nullptr 입니다. */
@@ -200,10 +200,10 @@ namespace sw
             }
             const size_t index = claimSlot( key );
             if constexpr ( internal::KeyedRingElementUtil::getSlotReset<T>() == RingSlotReset::ReuseBuffer )
-                _entryList[index].resetForReuse();
+                _entries[index].resetForReuse();
             else
-                _entryList[index] = T{};
-            return &_entryList[index];
+                _entries[index] = T{};
+            return &_entries[index];
         }
 
         /**
@@ -232,7 +232,7 @@ namespace sw
             if ( static_cast<uint32>( key ) == kEmpty || _keys.empty() )
                 return nullptr;
             const size_t index = computeIndex( key );
-            return _keys[index] == static_cast<uint32>( key ) ? &_entryList[index] : nullptr;
+            return _keys[index] == static_cast<uint32>( key ) ? &_entries[index] : nullptr;
         }
         const T* find( Key key ) const { return const_cast<KeyedRingBuffer*>( this )->find( key ); }
         bool     contains( Key key ) const { return find( key ) != nullptr; }
@@ -280,7 +280,7 @@ namespace sw
         }
 
     private:
-        vector<T>      _entryList;
+        vector<T>      _entries;
         vector<uint32> _keys; ///< 칸마다 들어 있는 키(`kEmpty` 는 빈 칸)
         int32          _count;
         Key            _newest;

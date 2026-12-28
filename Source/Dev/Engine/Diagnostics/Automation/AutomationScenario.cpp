@@ -128,7 +128,7 @@ namespace sw
             }
 
             /**
-             * @brief `<Launch variable="gv_…" value="…"/>` 하나를 읽어 @p inoutList 에 더합니다.
+             * @brief `<Launch variable="g_…" value="…"/>` 하나를 읽어 @p inoutList 에 더합니다.
              * @details 값은 명령줄 토큰 하나가 되므로 공백 · 따옴표를 받지 않는다. 같은 변수를 두 번 적으면 어느 쪽이 이기는지 모호하므로 오류다.
              */
             [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<NamedText>& inoutList )
@@ -137,9 +137,9 @@ namespace sw
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
                 NamedText  entry{ read->_variable, read->_value };
-                const bool bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
+                const bool bWellFormed = StringUtil::startsWith( entry._name, "g_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
                 if ( bWellFormed == false )
-                    return unexpected( makeValueError( "<Launch> needs variable=\"gv_…\" and a value without spaces or quotes", entry._name, entry._value ) );
+                    return unexpected( makeValueError( "<Launch> needs variable=\"g_…\" and a value without spaces or quotes", entry._name, entry._value ) );
                 for ( const NamedText& declared : inoutList )
                 {
                     if ( declared._name == entry._name )
@@ -571,8 +571,8 @@ namespace sw
         _testParams._bAllowsShaderCompile = attributes._bAllowsShaderCompile.value_or( _testParams._bAllowsShaderCompile );
         if ( attributes._requiredModules.has_value() )
         {
-            _testParams._requiredModuleList = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
-            if ( _testParams._requiredModuleList.empty() )
+            _testParams._requiredModules = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
+            if ( _testParams._requiredModules.empty() )
                 return unexpected( Error{ ErrorType::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
         }
         return {};

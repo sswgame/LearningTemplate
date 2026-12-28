@@ -258,7 +258,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
     rule._id           = sw::hashed_string( "difficulty" );
     rule._maxValue     = 2;
     rule._defaultValue = 2;
-    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_ruleList" ).push_back( rule );
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
     SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, scales ), kDuelTolerance );
 
     // 고른 값을 되돌리면 다시 선언 기본값이다

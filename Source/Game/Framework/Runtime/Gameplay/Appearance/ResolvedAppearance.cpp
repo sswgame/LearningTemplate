@@ -241,7 +241,7 @@ namespace sw
              */
             static void emitSkinLayers( const AppearanceDatabase& database, const ExpandedAppearance& spec, ResolvedAppearance& outValue )
             {
-                for ( const SkinLayerValue& given : spec._skinLayerList )
+                for ( const SkinLayerValue& given : spec._skinLayers )
                 {
                     const SkinLayerDef* pDef = database.getSkinLayers().findLayer( given._layer );
                     if ( pDef == nullptr )
@@ -277,7 +277,7 @@ namespace sw
                     layer._smearResistance = pDef->_smearResistance;
                     layer._blend           = pDef->_blend;
                     layer._bPlaceable      = pDef->_bPlaceable ? SW_TRUE : SW_FALSE;
-                    outValue._skinLayerList.push_back( layer );
+                    outValue._skinLayers.push_back( layer );
                 }
             }
 
@@ -290,7 +290,7 @@ namespace sw
                 vector<BodyChannelLayerDef>    layers;
                 const CharacterBodyProfileDef* pProfile = spec._bodyProfile.empty() ? nullptr : database.getBodyProfiles().findProfile( spec._bodyProfile );
                 if ( pProfile != nullptr )
-                    layers.insert( layers.end(), pProfile->_channelList.begin(), pProfile->_channelList.end() );
+                    layers.insert( layers.end(), pProfile->_channels.begin(), pProfile->_channels.end() );
                 for ( const Entry& entry : entries )
                 {
                     if ( entry._bHidden == SW_TRUE || entry._pVisual == nullptr )
@@ -326,7 +326,7 @@ namespace sw
                                             const AppearanceDatabase& database, vector<Entry>& inoutEntries, vector<const ItemVisualDef*>& outExtraVisualList,
                                             ResolvedAppearance& outValue )
             {
-                for ( const CustomizationParamDef& param : schema._parameterList )
+                for ( const CustomizationParamDef& param : schema._parameters )
                 {
                     const CustomizationValue* pValue = normalized.findValue( param._name );
                     if ( pValue == nullptr )
@@ -1141,7 +1141,7 @@ namespace sw
             hasher.add( value._owner ).add( value._part ).add( value._section ).add( value._name ).add( value._value ).add( value._channel ).add( value._target ).add( value._shape );
         }
         hasher.add( resolved._presetID ).add( resolved._bodyProfile );
-        for ( const ResolvedSkinLayer& layer : resolved._skinLayerList ) // 굽기 텍스처가 바뀌는 값(메시 해시에는 넣지 않는다 — 병합 메시는 그대로다)
+        for ( const ResolvedSkinLayer& layer : resolved._skinLayers ) // 굽기 텍스처가 바뀌는 값(메시 해시에는 넣지 않는다 — 병합 메시는 그대로다)
         {
             const SkinLayerValue& value = layer._value;
             hasher.add( value._layer ).add( value._color.toEncoded() ).add( value._opacity ).add( value._offset ).add( value._scale ).add( value._rotation.radians() ).add( value._bMirror );

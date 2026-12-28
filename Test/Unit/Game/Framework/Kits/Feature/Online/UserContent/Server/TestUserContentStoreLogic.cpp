@@ -85,7 +85,7 @@ namespace
     {
         ServiceSanctionState state;
         SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
-        state._untilArray[ServiceSanctionType::Ban] = until;
+        state._untilByType[ServiceSanctionType::Ban] = until;
         ServiceTransaction transaction;
         ServiceSanctionStore::stageWrite( transaction, accountID, state );
         SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );

@@ -115,7 +115,7 @@ namespace sw
                 uint32                _firstIndex{ 0 };            ///< LOD 0 인덱스 흐름 안 시작
                 uint32                _indexCount{ 0 };            ///< LOD 0 인덱스 수
                 RangeVertexView       _view{};                     ///< 단순화 입력 정점(단계마다 같다 — 한 번 만든다)
-                vector<uint32>        _indexList{};                ///< 남은 인덱스(번호는 LOD 0 정점)
+                vector<uint32>        _indices{};                  ///< 남은 인덱스(번호는 LOD 0 정점)
                 float32               _error{ 0.0f };              ///< 단순화 오차(메시 크기에 대한 비율)
                 uint8                 _bDropped{ SW_FALSE };       ///< 구간 규칙이 이 단계부터 뺐다(빈 범위)
                 uint8                 _bReachedTarget{ SW_FALSE }; ///< 목표 삼각형 수까지 줄였다. 거짓이면 허용 오차에 막혀 멈췄다
@@ -133,7 +133,7 @@ namespace sw
             {
                 const size_t vertexCount = vertices.size();
                 outClasses._canonicalList.resize( vertexCount );
-                meshopt_generatePositionRemap( outClasses._canonicalList.data(), &vertices[0]._positionArray[0], vertexCount, sizeof( MeshVertex ) );
+                meshopt_generatePositionRemap( outClasses._canonicalList.data(), &vertices[0]._positions[0], vertexCount, sizeof( MeshVertex ) );
                 outClasses._classSizes.assign( vertexCount, 0u );
                 for ( const uint32 canonical : outClasses._canonicalList )
                 {
@@ -148,7 +148,7 @@ namespace sw
                 {
                     for ( size_t axis = 0; axis < 3u; ++axis )
                     {
-                        const float32 value = vertices[vertex]._positionArray[axis];
+                        const float32 value = vertices[vertex]._positions[axis];
                         if ( minArray[axis] > value )
                         {
                             minArray[axis]    = value;
@@ -237,8 +237,8 @@ namespace sw
                     localList[vertex] = static_cast<uint32>( view._globalVertices.size() );
                     view._globalVertices.push_back( static_cast<uint32>( vertex ) );
                     const MeshVertex& source = vertices[vertex];
-                    view._packedList.insert( view._packedList.end(), source._positionArray, source._positionArray + kPackedNormalOffset );
-                    view._packedList.insert( view._packedList.end(), source._normalArray, source._normalArray + ( kPackedFloatCount - kPackedNormalOffset ) );
+                    view._packedList.insert( view._packedList.end(), source._positions, source._positions + kPackedNormalOffset );
+                    view._packedList.insert( view._packedList.end(), source._normals, source._normals + ( kPackedFloatCount - kPackedNormalOffset ) );
                 }
                 view._localIndices.resize( inoutRange._indexCount );
                 for ( uint32 index = 0; index < inoutRange._indexCount; ++index )
@@ -250,7 +250,7 @@ namespace sw
             /** @brief @p inoutRange 를 그 규칙으로, 허용 오차만 @p maxError 로 단순화해 결과 칸을 채웁니다. */
             static void simplifyRange( const Mesh& mesh, float32 maxError, RangeResult& inoutRange )
             {
-                inoutRange._indexList.clear();
+                inoutRange._indices.clear();
                 inoutRange._error          = 0.0f;
                 inoutRange._bReachedTarget = SW_TRUE;
                 const uint32 indexCount    = inoutRange._indexCount;
@@ -260,27 +260,27 @@ namespace sw
                 const RangeVertexView&       view                = inoutRange._view;
                 const vector<MeshVertex>&    vertices            = mesh.getCPUView().getVertices();
                 const bool                   bLocal              = view._globalVertices.empty() == false;
-                const float32*               pPosition           = bLocal ? view._packedList.data() : &vertices[0]._positionArray[0];
-                const float32*               pNormal             = bLocal ? view._packedList.data() + kPackedNormalOffset : &vertices[0]._normalArray[0];
+                const float32*               pPosition           = bLocal ? view._packedList.data() : &vertices[0]._positions[0];
+                const float32*               pNormal             = bLocal ? view._packedList.data() + kPackedNormalOffset : &vertices[0]._normals[0];
                 const size_t                 vertexStride        = bLocal ? kPackedFloatCount * sizeof( float32 ) : sizeof( MeshVertex );
                 const size_t                 vertexCount         = bLocal ? view._globalVertices.size() : vertices.size();
                 const uint32*                pSource             = bLocal ? view._localIndices.data() : mesh.getIndices().data() + inoutRange._firstIndex;
                 const uint32                 sourceTriangleCount = indexCount / 3u;
                 const size_t                 targetCount         = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * rule._triangleRatio ), size_t{ 1 } ) * 3u;
-                inoutRange._indexList.resize( indexCount );
+                inoutRange._indices.resize( indexCount );
                 // 언리얼 스켈레탈 메시 감소처럼 가까운 단계는 경계 · 이음매를 지키고 먼 단계는 풀어 준다(표가 단계마다 정한다). 법선을 오차에 넣어 이음매를 넘어도 음영이 덜 망가진다.
                 const unsigned int simplifyFlags    = ( rule._bLockBorder ? meshopt_SimplifyLockBorder : 0u ) | ( rule._bPermissive ? meshopt_SimplifyPermissive : 0u ) |
                                                       ( rule._bPrune ? meshopt_SimplifyPrune : 0u );
                 constexpr float32  normalWeights[3] = { 0.5f, 0.5f, 0.5f };
-                const size_t       kept             = meshopt_simplifyWithAttributes( inoutRange._indexList.data(), pSource, indexCount, pPosition, vertexCount, vertexStride, pNormal, vertexStride, normalWeights, 3,
+                const size_t       kept             = meshopt_simplifyWithAttributes( inoutRange._indices.data(), pSource, indexCount, pPosition, vertexCount, vertexStride, pNormal, vertexStride, normalWeights, 3,
                                                                                       nullptr, targetCount, maxError, simplifyFlags, &inoutRange._error );
                 inoutRange._bReachedTarget          = kept <= targetCount ? SW_TRUE : SW_FALSE;
                 // 단순화는 삼각형 순서를 정점 캐시에 맞추지 않는다. 다시 맞춘다(meshoptimizer 권장 순서, 임포터 `ModelImportGeometry` 와 같다). 번호를 차례대로 바꿔도 같은 순서를 낸다.
-                meshopt_optimizeVertexCache( inoutRange._indexList.data(), inoutRange._indexList.data(), kept, vertexCount );
-                inoutRange._indexList.resize( kept );
+                meshopt_optimizeVertexCache( inoutRange._indices.data(), inoutRange._indices.data(), kept, vertexCount );
+                inoutRange._indices.resize( kept );
                 if ( bLocal )
                 {
-                    for ( uint32& index : inoutRange._indexList )
+                    for ( uint32& index : inoutRange._indices )
                     {
                         index = view._globalVertices[index];
                     }
@@ -330,7 +330,7 @@ namespace sw
         // 구간마다 따로 줄인다. 머티리얼 경계가 섞이지 않고 구간 범위가 그대로 이어 붙는다. 구간이 없으면 메시 전체가 범위 하나다.
         vector<Internal::RangeResult> ranges( sections.empty() ? 1u : sections.size() );
         // 단계 오차를 메시 공간 거리로 싣는다(meshoptimizer.h `meshopt_simplifyScale` — 상대 오차 × 이 배율). 런타임이 화면 오차로 고른다(`MeshLODSubsystem`).
-        const float32 errorScale    = meshopt_simplifyScale( &vertices[0]._positionArray[0], vertices.size(), sizeof( MeshVertex ) );
+        const float32 errorScale    = meshopt_simplifyScale( &vertices[0]._positions[0], vertices.size(), sizeof( MeshVertex ) );
         float32       previousError = 0.0f;
         for ( size_t rangeIndex = 0; rangeIndex < ranges.size(); ++rangeIndex )
         {
@@ -380,8 +380,8 @@ namespace sw
             {
                 // 뺀 구간은 빈 범위다. 이 단계부터 그 구간을 그리지 않는다.
                 if ( sections.empty() == false )
-                    level._sectionRanges.push_back( MeshLODSectionRange{ static_cast<uint32>( levelIndices.size() ), static_cast<uint32>( range._indexList.size() ) } );
-                levelIndices.insert( levelIndices.end(), range._indexList.begin(), range._indexList.end() );
+                    level._sectionRanges.push_back( MeshLODSectionRange{ static_cast<uint32>( levelIndices.size() ), static_cast<uint32>( range._indices.size() ) } );
+                levelIndices.insert( levelIndices.end(), range._indices.begin(), range._indices.end() );
                 relativeError = MathUtil::max( relativeError, range._error );
             }
             // 단계마다 LOD 0 에서 따로 줄여 거친 단계의 오차가 작게 나올 수 있다. 앞 단계와의 최대로 단계 순서와 맞춘다(`Mesh::setLODs`).
@@ -399,20 +399,20 @@ namespace sw
             {
                 if ( newIndices[index] == constant::invalid_index::kUint32 )
                 {
-                    newIndices[index] = static_cast<uint32>( level._vertexList.size() );
-                    level._vertexList.push_back( vertices[index] );
+                    newIndices[index] = static_cast<uint32>( level._vertices.size() );
+                    level._vertices.push_back( vertices[index] );
                     if ( skins.empty() == false )
                         level._skinVertices.push_back( skins[index] );
                 }
                 index = newIndices[index];
             }
-            level._indexList = levelIndices;
+            level._indices = levelIndices;
             levels.push_back( std::move( level ) );
         }
         StringBuilder<constant::buffer::kMax256> summary;
         for ( const MeshLODLevel& level : levels )
         {
-            summary.appendFormat( " %#/%# (error %#)", static_cast<uint32>( level._indexList.size() / 3u ), static_cast<uint32>( level._vertexList.size() ), level._error );
+            summary.appendFormat( " %#/%# (error %#)", static_cast<uint32>( level._indices.size() / 3u ), static_cast<uint32>( level._vertices.size() ), level._error );
         }
         if ( inoutMesh.setLODs( std::move( levels ) ) == false )
             return false; // setLODs 가 까닭을 남겼다

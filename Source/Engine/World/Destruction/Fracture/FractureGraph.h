@@ -53,7 +53,7 @@ namespace sw
     {
         vector<FractureNode> _nodes;      ///< 잎이 앞쪽 `_leafCount` 개, 묶음이 그 뒤, 루트가 마지막이다.
         vector<uint32>       _childNodes; ///< 노드마다 자식 번호 구간이다.
-        vector<FractureLink> _linkList;   ///< 잎 연결이다(A < B, A 와 B 순으로 정렬).
+        vector<FractureLink> _links;      ///< 잎 연결이다(A < B, A 와 B 순으로 정렬).
         uint32               _leafCount{ 0 };
 
         /** @brief 루트 노드 번호입니다. 비었으면 0 입니다. */

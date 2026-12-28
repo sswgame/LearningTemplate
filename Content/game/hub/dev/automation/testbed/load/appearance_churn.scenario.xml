@@ -6,10 +6,10 @@
   실행: ctest -L ^load$ -R testbed.load.appearance_churn · App -scenario=dev/game/automation/testbed/load/appearance_churn.scenario.xml -scenario-scale=200 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.appearance_churn" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_stressTestCharacters" value="{scale}"/>
-	<Launch variable="gv_stressTestCharacterColumns" value="20"/>
-	<Launch variable="gv_stressTestCharacterPrefab" value="guid:7055500ef1d8696c3deeea1e084e42a9"/>
-	<Launch variable="gv_stressTestAppearanceChurn" value="10"/>
+	<Launch variable="g_stressTestCharacters" value="{scale}"/>
+	<Launch variable="g_stressTestCharacterColumns" value="20"/>
+	<Launch variable="g_stressTestCharacterPrefab" value="guid:7055500ef1d8696c3deeea1e084e42a9"/>
+	<Launch variable="g_stressTestAppearanceChurn" value="10"/>
 	<Load frames="900" scales="50,200" scope="GT.Appearance.syncParts,GT.Animation.evaluate,GPU.MeshSkin"/>
 	<!-- 측정 경로를 탔는지 스스로 본다 — 모두 서고 합친 몸을 그린다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

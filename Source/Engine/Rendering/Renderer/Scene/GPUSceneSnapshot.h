@@ -125,8 +125,8 @@ namespace sw
         void setCustomData( const InstanceCustomData& customData )
         {
             static_assert( InstanceCustomData::kCount == 2, "InstanceCustomData slots must match _customData0 and _customData1 of InstanceData" );
-            _customData0 = customData._valueArray[0];
-            _customData1 = customData._valueArray[1];
+            _customData0 = customData._values[0];
+            _customData1 = customData._values[1];
         }
     };
     static_assert( sizeof( GPUInstance ) == sizeof( shadermath::InstanceData ), "GPUInstance must not add fields to the shared InstanceData" );
@@ -169,7 +169,7 @@ namespace sw
         uint32 _lodLevelCount{ 0 };
         /// @brief 그룹의 낮은 단계(1 이상) 배치에만 있는 값으로, 그 단계의 단순화 오차(메시 공간 단위)입니다(`MeshLOD::_error`).
         float32 _lodError{ 0.0f };
-        /** @brief 배치 머리 인스턴스의 머티리얼 원소(`_materialGroup` 그룹의 `_entryList` 인덱스)입니다. RT 가 이 원소의 (프록시, 사본)으로 `GPUMeshBatchBinding` 의 CB 와 텍스처 슬롯을 채운다. */
+        /** @brief 배치 머리 인스턴스의 머티리얼 원소(`_materialGroup` 그룹의 `_entries` 인덱스)입니다. RT 가 이 원소의 (프록시, 사본)으로 `GPUMeshBatchBinding` 의 CB 와 텍스처 슬롯을 채운다. */
         uint32    _materialIndex{ 0 };
         BlendMode _blendMode = BlendMode::Opaque;
         /**
@@ -293,7 +293,7 @@ namespace sw
     {
         string                     _shaderPath;
         uint64                     _bufferKey{ 0 }; ///< 경로와 원소 stride 의 해시 — GPU 버퍼(`GPUScene::_materialGroupBufferMap`)의 열쇠
-        vector<GPUMaterialElement> _entryList;
+        vector<GPUMaterialElement> _entries;
         // 원소 인덱스 테이블(키에서 인덱스, 마지막 사용 빌드, 프리리스트, 직전 조회)은 빌더의 것이다
         // (`GPUSceneBuilder::MaterialGroupState`). 스냅샷에는 RT 가 읽는 것만 싣는다. 테이블을 여기 두면
         // 프레임마다 패킷으로 복사된다(그룹마다 맵 하나와 벡터 둘).

@@ -276,7 +276,7 @@ namespace sw::editor
     }
 
     MultiplayerConditionsViewModel::MultiplayerConditionsViewModel()
-        : _linkList{}
+        : _links{}
         , _presetTable{}
         , _sessionPort{ 0 }
         , _bPresetTableAttempted{ SW_FALSE }
@@ -290,15 +290,15 @@ namespace sw::editor
         outState._bActive                            = targetIndex.has_value() && *targetIndex >= 0 && session.isRunning() ? SW_TRUE : SW_FALSE;
         if ( outState._bActive == SW_FALSE )
         {
-            _linkList.clear();
+            _links.clear();
             return;
         }
         if ( _sessionPort != session.getPort() )
         {
             _sessionPort = session.getPort();
-            _linkList.clear();
+            _links.clear();
         }
-        _linkList.resize( static_cast<size_t>( session.getProcessCount() ) );
+        _links.resize( static_cast<size_t>( session.getProcessCount() ) );
         const ProcessLink* pLink = findLink( *targetIndex );
         outState._up             = pLink != nullptr ? pLink->_up : EditorNetEmulationParams{};
         outState._down           = pLink != nullptr ? pLink->_down : EditorNetEmulationParams{};
@@ -319,7 +319,7 @@ namespace sw::editor
 
     MultiplayerConditionsViewModel::ProcessLink* MultiplayerConditionsViewModel::findLink( int32 targetIndex )
     {
-        return targetIndex >= 0 && static_cast<size_t>( targetIndex ) < _linkList.size() ? &_linkList[static_cast<size_t>( targetIndex )] : nullptr;
+        return targetIndex >= 0 && static_cast<size_t>( targetIndex ) < _links.size() ? &_links[static_cast<size_t>( targetIndex )] : nullptr;
     }
 
     void MultiplayerConditionsViewModel::setLink( int32 targetIndex, const EditorNetEmulationParams& up, const EditorNetEmulationParams& down )
@@ -345,7 +345,7 @@ namespace sw::editor
     void MultiplayerConditionsViewModel::setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params )
     {
         // 모두에 보낸 값은 모든 프로세스의 패널 값이다. 대상 칸만 두면 다른 프로세스를 고를 때 보낸 적 없는 옛 값이 보였다(프리셋 모두 적용과 같은 규칙).
-        for ( ProcessLink& link : _linkList )
+        for ( ProcessLink& link : _links )
         {
             if ( direction == NetEmulationDirection::Down )
                 link._down = params;
@@ -361,7 +361,7 @@ namespace sw::editor
         const NetEmulationPresetDef& preset     = _presetTable._presets[presetIndex];
         const NetEmulationConditions conditions = preset.makeConditions();
         const int32                  firstIndex = bApplyToAll ? 0 : targetIndex;
-        const int32                  lastIndex  = bApplyToAll ? static_cast<int32>( _linkList.size() ) - 1 : targetIndex;
+        const int32                  lastIndex  = bApplyToAll ? static_cast<int32>( _links.size() ) - 1 : targetIndex;
         for ( int32 processIndex = firstIndex; processIndex <= lastIndex; ++processIndex )
         {
             ProcessLink* pLink = findLink( processIndex );

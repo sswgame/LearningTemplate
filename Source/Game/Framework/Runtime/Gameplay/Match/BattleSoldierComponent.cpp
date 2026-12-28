@@ -334,7 +334,7 @@ namespace sw
         InventoryComponent* const pBag = getOwner().getComponent<InventoryComponent>();
         if ( pBag == nullptr )
             return; // 가방이 없는 병사는 병과의 수치만 쓴다
-        for ( const LoadoutItem& item : preset._itemList )
+        for ( const LoadoutItem& item : preset._items )
         {
             if ( pBag->receiveItem( item._item, item._count ) != ItemGrantResult::Granted )
                 SW_LOG_WARNING_ID( "BattleSoldier.LoadoutRefused", "BattleSoldierComponent: the bag refused %# x %#", item._item.c_str(), item._count );
@@ -346,7 +346,7 @@ namespace sw
         InventoryComponent* const pBag = getOwner().getComponent<InventoryComponent>();
         if ( pBag == nullptr || pBag->isOpen() == false )
             return;
-        for ( const LoadoutItem& item : preset._itemList )
+        for ( const LoadoutItem& item : preset._items )
         {
             const int32 held = MathUtil::min( item._count, pBag->countItem( item._item ) );
             (void)pBag->requireInventory().consumeItem( item._item, held );

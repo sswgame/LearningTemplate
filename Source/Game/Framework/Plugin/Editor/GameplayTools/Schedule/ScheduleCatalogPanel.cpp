@@ -85,7 +85,7 @@ namespace sw::editor
             {
             }
 
-            const vector<ScheduleBlockRow>& getBlocks( int32 row ) const { return _owner._routines[static_cast<size_t>( row )]._blockList; }
+            const vector<ScheduleBlockRow>& getBlocks( int32 row ) const { return _owner._routines[static_cast<size_t>( row )]._blocks; }
 
             /** @brief 행 @p row 의 구간 @p sectionIndex(`collectRow` 순서)가 그리는 칸입니다. 없으면 비어 있습니다. */
             optional<SectionBlock> findSectionBlock( int32 row, int32 sectionIndex ) const
@@ -263,7 +263,7 @@ namespace sw::editor
             return count;
         for ( const ScheduleRoutineRow& routine : pOwner->_routines )
         {
-            count += static_cast<uint32>( routine._blockList.size() );
+            count += static_cast<uint32>( routine._blocks.size() );
         }
         return count;
     }

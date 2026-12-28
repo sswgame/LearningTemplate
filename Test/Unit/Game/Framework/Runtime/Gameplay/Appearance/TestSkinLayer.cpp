@@ -66,8 +66,8 @@ namespace
             rose._scale    = float2{ 0.2f, 0.1f };
             rose._rotation = Radians::fromDegrees( 30.0f );
             rose._bMirror  = SW_TRUE;
-            selection._skinLayerList.push_back( lips );
-            selection._skinLayerList.push_back( rose );
+            selection._skinLayers.push_back( lips );
+            selection._skinLayers.push_back( rose );
             return selection;
         }
 
@@ -231,32 +231,32 @@ SW_TEST_CASE_F( SkinLayerSelectionTest, ShareCodeRoundTripsLayersAndHiddenSlots 
     const string              code      = AppearanceSelection::encode( selection, _database );
     AppearanceSelection       decoded;
     SW_REQUIRE_TRUE( AppearanceSelection::decode( code, _database, decoded ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, decoded._skinLayerList.size() );
-    SW_EXPECT_TRUE( decoded._skinLayerList[0]._layer == hashed_string( "lipstick" ) );
-    SW_EXPECT_TRUE( decoded._skinLayerList[1]._layer == hashed_string( "rose_tattoo" ) );
-    SW_EXPECT_NEAR( 0.75f, decoded._skinLayerList[0]._opacity, 1.0f / 255.0f );
-    SW_EXPECT_NEAR( 30.0f, decoded._skinLayerList[1]._rotation.degrees(), 0.01f );
-    SW_EXPECT_NEAR( 0.2f, decoded._skinLayerList[1]._scale._x, 1e-3f );
-    SW_EXPECT_EQUAL( SW_TRUE, decoded._skinLayerList[1]._bMirror );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, decoded._skinLayers.size() );
+    SW_EXPECT_TRUE( decoded._skinLayers[0]._layer == hashed_string( "lipstick" ) );
+    SW_EXPECT_TRUE( decoded._skinLayers[1]._layer == hashed_string( "rose_tattoo" ) );
+    SW_EXPECT_NEAR( 0.75f, decoded._skinLayers[0]._opacity, 1.0f / 255.0f );
+    SW_EXPECT_NEAR( 30.0f, decoded._skinLayers[1]._rotation.degrees(), 0.01f );
+    SW_EXPECT_NEAR( 0.2f, decoded._skinLayers[1]._scale._x, 1e-3f );
+    SW_EXPECT_EQUAL( SW_TRUE, decoded._skinLayers[1]._bMirror );
     SW_REQUIRE_EQUAL( size_t{ 1 }, decoded._slots.size() );
     SW_EXPECT_EQUAL( SW_TRUE, decoded._slots[0]._bHiddenByPlayer );
     SW_EXPECT_EQUAL( code, AppearanceSelection::encode( decoded, _database ) );
 
     // 받은 값을 다시 맞춰도 같다(전송 정밀도) — 보낸 쪽과 받은 쪽의 굽기가 같다
-    SkinLayerValue requantized = decoded._skinLayerList[1];
+    SkinLayerValue requantized = decoded._skinLayers[1];
     requantized.quantize();
-    SW_EXPECT_TRUE( requantized == decoded._skinLayerList[1] );
+    SW_EXPECT_TRUE( requantized == decoded._skinLayers[1] );
 
     ExpandedAppearance spec;
     spec._bodyVisual              = hashed_string( "body" );
-    spec._skinLayerList           = decoded._skinLayerList;
-    spec._skinLayerList[0]._color = SRGBColor{ 0.75f, 0.1f, 0.1f, 1.0f };
+    spec._skinLayers           = decoded._skinLayers;
+    spec._skinLayers[0]._color = SRGBColor{ 0.75f, 0.1f, 0.1f, 1.0f };
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( _database, spec, resolved );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, resolved._skinLayerList.size() );
-    SW_EXPECT_NEAR( 0.05f, resolved._skinLayerList[0]._value._color._g, 1.0f / 255.0f ); // 견본 Red
-    SW_EXPECT_NEAR( 1.0f, resolved._skinLayerList[0]._roughnessWeight, 1e-6f );
-    SW_EXPECT_EQUAL( SW_TRUE, resolved._skinLayerList[1]._bPlaceable );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, resolved._skinLayers.size() );
+    SW_EXPECT_NEAR( 0.05f, resolved._skinLayers[0]._value._color._g, 1.0f / 255.0f ); // 견본 Red
+    SW_EXPECT_NEAR( 1.0f, resolved._skinLayers[0]._roughnessWeight, 1e-6f );
+    SW_EXPECT_EQUAL( SW_TRUE, resolved._skinLayers[1]._bPlaceable );
 }
 
 /**

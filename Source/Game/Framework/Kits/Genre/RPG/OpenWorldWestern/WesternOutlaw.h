@@ -199,7 +199,7 @@ namespace sw
         int32 getWorstFouling() const;
         /** @brief @p weaponID 의 때(0..100)입니다. */
         int32 getFouling( const hashed_string& weaponID ) const { return NamedCount::get( _foulingList, weaponID ); }
-        int32 getPropertyCount() const { return static_cast<int32>( _propertyList.size() ); }
+        int32 getPropertyCount() const { return static_cast<int32>( _properties.size() ); }
         /** @brief 지금 주인공입니다. 주인공을 나누지 않는 맵은 비어 있습니다. */
         const hashed_string& getProtagonist() const { return _protagonist; }
         /** @brief 판을 열 때의 주인공을 적습니다(조건 없이). */
@@ -271,7 +271,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<NamedCount> _foulingList{}; ///< 총(아이템 id)마다의 때 0..100
         PROPERTY( RuntimeState )
-        vector<NamedCount> _propertyList{}; ///< 산 사업(id)마다 마지막으로 수입이 찬 게임 날
+        vector<NamedCount> _properties{}; ///< 산 사업(id)마다 마지막으로 수입이 찬 게임 날
         PROPERTY( RuntimeState )
         hashed_string    _protagonist{};
         Wallet*          _pWallet;     ///< 빌린 지갑(늘 있다)

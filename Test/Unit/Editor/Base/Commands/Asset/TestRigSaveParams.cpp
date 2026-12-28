@@ -53,7 +53,7 @@ namespace
         params._type     = type;
         params._name     = hashed_string( pName );
         params._target   = hashed_string( "Grip" );
-        params._boneList = { hashed_string( "bone4" ), hashed_string( "bone3" ), hashed_string( "bone2" ), hashed_string( "bone1" ), hashed_string( "bone0" ) };
+        params._bones = { hashed_string( "bone4" ), hashed_string( "bone3" ), hashed_string( "bone2" ), hashed_string( "bone1" ), hashed_string( "bone0" ) };
         return params;
     }
 
@@ -211,7 +211,7 @@ SW_TEST_CASE( RigFileRewriteTest, RegisteredTypeBringsItsTemplate )
 SW_TEST_CASE( RigFileRewriteTest, TemplateRefusesMissingBoneChainAndTarget )
 {
     RigNodeTemplateParams shortChain = makeTemplateParams( hashed_string( "TwoBoneIK" ), "Arm" );
-    shortChain._boneList.resize( 2 ); // 2 본 IK 는 끝 · 가운데 · 뿌리 셋이 필요하다
+    shortChain._bones.resize( 2 ); // 2 본 IK 는 끝 · 가운데 · 뿌리 셋이 필요하다
     const expected<string> noChain = RigSaveParams::makeNodeXML( getRigNodeRegistry(), shortChain );
     SW_REQUIRE_FALSE( noChain.has_value() );
     SW_EXPECT_TRUE( noChain.error().type() == ErrorType::InvalidArgument );

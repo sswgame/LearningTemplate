@@ -3,10 +3,10 @@
 	     발광 벽(Wall 레이어)은 카메라 화면 위쪽 밖(z 8, y 1 부터 — 화면 위 끝의 시선은 그 거리에서 바닥 높이다)에 있어 거울로만 보인다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayerList>
+		<_dataLayers>
 			<SceneDataLayerDef _name="Probe" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="Wall" _bInitiallyActive="false" />
-		</_dataLayerList>
+		</_dataLayers>
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">

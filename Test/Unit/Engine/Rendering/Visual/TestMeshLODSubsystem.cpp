@@ -43,10 +43,10 @@ namespace
             for ( const float32 error : { firstError, secondError } )
             {
                 MeshLODLevel level{};
-                level._vertexList = test::MeshTestShapes::makeQuadVertices();
-                level._vertexList.resize( 3 );
-                Mesh::computeTangents( level._vertexList );
-                level._indexList = vector<uint32>{ 0, 1, 2 };
+                level._vertices = test::MeshTestShapes::makeQuadVertices();
+                level._vertices.resize( 3 );
+                Mesh::computeTangents( level._vertices );
+                level._indices = vector<uint32>{ 0, 1, 2 };
                 level._error     = error;
                 levelList.push_back( std::move( level ) );
             }
@@ -77,9 +77,9 @@ namespace
             for ( size_t levelIndex = 0; levelIndex < SW_COUNT_OF( errors ); ++levelIndex )
             {
                 MeshLODLevel level{};
-                level._vertexList = makeTriangleListVertices( vertexCounts[levelIndex] );
-                Mesh::computeTangents( level._vertexList );
-                level._indexList = Mesh::makeTriangleListIndices( vertexCounts[levelIndex] );
+                level._vertices = makeTriangleListVertices( vertexCounts[levelIndex] );
+                Mesh::computeTangents( level._vertices );
+                level._indices = Mesh::makeTriangleListIndices( vertexCounts[levelIndex] );
                 level._error     = errors[levelIndex];
                 levelList.push_back( std::move( level ) );
             }
@@ -538,10 +538,10 @@ SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForMeshContentChangeInPlace
     pMesh->setLODIndex( 0 );
 
     MeshLODLevel level{};
-    level._vertexList = test::MeshTestShapes::makeQuadVertices();
-    level._vertexList.resize( 3 );
-    Mesh::computeTangents( level._vertexList );
-    level._indexList = vector<uint32>{ 0, 1, 2 };
+    level._vertices = test::MeshTestShapes::makeQuadVertices();
+    level._vertices.resize( 3 );
+    Mesh::computeTangents( level._vertices );
+    level._indices = vector<uint32>{ 0, 1, 2 };
     level._error     = 0.05f;
     SW_REQUIRE_TRUE( mesh->setLODs( vector<MeshLODLevel>{ level } ) );
 

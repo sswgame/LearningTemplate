@@ -56,7 +56,7 @@ namespace sw::editor
             scene.countObjectsPerDataLayer( _layerObjectCountMap ); // 레이어마다 씬 전체를 훑지 않고 한 번에 센다
             _countedRevision = revision;
         }
-        for ( const SceneDataLayerDef& layer : scene.getSceneSettings()._dataLayerList )
+        for ( const SceneDataLayerDef& layer : scene.getSceneSettings()._dataLayers )
         {
             const auto   countIter = _layerObjectCountMap.find( layer._name );
             DataLayerRow row{};
@@ -161,7 +161,7 @@ namespace sw::editor
         if ( pScene == nullptr )
             return;
         SceneSettings sceneSettings = pScene->getSceneSettings();
-        for ( SceneDataLayerDef& layer : sceneSettings._dataLayerList )
+        for ( SceneDataLayerDef& layer : sceneSettings._dataLayers )
         {
             if ( layer._name == name )
                 layer._bInitiallyActive = bInitiallyActive;

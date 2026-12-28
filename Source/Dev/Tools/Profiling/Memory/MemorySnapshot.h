@@ -78,7 +78,7 @@ namespace sw
     /** @brief 줄 하나입니다. 칸 수는 시트 서술의 칸 수와 같다. */
     struct SW_DEV_TOOLS_API MemoryRow
     {
-        vector<MemoryCell> _cellList{};
+        vector<MemoryCell> _cells{};
 
         /** @brief 키 칸의 글을 서술 순서로 @p outKeyTexts 에 담습니다(비운 뒤). 비교가 두 스냅숏의 줄을 이것으로 맞춘다. */
         void collectKeyText( const MemorySheetSchema& schema, vector<string>& outKeyTexts ) const;

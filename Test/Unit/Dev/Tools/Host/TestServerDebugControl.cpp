@@ -1,5 +1,5 @@
 // ServerDebugControlTest — 전용 서버 개발 조종의 일시정지 · 한 걸음 셈(nogpu). 개발 콘솔과 디버그 채널은 세우지 않는다(루프 명령은 콘솔 없이 처리된다).
-// 틱 상한 종료(`-gv_serverExitAfterTicks`)는 프로세스에 하나인 종료 신호를 걸므로 격리(자식 프로세스)로 돈다.
+// 틱 상한 종료(`-g_serverExitAfterTicks`)는 프로세스에 하나인 종료 신호를 걸므로 격리(자식 프로세스)로 돈다.
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -113,7 +113,7 @@ SW_TEST_CASE( ServerDebugControlTest, InvalidStepCountChangesNothing )
 /** @brief [ServerDebugControlTest] 틱 상한은 그 수의 틱을 끝낸 뒤에 종료를 요청한다 — 하나 모자란 틱에서는 요청하지 않는다 */
 SW_TEST_CASE( ServerDebugControlTest, TickLimitRequestsShutdownAfterTheLastTick, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
-    GlobalVariableInfo* const pTickLimit = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_serverExitAfterTicks" );
+    GlobalVariableInfo* const pTickLimit = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_serverExitAfterTicks" );
     SW_REQUIRE_NOT_NULL( pTickLimit );
     const test::ScopedGlobalVariableValue tickLimit{ *pTickLimit, "2" };
     SW_REQUIRE_TRUE( tickLimit.isApplied() );

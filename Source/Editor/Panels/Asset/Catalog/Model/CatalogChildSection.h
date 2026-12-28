@@ -36,7 +36,7 @@ namespace sw::editor
     struct CatalogChildNode
     {
         CatalogChildPath         _path{};
-        vector<CatalogChildCell> _cellList{};          ///< 구역의 `_columns` 순서
+        vector<CatalogChildCell> _cells{};             ///< 구역의 `_columns` 순서
         bool                     _bInherited{ false }; ///< 부모에 같은 원소가 있다.
         bool                     _bRemoved{ false };   ///< `_op="Remove"` 로 뺐다. 합친 결과에는 없고 되돌릴 수 있게 보인다.
         bool                     _bMoved{ false };     ///< `_before` · `_after` 를 적었다.

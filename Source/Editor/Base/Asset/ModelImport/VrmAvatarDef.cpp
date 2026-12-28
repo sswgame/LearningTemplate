@@ -434,7 +434,7 @@ namespace sw::editor
                         {
                             VrmSpringJoint joint = jointValue;
                             joint._bone          = names._nodeNames[node];
-                            spring._jointList.push_back( std::move( joint ) );
+                            spring._joints.push_back( std::move( joint ) );
                         }
                         inoutDef._springs.push_back( std::move( spring ) );
                     }
@@ -696,7 +696,7 @@ namespace sw::editor
                         joint._gravityPower     = jointParams._gravityPower;
                         joint._gravityDirection = convertVrm1Vector( jointParams._gravityDirection );
                         joint._dragForce        = jointParams._dragForce;
-                        spring._jointList.push_back( std::move( joint ) );
+                        spring._joints.push_back( std::move( joint ) );
                     }
                     inoutDef._springs.push_back( std::move( spring ) );
                 }
@@ -721,7 +721,7 @@ namespace sw::editor
             /** @brief 사슬 하나와 그 물성의 원본(첫 관절)입니다. */
             struct SpringChainDesc
             {
-                vector<string> _boneList;
+                vector<string> _bones;
                 uint32         _springIndex{ 0 };
             };
 
@@ -748,7 +748,7 @@ namespace sw::editor
             static const VrmSpringJoint* findJoint( const VrmSpring& spring, const string& bone, const string& tail )
             {
                 const VrmSpringJoint* pTail = nullptr;
-                for ( const VrmSpringJoint& joint : spring._jointList )
+                for ( const VrmSpringJoint& joint : spring._joints )
                 {
                     if ( joint._bone == bone )
                         return &joint;
@@ -767,20 +767,20 @@ namespace sw::editor
                 current._springIndex = springIndex;
                 auto flush           = [&]
                 {
-                    if ( current._boneList.size() >= 2 )
+                    if ( current._bones.size() >= 2 )
                     {
                         inoutChains.push_back( current );
                     }
-                    else if ( current._boneList.empty() == false )
+                    else if ( current._bones.empty() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> ignoredBuilder;
-                        ignoredBuilder.appendFormat( "springBone chain of one bone '%#'", current._boneList.front() );
+                        ignoredBuilder.appendFormat( "springBone chain of one bone '%#'", current._bones.front() );
                         ModelImportJSON::addIgnored( pOutIgnoredList, ignoredBuilder.toString() );
                     }
-                    current._boneList.clear();
+                    current._bones.clear();
                 };
                 int32 lastBone = constant::invalid_index::kInt32; // 스켈레톤의 부모 번호에서 루트의 부모(없음)
-                for ( const VrmSpringJoint& joint : spring._jointList )
+                for ( const VrmSpringJoint& joint : spring._joints )
                 {
                     const optional<uint32> foundBone = skeleton.findBoneIndex( hashed_string( joint._bone ) );
                     if ( foundBone.has_value() == false )
@@ -792,14 +792,14 @@ namespace sw::editor
                     }
                     const int32 bone   = static_cast<int32>( *foundBone ); // 부모 번호(int32, 루트 -1)와 견준다
                     const int32 parent = skeleton.getBone( *foundBone )._parentIndex;
-                    if ( current._boneList.empty() == false && parent != lastBone )
+                    if ( current._bones.empty() == false && parent != lastBone )
                     {
                         // 가지 — 앞 사슬을 끝내고 이 관절의 부모(고정된 루트)에서 새 사슬을 시작한다.
                         flush();
                         if ( parent >= 0 )
-                            current._boneList.push_back( string( skeleton.getBone( static_cast<uint32>( parent ) )._name.c_str() ) );
+                            current._bones.push_back( string( skeleton.getBone( static_cast<uint32>( parent ) )._name.c_str() ) );
                     }
-                    current._boneList.push_back( joint._bone );
+                    current._bones.push_back( joint._bone );
                     lastBone = bone;
                 }
                 flush();
@@ -1070,14 +1070,14 @@ namespace sw::editor
 
             // 사슬 본마다 관절이 있어야 아래 역참조가 선다. 공개 구조체라 손으로 채운 값은 읽기 검증을 지나지 않는다(D4-09) — 없으면 그 사슬을 넣지 않고 알린다.
             bool bJointsFound = true;
-            for ( size_t boneIndex = 0; boneIndex + 1 < chain._boneList.size(); ++boneIndex )
+            for ( size_t boneIndex = 0; boneIndex + 1 < chain._bones.size(); ++boneIndex )
             {
-                bJointsFound = bJointsFound && Internal::findJoint( spring, chain._boneList[boneIndex], chain._boneList[boneIndex + 1] ) != nullptr;
+                bJointsFound = bJointsFound && Internal::findJoint( spring, chain._bones[boneIndex], chain._bones[boneIndex + 1] ) != nullptr;
             }
             if ( bJointsFound == false )
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
-                ignoredBuilder.appendFormat( "springBone '%#' chain from '%#' (a bone has no joint)", spring._name, chain._boneList.front() );
+                ignoredBuilder.appendFormat( "springBone '%#' chain from '%#' (a bone has no joint)", spring._name, chain._bones.front() );
                 ModelImportJSON::addIgnored( pOutIgnoredList, ignoredBuilder.toString() );
                 continue;
             }
@@ -1092,21 +1092,21 @@ namespace sw::editor
             // 그 뒤 길이를 맞추고 충돌체(hitRadius + 반지름)에서 밀어낸다. 리그 사슬의 고정 스텝과 항마다 같다 — 감쇠 = dragForce, axis_pull = stiffness(m/s),
             // 중력 가속도 = gravityDir × gravityPower ÷ 스텝(스텝마다 가속도 × 스텝² = gravityPower × 스텝), 비율 당김(stiffness) 은 0, 반지름 = hitRadius.
             // 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 이다 — 사슬 본 k 의 관절 값이 joints[k] 다. 가지에서 새로 시작한 사슬의 루트(부모 본)는 이 스프링의 관절이다.
-            const VrmSpringJoint& first = *Internal::findJoint( spring, chain._boneList[0], chain._boneList[1] );
+            const VrmSpringJoint& first = *Internal::findJoint( spring, chain._bones[0], chain._bones[1] );
             RigSpringSettings     chainSpring;
             chainSpring._stiffness      = 0.0f;
             chainSpring._axisPull       = first._stiffness;
             chainSpring._damping        = MathUtil::saturate( first._dragForce );
             chainSpring._particleRadius = first._hitRadius;
             chainParams._gravity        = first._gravityDirection * ( first._gravityPower / step );
-            for ( const string& bone : chain._boneList )
+            for ( const string& bone : chain._bones )
             {
-                chainParams._boneList.emplace_back( string_view{ bone } );
+                chainParams._bones.emplace_back( string_view{ bone } );
             }
-            for ( size_t boneIndex = 0; boneIndex + 1 < chain._boneList.size(); ++boneIndex )
+            for ( size_t boneIndex = 0; boneIndex + 1 < chain._bones.size(); ++boneIndex )
             {
-                const VrmSpringJoint& joint       = *Internal::findJoint( spring, chain._boneList[boneIndex], chain._boneList[boneIndex + 1] );
-                RigSpringJointParams& jointParams = chainParams._jointList.emplace_back();
+                const VrmSpringJoint& joint       = *Internal::findJoint( spring, chain._bones[boneIndex], chain._bones[boneIndex + 1] );
+                RigSpringJointParams& jointParams = chainParams._joints.emplace_back();
                 jointParams._stiffness            = 0.0f;
                 jointParams._axisPull             = joint._stiffness;
                 jointParams._damping              = MathUtil::saturate( joint._dragForce );

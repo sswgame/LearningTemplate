@@ -206,7 +206,7 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
 
 /**
  * @brief [RenderGraphTest] 패스 앞 함수를 걸면 패스마다 그 앞에 한 번씩 불리고(전역 장벽 하나씩), 걸지 않으면 하나도 나가지 않는다
- * @details 장벽 누락 찾기 스위치(`-gv_serializePasses`)의 그래프 쪽이다. 직렬 · 병렬 · 큐 실행이 함께 쓰는 패스 기록 함수(`recordPassBody`)가 부른다.
+ * @details 장벽 누락 찾기 스위치(`-g_serializePasses`)의 그래프 쪽이다. 직렬 · 병렬 · 큐 실행이 함께 쓰는 패스 기록 함수(`recordPassBody`)가 부른다.
  */
 SW_TEST_CASE( RenderGraphTest, PassBarrierRunsBeforeEachPass )
 {
@@ -974,11 +974,11 @@ SW_TEST_CASE( RenderGraphTest, ChainedUnorderedAccessGetsUAVBarrier )
     collectIssuedBarriers( graph, barriers );
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.execute( context ) );
-    const vector<RenderGraphBarrier> keyList = findBarriersFor( barriers, keys );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, keyList.size() );
-    SW_EXPECT_EQUAL( uint8{ 0 }, keyList[0]._bUAVBarrier ); // 처음 보는 자원 — 전이
-    SW_EXPECT_EQUAL( uint8{ 1 }, keyList[1]._bUAVBarrier );
-    SW_EXPECT_TRUE( keyList[1]._access == RenderGraphAccess::UnorderedAccess );
+    const vector<RenderGraphBarrier> keyBarriers = findBarriersFor( barriers, keys );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, keyBarriers.size() );
+    SW_EXPECT_EQUAL( uint8{ 0 }, keyBarriers[0]._bUAVBarrier ); // 처음 보는 자원 — 전이
+    SW_EXPECT_EQUAL( uint8{ 1 }, keyBarriers[1]._bUAVBarrier );
+    SW_EXPECT_TRUE( keyBarriers[1]._access == RenderGraphAccess::UnorderedAccess );
 }
 
 /**

@@ -25,7 +25,7 @@ SW_TEST_CASE( EditorWatchUtilTest, UnresolvedWatchAssetHasNoValue )
     layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "dev/game/maps/a.scene.xml" } } } );
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
 
-    GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariable( "gv_editorWatchAsset" );
+    GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariable( "g_editorWatchAsset" );
     SW_REQUIRE_NOT_NULL( pInfo );
 
     {

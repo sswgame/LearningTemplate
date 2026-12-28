@@ -50,7 +50,7 @@ namespace sw
         , _contentPath{}
         , _grid{}
         , _sourceCells{}
-        , _cellList{}
+        , _cells{}
         , _cellIndexMap{}
         , _coverIndexMap{}
         , _activeList{}
@@ -81,7 +81,7 @@ namespace sw
         removeSubLevel( desc._name );
         // 멤버와 같은 규칙으로 파일 id · 이름을 옮긴다. 파일에 남은 내용은 읽은 뒤 옮긴다(`collectCellContent`)
         const uint64 scope = SceneDocument::computeInstanceIDScope( desc._anchorFileID );
-        for ( SceneDocument::StreamingCell& cell : desc._cellList )
+        for ( SceneDocument::StreamingCell& cell : desc._cells )
         {
             SceneSubLevelSubsystem::rebaseMembers( cell._gameObjectNodes, desc._name, desc._anchorFileID );
             for ( uint64& fileID : cell._fileIDs )
@@ -98,7 +98,7 @@ namespace sw
         pWorld->_memberAnchorFileID                = desc._anchorFileID;
         pWorld->_anchorObjectID                    = desc._anchorObjectID;
         pWorld->_timeScale                         = desc._timeScale;
-        if ( pWorld->beginSubLevel( scene, desc._settings, desc._cellList, desc._contentPath, 0 ) == false )
+        if ( pWorld->beginSubLevel( scene, desc._settings, desc._cells, desc._contentPath, 0 ) == false )
             return false;
         _worlds.push_back( std::move( pWorld ) );
         ++_floorSerial;
@@ -175,7 +175,7 @@ namespace sw
             const SceneDocument::StreamingCell& cell           = cells[cellIndex];
             vector<uint32>&                     seenIndices    = seenMap[makeCellKey( cell._cell )];
             const bool                          bRepeated      = ContainerUtil::containsIf( seenIndices, [&cells, &cell]( const uint32 seenIndex )
-            { return cells[seenIndex]._dataLayerList == cell._dataLayerList; } );
+            { return cells[seenIndex]._dataLayers == cell._dataLayers; } );
             const bool                          bNoContentFile = cell.hasFileContent() && contentPath.empty();
             if ( bRepeated || bNoContentFile )
             {
@@ -184,7 +184,7 @@ namespace sw
                 return false;
             }
             // 선언하지 않은 레이어의 조각은 켤 수 없어 영영 안 오른다. 쿠킹본만이 아니라 메모리 문서(에디터 · 테스트)의 셀도 여기서 거른다.
-            const string* pUndeclared = settings.findUndeclaredDataLayer( cell._dataLayerList );
+            const string* pUndeclared = settings.findUndeclaredDataLayer( cell._dataLayers );
             if ( pUndeclared != nullptr )
             {
                 SW_LOG_ERROR_ID( "SceneStreaming.CellLayerNotDeclared", "Scene '%#' cell (%#, %#) is on data layer '%#' that the scene does not declare - its cells are not loaded", scene.getName(), cell._cell._x,
@@ -217,7 +217,7 @@ namespace sw
                 scene.recordHeldFileIDs( cell._gameObjectNodes );
         }
         resetCells();
-        SW_LOG_INFO_ID( "SceneStreaming.SceneStreamsCellsCell", "Scene '%#' streams %# cells (cell %# m, radius %# m)", scene.getName(), static_cast<uint32>( _cellList.size() ),
+        SW_LOG_INFO_ID( "SceneStreaming.SceneStreamsCellsCell", "Scene '%#' streams %# cells (cell %# m, radius %# m)", scene.getName(), static_cast<uint32>( _cells.size() ),
                         _settings._cellGrid._cellSize, _settings._cellGrid._loadingRadius );
         return true;
     }
@@ -231,7 +231,7 @@ namespace sw
         _worlds.clear();
         if ( _pScene != nullptr )
         {
-            for ( unique_ptr<CellSlot>& pSlot : _cellList )
+            for ( unique_ptr<CellSlot>& pSlot : _cells )
             {
                 unloadCell( *pSlot, false ); // 월드를 버린다 — 상태를 뜰 까닭이 없다
             }
@@ -248,7 +248,7 @@ namespace sw
         if ( _pScene == nullptr )
             return;
         // 매니저가 오브젝트를 이미 비웠다(세이브 복원). 걸린 읽기를 거두고 조각을 문서 내용으로 되돌린다. 월드는 놓지 않는다. 복원이 세이브의 상태를 얹고(`applySaveState`) 다음 갱신이 다시 짓는다.
-        for ( unique_ptr<CellSlot>& pSlot : _cellList )
+        for ( unique_ptr<CellSlot>& pSlot : _cells )
         {
             if ( pSlot->_state == CellState::Loading )
                 (void)pSlot->_readHandle.cancel();
@@ -257,7 +257,7 @@ namespace sw
         resetCells();
         // 올라 있던 셀이 모두 내려갔다 — 셀 구역을 따라 다시 재는 쪽(내비메시 타일)이 모든 셀을 다시 본다.
         const uint64 changeSerial = takeChangeSerial();
-        for ( unique_ptr<CellSlot>& pSlot : _cellList )
+        for ( unique_ptr<CellSlot>& pSlot : _cells )
         {
             pSlot->_changeSerial = changeSerial;
         }
@@ -274,7 +274,7 @@ namespace sw
         // 숨긴 오브젝트의 형식을 하나씩 보지 않고 모두 버린다 — 모듈 내리기는 드물고, 다시 짓는 값이 싸다
         if ( _pScene == nullptr )
             return;
-        for ( unique_ptr<CellSlot>& pSlot : _cellList )
+        for ( unique_ptr<CellSlot>& pSlot : _cells )
         {
             if ( pSlot->_state == CellState::Building )
                 unloadCell( *pSlot, false );
@@ -284,7 +284,7 @@ namespace sw
     void SceneStreamingSubsystem::clearSlots()
     {
         ++_floorSerial;
-        _cellList.clear();
+        _cells.clear();
         _cellIndexMap.clear();
         _coverIndexMap.clear();
         _activeList.clear();
@@ -298,12 +298,12 @@ namespace sw
     {
         unique_ptr<CellSlot> pSlot = sw::make_unique<CellSlot>();
         pSlot->_cell               = cell;
-        pSlot->_dataLayerList      = dataLayers;
+        pSlot->_dataLayers         = dataLayers;
         pSlot->_bounds             = _grid.computeCellBounds( cell );
-        pSlot->_slotIndex          = static_cast<uint32>( _cellList.size() );
+        pSlot->_slotIndex          = static_cast<uint32>( _cells.size() );
         _cellIndexMap[makeCellKey( cell )].push_back( pSlot->_slotIndex );
-        _cellList.push_back( std::move( pSlot ) );
-        return *_cellList.back();
+        _cells.push_back( std::move( pSlot ) );
+        return *_cells.back();
     }
 
     void SceneStreamingSubsystem::setSlotState( CellSlot& slot, const CellState state )
@@ -334,12 +334,12 @@ namespace sw
     void SceneStreamingSubsystem::resetCells()
     {
         clearSlots();
-        _cellList.reserve( _sourceCells.size() );
+        _cells.reserve( _sourceCells.size() );
         _cellIndexMap.reserve( _sourceCells.size() );
         vector<StreamingCellCoord> coveredList;
         for ( const SceneDocument::StreamingCell& cell : _sourceCells )
         {
-            CellSlot& slot      = addSlot( cell._cell, cell._dataLayerList );
+            CellSlot& slot      = addSlot( cell._cell, cell._dataLayers );
             slot._contentOffset = cell._contentOffset;
             slot._contentSize   = cell._contentSize;
             slot._hlodFileID    = cell._hlodFileID;
@@ -353,7 +353,7 @@ namespace sw
             if ( slot._hlodFileID != 0 )
             {
                 _hlodDirtyList.push_back( slot._slotIndex ); // 처음 갱신이 대리를 맞춘다
-                if ( slot._dataLayerList.empty() == false )
+                if ( slot._dataLayers.empty() == false )
                     _layeredHLODs.push_back( slot._slotIndex );
             }
             if ( cell._contentBounds.isValid() == false )
@@ -372,7 +372,7 @@ namespace sw
     {
         const auto    indexIt = _cellIndexMap.find( makeCellKey( cell ) );
         const uint32* pFound  = indexIt != _cellIndexMap.end() ? VectorUtil::findIf( indexIt->second, [this, &dataLayers]( const uint32 slotIndex )
-        { return getSlot( slotIndex )._dataLayerList == dataLayers; } )
+        { return getSlot( slotIndex )._dataLayers == dataLayers; } )
                                                                : nullptr;
         if ( pFound != nullptr )
             return *pFound;
@@ -545,9 +545,9 @@ namespace sw
         for ( const StreamingSource& source : getActiveSources() )
         {
             const float32 cellsAcross = 2.0f * source._loadingRadius / _grid.getCellSize() + 1.0f;
-            if ( cellsAcross * cellsAcross > static_cast<float32>( _cellList.size() ) )
+            if ( cellsAcross * cellsAcross > static_cast<float32>( _cells.size() ) )
             {
-                for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _cellList.size() ); ++slotIndex )
+                for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _cells.size() ); ++slotIndex )
                 {
                     if ( isInSource( getSlot( slotIndex )._bounds, source ) )
                         collectSlot( slotIndex );
@@ -680,7 +680,7 @@ namespace sw
         // 대리가 아직 서지 않은 조각(씬이 막 섰다)은 남겨 다음 갱신에 다시 본다. 레이어가 꺼져 대리가 없는 조각은 아래 레이어 목록이 본다.
         VectorUtil::sortUnique( _hlodDirtyList );
         (void)VectorUtil::removeIf( _hlodDirtyList, [this, &refresh]( const uint32 slotIndex )
-        { return refresh( slotIndex ) || getSlot( slotIndex )._dataLayerList.empty() == false; } );
+        { return refresh( slotIndex ) || getSlot( slotIndex )._dataLayers.empty() == false; } );
         for ( const uint32 slotIndex : _layeredHLODs )
         {
             (void)refresh( slotIndex ); // 레이어가 꺼져 있으면 대리가 없다
@@ -720,24 +720,24 @@ namespace sw
             return;
         for ( const LoadOrderKey& key : _scratchLoadKeys )
         {
-            if ( key._slotIndex >= _cellList.size() )
+            if ( key._slotIndex >= _cells.size() )
                 continue; // 그 뒤 월드를 바꿨다(복원이 조각을 다시 만들었다)
             const CellSlot& slot     = getSlot( key._slotIndex );
             const bool      bPending = slot.isDone() == false && isEverySlotLayerActive( slot );
             if ( bPending )
-                outEntries.push_back( LoadQueueEntry{ slot._cell, slot._dataLayerList, key._priority, MathUtil::sqrt( key._distanceSquared ), slot._state } );
+                outEntries.push_back( LoadQueueEntry{ slot._cell, slot._dataLayers, key._priority, MathUtil::sqrt( key._distanceSquared ), slot._state } );
         }
     }
 
     uint32 SceneStreamingSubsystem::getHLODCount() const
     {
-        return static_cast<uint32>( ContainerUtil::countIf( _cellList, []( const unique_ptr<CellSlot>& pSlot )
+        return static_cast<uint32>( ContainerUtil::countIf( _cells, []( const unique_ptr<CellSlot>& pSlot )
         { return pSlot->_hlodFileID != 0; } ) );
     }
 
     uint32 SceneStreamingSubsystem::getShownHLODCount() const
     {
-        return static_cast<uint32>( ContainerUtil::countIf( _cellList, [this]( const unique_ptr<CellSlot>& pSlot )
+        return static_cast<uint32>( ContainerUtil::countIf( _cells, [this]( const unique_ptr<CellSlot>& pSlot )
         {
             const GameObject* pProxy = pSlot->_hlodObjectID != 0 && _pScene != nullptr ? _pScene->getObjectManager()->findGameObjectByID( pSlot->_hlodObjectID ) : nullptr;
             return pProxy != nullptr && pProxy->isActiveSelf();
@@ -747,7 +747,7 @@ namespace sw
     void SceneStreamingSubsystem::collectBoundsChangedSince( const uint64 serial, vector<StreamingCellBounds>& outBoundsList ) const
     {
         outBoundsList.clear();
-        for ( const unique_ptr<CellSlot>& pSlot : _cellList )
+        for ( const unique_ptr<CellSlot>& pSlot : _cells )
         {
             if ( pSlot->_changeSerial > serial )
                 outBoundsList.push_back( pSlot->_bounds );
@@ -755,7 +755,7 @@ namespace sw
         // 하위 레벨 격자의 경계는 놓은 자리 기준이다 — 호스트의 절대 좌표로 옮겨 낸다.
         for ( const unique_ptr<SceneStreamingSubsystem>& pWorld : _worlds )
         {
-            for ( const unique_ptr<CellSlot>& pSlot : pWorld->_cellList )
+            for ( const unique_ptr<CellSlot>& pSlot : pWorld->_cells )
             {
                 if ( pSlot->_changeSerial <= serial )
                     continue;
@@ -769,7 +769,7 @@ namespace sw
     void SceneStreamingSubsystem::collectLoadedCellKeysSince( const uint64 serial, vector<uint64>& outCellKeys ) const
     {
         outCellKeys.clear();
-        for ( const unique_ptr<CellSlot>& pSlot : _cellList )
+        for ( const unique_ptr<CellSlot>& pSlot : _cells )
         {
             if ( pSlot->_changeSerial > serial && pSlot->_state == CellState::Loaded )
                 outCellKeys.push_back( makeCellKey( pSlot->_cell ) );
@@ -820,7 +820,7 @@ namespace sw
 
     bool SceneStreamingSubsystem::isEverySlotLayerActive( const CellSlot& slot ) const
     {
-        return slot._dataLayerList.empty() || _pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().isEveryLayerActive( slot._dataLayerList );
+        return slot._dataLayers.empty() || _pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().isEveryLayerActive( slot._dataLayers );
     }
 
     bool SceneStreamingSubsystem::isEveryEarlierSlotBuilt( const uint32 slotIndex ) const
@@ -904,7 +904,7 @@ namespace sw
         {
             const bool           bOwned         = candidate._ownerIndex != kNoSlot;
             const bool           bFromUnloading = bOwned == false || VectorUtil::contains( unloadingList, candidate._ownerIndex );
-            const vector<string> dataLayers     = bOwned ? getSlot( candidate._ownerIndex )._dataLayerList : vector<string>{};
+            const vector<string> dataLayers     = bOwned ? getSlot( candidate._ownerIndex )._dataLayers : vector<string>{};
             moveObjectGroup( candidate._objectID, candidate._ownerIndex, candidate._cell, dataLayers, bFromUnloading );
         }
     }
@@ -1197,7 +1197,7 @@ namespace sw
     {
         io.value( _cell._x );
         io.value( _cell._z );
-        io.list( _dataLayerList );
+        io.list( _dataLayers );
         io.flag( _bContentHeld );
         io.flag( _bLoaded );
         io.value( _awayTime );
@@ -1213,7 +1213,7 @@ namespace sw
 
     void SceneStreamingSubsystem::SaveState::serializeCells( StateIO& io )
     {
-        io.list( _cellList, SceneStreamingSubsystemInternal::kMinBytesPerCell, [&io]( SavedCell& cell )
+        io.list( _cells, SceneStreamingSubsystemInternal::kMinBytesPerCell, [&io]( SavedCell& cell )
         { io.value( cell ); } );
     }
 
@@ -1222,18 +1222,18 @@ namespace sw
         // 문서 내용 그대로인 조각(쿠킹 내용만 들고 들어온 것도 없다)은 싣지 않는다 — 올라 있는 조각은 지금 떠서 싣는다(그동안 바뀌었을 수 있다).
         SaveState& state = outState;
         state            = SaveState{};
-        for ( const unique_ptr<CellSlot>& pSlot : _cellList )
+        for ( const unique_ptr<CellSlot>& pSlot : _cells )
         {
             const bool bLoaded     = pSlot->_state == CellState::Loaded;
             const bool bHasContent = bLoaded || pSlot->_bContentHeld || pSlot->_arrivedNodes.empty() == false;
             if ( bHasContent == false )
                 continue;
-            SavedCell& saved     = state._cellList.emplace_back();
-            saved._cell          = pSlot->_cell;
-            saved._dataLayerList = pSlot->_dataLayerList;
-            saved._bContentHeld  = bLoaded || pSlot->_bContentHeld;
-            saved._bLoaded       = bLoaded;
-            saved._arrivedNodes  = pSlot->_arrivedNodes;
+            SavedCell& saved    = state._cells.emplace_back();
+            saved._cell         = pSlot->_cell;
+            saved._dataLayers   = pSlot->_dataLayers;
+            saved._bContentHeld = bLoaded || pSlot->_bContentHeld;
+            saved._bLoaded      = bLoaded;
+            saved._arrivedNodes = pSlot->_arrivedNodes;
             if ( bLoaded == false && pSlot->_heldSince.has_value() )
                 saved._awayTime = _pScene->getWorldTime() - *pSlot->_heldSince;
             if ( bLoaded && _pScene->captureCellNodes( pSlot->_objectIDs, saved._nodes ) == false )
@@ -1261,16 +1261,16 @@ namespace sw
     {
         if ( _pScene == nullptr )
         {
-            if ( state._cellList.empty() == false )
+            if ( state._cells.empty() == false )
             {
                 SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsWithoutStreaming", "The save carries %# streaming cells but the active scene does not stream cells - those objects are not restored",
-                                 static_cast<uint32>( state._cellList.size() ) );
+                                 static_cast<uint32>( state._cells.size() ) );
             }
             return;
         }
-        for ( SavedCell& saved : state._cellList )
+        for ( SavedCell& saved : state._cells )
         {
-            const uint32 slotIndex = getOrCreateSlot( saved._cell, saved._dataLayerList );
+            const uint32 slotIndex = getOrCreateSlot( saved._cell, saved._dataLayers );
             CellSlot&    slot      = getSlot( slotIndex );
             _pScene->recordHeldFileIDs( saved._nodes );
             _pScene->recordHeldFileIDs( saved._arrivedNodes );

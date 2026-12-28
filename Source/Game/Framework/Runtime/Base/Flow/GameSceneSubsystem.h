@@ -76,9 +76,9 @@ namespace sw
          */
         void update();
 
-        /** @brief `-gv_firstScene` 으로 받은 씬입니다. 주지 않았으면 빈 문자열입니다. */
+        /** @brief `-g_firstScene` 으로 받은 씬입니다. 주지 않았으면 빈 문자열입니다. */
         static string getFirstSceneOverride();
-        /** @brief 게임이 처음 여는 씬입니다 — `-gv_firstScene` > 타이틀 씬 > 시작 맵(gamesettings). 모두 비었으면 빈 문자열입니다. */
+        /** @brief 게임이 처음 여는 씬입니다 — `-g_firstScene` > 타이틀 씬 > 시작 맵(gamesettings). 모두 비었으면 빈 문자열입니다. */
         string getFirstScene() const;
         /** @brief 타이틀 다음에 여는 씬입니다 — 입구 씬 > 시작 맵. */
         const string& getEntranceScene() const;

@@ -63,21 +63,21 @@
 					<!-- 콘텐츠 규칙 · 연령 등급. 화면 줄은 선언 순서(0 매크로, 1 무게 제한, 2 혈흔) 뒤에 연령 확인(3) · PIN(4) · 보호자 상한(5) · 연장(6) 이다.
 					     지역 등급(GRAC 15)은 rating.contentrules.xml 이 정한다 — 혈흔은 "줄임"(1) 까지다. -->
 					<ContentRulesComponent _localID="7310146000000000008">
-						<_ruleList>
+						<_rules>
 							<ContentRuleDef _id="macro.allowed" _name="Skill macros" _category="Rules" _minValue="0" _maxValue="1" _defaultValue="1" />
 							<ContentRuleDef _id="inventory.weightLimit" _name="Weight limit" _category="Rules" _minValue="0" _maxValue="1" _defaultValue="1" />
 							<ContentRuleDef _id="content.blood" _name="Blood" _category="Content" _minValue="0" _maxValue="2" _defaultValue="2">
-								<_choiceList>
+								<_choices>
 									<item>Off</item>
 									<item>Reduced</item>
 									<item>Full</item>
-								</_choiceList>
+								</_choices>
 								<_ageLimits>
 									<ContentAgeLimit _belowAge="18" _maxValue="1" />
 									<ContentAgeLimit _belowAge="12" _maxValue="0" />
 								</_ageLimits>
 							</ContentRuleDef>
-						</_ruleList>
+						</_rules>
 					</ContentRulesComponent>
 					<ContentRulesScreenComponent _localID="7310146000000000009" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<PawnComponent _localID="7310146000000000005" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="Player0">
@@ -98,9 +98,9 @@
 			<GameObject _schemaVersion="0" _name="MarkTarget" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7310146000000000011" _localPosition="0,1.1,4" _localRotation="0,0,0" _bodyType="Static">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<AbilitySystemComponent _localID="7310146000000000012" _abilitySetID="InventoryWalker" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _bShowDamageNumbers="false" />
 				</_components>

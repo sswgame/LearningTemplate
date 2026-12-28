@@ -87,7 +87,7 @@ namespace sw
         uint32 findFreeCell() const;
 
     private:
-        vector<Entry>             _entryList;
+        vector<Entry>             _entries;
         vector<CellDraw>          _pendingDraws;
         unique_ptr<Texture2D>     _atlas;
         RHITextureHandle          _drawnAtlasHandle{ 0 }; ///< 칸을 그린 때의 아틀라스 핸들 — 디바이스 교체로 바뀌면(내용이 비었다) 모든 칸을 다시 그린다
