@@ -42,7 +42,7 @@ namespace sw
      * @struct RHINativeGeometryShadow
      * @brief 네이티브 입력 어셈블러(정점 슬롯 · 인덱스)에 마지막으로 건 버퍼의 그림자입니다 — 같은 버퍼를 다시 거는 `IASet*` 를 드로우마다 내지 않기 위한 것입니다(언리얼 D3D12 `FD3D12StateCache` 의 스트림 소스 비교 자리).
      * @details 버퍼 · 원소 크기 · 시작 바이트에 더해 풀어낸 네이티브 자원 주소까지 같아야 같다고 본다(핸들은 세대가 있어 지워진 버퍼가 다시 같을 수 없고, 주소는 링으로 풀리는 버퍼가 프레임 칸마다 다른 자원을 가리킬 때를 잡는다).
-     *          기록 스트림의 네이티브 상태가 지워지는 자리(DX12 는 리스트 Reset, DX11 은 `onNativeStateCleared`)에서 `invalidate` 해야 한다 — 빈 칸은 "모름" 이라 늘 건다. 부서진 버퍼 판정은 풀어내는 쪽이 매 드로우 하므로 그림자가 가리지 않는다.
+     *          기록 스트림의 네이티브 상태가 지워지는 자리(DX12 는 리스트 Reset, DX11 은 `D3D11RHICommandContext::invalidateNativeShadow`)에서 `invalidate` 해야 한다 — 빈 칸은 "모름" 이라 늘 건다. 부서진 버퍼 판정은 풀어내는 쪽이 매 드로우 하므로 그림자가 가리지 않는다.
      */
     struct RHINativeGeometryShadow
     {
