@@ -320,6 +320,7 @@ namespace
     {
         First,
         Last,
+        Count,
     };
 
     void StateIOTestState::serializeState( sw::StateIO& io )
@@ -329,7 +330,7 @@ namespace
         io.value( _level );
         io.flag( _bActive );
         StateIOTestType type = static_cast<StateIOTestType>( _type );
-        io.enumValue( type, StateIOTestType::Last );
+        io.enumValue( type );
         _type = static_cast<uint8>( type );
         io.validate( 1 <= _level );
     }

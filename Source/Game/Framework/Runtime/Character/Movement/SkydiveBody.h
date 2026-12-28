@@ -37,6 +37,7 @@ namespace sw
         FreeFall = 0,
         Parachute,
         Landed,
+        Count,
     };
 
     /**

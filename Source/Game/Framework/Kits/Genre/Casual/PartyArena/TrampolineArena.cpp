@@ -105,7 +105,7 @@ namespace sw
                 io.flag( body._bSuperBounce );
                 io.flag( body._bShield );
                 io.flag( body._bHitThisDash );
-                io.enumValue( body._state, TrampolinePlayerState::Respawning );
+                io.enumValue( body._state );
                 io.value( body._jumpPressStep );
                 io.value( body._lastHitStep );
                 io.validate( constant::invalid_index::kInt32 <= body._lastHitter && body._lastHitter < playerCount && 0 <= body._combo && body._combo <= maxCombo && body._knockbackTaken >= 0.0f && body._knockbackDealt >= 0.0f );
@@ -377,6 +377,7 @@ namespace sw
         switch ( body._state )
         {
             case TrampolinePlayerState::Respawning:
+            case TrampolinePlayerState::Count:
             {
                 return;
             }

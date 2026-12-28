@@ -226,7 +226,7 @@ namespace sw
         io.list( units, Internal::kMinRestoredUnitBytes, [this, &io]( RestoredUnit& unit )
         {
             io.value( unit._unitID );
-            io.enumValue( unit._type, ArenaUnitType::Pet );
+            io.enumValue( unit._type );
             io.value( unit._memberID );
             io.validate( unit._unitID != IDAllocator<uint32>::kInvalid && unit._unitID < _unitIDs.getNextValue() );
             io.value( unit._position );

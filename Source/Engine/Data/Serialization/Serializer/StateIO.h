@@ -434,13 +434,13 @@ namespace sw
                 inoutValue = static_cast<T>( stored ); // NOLINT(bugprone-signed-char-misuse): 저장 폭 `int8` 은 글자가 아니라 8 비트 정수다 — 부호 확장이 맞는 변환이다
         }
 
-        /** @brief 저장 폭이 @p TStored 인 열거입니다. @p last 를 넘는 값을 거절합니다. */
+        /** @brief 저장 폭이 @p TStored 인 열거입니다. `TEnum::Count` 이상을 거절합니다(`BitReader::readEnum` 과 같은 규칙 — 상한을 부르는 쪽이 적지 않는다). */
         template <typename TStored = uint8, typename TEnum>
-        void enumValue( TEnum& inoutValue, TEnum last )
+        void enumValue( TEnum& inoutValue )
         {
             TStored stored = static_cast<TStored>( inoutValue );
             value( stored );
-            if ( isReading() && validate( stored <= static_cast<TStored>( last ) ) )
+            if ( isReading() && validate( stored < static_cast<TStored>( TEnum::Count ) ) )
                 inoutValue = static_cast<TEnum>( stored );
         }
 

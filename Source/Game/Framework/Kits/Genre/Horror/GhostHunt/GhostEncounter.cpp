@@ -372,7 +372,7 @@ namespace sw
             io.value( ghost._hp );
             io.value( ghost._timer );
             io.value( ghost._id );
-            io.enumValue( ghost._state, GhostState::Caught );
+            io.enumValue( ghost._state );
             if ( io.isReading() && io.validate( ghost._pDef != nullptr ) )
             {
                 // 잡힌 유령의 체력은 0 이고, 체력이 0 이면 잡힌 것이다. 도망 방향은 단위 벡터이거나 0 이다.

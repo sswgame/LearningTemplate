@@ -66,7 +66,7 @@ namespace sw
             static void serializeRecord( StateIO& io, CaptureBodyRecord& record )
             {
                 io.objectID( record._objectID );
-                io.enumValue( record._bodyType, PhysicsBodyType::Dynamic );
+                io.enumValue( record._bodyType );
             }
         };
 

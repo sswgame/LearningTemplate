@@ -154,6 +154,7 @@ namespace sw
         Contact,    ///< 면에 눌려 있다
         Falling,    ///< 트램펄린 밖으로 떨어지는 중이다
         Respawning, ///< 탈락해서 부활을 기다린다
+        Count,
     };
 
     /** @brief 사람 한 명입니다. */

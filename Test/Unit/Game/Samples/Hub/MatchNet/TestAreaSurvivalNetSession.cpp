@@ -54,7 +54,7 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
 
     // 모르는 종류(목록의 끝 다음 값)
     sw::BitWriter unknown;
-    unknown.writeBits( static_cast<uint32>( sw::SurvivalCommandType::SetBot ) + 1u, 4 );
+    unknown.writeBits( static_cast<uint32>( sw::SurvivalCommandType::Count ), 4 );
     for ( int32 word = 0; word < 8; ++word )
     {
         unknown.writeUint32( 0 );

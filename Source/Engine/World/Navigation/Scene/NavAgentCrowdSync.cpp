@@ -237,25 +237,10 @@ namespace sw
             }
             else
             {
-                switch ( state._moveState )
-                {
-                    case NavMoveStatus::Failed:
-                    {
-                        agent._moveStatus = NavMoveStatus::Failed;
-                        break;
-                    }
-                    case NavMoveStatus::Arrived:
-                    {
-                        agent._moveStatus = NavMoveStatus::Arrived;
-                        break;
-                    }
-                    case NavMoveStatus::Idle:
-                    case NavMoveStatus::Moving:
-                    {
-                        agent._moveStatus = bWithinStop ? NavMoveStatus::Arrived : NavMoveStatus::Moving;
-                        break;
-                    }
-                }
+                // 군중이 맺은 결과(실패 · 도착)는 그대로 받고, 아니면 멈춤 거리로 정한다.
+                const bool          bResolved = state._moveState == NavMoveStatus::Failed || state._moveState == NavMoveStatus::Arrived;
+                const NavMoveStatus moving    = bWithinStop ? NavMoveStatus::Arrived : NavMoveStatus::Moving;
+                agent._moveStatus             = bResolved ? state._moveState : moving;
             }
             if ( agent._moveStatus == NavMoveStatus::Arrived )
             {
@@ -330,7 +315,7 @@ namespace sw
     void NavAgentSimulationState::serializeState( StateIO& io )
     {
         io.flag( _bHasDestination );
-        io.enumValue( _moveStatus, NavMoveStatus::Failed );
+        io.enumValue( _moveStatus );
         io.flag( _bOnNavMesh );
         io.flag( _bOnOffMeshLink );
         for ( float3* pValue : { &_destination, &_agentPosition, &_nextCorner, &_linkStart, &_linkEnd, &_velocity, &_desiredVelocity } )
@@ -348,7 +333,7 @@ namespace sw
         io.flag( _bDestinationDirty );
         io.flag( _bWarpPending );
         io.value( _pendingWarp );
-        io.enumValue( _outsideMove, NavExternalMove::Teleport );
+        io.enumValue( _outsideMove );
         io.value( _routeTarget );
         io.list( _routePoints, sizeof( float3 ), [&io]( float3& point )
         { io.value( point ); } );

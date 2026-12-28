@@ -50,6 +50,7 @@ namespace sw
         BounceOut,    ///< 튀며 도착한다
         BounceInOut,  ///< 양 끝에서 튄다
         Custom,       ///< 키(시간, 값) 사이를 직선으로 보간한다.
+        Count,
     };
 
     /** @brief `Custom` 곡선의 키 하나입니다. 시간과 값 모두 [0, 1] 입니다. */

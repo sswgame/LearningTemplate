@@ -916,7 +916,8 @@ namespace sw
                 return ActionResult::Succeeded;
             case NavMoveStatus::Idle:   // 다른 것이 멈췄다
             case NavMoveStatus::Failed: // 길이 없다
-                return ActionResult::Failed;
+            case NavMoveStatus::Count:
+                break;
         }
         return ActionResult::Failed;
     }
