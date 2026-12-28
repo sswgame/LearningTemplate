@@ -34,8 +34,8 @@ namespace sw
 
     const RHIStructuredBuffer* FramePostProcessMaterials::ensureElementBuffer( const RHIUploadPhase& phase, const hashed_string& materialPath, const shared_ptr<const MaterialRenderSnapshot>& data )
     {
-        // 원소 stride 는 셰이더 리플렉션의 구조 버퍼 원소 크기다(GPUScene 머티리얼 그룹과 같은 규칙 — 다르면 DX11 이 SRV stride 를 거절한다).
-        const uint32   stride  = data->_elementStride != 0 ? data->_elementStride : static_cast<uint32>( data->_bytes.size() );
+        // 원소 stride 는 셰이더 리플렉션의 구조 버퍼 원소 크기다(다르면 DX11 이 SRV stride 를 거절한다).
+        const uint32   stride  = data->getBufferElementStride();
         ElementBuffer& element = _elementBufferMap[materialPath];
         element._lastUsedFrame = _frame;
         const bool bFits       = element._buffer.isValid() && element._buffer._elementSize == stride;

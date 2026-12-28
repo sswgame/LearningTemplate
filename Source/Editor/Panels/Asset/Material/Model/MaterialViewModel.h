@@ -76,9 +76,6 @@ namespace sw::editor
         /** @brief 편집 사본을 선택 오브젝트와 @p path 의 캐시 사본에 바로 보입니다(Apply to Selection · 편집마다). */
         void applyLivePreview( string_view path ) const;
 
-        /** @brief @p pValue 의 @p count 개(1..4) 실수를 머티리얼 값 글("a,b,c")로 씁니다. */
-        static void writeFloats( string& outValue, const float32* pValue, uint32 count );
-
         // ------------------------------------------------------------------------------
         // 3) 미리보기
         // ------------------------------------------------------------------------------

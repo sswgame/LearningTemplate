@@ -3,7 +3,6 @@
 #include "Editor/Panels/Asset/Material/Model/MaterialViewModel.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
@@ -126,19 +125,6 @@ namespace sw::editor
     void MaterialViewModel::applyLivePreview( string_view path ) const
     {
         EditorViewportPreview::applyMaterial( _material.get(), path );
-    }
-
-    void MaterialViewModel::writeFloats( string& outValue, const float32* pValue, uint32 count )
-    {
-        // float32 의 가장 짧은 왕복 표기로 써서 다시 읽으면 같은 값이다(`%g` 의 유효 6 자리는 끌 때마다 값을 깎는다).
-        outValue.clear();
-        const uint32 writeCount = count < 4 ? count : 4;
-        for ( uint32 index = 0; index < writeCount; ++index )
-        {
-            if ( index > 0 )
-                outValue += ',';
-            StringUtil::appendNumber( outValue, pValue[index] );
-        }
     }
 
     void MaterialViewModel::populateScene( Scene& scene )

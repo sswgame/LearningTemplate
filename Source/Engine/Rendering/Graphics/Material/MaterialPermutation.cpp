@@ -275,8 +275,8 @@ namespace sw
 
     bool MaterialPassFilter::shouldDraw( const vector<string>* pMaterialDefines ) const
     {
-        const auto hasDefine = [pMaterialDefines]( const string& define )
-        { return pMaterialDefines != nullptr && VectorUtil::contains( *pMaterialDefines, define ); };
+        const auto hasDefine = [pMaterialDefines]( string_view define )
+        { return pMaterialDefines != nullptr && MaterialPermutation::hasDefineName( *pMaterialDefines, define ); };
         if ( hasDefine( kMaterialDomainPostProcessDefine ) )
             return false; // 메시에 붙지 않는다 — 풀스크린 PSO 하나로만 그린다(`FramePostProcessMaterials`)
         if ( _excludedDefine.empty() == false && hasDefine( _excludedDefine ) )

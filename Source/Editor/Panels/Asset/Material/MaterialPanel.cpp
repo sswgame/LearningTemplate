@@ -26,6 +26,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -76,7 +77,7 @@ namespace sw::editor
             const bool bRange   = prop._type == MaterialPropertyType::Range && prop._min < prop._max;
             const bool bChanged = EditorWidgets::drawFloatsRow( pLabel, widgetID, values, count, count == 4, bRange ? prop._min : 0.0f, bRange ? prop._max : 0.0f );
             if ( bChanged )
-                MaterialViewModel::writeFloats( prop._value, values, count );
+                prop._value = MaterialPacking::formatFloats( values, count );
             return bChanged;
         }
 

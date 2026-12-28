@@ -41,8 +41,6 @@ namespace sw::editor
                 return nullptr;
             }
 
-            static const string& getValueText( const MaterialProperty& prop ) { return prop._value.empty() ? prop._defaultValue : prop._value; }
-
             /**
              * @brief 색 값을 선형 색으로 읽어 @p outColor 에 씁니다. sRGB 로 적힌 값(`bSRGB`)은 풉니다.
              * @details 못 읽으면 @p outColor 를 건드리지 않는다 — 그 값의 행은 패널이 원문 칸으로 보여 알린다(`MaterialPanel::drawTypedProperty`).
@@ -50,7 +48,7 @@ namespace sw::editor
             static void parseLinearColor( const MaterialProperty& prop, float3& outColor )
             {
                 float32 values[4]{};
-                if ( MaterialPreviewInputs::parseColor( getValueText( prop ), values ) == false )
+                if ( MaterialPreviewInputs::parseColor( prop.getValueText(), values ) == false )
                     return;
                 if ( prop._bSRGB == SW_FALSE )
                     outColor = float3{ values[0], values[1], values[2] };
@@ -62,7 +60,7 @@ namespace sw::editor
             static void parseUnitScalar( const MaterialProperty& prop, float32& outValue )
             {
                 float32 values[1]{};
-                if ( MaterialPreviewInputs::parseFloats( getValueText( prop ), values ) == false )
+                if ( MaterialPreviewInputs::parseFloats( prop.getValueText(), values ) == false )
                     return;
                 outValue = MathUtil::clamp( values[0], 0.0f, 1.0f );
             }
@@ -87,7 +85,7 @@ namespace sw::editor
     {
         if ( bColor )
             return parseColor( text, outValues );
-        return count <= 4 && StringUtil::parseExactFloats( text, kSeparators, outValues, count );
+        return count <= 4 && StringUtil::parseExactFloats( text, MaterialPacking::kValueSeparators, outValues, count );
     }
 
     MaterialPreviewInputs MaterialPreviewInputs::makeFromProperties( const vector<MaterialProperty>& properties )

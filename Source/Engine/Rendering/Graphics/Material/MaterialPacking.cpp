@@ -23,7 +23,7 @@ namespace sw
     {
         struct MaterialPackingInternal
         {
-            static constexpr int32  kMaxValueWords = 16; ///< 값 하나가 차지하는 가장 많은 32 비트 낱말(4×4 행렬)
+            static constexpr uint32 kMaxValueWords = 16; ///< 값 하나가 차지하는 가장 많은 32 비트 낱말(4×4 행렬)
             static constexpr uint32 kRegisterBytes = 16; ///< 상수 버퍼의 레지스터(float4) 하나
             static constexpr uint32 kMatrixBytes   = 64;
 
@@ -227,15 +227,14 @@ namespace sw
                 const ShaderScalarType scalar           = kTypeRows[shaderType]._scalar;
                 const bool             bFloatPackedType = scalar == ShaderScalarType::Float;
                 const bool             bUintPackedType  = scalar == ShaderScalarType::Uint;
-                constexpr uint32       kMaxWords        = 16; // Float4x4
                 const uint32           count            = need / 4;
                 const bool             bKnownType       = bFloatPackedType || bUintPackedType || scalar == ShaderScalarType::Int;
-                if ( bKnownType == false || count > kMaxWords )
+                if ( bKnownType == false || count > kMaxValueWords )
                     return false;
 
                 // 칸을 모두 읽은 뒤 한 번에 쓴다 — 못 읽은 칸이 있으면 0 으로 채우지 않고 버퍼를 건드리지 않은 채 실패한다. 글이 모자란 칸은 기본값(색의 알파는 1)이다.
-                const vector<string_view> tokens = StringUtil::split( value, " \t,", StringUtil::kSplitDropEmpty );
-                uint32                    words[kMaxWords]{};
+                const vector<string_view> tokens = StringUtil::split( value, MaterialPacking::kValueSeparators, StringUtil::kSplitDropEmpty );
+                uint32                    words[kMaxValueWords]{};
                 for ( uint32 wordIndex = 0; wordIndex < count; ++wordIndex )
                 {
                     if ( wordIndex >= tokens.size() )
@@ -433,9 +432,6 @@ namespace sw
 #undef SW_MATERIAL_PROPERTY_TYPE_ROW
             // clang-format on
 
-            /** @brief 글을 그대로 수로 읽는 종류면 true 입니다(목록의 쓰기 칸이 `Numeric`). */
-            static bool isNumericPropertyType( MaterialPropertyType type ) { return type < MaterialPropertyType::Count && kTypeRows[type]._pPack == &packNumeric; }
-
             /** @brief 글을 float 칸으로 읽는 셰이더 타입이면 true 입니다(`writeNumericValue` 의 float 갈래). */
             static bool isFloatShaderType( MaterialPropertyType shaderType ) { return shaderType < MaterialPropertyType::Count && kTypeRows[shaderType]._scalar == ShaderScalarType::Float; }
 
@@ -466,7 +462,7 @@ namespace sw
                 {
                     bFinite = bFinite && MathUtil::isFinite( pValue[index] );
                 }
-                const bool bPlainFloats = isNumericPropertyType( prop._type ) && isFloatShaderType( shaderType );
+                const bool bPlainFloats = MaterialPacking::isNumericType( prop._type ) && isFloatShaderType( shaderType );
                 const bool bRange       = prop._type == MaterialPropertyType::Range && count == 1;
                 // 글로 읽어야 뜻이 같은 경우(불리언 · 열거 · 정수 칸, 글이 거절하는 NaN · 무한)는 글로 간다. 최단 왕복 글이라 float 칸은 어느 길이든 같은 비트다.
                 const bool bFloatLayout = bPlainFloats || bRange;
@@ -552,6 +548,11 @@ namespace sw
         return type == MaterialPropertyType::Keyword;
     }
 
+    bool MaterialPacking::isNumericType( MaterialPropertyType type )
+    {
+        return type < MaterialPropertyType::Count && MaterialPackingInternal::kTypeRows[type]._pPack == &MaterialPackingInternal::packNumeric;
+    }
+
     MaterialPropertyType MaterialPacking::getDefaultShaderTypeFor( MaterialPropertyType cpuType )
     {
         return cpuType < MaterialPropertyType::Count ? MaterialPackingInternal::kTypeRows[cpuType]._defaultShaderType : cpuType;
@@ -592,6 +593,12 @@ namespace sw
         return true;
     }
 
+    void MaterialPacking::resolvePackedLayout( MaterialProperty& inoutProp )
+    {
+        inoutProp._shaderType = MaterialPackingInternal::resolveShaderType( inoutProp );
+        inoutProp._size       = MaterialPackingInternal::resolvePackSize( inoutProp, inoutProp._shaderType );
+    }
+
     bool MaterialPacking::packPropertyIntoBuffer( MaterialProperty& prop, vector<uint8>& buffer )
     {
         if ( MaterialPacking::isNonBufferType( prop._type ) )
@@ -600,9 +607,19 @@ namespace sw
             return true;
         }
 
-        prop._shaderType = MaterialPackingInternal::resolveShaderType( prop );
-        prop._size       = MaterialPackingInternal::resolvePackSize( prop, prop._shaderType );
+        resolvePackedLayout( prop );
         return packValueIntoBuffer( prop, prop._value, buffer );
+    }
+
+    bool MaterialPacking::packTextureIndexIntoBuffer( const MaterialProperty& prop, uint32 textureIndex, vector<uint8>& buffer )
+    {
+        if ( isTextureType( prop._type ) == false )
+            return false;
+
+        const uint32 packSize = MaterialPackingInternal::resolvePackSize( prop, MaterialPackingInternal::resolveShaderType( prop ) );
+        if ( buffer.size() < prop._offset + packSize )
+            buffer.resize( prop._offset + packSize, 0 );
+        return MaterialPackingInternal::writeBoundedValue( buffer.data() + prop._offset, packSize, &textureIndex, sizeof( textureIndex ) );
     }
 
     bool MaterialPacking::packValueIntoBuffer( const MaterialProperty& prop, string_view value, vector<uint8>& buffer )

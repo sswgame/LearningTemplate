@@ -753,7 +753,7 @@ namespace sw
                     }
                     for ( const MaterialVariantInfo& variant : materialVariants )
                     {
-                        if ( VectorUtil::contains( variant._defines, kMaterialDomainPostProcessDefine ) )
+                        if ( MaterialPermutation::hasDefineName( variant._defines, kMaterialDomainPostProcessDefine ) )
                             continue;
                         const utf8* pMissing = pipeline.findMissingMaterialPass( variant._defines );
                         if ( pMissing == nullptr )

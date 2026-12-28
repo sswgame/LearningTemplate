@@ -22,6 +22,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
@@ -136,10 +137,8 @@ namespace sw
             {
                 float32 valueArray[4]{};
                 uint32  count = 0;
-                for ( const string_view token : StringUtil::split( text, " ," ) )
+                for ( const string_view token : StringUtil::split( text, MaterialPacking::kValueSeparators, StringUtil::kSplitDropEmpty ) )
                 {
-                    if ( token.empty() )
-                        continue;
                     if ( count >= 4 || StringUtil::parseFloat( token, valueArray[count] ) == false )
                         return false;
                     ++count;
@@ -1569,15 +1568,12 @@ namespace sw
             text.append( " group=\"Graph\"/>\n" );
         }
         // 후처리 머티리얼은 영역 define 하나뿐이다 — 메시 패스 변형도 안개 모드도 없다(풀스크린 VS · PS 한 벌).
-        if ( result._bPostProcess )
-        {
-            text.append( "\t</_properties>\n\t<_permutations quality=\"High\" shaderLOD=\"300\" usage=\"StaticMesh\">\n\t\t<_alwaysDefines>\n\t\t\t<item>MATERIAL_DOMAIN_POST_PROCESS</item>\n" );
-            text.append( "\t\t</_alwaysDefines>\n\t</_permutations>\n</MaterialDef>\n" );
-            return text;
-        }
-        text.append( "\t</_properties>\n\t<_permutations quality=\"High\" shaderLOD=\"300\" usage=\"StaticMesh\">\n\t\t<_alwaysDefines>\n\t\t\t<item>MATERIAL_DOMAIN_SURFACE</item>\n" );
+        text.append( "\t</_properties>\n\t<_permutations quality=\"High\" shaderLOD=\"300\" usage=\"StaticMesh\">\n\t\t<_alwaysDefines>\n\t\t\t<item>" );
+        text.append( result._bPostProcess ? kMaterialDomainPostProcessDefine : kMaterialDomainSurfaceDefine ).append( "</item>\n" );
         // 자체 발광은 디퍼드로도 그린다 — G버퍼 패스가 장면 색에 미리 적는다(G버퍼 명세 판 3). 머리카락(Hair)의 포워드 전용은 표면 모델이 낸다(G버퍼 사용자 칸 뜻을 정하지 않았다).
-        text.append( "\t\t</_alwaysDefines>\n\t\t<_multiCompiles>\n\t\t\t<item name=\"FogMode\" selected=\"FOG_OFF\">\n\t\t\t\t<_choices>\n\t\t\t\t\t<item>FOG_OFF</item>\n\t\t\t\t\t<item>FOG_LINEAR</item>\n\t\t\t\t\t<item>FOG_EXP</item>\n\t\t\t\t</_choices>\n\t\t\t</item>\n\t\t</_multiCompiles>\n" );
+        text.append( "\t\t</_alwaysDefines>\n" );
+        if ( result._bPostProcess == false )
+            text.append( "\t\t<_multiCompiles>\n\t\t\t<item name=\"FogMode\" selected=\"FOG_OFF\">\n\t\t\t\t<_choices>\n\t\t\t\t\t<item>FOG_OFF</item>\n\t\t\t\t\t<item>FOG_LINEAR</item>\n\t\t\t\t\t<item>FOG_EXP</item>\n\t\t\t\t</_choices>\n\t\t\t</item>\n\t\t</_multiCompiles>\n" );
         text.append( "\t</_permutations>\n</MaterialDef>\n" );
         return text;
     }

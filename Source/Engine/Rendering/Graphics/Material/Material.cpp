@@ -129,8 +129,7 @@ namespace sw
 
     bool MaterialPermutationDef::hasAlwaysDefine( string_view define ) const
     {
-        return ContainerUtil::containsIf( _alwaysDefines, [define]( const string& item )
-        { return string_view( item ) == define; } );
+        return MaterialPermutation::hasDefineName( _alwaysDefines, define );
     }
 
     bool MaterialPermutationDef::collectCookedRuntimeSwitches( vector<size_t>& outIndices ) const
@@ -742,15 +741,9 @@ namespace sw
         // 셰이더 구조체엔 있는데 머티리얼에 없는 필드는 값을 적은 사람이 없다 — 0 으로 채우지 않고 알린다(텍스처 인덱스의 0 은 Vulkan 의 첫 실제 텍스처다).
         for ( const ShaderVariableInfo& var : schema._variables )
         {
-            bool bListed = shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( var._name ); // 채움 칸(SW_MATERIAL_PADDING)은 적지 않는다
-            for ( const MaterialProperty& prop : _data._properties )
-            {
-                if ( prop._name == var._name )
-                {
-                    bListed = true;
-                    break;
-                }
-            }
+            const bool bListed = shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( var._name ) || // 채움 칸(SW_MATERIAL_PADDING)은 적지 않는다
+                                 ContainerUtil::containsIf( _data._properties, [&var]( const MaterialProperty& prop )
+            { return prop._name == var._name; } );
             if ( bListed == false )
             {
                 SW_LOG_ERROR_ID( "Material.ShaderFieldNotListed", "Material '%#' does not list shader field '%#' - add it to the .material file (%#)", _desc._name.c_str(), var._name.c_str(), _desc._shaderPath.c_str() );
@@ -798,12 +791,7 @@ namespace sw
                 prop._size   = 0;
                 continue;
             }
-            if ( prop._shaderType == MaterialPropertyType::Unknown )
-                prop._shaderType = MaterialPacking::getDefaultShaderTypeFor( prop._type );
-            if ( prop._size == 0 )
-                prop._size = MaterialPacking::computePackedSizeOf( prop._shaderType );
-            if ( prop._size == 0 )
-                prop._size = sizeof( uint32 ); // 크기를 모르는 칸은 셰이더의 한 칸(4 바이트)으로 둔다
+            MaterialPacking::resolvePackedLayout( prop );
             if ( bSequential )
             {
                 currentOffset = MaterialPacking::alignOffset( currentOffset, prop._size );
@@ -822,29 +810,15 @@ namespace sw
         return setParameter( name, pProp->_defaultValue );
     }
 
-    bool Material::packTextureIntoBuffer( const MaterialParameterHandle& handle, uint32 shaderTextureIndex, vector<uint8>& inoutBuffer ) const
-    {
-        const MaterialProperty* pProp = findProperty( handle );
-        if ( pProp == nullptr || MaterialPacking::isNonBufferType( pProp->_type ) )
-            return false;
-
-        const uint32 packSize = pProp->_size != 0 ? pProp->_size : 4u;
-        if ( inoutBuffer.size() < pProp->_offset + packSize )
-            inoutBuffer.resize( pProp->_offset + packSize, 0 );
-
-        Memory::copy( inoutBuffer.data() + pProp->_offset, &shaderTextureIndex, sizeof( shaderTextureIndex ) );
-        return true;
-    }
-
     bool Material::setParameter( const hashed_string& name, string_view value )
     {
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
             return false;
-        const bool                 bKeyword = pProp->_type == MaterialPropertyType::Keyword || pProp->_type == MaterialPropertyType::Bool;
+        const bool                 bKeyword = pProp->usesShaderKeyword();
         const MaterialChangeType   type     = bKeyword ? MaterialChangeType::Permutation : MaterialChangeType::Parameter;
         const ScopedMaterialChange change( type, this, getName(), name, [pProp]
-        { return pProp->_value.empty() == false ? pProp->_value : pProp->_defaultValue; } );
+        { return pProp->getValueText(); } );
         // 쓰지 못한 글(모르는 enum 이름 등)은 프로퍼티 값으로도 남기지 않는다 — 버퍼와 저장되는 값이 어긋나지 않게.
         string previousValue = std::move( pProp->_value );
         pProp->_value        = value;
@@ -924,12 +898,7 @@ namespace sw
 
     const MaterialProperty* Material::findProperty( const hashed_string& name ) const
     {
-        for ( size_t index = 0; index < _propertyNames.size(); ++index )
-        {
-            if ( _propertyNames[index] == name )
-                return &_data._properties[index];
-        }
-        return nullptr;
+        return findProperty( findParameter( name ) );
     }
 
     MaterialProperty* Material::findProperty( const hashed_string& name )
@@ -937,9 +906,9 @@ namespace sw
         return const_cast<MaterialProperty*>( static_cast<const Material*>( this )->findProperty( name ) );
     }
 
-    const void* Material::getParameterData( string_view name, uint32 sizeBytes ) const
+    const void* Material::getParameterData( const hashed_string& name, uint32 sizeBytes ) const
     {
-        const MaterialProperty* pProp = findProperty( hashed_string( name ) );
+        const MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr || MaterialPacking::isNonBufferType( pProp->_type ) )
             return nullptr;
         return static_cast<size_t>( pProp->_offset ) + sizeBytes <= _data._bytes.size() ? _data._bytes.data() + pProp->_offset : nullptr;
@@ -998,28 +967,17 @@ namespace sw
 
         for ( const MaterialStaticSwitch& entry : permutationDesc._staticSwitches )
         {
-            if ( entry._bEnabled != 0 )
-            {
-                if ( entry._keyword.empty() == false )
-                    MaterialPermutation::appendUniqueDefine( outDefines, entry._keyword );
-            }
-            else if ( entry._keywordOff.empty() == false )
-            {
-                MaterialPermutation::appendUniqueDefine( outDefines, entry._keywordOff );
-            }
+            MaterialPermutation::appendUniqueDefine( outDefines, entry._bEnabled != 0 ? entry._keyword : entry._keywordOff );
         }
 
         for ( const MaterialMultiCompile& mc : permutationDesc._multiCompiles )
         {
-            if ( mc._selected.empty() == false )
-                MaterialPermutation::appendUniqueDefine( outDefines, mc._selected );
+            MaterialPermutation::appendUniqueDefine( outDefines, mc._selected );
         }
 
         for ( const MaterialProperty& prop : properties )
         {
-            if ( prop._type != MaterialPropertyType::Keyword && prop._type != MaterialPropertyType::Bool )
-                continue;
-            if ( prop._shaderKeyword.empty() )
+            if ( prop.usesShaderKeyword() == false )
                 continue;
             // 정적 종류다 — 인스턴스는 덮지 못한다(`MaterialInstance::rejectStaticValue`). 값을 읽지 못하면 parseBoolToken 이 오류로 남긴다(로드가 이미 거부한다).
             bool bKeywordOn{ false };
@@ -1092,10 +1050,10 @@ namespace sw
 
     bool Material::getScalarParameter( const hashed_string& name, float32& outValue ) const
     {
-        const MaterialProperty* pProp = findProperty( name );
-        if ( pProp == nullptr || pProp->_offset + sizeof( float32 ) > _data._bytes.size() )
+        const void* const pData = getParameterData( name, sizeof( float32 ) );
+        if ( pData == nullptr )
             return false;
-        Memory::copy( &outValue, _data._bytes.data() + pProp->_offset, sizeof( float32 ) );
+        Memory::copy( &outValue, pData, sizeof( float32 ) );
         return true;
     }
 
@@ -1128,7 +1086,6 @@ namespace sw
 
     bool Material::saveToFile( const AbsolutePath& absPath ) const
     {
-
         // 부모를 가리키면 부모와 다른 칸만 쓴다 — 펼친 글을 빼지 않은 짝으로 함께 넘긴다(조건이 정한 칸을 부모 값으로 되돌린 편집도 조건에 든다).
         XMLDocument doc;
         XMLDocument fullDoc;

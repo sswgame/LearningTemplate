@@ -4,15 +4,13 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Log/LogOnce.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -44,29 +42,24 @@ namespace sw
             /**
              * @brief 메시 머티리얼의 자체 발광 복사휘도입니다 — 프로퍼티 `_emissiveColor`(rgb) × `_emissiveStrength`(있으면). `_emissiveColor` 가 없으면 발광하지 않는 머티리얼이다(0).
              * @details 머티리얼 셰이더의 발광 훅(`computeMaterialEmissive`)은 GPU 코드라 CPU 가 돌릴 수 없다 — 같은 이름의 프로퍼티를 읽는다(텍스처 발광은 색 값만 본다).
-             *          값을 읽지 못하면(글이 수 넷이 아님) 오류를 남기고 0 이다 — 다른 값으로 짐작하지 않는다.
+             *          글을 다시 읽지 않고 GPU 에 올리는 패킹 바이트를 읽는다(sRGB 풀기 · 알파 · Range 자르기가 화면과 같다). 읽지 못한 글은 패커가 오류로 남기고 0 이다.
              */
             static float3 computeEmission( const MeshComponent& component, Material* pSceneDefault )
             {
                 const Material* pMaterial = resolveMaterial( component, pSceneDefault );
                 if ( pMaterial == nullptr )
                     return float3{};
-                const MaterialProperty* pColor = pMaterial->findProperty( kMaterialStandardProperties._emissiveColor.makeName() );
-                if ( pColor == nullptr )
+                const hashed_string     colorName = kMaterialStandardProperties._emissiveColor.makeName();
+                const MaterialProperty* pColor    = pMaterial->findProperty( colorName );
+                if ( pColor == nullptr || MaterialPacking::getFloatComponentCount( pColor->_type ) < 3 )
                     return float3{};
-                float32 colors[4]{};
-                if ( StringUtil::parseExactFloats( pColor->_value, " ,", colors, 4 ) == false )
-                {
-                    SW_LOG_ERROR_ONCE_ID( "SceneVoxelizer.EmissiveColorUnreadable", "Material property _emissiveColor '%#' is not four numbers - the mesh does not emit into realtime probes", pColor->_value );
+                float32           colors[3]{};
+                const void* const pColorData = pMaterial->getParameterData( colorName, sizeof( colors ) );
+                if ( pColorData == nullptr )
                     return float3{};
-                }
-                float32                 strength  = 1.0f;
-                const MaterialProperty* pStrength = pMaterial->findProperty( kMaterialStandardProperties._emissiveStrength.makeName() );
-                if ( pStrength != nullptr && StringUtil::parseFloat( pStrength->_value, strength ) == false )
-                {
-                    SW_LOG_ERROR_ONCE_ID( "SceneVoxelizer.EmissiveStrengthUnreadable", "Material property _emissiveStrength '%#' is not a number - the mesh does not emit into realtime probes", pStrength->_value );
-                    return float3{};
-                }
+                Memory::copy( colors, pColorData, sizeof( colors ) );
+                float32 strength = 1.0f;
+                pMaterial->getScalarParameter( kMaterialStandardProperties._emissiveStrength.makeName(), strength ); // 없는 칸이면 1 그대로다
                 return float3{ colors[0], colors[1], colors[2] } * strength;
             }
 

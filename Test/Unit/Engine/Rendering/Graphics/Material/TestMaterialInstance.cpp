@@ -57,6 +57,21 @@ namespace
 	</_properties>
 </MaterialDef>
 )";
+
+        /** @brief 알파를 적지 않은 색, CB 에 없는 키워드 칸, 값을 적은 늘 켜는 define 을 선언한 머티리얼입니다. */
+        static constexpr const utf8* kValueRuleMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="ValueRules" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_tint" type="Color" defaultValue="0.5 0 0"/>
+		<item name="_useDetail" type="Keyword" defaultValue="0" shaderKeyword="MATERIAL_DETAIL"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_TAG_OUTLINE=1</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>
+)";
     };
 
     struct MaterialInstanceSwitchTestUtil
@@ -549,6 +564,23 @@ SW_TEST_CASE( MaterialInstanceTest, FloatParameterReadsParentUntilOverridden )
     SW_EXPECT_FALSE( bOverridden );
     SW_EXPECT_NEAR( parentValue._x, value._x, 1e-6f );
     SW_EXPECT_EQUAL( 0u, MaterialInstance::readFloatParameter( *material, instance.get(), hashed_string( "_missing" ), value, bOverridden ) );
+}
+
+/** @brief [MaterialInstanceTest] 읽는 쪽은 패커 · 변형 규칙을 따른다 — 알파를 적지 않은 색의 알파는 1, CB 에 없는 칸은 바이트가 없고, `NAME=VALUE` define 은 이름으로 거른다 */
+SW_TEST_CASE( MaterialInstanceTest, ReadersFollowThePackingAndDefineRules )
+{
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kValueRuleMaterial ) );
+
+    float4 tint{};
+    bool   bOverridden = false;
+    SW_REQUIRE_EQUAL( 4u, MaterialInstance::readFloatParameter( *material, nullptr, hashed_string( "_tint" ), tint, bOverridden ) );
+    SW_EXPECT_NEAR( 1.0f, tint._w, 1e-6f );
+
+    float32 scalar = -1.0f;
+    SW_EXPECT_FALSE( material->getScalarParameter( hashed_string( "_useDetail" ), scalar ) ); // 오프셋 0 의 다른 칸을 읽지 않는다
+
+    SW_EXPECT_TRUE( material->isDrawnByPass( MaterialPassFilter{ "MATERIAL_TAG_OUTLINE", "" } ) );
 }
 
 SW_TEST_FILE_END()

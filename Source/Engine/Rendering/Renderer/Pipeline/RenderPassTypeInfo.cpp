@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
@@ -156,7 +157,7 @@ namespace sw
     {
         if ( bWaveOperations || RenderPassTypeInfo::find( type ).usesWaveOperations() == false )
             return;
-        const string define{ kNoWaveOperationsDefine };
+        const string define{ shaderslot::kNoWaveOperationsMacro };
         VectorUtil::addUnique( inoutDefines, define );
     }
 

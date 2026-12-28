@@ -1002,6 +1002,10 @@ namespace sw
         inline constexpr string_view kMaterialPaddingFieldPrefix = "_swPad";
         inline constexpr const utf8* kMaterialPaddingMacro       = "SW_MATERIAL_PADDING_FIELD";
 
+        /// @brief 웨이브 연산이 없는 변형의 매크로입니다(gpu_cull.hlsl). 웨이브 능력이 없는 장치의 패스 define(`RenderPassTypeInfo::appendWaveOperationDefine`)과
+        ///        컴파일러가 DX11(FXC 매크로) · WebGPU(DXC 인자)에 늘 넣는 define(`ShaderBackendRunResult`)이 이 이름 하나를 적는다 — 값은 둘 다 1 이라 겹쳐도 같은 매크로다.
+        inline constexpr const utf8* kNoWaveOperationsMacro = "SW_NO_WAVE_OPS";
+
         /** @brief 셰이더 리플렉션이 준 선언 이름이 엔진이 지은 이름인지 봅니다. */
         struct ShaderFieldNameUtil
         {

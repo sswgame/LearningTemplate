@@ -72,13 +72,6 @@ namespace sw
 
             /** @brief 덮어쓴 텍스처 @p load 가 쥔 텍스처입니다. 없거나 실패했으면 nullptr(표지 없음)입니다. */
             static const Texture2D* findLoadedTexture( const TextureHandle& load ) { return load.isValid() && load.hasFailed() == false ? load.getOperation()->getTexture() : nullptr; }
-
-            /** @brief 부모의 @p name 칸이 키워드를 내는 Bool · Keyword 칸(`shaderKeyword`)이면 true 입니다 — 그 값 덮어쓰기는 define 을 바꾼다(`Material::computeShaderDefines`). */
-            static bool isKeywordValueProperty( const Material* pParent, const hashed_string& name )
-            {
-                const MaterialProperty* pProp = pParent != nullptr ? pParent->findProperty( name ) : nullptr;
-                return pProp != nullptr && ( pProp->_type == MaterialPropertyType::Bool || pProp->_type == MaterialPropertyType::Keyword ) && pProp->_shaderKeyword.empty() == false;
-            }
         };
     } // namespace
 
@@ -198,9 +191,12 @@ namespace sw
                 const RHITextureSRVIndex srv = texture.getStableSRV();
                 if ( srv == kInvalidDescriptorIndex || pDevice == nullptr )
                     continue;
-                const optional<uint32> ordinal = bNativeBindless ? optional<uint32>{ 0u } : findTextureSlot( texture._name ); // 네이티브는 서수를 읽지 않는다
-                if ( ordinal.has_value() && _pParentMaterial->resolveProperty( texture._name, texture._handle ) != nullptr )
-                    _pParentMaterial->packTextureIntoBuffer( texture._handle, Texture2D::getMaterialTextureIndex( *pDevice, srv, *ordinal, MaterialInstanceInternal::findLoadedTexture( texture._load ) ), data->_bytes );
+                const optional<uint32>        ordinal = bNativeBindless ? optional<uint32>{ 0u } : findTextureSlot( texture._name ); // 네이티브는 서수를 읽지 않는다
+                const MaterialProperty* const pProp   = _pParentMaterial->resolveProperty( texture._name, texture._handle );
+                if ( ordinal.has_value() == false || pProp == nullptr )
+                    continue;
+                const uint32 textureIndex = Texture2D::getMaterialTextureIndex( *pDevice, srv, *ordinal, MaterialInstanceInternal::findLoadedTexture( texture._load ) );
+                (void)MaterialPacking::packTextureIndexIntoBuffer( *pProp, textureIndex, data->_bytes ); // 텍스처 칸이 아닌 이름은 부모 `setTextureParameter` 처럼 쓰지 않는다
             }
         }
         fillTextureSlots( data->_textureSRVs, shaderslot::kMaterialTextureCount );
@@ -457,7 +453,8 @@ namespace sw
 
     bool MaterialInstance::rejectStaticValue( const hashed_string& name ) const
     {
-        if ( MaterialInstanceInternal::isKeywordValueProperty( _pParentMaterial, name ) == false )
+        const MaterialProperty* const pProp = _pParentMaterial != nullptr ? _pParentMaterial->findProperty( name ) : nullptr;
+        if ( pProp == nullptr || pProp->usesShaderKeyword() == false )
             return false;
         SW_LOG_ERROR_ID( "MaterialInstance.StaticValueRejected",
                          "Material instance of '%#': '%#' emits a shader keyword - a runtime value would make an uncooked permutation, so set it in a child material (_base) or use a runtime switch (enableKeyword)",
@@ -570,13 +567,12 @@ namespace sw
         }
         else
         {
-            const string&     parentText = pProp->_value.empty() == false ? pProp->_value : pProp->_defaultValue;
-            const string_view text       = pOverride != nullptr ? string_view{ pOverride->_text } : string_view{ parentText };
-            StringSplitParams params{};
-            params._bDropEmpty = true;
+            const string_view text = pOverride != nullptr ? string_view{ pOverride->_text } : string_view{ pProp->getValueText() };
+            if ( pProp->_type == MaterialPropertyType::Color )
+                values[3] = 1.0f; // 알파를 적지 않은 색은 1 이다(패커 `MaterialPacking` 과 같은 규칙) — 0 이면 이 값을 되쓴 애니메이션이 투명하게 만든다
             size_t      cursor = 0;
             string_view token;
-            for ( uint32 index = 0; index < count && StringUtil::takeToken( text, cursor, " ,", params, token ); ++index )
+            for ( uint32 index = 0; index < count && StringUtil::takeToken( text, cursor, MaterialPacking::kValueSeparators, StringUtil::kSplitDropEmpty, token ); ++index )
             {
                 if ( StringUtil::parseFloat( token, values[index] ) == false )
                     return 0;
@@ -623,7 +619,7 @@ namespace sw
             const MaterialProperty* pProp = _pParentMaterial->findProperty( name );
             if ( pProp != nullptr )
             {
-                outValue = pProp->_value.empty() == false ? pProp->_value : pProp->_defaultValue;
+                outValue = pProp->getValueText();
                 return true;
             }
         }
