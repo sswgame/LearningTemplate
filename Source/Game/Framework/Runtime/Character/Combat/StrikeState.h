@@ -3,7 +3,7 @@
  * @brief 때리는 쪽의 공용 타격 판정입니다. 방향(등 · 위) · 부위 배율, 카운터 창, 부위 파괴 · 절단 · 상처 · 갈무리, 붕괴 뒤 일격 처치를 여기 한 곳에서 정합니다.
  * @details 게이지는 `HealthStateMachine` 의 poise 하나입니다(체간 · 강인도 · 무력화 · 실드 브레이크). 이 형식은 그 게이지에 넣을 피해와 배율만 정하고, 방어 판정
  *          (`DefenseState::resolve`)을 거친 뒤 실제로 깎인 체력을 `record` 로 받습니다. 규칙(`StrikeRules`, `<Strike>`)은 데이터이고 상태는 맞는 쪽마다 하나입니다.
- *          빌린 것: 세키로의 처치 표시(여러 번 처치), 몬스터 헌터의 부위 절단 · 상처, 옥토패스의 실드 수, 33 원정대의 "브레이크는 강타만", 로스트아크의 카운터 · 백 어택.
+ *          빌린 것: 세키로의 처치 표시(여러 번 처치), 몬스터 헌터의 부위 절단 · 상처, 33 원정대의 "브레이크는 강타만", 로스트아크의 카운터 · 백 어택.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -94,8 +94,6 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _executionMarks{ 0 }; ///< 붕괴한 동안의 일격 처치 횟수. 마지막 것이 죽이고 그 앞은 체력 · 게이지를 채운다(0 = 일격 처치 없음)
         PROPERTY()
-        bool _bShieldPoints{ false }; ///< 게이지가 실드 수다: 약점 타격만 1 씩 깎는다
-        PROPERTY()
         bool _bBreakNeedsHeavy{ false }; ///< 게이지는 1 까지만 깎이고 붕괴는 강타(카운터 포함)가 낸다
 
         vector<BodyPartDef> _parts{};
@@ -114,8 +112,7 @@ namespace sw
         uint8           _bBack{ SW_FALSE };
         uint8           _bCounter{ SW_FALSE }; ///< 카운터 창 안의 정면 타격(`StrikeState::isCounter`)
         uint8           _bHeavy{ SW_FALSE };
-        uint8           _bWeakness{ SW_FALSE }; ///< 약점(속성 · 무기)을 찔렀다
-        optional<int32> _aimedPart{};           ///< 겨눈 부위(있으면 `_zone` 대신 이 부위가 맞는다)
+        optional<int32> _aimedPart{}; ///< 겨눈 부위(있으면 `_zone` 대신 이 부위가 맞는다)
     };
 
     /** @brief `StrikeState::plan` 의 결과입니다. */

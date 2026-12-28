@@ -131,20 +131,14 @@ SW_TEST_CASE( StrikeStateTest, ExecutionMarks )
     SW_EXPECT_TRUE( health.isDead() );
 }
 
-/** @brief [StrikeStateTest] 실드 수 게이지는 약점만 1 씩 깎고, 강타만 붕괴시키는 게이지는 1 에서 멈춘다. 모르는 원소는 거절한다 */
-SW_TEST_CASE( StrikeStateTest, ShieldPointsHeavyBreakAndUnknownElement )
+/** @brief [StrikeStateTest] 강타만 붕괴시키는 게이지는 1 에서 멈춘다. 모르는 원소는 거절한다 */
+SW_TEST_CASE( StrikeStateTest, HeavyBreakAndUnknownElement )
 {
     HealthStateMachine health;
     SW_REQUIRE_TRUE( makeHealth( health, 2.0f ) );
-    StrikeRules shield;
-    SW_REQUIRE_TRUE( loadStrike( shield, R"(<Strike shieldPoints="true"/>)" ) );
     StrikeState  state;
     StrikeAttack attack = makeAttack( 1.0f );
-    SW_EXPECT_NEAR( 0.0f, state.plan( shield, health, attack )._poiseDamage, 0.001f );
-    attack._bWeakness = SW_TRUE;
-    SW_EXPECT_NEAR( 1.0f, state.plan( shield, health, attack )._poiseDamage, 0.001f );
-
-    StrikeRules heavyOnly;
+    StrikeRules  heavyOnly;
     SW_REQUIRE_TRUE( loadStrike( heavyOnly, R"(<Strike breakNeedsHeavy="true"/>)" ) );
     SW_EXPECT_NEAR( 1.0f, state.plan( heavyOnly, health, attack )._poiseDamage, 0.001f ); // 2 남은 게이지를 1 까지만
     attack._bHeavy = SW_TRUE;
