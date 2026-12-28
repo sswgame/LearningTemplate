@@ -619,6 +619,7 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertEqual(list_rerun(context, "class StageContext:\n"), record_list, "모든 단계가 쓰는 정의를 고치면 다 돈다")
         self.assertEqual(list_rerun(budget, None), ["load"], "`load-budget` 은 load 만 띄운다")
         self.assertEqual(list_rerun(test, None), ["gpu-release"], "스크립트 자체 테스트는 Release ctest 만 돈다(`Stage.script_inputs`)")
+        self.assertEqual(list_rerun("Scripts/Test/packaging/test_build_package.py", None), ["changed", "gpu-release", "linux"], "다른 폴더의 자체 테스트도 빌드를 다시 돌리지 않는다")
         self.assertIn("linux", list_rerun("Scripts/verify/linux_verify.py", None))
         self.assertIn("build", list_rerun("Scripts/verify/shipping_check.py", None), "`preflight shipping-check` 가 부른다")
         self.assertEqual(list_rerun("Scripts/verify/__init__.py", None), record_list, "패키지 표지는 가리지 않는다")
