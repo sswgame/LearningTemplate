@@ -16,16 +16,28 @@ namespace sw
     class BossRaidCatalog;
     class SkillTreeCatalog;
     struct BossRaidClassDef;
+    struct BossRaidRules;
     struct BossRaidSkillDef;
     struct SkillTreeDef;
 
-    /** @brief 스킬 칸에 끼운 보석입니다. */
+    /** @brief 스킬 칸에 끼운 보석입니다. 적힌 차례로 넘어가며, 보석마다의 글 · 효과는 `BossRaidGemRow` 하나입니다. */
     ENUM()
     enum class BossRaidGemType : uint8
     {
         None = 0,
         Damage,
         Cooldown,
+        Count,
+    };
+
+    /** @brief 보석 하나의 글 · 효과 줄입니다. 효과 칸이 nullptr 이면 그 값은 바뀌지 않습니다. */
+    struct SW_KIT_API BossRaidGemRow
+    {
+        const utf8* _pLabelKey;
+        float32 BossRaidRules::* _pDamageBonus;
+        float32 BossRaidRules::* _pCooldownCut;
+
+        static const BossRaidGemRow& get( BossRaidGemType type );
     };
 
     /** @brief 출정 구성 하나입니다. */
