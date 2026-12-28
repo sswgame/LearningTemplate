@@ -514,18 +514,18 @@ namespace sw
                         backend.endMap();
                         return ReflectVisitFlow::Continue;
                     }
-                    const TypeInfo* const pNestedType =
-                        category == PropertyFieldCategory::Value ? ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) : nullptr;
-                    if ( pNestedType != nullptr )
+                    // 빈 optional 은 쓰지 않는다(읽기가 없는 속성 · 원소를 빈 값으로 받는다).
+                    if ( PropertySerializer::isOptionalEmpty( prop, instance ) )
+                        return ReflectVisitFlow::Continue;
+                    if ( const TypeInfo* const pNestedType = findElementStruct( prop, category, context ) )
                     {
+                        const void* const pStruct = category == PropertyFieldCategory::Optional ? PropertySerializer::findOptional( prop )->getElementConst( propValue.get(), 0 ) : propValue.get();
                         backend.beginMap( prop._name.c_str() );
-                        writeXMLProperties( ObjectAddress{ propValue.get() }, *pNestedType, backend, context );
+                        writeXMLProperties( ObjectAddress{ pStruct }, *pNestedType, backend, context );
                         backend.endMap();
                         return ReflectVisitFlow::Continue;
                     }
-                    // 그 밖의 칸은 속성 하나다. 갈래마다의 글은 `formatPropertyText` 가 정한다. 빈 optional 은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
-                    if ( PropertySerializer::isOptionalEmpty( prop, instance ) )
-                        return ReflectVisitFlow::Continue;
+                    // 그 밖의 칸은 속성 하나다. 갈래마다의 글은 `formatPropertyText` 가 정한다.
                     const string text = PropertySerializer::formatPropertyText( prop, instance, context );
                     // 기본은 "모두 쓴다" 이다. 그래야 파일에 없음과 명시적으로 비어 있음이
                     // 구분된다. 생략해도 좋다고 스키마가 선언한 필드만 비었을 때 뺀다.
@@ -536,13 +536,19 @@ namespace sw
                 } );
             }
 
-            /** @brief 칸이 원소로 적히면(컨테이너 · 중첩 구조체) true, 속성으로 적히면 false 입니다. 쓰기(`writeXMLProperties`) · 읽기(`readXMLIntoInstance`)가 고르는 순서와 같습니다. */
+            /** @brief 칸이 자식 원소 하나로 적히는 구조체(구조체 칸, 구조체를 담은 optional 칸)이면 그 형식입니다. 아니면 nullptr 입니다. 쓰기 · 읽기 · 자리 검사가 이 판정 하나를 쓴다. */
+            [[nodiscard]] static const TypeInfo* findElementStruct( const PropertyInfo& prop, const PropertyFieldCategory category, const SerializeContext& context )
+            {
+                if ( category == PropertyFieldCategory::Optional )
+                    return ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
+                return category == PropertyFieldCategory::Value ? ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) : nullptr;
+            }
+
+            /** @brief 칸이 원소로 적히면(컨테이너 · 중첩 구조체) true, 속성으로 적히면 false 입니다. */
             static bool isElementProperty( const PropertyInfo& prop, const SerializeContext& context )
             {
                 const PropertyFieldCategory category = PropertySerializer::classifyProperty( prop );
-                if ( category == PropertyFieldCategory::Container )
-                    return true;
-                return category == PropertyFieldCategory::Value && ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) != nullptr;
+                return category == PropertyFieldCategory::Container || findElementStruct( prop, category, context ) != nullptr;
             }
 
             /**
@@ -621,11 +627,11 @@ namespace sw
                     _backend.popChild();
                 }
 
-                /** @brief 중첩 구조체 필드를 읽습니다. 요소가 없으면 기본값을 채웁니다. */
+                /** @brief 중첩 구조체 필드(구조체를 담은 optional 포함)를 읽습니다. 요소가 없으면 기본값(optional 은 빈 값)을 채웁니다. */
                 void readNestedProperty( const PropertyInfo& prop, const TypeInfo& nestedType )
                 {
                     void* const pInstance    = _instance.get();
-                    void* const pPropPointer = prop.getRawPointer( pInstance );
+                    void*       pPropPointer = prop.getRawPointer( pInstance );
                     const bool  bEntered     = tryNameOrAlias( prop, [&]( const utf8* pName )
                     {
                         return _backend.pushChild( pName );
@@ -634,6 +640,12 @@ namespace sw
                     {
                         PropertySerializer::applyPropertyDefault( prop, MutableObjectAddress{ pInstance } );
                         return;
+                    }
+                    if ( const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop ) )
+                    {
+                        pOptional->clear( pPropPointer );
+                        pOptional->addDefaultElement( pPropPointer );
+                        pPropPointer = pOptional->getElement( pPropPointer, 0 );
                     }
                     // 소프트 읽기의 안쪽 실패는 안쪽 필드가 이미 되돌렸으므로 FieldFailed 는 엄격 읽기에서만 온다.
                     _session.finishNestedField( readNestedXMLIntoInstance( MutableObjectAddress{ pPropPointer }, nestedType, _backend, _context, _session.getOrphanList(), _pOutRestoredList ) );
@@ -692,9 +704,9 @@ namespace sw
                             state._session.rejectForbidden( prop );
                         return ReflectVisitFlow::Continue;
                     }
-                    // 원소로 적힌 칸(`isElementProperty`)만 따로 읽고, 나머지는 속성 하나다(optional 은 없으면 빈 값 — `applyPropertyDefault`).
+                    // 원소로 적힌 칸(`isElementProperty`)만 따로 읽고, 나머지는 속성 하나다(없는 optional 은 빈 값 — `applyPropertyDefault`).
                     const PropertyFieldCategory category    = PropertySerializer::classifyProperty( prop );
-                    const TypeInfo* const       pNestedType = category == PropertyFieldCategory::Value ? ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) : nullptr;
+                    const TypeInfo* const       pNestedType = findElementStruct( prop, category, context );
                     if ( category == PropertyFieldCategory::Container )
                         state.readContainerProperty( prop );
                     else if ( pNestedType != nullptr )

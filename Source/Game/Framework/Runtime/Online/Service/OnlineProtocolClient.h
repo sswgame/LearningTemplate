@@ -169,10 +169,11 @@ namespace sw
             PendingCall<TMethod> pending = std::move( pendingIt->second );
             table.erase( pendingIt );
             OnlineResult<Reply> result;
-            result._requestID      = callID;
-            result._method         = TMethod::kID;
-            result._idempotencyKey = pending._key;
-            result._errorCode      = response._errorCode;
+            result._requestID       = callID;
+            result._method          = TMethod::kID;
+            result._idempotencyKey  = pending._key;
+            result._errorCode       = response._errorCode;
+            result._bConnectionLost = response._status == NetRequestStatus::ConnectionLost ? SW_TRUE : SW_FALSE;
             if ( response.isOk() == false && response._bodySize > 0 )
                 result._errorDetail.assign( response._pBody, response._pBody + response._bodySize ); // 공통 오류의 자세한 몸(기다릴 시간, 상점 주소)
             if ( response.isOk() )

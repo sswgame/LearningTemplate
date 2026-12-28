@@ -303,6 +303,7 @@ namespace sw
         uint64            _requestID{ 0 };   ///< `call` 이 반환한 번호이다
         uint16            _method{ 0 };      ///< 서술자의 번호(`kID`)이다. 메서드를 실행 때 고르는 도구(GM)가 응답을 가른다
         uint16            _errorCode{ OnlineError::kOk };
+        uint8             _bConnectionLost{ SW_FALSE }; ///< 답을 받기 전에 연결이 닫혔다(로그아웃 · 끊김, `_errorCode` 는 `kUnavailable`). 저장소 장애와 달리 서버의 잘못이 아니다
 
         /** @brief 공통 오류 없이 답을 받았고 키트 결과(`_result` 가 있는 응답)가 `Ok` 이면 true 입니다. */
         [[nodiscard]] bool isOk() const

@@ -366,8 +366,8 @@ namespace sw
         input._playerPosition = pDirector->getPlayerPosition();
         input._facing         = pDirector->getFacing();
         // 겹세계의 변한 모습(늑대)은 무기를 쥐지 못해 그 수치를 적은 판에서만 몸의 수치로 싸운다
-        const bool bTransformed = pDirector->getShadowWorld().isTransformed() && _transformedRoomSettings._attackRadius > 0.0f;
-        _room.setSettings( bTransformed ? _transformedRoomSettings : _roomSettings );
+        const bool bTransformed = pDirector->getShadowWorld().isTransformed() && _transformedRoomSettings.has_value();
+        _room.setSettings( bTransformed ? *_transformedRoomSettings : _roomSettings );
         applyTargeting( frameTime, *pDirector, input );
         if ( bTransformed == false )
             applyWeaponStrike( frameTime, input );
