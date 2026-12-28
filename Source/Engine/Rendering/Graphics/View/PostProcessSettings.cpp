@@ -89,7 +89,7 @@ namespace sw
         , _bScreenSpaceReflectionMaxDistance{ SW_FALSE }
         , _bScreenSpaceReflectionThickness{ SW_FALSE }
         , _bScreenSpaceReflectionMaxRoughness{ SW_FALSE }
-        , _bListBlendable{ SW_FALSE }
+        , _bBlendableList{ SW_FALSE }
     {
     }
 

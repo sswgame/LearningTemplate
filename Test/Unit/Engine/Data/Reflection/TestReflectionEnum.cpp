@@ -766,11 +766,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
     SW_EXPECT_EQUAL( sw::string_view( "Open" ), sw::string_view( sw::getEnumName( sw::NestedTypeDoor::Type::Open ) ) );
     SW_EXPECT_TRUE( sw::tryParseEnum<sw::NestedTypeLight::Type>( "Red" ) == sw::NestedTypeLight::Type::Red );
     SW_EXPECT_FALSE( sw::tryParseEnum<sw::NestedTypeLight::Type>( "Open" ).has_value() );
-    SW_EXPECT_NULL( findEnum( "Kind" ) ); // 잎 이름은 올리지 않는다
+    SW_EXPECT_NULL( findEnum( "Type" ) ); // 잎 이름은 올리지 않는다
 
     const sw::TypeInfo* pLightType = sw::NestedTypeLight::StaticType();
     const sw::TypeInfo* pDoorType = sw::NestedTypeDoor::StaticType();
-    for ( const auto& [pType, pEnumName] : { sw::make_pair( pLightType, "NestedTypeLight::Kind" ), sw::make_pair( pDoorType, "NestedTypeDoor::Kind" ) } )
+    for ( const auto& [pType, pEnumName] : { sw::make_pair( pLightType, "NestedTypeLight::Type" ), sw::make_pair( pDoorType, "NestedTypeDoor::Type" ) } )
     {
         const sw::PropertyInfo* pProperty = pType->findProperty( "_type" );
         SW_REQUIRE_NOT_NULL( pProperty );

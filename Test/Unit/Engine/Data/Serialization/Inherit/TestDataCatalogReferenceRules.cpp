@@ -428,9 +428,9 @@ SW_TEST_CASE( DataCatalogReferencesTest, ElementRowFindsCatalogDefinitionKeys )
 </DataCatalogReferenceTable>)",
                                                  "table" ) );
     SW_EXPECT_EQUAL( string( "loot" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_lootID" ) ) );
-    SW_EXPECT_EQUAL( string( "listSpare" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_spareList" ) ) );
+    SW_EXPECT_EQUAL( string( "spareList" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_spareList" ) ) );
     DataCatalogKeyCheck check( rules );
-    addDataText( check, R"(<Turrets><Turret id="t" loot="coin" listSpare="coin, gone" action="help"/></Turrets>)", "game/data/test/turrets.xml" );
+    addDataText( check, R"(<Turrets><Turret id="t" loot="coin" spareList="coin, gone" action="help"/></Turrets>)", "game/data/test/turrets.xml" );
     addDataText( check, R"(<ItemCatalog><Item id="coin"/></ItemCatalog>)", "game/data/test/items.xml" );
     addDataText( check, R"(<Western><Honor><Action id="help"/></Honor></Western>)", "game/data/test/western.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );

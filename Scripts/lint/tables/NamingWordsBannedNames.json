@@ -11912,6 +11912,7 @@
     "kSRPGEnemyTeam": "kEnemyTeam — 두 편 판의 팀 번호는 TeamAttitude.h 의 kPlayerTeam · kEnemyTeam 하나다",
     "kFoeTeam": "kEnemyTeam — 두 편 판의 팀 번호는 TeamAttitude.h 의 kPlayerTeam · kEnemyTeam 하나다",
     "kJRPGPartyTeam": "kPlayerTeam — 두 편 판의 팀 번호는 TeamAttitude.h 의 kPlayerTeam · kEnemyTeam 하나다",
+    "_bListBlendable": "_bBlendableList — 덮어쓰기 표시는 값 칸 이름 앞에 _b 를 붙인 꼴이다(값 칸이 _blendableList)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

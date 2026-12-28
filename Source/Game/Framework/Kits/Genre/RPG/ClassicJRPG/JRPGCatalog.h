@@ -149,7 +149,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( Name = "type" )
+        PROPERTY()
         hashed_string _damageType{}; ///< 잠금 깨기와 약점에 쓰는 피해 유형
         PROPERTY()
         hashed_string _castSound{}; ///< 쓸 때의 사운드 이벤트. 비면 소리가 없다
@@ -358,7 +358,7 @@ namespace sw
      * @details 칸은 각 Def 의 `PROPERTY` 가 스키마다(기본값 = 초기값, 범위 = Min · Max, 이름 `name` 은 필수). 능력치(`JRPGStats`, `hp` ~ `luck`)는
      *          0 이상의 정수이고 적지 않으면 Def 의 초기값이다. 직업의 성장치는 같은 이름으로 `<Growth>` 자식에 적는다. 예시는 다음과 같다.
      *          `<Class id="mage" name="Mage" hp="18" mp="12" str="4" intellect="14" attackType="Blunt" requires=""><Growth mp="4"/><Learn level="1" spell="frizz"/></Class>`
-     *          `<Spell id="frizz" type="Damage" mp="2" power="12" type="Fire" target="One"/>`, `<Spell id="pine_cut" manual="pine_sword" inner="20" power="20" type="Sword" proficiency="10"/>`
+     *          `<Spell id="frizz" type="Damage" mp="2" power="12" damageType="Fire" target="One"/>`, `<Spell id="pine_cut" manual="pine_sword" inner="20" power="20" damageType="Sword" proficiency="10"/>`
      *          `<Combo id="eclipse" members="zale,valere" points="3" power="40" types="Sun,Moon" target="All"/>`
      *          `<Manual id="pine_sword"><Stage proficiency="0" technique="pine_cut"/><Stage proficiency="30" technique="pine_storm"/></Manual>`
      *          `<Enemy id="wyrd" hp="120" str="14" agi="6" vit="8" exp="30" gold="20" attackType="Blunt" element="Moon" cast="flame" castTurns="2" castEvery="2" locks="Sword,Moon" boss="false"/>`

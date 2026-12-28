@@ -43,9 +43,6 @@ namespace sw
     {
         struct PlatformFileUtilInternal
         {
-            static constexpr int32 kOwnerOnlyFolderMode = 0700; ///< 소유자만 읽고 쓰고 들어가는 폴더 권한(XDG 휴지통 규격)
-            static constexpr int32 kOwnerOnlyFileMode   = 0600; ///< 소유자만 읽고 쓰는 파일 권한
-
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
             /** @brief 걸린 읽기 관찰자입니다(`registerReadObserver`). */
@@ -84,6 +81,9 @@ namespace sw
 #endif
 
 #if defined( SW_PLATFORM_LINUX )
+            static constexpr int32 kOwnerOnlyFolderMode = 0700; ///< 소유자만 읽고 쓰고 들어가는 폴더 권한(XDG 휴지통 규격)
+            static constexpr int32 kOwnerOnlyFileMode   = 0600; ///< 소유자만 읽고 쓰는 파일 권한
+
             /** @brief freedesktop 휴지통 폴더입니다(`$XDG_DATA_HOME/Trash`, 없거나 상대면 `~/.local/share/Trash`). 홈을 모르면 빈 글입니다. */
             static string findTrashFolder()
             {

@@ -15,7 +15,7 @@
     { "_field": "_name", "_reason": "오브젝트 · 칸의 표시 이름" },
     { "_field": "id", "_reason": "다른 표의 자기 id(외형 규칙 Rule) - 항목을 부르지 않는다" },
     { "_field": "key", "_reason": "현지화 열쇠" },
-    { "_field": "kind", "_reason": "적의 종류(검 · 창 · 방패) - 낱말 shield 가 항목 id 와 겹칠 뿐이다" },
+    { "_field": "type", "_reason": "적의 종류(검 · 창 · 방패) - 낱말 shield 가 항목 id 와 겹칠 뿐이다" },
     { "_field": "name", "_reason": "표시 이름 · 소켓 이름" },
     { "_field": "next", "_reason": "적 패턴의 다음 상태 이름(AIPatternDef) - 낱말 ring 이 항목 id 와 겹칠 뿐이다" },
     { "_field": "socket", "_reason": "소켓 이름" },

@@ -209,7 +209,7 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesNeedTheOverrideFlag )
     pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
     SW_EXPECT_TRUE( PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} )._blendableList.empty() );
 
-    overrides._bListBlendable = SW_TRUE;
+    overrides._bBlendableList = SW_TRUE;
     pVolume->setSettings( values, overrides );
     const PostProcessSettings resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} );
     SW_EXPECT_NEAR( 1.0f, findWeight( resolved._blendableList, "engine/materials/post_process/a.material" ), 1.0e-5f );

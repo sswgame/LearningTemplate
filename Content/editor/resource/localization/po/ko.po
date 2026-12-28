@@ -11751,6 +11751,12 @@ msgstr "인스펙터"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
+msgctxt "Kart Item Table Editor"
+msgid "Kart Item Table Editor"
+msgstr "카트 아이템 표 편집기"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
 msgctxt "Kart Track Editor"
 msgid "Kart Track Editor"
 msgstr "카트 트랙 편집기"

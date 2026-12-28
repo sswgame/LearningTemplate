@@ -70,7 +70,7 @@ SW_TEST_CASE( PassTypeExecutorTest, ExecutorIsFoundByItsOwnRegistration )
     {
         const ViewPassExecutorRegistration probe{ kProbe._pName, &recordNothing };
         SW_EXPECT_TRUE( ViewPassExecutorRegistration::find( kProbe ) == &recordNothing );
-        SW_EXPECT_TRUE( ViewPassExecutorRegistration::find( hashed_string{ "passkindexecutortestprobe" } ) == &recordNothing );
+        SW_EXPECT_TRUE( ViewPassExecutorRegistration::find( hashed_string{ "passtypeexecutortestprobe" } ) == &recordNothing );
         SW_EXPECT_TRUE( FramePassExecutorRegistration::find( kProbe ) == nullptr );
     }
     SW_EXPECT_TRUE( ViewPassExecutorRegistration::find( kProbe ) == nullptr );
