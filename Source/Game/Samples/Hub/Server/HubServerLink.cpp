@@ -48,6 +48,7 @@ namespace sw
         : _world{}
         , _profiles{}
         , _netEvents{ *this }
+        , _bagEvents{ *this }
         , _remoteCalls{}
         , _grid{}
         , _replicator{}
@@ -55,6 +56,7 @@ namespace sw
         , _pendingAccountMap{}
         , _loadScratchList{}
         , _stateScratchBytes{}
+        , _bagWriter{}
         , _publishedMap{}
         , _subscriptions{}
         , _stats{}
@@ -90,6 +92,7 @@ namespace sw
         _subscriptions.push_back( router.registerHandler( &_remoteCalls ) );
         _subscriptions.push_back( router.registerHandler( &_replicator ) );
         _subscriptions.push_back( router.registerHandler( &_netEvents ) );
+        _subscriptions.push_back( router.registerHandler( &_bagEvents ) );
         for ( const Subscription& subscription : _subscriptions )
         {
             if ( subscription.isActive() )
@@ -173,6 +176,7 @@ namespace sw
             if ( _world.consumeDirtyFlag( entry.second._pAgent->_avatarID ) )
                 sendProgress( *entry.second._pAgent );
         }
+        syncBags();
         if ( _autosaveTimer.updateRepeat( GameSeconds{ deltaSeconds }, _world.getRules()._autosave, true ) )
             saveAll();
         publishNetObjects();
@@ -193,7 +197,106 @@ namespace sw
 
     Subscription HubServerLink::registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment )
     {
-        return _remoteCalls.registerTarget( avatarID, *CharacterEquipmentComponent::StaticType(), &equipment, connectionID );
+        const auto iter = _agentMap.find( connectionID );
+        if ( iter == _agentMap.end() || iter->second._pAgent->_avatarID != avatarID )
+        {
+            SW_LOG_ERROR_ID( "Hub.BagWithoutPlayer", "[Hub] 연결 %# 은 아바타 %# 로 들인 접속이 아니다 - 가방을 올리지 않는다", connectionID, avatarID );
+            return Subscription{};
+        }
+        Subscription target = _remoteCalls.registerTarget( avatarID, *CharacterEquipmentComponent::StaticType(), &equipment, connectionID );
+        if ( target.isActive() == false )
+            return target;
+        AdmittedPlayer& player = iter->second;
+        (void)syncBag( connectionID, player ); // 폰을 다시 세웠으면 앞 폰의 마지막 가방을 먼저 적는다. 읽지 못한 가방은 새 폰에서 다시 판정한다
+        player._bag            = PlayerBag{};
+        player._bag._equipment = WeakRef<CharacterEquipmentComponent>{ equipment };
+        vector<uint8> bagBytes = _world.findAvatar( avatarID )->_profile._bag; // 들인 접속에는 아바타가 있다
+        if ( bagBytes.empty() == false )
+            equipment.getDeferredStateRestore().receive( equipment, std::move( bagBytes ) );
+        return target;
+    }
+
+    bool HubServerLink::syncBag( int32 connectionID, AdmittedPlayer& player )
+    {
+        PlayerBag&                         bag        = player._bag;
+        CharacterEquipmentComponent* const pEquipment = bag._equipment.get();
+        const HubAvatar* const             pAvatar    = _world.findAvatar( player._pAgent->_avatarID );
+        const bool                         bStarted   = pEquipment != nullptr && pEquipment->isStarted();
+        if ( bStarted == false || pAvatar == nullptr )
+            return true;
+        const bool bFirst    = bag._bOpened == SW_FALSE;
+        const bool bRestored = pAvatar->_profile._bag.empty() || pEquipment->getDeferredStateRestore().isFreshGame() == false;
+        if ( bFirst && bRestored == false )
+        {
+            SW_LOG_ERROR_ID( "Hub.BagUnreadable", "[Hub] 계정 %# 의 저장된 가방(%# 바이트)을 읽지 못했다 - 빈 가방으로 덮지 않고 접속을 끊는다", pAvatar->_accountID,
+                             static_cast<uint32>( pAvatar->_profile._bag.size() ) );
+            bag._equipment.reset();
+            return false;
+        }
+        const InventoryCommandReport& report            = pEquipment->getLastReport();
+        const uint32                  bagRevision       = pEquipment->requireBag().getRevision();
+        const uint32                  equipmentRevision = pEquipment->requireEquipment().getRevision();
+        const bool                    bItemsChanged     = bFirst || bagRevision != bag._bagRevision || equipmentRevision != bag._equipmentRevision;
+        // 실패한 강화는 아이템을 바꾸지 않아도 난수를 굴린다 — 명령마다 적어야 다시 접속해 같은 굴림을 되풀이하지 못한다.
+        if ( bItemsChanged || report._count != bag._savedReportCount )
+        {
+            vector<uint8> bagBytes;
+            if ( StateIO::writeBytes( *pEquipment, bagBytes ) && bagBytes.size() <= static_cast<size_t>( HubProfile::kMaxBagBytes ) )
+                _world.setAvatarBag( pAvatar->_avatarID, std::move( bagBytes ) );
+            else
+                SW_LOG_ERROR_ID( "Hub.BagNotSaved", "[Hub] 계정 %# 의 가방이 저장 상한 %# 바이트를 넘는다 - 앞서 적은 가방이 남는다", pAvatar->_accountID, HubProfile::kMaxBagBytes );
+        }
+        if ( bFirst )
+            bag._sentReportCount = report._count;
+        if ( bItemsChanged )
+            bag._bStatePending = SW_TRUE;
+        bag._bOpened           = SW_TRUE;
+        bag._bagRevision       = bagRevision;
+        bag._equipmentRevision = equipmentRevision;
+        bag._savedReportCount  = report._count;
+
+        const bool bNothingToSend = bag._bStatePending == SW_FALSE && report._count == bag._sentReportCount;
+        if ( bNothingToSend || _pPeers->isInWorld( connectionID ) == false )
+            return true; // 월드에 들어오면 `markBagPending` 가 처음부터 보내게 한다
+        HubBagBody body;
+        if ( bag._bStatePending == SW_TRUE )
+        {
+            const bool bWritten = pEquipment->writeOwnerState( body._state ) && body._state.size() <= static_cast<size_t>( HubProfile::kMaxBagBytes );
+            if ( bWritten == false )
+                body._state.clear(); // 위에서 오류를 남겼다. 결과만 보낸다
+        }
+        if ( report._count != bag._sentReportCount )
+            body._report = report;
+        const bool bSent = _bagWriter.writeMessage<HubBagMessage::Table, HubBagMessage::Update>( body ) && _bagWriter.send( *_pPeers, NetSendTarget::connection( connectionID ) ) > 0;
+        if ( bSent )
+        {
+            bag._bStatePending   = SW_FALSE;
+            bag._sentReportCount = report._count;
+        }
+        return true;
+    }
+
+    void HubServerLink::syncBags()
+    {
+        vector<int32> unreadableList; // 끊기는 `_agentMap` 을 바꾼다 — 다 돈 뒤에 한다
+        for ( auto& entry : _agentMap )
+        {
+            if ( syncBag( entry.first, entry.second ) == false )
+                unreadableList.push_back( entry.first );
+        }
+        for ( const int32 connectionID : unreadableList )
+        {
+            releaseAgent( connectionID );
+            _sessionKick.leave( connectionID );
+            _pPeers->disconnect( connectionID, NetLinger::none() );
+        }
+    }
+
+    void HubServerLink::markBagPending( int32 connectionID )
+    {
+        const auto iter = _agentMap.find( connectionID );
+        if ( iter != _agentMap.end() )
+            iter->second._bag._bStatePending = SW_TRUE;
     }
 
     void HubServerLink::acceptConnection( int32 connectionID, uint64 accountID )
@@ -313,7 +416,7 @@ namespace sw
                         profile._level, load._bFound != SW_FALSE ? "stored progress" : "new account" );
         sendProgress( *pAgent );
         (void)_world.consumeDirtyFlag( pAgent->_avatarID );
-        _agentMap[connectionID] = AdmittedPlayer{ std::move( pAgent ), std::move( sessionTarget ) };
+        _agentMap[connectionID] = AdmittedPlayer{ std::move( pAgent ), std::move( sessionTarget ), PlayerBag{} };
     }
 
     int32 HubServerLink::findPendingConnection( uint64 accountID ) const
@@ -338,6 +441,7 @@ namespace sw
         const auto iter = _agentMap.find( connectionID );
         if ( iter == _agentMap.end() )
             return;
+        (void)syncBag( connectionID, iter->second ); // 마지막 맞춤 뒤의 명령까지 적는다. 읽지 못한 가방은 진행에 그대로 남는다
         iter->second._sessionTarget.reset();
         _replicator.removeObserver( connectionID );
         const uint32     avatarID = iter->second._pAgent->_avatarID;
@@ -366,6 +470,7 @@ namespace sw
 
     void HubServerLink::saveAll()
     {
+        syncBags();
         _world.forEachAvatar( [this]( const HubAvatar& avatar )
         {
             _profiles.requestSave( avatar._accountID, avatar._profile );

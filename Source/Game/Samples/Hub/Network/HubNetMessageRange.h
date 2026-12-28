@@ -18,6 +18,7 @@ namespace sw
     {
         static constexpr uint8 kSessionKick  = NetMessageRange::getGameRange<0>();
         static constexpr uint8 kMatch        = NetMessageRange::getGameRange<1>(); ///< 대결 씬의 `HubMatchNetMessage`
+        static constexpr uint8 kHubBag       = kMatch;                             ///< 허브 씬의 `HubBagMessage`. 대결 씬과 함께 서지 않는다
         static constexpr uint8 kCommandLog   = NetMessageRange::getGameRange<2>(); ///< 명령 기록 복제(공격로 대전 · 구역 생존)
         static constexpr uint8 kStrangerRoad = kCommandLog;                        ///< 낯선 길 씬. 명령 기록 씬과 함께 서지 않는다
     };

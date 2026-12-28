@@ -14,6 +14,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 
 namespace sw
 {
@@ -79,7 +80,13 @@ namespace sw
             return;
         }
         if ( _client.initialize( *link._pPeers, *link._pRouter ) == false )
+        {
             SW_LOG_ERROR_ID( "Hub.ClientNotStarted", "[Hub] the hub client did not start - see the errors above" );
+            return;
+        }
+        // 이 오브젝트의 장비가 서버에 선 자기 폰의 가방을 비춘다. 플레이어에 달면 혼자 하는 허브의 줍기가 조종자 가방보다 이 가방을 먼저 찾는다.
+        if ( CharacterEquipmentComponent* const pBag = getOwner().getComponent<CharacterEquipmentComponent>() )
+            _client.bindBag( *pBag );
     }
 
     bool HubSimulationComponent::startServer( INetPeers& peers, NetMessageRouter& router )

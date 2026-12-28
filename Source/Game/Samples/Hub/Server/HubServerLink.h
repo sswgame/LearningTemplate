@@ -9,6 +9,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Delegate/WeakRef.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -18,6 +19,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
+#include "Game/Samples/Hub/Network/HubBagMessage.h"
 #include "Game/Samples/Hub/Network/HubNetMessageRange.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
 #include "Game/Samples/Hub/Server/HubProfileStore.h"
@@ -25,6 +27,7 @@
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -137,11 +140,38 @@ namespace sw
             HubServerLink& _owner;
         };
 
+        /** @brief 허브 월드에 들어온 연결을 받는 처리기입니다. 월드 범위 표의 처리기는 연결 사건을 받지 못해 `NetEvents` 와 따로 둔다. 가방 메시지는 보내기만 한다. */
+        class BagEvents final : public NetTableHandler<BagEvents, HubBagMessage::Table>
+        {
+        public:
+            explicit BagEvents( HubServerLink& owner )
+                : _owner{ owner }
+            {
+            }
+            void onPeerEnteredWorld( int32 connectionID ) override { _owner.markBagPending( connectionID ); }
+
+        private:
+            HubServerLink& _owner;
+        };
+
+        /** @brief 접속 하나의 폰 가방과, 마지막으로 진행에 적고 보낸 때의 번호입니다. */
+        struct PlayerBag
+        {
+            WeakRef<CharacterEquipmentComponent> _equipment{};
+            uint32                               _bagRevision{ 0 };
+            uint32                               _equipmentRevision{ 0 };
+            uint32                               _savedReportCount{ 0 };
+            uint32                               _sentReportCount{ 0 };
+            uint8                                _bOpened{ SW_FALSE };       ///< 저장된 가방을 읽었는지 확인했다
+            uint8                                _bStatePending{ SW_FALSE }; ///< 주인이 아직 지금 가방을 받지 못했다
+        };
+
         /** @brief 들인 접속 하나 — 세션 객체와 그 세션 대상 등록입니다. 등록이 뒤 멤버라 대상보다 먼저 내린다. */
         struct AdmittedPlayer
         {
             unique_ptr<HubPlayerController> _pAgent;
             Subscription                    _sessionTarget;
+            PlayerBag                       _bag{};
         };
 
         /** @brief 읽힌 진행으로 아바타를 세우고 세션 대상으로 등록합니다. 그 사이 연결이 닫혔으면 버립니다. */
@@ -153,6 +183,15 @@ namespace sw
         /** @brief 진행을 쓰고 아바타를 내보냅니다. */
         void releaseAgent( int32 connectionID );
         void sendProgress( const HubPlayerController& agent );
+        /**
+         * @brief 폰의 가방이 바뀌었으면 아바타의 진행에 적고, 바뀐 상태와 명령 결과를 주인에게 보냅니다. 폰이 없거나 시작 전이면 마지막으로 적은 가방이 남습니다.
+         * @return 저장된 가방을 읽지 못했으면 오류를 남기고 false 입니다. 진행의 가방은 그대로 두므로 부르는 쪽이 접속을 끊는다
+         */
+        [[nodiscard]] bool syncBag( int32 connectionID, AdmittedPlayer& player );
+        /** @brief 들인 모두의 가방을 맞추고, 저장된 가방을 읽지 못한 접속을 끊습니다. */
+        void syncBags();
+        /** @brief 그 연결이 월드에 새로 들어왔습니다 — 다음 맞춤이 가방을 처음부터 보냅니다. */
+        void markBagPending( int32 connectionID );
         void saveAll();
         /** @brief 끝난 저장소 일을 거두고 읽힌 진행의 연결을 들입니다. */
         void pollProfiles();
@@ -167,6 +206,7 @@ namespace sw
         HubSimulation   _world;
         HubProfileStore _profiles;
         NetEvents       _netEvents;
+        BagEvents       _bagEvents;
         PROPERTY( Transient )
         RemoteCallServer                             _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
         StreamingCellGrid                            _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
@@ -175,6 +215,7 @@ namespace sw
         unordered_map<int32, uint64>                 _pendingAccountMap; ///< 진행을 읽는 중인 연결 → 계정
         vector<HubProfileLoad>                       _loadScratchList;
         vector<uint8>                                _stateScratchBytes;
+        NetMessageWriter                             _bagWriter;
         unordered_map<uint32, HubPublishedNetObject> _publishedMap;  ///< 복제 객체 id → 복제기에 마지막으로 올린 값
         vector<Subscription>                         _subscriptions; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
         HubServerStats                               _stats;

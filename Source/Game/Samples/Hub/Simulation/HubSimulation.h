@@ -147,6 +147,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        static constexpr int32 kMaxBagBytes = 32 * 1024; ///< 가방 상태의 상한. 신뢰 메시지 하나(`HubBagMessage`)에 들어간다
+
         PROPERTY( SaveGame, Replicated, Min = 1 )
         int32 _level{ 1 };
         PROPERTY( SaveGame, Replicated, Min = 0 )
@@ -159,6 +161,8 @@ namespace sw
         int32 _defeatCount{ 0 };
         PROPERTY( SaveGame, Replicated, Min = -100000, Max = 100000 )
         float3 _position{}; ///< 범위는 NaN · 무한대를 거절하는 경계다
+        PROPERTY( SaveGame, MaxCount = kMaxBagBytes, Min = 0, Max = 255 )
+        vector<uint8> _bag{}; ///< 폰의 장비 칸 · 가방(`CharacterEquipmentComponent` 의 상태 바이트). 비면 아직 가방이 선 적이 없다
 
         PROPERTY( Transient )
         ServiceRecordUnknownFields _unknownProperties{}; ///< 게임 상태 복원 대상이 아니다. ServiceRecordTable 이 읽고 다시 쓸 때 따로 든다
@@ -224,6 +228,8 @@ namespace sw
          *          예산을 게임 시간으로 채우면 입력 몫(실제 시간)과 흐름이 달라, 서버가 프레임을 놓칠 때마다 몫이 모자라 정직한 걸음을 되돌렸다.
          */
         HubActionResult moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding );
+        /** @brief 폰의 가방 상태 @p bagBytes 를 아바타의 진행에 적습니다(저장에 실린다). 없는 아바타면 아무것도 하지 않습니다. */
+        void            setAvatarBag( uint32 avatarID, vector<uint8> bagBytes );
         HubActionResult inviteToParty( uint32 avatarID, uint32 targetAvatarID );
         HubActionResult acceptPartyInvite( uint32 avatarID, uint32 leaderAvatarID );
         HubActionResult leaveParty( uint32 avatarID );

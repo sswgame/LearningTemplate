@@ -101,6 +101,7 @@ namespace sw
         , _lockChoice{ 0 }
         , _shownBagRevision{ 0 }
         , _shownEquipmentRevision{ 0 }
+        , _shownReportCount{ 0 }
         , _commandCount{}
         , _lastResult{ InventoryCommandResult::Ok }
         , _bLongPressFired{ SW_FALSE }
@@ -125,7 +126,8 @@ namespace sw
         // 칸은 올리기 전에 짓는다 — 탐색 방식으로 열면 올리는 순간 기본 포커스(`Slot0`)가 서야 한다.
         return ui.openScreen<InventoryScreen>( documentPath, [&character]( InventoryScreen& screen )
         {
-            screen._character = WeakRef<CharacterEquipmentComponent>{ character };
+            screen._character        = WeakRef<CharacterEquipmentComponent>{ character };
+            screen._shownReportCount = character.getLastReport()._count; // 열기 전의 답은 보이지 않는다
             screen.populateWidgets();
             return true;
         } );
@@ -245,9 +247,12 @@ namespace sw
 
     InventoryCommandResult InventoryScreen::showResult( const utf8* pCommand, const optional<InventoryCommandResult>& result )
     {
+        const CharacterEquipmentComponent* const pCharacter = _character.get();
         // 재생 중 거절은 명령 입구(`ControlSystem::acceptCommand`)가 한다. 화면은 지난 결과를 그대로 둔다.
         if ( result.has_value() == false )
         {
+            if ( pCharacter != nullptr && pCharacter->isRemote() )
+                return _lastResult; // 서버로 보냈다 — 답은 `onTick` 이 보인다
             SW_LOG_INFO_ID( "InventoryScreen.ReadOnlyDuringReplay", "Inventory %# was not applied - the screen is read-only while a replay plays", pCommand );
             return _lastResult;
         }
@@ -255,6 +260,14 @@ namespace sw
         _commandCount.add();
         SW_LOG_INFO_ID( "InventoryScreen.CommandApplied", "Inventory %#: %#", pCommand, getEnumName( _lastResult ) );
         setStatus( LocalizedText::makeEnumKey( _lastResult ) );
+        if ( pCharacter != nullptr )
+        {
+            const InventoryCommandReport& report = pCharacter->getLastReport();
+            _shownReportCount                    = report._count;
+            // 강화는 명령이 통과해도 실패(유지 · 하락 · 파괴)일 수 있어 굴림의 결과를 보인다.
+            if ( report._enhance != EnhanceResult::None )
+                setStatus( LocalizedText::makeEnumKey( report._enhance ) );
+        }
         refresh();
         return _lastResult;
     }
@@ -585,11 +598,7 @@ namespace sw
         const optional<MenuTarget>         target     = takeMenuTarget();
         if ( target.has_value() == false )
             return;
-        const optional<InventoryCommandResult> result = pCharacter->enhanceItem( string_view{}, target->_slot );
-        (void)showResult( "Enhance", result );
-        // 강화는 명령이 통과해도 실패(유지 · 하락 · 파괴)일 수 있어 굴림의 결과를 보인다.
-        if ( result.has_value() && *result == InventoryCommandResult::Ok )
-            setStatus( LocalizedText::makeEnumKey( pCharacter->getLastEnhance() ) );
+        (void)showResult( "Enhance", pCharacter->enhanceItem( string_view{}, target->_slot ) );
     }
 
     void InventoryScreen::actDisassemble()
@@ -706,6 +715,9 @@ namespace sw
         }
         if ( pCharacter->requireBag().getRevision() != _shownBagRevision || pCharacter->requireEquipment().getRevision() != _shownEquipmentRevision )
             refresh();
+        const InventoryCommandReport& report = pCharacter->getLastReport();
+        if ( pCharacter->isRemote() && report._count != _shownReportCount )
+            (void)showResult( "Remote", report._result );
         refreshDetails();
         // 길게 누르기(터치 · 마우스): 엔진 입력 설정의 hold 문턱을 넘도록 누르고 있으면 동작 메뉴를 연다.
         UISubsystem*          pUI             = getUISubsystem();

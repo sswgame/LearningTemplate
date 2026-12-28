@@ -92,10 +92,13 @@ namespace sw
         : _agent{}
         , _remoteCalls{}
         , _view{ HubNetObjectTypeID::kMMOTypes }
+        , _bagUpdates{ *this }
+        , _bag{}
         , _rejectScratchList{}
         , _eventScratchList{}
         , _subscriptions{}
         , _targetSubscription{}
+        , _lastBagCallSequence{ 0 }
         , _bActive{ SW_FALSE }
     {
     }
@@ -108,6 +111,7 @@ namespace sw
             return false;
         _subscriptions.push_back( router.registerHandler( &_remoteCalls ) );
         _subscriptions.push_back( router.registerHandler( &_view ) );
+        _subscriptions.push_back( router.registerHandler( &_bagUpdates ) );
         for ( const Subscription& subscription : _subscriptions )
         {
             if ( subscription.isActive() )
@@ -125,6 +129,10 @@ namespace sw
     {
         _subscriptions.clear();
         _targetSubscription.reset();
+        if ( CharacterEquipmentComponent* const pBag = _bag.get() )
+            pBag->setRemoteSender( nullptr );
+        _bag.reset();
+        _lastBagCallSequence = 0;
         // 같은 링크를 새 세션에 다시 세우므로(매치 서버로 옮길 때) 앞 세션의 아바타 값 · 보이던 객체를 남기지 않는다
         _agent = HubPlayerController{};
         _view.onWorldOpened( 0 );
@@ -141,6 +149,9 @@ namespace sw
         for ( const RemoteCallRejectedBody& notification : _rejectScratchList )
         {
             SW_LOG_WARNING_ID( "Hub.CallRejected", "[Hub] the server did not take call %# (%#)", notification._sequence, static_cast<int32>( notification._error ) );
+            CharacterEquipmentComponent* const pBag = notification._sequence == _lastBagCallSequence ? _bag.get() : nullptr;
+            if ( pBag != nullptr )
+                pBag->recordCommandResult( InventoryCommandResult::Refused, EnhanceResult::None ); // 몸이 불리지 않아 서버의 결과가 따로 오지 않는다
         }
         _eventScratchList.clear();
         _view.pollEvents( _eventScratchList ); // 보이는 목록은 `getView` 가 읽는다. 알림은 쌓이지 않게 비운다
@@ -158,5 +169,35 @@ namespace sw
         if ( _bActive == SW_FALSE || _agent._avatarID == 0 )
             return 0;
         return _remoteCalls.callServer( _agent._avatarID, *CharacterEquipmentComponent::StaticType(), functionName, arguments );
+    }
+
+    void HubClientLink::bindBag( CharacterEquipmentComponent& bag )
+    {
+        _bag = WeakRef<CharacterEquipmentComponent>{ bag };
+        bag.setRemoteSender( SW_DELEGATE_METHOD( Delegate<bool( string_view, const vector<ReflectedValue>& )>, &HubClientLink::sendBagCommand, this ) );
+    }
+
+    bool HubClientLink::sendBagCommand( string_view functionName, const vector<ReflectedValue>& arguments )
+    {
+        const uint32 sequence = callEquipmentFunction( functionName, arguments );
+        if ( sequence == 0 )
+            return false;
+        _lastBagCallSequence = sequence;
+        return true;
+    }
+
+    NetHandleResult HubClientLink::BagUpdates::receive( HubBagMessage::Update, const NetMessageContext& /*context*/, const HubBagBody& body )
+    {
+        CharacterEquipmentComponent* const pBag = _owner._bag.get();
+        if ( pBag == nullptr )
+            return NetHandleResult::Handled; // 이 씬에는 가방을 비출 장비가 없다
+        if ( body._state.empty() == false )
+        {
+            vector<uint8> stateBytes = body._state;
+            pBag->getDeferredStateRestore().receive( *pBag, std::move( stateBytes ) );
+        }
+        if ( body._report._count != 0 )
+            pBag->recordCommandResult( body._report._result, body._report._enhance );
+        return NetHandleResult::Handled;
     }
 } // namespace sw

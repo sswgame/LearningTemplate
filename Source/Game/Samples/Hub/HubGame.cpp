@@ -39,6 +39,7 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Samples/Hub/Network/HubPawnReplicationComponent.h"
+#include "Game/Samples/Hub/Network/HubPickupReplication.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
@@ -62,7 +63,7 @@ namespace sw
         /** @brief 클라이언트 부분(벤치)이 자기 장면을 띄웠으면 첫 씬을 열지 않습니다. */
         void startFirstScene() override;
         void onUpdate( GameSeconds deltaTime ) override;
-        /** @brief 허브 복제 객체 상태(`HubNetObjectState`)와 폰 상태 · 모습(`HubPawnState` · `HubPawnPose`), 사격장의 걸음 · 적 · 소유자 상태의 복제 스키마를 종류 번호마다 핸드셰이크에 올린다 — 칸이 다른 빌드는 접속에서 갈린다. */
+        /** @brief 허브 복제 객체 상태(`HubNetObjectState`)와 폰 상태 · 모습(`HubPawnState` · `HubPawnPose`), 바닥에 놓인 것(`HubPickupState`), 사격장의 걸음 · 적 · 소유자 상태의 복제 스키마를 종류 번호마다 핸드셰이크에 올린다 — 칸이 다른 빌드는 접속에서 갈린다. */
         [[nodiscard]] bool onRegisterReplicatedTypes( NetMessageChannel& outChannel ) override;
         /** @brief 상태 스냅샷을 만들기 직전에 부릅니다. 벤치는 절차적으로 생성한 오브젝트라서 정리해 스냅샷에 싣지 않습니다. */
         void onBeforeStateSerialize() override;
@@ -148,6 +149,7 @@ namespace sw
                outChannel.registerReplicatedType<HubNetObjectState>( HubNetTypes::get<Type::HubHerb>() ) &&
                outChannel.registerReplicatedType<HubPawnState>( HubPawnReplicationComponent::kOwnerStateSchemaID ) &&
                outChannel.registerReplicatedType<HubPawnPose>( HubPawnReplicationComponent::kPawnTypeID ) &&
+               outChannel.registerReplicatedType<HubPickupState>( HubPickupReplication::kTypeID ) &&
                outChannel.registerReplicatedType<ShooterPawnNetState>( ShooterNetPawnComponent::kPawnTypeID ) &&
                outChannel.registerReplicatedType<ShooterEnemyNetState>( ShooterNetPawnComponent::kEnemyTypeID ) &&
                outChannel.registerReplicatedType<ShooterOwnerNetState>( ShooterNetPawnComponent::kOwnerStateSchemaID );

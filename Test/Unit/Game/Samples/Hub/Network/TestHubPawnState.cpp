@@ -1,3 +1,4 @@
+// HubPickupStateTest — 바닥에 놓인 것의 복제 상태는 가장 긴 이름 · 경로도 복제 객체 하나에 들고, 범위 밖은 쓰지 않는다(nogpu).
 // HubPawnStateTest — 허브 폰의 소유자 상태는 칸 선언이 바이트를 정한다: 왕복이 비트까지 같고, NaN · 잘린 바이트는 거절하며, 재조정 판정은 몸(걷기 · 말)과 자리를 본다(nogpu).
 #include "pch.h"
 
@@ -123,6 +124,37 @@ SW_TEST_CASE( HubPawnStateTest, FloorTickOffsetStaysUntilTheClocksDrift )
     offset.reset();
     SW_EXPECT_FALSE( offset.findTick( 24 ).has_value() );
     SW_EXPECT_EQUAL( 0, offset._offset ); // 모르면 차이를 그대로 더하는 그리기 시각이 입력 틱이 된다
+}
+
+/** @brief [HubPickupStateTest] 상한까지 찬 이름 · 경로가 복제 객체 상한 안에서 왕복한다 */
+SW_TEST_CASE( HubPickupStateTest, LargestStateFitsOneNetObject )
+{
+    HubPickupState sent;
+    sent._position      = float3{ 12.5f, 0.25f, -33.75f };
+    sent._name          = string( size_t{ 64 }, 'n' );
+    sent._prefabPath    = string( size_t{ 160 }, 'p' );
+    sent._teleportCount = 255;
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
+    HubPickupState received;
+    SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
+    SW_EXPECT_TRUE( float3::getDistance( received._position, sent._position ) < 0.02f );
+    SW_EXPECT_TRUE( received._name == sent._name );
+    SW_EXPECT_TRUE( received._prefabPath == sent._prefabPath );
+    SW_EXPECT_EQUAL( sent._teleportCount, received._teleportCount );
+}
+
+/** @brief [HubPickupStateTest] 월드 범위 밖의 자리와 상한을 넘는 이름은 쓰지 않는다 */
+SW_TEST_CASE( HubPickupStateTest, OutOfRangeStatesAreRefused )
+{
+    vector<uint8>  bytes;
+    HubPickupState far;
+    far._position._y = -40000.0f;
+    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( far, bytes ) );
+    HubPickupState longName;
+    longName._name = string( size_t{ 65 }, 'n' );
+    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( longName, bytes ) );
 }
 
 SW_TEST_FILE_END()

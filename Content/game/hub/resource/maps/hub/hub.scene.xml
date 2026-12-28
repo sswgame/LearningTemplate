@@ -304,6 +304,9 @@
 					<!-- 접속한 두 사람의 카드 탁자(턴 중계) — 개발 명령 hub.cards. 손패는 서버가 나눈 것만 HUD 에 보인다. -->
 					<HubCardTableComponent _localID="11840276335901482617" _componentName="HubCardTableComponent" _bActive="true" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:1733b889dcd67cbe0006cf21af50e437" />
+					<!-- 클라이언트가 서버의 자기 가방을 비추는 장비와 그 화면 · 줍기. 칸 수는 폰 프리팹(hub_pawn)과 같다. 혼자 하는 허브와 서버에서는 하는 일이 없다. -->
+					<CharacterEquipmentComponent _localID="14928403153068946980" _componentName="CharacterEquipmentComponent" _bActive="true" _bagSlotCount="16" />
+					<HubBagComponent _localID="6446632501671981163" _componentName="HubBagComponent" _bActive="true" _inventoryDocument="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" _openAction="Hub.Bag" _pickUpAction="Hub.PickUp" />
 				</_components>
 			</GameObject>
 		</node>
