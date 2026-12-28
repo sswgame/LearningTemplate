@@ -6,7 +6,7 @@ SW Engine glTF 내보내기 — 고른 오브젝트 · 아마추어 · 애니메
 설치: Blender → Edit → Preferences → Add-ons → Install… 에서 이 폴더를 zip 으로 묶어 고르거나, 이 폴더를 Blender 의
 `scripts/addons/` 에 링크한다.
 
-이 파일만 bpy 를 쓴다. 규약 · 소켓 XML · 임포트 명령은 bpy 없는 모듈(`Conventions` · `SocketXml` · `EngineImport`)에 있다.
+이 파일만 bpy 를 쓴다. 규약 · 소켓 XML · 임포트 명령은 bpy 없는 모듈(`conventions` · `socket_xml` · `engine_import`)에 있다.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import bpy
 from bpy.props import BoolProperty, StringProperty
 from bpy.types import AddonPreferences, Operator, Panel
 
-from . import Conventions, EngineImport, SocketXml
+from . import conventions, engine_import, socket_xml
 
 bl_info = {
     "name": "SW Engine Exporter",
@@ -50,9 +50,9 @@ def _to_list_matrix(matrix: Sequence[Sequence[float]]) -> list[list[float]]:
     return [[float(matrix[row][column]) for column in range(4)] for row in range(4)]
 
 
-def _collect_sockets(objects: Sequence[bpy.types.Object]) -> list[SocketXml.SocketDraft]:
+def _collect_sockets(objects: Sequence[bpy.types.Object]) -> list[socket_xml.SocketDraft]:
     """고른 오브젝트(와 그 자식) 가운데 소켓 엠프티를 엔진 공간 소켓으로 바꿉니다. 부모 본이 있으면 본 기준, 없으면 뿌리 기준입니다."""
-    sockets: list[SocketXml.SocketDraft] = []
+    sockets: list[socket_xml.SocketDraft] = []
     visited_names: set[str] = set()
     candidates = list(objects)
     for selected in objects:
@@ -61,7 +61,7 @@ def _collect_sockets(objects: Sequence[bpy.types.Object]) -> list[SocketXml.Sock
         if candidate.name in visited_names or candidate.type != "EMPTY":
             continue
         visited_names.add(candidate.name)
-        if not Conventions.is_socket_object_name(candidate.name, "sw_socket" in candidate.keys()):
+        if not conventions.is_socket_object_name(candidate.name, "sw_socket" in candidate.keys()):
             continue
         parent_bone = ""
         local_matrix = candidate.matrix_world
@@ -72,7 +72,7 @@ def _collect_sockets(objects: Sequence[bpy.types.Object]) -> list[SocketXml.Sock
             parent_bone = candidate.parent_bone
         socket_type = str(candidate.get("sw_socket_type", "Attach"))
         preview = str(candidate.get("sw_socket_preview", ""))
-        sockets.append(SocketXml.make_socket_draft(candidate.name, parent_bone, _to_list_matrix(local_matrix), socket_type, preview))
+        sockets.append(socket_xml.make_socket_draft(candidate.name, parent_bone, _to_list_matrix(local_matrix), socket_type, preview))
     return sockets
 
 
@@ -104,14 +104,14 @@ class SW_OT_export_engine_gltf(Operator):
             self.report({"ERROR"}, "Select the objects to export")
             return {"CANCELLED"}
         try:
-            paths = Conventions.make_export_paths(repository_root, self.pack_name, self.asset_name or selected_objects[0].name)
+            paths = conventions.make_export_paths(repository_root, self.pack_name, self.asset_name or selected_objects[0].name)
             sockets = _collect_sockets(selected_objects)
         except ValueError as error:
             self.report({"ERROR"}, str(error))
             return {"CANCELLED"}
 
         Path(paths["source"]).parent.mkdir(parents=True, exist_ok=True)
-        # 축 · 단위: glTF 내보내기의 Y-up 변환을 쓰고 엔진 임포터가 X 를 뒤집는다(Conventions 머리말). 소켓 엠프티는 메시에 넣지 않는다.
+        # 축 · 단위: glTF 내보내기의 Y-up 변환을 쓰고 엔진 임포터가 X 를 뒤집는다(conventions 머리말). 소켓 엠프티는 메시에 넣지 않는다.
         bpy.ops.export_scene.gltf(
             filepath=paths["source"],
             export_format="GLB",
@@ -123,19 +123,19 @@ class SW_OT_export_engine_gltf(Operator):
             export_cameras=False,
             export_lights=False,
         )
-        written = SocketXml.write_socket_xml_if_missing(paths["sockets"], sockets)
+        written = socket_xml.write_socket_xml_if_missing(paths["sockets"], sockets)
         socket_note = f", {len(sockets)} socket(s) -> {paths['sockets']}" if written else (
             f", sockets kept ({paths['sockets']} exists)" if sockets else "")
         self.report({"INFO"}, f"Exported {paths['source']}{socket_note}")
 
         if self.run_import:
-            app_path = EngineImport.find_app_executable(repository_root, bpy.path.abspath(preferences.app_path) if preferences.app_path else "")
+            app_path = engine_import.find_app_executable(repository_root, bpy.path.abspath(preferences.app_path) if preferences.app_path else "")
             if not app_path:
                 self.report({"WARNING"}, "App was not found (build Ninja-Debug first) - run App --import-models yourself")
                 return {"FINISHED"}
-            process = EngineImport.start_import(app_path)
+            process = engine_import.start_import(app_path)
             output, _ = process.communicate()
-            clean, lines = EngineImport.summarize_import_output(output)
+            clean, lines = engine_import.summarize_import_output(output)
             for line in lines:
                 self.report({"INFO"} if clean else {"WARNING"}, line)
             if process.returncode != 0 or not clean:

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
-from . import Conventions
+from . import conventions
 
 
 @dataclass
@@ -28,17 +28,17 @@ class SocketDraft:
     preview: str = ""
 
 
-def make_socket_draft(name: str, parent_bone: str, local_matrix: Conventions.Matrix4, socket_type: str = "Attach", preview: str = "") -> SocketDraft:
+def make_socket_draft(name: str, parent_bone: str, local_matrix: conventions.Matrix4, socket_type: str = "Attach", preview: str = "") -> SocketDraft:
     """Blender 공간의 부모 기준 행렬(열벡터 4x4)에서 엔진 공간 소켓을 만듭니다."""
-    translation, rotation, scale = Conventions.decompose_matrix4(local_matrix)
-    engine_rotation = Conventions.convert_rotation_to_engine(rotation)
+    translation, rotation, scale = conventions.decompose_matrix4(local_matrix)
+    engine_rotation = conventions.convert_rotation_to_engine(rotation)
     return SocketDraft(
-        name=Conventions.make_socket_name(name),
+        name=conventions.make_socket_name(name),
         parent=parent_bone,
         socket_type=socket_type or "Attach",
-        translation=Conventions.convert_vector_to_engine(translation),
-        rotation_degrees=Conventions.compute_engine_euler_degrees(engine_rotation),
-        scale=Conventions.convert_scale_to_engine(scale),
+        translation=conventions.convert_vector_to_engine(translation),
+        rotation_degrees=conventions.compute_engine_euler_degrees(engine_rotation),
+        scale=conventions.convert_scale_to_engine(scale),
         preview=preview,
     )
 
@@ -55,11 +55,11 @@ def _make_socket_xml(sockets: list[SocketDraft]) -> str:
         if socket.parent:
             attributes.append(f"parent={quoteattr(socket.parent)}")
         attributes.append(f"type={quoteattr(socket.socket_type)}")
-        attributes.append(f'translation="{Conventions.format_float3(socket.translation)}"')
+        attributes.append(f'translation="{conventions.format_float3(socket.translation)}"')
         if any(abs(value) > 1e-4 for value in socket.rotation_degrees):
-            attributes.append(f'rotation="{Conventions.format_float3(socket.rotation_degrees)}"')
+            attributes.append(f'rotation="{conventions.format_float3(socket.rotation_degrees)}"')
         if any(abs(value - 1.0) > 1e-4 for value in socket.scale):
-            attributes.append(f'scale="{Conventions.format_float3(socket.scale)}"')
+            attributes.append(f'scale="{conventions.format_float3(socket.scale)}"')
         if socket.preview:
             attributes.append(f"preview={quoteattr(socket.preview)}")
         lines.append(f"\t<Socket {' '.join(attributes)} />")

@@ -492,7 +492,7 @@ def collect_path_names(relative: str, root_depth: int = 1) -> list[tuple[str, st
 # 클래스 PascalCase · 상수 UPPER_CASE)의 꼴도 보고, CMake 는 함수 꼴(sw_snake_case)과 낱말을 본다(옵션 SW_ 는 낱말만). CLI 명령(`Command` 의 `name`)과 린트 규칙 id(`LintRule` 의 `id`)도 이름이다.
 SCRIPT_ROOTS = ("Scripts", ".claude/hooks", ".claude/skills", "cmake")
 SCRIPT_EXTENSIONS = (".py", ".sh", ".cmake")
-TOOL_ROOT = "Tools/DCC/"   # Blender 애드온 — 함수 · 상수의 꼴만 본다. 클래스는 Blender 가 정한 `SW_OT_…` 꼴이고, 모듈 파일 이름은 PascalCase 로 남아 있다
+TOOL_ROOT = "Tools/DCC/"   # Blender 애드온 — 함수 · 상수의 꼴만 본다. 클래스는 Blender 가 정한 `SW_OT_…` 꼴이다
 PYTHON_FUNCTION = re.compile(r"^[ \t]*def[ \t]+([A-Za-z_]\w*)", re.M)
 PYTHON_CLASS = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)", re.M)
 PYTHON_CONSTANT = re.compile(r"^(_?[A-Z][A-Z0-9_]*|_?k[A-Z]\w*)[ \t]*[:=]", re.M)   # 옛 kPascalCase 도 모아 꼴 검사가 막는다
