@@ -444,8 +444,8 @@ namespace sw
             /**
              * @brief 2) 패스 종류 표(RenderPassTypeInfo)의 엔진 셰이더입니다. 런타임이 패스 서술 없이도 만드는 PSO 의 셰이더다.
              * @details 컴퓨트 패스는 CSMain, 나머지는 VSMain · PSMain 을 define 없이 쿠킹한다. 런타임(`FramePSOManager::createPassPSOs`)은 표만으로 만드는 엔진 슬롯
-             *          (`RenderPassTypeInfo::hasEngineGraphicsSlot` — 그림자 · 깊이 프리패스 뒤의 불투명 슬롯)의 PSO 위에 머티리얼 · 뷰 모드 변형을 얹는다. 그 메시 패스만 5) 의 곱에 넣는다.
-             *          한 번만 두는 뷰 패스 종류(G버퍼 · 깊이 프리패스 · 불투명 · 반투명 · 외곽선 · 왜곡)는 선언한 파이프라인의 패스(1)가 곱한다 — 표의 줄까지 곱하면 런타임이 만들지 않는 변형이
+             *          (`RenderPassTypeInfo::hasEngineGraphicsSlot` — 깊이 프리패스 뒤의 불투명 슬롯)의 PSO 위에 머티리얼 · 뷰 모드 변형을 얹는다. 그 메시 패스만 5) 의 곱에 넣는다.
+             *          뷰 패스 종류(그림자 · G버퍼 · 깊이 프리패스 · 불투명 · 반투명 · 외곽선 · 왜곡)는 선언한 파이프라인의 패스(1)가 곱한다 — 표의 줄까지 곱하면 런타임이 만들지 않는 변형이
              *          출처 없이(늘 필요) 남아, 그 패스가 없는 게임의 팩에도 실린다(포워드만 쓰는 게임의 G버퍼 변형).
              */
             static void collectPassTypeTableRequests( const EngineDefaultAssets& engineDefaultAssets, vector<MeshPassInfo>& outMeshPasses,

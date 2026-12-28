@@ -1170,8 +1170,8 @@ namespace sw
 
         _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
         _bPassResourcesReady           = SW_TRUE;
-        SW_LOG_INFO_ID( "FrameRenderer.PassPSOsCBReady", "Pass PSOs/CB ready (shadow=%# forward=%# transparent=%# deferred=%# bloom=%# outline=%#)",
-                        _psoManager.getEnginePSO( "Shadow" ).getPacked(), _psoManager.getEnginePSO( "ForwardOpaque" ).getPacked(),
+        SW_LOG_INFO_ID( "FrameRenderer.PassPSOsCBReady", "Pass PSOs/CB ready (forward=%# transparent=%# deferred=%# bloom=%# outline=%#)",
+                        _psoManager.getEnginePSO( "ForwardOpaque" ).getPacked(),
                         _psoManager.getEnginePSO( "Transparent" ).getPacked(), _psoManager.getEnginePSO( "Lighting" ).getPacked(),
                         _psoManager.getEnginePSO( "Bloom" ).getPacked(), _psoManager.getEnginePSO( "Outline" ).getPacked() );
     }

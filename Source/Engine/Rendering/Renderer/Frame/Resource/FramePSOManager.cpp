@@ -434,7 +434,7 @@ namespace sw
             // 실행 쪽은 PSO 가 아니라 선언으로 가른다(`RenderPipelineAsset::hasFramePass`) — 미리보기 렌더러는 주 렌더러의 저장소를 함께 써 PSO 가 있어도 선언이 없을 수 있다.
             if ( info.isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
                 continue;
-            // 표만으로 만드는 그래픽스 슬롯은 표의 판정 하나가 고른다(쿠커와 같은 함수) — 한 번만 두는 뷰 패스 종류는 선언한 파이프라인에만 PSO 가 있고(위의 패스 단계),
+            // 표만으로 만드는 그래픽스 슬롯은 표의 판정 하나가 고른다(쿠커와 같은 함수) — 뷰 패스 종류는 선언한 파이프라인에만 PSO 가 있고(위의 패스 단계),
             // 컬러 포맷을 정할 근거(표의 고정 포맷 · 대신 그리는 패스의 출력 선언)가 없는 슬롯은 RGBA8 로 짐작해 만들지 않는다.
             const RenderGraphPassDesc* pTargetDesc     = info.getTargetSourceType() != hashed_string{} ? _impl->_pipeline.findUniquePass( info.getTargetSourceType() ) : nullptr;
             const bool                 bTargetDeclared = pTargetDesc != nullptr && pTargetDesc->_outputs.empty() == false;
@@ -674,9 +674,7 @@ namespace sw
         if ( info.isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
             return nullptr;
         // 이 파이프라인이 선언한 그래픽스 종류는 패스 PSO 다 — 함께 쓰는 저장소에 다른 렌더러가 표로 만든 같은 종류의 PSO 가 있어도 자기 패스의 것을 준다.
-        // 여러 번 둘 수 있는 종류는 "그 종류의 패스" 가 없다 — 표의 엔진 슬롯(그 종류를 선언하지 않은 파이프라인)만 답한다. 패스는 `getPassPSO` 로 고른다.
-        if ( info.isRepeatableViewPass() && _impl->_pipeline.hasPass( passType ) )
-            return nullptr;
+        // 여러 번 둘 수 있는 종류는 "그 종류의 패스" 가 없어 0 이다(뷰 패스 종류는 표의 엔진 슬롯도 없다) — 패스는 `getPassPSO` 로 고른다.
         const bool                 bUniqueViewType = info.isViewPass() && info.isRepeatableViewPass() == false;
         const RenderGraphPassDesc* pPass           = bUniqueViewType ? _impl->_pipeline.findUniquePass( passType ) : nullptr;
         if ( pPass != nullptr && info.isComputePass() == false )

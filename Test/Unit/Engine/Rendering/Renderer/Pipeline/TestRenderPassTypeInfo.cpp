@@ -535,17 +535,17 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PassShaderBatchesTakeOnlyTheFadeDither )
 }
 
 /**
- * @brief [RenderPassTypeInfoTest] 표만으로 PSO 를 만드는 엔진 슬롯은 내부 슬롯 · 프레임 패스 · 여러 번 두는 뷰 패스(그림자)뿐이다 — 한 번만 두는 뷰 패스 종류는 선언한 파이프라인의 패스로만 돈다
- * @details 런타임(`FramePSOManager::createPassPSOs`)과 쿠커의 표 단계가 이 판정을 함께 본다. G버퍼 · 깊이 프리패스가 참이면 그 패스가 없는 파이프라인이 PSO 와 머티리얼 변형을 그리지 않으면서 만든다.
- *          변이: `hasEngineGraphicsSlot` 이 범위를 보지 않으면 G버퍼 · 깊이 프리패스 단언이, 포맷 근거를 보지 않으면 불투명 · 내부 슬롯의 거짓 단언이 진다.
+ * @brief [RenderPassTypeInfoTest] 표만으로 PSO 를 만드는 엔진 슬롯은 내부 슬롯 · 프레임 패스뿐이다 — 뷰 패스 종류(여러 번 두는 그림자 포함)는 선언한 파이프라인의 패스로만 돈다
+ * @details 런타임(`FramePSOManager::createPassPSOs`)과 쿠커의 표 단계가 이 판정을 함께 본다. 그림자 · G버퍼 · 깊이 프리패스가 참이면 그 패스가 없는 파이프라인이 PSO 와 머티리얼 변형을 그리지 않으면서 만든다.
+ *          변이: `hasEngineGraphicsSlot` 이 `View` 범위만 보면 그림자 단언이, 범위를 보지 않으면 G버퍼 · 깊이 프리패스 단언이, 포맷 근거를 보지 않으면 불투명 · 내부 슬롯의 거짓 단언이 진다.
  */
 SW_TEST_CASE( RenderPassTypeInfoTest, OnlyEngineSlotsHavePSOsWithoutAPass )
 {
-    for ( const hashed_string passOnlyType : std::initializer_list<hashed_string>{ "GBuffer", "DepthPrepass", "ForwardOpaque", "Transparent", "MeshOutline", "MeshOutlineDepth", "Distortion", "Lighting", "Present" } )
+    for ( const hashed_string passOnlyType : std::initializer_list<hashed_string>{ "Shadow", "GBuffer", "DepthPrepass","ForwardOpaque", "Transparent", "MeshOutline", "MeshOutlineDepth", "Distortion", "Lighting", "Present" } )
     {
         SW_EXPECT_FALSE( RenderPassTypeInfo::find( passOnlyType ).hasEngineGraphicsSlot( true ) );
     }
-    for ( const hashed_string slotType : std::initializer_list<hashed_string>{ "Shadow", "ShadowCacheRestore", "AutoExposure", "DepthHistory" } )
+    for ( const hashed_string slotType : std::initializer_list<hashed_string>{ "ShadowCacheRestore", "AutoExposure", "DepthHistory" } )
     {
         SW_EXPECT_TRUE( RenderPassTypeInfo::find( slotType ).hasEngineGraphicsSlot( false ) );
     }

@@ -594,15 +594,15 @@ namespace sw
         /**
          * @brief 파이프라인의 패스 서술 없이 표만으로 그래픽스 PSO(엔진 슬롯)를 만드는 줄인지 반환합니다. @p bTargetSourceDeclared 는 대신 그리는 종류(`_targetSourceType`)의 컬러 출력을 파이프라인이 선언했는지입니다.
          * @details 런타임(`FramePSOManager::createPassPSOs`)과 쿠커의 표 단계(`ShaderCookRequestCollector`)가 이 판정 하나를 본다 — 쿠커가 더 넓으면 아무도 만들지 않는 변형을 굽고, 좁으면 배포에서 PSO 가 없다.
-         *          한 번만 두는 뷰 패스 종류(범위 `View`)는 파이프라인 패스로만 돈다. 선언하지 않은 파이프라인에서는 실행이 없어 PSO 도 그 위의 머티리얼 변형도 없다(프레임 패스와 같은 규칙).
+         *          뷰 패스 종류(여러 번 두는 그림자 포함)는 파이프라인 패스로만 돈다. 선언하지 않은 파이프라인에서는 실행이 없어 PSO 도 그 위의 머티리얼 변형도 없다(프레임 패스와 같은 규칙).
          *          예전에는 고정 포맷이 있으면 만들어, 포워드 파이프라인이 G버퍼의, 프리패스 없는 파이프라인이 깊이 프리패스의 PSO 와 읽힌 머티리얼 수만큼의 변형을 그리지 않으면서 들고 있었다.
-         *          여러 번 두는 종류(그림자)의 엔진 슬롯은 남는다 — 그림자 패스가 없는 파이프라인의 비 가림 맵이 그 슬롯으로 그린다(`FrameRainOcclusion::findShadowPSO`). 내부 슬롯은 코드가 이름으로 부른다.
+         *          그림자 패스가 없는 파이프라인(2D)에는 비 가림 맵 · 가상 그림자도 없다(`FrameRainOcclusion::findShadowPSO`). 내부 슬롯은 코드가 이름으로 부른다.
          *          컬러 포맷의 근거(고정 포맷 · 컬러 없음 · 대신 그리는 종류의 선언)가 없는 줄은 포맷을 짐작하지 않고 만들지 않는다. 출력 패스는 대상 포맷마다 따로 만든다.
          *          언리얼도 메시 패스 프로세서가 그 셰이딩 경로에 없는 패스(포워드의 G버퍼)의 드로우 명령 · PSO 프리캐시를 만들지 않는다(기억에 의존한 비교).
          */
         bool hasEngineGraphicsSlot( bool bTargetSourceDeclared ) const
         {
-            const bool bPassOnly   = _scope == RenderPassScope::View || needsPassDesc() || isOutputPass();
+            const bool bPassOnly   = isViewPass() || needsPassDesc() || isOutputPass();
             const bool bNoGraphics = hasDefaultShader() == false || isComputePass();
             if ( bNoGraphics || bPassOnly )
                 return false;
