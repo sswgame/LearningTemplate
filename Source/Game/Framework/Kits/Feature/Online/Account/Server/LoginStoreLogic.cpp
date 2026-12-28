@@ -526,7 +526,8 @@ namespace sw
         {
         public:
             /// 쪽 하나가 읽는 감사 줄 상한. 줄마다 읽기 둘(묘비 · 프로필)까지 커밋 조건이 되고(`ServiceReadSetConnection`) 쪽 읽기와 진행 줄이 더 든다.
-            /// 탈퇴 정리 상한(`_deleteCount`)과 따로 상한까지 읽는다 — 감사 보존 기간 안에 표를 다 돌아야 옛 탈퇴 계정이 남지 않는다
+            /// 탈퇴 정리 상한(`_deleteCount`)과 따로 상한까지 읽는다 — 감사 보존 기간 안에 표를 다 돌아야 옛 탈퇴 계정이 남지 않는다.
+            /// 쪽 크기 설정은 두지 않는다. 상한이 트랜잭션이라 올릴 값이 없고, 더 빨리 돌릴 운영 값은 회차 간격(`_deleteInterval`)이다
             static constexpr int32 kMaxLinesPerPage = ( ServiceTransaction::kMaxConditionCount - 2 ) / 2;
 
             [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
