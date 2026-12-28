@@ -2780,7 +2780,7 @@
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFormat.TracksSOfHistory" source="{tracksCount} tracks · {byteCount} KB · {latestTime} s of history">
+		<entry key="EdFormat.TracksSOfHistory" source="{tracksCount} tracks · {bytes} · {latestTime} s of history">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
 			</origins>

@@ -971,8 +971,8 @@
 		       text="추적: {bytesBuf}  (+ 크기 모름 {unknownSizeCount})"
 		       sourceHash="f0e78682f79285e3" />
 		<entry key="EdFormat.TracksSOfHistory"
-		       text="트랙 {tracksCount}개 · {byteCount} KB · 기록 {latestTime}초"
-		       sourceHash="5abda75617859ec2" />
+		       text="트랙 {tracksCount}개 · {bytes} · 기록 {latestTime}초"
+		       sourceHash="7480b5834246c6e7" />
 		<entry key="EdFormat.TracyOnPortViewer"
 		       text="Tracy: 켜짐(포트 {tracyPort}, 뷰어 {viewerConnected, select, connected {연결됨} other {기다리는 중}})"
 		       sourceHash="0f22bd46ce697751" />

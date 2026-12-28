@@ -65,8 +65,6 @@ namespace sw
             struct SceneCount
             {
                 uint64                      _structureGeneration{ 0 };
-                uint32                      _objectCount{ 0 };
-                uint32                      _componentCount{ 0 };
                 uint32                      _loadedLevelCount{ 0 }; ///< 다 선 레벨이 늘면 그 레벨의 오브젝트를 다시 센다
                 vector<LevelCount>          _levels;
                 vector<DebugSceneTypeCount> _types;
@@ -96,8 +94,6 @@ namespace sw
                     if ( pObject == nullptr )
                         return;
                     const uint32 componentCount = static_cast<uint32>( pObject->getComponentCount() );
-                    ++t_count._objectCount;
-                    t_count._componentCount += componentCount;
                     for ( LevelCount& level : t_count._levels )
                     {
                         if ( subLevels.isObjectInSubLevel( level._name, pObject->getObjectID() ) == false )
@@ -151,13 +147,14 @@ namespace sw
                 }
                 const SceneCount&             count     = countScene( writer.getSceneIterationKey(), *pManager );
                 const SceneSubLevelSubsystem& subLevels = pManager->getSubsystem<SceneSubLevelSubsystem>();
-                writer.addLineFormat( "objects", "%#", count._objectCount );
-                writer.addLineFormat( "components", "%#", count._componentCount );
+                const DebugSceneObjectCount&  total     = DebugSceneStatLines::countObjects( writer.getSceneIterationKey(), *pManager );
+                writer.addLineFormat( "objects", "%#", total._objectCount );
+                writer.addLineFormat( "components", "%#", total._componentCount );
                 writer.addLineFormat( "sublevels loaded", "%#", subLevels.getLoadedSubLevelCount() );
                 writer.addLineFormat( "sublevels total", "%#", subLevels.getSubLevelCount() );
                 // 영속 레벨은 어느 하위 레벨에도 들지 않은 것이다.
-                uint32 persistentObjectCount    = count._objectCount;
-                uint32 persistentComponentCount = count._componentCount;
+                uint32 persistentObjectCount    = total._objectCount;
+                uint32 persistentComponentCount = total._componentCount;
                 for ( const LevelCount& level : count._levels )
                 {
                     persistentObjectCount -= level._objectCount;

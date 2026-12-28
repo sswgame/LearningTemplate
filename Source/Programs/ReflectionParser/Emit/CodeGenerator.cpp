@@ -808,8 +808,7 @@ namespace sw
         const string id = sanitizeIdentifier( typeInfo._fullyQualifiedName );
         if ( typeInfo._tickMode.empty() )
         {
-            emit.linef( "static constexpr utf8 kTickBatchScopeName_%#[] = \"GT.Scene.tickBatch.%#\";", id, typeInfo._name );
-            emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchOf<%#, kTickBatchScopeName_%#>::makeDeclaredTickEntry() };", id, typeInfo._fullyQualifiedName, id );
+            emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchOf<%#>::makeDeclaredTickEntry() };", id, typeInfo._fullyQualifiedName );
             emit.line( "" );
             return;
         }
@@ -823,9 +822,8 @@ namespace sw
         }
         else
         {
-            emit.linef( "static constexpr utf8 kTickBatchScopeName_%#[] = \"GT.Scene.tickBatch.%#\";", id, typeInfo._name );
-            emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchRegistrySubsystem::Entry{ &%#::StaticType, &::sw::TickBatchOf<%#, kTickBatchScopeName_%#>::tickRange, ::sw::TickMode::%# } };",
-                        id, typeInfo._fullyQualifiedName, typeInfo._fullyQualifiedName, id, typeInfo._tickMode );
+            emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchRegistrySubsystem::Entry{ &%#::StaticType, &::sw::TickBatchOf<%#>::tickRange, ::sw::TickMode::%# } };",
+                        id, typeInfo._fullyQualifiedName, typeInfo._fullyQualifiedName, typeInfo._tickMode );
         }
         emit.line( "" );
     }

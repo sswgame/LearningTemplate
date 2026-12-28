@@ -88,9 +88,9 @@ namespace sw
                 fixed_string<constant::buffer::kMax64> history;
                 formatstring( history, "%# s", static_cast<float32>( rewind.getLatestTime() - rewind.getEarliestTime() ) );
                 StringBuilder<constant::buffer::kMax256> line;
-                line.appendFormat( "rewind %#, window %# s, %# tracks, %# KB, history %#", AnimationRewindRecorder::isRecordingRequested() ? "on" : "off",
+                line.appendFormat( "rewind %#, window %# s, %# tracks, %#, history %#", AnimationRewindRecorder::isRecordingRequested() ? "on" : "off",
                                    to_string( AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() ), static_cast<uint32>( rewind.getTracks().size() ),
-                                   rewind.getByteCount() / constant::memory::kBytesPerKilobyte, history.c_str() );
+                                   StringUtil::formatByteSize( rewind.getByteCount() ).c_str(), history.c_str() );
                 if ( rewind.isScrubbing() )
                     line.appendFormat( ", scrubbing %# s ago", static_cast<float32>( rewind.getLatestTime() - rewind.getScrubTime() ) );
                 return line.toString();

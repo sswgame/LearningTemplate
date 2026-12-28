@@ -69,17 +69,6 @@ namespace sw
             /** @brief Scenario 섹션의 순서 값입니다 — 맨 위(지켜보는 사람이 가장 먼저 읽는 줄). */
             static constexpr int32 kScenarioSectionOrder = -100;
 
-            /**
-             * @brief `objects` 섹션의 수입니다. 구조 세대(`GameObjectManager::getStructureGeneration`)가 같으면 다시 세지 않습니다.
-             * @details 생성 · 파괴 · 컴포넌트 붙이기와 떼기가 세대를 올리므로 수가 바뀌는 경우를 놓치지 않는다. 세대는 매니저끼리 겹치지 않아 씬을 바꿔도 맞다.
-             */
-            struct ObjectCount
-            {
-                uint64 _structureGeneration{ 0 }; ///< 센 때의 세대. 0 은 나오지 않는 값이다
-                uint32 _objectCount{ 0 };
-                uint32 _componentCount{ 0 };
-            };
-
             static const utf8* getKeyboardFocusName( InputKeyboardFocus focus )
             {
                 static constexpr auto kFocusNames = EnumArray<InputKeyboardFocus, const utf8*>::makeKeyed( {
@@ -185,20 +174,7 @@ namespace sw
                     writer.addLine( "scene", "none" );
                     return;
                 }
-                static thread_local ObjectCount t_objectCount{};
-                ObjectCount&                    count      = t_objectCount;
-                const uint64                    generation = pManager->getStructureGeneration();
-                if ( count._structureGeneration != generation )
-                {
-                    count = ObjectCount{ generation, 0, 0 };
-                    pManager->forEachGameObject( writer.getSceneIterationKey(), [&count]( const GameObject* pObject )
-                    {
-                        if ( pObject == nullptr )
-                            return;
-                        ++count._objectCount;
-                        count._componentCount += static_cast<uint32>( pObject->getComponentCount() );
-                    } );
-                }
+                const DebugSceneObjectCount& count = DebugSceneStatLines::countObjects( writer.getSceneIterationKey(), *pManager );
                 writer.addLineFormat( "objects", "%#", count._objectCount );
                 writer.addLineFormat( "components", "%#", count._componentCount );
                 writer.addLineFormat( "dirty transform roots", "%#", static_cast<uint32>( pManager->getTransformHierarchy().getDirtyRootCount() ) );

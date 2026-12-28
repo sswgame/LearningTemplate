@@ -38,6 +38,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -49,11 +50,10 @@
 #include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
-    struct TypeInfo;
-
     /**
      * @class TickBatchRegistrySubsystem
      * @brief 타입 → 일괄 틱 함수의 레지스트리입니다(서비스 범위의 서브시스템 — 등록 줄). 파일 머리말 참고.
@@ -171,6 +171,15 @@ namespace sw
          *          돌 때 컴포넌트를 핸들로 다시 찾고, 그 사이 지워졌거나 꺼졌거나 서브틱이 풀렸으면 부르지 않는다. 파도 · 스테이지 · 칸 길이 함께 쓴다(`TickTypeDispatchCache::resolveFunction`).
          */
         static void tickOnGameThread( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call );
+
+        /** @brief 타입 @p pTypeName 의 일괄 틱 계측 구간 이름입니다. 여는 쪽(`TickBatchOf`)과 읽는 쪽(HUD 틱 비용)이 함께 씁니다. 이름이 곧 찾는 열쇠라 자르지 않습니다. */
+        static StringBuilder<constant::buffer::kMax128> makeScopeName( const utf8* pTypeName )
+        {
+            StringBuilder<constant::buffer::kMax128> name;
+            name.append( "GT.Scene.tickBatch." );
+            name.append( pTypeName );
+            return name;
+        }
     };
 
     /** @brief 일괄 틱이 리플렉트 형식의 틱 함수에 닿는 통로의 태그입니다(`ReflectAccess<TickAccessTag>`). */
@@ -230,14 +239,14 @@ namespace sw
     /**
      * @brief 타입 @p TComponent 의 일괄 틱 함수입니다. `SW_REGISTER_TICK_TYPE` 이 그 타입의 등록 TU 에서 인스턴스화합니다(`onTick` 이 인라인될 수 있게).
      * @details 원소마다 `TickBatchUtil::shouldRunTickElement` 를 보고 `TComponent::onTick` / `TComponent::onSubTick` 을 한정 이름으로 부릅니다. 레지스트리가 정확한
-     *          타입만 넣으므로 가상 호출과 같은 함수입니다. 부를 때마다 @p TScopeName 구간(타입 이름 — 구간 하나 = 워커 청크 하나)을 엽니다.
+     *          타입만 넣으므로 가상 호출과 같은 함수입니다. 부를 때마다 타입 이름의 구간(`TickBatchUtil::makeScopeName` — 구간 하나 = 워커 청크 하나)을 엽니다.
      */
-    template <typename TComponent, const utf8* TScopeName>
+    template <typename TComponent>
     struct TickBatchOf
     {
         static void tickRange( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
         {
-            SW_PROFILE_SCOPE( TScopeName );
+            SW_PROFILE_SCOPE( TickBatchUtil::makeScopeName( TComponent::StaticType()->_name.c_str() ).c_str() );
             for ( uint32 index = 0; index < count; ++index )
             {
                 const TickBatchElement& element = pElement[index];
@@ -267,14 +276,13 @@ namespace sw
  * @brief 컴포넌트 타입의 틱 모드과 일괄 함수를 올립니다 — 리플렉션 생성기가 부르는 등록 함수입니다(`REFLECT( TickMode = Batch|Task|Main )`, 없으면 Batch).
  * @details 그 타입의 생성 `.cpp`(또는 손으로 쓸 때 그 타입의 `.cpp`)의 `namespace sw` 안에 `SW_REGISTER_TICK_TYPE( 타입, Batch );` 로 한 번 씁니다.
  *          정적 등록 객체가 모듈을 올릴 때 등록되고 내리기 전에 지워집니다(`TickBatchAutoRegister`). 등록한 함수는 타입 이름의 계측 구간
- *          (`GT.Scene.tickBatch.<타입>`)을 엽니다(`TickBatchOf`). Task · Main 모드 줄도 같은 함수를 든다(모드가 바뀌어도 줄 모양이 같게).
+ *          (`TickBatchUtil::makeScopeName`)을 엽니다(`TickBatchOf`). Task · Main 모드 줄도 같은 함수를 든다(모드가 바뀌어도 줄 모양이 같게).
  */
-#define SW_REGISTER_TICK_TYPE( Type, Mode )                                                                         \
-    static constexpr utf8              kTickBatchScopeName##Type[] = "GT.Scene.tickBatch." #Type;                   \
-    static ::sw::TickBatchAutoRegister s_tickBatchRegistration##Type                                                \
-    {                                                                                                               \
-        ::sw::TickBatchRegistrySubsystem::Entry                                                                     \
-        {                                                                                                           \
-            &Type::StaticType, &::sw::TickBatchOf<Type, kTickBatchScopeName##Type>::tickRange, ::sw::TickMode::Mode \
-        }                                                                                                           \
+#define SW_REGISTER_TICK_TYPE( Type, Mode )                                              \
+    static ::sw::TickBatchAutoRegister s_tickBatchRegistration##Type                     \
+    {                                                                                    \
+        ::sw::TickBatchRegistrySubsystem::Entry                                          \
+        {                                                                                \
+            &Type::StaticType, &::sw::TickBatchOf<Type>::tickRange, ::sw::TickMode::Mode \
+        }                                                                                \
     }

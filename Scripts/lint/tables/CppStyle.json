@@ -222,7 +222,7 @@
     },
     "_staticOwner": {
         "Source/Engine/System/Module/ModuleAutoRegisterHeads.h|ModuleRegistrationUtil": "모듈의 등록자를 떼고 올리고 내리는 절차다. 절반은 머리 묶음 없이 모듈 이름과 호스트 전역만 다루고, 머리 묶음은 인자로 넘기는 값이다",
-        "Source/Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h|TickBatchOf": "컴포넌트 형식과 구간 이름마다 인스턴스화하는 일괄 함수다. 등록 줄(Entry)은 그 함수를 담아 돌려주는 값이다",
+        "Source/Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h|TickBatchOf": "컴포넌트 형식마다 인스턴스화하는 일괄 함수다.등록 줄(Entry)은 그 함수를 담아 돌려주는 값이다",
         "Test/Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h|OnlineTestUtil": "서버 여럿과 클라이언트 묶음을 번갈아 돌리는 대등한 연산이다(CppStyle.md Helpers 예외 4)",
         "Source/Engine/System/Config/EngineDefaultSettings.h|EngineSettingsSlot": "형식마다 칸 하나를 만드는 템플릿 — 칸 · 등록자는 템플릿 인자(T · 읽기 함수)마다 따로 생겨야 해서 형식을 모르는 EngineDefaultSettingsAutoRegister 의 멤버로 합칠 수 없다(언리얼 TGlobalResource 의 형식별 정적 칸 자리)",
         "Source/Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h|RenderDiagnostics": "정책 게시 창구 — 채우는 함수 칸과 게임 스레드가 내보낸 원자 사본을 든다. 정책(RenderDiagnosticsPolicy)은 8 바이트 원자 복사 값이라 게시 칸을 들지 않는다(언리얼 콘솔 변수의 렌더 스레드 사본 자리)",

@@ -44,8 +44,6 @@ struct TickBatchRegistryTestAccess
 
 namespace
 {
-    constexpr utf8 kMoverBatchScopeName[] = "GT.Scene.tickBatch.TickModeMoverTestComponent";
-
     /** @brief 무버 여럿(일부는 남의 오브젝트에 쓰고 일부는 팔로워가 기다린다)을 둔 씬입니다. 병렬 분배 임계값(16)을 넘게 둔다. */
     struct TickModeFixture
     {
@@ -485,7 +483,7 @@ SW_TEST_CASE( TickModesTest, SlotRefWritesLikeTheSetterAndDropsDestroyedTarget )
 SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
 {
     TickBatchRegistrySubsystem        tickBatchRegistry;
-    TickBatchRegistrySubsystem::Entry moverEntry{ &TickModeMoverTestComponent::StaticType, &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange,
+    TickBatchRegistrySubsystem::Entry moverEntry{ &TickModeMoverTestComponent::StaticType, &TickBatchOf<TickModeMoverTestComponent>::tickRange,
                                                   TickMode::Batch };
     TickBatchRegistrySubsystem::Entry mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
     const Subscription                moverBinding = tickBatchRegistry.subscribeEntry( moverEntry ); // 함수 끝(씬이 사라진 뒤)에 등록을 지운다
@@ -513,7 +511,7 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
         {
             for ( const TickBatchList& batchList : wave._batches )
             {
-                bTypedList = bTypedList || batchList._pFunction == &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange;
+                bTypedList = bTypedList || batchList._pFunction == &TickBatchOf<TickModeMoverTestComponent>::tickRange;
             }
         }
         SW_EXPECT_TRUE( bTypedList );
@@ -608,15 +606,15 @@ SW_TEST_CASE( TickModesTest, TickGroupComesFromTheType )
 SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
 {
     TickBatchRegistrySubsystem        registry;
-    TickBatchRegistrySubsystem::Entry declared = TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::makeDeclaredTickEntry();
+    TickBatchRegistrySubsystem::Entry declared = TickBatchOf<TickModeMoverTestComponent>::makeDeclaredTickEntry();
     SW_EXPECT_TRUE( declared._pStaticType == &TickModeMoverTestComponent::StaticType );
-    SW_EXPECT_TRUE( ( declared._pFunction == &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange ) );
+    SW_EXPECT_TRUE( ( declared._pFunction == &TickBatchOf<TickModeMoverTestComponent>::tickRange ) );
     SW_EXPECT_TRUE( declared._mode == TickMode::Batch );
     Subscription declaredBinding = registry.subscribeEntry( declared );
     SW_EXPECT_TRUE( declaredBinding.isActive() );
     const uint32 generationAfterAdd = registry.getGeneration();
 
-    TickBatchRegistrySubsystem::Entry inherited = TickBatchOf<TickModeMainDerivedTestComponent, kMoverBatchScopeName>::makeDeclaredTickEntry();
+    TickBatchRegistrySubsystem::Entry inherited = TickBatchOf<TickModeMainDerivedTestComponent>::makeDeclaredTickEntry();
     SW_EXPECT_TRUE( inherited._bInheritsTick );
     SW_EXPECT_FALSE( registry.subscribeEntry( inherited ).isActive() );
     SW_EXPECT_FALSE( registry.subscribeEntry( declared ).isActive() ); // 이미 오른 줄은 먼저 받은 구독이 쥔다

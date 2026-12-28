@@ -2770,8 +2770,8 @@ msgstr "추적: {bytesBuf}  (+ 크기 모름 {unknownSizeCount})"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
 msgctxt "EdFormat.TracksSOfHistory"
-msgid "{tracksCount} tracks · {byteCount} KB · {latestTime} s of history"
-msgstr "트랙 {tracksCount}개 · {byteCount} KB · 기록 {latestTime}초"
+msgid "{tracksCount} tracks · {bytes} · {latestTime} s of history"
+msgstr "트랙 {tracksCount}개 · {bytes} · 기록 {latestTime}초"
 
 #: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 msgctxt "EdFormat.TracyOnPortViewer"

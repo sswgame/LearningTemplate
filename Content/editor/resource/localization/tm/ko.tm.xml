@@ -3492,6 +3492,8 @@
 		       text="스트리밍 텍스처 {textureCount}, 원하는 밉보다 거친 것 {belowWantedCount}(밉 {missingMipCount}), 업로드 대기 {uploadsWaiting}" />
 		<entry source="{tracksCount} tracks · {byteCount} KB · {latestTime} s of history"
 		       text="트랙 {tracksCount}개 · {byteCount} KB · 기록 {latestTime}초" />
+		<entry source="{tracksCount} tracks · {bytes} · {latestTime} s of history"
+		       text="트랙 {tracksCount}개 · {bytes} · 기록 {latestTime}초" />
 		<entry source="{voiceCount} ({virtualVoiceCount} virtual)" text="{voiceCount}(가상 {virtualVoiceCount})" />
 		<entry source="{width} x {height} UI units, scale {scale} - click the image or the tree to select a widget"
 		       text="{width} x {height} UI 단위, 배율 {scale} - 이미지나 트리를 클릭해 위젯을 선택합니다" />

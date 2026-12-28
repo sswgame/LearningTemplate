@@ -30,6 +30,7 @@
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 
@@ -211,8 +212,8 @@ SW_TEST_CASE( DebugSceneStatLinesTest, TickCostLines )
 
     profiler.enableForProcess();
     profiler.addCount( profiler.registerScope( sw::ProfileKey::kObjectsSpawned.c_str() ), 3 );
-    profiler.addSample( profiler.registerScope( "GT.Scene.tickBatch.FastType" ), 500000 );
-    profiler.addSample( profiler.registerScope( "GT.Scene.tickBatch.SlowType" ), 2000000 );
+    profiler.addSample( profiler.registerScope( sw::TickBatchUtil::makeScopeName( "FastType" ).c_str() ), 500000 );
+    profiler.addSample( profiler.registerScope( sw::TickBatchUtil::makeScopeName( "SlowType" ).c_str() ), 2000000 );
     profiler.endFrame();
 
     writer.reset();
