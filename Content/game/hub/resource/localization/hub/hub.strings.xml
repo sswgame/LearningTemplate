@@ -1861,6 +1861,11 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Gale Form" source="Gale Form" context="Style name">
+			<origins>
+				<item>game/definitions/moon_duel/moon_duel.moves.xml</item>
+			</origins>
+		</entry>
 		<entry key="Gallery" source="Gallery" context="Area name">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
@@ -3046,6 +3051,13 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="K + L: EX (holding back: EX shot) - J + K in the air: EX dive - L + U: finisher - J + U: throw"
+		       source="K + L: EX (holding back: EX shot) - J + K in the air: EX dive - L + U: finisher - J + U: throw"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="K.O. - you lose the bout" source="K.O. - you lose the bout" context="TextWidget._text">
 			<origins>
 				<item>game/ui/fighting/hud.ui.xml</item>
@@ -3096,6 +3108,11 @@
 		<entry key="Kills" source="Kills" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Kiln Form" source="Kiln Form" context="Style name">
+			<origins>
+				<item>game/definitions/moon_duel/moon_duel.moves.xml</item>
 			</origins>
 		</entry>
 		<entry key="Kindled Start" source="Kindled Start" context="JRPG name">
@@ -3972,6 +3989,11 @@
 		<entry key="Pumpkin" source="Pumpkin" context="Crop name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.crops.xml</item>
+			</origins>
+		</entry>
+		<entry key="Quarry Form" source="Quarry Form" context="Style name">
+			<origins>
+				<item>game/definitions/moon_duel/moon_duel.moves.xml</item>
 			</origins>
 		</entry>
 		<entry key="Quilted Aketon" source="Quilted Aketon" context="Item name">
@@ -5392,6 +5414,11 @@
 		<entry key="Thorn Burst" source="Thorn Burst" context="Monster name">
 			<origins>
 				<item>game/definitions/monster_collector/glade.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Thorn Form" source="Thorn Form" context="Style name">
+			<origins>
+				<item>game/definitions/moon_duel/moon_duel.moves.xml</item>
 			</origins>
 		</entry>
 		<entry key="Thorn Run" source="Thorn Run" context="Area name">

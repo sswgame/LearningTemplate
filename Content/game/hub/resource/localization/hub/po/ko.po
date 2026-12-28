@@ -2109,6 +2109,12 @@ msgctxt "Gale Chase"
 msgid "Gale Chase"
 msgstr "질풍 추격"
 
+#. Context: Style name
+#: game/definitions/moon_duel/moon_duel.moves.xml
+msgctxt "Gale Form"
+msgid "Gale Form"
+msgstr "질풍 자세"
+
 #. Context: Area name
 #: game/definitions/mask_relay/mask_relay.actionplatformer.xml
 #: game/definitions/metroidvania/caverns.areas.xml
@@ -3376,6 +3382,12 @@ msgid "Juror carter"
 msgstr "배심원 마차꾼"
 
 #. Context: TextWidget._text
+#: game/ui/moon_duel/hud.ui.xml
+msgctxt "K + L: EX (holding back: EX shot) - J + K in the air: EX dive - L + U: finisher - J + U: throw"
+msgid "K + L: EX (holding back: EX shot) - J + K in the air: EX dive - L + U: finisher - J + U: throw"
+msgstr "K + L: EX(뒤를 누른 채면 EX 투사체) - 공중에서 J + K: EX 내려찍기 - L + U: 필살기 - J + U: 잡기"
+
+#. Context: TextWidget._text
 #: game/ui/fighting/hud.ui.xml
 msgctxt "K.O. - you lose the bout"
 msgid "K.O. - you lose the bout"
@@ -3434,6 +3446,12 @@ msgstr "사망. 나를 쓰러뜨린 상대를 보는 중"
 msgctxt "Kills"
 msgid "Kills"
 msgstr "처치"
+
+#. Context: Style name
+#: game/definitions/moon_duel/moon_duel.moves.xml
+msgctxt "Kiln Form"
+msgid "Kiln Form"
+msgstr "가마 자세"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
@@ -4450,6 +4468,12 @@ msgstr "펌프 산탄총"
 msgctxt "Pumpkin"
 msgid "Pumpkin"
 msgstr "호박"
+
+#. Context: Style name
+#: game/definitions/moon_duel/moon_duel.moves.xml
+msgctxt "Quarry Form"
+msgid "Quarry Form"
+msgstr "채석장 자세"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -6083,6 +6107,12 @@ msgstr "거기!"
 msgctxt "Thorn Burst"
 msgid "Thorn Burst"
 msgstr "가시 폭발"
+
+#. Context: Style name
+#: game/definitions/moon_duel/moon_duel.moves.xml
+msgctxt "Thorn Form"
+msgid "Thorn Form"
+msgstr "가시 자세"
 
 #. Context: Area name
 #: game/definitions/lantern_deep/deep.areas.xml

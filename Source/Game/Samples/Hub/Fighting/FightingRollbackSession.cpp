@@ -123,7 +123,7 @@ namespace sw
         snapshot._frame         = _nextFrame;
         snapshot._setup.reset();
         // 준비 상태도 해시가 견주도록 바이트에 넣는다 — 갈라지면 `rollback` 해시 줄에서 보인다.
-        uint64 setups[4] = {};
+        uint64 setups[kSetupDigestCount] = {};
         computeSetupDigest( setups );
         if ( _pSetup->isActive() )
             snapshot._setup = *_pSetup;
@@ -139,7 +139,7 @@ namespace sw
     void FightingRollbackSession::loadState( const vector<uint8>& stateBuffer )
     {
         int32            frame   = 0;
-        constexpr size_t kHeader = sizeof( frame ) + 4 * sizeof( uint64 );
+        constexpr size_t kHeader = sizeof( frame ) + kSetupDigestCount * sizeof( uint64 );
         if ( stateBuffer.size() <= kHeader )
         {
             _bFault = SW_TRUE; // 저장 때 판 바이트를 쓰지 못했다 - 이 판은 되감을 수 없다
@@ -153,7 +153,7 @@ namespace sw
         if ( bSetup )
             *_pSetup = *snapshot._setup;
         // 서버의 상태를 받았는데 준비(차례 · 무대 · 캐릭터)가 다르면 판 바이트만으로는 고칠 수 없다.
-        uint64 setups[4] = {};
+        uint64 setups[kSetupDigestCount] = {};
         computeSetupDigest( setups );
         if ( Memory::compare( setups, stateBuffer.data() + sizeof( frame ), sizeof( setups ) ) != 0 )
         {
@@ -181,12 +181,14 @@ namespace sw
         _heldEvents.resize( keptCount );
     }
 
-    void FightingRollbackSession::computeSetupDigest( uint64 ( &outDigest )[4] )
+    void FightingRollbackSession::computeSetupDigest( uint64 ( &outDigest )[kSetupDigestCount] )
     {
-        outDigest[0] = _pSetup->isActive() ? static_cast<uint64>( _pSetup->findDraft()->getTurnIndex() ) + 1 : 0;
+        outDigest[0] = static_cast<uint64>( _pSetup->computeTurnKey() );
         outDigest[1] = static_cast<uint64>( _pSetup->_pickedStage.getHash() );
         outDigest[2] = static_cast<uint64>( _pSetup->_pickedIDs[0].getHash() );
         outDigest[3] = static_cast<uint64>( _pSetup->_pickedIDs[1].getHash() );
+        outDigest[4] = static_cast<uint64>( _pSetup->_pickedStyles[0].getHash() );
+        outDigest[5] = static_cast<uint64>( _pSetup->_pickedStyles[1].getHash() );
     }
 
     void FightingRollbackSession::advanceFrame( const vector<uint8>& inputs, bool /*bResimulating*/ )

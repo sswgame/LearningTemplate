@@ -114,13 +114,15 @@ namespace sw
                     context.addError( "FighterCatalog.WeaponUnknownCombo", "<Weapon combo=\"%#\"> names no <Combo> of the MoveCatalog", comboID );
                     return false;
                 }
-                if ( pCombo->_switchMove.empty() )
+                const bool bStyle = pCombo->_switchMove.empty(); // 진입 기술이 없는 콤보는 대전 앞에서 고르는 스타일이다
+                if ( fighter._weapons.empty() == false && fighter.isStyleFighter() != bStyle )
                 {
-                    context.addError( "FighterCatalog.WeaponNeedsSwitchMove", "<Weapon combo=\"%#\"> needs a combo with switchMove=\"...\" - it is the only way to equip it", comboID );
+                    context.addError( "FighterCatalog.WeaponMixedStyle", "<Weapon combo=\"%#\"> mixes styles (no switchMove) and switchable weapons on one fighter", comboID );
                     return false;
                 }
                 vector<hashed_string> names = pCombo->_moves;
-                names.push_back( pCombo->_switchMove );
+                if ( bStyle == false )
+                    names.push_back( pCombo->_switchMove );
                 for ( const hashed_string& moveID : names )
                 {
                     if ( fighter.findMoveIndex( moveID ).has_value() )
@@ -128,7 +130,7 @@ namespace sw
                     context.addError( "FighterCatalog.WeaponMoveNotOwned", "<Weapon combo=\"%#\"> names move '%#' that the fighter has no <Move> for", comboID, moveID.c_str() );
                     return false;
                 }
-                if ( fighter.findWeaponEnteredBy( pCombo->_switchMove ).has_value() )
+                if ( bStyle == false && fighter.findWeaponEnteredBy( pCombo->_switchMove ).has_value() )
                 {
                     context.addError( "FighterCatalog.WeaponRepeatedSwitchMove", "<Weapon combo=\"%#\"> repeats the switchMove of another weapon", comboID );
                     return false;

@@ -1,6 +1,6 @@
 /**
  * @file FightingHUDViewModel.h
- * @brief 격투 HUD 문서가 보이는 값(두 쪽 체력 · 라운드 승 · 남은 시간 · 결과)입니다 — 뷰 컴포넌트가 칸에 값을 넣고(`set`), 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
+ * @brief 격투 HUD 문서가 보이는 값(두 쪽 체력 · 파워 게이지 · 라운드 승 · 남은 시간 · 결과)입니다 — 뷰 컴포넌트가 칸에 값을 넣고(`set`), 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -31,6 +31,10 @@ namespace sw
         float32 _playerHealthRatio{ 1.0f }; ///< 두 쪽 체력 비율(0..1)입니다
         PROPERTY( DisplayName = "Opponent Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _opponentHealthRatio{ 1.0f };
+        PROPERTY( DisplayName = "Player Meter Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _playerMeterRatio{ 0.0f }; ///< 두 쪽 파워 게이지 비율(0..1)입니다. 게이지가 없는 대전이면 0 입니다
+        PROPERTY( DisplayName = "Opponent Meter Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _opponentMeterRatio{ 0.0f };
         PROPERTY( DisplayName = "Player Rounds" )
         int32 _playerRounds{ 0 }; ///< 두 쪽 라운드 승입니다
         PROPERTY( DisplayName = "Opponent Rounds" )

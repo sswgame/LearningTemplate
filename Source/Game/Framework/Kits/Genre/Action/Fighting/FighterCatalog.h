@@ -94,6 +94,10 @@ namespace sw
         bool _bHeatBurst{ false }; ///< 히트 발동 기술이다. 히트가 켜진 대전에서 라운드마다 한 번 쓴다
         PROPERTY()
         bool _bShield{ false }; ///< 실드다. 지속 프레임 동안 자세가 막는 높이의 공격을 피해 · 경직 없이 받아내고, 받아내면 닿은 것으로 쳐 `onHit` 캔슬 창(반격)이 열린다
+        PROPERTY( Min = 0 )
+        int32 _meterCost{ 0 }; ///< 낼 때 쓰는 파워 게이지(EX · 필살기). 게이지가 모자라면 나가지 않는다. `FightingRules::_meterMax` 를 넘으면 대전을 열지 못한다
+        PROPERTY( Min = 0 )
+        int32 _meterGain{ 0 }; ///< 맞히거나 막히면 차는 게이지. 맞은 쪽은 `FightingRules::_meterTakenPercent` 만큼 함께 찬다
 
         /** @brief @p posture 에서 낼 수 있는지 반환합니다. 자세 이름은 따로 확인합니다. */
         bool allowsPosture( FighterPosture posture ) const { return VectorUtil::contains( _fromList, posture ); }
@@ -126,6 +130,7 @@ namespace sw
          * @brief 바꿔 드는 장비(`<Weapon combo="…"/>`)입니다. 기술 카탈로그의 콤보를 복사해 오며, 첫 장비로 라운드를 시작합니다.
          * @details 콤보의 `moves` 는 그 장비를 들었을 때만 나가고(어느 장비에도 없는 기술은 늘 나간다), `switchMove` 는 그 장비로 바꾸는 진입 기술이라
          *          다른 장비를 들었고 전환 쿨다운(`switchCooldown`)이 끝났을 때 나갑니다. 지금 기술의 캔슬 창에 진입 기술이 있으면 전환으로 캔슬합니다.
+         *          `switchMove` 가 없는 콤보는 시작 스타일입니다 — 대전 앞에서 하나를 골라 끝까지 듭니다(`isStyleFighter`). 한 캐릭터에 두 종류를 섞지 않습니다.
          */
         vector<MoveComboDef> _weapons{};
         // 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
@@ -174,6 +179,8 @@ namespace sw
         [[nodiscard]] optional<int32> findStanceIndex( const hashed_string& stance ) const;
         /** @brief 기술 @p moveID 가 진입 기술인 장비의 인덱스를 반환합니다. 진입 기술이 아니면 비어 있습니다. */
         [[nodiscard]] optional<int32> findWeaponEnteredBy( const hashed_string& moveID ) const;
+        /** @brief 장비 줄이 시작 스타일인지 반환합니다(`_weapons`). */
+        bool isStyleFighter() const { return _weapons.empty() == false && _weapons.front()._switchMove.empty(); }
         /** @brief 장비 @p weaponIndex 를 들고 기술 @p moveID 를 낼 수 있는지 반환합니다. 진입 기술은 다른 장비를 들고 @p bSwitchReady 일 때만 냅니다. */
         [[nodiscard]] bool allowsWeaponMove( int32 weaponIndex, const hashed_string& moveID, bool bSwitchReady ) const;
     };
@@ -234,7 +241,7 @@ namespace sw
      *          프레임 데이터가 없거나 커맨드 · 자세 · 풀기 버튼을 읽지 못한 기술, 틀린 칸 · 횡이동 · 점프 커맨드, 겹친 id 는 오류이고 카탈로그 전체가 실패한다.
      *          `stance` 가 있으면 시작 자세는 `Stance` 다. `breakButtons` 는 커맨드 표기("1" 또는 "1+2")로 쓴다.
      *          루트에 `planar="true"` 를 적으면 평면 2D 카탈로그다 — 캐릭터는 `sidestep` · `sidestepDown` · `jump` 를 적지 않는다(적으면 오류).
-     *          기본은 꺼진 칸: 캐릭터의 `airJumps` · `airDashes`(+ `airDash` 커맨드 · `airDashFrames` · `airDashDistance`), 기술의 `shield` · `projectileSpeed` · `projectileFrames`.
+     *          기본은 꺼진 칸: 캐릭터의 `airJumps` · `airDashes`(+ `airDash` 커맨드 · `airDashFrames` · `airDashDistance`), 기술의 `shield` · `projectileSpeed` · `projectileFrames` · `meterCost` · `meterGain`.
      *          투사체 기술은 판정 상자가 하나 이상이고 발생이 2 프레임 이상이며 잡기가 아니어야 한다.
      */
     class SW_KIT_API FighterCatalog : public GameCatalog<FighterDef>

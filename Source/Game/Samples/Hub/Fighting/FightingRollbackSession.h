@@ -6,7 +6,7 @@
  *          - 알림(소리 · 라운드 끝 · 판 끝)은 판 상태가 아니다. 예측 프레임의 알림은 되감으면 틀릴 수 있고 판 끝은 한 번만 낼 수 있어(`MatchGameModeComponent::finishMatch`),
  *            프레임 번호를 붙여 들고 있다가 모든 입력이 확인된 프레임(`RollbackSession::getConfirmedFrame` 이하)의 것만 내보낸다. 되감으면 그 프레임 이후의 알림을 버리고 다시 돌린 프레임이 다시 쌓는다.
  *          - 프레임 번호는 저장 상태 바이트 앞에 4 바이트로 함께 싣는다(되감을 때 같이 돌아온다).
- *          - 무대 투표 · 밴픽(`FightingMatchSetup`)도 같은 프레임의 입력 바이트로 진행한다. 진행 중의 바이트는 방향 니블이 `kDraftMark`(넘패드에 없는 값)이고
+ *          - 무대 투표 · 밴픽 · 스타일 고르기(`FightingMatchSetup`)도 같은 프레임의 입력 바이트로 진행한다. 진행 중의 바이트는 방향 니블이 `kDraftMark`(넘패드에 없는 값)이고
  *            아래 니블이 후보 번호 + 1 이다. 준비가 열린 프레임은 사본을 프레임마다 들고 있다가 되감을 때 되돌린다.
  *          - 상대가 판의 월드에 들어오기 전에는 진행하지 않는다(같은 프레임 0 에서 함께 시작한다). 판 도중 상대를 잃으면 세션을 놓는다(`releaseLostSession`).
  */
@@ -78,10 +78,11 @@ namespace sw
         void advanceFrame( const vector<uint8>& inputs, bool bResimulating ) override;
 
     private:
-        /** @brief 준비(무대 투표 · 밴픽)의 한 프레임입니다. 끝나면 고른 것으로 대전을 엽니다. */
-        void advanceSetup( const vector<uint8>& inputs );
-        /** @brief 상태 바이트에 넣는 준비 상태(차례 · 고른 무대 · 두 캐릭터)의 요약입니다. */
-        void computeSetupDigest( uint64 ( &outDigest )[4] );
+        /** @brief 준비(무대 투표 · 밴픽 · 스타일)의 한 프레임입니다. 단계가 끝날 때마다 고른 것으로 대전을 다시 엽니다. */
+        void                    advanceSetup( const vector<uint8>& inputs );
+        static constexpr size_t kSetupDigestCount = 6; ///< 차례 · 고른 무대 · 두 캐릭터 · 두 스타일
+        /** @brief 상태 바이트에 넣는 준비 상태의 요약입니다. */
+        void computeSetupDigest( uint64 ( &outDigest )[kSetupDigestCount] );
 
     private:
         /** @brief 프레임 하나를 시작할 때의 준비 사본입니다. 준비가 끝난 프레임은 비웁니다. */

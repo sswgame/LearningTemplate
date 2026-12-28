@@ -1127,6 +1127,11 @@ msgid "stage vote or pick"
 msgstr "ステージ投票・ピック"
 
 #: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionStylePick"
+msgid "style pick"
+msgstr "スタイル選択"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
 msgctxt "Fighting.Draft"
 msgid "{side} {action} {seconds}s: < {choice} >  Bans:{bans}"
 msgstr "{side} {action} {seconds}秒: < {choice} >  バン:{bans}"

@@ -98,6 +98,10 @@ namespace sw
         float32 _rageDamageScale{ 1.1f }; ///< 레이지 중 주는 피해 배율
         PROPERTY( Min = 0.0 )
         float32 _heatDamageScale{ 1.1f }; ///< 히트 중 주는 피해 배율
+        PROPERTY( Min = 0 )
+        int32 _meterMax{ 0 }; ///< 파워 게이지의 최대. 0 이면 게이지가 없다(`FighterMove::_meterGain` · `_meterCost`)
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _meterTakenPercent{ 0 }; ///< 맞은 쪽에 차는 게이지(때린 기술의 `_meterGain` 의 백분율)
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHeatEnabled{ SW_FALSE }; ///< 히트 시스템을 쓰는가(켜면 히트 발동 기술이 나간다)
         PROPERTY( Min = 0, Max = 1 )
@@ -246,7 +250,9 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _heatFrames{ 0 };
         PROPERTY( Min = 0 )
-        int32 _weaponIndex{ 0 }; ///< 지금 든 장비(`_pDef->_weapons` 인덱스). 장비가 없는 캐릭터는 0
+        int32 _meter{ 0 }; ///< 파워 게이지(0..`FightingRules::_meterMax`). 라운드 사이에 이어지고 대전을 새로 열면 0 이다
+        PROPERTY( Min = 0 )
+        int32 _weaponIndex{ 0 }; ///< 지금 든 장비(`_pDef->_weapons` 인덱스). 장비가 없는 캐릭터는 0. 스타일은 라운드가 바뀌어도 그대로다
         PROPERTY( Min = 0 )
         int32 _switchCooldownFrames{ 0 }; ///< 다시 장비를 바꿀 수 있을 때까지 남은 프레임
         PROPERTY( Min = 0 )
@@ -356,6 +362,8 @@ namespace sw
         void setFighterPosition( int32 player, float32 x, float32 z );
         /** @brief 연습 모드와 테스트에서 체력을 정합니다. 레이지 판정은 다음 프레임에 반영됩니다. 0 부터 정의의 최대를 벗어나면 오류를 남기고 false 이며 그대로입니다(그런 체력은 저장해도 읽히지 않는다). */
         [[nodiscard]] bool setFighterHealth( int32 player, int32 health );
+        /** @brief 대전 앞에서 고른 시작 스타일(장비 콤보 id)을 듭니다. 스타일 캐릭터가 아니거나 그 스타일이 없으면 false 이고 그대로입니다. */
+        [[nodiscard]] bool selectStyle( int32 player, const hashed_string& styleID );
 
         const FighterInstance& getFighter( int32 player ) const { return _fighters[player]; }
         const FightingRules&   getSettings() const { return _settings; }
@@ -445,13 +453,17 @@ namespace sw
         void  landThrow( int32 defender );
         int32 computeDamage( int32 attacker, float32 baseDamage, bool bComboScaled ) const;
         void  applyDamage( int32 defender, int32 damage );
-        void  updateAirMotion( int32 player );
-        void  aimAtOpponent( int32 player );
-        void  clampToStage( int32 player );
-        void  enterState( int32 player, FighterState state, int32 frames );
-        void  resetCombo( int32 player );
-        void  endRound( int32 winner, FightingEvent::Type reason );
-        void  pushEvent( FightingEvent::Type type, optional<int32> player, int32 value, const hashed_string& moveID = hashed_string() );
+        /** @brief @p player 의 게이지를 @p amount 만큼 채웁니다. 최대(`FightingRules::_meterMax`)에서 멈춥니다. */
+        void gainMeter( int32 player, int32 amount );
+        /** @brief 상대를 맞힌 기술 @p move 의 게이지를 때린 쪽과 맞은 쪽에 채웁니다. */
+        void gainHitMeter( int32 attacker, const FighterMove& move );
+        void updateAirMotion( int32 player );
+        void aimAtOpponent( int32 player );
+        void clampToStage( int32 player );
+        void enterState( int32 player, FighterState state, int32 frames );
+        void resetCombo( int32 player );
+        void endRound( int32 winner, FightingEvent::Type reason );
+        void pushEvent( FightingEvent::Type type, optional<int32> player, int32 value, const hashed_string& moveID = hashed_string() );
         /** @brief 읽은 타임라인에 기술 정의를 다시 붙이고 이벤트를 비웁니다. `validateState` 를 통과한 상태에만 부릅니다. */
         void completeLoad();
 

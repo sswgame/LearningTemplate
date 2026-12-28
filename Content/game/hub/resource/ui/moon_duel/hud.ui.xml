@@ -8,11 +8,17 @@
 			<ProgressBarWidget _name="OpponentHealth" _percent="{bind:_opponentHealthRatio}" _visibility="HitTestInvisible" _fillColor="1,0.72,0.4,1" _backgroundColor="0.02,0.03,0.08,0.6">
 				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-548,36" _offsetMax="-48,56" />
 			</ProgressBarWidget>
+			<ProgressBarWidget _name="PlayerMeter" _percent="{bind:_playerMeterRatio}" _visibility="HitTestInvisible" _fillColor="0.85,0.55,1,1" _backgroundColor="0.02,0.03,0.08,0.6">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,60" _offsetMax="448,70" />
+			</ProgressBarWidget>
+			<ProgressBarWidget _name="OpponentMeter" _percent="{bind:_opponentMeterRatio}" _visibility="HitTestInvisible" _fillColor="0.85,0.55,1,1" _backgroundColor="0.02,0.03,0.08,0.6">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-448,60" _offsetMax="-48,70" />
+			</ProgressBarWidget>
 			<TextWidget _name="PlayerRounds" _text="{bind:_playerRounds}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
-				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,62" _offsetMax="148,98" />
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,76" _offsetMax="148,112" />
 			</TextWidget>
 			<TextWidget _name="OpponentRounds" _text="{bind:_opponentRounds}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
-				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-148,62" _offsetMax="-48,98" />
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-148,76" _offsetMax="-48,112" />
 				<_style _alignment="End" />
 			</TextWidget>
 			<TextWidget _name="SecondsRemaining" _text="{bind:_secondsRemaining}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
@@ -21,6 +27,14 @@
 			</TextWidget>
 			<TextWidget _name="TrainingText" _text="Training - no clock, no knockout" _styleClass="hud" _visibility="{bind:_trainingVisibility}">
 				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-400,76" _offsetMax="400,112" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="DraftText" _text="{bind:_draftText}" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-500,124" _offsetMax="500,164" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="GaugeControlsText" _text="K + L: EX (holding back: EX shot) - J + K in the air: EX dive - L + U: finisher - J + U: throw" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-640,-104" _offsetMax="640,-68" />
 				<_style _alignment="Center" />
 			</TextWidget>
 			<TextWidget _name="ControlsText" _text="J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training" _styleClass="hud" _visibility="HitTestInvisible">

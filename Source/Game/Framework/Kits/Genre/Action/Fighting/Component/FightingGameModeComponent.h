@@ -72,7 +72,7 @@ namespace sw
          */
         [[nodiscard]] bool submitPlayerInput( uint8 direction, uint16 pressedButtons );
         /**
-         * @brief 무대 투표 · 밴픽에서 이 사람이 @p choice 를 금지하거나 고릅니다(지금 차례의 뜻을 따른다).
+         * @brief 무대 투표 · 밴픽 · 스타일 고르기에서 이 사람이 @p choice 를 금지하거나 고릅니다(지금 차례의 뜻을 따른다).
          * @return 밴픽이 아니거나 차례가 아니거나 고를 수 없으면 false 입니다. 밴픽 중에는 `submitPlayerInput` 이 받지 않는다.
          */
         [[nodiscard]] virtual bool submitPlayerDraft( const hashed_string& choice );
@@ -104,11 +104,11 @@ namespace sw
         const FightingMatch& requireMatch() const;
         /** @brief 열린 무대 투표 · 밴픽과 그 후보입니다. 판이 열린 동안에만 부른다. */
         const FightingMatchSetup& getSetup() const { return _setup; }
-        /** @brief 후보 id 의 표시 이름입니다(지금 단계의 무대 · 캐릭터). 판이 열린 동안에만 부른다. */
+        /** @brief 후보 id 의 표시 이름입니다(지금 단계의 무대 · 캐릭터 · 스타일). 판이 열린 동안에만 부른다. */
         const utf8* findChoiceName( const hashed_string& id ) const;
         /** @brief 이 디렉터의 사람이 맡은 쪽입니다. `settle` 이 대전 끝 알림의 승자를 이김 · 짐으로 옮기는 기준입니다. */
         virtual int32 getLocalPlayer() const { return kPlayer; }
-        FUNCTION( Watch = "Fighting.Drafting", Tooltip = "1 while the stage is voted or the fighters are banned and picked" )
+        FUNCTION( Watch = "Fighting.Drafting", Tooltip = "1 while the stage is voted, the fighters are banned and picked or the styles are chosen" )
         int32 getDrafting() const { return _setup.isActive() ? 1 : 0; }
         FUNCTION( Watch = "Fighting.StageVoting", Tooltip = "1 while the stage is banned and voted" )
         int32 getStageVoting() const { return _setup.isStagePhase() ? 1 : 0; }
@@ -138,6 +138,14 @@ namespace sw
         AbsolutePosition getFighterPosition( int32 player ) const;
         /** @brief 캐릭터의 체력 비율(0..1)입니다. 판이 열리지 않았으면 0 입니다. */
         float32 computeHealthRatio( int32 player ) const;
+        /** @brief 캐릭터의 파워 게이지 비율(0..1)입니다. 게이지가 없는 대전이면 0 입니다. */
+        float32 computeMeterRatio( int32 player ) const;
+        FUNCTION( Watch = "Fighting.PlayerMeter", Tooltip = "Power meter of the player fighter" )
+        optional<int32> findPlayerMeter() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kPlayer )._meter; } );
+        }
         /** @brief 라운드의 남은 시간(초)입니다. */
         float32 computeSecondsRemaining() const;
         /** @brief 대전이 열리지 않았으면 비어 있는 감시 값입니다. */
@@ -235,7 +243,7 @@ namespace sw
         InputFrame makeBotInput( int32 player );
 
     private:
-        /** @brief 밴픽 한 프레임입니다. 컴퓨터 차례는 잠시 뒤 고를 수 있는 첫 후보를 고르고, 끝나면 고른 무대 · 캐릭터로 대전을 새로 엽니다. */
+        /** @brief 밴픽 · 스타일 고르기 한 프레임입니다. 컴퓨터 차례는 잠시 뒤 고를 수 있는 첫 후보를 고르고, 단계가 끝날 때마다 고른 무대 · 캐릭터 · 스타일로 대전을 새로 엽니다. */
         void updateDraft( GameSeconds frameTime, bool bAutoPlay );
         /** @brief 대전의 알림 하나의 소리를 쌓습니다 — 기술의 소리(시작 · 맞음 · 막힘)는 기술 표, 나머지는 알림마다 하나다. */
         void queueEventSound( const FightingEvent& event );
@@ -254,7 +262,7 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Draft Time", Tooltip = "Time limit of one ban or pick", Min = 1.0, Units = s )
         Duration _draftTime{ Duration::fromSeconds( 10 ) };
         PROPERTY( Transient )
-        FightingMatchSetup _setup{}; ///< 무대 투표 · 밴픽과 고른 것. 고른 것은 `serializeGameState` 가 싣고, 진행 중에는 상태를 저장하지 않는다
+        FightingMatchSetup _setup{}; ///< 무대 투표 · 밴픽 · 스타일 고르기와 고른 것. 고른 것은 `serializeGameState` 가 싣고, 진행 중에는 상태를 저장하지 않는다
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (frames are 1/60 s)" )
         FightingRules _rules{};
         PROPERTY( Category = "Computer", DisplayName = "Think Frames", Tooltip = "Frames between two decisions of a computer fighter", Min = 1 )

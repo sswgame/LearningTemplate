@@ -185,15 +185,20 @@ namespace sw
         hud.set( hud._opponentRounds, director.getOpponentRounds() );
         hud.setCeil( hud._secondsRemaining, director.computeSecondsRemaining() );
         string                  text; // 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 밴 목록은 데이터의 id 그대로다
-        const DraftState* const pDraft = director.getSetup().findDraft();
-        const DraftTurn* const  pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
-        if ( pTurn != nullptr )
+        const DraftState* const pDraft   = director.getSetup().findDraft();
+        const optional<int32>   turnTeam = director.getSetup().findTurnTeam();
+        hud.setRatio( hud._playerMeterRatio, director.computeMeterRatio( FightingGameModeComponent::kPlayer ) );
+        hud.setRatio( hud._opponentMeterRatio, director.computeMeterRatio( FightingGameModeComponent::kOpponent ) );
+        if ( turnTeam.has_value() )
         {
+            const DraftTurn&             turn    = *pDraft->findTurn();
             const vector<hashed_string>& choices = director.getSetup().getChoices();
-            const utf8* const            pSide   = pTurn->_team == director.getLocalPlayer() ? SW_LOCKEYREF( "Fighting", "SideYour" ) : SW_LOCKEYREF( "Fighting", "SideOpponent" );
-            const utf8*                  pAction = pTurn->_bBan ? SW_LOCKEYREF( "Fighting", "ActionBan" ) : SW_LOCKEYREF( "Fighting", "ActionPick" );
+            const utf8* const            pSide   = *turnTeam == director.getLocalPlayer() ? SW_LOCKEYREF( "Fighting", "SideYour" ) : SW_LOCKEYREF( "Fighting", "SideOpponent" );
+            const utf8*                  pAction = turn._bBan ? SW_LOCKEYREF( "Fighting", "ActionBan" ) : SW_LOCKEYREF( "Fighting", "ActionPick" );
             if ( director.getSetup().isStagePhase() )
-                pAction = pTurn->_bBan ? SW_LOCKEYREF( "Fighting", "ActionStageBan" ) : SW_LOCKEYREF( "Fighting", "ActionStagePick" );
+                pAction = turn._bBan ? SW_LOCKEYREF( "Fighting", "ActionStageBan" ) : SW_LOCKEYREF( "Fighting", "ActionStagePick" );
+            else if ( director.getSetup().isStylePhase() )
+                pAction = SW_LOCKEYREF( "Fighting", "ActionStylePick" );
             StringBuilder<constant::buffer::kMax512> bans;
             for ( const hashed_string& ban : pDraft->getBans() )
             {

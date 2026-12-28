@@ -52,7 +52,23 @@ namespace
   <Move id="beat2" startup="3" active="2" recovery="6" damage="5" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="beat,beat2" from="5" to="10"/></Move>
   <Combo id="fists" moves="low" switchMove="stow" switchCooldown="30"/>
   <Combo id="blade" moves="high" switchMove="draw" switchCooldown="30"/>
+  <Combo id="style_low" moves="poke"/>
+  <Combo id="style_high" moves="high"/>
 </MoveCatalog>)";
+
+    // 게이지 · 스타일: 하단(low)과 중단(jab, 선 상대는 막는다)이 게이지를 채우고 1+2(art)가 40 을 쓴다. 3 은 고른 스타일에 따라 poke 나 high 다.
+    constexpr const utf8* kFightingMeterCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
+  <Fighter id="charger" name="Charger" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="jab" command="1" meterGain="20"/>
+    <Move id="low" command="2" meterGain="20"/>
+    <Move id="art" command="1+2" priority="1" meterCost="40"/>
+    <Move id="poke" command="3"/>
+    <Move id="high" command="3"/>
+    <Move id="grab" command="4" breakButtons="1" meterGain="30"/>
+    <Weapon combo="style_low"/>
+    <Weapon combo="style_high"/>
+  </Fighter>
+</FighterCatalog>)";
 
     // 버튼 이름 1, 2, 3, 4 가 비트 0 .. 3 이다.
     constexpr const utf8* kFightingCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
@@ -130,6 +146,7 @@ namespace
         MoveCatalog           _moves{};
         FighterCatalog        _fighters{};
         FighterCatalog        _planarFighters{};
+        FighterCatalog        _meterFighters{};
         FightingMatch         _match{};
         FightingRules         _settings{};
         InputFrame            _holds[FightingMatch::kPlayerCount]{};
@@ -140,13 +157,19 @@ namespace
             SW_REQUIRE_TRUE( _moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
             SW_REQUIRE_TRUE( _fighters.loadFromDetachedText( kFightingCatalogXML, _moves, "FightingTest" ) );
             SW_REQUIRE_TRUE( _planarFighters.loadFromDetachedText( kFightingPlanarCatalogXML, _moves, "FightingTest" ) );
+            SW_REQUIRE_TRUE( _meterFighters.loadFromDetachedText( kFightingMeterCatalogXML, _moves, "FightingTest" ) );
         }
 
-        /** @brief 두 카탈로그(3D · 평면)에서 찾습니다. id 는 겹치지 않습니다. */
+        /** @brief 세 카탈로그(3D · 평면 · 게이지)에서 찾습니다. id 는 겹치지 않습니다. */
         const FighterDef& def( const utf8* pID ) const
         {
-            const FighterDef* const pDef = _fighters.find( hashed_string( pID ) );
-            return pDef != nullptr ? *pDef : *_planarFighters.find( hashed_string( pID ) );
+            for ( const FighterCatalog* pCatalog : { &_fighters, &_planarFighters } )
+            {
+                const FighterDef* const pDef = pCatalog->find( hashed_string( pID ) );
+                if ( pDef != nullptr )
+                    return *pDef;
+            }
+            return *_meterFighters.find( hashed_string( pID ) );
         }
 
         /** @brief 대전을 열고 중립을 한 프레임 넣습니다(첫 입력이 "새로 누름" 으로 읽히도록). */
@@ -1614,6 +1637,108 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponNamingAMissingMoveRejectsTheFighter )
   </Fighter>
 </FighterCatalog>)",
                                                    _moves, "FightingWeaponTest" ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 게이지는 맞히기 · 막히기 · 잡기로 차고 맞은 쪽은 정한 백분율만큼 차며, EX 는 모자라면 나가지 않고 나가면 그만큼 쓴다. 롤백 상태에 실린다
+ */
+SW_TEST_CASE_F( FightingRulesTest, MeterFillsFromContactsAndPaysForTheExMove )
+{
+    _settings._meterMax          = 100;
+    _settings._meterTakenPercent = 50;
+    const optional<int32> exIndex = def( "charger" ).findMoveIndex( hashed_string( "art" ) );
+    SW_REQUIRE_TRUE( exIndex.has_value() );
+    SW_REQUIRE_TRUE( open( "charger", "basic" ) );
+
+    placeApart( 0.6f );
+    press( 0, kFightingButton2 ); // 하단이라 맞는다
+    run( 30 );
+    SW_EXPECT_EQUAL( 20, fighter( 0 )._meter );
+    SW_EXPECT_EQUAL( 10, fighter( 1 )._meter );
+    press( 0, kFightingButton1 | kFightingButton2 ); // 20 으로는 모자라 보통 기술이 나간다
+    SW_EXPECT_TRUE( fighter( 0 )._moveIndex != *exIndex );
+    run( 40 );
+
+    SW_REQUIRE_TRUE( open( "charger", "basic" ) );
+    placeApart( 0.6f );
+    press( 0, kFightingButton2 );
+    run( 30 );
+    placeApart( 0.6f );
+    press( 0, kFightingButton1 ); // 선 상대가 막는 중단: 때린 쪽만 찬다
+    run( 30 );
+    SW_EXPECT_EQUAL( 40, fighter( 0 )._meter );
+    SW_EXPECT_EQUAL( 10, fighter( 1 )._meter );
+    const vector<uint8> byteList = saveBytes();
+    press( 0, kFightingButton1 | kFightingButton2 );
+    SW_EXPECT_EQUAL( *exIndex, fighter( 0 )._moveIndex );
+    SW_EXPECT_EQUAL( 0, fighter( 0 )._meter );
+    SW_REQUIRE_TRUE( _match.loadState( byteList ) );
+    SW_EXPECT_EQUAL( 40, fighter( 0 )._meter );
+
+    SW_REQUIRE_TRUE( open( "charger", "basic" ) );
+    placeApart( 0.6f );
+    press( 0, kFightingButton4 ); // 잡기는 풀기 창이 닫혀 들어갈 때 찬다
+    run( 60 );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::ThrowLanded ) );
+    SW_EXPECT_EQUAL( 30, fighter( 0 )._meter );
+    SW_EXPECT_EQUAL( 15, fighter( 1 )._meter );
+}
+
+/**
+ * @brief [FightingRulesTest] 최대보다 많이 쓰는 기술이 있는 캐릭터로는 대전이 열리지 않는다
+ */
+SW_TEST_CASE_F( FightingRulesTest, MoveCostingMoreThanTheMeterRefusesTheMatch )
+{
+    SW_EXPECT_LOG( "FightingMatch.MeterCost" );
+    _settings._meterMax = 30;
+    SW_EXPECT_FALSE( open( "charger", "basic" ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 고른 스타일의 기술만 나가고, 스타일과 게이지는 다음 라운드로 이어진다. 스타일이 아닌 캐릭터는 고르지 못한다
+ */
+SW_TEST_CASE_F( FightingRulesTest, ChosenStyleGatesItsMovesAndStaysAcrossRounds )
+{
+    _settings._meterMax        = 100;
+    _settings._roundOverFrames = 10;
+    const optional<int32> highIndex = def( "charger" ).findMoveIndex( hashed_string( "high" ) );
+    SW_REQUIRE_TRUE( highIndex.has_value() );
+    SW_REQUIRE_TRUE( open( "charger", "basic" ) );
+    SW_EXPECT_FALSE( _match.selectStyle( 0, hashed_string( "fists" ) ) );
+    SW_EXPECT_FALSE( _match.selectStyle( 1, hashed_string( "style_high" ) ) );
+    SW_REQUIRE_TRUE( _match.selectStyle( 0, hashed_string( "style_high" ) ) );
+
+    press( 0, kFightingButton3 );
+    SW_EXPECT_EQUAL( *highIndex, fighter( 0 )._moveIndex );
+    run( 30 );
+
+    placeApart( 0.6f );
+    SW_REQUIRE_TRUE( _match.setFighterHealth( 1, 1 ) );
+    press( 0, kFightingButton2 );
+    run( 60 );
+    SW_EXPECT_EQUAL( 2, _match.getRound() );
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
+    SW_EXPECT_EQUAL( 20, fighter( 0 )._meter );
+}
+
+/**
+ * @brief [FightingRulesTest] 한 캐릭터에 스타일(switchMove 없음)과 바꿔 드는 장비를 섞으면 캐릭터를 넣지 않는 오류다
+ */
+SW_TEST_CASE_F( FightingRulesTest, MixingStylesAndSwitchableWeaponsRejectsTheFighter )
+{
+    SW_EXPECT_LOG( "FighterCatalog.WeaponMixedStyle" );
+    SW_EXPECT_LOG( "FighterCatalog.FighterWeaponNotRead" );
+    FighterCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog buttons="1,2,3,4">
+  <Fighter id="mixed" name="Mixed" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="poke" command="1"/>
+    <Move id="high" command="2"/>
+    <Move id="draw" command="3"/>
+    <Weapon combo="style_low"/>
+    <Weapon combo="blade"/>
+  </Fighter>
+</FighterCatalog>)",
+                                                   _moves, "FightingStyleTest" ) );
 }
 
 /** @brief [FightingTest] 장비 줄(`<Weapon combo>`)은 읽고 쓰고 다시 읽어도 같다 */

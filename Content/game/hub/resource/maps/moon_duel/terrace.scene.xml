@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="MoonDuelTerrace">
 	<!-- 달빛 결투 미니게임 판(maps/moon_duel) — 달 뜬 테라스. 무대 중심이 원점, 반 너비 4 m(_rules _stageHalfSize). 평면 2D 대전이라 두 몸은 x 축 위에만 선다.
-	     두 몸과 투사체 둘(쏜 동안만 보인다)은 FightingViewComponent 가 대전의 자리로 옮긴다. 규칙: 두 라운드 선취, 라운드 45 초, 연쇄 제한(_bChainMoveOnce). -->
+	     두 몸과 투사체 둘(쏜 동안만 보인다)은 FightingViewComponent 가 대전의 자리로 옮긴다. 규칙: 두 라운드 선취, 라운드 45 초, 연쇄 제한(_bChainMoveOnce), 파워 게이지(_meterMax, 맞은 쪽은 _meterTakenPercent). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -101,7 +101,7 @@
 							<entry key="MatchEnd"></entry>
 							<entry key="WeaponSwitched">FightingSpecial</entry>
 						</_eventSounds>
-						<_rules _roundFrames="2700" _roundsToWin="2" _roundOverFrames="90" _stageHalfSize="4" _startDistance="2.4" _bChainMoveOnce="1" />
+						<_rules _roundFrames="2700" _roundsToWin="2" _roundOverFrames="90" _stageHalfSize="4" _startDistance="2.4" _bChainMoveOnce="1" _meterMax="100" _meterTakenPercent="50" />
 					</RollbackFightingGameModeComponent>
 					<FightingViewComponent _localID="11913009844893123159" _moveAction="Move" _deadZone="0.4" _trainingAction="MoonDuel.Training" _playerBody="5" _opponentBody="6" _playerProjectile="7" _opponentProjectile="8">
 						<_buttonActions>

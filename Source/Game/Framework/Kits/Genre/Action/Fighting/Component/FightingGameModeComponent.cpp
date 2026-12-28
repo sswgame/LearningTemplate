@@ -190,17 +190,22 @@ namespace sw
             const FighterStageDef* const pStage = _pCatalog->findStage( id );
             return pStage != nullptr ? pStage->_name.c_str() : id.c_str();
         }
+        if ( _setup.isStylePhase() )
+        {
+            const MoveComboDef* const pStyle = _setup.findStyle( id );
+            return pStyle != nullptr && pStyle->_name.empty() == false ? pStyle->_name.c_str() : id.c_str();
+        }
         const FighterDef* const pFighter = _pCatalog->find( id );
         return pFighter != nullptr ? pFighter->_name.c_str() : id.c_str();
     }
 
     void FightingGameModeComponent::updateDraft( GameSeconds frameTime, bool bAutoPlay )
     {
-        const DraftState* const pDraft  = _setup.findDraft();
-        const DraftTurn* const  pTurn   = pDraft->findTurn();
-        const int32             team    = pTurn != nullptr ? pTurn->_team : getLocalPlayer();
-        const float32           elapsed = _draftTime.toSecondsFloat32() - pDraft->getRemainingSeconds();
-        const bool              bHand   = pTurn != nullptr && ( bAutoPlay || team != getLocalPlayer() );
+        const DraftState* const pDraft   = _setup.findDraft();
+        const optional<int32>   turnTeam = _setup.findTurnTeam();
+        const int32             team     = turnTeam.value_or( getLocalPlayer() );
+        const float32           elapsed  = _draftTime.toSecondsFloat32() - pDraft->getRemainingSeconds();
+        const bool              bHand    = turnTeam.has_value() && ( bAutoPlay || team != getLocalPlayer() );
         if ( bHand && elapsed >= FightingGameModeComponentInternal::kDraftThink )
         {
             for ( const hashed_string& choice : _setup.getChoices() )
@@ -226,6 +231,11 @@ namespace sw
     {
         const FighterInstance& fighter = requireMatch().getFighter( player );
         return fighter._pDef != nullptr ? DepletionUtil::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
+    }
+
+    float32 FightingGameModeComponent::computeMeterRatio( int32 player ) const
+    {
+        return DepletionUtil::ratio( requireMatch().getFighter( player )._meter, requireMatch().getSettings()._meterMax );
     }
 
     float32 FightingGameModeComponent::computeSecondsRemaining() const
@@ -364,6 +374,8 @@ namespace sw
         io.value( _setup._pickedStage );
         io.value( _setup._pickedIDs[kPlayer] );
         io.value( _setup._pickedIDs[kOpponent] );
+        io.value( _setup._pickedStyles[kPlayer] );
+        io.value( _setup._pickedStyles[kOpponent] );
         // 훈련 규칙은 판 도중에 켜고 끄므로 싣는다 — 아래 대전을 같은 규칙으로 열어야 라운드 시간이 맞는다.
         uint8 bTraining = _setup.isTraining() ? SW_TRUE : SW_FALSE;
         io.flag( bTraining );

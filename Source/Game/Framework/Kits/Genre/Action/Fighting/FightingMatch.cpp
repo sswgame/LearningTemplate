@@ -66,6 +66,17 @@ namespace sw
                                      static_cast<int32>( FightingMatch::kChainMoveLimit ), fighter0._id.c_str(), fighter1._id.c_str() );
                     return false;
                 }
+                for ( const FighterDef* pFighter : { &fighter0, &fighter1 } )
+                {
+                    for ( const FighterMove& move : pFighter->_moves )
+                    {
+                        if ( move._meterCost <= settings._meterMax )
+                            continue;
+                        SW_LOG_ERROR_ID( "FightingMatch.MeterCost", "격투 대전: 캐릭터 '%#' 의 기술 '%#' 이 게이지 최대 %# 보다 많이 쓴다 - 대전을 열지 않는다",
+                                         pFighter->_id.c_str(), move._frame._id.c_str(), settings._meterMax );
+                        return false;
+                    }
+                }
                 return true;
             }
 
@@ -171,14 +182,15 @@ namespace sw
         fighter._health            = fighter._pDef != nullptr ? fighter._pDef->_health : 1;
         fighter._stateFrames       = 0;
         fighter._hitStop.clear();
-        fighter._projectile           = FighterProjectile{};
-        fighter._moveIndex            = constant::invalid_index::kInt32;
-        fighter._bufferedMove         = constant::invalid_index::kInt32;
-        fighter._bufferedAge          = 0;
-        fighter._stanceIndex          = constant::invalid_index::kInt32;
-        fighter._stanceFrames         = 0;
-        fighter._heatFrames           = 0;
-        fighter._weaponIndex          = 0;
+        fighter._projectile   = FighterProjectile{};
+        fighter._moveIndex    = constant::invalid_index::kInt32;
+        fighter._bufferedMove = constant::invalid_index::kInt32;
+        fighter._bufferedAge  = 0;
+        fighter._stanceIndex  = constant::invalid_index::kInt32;
+        fighter._stanceFrames = 0;
+        fighter._heatFrames   = 0;
+        if ( fighter._pDef == nullptr || fighter._pDef->isStyleFighter() == false )
+            fighter._weaponIndex = 0; // 스타일은 대전 앞에서 고른 것이라 라운드가 바뀌어도 그대로다
         fighter._switchCooldownFrames = 0;
         fighter._airJumpsUsed         = 0;
         fighter._airDashesUsed        = 0;
@@ -603,6 +615,8 @@ namespace sw
         }
         if ( fighter._pDef->allowsWeaponMove( fighter._weaponIndex, move._frame._id, fighter._switchCooldownFrames == 0 ) == false )
             return false;
+        if ( move._meterCost > fighter._meter )
+            return false; // 선입력한 기술도 실제로 낼 때 다시 본다
         if ( move.isProjectile() && fighter._projectile.isActive() )
             return false; // 캐릭터마다 투사체는 한 발이다
         if ( move._bGroundHit && other._state != FighterState::Down )
@@ -649,6 +663,7 @@ namespace sw
             const uint32 moveBit = 1u << static_cast<uint32>( moveIndex );
             fighter._chainMask   = bChained ? ( fighter._chainMask | moveBit ) : moveBit;
         }
+        fighter._meter -= move._meterCost; // 모자라면 `isMoveAllowed` 가 고르지 않는다
         fighter._moveIndex    = moveIndex;
         fighter._state        = FighterState::Attacking;
         fighter._stateFrames  = 0;
@@ -910,6 +925,22 @@ namespace sw
         return true;
     }
 
+    bool FightingMatch::selectStyle( int32 player, const hashed_string& styleID )
+    {
+        const bool bKnownPlayer = 0 <= player && player < kPlayerCount && _fighters[player]._pDef != nullptr;
+        if ( bKnownPlayer == false || _fighters[player]._pDef->isStyleFighter() == false )
+            return false;
+        const vector<MoveComboDef>& styles = _fighters[player]._pDef->_weapons;
+        for ( size_t index = 0; index < styles.size(); ++index )
+        {
+            if ( styles[index]._id != styleID )
+                continue;
+            _fighters[player]._weaponIndex = static_cast<int32>( index );
+            return true;
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------------------
     // 판정
     // ------------------------------------------------------------------------------
@@ -1041,6 +1072,18 @@ namespace sw
             fighter._health = 1; // 훈련: 피해로는 쓰러지지 않는다
     }
 
+    void FightingMatch::gainMeter( int32 player, int32 amount )
+    {
+        FighterInstance& fighter = _fighters[player];
+        fighter._meter           = MathUtil::min( _settings._meterMax, fighter._meter + amount );
+    }
+
+    void FightingMatch::gainHitMeter( int32 attacker, const FighterMove& move )
+    {
+        gainMeter( attacker, move._meterGain );
+        gainMeter( 1 - attacker, move._meterGain * _settings._meterTakenPercent / constant::ratio::kPercent<int32> ); // 롤백이 같아야 해 정수로만 센다
+    }
+
     void FightingMatch::resolveHits()
     {
         // 두 쪽을 먼저 모두 판정한 뒤 함께 적용한다. 기술은 판정할 때 잡아 둔다 — 맞으면 기술이 끊겨, 적용할 때 지금 기술을 찾으면 뒤쪽 기술이 사라진다(0 번이 늘 이겼다).
@@ -1129,6 +1172,7 @@ namespace sw
             clampToStage( defender );
             resetCombo( defender );
             finishContact( attacker, pProjectile, true );
+            gainMeter( attacker, move._meterGain );
             pushEvent( FightingEvent::Type::Blocked, attacker, chip, frameData._id );
             return;
         }
@@ -1142,6 +1186,7 @@ namespace sw
         const int32 damage = computeDamage( attacker, frameData._damage, bInCombo );
         applyDamage( defender, damage );
         finishContact( attacker, pProjectile, false );
+        gainHitMeter( attacker, move );
         (void)other._hitStop.request( frameData._hitstop );
         other._bufferedMove = constant::invalid_index::kInt32;
         ++other._comboHits;
@@ -1239,10 +1284,13 @@ namespace sw
     {
         const int32      attacker = 1 - defender;
         FighterInstance& fighter  = _fighters[attacker];
-        // 잡은 쪽은 `Throwing` 상태에서 기술 인덱스를 버렸으므로, 피해는 잡힐 때 기억해 둔 기술(잡은 쪽 타임라인의 기술)에서 가져온다.
+        // 잡은 쪽의 타임라인이 잡은 기술을 들고 있다. 게이지는 잡은 쪽의 지금 기술(`Throwing` 은 기술 인덱스를 버리지 않는다)이 준다.
         const MoveFrameData& frameData = fighter._timeline.getMove();
         const int32          damage    = computeDamage( attacker, frameData._damage, false );
         applyDamage( defender, damage );
+        const FighterMove* const pMove = fighter.findCurrentMove();
+        if ( pMove != nullptr )
+            gainHitMeter( attacker, *pMove );
         enterState( defender, FighterState::Down, _settings._downFrames );
         pushEvent( FightingEvent::Type::ThrowLanded, attacker, damage, frameData._id );
     }
@@ -1419,6 +1467,8 @@ namespace sw
             const int32 weaponCount = static_cast<int32>( fighter._pDef->_weapons.size() );
             if ( fighter._weaponIndex >= MathUtil::max( 1, weaponCount ) )
                 context.addError( "weapon index is outside the fighter definition" );
+            if ( fighter._meter > _settings._meterMax )
+                context.addError( "power meter is above the rules" );
             const int32 projectileMove  = fighter._projectile._moveIndex;
             const bool  bProjectileMove = 0 <= projectileMove && projectileMove < moveCount && fighter._pDef->_moves[static_cast<size_t>( projectileMove )].isProjectile();
             if ( fighter._projectile.isActive() && bProjectileMove == false )

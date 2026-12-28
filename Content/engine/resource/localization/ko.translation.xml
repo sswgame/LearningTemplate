@@ -289,6 +289,7 @@
 		<entry key="Fighting.ActionPick" text="투표 · 픽" sourceHash="d48ed4a4a82a3633" />
 		<entry key="Fighting.ActionStageBan" text="스테이지 밴" sourceHash="ec80cbfcf1848f6c" />
 		<entry key="Fighting.ActionStagePick" text="스테이지 투표 · 픽" sourceHash="598432926db9018d" />
+		<entry key="Fighting.ActionStylePick" text="스타일 고르기" sourceHash="a481ce279eeb21b3" />
 		<entry key="Fighting.Draft"
 		       text="{side} {action} {seconds}초: &lt; {choice} >  밴:{bans}"
 		       sourceHash="3082016ff4be3fc1" />
