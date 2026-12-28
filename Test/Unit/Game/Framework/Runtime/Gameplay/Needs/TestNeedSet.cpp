@@ -253,4 +253,33 @@ SW_TEST_CASE( NeedsComponentTest, CatchUpAdvancesOnlyWhenTheDataAsksForIt )
     SW_EXPECT_NEAR( 18.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
 }
 
+/** @brief [NeedsComponentTest] 시간이 걸리는 자율 행동은 그 시간이 지난 뒤에 효과를 내고, 하는 동안 다시 고르지 않습니다. */
+SW_TEST_CASE( NeedsComponentTest, AutonomousActionTakesItsDuration )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="hunger" max="100" startRatio="0.2" rate="0"/>
+  <Action id="cook" timeUnits="2"><Change need="hunger" amount="50"/></Action>
+</NeedCatalog>)",
+                                                 "NeedTest" ) );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Villager" ) );
+    NeedsComponent*   pNeeds  = pObject->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    test::ReflectedFieldRead::write( *pNeeds, "_bAutonomy", uint8{ SW_TRUE } );
+    test::ReflectedFieldRead::write( *pNeeds, "_secondsPerUnit", 1.0f );
+    manager.beginPlay();
+    const hashed_string needID( "hunger" );
+
+    manager.update( GameSeconds{ 0.5f } ); // 고른다
+    manager.update( GameSeconds{ 0.5f } );
+    manager.update( GameSeconds{ 0.5f } );
+    manager.update( GameSeconds{ 0.5f } );
+    SW_EXPECT_NEAR( 20.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
+    SW_EXPECT_EQUAL( 0, pNeeds->getActionCount() );
+    manager.update( GameSeconds{ 0.5f } ); // 고른 뒤 2 단위
+    SW_EXPECT_NEAR( 70.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
+    SW_EXPECT_EQUAL( 1, pNeeds->getActionCount() );
+}
+
 SW_TEST_FILE_END()

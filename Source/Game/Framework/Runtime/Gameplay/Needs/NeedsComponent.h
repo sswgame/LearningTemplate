@@ -71,6 +71,8 @@ namespace sw
 
     private:
         const NeedCatalog* findUsableCatalog() const;
+        /** @brief 하던 행동의 남은 시간을 흘리고, 한가하면 자율 행동을 고릅니다. */
+        void updateAutonomy( const NeedCatalog& catalog, float32 units );
         /** @brief 지금 켜진 단계의 이펙트만 걸려 있게 맞춥니다. */
         void refreshStageEffects( const NeedCatalog& catalog );
         /** @brief 표의 `<BodyChannel>` 값을 같은 오브젝트의 `CharacterAppearanceComponent` 에 넘깁니다(없으면 아무것도 하지 않는다). */
@@ -97,6 +99,10 @@ namespace sw
         NeedSet _needs{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _actionCount{ 0 };
+        PROPERTY( RuntimeState )
+        hashed_string _busyAction{}; ///< 자율 행동이 하는 중인 행동(비었으면 한가하다)
+        PROPERTY( RuntimeState )
+        float32 _busyUnits{ 0.0f }; ///< 그 행동이 끝날 때까지 남은 시간 단위
 
         SharedAssetRef<NeedCatalog> _pCatalog;                   ///< `_catalog` 을 읽은 판
         const AbilityCatalog*       _pCheckedEffects{ nullptr }; ///< 단계 이펙트를 검사한 어빌리티 표

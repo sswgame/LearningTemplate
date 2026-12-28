@@ -92,16 +92,37 @@ namespace sw
             return;
         NeedEnvironment environment{};
         environment._inputs = _environments;
-        _needs.advance( *pCatalog, seconds / _secondsPerUnit, environment );
-        // shortcut: 행동은 고른 순간 끝난다. 걸리는 시간 · 이동이 필요하면 행동을 AI(BehaviorTree)에 넘긴다.
-        if ( _bAutonomy == SW_TRUE && _needs.getLowestRatio( *pCatalog ) < _autonomyThreshold )
-        {
-            const NeedActionDef* pAction = _needs.findBestAction( *pCatalog );
-            if ( pAction != nullptr )
-                (void)applyAction( pAction->_id );
-        }
+        const float32 units = seconds / _secondsPerUnit;
+        _needs.advance( *pCatalog, units, environment );
+        updateAutonomy( *pCatalog, units );
         refreshStageEffects( *pCatalog );
         applyBodyChannels( *pCatalog, &context );
+    }
+
+    void NeedsComponent::updateAutonomy( const NeedCatalog& catalog, float32 units )
+    {
+        if ( _busyAction.empty() == false )
+        {
+            _busyUnits -= units;
+            if ( _busyUnits > 0.0f )
+                return;
+            (void)applyAction( _busyAction );
+            _busyAction = hashed_string{};
+            return;
+        }
+        if ( _bAutonomy == SW_FALSE || _needs.getLowestRatio( catalog ) >= _autonomyThreshold )
+            return;
+        // shortcut: 행동하는 자리로 걸어가지 않는다. 자리(`NeedStationComponent`)까지 가야 하면 행동을 AI(BehaviorTree)에 넘긴다.
+        const NeedActionDef* pAction = _needs.findBestAction( catalog );
+        if ( pAction == nullptr )
+            return;
+        if ( pAction->_timeUnits <= 0.0f )
+        {
+            (void)applyAction( pAction->_id );
+            return;
+        }
+        _busyAction = pAction->_id;
+        _busyUnits  = pAction->_timeUnits;
     }
 
     bool NeedsComponent::setNeedRatio( const hashed_string& needID, float32 ratio )
