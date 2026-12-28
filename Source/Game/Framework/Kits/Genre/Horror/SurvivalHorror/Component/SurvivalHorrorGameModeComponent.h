@@ -158,6 +158,8 @@ namespace sw
         void movePlayer( const float2& delta );
         /** @brief 지금 방의 괴물들을 목격합니다(정신력이 깎인다). */
         void witnessMonsters();
+        struct SpotOps; ///< 자리 종류별 id 검사와 쓰기(cpp 의 줄 표)
+
         /** @brief 곁의 가장 가까운 자리를 씁니다. */
         void use();
         /** @brief 자리 하나를 씁니다. */
