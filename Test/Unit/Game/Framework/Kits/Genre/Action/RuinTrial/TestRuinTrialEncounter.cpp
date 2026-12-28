@@ -2,11 +2,22 @@
 
 #include "Core/Container/string.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Kits/Genre/Action/RuinTrial/Component/RuinTrialGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestRuinTrialEncounter )
 
@@ -73,6 +84,29 @@ namespace
             run( seconds, RuinTrialCommand{}, []()
             { return false; } );
         }
+    };
+
+    /** @brief 카탈로그와 필수 소리 칸을 채운 디렉터입니다. 테스트 본문이 범위를 `ScopedGameScope` 로 겁니다. */
+    struct TrialGameMode
+    {
+        RuinTrialCatalog            _catalog;
+        RecordingSoundPlayer        _soundPlayer{};
+        SubsystemCollection         _scope;
+        GameObjectManager           _manager;
+        RuinTrialGameModeComponent* _pGameMode{ nullptr };
+
+        [[nodiscard]] bool initialize()
+        {
+            const string xml = makeRuinXML();
+            if ( _catalog.loadFromDetachedText( xml.c_str(), "RuinTrialTest" ) == false )
+                return false;
+            if ( _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const RuinTrialCatalog>( &_catalog ) == false )
+                return false;
+            _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<RuinTrialGameModeComponent>();
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *RuinTrialGameModeComponent::StaticType(), R"(<RuinTrialGameModeComponent _chooseSound="Choose" _hitSound="Hit" _hurtSound="Hurt"/>)" ).isRead();
+        }
+
+        void restore( const Archive& state ) { ComponentStateCodec::restoreComponent( *_pGameMode, vector<uint8>( state.getData(), state.getData() + state.getSize() ) ); }
     };
 } // namespace
 
@@ -307,8 +341,8 @@ SW_TEST_CASE( RuinTrialEncounterTest, OnlyAMovingMountedSwingCharges )
         mount._bMount = true;
         trial.step( mount );
         RuinTrialCommand attack;
-        attack._bAttack = true;
-        attack._move    = float2{ 0.0f, static_cast<float32>( index ) };
+        attack._bAttack      = true;
+        attack._move         = float2{ 0.0f, static_cast<float32>( index ) };
         const float32 before = encounter.getBossHealth().getHealth();
         trial.step( attack );
         trial.wait( 1.0f );
@@ -329,6 +363,58 @@ SW_TEST_CASE( RuinTrialEncounterTest, RebindKeepsTheSpentStamina )
     const float32 spent = encounter.getStamina().getValue();
     SW_REQUIRE_TRUE( encounter.bind( trial._catalog ) );
     SW_EXPECT_TRUE( encounter.getStamina().getValue() == spent );
+}
+
+/** @brief [RuinTrialGameModeTest] 출발해야 시련이 열리고, 열린 시련과 고른 장비는 상태를 거쳐 새 디렉터로 이어진다 */
+SW_TEST_CASE( RuinTrialGameModeTest, DepartOpensTheTrialAndItSurvivesARoundTrip )
+{
+    TrialGameMode source;
+    SW_REQUIRE_TRUE( source.initialize() );
+    game::ScopedGameScope scopedScope( source._scope );
+    source._manager.beginPlay();
+    SW_REQUIRE_TRUE( source._pGameMode->isPreparing() );
+    SW_EXPECT_FALSE( source._pGameMode->isEncounterOpen() );
+    source._pGameMode->cycleGear();
+    source._pGameMode->depart();
+    SW_REQUIRE_TRUE( source._pGameMode->isEncounterOpen() );
+    source._pGameMode->cycleGear(); // 출발한 뒤에는 장비를 바꾸지 않는다
+    SW_EXPECT_EQUAL( 1, source._pGameMode->getGear() );
+    source._pGameMode->hurtPlayer( 10 );
+    Archive state;
+    source._pGameMode->writeState( state );
+
+    TrialGameMode restored;
+    SW_REQUIRE_TRUE( restored.initialize() );
+    restored._manager.beginPlay();
+    restored.restore( state );
+    SW_REQUIRE_TRUE( restored._pGameMode->isEncounterOpen() );
+    SW_EXPECT_EQUAL( 1, restored._pGameMode->getGear() );
+    SW_EXPECT_EQUAL( source._pGameMode->getEncounter().getPlayerHealth().getHealth(), restored._pGameMode->getEncounter().getPlayerHealth().getHealth() );
+    restored._manager.endPlay();
+    source._manager.endPlay();
+}
+
+/** @brief [RuinTrialGameModeTest] 결함: 카탈로그에 없는 장비의 상태를 오류만 적고 읽기 성공으로 돌려줬다. 거절하고 앞 판을 그대로 둔다 */
+SW_TEST_CASE( RuinTrialGameModeTest, StateWithUnknownGearIsRefused )
+{
+    TrialGameMode source;
+    SW_REQUIRE_TRUE( source.initialize() );
+    game::ScopedGameScope scopedScope( source._scope );
+    source._manager.beginPlay();
+    sw::test::ReflectedFieldRead::edit<int32>( *source._pGameMode, "_gear" ) = 9;
+    Archive state;
+    source._pGameMode->writeState( state );
+
+    TrialGameMode restored;
+    SW_REQUIRE_TRUE( restored.initialize() );
+    restored._manager.beginPlay();
+    SW_EXPECT_LOG( "RuinTrial.StateRejected" );
+    SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
+    restored.restore( state );
+    SW_EXPECT_TRUE( restored._pGameMode->isPreparing() );
+    SW_EXPECT_EQUAL( 0, restored._pGameMode->getGear() );
+    restored._manager.endPlay();
+    source._manager.endPlay();
 }
 
 SW_TEST_FILE_END()

@@ -3,6 +3,7 @@
  * @brief 경제 키트의 서버 설정입니다(`_kitMap` 의 키트 설정 객체).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -95,7 +96,6 @@ namespace sw
     struct SW_KIT_SERVER_API EconomyMarketSettings
     {
         REFLECT_BODY();
-        static constexpr int64 kPercentScale = 100;
 
         PROPERTY()
         EconomyMarketScope _scope{ EconomyMarketScope::Server };
@@ -124,7 +124,7 @@ namespace sw
         /** @brief 이 서버의 판매처 키입니다(`g` · `s-<월드>` · `c-<월드>-<채널>`). 설정이 틀리면(이름 · 값 · 기간 · 정리) 비어 있습니다. */
         [[nodiscard]] optional<ServiceKeySegment> makeScopeKey() const;
         /** @brief 수수료입니다(내림). */
-        int64 computeFee( int64 price ) const { return price * _feePercent / kPercentScale; }
+        int64 computeFee( int64 price ) const { return price * _feePercent / constant::ratio::kPercent<int64>; }
     };
 
     /** @brief 장비 작업장(강화 · 진화 · 내구도)의 운영 값입니다. `_currency` 가 비면(설정에 `_workshop` 이 없으면) 작업장을 열지 않습니다. 강화 · 진화의 재료와 확률은 아이템 카탈로그가 정합니다. */

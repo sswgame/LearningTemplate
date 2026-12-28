@@ -90,7 +90,11 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="false" />
-					<RTSDragBoxComponent _localID="18101054600040769725" _componentName="RTSDragBoxComponent" _bActive="true" _gameMode="5" />
+					<GroundBoxViewComponent _localID="18101054600040769725" _componentName="GroundBoxViewComponent"
+					                        _bActive="true"
+					                        _gameMode="5"
+					                        _height="0.05"
+					                        _thickness="0.05" />
 				</_components>
 			</GameObject>
 		</node>

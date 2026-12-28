@@ -38,7 +38,6 @@ namespace sw
             }
 
             static constexpr uint32 kTurnOrderStream = 0x5bd1e995u; ///< 턴 순서 난수를 전투 난수와 가른다
-            static constexpr int32  kPercent         = 100;
             static constexpr int32  kHalf            = 2;
         };
     } // namespace
@@ -365,7 +364,7 @@ namespace sw
             }
             case MonsterStatus::Freeze:
             {
-                if ( _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= getRules()._thawChance )
+                if ( _random.nextInt( 1, constant::ratio::kPercent<int32> ) <= getRules()._thawChance )
                 {
                     monster._status = MonsterStatus::None;
                     pushEvent( MonsterBattleEvent::Type::Thawed, position );
@@ -376,7 +375,7 @@ namespace sw
             }
             case MonsterStatus::Paralysis:
             {
-                if ( _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= getRules()._paralysisChance )
+                if ( _random.nextInt( 1, constant::ratio::kPercent<int32> ) <= getRules()._paralysisChance )
                 {
                     pushEvent( MonsterBattleEvent::Type::FullyParalyzed, position );
                     return false;
@@ -422,7 +421,7 @@ namespace sw
                                  ( pMove->_statStages != 0 && pMove->_statTarget == MonsterEffectTarget::Foe );
         if ( bTargetsFoe && isStanding( foePosition ) == false )
             return;
-        const bool bMissedByAccuracy = bTargetsFoe && pMove->_accuracy > 0 && _random.nextInt( 1, MonsterBattleInternal::kPercent ) > pMove->_accuracy;
+        const bool bMissedByAccuracy = bTargetsFoe && pMove->_accuracy > 0 && _random.nextInt( 1, constant::ratio::kPercent<int32> ) > pMove->_accuracy;
         if ( bMissedByAccuracy )
         {
             pushEvent( MonsterBattleEvent::Type::Missed, position, 0, pMove->_id );
@@ -442,7 +441,7 @@ namespace sw
             const bool         bPhysical = pMove->_category == MonsterMoveCategory::Physical;
             MonsterDamageInput input;
             input._bCritical         = _random.nextInt( 1, computeCriticalDivisor( getRules(), pMove->_critStage ) ) == 1;
-            input._randomPercent     = _random.nextInt( getRules()._rollMinPercent, MonsterBattleInternal::kPercent );
+            input._randomPercent     = _random.nextInt( getRules()._rollMinPercent, constant::ratio::kPercent<int32> );
             input._level             = attacker._level;
             input._power             = computePower( attacker, *pMove );
             input._attack            = computeStatWithStage( position, attacker, bPhysical ? MonsterStat::Attack : MonsterStat::SpecialAttack, input._bCritical, true );
@@ -458,7 +457,7 @@ namespace sw
             if ( bFoeFainted )
             {
                 // 쓰는 쪽 능력 변화(인파이트의 방어 하락)는 상대가 쓰러져도 건다(3 세대 이후). 상대 대상 효과만 건너뛴다.
-                if ( bSelfStat && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statChance )
+                if ( bSelfStat && _random.nextInt( 1, constant::ratio::kPercent<int32> ) <= pMove->_statChance )
                     applyStatChange( position, pMove->_changedStat, pMove->_statStages );
                 handleFaint( foePosition );
             }
@@ -473,10 +472,10 @@ namespace sw
                 return;
         }
 
-        const bool bStatusProcs = pMove->_status != MonsterStatus::None && pMove->_statusChance > 0 && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statusChance;
+        const bool bStatusProcs = pMove->_status != MonsterStatus::None && pMove->_statusChance > 0 && _random.nextInt( 1, constant::ratio::kPercent<int32> ) <= pMove->_statusChance;
         if ( bStatusProcs )
             applyStatus( foePosition, pMove->_status );
-        if ( pMove->_statStages != 0 && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statChance )
+        if ( pMove->_statStages != 0 && _random.nextInt( 1, constant::ratio::kPercent<int32> ) <= pMove->_statChance )
             applyStatChange( bSelfStat ? position : foePosition, pMove->_changedStat, pMove->_statStages );
     }
 
@@ -612,7 +611,7 @@ namespace sw
     int32 MonsterBattle::computePower( const MonsterInstance& attacker, const MonsterMoveDef& move ) const
     {
         const MonsterTraitDef* const pBoost = findActiveTrait( attacker, MonsterTraitEffect::PowerBoost, move._type );
-        return pBoost != nullptr ? move._power * pBoost->_value / MonsterBattleInternal::kPercent : move._power;
+        return pBoost != nullptr ? move._power * pBoost->_value / constant::ratio::kPercent<int32> : move._power;
     }
 
     void MonsterBattle::applyEnterTrait( int32 position )
@@ -763,10 +762,10 @@ namespace sw
         int64       damage  = ( ( rules._levelFactor * static_cast<int64>( input._level ) / rules._levelDivisor + rules._levelBase ) * input._power * attack / defense ) / rules._powerDivisor + rules._damageBase;
         damage              = static_cast<int64>( static_cast<float64>( damage ) * static_cast<float64>( input._weatherMultiplier ) );
         if ( input._bCritical )
-            damage = damage * rules._critPercent / MonsterBattleInternal::kPercent;
-        damage = damage * MathUtil::clamp( input._randomPercent, rules._rollMinPercent, MonsterBattleInternal::kPercent ) / MonsterBattleInternal::kPercent;
+            damage = damage * rules._critPercent / constant::ratio::kPercent<int32>;
+        damage = damage * MathUtil::clamp( input._randomPercent, rules._rollMinPercent, constant::ratio::kPercent<int32> ) / constant::ratio::kPercent<int32>;
         if ( input._bStab )
-            damage = damage * rules._stabPercent / MonsterBattleInternal::kPercent;
+            damage = damage * rules._stabPercent / constant::ratio::kPercent<int32>;
         damage = static_cast<int64>( static_cast<float64>( damage ) * static_cast<float64>( input._typeMultiplier ) );
         if ( input._bBurned )
             damage /= rules._burnAttackDivisor;
@@ -852,9 +851,9 @@ namespace sw
         input._bStab                          = MonsterBattleInternal::isSpeciesStab( *_pCatalog, attacker, pMove->_type );
         input._bBurned                        = bPhysical && attacker._status == MonsterStatus::Burn;
         const MonsterBattleRules& rules       = getRules();
-        const float32             averageRoll = static_cast<float32>( rules._rollMinPercent + MonsterBattleInternal::kPercent ) / static_cast<float32>( MonsterBattleInternal::kHalf * MonsterBattleInternal::kPercent );
+        const float32             averageRoll = static_cast<float32>( rules._rollMinPercent + constant::ratio::kPercent<int32> ) / static_cast<float32>( MonsterBattleInternal::kHalf * constant::ratio::kPercent<int32> );
         const float32             average     = static_cast<float32>( computeDamage( rules, input ) ) * averageRoll;
-        const float32             accuracy    = pMove->_accuracy > 0 ? static_cast<float32>( pMove->_accuracy ) / static_cast<float32>( MonsterBattleInternal::kPercent ) : 1.0f;
+        const float32             accuracy    = pMove->_accuracy > 0 ? static_cast<float32>( pMove->_accuracy ) / static_cast<float32>( constant::ratio::kPercent<int32> ) : 1.0f;
         return average * accuracy;
     }
 

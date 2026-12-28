@@ -377,8 +377,6 @@ namespace sw
 
         JRPGCatalog();
 
-        void clear();
-
         const JRPGClassDef*         findClass( const hashed_string& id ) const { return _classCatalog.find( id ); }
         const JRPGSpellDef*         findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
         const JRPGComboDef*         findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }

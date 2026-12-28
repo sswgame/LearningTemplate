@@ -48,7 +48,6 @@ namespace sw
             static constexpr float32 kProneEyeHeight   = 0.4f;  ///< 엎드린 눈높이(m)
             static constexpr float32 kPingRange        = 30.0f; ///< 핑이 적 · 이동 지점을 고르는 거리(m)
             static constexpr float32 kLongShotDistance = 60.0f; ///< 상태 줄의 조준 배율을 재는 거리(m)
-            static constexpr float32 kPercent          = 100.0f;
             static constexpr float32 kItemPingRange    = 6.0f;
 
             /** @brief @p from 에서 @p to 쪽 방향(길이 1, 같은 자리면 0)입니다. */
@@ -1252,9 +1251,9 @@ namespace sw
         const optional<int32> vehicle     = findVehicleOf( kPlayer );
         const int32           fuel        = vehicle.has_value() ? static_cast<int32>( _vehicles[static_cast<size_t>( *vehicle )]._fuel ) : 0;
         const int32           brokenTires = vehicle.has_value() ? _vehicles[static_cast<size_t>( *vehicle )].countBrokenTires( _pCatalog->getVehicleSettings() ) : 0;
-        const int32           aim         = static_cast<int32>( getLongShotScale() * BattleRoyaleGameModeComponentInternal::kPercent );
+        const int32           aim         = static_cast<int32>( getLongShotScale() * constant::ratio::kPercent<float32> );
         formatstring( outText, "%# %# G:%# H:%# FUEL:%# TIRE-:%# AIM60:%# BREATH:%#", isFirstPerson() ? "FPP" : "TPP", _people[kPlayer]._bProne == SW_TRUE ? "PRONE" : "STAND", throwables, items, fuel,
-                      brokenTires, aim, static_cast<int32>( getBreath() * BattleRoyaleGameModeComponentInternal::kPercent ) );
+                      brokenTires, aim, static_cast<int32>( getBreath() * constant::ratio::kPercent<float32> ) );
     }
 
     optional<int32> BattleRoyaleGameModeComponent::findDeathcamTarget() const

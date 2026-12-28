@@ -6,7 +6,7 @@
 <Scenario name="game.boss_raid.ember_keep_raid" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="emberkeep"/>
 	<Launch variable="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutFrames="240"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="0" timeoutFrames="240"/>
 	<WaitUntil watch="BossRaid.Stage" is="Gimmick" timeoutFrames="3600"/>
 	<WaitUntil watch="BossRaid.Gimmicks" atLeast="1" timeoutFrames="900"/>
 	<WaitUntil watch="BossRaid.Gimmicks" atLeast="2" timeoutFrames="4800"/>

@@ -19,6 +19,7 @@
 #include "Engine/Platform/Input/Map/GameInputView.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/IGroundBoxSource.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -59,8 +60,8 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
         // ---- 커서 뷰 · 감시 값이 읽는 것 ----
-        /** @brief 커서가 땅 위에 있으면 true 를 반환하고, @p outTile 과 @p outSize 에 타일과 고른 것의 크기(타일 수)를 채웁니다. */
-        [[nodiscard]] bool tryGetCursor( int2& outTile, int32& outSize ) const;
+        /** @brief 커서가 땅 위에 있으면 true 이고 고른 것이 차지할 땅의 중심과 크기를 채웁니다(`IGroundBoxSource`). */
+        [[nodiscard]] bool tryGetGroundBox( float2& outCenter, float2& outSize ) const;
         /** @brief 포인터 아래 땅 칸의 X · Z(도시 행)입니다. 포인터가 땅 밖이면 값이 없다. */
         FUNCTION( Watch = "City.CursorCellX", Tooltip = "Ground tile X under the pointer; absent while the pointer is off the ground" )
         optional<int32> findCursorCellX() const;
@@ -112,6 +113,8 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
         hashed_string _blockedSound{};
 
+        PROPERTY( Interface = IGroundBoxSource )
+        GroundBoxPort<CityBuildInputComponent> _cursorBoxPort{ *this }; ///< 짓기 커서 표시(`GroundBoxViewComponent`)가 읽는다
         PROPERTY( Transient )
         int2 _cursorTile;
         PROPERTY( Transient )

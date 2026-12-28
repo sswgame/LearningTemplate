@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 

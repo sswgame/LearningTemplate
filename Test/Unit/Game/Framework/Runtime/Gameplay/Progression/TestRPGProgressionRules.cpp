@@ -1,15 +1,15 @@
 #include "pch.h"
 
-#include "Framework/TestCaseRegistration.h"
-
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBurst.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemOptionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/GachaState.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/JobTree.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/PassiveLoadout.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/StoryRoster.h"
+
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestRPGProgressionRules )
 
@@ -66,8 +66,8 @@ SW_TEST_CASE( LiveProgressTest, IdleRewardStampsFirstThenPaysUpToTheCap )
     rules._idleCapHours = 8;
     sw::PeriodicProgress progress;
     SW_EXPECT_EQUAL( 0, progress.claimIdle( rules, 1000 ) );
-    SW_EXPECT_EQUAL( 60, progress.claimIdle( rules, 1000 + 3 * sw::PeriodicProgress::kSecondsPerHour ) );
-    SW_EXPECT_EQUAL( 160, progress.claimIdle( rules, 1000 + 100 * sw::PeriodicProgress::kSecondsPerHour ) );
+    SW_EXPECT_EQUAL( 60, progress.claimIdle( rules, 1000 + 3 * sw::constant::time::kSecondsPerHour ) );
+    SW_EXPECT_EQUAL( 160, progress.claimIdle( rules, 1000 + 100 * sw::constant::time::kSecondsPerHour ) );
     SW_EXPECT_EQUAL( 0, progress.claimIdle( rules, 1000 ) ); // 시계를 되돌려도 받지 않는다
 }
 
@@ -116,7 +116,10 @@ SW_TEST_CASE( DrawHistoryTest, PityGuaranteesTopAndRerollKeepsLockedLines )
     SW_EXPECT_EQUAL( 1, history.getOwnedCount( "Star" ) );
     SW_EXPECT_EQUAL( 1, history.getLimitBreakLevel( banner, "Common" ) );
 
-    const sw::vector<sw::ItemOptionDef> defs{ sw::ItemOptionDef{ "Attack", 3, 1, 9 }, sw::ItemOptionDef{ "Speed", 1, 1, 9 } };
+    const sw::vector<sw::ItemOptionDef> defs{
+        sw::ItemOptionDef{"Attack", 3, 1, 9},
+        sw::ItemOptionDef{ "Speed", 1, 1, 9}
+    };
     SW_EXPECT_NEAR( 0.75f, sw::ItemOptionDef::computeChance( defs, "Attack" ), 1.0e-6f );
     sw::DeterministicRandom32 random;
     random.setSeed( 3 );
@@ -136,7 +139,11 @@ SW_TEST_CASE( StoryRosterTest, KeepsProgressPerCharacterAndPlaysChatOnce )
     sw::StoryRules rules;
     rules._characters.push_back( sw::StoryCharacterDef{ "Ari", { "ari_1" } } );
     rules._characters.push_back( sw::StoryCharacterDef{ "Bom", { "bom_1" } } );
-    rules._chats.push_back( sw::PartyChatDef{ "meet", { "Ari", "Bom" }, { "ari_1" } } );
+    rules._chats.push_back( sw::PartyChatDef{
+        "meet",
+        { "Ari", "Bom" },
+        { "ari_1" }
+    } );
     sw::StoryRoster roster;
     SW_EXPECT_FALSE( roster.playPartyChat( rules, { "Ari", "Bom" } ).has_value() );
     SW_EXPECT_TRUE( roster.switchTo( rules, "Ari" ) );
@@ -149,7 +156,7 @@ SW_TEST_CASE( StoryRosterTest, KeepsProgressPerCharacterAndPlaysChatOnce )
 
 SW_TEST_CASE( SquadBurstTest, ChainsInOrderAndSyncsLevels )
 {
-    sw::SquadBurst burst;
+    sw::SquadBurst     burst;
     const sw::Duration duration = sw::Duration::fromSeconds( 1 );
     SW_EXPECT_FALSE( burst.tryBurst( 2, duration ) );
     SW_EXPECT_TRUE( burst.tryBurst( 1, duration ) );

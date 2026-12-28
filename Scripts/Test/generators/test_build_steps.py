@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common.config_file import ConfigError  # noqa: E402
 from common.file_store import FileDigestCache  # noqa: E402
 from common.key_tables import CookContractConfig, GeneratedFileKey  # noqa: E402
-from common.module_manifest import (DEFAULT_VERSION, ModuleManifest, add_game_kit_dependencies, find_folder_problem, is_game_kit, read_module_manifest,
+from common.module_manifest import (DEFAULT_VERSION, ModuleManifest, add_game_kit_dependencies, find_folder_problem, find_genre_dependency_problem, is_game_kit, read_module_manifest,
                                     read_module_manifests)  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
@@ -587,6 +587,20 @@ class ModuleFolderRuleTest(unittest.TestCase):
                                    ("Game_Rhythm", "Kit", "Game/Framework/Runtime/Rhythm"), ("SWGame", "Game", "Game/Samples/Hub/Online")):
             with self.subTest(folder=folder, name=name):
                 self.assertIsNotNone(find_folder_problem(name, category, folder))
+
+    def test_genre_kit_depends_on_its_genre_base_only(self) -> None:
+        genre = "Game/Framework/Kits/Genre/Action"
+        for name, folder, dependency in (("Game_Arena", f"{genre}/Arena", "Game_ActionBase"), ("Game_Client_Arena", f"{genre}/Arena/Client", "Game_Arena"),
+                                         ("Game_Client_Arena", f"{genre}/Arena/Client", "Game_Client_ActionBase"), ("Game_EditorPlugin_Arena", f"{genre}/Arena/Editor", "Game_Arena"),
+                                         ("Game_Client_ActionBase", f"{genre}/ActionBase/Client", "Game_ActionBase"), ("Game_Arena", f"{genre}/Arena", "GameFramework"),
+                                         ("Game_Login", "Game/Framework/Kits/Feature/Online/Login", "Game_OnlineCore")):
+            with self.subTest(name=name, dependency=dependency):
+                self.assertIsNone(find_genre_dependency_problem(name, folder, (dependency,)))
+        # 양성: 옆 키트 · 다른 장르의 바탕 · 바탕 → 키트 · 공유 모듈 → 클라이언트 짝
+        for name, folder, dependency in (("Game_Arena", f"{genre}/Arena", "Game_ActionCombat"), ("Game_Arena", f"{genre}/Arena", "Game_RPGBase"),
+                                         ("Game_ActionBase", f"{genre}/ActionBase", "Game_Arena"), ("Game_Arena", f"{genre}/Arena", "Game_Client_Arena")):
+            with self.subTest(name=name, dependency=dependency):
+                self.assertIn(dependency, find_genre_dependency_problem(name, folder, (dependency,)) or "")
 
 
 class ManifestDefaultTest(unittest.TestCase):

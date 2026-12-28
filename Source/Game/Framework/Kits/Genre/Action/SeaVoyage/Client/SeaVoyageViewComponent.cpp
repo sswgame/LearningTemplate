@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -52,7 +53,6 @@ namespace sw
         static constexpr float32 kTrimStep         = 0.05f;
         static constexpr float32 kInputDeadZone    = 0.5f;
         static constexpr float32 kDegreesPerRadian = 180.0f / MathUtil::kPi;
-        static constexpr float32 kPercent          = 100.0f;
         static constexpr float32 kFullTurnDegrees  = 360.0f;
         static constexpr float32 kBallBaseHeight   = 1.0f; ///< 포탄이 나가고 떨어지는 높이(m)
         static constexpr float32 kDiveHeadroom     = 1.0f; ///< 잠수 카메라가 수면 아래로 먼저 들어가는 깊이(m)
@@ -182,7 +182,7 @@ namespace sw
 
     void SeaVoyageViewComponent::updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director )
     {
-        if ( director.hasVoyage() == false )
+        if ( director.isStarted() == false )
             return;
         dispatchInput( manager, director );
         drawFrame( manager, &SeaVoyageViewComponent::showVoyage, manager, director );
@@ -314,9 +314,9 @@ namespace sw
         // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다.
         const string status = SW_LOCALIZED_MESSAGE( "SeaVoyage", "Status" )
                                   .addInteger( "health", static_cast<int32>( simulation.getPlayer()._health ) )
-                                  .addInteger( "hull", static_cast<int32>( player.computeHull() * kPercent ) )
-                                  .addInteger( "water", static_cast<int32>( player.computeFlood() * kPercent ) )
-                                  .addInteger( "enemy", static_cast<int32>( enemy.computeHull() * kPercent ) )
+                                  .addInteger( "hull", static_cast<int32>( player.computeHull() * constant::ratio::kPercent<float32> ) )
+                                  .addInteger( "water", static_cast<int32>( player.computeFlood() * constant::ratio::kPercent<float32> ) )
+                                  .addInteger( "enemy", static_cast<int32>( enemy.computeHull() * constant::ratio::kPercent<float32> ) )
                                   .addInteger( "gold", simulation.getGold() )
                                   .str();
 
@@ -342,7 +342,7 @@ namespace sw
         if ( simulation.isDiving() )
         {
             lines.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Dive" )
-                                 .addInteger( "breath", static_cast<int32>( simulation.getBreath() * kPercent ) )
+                                 .addInteger( "breath", static_cast<int32>( simulation.getBreath() * constant::ratio::kPercent<float32> ) )
                                  .addInteger( "depth", static_cast<int32>( simulation.getDiveDepth() ) )
                                  .str() );
         }

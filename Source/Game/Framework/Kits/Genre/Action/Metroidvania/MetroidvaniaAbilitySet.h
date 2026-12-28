@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

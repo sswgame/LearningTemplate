@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -226,12 +227,12 @@ namespace sw
             static DevCommandResult runIdle( const vector<string>& arguments )
             {
                 int32 hours = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, MathUtil::kMaxInt32 / PeriodicProgress::kSecondsPerHour, hours ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, static_cast<int32>( MathUtil::kMaxInt32 / constant::time::kSecondsPerHour ), hours ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( arguments[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                const int64 later  = DeterministicRunUtil::nowUnixMilliseconds().toSeconds() + static_cast<int64>( hours ) * PeriodicProgress::kSecondsPerHour;
+                const int64 later  = DeterministicRunUtil::nowUnixMilliseconds().toSeconds() + static_cast<int64>( hours ) * constant::time::kSecondsPerHour;
                 const int32 amount = ( *plot )->claimIdleReward( later );
                 return DevCommandReply::okFormat( "idle %# funds %#", amount, ( *plot )->getFunds() );
             }

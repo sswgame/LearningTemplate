@@ -10,13 +10,13 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
-#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaRespawnState.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCombatant.h"
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaRespawnState.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/CheckpointState.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -37,10 +37,14 @@ namespace
     constexpr const utf8* kKillListField     = "_kills"; ///< `MetroidvaniaRespawnState` 의 `PROPERTY( RuntimeState )` 칸
     constexpr const utf8* kLostCurrencyField = "_lostCurrency";
 
-    size_t countKills( const sw::MetroidvaniaRespawnState& state ) { return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
-    int32  getLostCurrency( const sw::MetroidvaniaRespawnState& state ) { return sw::test::ReflectedFieldRead::read<int32>( state, kLostCurrencyField ); }
-    bool   isRiposteReady( const sw::MetroidvaniaCombatant& duelist ) { return duelist.getDefense().isRiposteReady(); }
-    bool   isGuarding( const sw::MetroidvaniaCombatant& duelist ) { return duelist.getDefense().getStance() == sw::DefenseStance::Standing; }
+    size_t countKills( const sw::MetroidvaniaRespawnState& state )
+    { return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
+    int32 getLostCurrency( const sw::MetroidvaniaRespawnState& state )
+    { return sw::test::ReflectedFieldRead::read<int32>( state, kLostCurrencyField ); }
+    bool isRiposteReady( const sw::MetroidvaniaCombatant& duelist )
+    { return duelist.getDefense().isRiposteReady(); }
+    bool isGuarding( const sw::MetroidvaniaCombatant& duelist )
+    { return duelist.getDefense().getStance() == sw::DefenseStance::Standing; }
 
     // 시간은 2 의 거듭제곱 분수라 float 오차가 없다.
     constexpr const utf8* kDuelXML = R"(<Metroidvania currency="geo"><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
@@ -79,14 +83,14 @@ namespace
     /** @brief 카탈로그, 지갑, 체력, 상태를 묶은 한 판입니다. */
     struct DeathRestFixture
     {
-        sw::MetroidvaniaCatalog                      _catalog;
-        sw::Wallet                                   _wallet;
-        sw::HealthStateMachine                       _healthStateMachine;
+        sw::MetroidvaniaCatalog                    _catalog;
+        sw::Wallet                                 _wallet;
+        sw::HealthStateMachine                     _healthStateMachine;
         sw::optional<sw::MetroidvaniaRespawnState> _state; ///< `setUp` 가 카탈로그 · 지갑 · 전리품으로 만든다(기본 생성이 없다)
-        sw::GameFlags                                _flags;
-        sw::LootCatalog                              _loot;
-        sw::DeterministicRandom32                    _random{ 7u };
-        sw::ItemStackList                            _drops;
+        sw::GameFlags                              _flags;
+        sw::LootCatalog                            _loot;
+        sw::DeterministicRandom32                  _random{ 7u };
+        sw::ItemStackList                          _drops;
 
         [[nodiscard]] bool setUp()
         {
@@ -217,9 +221,9 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathDropsACorpse )
     fixture._wallet.add( kGeo, 120 );
     (void)fixture.kill( kSpawnA, kHusk );
     SW_EXPECT_EQUAL( kBench, fixture._state->die( kCave, sw::float2{ 3.0f, 4.0f }, fixture._healthStateMachine ) );
-    const sw::MetroidvaniaCorpse& corpse = fixture._state->getCorpse();
+    const sw::DeathDrop& corpse = fixture._state->getCorpse();
     SW_EXPECT_TRUE( corpse._bActive == SW_TRUE );
-    SW_EXPECT_EQUAL( 125, corpse._currency );
+    SW_EXPECT_EQUAL( 125, corpse._amount );
     SW_EXPECT_EQUAL( kCave, corpse._area );
     SW_EXPECT_NEAR( 3.0f, corpse._position._x, kDuelTolerance );
     SW_EXPECT_EQUAL( int64( 0 ), fixture._wallet.getBalance( kGeo ) );
@@ -240,7 +244,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathWithoutPenaltyKeepsCurrencyAndCorp
 
     (void)fixture._state->die( kHall, sw::float2{}, fixture._healthStateMachine, false );
     SW_EXPECT_EQUAL( int64( 7 ), fixture._wallet.getBalance( kGeo ) );
-    SW_EXPECT_EQUAL( 40, fixture._state->getCorpse()._currency );
+    SW_EXPECT_EQUAL( 40, fixture._state->getCorpse()._amount );
     SW_EXPECT_EQUAL( kCave, fixture._state->getCorpse()._area );
     SW_EXPECT_TRUE( fixture._healthStateMachine.isAlive() );
 }
@@ -248,7 +252,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathWithoutPenaltyKeepsCurrencyAndCorp
 /** @brief [MetroidvaniaDeathRestTest] 콘텐츠 규칙 difficulty 값이 받는 피해 배율 표의 줄을 고른다. 선언이 없으면 1 이다 */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
 {
-    sw::GameObjectManager         manager;
+    sw::GameObjectManager     manager;
     const sw::vector<float32> scales{ 0.5f, 1.0f, 1.5f };
     SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, scales ), kDuelTolerance );
 
@@ -285,7 +289,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, SecondDeathLosesTheFirstCorpse )
     fixture._wallet.add( kGeo, 30 );
     (void)fixture._state->die( kCave, sw::float2{}, fixture._healthStateMachine );
     SW_EXPECT_EQUAL( 100, getLostCurrency( *fixture._state ) );
-    SW_EXPECT_EQUAL( 30, fixture._state->getCorpse()._currency );
+    SW_EXPECT_EQUAL( 30, fixture._state->getCorpse()._amount );
     SW_EXPECT_EQUAL( kCave, fixture._state->getCorpse()._area );
     SW_EXPECT_EQUAL( 1, fixture.countEvents( sw::MetroidvaniaDeathRestEventType::CurrencyLost ) );
 
@@ -409,7 +413,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, StateRoundTripResumes )
     SW_EXPECT_EQUAL( 0, restored.countEvents( sw::MetroidvaniaDeathRestEventType::EnemyKilled ) );
     SW_EXPECT_TRUE( restored._state->isSpawnAlive( sw::hashed_string( "other" ) ) );
     SW_EXPECT_FALSE( restored._state->isSpawnAlive( kSpawnA ) );
-    SW_EXPECT_EQUAL( 40, restored._state->getCorpse()._currency );
+    SW_EXPECT_EQUAL( 40, restored._state->getCorpse()._amount );
     SW_EXPECT_EQUAL( sw::hashed_string( "second" ), restored._state->getRespawnSite() );
     SW_EXPECT_EQUAL( 3, restored._state->getFlaskMaxCharges() );
     SW_EXPECT_NEAR( 40.0f, restored._state->computeFlaskHeal(), kDuelTolerance );
@@ -681,16 +685,16 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 받는 피해 배율(4), 방어 상태(누른 뒤 시간 원소 수 4 + 값 4, 반사 · 반격 · 브레이크 창 4 씩, 창 · 비용 배율 4 씩, 자세 8, 가드 방향 8)가 끝이다.
     const size_t nestedBytes = sw::StateIOTestUtil::computeReflectedBytes( original.getHealthStateMachine() ) + sw::StateIOTestUtil::computeReflectedBytes( original.getStamina() ) -
                                2 * sw::StateIO::kReflectedHeaderBytes;
-    const size_t size      = static_cast<size_t>( written.getSize() );
-    const size_t scaleAt   = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
-    const size_t sinceAt   = scaleAt + 4 + 4;
-    const size_t riposteAt = sinceAt + 4 + 4;
-    const size_t stanceAt  = sinceAt + 24;
+    const size_t size        = static_cast<size_t>( written.getSize() );
+    const size_t scaleAt     = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
+    const size_t sinceAt     = scaleAt + 4 + 4;
+    const size_t riposteAt   = sinceAt + 4 + 4;
+    const size_t stanceAt    = sinceAt + 24;
     SW_REQUIRE_EQUAL( stanceAt + 8 + 8, sw::StateIOTestUtil::computeReflectedBytes( original ) );
     MetroidvaniaDuelistFixture targetBench{ catalog };
     SW_REQUIRE_TRUE( targetBench.isReady() );
     sw::MetroidvaniaCombatant& target         = targetBench.get();
-    const auto               expectRejected = [&]( size_t offset, auto value )
+    const auto                 expectRejected = [&]( size_t offset, auto value )
     {
         sw::vector<uint8> byteList( written.getData(), written.getData() + size );
         sw::Memory::copy( byteList.data() + offset, &value, sizeof( value ) );
@@ -755,8 +759,8 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
     MetroidvaniaDuelistFixture other{ catalog }; // 반격 배율을 받는 상대. 상태는 바뀌지 않는다
     SW_REQUIRE_TRUE( first.isReady() && second.isReady() && saved.isReady() && restored.isReady() && other.isReady() );
 
-    constexpr int32 kStepCount = 160;
-    constexpr int32 kSavedStep = kStepCount / 2;
+    constexpr int32                  kStepCount = 160;
+    constexpr int32                  kSavedStep = kStepCount / 2;
     const sw::MetroidvaniaCombatant& rOther     = other.get();
     for ( int32 stepIndex = 0; stepIndex < kStepCount; ++stepIndex )
     {

@@ -5,11 +5,11 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
-#include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
@@ -51,9 +51,9 @@ namespace
     struct ActionCombatSimulationTestUtil
     {
         /** @brief `PROPERTY( RuntimeState )` 칸(`_hitStop` · `_comboIndex` · `_gun`)을 읽습니다. */
-        static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<sw::HitStopClock>( simulation, "_hitStop" ).getRemaining(); }
-        static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& simulation ) { return simulation.getDefense().isReflectActive(); }
-        static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<int32>( simulation, "_comboIndex" ); }
+        static int32                  getHitstopFrames( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<sw::HitStopClock>( simulation, "_hitStop" ).getRemaining(); }
+        static bool                   isParryActive( const sw::ActionPlatformerCombatSimulation& simulation ) { return simulation.getDefense().isReflectActive(); }
+        static int32                  getComboIndex( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<int32>( simulation, "_comboIndex" ); }
         static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( simulation, "_gun" ); }
 
         static sw::ProjectileState makeShot( const sw::float2& position, const sw::float2& velocity, int32 team = sw::kEnemyTeam, float32 damage = 5.0f,
@@ -498,8 +498,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, TakeHitsFiltersTeamAndRadius )
     sw::MoveCatalog             moves;
     SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
     sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
-    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 3.0f, 4.0f }, sw::float2{ 0.0f, 0.0f } ) );                                                    // 거리 5
-    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 6.0f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );                                                    // 거리 6
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 3.0f, 4.0f }, sw::float2{ 0.0f, 0.0f } ) );                  // 거리 5
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 6.0f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );                  // 거리 6
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::kPlayerTeam ) ); // 다른 편
 
     sw::vector<sw::ProjectileState> hits;

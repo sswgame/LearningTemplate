@@ -5,7 +5,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaDashAbility.h"
-#include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

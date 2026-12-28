@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
@@ -27,8 +28,7 @@ namespace sw
     {
         struct CityBuilderGameModeComponentDevCommandsInternal
         {
-            static constexpr int32   kMaxCoord = 1 << 16; ///< 읽는 좌표의 상한(도시 안인지는 짓는 규칙이 본다)
-            static constexpr float64 kPercent  = 100.0;
+            static constexpr int32 kMaxCoord = 1 << 16; ///< 읽는 좌표의 상한(도시 안인지는 짓는 규칙이 본다)
 
             /** @brief 열린 도시의 디렉터를 찾습니다. */
             [[nodiscard]] static expected<CityBuilderGameModeComponent*, DevCommandFailure> findDirector()
@@ -179,7 +179,7 @@ namespace sw
             {
                 if ( gameMode.isStarted() == false )
                     return false;
-                outValue = static_cast<float64>( gameMode.getCity().computeCultureCoverage() ) * kPercent;
+                outValue = static_cast<float64>( gameMode.getCity().computeCultureCoverage() ) * constant::ratio::kPercent<float64>;
                 return true;
             }
 

@@ -30,8 +30,6 @@ namespace sw
         , _pCatalog{}
         , _run{}
         , _move{}
-        , _bReady{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
@@ -39,19 +37,15 @@ namespace sw
 
     bool SurvivorsGameModeComponent::startGame()
     {
-        _bReady = SW_FALSE;
-        _move   = float2{};
+        _move = float2{};
         if ( followBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( _run.initialize( *_pCatalog, _rules, getSeed() ) == false || openProgress() == false )
-            return false;
-        _bReady = SW_TRUE;
-        return true;
+        return _run.initialize( *_pCatalog, _rules, getSeed() ) && openProgress();
     }
 
     const RunUpgradeDef* SurvivorsGameModeComponent::findChoiceDef( int32 slot ) const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullptr;
         const hashed_string* pID = VectorUtil::findAt( _run.getChoices(), slot );
         return pID != nullptr ? _pCatalog->find( *pID ) : nullptr;
@@ -62,69 +56,69 @@ namespace sw
         const RunUpgradeDef* pDef = findChoiceDef( slot );
         if ( pDef != nullptr && pDef->_name.empty() == false )
             return pDef->_name;
-        const hashed_string* pID = hasRun() ? VectorUtil::findAt( _run.getChoices(), slot ) : nullptr;
+        const hashed_string* pID = isStarted() ? VectorUtil::findAt( _run.getChoices(), slot ) : nullptr;
         return pID != nullptr ? string( pID->c_str() ) : string{};
     }
 
     string SurvivorsGameModeComponent::findDialogueLine() const
     {
-        const bool             bFallen = hasRun() && _run.getPhase() == SurvivorsPhase::Fallen;
+        const bool             bFallen = isStarted() && _run.getPhase() == SurvivorsPhase::Fallen;
         const RunDialogueLine* pLine   = bFallen ? _pCatalog->findDeathDialogue( _run.getDeathCount() ) : nullptr;
         return pLine != nullptr ? pLine->_text : string{};
     }
 
     optional<SurvivorsPhase> SurvivorsGameModeComponent::findPhase() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<SurvivorsPhase>{ _run.getPhase() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findLevel() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getLevel() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findKillCount() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getKillCount() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findEnemyCount() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getEnemyCount() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findDeathCount() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getDeathCount() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findKeepsakeRank() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getKeepsakeRank() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findGold() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getGold() };
     }
 
     void SurvivorsGameModeComponent::grantGold( int32 amount )
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return;
         _run.addGold( amount );
         saveProgress();
@@ -132,15 +126,14 @@ namespace sw
 
     optional<int32> SurvivorsGameModeComponent::findChoiceCount() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ static_cast<int32>( _run.getChoices().size() ) };
     }
 
     bool SurvivorsGameModeComponent::choose( int32 slot )
     {
-        const bool bReady = isAwaitingPlayerCommand() && hasRun();
-        if ( bReady == false )
+        if ( isAwaitingPlayerCommand() == false )
             return false;
         const SurvivorsPhase before = _run.getPhase();
         if ( _run.choose( *_pCatalog, _rules, slot ) == false )
@@ -157,14 +150,12 @@ namespace sw
 
     bool SurvivorsGameModeComponent::reroll()
     {
-        const bool bReady = isAwaitingPlayerCommand() && hasRun();
-        return bReady && _run.reroll( *_pCatalog );
+        return isAwaitingPlayerCommand() && _run.reroll( *_pCatalog );
     }
 
     bool SurvivorsGameModeComponent::banish( int32 slot )
     {
-        const bool bReady = isAwaitingPlayerCommand() && hasRun();
-        return bReady && _run.banish( *_pCatalog, slot );
+        return isAwaitingPlayerCommand() && _run.banish( *_pCatalog, slot );
     }
 
     void SurvivorsGameModeComponent::settle( SurvivorsPhase before )
@@ -202,77 +193,77 @@ namespace sw
 
     void SurvivorsGameModeComponent::resetProgress()
     {
-        if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
+        if ( isStarted() == false || _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
             return;
         PlayerStatsSubsystem::resetProgress( *this, _run.captureProgress() );
     }
 
     void SurvivorsGameModeComponent::reloadProgress()
     {
-        if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
+        if ( isStarted() == false || _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
             return;
         (void)openProgress(); // 이름은 판을 열 때 보았다
     }
 
     optional<int32> SurvivorsGameModeComponent::findHeat() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getHeat( *_pCatalog ) };
     }
 
     optional<float32> SurvivorsGameModeComponent::findPlayerHealth() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<float32>{ _run.getPlayerHP() };
     }
 
     optional<float32> SurvivorsGameModeComponent::findEnemyHealth() const
     {
-        if ( hasRun() == false || _run.getEnemies().empty() )
+        if ( isStarted() == false || _run.getEnemies().empty() )
             return nullopt;
         return optional<float32>{ _run.getEnemies().front()._hp };
     }
 
     optional<int32> SurvivorsGameModeComponent::findFloor() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getFloor() };
     }
 
     optional<hashed_string> SurvivorsGameModeComponent::findNodeType() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<hashed_string>{ _run.getNodeType() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findRerollCount() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getRerollLeft() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findBanishCount() const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getBanishLeft() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findRank( const hashed_string& upgradeID ) const
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _run.getBuild().getRank( upgradeID ) };
     }
 
     bool SurvivorsGameModeComponent::devSetSeed( int32 seed )
     {
-        if ( hasRun() == false || seed <= 0 )
+        if ( isStarted() == false || seed <= 0 )
             return false;
         setSeed( static_cast<uint32>( seed ) );
         reloadProgress();
@@ -281,22 +272,22 @@ namespace sw
 
     bool SurvivorsGameModeComponent::devTake( const hashed_string& upgradeID, int32 rankCount )
     {
-        return hasRun() && _run.takeUpgrade( *_pCatalog, _rules, upgradeID, rankCount );
+        return isStarted() && _run.takeUpgrade( *_pCatalog, _rules, upgradeID, rankCount );
     }
 
     bool SurvivorsGameModeComponent::devEndSegment()
     {
-        return hasRun() && _run.skipSegment( _rules );
+        return isStarted() && _run.skipSegment( _rules );
     }
 
     bool SurvivorsGameModeComponent::devHurt( float32 damage )
     {
-        return hasRun() && _run.hurtPlayer( damage );
+        return isStarted() && _run.hurtPlayer( damage );
     }
 
     bool SurvivorsGameModeComponent::devSpawn( int32 count, float32 distance )
     {
-        if ( hasRun() == false || count <= 0 )
+        if ( isStarted() == false || count <= 0 )
             return false;
         const float2 player = _run.getPlayerPosition();
         for ( int32 index = 0; index < count; ++index )
@@ -324,8 +315,6 @@ namespace sw
 
     void SurvivorsGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( hasRun() == false )
-            return;
         const SurvivorsPhase before = _run.getPhase();
         if ( isAutoPlayOn() )
             stepAutoPlay( frameTime );
@@ -338,11 +327,7 @@ namespace sw
         io.header( SurvivorsGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다.
-        SurvivorsRun staged = _run;
-        io.value( staged );
+        io.value( _run );
         io.end();
-        if ( io.isReading() && io.isOk() )
-            _run = std::move( staged );
     }
 } // namespace sw

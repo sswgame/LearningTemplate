@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    /** @brief 호스트가 연결마다 보내는 판입니다. 상태 바이트는 디렉터가 세이브에 쓰는 판 상태 그대로다(준비 화면 · 편성 · 관문 · 보스 · 공격대). */
+    /** @brief 호스트가 연결마다 보내는 판입니다. 상태 바이트는 디렉터가 세이브에 쓰는 판 상태 그대로다(편성 · 관문 · 보스 · 공격대). */
     REFLECT()
     struct SW_KIT_API BossRaidSnapshot
     {
@@ -34,6 +34,8 @@ namespace sw
         int32 _localMember{ kNoMember }; ///< 받는 연결이 맡은 공격대원 번호. 0 은 호스트라 원격은 1 부터 받는다
         PROPERTY()
         uint32 _inputAck{ 0 }; ///< `_localMember` 의 자리가 치른 예측 틱(`NetInputAck::computeTick`). 0 은 아직 그 연결의 입력을 받지 않았다
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bPreparing{ SW_TRUE }; ///< 호스트가 준비 화면에 있다 — 상태 바이트에 싸움이 없다
         PROPERTY( MaxCount = kMaxStateBytes, Min = 0, Max = 255 )
         vector<uint8> _stateBytes{};
     };

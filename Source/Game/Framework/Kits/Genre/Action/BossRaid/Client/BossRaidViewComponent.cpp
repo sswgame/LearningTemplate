@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -45,7 +46,6 @@ namespace sw
         static constexpr float32 kPillarScale   = 1.0f;
         static constexpr float32 kMvpLift       = 1.5f; ///< 끝난 판의 최우수 선수를 들어 올리는 높이(m)
         static constexpr int32   kTileCapacity  = 1100;
-        static constexpr float32 kPercent       = 100.0f;
 
     public:
         REFLECT_BODY();
@@ -140,7 +140,7 @@ namespace sw
 
     void BossRaidViewComponent::updateView( GameObjectManager& manager, BossRaidGameModeComponent& director )
     {
-        if ( director.hasRun() == false )
+        if ( director.isStarted() == false )
             return;
         dispatchInput( manager, director );
         drawFrame( manager, &BossRaidViewComponent::showRaid, manager, director );
@@ -286,11 +286,11 @@ namespace sw
         const HealthStateMachine& boss      = encounter.getBossHealth();
         const string              status    = SW_LOCALIZED_MESSAGE( "BossRaid", "Status" )
                                                   .addKey( "gate", gate._name.c_str() )
-                                                  .addInteger( "boss", static_cast<int32>( boss.getHealthRatio() * kPercent ) )
+                                                  .addInteger( "boss", static_cast<int32>( boss.getHealthRatio() * constant::ratio::kPercent<float32> ) )
                                                   .addInteger( "poise", static_cast<int32>( boss.getPoise() ) )
                                                   .addInteger( "health", static_cast<int32>( player._health.getHealth() ) )
-                                                  .addInteger( "identity", static_cast<int32>( player._identity.getFill( classDef._identity ) * kPercent ) )
-                                                  .addInteger( "summon", static_cast<int32>( encounter.getSummonRatio() * kPercent ) )
+                                                  .addInteger( "identity", static_cast<int32>( player._identity.getFill( classDef._identity ) * constant::ratio::kPercent<float32> ) )
+                                                  .addInteger( "summon", static_cast<int32>( encounter.getSummonRatio() * constant::ratio::kPercent<float32> ) )
                                                   .addInteger( "potions", encounter.getPotionCount() )
                                                   .addInteger( "flash", encounter.getGrenadeCount() )
                                                   .addInteger( "bombs", encounter.getBombCount() )

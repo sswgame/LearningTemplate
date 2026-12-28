@@ -2,7 +2,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 
 #include "Framework/TestCaseRegistration.h"
 

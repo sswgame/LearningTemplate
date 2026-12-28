@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
@@ -48,7 +49,7 @@ namespace sw
 
     int64 PeriodicProgress::computeDay( int64 unixSeconds, int32 resetHour )
     {
-        return ( unixSeconds - static_cast<int64>( resetHour ) * kSecondsPerHour ) / kSecondsPerDay;
+        return ( unixSeconds - static_cast<int64>( resetHour ) * constant::time::kSecondsPerHour ) / constant::time::kSecondsPerDay;
     }
 
     void PeriodicProgress::advanceDay( const PeriodicProgressRules& rules, int64 day )
@@ -149,9 +150,9 @@ namespace sw
             _idleClaimedAt = unixSeconds;
             return 0;
         }
-        const int64 cap     = static_cast<int64>( rules._idleCapHours ) * kSecondsPerHour;
+        const int64 cap     = static_cast<int64>( rules._idleCapHours ) * constant::time::kSecondsPerHour;
         const int64 elapsed = MathUtil::min( unixSeconds - _idleClaimedAt, cap );
-        const int64 amount  = elapsed > 0 ? elapsed * rules._idlePerHour / kSecondsPerHour : 0;
+        const int64 amount  = elapsed > 0 ? elapsed * rules._idlePerHour / constant::time::kSecondsPerHour : 0;
         if ( amount > 0 )
             _idleClaimedAt = unixSeconds;
         return static_cast<int32>( MathUtil::min<int64>( amount, MathUtil::kMaxInt32 ) );

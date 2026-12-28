@@ -4,7 +4,7 @@
  *        회복 물약 충전 수(쉬면 충전되고 개수와 회복량을 업그레이드할 수 있음), 적 처치(통화와 전리품), 보스 처치 플래그를 관리합니다.
  * @details 할로우 나이트의 그림자, 블라스퍼머스의 죄책감 조각, 다크 소울의 혈흔이 같은 규칙이다. 시간 개념이 없고 호출한 순서로만 바뀐다(결정적이다).
  *          전리품은 기반 `LootCatalog` 를 시드가 있는 `DeterministicRandom32` 으로 굴린다.
- *          쉬는 지점은 공통 `CheckpointState`(다시 쓸 수 있는 체크포인트 — 화톳불)에 켠다. 시체 · 적 리셋 · 물약은 소울류 규칙이라 이 키트에 남는다.
+ *          쉬는 지점은 공통 `CheckpointState`(다시 쓸 수 있는 체크포인트 — 화톳불)에, 시체는 액션 바탕 키트의 `DeathDrop` 에 둔다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -16,6 +16,7 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/DeathDrop.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/CheckpointState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -53,22 +54,6 @@ namespace sw
         hashed_string                  _id{};
         int32                          _amount{ 0 };
         MetroidvaniaDeathRestEventType _type{ MetroidvaniaDeathRestEventType::Rested };
-    };
-
-    /** @brief 떨어뜨린 시체(그림자, 혈흔)입니다. */
-    REFLECT()
-    struct MetroidvaniaCorpse
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _area{};
-        PROPERTY()
-        float2 _position{};
-        PROPERTY( Min = 0 )
-        int32 _currency{ 0 };
-        PROPERTY( Min = 0, Max = 1 )
-        uint8 _bActive{ SW_FALSE };
     };
 
     /** @brief 처치 기록 하나입니다. 놓인 위치 id 단위로 기록하므로 같은 종류도 위치마다 따로 기록합니다. */
@@ -135,9 +120,9 @@ namespace sw
         /** @brief 쌓인 알림을 꺼내 갑니다. */
         void pollEvents( vector<MetroidvaniaDeathRestEvent>& outEvents );
 
-        int32                     getFlaskCharges() const { return _flaskCharges; }
-        int32                     getFlaskMaxCharges() const { return _flaskMaxCharges; }
-        const MetroidvaniaCorpse& getCorpse() const { return _corpse; }
+        int32            getFlaskCharges() const { return _flaskCharges; }
+        int32            getFlaskMaxCharges() const { return _flaskMaxCharges; }
+        const DeathDrop& getCorpse() const { return _corpse; }
         /** @brief 되살아날 지점(마지막으로 쉰 곳)입니다. 쉰 적이 없으면 빈 이름입니다. */
         hashed_string getRespawnSite() const;
 
@@ -162,7 +147,7 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<MetroidvaniaDeathRestEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        MetroidvaniaCorpse _corpse{};
+        DeathDrop _corpse{};
         PROPERTY( RuntimeState )
         CheckpointState    _checkpoints{}; ///< 쉰 지점들(다시 쓸 수 있음)과 지금 되살아날 지점
         Wallet*            _pWallet;       ///< 빌려 온 지갑(늘 있다)

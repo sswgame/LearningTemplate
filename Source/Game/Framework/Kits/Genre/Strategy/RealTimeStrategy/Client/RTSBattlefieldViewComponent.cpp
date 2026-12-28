@@ -6,10 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
-#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
-#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -49,8 +46,6 @@ namespace sw
 
     RTSBattlefieldViewComponent::RTSBattlefieldViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RTSBattlefieldViewComponent::updateViews>() )
-        , _pUnitModelCatalog{}
-        , _shownUnitModels{}
         , _unitModels{}
         , _unitViewPool{}
         , _unitViews{}
@@ -75,7 +70,7 @@ namespace sw
     void RTSBattlefieldViewComponent::destroyViews( GameObjectManager& manager )
     {
         despawnViews( manager );
-        _unitModels.clear();
+        _unitModels.releaseModels();
     }
 
     void RTSBattlefieldViewComponent::despawnViews( GameObjectManager& manager )
@@ -91,12 +86,7 @@ namespace sw
 
     const shared_ptr<MaterialInstance>& RTSBattlefieldViewComponent::findUnitVisual( const RTSUnit& unit, bool bSelected ) const
     {
-        static const shared_ptr<MaterialInstance> kNoLook{};
-        const int32                               lookIndex = computeLookCategory( unit ) * 2 + ( bSelected ? 1 : 0 );
-        if ( lookIndex >= static_cast<int32>( _unitLooks.size() ) )
-            return kNoLook;
-        // 유닛 뷰가 워커에서 부른다. 컨테이너 인덱스 대신 포인터로 읽는다.
-        return _unitLooks.data()[lookIndex];
+        return _unitLooks.find( computeLookCategory( unit ) * 2 + ( bSelected ? 1 : 0 ) );
     }
 
     SRGBColor RTSBattlefieldViewComponent::computeUnitTint( const RTSUnit& unit, bool bSelected ) const
@@ -143,12 +133,10 @@ namespace sw
         }
         if ( _bModelsValid == SW_FALSE )
             return;
-        if ( _pUnitModelCatalog.get() != _shownUnitModels.get() )
-        {
-            despawnViews( manager );
-            _shownUnitModels = _pUnitModelCatalog.snapshot();
-        }
-        const RTSSimulation& world = director.getWorld();
+        _unitModels.follow( [this, &manager]
+        { despawnViews( manager ); } );
+        const RuleViewCatalog& models = *_unitModels.findViews();
+        const RTSSimulation&   world  = director.getWorld();
         if ( _bCliffsSpawned == SW_FALSE )
         {
             spawnCliffs( manager, world );
@@ -159,11 +147,11 @@ namespace sw
         const bool  bFog        = director.isLocalPlayerHuman();
         const int32 localPlayer = director.getLocalPlayer();
         _unitViews.beginCollect();
-        world.forEachUnit( [this, &world, bFog, localPlayer]( const RTSUnit& unit )
+        world.forEachUnit( [this, &world, &models, bFog, localPlayer]( const RTSUnit& unit )
         {
             const bool bHiddenByFog = bFog && unit._owner != localPlayer && unit._owner != RTSSimulation::kNoOwner && world.isVisibleTo( localPlayer, unit ) == false;
-            const bool bNotShown    = bHiddenByFog || unit.isContained();            // 탄 유닛은 판 위에 없다
-            if ( bNotShown || _shownUnitModels->find( unit._pDef->_id ) == nullptr ) // 모든 유닛에 모델 줄이 있음은 처음에 보았다 — 없는 것은 다시 읽힌 카탈로그의 새 유닛이다
+            const bool bNotShown    = bHiddenByFog || unit.isContained(); // 탄 유닛은 판 위에 없다
+            if ( bNotShown || models.find( unit._pDef->_id ) == nullptr ) // 모든 유닛에 모델 줄이 있음은 처음에 보았다 — 없는 것은 다시 읽힌 카탈로그의 새 유닛이다
                 return;
             _unitViews.show( static_cast<size_t>( unit._id.index() ), UnitView{ unit._id, unit._pDef } );
         } );
@@ -179,39 +167,28 @@ namespace sw
 
     bool RTSBattlefieldViewComponent::loadUnitModels( const RTSGameModeComponent& director )
     {
-        static constexpr const utf8* kOwner = "RTSBattlefieldViewComponent";
-        _pUnitModelCatalog                  = _unitModelPath.load();
-        if ( _pUnitModelCatalog == nullptr )
-        {
-            SW_LOG_ERROR_ID( "RTSBattlefieldView.UnitModelsMissing", "%#: the unit model table '%#' is not set or could not be read - nothing is drawn", kOwner, _unitModelPath.c_str() );
+        static constexpr const utf8* kOwner  = "RTSBattlefieldViewComponent";
+        const RuleViewCatalog* const pModels = _unitModels.open( _unitModelPath, kOwner );
+        if ( pModels == nullptr )
             return false;
-        }
         bool bValid = true;
         // 모델 표와 유닛 카탈로그는 서로 같은 id 를 가져야 한다. 모델이 없는 유닛은 조용히 그려지지 않으므로 처음에 막는다.
         for ( const RTSUnitDef& def : director.findCatalog()->getAll() ) // 열린 판은 카탈로그를 쥐고 있다
         {
             const bool bNeverShown = def._type == RTSUnitType::Research; // 연구는 판에 놓이지 않는다
-            if ( bNeverShown || _pUnitModelCatalog->find( def._id ) != nullptr )
+            if ( bNeverShown || pModels->find( def._id ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "RTSBattlefieldView.UnitNoRow", "%#: unit '%#' of the game mode's unit catalog has no row in %#", kOwner, def._id.c_str(), _unitModelPath.c_str() );
             bValid = false;
         }
-        for ( const RuleViewDef& model : _pUnitModelCatalog->getAll() )
+        for ( const RuleViewDef& model : pModels->getAll() )
         {
             if ( director.findCatalog()->find( model._id ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "RTSBattlefieldView.ModelRowNot", "%#: model row '%#' of %# is not in the game mode's unit catalog", kOwner, model._id.c_str(), _unitModelPath.c_str() );
             bValid = false;
         }
-        if ( bValid == false )
-            return false;
-        // 처음 짓는 건물 · 유닛의 모델을 게임 스레드가 플레이 중에 디스크에서 읽지 않게 워커로 미리 읽는다(느린 디스크의 히치).
-        _unitModels.clear();
-        for ( const string& path : _pUnitModelCatalog->makeAllMeshPaths() )
-        {
-            _unitModels.add( MeshCache::request( path, MeshCPUAccess::ReleaseAfterUpload ) );
-        }
-        return true;
+        return bValid;
     }
 
     void RTSBattlefieldViewComponent::spawnCliffs( GameObjectManager& manager, const RTSSimulation& world )
@@ -282,7 +259,7 @@ namespace sw
     GameObjectHandle RTSBattlefieldViewComponent::spawnUnit( GameObjectManager& manager, const RTSSimulation& world, RTSUnitID unitID )
     {
         const RTSUnit* const     pUnit  = world.findUnit( unitID );
-        const RuleViewDef* const pModel = pUnit != nullptr ? _shownUnitModels->find( pUnit->_pDef->_id ) : nullptr;
+        const RuleViewDef* const pModel = pUnit != nullptr ? _unitModels.findViews()->find( pUnit->_pDef->_id ) : nullptr;
         if ( pModel == nullptr )
             return GameObjectHandle{};
         if ( _unitViewPool.has_value() == false )
@@ -307,13 +284,7 @@ namespace sw
     void RTSBattlefieldViewComponent::prepareUnitLooks( Material* pMaterial )
     {
         const int32 categoryCount = static_cast<int32>( _playerColors.size() ) + RTSBattlefieldViewComponentInternal::kFixedLookCount;
-        _unitLooks.assign( static_cast<size_t>( categoryCount ) * 2, nullptr );
-        for ( int32 category = 0; category < categoryCount; ++category )
-        {
-            for ( int32 selected = 0; selected < 2; ++selected )
-            {
-                _unitLooks[static_cast<size_t>( category ) * 2 + static_cast<size_t>( selected )] = _tintCache.getOrCreateInstance( pMaterial, computeCategoryTint( category, selected == 1 ) );
-            }
-        }
+        _unitLooks.build( _tintCache, pMaterial, categoryCount * 2, [this]( int32 lookIndex )
+        { return computeCategoryTint( lookIndex / 2, lookIndex % 2 == 1 ); } );
     }
 } // namespace sw

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Vision/FogOfWar.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/FogOfWar.h"
 
 #include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"

@@ -128,14 +128,13 @@ namespace sw::editor
 
     bool KartItemTablePanel::drawEntries()
     {
-        constexpr float64 kPercent   = 100.0;
-        const uint32      entryCount = static_cast<uint32>( _model.getRankRows()[_selectedRank]._entries.size() );
-        _selectedEntry               = MathUtil::min( _selectedEntry, MathUtil::max( entryCount, 1u ) - 1 ); // 다른 구간 · 되돌리기로 줄이 줄었을 수 있다
+        const uint32 entryCount = static_cast<uint32>( _model.getRankRows()[_selectedRank]._entries.size() );
+        _selectedEntry          = MathUtil::min( _selectedEntry, MathUtil::max( entryCount, 1u ) - 1 ); // 다른 구간 · 되돌리기로 줄이 줄었을 수 있다
         string label;
         for ( uint32 entry = 0; entry < entryCount; ++entry )
         {
             const ScopedEditorID entryID( static_cast<int32>( entry ) );
-            ImGui::Text( "%5.1f %%", static_cast<float64>( _model.computeEntryChance( _selectedRank, entry ) ) * kPercent );
+            ImGui::Text( "%5.1f %%", static_cast<float64>( _model.computeEntryChance( _selectedRank, entry ) ) * constant::ratio::kPercent<float64> );
             ImGui::SameLine();
             label = _model.getEntryItem( _selectedRank, entry );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedEntry == entry } ) )

@@ -31,9 +31,8 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntInvestigation.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntMutagens.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntProgress.h"
+#include "Game/Framework/Kits/Genre/RPG/RPGBase/Component/GroundWalkGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -42,7 +41,6 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
-#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -88,7 +86,7 @@ namespace sw
      * @brief 흥정(올리기 · 받기) → 조사(걷기 · 단서) → 사냥(공격 · 회피 · 표식 · 오일 · 물약) → 승리 · 패배를 명령으로 진행합니다.
      */
     REFLECT( Category = "MonsterHuntRPG", DisplayName = "Monster Hunt Game Mode", Tooltip = "Runs one MonsterHuntRPG contract: haggling, clue investigation and the hunt from commands" )
-    class SW_KIT_API MonsterHuntGameModeComponent : public MatchGameModeComponent
+    class SW_KIT_API MonsterHuntGameModeComponent : public GroundWalkGameModeComponent
     {
     public:
         REFLECT_BODY();
@@ -101,8 +99,6 @@ namespace sw
         [[nodiscard]] bool submitRaise();
         /** @brief 지금 제안을 받고 조사로 넘어갑니다. 흥정 중이 아니면 false 입니다. */
         [[nodiscard]] bool submitAccept();
-        /** @brief 걷는 축을 넘깁니다. 다음 걸음이 쓰고 마지막 값으로 덮습니다. 걸을 수 없는 단계면 받지 않고 false 입니다. */
-        [[nodiscard]] bool submitMove( float2 move );
         /** @brief 감각 반경 안의 열린 단서 하나를 조사합니다. 마지막 단서를 찾으면 괴물이 나옵니다. 찾은 것이 없으면 false 입니다. */
         [[nodiscard]] bool submitInvestigate();
         /**
@@ -237,16 +233,12 @@ namespace sw
         /** @brief 괴물이 칼에 닿는 거리면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.MonsterInReach", Tooltip = "1 when the monster is within the attack reach" )
         int32            getMonsterInReach() const { return _phase == MonsterHuntPhase::Hunt && computeMonsterDistance() <= _attackReach ? 1 : 0; }
-        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getMonsterPosition() const { return AbsolutePosition::fromGround( _monsterPosition ); }
-        FUNCTION( Watch = "MonsterHunt.PlayerX", Tooltip = "Absolute ground-plane X (m) of the hunter" )
-        float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 감각 반경 안에서 지금 찾을 수 있는 단서입니다. */
         void collectNearbyClues( vector<const MonsterHuntClueDef*>& outClues ) const;
         /** @brief 지금 지식으로 약점이 하나라도 보이면 true 입니다. 도감이 바뀔 때만 다시 구한 값이라 HUD 가 프레임마다 불러도 목록을 만들지 않는다. */
         bool isWeaknessKnown() const { return _bWeaknessKnown == SW_TRUE; }
 
-        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 승리면 흥정한 보상을 돈으로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
@@ -255,6 +247,7 @@ namespace sw
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        bool               isWalkPhase() const override { return isAlive(); }
 
     private:
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
@@ -345,15 +338,8 @@ namespace sw
         hashed_string _attackStat{};
         PROPERTY( Category = "Gear", DisplayName = "Bag Slots", Min = 3 )
         int32 _bagSlotCount{ 8 };
-        PROPERTY( Category = "Field", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the hunter starts at" )
-        float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Monster Spawn", Tooltip = "Absolute ground-plane position (X, Z) the monster comes from" )
         float2 _spawnPosition{ 16.0f, 0.0f };
-        PROPERTY( Category = "Field", DisplayName = "Walk", Tooltip = "Speed, body radius (the monster's too) and the ground-plane box the hunter can walk in" )
-        GroundWalkSettings _walkSettings{
-            {-2.0f, -4.0f},
-            {20.0f,  4.0f}
-        };
         PROPERTY( Category = "Field", DisplayName = "Sense Radius", Tooltip = "Distance at which clues are sensed", Min = 0.1, Units = m )
         float32 _senseRadius{ 3.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Max HP", Min = 1 )
@@ -451,11 +437,7 @@ namespace sw
         PROPERTY( Transient )
         vector<MonsterHuntBestiaryEvent> _bestiaryEvents;
         PROPERTY( RuntimeState )
-        float2 _playerPosition{ 0.0f, 0.0f };
-        PROPERTY( RuntimeState )
         float2 _monsterPosition{ 0.0f, 0.0f };
-        PROPERTY( Transient )
-        float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         vector<hashed_string> _learnedSkills{}; ///< 랭크를 올린 스킬(차례대로)
         PROPERTY( RuntimeState )
@@ -484,9 +466,5 @@ namespace sw
         Countdown _monsterAttack{};
         PROPERTY( RuntimeState )
         AwakeningGauge _enrage{}; ///< 분노 게이지(받은 피해로 차고, 분노 중에는 차지 않는다)
-
-    private:
-        PROPERTY( Interface = ICameraFocusSource )
-        CameraFocusPort<MonsterHuntGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

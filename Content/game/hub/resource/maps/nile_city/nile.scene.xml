@@ -71,11 +71,11 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="false" />
-					<CityBuildCursorComponent _localID="14598015409775632575" _componentName="CityBuildCursorComponent"
-					                     _bActive="true"
-					                     _gameMode="4"
-					                     _height="0.1"
-					                     _thickness="0.12" />
+					<GroundBoxViewComponent _localID="14598015409775632575" _componentName="GroundBoxViewComponent"
+					                        _bActive="true"
+					                        _gameMode="4"
+					                        _height="0.1"
+					                        _thickness="0.12" />
 				</_components>
 			</GameObject>
 		</node>

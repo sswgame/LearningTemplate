@@ -16,12 +16,12 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/Component/PreparedMatchGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidProgress.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 #include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
@@ -47,7 +47,7 @@ namespace sw
      * @brief 준비 → 관문 → 결과(순위 · 최우수 선수)를 진행합니다.
      */
     REFLECT( Category = "BossRaid", DisplayName = "Boss Raid Game Mode", Tooltip = "Runs a four person raid: pick class, skill branches, engravings and gems, then stagger, counter and survive the boss gimmicks" )
-    class SW_KIT_API BossRaidGameModeComponent : public MatchGameModeComponent
+    class SW_KIT_API BossRaidGameModeComponent : public PreparedMatchGameModeComponent
     {
     public:
         REFLECT_BODY();
@@ -95,11 +95,6 @@ namespace sw
         void clearMemberPresses() { _command.clearPresses(); }
 
         // ---- 읽기 ----
-        bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
-        /** @brief 판이 열렸거나 준비 중이면 true 입니다. */
-        bool                     hasRun() const { return _bReady == SW_TRUE; }
-        bool                     isPreparing() const { return _bPreparing == SW_TRUE; }
-        bool                     isEncounterOpen() const { return hasRun() && _bPreparing == SW_FALSE; }
         const BossRaidEncounter& getEncounter() const { return _encounter; }
         const BossRaidCatalog*   findCatalog() const { return _pCatalog.get(); }
         int32                    getRow() const { return _row; }
@@ -116,8 +111,6 @@ namespace sw
         /** @brief 끝난 판의 순위 · 최우수 선수 글입니다. 끝나지 않았으면 빈 글입니다. */
         string findResultLine() const;
 
-        FUNCTION( Watch = "BossRaid.Preparing", Tooltip = "1 while the party is choosing its build" )
-        optional<int32> findPreparing() const;
         FUNCTION( Watch = "BossRaid.Stage", Tooltip = "BossRaidPhase name of the raid" )
         optional<BossRaidPhase> findStage() const;
         FUNCTION( Watch = "BossRaid.Row", Tooltip = "Selected row of the preparation screen" )
@@ -185,6 +178,8 @@ namespace sw
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        [[nodiscard]] bool startEncounter() override;
+        void               updateEncounter( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
 
     private:
@@ -195,11 +190,10 @@ namespace sw
         /** @brief 저장한 진행을 읽고 이번 주로 넘깁니다. 진행 파일 이름이 틀렸으면 false 입니다. */
         [[nodiscard]] bool openProgress();
         void               saveProgress() const;
-        void               startRaid();
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
         void settle( BossRaidPhase before, int32 counterCount, int32 staggerCount );
-        /** @brief `serializeGameState` 의 몸통입니다. 쓰기는 `io.isOk()`, 읽기는 읽은 판을 받아들였을 때만 true 입니다(데이터와 맞지 않으면 버리고 그대로 둔다). */
-        bool serializeRaid( StateIO& io );
+        /** @brief `serializeGameState` 의 몸통입니다. 쓰기는 `io.isOk()`, 읽기는 읽은 판을 받아들였을 때만 true 입니다(데이터와 맞지 않으면 버리고 그대로 둔다). @p bPreparing 이면 읽은 판에 싸움이 없습니다. */
+        bool serializeRaid( StateIO& io, bool bPreparing );
 
     private:
         PROPERTY( Required, Category = "Run", DisplayName = "Skill Trees", Tooltip = "Skill tree catalog whose trees hold the tripod nodes" )
@@ -238,15 +232,11 @@ namespace sw
         PROPERTY( Transient )
         int32 _localMember; ///< `getLocalMember`
         PROPERTY( Transient )
-        uint8 _bReady : 1;
-        PROPERTY( CustomState )
-        uint8 _bPreparing : 1;
-        PROPERTY( Transient )
         uint8 _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
         PROPERTY( Transient )
         uint8 _bSpectator : 1; ///< 호스트가 자리를 주지 않아 구경만 한다 — 보상을 받지 않는다
         PROPERTY( Transient )
         uint8                  _bInputServed : 1; ///< 클라이언트: 마지막 표본에서 호스트가 내 입력으로 내 공격대원을 몰았다. 아니면 동료 판단이 몬다
-        [[maybe_unused]] uint8 _reserved     : 3;
+        [[maybe_unused]] uint8 _reserved     : 5;
     };
 } // namespace sw

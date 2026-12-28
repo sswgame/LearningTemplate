@@ -2,8 +2,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
-#include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 
 #include "Framework/TestCaseRegistration.h"
 

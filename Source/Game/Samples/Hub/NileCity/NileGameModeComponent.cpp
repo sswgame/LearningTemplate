@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -110,7 +111,6 @@ namespace sw
         struct NileGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "NILE" };
-            static constexpr float32         kPercent = 100.0f; ///< 비율 → 백분율(로그)
         };
     } // namespace
 
@@ -264,7 +264,7 @@ namespace sw
                     ++_monthCount;
                     SW_LOG_INFO_ID( "NileGameMode.MonthPopMoneyNet", "[Nile] month %# pop %# money %# (net %#, workers %#/%#, houses up %#, avg level %#, culture %#%%)", _monthCount, getCity().getPopulation(),
                                     _wallet.getBalance( getCity().getCurrency() ), event._value, getCity().getEmployed(), getCity().getWorkforce(), _evolvedCount, getCity().computeAverageHouseLevel(),
-                                    static_cast<int32>( getCity().computeCultureCoverage() * NileGameModeComponentInternal::kPercent ) );
+                                    static_cast<int32>( getCity().computeCultureCoverage() * constant::ratio::kPercent<float32> ) );
                     _evolvedCount = 0;
                     break;
                 }

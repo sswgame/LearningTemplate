@@ -58,12 +58,13 @@ namespace sw
         io.reflected( *this );
     }
 
-    bool CityBuildInputComponent::tryGetCursor( int2& outTile, int32& outSize ) const
+    bool CityBuildInputComponent::tryGetGroundBox( float2& outCenter, float2& outSize ) const
     {
         if ( _bCursorValid == SW_FALSE )
             return false;
-        outTile = _cursorTile;
-        outSize = _cursorSize;
+        const float32 extent = static_cast<float32>( _cursorSize );
+        outCenter            = float2{ static_cast<float32>( _cursorTile._x ) + extent * 0.5f, static_cast<float32>( _cursorTile._y ) + extent * 0.5f };
+        outSize              = float2{ extent, extent };
         return true;
     }
 

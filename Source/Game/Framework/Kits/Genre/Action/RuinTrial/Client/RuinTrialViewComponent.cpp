@@ -169,7 +169,7 @@ namespace sw
 
     void RuinTrialViewComponent::updateView( GameObjectManager& manager, RuinTrialGameModeComponent& director )
     {
-        if ( director.hasRun() == false )
+        if ( director.isStarted() == false )
             return;
         dispatchInput( manager, director );
         drawFrame( manager, &RuinTrialViewComponent::showTrial, manager, director );
@@ -199,7 +199,7 @@ namespace sw
             if ( input.wasActionTriggered( _gearAction ) )
                 director.cycleGear();
             if ( input.wasActionTriggered( _startAction ) )
-                director.startTrial();
+                director.depart();
             return;
         }
         RuinTrialCommand command;
@@ -224,7 +224,7 @@ namespace sw
 
     void RuinTrialViewComponent::showTrial( GameObjectManager& manager, const RuinTrialGameModeComponent& director )
     {
-        if ( director.isPlaying() == false )
+        if ( director.isEncounterOpen() == false )
             return;
         const RuinTrialEncounter& encounter = director.getEncounter();
         const auto                place     = []( const float2& point, float32 height )

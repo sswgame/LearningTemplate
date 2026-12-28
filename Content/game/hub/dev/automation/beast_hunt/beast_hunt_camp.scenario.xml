@@ -6,7 +6,7 @@
 <Scenario name="game.beast_hunt.beast_hunt_camp" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="beasthunt"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutFrames="120"/>
 	<Action name="BeastHunt.Meal"/>
 	<WaitUntil watch="BeastHunt.Meal" equals="1" timeoutFrames="30"/>
 	<Action name="BeastHunt.Meal"/>
@@ -16,7 +16,7 @@
 	<Expect watch="BeastHunt.MealReady" equals="0"/>
 	<Action name="BeastHunt.Start"/>
 	<AdvanceSimulation frames="10"/> <!-- 거절되는지 볼 시간(시간이 내용) -->
-	<Expect watch="BeastHunt.Preparing" equals="1"/>
+	<Expect watch="PreparedMatch.Preparing" equals="1"/>
 	<ExpectLog id="BeastHunt.MealNotCooked" count="1"/>
 	<Action name="BeastHunt.Carve"/>
 	<WaitUntil watch="BeastHunt.MealReady" equals="1" timeoutFrames="30"/>
@@ -37,7 +37,7 @@
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter beasthunt"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutWall="60"/>
 	<Expect watch="BeastHunt.Hunts" atLeast="1"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
 	<!-- 시간제 식사는 사냥에서 다 쓰지 않은 시간이 남아 다시 요리하지 않아도 된다 -->

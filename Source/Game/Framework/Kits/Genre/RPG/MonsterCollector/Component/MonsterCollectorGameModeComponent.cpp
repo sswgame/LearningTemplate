@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/AABB2D.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
@@ -26,15 +25,8 @@ namespace sw
     } // namespace
 
     MonsterCollectorGameModeComponent::MonsterCollectorGameModeComponent( GameObject& owner )
-        : MatchGameModeComponent{ owner }
-        , _pCatalog{}
-        , _pChart{}
-        , _run{}
-        , _battleEvents{}
-        , _commandMove{ 0.0f, 0.0f }
+        : StepEncounterGameModeComponent{ owner }, _pCatalog{}, _pChart{}, _run{}, _battleEvents{}
     {
-        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
-        setSeed( kKitDefaultSeed );
     }
 
     MonsterCollectorGameModeComponent::~MonsterCollectorGameModeComponent() = default;
@@ -110,20 +102,10 @@ namespace sw
         if ( storage.has_value() == false )
             return false;
         _run.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, getSeed() } );
-        _encounterCounter.reset();
         _encounterCounter.markEncounter(); // 유예를 걸어 첫 걸음에 조우하지 않는다
-        _playerPosition      = _startPosition;
-        _commandMove         = float2{ 0.0f, 0.0f };
+        placeWalker( getStartPosition() );
         _remainingBallCount  = _ballCount;
         _remainingStoneCount = _stoneCount;
-        _trainerWinCount     = 0;
-        _twinWinCount        = 0;
-        _givenItemCount      = 0;
-        _tradeCount          = 0;
-        _eggCount            = 0;
-        _pendingMoves.clear();
-        _pendingEvolution.cancel();
-        _evolutionMember = 0;
         spawnFieldMonster();
         return true;
     }
@@ -173,29 +155,6 @@ namespace sw
         return static_cast<int32>( getStorage().getParty().front()._exp ); // 열린 판의 파티는 비지 않는다
     }
 
-    bool MonsterCollectorGameModeComponent::isNear( const float2& target ) const
-    {
-        return float2::getDistanceSquared( _playerPosition, target ) <= _useRadius * _useRadius;
-    }
-
-    bool MonsterCollectorGameModeComponent::isNearRest() const
-    {
-        return isNear( _restPosition );
-    }
-
-    bool MonsterCollectorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return tryMakeCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
-    }
-
-    bool MonsterCollectorGameModeComponent::submitMove( float2 move )
-    {
-        if ( isMatchInProgress() == false || _phase != MonsterCollectorPhase::Explore )
-            return false;
-        _commandMove = move;
-        return true;
-    }
-
     bool MonsterCollectorGameModeComponent::submitAttack( int32 moveSlot, int32 targetSlot )
     {
         return playRound( MonsterAction::makeMove( moveSlot, targetSlot ) );
@@ -236,7 +195,7 @@ namespace sw
         _encounterCounter.markEncounter();
         if ( _fieldMonster._speciesID.empty() )
             spawnFieldMonster();
-        getSoundQueue().queueEvent( _restSound );
+        queueRestSound();
         SW_LOG_INFO_ID( "MonsterCollector.Rested", "[MonsterCollector] the party rested, %# balls", _remainingBallCount );
         return true;
     }
@@ -321,7 +280,7 @@ namespace sw
             foes.push_back( MonsterInstance::createMonster( *_pCatalog, foe.key(), _trainerLevel, _random ) );
         }
         startBattle( foes, false, slotCount );
-        SW_LOG_INFO_ID( "MonsterCollector.TrainerBattleStarted", "[MonsterCollector] battle %# - the trainer sends %# monsters of level %#, %# at a time", _battleCount, foes.size(), _trainerLevel, slotCount );
+        SW_LOG_INFO_ID( "MonsterCollector.TrainerBattleStarted", "[MonsterCollector] battle %# - the trainer sends %# monsters of level %#, %# at a time", getBattleCount(), foes.size(), _trainerLevel, slotCount );
         settleBattle();
     }
 
@@ -543,7 +502,7 @@ namespace sw
         if ( _throwRange <= 0.0f )
             return;
         DeterministicRandom32 random;
-        random.setSeed( DeterministicRandom32::deriveSeed( getSeed(), MonsterCollectorGameModeComponentInternal::kFieldMonsterStream + static_cast<uint32>( _battleCount ) ) );
+        random.setSeed( DeterministicRandom32::deriveSeed( getSeed(), MonsterCollectorGameModeComponentInternal::kFieldMonsterStream + static_cast<uint32>( getBattleCount() ) ) );
         hashed_string speciesID;
         int32         level = 0;
         if ( _pCatalog->rollEncounter( _area, _timeOfDay, random, speciesID, level ) )
@@ -556,10 +515,10 @@ namespace sw
         const bool bCanThrow  = canWalk() && bHasTarget;
         if ( bCanThrow == false || requireRun()._storage.hasUsableMonster() == false )
             return false;
-        if ( float2::getDistanceSquared( _playerPosition, _fieldMonsterPosition ) > _throwRange * _throwRange )
+        if ( float2::getDistanceSquared( getGroundPosition(), _fieldMonsterPosition ) > _throwRange * _throwRange )
             return false;
         --_remainingBallCount;
-        const bool                     bBackHit   = ( _playerPosition - _fieldMonsterPosition ).dot( _fieldMonsterFacing ) < 0.0f;
+        const bool                     bBackHit   = ( getGroundPosition() - _fieldMonsterPosition ).dot( _fieldMonsterFacing ) < 0.0f;
         const float32                  multiplier = bBackHit ? _ballMultiplier * _backHitMultiplier : _ballMultiplier;
         const MonsterInstance          target     = _fieldMonster;
         const MonsterSpeciesDef* const pSpecies   = _pCatalog->findSpecies( target._speciesID );
@@ -602,7 +561,7 @@ namespace sw
             return;
         }
         const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
-        const int32             stepCount = _walkSettings.walkSteps( findManager(), _playerPosition, _commandMove, deltaTime, _stepLength, _stride );
+        const int32             stepCount = walkSteps( deltaTime );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             const int32 hatchCount = requireRun()._storage.stepEggs();
@@ -629,24 +588,21 @@ namespace sw
         vector<MonsterInstance> foes;
         foes.push_back( MonsterInstance::createMonster( *_pCatalog, speciesID, level, _random ) );
         startBattle( foes, true, 1 );
-        SW_LOG_INFO_ID( "MonsterCollector.BattleStarted", "[MonsterCollector] battle %# - a wild '%#' of level %#", _battleCount, speciesID.c_str(), level );
+        SW_LOG_INFO_ID( "MonsterCollector.BattleStarted", "[MonsterCollector] battle %# - a wild '%#' of level %#", getBattleCount(), speciesID.c_str(), level );
         settleBattle(); // 모두 쓰러진 파티로 열린 전투는 바로 끝난다
     }
 
     void MonsterCollectorGameModeComponent::startBattle( const vector<MonsterInstance>& foes, bool bWild, int32 slotCount )
     {
-        _commandMove = float2{ 0.0f, 0.0f };
-        _stride.reset();
-        ++_battleCount;
         MonsterCollectorGameState& run = requireRun();
-        run._battle                    = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( getSeed(), static_cast<uint32>( _battleCount ) ) };
+        run._battle                    = MonsterBattle{ *_pCatalog, *_pChart, takeBattleSeed() };
         run._battle.start( run._storage.getParty(), foes, bWild, slotCount );
         for ( const MonsterInstance& foe : foes )
         {
             run._storage.markSeen( foe._speciesID );
         }
         _phase = MonsterCollectorPhase::Battle;
-        getSoundQueue().queueEvent( _encounterSound );
+        queueEncounterSound();
     }
 
     int32 MonsterCollectorGameModeComponent::getCommandPosition() const
@@ -806,7 +762,7 @@ namespace sw
         }
         finishMatch( result );
         if ( result == MatchResult::Win )
-            SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, _battleCount );
+            SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, getBattleCount() );
         else
             SW_LOG_INFO_ID( "MonsterCollector.Defeat", "[MonsterCollector] the party fell" );
     }
@@ -867,7 +823,7 @@ namespace sw
         const bool                       bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( kPlayerTeam ).empty() == false &&
                                                        run._battle.getParty( kEnemyTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
-        const bool bInField        = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
+        const bool bInField        = isInWalkBox();
         const bool bPendingUnknown = ContainerUtil::containsIf( _pendingMoves, [&]( const MonsterPendingMove& pending )
         { return pending._member >= static_cast<int32>( run._storage.getParty().size() ) || _pCatalog->findMove( pending._moveID ) == nullptr; } );
         const bool bEvolutionKnown = _pendingEvolution.isActive() == false || _evolutionMember < static_cast<int32>( run._storage.getParty().size() );

@@ -13,9 +13,9 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/Component/PreparedMatchGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -28,7 +28,7 @@ namespace sw
      * @brief 준비(장비) → 시련 → 결과를 진행합니다.
      */
     REFLECT( Category = "RuinTrial", DisplayName = "Ruin Trial Game Mode", Tooltip = "3D soulslike trial: pick gear by weight, fight foes and a giant with stances, arts, mount, climb, standoff and soul recovery" )
-    class SW_KIT_API RuinTrialGameModeComponent : public MatchGameModeComponent
+    class SW_KIT_API RuinTrialGameModeComponent : public PreparedMatchGameModeComponent
     {
     public:
         REFLECT_BODY();
@@ -39,23 +39,16 @@ namespace sw
         // ---- 명령(게임 스레드) ----
         /** @brief 준비 중에 장비를 다음 것으로 넘깁니다. */
         void cycleGear();
-        void startTrial();
         /** @brief 이번 걸음의 명령입니다. 누름은 다음 갱신 한 번에만 씁니다. */
         void setCommand( const RuinTrialCommand& command ) { _command = command; }
         void toggleMonochrome() { _bMonochrome = _bMonochrome == SW_TRUE ? SW_FALSE : SW_TRUE; }
 
         // ---- 읽기 ----
-        bool                      hasRun() const { return _bReady == SW_TRUE; }
-        bool                      isPreparing() const { return _bPreparing == SW_TRUE; }
-        bool                      isPlaying() const { return hasRun() && _bPreparing == SW_FALSE; }
         bool                      isMonochrome() const { return _bMonochrome == SW_TRUE; }
-        bool                      isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         const RuinTrialEncounter& getEncounter() const { return _encounter; }
         const RuinTrialCatalog*   findCatalog() const { return _pCatalog.get(); }
         int32                     getGear() const { return _gear; }
 
-        FUNCTION( Watch = "RuinTrial.Preparing", Tooltip = "1 while the gear is being chosen" )
-        optional<int32> findPreparing() const;
         FUNCTION( Watch = "RuinTrial.Phase", Tooltip = "RuinTrialPhase name" )
         optional<RuinTrialPhase> findStage() const;
         FUNCTION( Watch = "RuinTrial.Cue", Tooltip = "RuinTrialCue name of the standoff" )
@@ -141,7 +134,8 @@ namespace sw
 
     protected:
         [[nodiscard]] bool startGame() override;
-        void               updateMatch( GameSeconds frameTime ) override;
+        [[nodiscard]] bool startEncounter() override;
+        void               updateEncounter( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
 
     private:
@@ -157,14 +151,10 @@ namespace sw
         RuinTrialEncounter _encounter;
         PROPERTY( Transient )
         RuinTrialCommand _command;
-        PROPERTY( CustomState )
+        PROPERTY( RuntimeState, Min = 0 )
         int32 _gear{ 0 };
         PROPERTY( Transient )
-        uint8 _bReady : 1;
-        PROPERTY( CustomState )
-        uint8 _bPreparing : 1;
-        PROPERTY( Transient )
         uint8                  _bMonochrome : 1;
-        [[maybe_unused]] uint8 _reserved    : 5;
+        [[maybe_unused]] uint8 _reserved    : 7;
     };
 } // namespace sw

@@ -30,10 +30,10 @@
 	<DevCommand line="game.save monstercollector/slice"/>
 	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 	<ActionAxis name="Move" x="-1" holdTime="0.25"/>
-	<WaitUntil watch="MonsterCollector.PlayerX" near="3" tolerance="0.2" timeoutFrames="60"/>
+	<WaitUntil watch="GroundWalk.PlayerX" near="3" tolerance="0.2" timeoutFrames="60"/>
 	<DevCommand line="game.load monstercollector/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
-	<WaitUntil watch="MonsterCollector.PlayerX" near="4" tolerance="0.1" timeoutFrames="30"/>
+	<WaitUntil watch="GroundWalk.PlayerX" near="4" tolerance="0.1" timeoutFrames="30"/>
 	<Expect watch="MonsterCollector.PartySize" equals="2"/>
 	<Expect watch="MonsterCollector.BallCount" equals="2"/>
 	<!-- 둘째 조우(되돌아 걸어 x 0) — 기술로 이긴다. 시작 자리는 쉼터다 -->
@@ -46,7 +46,7 @@
 	<WaitUntil watch="MonsterCollector.Phase" is="Explore" timeoutFrames="30"/>
 	<Expect watch="MonsterCollector.LeadPP" equals="29"/> <!-- 이긴 뒤 파티가 전투 사본의 PP 를 돌려받는다 -->
 	<Expect watch="MonsterCollector.LeaderXP" equals="1024"/>
-	<Expect watch="MonsterCollector.BattleCount" equals="2"/>
+	<Expect watch="StepEncounter.BattleCount" equals="2"/>
 	<Action name="MonsterCollector.Rest"/>
 	<WaitUntil watch="MonsterCollector.BallCount" equals="3" timeoutFrames="30"/>
 	<ExpectLog id="MonsterCollector.Rested" count="1"/>

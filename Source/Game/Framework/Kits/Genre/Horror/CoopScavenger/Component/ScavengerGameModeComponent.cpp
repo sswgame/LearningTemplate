@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -28,7 +29,6 @@ namespace sw
             static constexpr int32           kPlayer = 0; ///< 늘 사람이 잡는 승무원(카메라 · 감시 값의 주인)
             /** @brief 축 방향과 이웃 방향이 이만큼은 맞아야 그 이웃으로 본다(내적). */
             static constexpr float32 kNeighborAlignment = 0.5f;
-            static constexpr float32 kPercent           = 100.0f;
         };
     } // namespace
 
@@ -785,7 +785,7 @@ namespace sw
     {
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         const float32                   value  = pState != nullptr ? pState->getWeather().computeValue( valueName ) : 0.0f;
-        return MathUtil::roundToInt<int32>( ScavengerExpedition::toWeatherScale( value ) * ScavengerGameModeComponentInternal::kPercent );
+        return MathUtil::roundToInt<int32>( ScavengerExpedition::toWeatherScale( value ) * constant::ratio::kPercent<float32> );
     }
 
     void ScavengerGameModeComponent::serializeGameState( StateIO& io )

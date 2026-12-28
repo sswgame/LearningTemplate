@@ -59,7 +59,6 @@ namespace sw
         {
             static constexpr StateFormatDesc kStateFormat{ "CMDM" };
             static constexpr uint32          kOddsDigits         = 1; ///< 상자 확률을 보이는 소수 자리
-            static constexpr float32         kPercent            = 100.0f;
             static constexpr const utf8*     kPaperBagName       = "PaperBag";
             static constexpr const utf8*     kCargoName          = "CargoCrate"; ///< 동료가 지는 배달 화물
             static constexpr float32         kCrateAboveCarrier  = 0.4f;         ///< 화물 상자가 운반자 위에 얹힌 높이
@@ -453,7 +452,7 @@ namespace sw
 
     void CommerceDemoComponent::applyGuildDiscount()
     {
-        const float32 buy = 1.0f - static_cast<float32>( _guild->getDiscountPercent() ) / CommerceDemoComponentInternal::kPercent;
+        const float32 buy = 1.0f - static_cast<float32>( _guild->getDiscountPercent() ) / constant::ratio::kPercent<float32>;
         if ( _shop->setPriceModifier( _shopID, buy, 1.0f ) == false )
             _lastResult = hashed_string( "DiscountRefused" ); // 되파는 값보다 싸지는 할인은 가게가 거절한다
     }
@@ -485,7 +484,7 @@ namespace sw
 
     int32 CommerceDemoComponent::getCargoPercent() const
     {
-        return _contract.isActive() ? MathUtil::roundToInt<int32>( _contract.getCondition() * CommerceDemoComponentInternal::kPercent ) : 0;
+        return _contract.isActive() ? MathUtil::roundToInt<int32>( _contract.getCondition() * constant::ratio::kPercent<float32> ) : 0;
     }
 
     bool CommerceDemoComponent::submitCommand( const BitWriter& command )
@@ -706,7 +705,7 @@ namespace sw
     {
         if ( isApplying() == false )
             return submit( SW_CURRENT_FUNCTION_NAME, percent );
-        _contract.damage( static_cast<float32>( percent ) / CommerceDemoComponentInternal::kPercent );
+        _contract.damage( static_cast<float32>( percent ) / constant::ratio::kPercent<float32> );
         _lastResult = hashed_string( "Ok" );
         return true;
     }
@@ -853,7 +852,7 @@ namespace sw
 
     float32 CommerceDemoComponent::getBoxOdds( const hashed_string& itemID ) const
     {
-        return _pBoxLoot != nullptr ? _pBoxLoot->computeDropChance( _boxTable, itemID ) * CommerceDemoComponentInternal::kPercent : 0.0f;
+        return _pBoxLoot != nullptr ? _pBoxLoot->computeDropChance( _boxTable, itemID ) * constant::ratio::kPercent<float32> : 0.0f;
     }
 
     void CommerceDemoComponent::runOpenBox( Inventory& bag )
@@ -916,7 +915,7 @@ namespace sw
 
     int32 CommerceDemoComponent::getCargoProgress() const
     {
-        return static_cast<int32>( _contract.getProgress() * CommerceDemoComponentInternal::kPercent );
+        return static_cast<int32>( _contract.getProgress() * constant::ratio::kPercent<float32> );
     }
 
     void CommerceDemoComponent::placeCargo()

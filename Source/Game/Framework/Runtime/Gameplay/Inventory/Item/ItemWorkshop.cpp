@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/ScopedRollback.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -17,7 +18,6 @@ namespace sw
     {
         struct ItemWorkshopInternal
         {
-            static constexpr float32 kPercent = 100.0f;
 
             /** @brief 대상이 없을 때의 까닭입니다. */
             static InventoryCommandResult explainMissingTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
@@ -261,7 +261,7 @@ namespace sw
         const EnhanceLevelDef* const pLevel = findNextEnhanceLevel( bag, equipment, equipSlot, bagSlot );
         if ( pLevel == nullptr )
             return nullopt;
-        return pLevel->computeChance( findTarget( bag, equipment, equipSlot, bagSlot )->_enhanceFailCount ) * ItemWorkshopInternal::kPercent;
+        return pLevel->computeChance( findTarget( bag, equipment, equipSlot, bagSlot )->_enhanceFailCount ) * constant::ratio::kPercent<float32>;
     }
 
     InventoryCommandResult ItemWorkshop::evaluateEnhance( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )

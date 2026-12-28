@@ -6,7 +6,7 @@
 <Scenario name="game.beast_hunt.beast_hunt_maul" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="beasthunt"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutFrames="120"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
 	<DevCommand line="gamemode.holdbots Director 1"/>
@@ -28,7 +28,7 @@
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter beasthunt"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
 	<AdvanceSimulation frames="1"/>
 	<!-- 망치 -->
@@ -63,7 +63,7 @@
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter beasthunt"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
 	<AdvanceSimulation frames="1"/>
 	<!-- 쇠뇌의 서리 탄 -->

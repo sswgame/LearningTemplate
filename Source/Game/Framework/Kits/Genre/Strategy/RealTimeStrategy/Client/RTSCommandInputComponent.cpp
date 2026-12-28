@@ -36,7 +36,7 @@ namespace sw
         struct RTSCommandInputComponentInternal
         {
             static constexpr int32   kGeyserSearchRadius = 8;     ///< 정제소를 놓을 간헐천을 커서 둘레에서 찾는 반경(칸)
-            static constexpr float32 kDragBoxThickness   = 0.05f; ///< 끌기 상자의 두께 · 가장 얇은 폭(m)
+            static constexpr float32 kDragBoxMinWidth    = 0.05f; ///< 끌기 상자의 가장 얇은 폭(m)
 
             /** @brief `submitCommand` 결과(0 보다 크면 받은 유닛 수, 음수면 서버로 보냄, 0 이면 거절)를 로그 글로 바꿉니다. */
             static const utf8* describeSubmit( int32 count ) { return count > 0 ? "ok" : count < 0 ? "sent"
@@ -160,13 +160,13 @@ namespace sw
         _bAttackMovePending = SW_FALSE;
     }
 
-    bool RTSCommandInputComponent::tryGetDragBox( float3& outCenter, float3& outScale ) const
+    bool RTSCommandInputComponent::tryGetGroundBox( float2& outCenter, float2& outSize ) const
     {
         if ( _bDragging == SW_FALSE || _bDragPointValid == SW_FALSE )
             return false;
-        constexpr float32 thickness = RTSCommandInputComponentInternal::kDragBoxThickness;
-        outCenter                   = float3{ ( _dragStart._x + _dragPoint._x ) * 0.5f, thickness, ( _dragStart._z + _dragPoint._z ) * 0.5f };
-        outScale                    = float3{ MathUtil::abs( _dragPoint._x - _dragStart._x ) + thickness, thickness, MathUtil::abs( _dragPoint._z - _dragStart._z ) + thickness };
+        constexpr float32 minWidth = RTSCommandInputComponentInternal::kDragBoxMinWidth;
+        outCenter                  = float2{ ( _dragStart._x + _dragPoint._x ) * 0.5f, ( _dragStart._z + _dragPoint._z ) * 0.5f };
+        outSize                    = float2{ MathUtil::abs( _dragPoint._x - _dragStart._x ) + minWidth, MathUtil::abs( _dragPoint._z - _dragStart._z ) + minWidth };
         return true;
     }
 

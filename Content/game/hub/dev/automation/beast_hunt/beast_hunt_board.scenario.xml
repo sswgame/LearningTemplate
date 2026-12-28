@@ -5,7 +5,7 @@
 <Scenario name="game.beast_hunt.beast_hunt_board" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="beasthunt"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutFrames="120"/>
 	<Action name="BeastHunt.Potion"/>
 	<WaitUntil watch="BeastHunt.Board" equals="1" timeoutFrames="30"/>
 	<ActionAxis name="Move" x="1" holdTime="0.1"/>

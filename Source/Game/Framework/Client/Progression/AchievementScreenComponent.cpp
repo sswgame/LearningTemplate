@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Client/Progression/AchievementScreenComponent.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -92,7 +93,7 @@ namespace sw
             vector<string> parts;
             parts.push_back( SW_LOCALIZED_MESSAGE( "Achievement", "Row" )
                                  .addKey( "name", achievement._name.c_str() )
-                                 .addInteger( "percent", MathUtil::roundToInt<int32>( tracker.computeProgress( achievement ) * kPercentScale ) )
+                                 .addInteger( "percent", MathUtil::roundToInt<int32>( tracker.computeProgress( achievement ) * constant::ratio::kPercent<float64> ) )
                                  .addKey( "description", achievement._description.c_str() )
                                  .str() );
             if ( achievement._previousID.empty() == false && tracker.isUnlocked( achievement._previousID ) == false )

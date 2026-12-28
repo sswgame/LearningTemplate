@@ -721,7 +721,7 @@ namespace sw
         AIPatternBrain&           brain  = *enemy._brain;
         const HealthStateMachine& health = enemy._duelist.getHealthStateMachine();
         const float2              offset = _motor.getPosition() - enemy._position;
-        (void)brain.enterPhase( health.getHealth() / health.getSettings()._maxHealth );
+        (void)brain.enterPhase( health.getHealthRatio() );
         brain.setFacing( offset._x >= 0.0f ? 1 : -1 );
         const AIPatternAction action = brain.advanceFrame( offset.getLength() );
         if ( action._moveX != 0.0f )
@@ -1302,7 +1302,7 @@ namespace sw
                 io.value( *enemy._brain );
             io.reflected( enemy._strike );
             const StrikeRules& strikeRules = _pCatalog->findEnemy( enemy._enemyID )->_strike;
-            io.validate( enemy._strike.getPartCount() == strikeRules._parts.size() ); // 부위 수는 카탈로그가 정한다
+            io.validate( enemy._strike.getParts().size() == strikeRules._parts.size() ); // 부위 수는 카탈로그가 정한다
             if ( io.isOk() == false )
                 return;
         }

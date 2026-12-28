@@ -66,20 +66,6 @@ namespace sw
     {
     }
 
-    void JRPGCatalog::clear()
-    {
-        _classCatalog.clear();
-        _spellCatalog.clear();
-        _comboCatalog.clear();
-        _manualCatalog.clear();
-        _enemyCatalog.clear();
-        _areaCatalog.clear();
-        _curve = ExperienceCurve{};
-        _passiveCatalog.clear();
-        _passiveRules = PassiveRules{};
-        _currency     = hashed_string{};
-    }
-
     XMLElementReadResult JRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         auto [rootDef, bRootRead] = root.readProperties<JRPGCatalogRootDef>( context );

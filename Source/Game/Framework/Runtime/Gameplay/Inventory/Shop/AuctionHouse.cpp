@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/AuctionHouse.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -16,7 +17,6 @@ namespace sw
     {
         struct AuctionHouseInternal
         {
-            static constexpr int64  kPercent         = 100;
             static constexpr uint32 kListingMinBytes = Inventory::kSlotStateMinBytes + 48; ///< 조각 + 이름 둘(8) + 값 넷(32) + 번호 · 날(8)
             static constexpr uint32 kMailMinBytes    = Inventory::kSlotStateMinBytes + 12; ///< 조각 + 이름(4) + 돈(8)
             static constexpr uint32 kSaleMinBytes    = 12;                                 ///< 이름(4) + 단가(8)
@@ -51,7 +51,7 @@ namespace sw
         }
         if ( listed >= _rules._maxListingsPerSeller )
             return AuctionResult::Full;
-        const int64 deposit = startPrice * _rules._depositPercent / AuctionHouseInternal::kPercent;
+        const int64 deposit = startPrice * _rules._depositPercent / constant::ratio::kPercent<int64>;
         if ( deposit > 0 && wallet.trySpend( _rules._currency, deposit ) == false )
             return AuctionResult::NotEnoughMoney;
 
@@ -73,7 +73,7 @@ namespace sw
     {
         if ( listing._bidder.empty() )
             return listing._startPrice;
-        const int64 raise = listing._bid * _rules._minRaisePercent / AuctionHouseInternal::kPercent;
+        const int64 raise = listing._bid * _rules._minRaisePercent / constant::ratio::kPercent<int64>;
         return listing._bid + MathUtil::max( int64{ 1 }, raise );
     }
 
@@ -122,7 +122,7 @@ namespace sw
 
     void AuctionHouse::settle( const AuctionListing& listing )
     {
-        const int64 commission = listing._bid * _rules._commissionPercent / AuctionHouseInternal::kPercent;
+        const int64 commission = listing._bid * _rules._commissionPercent / constant::ratio::kPercent<int64>;
         addItemMail( listing._bidder, listing._piece );
         addMoneyMail( listing._seller, MathUtil::addSaturated( listing._bid - commission, listing._deposit ) );
         if ( _rules._historyLimit <= 0 )

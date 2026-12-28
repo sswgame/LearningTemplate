@@ -82,7 +82,6 @@ namespace sw
 
         // ---- 읽기 ----
         bool                       isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
-        bool                       hasVoyage() const { return _bReady == SW_TRUE; }
         const SeaVoyageSimulation& getSimulation() const { return _simulation; }
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
         optional<SeaShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
@@ -199,8 +198,6 @@ namespace sw
         float32 _trimDelta{ 0.0f }; ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
         PROPERTY( RuntimeState )
         float32 _sailTrim{ 0.5f };
-        PROPERTY( Transient )
-        uint8 _bReady : 1;
         PROPERTY( Transient )
         uint8 _bAnchorToggled : 1;
         PROPERTY( RuntimeState )

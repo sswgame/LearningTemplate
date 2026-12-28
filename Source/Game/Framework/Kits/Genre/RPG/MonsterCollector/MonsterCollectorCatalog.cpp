@@ -114,19 +114,6 @@ namespace sw
         }
     }
 
-    void MonsterCollectorCatalog::clear()
-    {
-        _speciesCatalog.clear();
-        _moveCatalog.clear();
-        _natureCatalog.clear();
-        _weatherCatalog.clear();
-        _encounterCatalog.clear();
-        _traitCatalog.clear();
-        _statusImmunities.clear();
-        _battleRules     = MonsterBattleRules{};
-        _friendshipRules = MonsterCollectorCatalogInternal::makeFriendshipRules();
-    }
-
     bool MonsterCollectorCatalog::parseStat( string_view text, MonsterStat& outStat )
     {
         // 열거자 이름이 능력치 이름이다(이름 표를 따로 두지 않는다). `Count` 는 `tryParseEnum` 이 거절한다.

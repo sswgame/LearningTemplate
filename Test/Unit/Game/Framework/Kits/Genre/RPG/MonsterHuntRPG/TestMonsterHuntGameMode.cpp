@@ -7,17 +7,18 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/Component/MonsterHuntGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMonsterHuntGameMode )
@@ -75,11 +76,14 @@ namespace
         <entry key="ClueFound">MonsterHuntClue</entry><entry key="StepCompleted">MonsterHuntStep</entry><entry key="Solved">MonsterHuntSolved</entry>
         </_investigationSounds>)";
 
-    /** @brief 필수 소리 칸에 @p attributes · @p children 을 더한 디렉터 원소를 @p pGameMode 에 엄격하게 읽습니다. 앞서 읽은 칸 위에 덧읽는다. */
+    /** @brief 필수 걷기 칸입니다(`marsh.scene.xml` 과 같은 값). */
+    constexpr const utf8* kHuntWalkXML = R"(<_walkSettings _moveSpeed="4" _min="-2,-4" _max="20,4" />)";
+
+    /** @brief 필수 칸에 @p attributes · @p children 을 더한 디렉터 원소를 @p pGameMode 에 엄격하게 읽습니다. 앞서 읽은 칸 위에 덧읽는다. */
     [[nodiscard]] bool readDirector( MonsterHuntGameModeComponent* pGameMode, string_view attributes, string_view children = {} )
     {
         StringBuilder<constant::buffer::kMax4096> text;
-        text.appendFormat( "<MonsterHuntGameModeComponent %# %#>%#%#</MonsterHuntGameModeComponent>", kHuntSoundAttributes, attributes, kHuntInvestigationSoundXML, children );
+        text.appendFormat( "<MonsterHuntGameModeComponent %# %#>%#%#%#</MonsterHuntGameModeComponent>", kHuntSoundAttributes, attributes, kHuntWalkXML, kHuntInvestigationSoundXML, children );
         return pGameMode != nullptr && XMLSerializer::deserialize( pGameMode, *MonsterHuntGameModeComponent::StaticType(), text.view() ).isRead();
     }
 
@@ -108,7 +112,7 @@ namespace
                 return false;
             const bool bCatalogsLoaded = _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) && _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) &&
                                          FileUtil::writeFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value();
-            const bool bCatalogsBound = bCatalogsLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
+            const bool bCatalogsBound  = bCatalogsLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
             if ( bCatalogsBound == false )
                 return false;
             if ( _catalog.loadFromDetachedText( catalogText.view(), "MonsterHuntGameModeTest" ) == false || _scope.registerBorrowed<const MonsterHuntCatalog>( &_catalog ) == false )
@@ -173,10 +177,10 @@ SW_TEST_CASE( MonsterHuntGameModeTest, CommandsBeforeTheContractOpensAreRefused 
 SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutElementChartDoesNotOpen )
 {
     SW_EXPECT_LOG( "GameMode.RequiredAssetMissing" );
-    MonsterHuntCatalog  catalog;
-    RecipeCatalog       recipes;
-    ItemCatalog         items;
-    SubsystemCollection scope;
+    MonsterHuntCatalog                        catalog;
+    RecipeCatalog                             recipes;
+    ItemCatalog                               items;
+    SubsystemCollection                       scope;
     StringBuilder<constant::buffer::kMax4096> catalogText;
     makeHuntText( catalogText, "MonsterHuntCatalog", kHuntCatalogBody, {} );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( catalogText.view(), "MonsterHuntGameModeTest" ) );
@@ -410,6 +414,28 @@ SW_TEST_CASE( MonsterHuntGameModeTest, HuntStateSurvivesARoundTrip )
     source._manager.endPlay();
 }
 
+/** @brief [MonsterHuntGameModeTest] 결함: 걷는 네모 밖에 선 위조 세이브를 이 디렉터만 받았다. 다른 점 이동 디렉터와 같이 거절해 판이 그대로다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, PositionOutsideTheWalkBoxIsRefused )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      source;
+    SW_REQUIRE_TRUE( source.initialize( domain ) );
+    game::ScopedGameScope scopedScope( source._scope );
+    source.beginPlay();
+    sw::test::ReflectedFieldRead::edit<float2>( *source._pGameMode, "_playerPosition" ) = float2{ 1000.0f, 0.0f };
+    Archive state;
+    source._pGameMode->writeState( state );
+
+    MonsterHuntGameModeFixture restored;
+    SW_REQUIRE_TRUE( restored.initialize( domain ) );
+    restored.beginPlay();
+    SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
+    SW_EXPECT_EQUAL( 0.0f, restored._pGameMode->getPlayerX() );
+    restored._manager.endPlay();
+    source._manager.endPlay();
+}
+
 /** @brief [MonsterHuntGameModeTest] 배운 스킬이 대체 표식을 열고 무기 피해를 올리며, 색이 맞는 변이원이 표식을 세게 한다 — 배운 것은 저장을 거쳐 이어진다 */
 SW_TEST_CASE( MonsterHuntGameModeTest, SkillsAndMutagensStrengthenTheHunterAndSurviveARoundTrip )
 {
@@ -483,7 +509,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, OnlySlottedSkillsGiveStatsAndTrainingOpen
     SW_REQUIRE_TRUE( fixture._pGameMode->submitUnequip() );
     SW_EXPECT_EQUAL( 20, fixture._pGameMode->getSignIntensity() ); // 색이 맞는 스킬이 슬롯을 떠났다
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->findEquippedSkillCount().value_or( -1 ) );
-    SW_EXPECT_FALSE( fixture._pGameMode->submitUnequip() ); // 끼운 스킬이 없다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitUnequip() );    // 끼운 스킬이 없다
     SW_REQUIRE_TRUE( fixture._pGameMode->submitLearnSkill() ); // 새로 배우지 않고 슬롯에 도로 끼운다
     SW_EXPECT_EQUAL( 30, fixture._pGameMode->getSignIntensity() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getLearnedSkillCount() );

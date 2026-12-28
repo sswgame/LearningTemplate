@@ -113,9 +113,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32 kSecondsPerHour = 3600;
-        static constexpr int64 kSecondsPerDay  = 86400;
-        static constexpr int64 kNever          = -1; ///< 아직 없는 날짜 · 시각
+        static constexpr int64 kNever = -1; ///< 아직 없는 날짜 · 시각
 
         static int64 computeDay( int64 unixSeconds, int32 resetHour );
 

@@ -155,8 +155,7 @@ namespace sw
     {
         for ( size_t index = 0; index < _parts.size() && index < rules._parts.size(); ++index )
         {
-            const bool bOpen = _parts[index]._bWounded == SW_TRUE && _parts[index]._bSevered == SW_FALSE;
-            if ( bOpen && rules._parts[index]._zone == zone )
+            if ( _parts[index].isWoundOpen() && rules._parts[index]._zone == zone )
                 return static_cast<int32>( index );
         }
         return nullopt;

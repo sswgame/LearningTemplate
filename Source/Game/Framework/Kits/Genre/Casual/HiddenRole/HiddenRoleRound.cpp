@@ -23,16 +23,6 @@ namespace sw
             static constexpr int32   kCornerCount = 4;     ///< 벽 상자의 모서리 수
             static constexpr float32 kVoiceFade   = 0.75f; ///< 목소리가 들리는 끝에서 줄어든 몫
 
-            static int32 countBits( uint32 mask )
-            {
-                int32 count = 0;
-                for ( ; mask != 0; mask &= mask - 1 )
-                {
-                    ++count;
-                }
-                return count;
-            }
-
             static bool isCrewSide( HiddenRoleRole role ) { return role == HiddenRoleRole::Crew || role == HiddenRoleRole::Sheriff; }
 
             static bool isInsideWall( const HiddenRoleRules& rules, const float2& point )
@@ -102,11 +92,7 @@ namespace sw
         {
             roles.push_back( HiddenRoleRole::Crew );
         }
-        for ( int32 index = rules._playerCount - 1; index > 0; --index )
-        {
-            const int32 other = _random.nextInt( 0, index );
-            std::swap( roles[static_cast<size_t>( index )], roles[static_cast<size_t>( other )] );
-        }
+        _random.shuffle( roles );
         if ( preferred != HiddenRoleRole::Random )
         {
             for ( HiddenRoleRole& role : roles )
@@ -523,7 +509,7 @@ namespace sw
         for ( const HiddenRolePlayer& player : _players )
         {
             if ( HiddenRoleRoundInternal::isCrewSide( player._role ) )
-                count += HiddenRoleRoundInternal::countBits( player._doneMask );
+                count += static_cast<int32>( MathUtil::countSetBits( player._doneMask ) );
         }
         return count;
     }
@@ -534,7 +520,7 @@ namespace sw
         for ( const HiddenRolePlayer& player : _players )
         {
             if ( HiddenRoleRoundInternal::isCrewSide( player._role ) )
-                count += HiddenRoleRoundInternal::countBits( player._taskMask );
+                count += static_cast<int32>( MathUtil::countSetBits( player._taskMask ) );
         }
         return count;
     }
@@ -570,8 +556,8 @@ namespace sw
             HiddenRolePlayer&       hidden = view._players[static_cast<size_t>( index )];
             if ( HiddenRoleRoundInternal::isCrewSide( real._role ) )
             {
-                view._hiddenTaskDone += HiddenRoleRoundInternal::countBits( real._doneMask );
-                view._hiddenTaskTotal += HiddenRoleRoundInternal::countBits( real._taskMask );
+                view._hiddenTaskDone += static_cast<int32>( MathUtil::countSetBits( real._doneMask ) );
+                view._hiddenTaskTotal += static_cast<int32>( MathUtil::countSetBits( real._taskMask ) );
             }
             const bool bPartner    = bImpostor && real._role == HiddenRoleRole::Impostor;
             hidden._role           = bPartner ? HiddenRoleRole::Impostor : HiddenRoleRole::Crew;

@@ -21,7 +21,6 @@ namespace sw
     {
         struct ChannelLogicInternal
         {
-            static constexpr int32 kPercentScale = 100;
 
             /** @brief `ChannelModeration::apply` 의 커밋 시도 하나입니다. */
             static optional<ServiceStoreResult> moderate( ServiceCommitAttempt& attempt, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
@@ -463,7 +462,7 @@ namespace sw
         if ( pDef == nullptr )
             return IExperienceRateSource::kBasePercent;
         const bool bEventOpen = pDef->_experienceEvent.empty() == false && pEvents != nullptr && pEvents->isLiveEventOpen( pDef->_experienceEvent, accountID, now );
-        return bEventOpen ? pDef->_experiencePercent * pDef->_eventExperiencePercent / ChannelLogicInternal::kPercentScale : pDef->_experiencePercent;
+        return bEventOpen ? pDef->_experiencePercent * pDef->_eventExperiencePercent / constant::ratio::kPercent<int32> : pDef->_experiencePercent;
     }
 
     bool ChannelLogic::isPlayerKillAllowed( AccountID attackerID, AccountID victimID ) const
@@ -508,7 +507,7 @@ namespace sw
         {
             const ChannelDef& def      = _policy._channels[index];
             const Channel&    channel  = _channels[index];
-            const int32       percent  = channel._memberCount * ChannelLogicInternal::kPercentScale / def._capacity;
+            const int32       percent  = channel._memberCount * constant::ratio::kPercent<int32> / def._capacity;
             const bool        bBusy    = percent >= _policy._busyPercent;
             const bool        bCrowded = percent >= _policy._crowdedPercent;
             ChannelEntry      entry;

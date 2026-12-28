@@ -51,8 +51,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        static constexpr int64 kPercentBase = 100; ///< `sellPercent` 의 분모
-
         vector<InventorySlot> _pieces{};
     };
 

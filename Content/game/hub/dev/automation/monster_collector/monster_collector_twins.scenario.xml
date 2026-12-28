@@ -15,7 +15,7 @@
 	<WaitUntil watch="MonsterCollector.PartySize" equals="2" timeoutFrames="30"/>
 	<!-- 조우 직후 세 걸음은 조우가 없다 -->
 	<ActionAxis name="Move" x="1" holdTime="0.75"/>
-	<WaitUntil watch="MonsterCollector.PlayerX" atLeast="6.6" timeoutFrames="90"/>
+	<WaitUntil watch="GroundWalk.PlayerX" atLeast="6.6" timeoutFrames="90"/>
 	<Action name="MonsterCollector.Challenge"/>
 	<WaitUntil watch="MonsterCollector.PlayerStanding" equals="2" timeoutFrames="30"/>
 	<Expect watch="MonsterCollector.FoeStanding" equals="2"/>

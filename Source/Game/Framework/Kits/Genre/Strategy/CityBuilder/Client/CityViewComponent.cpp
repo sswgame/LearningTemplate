@@ -2,14 +2,10 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityViewComponent.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
-#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
-#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -43,8 +39,6 @@ namespace sw
 
     CityViewComponent::CityViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CityViewComponent::updateView>() )
-        , _pBuildingViewCatalog{}
-        , _shownBuildingViews{}
         , _buildingModels{}
         , _tintCache{}
         , _buildingViews{}
@@ -72,7 +66,7 @@ namespace sw
     void CityViewComponent::destroyViews( GameObjectManager& manager )
     {
         despawnViews( manager );
-        _buildingModels.clear();
+        _buildingModels.releaseModels();
     }
 
     void CityViewComponent::despawnViews( GameObjectManager& manager )
@@ -88,12 +82,7 @@ namespace sw
 
     const shared_ptr<MaterialInstance>& CityViewComponent::findWalkerLook( const CityWalker& walker ) const
     {
-        static const shared_ptr<MaterialInstance> kNoLook{};
-        const int32                               key = CityViewComponentInternal::makeWalkerLookKey( _walkerLookStride, walker._type, walker._service );
-        if ( VectorUtil::isValidIndex( _walkerLooks, key ) == false )
-            return kNoLook;
-        // 일꾼 뷰가 워커에서 부른다. 컨테이너 인덱스 대신 포인터로 읽는다.
-        return _walkerLooks.data()[key];
+        return _walkerLooks.find( CityViewComponentInternal::makeWalkerLookKey( _walkerLookStride, walker._type, walker._service ) );
     }
 
     void CityViewComponent::updateView( GameObjectManager& manager, const CityBuilderGameModeComponent& director )
@@ -108,11 +97,8 @@ namespace sw
         }
         if ( _bViewsValid == SW_FALSE )
             return;
-        if ( _pBuildingViewCatalog.get() != _shownBuildingViews.get() )
-        {
-            despawnViews( manager );
-            _shownBuildingViews = _pBuildingViewCatalog.snapshot();
-        }
+        _buildingModels.follow( [this, &manager]
+        { despawnViews( manager ); } );
         const CitySimulation& city = director.getCity();
         if ( _bTerrainSpawned == SW_FALSE )
             spawnTerrain( manager, city, catalog );
@@ -125,33 +111,24 @@ namespace sw
     {
         if ( _buildingViewPath.empty() )
             return true; // 모두 색 상자인 도시
-        _pBuildingViewCatalog = _buildingViewPath.load();
-        if ( _pBuildingViewCatalog == nullptr )
-        {
-            SW_LOG_ERROR_ID( "City.BuildingViewsMissing", "City view: the building model table '%#' could not be read - nothing is drawn", _buildingViewPath.c_str() );
+        const RuleViewCatalog* const pViews = _buildingModels.open( _buildingViewPath, "CityViewComponent" );
+        if ( pViews == nullptr )
             return false;
-        }
         // 집은 단계마다 모델이 바뀐다 — 표에 빠진 단계가 있으면 그 단계만 조용히 색 상자가 되므로 처음에 막는다.
         for ( const CityBuildingDef& def : catalog.getBuildings() )
         {
             if ( def._type != CityBuildingType::House )
                 continue;
-            bool bComplete = CityBuildingViewComponent::findView( *_pBuildingViewCatalog, def, 0, false ) != nullptr; // 빈 땅
+            bool bComplete = CityBuildingViewComponent::findView( *pViews, def, 0, false ) != nullptr; // 빈 땅
             for ( int32 level = 0; level < static_cast<int32>( catalog.getHouseLevels().size() ); ++level )
             {
-                bComplete = bComplete && CityBuildingViewComponent::findView( *_pBuildingViewCatalog, def, level, true ) != nullptr;
+                bComplete = bComplete && CityBuildingViewComponent::findView( *pViews, def, level, true ) != nullptr;
             }
             if ( bComplete )
                 continue;
             SW_LOG_ERROR_ID( "City.HouseViewMissing", "City view: %# needs '%#.empty' and '%#.<level>' rows for every house level - nothing is drawn", _buildingViewPath.c_str(), def._id.c_str(),
                              def._id.c_str() );
             return false;
-        }
-        // 게임 스레드가 디스크를 기다리지 않게 워커가 읽는다 — 미리 쥐는 것이 목적이다(뷰의 `MeshComponent` 가 같은 로드를 받는다). 읽지 못한 모델은 캐시가 경로마다 한 번 경고한다.
-        _buildingModels.clear();
-        for ( const string& path : _pBuildingViewCatalog->makeAllMeshPaths() )
-        {
-            _buildingModels.add( MeshCache::request( path, MeshCPUAccess::ReleaseAfterUpload ) );
         }
         return true;
     }
@@ -324,18 +301,10 @@ namespace sw
 
     void CityViewComponent::prepareWalkerLooks( const CityCatalog& catalog, Material* pMaterial )
     {
-        using Internal           = CityViewComponentInternal;
-        const int32 serviceCount = static_cast<int32>( catalog.getServiceRows().size() );
-        _walkerLookStride        = serviceCount + 1;
-        _walkerLooks.assign( kEnumCount<CityWalkerType> * static_cast<size_t>( _walkerLookStride ), nullptr );
-        for ( const CityWalkerType walkerType : EnumRange<CityWalkerType>{} )
-        {
-            for ( int32 service = constant::invalid_index::kInt32; service < serviceCount; ++service )
-            {
-                _walkerLooks[static_cast<size_t>( Internal::makeWalkerLookKey( _walkerLookStride, walkerType, service ) )] =
-                    _tintCache.getOrCreateInstance( pMaterial, computeWalkerColor( catalog, walkerType, service ) );
-            }
-        }
+        _walkerLookStride = static_cast<int32>( catalog.getServiceRows().size() ) + 1;
+        // 번호를 `makeWalkerLookKey` 의 거꾸로 푼다.
+        _walkerLooks.build( _tintCache, pMaterial, static_cast<int32>( kEnumCount<CityWalkerType> ) * _walkerLookStride, [this, &catalog]( int32 key )
+        { return computeWalkerColor( catalog, static_cast<CityWalkerType>( key / _walkerLookStride ), key % _walkerLookStride - 1 ); } );
     }
 
     GameObject* CityViewComponent::spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName )

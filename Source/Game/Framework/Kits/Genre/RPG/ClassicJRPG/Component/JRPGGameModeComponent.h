@@ -30,15 +30,13 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGParty.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGStoryProgress.h"
+#include "Game/Framework/Kits/Genre/RPG/RPGBase/Component/StepEncounterGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
-#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -158,7 +156,7 @@ namespace sw
      * @brief 걷기(걸음 조우) ↔ 전투(멤버마다 명령 하나) → 길 끝의 보스 → 승리 · 패배를 명령으로 진행합니다.
      */
     REFLECT( Category = "ClassicJRPG", DisplayName = "JRPG Game Mode", Tooltip = "Runs one ClassicJRPG trail: step encounters, round battles from commands and the boss at the end" )
-    class SW_KIT_API JRPGGameModeComponent : public MatchGameModeComponent
+    class SW_KIT_API JRPGGameModeComponent : public StepEncounterGameModeComponent
     {
     public:
         REFLECT_BODY();
@@ -167,8 +165,6 @@ namespace sw
         ~JRPGGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----
-        /** @brief 걷는 축을 넘깁니다. 다음 걸음이 쓰고 마지막 값으로 덮습니다. 걷는 단계가 아니면 받지 않고 false 입니다. */
-        [[nodiscard]] bool submitMove( float2 move );
         /**
          * @brief 명령을 기다리는 멤버(`findCommandMember`)의 이번 라운드 명령을 정합니다. 살아 있는 마지막 멤버의 명령이면 라운드를 돌립니다.
          * @return 명령을 기다리지 않거나 쓸 수 없는 명령(MP 부족, 모르는 주문, 없는 대상)이면 아무것도 바꾸지 않고 false 입니다.
@@ -332,15 +328,7 @@ namespace sw
         optional<int32> findLeaderHP() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderHP ); }
         FUNCTION( Watch = "JRPG.LeaderXP", Tooltip = "Experience of the first party member" )
         optional<int32>  findLeaderXP() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderXP ); }
-        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getGoalPosition() const { return AbsolutePosition::fromGround( _goalPosition ); }
-        AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
-        FUNCTION( Watch = "JRPG.PlayerX", Tooltip = "Absolute ground-plane X (m) of the party" )
-        float32 getPlayerX() const { return _playerPosition._x; }
-        /** @brief 쉼터를 쓸 수 있는 거리 안이면 true 입니다. */
-        bool isNearRest() const { return isNear( _restPosition ); }
-
-        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 번 돈(지갑 - 시작 돈 - 이 판의 필드 커맨드 돈)을 냅니다. 패배한 판은 내지 않습니다. 필드 커맨드 돈은 계정에 한 번뿐이라 승패와 무관하게 지금까지의 합으로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
@@ -349,6 +337,11 @@ namespace sw
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        bool               isWalkPhase() const override { return _phase == JRPGGamePhase::Explore; }
+        /** @brief 장소가 있는 판은 그 장소의 네모, 없는 판은 씬의 걷는 설정 그대로입니다. */
+        GroundWalkSettings makeWalkSettings() const override;
+        /** @brief 세계 지도가 열린 동안은 지도 판에서 지금 장소의 표식을 봅니다. */
+        AbsolutePosition findCameraFocus() const override;
 
     private:
         /** @brief 타이밍 단계에서 받은 누름을 전투에 답합니다(라운드를 돌리는 동안만 산다). */
@@ -366,8 +359,6 @@ namespace sw
         [[nodiscard]] bool validateStory() const;
         /** @brief 장소 데이터를 봅니다. id 가 비었거나 겹치거나, 모르는 조우 지역이거나, 도착 자리 · 문이 걷는 네모 밖이거나, 목표가 어느 장소에도 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validatePlaces() const;
-        /** @brief 지금 걷는 설정입니다 — 장소가 있는 판은 그 장소의 네모, 없는 판은 `_walkSettings` 그대로입니다. */
-        GroundWalkSettings makeWalkSettings() const;
         /** @brief 목표 자리가 든 장소입니다. 장소가 없는 판이면 nullptr 입니다(있는 판은 `validatePlaces` 가 있음을 보았다). */
         const JRPGPlaceDef* findGoalPlace() const;
         /** @brief 계정 진행 파일을 읽고 오늘 날짜로 맞춥니다. 파일이 없으면 처음 상태이고, 진행 파일 이름이 틀렸으면 false 입니다. */
@@ -386,7 +377,6 @@ namespace sw
         void trainPassive();
         /** @brief 길 끝의 보스입니다. 챕터 규칙이 있으면 조종 주인공의 다음 챕터(다 마쳤으면 마지막 챕터)의 것입니다. */
         const vector<CatalogKey<JRPGEnemyDef>>& findTrailBoss() const;
-        bool                                    isNear( const float2& target ) const;
         void                                    updateExplore( float32 deltaTime );
         /** @brief 자동 플레이 — 장비를 끼고, 쉼터를 지나며 쉬고, 길 끝으로 걷고, 첫 산 적을 공격하고, 누를 때에 누릅니다. */
         void updateAutoPlay();
@@ -434,21 +424,8 @@ namespace sw
         vector<JRPGChatLineDef> _chatLines{};
         PROPERTY( Category = "Trail", DisplayName = "NPCs", Tooltip = "People on the trail that answer a field command" )
         vector<JRPGFieldNPCDef> _npcs{};
-        PROPERTY( Category = "Trail", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the party starts at" )
-        float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trail", DisplayName = "Goal", Tooltip = "Absolute ground-plane position (X, Z) of the boss" )
         float2 _goalPosition{ 12.0f, 0.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the inn" )
-        float2 _restPosition{ 0.0f, 2.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Walk", Tooltip = "Speed, body radius and the ground-plane box the party can walk in" )
-        GroundWalkSettings _walkSettings{
-            {-2.0f, -3.0f},
-            {14.0f,  3.0f}
-        };
-        PROPERTY( Category = "Trail", DisplayName = "Use Radius", Tooltip = "Distance at which the inn and the boss react", Min = 0.1, Units = m )
-        float32 _useRadius{ 1.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
-        float32 _stepLength{ 1.0f };
         PROPERTY( Category = "World Map", DisplayName = "Places", Tooltip = "Places of the world map, the party starts in the first; empty = one trail that uses Area, Start and the Walk box" )
         vector<JRPGPlaceDef> _places{};
         PROPERTY( Category = "Battle", DisplayName = "Element Chart", Tooltip = "Affinity table that decides enemy weakness and resistance (required)" )
@@ -483,8 +460,6 @@ namespace sw
         EnumArray<JRPGBattleEventType, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound", Tooltip = "Sound event when an enemy damages the party" )
         hashed_string _hurtSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )
-        hashed_string _encounterSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Heal Sound" )
         hashed_string _healSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Level Up Sound" )
@@ -495,8 +470,6 @@ namespace sw
         hashed_string _learnedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Class Change Sound" )
         hashed_string _classChangeSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Rest Sound" )
-        hashed_string _restSound;
 
         BoundAssetRef<JRPGCatalog>  _pCatalog;
         BoundAssetRef<ItemCatalog>  _pItemCatalog;
@@ -513,20 +486,12 @@ namespace sw
         vector<JRPGBattleEvent> _battleEvents;
         PROPERTY( Transient )
         vector<JRPGPartyEvent> _partyEvents;
-        PROPERTY( RuntimeState )
-        float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( Transient )
         JRPGStoryProgress _progress{}; ///< 계정 진행 — 씬 상태가 아니라 진행 파일이 정본이다
-        PROPERTY( Transient )
-        float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
-        PROPERTY( RuntimeState )
-        RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _commandMember{ 0 }; ///< 전투 중 명령을 기다리는 멤버
         PROPERTY( RuntimeState, Min = 0 )
         int64 _runFieldGold{ 0 }; ///< 이 판의 지갑에 든 필드 커맨드 돈 — 계정의 합(`JRPGStoryProgress::_fieldGold`)으로 나가므로 번 돈에서 뺀다
-        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.BattleCount", Tooltip = "Battles opened in this run" )
-        int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
         vector<float32> _timingOffsets{}; ///< 타이밍 차례마다 누른 시각 - 누를 때(초)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
@@ -561,9 +526,5 @@ namespace sw
         int32 _travelCount{ 0 };
         PROPERTY( Transient )
         string _message{};
-
-    private:
-        PROPERTY( Interface = ICameraFocusSource )
-        CameraFocusPort<JRPGGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

@@ -67,20 +67,17 @@ namespace sw
         // 되찾지 못한 시체가 있으면 그 통화는 영영 사라진다. 두 번째 죽음의 대가다.
         if ( bDropCurrency && _corpse._bActive == SW_TRUE )
         {
-            _lostCurrency += _corpse._currency;
-            pushEvent( MetroidvaniaDeathRestEventType::CurrencyLost, _corpse._area, _corpse._currency );
-            _corpse = MetroidvaniaCorpse{};
+            _lostCurrency += _corpse._amount;
+            pushEvent( MetroidvaniaDeathRestEventType::CurrencyLost, _corpse._area, _corpse._amount );
+            _corpse = DeathDrop{};
         }
         const hashed_string currency = getCurrencyName();
         const int64         carried  = _pWallet->getBalance( currency );
         if ( bDropCurrency && carried > 0 )
         {
-            _corpse._area     = areaID;
-            _corpse._position = position;
-            _corpse._currency = static_cast<int32>( MathUtil::min( carried, int64{ MathUtil::kMaxInt32 } ) );
-            _corpse._bActive  = SW_TRUE;
-            _pWallet->charge( currency, _corpse._currency );
-            pushEvent( MetroidvaniaDeathRestEventType::CorpseDropped, areaID, _corpse._currency );
+            _corpse.drop( areaID, position, static_cast<int32>( MathUtil::min( carried, int64{ MathUtil::kMaxInt32 } ) ) );
+            _pWallet->charge( currency, _corpse._amount );
+            pushEvent( MetroidvaniaDeathRestEventType::CorpseDropped, areaID, _corpse._amount );
         }
         refreshWorld( healthMachine );
         const hashed_string respawnSite = getRespawnSite();
@@ -96,15 +93,11 @@ namespace sw
 
     bool MetroidvaniaRespawnState::tryRecoverCorpse( const hashed_string& areaID, const float2& position )
     {
-        const bool bCorpseNotRecoverable = _corpse._bActive == SW_FALSE || _corpse._area != areaID;
-        if ( bCorpseNotRecoverable )
+        const optional<int32> currency = _corpse.tryRecover( areaID, position, _pCatalog->getRules()._corpseRecoverRadius );
+        if ( currency.has_value() == false )
             return false;
-        const float32 radius = _pCatalog->getRules()._corpseRecoverRadius;
-        if ( float2::getDistanceSquared( _corpse._position, position ) > radius * radius )
-            return false;
-        _pWallet->add( getCurrencyName(), _corpse._currency );
-        pushEvent( MetroidvaniaDeathRestEventType::CorpseRecovered, areaID, _corpse._currency );
-        _corpse = MetroidvaniaCorpse{};
+        _pWallet->add( getCurrencyName(), *currency );
+        pushEvent( MetroidvaniaDeathRestEventType::CorpseRecovered, areaID, *currency );
         return true;
     }
 
@@ -198,7 +191,7 @@ namespace sw
         {
             // 같은 위치를 두 번 쓰러뜨릴 수는 없다.
             io.validate( VectorUtil::findDuplicateBy<&MetroidvaniaKillRecord::_spawnID>( _kills ) == nullptr );
-            // 쉰 곳은 모두 쉬는 지점이어야 한다(안쪽 반사 구조체는 범위만 검사된다 — 칸 사이 규칙은 `isConsistent`). 시체 위치가 NaN 이면 거리 비교가 거짓이라 어디서든 되찾는다.
+            // 쉰 곳은 모두 쉬는 지점이어야 한다(안쪽 반사 구조체는 범위만 검사된다 — 칸 사이 규칙은 `isConsistent`).
             io.validate( _checkpoints.isConsistent() );
             for ( const CheckpointRecord& record : _checkpoints.getActivated() )
             {

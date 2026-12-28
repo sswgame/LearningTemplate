@@ -152,6 +152,10 @@ namespace sw
         uint8 _bWounded{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bWoundSpent{ SW_FALSE };
+
+        bool isBrokenOrSevered() const { return _bBroken == SW_TRUE || _bSevered == SW_TRUE; }
+        /** @brief 터뜨릴 상처가 열려 있으면 true 입니다(잘린 부위의 상처는 맞지 않는다). */
+        bool isWoundOpen() const { return _bWounded == SW_TRUE && _bSevered == SW_FALSE; }
     };
 
     /** @brief 맞는 쪽 하나의 타격 상태(부위 · 처치 횟수)입니다. */
@@ -182,8 +186,8 @@ namespace sw
         /** @brief @p partIndex 의 갈무리 횟수 하나를 씁니다. 표(`BodyPartDef::_carveTable`)를 굴리는 것은 부르는 쪽입니다(전리품은 위층 `Gameplay` 다). */
         void consumeCarve( int32 partIndex );
 
-        size_t               getPartCount() const { return _parts.size(); }
-        const BodyPartState& getPart( size_t index ) const { return _parts[index]; }
+        /** @brief 부위의 상태입니다(`StrikeRules::_parts` 와 같은 순서). */
+        const vector<BodyPartState>& getParts() const { return _parts; }
 
     private:
         PROPERTY( RuntimeState )

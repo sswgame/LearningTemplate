@@ -41,6 +41,7 @@ KIT_SHARED_MODULE = re.compile(r"Game_(?!(?:Server|Client|EditorPlugin)_)(.+)")
 # 키트는 `Kits/<성격>/<묶음>/<키트>/` 이고 그 아래 모듈 폴더는 이 표의 하위 폴더뿐이다. 키트의 개발 몫은 `Source/Dev/Features/` 의 개발 기능 DLL(`DevFeature_<X>`)이다.
 # 이름을 폴더에서 정하므로 철자가 다른 폴더(`Shared/` · `ClientSide/`)나 폴더와 다른 이름은 configure(`resolve-modules`)가 멈춘다.
 KIT_ROOT = "Game/Framework/Kits"
+GENRE_KIT_ROOT = f"{KIT_ROOT}/Genre"
 EDITOR_PLUGIN_ROOT = "Game/Framework/Plugin/Editor"
 GAME_ROOT = "Game/Samples"
 KIT_SUBFOLDER_PREFIX = {"": "Game_", "Runtime": "Game_", "Client": "Game_Client_", "Server": "Game_Server_", "Editor": "Game_EditorPlugin_"}
@@ -70,6 +71,18 @@ def find_folder_problem(name: str, category: str, folder: str) -> str | None:
     if (name, category) != (expected_name, expected_type):
         return f"이 폴더의 모듈은 이름 '{expected_name}' · 종류 {expected_type} 다(받은 값 '{name}' · {category})"
     return None
+
+
+def find_genre_dependency_problem(name: str, folder: str, dependency_list: Iterable[str]) -> str | None:
+    """장르 키트 모듈(`Source/` 기준 @p folder)이 제 키트와 제 장르 바탕 키트(`<장르>Base`) 밖의 키트 모듈에 의존하면 그 까닭, 아니면 None 이다(FolderLayout 4 절).
+    키트 둘이 쓰는 코드는 바탕 키트로 내린다 — 옆 키트에 의존하면 그 키트의 규칙 · 데이터까지 딸려 온다."""
+    if not folder.startswith(f"{GENRE_KIT_ROOT}/"):
+        return None
+    genre, kit, *subfolder = folder.removeprefix(f"{GENRE_KIT_ROOT}/").split("/")
+    prefix_list = {KIT_SUBFOLDER_PREFIX[""], KIT_SUBFOLDER_PREFIX[subfolder[0] if subfolder else ""]}
+    allowed_set = {f"{prefix}{owner}" for prefix in prefix_list for owner in (kit, f"{genre}Base")} - {name}
+    outside_list = [dependency for dependency in dependency_list if dependency.startswith(KIT_SUBFOLDER_PREFIX[""]) and dependency not in allowed_set]
+    return f"장르 키트는 {' · '.join(sorted(allowed_set))} 밖의 키트에 의존하지 않는다(받은 값 {', '.join(outside_list)}) — 함께 쓰는 코드를 바탕 키트로 옮긴다" if outside_list else None
 
 
 @dataclass(frozen=True)
@@ -169,6 +182,8 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
             raise ConfigError(path, f"_dependencies '{entry['_name']}' 의 _minVersion 은 'major.minor.patch' 다")
         dependency_list.append(entry["_name"])
         min_versions.append(min_version)
+    if (genre_problem := find_genre_dependency_problem(name, folder, dependency_list)) is not None:
+        raise ConfigError(path, genre_problem)
     # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈). 개발 기능도 Dev 전용이다.
     if category == "DevFeature" and configurations != ("Dev",):
         raise ConfigError(path, 'DevFeature 모듈은 Dev 에서만 짓는다(_configurations ["Dev"])')
@@ -242,6 +257,7 @@ def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
             raise ConfigError(manifest.path, f"_dependencies 의 {', '.join(repeated_list)} 는 적지 않아도 게임 의존인 키트다 — 줄을 지운다"
                                              f"(쓰지 않는 키트는 그 키트 매니페스트에 `{GAME_DEPENDENCY_KEY}: false`)")
     return add_game_kit_dependencies(manifest_list)
+
 
 def _find_kit_target_pairs(name: str, by_name_map: dict[str, ModuleManifest]) -> list[str]:
     match = KIT_SHARED_MODULE.fullmatch(name)

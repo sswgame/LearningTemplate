@@ -175,6 +175,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | `SW_GAME_API` | `GameFramework.dll`(Base, 게임 서비스 연결 함수 `linkGameSubsystems` 포함) | CMake `sw_configure_dll_exports` GAME |
 | `SW_KIT_API` | 키트 DLL 클래스(`Game/Framework/Kits`) | CMake `sw_configure_kit_module_compile_internal` |
 | `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `Game_Server_<X>` / `Game_Client_<X>` | 같음 |
+| `SW_KIT_BASE_API` / `SW_KIT_BASE_CLIENT_API` | 장르 바탕 키트 `Game_<장르>Base` / `Game_Client_<장르>Base`(같은 장르의 키트가 링크) | 같음 |
 | `SW_ONLINE_CORE_SERVER_API` | `Game_Server_OnlineCore`(다른 서버 키트가 링크) | 같음 |
 | `SW_EDITOR_API` | `EditorModule.dll` | CMake `sw_configure_dll_exports` EDITOR |
 | `SW_GAMEHOST_API` | `GameHost.dll`(배포는 정적) | CMake `sw_configure_dll_exports` GAMEHOST |

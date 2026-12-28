@@ -17,14 +17,13 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/BossDef.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
 #include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
-#include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
-#include "Game/Framework/Runtime/Character/Combat/StrikeState.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -384,18 +383,12 @@ namespace sw
 
     /** @brief 사냥 대상 하나입니다. */
     REFLECT()
-    struct BeastHuntMonsterDef
+    struct BeastHuntMonsterDef : public BossDef
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY()
-        string _name{};
         PROPERTY( Min = 0.0 )
         float32 _speed{ 3.0f };
-        PROPERTY( Min = 0.0 )
-        float32 _turnRate{ 2.0f };
         PROPERTY()
         float32 _startX{ 8.0f };
         PROPERTY()
@@ -435,8 +428,6 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _sightRange{ 0.0f }; ///< 순찰 중에 사냥꾼을 알아채는 거리(`<Waypoint>` 가 있을 때)
 
-        HealthRules                  _health{};
-        StrikeRules                  _strike{};
         AwakeningRules               _rage{};
         BeastHuntRivalDef            _rival{}; ///< `_id` 가 비면 영역 다툼이 없다
         vector<BeastHuntAttackDef>   _attacks{};

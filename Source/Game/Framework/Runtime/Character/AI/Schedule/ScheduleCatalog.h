@@ -278,8 +278,6 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "schedules", AssetPathRule{ {}, {}, ".schedules.xml" }, {} );
         ScheduleCatalog();
 
-        void clear();
-
         /** @brief "9:30", "24:00", "9" 같은 글을 분으로 읽습니다. 범위(0..1440) 밖이거나 틀린 글이면 false 입니다. */
         [[nodiscard]] static bool parseClockMinutes( string_view text, int32& outMinutes );
 
