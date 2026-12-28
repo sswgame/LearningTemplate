@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -37,6 +38,33 @@ namespace sw
         {
             static constexpr StateFormatDesc kInfoFormat{ "ASAV" };
             static constexpr const utf8*     kInfoExtension = ".info";
+
+            /** @brief 자동 저장 까닭 하나의 성질입니다. 까닭을 더하면 표의 한 줄만 더한다. */
+            struct TriggerRow
+            {
+                int32 _priority; ///< 같은 때 겹치면 큰 쪽이 남는다
+                bool ( *_pIsEnabled )( const AutosaveRules& rules );
+            };
+
+            static bool isAlwaysEnabled( const AutosaveRules& /*rules*/ ) { return true; }
+            static bool isIntervalEnabled( const AutosaveRules& rules ) { return rules._interval > Duration::zero(); }
+            static bool isAreaChangeEnabled( const AutosaveRules& rules ) { return rules._bOnAreaChange == SW_TRUE; }
+            static bool isCheckpointEnabled( const AutosaveRules& rules ) { return rules._bOnCheckpoint == SW_TRUE; }
+            static bool isBeforeBossEnabled( const AutosaveRules& rules ) { return rules._bOnBeforeBoss == SW_TRUE; }
+            static bool isQuitEnabled( const AutosaveRules& rules ) { return rules._bOnQuit == SW_TRUE; }
+
+            static const TriggerRow& getTriggerRow( AutosaveTrigger trigger )
+            {
+                static constexpr auto kRows = EnumArray<AutosaveTrigger, TriggerRow>::makeKeyed( {
+                    {   AutosaveTrigger::Interval,   { 0, &isIntervalEnabled }},
+                    {AutosaveTrigger::AreaChanged, { 1, &isAreaChangeEnabled }},
+                    { AutosaveTrigger::Checkpoint, { 3, &isCheckpointEnabled }},
+                    { AutosaveTrigger::BeforeBoss, { 2, &isBeforeBossEnabled }},
+                    {       AutosaveTrigger::Quit,       { 5, &isQuitEnabled }},
+                    {     AutosaveTrigger::Manual,     { 4, &isAlwaysEnabled }},
+                } );
+                return kRows[trigger];
+            }
         };
     } // namespace
 
@@ -322,42 +350,12 @@ namespace sw
 
     bool AutosaveController::isTriggerEnabled( AutosaveTrigger trigger ) const
     {
-        switch ( trigger )
-        {
-            case AutosaveTrigger::Interval:
-                return _settings._interval > Duration::zero();
-            case AutosaveTrigger::AreaChanged:
-                return _settings._bOnAreaChange == SW_TRUE;
-            case AutosaveTrigger::Checkpoint:
-                return _settings._bOnCheckpoint == SW_TRUE;
-            case AutosaveTrigger::BeforeBoss:
-                return _settings._bOnBeforeBoss == SW_TRUE;
-            case AutosaveTrigger::Quit:
-                return _settings._bOnQuit == SW_TRUE;
-            case AutosaveTrigger::Manual:
-                return true;
-        }
-        return false;
+        return AutosaveControllerInternal::getTriggerRow( trigger )._pIsEnabled( _settings );
     }
 
     int32 AutosaveController::getTriggerPriority( AutosaveTrigger trigger )
     {
-        switch ( trigger )
-        {
-            case AutosaveTrigger::Interval:
-                return 0;
-            case AutosaveTrigger::AreaChanged:
-                return 1;
-            case AutosaveTrigger::BeforeBoss:
-                return 2;
-            case AutosaveTrigger::Checkpoint:
-                return 3;
-            case AutosaveTrigger::Manual:
-                return 4;
-            case AutosaveTrigger::Quit:
-                return 5;
-        }
-        return 0;
+        return AutosaveControllerInternal::getTriggerRow( trigger )._priority;
     }
 
     bool AutosaveController::saveCaptured( AutosaveTrigger trigger, const hashed_string& label, SaveEnvelope&& envelope )
@@ -509,7 +507,7 @@ namespace sw
         archive >> outInfo._sequence;
         archive >> outInfo._playTime;
         archive >> trigger;
-        const bool bInvalidSlotInfo = StateIO::readName( archive, outInfo._label ) == false || archive.isError() || trigger > static_cast<uint8>( AutosaveTrigger::Manual ) ||
+        const bool bInvalidSlotInfo = StateIO::readName( archive, outInfo._label ) == false || archive.isError() || trigger >= static_cast<uint8>( AutosaveTrigger::Count ) ||
                                       outInfo._sequence == 0;
         if ( bInvalidSlotInfo )
             return false;

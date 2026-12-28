@@ -11,17 +11,20 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
-    /** @brief 놓은 파일을 거른 까닭입니다. */
+    /** @brief 놓은 파일을 거른 까닭입니다. 글(`getEnumText`)은 로그 · 상태 줄의 영어 한 줄입니다. */
+    ENUM()
     enum class ContentBrowserFileDropRejection : uint8
     {
-        NotAbsolute = 0,  ///< 절대 경로가 아니다(작업 폴더에 따라 다른 파일이 된다)
-        ParentReference,  ///< `..` 성분이 있다(정규화 전 경로로 밖을 가리킨다)
-        NotRegularFile,   ///< 없거나 폴더 · 장치다
-        UnknownExtension, ///< 임포트할 수 있는 종류가 아니다
-        TooLarge,         ///< 한 파일 크기 한도(`EditorToolDefaults::_fileDropMaxMegabytes`)를 넘는다
-        TooMany,          ///< 한 번에 받는 개수 한도(`_fileDropMaxCount`)를 넘은 뒤의 파일이다
+        NotAbsolute      ENUMERATOR( Text = "not an absolute path" ) = 0,           ///< 절대 경로가 아니다(작업 폴더에 따라 다른 파일이 된다)
+        ParentReference  ENUMERATOR( Text = "the path has a '..' part" ),           ///< `..` 성분이 있다(정규화 전 경로로 밖을 가리킨다)
+        NotRegularFile   ENUMERATOR( Text = "not an existing regular file" ),       ///< 없거나 폴더 · 장치다
+        UnknownExtension ENUMERATOR( Text = "not an importable asset type" ),       ///< 임포트할 수 있는 종류가 아니다
+        TooLarge         ENUMERATOR( Text = "larger than the drop size limit" ),    ///< 한 파일 크기 한도(`EditorToolDefaults::_fileDropMaxMegabytes`)를 넘는다
+        TooMany          ENUMERATOR( Text = "over the per-drop file count limit" ), ///< 한 번에 받는 개수 한도(`_fileDropMaxCount`)를 넘은 뒤의 파일이다
     };
 
     /** @brief 놓은 파일 하나의 디스크 정보입니다(`collectDroppedFiles` 가 채운다 — 테스트는 손으로 채운다). */
@@ -63,7 +66,5 @@ namespace sw::editor
         static void make( const vector<ContentBrowserDroppedFile>& files, const ContentBrowserFileDropRules& rules, ContentBrowserFileDropPlan& outPlan );
         /** @brief 경로들의 디스크 정보를 모읍니다(구분자를 `/` 로 맞추고 일반 파일인지 · 크기를 읽는다). 판정은 `make` 가 한다. */
         static void collectDroppedFiles( const vector<string>& paths, vector<ContentBrowserDroppedFile>& outFiles );
-        /** @brief 거른 까닭의 영어 한 줄입니다(로그 · 상태 줄). */
-        static const utf8* describeRejection( ContentBrowserFileDropRejection reason );
     };
 } // namespace sw::editor

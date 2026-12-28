@@ -41,21 +41,6 @@ namespace sw::editor
                 context.addError( "BehaviorTreeEdit.Issue", "%#", message );
             }
 
-            /** @brief 갈래 @p category 의 자식 수 규칙을 어긴 노드에 보일 글입니다(`BehaviorTree::isChildCountValid`). */
-            static const utf8* describeChildRule( BehaviorNodeCategory category )
-            {
-                switch ( category )
-                {
-                    case BehaviorNodeCategory::Composite:
-                        return "A composite needs at least one child";
-                    case BehaviorNodeCategory::Decorator:
-                        return "A decorator needs exactly one child";
-                    case BehaviorNodeCategory::Leaf:
-                        return "A leaf node cannot have child nodes";
-                }
-                return "";
-            }
-
             /** @brief 노드 하나를 읽지 못한 이유입니다. 대상은 노드의 요소 이름입니다. */
             static Error makeNodeError( const XMLNode& node, const utf8* pReason )
             {
@@ -258,7 +243,7 @@ namespace sw::editor
         for ( const BehaviorTreeEditNode& node : _nodes )
         {
             if ( BehaviorTree::isChildCountValid( node._type, node._children.size() ) == false )
-                Internal::addIssue( context, node._id, Internal::describeChildRule( BehaviorTree::getCategory( node._type ) ) );
+                Internal::addIssue( context, node._id, getEnumText( BehaviorTree::getCategory( node._type ) ) );
             const auto addConditionIssue = [&]( const string& text )
             {
                 ConditionExpr expr;
@@ -346,7 +331,7 @@ namespace sw::editor
             return unexpected( Internal::makeNodeError( node, "The node is nested too deep" ) );
         const bool bLeaf = BehaviorTree::getCategory( type ) == BehaviorNodeCategory::Leaf;
         if ( bLeaf && node.findChild().isValid() )
-            return unexpected( Internal::makeNodeError( node, Internal::describeChildRule( BehaviorNodeCategory::Leaf ) ) );
+            return unexpected( Internal::makeNodeError( node, getEnumText( BehaviorNodeCategory::Leaf ) ) );
 
         BehaviorTreeEditNode value{};
         ValidationContext    context( "BehaviorTreeEditModel" );

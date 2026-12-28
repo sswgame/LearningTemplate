@@ -47,6 +47,7 @@ namespace sw
         FieldFailed,    ///< 일부 원소 · 항목을 못 읽었습니다 — 그것만 빼고 다음 자리로 갔습니다(칸은 실패로 알린다).
         StreamBroken,   ///< 다음 자리를 모릅니다 — 읽기를 멈췄습니다.
         ObjectRejected, ///< 원소 안에 객체째 실패여야 할 것이 있었습니다(`FieldReadResult::ObjectRejected`) — 읽기를 멈췄습니다. 칸 실패로 낮추지 않습니다.
+        Count,
     };
 
     /**

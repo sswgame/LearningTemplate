@@ -10,29 +10,10 @@
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
-    namespace
-    {
-        const utf8* describeReadResult( const ServerBusReadResult result )
-        {
-            switch ( result )
-            {
-                case ServerBusReadResult::Read:
-                    return "read";
-                case ServerBusReadResult::OtherTopic:
-                    return "other topic";
-                case ServerBusReadResult::VersionMismatch:
-                    return "semantic version differs";
-                case ServerBusReadResult::Unreadable:
-                    return "a known field could not be read (unknown enumerator, changed type) or the bytes are broken";
-                case ServerBusReadResult::OutOfRange:
-                    return "a value is outside its declared range";
-            }
-            return "unknown";
-        }
-    } // namespace
-
     bool IServerBusTransport::isValidTopic( string_view topic )
     {
         return StringUtil::isTokenText( topic, kMaxTopicSize, "_." );
@@ -86,7 +67,7 @@ namespace sw
         if ( LogOnce::tryClaim( LogOnceType::BusMessageRejected, key ) == false )
             return;
         SW_LOG_ERROR_ID( "ServerBus.MessageRejected", "Dropped a bus message on '%#' (%#, read version %#): %# - logged once per type, result and version", topic, typeFqn.c_str(), readVersion,
-                         describeReadResult( result ) );
+                         getEnumText( result ) );
     }
 
     void ServerBusReadLog::recordTooLarge( const hashed_string& typeFqn, string_view topic, int32 byteCount )

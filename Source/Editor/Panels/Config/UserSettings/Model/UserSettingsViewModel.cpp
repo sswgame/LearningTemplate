@@ -13,6 +13,8 @@
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw::editor
 {
     namespace
@@ -26,22 +28,8 @@ namespace sw::editor
             /** @brief 보류를 받지 못한 까닭입니다. 받은 결과(Accepted · Clamped · Unchanged)는 nullptr 입니다. */
             static const utf8* findFailureReason( UserSettingSetResult result )
             {
-                switch ( result )
-                {
-                    case UserSettingSetResult::Accepted:
-                    case UserSettingSetResult::Clamped:
-                    case UserSettingSetResult::Unchanged:
-                        return nullptr;
-                    case UserSettingSetResult::Rejected:
-                        return "value rejected";
-                    case UserSettingSetResult::Unknown:
-                        return "unknown setting";
-                    case UserSettingSetResult::Disabled:
-                        return "disabled";
-                    case UserSettingSetResult::Conflict:
-                        return "key conflict";
-                }
-                return nullptr;
+                const bool bTaken = result == UserSettingSetResult::Accepted || result == UserSettingSetResult::Clamped || result == UserSettingSetResult::Unchanged;
+                return bTaken ? nullptr : getEnumText( result );
             }
 
             /** @brief 설정 @p def 의 한 줄을 @p outRow 에 채웁니다. 줄은 프레임마다 다시 쓰므로 종류에 없는 칸도 비운다. */

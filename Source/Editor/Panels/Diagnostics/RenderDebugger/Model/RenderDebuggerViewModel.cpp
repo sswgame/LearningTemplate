@@ -467,23 +467,4 @@ namespace sw::editor
         return true;
     }
 
-    const utf8* BufferViewLayout::getScalarLabel( BufferViewScalar scalar )
-    {
-        switch ( scalar )
-        {
-            case BufferViewScalar::Shader:
-                return "shader";
-            case BufferViewScalar::Float:
-                return "float";
-            case BufferViewScalar::Uint:
-                return "uint";
-            case BufferViewScalar::Int:
-                return "int";
-            case BufferViewScalar::Hex:
-                return "hex";
-            case BufferViewScalar::Count:
-                break;
-        }
-        return "";
-    }
 } // namespace sw::editor

@@ -79,24 +79,4 @@ namespace sw::editor
             outFiles.push_back( std::move( file ) );
         }
     }
-
-    const utf8* ContentBrowserFileDropPlan::describeRejection( ContentBrowserFileDropRejection reason )
-    {
-        switch ( reason )
-        {
-            case ContentBrowserFileDropRejection::NotAbsolute:
-                return "not an absolute path";
-            case ContentBrowserFileDropRejection::ParentReference:
-                return "the path has a '..' part";
-            case ContentBrowserFileDropRejection::NotRegularFile:
-                return "not an existing regular file";
-            case ContentBrowserFileDropRejection::UnknownExtension:
-                return "not an importable asset type";
-            case ContentBrowserFileDropRejection::TooLarge:
-                return "larger than the drop size limit";
-            case ContentBrowserFileDropRejection::TooMany:
-                return "over the per-drop file count limit";
-        }
-        return "rejected";
-    }
 } // namespace sw::editor

@@ -15,9 +15,11 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/Network/NetEmulationDirection.h"
 #include "Engine/System/Config/Network/NetEmulationPresetTable.h"
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -136,10 +138,11 @@ namespace sw
                     { shardEmulation.startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) ); } );
                     return DevCommandReply::okFormat( "net emulation spike %# s", arguments[1] );
                 }
-                const bool bUp   = verb == "up" || verb == "both";
-                const bool bDown = verb == "down" || verb == "both";
-                if ( bUp == false && bDown == false )
+                const optional<NetEmulationDirection> direction = tryParseEnumText<NetEmulationDirection>( verb );
+                if ( direction.has_value() == false )
                     return DevCommandFailure::invalidArguments();
+                const bool             bUp           = *direction != NetEmulationDirection::Down;
+                const bool             bDown         = *direction != NetEmulationDirection::Up;
                 size_t                 overrideStart = 1;
                 NetEmulationConditions preset;
                 const bool             bPreset = arguments.size() > 1 && arguments[1].find( '=' ) == string::npos;

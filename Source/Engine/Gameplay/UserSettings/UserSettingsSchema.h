@@ -336,13 +336,13 @@ namespace sw
     ENUM()
     enum class UserSettingSetResult : uint8
     {
-        Accepted,  ///< 그대로 받았습니다.
-        Clamped,   ///< 범위나 눈금으로 보정해 받았습니다.
-        Unchanged, ///< 이미 그 값입니다.
-        Rejected,  ///< 형식이 틀리거나 선택지에 없습니다.
-        Unknown,   ///< 그런 설정이 없습니다.
-        Disabled,  ///< 의존 조건이나 플랫폼 때문에 지금 바꿀 수 없습니다.
-        Conflict,  ///< 키 바인딩이 다른 액션과 겹침(맞바꾸기를 고르지 않았거나 맞바꿀 수 없음)
+        Accepted  ENUMERATOR( Text = "accepted" ),        ///< 그대로 받았습니다.
+        Clamped   ENUMERATOR( Text = "clamped" ),         ///< 범위나 눈금으로 보정해 받았습니다.
+        Unchanged ENUMERATOR( Text = "unchanged" ),       ///< 이미 그 값입니다.
+        Rejected  ENUMERATOR( Text = "value rejected" ),  ///< 형식이 틀리거나 선택지에 없습니다.
+        Unknown   ENUMERATOR( Text = "unknown setting" ), ///< 그런 설정이 없습니다.
+        Disabled  ENUMERATOR( Text = "disabled" ),        ///< 의존 조건이나 플랫폼 때문에 지금 바꿀 수 없습니다.
+        Conflict  ENUMERATOR( Text = "key conflict" ),    ///< 키 바인딩이 다른 액션과 겹침(맞바꾸기를 고르지 않았거나 맞바꿀 수 없음)
     };
 
     /**
