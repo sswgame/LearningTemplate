@@ -230,6 +230,31 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Ground" ) );
 }
 
+/** @brief [SceneSubLevelTest] 플레이 종료 복원은 하위 레벨이 오르내린 때만 내용 번호를 올린다 — 없는 씬에서 오르면 내비메시가 되돌린 씬을 플레이 때의 경계와 견줘 경고한다 */
+SW_TEST_CASE( SceneSubLevelTest, RestoreCountsOnlyWhenSubLevelsChange )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    const string                             shopPath = Util::writeShop( domain );
+    Scene                                    scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+
+    const uint64 emptySerial = subLevels.getContentSerial();
+    scene.restoreAssembly( scene.captureAssembly() );
+    SW_EXPECT_EQUAL( emptySerial, subLevels.getContentSerial() );
+
+    Scene::AssemblySnapshot beforeAdd = scene.captureAssembly();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{} ) );
+    subLevels.update( GameSeconds{ 0.0f } );
+    objects.mergePendingAdds();
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    const uint64 loadedSerial = subLevels.getContentSerial();
+    scene.restoreAssembly( std::move( beforeAdd ) ); // 플레이가 더한 하위 레벨이 사라진다
+    SW_EXPECT_TRUE( loadedSerial < subLevels.getContentSerial() );
+}
+
 /** @brief [SceneSubLevelTest] 하위 레벨 셀의 오르내림은 호스트의 번호를 올리고, 경계는 놓은 자리((100,0,0))를 더한 호스트 좌표다 — 내비메시 타일이 그것으로 다시 잰다 */
 SW_TEST_CASE( SceneSubLevelTest, CellChangesCountOnTheHostWithPlacedBounds )
 {
