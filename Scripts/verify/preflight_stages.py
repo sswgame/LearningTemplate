@@ -323,7 +323,7 @@ class TidyStage(BackgroundStage):
         return find_moved
 
     def run_body(self, shell: StageContext) -> tuple[int, str]:
-        rerun = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record)]
+        rerun = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record, gates_push=False)]
         diagnostics = shell.root / self.diagnostics
         diagnostics.unlink(missing_ok=True)   # tidy 가 진단을 못 쓰고 죽으면 앞 실행의 것을 이 커밋의 것으로 읽지 않게
         try:
@@ -608,7 +608,7 @@ class PeriodicStage(BackgroundStage):
     lock = f"{LOG_FOLDER}/periodic.lock"
 
     def run_body(self, shell: StageContext) -> tuple[int, str]:
-        command = [*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset, "--base", shell.find_scope_base(self.record), "--every-scenario"]
+        command = [*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset, "--base", shell.find_scope_base(self.record, gates_push=False), "--every-scenario"]
         if shell.run(command, self.log) == 0:
             return 0, "진 것 없음"
         return 1, f"시나리오({self.log} · 다시: {' '.join(command)})"

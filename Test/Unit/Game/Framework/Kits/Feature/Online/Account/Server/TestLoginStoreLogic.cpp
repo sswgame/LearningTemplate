@@ -599,22 +599,32 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
  * @brief [LoginStoreLogicTest] 묘비보다 먼저 탈퇴한 계정(탈퇴 감사 줄만 남고 프로필 · 묘비가 없다)에 탈퇴 정리가 묘비를 세우고, 키트 훅을 부르고, 남은 잔액을 소각한다
  * @details 불린 채팅 훅이 그 계정의 받기만 한 귓속말 채널과 색인보다 먼저 쓴 채널을 지우는 것은 `ChatLogicTest.AccountDeletionErasesReceivedOnlyWhispers` ·
  *          `AccountDeletionWaitsForParticipantBackfill` 이 본다(채팅 · 계정 키트는 다른 모듈 이미지라 한 테스트로 잇지 못한다).
- *          묘비가 이미 선 탈퇴, 탈퇴 줄이 아닌 감사 줄만 남은 id, 탈퇴 줄에 올랐어도 프로필이 있는 계정은 손대지 않는다. 상한 2 로 나눠도 끝까지 가고 끝 표지 뒤에는 다시 부르지 않는다.
+ *          묘비가 이미 선 탈퇴, 탈퇴 줄이 아닌 감사 줄만 남은 id, 탈퇴 줄에 올랐어도 프로필이 있는 계정은 손대지 않는다. 백필 쪽은 탈퇴 정리 상한(2)과 따로라 감사 줄 한 쪽(127 줄)씩 끝까지 가고 끝 표지 뒤에는 다시 부르지 않는다.
  *          변이: 백필을 빼면 훅이 불리지 않고 잔액이 남는다. 동작 코드를 보지 않으면 연동 줄만 남은 id 에, 프로필을 보지 않으면 살아 있는 계정에 묘비가 선다.
- *          진행에 커서를 적지 않으면 상한 2 에서 앞의 두 줄만 거듭 읽어 뒤쪽 계정에 닿지 않는다.
+ *          진행에 커서를 적지 않으면 첫 쪽만 거듭 읽어 둘째 쪽의 계정에 닿지 않는다. 백필 쪽 크기를 탈퇴 상한(2)에 맞추면 둘째 호출까지 그 계정에 닿지 않는다.
  */
 SW_TEST_CASE( LoginStoreLogicTest, AccountDeletedBeforeTombstonesGetsDeletionHooks )
 {
     Fixture             fixture;
     constexpr AccountID kNewDeleted = 0x11; // 묘비가 생긴 뒤의 탈퇴
     constexpr AccountID kLinkedOnly = 0x22; // 탈퇴 줄이 아닌 감사 줄만 남았다
-    constexpr AccountID kOldDeleted = 0x33; // 묘비보다 먼저 탈퇴했다
+    constexpr AccountID kOldDeleted = 0x10000; // 묘비보다 먼저 탈퇴했다. 채움 줄 뒤에 온다
     constexpr AccountID kAlive      = 0x44; // 탈퇴 줄에 올랐지만 프로필이 있다
     SW_REQUIRE_TRUE( fixture.registerAccount( "Sara_24", "correct horse", kAlive ) == LoginResult::Ok );
     ServiceTransaction past; // 감사 줄의 키는 대상(계정 id) 순서다
     stageAccountAudit( past, kNewDeleted, "account.delete" );
     LedgerStore::stageAccountDeletion( kNewDeleted, kNow.count(), past );
     stageAccountAudit( past, kLinkedOnly, "account.link.credential" );
+    constexpr int32 kFillerCount = 130; // 백필 한 쪽(127 줄)을 넘겨 kOldDeleted 가 둘째 쪽에 온다
+    for ( int32 i = 0; i < kFillerCount; ++i )
+    {
+        stageAccountAudit( past, AccountID{ 0x100 } + static_cast<AccountID>( i ), "account.link.credential" );
+        if ( past.getWrites().size() == static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
+        {
+            SW_REQUIRE_TRUE( fixture.database.commit( past ) == ServiceStoreResult::Ok );
+            past.clear();
+        }
+    }
     stageAccountAudit( past, kOldDeleted, "account.delete" );
     stageAccountAudit( past, kAlive, "account.delete" );
     SW_REQUIRE_TRUE( fixture.database.commit( past ) == ServiceStoreResult::Ok );
@@ -629,7 +639,7 @@ SW_TEST_CASE( LoginStoreLogicTest, AccountDeletedBeforeTombstonesGetsDeletionHoo
     };
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, hooks ) ); // 첫 쪽(kNewDeleted · kLinkedOnly)에는 세울 묘비가 없다
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, hooks ) ); // 첫 쪽(kNewDeleted · kLinkedOnly · kAlive · 채움 줄)에는 세울 묘비가 없다
     SW_EXPECT_TRUE( hook._accountIDs.empty() );
     SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, hooks ) ); // 둘째 쪽이 kOldDeleted 를 대기열에 올리고 같은 회차가 훅을 부른다
     SW_REQUIRE_EQUAL( size_t{ 1 }, hook._accountIDs.size() );

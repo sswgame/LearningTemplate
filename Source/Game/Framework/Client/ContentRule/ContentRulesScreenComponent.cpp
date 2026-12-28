@@ -111,7 +111,7 @@ namespace sw
                 label.addInteger( "value", value );
             if ( bLimited )
                 label.addInteger( "age", pRules->getAllowedAge() );
-            outRows.push_back( PanelRow{ label.str(), rule._id, hashed_string( "cycleRule" ), 0, bCanEdit } );
+            outRows.push_back( PanelRow{ label.str(), rule._id, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cycleRule ) ), 0, bCanEdit } );
         }
 
         // 기기 주인의 연령 확인 · 보호자 줄. 줄 자리는 고정이다(자동화가 번호로 누른다)
@@ -124,13 +124,13 @@ namespace sw
         // `pCommand` 는 누르면 부를 줄 명령 함수 이름이다.
         const auto addRow = [&outRows]( string label, const utf8* pCommand, bool bEnabled )
         { outRows.push_back( PanelRow{ std::move( label ), hashed_string{}, hashed_string( pCommand ), 0, bEnabled } ); };
-        addRow( bAnswered ? SW_LOCKEYREF( "ContentRules", "ResetAge" ) : SW_LOCKEYREF( "ContentRules", "AgeCheck" ), bAnswered ? "resetAge" : "beginAgeCheck", bAnswered == false || bHasPin );
-        addRow( bHasPin ? SW_LOCKEYREF( "ContentRules", "ChangePin" ) : SW_LOCKEYREF( "ContentRules", "SetPin" ), "setPin", true );
+        addRow( bAnswered ? SW_LOCKEYREF( "ContentRules", "ResetAge" ) : SW_LOCKEYREF( "ContentRules", "AgeCheck" ), bAnswered ? SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, resetAge ) : SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, beginAgeCheck ), bAnswered == false || bHasPin );
+        addRow( bHasPin ? SW_LOCKEYREF( "ContentRules", "ChangePin" ) : SW_LOCKEYREF( "ContentRules", "SetPin" ), SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, setPin ), true );
         if ( profile._lockAge == ContentAgeProfile::kUnknown )
-            addRow( SW_LOCKEYREF( "ContentRules", "ParentalLimitNone" ), "cycleParentalLimit", bHasPin );
+            addRow( SW_LOCKEYREF( "ContentRules", "ParentalLimitNone" ), SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cycleParentalLimit ), bHasPin );
         else
-            addRow( SW_LOCALIZED_MESSAGE( "ContentRules", "ParentalLimit" ).addInteger( "age", profile._lockAge ).str(), "cycleParentalLimit", bHasPin );
-        addRow( SW_LOCKEYREF( "ContentRules", "ExtendPlayTime" ), "extendPlayTime", bHasPin && pRating->isPlayTimeExceeded() );
+            addRow( SW_LOCALIZED_MESSAGE( "ContentRules", "ParentalLimit" ).addInteger( "age", profile._lockAge ).str(), SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cycleParentalLimit ), bHasPin );
+        addRow( SW_LOCKEYREF( "ContentRules", "ExtendPlayTime" ), SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, extendPlayTime ), bHasPin && pRating->isPlayTimeExceeded() );
         if ( pRating->isPlayTimeExceeded() )
             outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "PlayTimeOver" ) ) } );
         if ( _status.empty() == false )
@@ -154,11 +154,11 @@ namespace sw
         {
             builder.clear();
             builder.append( digit );
-            outRows.push_back( PanelRow{ builder.toString(), hashed_string{}, hashed_string( "pressDigit" ), digit } );
+            outRows.push_back( PanelRow{ builder.toString(), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, pressDigit ) ), digit } );
         }
-        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Erase" ) ), hashed_string{}, hashed_string( "clearDigits" ) } );
-        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Confirm" ) ), hashed_string{}, hashed_string( "confirmEntry" ) } );
-        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Cancel" ) ), hashed_string{}, hashed_string( "cancelEntry" ) } );
+        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Erase" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, clearDigits ) ) } );
+        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Confirm" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, confirmEntry ) ) } );
+        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Cancel" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cancelEntry ) ) } );
     }
 
     bool ContentRulesScreenComponent::beginEntry( const utf8* pCommand, Entry entry )
@@ -179,13 +179,13 @@ namespace sw
 
     bool ContentRulesScreenComponent::beginAgeCheck( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        return beginEntry( "beginAgeCheck", Entry::BirthYear );
+        return beginEntry( SW_CURRENT_FUNCTION_NAME, Entry::BirthYear );
     }
 
     bool ContentRulesScreenComponent::resetAge( const hashed_string& /*id*/, int32 /*argument*/ )
     {
         if ( _entry != Entry::PinEntered )
-            return beginEntry( "resetAge", Entry::Pin );
+            return beginEntry( SW_CURRENT_FUNCTION_NAME, Entry::Pin );
         ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr && pRating->resetAgeAnswer( _digits );
     }
@@ -194,14 +194,14 @@ namespace sw
     {
         ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         if ( _entry != Entry::PinEntered )
-            return beginEntry( "setPin", pRating != nullptr && pRating->getProfile().hasPin() ? Entry::OldPin : Entry::Pin );
+            return beginEntry( SW_CURRENT_FUNCTION_NAME, pRating != nullptr && pRating->getProfile().hasPin() ? Entry::OldPin : Entry::Pin );
         return pRating != nullptr && pRating->setParentalPin( _oldPin, _digits );
     }
 
     bool ContentRulesScreenComponent::cycleParentalLimit( const hashed_string& /*id*/, int32 /*argument*/ )
     {
         if ( _entry != Entry::PinEntered )
-            return beginEntry( "cycleParentalLimit", Entry::Pin );
+            return beginEntry( SW_CURRENT_FUNCTION_NAME, Entry::Pin );
         ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return false;
@@ -216,7 +216,7 @@ namespace sw
     bool ContentRulesScreenComponent::extendPlayTime( const hashed_string& /*id*/, int32 /*argument*/ )
     {
         if ( _entry != Entry::PinEntered )
-            return beginEntry( "extendPlayTime", Entry::Pin );
+            return beginEntry( SW_CURRENT_FUNCTION_NAME, Entry::Pin );
         ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr && pRating->extendPlayTime( _digits );
     }
@@ -288,11 +288,7 @@ namespace sw
     {
         vector<PanelRow> rows;
         populateRows( rows ); // 규칙 선언이 없으면 줄도 없다
-        if ( VectorUtil::isValidIndex( rows, row ) == false )
-            return false;
-        const PanelRow& picked    = rows[static_cast<size_t>( row )];
-        const bool      bCanPress = picked._command.empty() == false && picked._bEnabled;
-        return bCanPress && RowPanelScreen::runCommand( *this, picked._command, picked._id, picked._argument );
+        return RowPanelScreen::pressRow( *this, rows, row );
     }
 
     void ContentRulesScreenComponent::handleRow( int32 row )

@@ -316,6 +316,10 @@ namespace sw
 
         /** @brief 레코드 하나를 읽습니다. 없으면 NotFound 를 반환하고, @p outRecord 는 비며 버전은 `kAbsentVersion` 입니다. */
         [[nodiscard]] virtual ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) = 0;
+        /**
+         * @brief 지금까지의 읽기를 다음 커밋의 조건에서 뺍니다(읽기 집합 연결). 스스로 닫히는 일(백필 쪽)이 앞뒤에 부른다 — 커밋 없이 돌아온 일의 읽기가 다른 일의 조건이 되지 않는다.
+         */
+        virtual void discardReadSet() {}
 
     protected:
         // 레코드 값 바이트는 저장소 구현(이 형식의 파생)만 옮긴다 — 서비스 코드는 표 형식으로만 읽고 쓴다

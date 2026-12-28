@@ -148,8 +148,9 @@ namespace sw
     SharedAssetRef<AssetType> SharedAssetCache<AssetType>::acquireRetained( string_view path )
     {
         const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag }; // 쥔 값의 칸 · 지문도 이 캐시의 용도로 센다
-        RetainedTable&        retained = *toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) )._pRetained;
-        const string          key      = SharedAssetLoadPolicy<AssetType>::makeKey( path );
+        SharedAssetCacheLookup::ensureMainThread();                                       // 아래 `take` → `assign` 사이가 원자적이지 않다
+        RetainedTable& retained = *toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) )._pRetained;
+        const string   key      = SharedAssetLoadPolicy<AssetType>::makeKey( path );
         // 쥔 값이 낡았으면 요청 전에 놓는다 — 아무도 쥐지 않으면 표에서 사라져 아래 요청이 새로 읽는다. 그대로면 요청이 끝날 때까지 쥐어 적중하게 한다.
         typename RetainedTable::Entry kept = retained.take( key );
         if ( kept._pAsset != nullptr && kept._digest.isCurrent() == false )

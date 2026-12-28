@@ -125,11 +125,11 @@ namespace sw
         return Internal::computeLookColor( *fixedColors[category - playerCount], bSelected );
     }
 
-    bool RTSBattlefieldViewComponent::hasColorForEveryPlayer( const RTSSimulation& world ) const
+    bool RTSBattlefieldViewComponent::hasColorForEveryPlayer( int32 playerCount ) const
     {
-        if ( world.getPlayerCount() <= static_cast<int32>( _playerColors.size() ) )
+        if ( playerCount <= static_cast<int32>( _playerColors.size() ) )
             return true;
-        SW_LOG_ERROR_ID( "RTSBattlefieldView.PlayerColorMissing", "RTSBattlefieldViewComponent: 판의 플레이어는 %# 명인데 플레이어 색(_playerColors)은 %# 개다 - 아무것도 그리지 않는다", world.getPlayerCount(),
+        SW_LOG_ERROR_ID( "RTSBattlefieldView.PlayerColorMissing", "RTSBattlefieldViewComponent: 판의 플레이어는 %# 명인데 플레이어 색(_playerColors)은 %# 개다 - 아무것도 그리지 않는다", playerCount,
                          _playerColors.size() );
         return false;
     }
@@ -139,7 +139,7 @@ namespace sw
         if ( _bModelsChecked == SW_FALSE )
         {
             _bModelsChecked = SW_TRUE;
-            _bModelsValid   = acquireUnitModels( director ) && hasColorForEveryPlayer( director.getWorld() ) ? SW_TRUE : SW_FALSE;
+            _bModelsValid   = acquireUnitModels( director ) && hasColorForEveryPlayer( director.getWorld().getPlayerCount() ) ? SW_TRUE : SW_FALSE;
         }
         if ( _bModelsValid == SW_FALSE )
             return;

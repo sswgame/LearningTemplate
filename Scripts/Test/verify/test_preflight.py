@@ -114,8 +114,8 @@ class FakeShell(StageContext):
     def count_ctest_jobs(self, preset: str) -> int:
         return self.options.ctest_jobs   # 이 기계의 남은 메모리와 무관하게 — 동시 수 계산은 MemoryJobsTest 가 본다
 
-    def find_scope_base(self, *records: str) -> str:
-        self.list_scope.append(records)   # 기록 파일 · git 없이 — 고르기는 test_verify_commands 가 본다
+    def find_scope_base(self, *records: str, gates_push: bool = True) -> str:
+        self.list_scope.append(records if gates_push else (*records, "push 뒤"))   # 기록 파일 · git 없이 — 고르기는 test_verify_commands 가 본다
         return "origin/main"
 
     def read_stage_record(self, record: str) -> str:
@@ -358,7 +358,7 @@ class StageTest(PreflightTest):
                 shell.output = ["[tidy] 동시 4", "[tidy] TU 3, 진단 2(오류 0), 실패한 TU 0, 걸린 1 초"]
                 shell.head_drift = "HEAD 가 옮겨 갔다"   # tidy 는 고정한 트리를 읽어 메인 작업 폴더의 HEAD 를 보지 않는다
                 self.assertEqual(TidyStage().run_detached(shell), 1 if failing else 0)
-                self.assertEqual(shell.list_scope, [("tidy",)], "범위 기준은 tidy 의 통과 기록")
+                self.assertEqual(shell.list_scope, [("tidy", "push 뒤")], "범위 기준은 tidy 의 통과 기록이고, push 된 커밋보다 앞서도 쓴다")
                 self.assertEqual(shell.list_call[0], f"py -3 -m Scripts tidy --changed origin/main --out {self.root / TidyStage.diagnostics}")
                 self.assertEqual(shell.list_folder[0], self.root / "pinned", "그 sha 에 고정한 트리에서 돈다")
                 self.assertEqual(TidyStage().read_last_result(self.root), f"{want} · 다시: py -3 -m Scripts tidy --changed origin/main")
@@ -696,7 +696,7 @@ class StageTest(PreflightTest):
                 shell.output = ["[Changed] run a", f"{FAILED_ROW_HEAD}p/a.scenario.xml GoldenMismatch - [백엔드 vk] differs"] if "changed" in failing else []
                 self.assertEqual(PeriodicStage().run_detached(shell), 1 if failing else 0)
                 self.assertEqual(self.commands(shell), [scenarios])
-                self.assertEqual(shell.list_scope, [("periodic",)])
+                self.assertEqual(shell.list_scope, [("periodic", "push 뒤")])
                 self.assertEqual(PeriodicStage().read_last_result(self.root), "PERIODIC_RESULT=" + want.format(sha=SHA))
                 self.assertEqual(any("verify-history pass periodic" in line for line in shell.list_call), not failing)
                 self.assertEqual(read_failures(self.root), [], "묶음 끝의 실패 요약에 섞지 않는다")

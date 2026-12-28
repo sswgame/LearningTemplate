@@ -238,4 +238,25 @@ SW_TEST_CASE( LocalPlatformServicesTest, RefusesSlotBytesOfAnotherFormat )
     SW_EXPECT_TRUE( platform->getUnlockedAchievements().empty() );
 }
 
+/** @brief [LocalPlatformServicesTest] 있지만 빈 슬롯은 처음 실행이 아니라 틀이 다른 바이트다 — 그 실행은 덮지 않는다 */
+SW_TEST_CASE( LocalPlatformServicesTest, EmptySlotIsNotTakenAsAFirstRun )
+{
+    using Contract = test::LocalStoreContract;
+    LocalPlatformFixture fixture;
+    {
+        const unique_ptr<ILocalStore> store = fixture.makeStore();
+        SW_REQUIRE_TRUE( Contract::write( *store, LocalPlatformServices::kAchievementsSlot, vector<uint8>{} ) == LocalStoreResult::Ok );
+    }
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    {
+        const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
+        SW_REQUIRE_TRUE( platform->unlockAchievement( "first_blood" ) );
+        platform->update();
+    } // 덮었다면 소멸이 그 쓰기를 마쳤다
+    const unique_ptr<ILocalStore> store = fixture.makeStore();
+    const LocalStoreCompletion    kept  = Contract::read( *store, LocalPlatformServices::kAchievementsSlot );
+    SW_EXPECT_TRUE( kept._result == LocalStoreResult::Ok );
+    SW_EXPECT_TRUE( kept._bytes.empty() );
+}
+
 SW_TEST_FILE_END()

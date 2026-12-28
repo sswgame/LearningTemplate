@@ -53,4 +53,19 @@ SW_TEST_CASE( RTSPlayerColorTest, EveryPlayerHasItsOwnTint )
     SW_EXPECT_TRUE( pView->computeUnitTint( unit, false ) == neutral );
 }
 
+/** @brief [RTSPlayerColorTest] 플레이어 수보다 색이 적으면 뷰는 오류를 남기고 그리지 않는다 */
+SW_TEST_CASE( RTSPlayerColorTest, FewerColorsThanPlayersIsRefused )
+{
+    GameObjectManager manager;
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Director" ) );
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<SkirmishGameModeComponent>() );
+    RTSBattlefieldViewComponent* const pView = pObject->addComponent<RTSBattlefieldViewComponent>();
+    SW_REQUIRE_NOT_NULL( pView );
+    test::ReflectedFieldRead::edit<vector<SRGBColor>>( *pView, kPlayerColorField ).push_back( SRGBColor{ 0.0f, 0.0f, 1.0f, 1.0f } );
+
+    SW_EXPECT_TRUE( pView->hasColorForEveryPlayer( 1 ) );
+    SW_EXPECT_LOG( "RTSBattlefieldView.PlayerColorMissing" );
+    SW_EXPECT_FALSE( pView->hasColorForEveryPlayer( 2 ) );
+}
+
 SW_TEST_FILE_END()

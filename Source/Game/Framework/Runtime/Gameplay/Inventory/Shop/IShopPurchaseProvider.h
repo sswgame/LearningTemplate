@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -19,11 +20,12 @@
 namespace sw
 {
     class CharacterEquipmentComponent;
-    class GameObject;
     class ItemCatalog;
     class ShopCatalog;
     class ShopManager;
     class Wallet;
+
+    enum class ShopResult : uint8;
 
     /** @brief 상점 목록의 상품 한 줄입니다. 공급자가 채우고 화면은 읽기만 합니다. */
     struct SW_GAME_API ShopOffer
@@ -125,25 +127,24 @@ namespace sw
     };
 
     /**
+     * @brief 오프라인 구매를 실제로 내는 명령입니다. 상품 @p productID 를 @p count 개 삽니다. 사지 못할 상태(캐릭터가 없거나 시작 전)면 비어 있습니다.
+     * @details 가진 컴포넌트의 명령 함수(`FUNCTION`)를 묶는다. 그 함수가 제 이름과 인자를 명령 트랙에 적고 되읽어 부르므로, 라이브와 재생이 같은 몸이다.
+     */
+    using ShopPurchaseCommand = Delegate<optional<ShopResult>( string_view productID, int32 count )>;
+
+    /**
      * @class LocalShopPurchaseProvider
      * @brief 오프라인 상점의 공급자입니다. 가게(`ShopManager` — 재고 · 가격 배율 · 잠금)에서 지갑으로 사서 캐릭터 가방에 넣습니다.
-     *        카탈로그 · 가게 · 지갑 · @p commandTarget 은 이 공급자를 가진 컴포넌트의 것이라 빌려 쓰고, 캐릭터는 따로 사라질 수 있어 약한 참조(`WeakRef`)로 쥡니다.
+     *        카탈로그 · 가게 · 지갑은 이 공급자를 가진 컴포넌트의 것이라 빌려 쓰고, 캐릭터는 따로 사라질 수 있어 약한 참조(`WeakRef`)로 쥡니다.
      * @details 사기는 `ShopManager::buy` 하나라 전부 되거나 아무것도 바뀌지 않는다. 목록은 가게 카탈로그의 진열 순서이고, 잠긴 항목은 빠진다. 보일 이름은 아이템 정의의 `_name` 이다.
-     *          사기 전에 명령 입구(`ControlSystem::acceptCommand`)를 @p commandTarget 으로 거쳐 받은 증표로 가방을 빌린다(`CharacterEquipmentComponent::getMutableBag`).
-     *          기록 중이면 구매가 명령 함수 호출(`kBuyCommand`, `GameCommandCall`)로 명령 트랙에 실리고, 재생은 @p commandTarget 이 내보내는 `ICommandable` 가 그 이름의 제 명령 함수를 부른다.
-     *          캐릭터가 없거나 시작 전이면 `Rejected` 다. 서버가 판정하는 온라인 구매는 이 공급자가 아니라 온라인 공급자(`EconomyShopPurchaseProvider`)의 길이다.
+     *          공급자는 연령 규칙과 합계만 보고 사는 일은 @p purchase 에 맡긴다. 그 명령이 명령 입구를 지나 가게에서 사고 기록에 실린다(`ShopPurchaseCommand`).
+     *          명령이 빈 답이면(캐릭터가 없거나 시작 전) `Rejected` 다. 서버가 판정하는 온라인 구매는 이 공급자가 아니라 온라인 공급자(`EconomyShopPurchaseProvider`)의 길이다.
      */
     class SW_GAME_API LocalShopPurchaseProvider final : public IShopPurchaseProvider
     {
     public:
-        /**
-         * @brief 구매를 기록하는 명령 함수의 이름입니다. @p commandTarget 의 `ICommandable` 컴포넌트는 이 이름의 반사 함수
-         *        `optional<ShopResult> buy( string_view productID, int32 count )` 로 기록된 구매를 다시 냅니다(`GameCommandCall::invoke<ShopResult>`).
-         */
-        static constexpr const utf8* kBuyCommand = "buy";
-
         LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character, const hashed_string& shopID,
-                                   GameObject& commandTarget );
+                                   const ShopPurchaseCommand& purchase );
 
         void   collectOffers( vector<ShopOffer>& outOffers ) const override;
         int64  getBalance( const hashed_string& currency ) const override;
@@ -154,7 +155,7 @@ namespace sw
         void startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
     private:
-        GameObject&                          _commandTarget; ///< 구매를 기록 · 재생할 오브젝트(재생 때 `ICommandable` 를 내보낸다)
+        ShopPurchaseCommand                  _purchase;
         const ShopCatalog&                   _shops;
         const ItemCatalog&                   _items;
         ShopManager&                         _shop;

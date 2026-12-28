@@ -208,7 +208,7 @@ namespace sw
          * @details 원장에는 묘비를 세우고(`LedgerStore::stageAccountDeletion`, 계정 지우기와 한 트랜잭션) 남은 잔액은 소각 분개로 0 으로 만든다(`LedgerStore::burnDeletedAccounts`).
          *          분개 · 감사 기록은 회계 · 분쟁 근거라 보존 기간까지 남긴다. 거기에는 계정 id 만 있고 개인정보는 없다(GDPR 17 조 3 항 (b) · (e) 의 보존 예외).
          *          그 뒤 지운 계정마다 키트 훅 @p accountDeletionHooks 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
-         *          묘비와 키트 훅보다 먼저 지운 계정도 회차마다 감사 줄 한 쪽(@p maxCount 줄까지)을 훑어 같은 대기열 · 소각에 올린다(`backfillTombstone`, 끝나면 읽기 하나).
+         *          묘비와 키트 훅보다 먼저 지운 계정도 회차마다 계정 감사 줄 한 쪽을 훑어 같은 대기열 · 소각에 올린다(`backfillTombstone`, 끝나면 읽기 하나).
          * @return 지운 계정 수입니다. 저장소에 문제가 생기면 그 지점에서 멈춥니다.
          */
         int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& accountDeletionHooks );
@@ -284,11 +284,11 @@ namespace sw
         /** @brief 대기열 `account_after_delete` 의 계정을 @p maxCount 개까지 골라 키트 훅을 모두 부르고, 모두 Ok 인 계정을 대기열에서 뺍니다. */
         void runAccountDeletionHook( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& accountDeletionHooks );
         /**
-         * @brief 묘비(`ledger_tombstone`)와 키트 훅보다 먼저 지운 계정에 묘비를 세우고 소각 대기 · 탈퇴 훅 대기열에 올립니다. 한 호출은 감사 줄 한 쪽(@p maxCount 줄까지)을 훑는다.
+         * @brief 묘비(`ledger_tombstone`)와 키트 훅보다 먼저 지운 계정에 묘비를 세우고 소각 대기 · 탈퇴 훅 대기열에 올립니다. 한 호출은 계정 대상 감사 줄 한 쪽(트랜잭션 조건 상한까지, 탈퇴 정리 상한과 무관)을 훑는다.
          * @details 그런 계정은 탈퇴 감사 줄(`account.delete`)만 남아 훅 다시 돌기(묘비를 훑는다)가 닿지 못하고, 키트의 레코드(받기만 한 귓속말 채널 · 우편 · 친구)와 원장 잔액이 남았다.
          *          판 있는 백필(`ServiceBackfillRecord`, 진행은 `account_backfill`)이라 한 번 끝나면 읽기 하나다. 프로필이 있는 id 와 묘비가 선 계정은 건너뛴다.
          */
-        void backfillTombstone( UnixMilliseconds now, int32 maxCount );
+        void backfillTombstone( UnixMilliseconds now );
 
     private:
         ServiceReadSetConnection    _connection; ///< 읽은 레코드(프로필 · 게스트 · 외부 연결)를 다음 커밋의 조건으로 붙인다 — 손으로 `requireVersion` 을 걸지 않는다

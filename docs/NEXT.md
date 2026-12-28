@@ -41,13 +41,13 @@
 - `Source/Game` 의 폴더를 규칙에 맞춘다: `Samples/Hub/Net` → `Network`, `Plugin/Editor/MeshModifiers/Model/Modifiers` → `Modifier`, `Runtime/Online` 의 파일 한두 개짜리 폴더, `Runtime/World/Water`, `Dev/Game` 에만 있는 폴더 셋.
 - 형식 하나짜리 폴더와 테스트 파일의 자리를 린트로 올린다(뒤는 위 46 개를 옮긴 뒤).
 - `cmake/Toolchain` 의 하위 폴더 넷(파일 1 ~ 4 개)을 FolderLayout 3 절의 기준에 맞춘다.
-- 함수 이름 + 인자 바이트를 제 손으로 적는 받는 쪽 2 곳(`CommerceDemoComponent` 의 `CommerceCommand` · `CaseViewComponent::receiveCommand`)을 `GameCommandCall` 로 합친다.
 - 가방 명령을 원격으로 열 때: 장비 컴포넌트를 원격 대상으로 등록하고, 함수별 호출률 상한(데이터)과 줍기의 거리 판정을 넣는다.
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
 - 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다(목록과 건별 까닭은 `reports/w-extpoints5.md` 「남긴 것」): 같은 모듈이 열거와 표를 따로 적은 39 곳(대부분 딸린 값이 구조체 · 함수 포인터 — 종류를 줄 주소로 드는 구조 변경이 자리마다 필요하다) · 다른 주인의 열거에 값을 주는 손 표 24 곳(위층이 아래층 결과를 옮기는 9 · 다른 모듈의 열거에 제 값 · 위젯 · 글을 주는 13 · 셰이더 컴파일러의 백엔드 줄 2) · CSS 커서 이름(`CursorShape`)과 `ImageUse` · 카탈로그 칸 줄 150(39 형식 — 생성기가 `PROPERTY( Element = … )` 에서 줄을 낸다. 형식 하나로 먼저 돌려 본다. 설계는 보고 3 번. 그 칸이 생기면 Game 편집 모델의 원소 이름 상수 33 개도 칸에서 얻는다 — 지금은 런타임 쪽이 `loadRoot` 안의 글자라 얻을 칸이 없다, `reports/w-names.md`) · `Test/` 의 손 표 3 곳. RHI 백엔드 · 플랫폼 OS · 서드파티 라이브러리 값 대응(ImGui 커서 · Box2D · Jolt)은 예외다(CommonStructures).
 - 우리 열거에 값을 더할 때 고쳐야 하는 switch · `== 열거자` 분기를 표 한 줄로 모은다(전수 `reports/w-switch-census.tsv`, 판정 `reports/w-switch2-verdicts.tsv`. push 뒤 새 작업자 여럿이 맡는다). Source 473 곳 가운데 Engine · Core 의 switch 309 · `==` 82 는 모두 판정했고 남은 몫은 아래다. 외부 API 94 곳은 예외다.
-  - Engine · Core 의 미수정 열거 14 개(switch 40 · `==` 4): `BindingType` 6 · `ReflectBuiltinType` 7 · `UserSettingType` 4 · `InputDeviceType` 3 · `RawInputEventType` 3 · `ReflectBuiltinLayout` 3 · `LayoutFieldType` 3 · `AssetIdentityType` 3 · `AssetComposeContext::ParentRule` 2 · `ComputeShaderParameterType` 2 · `ContainerElementCategory` 2 · `LightGridProducer` 2 · `SurfaceStampShape` 2 · `UserSettingTargetType` 2(자리와 걸림돌은 `reports/w-switch2.md` 「남긴 것」 1 의 표).
+  - Engine · Core 밖에 남은 열거 switch 8 곳(자리는 `reports/w-switch3.md` 「남긴 것」 3): `BindingType`(Dev `ActionAutomationSteps.cpp`) · Dev `ScenarioRecorder.cpp` 2 · `UserSettingType`(Editor `UserSettingsViewModel.cpp` · `UserSettingsPanel.cpp`) · `ReflectBuiltinLayout`(Foundation `PropertyInfo.cpp` 2) · Game `RemoteCallCodec.h` 1.
+  - `InputBindSource` 와 `InputDeviceType` 이 같은 개념의 열거 둘이다(바인딩할 장치를 더하면 두 곳에 적는다). 합치면 데이터 철자 `Key` 가 `Keyboard` 로 바뀐다.
   - "분기가 옳다" 로 둔 54 곳을 다시 본다(이중 디스패치 19 · 상태 · 결과 35 — `PropertyFieldCategory` 6 · `SerializeFormat` 6 포함).
   - Editor · Game · Dev · Foundation · Host · Programs 의 몫(앞 조사의 남은 460 가운데 Engine · Core 밖 — 흩어진 열거 · 값 한 곳으로 기계 분류만 했고, 몸통이 한 곳인 233 은 읽지 않았다). if / else 사슬 · 열거자 하나만 견주는 if · Test 의 switch 는 세지 않았다.
   - `PhysicsShapeType3D` 의 남은 5 곳과 `JoltPhysicsScene.cpp` 가 접촉 종류를 정수 0 · 1 로 가르는 곳을 옮기고, 같은 개념의 열거 둘(`InputBindSource` · `InputDeviceType`)을 하나로 합친다.
@@ -62,13 +62,12 @@
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - `REFLECT_CONTAINER` 삭제 여부(보류).
 - 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
-- 독립 검토의 Medium 10 건을 고친다(`reports/verify2-review-a.md` 3 ~ 7 번 · `verify2-review-b.md`): 테스트가 닿지 않는 새 분기 둘(`PlayerStatsSubsystem::save` 의 읽지 못한 통계 · `RTSBattlefieldViewComponent` 의 색 모자람) · `LocalPlatformServices` 의 슬롯 읽기 판정 두 벌 · `SeaCrewInput` 의 축 양자화 식 두 벌 · 테스트의 `"_progressFile"` 두 곳 · LaneBattle 봇 생각 간격 하한과 걸음 길이 · 이름 → 반사 함수 길 세 벌과 줄 명령 받기 다섯 벌.
 - 감시 값의 글 칸이 "표의 글 / 그대로 보일 글" 을 형식으로 들게 한다(뷰모델 글 칸은 `UIBindingManager` 가 늘 풀고 그대로 보일 글은 `LocalizedMessage::literal` 이다. 감시 값은 지금 자리마다 손으로 푼다 — `Commerce.PanelLabel` · `Career.Summary` 두 곳이 push 뒤에 드러났다).
 - 기여 에디터 서브시스템의 초기화가 제 메모리 용도로 돌게 한다(지금은 부르는 쪽 용도 그대로다).
 - 값이 안 풀리는 탈퇴 줄을 건너뛰는 귓속말 정리의 속도(`_deleteCount` 32)를 감사 표 크기에 맞춰 설정으로 올릴지 본다.
 - 태그가 바뀔 때마다 조건 · 층을 푼 지문이 모두 낡는 것을 지문이 기댄 태그를 적어 좁힌다(`AssetComposition` 의 에셋별 태그 목록을 쓴다). 언어 바꿈도 같은 읽기 문맥 번호를 올려, 언어를 바꾼 뒤의 첫 게임 재시작이 게임 현지화 프로젝트와 쥐어 둔 것을 한 번 다시 읽는다(`LocalizationManagerEngineTest.InitializeKeepsAnUnchangedGameProject`).
 - 병렬 틱의 자기 상태 규칙(Gameplay 6 번)의 남은 몫(`reports/w-destroyview.md` 남긴 것):
-  - `GameObject::destroy` 를 없애고 쓰기 가능한 매니저로만 지우게 해 병렬 틱의 파괴를 형식으로 막는다(Source 8 · Test 8 곳, 지금은 검사 구성의 단언뿐이다. 1 절의 단언 확인이 조용한 것을 본 뒤).
+  - `GameObject::destroy` 를 없애고 쓰기 가능한 매니저로만 지우게 해 병렬 틱의 파괴를 형식으로 막는다(Source 8 · Test 8 곳, 지금은 검사 구성의 단언뿐이다. 묶음 검증 197 항목에서는 걸리지 않았다).
   - Gimmick 의 다른 컴포넌트 13 파일 29 곳이 틱 본문에서 남의 상태(위치 · 값)를 읽는지 확인한다(`reports/w-spawner.md`). 삭제 표시는 병렬 틱 동안 서지 않아 답이 고정이다.
   - 틱 뒤 큐의 순서 키를 병렬 프레임 시스템(`FrameSystemParallelJob::runRange` 가 시스템마다)과 틱 본문의 중첩 `parallelFor` 에서도 채운다(지금은 넣은 순서다. 닿는 병렬 프레임 시스템 0 곳, 중첩 `parallelFor` 는 찾지 않았다).
   - Main 모드 칸의 순서(`TickRegistry::removeEntry` 가 끝 칸을 빈 자리로 옮긴다)를 오브젝트 id 순으로 맞출지 정한다.
@@ -76,7 +75,6 @@
 - 컴포넌트 지역 id 의 남은 몫(`reports/w-localid.md` 남긴 것):
   - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
   - 남긴 핸들의 키 글이 숫자 꼴로 적히는 것 · 로드 오류에 파일 이름이 없는 것(`ObjectLoadContext` 에 출처 칸) · 린트가 건너뛰는 덮어쓰기 키 15 개(`_base` 씬의 오브젝트에 얹는 14 · `<Part>` 안 1)를 고친다.
-- 독립 검토(`reports/verify3-review-a.md` · `verify3-review-b.md`)의 Medium 을 고친다: 묘비 백필이 감사 표 전체를 분당 32 줄로 훑는다(`LoginStoreLogic.cpp:561` — 접두를 `acct.` 로 좁히고 쪽 크기를 따로 준다) · 명령 함수 이름이 식별자와 글 리터럴 두 곳(`submitCommand( "moveItem", … )` 20 곳 — `__func__`) · 구매의 라이브 길이 적은 바이트를 되읽지 않는다 · 백필의 읽기 집합이 다음 커밋 조건에 붙는다 · 옛 세이브의 예약 자리 (0,0,0)(`SmartObjectScheduleSlotProvider.cpp:202-214`) · `AssetIO.cpp` 의 `CookJob` / `AssetReadTrace` 기록 두 벌 6 쌍 · `acquireRetained` 전제가 주석뿐(카탈로그 30 여 종 — `AssetTypeDesc` 에 적고 `static_assert`) · `MountMovementComponent.cpp:74` 줄 표가 빠진 열거자 컴파일 검사를 잃었다(`EnumArray::makeKeyed`) · 리플렉션 파서의 `ENUMERATOR( Text )` 검사와 w-switch 에 테스트가 없다. Optional 5 건은 `verify3-review-b.md`.
 - 이름 없는 네임스페이스에 구조체 밖으로 둔 같은 이름 상수 3 곳을 Internal 구조체로 옮긴다: `kInitialSize` · `kMipColumns`(`TexturePreviewPanel.cpp` · `RenderTargetPanel.cpp`), `kTriangleCornerCount`(`PrimitiveMeshBuilder.cpp` · `CharacterSurfaceState.cpp`) — 유니티 묶음 나누기가 바뀌면 재정의로 진다.
 - 속성으로 읽는 문서(`XMLFields`)에서 칸 이름끼리 속성 이름이 겹치는 것(`_glide` 와 `_bGlide` 가 한 카탈로그 형식에 있을 때)을 리플렉션 파서가 보게 한다(지금은 직접 적은 `Name` 이 낀 겹침만 본다 — 문서 꼴을 파서가 모른다).
 - 허브 현지화 프로젝트의 `.weapons.xml` `name` 규칙 줄이 데이터에 없는 속성을 가리킨다 — 지우거나 무기 이름의 출처에 맞춘다.
@@ -195,7 +193,7 @@
 
 - 전체 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 를 보고, `-scenario-backends=all -rhi-validation` 에서 장치 소실 · `RHI.AllocationLeak` 0 을 본다.
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
-- 주기 검증(`0c5f0240298`)에서 진 결정성 20 건('혼자' 와 '두 번 이어' 의 바이트가 다르다)을 고친다: 에디터 4(screen_rect_view · mesh_modifiers · ui_capture · terrain_brush) · hdr_output(둘째 실행에 `Display.OutputUnsupported` 가 없다) · material_switch(둘째 실행에 그림이 바뀌지 않는다) · character_surface · hub_card_table_foil · hub_moving_floor · bone_lod · auto_exposure · wild_west 2(arrival_cut · sand) · shooter_3d 7(lens_blood · leaking_pane · lens_water · cctv_monitor · enemy_death · hit_decals · slice). 이 묶음을 push 한 뒤의 주기 검증 결과로 다시 본다.
+- 주기 검증(`0c5f0240298`)에서 진 결정성 20 건('혼자' 와 '두 번 이어' 의 바이트가 다르다)을 고친다: 에디터 4(screen_rect_view · mesh_modifiers · ui_capture · terrain_brush) · hdr_output(둘째 실행에 `Display.OutputUnsupported` 가 없다) · material_switch(둘째 실행에 그림이 바뀌지 않는다) · character_surface · hub_card_table_foil · hub_moving_floor · bone_lod · auto_exposure · wild_west 2(arrival_cut · sand) · shooter_3d 7(lens_blood · leaking_pane · lens_water · cctv_monitor · enemy_death · hit_decals · slice). `b613f3d5855` 의 주기 검증(2026-12-28 12:54 시작, 부하 없음) 결과로 다시 본다. 그 실행이 병렬 틱 파괴 단언(`병렬 틱(…)에서 … 을 파괴했다`)을 묶음 검증 범위 밖의 시나리오에서도 본다.
 - 겹친 미니게임에서 돌아온 바로 다음 프레임의 누름이 발동으로 잡히지 않는 까닭을 찾는다(`card_room` 이 두 걸음을 지나 누르게 피해 갔다 — 입력 맵 다시 읽기 · `resetFrameState` · 게임 레이어 켜고 끄기는 그 구간에 없고, 4 프레임을 눌러도 잡히지 않는다. 가상 입력이 그 프레임에 장치 상태를 비우는지부터 본다).
 - 경주를 지은 뒤에 켠 자동 플레이가 카트의 사람 차에 닿지 않는 것(`KartGameModeComponent.cpp` 의 `addRacer` — 다른 디렉터는 걸음마다 `isAutoPlayOn` 을 읽는다)을 결함으로 볼지 정하고, `kart_battle` 의 `<Variable>` 을 `<Launch>` 로 맞춘다.
 - Linux · Android · 웹만 짓는 코드를 처음 컴파일한다(이 묶음의 개명 · 상수화 뒤 한 번도 짓지 않았다): `GL/Linux` · `Backend/Linux` · `Device/Web`, `InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp` · `PlatformInputSubsystem.cpp` 의 Android 갈래, GCC · emcc · NDK 의 `StructRows` 단언 · `RHIPlatformBackendTable` · `getEnumText`, Linux 의 libEngine.so 링크(`undefined reference to inflate` 류) · Vulkan 백엔드의 `VulkanRHIBarrier.h`.
@@ -207,11 +205,12 @@
 - `reports/w-left7.md` 의 빌드 · 장비가 필요한 9 건을 본다.
 - tidy 단계(`w-tidy` · `w-tidystage`)를 본다: `.clang-tidy` 가 바뀌어 `TidyCache` 가 모두 무효다(첫 전체 tidy 의 캐시 적중 0), tidy 가 `%TEMP%/sw-pinned-tree` 의 고정 트리에서 돈다(만들기 136 초 — git-lfs 가 PATH 에 없으면 `FAILED 고정한 트리를 만들지 못했다`), 시작 줄 `[tidy] 진단 N 건 가운데 K 건은 <sha> 뒤 바뀐 파일의 것이라 가린다` 와 `STALE` 결과.
 - 장부 고침(`w-left10`)의 남은 확인: 인벤토리 상태 바이트의 칸 차례가 바뀐 옛 세이브(판 0 그대로 — 검증 · 개발 기계의 옛 세이브 · 진행 파일을 지운다), LaneBattle HUD 를 눈으로 본다.
-- 병렬 틱의 파괴 금지(`w-destroyview`)를 본다: `TickModesTest.*` · `GimmickTest.*` · `TestTickInterval.cpp` · `TestObjectLifetime.cpp` · `TestGimmickSpawnerReplayKey.cpp` 의 묶음, 시나리오에서 새 단언(`병렬 틱(…)에서 … 을 파괴했다`)이 걸리지 않는지, 페이드 아웃 · 데미지 숫자의 골든(삭제 표시가 같은 프레임의 적용 단계에서 선다).
-- 지역 id 판정(`w-localid`)을 본다: `ObjectStateSerializerTest.*` · `ObjectStateHierarchyTest.*` · `PrefabSpawnTemplateTest.*`, 배포 쿠킹이 `SceneCooker.SceneCookEntitiesUnresolved` 로 서지 않는지(서면 그 씬에 원래 빠진 프리팹이 있던 것이다).
 - 검증 시간 줄이기(`w-speed`)를 본다: `AutomationPerBackendTest.DrawnFrameRegistrationOverridesTheNameGroup` · `SceneNavigationBakeTest.SameSceneInputReusesBakedTiles` · `GameSettingsTest.PackSettingsAreReadOnceAndCopied` · `GameFlowTest.TipsAssetIsReadOnceUntilTheFileChanges`, `_overlap` 에 적은 넷과 `capturewindowminimized` 가 다른 항목과 겹쳐 통과하는지, 백엔드가 넷에서 하나로 준 셋(render_quality · time_clocks · anim_local_shadow), 줄어든 시간(추정: 체인 약 14 초 · 풀린 항목 합 약 39 초).
 - 남은 일 고침(`w-left13`)과 편집 모델 이름(`w-names`)을 본다: `AutomationSessionTest.PresentIsSkippedOnlyWhenNothingWatches` · `AbilityEffectTest.MissingBackingAttributeIsWarnedAndSkipped` · `StringTest.ToStringCopiesTheWholeContent` · 에셋 신원 공유 사례, 편집 모델 단위 테스트 전부(칸 이름이 틀리면 원문 편집을 런타임 로더가 거절해 진다), 시나리오에서 새 경고 `AbilitySystemComponent.EffectBackingAttributeMissing` 이 나는지.
 - 뷰모델 글 칸 현지화와 윈치(`w-pulley`)를 본다: `UIDocumentTest.ViewModelTextIsAlwaysResolved` · `PhysicsScene3DTest.SingleLoadPulleySurvivesNaNHeap` · `PulleyRigTest`, 화면이 바뀐 klondike · battle_royale · metroidvania · hub_cards · battlefield 시나리오의 로그에 `Text.GlyphMissing` · `Localization.MissingKey` 가 없는지.
+- 줄 표로 모은 열거(`w-switch3`)를 본다: 입력(InputMap · InputDevice) · UI 바인딩 · 사용자 설정 · 직렬화(Layout · Container · AssetComposer · AssetDatabase) · 표면 도장 · 값 트랙 단위 테스트, 옵션 메뉴 행과 키 다시 잡기 시나리오, 끝 표식 `Count` 를 더한 열거 11 개의 생성 코드 · 스키마 덤프.
+- 독립 검토 고침(`w-review`)을 본다: `LocalPlatformServicesTest.EmptySlotIsNotTakenAsAFirstRun` · `ServiceCommitRunnerTest.BackfillPageReadsStayInThePage` · `RTSPlayerColorTest.FewerColorsThanPlayersIsRefused` · `LaneBattleTest.BotThinkShorterThanOneStepDoesNotOpen` · 상점 · 스마트 오브젝트 · 로그인 저장소 묶음과 파서 픽스처 `EnumeratorText*`, 리플레이 시나리오에서 `GameCommand.CallUnknown` 이 없는지(파서를 다시 지어야 `FUNCTION( Command )` 가 실린다), `acquireRetained` 의 게임 스레드 단언이 걸리지 않는지.
+- TU 도우미 구조체 개명(`w-internal`)을 본다: Linux 만 짓는 `X11Window.cpp` · `TestFilePosix.cpp` · `TestServiceManagerChannelSocket.cpp` 의 첫 컴파일.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

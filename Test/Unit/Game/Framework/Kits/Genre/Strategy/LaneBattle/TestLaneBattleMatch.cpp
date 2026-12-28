@@ -67,6 +67,22 @@ SW_TEST_CASE( LaneBattleTest, ValidatesCommands )
     SW_EXPECT_FALSE( match.submit( cast ) ); // 쿨다운
 }
 
+/** @brief [LaneBattleTest] 봇 생각 간격이 한 걸음보다 짧은 규칙은 판을 열지 않는다(걸음 수로 나눈 나머지라 0 으로 나눈다) */
+SW_TEST_CASE( LaneBattleTest, BotThinkShorterThanOneStepDoesNotOpen )
+{
+    const sw::string_view text =
+        "<LaneBattleCatalog teamSize=\"1\" mapSize=\"60\" draft=\"p0 p1\" botThink=\"0.01\" spell=\"totem\" trinket=\"totem\">"
+        "<Champion id=\"a\" q=\"totem\" w=\"totem\" e=\"totem\" r=\"totem\"/><Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
+        "<Unit id=\"minion\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/>"
+        "<Place id=\"s0\" type=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" type=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
+        "</LaneBattleCatalog>";
+    sw::LaneBattleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text ) );
+    SW_EXPECT_LOG( "LaneBattleMatch.BotThinkShorterThanStep" );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_FALSE( match.initialize( catalog, 3 ) );
+}
+
 /** @brief [LaneBattleTest] 자리 바꾸기는 자기 자리에서만 시작하고, 판 밖 목적지는 가장자리까지다(클라이언트 값은 믿지 않는다) */
 SW_TEST_CASE( LaneBattleTest, ClampsUntrustedValues )
 {

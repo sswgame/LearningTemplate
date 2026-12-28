@@ -361,6 +361,7 @@ namespace sw
         FunctionNetRole              _netRole;
         uint8                        _bReliable            : 1;
         uint8                        _bValidate            : 1;
+        uint8                        _bCommand             : 1; ///< 리플레이 명령 트랙이 부를 수 있는 명령 함수다(`FUNCTION( Command )`)
         uint8                        _bConstructor         : 1;
         uint8                        _bStatic              : 1;
         uint8                        _bConst               : 1;
@@ -371,7 +372,7 @@ namespace sw
         uint8                        _bReturnsExpectedVoid : 1; ///< 그 가운데 `expected<void>` 다(개발 명령이 실패 까닭을 싣는 꼴)
         uint8                        _bReturnsVoid         : 1; ///< 돌려주는 값이 없다(clang 정규 형식이 `void` · 생성자). 반환 형식 철자로 가르지 않는다
         uint8                        _bDevOnly             : 1; ///< `FUNCTION( DevOnly )` — 개발 구성 메서드(`ParsedTypeInfo::_devMethods`). 인자 · 반환 형식을 반사하지 않고 선언 서명으로 부른다
-        [[maybe_unused]] uint8       _reservedReturn       : 4;
+        [[maybe_unused]] uint8       _reservedReturn       : 3;
         [[maybe_unused]] uint8       _padding;
 
         ParsedFunctionInfo() noexcept;

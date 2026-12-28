@@ -4,11 +4,8 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
-#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -88,8 +85,8 @@ namespace sw
     }
 
     LocalShopPurchaseProvider::LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character,
-                                                          const hashed_string& shopID, GameObject& commandTarget )
-        : _commandTarget{ commandTarget }
+                                                          const hashed_string& shopID, const ShopPurchaseCommand& purchase )
+        : _purchase{ purchase }
         , _shops{ shops }
         , _items{ items }
         , _shop{ shop }
@@ -143,35 +140,27 @@ namespace sw
     void LocalShopPurchaseProvider::startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished )
     {
         ShopPurchaseReceipt receipt{};
-        receipt._offerID                    = offer._offerID;
-        receipt._count                      = count;
-        int64                        total  = 0;
-        CharacterEquipmentComponent* pOwner = _character.get();
-        const hashed_string          itemID = hashed_string( offer._offerID );
-        BitWriter                    bytes;
-        // 기록은 명령 입구가 한다(언리얼 데모 녹화는 서버가 적용한 결과를 싣는다). 가방은 입구가 준 증표로만 빌린다.
-        receipt._status                  = ShopPurchaseStatus::Rejected;
-        const bool           bOwnerReady = pOwner != nullptr && pOwner->isStarted();
-        const bool           bPriced     = offer.tryComputeTotal( count, total ) && bOwnerReady;
-        const ItemDef* const pDef        = bOwnerReady ? pOwner->requireBag().getCatalog().find( itemID ) : nullptr;
-        const bool           bBlocked    = pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false;
-        if ( bBlocked )
+        receipt._offerID           = offer._offerID;
+        receipt._count             = count;
+        receipt._status            = ShopPurchaseStatus::Rejected;
+        int64                total = 0;
+        const ItemDef* const pDef  = _items.find( hashed_string( offer._offerID ) );
+        if ( pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
         {
             receipt._status = ShopPurchaseStatus::AgeRestricted;
         }
-        else if ( bPriced && GameCommandCall::write( bytes, kBuyCommand, offer._offerID, count ) )
+        else if ( offer.tryComputeTotal( count, total ) )
         {
-            (void)ControlSystem::acceptCommand( _commandTarget, bytes, [this, pOwner, &itemID, count, &receipt]( const AcceptedGameCommand& accepted )
+            const hashed_string currency      = _shop.getCurrency( _shopID );
+            const int64         balanceBefore = _wallet.getBalance( currency );
+            // 사는 몸은 명령 하나다(기록 · 재생이 부르는 그 함수). 공급자는 가게를 직접 부르지 않는다
+            const optional<ShopResult> result = _purchase( offer._offerID, count );
+            if ( result.has_value() )
             {
-                Inventory* const pBag = pOwner->getMutableBag( accepted );
-                if ( pBag == nullptr )
-                    return;
-                int64            paid   = 0;
-                const ShopResult result = _shop.buy( _shopID, itemID, count, _wallet, *pBag, &paid );
-                receipt._status         = IShopPurchaseProviderInternal::toStatus( result );
-                receipt._paid           = result == ShopResult::Ok ? paid : 0;
+                receipt._status = IShopPurchaseProviderInternal::toStatus( *result );
+                receipt._paid   = *result == ShopResult::Ok ? balanceBefore - _wallet.getBalance( currency ) : 0;
                 ++_purchaseCount;
-            } );
+            }
         }
         if ( onFinished.isBound() )
             onFinished( receipt );

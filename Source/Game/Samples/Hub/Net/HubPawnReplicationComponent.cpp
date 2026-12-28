@@ -44,7 +44,7 @@ namespace sw
     {
         static_assert( HubPawnReplicationComponent::kMaxFloor == HubPawnReplicationComponent::kMaxMount * 2u, "HubPawnPose::_floorNumber 의 Max 를 kMaxFloor 와 맞춘다" );
         static_assert( HubPawnReplicationComponent::kMaxMount == 8, "HubPawnState · HubPawnPose 의 _mountNumber Max 를 kMaxMount 와 맞춘다" );
-        static_assert( static_cast<uint8>( MountGait::Gallop ) == 4, "HubPawnPose::_gait 의 Max 를 열거의 끝 값과 맞춘다" );
+        static_assert( static_cast<uint8>( MountGait::Count ) - 1 == 4, "HubPawnPose::_gait 의 Max 를 열거의 끝 값과 맞춘다" );
         static_assert( HubNetIDs::kGimmickNetObjectSpan == GimmickSnapshotCodec::kMaxCircuitCount * GimmickSnapshotCodec::kMaxChunksPerCircuit,
                        "HubNetIDs 의 기믹 범위 폭을 코덱이 쓰는 복제 객체 수와 맞춘다" );
         struct HubPawnReplicationComponentInternal

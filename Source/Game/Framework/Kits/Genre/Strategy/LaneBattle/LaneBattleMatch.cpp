@@ -75,7 +75,13 @@ namespace sw
     bool LaneBattleMatch::initialize( const LaneBattleCatalog& catalog, uint32 seed )
     {
         const LaneRulesDef& rules = catalog.getRules();
-        DraftRules          draft;
+        // 봇이 생각하는 차례는 걸음 수로 나눈 나머지다(`stepChampion`). 한 걸음보다 짧으면 0 으로 나눈다.
+        if ( rules._botThink < kStep )
+        {
+            SW_LOG_ERROR_ID( "LaneBattleMatch.BotThinkShorterThanStep", "LaneBattle: botThink %# is shorter than one step (%#) - the match cannot start", rules._botThink, kStep );
+            return false;
+        }
+        DraftRules draft;
         draft._teamCount    = kTeamCount;
         draft._seatsPerTeam = rules._teamSize;
         draft._turnDuration = Duration::fromSeconds( rules._draftTime );
