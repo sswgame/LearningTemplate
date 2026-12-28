@@ -423,49 +423,34 @@ namespace sw
         if ( pActivity == nullptr || bUnknownPlace )
             return false;
 
-        bool bValid = true;
-        switch ( pActivity->_target )
+        bool                              bValid = true;
+        const ScheduleActivityTargetInfo& target = ScheduleActivityTargetInfo::get( pActivity->_target );
+        if ( target._bNeedsPlace && outBlock._place.empty() )
         {
-            case ScheduleActivityTarget::Place:
-            case ScheduleActivityTarget::Wander:
+            context.addError( "Schedule.BlockWithoutPlace", "'%#' has a %# block without a place", ownerName, outBlock._activity.c_str() );
+            return false;
+        }
+        if ( target._bNeedsObjectType && outBlock._objectType.empty() )
+        {
+            context.addWarning( "Schedule.BlockWithoutObjectType", "'%#' has a %# block without an objectType - skipped", ownerName, outBlock._activity.c_str() );
+            return false;
+        }
+        if ( target._bNeedsAppointment )
+        {
+            if ( bInRoutine == false )
             {
-                if ( outBlock._place.empty() )
-                {
-                    context.addError( "Schedule.BlockWithoutPlace", "'%#' has a %# block without a place", ownerName, outBlock._activity.c_str() );
-                    return false;
-                }
-                break;
+                context.addWarning( "ScheduleCatalog.BlockAppointmentOutsideRoutine", "'%#' has a %# block outside a routine - skipped", ownerName, outBlock._activity.c_str() );
+                return false;
             }
-            case ScheduleActivityTarget::SmartObject:
-            {
-                if ( outBlock._objectType.empty() )
-                {
-                    context.addWarning( "Schedule.BlockWithoutObjectType", "'%#' has a %# block without an objectType - skipped", ownerName, outBlock._activity.c_str() );
-                    return false;
-                }
-                break;
-            }
-            case ScheduleActivityTarget::Appointment:
-            {
-                if ( bInRoutine == false )
-                {
-                    context.addWarning( "ScheduleCatalog.BlockAppointmentOutsideRoutine", "'%#' has a %# block outside a routine - skipped", ownerName, outBlock._activity.c_str() );
-                    return false;
-                }
-                const ScheduleAppointmentDef* pAppointment = findAppointment( outBlock._appointment );
-                if ( pAppointment == nullptr )
-                    return false; // 모르는 약속은 참조 표가 남기고 로드를 실패시킨다(빈 약속은 Required 가 아니라 여기서 빠진다)
-                if ( outBlock._startText.has_value() || outBlock._endText.has_value() )
-                    context.addWarning( "ScheduleCatalog.BlockOwnStartEnd", "'%#' has a %# block with its own start/end - the appointment's time is used", ownerName, outBlock._activity.c_str() );
-                outBlock._startMinute = pAppointment->_startMinute;
-                outBlock._endMinute   = pAppointment->_endMinute;
-                outBlock._place       = pAppointment->_place;
-                return true;
-            }
-            case ScheduleActivityTarget::Home:
-            {
-                break;
-            }
+            const ScheduleAppointmentDef* pAppointment = findAppointment( outBlock._appointment );
+            if ( pAppointment == nullptr )
+                return false; // 모르는 약속은 참조 표가 남기고 로드를 실패시킨다(빈 약속은 Required 가 아니라 여기서 빠진다)
+            if ( outBlock._startText.has_value() || outBlock._endText.has_value() )
+                context.addWarning( "ScheduleCatalog.BlockOwnStartEnd", "'%#' has a %# block with its own start/end - the appointment's time is used", ownerName, outBlock._activity.c_str() );
+            outBlock._startMinute = pAppointment->_startMinute;
+            outBlock._endMinute   = pAppointment->_endMinute;
+            outBlock._place       = pAppointment->_place;
+            return true;
         }
         outBlock._startMinute = Internal::readClock( outBlock, outBlock._startText, context, ownerName, bValid ).value_or( int32{ constant::invalid_index::kInt32 } );
         outBlock._endMinute   = Internal::readClock( outBlock, outBlock._endText, context, ownerName, bValid ).value_or( int32{ constant::invalid_index::kInt32 } );

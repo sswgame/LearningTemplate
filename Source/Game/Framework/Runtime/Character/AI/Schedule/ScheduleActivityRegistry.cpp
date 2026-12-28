@@ -2,10 +2,23 @@
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {
+    const ScheduleActivityTargetInfo& ScheduleActivityTargetInfo::get( ScheduleActivityTarget target )
+    {
+        static constexpr auto kInfos = EnumArray<ScheduleActivityTarget, ScheduleActivityTargetInfo>::makeKeyed( {
+            {      ScheduleActivityTarget::Place,   { true, false, false, true, false, false }},
+            {       ScheduleActivityTarget::Home, { false, false, false, false, false, false }},
+            {ScheduleActivityTarget::SmartObject,    { false, true, false, true, true, false }},
+            {ScheduleActivityTarget::Appointment,   { false, false, true, true, false, false }},
+            {     ScheduleActivityTarget::Wander,    { true, false, false, true, false, true }},
+        } );
+        return kInfos[target];
+    }
+
     ScheduleActivityRegistry::ScheduleActivityRegistry()
         : _registry{ "ScheduleActivityRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {

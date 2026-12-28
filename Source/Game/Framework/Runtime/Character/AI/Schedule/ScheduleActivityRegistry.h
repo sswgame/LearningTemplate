@@ -23,6 +23,20 @@ namespace sw
         SmartObject, ///< `objectType` 의 슬롯을 활동 슬롯 제공자에게 예약한다(없으면 `place`, 그것도 없으면 집)
         Appointment, ///< 약속(`appointment`)의 장소와 시간
         Wander,      ///< `place` 둘레 `radius` 안을 `wanderMinutes` 마다 옮겨 다닌다
+        Count,
+    };
+
+    /** @brief 가는 곳을 정하는 방식 하나의 성질입니다. 일정 블록의 검사(`ScheduleCatalog`)와 구간 짓기(`ScheduleSimulation`)가 읽는다. */
+    struct SW_GAME_API ScheduleActivityTargetInfo
+    {
+        bool _bNeedsPlace{ false };       ///< 블록에 `place` 가 없으면 로드 실패다
+        bool _bNeedsObjectType{ false };  ///< 블록에 `objectType` 이 없으면 뺀다
+        bool _bNeedsAppointment{ false }; ///< 루틴의 블록만 되고 시간 · 장소는 약속의 것이다
+        bool _bGoesToPlace{ false };      ///< 집이 아니라 블록의 장소로 간다
+        bool _bReservesSlot{ false };     ///< 장소 둘레의 활동 슬롯을 예약한다
+        bool _bWanders{ false };          ///< 장소 둘레를 옮겨 다닌다
+
+        static const ScheduleActivityTargetInfo& get( ScheduleActivityTarget target );
     };
 
     /** @brief 활동 종류 하나입니다. */
