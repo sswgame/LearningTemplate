@@ -93,7 +93,8 @@
 	<!-- 알(B): 앞의 둘(amberwing · glintbug, 둘 다 Spark)이 낳는 알은 첫 부모의 진화 전 형태(ambermite)라 도감 수는 그대로고 파티만 늘어난다 -->
 	<Action name="MonsterCollector.Breed"/>
 	<WaitUntil watch="MonsterCollector.Eggs" equals="1" timeoutFrames="20"/>
-	<ExpectLog id="MonsterCollector.EggHatched" count="1"/>
+	<ExpectLog id="MonsterCollector.EggReceived" count="1"/>
+	<Expect watch="MonsterCollector.PartyEggs" equals="1"/> <!-- 20 걸음을 걸어야 부화한다 -->
 	<Expect watch="MonsterCollector.PartySize" equals="3"/>
 	<Expect watch="MonsterCollector.DexCaught" equals="5"/>
 	<!-- 셋째 조우(x 4) — 둘째를 잡아 목표를 채운다 -->

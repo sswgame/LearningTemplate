@@ -9,6 +9,7 @@
  *          장르 완결 루프 시나리오: `dev/game/automation/monster_collector/monster_collector_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -124,6 +125,8 @@ namespace sw
         /** @brief 감시 값: 들판에 보이는 야생의 수(0 · 1)입니다. */
         FUNCTION( Watch = "MonsterCollector.FieldMonsters", Tooltip = "Wild monsters visible in the field" )
         int32 getFieldMonsterCount() const { return _fieldMonster._speciesID.empty() ? 0 : 1; }
+        /** @brief 들판에 보이는 야생입니다. 없으면 nullptr 입니다. */
+        const MonsterInstance* findFieldMonster() const { return _fieldMonster._speciesID.empty() ? nullptr : &_fieldMonster; }
         /** @brief 쉼터에서 다음 지닌 물건(`Held Items`)을 파티 맨 앞 개체에 들립니다. 남은 것이 없거나 이미 들고 있으면 false 입니다. */
         [[nodiscard]] bool submitGiveItem();
         /** @brief 쉼터에서 파티 맨 앞 둘로 알을 받습니다(`MonsterInstance::breed`). 판마다 한 번이고, 종이 맞지 않거나 둘 곳이 없으면 false 입니다. */
@@ -200,6 +203,15 @@ namespace sw
         optional<int32> findPartySize() const { return _run.transformWith( *this, &MonsterCollectorGameModeComponent::getPartySize ); }
         FUNCTION( Watch = "MonsterCollector.LeaderXP", Tooltip = "Total experience of the first party monster" )
         optional<int32> findLeaderXP() const { return _run.transformWith( *this, &MonsterCollectorGameModeComponent::getLeaderXP ); }
+        FUNCTION( Watch = "MonsterCollector.PartyEggs", Tooltip = "Eggs still in the party" )
+        optional<int32> findPartyEggCount() const
+        {
+            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
+            {
+                return static_cast<int32>( ContainerUtil::countIf( mode.getStorage().getParty(), []( const MonsterInstance& monster )
+                { return monster.isEgg(); } ) );
+            } );
+        }
         FUNCTION( Watch = "MonsterCollector.BoxSize", Tooltip = "Monsters in the box" )
         optional<int32> findBoxSize() const
         {
@@ -398,7 +410,7 @@ namespace sw
         int32 _givenItemCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Trades", Tooltip = "Trades done in this outing" )
         int32 _tradeCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Eggs", Tooltip = "Eggs hatched in this outing" )
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Eggs", Tooltip = "Eggs received in this outing" )
         int32 _eggCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.CaptureCount", Tooltip = "Monsters captured in this outing" )
         int32 _captureCount{ 0 };

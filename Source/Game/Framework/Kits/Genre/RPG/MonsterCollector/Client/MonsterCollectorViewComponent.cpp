@@ -128,6 +128,8 @@ namespace sw
         SRGBColor _foeColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Rest Color" )
         SRGBColor _restColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Alternate Color", Tooltip = "Color of a monster with the alternate color (MonsterInstance::isAlternateColor)" )
+        SRGBColor _alternateColor{};
 
         PROPERTY( Transient )
         PrefabViewPool _bodies;
@@ -320,18 +322,26 @@ namespace sw
         _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
         const AbsolutePosition player = director.getPlayerPosition();
         (void)_bodies.show( manager, _bodyPrefab, player, kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
-        if ( director.getPhase() == MonsterCollectorPhase::Explore && director.getFieldMonsterCount() > 0 )
-            (void)_monsters.show( manager, _monsterPrefab, director.getFieldMonsterPosition(), kMonsterScale, 0.0f, _foeColor );
+        const MonsterCollectorCatalog* const pCatalog = director.findCatalog();
+        if ( pCatalog == nullptr )
+            return;
+        const auto pickColor = [&]( const MonsterInstance& monster, const SRGBColor& color )
+        { return monster.isAlternateColor( *pCatalog ) ? _alternateColor : color; };
+        const MonsterInstance* const pFieldMonster = director.findFieldMonster();
+        if ( director.getPhase() == MonsterCollectorPhase::Explore && pFieldMonster != nullptr )
+            (void)_monsters.show( manager, _monsterPrefab, director.getFieldMonsterPosition(), kMonsterScale, 0.0f, pickColor( *pFieldMonster, _foeColor ) );
         if ( director.getPhase() != MonsterCollectorPhase::Battle )
             return;
         const MonsterBattle& battle = director.getBattle();
         for ( int32 slot = 0; slot < battle.getSlotCount(); ++slot )
         {
-            const float3 slotOffset = kSlotOffset * static_cast<float32>( slot );
-            if ( battle.isStanding( MonsterBattle::computePosition( kPlayerTeam, slot ) ) )
-                (void)_monsters.show( manager, _monsterPrefab, player + ( kLeadOffset + slotOffset ), kMonsterScale, 0.0f, _leadColor );
-            if ( battle.isStanding( MonsterBattle::computePosition( kEnemyTeam, slot ) ) )
-                (void)_monsters.show( manager, _monsterPrefab, player + ( kFoeOffset + slotOffset ), kMonsterScale, 0.0f, _foeColor );
+            const float3 slotOffset   = kSlotOffset * static_cast<float32>( slot );
+            const int32  leadPosition = MonsterBattle::computePosition( kPlayerTeam, slot );
+            const int32  foePosition  = MonsterBattle::computePosition( kEnemyTeam, slot );
+            if ( battle.isStanding( leadPosition ) )
+                (void)_monsters.show( manager, _monsterPrefab, player + ( kLeadOffset + slotOffset ), kMonsterScale, 0.0f, pickColor( battle.getActive( leadPosition ), _leadColor ) );
+            if ( battle.isStanding( foePosition ) )
+                (void)_monsters.show( manager, _monsterPrefab, player + ( kFoeOffset + slotOffset ), kMonsterScale, 0.0f, pickColor( battle.getActive( foePosition ), _foeColor ) );
         }
     }
 } // namespace sw
