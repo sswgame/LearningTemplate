@@ -23,7 +23,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
-#include "Game/Samples/Hub/Net/HubNetIDs.h"
+#include "Game/Samples/Hub/Network/HubNetIDs.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

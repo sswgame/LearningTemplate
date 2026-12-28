@@ -19,7 +19,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
-#include "Game/Samples/Hub/Net/IHubServer.h"
+#include "Game/Samples/Hub/Network/IHubServer.h"
 #include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

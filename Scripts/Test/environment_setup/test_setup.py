@@ -298,11 +298,11 @@ class VcpkgCommitTest(unittest.TestCase):
 
 # ------------------------------------------------------------------------------
 # vcpkg 설치 보호 검사 — 사용자가 끈 설치와 소스 트리 밖 설치 폴더는 읽기 전용이고, 소스 트리 안 설치 폴더만 설치할 수 있다
-# (cmake/Toolchain/Vcpkg/VcpkgInstallPolicy.cmake 를 `cmake -P` 로 부른다). 게이트 전체(Vcpkg.cmake)는 빈 캐시로 한 번 읽어 본다.
+# (cmake/Toolchain/VcpkgInstallPolicy.cmake 를 `cmake -P` 로 부른다). 게이트 전체(Vcpkg.cmake)는 빈 캐시로 한 번 읽어 본다.
 # ------------------------------------------------------------------------------
 ROOT = get_project_root()
 
-POLICY_FILE = ROOT / "cmake/Toolchain/Vcpkg/VcpkgInstallPolicy.cmake"
+POLICY_FILE = ROOT / "cmake/Toolchain/VcpkgInstallPolicy.cmake"
 
 
 def _read_probe(script: Path) -> list[str]:

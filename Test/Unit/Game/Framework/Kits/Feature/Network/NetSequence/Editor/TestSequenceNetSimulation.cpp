@@ -7,7 +7,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimulationGame.h"
+#include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/SequenceNetSimulationGame.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

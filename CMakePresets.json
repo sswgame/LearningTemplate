@@ -160,7 +160,7 @@
     {
       "name": "Ninja-Release-ASan",
       "displayName": "Windows Ninja Release + AddressSanitizer (Clang-cl)",
-      "description": "손으로 돌리는 수명 · 경계 검사 구성(묶음 검증에는 없다) — Release 최적화에 단언 · 검사(SW_DO_CHECKS)와 clang-cl ASan(/MD, 런타임 DLL 은 Bin 으로 — cmake/Toolchain/Instrumentation/Sanitizer.cmake). 언리얼 `-EnableASan`(Windows MSVC ASan, Development 구성) 자리, 유니티는 엔진 소스 ASan 구성이 없다. 게임 · 키트 범위는 Ninja-Debug 와 같다(쓰지 않는 키트는 Ninja-Release 가 짓고 돈다)",
+      "description": "손으로 돌리는 수명 · 경계 검사 구성(묶음 검증에는 없다) — Release 최적화에 단언 · 검사(SW_DO_CHECKS)와 clang-cl ASan(/MD, 런타임 DLL 은 Bin 으로 — cmake/Toolchain/InstrumentationSanitizer.cmake). 언리얼 `-EnableASan`(Windows MSVC ASan, Development 구성) 자리, 유니티는 엔진 소스 ASan 구성이 없다. 게임 · 키트 범위는 Ninja-Debug 와 같다(쓰지 않는 키트는 Ninja-Release 가 짓고 돈다)",
       "inherits": "Ninja-Release",
       "cacheVariables": {
         "SW_BUILD_UNUSED_KITS": "OFF",
@@ -229,7 +229,7 @@
     {
       "name": "Linux-Shipping",
       "displayName": "Linux Ninja Shipping - Client (Clang)",
-      "description": "Linux 플레이어 배포본(SW_TARGET_TYPE=Client, 정적 링크 한 실행 파일) — Ninja-Shipping 의 Linux 짝(x64. ARM64 Linux 는 서버 타깃만 짓는다 — cmake/Toolchain/Platform/Linux.cmake). 팩은 호스트 개발 빌드 build/Linux-Release 의 App 이 굽는다(먼저 구성해 둔다 — HostTools.cmake). 유니티 빌드는 켜지 않는다(Linux 는 TU 하나씩 짓는 구성만 검증했다). `python3 Scripts build-package` 가 짓는다",
+      "description": "Linux 플레이어 배포본(SW_TARGET_TYPE=Client, 정적 링크 한 실행 파일) — Ninja-Shipping 의 Linux 짝(x64. ARM64 Linux 는 서버 타깃만 짓는다 — cmake/Toolchain/PlatformLinux.cmake). 팩은 호스트 개발 빌드 build/Linux-Release 의 App 이 굽는다(먼저 구성해 둔다 — HostTools.cmake). 유니티 빌드는 켜지 않는다(Linux 는 TU 하나씩 짓는 구성만 검증했다). `python3 Scripts build-package` 가 짓는다",
       "inherits": [
         "base-linux",
         "base-shipping"

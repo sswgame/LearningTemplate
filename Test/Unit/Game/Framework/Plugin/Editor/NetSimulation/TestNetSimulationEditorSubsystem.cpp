@@ -2,7 +2,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
+#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/MultiplayerInProcessViewModel.h"
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationEditorSubsystem.h"

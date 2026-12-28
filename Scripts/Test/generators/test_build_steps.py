@@ -228,7 +228,7 @@ class CookCodeDigestTest(unittest.TestCase):
     def test_compile_flags_leave_the_shader_digest_alone(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            flags_path = root / "cmake" / "Toolchain" / "Compiler" / "Clang.cmake"
+            flags_path = root / "cmake" / "Toolchain" / "CompilerClang.cmake"
             flags_path.parent.mkdir(parents=True)
             flags_path.write_text("-ffp-contract=fast\n", encoding="utf-8")
             (root / "vcpkg.json").write_text("{}\n", encoding="utf-8")
@@ -244,11 +244,11 @@ class CookCodeDigestTest(unittest.TestCase):
     def test_dependency_resolution_scripts_leave_every_digest_alone(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for relative in ("cmake/Toolchain/Compiler/Clang.cmake", "cmake/Toolchain/Vcpkg/Vcpkg.cmake", "vcpkg.json", "cooker.cpp"):
+            for relative in ("cmake/Toolchain/CompilerClang.cmake", "cmake/Toolchain/Vcpkg.cmake", "vcpkg.json", "cooker.cpp"):
                 (root / relative).parent.mkdir(parents=True, exist_ok=True)
                 (root / relative).write_text("x\n", encoding="utf-8")
             before = compute_digest(root, "TextureImport", ["cooker.cpp"], FileDigestCache(root / "cache_before.json"))
-            (root / "cmake/Toolchain/Vcpkg/Vcpkg.cmake").write_text("lock\n", encoding="utf-8")
+            (root / "cmake/Toolchain/Vcpkg.cmake").write_text("lock\n", encoding="utf-8")
             after = compute_digest(root, "TextureImport", ["cooker.cpp"], FileDigestCache(root / "cache_after.json"))
         self.assertEqual(before, after)
 

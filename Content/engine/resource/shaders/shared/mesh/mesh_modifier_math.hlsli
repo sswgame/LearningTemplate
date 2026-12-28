@@ -1,5 +1,5 @@
 /**
- * mesh_modifier_math.hlsli — 메시 모디파이어 점 변형의 스칼라 식. CPU 모디파이어(Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers 의
+ * mesh_modifier_math.hlsli — 메시 모디파이어 점 변형의 스칼라 식. CPU 모디파이어(Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier 의
  * `deformPoint`)와 GPU 실행기(mesh_modifier.hlsli `MeshDeform`)가 **같은 파일**을 컴파일한다(shader_shared.hlsli). CPU 가 기준(베이크 · 테스트)이고
  * GPU 는 미리보기라 두 벌이면 미리보기와 굽기가 갈라진다.
  *

@@ -260,7 +260,7 @@
     "Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h": {"mutable-query": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h": {"mutable-query": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifiersViewModel.h": {"mutable-query": 1},
-    "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PointCacheModifier.cpp": {"try-out": 1},
+    "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/PointCacheModifier.cpp": {"try-out": 1},
     "Source/Game/Framework/Runtime/Base/GameData/GameCatalog.h": {"failing-require": 1},
     "Source/Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h": {"try-out": 1},

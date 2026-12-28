@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   편집기 부하 시나리오 — 넷 키트 다섯(턴 중계 · 락스텝 · MMO · 파괴 · 페어드 애니메이션)을 한 프로세스 안 서버 · 클라이언트(멀티플레이 패널의 넷 시뮬레이션)로 차례로 띄워 300 프레임씩 그린다.
-  게임은 허브 게임 모듈이 올린다(Source/Game/Samples/Hub/Net/Dev/*NetSimulationGame.cpp). 게임마다의 값은 산출물 폴더의 net_kit_<이름>.json 이다. 이웃 net_simulation 은 본보기 · 미니게임 다섯을 잰다.
+  게임은 허브 게임 모듈이 올린다(Source/Game/Samples/Hub/Network/Dev/*NetSimulationGame.cpp). 게임마다의 값은 산출물 폴더의 net_kit_<이름>.json 이다. 이웃 net_simulation 은 본보기 · 미니게임 다섯을 잰다.
   기다리는 값은 그 키트가 서버에서 클라이언트로 실제로 건너간 것이다(받은 행동 · 넘긴 락스텝 틱 · 보이는 복제 객체 · 적용한 파괴 사건 · 복원한 세션). 마지막 게임은 멈추지 않아 남는 창이 그 판을 잰다.
   실행: ctest -L ^load$ -R editor.load.net_kits · App -EnableEditor -scenario=dev/editor/automation/engine/editor/load/net_kits.scenario.xml -memory-tracking -unattended
 -->

@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/StrangerBond.h"
-#include "Game/Samples/Hub/Net/HubNetMessageRange.h"
+#include "Game/Samples/Hub/Network/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"

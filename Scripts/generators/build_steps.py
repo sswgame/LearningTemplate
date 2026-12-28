@@ -252,9 +252,9 @@ def _collect_files(repository_root: Path, list_input: Sequence[str]) -> list[str
 
 def _collect_build_files(repository_root: Path) -> list[str]:
     """모든 쿠커가 함께 보는 파일 — 툴체인 CMake(컴파일 플래그)와 `vcpkg.json`(의존 판). 없으면 오류입니다."""
-    # `Toolchain/Vcpkg` 는 의존을 푸는 방법(잠금 · 캐시)이지 출력 바이트가 아니다 — 의존 판은 `vcpkg.json` 이 든다.
+    # `Toolchain/Vcpkg*.cmake` 는 의존을 푸는 방법(잠금 · 캐시)이지 출력 바이트가 아니다 — 의존 판은 `vcpkg.json` 이 든다.
     list_path = [path.relative_to(repository_root).as_posix() for path in (repository_root / "cmake" / "Toolchain").rglob("*.cmake")
-                 if "Vcpkg" not in path.relative_to(repository_root / "cmake" / "Toolchain").parts]
+                 if not path.name.startswith("Vcpkg")]
     if not list_path or not (repository_root / "vcpkg.json").is_file():
         raise ValueError(f"cook code build inputs do not exist under {repository_root}")
     return sorted(list_path) + ["vcpkg.json"]

@@ -6,7 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
+#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 
 #include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"

@@ -1,0 +1,531 @@
+/**
+ * @file LatticeModifier.cpp
+ * @brief Sederberg-Parry 격자 FFD 를 구현하고, 사용자 해상도 · 2x2x2 · 3x3x3 · 4x4x4 넷과, 스프라이트(XY 평면)용 2 차원 격자(`FFD2DModifier`)를 등록합니다.
+ * @details 변형 = Σ_i Σ_j Σ_k B(i; s) · B(j; t) · B(k; u) · P_ijk, B 는 베른슈타인 기저(차수 = 해상도 - 1). 해상도를 올릴 때는 축마다
+ *          차수 올리기(Q_i = i/(m+1) · P_(i-1) + (1 - i/(m+1)) · P_i)를 반복해 변형을 정확히 보존한다.
+ */
+#include "pch.h"
+
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/LatticeModifier.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
+
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoMath.h"
+
+#include "shared/mesh/mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw::editor
+{
+    /** @brief 격자 추가 상태(`extra`)의 상자입니다. `valid` 가 거짓이면 입력 정점의 상자를 쓰므로 모서리를 적지 않습니다. */
+    REFLECT()
+    struct LatticeBoxParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        bool _bValid{ false };
+        PROPERTY()
+        float3 _min{ 0.0f, 0.0f, 0.0f };
+        PROPERTY()
+        float3 _max{ 0.0f, 0.0f, 0.0f };
+    };
+
+    /** @brief 격자 모디파이어의 추가 상태(`extra`)입니다. 제어점은 x · y · z 를 이어 적은 수 목록이고 수는 해상도 셋의 곱 × 3 입니다. */
+    REFLECT()
+    struct LatticeExtraParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        LatticeBoxParams _box{};
+        PROPERTY( Required, Name = "resolution" )
+        int32 _resolutions[3]{ 0, 0, 0 };
+        PROPERTY( Required, Name = "controlPoints" )
+        vector<float32> _controlPoints{};
+    };
+
+    namespace
+    {
+        struct LatticeModifierInternal
+        {
+            /** @brief 격자 @p countX × @p countY × … 에서 (x, y, z) 제어점의 번호입니다(X 가 가장 빨리 돈다). 축마다 `kMaxResolution` 아래라 int32 에서 넘치지 않는다. */
+            static int32 makeIndex( int32 indexX, int32 indexY, int32 indexZ, int32 countX, int32 countY ) { return indexX + countX * ( indexY + countY * indexZ ); }
+            /** @brief `makeIndex` 의 반대(번호 → x · y · z)입니다. */
+            static void splitIndex( int32 index, int32 countX, int32 countY, int32& outX, int32& outY, int32& outZ )
+            {
+                outX = index % countX;
+                outY = ( index / countX ) % countY;
+                outZ = index / ( countX * countY );
+            }
+        };
+
+        /** @brief 해상도 @p TResolution 의 격자입니다. FFD 2x2x2(삼선형) · 3x3x3(2차) · 4x4x4(3차)는 시작 해상도만 다른 같은 모디파이어라 파생 형식 없이 등록 id 만 나눈다. */
+        template <int32 TResolution>
+        unique_ptr<MeshModifier> createLatticePreset()
+        {
+            return make_unique<LatticeModifier>( TResolution );
+        }
+    } // namespace
+
+    LatticeModifier::LatticeModifier( int32 resolution )
+        : MeshModifier()
+        , _box{ AABB::empty() }
+        , _controlPoints{}
+        , _resolutionXParam{ 0 }
+        , _resolutionYParam{ 0 }
+        , _resolutionZParam{ 0 }
+        , _countX{ 0 }
+        , _countY{ 0 }
+        , _countZ{ 0 }
+    {
+        const int32   clamped = clampResolution( resolution );
+        const float32 value   = static_cast<float32>( clamped );
+        _resolutionXParam     = addParam( MeshModifierParamDef{
+            "Resolution X", MeshModifierParamType::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
+        }
+                                              .withLayout( "Lattice", "Control points along X" ) );
+        _resolutionYParam     = addParam( MeshModifierParamDef{
+            "Resolution Y", MeshModifierParamType::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
+        }
+                                              .withLayout( "Lattice", "Control points along Y" ) );
+        _resolutionZParam     = addParam( MeshModifierParamDef{
+            "Resolution Z", MeshModifierParamType::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
+        }
+                                              .withLayout( "Lattice", "Control points along Z" ) );
+        _countX               = clamped;
+        _countY               = clamped;
+        _countZ               = clamped;
+        resetToIdentity();
+    }
+
+    LatticeModifier::LatticeModifier()
+        : LatticeModifier( kDefaultResolution )
+    {
+    }
+
+    float3 LatticeModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const
+    {
+        return LatticeDeform::deformPoint( point._position, getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _controlPoints );
+    }
+
+    bool LatticeModifier::packGPUInputs( const MeshModifierContext& context, vector<float4>& outValues ) const
+    {
+        // CPU 와 같은 쓰는 상자(저장된 상자, 무효면 입력 정점 상자)를 싣는다 - 셰이더는 고르지 않는다
+        LatticeDeform::packInputs( getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _controlPoints, outValues );
+        return true;
+    }
+
+    float3 LatticeModifier::deformNormalized( const float3& normalizedPoint ) const
+    {
+        return LatticeDeform::evaluate( normalizedPoint, _countX, _countY, _countZ, _controlPoints );
+    }
+
+    expected<void> LatticeModifier::writeExtraJSON( const JSONValue& object ) const
+    {
+        // 키 이름과 값 꼴은 읽는 형식(`LatticeExtraParams`)의 칸이 정한다. 무효인 상자는 모서리가 기본값이라 `valid` 만 남는다.
+        LatticeExtraParams extra{};
+        extra._box._bValid = _box.isValid();
+        if ( _box.isValid() )
+        {
+            extra._box._min = _box._min;
+            extra._box._max = _box._max;
+        }
+        extra._resolutions[0] = _countX;
+        extra._resolutions[1] = _countY;
+        extra._resolutions[2] = _countZ;
+        extra._controlPoints.reserve( _controlPoints.size() * 3 );
+        for ( const float3& point : _controlPoints )
+        {
+            extra._controlPoints.push_back( point._x );
+            extra._controlPoints.push_back( point._y );
+            extra._controlPoints.push_back( point._z );
+        }
+        JSONFields::writeProperties( object, extra );
+        return {};
+    }
+
+    bool LatticeModifier::readExtraJSON( const JSONValue& object )
+    {
+        // 다 읽고 크기까지 맞을 때만 옮긴다 — 실패하면 쓰던 격자 그대로다.
+        const auto [extra, bExtraRead] = JSONFields::readProperties<LatticeExtraParams>( object, "lattice extra" );
+        const int32 countX             = extra._resolutions[0];
+        const int32 countY             = extra._resolutions[1];
+        const int32 countZ             = extra._resolutions[2];
+        const bool  bValidSize         = clampResolution( countX ) == countX && clampResolution( countY ) == countY && clampResolution( countZ ) == countZ;
+        if ( bExtraRead == false || bValidSize == false )
+            return false;
+        if ( extra._controlPoints.size() != MathUtil::multiplySize( countX, countY, countZ, 3 ) )
+            return false;
+        _box    = extra._box._bValid ? AABB{ extra._box._min, extra._box._max } : AABB::empty();
+        _countX = countX;
+        _countY = countY;
+        _countZ = countZ;
+        _controlPoints.clear();
+        _controlPoints.reserve( MathUtil::multiplySize( countX, countY, countZ ) );
+        for ( size_t index = 0; index < extra._controlPoints.size(); index += 3 )
+        {
+            _controlPoints.push_back( float3{ extra._controlPoints[index], extra._controlPoints[index + 1], extra._controlPoints[index + 2] } );
+        }
+        syncResolutionParams();
+        return true;
+    }
+
+    void LatticeModifier::onParamsChanged()
+    {
+        setResolution( getInt( _resolutionXParam ), getInt( _resolutionYParam ), getInt( _resolutionZParam ) );
+    }
+
+    void LatticeModifier::setResolution( int32 countX, int32 countY, int32 countZ )
+    {
+        const int32 newX                 = clampResolution( countX );
+        const int32 newY                 = clampResolution( countY );
+        const int32 newZ                 = clampResolution( countZ );
+        const bool  bResolutionUnchanged = newX == _countX && newY == _countY && newZ == _countZ;
+        if ( bResolutionUnchanged )
+        {
+            syncResolutionParams();
+            return;
+        }
+
+        const bool bOnlyGrows = newX >= _countX && newY >= _countY && newZ >= _countZ;
+        if ( bOnlyGrows )
+        {
+            while ( _countX < newX )
+            {
+                elevateAxis( 0 );
+            }
+            while ( _countY < newY )
+            {
+                elevateAxis( 1 );
+            }
+            while ( _countZ < newZ )
+            {
+                elevateAxis( 2 );
+            }
+        }
+        else
+        {
+            // 차수를 내리면 같은 다항식을 정확히 담을 수 없다 — 옛 변형을 새 항등 격자점에서 표본한다
+            vector<float3> resampledList;
+            resampledList.reserve( MathUtil::multiplySize( newX, newY, newZ ) );
+            for ( int32 indexZ = 0; indexZ < newZ; ++indexZ )
+            {
+                for ( int32 indexY = 0; indexY < newY; ++indexY )
+                {
+                    for ( int32 indexX = 0; indexX < newX; ++indexX )
+                    {
+                        const float3 identity{ static_cast<float32>( indexX ) / static_cast<float32>( newX - 1 ),
+                                               static_cast<float32>( indexY ) / static_cast<float32>( newY - 1 ),
+                                               static_cast<float32>( indexZ ) / static_cast<float32>( newZ - 1 ) };
+                        resampledList.push_back( deformNormalized( identity ) );
+                    }
+                }
+            }
+            _controlPoints = std::move( resampledList );
+            _countX        = newX;
+            _countY        = newY;
+            _countZ        = newZ;
+        }
+        syncResolutionParams();
+    }
+
+    void LatticeModifier::resetToIdentity()
+    {
+        _controlPoints.assign( MathUtil::multiplySize( _countX, _countY, _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
+        for ( int32 index = 0; index < getControlPointCount(); ++index )
+        {
+            _controlPoints[static_cast<size_t>( index )] = getIdentityControlPoint( index );
+        }
+    }
+
+    void LatticeModifier::moveControlPoint( int32 index, const float3& delta )
+    {
+        if ( index < 0 || getControlPointCount() <= index )
+            return;
+        _controlPoints[static_cast<size_t>( index )] += delta;
+    }
+
+    void LatticeModifier::collectControlGrid( const AABB& inputBox, MeshModifierControlGrid& outGrid ) const
+    {
+        outGrid           = MeshModifierControlGrid{};
+        outGrid._box      = getEffectiveBox( inputBox );
+        outGrid._countX   = _countX;
+        outGrid._countY   = _countY;
+        outGrid._countZ   = _countZ;
+        const float3 size = outGrid._box.getSize();
+        outGrid._localList.reserve( _controlPoints.size() );
+        for ( const float3& normalized : _controlPoints )
+        {
+            outGrid._localList.push_back( float3{ outGrid._box._min._x + normalized._x * size._x, outGrid._box._min._y + normalized._y * size._y,
+                                                  outGrid._box._min._z + normalized._z * size._z } );
+        }
+    }
+
+    void LatticeModifier::dragControlPoint( int32 index, const float3& delta, bool bMirror, uint32 mirrorAxis )
+    {
+        moveControlPoints( vector<int32>{ index }, delta, bMirror, mirrorAxis );
+    }
+
+    void LatticeModifier::moveControlPoints( const vector<int32>& indices, const float3& delta, bool bMirror, uint32 mirrorAxisIndex )
+    {
+        for ( const int32 index : indices )
+        {
+            moveControlPoint( index, delta );
+        }
+        if ( bMirror == false || mirrorAxisIndex > 2 )
+            return;
+        float3 mirroredDelta = delta;
+        MeshModifier::setComponent( mirroredDelta, mirrorAxisIndex, -MeshModifier::getComponent( delta, mirrorAxisIndex ) );
+        for ( const int32 index : indices )
+        {
+            const optional<int32> mirrorIndex = ModifierGizmoMath::findMirrorIndex( index, _countX, _countY, _countZ, mirrorAxisIndex );
+            if ( mirrorIndex.has_value() == false )
+                continue;
+            const bool bSelected = *mirrorIndex == index || VectorUtil::contains( indices, *mirrorIndex );
+            if ( bSelected == false )
+                moveControlPoint( *mirrorIndex, mirroredDelta );
+        }
+    }
+
+    int32 LatticeModifier::getControlPointIndex( int32 indexX, int32 indexY, int32 indexZ ) const
+    {
+        return LatticeModifierInternal::makeIndex( indexX, indexY, indexZ, _countX, _countY );
+    }
+
+    void LatticeModifier::setControlPoint( int32 index, const float3& normalizedPosition )
+    {
+        if ( index < 0 || getControlPointCount() <= index )
+            return;
+        _controlPoints[static_cast<size_t>( index )] = normalizedPosition;
+    }
+
+    float3 LatticeModifier::getIdentityControlPoint( int32 index ) const
+    {
+        int32 indexX = 0;
+        int32 indexY = 0;
+        int32 indexZ = 0;
+        LatticeModifierInternal::splitIndex( index, _countX, _countY, indexX, indexY, indexZ );
+        return float3{ static_cast<float32>( indexX ) / static_cast<float32>( _countX - 1 ), static_cast<float32>( indexY ) / static_cast<float32>( _countY - 1 ),
+                       static_cast<float32>( indexZ ) / static_cast<float32>( _countZ - 1 ) };
+    }
+
+    AABB LatticeModifier::getEffectiveBox( const AABB& fallback ) const
+    {
+        return _box.isValid() ? _box : fallback;
+    }
+
+    void LatticeModifier::onFitToBounds( const AABB& modifierBounds )
+    {
+        _box = modifierBounds;
+    }
+
+    void LatticeModifier::elevateAxis( uint32 axisIndex )
+    {
+        using Internal         = LatticeModifierInternal;
+        const int32    oldX    = _countX;
+        const int32    oldY    = _countY;
+        const int32    oldZ    = _countZ;
+        const int32    newX    = axisIndex == 0 ? oldX + 1 : oldX;
+        const int32    newY    = axisIndex == 1 ? oldY + 1 : oldY;
+        const int32    newZ    = axisIndex == 2 ? oldZ + 1 : oldZ;
+        const int32    degree  = ( axisIndex == 0 ? oldX : ( axisIndex == 1 ? oldY : oldZ ) ) - 1; // 옛 차수 m
+        const float32  divisor = static_cast<float32>( degree + 1 );
+        vector<float3> elevatedList( MathUtil::multiplySize( newX, newY, newZ ), float3{ 0.0f, 0.0f, 0.0f } );
+        for ( int32 indexZ = 0; indexZ < newZ; ++indexZ )
+        {
+            for ( int32 indexY = 0; indexY < newY; ++indexY )
+            {
+                for ( int32 indexX = 0; indexX < newX; ++indexX )
+                {
+                    const int32   along = axisIndex == 0 ? indexX : ( axisIndex == 1 ? indexY : indexZ );
+                    const float32 ratio = static_cast<float32>( along ) / divisor;
+                    float3        value{ 0.0f, 0.0f, 0.0f };
+                    if ( along > 0 )
+                    {
+                        const int32 previousX = axisIndex == 0 ? indexX - 1 : indexX;
+                        const int32 previousY = axisIndex == 1 ? indexY - 1 : indexY;
+                        const int32 previousZ = axisIndex == 2 ? indexZ - 1 : indexZ;
+                        value += _controlPoints[static_cast<size_t>( Internal::makeIndex( previousX, previousY, previousZ, oldX, oldY ) )] * ratio;
+                    }
+                    if ( along <= degree )
+                        value += _controlPoints[static_cast<size_t>( Internal::makeIndex( indexX, indexY, indexZ, oldX, oldY ) )] * ( 1.0f - ratio );
+                    elevatedList[static_cast<size_t>( Internal::makeIndex( indexX, indexY, indexZ, newX, newY ) )] = value;
+                }
+            }
+        }
+        _controlPoints = std::move( elevatedList );
+        _countX        = newX;
+        _countY        = newY;
+        _countZ        = newZ;
+    }
+
+    void LatticeModifier::syncResolutionParams()
+    {
+        setScalar( _resolutionXParam, static_cast<float32>( _countX ) );
+        setScalar( _resolutionYParam, static_cast<float32>( _countY ) );
+        setScalar( _resolutionZParam, static_cast<float32>( _countZ ) );
+    }
+
+    SW_GAME_MESH_MODIFIER( LatticeModifier, "lattice", "Lattice (Custom)", "Lattice", SW_MODIFIER_LATTICE );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD3, "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3>, SW_MODIFIER_FFD3 );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD4, "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4>, SW_MODIFIER_FFD4 );
+
+    /**
+     * @brief 스프라이트 사각형 메시(XY 평면)에 2 차원 격자 자유 형태 변형(베른슈타인 FFD)을 거는 모디파이어입니다. Z 는 그대로 둡니다.
+     * @details 스프라이트 메시(`SlicedSpriteDef`)는 XY 평면에 폭 · 높이로 놓인 사각형이라, 3 차원 격자(`LatticeModifier`) 대신 XY 만 보는 단순판을 따로 둔다.
+     *          격자 상자 = 입력 정점 상자의 XY. 정규 좌표 (s, t) ∈ [0,1]^2 에서 변형 = (s, t) + Σ_i Σ_j B(i; s) · B(j; t) · D_ij,
+     *          D_ij 는 제어점 (i, j) 의 이동량(상자 크기 비율)이다. 베른슈타인 기저는 선형 정밀도가 있어 이동량이 모두 0 이면 정확히 항등이다.
+     *          이동량은 `Offsets` 목록에 제어점 순서(i + 해상도X · j)로 dx dy 두 개씩 둔다. 모자란 항목은 0, 넘치는 항목은 버린다 —
+     *          해상도를 바꾸면 같은 목록을 새 격자 순서로 다시 읽는다. 상자 폭이나 높이가 0 이면 그 축은 그대로 둔다.
+     *          해상도 범위와 베른슈타인 기저는 3 차원 격자의 것을 그대로 쓴다(`LatticeDeform::kMinResolution` · `kMaxResolution` · `computeBernstein`).
+     */
+    class FFD2DModifier final : public MeshModifier
+    {
+    public:
+        /** @brief Offsets 표의 열 — 제어점 하나의 dx · dy(stride 2, 상자 크기 비율). */
+        static constexpr MeshModifierListColumn kColumns[] = {
+            {"dX", MeshModifierListColumnType::Float},
+            {"dY", MeshModifierListColumnType::Float},
+        };
+
+        /** @brief 제어점 하나가 Offsets 에서 차지하는 원소 수입니다. */
+        static constexpr uint32 kOffsetStride = MeshModifierListColumn::computeStride( kColumns );
+
+        FFD2DModifier()
+            : MeshModifier()
+            , _resolutionXParam{
+                  addParam( makeResolutionParam( "Resolution X", "Control point count along X" ) )
+        }
+            , _resolutionYParam{ addParam( makeResolutionParam( "Resolution Y", "Control point count along Y" ) ) }
+            , _offsetsParam{ addParam( MeshModifierParamDef{ "Offsets", MeshModifierParamType::NumberList, { -2.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f }, kOffsetStride, "dx dy per control point (i + resX * j), box-size ratio" }.withColumns( kColumns ).withLayout( "Control Points", "Control point offsets as a ratio of the box size" ) ) }
+        {
+        }
+
+        const utf8* getDescription() const override { return "2D free-form lattice deform on the XY plane for sprite meshes; Z is left unchanged."; }
+
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        {
+            const vector<float32>& offsets = getNumberList( _offsetsParam );
+            if ( offsets.empty() )
+                return point._position;
+            const float3 size  = context._bounds.getSize();
+            const bool   bUseX = context._bounds.isValid() && size._x > MathUtil::kEpsilon;
+            const bool   bUseY = context._bounds.isValid() && size._y > MathUtil::kEpsilon;
+            if ( bUseX == false && bUseY == false )
+                return point._position;
+            const int32   countX = getCountX();
+            const int32   countY = getCountY();
+            const float32 coordS = shadermath::MeshModifierMath::computeLatticeFraction( point._position._x, context._bounds._min._x, size._x, bUseX );
+            const float32 coordT = shadermath::MeshModifierMath::computeLatticeFraction( point._position._y, context._bounds._min._y, size._y, bUseY );
+
+            float32 weightXs[LatticeModifier::kMaxResolution];
+            float32 weightYs[LatticeModifier::kMaxResolution];
+            LatticeDeform::computeBernstein( countX - 1, coordS, weightXs );
+            LatticeDeform::computeBernstein( countY - 1, coordT, weightYs );
+
+            const size_t pointCount = offsets.size() / kOffsetStride;
+            float32      deltaS     = 0.0f;
+            float32      deltaT     = 0.0f;
+            for ( int32 indexY = 0; indexY < countY; ++indexY )
+            {
+                for ( int32 indexX = 0; indexX < countX; ++indexX )
+                {
+                    const size_t controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( countX, indexY );
+                    if ( controlIndex >= pointCount )
+                        continue;
+                    const float32 weight = weightXs[indexX] * weightYs[indexY];
+                    deltaS += offsets[controlIndex * kOffsetStride] * weight;
+                    deltaT += offsets[controlIndex * kOffsetStride + 1] * weight;
+                }
+            }
+            return float3{ shadermath::MeshModifierMath::computeFFDCoordinate( point._position._x, deltaS, size._x, bUseX ),
+                           shadermath::MeshModifierMath::computeFFDCoordinate( point._position._y, deltaT, size._y, bUseY ), point._position._z };
+        }
+
+        /** @brief 입력 정점 상자의 XY 격자에 이동량을 더한 제어점입니다(Z 는 상자 가운데). */
+        void collectControlGrid( const AABB& inputBox, MeshModifierControlGrid& outGrid ) const override
+        {
+            outGrid = MeshModifierControlGrid{};
+            if ( inputBox.isValid() == false )
+                return;
+            outGrid._box                   = inputBox;
+            outGrid._countX                = getCountX();
+            outGrid._countY                = getCountY();
+            outGrid._bPlanar               = true;
+            const float3           size    = inputBox.getSize();
+            const float32          middleZ = inputBox.getCenter()._z;
+            const vector<float32>& offsets = getNumberList( _offsetsParam );
+            for ( int32 indexY = 0; indexY < outGrid._countY; ++indexY )
+            {
+                for ( int32 indexX = 0; indexX < outGrid._countX; ++indexX )
+                {
+                    const size_t  controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( outGrid._countX, indexY );
+                    const bool    bHasOffset   = controlIndex * kOffsetStride + 1 < offsets.size();
+                    const float32 offsetX      = bHasOffset ? offsets[controlIndex * kOffsetStride] : 0.0f;
+                    const float32 offsetY      = bHasOffset ? offsets[controlIndex * kOffsetStride + 1] : 0.0f;
+                    const float32 coordS       = static_cast<float32>( indexX ) / static_cast<float32>( outGrid._countX - 1 ) + offsetX;
+                    const float32 coordT       = static_cast<float32>( indexY ) / static_cast<float32>( outGrid._countY - 1 ) + offsetY;
+                    outGrid._localList.push_back( float3{ inputBox._min._x + coordS * size._x, inputBox._min._y + coordT * size._y, middleZ } );
+                }
+            }
+        }
+
+        /** @brief 제어점의 이동량(dx · dy)에 더합니다. 대칭이면 짝 점은 그 축 성분을 뒤집어 더한다. */
+        void dragControlPoint( int32 index, const float3& delta, bool bMirror, uint32 mirrorAxis ) override
+        {
+            const int32  countX     = getCountX();
+            const int32  countY     = getCountY();
+            const size_t pointCount = MathUtil::multiplySize( countX, countY );
+            if ( index < 0 || static_cast<size_t>( index ) >= pointCount )
+                return;
+            vector<float32> offsets = getNumberList( _offsetsParam );
+            if ( offsets.size() < pointCount * kOffsetStride )
+                offsets.resize( pointCount * kOffsetStride, 0.0f );
+            const size_t point = static_cast<size_t>( index );
+            offsets[point * kOffsetStride] += delta._x;
+            offsets[point * kOffsetStride + 1] += delta._y;
+            if ( bMirror )
+            {
+                const optional<int32> mirror = ModifierGizmoMath::findMirrorIndex( index, countX, countY, 1, mirrorAxis );
+                if ( mirror.has_value() && *mirror != index )
+                {
+                    const size_t mirrorPoint = static_cast<size_t>( *mirror );
+                    offsets[mirrorPoint * kOffsetStride] += mirrorAxis == 0 ? -delta._x : delta._x;
+                    offsets[mirrorPoint * kOffsetStride + 1] += mirrorAxis == 1 ? -delta._y : delta._y;
+                }
+            }
+            setNumberList( _offsetsParam, offsets );
+            onParamsChanged();
+        }
+
+    private:
+        /** @brief 해상도 매개변수 선언입니다. 범위와 처음 값은 3 차원 격자와 같다. */
+        static MeshModifierParamDef makeResolutionParam( const utf8* pName, const utf8* pTooltip )
+        {
+            return MeshModifierParamDef{
+                pName, MeshModifierParamType::Int, LatticeModifier::kResolutionRange, float3{ static_cast<float32>( LatticeModifier::kDefaultResolution ), 0.0f, 0.0f }
+            }
+                .withLayout( "Lattice", pTooltip );
+        }
+
+        int32 getCountX() const { return LatticeModifier::clampResolution( getInt( _resolutionXParam ) ); }
+        int32 getCountY() const { return LatticeModifier::clampResolution( getInt( _resolutionYParam ) ); }
+
+    private:
+        uint32 _resolutionXParam;
+        uint32 _resolutionYParam;
+        uint32 _offsetsParam;
+    };
+
+    SW_GAME_MESH_MODIFIER( FFD2DModifier, "ffd2d", "FFD 2D (Sprite)", "Lattice", SW_MODIFIER_FFD2D );
+} // namespace sw::editor
+
+#include "LatticeModifier.cpp.gen.inl"

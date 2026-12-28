@@ -10,7 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
+#include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
 #include "Engine/Base/SceneKey.h"
 

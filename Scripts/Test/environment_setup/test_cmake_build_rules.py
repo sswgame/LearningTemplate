@@ -37,7 +37,7 @@ from generators.generator_output import format_cmake_set  # noqa: E402
 #   파이썬(`list_platform_folders`)이 같은 표에서 읽은 폴더 이름과 같다.
 # - `sw_get_target_platform`(같은 파일): 대상 플랫폼 표. project() 앞에는 vcpkg triplet(없으면 호스트)으로, 뒤에는 CMAKE_SYSTEM_NAME 으로 같은 줄을 찾고,
 #   프리셋의 triplet 과 매니페스트의 플랫폼 낱말이 모두 표에 있다. 표에 없는 대상은 구성을 세운다.
-# - `sw_write_vcpkg_overlay_triplets`(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake): 생성한 x64-linux 트리플릿의 바이트는 그대로이고(바뀌면 포트를 모두 다시 짓는다)
+# - `sw_write_vcpkg_overlay_triplets`(cmake/Toolchain/VcpkgTriplets.cmake): 생성한 x64-linux 트리플릿의 바이트는 그대로이고(바뀌면 포트를 모두 다시 짓는다)
 #   arm64-linux 는 FMA 축약 끄기(`-ffp-contract=off`)만 더한다. arm64-android 도 기본 triplet 에 그 깃발을 더한다.
 # - `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
 #   따로 컴파일할 소스(`SEPARATE`)는 묶음에서 빠지고 남은 소스의 묶음은 그대로다. `sw_list_changed_sources_internal` 은 커밋 뒤에 더하거나 고친 `Source/` · `Test/` 파일을 낸다
@@ -194,7 +194,7 @@ class LinuxTripletTest(unittest.TestCase):
                 f'set(SW_TOOLCHAIN_LLVM_PATH "{(folder / "llvm").as_posix()}")',
                 f'set(SW_TOOLCHAIN_MANIFEST_TOOL_PATH "{(folder / "mt.exe").as_posix()}")',
                 f'set(SW_VCPKG_ROOT "{folder.as_posix()}")',
-                f'include("{(PROJECT_ROOT / "cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake").as_posix()}")',
+                f'include("{(PROJECT_ROOT / "cmake/Toolchain/VcpkgTriplets.cmake").as_posix()}")',
                 "sw_write_vcpkg_overlay_triplets(triplet_dir)",
             ]) + "\n")
             # 줄끝은 호스트의 것이다(CMake 가 Windows 에서 CRLF 로 쓴다) — 호스트마다 늘 같으므로 글자만 견준다

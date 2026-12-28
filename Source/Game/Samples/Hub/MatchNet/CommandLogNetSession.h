@@ -22,7 +22,7 @@
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Samples/Hub/Net/HubNetMessageRange.h"
+#include "Game/Samples/Hub/Network/HubNetMessageRange.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
