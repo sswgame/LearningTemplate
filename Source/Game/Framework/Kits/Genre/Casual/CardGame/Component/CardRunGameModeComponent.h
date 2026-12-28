@@ -98,6 +98,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        struct StepOps; ///< 판의 단계(`CardRunPhase`)마다의 처리 줄(.cpp)
+
         [[nodiscard]] bool applyConfirm( int32 slot );
         [[nodiscard]] bool applySkip();
         [[nodiscard]] bool applyConfirmBattle( int32 slot );

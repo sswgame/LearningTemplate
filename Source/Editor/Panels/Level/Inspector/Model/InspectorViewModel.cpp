@@ -210,11 +210,7 @@ namespace sw::editor
                 rules._scope = EditorPropertyGridScope::FocusedPreview;
                 break;
             }
-            case InspectorContent::NothingSelected:
-            case InspectorContent::NoActiveScene:
-            case InspectorContent::SelectionGone:
-            case InspectorContent::PreviewEmpty:
-            case InspectorContent::ImportParams:
+            default: // 나머지는 컴포넌트 카드가 없다
             {
                 break;
             }
