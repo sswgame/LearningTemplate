@@ -996,7 +996,6 @@ msgctxt "EdCommon.DeleteLayout"
 msgid "Delete this saved layout."
 msgstr "저장된 레이아웃을 지웁니다."
 
-#: Source/Editor/Base/Asset/AssetWriter.cpp
 #: Source/Editor/Base/Commands/Asset/EditorAssetFileCommands.cpp
 msgctxt "EdCommon.DeleteRefusedTitle"
 msgid "Delete refused"
@@ -1202,11 +1201,6 @@ msgstr "{target} 을(를) {seconds}초 만에 컴파일하고 다시 불러왔�
 msgctxt "EdCommon.LiveCodingSucceededTitle"
 msgid "Live Coding Succeeded"
 msgstr "라이브 코딩 성공"
-
-#: Source/Editor/Base/Asset/AssetWriter.cpp
-msgctxt "EdCommon.MoveRefusedTitle"
-msgid "Move refused"
-msgstr "옮기기 거절"
 
 #: Source/Editor/Shell/Widget/EditorNetModeCombo.cpp
 msgctxt "EdCommon.NetMode"
@@ -1693,6 +1687,7 @@ msgid "Save the current dock layout and panel visibility under this name (build/
 msgstr "지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/State/Editor/Layouts, 영숫자 · 공백 · _ · -)"
 
 #: Source/Editor/Base/Asset/AssetWriter.cpp
+#: Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp
 msgctxt "EdCommon.SaveRefusedTitle"
 msgid "Save refused"
 msgstr "저장 거절"
@@ -7357,27 +7352,27 @@ msgctxt "EditorDestruction.SaveTip"
 msgid "Write the profile. The subject is placed again and breaks with the saved values"
 msgstr "프로필을 씁니다. 대상을 다시 놓고 저장한 값으로 부서집니다"
 
-#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EditorDestruction.SectionDebris"
 msgid "Debris"
 msgstr "잔해"
 
-#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EditorDestruction.SectionImpact"
 msgid "Impact"
 msgstr "충격"
 
-#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EditorDestruction.SectionLinks"
 msgid "Links"
 msgstr "연결"
 
-#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EditorDestruction.SectionMaterial"
 msgid "Material"
 msgstr "머티리얼"
 
-#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EditorDestruction.SectionNetwork"
 msgid "Network"
 msgstr "네트워크"
@@ -7872,12 +7867,12 @@ msgctxt "EditorInspector.ApplyInstanceOverrides"
 msgid "Save the scene: changes to instance members are written to the anchor as differences; the included scene file stays as it is"
 msgstr "씬을 저장합니다. 인스턴스 멤버의 변경은 앵커에 차이로 적히고, 넣은 씬 파일은 그대로입니다"
 
-#: Source/Editor/Panels/Level/Inspector/Model/InspectorViewModel.cpp
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 msgctxt "EditorInspector.ApplyToOuterPrefab"
 msgid "Save this part's changes to the outer prefab file"
 msgstr "이 부품의 변경사항을 바깥 프리팹 원본 파일에 저장합니다"
 
-#: Source/Editor/Panels/Level/Inspector/Model/InspectorViewModel.cpp
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 msgctxt "EditorInspector.ApplyToPrefab"
 msgid "Save this object's changes to the source prefab file"
 msgstr "현재 오브젝트의 변경사항을 프리팹 원본 파일에 저장합니다"
@@ -8104,7 +8099,7 @@ msgctxt "EditorInspector.RevertImportOverrideTooltip"
 msgid "Remove this asset's override and use the folder rule's value"
 msgstr "이 에셋의 덮어쓰기를 지우고 폴더 규칙의 값을 씁니다"
 
-#: Source/Editor/Panels/Level/Inspector/Model/InspectorViewModel.cpp
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 msgctxt "EditorInspector.RevertToPrefab"
 msgid "Revert this object to the contents of the source prefab file"
 msgstr "프리팹 원본 파일의 내용으로 현재 오브젝트를 되돌립니다"
@@ -8155,7 +8150,7 @@ msgctxt "EditorInspector.TransientProperty"
 msgid "Transient property: not saved to disk"
 msgstr "Transient 프로퍼티: 디스크에 저장하지 않습니다"
 
-#: Source/Editor/Panels/Level/Inspector/Model/InspectorViewModel.cpp
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 msgctxt "EditorInspector.UnlinkPrefab"
 msgid "Break the link to the prefab and turn this into a standalone object"
 msgstr "프리팹과의 연결을 끊고 독립된 일반 오브젝트로 변환합니다"
