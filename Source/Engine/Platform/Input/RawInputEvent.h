@@ -7,8 +7,10 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
@@ -59,45 +61,38 @@ namespace sw
         }
     };
 
-    // 원시 입력 이벤트 종류의 목록이다. 칸은 이름과, 그 종류가 페이로드에 싣는 실수 · 글 칸(`IntegerOnly` 는 정수 칸뿐)이다.
-    // 열거자(`RawInputEventType`)와 바깥 파일에서 읽은 이벤트의 검사(`ReplayRawInputTrack.cpp` 의 `isPlayable<둘째 칸>`)가 여기서 나온다 —
-    // 종류를 더하면 여기 한 줄이고, 그 종류를 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
-    // 번호가 리플레이 파일에 저장되므로 뒤에만 더한다.
-    // clang-format off
-#define SW_RAW_INPUT_EVENT_TYPE_LIST( X )                                                                                         \
-    X( None,                     IntegerOnly )                                                                                   \
-    X( KeyDown,                  IntegerOnly )                                                                                   \
-    X( KeyUp,                    IntegerOnly )                                                                                   \
-    X( MouseMove,                IntegerOnly )                                                                                   \
-    X( MouseButtonDown,          IntegerOnly )                                                                                   \
-    X( MouseButtonUp,            IntegerOnly )                                                                                   \
-    X( MouseDoubleClick,         IntegerOnly )                                                                                   \
-    X( MouseWheel,               Wheel )                                                                                         \
-    X( MouseWheelHorizontal,     Wheel )                                                                                         \
-    X( GamepadAxis,              Axis )                                                                                          \
-    X( GamepadButtonDown,        IntegerOnly )                                                                                   \
-    X( GamepadButtonUp,          IntegerOnly )                                                                                   \
-    X( GamepadConnectionChanged, IntegerOnly )                                                                                   \
-    X( TextInput,                Text )                                                                                          \
-    X( TextComposition,          Text )                                                                                          \
-    X( FocusGained,              IntegerOnly )                                                                                   \
-    X( FocusLost,                IntegerOnly )                                                                                   \
-    X( PointerEntered,           IntegerOnly )  /* 포인터가 창 안으로 들어왔습니다. */                                            \
-    X( PointerLeft,              IntegerOnly )  /* 포인터가 창 밖으로 나갔습니다. */                                              \
-    X( MouseRawDelta,            RawDelta )     /* 위치 없이 장치가 보고한 이동량(Win32 WM_INPUT)만 담습니다. 위치를 건드리지 않습니다. */ \
-    X( TouchDown,                IntegerOnly )  /* 손가락이 닿았습니다(`_touchData`). */                                          \
-    X( TouchMove,                IntegerOnly )  /* 닿은 손가락이 움직였습니다. */                                                 \
-    X( TouchUp,                  IntegerOnly )  /* 손가락이 떨어졌습니다. */
-    // clang-format on
-
-#define SW_RAW_INPUT_EVENT_TYPE_ENUMERATOR( id, checkedPayload ) id,
-    /** @brief 원시 입력 이벤트 종류입니다(`SW_RAW_INPUT_EVENT_TYPE_LIST`). */
+    /**
+     * @brief 원시 입력 이벤트 종류입니다. 번호가 리플레이 파일에 저장되므로 뒤(`Count` 앞)에만 더한다.
+     *        종류를 더하면 여기 열거자와 아래 `kRawInputEventTypeInfos` 의 줄을 더하고(줄이 빠지면 컴파일이 멈춘다), 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
+     */
     ENUM()
     enum class RawInputEventType : uint8
     {
-        SW_RAW_INPUT_EVENT_TYPE_LIST( SW_RAW_INPUT_EVENT_TYPE_ENUMERATOR )
+        None,
+        KeyDown,
+        KeyUp,
+        MouseMove,
+        MouseButtonDown,
+        MouseButtonUp,
+        MouseDoubleClick,
+        MouseWheel,
+        MouseWheelHorizontal,
+        GamepadAxis,
+        GamepadButtonDown,
+        GamepadButtonUp,
+        GamepadConnectionChanged,
+        TextInput,
+        TextComposition,
+        FocusGained,
+        FocusLost,
+        PointerEntered, ///< 포인터가 창 안으로 들어왔습니다.
+        PointerLeft,    ///< 포인터가 창 밖으로 나갔습니다.
+        MouseRawDelta,  ///< 위치 없이 장치가 보고한 이동량(Win32 WM_INPUT)만 담습니다. 위치를 건드리지 않습니다.
+        TouchDown,      ///< 손가락이 닿았습니다(`_touchData`).
+        TouchMove,      ///< 닿은 손가락이 움직였습니다.
+        TouchUp,        ///< 손가락이 떨어졌습니다.
+        Count,          ///< 종류 개수. 저장하지 않는다.
     };
-#undef SW_RAW_INPUT_EVENT_TYPE_ENUMERATOR
 
     /**
      * @struct RawInputEvent
@@ -175,70 +170,12 @@ namespace sw
             , _timeMicroseconds{ 0 }
             , _payload{} {}
 
-        /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 이벤트인지입니다(누름 · 뗌 · 값 · 위치는 견주지 않는다). 그 밖의 종류는 false 입니다. */
-        bool isSameControl( const RawInputEvent& other ) const
-        {
-            const bool bSameDevice = _deviceType == other._deviceType && _deviceIndex == other._deviceIndex;
-            if ( getPressType( _type ) != getPressType( other._type ) || bSameDevice == false )
-                return false;
-            switch ( _type )
-            {
-                case RawInputEventType::KeyDown:
-                case RawInputEventType::KeyUp:
-                    return _payload._keyData._key == other._payload._keyData._key;
-                case RawInputEventType::MouseButtonDown:
-                case RawInputEventType::MouseButtonUp:
-                    return _payload._mouseData._button == other._payload._mouseData._button;
-                case RawInputEventType::GamepadButtonDown:
-                case RawInputEventType::GamepadButtonUp:
-                    return _payload._gamepadData._button == other._payload._gamepadData._button;
-                case RawInputEventType::GamepadAxis:
-                    return _payload._gamepadData._axisIndex == other._payload._gamepadData._axisIndex;
-                case RawInputEventType::TouchDown:
-                case RawInputEventType::TouchMove:
-                case RawInputEventType::TouchUp:
-                    return _payload._touchData._pointerIndex == other._payload._touchData._pointerIndex;
-                default:
-                    return false;
-            }
-        }
-
+        /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 이벤트인지입니다(누름 · 뗌 · 값 · 위치는 견주지 않는다). 컨트롤이 없는 종류는 false 입니다. */
+        bool isSameControl( const RawInputEvent& other ) const;
         /** @brief 이 이벤트 뒤에 그 컨트롤이 쥔 채로 남으면 true 입니다(누름 · 닿아 있는 손가락 · 0 이 아닌 축). 뗌 · 축 0 · 순간 이벤트(이동 · 휠 · 글)는 false 입니다. */
-        bool isControlHeldAfter() const
-        {
-            switch ( _type )
-            {
-                case RawInputEventType::KeyDown:
-                case RawInputEventType::MouseButtonDown:
-                case RawInputEventType::GamepadButtonDown:
-                case RawInputEventType::TouchDown:
-                case RawInputEventType::TouchMove:
-                    return true;
-                case RawInputEventType::GamepadAxis:
-                    return _payload._gamepadData._axisValue != 0.0f;
-                default:
-                    return false;
-            }
-        }
-
+        bool isControlHeldAfter() const;
         /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
-        static RawInputEventType getPressType( RawInputEventType type )
-        {
-            switch ( type )
-            {
-                case RawInputEventType::KeyUp:
-                    return RawInputEventType::KeyDown;
-                case RawInputEventType::MouseButtonUp:
-                    return RawInputEventType::MouseButtonDown;
-                case RawInputEventType::GamepadButtonUp:
-                    return RawInputEventType::GamepadButtonDown;
-                case RawInputEventType::TouchMove:
-                case RawInputEventType::TouchUp:
-                    return RawInputEventType::TouchDown;
-                default:
-                    return type;
-            }
-        }
+        static RawInputEventType getPressType( RawInputEventType type );
 
         /** @brief 손가락 이벤트입니다. @p type 은`TouchDown` · `TouchMove` · `TouchUp` 입니다. */
         static RawInputEvent makeTouch( RawInputEventType type, uint16 pointerIndex, int32 x, int32 y )
@@ -368,6 +305,24 @@ namespace sw
             return string_view{ pText, length };
         }
 
+        // ---- `RawInputEventTypeInfo` 줄의 칸 함수 ----
+        uint32 getKeyControl() const { return static_cast<uint32>( _payload._keyData._key ); }
+        uint32 getMouseButtonControl() const { return static_cast<uint32>( _payload._mouseData._button ); }
+        uint32 getGamepadButtonControl() const { return static_cast<uint32>( _payload._gamepadData._button ); }
+        uint32 getAxisControl() const { return _payload._gamepadData._axisIndex; }
+        uint32 getPointerControl() const { return _payload._touchData._pointerIndex; }
+
+        bool isAlwaysHeld() const { return true; }
+        bool isAxisOffCenter() const { return _payload._gamepadData._axisValue != 0.0f; }
+
+        /** @brief 실수 · 글 칸이 없는 종류입니다. 정수 칸(키 · 버튼 · 패드 · 손가락 번호)은 장치가 범위를 본다. */
+        bool hasPlayableIntegers() const { return true; }
+        bool hasPlayableWheel() const { return MathUtil::isFinite( _payload._mouseData._wheelDelta ); }
+        bool hasPlayableRawDelta() const { return MathUtil::isFinite( _payload._mouseData._rawDelta._x ) && MathUtil::isFinite( _payload._mouseData._rawDelta._y ); }
+        bool hasPlayableAxis() const { return MathUtil::isFinite( _payload._gamepadData._axisValue ); }
+        /** @brief 글 칸에 NUL 이 없으면 녹화기(`makeTextInput`)가 쓴 것이 아니다. */
+        bool hasPlayableText() const { return getText().size() <= kMaxTextBytes; }
+
     private:
         /**
          * @brief 글자를 페이로드에 담습니다. 넘치면 UTF-8 글자 경계에서 자릅니다.
@@ -423,6 +378,78 @@ namespace sw
             return event;
         }
     };
+
+    /** @brief `RawInputEventType` 한 줄입니다 — 누름 · 뗌 짝, 컨트롤 번호, 쥔 채 남는지, 바깥에서 읽은 칸의 검사. */
+    struct RawInputEventTypeInfo
+    {
+        RawInputEventType _pressType; ///< 뗌 · 손가락 이동을 접은 누름 종류. 짝이 없으면 자기 자신
+        /** @brief 같은 컨트롤인지 견줄 번호입니다. nullptr 이면 컨트롤이 없는 종류입니다. */
+        uint32 ( RawInputEvent::*_pGetControl )() const;
+        /** @brief 이 이벤트 뒤에 컨트롤이 쥔 채로 남는지입니다. nullptr 이면 남지 않습니다. */
+        bool ( RawInputEvent::*_pIsHeldAfter )() const;
+        /** @brief 파일에서 바이트 그대로 읽은 실수 · 글 칸을 장치에 넣어도 되는지입니다. */
+        bool ( RawInputEvent::*_pHasPlayablePayload )() const;
+
+        /** @brief 종류의 줄입니다. 범위 밖(`Count` · 파일의 모르는 바이트)이면 nullptr 입니다. */
+        [[nodiscard]] static const RawInputEventTypeInfo* find( RawInputEventType type );
+    };
+
+    // 칸 차례: 누름 종류, 컨트롤 번호, 쥔 채 남는가, 재생해도 되는가
+    // clang-format off
+    inline constexpr auto kRawInputEventTypeInfos = EnumArray<RawInputEventType, RawInputEventTypeInfo>::makeKeyed( {
+        { RawInputEventType::None,                     { RawInputEventType::None,                     nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::KeyDown,                  { RawInputEventType::KeyDown,                  &RawInputEvent::getKeyControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::KeyUp,                    { RawInputEventType::KeyDown,                  &RawInputEvent::getKeyControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::MouseMove,                { RawInputEventType::MouseMove,                nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::MouseButtonDown,          { RawInputEventType::MouseButtonDown,          &RawInputEvent::getMouseButtonControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::MouseButtonUp,            { RawInputEventType::MouseButtonDown,          &RawInputEvent::getMouseButtonControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::MouseDoubleClick,         { RawInputEventType::MouseDoubleClick,         nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::MouseWheel,               { RawInputEventType::MouseWheel,               nullptr, nullptr, &RawInputEvent::hasPlayableWheel } },
+        { RawInputEventType::MouseWheelHorizontal,     { RawInputEventType::MouseWheelHorizontal,     nullptr, nullptr, &RawInputEvent::hasPlayableWheel } },
+        { RawInputEventType::GamepadAxis,              { RawInputEventType::GamepadAxis,              &RawInputEvent::getAxisControl, &RawInputEvent::isAxisOffCenter, &RawInputEvent::hasPlayableAxis } },
+        { RawInputEventType::GamepadButtonDown,        { RawInputEventType::GamepadButtonDown,        &RawInputEvent::getGamepadButtonControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::GamepadButtonUp,          { RawInputEventType::GamepadButtonDown,        &RawInputEvent::getGamepadButtonControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::GamepadConnectionChanged, { RawInputEventType::GamepadConnectionChanged, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::TextInput,                { RawInputEventType::TextInput,                nullptr, nullptr, &RawInputEvent::hasPlayableText } },
+        { RawInputEventType::TextComposition,          { RawInputEventType::TextComposition,          nullptr, nullptr, &RawInputEvent::hasPlayableText } },
+        { RawInputEventType::FocusGained,              { RawInputEventType::FocusGained,              nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::FocusLost,                { RawInputEventType::FocusLost,                nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::PointerEntered,           { RawInputEventType::PointerEntered,           nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::PointerLeft,              { RawInputEventType::PointerLeft,              nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::MouseRawDelta,            { RawInputEventType::MouseRawDelta,            nullptr, nullptr, &RawInputEvent::hasPlayableRawDelta } },
+        { RawInputEventType::TouchDown,                { RawInputEventType::TouchDown,                &RawInputEvent::getPointerControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::TouchMove,                { RawInputEventType::TouchDown,                &RawInputEvent::getPointerControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
+        { RawInputEventType::TouchUp,                  { RawInputEventType::TouchDown,                &RawInputEvent::getPointerControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
+    } );
+    // clang-format on
+
+    inline const RawInputEventTypeInfo* RawInputEventTypeInfo::find( RawInputEventType type )
+    {
+        return type < RawInputEventType::Count ? &kRawInputEventTypeInfos[type] : nullptr;
+    }
+
+    inline RawInputEventType RawInputEvent::getPressType( RawInputEventType type )
+    {
+        const RawInputEventTypeInfo* pInfo = RawInputEventTypeInfo::find( type );
+        return pInfo != nullptr ? pInfo->_pressType : type;
+    }
+
+    inline bool RawInputEvent::isSameControl( const RawInputEvent& other ) const
+    {
+        const bool bSameDevice = _deviceType == other._deviceType && _deviceIndex == other._deviceIndex;
+        if ( getPressType( _type ) != getPressType( other._type ) || bSameDevice == false )
+            return false;
+        const RawInputEventTypeInfo* pInfo = RawInputEventTypeInfo::find( _type );
+        if ( pInfo == nullptr || pInfo->_pGetControl == nullptr )
+            return false;
+        return ( this->*pInfo->_pGetControl )() == ( other.*pInfo->_pGetControl )(); // 누름 종류가 같으면 컨트롤 칸도 같다
+    }
+
+    inline bool RawInputEvent::isControlHeldAfter() const
+    {
+        const RawInputEventTypeInfo* pInfo = RawInputEventTypeInfo::find( _type );
+        return pInfo != nullptr && pInfo->_pIsHeldAfter != nullptr && ( this->*pInfo->_pIsHeldAfter )();
+    }
 
     // 고르기 한 번이 앞 선택과 어떻게 합쳐지는지(선택 모드)와 수정 키 → 모드 변환입니다.
     // 에디터(씬 뷰 · 계층 · 미리보기 창 · 시퀀서 키 · Output Log 행)와 게임 키트(RTS 유닛 고르기)가 이 열거 하나로 고른다(언리얼 뷰포트 · 아웃라이너의 선택 연산, 유니티 `Selection` + `EventModifiers`).
