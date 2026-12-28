@@ -61,6 +61,7 @@ SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", "Dev"), (TARGE
                           (TARGET_FOLDER_TABLE, "_serverOnlyFolders", "Server"), (TARGET_FOLDER_TABLE, "_dedicatedServerOnlyFolders", "Headless"))
 ENGINE_FOLDER_SECTION = "_serverExcludedEngineFolders"   # 전용 서버가 통째로 짓지 않는 엔진 폴더(TargetFolders.json)
 PLATFORM_WRAPPER_FOLDER = "Platform"   # 플랫폼 폴더(`<OS>/`)를 한 겹 더 싸던 이름 — 구성은 경로 어디든 `/<OS>/` 로 걸러 깊이가 달라도 지어졌다
+SINGLE_FOLDER_SUFFIXES = (*ENGINE_CPP_SUFFIXES, ".java", ".js")   # 폴더 모양을 셀 때의 코드 파일 — 매니페스트 · CMakeLists 는 세지 않는다
 
 
 def _is_online_kit_types(path: str) -> bool:
@@ -171,6 +172,72 @@ def _find_problems(list_path: list[str], table: dict, platform_folders: Sequence
             if not stem.endswith(component_suffixes):
                 list_problem.append(f"{relative}: `Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)")
     return list_problem
+
+
+def _find_single_folder_problems(list_path: Sequence[str], table: Mapping[str, Any], platform_folders: Sequence[str]) -> tuple[list[str], set[str]]:
+    """
+    `Source/` 의 코드 파일만 보고 (안내, 쓴 예외 줄). 파일들 곁에 홀로 선 하위 폴더(파일 둘 이하)와 하위 폴더 하나만 든 빈 폴더를 막는다.
+    구성 · 플랫폼 · 종류 폴더와 거울(`_mirrorRoots`)은 보지 않는다. 그 밖의 예외는 표 `_singleFolderExceptions`(폴더 앞머리).
+    """
+    exempt_names = set(table["_singleFolderExemptNames"]) | set(platform_folders)
+    mirrors = tuple(table["_mirrorRoots"])
+    exceptions = table["_singleFolderExceptions"]
+    file_count: dict[str, int] = {}
+    children: dict[str, set[str]] = {}
+    for path in list_path:
+        if not path.startswith(SOURCE_ROOT) or not path.endswith(SINGLE_FOLDER_SUFFIXES):
+            continue
+        parts = path.split("/")
+        folder = "/".join(parts[:-1])
+        file_count[folder] = file_count.get(folder, 0) + 1
+        for index in range(1, len(parts) - 1):
+            children.setdefault("/".join(parts[:index]), set()).add("/".join(parts[: index + 1]))
+
+    list_problem: list[str] = []
+    set_used: set[str] = set()
+    for parent, set_child in sorted(children.items()):
+        if parent.count("/") < 1 or len(set_child) != 1:   # `Source/<층>` 아래부터
+            continue
+        child = next(iter(set_child))
+        parent_name, child_name = parent.rsplit("/", 1)[-1], child.rsplit("/", 1)[-1]
+        if child_name in exempt_names or f"{child}/".startswith(mirrors):
+            continue
+        if parent not in file_count and parent_name not in exempt_names:
+            text = f"{parent}/: 하위 폴더 `{child_name}/` 하나만 든 빈 폴더다"
+        elif parent in file_count and child not in children and file_count[child] <= 2:
+            text = f"{child}/: 파일들 곁에 홀로 선 파일 {file_count[child]} 개짜리 폴더다"
+        else:
+            continue
+        row = next((row for row in exceptions if f"{child}/".startswith(row)), None)
+        if row is not None:
+            set_used.add(row)
+        else:
+            list_problem.append(f"{text} — 부모 폴더에 합친다(FolderLayout 4 절, 예외는 FolderLayout.json 의 _singleFolderExceptions)")
+    return list_problem, set_used
+
+
+def _find_test_place_problems(list_path: Sequence[str], table: Mapping[str, Any]) -> tuple[list[str], set[str]]:
+    """(안내, 쓴 예외 줄). `Test/Unit/<경로>/Test<X>.cpp` 는 `X` 의 소스가 `Source/<경로>/` 에 있어야 한다(`X` 라는 소스가 없으면 보지 않는다)."""
+    map_folder: dict[str, set[str]] = {}
+    for path in list_path:
+        if path.startswith(SOURCE_ROOT) and path.endswith(CPP_PAIR_SUFFIXES):
+            map_folder.setdefault(_get_stem(path), set()).add(path.rsplit("/", 1)[0])
+    exceptions = table["_testPlacementExceptions"]
+    list_problem: list[str] = []
+    set_used: set[str] = set()
+    for path in list_path:
+        stem = _get_stem(path)
+        if not (path.startswith(UNIT_TEST_ROOT) and path.endswith(".cpp") and stem.startswith("Test")):
+            continue
+        set_folder = map_folder.get(stem.removeprefix("Test"))
+        if set_folder is None or SOURCE_ROOT + path[len(UNIT_TEST_ROOT):].rsplit("/", 1)[0] in set_folder:
+            continue
+        if path in exceptions:
+            set_used.add(path)
+        else:
+            list_problem.append(f"{path}: 테스트하는 `{stem.removeprefix('Test')}` 는 `{sorted(set_folder)[0]}/` 에 있다 — 그 거울 폴더로 옮긴다(`move-source`). "
+                                f"다른 모듈 · 위 층의 픽스처가 있어야 도는 테스트만 까닭과 함께 FolderLayout.json 의 _testPlacementExceptions 에 적는다")
+    return list_problem, set_used
 
 
 def _find_category_problems(list_path: Sequence[str], table: Mapping[str, Any], folder_exists: Callable[[str], bool]) -> list[str]:
@@ -289,16 +356,24 @@ class FolderLayoutRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[str, str]]]) -> list[str]:
         found = self.resolve_rows(found)
         table = self.read_table()
-        exceptions = ExceptionTable(self.get_table(), table, ("_multiTypeHeaders",))
+        exceptions = ExceptionTable(self.get_table(), table, ("_multiTypeHeaders", "_singleFolderExceptions", "_testPlacementExceptions"))
         for path, rows in found.items():
             for category, section in rows:
                 if category == KEPT:
                     exceptions.mark_used(section, path)
+        # 폴더 모양 · 테스트 자리는 저장소 전체를 봐야 판정한다(소스만 옮긴 커밋도 테스트 자리를 어긋나게 한다)
+        list_repo = list_repo_files(self.root)
+        list_folder_problem: list[str] = []
+        for section, (list_found, set_used) in (("_singleFolderExceptions", _find_single_folder_problems(list_repo, table, list_platform_folders(self.root))),
+                                                ("_testPlacementExceptions", _find_test_place_problems(list_repo, table))):
+            list_folder_problem += list_found
+            for row in set_used:
+                exceptions.mark_used(section, row)
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
         map_old = read_staged_renames(self.root, scope) if list_path else {}
         list_problem = _find_problems(scope.select(("Source",)), table, list_platform_folders(self.root)) + _compare_rows(found, baseline, list_path, map_old)
-        list_problem += self.find_folder_table_problems(scope)
+        list_problem += list_folder_problem + self.find_folder_table_problems(scope)
         list_problem += _find_category_problems(list_path, table, lambda folder: (self.root / folder).is_dir())
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file))
@@ -335,6 +410,18 @@ class FolderLayoutRule(LintRule):
         list_name = _find_problems(["Source/Engine/X/Debug/A.h", "Source/Engine/X/DebugDraw/B.h", "Source/Engine/X/Platform/Linux/C.h", "Source/Engine/Platform/Window/Linux/D.h"], name_table, ("Linux",))
         assert list_name == ["Source/Engine/X/Debug/: 폴더 이름 'Debug' — `Diagnostics` 로",
                              "Source/Engine/X/Platform/Linux/: 플랫폼 폴더 'Linux' 는 기능 폴더 바로 아래에 둔다 — 사이의 `Platform/` 을 없앤다(FolderLayout 4 절)"], list_name   # 음성: 기능 이름에 든 낱말 · 기능 폴더 바로 아래의 플랫폼 폴더
+
+        folder_table = {"_singleFolderExemptNames": ["Client", "Component"], "_mirrorRoots": ["Source/Dev/Engine/"], "_singleFolderExceptions": {"Source/Engine/T/ACL/": "서드파티"}}
+        list_single, set_used = _find_single_folder_problems(
+            ["Source/Engine/A/a.h", "Source/Engine/A/Lone/l.h", "Source/Engine/B/Only/o.h", "Source/Engine/C/c.h", "Source/Engine/C/Component/x.h",
+             "Source/Engine/T/t.h", "Source/Engine/T/ACL/a.h", "Source/Dev/Engine/D/d.h", "Source/Dev/Engine/D/Sub/s.h", "Source/Engine/E/e.h",
+             "Source/Engine/E/Big/1.h", "Source/Engine/E/Big/2.h", "Source/Engine/E/Big/3.h", "Source/Engine/F/G/g.module.json"], folder_table, ("Linux",))
+        assert [text.split(":")[0] for text in list_single] == ["Source/Engine/A/Lone/", "Source/Engine/B/"], list_single   # 음성: 구성 · 거울 · 예외 · 파일 셋 · 코드 아닌 파일
+        assert set_used == {"Source/Engine/T/ACL/"}, set_used
+        list_place, set_kept = _find_test_place_problems(
+            ["Source/Engine/A/Foo.h", "Test/Unit/Engine/A/TestFoo.cpp", "Test/Unit/Engine/B/TestFoo.cpp", "Test/Unit/Engine/C/TestFoo.cpp", "Test/Unit/Engine/B/TestNoSource.cpp"],
+            {"_testPlacementExceptions": {"Test/Unit/Engine/C/TestFoo.cpp": "픽스처"}})
+        assert [text.split(":")[0] for text in list_place] == ["Test/Unit/Engine/B/TestFoo.cpp"] and set_kept == {"Test/Unit/Engine/C/TestFoo.cpp"}, list_place
 
         banned = {"Types": "내용으로", "Defines": "내용으로"}
         assert _find_banned_stem("Source/Engine/Gameplay/AppearanceTypes.h", banned) == "Types"   # 양성

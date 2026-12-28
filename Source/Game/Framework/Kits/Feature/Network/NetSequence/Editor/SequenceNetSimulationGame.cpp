@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimulationGame.h"
+#include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/SequenceNetSimulationGame.h"
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
