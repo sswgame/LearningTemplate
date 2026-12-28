@@ -243,6 +243,11 @@ def read_chain_stages(command: Sequence[str]) -> list[str]:
     return value.split(',')
 
 
+def is_split_chain(command: Sequence[str]) -> bool:
+    """시나리오를 백엔드에 나누는 체인 명령인가(백엔드마다 도는 목록이 다르다)."""
+    return read_value(command, 'scenario-backend-split') is not None
+
+
 # ------------------------------------------------------------------------------
 # App · Server 로그 줄의 읽기 하나 — 줄 모양 `[시각] [태그] [수준] … - [id:영역.사건] 본문`(C++ 의 정본 `Core/Log/Backend/AsyncLogBackend` · `LogIDTag` · `ParsedLogLine`).
 #

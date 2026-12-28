@@ -49,7 +49,7 @@ from typing import AbstractSet, Callable, Iterable, Mapping, Sequence, TypeVar
 from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
 from common.content_layout import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
-from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, expand_response_files, flag, make_stage_report_path, make_stage_run_command, option, read_dash, read_json_object,
+from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, flag, is_split_chain, make_stage_report_path, make_stage_run_command, read_dash, read_json_object,
                             read_last_result_line, read_result_value, read_stage_report, read_value, replace_value, to_stage_report, without)
 from common.run_process import ExitCode, ProcessResult, map_in_threads, run_process
 from common.key_tables import ReportKey, ReportType, read_script_time_limit, read_test_report
@@ -68,6 +68,7 @@ from common.cpp_text import is_reflection_input
 from common.file_store import replace_text_atomically
 from verify.item_inputs import InputSnapshot, ItemInput, PassedItems
 from network_sessions.process_session import read_items as read_net_items
+from verify.ctest_items import EDITOR_UNIT_LABEL, UNIT_LABEL, CtestItem, list_evaluated_items, read_ctest_items, read_pair_scenarios
 
 CHANGED_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
 # {"sha", "tests": 통째로 통과한 ctest 이름, "scenarios": 묶음에서 항목이 정한 백엔드로 통과한 시나리오}. 같은 sha 의 gpu-release 가 그 항목을 빼고,
@@ -78,26 +79,15 @@ CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증�
 PERIODIC_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Periodic"   # `--every-scenario` 의 로그 · 보고 — 묶음 끝의 `Changed` 와 따로 둔다(같은 sha 의 gpu-release 가 `passed.json` 을 읽는다)
 PERIODIC_RECORD = "periodic"   # 주기 검증의 통과 기록 이름(`PeriodicStage.record`) — `--base` 로 받는 범위 기준이 이 기록의 커밋이다
 FAILED_ROW_HEAD = "[Changed] 졌다: "   # `--every-scenario` 가 진 줄을 찍는 머리 — 묶음 검증이 시작에서 이 줄을 읽어 찍는다
-# 항목의 종류는 ctest 라벨이 정한다(Test/Integration/CMakeLists.txt). 이름 꼴로 고르면 이름을 바꾼 항목이 조용히 빠진다.
-UNIT_LABEL = "unit"                 # 단위 테스트 항목(`App --test` 몫 · 게임 · 온라인 키트)
-# 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
-EDITOR_UNIT_LABEL = "unit-editor"
-LOAD_LABEL = "load"                 # 부하 측정 — load 단계가 예산과 함께 돈다
-SOAK_LABEL = "soak"                 # 긴 부하 실행 — `load-budget soak` 만 돈다
-MEASURE_LABELS = frozenset({LOAD_LABEL, SOAK_LABEL})   # 재기만 하는 항목. 같은 시나리오의 판정은 체인(`Scenario.load_check`, hostgpu)이 검증 층을 켜고 본다
-MEASURE_LABEL_REGEX = f"^({'|'.join(sorted(MEASURE_LABELS))})$"   # ctest `-LE` 로 재기만 하는 항목을 뺀다
 # Windows 명령줄 한도(32767 자)에서 다른 인자 몫을 뺀 값. 넘는 `--test-source` 는 좁히지 않고 그 항목을 통째로 돈다.
 TEST_SOURCE_LIMIT = 30000
-SCENARIOS_DEFINE = "-DSCENARIOS="   # 두 번 기동 쌍(`cmake -P RunStateDirPair.cmake`)이 도는 시나리오 둘(쉼표로 잇는다)
 MERGE_SUBJECT = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?([^']+)'")
 SOURCE_PATH = re.compile(r"(?:^|/)((?:Source|Test)/.+)$")   # 케이스 파일(`__FILE__`)의 저장소 기준 경로 — 단위 테스트는 `Test/` 아래다
-# 시한은 ctest 항목의 TIMEOUT 속성이다(없으면 ctest 의 기본 1500 초). 단계가 여럿인 체인에서 꺼낸 시나리오 하나만 체인 시한(단계 초 × 단계 수 × 물결)을 나눠 쓸 수 없어
+# 단계가 여럿인 체인에서 꺼낸 시나리오 하나만 체인 시한(단계 초 × 단계 수 × 물결)을 나눠 쓸 수 없어
 # 단계 몫에는 기동 · 종료가 없다. App 의 단일 시나리오 프로세스 시한(`key_tables.get_chain_kill_seconds( 1 )`) 위에 기동 · 셰이더 여유를 둔 값을 쓴다(그보다 긴지는 생성기 time_limits 가 본다).
-CTEST_DEFAULT_TIMEOUT_SECONDS = 1500
 # 새 시나리오의 결정성 검사를 도는 백엔드 — 앞 단계에 달린 값은 게임 쪽에서 생겨 하나면 드러난다.
 DETERMINISM_BACKEND = "dx12"
 SINGLE_SCENARIO_TIMEOUT_SECONDS = int(read_script_time_limit("_singleScenarioCtestSeconds"))
-CTEST_LIST_TIMEOUT_SECONDS = read_script_time_limit("_ctestListSeconds")   # `ctest --show-only` — 항목만 읽는다
 # 단위 실행의 기준 파일 없음(`SnapshotMissing`)은 시나리오와 같은 이름으로 적는다 — 표의 한 칸이 "기록했으니 보고 커밋할 것" 을 뜻한다.
 UNIT_TYPE_ALIAS = {"SnapshotMissing": "MissingBaseline"}
 # 단위 케이스 선언의 인자(본문 `{` 앞까지): `SW_TEST_CASE` · `_STEPPED` · `_F` · `_EACH`. 인자에 `{` 가 들면 꺼짐을 못 보고 그 TU 를 고른다(도는 쪽으로 틀린다).
@@ -110,20 +100,6 @@ _Job = TypeVar("_Job")
 class ChangedFile:
     status: str   # git 의 A(새것) · M(바뀐 것)
     path: str     # 저장소 기준, `/` 구분
-
-
-@dataclass(frozen=True)
-class CtestItem:
-    name: str
-    command: tuple[str, ...]
-    working_directory: str
-    timeout_seconds: int = CTEST_DEFAULT_TIMEOUT_SECONDS   # ctest TIMEOUT 속성
-    labels: tuple[str, ...] = ()                           # ctest LABELS 속성
-    evaluated_by_output: bool = False                      # ctest 가 PASS_REGULAR_EXPRESSION · WILL_FAIL 로 판정한다(음성 시나리오는 보고의 실패가 통과다)
-    slots: int = 1                                         # ctest PROCESSORS 속성(체인은 함께 도는 백엔드 수)
-    is_serial: bool = False                                # ctest RUN_SERIAL 속성
-    locks: tuple[str, ...] = ()                            # ctest RESOURCE_LOCK 속성
-    depends: tuple[str, ...] = ()                          # ctest DEPENDS 속성(CPU 를 다 쓰는 항목 뒤에 돌 것)
 
 
 @dataclass
@@ -311,44 +287,25 @@ def select_unit_scope(project_root: Path, list_changed: Sequence[ChangedFile]) -
     return UnitScope(folder_map, selection, editor_files)
 
 
-def parse_ctest_items(json_text: str) -> list[CtestItem]:
-    """`ctest --show-only=json-v1` 의 항목(이름 · 명령 · 작업 폴더 · 시한 · 출력 판정). 명령이 없는 항목(꺼 둔 것)은 뺀다."""
-    item_list: list[CtestItem] = []
-    for test in json.loads(json_text).get("tests", []):
-        if not test.get("command"):
-            continue
-        properties = {prop.get("name"): prop.get("value") for prop in test.get("properties", [])}
-        timeout = int(float(properties.get("TIMEOUT", CTEST_DEFAULT_TIMEOUT_SECONDS)))
-        labels = properties.get("LABELS") or ()
-        evaluated_by_output = bool(properties.get("PASS_REGULAR_EXPRESSION")) or properties.get("WILL_FAIL") is True
-        item_list.append(CtestItem(test["name"], tuple(expand_response_files(test["command"])), properties.get("WORKING_DIRECTORY", ""), timeout,
-                                   tuple(labels) if isinstance(labels, list) else (str(labels),), evaluated_by_output,
-                                   int(properties.get("PROCESSORS", 1)), properties.get("RUN_SERIAL") is True,
-                                   tuple(properties.get("RESOURCE_LOCK") or ()), tuple(properties.get("DEPENDS") or ())))
-    return item_list
-
-
 def _find_chain_item(item_list: Iterable[CtestItem], scenario: str) -> CtestItem | None:
     """@p scenario 를 `-scenario=` 로 띄우는 항목."""
     return next((item for item in item_list if scenario in (read_value(item.command, "scenario") or "").split(",")), None)
 
 
-def list_evaluated_items(item_list: Iterable[CtestItem]) -> list[CtestItem]:
-    """측정만 하는 항목을 뺀 것. 측정 항목으로 돈 부하 시나리오를 통과로 적으면 gpu-release 가 검증 층을 켠 체인에서 그 단계를 뺀다."""
-    return [item for item in item_list if not MEASURE_LABELS & set(item.labels)]
-
-
-def read_pair_scenarios(item: CtestItem) -> list[str]:
-    """두 번 기동 쌍 항목이 선언한 시나리오(`-DSCENARIOS=a,b`, Content 기준). 쌍 항목이 아니면 빈 목록."""
-    listed = next((part[len(SCENARIOS_DEFINE):] for part in item.command if part.startswith(SCENARIOS_DEFINE)), "")
-    return [scenario for scenario in listed.split(",") if scenario]
+def _make_unit_run(item: CtestItem, name: str, list_changed: list[ChangedFile], command: Sequence[str], dash: str, output: Path, timeout_seconds: int,
+                   whole_test: str = "") -> ChangedRun:
+    """단위 항목 @p item 의 명령(@p command)에 이 실행의 보고 · 로그 자리를 주고, 없는 스냅숏은 쓰게 한다(`MissingBaseline`)."""
+    report = output / f"{name}.json"
+    command = replace_value(command, "test-report", report, dash)
+    command = replace_value(command, "log-file", output / f"{name}.log")
+    command.append(flag("record-missing-snapshots", dash))
+    return ChangedRun(name, list_changed, command, item.working_directory, report, timeout_seconds, whole_test=whole_test)
 
 
 def make_unit_runs(item_list: Sequence[CtestItem], folder_map: dict[str, list[ChangedFile]], output: Path) -> list[ChangedRun]:
     """
     `--test-source` 항목(테스트 파일 · 스냅숏 폴더, `select_unit_tests`)을 그것을 싣는 단위 항목(라벨 `unit`)에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
     (엔진 · 활성 게임)이 돈다. 거르개 항목(`UnitTests.OtherWorkingFolder`)은 뺀다. 몫으로 나눈 항목(`UnitTests.<i>`)은 첫 몫 하나에서 몫 인자를 빼고 돈다.
-    없는 스냅숏은 쓴다(`MissingBaseline`).
     """
     units: list[CtestItem] = []
     for item in item_list:
@@ -379,22 +336,14 @@ def make_unit_runs(item_list: Sequence[CtestItem], folder_map: dict[str, list[Ch
             timeout *= int((read_value(item.command, "test-shard") or "0/1").split("/")[1])   # 몫 전부를 한 프로세스가 돈다
         else:
             command = without(replace_value(item.command, "test-source", source, dash), "test-shard")
-        command = replace_value(command, "test-report", output / f"{name}.json", dash)
-        command = replace_value(command, "log-file", output / f"{name}.log")
-        command.append(flag("record-missing-snapshots", dash))
         list_changed = [changed for folder in folder_list for changed in folder_map[folder]]
-        list_run.append(ChangedRun(name, list_changed, command, item.working_directory, output / f"{name}.json", timeout))
+        list_run.append(_make_unit_run(item, name, list_changed, command, dash, output, timeout))
     return list_run
 
 
 def _is_new_scenario(scenario: str, list_changed: Sequence[ChangedFile]) -> bool:
     """시나리오 파일 자체가 새것인가. 골든만 새것이거나 옮긴 시나리오는 돈 적이 있어 바뀐 것이다."""
     return any(changed.status == "A" and changed.path == make_source_disk_path(scenario) for changed in list_changed)
-
-
-def _is_split(command: Sequence[str]) -> bool:
-    """시나리오를 백엔드에 나누는 명령인가(자식마다 도는 목록이 다르다)."""
-    return read_value(command, "scenario-backend-split") is not None
 
 
 def _make_batch_command(item: CtestItem, scenario_list: Sequence[str], folder: Path, backends: str | None = None, keep_split: bool = False) -> list[str]:
@@ -416,7 +365,7 @@ def _make_scenario_batches(item: CtestItem, scenario_list: Sequence[tuple[str, l
     chains = (read_value(item.command, "scenario") or "").split(",")
     ordered = sorted(scenario_list, key=lambda entry: chains.index(entry[0]))
     stage_seconds = item.timeout_seconds // max(1, len(chains))
-    keep_split = _is_split(item.command) and not every_backend
+    keep_split = is_split_chain(item.command) and not every_backend
     batches: list[ScenarioBatch] = []
     for number, start in enumerate(range(0, len(ordered), batch_size), 1):
         chunk = ordered[start:start + batch_size]
@@ -473,7 +422,7 @@ def make_retry_batches(batch: ScenarioBatch) -> list[ScenarioBatch]:
         folder = batch.folder / f"retry.{backend or 'all'}"
         timeout = SINGLE_SCENARIO_TIMEOUT_SECONDS + (batch.timeout_seconds - SINGLE_SCENARIO_TIMEOUT_SECONDS) * (len(chunk) - 1) // max(1, count - 1)
         retries.append(ScenarioBatch(batch.item, chunk, _make_batch_command(batch.item, [scenario for scenario, _ in chunk], folder, backend,
-                                                                                 keep_split=backend is None and _is_split(batch.command)), folder, timeout))
+                                                                                 keep_split=backend is None and is_split_chain(batch.command)), folder, timeout))
     return retries
 
 
@@ -529,7 +478,7 @@ def make_scenario_runs(item_list: Sequence[CtestItem], scenario_map: dict[str, l
 
 def make_editor_unit_run(item_list: Sequence[CtestItem], editor_files: list[ChangedFile], output: Path) -> ChangedRun | None:
     """
-    에디터 쪽이 바뀌었으면 에디터 단위 테스트(라벨 `unit-editor` 항목 하나)를 통째로 도는 실행(13 초 안팎이라 좁히지 않는다). 없는 스냅숏은 `make_unit_runs` 처럼 쓴다.
+    에디터 쪽이 바뀌었으면 에디터 단위 테스트(라벨 `unit-editor` 항목 하나)를 통째로 도는 실행(13 초 안팎이라 좁히지 않는다).
     그 라벨의 항목이 하나가 아니면 RuntimeError(어느 것을 돌지 이름으로 짐작하지 않는다).
     """
     if not editor_files:
@@ -538,11 +487,7 @@ def make_editor_unit_run(item_list: Sequence[CtestItem], editor_files: list[Chan
     if len(editor_items) != 1:
         raise RuntimeError(f"ctest 에 라벨 {EDITOR_UNIT_LABEL} 항목이 {len(editor_items)} 개다(하나여야 한다) - 에디터 단위 테스트를 돌 수 없다")
     item = editor_items[0]
-    dash = read_dash(item.command, "test-editor")
-    command = replace_value(item.command, "test-report", output / f"{item.name}.json", dash)
-    command = replace_value(command, "log-file", output / f"{item.name}.log")
-    command.append(flag("record-missing-snapshots", dash))
-    return ChangedRun(item.name, editor_files, command, item.working_directory, output / f"{item.name}.json", item.timeout_seconds, whole_test=item.name)
+    return _make_unit_run(item, item.name, editor_files, item.command, read_dash(item.command, "test-editor"), output, item.timeout_seconds, whole_test=item.name)
 
 
 def read_unit_rows(run: ChangedRun, changed_map: dict[str, ChangedFile], find_branch: Callable[[str], str]) -> list[ChangedRow]:
@@ -868,7 +813,7 @@ def select_determinism_stages(item: CtestItem, scenario: str, name: str, build_d
     그래서 백엔드 체인 로그(`Testing/Logs/<항목>.<백엔드>.log`)의 순서를 쓰고, 로그에서 대상을 못 찾으면 대상 하나만 넘긴다(`choose_split_chain_stages`)."""
     from verify.scenario_bisect import choose_split_chain_stages, read_backend_chain_order, read_scenario_name
     path_list = (read_value(item.command, "scenario") or "").split(",")
-    if not any("scenario-backend-split" in part for part in item.command):
+    if not is_split_chain(item.command):
         return path_list, path_list.index(scenario), ""
     backend_log = build_dir / "Testing" / "Logs" / f"{item.name}.{DETERMINISM_BACKEND}.log"
     backend_order = read_backend_chain_order(backend_log.read_text(encoding="utf-8", errors="replace")) if backend_log.is_file() else []
@@ -908,16 +853,15 @@ def _make_determinism_run(item: CtestItem, scenario: str, build_dir: Path, outpu
 def _run_new_scenario_determinism(run: DeterminismRun, list_changed: Sequence[ChangedFile], build_dir: Path, find_branch: Callable[[str], str]) -> ChangedRow:
     """새 시나리오 하나를 혼자 · 앞 단계 하나 · 두 번 이어 돌려 사진을 바이트로 견준 줄."""
     from verify.scenario_bisect import find_determinism_problems, make_runner
-    working = Path(run.item.working_directory) if run.item.working_directory else build_dir
     run.folder.mkdir(parents=True)   # 이미 있으면 멈춘다 — 두 실행이 한 폴더에 보고를 쓰면 서로의 판정을 읽는다
-    runner = make_runner(run.item.command, run.name, DETERMINISM_BACKEND, run.folder, working)
+    runner = make_runner(run.item.command, run.name, DETERMINISM_BACKEND, run.folder, Path(run.item.working_directory or build_dir))
     verdict = find_determinism_problems(run.path_list, run.target_index, runner)
     return ChangedRow(f"{run.scenario} (결정성)", _describe_change(list_changed), "Determinism" if verdict.problems else "",
                       "; ".join(verdict.problems) or verdict.note, find_branch(list_changed[0].path))
 
 
 def _make_scenario_input(category: str, item: CtestItem, scenario: str) -> ItemInput:
-    """체인 항목 @p item 의 시나리오 하나. @p type 는 무엇으로 돌았는지다(`scenario` 는 묶음 끝의 묶음 — 항목의 나누기대로, `every-backend` 는 주기 검증의 묶음, `determinism` 은 결정성 실행).
+    """체인 항목 @p item 의 시나리오 하나. @p category 는 무엇으로 돌았는지다(`scenario` 는 묶음 끝의 묶음 — 항목의 나누기대로, `every-backend` 는 주기 검증의 묶음, `determinism` 은 결정성 실행).
     나누기로 통과한 기록이 모든 백엔드로 도는 주기 검증의 항목을 건너뛰게 하면 안 되므로 이름을 가른다. 결정성 실행은 두 층이 같은 실행이라 한 기록을 쓴다."""
     # 체인의 시나리오 목록은 뺀다 — 목록에 하나를 더하면 그 체인 모두가 바뀐 것이 된다
     return ItemInput(f"{category}:{scenario}", (item.working_directory, *without(item.command, "scenario")), (scenario,))
@@ -973,7 +917,7 @@ def order_periodic_batches(batches: Sequence[ScenarioBatch], recent_set: Abstrac
 
 
 def _ingest_reports(project_root: Path, folder: Path, sha: str, category: str) -> None:
-    """실행 하나의 보고(@p folder 아래)를 이력에 이 커밋 · @p type 로 쌓는다. 끝나는 대로 쌓아 끊긴 실행의 것도 남는다. 같은 보고는 한 번만 들어가므로
+    """실행 하나의 보고(@p folder 아래)를 이력에 이 커밋 · @p category 로 쌓는다. 끝나는 대로 쌓아 끊긴 실행의 것도 남는다. 같은 보고는 한 번만 들어가므로
     뒤 단계가 보고 폴더 전체를 쌓을 때(`StageContext.run_tests`) sha 없는 손 실행으로 바뀌지 않는다."""
     with contextlib.closing(open_database(project_root / DEFAULT_DATABASE)) as connection:
         ingest(connection, read_reports([folder]), sha, category)
@@ -1033,16 +977,11 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     # ctest 항목도 이 빌드가 정한다(구성이 CMake 파일의 바뀜을 다시 읽는다). 묶음 검증은 앞 단계가 이미 지어 몇 초다.
     try:
         require_preset_build(preset, cwd=project_root)
+        item_list = list_evaluated_items(read_ctest_items(build_dir))
     except CommandError as problem:
         print(f"[Changed] {problem}")
         print("CHANGED_FAILED")
         return ExitCode.FAILURE
-    shown = run_process(["ctest", "--show-only=json-v1"], cwd=build_dir, timeout_seconds=CTEST_LIST_TIMEOUT_SECONDS)
-    if not shown.succeeded:
-        print(f"[Changed] ctest 항목을 읽지 못했다: {make_one_line(shown.stderr or shown.stdout)}")
-        print("CHANGED_FAILED")
-        return ExitCode.FAILURE
-    item_list = list_evaluated_items(parse_ctest_items(shown.stdout))
     output = build_dir / (PERIODIC_OUTPUT if every_scenario else CHANGED_OUTPUT)
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)
@@ -1099,7 +1038,6 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     row_list += [ChangedRow(name, _describe_change(file_list), "", "통과 — 입력이 같은 앞 실행", find_branch(file_list[0].path))
                  for name, file_list in [*((scenario, scenario_map[scenario]) for scenario in same_scenarios), *((run.item, run.files) for run in same_runs)]]
 
-    changed_map = {changed.path: changed for changed in list_changed}
     run_row_map: dict[int, list[ChangedRow]] = {}
     chain_map = {item.name: listed.split(",") for item in item_list if (listed := read_value(item.command, "scenario"))}
     progress_lock = threading.Lock()
@@ -1162,16 +1100,14 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             return
         print_run_line(run.item, " ".join(run.command))
         before = passed_items.snapshot
-        working = Path(run.working_directory) if run.working_directory else build_dir
-        run.result = run_process(run.command, cwd=working, timeout_seconds=run.timeout_seconds)
+        run.result = run_process(run.command, cwd=Path(run.working_directory or build_dir), timeout_seconds=run.timeout_seconds)
         if any(run is unit for unit in unit_runs):
-            record_rows(run, before, read_unit_rows(run, changed_map, find_branch), run.output.with_suffix(".log"), run.command)
+            record_rows(run, before, read_unit_rows(run, changed_file_map, find_branch), run.output.with_suffix(".log"), run.command)
         else:
             record_rows(run, before, _read_ctest_rows(run, find_branch), run.output, run.command)
 
     def run_batch(batch: ScenarioBatch) -> None:
-        working = Path(batch.item.working_directory) if batch.item.working_directory else build_dir
-        batch.result = run_process(batch.command, cwd=working, timeout_seconds=batch.timeout_seconds)
+        batch.result = run_process(batch.command, cwd=Path(batch.item.working_directory or build_dir), timeout_seconds=batch.timeout_seconds)
         batch.retries = make_retry_batches(batch)
         for retry in batch.retries:
             print(format_progress_line("Changed 다시 돌기", f"run {retry.folder.name} ({len(retry.stage_list)} 시나리오): {' '.join(retry.command)}"), flush=True)

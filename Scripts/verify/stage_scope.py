@@ -33,12 +33,12 @@ from common.git import get_main_working_tree, list_changed_files, list_tracked_f
 from common.content_layout import find_golden_scenario
 from common.key_tables import ReportKey
 from common.project_paths import SCRIPT_TEST_ROOT, get_build_dir
-from common.run_process import run_process
 from common.verify_config import read_verify_list, read_verify_number
 from assets.asset_guid import CONTENT_FOLDER, find_asset_id
 from verify.affected_tests import (SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map, read_source_reach,
                                    select_source_scenarios)
-from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, ChangedFile, CtestItem, list_evaluated_items, parse_ctest_items, read_pair_scenarios, select_scenarios
+from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, select_scenarios
+from verify.ctest_items import CtestItem, list_evaluated_items, read_ctest_items, read_pair_scenarios
 from verify.verify_record import (PARENT_REPORT_NAME, PASSED_RESULT, BackendRun, find_input_changes, list_stage_input_changes, read_parent_report,
                                   read_passed_stages)
 
@@ -217,15 +217,6 @@ def read_changed_passed(build_dir: Path, sha: str) -> tuple[list[str], list[str]
     return list(document["tests"]), list(document.get("scenarios", []))
 
 
-def _read_ctest_items(build_dir: Path) -> list[CtestItem]:
-    if not build_dir.is_dir():
-        raise RuntimeError(f"{build_dir} 가 없다 - 빌드 뒤에 범위를 정한다")
-    shown = run_process(["ctest", "--show-only=json-v1"], cwd=build_dir, timeout_seconds=CTEST_LIST_TIMEOUT_SECONDS)
-    if not shown.succeeded:
-        raise RuntimeError(f"{build_dir} 의 ctest 항목을 읽지 못했다: {(shown.stderr or shown.stdout).strip()[:200]}")
-    return parse_ctest_items(shown.stdout)
-
-
 def read_scope_inputs(project_root: Path, sha: str, base: str) -> tuple[list[str], dict[str, set[str]], set[str]]:
     """
     (@p base 뒤 더하거나 바뀐 입력 파일, Content 참조 표, 바뀐 소스가 정의한 이름을 쓰는 시나리오) — 범위 판정의 입력. 지운 파일은 뺀다: 지운(옮긴) 골든은 메타가 없어 시나리오를 물을 수 없고,
@@ -334,7 +325,7 @@ def _describe_pending_chains(pending_list: Sequence[str], item_list: Sequence[Ct
 
 def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, pending_list: Sequence[str] = ()) -> GpuPlan:
     """
-    `decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Scripts/verify/Verify.json 으로 부른다. @p base 가 None 이면 전체(`--full`)다. 읽지 못하면 RuntimeError.
+    `decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Scripts/verify/Verify.json 으로 부른다. @p base 가 None 이면 전체(`--full`)다. 읽지 못하면 RuntimeError · CommandError.
     @p pending_list 은 앞 실행이 진 항목이다: 비어 있지 않으면 @p base 는 그 진 커밋이고, 이번 범위는 그 뒤 바뀐 것이 닿는 시나리오 항목 + 진 항목뿐이다
     (단위 · 임포트 항목은 진 것과 그 뒤 바뀐 자체 테스트를 띄우는 것만 다시 돈다). 진 체인은 그 진 커밋의 기록에 통과가 유효하다고 적힌 단계(`verify_record.read_passed_stages`)를 뺀다.
     진 항목 없이 도는 범위는 이 단계의 바뀐 입력(`verify_record.list_stage_input_changes` — 단계 건너뛰기와 같은 판정, 지운 파일 포함)이 자체 테스트뿐인지 본다(`decide_scope`).
@@ -347,7 +338,7 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, p
     from network_sessions.process_session import read_items as read_net_items
     list_changed, reference_map, source_scenario_set = read_scope_inputs(project_root, sha, base)
     net_test_map = {item.test_name: item.scenarios for item in read_net_items()}
-    item_list = _read_ctest_items(build_dir)
+    item_list = read_ctest_items(build_dir)
     input_list = None if pending_list else list_stage_input_changes(project_root, GPU_RELEASE_RECORD, base, sha)
     list_run, skips, reason = decide_scope(list_changed, lambda golden: find_golden_scenario(project_root, golden), reference_map, item_list, net_test_map, passed_scenarios,
                                                include_plain=not pending_list, input_list=input_list, source_scenario_set=source_scenario_set)

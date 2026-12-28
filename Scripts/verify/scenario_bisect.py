@@ -47,7 +47,7 @@ from common.key_tables import ReportKey, read_script_time_limit
 from common.git import list_changed_files, read_head_commit
 from common.content_layout import make_scenario_path, read_scenario_name_text
 from common.project_paths import get_bin_dir, get_project_root, get_build_dir
-from common.app_run import PASSED_RESULTS, to_stage_report
+from common.app_run import PASSED_RESULTS, is_split_chain, to_stage_report
 from verify.verify_record import DEFAULT_DATABASE, PARENT_REPORT_NAME, find_report_commits, ingest, open_database, read_parent_report, read_reports
 from common.file_store import file_sha256
 from common import app_run
@@ -576,7 +576,7 @@ class ScenarioBisectCommand(Command):
             for _, stage in failed:
                 print('  짐:', stage)
             return 1 if failed else 0
-        if any('scenario-backend-split' in part for part in command):
+        if is_split_chain(command):
             # 나눠 주는 체인은 백엔드마다 다른 부분만 돌았다. 그 백엔드의 체인 로그가 실제 순서의 정본이고, 대상이 로그에 없으면 choose_split_chain_stages 가 정한다.
             backend_log = log_dir / f'Scenario.{args.chain}.{args.backend}.log'
             if not backend_log.is_file() and not args.determinism:

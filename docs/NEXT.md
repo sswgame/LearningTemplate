@@ -93,7 +93,7 @@
 - clang-tidy 를 다시 돌려 진단 0 건인지 본다: 전체 실행(`b9149fb5643`, TU 3062)의 30 건은 모두 고쳤고(24 건은 `1643e388aca` · `9b101064144`, 6 건은 `w-metaflags` 와 그 병합 뒤 커밋) 고친 뒤로 돌리지 않았다. 그 밖에 `NOLINT(bugprone-branch-clone)` 7 곳 · `const optional<기본형>&` 128 곳. 끈 검사 셋은 끈 채 둔다.
 - CMake 구성 시간을 재고 줄인다: `cmake --preset Ninja-Release` 다섯 번과 `--profiling-format=google-trace` 로 소스마다 도는 고리 10 곳 · `Generating done` 을 잰다.
 - 예산 50 ms 를 넘는 린트 규칙 넷(cpp-style · layers · feature-refs · naming-words)의 시간을 줄인다: 색인 하나를 여는 데 저장소 크기만큼 도는 일(트리 덩어리 약 15 ms × 색인 열 개 — `open_facts` 를 "지난 린트 뒤 바뀐 경로" 로 다시 짠다) · 파일마다의 inspect 와 naming-words 표 준비 약 45 ms. 조용한 기계에서 `ab.py` 로 다시 잰다(`reports/w-tools2.md`).
-- `Scripts/verify/changed_tests.py`(1,237 줄) · `load_budget.py`(877 줄)를 하는 일별로 나눌지 정한다.
+- changed 단계의 `run_changed`(`Scripts/verify/changed_tests.py`, 한 함수 약 240 줄, 안쪽 함수 11 개가 지역 변수를 함께 쓴다)를 고르기와 돌리기로 나눈다: 돌리는 동안의 상태(통과 기록 · 진 실행 · 못 끝낸 몫)는 형식 하나가 든다(`reports/w-vsplit.md` 남긴 것 2. 파일은 나누지 않기로 정했다).
 - codegraph 인덱스 반영 시간을 잰다.
 - 구간 기록의 남은 것을 채운다(`reports/w-framestats.md`): 구간 전체의 스코프 요약 · 창 전체 보고의 가장 긴 다섯 프레임의 스코프 표 · 구간이 많은 시나리오의 JSON 할당(`toJSON` 의 reserve).
 - 여러 GPU 프로세스가 겹칠 때 RHI 종료가 길어지는 원인을 가려 고친다(`reports/w-netexit.md`): 주기 검증의 `net_conditions` 에서 DX12 클라이언트의 RHI 종료가 약 13 초 걸려 15 초 시한에 강제로 끝났다(`NetPlay.DidNotExitWithin`). 같은 때 DX12 에디터 20.8 초 · GL 에디터 54.2 초였고, 겹치지 않으면 0.25 ~ 0.75 초다. 다시 지면 경고의 `last line` 과 자식 로그의 `Shutdown.PhaseEnded`(주인 `RHI <백엔드>`) 시각 차이로 단계(`gpuIdle` · `releases` · `resources` 등)를 고른다. 시한은 늘리지 않는다.

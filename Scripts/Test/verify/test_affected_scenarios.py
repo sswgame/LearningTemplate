@@ -32,8 +32,9 @@ from assets.asset_guid import ImportedFolder, find_asset_id, make_meta_text  # n
 from verify import affected_tests  # noqa: E402
 from verify.affected_tests import (Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached,
                                    select_source_scenarios)  # noqa: E402
-from verify.changed_tests import (ChangedFile, ChangedRow, ChangedRun, CtestItem, PASSED_TESTS_FILE, ScenarioBatch, accumulate_passed, list_passed_batch_scenarios,
+from verify.changed_tests import (ChangedFile, ChangedRow, ChangedRun, PASSED_TESTS_FILE, ScenarioBatch, accumulate_passed, list_passed_batch_scenarios,
                                   list_passed_whole_tests, list_session_scenarios, select_carried_passed)  # noqa: E402
+from verify.ctest_items import CtestItem  # noqa: E402
 from verify.stage_scope import (GpuPlan, apply_changed_passed, decide_scope, list_stage_results, merge_pending, read_changed_passed, read_failed_chain_stages,
                                 read_gpu_plan, read_scope_inputs)  # noqa: E402
 from verify.stage_context import read_ctest_seconds  # noqa: E402
@@ -468,7 +469,7 @@ class GpuScopeTest(unittest.TestCase):
         input_list = mock.Mock(return_value=[f"{GPU_CONTENT}/automation/a.scenario.xml"])
         with mock.patch.multiple("verify.stage_scope", get_main_working_tree=mock.Mock(return_value=Path(".")), get_build_dir=mock.Mock(return_value=Path(".")),
                                  read_changed_passed=mock.Mock(return_value=([], [])), read_scope_inputs=mock.Mock(return_value=([f"{GPU_CONTENT}/automation/a.scenario.xml"], GPU_REFERENCES, set())),
-                                 _read_ctest_items=mock.Mock(return_value=[UNIT, CHAIN3]), read_passed_stages=read_record, list_stage_input_changes=input_list), \
+                                 read_ctest_items=mock.Mock(return_value=[UNIT, CHAIN3]), read_passed_stages=read_record, list_stage_input_changes=input_list), \
                 mock.patch("network_sessions.process_session.read_items", return_value=[]):
             plan = read_gpu_plan(Path("."), "P", SHA, failed_sha, ["Scenario.hub"])
             self.assertEqual((plan.list_run, plan.skip_scenario_list), (("Scenario.hub",), (D,)), "a 는 그 뒤 바뀌어 돌고, 진 b 도 돌고, d 만 뺀다")

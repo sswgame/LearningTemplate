@@ -144,12 +144,13 @@ class RetryFailedStagesTest(unittest.TestCase):
 class SelectDeterminismStagesTest(unittest.TestCase):
     def test_split_chain_uses_backend_log_order_or_target_alone(self) -> None:
         """나눠 주는 체인은 ctest 목록의 이웃을 앞 단계로 쓰지 않는다. 백엔드 로그에 있으면 그 순서, 없으면 대상 하나만."""
-        from verify.changed_tests import DETERMINISM_BACKEND, CtestItem, select_determinism_stages
+        from verify.changed_tests import DETERMINISM_BACKEND, select_determinism_stages
+        from verify.ctest_items import CtestItem
         with tempfile.TemporaryDirectory() as temp, mock.patch('verify.scenario_bisect.read_scenario_name', side_effect=lambda path: 'g.' + path.split('.')[0]):
             build_dir = Path(temp)
             plain = CtestItem('Scenario.c', ('App.exe', '-scenario=a.scenario.xml,new.scenario.xml,b.scenario.xml'), '')
             assert select_determinism_stages(plain, 'new.scenario.xml', 'g.new', build_dir) == (['a.scenario.xml', 'new.scenario.xml', 'b.scenario.xml'], 1, '')
-            split = CtestItem('Scenario.c', ('App.exe', '-scenario=a.scenario.xml,new.scenario.xml,b.scenario.xml', '-scenario-backend-split'), '')
+            split = CtestItem('Scenario.c', ('App.exe', '-scenario=a.scenario.xml,new.scenario.xml,b.scenario.xml', '-scenario-backend-split=independent'), '')
             paths, index, note = select_determinism_stages(split, 'new.scenario.xml', 'g.new', build_dir)
             assert (paths, index) == (['new.scenario.xml'], 0) and '짐작하지 않는다' in note, (paths, index, note)
             log = build_dir / 'Testing' / 'Logs' / f'Scenario.c.{DETERMINISM_BACKEND}.log'
