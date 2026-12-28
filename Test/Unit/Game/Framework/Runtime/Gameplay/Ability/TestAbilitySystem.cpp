@@ -104,7 +104,7 @@ namespace
         static inline const hashed_string kPower{ "Power" };
 
         AbilityFixture()
-            : _pAbilities( _manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>() )
+            : _pAbilities{ _manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>() }
         {
             unique_ptr<AttributeSet> pSet = make_unique<AttributeSet>();
             pSet->defineAttribute( kHealth, 100.0f );

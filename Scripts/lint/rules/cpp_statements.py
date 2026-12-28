@@ -21,6 +21,7 @@ from lint.lint_rule import ExceptionTable, LintRule, SourceFile
 from lint.rules import cpp_types
 from lint.rules.cpp_types import (FREE_FUNCTION, Finding, HINT, PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems,
                                   find_bool_flag_problems, find_declaration_order_problems, find_free_function_problems, find_multiple_base_problems,
+                                  find_paren_init_problems,
                                   find_pass_key_base_problems, find_property_ctor_problems, find_pure_interface_export_problems, find_state_mutator_problems,
                                   find_static_owner_problems, find_std_member_problems, inspect_property_ctor_constants)
 
@@ -495,6 +496,9 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
 # 34. `Internal` 꼬리(`docs/agents/NamingCpp.md` C++ 표): `.cpp` 의 TU 도우미 구조체 하나만 `<TU 이름>Internal`(테스트는 `<대상>TestInternal` · `<대상>BenchInternal`)을 쓴다.
 #    헤더 형식과 다른 이름의 `…Internal` 은 짚는다. 파일 줄기가 `…Internal` 인 TU 는 그 이름을 쓴다. 이름 짓기는 C++ 로 막을 수 없다. 예외는 없다.
 #
+# 35. 생성자 초기화 목록의 칸은 중괄호(`docs/agents/CppStyle.md` "Constructors and fields"): `_x( … )` 를 짚는다. 반복자 쌍(`x.begin()` 에서 시작)은 뺀다. 소괄호도 합법 C++ 이라 형식으로 못 막는다.
+#    소괄호가 있어야 뜻이 맞는 템플릿 전달 · 할당자 생성은 `_parenInit` 에 `경로|칸` → 까닭으로 적는다.
+#
 # `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 # ------------------------------------------------------------------------------
 ONLINE_CORE_FOLDER = ONLINE_KIT_ROOT + "OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
@@ -860,7 +864,9 @@ class CppStyleRule(LintRule):
         code = file.code
         plains: list[tuple[int, str]] = []
         findings: list[Finding] = []
-        for info in collect_classes(code):
+        class_list = collect_classes(code)
+        findings += find_paren_init_problems(code, [info.name for info in class_list], file.path)
+        for info in class_list:
             findings += find_multiple_base_problems(info, file.path)
             findings += find_pass_key_base_problems(info, file.path)
             plains += find_pure_interface_export_problems(info)
@@ -920,7 +926,8 @@ class CppStyleRule(LintRule):
         return dict(self.remember(scope, "include-edges", (facts.digest, get_repo_digest(self.root)), lambda: sorted(resolve_edges(self.root, facts).items())))
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION)
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION,
+                                     cpp_types.PAREN_INIT_SECTION)
         has_delegate_create = any(section == DELEGATE_PENDING for findings in found.values() for _, _, section, _ in findings)
         delegate_names = self._load_delegate_names(scope) if has_delegate_create else frozenset()
 
@@ -962,6 +969,8 @@ class CppStyleRule(LintRule):
         short_conditions = ("void f()\n{\n    if ( a && b ) {}\n    if ( kMin <= value && value <= kMax ) {}\n    return a && b && c;\n"
                             "    if ( a && any( list, []( int32 x ) { return x > 0 && x < 9 && x != 5; } ) ) {}\n}\n")
         assert _find_long_condition_problems(short_conditions) == [], "two parts · range checks · return expressions · lambda bodies pass"
+        ctor = "struct A\n{\n    A( int32 n ) : _x( n ), _y{ n }, _list( other.begin(), other.end() ) {}\n};\n"
+        assert [key for *_, key in find_paren_init_problems(strip_code(ctor), ["A"], "Source/X/A.h")] == ["Source/X/A.h|_x"], "a parenthesised member is flagged, braces and an iterator pair pass"
         internal = "namespace\n{\n    struct FooInternal\n    {\n    };\n}\n"
         assert _find_internal_name_problems(internal, "Source/X/Foo.cpp") == [], "the TU helper passes"
         assert _find_internal_name_problems(internal.replace("Foo", "FooTest"), "Test/Unit/TestFoo.cpp") == [], "a test TU helper passes"

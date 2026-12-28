@@ -118,6 +118,11 @@
         "Source/Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.cpp|sw": "기록 형식이 이 .cpp 안에 있어 생성 코드(.gen.inl)의 DescProvider 특수화가 앞 블록 뒤에야 온다. ServiceRecordTable 정적 표는 그 특수화를 읽으므로 .gen.inl 뒤에 정의한다",
         "Source/Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.cpp|sw": "LeaderboardLogic.cpp 와 같다(TradeSessionRecord 의 정적 표)"
     },
+    "_parenInit": {
+        "Source/Core/Base/expected.h|_error": "std::unexpected 와 같은 템플릿 전달 생성이다. 중괄호는 좁힘 변환을 막고 initializer_list 생성자를 고른다",
+        "Source/Core/Container/SortedContainerBase.h|_data": "할당자만 받는 벡터 생성이다. 중괄호는 원소가 할당자에서 만들어지는 형식이면 initializer_list 를 고른다",
+        "Source/Engine/Data/Serialization/Serializer/SecretText.cpp|_bytes": "포인터 반복자 쌍이라 begin · end 낱말이 없다"
+    },
     "_stateMutatorMinFunctions": 2,
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",

@@ -132,8 +132,8 @@ namespace sw::editor
             DragTarget, ///< `EndDragDropTarget`
         };
         ScopedEditorPopup( bool bOpen, Type type )
-            : _type( type )
-            , _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+            : _type{ type }
+            , _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
         {
         }
 

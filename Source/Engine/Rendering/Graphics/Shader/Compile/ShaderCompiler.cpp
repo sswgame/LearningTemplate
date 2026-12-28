@@ -721,12 +721,12 @@ namespace sw
                     , _requests( orders.begin() + static_cast<ptrdiff_t>( begin ), orders.begin() + static_cast<ptrdiff_t>( end ) )
                     , _session{ session }
                     , _writeSlot{ writeSlot }
-                    , _setups( end - begin )
-                    , _actionKeys( end - begin, 0 )
-                    , _pendingList( end - begin )
-                    , _writtenList( end - begin )
+                    , _setups{}
+                    , _actionKeys{}
+                    , _pendingList{}
+                    , _writtenList{}
                     , _groups{}
-                    , _groupIndices( end - begin, 0 )
+                    , _groupIndices{}
                     , _winners{}
                     , _followers{}
                     , _compileOrders{}
@@ -735,6 +735,12 @@ namespace sw
                     , _mutex{}
                     , _recordScope{ recordScope }
                 {
+                    const size_t requestCount = end - begin;
+                    _setups.resize( requestCount );
+                    _actionKeys.resize( requestCount, 0 );
+                    _pendingList.resize( requestCount );
+                    _writtenList.resize( requestCount );
+                    _groupIndices.resize( requestCount, 0 );
                 }
 
                 void run()

@@ -86,7 +86,7 @@ namespace sw
     {
     public:
         constexpr SerializeWriteParams()
-            : _bVersionHeader( 0 ) {}
+            : _bVersionHeader{ 0 } {}
 
         /** @brief 본문 앞에 버전 머리 @p version 을 붙입니다(`SerializeReadParams::versioned` 가 읽는 배치). */
         [[nodiscard]] static constexpr SerializeWriteParams versioned( const uint32 version )
@@ -155,7 +155,7 @@ namespace sw
     public:
         /** @brief 머리 없는 본문을 엄격하게 읽습니다. 실패해도 이미 쓴 프로퍼티는 되돌리지 않으므로 임시 객체에 읽습니다. */
         constexpr SerializeReadParams()
-            : _bVersionHeader( 0 ) {}
+            : _bVersionHeader{ 0 } {}
 
         /**
          * @brief 머리 없는 본문을 소프트로 읽고 orphan 을 @p outOrphans 에 모읍니다. orphan 의 판단은 부르는 쪽이 합니다.

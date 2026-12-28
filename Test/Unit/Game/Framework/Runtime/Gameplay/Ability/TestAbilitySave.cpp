@@ -92,7 +92,7 @@ namespace
         AbilitySystemComponent* _pTarget{ nullptr };
 
         AbilitySaveFixture()
-            : _pSource( makeHero( "Source" ) )
+            : _pSource{ makeHero( "Source" ) }
         {
             _pTarget = makeHero( "Target" );
         }

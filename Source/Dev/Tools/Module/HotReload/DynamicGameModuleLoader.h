@@ -84,7 +84,7 @@ namespace sw
         {
         public:
             explicit GameReloadClient( DynamicGameModuleLoader& owner )
-                : _owner( owner ) {}
+                : _owner{ owner } {}
             void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
             [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override { return _owner._loop.onAfterGameReload( library ); }
             void                         onReloadFault( uint32 faultCode ) override { _owner._loop.onGameReloadFault( faultCode ); }
@@ -102,7 +102,7 @@ namespace sw
         {
         public:
             explicit KitReloadClient( DynamicGameModuleLoader& owner )
-                : _owner( owner ) {}
+                : _owner{ owner } {}
             void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
             [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override;
             void                         onReloadFault( uint32 faultCode ) override;

@@ -89,12 +89,12 @@ namespace sw::editor
     } // namespace
 
     ScopedEditorChrome::ScopedEditorChrome( ScopedEditorChrome&& other ) noexcept
-        : _type( other._type )
-        , _styleColorCount( other._styleColorCount )
-        , _styleVarCount( other._styleVarCount )
-        , _bVisible( other._bVisible )
-        , _bDisabled( other._bDisabled )
-        , _indent( other._indent )
+        : _type{ other._type }
+        , _styleColorCount{ other._styleColorCount }
+        , _styleVarCount{ other._styleVarCount }
+        , _bVisible{ other._bVisible }
+        , _bDisabled{ other._bDisabled }
+        , _indent{ other._indent }
     {
         // 옮겨 간 쪽만 닫는다
         other._type            = Type::None;

@@ -922,7 +922,7 @@ namespace sw::editor
     }
 
     ScopedEditorTable::ScopedEditorTable( ScopedEditorTable&& other ) noexcept
-        : _bOpen( other._bOpen )
+        : _bOpen{ other._bOpen }
     {
         other._bOpen = SW_FALSE;
     }
@@ -1573,9 +1573,9 @@ namespace sw::editor
     }
 
     ScopedEditorTreeNode::ScopedEditorTreeNode( ScopedEditorTreeNode&& other ) noexcept
-        : _bOpen( other._bOpen )
-        , _bPushed( other._bPushed )
-        , _bPopID( other._bPopID )
+        : _bOpen{ other._bOpen }
+        , _bPushed{ other._bPushed }
+        , _bPopID{ other._bPopID }
     {
         other._bPushed = SW_FALSE;
         other._bPopID  = SW_FALSE;
@@ -1676,37 +1676,37 @@ namespace sw::editor
     }
 
     ScopedEditorID::ScopedEditorID( int32 id )
-        : _bPushed( SW_TRUE )
+        : _bPushed{ SW_TRUE }
     {
         ImGui::PushID( id );
     }
 
     ScopedEditorID::ScopedEditorID( uint64 id )
-        : _bPushed( SW_TRUE )
+        : _bPushed{ SW_TRUE }
     {
         EditorWidgetsInternal::pushID64( id );
     }
 
     ScopedEditorID::ScopedEditorID( const void* pID )
-        : _bPushed( SW_TRUE )
+        : _bPushed{ SW_TRUE }
     {
         ImGui::PushID( pID );
     }
 
     ScopedEditorID::ScopedEditorID( const utf8* pID )
-        : _bPushed( SW_TRUE )
+        : _bPushed{ SW_TRUE }
     {
         ImGui::PushID( pID );
     }
 
     ScopedEditorID::ScopedEditorID( const utf8* pBegin, const utf8* pEnd )
-        : _bPushed( SW_TRUE )
+        : _bPushed{ SW_TRUE }
     {
         ImGui::PushID( pBegin, pEnd );
     }
 
     ScopedEditorID::ScopedEditorID( ScopedEditorID&& other ) noexcept
-        : _bPushed( other._bPushed )
+        : _bPushed{ other._bPushed }
     {
         other._bPushed = SW_FALSE;
     }

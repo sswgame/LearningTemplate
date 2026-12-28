@@ -51,7 +51,7 @@ namespace
         IntentTrackControllerComponent* _pSecond{ nullptr };
 
         ControlSystemFixture()
-            : _pPawnObject( _manager.createGameObject( hashed_string( "Hero" ) ) )
+            : _pPawnObject{ _manager.createGameObject( hashed_string( "Hero" ) ) }
         {
             _pPawn   = _pPawnObject->addComponent<PawnComponent>();
             _pFirst  = _manager.createGameObject( hashed_string( "First" ) )->addComponent<IntentTrackControllerComponent>();

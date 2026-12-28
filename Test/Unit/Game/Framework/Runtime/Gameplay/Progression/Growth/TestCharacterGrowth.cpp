@@ -78,7 +78,7 @@ namespace
         Subscription         _waitClass;
 
         GrowthFixture()
-            : _waitClass( _registry.registerAbilityClass( hashed_string( "WaitTest" ), &WaitTestAbility::create ) )
+            : _waitClass{ _registry.registerAbilityClass( hashed_string( "WaitTest" ), &WaitTestAbility::create ) }
         {
             (void)_catalog.loadFromDetachedText( kAbilityXML, "growth test abilities" ); // 지면 오류 로그가 테스트를 깬다
             (void)_skills.loadFromDetachedText( kSkillXML, "growth test skills" ); // 위와 같다

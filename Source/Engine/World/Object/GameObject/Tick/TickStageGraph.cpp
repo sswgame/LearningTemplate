@@ -302,14 +302,21 @@ namespace sw
             public:
                 /** @brief 후보 @p candidateCount 개 · 후보를 낸 오브젝트 @p objectCount 개만큼 작업 칸을 잡습니다. */
                 StageBuilder( size_t candidateCount, uint32 objectCount )
-                    : _visitedList( candidateCount, 0 )
-                    , _levels( candidateCount, 0 )
-                    , _localList( candidateCount, 0 )
-                    , _minSlots( candidateCount, 0 )
-                    , _assignedSlots( candidateCount, 0 )
-                    , _positions( candidateCount, 0 )
-                    , _slots( objectCount, 0 )
+                    : _visitedList{}
+                    , _levels{}
+                    , _localList{}
+                    , _minSlots{}
+                    , _assignedSlots{}
+                    , _positions{}
+                    , _slots{}
                 {
+                    _visitedList.resize( candidateCount, 0 );
+                    _levels.resize( candidateCount, 0 );
+                    _localList.resize( candidateCount, 0 );
+                    _minSlots.resize( candidateCount, 0 );
+                    _assignedSlots.resize( candidateCount, 0 );
+                    _positions.resize( candidateCount, 0 );
+                    _slots.resize( objectCount, 0 );
                 }
 
                 /**

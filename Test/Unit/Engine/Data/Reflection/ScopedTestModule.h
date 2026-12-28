@@ -17,7 +17,7 @@ namespace sw::test
 
         const utf8* _pModuleName;
         explicit ScopedTestModule( const utf8* pModuleName )
-            : _pModuleName( pModuleName )
+            : _pModuleName{ pModuleName }
         {
         }
         ~ScopedTestModule() { engine::getSubsystem<TypeRegistry>().unregisterTypesByModule( _pModuleName ); }

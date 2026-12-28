@@ -202,6 +202,28 @@ def _find_ctor_constants(code: str, class_names: Iterable[str]) -> list[CtorCons
     return result
 
 
+PAREN_INIT_SECTION = "_parenInit"
+
+
+def find_paren_init_problems(code: str, class_names: Iterable[str], relative: str) -> list[Finding]:
+    """생성자 초기화 목록이 칸(`_x`)을 소괄호로 초기화한 자리(규칙 35). 반복자 쌍(`x.begin()` 에서 시작)은 소괄호가 맞아 뺀다."""
+    open_list = [match.end() for match in QUALIFIED_CTOR.finditer(code)]
+    for name in set(class_names):
+        open_list += [match.end() for match in _find_after_word(code, name, CALL_TAIL, "~.>:")]
+    positions: dict[int, str] = {}
+    for open_end in open_list:
+        colon = CTOR_COLON.match(code, find_param_list_end(code, open_end) + 1)
+        if colon is None:
+            continue
+        for field, expression, position in _parse_init_list(code, colon.end() - 1):
+            is_paren = code[position + len(field):].lstrip().startswith("(")
+            if field.startswith("_") and is_paren and "begin(" not in expression:
+                positions[position] = field
+    hint = f"반복자 쌍만 소괄호다(CppStyle.md Constructors and fields). 소괄호가 있어야 뜻이 맞으면 {HINT.format(PAREN_INIT_SECTION)} `경로|칸` 으로 적는다"
+    return [(get_line_of(code, position), f"`{field}( … )` 는 중괄호로 초기화한다 — {hint}", PAREN_INIT_SECTION, f"{relative}|{field}")
+            for position, field in sorted(positions.items())]
+
+
 def find_property_ctor_problems(constants: Iterable[CtorConstant], classes: Mapping[str, Mapping[str, str | None]]) -> list[tuple[int, str]]:
     """
     PROPERTY 칸의 상수 기본값은 선언 자리에 둔다(CppStyle.md Constants "조절 값은 데이터다"). 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.

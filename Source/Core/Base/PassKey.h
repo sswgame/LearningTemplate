@@ -58,7 +58,7 @@ namespace sw
         /** @brief 정수에서 만듭니다. 명시로만 부른다. 번호를 내는 쪽 · 테스트가 쓴다. */
         template <typename TInt, std::enable_if_t<std::is_integral_v<TInt> && std::is_same_v<TInt, bool> == false, int> = 0>
         constexpr explicit TypedID( TInt value ) noexcept
-            : _value( static_cast<TValue>( value ) )
+            : _value{ static_cast<TValue>( value ) }
         {
         }
 

@@ -30,14 +30,14 @@ namespace sw
     public:
         /** @brief 문서 @p document 의 루트 @p node 입니다. 표의 이름 오류는 문서의 원문으로 줄을 센다(경로는 문맥의 출처 이름). */
         XMLCatalogRoot( const XMLDocument& document, const XMLNode& node )
-            : _node( node )
-            , _source( XMLSourceText::make( document ) )
+            : _node{ node }
+            , _source{ XMLSourceText::make( document ) }
         {
         }
         /** @brief 다른 문서 안에 든 원소를 루트로 읽습니다. 원문을 모르면 @p source 를 비워 넘긴다(줄 없음). */
         XMLCatalogRoot( const XMLNode& node, const XMLSourceText& source )
-            : _node( node )
-            , _source( source )
+            : _node{ node }
+            , _source{ source }
         {
         }
 

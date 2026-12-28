@@ -35,7 +35,7 @@ namespace sw
         /** @brief packed 값에서 핸들을 만듭니다. 명시로만 부른다 — 핸들 표 · 테스트가 쓴다. */
         template <typename Int, std::enable_if_t<std::is_integral_v<Int> && std::is_same_v<Int, bool> == false, int> = 0>
         constexpr explicit RHIHandle( Int packed ) noexcept
-            : _packed( static_cast<uint64>( packed ) )
+            : _packed{ static_cast<uint64>( packed ) }
         {
         }
 

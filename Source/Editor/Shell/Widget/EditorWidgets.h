@@ -73,7 +73,7 @@ namespace sw::editor
 
     private:
         explicit constexpr EditorWidgetID( const utf8* pID )
-            : _pID( pID )
+            : _pID{ pID }
         {
         }
 
@@ -103,8 +103,8 @@ namespace sw::editor
         // 암시 변환을 열어 둔다 — 열 목록을 `{ { "Name" }, { "Size" } }` 로 적는다(`beginHeaderTable`). 복사 목록 초기화는 explicit 생성자를 쓰지 못한다.
         // NOLINTNEXTLINE(misc-explicit-constructor)
         EditorTableColumn( const utf8* pLabel, int32 flags = 0 )
-            : _pLabel( pLabel )
-            , _flags( flags )
+            : _pLabel{ pLabel }
+            , _flags{ flags }
         {
         }
 
@@ -327,9 +327,9 @@ namespace sw::editor
     private:
         friend class EditorWidgets;
         ScopedEditorTreeNode( bool bOpen, bool bPushed, bool bPopID = false )
-            : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
-            , _bPushed( bPushed ? SW_TRUE : SW_FALSE )
-            , _bPopID( bPopID ? SW_TRUE : SW_FALSE )
+            : _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
+            , _bPushed{ bPushed ? SW_TRUE : SW_FALSE }
+            , _bPopID{ bPopID ? SW_TRUE : SW_FALSE }
         {
         }
 
@@ -367,8 +367,8 @@ namespace sw::editor
             ListBox,     ///< `EndListBox`
         };
         ScopedEditorMenu( bool bOpen, Type type )
-            : _type( type )
-            , _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+            : _type{ type }
+            , _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
         {
         }
 
@@ -389,7 +389,7 @@ namespace sw::editor
     public:
         /** @brief 아무 표도 열지 않은 범위입니다. */
         ScopedEditorTable()
-            : _bOpen( SW_FALSE )
+            : _bOpen{ SW_FALSE }
         {
         }
         ScopedEditorTable( ScopedEditorTable&& other ) noexcept;
@@ -406,7 +406,7 @@ namespace sw::editor
     private:
         friend class EditorWidgets;
         explicit ScopedEditorTable( bool bOpen )
-            : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+            : _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
         {
         }
 
@@ -1025,7 +1025,7 @@ namespace sw::editor
     private:
         friend class EditorWidgets;
         explicit ScopedEditorChild( bool bVisible )
-            : _bVisible( bVisible ? SW_TRUE : SW_FALSE )
+            : _bVisible{ bVisible ? SW_TRUE : SW_FALSE }
         {
         }
 
@@ -1054,8 +1054,8 @@ namespace sw::editor
     private:
         friend class EditorWidgets;
         ScopedEditorTab( bool bOpen, bool bItem )
-            : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
-            , _bItem( bItem ? SW_TRUE : SW_FALSE )
+            : _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
+            , _bItem{ bItem ? SW_TRUE : SW_FALSE }
         {
         }
 
@@ -1100,10 +1100,10 @@ namespace sw::editor
 
     private:
         EditorStyleVar( int32 index, float32 x, float32 y, uint8 bVec2 )
-            : _index( index )
-            , _x( x )
-            , _y( y )
-            , _bVec2( bVec2 )
+            : _index{ index }
+            , _x{ x }
+            , _y{ y }
+            , _bVec2{ bVec2 }
         {
         }
     };

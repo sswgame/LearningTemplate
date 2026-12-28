@@ -65,8 +65,9 @@ namespace
 
         explicit CityFixture( const sw::CityCatalog& catalog )
             : _pCatalog{ &catalog }
-            , _tiles( static_cast<size_t>( kCitySize * kCitySize ), sw::CityTile{} )
+            , _tiles{}
         {
+            _tiles.resize( static_cast<size_t>( kCitySize * kCitySize ), sw::CityTile{} );
             _tiles[toIndex( 0, 0 )]._bRoad         = SW_TRUE;
             _tiles[toIndex( 0, 0 )]._roadComponent = 0;
             _tiles[toIndex( 1, 0 )]._bRoad         = SW_TRUE;

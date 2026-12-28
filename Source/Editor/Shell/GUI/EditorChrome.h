@@ -93,8 +93,8 @@ namespace sw::editor
             Screen,
         };
         EditorWidth( Mode mode, float32 value )
-            : _value( value )
-            , _mode( mode )
+            : _value{ value }
+            , _mode{ mode }
         {
         }
 
@@ -137,8 +137,8 @@ namespace sw::editor
             Screen,
         };
         EditorHeight( Mode mode, float32 value )
-            : _value( value )
-            , _mode( mode )
+            : _value{ value }
+            , _mode{ mode }
         {
         }
 
@@ -156,8 +156,8 @@ namespace sw::editor
     {
     public:
         EditorSize( const EditorWidth& width, const EditorHeight& height )
-            : _width( width )
-            , _height( height )
+            : _width{ width }
+            , _height{ height }
         {
         }
 
@@ -316,9 +316,9 @@ namespace sw::editor
         };
 
         ScopedEditorChrome( Type type, bool bVisible )
-            : _type( type )
-            , _bVisible( bVisible ? SW_TRUE : SW_FALSE )
-            , _bDisabled( SW_FALSE )
+            : _type{ type }
+            , _bVisible{ bVisible ? SW_TRUE : SW_FALSE }
+            , _bDisabled{ SW_FALSE }
         {
         }
         /** @brief 범위 끝까지 항목을 막습니다(`BeginDisabled`). */

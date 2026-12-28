@@ -340,24 +340,24 @@ namespace sw::internal
         // ------------------------------------------------------------------------------
         /** @brief 빈 컨테이너로 둡니다. */
         SortedContainerBase()
-            : _storage( Compare(), Allocator() ) {}
+            : _storage{ Compare(), Allocator() } {}
 
         /** @brief 비교자와 할당자를 지정합니다. */
         explicit SortedContainerBase( const Compare& comp, const Allocator& alloc = Allocator() )
-            : _storage( comp, alloc ) {}
+            : _storage{ comp, alloc } {}
 
         /** @brief 지정한 할당자로 빈 컨테이너를 만듭니다. */
         explicit SortedContainerBase( const Allocator& alloc )
-            : _storage( Compare(), alloc ) {}
+            : _storage{ Compare(), alloc } {}
 
         /** @brief [first, last) 를 넣고 정렬합니다. */
         template <class InputIt, typename = std::enable_if_t<kIsInputIterator<InputIt>>>
         SortedContainerBase( InputIt first, InputIt last, const Compare& comp = Compare(), const Allocator& alloc = Allocator() )
-            : _storage( comp, alloc ) { _storage.insertRange( first, last ); }
+            : _storage{ comp, alloc } { _storage.insertRange( first, last ); }
 
         /** @brief 초기화 리스트를 넣고 정렬합니다. 맵에서 같은 키가 두 줄이면 단언합니다(`assertUniqueInitKeys`). */
         SortedContainerBase( std::initializer_list<value_type> init, const Compare& comp = Compare(), const Allocator& alloc = Allocator() )
-            : _storage( comp, alloc )
+            : _storage{ comp, alloc }
         {
             _storage.insertRange( init.begin(), init.end() );
             assertUniqueInitKeys( init.size() );
@@ -365,11 +365,11 @@ namespace sw::internal
 
         /** @brief 복사 생성합니다. */
         SortedContainerBase( const SortedContainerBase& other )
-            : _storage( other._storage ) {}
+            : _storage{ other._storage } {}
 
         /** @brief 이동 생성합니다. */
         SortedContainerBase( SortedContainerBase&& other ) noexcept
-            : _storage( std::move( other._storage ) ) {}
+            : _storage{ std::move( other._storage ) } {}
 
         SortedContainerBase& operator=( const SortedContainerBase& other )
         {

@@ -131,7 +131,7 @@ namespace
         FixedStepRecorderTestComponent*     _pBody{ nullptr };
 
         FixedStepFixture()
-            : _pLate( _manager.createGameObject( hashed_string( "Late" ) )->addComponent<FixedStepLateRecorderTestComponent>() )
+            : _pLate{ _manager.createGameObject( hashed_string( "Late" ) )->addComponent<FixedStepLateRecorderTestComponent>() }
         {
             _pBody = _manager.createGameObject( hashed_string( "Body" ) )->addComponent<FixedStepRecorderTestComponent>();
             SW_REQUIRE_NOT_NULL( _pLate );

@@ -106,13 +106,13 @@ namespace sw
         constexpr FileWriteParams() = default;
         /** @brief 바꿔 끼우는 쓰기의 동기화 · 권한입니다. */
         constexpr explicit FileWriteParams( const FileSyncMode sync, const FileCreateAccess access = FileCreateAccess::Default )
-            : _sync( sync ), _access( access ) {}
+            : _sync{ sync }, _access{ access } {}
         /** @brief 놓는 방식과 동기화입니다(권한은 기본). */
         constexpr explicit FileWriteParams( const FileWriteMode placement, const FileSyncMode sync = FileSyncMode::Fast )
-            : _placement( placement ), _sync( sync ) {}
+            : _placement{ placement }, _sync{ sync } {}
         /** @brief 바꿔 끼우는 `Fast` 쓰기의 실패 로그입니다(덧붙이기는 쓰기 게이트 밖의 실패를 로그 없이 돌려준다). */
         constexpr explicit FileWriteParams( const FileFailureLog failureLog )
-            : _failureLog( failureLog ) {}
+            : _failureLog{ failureLog } {}
 
         constexpr FileWriteMode    getPlacement() const { return _placement; }
         constexpr FileSyncMode     getSync() const { return _sync; }
