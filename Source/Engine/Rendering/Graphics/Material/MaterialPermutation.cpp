@@ -61,7 +61,51 @@ namespace sw
              { kMaterialVertexDeformDefine, kMaterialDisplacementDefine, kMaterialTwoSidedDefine, kMaterialDomainPostProcessDefine },
              true },
         };
+
+        /** @brief 엔진 패스 · 렌더러가 읽는 표지입니다. 표지 머리를 붙이기 전의 이름을 거절하는 데 씁니다(`validateTagNames`). */
+        constexpr const utf8* kEngineTagDefines[] = { kMaterialOutlineDefine, kMaterialShadowCastOffDefine, kMaterialOrderIndependentDefine, kMaterialMeshletCullingDefine };
     } // namespace
+
+    bool MaterialPermutation::validateTagNames( const MaterialDef& desc, const vector<MaterialProperty>& properties, string_view sourceLabel )
+    {
+        bool       bValid = true;
+        const auto check  = [&desc, sourceLabel, &bValid]( string_view define )
+        {
+            constexpr string_view kOldPrefix = "MATERIAL_";
+            const string_view     name       = getDefineName( define );
+            if ( name.substr( 0, kOldPrefix.size() ) != kOldPrefix )
+                return;
+            for ( const utf8* pTag : kEngineTagDefines )
+            {
+                if ( name.substr( kOldPrefix.size() ) != string_view( pTag ).substr( string_view( kMaterialTagPrefix ).size() ) )
+                    continue;
+                SW_LOG_ERROR_ID( "Material.RenamedTag", "머티리얼 '%#'(%#): %# 는 이름이 바뀌었다 - %# 로 적는다", desc._name, sourceLabel, name, pTag );
+                bValid = false;
+            }
+        };
+        for ( const string& define : desc._permutations._alwaysDefines )
+        {
+            check( define );
+        }
+        for ( const MaterialStaticSwitch& entry : desc._permutations._staticSwitches )
+        {
+            check( entry._keyword );
+            check( entry._keywordOff );
+        }
+        for ( const MaterialMultiCompile& multiCompile : desc._permutations._multiCompiles )
+        {
+            check( multiCompile._selected );
+            for ( const string& option : multiCompile._optionList )
+            {
+                check( option );
+            }
+        }
+        for ( const MaterialProperty& prop : properties )
+        {
+            check( prop._shaderKeyword );
+        }
+        return bValid;
+    }
 
     bool MaterialPermutation::validateFeatures( const MaterialDef& desc, const vector<MaterialProperty>& properties, const vector<string>& defines, string_view sourceLabel )
     {

@@ -196,6 +196,11 @@ namespace sw
          *          쿠킹도 그 파일에서 멈춘다(`ShaderCookRequestCollector`).
          */
         [[nodiscard]] static bool validateFeatures( const MaterialDef& desc, const vector<MaterialProperty>& properties, const vector<string>& defines, string_view sourceLabel );
+        /**
+         * @brief 적은 이름(늘 켜는 define · 스위치 키워드 · 멀티 컴파일 선택지 · 프로퍼티 키워드)에 엔진 표지의 옛 이름(`MATERIAL_TAG_` 에서 `TAG_` 가 없는 것)이 없으면 true 입니다. 있으면 오류(`Material.RenamedTag`)를 남깁니다.
+         * @details 옛 이름은 패스 거르기가 읽지 않는 define 이라, 받아 주면 적은 뜻 없이 표지 없는 머티리얼이 된다.
+         */
+        [[nodiscard]] static bool validateTagNames( const MaterialDef& desc, const vector<MaterialProperty>& properties, string_view sourceLabel );
 
         static void appendUniqueDefine( vector<string>& outDefines, string_view define );
 

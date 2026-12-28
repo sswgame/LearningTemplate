@@ -426,6 +426,28 @@ SW_TEST_CASE( MaterialRenderStateTest, UnsupportedFeatureCombinationsAreLoadErro
 }
 
 /**
+ * @brief [MaterialRenderStateTest] 표지 머리(`MATERIAL_TAG_`)를 붙이기 전의 표지 이름은 적은 칸이 어디든 읽기 오류다
+ * @details 옛 이름은 아무 패스도 거르지 않는 define 이 되어, 그림자를 끄려던 머티리얼이 오류 없이 그림자를 드리운다. 변이: `validateTagNames` 를 부르지 않으면 모든 거절 단언이,
+ *          한 칸(스위치 · 멀티 컴파일 · 프로퍼티 키워드)을 빼면 그 칸의 단언이 진다.
+ */
+SW_TEST_CASE( MaterialRenderStateTest, RenamedTagNamesAreLoadErrors )
+{
+    SW_EXPECT_LOG( "Material.RenamedTag" );
+    const utf8* const kAlways       = "<_permutations><_alwaysDefines><item>MATERIAL_SHADOW_CAST_OFF</item></_alwaysDefines></_permutations>";
+    const utf8* const kValued       = "<_permutations><_alwaysDefines><item>MATERIAL_MESHLET_CULLING=1</item></_alwaysDefines></_permutations>";
+    const utf8* const kKeyword      = "<_permutations><_staticSwitches><item name=\"Outline\" keyword=\"MATERIAL_OUTLINE\"/></_staticSwitches></_permutations>";
+    const utf8* const kKeywordOff   = "<_permutations><_staticSwitches><item name=\"Outline\" keywordOff=\"MATERIAL_OUTLINE\"/></_staticSwitches></_permutations>";
+    const utf8* const kMultiCompile = "<_permutations><_multiCompiles><item name=\"Order\"><_options><item>MATERIAL_ORDER_INDEPENDENT</item></_options></item></_multiCompiles></_permutations>";
+    const utf8* const kProperty     = "<_properties><item name=\"_outline\" type=\"Bool\" shaderKeyword=\"MATERIAL_OUTLINE\"/></_properties>";
+    for ( const utf8* const pChildren : { kAlways, kValued, kKeyword, kKeywordOff, kMultiCompile, kProperty } )
+    {
+        SW_EXPECT_FALSE_MSG( RenderStateTestUtil::load( *Material::create(), "", pChildren ), pChildren );
+    }
+    // 표지가 아닌 콘텐츠 define 은 그대로 읽는다.
+    SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "", "<_permutations><_alwaysDefines><item>MATERIAL_PATTERN_WOOD</item></_alwaysDefines></_permutations>" ) );
+}
+
+/**
  * @brief [MaterialRenderStateTest] 머티리얼 텍스처는 에뮬 백엔드의 고정 칸 수까지다. 넘으면 백엔드와 무관하게 로드 오류다(DX11 · GL · WebGPU 에서 흰색으로 그리지 않는다).
  * @details 변이: 읽기의 칸 수 검사를 지우면 열일곱 칸 머티리얼이 읽혀 둘째 단언이 진다.
  */

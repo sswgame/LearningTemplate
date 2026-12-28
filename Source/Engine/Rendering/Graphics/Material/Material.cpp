@@ -1220,6 +1220,8 @@ namespace sw
             desc._permutations = MaterialXML::makePermutation( rootParams._permutations );
             if ( MaterialXML::parseRenderProperties( root, rootParams, sourceName, desc ) == false )
                 return false;
+            if ( MaterialPermutation::validateTagNames( desc, properties, sourceLabel ) == false )
+                return false;
             // 그리기 목록과 셰이더가 어긋난 머티리얼은 읽지 않는다 — 블렌드 define 과 알파 모드가 다르면 알파가 새거나 불투명 목록에서 섞인다. 나머지 기능 조합은 아래 `validateFeatures` 가 본다.
             const bool bBlend       = desc._alphaMode == MaterialAlphaMode::Blend;
             const bool bTranslucent = desc._permutations.hasAlwaysDefine( kMaterialTranslucentDefine );
