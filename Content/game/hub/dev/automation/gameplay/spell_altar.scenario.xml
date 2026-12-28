@@ -27,6 +27,7 @@
 	<Action name="UI.NavigateUp" count="4"/>
 	<AdvanceSimulation frames="8"/>
 	<Action name="UI.Accept"/>
+	<WaitUntil watch="Spell.DraftCount" target="Player" equals="1" timeoutFrames="30"/>
 	<Action name="UI.NavigateDown"/>
 	<AdvanceSimulation frames="2"/>
 	<Action name="UI.Accept"/>

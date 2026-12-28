@@ -501,7 +501,14 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
  */
 SW_TEST_CASE( TickModesTest, MainEntriesStayInObjectIDOrder )
 {
-    GameObjectManager   manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    TickBatchRegistrySubsystem        tickBatchRegistry;
+    TickBatchRegistrySubsystem::Entry mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
+    const Subscription                mainBinding = tickBatchRegistry.subscribeEntry( mainEntry ); // 등록하지 않은 형식은 Batch 모드라 Main 칸에 들지 않는다
+    SW_REQUIRE_TRUE( mainBinding.isActive() );
+    SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    services._pTickBatchRegistry   = &tickBatchRegistry;
+
+    GameObjectManager   manager{ services };
     vector<GameObject*> objects;
     for ( uint32 index = 0; index < 6; ++index )
     {
