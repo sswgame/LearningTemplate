@@ -1121,6 +1121,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 네이티브 핸들: 디바이스, 컨텍스트, 스왑체인, 큐
         // ------------------------------------------------------------------------------
+        // 아래 셋(`withNativeContext` · `queryNativeHandles` · `tryGetNativeTexturePointer`)은 엔진 안에 호출처가 없어도 지우지 않는다 — 외부 SDK(업스케일러 · 캡처 · 비디오)를 붙이는 창구다(언리얼의 네이티브 리소스 접근, 유니티 `GetNativeTexturePtr`).
         /**
          * @brief 이 디바이스가 @p expectedBackend 이면 네이티브 컨텍스트(ID3D11DeviceContext, 프레임 커맨드 리스트, VkCommandBuffer, HGLRC 등)를
          *        그것을 지키는 잠금 안에서 @p visitor 에 넘기고 true 입니다. 다른 백엔드이면 부르지 않고 false 입니다(`queryNativeHandles` 와 같은 종류 확인).

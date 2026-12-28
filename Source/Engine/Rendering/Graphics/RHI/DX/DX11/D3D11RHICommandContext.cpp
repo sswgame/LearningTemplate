@@ -206,15 +206,19 @@ namespace sw
         if ( serial == _pState->_nativeContextSerialSeen )
             return;
         // 바깥 코드가 건 SRV · UAV 는 그림자에 없다. 그대로 두면 다음 첨부(`unbindForRenderTarget`)가 그 칸을 찾지 못하니 모두 떼고 잊는다. 열린 패스의 렌더 타깃은 남아야 해서 `ClearState` 는 쓰지 않는다.
+        // 바깥 코드는 엔진이 쓰지 않는 칸(지오메트리 단계, 엔진 칸 뒤의 번호)에도 걸 수 있어 DX11 이 가진 칸 전부를 뗀다. CS UAV 는 기능 수준 11_1 부터 64 칸이다.
+        // https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-1-features
         static_assert( RHIShaderSlots::kShaderResourceCount <= D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, "엔진 텍스처 칸이 DX11 의 단계 SRV 칸(t0..t127)을 넘는다" );
-        ID3D11ShaderResourceView*  nullSRVs[RHIShaderSlots::kShaderResourceCount]{};
-        ID3D11UnorderedAccessView* nullUAVs[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
-        _pContext->PSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->VSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->HSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->DSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->CSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->CSSetUnorderedAccessViews( 0, D3D11_PS_CS_UAV_REGISTER_COUNT, nullUAVs, nullptr );
+        ID3D11ShaderResourceView*  nullSRVs[D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT]{};
+        ID3D11UnorderedAccessView* nullUAVs[D3D11_1_UAV_SLOT_COUNT]{};
+        const uint32               uavCount = _pDevice->supportsFeatureLevel11_1() ? D3D11_1_UAV_SLOT_COUNT : D3D11_PS_CS_UAV_REGISTER_COUNT;
+        _pContext->PSSetShaderResources( 0, D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, nullSRVs );
+        _pContext->VSSetShaderResources( 0, D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, nullSRVs );
+        _pContext->GSSetShaderResources( 0, D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, nullSRVs );
+        _pContext->HSSetShaderResources( 0, D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, nullSRVs );
+        _pContext->DSSetShaderResources( 0, D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, nullSRVs );
+        _pContext->CSSetShaderResources( 0, D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, nullSRVs );
+        _pContext->CSSetUnorderedAccessViews( 0, uavCount, nullUAVs, nullptr );
         invalidateNativeShadow();
         _pState->_nativeContextSerialSeen = serial;
     }
