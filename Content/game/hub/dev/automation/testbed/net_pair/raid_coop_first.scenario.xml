@@ -15,11 +15,11 @@
 	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeout="60"/>
 	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeout="120"/>
 	<!-- ① 가득 찬 보스 — 두 쪽의 기록을 본 실행기가 서버에서 1000 을 깎는다 -->
-	<WaitUntil watch="Object.Exists" target="BossTrilobite" equals="1" timeout="60"/>
-	<WaitUntil watch="Shooter.EnemyHealth" target="BossTrilobite" near="1200" tolerance="0.2" timeout="30"/>
-	<Record watch="Shooter.EnemyHealth" target="BossTrilobite"/>
-	<WaitUntil watch="Shooter.EnemyHealth" target="BossTrilobite" near="200" tolerance="0.2" timeout="60"/>
-	<Record watch="Shooter.EnemyHealth" target="BossTrilobite"/>
+	<WaitUntil watch="Object.Exists" target="Trilobite" equals="1" timeout="60"/>
+	<WaitUntil watch="Shooter.EnemyHealth" target="Trilobite" near="1200" tolerance="0.2" timeout="30"/>
+	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
+	<WaitUntil watch="Shooter.EnemyHealth" target="Trilobite" near="200" tolerance="0.2" timeout="60"/>
+	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
 	<!-- ② 졸개가 서면 쏘기 시작한다 -->
 	<WaitUntil watch="Shooter.EnemyCount" equals="2" timeout="60"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>

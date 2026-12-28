@@ -15,10 +15,10 @@
 	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeout="60"/>
 	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeout="120"/>
 	<!-- ① 가득 찬 보스 — 두 쪽의 기록을 본 실행기가 서버에서 1000 을 깎는다 -->
-	<WaitUntil watch="Object.Exists" target="BossTrilobite" equals="1" timeout="60"/>
-	<WaitUntil watch="Shooter.EnemyHealth" target="BossTrilobite" near="1200" tolerance="0.2" timeout="30"/>
-	<Record watch="Shooter.EnemyHealth" target="BossTrilobite"/>
-	<WaitUntil watch="Shooter.EnemyHealth" target="BossTrilobite" near="200" tolerance="0.2" timeout="60"/>
+	<WaitUntil watch="Object.Exists" target="Trilobite" equals="1" timeout="60"/>
+	<WaitUntil watch="Shooter.EnemyHealth" target="Trilobite" near="1200" tolerance="0.2" timeout="30"/>
+	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
+	<WaitUntil watch="Shooter.EnemyHealth" target="Trilobite" near="200" tolerance="0.2" timeout="60"/>
 	<!-- 시작 자리 앞을 엄폐물이 막는다(X -4 ~ 4, Z -12) — 옆으로 비켜난 뒤 올라간다 -->
 	<Press slot="Key.D"/>
 	<WaitUntil watch="Object.X" target="Player" atLeast="5.5" timeout="20"/>
@@ -26,7 +26,7 @@
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="-0.5" timeout="30"/>
 	<Release slot="Key.W"/>
-	<Record watch="Shooter.EnemyHealth" target="BossTrilobite"/>
+	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
 	<!-- ② -->
 	<WaitUntil watch="Shooter.EnemyCount" equals="2" timeout="60"/>
 	<WaitUntil watch="Shooter.EnemyCount" equals="0" timeout="180"/>
