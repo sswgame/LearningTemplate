@@ -1,13 +1,18 @@
 // AutomationWatchGroupTest — 감시 값 묶음은 `<묶음>.` 으로 시작하는 씬 감시 값만 모은다(디버그 HUD 범주가 보이는 것, nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/Pack/PackHeader.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 
 #include <limits>
 
@@ -117,9 +122,18 @@ SW_TEST_CASE( AutomationWatchGroupTest, EnumValueIsEnumeratorName )
  * @brief [AutomationWatchGroupTest] 글 칸은 뷰모델 글 칸과 같은 꼴을 받는다 — 현지화 메시지는 화면처럼 풀고, `literal` 은 그 글이며, 맨 글(식별자)은 그대로다
  * @details 변이: `setText` 가 메시지를 그대로 담으면 구분 문자가 든 본문이 시나리오의 `is` 와 어긋난다.
  */
-SW_TEST_CASE( AutomationWatchGroupTest, TextSlotResolvesLocalizedMessages )
+SW_TEST_CASE( AutomationWatchGroupTest, TextSlotResolvesLocalizedMessages, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
+    using test::LocalizationTestUtil;
+    SW_EXPECT_LOG( "Localization.MissingKey" ); // 글을 하나라도 올린 실행에서만 난다. 앞 케이스가 올린 글에 기대지 않게 격리하고 직접 올린다
+    const test::ScopedScratchDomain domain;
+    LocalizationTestUtil::writeSourceTable( domain.getFolder(), "en", R"("ui.title": { "source": "Title" })" );
+    const AbsolutePath projectPath = LocalizationTestUtil::writeProject( domain.getFolder(), "en", "[]" );
+    SW_REQUIRE_TRUE( engine::getSubsystem<LocalizationSubsystem>().mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) );
+
     AutomationWatchValue value;
+    value.setText( LocalizedMessage( "ui.title" ).str() );
+    SW_EXPECT_EQUAL( string( "Title" ), value.getText() );
     value.setText( LocalizedMessage( "Test.Unlisted" ).str() );
     SW_EXPECT_EQUAL( string( "Test.Unlisted" ), value.getText() ); // 표에 없는 키는 키다
     value.setText( LocalizedMessage::literal( "Menu.Resume" ) );

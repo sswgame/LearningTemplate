@@ -29,20 +29,20 @@ namespace sw
         uint8   _bVisible{ SW_TRUE }; ///< 가려지지 않았다(시선 판정은 게임이)
     };
 
-    /** @brief 록온 설정입니다. 각도는 도입니다. 씬 · 데이터에 적지 않은 칸은 기본값입니다. */
+    /** @brief 록온 설정입니다. 씬 · 데이터에 적지 않은 칸은 기본값입니다. */
     REFLECT()
     struct SW_GAME_API LockOnRules
     {
         REFLECT_BODY();
 
-        static constexpr float32 kAllAngles = 180.0f; ///< `_maxAngle` 이 이 값이면 방향을 가리지 않는다
+        static constexpr Radians kAllAngles = Radians::fromDegrees( 180.0f ); ///< `_maxAngle` 이 이 값이면 방향을 가리지 않는다
 
         PROPERTY( Min = 0.0, Units = "m" )
         float32 _maxDistance{ 25.0f }; ///< 눈에서 대상까지의 3D 거리. 공중 대상을 위해 높이 차도 넣는다
         PROPERTY( Min = 0.0, Units = "m" )
         float32 _breakDistance{ 32.0f }; ///< 잡은 뒤에는 이만큼까지 유지
         PROPERTY( Min = 0.0, Max = 180.0 )
-        float32 _maxAngle{ 60.0f }; ///< 앞에서 이 각 안만 새로 잡는다
+        Radians _maxAngle{ Radians::fromDegrees( 60.0f ) }; ///< 앞에서 이 각 안만 새로 잡는다
         PROPERTY( Min = 0.0 )
         float32 _angleWeight{ 1.0f }; ///< 점수는 거리 비 + 각 비 × 이 값 - 우선도다
         PROPERTY( Min = 0.0, Units = s )

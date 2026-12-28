@@ -27,7 +27,7 @@ namespace sw
         LockOnRules rules;
         rules._maxDistance   = _maxDistance;
         rules._breakDistance = _maxDistance;
-        rules._maxAngle      = _acquireAngle.degrees();
+        rules._maxAngle      = _acquireAngle;
         rules._angleWeight   = _centerWeight;
         _selector.setSettings( rules );
 
