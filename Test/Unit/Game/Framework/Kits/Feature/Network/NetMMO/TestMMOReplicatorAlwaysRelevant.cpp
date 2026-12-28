@@ -231,7 +231,7 @@ SW_TEST_CASE( MMOReplicatorTest, EnterIsABarrierAndUpdatesFollowIt )
         {
             ++updateCount;
             SW_EXPECT_TRUE( sent._mode._order == NetReliableOrder::AfterReliable );
-            SW_EXPECT_TRUE( sent._mode._type == NetSendMode::Type::Notified );
+            SW_EXPECT_TRUE( sent._mode._mode == NetSendMode::Mode::Notified );
         }
     }
     SW_EXPECT_EQUAL( 1, enterCount );

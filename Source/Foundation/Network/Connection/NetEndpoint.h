@@ -249,7 +249,7 @@ namespace sw
     struct SW_API NetSendMode
     {
         ENUM()
-        enum class Type : uint8
+        enum class Mode : uint8
         {
             CloseOnFull = 0, ///< 신뢰 창이 차 넣지 못하면 그 연결을 `NetDisconnectReason::ReliableOverflow` 로 닫는다
             FailOnFull,      ///< 신뢰 창의 몫(`NetConnection::kReliableBulkWindow`)이 차면 닫지 않고 넣지 않는다. 부른 쪽이 들고 다음 틱에 다시 보낸다
@@ -257,15 +257,15 @@ namespace sw
         };
 
         uint32           _notifyTag{ 0 }; ///< `Notified` 에서만 쓴다
-        Type             _type{ Type::CloseOnFull };
+        Mode             _mode{ Mode::CloseOnFull };
         NetReliableOrder _order{ NetReliableOrder::Independent };
 
-        static constexpr NetSendMode failOnFull() { return NetSendMode{ 0, Type::FailOnFull }; }
-        static constexpr NetSendMode notified( uint32 tag ) { return NetSendMode{ tag, Type::Notified }; }
+        static constexpr NetSendMode failOnFull() { return NetSendMode{ 0, Mode::FailOnFull }; }
+        static constexpr NetSendMode notified( uint32 tag ) { return NetSendMode{ tag, Mode::Notified }; }
         /** @brief 같은 방식에 채널 간 순서를 더합니다 — 앞서 넣은 마지막 장벽(`barrier`) 뒤에 넘긴다. `NetChannelType::Unreliable` 로만 보낸다. */
-        constexpr NetSendMode afterReliable() const { return NetSendMode{ _notifyTag, _type, NetReliableOrder::AfterReliable }; }
+        constexpr NetSendMode afterReliable() const { return NetSendMode{ _notifyTag, _mode, NetReliableOrder::AfterReliable }; }
         /** @brief 같은 방식의 신뢰 메시지를 장벽으로 표시합니다 — 뒤의 `afterReliable` 메시지가 앞지르지 못한다. 신뢰 채널로만 보낸다. */
-        constexpr NetSendMode barrier() const { return NetSendMode{ _notifyTag, _type, NetReliableOrder::Barrier }; }
+        constexpr NetSendMode barrier() const { return NetSendMode{ _notifyTag, _mode, NetReliableOrder::Barrier }; }
     };
 
     /**

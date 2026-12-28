@@ -165,9 +165,9 @@ SW_TEST_CASE( UILayoutPanelsTest, GridResolvesFixedAutoAndFillTracks )
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackType::Fixed, 50.0f},
-        UIGridTrack{ UIGridTrackType::Auto,  0.0f},
-        UIGridTrack{ UIGridTrackType::Fill,  1.0f}
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 50.0f},
+        UIGridTrack{ UIGridTrackSizeMode::Auto,  0.0f},
+        UIGridTrack{ UIGridTrackSizeMode::Fill,  1.0f}
     } );
     grid.setCellSpacing( float2{ 10.0f, 0.0f } );
     WidgetLayoutSlot slot;
@@ -200,8 +200,8 @@ SW_TEST_CASE( UILayoutPanelsTest, GridSpanGrowsTheAutoTracksItCovers )
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackType::Auto, 0.0f},
-        UIGridTrack{UIGridTrackType::Auto, 0.0f}
+        UIGridTrack{UIGridTrackSizeMode::Auto, 0.0f},
+        UIGridTrack{UIGridTrackSizeMode::Auto, 0.0f}
     } );
     (void)UITestUtil::addLeaf( grid, float2{ 10.0f, 1.0f } );
     WidgetLayoutSlot slot;
@@ -220,8 +220,8 @@ SW_TEST_CASE( UILayoutPanelsTest, GridChildOutsideTheTracksGoesToTheLastOneAndWa
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackType::Fixed, 10.0f},
-        UIGridTrack{UIGridTrackType::Fixed, 20.0f}
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 10.0f},
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 20.0f}
     } );
     WidgetLayoutSlot slot;
     slot._column     = 5;

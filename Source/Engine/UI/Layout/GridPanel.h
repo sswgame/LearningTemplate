@@ -16,7 +16,7 @@ namespace sw
 {
     /** @brief 격자 트랙(열 또는 행 하나)의 크기 규칙입니다. */
     ENUM()
-    enum class UIGridTrackType : uint8
+    enum class UIGridTrackSizeMode : uint8
     {
         Auto,  ///< 그 트랙에만 걸친(넓이 1) 자식들의 원하는 크기 중 최댓값입니다.
         Fixed, ///< `_value` UI 단위입니다.
@@ -29,8 +29,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Type" )
-        UIGridTrackType _type{ UIGridTrackType::Fill };
+        PROPERTY( DisplayName = "Size Mode" )
+        UIGridTrackSizeMode _sizeMode{ UIGridTrackSizeMode::Fill };
         PROPERTY( DisplayName = "Value", Tooltip = "Fixed: size in ui units. Fill: weight." )
         float32 _value{ 1.0f };
     };

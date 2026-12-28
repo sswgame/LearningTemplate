@@ -316,12 +316,12 @@ SW_TEST_CASE( UIPreviewLogicTest, GridCellFollowsMirroredLayout )
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackType::Fixed, 30.0f},
-        UIGridTrack{UIGridTrackType::Fixed, 70.0f}
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 30.0f},
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 70.0f}
     } );
     grid.setRows( {
-        UIGridTrack{UIGridTrackType::Fixed, 10.0f},
-        UIGridTrack{UIGridTrackType::Fixed, 90.0f}
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 10.0f},
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 90.0f}
     } );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     uint32 row    = 99;
@@ -372,12 +372,12 @@ SW_TEST_CASE( UIPreviewLogicTest, GridDropWritesTheCellOnlyWhenItChanges )
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackType::Fixed, 30.0f},
-        UIGridTrack{UIGridTrackType::Fixed, 70.0f}
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 30.0f},
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 70.0f}
     } );
     grid.setRows( {
-        UIGridTrack{UIGridTrackType::Fixed, 10.0f},
-        UIGridTrack{UIGridTrackType::Fixed, 90.0f}
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 10.0f},
+        UIGridTrack{UIGridTrackSizeMode::Fixed, 90.0f}
     } );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
 

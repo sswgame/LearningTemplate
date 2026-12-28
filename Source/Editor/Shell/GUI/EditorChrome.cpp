@@ -200,25 +200,25 @@ namespace sw::editor
 
     EditorWidth EditorWidth::px( const EditorPx& width )
     {
-        return EditorWidth{ Type::Screen, width.toScreen() };
+        return EditorWidth{ Mode::Screen, width.toScreen() };
     }
 
     EditorWidth EditorWidth::em( float32 em )
     {
-        return EditorWidth{ Type::Screen, EditorChrome::measureEm( em ) };
+        return EditorWidth{ Mode::Screen, EditorChrome::measureEm( em ) };
     }
 
     float32 EditorWidth::toImGui() const
     {
-        switch ( _type )
+        switch ( _mode )
         {
-            case Type::Inherit:
+            case Mode::Inherit:
                 return 0.0f;
-            case Type::FillLeaving:
+            case Mode::FillLeaving:
                 return _value > 0.0f ? -_value : -FLT_MIN; // ImGui 의 음수 크기는 끝에서 그만큼 남긴다(-FLT_MIN 은 끝까지)
-            case Type::Columns:
+            case Mode::Columns:
                 return EditorChrome::measureColumns( _value );
-            case Type::Screen:
+            case Mode::Screen:
                 return _value;
         }
         return 0.0f;
@@ -232,26 +232,26 @@ namespace sw::editor
 
     void EditorWidth::applyToNextItem() const
     {
-        if ( _type != Type::Inherit )
+        if ( _mode != Mode::Inherit )
             ImGui::SetNextItemWidth( toImGui() );
     }
 
     EditorHeight EditorHeight::px( const EditorPx& height )
     {
-        return EditorHeight{ Type::Screen, height.toScreen() };
+        return EditorHeight{ Mode::Screen, height.toScreen() };
     }
 
     float32 EditorHeight::toImGui() const
     {
-        switch ( _type )
+        switch ( _mode )
         {
-            case Type::Inherit:
+            case Mode::Inherit:
                 return 0.0f;
-            case Type::FillLeaving:
+            case Mode::FillLeaving:
                 return _value > 0.0f ? -_value : -FLT_MIN;
-            case Type::Lines:
+            case Mode::Lines:
                 return _value * ImGui::GetTextLineHeightWithSpacing();
-            case Type::Screen:
+            case Mode::Screen:
                 return _value;
         }
         return 0.0f;

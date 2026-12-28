@@ -1,7 +1,7 @@
 /**
  * @file FakeNetPeers.h
  * @brief 키트 · 게임의 단위 테스트가 함께 쓰는 가짜 상대입니다 — 보낸 메시지를 쌓기만 하고, 신뢰 창의 규칙은 엔드포인트(`NetEndpoint`)와 같습니다(망 · 스레드 · 시각 없음).
- * @details 두 보내기 방식을 같게 둔 가짜는 "기다릴 쪽이 닫는 보내기를 쓰는" 결함을 가린다. 여기서는 `NetSendMode::Type::FailOnFull` 은 나눠 보내는 쪽의 몫(`NetConnection::kReliableBulkWindow`)이
+ * @details 두 보내기 방식을 같게 둔 가짜는 "기다릴 쪽이 닫는 보내기를 쓰는" 결함을 가린다. 여기서는 `NetSendMode::Mode::FailOnFull` 은 나눠 보내는 쪽의 몫(`NetConnection::kReliableBulkWindow`)이
  *          차면 거절하고, `CloseOnFull` 은 창이 차면 그 연결을 닫는다. 쌓인 메시지(`_sentList`)가 곧 확인되지 않은 메시지이고, 꺼내면(`takeSent`) 상대가 받은 것이다.
  *          붙지 않은 연결에는 보내지 못하고 주체도 없다. 망을 거치는 테스트는 `LoopbackCluster` 를 쓴다.
  */
@@ -149,9 +149,9 @@ namespace sw::test
         bool sendOne( int32 connectionID, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
         {
             const int32 pendingCount = isReliable( channel ) ? computePendingFragmentCount( connectionID ) + computeFragmentCount( size ) : 0;
-            if ( mode._type == NetSendMode::Type::FailOnFull && pendingCount > NetConnection::kReliableBulkWindow )
+            if ( mode._mode == NetSendMode::Mode::FailOnFull && pendingCount > NetConnection::kReliableBulkWindow )
                 return false;
-            const bool bClosesOnFull = mode._type == NetSendMode::Type::CloseOnFull && findLink( connectionID ) != nullptr;
+            const bool bClosesOnFull = mode._mode == NetSendMode::Mode::CloseOnFull && findLink( connectionID ) != nullptr;
             if ( bClosesOnFull && pendingCount > NetConnection::kReliableWindow - 1 )
             {
                 disconnect( connectionID, NetLinger::none() );
