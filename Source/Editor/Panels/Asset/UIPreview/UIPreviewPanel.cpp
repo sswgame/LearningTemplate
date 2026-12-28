@@ -631,26 +631,15 @@ namespace sw::editor
         const UIViewport& viewport = _model.getViewport();
         const UIRect      box      = UIPreviewLogic::mapUIToImage( pWidget->getGeometry().computeScreenBounds(), drawSize, viewport );
         const float32     half     = kHandleSize.toScreen() * 0.5f;
-        struct HandleRow
+        for ( const UIPreviewSlotHandle handle : EnumRange<UIPreviewSlotHandle>{} )
         {
-            UIPreviewSlotHandle _handle;
-            const utf8*         _pMark;
-        };
-        static constexpr HandleRow kHandles[] = {
-            {  UIPreviewSlotHandle::Move,   "move"},
-            {  UIPreviewSlotHandle::Left,   "left"},
-            {   UIPreviewSlotHandle::Top,    "top"},
-            { UIPreviewSlotHandle::Right,  "right"},
-            {UIPreviewSlotHandle::Bottom, "bottom"},
-        };
-        for ( const HandleRow& row : kHandles )
-        {
-            const float2 center = UIPreviewLogic::getSlotHandleCenter( row._handle, box );
-            const ImVec2 corner{ origin._x + center._x - half, origin._y + center._y - half };
+            const utf8* const pName  = UIPreviewSlotHandleRow::get( handle )._pName;
+            const float2      center = UIPreviewLogic::getSlotHandleCenter( handle, box );
+            const ImVec2      corner{ origin._x + center._x - half, origin._y + center._y - half };
             ImGui::SetCursorScreenPos( corner );
-            const ScopedEditorID idScope( row._pMark );
+            const ScopedEditorID idScope( pName );
             EditorWidgets::invisibleButton( "##handle", EditorSize::measured( half * 2.0f, half * 2.0f ) );
-            EditorAutomationTags::recordFormat( "uipreview.handle.%#", row._pMark );
+            EditorAutomationTags::recordFormat( "uipreview.handle.%#", pName );
             ImGui::GetWindowDrawList()->AddRectFilled( corner, ImVec2{ corner.x + half * 2.0f, corner.y + half * 2.0f }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
             if ( ImGui::IsItemActivated() )
             {
@@ -662,7 +651,7 @@ namespace sw::editor
             {
                 // 마우스 이동량(화면 픽셀)을 UI 단위로 옮긴다 — 이미지가 뷰포트보다 작게 그려진다.
                 WidgetLayoutSlot slot = pWidget->getLayoutSlot();
-                if ( UIPreviewLogic::applySlotDrag( slot, row._handle, UIPreviewLogic::mapImageToUI( EditorInputGUI::getPointerState()._delta, drawSize, viewport ) ) )
+                if ( UIPreviewLogic::applySlotDrag( slot, handle, UIPreviewLogic::mapImageToUI( EditorInputGUI::getPointerState()._delta, drawSize, viewport ) ) )
                     pWidget->setLayoutSlot( slot );
             }
             if ( ImGui::IsItemDeactivated() && _bSlotDragging )

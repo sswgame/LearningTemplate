@@ -66,7 +66,7 @@ namespace sw
     class Archive;
     class ValidationContext;
 
-    /** @brief 지금 스태미나를 쓰는 행동입니다. */
+    /** @brief 지금 스태미나를 쓰는 행동입니다. 행동마다의 소모 · 탈진 결과는 `AdventureVitals.cpp` 의 줄 하나입니다. */
     enum class AdventureStaminaAction : uint8
     {
         Idle = 0, ///< 아무것도 쓰지 않는다. 스태미나가 다시 찬다
@@ -74,6 +74,7 @@ namespace sw
         Sprint,
         Glide,
         Swim,
+        Count,
     };
 
     /** @brief 스태미나 한 틱의 결과입니다. 게임이 그 행동을 어떻게 끝낼지 알려 줍니다. */

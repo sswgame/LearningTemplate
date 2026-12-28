@@ -17,14 +17,14 @@
 
 namespace sw
 {
-    /** @brief 제재 종류입니다. 저장 값이라 순서를 바꾸지 않는다. */
+    /** @brief 제재 종류입니다. 저장 값이라 순서를 바꾸지 않는다. 고정 글은 이의 신청의 신고 사유 코드(`[0-9a-z_.]`)이자 관리자 조회 글의 이름이다. */
     ENUM()
     enum class ServiceSanctionType : uint8
     {
-        ChatMute = 0, ///< 채팅 금지
-        Suspend,      ///< 기간 정지. 로그인을 거절하고 세션을 끊는다
-        Ban,          ///< 영구 정지
-        MatchBan,     ///< 매칭 제한. 줄 서기와 로비 입장을 거절한다(로그인 · 세션은 그대로)
+        ChatMute ENUMERATOR( Text = "chat_mute" ) = 0, ///< 채팅 금지
+        Suspend  ENUMERATOR( Text = "suspend" ),       ///< 기간 정지. 로그인을 거절하고 세션을 끊는다
+        Ban      ENUMERATOR( Text = "ban" ),           ///< 영구 정지
+        MatchBan ENUMERATOR( Text = "match_ban" ),     ///< 매칭 제한. 줄 서기와 로비 입장을 거절한다(로그인 · 세션은 그대로)
         Count,
     };
 

@@ -82,6 +82,7 @@ namespace sw
         static InteractionRules makeHoldDesc( const InteractionStepDef& step );
         void                    beginStep();
         void                    completeStep();
+        struct ModeOps; ///< 입력 방식(`InteractionInputMode`)마다의 시작 · 갱신 · 진행도 줄(.cpp)
 
     private:
         shared_ptr<const InteractionDef>            _pDef;

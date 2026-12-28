@@ -107,9 +107,10 @@ namespace sw
                             stats.merge( pNode->_statsPerRank );
                     }
                 }
-                const float32 gemDamage   = gem == BossRaidGemType::Damage ? 1.0f + catalog.getRules()._gemDamage : 1.0f;
-                const float32 gemCooldown = gem == BossRaidGemType::Cooldown ? 1.0f - catalog.getRules()._gemCooldownCut : 1.0f;
-                const float32 cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( BossRaidStat::kCooldown ) ) );
+                const BossRaidGemRow& gemRow      = BossRaidGemRow::get( gem );
+                const float32         gemDamage   = gemRow._pDamageBonus != nullptr ? 1.0f + catalog.getRules().*gemRow._pDamageBonus : 1.0f;
+                const float32         gemCooldown = gemRow._pCooldownCut != nullptr ? 1.0f - catalog.getRules().*gemRow._pCooldownCut : 1.0f;
+                const float32         cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( BossRaidStat::kCooldown ) ) );
 
                 BossRaidSkillStats value;
                 value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kDamage ) ) ) * gemDamage;

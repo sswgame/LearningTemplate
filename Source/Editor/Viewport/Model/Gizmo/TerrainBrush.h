@@ -37,6 +37,7 @@ namespace sw::editor
         Height,      ///< 샘플 높이(N × N) — `TerrainComponent::writeHeights`
         LayerWeight, ///< 스플랫 텍셀 가중치 — `writeLayerWeights`
         Hole,        ///< 셀 구멍 마스크((N − 1)²) — `writeHoles`
+        Count,
     };
 
     /** @brief 브러시 설정입니다. */

@@ -26,54 +26,79 @@ namespace sw
         };
         using LedgerEscrowKey = ServiceKey<LedgerEscrowKeyLayout>;
 
+        /** @brief 보유자 종류 하나의 저장 키 접두 · 접두 뒤 글 읽기와 덧붙이기 · 칸 검사 · 같음 · 잔액 성격입니다. */
+        struct LedgerHolderRow
+        {
+            string_view _prefix;
+            bool ( *_pTryReadKeyBody )( string_view body, LedgerHolder& inoutHolder );
+            bool ( *_pTryAppendKeyBody )( const LedgerHolder& holder, string& inoutKey );
+            bool ( *_pIsValid )( const LedgerHolder& holder );
+            bool ( *_pIsSame )( const LedgerHolder& left, const LedgerHolder& right );
+            bool _bSystem;     ///< 잔액 레코드를 두지 않는다
+            bool _bAllowsDebt; ///< 음수 잔액이 빚이다(위반이 아니다)
+        };
+
+        struct LedgerHolderRowOps
+        {
+            static bool tryReadAccount( string_view body, LedgerHolder& inoutHolder ) { return ServiceKeyUtil::parseHex64( body, inoutHolder._accountID ); }
+            static bool tryAppendAccount( const LedgerHolder& holder, string& inoutKey )
+            {
+                ServiceKeyUtil::appendHex64( inoutKey, holder._accountID );
+                return true;
+            }
+            static bool isValidAccount( const LedgerHolder& holder ) { return holder._accountID != 0; }
+            static bool isSameAccount( const LedgerHolder& left, const LedgerHolder& right ) { return left._accountID == right._accountID; }
+
+            static bool tryReadEscrow( string_view body, LedgerHolder& inoutHolder )
+            {
+                return LedgerEscrowKey::tryParse( body, inoutHolder._escrowDomain, inoutHolder._escrowToken );
+            }
+            static bool tryAppendEscrow( const LedgerHolder& holder, string& inoutKey )
+            {
+                const optional<LedgerEscrowKey> body = LedgerEscrowKey::tryMake( holder._escrowDomain, holder._escrowToken );
+                if ( body.has_value() == false )
+                    return false; // 도메인이 규칙 밖(`isValid` 가 false)이다
+                inoutKey.append( body->view() );
+                return true;
+            }
+            static bool isValidEscrow( const LedgerHolder& holder )
+            {
+                return LedgerHolder::isValidEscrowDomain( holder._escrowDomain ) && LedgerHolder::isValidEscrowToken( holder._escrowToken );
+            }
+            static bool isSameEscrow( const LedgerHolder& left, const LedgerHolder& right )
+            {
+                return left._escrowDomain == right._escrowDomain && left._escrowToken == right._escrowToken;
+            }
+
+            // 발행 · 소각은 접두가 키 전체라 뒤 글 · 칸이 없다.
+            static bool tryReadSystem( string_view body, LedgerHolder& ) { return body.empty(); }
+            static bool tryAppendSystem( const LedgerHolder&, string& ) { return true; }
+            static bool isValidSystem( const LedgerHolder& ) { return true; }
+            static bool isSameSystem( const LedgerHolder&, const LedgerHolder& ) { return true; }
+        };
+
         struct LedgerTransferRequestInternal
         {
             static constexpr int32 kMaxEscrowDomainSize = 16;
             static constexpr int32 kMaxEscrowTokenSize  = 64;
             static constexpr utf8  kInstanceSeparator   = '-';
 
-            // 저장된 키의 글 꼴이다. Mint · Sink 는 접두가 키 전체다. 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다.
-            static constexpr EnumArray<LedgerHolderType, string_view> kHolderKeyPrefixes = EnumArray<LedgerHolderType, string_view>::makeKeyed( {
-                {LedgerHolderType::Account,    "acct."},
-                { LedgerHolderType::Escrow,     "esc."},
-                {   LedgerHolderType::Mint, "sys.mint"},
-                {   LedgerHolderType::Sink, "sys.sink"},
+            // 접두는 저장된 키의 글 꼴이다. 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다.
+            using Ops                                                                 = LedgerHolderRowOps;
+            static constexpr EnumArray<LedgerHolderType, LedgerHolderRow> kHolderRows = EnumArray<LedgerHolderType, LedgerHolderRow>::makeKeyed( {
+                {LedgerHolderType::Account, { "acct.", &Ops::tryReadAccount, &Ops::tryAppendAccount, &Ops::isValidAccount, &Ops::isSameAccount, false, true }},
+                { LedgerHolderType::Escrow,     { "esc.", &Ops::tryReadEscrow, &Ops::tryAppendEscrow, &Ops::isValidEscrow, &Ops::isSameEscrow, false, false }},
+                {   LedgerHolderType::Mint,  { "sys.mint", &Ops::tryReadSystem, &Ops::tryAppendSystem, &Ops::isValidSystem, &Ops::isSameSystem, true, false }},
+                {   LedgerHolderType::Sink,  { "sys.sink", &Ops::tryReadSystem, &Ops::tryAppendSystem, &Ops::isValidSystem, &Ops::isSameSystem, true, false }},
             } );
 
-            // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
-            static constexpr EnumArray<LedgerAssetType, string_view> kAssetPrefixes = EnumArray<LedgerAssetType, string_view>::makeKeyed( {
-                {    LedgerAssetType::Currency,  "cur."},
-                {        LedgerAssetType::Item, "item."},
-                {LedgerAssetType::ItemInstance, "item."},
-                {      LedgerAssetType::Custom,      ""},
-            } );
-
-            /** @brief 보유자 키에서 접두 뒤 @p body 를 @p inoutHolder 의 종류가 쓰는 칸에 읽습니다. 꼴이 틀리면 false 입니다. */
-            static bool tryReadHolderKeyBody( string_view body, LedgerHolder& inoutHolder )
+            /** @brief @p type 의 줄입니다. 모르는 종류(끝 표식 이상)면 nullptr 입니다. */
+            static const LedgerHolderRow* findHolderRow( LedgerHolderType type )
             {
-                switch ( inoutHolder._type )
-                {
-                    case LedgerHolderType::Account:
-                    {
-                        return ServiceKeyUtil::parseHex64( body, inoutHolder._accountID );
-                    }
-                    case LedgerHolderType::Escrow:
-                    {
-                        return LedgerEscrowKey::tryParse( body, inoutHolder._escrowDomain, inoutHolder._escrowToken );
-                    }
-                    case LedgerHolderType::Mint:
-                    case LedgerHolderType::Sink:
-                    {
-                        return body.empty();
-                    }
-                    case LedgerHolderType::Count:
-                    {
-                        break;
-                    }
-                }
-                return false;
+                return static_cast<size_t>( type ) < kEnumCount<LedgerHolderType> ? &kHolderRows[type] : nullptr;
             }
 
+            // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
             /** @brief @p name 이 인스턴스 아이템 이름 `<정의>-<16 진 16>` 이면 정의의 길이입니다. */
             static optional<size_t> findInstanceDefSize( string_view name )
             {
@@ -87,28 +112,28 @@ namespace sw
                 return bInstance ? optional<size_t>{ separator } : nullopt;
             }
 
-            static bool hasType( string_view text, LedgerAssetType type )
-            {
-                const string_view prefix = kAssetPrefixes[type];
-                if ( StringUtil::startsWith( text, prefix ) == false )
-                    return false;
-                const string_view name = text.substr( prefix.size() );
-                switch ( type )
-                {
-                    case LedgerAssetType::Currency:
-                        return name.empty() == false;
-                    case LedgerAssetType::Item:
-                        return name.empty() == false && findInstanceDefSize( name ).has_value() == false;
-                    case LedgerAssetType::ItemInstance:
-                        return findInstanceDefSize( name ).has_value();
-                    case LedgerAssetType::Custom:
-                        return true;
-                    case LedgerAssetType::Count:
-                        break;
-                }
-                return false;
-            }
+            static bool isCurrencyName( string_view name ) { return name.empty() == false; }
+            static bool isItemName( string_view name ) { return name.empty() == false && findInstanceDefSize( name ).has_value() == false; }
+            static bool isItemInstanceName( string_view name ) { return findInstanceDefSize( name ).has_value(); }
+            static bool isCustomName( string_view ) { return true; }
         };
+
+        /** @brief 자산 종류 하나의 저장 글 접두와 접두 뒤 이름의 검사입니다. */
+        struct LedgerAssetRow
+        {
+            string_view _prefix;
+            bool ( *_pIsName )( string_view name );
+
+            bool matches( string_view text ) const { return StringUtil::startsWith( text, _prefix ) && _pIsName( text.substr( _prefix.size() ) ); }
+        };
+
+        // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
+        constexpr EnumArray<LedgerAssetType, LedgerAssetRow> kLedgerAssetRows = EnumArray<LedgerAssetType, LedgerAssetRow>::makeKeyed( {
+            {    LedgerAssetType::Currency,      { "cur.", &LedgerTransferRequestInternal::isCurrencyName }},
+            {        LedgerAssetType::Item,         { "item.", &LedgerTransferRequestInternal::isItemName }},
+            {LedgerAssetType::ItemInstance, { "item.", &LedgerTransferRequestInternal::isItemInstanceName }},
+            {      LedgerAssetType::Custom,            { "", &LedgerTransferRequestInternal::isCustomName }},
+        } );
     } // namespace
 
     LedgerHolder LedgerHolder::makeAccount( uint64 accountID )
@@ -142,56 +167,38 @@ namespace sw
         return holder;
     }
 
+    bool LedgerHolder::isSystem() const
+    {
+        const LedgerHolderRow* const pRow = LedgerTransferRequestInternal::findHolderRow( _type );
+        return pRow != nullptr && pRow->_bSystem;
+    }
+
+    bool LedgerHolder::allowsDebt() const
+    {
+        const LedgerHolderRow* const pRow = LedgerTransferRequestInternal::findHolderRow( _type );
+        return pRow != nullptr && pRow->_bAllowsDebt;
+    }
+
     bool LedgerHolder::isValid() const
     {
-        switch ( _type )
-        {
-            case LedgerHolderType::Account:
-                return _accountID != 0;
-            case LedgerHolderType::Escrow:
-                return isValidEscrowDomain( _escrowDomain ) && isValidEscrowToken( _escrowToken );
-            case LedgerHolderType::Mint:
-            case LedgerHolderType::Sink:
-                return true;
-            case LedgerHolderType::Count:
-                return false;
-        }
-        return false;
+        const LedgerHolderRow* const pRow = LedgerTransferRequestInternal::findHolderRow( _type );
+        return pRow != nullptr && pRow->_pIsValid( *this );
     }
 
     optional<string> LedgerHolder::tryMakeKey() const
     {
-        switch ( _type )
-        {
-            case LedgerHolderType::Account:
-            {
-                return makeAccountKey( _accountID );
-            }
-            case LedgerHolderType::Escrow:
-            {
-                const optional<LedgerEscrowKey> body = LedgerEscrowKey::tryMake( _escrowDomain, _escrowToken );
-                if ( body.has_value() == false )
-                    return nullopt; // 도메인이 규칙 밖(`isValid` 가 false)이다
-                string key{ LedgerTransferRequestInternal::kHolderKeyPrefixes[_type] };
-                key.append( body->view() );
-                return key;
-            }
-            case LedgerHolderType::Mint:
-            case LedgerHolderType::Sink:
-            {
-                return string{ LedgerTransferRequestInternal::kHolderKeyPrefixes[_type] };
-            }
-            case LedgerHolderType::Count:
-            {
-                break;
-            }
-        }
-        return nullopt;
+        const LedgerHolderRow* const pRow = LedgerTransferRequestInternal::findHolderRow( _type );
+        if ( pRow == nullptr )
+            return nullopt;
+        string key{ pRow->_prefix };
+        if ( pRow->_pTryAppendKeyBody( *this, key ) == false )
+            return nullopt;
+        return key;
     }
 
     string LedgerHolder::makeAccountKey( const uint64 accountID )
     {
-        string key{ LedgerTransferRequestInternal::kHolderKeyPrefixes[LedgerHolderType::Account] };
+        string key{ LedgerTransferRequestInternal::kHolderRows[LedgerHolderType::Account]._prefix };
         ServiceKeyUtil::appendHex64( key, accountID );
         return key;
     }
@@ -200,12 +207,12 @@ namespace sw
     {
         for ( const LedgerHolderType type : EnumRange<LedgerHolderType>{} )
         {
-            const string_view prefix = LedgerTransferRequestInternal::kHolderKeyPrefixes[type];
-            if ( StringUtil::startsWith( key, prefix ) == false )
+            const LedgerHolderRow& row = LedgerTransferRequestInternal::kHolderRows[type];
+            if ( StringUtil::startsWith( key, row._prefix ) == false )
                 continue;
             LedgerHolder holder;
             holder._type = type;
-            if ( LedgerTransferRequestInternal::tryReadHolderKeyBody( key.substr( prefix.size() ), holder ) == false || holder.isValid() == false )
+            if ( row._pTryReadKeyBody( key.substr( row._prefix.size() ), holder ) == false || holder.isValid() == false )
                 return nullopt;
             return holder;
         }
@@ -216,18 +223,8 @@ namespace sw
     {
         if ( _type != other._type )
             return false;
-        switch ( _type )
-        {
-            case LedgerHolderType::Account:
-                return _accountID == other._accountID;
-            case LedgerHolderType::Escrow:
-                return _escrowDomain == other._escrowDomain && _escrowToken == other._escrowToken;
-            case LedgerHolderType::Mint:
-            case LedgerHolderType::Sink:
-            case LedgerHolderType::Count:
-                return true;
-        }
-        return true;
+        const LedgerHolderRow* const pRow = LedgerTransferRequestInternal::findHolderRow( _type );
+        return pRow == nullptr || pRow->_pIsSame( *this, other );
     }
 
     string LedgerJournalKey::makeFromIdempotency( string_view scope, uint64 keyHigh, uint64 keyLow )
@@ -285,7 +282,7 @@ namespace sw
     {
         if ( type == LedgerAssetType::Count )
             return nullopt;
-        string text{ LedgerTransferRequestInternal::kAssetPrefixes[type] };
+        string text{ kLedgerAssetRows[type]._prefix };
         text.append( name );
         optional<LedgerAssetID> assetID = tryParse( text );
         if ( assetID.has_value() == false || assetID->getType() != type )
@@ -305,7 +302,7 @@ namespace sw
     {
         for ( const LedgerAssetType type : EnumRange<LedgerAssetType>{} )
         {
-            if ( LedgerTransferRequestInternal::hasType( _text, type ) )
+            if ( kLedgerAssetRows[type].matches( _text ) )
                 return type;
         }
         return LedgerAssetType::Custom; // Custom 이 모든 글을 받으므로 닿지 않는다
@@ -313,7 +310,7 @@ namespace sw
 
     string_view LedgerAssetID::getName() const
     {
-        return string_view( _text ).substr( LedgerTransferRequestInternal::kAssetPrefixes[getType()].size() );
+        return string_view( _text ).substr( kLedgerAssetRows[getType()]._prefix.size() );
     }
 
     LedgerAssetID LedgerAssetID::getDefinitionID() const
@@ -323,7 +320,7 @@ namespace sw
         if ( defSize.has_value() == false )
             return *this;
         LedgerAssetID definition;
-        definition._text = string( LedgerTransferRequestInternal::kAssetPrefixes[LedgerAssetType::Item] );
+        definition._text = string( kLedgerAssetRows[LedgerAssetType::Item]._prefix );
         definition._text.append( name.substr( 0, *defSize ) );
         return definition;
     }

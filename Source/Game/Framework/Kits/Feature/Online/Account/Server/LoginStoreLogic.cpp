@@ -24,6 +24,8 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <algorithm>
 
 namespace sw
@@ -75,35 +77,6 @@ namespace sw
 
         struct LoginStoreLogicInternal
         {
-            /** @brief 이의 신청의 신고 사유 코드입니다(신고 코드 규칙 `[0-9a-z_.]`). */
-            static const utf8* getAppealReason( ServiceSanctionType type )
-            {
-                switch ( type )
-                {
-                    case ServiceSanctionType::ChatMute:
-                    {
-                        return "chat_mute";
-                    }
-                    case ServiceSanctionType::Suspend:
-                    {
-                        return "suspend";
-                    }
-                    case ServiceSanctionType::Ban:
-                    {
-                        return "ban";
-                    }
-                    case ServiceSanctionType::MatchBan:
-                    {
-                        return "match_ban";
-                    }
-                    case ServiceSanctionType::Count:
-                    {
-                        break;
-                    }
-                }
-                return "";
-            }
-
             static constexpr int32 kMaxLinkCount       = 16;
             static constexpr utf8  kDigestLabel[]      = "sw-login-token-digest-v1";
             static constexpr utf8  kGuestLabel[]       = "sw-guest-v1";
@@ -1635,7 +1608,7 @@ namespace sw
 
             ServiceReport report;
             report._category   = "appeal";
-            report._reason     = LoginStoreLogicInternal::getAppealReason( type );
+            report._reason     = getEnumText( type );
             report._reporterID = accountID;
             report._targetID   = accountID;
             report._created    = now;

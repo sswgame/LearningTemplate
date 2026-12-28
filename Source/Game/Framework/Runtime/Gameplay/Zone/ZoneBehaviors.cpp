@@ -8,6 +8,7 @@
  */
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -55,7 +56,37 @@ namespace sw
         ToCenter,    ///< 당김 중심으로(수평)
         Swirl,       ///< 중심 둘레의 접선(위에서 보면 시계 반대)
         Flow,        ///< 대상 자리의 흐름 방향
+        Count,
     };
+
+    namespace
+    {
+        /** @brief 방향 종류 하나의 대상 자리 방향과, 이펙트 힘장에 싣는 방향 값입니다. */
+        struct ZoneFieldDirectionRow
+        {
+            float3 ( *_pComputeDirection )( const float3& axisDirection, const float3& inward, const float3& flowDirection );
+            uint32 _fieldDirection;
+            bool   _bForceField; ///< 힘장 하나로 실을 수 있다(흐름 선은 점마다 방향이 달라 싣지 않는다)
+            bool   _bFieldAxis;  ///< 힘장에 축을 싣는다
+        };
+
+        struct ZoneFieldDirectionOps
+        {
+            static float3 getAxisDirection( const float3& axisDirection, const float3&, const float3& ) { return axisDirection; }
+            static float3 getInward( const float3&, const float3& inward, const float3& ) { return inward; }
+            /** @brief 위 축 둘레의 접선입니다(위에서 보면 시계 반대). */
+            static float3 getSwirl( const float3&, const float3& inward, const float3& ) { return float3{ inward._z, 0.0f, -inward._x }; }
+            static float3 getFlow( const float3&, const float3&, const float3& flowDirection ) { return flowDirection; }
+        };
+
+        // shortcut: 흐름 선(강)은 힘장 하나로 못 싣는다, 강물을 타는 이펙트가 필요하면 선분마다 상자 힘장으로
+        constexpr EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow> kZoneFieldDirectionRows = EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow>::makeKeyed( {
+            { ZoneFieldDirection::Uniform, { &ZoneFieldDirectionOps::getAxisDirection, SW_VFX_FIELD_DIRECTION_UNIFORM, true, true }},
+            {ZoneFieldDirection::ToCenter,     { &ZoneFieldDirectionOps::getInward, SW_VFX_FIELD_DIRECTION_TO_CENTER, true, false }},
+            {   ZoneFieldDirection::Swirl,          { &ZoneFieldDirectionOps::getSwirl, SW_VFX_FIELD_DIRECTION_SWIRL, true, false }},
+            {    ZoneFieldDirection::Flow,        { &ZoneFieldDirectionOps::getFlow, SW_VFX_FIELD_DIRECTION_UNIFORM, false, false }},
+        } );
+    } // namespace
 
     /** @brief 지역이 정하는 중력의 위 방향입니다. */
     ENUM()
@@ -230,32 +261,13 @@ namespace sw
 
             void appendForceField( const ZoneCompiledBehavior& module, const shadermath::VFXForceField& volume, vector<shadermath::VFXForceField>& outFieldList ) const override
             {
+                const ZoneFieldDirectionRow& row = kZoneFieldDirectionRows[module.getEnum<ZoneFieldDirection>( Direction )];
+                if ( row._bForceField == false )
+                    return;
                 shadermath::VFXForceField field = volume;
-                switch ( module.getEnum<ZoneFieldDirection>( Direction ) )
-                {
-                    case ZoneFieldDirection::Uniform:
-                    {
-                        const float3  axis   = module.getVector( Axis );
-                        const float32 length = axis.getLength();
-                        field._direction     = SW_VFX_FIELD_DIRECTION_UNIFORM;
-                        field._axis          = length > 0.0f ? axis * ( 1.0f / length ) : float3{};
-                        break;
-                    }
-                    case ZoneFieldDirection::ToCenter:
-                    {
-                        field._direction = SW_VFX_FIELD_DIRECTION_TO_CENTER;
-                        break;
-                    }
-                    case ZoneFieldDirection::Swirl:
-                    {
-                        field._direction = SW_VFX_FIELD_DIRECTION_SWIRL;
-                        break;
-                    }
-                    case ZoneFieldDirection::Flow:
-                    {
-                        return; // shortcut: 흐름 선(강)은 점마다 방향이 달라 힘장 하나로 못 싣는다, 강물을 타는 이펙트가 필요하면 선분마다 상자 힘장으로
-                    }
-                }
+                field._direction                = row._fieldDirection;
+                if ( row._bFieldAxis )
+                    field._axis = computeAxisDirection( module );
 
                 // 세기 식은 깊이 0 · 0.5 · 1 에서 읽어 표본으로 싣는다. 조건이 거짓인 깊이는 0 이다.
                 float32 strengths[kFieldSampleCount]{};
@@ -314,21 +326,16 @@ namespace sw
             /** @brief 대상 자리의 방향(단위)입니다. 정할 수 없으면(중심 위 · 축 0 · 흐름 없음) 0 입니다. */
             static float3 computeDirection( const ZoneCompiledBehavior& module, const ZoneSample& sample )
             {
-                float3 toCenter        = sample._center - sample._position;
-                toCenter._y            = 0.0f;
-                const float32 distance = toCenter.getLength();
-                const float3  inward   = distance > kMinDistance ? toCenter * ( 1.0f / distance ) : float3{};
-                switch ( module.getEnum<ZoneFieldDirection>( Direction ) )
-                {
-                    case ZoneFieldDirection::ToCenter:
-                        return inward;
-                    case ZoneFieldDirection::Swirl:
-                        return float3{ inward._z, 0.0f, -inward._x }; // 위 축 둘레의 접선(위에서 보면 시계 반대)
-                    case ZoneFieldDirection::Flow:
-                        return sample._flowDirection;
-                    case ZoneFieldDirection::Uniform:
-                        break;
-                }
+                float3 toCenter                       = sample._center - sample._position;
+                toCenter._y                           = 0.0f;
+                const float32                distance = toCenter.getLength();
+                const float3                 inward   = distance > kMinDistance ? toCenter * ( 1.0f / distance ) : float3{};
+                const ZoneFieldDirectionRow& row      = kZoneFieldDirectionRows[module.getEnum<ZoneFieldDirection>( Direction )];
+                return row._pComputeDirection( computeAxisDirection( module ), inward, sample._flowDirection );
+            }
+
+            static float3 computeAxisDirection( const ZoneCompiledBehavior& module )
+            {
                 const float3  axis   = module.getVector( Axis );
                 const float32 length = axis.getLength();
                 return length > 0.0f ? axis * ( 1.0f / length ) : float3{};

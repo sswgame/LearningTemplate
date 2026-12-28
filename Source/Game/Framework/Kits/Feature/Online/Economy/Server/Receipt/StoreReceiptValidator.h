@@ -85,6 +85,7 @@ namespace sw
             Validate = 0,    ///< 영수증 확인
             ConfirmDelivery, ///< 지급을 마쳤다는 알림(`IReceiptValidator::confirmDelivery`)
             RefundPage,      ///< 환불 조회의 한 쪽
+            Count,
         };
 
         ReceiptValidationRequest _request{};
@@ -224,6 +225,7 @@ namespace sw
         void                    finishDelivery( const ReceiptCall& call, const HTTPClientResponse& response );
         void                    completeDelivery( const ReceiptCall& call, ReceiptDeliveryStatus status );
         void                    finishRefundPage( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now );
+        struct CallOps; ///< 요청 종류(`ReceiptCall::Type`)마다의 실패 · 응답 처리 줄(.cpp)
 
     private:
         ReceiptBuyerRule                       _buyerRule;

@@ -41,6 +41,7 @@ namespace sw
         Box = 0,  ///< 반 크기 `_halfExtents`(x · y · z). 깊이는 수평 두 축 중 가장자리에 가까운 쪽
         Sphere,   ///< 반지름 `_halfExtents.x`
         Cylinder, ///< 반지름 `_halfExtents.x`, 반 높이 `_halfExtents.y`. 깊이는 수평 거리
+        Count,
     };
 
     /**

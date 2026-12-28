@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -108,6 +109,44 @@ namespace sw
         _next      = UnixMilliseconds{};
         _bInFlight = SW_FALSE;
     }
+
+    /** @brief 요청 종류마다의 처리입니다. 보내지 못한 검증은 같은 영수증으로 다시 시도하게 하고, 지급 알림은 저장소의 레코드로 다시 보내고, 조회는 다음 주기에 맡깁니다. */
+    struct StoreReceiptValidator::CallOps
+    {
+        struct Row
+        {
+            void ( *_fail )( StoreReceiptValidator& self, const ReceiptCall& call, string_view reason );
+            void ( *_finish )( StoreReceiptValidator& self, const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now );
+        };
+
+        static void failValidation( StoreReceiptValidator& self, const ReceiptCall& call, string_view reason ) { self.completeRetry( call, reason ); }
+
+        static void failDelivery( StoreReceiptValidator& self, const ReceiptCall& call, string_view ) { self.completeDelivery( call, ReceiptDeliveryStatus::Retry ); }
+
+        static void failRefundPage( StoreReceiptValidator& self, const ReceiptCall&, string_view ) { self._refundPollSpan.finishFailed(); }
+
+        static void finishValidation( StoreReceiptValidator& self, const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now )
+        {
+            self.finishValidation( call, response, now );
+        }
+
+        static void finishDelivery( StoreReceiptValidator& self, const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds ) { self.finishDelivery( call, response ); }
+
+        static void finishRefundPage( StoreReceiptValidator& self, const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now )
+        {
+            self.finishRefundPage( call, response, now );
+        }
+
+        static const Row& getRow( ReceiptCall::Type type )
+        {
+            static constexpr EnumArray<ReceiptCall::Type, Row> kRows = EnumArray<ReceiptCall::Type, Row>::makeKeyed( {
+                {       ReceiptCall::Type::Validate, { &CallOps::failValidation, &CallOps::finishValidation }},
+                {ReceiptCall::Type::ConfirmDelivery,     { &CallOps::failDelivery, &CallOps::finishDelivery }},
+                {     ReceiptCall::Type::RefundPage, { &CallOps::failRefundPage, &CallOps::finishRefundPage }},
+            } );
+            return kRows[type];
+        }
+    };
 
     StoreReceiptValidator::StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollSpan refundPollSpan, HTTPClient* pHTTPClient )
         : _buyerRule{ std::move( buyerRule ) }
@@ -311,25 +350,7 @@ namespace sw
 
     void StoreReceiptValidator::failCall( const ReceiptCall& call, string_view reason )
     {
-        // 보내지 못했다. 검증은 같은 영수증으로 다시 시도하게 하고, 지급 알림은 저장소의 레코드로 다시 보내고, 조회는 다음 주기에 맡긴다.
-        switch ( call._type )
-        {
-            case ReceiptCall::Type::Validate:
-            {
-                completeRetry( call, reason );
-                break;
-            }
-            case ReceiptCall::Type::ConfirmDelivery:
-            {
-                completeDelivery( call, ReceiptDeliveryStatus::Retry );
-                break;
-            }
-            case ReceiptCall::Type::RefundPage:
-            {
-                _refundPollSpan.finishFailed();
-                break;
-            }
-        }
+        CallOps::getRow( call._type )._fail( *this, call, reason );
     }
 
     void StoreReceiptValidator::flushWaiting( bool bGranted, UnixMilliseconds now )
@@ -547,24 +568,7 @@ namespace sw
                 continue;
             const ReceiptCall call = std::move( callIt->second );
             _requestToCall.erase( callIt );
-            switch ( call._type )
-            {
-                case ReceiptCall::Type::Validate:
-                {
-                    finishValidation( call, response, now );
-                    break;
-                }
-                case ReceiptCall::Type::ConfirmDelivery:
-                {
-                    finishDelivery( call, response );
-                    break;
-                }
-                case ReceiptCall::Type::RefundPage:
-                {
-                    finishRefundPage( call, response, now );
-                    break;
-                }
-            }
+            CallOps::getRow( call._type )._finish( *this, call, response, now );
         }
     }
 

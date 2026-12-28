@@ -316,21 +316,13 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        ENUM()
-        enum class EditType : uint8
-        {
-            Place,
-            Remove,
-            Move,
-        };
-        /** @brief 이력 한 칸입니다. 놓기는 `_after`, 치우기는 `_before`, 옮기기는 둘 다를 씁니다. `_amount` 는 낸 값(놓기) · 돌려받은 값(치우기)입니다. */
+        /** @brief 이력 한 칸입니다. 놓기는 `_after`, 치우기는 `_before`, 옮기기는 둘 다를 듭니다(있는 쪽이 편집의 종류다). `_amount` 는 낸 값(놓기) · 돌려받은 값(치우기)입니다. */
         struct Edit
         {
-            EditType         _type{ EditType::Place };
-            HousingPlacement _before{};
-            HousingPlacement _after{};
-            int64            _amount{ 0 };
-            ItemStackList    _materials{}; ///< 쓴 재료(놓기) · 돌려받은 재료(치우기)
+            optional<HousingPlacement> _before{};
+            optional<HousingPlacement> _after{};
+            int64                      _amount{ 0 };
+            ItemStackList              _materials{}; ///< 쓴 재료(놓기) · 돌려받은 재료(치우기)
         };
 
         /** @brief 소켓 · 격자 스냅을 합니다(검증 없음). 자유 배치를 허락하지 않으면 그 결과입니다. @p ignoreID 의 소켓에는 붙지 않습니다(옮기는 자신). */
@@ -356,6 +348,8 @@ namespace sw
         /** @brief 받침과 새 칸을 보고 옮깁니다. */
         HousingPlaceResult tryRelocate( uint32 placementID, const HousingTransform& transform );
         void               recordEdit( const Edit& edit );
+        /** @brief 배치 @p from 을 @p to 로 바꿉니다. @p from 이 없으면 넣고, @p to 가 없으면 빼고, 둘 다 있으면 옮깁니다(되돌리기는 뒤 → 앞). */
+        HousingPlaceResult applyEdit( const optional<HousingPlacement>& from, const optional<HousingPlacement>& to, int64 amount, const ItemStackList& materials );
         void               logBrokenPlacement( const HousingPlacement& placement, HousingPlaceResult result ) const;
         /** @brief 읽은 배치로 칸을 다시 채우며 모두 검증합니다. 어기는 배치가 있으면 까닭을 남기고 false 입니다. */
         [[nodiscard]] bool rebuildOccupancy();

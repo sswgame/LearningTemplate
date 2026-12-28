@@ -33,7 +33,7 @@ namespace sw
     struct BossRaidMemberInput;
     struct BossRaidSnapshot;
 
-    /** @brief 준비 화면의 칸 종류입니다. */
+    /** @brief 준비 화면의 칸 종류입니다. 종류마다의 글 · 넘기기는 `BossRaidGameModeComponent::RowOps` 의 줄 하나입니다. */
     ENUM()
     enum class BossRaidRowType : uint8
     {
@@ -43,6 +43,7 @@ namespace sw
         Engraving,
         Gem,
         Start,
+        Count,
     };
 
     /** @brief 준비 화면의 칸 하나입니다. */
@@ -199,6 +200,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        struct RowOps; ///< 칸 종류(`BossRaidRowType`)마다의 글 · 넘기기 줄(.cpp)
+
         /** @brief 받은 표본 사이를 이은 공격대원 @p index 의 자리입니다. 표본이 없으면 규칙의 자리입니다. */
         float2 computeTrackedMemberPosition( int32 index ) const;
         /** @brief 저장한 진행을 읽고 이번 주로 넘깁니다. 진행 파일 이름이 틀렸으면 false 입니다. */

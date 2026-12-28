@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -10,62 +11,101 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 값 종류 하나의 비교 수치 · 디버거 글 · 저장 칸 · 값 있음 · 수 쓰기입니다. */
+        struct BlackboardValueRow
+        {
+            float32 ( *_pComputeNumeric )( const BlackboardValue& value );
+            void ( *_pFormat )( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText );
+            void ( *_pSerialize )( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& origin );
+            bool ( *_pIsSet )( const BlackboardValue& value );
+            /** @brief 수를 값 칸에 넣습니다. 칸 형식을 넘는 수면 값을 두고 false. 수 키가 아닌 종류는 nullptr. */
+            bool ( *_pTryAssignNumber )( BlackboardValue& inoutValue, float32 number );
+        };
+
+        struct BlackboardValueOps
+        {
+            static float32 computeNone( const BlackboardValue& ) { return 0.0f; }
+            static float32 computeFloat( const BlackboardValue& value ) { return value._float; }
+            static float32 computeInt( const BlackboardValue& value ) { return static_cast<float32>( value._int ); }
+            static float32 computeVector( const BlackboardValue& value ) { return value._vector.getLength(); }
+            static float32 computeObject( const BlackboardValue& value ) { return value._object != 0 ? 1.0f : 0.0f; }
+
+            static void formatNone( const BlackboardValue&, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "-" ); }
+            static void formatFloat( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "%#", value._float ); }
+            static void formatInt( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "%#", value._int ); }
+            static void formatBool( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "%#", value._int != 0 ? "true" : "false" ); }
+            static void formatVector( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText )
+            {
+                formatTruncated( outText, "(%#, %#, %#)", value._vector._x, value._vector._y, value._vector._z );
+            }
+            static void formatObject( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "#%#", value._object ); }
+
+            static void serializeNone( StateIO&, BlackboardValue&, const WorldOrigin& ) {}
+            static void serializeFloat( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& ) { io.value( inoutValue._float ); }
+            static void serializeInt( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& ) { io.value( inoutValue._int ); }
+            static void serializeVector( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& origin )
+            {
+                float3 position = origin.toAbsolute( inoutValue._vector );
+                io.value( position );
+                if ( io.isReading() )
+                    inoutValue._vector = origin.toLocal( position );
+            }
+            static void serializeObject( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& ) { io.objectID( inoutValue._object ); }
+
+            static bool isNeverSet( const BlackboardValue& ) { return false; }
+            static bool isAlwaysSet( const BlackboardValue& ) { return true; }
+            static bool isBoolSet( const BlackboardValue& value ) { return value._int != 0; }
+            static bool isObjectSet( const BlackboardValue& value ) { return value._object != 0; }
+
+            static bool tryAssignFloat( BlackboardValue& inoutValue, float32 number )
+            {
+                inoutValue._float = number;
+                return true;
+            }
+            static bool tryAssignInt( BlackboardValue& inoutValue, float32 number )
+            {
+                // int32 밖의 값을 정수로 바꾸는 것은 정의되지 않은 동작이다(트리의 `AddBlackboard` 가 쌓아 넘길 수 있다).
+                constexpr float32 kInt32Bound = 2147483648.0f;
+                if ( number < -kInt32Bound || number >= kInt32Bound )
+                    return false;
+                inoutValue._int = static_cast<int32>( number );
+                return true;
+            }
+            static bool tryAssignBool( BlackboardValue& inoutValue, float32 number )
+            {
+                inoutValue._int = number != 0.0f ? 1 : 0;
+                return true;
+            }
+        };
+
+        using BlackboardOps                                                               = BlackboardValueOps;
+        constexpr EnumArray<BlackboardValueType, BlackboardValueRow> kBlackboardValueRows = EnumArray<BlackboardValueType, BlackboardValueRow>::makeKeyed( {
+            {  BlackboardValueType::None,                            { &BlackboardOps::computeNone, &BlackboardOps::formatNone, &BlackboardOps::serializeNone, &BlackboardOps::isNeverSet, nullptr }},
+            { BlackboardValueType::Float, { &BlackboardOps::computeFloat, &BlackboardOps::formatFloat, &BlackboardOps::serializeFloat, &BlackboardOps::isAlwaysSet, &BlackboardOps::tryAssignFloat }},
+            {   BlackboardValueType::Int,         { &BlackboardOps::computeInt, &BlackboardOps::formatInt, &BlackboardOps::serializeInt, &BlackboardOps::isAlwaysSet, &BlackboardOps::tryAssignInt }},
+            {  BlackboardValueType::Bool,         { &BlackboardOps::computeInt, &BlackboardOps::formatBool, &BlackboardOps::serializeInt, &BlackboardOps::isBoolSet, &BlackboardOps::tryAssignBool }},
+            {BlackboardValueType::Vector,                     { &BlackboardOps::computeVector, &BlackboardOps::formatVector, &BlackboardOps::serializeVector, &BlackboardOps::isAlwaysSet, nullptr }},
+            {BlackboardValueType::Object,                     { &BlackboardOps::computeObject, &BlackboardOps::formatObject, &BlackboardOps::serializeObject, &BlackboardOps::isObjectSet, nullptr }},
+        } );
+    } // namespace
+
     float32 BlackboardValue::computeNumeric() const
     {
-        switch ( _type )
-        {
-            case BlackboardValueType::Float:
-                return _float;
-            case BlackboardValueType::Int:
-            case BlackboardValueType::Bool:
-                return static_cast<float32>( _int );
-            case BlackboardValueType::Object:
-                return _object != 0 ? 1.0f : 0.0f;
-            case BlackboardValueType::Vector:
-                return _vector.getLength();
-            case BlackboardValueType::None:
-                return 0.0f;
-        }
-        return 0.0f;
+        return kBlackboardValueRows[_type]._pComputeNumeric( *this );
     }
 
     fixed_string<constant::buffer::kMax128> BlackboardValue::formatText() const
     {
         fixed_string<constant::buffer::kMax128> text;
-        switch ( _type )
-        {
-            case BlackboardValueType::Float:
-            {
-                formatTruncated( text, "%#", _float );
-                break;
-            }
-            case BlackboardValueType::Int:
-            {
-                formatTruncated( text, "%#", _int );
-                break;
-            }
-            case BlackboardValueType::Bool:
-            {
-                formatTruncated( text, "%#", _int != 0 ? "true" : "false" );
-                break;
-            }
-            case BlackboardValueType::Vector:
-            {
-                formatTruncated( text, "(%#, %#, %#)", _vector._x, _vector._y, _vector._z );
-                break;
-            }
-            case BlackboardValueType::Object:
-            {
-                formatTruncated( text, "#%#", _object );
-                break;
-            }
-            case BlackboardValueType::None:
-            {
-                formatTruncated( text, "-" );
-                break;
-            }
-        }
+        kBlackboardValueRows[_type]._pFormat( *this, text );
         return text;
+    }
+
+    bool BlackboardValue::isNumberType( BlackboardValueType type )
+    {
+        return kBlackboardValueRows[type]._pTryAssignNumber != nullptr;
     }
 
     Blackboard::Blackboard()
@@ -146,11 +186,7 @@ namespace sw
 
     bool BlackboardValue::isSet() const
     {
-        if ( _type == BlackboardValueType::Object )
-            return _object != 0;
-        if ( _type == BlackboardValueType::Bool )
-            return _int != 0;
-        return _type != BlackboardValueType::None;
+        return kBlackboardValueRows[_type]._pIsSet( *this );
     }
 
     void Blackboard::clear()
@@ -193,37 +229,7 @@ namespace sw
             BlackboardValue& value = saved._value;
             io.value( saved._key );
             io.enumValue( value._type, BlackboardValueType::Object );
-            switch ( value._type )
-            {
-                case BlackboardValueType::None:
-                {
-                    break;
-                }
-                case BlackboardValueType::Float:
-                {
-                    io.value( value._float );
-                    break;
-                }
-                case BlackboardValueType::Int:
-                case BlackboardValueType::Bool:
-                {
-                    io.value( value._int );
-                    break;
-                }
-                case BlackboardValueType::Vector:
-                {
-                    float3 position = origin.toAbsolute( value._vector );
-                    io.value( position );
-                    if ( io.isReading() )
-                        value._vector = origin.toLocal( position );
-                    break;
-                }
-                case BlackboardValueType::Object:
-                {
-                    io.objectID( value._object );
-                    break;
-                }
-            }
+            kBlackboardValueRows[value._type]._pSerialize( io, value, origin );
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -284,21 +290,14 @@ namespace sw
             SW_LOG_ERROR_ID( "Blackboard.NotNumberKey", "blackboard key '%#' is not a declared number key", name.c_str() );
             return false;
         }
-        // NaN 은 모든 비교를 거짓으로 만들고, int32 밖의 값을 정수로 바꾸는 것은 정의되지 않은 동작이다(트리의 `AddBlackboard` 가 쌓아 넘길 수 있다).
-        constexpr float32 kInt32Bound = 2147483648.0f;
-        const bool        bOutOfRange = pEntry->_type == BlackboardValueType::Int && ( value < -kInt32Bound || value >= kInt32Bound );
-        if ( MathUtil::isFinite( value ) == false || bOutOfRange )
+        // NaN 은 모든 비교를 거짓으로 만든다. 칸 형식을 넘는 수는 줄의 수 쓰기가 거절한다.
+        const bool bAssigned = MathUtil::isFinite( value ) && kBlackboardValueRows[pEntry->_type]._pTryAssignNumber( pEntry->_value, value );
+        if ( bAssigned == false )
         {
             SW_LOG_ERROR_ID( "Blackboard.NumberOutOfRange", "blackboard key '%#' refused %# - the value must be finite and fit the key type", name.c_str(), value );
             return false;
         }
         pEntry->_value._type = pEntry->_type;
-        if ( pEntry->_type == BlackboardValueType::Float )
-            pEntry->_value._float = value;
-        else if ( pEntry->_type == BlackboardValueType::Int )
-            pEntry->_value._int = static_cast<int32>( value );
-        else
-            pEntry->_value._int = value != 0.0f ? 1 : 0;
         ++_revision;
         return true;
     }

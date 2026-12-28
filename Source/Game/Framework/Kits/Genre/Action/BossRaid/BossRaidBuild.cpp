@@ -3,7 +3,10 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
+
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
@@ -27,7 +30,18 @@ namespace sw
                 return state.restoreRankList( ranks, 0, 0 ) && state.getSpentPoints() <= skillPoints;
             }
         };
+
+        constexpr EnumArray<BossRaidGemType, BossRaidGemRow> kBossRaidGemRows = EnumArray<BossRaidGemType, BossRaidGemRow>::makeKeyed( {
+            {    BossRaidGemType::None,                                { SW_LOCKEYREF( "BossRaid", "None" ), nullptr, nullptr }},
+            {  BossRaidGemType::Damage,        { SW_LOCKEYREF( "BossRaid", "GemDamage" ), &BossRaidRules::_gemDamage, nullptr }},
+            {BossRaidGemType::Cooldown, { SW_LOCKEYREF( "BossRaid", "GemCooldown" ), nullptr, &BossRaidRules::_gemCooldownCut }},
+        } );
     } // namespace
+
+    const BossRaidGemRow& BossRaidGemRow::get( BossRaidGemType type )
+    {
+        return kBossRaidGemRows[type];
+    }
 
     void BossRaidBuild::reset( const BossRaidCatalog& catalog )
     {
@@ -139,10 +153,9 @@ namespace sw
         {
             used += type == BossRaidGemType::None ? 0 : 1;
         }
-        if ( gem == BossRaidGemType::None )
-            gem = used < catalog.getRules()._gemCount ? BossRaidGemType::Damage : BossRaidGemType::None;
-        else
-            gem = gem == BossRaidGemType::Damage ? BossRaidGemType::Cooldown : BossRaidGemType::None;
+        if ( gem == BossRaidGemType::None && used >= catalog.getRules()._gemCount )
+            return;
+        gem = static_cast<BossRaidGemType>( ( static_cast<int32>( gem ) + 1 ) % kEnumCount<BossRaidGemType> );
     }
 
     int32 BossRaidBuild::getEngravingLevel( int32 index ) const

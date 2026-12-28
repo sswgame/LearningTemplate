@@ -2,6 +2,7 @@
 
 #include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw::editor
@@ -11,24 +12,38 @@ namespace sw::editor
         return _radius * ( 1.0f - MathUtil::saturate( _falloff ) );
     }
 
+    namespace
+    {
+        /** @brief 모드가 고치는 배열과, 높이를 고치는 모드의 샘플 하나 계산입니다(높이 모드가 아니면 nullptr). */
+        struct TerrainBrushModeRow
+        {
+            TerrainBrushTarget _target;
+            float32 ( *_pStepHeight )( float32 height, float32 amount, float32 flattenHeight, float32 neighborAverage );
+        };
+
+        struct TerrainBrushModeOps
+        {
+            static float32 raise( float32 height, float32 amount, float32, float32 ) { return height + amount; }
+            static float32 lower( float32 height, float32 amount, float32, float32 ) { return height - amount; }
+            static float32 flatten( float32 height, float32 amount, float32 flattenHeight, float32 ) { return height + ( flattenHeight - height ) * MathUtil::saturate( amount ); }
+            static float32 smooth( float32 height, float32 amount, float32, float32 neighborAverage ) { return height + ( neighborAverage - height ) * MathUtil::saturate( amount ); }
+        };
+
+        constexpr EnumArray<TerrainBrushMode, TerrainBrushModeRow> kTerrainBrushModeRows = EnumArray<TerrainBrushMode, TerrainBrushModeRow>::makeKeyed( {
+            {     TerrainBrushMode::Raise,   { TerrainBrushTarget::Height, &TerrainBrushModeOps::raise }},
+            {     TerrainBrushMode::Lower,   { TerrainBrushTarget::Height, &TerrainBrushModeOps::lower }},
+            {   TerrainBrushMode::Flatten, { TerrainBrushTarget::Height, &TerrainBrushModeOps::flatten }},
+            {TerrainBrushMode::PaintLayer,                  { TerrainBrushTarget::LayerWeight, nullptr }},
+            {    TerrainBrushMode::Smooth,  { TerrainBrushTarget::Height, &TerrainBrushModeOps::smooth }},
+            {   TerrainBrushMode::CutHole,                         { TerrainBrushTarget::Hole, nullptr }},
+            {  TerrainBrushMode::FillHole,                         { TerrainBrushTarget::Hole, nullptr }},
+            {TerrainBrushMode::EraseLayer,                  { TerrainBrushTarget::LayerWeight, nullptr }},
+        } );
+    } // namespace
+
     TerrainBrushTarget TerrainBrush::getTarget( TerrainBrushMode mode )
     {
-        switch ( mode )
-        {
-            case TerrainBrushMode::PaintLayer:
-            case TerrainBrushMode::EraseLayer:
-                return TerrainBrushTarget::LayerWeight;
-            case TerrainBrushMode::CutHole:
-            case TerrainBrushMode::FillHole:
-                return TerrainBrushTarget::Hole;
-            case TerrainBrushMode::Raise:
-            case TerrainBrushMode::Lower:
-            case TerrainBrushMode::Flatten:
-            case TerrainBrushMode::Smooth:
-            case TerrainBrushMode::Count:
-                break;
-        }
-        return TerrainBrushTarget::Height;
+        return mode < TerrainBrushMode::Count ? kTerrainBrushModeRows[mode]._target : TerrainBrushTarget::Height;
     }
 
     TerrainBrushGrid TerrainBrush::makeHoleGrid( const TerrainBrushGrid& sampleGrid )
@@ -131,41 +146,12 @@ namespace sw::editor
             const TerrainBrushSample& sample = samples[sampleIndex];
             if ( sample._sampleX >= resolution || sample._sampleZ >= resolution )
                 continue;
-            float32&      height = inoutHeights[static_cast<size_t>( sample._sampleZ ) * resolution + sample._sampleX];
-            const float32 amount = params._strength * sample._weight * deltaTime;
-            const float32 before = height;
-            switch ( params._mode )
-            {
-                case TerrainBrushMode::Raise:
-                {
-                    height += amount;
-                    break;
-                }
-                case TerrainBrushMode::Lower:
-                {
-                    height -= amount;
-                    break;
-                }
-                case TerrainBrushMode::Flatten:
-                {
-                    height += ( flattenHeight - height ) * MathUtil::saturate( amount );
-                    break;
-                }
-                case TerrainBrushMode::Smooth:
-                {
-                    height += ( smoothTargets[sampleIndex] - height ) * MathUtil::saturate( amount );
-                    break;
-                }
-                case TerrainBrushMode::PaintLayer:
-                case TerrainBrushMode::EraseLayer:
-                case TerrainBrushMode::CutHole:
-                case TerrainBrushMode::FillHole:
-                case TerrainBrushMode::Count:
-                {
-                    break;
-                }
-            }
-            bChanged = bChanged || height != before;
+            float32&      height          = inoutHeights[static_cast<size_t>( sample._sampleZ ) * resolution + sample._sampleX];
+            const float32 amount          = params._strength * sample._weight * deltaTime;
+            const float32 before          = height;
+            const float32 neighborAverage = smoothTargets.empty() ? 0.0f : smoothTargets[sampleIndex];
+            height                        = kTerrainBrushModeRows[params._mode]._pStepHeight( height, amount, flattenHeight, neighborAverage );
+            bChanged                      = bChanged || height != before;
         }
         return bChanged;
     }
@@ -174,7 +160,7 @@ namespace sw::editor
                                          const TerrainBrushParams& params, float32 deltaTime )
     {
         const bool bErase            = params._mode == TerrainBrushMode::EraseLayer;
-        const bool bCannotPaintLayer = ( params._mode != TerrainBrushMode::PaintLayer && bErase == false ) || params._layerIndex >= SurfaceLayerWeights::kLayerCount ||
+        const bool bCannotPaintLayer = getTarget( params._mode ) != TerrainBrushTarget::LayerWeight || params._layerIndex >= SurfaceLayerWeights::kLayerCount ||
                                        inoutWeights.size() != static_cast<size_t>( resolution ) * resolution;
         if ( bCannotPaintLayer )
             return false;

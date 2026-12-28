@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -17,6 +18,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
+#include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
@@ -44,6 +46,117 @@ namespace sw
             }
         };
     } // namespace
+
+    /** @brief 준비 화면 칸 종류마다의 글 · 넘기기입니다. 글은 현지화 키 · 메시지로 돌려주고 글 위젯이 그릴 때 풉니다. */
+    struct BossRaidGameModeComponent::RowOps
+    {
+        using Component = BossRaidGameModeComponent;
+
+        struct Row
+        {
+            string ( *_findLabel )( const Component& self, const BossRaidRow& entry, const BossRaidClassDef& classDef );
+            /** @brief 칸의 값을 @p step 방향으로 넘깁니다. 바뀐 것이 있어 고르기 소리를 낼 때 true 입니다. */
+            bool ( *_change )( Component& self, const BossRaidRow& entry, int32 step );
+        };
+
+        static string findGateLabel( const Component& self, const BossRaidRow&, const BossRaidClassDef& )
+        {
+            const BossRaidGateDef& gate = self._pCatalog->getGates()[static_cast<size_t>( self._gateIndex )];
+            switch ( self._progress.getEntry( *self._pCatalog, self._gateIndex ) )
+            {
+                case BossRaidEntryResult::Open:
+                {
+                    LocalizedMessage label = self._progress.isCleared( self._gateIndex ) ? SW_LOCALIZED_MESSAGE( "BossRaid", "RowGateCleared" ) : SW_LOCALIZED_MESSAGE( "BossRaid", "RowGate" );
+                    return label.addKey( "name", gate._name.c_str() ).str();
+                }
+                case BossRaidEntryResult::ItemLevelTooLow:
+                {
+                    return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGateItemLevel" ).addKey( "name", gate._name.c_str() ).addInteger( "level", gate._requiredItemLevel ).str();
+                }
+                case BossRaidEntryResult::PreviousGateNotCleared:
+                {
+                    return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGatePrevious" ).addKey( "name", gate._name.c_str() ).str();
+                }
+            }
+            return string{};
+        }
+
+        static string findClassLabel( const Component&, const BossRaidRow&, const BossRaidClassDef& classDef )
+        {
+            return SW_LOCALIZED_MESSAGE( "BossRaid", "RowClass" ).addKey( "name", classDef._name.c_str() ).str();
+        }
+
+        static string findTripodLabel( const Component& self, const BossRaidRow& entry, const BossRaidClassDef& classDef )
+        {
+            const BossRaidSkillDef&   skill  = classDef._skillList[static_cast<size_t>( entry._index )];
+            const SkillTreeDef* const pTree  = self._pTrees->find( classDef._tripodTree );
+            const hashed_string       picked = self._build.findSelectedSkillModifier( skill, *pTree, entry._group );
+            const SkillDef* const     pNode  = picked.empty() ? nullptr : pTree->findSkill( picked );
+            const utf8*               pPick  = SW_LOCKEYREF( "BossRaid", "None" );
+            if ( pNode != nullptr )
+                pPick = pNode->_name.empty() ? pNode->_id.c_str() : pNode->_name.c_str();
+            return SW_LOCALIZED_MESSAGE( "BossRaid", "RowTripod" ).addKey( "skill", skill._name.c_str() ).addText( "group", entry._group.c_str() ).addKey( "choice", pPick ).str();
+        }
+
+        static string findEngravingLabel( const Component& self, const BossRaidRow& entry, const BossRaidClassDef& )
+        {
+            const BossRaidEngravingDef& engraving = self._pCatalog->getEngravings()[static_cast<size_t>( entry._index )];
+            return SW_LOCALIZED_MESSAGE( "BossRaid", "RowEngraving" ).addKey( "name", engraving._name.c_str() ).addInteger( "level", self._build.getEngravingLevel( entry._index ) ).str();
+        }
+
+        static string findGemLabel( const Component& self, const BossRaidRow& entry, const BossRaidClassDef& classDef )
+        {
+            const utf8* const pGem = BossRaidGemRow::get( self._build.getGem( entry._index ) )._pLabelKey;
+            return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGem" ).addKey( "skill", classDef._skillList[static_cast<size_t>( entry._index )]._name.c_str() ).addKey( "gem", pGem ).str();
+        }
+
+        static string findStartLabel( const Component&, const BossRaidRow&, const BossRaidClassDef& ) { return string{ SW_LOCKEYREF( "BossRaid", "RowStart" ) }; }
+
+        static bool changeGate( Component& self, const BossRaidRow&, int32 step )
+        {
+            self._gateIndex = BossRaidGameModeComponentInternal::wrap( self._gateIndex + step, static_cast<int32>( self._pCatalog->getGates().size() ) );
+            return true;
+        }
+
+        static bool changeClass( Component& self, const BossRaidRow&, int32 step )
+        {
+            self._build.cycleClass( *self._pCatalog, step );
+            return true;
+        }
+
+        static bool changeTripod( Component& self, const BossRaidRow& entry, int32 )
+        {
+            const BossRaidClassDef& classDef = self._pCatalog->getClasses()[static_cast<size_t>( self._build.getClassIndex() )];
+            return self._build.cycleSkillModifier( *self._pCatalog, *self._pTrees->find( classDef._tripodTree ), entry._index, entry._group );
+        }
+
+        static bool changeEngraving( Component& self, const BossRaidRow& entry, int32 )
+        {
+            self._build.cycleEngraving( *self._pCatalog, entry._index );
+            return true;
+        }
+
+        static bool changeGem( Component& self, const BossRaidRow& entry, int32 )
+        {
+            self._build.cycleGem( *self._pCatalog, entry._index );
+            return true;
+        }
+
+        static bool changeStart( Component&, const BossRaidRow&, int32 ) { return false; }
+
+        static const Row& getRow( BossRaidRowType type )
+        {
+            static constexpr EnumArray<BossRaidRowType, Row> kRows = EnumArray<BossRaidRowType, Row>::makeKeyed( {
+                {     BossRaidRowType::Gate,           { &RowOps::findGateLabel, &RowOps::changeGate }},
+                {    BossRaidRowType::Class,         { &RowOps::findClassLabel, &RowOps::changeClass }},
+                {   BossRaidRowType::Tripod,       { &RowOps::findTripodLabel, &RowOps::changeTripod }},
+                {BossRaidRowType::Engraving, { &RowOps::findEngravingLabel, &RowOps::changeEngraving }},
+                {      BossRaidRowType::Gem,             { &RowOps::findGemLabel, &RowOps::changeGem }},
+                {    BossRaidRowType::Start,         { &RowOps::findStartLabel, &RowOps::changeStart }},
+            } );
+            return kRows[type];
+        }
+    };
 
     BossRaidGameModeComponent::BossRaidGameModeComponent( GameObject& owner )
         : MatchGameModeComponent{ owner }
@@ -143,64 +256,7 @@ namespace sw
             return string{};
         const BossRaidRow&      entry    = rows[static_cast<size_t>( row )];
         const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
-        // 글은 현지화 키 · 메시지로 돌려주고 글 위젯이 그릴 때 푼다.
-        switch ( entry._type )
-        {
-            case BossRaidRowType::Gate:
-            {
-                const BossRaidGateDef& gate = _pCatalog->getGates()[static_cast<size_t>( _gateIndex )];
-                switch ( _progress.getEntry( *_pCatalog, _gateIndex ) )
-                {
-                    case BossRaidEntryResult::Open:
-                    {
-                        LocalizedMessage label = _progress.isCleared( _gateIndex ) ? SW_LOCALIZED_MESSAGE( "BossRaid", "RowGateCleared" ) : SW_LOCALIZED_MESSAGE( "BossRaid", "RowGate" );
-                        return label.addKey( "name", gate._name.c_str() ).str();
-                    }
-                    case BossRaidEntryResult::ItemLevelTooLow:
-                    {
-                        return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGateItemLevel" ).addKey( "name", gate._name.c_str() ).addInteger( "level", gate._requiredItemLevel ).str();
-                    }
-                    case BossRaidEntryResult::PreviousGateNotCleared:
-                    {
-                        return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGatePrevious" ).addKey( "name", gate._name.c_str() ).str();
-                    }
-                }
-                break;
-            }
-            case BossRaidRowType::Class:
-            {
-                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowClass" ).addKey( "name", classDef._name.c_str() ).str();
-            }
-            case BossRaidRowType::Tripod:
-            {
-                const BossRaidSkillDef&   skill  = classDef._skillList[static_cast<size_t>( entry._index )];
-                const SkillTreeDef* const pTree  = _pTrees->find( classDef._tripodTree );
-                const hashed_string       picked = _build.findSelectedSkillModifier( skill, *pTree, entry._group );
-                const SkillDef* const     pNode  = picked.empty() ? nullptr : pTree->findSkill( picked );
-                const utf8*               pPick  = SW_LOCKEYREF( "BossRaid", "None" );
-                if ( pNode != nullptr )
-                    pPick = pNode->_name.empty() ? pNode->_id.c_str() : pNode->_name.c_str();
-                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowTripod" ).addKey( "skill", skill._name.c_str() ).addText( "group", entry._group.c_str() ).addKey( "choice", pPick ).str();
-            }
-            case BossRaidRowType::Engraving:
-            {
-                const BossRaidEngravingDef& engraving = _pCatalog->getEngravings()[static_cast<size_t>( entry._index )];
-                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowEngraving" ).addKey( "name", engraving._name.c_str() ).addInteger( "level", _build.getEngravingLevel( entry._index ) ).str();
-            }
-            case BossRaidRowType::Gem:
-            {
-                const BossRaidGemType gem  = _build.getGem( entry._index );
-                const utf8*           pGem = SW_LOCKEYREF( "BossRaid", "None" );
-                if ( gem != BossRaidGemType::None )
-                    pGem = gem == BossRaidGemType::Damage ? SW_LOCKEYREF( "BossRaid", "GemDamage" ) : SW_LOCKEYREF( "BossRaid", "GemCooldown" );
-                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGem" ).addKey( "skill", classDef._skillList[static_cast<size_t>( entry._index )]._name.c_str() ).addKey( "gem", pGem ).str();
-            }
-            case BossRaidRowType::Start:
-            {
-                return string{ SW_LOCKEYREF( "BossRaid", "RowStart" ) };
-            }
-        }
-        return string{};
+        return RowOps::getRow( entry._type )._findLabel( *this, entry, classDef );
     }
 
     void BossRaidGameModeComponent::moveRow( int32 step )
@@ -221,41 +277,8 @@ namespace sw
         if ( bEditable == false || bRowValid == false )
             return;
         const BossRaidRow& entry = rows[static_cast<size_t>( _row )];
-        switch ( entry._type )
-        {
-            case BossRaidRowType::Gate:
-            {
-                _gateIndex = BossRaidGameModeComponentInternal::wrap( _gateIndex + step, static_cast<int32>( _pCatalog->getGates().size() ) );
-                break;
-            }
-            case BossRaidRowType::Class:
-            {
-                _build.cycleClass( *_pCatalog, step );
-                break;
-            }
-            case BossRaidRowType::Tripod:
-            {
-                const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
-                if ( _build.cycleSkillModifier( *_pCatalog, *_pTrees->find( classDef._tripodTree ), entry._index, entry._group ) == false )
-                    return;
-                break;
-            }
-            case BossRaidRowType::Engraving:
-            {
-                _build.cycleEngraving( *_pCatalog, entry._index );
-                break;
-            }
-            case BossRaidRowType::Gem:
-            {
-                _build.cycleGem( *_pCatalog, entry._index );
-                break;
-            }
-            case BossRaidRowType::Start:
-            {
-                return;
-            }
-        }
-        getSoundQueue().queueEvent( _chooseSound );
+        if ( RowOps::getRow( entry._type )._change( *this, entry, step ) )
+            getSoundQueue().queueEvent( _chooseSound );
     }
 
     void BossRaidGameModeComponent::confirm()
