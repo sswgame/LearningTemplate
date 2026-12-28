@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/FixedStepTickListTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 namespace sw
 {
@@ -284,7 +285,7 @@ SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInHookIsDeferred )
     SW_EXPECT_EQUAL( 1u, fixture.count( FixedStepGroup::PreStep, fixture._pLate ) ); // 지운 그룹의 이번 구간은 끝까지 돌았다
     SW_EXPECT_EQUAL( 2u, FixedStepTickListTestAccess::getMemberCount( list ) );
 
-    fixture._manager.processDeferredDestruction();
+    fixture._manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( 0u, FixedStepTickListTestAccess::getMemberCount( list ) );
 }
 

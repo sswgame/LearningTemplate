@@ -642,7 +642,7 @@ namespace sw
         const hashed_string&   nodeID  = _circuit.getNodeID( node );
         int32                  count   = 0;
         // 표지의 칸과 등록 목록의 구조는 틱 중에 바뀌지 않는다(`GimmickSpawnedComponent::kTickReadSafe`, 구조 변경은 틱 뒤로 미뤄진다).
-        // 삭제 표시도 병렬 틱 동안에는 서지 않아(`StructuralChangeBuffer::assertDestroyOutsideParallelTick`) 같은 틱에 지워지는 것은 실행 순서와 무관하게 이 틱에는 살아 있는 것으로 센다.
+        // 삭제 표시도 병렬 틱 동안에는 서지 않아(`StructuralChangeBuffer::isInParallelTick`) 같은 틱에 지워지는 것은 실행 순서와 무관하게 이 틱에는 살아 있는 것으로 센다.
         for ( const GimmickSpawnedComponent* pSpawned : manager.getComponentRegistry().getAll<GimmickSpawnedComponent>() )
         {
             if ( pSpawned->isPendingDestroy() == false && pSpawned->isSpawnedBy( spawner, nodeID ) )

@@ -25,6 +25,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Renderer/Lighting/SceneVoxelReference.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRealtimeProbe )
 
@@ -321,7 +322,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
 
     // 벽을 지운다 — 벽이 덮던 칸이 꺼지고 남은 큐브는 그대로다.
     pObjects->destroyGameObject( &pWall->getOwner() );
-    pObjects->processDeferredDestruction();
+    pObjects->processDeferredDestruction( sw::ObjectDestructionTestAccess::getKey() );
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, changedList ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), changedList ) );
     SceneVoxelReference::executePlan( planOnce( {

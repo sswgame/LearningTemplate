@@ -16,6 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSurfaceDeform )
@@ -515,7 +516,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, VanishedObjectRecordsAreRemoved )
     footprints.addFootstep( stoneStep, *pTable, 0.0f, goneID );
     manager.destroyGameObject( pGone );
     SW_REQUIRE_NOT_NULL( footprints.findObjectRecord( goneID ) ); // 소멸 대기 중에는 아직 찾을 수 있는 오브젝트다
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_TRUE( footprints.findObjectRecord( goneID ) == nullptr );
     SW_EXPECT_NOT_NULL( footprints.findObjectRecord( pAlive->getObjectID() ) );
 }

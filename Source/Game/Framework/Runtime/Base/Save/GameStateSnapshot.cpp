@@ -87,6 +87,12 @@ namespace sw
             SW_DECLARE_STATE_IO();
         };
 
+        /** @brief 검증을 지난 스냅샷을 채우기 전에 씬을 비웁니다(프레임 밖). */
+        struct SnapshotSceneDestruction : private PassKeyAccess<ObjectDestructionKey>
+        {
+            static void run( GameObjectManager& manager ) { manager.clear( makeKey() ); }
+        };
+
         struct GameStateSnapshotInternal
         {
             /**
@@ -681,7 +687,7 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "GT.Game.restore.objects" );
             // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `restoreHeldContent` 가 세이브의 상태로 짓는다.
-            pLiveManager->clear();
+            SnapshotSceneDestruction::run( *pLiveManager );
             Scene* const pActiveScene = game::ActiveSceneUtil::findActiveScene();
             const bool   bActiveScene = pActiveScene != nullptr && pActiveScene->getObjectManager() == pLiveManager;
             // 씬이 활성이 된 자리(`SceneSubsystem::onSceneActivated`)에서 부른 복원은 그 씬이 시작하기 앞이다 — 비운 매니저를 여기서 시작시켜 되살린 컴포넌트가 아래 시작 줄에 서게 한다.

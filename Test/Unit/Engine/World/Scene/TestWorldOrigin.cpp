@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
@@ -55,7 +56,7 @@ namespace
 
         static const SceneComponent* findScene( GameObjectManager& objects, const utf8* pName )
         {
-            objects.processDeferredDestruction();
+            objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
             const GameObject* pObject = objects.findGameObjectByName( hashed_string( pName ) );
             return pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         }

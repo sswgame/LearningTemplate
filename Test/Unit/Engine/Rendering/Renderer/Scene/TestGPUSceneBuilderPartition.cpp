@@ -28,6 +28,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -497,7 +498,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticS
     GPUSceneBuilder builder;
     const uint64    first = GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry );
     manager.destroyGameObject( pMovingObject );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( first, GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry ) );
 
     pStatic->setStatic( false );
@@ -505,7 +506,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticS
     pStatic->setStatic( true );
     SW_EXPECT_EQUAL( first + 2, GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry ) );
     manager.destroyGameObject( pStaticObject );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( first + 3, GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry ) );
 }
 

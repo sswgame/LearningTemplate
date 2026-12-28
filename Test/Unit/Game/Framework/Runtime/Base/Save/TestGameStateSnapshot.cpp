@@ -25,6 +25,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/World/Object/Component/ScopedSceneStateRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
 #include <algorithm>
@@ -288,7 +289,7 @@ SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
     // 맨 앞의 Marker 를 지우면 저장소가 끝의 D 를 그 칸으로 옮긴다(`GameObjectRegistry::processDeferredDestruction`). 순회 차례(D · A · B · C)가 id 차례와 달라야
     // 자리 표의 정렬이 빠졌을 때 이 케이스가 진다.
     pManager->destroyGameObject( pManager->findGameObjectByName( hashed_string( "Marker" ) ) );
-    pManager->processDeferredDestruction();
+    pManager->processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     vector<uint8> visitBytes;
     pManager->forEachGameObject( SceneIterationTestAccess::getKey(), [&visitBytes]( const GameObject* pObject )
     { visitBytes.push_back( static_cast<uint8>( pObject->getName().c_str()[0] ) ); } );

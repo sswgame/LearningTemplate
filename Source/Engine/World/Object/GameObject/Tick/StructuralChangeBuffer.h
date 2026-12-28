@@ -178,8 +178,10 @@ namespace sw
         uint32 _parallelBlockStart{ kNoParallelBlock };
         /** @brief `_parallelTickGroup` 의 "병렬 틱 밖" 값입니다. */
         static constexpr uint8 kNoParallelTick = 0xFFu;
+        /** @brief `_parallelTickGroup` 의 "병렬 프레임 시스템" 값입니다. 틱 그룹은 없지만 파괴는 틱처럼 기록만 한다(`StructuralChangeBuffer::isInParallelTick`). */
+        static constexpr uint8 kParallelFrameSystem = 0xFEu;
         /**
-         * @brief 지금 도는 병렬 디스패치(Task · Batch 파도 · 스테이지)의 틱 그룹(`TickGroup`)입니다. Main 모드(게임 스레드에서 차례로) · 틱 밖이면 `kNoParallelTick` 입니다.
+         * @brief 지금 도는 병렬 디스패치(Task · Batch 파도 · 스테이지)의 틱 그룹(`TickGroup`)입니다. 병렬 프레임 시스템이면 `kParallelFrameSystem`, Main 모드(게임 스레드에서 차례로) · 틱 밖이면 `kNoParallelTick` 입니다.
          * @details 남의 오브젝트 컴포넌트 찾기 검사(`GameObject::assertParallelTickRead`)가 본다 — 그 오브젝트가 이 그룹에서 틱하면 같은 순간 쓰는 워커가 있을 수 있다.
          *          그룹 사이는 장벽이라(언리얼 틱 그룹과 같다) 다른 그룹에서만 틱하는 오브젝트는 읽어도 된다. Main 모드는 같은 순간 쓰는 워커가 없다.
          */
@@ -286,18 +288,17 @@ namespace sw
         static const GameObject* getTickingObject();
         /**
          * @brief 이 스레드가 부른 병렬 for 의 본문에 틱 상태와 순서 키의 블록 칸을 물려줍니다(`ScopedParallelForHook` 에 거는 훅).
-         * @details 씬 갱신(`GameObjectManager::update`)과 틱 청크가 건다. 걸지 않으면 도우미 스레드가 미룬 일의 키가 비어 순서가 도착 순이 되고, 병렬 틱의 단언(남 읽기 · 파괴)도
+         * @details 씬 갱신(`GameObjectManager::update`)과 틱 청크가 건다. 걸지 않으면 도우미 스레드가 미룬 일의 키가 비어 순서가 도착 순이 되고, 병렬 틱의 남 읽기 단언과 파괴의 미룸도
          *          도우미가 돈 블록에서는 꺼진다. 블록이 제 오브젝트의 트랜스폼을 쓰면 틱 본문과 같이 대기 칸으로 간다 — 컴포넌트 하나는 블록 하나만 쓴다(병렬 본문의 공유 쓰기 금지).
          */
         static void runParallelWithTickState( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const Delegate<void( uint32, uint32 )>& body );
         /**
-         * @brief 이 스레드가 병렬 틱(파도 · 태스크 · 스테이지) 안에서 @p targetName 의 것을 파괴하면 검사 구성에서 멈춥니다. 파괴 표시를 세우는 자리가 부릅니다.
+         * @brief 이 스레드가 병렬 틱(파도 · 태스크 · 스테이지)이나 병렬 프레임 시스템 안이면 true 입니다. 매니저의 파괴 함수가 보고, 참이면 표시를 세우지 않고 큐에 기록합니다.
          * @details 삭제 표시는 서는 즉시 조회(`resolveGameObject` · `findGameObjectBy…` · 순회 · `isDestroyed`)에서 빠진다. 병렬 틱이 세우면 같은 디스패치의 다른 틱이
-         *          받는 답이 스레드 순서에 달려 리플레이가 갈린다. 그래서 병렬 틱 동안에는 아무도 표시를 세우지 않고, 파괴는 순서가 정해진 자리
-         *          (틱 뒤 작업 · 게임 스레드 서브틱 `SubTickThread::GameThread` · Main 모드 틱 · 틱 밖)에서만 한다 — 거기서는 처음 지운 쪽이 실행마다 같다.
-         *          언리얼은 게임 스레드 틱이라 표시가 순서대로 서고, 유니티 DOTS 는 잡의 파괴를 `EntityCommandBuffer` 로 미룬다. 여기는 표시는 언리얼처럼 즉시, 병렬 틱의 파괴는 DOTS 처럼 미룬다.
+         *          받는 답이 스레드 순서에 달려 리플레이가 갈린다. 그래서 요청만 `TickOrderKey` 순으로 모았다가 게임 스레드가 틱 뒤에 표시한다. 모든 구성이 같다.
+         *          언리얼은 게임 스레드 틱이라 표시가 순서대로 서고, 유니티 DOTS 는 잡의 파괴를 `EntityCommandBuffer` 로 미룬다. 여기는 게임 스레드의 표시는 언리얼처럼 즉시, 병렬 틱의 파괴는 DOTS 처럼 미룬다.
          */
-        static void assertDestroyOutsideParallelTick( const utf8* pTargetName );
+        static bool isInParallelTick();
 
     private:
         friend class ScopedStructuralFreeze;
@@ -313,7 +314,7 @@ namespace sw
         atomic<bool>          _bFrozen;                  ///< 컴포넌트 틱 중(`isFrozen`)
         atomic<uint32>        _freezeDepth;              ///< 열린 동결 구간 수(`isComponentDestroyDeferred`)
         atomic<uint8>         _bDeferredHierarchyChange; ///< 이번 단계에 계층 변경이 미뤄졌는지 — 그 뒤로는 스테이지 경계 적용을 하지 않는다
-        DeferredDelegateQueue _structuralQueue;          ///< 틱이 미룬 구조 변경(컴포넌트 추가 · attach · detach · 태그 · 활성), 같은 오브젝트는 부른 순서
-        DeferredDelegateQueue _postTickQueue;            ///< 틱이 미룬 스폰 · 데미지 · 태그(`deferPostTick`)
+        DeferredDelegateQueue _structuralQueue;          ///< 틱이 미룬 구조 변경(컴포넌트 추가 · 떼기 · attach · detach · 태그 · 활성), 같은 오브젝트는 부른 순서
+        DeferredDelegateQueue _postTickQueue;            ///< 틱이 미룬 스폰 · 오브젝트 파괴 · 데미지 · 태그(`deferPostTick`)
     };
 } // namespace sw

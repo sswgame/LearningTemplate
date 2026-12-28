@@ -208,7 +208,7 @@ namespace sw::editor
 
                 // 지연 파괴를 먼저 끝낸다 — 마지막 프레임 · onEndPlay · 일시정지 중 삭제로 파괴가 예약된 오브젝트는 아직 원래 id 로 등록돼 있어, 그대로 다시 만들면
                 // 스토어가 새 id 를 주고 되돌리기 기록 · 선택의 핸들이 끊긴다(되돌리기의 `ObjectSnapshot` 재생성과 같은 규칙).
-                pObjects->processDeferredDestruction();
+                editor::EditorObjectDestruction::finishPendingDestruction( *pObjects );
 
                 // 1. 플레이 도중 생성된 오브젝트를 파괴한다
                 destroySpawnedDuringPlay( data, *pObjects );

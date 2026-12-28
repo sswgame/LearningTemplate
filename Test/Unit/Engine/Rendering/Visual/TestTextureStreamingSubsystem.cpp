@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/View/LODTestView.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTextureStreamingSubsystem )
 
@@ -57,7 +58,7 @@ SW_TEST_CASE( TextureStreamingSystemTest, ApplyAndSceneClearJoinTheLaunchedMeasu
     SW_EXPECT_TRUE( pJob->isPending() );
     manager.update( GameSeconds{ 0.0f } );
     SW_EXPECT_TRUE( pJob->isPending() );
-    manager.clear();
+    manager.clear( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_FALSE( pJob->isPending() );
 
     pService->update( GameSeconds{ 0.0f } );

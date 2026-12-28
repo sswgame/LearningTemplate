@@ -15,4 +15,13 @@ namespace sw::editor
     {
         static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, makeKey() ); }
     };
+
+    /**
+     * @struct EditorObjectDestruction
+     * @brief 지연 파괴를 그 자리에서 끝냅니다(프레임 밖). 지운 오브젝트를 같은 id 로 다시 만들기 전에 그 id 를 비웁니다.
+     */
+    struct EditorObjectDestruction : private PassKeyAccess<ObjectDestructionKey>
+    {
+        static void finishPendingDestruction( GameObjectManager& manager ) { manager.processDeferredDestruction( makeKey() ); }
+    };
 } // namespace sw::editor

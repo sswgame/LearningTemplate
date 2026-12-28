@@ -456,7 +456,7 @@ namespace sw
 
         // 표시를 먼저, 원자적으로 선점한다. 같은 오브젝트를 두 번 지우면(틱 뒤 작업 둘이 같은 적을 지우거나, 로드 워커가 겹치는 경우) 선점한 쪽만 진행해
         // 파괴 목록에 같은 포인터가 두 번 들어가지 않는다(`_poolGameObject.destroy` 가 같은 블록을 두 번 반납하지 않는다).
-        // 병렬 틱은 여기로 오지 않는다(매니저의 `StructuralChangeBuffer::assertDestroyOutsideParallelTick`) — 표시가 서는 순서는 늘 정해져 있다.
+        // 병렬 틱은 여기로 오지 않는다(매니저가 `StructuralChangeBuffer::isInParallelTick` 이면 틱 뒤로 미룬다) — 표시가 서는 순서는 늘 정해져 있다.
         // 컴포넌트 표시는 선점 안에서 오브젝트 표시보다 먼저 한다(`GameObject::tryMarkPendingDestroy`) — 순회(`visitComponentsOfType`)가 컴포넌트 표시만 읽는다(헤더 설명).
         // 계층 활성은 다시 맞추지 않는다. 삭제 대기는 그 값의 입력이 아니다.
         // 자손은 명시적 스택으로 걷는다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다.
@@ -502,8 +502,6 @@ namespace sw
         SW_ASSERT( ScopedIteration::isIterating() == false );
         if ( pComp == nullptr )
             return;
-        // 컴포넌트 표시도 남이 읽는다(`getTickSafeComponent` · 순회) — 병렬 틱은 자기 컴포넌트도 틱 뒤에 뗀다.
-        StructuralChangeBuffer::assertDestroyOutsideParallelTick( pComp->getOwner().getName().c_str() );
         // destroyGameObject 와 같은 이유로 먼저 선점한다. 여기 목록에 두 번 들어가면
         // `removeComponent` 가 두 번 불리고 컴포넌트 풀이 같은 블록을 두 번 받는다.
         if ( pComp->tryMarkPendingDestroy() == false )

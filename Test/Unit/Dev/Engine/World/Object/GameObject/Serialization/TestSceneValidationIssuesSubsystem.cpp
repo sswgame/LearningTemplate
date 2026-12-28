@@ -8,6 +8,7 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSceneValidationIssues )
 
@@ -67,13 +68,13 @@ SW_TEST_CASE( SceneValidationIssuesTest, DestroyedObjectLeavesTheIssueLog )
 
     const uint64 keptID = pKept->getObjectID();
     manager.destroyGameObject( pDestroyed );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( sw::ObjectDestructionTestAccess::getKey() );
     issueLog.collectIssues( issues );
     SW_REQUIRE_TRUE_MSG( issues.size() == 1, "The result of the destroyed object remains in the table" );
     SW_EXPECT_EQUAL( keptID, issues[0]._sourceID );
     SW_EXPECT_TRUE_MSG( otherWorld.getSubsystem<sw::SceneValidationIssuesSubsystem>().getIssueCount() == 0, "Another world's results leaked into this world's table" );
 
-    manager.clear();
+    manager.clear( sw::ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_TRUE_MSG( issueLog.getIssueCount() == 0, "Object results remain in the table after the scene was cleared" );
 }
 

@@ -11,6 +11,7 @@
 #include "Engine/World/Physics/Field/WindComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
 
 SW_TEST_FILE_BEGIN( TestSceneEnvironmentSubsystem )
@@ -67,7 +68,7 @@ SW_TEST_CASE( SceneEnvironmentTest, EnvironmentTimeFlowsWithTheScene )
     environment.update( GameSeconds{ 0.25f } );
     environment.update( GameSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 0.75f, environment.collectMaterialGlobals()._values[MaterialGlobal::Environment]._w, 1.0e-6f );
-    manager.clear();
+    manager.clear( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._values[MaterialGlobal::Environment]._w, 1.0e-6f );
 }
 
@@ -139,7 +140,7 @@ SW_TEST_CASE( SceneEnvironmentTest, SurfaceDeformValueIsClearedWithTheScene )
     SW_EXPECT_TRUE( environment.findSurfaceDeform( binding ) );
     SW_EXPECT_NEAR( 3.0f, binding._params._w, 1.0e-6f );
 
-    manager.clear();
+    manager.clear( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_FALSE( environment.findSurfaceDeform( binding ) );
     SW_EXPECT_NEAR( 0.0f, binding._params._w, 1.0e-6f );
 }

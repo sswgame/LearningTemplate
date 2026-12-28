@@ -23,6 +23,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorPlaySessionRestore )
@@ -170,7 +171,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopDestroysOnlyObjectsSpawnedDuring
     SW_REQUIRE_NOT_NULL( pSpawned );
     const uint64 spawnedID = pSpawned->getObjectID();
     EditorPlaySessionSubsystem::restoreSnapshot( data );
-    pObjects->processDeferredDestruction();
+    pObjects->processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
 
     SW_EXPECT_NOT_NULL( pObjects->findGameObjectByID( crateID ) );
     SW_EXPECT_NULL( pObjects->findGameObjectByID( spawnedID ) );
@@ -317,7 +318,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, LiveSelectionIgnoresDestroyedObjects
     SW_EXPECT_TRUE( selection.hasLiveSelectedObject() );
 
     pObjects->destroyGameObject( pCrate );
-    pObjects->processDeferredDestruction();
+    pObjects->processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     vector<GameObject*> selectedList;
     selection.getSelectedObjects( selectedList );
     SW_EXPECT_TRUE( selectedList.empty() );

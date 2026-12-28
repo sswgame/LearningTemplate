@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSelectionBoundsVisualizer )
 
@@ -155,7 +156,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ResolvesHandlesInTheSelectionScene )
         SW_EXPECT_TRUE( selection.findObjectManager() == &manager );
 
         manager.destroyGameObject( pGone );
-        manager.processDeferredDestruction();
+        manager.processDeferredDestruction( sw::ObjectDestructionTestAccess::getKey() );
         sw::vector<sw::GameObject*> liveList;
         selection.getSelectedObjects( liveList );
         SW_REQUIRE_EQUAL( size_t{ 1 }, liveList.size() );
