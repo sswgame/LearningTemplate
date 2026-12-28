@@ -30,11 +30,10 @@ namespace sw
 {
     class Duration;
     class ExtractionRaidCatalog;
-    struct ExtractionRaidAmmoDef;
-    struct ExtractionRaidHealDef;
     struct ExtractionRaidHit;
     struct ExtractionRaidRules;
-    struct ExtractionRaidWeaponDef;
+    struct ExtractionRaidWeaponFragment;
+    struct ItemDef;
     struct Radians;
 
     /** @brief 판의 단계입니다. 판의 승패는 디렉터의 `MatchResult` 다. */
@@ -187,13 +186,13 @@ namespace sw
         /** @brief 장비 칸에 낀 방어구의 등급입니다. 낀 것이 없으면 0(맨몸)입니다. 가방에 든 방어구는 세지 않습니다. */
         int32 computeArmorTier() const;
         /** @brief 총 칸에 낀 총입니다. 낀 것이 없으면 nullptr(`<Rules>` 의 총)입니다. */
-        const ExtractionRaidWeaponDef* findWornWeapon() const;
+        const ExtractionRaidWeaponFragment* findWornWeapon() const;
         /** @brief 낀 총의 등급입니다. 낀 것이 없으면 0 입니다. */
         int32 computeWeaponTier() const;
         /** @brief 가방에서 낀 것보다 등급이 높은 방어구(없으면 총) 가운데 가장 높은 것의 칸입니다. 없으면 빈 값입니다. 장비 명령이 낄 것이고, 자동 플레이와 HUD 안내가 같은 판정을 봅니다. */
         optional<int32> findBetterGearSlot() const;
-        /** @brief 가방의 탄 가운데 관통 등급이 가장 높은 것입니다. 없으면 nullptr 입니다. */
-        const ExtractionRaidAmmoDef* findLoadedAmmo() const;
+        /** @brief 가방의 탄(`ExtractionRaidAmmoFragment` 가 있는 아이템) 가운데 관통 등급이 가장 높은 것입니다. 없으면 nullptr 입니다. */
+        const ItemDef* findLoadedAmmo() const;
 
         /** @brief 커서가 가리키는 거래입니다. 보관함 칸이면 nullptr 입니다. */
         const ExtractionRaidOffer* findSelectedOffer() const;
@@ -233,8 +232,10 @@ namespace sw
         /** @brief 사거리 안에서 보이는 가장 가까운 산 봇입니다. */
         optional<size_t> findTarget() const;
         bool             isInExit() const;
-        /** @brief 가방에서 `tryHeal` 이 쓸 치료 아이템(앞 칸부터)입니다. 없으면 nullptr 입니다. */
-        const ExtractionRaidHealDef* findCarriedHeal() const;
+        /** @brief 가방에서 `tryHeal` 이 쓸 치료 아이템(`ExtractionRaidHealFragment` 가 있는 것, 앞 칸부터)입니다. 없으면 nullptr 입니다. */
+        const ItemDef* findCarriedHeal() const;
+        /** @brief 아이템 정의입니다. 보관함이 쥔 카탈로그 한 벌이고, 탄 · 방어구 · 총 · 치료의 수치는 그 조각에 있다. */
+        const ItemCatalog& getItems() const { return _stash.getBag().getCatalog(); }
         /** @brief 보관함 칸 @p stashSlot 이 자동 플레이가 꺼낼 것(탄 · 방어구 · 치료이고 가방에 통째로 들어간다)이면 true 입니다. */
         bool isWorthPacking( int32 stashSlot ) const;
         /**

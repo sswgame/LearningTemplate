@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  고철 원정(maps/scrap_run)의 아이템 — 보관함과 출격 가방이 담는 것. 겹침 수 · 값은 여기, 쓰임(탄의 관통 등급 · 방어구 등급 · 치료)은 같은 폴더의 yard.extractionraid.xml 이 같은 id 로 적는다.
+  고철 원정(maps/scrap_run)의 아이템 — 보관함과 출격 가방이 담는 것. 겹침 수 · 값과 쓰임을 한 줄에 적는다. 쓰임은 ExtractionRaid 키트의 조각이다: 탄의 관통 등급 · 출혈은 <ExtractionRaidAmmo>, 방어구 등급은 <ExtractionRaidArmor>, 총은 <ExtractionRaidWeapon>, 치료는 <ExtractionRaidHeal>.
   value 는 정산의 값이다. 디렉터(ExtractionRaidGameModeComponent)가 씬 참조로 받는다.
-  방어구 · 총의 slot 은 그 파일 <Rules armorSlot · weaponSlot> 의 장비 칸 종류다. 그 칸에 껴야 판정에 든다.
+  방어구 · 총의 slot 은 같은 폴더 yard.extractionraid.xml 의 <Rules armorSlot · weaponSlot> 이 정한 장비 칸 종류다. 그 칸에 껴야 판정에 든다.
 -->
 <ItemCatalog>
-  <Item id="scrap_slug" name="Scrap Slug" category="Ammo" maxStack="30" value="1"/>
-  <Item id="forged_slug" name="Forged Slug" category="Ammo" maxStack="30" value="4"/>
-  <Item id="patch_vest" name="Patch Vest" category="Armor" slot="Body" maxStack="1" value="45"/>
-  <Item id="seal_wrap" name="Seal Wrap" category="Aid" maxStack="5" value="6"/>
+  <Item id="scrap_slug" name="Scrap Slug" category="Ammo" maxStack="30" value="1"><ExtractionRaidAmmo damage="22" penetration="1" bleedChance="0.35"/></Item>
+  <Item id="forged_slug" name="Forged Slug" category="Ammo" maxStack="30" value="4"><ExtractionRaidAmmo damage="26" penetration="3" bleedChance="1"/></Item>
+  <Item id="patch_vest" name="Patch Vest" category="Armor" slot="Body" maxStack="1" value="45"><ExtractionRaidArmor tier="2"/></Item>
+  <Item id="seal_wrap" name="Seal Wrap" category="Aid" maxStack="5" value="6"><ExtractionRaidHeal amount="15" stopsBleed="true"/></Item>
   <Item id="copper_coil" name="Copper Coil" category="Salvage" maxStack="10" value="12"/>
   <Item id="gear_cluster" name="Gear Cluster" category="Salvage" maxStack="10" value="25"/>
   <Item id="relay_core" name="Relay Core" category="Salvage" maxStack="3" value="60"/>
-  <Item id="rail_carbine" name="Rail Carbine" category="Weapon" slot="Weapon" maxStack="1" value="100"/>
-  <Item id="coil_driver" name="Coil Driver" category="Weapon" slot="Weapon" maxStack="1" value="140"/>
+  <Item id="rail_carbine" name="Rail Carbine" category="Weapon" slot="Weapon" maxStack="1" value="100"><ExtractionRaidWeapon tier="1" fireRange="14" fireInterval="0.3"/></Item>
+  <Item id="coil_driver" name="Coil Driver" category="Weapon" slot="Weapon" maxStack="1" value="140"><ExtractionRaidWeapon tier="2" fireRange="15" fireInterval="0.25"/></Item>
 </ItemCatalog>

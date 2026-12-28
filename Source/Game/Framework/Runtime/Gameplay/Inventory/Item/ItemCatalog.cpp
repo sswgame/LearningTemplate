@@ -100,6 +100,10 @@ namespace sw
                 "KartItem",             // Game_KartRacing
                 "PartyItem",            // Game_PartyArena
                 "MetroidvaniaCharm",    // Game_Metroidvania
+                "ExtractionRaidAmmo",   // Game_ExtractionRaid
+                "ExtractionRaidArmor",  // Game_ExtractionRaid
+                "ExtractionRaidWeapon", // Game_ExtractionRaid
+                "ExtractionRaidHeal",   // Game_ExtractionRaid
             };
 
             /** @brief 강화 한 단계(`<Level>`)를 읽습니다. 모르는 자식 원소는 오류입니다. */

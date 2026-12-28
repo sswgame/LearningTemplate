@@ -30,15 +30,20 @@ namespace
 {
     constexpr float32 kStep = 0.25f; // 2 의 거듭제곱이라 걸음을 더해도 시계가 어긋나지 않는다
 
-    constexpr const utf8* kItemsXML = R"(<ItemCatalog>
-        <Item id="round_soft" name="Soft Round" maxStack="30" value="1"/>
-        <Item id="round_hard" name="Hard Round" maxStack="30" value="3"/>
-        <Item id="vest_cloth" name="Cloth Vest" slot="Body" value="8"/>
-        <Item id="vest_plate" name="Plate Vest" slot="Body" value="40"/>
-        <Item id="field_wrap" name="Field Wrap" maxStack="5" value="5"/>
-        <Item id="copper_coil" name="Copper Coil" maxStack="10" value="12"/>
-        <Item id="carbine" name="Carbine" slot="Weapon" value="20"/>
-    </ItemCatalog>)";
+    /** @brief 판이 쓰는 아이템입니다. 탄 · 방어구 · 치료의 수치는 그 아이템 줄의 조각이다. @p pExtraXML 는 덧붙일 `<Item>` 줄이다. */
+    string makeItemsXML( const utf8* pExtraXML = "" )
+    {
+        StringBuilder<constant::buffer::kMax4096> xml;
+        xml.append( R"(<ItemCatalog>
+        <Item id="round_soft" name="Soft Round" maxStack="30" value="1"><ExtractionRaidAmmo damage="20" penetration="1" bleedChance="1"/></Item>
+        <Item id="round_hard" name="Hard Round" maxStack="30" value="3"><ExtractionRaidAmmo damage="30" penetration="3" bleedChance="0"/></Item>
+        <Item id="vest_cloth" name="Cloth Vest" slot="Body" value="8"><ExtractionRaidArmor tier="1"/></Item>
+        <Item id="vest_plate" name="Plate Vest" slot="Body" value="40"><ExtractionRaidArmor tier="3"/></Item>
+        <Item id="field_wrap" name="Field Wrap" maxStack="5" value="5"><ExtractionRaidHeal amount="10" stopsBleed="true"/></Item>
+        <Item id="copper_coil" name="Copper Coil" maxStack="10" value="12"/>)" );
+        xml.append( pExtraXML ).append( "</ItemCatalog>" );
+        return xml.toString();
+    }
 
     /** @brief 기지(0, 0)와 탈출구(0, 20) 사이를 가로막는 벽입니다: x -3 ~ 3, z 9.5 ~ 10.5. 봇(0, 12)은 벽 북쪽에 있다. */
     constexpr const utf8* kWallXML = R"(<Wall x="0" z="10" sizeX="6" sizeZ="1"/>)";
@@ -51,10 +56,6 @@ namespace
             <Rules raidTime="60" playerHealth="100" playerSpeed="4" bagSlots="4" stashSlots="6" visionRange="16" visionHalfAngle="45" visionNearRadius="2"
                    fireRange="14" fireInterval="0.5" interactRange="1.5" extractTime="1" bluntScale="0.4" tierFalloff="0.5" bleedDamage="2" bleedInterval="1" maxBleedCount="2"/>
             <Base x="0" z="0" radius="4"/>
-            <Ammo id="round_soft" damage="20" penetration="1" bleedChance="1"/>
-            <Ammo id="round_hard" damage="30" penetration="3" bleedChance="0"/>
-            <Armor id="vest_plate" tier="3"/>
-            <Heal id="field_wrap" amount="10" stopsBleed="true"/>
             <Supply item="round_soft" count="10"/>
             <Supply item="field_wrap" count="2"/>
             <Supply item="round_hard" count="5"/>
@@ -71,9 +72,6 @@ namespace
     constexpr const utf8* kTwoVestXML = R"(<ExtractionRaidCatalog>
         <Rules bagSlots="2" stashSlots="4"/>
         <Base x="0" z="0" radius="4"/>
-        <Ammo id="round_soft"/>
-        <Armor id="vest_cloth" tier="1"/>
-        <Armor id="vest_plate" tier="3"/>
         <Supply item="vest_cloth" count="1"/>
         <Supply item="vest_plate" count="1"/>
         <Exit id="north" x="0" z="20"/>
@@ -89,13 +87,13 @@ namespace
     constexpr const utf8* kCounterRaidXML = R"(<ExtractionRaidCatalog>
         <Rules bagSlots="4" stashSlots="6" weaponSlot="Weapon" shop="counter" fireRange="4" fireInterval="0.5"/>
         <Base x="0" z="0" radius="4"/>
-        <Ammo id="round_soft" damage="20" penetration="1" bleedChance="0"/>
-        <Weapon id="carbine" tier="1" fireRange="14" fireInterval="0.25"/>
         <Supply item="round_soft" count="10"/>
         <Supply item="copper_coil" count="5"/>
         <Exit id="north" x="0" z="20" radius="2"/>
         <Bot id="guard" ammo="round_soft" x="0" z="12" facingX="0" facingZ="-1" health="40"/>
     </ExtractionRaidCatalog>)";
+
+    constexpr const utf8* kWeaponItemXML = R"(<Item id="carbine" name="Carbine" slot="Weapon" value="20"><ExtractionRaidWeapon tier="1" fireRange="14" fireInterval="0.25"/></Item>)";
 
     constexpr const utf8* kShopXML = R"(<ShopCatalog><Shop id="counter" currency="scrip" sellMultiplier="0.5" restockDays="0" buybackLimit="0">
         <Stock item="carbine" price="15"/>
@@ -112,9 +110,9 @@ namespace
 
     // 커서는 보관함 칸(0 ~ 5) 다음에 거래 줄이 가게 · 제작법 · 의뢰 차례로 선다.
     constexpr int32 kBuyGunCursor     = 6;
-    constexpr int32 kCraftWrapCursor   = 7;
-    constexpr int32 kBringQuestCursor  = 8;
-    constexpr int32 kHuntQuestCursor   = 9;
+    constexpr int32 kCraftWrapCursor  = 7;
+    constexpr int32 kBringQuestCursor = 8;
+    constexpr int32 kHuntQuestCursor  = 9;
 
     struct Counter
     {
@@ -127,7 +125,7 @@ namespace
 
         [[nodiscard]] bool open()
         {
-            if ( _catalog.loadFromDetachedText( kCounterRaidXML, "ExtractionRaidTest" ) == false || _items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) == false )
+            if ( _catalog.loadFromDetachedText( kCounterRaidXML, "ExtractionRaidTest" ) == false || _items.loadFromDetachedText( makeItemsXML( kWeaponItemXML ).c_str(), "ExtractionRaidTest" ) == false )
                 return false;
             if ( _shops.loadFromDetachedText( kShopXML, "ExtractionRaidTest" ) == false || _recipes.loadFromDetachedText( kRecipeXML, "ExtractionRaidTest" ) == false )
                 return false;
@@ -192,7 +190,7 @@ namespace
             const string xml = makeRaidXML( botArmorTier, pWallXML );
             if ( _catalog.loadFromDetachedText( xml.c_str(), "ExtractionRaidTest" ) == false )
                 return false;
-            if ( _items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) == false )
+            if ( _items.loadFromDetachedText( makeItemsXML().c_str(), "ExtractionRaidTest" ) == false )
                 return false;
             _run = ExtractionRaidRun::make( _catalog, ExtractionRaidStash{ _items, _catalog.getRules() }, 7 );
             return _run.has_value();
@@ -251,7 +249,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ExtractionRaidTest] 카탈로그의 원소를 모두 읽고, 탄 · 탈출구가 없는 파일과 아이템 카탈로그에 없는 아이템, 장비 칸에 낄 수 없는 방어구는 거절한다
+ * @brief [ExtractionRaidTest] 카탈로그의 원소를 모두 읽고, 탈출구가 없는 파일과 아이템 카탈로그에 없는 아이템, 탄이 아닌 봇의 탄, 탄이 없는 아이템 카탈로그, 장비 칸에 낄 수 없는 방어구 · 총은 거절한다
  */
 SW_TEST_CASE( ExtractionRaidTest, CatalogReadsEveryElementAndRefusesIncompleteData )
 {
@@ -262,50 +260,87 @@ SW_TEST_CASE( ExtractionRaidTest, CatalogReadsEveryElementAndRefusesIncompleteDa
     SW_EXPECT_EQUAL( 1, static_cast<int32>( catalog.getCrateDefs().size() ) );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( catalog.getBots().size() ) );
     SW_EXPECT_EQUAL( 2, catalog.getBots()[0]._armorTier );
-    SW_REQUIRE_TRUE( catalog.findAmmo( hashed_string( "round_hard" ) ) != nullptr );
-    SW_EXPECT_EQUAL( 3, catalog.findAmmo( hashed_string( "round_hard" ) )->_penetration );
-    SW_REQUIRE_TRUE( catalog.findHeal( hashed_string( "field_wrap" ) ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findHeal( hashed_string( "field_wrap" ) )->_bStopsBleed );
 
     ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( makeItemsXML().c_str(), "ExtractionRaidTest" ) );
     SW_EXPECT_TRUE( catalog.validateItems( items ) );
 
     {
         SW_EXPECT_LOG( "ExtractionRaidCatalog.Incomplete" );
         ExtractionRaidCatalog incomplete;
-        SW_EXPECT_FALSE( incomplete.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( incomplete.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
     }
     {
         SW_EXPECT_LOG( "ExtractionRaidCatalog.UnknownItem" );
         ExtractionRaidCatalog unknown;
-        SW_REQUIRE_TRUE( unknown.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_lost"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+        SW_REQUIRE_TRUE( unknown.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Supply item="round_lost"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
         SW_EXPECT_FALSE( unknown.validateItems( items ) );
+    }
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.UnknownBotAmmo" );
+        ExtractionRaidCatalog badBot; // 있는 아이템이지만 탄이 아니다
+        SW_REQUIRE_TRUE( badBot.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Exit id="out"/><Bot id="guard" ammo="copper_coil"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( badBot.validateItems( items ) );
     }
     {
         SW_EXPECT_LOG( "ExtractionRaidCatalog.ArmorNotWearable" );
         ExtractionRaidCatalog headOnly; // 조끼의 slot 은 Body 인데 장비 칸은 Head 다
-        SW_REQUIRE_TRUE( headOnly.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules armorSlot="Head"/><Base/><Ammo id="round_soft"/><Armor id="vest_plate"/><Exit id="out"/></ExtractionRaidCatalog>)",
-                                                        "ExtractionRaidTest" ) );
+        SW_REQUIRE_TRUE( headOnly.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules armorSlot="Head"/><Base/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
         SW_EXPECT_FALSE( headOnly.validateItems( items ) );
+    }
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.WeaponNotWearable" );
+        ItemCatalog armed; // 이 판에는 총 칸이 없다
+        SW_REQUIRE_TRUE( armed.loadFromDetachedText( makeItemsXML( kWeaponItemXML ).c_str(), "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( catalog.validateItems( armed ) );
+    }
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.NoAmmo" );
+        ExtractionRaidCatalog bare;
+        ItemCatalog           noAmmo;
+        SW_REQUIRE_TRUE( bare.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+        SW_REQUIRE_TRUE( noAmmo.loadFromDetachedText( R"(<ItemCatalog><Item id="copper_coil"/></ItemCatalog>)", "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( bare.validateItems( noAmmo ) );
     }
 }
 
 /**
- * @brief [ExtractionRaidTest] 탄 · 방어구 · 치료의 id 와 봇의 탄 · 전리품은 참조 표가 아이템 키로 알아 쿠커가 그 아이템을 본다(보급 · 상자에 없는 것도)
- * @details 이 칸들이 손 형식(`hashed_string`)이던 때는 `<Armor id>` 처럼 보급 · 상자에 없는 아이템을 쿠커가 보지 못해, 쓰는 것만 담는 팩에서 빠지고 판이 열리지 않았다.
+ * @brief [ExtractionRaidTest] 총을 더하는 데 고치는 것은 아이템 한 줄이다 — 판 데이터는 그대로인데 그 아이템이 총 칸에 끼고 더 높은 등급으로 고른다
+ */
+SW_TEST_CASE( ExtractionRaidTest, OneItemLineAddsAGun )
+{
+    ExtractionRaidCatalog catalog;
+    ItemCatalog           items;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCounterRaidXML, "ExtractionRaidTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( makeItemsXML( R"(<Item id="longarm" slot="Weapon"><ExtractionRaidWeapon tier="4" fireRange="21"/></Item>)" ).c_str(), "ExtractionRaidTest" ) );
+    ExtractionRaidStash stash{ items, catalog.getRules() };
+    SW_EXPECT_EQUAL( 1, stash.supply( hashed_string( "longarm" ), 1 ) );
+    SW_EXPECT_TRUE( stash.take( 0, 1 ) == ExtractionRaidTransfer::Done );
+    optional<ExtractionRaidRun> run = ExtractionRaidRun::make( catalog, std::move( stash ), 7 );
+    SW_REQUIRE_TRUE( run.has_value() );
+    ExtractionRaidCommand equip;
+    equip._bEquip = true;
+    run->update( GameSeconds{ kStep }, equip );
+    SW_EXPECT_EQUAL( 4, run->computeWeaponTier() );
+    SW_REQUIRE_TRUE( run->findWornWeapon() != nullptr );
+    SW_EXPECT_NEAR( 21.0f, run->findWornWeapon()->_fireRange, 0.001f );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 보급 · 상자 · 봇의 탄과 전리품은 참조 표가 아이템 키로 알아 쿠커가 그 아이템을 본다
+ * @details 이 칸들이 손 형식(`hashed_string`)이면 쓰는 것만 담는 팩에서 그 아이템이 빠지고 판이 열리지 않는다.
  */
 SW_TEST_CASE( ExtractionRaidTest, ItemIDsAreCatalogKeysTheCookSees )
 {
     const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
     SW_REQUIRE_TRUE( pRules != nullptr );
     XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/><Armor id="vest_plate"/><Heal id="field_wrap"/><Exit id="out"/>
-        <Weapon id="carbine"/><Bot id="guard" ammo="round_hard" loot="copper_coil"/></ExtractionRaidCatalog>)",
+    SW_REQUIRE_TRUE( document.parse( R"(<ExtractionRaidCatalog><Rules/><Base/><Supply item="round_soft"/><Exit id="out"/><Crate id="locker" item="vest_plate"/>
+        <Bot id="guard" ammo="round_hard" loot="copper_coil"/></ExtractionRaidCatalog>)",
                                      "ExtractionRaidTest" ) );
     vector<DataCatalogKeyUse> uses;
     pRules->collectKeyUses( document.getRoot(), uses );
-    for ( const utf8* const pItemID : { "round_soft", "vest_plate", "field_wrap", "carbine", "round_hard", "copper_coil" } )
+    for ( const utf8* const pItemID : { "round_soft", "vest_plate", "round_hard", "copper_coil" } )
     {
         const bool bSeen = ContainerUtil::containsIf( uses, [pItemID]( const DataCatalogKeyUse& use )
         { return use._id == pItemID && use._pField->_tag == "ItemDef"; } );
@@ -321,7 +356,7 @@ SW_TEST_CASE( ExtractionRaidTest, PenetrationBelowTheArmorTierOnlyBruises )
     ExtractionRaidRules rules;
     rules._bluntScale  = 0.4f;
     rules._tierFalloff = 0.5f;
-    ExtractionRaidAmmoDef ammo;
+    ExtractionRaidAmmoFragment ammo;
     ammo._damage      = 20.0f;
     ammo._penetration = 1;
 
@@ -345,7 +380,7 @@ SW_TEST_CASE( ExtractionRaidTest, PenetrationBelowTheArmorTierOnlyBruises )
 SW_TEST_CASE( ExtractionRaidTest, StashLocksWhileDeployedAndSettlesOnce )
 {
     ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( makeItemsXML().c_str(), "ExtractionRaidTest" ) );
     ExtractionRaidRules rules;
     rules._bagSlots   = 2;
     rules._stashSlots = 3;
@@ -355,7 +390,7 @@ SW_TEST_CASE( ExtractionRaidTest, StashLocksWhileDeployedAndSettlesOnce )
 
     SW_EXPECT_EQUAL( 10, stash.supply( soft, 10 ) );
     SW_EXPECT_EQUAL( 0, stash.supply( soft, 10 ) ); // 이미 그만큼 있다
-    SW_EXPECT_EQUAL( 0, stash.loot( salvage, 1 ) );    // 기지에서는 줍지 못한다
+    SW_EXPECT_EQUAL( 0, stash.loot( salvage, 1 ) ); // 기지에서는 줍지 못한다
     SW_EXPECT_TRUE( stash.take( 0, 10 ) == ExtractionRaidTransfer::Done );
     SW_EXPECT_EQUAL( 10, stash.countBagItems() );
     SW_EXPECT_EQUAL( 0, stash.countVaultItems() );
@@ -387,7 +422,7 @@ SW_TEST_CASE( ExtractionRaidTest, StashLocksWhileDeployedAndSettlesOnce )
 SW_TEST_CASE( ExtractionRaidTest, LostRaidEmptiesTheBagAndFullStashLosesTheRest )
 {
     ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( makeItemsXML().c_str(), "ExtractionRaidTest" ) );
     const hashed_string soft( "round_soft" );
     const hashed_string salvage( "copper_coil" );
     ExtractionRaidRules rules;
@@ -558,7 +593,7 @@ SW_TEST_CASE( ExtractionRaidTest, ArmoredBotStopsLowPenetrationRounds )
         raid.take( kSoftSlot );
         raid.take( kHardSlot );
         SW_REQUIRE_TRUE( run.findLoadedAmmo() != nullptr );
-        SW_EXPECT_EQUAL( 3, run.findLoadedAmmo()->_penetration );
+        SW_EXPECT_TRUE( run.findLoadedAmmo()->_id == hashed_string( "round_hard" ) );
         raid.deployPacified();
         run.placePlayer( float2{ 0.0f, 6.0f } );
         raid.fire();
@@ -582,7 +617,7 @@ SW_TEST_CASE( ExtractionRaidTest, BotHitsAreBluntedByWornArmorAndHealStopsTheBle
         SW_EXPECT_EQUAL( 0, run.computeArmorTier() );
         run.setPacified( false );
         run.placePlayer( float2{ 0.0f, 8.0f } ); // 봇의 4 m 앞 — 시야 6 m · 사거리 5 m 안
-        raid.step();                               // 간격 1 초의 첫 발(명중률 1)
+        raid.step();                             // 간격 1 초의 첫 발(명중률 1)
         SW_EXPECT_TRUE( run.getBots()[0]._bAlerted );
         SW_EXPECT_NEAR( 80.0f, run.getPlayer()._health.getHealth(), 0.001f );
         SW_EXPECT_EQUAL( 1, run.getPlayer()._bleedCount );
@@ -632,7 +667,7 @@ SW_TEST_CASE( ExtractionRaidTest, EquipWearsTheBestCarriedArmorAndTakesItOff )
     ExtractionRaidCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTwoVestXML, "ExtractionRaidTest" ) );
     ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( makeItemsXML().c_str(), "ExtractionRaidTest" ) );
     optional<ExtractionRaidRun> made = ExtractionRaidRun::make( catalog, ExtractionRaidStash{ items, catalog.getRules() }, 7 );
     SW_REQUIRE_TRUE( made.has_value() );
     ExtractionRaidRun&         run   = *made;
@@ -909,7 +944,7 @@ SW_TEST_CASE( ExtractionRaidTest, StateBytesRestoreTheSameRaid )
 
     // 봇 수가 다른 데이터의 판은 이 바이트를 받지 않는다.
     ExtractionRaidCatalog empty;
-    SW_REQUIRE_TRUE( empty.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+    SW_REQUIRE_TRUE( empty.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
     optional<ExtractionRaidRun> mismatched = ExtractionRaidRun::make( empty, ExtractionRaidStash{ raid._items, empty.getRules() }, 7 );
     SW_REQUIRE_TRUE( mismatched.has_value() );
     Archive readingMismatched( bytes.data(), bytes.size() );
@@ -1126,7 +1161,7 @@ SW_TEST_CASE( ExtractionRaidTest, CounterTradesAndTheBoughtGunAndQuestsCarryOver
 
     run.setPacified( true );
     run.placePlayer( float2{ 0.0f, 5.0f } ); // 봇까지 7 m — <Rules> 의 총(4 m)으로는 닿지 않는다
-    counter.step( ExtractionRaidCommand{} );   // 기지를 나선 걸음은 출격만 한다
+    counter.step( ExtractionRaidCommand{} ); // 기지를 나선 걸음은 출격만 한다
     ExtractionRaidCommand fire;
     fire._bFire = true;
     counter.step( fire );
@@ -1197,7 +1232,7 @@ SW_TEST_CASE( ExtractionRaidTest, CounterRefusesDataItCannotRun )
         SW_EXPECT_LOG( "ExtractionRaidCatalog.RecipeNotCraftable" );
         RecipeCatalog stationRecipes;
         SW_REQUIRE_TRUE( stationRecipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="forge" station="Anvil"><In item="copper_coil" count="1"/><Out item="field_wrap" count="1"/></Recipe></RecipeCatalog>)",
-                                                       "ExtractionRaidTest" ) );
+                                                              "ExtractionRaidTest" ) );
         SW_EXPECT_FALSE( counter._catalog.validateCounter( ExtractionRaidCounter{ &counter._shops, &stationRecipes, nullptr }, counter._items ) );
     }
     {
