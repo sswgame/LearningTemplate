@@ -163,11 +163,8 @@ namespace sw
     bool AssetRemap::loadFromAsset( const AssetID& assetID )
     {
         string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "AssetRemap.NotFound", "Asset remap table '%#' could not be read", assetID.view() );
+        if ( AssetIO::readTextAssetOrLog( assetID, "에셋 재매핑 표", text ) == false )
             return false;
-        }
         return loadFromDetachedText( text, assetID.view() );
     }
 

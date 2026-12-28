@@ -614,11 +614,8 @@ namespace sw
     {
         const string_view assetPath = assetID.view();
         string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "CultureInfo.CultureTableCannotRead", "Culture table '%#' cannot be read", assetPath );
+        if ( AssetIO::readTextAssetOrLog( assetID, "문화권 표", text ) == false )
             return false;
-        }
         const expected<void> loaded = loadFromDetachedText( text, assetPath );
         if ( loaded.has_value() == false )
         {

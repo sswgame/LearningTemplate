@@ -205,6 +205,14 @@ namespace sw
         return AssetReadRecorder::recordContent( id, bytes, pOutContentHash );
     }
 
+    bool AssetIO::readTextAssetOrLog( const AssetID& id, const utf8* pWhat, string& outText )
+    {
+        if ( readTextAsset( id, outText ) )
+            return true;
+        SW_LOG_ERROR_ID( "AssetIO.TextAssetUnreadable", "%# '%#' 를 읽지 못했다", pWhat, id.view() );
+        return false;
+    }
+
     bool AssetIO::readTextFile( const DiskPath& filePath, string& outText )
     {
         vector<uint8> bytes; // 기록은 BOM 을 떼기 전 바이트로 한다(`readTextAsset` 와 같다)

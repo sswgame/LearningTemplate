@@ -30,11 +30,8 @@ namespace sw
     {
         const string_view path = assetID.view();
         string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "SkeletonMirrorTable.CouldNotRead", "Mirror table '%#' could not be read", path );
+        if ( AssetIO::readTextAssetOrLog( assetID, "미러 표", text ) == false )
             return false;
-        }
         // 에셋 id 로 합친다 — 덮어쓰기 층 · 다시 읽기 기록을 받는다(본 LOD 와 같은 입구).
         string flatText;
         bool   bComposed = false;

@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -74,6 +75,8 @@ namespace sw
         // 알리는 읽기 — 아래는 실패를 검사 문맥에 적고 bool 을 돌려준다(게임 데이터 표 · 키트 데이터가 같은 문구로 알리게). 로그는 부르는 쪽의 `report` 다.
         // ------------------------------------------------------------------------------
 
+        /** @brief `parseRoot` 를 하고 실패를 값으로 돌려줍니다(구문 오류와 다른 루트를 가른다). 결과를 `expected` 로 돌려주는 읽기가 씁니다. */
+        [[nodiscard]] static expected<void> parseRootOrError( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot );
         /**
          * @brief 에셋 @p assetID 를 XML 글로 읽습니다. 팩의 이진 쿠킹본(`XMLBinary`)이면 글로 되살리고, 깨진 쿠킹본이면 오류를 남기고 false 입니다.
          * @details 문서로 읽기만 하면 `XMLDocument::loadAsset` 다(쿠킹본을 그대로 읽는다). 이것은 글을 고쳐 합치는 자리(부모 · 덮어쓰기 층)의 입구다. 쿠킹본은 고쳐 쓸 수 없어
@@ -90,7 +93,7 @@ namespace sw
         /**
          * @brief 에셋 @p assetID 를 열어 루트 @p pRootName 을 찾고 @p readFunction 로 읽은 뒤 문맥을 한 번 알립니다. 손으로 읽는 XML 파일의 로드 입구입니다.
          * @details @p readFunction 는 `bool( const XMLDocument& document, const XMLNode& root, ValidationContext& context )` 이고 루트를 찾았을 때만 부른다.
-         *          루트가 없거나 @p readFunction 가 false 이거나 문맥에 오류가 하나라도 남으면 false 다(카탈로그 판정 `XMLCatalogLoader::readAndValidate` 와 같다).
+         *          못 읽은 파일 · 없는 루트는 오류다(`loadRootOrWarn` 은 경고). 루트가 없거나 @p readFunction 가 false 이거나 문맥에 오류가 하나라도 남으면 false 다(카탈로그 판정 `XMLCatalogLoader::readAndValidate` 와 같다).
          *          실패할 때 쓰던 값을 두려면 바깥을 `StagedRead::into` 로 감싼다(판정이 끝난 뒤에 옮긴다).
          */
         template <typename TRead>

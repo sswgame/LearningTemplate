@@ -171,11 +171,8 @@ namespace sw
     {
         const string_view projectPath = assetID.view();
         string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "LocalizationSubsystem.LocalizationProjectCannotRead", "Localization project '%#' cannot be read", projectPath );
+        if ( AssetIO::readTextAssetOrLog( assetID, "현지화 프로젝트", text ) == false )
             return false;
-        }
         const expected<void> read = outProject._project.loadFromDetachedText( text, projectPath );
         if ( read.has_value() == false )
         {

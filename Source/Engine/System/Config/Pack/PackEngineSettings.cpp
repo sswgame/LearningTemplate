@@ -25,11 +25,8 @@ namespace sw
         }
         const string& path = *found;
         string        text;
-        if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "PackEngineSettings.PackSettingsFileCould", "%#: the pack settings file could not be read", path.c_str() );
+        if ( AssetIO::readTextAssetOrLog( AssetID{ path }, "팩 설정 파일", text ) == false )
             return false;
-        }
         return loadFromDetachedText( text, path );
     }
 

@@ -21,7 +21,6 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Config/EngineConfig.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -104,11 +103,8 @@ namespace sw
     bool AnimationSet::loadFromAsset( const AssetID& assetID )
     {
         string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "AnimationSet.CouldNotRead", "Animation set '%#' could not be read", assetID.view() );
+        if ( AssetIO::readTextAssetOrLog( assetID, "애니메이션 세트", text ) == false )
             return false;
-        }
         const AssetComposeContext context = AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID );
         ChainLoad                 chain;
         chain._loadingList.emplace_back( assetID.view() );
@@ -139,11 +135,8 @@ namespace sw
         }
         const AssetID assetID{ path };
         string        text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "AnimationSet.ChainNotFound", "Animation set '%#' could not be read - the set that points at it is not loaded", path );
+        if ( AssetIO::readTextAssetOrLog( assetID, "'set' 이 가리키는 애니메이션 세트", text ) == false )
             return nullptr;
-        }
         chain._loadingList.push_back( key );
         AnimationSet loaded;
         const bool   bParsed = loaded.parseChained( text, path, depth, AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID ), chain );

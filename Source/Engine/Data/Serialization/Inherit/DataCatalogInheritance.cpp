@@ -359,15 +359,6 @@ namespace sw
                 }
                 return true;
             }
-
-            /** @brief 표를 읽습니다. 에셋이라 쿠킹 작업 안이면 그 작업의 입력이 되고, 배포 구성은 엔진 팩에서 읽습니다. 읽지 못하면 오류입니다. */
-            [[nodiscard]] static bool readTable( string& outText )
-            {
-                if ( AssetIO::readTextAsset( AssetID{ DataCatalogInheritance::kTableAssetID }, outText ) )
-                    return true;
-                SW_LOG_ERROR_ID( "DataCatalogInheritance.TableUnreadable", "Inheritance rule table '%#' could not be read", DataCatalogInheritance::kTableAssetID );
-                return false;
-            }
         };
     } // namespace
 
@@ -382,8 +373,9 @@ namespace sw
     bool DataCatalogInheritance::loadRule( DataInheritanceRuleType type, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed )
     {
         bOutListed = false;
+        // 표는 에셋이다 — 쿠킹 작업 안이면 그 작업의 입력이 되고, 배포 구성은 엔진 팩에서 읽는다.
         string text;
-        return DataCatalogInheritanceInternal::readTable( text ) && parseRule( type, text, rootName, outSchema, bOutListed );
+        return AssetIO::readTextAssetOrLog( AssetID{ kTableAssetID }, "카탈로그 상속 규칙 표", text ) && parseRule( type, text, rootName, outSchema, bOutListed );
     }
 
     bool DataCatalogInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )

@@ -264,11 +264,8 @@ namespace sw
     shared_ptr<const DataCatalogReferenceRules> DataCatalogReferenceRules::load()
     {
         string text;
-        if ( AssetIO::readTextAsset( AssetID{ kTableAssetID }, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "DataCatalogReferences.TableUnreadable", "Catalog reference rule table '%#' could not be read", kTableAssetID );
+        if ( AssetIO::readTextAssetOrLog( AssetID{ kTableAssetID }, "카탈로그 참조 규칙 표", text ) == false )
             return nullptr;
-        }
         DataCatalogReferenceCacheSubsystem* const pCache = engine::findSubsystem<DataCatalogReferenceCacheSubsystem>();
         if ( pCache != nullptr )
         {

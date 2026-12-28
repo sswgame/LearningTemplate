@@ -222,6 +222,8 @@ namespace sw
 
         /** @brief 타일셋 파일의 접미사입니다. */
         static constexpr string_view kExtension = ".tileset.xml";
+        /** @brief 타일셋 파일의 루트 요소 이름입니다. */
+        static constexpr const utf8* kXMLRootName = "TileSet";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
         static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
@@ -236,8 +238,6 @@ namespace sw
          * @details `loadFromDetachedText` 의 앞 절반이다. 에디터의 되돌리기 글은 편집 중의 상태라 위반(밖으로 나간 셀 등)이 든 채로 돌아와야 해 이것으로 읽는다.
          */
         [[nodiscard]] static bool parseContent( string_view xmlText, string_view sourceName, TileSetContent& outContent );
-        /** @brief 읽은 문서(조건을 푼 글)를 내용으로 옮깁니다(형식만). 글 입구와 에셋 입구가 함께 쓴다. */
-        [[nodiscard]] static bool parseDocument( const XMLDocument& doc, string_view sourceName, TileSetContent& outContent );
         /** @brief 읽은 내용입니다. 에디터는 이것을 복사해 고친다. */
         const TileSetContent& getContent() const { return _content; }
 
@@ -269,6 +269,8 @@ namespace sw
     private:
         /** @brief 에셋 경로의 타일셋을 읽습니다. 실패하면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<TileSetAsset>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief `<TileSet>` 루트를 내용으로 옮깁니다(형식만). 글 입구와 에셋 입구가 함께 쓰고, 틀린 곳은 @p context 에 적습니다. */
+        [[nodiscard]] static bool readRoot( const XMLDocument& doc, const XMLNode& root, ValidationContext& context, TileSetContent& outContent );
         /** @brief 형식 뒤의 규칙(`validate`)을 보고 통과하면 내용을 들인다. 실패하면 오류를 남기고 내용은 바뀌지 않는다. */
         [[nodiscard]] bool applyContent( TileSetContent&& loaded, string_view sourceName );
 
