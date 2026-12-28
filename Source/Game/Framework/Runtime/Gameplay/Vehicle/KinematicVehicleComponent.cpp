@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
@@ -60,7 +61,8 @@ namespace sw
         IPhysicsScene3D::CastHit hit;
         const float3             origin{ x, _probeTop, z };
         PhysicsQueryFilter       filter;
-        filter._ignoreUserData = _ownerID; // 제 몸은 땅이 아니다 — 겹침용 키네마틱 바디를 단 차가 제 지붕을 딛고 틱마다 떠올랐다
+        filter._ignoreUserData = _ownerID;                                    // 제 몸은 땅이 아니다 — 겹침용 키네마틱 바디를 단 차가 제 지붕을 딛고 틱마다 떠올랐다
+        filter._layerMask      = PhysicsSubsystem::getGroundQueryLayerMask(); // 걸을 수 있는 세계만 — 앞의 캐릭터 · 파편에 올라타지 않는다
         if ( pScene->raycast( origin, float3{ 0.0f, -1.0f, 0.0f }, Internal::kProbeLength, filter, hit ) == false )
             return _fallbackHeight;
         return _probeTop - hit._distance;

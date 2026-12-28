@@ -25,8 +25,6 @@
 
 namespace sw
 {
-    struct CharacterHitResult;
-
     class AnimationNotifyComponent;
 
     /**
@@ -117,11 +115,6 @@ namespace sw
         float3 findSocketWorldPosition( const hashed_string& socketName ) const;
         /** @brief 테이블이 적은 소켓 @p socketName 이 이 오브젝트(소켓 테이블 · 스켈레톤)에 없다고 알립니다(이름마다 한 번). 빈 이름은 루트를 뜻하므로 알리지 않습니다. */
         void reportMissingSocket( const hashed_string& socketName ) const;
-        /**
-         * @brief 이 오브젝트의 바디를 모두 건너뛰고 @p from → @p to 를 쏩니다(차원에 맞는 씬). @p radius 가 0 보다 크면 구(원)를 쓸어 갑니다.
-         * @return 맞은 것이 있으면 true 입니다.
-         */
-        bool castFromTo( const float3& from, const float3& to, float32 radius, uint32 layerMask, CharacterHitResult& outHit ) const;
         /** @brief 처리기가 한 일을 기록합니다. */
         void recordAction( const AnimationNotifyAction& action ) { _actions.push_back( action ); }
 

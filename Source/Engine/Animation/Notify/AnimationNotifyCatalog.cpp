@@ -27,7 +27,6 @@
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/World/Character/CharacterDataReader.h"
-#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Character/Trail/WeaponTrailComponent.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
@@ -294,9 +293,8 @@ namespace sw
                     const float3                             to       = foot - float3{ 0.0f, distance, 0.0f };
                     GameObjectManager*                       pManager = context._owner.getMutableManager();
                     const SharedAssetRef<SurfaceTypeCatalog> pTable   = pManager != nullptr ? SurfaceTypeCatalog::findDefault() : SharedAssetRef<SurfaceTypeCatalog>{}; // 표본 · 반응이 표 안을 가리키므로 끝까지 쥔다
-                    CharacterHitResult                       hit;
                     SurfaceSample                            sample;
-                    const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, PhysicsQueryFilter::kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, *pTable, hit, sample );
+                    const bool                               bSampled = pTable != nullptr && SurfaceSample::sampleBelow( *pManager, *pTable, from, to, context._owner.getObjectID(), context._component.is2D(), sample );
                     if ( bSampled == false )
                     {
                         record( context, hashed_string{}, foot, 0, AnimationNotifyPhase::Instant );

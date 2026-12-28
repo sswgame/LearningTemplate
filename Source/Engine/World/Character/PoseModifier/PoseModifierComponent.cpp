@@ -44,15 +44,6 @@ namespace sw
                 return pDef;
             }
 
-            /** @brief 행렬의 회전과 이동을 구합니다(스케일은 버립니다). */
-            static RigidTransform decomposeRigid( const float4x4& matrix )
-            {
-                float3         scale{};
-                RigidTransform rigid;
-                (void)matrix.decomposeLossy( scale, rigid._rotation, rigid._position );
-                return rigid;
-            }
-
             /**
              * @brief 씬 물리의 광선 질의를 리그의 땅 질의로 보입니다. 3D 씬, 평면 리그면 2D 씬을 씁니다(만들지 않고 있을 때만).
              * @details 리그를 가진 오브젝트 자신의 바디(히트 박스 · 래그돌 뼈 · 든 무기 — 사용자 값이 오브젝트 id)는 보지 않는다. 발 · 손 광선이 제 몸에 걸리면
@@ -738,7 +729,7 @@ namespace sw
                     BoneTransform point{};
                     point._translation = external._point;
                     value._bValid      = SW_TRUE;
-                    value._pose        = PoseModifierComponentInternal::decomposeRigid( external._socketLocal.toMatrix() * point.toMatrix() * modelFromWorld ); // 대상의 translation = 접점에서 끝 본까지(발목 높이)
+                    value._pose        = RigidTransform::fromMatrix( external._socketLocal.toMatrix() * point.toMatrix() * modelFromWorld ); // 대상의 translation = 접점에서 끝 본까지(발목 높이)
                     value._weight      = external._pointWeight;
                 }
                 _instance.setExternalTarget( targetIndex, value );
@@ -775,11 +766,11 @@ namespace sw
 
             RigTargetValue value{};
             value._bValid = SW_TRUE;
-            value._pose   = PoseModifierComponentInternal::decomposeRigid( targetInModel );
+            value._pose   = RigidTransform::fromMatrix( targetInModel );
             if ( external._spaceBone.has_value() && *external._spaceBone < ownModels.size() )
             {
                 // 지난 프레임의 그 본 기준으로 바꿔 두면 평가할 때 이번 프레임의 그 본에 다시 적용된다.
-                value._pose         = PoseModifierComponentInternal::decomposeRigid( ownModels[*external._spaceBone] ).makeRelative( value._pose );
+                value._pose         = RigidTransform::fromMatrix( ownModels[*external._spaceBone] ).makeRelative( value._pose );
                 value._relativeBone = external._spaceBone;
             }
             _instance.setExternalTarget( targetIndex, value );
@@ -834,7 +825,7 @@ namespace sw
                 continue;
             RigTargetValue value{};
             value._bValid = SW_TRUE;
-            value._pose   = PoseModifierComponentInternal::decomposeRigid( external.computeUnitTargetInModel( *pTargetUnit ) );
+            value._pose   = RigidTransform::fromMatrix( external.computeUnitTargetInModel( *pTargetUnit ) );
             _instance.setExternalTarget( targetIndex, value );
         }
         _instance.evaluate( skeletalMesh.getLocalPose(), skeletalMesh.getSkeleton().getParentIndices(), _worldFromModel );
