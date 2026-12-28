@@ -19,8 +19,8 @@ from typing import Any, IO, Mapping, Sequence
 
 from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import get_project_root
-from common.repo_index import (FactsStore, LintScope, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes, make_changed_scope,
-                               make_file_scope, make_staged_scope, make_whole_scope)
+from common.repo_index import (FactsStore, LintScope, validate_stored_summaries, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes,
+                               make_changed_scope, make_file_scope, make_staged_scope, make_whole_scope)
 from common.run_process import ExitCode, run_process, run_until_non_zero
 from common.script_command import Command, ScriptContext
 from common.tool_download import resolve_clang_format
@@ -351,19 +351,20 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
     map_scope = {rule: _select_rule_scope(rule, scope) for rule in map_rule.values()}
     list_whole = [rule.id for rule, rule_scope in map_scope.items() if rule_scope.whole_repo and not scope.whole_repo]
     map_found, seconds = inspect_files(project_root, map_scope)
-    for rule, rule_scope in map_scope.items():
-        started = time.perf_counter()
-        list_problem = rule.evaluate(rule_scope, map_found[rule.id])
-        if scope.whole_repo or rule.touches_inputs(scope):
-            failure = _run_self_check(rule)
-            list_problem = list_problem + ([f"자체 검사 실패 — {failure}"] if failure else [])
-        seconds[rule.id] += time.perf_counter() - started
-        if list_problem:
-            has_errors = True
-            where = f" — 예외 · 기준선: {rule.describe_tables()}" if rule.describe_tables() else ""
-            print(f"[{rule.id}] FAIL — {rule.blocks} {len(list_problem)}건{where}")
-            for line in list_problem:
-                print(f"  - {line}")
+    with validate_stored_summaries(scope.whole_repo):   # 아래 모양 검사(`find_read_bound_problems`)는 밖이다 — 읽은 사실 줄을 센다
+        for rule, rule_scope in map_scope.items():
+            started = time.perf_counter()
+            list_problem = rule.evaluate(rule_scope, map_found[rule.id])
+            if scope.whole_repo or rule.touches_inputs(scope):
+                failure = _run_self_check(rule)
+                list_problem = list_problem + ([f"자체 검사 실패 — {failure}"] if failure else [])
+            seconds[rule.id] += time.perf_counter() - started
+            if list_problem:
+                has_errors = True
+                where = f" — 예외 · 기준선: {rule.describe_tables()}" if rule.describe_tables() else ""
+                print(f"[{rule.id}] FAIL — {rule.blocks} {len(list_problem)}건{where}")
+                for line in list_problem:
+                    print(f"  - {line}")
 
     # 린트 코드(규칙 · 도우미 · 이 파일) · 린트 표 폴더가 바뀌면 커밋 훅의 모양(스테이지 비례 읽기)과 린트 표마다 읽는 규칙이 하나인지를 다시 본다 — 시간을 재지 않고 연 파일을 센다.
     if scope.whole_repo or scope.touches(roots=("Scripts/lint/",)) or (
@@ -414,6 +415,8 @@ class LintCommand(Command):
     이 모양은 시간이 아니라 연 파일 수로 지킨다(`find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
     그 파일을 한 번만 연다. 규칙은 파일 글을 `SourceFile` · `common/repo_index.py` 로만 얻는다.
     저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 입력 지문이 지난 커밋과 같으면 다시 내지 않는다(`LintRule.remember` — `--all` 은 늘 다시 낸다).
+    색인은 fsync 를 하지 않는다. 정전 뒤 깨졌는지는 그 작업 폴더의 `--all` 이 가린다 — 저장한 요약을 사실에서 접은 것과 견주고 다르면 `[lint-index]` 한 줄을 내고 다시 짓는다
+    (`repo_index.validate_stored_summaries`).
     통과한 것은 찍지 않는다. 통과는 한 줄, 실패만 상세를 찍는다. 고치는 것은 `py -3 -m Scripts format` 하나다(clang-format — include 순서 포함, vcpkg format-manifest).
     """
 
