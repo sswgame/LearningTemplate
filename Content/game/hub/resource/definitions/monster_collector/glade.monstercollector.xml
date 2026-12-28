@@ -24,6 +24,7 @@
 	<Trait id="sun_bask" effect="EndOfRoundHeal" value="16"/>
 	<Trait id="glade_charm" effect="EnterStatChange" stat="Attack" stages="-1" item="true"/>
 	<Trait id="glade_berry" effect="LowHPHeal" value="4" item="true"/>
+	<Trait id="glade_keepstone" effect="BlockEvolution" item="true"/>
 	<Species id="fernling" eggGroups="Field" name="Fernling" types="Moss" stats="50 90 50 50 50 100" catchRate="45" baseExp="64">
 		<Learn level="1" move="leafslap"/>
 		<Learn level="5" move="rootgrip"/>

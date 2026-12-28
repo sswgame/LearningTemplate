@@ -80,6 +80,7 @@ namespace
   <Trait id="charm" effect="EnterStatChange" stat="Attack" stages="-1" item="true"/>
   <Trait id="snack" effect="EndOfRoundHeal" value="16" item="true"/>
   <Trait id="berry" effect="LowHPHeal" value="4" item="true"/>
+  <Trait id="keepsake" effect="BlockEvolution" item="true"/>
   <Species id="warded" name="Warded" types="Normal" stats="50 50 50 50 50 50" trait="veil"/>
   <Species id="flamor" name="Flamor" eggGroups="Field" types="Fire" stats="80 80 80 80 80 80"/>
   <Species id="flamox" name="Flamox" types="Fire,Rock" stats="60 60 60 60 60 60"/>
@@ -475,6 +476,30 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Breed )
     }
     SW_EXPECT_TRUE( inherited >= sw::MonsterInstance::kInheritedIvCount );
     SW_EXPECT_FALSE( sw::MonsterInstance::breed( _catalog, first, make( "rocky", 20 ), random ).has_value() );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 진화 막이 물건은 성장 진화만 막고(아이템 진화는 된다), 한쪽 부모만 지니면 알이 그 성격을 받는다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, EvolutionBlockerKeepsSpeciesAndPassesNature )
+{
+    sw::MonsterInstance monster = make( "flamo", 3 );
+    monster._heldItemID         = sw::hashed_string( "keepsake" );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, {} ).empty() );
+    sw::EvolutionContext used{};
+    used._itemID = sw::hashed_string( "stone" );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, used ) == sw::hashed_string( "flamox" ) );
+
+    sw::DeterministicRandom32 random{};
+    random.setSeed( 11 );
+    sw::MonsterInstance other = make( "flamo", 20 );
+    monster._natureID         = sw::hashed_string( "keeper_nature" );
+    other._natureID           = sw::hashed_string( "other_nature" );
+    for ( int32 attempt = 0; attempt < 8; ++attempt )
+    {
+        const sw::optional<sw::MonsterInstance> egg = sw::MonsterInstance::breed( _catalog, other, monster, random );
+        SW_EXPECT_TRUE( egg.has_value() && egg->_natureID == monster._natureID );
+    }
 }
 
 /**

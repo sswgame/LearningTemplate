@@ -38,6 +38,13 @@ namespace sw
                 outEvents.push_back( event );
             }
         }
+
+        /** @brief 진화를 막는 물건(`BlockEvolution`)을 지녔는지입니다. */
+        bool isEvolutionBlocked( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster )
+        {
+            const MonsterTraitDef* const pHeld = catalog.findTrait( monster._heldItemID );
+            return pHeld != nullptr && pHeld->_effect == MonsterTraitEffect::BlockEvolution;
+        }
     } // namespace
 
     int32 MonsterInstance::countMoves() const
@@ -280,7 +287,9 @@ namespace sw
     hashed_string MonsterInstance::findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context )
     {
         const MonsterSpeciesDef* pSpecies = catalog.findSpecies( monster._speciesID );
-        if ( pSpecies == nullptr )
+        // 진화의 돌처럼 아이템을 쓰는 진화는 지닌 물건이 막지 않는다.
+        const bool bBlocked = context._itemID.empty() && isEvolutionBlocked( catalog, monster );
+        if ( pSpecies == nullptr || bBlocked )
             return hashed_string{};
         context._level      = monster._level;
         context._friendship = monster._friendship._value;
@@ -366,8 +375,12 @@ namespace sw
             const MonsterInstance& parent = random.nextInt( 0, 1 ) == 0 ? first : second;
             child._ivs[stat]              = parent._ivs[stat];
         }
-        child._natureID = random.nextInt( 0, 1 ) == 0 ? first._natureID : second._natureID;
-        child._hp       = 1;
+        // 한쪽만 진화 막이 물건을 지녔으면 그 부모의 성격이고, 아니면 부모 하나를 굴린다.
+        const bool bFirstKeeps  = isEvolutionBlocked( catalog, first );
+        const bool bSecondKeeps = isEvolutionBlocked( catalog, second );
+        const bool bFromFirst   = bFirstKeeps != bSecondKeeps ? bFirstKeeps : random.nextInt( 0, 1 ) == 0;
+        child._natureID         = bFromFirst ? first._natureID : second._natureID;
+        child._hp               = 1;
         computeStats( catalog, child );
         child._hp = child.getMaxHP();
         return child;

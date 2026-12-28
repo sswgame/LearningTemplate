@@ -274,6 +274,11 @@ namespace sw
                 bComplete = def._value > 0 && def._bItem;
                 break;
             }
+            case MonsterTraitEffect::BlockEvolution:
+            {
+                bComplete = def._bItem;
+                break;
+            }
         }
         if ( bComplete == false )
         {

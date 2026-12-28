@@ -105,6 +105,7 @@ namespace sw
         EnterStatChange, ///< 나설 때 서 있는 상대의 `stat` 을 `stages` 만큼 바꾼다
         EndOfRoundHeal,  ///< 라운드 끝에 최대 HP 의 1/`value` 를 회복한다
         LowHPHeal,       ///< HP 가 절반 이하가 되면 최대 HP 의 1/`value` 를 회복하고 사라진다(지닌 물건만)
+        BlockEvolution,  ///< 지닌 동안 성장 · 교환으로는 진화하지 않고(아이템 진화는 된다), 알에 성격을 물려준다(지닌 물건만, 포켓몬 Everstone)
     };
 
     /** @brief 특성(종이 타고남) 또는 지닌 물건(`item="true"`, 개체가 듦) 하나입니다. 둘은 같은 효과 표를 씁니다(언리얼 GameplayEffect 처럼 출처만 다르다). */
