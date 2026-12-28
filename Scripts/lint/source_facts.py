@@ -367,7 +367,9 @@ def compute_closure(edges: dict[str, list[str]], start: str) -> set[str]:
 
 
 def _list_sources(project_root: Path) -> list[str]:
-    return [path for path in list_repo_files(project_root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES) and THIRD_PARTY_FOLDER not in path.split("/")]
+    # 마디로 나누는 것은 그 글이 든 경로만 — 경로마다 나누면 C++ 커밋 훅이 이 목록에 9 ms 를 썼다
+    return [path for path in list_repo_files(project_root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES)
+            and (THIRD_PARTY_FOLDER not in path or THIRD_PARTY_FOLDER not in path.split("/"))]
 
 
 def open_include_facts(project_root: Path) -> Facts:

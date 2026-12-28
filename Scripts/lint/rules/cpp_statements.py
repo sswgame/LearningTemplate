@@ -15,7 +15,7 @@ from typing import Callable, Mapping
 from common.cpp_text import BODY_OPEN, NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code, strip_comments_and_strings
 from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import SOURCE_ROOT, is_test_path, to_source_form
-from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, open_facts
+from common.repo_index import LintScope, get_repo_digest, list_repo_files, open_facts
 from lint.source_facts import collect_classes, open_include_facts, resolve_edges
 from lint.lint_rule import ExceptionTable, LintRule, SourceFile
 from lint.rules import cpp_types
@@ -536,15 +536,15 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
         return []
     # 색인에는 짝 .cpp 가 있는 헤더를 모두 넘긴다. 묻는 헤더만 넘기면 색인이 나머지를 지운 파일로 보고 버려서, 파일 하나만 보는 실행 다음의 lint --all 이 헤더 약 640 개를 다시 뽑는다.
     # 짝 헤더가 없는 .cpp 의 헤더 이름은 넘기지 않는다 — 없는 파일은 키가 없어 실행마다 다시 읽으려고 git 을 두 번 띄웠다.
-    repo_set = set(list_repo_files(root))
-    paired_set = {path[:-len(".cpp")] + ".h" for path in repo_set if path.endswith(".cpp")} & repo_set
-    # PROPERTY 칸이 있는 헤더의 사실만 요약에 접는다. 사실을 물으면(`want`) 저장소 전체 실행이 헤더마다의 줄을 모두 읽는다.
-    facts = open_facts(root, "cpp-style-property-defaults", [__file__], sorted(paired_set), extract_header_property_defaults,
-                       contribute=lambda path, classes: fold_facts(path, classes or None))
-    classes_map = expand_facts(facts.summary)
+    repo_list = list_repo_files(root)
+    repo_set = set(repo_list)
+    paired_list = [path for path in repo_list if path.endswith(".h") and path[:-len(".h")] + ".cpp" in repo_set]
+    # 사실은 걸린 .cpp 의 짝 헤더 것만 읽는다 — 저장소의 헤더를 요약 하나로 접어 읽던 때는 생성자를 고친 커밋마다 토큰 약 1 천 개를 읽고 폈다.
+    facts = open_facts(root, "cpp-style-property-defaults", [__file__], paired_list, extract_header_property_defaults,
+                       want=[path[:-len(".cpp")] + ".h" for path in pending_map])
     problem_list: list[str] = []
     for path, findings in pending_map.items():
-        classes = classes_map.get(path[:-len(".cpp")] + ".h", {})
+        classes = facts.fact_map.get(path[:-len(".cpp")] + ".h", {})
         constants = [(line, *key.split("|", 2)) for line, key, _, _ in findings]
         problem_list += [f"{path}:{line}: {message}" for line, message in find_property_ctor_problems(constants, classes)]
     return problem_list
@@ -596,12 +596,12 @@ def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, l
     facts = open_facts(root, "cpp-style-forward-declarations", [__file__, cpp_types.__file__],
                        [SOURCE_ROOT + path for path in edges if not path.endswith(".cpp")],
                        lambda _, text: cpp_types.collect_provided_names(text), errors="replace", contribute=_contribute_provided_names)
-    token_map = {token.partition("\t")[0][len(SOURCE_ROOT):]: token.partition("\t")[2] for token in facts.summary}
+    token_map = {token[len(SOURCE_ROOT):token.index("\t")]: token for token in facts.summary}   # 글은 묻는 헤더 것만 자른다(덩어리가 4.7 MB)
     provided_map: dict[str, dict | None] = {}
 
     def provided_of(path: str) -> dict | None:
         if path not in provided_map:
-            provided_map[path] = json.loads(token_map[path]) if path in token_map else None
+            provided_map[path] = json.loads(token_map[path].partition("\t")[2]) if path in token_map else None
         return provided_map[path]
 
     problem_list: list[str] = []

@@ -36,7 +36,7 @@ from lint.rules import file_rules  # noqa: E402
 from lint.rules.file_rules import (DocsShapeRule, JsonDuplicateKeysRule, MergeConflictMarkerRule, exists_in, find_duplicate_key, find_index_problems, find_marker_lines,
                                    find_reference_problems, scan_document)  # noqa: E402
 from lint.rules.layers import extract_manifest, find_dependency_problems, find_includes, make_manifest  # noqa: E402
-from lint.rules.naming_rules import NamingContractsRule  # noqa: E402
+from lint.rules.naming_rules import NameTable, NamingContractsRule  # noqa: E402
 from lint.rules.reference_rules import KillOrderPart, ShadersRule, Sources, find_feature_ref_problems, make_table  # noqa: E402
 from lint.source_facts import collect_functions  # noqa: E402
 
@@ -380,6 +380,16 @@ HEADER = """namespace sw
     void makeAll( vector<Row>& outListRow );
 }
 """
+
+
+class BannedNameSearchTest(unittest.TestCase):
+    def test_same_as_one_pattern_of_every_name(self) -> None:
+        """덩어리 하나인 이름은 교집합으로, `A::b` 꼴은 첫 덩어리로 고른다 — 겹친 이름은 표 차례가 먼저인 것이 잡힌다."""
+        code = "YawUtil::fromWorld( v ); OldThingExtra; OldThing; Missing::call();"
+        for order, expected in ((("YawUtil", "OldThing", "YawUtil::fromWorld"), ["YawUtil", "OldThing"]),
+                                (("YawUtil::fromWorld", "OldThing", "YawUtil"), ["YawUtil::fromWorld", "OldThing"])):
+            names = NameTable({"_banned": {}, "_keep": {}, "_bannedNames": {name: "새 이름 — 까닭" for name in (*order, "Absent::call")}})
+            self.assertEqual(names.find_banned_names(code), expected, order)
 
 
 class CollectFunctionsTest(unittest.TestCase):

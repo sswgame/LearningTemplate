@@ -57,11 +57,13 @@ class DuplicateKeyError(ValueError):
 
 def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """같은 키가 두 번이면 멈춘다 — 표준 json 은 뒤 값을 조용히 남기지만 엔진의 JSON 읽기(JSONDocument)는 거절해, 린트는 통과하고 엔진 테스트만 지던 표가 생겼다."""
-    data: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in data:
-            raise DuplicateKeyError(f"같은 키가 두 번 나온다: {key!r}")
-        data[key] = value
+    data = dict(pairs)
+    if len(data) != len(pairs):   # 객체마다 한 번 묻고, 겹친 객체에서만 키를 하나씩 본다(이름 이력 표의 1 만 2 천 줄을 커밋 훅마다 읽는다)
+        seen_set: set[str] = set()
+        for key, _ in pairs:
+            if key in seen_set:
+                raise DuplicateKeyError(f"같은 키가 두 번 나온다: {key!r}")
+            seen_set.add(key)
     return data
 
 

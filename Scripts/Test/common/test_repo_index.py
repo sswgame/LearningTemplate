@@ -106,10 +106,13 @@ class IndexCacheTest(unittest.TestCase):
 
             with contextlib.closing(sqlite3.connect(facts_path)) as connection:
                 keys, = connection.execute("SELECT keys FROM tree").fetchone()
+                paths, = connection.execute("SELECT paths FROM paths").fetchone()
             damage("UPDATE tree SET keys = ?", keys[:20])   # 쓰다 멈춘 트리 줄
             expect(text_map, sorted(text_map), "트리 줄을 망가뜨린")
-            damage("UPDATE tree SET keys = ?", keys.replace(b"d1/f1.txt", b"d1/f9.txt"))   # 꼴은 그대로고 글만 상한 트리 줄
-            expect(text_map, sorted(text_map), "트리 줄의 글이 상한")
+            damage("UPDATE paths SET paths = ?", paths.replace(b"d1/f1.txt", b"d1/f9.txt"))   # 꼴은 그대로고 글만 상한 경로 줄
+            expect(text_map, sorted(text_map), "경로 줄의 글이 상한")
+            damage("DELETE FROM paths")
+            expect(text_map, sorted(text_map), "경로 줄이 없어진")
             damage("UPDATE summary SET token = 'zz' WHERE token = 'a'")
             text_map["d3/f3.txt"] = "q"   # `a` 가 하나 준다 — 그 줄의 토큰이 열쇠와 다르다
             expect(text_map, sorted(text_map), "요약 줄의 글이 상한")
