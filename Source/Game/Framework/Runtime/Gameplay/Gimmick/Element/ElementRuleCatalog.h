@@ -43,6 +43,7 @@ namespace sw
     class ValidationContext;
     class XMLCatalogRoot;
     class XMLNode;
+    struct ElementStepRuleOps;
 
     /** @brief 상태 값이 스텝마다 어떻게 바뀌는지 나타냅니다. */
     ENUM()
@@ -50,16 +51,6 @@ namespace sw
     {
         Age = 0,   ///< 붙은 뒤 지난 스텝 수. 0 부터 늘어나고 255 에서 멈춘다. 타는 중 상태에 쓴다
         Countdown, ///< 남은 스텝 수. 붙을 때 `_steps` 로 시작하고 0 이면 사라진다. 대전 상태에 쓴다
-    };
-
-    /** @brief 스텝 규칙의 종류입니다. 열거자 이름이 `<Step>` 의 원소 이름입니다. 테이블에 적힌 순서대로 같은 스텝 시작 상태를 보고 모은 뒤, 같은 순서로 적용합니다. */
-    ENUM()
-    enum class ElementStepRuleType : uint8
-    {
-        Expire = 0, ///< 상태가 재질 수치(`stepsParam`)만큼 오래되면 셀을 비우고 재질을 바꾼다(다 타서 맨땅이 됨)
-        Convert,    ///< 상태가 있는 셀의 네 이웃 중 `neighbor` 재질을 다른 재질로 바꾼다(열이 얼음을 녹임)
-        Spread,     ///< 상태가 `after` 스텝 지난 셀에서 이웃의 `to` 플래그 재질로 상태를 옮긴다(불이 번짐)
-        Count,
     };
 
     /** @brief 번짐 형태입니다. */
@@ -225,16 +216,16 @@ namespace sw
     /** @brief 스텝 규칙 하나입니다. 해당 종류가 쓰지 않는 필드는 읽지 않습니다. */
     struct ElementStepRule
     {
-        hashed_string        _event{};
-        hashed_string        _stepsParam{};  ///< Expire 에서 쓰는 재질 수치 이름
-        optional<int32>      _status{};      ///< 모든 종류가 쓴다(읽을 때 반드시 있게 본다)
-        optional<int32>      _material{};    ///< Convert 에서 쓰는, 이웃의 재질
-        optional<int32>      _setMaterial{}; ///< Expire, Convert 에서 쓰는, 바뀔 재질(비어 있으면 0 번 재질)
-        optional<int32>      _toFlag{};      ///< Spread 에서 쓰는, 옮겨 붙는 재질의 플래그
-        int32                _after{ 1 };    ///< Spread 에서 쓰는 값. 상태가 이만큼 오래돼야 옮긴다
-        ElementStepRuleType  _type{ ElementStepRuleType::Spread };
-        ElementSpreadPattern _pattern{ ElementSpreadPattern::Neighbors4 };
-        uint8                _bCrosswind{ SW_FALSE };
+        const ElementStepRuleOps* _pOps{ nullptr }; ///< 이 종류의 줄(`ElementGrid::findStepRuleOps` 가 원소 이름으로 찾는다). 표에 든 규칙은 널이 아니다
+        hashed_string             _event{};
+        hashed_string             _stepsParam{};  ///< Expire 에서 쓰는 재질 수치 이름
+        optional<int32>           _status{};      ///< 모든 종류가 쓴다(읽을 때 반드시 있게 본다)
+        optional<int32>           _material{};    ///< Convert 에서 쓰는, 이웃의 재질
+        optional<int32>           _setMaterial{}; ///< Expire, Convert 에서 쓰는, 바뀔 재질(비어 있으면 0 번 재질)
+        optional<int32>           _toFlag{};      ///< Spread 에서 쓰는, 옮겨 붙는 재질의 플래그
+        int32                     _after{ 1 };    ///< Spread 에서 쓰는 값. 상태가 이만큼 오래돼야 옮긴다
+        ElementSpreadPattern      _pattern{ ElementSpreadPattern::Neighbors4 };
+        uint8                     _bCrosswind{ SW_FALSE };
     };
 
     /**
@@ -287,7 +278,7 @@ namespace sw
         [[nodiscard]] bool loadMaterial( const XMLNode& child, ValidationContext& context );
         [[nodiscard]] bool loadStimulus( const XMLNode& child, ValidationContext& context );
         [[nodiscard]] bool loadStep( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Step>` 의 규칙 원소 하나를 읽어 더합니다. 종류는 원소 이름(`ElementStepRuleType` 의 열거자 이름)이 정한다. */
+        /** @brief `<Step>` 의 규칙 원소 하나를 읽어 더합니다. 종류는 원소 이름(`ElementGrid::findStepRuleOps`)이 정한다. */
         [[nodiscard]] bool loadStepRule( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, ValidationContext& context ) const;
         [[nodiscard]] bool readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const;

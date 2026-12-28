@@ -4,9 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -268,13 +268,17 @@ namespace sw
         }
     }
 
-    struct ElementGrid::StepRuleOps
+    /** @brief 스텝 규칙 종류 하나입니다. 종류를 더하면 `find` 의 한 줄과 그 줄이 가리키는 함수만 더한다 — 규칙은 이 줄의 주소를 든다. */
+    struct ElementStepRuleOps
     {
+        using Cell            = ElementGrid::Cell;
+        using PendingChange   = ElementGrid::PendingChange;
         using CollectFunction = void ( * )( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex );
         using ApplyFunction   = void ( * )( ElementGrid& grid, const ElementStepRule& rule, Cell& cell, const int2& position );
 
-        CollectFunction _pCollect; ///< 지금 상태만 보고 `_pendingList` 에 모은다(행 우선)
-        ApplyFunction   _pApply;   ///< 모은 것 하나를 적용한다. 앞의 것이 바꾼 셀은 다시 확인한다
+        const utf8*     _pElementName; ///< `<Step>` 안의 원소 이름
+        CollectFunction _pCollect;     ///< 지금 상태만 보고 `_pendingList` 에 모은다(행 우선)
+        ApplyFunction   _pApply;       ///< 모은 것 하나를 적용한다. 앞의 것이 바꾼 셀은 다시 확인한다
 
         /** @brief 규칙의 상태가 붙은 셀마다 행 우선으로 @p visit( 자리, 상태 값 ) 을 부릅니다. 종류 고르기를 셀 반복 밖에 두려고 방문 함수를 템플릿으로 받는다. */
         template <typename TVisit>
@@ -351,16 +355,26 @@ namespace sw
             grid.pushEvent( rule._event, position );
         }
 
-        static const StepRuleOps& get( ElementStepRuleType type )
+        static const ElementStepRuleOps* find( string_view elementName )
         {
-            static constexpr auto kOps = EnumArray<ElementStepRuleType, StepRuleOps>::makeKeyed( {
-                { ElementStepRuleType::Expire,     { &collectExpire, &applyExpire }},
-                {ElementStepRuleType::Convert,   { &collectConvert, &applyConvert }},
-                { ElementStepRuleType::Spread, { &collectSpreadRule, &applySpread }},
-            } );
-            return kOps[type];
+            static constexpr ElementStepRuleOps kOps[] = {
+                { "Expire",     &collectExpire,  &applyExpire}, // 상태가 재질 수치(`stepsParam`)만큼 오래되면 셀을 비우고 재질을 바꾼다(다 타서 맨땅이 됨)
+                {"Convert",    &collectConvert, &applyConvert}, // 상태가 있는 셀의 네 이웃 중 `neighbor` 재질을 다른 재질로 바꾼다(열이 얼음을 녹임)
+                { "Spread", &collectSpreadRule,  &applySpread}, // 상태가 `after` 스텝 지난 셀에서 이웃의 `to` 플래그 재질로 상태를 옮긴다(불이 번짐)
+            };
+            for ( const ElementStepRuleOps& ops : kOps )
+            {
+                if ( StringUtil::equals( elementName, ops._pElementName ) )
+                    return &ops;
+            }
+            return nullptr;
         }
     };
+
+    const ElementStepRuleOps* ElementGrid::findStepRuleOps( string_view elementName )
+    {
+        return ElementStepRuleOps::find( elementName );
+    }
 
     void ElementGrid::collectStepChanges()
     {
@@ -369,7 +383,7 @@ namespace sw
         for ( size_t ruleIndex = 0; ruleIndex < rules.size(); ++ruleIndex )
         {
             const ElementStepRule& rule = rules[ruleIndex];
-            StepRuleOps::get( rule._type )._pCollect( *this, rule, static_cast<int32>( ruleIndex ) );
+            rule._pOps->_pCollect( *this, rule, static_cast<int32>( ruleIndex ) );
         }
     }
 
@@ -382,7 +396,7 @@ namespace sw
             if ( cellIndex.has_value() == false )
                 continue;
             const ElementStepRule& rule = rules[static_cast<size_t>( change._rule )];
-            StepRuleOps::get( rule._type )._pApply( *this, rule, _cells[*cellIndex], change._cell );
+            rule._pOps->_pApply( *this, rule, _cells[*cellIndex], change._cell );
         }
     }
 
