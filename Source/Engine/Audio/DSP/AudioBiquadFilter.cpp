@@ -2,7 +2,6 @@
 
 #include "Engine/Audio/DSP/AudioBiquadFilter.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioMath.h"
@@ -15,90 +14,61 @@ namespace sw
         constexpr float64 kMaxFrequencyRatio  = 0.999; ///< 나이퀴스트 바로 아래에서 멈춘다
         constexpr float64 kMinQ               = 0.01;
 
-        /** @brief cookbook 식이 쓰는 중간 값입니다. */
-        struct BiquadTerm
-        {
-            float64 _cosOmega;
-            float64 _alpha;
-            float64 _amplitude; ///< A = 10^(gainDb / 40). Peaking · 셸빙만 쓴다
-        };
-
-        /** @brief a0 로 나누기 전의 계수입니다. */
-        struct BiquadRaw
-        {
-            float64 _b0;
-            float64 _b1;
-            float64 _b2;
-            float64 _a0;
-            float64 _a1;
-            float64 _a2;
-        };
-
-        BiquadRaw makeLowPass( const BiquadTerm& term )
-        {
-            const float64 cosOmega = term._cosOmega;
-            return BiquadRaw{ ( 1.0 - cosOmega ) * 0.5, 1.0 - cosOmega, ( 1.0 - cosOmega ) * 0.5, 1.0 + term._alpha, -2.0 * cosOmega, 1.0 - term._alpha };
-        }
-
-        BiquadRaw makeHighPass( const BiquadTerm& term )
-        {
-            const float64 cosOmega = term._cosOmega;
-            return BiquadRaw{ ( 1.0 + cosOmega ) * 0.5, -( 1.0 + cosOmega ), ( 1.0 + cosOmega ) * 0.5, 1.0 + term._alpha, -2.0 * cosOmega, 1.0 - term._alpha };
-        }
-
-        BiquadRaw makeBandPass( const BiquadTerm& term )
-        {
-            return BiquadRaw{ term._alpha, 0.0, -term._alpha, 1.0 + term._alpha, -2.0 * term._cosOmega, 1.0 - term._alpha };
-        }
-
-        BiquadRaw makePeaking( const BiquadTerm& term )
-        {
-            const float64 alpha     = term._alpha;
-            const float64 amplitude = term._amplitude;
-            return BiquadRaw{ 1.0 + alpha * amplitude, -2.0 * term._cosOmega, 1.0 - alpha * amplitude, 1.0 + alpha / amplitude, -2.0 * term._cosOmega, 1.0 - alpha / amplitude };
-        }
-
-        BiquadRaw makeLowShelf( const BiquadTerm& term )
-        {
-            const float64 cosOmega      = term._cosOmega;
-            const float64 amplitude     = term._amplitude;
-            const float64 twoSqrtAAlpha = 2.0 * MathUtil::sqrt( amplitude ) * term._alpha;
-            return BiquadRaw{
-                amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha ),
-                2.0 * amplitude * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega ),
-                amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha ),
-                ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha,
-                -2.0 * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega ),
-                ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha,
-            };
-        }
-
-        BiquadRaw makeHighShelf( const BiquadTerm& term )
-        {
-            const float64 cosOmega      = term._cosOmega;
-            const float64 amplitude     = term._amplitude;
-            const float64 twoSqrtAAlpha = 2.0 * MathUtil::sqrt( amplitude ) * term._alpha;
-            return BiquadRaw{
-                amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha ),
-                -2.0 * amplitude * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega ),
-                amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha ),
-                ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha,
-                2.0 * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega ),
-                ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha,
-            };
-        }
-
-        using BiquadFormula = BiquadRaw ( * )( const BiquadTerm& );
-
-        constexpr auto kBiquadFormulas = EnumArray<AudioBiquadType, BiquadFormula>::makeKeyed( {
-            {  AudioBiquadType::LowPass,   &makeLowPass},
-            { AudioBiquadType::HighPass,  &makeHighPass},
-            { AudioBiquadType::BandPass,  &makeBandPass},
-            {  AudioBiquadType::Peaking,   &makePeaking},
-            { AudioBiquadType::LowShelf,  &makeLowShelf},
-            {AudioBiquadType::HighShelf, &makeHighShelf},
-        } );
     } // namespace
+
+    AudioBiquadRaw AudioBiquadRaw::makeLowPass( const AudioBiquadTerm& term )
+    {
+        const float64 cosOmega = term._cosOmega;
+        return AudioBiquadRaw{ ( 1.0 - cosOmega ) * 0.5, 1.0 - cosOmega, ( 1.0 - cosOmega ) * 0.5, 1.0 + term._alpha, -2.0 * cosOmega, 1.0 - term._alpha };
+    }
+
+    AudioBiquadRaw AudioBiquadRaw::makeHighPass( const AudioBiquadTerm& term )
+    {
+        const float64 cosOmega = term._cosOmega;
+        return AudioBiquadRaw{ ( 1.0 + cosOmega ) * 0.5, -( 1.0 + cosOmega ), ( 1.0 + cosOmega ) * 0.5, 1.0 + term._alpha, -2.0 * cosOmega, 1.0 - term._alpha };
+    }
+
+    AudioBiquadRaw AudioBiquadRaw::makeBandPass( const AudioBiquadTerm& term )
+    {
+        return AudioBiquadRaw{ term._alpha, 0.0, -term._alpha, 1.0 + term._alpha, -2.0 * term._cosOmega, 1.0 - term._alpha };
+    }
+
+    AudioBiquadRaw AudioBiquadRaw::makePeaking( const AudioBiquadTerm& term )
+    {
+        const float64 alpha     = term._alpha;
+        const float64 amplitude = term._amplitude;
+        return AudioBiquadRaw{ 1.0 + alpha * amplitude, -2.0 * term._cosOmega, 1.0 - alpha * amplitude, 1.0 + alpha / amplitude, -2.0 * term._cosOmega, 1.0 - alpha / amplitude };
+    }
+
+    AudioBiquadRaw AudioBiquadRaw::makeLowShelf( const AudioBiquadTerm& term )
+    {
+        const float64 cosOmega      = term._cosOmega;
+        const float64 amplitude     = term._amplitude;
+        const float64 twoSqrtAAlpha = 2.0 * MathUtil::sqrt( amplitude ) * term._alpha;
+        return AudioBiquadRaw{
+            amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha ),
+            2.0 * amplitude * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega ),
+            amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha ),
+            ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha,
+            -2.0 * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega ),
+            ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha,
+        };
+    }
+
+    AudioBiquadRaw AudioBiquadRaw::makeHighShelf( const AudioBiquadTerm& term )
+    {
+        const float64 cosOmega      = term._cosOmega;
+        const float64 amplitude     = term._amplitude;
+        const float64 twoSqrtAAlpha = 2.0 * MathUtil::sqrt( amplitude ) * term._alpha;
+        return AudioBiquadRaw{
+            amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha ),
+            -2.0 * amplitude * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega ),
+            amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha ),
+            ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha,
+            2.0 * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega ),
+            ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha,
+        };
+    }
 
     AudioBiquadCoefficients AudioBiquadCoefficients::make( AudioBiquadType type, float32 frequencyHz, float32 q, float32 gainDb, float32 sampleRate )
     {
@@ -111,7 +81,7 @@ namespace sw
         const float64 alpha     = sinOmega / ( 2.0 * safeQ );
         const float64 amplitude = MathUtil::pow( static_cast<float64>( AudioMath::kDecibelBase ), static_cast<float64>( gainDb ) / kShelfGainDbDivisor );
 
-        const BiquadRaw raw = kBiquadFormulas[type]( BiquadTerm{ cosOmega, alpha, amplitude } );
+        const AudioBiquadRaw raw = type( AudioBiquadTerm{ cosOmega, alpha, amplitude } );
 
         AudioBiquadCoefficients coefficients;
         coefficients._b0 = static_cast<float32>( raw._b0 / raw._a0 );

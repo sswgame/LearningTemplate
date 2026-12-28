@@ -31,27 +31,15 @@
 namespace sw
 {
     struct BossRaidMemberInput;
+    struct BossRaidRowOps;
     struct BossRaidSnapshot;
-
-    /** @brief 준비 화면의 칸 종류입니다. 종류마다의 글 · 넘기기는 `BossRaidGameModeComponent::RowOps` 의 줄 하나입니다. */
-    ENUM()
-    enum class BossRaidRowType : uint8
-    {
-        Gate = 0,
-        Class,
-        Tripod,
-        Engraving,
-        Gem,
-        Start,
-        Count,
-    };
 
     /** @brief 준비 화면의 칸 하나입니다. */
     struct BossRaidRow
     {
-        hashed_string   _group{};    ///< 트라이포드 묶음
-        int32           _index{ 0 }; ///< 스킬 · 각인 번호
-        BossRaidRowType _type{ BossRaidRowType::Gate };
+        hashed_string         _group{};         ///< 트라이포드 묶음
+        int32                 _index{ 0 };      ///< 스킬 · 각인 번호
+        const BossRaidRowOps* _pOps{ nullptr }; ///< 칸 종류의 글 · 넘기기입니다(.cpp 의 `BossRaidGameModeComponent::RowOps` 줄)
     };
 
     /**
@@ -200,7 +188,7 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        struct RowOps; ///< 칸 종류(`BossRaidRowType`)마다의 글 · 넘기기 줄(.cpp)
+        struct RowOps; ///< 칸 종류마다의 글 · 넘기기 줄(.cpp)
 
         /** @brief 받은 표본 사이를 이은 공격대원 @p index 의 자리입니다. 표본이 없으면 규칙의 자리입니다. */
         float2 computeTrackedMemberPosition( int32 index ) const;

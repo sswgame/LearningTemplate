@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/ReadResult.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -33,21 +32,6 @@ namespace sw
         /** @brief `toRegistrationID` 의 역입니다. */
         static uint32 fromRegistrationID( uint64 registrationID ) { return static_cast<uint32>( registrationID - 1 ); }
 
-        /** @brief 인자 하나가 드는 본문 목록과 값의 꼴입니다. 함수의 인자 타입이 정합니다(`findArgumentType`). */
-        ENUM()
-        enum class ArgumentType : uint8
-        {
-            None,     ///< 실을 수 없다(구조체 · 벡터 · 핸들) — 등록이 거절한다
-            Bool,     ///< 정수 목록의 0 · 1
-            Integer,  ///< 정수 목록(uint64 밖의 정수)
-            Unsigned, ///< 부호 없는 목록(uint64)
-            Float32,  ///< 실수 목록(유한만) — float32 · 성분이 하나인 압축 타입
-            Float64,  ///< 실수 목록(유한만)
-            Text,     ///< 글 목록(string · hashed_string)
-            Enum,     ///< 정수 목록 — 부를 때 인자 변환이 등록된 열거자만 받는다
-            Count,    ///< 끝 표식(꼴 수). 값으로 쓰지 않는다
-        };
-
         /** @brief 호출 쓰기의 결과입니다. */
         ENUM()
         enum class WriteResult : uint8
@@ -56,28 +40,6 @@ namespace sw
             BadArgument, ///< 인자가 함수보다 많거나, 그 타입으로 바뀌지 않거나, 글이 상한을 넘거나, 실수가 유한하지 않다
             TooLarge,    ///< 메시지가 그 채널의 상한을 넘는다
         };
-
-        /** @brief 인자 타입의 꼴입니다. 부를 때마다 인자마다 불리므로 컴파일 때 정해진 갈래(`ReflectTypeOps`)만 본다 — 열거형이 등록됐는지는 계약(`validateRemoteCallContract`)이 본다. */
-        static ArgumentType findArgumentType( const FunctionParameterInfo& parameter )
-        {
-            if ( parameter._pType == nullptr )
-                return ArgumentType::None;
-            const ReflectBuiltinIndex builtinIndex = parameter._pType->_builtinIndex;
-            if ( builtinIndex == ReflectBuiltinIndex::kNone )
-                return parameter._pType->_bEnum == SW_TRUE ? ArgumentType::Enum : ArgumentType::None;
-            const ReflectBuiltinType builtinType = ReflectBuiltinInfo::getBuiltinType( builtinIndex );
-            if ( builtinType == ReflectBuiltinType::Bool )
-                return ArgumentType::Bool;
-            if ( builtinType == ReflectBuiltinType::Text )
-                return ArgumentType::Text;
-            if ( builtinType != ReflectBuiltinType::Number )
-                return ArgumentType::None; // 그 밖의 갈래는 인자로 싣지 않는다
-            if ( builtinIndex == ReflectBuiltinIndex::kuint64 )
-                return ArgumentType::Unsigned;
-            if ( ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) )
-                return ArgumentType::Integer;
-            return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentType::Float64 : ArgumentType::Float32;
-        }
 
         /** @brief 본문의 인자 목록마다 다음에 꺼낼 자리입니다. */
         struct ArgumentCursor
@@ -88,7 +50,7 @@ namespace sw
             size_t _text{ 0 };
         };
 
-        /** @brief 인자 꼴 하나의 넣기 · 꺼내기입니다(`getArgumentOps`). */
+        /** @brief 인자 꼴 하나의 넣기 · 꺼내기입니다. 꼴마다 줄 하나(`k…Argument`)이고 줄의 주소가 그 꼴이다(`findArgumentOps`). */
         struct ArgumentOps
         {
             bool ( *_pAdd )( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, TaskValue& value ); ///< 그 타입으로 바꾼 @p value 를 목록에 넣는다
@@ -209,37 +171,54 @@ namespace sw
             return true;
         }
 
-        /** @brief 인자 꼴 @p type 의 넣기 · 꺼내기 줄입니다. 실을 수 없는 꼴(`None`)은 둘 다 nullptr 입니다. */
-        static const ArgumentOps& getArgumentOps( ArgumentType type )
+        static constexpr ArgumentOps kBoolArgument{ &addBool, &takeBool };             ///< 정수 목록의 0 · 1
+        static constexpr ArgumentOps kIntegerArgument{ &addInteger, &takeInteger };    ///< 정수 목록(uint64 밖의 정수)
+        static constexpr ArgumentOps kUnsignedArgument{ &addUnsigned, &takeUnsigned }; ///< 부호 없는 목록(uint64)
+        static constexpr ArgumentOps kFloat32Argument{ &addFloat32, &takeFloat32 };    ///< 실수 목록(유한만) — float32 · 성분이 하나인 압축 타입
+        static constexpr ArgumentOps kFloat64Argument{ &addFloat64, &takeFloat64 };    ///< 실수 목록(유한만)
+        static constexpr ArgumentOps kTextArgument{ &addText, &takeText };             ///< 글 목록(string · hashed_string)
+        static constexpr ArgumentOps kEnumArgument{ &addEnum, &takeInteger };          ///< 정수 목록 — 부를 때 인자 변환이 등록된 열거자만 받는다
+
+        /**
+         * @brief 인자 타입의 꼴입니다. 실을 수 없는 타입(구조체 · 벡터 · 핸들)이면 nullptr 이고 등록이 거절한다.
+         * @details 부를 때마다 인자마다 불리므로 컴파일 때 정해진 갈래(`ReflectTypeOps`)만 본다 — 열거형이 등록됐는지는 계약(`validateRemoteCallContract`)이 본다.
+         */
+        static const ArgumentOps* findArgumentOps( const FunctionParameterInfo& parameter )
         {
-            static constexpr auto kArgumentOps = EnumArray<ArgumentType, ArgumentOps>::makeKeyed( {
-                {    ArgumentType::None,            { nullptr, nullptr }},
-                {    ArgumentType::Bool,         { &addBool, &takeBool }},
-                { ArgumentType::Integer,   { &addInteger, &takeInteger }},
-                {ArgumentType::Unsigned, { &addUnsigned, &takeUnsigned }},
-                { ArgumentType::Float32,   { &addFloat32, &takeFloat32 }},
-                { ArgumentType::Float64,   { &addFloat64, &takeFloat64 }},
-                {    ArgumentType::Text,         { &addText, &takeText }},
-                {    ArgumentType::Enum,      { &addEnum, &takeInteger }},
-            } );
-            return kArgumentOps[type];
+            if ( parameter._pType == nullptr )
+                return nullptr;
+            const ReflectBuiltinIndex builtinIndex = parameter._pType->_builtinIndex;
+            if ( builtinIndex == ReflectBuiltinIndex::kNone )
+                return parameter._pType->_bEnum == SW_TRUE ? &kEnumArgument : nullptr;
+            const ReflectBuiltinType builtinType = ReflectBuiltinInfo::getBuiltinType( builtinIndex );
+            if ( builtinType == ReflectBuiltinType::Bool )
+                return &kBoolArgument;
+            if ( builtinType == ReflectBuiltinType::Text )
+                return &kTextArgument;
+            if ( builtinType != ReflectBuiltinType::Number )
+                return nullptr; // 그 밖의 갈래는 인자로 싣지 않는다
+            if ( builtinIndex == ReflectBuiltinIndex::kuint64 )
+                return &kUnsignedArgument;
+            if ( ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) )
+                return &kIntegerArgument;
+            return builtinIndex == ReflectBuiltinIndex::kfloat64 ? &kFloat64Argument : &kFloat32Argument;
         }
 
         /** @brief 인자 하나를 그 타입으로 바꿔 본문 목록에 넣습니다. 바꿀 수 없거나 실을 수 없는 값이면 false 입니다. */
         [[nodiscard]] static bool addArgument( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, const ReflectedValue& argument )
         {
-            const ArgumentType type = findArgumentType( parameter );
+            const ArgumentOps* pOps = findArgumentOps( parameter );
             TaskValue          value;
-            if ( type == ArgumentType::None || parameter._pType->_pConvert( argument, value ) == false )
+            if ( pOps == nullptr || parameter._pType->_pConvert( argument, value ) == false )
                 return false;
-            return getArgumentOps( type )._pAdd( inoutBody, parameter, value );
+            return pOps->_pAdd( inoutBody, parameter, value );
         }
 
         /** @brief 인자 하나를 그 종류의 목록에서 꺼냅니다. 목록이 비었거나 실을 수 없는 값이면 false 입니다. 타입 안의 범위(int32 · 등록된 열거자)는 부를 때 인자 변환이 봅니다. */
         [[nodiscard]] static bool takeArgument( const RemoteCallBody& body, ArgumentCursor& inoutCursor, const FunctionParameterInfo& parameter, ReflectedValue& outValue )
         {
-            const ArgumentOps& ops = getArgumentOps( findArgumentType( parameter ) );
-            return ops._pTake != nullptr && ops._pTake( body, inoutCursor, outValue );
+            const ArgumentOps* pOps = findArgumentOps( parameter );
+            return pOps != nullptr && pOps->_pTake( body, inoutCursor, outValue );
         }
 
         /** @brief 받는 쪽이 이 역할의 함수를 받는지 봅니다 — 서버는 `Server`, 클라이언트는 `Client` · `Multicast` 다. */

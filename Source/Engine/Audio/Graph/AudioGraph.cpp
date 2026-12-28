@@ -158,10 +158,10 @@ namespace sw
             static AudioBiquadType getBiquadType( AudioGraphNodeType type )
             {
                 if ( type == AudioGraphNodeType::HighPass )
-                    return AudioBiquadType::HighPass;
+                    return &AudioBiquadRaw::makeHighPass;
                 if ( type == AudioGraphNodeType::BandPass )
-                    return AudioBiquadType::BandPass;
-                return AudioBiquadType::LowPass;
+                    return &AudioBiquadRaw::makeBandPass;
+                return &AudioBiquadRaw::makeLowPass;
             }
         };
     } // namespace

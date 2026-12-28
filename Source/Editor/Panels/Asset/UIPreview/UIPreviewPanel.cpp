@@ -3,6 +3,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -631,9 +632,9 @@ namespace sw::editor
         const UIViewport& viewport = _model.getViewport();
         const UIRect      box      = UIPreviewLogic::mapUIToImage( pWidget->getGeometry().computeScreenBounds(), drawSize, viewport );
         const float32     half     = kHandleSize.toScreen() * 0.5f;
-        for ( const UIPreviewSlotHandle handle : EnumRange<UIPreviewSlotHandle>{} )
+        for ( const UIPreviewSlotHandle& handle : StructRows<UIPreviewSlotHandles, UIPreviewSlotHandle>::view( kUIPreviewSlotHandles ) )
         {
-            const utf8* const pName  = UIPreviewSlotHandleRow::get( handle )._pName;
+            const utf8* const pName  = handle._pName;
             const float2      center = UIPreviewLogic::getSlotHandleCenter( handle, box );
             const ImVec2      corner{ origin._x + center._x - half, origin._y + center._y - half };
             ImGui::SetCursorScreenPos( corner );
