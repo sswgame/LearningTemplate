@@ -16,11 +16,11 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/Component/PreparedMatchGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCamp.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -44,7 +44,7 @@ namespace sw
      * @brief 준비 → 사냥 → 결과를 진행합니다.
      */
     REFLECT( Category = "BeastHunt", DisplayName = "Beast Hunt Game Mode", Tooltip = "Hunts one large beast: pick a weapon, armor set, meal and helpers, then break parts, mount, trap, capture or slay and carve" )
-    class SW_KIT_API BeastHuntGameModeComponent : public MatchGameModeComponent
+    class SW_KIT_API BeastHuntGameModeComponent : public PreparedMatchGameModeComponent
     {
     public:
         REFLECT_BODY();
@@ -55,8 +55,6 @@ namespace sw
         // ---- 명령(게임 스레드) ----
         /** @brief 준비 칸 @p choice 를 다음 값으로 넘깁니다. 사냥 중에는 아무것도 하지 않습니다. */
         void cycleChoice( BeastHuntChoice choice );
-        /** @brief 고른 것으로 사냥을 시작합니다. 요리가 필요한 식사를 요리해 두지 않았으면 시작하지 않습니다. */
-        void startHunt();
         /** @brief 준비 중에 캠프 말판을 폅니다. 끝난 판이면 새로 놓습니다. */
         void openBoard();
         void closeBoard() { _bBoard = SW_FALSE; }
@@ -69,10 +67,6 @@ namespace sw
         void setCommand( const BeastHuntCommand& command ) { _command = command; }
 
         // ---- 읽기 ----
-        bool                      hasRun() const { return _bReady == SW_TRUE; }
-        bool                      isPreparing() const { return _bPreparing == SW_TRUE; }
-        bool                      isHunting() const { return hasRun() && _bPreparing == SW_FALSE; }
-        bool                      isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         const BeastHuntEncounter& getEncounter() const { return _encounter; }
         const BeastHuntCatalog*   findCatalog() const { return _pCatalog.get(); }
         const BeastHuntBuild&     getBuild() const { return _build; }
@@ -89,8 +83,6 @@ namespace sw
         FUNCTION( Watch = "BeastHunt.BoardTurns", Tooltip = "Finished board turns" )
         optional<int32> findBoardTurnCount() const;
 
-        FUNCTION( Watch = "BeastHunt.Preparing", Tooltip = "1 while the gear is being chosen" )
-        optional<int32> findPreparing() const;
         FUNCTION( Watch = "BeastHunt.Stage", Tooltip = "BeastHuntPhase name" )
         optional<BeastHuntPhase> findStage() const;
         FUNCTION( Watch = "BeastHunt.Mood", Tooltip = "BeastHuntMonsterState name of the beast" )
@@ -200,8 +192,12 @@ namespace sw
 
     protected:
         [[nodiscard]] bool startGame() override;
-        void               updateMatch( GameSeconds frameTime ) override;
-        void               serializeGameState( StateIO& io ) override;
+        /** @brief 고른 것으로 사냥을 시작합니다. 요리가 필요한 식사를 요리해 두지 않았으면 시작하지 않습니다. */
+        [[nodiscard]] bool startEncounter() override;
+        void               updateEncounter( GameSeconds frameTime ) override;
+        /** @brief 말판을 펴 둔 동안은 자동 플레이가 출발하지 않습니다(시간도 흘리지 않는다). */
+        bool canAutoDepart() const override { return _bBoard == SW_FALSE; }
+        void serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
@@ -236,12 +232,8 @@ namespace sw
         BeastHuntCamp _camp; ///< 플랫폼 저장 파일이 정본이라 판 상태 바이트에 싣지 않는다
         PROPERTY( Transient )
         BeastHuntCommand _command;
-        PROPERTY( Transient )
-        uint8 _bReady : 1;
-        PROPERTY( CustomState )
-        uint8 _bPreparing : 1;
-        PROPERTY( CustomState )
+        PROPERTY( RuntimeState )
         uint8                  _bBoard   : 1;
-        [[maybe_unused]] uint8 _reserved : 5;
+        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

@@ -66,9 +66,7 @@ namespace sw
         bool devSpawn( int32 count, float32 distance );
 
         // ---- 읽기 ----
-        bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
-        /** @brief 판이 열렸으면 true 입니다. */
-        bool                hasRun() const { return _bReady == SW_TRUE; }
+        bool                isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         const SurvivorsRun& getRun() const { return _run; }
         int32               getMaxEnemyCount() const { return _rules._maxEnemyCount; }
         /** @brief 지금 @p slot 자리의 이름입니다(정의가 없으면 그 자리의 id — 시작 · 갈림길 종류 · 계속). 자리 밖이면 빈 글입니다. */
@@ -140,8 +138,5 @@ namespace sw
         SurvivorsRun _run;
         PROPERTY( Transient )
         float2 _move;
-        PROPERTY( Transient )
-        uint8                  _bReady   : 1;
-        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

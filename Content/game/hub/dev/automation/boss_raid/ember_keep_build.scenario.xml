@@ -6,7 +6,7 @@
 <Scenario name="game.boss_raid.ember_keep_build" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="emberkeep"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutFrames="120"/>
 	<DevCommand line="bossraid.reset Director"/>
 	<ActionAxis name="Move" y="1" holdTime="0.1"/>
 	<WaitUntil watch="BossRaid.Row" equals="15" timeoutFrames="30"/>
@@ -72,7 +72,7 @@
 	<WaitUntil watch="BossRaid.Row" equals="15" timeoutFrames="30"/>
 	<AdvanceSimulation frames="6"/>
 	<Action name="Raid.Confirm"/>
-	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="0" timeoutFrames="30"/>
 	<Expect watch="BossRaid.AttackScale" near="1.365" tolerance="0.001"/>
 	<Expect watch="BossRaid.Shield" equals="0"/>
 	<!-- 고유 게이지는 받은 피해 1 에 0.6 씩 찬다: 160 + 10 -->

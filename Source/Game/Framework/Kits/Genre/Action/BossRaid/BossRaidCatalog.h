@@ -1,6 +1,6 @@
 /**
  * @file BossRaidCatalog.h
- * @brief 레이드 데이터(`*.raid.xml`) — 관문(보스 · 타격 규칙 · 장판 패턴 · 기믹 · 광폭화) · 직업 · 각인 · 전투 물품입니다.
+ * @brief 레이드 데이터(`*.raid.xml`) — 관문(보스 `BossDef` · 장판 패턴 · 기믹 · 광폭화) · 직업 · 각인 · 전투 물품입니다.
  * @details 무력화 게이지는 보스 `<Health poiseMax>`(`HealthStateMachine` 의 poise), 머리 · 등 · 부위는 `<Strike>`(`StrikeRules`), 직업 게이지는 `<Identity>`(`AwakeningRules`)를
  *          그대로 씁니다. 스킬 갈래는 스킬 트리(`*.skilltrees.xml`)의 마디를 `<Tripod node>` 로 가리킵니다.
  */
@@ -17,12 +17,11 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/BossDef.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
-#include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
-#include "Game/Framework/Runtime/Character/Combat/StrikeState.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -190,22 +189,16 @@ namespace sw
 
     /** @brief 관문 하나입니다. */
     REFLECT()
-    struct BossRaidGateDef
+    struct BossRaidGateDef : public BossDef
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY()
-        string _name{};
         PROPERTY( Min = 0 )
         int32 _requiredItemLevel{ 0 };
         PROPERTY( Min = 0 )
         int32 _itemLevelReward{ 0 };
         PROPERTY( Min = 0 )
         int32 _weeklyGold{ 0 };
-        PROPERTY( Min = 0.0 )
-        float32 _turnRate{ 2.0f };
         PROPERTY( Min = 1.0, Units = s )
         Duration _enrageTime{ Duration::fromSeconds( 120 ) };
         PROPERTY( Min = 1.0 )
@@ -215,8 +208,6 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _revives{ 1 };
 
-        HealthRules                 _health{};
-        StrikeRules                 _strike{};
         vector<BossRaidPatternDef>  _patterns{};
         vector<BossRaidMechanicDef> _gimmicks{};
     };

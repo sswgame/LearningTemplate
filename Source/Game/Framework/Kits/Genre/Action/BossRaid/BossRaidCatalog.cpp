@@ -40,21 +40,10 @@ namespace sw
 
     bool BossRaidCatalog::loadGate( const XMLNode& node, ValidationContext& context )
     {
-        auto [gate, bValid]      = XMLFields::readProperties<BossRaidGateDef>( node, context );
-        const XMLNode healthNode = node.findChild( "Health" );
-        const XMLNode strikeNode = node.findChild( "Strike" );
-        if ( healthNode && strikeNode )
-        {
-            bValid = XMLFields::overlayProperties( healthNode, gate._health, context ) && bValid;
-            bValid = gate._strike.load( strikeNode, context ) && bValid;
-        }
-        else
-        {
-            context.addError( "BossRaid.GateWithoutBoss", "<Gate id=\"%#\"> needs <Health> and <Strike>", gate._id.c_str() );
-            bValid = false;
-        }
-        bValid = GameDataXML::readChildrenInto( node, "Pattern", context, gate._patterns ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Gimmick", context, gate._gimmicks ) && bValid;
+        auto [gate, bValid] = XMLFields::readProperties<BossRaidGateDef>( node, context );
+        bValid              = gate.readBody( node, context ) && bValid;
+        bValid              = GameDataXML::readChildrenInto( node, "Pattern", context, gate._patterns ) && bValid;
+        bValid              = GameDataXML::readChildrenInto( node, "Gimmick", context, gate._gimmicks ) && bValid;
         if ( gate._patterns.empty() )
         {
             context.addError( "BossRaid.GateWithoutPattern", "<Gate id=\"%#\"> needs at least one <Pattern>", gate._id.c_str() );

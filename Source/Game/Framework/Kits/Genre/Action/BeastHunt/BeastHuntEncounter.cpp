@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
@@ -135,7 +136,7 @@ namespace sw
     {
         const BeastHuntMonsterDef* const pDef         = catalog.findMonster( _monster );
         const bool                       bShape       = pDef != nullptr && 0 <= _weapon && _weapon < static_cast<int32>( catalog.getWeapons().size() ) &&
-                                                        static_cast<int32>( _allies.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._parts.size();
+                                                        static_cast<int32>( _allies.size() ) <= catalog.getRules()._maxAllies && _strike.getParts().size() == pDef->_strike._parts.size();
         const size_t                     elementCount = catalog.getElements().size();
         const bool                       bGauge       = _gauges.size() == elementCount && _elementProcCounts.size() == elementCount;
         const bool                       bElement     = _elementAmmoList.size() == elementCount && bGauge;
@@ -501,10 +502,10 @@ namespace sw
             damage *= level._scale;
             bool               bBounce = false;
             const StrikeRules& strike  = findMonster()->_strike;
-            for ( size_t index = 0; index < strike._parts.size() && index < _strike.getPartCount(); ++index )
+            for ( size_t index = 0; index < strike._parts.size() && index < _strike.getParts().size(); ++index )
             {
                 const BodyPartDef& part = strike._parts[index];
-                if ( part._zone != zone || _strike.getPart( index )._bSevered == SW_TRUE )
+                if ( part._zone != zone || _strike.getParts()[index]._bSevered == SW_TRUE )
                     continue;
                 bBounce = part._damageScale < level._minHitzone;
                 break;
@@ -877,8 +878,7 @@ namespace sw
             }
         }
         const float2 wanted = ( target - _quarryPosition ).normalizedOr( _quarryFacing, MathUtil::kLooseEpsilon );
-        const float2 turned = _quarryFacing + ( wanted - _quarryFacing ) * MathUtil::min( 1.0f, def._turnRate * frameTime.count() );
-        _quarryFacing       = turned.normalizedOr( wanted, MathUtil::kLooseEpsilon );
+        _quarryFacing       = def.turnFacing( _quarryFacing, wanted, frameTime.count() );
         if ( distance > attack._reach )
             _quarryPosition = Internal::clampToArena( _quarryPosition + wanted * MathUtil::min( step, distance - attack._reach ) );
         (void)_interval.update( frameTime );
@@ -1246,33 +1246,20 @@ namespace sw
 
     int32 BeastHuntEncounter::countBrokenParts() const
     {
-        int32 count = 0;
-        for ( size_t index = 0; index < _strike.getPartCount(); ++index )
-        {
-            count += _strike.getPart( index )._bBroken == SW_TRUE ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _strike.getParts(), []( const BodyPartState& part )
+        { return part._bBroken == SW_TRUE; } );
     }
 
     int32 BeastHuntEncounter::countSeveredParts() const
     {
-        int32 count = 0;
-        for ( size_t index = 0; index < _strike.getPartCount(); ++index )
-        {
-            count += _strike.getPart( index )._bSevered == SW_TRUE ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _strike.getParts(), []( const BodyPartState& part )
+        { return part._bSevered == SW_TRUE; } );
     }
 
     int32 BeastHuntEncounter::countOpenWound() const
     {
-        int32 count = 0;
-        for ( size_t index = 0; index < _strike.getPartCount(); ++index )
-        {
-            const BodyPartState& part = _strike.getPart( index );
-            count += part._bWounded == SW_TRUE && part._bSevered == SW_FALSE ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _strike.getParts(), []( const BodyPartState& part )
+        { return part.isWoundOpen(); } );
     }
 
     const BeastHuntSeasonDef* BeastHuntEncounter::findSeason() const

@@ -192,7 +192,7 @@ namespace sw
 
     void BeastHuntViewComponent::updateView( GameObjectManager& manager, BeastHuntGameModeComponent& director )
     {
-        if ( director.hasRun() == false )
+        if ( director.isStarted() == false )
             return;
         dispatchInput( manager, director );
         drawFrame( manager, &BeastHuntViewComponent::showHunt, manager, director );
@@ -221,7 +221,7 @@ namespace sw
             if ( input.wasActionTriggered( _carveAction ) )
                 director.cookMeal();
             if ( input.wasActionTriggered( _startAction ) )
-                director.startHunt();
+                director.depart();
             return;
         }
         BeastHuntCommand command;
@@ -300,7 +300,7 @@ namespace sw
     {
         if ( director.isBoardOpen() )
             showBoard( manager, director.getBoard() );
-        if ( director.isHunting() == false )
+        if ( director.isEncounterOpen() == false )
             return;
         const BeastHuntEncounter&        encounter = director.getEncounter();
         const BeastHuntMonsterDef* const pDef      = encounter.findMonster();
@@ -375,10 +375,9 @@ namespace sw
             return;
         // 집중 모드: 열린 상처 위에 표시를 띄운다
         const StrikeRules& strike = pDef->_strike;
-        for ( size_t index = 0; index < strike._parts.size() && index < encounter.getStrike().getPartCount(); ++index )
+        for ( size_t index = 0; index < strike._parts.size() && index < encounter.getStrike().getParts().size(); ++index )
         {
-            const BodyPartState& part = encounter.getStrike().getPart( index );
-            if ( part._bWounded == SW_FALSE || part._bSevered == SW_TRUE )
+            if ( encounter.getStrike().getParts()[index].isWoundOpen() == false )
                 continue;
             const HitZone zone  = strike._parts[index]._zone;
             const float32 along = zone == HitZone::Front ? kBodyRadius : ( zone == HitZone::Back ? -kBodyRadius : 0.0f );

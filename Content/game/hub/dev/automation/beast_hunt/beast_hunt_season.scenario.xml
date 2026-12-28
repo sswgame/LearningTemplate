@@ -6,7 +6,7 @@
 <Scenario name="game.beast_hunt.beast_hunt_season" fixedDelta="0.0166667" timeoutFrames="4500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="beasthunt"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutFrames="120"/>
 	<DevCommand line="beasthunt.season Director 3" expect="Failed"/>
 	<DevCommand line="beasthunt.season Director 0"/>
 	<Expect watch="BeastHunt.Season" equals="0"/>
@@ -21,7 +21,7 @@
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter beasthunt"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
 	<DevCommand line="beasthunt.season Director 1"/>
 	<Expect watch="BeastHunt.Season" equals="1"/>
@@ -36,7 +36,7 @@
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter beasthunt"/>
-	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
 	<DevCommand line="beasthunt.season Director 2"/>
 	<Expect watch="BeastHunt.Season" equals="2"/>

@@ -140,7 +140,7 @@ namespace sw
 
     void BossRaidViewComponent::updateView( GameObjectManager& manager, BossRaidGameModeComponent& director )
     {
-        if ( director.hasRun() == false )
+        if ( director.isStarted() == false )
             return;
         dispatchInput( manager, director );
         drawFrame( manager, &BossRaidViewComponent::showRaid, manager, director );

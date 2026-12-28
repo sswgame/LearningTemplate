@@ -1302,7 +1302,7 @@ namespace sw
                 io.value( *enemy._brain );
             io.reflected( enemy._strike );
             const StrikeRules& strikeRules = _pCatalog->findEnemy( enemy._enemyID )->_strike;
-            io.validate( enemy._strike.getPartCount() == strikeRules._parts.size() ); // 부위 수는 카탈로그가 정한다
+            io.validate( enemy._strike.getParts().size() == strikeRules._parts.size() ); // 부위 수는 카탈로그가 정한다
             if ( io.isOk() == false )
                 return;
         }

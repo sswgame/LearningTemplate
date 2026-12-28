@@ -182,7 +182,7 @@ namespace sw
 
     void SeaVoyageViewComponent::updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director )
     {
-        if ( director.hasVoyage() == false )
+        if ( director.isStarted() == false )
             return;
         dispatchInput( manager, director );
         drawFrame( manager, &SeaVoyageViewComponent::showVoyage, manager, director );

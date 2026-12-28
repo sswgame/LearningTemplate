@@ -60,7 +60,6 @@ namespace sw
     SeaVoyageGameModeComponent::SeaVoyageGameModeComponent( GameObject& owner )
         : MatchGameModeComponent{ owner }
         , _pCatalog{}
-        , _bReady{ SW_FALSE }
         , _bAnchorToggled{ SW_FALSE }
         , _bAnchored{ SW_FALSE }
         , _bInputServed{ SW_FALSE }
@@ -72,7 +71,6 @@ namespace sw
 
     bool SeaVoyageGameModeComponent::startGame()
     {
-        _bReady        = SW_FALSE;
         _walk          = float2{};
         _helm          = float2{};
         _bAnchored     = SW_FALSE;
@@ -107,7 +105,6 @@ namespace sw
             }
             pSea->setShoreCircle( circles );
         }
-        _bReady = SW_TRUE;
         return true;
     }
 
@@ -267,7 +264,7 @@ namespace sw
 
     bool SeaVoyageGameModeComponent::applyHostSnapshot( const SeaVoyageSnapshot& snapshot, Duration sendInterval )
     {
-        if ( hasVoyage() == false || _simulation.applySnapshot( snapshot ) == false )
+        if ( isStarted() == false || _simulation.applySnapshot( snapshot ) == false )
             return false;
         GameObjectManager& manager = *getOwner().getMutableManager();
         if ( _hostTrack.beginSample( snapshot._serverTick, sendInterval ) )
@@ -352,7 +349,7 @@ namespace sw
             _selfPose.clearPrediction(); // 이 프레임이 마지막이다 — 녹이다 만 보정이 결과 화면에 굳지 않는다
         const float2     move     = sent.computeWalk();
         const SeaFighter tracked  = makeTrackedPlayer();
-        const bool       bCanWalk = hasVoyage() && isMatchEnded() == false && _simulation.canWalk();
+        const bool       bCanWalk = isMatchInProgress() && _simulation.canWalk();
         // 호스트가 내 조작을 받기 전에는 견줄 확인이 없으므로 내가 걷는 동안만 예측한다
         const bool bMine = _bOtherWalking == SW_FALSE && ( _bInputServed == SW_TRUE || SeaCrewInput::isStickHeld( move ) );
         if ( _selfPose.isPredicted() == false )
@@ -410,7 +407,7 @@ namespace sw
         _crewRoster.advance( frameTime );                             // 잠수 중에도 센다 — 클라이언트의 예측 틱도 쉬지 않는다
         _hostTrack.clear();                                           // 규칙을 이쪽이 돌린다 — 앞서 받은 자세로 그리지 않는다
         GameObjectManager& manager = *getOwner().getMutableManager(); // 규칙은 틱 뒤 게임 스레드에서 돈다(`GameModeComponent::deferRules`)
-        const bool         bShips  = hasVoyage() && readShips( manager );
+        const bool         bShips  = readShips( manager );
         if ( bShips == false )
             return;
         SeaVoyageCommand orders = _orders;
@@ -434,126 +431,126 @@ namespace sw
 
     optional<int32> SeaVoyageGameModeComponent::findInPort() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.isInPort() ? 1 : 0 };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findDockCount() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.getDockCount() };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findUpgradeCount() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.getUpgradeCount() };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findHitCount() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.getHitCount() };
     }
 
     optional<float32> SeaVoyageGameModeComponent::findEnemyHull() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<float32>{ _simulation.getShip( SeaVoyageSimulation::kEnemyShip ).computeHull() };
     }
 
     optional<float32> SeaVoyageGameModeComponent::findPlayerFlood() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<float32>{ _simulation.getShip( SeaVoyageSimulation::kPlayerShip ).computeFlood() };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findChartedCount() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.getChartedCount() };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findBoarding() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.isBoarding() ? 1 : 0 };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findGold() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.getGold() };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findFishCount() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.getFishCount() };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findBiting() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.isBiting() ? 1 : 0 };
     }
 
     optional<float32> SeaVoyageGameModeComponent::findDeckForward() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<float32>{ _simulation.getPlayer()._deck._y };
     }
 
     optional<float32> SeaVoyageGameModeComponent::findDepth() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<float32>{ _simulation.computeDepth( _simulation.getShip( SeaVoyageSimulation::kPlayerShip )._pose._position ) };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findGrounded() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.isAground( SeaVoyageSimulation::kPlayerShip ) ? 1 : 0 };
     }
 
     optional<float32> SeaVoyageGameModeComponent::findPlayerHealth() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<float32>{ _simulation.getPlayer()._health };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findPlayerDeck() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.getPlayerDeck() };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findDiving() const
     {
-        if ( hasVoyage() == false )
+        if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _simulation.isDiving() ? 1 : 0 };
     }
 
     bool SeaVoyageGameModeComponent::devFlood( float32 water )
     {
-        if ( hasVoyage() == false || isMatchEnded() )
+        if ( isMatchInProgress() == false )
             return false;
         _simulation.setPlayerFlood( water );
         return true;
@@ -565,7 +562,7 @@ namespace sw
         // 판(`_simulation`) · 돛 · 닻은 상태 칸이라 이미 읽혀 있다(`GameModeComponent::serializeState`). 배 정의 · 지점 · 강화 목록은 `startGame` 이 카탈로그에서 묶은 것이라,
         // 읽은 값이 그 판과 맞는지 보고 산 강화의 값을 다시 세운다. 열리지 않은 판에는 읽지 않는다.
         if ( io.isReading() && io.isOk() )
-            io.validate( hasVoyage() && _simulation.acceptReadState() );
+            io.validate( _simulation.acceptReadState() );
         io.end();
     }
 } // namespace sw

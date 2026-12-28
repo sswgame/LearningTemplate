@@ -124,7 +124,7 @@ namespace sw
 
     void SurvivorsViewComponent::updateView( GameObjectManager& manager, SurvivorsGameModeComponent& director )
     {
-        if ( director.hasRun() == false )
+        if ( director.isStarted() == false )
             return;
         dispatchInput( manager, director );
         const int32 lastSlot = static_cast<int32>( director.getRun().getChoices().size() ) - 1;

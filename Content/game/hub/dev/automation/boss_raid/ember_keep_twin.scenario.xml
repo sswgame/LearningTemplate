@@ -6,14 +6,14 @@
 <Scenario name="game.boss_raid.ember_keep_twin" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="emberkeep"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutFrames="120"/>
 	<DevCommand line="bossraid.reset Director"/>
 	<DevCommand line="bossraid.clear_gate Director"/>
 	<Expect watch="BossRaid.ItemLevel" equals="1310"/>
 	<ActionAxis name="Move" x="1" holdTime="0.1"/>
 	<WaitUntil watch="BossRaid.Entry" is="Open" timeoutFrames="30"/>
 	<DevCommand line="autoplay on"/>
-	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutFrames="240"/>
+	<WaitUntil watch="PreparedMatch.Preparing" equals="0" timeoutFrames="240"/>
 	<WaitUntil watch="BossRaid.Stage" is="Gimmick" timeoutFrames="6000"/>
 	<WaitUntil watch="BossRaid.Gimmicks" atLeast="1" timeoutFrames="900"/>
 	<Pass/>

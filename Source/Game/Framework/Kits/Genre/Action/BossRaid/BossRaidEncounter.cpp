@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
@@ -490,7 +491,7 @@ namespace sw
         {
             const bool bStaggerCheck = pGimmick != nullptr && pGimmick->_type == BossRaidMechanicType::Stagger;
             const bool bHurt         = member._health.getHealthRatio() < Internal::kPotionRatio;
-            const bool bPartLeft     = getBrokenPartCount() < static_cast<int32>( _bossStrike.getPartCount() );
+            const bool bPartLeft     = getBrokenPartCount() < static_cast<int32>( _bossStrike.getParts().size() );
             const bool bCanBomb      = _bombCount > 0 && bPartLeft;
             if ( bHurt && _potionCount > 0 )
                 command._itemSlot = 0;
@@ -682,8 +683,7 @@ namespace sw
         }
         const float2 toTarget = _members[static_cast<size_t>( _targetIndex )]._position - _bossPosition;
         const float2 wanted   = toTarget.normalized();
-        const float2 turned   = _bossFacing + ( wanted - _bossFacing ) * MathUtil::min( 1.0f, gate._turnRate * deltaTime );
-        _bossFacing           = turned.normalizedOr( wanted, MathUtil::kLooseEpsilon );
+        _bossFacing           = gate.turnFacing( _bossFacing, wanted, deltaTime );
         if ( toTarget.getLength() > Internal::kBossReach )
             _bossPosition = Internal::clampToRadius( _bossPosition + wanted * ( kBossSpeed * deltaTime ), Internal::kBossRoam );
 
@@ -799,9 +799,9 @@ namespace sw
     float32 BossRaidEncounter::computePartDamage() const
     {
         float32 damage = 0.0f;
-        for ( size_t index = 0; index < _bossStrike.getPartCount(); ++index )
+        for ( const BodyPartState& part : _bossStrike.getParts() )
         {
-            damage += _bossStrike.getPart( index )._damage;
+            damage += part._damage;
         }
         return damage;
     }
@@ -911,13 +911,8 @@ namespace sw
 
     int32 BossRaidEncounter::getBrokenPartCount() const
     {
-        int32 count = 0;
-        for ( size_t index = 0; index < _bossStrike.getPartCount(); ++index )
-        {
-            const BodyPartState& part = _bossStrike.getPart( index );
-            count += part._bBroken == SW_TRUE || part._bSevered == SW_TRUE ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _bossStrike.getParts(), []( const BodyPartState& part )
+        { return part.isBrokenOrSevered(); } );
     }
 
     int32 BossRaidEncounter::computeDamageRank( int32 memberIndex ) const
@@ -960,13 +955,12 @@ namespace sw
 
     bool BossRaidEncounter::isPartBroken( const hashed_string& partName ) const
     {
-        const vector<BodyPartDef>& defs = findGate()->_strike._parts;
-        for ( size_t index = 0; index < defs.size() && index < _bossStrike.getPartCount(); ++index )
+        const vector<BodyPartDef>&   defs  = findGate()->_strike._parts;
+        const vector<BodyPartState>& parts = _bossStrike.getParts();
+        for ( size_t index = 0; index < defs.size() && index < parts.size(); ++index )
         {
-            if ( defs[index]._name != partName )
-                continue;
-            const BodyPartState& part = _bossStrike.getPart( index );
-            return part._bBroken == SW_TRUE || part._bSevered == SW_TRUE;
+            if ( defs[index]._name == partName )
+                return parts[index].isBrokenOrSevered();
         }
         return false;
     }

@@ -250,19 +250,8 @@ namespace sw
 
     bool BeastHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid]       = XMLFields::readProperties<BeastHuntMonsterDef>( node, context );
-        const XMLNode healthNode = node.findChild( "Health" );
-        const XMLNode strikeNode = node.findChild( "Strike" );
-        if ( healthNode && strikeNode )
-        {
-            bValid = XMLFields::overlayProperties( healthNode, def._health, context ) && bValid;
-            bValid = def._strike.load( strikeNode, context ) && bValid;
-        }
-        else
-        {
-            context.addError( "BeastHunt.MonsterWithoutBody", "<Monster id=\"%#\"> needs <Health> and <Strike>", def._id.c_str() );
-            bValid = false;
-        }
+        auto [def, bValid]     = XMLFields::readProperties<BeastHuntMonsterDef>( node, context );
+        bValid                 = def.readBody( node, context ) && bValid;
         const XMLNode rageNode = node.findChild( "Rage" );
         if ( rageNode )
             bValid = XMLFields::overlayProperties( rageNode, def._rage, context ) && bValid;

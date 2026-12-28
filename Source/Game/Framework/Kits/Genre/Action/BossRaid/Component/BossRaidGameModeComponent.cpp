@@ -154,7 +154,7 @@ namespace sw
     };
 
     BossRaidGameModeComponent::BossRaidGameModeComponent( GameObject& owner )
-        : MatchGameModeComponent{ owner }
+        : PreparedMatchGameModeComponent{ owner }
         , _pCatalog{}
         , _pTrees{}
         , _encounter{}
@@ -163,8 +163,6 @@ namespace sw
         , _gateIndex{ 0 }
         , _command{}
         , _localMember{ 0 }
-        , _bReady{ SW_FALSE }
-        , _bPreparing{ SW_TRUE }
         , _bFollowingHost{ SW_FALSE }
         , _bSpectator{ SW_FALSE }
         , _bInputServed{ SW_FALSE }
@@ -176,7 +174,6 @@ namespace sw
 
     bool BossRaidGameModeComponent::startGame()
     {
-        _bReady = SW_FALSE;
         if ( followBoundCatalog( _pCatalog ) == false || loadRequiredSnapshot( _tripodTreePath.path(), _pTrees ) == false )
             return false;
         if ( _pCatalog->getGates().empty() || _pCatalog->getClasses().empty() )
@@ -198,10 +195,9 @@ namespace sw
             return false;
         _encounter = BossRaidEncounter{};
         _build.reset( *_pCatalog );
-        _row        = 0;
-        _gateIndex  = 0;
-        _bPreparing = SW_TRUE;
-        _command    = BossRaidCommand{};
+        _row       = 0;
+        _gateIndex = 0;
+        _command   = BossRaidCommand{};
         _hostTrack.clear();
         _selfPose.reset();
         _inputAcks.fill( NetInputAck{} );
@@ -209,14 +205,13 @@ namespace sw
         _bFollowingHost = SW_FALSE;
         _bSpectator     = SW_FALSE;
         _bInputServed   = SW_FALSE;
-        _bReady         = SW_TRUE;
         return true;
     }
 
     vector<BossRaidRow> BossRaidGameModeComponent::collectRows() const
     {
         vector<BossRaidRow> rows;
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return rows;
         rows.push_back( BossRaidRow{ hashed_string{}, 0, &RowOps::kGate } );
         rows.push_back( BossRaidRow{ hashed_string{}, 0, &RowOps::kClass } );
@@ -256,8 +251,7 @@ namespace sw
 
     void BossRaidGameModeComponent::moveRow( int32 step )
     {
-        const bool bPreparing = hasRun() && _bPreparing == SW_TRUE;
-        const bool bOwnScreen = bPreparing && _bFollowingHost == SW_FALSE;
+        const bool bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE;
         if ( bOwnScreen == false || step == 0 )
             return;
         _row = BossRaidGameModeComponentInternal::wrap( _row + step, static_cast<int32>( collectRows().size() ) );
@@ -266,7 +260,7 @@ namespace sw
     void BossRaidGameModeComponent::changeRow( int32 step )
     {
         const vector<BossRaidRow> rows       = collectRows();
-        const bool                bOwnScreen = _bPreparing == SW_TRUE && _bFollowingHost == SW_FALSE; // 호스트를 따르는 판의 준비 화면은 호스트가 고른다
+        const bool                bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE; // 호스트를 따르는 판의 준비 화면은 호스트가 고른다
         const bool                bEditable  = bOwnScreen && step != 0;
         const bool                bRowValid  = 0 <= _row && _row < static_cast<int32>( rows.size() );
         if ( bEditable == false || bRowValid == false )
@@ -280,11 +274,11 @@ namespace sw
     {
         const vector<BossRaidRow> rows       = collectRows();
         const bool                bRowValid  = 0 <= _row && _row < static_cast<int32>( rows.size() );
-        const bool                bOwnScreen = _bPreparing == SW_TRUE && _bFollowingHost == SW_FALSE;
+        const bool                bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE;
         if ( bOwnScreen == false || bRowValid == false )
             return;
         if ( rows[static_cast<size_t>( _row )]._pOps->_bStartsRaid )
-            startRaid();
+            depart();
     }
 
     bool BossRaidGameModeComponent::openProgress()
@@ -304,7 +298,7 @@ namespace sw
 
     void BossRaidGameModeComponent::resetProgress()
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return;
         _progress.reset( *_pCatalog );
         _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / BossRaidGameModeComponentInternal::kMillisecondsPerSecond );
@@ -313,33 +307,33 @@ namespace sw
 
     void BossRaidGameModeComponent::clearSelectedGate()
     {
-        if ( hasRun() && _progress.settleClear( *_pCatalog, _gateIndex ) )
+        if ( isStarted() && _progress.settleClear( *_pCatalog, _gateIndex ) )
             saveProgress();
     }
 
-    void BossRaidGameModeComponent::startRaid()
+    bool BossRaidGameModeComponent::startEncounter()
     {
         if ( _progress.getEntry( *_pCatalog, _gateIndex ) != BossRaidEntryResult::Open )
         {
             ++_refusalCount;
             SW_LOG_INFO_ID( "BossRaid.EntryRefused", "[BossRaid] 관문 %# 의 입장 조건이 안 된다", _gateIndex );
-            return;
+            return false;
         }
         if ( _encounter.start( *_pCatalog, *_pTrees, _build, _gateIndex, getSeed() ) == false )
         {
             SW_LOG_ERROR_ID( "BossRaid.RaidRefused", "[BossRaid] 관문 %# 을 열지 못했다(데이터 확인)", _gateIndex );
-            return;
+            return false;
         }
-        _bPreparing = SW_FALSE;
-        _command    = BossRaidCommand{};
+        _command = BossRaidCommand{};
         getSoundQueue().queueEvent( _chooseSound );
+        return true;
     }
 
     string BossRaidGameModeComponent::findResultLine() const
     {
         const BossRaidPhase stage = _encounter.getPhase();
         const bool          bOver = stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped;
-        if ( _bPreparing == SW_TRUE || bOver == false )
+        if ( isEncounterOpen() == false || bOver == false )
             return string{};
         vector<string>   parts;
         LocalizedMessage summary = stage == BossRaidPhase::Cleared ? SW_LOCALIZED_MESSAGE( "BossRaid", "ResultCleared" ) : SW_LOCALIZED_MESSAGE( "BossRaid", "ResultWiped" );
@@ -358,18 +352,15 @@ namespace sw
 
     void BossRaidGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( hasRun() == false )
-            return;
         for ( NetInputAck& ack : _inputAcks )
         {
             ack.advance( frameTime ); // 준비 화면 · 쓰러진 동안에도 센다 — 클라이언트의 예측 틱도 쉬지 않는다
         }
-        if ( _bPreparing == SW_TRUE )
-        {
-            if ( consumeAutoPlayStep( frameTime ) )
-                startRaid();
-            return;
-        }
+        PreparedMatchGameModeComponent::updateMatch( frameTime );
+    }
+
+    void BossRaidGameModeComponent::updateEncounter( GameSeconds frameTime )
+    {
         const BossRaidPhase before       = _encounter.getPhase();
         const int32         counterCount = _encounter.getCounterCount();
         const int32         staggerCount = _encounter.getStaggerCount();
@@ -400,94 +391,89 @@ namespace sw
         }
     }
 
-    optional<int32> BossRaidGameModeComponent::findPreparing() const
-    {
-        return hasRun() ? optional<int32>{ _bPreparing == SW_TRUE ? 1 : 0 } : nullopt;
-    }
-
     optional<BossRaidPhase> BossRaidGameModeComponent::findStage() const
     {
-        return hasRun() && _bPreparing == SW_FALSE ? optional<BossRaidPhase>{ _encounter.getPhase() } : nullopt;
+        return isEncounterOpen() ? optional<BossRaidPhase>{ _encounter.getPhase() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findRow() const
     {
-        return hasRun() ? optional<int32>{ _row } : nullopt;
+        return isStarted() ? optional<int32>{ _row } : nullopt;
     }
 
     optional<float32> BossRaidGameModeComponent::findBossHealth() const
     {
-        return hasRun() && _bPreparing == SW_FALSE ? optional<float32>{ _encounter.getBossHealth().getHealthRatio() } : nullopt;
+        return isEncounterOpen() ? optional<float32>{ _encounter.getBossHealth().getHealthRatio() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findCounterCount() const
     {
-        return hasRun() ? optional<int32>{ _encounter.getCounterCount() } : nullopt;
+        return isStarted() ? optional<int32>{ _encounter.getCounterCount() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findStaggerCount() const
     {
-        return hasRun() ? optional<int32>{ _encounter.getStaggerCount() } : nullopt;
+        return isStarted() ? optional<int32>{ _encounter.getStaggerCount() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findGimmickCount() const
     {
-        return hasRun() ? optional<int32>{ _encounter.getPassedGimmickCount() } : nullopt;
+        return isStarted() ? optional<int32>{ _encounter.getPassedGimmickCount() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findBrokenPartCount() const
     {
-        return hasRun() ? optional<int32>{ _encounter.getBrokenPartCount() } : nullopt;
+        return isStarted() ? optional<int32>{ _encounter.getBrokenPartCount() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findEnraged() const
     {
-        return hasRun() && _bPreparing == SW_FALSE ? optional<int32>{ _encounter.isEnraged() ? 1 : 0 } : nullopt;
+        return isEncounterOpen() ? optional<int32>{ _encounter.isEnraged() ? 1 : 0 } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findPlayerRank() const
     {
-        return hasRun() && _bPreparing == SW_FALSE ? optional<int32>{ _encounter.computeDamageRank( _localMember ) } : nullopt;
+        return isEncounterOpen() ? optional<int32>{ _encounter.computeDamageRank( _localMember ) } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findRemoteMemberCount() const
     {
-        return hasRun() ? optional<int32>{ _encounter.countRemoteMembers() } : nullopt;
+        return isStarted() ? optional<int32>{ _encounter.countRemoteMembers() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findTripodCount() const
     {
-        return hasRun() ? optional<int32>{ static_cast<int32>( _build.getSkillModifiers().size() ) } : nullopt;
+        return isStarted() ? optional<int32>{ static_cast<int32>( _build.getSkillModifiers().size() ) } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findGold() const
     {
-        return hasRun() ? optional<int32>{ _progress.getGold() } : nullopt;
+        return isStarted() ? optional<int32>{ _progress.getGold() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findItemLevel() const
     {
-        return hasRun() ? optional<int32>{ _progress.getItemLevel() } : nullopt;
+        return isStarted() ? optional<int32>{ _progress.getItemLevel() } : nullopt;
     }
 
     optional<BossRaidEntryResult> BossRaidGameModeComponent::findEntry() const
     {
-        return hasRun() ? optional<BossRaidEntryResult>{ _progress.getEntry( *_pCatalog, _gateIndex ) } : nullopt;
+        return isStarted() ? optional<BossRaidEntryResult>{ _progress.getEntry( *_pCatalog, _gateIndex ) } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findRefusalCount() const
     {
-        return hasRun() ? optional<int32>{ _refusalCount } : nullopt;
+        return isStarted() ? optional<int32>{ _refusalCount } : nullopt;
     }
 
     bool BossRaidGameModeComponent::tryMakeHostSnapshot( BossRaidSnapshot& outSnapshot )
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return false;
         Archive archive;
         {
             StateIO io( archive );
-            (void)serializeRaid( io );
+            (void)serializeRaid( io, isPreparing() );
         }
         if ( archive.isOk() == false || archive.getSize() > BossRaidSnapshot::kMaxStateBytes )
         {
@@ -495,6 +481,7 @@ namespace sw
             return false;
         }
         outSnapshot._stateBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+        outSnapshot._bPreparing = isPreparing() ? SW_TRUE : SW_FALSE;
         outSnapshot._serverTick = getOwner().getManager()->getSubsystem<SceneNetContextSubsystem>().getServerTick();
         return true;
     }
@@ -511,10 +498,10 @@ namespace sw
 
     bool BossRaidGameModeComponent::applyHostSnapshot( const BossRaidSnapshot& snapshot, Duration sendInterval )
     {
-        if ( hasRun() == false )
+        if ( isStarted() == false )
             return false;
         // 끝나는 걸음을 함께 본 판만 치른다 — 준비 화면이나 처음 받은 판은 견줄 앞 걸음이 없다
-        const bool          bFought      = _bFollowingHost == SW_TRUE && _bPreparing == SW_FALSE;
+        const bool          bFought      = _bFollowingHost == SW_TRUE && isEncounterOpen();
         const BossRaidPhase before       = _encounter.getPhase();
         const int32         counterCount = _encounter.getCounterCount();
         const int32         staggerCount = _encounter.getStaggerCount();
@@ -522,18 +509,19 @@ namespace sw
         bool                bApplied = false;
         {
             StateIO io( archive );
-            bApplied = serializeRaid( io );
+            bApplied = serializeRaid( io, snapshot._bPreparing == SW_TRUE );
         }
         if ( bApplied == false )
         {
             SW_LOG_WARNING_ID( "BossRaid.HostStateRejected", "[BossRaid] 호스트가 보낸 판(%# 바이트)을 읽지 못했거나 이쪽 데이터와 맞지 않아 버렸다", snapshot._stateBytes.size() );
             return false;
         }
+        setPreparing( snapshot._bPreparing == SW_TRUE );
         const bool bSeated = 0 <= snapshot._localMember && snapshot._localMember < BossRaidEncounter::kPartySize;
         _localMember       = bSeated ? snapshot._localMember : 0; // 자리가 없으면 호스트의 자리를 구경한다
         _bSpectator        = bSeated ? SW_FALSE : SW_TRUE;
         _bFollowingHost    = SW_TRUE;
-        if ( _bPreparing == SW_TRUE )
+        if ( isPreparing() )
         {
             _hostTrack.clear(); // 다음 관문의 자리를 지난 판에서 이어 그리지 않는다
         }
@@ -557,7 +545,7 @@ namespace sw
             if ( inputAck != 0 )
                 (void)_selfPose.reconcile( inputAck, members[local]._position, walk );
         }
-        const bool bFighting = _bPreparing == SW_FALSE && isMatchEnded() == false;
+        const bool bFighting = isEncounterOpen() && isMatchEnded() == false;
         if ( bFought && bFighting )
             settle( before, counterCount, staggerCount );
         return true;
@@ -735,29 +723,28 @@ namespace sw
 
     void BossRaidGameModeComponent::serializeGameState( StateIO& io )
     {
-        (void)serializeRaid( io ); // 거절한 판은 버리고 지금 판을 잇는다(오류는 남겼다)
+        if ( serializeRaid( io, isPreparing() ) == false )
+            io.fail();
     }
 
-    bool BossRaidGameModeComponent::serializeRaid( StateIO& io )
+    bool BossRaidGameModeComponent::serializeRaid( StateIO& io, bool bPreparing )
     {
         io.header( BossRaidGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return false;
-        // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다. 읽을 판은 빈 판에서 시작한다 — 지금 판의 관문 설정(보스 체력 상한)으로 다른 관문의 상태를 거르지 않는다.
-        BossRaidEncounter encounter  = io.isReading() ? BossRaidEncounter{} : _encounter;
-        BossRaidBuild     build      = _build;
-        int32             row        = _row;
-        int32             gateIndex  = _gateIndex;
-        bool              bPreparing = _bPreparing == SW_TRUE;
+        // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다(호스트가 보낸 판은 되돌려 줄 베이스를 거치지 않는다). 읽을 판은 빈 판에서 시작한다 — 지금 판의 관문 설정(보스 체력 상한)으로 다른 관문의 상태를 거르지 않는다.
+        BossRaidEncounter encounter = io.isReading() ? BossRaidEncounter{} : _encounter;
+        BossRaidBuild     build     = _build;
+        int32             row       = _row;
+        int32             gateIndex = _gateIndex;
         io.reflected( encounter );
         io.reflected( build );
         io.value( row );
         io.value( gateIndex );
-        io.value( bPreparing );
         io.end();
         if ( io.isReading() == false )
             return io.isOk();
-        if ( io.isOk() == false || hasRun() == false )
+        if ( io.isOk() == false || isStarted() == false )
             return false;
         const bool bGateValid  = 0 <= gateIndex && gateIndex < static_cast<int32>( _pCatalog->getGates().size() );
         const bool bClassValid = 0 <= build.getClassIndex() && build.getClassIndex() < static_cast<int32>( _pCatalog->getClasses().size() );
@@ -769,11 +756,10 @@ namespace sw
             SW_LOG_ERROR_ID( "BossRaid.StateRejected", "[BossRaid] 저장한 판이 지금 데이터와 맞지 않아 버린다" );
             return false;
         }
-        _encounter  = std::move( encounter );
-        _build      = std::move( build );
-        _row        = row;
-        _gateIndex  = gateIndex;
-        _bPreparing = bPreparing ? SW_TRUE : SW_FALSE;
+        _encounter = std::move( encounter );
+        _build     = std::move( build );
+        _row       = row;
+        _gateIndex = gateIndex;
         return true;
     }
 } // namespace sw
