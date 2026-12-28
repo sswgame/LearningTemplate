@@ -67,7 +67,7 @@ namespace sw
 
     /**
      * @class GimmickSpawnedComponent
-     * @brief Spawner 노드가 세운 오브젝트의 표지입니다. 세운 기믹의 오브젝트와 노드 id 를 들고, 기믹이 제 Spawner 의 살아 있는 수를 이 표지로 셉니다(`GimmickComponent::countLiveSpawns`).
+     * @brief Spawner 노드가 세운 오브젝트의 표지입니다. 세운 기믹의 오브젝트와 노드 id 를 들고, 기믹이 제 Spawner 의 살아 있는 수를 이 표지로 셉니다(`GimmickComponent::refreshLiveSpawnCounts`).
      * @details 연결을 세운 오브젝트 쪽에 둔다. 기믹은 상태 바이트 뿌리라 상태 칸에 핸들을 싣지 못하고(`Component::kStateBytesRoot`), 이 표지의 칸은 오브젝트 상태가 날라
      *          세이브 · 리플레이 키 · 되감기로 오브젝트가 되살아나면 연결도 함께 돌아온다(핸들은 `ObjectStateBatch` 가 다시 잇는다).
      *          소스 엔진 `npc_maker` 가 낳은 NPC 에 주인을 적어 `MaxLiveChildren` 을 세는 자리다.
@@ -78,9 +78,6 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( GimmickSpawnedComponent );
-
-        /** @brief 칸은 세울 때 한 번 적고 틱 중에 바뀌지 않습니다 — 기믹이 병렬 틱에서 읽는다. */
-        static constexpr bool kTickReadSafe = true;
 
         explicit GimmickSpawnedComponent( GameObject& owner )
             : Component{ owner }
@@ -146,6 +143,11 @@ namespace sw
         void stepOnce();
         /** @brief 압력판 노드가 있는 회로면 겹친 무게 사본을 받습니다(`GimmickPlateSystem` 이 매 프레임 틱 뒤 게임 스레드에서 부른다). 스텝이 없는 틱에도 받아 사본이 한 프레임 넘게 묵지 않는다. */
         void applyPlateWeights( GameObjectManager& manager );
+        /**
+         * @brief Spawner 노드마다 제 노드가 세워 지금 살아 있는 오브젝트 수(`GimmickSpawnedComponent`)를 사본으로 받습니다. 틱 밖 게임 스레드에서 부른다(`GimmickSpawnCountSystem` 이 걸음마다 틱 앞에).
+         * @details 삭제 표시는 병렬 틱 중에도 그 자리에서 선다(`GameObjectRegistry::destroyGameObject`). 틱의 스텝이 표지를 읽으면 같은 틱에 지워진 것을 스레드 순서에 따라 세거나 빼므로 이 사본만 쓴다.
+         */
+        void refreshLiveSpawnCounts( const GameObjectManager& manager );
 
         /** @brief 지금 상태를 체크포인트로 저장합니다. */
         void captureCheckpoint();
@@ -217,10 +219,10 @@ namespace sw
         void    refreshPlateWeights( const GameObjectManager& manager );
         float32 readTriggerImpulse( const GimmickTriggerComponent& trigger, ImpulsePeekFunction pPeek, ImpulseAcknowledgeFunction pAcknowledge, bool bFirstStep );
         /**
-         * @brief Spawner 노드 @p node 가 세워 지금 살아 있는 오브젝트 수입니다(`GimmickSpawnedComponent`). 노드의 maxAlive 가 이 수를 본다.
+         * @brief Spawner 노드 @p node 가 세워 지금 살아 있는 오브젝트 수입니다. 노드의 maxAlive 가 이 수를 본다. 틱 앞에 받은 사본(`_liveSpawnCounts`)이라 남의 오브젝트를 읽지 않는다.
          * @details 이번 틱의 앞 스텝이 켠 스폰(`_pendingPulses`)도 센다 — 틱 뒤에야 서므로 빼면 한 틱의 여러 스텝이 상한을 넘겨 낸다.
          */
-        int32 countLiveSpawns( const GameObjectManager& manager, int32 node ) const;
+        int32 countLiveSpawns( int32 node ) const;
         /** @brief 지금 스텝에 켜진 펄스 작동기를 `_pendingPulses` 에 붙입니다. */
         void recordPulse();
         /** @brief 지금 상태로 작동기를 바로 적용합니다(틱 밖 — 시작 · 복원 · `stepOnce`). */
@@ -294,6 +296,8 @@ namespace sw
         vector<TriggerRead> _triggerReads; ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
         PROPERTY( Transient )
         vector<float32> _plateWeights; ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
+        PROPERTY( Transient )
+        vector<int32> _liveSpawnCounts; ///< 노드마다 Spawner 가 세워 살아 있는 수의 사본(`refreshLiveSpawnCounts`, 틱 밖 · 틱 앞에 받는다). Spawner 가 아니면 0
         PROPERTY( Transient )
         vector<GimmickFlagBinding> _flagBindings; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
         PROPERTY( Transient )

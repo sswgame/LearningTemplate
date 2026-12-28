@@ -46,6 +46,39 @@ namespace sw
         static constexpr const utf8* kFrameSystemKey = "GimmickPlateSystem";
     };
 
+    /**
+     * @class GimmickSpawnCountSystem
+     * @brief 매니저 하나에 하나씩 붙어 틱 앞(`FrameSystems` 단계, 게임 스레드)에서 기믹마다 Spawner 의 살아 있는 수 사본을 받습니다(`GimmickComponent::refreshLiveSpawnCounts`).
+     * @details 압력판처럼 틱 뒤 큐에서 받지 않는다. 그 큐에서는 시스템의 일이 그 프레임 틱이 미룬 스폰보다 앞에 돌아 방금 낸 것을 못 세고, 뒤 그룹 틱 · 물리 사건이 지운 것을
+     *          한 틱 늦게 본다. Spawn 입력은 오름 모서리라 그 틱에 막힌 스폰은 다시 오지 않는다.
+     */
+    class GimmickSpawnCountSystem final : public ISceneMainFrameSystem
+    {
+    public:
+        /** @brief 매니저의 프레임 시스템 키입니다. */
+        static constexpr const utf8* kFrameSystemKey = "GimmickSpawnCountSystem";
+
+        void runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ ) override
+        {
+            manager.forEachActiveRegistered<GimmickComponent>( _handleScratchList, [&manager]( GimmickComponent& gimmick )
+            { gimmick.refreshLiveSpawnCounts( manager ); } );
+        }
+
+        /**
+         * @brief 등록부(표지 목록)와 삭제 표시를 읽는다.
+         * @details 이번 프레임 값(`_reads`)으로 적으면 구조를 쓰는 시스템(조종 시스템 등)이 이 뒤에 붙지 못한다. 뒤에 붙은 시스템이 이 단계에서 지운 것은 다음 걸음에 빠진다(붙인 순서는 실행마다 같다).
+         */
+        SceneFrameAccess getFrameAccess() const override
+        {
+            SceneFrameAccess access;
+            access._readsPrevious = { SceneDataType::Structure };
+            return access;
+        }
+
+    private:
+        vector<ComponentHandle> _handleScratchList{}; ///< 도는 동안의 핸들 사본(재사용 버퍼)
+    };
+
     namespace
     {
         struct GimmickComponentInternal
@@ -218,10 +251,10 @@ namespace sw
             self._circuit.setTriggerValue( context._node, distance );
         }
 
-        /** @brief Spawner 는 제 노드가 세워 지금 살아 있는 수를 읽는다(maxAlive 가 본다). */
+        /** @brief Spawner 는 제 노드가 세워 지금 살아 있는 수를 읽는다(maxAlive 가 본다). 이 함수를 읽기로 든 줄의 노드만 사본을 받는다(`refreshLiveSpawnCounts`). */
         static void readSpawner( GimmickComponent& self, const TriggerContext& context )
         {
-            self._circuit.setTriggerValue( context._node, static_cast<float32>( self.countLiveSpawns( context._manager, context._node ) ) );
+            self._circuit.setTriggerValue( context._node, static_cast<float32>( self.countLiveSpawns( context._node ) ) );
         }
 
         // ------------------------------------------------------------------------------
@@ -380,6 +413,7 @@ namespace sw
         , _pendingPulses{}
         , _triggerReads{}
         , _plateWeights{}
+        , _liveSpawnCounts{}
         , _flagBindings{}
         , _issues{}
         , _contentRevision{ IdentityToken::make() }
@@ -576,11 +610,13 @@ namespace sw
     {
         Component::onRegister( manager );
         (void)GimmickPlateSystem::getOrCreate( manager );
+        (void)manager.getOrCreateFrameSystem<GimmickSpawnCountSystem>();
     }
 
     void GimmickComponent::onUnregister( GameObjectManager& manager )
     {
         GimmickPlateSystem::releaseIfUnused( manager );
+        manager.removeFrameSystemIfUnused<GimmickSpawnCountSystem, GimmickComponent>();
         Component::onUnregister( manager );
     }
 
@@ -641,6 +677,7 @@ namespace sw
         _pulsePorts.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
         _restPoses.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
         _plateWeights.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0.0f );
+        _liveSpawnCounts.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0 );
         if ( pManager == nullptr )
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
@@ -689,6 +726,7 @@ namespace sw
             }
         }
         refreshPlateWeights( *pManager );
+        refreshLiveSpawnCounts( *pManager );
     }
 
     float32 GimmickComponent::readTriggerImpulse( const GimmickTriggerComponent& trigger, ImpulsePeekFunction pPeek, ImpulseAcknowledgeFunction pAcknowledge, bool bFirstStep )
@@ -711,23 +749,35 @@ namespace sw
         return read._read._amount;
     }
 
-    int32 GimmickComponent::countLiveSpawns( const GameObjectManager& manager, int32 node ) const
+    int32 GimmickComponent::countLiveSpawns( int32 node ) const
     {
-        const GameObjectHandle spawner = getOwner().getHandle();
-        const hashed_string&   nodeID  = _circuit.getNodeID( node );
-        int32                  count   = 0;
-        // 표지의 칸과 등록 목록의 구조는 틱 중에 바뀌지 않는다(`GimmickSpawnedComponent::kTickReadSafe`, 구조 변경은 틱 뒤로 미뤄진다).
-        for ( const GimmickSpawnedComponent* pSpawned : manager.getComponentRegistry().getAll<GimmickSpawnedComponent>() )
-        {
-            if ( pSpawned->isPendingDestroy() == false && pSpawned->isSpawnedBy( spawner, nodeID ) )
-                ++count;
-        }
+        const size_t index = static_cast<size_t>( node );
+        int32        count = index < _liveSpawnCounts.size() ? _liveSpawnCounts[index] : 0;
         for ( const int32 pendingNode : _pendingPulses )
         {
             if ( pendingNode == node )
                 ++count;
         }
         return count;
+    }
+
+    void GimmickComponent::refreshLiveSpawnCounts( const GameObjectManager& manager )
+    {
+        _liveSpawnCounts.assign( _bindingList.size(), 0 );
+        const GameObjectHandle spawner = getOwner().getHandle();
+        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _bindingList.size(); ++node )
+        {
+            const BindingInfo* pInfo            = _bindingList[static_cast<size_t>( node )];
+            const bool         bReadsLiveSpawns = pInfo != nullptr && pInfo->_pRead == &BindingInfo::readSpawner;
+            if ( bReadsLiveSpawns == false )
+                continue;
+            const hashed_string& nodeID = _circuit.getNodeID( node );
+            for ( const GimmickSpawnedComponent* pSpawned : manager.getComponentRegistry().getAll<GimmickSpawnedComponent>() )
+            {
+                if ( pSpawned->isPendingDestroy() == false && pSpawned->isSpawnedBy( spawner, nodeID ) )
+                    ++_liveSpawnCounts[static_cast<size_t>( node )];
+            }
+        }
     }
 
     void GimmickComponent::pullTriggers( const GameObjectManager& manager, bool bFirstStep )
@@ -881,6 +931,7 @@ namespace sw
         if ( _bindingList.size() != static_cast<size_t>( _circuit.getNodeCount() ) )
             resolveNodeBindings();
         refreshPlateWeights( *pManager );
+        refreshLiveSpawnCounts( *pManager );
         pullTriggers( *pManager, true );
         _circuit.step();
         applyActuators( *pManager );
