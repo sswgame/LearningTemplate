@@ -160,9 +160,9 @@ class NameTable:
         phrase_list = [(phrase, [word.lower() for word in split_words(phrase)]) for phrase in self.banned_phrases]
         self.phrases = [(phrase, "".join(words), words) for phrase, words in phrase_list]
         self.keep_terms = table.get("_keepTerms", [])
-        # 합성어가 하나도 없는 이름(대부분)은 엮은 정규식 한 번으로 거르고, 맞는 이름만 하나씩 지운다(첫 지우기는 원래 글에 맞아야 일어난다)
-        self.keep_term_exact = [(term.lower(), re.compile(re.escape(term), re.I)) for term in self.keep_terms]
-        self.any_keep_term = _compile_any(pattern for _, pattern in self.keep_term_exact)
+        # 합성어가 하나도 없는 이름(대부분)은 엮은 정규식 한 번으로 거르고, 맞는 이름만 하나씩 지운다(첫 지우기는 원래 글에 맞아야 일어난다).
+        # 하나씩 지우는 정규식은 처음 쓸 때 짓는다 — 합성어마다 둘씩 86 개를 표를 읽을 때 지으면 커밋 훅마다 13 ms 였다
+        self.any_keep_term = _compile_any(map(re.escape, self.keep_terms))
         self.lowered_terms = {term.lower(): term for term in self.banned_terms}
         self.predicate_words = set(table.get("_predicateWords", []))
         self.lookup_words = set(table.get("_lookupWords", []))
@@ -180,10 +180,10 @@ class NameTable:
         self.externals = [re.compile(pattern) for pattern in table.get("_externalPatterns", ())]
         self.external_paths = table.get("_externalPaths", ())
         # 파이썬 snake_case 이름도 같은 합성어로 본다(`RequiredNameFields` 는 `required_name_fields` 도 덮는다)
-        self.keep_term_patterns = [re.compile(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_?", re.escape(term)), re.I) for term in self.keep_terms]
+        self.keep_term_sources = [re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_?", re.escape(term)) for term in self.keep_terms]
         self.acronyms = {item.upper() for item in table.get("_acronyms", ())}
         self.acronym_keep = table.get("_acronymKeep", {})
-        self.any_keep_term_pattern = _compile_any(self.keep_term_patterns)
+        self.any_keep_term_pattern = _compile_any(self.keep_term_sources)
         # 이름만으로 정해지는 것(경로 · 예외 줄과 무관) — 같은 이름이 수백 파일에 나와 이름마다 한 번만 낸다
         self.unknown_map: dict[tuple[str, bool], tuple[str, ...]] = {}   # (이름, 함수인가) → 낱말 표에 없는 낱말
         self.bad_words_map: dict[str, list[str]] = {}
@@ -191,15 +191,20 @@ class NameTable:
         self.kept_set: set[tuple[str, str]] = set()   # (칸, 이름) — 판정을 막은 예외 줄. 낡은 줄 판정이 읽는다
 
     @functools.cached_property
-    def map_run_names(self) -> dict[str | None, list[tuple[int, str]]]:
+    def keep_term_exact(self) -> list[tuple[str, re.Pattern]]:
+        return [(term.lower(), re.compile(re.escape(term), re.I)) for term in self.keep_terms]
+
+    @functools.cached_property
+    def keep_term_patterns(self) -> list[re.Pattern]:
+        return [re.compile(source, re.I) for source in self.keep_term_sources]
+
+    @functools.cached_property
+    def joined_banned_names(self) -> list[tuple[str | None, str]]:
         """
-        첫 덩어리 → (표 차례, 이름). 파일마다 옛 이름 천여 개를 돌지 않고 글의 덩어리 집합과 교집합만 본다. C++ 를 볼 때만 만든다
-        (문서 · 스크립트만 스테이지한 커밋 훅이 옛 이름 수천 개를 훑지 않게).
+        덩어리 하나가 아닌 옛 이름(`A::b` …)의 (첫 덩어리, 이름). 덩어리 하나인 이름(거의 모두)은 글의 덩어리 집합과의 교집합이 바로 답이라 나누어 담지 않는다
+        (옛 이름 1 만 2 천 개를 첫 덩어리로 나누는 데 커밋 훅마다 17 ms 였다). C++ 를 볼 때만 만든다(문서 · 스크립트만 스테이지한 커밋 훅이 옛 이름을 훑지 않게).
         """
-        run_map: dict[str | None, list[tuple[int, str]]] = collections.defaultdict(list)
-        for index, name in enumerate(self.banned_names):
-            run_map[match.group(0) if (match := WORD_RUN.match(name)) else None].append((index, name))
-        return run_map
+        return [(match.group(0) if (match := WORD_RUN.match(name)) else None, name) for name in self.banned_names if not (name.isascii() and name.isidentifier())]
 
     def keeps(self, name: str, section: str = "_keep") -> bool:
         """@p name 이 이름 하나씩의 예외 칸 @p section 에 있으면 참이고, 쓴 줄로 남긴다."""
@@ -215,7 +220,9 @@ class NameTable:
         엮어 겹친 이름(`YawUtil` · `YawUtil::fromWorld`)도 전체를 엮은 것과 같은 것을 고른다. 첫 글자가 덩어리 글자가 아닌 이름(첫 덩어리 None)은 늘 엮는다.
         """
         run_set = set(WORD_RUN.findall(code))
-        candidates = tuple(name for _, name in sorted(item for run in (self.map_run_names.keys() & run_set) | {None} for item in self.map_run_names.get(run, ())))
+        hit_set = self.banned_names.keys() & run_set
+        hit_set |= {name for run, name in self.joined_banned_names if run is None or run in run_set}
+        candidates = tuple(name for name in self.banned_names if name in hit_set) if hit_set else ()
         return [match.group(1) for match in _compile_banned_names(candidates).finditer(code)] if candidates else []
 
     def find_phrase(self, name: str) -> str | None:
@@ -501,9 +508,9 @@ class NameTable:
         return [f"{CONFIG_PATH}: '{word}' 가 _words 와 _scopedWords 에 함께 있어 범위 판정이 돌지 않는다 — _words 에서 뺀다" for word in sorted(self.scoped) if word in self.known]
 
 
-def _compile_any(patterns: Iterable[re.Pattern]) -> re.Pattern:
-    """@p patterns 가운데 하나라도 맞는지 한 번에 묻는 정규식(대소문자 무시). 비면 아무것도 맞지 않는다."""
-    return re.compile("|".join(f"(?:{pattern.pattern})" for pattern in patterns) or r"(?!)", re.I)
+def _compile_any(sources: Iterable[str]) -> re.Pattern:
+    """정규식 글 @p sources 가운데 하나라도 맞는지 한 번에 묻는 정규식(대소문자 무시). 비면 아무것도 맞지 않는다."""
+    return re.compile("|".join(f"(?:{source})" for source in sources) or r"(?!)", re.I)
 
 
 @functools.lru_cache(maxsize=256)
@@ -577,7 +584,8 @@ def find_banned_names_cycle_problem(banned: Mapping[str, str]) -> list[str]:
     이름 이력 표에서 옛 이름 → 새 이름을 따라가다 처음 이름으로 돌아오는 고리(A → B → A, A → A)마다 실패 한 줄.
     고리 안의 이름은 모두 금지라 어느 쪽으로 써도 린트가 막는다. 개명을 되돌리고 앞 줄을 남기거나 두 갈래가 반대로 바꾸면 생긴다.
     """
-    next_map = {old: new for old, advice in banned.items() if (new := get_banned_new_name(advice)) is not None and new in banned}
+    # 안내의 앞머리가 옛 이름인 줄만 정규식으로 본다 — 1 만 2 천 줄마다 맞추면 커밋 훅마다 14 ms 였다
+    next_map = {old: new for old, advice in banned.items() if (new := advice.partition(" — ")[0]) in banned and get_banned_new_name(advice) == new}
     problem_list: list[str] = []
     done_set: set[str] = set()
     for start in next_map:
@@ -637,8 +645,13 @@ class NamingWordsRule(LintRule):
     caches_inspect = True
 
     @functools.cached_property
+    def word_table(self) -> dict:
+        """낱말 표 — `names` 와 `evaluate` 의 예외 판정이 한 번 읽은 것을 함께 쓴다(표 215 KB)."""
+        return self.read_table()
+
+    @functools.cached_property
     def names(self) -> NameTable:
-        return NameTable({**self.read_table(), "_bannedNames": self.read_table("BannedNames")["_bannedNames"]})
+        return NameTable({**self.word_table, "_bannedNames": self.read_table("BannedNames")["_bannedNames"]})
 
     def selects(self, path: str) -> bool:
         return declares_names(path) or _is_shader(path) or (is_test_path(path) and path.endswith(ENGINE_CPP_SUFFIXES))
@@ -692,7 +705,7 @@ class NamingWordsRule(LintRule):
         baseline = Baseline.load(self.root, self.id)
         old_map = read_staged_renames(self.root, scope) if scope.file_list else {}
         over_list, lowered_list = _compare_rows(row_list, baseline, scope.file_list, old_map)
-        table = ExceptionTable(CONFIG_PATH, self.read_table(), KEEP_SECTIONS)
+        table = ExceptionTable(CONFIG_PATH, self.word_table, KEEP_SECTIONS)
         for section, name in {*self.names.kept_set, *((row.key, row.name) for rows in found.values() for row in rows if row.rule == "kept")}:
             table.mark_used(section, name)
         list_missing = baseline.list_missing(set(scope.file_list)) if scope.whole_repo else []

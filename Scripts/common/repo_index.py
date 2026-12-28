@@ -12,8 +12,10 @@ import concurrent.futures
 import contextlib
 import functools
 import hashlib
+import itertools
 import json
 import marshal
+import operator
 import os
 import pickle
 import re
@@ -22,7 +24,7 @@ import sqlite3
 import sys
 import tempfile
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
@@ -337,13 +339,19 @@ def extract_imports_ast(text: str) -> list[str]:
 
 
 @functools.cache
+def _list_module_files(module_name: str) -> tuple[Path, ...]:
+    """Scripts 안 모듈 이름의 파일(`x.py` · `x/__init__.py`), 밖이면 비었다. 판을 낼 때마다 모듈 수백 번을 다시 묻지 않게 이름마다 한 번만 본다."""
+    base = SCRIPTS_DIR / module_name.replace(".", "/")
+    return tuple(path for path in (base.with_suffix(".py"), base / "__init__.py") if path.is_file())
+
+
+@functools.cache
 def _list_direct_imports(module_name: str) -> tuple[str, ...] | None:
     """Scripts 안 모듈 하나가 바로 import 하는 이름들(Scripts 밖 모듈이면 None) — 파일마다 한 번만 읽는다(규칙 스물 몇 개가 같은 도우미를 거친다)."""
-    base = SCRIPTS_DIR / module_name.replace(".", "/")
-    path = base.with_suffix(".py") if base.with_suffix(".py").is_file() else base / "__init__.py"
-    if not path.is_file():
+    file_list = _list_module_files(module_name)
+    if not file_list:
         return None
-    return tuple(extract_imports(path.read_text(encoding="utf-8")))
+    return tuple(extract_imports(file_list[0].read_text(encoding="utf-8")))
 
 
 @functools.cache
@@ -364,9 +372,7 @@ def list_imported_module_files(module_name: str, leaf_set: frozenset[str] = froz
         seen_set.add(name)
         if name not in leaf_set:
             pending_list.extend(direct_list)
-    return tuple(sorted(path.relative_to(SCRIPTS_DIR.parent).as_posix()
-                        for name in seen_set
-                        for path in (SCRIPTS_DIR / (name.replace(".", "/") + ".py"), SCRIPTS_DIR / name.replace(".", "/") / "__init__.py") if path.is_file()))
+    return tuple(sorted(path.relative_to(SCRIPTS_DIR.parent).as_posix() for name in seen_set for path in _list_module_files(name)))
 
 
 def get_module_file(module_name: str) -> str:
@@ -382,7 +388,9 @@ def get_module_file(module_name: str) -> str:
 # 저장은 메인 작업 폴더의 `build/Cache/Lint/<이름>/<판>/facts.sqlite` 하나이고 워크트리들이 함께 쓴다(`get_cache_root`, `FactsStore`). 워크트리마다 따로 두면 새 워크트리의
 # 첫 커밋이 저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 바뀐 파일 수에 비례해 읽고 쓰게 표 셋으로 나눈다:
 # - `fact`: (경로, 내용 키) → 사실. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 줄만 읽고, 줄은 쓴 뒤 바뀌지 않는다. 다른 워크트리가 이미 뽑은 내용은 뽑지 않고 읽는다.
-# - `tree`: 작업 폴더마다 한 줄 — 그 트리의 경로 → 내용 키(한 덩어리)와 요약의 지문. 늘 읽는다. 작업 폴더마다 따로라 다른 워크트리의 커밋 훅이 내 트리를 제 것으로
+# - `tree` · `paths`: 작업 폴더마다 한 줄씩 — 그 트리의 내용 키와 요약의 지문(`tree`), 경로 목록(`paths`). 늘 읽는다. 경로와 키를 같은 차례의 글 둘로 두어, 지난 린트 뒤
+#   바뀐 것은 글 둘의 비교로 걸러지고(그대로면 풀지 않는다) 내용만 고친 커밋은 키 글만 다시 쓴다(경로 → 키 사전 한 덩어리를 색인마다 풀고 다시 짓던 때는 파일 1 만 1 천
+#   개에 색인 하나 13 ms 였다). 작업 폴더마다 따로라 다른 워크트리의 커밋 훅이 내 트리를 제 것으로
 #   덮지 않는다. 제 줄이 없는 새 워크트리는 가장 최근에 쓴 다른 줄에서 시작한다. 하루 동안 쓰지 않은 남의 줄은 쓸 때 지우고, 폴더가 없어진 줄(지운 워크트리의 것)은
 #   새 워크트리가 제 줄을 만들 때 지운다.
 # - `summary`: (트리, 토큰) → 수. 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일의 옛 토큰과
@@ -407,7 +415,7 @@ CACHE_FOLDER = f"{DIR_CACHE}/Lint"   # 메인 작업 폴더 기준
 FRAMEWORK_MODULES = frozenset({"common.repo_index", "lint.lint_rule", "common.git"})
 STALE_VERSION_SECONDS = 24 * 3600  # 쓰지 않은 판 폴더 · 남의 트리 줄을 지우기까지
 FACTS_FILE = "facts.sqlite"
-TREE_ERRORS = (ValueError, EOFError, TypeError, KeyError)   # 상한 트리 줄 · 요약 줄. marshal 형식은 파이썬 판마다 다를 수 있어 읽지 못하면 없는 줄로 본다(캐시는 파생물)
+TREE_ERRORS = (ValueError, EOFError, TypeError, KeyError)   # 상한 트리 줄 · 요약 줄. 요약 덩어리의 marshal 형식은 파이썬 판마다 다를 수 있어 읽지 못하면 없는 줄로 본다(캐시는 파생물)
 
 
 @functools.cache
@@ -608,7 +616,8 @@ class _Tree:
 
     id: int | None = None       # 줄 번호(None 이면 저장에 아직 줄이 없다)
     stamp: int = 0              # 쓴 때(ns). 읽은 뒤 다른 프로세스가 고쳤는지와 오래 쓰지 않았는지를 함께 본다
-    key_map: dict[str, str] = field(default_factory=dict)
+    paths: bytes = b""          # 경로 목록(`_pack`)
+    keys: bytes = b""           # `paths` 와 같은 차례의 내용 키(`_pack`)
     digest: int = 0
     is_own: bool = False        # 이 작업 폴더의 줄인가(거짓이면 시작점으로 삼은 다른 작업 폴더의 줄)
 
@@ -619,18 +628,47 @@ class _TreeChange:
 
     name: str                                         # 이 작업 폴더(`_get_tree_folder`)
     base: _Tree                                       # 견준 줄
-    key_map: dict[str, str]                           # 새 트리
+    paths: bytes                                      # 새 트리의 경로(`_Tree.paths`)
+    keys: bytes                                       # 새 트리의 내용 키(`_Tree.keys`)
     change_map: Mapping[str, int]                     # 수가 달라진 토큰 → 늘거나 준 수
     summary: collections.Counter[str] | None = None   # 처음부터 접은 요약 — 있으면 저장의 요약을 통째로 바꾼다
     tree: _Tree | None = None                         # 쓴 뒤의 줄(`FactsStore.write` 가 채운다)
 
 
+def _pack(items: Iterable[str]) -> bytes:
+    """트리 줄의 글 하나. NUL 은 경로에도 블롭 id 에도 없다."""
+    return "\0".join(items).encode("utf-8")
+
+
+def _unpack(packed: bytes) -> list[str]:
+    return packed.decode("utf-8").split("\0") if packed else []
+
+
+def _find_tree_changes(base: _Tree, current_map: Mapping[str, str], paths: bytes, keys: bytes) -> tuple[list[str], dict[str, str]]:
+    """
+    @p base 뒤 바뀐 것 — (새로 있거나 키가 다른 경로(@p current_map 차례), 없어졌거나 키가 다른 경로 → 옛 키). @p paths · @p keys 는 @p current_map 을 `_pack` 한 것이다.
+    파일 집합이 그대로인 커밋(대부분)은 키만 자리마다 견주고, 파일이 늘거나 준 커밋만 옛 트리를 사전으로 편다.
+    """
+    if base.paths == paths:
+        if base.keys == keys:
+            return [], {}
+        old_list = _unpack(base.keys)
+        old_map = dict(itertools.compress(zip(current_map, old_list), map(operator.ne, old_list, current_map.values())))
+        return list(old_map), old_map
+    base_map = dict(zip(_unpack(base.paths), _unpack(base.keys)))
+    return ([path for path, key in current_map.items() if base_map.get(path) != key],
+            {path: key for path, key in base_map.items() if current_map.get(path) != key})
+
+
 SCHEMA = ("CREATE TABLE IF NOT EXISTS fact(path TEXT, key TEXT, fact TEXT, PRIMARY KEY(path, key))",
           "CREATE TABLE IF NOT EXISTS tree(id INTEGER PRIMARY KEY, name TEXT UNIQUE, stamp INTEGER, digest TEXT, keys BLOB)",
+          "CREATE TABLE IF NOT EXISTS paths(tree INTEGER PRIMARY KEY, paths BLOB)",   # 내용 키만 바뀐 커밋이 다시 쓰지 않게 따로 둔다
           # dirty: `snapshot` 을 쓴 뒤 바뀐 줄. 그 사이 없어진 토큰은 수 0 인 줄로 남아 덩어리에서 빼라고 알린다
           "CREATE TABLE IF NOT EXISTS summary(tree INTEGER, hash BLOB, token TEXT, count INTEGER, dirty INTEGER, PRIMARY KEY(tree, hash)) WITHOUT ROWID",
           "CREATE INDEX IF NOT EXISTS summary_dirty ON summary(tree) WHERE dirty",
           "CREATE TABLE IF NOT EXISTS snapshot(tree INTEGER PRIMARY KEY, summary BLOB)")
+# 바뀐 줄만 묻는 자리 — 색인을 짚지 않으면 sqlite 가 주 키로 트리의 요약 줄을 모두 훑는다(토큰 6 만 8 천 개에 14 ms, 짚으면 0.1 ms)
+DIRTY_ROWS = "summary INDEXED BY summary_dirty WHERE tree = ? AND dirty"
 
 
 class FactsStore:
@@ -724,8 +762,9 @@ class FactsStore:
             # 줄 번호만 먼저 차례 짓는다 — 트리 덩어리(줄마다 약 1 MB)를 정렬에 싣지 않는다
             for (row_id,) in connection.execute("SELECT id FROM tree ORDER BY name != ?, stamp DESC", (name,)).fetchall():
                 row_name, stamp, digest, keys = connection.execute("SELECT name, stamp, digest, keys FROM tree WHERE id = ?", (row_id,)).fetchone()
-                try:
-                    return _Tree(row_id, stamp, marshal.loads(_read_checked_bytes(keys)), int(digest), row_name.decode("utf-8") == name)
+                found = connection.execute("SELECT paths FROM paths WHERE tree = ?", (row_id,)).fetchone()
+                try:   # 경로 줄이 없으면 TypeError
+                    return _Tree(row_id, stamp, _read_checked_bytes(found[0]), _read_checked_bytes(keys), int(digest), row_name.decode("utf-8") == name)
                 except TREE_ERRORS:
                     continue
             return None
@@ -766,7 +805,7 @@ class FactsStore:
                 summary: dict[str, int] = marshal.loads(_read_checked_bytes(found[0]))   # 없으면 TypeError
             except TREE_ERRORS:
                 return {token.decode("utf-8"): count for token, count in connection.execute("SELECT token, count FROM summary WHERE tree = ? AND count > 0", (tree.id,))}, True
-            dirty_list = connection.execute("SELECT token, count FROM summary WHERE tree = ? AND dirty", (tree.id,)).fetchall()
+            dirty_list = connection.execute(f"SELECT token, count FROM {DIRTY_ROWS}", (tree.id,)).fetchall()
             for token, count in dirty_list:
                 if count:
                     summary[token.decode("utf-8")] = count
@@ -787,8 +826,8 @@ class FactsStore:
     @staticmethod
     def _write_snapshot(connection: sqlite3.Connection, tree_id: int, summary: Mapping[str, int]) -> None:
         connection.execute("INSERT OR REPLACE INTO snapshot VALUES(?, ?)", (tree_id, _make_checked_bytes(marshal.dumps(dict(summary)))))
-        connection.execute("DELETE FROM summary WHERE tree = ? AND dirty AND count = 0", (tree_id,))
-        connection.execute("UPDATE summary SET dirty = 0 WHERE tree = ? AND dirty", (tree_id,))
+        connection.execute(f"DELETE FROM {DIRTY_ROWS} AND count = 0", (tree_id,))
+        connection.execute("UPDATE summary INDEXED BY summary_dirty SET dirty = 0 WHERE tree = ? AND dirty", (tree_id,))
 
     def _run_write(self, run: Callable[[sqlite3.Connection], Any], *, wait_for_lock: bool) -> bool:
         """쓰기 트랜잭션 하나. 다른 프로세스가 쓰는 중이라 건너뛰었으면 거짓(@p wait_for_lock 은 sqlite3 의 기본 시한만큼 기다린다). @p run 이 올린 예외는 아무것도 쓰지 않고 올린다."""
@@ -864,15 +903,18 @@ class FactsStore:
             digest, after_map = _apply_token_changes(base.digest, change.change_map, self._select_counts(connection, own, change.change_map))
             connection.executemany("INSERT OR REPLACE INTO summary VALUES(?, ?, ?, ?, 1)", ((own, _hash_row(token), token, count) for token, count in after_map.items()))
         stamp = time.time_ns()
-        connection.execute("UPDATE tree SET stamp = ?, digest = ?, keys = ? WHERE id = ?", (stamp, str(digest), _make_checked_bytes(marshal.dumps(change.key_map)), own))
+        connection.execute("UPDATE tree SET stamp = ?, digest = ?, keys = ? WHERE id = ?", (stamp, str(digest), _make_checked_bytes(change.keys), own))
+        # 견준 줄이 제 것이고 그대로일 때만(위 stamp 검사) 저장의 경로가 `base.paths` 다. 처음부터 접은 쓰기는 검사를 건너뛰므로 늘 쓴다
+        if change.summary is not None or not base.is_own or change.paths != base.paths:
+            connection.execute("INSERT OR REPLACE INTO paths VALUES(?, ?)", (own, _make_checked_bytes(change.paths)))
         # 남의 줄은 하루 동안 쓰지 않았으면 지우고, 폴더가 없어진 줄(지운 워크트리)은 새 작업 폴더가 제 줄을 만들 때 지운다. 줄마다 요약 한 벌이 딸려 있어
         # 지운 워크트리의 줄이 하루씩 남으면 저장이 그만큼 커진다(comment-refs 한 판에 줄 52 개 가운데 42 개가 지운 워크트리의 것이었고 요약 1,240 만 줄 · 1.6 GB, 2026-12-28).
         for stale, folder, written in connection.execute("SELECT id, name, stamp FROM tree WHERE id != ?", (own,)).fetchall():
             is_removed = found is None and not Path(folder.decode("utf-8")).is_dir()
             if written < stamp - STALE_VERSION_SECONDS * 10**9 or is_removed:
-                for table, column in (("summary", "tree"), ("snapshot", "tree"), ("tree", "id")):
+                for table, column in (("summary", "tree"), ("snapshot", "tree"), ("paths", "tree"), ("tree", "id")):
                     connection.execute(f"DELETE FROM {table} WHERE {column} = ?", (stale,))
-        return _Tree(own, stamp, change.key_map, digest, True)
+        return _Tree(own, stamp, change.paths, change.keys, digest, True)
 
     def _remove(self) -> None:
         """깨진 파일을 지운다. 옛 WAL 이 남으면 새 파일에 되감기므로 함께 지운다."""
@@ -963,25 +1005,22 @@ def open_facts(project_root: Path, name: str, version_files: Sequence[str], rela
       뽑는 1 초보다 풀을 띄우고 기다리는 3 초가 길어 나누지 않는다.
     """
     relative_list = list(relative_list)
-    if key_map is None:
-        # 인덱스와 같은 파일(거의 모두)의 키는 인덱스 표에서 바로 읽고, 바뀐 · 새 파일만 `get_working_tree_key` 로 낸다. 파일마다 그 함수를 처음 부르면 2.4 µs 라
-        # 파일 1 만 1 천 개인 색인 하나에 27 ms 였다(표에서 바로는 3.5 ms, 2026-12-28).
-        dirty_set, index_keys = get_dirty_files(project_root), get_index_keys(project_root)
-        key_map = {relative: key for relative in relative_list
-                   if (key := (None if relative in dirty_set else index_keys.get(relative)) or get_working_tree_key(project_root, relative)) is not None}
     if read_texts is None:
         read_texts = functools.partial(_read_working_tree, project_root, errors=errors)
     version = compute_version(version_files)
     folder = get_cache_root(project_root) / name / version
     store = get_facts_store(folder / FACTS_FILE)
-    current_map = {relative: key_map[relative] for relative in relative_list if relative in key_map}
+    current_map = _list_current_keys(project_root, relative_list) if key_map is None else {relative: key_map[relative] for relative in relative_list if relative in key_map}
+    paths, keys, file_count = _pack(current_map), _pack(current_map.values()), len(current_map)
     want_set = set(want)
     with store.keep_open():
         base = store.read_tree(_get_tree_folder(project_root))
         is_new_version = base is None
         base = base or _Tree()
-        needed_list = [path for path, key in current_map.items() if path in want_set or base.key_map.get(path) != key]
-        old_map = {path: key for path, key in base.key_map.items() if current_map.get(path) != key} if contribute is not None else {}
+        changed_list, replaced_map = _find_tree_changes(base, current_map, paths, keys)
+        changed_set = set(changed_list)
+        needed_list = [path for path in current_map if path in want_set or path in changed_set] if want_set else changed_list
+        old_map = replaced_map if contribute is not None else {}
         fact_map = store.read_wanted([(path, current_map[path]) for path in needed_list if path in want_set])
         fact_map.update(store.read([(path, current_map[path]) for path in needed_list if path not in want_set]))
         old_fact_map = store.read(list(old_map.items()))
@@ -999,7 +1038,7 @@ def open_facts(project_root: Path, name: str, version_files: Sequence[str], rela
         if len(old_fact_map) != len(old_map):   # 뺄 옛 사실이 저장에 없다
             summary = fold_all()
         else:
-            change_map = _count_token_changes((contribute(path, fact_map[path]) for path in fact_map if base.key_map.get(path) != current_map[path]),
+            change_map = _count_token_changes((contribute(path, fact_map[path]) for path in fact_map if path in changed_set),
                                               (contribute(path, fact) for path, fact in old_fact_map.items()))
             if base.id is None:   # 견줄 줄이 없으면 차이가 요약 전체다 — 줄마다 옛 수를 묻지 않고 통째로 쓴다(토큰 30 만 개에 26 초였다)
                 summary, change_map = collections.Counter(change_map), {}
@@ -1007,8 +1046,9 @@ def open_facts(project_root: Path, name: str, version_files: Sequence[str], rela
     def write() -> _Tree | None:
         """사실 · 요약의 차이 · 트리 줄을 쓴 뒤의 이 트리 줄(바뀐 것이 없으면 견준 줄). 다른 프로세스가 쓰는 중이라 건너뛰었으면 None."""
         # 견준 줄이 남의 것이면 트리가 같아도 제 줄을 쓴다. 쓰지 않으면 시작점("가장 최근에 쓴 다른 줄")이 다른 워크트리의 다음 쓰기로 바뀌어, 데운 뒤에도 차이를 다시 읽는다.
-        needs_write = current_map != base.key_map or summary is not None or not base.is_own
-        change = _TreeChange(_get_tree_folder(project_root), base, current_map, change_map, summary) if needs_write else None
+        now = (paths, keys) if len(current_map) == file_count else (_pack(current_map), _pack(current_map.values()))   # 못 읽은 파일은 `current_map` 에서 빠졌다
+        needs_write = now != (base.paths, base.keys) or summary is not None or not base.is_own
+        change = _TreeChange(_get_tree_folder(project_root), base, *now, change_map, summary) if needs_write else None
         if not store.write({(path, current_map[path]): fact for path, fact in extracted_map.items()}, wait_for_lock=is_new_version, change=change):
             return None
         return base if change is None else change.tree
@@ -1044,7 +1084,7 @@ def open_facts(project_root: Path, name: str, version_files: Sequence[str], rela
         found = store.read_summary(tree) if tree is not None else None   # 쓰지 못했거나 그 사이 줄이 바뀌었으면 견주지 않고 접은 것만 쓴다
         if found is not None and (collections.Counter(found[0]) != summary or tree.digest != digest):
             print(f"[lint-index] {name}: 저장한 요약이 사실에서 접은 것과 달라 다시 지었다(정전 뒤라면 옛 페이지가 남은 것이다)", flush=True)
-            store.write({}, wait_for_lock=True, change=_TreeChange(_get_tree_folder(project_root), tree, current_map, {}, summary))
+            store.write({}, wait_for_lock=True, change=_TreeChange(_get_tree_folder(project_root), tree, _pack(current_map), _pack(current_map.values()), {}, summary))
 
     def read_summary() -> collections.Counter[str]:
         if contribute is None:
@@ -1061,6 +1101,25 @@ def open_facts(project_root: Path, name: str, version_files: Sequence[str], rela
         return collections.Counter({token: count for token, count in stored.items() if count})
 
     return Facts({path: fact_map[path] for path in relative_list if path in want_set and path in fact_map}, digest, read_summary)
+
+
+def _list_current_keys(project_root: Path, relative_list: list[str]) -> dict[str, str]:
+    """
+    @p relative_list 의 작업 트리 내용 키(없는 파일은 빠진다), 같은 차례. 인덱스와 같은 파일(거의 모두)의 키는 인덱스 표에서 한 번에 옮기고, 바뀐 · 새 파일만
+    `get_working_tree_key` 로 낸다. 파일마다 그 함수를 처음 부르면 2.4 µs 라 파일 1 만 1 천 개인 색인 하나에 27 ms 였다(2026-12-28).
+    """
+    index_keys = get_index_keys(project_root)
+    key_map: dict[str, str | None] = dict(zip(relative_list, map(index_keys.get, relative_list)))
+    for path in key_map.keys() & get_dirty_files(project_root):
+        key_map[path] = None
+    if None in key_map.values():
+        for path in [path for path, key in key_map.items() if key is None]:
+            key = get_working_tree_key(project_root, path)
+            if key is None:
+                del key_map[path]
+            else:
+                key_map[path] = key
+    return key_map
 
 
 def _extract_missing(current_map: dict[str, str], path_list: list[str], fact_map: dict[str, Any], extract: Callable[[str, str], Any],
