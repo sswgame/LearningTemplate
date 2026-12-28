@@ -771,7 +771,7 @@ namespace sw
             const VulkanRHIDevice::VulkanBufferRecord* pIb = _pDevice->resolveAllocatedBuffer( binding._buffer );
             if ( pIb == nullptr || pIb->_buffer == VK_NULL_HANDLE )
                 return false;
-            vkCmdBindIndexBuffer( cmd, pIb->_buffer, binding._offset, ( binding._stride == 2 ) ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32 );
+            vkCmdBindIndexBuffer( cmd, pIb->_buffer, binding._offset, binding.isIndex16Bit() ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32 );
             return true;
         } );
     }

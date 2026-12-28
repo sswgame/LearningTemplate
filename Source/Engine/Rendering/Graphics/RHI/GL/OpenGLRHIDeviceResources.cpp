@@ -28,16 +28,6 @@ namespace sw
 {
     namespace
     {
-        // S3TC 는 확장이라 glad 헤더에 없다. 값은 EXT_texture_compression_s3tc 그대로다.
-        constexpr GLenum kGlCompressedRGBAS3tcDxt1 = 0x83F1;
-        constexpr GLenum kGlCompressedRGBAS3tcDxt3 = 0x83F2;
-        constexpr GLenum kGlCompressedRGBAS3tcDxt5 = 0x83F3;
-        constexpr GLenum kGlCompressedRgRgtc2      = 0x8DBD;
-        // S3TC 의 sRGB 짝입니다(EXT_texture_sRGB · ES 는 EXT_texture_compression_s3tc_srgb, 값은 두 확장이 같다).
-        constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt1 = 0x8C4D;
-        constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt3 = 0x8C4E;
-        constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt5 = 0x8C4F;
-
         /**
          * @brief RHIFormat 하나의 GL 세 값(internalFormat · (pixel) format · type)입니다.
          * @details 세 값은 형식 목록(`SW_RHI_FORMAT_LIST`)의 GL 칸입니다. 압축 포맷은 internal 만 있습니다(glCompressedTexImage
@@ -50,25 +40,82 @@ namespace sw
             GLenum _pixelType;
         };
 
-        // 줄은 `SW_RHI_FORMAT_LIST` 의 GL 칸이다.
-        // half 형식(R16G16B16A16_FLOAT · R16G16_FLOAT)의 type 은 GL_HALF_FLOAT 다. GL_FLOAT 로 두면 GL 이 픽셀당 16 바이트를 읽고 쓰는데 엔진이 잡아 둔 버퍼는
-        // 8 바이트/픽셀이다(`RHIFormatInfo::getBlockInfo` 가 기준). HDR 첨부를 CPU 로 되읽는 경로(스크린샷 · 렌더 타깃 패널)가 버퍼를 두 배로 넘겨 써서 그냥 죽는다.
-        // sRGB 짝: GL_SRGB8_ALPHA8 은 GL 2.1 · ES 3.0 코어, BPTC sRGB 는 GL 4.2 코어, ASTC · ETC2 sRGB 는 선형 짝과 같은 확장 · 판에 든다.
+        struct OpenGLRHIDeviceResourcesInternal
+        {
+            // S3TC 는 확장이라 glad 헤더에 없다. 값은 EXT_texture_compression_s3tc 그대로다.
+            static constexpr GLenum kGlCompressedRGBAS3tcDxt1 = 0x83F1;
+            static constexpr GLenum kGlCompressedRGBAS3tcDxt3 = 0x83F2;
+            static constexpr GLenum kGlCompressedRGBAS3tcDxt5 = 0x83F3;
+            static constexpr GLenum kGlCompressedRgRgtc2      = 0x8DBD;
+            // S3TC 의 sRGB 짝입니다(EXT_texture_sRGB · ES 는 EXT_texture_compression_s3tc_srgb, 값은 두 확장이 같다).
+            static constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt1 = 0x8C4D;
+            static constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt3 = 0x8C4E;
+            static constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt5 = 0x8C4F;
+
+            // 줄은 `SW_RHI_FORMAT_LIST` 의 GL 칸이다.
+            // half 형식(R16G16B16A16_FLOAT · R16G16_FLOAT)의 type 은 GL_HALF_FLOAT 다. GL_FLOAT 로 두면 GL 이 픽셀당 16 바이트를 읽고 쓰는데 엔진이 잡아 둔 버퍼는
+            // 8 바이트/픽셀이다(`RHIFormatInfo::getBlockInfo` 가 기준). HDR 첨부를 CPU 로 되읽는 경로(스크린샷 · 렌더 타깃 패널)가 버퍼를 두 배로 넘겨 써서 그냥 죽는다.
+            // sRGB 짝: GL_SRGB8_ALPHA8 은 GL 2.1 · ES 3.0 코어, BPTC sRGB 는 GL 4.2 코어, ASTC · ETC2 sRGB 는 선형 짝과 같은 확장 · 판에 든다.
 #define SW_RHI_FORMAT_GL_CELLS( internalFormat, pixelFormat, pixelType ) { internalFormat, pixelFormat, pixelType }
 #define SW_RHI_FORMAT_GL_ROW( id, info, dxgi, gl, vulkan, wgpu )         { RHIFormat::id, SW_RHI_FORMAT_GL_CELLS gl },
-        constexpr auto kFormatRows = EnumArray<RHIFormat, OpenGLFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_GL_ROW ) } );
+            static constexpr auto kFormatRows = EnumArray<RHIFormat, OpenGLFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_GL_ROW ) } );
 #undef SW_RHI_FORMAT_GL_ROW
 #undef SW_RHI_FORMAT_GL_CELLS
-        static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kFormatRows, &OpenGLFormatRow::_internalFormat, GLenum{ 0 } ), "kFormatRows: an sRGB row reuses its linear GL internal format" );
+            static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kFormatRows, &OpenGLFormatRow::_internalFormat, GLenum{ 0 } ), "kFormatRows: an sRGB row reuses its linear GL internal format" );
 
-        /** @brief 표에 없는 포맷(범위 밖)은 셋 다 0 인 `Unknown` 행입니다. */
-        const OpenGLFormatRow& getFormatRow( RHIFormat format )
-        {
-            return format < RHIFormat::Count ? kFormatRows[format] : kFormatRows[RHIFormat::Unknown];
-        }
+            /// @brief `GL_UNPACK_ALIGNMENT` · `GL_PACK_ALIGNMENT` 의 GL 기본값입니다. 가드 밖에서는 늘 이 값이다.
+            static constexpr GLint kGlDefaultPixelStoreAlignment = 4;
 
-        /// @brief `GL_UNPACK_ALIGNMENT` · `GL_PACK_ALIGNMENT` 의 GL 기본값입니다. 가드 밖에서는 늘 이 값이다.
-        constexpr GLint kGlDefaultPixelStoreAlignment = 4;
+            /** @brief 표에 없는 포맷(범위 밖)은 셋 다 0 인 `Unknown` 행입니다. */
+            static const OpenGLFormatRow& getFormatRow( RHIFormat format )
+            {
+                return format < RHIFormat::Count ? kFormatRows[format] : kFormatRows[RHIFormat::Unknown];
+            }
+
+            /**
+             * @brief @p stageDesc 의 SPIR-V 를 @p stage 셰이더로 올리고 진입점으로 특수화합니다(GL_ARB_gl_spirv). 부르는 쪽이 glShaderBinary 가 있는지 먼저 본다.
+             * @return 특수화한 셰이더 이름입니다. 실패하면 @p pStageName · @p label 과 정보 로그를 `OpenGLRHIDevice.ShaderSpecializeFailed` 로 남기고 셰이더를 지운 뒤 0 입니다.
+             */
+            static GLuint compileSPIRVShader( GLenum stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, string_view label )
+            {
+                const GLuint shader = glCreateShader( stage );
+                glShaderBinary( 1, &shader, GL_SHADER_BINARY_FORMAT_SPIR_V, stageDesc._bytecode.data(), static_cast<GLsizei>( stageDesc._bytecode.size() ) );
+                glSpecializeShader( shader, stageDesc._entryPoint.c_str(), 0, nullptr, nullptr );
+                GLint compiled = GL_FALSE;
+                glGetShaderiv( shader, GL_COMPILE_STATUS, &compiled );
+                if ( compiled == GL_TRUE )
+                    return shader;
+                GLchar infoLogs[constant::buffer::kMax1024];
+                glGetShaderInfoLog( shader, sizeof( infoLogs ), nullptr, infoLogs );
+                SW_LOG_ERROR_ID( "OpenGLRHIDevice.ShaderSpecializeFailed", "%# 셰이더 특수화 실패(%#): %#", pStageName, label, infoLogs );
+                glDeleteShader( shader );
+                return 0;
+            }
+
+            /** @brief SPIR-V 셰이더를 올릴 수 있는지(GL_ARB_gl_spirv)입니다. 없으면 `OpenGLRHIDevice.GLARBGlSPIRV` 를 남기고 false 입니다. */
+            [[nodiscard]] static bool hasGlSPIRV()
+            {
+                if ( glad_glShaderBinary != nullptr && glad_glSpecializeShader != nullptr )
+                    return true;
+                SW_LOG_ERROR_ID( "OpenGLRHIDevice.GLARBGlSPIRV", "GL_ARB_gl_spirv unavailable (glShaderBinary/glSpecializeShader null)" );
+                return false;
+            }
+
+            /** @brief 텍스처 GL 이름과 복사용 FBO 이름을 지웁니다. 0 인 이름은 건너뜁니다. 해제 큐에서 GL 컨텍스트가 있는 쪽에서 부릅니다. */
+            static void deleteTextureNames( GLuint fboName, GLuint textureName )
+            {
+                if ( fboName != 0 )
+                {
+                    GLuint name = fboName;
+                    glDeleteFramebuffers( 1, &name );
+                }
+                if ( textureName != 0 )
+                {
+                    GLuint name = textureName;
+                    glDeleteTextures( 1, &name );
+                }
+            }
+        };
 
         /**
          * @class ScopedStagingPixelStore
@@ -88,7 +135,7 @@ namespace sw
             }
             ~ScopedStagingPixelStore()
             {
-                glPixelStorei( kAlignmentName, kGlDefaultPixelStoreAlignment );
+                glPixelStorei( kAlignmentName, OpenGLRHIDeviceResourcesInternal::kGlDefaultPixelStoreAlignment );
                 glBindBuffer( kBufferTarget, 0 );
             }
             ScopedStagingPixelStore( const ScopedStagingPixelStore& )            = delete;
@@ -99,50 +146,6 @@ namespace sw
         using ScopedStagingUnpack = ScopedStagingPixelStore<GL_PIXEL_UNPACK_BUFFER, GL_UNPACK_ALIGNMENT>;
         /** @brief 되읽기 링으로 읽는 동안의 팩 상태(`GL_PIXEL_PACK_BUFFER` = 되읽기 링)입니다. */
         using ScopedStagingPack = ScopedStagingPixelStore<GL_PIXEL_PACK_BUFFER, GL_PACK_ALIGNMENT>;
-
-        /**
-         * @brief @p stageDesc 의 SPIR-V 를 @p stage 셰이더로 올리고 진입점으로 특수화합니다(GL_ARB_gl_spirv). 부르는 쪽이 glShaderBinary 가 있는지 먼저 본다.
-         * @return 특수화한 셰이더 이름입니다. 실패하면 @p pStageName · @p label 과 정보 로그를 `OpenGLRHIDevice.ShaderSpecializeFailed` 로 남기고 셰이더를 지운 뒤 0 입니다.
-         */
-        GLuint compileSPIRVShader( GLenum stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, string_view label )
-        {
-            const GLuint shader = glCreateShader( stage );
-            glShaderBinary( 1, &shader, GL_SHADER_BINARY_FORMAT_SPIR_V, stageDesc._bytecode.data(), static_cast<GLsizei>( stageDesc._bytecode.size() ) );
-            glSpecializeShader( shader, stageDesc._entryPoint.c_str(), 0, nullptr, nullptr );
-            GLint compiled = GL_FALSE;
-            glGetShaderiv( shader, GL_COMPILE_STATUS, &compiled );
-            if ( compiled == GL_TRUE )
-                return shader;
-            GLchar infoLogs[constant::buffer::kMax1024];
-            glGetShaderInfoLog( shader, sizeof( infoLogs ), nullptr, infoLogs );
-            SW_LOG_ERROR_ID( "OpenGLRHIDevice.ShaderSpecializeFailed", "%# 셰이더 특수화 실패(%#): %#", pStageName, label, infoLogs );
-            glDeleteShader( shader );
-            return 0;
-        }
-
-        /** @brief SPIR-V 셰이더를 올릴 수 있는지(GL_ARB_gl_spirv)입니다. 없으면 `OpenGLRHIDevice.GLARBGlSPIRV` 를 남기고 false 입니다. */
-        [[nodiscard]] bool hasGlSPIRV()
-        {
-            if ( glad_glShaderBinary != nullptr && glad_glSpecializeShader != nullptr )
-                return true;
-            SW_LOG_ERROR_ID( "OpenGLRHIDevice.GLARBGlSPIRV", "GL_ARB_gl_spirv unavailable (glShaderBinary/glSpecializeShader null)" );
-            return false;
-        }
-
-        /** @brief 텍스처 GL 이름과 복사용 FBO 이름을 지웁니다. 0 인 이름은 건너뜁니다. 해제 큐에서 GL 컨텍스트가 있는 쪽에서 부릅니다. */
-        void deleteTextureNames( GLuint fboName, GLuint textureName )
-        {
-            if ( fboName != 0 )
-            {
-                GLuint name = fboName;
-                glDeleteFramebuffers( 1, &name );
-            }
-            if ( textureName != 0 )
-            {
-                GLuint name = textureName;
-                glDeleteTextures( 1, &name );
-            }
-        }
     } // namespace
 
     uint32 OpenGLRHIDevice::getGlTextureName( RHITextureHandle texture ) const
@@ -161,7 +164,7 @@ namespace sw
         const bool bETC2Family = linear == RHIFormat::ETC2_RGBA8_UNORM || linear == RHIFormat::EAC_R11_UNORM || linear == RHIFormat::EAC_RG11_UNORM;
         if ( bETC2Family )
             return _bTextureETC2 != SW_FALSE;
-        return getFormatRow( format )._internalFormat != 0;
+        return OpenGLRHIDeviceResourcesInternal::getFormatRow( format )._internalFormat != 0;
     }
 
     RHIBufferHandle OpenGLRHIDevice::createBufferNative( const RHIBufferDesc& desc )
@@ -333,7 +336,7 @@ namespace sw
             return RHITransferSubmit::makeBusy();
         }
         const bool             bCompressed = RHIFormatInfo::isBlockCompressed( pRecord->_format );
-        const OpenGLFormatRow& formatRow   = getFormatRow( pRecord->_format );
+        const OpenGLFormatRow& formatRow   = OpenGLRHIDeviceResourcesInternal::getFormatRow( pRecord->_format );
         const GLenum           glInternal  = formatRow._internalFormat;
         const GLenum           glFormat    = formatRow._pixelFormat;
         const GLenum           glType      = formatRow._pixelType;
@@ -411,7 +414,7 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureRegionUploadGLContextCould", "submitTextureRegionUpload: the GL context could not be acquired; submit again later" );
             return RHITransferSubmit::makeBusy();
         }
-        const OpenGLFormatRow& formatRow = getFormatRow( pRecord->_format );
+        const OpenGLFormatRow& formatRow = OpenGLRHIDeviceResourcesInternal::getFormatRow( pRecord->_format );
         const GLenum           glFormat  = formatRow._pixelFormat;
         const GLenum           glType    = formatRow._pixelType;
         {
@@ -475,7 +478,7 @@ namespace sw
         const uint32           mip         = checked.getMip();
         const uint32           arraySlice  = checked.getArraySlice();
         const bool             bDepth      = checked.isDepth();
-        const OpenGLFormatRow& formatRow   = getFormatRow( pRecord->_format );
+        const OpenGLFormatRow& formatRow   = OpenGLRHIDeviceResourcesInternal::getFormatRow( pRecord->_format );
         const GLenum           pixelFormat = bDepth ? GL_DEPTH_COMPONENT : formatRow._pixelFormat;
         const GLenum           pixelType   = bDepth ? GL_FLOAT : formatRow._pixelType;
 
@@ -535,7 +538,7 @@ namespace sw
         if ( contextScope.isHeld() == false )
             return nullptr; // 컨텍스트 없이 glGenTextures 를 부르면 이름 0 의 텍스처가 성공으로 나간다
         const uint32           mipLevels        = desc._mipLevels;
-        const OpenGLFormatRow& formatRow        = getFormatRow( desc._format );
+        const OpenGLFormatRow& formatRow        = OpenGLRHIDeviceResourcesInternal::getFormatRow( desc._format );
         const GLenum           glInternalFormat = formatRow._internalFormat;
         const bool             bDepth           = desc._bIsDepthStencil || desc._format == RHIFormat::D24_UNORM_S8_UINT;
         const bool             bMultisample     = desc._sampleCount > 1; // 밉 하나 · 면 하나의 Texture2D 뿐이다(`isSampleCountValid`)
@@ -619,7 +622,7 @@ namespace sw
                 // 복사 FBO 없는 렌더 타깃을 성공으로 내주면 뒤의 복사 · 블릿이 조용히 건너뛴다. 만들기를 실패로 돌린다(Vulkan · DX12 의 뷰 생성 실패와 같다).
                 SW_LOG_ERROR_ID( "OpenGLRHIDevice.CreateTextureFBOIncompleteStatus", "createTexture: the copy FBO of a %#x%# render target is incomplete (status=%#); the texture is not created",
                                  desc._width, desc._height, static_cast<uint32>( status ) );
-                deleteTextureNames( fbo, glTexture );
+                OpenGLRHIDeviceResourcesInternal::deleteTextureNames( fbo, glTexture );
                 return nullptr;
             }
             record._fbo = fbo;
@@ -671,7 +674,7 @@ namespace sw
         _bindless.releaseOwnedBy( texture );
 
         auto releaseCb = [fboName, textureName]
-        { deleteTextureNames( fboName, textureName ); };
+        { OpenGLRHIDeviceResourcesInternal::deleteTextureNames( fboName, textureName ); };
         outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, releaseCb );
         return true;
     }
@@ -770,7 +773,7 @@ namespace sw
         const bool                    bHasPixelShader = stages._pixel.isPresent();
         if ( stages._vertex.isPresent() )
         {
-            if ( hasGlSPIRV() == false )
+            if ( OpenGLRHIDeviceResourcesInternal::hasGlSPIRV() == false )
                 return nullptr;
 
             const uint64 cacheKey = RHIProgramBinaryTable::computeProgramKey( _programDriverHash, { &vsStage, &psStage, &stages._geometry, &stages._hull, &stages._domain } );
@@ -783,7 +786,7 @@ namespace sw
                 uint32                     shaderCount{ 0 };
                 const auto                 addStage = [&]( GLenum stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, string_view path )
                 {
-                    const GLuint shader = compileSPIRVShader( stage, stageDesc, pStageName, path );
+                    const GLuint shader = OpenGLRHIDeviceResourcesInternal::compileSPIRVShader( stage, stageDesc, pStageName, path );
                     if ( shader == 0 )
                         return false;
                     shaders[shaderCount++] = shader;
@@ -842,14 +845,14 @@ namespace sw
         if ( contextScope.isHeld() == false )
             return nullptr;
         OpenGLRHIDevice::OpenGLPipelineStateRecord record{};
-        if ( hasGlSPIRV() == false )
+        if ( OpenGLRHIDeviceResourcesInternal::hasGlSPIRV() == false )
             return nullptr;
         const uint64 cacheKey = RHIProgramBinaryTable::computeProgramKey( _programDriverHash, { &computeStage } );
         record._program       = loadCachedProgram( cacheKey );
         if ( record._program == 0 )
         {
             const MonotonicNanoseconds buildStart    = MonotonicClock::now();
-            const GLuint               computeShader = compileSPIRVShader( GL_COMPUTE_SHADER, computeStage, "compute", label );
+            const GLuint               computeShader = OpenGLRHIDeviceResourcesInternal::compileSPIRVShader( GL_COMPUTE_SHADER, computeStage, "compute", label );
             if ( computeShader == 0 )
                 return nullptr;
             GLuint program = glCreateProgram();

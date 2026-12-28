@@ -511,7 +511,7 @@ namespace sw
             const WebGPUBufferRecord* pBuffer = _pDevice->findBuffer( binding._buffer );
             if ( pBuffer == nullptr || binding._offset > pBuffer->_sizeBytes ) // 정점 버퍼와 같은 감김
                 return false;
-            const WGPUIndexFormat format = binding._stride == 2 ? WGPUIndexFormat_Uint16 : WGPUIndexFormat_Uint32;
+            const WGPUIndexFormat format = binding.isIndex16Bit() ? WGPUIndexFormat_Uint16 : WGPUIndexFormat_Uint32;
             wgpuRenderPassEncoderSetIndexBuffer( _state._renderPass.get(), pBuffer->_buffer.get(), format, binding._offset, pBuffer->_sizeBytes - binding._offset );
             return true;
         } );

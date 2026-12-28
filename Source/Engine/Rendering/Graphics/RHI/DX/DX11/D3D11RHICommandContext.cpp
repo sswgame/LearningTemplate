@@ -22,6 +22,23 @@
 #if defined( SW_PLATFORM_WINDOWS )
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief 동적 버퍼 @p pBuffer 를 WRITE_DISCARD 로 Map 해 앞에서부터 @p size 바이트를 씁니다.
+         * @details Map 실패(장치 제거 · 메모리 부족)는 @p pWhat 이름의 오류로 남긴다. 조용히 건너뛰면 이전 내용으로 그려 원인이 화면에서만 보인다.
+         *          장치 제거는 다음 Present 가 분실로 처리하므로 여기서 멈추지 않는다.
+         */
+        bool copyToDynamicBuffer( ID3D11DeviceContext& context, ID3D11Buffer* pBuffer, const void* pData, uint32 size, const utf8* pWhat )
+        {
+            D3D11_MAPPED_SUBRESOURCE mapped{};
+            if ( isHrSuccess( context.Map( pBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped ), pWhat ) == false )
+                return false;
+            Memory::copy( mapped.pData, pData, size );
+            context.Unmap( pBuffer, 0 );
+            return true;
+        }
+    } // namespace
 
     IRHIDevice& D3D11RHICommandContext::getContextDevice() const
     {
@@ -658,27 +675,16 @@ namespace sw
         ID3D11Buffer* const pResource = _pDevice->resolveBuffer( write.getBuffer() );
         if ( pResource == nullptr )
             return;
-        D3D11_MAPPED_SUBRESOURCE mapped{};
         // 리스트의 Deferred Context 는 이 리스트만 쓰므로 잠그지 않는다. 프레임 스트림(즉시 컨텍스트)은 다른 스레드의
         // 전송 제출이 같은 컨텍스트를 쓸 수 있어 Map · Unmap 짝을 같은 가드로 묶는다.
         const bool bFrameStream = _pState == &_pDevice->_recordingState;
         if ( bFrameStream == false )
         {
-            // Map 실패(장치 제거 · 메모리 부족)는 오류로 남긴다 — 조용히 건너뛰면 이전 프레임의 상수로 그려 원인이 화면에서만 보인다.
-            // 장치 제거는 다음 Present 가 분실로 처리하므로 여기서 멈추지 않는다(아래도 같다).
-            if ( isHrSuccess( _pContext->Map( pResource, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped ), "ID3D11DeviceContext::Map (deferred constant buffer)" ) )
-            {
-                Memory::copy( mapped.pData, pData, size );
-                _pContext->Unmap( pResource, 0 );
-            }
+            copyToDynamicBuffer( *_pContext, pResource, pData, size, "ID3D11DeviceContext::Map (deferred constant buffer)" );
             return;
         }
         const D3D11ImmediateContext::ScopedLock context = _pDevice->_immediateContext.lock();
-        if ( isHrSuccess( context->Map( pResource, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped ), "ID3D11DeviceContext::Map (constant buffer)" ) )
-        {
-            Memory::copy( mapped.pData, pData, size );
-            context->Unmap( pResource, 0 );
-        }
+        copyToDynamicBuffer( *context.get(), pResource, pData, size, "ID3D11DeviceContext::Map (constant buffer)" );
     }
 
     void D3D11RHICommandContext::bindConstantBufferAt( RHIDescriptorIndex index, uint32 slot, RHIBindPoint point )
@@ -779,12 +785,9 @@ namespace sw
         // DX11 에는 루트 상수가 없다. 계약 슬롯 b2 의 작은 상수버퍼로 흉내 낸다. WRITE_DISCARD 라 드로우마다
         // 버퍼가 새로 이름 지어져(rename) 앞 드로우가 읽던 내용과 섞이지 않는다. 버퍼는 기록 스트림 · 바인드 포인트마다
         // 따로다. 전역이면 병렬 기록이 서로의 값을 덮고, 바인드 포인트가 나눠 쓰면 디스패치가 채운 값이 다음 드로우에 보인다.
-        ID3D11Buffer* const      pCb = _pState->_rootConstantCbs[static_cast<uint32>( point )].Get();
-        D3D11_MAPPED_SUBRESOURCE mapped{};
-        if ( isHrSuccess( _pContext->Map( pCb, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped ), "ID3D11DeviceContext::Map (root constants)" ) == false )
+        ID3D11Buffer* const pCb = _pState->_rootConstantCbs[static_cast<uint32>( point )].Get();
+        if ( copyToDynamicBuffer( *_pContext, pCb, constants._dwords, sizeof( constants._dwords ), "ID3D11DeviceContext::Map (root constants)" ) == false )
             return;
-        Memory::copy( mapped.pData, constants._dwords, sizeof( constants._dwords ) );
-        _pContext->Unmap( pCb, 0 );
         constants.markFlushed();
 
         // 루트 상수는 계약 슬롯(b SW_SLOT_ROOT_CB_EMUL, SW_ROOT_CONSTANTS_BEGIN)에 건다.
@@ -834,7 +837,7 @@ namespace sw
                 return false;
             if ( _pState->_geometry.updateIndexBuffer( binding, pIb ) == false )
                 return true;
-            _pContext->IASetIndexBuffer( pIb, ( binding._stride == 2 ) ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT, binding._offset );
+            _pContext->IASetIndexBuffer( pIb, binding.isIndex16Bit() ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT, binding._offset );
             return true;
         } );
     }

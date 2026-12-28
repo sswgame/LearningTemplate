@@ -34,7 +34,15 @@ namespace sw
 
     namespace
     {
-        /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
+        /** @brief 정점 속성 형식 하나의 GL 정점 속성 인자입니다. 정수 속성은 `glVertexAttribIPointer` 로 건다. */
+        struct GLVertexFormatRow
+        {
+            GLint     _componentCount;
+            GLenum    _type;
+            GLboolean _normalized;
+            uint8     _bInteger;
+        };
+
         struct OpenGLRHICommandContextInternal
         {
             static constexpr GLsizei kNullTerminatedLength = -1; ///< `glPushDebugGroup` 의 글 길이 — 널 종료까지 읽는다
@@ -84,6 +92,39 @@ namespace sw
             static GLenum toCompare( CompareOp func ) { return kCompares[func]; }
             static GLenum toStencilOp( StencilOp op ) { return kStencilOps[op]; }
 
+            /** @brief 디스패치(직접 · 간접) 뒤 이미지 스토어 결과를 이후 샘플링 · 읽기 · 업로드가 보게 하는 비트입니다. SSBO 는 transitionBuffer 가 따로 막는다. */
+            static constexpr GLbitfield kAfterDispatchBarrierBits = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT;
+
+            /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
+            static constexpr auto kBufferStateBarriers = EnumArray<RHIBufferState, GLbitfield>::makeKeyed( {
+                {          RHIBufferState::Common,                                                                  0},
+                {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
+                { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
+                {RHIBufferState::IndirectArgument,             GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT},
+                { RHIBufferState::CopyDestination,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+                // 정점 가져오기와 유니폼 읽기는 SSBO 배리어 비트로 덮이지 않는다(GL 사양 7.11.2) — Vulkan 의 VERTEX_ATTRIBUTE_READ · UNIFORM_READ 와 같은 접근이다.
+                {RHIBufferState::VertexOrConstant,        GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT},
+                {           RHIBufferState::Index,                                       GL_ELEMENT_ARRAY_BARRIER_BIT},
+                {      RHIBufferState::CopySource,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+            } );
+
+            static constexpr auto kGlVertexFormats = EnumArray<RHIVertexAttributeFormat, GLVertexFormatRow>::makeKeyed( {
+                {  RHIVertexAttributeFormat::Float2,       { 2, GL_FLOAT, GL_FALSE, SW_FALSE }},
+                {  RHIVertexAttributeFormat::Float3,       { 3, GL_FLOAT, GL_FALSE, SW_FALSE }},
+                {  RHIVertexAttributeFormat::Float4,       { 4, GL_FLOAT, GL_FALSE, SW_FALSE }},
+                {   RHIVertexAttributeFormat::Uint1, { 1, GL_UNSIGNED_INT, GL_FALSE, SW_TRUE }},
+                {RHIVertexAttributeFormat::Snorm8x4,         { 4, GL_BYTE, GL_TRUE, SW_FALSE }},
+                {   RHIVertexAttributeFormat::Half4,  { 4, GL_HALF_FLOAT, GL_FALSE, SW_FALSE }}, // GL 3.0 · GLES 3.0 코어
+            } );
+
+            static constexpr auto kGlPrimitives = EnumArray<RHIPrimitiveTopology, GLenum>::makeKeyed( {
+                {RHIPrimitiveTopology::TriangleList, GL_TRIANGLES},
+                {    RHIPrimitiveTopology::LineList,     GL_LINES},
+                {   RHIPrimitiveTopology::PointList,    GL_POINTS},
+                {  RHIPrimitiveTopology::PatchList3,   GL_PATCHES},
+            } );
+
+            /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
             static void apply( const RenderState& state, uint32 colorCount )
             {
                 glPolygonMode( GL_FRONT_AND_BACK, state._fillMode == FillMode::Wireframe ? GL_LINE : GL_FILL );
@@ -159,47 +200,6 @@ namespace sw
                 }
             }
         };
-
-        /** @brief 디스패치(직접 · 간접) 뒤 이미지 스토어 결과를 이후 샘플링 · 읽기 · 업로드가 보게 하는 비트입니다. SSBO 는 transitionBuffer 가 따로 막는다. */
-        constexpr GLbitfield kAfterDispatchBarrierBits = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT;
-
-        /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
-        constexpr auto kBufferStateBarriers = EnumArray<RHIBufferState, GLbitfield>::makeKeyed( {
-            {          RHIBufferState::Common,                                                                  0},
-            {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
-            { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
-            {RHIBufferState::IndirectArgument,             GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT},
-            { RHIBufferState::CopyDestination,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
-            // 정점 가져오기와 유니폼 읽기는 SSBO 배리어 비트로 덮이지 않는다(GL 사양 7.11.2) — Vulkan 의 VERTEX_ATTRIBUTE_READ · UNIFORM_READ 와 같은 접근이다.
-            {RHIBufferState::VertexOrConstant,        GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT},
-            {           RHIBufferState::Index,                                       GL_ELEMENT_ARRAY_BARRIER_BIT},
-            {      RHIBufferState::CopySource,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
-        } );
-
-        /** @brief 정점 속성 형식 하나의 GL 정점 속성 인자입니다. 정수 속성은 `glVertexAttribIPointer` 로 건다. */
-        struct GLVertexFormatRow
-        {
-            GLint     _componentCount;
-            GLenum    _type;
-            GLboolean _normalized;
-            uint8     _bInteger;
-        };
-
-        constexpr auto kGlVertexFormats = EnumArray<RHIVertexAttributeFormat, GLVertexFormatRow>::makeKeyed( {
-            {  RHIVertexAttributeFormat::Float2,       { 2, GL_FLOAT, GL_FALSE, SW_FALSE }},
-            {  RHIVertexAttributeFormat::Float3,       { 3, GL_FLOAT, GL_FALSE, SW_FALSE }},
-            {  RHIVertexAttributeFormat::Float4,       { 4, GL_FLOAT, GL_FALSE, SW_FALSE }},
-            {   RHIVertexAttributeFormat::Uint1, { 1, GL_UNSIGNED_INT, GL_FALSE, SW_TRUE }},
-            {RHIVertexAttributeFormat::Snorm8x4,         { 4, GL_BYTE, GL_TRUE, SW_FALSE }},
-            {   RHIVertexAttributeFormat::Half4,  { 4, GL_HALF_FLOAT, GL_FALSE, SW_FALSE }}, // GL 3.0 · GLES 3.0 코어
-        } );
-
-        constexpr auto kGlPrimitives = EnumArray<RHIPrimitiveTopology, GLenum>::makeKeyed( {
-            {RHIPrimitiveTopology::TriangleList, GL_TRIANGLES},
-            {    RHIPrimitiveTopology::LineList,     GL_LINES},
-            {   RHIPrimitiveTopology::PointList,    GL_POINTS},
-            {  RHIPrimitiveTopology::PatchList3,   GL_PATCHES},
-        } );
     } // namespace
 
     OpenGLRHICommandContext::OpenGLRHICommandContext( OpenGLRHIDevice* pDevice, bool bCommandList )
@@ -473,7 +473,7 @@ namespace sw
         GLbitfield barrierBits{ 0 };
         for ( uint32 index = 0; index < count; ++index )
         {
-            barrierBits |= kBufferStateBarriers[pTransition[index]._state];
+            barrierBits |= OpenGLRHICommandContextInternal::kBufferStateBarriers[pTransition[index]._state];
         }
         if ( barrierBits != 0 )
             glMemoryBarrier( barrierBits );
@@ -651,7 +651,7 @@ namespace sw
             const void* const pOffset = OpenGLRHIDevice::toGlBufferOffset( desired._offset );
             glBindBuffer( GL_ARRAY_BUFFER, glBuffer );
             glEnableVertexAttribArray( attribute._location );
-            const GLVertexFormatRow& vertexFormat = kGlVertexFormats[attribute._format];
+            const GLVertexFormatRow& vertexFormat = OpenGLRHICommandContextInternal::kGlVertexFormats[attribute._format];
             if ( vertexFormat._bInteger != SW_FALSE )
                 glVertexAttribIPointer( attribute._location, vertexFormat._componentCount, vertexFormat._type, stride, pOffset );
             else
@@ -665,7 +665,7 @@ namespace sw
     {
         const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
                                                                                   OpenGLRHIDevice::OpenGLPipelineStateRecord::hasProgram );
-        outMode                                                = kGlPrimitives[pPSO->_topology];
+        outMode                                                = OpenGLRHICommandContextInternal::kGlPrimitives[pPSO->_topology];
         if ( outMode == GL_PATCHES )
             glPatchParameteri( GL_PATCH_VERTICES, 3 );
         useProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾸므로 `useProgram` 이 현재 프로그램과 비교해 건다
@@ -724,7 +724,7 @@ namespace sw
         useProgram( resolveComputeProgram() );
         flushBindings( RHIBindPoint::Compute );
         glDispatchCompute( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
-        glMemoryBarrier( kAfterDispatchBarrierBits );
+        glMemoryBarrier( OpenGLRHICommandContextInternal::kAfterDispatchBarrierBits );
     }
 
     void OpenGLRHICommandContext::setViewportNative( const RHIViewport& viewport )
@@ -830,7 +830,7 @@ namespace sw
         } );
         if ( bIndexBound == false )
             return false;
-        outIndexType = ( _bindings._geometry._index._stride == 2 ) ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
+        outIndexType = _bindings._geometry._index.isIndex16Bit() ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
         return true;
     }
 
@@ -841,8 +841,8 @@ namespace sw
         GLenum indexType{ GL_UNSIGNED_INT };
         if ( bindIndexedMeshForDraw( mode, indexType ) == false )
             return;
-        const uint32 indexBytes = ( indexType == GL_UNSIGNED_SHORT ) ? 2u : 4u;
-        const void*  pOffset    = OpenGLRHIDevice::toGlBufferOffset( _bindings._geometry._index._offset + startIndex * indexBytes );
+        const RHIBufferBinding& indexBinding = _bindings._geometry._index;
+        const void*             pOffset      = OpenGLRHIDevice::toGlBufferOffset( indexBinding._offset + startIndex * indexBinding._stride );
         glDrawElementsInstancedBaseVertex( mode, static_cast<GLsizei>( indexCount ), indexType, pOffset, static_cast<GLsizei>( instanceCount ), static_cast<GLint>( baseVertex ) );
     }
 
@@ -858,7 +858,7 @@ namespace sw
         flushBindings( RHIBindPoint::Compute );
         glBindBuffer( GL_DISPATCH_INDIRECT_BUFFER, argumentBuffer ); // 걸어 둔 채 둔다 — 간접 드로우 · 디스패치는 늘 먼저 건다
         glDispatchComputeIndirect( static_cast<GLintptr>( argumentBufferOffset ) );
-        glMemoryBarrier( kAfterDispatchBarrierBits );
+        glMemoryBarrier( OpenGLRHICommandContextInternal::kAfterDispatchBarrierBits );
     }
 
     void OpenGLRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )

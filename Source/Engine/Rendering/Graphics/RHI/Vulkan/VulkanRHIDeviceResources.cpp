@@ -33,84 +33,87 @@ namespace sw
 {
     namespace
     {
-        /** @brief 전송 리스트 @p cmd 에 이미지 전체(모든 밉 · 면)를 @p oldLayout 에서 @p newLayout 으로 옮기는 배리어를 기록합니다. 단계 · 접근은 쓰임 표(`VulkanRHIBarrier`)가 정한다. */
-        void recordWholeLayoutBarrier( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect )
+        struct VulkanRHIDeviceResourcesInternal
         {
-            const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::requireImageUse( oldLayout ), VulkanRHIBarrier::requireImageUse( newLayout ) );
-            const VkImageMemoryBarrier         barrier    = VulkanRHIBarrier::makeImageBarrier( image, oldLayout, newLayout, aspect, transition );
-            vkCmdPipelineBarrier( cmd, transition._sourceStages, transition._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
-        }
+            /** @brief 정점 속성 형식의 VkFormat 입니다. Half4 는 정점 입력 필수 지원 형식이다(VK 명세 필수 형식 표). */
+            static constexpr auto kVkVertexFormats = EnumArray<RHIVertexAttributeFormat, VkFormat>::makeKeyed( {
+                {  RHIVertexAttributeFormat::Float2,       VK_FORMAT_R32G32_SFLOAT},
+                {  RHIVertexAttributeFormat::Float3,    VK_FORMAT_R32G32B32_SFLOAT},
+                {  RHIVertexAttributeFormat::Float4, VK_FORMAT_R32G32B32A32_SFLOAT},
+                {   RHIVertexAttributeFormat::Uint1,            VK_FORMAT_R32_UINT},
+                {RHIVertexAttributeFormat::Snorm8x4,      VK_FORMAT_R8G8B8A8_SNORM},
+                {   RHIVertexAttributeFormat::Half4, VK_FORMAT_R16G16B16A16_SFLOAT},
+            } );
 
-        /**
-         * @brief @p stageDesc 의 SPIR-V 로 셰이더 모듈을 만들어 @p outModule 에 들리고 파이프라인 스테이지 서술을 채웁니다. 진입점 글은 @p stageDesc 가 들고 있어야 한다.
-         * @return 못 만들면 @p pStageName · @p pLabel 로 `VulkanRHIDevice.CreateShaderModuleFailed` 를 남기고 false 입니다(빈 모듈로 파이프라인을 만들면 검증 오류 · 드라이버 크래시가 된다).
-         */
-        bool createShaderStage( VkDevice device, VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, const utf8* pLabel,
-                                VulkanOwned<VkShaderModule>& outModule, VkPipelineShaderStageCreateInfo& outStage )
-        {
-            VkShaderModuleCreateInfo moduleInfo{};
-            moduleInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-            moduleInfo.codeSize = stageDesc._bytecode.size();
-            moduleInfo.pCode    = reinterpret_cast<const uint32*>( stageDesc._bytecode.data() );
-            VkShaderModule shaderModule{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateShaderModule( device, &moduleInfo, nullptr, &shaderModule ), "vkCreateShaderModule" ) == false || shaderModule == VK_NULL_HANDLE )
+            /** @brief 전송 리스트 @p cmd 에 이미지 전체(모든 밉 · 면)를 @p oldLayout 에서 @p newLayout 으로 옮기는 배리어를 기록합니다. 단계 · 접근은 쓰임 표(`VulkanRHIBarrier`)가 정한다. */
+            static void recordWholeLayoutBarrier( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect )
             {
-                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateShaderModuleFailed", "vkCreateShaderModule 이 %# 셰이더 '%#' 에서 실패했다", pStageName, pLabel );
-                return false;
+                const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::requireImageUse( oldLayout ), VulkanRHIBarrier::requireImageUse( newLayout ) );
+                const VkImageMemoryBarrier         barrier    = VulkanRHIBarrier::makeImageBarrier( image, oldLayout, newLayout, aspect, transition );
+                vkCmdPipelineBarrier( cmd, transition._sourceStages, transition._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
             }
-            outModule.attach( device, shaderModule );
-            outStage        = VkPipelineShaderStageCreateInfo{};
-            outStage.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-            outStage.stage  = stage;
-            outStage.module = shaderModule;
-            outStage.pName  = stageDesc._entryPoint.c_str();
-            return true;
-        }
 
-        /**
-         * @brief 스텐실 한 면의 상태입니다. 마스크 · 참조 값은 두 면이 같습니다.
-         * @details 멤버 순서가 fail · pass · depthFail 이라 위치 초기화를 하지 않고 이름으로 적는다.
-         *          https://docs.vulkan.org/refpages/latest/refpages/source/VkStencilOpState.html
-         */
-        VkStencilOpState makeStencilFace( StencilOp fail, StencilOp depthFail, StencilOp pass, CompareOp compare, const RenderState& renderState )
-        {
-            VkStencilOpState face{};
-            face.failOp      = VulkanRHIUtil::toVulkanStencilOp( fail );
-            face.depthFailOp = VulkanRHIUtil::toVulkanStencilOp( depthFail );
-            face.passOp      = VulkanRHIUtil::toVulkanStencilOp( pass );
-            face.compareOp   = VulkanRHIUtil::toVulkanCompareOp( compare );
-            face.compareMask = renderState._stencilReadMask;
-            face.writeMask   = renderState._stencilWriteMask;
-            face.reference   = renderState._stencilRef;
-            return face;
-        }
+            /**
+             * @brief @p stageDesc 의 SPIR-V 로 셰이더 모듈을 만들어 @p outModule 에 들리고 파이프라인 스테이지 서술을 채웁니다. 진입점 글은 @p stageDesc 가 들고 있어야 한다.
+             * @return 못 만들면 @p pStageName · @p pLabel 로 `VulkanRHIDevice.CreateShaderModuleFailed` 를 남기고 false 입니다(빈 모듈로 파이프라인을 만들면 검증 오류 · 드라이버 크래시가 된다).
+             */
+            static bool createShaderStage( VkDevice device, VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, const utf8* pLabel,
+                                           VulkanOwned<VkShaderModule>& outModule, VkPipelineShaderStageCreateInfo& outStage )
+            {
+                VkShaderModuleCreateInfo moduleInfo{};
+                moduleInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+                moduleInfo.codeSize = stageDesc._bytecode.size();
+                moduleInfo.pCode    = reinterpret_cast<const uint32*>( stageDesc._bytecode.data() );
+                VkShaderModule shaderModule{ VK_NULL_HANDLE };
+                if ( isVkSuccess( vkCreateShaderModule( device, &moduleInfo, nullptr, &shaderModule ), "vkCreateShaderModule" ) == false || shaderModule == VK_NULL_HANDLE )
+                {
+                    SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateShaderModuleFailed", "vkCreateShaderModule 이 %# 셰이더 '%#' 에서 실패했다", pStageName, pLabel );
+                    return false;
+                }
+                outModule.attach( device, shaderModule );
+                outStage        = VkPipelineShaderStageCreateInfo{};
+                outStage.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+                outStage.stage  = stage;
+                outStage.module = shaderModule;
+                outStage.pName  = stageDesc._entryPoint.c_str();
+                return true;
+            }
 
-        /** @brief 큐 패밀리 소유권 이전 한쪽(`VulkanRHIBarrier::makeImageRelease` · `makeImageAcquire`)을 @p cmd 에 기록합니다. 1.2 의 레거시 배리어다. */
-        void recordQueueTransferBarrier( VkCommandBuffer cmd, const VulkanRHIBarrier::QueueTransferBarrier& queueTransfer )
-        {
-            vkCmdPipelineBarrier( cmd, queueTransfer._sourceStages, queueTransfer._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &queueTransfer._barrier );
-        }
+            /**
+             * @brief 스텐실 한 면의 상태입니다. 마스크 · 참조 값은 두 면이 같습니다.
+             * @details 멤버 순서가 fail · pass · depthFail 이라 위치 초기화를 하지 않고 이름으로 적는다.
+             *          https://docs.vulkan.org/refpages/latest/refpages/source/VkStencilOpState.html
+             */
+            static VkStencilOpState makeStencilFace( StencilOp fail, StencilOp depthFail, StencilOp pass, CompareOp compare, const RenderState& renderState )
+            {
+                VkStencilOpState face{};
+                face.failOp      = VulkanRHIUtil::toVulkanStencilOp( fail );
+                face.depthFailOp = VulkanRHIUtil::toVulkanStencilOp( depthFail );
+                face.passOp      = VulkanRHIUtil::toVulkanStencilOp( pass );
+                face.compareOp   = VulkanRHIUtil::toVulkanCompareOp( compare );
+                face.compareMask = renderState._stencilReadMask;
+                face.writeMask   = renderState._stencilWriteMask;
+                face.reference   = renderState._stencilRef;
+                return face;
+            }
 
-        /**
-         * @brief 버퍼 ↔ 이미지 복사에서 버퍼 오프셋이 맞춰야 하는 단위입니다.
-         * @details 사양은 컬러 포맷이면 텍셀 블록 바이트의 배수이자 4 의 배수, 깊이 aspect 면 4 의 배수를 요구한다. 블록 바이트는 1 · 4 · 8 · 12 · 16 이라
-         *          둘의 최소공배수가 이 값이다(12 바이트 텍셀은 2 의 거듭제곱이 아니라서 링의 구간 정렬만으로는 맞지 않는다).
-         */
-        uint64 computeCopyOffsetAlignment( RHIFormat format )
-        {
-            const uint32 blockBytes = RHIFormatInfo::getBlockInfo( format )._blockBytes;
-            return ( blockBytes != 0 && blockBytes % 4 == 0 ) ? blockBytes : 4;
-        }
+            /** @brief 큐 패밀리 소유권 이전 한쪽(`VulkanRHIBarrier::makeImageRelease` · `makeImageAcquire`)을 @p cmd 에 기록합니다. 1.2 의 레거시 배리어다. */
+            static void recordQueueTransferBarrier( VkCommandBuffer cmd, const VulkanRHIBarrier::QueueTransferBarrier& queueTransfer )
+            {
+                vkCmdPipelineBarrier( cmd, queueTransfer._sourceStages, queueTransfer._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &queueTransfer._barrier );
+            }
 
-        /** @brief 정점 속성 형식의 VkFormat 입니다. Half4 는 정점 입력 필수 지원 형식이다(VK 명세 필수 형식 표). */
-        constexpr auto kVkVertexFormats = EnumArray<RHIVertexAttributeFormat, VkFormat>::makeKeyed( {
-            {  RHIVertexAttributeFormat::Float2,       VK_FORMAT_R32G32_SFLOAT},
-            {  RHIVertexAttributeFormat::Float3,    VK_FORMAT_R32G32B32_SFLOAT},
-            {  RHIVertexAttributeFormat::Float4, VK_FORMAT_R32G32B32A32_SFLOAT},
-            {   RHIVertexAttributeFormat::Uint1,            VK_FORMAT_R32_UINT},
-            {RHIVertexAttributeFormat::Snorm8x4,      VK_FORMAT_R8G8B8A8_SNORM},
-            {   RHIVertexAttributeFormat::Half4, VK_FORMAT_R16G16B16A16_SFLOAT},
-        } );
+            /**
+             * @brief 버퍼 ↔ 이미지 복사에서 버퍼 오프셋이 맞춰야 하는 단위입니다.
+             * @details 사양은 컬러 포맷이면 텍셀 블록 바이트의 배수이자 4 의 배수, 깊이 aspect 면 4 의 배수를 요구한다. 블록 바이트는 1 · 4 · 8 · 12 · 16 이라
+             *          둘의 최소공배수가 이 값이다(12 바이트 텍셀은 2 의 거듭제곱이 아니라서 링의 구간 정렬만으로는 맞지 않는다).
+             */
+            static uint64 computeCopyOffsetAlignment( RHIFormat format )
+            {
+                const uint32 blockBytes = RHIFormatInfo::getBlockInfo( format )._blockBytes;
+                return ( blockBytes != 0 && blockBytes % 4 == 0 ) ? blockBytes : 4;
+            }
+        };
     } // namespace
 
     RHIBufferHandle VulkanRHIDevice::createBufferNative( const RHIBufferDesc& desc )
@@ -646,7 +649,7 @@ namespace sw
         const uint32    mipCount = upload.getMipCount();
 
         // 밉마다 복사 오프셋 정렬에 맞춰 링에 놓는다. 소스는 밉을 빈틈없이 잇기 때문에 R8 의 작은 밉은 4 의 배수가 아닌 곳에서 시작할 수 있다 — 링에서 다시 맞춘다.
-        const uint64 copyAlignment = computeCopyOffsetAlignment( format );
+        const uint64 copyAlignment = VulkanRHIDeviceResourcesInternal::computeCopyOffsetAlignment( format );
         uint64       ringBytes{ 0 };
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
@@ -693,19 +696,19 @@ namespace sw
             {
                 // 처음 쓰는 이미지라 이전 없이 복사 큐 패밀리가 갖는다(UNDEFINED 에서 출발 — 명세상 내용이 필요 없으면 소유권 이전을 건너뛴다).
                 // 복사 뒤 release 와 acquire 는 같은 레이아웃 · 패밀리 · 범위다. 그래픽스 큐 쪽 acquire 버퍼는 `submitToGraphicsQueue` 가 다음 제출 앞에 낸다.
-                recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+                VulkanRHIDeviceResourcesInternal::recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
                 vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, regionArray );
-                recordQueueTransferBarrier( job._commandBuffer, VulkanRHIBarrier::makeImageRelease( pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                                                                                                    VK_IMAGE_ASPECT_COLOR_BIT, _copyQueueFamilyIndex, _graphicsQueueFamilyIndex ) );
-                recordQueueTransferBarrier( job._acquireCommandBuffer, VulkanRHIBarrier::makeImageAcquire( pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                                                                                                           VK_IMAGE_ASPECT_COLOR_BIT, _copyQueueFamilyIndex, _graphicsQueueFamilyIndex ) );
+                VulkanRHIDeviceResourcesInternal::recordQueueTransferBarrier( job._commandBuffer, VulkanRHIBarrier::makeImageRelease( pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                                                                                                                      VK_IMAGE_ASPECT_COLOR_BIT, _copyQueueFamilyIndex, _graphicsQueueFamilyIndex ) );
+                VulkanRHIDeviceResourcesInternal::recordQueueTransferBarrier( job._acquireCommandBuffer, VulkanRHIBarrier::makeImageAcquire( pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                                                                                                                             VK_IMAGE_ASPECT_COLOR_BIT, _copyQueueFamilyIndex, _graphicsQueueFamilyIndex ) );
                 return;
             }
             // 앞선 큐 작업(이미 낸 프레임 · 전송)이 추적 레이아웃의 쓰임으로 만진 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
             recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, regionArray );
             // 뒤에 낼 프레임의 셰이더 읽기가 이 쓰기를 본다(배리어의 두 번째 범위는 제출 순서상 뒤의 모든 명령이다 — 계약 3).
-            recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+            VulkanRHIDeviceResourcesInternal::recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         }, [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return submitTransferJob( job, "submitTextureUpload: vkQueueSubmit" ); }, [&]( uint64 serial )
         {
@@ -729,7 +732,7 @@ namespace sw
 
         // 빈틈없는 행 그대로 업로드 링에 놓는다(가끔 · 작게 바뀌는 텍스처 — 글리프 아틀라스).
         const uint64                        usedBytes     = static_cast<uint64>( rowBytes ) * desc._height;
-        const uint64                        copyAlignment = computeCopyOffsetAlignment( format );
+        const uint64                        copyAlignment = VulkanRHIDeviceResourcesInternal::computeCopyOffsetAlignment( format );
         VulkanRHIDevice::VulkanStagingRing& ring          = _uploadRing;
         RHIStagingSpan                      span{};
         const RHISubmitResult               allocateResult = allocateStagingSpan( ring, usedBytes + copyAlignment, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "submitTextureRegionUpload", span );
@@ -760,7 +763,7 @@ namespace sw
             region.imageOffset                     = { static_cast<int32>( desc._x ), static_cast<int32>( desc._y ), 0 };
             region.imageExtent                     = { desc._width, desc._height, 1 };
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
-            recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+            VulkanRHIDeviceResourcesInternal::recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         }, [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return submitTransferJob( job, "submitTextureRegionUpload: vkQueueSubmit" ); }, [&]( uint64 serial )
         {
@@ -837,7 +840,7 @@ namespace sw
         const bool      bDepth       = checked.isDepth();
         const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : checked.getInfo()._format;
 
-        const uint64                        copyAlignment = computeCopyOffsetAlignment( layoutFormat );
+        const uint64                        copyAlignment = VulkanRHIDeviceResourcesInternal::computeCopyOffsetAlignment( layoutFormat );
         VulkanRHIDevice::VulkanStagingRing& ring          = _readbackRing;
         RHIStagingSpan                      span{};
         const RHISubmitResult               allocateResult = allocateStagingSpan( ring, outLayout._sizeBytes + copyAlignment, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "submitTextureReadback", span );
@@ -881,7 +884,7 @@ namespace sw
             {
                 // 뒤 쪽은 돌아갈 레이아웃의 쓰임이다 — 다음 프레임은 그 레이아웃에서 그 단계로 출발한다.
                 layoutAfter = ( bDepth && layoutBefore != VK_IMAGE_LAYOUT_UNDEFINED ) ? layoutBefore : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-                recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layoutAfter, aspect );
+                VulkanRHIDeviceResourcesInternal::recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layoutAfter, aspect );
             }
             else
             {
@@ -1177,7 +1180,7 @@ namespace sw
         uint32                          shaderStageCount{ 0 };
         const auto                      addStage = [&]( VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, const string& path )
         {
-            const bool bCreated = createShaderStage( _device.get(), stage, stageDesc, pStageName, path.c_str(), ownedModules[shaderStageCount], shaderStages[shaderStageCount] );
+            const bool bCreated = VulkanRHIDeviceResourcesInternal::createShaderStage( _device.get(), stage, stageDesc, pStageName, path.c_str(), ownedModules[shaderStageCount], shaderStages[shaderStageCount] );
             shaderStageCount += bCreated ? 1u : 0u;
             return bCreated;
         };
@@ -1222,7 +1225,7 @@ namespace sw
             VkVertexInputAttributeDescription& description = attributeDescriptions[attributeCount++];
             description.binding                            = attribute._inputSlot;
             description.location                           = attribute._location;
-            description.format                             = kVkVertexFormats[attribute._format];
+            description.format                             = VulkanRHIDeviceResourcesInternal::kVkVertexFormats[attribute._format];
             description.offset                             = attribute._byteOffset;
         }
 
@@ -1318,10 +1321,10 @@ namespace sw
         depthStencil.depthCompareOp        = VulkanRHIUtil::toVulkanCompareOp( renderState._depthCompare );
         depthStencil.depthBoundsTestEnable = VK_FALSE;
         depthStencil.stencilTestEnable     = renderState._bEnableStencil != SW_FALSE ? VK_TRUE : VK_FALSE;
-        depthStencil.front                 = makeStencilFace( renderState._stencilFrontFail, renderState._stencilFrontDepthFail, renderState._stencilFrontPass,
-                                                              renderState._stencilFrontCompare, renderState );
-        depthStencil.back                  = makeStencilFace( renderState._stencilBackFail, renderState._stencilBackDepthFail, renderState._stencilBackPass,
-                                                              renderState._stencilBackCompare, renderState );
+        depthStencil.front                 = VulkanRHIDeviceResourcesInternal::makeStencilFace( renderState._stencilFrontFail, renderState._stencilFrontDepthFail, renderState._stencilFrontPass,
+                                                                                                renderState._stencilFrontCompare, renderState );
+        depthStencil.back                  = VulkanRHIDeviceResourcesInternal::makeStencilFace( renderState._stencilBackFail, renderState._stencilBackDepthFail, renderState._stencilBackPass,
+                                                                                                renderState._stencilBackCompare, renderState );
 
         constexpr VkDynamicState         kDynamicStates[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
         VkPipelineDynamicStateCreateInfo dynamicState{};
@@ -1372,7 +1375,7 @@ namespace sw
         // 모듈은 파이프라인을 만든 뒤 이 함수가 끝날 때 놓인다.
         VulkanOwned<VkShaderModule>     ownedShaderModule;
         VkPipelineShaderStageCreateInfo compShaderStageInfo{};
-        if ( createShaderStage( _device.get(), VK_SHADER_STAGE_COMPUTE_BIT, computeStage, "compute", string{ shaderPath }.c_str(), ownedShaderModule, compShaderStageInfo ) == false )
+        if ( VulkanRHIDeviceResourcesInternal::createShaderStage( _device.get(), VK_SHADER_STAGE_COMPUTE_BIT, computeStage, "compute", string{ shaderPath }.c_str(), ownedShaderModule, compShaderStageInfo ) == false )
             return nullptr;
 
         VkComputePipelineCreateInfo pipelineInfo{};

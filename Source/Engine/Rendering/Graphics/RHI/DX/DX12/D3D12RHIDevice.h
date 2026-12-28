@@ -192,8 +192,7 @@ namespace sw
         bool   debugRemoveDevice() override;
         uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity ) override;
         /** @brief DRED 자동 브레드크럼 · 페이지 폴트 할당을 로그로 남깁니다(손실 보고가 처음 한 번 부른다). */
-        void   reportDeviceFaultInternal() override;
-        uint32 getValidationMessageCount() const override { return _validationMessageCount.load( std::memory_order_relaxed ); }
+        void reportDeviceFaultInternal() override;
 
         /** @brief 프레임 스트림 컨텍스트입니다. 백버퍼 패스와 Present 가 여기에 기록합니다. */
         IRHICommandContext* getFrameStreamContext() override;
@@ -1088,7 +1087,7 @@ namespace sw
         };
         BreadcrumbTrack                   _breadcrumbs[kBreadcrumbQueueCount];
         uint8 _bOnlineHeapExhaustedLogged SW_GUARDED_BY( _onlineBlockMutex ); ///< 온라인 힙이 바닥났다는 경고를 한 번만 남기기 위한 래치입니다.
-        atomic<uint32>                    _validationMessageCount;            ///< 디버그 레이어가 알린 경고 이상의 메시지 수(`onValidationMessage`)
+        atomic<uint32>                    _validationMessageCount;            ///< 디버그 레이어가 알린 경고 이상의 메시지 수. 로그로 남길 앞의 몇 개를 가린다(`onValidationMessage`)
         DWORD                             _validationCallbackCookie;          ///< `RegisterMessageCallback` 이 준 번호입니다. 0 이면 등록하지 않았다.
 
         /// @brief 디바이스 프레임 스트림(스왑체인 begin/endFrame 과 백버퍼 패스)의 기록 상태입니다.
