@@ -16,7 +16,7 @@ import sys
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from common.run_process import ExitCode, ProcessResult, run_process
 from common.git import get_main_working_tree
@@ -173,6 +173,32 @@ def require_preset(name: str, section: str, project_root: Path) -> None:
     names = read_preset_names(project_root, section)
     if name not in names:
         raise CommandError(f"{CMAKE_PRESETS_FILE} 의 {section} 에 '{name}' 이 없다(있는 것: {', '.join(sorted(names))})")
+
+
+def collect_preset_variables(preset_list: Sequence[Mapping[str, Any]], preset_name: str) -> dict[str, Any]:
+    """구성 프리셋 @p preset_name 의 cacheVariables 를 상속(`inherits` — 글 하나 또는 목록, 앞의 부모가 이긴다) 사슬을 따라 모은다. 자식 값이 부모를 덮는다(CMake 프리셋 규칙)."""
+    by_name = {entry.get("name"): entry for entry in preset_list}
+
+    def collect(name: str, visiting: tuple[str, ...]) -> dict[str, Any]:
+        if name in visiting:
+            raise CommandError(f"{CMAKE_PRESETS_FILE}: preset '{name}' inherits itself ({' -> '.join(visiting + (name,))})")
+        preset = by_name.get(name)
+        if preset is None:
+            raise CommandError(f"{CMAKE_PRESETS_FILE}: no configure preset '{name}'")
+        parents = preset.get("inherits", [])
+        parent_list = [parents] if isinstance(parents, str) else list(parents)
+        merged: dict[str, Any] = {}
+        for parent in reversed(parent_list):  # 앞의 부모가 뒤의 부모를 이긴다
+            merged.update(collect(parent, visiting + (name,)))
+        merged.update(preset.get("cacheVariables", {}))
+        return merged
+
+    return collect(preset_name, ())
+
+
+def read_preset_variables(project_root: Path, preset_name: str) -> dict[str, Any]:
+    """@p project_root 의 `CMakePresets.json` 에서 구성 프리셋 @p preset_name 이 주는 캐시 값이다."""
+    return collect_preset_variables(json.loads((project_root / CMAKE_PRESETS_FILE).read_text(encoding="utf-8"))["configurePresets"], preset_name)
 
 
 def find_preset_argument(argument_list: Sequence[str | Path]) -> tuple[str, str] | None:

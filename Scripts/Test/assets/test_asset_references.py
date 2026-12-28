@@ -26,7 +26,7 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from assets.asset_guid import (RULES_PATH, evaluate_identities, find_staged_asset_guid_problems, load_rules, make_extracted_source_guid, make_meta_text,
                                make_redirect_table_id, parse_meta)  # noqa: E402
-from assets.asset_reference_scan import (AssetSet, FieldConfig, extract_references, find_undeclared_path_values, find_unmatched_patterns, is_referrer, load_config,
+from assets.asset_reference_scan import (GENERATED_PATH, AssetSet, FieldConfig, extract_references, find_field_table, find_undeclared_path_values, find_unmatched_patterns, is_referrer, load_config,
                                          rewrite_config_patterns)  # noqa: E402
 from assets.import_assets import find_mismatches, import_with_question, make_meta_without_rows, read_overwrite_targets  # noqa: E402
 from assets.move_asset import (ScenarioRename, apply_file_moves, find_files_leaving_lfs, find_gltf_problems, find_leftover, get_scenario_rename,
@@ -39,6 +39,21 @@ from assets.move_asset import (ScenarioRename, apply_file_moves, find_files_leav
 # 같은 결함 · GUID 표를 내는지 본다(C++ 쪽은 `AssetIdentityProjectRulesTest.SharedCasesMatchThePythonTool`). 규칙은 프로젝트 정책 `Config/Dev/AssetIdentity.json` 이다.
 # ------------------------------------------------------------------------------
 IDENTITY_CASES_PATH = Path("Test/Unit/Engine/Data/Asset/AssetIdentityCases.json")
+
+
+class FieldTableTest(unittest.TestCase):
+    def test_table_of_older_key_shape_counts_as_missing(self) -> None:
+        """생성기의 키를 바꾼 뒤 첫 빌드 전의 린트는 옛 표에서 멈추지 않고, 표가 없을 때처럼 참조 검사를 건너뛴다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            with mock.patch("assets.asset_reference_scan.get_main_working_tree", return_value=root / "main"):
+                self.assertIsNone(find_field_table(root))
+                write_fixture_file(root / GENERATED_PATH, '{"owners": [{"owner": "", "fieldList": ["_path"]}]}')
+                self.assertIsNone(find_field_table(root))
+                shared = write_fixture_file(root / "main" / GENERATED_PATH, '{"owners": []}')
+                self.assertEqual(find_field_table(root), shared, "워크트리는 메인 작업 폴더의 것을 읽는다")
+                own = write_fixture_file(root / GENERATED_PATH, '{"owners": [{"owner": "", "properties": ["_path"]}]}')
+                self.assertEqual(find_field_table(root), own)
 
 
 class AssetIdentityCasesTest(unittest.TestCase):

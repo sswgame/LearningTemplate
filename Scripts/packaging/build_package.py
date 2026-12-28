@@ -26,7 +26,7 @@ from common.project_constants import (ANDROID_SHIPPING_PRESET, CMAKE_PRESETS_FIL
                                       WEB_SHIPPING_PRESET)
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir
 from common.run_process import ExitCode, run_process
-from common.script_command import Command, CommandError, ScriptContext, run_cmake
+from common.script_command import Command, CommandError, ScriptContext, collect_preset_variables, run_cmake
 from common.tool_download import load_search_paths, resolve_tools_subdir
 from assets.pack_files import (BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, COOK_RECORD_FILE_NAME, LIST_DOMAIN_FOLDER_NAME, NOTICE_FILE_NAME, PACK_FOLDER_NAME,
                                PackageError, require_notice_file, select_staged_packs)
@@ -116,30 +116,9 @@ def _require_key(config: dict[str, Any], key: str, source: str) -> Any:
     return value
 
 
-def _collect_preset_cache_variables(preset_list: list[dict[str, Any]], preset_name: str) -> dict[str, Any]:
-    """프리셋 @p preset_name 의 cacheVariables 를 상속(`inherits` — 글 하나 또는 목록, 앞의 부모가 이긴다) 사슬을 따라 모은다. 자식 값이 부모를 덮는다(CMake 프리셋 규칙)."""
-    by_name = {entry.get("name"): entry for entry in preset_list}
-
-    def collect(name: str, visiting: tuple[str, ...]) -> dict[str, Any]:
-        if name in visiting:
-            raise ApkError(f"{CMAKE_PRESETS_FILE}: preset '{name}' inherits itself ({' -> '.join(visiting + (name,))})")
-        preset = by_name.get(name)
-        if preset is None:
-            raise ApkError(f"{CMAKE_PRESETS_FILE}: no configure preset '{name}'")
-        parents = preset.get("inherits", [])
-        parent_list = [parents] if isinstance(parents, str) else list(parents)
-        merged: dict[str, Any] = {}
-        for parent in reversed(parent_list):  # 앞의 부모가 뒤의 부모를 이긴다
-            merged.update(collect(parent, visiting + (name,)))
-        merged.update(preset.get("cacheVariables", {}))
-        return merged
-
-    return collect(preset_name, ())
-
-
 def read_preset_android(preset_list: list[dict[str, Any]], preset_name: str) -> tuple[int, str]:
     """프리셋 @p preset_name(상속 사슬 포함)의 최소 API(`ANDROID_PLATFORM` = `android-<N>`)와 ABI 입니다."""
-    cache_variables = _collect_preset_cache_variables(preset_list, preset_name)
+    cache_variables = collect_preset_variables(preset_list, preset_name)
     platform = str(_require_key(cache_variables, "ANDROID_PLATFORM", f"{preset_name}.cacheVariables"))
     match = re.fullmatch(r"android-(\d+)", platform)
     if match is None:

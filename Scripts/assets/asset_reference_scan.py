@@ -25,6 +25,7 @@ from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from assets.asset_guid import (GUID_REFERENCE_PREFIX, ImportedFolder, LAYOUT, META_EXTENSION, REDIRECT_FILE_NAME, Rules, collect_issues, find_asset_id, fix_worktree,
                                list_worktree_ids, load_rules, make_source_disk_path, open_index_outputs, parse_meta, read_worktree_texts, redirect_identity)
+from generators.build_steps import read_table_owners
 
 
 # ------------------------------------------------------------------------------
@@ -44,7 +45,7 @@ CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 ConfigField = ScriptMember.AssetReferenceFieldsConfig     # 설정의 칸 이름(C++ `AssetReferenceFields.h` 의 멤버)
 PatternField = ScriptMember.AssetReferenceConfigPattern
 GENERATED_PATH = FILE_ASSET_REFERENCE_FIELD_TABLE   # 리플렉션 파서가 낸 경로 칸 표 — 빌드(Scripts/generators/build_steps.py)가 쓴다
-MISSING_TABLE_MESSAGE = f"경로 칸 표 {GENERATED_PATH} 가 없다 — 빌드가 만든다(cmake --build --preset Ninja-Debug, 워크트리는 메인 작업 폴더의 것을 읽는다)"
+MISSING_TABLE_MESSAGE = f"경로 칸 표 {GENERATED_PATH} 가 없거나 옛 꼴이다 — 빌드가 만든다(cmake --build --preset Ninja-Debug, 워크트리는 메인 작업 폴더의 것을 읽는다)"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
 TOKEN_SEPARATORS = ",; \t\r\n#()='"  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/definitions/catalogs/common.items.xml#helmet_knight"`). `'` 는 로그 글이 경로를 감싼 따옴표다(`contains="'<경로>' (2 emitters)"`)
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
@@ -100,12 +101,18 @@ class Reference:
 
 
 def find_field_table(project_root: Path) -> Path | None:
-    """빌드가 만든 경로 칸 표 — 이 체크아웃의 `build/` 에 없으면 메인 작업 폴더의 것(워크트리는 빌드하지 않는다). 둘 다 없으면 None."""
+    """
+    빌드가 만든 경로 칸 표 — 이 체크아웃의 `build/` 에 없으면 메인 작업 폴더의 것(워크트리는 빌드하지 않는다). 둘 다 없으면 None.
+    생성기의 키를 바꾸기 전 빌드가 남긴 표는 없는 것이다. 묶음 검증의 `lint --all` 은 첫 빌드 전에 돌아, 옛 표에서 멈추면 키를 바꾼 묶음의 첫 실행이 늘 진다.
+    """
+    def is_current(table_path: Path) -> bool:
+        return table_path.is_file() and read_table_owners(table_path.read_text(encoding="utf-8")) is not None
+
     local = project_root / GENERATED_PATH
-    if local.is_file():
+    if is_current(local):
         return local
     shared = get_main_working_tree(project_root) / GENERATED_PATH
-    return shared if shared.is_file() else None
+    return shared if is_current(shared) else None
 
 
 def load_config(project_root: Path) -> FieldConfig:

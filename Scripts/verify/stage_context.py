@@ -13,25 +13,29 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, Iterable, Mapping, Sequence
+from typing import Callable, Iterable, Mapping, Sequence, TypeVar
 
 from common.key_tables import ReportKey, read_script_time_limit
 from common.script_command import COMMANDS, run_command
 from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
-from common.git import get_main_working_tree, run_git
+from common.git import get_main_working_tree
 from common.include_graph import list_compile_inputs
 from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
-from common.project_constants import DIR_AUTOMATION, DIR_BUILD, PUSHED_BASE
+from common.project_constants import DIR_AUTOMATION, DIR_BUILD, KEY_NINJA_PATH, PUSHED_BASE
+from common.tool_download import load_toolchain_config
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 from assets.asset_guid import CONTENT_FOLDER
 from verify.pinned_tree import find_head_drift, prepare_pinned_tree
+from verify.separate_compile import SEPARATE_BUILD_FILE, write_separate_build
 from verify.stage_scope import GpuPlan, read_failed_chain_stages, read_gpu_plan
 from verify.verify_record import make_ctest_name_regex
 from verify.verify_record import (VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, format_remaining, list_resume_records, make_one_line,
                                             read_stages)
 
 
+_Item = TypeVar("_Item")
+_Result = TypeVar("_Result")
 SCRIPTS = ("py", "-3", "-m", "Scripts")
 NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
 PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
@@ -45,7 +49,7 @@ CTEST_FAILED_LINE = re.compile(r"^\s*\d+\s+-\s+(\S+)\s+\(")
 SKIP_SCENARIOS_FILE = Path("Testing") / "verify.skip_scenarios.txt"
 SKIP_SCENARIOS_VARIABLE = "SW_SCENARIO_SKIP_FILE"
 SHOW_WINDOWS_VARIABLE = "SW_SHOW_WINDOWS"   # "1" 이면 무인 실행도 창을 띄운다(App 의 `MainWindowSubsystem::shouldRenderOffScreen`)
-BUILD_RECORD = "build"   # build 단계의 통과 기록 — 묶음 검증의 `BuildStage` 가 이 상수를 제 기록 이름으로 쓴다. 구성에 넘기는 검증한 커밋(`StageContext.build`)을 이 기록에서 고른다
+BUILD_RECORD = "build"   # build 단계의 통과 기록 — 묶음 검증의 `BuildStage` 가 이 상수를 제 기록 이름으로 쓴다. 묶음 밖에서 볼 소스의 기준(`StageContext.compile_separate_sources`)을 이 기록에서 고른다
 
 
 class StageFailedError(Exception):
@@ -160,6 +164,8 @@ class StageContext:
         self.skipped_records: list[str] = []
         # 단계가 제 차례 앞에서 따로 돌려 이미 통과시킨 ctest 항목(구운 팩 — `preflight_stages.CookedPacks`). 같은 실행의 gpu-release 가 다시 돌지 않는다.
         self.passed_tests: list[str] = []
+        # 이 실행이 지은 프리셋. 함께 돈 다른 일이 져도 뒤 단계가 이 산출물을 쓴다(`preflight_stages.PresetBuild.is_ready`).
+        self.built_presets: set[str] = set()
         # 실패 요약(build/Verify/failures.*)에 적는가. 떼어 낸 단계(`BackgroundStage.run_detached`)는 끈다 — 결과는 제 로그 끝 줄에만 남고 요약에 섞이면 push 를 막지 않는 단계가 묶음의 실패로 읽힌다.
         self.writes_failure_summary = True
         # 물러나라는 요청(`interrupt`)과 지금 도는 자식들의 끊는 표 — 요청이 오면 모두 끊고 그 뒤로는 띄우지 않는다.
@@ -357,65 +363,81 @@ class StageContext:
 
     def build_chains(self, *chains: Sequence[str]) -> None:
         """
-        프리셋 사슬들을 겹쳐 짓는다. 사슬 안은 차례대로다(뒤 프리셋이 앞 프리셋의 산출물을 쓴다). 하나가 져도 나머지는 끝까지 짓고, 진 까닭을 모아 `StageFailedError` 로 낸다.
-        줄 머리 · 시한은 부른 스레드의 것이고, 사슬이 적은 실패 수도 부른 스레드에 더한다. --dry-run 은 차례로 찍는다.
+        프리셋 사슬들을 겹쳐 짓고 프리셋마다 바뀐 소스를 묶음 밖에서도 본다(`compile_separate_sources`). 사슬 안은 차례대로다(뒤 프리셋이 앞 프리셋의 산출물을 쓴다).
+        하나가 져도 나머지는 끝까지 짓고, 진 까닭을 모아 `StageFailedError` 로 낸다. 묶음 밖 컴파일이 져도 그 프리셋의 산출물은 있으므로 사슬을 잇는다.
         """
-        scope, limit = self.stage_scope, self.time_limit
-
-        def build_chain(preset_list: Sequence[str]) -> tuple[str, int]:
-            self.enter_stage(*scope)
-            self.use_time_limit(limit)
-            try:
-                for preset in preset_list:
+        def build_chain(preset_list: Sequence[str]) -> str:
+            reason_list: list[str] = []
+            for preset in preset_list:
+                try:
                     self.build(preset)
-            except StageFailedError as failed:
-                return str(failed), self.recorded_count
-            return "", self.recorded_count
+                except StageFailedError as failed:
+                    reason_list.append(str(failed))
+                    break
+                try:
+                    self.compile_separate_sources(preset)
+                except StageFailedError as failed:
+                    reason_list.append(str(failed))
+            return " · ".join(reason_list)
 
-        recorded = self.recorded_count
-        with ThreadPoolExecutor(max_workers=1 if self.options.dry_run else len(chains)) as executor:
-            results = list(executor.map(build_chain, chains))
-        self._local.recorded = recorded + sum(count for _, count in results)
-        if reasons := [reason for reason, _ in results if reason]:
+        if reasons := [reason for reason in self.run_together(build_chain, chains, len(chains)) if reason]:
             raise StageFailedError(" · ".join(reasons))
 
+    def run_together(self, work: Callable[[_Item], _Result], item_list: Sequence[_Item], job_count: int) -> list[_Result]:
+        """
+        @p item_list 의 것마다 @p work 를 @p job_count 개까지 겹쳐 돌고 결과를 적은 차례로 돌려준다. 줄 머리 · 시한은 부른 스레드의 것이고, 적은 실패 수도 부른 스레드에 더한다.
+        --dry-run 은 차례로 찍는다.
+        """
+        scope, limit, recorded = self.stage_scope, self.time_limit, self.recorded_count
+
+        def run_one(item: _Item) -> tuple[_Result, int]:
+            self.enter_stage(*scope)
+            self.use_time_limit(limit)
+            return work(item), self.recorded_count
+
+        with ThreadPoolExecutor(max_workers=1 if self.options.dry_run else job_count) as executor:
+            results = list(executor.map(run_one, item_list))
+        self._local.recorded = recorded + sum(count for _, count in results)
+        return [result for result, _ in results]
+
     def build(self, preset: str) -> None:
-        """
-        구성 → 빌드. 겹쳐 도는 빌드와 코어를 나눈다(`_share_build_tokens`).
-        구성에는 build 단계가 마지막으로 통과한 커밋(범위 기준)을 `SW_UNITY_VERIFIED_COMMIT` 으로 넘긴다. 그 뒤 바뀐 소스는 유니티 묶음 밖에서 따로 컴파일돼,
-        묶음이 가리는 빠진 include 가 이 묶음의 Windows 빌드에서 멈춘다(cmake/Modules/Build/UnityBuild.cmake 1-1).
-        바뀐 소스가 있으면 이어서 빈 커밋으로 구성해 묶어서도 짓는다. build 기록이 옮겨 가면 그 소스가 묶음에 들어, 묶음 안에서만 나는 재정의를 다음 실행에서야 봤다.
-        다시 짓는 묶음은 다음 실행이 어차피 지을 것이라 더 드는 것은 구성과 링크 한 번씩이다.
-        """
-        base = self.find_scope_base(BUILD_RECORD)
+        """구성 → 빌드. 겹쳐 도는 빌드와 코어를 나눈다(`_share_build_tokens`). 바뀐 소스를 유니티 묶음 밖에서 보는 일은 `compile_separate_sources` 다."""
         self.announce(f"{preset} build")
-        self._configure_and_build(preset, base, "verify")
-        if self.has_source_change(base):
-            self.announce(f"{preset} build 유니티 묶음 안")
-            self._configure_and_build(preset, "", "verify.unity")
-
-    def has_source_change(self, base: str) -> bool:
-        """@p base 뒤에(작업 트리까지) `Source/` · `Test/` 가 바뀌었다 — 그때만 유니티 묶음 밖에서 컴파일되는 소스가 있다(`sw_list_changed_sources_internal`). 테스트는 이것만 갈아 끼운다."""
-        return run_git(["diff", "--quiet", base, "--", "Source", "Test"], cwd=self.root).return_code != 0
-
-    def _configure_and_build(self, preset: str, unity_base: str, log_name: str) -> None:
-        logs = f"build/{preset}/Testing/Logs"
-        configure_log, build_log = f"{logs}/{log_name}.configure.log", f"{logs}/{log_name}.build.log"
-        configure = ["cmake", "--preset", preset, f"-DSW_UNITY_VERIFIED_COMMIT={unity_base}"]
+        configure_log = f"build/{preset}/Testing/Logs/verify.configure.log"
+        configure = ["cmake", "--preset", preset]
         # 재압축이 바깥 프로세스(백신 검사)에 막혀 지면 — 이 문구일 때만 한 번 더 구성한다. 구성 시작이 기록을 제자리에 돌린다(cmake/Modules/Build/NinjaBuildLogs.cmake).
         if self.run(configure, configure_log) != 0 and not (
                 any(NINJA_DENIED_TEXT in line for line in read_lines(self.root / configure_log)) and self.run(configure, configure_log) == 0):
             self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=configure_log, rerun=" ".join(configure))
             raise StageFailedError(f"{preset} configure")
-        build = ["cmake", "--build", "--preset", preset, "--", "-k", "0"]
-        code = self.run(build, build_log, extra_environment=self._share_build_tokens())
+        self._run_compile(f"{preset} build", ["cmake", "--build", "--preset", preset, "--", "-k", "0"], f"build/{preset}/Testing/Logs/verify.build.log")
+        self.built_presets.add(preset)
+
+    def compile_separate_sources(self, preset: str) -> None:
+        """
+        build 단계가 마지막으로 통과한 커밋 뒤 바뀐 소스를 유니티 묶음 밖에서 하나씩 컴파일해 본다 — 묶음이 가리는 빠진 include 가 여기서 멈춘다(`separate_compile.py`).
+        PCH · 생성 헤더를 쓰므로 @p preset 을 지은 뒤에 부른다.
+        """
+        count = self.write_separate_build(preset, self.find_scope_base(BUILD_RECORD))
+        self.announce(f"{preset} 묶음 밖 컴파일 - 바뀐 소스 {'?' if count is None else count} 개")
+        if count != 0:
+            ninja = "ninja" if self.options.dry_run else load_toolchain_config()[KEY_NINJA_PATH]
+            self._run_compile(f"{preset} 묶음 밖 컴파일", [ninja, "-C", f"build/{preset}", "-f", SEPARATE_BUILD_FILE, "-k", "0"], f"build/{preset}/Testing/Logs/verify.separate.log")
+
+    def write_separate_build(self, preset: str, base: str) -> int | None:
+        """`separate_compile.write_separate_build` — 볼 소스 수. --dry-run 은 쓰지 않고 None(모른다)이다. 테스트는 이것만 갈아 끼운다."""
+        return None if self.options.dry_run else write_separate_build(self.root, preset, base)
+
+    def _run_compile(self, title: str, command: Sequence[str], log: str) -> None:
+        """ninja 빌드 하나 — 코어 토큰을 나눠 쓰고, 경고 수와 진 줄을 찍는다. 지면 `StageFailedError`."""
+        code = self.run(command, log, extra_environment=self._share_build_tokens())
         if not self.options.dry_run:   # 진 빌드도 센다 — 컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아 그 경고가 여기에만 나온다
-            self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / build_log))}")
+            self.write_line(f"{title} warnings: {sum('warning:' in line for line in read_lines(self.root / log))}")
         if code != 0:
-            self.show_matches(build_log, "error|FAILED", MAX_SHOWN_LINES)
-            first = next((line for line in read_lines(self.root / build_log) if re.search("error|FAILED", line)), "빌드가 졌다")
-            self.record_failure(f"{preset} build", "Build", first, log=build_log, rerun=" ".join(build))
-            raise StageFailedError(f"{preset} build")
+            self.show_matches(log, "error|FAILED", MAX_SHOWN_LINES)
+            first = next((line for line in read_lines(self.root / log) if re.search("error|FAILED", line)), "빌드가 졌다")
+            self.record_failure(title, "Build", first, log=log, rerun=" ".join(command))
+            raise StageFailedError(title)
 
     def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = (),
                   on_passed: Callable[[str], None] | None = None, hides_windows: bool = False) -> bool:
