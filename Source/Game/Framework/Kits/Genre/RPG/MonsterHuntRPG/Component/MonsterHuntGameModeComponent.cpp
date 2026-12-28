@@ -33,7 +33,7 @@ namespace sw
     } // namespace
 
     MonsterHuntGameModeComponent::MonsterHuntGameModeComponent( GameObject& owner )
-        : GroundWalkGameModeComponent{ owner }, _pCatalog{}, _pChart{}, _pRecipes{}, _pItemCatalog{}, _pQuests{}, _questLog{}, _questEvents{}, _pSkillTreeCatalog{}, _skills{}, _bWeaknessKnown{ SW_FALSE }, _reserved{ 0 }, _bag{}, _run{}, _investigationEvents{}, _bestiaryEvents{}
+        : GroundWalkGameModeComponent{ owner }, _pCatalog{}, _pChart{}, _pRecipes{}, _pItemCatalog{}, _pQuests{}, _questLog{}, _pSkillTreeCatalog{}, _skills{}, _bWeaknessKnown{ SW_FALSE }, _reserved{ 0 }, _bag{}, _run{}, _investigationEvents{}, _bestiaryEvents{}
     {
     }
 
@@ -752,9 +752,7 @@ namespace sw
                 }
             }
         }
-        _questEvents.clear();
-        _questLog->pollEvents( _questEvents );
-        for ( const QuestEvent& event : _questEvents )
+        for ( const QuestEvent& event : _questLog->takeEvents() )
         {
             if ( event._type != QuestEvent::Type::Completed )
                 continue;

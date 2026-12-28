@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -46,7 +47,6 @@ namespace sw
         , _pendingArea{}
         , _pendingBoss{}
         , _pendingCheckpoint{}
-        , _questEvents{}
         , _elementEvents{}
         , _dungeonEvents{}
         , _walletEvents{}
@@ -968,9 +968,7 @@ namespace sw
 
     void AdventureGameModeComponent::applyQuestEvents( QuestLog& questLog, WalletComponent& wallet )
     {
-        _questEvents.clear();
-        questLog.pollEvents( _questEvents );
-        const int32 completedCount = _campaign.applyQuestEvents( _questEvents, wallet.getWallet(), wallet.getCurrency() );
+        const int32 completedCount = _campaign.applyQuestEvents( questLog.takeEvents(), wallet.getWallet(), wallet.getCurrency() );
         if ( completedCount <= 0 )
             return;
         getSoundQueue().queueEvent( _questSound );

@@ -65,10 +65,8 @@ namespace
 
         int32 countEvents( QuestEvent::Type type )
         {
-            vector<QuestEvent> events;
-            _log.pollEvents( events );
             int32 count = 0;
-            for ( const QuestEvent& event : events )
+            for ( const QuestEvent& event : _log.takeEvents() )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -203,15 +201,12 @@ SW_TEST_CASE_F( QuestLogTest, BranchesWaitForChoice )
     SW_EXPECT_FALSE( _log.isObjectiveOpen( "wolves", "Talk", "elder" ) );
     SW_EXPECT_FALSE( _log.choose( "wolves", "nothing" ) );
 
-    vector<QuestEvent> events;
-    _log.pollEvents( events );
+    (void)_log.takeEvents(); // 고르기 전 알림은 보지 않는다
     SW_REQUIRE_TRUE( _log.choose( "wolves", "spare" ) );
     SW_EXPECT_TRUE( _log.getStatus( "wolves" ) == QuestStatus::Completed );
 
-    events.clear();
-    _log.pollEvents( events );
     bool bSawReward = false;
-    for ( const QuestEvent& event : events )
+    for ( const QuestEvent& event : _log.takeEvents() )
     {
         bSawReward = bSawReward || ( event._type == QuestEvent::Type::StageEntered && event._pReward != nullptr && event._pReward->_items.hasItem( "ring" ) );
     }
@@ -372,9 +367,20 @@ SW_TEST_CASE_F( QuestLogTest, StateRoundTrips )
     SW_EXPECT_EQUAL( 1, restored.findProgress( "intro" )->_completedCount );
     SW_EXPECT_EQUAL( 1, restored.findProgress( "wolves" )->_counts[0] );
     SW_EXPECT_NEAR( 2.0f, restored.findProgress( "timed" )->_stageTime, 1.0e-5f );
-    vector<QuestEvent> events;
-    restored.pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    SW_EXPECT_TRUE( restored.takeEvents().empty() );
+}
+
+/** @brief [QuestLogTest] 꺼낸 알림은 다시 나오지 않는다 — 걸음마다 꺼내는 쪽이 같은 보상을 되풀이해 주지 않는다 */
+SW_TEST_CASE_F( QuestLogTest, TakenEventsDoNotComeBack )
+{
+    finishIntro();
+    SW_EXPECT_FALSE( _log.takeEvents().empty() );
+    SW_EXPECT_TRUE( _log.takeEvents().empty() );
+    SW_REQUIRE_TRUE( _log.start( "wolves", 2 ) == QuestStartResult::Ok );
+    for ( const QuestEvent& event : _log.takeEvents() )
+    {
+        SW_EXPECT_TRUE( event._questID == hashed_string( "wolves" ) );
+    }
 }
 
 /** @brief [QuestLogTest] 저장 뒤 데이터가 바뀌어도 열린다: 목표 수가 늘면 세기가 범위를 넘지 않고, 지워진 단계는 실패로 두어 다시 받을 수 있으며, 지워진 퀘스트는 버린다 */

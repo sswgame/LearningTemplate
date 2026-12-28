@@ -72,7 +72,6 @@ namespace sw
         , _pLaw{}
         , _respawn{}
         , _witnesses{}
-        , _questEvents{}
         , _hudViewModel{}
     {
     }
@@ -112,8 +111,9 @@ namespace sw
             return false;
         if ( _respawn.initialize( makeRetryRules() ) == false )
             return false; // 까닭은 부활 흐름이 남겼다
-        _pLaw      = make_unique<LawState>( *_pLawCatalog );
-        _lawRegion = _streetRegion;
+        _pLaw        = make_unique<LawState>( *_pLawCatalog );
+        _lawRegion   = _streetRegion;
+        _stolenCarID = 0;
 
         const QuestLog&        log    = pQuestLog->requireQuestLog();
         const bool             bFresh = log.getStatus( _questID ) == QuestStatus::NotStarted;
@@ -232,8 +232,7 @@ namespace sw
     void HarborRunnerGameModeComponent::payRewards( QuestLog& log )
     {
         WalletComponent* const pWallet = findOnPlayerState<WalletComponent>();
-        log.pollEvents( _questEvents );
-        for ( const QuestEvent& event : _questEvents )
+        for ( const QuestEvent& event : log.takeEvents() )
         {
             const bool bRewarded = event._type == QuestEvent::Type::StageEntered && event._pReward != nullptr;
             if ( bRewarded == false || pWallet == nullptr )
@@ -252,9 +251,9 @@ namespace sw
         const VehicleSeatComponent* const pSeat    = pManager != nullptr ? VehicleSeatComponent::findSeatOf( *pManager, _runner ) : nullptr;
         const bool                        bDriving = pSeat != nullptr && pSeat->isDriverSeat();
         const bool                        bTraffic = bDriving && pSeat->getOwner().getComponent<TrafficVehicleComponent>() != nullptr;
-        if ( bTraffic == false || pSeat->getOwner().getHandle() == _stolenCar )
+        if ( bTraffic == false || pSeat->getOwner().getObjectID() == _stolenCarID )
             return;
-        _stolenCar = pSeat->getOwner().getHandle();
+        _stolenCarID = pSeat->getOwner().getObjectID();
         (void)_pLaw->reportCrime( _stolenCarCrime, _lawRegion ); // 범죄 · 지역은 판을 열 때 봤다. 0 은 그 지역이 눈감는 범죄다(`_ignoredCrimes`)
     }
 
@@ -584,6 +583,7 @@ namespace sw
         if ( io.validate( _checkpoints.isConsistent() ) == false )
             return;
         io.value( *_pLaw );
+        io.objectID( _stolenCarID );
         // 다시 하기 흐름은 같은 규칙으로 초기화한 새 값에 읽는다(규칙은 바이트에 없다).
         const bool bRetryRead = io.valueInitialized( _respawn, [this]( RespawnFlow& respawn )
         { return respawn.initialize( makeRetryRules() ); } );

@@ -414,11 +414,6 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    void QuestLog::pollEvents( vector<QuestEvent>& outEvents )
-    {
-        _eventBuffer.takeAll( outEvents );
-    }
-
     void QuestLog::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 단계 시간 · 완료 횟수의 하한과 상태 열거자는 칸이 지킨다. 정의 대조는 읽은 뒤 처리기(`finishStateRead`)가 한다

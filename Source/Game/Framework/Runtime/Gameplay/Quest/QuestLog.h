@@ -157,7 +157,8 @@ namespace sw
         bool isTagObjectiveOpen( const hashed_string& questID, const hashed_string& type, TagID tag ) const;
         /** @brief 진행 중인 퀘스트의 id 목록입니다. 받은 순서입니다. */
         void collectActive( vector<hashed_string>& outQuests ) const;
-        void pollEvents( vector<QuestEvent>& outEvents );
+        /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). 받는 쪽 목록에 덧붙이지 않는다 — 비우기를 잊은 목록이 보상을 되풀이해 주었다. */
+        [[nodiscard]] const vector<QuestEvent>& takeEvents() { return _eventBuffer.takeAll(); }
         /** @brief 퀘스트 정의 카탈로그입니다. */
         const QuestCatalog& getCatalog() const { return *_pCatalog; }
         /** @brief 같은 카탈로그의 일지 @p source 에서 @p questID 의 진행만 가져옵니다(협동 파티가 함께 하는 퀘스트). @p source 에 진행이 없으면 false 입니다. 알림은 없습니다. */
