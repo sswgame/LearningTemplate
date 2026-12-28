@@ -79,8 +79,9 @@ namespace sw
         PROPERTY( RuntimeState )
         WeaponState _weapon{};
         PROPERTY( Transient )
-        GameSeconds    _frameTime{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `step` 이 읽는다)
-        GameSoundQueue _soundQueue;        ///< 이번 걸음에 총이 낸 소리
+        GameSeconds _frameTime{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `step` 이 읽는다)
+        PROPERTY( Transient )
+        GameSoundQueue _soundQueue; ///< 이번 걸음에 총이 낸 소리
         PROPERTY( Transient )
         vector<GameObject*> _taggedList; ///< 걸음마다 쓰는 버퍼(아래도)
         PROPERTY( Transient )
