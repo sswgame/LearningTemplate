@@ -203,6 +203,14 @@ class StageTest(PreflightTest):
             with self.assertRaisesRegex(StageFailedError, f"^{reason}$"):
                 self.shell(failing).build("P")
 
+    def test_failed_build_prints_its_warning_count(self) -> None:
+        """컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아, 진 빌드가 찍지 않으면 그 경고 수는 어디에도 나오지 않는다."""
+        shell = self.shell("cmake --build")
+        shell.output = ["a.cpp(1,1): warning: x [-Wx]", "b.cpp(2,1): error: y"]
+        with self.assertRaisesRegex(StageFailedError, "^P build$"):
+            shell.build("P")
+        self.assertIn("build warnings: 1", shell.list_line)
+
     def test_overlapping_builds_share_tokens(self) -> None:
         """겹쳐 도는 빌드는 코어 토큰 하나를 나눠 쓴다 — 모두 같은 세마포어 이름을 받고 `-j` 는 없다(있으면 ninja 가 토큰을 쓰지 않는다)."""
         shell = self.shell()

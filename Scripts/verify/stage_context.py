@@ -394,13 +394,14 @@ class StageContext:
             self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=f"{logs}/verify.configure.log", rerun=" ".join(configure))
             raise StageFailedError(f"{preset} configure")
         build = ["cmake", "--build", "--preset", preset, "--", "-k", "0"]
-        if self.run(build, f"{logs}/verify.build.log", extra_environment=self._share_build_tokens()) != 0:
+        code = self.run(build, f"{logs}/verify.build.log", extra_environment=self._share_build_tokens())
+        if not self.options.dry_run:   # 진 빌드도 센다 — 컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아 그 경고가 여기에만 나온다
+            self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / logs / 'verify.build.log'))}")
+        if code != 0:
             self.show_matches(f"{logs}/verify.build.log", "error|FAILED", MAX_SHOWN_LINES)
             first = next((line for line in read_lines(self.root / logs / "verify.build.log") if re.search("error|FAILED", line)), "빌드가 졌다")
             self.record_failure(f"{preset} build", "Build", first, log=f"{logs}/verify.build.log", rerun=" ".join(build))
             raise StageFailedError(f"{preset} build")
-        if not self.options.dry_run:
-            self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / logs / 'verify.build.log'))}")
 
     def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = (),
                   on_passed: Callable[[str], None] | None = None, hides_windows: bool = False) -> bool:
