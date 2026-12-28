@@ -759,7 +759,8 @@ namespace sw::editor
                 {
                     if ( pChild->_exited.load() == 0 )
                     {
-                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_status._label, _activePlayParams._stopTimeout.toSeconds() );
+                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost) - last line: %#", pChild->_status._label, _activePlayParams._stopTimeout.toSeconds(),
+                                           pChild->_status._lastLine );
                         (void)pChild->_process.terminate( 1 ); // 죽으면 파이프가 닫혀 읽기 스레드가 끝난다
                     }
                     input._readers.push_back( &pChild->_reader );

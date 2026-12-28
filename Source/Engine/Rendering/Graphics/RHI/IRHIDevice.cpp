@@ -504,7 +504,25 @@ namespace sw
 
     void IRHIDevice::waitForGPUIdle()
     {
+        releaseAfterGPUWait( waitIdleInternal() );
+    }
+
+    void IRHIDevice::waitForGPUIdleAtShutdown()
+    {
         const bool bIdle = waitIdleInternal();
+        logShutdownPhase( "gpuIdle" );
+        releaseAfterGPUWait( bIdle );
+        logShutdownPhase( "releases" );
+    }
+
+    void IRHIDevice::logShutdownPhase( const utf8* pPhaseName ) const
+    {
+        if ( _bShutDown == SW_FALSE )
+            SW_LOG_INFO_ID( "RHI.ShutdownPhase", "RHI %# 종료 단계 끝: %#", getBackendName(), pPhaseName );
+    }
+
+    void IRHIDevice::releaseAfterGPUWait( bool bIdle )
+    {
         // 전송을 기다리던 해제가 먼저 프레임 해제 큐로 넘어가야 아래에서 함께 놓인다(전송 큐에는 통지가 없다).
         if ( bIdle )
         {
@@ -532,7 +550,15 @@ namespace sw
         // 렌더 스레드가 받은 일을 다 끝냈다 — 그 사이 미룬 핸들을 지금 내린다(GPU 대기 전에 넣어야 같은 대기가 해제 큐까지 비운다).
         flushDeferredHandleReleases();
         _pDeferredHandleQueue->_gpuIdleWaitCount.add();
-        waitForGPUIdle();
+        if ( reason == RHIWaitIdleReason::Shutdown )
+        {
+            logShutdownPhase( "renderThread" );
+            waitForGPUIdleAtShutdown();
+        }
+        else
+        {
+            waitForGPUIdle();
+        }
         // 렌더 스레드가 쉬고 GPU 가 비었다 — 레코드 포인터를 쥔 기록이 없으니 놓은 칸을 모두 돌려받는다. 프레임을 열지 않는 도구(굽기 · 쿠킹)는 이 길로만 칸이 돌아온다.
         // 열린 프레임 안의 대기는 풀지 않는다. 그 프레임이 기록했지만 아직 내지 않은 드로우가 놓은 상수 버퍼 구간을 읽으므로, 그 프레임의 완료를 기다린다.
         if ( _bFrameOpen.load( std::memory_order_acquire ) == false )
@@ -1138,10 +1164,13 @@ namespace sw
         RHIRenderResource::releaseAllForDevice( this );
         _pConstantBufferPagePool->releaseAllPages( *this ); // 구간을 든 쪽이 모두 놓은 뒤 — 남은 페이지는 없어야 하지만 새지 않게 돌려준다
         flushDeferredHandleReleases();
-        waitForGPUIdle();
+        logShutdownPhase( "resourceOwners" );
+        waitForGPUIdleAtShutdown();
         SW_LOG_ASSERT( getPendingReleaseCount() == 0, "%# kept %# GPU releases after waiting for the GPU", getBackendName(), getPendingReleaseCount() );
         detachCommandRecordingInternal();
+        logShutdownPhase( "commandRecording" );
         shutdownInternal();
+        logShutdownPhase( "nativeDevice" );
         // 3 · 4 단계가 넣은 해제는 부를 단계가 남지 않았다 — 네이티브 디바이스가 사라진 뒤 해제 큐의 소멸자에서 불린다.
         SW_LOG_ASSERT( getPendingReleaseCount() == 0, "%# queued %# GPU releases while shutting down - release them before the native device goes",
                        getBackendName(), getPendingReleaseCount() );

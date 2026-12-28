@@ -911,8 +911,10 @@ namespace sw
                 record._glName = 0;
             }
         } );
+        logShutdownPhase( "buffers" );
         _recordingState = OpenGLRecordingState{};
         _programCacheFile.saveAndClose();
+        logShutdownPhase( "pipelineCache" );
         if ( _programCachedCount + _programBuiltCount > 0 )
         {
             SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개(%# ms), SPIR-V 빌드 %# 개(%# ms).", _programCachedCount, _programCachedTime.toMilliseconds(),
@@ -939,6 +941,7 @@ namespace sw
             }
         } );
         _pipelineStates.clear();
+        logShutdownPhase( "pipelines" );
         _gpuBuffers.clear(); // GL 이름은 위에서 지웠다
 
         _gpuTextures.forEach( []( OpenGLTextureRecord& record )
@@ -955,6 +958,7 @@ namespace sw
             }
         } );
         _gpuTextures.clear();
+        logShutdownPhase( "textures" );
 
         for ( auto& [key, fbo] : _compositeFboMap )
         {
@@ -977,6 +981,7 @@ namespace sw
         // 가져가지 않은 읽기의 구간을 링보다 먼저 놓는다 — 표가 할당기보다 앞에 선언돼 소멸자 차례로는 할당기가 먼저 사라진다.
         _readbackTable.clear();
         shutdownTransferRing( _readbackRing );
+        logShutdownPhase( "transfers" );
 
         if ( _platformContext != nullptr )
         {

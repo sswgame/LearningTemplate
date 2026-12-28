@@ -1313,6 +1313,7 @@ namespace sw
     void D3D12RHIDevice::shutdownInternal()
     {
         savePipelineLibrary();
+        logShutdownPhase( "pipelineCache" );
         for ( BreadcrumbTrack& track : _breadcrumbs )
         {
             if ( track._buffer != nullptr && track._pMapped != nullptr )
@@ -1320,6 +1321,7 @@ namespace sw
             track = BreadcrumbTrack{};
         }
         _pipelineStates.clear();
+        logShutdownPhase( "pipelines" );
         _bindless._texture.clear();
         _bindless._buffer.clear();
         _bindless._uav.clear();
@@ -1331,6 +1333,7 @@ namespace sw
         _bindlessReadSlots = makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>(); // 읽는 쪽은 앞 단계(`detachCommandRecordingInternal`)에서 떼었다
         _gpuBuffers.clear();
         _gpuTextures.clear();
+        logShutdownPhase( "resources" );
         _frameStreamState = D3D12RecordingState{};
         {
             ScopedLock<mutex> lock{ _offscreenViewMutex };
@@ -1350,6 +1353,7 @@ namespace sw
         }
         _windowSwapChains.clear();
         _swapChain.shutdown();
+        logShutdownPhase( "swapChain" );
         _rootSignature.Reset();
         _nullConstantBuffer.Reset();
         _drawCommandSignature.Reset();
@@ -1385,6 +1389,7 @@ namespace sw
         _copyFence.Reset();
         _copyQueue.Reset();
         _commandQueue.Reset();
+        logShutdownPhase( "queues" );
         // 할당기보다 자원이 먼저 사라진다 — 표 밖에 든 것(구조 버퍼 업로드 칸 · 타임스탬프 읽기 버퍼 · 트랜지언트 힙)까지 여기서 놓는다.
         for ( StructuredUploadSlot& slot : _structuredUploadSlots )
         {
@@ -1395,6 +1400,7 @@ namespace sw
         _timestampHeap.Reset();
         releaseTransientHeaps();
         releaseAllocator();
+        logShutdownPhase( "allocator" );
         Microsoft::WRL::ComPtr<ID3D12InfoQueue1> infoQueue1;
         const bool                               bHasValidationCallback = _validationCallbackCookie != 0 && _device != nullptr && SUCCEEDED( _device.As( &infoQueue1 ) );
         if ( bHasValidationCallback )
