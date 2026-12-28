@@ -201,6 +201,8 @@ namespace sw
          * @details 옛 이름은 패스 거르기가 읽지 않는 define 이라, 받아 주면 적은 뜻 없이 표지 없는 머티리얼이 된다.
          */
         [[nodiscard]] static bool validateTagNames( const MaterialDef& desc, const vector<MaterialProperty>& properties, string_view sourceLabel );
+        /** @brief @p define(이름 또는 `NAME=VALUE`)이 엔진 표지의 옛 이름이면 지금 이름, 아니면 nullptr 입니다. 머티리얼 읽기와 파이프라인 패스 거르기 검증이 씁니다. */
+        [[nodiscard]] static const utf8* findRenamedTag( string_view define );
 
         static void appendUniqueDefine( vector<string>& outDefines, string_view define );
 
