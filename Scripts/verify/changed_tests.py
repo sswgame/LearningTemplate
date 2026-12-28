@@ -924,7 +924,117 @@ def _ingest_reports(project_root: Path, folder: Path, sha: str, category: str) -
         ingest(connection, read_reports([folder]), sha, category)
 
 
-def run_changed(project_root: Path, preset: str, base: str, *, full: bool = False, every_scenario: bool = False) -> int:
+@dataclass(frozen=True)
+class ChangedPlan:
+    """고르기(`_select_plan`)가 정한 것 — 띄울 실행과 돌리는 쪽이 기록에 쓰는 값. 돌리는 동안 바뀌는 상태는 `ChangedProgress` 가 든다."""
+
+    records: ChangedRecords                        # 저장소 · 빌드 폴더 · 커밋과 남기는 기록
+    preset: str
+    rerun_command: str                             # 실패 요약에 적는, 이 단계를 다시 도는 명령
+    entered_at: float                              # 단계에 들어온 때(`time.monotonic`)
+    find_branch: Callable[[str], str]
+    passed_items: PassedItems
+    carried_passed: Mapping[str, object]           # 이어 받는 앞 실행의 통과 몫(`select_carried_passed`)
+    changed_file_map: dict[str, ChangedFile]       # 저장소 경로 → 이 실행이 보는 바뀐 파일
+    scenario_map: dict[str, list[ChangedFile]]
+    touched_scenario_set: set[str]                 # 입력이 바뀐 시나리오(이번에 돌지 않는 것도 든다)
+    item_map: dict[str, CtestItem]
+    session_map: dict[str, list[str]]
+    scenario_type: str                             # 묶음의 통과 기록 이름(`_make_scenario_input`)
+    unit_runs: list[ChangedRun]
+    scenario_runs: list[ChangedRun]
+    batches: list[ScenarioBatch]
+    determinism_runs: list[DeterminismRun]
+    selected_test_set: set[str]                    # 다시 고른 통째 ctest 항목(건너뛰는 것도 든다)
+    same_scenarios: list[str]                      # 입력이 같은 앞 실행에서 통과해 건너뛰는 시나리오
+    same_tests: list[str]                          # 같은 까닭으로 건너뛰는 통째 ctest 항목
+    unstarted_set: set[str]                        # 띄울 항목이 없어 진 시나리오
+    row_list: list[ChangedRow]                     # 띄우기 전에 정해진 표 줄(격리 · 손 실행 · 건너뜀)
+
+
+class ChangedProgress:
+    """
+    돌리는 동안의 상태 — 끝난 실행의 줄(못 끝낸 몫 · 통과 몫이 여기서 나온다) · 통과 기록 · 진 실행 수 · 실행 줄 번호. 실행이 겹쳐 돌아 잠그고 바꾼다.
+    만들면 띄울 것의 옛 통과 기록을 지우고 앞 실행 몫을 이 커밋의 기록으로 적는다.
+    """
+
+    def __init__(self, plan: ChangedPlan) -> None:
+        self.plan = plan
+        self.run_row_map: dict[int, list[ChangedRow]] = {}   # id(끝난 실행 · 묶음) → 그 줄
+        self.failed_count = 0
+        self.unstarted_names: list[str] = []   # 진 실행이 문턱에 닿아 띄우지 않은 것
+        self._lock = threading.Lock()
+        self._chain_map = {name: listed.split(",") for name, item in plan.item_map.items() if (listed := read_value(item.command, "scenario"))}
+        self._failure_stop = int(read_verify_number("_changedFailureStop", plan.records.project_root))
+        plan.passed_items.remove_records([*(_make_run_input(run, plan.item_map, plan.session_map) for run in [*plan.unit_runs, *plan.scenario_runs]),
+                                          *(_make_scenario_input(plan.scenario_type, batch.item, scenario) for batch in plan.batches for scenario, _ in batch.stage_list),
+                                          *(_make_scenario_input("determinism", run.item, run.scenario) for run in plan.determinism_runs)])
+        self.save()   # 도중에 끊겨도 앞 실행 몫이 이 커밋의 기록으로 남는다
+        self._total = len(plan.unit_runs) + len(plan.batches) + len(plan.scenario_runs) + len(plan.determinism_runs)
+        self._counter = itertools.count(1)
+        self._started_at = time.monotonic()
+
+    def save(self) -> tuple[list[str], dict[str, object]]:
+        """못 끝낸 몫과 통과 몫을 지금까지로 적는다. 실행마다 부르므로 끊겨도 다음 실행이 끝난 실행을 다시 고르지 않는다."""
+        plan = self.plan
+        with self._lock:
+            # 결정성을 아직 못 봤거나 진 새 시나리오
+            undetermined_set = {run.scenario for run in plan.determinism_runs
+                                if id(run) not in self.run_row_map or any(row.category for row in self.run_row_map[id(run)])}
+            pending_list = sorted({*collect_pending_paths([*plan.unit_runs, *plan.scenario_runs], plan.batches, self.run_row_map),
+                                   *(changed.path for scenario in plan.unstarted_set | undetermined_set for changed in plan.scenario_map[scenario])})
+            # 다 돌았어도 이 단계가 통과로 끝나기 전에는 기록을 지우지 않는다. 지우면 다음 실행이 기준 뒤 전부를 다시 본다
+            plan.records.write_pending(pending_list or list(plan.changed_file_map))
+            document = accumulate_passed(plan.carried_passed, plan.records.sha, plan.selected_test_set, plan.touched_scenario_set,
+                                         [*list_passed_whole_tests([*plan.unit_runs, *plan.scenario_runs], self.run_row_map), *plan.same_tests],
+                                         [*list_passed_batch_scenarios(plan.batches, self.run_row_map), *plan.same_scenarios], self._chain_map, plan.session_map)
+            plan.records.write_passed(document)
+            return pending_list, document
+
+    def is_stopped(self, name: str) -> bool:
+        """진 실행이 문턱에 닿았으면 @p name 을 띄우지 않는다 — 안 띄운 몫은 못 끝낸 몫으로 남아 다음 실행이 이어 돈다."""
+        with self._lock:
+            if self.failed_count < self._failure_stop:
+                return False
+            self.unstarted_names.append(name)
+            return True
+
+    def print_run_line(self, name: str, detail: str) -> None:
+        index = next(self._counter)
+        remaining = format_remaining(index - 1, self._total, time.monotonic() - self._started_at)
+        # `run ` 머리 — 묶음 검증이 이 줄을 빼고 찍는다(preflight_stages.CHANGED_SHOWN_LINE)
+        print(format_progress_line(f"Changed {index}/{self._total}{f' · 남은 {remaining}' if remaining else ''}", f"run {name}: {detail}"), flush=True)
+
+    def record_rows(self, key: ChangedRun | ScenarioBatch, before: InputSnapshot, run_rows: list[ChangedRow], log: Path, command: Sequence[str]) -> None:
+        """실행 하나가 끝나면 곧바로 통과 · 못 끝낸 몫을 적고 진 줄을 실패 요약에 덧붙인다(단계 끝의 표를 기다리지 않게). @p before 는 띄울 때의 입력이다."""
+        plan = self.plan
+        if isinstance(key, ScenarioBatch):
+            passed_set = set(list_passed_batch_scenarios([key], {id(key): run_rows}))
+            plan.passed_items.record(before, {_make_scenario_input(plan.scenario_type, key.item, scenario): scenario in passed_set for scenario, _ in key.stage_list})
+            _ingest_reports(plan.records.project_root, key.folder, plan.records.sha, "verify")   # 다시 돈 묶음(`retry.*`)은 앞 묶음이 못 돈 단계라 같은 실행의 것이다
+        else:
+            plan.passed_items.record(before, {_make_run_input(key, plan.item_map, plan.session_map): not any(row.category for row in run_rows)})
+        with self._lock:
+            self.run_row_map[id(key)] = run_rows
+            if any(row.category for row in run_rows):
+                self.failed_count += 1
+        self.save()
+        plan.records.append_failures(make_row_failures(run_rows, str(log), subprocess.list2cmdline([str(part) for part in command])))
+
+    def record_determinism_row(self, run: DeterminismRun, before: InputSnapshot, row: ChangedRow) -> None:
+        """결정성 실행 하나의 `record_rows`. 진 실행의 문턱에는 세지 않는다."""
+        plan = self.plan
+        plan.passed_items.record(before, {_make_scenario_input("determinism", run.item, run.scenario): not row.category})
+        # 같은 시나리오를 일부러 되풀이해 돈 것이라 `rerun` 이다 — `verify` 로 넣으면 묶음의 통과와 이 실행의 실패가 한 커밋의 흔들림으로 세인다(진 것은 이미 Determinism 줄이다).
+        _ingest_reports(plan.records.project_root, run.folder, plan.records.sha, "rerun")
+        with self._lock:
+            self.run_row_map[id(run)] = [row]
+        self.save()
+        plan.records.append_failures(make_row_failures([row], str(run.folder / "parent.log"), plan.rerun_command))
+
+
+def _select_plan(project_root: Path, preset: str, base: str, *, full: bool, every_scenario: bool) -> ChangedPlan | ExitCode:
+    """무엇을 띄울지 고르고 빌드를 맞춘다. 띄울 것이 없거나 띄울 수 없으면 끝 줄까지 찍고 종료 코드를 돌려준다."""
     entered_at = time.monotonic()
     build_dir = get_build_dir(preset, project_root)
     if not build_dir.is_dir():
@@ -959,7 +1069,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     # 시나리오 · 골든이 그대로여도 그 시나리오가 여는 에셋 · 쓰는 감시 값이 바뀌었으면 돈다(affected_tests).
     reaches = read_reach(project_root, [changed.path for changed in dirty_list], content_files)
     reached_map, reach_lines = select_reached(reaches, set(scenario_map),
-                                                  int(read_verify_number("_changedReachPerFile", project_root)), int(read_verify_number("_changedReachTotal", project_root)))
+                                              int(read_verify_number("_changedReachPerFile", project_root)), int(read_verify_number("_changedReachTotal", project_root)))
     for line in reach_lines:
         print(f"[Changed] {line}")
     changed_file_map = {changed.path: changed for changed in list_changed}
@@ -995,10 +1105,11 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         records.append_failures(VerifyFailure.from_quarantine_problems(CHANGED_STAGE, quarantine_problems))
         print("CHANGED_FAILED")
         return ExitCode.FAILURE
-    rerun_changed = f"py -3 -m Scripts verify-history changed --preset {preset}"
+    rerun_command = f"py -3 -m Scripts verify-history changed --preset {preset}"
     scenario_type = "every-backend" if every_scenario else "scenario"
     quarantine_map = {entry.test: entry for entry in quarantines}
     net_map = {scenario: item.test_name for item in read_net_items() for scenario in item.scenarios}
+
     def is_in_chain(passed_sha: str) -> bool:
         """통과한 커밋이 이번 범위 기준의 자손이고 HEAD 의 조상인가."""
         return all(run_git(["merge-base", "--is-ancestor", older, newer], cwd=project_root).return_code == 0 for older, newer in ((base, passed_sha), (passed_sha, sha)))
@@ -1011,18 +1122,20 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         """앞에서 통과해 다시 돌지 않나. 진 실행을 이을 때는 앞 실행 뒤 바뀐 것이 닿지 않는 시나리오를 빌드가 바뀌어도 잇는다(`item_inputs` 의 carry)."""
         carry = resume is not None and item_input.scenarios is not None and recent_set.isdisjoint(item_input.scenarios)
         return passed_items.is_passed(item_input, carry=carry)
+
     item_map = {item.name: item for item in item_list}
     session_map = list_session_scenarios(item_list, net_map)
     same_scenarios = [scenario for scenario in scenario_map
-                          if (item := _find_chain_item(item_list, scenario)) is not None and not item.evaluated_by_output and item.name not in quarantine_map
-                          and is_passed(_make_scenario_input(scenario_type, item, scenario))]
+                      if (item := _find_chain_item(item_list, scenario)) is not None and not item.evaluated_by_output and item.name not in quarantine_map
+                      and is_passed(_make_scenario_input(scenario_type, item, scenario))]
     left_scenario_map = {scenario: file_list for scenario, file_list in scenario_map.items() if scenario not in set(same_scenarios)}
     scenario_runs, batches, row_list = make_scenario_runs(item_list, left_scenario_map, build_dir, output, find_branch, quarantine_map, net_map,
-                                                                 _read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)), full or every_scenario)
+                                                          _read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)),
+                                                          full or every_scenario)
     if every_scenario:
         batches = order_periodic_batches(batches, recent_scenario_set, sha)
-    records.append_failures(make_row_failures(row_list, "", rerun_changed))   # 띄울 항목이 없는 시나리오(NotRun)
-    unstarted_set = {row.item for row in row_list if row.category}   # 띄울 항목이 없어 진 시나리오
+    records.append_failures(make_row_failures(row_list, "", rerun_command))   # 띄울 항목이 없는 시나리오(NotRun)
+    unstarted_set = {row.item for row in row_list if row.category}
     editor_unit_run = make_editor_unit_run(item_list, editor_files, output)
     if editor_unit_run is not None:
         unit_runs.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
@@ -1031,81 +1144,33 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     unit_runs = [run for run in unit_runs if run not in same_runs]
     scenario_runs = [run for run in scenario_runs if run not in same_runs]
     new_scenarios = _select_new_scenario_runs(item_list, scenario_map, project_root, quarantine_map)
-    left_new_list = [_make_determinism_run(item, scenario, build_dir, output) for scenario, item in new_scenarios
-                     if not is_passed(_make_scenario_input("determinism", item, scenario))]
-    if same_scenarios or same_runs or len(left_new_list) < len(new_scenarios):
+    determinism_runs = [_make_determinism_run(item, scenario, build_dir, output) for scenario, item in new_scenarios
+                        if not is_passed(_make_scenario_input("determinism", item, scenario))]
+    if same_scenarios or same_runs or len(determinism_runs) < len(new_scenarios):
         print(f"[Changed] 입력이 같은 앞 실행에서 통과해 건너뛴다: 시나리오 {len(same_scenarios)} · 단위와 ctest 항목 {len(same_runs)} · "
-              f"결정성 {len(new_scenarios) - len(left_new_list)} (모두 돌려면 --full)")
+              f"결정성 {len(new_scenarios) - len(determinism_runs)} (모두 돌려면 --full)")
     row_list += [ChangedRow(name, _describe_change(file_list), "", "통과 — 입력이 같은 앞 실행", find_branch(file_list[0].path))
                  for name, file_list in [*((scenario, scenario_map[scenario]) for scenario in same_scenarios), *((run.item, run.files) for run in same_runs)]]
+    return ChangedPlan(records, preset, rerun_command, entered_at, find_branch, passed_items, carried_passed, changed_file_map, scenario_map,
+                       touched_scenario_set, item_map, session_map, scenario_type, unit_runs, scenario_runs, batches, determinism_runs, selected_test_set,
+                       same_scenarios, [run.whole_test for run in same_runs if run.whole_test], unstarted_set, row_list)
 
-    run_row_map: dict[int, list[ChangedRow]] = {}
-    chain_map = {item.name: listed.split(",") for item in item_list if (listed := read_value(item.command, "scenario"))}
-    progress_lock = threading.Lock()
 
-    def save_progress() -> tuple[list[str], dict[str, object]]:
-        """못 끝낸 몫과 통과 몫을 지금까지로 적는다. 실행마다 부르므로 끊겨도 다음 실행이 끝난 실행을 다시 고르지 않는다."""
-        with progress_lock:
-            # 결정성을 아직 못 봤거나 진 새 시나리오
-            undetermined_set = {run.scenario for run in left_new_list if id(run) not in run_row_map or any(row.category for row in run_row_map[id(run)])}
-            pending_list = sorted({*collect_pending_paths([*unit_runs, *scenario_runs], batches, run_row_map),
-                                   *(changed.path for scenario in unstarted_set | undetermined_set for changed in scenario_map[scenario])})
-            # 다 돌았어도 이 단계가 통과로 끝나기 전에는 기록을 지우지 않는다. 지우면 다음 실행이 기준 뒤 전부를 다시 본다
-            records.write_pending(pending_list or [changed.path for changed in list_changed])
-            document = accumulate_passed(carried_passed, sha, selected_test_set, touched_scenario_set,
-                                         [*list_passed_whole_tests([*unit_runs, *scenario_runs], run_row_map), *(run.whole_test for run in same_runs if run.whole_test)],
-                                         [*list_passed_batch_scenarios(batches, run_row_map), *same_scenarios], chain_map, session_map)
-            records.write_passed(document)
-            return pending_list, document
-
-    passed_items.remove_records([*(_make_run_input(run, item_map, session_map) for run in [*unit_runs, *scenario_runs]),
-                         *(_make_scenario_input(scenario_type, batch.item, scenario) for batch in batches for scenario, _ in batch.stage_list),
-                         *(_make_scenario_input("determinism", run.item, run.scenario) for run in left_new_list)])
-    save_progress()   # 도중에 끊겨도 앞 실행 몫이 이 커밋의 기록으로 남는다
-    failure_stop = int(read_verify_number("_changedFailureStop", project_root))
-    failed_runs: list[str] = []
-    unstarted_names: list[str] = []
-
-    def is_stopped(name: str) -> bool:
-        """진 실행이 문턱에 닿았으면 @p name 을 띄우지 않는다 — 안 띄운 몫은 못 끝낸 몫으로 남아 다음 실행이 이어 돈다."""
-        with progress_lock:
-            if len(failed_runs) < failure_stop:
-                return False
-            unstarted_names.append(name)
-            return True
-    total, counter, started_at = len(unit_runs) + len(batches) + len(scenario_runs) + len(left_new_list), itertools.count(1), time.monotonic()
-
-    def print_run_line(name: str, detail: str) -> None:
-        index = next(counter)
-        remaining = format_remaining(index - 1, total, time.monotonic() - started_at)
-        # `run ` 머리 — 묶음 검증이 이 줄을 빼고 찍는다(preflight_stages.CHANGED_SHOWN_LINE)
-        print(format_progress_line(f"Changed {index}/{total}{f' · 남은 {remaining}' if remaining else ''}", f"run {name}: {detail}"), flush=True)
-
-    def record_rows(key: ChangedRun | ScenarioBatch, before: InputSnapshot, run_rows: list[ChangedRow], log: Path, command: Sequence[str]) -> None:
-        """실행 하나가 끝나면 곧바로 통과 · 못 끝낸 몫을 적고 진 줄을 실패 요약에 덧붙인다(단계 끝의 표를 기다리지 않게). @p before 는 띄울 때의 입력이다."""
-        if isinstance(key, ScenarioBatch):
-            passed_set = set(list_passed_batch_scenarios([key], {id(key): run_rows}))
-            passed_items.record(before, {_make_scenario_input(scenario_type, key.item, scenario): scenario in passed_set for scenario, _ in key.stage_list})
-            _ingest_reports(project_root, key.folder, sha, "verify")   # 다시 돈 묶음(`retry.*`)은 앞 묶음이 못 돈 단계라 같은 실행의 것이다
-        else:
-            passed_items.record(before, {_make_run_input(key, item_map, session_map): not any(row.category for row in run_rows)})
-        with progress_lock:
-            run_row_map[id(key)] = run_rows
-            if any(row.category for row in run_rows):
-                failed_runs.append(str(log))
-        save_progress()
-        records.append_failures(make_row_failures(run_rows, str(log), subprocess.list2cmdline([str(part) for part in command])))
+def _run_plan(plan: ChangedPlan) -> int:
+    """고른 것을 돌고 표 · 끝 줄을 찍는다."""
+    project_root, build_dir = plan.records.project_root, plan.records.build_dir
+    progress = ChangedProgress(plan)
 
     def execute(run: ChangedRun) -> None:
-        if is_stopped(run.item):
+        if progress.is_stopped(run.item):
             return
-        print_run_line(run.item, " ".join(run.command))
-        before = passed_items.snapshot
+        progress.print_run_line(run.item, " ".join(run.command))
+        before = plan.passed_items.snapshot
         run.result = run_process(run.command, cwd=Path(run.working_directory or build_dir), timeout_seconds=run.timeout_seconds)
-        if any(run is unit for unit in unit_runs):
-            record_rows(run, before, read_unit_rows(run, changed_file_map, find_branch), run.output.with_suffix(".log"), run.command)
+        if any(run is unit for unit in plan.unit_runs):
+            progress.record_rows(run, before, read_unit_rows(run, plan.changed_file_map, plan.find_branch), run.output.with_suffix(".log"), run.command)
         else:
-            record_rows(run, before, _read_ctest_rows(run, find_branch), run.output, run.command)
+            progress.record_rows(run, before, _read_ctest_rows(run, plan.find_branch), run.output, run.command)
 
     def run_batch(batch: ScenarioBatch) -> None:
         batch.result = run_process(batch.command, cwd=Path(batch.item.working_directory or build_dir), timeout_seconds=batch.timeout_seconds)
@@ -1115,29 +1180,22 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             run_batch(retry)
 
     def execute_batch(batch: ScenarioBatch) -> None:
-        if is_stopped(batch.folder.name):
+        if progress.is_stopped(batch.folder.name):
             return
-        print_run_line(f"{batch.folder.name} ({len(batch.stage_list)} 시나리오)", " ".join(batch.command))
-        before = passed_items.snapshot
+        progress.print_run_line(f"{batch.folder.name} ({len(batch.stage_list)} 시나리오)", " ".join(batch.command))
+        before = plan.passed_items.snapshot
         run_batch(batch)
-        record_rows(batch, before, read_batch_rows(batch, find_branch), batch.folder / "parent.log", batch.command)
+        progress.record_rows(batch, before, read_batch_rows(batch, plan.find_branch), batch.folder / "parent.log", batch.command)
 
     def execute_determinism(run: DeterminismRun) -> None:
         name = f"{run.scenario} (결정성)"
-        if is_stopped(name):
+        if progress.is_stopped(name):
             return
-        print_run_line(name, f"{DETERMINISM_BACKEND}{f' — {run.note}' if run.note else ''}")
-        before = passed_items.snapshot
-        row = _run_new_scenario_determinism(run, scenario_map[run.scenario], build_dir, find_branch)
-        passed_items.record(before, {_make_scenario_input("determinism", run.item, run.scenario): not row.category})
-        # 같은 시나리오를 일부러 되풀이해 돈 것이라 `rerun` 이다 — `verify` 로 넣으면 묶음의 통과와 이 실행의 실패가 한 커밋의 흔들림으로 세인다(진 것은 이미 Determinism 줄이다).
-        _ingest_reports(project_root, run.folder, sha, "rerun")
-        with progress_lock:
-            run_row_map[id(run)] = [row]
-        save_progress()
-        records.append_failures(make_row_failures([row], str(run.folder / "parent.log"), rerun_changed))
+        progress.print_run_line(name, f"{DETERMINISM_BACKEND}{f' — {run.note}' if run.note else ''}")
+        before = plan.passed_items.snapshot
+        progress.record_determinism_row(run, before, _run_new_scenario_determinism(run, plan.scenario_map[run.scenario], build_dir, plan.find_branch))
 
-    phases = [("고르기 · 빌드 확인", time.monotonic() - entered_at)]   # (갈래, 걸린 초) — 어디서 시간이 드는지 끝에 한 줄로 찍는다
+    phases = [("고르기 · 빌드 확인", time.monotonic() - plan.entered_at)]   # (갈래, 걸린 초) — 어디서 시간이 드는지 끝에 한 줄로 찍는다
 
     def run_phase(name: str, run: Callable[[], object]) -> None:
         phase_started = time.monotonic()
@@ -1145,18 +1203,19 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         phases.append((name, time.monotonic() - phase_started))
 
     # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 그 뒤에 슬롯 안에서.
-    run_phase("단위", lambda: list(map_in_threads(execute, unit_runs, len(unit_runs))))
-    slot_count = count_memory_jobs(preset, int(read_verify_number("_ctestJobs", project_root)), project_root)
+    run_phase("단위", lambda: list(map_in_threads(execute, plan.unit_runs, len(plan.unit_runs))))
+    slot_count = count_memory_jobs(plan.preset, int(read_verify_number("_ctestJobs", project_root)), project_root)
     print(f"[Changed] 동시 슬롯 {slot_count}(_ctestJobs 와 남은 커밋 메모리 가운데 작은 쪽)")
-    run_phase("시나리오", lambda: run_in_slots([*batches, *scenario_runs], lambda job: job.item if isinstance(job, ScenarioBatch) else item_map[job.whole_test], slot_count,
-                                           lambda job: execute_batch(job) if isinstance(job, ScenarioBatch) else execute(job)))
+    run_phase("시나리오", lambda: run_in_slots([*plan.batches, *plan.scenario_runs], lambda job: job.item if isinstance(job, ScenarioBatch) else plan.item_map[job.whole_test],
+                                           slot_count, lambda job: execute_batch(job) if isinstance(job, ScenarioBatch) else execute(job)))
     # 결정성은 묶음이 모두 끝난 뒤에 같은 슬롯 안에서 겹쳐 돈다. 묶음도 같은 시나리오의 산출물 폴더를 만들어, 함께 돌면 결정성 실행의 폴더를 가릴 수 없다.
-    run_phase("결정성", lambda: run_in_slots(left_new_list, lambda run: run.item, slot_count, execute_determinism))
+    run_phase("결정성", lambda: run_in_slots(plan.determinism_runs, lambda run: run.item, slot_count, execute_determinism))
     print("[Changed] 걸린 시간: " + " · ".join(f"{name} {format_duration(seconds)}" for name, seconds in phases))
-    for key in [*unit_runs, *batches, *scenario_runs, *left_new_list]:
-        row_list += run_row_map.get(id(key), [])
-    if unstarted_names:
-        print(f"[Changed] 진 실행이 {len(failed_runs)} 개라 남은 {len(unstarted_names)} 개는 띄우지 않았다 — 고친 뒤 다시 돌면 이어 돈다")
+    row_list = list(plan.row_list)
+    for key in [*plan.unit_runs, *plan.batches, *plan.scenario_runs, *plan.determinism_runs]:
+        row_list += progress.run_row_map.get(id(key), [])
+    if progress.unstarted_names:
+        print(f"[Changed] 진 실행이 {progress.failed_count} 개라 남은 {len(progress.unstarted_names)} 개는 띄우지 않았다 — 고친 뒤 다시 돌면 이어 돈다")
     for line in format_changed_summary(row_list):
         print(line)
     recorded_list = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Test"], cwd=project_root))
@@ -1164,12 +1223,17 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         print(f"[Changed] 처음 쓴 기준 파일 {len(recorded_list)} 개 — 그림 · 글을 보고 커밋한 뒤 `preflight.sh --from changed` 로 기록 없이 통과시킨다:")
         for path in recorded_list:
             print(f"  {path}")
-    final = decide_changed(row_list, recorded_list, sha)
-    pending_list, passed = save_progress()
+    final = decide_changed(row_list, recorded_list, plan.records.sha)
+    pending_list, passed = progress.save()
     # 처음 쓴 기준 파일은 커밋하면 바뀐 파일로 든다 — 그 시나리오 · 케이스를 다음 실행이 고른다
-    records.write_pending([] if final.startswith("CHANGED_OK=") else [*pending_list, *recorded_list])
-    if records.is_written:
+    plan.records.write_pending([] if final.startswith("CHANGED_OK=") else [*pending_list, *recorded_list])
+    if plan.records.is_written:
         print(f"[Changed] 통째로 통과한 ctest 항목 {len(passed['tests'])} 개 · 체인 단계 {len(passed['scenarios'])} 개(이어 받은 앞 실행 몫 포함) - "
               f"같은 sha 의 gpu-release 가 뺀다({PASSED_TESTS_FILE.as_posix()})")
     print(final)
     return ExitCode.PASSED if final.startswith("CHANGED_OK=") else ExitCode.FAILURE
+
+
+def run_changed(project_root: Path, preset: str, base: str, *, full: bool = False, every_scenario: bool = False) -> int:
+    plan = _select_plan(project_root, preset, base, full=full, every_scenario=every_scenario)
+    return plan if isinstance(plan, ExitCode) else _run_plan(plan)
