@@ -113,6 +113,15 @@ namespace sw
          * @param inverseBinds 메시의 역 바인드입니다(`MeshSkinBinding`). 메시가 스켈레톤보다 본을 적게 쓰면 앞쪽 본만 팔레트에 듭니다.
          */
         static void computeSkinPalette( const vector<float4x4>& inverseBinds, const vector<float4x4>& models, vector<float4x4>& outPalettes );
+        /**
+         * @brief 체형(마디 비율 · 균등 스케일)이 두 마디 사슬(뿌리 → 가운데 → 끝, 부모 · 자식으로 바로 이어진 사슬)에 준 길이 비입니다(1 = 체형 전). 다리 비 · IK 의 `length_ratio` 가 같이 쓴다.
+         * @param midTranslation,endTranslation 가운데 · 끝 본의 지금 로컬 이동입니다(체형 비율을 걸기 전의 클립 뼈 길이).
+         * @details 분모를 바인드 포즈 길이로 두면 클립이 실은 뼈 길이 차이까지 체형으로 오인한다(UBC 플레이어의 다리 5 cm — 기본 몸에서도 골반을 옮겨 1인칭 손이 시점 총에 닿지 못했다).
+         *          비는 체형이 정한 값이라 자세가 바뀌어도 같아야 한다. 뼈 길이의 실수 잡음(1e-7)이 섞이면 이 값으로 두는 1인칭 눈높이 · 시점 총이 틱마다 흔들려
+         *          되살린 리플레이가 기록과 갈렸다. 체형 비의 눈금(1e-4)으로 맞춘다.
+         *          shortcut: 눈금 경계에 걸린 비는 자세에 따라 한 눈금 오갈 수 있다 — 체형 데이터가 비를 직접 싣게 되면 그 값을 쓴다.
+         */
+        static float32 computeShapeLengthRatio( const float3& rootPosition, const float3& midPosition, const float3& endPosition, const float3& midTranslation, const float3& endTranslation );
 
     private:
         vector<float3>     _translations;

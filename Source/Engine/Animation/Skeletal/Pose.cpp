@@ -285,6 +285,15 @@ namespace sw
         }
     }
 
+    float32 Pose::computeShapeLengthRatio( const float3& rootPosition, const float3& midPosition, const float3& endPosition, const float3& midTranslation, const float3& endTranslation )
+    {
+        constexpr float32 kRatioStep = 1.0e-4f;
+        const float32     length     = ( midPosition - rootPosition ).getLength() + ( endPosition - midPosition ).getLength();
+        const float32     restLength = midTranslation.getLength() + endTranslation.getLength();
+        const float32     rawRatio   = restLength > MathUtil::kEpsilon ? length / restLength : 1.0f;
+        return MathUtil::round( rawRatio / kRatioStep ) * kRatioStep;
+    }
+
     BoneTransform Pose::computeLocalTransform( uint32 boneIndex, const vector<int32>& parents, const vector<float4x4>& models ) const
     {
         const int32    parentIndex = parents[boneIndex];

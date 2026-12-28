@@ -533,22 +533,11 @@ namespace sw
 
             static RigidTransform readBone( RigPoseBuffer& pose, uint32 bone ) { return RigidTransform{ pose.getModelPosition( bone ), pose.getModelRotation( bone ) }; }
 
-            /**
-             * @brief 체형(본 스케일)이 두 마디 사슬(@p root → @p mid → @p end)에 준 길이 비입니다(1 = 체형 전, 마디가 부모 · 자식으로 바로 이어진 사슬).
-             * @details 분모는 지금 클립의 로컬 뼈 길이(부모 스케일 전)다. 바인드 포즈 길이로 나누면 클립이 실은 뼈 길이 차이까지 체형으로 오인한다
-             *          (UBC 플레이어의 다리 5 cm — 기본 몸에서도 골반을 옮겨 1인칭 손이 시점 총에 닿지 못했다).
-             *          비는 체형이 정한 값이라 자세가 바뀌어도 같아야 한다. 뼈 길이의 실수 잡음(1e-7)이 섞이면 이 값으로 두는 1인칭 눈높이 · 시점 총이 틱마다 흔들려
-             *          되살린 리플레이가 기록과 갈렸다. 체형 비의 눈금(1e-4)으로 맞춘다.
-             *          shortcut: 눈금 경계에 걸린 비는 자세에 따라 한 눈금 오갈 수 있다 — 체형 데이터가 비를 직접 싣게 되면 그 값을 쓴다.
-             */
+            /** @brief 작업 포즈의 두 마디 사슬(@p root → @p mid → @p end)에 체형이 준 길이 비입니다(`Pose::computeShapeLengthRatio`). */
             static float32 computeShapeLengthRatio( RigPoseBuffer& pose, uint32 root, uint32 mid, uint32 end )
             {
-                constexpr float32 kRatioStep = 1.0e-4f;
-                const float3      midModel   = pose.getModelPosition( mid );
-                const float32     length     = ( midModel - pose.getModelPosition( root ) ).getLength() + ( pose.getModelPosition( end ) - midModel ).getLength();
-                const float32     restLength = pose.getLocalTranslation( mid ).getLength() + pose.getLocalTranslation( end ).getLength();
-                const float32     rawRatio   = restLength > MathUtil::kEpsilon ? length / restLength : 1.0f;
-                return MathUtil::round( rawRatio / kRatioStep ) * kRatioStep;
+                return Pose::computeShapeLengthRatio( pose.getModelPosition( root ), pose.getModelPosition( mid ), pose.getModelPosition( end ), pose.getLocalTranslation( mid ),
+                                                      pose.getLocalTranslation( end ) );
             }
         };
 

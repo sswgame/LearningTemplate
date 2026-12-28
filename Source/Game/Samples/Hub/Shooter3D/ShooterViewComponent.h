@@ -181,7 +181,7 @@ namespace sw
         PROPERTY( Transient )
         LocomotionDirectionFilter _locomotion;
         PROPERTY( Transient )
-        unordered_map<const AnimationClip*, float32> _clipFootSpeedMap; ///< 클립마다 한 번 측정한 레퍼런스 스켈레톤의 발 속도(m/s) — 쓸 때 다리 길이 비를 곱한다
+        unordered_map<const AnimationClip*, float32> _clipFootSpeedMap; ///< 클립마다 한 번 측정한 본 비율 없는 몸의 발 속도(m/s) — 쓸 때 다리 길이 비를 곱한다
 
         PROPERTY( Transient )
         float32 _aimWeight;
