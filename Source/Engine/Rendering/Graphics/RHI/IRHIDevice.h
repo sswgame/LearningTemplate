@@ -1402,10 +1402,10 @@ namespace sw
         [[nodiscard]] bool simulateDeviceLost( bool bHasDevice );
         /**
          * @brief 백엔드의 실제 GPU 대기입니다. 낸 일(프레임 · 전송)이 모두 끝난 것을 확인했으면 true, 모르면(잃은 장치 · 시간 초과) false 입니다.
-         * @details `waitForGPUIdle` 만 부른다 — 해제 큐는 그 답으로 장치가 비운다(백엔드가 비우면 확인하지 못한 대기도 `Completed` 로 알리는 곳이 생긴다).
+         * @details `waitForGPUIdle` · `waitForGPUIdleAtShutdown` 만 부른다 — 해제 큐는 그 답으로 장치가 비운다(백엔드가 비우면 확인하지 못한 대기도 `Completed` 로 알리는 곳이 생긴다).
          */
         [[nodiscard]] virtual bool waitIdleInternal() = 0;
-        /** @brief GPU 를 기다리고 해제 큐를 비웁니다 — 확인했으면 남은 통지는 `Completed`, 아니면 `Abandoned` 입니다. `waitIdle` · `shutdown` 과 프레임 안의 백엔드 대기가 부른다. */
+        /** @brief GPU 를 기다리고 해제 큐를 비웁니다 — 확인했으면 남은 통지는 `Completed`, 아니면 `Abandoned` 입니다. `waitIdle` 과 프레임 안의 백엔드 대기가 부른다. */
         void waitForGPUIdle();
         /** @brief 끝난 프레임(`_frameFenceRing` 의 워터마크)까지의 해제 · 통지를 부릅니다(렌더 스레드). */
         void releaseCompletedFrames() { _releaseQueue.releaseCompleted( _frameFenceRing.getCompletedSerial() ); }
@@ -1489,6 +1489,12 @@ namespace sw
          * @details 기동의 60% 안팎이 RHI 다(실측). 어느 단계(인스턴스 · 어댑터 · 디바이스 · 스왑체인 · 디스크립터 · 파이프라인 캐시)가 무거운지 보고 비동기화를 정한다.
          */
         void markInitPhase( const utf8* pPhaseName ) { _initPhaseTimings.mark( pPhaseName ); }
+        /**
+         * @brief 종료 단계 하나가 끝났음을 바로 한 줄(`RHI.ShutdownPhase`)로 남깁니다. 단계의 시간은 앞 줄과의 시각 차이다.
+         * @details 초기화처럼 모아서 끝에 적지 않는다 — 종료가 늦은 프로세스는 부모가 시한에 강제로 끝내므로(`NetPlay.DidNotExitWithin`) 끝에 적는 요약은 남지 않는다.
+         *          이미 끝난 장치의 두 번째 `shutdown`(백엔드 소멸자)은 적지 않는다.
+         */
+        void logShutdownPhase( const utf8* pPhaseName ) const;
 
         /**
          * @brief 프레임 도중 새 세그먼트(`executeCommandList` · 즉시 제출 뒤 이어 기록할 리스트)를 열었는지 봅니다. 못 열었으면 @p pBackend 이름으로 치명 오류로 멈춘다.
@@ -1581,6 +1587,10 @@ namespace sw
         void retireResource( RHIReleasedResource released, const RHIMemoryKey& key );
         /** @brief 미룬 핸들 중 기다리던 프레임이 @p retiredFrameCount 이하인 것만 해제합니다(`notifyRenderFrameRetired`). 기한과 무관하게 모두 놓을 때(`flushDeferredHandleReleases`)는 uint64 최댓값을 준다. */
         void releaseRetiredHandles( uint64 retiredFrameCount );
+        /** @brief `waitForGPUIdle` 과 같고, GPU 대기와 해제 큐 비우기를 종료 단계로 따로 남깁니다. `shutdown` 과 종료 이유의 `waitIdle` 이 부른다. */
+        void waitForGPUIdleAtShutdown();
+        /** @brief GPU 대기 뒤 해제 큐를 비웁니다. @p bIdle 은 `waitIdleInternal` 의 답이다. */
+        void releaseAfterGPUWait( bool bIdle );
         /** @brief 할당 수 지표(`RT.RHI.liveBuffers` · `RT.RHI.constantBufferPages`)를 냅니다. `beginFrame` 이 프레임에 한 번 부른다. */
         void reportResourceCounts() const;
 

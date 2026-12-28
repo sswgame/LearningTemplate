@@ -105,6 +105,8 @@
 - 구간 기록의 남은 것을 채운다(`reports/w-framestats.md`): 구간 전체의 스코프 요약 · 창 전체 보고의 가장 긴 다섯 프레임의 스코프 표 · 구간이 많은 시나리오의 JSON 할당(`toJSON` 의 reserve).
 - 범위 선택(`Scripts/verify/affected_tests.py`)이 아직 못 닿는 두 길을 잇는다(`reports/w-scope.md` 남긴 것 3): 형식 이름을 적지 않고 읽는 등록 콜백(시나리오가 쓰는 등록 매크로 이름 1396 개 가운데 3 개 — `RenderQuality.ShadowLocalCullSlotLimit` · `ShadowLocalMinTileResolution` · `TexturePoolMegabytes`) · 두 번 건넌 컴포넌트 부착(붙이는 컴포넌트도 코드가 붙인 것 — 수를 먼저 센다). 넓게 닿는 파일(40 개 초과)은 gpu-release 에서도 표본 3 개만 돈다.
 - `editor.self_tests` 의 `sceneView.resizeEveryFrame` 이 dx11 에서 가끔 `RHI.ValidationHazard`(`OMSetRenderTargets: Resource being set to OM RenderTarget slot 0 is still bound on input`)로 진다(이력 11 실행 가운데 1 번) — 크기를 바꾼 프레임에 렌더 타깃으로 묶기 전에 입력 칸을 비우는지 본다.
+- 여러 GPU 프로세스가 겹칠 때 RHI 종료가 길어지는 원인을 가려 고친다(`reports/w-netexit.md`): 주기 검증의 `net_conditions` 에서 DX12 클라이언트의 RHI 종료가 약 13 초 걸려 15 초 시한에 강제로 끝났다(`NetPlay.DidNotExitWithin`). 같은 때 DX12 에디터 20.8 초 · GL 에디터 54.2 초였고, 겹치지 않으면 0.25 ~ 0.75 초다. 다시 지면 경고의 `last line` 과 자식 로그의 `RHI.ShutdownPhase` 시각 차이로 단계(`gpuIdle` · `releases` · `resources` 등)를 고른다. 시한은 늘리지 않는다.
+- 다 끝난 뒤에만 적는 종료 요약 셋(`ImGuiEditor.EditorScopeShutdownMs` · `ImGuiEditor.ShutdownMs` · `ModuleHotReloadManager.ShutdownPhases`)도 단계가 끝날 때마다 적게 한다 — 도중에 강제로 끝난 프로세스에는 요약이 남지 않는다.
 
 ## 0. 1 ms 측정(전후 값을 커밋에 적는다)
 
@@ -173,6 +175,7 @@
 - 렌더의 다섯 줄(`w-rendersmall`)을 본다(`reports/w-rendersmall.md`): 2D 파이프라인(`forward_2d`)은 비 가림 맵 · 가상 그림자가 없어져 비가 오면 가려진 면도 젖는다 — 2D 시나리오 골든으로 화면을 확인한다. 시나리오 `occlusion_two_phase`(포워드로 바꾼 단계를 더했다) · `pso_fallback`(골든 `psofallback_end` 는 그대로여야 한다) · `rain_occlusion` · `virtual_shadow`, 단위 테스트 `LensFlare` · `FrameViewResources` · `GPUMaterialRegistryTest` · `RenderPassTypeInfoTest` · `FramePSOManagerTest` · `ShaderCookCoverageTest` · `MaterialRenderStateTest.RenamedTagNamesAreLoadErrors` · `RenderPipelineAssetTest.PassDescriptionOverridesTheMaterialFilter`.
 - 폴더 · 테스트 자리(`w-folders`)를 본다(`reports/w-folders.md`): configure 가 옮긴 툴체인 파일(`cmake/Toolchain/LoadCompileFlags.cmake`)을 읽는지와 쿠킹이 한 번 다시 도는 것, Windows Release 의 단위 테스트 수가 줄지 않는지(`TestOpenGLVertexAttribShadow` · `TestWebGPUConstantRingPolicy` 는 그 백엔드가 꺼진 구성에서 빠진다), 모듈이 바뀐 테스트(원격 Store 3 · OnlineCore 에서 온 4 · SQL 연결 풀 · Hub 시뮬레이션 컴포넌트)의 링크, 컴파일 DB 에 없어 이웃 파일의 명령으로만 구문을 본 `TestAdminToolSubsystem.cpp`, 옮긴 폴더를 본 적 없는 Linux · Android · 웹 구성.
 - 범위 선택 · tidy 고정 트리 · 계측 판(`w-scope`)을 본다(`reports/w-scope.md`): 고정 트리(`%TEMP%/sw-pinned-tree`)를 지우지 않고 남겨 두 번째 tidy 가 바뀐 파일만 옮기는지와 생성 헤더 사본(Ninja-Release 4955 파일 · 21 MB)으로 도는지(실제 tidy 는 돌리지 않았다), 처음 짓는 `FrameProfileReport.h`(`_instrumentationVersion`) · `MemoryTag.h`, 늘어난 시나리오 범위의 gpu-release 시간, 묶음 검증이 도는 중의 `merge-branch` 가 거절되는지.
+- RHI 종료 단계 로그(`w-netexit`)를 본다: 새 테스트 `RHIDeviceShutdownTest.EachPhaseIsLoggedWhenItEnds`, 네 백엔드의 종료 로그에 `RHI.ShutdownPhase` 가 `nativeDevice` 까지 남는지, `net_conditions` 시나리오.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

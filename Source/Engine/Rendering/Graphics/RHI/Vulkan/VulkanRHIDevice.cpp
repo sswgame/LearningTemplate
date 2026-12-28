@@ -401,6 +401,7 @@ namespace sw
             shutdownTransfers();
             _asyncComputeQueue = VK_NULL_HANDLE;
             shutdownUploads();
+            logShutdownPhase( "transfers" );
 
             _gpuBuffers.forEach( [this]( VulkanBufferRecord& record )
             {
@@ -424,6 +425,7 @@ namespace sw
             // 힙 핸들 표를 텍스처 표보다 먼저 비운다 — 이미지는 위에서 모두 지웠고, 남은 참조(레코드 · 해제 대리자)가 놓일 때 장치가 아직 살아 있다.
             _transientHeaps.clear();
             _gpuTextures.clear();
+            logShutdownPhase( "resources" );
             _bindless._buffer.clear(); // 빈 목록도 함께 — 남기면 다음 장치가 표 밖 번호를 낸다
             _bindless._uav.clear();
             // 기록 쪽은 `detachCommandRecordingInternal` 에서 이미 뗐다 — 읽는 쪽이 없어 표를 새로 만든다.
@@ -481,7 +483,9 @@ namespace sw
                 }
             }
 
+            logShutdownPhase( "descriptors" );
             _pipelineStates.clear(); // 레코드가 든 파이프라인이 함께 놓인다
+            logShutdownPhase( "pipelines" );
 
             for ( const unique_ptr<VulkanRHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
             {
@@ -492,8 +496,10 @@ namespace sw
             _swapChain.destroyRenderPasses();
             _swapChain.destroySemaphores();
             destroyFrameFences();
+            logShutdownPhase( "swapChain" );
 
             savePipelineCache(); // 캐시를 놓기 전에 디스크에 쓴다
+            logShutdownPhase( "pipelineCache" );
             if ( _objects._descriptorPool.isValid() )
                 getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( _objects._descriptorPool.get() ) );
             // 장치 수명 객체를 한 번에 놓는다. 더미 이미지는 그 뷰가 놓인 뒤다.
@@ -508,6 +514,7 @@ namespace sw
                            "Vulkan 종료: 논리 장치를 놓기 전에 해제 %# 개 · 전송 작업 %# 개가 남았다 - 그 풀 · 펜스를 장치가 사라진 뒤에 놓게 된다",
                            getPendingReleaseCount(), _transferFenceQueue.getPendingCount() );
             _memoryAllocator.shutdown(); // 자원 · 해제 큐가 모두 놓은 뒤다 — 남은 할당은 이름과 함께 오류로 남는다
+            logShutdownPhase( "allocator" );
             _device.reset();
         }
 

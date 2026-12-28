@@ -9,6 +9,8 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Log/Backend/AsyncLogBackend.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -23,6 +25,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Log/FormattedLogCapture.h"
+#include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
@@ -309,6 +313,42 @@ SW_TEST_CASE( RHIDeviceShutdownTest, StepsRunInContractOrder )
     for ( size_t index = 0; index < SW_COUNT_OF( expectedArray ); ++index )
     {
         SW_EXPECT_EQUAL( string( expectedArray[index] ), string( device._shutdownSteps[index] ) );
+    }
+}
+
+/**
+ * @brief [RHIDeviceShutdownTest] 종료는 단계가 끝날 때마다 한 줄을 남긴다 — 도중에 강제로 끝난 프로세스의 마지막 줄이 멈춘 자리를 말한다
+ * @details GPU 대기와 해제 큐 비우기는 따로 남고, 다른 이유의 대기와 끝난 장치의 두 번째 종료(백엔드 소멸자)는 남기지 않는다.
+ *          변이: 두 단계를 한 줄로 합치거나 `_bShutDown` 검사를 빼면 줄 수가 달라 진다.
+ */
+SW_TEST_CASE( RHIDeviceShutdownTest, EachPhaseIsLoggedWhenItEnds )
+{
+    AsyncLogBackend                       logger;
+    unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
+    test::FormattedLogCapture* const      pCapture = output.get();
+    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    logger.initialize();
+    {
+        const test::ScopedGlobalLogBackend globalBackendSwap{ logger };
+        test::FakeRHIDevice                device;
+        device.waitIdle( RHIWaitIdleReason::Tool );
+        device.waitIdle( RHIWaitIdleReason::Shutdown );
+        device.shutdown();
+        device.shutdown();
+    }
+    logger.shutdown();
+
+    vector<string> phaseLines;
+    for ( const string& line : pCapture->_formattedList )
+    {
+        if ( StringUtil::contains( line, "RHI.ShutdownPhase" ) )
+            phaseLines.push_back( line );
+    }
+    const utf8* const expectedArray[] = { "renderThread", "gpuIdle", "releases", "resourceOwners", "gpuIdle", "releases", "commandRecording", "nativeDevice" };
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( expectedArray ), phaseLines.size() );
+    for ( size_t index = 0; index < SW_COUNT_OF( expectedArray ); ++index )
+    {
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( phaseLines[index], expectedArray[index] ), phaseLines[index].c_str() );
     }
 }
 
