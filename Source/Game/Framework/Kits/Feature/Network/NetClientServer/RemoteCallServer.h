@@ -3,7 +3,7 @@
  * @brief 반사 함수(`FUNCTION( Server · Client · Reliable · Validate )`)를 네트워크로 부르는 길입니다 — 메타데이터가 그대로 호출 정책입니다.
  * @details 언리얼 RPC(`UFUNCTION( Server, Reliable, WithValidation )`)와 Godot `@rpc` 의 자리이다(기억에 의존). 손으로 메시지를 짜지 않고 반사 함수 하나가 곧 원격 함수다.
  *          - 대상: 호출은 대상 id(게임이 정한 32 비트 수) 하나를 가리킨다. 서버는 대상마다 "주인 연결" 을 적어 두고, 그 연결만 그 대상의 `Server` 함수를 부를 수 있다
- *            (언리얼의 소유 연결 규칙). 대상이 없거나 이미 사라졌으면 거절 알림(`Rejected`)을 돌려준다.
+ *            (언리얼의 소유 연결 규칙). 대상이 없거나 이미 사라졌으면 거절 알림(`NetRemoteCallRejectedMessage`)을 돌려준다.
  *          - 세션 대상: id 0(`RemoteCallTargets::kSessionTargetID`)은 "이 연결의 세션 객체" 다 — 언리얼 PlayerController 의 자리. 서버는 연결마다 하나를 두고
  *            (`registerSessionTarget`), 클라이언트는 자기 것 하나를 0 으로 등록한다. 그래서 서버가 정한 번호를 클라이언트가 먼저 알 필요 없이 양쪽이 서로 부른다.
  *          - 역할: 서버는 `Server` 함수만 받고, 클라이언트는 `Client` · `Multicast` 함수만 받는다. 다른 역할의 함수를 부르는 연결은 결함이거나 조작이라 끊는다.
@@ -125,14 +125,13 @@ namespace sw
     /** @brief 반사 함수 호출의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetRemoteCallMessage
     {
-        static constexpr uint32 kCallHoldMilliseconds = 10000;                                                                                                                                                                                              ///< 대상이 아직 서지 않은 신뢰 호출을 기다리는 시간(씬 로드 · 스폰 복제)
-        using Call                                    = NetHeldMessageDesc<NetLimitedMessageDesc<NetSenderChannelBodyDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered, RemoteCallBody>, NetRequestLimit::kBurst>, kCallHoldMilliseconds>; ///< 채널은 함수의 `Reliable` 이 고른다(`writeMessage( body, channel )`). 호출률은 `RemoteCallServerDesc` 가 먼저 거절로 답하고, 표의 상한은 그 앞의 바닥이다
-        /** @brief 서버 → 클라이언트. 받지 못한 호출(`RemoteCallRejectedBody`). */
-        using Rejected = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RemoteCallRejectedBody>;
-        using Table    = NetMessageTable<NetKitMessageRange::kRemoteCall, Call, Rejected>;
+        static constexpr uint32 kCallHoldMilliseconds = 10000; ///< 대상이 아직 서지 않은 신뢰 호출을 기다리는 시간(씬 로드 · 스폰 복제)
 
-        static constexpr uint8 kCall     = Table::getTypeOf<Call>();
-        static constexpr uint8 kRejected = Table::getTypeOf<Rejected>();
+        using Table = NetMessageTable<NetKitMessageRange::kRemoteCall,
+                                      // 채널은 함수의 `Reliable` 이 고른다(`writeMessage( body, channel )`). 호출률은 `RemoteCallServerDesc` 가 먼저 거절로 답하고, 표의 상한은 그 앞의 바닥이다
+                                      NetHeldMessageDesc<NetLimitedMessageDesc<NetSenderChannelBodyDesc<struct NetRemoteCallInvokeMessage, 0, NetMessageDirection::Both, NetChannelType::ReliableOrdered, RemoteCallBody>, NetRequestLimit::kBurst>, kCallHoldMilliseconds>,
+                                      // 서버 → 클라이언트. 받지 못한 호출(`RemoteCallRejectedBody`).
+                                      NetMessageBodyDesc<struct NetRemoteCallRejectedMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RemoteCallRejectedBody>>;
 
         static constexpr int32 kMaxArgumentBytes = RemoteCallLimit::kMaxArgumentBytes; ///< 인자 글 하나의 상한
         static constexpr int32 kMaxArgumentCount = RemoteCallLimit::kMaxArgumentCount; ///< 인자 수의 상한
@@ -222,7 +221,7 @@ namespace sw
      * @endcode
      */
     REFLECT( DevOnly )
-    class SW_KIT_API RemoteCallServer : public NetTableHandler<RemoteCallServer, NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>
+    class SW_KIT_API RemoteCallServer : public NetTableHandler<RemoteCallServer, NetRemoteCallMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -258,9 +257,9 @@ namespace sw
         /** @brief 연결의 세션 대상에서 `Client` 함수를 부릅니다 — 클라이언트의 id 0 대상이 받습니다. 실패는 `callClient` 와 같습니다. */
         [[nodiscard]] bool callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& callArguments );
 
-        NetHandleResult receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& call );
+        NetHandleResult receive( NetMessageKey<NetRemoteCallInvokeMessage>, const NetMessageContext& context, const RemoteCallBody& call );
         /** @brief 보류의 열쇠는 대상 번호다 — 같은 대상의 호출끼리 순서를 지킨다. */
-        uint64 getHoldKey( NetRemoteCallMessage::Call, const RemoteCallBody& body ) const { return body._targetID; }
+        uint64 getHoldKey( NetMessageKey<NetRemoteCallInvokeMessage>, const RemoteCallBody& body ) const { return body._targetID; }
         /** @brief 클라이언트가 대상이 서기를 기다리다 끝내 부르지 못했습니다 — 세고 알린다. */
         void onMessageDeliveryFailed( int32 connectionID, uint8 type, uint64 key, NetDeliveryFailure reason ) override;
         /** @brief 그 연결이 주인인 대상과 그 연결의 세션을 지웁니다(같은 연결 ID 를 다음 연결이 다시 쓴다). */

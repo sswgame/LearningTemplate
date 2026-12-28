@@ -27,11 +27,11 @@ namespace sw
     {
         if ( _pPeers == nullptr )
             return;
-        if ( _writer.writeMessage<MinigameNetMessage::Table, MinigameNetMessage::Ready>( MinigameReadyBody{ entryID, bLoaded } ) )
+        if ( _writer.writeMessage<MinigameNetMessage::Table, MinigameNetReadyMessage>( MinigameReadyBody{ entryID, bLoaded } ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다 — 서버는 떠난 연결을 기다리지 않는다
     }
 
-    NetHandleResult MinigameReplicationClient::receive( MinigameNetMessage::State, const NetMessageContext& /*context*/, const MinigameStateBody& body )
+    NetHandleResult MinigameReplicationClient::receive( NetMessageKey<MinigameNetStateMessage>, const NetMessageContext& /*context*/, const MinigameStateBody& body )
     {
         for ( const MinigameNetEntry& entry : body._entries )
         {

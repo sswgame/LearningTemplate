@@ -103,25 +103,25 @@ namespace sw
     void HubMatchNetSession::sendZone( const BattleRoyaleZone& zone, bool bFinal )
     {
         // 범위 밖 값이면 코덱이 오류를 남기고 false 다(보내지 않는다).
-        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Zone>( zone.getState() ) )
+        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetZoneMessage>( zone.getState() ) )
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
 
     void HubMatchNetSession::sendMech( const MechArenaSnapshot& snapshot, bool bFinal )
     {
-        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Mech>( snapshot ) )
+        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMechMessage>( snapshot ) )
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
 
     void HubMatchNetSession::sendHorror( const AsymmetricHorrorSnapshot& snapshot, bool bFinal )
     {
-        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Horror>( snapshot ) )
+        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetHorrorMessage>( snapshot ) )
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
 
     void HubMatchNetSession::sendSea( int32 connectionID, const SeaVoyageSnapshot& snapshot, bool bFinal )
     {
-        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Sea>( snapshot ) )
+        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetSeaMessage>( snapshot ) )
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( connectionID ), chooseSendMode( bFinal ) );
     }
 
@@ -134,7 +134,7 @@ namespace sw
 
     bool HubMatchNetSession::sendSeaInput( const SeaCrewInput& input )
     {
-        return isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::SeaInput>( input ) &&
+        return isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetSeaInputMessage>( input ) &&
                _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
     }
 
@@ -163,7 +163,7 @@ namespace sw
             }
             snapshot._localMember = pSeat != nullptr ? pSeat->_member : BossRaidSnapshot::kNoMember;
             snapshot._inputAck    = pSeat != nullptr && pSeat->_member < memberCount ? inputAcks[static_cast<size_t>( pSeat->_member )] : 0u;
-            if ( _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Raid>( snapshot ) )
+            if ( _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetRaidMessage>( snapshot ) )
                 (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( connectionID ), chooseSendMode( bFinal ) );
         }
     }
@@ -175,7 +175,7 @@ namespace sw
 
     bool HubMatchNetSession::sendRaidInput( const BossRaidMemberInput& input )
     {
-        return isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::RaidInput>( input ) &&
+        return isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetRaidInputMessage>( input ) &&
                _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
     }
 
@@ -185,7 +185,7 @@ namespace sw
         outInputs.swap( _raidInputs );
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::RaidInput, const NetMessageContext& context, const BossRaidMemberInput& body )
+    NetHandleResult HubMatchNetSession::receive( NetMessageKey<HubMatchNetRaidInputMessage>, const NetMessageContext& context, const BossRaidMemberInput& body )
     {
         // 자리 없는 연결(구경 · 아직 판을 받지 못함)의 조작은 버린다. 상한을 넘는 것도 버린다(다음 조작이 지금 값을 다시 싣는다).
         const RaidSeat* const pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _raidSeats, context._connectionID );
@@ -194,13 +194,13 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Raid, const NetMessageContext& /*context*/, const BossRaidSnapshot& body )
+    NetHandleResult HubMatchNetSession::receive( NetMessageKey<HubMatchNetRaidMessage>, const NetMessageContext& /*context*/, const BossRaidSnapshot& body )
     {
         _remoteRaid = body;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::SeaInput, const NetMessageContext& context, const SeaCrewInput& body )
+    NetHandleResult HubMatchNetSession::receive( NetMessageKey<HubMatchNetSeaInputMessage>, const NetMessageContext& context, const SeaCrewInput& body )
     {
         // 판이 꺼내지 않는 동안 쌓이지 않게 상한을 넘는 것은 버린다(다음 입력이 지금 값을 다시 싣는다).
         if ( _seaInputs.size() < kMaxPendingSeaInput )
@@ -208,13 +208,13 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Sea, const NetMessageContext& /*context*/, const SeaVoyageSnapshot& body )
+    NetHandleResult HubMatchNetSession::receive( NetMessageKey<HubMatchNetSeaMessage>, const NetMessageContext& /*context*/, const SeaVoyageSnapshot& body )
     {
         _remoteSea = body;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Zone, const NetMessageContext& /*context*/, const BattleRoyaleZoneState& body )
+    NetHandleResult HubMatchNetSession::receive( NetMessageKey<HubMatchNetZoneMessage>, const NetMessageContext& /*context*/, const BattleRoyaleZoneState& body )
     {
         // 서버 → 클라이언트 한 방향이라 보낸 쪽은 서버 하나뿐이다
         if ( _remoteZone.has_value() == false )
@@ -225,13 +225,13 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Mech, const NetMessageContext& /*context*/, const MechArenaSnapshot& body )
+    NetHandleResult HubMatchNetSession::receive( NetMessageKey<HubMatchNetMechMessage>, const NetMessageContext& /*context*/, const MechArenaSnapshot& body )
     {
         _remoteMech = body;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Horror, const NetMessageContext& /*context*/, const AsymmetricHorrorSnapshot& body )
+    NetHandleResult HubMatchNetSession::receive( NetMessageKey<HubMatchNetHorrorMessage>, const NetMessageContext& /*context*/, const AsymmetricHorrorSnapshot& body )
     {
         _remoteHorror = body;
         return NetHandleResult::Handled;

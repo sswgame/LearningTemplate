@@ -69,7 +69,7 @@ namespace sw
                 NetTrafficBody body;
                 body._padding.resize( static_cast<size_t>( MathUtil::min( messageBytes, NetTrafficLimit::kMaxPaddingBytes ) ) );
                 NetMessageWriter trafficWriter;
-                if ( trafficWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::Traffic>( body ) == false )
+                if ( trafficWriter.writeMessage<NetSessionMessage::Table, NetSessionTrafficMessage>( body ) == false )
                     return DevCommandFailure::make( "net traffic: the message could not be written" );
                 vector<int32> connections;
                 pSession->getPeers().collectConnected( connections );

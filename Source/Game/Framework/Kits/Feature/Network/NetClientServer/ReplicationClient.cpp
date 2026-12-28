@@ -79,7 +79,7 @@ namespace sw
         return pLatest != nullptr && pLatest->_ownerState._bPresent ? &pLatest->_ownerState : nullptr;
     }
 
-    NetHandleResult ReplicationClient::receive( NetClientServerMessage::Snapshot, const NetMessageContext& /*context*/, const NetSnapshotBody& body )
+    NetHandleResult ReplicationClient::receive( NetMessageKey<NetClientServerSnapshotMessage>, const NetMessageContext& /*context*/, const NetSnapshotBody& body )
     {
         // 클라이언트가 받는 쪽이므로 상대는 서버 하나뿐이다
         const uint32 tick = body._tick;
@@ -103,7 +103,7 @@ namespace sw
         _bracket = computeBracket(); // 링 버퍼 슬롯이 바뀌었다 — 찾아 둔 구간의 포인터가 밀려난 스냅샷을 가리킬 수 있다
         NetSnapshotAckBody ack;
         ack._tick = tick;
-        if ( _pHost != nullptr && _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerMessage::SnapshotAck>( ack ) )
+        if ( _pHost != nullptr && _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerSnapshotAckMessage>( ack ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 서술자의 채널(순서 있는 비신뢰 — 옛 확인은 새 확인이 덮는다)
         return NetHandleResult::Handled;
     }
@@ -209,7 +209,7 @@ namespace sw
         (void)_inputWindow.tryAppend( tick, inputs.data(), static_cast<int32>( inputs.size() ) );
         if ( _pHost == nullptr )
             return true;
-        if ( _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerMessage::Input>( NetInputBody::make( _inputWindow ) ) )
+        if ( _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerInputMessage>( NetInputBody::make( _inputWindow ) ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) );
         return true;
     }

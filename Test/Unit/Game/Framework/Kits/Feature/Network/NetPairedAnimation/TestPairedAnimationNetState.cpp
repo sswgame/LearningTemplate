@@ -28,8 +28,8 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     sent._snapshot._roles.push_back( role );
     PairedAnimationSessionStateBody body;
     SW_REQUIRE_TRUE( sent.tryMakeBody( body ) );
-    test::NetBodyTestUtil::expectStrict<Message::SessionState>( body );
-    test::NetBodyTestUtil::expectStrict<Message::SessionEnd>( PairedAnimationSessionEndBody{ 9u } );
+    test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( body );
+    test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetPairedAnimationSessionEndMessage>>( PairedAnimationSessionEndBody{ 9u } );
 
     PairedAnimationNetState received;
     SW_REQUIRE_TRUE( PairedAnimationNetState::tryFromBody( body, received ) );
@@ -47,10 +47,10 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
 
     PairedAnimationSessionStateBody crowded = body;
     crowded._roleNetIDs.assign( static_cast<size_t>( PairedAnimationNetLimit::kMaxRoleCount ) + 1, NetObjectID{ 1 } );
-    test::NetBodyTestUtil::expectWriteRefused<Message::SessionState>( crowded );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( crowded );
     PairedAnimationSessionStateBody longPath = body;
     longPath._assetPath.assign( static_cast<size_t>( PairedAnimationNetLimit::kMaxAssetPathBytes ) + 1, 'a' );
-    test::NetBodyTestUtil::expectWriteRefused<Message::SessionState>( longPath );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( longPath );
 
     // 스냅숏도 칸 선언이다 — 역할 상한을 넘거나 시각이 유한하지 않으면 바이트를 내지 않는다.
     PairedAnimationSessionSnapshot crowdedSnapshot = sent._snapshot;

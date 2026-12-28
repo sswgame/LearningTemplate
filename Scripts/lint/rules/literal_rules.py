@@ -52,7 +52,7 @@ FORMAT_NAME = re.compile(r"\bk\w*(?:Version|Magic|Tag|Revision)\b")
 REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
 # 컴파일 단언의 기대값(`static_assert( sizeof( PackHeader ) == 96, … )`)은 배치 · 범위를 못 박는 검사 값이다 — 단언 글과 함께 리터럴로 둔다(CppStyle.md Constants).
 STATIC_ASSERT = re.compile(r"\bstatic_assert\s*\(")
-# 형식 별칭(`using ServerTick = NetMessageBodyDesc<0x00, …>;`)은 별칭 이름이 템플릿 인자의 뜻을 말한다.
+# 형식 별칭(`using Table = NetMessageTable<…, NetMessageBodyDesc<struct NetSessionServerTickMessage, 0x00, …>>;`)은 별칭 이름과 줄의 이름표가 템플릿 인자의 뜻을 말한다.
 TYPE_ALIAS = re.compile(r"^\s*using\s+\w+\s*=")
 # 네임스페이스 범위의 매크로 문장(`SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 10 );` · `SW_GLOBAL_VARIABLE( int32, gv_x, 30, "…" );`)은 선언이다 — 함수 몸통
 # 밖이라 실행문일 수 없고 첫 인자들이 이름을 준다. 등록 줄이 이름 · 순서 · 기본값을 한 줄에 적는 표의 행이다. 매크로 목록을 두지 않고 자리로 가른다(매크로를 더해도 고칠 곳이 없다).
@@ -303,7 +303,7 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("    PROPERTY( Min = 0.0,\n              Max = 32767.0 )\n    float32 _order{ 3.5f };") == [], "a wrapped PROPERTY is reflection metadata"
         assert counted_values("static_assert( sizeof( PackHeader ) == 96, \"text\" );") == [], "a static_assert pins a layout value"
         assert counted_values("static_assert( kSlotA == kSlot0 + 10 &&\n               kSlotB == kSlot0 + 11,\n               \"text\" );\nx = 11;") == ["11"], "a wrapped static_assert ends at its parenthesis"
-        assert counted_values("using ServerTick = NetMessageBodyDesc<0x0E, NetChannelType::Unreliable, Body>;") == [], "a type alias names its template arguments"
+        assert counted_values("using Table = NetMessageTable<kRange,\n    NetMessageBodyDesc<struct TickMessage, 0x0E, NetChannelType::Unreliable, Body>>;") == [], "a type alias names its template arguments"
         assert counted_values("namespace sw\n{\n    namespace\n    {\n        SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 9500 );\n    }\n}") == [], "a namespace-scope macro statement is a registration"
         assert counted_values("SW_GLOBAL_VARIABLE_RANGE( int32, gv_holdFrames, 120,\n                          \"text\", 0, 100 );\nvoid f()\n{\n    g( 120 );\n}") == ["120"], \
             "a global variable macro names its default, and the registration ends at its parenthesis"

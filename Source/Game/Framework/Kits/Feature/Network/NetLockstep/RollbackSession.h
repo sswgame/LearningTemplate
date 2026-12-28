@@ -83,7 +83,7 @@ namespace sw
      *          망은 스타 토폴로지이다. 서버가 클라이언트의 메시지를 다른 클라이언트에 그대로 다시 보내며, 확인과 이점도 함께 전달된다.
      */
     REFLECT( DevOnly )
-    class SW_KIT_API RollbackSession : public NetTableHandler<RollbackSession, NetLockstepMessage::Table, NetLockstepMessage::RollbackInput, NetLockstepMessage::RollbackState>
+    class SW_KIT_API RollbackSession : public NetTableHandler<RollbackSession, NetLockstepMessage::Table, NetMessageDirection::Both>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -121,9 +121,9 @@ namespace sw
          */
         [[nodiscard]] bool corruptConfirmedFrame( uint8 inputMask );
         /** @brief 롤백 입력을 받습니다(표의 메시지). 같은 영역의 락스텝 메시지는 `LockstepSession` 이 받는다. */
-        NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, const RollbackInputBody& body );
+        NetHandleResult receive( NetMessageKey<NetLockstepRollbackInputMessage>, const NetMessageContext& context, const RollbackInputBody& body );
         /** @brief 서버의 확정 상태를 받습니다(표의 메시지). */
-        NetHandleResult receive( NetLockstepMessage::RollbackState, const NetMessageContext& context, const RollbackStateBody& body );
+        NetHandleResult receive( NetMessageKey<NetLockstepRollbackStateMessage>, const NetMessageContext& context, const RollbackStateBody& body );
         /** @brief 서버 월드의 세대를 받았습니다. `_bMatchFollowsWorld` 인 세션이 아직 한 프레임도 못 냈으면 판 번호를 그 세대로 바꿉니다(보낼 입력은 번호만 바꿔 다시 실린다). */
         void onWorldOpened( uint32 generation ) override;
 

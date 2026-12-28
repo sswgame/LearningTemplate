@@ -24,7 +24,7 @@ namespace sw
      * @class MinigameReplicationClient
      * @brief 클라이언트 쪽 — 받은 목록을 들고, 준비를 알립니다. 세우는 일은 `MinigameSubsystem` 가 합니다.
      */
-    class SW_GAME_API MinigameReplicationClient : public NetTableHandler<MinigameReplicationClient, MinigameNetMessage::Table, MinigameNetMessage::State>
+    class SW_GAME_API MinigameReplicationClient : public NetTableHandler<MinigameReplicationClient, MinigameNetMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         MinigameReplicationClient();
@@ -33,7 +33,7 @@ namespace sw
         /** @brief 항목 @p entryID 의 맵을 다 읽었다(@p bLoaded) · 읽지 못했다고 서버에 알립니다. */
         void sendReady( uint32 entryID, bool bLoaded );
 
-        NetHandleResult receive( MinigameNetMessage::State, const NetMessageContext& context, const MinigameStateBody& body );
+        NetHandleResult receive( NetMessageKey<MinigameNetStateMessage>, const NetMessageContext& context, const MinigameStateBody& body );
         /** @brief 새 월드입니다 — 앞 월드의 목록을 잊습니다. 서버가 처음부터 보낸다. */
         void onWorldOpened( uint32 generation ) override;
 

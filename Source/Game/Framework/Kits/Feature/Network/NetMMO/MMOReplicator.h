@@ -75,7 +75,7 @@ namespace sw
     };
 
     /**
-     * @brief 갱신 메시지(`NetMMOMessage::Update`)의 복제 객체 하나입니다.
+     * @brief 갱신 메시지(`NetMMOUpdateMessage`)의 복제 객체 하나입니다.
      * @details 자리 범위는 NaN · 무한대를 거절하는 경계다 — 서버는 `MMOReplicator::setNetObject` 에서 받지 않고, 클라이언트는 깨진 메시지로 본다.
      */
     REFLECT()
@@ -93,7 +93,7 @@ namespace sw
         vector<uint8> _states{}; ///< `MMONetObject::_states`
     };
 
-    /** @brief 새로 보임 메시지(`NetMMOMessage::Enter`)의 복제 객체 하나입니다 — 갱신 항목에 타입 · 정적 id 가 붙는다. */
+    /** @brief 새로 보임 메시지(`NetMMOEnterMessage`)의 복제 객체 하나입니다 — 갱신 항목에 타입 · 정적 id 가 붙는다. */
     REFLECT()
     struct MMONetObjectEnterEntry
     {
@@ -145,14 +145,12 @@ namespace sw
     /** @brief MMO 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetMMOMessage
     {
-        using Enter  = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MMOEnterBody>;
-        using Leave  = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MMOLeaveBody>;
-        using Update = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::Unreliable, MMOUpdateBody>; ///< 서버 → 클라이언트(비신뢰, 전달 통지). 통지 값은 서버 틱이다
-        using Table  = NetWorldMessageTable<NetKitMessageRange::kMMO, Enter, Leave, Update>;                            ///< 복제 객체 id · 서버 틱은 서버 월드의 것이다
-
-        static constexpr uint8 kEnter  = Table::getTypeOf<Enter>();
-        static constexpr uint8 kLeave  = Table::getTypeOf<Leave>();
-        static constexpr uint8 kUpdate = Table::getTypeOf<Update>();
+        /** @brief 월드 범위 표다 — 복제 객체 id · 서버 틱은 서버 월드의 것이다. */
+        using Table = NetWorldMessageTable<NetKitMessageRange::kMMO,
+                                           NetMessageBodyDesc<struct NetMMOEnterMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MMOEnterBody>,
+                                           NetMessageBodyDesc<struct NetMMOLeaveMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MMOLeaveBody>,
+                                           // 서버 → 클라이언트(비신뢰, 전달 통지). 통지 값은 서버 틱이다
+                                           NetMessageBodyDesc<struct NetMMOUpdateMessage, 2, NetMessageDirection::ToClient, NetChannelType::Unreliable, MMOUpdateBody>>;
 
         static constexpr uint32 kMaxUnconfirmedTicks = 64; ///< 이만큼 지나도 판정이 없으면 잃은 것으로 본다. 서버 판정 테이블의 크기이기도 하다
     };
@@ -229,7 +227,7 @@ namespace sw
 
     /**
      * @brief 서버 쪽 복제기입니다. 관찰자는 연결과 그 연결이 조종하는 복제 객체이며, 그 복제 객체의 위치가 관심의 중심입니다.
-     * @details 받는 메시지는 없다. 갱신(`kUpdate`)의 전달 판정을 라우터에서 받는다(`getNotifiedTypeMask` · `onDeliveryNotification`).
+     * @details 받는 메시지는 없다. 갱신(`NetMMOUpdateMessage`)의 전달 판정을 라우터에서 받는다(`getNotifiedTypeMask` · `onDeliveryNotification`).
      *          라우터에 등록하면 연결이 닫힐 때 그 관찰자를 스스로 지운다(`onConnectionClosed`).
      */
     REFLECT( DevOnly )
@@ -244,7 +242,7 @@ namespace sw
         uint32                  getWireVersion() const override { return NetMMOMessage::Table::computeWireVersion(); } // 받지 않고 보내기만 한다 — 보내는 표의 판을 낸다
         uint16                  getMessageTypeMask() const override { return 0; }
         NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
-        uint16                  getNotifiedTypeMask() const override { return NetMMOMessage::Table::makeMask<NetMMOMessage::Update>(); }
+        uint16                  getNotifiedTypeMask() const override { return NetMMOMessage::Table::makeMask<NetMMOUpdateMessage>(); }
         /** @brief 갱신 하나(값 = 그 틱)의 판정을 그 관찰자의 판정 테이블에 적습니다. 다음 `update` 가 전송 중인 갱신을 판정할 때 읽는다. */
         void onDeliveryNotification( const NetDeliveryNotification& notification ) override;
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
@@ -462,7 +460,7 @@ namespace sw
      * @details 새로 보임의 타입 번호는 만들 때 받은 모음(@p acceptedTypes)에 든 것만 받는다. 없는 번호는 오류 로그와 함께 그 메시지를 깨진 것으로 버린다(언리얼이 모르는 NetGUID 묶음을 버리는 자리).
      */
     REFLECT( DevOnly )
-    class SW_KIT_API MMOClientView : public NetTableHandler<MMOClientView, NetMMOMessage::Table, NetMMOMessage::Enter, NetMMOMessage::Leave, NetMMOMessage::Update>
+    class SW_KIT_API MMOClientView : public NetTableHandler<MMOClientView, NetMMOMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -473,9 +471,9 @@ namespace sw
         }
 
         // 표의 메시지
-        NetHandleResult receive( NetMMOMessage::Enter, const NetMessageContext& context, const MMOEnterBody& body );
-        NetHandleResult receive( NetMMOMessage::Leave, const NetMessageContext& context, const MMOLeaveBody& body );
-        NetHandleResult receive( NetMMOMessage::Update, const NetMessageContext& context, const MMOUpdateBody& body );
+        NetHandleResult receive( NetMessageKey<NetMMOEnterMessage>, const NetMessageContext& context, const MMOEnterBody& body );
+        NetHandleResult receive( NetMessageKey<NetMMOLeaveMessage>, const NetMessageContext& context, const MMOLeaveBody& body );
+        NetHandleResult receive( NetMessageKey<NetMMOUpdateMessage>, const NetMessageContext& context, const MMOUpdateBody& body );
         /** @brief 서버의 새 월드(새 연결 포함)에 들어왔습니다. 보이던 복제 객체와 보류한 복제 객체를 비우며, 새로 보임부터 다시 받습니다. */
         void onWorldOpened( uint32 generation ) override;
         void pollEvents( vector<MMOClientEvent>& outEvents );

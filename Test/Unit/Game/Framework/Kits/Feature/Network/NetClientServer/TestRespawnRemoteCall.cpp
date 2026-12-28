@@ -189,7 +189,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     call._targetID    = kPlayerID;
     call._functionID  = hashed_string::computeHash( "requestRespawn" );
     call._integers = vector<int64>{ 99, 0 }; // 99 는 등록되지 않은 `RespawnPolicyType`
-    SW_REQUIRE_TRUE( ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( call, NetChannelType::ReliableOrdered ) ) );
+    SW_REQUIRE_TRUE( ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( call, NetChannelType::ReliableOrdered ) ) );
     const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
     (void)fixture._server.handleMessage( fixture._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered );
     SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._invokedCount );

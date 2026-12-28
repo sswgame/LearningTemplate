@@ -196,14 +196,14 @@ namespace sw
 
     private:
         /** @brief 서버가 보낸 가방 소식을 건 장비에 적는 처리기입니다. */
-        class BagUpdates final : public NetTableHandler<BagUpdates, HubBagMessage::Table, HubBagMessage::Update>
+        class BagUpdates final : public NetTableHandler<BagUpdates, HubBagMessage::Table, NetMessageDirection::ToClient>
         {
         public:
             explicit BagUpdates( HubClientLink& owner )
                 : _owner{ owner }
             {
             }
-            NetHandleResult receive( HubBagMessage::Update, const NetMessageContext& context, const HubBagBody& body );
+            NetHandleResult receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& context, const HubBagBody& body );
 
         private:
             HubClientLink& _owner;

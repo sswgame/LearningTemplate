@@ -415,7 +415,7 @@ namespace sw
                 body._netObjects.push_back( std::move( entry ) );
                 enters.push_back( ranked._pNetObject );
             }
-            const bool bWritten = enters.empty() == false && scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOMessage::Enter>( body );
+            const bool bWritten = enters.empty() == false && scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOEnterMessage>( body );
             if ( bWritten && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull().barrier() ) )
             {
                 for ( const MMONetObject* const pNetObject : enters )
@@ -467,7 +467,7 @@ namespace sw
             body._netObjects.push_back( scratch._updateEntry );
             sentList.push_back( &netObject );
         }
-        if ( sentList.empty() || scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOMessage::Update>( body ) == false )
+        if ( sentList.empty() || scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOUpdateMessage>( body ) == false )
             return;
         // 갱신이 새로 보임(신뢰)을 앞지르면 받는 쪽은 버리는데 패킷은 확인돼 전달로 친다. 갱신마다 골라 달면 붙잡힌 것보다 새 갱신이 먼저 지나가 옛 것이 버려지므로 모두 단다.
         // 기준은 마지막 등장 메시지(`barrier`)라 다른 신뢰 메시지를 잃어도 늦지 않는다.
@@ -522,7 +522,7 @@ namespace sw
             {
                 body._netObjectIDs.push_back( leaves[index] );
             }
-            const bool bWritten = scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOMessage::Leave>( body );
+            const bool bWritten = scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOLeaveMessage>( body );
             if ( bWritten == false || scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
                 break; // 신뢰 창이 찼다. 남은 복제 객체는 보이는 채로 두고 다음 틱에 보낸다
             for ( const uint32 netObjectID : body._netObjectIDs )
@@ -670,7 +670,7 @@ namespace sw
         _eventBuffer.push( MMOClientEvent{ netObjectID, staticObjectID != 0 ? MMOClientEvent::Type::Bound : MMOClientEvent::Type::Entered, staticObjectID } );
     }
 
-    NetHandleResult MMOClientView::receive( NetMMOMessage::Enter, const NetMessageContext& /*context*/, const MMOEnterBody& body )
+    NetHandleResult MMOClientView::receive( NetMessageKey<NetMMOEnterMessage>, const NetMessageContext& /*context*/, const MMOEnterBody& body )
     {
         const uint32         tick = body._tick;
         vector<MMONetObject> enteredList; // 타입 번호가 모두 맞을 때만 적용한다 — 버리는 메시지의 앞부분이 보이는 목록에 들지 않게
@@ -718,7 +718,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult MMOClientView::receive( NetMMOMessage::Leave, const NetMessageContext& /*context*/, const MMOLeaveBody& body )
+    NetHandleResult MMOClientView::receive( NetMessageKey<NetMMOLeaveMessage>, const NetMessageContext& /*context*/, const MMOLeaveBody& body )
     {
         for ( const uint32 netObjectID : body._netObjectIDs )
         {
@@ -742,7 +742,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult MMOClientView::receive( NetMMOMessage::Update, const NetMessageContext& /*context*/, const MMOUpdateBody& body )
+    NetHandleResult MMOClientView::receive( NetMessageKey<NetMMOUpdateMessage>, const NetMessageContext& /*context*/, const MMOUpdateBody& body )
     {
         const uint32 tick = body._tick;
         for ( const MMONetObjectUpdateEntry& update : body._netObjects )

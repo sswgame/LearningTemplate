@@ -300,29 +300,29 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
     PartyStateBody crowded;
     crowded._seats.resize( 1 );
     crowded._seats[0]._members.resize( PartyNetLimit::kMaxMember );
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::State>( crowded );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( crowded );
     crowded._seats[0]._members.emplace_back();
-    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::State>( crowded );
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( crowded );
     PartyStateBody manySeats;
     manySeats._seats.resize( CoopGroupComponent::kMaxSeat + 1 );
-    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::State>( manySeats );
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( manySeats );
 
     PartyMarkStateBody marks;
     marks._marks.resize( PartyNetLimit::kMaxMark );
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::MarkState>( marks );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetMarkStateMessage>>( marks );
     marks._marks.emplace_back();
-    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::MarkState>( marks );
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetMarkStateMessage>>( marks );
 
     PartyNetCommand command;
     command._memberName.assign( PartyNetLimit::kMaxNameLength, 'a' );
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Command>( command );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( command );
     command._memberName.push_back( 'a' );
-    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Command>( command );
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( command );
 
     PartyStateBody farSeat;
     farSeat._ownSeat = CoopGroupComponent::kMaxSeat;
     PartyReplicationClient client;
-    SW_EXPECT_TRUE( client.receive( PartyNetMessage::State{}, NetMessageContext{}, farSeat ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.receive( NetMessageKey<PartyNetStateMessage>{}, NetMessageContext{}, farSeat ) == NetHandleResult::Malformed );
 }
 
 /** @brief [CoopGroupComponentTest] 표식은 서버가 판정해 자리에 세우고 자리에 앉은 연결에만 보낸다(셋째 연결은 받지 못한다). 닿지 않는 자리의 요청은 버리고, Move 는 그 자리의 동료를 보낸다 */
@@ -747,15 +747,15 @@ SW_TEST_CASE( CoopGroupComponentTest, RestoredSeatWaitsForItsAccount )
 /** @brief [CoopGroupComponentTest] 네 본문은 왕복하고 잘리거나 남으면 거절된다. 모르는 종류의 요청도 거절한다 */
 SW_TEST_CASE( CoopGroupComponentTest, BodiesAreStrict )
 {
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Command>( PartyNetCommand{ PartyCommandType::SendTo, true, "a", float3{ 1.0f, 2.0f, 3.0f } } );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( PartyNetCommand{ PartyCommandType::SendTo, true, "a", float3{ 1.0f, 2.0f, 3.0f } } );
     const PartyNetMark mark{ float3{ 4.0f, 5.0f, 6.0f }, 0x1122334455667788ull, PingType::Danger };
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::MarkRequest>( mark );
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::MarkState>( PartyMarkStateBody{ { mark, mark } } );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetMarkRequestMessage>>( mark );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetMarkStateMessage>>( PartyMarkStateBody{ { mark, mark } } );
     PartyStateBody state;
     state._ownSeat = 1;
     state._seats.resize( 2 );
     state._seats[1]._members.push_back( PartyNetMember{ "ally", PartyOrder::Wait, true, true, float3{ 7.0f, 8.0f, 9.0f } } );
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::State>( state );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( state );
 
     BitWriter badType;
     badType.writeBits( static_cast<uint32>( PartyCommandType::Count ), BitMath::computeBitsRequired( 0, static_cast<int32>( PartyCommandType::Count ) - 1 ) );
@@ -763,7 +763,7 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesAreStrict )
     {
         badType.writeUint32( 0 );
     }
-    test::NetBodyTestUtil::expectReadRefused<PartyNetMessage::Command>( badType );
+    test::NetBodyTestUtil::expectReadRefused<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( badType );
 }
 
 SW_TEST_FILE_END()

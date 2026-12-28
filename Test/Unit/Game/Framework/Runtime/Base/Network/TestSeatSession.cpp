@@ -234,21 +234,21 @@ SW_TEST_CASE( SeatSessionTest, BodiesAreStrict )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     using Util = test::NetBodyTestUtil;
-    Util::expectStrict<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kNoSeat } );
-    Util::expectStrict<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount - 1 } );
-    Util::expectStrict<SeatSessionMessage::Input>( SeatInput{ float2{ 0.5f, -1.0f }, -3.0f, 1.5f, 0xFFFFFFFFu, 300u } );
-    Util::expectStrict<SeatSessionMessage::Action>( SeatActionBody{ 7u, -1 } );
-    Util::expectStrict<SeatSessionMessage::State>( SeatStateBody{ 1u, {} } );
-    Util::expectStrict<SeatSessionMessage::State>( SeatStateBody{ 1u, { uint8{ 1 }, uint8{ 255 } } } );
-    Util::expectStrict<SeatSessionMessage::Record>( SeatRecord{ { uint8{ 9 } }, 4u } );
-    Util::expectStrict<SeatSessionMessage::Voice>( SeatVoiceBody{ 2u, { uint8{ 3 }, uint8{ 4 } } } );
-    Util::expectStrict<SeatSessionMessage::Heard>( SeatHeardBody{ SeatSessionMessage::kMaxSeatCount - 1, 3u, 9u, 1.0f, { uint8{ 5 } } } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionWelcomeMessage>>( SeatWelcomeBody{ SeatSessionMessage::kNoSeat } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionWelcomeMessage>>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount - 1 } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionInputMessage>>( SeatInput{ float2{ 0.5f, -1.0f }, -3.0f, 1.5f, 0xFFFFFFFFu, 300u } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionActionMessage>>( SeatActionBody{ 7u, -1 } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionStateMessage>>( SeatStateBody{ 1u, {} } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionStateMessage>>( SeatStateBody{ 1u, { uint8{ 1 }, uint8{ 255 } } } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionRecordMessage>>( SeatRecord{ { uint8{ 9 } }, 4u } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionVoiceMessage>>( SeatVoiceBody{ 2u, { uint8{ 3 }, uint8{ 4 } } } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionHeardMessage>>( SeatHeardBody{ SeatSessionMessage::kMaxSeatCount - 1, 3u, 9u, 1.0f, { uint8{ 5 } } } );
 
-    Util::expectWriteRefused<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount } );
-    Util::expectWriteRefused<SeatSessionMessage::Input>( SeatInput{ float2{}, 101.0f, 0.0f, 0u, 1u } );
-    Util::expectWriteRefused<SeatSessionMessage::State>( SeatStateBody{ 1u, vector<uint8>( SeatSessionMessage::kMaxStateBytes + 1 ) } );
-    Util::expectWriteRefused<SeatSessionMessage::Record>( SeatRecord{ vector<uint8>( SeatSessionMessage::kMaxRecordBytes + 1 ), 1u } );
-    Util::expectWriteRefused<SeatSessionMessage::Voice>( SeatVoiceBody{ 1u, vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1 ) } );
+    Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionWelcomeMessage>>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount } );
+    Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionInputMessage>>( SeatInput{ float2{}, 101.0f, 0.0f, 0u, 1u } );
+    Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionStateMessage>>( SeatStateBody{ 1u, vector<uint8>( SeatSessionMessage::kMaxStateBytes + 1 ) } );
+    Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionRecordMessage>>( SeatRecord{ vector<uint8>( SeatSessionMessage::kMaxRecordBytes + 1 ), 1u } );
+    Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionVoiceMessage>>( SeatVoiceBody{ 1u, vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1 ) } );
 }
 
 /** @brief [SeatSessionTest] 조작한 상대가 보낸 범위 밖 조준각과 상한을 넘는 음성 길이는 서버가 Malformed 로 거절한다 */
@@ -261,7 +261,7 @@ SW_TEST_CASE( SeatSessionTest, HostileBodiesAreRefusedByTheirValue )
     }
     aim.writeVarUint( 0u );
     aim.writeVarUint( 1u );
-    test::NetBodyTestUtil::expectReadRefused<SeatSessionMessage::Input>( aim );
+    test::NetBodyTestUtil::expectReadRefused<SeatSessionMessage::Table::MessageOf<SeatSessionInputMessage>>( aim );
 
     BitWriter voice;
     voice.writeVarUint( 1u );
@@ -270,7 +270,7 @@ SW_TEST_CASE( SeatSessionTest, HostileBodiesAreRefusedByTheirValue )
     {
         voice.writeBits( 1u, 8 );
     }
-    test::NetBodyTestUtil::expectReadRefused<SeatSessionMessage::Voice>( voice );
+    test::NetBodyTestUtil::expectReadRefused<SeatSessionMessage::Table::MessageOf<SeatSessionVoiceMessage>>( voice );
 }
 
 SW_TEST_FILE_END()

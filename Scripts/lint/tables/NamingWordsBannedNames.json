@@ -767,7 +767,7 @@
     "getResourceTags": "getAssetTags — AssetTags",
     "gv_netResourceDigestGraceSeconds": "gv_netAssetDigestGraceSeconds — AssetDigest 가 어긋난 클라이언트를 끊기 전 유예",
     "history_command": "verify_history.py — 명령 이름 = 파일 이름",
-    "kResourceDigest": "kAssetDigest — AssetDigest 메시지 종류 번호",
+    "kResourceDigest": "NetSessionAssetDigestMessage — 메시지 표의 이름표, 번호는 `getTypeOf<이름표>()`",
     "loadResource": "loadAsset — 에셋 id 로 문서를 읽는 입구(XMLDocument · JSONDocument) — 다른 형식의 loadAsset 과 이름만 같다",
     "loadResourceAs": "loadAssetAs — 합치기 문맥을 고르는 에셋 읽기 입구",
     "make_core_tier": "make_core_layer — Core 층 번호 찾기 함수를 만든다",

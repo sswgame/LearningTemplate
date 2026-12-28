@@ -38,13 +38,14 @@ namespace sw
     struct NetStrangerRoadMessage
     {
         static constexpr uint8 kRangeBase = HubNetMessageRange::kStrangerRoad;
-        using Ping                        = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, StrangerPingBody>, NetRequestLimit::kCommand>;
-        using State                       = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, StrangerPartnerView>;
-        using Table                       = NetWorldMessageTable<kRangeBase, Ping, State>;
+
+        using Table = NetWorldMessageTable<kRangeBase,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct NetStrangerRoadPingMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, StrangerPingBody>, NetRequestLimit::kCommand>,
+                                           NetMessageBodyDesc<struct NetStrangerRoadStateMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, StrangerPartnerView>>;
     };
 
     /** @brief 서버 쪽 — 받은 신호를 쌓고, `update` 가 짝에 적용한 뒤 바뀐 동행만 그 연결에 보냅니다. */
-    class NetStrangerRoadServer : public NetTableHandler<NetStrangerRoadServer, NetStrangerRoadMessage::Table, NetStrangerRoadMessage::Ping>
+    class NetStrangerRoadServer : public NetTableHandler<NetStrangerRoadServer, NetStrangerRoadMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         NetStrangerRoadServer();
@@ -52,7 +53,7 @@ namespace sw
         void initialize( INetPeers* pPeers );
         void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& candidates, GameSeconds frameTime );
 
-        NetHandleResult receive( NetStrangerRoadMessage::Ping, const NetMessageContext& context, const StrangerPingBody& body );
+        NetHandleResult receive( NetMessageKey<NetStrangerRoadPingMessage>, const NetMessageContext& context, const StrangerPingBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -74,7 +75,7 @@ namespace sw
     };
 
     /** @brief 클라이언트 쪽 — 받은 동행을 쥐고, 신호를 서버(연결 0)에 보냅니다. */
-    class NetStrangerRoadClient : public NetTableHandler<NetStrangerRoadClient, NetStrangerRoadMessage::Table, NetStrangerRoadMessage::State>
+    class NetStrangerRoadClient : public NetTableHandler<NetStrangerRoadClient, NetStrangerRoadMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         NetStrangerRoadClient();
@@ -84,7 +85,7 @@ namespace sw
         [[nodiscard]] bool         sendPing();
         const StrangerPartnerView& getView() const { return _view; }
 
-        NetHandleResult receive( NetStrangerRoadMessage::State, const NetMessageContext& context, const StrangerPartnerView& body );
+        NetHandleResult receive( NetMessageKey<NetStrangerRoadStateMessage>, const NetMessageContext& context, const StrangerPartnerView& body );
         void            onWorldOpened( uint32 generation ) override;
 
     private:

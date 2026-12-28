@@ -40,7 +40,7 @@ namespace sw
      *     _subscription = router.registerHandler( &client );
      * @endcode
      */
-    class SW_KIT_API PairedAnimationReplicationClient : public NetTableHandler<PairedAnimationReplicationClient, NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionState, NetPairedAnimationMessage::SessionEnd>
+    class SW_KIT_API PairedAnimationReplicationClient : public NetTableHandler<PairedAnimationReplicationClient, NetPairedAnimationMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         PairedAnimationReplicationClient();
@@ -56,11 +56,11 @@ namespace sw
         [[nodiscard]] PairedAnimationStartResult applyState( const PairedAnimationNetState& state );
 
         // 표의 메시지
-        NetHandleResult receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& context, const PairedAnimationSessionStateBody& body );
-        NetHandleResult receive( NetPairedAnimationMessage::SessionEnd, const NetMessageContext& context, const PairedAnimationSessionEndBody& body );
+        NetHandleResult receive( NetMessageKey<NetPairedAnimationSessionStateMessage>, const NetMessageContext& context, const PairedAnimationSessionStateBody& body );
+        NetHandleResult receive( NetMessageKey<NetPairedAnimationSessionEndMessage>, const NetMessageContext& context, const PairedAnimationSessionEndBody& body );
         /** @brief 보류의 열쇠는 세션 번호다 — 같은 세션의 상태 · 끝끼리 순서를 지킨다. */
-        uint64 getHoldKey( NetPairedAnimationMessage::SessionState, const PairedAnimationSessionStateBody& body ) const { return body._sessionID; }
-        uint64 getHoldKey( NetPairedAnimationMessage::SessionEnd, const PairedAnimationSessionEndBody& body ) const { return body._sessionID; }
+        uint64 getHoldKey( NetMessageKey<NetPairedAnimationSessionStateMessage>, const PairedAnimationSessionStateBody& body ) const { return body._sessionID; }
+        uint64 getHoldKey( NetMessageKey<NetPairedAnimationSessionEndMessage>, const PairedAnimationSessionEndBody& body ) const { return body._sessionID; }
 
         const PairedAnimationReplicationStats& getStats() const { return _stats; }
 

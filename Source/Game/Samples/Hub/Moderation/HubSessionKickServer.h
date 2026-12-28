@@ -62,17 +62,17 @@ namespace sw
     {
         static constexpr uint32 kMaxRequestPerPoll = 4; ///< 한 연결의 poll 한 번 상한 — 손으로 누르는 속도보다 넉넉하다
 
-        using Request = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HubKickRequestBody>, kMaxRequestPerPoll>;
-        using Kicked  = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubKickedBody>;
-        using Roster  = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubSessionRosterBody>;
-        using Table   = NetMessageTable<HubNetMessageRange::kSessionKick, Request, Kicked, Roster>;
+        using Table = NetMessageTable<HubNetMessageRange::kSessionKick,
+                                      NetLimitedMessageDesc<NetMessageBodyDesc<struct HubKickRequestMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HubKickRequestBody>, kMaxRequestPerPoll>,
+                                      NetMessageBodyDesc<struct HubKickKickedMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubKickedBody>,
+                                      NetMessageBodyDesc<struct HubKickRosterMessage, 2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubSessionRosterBody>>;
     };
 
     /**
      * @class HubSessionKickServer
      * @brief 세션 하나의 멤버 · 표 · 차단을 듭니다. 게임 스레드에서 씁니다. 연결을 들이고 내보내는 쪽(서버)이 `accept` · `leave` 를 부릅니다.
      */
-    class HubSessionKickServer final : public NetTableHandler<HubSessionKickServer, HubKickMessage::Table, HubKickMessage::Request>
+    class HubSessionKickServer final : public NetTableHandler<HubSessionKickServer, HubKickMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         HubSessionKickServer();
@@ -101,7 +101,7 @@ namespace sw
         int32 getMemberCount() const { return static_cast<int32>( _members.size() ); }
         bool  isBanned( AccountID accountID ) const { return _ballot.isBanned( accountID ); }
 
-        NetHandleResult receive( HubKickMessage::Request, const NetMessageContext& context, const HubKickRequestBody& body );
+        NetHandleResult receive( NetMessageKey<HubKickRequestMessage>, const NetMessageContext& context, const HubKickRequestBody& body );
 
     private:
         struct Member
@@ -132,7 +132,7 @@ namespace sw
      * @class HubSessionKickClient
      * @brief 클라이언트 쪽입니다. 명단과 내보낸 사유를 들고 요청을 보냅니다. 씬을 떠난 뒤에도 사유가 남도록 게임 범위의 온라인 흐름이 듭니다.
      */
-    class HubSessionKickClient final : public NetTableHandler<HubSessionKickClient, HubKickMessage::Table, HubKickMessage::Kicked, HubKickMessage::Roster>
+    class HubSessionKickClient final : public NetTableHandler<HubSessionKickClient, HubKickMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         HubSessionKickClient();
@@ -154,8 +154,8 @@ namespace sw
         /** @brief 아직 처리하지 않은 내보내기가 있으면 한 번 true 입니다. 내보내진 끊김은 다시 붙지 않는다. */
         [[nodiscard]] bool consumeRemoval();
 
-        NetHandleResult receive( HubKickMessage::Kicked, const NetMessageContext& context, const HubKickedBody& body );
-        NetHandleResult receive( HubKickMessage::Roster, const NetMessageContext& context, const HubSessionRosterBody& body );
+        NetHandleResult receive( NetMessageKey<HubKickKickedMessage>, const NetMessageContext& context, const HubKickedBody& body );
+        NetHandleResult receive( NetMessageKey<HubKickRosterMessage>, const NetMessageContext& context, const HubSessionRosterBody& body );
 
     private:
         vector<AccountID> _memberIDs;

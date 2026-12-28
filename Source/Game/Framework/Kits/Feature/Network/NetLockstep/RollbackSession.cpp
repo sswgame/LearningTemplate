@@ -249,7 +249,7 @@ namespace sw
         {
             body._inputs.push_back( _sendWindow.getEntry( body._firstInputFrame + static_cast<uint32>( index ) )._bytes[0] );
         }
-        if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::RollbackInput>( body ) )
+        if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepRollbackInputMessage>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
     }
 
@@ -273,7 +273,7 @@ namespace sw
                              pRecord->_states.size(), kMaxStateBytes );
             return;
         }
-        if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::RollbackState>( RollbackStateBody{ _settings._matchID, frame, pRecord->_states } ) )
+        if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepRollbackStateMessage>( RollbackStateBody{ _settings._matchID, frame, pRecord->_states } ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
         _sentStateFrame = frame;
     }
@@ -295,7 +295,7 @@ namespace sw
         _hostStateFrame = constant::invalid_index::kInt32;
     }
 
-    NetHandleResult RollbackSession::receive( NetLockstepMessage::RollbackState, const NetMessageContext& /*context*/, const RollbackStateBody& body )
+    NetHandleResult RollbackSession::receive( NetMessageKey<NetLockstepRollbackStateMessage>, const NetMessageContext& /*context*/, const RollbackStateBody& body )
     {
         if ( body._state.empty() )
             return NetHandleResult::Malformed; // 서버는 빈 상태를 보내지 않는다
@@ -357,7 +357,7 @@ namespace sw
             _settings._matchID = generation;
     }
 
-    NetHandleResult RollbackSession::receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, const RollbackInputBody& body )
+    NetHandleResult RollbackSession::receive( NetMessageKey<NetLockstepRollbackInputMessage>, const NetMessageContext& context, const RollbackInputBody& body )
     {
         const int32 player      = body._player;
         const int32 remoteFrame = body._frame;

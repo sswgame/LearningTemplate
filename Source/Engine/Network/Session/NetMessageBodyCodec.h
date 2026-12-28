@@ -3,15 +3,15 @@
  * @brief 본문이 스키마 결합형(B, `REFLECT` 구조체)인 게임 넷 메시지의 서술자입니다. 본문 판이 그 형식의 스키마 해시라 손으로 올리지 않습니다.
  * @details 넷 메시지의 본문은 모두 이 서술자다. 손으로 쓰는 비트 본문은 키트마다 넘침 검사 · 열거자 범위 검사를 따로 적었고, 배치를 바꾸고 손 판을 올리지 않으면
  *          다른 빌드와 갈리지 않아 없앴다. 이 서술자는 본문 형식 하나에서 셋을 낸다(GameServer PacketGenerator 의 스키마 → 코드 · 판 자리, 언리얼 `USTRUCT` 넷 직렬화).
- *          - 쓰기: `NetMessageWriter::writeMessage<TTable, TMessage>( body )` — 범위 밖 값은 오류 로그와 false(보내지 않는다).
- *          - 읽기: 표 처리기(`NetTableHandler`)가 본문을 다 읽고 `receive( TMessage, const NetMessageContext&, const Body& )` 를 부른다. 잘림 · 남는 비트 · 범위 밖 값은 Malformed.
+ *          - 쓰기: `NetMessageWriter::writeMessage<TTable, 이름표>( body )` — 범위 밖 값은 오류 로그와 false(보내지 않는다).
+ *          - 읽기: 표 처리기(`NetTableHandler`)가 본문을 다 읽고 `receive( NetMessageKey<이름표>, const NetMessageContext&, const Body& )` 를 부른다. 잘림 · 남는 비트 · 범위 밖 값은 Malformed.
  *          - 판: `getBodyRevision` 이 스키마 해시를 접은 값이고 `NetMessageTable::computeWireVersion` 에 섞인다. 라우터가 영역마다 그 판을 상대와 맞추고 다르면 끊는다 —
  *            그래서 본문은 스키마 해시 머리 없이 싣는다(`NetMessageChannel` 이 핸드셰이크로 확인한 채널 안에서 머리를 빼는 것과 같은 이유).
  * @code
  *     REFLECT() struct TurnJoinBody { REFLECT_BODY(); PROPERTY() uint32 _roomID{ 0 }; };
- *     using Join = NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinBody>;
- *     if ( _messageWriter.writeMessage<Table, Join>( body ) ) (void)_messageWriter.send( peers, NetSendTarget::connection( 0 ) );
- *     NetHandleResult receive( Join, const NetMessageContext& context, const TurnJoinBody& body );
+ *     using Table = NetMessageTable<NetKitMessageRange::kTurnRelay, NetMessageBodyDesc<struct NetTurnRelayJoinMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinBody>>;
+ *     if ( _messageWriter.writeMessage<Table, NetTurnRelayJoinMessage>( body ) ) (void)_messageWriter.send( peers, NetSendTarget::connection( 0 ) );
+ *     NetHandleResult receive( NetMessageKey<NetTurnRelayJoinMessage>, const NetMessageContext& context, const TurnJoinBody& body );
  * @endcode
  */
 #pragma once
@@ -63,13 +63,15 @@ namespace sw
 
     /**
      * @brief 본문이 스키마 결합형 @p TBody 인 메시지 서술자입니다.
+     * @tparam TKey 이름표. 표의 줄에서 처음 선언하는 빈 형식이다(`struct NetTurnRelayJoinMessage`)
      * @tparam Offset 영역 안 번호(0 ~ 15)
      * @tparam Channel 이 메시지가 나가는 채널. 보내는 쪽이 고르는 메시지는 `NetSenderChannelBodyDesc` 다
      * @tparam TBody `REFLECT` 구조체. 레이아웃 스키마가 없으면 첫 사용(처리기 등록 때 판 계산)에서 이유를 남기고 멈춘다(`LayoutSerializer::findSchema`)
      */
-    template <uint8 Offset, NetMessageDirection Direction, NetChannelType Channel, typename TBody>
+    template <typename TKey, uint8 Offset, NetMessageDirection Direction, NetChannelType Channel, typename TBody>
     struct NetMessageBodyDesc
     {
+        using Key  = TKey;
         using Body = TBody;
 
         static constexpr uint8               kOffset        = Offset;
@@ -89,8 +91,8 @@ namespace sw
      * @brief 보내는 쪽이 상태에 따라 채널을 고르는 메시지의 서술자입니다(원격 호출의 신뢰 여부, 멈춘 덩어리 자세). @p DefaultChannel 은 평소 채널이다.
      * @details 고르는 자리는 `NetMessageWriter::writeMessage( body, channel )` 하나다 — 이 서술자가 아니면 채널을 받는 쓰기가 컴파일되지 않는다.
      */
-    template <uint8 Offset, NetMessageDirection Direction, NetChannelType DefaultChannel, typename TBody>
-    struct NetSenderChannelBodyDesc : NetMessageBodyDesc<Offset, Direction, DefaultChannel, TBody>
+    template <typename TKey, uint8 Offset, NetMessageDirection Direction, NetChannelType DefaultChannel, typename TBody>
+    struct NetSenderChannelBodyDesc : NetMessageBodyDesc<TKey, Offset, Direction, DefaultChannel, TBody>
     {
         static constexpr NetChannelPolicy kChannelPolicy = NetChannelPolicy::SenderChooses;
     };

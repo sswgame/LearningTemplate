@@ -35,7 +35,7 @@ namespace sw
      *        로컬 건너뛰기 입력은 `Activator` 재생일 때 서버에 요청합니다.
      * @details 로컬 입력은 재생 상태를 직접 바꾸지 않는다. 서버가 검증해 끝을 보내야 끝난다(언리얼 컷씬 스킵의 서버 RPC 와 같은 자리). 메시지는 게임 프레임 앞(`NetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받는다. `update` 는 세션 컴포넌트의 틱 뒤 작업이 부른다.
      */
-    class SW_KIT_API SequenceReplicationClient : public NetTableHandler<SequenceReplicationClient, NetSequenceMessage::Table, NetSequenceMessage::Start, NetSequenceMessage::End>
+    class SW_KIT_API SequenceReplicationClient : public NetTableHandler<SequenceReplicationClient, NetSequenceMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         SequenceReplicationClient();
@@ -46,8 +46,8 @@ namespace sw
 
         /** @brief 서버의 새 월드에 들어왔습니다 — 앞 월드의 재생 번호를 잊습니다(서버는 씬마다 1 부터 매긴다). */
         void            onWorldOpened( uint32 generation ) override;
-        NetHandleResult receive( NetSequenceMessage::Start, const NetMessageContext& context, const SequenceNetStartBody& body );
-        NetHandleResult receive( NetSequenceMessage::End, const NetMessageContext& context, const SequenceNetEndBody& body );
+        NetHandleResult receive( NetMessageKey<NetSequenceStartMessage>, const NetMessageContext& context, const SequenceNetStartBody& body );
+        NetHandleResult receive( NetMessageKey<NetSequenceEndMessage>, const NetMessageContext& context, const SequenceNetEndBody& body );
 
     private:
         struct Play

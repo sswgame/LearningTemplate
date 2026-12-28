@@ -322,7 +322,7 @@ namespace
             body._worldGeneration = _serverRouter.getWorldGeneration();
             body._functionID      = hashed_string::computeHash( functionName ); // 함수 번호 = 이름 해시(`RemoteCallTargets::getFunctionID`)
             NetMessageWriter messageWriter;
-            if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, channel ) == false )
+            if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( body, channel ) == false )
                 return NetHandleResult::NotMine; // 실을 수 없는 본문이다 — 서버에 닿지 않았다
             return _server.handleMessage( _connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), channel );
         }
@@ -757,7 +757,7 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
         body._worldGeneration = worldGeneration;
         body._functionID      = hashed_string::computeHash( "receiveHealth" );
         body._integers     = { 42 };
-        return messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, NetChannelType::ReliableOrdered );
+        return messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( body, NetChannelType::ReliableOrdered );
     };
     SW_REQUIRE_TRUE( writeCall( 0 ) );
     const uint8* pData = NetMessageWriterTestAccess::getBytes( messageWriter ).data();
@@ -779,11 +779,11 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
 {
     RemoteCallClient client;
     NetMessageWriter writer;
-    BitWriter&       oldLayout = writer.begin( NetRemoteCallMessage::kRejected );
+    BitWriter&       oldLayout = writer.begin( NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() );
     oldLayout.writeVarUint( 3u );
     oldLayout.writeBits( 0xFFu, 8 ); // 까닭은 열거자 범위 비트(4 개 — 2 비트)다. 남는 6 비트가 0 이 아니다
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    const uint8 truncatedArray[] = { NetRemoteCallMessage::kRejected };
+    const uint8 truncatedArray[] = { NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, truncatedArray, 1 ) );
     vector<RemoteCallRejectedBody> notifications;
     client.pollRejections( notifications );
@@ -792,7 +792,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     RemoteCallRejectedBody rejected;
     rejected._sequence = 3;
     rejected._error    = RemoteCallError::RateLimited;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Rejected>( rejected ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallRejectedMessage>( rejected ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     client.pollRejections( notifications );
     SW_REQUIRE_EQUAL( size_t{ 1 }, notifications.size() );
@@ -831,7 +831,7 @@ SW_TEST_CASE( RemoteCallTest, CallFromAnEarlierWorldIsRejected )
  */
 SW_TEST_CASE( RemoteCallTest, CallBodyIsStrict )
 {
-    using Call = NetRemoteCallMessage::Call;
+    using Call = NetRemoteCallMessage::Table::MessageOf<NetRemoteCallInvokeMessage>;
     test::NetBodyTestUtil::expectStrict<Call>( RemoteCallBody{} );
 
     RemoteCallBody full;

@@ -41,11 +41,12 @@ namespace sw
             static constexpr float32 kFloorMargin    = 2.0f;                     ///< 뷰포트가 깔아 주는 바닥이 아레나 벽 밖으로 더 나가는 폭(미터)
             static constexpr float32 kSmoothing      = 0.5f;                     ///< 클라이언트가 받은 위치로 틱마다 다가가는 비율
             static constexpr float32 kSnapDistance   = MathUtil::kCoarseEpsilon; ///< 이 거리 안이면 받은 위치로 붙는다(멈춘 뒤 서버와 같은 값이 되게)
-            /** @brief 클라이언트 → 서버: 이동 입력(`NetSimulationSampleInputBody`). */
-            using InputMessage = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::Unreliable, NetSimulationSampleInputBody>, NetRequestLimit::kPerTick>;
-            /** @brief 서버 → 클라이언트: 아바타 목록(`NetSimulationSampleStateBody`). */
-            using StateMessage = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::Unreliable, NetSimulationSampleStateBody>;
-            using MessageTable = NetMessageTable<NetMessageRange::kGame, InputMessage, StateMessage>;
+
+            using MessageTable = NetMessageTable<NetMessageRange::kGame,
+                                                 // 클라이언트 → 서버: 이동 입력
+                                                 NetLimitedMessageDesc<NetMessageBodyDesc<struct NetSimulationSampleInputMessage, 0, NetMessageDirection::ToServer, NetChannelType::Unreliable, NetSimulationSampleInputBody>, NetRequestLimit::kPerTick>,
+                                                 // 서버 → 클라이언트: 아바타 목록
+                                                 NetMessageBodyDesc<struct NetSimulationSampleStateMessage, 1, NetMessageDirection::ToClient, NetChannelType::Unreliable, NetSimulationSampleStateBody>>;
 
             /** @brief 아바타 외곽선 색입니다. 복제 객체 id 로 고른다. */
             static float3 pickColor( uint32 netObjectID )
@@ -141,7 +142,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "NetSimulationSampleGame.NetSimulationSampleGameServerCouldNot", "NetSimulationSampleGame: the server could not claim its message types - no input arrives" );
             }
 
-            NetHandleResult receive( NetSimulationSampleGameInternal::InputMessage, const NetMessageContext& context, const NetSimulationSampleInputBody& body )
+            NetHandleResult receive( NetMessageKey<NetSimulationSampleInputMessage>, const NetMessageContext& context, const NetSimulationSampleInputBody& body )
             {
                 const uint32 clientTick = body._clientTick;
                 const int32  x          = body._moveX;
@@ -200,7 +201,7 @@ namespace sw
                     state._z           = avatar._z;
                     body._avatars.push_back( state );
                 }
-                if ( _stateWriter.writeMessage<NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::StateMessage>( body ) )
+                if ( _stateWriter.writeMessage<NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleStateMessage>( body ) )
                     (void)_stateWriter.send( world.getPeers(), NetSendTarget::all() ); // 보낸 수는 쓰지 않는다 — 못 보낸 틱은 다음 틱이 덮는다
             }
 
@@ -223,7 +224,7 @@ namespace sw
 
         private:
             /** @brief 월드 라우터에 거는 메시지 처리기입니다. 영역 · 마스크 · 디스패치는 표가 맡고, 받은 입력과 연결 사건을 세션으로 넘깁니다(수명은 세션과 같다). */
-            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::InputMessage>
+            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimulationSampleGameInternal::MessageTable, NetMessageDirection::ToServer>
             {
             public:
                 explicit MessageHandler( NetSimulationSampleServerSession& owner )
@@ -231,7 +232,7 @@ namespace sw
                 {
                 }
 
-                NetHandleResult receive( NetSimulationSampleGameInternal::InputMessage message, const NetMessageContext& context, const NetSimulationSampleInputBody& body ) { return _owner.receive( message, context, body ); }
+                NetHandleResult receive( NetMessageKey<NetSimulationSampleInputMessage> message, const NetMessageContext& context, const NetSimulationSampleInputBody& body ) { return _owner.receive( message, context, body ); }
                 void            onConnectionOpened( int32 connectionID ) override { _owner.onConnectionOpened( connectionID ); }
                 void            onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override { _owner.onConnectionClosed( connectionID, reason ); }
 
@@ -335,7 +336,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "NetSimulationSampleGame.NetSimulationSampleGameClientCouldNot", "NetSimulationSampleGame: the client could not claim its message types - nothing is shown" );
             }
 
-            NetHandleResult receive( NetSimulationSampleGameInternal::StateMessage, const NetMessageContext& /*context*/, const NetSimulationSampleStateBody& body )
+            NetHandleResult receive( NetMessageKey<NetSimulationSampleStateMessage>, const NetMessageContext& /*context*/, const NetSimulationSampleStateBody& body )
             {
                 // 서버(연결 0)가 보낸 것뿐이다
                 const uint32 serverTick = body._serverTick;
@@ -358,7 +359,7 @@ namespace sw
 
         private:
             /** @brief 월드 라우터에 거는 메시지 처리기입니다. 영역 · 마스크 · 디스패치는 표가 맡고, 받은 상태를 세션으로 넘깁니다(수명은 세션과 같다). */
-            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::StateMessage>
+            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimulationSampleGameInternal::MessageTable, NetMessageDirection::ToClient>
             {
             public:
                 explicit MessageHandler( NetSimulationSampleClientSession& owner )
@@ -366,7 +367,7 @@ namespace sw
                 {
                 }
 
-                NetHandleResult receive( NetSimulationSampleGameInternal::StateMessage message, const NetMessageContext& context, const NetSimulationSampleStateBody& body ) { return _owner.receive( message, context, body ); }
+                NetHandleResult receive( NetMessageKey<NetSimulationSampleStateMessage> message, const NetMessageContext& context, const NetSimulationSampleStateBody& body ) { return _owner.receive( message, context, body ); }
 
             private:
                 NetSimulationSampleClientSession& _owner;
@@ -381,7 +382,7 @@ namespace sw
                 body._clientTick = _nextInputTick;
                 body._moveX      = NetSimulationSampleGameInternal::quantizeAxis( move._x );
                 body._moveY      = NetSimulationSampleGameInternal::quantizeAxis( move._y );
-                if ( _inputWriter.writeMessage<NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::InputMessage>( body ) == false )
+                if ( _inputWriter.writeMessage<NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleInputMessage>( body ) == false )
                     return; // 축은 범위로 잘랐으므로 닿지 않는다
                 ++_nextInputTick;
                 (void)_inputWriter.send( world.getPeers(), NetSendTarget::peers() ); // 못 보낸 입력은 다음 틱의 입력이 덮는다

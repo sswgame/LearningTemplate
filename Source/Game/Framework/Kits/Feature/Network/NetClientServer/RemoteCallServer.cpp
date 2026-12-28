@@ -336,7 +336,7 @@ namespace sw
         SW_LOG_WARNING_ID( "RemoteCall.ClientCallDeliveryFailed", "Remote call for target %# never ran on connection %# (reason %#) - the target did not appear there", key, connectionID, static_cast<int32>( reason ) );
     }
 
-    NetHandleResult RemoteCallServer::receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& call )
+    NetHandleResult RemoteCallServer::receive( NetMessageKey<NetRemoteCallInvokeMessage>, const NetMessageContext& context, const RemoteCallBody& call )
     {
         // 상한은 대상 · 함수 찾기 앞에서 본다 — 없는 대상 · 함수를 쏟아붓는 호출도 같은 버킷을 쓴다.
         const MonotonicNanoseconds now = _pClock();
@@ -454,7 +454,7 @@ namespace sw
         RemoteCallRejectedBody body;
         body._sequence = sequence;
         body._error    = error;
-        if ( _messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Rejected>( body ) )
+        if ( _messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallRejectedMessage>( body ) )
             (void)_messageWriter.send( *_pPeers, NetSendTarget::connection( connectionID ) ); // 끊긴 연결이면 보낼 곳이 없다
     }
 

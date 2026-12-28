@@ -146,14 +146,14 @@ namespace sw
     /** @brief 메시지 표와 상한입니다. */
     struct SeatSessionMessage
     {
-        using Welcome = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeatWelcomeBody>;
-        using Input   = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelType::Unreliable, SeatInput>, NetRequestLimit::kPerTick>;
-        using Action  = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SeatActionBody>, NetRequestLimit::kCommand>;
-        using State   = NetSenderChannelBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::Unreliable, SeatStateBody>;
-        using Record  = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeatRecord>;
-        using Voice   = NetLimitedMessageDesc<NetMessageBodyDesc<5, NetMessageDirection::ToServer, NetChannelType::Unreliable, SeatVoiceBody>, NetRequestLimit::kPerTick>;
-        using Heard   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelType::Unreliable, SeatHeardBody>;
-        using Table   = NetWorldMessageTable<NetMessageRange::kSeatSession, Welcome, Input, Action, State, Record, Voice, Heard>;
+        using Table = NetWorldMessageTable<NetMessageRange::kSeatSession,
+                                           NetMessageBodyDesc<struct SeatSessionWelcomeMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeatWelcomeBody>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct SeatSessionInputMessage, 1, NetMessageDirection::ToServer, NetChannelType::Unreliable, SeatInput>, NetRequestLimit::kPerTick>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct SeatSessionActionMessage, 2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SeatActionBody>, NetRequestLimit::kCommand>,
+                                           NetSenderChannelBodyDesc<struct SeatSessionStateMessage, 3, NetMessageDirection::ToClient, NetChannelType::Unreliable, SeatStateBody>,
+                                           NetMessageBodyDesc<struct SeatSessionRecordMessage, 4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeatRecord>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct SeatSessionVoiceMessage, 5, NetMessageDirection::ToServer, NetChannelType::Unreliable, SeatVoiceBody>, NetRequestLimit::kPerTick>,
+                                           NetMessageBodyDesc<struct SeatSessionHeardMessage, 6, NetMessageDirection::ToClient, NetChannelType::Unreliable, SeatHeardBody>>;
 
         static constexpr int32   kMaxSeatCount       = SeatSessionLimit::kMaxSeatCount;
         static constexpr int32   kNoSeat             = SeatSessionLimit::kNoSeat;
@@ -168,7 +168,7 @@ namespace sw
     };
 
     /** @brief 서버 쪽입니다. 자리를 나눠 주고 입력 · 행동 · 음성을 모읍니다. */
-    class SW_GAME_API SeatSessionServer : public NetTableHandler<SeatSessionServer, SeatSessionMessage::Table, SeatSessionMessage::Input, SeatSessionMessage::Action, SeatSessionMessage::Voice>
+    class SW_GAME_API SeatSessionServer : public NetTableHandler<SeatSessionServer, SeatSessionMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         SeatSessionServer();
@@ -178,9 +178,9 @@ namespace sw
         /** @brief 새 연결에 자리 알림과 레코드를 보내고, 지난 시간 @p deltaSeconds 만큼 음성 몫을 채웁니다(게임 스레드, 프레임마다). */
         void flush( float32 deltaSeconds );
 
-        NetHandleResult receive( SeatSessionMessage::Input, const NetMessageContext& context, const SeatInput& body );
-        NetHandleResult receive( SeatSessionMessage::Action, const NetMessageContext& context, const SeatActionBody& body );
-        NetHandleResult receive( SeatSessionMessage::Voice, const NetMessageContext& context, const SeatVoiceBody& body );
+        NetHandleResult receive( NetMessageKey<SeatSessionInputMessage>, const NetMessageContext& context, const SeatInput& body );
+        NetHandleResult receive( NetMessageKey<SeatSessionActionMessage>, const NetMessageContext& context, const SeatActionBody& body );
+        NetHandleResult receive( NetMessageKey<SeatSessionVoiceMessage>, const NetMessageContext& context, const SeatVoiceBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -230,18 +230,17 @@ namespace sw
     };
 
     /** @brief 클라이언트 쪽입니다. */
-    class SW_GAME_API SeatSessionClient : public NetTableHandler<SeatSessionClient, SeatSessionMessage::Table, SeatSessionMessage::Welcome, SeatSessionMessage::State,
-                                                                 SeatSessionMessage::Record, SeatSessionMessage::Heard>
+    class SW_GAME_API SeatSessionClient : public NetTableHandler<SeatSessionClient, SeatSessionMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         SeatSessionClient();
 
         void initialize( INetPeers* pPeers );
 
-        NetHandleResult receive( SeatSessionMessage::Welcome, const NetMessageContext& context, const SeatWelcomeBody& body );
-        NetHandleResult receive( SeatSessionMessage::State, const NetMessageContext& context, const SeatStateBody& body );
-        NetHandleResult receive( SeatSessionMessage::Record, const NetMessageContext& context, const SeatRecord& body );
-        NetHandleResult receive( SeatSessionMessage::Heard, const NetMessageContext& context, const SeatHeardBody& body );
+        NetHandleResult receive( NetMessageKey<SeatSessionWelcomeMessage>, const NetMessageContext& context, const SeatWelcomeBody& body );
+        NetHandleResult receive( NetMessageKey<SeatSessionStateMessage>, const NetMessageContext& context, const SeatStateBody& body );
+        NetHandleResult receive( NetMessageKey<SeatSessionRecordMessage>, const NetMessageContext& context, const SeatRecord& body );
+        NetHandleResult receive( NetMessageKey<SeatSessionHeardMessage>, const NetMessageContext& context, const SeatHeardBody& body );
         void            onWorldOpened( uint32 generation ) override;
 
         /** @brief 받은 내 자리입니다. 아직 모르거나 구경 중이면 `kNoSeat` 입니다. */

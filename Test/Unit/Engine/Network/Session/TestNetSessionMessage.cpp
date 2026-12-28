@@ -14,19 +14,19 @@ using namespace sw;
 SW_TEST_CASE( NetSessionMessageTest, BodiesAreStrict )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
-    test::NetBodyTestUtil::expectStrict<NetSessionMessage::ServerTick>( NetServerTickBody{ 0x1122334455667788ull } );
-    test::NetBodyTestUtil::expectStrict<NetSessionMessage::ShutdownNotification>( NetShutdownNotification{ NetShutdownReason::Maintenance, 30u } );
-    test::NetBodyTestUtil::expectStrict<NetSessionMessage::AssetDigest>( NetAssetDigestBody{ 1u, 2u, 3u } );
+    test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionServerTickMessage>>( NetServerTickBody{ 0x1122334455667788ull } );
+    test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionShutdownNotificationMessage>>( NetShutdownNotification{ NetShutdownReason::Maintenance, 30u } );
+    test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionAssetDigestMessage>>( NetAssetDigestBody{ 1u, 2u, 3u } );
 
     NetTrafficBody traffic;
-    test::NetBodyTestUtil::expectStrict<NetSessionMessage::Traffic>( traffic );
+    test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionTrafficMessage>>( traffic );
     traffic._padding.resize( static_cast<size_t>( NetTrafficLimit::kMaxPaddingBytes ) );
-    test::NetBodyTestUtil::expectStrict<NetSessionMessage::Traffic>( traffic );
+    test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionTrafficMessage>>( traffic );
     NetMessageWriter writer;
-    SW_EXPECT_TRUE( ( writer.writeMessage<NetSessionMessage::Table, NetSessionMessage::Traffic>( traffic ) ) );
+    SW_EXPECT_TRUE( ( writer.writeMessage<NetSessionMessage::Table, NetSessionTrafficMessage>( traffic ) ) );
     SW_EXPECT_TRUE( writer.getByteCount() <= NetConnection::kMaxSingleMessageSize );
     traffic._padding.push_back( 0 );
-    test::NetBodyTestUtil::expectWriteRefused<NetSessionMessage::Traffic>( traffic );
+    test::NetBodyTestUtil::expectWriteRefused<NetSessionMessage::Table::MessageOf<NetSessionTrafficMessage>>( traffic );
 }
 
 SW_TEST_FILE_END()

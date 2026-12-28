@@ -46,7 +46,7 @@ namespace sw
      * @endcode
      */
     REFLECT( DevOnly )
-    class SW_KIT_API RemoteCallClient : public NetTableHandler<RemoteCallClient, NetRemoteCallMessage::Table, NetRemoteCallMessage::Call, NetRemoteCallMessage::Rejected>
+    class SW_KIT_API RemoteCallClient : public NetTableHandler<RemoteCallClient, NetRemoteCallMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -67,10 +67,10 @@ namespace sw
          */
         [[nodiscard]] uint32 callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& callArguments );
 
-        NetHandleResult receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& call );
+        NetHandleResult receive( NetMessageKey<NetRemoteCallInvokeMessage>, const NetMessageContext& context, const RemoteCallBody& call );
         /** @brief 보류의 열쇠는 대상 번호다 — 같은 대상의 호출끼리 순서를 지킨다. */
-        uint64          getHoldKey( NetRemoteCallMessage::Call, const RemoteCallBody& body ) const { return body._targetID; }
-        NetHandleResult receive( NetRemoteCallMessage::Rejected, const NetMessageContext& context, const RemoteCallRejectedBody& body );
+        uint64          getHoldKey( NetMessageKey<NetRemoteCallInvokeMessage>, const RemoteCallBody& body ) const { return body._targetID; }
+        NetHandleResult receive( NetMessageKey<NetRemoteCallRejectedMessage>, const NetMessageContext& context, const RemoteCallRejectedBody& body );
 
         /** @brief 쌓인 거절 알림을 @p outNotifications 뒤에 옮깁니다. */
         void pollRejections( vector<RemoteCallRejectedBody>& outNotifications );

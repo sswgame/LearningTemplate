@@ -343,9 +343,9 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
 SW_TEST_CASE( NetSnapshotRevisionTest, BodiesAreStrict )
 {
     using Message = NetClientServerMessage;
-    test::NetBodyTestUtil::expectStrict<Message::Snapshot>( NetSnapshotBody{} );
-    test::NetBodyTestUtil::expectStrict<Message::Input>( NetInputBody{} );
-    test::NetBodyTestUtil::expectStrict<Message::SnapshotAck>( NetSnapshotAckBody{ 70000 } );
+    test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( NetSnapshotBody{} );
+    test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetClientServerInputMessage>>( NetInputBody{} );
+    test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetClientServerSnapshotAckMessage>>( NetSnapshotAckBody{ 70000 } );
     NetSnapshotBody snapshot;
     snapshot._tick                  = 300;
     snapshot._bHasBaseline          = true;
@@ -360,30 +360,30 @@ SW_TEST_CASE( NetSnapshotRevisionTest, BodiesAreStrict )
     chunk._changedChunk.set( 63 );
     chunk._bytes = vector<uint8>{ 1, 2, 3 };
     snapshot._chunks.push_back( chunk );
-    test::NetBodyTestUtil::expectStrict<Message::Snapshot>( snapshot );
+    test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( snapshot );
     NetInputBody input;
     input._firstTick = 42;
     input._inputs.assign( static_cast<size_t>( NetSnapshotLimit::kMaxInputCount ), NetInputItemBody{ vector<uint8>{ 1, 2 } } );
-    test::NetBodyTestUtil::expectStrict<Message::Input>( input );
+    test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetClientServerInputMessage>>( input );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     input._inputs.emplace_back();
-    test::NetBodyTestUtil::expectWriteRefused<Message::Input>( input );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerInputMessage>>( input );
     input._inputs.assign( 1, NetInputItemBody{ vector<uint8>( 256, uint8{ 0 } ) } );
-    test::NetBodyTestUtil::expectWriteRefused<Message::Input>( input );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerInputMessage>>( input );
     snapshot._fullList[0]._state.push_back( 0 );
-    test::NetBodyTestUtil::expectWriteRefused<Message::Snapshot>( snapshot );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( snapshot );
     snapshot._fullList.clear();
     snapshot._removedList.assign( static_cast<size_t>( NetSnapshotLimit::kMaxListedObjects ) + 1, 1u );
-    test::NetBodyTestUtil::expectWriteRefused<Message::Snapshot>( snapshot );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( snapshot );
 
     // 마지막 틱이 틱의 범위를 넘는 입력 — 값 하나하나는 범위 안이라 쓰이지만 읽는 쪽 검사가 막는다.
     NetInputBody wrapped;
     wrapped._firstTick = 0xFFFFFFFEu;
     wrapped._inputs.resize( 2 );
-    const vector<uint8> bytes = test::NetBodyTestUtil::write<Message::Input>( wrapped );
+    const vector<uint8> bytes = test::NetBodyTestUtil::write<Message::Table::MessageOf<NetClientServerInputMessage>>( wrapped );
     NetInputBody        received;
-    SW_EXPECT_FALSE( test::NetBodyTestUtil::read<Message::Input>( bytes, bytes.size(), received ) );
+    SW_EXPECT_FALSE( test::NetBodyTestUtil::read<Message::Table::MessageOf<NetClientServerInputMessage>>( bytes, bytes.size(), received ) );
 }
 
 /** @brief [NetSnapshotRevisionTest] 입력 묶음은 오래된 것부터 메시지 상한까지 담고, 확인이 오르면 나머지가 이어 실린다. */
@@ -403,7 +403,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, BundledInputsStartWithTheOldest )
         const NetInputBody body = NetInputBody::make( window );
         SW_EXPECT_EQUAL( sentEnd, body._firstTick );
         SW_REQUIRE_TRUE( 3 <= body._inputs.size() || body._firstTick + body._inputs.size() == 10u );
-        const size_t messageBytes = test::NetBodyTestUtil::write<NetClientServerMessage::Input>( body ).size() + 2; // 종류 · 세대 바이트
+        const size_t messageBytes = test::NetBodyTestUtil::write<NetClientServerMessage::Table::MessageOf<NetClientServerInputMessage>>( body ).size() + 2; // 종류 · 세대 바이트
         SW_EXPECT_TRUE( messageBytes <= static_cast<size_t>( NetConnection::kMaxSingleMessageSize ) );
         sentEnd += static_cast<uint32>( body._inputs.size() );
         window.acknowledge( sentEnd );

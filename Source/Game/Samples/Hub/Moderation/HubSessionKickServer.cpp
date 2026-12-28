@@ -99,7 +99,7 @@ namespace sw
         sendRoster();
     }
 
-    NetHandleResult HubSessionKickServer::receive( HubKickMessage::Request, const NetMessageContext& context, const HubKickRequestBody& body )
+    NetHandleResult HubSessionKickServer::receive( NetMessageKey<HubKickRequestMessage>, const NetMessageContext& context, const HubKickRequestBody& body )
     {
         const Member* const pVoter       = findMember( context._connectionID );
         const bool          bKnownReason = body._reason != KickReason::None && body._reason < KickReason::Count;
@@ -135,7 +135,7 @@ namespace sw
 
     void HubSessionKickServer::sendKicked( int32 connectionID, KickReason reason )
     {
-        if ( _writer.writeMessage<HubKickMessage::Table, HubKickMessage::Kicked>( HubKickedBody{ reason } ) )
+        if ( _writer.writeMessage<HubKickMessage::Table, HubKickKickedMessage>( HubKickedBody{ reason } ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
     }
 
@@ -150,7 +150,7 @@ namespace sw
                 if ( bListed )
                     body._accountIDs.push_back( member._accountID );
             }
-            if ( _writer.writeMessage<HubKickMessage::Table, HubKickMessage::Roster>( body ) )
+            if ( _writer.writeMessage<HubKickMessage::Table, HubKickRosterMessage>( body ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( receiver._connectionID ) );
         }
     }
@@ -183,10 +183,10 @@ namespace sw
         if ( memberIndex < 0 || memberIndex >= getMemberCount() )
             return false;
         const HubKickRequestBody body{ _memberIDs[static_cast<size_t>( memberIndex )], reason };
-        return _writer.writeMessage<HubKickMessage::Table, HubKickMessage::Request>( body ) && _writer.send( peers, NetSendTarget::connection( 0 ) ) > 0;
+        return _writer.writeMessage<HubKickMessage::Table, HubKickRequestMessage>( body ) && _writer.send( peers, NetSendTarget::connection( 0 ) ) > 0;
     }
 
-    NetHandleResult HubSessionKickClient::receive( HubKickMessage::Kicked, const NetMessageContext& /*context*/, const HubKickedBody& body )
+    NetHandleResult HubSessionKickClient::receive( NetMessageKey<HubKickKickedMessage>, const NetMessageContext& /*context*/, const HubKickedBody& body )
     {
         _removedReason = body._reason;
         ++_removedCount;
@@ -196,7 +196,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubSessionKickClient::receive( HubKickMessage::Roster, const NetMessageContext& /*context*/, const HubSessionRosterBody& body )
+    NetHandleResult HubSessionKickClient::receive( NetMessageKey<HubKickRosterMessage>, const NetMessageContext& /*context*/, const HubSessionRosterBody& body )
     {
         _memberIDs       = body._accountIDs;
         _bRemovalPending = SW_FALSE; // 명단을 받았다 = 세션에 들어 있다. 앞 내보내기가 다음 끊김에 남지 않는다

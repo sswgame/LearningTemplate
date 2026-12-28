@@ -187,7 +187,7 @@ namespace sw
     bool PairedAnimationReplicationServer::writeStateMessage( const PairedAnimationNetState& state )
     {
         PairedAnimationSessionStateBody body;
-        if ( state.tryMakeBody( body ) && _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionState>( body ) )
+        if ( state.tryMakeBody( body ) && _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationSessionStateMessage>( body ) )
             return true;
         SW_LOG_ERROR_ID( "PairedAnimationReplication.PairedAnimationSessionNot4", "Paired animation session %# is not replicated: path '%#' or %# roles exceed the message limits", state._snapshot._sessionID, state._assetPath.c_str(),
                          static_cast<uint32>( state._roleNetIDs.size() ) );
@@ -198,7 +198,7 @@ namespace sw
     {
         PairedAnimationSessionEndBody body;
         body._sessionID = sessionID;
-        if ( _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionEnd>( body ) )
+        if ( _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationSessionEndMessage>( body ) )
             (void)_writer.send( *_pHost, NetSendTarget::all() ); // 연결이 없으면 보낼 곳이 없다. 늦게 들어온 쪽은 재생 중인 세션만 받는다
         ++_stats._endSentCount;
         SW_LOG_INFO_ID( "PairedAnimationReplication.ServerEnd", "%#", NetPairedAnimationMessage::formatEventLine( sessionID, 0.0f, 0.0f ).c_str() );

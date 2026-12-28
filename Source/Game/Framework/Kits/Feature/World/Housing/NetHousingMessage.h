@@ -195,23 +195,17 @@ namespace sw
     /** @brief 하우징 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetHousingMessage
     {
-        /** @brief 클라이언트 → 서버. 편집 요청(`HousingEditBody`). */
-        using Edit = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HousingEditBody>, NetRequestLimit::kBurst>;
-        /** @brief 서버 → 요청한 클라이언트. 판정(`HousingReplyBody`). */
-        using Reply = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingReplyBody>;
-        /** @brief 서버 → 클라이언트. 부지 상태 조각(`HousingPlotSnapshotBody`) — 부지 전체를 메시지 하나(64 KB 상한)가 아니라 조각으로 나눠 보낸다. */
-        using PlotSnapshot = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingPlotSnapshotBody>;
-        /** @brief 서버 → 클라이언트. 부지 델타(`HousingPlotDeltaBody`). */
-        using PlotDelta = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingPlotDeltaBody>;
-        /** @brief 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`). */
-        using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>;
-        using Table           = NetWorldMessageTable<NetKitMessageRange::kHousing, Edit, Reply, PlotSnapshot, PlotDelta, SnapshotRequest>;
-
-        static constexpr uint8 kEdit            = Table::getTypeOf<Edit>();
-        static constexpr uint8 kReply           = Table::getTypeOf<Reply>();
-        static constexpr uint8 kPlotSnapshot    = Table::getTypeOf<PlotSnapshot>();
-        static constexpr uint8 kPlotDelta       = Table::getTypeOf<PlotDelta>();
-        static constexpr uint8 kSnapshotRequest = Table::getTypeOf<SnapshotRequest>();
+        using Table = NetWorldMessageTable<NetKitMessageRange::kHousing,
+                                           // 클라이언트 → 서버. 편집 요청(`HousingEditBody`).
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct NetHousingEditMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HousingEditBody>, NetRequestLimit::kBurst>,
+                                           // 서버 → 요청한 클라이언트. 판정(`HousingReplyBody`).
+                                           NetMessageBodyDesc<struct NetHousingReplyMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingReplyBody>,
+                                           // 서버 → 클라이언트. 부지 상태 조각(`HousingPlotSnapshotBody`) — 부지 전체를 메시지 하나(64 KB 상한)가 아니라 조각으로 나눠 보낸다.
+                                           NetMessageBodyDesc<struct NetHousingPlotSnapshotMessage, 2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingPlotSnapshotBody>,
+                                           // 서버 → 클라이언트. 부지 델타(`HousingPlotDeltaBody`).
+                                           NetMessageBodyDesc<struct NetHousingPlotDeltaMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingPlotDeltaBody>,
+                                           // 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`).
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct NetHousingSnapshotRequestMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>>;
 
         static constexpr int32 kSnapshotChunkBytes = 16 * 1024;                                                     ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
         static constexpr int32 kMaxDeltaBytes      = 16 * 1024;                                                     ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
@@ -308,7 +302,7 @@ namespace sw
      */
     REFLECT( DevOnly )
     class SW_KIT_API HousingReplicationServer
-        : public NetTableHandler<HousingReplicationServer, NetHousingMessage::Table, NetHousingMessage::Edit, NetHousingMessage::SnapshotRequest>
+        : public NetTableHandler<HousingReplicationServer, NetHousingMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -321,8 +315,8 @@ namespace sw
         /** @brief 줄의 요청을 판정해 적용하고 답한 뒤, 바뀐 부지의 델타 · 조각 전송을 보냅니다. */
         void update( const vector<HousingNetPlotRef>& plots );
 
-        NetHandleResult receive( NetHousingMessage::Edit, const NetMessageContext& context, const HousingEditBody& body );
-        NetHandleResult receive( NetHousingMessage::SnapshotRequest, const NetMessageContext& context, const HousingSnapshotRequestBody& body );
+        NetHandleResult receive( NetMessageKey<NetHousingEditMessage>, const NetMessageContext& context, const HousingEditBody& body );
+        NetHandleResult receive( NetMessageKey<NetHousingSnapshotRequestMessage>, const NetMessageContext& context, const HousingSnapshotRequestBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -423,7 +417,7 @@ namespace sw
      */
     REFLECT( DevOnly )
     class SW_KIT_API HousingReplicationClient
-        : public NetTableHandler<HousingReplicationClient, NetHousingMessage::Table, NetHousingMessage::Reply, NetHousingMessage::PlotSnapshot, NetHousingMessage::PlotDelta>
+        : public NetTableHandler<HousingReplicationClient, NetHousingMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -444,9 +438,9 @@ namespace sw
         /** @brief 마지막으로 받은 부지의 주인입니다(받은 적이 없으면 `None`). */
         HousingPlotOwner findOwner( const hashed_string& plotID ) const;
 
-        NetHandleResult receive( NetHousingMessage::Reply, const NetMessageContext& context, const HousingReplyBody& body );
-        NetHandleResult receive( NetHousingMessage::PlotSnapshot, const NetMessageContext& context, const HousingPlotSnapshotBody& body );
-        NetHandleResult receive( NetHousingMessage::PlotDelta, const NetMessageContext& context, const HousingPlotDeltaBody& body );
+        NetHandleResult receive( NetMessageKey<NetHousingReplyMessage>, const NetMessageContext& context, const HousingReplyBody& body );
+        NetHandleResult receive( NetMessageKey<NetHousingPlotSnapshotMessage>, const NetMessageContext& context, const HousingPlotSnapshotBody& body );
+        NetHandleResult receive( NetMessageKey<NetHousingPlotDeltaMessage>, const NetMessageContext& context, const HousingPlotDeltaBody& body );
 
     private:
         ENUM()

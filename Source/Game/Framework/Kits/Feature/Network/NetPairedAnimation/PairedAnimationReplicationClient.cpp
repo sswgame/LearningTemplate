@@ -102,7 +102,7 @@ namespace sw
         return result;
     }
 
-    NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionEnd, const NetMessageContext& /*context*/, const PairedAnimationSessionEndBody& body )
+    NetHandleResult PairedAnimationReplicationClient::receive( NetMessageKey<NetPairedAnimationSessionEndMessage>, const NetMessageContext& /*context*/, const PairedAnimationSessionEndBody& body )
     {
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
@@ -119,7 +119,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& /*context*/, const PairedAnimationSessionStateBody& body )
+    NetHandleResult PairedAnimationReplicationClient::receive( NetMessageKey<NetPairedAnimationSessionStateMessage>, const NetMessageContext& /*context*/, const PairedAnimationSessionStateBody& body )
     {
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다

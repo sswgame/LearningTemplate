@@ -130,15 +130,17 @@ namespace sw
     struct PartyNetMessage
     {
         static constexpr uint8 kRangeBase = NetMessageRange::kParty;
-        using Command                     = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetCommand>, NetRequestLimit::kCommand>;
-        using State                       = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyStateBody>;
-        using MarkRequest                 = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetMark>, NetRequestLimit::kCommand>;
-        using MarkState                   = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyMarkStateBody>; ///< 자리에 앉은 연결에만 보낸다(팀만 본다)
-        using Table                       = NetWorldMessageTable<kRangeBase, Command, State, MarkRequest, MarkState>;
+
+        using Table = NetWorldMessageTable<kRangeBase,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetCommandMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetCommand>, NetRequestLimit::kCommand>,
+                                           NetMessageBodyDesc<struct PartyNetStateMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyStateBody>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetMarkRequestMessage, 2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetMark>, NetRequestLimit::kCommand>,
+                                           // 자리에 앉은 연결에만 보낸다(팀만 본다)
+                                           NetMessageBodyDesc<struct PartyNetMarkStateMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyMarkStateBody>>;
     };
 
     /** @brief 서버 쪽 — 들어오고 나간 연결과 요청을 쌓고, `update` 가 협동 파티에 적용하고 상태를 보냅니다. */
-    class SW_GAME_API PartyReplicationServer : public NetTableHandler<PartyReplicationServer, PartyNetMessage::Table, PartyNetMessage::Command, PartyNetMessage::MarkRequest>
+    class SW_GAME_API PartyReplicationServer : public NetTableHandler<PartyReplicationServer, PartyNetMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         static constexpr uint32 kMaxQueuedCommand = 256;
@@ -149,8 +151,8 @@ namespace sw
         /** @brief 쌓인 사건을 @p group 에 적용하고, 바뀌었으면 월드의 모두에게, 새로 들어온 연결에는 늘 상태를 보냅니다(게임 스레드, 틱 밖). */
         void update( CoopGroupComponent& group );
 
-        NetHandleResult receive( PartyNetMessage::Command, const NetMessageContext& context, const PartyNetCommand& body );
-        NetHandleResult receive( PartyNetMessage::MarkRequest, const NetMessageContext& context, const PartyNetMark& body );
+        NetHandleResult receive( NetMessageKey<PartyNetCommandMessage>, const NetMessageContext& context, const PartyNetCommand& body );
+        NetHandleResult receive( NetMessageKey<PartyNetMarkRequestMessage>, const NetMessageContext& context, const PartyNetMark& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -184,7 +186,7 @@ namespace sw
     };
 
     /** @brief 클라이언트 쪽 — 받은 상태를 쥐고, 요청을 서버(연결 0)에 보냅니다. */
-    class SW_GAME_API PartyReplicationClient : public NetTableHandler<PartyReplicationClient, PartyNetMessage::Table, PartyNetMessage::State, PartyNetMessage::MarkState>
+    class SW_GAME_API PartyReplicationClient : public NetTableHandler<PartyReplicationClient, PartyNetMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         PartyReplicationClient();
@@ -193,8 +195,8 @@ namespace sw
         /** @brief 받은 상태를 @p group 의 자리 편성에 입히고, 자리 편성에 쌓인 요청을 보냅니다(게임 스레드, 틱 밖). 자리 0 의 플레이어 오브젝트가 이 기계의 플레이어라, 내 자리의 목록과 바꿔 입힙니다. */
         void update( CoopGroupComponent& group );
 
-        NetHandleResult receive( PartyNetMessage::State, const NetMessageContext& context, const PartyStateBody& body );
-        NetHandleResult receive( PartyNetMessage::MarkState, const NetMessageContext& context, const PartyMarkStateBody& body );
+        NetHandleResult receive( NetMessageKey<PartyNetStateMessage>, const NetMessageContext& context, const PartyStateBody& body );
+        NetHandleResult receive( NetMessageKey<PartyNetMarkStateMessage>, const NetMessageContext& context, const PartyMarkStateBody& body );
         void            onWorldOpened( uint32 generation ) override;
 
     private:
