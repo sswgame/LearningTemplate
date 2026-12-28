@@ -79,6 +79,19 @@ SW_TEST_CASE( MathTest, FloorToIntClampedSaturatesBeforeConverting )
     SW_EXPECT_TRUE( MathUtil::isFinite( Noise::sampleValue3D( float3{ 1.0e20f, -1.0e20f, 0.5f }, 7u ) ) );
 }
 
+/** @brief [MathTest] snapToStep 은 가장 가까운 배수(반쯤은 0 에서 먼 쪽)이고 걸음이 0 이하면 그대로다. roundToFraction 은 1 / n 의 배수, isWithinDistance 는 경계를 안으로 친다 */
+SW_TEST_CASE( MathTest, SnapToStepRoundToFractionAndWithinDistance )
+{
+    SW_EXPECT_EQUAL( 1.5f, MathUtil::snapToStep( 1.6f, 0.5f ) );
+    SW_EXPECT_EQUAL( -1.5f, MathUtil::snapToStep( -1.25f, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.6f, MathUtil::snapToStep( 1.6f, 0.0f ) );
+    SW_EXPECT_EQUAL( 30.0, MathUtil::snapToStep( 37.0, 15.0 ) );
+    SW_EXPECT_EQUAL( 0.123f, MathUtil::roundToFraction( 0.12345f, 1000.0f ) );
+    SW_EXPECT_EQUAL( -2.5, MathUtil::roundToFraction( -2.49, 2.0 ) );
+    SW_EXPECT_TRUE( float2::isWithinDistance( float2{ 0.0f, 0.0f }, float2{ 3.0f, 4.0f }, 5.0f ) );
+    SW_EXPECT_FALSE( float2::isWithinDistance( float2{ 0.0f, 0.0f }, float2{ 3.0f, 4.0f }, 4.9f ) );
+}
+
 /** @brief [MathTest] normalizedOr 는 길이가 문턱 이하이거나 유한하지 않으면 대신값을, 아니면 단위 벡터를 낸다 */
 SW_TEST_CASE( MathTest, NormalizeOrFallsBackForShortOrNonFiniteVectors )
 {

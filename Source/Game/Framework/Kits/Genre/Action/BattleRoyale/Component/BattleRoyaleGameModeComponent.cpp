@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/FlashbangComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
@@ -44,7 +45,6 @@ namespace sw
             static constexpr float32 kRouteReach       = 0.3f; ///< 길의 점에 닿았다고 보는 거리(m)
 
             static constexpr uint32  kFieldSalt        = 4;     ///< 디렉터 씨앗의 갈래 소금(비행 1 · 사람 2 · 전리품 3 다음)
-            static constexpr float32 kBlastFalloff     = 0.5f;  ///< 파편 · 폭격 피해는 가장자리에서 이만큼 준다
             static constexpr float32 kHeardHold        = 1.5f;  ///< 방향 표시가 남는 시간(초)
             static constexpr float32 kProneEyeHeight   = 0.4f;  ///< 엎드린 눈높이(m)
             static constexpr float32 kPingRange        = 30.0f; ///< 핑이 적 · 이동 지점을 고르는 거리(m)
@@ -606,7 +606,7 @@ namespace sw
         const int32  weaponBefore = _people[static_cast<size_t>( person )]._weaponIndex;
         (void)VectorUtil::removeIf( _groundItems, [&]( const BattleRoyaleGroundItem& item )
         {
-            return float2::getDistanceSquared( item._position, position ) <= _pickupRadius * _pickupRadius && tryTakeItem( person, item );
+            return float2::isWithinDistance( item._position, position, _pickupRadius ) && tryTakeItem( person, item );
         } );
         if ( _groundItems.size() == before )
             return;
@@ -960,7 +960,7 @@ namespace sw
             const WeaponAttachmentDef* const pAttachment = _pWeaponCatalog->findAttachment( attachmentID );
             const bool                       bAutoZero   = pAttachment != nullptr && pAttachment->_bAutoZero == SW_TRUE;
             if ( bAutoZero && zeroStep > 0.0f )
-                zero = MathUtil::min( weapon.getDef()._zeroMax, MathUtil::floor( distance / zeroStep + 0.5f ) * zeroStep );
+                zero = MathUtil::min( weapon.getDef()._zeroMax, MathUtil::snapToStep( distance, zeroStep ) );
         }
         const float32 spread   = weapon.getCurrentSpread().radians() * shooterEntry._handling.getSpreadScale( weapon.getDef() );
         const Radians aimError = Radians::fromRadians( float2{ spread, computeAimSway( shooter ).getLength() }.getLength() );
@@ -1163,7 +1163,7 @@ namespace sw
                 continue;
             if ( bHitsHealth )
             {
-                const float32 falloff = bBurst ? 1.0f - Internal::kBlastFalloff * distance / blast._radius : 1.0f;
+                const float32 falloff = bBurst ? GimmickUtil::computeBlastScale( distance, blast._radius, GimmickUtil::kFragmentEdgeScale ) : 1.0f;
                 (void)requireMatch().applyDamage( person, blast._owner, blast._damage * falloff, BattleRoyaleHitZone::Body );
                 continue;
             }

@@ -1736,8 +1736,8 @@ namespace sw
         // 거리의 배수로 옮긴다 — 경계에서 왔다 갔다 해도 다음 옮기기까지 거리만큼 여유가 있다.
         const float64 step     = static_cast<float64>( distance );
         const double3 previous = getWorldOrigin();
-        const double3 origin{ previous._x + MathUtil::round( static_cast<float64>( local._x ) / step ) * step, previous._y,
-                              previous._z + MathUtil::round( static_cast<float64>( local._z ) / step ) * step };
+        const double3 origin{ previous._x + MathUtil::snapToStep( static_cast<float64>( local._x ), step ), previous._y,
+                              previous._z + MathUtil::snapToStep( static_cast<float64>( local._z ), step ) };
         (void)shiftWorldOrigin( origin );
     }
 

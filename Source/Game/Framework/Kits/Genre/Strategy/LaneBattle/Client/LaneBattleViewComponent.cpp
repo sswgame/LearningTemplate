@@ -465,7 +465,7 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( match.getUnits().size() ); ++index )
         {
             const LaneUnit& unit    = match.getUnits()[static_cast<size_t>( index )];
-            const bool      bReach  = float2::getDistanceSquared( origin, unit._position ) <= kAimRange * kAimRange;
+            const bool      bReach  = float2::isWithinDistance( origin, unit._position, kAimRange );
             const bool      bEnemy  = unit.isAlive() && unit._team != team;
             const bool      bTarget = bEnemy && bReach;
             if ( bTarget == false || match.isVisible( team, index ) == false )

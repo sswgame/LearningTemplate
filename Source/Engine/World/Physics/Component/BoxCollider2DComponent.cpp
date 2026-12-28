@@ -449,7 +449,7 @@ namespace sw
                 continue;
             // 움직인 콜라이더 수만큼 짝마다 분리축 쓸기를 하지 않는다 — 두 상자의 외접원이 상대 이동을 더해도 닿지 못하면 쓸기도 닿지 못한다(삼각 부등식).
             const float32 reach = _bodyHalfExtent.getLength() + pOther->_bodyHalfExtent.getLength() + relativeLength;
-            if ( ( pOther->_frameFromCenter - _frameFromCenter ).getLengthSquared() > reach * reach )
+            if ( float2::isWithinDistance( _frameFromCenter, pOther->_frameFromCenter, reach ) == false )
                 continue;
             float32    hitFraction  = 0.0f;
             const bool bEntered     = fromShape.sweep( relative, pOther->makeBodyShape( pOther->_frameFromCenter ), hitFraction ) && hitFraction > 0.0f;

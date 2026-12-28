@@ -64,6 +64,17 @@ SW_TEST_CASE( GimmickDamageHealthTest, HealthSourceAndTriggerBothReceive )
 }
 
 /**
+ * @brief [GimmickDamageHealthTest] 폭발 감쇠는 중심 1 에서 반경 끝의 비율까지 선형이다
+ */
+SW_TEST_CASE( GimmickDamageHealthTest, BlastScaleIsLinearToEdge )
+{
+    SW_EXPECT_EQUAL( 1.0f, GimmickUtil::computeBlastScale( 0.0f, 4.0f, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.75f, GimmickUtil::computeBlastScale( 2.0f, 4.0f, GimmickUtil::kFragmentEdgeScale ) );
+    SW_EXPECT_EQUAL( 0.5f, GimmickUtil::computeBlastScale( 2.0f, 4.0f, 0.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, GimmickUtil::computeBlastScale( 4.0f, 4.0f, 0.0f ) );
+}
+
+/**
  * @brief [GimmickDamageHealthTest] 폭발 통이 반경 안의 체력 원천을 대상으로 고른다(트리거 · 파괴 컴포넌트가 없어도), 피해는 거리 감쇠
  * @details 기본 폭발은 반경 4, 중심 피해 80 이다. 거리 2 의 유닛은 80 × (1 − 2/4) = 40, 반경 밖(거리 5)은 그대로다.
  */

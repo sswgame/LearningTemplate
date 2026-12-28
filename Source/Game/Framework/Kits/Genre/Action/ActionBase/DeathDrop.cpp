@@ -15,7 +15,7 @@ namespace sw
     optional<int32> DeathDrop::tryRecover( const hashed_string& area, const float2& position, float32 radius )
     {
         const bool bHere    = _bActive == SW_TRUE && _area == area;
-        const bool bInReach = float2::getDistanceSquared( _position, position ) <= radius * radius;
+        const bool bInReach = float2::isWithinDistance( _position, position, radius );
         if ( bHere == false || bInReach == false )
             return nullopt;
         const int32 amount = _amount;

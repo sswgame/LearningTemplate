@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerConditionsViewModel.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/span.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -34,8 +35,6 @@ namespace sw::editor
             static constexpr Duration kResentPoll = Duration::fromMilliseconds( 200 );
             /** @brief 자식 프로세스에 보고를 묻는 명령입니다(`NetSessionSubsystem` 의 개발 명령). */
             static constexpr const utf8* kStatsCommand = "net.emulation stats";
-            /** @brief 비율(0~1) ↔ 백분율입니다. */
-            static constexpr float32 kPercent = 100.0f;
             /** @brief 클라이언트 대상 글의 머리입니다(`client2`). */
             static constexpr string_view kClientPrefix = "client";
 
@@ -194,22 +193,20 @@ namespace sw::editor
 
     EditorNetEmulationParams EditorNetEmulationParams::makeLinkParams( const NetEmulationConditions& conditions )
     {
-        using Internal = MultiplayerConditionsViewModelInternal;
         EditorNetEmulationParams emulationParams;
         emulationParams._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
         emulationParams._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
-        emulationParams._lossPercent                 = conditions._lossRate * Internal::kPercent;
+        emulationParams._lossPercent                 = conditions._lossRate * constant::ratio::kPercent<float32>;
         emulationParams._bandwidthKilobytesPerSecond = conditions._bandwidthBytesPerSecond / static_cast<int32>( constant::memory::kBytesPerKilobyte );
         return emulationParams;
     }
 
     NetEmulationConditions EditorNetEmulationParams::makeConditions( const EditorNetEmulationParams& emulationParams )
     {
-        using Internal = MultiplayerConditionsViewModelInternal;
         NetEmulationConditions conditions;
         conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._latencyMilliseconds ) );
         conditions._jitter                  = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._jitterMilliseconds ) );
-        conditions._lossRate                = MathUtil::clamp( emulationParams._lossPercent, 0.0f, Internal::kPercent ) / Internal::kPercent;
+        conditions._lossRate                = MathUtil::clamp( emulationParams._lossPercent, 0.0f, constant::ratio::kPercent<float32> ) / constant::ratio::kPercent<float32>;
         conditions._bandwidthBytesPerSecond = MathUtil::max( 0, emulationParams._bandwidthKilobytesPerSecond ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
         return conditions;
     }

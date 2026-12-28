@@ -392,7 +392,7 @@ namespace sw
         root.set( "type" ).setString( "event" );
         root.set( "event" ).setString( def._id.c_str() );
         root.set( "seq" ).setUint( _sequence + static_cast<uint64>( _pendingLines.size() ) );
-        root.set( "t" ).setFloat( MathUtil::round( _sessionSeconds * constant::time::kMillisecondsPerSecond ) / constant::time::kMillisecondsPerSecond );
+        root.set( "t" ).setFloat( MathUtil::roundToFraction( _sessionSeconds, static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
         root.set( "sample" ).setFloat( static_cast<float64>( def._sampleRate ) );
         const JSONValue params = root.set( "fields" );
         params.setObject();

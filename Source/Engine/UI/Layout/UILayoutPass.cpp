@@ -52,8 +52,8 @@ namespace sw
             /** @brief 물리 픽셀에 맞춘 변 두 개로 한 축을 보정합니다(@p origin 은 부모 로컬 원점의 화면 좌표). */
             static void snapAxis( float32 origin, float32 uiScale, float32& inoutPosition, float32& inoutLength )
             {
-                const float32 begin = MathUtil::round( ( origin + inoutPosition ) * uiScale ) / uiScale;
-                const float32 end   = MathUtil::round( ( origin + inoutPosition + inoutLength ) * uiScale ) / uiScale;
+                const float32 begin = MathUtil::roundToFraction( origin + inoutPosition, uiScale );
+                const float32 end   = MathUtil::roundToFraction( origin + inoutPosition + inoutLength, uiScale );
                 inoutPosition       = begin - origin;
                 inoutLength         = MathUtil::max( 0.0f, end - begin );
             }

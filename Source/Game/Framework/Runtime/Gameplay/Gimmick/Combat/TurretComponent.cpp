@@ -361,7 +361,7 @@ namespace sw
         { GimmickUtil::publishBlast( sceneManager, center, blastRadius, windSpeed ); } );
         for ( const TurretShotTarget& target : _targets )
         {
-            if ( float3::getDistanceSquared( target._position, event._hit._position ) > blastRadius * blastRadius )
+            if ( float3::isWithinDistance( target._position, event._hit._position, blastRadius ) == false )
                 continue;
             const GameObject* const pVictim = manager.findGameObjectByID( target._objectID );
             if ( pVictim == nullptr || pVictim == pDirectVictim )

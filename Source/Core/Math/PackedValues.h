@@ -858,7 +858,7 @@ namespace sw
             for ( int32 digits = 1; digits <= kMaxDecimalDigits; ++digits )
             {
                 const float64 scale     = MathUtil::pow( kDecimalBase, static_cast<float64>( digits - 1 ) - magnitude );
-                const float32 candidate = static_cast<float32>( MathUtil::round( degrees * scale ) / scale );
+                const float32 candidate = static_cast<float32>( MathUtil::roundToFraction( degrees, scale ) );
                 if ( Radians::fromDegrees( candidate ) == value )
                 {
                     result._values[0] = candidate;

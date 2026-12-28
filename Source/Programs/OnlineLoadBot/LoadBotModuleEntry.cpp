@@ -81,8 +81,7 @@ namespace sw
 
         struct LoadBotModuleEntryInternal
         {
-            static constexpr Duration kIdleSleep    = Duration::fromMicroseconds( 200 ); ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
-            static constexpr int32    kPercentScale = 100;
+            static constexpr Duration kIdleSleep = Duration::fromMicroseconds( 200 ); ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
 
             // 인자 철자 — 등록(`addArgument`)과 읽기(`overrideIfGiven`)가 같은 이름을 쓴다(틀린 철자는 조용히 "안 줌" 이 된다)
             static constexpr string_view kArgumentScenario         = "scenario";
@@ -391,7 +390,7 @@ namespace sw
                 }
                 const int64 completedCount = metrics.getTotalCompletedCount();
                 const int64 errorCount     = metrics.getTotalErrorCount();
-                const bool  bTooManyErrors = completedCount == 0 || errorCount * kPercentScale > completedCount * params._maxErrorPercent;
+                const bool  bTooManyErrors = completedCount == 0 || errorCount * constant::ratio::kPercent<int64> > completedCount * params._maxErrorPercent;
                 if ( bTooManyErrors )
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotErrorsCompletedActions", "OnlineLoadBot: %# errors in %# completed actions - over the limit of %# percent", errorCount, completedCount, params._maxErrorPercent );
                 return bTooManyErrors ? ProcessExitCode::Failed : ProcessExitCode::Passed;

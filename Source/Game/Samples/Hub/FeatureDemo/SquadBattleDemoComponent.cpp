@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/FeatureDemo/SquadBattleDemoComponent.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -34,7 +35,6 @@ namespace sw
             static constexpr float32         kTouchKick           = 1.5f;
             static constexpr float32         kMillimetersPerMeter = 1000.0f;
             static constexpr int32           kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
-            static constexpr float32         kPercent             = 0.01f;
 
             /** @brief 던전 축복(`_boonPath`)이 주는 능력치의 이름입니다. */
             static constexpr utf8        kDamageBoon[] = "damage";
@@ -207,9 +207,9 @@ namespace sw
         const auto percent = [pGear]( const utf8* pStat )
         { return pGear->computeEquippedStat( hashed_string( pStat ) ); };
         const float32 damage = percent( SquadBattleDemoComponentInternal::kDamageGear );
-        inoutModifiers._damageScale *= 1.0f + damage * SquadBattleDemoComponentInternal::kPercent;
-        inoutModifiers._coverScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kCoverGear ) * SquadBattleDemoComponentInternal::kPercent;
-        inoutModifiers._burstDurationScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kBurstGear ) * SquadBattleDemoComponentInternal::kPercent;
+        inoutModifiers._damageScale *= 1.0f + damage / constant::ratio::kPercent<float32>;
+        inoutModifiers._coverScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kCoverGear ) / constant::ratio::kPercent<float32>;
+        inoutModifiers._burstDurationScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kBurstGear ) / constant::ratio::kPercent<float32>;
         _gearDamagePercent = static_cast<int32>( damage );
     }
 

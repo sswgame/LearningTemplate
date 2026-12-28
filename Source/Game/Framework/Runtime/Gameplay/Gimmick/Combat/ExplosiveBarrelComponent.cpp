@@ -174,7 +174,7 @@ namespace sw
             ExplosiveBarrelComponent* pChained = target._pObject->getComponent<ExplosiveBarrelComponent>();
             if ( pChained != nullptr )
                 pChained->setInstigator( _instigator );
-            GimmickUtil::applyDamage( *target._pObject, pSource, ExplosiveBarrelComponentInternal::getBlastType(), _damage * ( 1.0f - target._distance / radius ) );
+            GimmickUtil::applyDamage( *target._pObject, pSource, ExplosiveBarrelComponentInternal::getBlastType(), _damage * GimmickUtil::computeBlastScale( target._distance, radius, 0.0f ) );
         }
     }
 } // namespace sw

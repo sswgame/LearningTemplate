@@ -52,7 +52,7 @@ namespace sw
             {
                 const float64 original = inoutValue;
                 if ( def._step > 0.0 )
-                    inoutValue = def._minValue + MathUtil::round( ( inoutValue - def._minValue ) / def._step ) * def._step;
+                    inoutValue = def._minValue + MathUtil::snapToStep( inoutValue - def._minValue, def._step );
                 inoutValue = MathUtil::clamp( inoutValue, def._minValue, def._maxValue );
                 return MathUtil::abs( inoutValue - original ) > kClampTolerance;
             }

@@ -578,7 +578,7 @@ namespace sw
             SW_LOG_INFO_ID( "ActionPlatformer.Checkpoint", "[ActionPlatformer] checkpoint '%#'", stage._checkpoints[nextCheckpoint].c_str() );
         for ( size_t secretIndex = 0; secretIndex < _secretPositions.size(); ++secretIndex )
         {
-            const bool bInReach  = float2::getDistanceSquared( position, _secretPositions[secretIndex] ) <= _pickupRadius * _pickupRadius;
+            const bool bInReach  = float2::isWithinDistance( position, _secretPositions[secretIndex], _pickupRadius );
             const bool bPickedUp = bInReach && run.collectSecret( stage._secrets[secretIndex] );
             if ( bPickedUp )
                 SW_LOG_INFO_ID( "ActionPlatformer.Secret", "[ActionPlatformer] secret '%#' picked up", stage._secrets[secretIndex].c_str() );

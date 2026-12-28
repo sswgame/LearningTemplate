@@ -3,6 +3,7 @@
 #include "Engine/System/Config/Network/NetEmulationPresetTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
@@ -11,23 +12,14 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct NetEmulationPresetTableInternal
-        {
-            static constexpr float32 kRatePerPercent = 0.01f;
-        };
-    } // namespace
-
     NetEmulationConditions NetEmulationPresetDef::makeConditions() const
     {
-        using Internal = NetEmulationPresetTableInternal;
         NetEmulationConditions conditions;
         conditions._latency                 = _latency;
         conditions._jitter                  = _jitter;
-        conditions._lossRate                = _lossPercent * Internal::kRatePerPercent;
-        conditions._duplicateRate           = _duplicatePercent * Internal::kRatePerPercent;
-        conditions._reorderRate             = _reorderPercent * Internal::kRatePerPercent;
+        conditions._lossRate                = _lossPercent / constant::ratio::kPercent<float32>;
+        conditions._duplicateRate           = _duplicatePercent / constant::ratio::kPercent<float32>;
+        conditions._reorderRate             = _reorderPercent / constant::ratio::kPercent<float32>;
         conditions._bandwidthBytesPerSecond = _bandwidthKilobytesPerSecond * static_cast<int32>( constant::memory::kBytesPerKilobyte );
         return conditions;
     }

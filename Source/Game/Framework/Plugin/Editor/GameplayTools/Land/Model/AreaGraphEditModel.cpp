@@ -15,17 +15,12 @@ namespace sw::editor
 {
     namespace
     {
-        struct AreaGraphEditModelInternal
-        {
-            // 원소 이름은 런타임 로더(`AreaGraph::loadRoot`)가 읽는 철자다.
-            static constexpr const utf8* kAreaElement = "Area";
-            static constexpr const utf8* kLinkElement = "Link";
+        // 원소 이름은 런타임 로더(`AreaGraph::loadRoot`)가 읽는 철자다.
+        constexpr const utf8* kAreaElement = "Area";
+        constexpr const utf8* kLinkElement = "Link";
 
-            static constexpr const utf8* kNewLinkType = "Passage"; ///< 새 연결의 종류 — 조건 없이 지나는 통로다(실제 방 그래프 넷이 모두 이 이름을 쓴다)
-            static constexpr float32     kNewAreaSize = 8.0f;      ///< 새 방의 한 변(m)
-
-            static float32 snap( float32 value ) { return MathUtil::round( value / AreaGraphEditModel::kSnapStep ) * AreaGraphEditModel::kSnapStep; }
-        };
+        constexpr const utf8* kNewLinkType = "Passage"; ///< 새 연결의 종류 — 조건 없이 지나는 통로다(실제 방 그래프 넷이 모두 이 이름을 쓴다)
+        constexpr float32     kNewAreaSize = 8.0f;      ///< 새 방의 한 변(m)
     } // namespace
 
     AreaGraphEditModel::AreaGraphEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
@@ -37,14 +32,13 @@ namespace sw::editor
 
     void AreaGraphEditModel::rebuildRows()
     {
-        using Internal = AreaGraphEditModelInternal;
         _areas.clear();
         _links.clear();
         if ( isRuntimeLoaded() == false )
             return;
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         elements;
-        collectChildren( parsed.getRootIndex(), Internal::kAreaElement, elements );
+        collectChildren( parsed.getRootIndex(), kAreaElement, elements );
         const string idName     = XMLFields::getFieldAttributeName( &AreaDef::_id );
         const string nameName   = XMLFields::getFieldAttributeName( &AreaDef::_name );
         const string regionName = XMLFields::getFieldAttributeName( &AreaDef::_region );
@@ -65,7 +59,7 @@ namespace sw::editor
             row._element = element;
             _areas.push_back( std::move( row ) );
         }
-        collectChildren( parsed.getRootIndex(), Internal::kLinkElement, elements );
+        collectChildren( parsed.getRootIndex(), kLinkElement, elements );
         const string fromName     = XMLFields::getFieldAttributeName( &AreaLinkParams::_from );
         const string toName       = XMLFields::getFieldAttributeName( &AreaLinkParams::_to );
         const string typeName     = XMLFields::getFieldAttributeName( &AreaLinkParams::_type );
@@ -107,11 +101,10 @@ namespace sw::editor
 
     bool AreaGraphEditModel::moveArea( uint32 area, const float2& corner )
     {
-        using Internal = AreaGraphEditModelInternal;
         if ( area >= _areas.size() )
             return false;
         const AreaRow&                 row = _areas[area];
-        const float2                   snapped{ Internal::snap( corner._x ), Internal::snap( corner._y ) };
+        const float2                   snapped{ MathUtil::snapToStep( corner._x, kSnapStep ), MathUtil::snapToStep( corner._y, kSnapStep ) };
         vector<CatalogXMLNewAttribute> attributes;
         if ( snapped._x != row._min._x )
             attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_x ), snapped._x ) );
@@ -122,11 +115,10 @@ namespace sw::editor
 
     bool AreaGraphEditModel::resizeArea( uint32 area, const float2& corner )
     {
-        using Internal = AreaGraphEditModelInternal;
         if ( area >= _areas.size() )
             return false;
         const AreaRow&                 row = _areas[area];
-        const float2                   snapped{ MathUtil::max( Internal::snap( corner._x ), row._min._x + kSnapStep ), MathUtil::max( Internal::snap( corner._y ), row._min._y + kSnapStep ) };
+        const float2                   snapped{ MathUtil::max( MathUtil::snapToStep( corner._x, kSnapStep ), row._min._x + kSnapStep ), MathUtil::max( MathUtil::snapToStep( corner._y, kSnapStep ), row._min._y + kSnapStep ) };
         vector<CatalogXMLNewAttribute> attributes;
         if ( snapped._x != row._max._x )
             attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_width ), snapped._x - row._min._x ) );
@@ -147,7 +139,6 @@ namespace sw::editor
 
     optional<uint32> AreaGraphEditModel::addArea( uint32 neighbor )
     {
-        using Internal = AreaGraphEditModelInternal;
         if ( isRuntimeLoaded() == false )
             return nullopt;
         fixed_string<constant::buffer::kMax32> id;
@@ -173,9 +164,9 @@ namespace sw::editor
             attributes.push_back( CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &AreaDef::_region ), pNeighbor->_region } );
         attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_x ), corner._x ) );
         attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_y ), corner._y ) );
-        attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_width ), Internal::kNewAreaSize ) );
-        attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_height ), Internal::kNewAreaSize ) );
-        if ( addElement( getDocument().getParsed().getRootIndex(), Internal::kAreaElement, attributes ) == false )
+        attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_width ), kNewAreaSize ) );
+        attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_height ), kNewAreaSize ) );
+        if ( addElement( getDocument().getParsed().getRootIndex(), kAreaElement, attributes ) == false )
             return nullopt;
         return findArea( id.c_str() );
     }
@@ -195,17 +186,16 @@ namespace sw::editor
 
     bool AreaGraphEditModel::addLink( uint32 from, uint32 to )
     {
-        using Internal            = AreaGraphEditModelInternal;
         const bool bTwoAreas      = from < _areas.size() && to < _areas.size() && from != to;
         const bool bAlreadyLinked = ContainerUtil::containsIf( _links, [from, to]( const AreaLinkRow& link )
         { return ( link._from == from && link._to == to ) || ( link._from == to && link._to == from ); } );
         if ( bTwoAreas == false || bAlreadyLinked )
             return false;
-        return addElement( getDocument().getParsed().getRootIndex(), Internal::kLinkElement,
+        return addElement( getDocument().getParsed().getRootIndex(), kLinkElement,
                            {
-                               CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &AreaLinkParams::_from ),       _areas[from]._id},
-                               CatalogXMLNewAttribute{  XMLFields::getFieldAttributeName( &AreaLinkParams::_to ),         _areas[to]._id},
-                               CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &AreaLinkParams::_type ), Internal::kNewLinkType}
+                               CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &AreaLinkParams::_from ), _areas[from]._id},
+                               CatalogXMLNewAttribute{  XMLFields::getFieldAttributeName( &AreaLinkParams::_to ),   _areas[to]._id},
+                               CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &AreaLinkParams::_type ),     kNewLinkType}
         } );
     }
 

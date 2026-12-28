@@ -49,6 +49,8 @@ namespace sw
         static TScalar getDistance( const TVector& from, const TVector& to ) noexcept { return MathUtil::sqrt( getDistanceSquared( from, to ) ); }
         /** @brief 두 벡터 사이 거리의 제곱을 구합니다. 제곱근을 피하고 싶을 때 씁니다. */
         static TScalar getDistanceSquared( const TVector& from, const TVector& to ) noexcept { return ( to - from ).getLengthSquared(); }
+        /** @brief 두 점이 @p radius 안(경계 포함)이면 true 입니다. 제곱끼리 견줘 제곱근을 피한다. @p radius 는 0 이상입니다. */
+        static bool isWithinDistance( const TVector& from, const TVector& to, TScalar radius ) noexcept { return getDistanceSquared( from, to ) <= radius * radius; }
         /**
          * @brief 선분 @p from → @p to 위에서 @p point 에 가장 가까운 점의 비율(0 = from, 1 = to)입니다. 길이가 거의 0 인 선분은 0 입니다.
          * @details 가장 가까운 점은 `from + ( to - from ) * ratio` 다(`getClosestPointOnSegment`). 비율 자체가 필요한 곳(탄이 지난 시각)이 이것을 쓴다.

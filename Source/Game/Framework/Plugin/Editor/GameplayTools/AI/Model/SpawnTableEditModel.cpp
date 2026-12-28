@@ -23,7 +23,7 @@ namespace sw::editor
             static constexpr float32 kViewPadScale  = 1.25f; ///< 가장 늦은 시각 뒤에 두는 여유(배)
 
             /** @brief 시각 @p time 을 옮겨 적는 단위에 맞춥니다. 0 앞으로는 가지 않는다. */
-            static float32 moveTime( float32 time, float32 delta ) { return MathUtil::round( MathUtil::max( 0.0f, time + delta ) * kTimePrecision ) / kTimePrecision; }
+            static float32 moveTime( float32 time, float32 delta ) { return MathUtil::roundToFraction( MathUtil::max( 0.0f, time + delta ), kTimePrecision ); }
         };
     } // namespace
 

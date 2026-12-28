@@ -291,7 +291,7 @@ namespace sw
         const float32     length     = ( midPosition - rootPosition ).getLength() + ( endPosition - midPosition ).getLength();
         const float32     restLength = midTranslation.getLength() + endTranslation.getLength();
         const float32     rawRatio   = restLength > MathUtil::kEpsilon ? length / restLength : 1.0f;
-        return MathUtil::round( rawRatio / kRatioStep ) * kRatioStep;
+        return MathUtil::snapToStep( rawRatio, kRatioStep );
     }
 
     optional<float32> Pose::findLimbLengthRatio( const vector<int32>& parents, const vector<float4x4>& models, uint32 endBone ) const

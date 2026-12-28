@@ -34,6 +34,9 @@
 | 범위 동안만 값 바꾸기 · 여는 문장의 짝을 범위 끝에 | `ScopedRollback guard{ 값, 새 값 };` · `ScopeExit`(취소 `release()`) | Core/Base/ScopedRollback.h | 소멸자만 있는 지역 구조체 |
 | 번호로 칸을 고르는 컨테이너(고리 버퍼 · 슬롯 표)의 반복자 | `internal::IndexIterator<Owner, Value>`, 해시 표는 `DenseHashTable::Iterator<kConst>`. 주인은 private `getIteratorSlot` 에서 범위를 보고 자리는 `getIndex()` | Core/Container/IndexIterator.h · DenseHashTable.h | 손 반복자 const · 비 const 두 벌 |
 | 선분 위 최근접 비율 · 점 | `VectorBase::getClosestRatioOnSegment` · `getClosestPointOnSegment` | Core/Math/VectorMath.h | 손 `dot / lengthSquared` |
+| 두 점이 반경 안인가(경계 포함) | `VectorBase::isWithinDistance( from, to, radius )` | Core/Math/VectorMath.h | 손 `getDistanceSquared( a, b ) <= r * r`, 키트마다 `isNear` · `isWithin` |
+| 눈금(걸음)의 배수로 맞추기 · 1/n 자리로 반올림 | `MathUtil::snapToStep( 값, 걸음 )`(걸음 0 이하면 그대로) · `MathUtil::roundToFraction( 값, n )`(소수 자리 · 물리 픽셀. 0.001 을 걸음으로 주면 끝 비트가 달라 따로 둔다) | Core/Math/MathUtil.h | 손 `round( v / step ) * step` · `round( v * n ) / n` |
+| 비율 ↔ 백분율 | `constant::ratio::kPercent<T>` 를 곱하고 나눈다 | Core/Base/Constants.h | 파일마다 `kPercent = 100` · `0.01f` |
 | 마디가 링크를 품는 이중 연결 목록(등록 · 구독 사슬, 할당 없음) | `IntrusiveList<T>` + `IntrusiveListLink<T> _link{ this }`, 잠금은 주인. 옮기기 `replace`, 그 밖 `contains` · `forEach` · `findIf` | Core/Container/IntrusiveList.h | 손 앞 · 뒤 포인터, "올라 있나" 비트 |
 | 2D 값을 Z 0 인 3D 로 | `float3::fromPlanar( xy )`(3D 값은 그대로). Z 가 0 이 아니면 `float3( xy, z )` | Core/Math/VectorMath.h | `float3( xy, 0.0f )` |
 | 컨테이너의 조건 삭제 | `ContainerUtil::removeIf`(벡터는 `VectorUtil::removeIf`). 지우기 전에 값 옮김 · 구독 해제가 있는 반복은 그대로 | Core/Algorithm/ContainerUtil.h | 손 `it = c.erase( it )` |
@@ -285,6 +288,7 @@
 | 깃발 · 재화 · 수배 · 날짜로 이기고 지는 미니게임 | `MatchGoalGameModeComponent` 의 `_winWhen` · `_loseWhen`, `PlayerConditions::fill` · `ScheduleConditionContext::fillFromClock`, 수배는 `WantedLevelPort` | Game/Framework/Runtime/Gameplay/Match/MatchGoalGameModeComponent.h | 키트 손 승패 판정, 씬마다 판 끝 디렉터 |
 | NPC 일정의 시간 창 예약(멱등 · 정원 · 복원 검사) | `ScheduleReservationList`(`ScheduleSlotKey` · `ScheduleReservation`), 제공자는 슬롯 고르기 · 자리만 | Game/Framework/Runtime/Character/AI/Schedule/IScheduleSlotProvider.h | 제공자마다 예약 구조체 · 겹침 판정 |
 | 태그를 가진 가장 가까운 대상의 평면 거리 | `GimmickUtil::findNearestTaggedDistance` | Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h | 손 조회 · 거리 반복 |
+| 폭발 중심에서 멀어질수록 주는 피해 | `GimmickUtil::computeBlastScale( 거리, 반경, 끝 비율 )`(파편은 `kFragmentEdgeScale`) | Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h | 손 `1 - 거리 / 반경` |
 | 오브젝트 월드 위치(주 씬이 없을 수 있음) · 메시 함께 감추기 | `GameObject::findWorldPosition` · `MeshComponent::setVisibleOnObject` | Engine/World/Object/GameObject/GameObject.h · Engine/Rendering/Visual/Component/MeshComponent.h | 널 검사 뒤 위치, 메시 루프(`getPrimarySceneComponent()`) |
 | 기다림 뒤 열린 동안 제때 누르기(낚시 입질 · 반응 단계) | `TimedReaction`(`start` · `updateWithPress` / `update` + `press`, `getPhase` · `getOpenRatio`) | Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h | `Waiting` · `Bite` 열거 · 깃발 |
 | 쓰는 이의 가방 | `InventoryComponent::findForUser`. 지갑은 조종자 먼저라 `WalletComponent::findForObject` | Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h | 손으로 뒤지기(차례가 갈린다) |

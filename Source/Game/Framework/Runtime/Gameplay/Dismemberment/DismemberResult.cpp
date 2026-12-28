@@ -25,7 +25,7 @@ namespace sw
                 const auto    first    = VectorUtil::lowerBoundBy<&float3::_x>( seamPositionsByX, position._x - kSeamDistance );
                 for ( auto seam = first; seam != seamPositionsByX.end() && seam->_x <= position._x + kSeamDistance; ++seam )
                 {
-                    if ( float3::getDistanceSquared( position, *seam ) <= kSeamDistance * kSeamDistance )
+                    if ( float3::isWithinDistance( position, *seam, kSeamDistance ) )
                     {
                         outFlags[vertex] = SW_TRUE;
                         break;

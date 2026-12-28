@@ -92,14 +92,14 @@ namespace sw
                 vector<Corner> cleanList;
                 for ( const Corner& corner : outOutputs )
                 {
-                    if ( cleanList.empty() == false && float2::getDistanceSquared( cleanList.back()._point, corner._point ) <= MathUtil::kEpsilon * MathUtil::kEpsilon )
+                    if ( cleanList.empty() == false && float2::isWithinDistance( cleanList.back()._point, corner._point, MathUtil::kEpsilon ) )
                     {
                         cleanList.back()._tag = corner._tag;
                         continue;
                     }
                     cleanList.push_back( corner );
                 }
-                while ( cleanList.size() > 1 && float2::getDistanceSquared( cleanList.back()._point, cleanList.front()._point ) <= MathUtil::kEpsilon * MathUtil::kEpsilon )
+                while ( cleanList.size() > 1 && float2::isWithinDistance( cleanList.back()._point, cleanList.front()._point, MathUtil::kEpsilon ) )
                 {
                     cleanList.pop_back();
                 }

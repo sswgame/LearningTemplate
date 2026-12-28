@@ -389,7 +389,7 @@ namespace sw::editor
         const float32 pixels = axis == CoordinateAxis::X ? _clip._atlasPixelSize._x : _clip._atlasPixelSize._y;
         if ( pixels <= 0.0f )
             return MathUtil::saturate( value );
-        return MathUtil::saturate( MathUtil::round( value * pixels ) / pixels );
+        return MathUtil::saturate( MathUtil::roundToFraction( value, pixels ) );
     }
 
     bool SpriteClipViewModel::findSelectedFrameBounds( float4& outBounds ) const

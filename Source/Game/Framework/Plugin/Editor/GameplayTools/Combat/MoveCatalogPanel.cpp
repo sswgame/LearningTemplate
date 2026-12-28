@@ -164,7 +164,7 @@ namespace sw::editor
         /** @brief 프레임 막대 0 번 행의 구간 @p section 을 @p target 으로 끌 때 움직이는 경계입니다. 끌 수 없는 자리면 비어 있습니다. */
         static optional<MoveFrameEdge> findPhaseEdge( int32 section, EditorTimelineDragTarget target );
         /** @brief 끈 좌표를 `kValuePrecision` 분의 1 단위로 맞춥니다. */
-        static float32 roundValue( float32 value ) { return MathUtil::round( value * kValuePrecision ) / kValuePrecision; }
+        static float32 roundValue( float32 value ) { return MathUtil::roundToFraction( value, kValuePrecision ); }
 
         /** @brief 기술 이름 · 프레임 요약 · 빼기 단추입니다. 기술을 뺐으면 false 입니다(남은 화면을 그리지 않는다). */
         [[nodiscard]] bool drawMoveHeader( uint32 move );

@@ -382,7 +382,7 @@ namespace sw
             for ( uint32 visemeIndex = 0; visemeIndex < visemeCount; ++visemeIndex )
             {
                 const float32 weight = _weights[static_cast<size_t>( frameIndex ) * visemeCount + visemeIndex];
-                weights.push_back( MathUtil::round( weight * VisemeTrackInternal::kWeightTextScale ) / VisemeTrackInternal::kWeightTextScale );
+                weights.push_back( MathUtil::roundToFraction( weight, VisemeTrackInternal::kWeightTextScale ) );
             }
         }
         XMLDocument document;

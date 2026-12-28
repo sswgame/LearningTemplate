@@ -177,7 +177,7 @@ namespace sw
 
     bool DefenseState::tryReflect( const DefenseRules& rules, ProjectileState& projectile, const float3& center, int32 team ) const
     {
-        if ( _reflectSpan.isActive() == false || float3::getDistanceSquared( projectile._position, center ) > rules._reflectRadius * rules._reflectRadius )
+        if ( _reflectSpan.isActive() == false || float3::isWithinDistance( projectile._position, center, rules._reflectRadius ) == false )
             return false;
         projectile.deflect( team, rules._reflectSpeed, rules._reflectDamage );
         return true;

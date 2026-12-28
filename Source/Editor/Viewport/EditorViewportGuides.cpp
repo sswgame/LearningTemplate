@@ -110,7 +110,7 @@ namespace sw::editor
                     {
                         ++ctx._stats._majorLineCount;
                         const float32 majorPeriod = level._step * static_cast<float32>( EditorGridLevel::kMajorEvery );
-                        const float32 phase       = MathUtil::abs( coordinate - MathUtil::round( coordinate / majorPeriod ) * majorPeriod );
+                        const float32 phase       = MathUtil::abs( coordinate - MathUtil::snapToStep( coordinate, majorPeriod ) );
                         if ( phase > kMajorLinePhaseTolerance * level._step )
                             ++ctx._stats._misplacedMajorCount;
                     }

@@ -19,8 +19,6 @@ namespace sw
     {
         struct AdventureRelicStateInternal
         {
-            static bool isWithin( const float2& a, const float2& b, float32 radius ) { return float2::getDistanceSquared( a, b ) <= radius * radius; }
-
             /** @brief 길을 막고, 올라설 수 있고, 폭탄에 부서지는 물체인지입니다. */
             static bool isSolid( AdventurePropType type ) { return type == AdventurePropType::Rock || type == AdventurePropType::Ice; }
 
@@ -88,7 +86,7 @@ namespace sw
 
     void AdventureRelicState::updateAltitude( const AdventureRelicRules& rules, const float2& position, const AdventureLiftInput& input, float32 deltaTime )
     {
-        if ( _bAscending == SW_TRUE && AdventureRelicStateInternal::isWithin( position, _ascendAnchor, rules._reach ) == false )
+        if ( _bAscending == SW_TRUE && float2::isWithinDistance( position, _ascendAnchor, rules._reach ) == false )
             _bAscending = SW_FALSE; // 천장 밖으로 걸어 나가면 떨어진다
         const bool    bOverProp = _altitude >= kPropTopHeight && isOverSolidProp( position );
         const float32 floor     = bOverProp ? kPropTopHeight : 0.0f;
@@ -127,7 +125,7 @@ namespace sw
     bool AdventureRelicState::isOverSolidProp( const float2& position ) const
     {
         return ContainerUtil::containsIf( _props, [&position]( const AdventurePropState& prop )
-        { return AdventureRelicStateInternal::isSolid( prop._type ) && AdventureRelicStateInternal::isWithin( position, prop._position, kBlockRadius ); } );
+        { return AdventureRelicStateInternal::isSolid( prop._type ) && float2::isWithinDistance( position, prop._position, kBlockRadius ); } );
     }
 
     void AdventureRelicState::reset( const AdventureRegionCatalog& regions, const AdventureRelicRules& rules )
@@ -248,7 +246,7 @@ namespace sw
         if ( pRoot == nullptr )
             return useResult;
         const auto isOther = [pRoot, &rules]( const AdventurePropState& prop )
-        { return &prop != pRoot && prop._root.empty() && AdventureRelicStateInternal::isWithin( prop._position, pRoot->_position, rules._attachDistance ); };
+        { return &prop != pRoot && prop._root.empty() && float2::isWithinDistance( prop._position, pRoot->_position, rules._attachDistance ); };
         AdventurePropState* const pPart = findNearest( position, rules._reach + rules._attachDistance, isOther );
         if ( pPart == nullptr )
             return useResult;
@@ -307,7 +305,7 @@ namespace sw
         for ( size_t propIndex = _props.size(); propIndex > 0; --propIndex ) // 뒤에서부터 — 지워도 남은 번호가 밀리지 않는다
         {
             AdventurePropState& prop = _props[propIndex - 1];
-            if ( AdventureRelicStateInternal::isWithin( prop._position, _bomb, rules._bombRadius ) == false )
+            if ( float2::isWithinDistance( prop._position, _bomb, rules._bombRadius ) == false )
                 continue;
             if ( AdventureRelicStateInternal::isSolid( prop._type ) )
             {
@@ -474,7 +472,7 @@ namespace sw
                 }
                 for ( const AdventurePropState& prop : _props )
                 {
-                    const bool bAbove = prop._type == AdventurePropType::Ceiling && AdventureRelicStateInternal::isWithin( prop._position, position, rules._reach );
+                    const bool bAbove = prop._type == AdventurePropType::Ceiling && float2::isWithinDistance( prop._position, position, rules._reach );
                     if ( bAbove == false )
                         continue;
                     _bAscending   = SW_TRUE;
@@ -515,7 +513,7 @@ namespace sw
         for ( AdventurePropState& prop : _props )
         {
             const bool bStill = prop._id == _recallProp || prop._trails.empty() ||
-                                AdventureRelicStateInternal::isWithin( prop._position, prop._trails.back(), kTrailSpacing );
+                                float2::isWithinDistance( prop._position, prop._trails.back(), kTrailSpacing );
             if ( bStill )
                 continue;
             VectorUtil::pushKeepingLast( prop._trails, prop._position, kMaxTrail );
@@ -654,7 +652,7 @@ namespace sw
 
     bool AdventureRelicState::isPlateWeighed( const AdventurePuzzleDef& plate, const float2& playerPosition ) const
     {
-        const bool bPlayerOn = AdventureRelicStateInternal::isWithin( playerPosition, plate._position, plate._radius );
+        const bool bPlayerOn = float2::isWithinDistance( playerPosition, plate._position, plate._radius );
         if ( plate._bHigh )
             return bPlayerOn && _bHigh == SW_TRUE;
         const bool bStoneStanding = _mask == AdventureMask::Stone && _altitude <= 0.0f; // 떠 있거나 올라서 있으면 누르지 않는다
@@ -664,7 +662,7 @@ namespace sw
         {
             // 손에 든 것은 아직 내려놓지 않았다.
             const bool bResting = prop._type != AdventurePropType::Ceiling && prop._id != _heldProp &&
-                                  AdventureRelicStateInternal::isWithin( prop._position, plate._position, plate._radius );
+                                  float2::isWithinDistance( prop._position, plate._position, plate._radius );
             if ( bResting )
                 return true;
         }
@@ -673,13 +671,13 @@ namespace sw
 
     bool AdventureRelicState::updateRace( const AdventurePuzzleDef& plate, const float2& position )
     {
-        if ( AdventureRelicStateInternal::isWithin( position, plate._position, plate._radius ) )
+        if ( float2::isWithinDistance( position, plate._position, plate._radius ) )
         {
             _racePlate = plate._id; // 출발 자리에 있는 동안은 시간이 줄지 않는다
             _raceRemaining.start( plate._timeLimit );
             return false;
         }
-        return _racePlate == plate._id && _raceRemaining.isActive() && AdventureRelicStateInternal::isWithin( position, plate._end, plate._radius );
+        return _racePlate == plate._id && _raceRemaining.isActive() && float2::isWithinDistance( position, plate._end, plate._radius );
     }
 
     bool AdventureRelicState::isBlocked( const float2& from, const float2& to ) const
@@ -692,8 +690,8 @@ namespace sw
             const bool bRidden = isRiding() && ( prop._id == _ridingProp || prop._root == _ridingProp );
             if ( bSolid == false || bRidden )
                 continue;
-            const bool bEntering = AdventureRelicStateInternal::isWithin( to, prop._position, kBlockRadius ) &&
-                                   AdventureRelicStateInternal::isWithin( from, prop._position, kBlockRadius ) == false;
+            const bool bEntering = float2::isWithinDistance( to, prop._position, kBlockRadius ) &&
+                                   float2::isWithinDistance( from, prop._position, kBlockRadius ) == false;
             if ( bEntering )
                 return true;
         }

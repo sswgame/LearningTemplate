@@ -64,7 +64,7 @@ namespace sw::editor
             /** @brief 종류 @p type 의 행입니다(표의 차례가 종류 순이다). */
             static const MarkerTypeRow& getMarkerTypeRow( KartMarkerType type ) { return getMarkerTypeRows()[static_cast<size_t>( type )]; }
 
-            static float32 roundAt( float32 at ) { return MathUtil::round( at * kAtPrecision ) / kAtPrecision; }
+            static float32 roundAt( float32 at ) { return MathUtil::roundToFraction( at, kAtPrecision ); }
 
             /** @brief 종류 @p type 의 표지가 결승선에서 떨어져야 하는 한 바퀴 비율입니다. */
             static float32 getMargin( KartMarkerType type ) { return type == KartMarkerType::Checkpoint ? KartTrackEditModel::kCheckpointMargin : 0.0f; }

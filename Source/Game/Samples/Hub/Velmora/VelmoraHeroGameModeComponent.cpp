@@ -246,7 +246,7 @@ namespace sw
                         bCalled = bCalled || ( other._index == caller && distanceSquared <= _callRadius * _callRadius );
                     }
                 }
-                if ( float2::getDistanceSquared( enemy._position, player ) <= _sightRadius * _sightRadius )
+                if ( float2::isWithinDistance( enemy._position, player, _sightRadius ) )
                 {
                     wake( enemy, ActionBarkEvent::kEnemyAlert );
                 }
@@ -349,7 +349,7 @@ namespace sw
     void VelmoraHeroGameModeComponent::assist( const float2& player, VelmoraEncounterGameModeComponent& encounter )
     {
         const ActionCombatRoomEnemy* const pTarget = findNearestEnemy( player );
-        if ( pTarget != nullptr && float2::getDistanceSquared( player, pTarget->_position ) <= _assistRange * _assistRange )
+        if ( pTarget != nullptr && float2::isWithinDistance( player, pTarget->_position, _assistRange ) )
         {
             encounter.holdEnemy( pTarget->_index, _assistStagger );
             encounter.getRoom().collectEnemies( _enemies );

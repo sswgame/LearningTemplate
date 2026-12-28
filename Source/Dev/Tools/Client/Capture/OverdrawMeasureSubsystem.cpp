@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Capture/OverdrawMeasureSubsystem.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -23,9 +24,8 @@ namespace sw
     {
         struct OverdrawMeasureSubsystemInternal
         {
-            static constexpr int32   kSectionOrder     = 49;
-            static constexpr uint32  kDefaultThreshold = 4;
-            static constexpr float64 kPercentScale     = 100.0;
+            static constexpr int32  kSectionOrder     = 49;
+            static constexpr uint32 kDefaultThreshold = 4;
 
             /** @brief 읽고 나면 버리는 화면이라 한 이름을 덮어씁니다. */
             static AbsolutePath makeShotPath() { return ProcessRoots::get()._output.join( constant::path::kScreenshotsFolder ).join( "overdraw_measure.ppm" ); }
@@ -58,7 +58,7 @@ namespace sw
                 const OverdrawStats& result = pMeasure->getResult();
                 writer.addLineFormat( "average layers", "%.2f", result._averageLayers );
                 writer.addLineFormat( "max layers", "%#%#", result._maxLayers, result._bSaturated ? "+" : "" );
-                writer.addLineFormat( "over threshold", "%.1f %% (> %# layers)", result._overThresholdFraction * kPercentScale, result._threshold );
+                writer.addLineFormat( "over threshold", "%.1f %% (> %# layers)", result._overThresholdFraction * constant::ratio::kPercent<float64>, result._threshold );
             }
 
             /** @brief 감시 값 `Overdraw.MaxLayers` 입니다. 잰 결과가 없으면 0 이라 시나리오가 `atLeast="1"` 로 기다립니다. */

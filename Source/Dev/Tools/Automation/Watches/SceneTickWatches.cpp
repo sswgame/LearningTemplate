@@ -18,9 +18,6 @@ namespace sw
     {
         struct SceneTickWatchesInternal
         {
-            /** @brief 비를 백분율로 바꾸는 배수입니다. */
-            static constexpr float64 kPercentScale = 100.0;
-
             /** @brief 감시 값 `Scene.ComponentTickMs` 입니다. 마지막으로 끝난 프레임의 컴포넌트 틱 시간(ms, 두 단계의 그룹 디스패치 합)입니다. */
             [[nodiscard]] static bool tryGetComponentTickMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -40,7 +37,7 @@ namespace sw
                 float64       tickMilliseconds{ 0 };
                 if ( frameMilliseconds <= 0.0 || AutomationWatchUtil::tryGetScopeMilliseconds( SceneTickScheduler::kComponentTickScopeName, false, tickMilliseconds ) == false )
                     return false;
-                outValue = tickMilliseconds / frameMilliseconds * kPercentScale;
+                outValue = tickMilliseconds / frameMilliseconds * constant::ratio::kPercent<float64>;
                 return true;
             }
         };

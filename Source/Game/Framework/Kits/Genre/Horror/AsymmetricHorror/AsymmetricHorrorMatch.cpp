@@ -675,7 +675,7 @@ namespace sw
             return KillerAttackResult::NotReady;
         leaveActivity( survivor );
         _match.reportDamage( _killer._participant, target._participant, 1.0f );
-        (void)target._healthStateMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
+        (void)target._healthStateMachine.applyDamage( 1.0f ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         target._healthStateMachine.discardEvents();
         awardScore( _killer._score, AsymmetricHorrorScoreAction::Hit, 1.0f );
         if ( target._healthStateMachine.isDowned() )
@@ -826,7 +826,7 @@ namespace sw
         releaseHealers( occupant, true );
         while ( target._healthStateMachine.isAlive() )
         {
-            (void)target._healthStateMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
+            (void)target._healthStateMachine.applyDamage( 1.0f ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         }
         target._healthStateMachine.discardEvents();
         carrySurvivor( occupant );
@@ -954,7 +954,7 @@ namespace sw
     void AsymmetricHorrorMatch::restoreInjured( AsymmetricHorrorSurvivor& survivor )
     {
         survivor._healthStateMachine.respawn();
-        (void)survivor._healthStateMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
+        (void)survivor._healthStateMachine.applyDamage( 1.0f ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         survivor._healthStateMachine.discardEvents();
         survivor._state          = SurvivorState::Injured;
         survivor._wiggleProgress = 0.0f;
