@@ -631,10 +631,9 @@ namespace sw
     void MonsterBattle::healByTrait( int32 position, const MonsterTraitDef& trait )
     {
         MonsterInstance& monster = getActiveMutable( position );
-        const int32      healed  = MathUtil::min( monster.getMaxHP() - monster._hp, MathUtil::max( 1, monster.getMaxHP() / trait._value ) );
+        const int32      healed  = DepletionUtil::restore( monster._hp, MathUtil::max( 1, monster.getMaxHP() / trait._value ), monster.getMaxHP() );
         if ( healed <= 0 )
             return;
-        monster._hp += healed;
         pushEvent( MonsterBattleEvent::Type::TraitTriggered, position, healed, trait._id );
     }
 

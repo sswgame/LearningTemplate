@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
+
 namespace sw
 {
     namespace
@@ -219,9 +221,8 @@ namespace sw
         _pieces[index]._bActed       = true;
         if ( target.has_value() == false )
             return;
-        const size_t other     = static_cast<size_t>( *target );
-        _pieces[other]._health = MathUtil::max( 0, _pieces[other]._health - computeDamage( index, x, y, other ) );
-        if ( _pieces[other]._health > 0 )
+        const size_t other = static_cast<size_t>( *target );
+        if ( DepletionUtil::take( _pieces[other]._health, computeDamage( index, x, y, other ) )._bDepleted == SW_FALSE )
             return;
         int32& points = getSide( index ) == BeastHuntBoardSide::Hunter ? _hunterPoints : _beastPoints;
         points += getPieceDef( other )._points;

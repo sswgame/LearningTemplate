@@ -113,6 +113,15 @@ namespace sw
             }
 
             static float32 decodeAxis( int8 value ) { return static_cast<float32>( value ) / kAxisScale; }
+
+            /** @brief 기록이 없거나 @p lapTime 이 더 빠르면 @p inoutBest 를 바꾸고 true 입니다. */
+            static bool keepFaster( optional<float32>& inoutBest, float32 lapTime )
+            {
+                if ( inoutBest.has_value() && *inoutBest <= lapTime )
+                    return false;
+                inoutBest = lapTime;
+                return true;
+            }
         };
     } // namespace
 
@@ -595,17 +604,14 @@ namespace sw
                 kart._bestLapTime.reset();
                 for ( const uint64 lapStepCount : kart._lapStepCounts )
                 {
-                    const float32 lapTime = toSeconds( lapStepCount );
-                    kart._bestLapTime     = kart._bestLapTime.has_value() ? MathUtil::min( *kart._bestLapTime, lapTime ) : lapTime;
+                    (void)KartRaceInternal::keepFaster( kart._bestLapTime, toSeconds( lapStepCount ) );
                 }
                 // 경기 최고 기록도 다시 센다. 지운 바퀴가 최고 기록으로 남으면 차 기록과 어긋난다.
                 _bestLapTime.reset();
                 for ( const KartRacer& other : _racers )
                 {
-                    if ( other._bestLapTime.has_value() == false )
-                        continue;
-                    if ( _bestLapTime.has_value() == false || *other._bestLapTime < *_bestLapTime )
-                        _bestLapTime = other._bestLapTime;
+                    if ( other._bestLapTime.has_value() )
+                        (void)KartRaceInternal::keepFaster( _bestLapTime, *other._bestLapTime );
                 }
             }
             pushEvent( KartRaceEvent::Type::LapRevoked, racer, nullopt, kart._lap, getRaceTime() );
@@ -656,13 +662,10 @@ namespace sw
             const uint64  lapStepCount = _raceStep.getStepsSince( kart._lapStartStep );
             const float32 lapTime      = toSeconds( lapStepCount );
             kart._lapStepCounts.push_back( lapStepCount );
-            kart._bestLapTime = kart._bestLapTime.has_value() ? MathUtil::min( *kart._bestLapTime, lapTime ) : lapTime;
+            (void)KartRaceInternal::keepFaster( kart._bestLapTime, lapTime );
             pushEvent( KartRaceEvent::Type::LapCompleted, racer, nullopt, kart._lap, lapTime );
-            if ( _bestLapTime.has_value() == false || lapTime < *_bestLapTime )
-            {
-                _bestLapTime = lapTime;
+            if ( KartRaceInternal::keepFaster( _bestLapTime, lapTime ) )
                 pushEvent( KartRaceEvent::Type::NewBestLap, racer, nullopt, kart._lap, lapTime );
-            }
         }
         ++kart._lap;
         kart._nextCheckpoint = 0;

@@ -1089,8 +1089,12 @@ namespace sw
         const int32 sacrificed = VectorUtil::countBy<&AsymmetricHorrorSurvivor::_state>( _survivors, SurvivorState::Sacrificed );
         const int32 escaped    = VectorUtil::countBy<&AsymmetricHorrorSurvivor::_state>( _survivors, SurvivorState::Escaped );
         // 희생이 많으면 살인마, 탈출이 많으면 생존자가 이기고, 같으면 무승부이다.
-        const optional<int32> winner = sacrificed > escaped ? optional<int32>( _killerTeam ) : ( escaped > sacrificed ? optional<int32>( _survivorTeam ) : nullopt );
-        _bEndReported                = SW_TRUE;
+        optional<int32> winner;
+        if ( sacrificed > escaped )
+            winner = _killerTeam;
+        else if ( escaped > sacrificed )
+            winner = _survivorTeam;
+        _bEndReported = SW_TRUE;
         _match.finishMatch( winner );
     }
 

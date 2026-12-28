@@ -103,10 +103,11 @@ namespace sw
             static HwatuCardInfo makeInfo( int32 month, HwatuType type, HwatuRibbon ribbon = HwatuRibbon::None, uint8 piValue = 0 )
             {
                 HwatuCardInfo info;
-                info._month   = static_cast<uint8>( month );
-                info._type    = type;
-                info._ribbon  = ribbon;
-                info._piValue = type == HwatuType::Pi ? ( piValue > 0 ? piValue : 1 ) : 0;
+                info._month  = static_cast<uint8>( month );
+                info._type   = type;
+                info._ribbon = ribbon;
+                if ( type == HwatuType::Pi )
+                    info._piValue = piValue > 0 ? piValue : 1;
                 return info;
             }
 

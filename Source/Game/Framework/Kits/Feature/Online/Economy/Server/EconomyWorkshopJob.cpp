@@ -12,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
@@ -256,7 +257,7 @@ namespace sw
                 if ( target._def._maxDurability <= 0.0f )
                     return EconomyResult::ActionNotAllowed; // 닳지 않는 장비다
                 LedgerItemState state = target._item._state;
-                state._durability     = MathUtil::max( state._durability - target._input._request._wear, 0.0f );
+                DepletionUtil::take( state._durability, target._input._request._wear );
                 return stageState( target, std::move( state ), inoutTransaction, outReply );
             }
 

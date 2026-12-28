@@ -2,13 +2,13 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthListener.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
@@ -20,9 +20,9 @@ namespace sw
         /** @brief 읽기의 비율 0..1 입니다. 최대가 0 이하이거나 체력이 없는 주인이면 0 입니다. */
         float32 computeRatio( const HealthReading& reading )
         {
-            if ( reading._bHasHealth == SW_FALSE || reading._maxHealth <= 0.0f )
+            if ( reading._bHasHealth == SW_FALSE )
                 return 0.0f;
-            return MathUtil::saturate( reading._health / reading._maxHealth );
+            return DepletionUtil::ratio( reading._health, reading._maxHealth );
         }
 
         /**

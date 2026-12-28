@@ -51,6 +51,13 @@ namespace sw
         return "";
     }
 
+    MatchResult MatchGameModeComponent::computeTeamResult( const optional<int32>& winningTeam, int32 localTeam )
+    {
+        if ( winningTeam.has_value() == false )
+            return MatchResult::Draw;
+        return *winningTeam == localTeam ? MatchResult::Win : MatchResult::Lose;
+    }
+
     void MatchGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outValues ) const
     {
         if ( _matchResult == MatchResult::Win )

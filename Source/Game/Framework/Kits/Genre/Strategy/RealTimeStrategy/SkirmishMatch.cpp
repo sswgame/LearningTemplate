@@ -396,8 +396,10 @@ namespace sw
                 }
                 else
                 {
-                    SW_LOG_INFO_ID( "SkirmishMatch.GameOverTeam", "[Skirmish] game over at t=%#s - team %# wins%#", static_cast<int32>( getWorld().getElapsed().count() ), *winningTeam,
-                                    bHumanResult ? ( *winningTeam == _players.front()._start._team ? " (victory!)" : " (defeat)" ) : "" );
+                    const utf8* pResult = "";
+                    if ( bHumanResult )
+                        pResult = *winningTeam == _players.front()._start._team ? " (victory!)" : " (defeat)";
+                    SW_LOG_INFO_ID( "SkirmishMatch.GameOverTeam", "[Skirmish] game over at t=%#s - team %# wins%#", static_cast<int32>( getWorld().getElapsed().count() ), *winningTeam, pResult );
                 }
             }
             return;

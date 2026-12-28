@@ -566,7 +566,7 @@ namespace sw
         const ItemDef* pDef   = bLocal ? getCatalog().find( stack._itemID ) : nullptr;
         if ( pDef == nullptr || stack._durability >= pDef->_maxDurability )
             return false;
-        stack._durability = MathUtil::min( pDef->_maxDurability, stack._durability + amount );
+        DepletionUtil::restore( stack._durability, amount, pDef->_maxDurability );
         ++_revision;
         return true;
     }

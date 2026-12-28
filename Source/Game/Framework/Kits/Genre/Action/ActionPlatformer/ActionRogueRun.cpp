@@ -95,8 +95,7 @@ namespace sw
             {
                 if ( _build.take( upgrades, id, &_permanent ) == false )
                     return false;
-                _health = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
-                _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
+                clampVitals( def, upgrades );
                 openPath( def, upgrades );
                 return true;
             }
@@ -230,7 +229,7 @@ namespace sw
             return;
         _gold += def._gold + getBonus( def, upgrades, hashed_string( ActionRogueStat::kGold ) );
         _build.clearRoom();
-        _satiety = MathUtil::max( 0, _satiety - def._satietyPerRoom );
+        DepletionUtil::take( _satiety, def._satietyPerRoom );
         // 방 하나에서 한 명만 구한다 — 같은 종류의 방에 적은 시설은 문서 순서로 하나씩 열린다.
         const hashed_string roomType = getRoomType();
         for ( const ActionRogueFacilityDef& facility : def._facilities )
@@ -286,8 +285,13 @@ namespace sw
             return;
         _comboID = pMask->_comboID;
         _spellID = pMask->_spellID;
-        _health  = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
-        _mana    = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
+        clampVitals( def, upgrades );
+    }
+
+    void ActionRogueRun::clampVitals( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        _health = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
+        _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
     }
 
     const ActionMaskDef* ActionRogueRun::swapMask( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, ActionPlatformerCombatSimulation& combat )
@@ -345,7 +349,7 @@ namespace sw
 
     void ActionRogueRun::gainMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        _mana = MathUtil::min( _mana + def._manaPerKill, getMaxMana( def, upgrades ) );
+        DepletionUtil::restore( _mana, def._manaPerKill, getMaxMana( def, upgrades ) );
     }
 
     void ActionRogueRun::takeFood( const hashed_string& foodID )
@@ -367,8 +371,8 @@ namespace sw
             _satiety += pFood->_satiety;
             if ( pFood->_upgrade.empty() == false )
                 (void)_build.take( upgrades, pFood->_upgrade.key(), &_permanent ); // 최대 랭크면 회복만 한다
-            _health = MathUtil::min( _health + pFood->_heal, getMaxHealth( def, upgrades ) );
-            _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
+            clampVitals( def, upgrades );
+            DepletionUtil::restore( _health, pFood->_heal, getMaxHealth( def, upgrades ) );
             return pFood;
         }
         return nullptr;

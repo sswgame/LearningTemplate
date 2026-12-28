@@ -7,6 +7,8 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
+
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -136,8 +138,8 @@ namespace sw
         const CardRunDef* pDef = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
         if ( _step != CardRunPhase::Rest || pDef == nullptr )
             return false;
-        _playerHP = MathUtil::min( _playerHP + pDef->_restHeal, pDef->_maxHP );
-        _step     = CardRunPhase::Map;
+        DepletionUtil::restore( _playerHP, pDef->_restHeal, pDef->_maxHP );
+        _step = CardRunPhase::Map;
         return true;
     }
 

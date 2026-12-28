@@ -162,6 +162,8 @@ namespace sw
         [[nodiscard]] bool openMaskPhase( const ActionRogueDef& def );
         /** @brief 맨 앞 가면의 콤보 · 주문을 이 판의 것으로 삼고, 줄어든 최대치에 체력 · 마나를 맞춥니다. 가면이 없으면 아무것도 하지 않습니다. */
         void wearMask( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
+        /** @brief 강화 · 가면이 바뀌어 줄어든 최대치에 체력 · 마나를 자릅니다. 최대치가 늘어도 채우지 않습니다(가면을 바꿔 끼워 회복하지 못하게). */
+        void clampVitals( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
 
     private:
         PROPERTY( RuntimeState )

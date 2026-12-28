@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h"
@@ -240,8 +239,7 @@ namespace sw
                 const SurvivalGearDef* pOld = survivor._armor.empty() ? nullptr : _pCatalog->getGear().find( survivor._armor );
                 const float32          gain = pGear->_health - ( pOld != nullptr ? pOld->_health : 0.0f );
                 survivor._armor             = command._id;
-                survivor._maxHealth += gain;
-                survivor._health = MathUtil::min( survivor._maxHealth, survivor._health + MathUtil::max( 0.0f, gain ) );
+                DepletionUtil::setMaximum( survivor._health, survivor._maxHealth, survivor._maxHealth + gain );
                 return true;
             }
             case SurvivalCommandType::Use:
@@ -251,7 +249,7 @@ namespace sw
                     return false;
                 if ( survivor._bag.removeItem( command._id, 1 ) == false )
                     return false;
-                survivor._health = MathUtil::min( survivor._maxHealth, survivor._health + pGear->_heal );
+                DepletionUtil::restore( survivor._health, pGear->_heal, survivor._maxHealth );
                 return true;
             }
             default:

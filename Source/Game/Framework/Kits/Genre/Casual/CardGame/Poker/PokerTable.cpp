@@ -645,7 +645,12 @@ namespace sw
 
         if ( straightHigh > 0 )
         {
-            value._rank         = bFlush ? ( straightHigh == kAceHigh ? PokerHandRank::RoyalFlush : PokerHandRank::StraightFlush ) : PokerHandRank::Straight;
+            if ( bFlush == false )
+                value._rank = PokerHandRank::Straight;
+            else if ( straightHigh == kAceHigh )
+                value._rank = PokerHandRank::RoyalFlush;
+            else
+                value._rank = PokerHandRank::StraightFlush;
             value._tieBreaks[0] = straightHigh;
         }
         else

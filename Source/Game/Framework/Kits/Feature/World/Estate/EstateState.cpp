@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
@@ -193,7 +194,7 @@ namespace sw
                 return EstateResult::Already;
             if ( bag.consumeItem( food, 1 ) == false )
                 return EstateResult::NoItems;
-            pHire->_stamina = MathUtil::min( pDef->_stamina, pHire->_stamina + def._stamina );
+            DepletionUtil::restore( pHire->_stamina, def._stamina, pDef->_stamina );
             return EstateResult::Ok;
         }
         return EstateResult::Unknown;

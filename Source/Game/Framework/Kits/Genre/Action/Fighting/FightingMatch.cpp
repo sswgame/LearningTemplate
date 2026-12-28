@@ -1260,7 +1260,12 @@ namespace sw
                 enterState( 0, FighterState::Knockout, 0 );
             if ( bKo1 )
                 enterState( 1, FighterState::Knockout, 0 );
-            endRound( bKo0 && bKo1 ? kDraw : ( bKo0 ? 1 : 0 ), FightingEvent::Type::Knockout );
+            int32 winner = kDraw;
+            if ( bKo0 == false )
+                winner = 0;
+            else if ( bKo1 == false )
+                winner = 1;
+            endRound( winner, FightingEvent::Type::Knockout );
             return;
         }
 
@@ -1279,9 +1284,14 @@ namespace sw
         if ( _series.step() != RoundSeriesStepResult::TimeUp )
             return;
         // 시간이 초과되면 체력 비율이 높은 쪽이 이긴다(정수 교차 곱으로 정확히 비교한다).
-        const int64 left  = static_cast<int64>( _fighters[0]._health ) * MathUtil::max( 1, _fighters[1]._pDef->_health );
-        const int64 right = static_cast<int64>( _fighters[1]._health ) * MathUtil::max( 1, _fighters[0]._pDef->_health );
-        endRound( left > right ? 0 : ( left < right ? 1 : kDraw ), FightingEvent::Type::TimeOut );
+        const int64 left   = static_cast<int64>( _fighters[0]._health ) * MathUtil::max( 1, _fighters[1]._pDef->_health );
+        const int64 right  = static_cast<int64>( _fighters[1]._health ) * MathUtil::max( 1, _fighters[0]._pDef->_health );
+        int32       winner = kDraw;
+        if ( left > right )
+            winner = 0;
+        else if ( left < right )
+            winner = 1;
+        endRound( winner, FightingEvent::Type::TimeOut );
     }
 
     void FightingMatch::endRound( int32 winner, FightingEvent::Type reason )

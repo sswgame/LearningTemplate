@@ -191,9 +191,7 @@ namespace sw
             hp += combatant._hp;
             hpMax += static_cast<float32>( _monsterDefs[combatant._defIndex]._stats._maxHP );
         }
-        if ( hpMax <= 0.0f )
-            return 0.0f;
-        return MathUtil::saturate( hp / hpMax );
+        return DepletionUtil::ratio( hp, hpMax );
     }
 
     int32 ActionCombatRoom::getAliveEnemyCount() const

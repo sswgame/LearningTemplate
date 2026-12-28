@@ -2,12 +2,11 @@
 
 #include "Game/Framework/Runtime/Gameplay/Survival/PowerArmorComponent.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
@@ -22,7 +21,7 @@ namespace sw
     {
         Component::onTick( context );
         if ( isWorn() )
-            _charge = MathUtil::max( 0.0f, _charge - context.getDeltaTime().count() );
+            DepletionUtil::take( _charge, context.getDeltaTime().count() );
         const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _wearButton ) == false )
             return;
@@ -54,7 +53,7 @@ namespace sw
     {
         if ( isWorn() == false || _charge <= 0.0f )
             return false;
-        _charge = MathUtil::max( 0.0f, _charge - _biteCost.toSecondsFloat32() );
+        DepletionUtil::take( _charge, _biteCost.toSecondsFloat32() );
         return true;
     }
 

@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
@@ -474,8 +475,8 @@ namespace sw
         // 오른 최대치만큼 지금 HP 와 MP 도 오른다(쓰러진 멤버는 그대로 둔다).
         if ( member.isAlive() )
         {
-            member._hp = MathUtil::min( member.getStat( JRPGStat::MaxHP ), member._hp + classDef._growth._maxHP );
-            member._mp = MathUtil::min( member.getStat( JRPGStat::MaxMP ), member._mp + classDef._growth._maxMP );
+            DepletionUtil::restore( member._hp, classDef._growth._maxHP, member.getStat( JRPGStat::MaxHP ) );
+            DepletionUtil::restore( member._mp, classDef._growth._maxMP, member.getStat( JRPGStat::MaxMP ) );
         }
     }
 

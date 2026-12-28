@@ -316,11 +316,7 @@ namespace sw
         _permanent.computeStats( catalog, _stats );
         _build.computeStats( catalog, _stats );
         const float32 maxHP = MathUtil::max( 1.0f, rules._playerHP + _stats.getValue( hashed_string( SurvivorsStat::kMaxHP ) ) - _wound );
-        // 최대 체력이 늘면 그만큼 채운다.
-        if ( maxHP > _playerMaxHP && _playerMaxHP > 0.0f )
-            _playerHP += maxHP - _playerMaxHP;
-        _playerMaxHP = maxHP;
-        _playerHP    = MathUtil::min( _playerHP, _playerMaxHP );
+        DepletionUtil::setMaximum( _playerHP, _playerMaxHP, maxHP );
     }
 
     void SurvivorsRun::update( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, float32 deltaSeconds, const float2& move )
@@ -400,8 +396,8 @@ namespace sw
         const float32 damage = static_cast<float32>( contactCount ) * rules._enemyDamagePerSecond * ( 1.0f + _stats.getValue( hashed_string( SurvivorsStat::kEnemyDamage ) ) ) * kStepSeconds;
         const float32 wound  = damage * rules._woundRatio;
         _wound += wound;
-        _playerMaxHP = MathUtil::max( 1.0f, _playerMaxHP - wound );
-        _playerHP    = MathUtil::min( _playerHP - damage, _playerMaxHP );
+        DepletionUtil::take( _playerHP, damage );
+        DepletionUtil::setMaximum( _playerHP, _playerMaxHP, MathUtil::max( 1.0f, _playerMaxHP - wound ) );
     }
 
     void SurvivorsRun::attack( const RunUpgradeCatalog& catalog )
