@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Hash/Hash.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -446,7 +446,7 @@ namespace sw
         } );
         if ( listArrived.empty() )
             return;
-        NearestTracker<float3, NearestTie::First> nearest; // 같은 거리면 유닛 슬롯이 앞선 쪽
+        NearestList<float3, 1> nearest; // 같은 거리면 유닛 슬롯이 앞선 쪽
         getWorld().forEachUnit( [&]( const RTSUnit& unit )
         {
             const bool bNotGoal = unit.isBuilding() == false || unit._pDef->_bWall;

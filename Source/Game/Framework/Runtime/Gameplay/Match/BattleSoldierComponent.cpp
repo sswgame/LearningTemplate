@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
@@ -361,7 +361,7 @@ namespace sw
     BattleSoldierComponent* BattleSoldierComponent::findNearest( const GameObjectManager& manager, float32 radius, bool bSameTeam )
     {
         const float3                                              position = getPosition();
-        NearestTracker<BattleSoldierComponent*, NearestTie::Last> nearest{ radius };
+        NearestList<BattleSoldierComponent*, 1, NearestTie::Last> nearest{ radius };
         SpatialLayerUtil::collectNear( manager, kSoldierLayer, position, radius, _listNearScratch );
         for ( Component* pKey : _listNearScratch )
         {

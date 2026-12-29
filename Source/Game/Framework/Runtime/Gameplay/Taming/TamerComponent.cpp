@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -117,8 +117,8 @@ namespace sw
         const SceneComponent* const pRoot = findOwnerScene();
         if ( pRoot == nullptr )
             return nullptr;
-        const float3                                          position = pRoot->getWorldPosition();
-        NearestTracker<TameableComponent*, NearestTie::First> nearest;
+        const float3                       position = pRoot->getWorldPosition();
+        NearestList<TameableComponent*, 1> nearest;
         for ( TameableComponent* pTameable : manager.getComponentRegistry().getAll<TameableComponent>() )
         {
             const bool bOther = pTameable != nullptr && &pTameable->getOwner() != &getOwner();

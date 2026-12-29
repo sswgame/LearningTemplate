@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorBot.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -27,7 +27,7 @@ namespace sw
             /** @brief @p listPosition 에서 @p from 에 가장 가까운 자리의 번호입니다. 비었으면 없음입니다. */
             static optional<int32> findNearest( const vector<float3>& listPosition, const float3& from )
             {
-                NearestTracker<int32, NearestTie::First> nearest; // 같은 거리면 번호가 작은 쪽
+                NearestList<int32, 1> nearest; // 같은 거리면 번호가 작은 쪽
                 for ( size_t index = 0; index < listPosition.size(); ++index )
                 {
                     nearest.offer( float3::getHorizontalDistance( from, listPosition[index] ), static_cast<int32>( index ) );

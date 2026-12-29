@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
@@ -328,7 +328,7 @@ namespace sw
         const ArenaUnitSnapshot* pFrom = findUnitView( from );
         if ( pFrom == nullptr )
             return nullptr;
-        NearestTracker<const ArenaUnitSnapshot*, NearestTie::Last> nearest( maxRange ); // 같은 거리면 목록에서 나중 쪽
+        NearestList<const ArenaUnitSnapshot*, 1, NearestTie::Last> nearest( maxRange ); // 같은 거리면 목록에서 나중 쪽
         for ( const ArenaUnitSnapshot& candidate : _listUnitView )
         {
             const bool bNotHostileTarget = candidate._object == from || candidate._bAlive == SW_FALSE || TeamAttitudeInfo::isHostileTeam( pFrom->_team, candidate._team ) == false;

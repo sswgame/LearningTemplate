@@ -2,7 +2,7 @@
 
 #include "Engine/World/Environment/Foliage/FoliageInfluencerComponent.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

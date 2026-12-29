@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Component/BattleRoyaleGameModeComponent.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -341,7 +341,7 @@ namespace sw
     optional<int32> BattleRoyaleGameModeComponent::findNearestPerson( int32 person, float32 range, TPredicate isCandidate ) const
     {
         const BattleRoyalePlayer&               self = *requireMatch().findPlayer( person );
-        NearestTracker<int32, NearestTie::Last> nearest( range * range ); // 같은 거리면 번호가 큰 쪽
+        NearestList<int32, 1, NearestTie::Last> nearest( range * range ); // 같은 거리면 번호가 큰 쪽
         for ( int32 other = 0; other < requireMatch().getPlayerCount(); ++other )
         {
             if ( other == person )
@@ -1069,8 +1069,8 @@ namespace sw
 
     optional<int32> BattleRoyaleGameModeComponent::findNearbyVehicle( const float2& position ) const
     {
-        const float32                            range = _pCatalog->getVehicleSettings()._enterRange;
-        NearestTracker<int32, NearestTie::First> nearest( range * range );
+        const float32         range = _pCatalog->getVehicleSettings()._enterRange;
+        NearestList<int32, 1> nearest( range * range );
         for ( size_t index = 0; index < _listVehicle.size(); ++index )
         {
             nearest.offer( float2::getDistanceSquared( position, _listVehicle[index]._position ), static_cast<int32>( index ) );
@@ -1334,7 +1334,7 @@ namespace sw
         else
         {
             // 곁의 무더기 가운데 가장 가까운 것을 찍는다(목록 순서가 아니다. 같은 거리면 앞의 것).
-            NearestTracker<float2, NearestTie::First> nearestItem( Internal::kItemPingRange * Internal::kItemPingRange );
+            NearestList<float2, 1> nearestItem( Internal::kItemPingRange * Internal::kItemPingRange );
             for ( const BattleRoyaleGroundItem& item : _listGroundItem )
             {
                 nearestItem.offer( float2::getDistanceSquared( origin, item._position ), item._position );

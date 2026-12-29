@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
@@ -252,8 +252,8 @@ namespace sw
         if ( static_cast<int32>( listIdle.size() ) < self._settings._attackArmySize )
             return ActionResult::Failed;
         // 가장 가까운 적 플레이어의 시작 지점으로 간다.
-        const RTSPlayer*                          pSelf = world.findPlayer( self._player );
-        NearestTracker<float3, NearestTie::First> nearest; // 같은 거리면 플레이어 번호가 작은 쪽
+        const RTSPlayer*       pSelf = world.findPlayer( self._player );
+        NearestList<float3, 1> nearest; // 같은 거리면 플레이어 번호가 작은 쪽
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
         {
             const RTSPlayer* pOther = world.findPlayer( player );

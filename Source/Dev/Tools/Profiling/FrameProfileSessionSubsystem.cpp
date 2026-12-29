@@ -6,13 +6,13 @@
 
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
-#include "Core/Algorithm/SampleStats.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
+#include "Core/Diagnostics/SampleStats.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

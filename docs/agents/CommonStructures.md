@@ -62,7 +62,7 @@
 | 최대 체력만 든 체력 설정 | `HealthRules::fromMaxHealth` | Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h | `HealthRules r; r._maxHealth = …;` 두 줄, 키트 안 `makeHealthRules` |
 | 시간축 구간의 시작 · 끝 · 통째 끌기(편집 모델) | `CatalogDomainEditModel::dragSpan`(`EditorTimelineDragTarget` 을 그대로 받는다), 값 하나는 `clampDrag` | Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h | 모델마다 `Start` · `End` · `Span` 열거와 같은 switch |
 | 카탈로그 편집 모델의 런타임 사본과 읽기 | `CatalogRuntimeEditModel<런타임 형식>`(사본 `_runtime`, `loadRuntime` 을 닫는다) | Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h | 모델마다 사본 멤버 · `loadRuntime` 선언 · 한 줄 정의 |
-| 후보를 하나씩 받아 가장 가까운 하나 · 몇 개 | 하나 `NearestTracker<값, NearestTie>`, 몇 개 `NearestList<값, 상한>`(같은 키는 먼저 받은 쪽). `offer` · `getBest` | Core/Algorithm/NearestTracker.h | 손 `nearest` 변수, 모아 정렬 |
+| 후보를 하나씩 받아 가장 가까운 하나 · 몇 개 | `NearestList<값, 상한, NearestTie>`(같은 키는 기본 `First` = 먼저 받은 쪽, 생성자 인자 = 거리 한계). `offer`, 여럿이면 `size` · `operator[]`, 상한 1 이면 `getBest` | Core/Algorithm/NearestList.h | 손 `nearest` 변수, 모아 정렬 |
 | 다시 쓰지 않는 id · 빈 번호를 다시 쓰는 색인 | `IDAllocator<TID, IDPolicy>`(`Monotonic` · `AtomicMonotonic` · `Reuse`) | Core/Container/IDAllocator.h | 손 `_nextID++`, 손 빈 번호 목록 |
 | 낡은 핸들을 가리는 칸 표(번호 + 세대) | `SlotHandleTable<T, SlotTableSync>` + `SlotHandle`(종류별 핸들은 `fromSlot` · `getSlot`, 바깥 키로 고르면 `SlotKeyedBy`) | Core/Container/SlotHandleTable.h · SlotHandle.h | 손 세대 칸 · 빈 칸 목록 |
 | 넣은 차례 링(최근 N 개 · 스레드 사이) / 틱 · 시퀀스로 칸을 찾는 링 | `RingBuffer<T, 용량, RingThreading>` / `KeyedRingBuffer`(감기는 키는 `NetSequence` 정책) | Core/Container/RingBuffer.h · KeyedRingBuffer.h | 손 머리 · 꼬리 번호, 칸의 키를 안 보는 `틱 % N` |
@@ -85,7 +85,7 @@
 | 비밀 값 비교 · 짧은 입력의 키 있는 해시 | `SecureUtil::equalsConstantTime` · `sipHash24` | Core/Hash/SecureUtil.h | 토큰 · 다이제스트를 `==` · `memcmp` 로 |
 | 쓰임마다 다른 128 비트 id 와 글 표기 | `ID128<TTag>`(`create` · `tryParse` · `writeText`, 예 `LogTraceID` · `NetIdempotencyKey`) | Core/Hash/ID128.h | 앞 · 뒤 64 비트 구조체 사본, 하이픈 · 대문자 표기 |
 | 프로파일러 구간 시간 · 카운터를 다른 화면이 읽기 | 이름은 `ProfileKey` 상수, 밀리초는 `FrameProfilerSubsystem::getLastFrameMilliseconds`, 감시 값은 `AutomationWatchUtil::tryGetScopeMilliseconds` · `readCounterActivity<TCounter>`, 텍스처 스트리밍 묶음은 `TextureStreamingCounters::read` | Engine/Diagnostics/Profiling/ProfileKey.h · FrameProfilerSubsystem.h · Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h | 이름을 글자로 두 번 적기, 나노초를 손으로 나누기 |
-| 표본 백분위(p50 · p99) | `SampleStats::findNearestRankPercentile` · `getNearestRank` | Core/Algorithm/SampleStats.h | 손 `size * 0.99` 번호(빈 표본 · 올림이 갈린다) |
+| 표본 백분위(p50 · p99) | `SampleStats::findNearestRankPercentile` · `getNearestRank` | Core/Diagnostics/SampleStats.h | 손 `size * 0.99` 번호(빈 표본 · 올림이 갈린다) |
 | 2D 셀 격자의 번호 · 이웃 · 너비 우선 표시 | `GridTopology`(`toIndex` · `findIndex` · `getNeighbor` · `forEachCellInRect`) · `GridSearchScratch` | Core/Spatial/GridTopology.h | 손 `y * width + x` · 경계 검사 |
 | 엔진 층 밑의 공간 색인 · 절두체 판정 | `SpatialHashGrid2D`(`queryAABB` · `queryCircle` · `queryRay`) · `BVHTree3D` · `Frustum` | Core/Spatial · Core/Math/Frustum.h | 키트마다 셀 맵 |
 | 오차 안 위치 합치기 · 다각형 삼각 분할 | `PositionWelder::weld`(결정적), `PolygonTriangulationUtil::triangulate` | Core/Spatial/PositionWelder.h · PolygonTriangulationUtil.h | 정렬 뒤 손 합치기, 손 귀 자르기 |

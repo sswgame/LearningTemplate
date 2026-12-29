@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/Component/MechArenaGameModeComponent.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -317,8 +317,8 @@ namespace sw
 
     optional<int32> MechArenaGameModeComponent::findNearestEnemy( int32 pilot ) const
     {
-        const MechPilot&                         self = *requireSimulation().findPilot( pilot );
-        NearestTracker<int32, NearestTie::First> nearest; // 같은 거리면 번호가 작은 쪽
+        const MechPilot&      self = *requireSimulation().findPilot( pilot );
+        NearestList<int32, 1> nearest; // 같은 거리면 번호가 작은 쪽
         for ( int32 other = 0; other < requireSimulation().getPilotCount(); ++other )
         {
             if ( requireSimulation().isEnemyTarget( self._team, other ) == false )
