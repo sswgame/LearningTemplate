@@ -232,6 +232,111 @@ namespace sw
         };
     } // namespace
 
+    SubTickTable::SubTickTable()
+        : _activeMask{ 0 }
+        , _listRecord{}
+    {
+    }
+
+    const vector<SubTickPrerequisite>* SubTickTable::findPrerequisites( uint32 subTickID ) const
+    {
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
+        return pInfo != nullptr ? &pInfo->_listPrerequisite : nullptr;
+    }
+
+    bool SubTickTable::isActiveSlow( uint32 subTickID ) const
+    {
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
+        return pInfo != nullptr && pInfo->isRunnable();
+    }
+
+    bool SubTickTable::isGameThread( uint32 subTickID ) const
+    {
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
+        return pInfo != nullptr && pInfo->_thread == SubTickThread::GameThread;
+    }
+
+    void SubTickTable::add( uint32 subTickID, TickGroup group, TickPhase phase, uint8 priority, Duration interval, SubTickThread thread )
+    {
+        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
+        if ( pInfo == nullptr )
+        {
+            pInfo             = &_listRecord.emplace_back();
+            pInfo->_subTickID = subTickID;
+        }
+        pInfo->_interval = interval;
+        pInfo->_group    = group;
+        pInfo->_phase    = phase;
+        pInfo->_priority = priority;
+        pInfo->_thread   = thread;
+        pInfo->_bActive  = SW_TRUE;
+        setRunnable( subTickID, true );
+    }
+
+    bool SubTickTable::remove( uint32 subTickID )
+    {
+        const optional<size_t> index = VectorUtil::findIndexBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
+        if ( index.has_value() == false )
+            return false;
+        VectorUtil::removeAt( _listRecord, static_cast<size_t>( *index ) );
+        return true;
+    }
+
+    void SubTickTable::setRunnable( uint32 subTickID, bool bRunnable )
+    {
+        if ( subTickID < kMaskCount )
+        {
+            if ( bRunnable )
+                _activeMask.fetch_or( 1ULL << subTickID, std::memory_order_release );
+            else
+                _activeMask.fetch_and( ~( 1ULL << subTickID ), std::memory_order_release );
+            return;
+        }
+        // 틱 중에는 목록의 모양이 얼어 있다(구조 변경은 미룬다) — 다른 워커가 원소의 원자 칸만 쓴다.
+        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID ) )
+            pInfo->setRunnable( bRunnable );
+    }
+
+    bool SubTickTable::addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type, bool& outbChanged )
+    {
+        outbChanged          = false;
+        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
+        if ( pInfo == nullptr )
+        {
+            if ( subTickID != 0 )
+                return false;
+            // 주 틱 칸은 맨 앞에 둔다. `forEach` · `hasSubTicks` 가 앞 한 칸만 보고 건너뛴다.
+            _listRecord.insert( _listRecord.begin(), SubTickRecord{} );
+            pInfo = &_listRecord.front();
+        }
+        for ( SubTickPrerequisite& prerequisite : pInfo->_listPrerequisite )
+        {
+            if ( prerequisite._handle != prerequisiteHandle )
+                continue;
+            outbChanged        = prerequisite._type != type;
+            prerequisite._type = type; // 같은 간선의 종류만 바뀌었다 — 스테이지가 레벨 · 태스크 간선을 다시 가른다
+            return true;
+        }
+        pInfo->_listPrerequisite.push_back( SubTickPrerequisite{ prerequisiteHandle, type } );
+        outbChanged = true;
+        return true;
+    }
+
+    bool SubTickTable::removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
+    {
+        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
+        if ( pInfo == nullptr )
+            return false;
+        for ( size_t index = 0; index < pInfo->_listPrerequisite.size(); ++index )
+        {
+            if ( pInfo->_listPrerequisite[index]._handle != prerequisiteHandle )
+                continue;
+            VectorUtil::removeAt( pInfo->_listPrerequisite, index );
+            return true;
+        }
+        return false;
+    }
+
     void Component::hashCombineState( Hasher& inoutBuilder ) const
     {
         const TypeInfo* pType = getCachedTypeInfo();
@@ -251,7 +356,6 @@ namespace sw
         , _componentID{ 0 } // 붙을 때 매니저의 번호 공간이 준다(`GameObject::attachCreatedComponent`)
         , _pTypeInfo{ nullptr }
         , _pPoolEntry{ nullptr }
-        , _subTickActiveMask{ 0 }
         , _bIsPendingDestroy{ false }
         , _tickGroup{ TickGroup::DuringPhysics }
         , _bCanEverTick{ SW_TRUE }
@@ -262,7 +366,7 @@ namespace sw
         , _bStaged{ SW_FALSE }
         , _bTransient{ SW_FALSE }
         , _poolEntrySlot{ kNotInPoolEntry }
-        , _listSubTick{}
+        , _subTicks{}
         , _tickInterval{}
     {
     }
@@ -362,19 +466,7 @@ namespace sw
         { self.registerSubTick( group, subTickID, phase, priority, interval, thread ); } ) ) )
             return makeTickHandle( subTickID );
 
-        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
-        if ( pInfo == nullptr )
-        {
-            pInfo             = &_listSubTick.emplace_back();
-            pInfo->_subTickID = subTickID;
-        }
-        pInfo->_interval = interval;
-        pInfo->_group    = group;
-        pInfo->_phase    = phase;
-        pInfo->_priority = priority;
-        pInfo->_thread   = thread;
-        pInfo->_bActive  = SW_TRUE;
-        setSubTickRunnable( subTickID, true );
+        _subTicks.add( subTickID, group, phase, priority, interval, thread );
         markOwnerTickOrderDirty();
         return makeTickHandle( subTickID );
     }
@@ -389,17 +481,15 @@ namespace sw
         if ( subTickID == 0 )
             return false; // id 0 칸은 주 틱 선행 조건이다(`removeTickPrerequisite`)
         // 실행 여부는 바로 내린다 — 이번 틱의 남은 항목이 곧바로 건너뛴다(원자라 틱 중에 바꿔도 된다). 목록에서 빼는 것은 틱 뒤로.
-        setSubTickRunnable( subTickID, false );
+        _subTicks.setRunnable( subTickID, false );
         if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID]( Component& self )
         { (void)self.unregisterSubTick( subTickID ); } ) ) )
             return true;
 
-        const optional<size_t> index = VectorUtil::findIndexBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
-        if ( index.has_value() == false )
-            return false;
-        VectorUtil::removeAt( _listSubTick, static_cast<size_t>( *index ) );
-        markOwnerTickOrderDirty();
-        return true;
+        const bool bRemoved = _subTicks.remove( subTickID );
+        if ( bRemoved )
+            markOwnerTickOrderDirty();
+        return bRemoved;
     }
 
     bool Component::addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type )
@@ -421,28 +511,11 @@ namespace sw
         { (void)self.addPrerequisite( subTickID, prerequisiteHandle, type ); } ) ) )
             return true;
 
-        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
-        if ( pInfo == nullptr )
-        {
-            if ( subTickID != 0 )
-                return false;
-            // 주 틱 칸은 맨 앞에 둔다. `forEachSubTick` · `hasTickJobs` 가 앞 한 칸만 보고 건너뛴다.
-            _listSubTick.insert( _listSubTick.begin(), SubTickRecord{} );
-            pInfo = &_listSubTick.front();
-        }
-        for ( SubTickPrerequisite& prerequisite : pInfo->_listPrerequisite )
-        {
-            if ( prerequisite._handle != prerequisiteHandle )
-                continue;
-            if ( prerequisite._type == type )
-                return true;
-            prerequisite._type = type; // 같은 간선의 종류만 바뀌었다 — 스테이지가 레벨 · 태스크 간선을 다시 가른다
+        bool       bChanged  = false;
+        const bool bAccepted = _subTicks.addPrerequisite( subTickID, prerequisiteHandle, type, bChanged );
+        if ( bChanged )
             markOwnerTickOrderDirty();
-            return true;
-        }
-        pInfo->_listPrerequisite.push_back( SubTickPrerequisite{ prerequisiteHandle, type } );
-        markOwnerTickOrderDirty();
-        return true;
+        return bAccepted;
     }
 
     bool Component::removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
@@ -453,54 +526,10 @@ namespace sw
         { (void)self.removePrerequisite( subTickID, prerequisiteHandle ); } ) ) ) // 미룬 제거 — 그때 이미 빠졌으면 할 일이 없다
             return true;
 
-        for ( SubTickRecord& info : _listSubTick )
-        {
-            if ( info._subTickID != subTickID )
-                continue;
-            for ( size_t index = 0; index < info._listPrerequisite.size(); ++index )
-            {
-                if ( info._listPrerequisite[index]._handle != prerequisiteHandle )
-                    continue;
-                VectorUtil::removeAt( info._listPrerequisite, index );
-                markOwnerTickOrderDirty();
-                return true;
-            }
-            return false;
-        }
-        return false;
-    }
-
-    const vector<SubTickPrerequisite>* Component::findTickPrerequisites( uint32 subTickID ) const
-    {
-        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
-        return pInfo != nullptr ? &pInfo->_listPrerequisite : nullptr;
-    }
-
-    bool Component::isSubTickActiveSlow( uint32 subTickID ) const
-    {
-        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
-        return pInfo != nullptr && pInfo->isRunnable();
-    }
-
-    bool Component::isGameThreadSubTick( uint32 subTickID ) const
-    {
-        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
-        return pInfo != nullptr && pInfo->_thread == SubTickThread::GameThread;
-    }
-
-    void Component::setSubTickRunnable( uint32 subTickID, bool bRunnable )
-    {
-        if ( subTickID < kMaxSubTickCount )
-        {
-            if ( bRunnable )
-                _subTickActiveMask.fetch_or( 1ULL << subTickID, std::memory_order_release );
-            else
-                _subTickActiveMask.fetch_and( ~( 1ULL << subTickID ), std::memory_order_release );
-            return;
-        }
-        // 틱 중에는 목록의 모양이 얼어 있다(구조 변경은 미룬다) — 다른 워커가 원소의 원자 칸만 쓴다.
-        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID ) )
-            pInfo->setRunnable( bRunnable );
+        const bool bRemoved = _subTicks.removePrerequisite( subTickID, prerequisiteHandle );
+        if ( bRemoved )
+            markOwnerTickOrderDirty();
+        return bRemoved;
     }
 
     void Component::onDestroy()

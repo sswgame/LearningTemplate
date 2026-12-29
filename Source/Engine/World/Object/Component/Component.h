@@ -188,6 +188,64 @@ namespace sw
     };
 
     /**
+     * @class SubTickTable
+     * @brief 컴포넌트 하나의 서브틱 표입니다 — 등록된 서브틱 · 틱마다의 선행 조건 · 실행 마스크. 주인과 틱 중 규칙은 모른다(미루기 · 틱 항목 다시 짓기는 `Component` 가 한다).
+     * @details 맨 앞의 id 0 칸은 주 틱 선행 조건만 든다. 처음 걸 때 만들어 컴포넌트 크기를 늘리지 않는다. 실행 여부는 틱 중에 다른 워커가 바꾸므로 원자값이고
+     *          (1~63 은 마스크, 64 번부터는 `SubTickRecord::_bRunnable`), 목록의 모양은 틱 동안 바뀌지 않는다.
+     */
+    class SW_API SubTickTable
+    {
+    public:
+        SubTickTable();
+
+        /** @brief 서브틱이 실행 가능하면 true 입니다(63 번까지 O(1)). 주 틱(0)은 false 입니다. */
+        bool isActive( uint32 subTickID ) const
+        {
+            if ( subTickID == 0 )
+                return false;
+            if ( subTickID < kMaskCount )
+                return ( _activeMask.load( std::memory_order_relaxed ) & ( 1ULL << subTickID ) ) != 0;
+            return isActiveSlow( subTickID );
+        }
+        bool isGameThread( uint32 subTickID ) const;
+        /** @brief 서브틱이 하나라도 등록되어 있으면 true 입니다(주 틱 칸은 세지 않는다). */
+        bool hasSubTicks() const { return _listRecord.size() > getMainTickSlotCount(); }
+        /** @brief 틱 @p subTickID(0 이면 주 틱)의 선행 조건 목록입니다. 그 틱의 칸이 없으면 nullptr 입니다. */
+        const vector<SubTickPrerequisite>* findPrerequisites( uint32 subTickID ) const;
+        /** @brief 등록된 서브틱마다 @p func( const SubTickRecord& ) 를 부릅니다. 주 틱 칸은 건너뜁니다. */
+        template <typename TFunc>
+        void forEach( TFunc&& func ) const
+        {
+            for ( size_t index = getMainTickSlotCount(); index < _listRecord.size(); ++index )
+            {
+                func( _listRecord[index] );
+            }
+        }
+
+        /** @brief 서브틱을 등록하고 켭니다. 이미 있으면 설정만 바꾸고 선행 조건은 그대로 둡니다. */
+        void add( uint32 subTickID, TickGroup group, TickPhase phase, uint8 priority, Duration interval, SubTickThread thread );
+        /** @brief 서브틱을 뺍니다. 있었으면 true 입니다. */
+        bool remove( uint32 subTickID );
+        /** @brief 실행 여부를 바로 바꿉니다. 틱 중에도 부를 수 있습니다. */
+        void setRunnable( uint32 subTickID, bool bRunnable );
+        /** @brief 선행 조건을 겁니다. 같은 틱이 이미 걸렸으면 종류만 바꿉니다. 등록하지 않은 서브틱이면 false 입니다. @p outbChanged 는 표가 바뀌었는지입니다. */
+        [[nodiscard]] bool addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type, bool& outbChanged );
+        /** @brief 선행 조건 하나를 뺍니다. 있었으면 true 입니다. */
+        bool removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle );
+
+    private:
+        static constexpr uint32 kMaskCount = 64; ///< 마스크가 uint64 다
+
+        bool isActiveSlow( uint32 subTickID ) const;
+        /** @brief 맨 앞에 주 틱 선행 조건 칸(id 0)이 있으면 1, 없으면 0 입니다. */
+        size_t getMainTickSlotCount() const { return ( _listRecord.empty() == false && _listRecord.front()._subTickID == 0 ) ? 1 : 0; }
+
+    private:
+        atomic<uint64>        _activeMask; ///< 서브틱 1~63 의 실행 여부
+        vector<SubTickRecord> _listRecord; ///< 등록된 서브틱. 맨 앞의 id 0 칸은 주 틱 선행 조건만 든다
+    };
+
+    /**
      * @struct OverlapInfo
      * @brief 겹침 시작과 끝 이벤트 하나의 정보입니다. 상대 오브젝트, 어느 콜라이더끼리 겹쳤는지(트리거 여부), 닿은 시점을 담습니다(언리얼 `OnComponentBeginOverlap` 의 인자).
      * @details 겹침은 오브젝트 쌍마다 한 번이다(`PhysicsOverlapTracker`: 몸이 여럿인 상대도 진입 한 번, 마지막 몸이 나갈 때 이탈 한 번). 다만 트리거 여부는 따로 센다.
@@ -288,8 +346,6 @@ namespace sw
     REFLECT( Abstract, Category = "Core", DisplayName = "Component", Tooltip = "Base of every component" )
     class SW_API Component
     {
-        static constexpr uint32 kMaxSubTickCount = 64; ///< 서브 틱 활성 마스크가 uint64 다
-
         friend class GameObject;
         friend class GameObjectRegistry;      ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납한다
         friend class ComponentPoolTable;      ///< 버킷에 넣고 빼며 `_poolEntrySlot` 을 맞춘다
@@ -419,14 +475,7 @@ namespace sw
         [[nodiscard]] virtual SpawnStateReset resetToSpawnState() { return SpawnStateReset::Unsupported; }
 
         /** @brief 서브틱이 활성 상태이면 true 입니다(비트마스크로 O(1)). */
-        bool isSubTickActive( uint32 subTickID ) const
-        {
-            if ( subTickID == 0 )
-                return false;
-            if ( subTickID < kMaxSubTickCount )
-                return ( _subTickActiveMask.load( std::memory_order_relaxed ) & ( 1ULL << subTickID ) ) != 0;
-            return isSubTickActiveSlow( subTickID );
-        }
+        bool isSubTickActive( uint32 subTickID ) const { return _subTicks.isActive( subTickID ); }
 
         /** @brief 컴포넌트를 켜거나 끕니다. */
         void setActive( bool bActive );
@@ -592,7 +641,7 @@ namespace sw
          * @param interval 주기(초)입니다. 0 이면 매 프레임, 음수나 NaN 이면 오류를 남기고 등록하지 않습니다. 차례의 셈은 주 틱의 주기(`kTickInterval`)와 같습니다.
          * @details 우선순위는 한 단계 안에서의 순서(0..`kMaxTickPriority`)이고, 넘으면 상한으로 제한한다(경고). 그룹이 유효하지 않으면 등록하지 않고 빈 핸들을 반환한다.
          *
-         *          서브틱 목록(`_listSubTick`)을 바꾸는 네 함수(등록, 해제, 선행 조건, 활성)는 틱 중이면 변경을 틱 직후로 미룬다(구조 변경 큐이며,
+         *          서브틱 표(`_subTicks`)를 바꾸는 네 함수(등록, 해제, 선행 조건, 활성)는 틱 중이면 변경을 틱 직후로 미룬다(구조 변경 큐이며,
          *          부른 순서대로 처리하므로 이어서 부른 선행 조건 추가도 등록 뒤에 실행된다). 목록은 이 컴포넌트를 틱하는 워커가 읽는데(64 번부터의 활성 여부,
          *          자기 틱 안의 등록과 해제), 다른 오브젝트의 틱이 목록을 늘리면 벡터가 다시 할당되어 그 워커가 해제된 메모리를 읽는다. 두 워커가 같은 컴포넌트에
          *          등록하면 `push_back` 이 겹친다(형제 함수인 `setCanEverTick` 도 같은 이유로 미룬다). 미루더라도 핸들은 바로 반환한다.
@@ -620,7 +669,7 @@ namespace sw
          * @details 주 틱과 서브틱은 id 하나로 가른다(언리얼도 `FTickFunction` 마다 `AddPrerequisite` 하나다). 선행 조건이 뒤쪽 그룹에 있으면 이 틱이 그 그룹으로 옮겨 가서 돈다
          *          (언리얼의 `ActualStartTickGroup`). 체인을 따라 옮긴다. 선행 조건이 있는 틱만 별도 스테이지로 가고, 이 컴포넌트의 다른 틱과 체인 밖 오브젝트는 기본 경로 그대로 돈다.
          *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
-         *          주 틱의 선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
+         *          주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
          *          등록하지 않은 서브틱과 `_objectID` 가 0 인 핸들은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
          */
         [[nodiscard]] bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return addPrerequisite( tickID, prerequisiteHandle, type ); }
@@ -687,35 +736,27 @@ namespace sw
         bool isStaged() const { return _bStaged == SW_TRUE; }
         /** @brief 틱에 참여할 일이 있으면 true 입니다. 주 틱이 켜졌거나 서브틱이 하나라도 등록되어 있을 때이며, 소유 오브젝트의 틱 항목을 다시 만들지 정하는 기준입니다. */
         FUNCTION( DevOnly )
-        bool hasTickJobs() const { return canEverTick() || _listSubTick.size() > getMainTickSlotCount(); }
+        bool hasTickJobs() const { return canEverTick() || _subTicks.hasSubTicks(); }
         /**
          * @brief 틱 하나(@p subTickID, 0 이면 주 틱)의 선행 조건 목록입니다. 그 틱이 없거나 주 틱에 선행 조건을 건 적이 없으면 nullptr 입니다.
          * @details 틱 레지스트리가 항목의 선행 조건을 찾을 때 쓴다. 틱 중에는 목록 모양이 얼어 있다(구조 변경은 미룬다).
          */
         FUNCTION( DevOnly )
-        const vector<SubTickPrerequisite>* findTickPrerequisites( uint32 subTickID ) const;
+        const vector<SubTickPrerequisite>* findTickPrerequisites( uint32 subTickID ) const { return _subTicks.findPrerequisites( subTickID ); }
         /** @brief 등록된 서브틱마다 @p func( const SubTickRecord& ) 를 부릅니다. 주 틱 선행 조건 칸(id 0)은 틱 항목이 아니라서 건너뜁니다. */
         template <typename TFunc>
         void forEachSubTick( TFunc&& func ) const
         {
-            for ( size_t index = getMainTickSlotCount(); index < _listSubTick.size(); ++index )
-            {
-                func( _listSubTick[index] );
-            }
+            _subTicks.forEach( std::forward<TFunc>( func ) );
         }
-        bool isSubTickActiveSlow( uint32 subTickID ) const;
         /** @brief 서브틱 @p subTickID 가 게임 스레드 서브틱(`SubTickThread::GameThread`)이면 true 입니다. 목록을 훑으므로 항목을 지을 때와 칸 길에서만 묻는다. */
-        bool isGameThreadSubTick( uint32 subTickID ) const;
-        /** @brief `_listSubTick` 맨 앞에 주 틱 선행 조건 칸(id 0)이 있으면 1, 없으면 0 입니다. */
-        size_t getMainTickSlotCount() const { return ( _listSubTick.empty() == false && _listSubTick.front()._subTickID == 0 ) ? 1 : 0; }
-        /** @brief 틱 @p subTickID(0 이면 주 틱)에 선행 조건을 겁니다. 주 틱 칸은 처음 걸 때 맨 앞에 만든다. 틱 중이면 인자만 검사하고 틱 직후로 미룬다. */
+        bool isGameThreadSubTick( uint32 subTickID ) const { return _subTicks.isGameThread( subTickID ); }
+        /** @brief 틱 @p subTickID(0 이면 주 틱)에 선행 조건을 겁니다. 틱 중이면 인자만 검사하고 틱 직후로 미룬다. */
         bool addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type );
         /** @brief 틱 @p subTickID(0 이면 주 틱)의 선행 조건 하나를 뺍니다. 틱 중이면 틱 직후로 미룬다. */
         bool removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle );
         /** @brief 이 컴포넌트의 틱 하나(@p subTickID, 0 이면 주 틱)를 가리키는 핸들을 만듭니다. 소유 오브젝트 id 를 함께 담습니다. */
         SubTickHandle makeTickHandle( uint32 subTickID ) const;
-        /** @brief 서브틱의 실행 여부를 바로 바꿉니다. 1~63 은 원자 마스크, 64 번부터는 목록 원소의 원자값을 바꿉니다. 틱 중에도 부를 수 있습니다. */
-        void setSubTickRunnable( uint32 subTickID, bool bRunnable );
         /**
          * @brief 소유 매니저가 구조 변경을 막고 있으면(컴포넌트 틱 중) @p func 를 틱 직후 구조 변경 큐로 미루고 true 를 반환합니다. 아니면 false 입니다.
          * @details 핸들로 다시 찾으므로 그 사이에 파괴돼도 안전하다. 틱 설정(그룹, 틱 여부, 서브틱)이 `GameObject` 의 setName, addTag 와 같은 규칙을 따른다.
@@ -750,8 +791,6 @@ namespace sw
          */
         ComponentPoolEntry* _pPoolEntry;
 
-        PROPERTY( NoSave )
-        atomic<uint64> _subTickActiveMask; ///< 서브틱 1~63 의 활성 상태(원자 비트마스크, O(1))
         /**
          * @brief 컴포넌트 자기 활성 비트입니다. 저장됩니다(PROPERTY).
          * @details 스냅샷이 이 값을 실어야 끈 컴포넌트가 Stop, 되돌리기, 씬 다시 열기 뒤에도 꺼진 채로 남고 토글이 되돌리기 기록에 남는다.
@@ -779,12 +818,12 @@ namespace sw
         uint8 _bTransient : 1; ///< 실행 중에 붙은 파생 컴포넌트다 — 저장 · 상태 해시가 건너뛴다(`setTransient`)
         /**
          * @brief `_pPoolEntry` 의 버킷 안 위치입니다. 버킷에 없으면 `kNotInPoolEntry` 입니다. 제거를 O(1) 로 하려고 둡니다.
-         * @details 플래그(4 B) 뒤, `_listSubTick` 앞의 정렬 패딩에 들어간다. 앞쪽으로 옮기면 객체가 커진다. 저장소의 `_mutex` 아래에서만 바뀐다.
+         * @details 플래그(4 B) 뒤, `_subTicks` 앞의 정렬 패딩에 들어간다. 앞쪽으로 옮기면 객체가 커진다. 저장소의 `_mutex` 아래에서만 바뀐다.
          */
         PROPERTY( NoSave )
         uint32 _poolEntrySlot;
         PROPERTY( NoSave )
-        vector<SubTickRecord> _listSubTick; ///< 등록된 서브틱 목록. 맨 앞의 id 0 칸은 주 틱 선행 조건만 든다(`addTickPrerequisite`)
+        SubTickTable _subTicks; ///< 서브틱 · 틱 선행 조건 · 실행 마스크
         PROPERTY( NoSave )
         Duration _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
 
