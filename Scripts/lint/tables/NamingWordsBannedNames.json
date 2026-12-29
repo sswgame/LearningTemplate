@@ -597,6 +597,7 @@
     "fnvStep32": "Hasher::add( v ) 의 아래 32 비트. FNV 걸음은 Hash 의 비공개다",
     "SortedTable": "sw::map — 정렬 표는 sw::map + 겹침 검사(초기화 리스트의 겹친 키는 단언)로 합쳤다. 표는 함수 안 static const 지역이다",
     "SortedTableRow": "sw::pair — 정렬 표는 sw::map + 겹침 검사로 합쳤다",
+    "CompressedPair": "sw::pair — 빈 형식은 sw::pair 가 0 바이트로 담고 first · second 는 늘 데이터 멤버다(2026-12-30)",
     "makeSortedTable": "static const sw::map<K, V> s_map{ … } — 정렬 표는 sw::map + 겹침 검사로 합쳤다",
     "SortedTableInternal": "sw::map — 정렬 표는 sw::map + 겹침 검사로 합쳤다",
     "AssetImportRuleUtil": "AssetImportPathFilter 의 정적 멤버(select · findMisplacedCatchAllIndex · findRulesMatchingNothing · rejectSingleFilePatterns · readMetaOverrides · makeOverrideObject) — 규칙 고르기는 경로 조건 형식이 한다",

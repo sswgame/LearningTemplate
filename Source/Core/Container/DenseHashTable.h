@@ -193,7 +193,11 @@ namespace sw
             using value_type = pair<const Key, T>;
 
             SW_INLINE const Key&        getKey() const noexcept { return _keyValuePair.first; }
-            SW_INLINE const value_type& getValue() const noexcept { return *reinterpret_cast<const value_type*>( &_keyValuePair ); }
+            SW_INLINE const value_type& getValue() const noexcept
+            {
+                static_assert( sizeof( value_type ) == sizeof( pair<Key, T> ) && alignof( value_type ) == alignof( pair<Key, T> ), "const 키 쌍은 배치가 같아야 한다" );
+                return *reinterpret_cast<const value_type*>( &_keyValuePair );
+            }
         };
 
         /** @brief `unordered_set` 의 밀집 배열 노드입니다(키와, 충돌 체인에서 다음 노드의 인덱스, 해시 태그). */
@@ -444,8 +448,8 @@ namespace sw
             /** @brief 빈 자리를 나타내는 센티넬 값(모든 비트 1)입니다. */
             static constexpr uint32 kEmptySlot = constant::invalid_index::kUint32;
 
-            const hasher&    get_hasher() const noexcept { return _traits.first(); }
-            const key_equal& get_equal() const noexcept { return _traits.second(); }
+            const hasher&    get_hasher() const noexcept { return _traits.first; }
+            const key_equal& get_equal() const noexcept { return _traits.second; }
 
 #if defined( SW_DO_CHECKS )
             /** @brief 지금 이터레이터 세대입니다(검사 구성만). 이터레이터가 만들 때 읽어 둔다. */
@@ -589,9 +593,9 @@ namespace sw
             }
 
         protected:
-            DenseHashIndex<Node>              _index;         ///< 해시 태그 → 밀집 배열 번호
-            vector<Node>                      _listDenseData; ///< 연속 메모리에 놓인 밀집 데이터 배열
-            CompressedPair<hasher, key_equal> _traits;        ///< 해시 · 키 비교 함수 객체(EBO 로 압축 보관)
+            DenseHashIndex<Node>    _index;         ///< 해시 태그 → 밀집 배열 번호
+            vector<Node>            _listDenseData; ///< 연속 메모리에 놓인 밀집 데이터 배열
+            pair<hasher, key_equal> _traits;        ///< 해시 · 키 비교 함수 객체(비어 있으면 0 바이트)
 #if defined( SW_DO_CHECKS )
             uint32 _iteratorGeneration{ 0 }; ///< 원소 자리를 옮기는 변경마다 오르는 세대(검사 구성만 — 배포 sizeof 는 그대로)
 #endif
