@@ -78,7 +78,7 @@ namespace sw
             Startup,
         };
 
-        /** @brief 서브시스템 칸 바인딩의 결과 갈래입니다(`EngineRegistrationList::linkSubsystemSlots`). */
+        /** @brief 서브시스템 칸 바인딩의 결과 갈래입니다(`EngineRegistrationList::SlotTable::linkSubsystemSlots`). */
         ENUM()
         enum class EngineSubsystemLinkType : uint8
         {
@@ -99,7 +99,6 @@ namespace sw
             [[nodiscard]] bool isLinked() const { return _type == EngineSubsystemLinkType::Linked; }
         };
 
-        class EngineRegistrationList;
         class ScopedEngineSubsystemFactory;
         class EngineSubsystemPhaseState;
 
@@ -213,75 +212,106 @@ namespace sw
             void requireDependency( uint64 typeHash, uint64 lookupHash, const utf8* pLookup ) const;
 
         private:
-            EngineSubsystemPhaseState& _state;       ///< 단계 하나를 짓는 동안의 공장 상태(`EngineRegistrationList::createSubsystems`)
+            EngineSubsystemPhaseState& _state;       ///< 단계 하나를 짓는 동안의 공장 상태(`EngineRegistrationList::FactoryTable::createSubsystems`)
             SubsystemCollection&       _scope;       ///< 넣는 범위
             uint32                     _recordIndex; ///< 지금 도는 공장의 자리(단계 상태 안)
         };
 
         /**
-         * @class EngineRegistrationList
-         * @brief 등록 목록입니다. 등록자가 정적 초기화 때 단 사슬 둘을 읽고, 칸을 묶은 범위를 든다. `Engine` 이 엔진 이미지의 사슬로 하나를 들고, 테스트는 자기 사슬에 자기 등록을 달아 같은 규칙을 시험한다.
+         * @struct EngineRegistrationList
+         * @brief 등록 목록입니다. 등록자가 정적 초기화 때 단 사슬 둘을 하는 일로 나눠 읽는다: 칸 묶기(`_slots`)와 공장 돌리기(`_factories`). `Engine` 이 엔진 이미지의 사슬로 하나를 들고,
+         *        테스트는 자기 사슬에 자기 등록을 달아 같은 규칙을 시험한다.
          * @details 엔진 이미지 안에서만 등록한다(개발은 DLL 이라 오브젝트가 모두 들어가고, 배포 정적 링크는 Engine 을 통째로 링크한다 — `sw_link_whole_archive_internal`).
+         *          사슬은 목록보다 오래 살아야 한다(엔진 이미지의 사슬은 프로세스 수명이다).
          */
-        REFLECT( DevReflect )
-        class SW_API EngineRegistrationList
+        struct SW_API EngineRegistrationList
         {
-        public:
-            REFLECT_BODY( DevReflect );
-            /** @brief 사슬은 목록보다 오래 살아야 합니다(엔진 이미지의 사슬은 프로세스 수명이다). */
+            /** @class SlotTable @brief 서브시스템 칸의 등록이고, 칸을 묶은 범위를 든다. */
+            REFLECT( DevReflect )
+            class SW_API SlotTable
+            {
+            public:
+                REFLECT_BODY( DevReflect );
+                explicit SlotTable( const RegistrationChain<const EngineSubsystemSlotRegistration>& chain )
+                    : _chain{ chain }
+                    , _pLinkedScope{ nullptr }
+                {
+                }
+                SlotTable( const SlotTable& )            = delete;
+                SlotTable& operator=( const SlotTable& ) = delete;
+
+                /**
+                 * @brief @p subsystems(부모 범위까지)에서 칸마다 그 타입을 한 번 찾아 둡니다.
+                 * @details 칸은 타입마다 프로세스에 하나라 묶는 범위도 하나다(프로세스당 엔진 하나 — 언리얼 `GEngine` 하나와 같은 계약). 이미 다른 범위가 묶여 있으면
+                 *          칸을 덮지 않고 `AlreadyLinked` 다 — 뒤의 엔진이 앞 엔진의 조회 대상을 소리 없이 바꾸지 않는다. 동시에 엔진 둘이 필요해지면(에디터 다중 미리보기 ·
+                 *          인프로세스 서버) 칸을 컨텍스트로 옮긴다.
+                 */
+                [[nodiscard]] EngineSubsystemLinkResult linkSubsystemSlots( const ISubsystemLocator& subsystems );
+                /** @brief @p subsystems 가 묶은 범위면 칸을 모두 비웁니다. 다른 범위(묶지 못한 두 번째 엔진)는 아무것도 하지 않는다 — 앞 엔진의 칸을 비우지 않는다. */
+                void unlinkSubsystemSlots( const ISubsystemLocator& subsystems );
+                /** @brief 지금 묶인 범위입니다. 묶지 않았으면 nullptr 입니다. */
+                [[nodiscard]] const ISubsystemLocator* findLinkedScope() const { return _pLinkedScope; }
+                /** @brief @p typeHash 가 게임 모듈에 보이지 않는(`GameVisible` 이 아닌) 서브시스템 칸이면 true 입니다(등록이 없는 타입은 false). */
+                [[nodiscard]] bool isHostOnlySubsystem( uint64 typeHash ) const;
+                /**
+                 * @brief 지금 칸의 객체를 @p outScope 에 그 타입으로 빌려 겁니다. 빈 칸은 걸지 않는다.
+                 * @param bGameModuleOnly true 면 `GameVisible` 칸만, false 면 `HostOnly` 칸까지 건다. `ScopeOnly` 칸은 어느 쪽에도 걸지 않는다.
+                 * @param bSkipAlreadyBound true 면 @p outScope 에 이미 걸린 타입은 건너뛴다. false 면 겹침은 결함이라 멈춘다.
+                 */
+                void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const;
+
+            private:
+                /** @brief 지금 칸에서 비어 있는 필수 칸의 타입 이름(이름 순으로 첫 것)입니다. 모두 있으면 nullptr 입니다. */
+                [[nodiscard]] FUNCTION( TestCallable )
+                const utf8* findMissingRequiredSubsystem() const;
+
+            private:
+                const RegistrationChain<const EngineSubsystemSlotRegistration>& _chain;        ///< 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다
+                const ISubsystemLocator*                                        _pLinkedScope; ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
+            };
+
+            /** @class FactoryTable @brief 공장의 등록이고, 단계마다 받기 순서로 돌린다. */
+            REFLECT( DevReflect )
+            class SW_API FactoryTable
+            {
+            public:
+                REFLECT_BODY( DevReflect );
+                explicit FactoryTable( const RegistrationChain<const EngineSubsystemRegistration>& chain )
+                    : _chain{ chain }
+                {
+                }
+                FactoryTable( const FactoryTable& )            = delete;
+                FactoryTable& operator=( const FactoryTable& ) = delete;
+
+                /**
+                 * @brief @p stage 의 공장을 이름 순으로 부릅니다. 공장이 받는 타입(`ScopedEngineSubsystemFactory::get`)의 공장은 그 자리에서 먼저 돈다.
+                 * @details 모으지 못하거나 받기가 어긋나면(순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입 · 이 호스트에서 만들지 않는 타입) 이유를 남기고 멈춘다 — 폴백이 없다.
+                 *          `build._host` 와 겹치지 않는 등록의 공장은 돌지 않는다.
+                 */
+                void createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const;
+                /** @brief @p typeHash 의 공장 등록입니다(단계와 무관). 없으면 nullptr 입니다. */
+                [[nodiscard]] const EngineSubsystemRegistration* findSubsystemRegistration( uint64 typeHash ) const;
+
+            private:
+                /**
+                 * @brief @p stage 의 공장 등록을 이름 순으로 모읍니다(받지 않는 공장끼리의 순서 — 링크 순서에 기대지 않는다).
+                 * @return 같은 타입을 둘이 등록했으면 오류입니다.
+                 */
+                [[nodiscard]] FUNCTION( TestCallable )
+                expected<void> collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const;
+
+            private:
+                const RegistrationChain<const EngineSubsystemRegistration>& _chain; ///< 공장 등록(나중에 단 것이 앞)
+            };
+
+            SlotTable    _slots;     ///< 칸
+            FactoryTable _factories; ///< 공장
+
             EngineRegistrationList( const RegistrationChain<const EngineSubsystemSlotRegistration>& slotChain, const RegistrationChain<const EngineSubsystemRegistration>& subsystemChain )
-                : _slotChain{ slotChain }
-                , _subsystemChain{ subsystemChain }
-                , _pLinkedScope{ nullptr }
+                : _slots{ slotChain }
+                , _factories{ subsystemChain }
             {
             }
-            EngineRegistrationList( const EngineRegistrationList& )            = delete;
-            EngineRegistrationList& operator=( const EngineRegistrationList& ) = delete;
-
-            /**
-             * @brief @p subsystems(부모 범위까지)에서 칸마다 그 타입을 한 번 찾아 둡니다.
-             * @details 칸은 타입마다 프로세스에 하나라 묶는 범위도 하나다(프로세스당 엔진 하나 — 언리얼 `GEngine` 하나와 같은 계약). 이미 다른 범위가 묶여 있으면
-             *          칸을 덮지 않고 `AlreadyLinked` 다 — 뒤의 엔진이 앞 엔진의 조회 대상을 소리 없이 바꾸지 않는다. 동시에 엔진 둘이 필요해지면(에디터 다중 미리보기 ·
-             *          인프로세스 서버) 칸을 컨텍스트로 옮긴다.
-             */
-            [[nodiscard]] EngineSubsystemLinkResult linkSubsystemSlots( const ISubsystemLocator& subsystems );
-            /** @brief @p subsystems 가 묶은 범위면 칸을 모두 비웁니다. 다른 범위(묶지 못한 두 번째 엔진)는 아무것도 하지 않는다 — 앞 엔진의 칸을 비우지 않는다. */
-            void unlinkSubsystemSlots( const ISubsystemLocator& subsystems );
-            /** @brief 지금 묶인 범위입니다. 묶지 않았으면 nullptr 입니다. */
-            [[nodiscard]] const ISubsystemLocator* findLinkedScope() const { return _pLinkedScope; }
-            /** @brief @p typeHash 가 게임 모듈에 보이지 않는(`GameVisible` 이 아닌) 서브시스템 칸이면 true 입니다(등록이 없는 타입은 false). */
-            [[nodiscard]] bool isHostOnlySubsystem( uint64 typeHash ) const;
-            /**
-             * @brief 지금 칸의 객체를 @p outScope 에 그 타입으로 빌려 겁니다. 빈 칸은 걸지 않는다.
-             * @param bGameModuleOnly true 면 `GameVisible` 칸만, false 면 `HostOnly` 칸까지 건다. `ScopeOnly` 칸은 어느 쪽에도 걸지 않는다.
-             * @param bSkipAlreadyBound true 면 @p outScope 에 이미 걸린 타입은 건너뛴다. false 면 겹침은 결함이라 멈춘다.
-             */
-            void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const;
-
-            /**
-             * @brief @p stage 의 공장을 이름 순으로 부릅니다. 공장이 받는 타입(`ScopedEngineSubsystemFactory::get`)의 공장은 그 자리에서 먼저 돈다.
-             * @details 모으지 못하거나 받기가 어긋나면(순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입 · 이 호스트에서 만들지 않는 타입) 이유를 남기고 멈춘다 — 폴백이 없다.
-             *          `build._host` 와 겹치지 않는 등록의 공장은 돌지 않는다.
-             */
-            void createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const;
-            /** @brief @p typeHash 의 공장 등록입니다(단계와 무관). 없으면 nullptr 입니다. */
-            [[nodiscard]] const EngineSubsystemRegistration* findSubsystemRegistration( uint64 typeHash ) const;
-
-        private:
-            /** @brief 지금 칸에서 비어 있는 필수 칸의 타입 이름(이름 순으로 첫 것)입니다. 모두 있으면 nullptr 입니다. */
-            [[nodiscard]] FUNCTION( TestCallable )
-            const utf8* findMissingRequiredSubsystem() const;
-            /**
-             * @brief @p stage 의 공장 등록을 이름 순으로 모읍니다(받지 않는 공장끼리의 순서 — 링크 순서에 기대지 않는다).
-             * @return 같은 타입을 둘이 등록했으면 오류입니다.
-             */
-            [[nodiscard]] FUNCTION( TestCallable )
-            expected<void> collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const;
-
-        private:
-            const RegistrationChain<const EngineSubsystemSlotRegistration>& _slotChain;      ///< 서브시스템 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다
-            const RegistrationChain<const EngineSubsystemRegistration>&     _subsystemChain; ///< 공장 등록(나중에 단 것이 앞)
-            const ISubsystemLocator*                                        _pLinkedScope;   ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
         };
 
         /** @brief 등록 줄의 공장 자리에 두면 인자 없이 만든다(`EngineRegistrationOps::emplace`). */

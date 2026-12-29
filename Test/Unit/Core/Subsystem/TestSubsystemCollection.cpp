@@ -143,15 +143,15 @@ SW_TEST_CASE( SubsystemCollectionTest, DependenciesOrderAndNameBreaksTies )
 
     static constexpr const utf8* kArrDDependency[] = { "A", "B" };
     static constexpr const utf8* kArrADependency[] = { "C" };
-    const vector<SubsystemNode>  listNode          = {
+    const vector<SubsystemCollectionTestAccess::Node>  listNode          = {
         {"D", kArrDDependency},
         {"C",              {}},
         {"B",              {}},
         {"A", kArrADependency}
     };
-    const expected<SubsystemGraph> result = SubsystemCollectionTestAccess::computeGraph( listNode );
+    const expected<SubsystemCollectionTestAccess::Graph> result = SubsystemCollectionTestAccess::computeGraph( listNode );
     SW_REQUIRE_TRUE( result.has_value() );
-    const SubsystemGraph& graph = *result;
+    const SubsystemCollectionTestAccess::Graph& graph = *result;
     string                order;
     for ( const uint32 nodeIndex : graph._listOrder )
     {
@@ -306,12 +306,12 @@ SW_TEST_CASE( SubsystemCollectionTest, DestroyWithoutInitializeOnlyDestroys )
 SW_TEST_CASE( SubsystemCollectionTest, DependentsInitializeAfterTheDeclarer )
 {
     static constexpr const utf8* kArrDependent[] = { "Alpha", "NotRegistered" };
-    SubsystemNode                later{ "Alpha", {} };
-    SubsystemNode                declarer{ "Zulu", {} };
+    SubsystemCollectionTestAccess::Node                later{ "Alpha", {} };
+    SubsystemCollectionTestAccess::Node                declarer{ "Zulu", {} };
     declarer._listDependent               = kArrDependent;
-    const expected<SubsystemGraph> result = SubsystemCollectionTestAccess::computeGraph( { later, declarer } );
+    const expected<SubsystemCollectionTestAccess::Graph> result = SubsystemCollectionTestAccess::computeGraph( { later, declarer } );
     SW_REQUIRE_TRUE( result.has_value() );
-    const SubsystemGraph& graph = *result;
+    const SubsystemCollectionTestAccess::Graph& graph = *result;
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), graph._listOrder.size() );
     SW_EXPECT_EQUAL( 1u, graph._listOrder[0] ); // Zulu 가 먼저
     SW_EXPECT_EQUAL( 0u, graph._listOrder[1] );
@@ -338,13 +338,13 @@ SW_TEST_CASE( SubsystemCollectionTest, InvalidGraphIsRejected )
     SW_EXPECT_EQUAL( string( "D C B A" ), recorder.joinEvents( 'D' ) );
 
     static constexpr const utf8*   kArrMissing[] = { "Missing" };
-    const expected<SubsystemGraph> missing       = SubsystemCollectionTestAccess::computeGraph( {
+    const expected<SubsystemCollectionTestAccess::Graph> missing       = SubsystemCollectionTestAccess::computeGraph( {
         { "A", kArrMissing }
     } );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().type() == Error::Type::NotFound );
     SW_EXPECT_TRUE( missing.error().detail() == "A -> Missing" );
-    const expected<SubsystemGraph> twice = SubsystemCollectionTestAccess::computeGraph( {
+    const expected<SubsystemCollectionTestAccess::Graph> twice = SubsystemCollectionTestAccess::computeGraph( {
         {"A", {}},
         {"A", {}}
     } );

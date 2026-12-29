@@ -161,7 +161,8 @@ namespace sw
         SubsystemCollection& moduleScope = target.mountChildScope( moduleName );
         for ( const ModuleSubsystemAutoRegister* pAutoRegister : listAutoRegister )
         {
-            pAutoRegister->addTo( moduleScope );
+            if ( Subsystem::overlapsHostMask( pAutoRegister->getSubsystemHost(), _hostMask ) )
+                pAutoRegister->addTo( moduleScope );
         }
         if ( moduleScope.initializeAll( _hostMask ) )
             return true;

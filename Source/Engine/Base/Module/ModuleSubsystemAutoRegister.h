@@ -49,16 +49,19 @@ namespace sw
         ModuleSubsystemAutoRegister* getNext() const { return _pNext; }
         /** @brief 서브시스템이 설 범위입니다. */
         ModuleSubsystemScope getTargetScope() const { return _targetScope; }
+        /** @brief 서브시스템이 도는 호스트입니다(형식의 `kSubsystemHost`). 겹치지 않는 호스트에서는 올린 쪽이 만들지 않는다 — 서지 않은 객체가 공개한 타입으로 찾히지 않게. */
+        SubsystemHostMask getSubsystemHost() const { return _host; }
         /** @brief 서브시스템을 만들어 모듈의 자식 범위 @p moduleScope 에 더하고, 등록이 고른 타입으로 공개합니다. 초기화는 부른 쪽이 범위째 한다. */
         virtual void addTo( SubsystemCollection& moduleScope ) const = 0;
 
     protected:
-        explicit ModuleSubsystemAutoRegister( ModuleSubsystemScope targetScope ) noexcept;
+        ModuleSubsystemAutoRegister( ModuleSubsystemScope targetScope, SubsystemHostMask host ) noexcept;
         ~ModuleSubsystemAutoRegister() = default;
 
     private:
         ModuleSubsystemAutoRegister* _pNext;
         ModuleSubsystemScope         _targetScope;
+        SubsystemHostMask            _host;
     };
 
     /**
@@ -71,7 +74,7 @@ namespace sw
     {
     public:
         explicit ModuleSubsystemRegistration( ModuleSubsystemScope targetScope ) noexcept // 정적 등록자 계약(`StaticAutoRegisterSite`)
-            : ModuleSubsystemAutoRegister{ targetScope }
+            : ModuleSubsystemAutoRegister{ targetScope, TSubsystem::kSubsystemHost }
         {
         }
 

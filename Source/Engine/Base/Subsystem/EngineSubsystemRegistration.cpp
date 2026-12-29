@@ -53,7 +53,7 @@ namespace sw::engine
     class EngineSubsystemPhaseState
     {
     public:
-        EngineSubsystemPhaseState( const EngineRegistrationList& list, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*> listRecord, SubsystemCollection& scope,
+        EngineSubsystemPhaseState( const EngineRegistrationList::FactoryTable& list, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*> listRecord, SubsystemCollection& scope,
                                    EngineSubsystemFactoryContext& build )
             : _list{ list }
             , _stage{ stage }
@@ -158,13 +158,13 @@ namespace sw::engine
         }
 
     private:
-        const EngineRegistrationList&              _list;        ///< 다른 단계의 등록을 찾는 목록
-        EngineSubsystemPhase                       _stage;       ///< 짓는 단계
-        vector<const EngineSubsystemRegistration*> _listRecord;  ///< 이 단계의 등록(이름 순)
-        vector<FactoryRun>                         _listRun;     ///< 등록마다 공장 상태
-        vector<uint8>                              _listClaimed; ///< 범위의 서브시스템 자리마다 이미 어느 공장의 것으로 셌는지
-        SubsystemCollection&                       _scope;       ///< 넣는 범위
-        EngineSubsystemFactoryContext&             _build;       ///< 공장이 받는 값
+        const EngineRegistrationList::FactoryTable& _list;        ///< 다른 단계의 등록을 찾는 목록
+        EngineSubsystemPhase                        _stage;       ///< 짓는 단계
+        vector<const EngineSubsystemRegistration*>  _listRecord;  ///< 이 단계의 등록(이름 순)
+        vector<FactoryRun>                          _listRun;     ///< 등록마다 공장 상태
+        vector<uint8>                               _listClaimed; ///< 범위의 서브시스템 자리마다 이미 어느 공장의 것으로 셌는지
+        SubsystemCollection&                        _scope;       ///< 넣는 범위
+        EngineSubsystemFactoryContext&              _build;       ///< 공장이 받는 값
     };
 
     EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( RegistrationChain<const EngineSubsystemSlotRegistration>& chain, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
@@ -213,12 +213,12 @@ namespace sw::engine
             FatalFormat::reportFatalError( "엔진 서브시스템 공장의 받기(%#): %#", pLookup, resolved.error() );
     }
 
-    EngineSubsystemLinkResult EngineRegistrationList::linkSubsystemSlots( const ISubsystemLocator& subsystems )
+    EngineSubsystemLinkResult EngineRegistrationList::SlotTable::linkSubsystemSlots( const ISubsystemLocator& subsystems )
     {
         // 칸은 타입마다 프로세스에 하나다 — 두 번째 범위가 덮으면 앞 엔진의 조회가 소리 없이 다른 객체로 간다. 덮지 않고 알린다.
         if ( _pLinkedScope != nullptr )
             return EngineSubsystemLinkResult{ EngineSubsystemLinkType::AlreadyLinked, nullptr };
-        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             pRecord->_pSlot->_pBound = EngineSubsystemRegistrationInternal::findInScopeChain( &subsystems, pRecord->_typeHash );
             pRecord->_pSlot->_pOwner = EngineSubsystemRegistrationInternal::findOwner( &subsystems, pRecord->_typeHash );
@@ -230,11 +230,11 @@ namespace sw::engine
         return EngineSubsystemLinkResult{ EngineSubsystemLinkType::Linked, nullptr };
     }
 
-    void EngineRegistrationList::unlinkSubsystemSlots( const ISubsystemLocator& subsystems )
+    void EngineRegistrationList::SlotTable::unlinkSubsystemSlots( const ISubsystemLocator& subsystems )
     {
         if ( _pLinkedScope != &subsystems )
             return; // 묶지 못한 범위(두 번째 엔진)는 앞 엔진의 칸을 비우지 않는다
-        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             pRecord->_pSlot->_pBound = nullptr;
             pRecord->_pSlot->_pOwner = nullptr;
@@ -242,9 +242,9 @@ namespace sw::engine
         _pLinkedScope = nullptr;
     }
 
-    bool EngineRegistrationList::isHostOnlySubsystem( uint64 typeHash ) const
+    bool EngineRegistrationList::SlotTable::isHostOnlySubsystem( uint64 typeHash ) const
     {
-        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( pRecord->_typeHash == typeHash )
                 return pRecord->_visibility != SubsystemVisibility::GameVisible;
@@ -252,10 +252,10 @@ namespace sw::engine
         return false;
     }
 
-    const utf8* EngineRegistrationList::findMissingRequiredSubsystem() const
+    const utf8* EngineRegistrationList::SlotTable::findMissingRequiredSubsystem() const
     {
         const utf8* pMissing = nullptr;
-        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             const bool bMissing      = pRecord->_requirement == Requirement::Required && pRecord->_pSlot->_pBound == nullptr;
             const bool bFirstMissing = bMissing && ( pMissing == nullptr || EngineSubsystemRegistrationInternal::isNameBefore( pRecord->_pTypeName, pMissing ) );
@@ -265,10 +265,10 @@ namespace sw::engine
         return pMissing;
     }
 
-    void EngineRegistrationList::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
+    void EngineRegistrationList::SlotTable::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
     {
         const SubsystemVisibility required = bGameModuleOnly ? SubsystemVisibility::GameVisible : SubsystemVisibility::HostOnly;
-        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             void* const pService  = pRecord->_pSlot->_pBound;
             const bool  bVisible  = pRecord->_visibility >= required;
@@ -282,9 +282,9 @@ namespace sw::engine
         }
     }
 
-    const EngineSubsystemRegistration* EngineRegistrationList::findSubsystemRegistration( uint64 typeHash ) const
+    const EngineSubsystemRegistration* EngineRegistrationList::FactoryTable::findSubsystemRegistration( uint64 typeHash ) const
     {
-        for ( const EngineSubsystemRegistration* pRecord = _subsystemChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( pRecord->_typeHash == typeHash )
                 return pRecord;
@@ -292,10 +292,10 @@ namespace sw::engine
         return nullptr;
     }
 
-    expected<void> EngineRegistrationList::collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const
+    expected<void> EngineRegistrationList::FactoryTable::collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const
     {
         outListRecord.clear();
-        for ( const EngineSubsystemRegistration* pRecord = _subsystemChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( findSubsystemRegistration( pRecord->_typeHash ) != pRecord )
                 return unexpected( Error{ Error::Type::AlreadyExists, "엔진 서브시스템을 두 줄이 등록했다", pRecord->_pTypeName } );
@@ -307,7 +307,7 @@ namespace sw::engine
         return {};
     }
 
-    void EngineRegistrationList::createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const
+    void EngineRegistrationList::FactoryTable::createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const
     {
         vector<const EngineSubsystemRegistration*> listRecord;
         const expected<void>                       collected = collectStageSubsystems( stage, listRecord );

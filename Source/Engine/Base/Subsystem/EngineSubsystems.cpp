@@ -27,7 +27,7 @@ namespace sw
         {
             if ( s_pLinkedRegistrationList.load( std::memory_order_acquire ) != nullptr )
                 return EngineSubsystemLinkResult{ EngineSubsystemLinkType::AlreadyLinked, nullptr }; // 칸은 프로세스에 하나라 앞 엔진의 목록을 그대로 둔다
-            const EngineSubsystemLinkResult result = list.linkSubsystemSlots( subsystems );
+            const EngineSubsystemLinkResult result = list._slots.linkSubsystemSlots( subsystems );
             if ( result.isLinked() )
                 s_pLinkedRegistrationList.store( &list, std::memory_order_release );
             return result; // 필수 칸이 비면 찾은 칸은 남는다 — 서지 못한 호스트도 종료하며 그 칸을 읽고, 끊기가 비운다
@@ -35,16 +35,16 @@ namespace sw
 
         void EngineScopeUtil::unlinkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems )
         {
-            if ( list.findLinkedScope() != &subsystems )
+            if ( list._slots.findLinkedScope() != &subsystems )
                 return; // 묶지 못한 엔진의 종료가 앞 엔진의 칸을 비우지 않는다
-            list.unlinkSubsystemSlots( subsystems );
+            list._slots.unlinkSubsystemSlots( subsystems );
             s_pLinkedRegistrationList.store( nullptr, std::memory_order_release );
         }
 
         const ISubsystemLocator* EngineScopeUtil::getEngineSubsystems()
         {
             const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
-            return pList != nullptr ? pList->findLinkedScope() : nullptr; // 칸을 묶은 범위가 곧 조회 창구다
+            return pList != nullptr ? pList->_slots.findLinkedScope() : nullptr; // 칸을 묶은 범위가 곧 조회 창구다
         }
 
         bool EngineScopeUtil::isEveryEngineSubsystemBound()
@@ -55,7 +55,7 @@ namespace sw
         bool EngineScopeUtil::isHostOnlySubsystem( uint64 typeHash )
         {
             const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
-            return pList != nullptr && pList->isHostOnlySubsystem( typeHash );
+            return pList != nullptr && pList->_slots.isHostOnlySubsystem( typeHash );
         }
 
         void EngineScopeUtil::collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem )
@@ -87,7 +87,7 @@ namespace sw
         {
             const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
             if ( pList != nullptr ) // 묶지 않았으면 채워진 칸이 없다
-                pList->linkModuleSubsystems( outScope, bGameModuleOnly, bSkipAlreadyBound );
+                pList->_slots.linkModuleSubsystems( outScope, bGameModuleOnly, bSkipAlreadyBound );
         }
     } // namespace engine
 } // namespace sw

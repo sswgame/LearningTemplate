@@ -42,6 +42,15 @@ namespace
             SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Failed; }
         };
 
+        /** @brief 클라이언트에서만 도는 모듈 서브시스템입니다. */
+        class ClientOnlyModuleSubsystem final : public Subsystem
+        {
+        public:
+            static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
+
+            SW_SUBSYSTEM_NAME( "ModuleAutoRegisterHeadsTestClientOnly", MemoryTag::EngineMisc );
+        };
+
         /** @brief 붙이고 뗀 횟수를 세는 등록 줄입니다. */
         class CountingObjectAutoRegister final : public ModuleObjectAutoRegister
         {
@@ -184,6 +193,27 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, FailedSubsystemMountRollsBackTheModul
     SW_EXPECT_FALSE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 0, objectAutoRegister._attachCount );
     SW_EXPECT_FALSE( Util::isTestSubsystemMounted( *pHost ) );
+}
+
+/**
+ * @brief [ModuleAutoRegisterHeadsTest] 이 호스트에서 돌지 않는 모듈 서브시스템은 만들지 않는다 — 초기화하지 않은 객체가 공개한 타입으로 찾히지 않는다
+ * @details 결함: 엔진 등록은 호스트로 걸렀지만 모듈 등록은 객체를 만들어 공개한 채 초기화만 걸렀다.
+ */
+SW_TEST_CASE( ModuleAutoRegisterHeadsTest, SubsystemOfAnotherHostIsNotPublished )
+{
+    using Util = ModuleAutoRegisterHeadsTestUtil;
+    Util::HeadGuard                                                                               guard;
+    const ModuleSubsystemRegistration<Util::ClientOnlyModuleSubsystem, Util::ClientOnlyModuleSubsystem> autoRegister{ ModuleSubsystemScope::Engine };
+    for ( const SubsystemHostMask hostMask : { EngineSubsystemHost::kServer, EngineSubsystemHost::kClient } )
+    {
+        SubsystemCollection             processScope;
+        SubsystemCollection             engineScope{ &processScope };
+        ModuleRegistrationHostSubsystem host{ processScope, engineScope, hostMask };
+        SW_EXPECT_TRUE( host.mountModule( Util::kModuleName, &autoRegister ) );
+        const bool bFound = host.getMountedLocator().findInScope( Hash::computeTypeKey<Util::ClientOnlyModuleSubsystem>() ) != nullptr;
+        SW_EXPECT_EQUAL( hostMask == EngineSubsystemHost::kClient, bFound );
+        host.unmountModule( Util::kModuleName );
+    }
 }
 
 /**

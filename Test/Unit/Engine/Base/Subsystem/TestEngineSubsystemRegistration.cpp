@@ -143,8 +143,8 @@ namespace sw::engine
         static constexpr const utf8* kFindMissingRequiredSubsystem = "findMissingRequiredSubsystem";
         static constexpr const utf8* kCollectStageSubsystems = "collectStageSubsystems";
 
-        static const utf8*    findMissingRequiredSubsystem( const EngineRegistrationList& self ) { return test::ReflectedMethod<const utf8*()>::call( self, kFindMissingRequiredSubsystem ); }
-        static expected<void> collectStageSubsystems( const EngineRegistrationList& self, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) { return test::ReflectedMethod<expected<void>( EngineSubsystemPhase, vector<const EngineSubsystemRegistration*>& )>::call( self, kCollectStageSubsystems, stage, outListRecord ); }
+        static const utf8*    findMissingRequiredSubsystem( const EngineRegistrationList& self ) { return test::ReflectedMethod<const utf8*()>::call( self._slots, kFindMissingRequiredSubsystem ); }
+        static expected<void> collectStageSubsystems( const EngineRegistrationList& self, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) { return test::ReflectedMethod<expected<void>( EngineSubsystemPhase, vector<const EngineSubsystemRegistration*>& )>::call( self._factories, kCollectStageSubsystems, stage, outListRecord ); }
     };
 
     /** @struct ScopedEngineSubsystemFactoryTestAccess @brief `ScopedEngineSubsystemFactory` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -278,13 +278,13 @@ SW_TEST_CASE( EngineRegistrationTest, BindFillsSlotAndAccessReadsIt )
     SW_REQUIRE_TRUE( parentScope.registerBorrowed( &required ) ); // 부모 범위까지 찾는다
     SW_REQUIRE_TRUE( scope.registerBorrowed( &optional ) );
 
-    SW_EXPECT_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
+    SW_EXPECT_TRUE( list._slots.linkSubsystemSlots( scope ).isLinked() );
     SW_EXPECT_TRUE( &engine::EngineScopeUtil::getSubsystem<RequiredValue>() == &required );
     SW_EXPECT_EQUAL( 7, engine::EngineScopeUtil::getSubsystem<RequiredValue>()._value );
     SW_EXPECT_TRUE( engine::EngineScopeUtil::findSubsystem<OptionalValue>() == &optional );
     SW_EXPECT_TRUE( engine::EngineScopeUtil::findSubsystem<RequiredValue>() == &required );
 
-    list.unlinkSubsystemSlots( scope );
+    list._slots.unlinkSubsystemSlots( scope );
     SW_EXPECT_NULL( engine::EngineScopeUtil::findSubsystem<RequiredValue>() );
     SW_EXPECT_NULL( engine::EngineScopeUtil::findSubsystem<OptionalValue>() );
 }
@@ -301,14 +301,14 @@ SW_TEST_CASE( EngineRegistrationTest, UndeclaredSlotLookupDuringInitializeFailsS
     SubsystemCollection                                     scope;
     (void)scope.emplaceSubsystem<SlotTestSubsystem>();
     (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{} );
-    SW_REQUIRE_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
+    SW_REQUIRE_TRUE( list._slots.linkSubsystemSlots( scope ).isLinked() );
 
     const bool    bInitialized = scope.initializeAll( SubsystemHostMask::All );
     const string& error        = scope.getError();
     SW_EXPECT_FALSE( bInitialized );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "'ZLookup' failed to initialize" ), error.c_str() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "looked up 'SlotTest' without declaring it as a dependency" ), error.c_str() );
-    list.unlinkSubsystemSlots( scope );
+    list._slots.unlinkSubsystemSlots( scope );
 }
 
 /** @brief [EngineRegistrationTest] 칸 길 조회도 선언한 의존이면 초기화 중에 찾아도 된다 */
@@ -320,10 +320,10 @@ SW_TEST_CASE( EngineRegistrationTest, DeclaredSlotLookupDuringInitializeIsAllowe
     SubsystemCollection                                     scope;
     (void)scope.emplaceSubsystem<SlotTestSubsystem>();
     (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{ "SlotTest" } );
-    SW_REQUIRE_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
+    SW_REQUIRE_TRUE( list._slots.linkSubsystemSlots( scope ).isLinked() );
 
     SW_EXPECT_TRUE_MSG( scope.initializeAll( SubsystemHostMask::All ), scope.getError().c_str() );
-    list.unlinkSubsystemSlots( scope );
+    list._slots.unlinkSubsystemSlots( scope );
 }
 
 /** @brief [EngineRegistrationTest] 필수 칸이 비면 그 타입 이름으로 알린다. 선택 칸은 비어도 알리지 않는다 */
@@ -334,19 +334,19 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
     const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ chains };
     const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ chains };
     SubsystemCollection                                emptyScope;
-    const engine::EngineSubsystemLinkResult            missing = list.linkSubsystemSlots( emptyScope );
+    const engine::EngineSubsystemLinkResult            missing = list._slots.linkSubsystemSlots( emptyScope );
     SW_REQUIRE_TRUE( missing._type == engine::EngineSubsystemLinkType::MissingRequired );
     SW_REQUIRE_NOT_NULL( missing._pTypeName );
     SW_EXPECT_EQUAL( string( "RequiredValue" ), string( missing._pTypeName ) );
     SW_EXPECT_NULL( engine::EngineScopeUtil::findSubsystem<RequiredValue>() );
-    list.unlinkSubsystemSlots( emptyScope ); // 서지 못한 호스트도 끊는다 — 다음 바인딩이 거절되지 않게
+    list._slots.unlinkSubsystemSlots( emptyScope ); // 서지 못한 호스트도 끊는다 — 다음 바인딩이 거절되지 않게
 
     RequiredValue       required{ 1 };
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
-    SW_EXPECT_TRUE( list.linkSubsystemSlots( scope ).isLinked() ); // 선택 칸(OptionalValue)은 비었다
+    SW_EXPECT_TRUE( list._slots.linkSubsystemSlots( scope ).isLinked() ); // 선택 칸(OptionalValue)은 비었다
     SW_EXPECT_NULL( sw::engine::EngineRegistrationListTestAccess::findMissingRequiredSubsystem( list ) );
-    list.unlinkSubsystemSlots( scope );
+    list._slots.unlinkSubsystemSlots( scope );
     SW_EXPECT_NOT_NULL( sw::engine::EngineRegistrationListTestAccess::findMissingRequiredSubsystem( list ) );
 }
 
@@ -365,17 +365,17 @@ SW_TEST_CASE( EngineRegistrationTest, ModuleScopeFiltersByVisibility )
     SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
     SW_REQUIRE_TRUE( scope.registerBorrowed( &optional ) );
     SW_REQUIRE_TRUE( scope.registerBorrowed( &scopeOnly ) );
-    SW_REQUIRE_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
+    SW_REQUIRE_TRUE( list._slots.linkSubsystemSlots( scope ).isLinked() );
     SW_EXPECT_TRUE( engine::EngineScopeUtil::findSubsystem<ScopeOnlyValue>() == &scopeOnly ); // 엔진 안에서는 칸으로 찾는다
 
     SubsystemCollection gameScope;
-    list.linkModuleSubsystems( gameScope, true, false );
+    list._slots.linkModuleSubsystems( gameScope, true, false );
     SW_EXPECT_TRUE( gameScope.find<RequiredValue>() == &required );
     SW_EXPECT_NULL( gameScope.find<OptionalValue>() );
     SW_EXPECT_NULL( gameScope.find<ScopeOnlyValue>() );
 
     SubsystemCollection hostScope;
-    list.linkModuleSubsystems( hostScope, false, false );
+    list._slots.linkModuleSubsystems( hostScope, false, false );
     SW_EXPECT_TRUE( hostScope.find<RequiredValue>() == &required );
     SW_EXPECT_TRUE( hostScope.find<OptionalValue>() == &optional );
     SW_EXPECT_NULL( hostScope.find<ScopeOnlyValue>() );
@@ -384,13 +384,13 @@ SW_TEST_CASE( EngineRegistrationTest, ModuleScopeFiltersByVisibility )
     RequiredValue       own{ 3 };
     SubsystemCollection prefilledScope;
     SW_REQUIRE_TRUE( prefilledScope.registerBorrowed( &own ) );
-    list.linkModuleSubsystems( prefilledScope, false, true );
+    list._slots.linkModuleSubsystems( prefilledScope, false, true );
     SW_EXPECT_TRUE( prefilledScope.find<RequiredValue>() == &own );
     SW_EXPECT_TRUE( prefilledScope.find<OptionalValue>() == &optional );
 
-    list.unlinkSubsystemSlots( scope );
+    list._slots.unlinkSubsystemSlots( scope );
     SubsystemCollection unboundScope;
-    list.linkModuleSubsystems( unboundScope, false, false );
+    list._slots.linkModuleSubsystems( unboundScope, false, false );
     SW_EXPECT_NULL( unboundScope.find<RequiredValue>() );
 }
 
@@ -416,8 +416,8 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTh
     SubsystemCollection          sharedScope;
     SubsystemCollection          startupScope{ &sharedScope };
     engine::EngineSubsystemFactoryContext build{ SubsystemHostMask::All };
-    list.createSubsystems( Util::kShared, sharedScope, build );
-    list.createSubsystems( Util::kStartup, startupScope, build );
+    list._factories.createSubsystems( Util::kShared, sharedScope, build );
+    list._factories.createSubsystems( Util::kStartup, startupScope, build );
     SW_EXPECT_EQUAL( string( "Bravo" ), Util::joinAddedNames( sharedScope ) );
     SW_EXPECT_EQUAL( string( "Alpha Delta Echo Charlie Foxtrot" ), Util::joinAddedNames( startupScope ) );
 
@@ -442,7 +442,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SubsystemCollection                           parentScope;
         SubsystemCollection                           scope{ &parentScope };
         SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
-        list.createSubsystems( Util::kStartup, scope, build );
+        list._factories.createSubsystems( Util::kStartup, scope, build );
         SW_REQUIRE_EQUAL( size_t{ 1 }, log._listError.size() );
         SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "서로를 받는다" ) && StringUtil::contains( log._listError[0], "Alpha" ), log._listError[0] );
     }
@@ -455,7 +455,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SubsystemCollection                          parentScope;
         SubsystemCollection                          scope{ &parentScope };
         SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
-        list.createSubsystems( Util::kShared, scope, build );
+        list._factories.createSubsystems( Util::kShared, scope, build );
         SW_REQUIRE_EQUAL( size_t{ 1 }, log._listError.size() );
         SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "더 늦은 단계" ), log._listError[0] );
     }
@@ -472,7 +472,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SubsystemCollection                                     scope{ &parentScope };
         SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
         SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
-        list.createSubsystems( Util::kStartup, scope, build );
+        list._factories.createSubsystems( Util::kStartup, scope, build );
         SW_REQUIRE_EQUAL( size_t{ 4 }, log._listError.size() );
         SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "등록 없이 건 타입" ), log._listError[0] );
         SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[1], "앞 단계에도 없는" ), log._listError[1] );
@@ -494,21 +494,21 @@ SW_TEST_CASE( EngineRegistrationTest, SecondBindIsRejectedAndKeepsTheFirst )
     SW_REQUIRE_TRUE( firstScope.registerBorrowed( &first ) );
     SW_REQUIRE_TRUE( secondScope.registerBorrowed( &second ) );
 
-    SW_REQUIRE_TRUE( list.linkSubsystemSlots( firstScope ).isLinked() );
-    const engine::EngineSubsystemLinkResult again = list.linkSubsystemSlots( secondScope );
+    SW_REQUIRE_TRUE( list._slots.linkSubsystemSlots( firstScope ).isLinked() );
+    const engine::EngineSubsystemLinkResult again = list._slots.linkSubsystemSlots( secondScope );
     SW_EXPECT_TRUE( again._type == engine::EngineSubsystemLinkType::AlreadyLinked );
     SW_EXPECT_NULL( again._pTypeName );
     SW_EXPECT_TRUE( &engine::EngineScopeUtil::getSubsystem<RequiredValue>() == &first ); // 앞 엔진의 조회가 그대로다
-    SW_EXPECT_TRUE( list.findLinkedScope() == &firstScope );
+    SW_EXPECT_TRUE( list._slots.findLinkedScope() == &firstScope );
 
-    list.unlinkSubsystemSlots( secondScope ); // 묶지 못한 쪽의 종료 — 아무것도 하지 않는다
+    list._slots.unlinkSubsystemSlots( secondScope ); // 묶지 못한 쪽의 종료 — 아무것도 하지 않는다
     SW_EXPECT_TRUE( engine::EngineScopeUtil::findSubsystem<RequiredValue>() == &first );
-    list.unlinkSubsystemSlots( firstScope );
+    list._slots.unlinkSubsystemSlots( firstScope );
     SW_EXPECT_NULL( engine::EngineScopeUtil::findSubsystem<RequiredValue>() );
-    SW_EXPECT_NULL( list.findLinkedScope() );
-    SW_EXPECT_TRUE( list.linkSubsystemSlots( secondScope ).isLinked() ); // 끊은 뒤에는 다시 묶인다
+    SW_EXPECT_NULL( list._slots.findLinkedScope() );
+    SW_EXPECT_TRUE( list._slots.linkSubsystemSlots( secondScope ).isLinked() ); // 끊은 뒤에는 다시 묶인다
     SW_EXPECT_TRUE( &engine::EngineScopeUtil::getSubsystem<RequiredValue>() == &second );
-    list.unlinkSubsystemSlots( secondScope );
+    list._slots.unlinkSubsystemSlots( secondScope );
 }
 
 /** @brief [EngineRegistrationTest] 하네스의 엔진이 선 프로세스에서 엔진 서비스를 또 묶으면 거절되고 지금 엔진의 서비스가 그대로다(프로세스당 엔진 하나) */
@@ -549,7 +549,7 @@ SW_TEST_CASE( EngineRegistrationTest, ListOnlyHelperOfAFactoryDependsOnItsGets )
     const TestSubsystemRegistration<Foxtrot>           foxtrotRecord{ chains, Util::kStartup };
     SubsystemCollection                       scope;
     engine::EngineSubsystemFactoryContext              build{ SubsystemHostMask::All };
-    list.createSubsystems( Util::kStartup, scope, build );
+    list._factories.createSubsystems( Util::kStartup, scope, build );
     SW_REQUIRE_TRUE_MSG( SubsystemCollectionTestAccess::sort( scope ), scope.getError() );
     SW_EXPECT_EQUAL( string( "Foxtrot Charlie Echo" ), Util::joinInitializeOrder( scope ) );
 }
@@ -566,12 +566,12 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryOfAnotherHostIsSkippedAndGettingItI
     const TestSubsystemRegistration<Alpha>                        alphaRecord{ chains, Util::kStartup };
     SubsystemCollection                                  serverScope;
     engine::EngineSubsystemFactoryContext                         serverBuild{ EngineSubsystemHost::kServer };
-    list.createSubsystems( Util::kStartup, serverScope, serverBuild );
+    list._factories.createSubsystems( Util::kStartup, serverScope, serverBuild );
     SW_EXPECT_EQUAL( string( "Alpha" ), Util::joinAddedNames( serverScope ) );
 
     SubsystemCollection          clientScope;
     engine::EngineSubsystemFactoryContext clientBuild{ EngineSubsystemHost::kClient };
-    list.createSubsystems( Util::kStartup, clientScope, clientBuild );
+    list._factories.createSubsystems( Util::kStartup, clientScope, clientBuild );
     SW_EXPECT_EQUAL( string( "Alpha ClientOnly" ), Util::joinAddedNames( clientScope ) );
 
     TestRegistrationChains                                      testChains;
@@ -582,7 +582,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryOfAnotherHostIsSkippedAndGettingItI
     SubsystemCollection                                         parentScope;
     SubsystemCollection                                         childScope{ &parentScope };
     SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
-    testList.createSubsystems( Util::kStartup, childScope, serverBuild );
+    testList._factories.createSubsystems( Util::kStartup, childScope, serverBuild );
     SW_REQUIRE_EQUAL( size_t{ 1 }, log._listError.size() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "이 호스트에서 만들지 않는" ) && StringUtil::contains( log._listError[0], "ClientOnly" ), log._listError[0] );
 }
