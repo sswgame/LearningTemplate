@@ -158,7 +158,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, AbilityChangesTheCellAndSpendsDailyUses )
     SW_EXPECT_TRUE( _town.useAbility( kSprout, kPlant, 3, 3, _yieldBag ) == sw::CreatureAbilityResult::Ok );
 }
 
-/** @brief [CreatureTownRulesTest] 산출물이 가방에 다 들어가지 않으면 능력을 쓰지 않는다. 예전에는 산출물이 사라지고 횟수 · 셀만 썼다(CL-05). */
+/** @brief [CreatureTownRulesTest] 산출물이 가방에 다 들어가지 않으면 능력을 쓰지 않는다. 예전에는 산출물이 사라지고 횟수 · 셀만 썼다. */
 SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
 {
     constexpr const utf8* kYieldCatalogXML = R"(<CreatureLifeCatalog>

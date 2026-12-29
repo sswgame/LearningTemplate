@@ -386,7 +386,7 @@ namespace sw
             releaseRHIKeepingSRV( pDevice );
             return AsyncLoadState::Failed;
         }
-        // 지키던 번호가 있으면(로드를 시작할 때 예약 · 크기 변경 · 핫 리로드) 새 텍스처로 다시 묶는다 — 번호가 그대로라 머티리얼을 다시 묶지 않는다(R-6). 없으면 새로 등록한다.
+        // 지키던 번호가 있으면(로드를 시작할 때 예약 · 크기 변경 · 핫 리로드) 새 텍스처로 다시 묶는다 — 번호가 그대로라 머티리얼을 다시 묶지 않는다. 없으면 새로 등록한다.
         // 예약한 번호는 렌더 스레드가 살린 뒤에야 다시 묶을 수 있다 — 업로드를 끝내는 이 자리가 먼저 살린다(대개 프레임 시작이 이미 살렸다).
         const RHITextureSRVIndex keptSRV = getKeptSRV();
         RHITextureSRVIndex       srv{ kInvalidDescriptorIndex };
@@ -463,7 +463,7 @@ namespace sw
             pDevice->releaseHandle( upgrade._handle );
             return AsyncLoadState::Failed;
         }
-        // 같은 번호가 새 텍스처를 가리키게 한다 — 그 번호를 쥔 머티리얼은 다시 묶지 않는다(R-6, 언리얼 `RHIUpdateTextureReference`). 못 하면 아래쪽 밉 그대로 둔다.
+        // 같은 번호가 새 텍스처를 가리키게 한다 — 그 번호를 쥔 머티리얼은 다시 묶지 않는다(언리얼 `RHIUpdateTextureReference`). 못 하면 아래쪽 밉 그대로 둔다.
         if ( pDevice->rebindBindlessTexture( getSRV(), upgrade._handle ) == false )
         {
             SW_LOG_ERROR_ID( "Texture.BindlessRebindFailed", "Texture2D: rebindBindlessTexture failed for '%#' - it keeps its lower mips", _path.c_str() );

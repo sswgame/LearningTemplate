@@ -651,7 +651,7 @@ namespace sw
         }
         if ( settings._bAdminListener == SW_TRUE )
         {
-            // GM 리슨 — 서비스의 노출(`OnlineServiceExposure`)대로 GM 서비스는 이 리슨만, 플레이어 서비스는 서비스 리슨만 받는다(OnlineKits I6).
+            // GM 리슨 — 서비스의 노출(`OnlineServiceExposure`)대로 GM 서비스는 이 리슨만, 플레이어 서비스는 서비스 리슨만 받는다.
             hostSettings._adminListenAddress = settings._adminListenAddress;
             hostSettings._pAdminTransport    = settings._pAdminTransport;
             if ( hostSettings._pAdminTransport == nullptr )

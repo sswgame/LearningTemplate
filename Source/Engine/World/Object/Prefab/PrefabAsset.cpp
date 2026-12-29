@@ -366,7 +366,7 @@ namespace sw
             /**
              * @brief 상태 하나를 씬 밖 오브젝트에 @p readState 로 읽고 바이너리로 써 @p outTemplate 에 둡니다. 읽거나 쓰지 못하면 false 입니다.
              * @details 쓰기 문맥은 `setFromGameObject` 와 같다(저작 목적, 바깥 부모를 적지 않음 — 컴포넌트 핸들은 파일 형태 `{0, 키 해시}`). 모르는 타입은
-             *          `MissingComponent` 로 실리고 그 원문 · 맡은 참조 키도 PROPERTY 라 원형을 지나도 남는다(A-1). 다 쓰면 매니저를 비운다 — 다음 상태가
+             *          `MissingComponent` 로 실리고 그 원문 · 맡은 참조 키도 PROPERTY 라 원형을 지나도 남는다. 다 쓰면 매니저를 비운다 — 다음 상태가
              *          같은 이름이면 번호(`X_2`)를 받아 원형에 그 이름이 실린다.
              */
             template <typename ReadStateFunc>

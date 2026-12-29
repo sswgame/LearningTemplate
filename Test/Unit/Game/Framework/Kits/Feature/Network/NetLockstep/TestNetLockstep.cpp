@@ -338,7 +338,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     }
     SW_EXPECT_EQUAL( 0, mismatchCount );
 
-    // 해시 이력의 `rollback` 줄(서버 디버깅 S7): 틱은 확정 프레임 번호이고, 시작하지 않은 세션은 남기지 않는다.
+    // 해시 이력의 `rollback` 줄: 틱은 확정 프레임 번호이고, 시작하지 않은 세션은 남기지 않는다.
     for ( int32 index = 0; index < 2; ++index )
     {
         StateHashSample sample;

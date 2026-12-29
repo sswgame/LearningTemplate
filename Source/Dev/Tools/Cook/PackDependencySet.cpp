@@ -298,7 +298,7 @@ namespace sw
                 {
                     uint32 rootCount = 0;
                     // 디스크에 있는 도메인 표를 본다 — 담을 수 있는 집합만 보면 제외 규칙(`PackConfig.json`)이 뺀 표가 조용히 빠지고, 색인은 "표가 없는 도메인" 을
-                    // 정상으로 본다(설계 2026-11-17 X1). 그 표는 쿠킹 오류다.
+                    // 정상으로 본다. 그 표는 쿠킹 오류다.
                     for ( const string& assetID : _graph.getFiles()._uniqueExisting )
                     {
                         const bool bDomainTable = AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID ) == assetID;

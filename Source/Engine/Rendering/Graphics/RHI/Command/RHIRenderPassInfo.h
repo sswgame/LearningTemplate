@@ -51,7 +51,7 @@ namespace sw
         RHIRenderPassLoadOp    _depthLoadOp;                               ///< 깊이 로드 동작 (4 bytes)
         uint16                 _arrColorTargetSlice[kMaxColorAttachments]; ///< RT별로 그릴 면(배열 원소, 큐브 면). 2D 는 0 (8 bytes)
         uint16                 _depthTargetSlice;                          ///< 깊이 타깃의 그릴 면 (2 bytes)
-        uint8                  _arrColorTargetMip[kMaxColorAttachments];   ///< RT별로 그릴 밉(다운샘플 체인 — R-10). 0 이 가장 큰 밉 (4 bytes)
+        uint8                  _arrColorTargetMip[kMaxColorAttachments];   ///< RT별로 그릴 밉(다운샘플 체인). 0 이 가장 큰 밉 (4 bytes)
         uint8                  _depthTargetMip;                            ///< 깊이 타깃의 그릴 밉 (1 byte)
         uint8                  _clearStencil;                              ///< 스텐실 클리어 값. 깊이 로드가 Clear 일 때 함께 쓴다 (1 byte)
         uint8                  _bBindColor    : 1;                         ///< 컬러 바인딩 여부 — 만들기 함수가 컬러 수 > 0 으로 정한다 (1 byte)

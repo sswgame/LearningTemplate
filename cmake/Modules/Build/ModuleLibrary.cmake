@@ -108,12 +108,12 @@ function(sw_configure_kit_module_compile_internal TARGET_NAME LIB_TYPE LOG_TAG M
 	# 키트 매크로는 모든 키트 TU · 링크한 쪽이 명령줄에서 같은 값(가져오기, 정적 구성은 기본값)으로 받는다. 키트 PCH 하나를 나눠 쓰려면 명령줄 정의가 같아야 한다.
 	sw_get_dll_api_macros(list_kit_macro KIT)
 	if(LIB_TYPE STREQUAL "SHARED")
-		# 키트 TU 의 `SW_GAME_API` 는 가져오기다. 내보내기면 include 한 Base 선언까지 dllexport 로 풀린다(C-3).
+		# 키트 TU 의 `SW_GAME_API` 는 가져오기다. 내보내기면 include 한 Base 선언까지 dllexport 로 풀린다.
 		# 자기 몫만 강제 포함 헤더가 내보내기로 덮고, 그 몫은 매니페스트 `_listTarget` 이 정한다(언리얼 `<MODULE>_API` 가 `.Build.cs` 선언에서 나오는 것과 같은 자리).
 		# Server 뿐이면 `SW_KIT_SERVER_API`, Client 뿐이면 `SW_KIT_CLIENT_API`, 그 밖(런타임 키트)은 `SW_KIT_API` 다. 서버 · 클라이언트 키트가 include 한
 		# 런타임 키트 헤더(`SW_KIT_API`)는 dllimport 로 남아 런타임 키트 클래스를 다시 내보내지 않는다.
 		# 다른 서버 키트가 링크하는 `Game_Server_OnlineCore` 는 자기 매크로(`SW_ONLINE_CORE_SERVER_API`)다. `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한
-		# 서버 키트 TU 에서 OnlineCore 클래스가 dllexport 로 풀린다(같은 C-3).
+		# 서버 키트 TU 에서 OnlineCore 클래스가 dllexport 로 풀린다(같은 까닭).
 		# 같은 장르의 키트가 include 하는 장르 바탕 키트(`Game_<장르>Base`)도 같은 까닭으로 `SW_KIT_BASE_*` 다. 키트는 제 장르 바탕 하나만 의존하므로 바탕마다 나누지 않는다.
 		get_property(list_module_target GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_TARGETS)
 		if(MODULE_NAME STREQUAL "Game_Server_OnlineCore")

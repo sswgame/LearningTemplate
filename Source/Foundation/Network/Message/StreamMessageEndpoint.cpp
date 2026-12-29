@@ -788,7 +788,7 @@ namespace sw
         if ( pCodec == nullptr )
             return false;
         if ( rawSize > pCodec->decompressBound( compressedSize ) )
-            return false; // 압축 바이트로는 나올 수 없는 원본 크기 — resize 전에 끊는다(B-5)
+            return false; // 압축 바이트로는 나올 수 없는 원본 크기 — resize 전에 끊는다
         uint8* const pOut    = outBytes.resetForWrite( rawSize );
         size_t       written = 0;
         if ( pCodec->decompress( pCompressed, compressedSize, pOut, outBytes.size(), written ) == false || written != rawSize )

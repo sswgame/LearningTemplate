@@ -396,7 +396,7 @@ SW_TEST_CASE( ProjectileTest, FastPierceHitsEveryTargetInOneStep )
     SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
 }
 
-/** @brief [ProjectileTest] 겹친 두 대상을 지나는 관통탄은 둘을 한 번씩만 맞힌다 — "방금 맞힌 하나" 만 기억하면 맞은 자리가 두 대상 안이라 번갈아 다시 맞혀 관통 수를 다 쓴다(G-10) */
+/** @brief [ProjectileTest] 겹친 두 대상을 지나는 관통탄은 둘을 한 번씩만 맞힌다 — "방금 맞힌 하나" 만 기억하면 맞은 자리가 두 대상 안이라 번갈아 다시 맞혀 관통 수를 다 쓴다 */
 SW_TEST_CASE( ProjectileTest, PierceHitsOverlappingTargetsOnceEach )
 {
     LineWorld world;

@@ -776,7 +776,7 @@ static float4 MaterialTexture::sampleMipColor( uint taggedIndex, float2 uv )
     #endif
 #endif
 
-// 머티리얼 텍스처 샘플의 단계 갈래는 여기 한 곳이다(R-15) — 픽셀 단계는 뷰의 밉 바이어스(PassCB g_TextureMipBias.x = log2(렌더 높이 / 출력 높이), 배율 1 이면 0)를
+// 머티리얼 텍스처 샘플의 단계 갈래는 여기 한 곳이다 — 픽셀 단계는 뷰의 밉 바이어스(PassCB g_TextureMipBias.x = log2(렌더 높이 / 출력 높이), 배율 1 이면 0)를
 // 더해 업스케일한 화면에서 텍스처가 흐려지지 않게 하고(언리얼 r.ViewTextureMipBias · FSR 권장), 미분이 없는 단계(정점 · 컴퓨트 등)는 밉 0 이다. 단계 매크로는
 // 셰이더 컴파일러가 컴파일마다 넣는다(SW_SHADER_STAGE_*, ShaderStageInfo). GL · WGSL 은 SPIR-V 에서 옮겨지며 각각 texture(…, bias) · textureSampleBias 가 된다.
 #if defined( SW_SHADER_STAGE_PIXEL )

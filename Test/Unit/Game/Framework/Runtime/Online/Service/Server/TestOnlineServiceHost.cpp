@@ -730,7 +730,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AnonymousMethodsPassAndOthersNeedALogin )
 }
 
 /**
- * @brief [OnlineServiceHostTest] GM 리슨이 있으면 GM 서비스는 GM 포트에서만, 플레이어 서비스는 플레이어 포트에서만 받고, 두 리슨 모두인 서비스는 둘 다에서 받는다(OnlineKits I6)
+ * @brief [OnlineServiceHostTest] GM 리슨이 있으면 GM 서비스는 GM 포트에서만, 플레이어 서비스는 플레이어 포트에서만 받고, 두 리슨 모두인 서비스는 둘 다에서 받는다
  * @details 맞지 않는 리슨의 요청은 없는 메서드와 같은 `kInvalidRequest` 이고 서비스는 부르지 않는다. GM 포트에서 로그인한 연결도 같은 계정 표에 붙는다.
  */
 SW_TEST_CASE( OnlineServiceHostTest, AdminListenerSplitsServicesByExposure )

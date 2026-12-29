@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 기본값과 다른 프로퍼티의 되돌리기 단추(I2): GameCamera 의 _priority 를 4 로 바꾸면 이름 칸 끝에 되돌리기 단추가 생기고
+  에디터 시나리오 — 기본값과 다른 프로퍼티의 되돌리기 단추: GameCamera 의 _priority 를 4 로 바꾸면 이름 칸 끝에 되돌리기 단추가 생기고
   (이름표 inspector.reset.CameraComponent._priority), 누르면 기본(0)으로 돌아온다. 기본값은 컴포넌트의 기본 인스턴스(CDO)에서 온다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/property_reset.scenario.xml -unattended
 -->

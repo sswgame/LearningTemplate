@@ -258,7 +258,7 @@ namespace sw
 
     void OpenGLRHIDevice::attachTextureToFramebuffer( uint32 attachment, const OpenGLTextureRecord& record, uint32 slice, uint32 mip )
     {
-        // 레벨이 곧 밉이다 — 다운샘플 체인이 밉 하나에 그린다(R-10).
+        // 레벨이 곧 밉이다 — 다운샘플 체인이 밉 하나에 그린다.
         if ( record._target == GL_TEXTURE_2D || record._target == GL_TEXTURE_2D_MULTISAMPLE )
             glFramebufferTexture2D( GL_FRAMEBUFFER, attachment, record._target, record._texture, static_cast<GLint>( mip ) );
         else
@@ -1337,7 +1337,7 @@ namespace sw
         collectTimestampsForSlot();
         _timestampRing.beginFrame( _frameFenceRing.getRecordingSlot() );
 
-        _programCacheFile.saveIfDue( _programBinaries.getByteCount() ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
+        _programCacheFile.saveIfDue( _programBinaries.getByteCount() ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다
     }
 
     void OpenGLRHIDevice::endFrameInternal( bool bVsync, bool bPresent )

@@ -224,7 +224,7 @@ namespace sw
      *          - `submitTexture*` 와 `pollTransfer`: 제출은 소스를 복사하고 기다리지 않으며(다시 시도하면 될 때만 `Busy`, 안 되는 요청은 `Rejected`),
      *            제출한 전송은 앞서 제출된 프레임 뒤, 뒤에 제출될 프레임 앞에서 실행된다. `Ready` 는 완료 워터마크 이상이라 다시 물어도 `Ready` 이고, 잃은 장치는 `Failed` 다.
      *            읽기 결과는 `takeTextureReadback` 이나 `discardTextureReadback` 으로 놓는다. 기다리는 변형은 vtable 밖의 `RHITransferUtil::...AndWait` 뿐이다
-     *            (`TextureReadbackMatchesUpload`, 계약 테스트는 U7).
+     *            (`TextureReadbackMatchesUpload`, 계약 테스트).
      *          - `readTimestamps`: 기다리지 않고 마지막으로 모은 프레임을 준다. 묶음을 다시 쓰기 직전에 지난 결과를 모으는 자리(`beginFrame`)에서만
      *            GPU 를 기다린다(DX12 · Vulkan 펜스, DX11 쿼리 상한 대기, GL 은 준비된 슬롯만 읽는다). `GPUTimestampsMarkUnwrittenSlotsAllBackends`.
      *          - 백버퍼 크기 변경: 백버퍼를 가리키는 GPU 참조가 끝난 뒤에 놓는다(DX12 `waitForPreviousFrame`, Vulkan 재생성 때 `waitForQueuesIdle`, DX11 은 런타임이 참조 중인 버퍼를 지키고 GL 은 해당 없음).
@@ -306,7 +306,7 @@ namespace sw
          * @warning 렌더 스레드가 프레임을 기록하거나 제출하는 도중에 펜스 Signal 과 해제 큐 비우기가 끼어들면, DX12 는 아직 실행 전인 커맨드
          *          얼로케이터를 재사용해 장치가 제거되고, Vulkan 은 큐 외부 동기화를 어긴다. 에디터 빌드는 UI 가 렌더 스레드를 먼저 비워
          *          이 문제를 가리므로, 이 경로는 에디터가 없는 빌드(Shipping)로 확인한다.
-         * @param reason 기다리는 이유(필수, RHIAsyncUploads U14). 프레임마다 도는 경로에는 맞는 이유가 없다 — 이름이 있어야 호출처가 "왜" 를 적고 새 호출이 눈에 띈다(`RHIWaitIdleReason`).
+         * @param reason 기다리는 이유(필수). 프레임마다 도는 경로에는 맞는 이유가 없다 — 이름이 있어야 호출처가 "왜" 를 적고 새 호출이 눈에 띈다(`RHIWaitIdleReason`).
          */
         void waitIdle( RHIWaitIdleReason reason );
         /**

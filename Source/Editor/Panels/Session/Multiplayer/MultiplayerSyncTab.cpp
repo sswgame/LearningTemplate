@@ -30,7 +30,7 @@ namespace sw::editor
 
     /**
      * @class MultiplayerSyncTab
-     * @brief Sync 탭 — 틱별 상태 해시 이력 두 벌(A · B)을 모아 처음 어긋난 틱을 보입니다(서버 디버깅 S7).
+     * @brief Sync 탭 — 틱별 상태 해시 이력 두 벌(A · B)을 모아 처음 어긋난 틱을 보입니다.
      * @details 원천은 세션이 띄운 전용 서버(디버그 채널의 `state.hashes`), 세션의 클라이언트(표준 입력의 `state.hashline` — 서버가 알린 틱 번호로 남긴 이력),
      *          주소 · 토큰으로 붙은 다른 서버, 저장한 이력 파일이다. 값은 `MultiplayerSyncViewModel::gather` 가 모으고 읽기 · 비교는 그 명령이다(MVVM 계약).
      *          읽기는 누를 때만 한다(채널 요청은 답을 기다린다).
@@ -52,7 +52,7 @@ namespace sw::editor
         /** @brief 칸 하나의 클라이언트 원천 단추들입니다. 누르면 그 프로세스의 표준 입력에 `state.hashline` 을 묻고, 답이 오면(`poll`) 칸에 담는다. */
         void drawClientSources( int32 sourceIndex );
         /**
-         * @brief 되감기 줄(서버 디버깅 S7 · O7)입니다. 세션이 없으면 `.swreplay` 로 멈춘 재생 서버를 띄우고, 재생 서버가 떠 있으면 `step N` 으로 한 틱씩 진행합니다.
+         * @brief 되감기 줄입니다. 세션이 없으면 `.swreplay` 로 멈춘 재생 서버를 띄우고, 재생 서버가 떠 있으면 `step N` 으로 한 틱씩 진행합니다.
          * @details 어긋난 틱을 안 뒤 새 서버를 틱 0 에서 멈춘 채 띄워(`startReplayServer`) 그 틱까지 정확히 진행하면, 같은 틱에서 Which objects differ · Inspector 로 볼 수 있다.
          */
         void drawReplay();

@@ -127,7 +127,7 @@ namespace sw
          */
         void ensureMaterialPSOs( uint32 viewModeMask );
         /**
-         * @brief 고정한 머티리얼(`MaterialCache::pinAsset` — 프리로드 세트)의 PSO 를 기록 시작 전에 미리 만듭니다(계획 PreloadAndLOD P6). 주 렌더러만 부릅니다.
+         * @brief 고정한 머티리얼(`MaterialCache::pinAsset` — 프리로드 세트)의 PSO 를 기록 시작 전에 미리 만듭니다. 주 렌더러만 부릅니다.
          * @details 아직 씬에 없는 머티리얼(다음 레벨 · 컷에 나올 것)만 이 길로 데운다 — 그 머티리얼이 씬에 들어오는 프레임에 DX12 PSO 생성 히치가 없게.
          */
         void warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask );

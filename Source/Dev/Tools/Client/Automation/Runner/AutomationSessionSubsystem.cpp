@@ -563,7 +563,7 @@ namespace sw
         _pRunner->onFrameBegin( *context._pInput );
         // 시작 프레임에 뷰 대상(풀 · TAA · 기록 첨부 · 노출 · 깊이 기록 · 지터 순번)을 통째로 버린다. 시작 전 프레임(로딩 · 셰이더 굽기 · 앞 단계)은 실행마다 수가 달라,
         // 남기면 사진에 든 기록과 정지 프레임 수(사진 앞 정착)가 그 수를 따라 바뀌었다. 이 프레임의 패킷부터 새 프로세스처럼 기록 없이 그린다
-        // (언리얼 레벨 시작 · `bCameraCut` 에서 `FSceneViewState` 를 새로 세우는 자리, 설계 D5). 게임 시간도 이 프레임부터 흐른다(`AutomationRunner::holdGameTimeUntilStart`).
+        // (언리얼 레벨 시작 · `bCameraCut` 에서 `FSceneViewState` 를 새로 세우는 자리). 게임 시간도 이 프레임부터 흐른다(`AutomationRunner::holdGameTimeUntilStart`).
         const bool bStartedThisFrame = bWasStarted == false && _pRunner->hasStarted();
         if ( bStartedThisFrame && _pEngineRenderer != nullptr )
             _pEngineRenderer->resetViewTargets();

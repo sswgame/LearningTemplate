@@ -151,7 +151,7 @@ namespace sw
         [[nodiscard]] static bool isKnownName( const utf8* pName, span<const utf8* const> listKnown );
 
         // ------------------------------------------------------------------------------
-        // 1-1) 값 읽기 — 폴백 인자 없이. 폴백을 받던 `getAttributeInt` · `getChildFloat` 같은 읽기는 지웠다(D9).
+        // 1-1) 값 읽기 — 폴백 인자 없이. 폴백을 받던 `getAttributeInt` · `getChildFloat` 같은 읽기는 지웠다.
         //      좁은 칸은 `static_cast<uint8>( … )` 로 감지 말고 `readAttributeInRange` 로 의미의 범위를 준다("256" 이 0 번 패드가 되지 않게).
         //      없으면 @p requirement 가 정한다: `Optional` 은 성공(기본값은 Def 초기값이 정하고 여기서 정하지 않는다), `Required` 는 `Xml.MissingRequired` 오류.
         //      깨지면 원소 · 이름과 함께 오류를 남기고 false 다. T 는 int32 · uint32 · float32 · bool · string 입니다.

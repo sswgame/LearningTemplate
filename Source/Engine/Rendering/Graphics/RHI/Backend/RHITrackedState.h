@@ -65,7 +65,7 @@ namespace sw
 
     /**
      * @class RHITrackedSubresourceState
-     * @brief 텍스처의 추적 상태를 서브리소스(밉 × 면) 단위로 듭니다. 모두 같으면 값 하나, 갈라지면 서브리소스마다 하나입니다(R-10).
+     * @brief 텍스처의 추적 상태를 서브리소스(밉 × 면) 단위로 듭니다. 모두 같으면 값 하나, 갈라지면 서브리소스마다 하나입니다.
      * @details 예전 `RHITrackedState` 는 자원 하나에 값 하나라 밉 하나만 렌더 타깃으로 쓰는 다운샘플 체인 · 면 하나에 그리는 큐브는 전체를 옮겨야 했다.
      *          언리얼 `FD3D12ResourceState`(전체 + 필요하면 서브리소스 배열)와 같은 모양이다. 서브리소스 번호는 D3D12 `D3D12CalcSubresource` 와 같은 `mip + slice * mipCount` 다.
      *          배리어를 낼 쪽 하나만 정하는 보장은 `RHITrackedState` 와 같다 — 비교 교환 대신 칸마다 스핀락이다(같은 자원을 두 워커가 옮기는 일은 드물다).

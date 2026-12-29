@@ -1461,7 +1461,7 @@ namespace sw::editor
         {
             Build::cutSite( site, listSite, listSource, listSurfaceSource, fractureSettings, listScratch, listOrder, cut );
         }
-        // 자를 부피는 닫혀 있다(메시는 위에서 닫힘을 봤고, 대리 상자 · 껍질은 닫힌 채 만든다). 열린 고리는 구멍 난 조각이라 성공으로 돌리지 않는다(D4-09 MF10).
+        // 자를 부피는 닫혀 있다(메시는 위에서 닫힘을 봤고, 대리 상자 · 껍질은 닫힌 채 만든다). 열린 고리는 구멍 난 조각이라 성공으로 돌리지 않는다.
         if ( cut._openLoopCount > 0 )
             return unexpected( Error{ ErrorType::InvalidArgument, "fracture left cut loops open (non-manifold input) - those pieces would have holes", to_string( cut._openLoopCount ) } );
 

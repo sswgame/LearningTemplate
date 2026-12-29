@@ -19,7 +19,7 @@
 	<CaptureEditorUI file="ui_high_contrast.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="editor.theme dark"/>
-	<!-- 작업 안전 창(S3): 빈 상태 글이 이유와 할 일을 한 문장으로 말하는지 본다 — Recovered Work(복구할 것 없음) · Changes(git 목록) · Map Check(고침 열) -->
+	<!-- 작업 안전 창: 빈 상태 글이 이유와 할 일을 한 문장으로 말하는지 본다 — Recovered Work(복구할 것 없음) · Changes(git 목록) · Map Check(고침 열) -->
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus recovered_work"/>
 	<EditorWaitStable/>
@@ -35,7 +35,7 @@
 	<EditorWaitStable/>
 	<CaptureEditorUI file="ui_map_check.png"/>
 	<DevCommand line="panel.close map_check"/>
-	<!-- 시각 저작 창(7 차 S4) — 빈 문서 상태에서도 틀 · 안내 글이 잘리지 않는지 본다(체크리스트로 눈으로 본다). 찍은 뒤 닫아 다음 창을 가리지 않는다 -->
+	<!-- 시각 저작 창 — 빈 문서 상태에서도 틀 · 안내 글이 잘리지 않는지 본다(체크리스트로 눈으로 본다). 찍은 뒤 닫아 다음 창을 가리지 않는다 -->
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus tileset_editor"/>
 	<EditorWaitStable/>
@@ -54,7 +54,7 @@
 	<CaptureEditorUI file="ui_ability_catalog.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close ability_catalog"/>
-	<!-- 연출 패널 — 시퀀서(바인딩 · 컷 차선 · 키 띠)와 컷씬 디버거(플레이어가 없으면 빈 안내)를 띄워 찍는다(S5) -->
+	<!-- 연출 패널 — 시퀀서(바인딩 · 컷 차선 · 키 띠)와 컷씬 디버거(플레이어가 없으면 빈 안내)를 띄워 찍는다 -->
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus sequencer"/>
 	<DevCommand line="panel.focus sequence_debugger"/>
@@ -63,7 +63,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.close sequence_debugger"/>
 	<DevCommand line="panel.close sequencer"/>
-	<!-- 지역 볼륨 인스펙터(8 차 T1) — 모래 함몰 구역(Quicksand, 프로필 sand.zone.xml)의 모듈 구역: 줄마다 출처(물려받음 · 바꿈 · 더함 · 뺌)가 흐린 글로, 강조색 없이 보이는지 눈으로 본다 -->
+	<!-- 지역 볼륨 인스펙터 — 모래 함몰 구역(Quicksand, 프로필 sand.zone.xml)의 모듈 구역: 줄마다 출처(물려받음 · 바꿈 · 더함 · 뺌)가 흐린 글로, 강조색 없이 보이는지 눈으로 본다 -->
 	<EditorWaitStable/>
 	<DevCommand line="scene.open guid:9cb9fa1f20546c963c99f1ac5b977697"/>
 	<EditorWaitStable/>
@@ -73,14 +73,14 @@
 	<DevCommand line="panel.focus inspector"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="ui_zone_inspector.png"/>
-	<!-- 대화 그래프 — 인스펙터 아래 화자 목록(이름 칸 · 지우기 · 화자 추가)과 노드 머리의 화자 이름(id 로 푼다)을 찍는다(T7) -->
+	<!-- 대화 그래프 — 인스펙터 아래 화자 목록(이름 칸 · 지우기 · 화자 추가)과 노드 머리의 화자 이름(id 로 푼다)을 찍는다 -->
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus dialogue_graph"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="ui_dialogue_graph.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close dialogue_graph"/>
-	<!-- 인스펙터 Import Settings(M3) — 텍스처 원본을 고르면 칸마다 해석한 값과 출처(폴더 규칙 이름 · 예외 칸의 Revert)가 강조색 없이, 규칙 칸은 흐린 이름으로 보이는지 눈으로 본다 -->
+	<!-- 인스펙터 Import Settings — 텍스처 원본을 고르면 칸마다 해석한 값과 출처(폴더 규칙 이름 · 예외 칸의 Revert)가 강조색 없이, 규칙 칸은 흐린 이름으로 보이는지 눈으로 본다 -->
 	<EditorWaitStable/>
 	<DevCommand line="asset.select raw/editor/textures/splash.png"/>
 	<DevCommand line="panel.focus inspector"/>

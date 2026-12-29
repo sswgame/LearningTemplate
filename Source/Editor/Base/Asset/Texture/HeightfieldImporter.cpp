@@ -346,7 +346,7 @@ namespace sw::editor
         vector<uint8>      sideBytes;
         const AbsolutePath sidePath = bSplat ? Internal::makeHighSplatPath( sourcePath ) : Internal::makeHolePath( sourcePath );
         outListInput.push_back( sidePath ); // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
-        // 곁 파일은 선택이라 없는 것은 정상이다. 있는데 못 읽으면 "없음" 과 같은 해시를 내지 않고 0(읽지 못함)이다 — 텍스처 채널 팩 입력과 같은 규약(D4-10 T9).
+        // 곁 파일은 선택이라 없는 것은 정상이다. 있는데 못 읽으면 "없음" 과 같은 해시를 내지 않고 0(읽지 못함)이다 — 텍스처 채널 팩 입력과 같은 규약.
         const bool bSideExists = FileUtil::exists( sidePath );
         if ( bSideExists && FileUtil::readFile( sidePath, sideBytes ).has_value() == false )
             return 0; // 읽기가 이유를 남겼다

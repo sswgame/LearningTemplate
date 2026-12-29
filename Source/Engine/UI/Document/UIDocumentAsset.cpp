@@ -461,7 +461,7 @@ namespace sw
 
             /**
              * @brief 소프트 읽기 결과에서 문제를 모두 한 줄로 적습니다. 문제가 없으면 빈 글입니다.
-             * @details 첫 문제에서 멈추지 않는다 — 범위 밖 값 하나가 같은 요소의 모르는 이름 · 읽지 못한 값을 삼키지 않게(C-60).
+             * @details 첫 문제에서 멈추지 않는다 — 범위 밖 값 하나가 같은 요소의 모르는 이름 · 읽지 못한 값을 삼키지 않게.
              */
             static string describeSoftReadProblem( const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan )
             {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 인스펙터 이름 칸은 Enter 없이 떠나도(다른 곳을 누름) 친 이름을 적용한다(panel-audit D10, 유니티 · 언리얼과 같다).
+  에디터 시나리오 — 인스펙터 이름 칸은 Enter 없이 떠나도(다른 곳을 누름) 친 이름을 적용한다(유니티 · 언리얼과 같다).
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/inspector_rename.scenario.xml -unattended
 -->
 <Scenario name="editor.inspector_rename" fixedDelta="0.0166667" timeoutFrames="400" startAfter="Immediately" input="exclusive">

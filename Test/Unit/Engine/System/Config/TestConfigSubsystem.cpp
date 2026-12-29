@@ -472,7 +472,7 @@ SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
 
 /**
  * @brief [ConfigManagerTest] 디스크 설정에 덮어쓰기 파일이 바탕 위에 선다 — 없으면 바탕만, 덮어쓰기의 모르는 키는 오류, 덮어쓰기 파일이 바뀌어도 제자리에서 다시 읽는다
- * @details 언리얼 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini`)과 같은 자리(A-23). 엔진 기동은 `PlatformConfigOverride::makeEngineConfigPath( build::kPlatformName )` 를 넘긴다.
+ * @details 언리얼 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini`)과 같은 자리. 엔진 기동은 `PlatformConfigOverride::makeEngineConfigPath( build::kPlatformName )` 를 넘긴다.
  */
 SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
 {
@@ -532,7 +532,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
 
 /**
  * @brief [ConfigManagerTest] 품질 단계는 바탕 → 플랫폼 → 단계 순으로 선다 — 단계가 이기고, 단계가 적지 않은 키는 플랫폼 값이 남고, 단계 없음은 바탕(+ 플랫폼) 그대로다
- * @details 언리얼 스케일러빌리티 그룹 · 유니티 SRP 품질 에셋 자리(RN-16). 단계 표가 바뀌어도 제자리에서 다시 읽는다.
+ * @details 언리얼 스케일러빌리티 그룹 · 유니티 SRP 품질 에셋 자리. 단계 표가 바뀌어도 제자리에서 다시 읽는다.
  *          프로젝트 설정 창이 받는 경로(`forEachFileSource`)는 바탕 파일 하나다 — 창은 그 파일 글을 열고 쓰므로 합친 값(플랫폼 · 단계)이 바탕 파일로 새지 않는다.
  */
 SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )

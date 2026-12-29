@@ -147,7 +147,7 @@
 		<axis1d source="Gamepad" negative="DPadDown" positive="DPadUp" trigger="Repeat"/>
 	</action>
 
-	<!-- 내려다보는 카메라 — 카메라 디렉터의 _panAction · _rotateAction. 프리셋 <Input> 이 받는 것만 읽는다. 오른쪽 스틱은 패드 RTS 관례다(결정 D4-3.3). -->
+	<!-- 내려다보는 카메라 — 카메라 디렉터의 _panAction · _rotateAction. 프리셋 <Input> 이 받는 것만 읽는다. 오른쪽 스틱은 패드 RTS 관례다. -->
 	<action name="Camera.Pan" layer="CameraPan">
 		<vector2d up="W" down="S" left="A" right="D"/>
 		<vector2d up="Up" down="Down" left="Left" right="Right"/>

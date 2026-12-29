@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 콘텐츠 브라우저의 폴더 · 묶음 옮기기(S3). 테스트 폴더 dev/editor/automation/engine/editor/asset_move 를 실행마다 scratch/assetmove 로 복사해 사본에만 쓴다.
+  에디터 시나리오 — 콘텐츠 브라우저의 폴더 · 묶음 옮기기. 테스트 폴더 dev/editor/automation/engine/editor/asset_move 를 실행마다 scratch/assetmove 로 복사해 사본에만 쓴다.
   pack/ 에는 probe.material 과 detail/probe_detail.material 이 있고 asset_move.scene.xml 이 둘을 쓴다. target/ 에는 keep.material 이 있다.
   ① 폴더 타일 pack 을 폴더 타일 target 위에 놓으면 확인 대화상자가 계획을 보인다(옮길 파일 2, 고칠 참조 파일 0 — 씬은 GUID 로 적는다). Move 를 누르면 두 파일이 target/pack/ 으로 가고
      씬의 두 칸은 고치지 않아도 새 자리를 가리킨다(Asset.MovedSet, 참조 수 1). 빈 원본 폴더는 지워진다.

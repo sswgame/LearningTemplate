@@ -27,7 +27,7 @@
  * 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼(RAW UAV)라 인자를 바이트 주소로 쓴다. D3D11 은 DRAWINDIRECT_ARGS 와 BUFFER_STRUCTURED 를 함께 못 걸고 ALLOW_RAW_VIEWS 는 건다
  * (C++ `IRHIDevice::isValidBufferDesc`). 입자 상태와 렌더 입력은 따로 둔 구조 버퍼라 복사 단계가 필요 없다.
  *
- * 파티클 라이트(VFXLightDef, VFXGPULights.md L3): 렌더 입력을 쓸 때 같은 입자로 라이트 버퍼(씬 라이트 목록과 같은 버퍼 — 라이트 그리드 생산자 light_grid.hlsl 이 이어서 읽는다)의
+ * 파티클 라이트(VFXLightDef): 렌더 입력을 쓸 때 같은 입자로 라이트 버퍼(씬 라이트 목록과 같은 버퍼 — 라이트 그리드 생산자 light_grid.hlsl 이 이어서 읽는다)의
  * GPU 구간에 점광을 쓴다. 방출기가 받은 슬롯 범위(SW_VFX_PARAM_ROW_LIGHT)의 슬롯 i 는 살아 있는 입자 i 의 빛이고(앞의 슬롯 수 개 — CPU 방출기와 같은 규칙), 입자가 모자란 슬롯은
  * 반경 0 의 죽은 점광을 쓴다(그리드에 들지 않는다 — 지난 프레임의 빛이 남지 않는다). 색은 입자 색(rgb), 세기는 방출기 세기 × 입자 알파, 반경은 C++ 가 방출기 배율을 곱해 올린다.
  *
@@ -188,7 +188,7 @@ VFXModuleVector toModuleVector( float3 value )
 // ------------------------------------------------------------------------------
 // 수명 커브 — C++ FloatCurve::evaluate 와 같은 식(양 끝은 끝 키 값, 구간은 상수 · 직선 · 에르미트).
 // 이른 반환 없이 끝에서 한 번에 고른다 — 이른 반환 판은 DXC -O3 SPIR-V(spirv-opt --simplify-instructions 를 거친 것)에서 Vulkan · GL 이
-// 첫 키 값을 냈다(DXIL · -Od SPIR-V 는 맞음, VFX.md V5). 지키던 GPU 테스트(옛 RenderPassGPUTest.CPUAndGPUParticleSimulationsDrawTheSameImage)는
+// 첫 키 값을 냈다(DXIL · -Od SPIR-V 는 맞음). 지키던 GPU 테스트(옛 RenderPassGPUTest.CPUAndGPUParticleSimulationsDrawTheSameImage)는
 // 3f70e665f3 에서 지워져 지금은 없다.
 // ------------------------------------------------------------------------------
 float evaluateCurve( uint firstRow, uint keyCount, float time )

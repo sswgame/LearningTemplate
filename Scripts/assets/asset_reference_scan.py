@@ -558,7 +558,7 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
         value = text[start:end]
         lowered = value.replace("\\", "/").lower()
         # 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
-        # 원본 id(`raw/…`)도 경로다 — 참조 도메인 목록(`list_domain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
+        # 원본 id(`raw/…`)도 경로다 — 참조 도메인 목록(`list_domain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(모델 임포트 규칙).
         # 도메인 이름뿐인 `dev/<도메인>` · `dev/dlc`(에셋 검색 목록)는 에셋을 가리키지 않는다.
         is_domain_path = lowered.removeprefix(LAYOUT.development_domain + "/") not in LAYOUT.reference_domains and any(lowered.startswith(domain + "/") for domain in (*config.list_domain, LAYOUT.source_domain))
         is_path_shape = not any(character.isspace() for character in value) and (is_domain_path or "*" in value)

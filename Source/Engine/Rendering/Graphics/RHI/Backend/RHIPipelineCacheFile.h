@@ -36,7 +36,7 @@ namespace sw
      * @class RHIPipelineCacheFile
      * @brief 파이프라인 캐시 파일 하나입니다. 파일 머리말 참고. 렌더 스레드에서 쓰고, 디스크를 쓰는 일은 워커가 한다(종료 저장은 부른 스레드).
      * @details 캐시 데이터의 머리는 만든 장치를 적고, 다른 장치 · 드라이버는 그 데이터를 버리고 빈 캐시로 시작한다(Vulkan 명세 `vkCreatePipelineCache`, D3D12 `CreatePipelineLibrary`).
-     *          파일이 하나뿐이면 하드웨어 → software(lavapipe · WARP) → 하드웨어 실행이 하드웨어 캐시를 매번 덮어 처음부터 다시 만든다(R-13) — 장치 · 드라이버마다 파일을 가른다.
+     *          파일이 하나뿐이면 하드웨어 → software(lavapipe · WARP) → 하드웨어 실행이 하드웨어 캐시를 매번 덮어 처음부터 다시 만든다 — 장치 · 드라이버마다 파일을 가른다.
      */
     REFLECT( DevReflect )
     class SW_API RHIPipelineCacheFile
@@ -59,7 +59,7 @@ namespace sw
         /** @brief 지난 저장 뒤로 주기가 지났으면 true 입니다 — 이때만 캐시 크기를 묻습니다(`saveIfDue`). */
         bool isIntervalPassed() const;
         /**
-         * @brief 주기가 지났고 캐시(@p cacheBytes)가 자랐으면 워커에 저장을 맡깁니다(R-13 — 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다). 프레임 시작이 부른다.
+         * @brief 주기가 지났고 캐시(@p cacheBytes)가 자랐으면 워커에 저장을 맡깁니다(실행 중에 죽어도 주기 앞까지의 컴파일이 남는다). 프레임 시작이 부른다.
          * @details 캐시 데이터를 뜨고 디스크를 읽고 쓰는 일은 렌더 스레드에서 하지 않는다 — 캐시가 클수록 그 프레임이 늦는다. 서비스(작업 풀)가 없는 도구는 종료 저장만 한다.
          */
         void saveIfDue( uint64 cacheBytes );

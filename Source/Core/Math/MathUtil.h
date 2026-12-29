@@ -344,7 +344,7 @@ namespace sw
         // 삼각함수. float32 판은 같은 입력이면 구성(Debug · Release · Shipping)과 컴파일러 옵션을 넘어 같은 비트를 내는 결정적 구현이다(MathUtil.cpp, 줄 밖).
         // libm(`::sinf`)은 CRT 판 · 벡터화 판 · 상수 접기에 따라 끝 비트가 달라져 롤백 · 결정적 시뮬레이션이 어긋난다. 렌더 · 애니메이션도 같은 함수를 써서
         // 시뮬레이션이 libm 판을 실수로 부를 길을 없앤다(유니티 Burst `FloatMode.Deterministic` 도 새 함수를 두지 않고 수학 함수를 바꾼다). 범위는 같은 플랫폼 안의
-        // 구성 간 결정성이고(결정 D7-8, 언리얼 Chaos 도 같다) 정확도는 libm 과 1 ulp 안이다. 무한대 · NaN 입력의 결과는 libm 과 같다.
+        // 구성 간 결정성이고(언리얼 Chaos 도 같다) 정확도는 libm 과 1 ulp 안이다. 무한대 · NaN 입력의 결과는 libm 과 같다.
         // float64 판은 libm 이다. 오디오 · 립싱크 분석 · MSDF 처럼 정밀도가 필요한 곳이 쓰고, 시뮬레이션은 float32 만 쓴다.
 
         /** @brief 삼각함수 sin 입니다. 무한대 · NaN 이면 NaN 입니다. */

@@ -50,7 +50,7 @@ namespace sw::editor
 
         /**
          * @brief 재료를 모읍니다. 기본 에셋 표나 견본을 못 읽으면 그 까닭이 오류입니다.
-         * @details 일괄 임포트가 한 번 멈춘다. 빈 글로 접으면 원본마다 같은 오류가 되풀이되고, 빈 글을 먼저 쓰는 길이 생기면 해시가 말없이 달라진다(D4-09).
+         * @details 일괄 임포트가 한 번 멈춘다. 빈 글로 접으면 원본마다 같은 오류가 되풀이되고, 빈 글을 먼저 쓰는 길이 생기면 해시가 말없이 달라진다.
          *          꺼낸 이미지의 자리 · 쓰임은 glTF 머티리얼 칸이 정해(`ModelImportMaterial::writeEmbeddedImage`) 설정 글을 섞지 않는다.
          */
         [[nodiscard]] static expected<ModelImportHashInput> collect();

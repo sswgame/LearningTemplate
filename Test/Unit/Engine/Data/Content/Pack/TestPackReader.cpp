@@ -724,7 +724,7 @@ SW_TEST_CASE( PackReaderTest, PlacementRefusesOffsetPastFiftySixBits )
     SW_EXPECT_EQUAL( static_cast<uint8>( PackEntryStorage::Stored ), entry.getStorageValue() );
 }
 
-// ---------------------------------------------------------------------- 구간 읽기(텍스처 밉 범위 — MR-1)
+// ---------------------------------------------------------------------- 구간 읽기(텍스처 밉 범위)
 
 /** @brief [PackReaderTest] 비동기 구간 읽기는 통째 읽기의 같은 구간이고, 항목 밖 구간은 오류다 */
 SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )

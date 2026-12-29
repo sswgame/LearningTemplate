@@ -1,5 +1,5 @@
 """
-여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.overrun` · `.floor` · `.respawn` · `.kick` · `.room` · `.bots` · `.cards` · `.cards_return` · `.mod_refusal`).
+여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(ctest `Net.loginConnect.mmo` · `.match` · `.overrun` · `.floor` · `.respawn` · `.kick` · `.room` · `.bots` · `.cards` · `.cards_return` · `.mod_refusal`).
 
   py -3 -m Scripts login-connect-session mmo --preset Ninja-Release      # 허브 서버(Hub): 첫 접속 → 나감(서버 저장) → 재접속(같은 진행) → 두 클라이언트 함께(폰 복제 · 예측, 회선 흉내)
   py -3 -m Scripts login-connect-session match --preset Ninja-Release    # 접속한 허브 → 매칭 배정 → 매치 서버 → 서버가 점수 제출 → 허브 재접속(서버 둘 · 클라이언트 하나)
@@ -120,7 +120,7 @@ def _finish(list_server: list[ChildProcess], list_client: list[ChildProcess], pr
     return finish_session("login-connect-session", list_server, list_client, problems, ok_message)
 
 
-# 허브 서버와 클라이언트(T10) — 시작 맵이 허브(maps/hub)다. 계정 · 서버 이름은 클라이언트 시나리오의 `net.ticketconnect` 줄과 같아야 한다.
+# 허브 서버와 클라이언트 — 시작 맵이 허브(maps/hub)다. 계정 · 서버 이름은 클라이언트 시나리오의 `net.ticketconnect` 줄과 같아야 한다.
 _MMO_SERVER_NAME = "hub_server"
 _MMO_ACCOUNT = ("hub_netpair", "hub_netpair_pw_1")
 _MMO_SCENARIOS = (_scenario("hub_first"), _scenario("hub_return"))

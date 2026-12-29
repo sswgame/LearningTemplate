@@ -17,7 +17,7 @@
  *          systemd 유닛(`Type=notify`)으로 뜨면 준비됨 · 생존 · 내려감을 `ServiceManagerChannel` 가 알린다.
  *          게임 인스턴스를 만든 뒤 모듈 서브시스템이 공개한 서버 서비스(`IServerService`, 온라인 서비스 호스트)를 범위에서 찾아 시작하고 서버 루프마다 돌린다. 서비스는 지표와 상태
  *          레지스트리를 `ServerServiceContext` 로 받는다. 모듈 리로드 때는 서비스가 모듈 내림 알림으로 스스로 내렸다 다시 세우고, 종료 때는 서버가 게임보다 먼저 멈춘다.
- *          Dev 빌드에서는 `-gv_debugChannelPort` · `-gv_debugChannelToken` 으로 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행)을 열고, `-gv_stateHashHistory` 로 틱별 상태 해시를 남긴다(S3 · S7).
+ *          Dev 빌드에서는 `-gv_debugChannelPort` · `-gv_debugChannelToken` 으로 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행)을 열고, `-gv_stateHashHistory` 로 틱별 상태 해시를 남긴다.
  *          Dev 빌드에서는 콘솔 명령 `pause`, `resume`, `step [N]` 으로 게임 틱을 멈추고 한 틱씩 돌릴 수 있다. 디버거 없이 중단점처럼 쓰는 기능이며, 네트워크 스레드는 계속 돌아 연결이 유지된다.
  */
 #include "pch.h"
@@ -136,9 +136,9 @@ namespace sw
          *          묶음 `crash.txt` 끝에는 크래시 시점의 최근 틱 이력이 들어 있습니다(`ServerFrameHistory::writeCrashTail`). 설정이 틀리면 false 입니다.
          */
         [[nodiscard]] bool collectPreviousCrashes();
-        /** @brief 종료 요청이 처음 보였을 때 드레인(서버 운영 O3)을 시작합니다. `/readyz` 를 503 으로 바꾸고 접속이 빌 때까지의 기한을 정합니다. */
+        /** @brief 종료 요청이 처음 보였을 때 드레인을 시작합니다. `/readyz` 를 503 으로 바꾸고 접속이 빌 때까지의 기한을 정합니다. */
         void beginDrain( ShutdownCause cause, MonotonicNanoseconds now );
-        /** @brief 드레인이 기다리는 것의 수입니다 — 서비스 연결 + 게임 UDP 접속(O3) + 키트의 진행 중인 일(`IServerService::getOpenJobCount`). 0 이면 조용히 내려갈 수 있다. */
+        /** @brief 드레인이 기다리는 것의 수입니다 — 서비스 연결 + 게임 UDP 접속 + 키트의 진행 중인 일(`IServerService::getOpenJobCount`). 0 이면 조용히 내려갈 수 있다. */
         [[nodiscard]] int32 countDrainBlockers() const;
         /** @brief 콘솔 명령 한 줄(종료 낱말은 `StandardInputCommands` 가 먼저 거른다)을 이 스레드(게임 스레드)에서 처리합니다. */
         void executeCommand( string_view command );
@@ -178,7 +178,7 @@ namespace sw
         HostLaunch _launch;
         /** @brief 개발 조종(개발 콘솔 · 디버그 채널 · 일시정지/한 걸음)입니다. 호스트 서비스 `DevConsole` · `DebugChannel` 이 세우고 내린다. 배포 서버는 nullptr 이다(`build::kShipping`). */
         unique_ptr<IServerDebugControl> _pDebugControl;
-        /** @brief 관리 채널(서버 운영 O4 — 점검 모드 · 상태 · 정상 종료)입니다. 호스트 서비스 `DebugChannel` 이 세우고 내린다. 모든 구성(Shipping 포함)이다. */
+        /** @brief 관리 채널(점검 모드 · 상태 · 정상 종료)입니다. 호스트 서비스 `DebugChannel` 이 세우고 내린다. 모든 구성(Shipping 포함)이다. */
         ServerAdminChannel    _adminChannel;
         StandardInputCommands _console; ///< 표준 입력 명령 채널(설정 `_bConsoleInput` 이 켤 때만 시작한다)
         /** @brief 운영 관측(지표 · 상태 · 운영 HTTP · 프레임 이력 · 틱 사용률)입니다. 호스트 서비스 `Observability` 가 세우고 내린다. */
@@ -727,7 +727,7 @@ namespace sw
         ++_server._tickCount;
         // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
         engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().finishServerTick( _server._tickCount );
-        // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
+        // 틱 지표 · 상태 박동 · 프레임 이력 · 느린 틱 덤프 · 사용률 창은 관측이 든다.
         _server._observability.recordTick( _tickTime, _server._tickCount, _server.getServiceConnectionCount(), _server._droppedTickCount, MonotonicClock::now() );
         if ( _server._pDebugControl != nullptr )
             _server._pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다

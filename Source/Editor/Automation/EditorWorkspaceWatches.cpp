@@ -143,7 +143,7 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief Ctrl+Z 가 되돌릴 명령(위치 바로 앞)이 쥔 바이트입니다(`CommandStack::measureHeldBytes`). 되돌릴 것이 없으면 0 — 거래 하나의 크기 판정(설계 E-6 · E-7). */
+        /** @brief Ctrl+Z 가 되돌릴 명령(위치 바로 앞)이 쥔 바이트입니다(`CommandStack::measureHeldBytes`). 되돌릴 것이 없으면 0 — 거래 하나의 크기 판정. */
         [[nodiscard]] bool tryGetLastUndoBytes( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const CommandStack* pStack = findWatchCommandStack( editor::EditorFocusUtil::getFocusedCommandStack(), "Editor.LastUndoBytes" );

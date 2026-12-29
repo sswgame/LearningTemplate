@@ -9,7 +9,7 @@
 
 SW_TEST_FILE_BEGIN( TestRenderViewCapacity )
 
-// 추가 뷰 자리 수(RN-16) — 설정 파일(EngineConfig `_render._maxExtraViewCount`)이 정본이고, 구조 상한(`kExtraRenderViewCapacity`)을 넘거나 0 이면 쓰지 않는다.
+// 추가 뷰 자리 수 — 설정 파일(EngineConfig `_render._maxExtraViewCount`)이 정본이고, 구조 상한(`kExtraRenderViewCapacity`)을 넘거나 0 이면 쓰지 않는다.
 
 using namespace sw;
 

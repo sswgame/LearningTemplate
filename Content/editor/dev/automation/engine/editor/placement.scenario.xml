@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 씬 뷰 애셋 배치(S3): 끄는 동안 고스트, 커서 아래 표면에 놓기, 표면이 없으면 놓지 않기(원점에 놓지 않는다), 놓을 수 없는 종류는 열기.
+  에디터 시나리오 — 씬 뷰 애셋 배치: 끄는 동안 고스트, 커서 아래 표면에 놓기, 표면이 없으면 놓지 않기(원점에 놓지 않는다), 놓을 수 없는 종류는 열기.
   ① 메시를 누른 채 씬 뷰 위로 옮기면 고스트(놓일 자리 고리 · 법선 · "Place … on the …" 글)가 그려진다. 떼면 표면 위에 하나 생기고 되돌리기가 하나 쌓인다.
   ② 되돌리기 → 다시 실행이 같은 자리로 돌아온다(씬 해시가 놓은 직후와 같다 — 예전 프리팹 드롭은 위치를 기록 뒤에 입혀 다시 실행에서 원점으로 갔다).
   ③ 카메라를 하늘로 돌리고 놓으면 표면이 없어 아무것도 생기지 않는다(거절 수 1, 되돌리기 그대로). 고스트 글은 오류 색으로 이유를 적는다.
@@ -96,7 +96,7 @@
 	<EditorClick mark="sceneView.canvas" state="Up"/>
 	<WaitUntil watch="Editor.PlacementOpenedCount" equals="1" timeoutFrames="90"/>
 	<Expect watch="Editor.PlacedCount" equals="1"/>
-	<!-- 연 머티리얼 문서 패널이 포커스를 가져 Editor.UndoCount 가 그 패널 스택(빈 것)을 본다(E-3) — 씬 스택이 그대로인지는 씬 뷰로 돌아와 본다 -->
+	<!-- 연 머티리얼 문서 패널이 포커스를 가져 Editor.UndoCount 가 그 패널 스택(빈 것)을 본다 — 씬 스택이 그대로인지는 씬 뷰로 돌아와 본다 -->
 	<DevCommand line="panel.focus scene_view"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.UndoCount" equals="1"/>

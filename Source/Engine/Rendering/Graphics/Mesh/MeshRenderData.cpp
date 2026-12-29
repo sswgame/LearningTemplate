@@ -55,7 +55,7 @@ namespace sw
         vector<uint8>          listStreamByte( RHIMeshVertexStreams::computeBufferBytes( format, drawVertexCount ) );
         RHIMeshVertexStreams::write( format, listVertex.data(), lod0Count, 0, drawVertexCount, listStreamByte.data() );
         RHIMeshVertexStreams::write( format, listLODVertex.data(), drawVertexCount - lod0Count, lod0Count, drawVertexCount, listStreamByte.data() );
-        // 인덱스 폭은 그릴 정점 수가 정한다(파일과 같은 규칙 — `MeshAssetFormat::getIndexBytes`). 작은 메시는 uint16 으로 올려 인덱스 바이트가 절반이다(R-15).
+        // 인덱스 폭은 그릴 정점 수가 정한다(파일과 같은 규칙 — `MeshAssetFormat::getIndexBytes`). 작은 메시는 uint16 으로 올려 인덱스 바이트가 절반이다.
         // 그릴 인덱스 흐름은 LOD 0 뒤에 낮은 단계다. 두 원본에서 올릴 폭으로 바로 옮겨 이어 붙인 사본을 따로 만들지 않는다(LOD 가 없는 uint32 는 원본 그대로).
         const uint32   indexStride = MeshAssetFormat::getIndexBytes( drawVertexCount );
         const uint32   indexCount  = _owner.getDrawIndexCount();

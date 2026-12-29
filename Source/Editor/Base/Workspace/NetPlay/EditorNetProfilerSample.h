@@ -1,6 +1,6 @@
 /**
  * @file EditorNetProfilerSample.h
- * @brief Multiplayer 창 Profiler 탭(서버 디버깅 S5)의 표본 값 형식입니다 — 채널 열거, 표본 하나, 메시지 종류별 비중, 복제 셈의 초당 값과 그 계산. ImGui 에 의존하지 않습니다.
+ * @brief Multiplayer 창 Profiler 탭의 표본 값 형식입니다 — 채널 열거, 표본 하나, 메시지 종류별 비중, 복제 셈의 초당 값과 그 계산. ImGui 에 의존하지 않습니다.
  * @details 시계열 · 세션을 모르는 값 헤더라 Profiler 탭의 ViewState 가 이 형식을 그대로 든다(`EditorNetProfilerHistory.h` 가 시계열을 들고 이 헤더를 include 한다).
  */
 #pragma once

@@ -294,7 +294,7 @@ namespace sw
         /**
          * @brief 같은 부모 아래(부모가 없으면 씬의 루트들 사이) 형제 사이의 정렬 키입니다. 작을수록 앞이고 같으면 오브젝트 id 순입니다.
          * @details 씬 파일에 저장되고 에디터의 계층 창이 그 순서로 그립니다. 틱 · 렌더 순서에는 쓰지 않는다. 값은 자리가 아니라 사이에 틈을 둔 분수 색인 키다
-         *          (`editor::SiblingOrderKey` — 한 줄 옮기기는 옮긴 오브젝트의 키 하나만 바꾼다, 설계 E-6). 옛 씬의 0 부터 센 자리도 그대로 유효한 키다.
+         *          (`editor::SiblingOrderKey` — 한 줄 옮기기는 옮긴 오브젝트의 키 하나만 바꾼다). 옛 씬의 0 부터 센 자리도 그대로 유효한 키다.
          */
         uint32 getSiblingOrder() const { return _siblingOrder; }
         /** @brief 형제 사이의 정렬 키를 정하고, 바뀌었으면 매니저의 구조 세대를 올립니다. 되돌리기 기록은 부르는 쪽(`EditorSiblingOrder`)이 합니다. */
@@ -743,7 +743,7 @@ namespace sw
         /** @brief 틱 레지스트리가 쓰는 장부와 이 오브젝트의 시계입니다. */
         TickState _tickState;
         /**
-         * @brief 형제 사이의 정렬 키입니다(`getSiblingOrder`). 클래스 끝에 두어 꼬리 패딩을 먼저 쓴다 — `uint16` 자리에서 넓혀 크기가 늘 수 있다(설계 E-6 이 8 바이트까지 받아들였다).
+         * @brief 형제 사이의 정렬 키입니다(`getSiblingOrder`). 클래스 끝에 두어 꼬리 패딩을 먼저 쓴다 — `uint16` 자리에서 넓혀 크기가 늘 수 있다(8 바이트까지 받아들였다).
          */
         PROPERTY( Inspector = Hidden )
         uint32 _siblingOrder{ 0 };

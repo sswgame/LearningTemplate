@@ -26,7 +26,7 @@ namespace sw::editor
      * @brief 형제 순서의 분수 색인 키(fractional indexing)입니다. 앞 · 뒤 키 사이의 키를 고르고, 틈이 다 찬 형제를 고르게 다시 폅니다. 같은 키는 오브젝트 id 순이다(`EditorSiblingOrder::isBefore`).
      * @details 씬 · ImGui 를 모르는 순수 함수라 EditorTest 가 본다. 한 줄 옮기기 = 옮긴 오브젝트 하나의 키 하나다(씬 파일 속성 한 줄 · 되돌리기 데이터 단계 한 쌍).
      *          협업 도구(Figma · Linear)의 분수 색인과 같고, 유니티 `SceneRoots` 목록 · Godot 파일 순서와 달리 프리팹 변형의 칸 단위 차이로 적히고
-     *          다른 오브젝트를 옮긴 두 사람의 병합이 충돌하지 않는다(설계 E-6).
+     *          다른 오브젝트를 옮긴 두 사람의 병합이 충돌하지 않는다.
      */
     struct SiblingOrderKey
     {
@@ -46,7 +46,7 @@ namespace sw::editor
      * @struct EditorSiblingOrder
      * @brief 형제 순서(`GameObject::getSiblingOrder`)를 읽고 고치는 동작입니다. 유니티의 `Transform.SetSiblingIndex` 와 하이어라키 끌기, 언리얼 아웃라이너 폴더에 해당합니다.
      * @details 순서는 (형제 정렬 키, 오브젝트 id) 입니다. 키가 모두 0 인 옛 씬은 오브젝트 id 순, 곧 파일 순서 그대로입니다. 끌어 놓으면 옮긴 오브젝트의 키 하나만
-     *          앞 · 뒤 이웃 사이로 바꾸고(분수 색인 `SiblingOrderKey`, 설계 E-6), 틈이 다 찼을 때만 그 부모의 형제를 고르게 다시 편다. 기록은 (id, 키) 데이터 단계이고
+     *          앞 · 뒤 이웃 사이로 바꾸고(분수 색인 `SiblingOrderKey`), 틈이 다 찼을 때만 그 부모의 형제를 고르게 다시 편다. 기록은 (id, 키) 데이터 단계이고
      *          한 단계로 묶입니다. 순서는 계층 창이 그리는 순서이고 틱이나 렌더 순서와는 무관합니다.
      *          폴더는 `Editor.Folder` 태그가 붙은 빈 오브젝트입니다. 트랜스폼이 있어 자식이 따라 움직이며, 유니티의 빈 오브젝트와 같습니다.
      */

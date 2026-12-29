@@ -2,7 +2,7 @@
  * @file LightProbeGrid.h
  * @brief 라이트 프로브 격자 하나의 베이크 결과(`.probes`)입니다. 균일 격자의 프로브마다 2차 구면 조화 함수(SH9 RGB)를 담습니다.
  * @details 유니티 APV 처럼 축 정렬 균일 격자입니다. 격자는 시작점(가장 낮은 모서리의 프로브), 축마다 간격, 축마다 프로브 수로 정해지고, 프로브 번호는
- *          (z × Y + y) × X + x 입니다. 베이크(CPU, P2)가 쓰고 볼륨 컴포넌트(`LightProbeVolumeComponent`)가 읽습니다. 결과는 커밋합니다 — CI 에 GPU 가 없어
+ *          (z × Y + y) × X + x 입니다. 베이크(CPU)가 쓰고 볼륨 컴포넌트(`LightProbeVolumeComponent`)가 읽습니다. 결과는 커밋합니다 — CI 에 GPU 가 없어
  *          내비메시처럼 결과를 저장소에 둡니다.
  *
  *          파일(리틀 엔디언): 매직 `SWLP`, 버전, 시작점 float3, 간격 float3, 프로브 수 uint32 셋, 프로브마다 float32 27 개(`SH9Color::_arrCoefficient` 순서).

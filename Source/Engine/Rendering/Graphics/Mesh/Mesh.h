@@ -350,7 +350,7 @@ namespace sw
 
     /**
      * @class MeshCPUView
-     * @brief 메시의 CPU 정점을 읽는 접근 토큰입니다 — `Mesh::getCPUView` 만 만든다. CPU 정점(LOD 0 · 낮은 단계)을 읽는 길은 이것 하나다(R-15).
+     * @brief 메시의 CPU 정점을 읽는 접근 토큰입니다 — `Mesh::getCPUView` 만 만든다. CPU 정점(LOD 0 · 낮은 단계)을 읽는 길은 이것 하나다.
      * @details `Keep` 이 아닌 메시에서 받은 토큰은 아직 놓기 전이어도 빈 배열을 돌려준다(`getCPUView` 가 오류를 남겼다) — 놓인 정점을 조용히 읽는 길도, 놓는 때에 기대는 길도 없다.
      *          토큰은 메시를 소유하지 않는다 — 그 자리에서 쓰고 들고 다니지 않는다(돌려준 배열의 수명은 메시와 같다).
      */
@@ -471,7 +471,7 @@ namespace sw
          */
         void setTriangleListWelded( vector<MeshVertex> listTriangleVertex );
         /**
-         * @brief CPU 정점을 읽는 접근 토큰입니다(`MeshCPUView` — CPU 정점의 유일한 입구, R-15). `Keep` 이 아니면 오류를 남기고 빈 토큰을 돌려준다.
+         * @brief CPU 정점을 읽는 접근 토큰입니다(`MeshCPUView` — CPU 정점의 유일한 입구). `Keep` 이 아니면 오류를 남기고 빈 토큰을 돌려준다.
          */
         [[nodiscard]] MeshCPUView getCPUView() const;
         /** @brief CPU 정점을 업로드 뒤에도 쥐는가입니다. `Keep` 이면 `getCPUView` 로 읽을 수 있다. */

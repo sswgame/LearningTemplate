@@ -16,10 +16,10 @@
  * 포함하는지는 API 마다 다릅니다(Vulkan, GL 은 포함, D3D 는 인덱스 값 그대로. binding.hlsli MorphPool::computeElement).
  * 정점 · 인덱스는 CPU 사본(`Mesh::getVertices` · `getIndices` 와 낮은 단계)에서 옵니다.
  *
- * [부분 갱신 — C-43]
+ * [부분 갱신]
  * 메시 집합이 바뀌면 바뀐 메시의 구간만 씁니다(`IRHIDevice::updateBufferRegions`, 정점 · 인덱스 버퍼 같은 길. 스테이징이 모자라 `Busy` 면 그 메시는 자리를 놓고 다음 update 에 다시 채운다). 들어온 메시는 빈 구간을 받아 그
  * 구간만 올리고, 나간 메시의 구간은 돌려받습니다. 예전에는 집합이 바뀔 때마다 모든 메시를 다시 이어 붙여 버퍼 전체를 올렸습니다 — 월드
- * 스트리밍(D1-7)의 셀 하나, 지형 LOD 교체 하나가 수십 MB 업로드였습니다. 언리얼 GPUScene 이 프리미티브 구간을 `FSpanAllocator` 로 나눠
+ * 스트리밍의 셀 하나, 지형 LOD 교체 하나가 수십 MB 업로드였습니다. 언리얼 GPUScene 이 프리미티브 구간을 `FSpanAllocator` 로 나눠
  * 바뀐 것만 올리는 것과 같은 구조입니다.
  * - 돌려받은 구간은 곧바로 다시 주지 않습니다. 새 메시의 쓰기(DX12 · Vulkan 은 default 힙에 스테이징 복사 + 버퍼 전체 배리어)가 앞 프레임의 읽기 뒤에
  *   오는 것은 그래픽스 큐 순서 덕분이고, 다른 큐(비동기 컴퓨트)가 이 버퍼를 읽으면 그 순서가 없습니다(버퍼 배리어에 범위도 없다). 그래서 `update` 마다 펜스 값을 내고
@@ -111,7 +111,7 @@ namespace sw
 
         /**
          * @brief 쌓인 GPU 복사(렌더 프록시 → 풀, 옛 풀 → 새 풀)를 @p cmd 에 기록하고 다 쓴 옛 풀 버퍼를 지연 해제합니다 — 프레임 업로드 단계(실행기가 첫 리스트 앞에 고정으로 부른다).
-         * @details 원본은 CopySource, 도착은 CopyDestination 로 옮겨 복사하고 다시 VertexOrConstant 로 돌린다(R-15, 풀은 CPU 정점 대신 GPU 원본에서 채운다). 쌓인 순서대로 기록한다 —
+         * @details 원본은 CopySource, 도착은 CopyDestination 로 옮겨 복사하고 다시 VertexOrConstant 로 돌린다(풀은 CPU 정점 대신 GPU 원본에서 채운다). 쌓인 순서대로 기록한다 —
          *          다시 꾸린 옛 풀이 아직 받지 못한 복사가 새 풀 복사보다 먼저 들어간다.
          */
         void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device );

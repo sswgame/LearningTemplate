@@ -30,7 +30,7 @@ SW_TEST_FILE_BEGIN( TestAssetLoadTable )
 using namespace sw;
 
 // AssetLoadTableTest — 경로로 나눠 주는 에셋 표(스켈레톤 · 클립 · 리그 · 캐릭터 데이터가 쓴다): 같은 경로는 같은 객체, 마지막 사용자가 놓으면 사라짐,
-// 다시 읽기는 새 판 넣기 하나(스냅숏은 옛 객체 그대로라 다른 스레드가 읽는 중에도 내용이 바뀌지 않는다, A-7. 따라가는 참조는 새 판을 본다), 읽기 실패는 옛 내용을 지킨다. 로드 함수는 가짜다(nogpu).
+// 다시 읽기는 새 판 넣기 하나(스냅숏은 옛 객체 그대로라 다른 스레드가 읽는 중에도 내용이 바뀌지 않는다, 따라가는 참조는 새 판을 본다), 읽기 실패는 옛 내용을 지킨다. 로드 함수는 가짜다(nogpu).
 
 namespace
 {
@@ -321,7 +321,7 @@ SW_TEST_CASE( AssetLoadTableTest, RefReleaseAndBorrow )
 }
 
 /**
- * @brief [AssetLoadTableTest] 워커가 쥔 스냅숏과 참조를 읽는 동안 게임 스레드가 다시 읽어도 스냅숏 내용은 바뀌지 않고 참조는 늘 온전한 판을 본다(TSan 이면 데이터 경쟁도 없다 — A-7)
+ * @brief [AssetLoadTableTest] 워커가 쥔 스냅숏과 참조를 읽는 동안 게임 스레드가 다시 읽어도 스냅숏 내용은 바뀌지 않고 참조는 늘 온전한 판을 본다(TSan 이면 데이터 경쟁도 없다)
  */
 SW_TEST_CASE( AssetLoadTableTest, ReloadWhileWorkerReads )
 {

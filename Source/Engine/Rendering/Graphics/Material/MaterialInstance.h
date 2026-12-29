@@ -150,7 +150,7 @@ namespace sw
             bool                    _bDisplaySignal{ false }; ///< 표시 신호 표지를 얹어 담는가(`Texture2D::isDisplaySignal`). 늦게 온 색 공간 알림을 `syncTextureOverrides` 가 이 값과 견준다
 
             /**
-             * @brief 덮어쓴 텍스처의 bindless 번호입니다 — 읽는 중이면 로드 중 텍스처를, 끝나면 진짜 텍스처를 가리키는 같은 번호다(R-6, `TextureLoadOperation::getStableSRV`).
+             * @brief 덮어쓴 텍스처의 bindless 번호입니다 — 읽는 중이면 로드 중 텍스처를, 끝나면 진짜 텍스처를 가리키는 같은 번호다(`TextureLoadOperation::getStableSRV`).
              *        요청이 없거나 번호가 없으면 kInvalidDescriptorIndex 이고 부모의 텍스처가 보인다.
              */
             RHITextureSRVIndex getStableSRV() const { return _load.isValid() ? _load.getOperation()->getStableSRV() : kInvalidDescriptorIndex; }

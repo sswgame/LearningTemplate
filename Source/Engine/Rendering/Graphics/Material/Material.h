@@ -121,7 +121,7 @@ namespace sw
          */
         MaterialRenderBinding updateRenderBinding( const MaterialRenderInputs& inputs );
         /**
-         * @brief 그리기 전 동기화입니다. 레이아웃을 셰이더에 맞추고(`ensureShaderLayout`) 묶음 값을 다시 패킹한다. 텍스처 번호는 받을 일이 없다(R-6, 캐시가 같은 번호를 다시 묶는다).
+         * @brief 그리기 전 동기화입니다. 레이아웃을 셰이더에 맞추고(`ensureShaderLayout`) 묶음 값을 다시 패킹한다. 텍스처 번호는 받을 일이 없다(캐시가 같은 번호를 다시 묶는다).
          * @details 이 머티리얼을 직접 그리는 `updateRenderBinding` 과, 부모 바이트를 복사하는 `MaterialInstance::updateRenderBinding` 이 함께 부른다. 예전에는 직접 그릴 때만 불러,
          *          인스턴스로만 그리는 머티리얼(색만 바꾼 식생 구간)은 로드 중 텍스처(회색) 번호를 끝까지 쥐었다. 바뀐 것이 없으면 비교만 해 매 프레임 불러도 싸다.
          */
@@ -431,7 +431,7 @@ namespace sw
             hashed_string      _name{};                         ///< 프로퍼티 이름(인스턴스가 같은 칸을 덮어쓴다)
             RHITextureSRVIndex _srv{ kInvalidDescriptorIndex }; ///< 백엔드 SRV 인덱스(에뮬 백엔드의 칸 바인딩용). 빈 칸은 kInvalidDescriptorIndex
             string             _acquiredPath{};                 ///< 요청한 경로(프로퍼티의 assetPath). 빈 칸이면 비어 있다
-            TextureHandle      _load{};                         ///< 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다(R-6)
+            TextureHandle      _load{};                         ///< 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다
             string             _borrowedPath{};                 ///< 대신 빌린 경로(`acquire` · `release` 짝) — 로드가 번호를 내지 못했으면 누락 텍스처, 아니면 빈 문자열
             string             _cacheKey{};                     ///< `_acquiredPath` 의 `AssetIndex::toCacheKey`(요청 때 한 번 구한다) — 스트리밍 요구가 프레임마다 다시 정규화하지 않게 쥔다
 

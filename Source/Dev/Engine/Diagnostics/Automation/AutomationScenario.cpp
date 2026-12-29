@@ -205,7 +205,7 @@ namespace sw
              *          `render="true"` 는 모든 프레임을 그린다 — 그린 프레임 자체가 내용인 구간(프레임 시간 측정 · 부하 측정 창 · 그리지 않는 진행과 견줄 기준 · 에디터 UI 가 그려야 도는 입력).
              *          `<Load>` 가 없는 시나리오에서 뒤에 그린 결과를 읽는 단계(`mayReadDrawnResult`)가 없으면 읽기 오류다 — 그리기만 늘린다.
              *          언리얼 기능 테스트의 `FWaitForFrames` 잠복 명령 · 유니티 테스트의 `yield return new WaitForFixedUpdate()` 반복 · Godot GUT 의 `simulate( obj, N, delta )` 와 같은 자리다.
-             *          예전의 `<Wait frames>` 는 그리며 흘리는 진행이었다 — 이제 `render="true"` 가 그 자리다(V3 `render=false` 결정을 기본값으로 뒤집었다).
+             *          예전의 `<Wait frames>` 는 그리며 흘리는 진행이었다 — 이제 `render="true"` 가 그 자리다(`render=false` 결정을 기본값으로 뒤집었다).
              */
             [[nodiscard]] static expected<AutomationAdvanceSimulationParams> readAdvanceSimulation( const XMLNode& node, bool bFixedDeltaDeclared )
             {

@@ -320,7 +320,7 @@ namespace sw
          */
         void waitForPendingLoad() const;
         /**
-         * @brief 씬 로드를 되풀이해 누수 곡선을 잽니다(`SceneLoadLeakCheck`, 누수 탐지 L3). 프레임마다 `update` 가 진행하고 끝나면 판정을 로그로 남깁니다.
+         * @brief 씬 로드를 되풀이해 누수 곡선을 잽니다(`SceneLoadLeakCheck`). 프레임마다 `update` 가 진행하고 끝나면 판정을 로그로 남깁니다.
          * @return 시작하지 못하면 false 입니다(이미 도는 중 · 프로파일러 없음 · 경로 없음).
          */
         [[nodiscard]] bool startLoadLeakCheck( string_view path, uint32 measuredRounds ) { return _leakCheck.start( path, measuredRounds ); }

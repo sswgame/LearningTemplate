@@ -256,7 +256,7 @@ namespace sw
         // 풀에 든 배치는 풀 버퍼와 시작으로 그리고(같은 버퍼 → 멀티 드로우로 묶인다), 못 든 배치만 자기 정점 · 인덱스 버퍼(시작 0)를 만들어 그린다.
         // 동적 메시(예: 천)도 풀에 든다. 구간은 그대로 두고 스냅샷의 이번 벌만 덮어 올린다(`uploadDynamicVertices`) — 메시 · 버퍼 생성과 배치 재구성이 없다
         // (게임 스레드도 동적 메시를 업로드 큐에 넣지 않는다).
-        // 이 구간의 시간이 C-43 의 전/후 측정값이다.
+        // 이 구간의 시간이 부분 갱신의 전/후 측정값이다.
         {
             SW_PROFILE_SCOPE( "RT.GPUScene.vertexPool" );
             _listScratchPoolMesh.clear();
@@ -268,7 +268,7 @@ namespace sw
                     _listScratchPoolMesh.push_back( batch._mesh.get() );
                 }
             }
-            // 풀 메시도 렌더 프록시 정점 버퍼를 가진다 — 풀이 CPU 정점 대신 그 버퍼에서 GPU 복사로 채운다(R-15). 동적 메시는 프록시 없이
+            // 풀 메시도 렌더 프록시 정점 버퍼를 가진다 — 풀이 CPU 정점 대신 그 버퍼에서 GPU 복사로 채운다. 동적 메시는 프록시 없이
             // 스냅샷의 벌을 스테이징으로 올린다. 업로드 큐가 넘기기 전에 만드는 메시는 여기서 만들지 않는다(만드는 쪽은 하나다).
             const bool bCreatedBeforeHandoff = _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE;
             for ( Mesh* pMesh : _listScratchPoolMesh )

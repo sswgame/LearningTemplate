@@ -1,6 +1,6 @@
 /**
  * @file AppleReceiptValidator.h
- * @brief 애플 앱 스토어 결제 영수증 검증 제공자입니다(OnlineKits H3, 스팀 → 구글 → 애플 순서의 셋째). 스토어 이름은 `apple` 입니다. 판단은 틀(`StoreReceiptValidator`)이 하고 여기는 요청과 파싱만 적습니다.
+ * @brief 애플 앱 스토어 결제 영수증 검증 제공자입니다(스팀 → 구글 → 애플 순서의 셋째). 스토어 이름은 `apple` 입니다. 판단은 틀(`StoreReceiptValidator`)이 하고 여기는 요청과 파싱만 적습니다.
  * @details App Store Server API 를 씁니다. 영수증은 StoreKit 2 의 거래 id(십진 숫자 글)이다.
  *          - 인증: 서버가 서명 키(.p8 PEM)로 만든 JWT(ES256: `kid` = 키 id, `iss` = 발급자 id, `aud` = `appstoreconnect-v1`, `bid` = 번들 id, 수명 20 분)를 `Authorization: Bearer` 로 보낸다.
  *            서명 키는 설정 파일에 쓰지 않고 환경 변수에서 읽는다(`ReceiptProviderConfig`).

@@ -354,7 +354,7 @@ namespace sw
         }
         if ( config._bGameConnectTicket )
         {
-            // 접속 티켓(OnlineKits F5): 게임 포트를 암호화하고 연결을 계정 키트가 낸 티켓의 세션 비밀에 묶는다. 인증기는 서버 서비스가 선 뒤에 묶이므로
+            // 접속 티켓: 게임 포트를 암호화하고 연결을 계정 키트가 낸 티켓의 세션 비밀에 묶는다. 인증기는 서버 서비스가 선 뒤에 묶이므로
             // 자리(`NetConnectSecurity`)를 끼워 두고, `startListening` 은 묶인 뒤에만 받는다. 암호 제공자가 없으면(게임 인스턴스가 안 넣었다) 열지 않는다.
             INetSecurityProvider* pProvider = _connectSecurity.findProvider();
             if ( pProvider == nullptr )
@@ -367,7 +367,7 @@ namespace sw
             outParams._hostSettings._security._pProvider      = pProvider;
             outParams._hostSettings._security._pAuthenticator = &_connectSecurity;
         }
-        // U4: 개발 허용(`NetSessionDevExtension`)이 없는 서버(배포)는 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 열지 않는다. 공개 포트는 접속 티켓(암호화 + 세션 비밀 결속)이 있어야 한다.
+        // 개발 허용(`NetSessionDevExtension`)이 없는 서버(배포)는 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 열지 않는다. 공개 포트는 접속 티켓(암호화 + 세션 비밀 결속)이 있어야 한다.
         // 언리얼 · 유니티 NGO 는 평문이 기본이고 암호화가 선택이다 — 여기서는 기본을 닫고 LAN 파티 같은 평문 운영은 루프백 · 개발 빌드로만 남긴다.
         const bool bPlainPublicPort = DevOnlineExtension<NetSessionDevExtension>::isRegistered() == false && outParams._hostSettings._security._mode == NetSecurityMode::LanUnsecured && outParams._bLoopbackOnly == false;
         if ( bPlainPublicPort )
@@ -909,7 +909,7 @@ namespace sw
         _state._latestServerTick = tick;
         _state._bServerTickKnown = SW_TRUE;
         Logger::setClockNumber( LogClock::Tick, tick );
-        // 이력을 남기는 서버만 번호를 보낸다. 클라이언트가 그 번호로 자기 해시를 남긴다(S7).
+        // 이력을 남기는 서버만 번호를 보낸다. 클라이언트가 그 번호로 자기 해시를 남긴다.
         if ( recordStateHashAtServerTick() == false || _state._role != NetSessionRole::Server )
             return;
         NetServerTickBody body;

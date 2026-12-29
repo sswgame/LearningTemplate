@@ -14,7 +14,7 @@ SW_TEST_FILE_BEGIN( TestRHIContractValidator )
 using namespace sw;
 
 /**
- * @brief [RHIContractValidatorTest] 한 프레임에 같은 구간의 두 번째 쓰기는 거절로 답하고, 다른 버퍼 · 다른 구간과 다음 프레임의 쓰기는 받는다(R-12).
+ * @brief [RHIContractValidatorTest] 한 프레임에 같은 구간의 두 번째 쓰기는 거절로 답하고, 다른 버퍼 · 다른 구간과 다음 프레임의 쓰기는 받는다.
  * @details DX12 · Vulkan · GL 은 두 번째 쓰기가 같은 프레임 슬롯을 덮어 앞 드로우도 마지막 값을 읽는다. 배포 구성은 판정하지 않아 늘 true 라 건너뛴다.
  */
 SW_TEST_CASE( RHIContractValidatorTest, SecondConstantBufferWriteInAFrameIsRejected )

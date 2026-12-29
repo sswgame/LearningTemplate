@@ -543,7 +543,7 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 # 규칙:
 # - verb — 함수 첫 단어가 금지 동사(`_banned`)면 실패한다. 파이썬 · 셸 · CMake 함수도 본다(CMake 는 `sw_` 다음 낱말, `_cmakeVerbs` 의 동사는 cmake-verb 가 본다).
 # - term: 금지 명사(`_bannedTerms`)는 모든 식별자(함수 · 형식 · 멤버 · 지역)의 모든 단어에서 본다. 표준 합성어(`WorkArea`, Win32 `SPI_GETWORKAREA`)는 `_keepTerms`.
-#   스크립트 선언(파이썬 · 셸 · CMake)과 파일 · 폴더 이름도 본다 — C++ 만 보던 사이 `fingerprint` · `tier` 가 스크립트 · CMake 에 남았다(2026-11-27 N11).
+#   스크립트 선언(파이썬 · 셸 · CMake)과 파일 · 폴더 이름도 본다 — C++ 만 보던 사이 `fingerprint` · `tier` 가 스크립트 · CMake 에 남았다(2026-11-27).
 # - phrase — 여러 낱말 금지(`_bannedPhrases`, `LiveReload` · `FixedLayout`)는 낱말이 이어 나오는 이름을 term 과 같은 자리에서 막는다. 낱말 하나로는 `live` · `fixed` 가 옳은 뜻도 있다. keep-old-name
 # - predicate — `bool` 을 돌려주는 함수의 첫 단어가 3인칭 동사(끝이 s)면 `_predicateWords`(언리얼 `Is · Has · Can · Should · Uses · Needs · Requires · Supports …`)여야 한다.
 # - lookup: 끝 단어가 `For` · `Of` 인 함수는 조회 동사(`_lookupWords`: get · find · compute …)로 시작해야 한다(`materialGroupFor` 는 "찾거나 만든다" 를 숨겼다).

@@ -13,7 +13,7 @@
 
 SW_TEST_FILE_BEGIN( TestTextureMipLayout )
 
-// 밉 배치(MR-1) — 머리만으로 구한 밉 구간이 파일 전체를 푼 결과(DDSLoader::loadFromMemory)의 같은 자리와 바이트까지 같고, 잘린 파일은 오류다(nogpu).
+// 밉 배치 — 머리만으로 구한 밉 구간이 파일 전체를 푼 결과(DDSLoader::loadFromMemory)의 같은 자리와 바이트까지 같고, 잘린 파일은 오류다(nogpu).
 
 using namespace sw;
 

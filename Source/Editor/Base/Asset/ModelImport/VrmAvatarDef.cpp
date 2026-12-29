@@ -357,7 +357,7 @@ namespace sw::editor
             {
                 outListNode.clear();
                 vector<uint32> listStack{ root };
-                while ( listStack.empty() == false && outListNode.size() < names._listNodeName.size() ) // 노드 수를 넘는 목록은 순환이다 — `<=` 는 한 칸을 더 받았다(D4-09)
+                while ( listStack.empty() == false && outListNode.size() < names._listNodeName.size() ) // 노드 수를 넘는 목록은 순환이다 — `<=` 는 한 칸을 더 받았다
                 {
                     const uint32 node = listStack.back();
                     listStack.pop_back();
@@ -1240,7 +1240,7 @@ namespace sw::editor
                 ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
             }
 
-            // 사슬 본마다 관절이 있어야 아래 역참조가 선다. 공개 구조체라 손으로 채운 값은 읽기 검증을 지나지 않는다(D4-09) — 없으면 그 사슬을 넣지 않고 알린다.
+            // 사슬 본마다 관절이 있어야 아래 역참조가 선다. 공개 구조체라 손으로 채운 값은 읽기 검증을 지나지 않는다 — 없으면 그 사슬을 넣지 않고 알린다.
             bool bJointsFound = true;
             for ( size_t boneIndex = 0; boneIndex + 1 < chain._listBone.size(); ++boneIndex )
             {

@@ -138,7 +138,7 @@ namespace sw
             }
             case RHIBufferType::Vertex:
             {
-                // TRANSFER_SRC: 렌더 프록시 정점 버퍼가 정점 풀 복사의 원본이 된다(R-15 — copyBufferRegion). 정적 정점은 기기 로컬 + 스테이징 복사다.
+                // TRANSFER_SRC: 렌더 프록시 정점 버퍼가 정점 풀 복사의 원본이 된다(copyBufferRegion). 정적 정점은 기기 로컬 + 스테이징 복사다.
                 constexpr uint32      usage  = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
                 const RHIBufferHandle handle = createVulkanBuffer( desc._sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "VertexBuffer" );
                 return uploadDeviceLocal( handle, desc._pInitialData, desc._sizeBytes );
@@ -316,7 +316,7 @@ namespace sw
         // vkCmdCopyBuffer 는 렌더 패스 인스턴스 밖에서만 기록한다(VUID-vkCmdCopyBuffer-renderpass). 열린 패스의 위반은 공통 입구(IRHIDevice::routeBufferUpload)가 알리고 닫았고, 열어 둔 패스는 여기서 닫는다.
         _frameStreamContext->endRenderPassForCopy();
 
-        // 정점 · 인덱스 버퍼도 이 길로 올린다(R-15). 앞 · 뒤 쓰임은 복사 한 곳(`recordBufferCopyWithBarriers`)이 정한다.
+        // 정점 · 인덱스 버퍼도 이 길로 올린다. 앞 · 뒤 쓰임은 복사 한 곳(`recordBufferCopyWithBarriers`)이 정한다.
         recordBufferCopyWithBarriers( cmd, stagingBuffer, pRecord->_buffer, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
         return RHISubmitResult::Accepted;
     }
@@ -591,7 +591,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTextureDepthSampleView", "createTexture: depth sample view creation failed — texture cannot be sampled." );
         }
 
-        // 면이 여럿이거나 밉이 여럿이면 렌더 패스 첨부는 밉 하나 · 면 하나짜리 2D 뷰여야 한다(배열 · 큐브 · 밉 체인 뷰는 첨부가 될 수 없다 — R-10).
+        // 면이 여럿이거나 밉이 여럿이면 렌더 패스 첨부는 밉 하나 · 면 하나짜리 2D 뷰여야 한다(배열 · 큐브 · 밉 체인 뷰는 첨부가 될 수 없다).
         // 칸은 `RHISubresourceRange::getViewIndex` 다(`VulkanTextureRecord::findAttachmentView`).
         const bool bPerSubresourceAttachment = bSliced || imageInfo.mipLevels > 1;
         if ( bPerSubresourceAttachment && bAttachment )
@@ -633,7 +633,7 @@ namespace sw
         return _transferCommandPool.get() != VK_NULL_HANDLE;
     }
 
-    // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
+    // 전송(비동기): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
     // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
     RHITransferSubmit VulkanRHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
@@ -701,7 +701,7 @@ namespace sw
                                                                                                                                              VK_IMAGE_ASPECT_COLOR_BIT, _copyQueueFamilyIndex, _graphicsQueueFamilyIndex ) );
                 return;
             }
-            // 앞선 큐 작업(이미 낸 프레임 · 전송)이 추적 레이아웃의 쓰임으로 만진 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
+            // 앞선 큐 작업(이미 낸 프레임 · 전송)이 추적 레이아웃의 쓰임으로 만진 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다)에서 전체를 TRANSFER_DST 로 옮긴다.
             recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, arrRegion );
             // 뒤에 낼 프레임의 셰이더 읽기가 이 쓰기를 본다(배리어의 두 번째 범위는 제출 순서상 뒤의 모든 명령이다 — 계약 3).
@@ -819,7 +819,7 @@ namespace sw
         return true;
     }
 
-    // 전송(RHIAsyncUploads U6): 되읽기 링의 구간에 복사를 기록해 펜스와 함께 내고 기다리지 않는다. 결과는 takeTextureReadback 이 링에서 복사해 간다.
+    // 전송(비동기): 되읽기 링의 구간에 복사를 기록해 펜스와 함께 내고 기다리지 않는다. 결과는 takeTextureReadback 이 링에서 복사해 간다.
     // 길이 유지(긴 함수 정리 기준): 검사 · 링 할당 · 기록 · 제출 · 보관의 순서가 곧 의미라 나누지 않는다.
     RHITransferSubmit VulkanRHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
@@ -854,7 +854,7 @@ namespace sw
             ring, span, _transferSerials, transferJob, bOpened, [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             // 읽기는 요청 시점까지 낸 프레임의 쓰기를 본다(계약 3). 그 쓰기는 추적 레이아웃의 쓰임 단계에서 끝났다(쓴 뒤 옮겼으면 그 전이가 이 단계로 이어 준다).
-            // 추적 레이아웃이 갈라졌으면 서브리소스마다 옮기고 되돌린다(R-10).
+            // 추적 레이아웃이 갈라졌으면 서브리소스마다 옮기고 되돌린다.
             uint32       layoutBeforeValue{ 0 };
             const bool   bWholeLayout = pRecord->_layout.tryLoadWhole( layoutBeforeValue );
             const uint32 aspect       = bDepth ? depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );

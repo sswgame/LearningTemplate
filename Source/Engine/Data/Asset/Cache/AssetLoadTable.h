@@ -7,7 +7,7 @@
  *          둘 중 하나를 반드시 본다. 언리얼 `FStreamableManager` 의 진행 중 핸들 묶기와 같은 자리다.
  *
  *          정책 계약입니다(쓰지 않는 칸은 템플릿 인스턴스화가 부르지 않는다).
- *          - `using ValueType`(공유 에셋은 `const T` 라 나눠 준 객체를 제자리에서 바꿀 길이 없다(A-7), 메시는 제자리 리로드라 `Mesh`) · `using LoadOperation`
+ *          - `using ValueType`(공유 에셋은 `const T` 라 나눠 준 객체를 제자리에서 바꿀 길이 없다, 메시는 제자리 리로드라 `Mesh`) · `using LoadOperation`
  *          - `static constexpr AssetRetention kRetention`: 값의 수명(공유 에셋은 `Weak`, 메시는 `Lingering`, 프리팹은 `Strong`)
  *          - `static string makeKey( string_view path )`: 표의 키(핫 리로드가 넘긴 철자도 같은 칸에 닿게 맞춘 경로)
  *          - `static shared_ptr<LoadOperation> createOperation( string_view path, 요청 인자... )`

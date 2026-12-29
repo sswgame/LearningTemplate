@@ -322,7 +322,7 @@ namespace sw
         uint32 _poolMegabytes{};
 
         /**
-         * @brief 위쪽 밉을 범위로 읽는 중이거나 읽어 제출을 기다리는 바이트 합의 상한(MB)입니다(`TextureCache::updateStreaming`, MR-2 — 대기 줄은 바이트를 쥐지 않는다).
+         * @brief 위쪽 밉을 범위로 읽는 중이거나 읽어 제출을 기다리는 바이트 합의 상한(MB)입니다(`TextureCache::updateStreaming`, 대기 줄은 바이트를 쥐지 않는다).
          * @details 유니티 `QualitySettings.streamingMipmapsMaxFileIORequests` 자리를 바이트로 잰다(텍스처마다 크기가 달라 수보다 바이트가 RAM 을 묶는다). 하나가 이보다 크면 혼자일 때만 읽는다.
          */
         PROPERTY( Min = 1, Meta = "Units=MB" )
@@ -838,7 +838,7 @@ namespace sw
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _uploadMegabytesPerFrame{};
 
-        /** @brief 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary` · OpenGL 프로그램 바이너리)를 디스크에 저장하는 주기(초)입니다. 종료 전에 죽어도 그 주기 앞까지의 컴파일이 남는다(R-13). */
+        /** @brief 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary` · OpenGL 프로그램 바이너리)를 디스크에 저장하는 주기(초)입니다. 종료 전에 죽어도 그 주기 앞까지의 컴파일이 남는다. */
         PROPERTY( Min = 1, Units = s )
         Duration _pipelineCacheSaveInterval{};
 
@@ -873,7 +873,7 @@ namespace sw
         /**
          * @brief 텍스처 전송이 GPU 복사를 기다리는 동안 쥐는 업로드 스테이징 바이트의 상한(MB)입니다. 다섯 백엔드가 같은 뜻으로 읽는다.
          *        DX12 · Vulkan · GL 은 이 크기의 링으로, DX11 은 업로드마다 만드는 스테이징 텍스처의 합(`RHIStagingBudget`)으로 지킨다. 이보다 큰 한 장은 복사 중인 것이 없을 때 혼자 들어간다(`_stagingSingleMaxMegabytes` 까지).
-         * @details 64 는 측정값이 아니라 4096² BC7 밉 체인(약 21 MiB) 몇 장을 동시에 담는 추정이다(RHIAsyncUploads 2.2, M1 이 조정한다).
+         * @details 64 는 측정값이 아니라 4096² BC7 밉 체인(약 21 MiB) 몇 장을 동시에 담는 추정이다(측정 뒤 조정한다).
          */
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _stagingRingMegabytes{};
@@ -894,7 +894,7 @@ namespace sw
 
         /**
          * @brief 이 크기(KB) 이하의 텍스처 업로드는 스테이징 없이 바로 올립니다(지금은 DX11 `UpdateSubresource` 만). 0 이면 모두 스테이징이다.
-         * @details 256 은 추정이다 — 잠금 안의 복사가 수십 µs 라 프레임에 비해 작고, 스테이징 한 장의 생성 · 추가 복사의 고정 비용과 비슷한 자리다(M1 이 조정한다).
+         * @details 256 은 추정이다 — 잠금 안의 복사가 수십 µs 라 프레임에 비해 작고, 스테이징 한 장의 생성 · 추가 복사의 고정 비용과 비슷한 자리다(측정 뒤 조정한다).
          */
         PROPERTY( Required, Meta = "Units=KB" )
         uint32 _directUploadMaxKilobytes{};
@@ -920,11 +920,11 @@ namespace sw
         PROPERTY()
         RHIDiagnosticSwitch _gpuBreadcrumbs{ RHIDiagnosticSwitch::None };
 
-        /** @brief GPU 기반 검증(D3D12 `SetEnableGPUBasedValidation` · Vulkan `VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_EXT`)을 켭니다. 디버그 레이어가 켜진 실행에서만 듣는다(R-9). */
+        /** @brief GPU 기반 검증(D3D12 `SetEnableGPUBasedValidation` · Vulkan `VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_EXT`)을 켭니다. 디버그 레이어가 켜진 실행에서만 듣는다. */
         PROPERTY()
         bool _bGPUBasedValidation{};
 
-        /** @brief Vulkan 동기화 검증(`VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT`)을 켭니다. 검증 레이어가 켜진 실행에서만 듣는다(R-9). */
+        /** @brief Vulkan 동기화 검증(`VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT`)을 켭니다. 검증 레이어가 켜진 실행에서만 듣는다. */
         PROPERTY()
         bool _bSynchronizationValidation{};
     };

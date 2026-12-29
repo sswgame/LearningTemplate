@@ -405,7 +405,7 @@ namespace sw
                                                              std::memory_order_relaxed ) == false )
         {
         }
-        activateReservedBindlessTextures(); // 예약한 번호를 그려지기 전에 살린다(R-6)
+        activateReservedBindlessTextures(); // 예약한 번호를 그려지기 전에 살린다
         reportResourceCounts();
         beginFrameInternal();
         _pContractValidator->beginFrame( isFrameStarted() );

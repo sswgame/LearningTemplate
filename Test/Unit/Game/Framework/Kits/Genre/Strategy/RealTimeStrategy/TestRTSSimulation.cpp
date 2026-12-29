@@ -820,7 +820,7 @@ SW_TEST_CASE( RTSSimulationTest, ProductionAcrossStorageGrowthKeepsHeldUnit )
     SW_EXPECT_NEAR( rally._z, pLast->_listOrder.front()._target._z, 0.001f );
 }
 
-/** @brief [RTSSimulationTest] 다 지은 유닛을 놓을 칸이 없으면 대기열 머리에 남고 완료 알림도 없다. 칸이 나면 다음 걸음에 나온다. 예전에는 유닛 · 비용을 함께 잃었다(RT-10). */
+/** @brief [RTSSimulationTest] 다 지은 유닛을 놓을 칸이 없으면 대기열 머리에 남고 완료 알림도 없다. 칸이 나면 다음 걸음에 나온다. 예전에는 유닛 · 비용을 함께 잃었다. */
 SW_TEST_CASE( RTSSimulationTest, BlockedSpawnKeepsFinishedUnitQueued )
 {
     sw::RTSCatalog catalog;

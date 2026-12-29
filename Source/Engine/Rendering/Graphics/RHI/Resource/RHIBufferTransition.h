@@ -51,6 +51,6 @@ namespace sw
     {
         RHITextureHandle    _texture{ 0 };
         RHITextureState     _state{ RHITextureState::ShaderResource };
-        RHISubresourceRange _range{}; ///< 옮길 밉 · 면(기본은 전체). 밉 하나를 그리며 다른 밉을 읽는 체인이 쓴다(R-10)
+        RHISubresourceRange _range{}; ///< 옮길 밉 · 면(기본은 전체). 밉 하나를 그리며 다른 밉을 읽는 체인이 쓴다
     };
 } // namespace sw

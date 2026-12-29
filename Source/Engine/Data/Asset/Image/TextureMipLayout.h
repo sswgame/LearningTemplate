@@ -47,7 +47,7 @@ namespace sw
         void getRange( uint32 firstMip, uint32 mipCount, uint64& outOffset, uint64& outSize ) const;
     };
 
-    /** @brief 밉 올리기 대기 줄의 원소입니다 — 바이트를 쥘 칸이 없다(읽는 쪽이 꺼낼 때 범위로 읽는다, MR-2). */
+    /** @brief 밉 올리기 대기 줄의 원소입니다 — 바이트를 쥘 칸이 없다(읽는 쪽이 꺼낼 때 범위로 읽는다). */
     struct TextureMipRequest
     {
         string _key;

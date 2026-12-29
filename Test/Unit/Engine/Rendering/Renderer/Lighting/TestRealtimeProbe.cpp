@@ -64,7 +64,7 @@ namespace
     };
 } // namespace
 
-// SceneVoxelGridTest · SceneVoxelizerTest · RealtimeProbeTest — 실시간 프로브 갱신의 CPU 쪽(결정 기록 5-5 R5 · R6). 디바이스 없음(nogpu).
+// SceneVoxelGridTest · SceneVoxelizerTest · RealtimeProbeTest — 실시간 프로브 갱신의 CPU 쪽. 디바이스 없음(nogpu).
 //
 // GPU 컴퓨트(scene_voxelize.hlsl · probe_update.hlsl)는 여기서 돌지 않는다. 대신 컴퓨트가 읽는 입력 행(칠할 일 · 프로브 갱신)을 CPU 기준 구현(SceneVoxelReference — 셰이더와 같은 식)으로
 // 돌려 닫힌 값으로 본다.

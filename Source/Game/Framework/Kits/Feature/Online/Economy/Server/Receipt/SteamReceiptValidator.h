@@ -1,6 +1,6 @@
 /**
  * @file SteamReceiptValidator.h
- * @brief 스팀 결제 영수증 검증 제공자입니다(OnlineKits H3, 스팀 → 구글 → 애플 순서의 첫째). 스토어 이름은 `steam` 입니다. 판단은 틀(`StoreReceiptValidator`)이 하고 여기는 요청과 파싱만 적습니다.
+ * @brief 스팀 결제 영수증 검증 제공자입니다(스팀 → 구글 → 애플 순서의 첫째). 스토어 이름은 `steam` 입니다. 판단은 틀(`StoreReceiptValidator`)이 하고 여기는 요청과 파싱만 적습니다.
  * @details - 영수증은 주문 번호(십진 숫자 글)입니다. 게임 서버가 스팀 결제를 열고(InitTxn) 승인을 마친(FinalizeTxn) 주문을 이 서버가 `ISteamMicroTxn/QueryTxn` 으로 확인합니다.
  *            키(퍼블리셔 웹 API 키)는 설정 파일에 쓰지 않고 환경 변수에서 읽습니다(`ReceiptProviderConfig`).
  *          - 상태 대응: `Succeeded` · `PartialRefund` · `PartialRefundSuspected` Valid(돌려준 품목은 환불 보고가 거둔다), `Refunded` · `Chargedback` · `RefundedSuspected` · `RefundedFraudulent` Refunded,

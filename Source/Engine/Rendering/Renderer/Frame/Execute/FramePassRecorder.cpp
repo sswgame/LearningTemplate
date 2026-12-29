@@ -439,7 +439,7 @@ namespace sw
     void FramePassRecorder::uploadRestAsMorphResult( const RHIUploadPhase& phase )
     {
         // 레스트를 결과 배치로 묶어 결과 버퍼에 올린다 — 정점 셰이더의 결과 읽기(원소 번호 · 풀기)를 컴퓨트 없이 본다. 패스 안에서 올리면 그래프가 낸 전이와 어긋나 준비 단계에서 올린다.
-        // 메시마다 풀 구간(getBaseOf)에 쓴다 — 구간은 목록 순서로 이어져 있지 않다(C-43 부분 갱신).
+        // 메시마다 풀 구간(getBaseOf)에 쓴다 — 구간은 목록 순서로 이어져 있지 않다(부분 갱신).
         FrameMeshDeformState& deform = _state._deform;
         if ( deform._meshMorphPool.isDispatchable() == false )
             return;

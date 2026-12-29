@@ -50,7 +50,7 @@ namespace sw
     struct TextureStreamingBudget
     {
         uint64                          _poolBytes{ 0 };        ///< 위쪽 밉으로 올린 텍스처 바이트 합의 상한(`TextureStreamingPool`)
-        uint64                          _maxBytesInFlight{ 0 }; ///< 범위로 읽는 중 · 제출을 기다리는 위쪽 밉 바이트 합의 상한(MR-2 — 하나가 이보다 크면 혼자일 때만 읽는다)
+        uint64                          _maxBytesInFlight{ 0 }; ///< 범위로 읽는 중 · 제출을 기다리는 위쪽 밉 바이트 합의 상한(하나가 이보다 크면 혼자일 때만 읽는다)
         uint32                          _viewHeightPixels{ 0 }; ///< 주 뷰의 높이(픽셀). 화면 크기를 필요한 밉으로 바꾼다(0 이면 화면을 모르므로 올리고 내리는 판단을 하지 않는다, R6-6)
         const TextureStreamingSettings& _settings;              ///< 정책이 읽는 설정(`TextureStreamingPolicy::decide`)
     };
@@ -187,7 +187,7 @@ namespace sw
          *          GL 은 스레드에 묶인 컨텍스트로 올리므로 워커에서 올릴 수 없다. 업로드는 렌더 스레드가 프레임마다 `completePendingLoads` 로 하거나, 그 스레드에서
          *          `wait()` 한 쪽이 그 자리에서 한다. 렌더 텍스처 · CPU 텍스처는 읽을 파일이 없어 업로드 단계만 있다.
          *          수명 계약: 핸들이 준비된 텍스처의 참조 하나를 쥐고, 마지막 핸들이 사라질 때 놓는다.
-         *          SRV 번호 계약(R-6): 새로 읽는 항목은 시작할 때 번호를 예약해 로드 중 텍스처를 가리키게 하고(`IRHIDevice::reserveBindlessTexture`), 업로드가 끝나면
+         *          SRV 번호 계약: 새로 읽는 항목은 시작할 때 번호를 예약해 로드 중 텍스처를 가리키게 하고(`IRHIDevice::reserveBindlessTexture`), 업로드가 끝나면
          *          같은 번호를 진짜 텍스처로, 실패하면 누락 체커로 다시 묶는다. 받은 쪽은 `TextureLoadOperation::getStableSRV` 를 한 번 받아 쥐면 된다 — 밉 올리기 · 핫 리로드 ·
          *          크기 변경도 같은 번호를 다시 묶는다(언리얼 `FD3D12BindlessDescriptorManager` 도 번호 할당은 스레드 안전이고 디스크립터 갱신은 렌더 스레드가 나중에 한다).
          *          자리 텍스처(엔진 기본 에셋의 로드 중 텍스처 · 누락 체커)는 처음 비동기 요청이 동기로 올려 둔다. 엔진 서비스가 없으면(도구 · 테스트) 예약하지 않는다.
@@ -219,7 +219,7 @@ namespace sw
         Texture2D* acquire( string_view relativePath );
         /**
          * @brief 워커가 읽기를 마친 텍스처를 @p pDevice 에 올립니다(렌더 스레드, 프레임 기록 전 한 번, `FrameRenderer::updateTextureUploads`). 끝낸(bindless 에 등록해 공개한) 수를 반환합니다.
-         * @details 업로드는 세 단계다(RHIAsyncUploads U8) — 워커 읽기 → 이 함수가 `beginUpload`(텍스처 생성 · 제출, 기다리지 않는다) → 이후 프레임의 이 함수가 `finishUpload`
+         * @details 업로드는 세 단계다 — 워커 읽기 → 이 함수가 `beginUpload`(텍스처 생성 · 제출, 기다리지 않는다) → 이후 프레임의 이 함수가 `finishUpload`
          *          (`pollTransfer` 가 `Complete` 면 bindless 등록과 공개). 같은 호출이 이미 제출한 로드의 끝남 확인을 먼저 하고, @p maxCount 는 새로 제출하는 수에 적용한다
          *          (확인은 값싸다). `Busy` 면 그 프레임의 나머지 제출을 미루고 다음 프레임에 다시 낸다. 블로킹이 아닌 길이라 `wait()` 한 쪽이 있으면 그쪽이 먼저 끝낸다.
          *          한 프레임에 @p maxCount 개까지만 제출한다 — 한꺼번에 도착한 수백 장이 한 프레임을 늘리지 않게(언리얼 텍스처 스트리밍의 프레임당 예산과 같다).
@@ -233,11 +233,11 @@ namespace sw
         uint32 flushPendingLoads( IRHIDevice* pDevice );
         /**
          * @brief 아래쪽 밉만 올린 텍스처(비동기 로드, `TextureResidency::StreamingBase`)의 위쪽 밉을 업로드합니다(렌더 스레드, 기록 전, `completePendingLoads` 뒤). 바꿔 끼운 수를 반환합니다.
-         * @details 텍스처 밉 스트리밍(계획 PreloadAndLOD P6)이다 — 첫 화면은 작은 밉으로 빨리 나오고 위쪽 밉은 한 프레임에 @p maxUpgrades 개씩 들어온다(먼저 읽힌 것부터).
-         *          새 GPU 텍스처로 바꿔 끼우고 SRV 번호는 그대로 다시 묶는다(R-6 — 머티리얼은 다시 받지 않는다). 옛 텍스처는 게임 스레드가 해제한다(`releaseRetiredTextures`).
+         * @details 텍스처 밉 스트리밍이다 — 첫 화면은 작은 밉으로 빨리 나오고 위쪽 밉은 한 프레임에 @p maxUpgrades 개씩 들어온다(먼저 읽힌 것부터).
+         *          새 GPU 텍스처로 바꿔 끼우고 SRV 번호는 그대로 다시 묶는다(머티리얼은 다시 받지 않는다). 옛 텍스처는 게임 스레드가 해제한다(`releaseRetiredTextures`).
          *          그 사이 놓인 텍스처 · 다른 디바이스의 텍스처는 건너뛴다(다시 업로드할 때 밉 전부가 올라간다).
          *          풀 예산(`TextureStreamingBudget::_poolBytes`)을 넘는 승급은 내지 않는다 — 그 텍스처부터 줄에 남아 아래쪽 밉 그대로다(예약은 `TextureStreamingPool`).
-         *          줄은 밉 요청(`TextureMipRequest`)만 든다(MR-2): 꺼낼 때 그 밉 구간을 IO 스레드가 범위로 읽고(`AssetIO::readBinaryAssetAsync`), 다 읽은 것을 다음 호출이
+         *          줄은 밉 요청(`TextureMipRequest`)만 든다: 꺼낼 때 그 밉 구간을 IO 스레드가 범위로 읽고(`AssetIO::readBinaryAssetAsync`), 다 읽은 것을 다음 호출이
          *          제출한다. 읽는 중 · 제출 대기 바이트의 합은 `TextureStreamingBudget::_maxBytesInFlight` 아래다. 읽는 사이 마지막 참조가 놓여도 올린다(유예 중에 다시 잡는다).
          *          내리기(R6-6): 알린 화면 크기를 필요한 밉으로 바꿔 항목에 적고, 풀 예산을 넘으면 `TextureStreamingPolicy` 가 고른 텍스처를 작은 밉 사슬로 다시 만들어 같은 SRV 번호에
          *          다시 묶는다(읽기 · 제출은 올리기와 같은 줄). 내린 텍스처가 다시 보이고 예산이 남으면 필요한 밉까지 다시 올린다.
@@ -247,7 +247,7 @@ namespace sw
         uint32 updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget, FrameCountLimit maxUpgrades );
         /**
          * @brief 이번 프레임 텍스처마다의 스트리밍 요구(화면 크기 · 스트리밍 우선순위)를 알립니다(게임 스레드). 열쇠는 `AssetIndex::toCacheKey` 를 이미 거친 것이고, 화면 크기가 0 이하인 줄은 알리지 않습니다.
-         * @details 텍스처 밉 요청 우선순위다(계획 PreloadAndLOD P10 — 언리얼 텍스처 스트리머의 wanted mip · 보이는 것부터). 같은 프레임에 여러 번 부르면 합친다(`TextureStreamingDemand::merge`).
+         * @details 텍스처 밉 요청 우선순위다(언리얼 텍스처 스트리머의 wanted mip · 보이는 것부터). 같은 프레임에 여러 번 부르면 합친다(`TextureStreamingDemand::merge`).
          *          `updateStreaming` 이 위쪽 밉을 기다리는 줄을 우선순위가 급한 것 → 화면 크기의 내림차순(알리지 않은 것은 `Lowest` · 0, 같으면 먼저 읽힌 순)으로 정렬해 쓰고 알림을 비운다 — 한 프레임 안의 값이다.
          *          우선순위는 그대로 밉 구간 읽기의 IO 우선순위다(셀 내용 읽기와 같은 큐 · 같은 규칙).
          */
@@ -268,7 +268,7 @@ namespace sw
         [[nodiscard]] uint64 computeResidentBytes() const;
         /**
          * @brief 지금까지 도착한 텍스처 수입니다(어느 스레드든). 첫 로드가 끝나거나 다시 읽은(핫 리로드) 뒤 오릅니다 — 그때 안정 SRV 번호는 이미 새 텍스처를 가리킵니다.
-         * @details 안정 번호(R-6)라 도착이 머티리얼 · 프리미티브를 더럽히지 않는다. 도착 전 그림을 캐시하는 쪽(그림자 캐시)이 이 수로 다시 그린다.
+         * @details 안정 번호라 도착이 머티리얼 · 프리미티브를 더럽히지 않는다. 도착 전 그림을 캐시하는 쪽(그림자 캐시)이 이 수로 다시 그린다.
          *          밉 올리기 · 내리기는 세지 않는다 — 카메라가 움직일 때마다 바뀌어 캐시가 늘 버려진다(모양은 작은 밉과 같다).
          */
         [[nodiscard]] uint64 getLoadedCount() const;
@@ -302,7 +302,7 @@ namespace sw
         /**
          * @brief 이미 만든 렌더 텍스처를 새 크기로 다시 만듭니다(렌더 스레드, 기록 전에). 크기가 같거나 아직 없으면 크기만 알리고 false 입니다.
          * @details 언리얼 `UTextureRenderTarget2D::ResizeTarget` 에 해당합니다. 위젯이 그리기 크기를 바꾼 캔버스 대상처럼, 먼저 만든 크기가 낡은 경우에 씁니다.
-         *          `Texture2D` 객체는 그대로 두고 GPU 자원만 바꿉니다(빌린 포인터가 그대로 유효합니다). SRV 번호는 지켜 새 타깃으로 다시 묶으므로(R-6)
+         *          `Texture2D` 객체는 그대로 두고 GPU 자원만 바꿉니다(빌린 포인터가 그대로 유효합니다). SRV 번호는 지켜 새 타깃으로 다시 묶으므로
          *          머티리얼은 다시 받지 않는다. 만들지 못하면 그 번호를 누락 체커로 다시 묶는다. 옛 타깃은 해제 줄로 가므로 기다리지 않는다.
          * @return 다시 만들었으면 true 입니다. 실패는 로그를 남깁니다.
          */
@@ -468,7 +468,7 @@ namespace sw
          */
         uint64 getResidentIdentity() const;
         /**
-         * @brief 이 로드의 텍스처를 가리키는 bindless 번호입니다 — 머티리얼이 한 번 받아 쥔다(R-6). 로드 중이면 로드 중 텍스처, 끝나면 진짜 텍스처, 실패하면 누락 체커를 가리킨다.
+         * @brief 이 로드의 텍스처를 가리키는 bindless 번호입니다 — 머티리얼이 한 번 받아 쥔다. 로드 중이면 로드 중 텍스처, 끝나면 진짜 텍스처, 실패하면 누락 체커를 가리킨다.
          * @details 어느 스레드에서든 부른다. 예약하지 못한 로드(엔진 서비스 없음 · 표가 참)와 시작 전에 실패한 로드는 kInvalidDescriptorIndex 다 — 받는 쪽이 누락 체커를 따로 빌린다.
          */
         RHITextureSRVIndex getStableSRV() const;
@@ -486,7 +486,7 @@ namespace sw
         void                                        onUploadSubmitted() override;
 
     private:
-        /** @brief 스트리밍 로드의 읽기입니다(워커) — 머리로 밉 구간을 구하고 꼬리 밉(스트리밍 기반이 올리는 밉부터 끝까지)만 읽는다(MR-3). 읽은 바이트 수를 돌려줍니다. */
+        /** @brief 스트리밍 로드의 읽기입니다(워커) — 머리로 밉 구간을 구하고 꼬리 밉(스트리밍 기반이 올리는 밉부터 끝까지)만 읽는다. 읽은 바이트 수를 돌려줍니다. */
         [[nodiscard]] expected<uint64> readHeadAndTail();
         /** @brief 두 대기 목록에서 이 로드 작업을 뺍니다(다른 스레드가 먼저 집었거나 끝났을 때). */
         void removeFromPollLists( TextureCache::Impl& cache );
@@ -496,8 +496,8 @@ namespace sw
     private:
         friend class TextureCache;                    // 캐시 적중은 단계를 거치지 않고 참조를 쥔 `Ready` 로 만든다 · 렌더 타깃 크기를 적는다
         unique_ptr<DDSImageData>       _pImage;       ///< 로드 단계가 읽은 그림(파일만). 완료 단계가 올리고 버린다
-        string                         _readPath;     ///< 로드 단계가 실제로 읽은 파일(형식 변형이면 변형 파일) — 위쪽 밉을 범위로 다시 읽는다(MR-2)
-        TextureMipLayout               _mipLayout;    ///< 머리로 구한 밉 구간(스트리밍 로드만 — MR-3)
+        string                         _readPath;     ///< 로드 단계가 실제로 읽은 파일(형식 변형이면 변형 파일) — 위쪽 밉을 범위로 다시 읽는다
+        TextureMipLayout               _mipLayout;    ///< 머리로 구한 밉 구간(스트리밍 로드만)
         vector<uint8>                  _tailBytes;    ///< 머리 + 꼬리로 읽은 꼬리 밉 바이트(스트리밍 로드만 — `_pImage` 대신). 완료 단계가 올리고 버린다
         uint32                         _tailFirstMip; ///< 꼬리의 가장 큰 밉
         string                         _loadError;    ///< 로드 단계의 실패 이유 — 완료 단계가 드러낸다

@@ -490,7 +490,7 @@ namespace sw
             const uint64 rawBegin = static_cast<uint64>( plan._firstBlockIndex + blockOrdinal ) * plan._blockSize;
             return static_cast<size_t>( plan._uncompressedSize - rawBegin < plan._blockSize ? plan._uncompressedSize - rawBegin : plan._blockSize );
         };
-        // 원본 크기는 파일에서 온 값이다. 블록마다 저장 바이트로 나올 수 있는 크기인지 본 뒤에만 resize 한다(B-5).
+        // 원본 크기는 파일에서 온 값이다. 블록마다 저장 바이트로 나올 수 있는 크기인지 본 뒤에만 resize 한다.
         uint32 storedBegin = plan._storedBegin;
         size_t decodedSize = 0;
         for ( size_t ordinal = 0; ordinal < plan._listBlock.size(); ++ordinal )

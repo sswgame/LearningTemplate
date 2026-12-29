@@ -297,7 +297,7 @@ class NamingCensusTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# new-api-names 회귀 검사 — diff 글에서 새 함수 · 멤버 · 등록 이름 · Config 키를 모으고, 두 갈래가 각자 더한 같은 이름을 겹침으로 낸다(D3-4).
+# new-api-names 회귀 검사 — diff 글에서 새 함수 · 멤버 · 등록 이름 · Config 키를 모으고, 두 갈래가 각자 더한 같은 이름을 겹침으로 낸다.
 # ------------------------------------------------------------------------------
 BRANCH_A = """diff --git a/Source/Engine/Rendering/Renderer/RenderStability.h b/Source/Engine/Rendering/Renderer/RenderStability.h
 --- a/Source/Engine/Rendering/Renderer/RenderStability.h

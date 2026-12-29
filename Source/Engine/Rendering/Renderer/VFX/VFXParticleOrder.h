@@ -1,7 +1,7 @@
 /**
  * @file VFXParticleOrder.h
  * @brief 방출기 안 입자의 그리는 순서(`VFXSortMode`)를 입자 번호 목록으로 만드는 순수 계산입니다. 렌더러 없이 테스트합니다.
- * @details 입자 데이터는 옮기지 않고 순서 목록(입자 번호의 `uint32` 배열)만 만든다 — 뷰들이 입자 버퍼 하나를 함께 쓰고, 셰이더는 순서 구간으로 입자를 고른다(PS-2).
+ * @details 입자 데이터는 옮기지 않고 순서 목록(입자 번호의 `uint32` 배열)만 만든다 — 뷰들이 입자 버퍼 하나를 함께 쓰고, 셰이더는 순서 구간으로 입자를 고른다.
  *          `ViewDepth` 는 (방출기, 뷰)마다 구간 하나, 나이 순서는 방출기마다 하나다. 깊이 규칙은 메시 투명 정렬(`GPUTransparentSorter::makeTransparentSortKey`)과 같다.
  */
 #pragma once

@@ -47,9 +47,9 @@
  *     직전에 바인딩 상태가 바뀌었으면 세트를 새로 할당해 쓴다(언리얼 Vulkan RHI 와 같은 방식). set 1 은 텍스처 배열.
  *   - OpenGL: DescriptorSet 을 무시하고 binding 만 본다 — b# 가 곧 UBO #, t# 가 곧 텍스처 유닛/SSBO #, u# 는 SSBO 16+#.
  *   - DX11(SM5.0): space 를 모르고 리소스 배열 동적 인덱싱이 없다 — 텍스처는 고정 슬롯이다.
- *   - 머티리얼 텍스처 칸은 16 개다(언리얼 머티리얼 샘플러 한도와 같다 — 결정 기록 5-12). 네 백엔드가 같은 수를 받는다: DX12 · Vulkan 은 bindless 라
+ *   - 머티리얼 텍스처 칸은 16 개다(언리얼 머티리얼 샘플러 한도와 같다). 네 백엔드가 같은 수를 받는다: DX12 · Vulkan 은 bindless 라
  *     칸이 머티리얼 데이터의 인덱스일 뿐이고, DX11 · GL 은 t16..t31 고정 슬롯이다. 그 슬롯은 Vulkan t 밴드(t0..t15) 전체의 **뒤**라, SRV 띠가
- *     밴드 끝까지 자라도 머티리얼 슬롯은 움직이지 않는다(결정 기록 5-12 D2-13 — 라이트 그리드 t12 를 넣으며 띠와 머티리얼 슬롯을 갈랐다).
+ *     밴드 끝까지 자라도 머티리얼 슬롯은 움직이지 않는다(라이트 그리드 t12 를 넣으며 띠와 머티리얼 슬롯을 갈랐다).
  *     DX11 은 샘플러 슬롯이 16 개뿐이라 머티리얼 슬롯에 샘플러를 짝으로 두지 않고 정적 세트의 머티리얼 샘플러(s9 + 0)로 읽는다.
  *     GL 은 텍스처 유닛 16..31 의 결합 샘플러라 프래그먼트 텍스처 유닛이 32 개 이상이어야 한다(디바이스 초기화가 확인한다 — 데스크톱 드라이버는 32).
  */
@@ -352,7 +352,7 @@
 #define SW_LIGHT2D_SOFT_SHADOW_SAMPLES 5
 // 빛이 아니라 2D 그림자 가림막 토막 하나(빛 목록 뒤에 붙는다). 등록부의 빛 종류가 아니라 COUNT 밖이다.
 #define SW_LIGHT_TYPE_SHADOW2D 15
-// 빛이 아니라 라이트 프로브 볼륨 하나(IndirectLighting.md P3). 3D 라이트 뒤, 2D 그림자 토막 앞에 붙고 라이트 그리드가 경계 구로 클러스터에 넣는다.
+// 빛이 아니라 라이트 프로브 볼륨 하나. 3D 라이트 뒤, 2D 그림자 토막 앞에 붙고 라이트 그리드가 경계 구로 클러스터에 넣는다.
 // 원소: positionRadius = (상자 중심 xyz, 상자 대각선 반) · colorIntensity = (첫 프로브 위치 xyz, 0) · directionType = (축마다 간격 xyz, 이 타입) ·
 //       params = (축마다 프로브 수 xyz, g_SwLightProbes 의 첫 프로브 번호) · extra = (가시성 모먼트의 첫 원소 번호, 모먼트가 있으면 1 · 없으면 0, 0, 0)
 //       — 수와 번호는 정확한 정수 실수(2^24 안)다. 모먼트는 실시간 볼륨만 있다(갱신 컴퓨트 probe_update.hlsl 이 쓴다. 베이크는 0 — 체비쇼프 가시성 없이 뒷면 가중만 본다).
@@ -367,7 +367,7 @@
 #define SW_PROBE_VISIBILITY_FLOAT4_COUNT 32u
 // 실시간 프로브 갱신에서 광선이 닿은 면을 비추는 라이트의 상한(라이트 목록 앞에서부터 — probe_update.hlsl computeDirectLight, C++ RealtimeProbeUpdater::makeInputRows).
 #define SW_PROBE_MAX_DIRECT_LIGHTS 8u
-// 빛이 아니라 반사 프로브 하나(IndirectLighting.md P4). 프로브 볼륨처럼 경계 구로 그리드에 들고, 옥타헤드럴 텍셀(선형 RGB, 텍셀 하나가 float4 하나)은
+// 빛이 아니라 반사 프로브 하나. 프로브 볼륨처럼 경계 구로 그리드에 들고, 옥타헤드럴 텍셀(선형 RGB, 텍셀 하나가 float4 하나)은
 // g_SwLightProbes(t13)에 SH9 원소와 함께 이어 붙는다 — 텍스처 슬롯을 쓰지 않아 네 백엔드가 같은 길로 읽는다. 읽는 함수는 lighting.hlsli LightData::sampleReflectionProbe 하나다.
 // 원소: positionRadius = (상자 중심 xyz, 상자 대각선 반) · colorIntensity = (상자 반 크기 xyz, 경계에서 섞는 폭 m) · directionType = (찍은 위치 xyz, 이 타입) ·
 //       params = (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수, g_SwLightProbes 의 첫 원소 번호, 0) — 수와 번호는 정확한 정수 실수(2^24 안)다.
@@ -461,7 +461,7 @@
 // 배치: 헤더 단어 16 개 → 클러스터마다 단어 두 개(목록 안의 시작, 개수) → 라이트 번호 목록(전역 구간이 맨 앞). 클러스터 번호는 (조각 × Y + y) × X + x 다.
 #define SW_LIGHT_GRID_HEADER_WORD_COUNT 16u
 #define SW_LIGHT_GRID_WORDS_PER_CLUSTER 2u
-// 클러스터 칸 수 — 뷰의 NDC 를 X · Y 칸으로, 깊이를 조각으로 나눈다(결정 기록 5-12 D2-13 의 시작값).
+// 클러스터 칸 수 — 뷰의 NDC 를 X · Y 칸으로, 깊이를 조각으로 나눈다(시작값).
 // 컴퓨트 생산자는 클러스터마다의 개수를 그룹 공유 메모리에 두므로 칸 수 × 4 바이트가 그 한도(32KB) 안이어야 한다(ShaderBindingSlots.h 가 확인한다).
 #define SW_LIGHT_GRID_DIM_X 16u
 #define SW_LIGHT_GRID_DIM_Y 9u

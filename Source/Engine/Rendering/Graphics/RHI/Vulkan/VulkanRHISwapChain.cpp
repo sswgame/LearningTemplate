@@ -358,7 +358,7 @@ namespace sw
         // 언리얼 FVulkanSwapChain 과 같은 규칙이다: 요청 → 대체 → 첫 번째 순으로 고르고, 채택한 값을 반환한다
         // (getActualBackBufferFormat → IRHIDevice::getBackBufferFormat). 백버퍼에 그리는 PSO 는 그 값으로
         // 만든다(FrameRenderer::ensurePresentPSO). 렌더타깃 포맷은 PSO 의 일부이지 계약 상수가 아니다.
-        // 표면 형식을 RHIFormat 으로 역매핑한 것만 후보다(대응이 없는 형식은 PSO 를 만들 수 없다). 고른 RHIFormat 이 곧 보고 값이라 둘이 어긋날 수 없다(R-8).
+        // 표면 형식을 RHIFormat 으로 역매핑한 것만 후보다(대응이 없는 형식은 PSO 를 만들 수 없다). 고른 RHIFormat 이 곧 보고 값이라 둘이 어긋날 수 없다.
         vector<RHIFormat>          listCandidate;
         vector<VkSurfaceFormatKHR> listCandidateSurface;
         for ( const VkSurfaceFormatKHR& availableFormat : listFormat )
@@ -584,7 +584,7 @@ namespace sw
     {
         if ( _renderPass.isValid() && _renderPassImageFormat == _imageFormat )
             return true;
-        // 다시 만든 스왑체인의 포맷이 바뀌었다(표면이 다른 포맷만 준다 — 모니터 이동 · HDR 전환). 옛 포맷의 렌더 패스로 프레임버퍼를 만들면 첨부 포맷이 어긋난다(R-8).
+        // 다시 만든 스왑체인의 포맷이 바뀌었다(표면이 다른 포맷만 준다 — 모니터 이동 · HDR 전환). 옛 포맷의 렌더 패스로 프레임버퍼를 만들면 첨부 포맷이 어긋난다.
         if ( _renderPass.isValid() )
             SW_LOG_INFO_ID( "Vulkan.SwapChainRenderPassFormatChanged", "The swap chain format changed (VkFormat %# -> %#) - rebuilding the swap chain render passes", _renderPassImageFormat, _imageFormat );
         destroyRenderPasses();

@@ -38,7 +38,7 @@ namespace sw
 
     /**
      * @enum TextureResidency
-     * @brief DDS 를 GPU 에 업로드할 때 밉 사슬을 어디까지 올리는지입니다(텍스처 밉 스트리밍, 계획 PreloadAndLOD P6).
+     * @brief DDS 를 GPU 에 업로드할 때 밉 사슬을 어디까지 올리는지입니다(텍스처 밉 스트리밍).
      */
     ENUM()
     enum class TextureResidency : uint8
@@ -54,7 +54,7 @@ namespace sw
         Submitted = 0,   ///< 텍스처를 만들고 업로드를 냈다. `finishUpload` 가 끝남을 확인하고 bindless 에 등록한다
         Busy,            ///< 스테이징이 차서 못 냈다(만든 텍스처는 지웠다). 다음 프레임에 다시 부른다
         Failed,          ///< 되풀이해도 안 된다(오류를 남겼고 만든 것은 지웠다)
-        AlreadyResident, ///< 이미 산 SRV 번호로 올라가 있어 아무것도 바꾸지 않았다. 내용을 바꾸려면 `detachRHIKeepingSRV` 로 뗀 뒤 다시 부른다(R-6)
+        AlreadyResident, ///< 이미 산 SRV 번호로 올라가 있어 아무것도 바꾸지 않았다. 내용을 바꾸려면 `detachRHIKeepingSRV` 로 뗀 뒤 다시 부른다
     };
 
     class IRHIDevice;
@@ -91,16 +91,16 @@ namespace sw
         /** @brief `readImage` 가 실제로 읽는 경로입니다 — 붙은 장치가 고른 형식 변형이 쿠킹돼 있으면 그 경로, 아니면 @p assetID 그대로다(밉 범위 읽기가 같은 파일을 읽게). */
         [[nodiscard]] static string findReadPath( const AssetID& assetID );
         /**
-         * @brief 읽은 이미지의 밉마다 파일 구간입니다(`DDSImageData::_dataOffset` 부터 큰 밉 순. DDS 는 큰 밉부터 이어진다). 픽셀은 쥐지 않는다(MR-2, 올리기 줄이 범위로 다시 읽는다).
+         * @brief 읽은 이미지의 밉마다 파일 구간입니다(`DDSImageData::_dataOffset` 부터 큰 밉 순. DDS 는 큰 밉부터 이어진다). 픽셀은 쥐지 않는다(올리기 줄이 범위로 다시 읽는다).
          * @details 머리를 다시 풀지 않고 업로드와 같은 밉 배치(`RHITextureMipSpan::computeLayout`)로 센다 — 업로드가 읽는 구간과 어긋날 수 없다.
          */
         [[nodiscard]] static TextureMipLayout makeMipLayout( const DDSImageData& image );
         /** @brief 위쪽 밉 올리기가 읽기 시작할 밉입니다 — 텍스처 품질 @p qualityMipDrop(`gv_textureMipDrop` 의 `TextureCache` 사본)이 버리는 밉 수다(`beginUploadFromImage` 의 품질 버리기와 같은 식). */
         [[nodiscard]] static uint32 computeStreamInFirstMip( const TextureMipLayout& layout, int32 qualityMipDrop );
-        /** @brief 스트리밍 기반(`StreamingBase`)이 처음 올리는 가장 큰 밉입니다 — 버릴 수 있는 만큼 버린 밉(`beginUploadFromImage` 의 같은 식). 첫 로드는 이 밉부터 끝까지(꼬리)만 읽는다(MR-3). */
+        /** @brief 스트리밍 기반(`StreamingBase`)이 처음 올리는 가장 큰 밉입니다 — 버릴 수 있는 만큼 버린 밉(`beginUploadFromImage` 의 같은 식). 첫 로드는 이 밉부터 끝까지(꼬리)만 읽는다. */
         [[nodiscard]] static uint32 computeResidentFirstMip( const TextureMipLayout& layout );
         /**
-         * @brief 첫 로드를 꼬리 밉(@p firstMip 부터 끝까지)만으로 올리는 1단계입니다(MR-3 — 비동기 스트리밍 로드는 머리와 꼬리 구간만 읽는다). `beginUploadFromImage` 의 꼬리 판이다.
+         * @brief 첫 로드를 꼬리 밉(@p firstMip 부터 끝까지)만으로 올리는 1단계입니다(비동기 스트리밍 로드는 머리와 꼬리 구간만 읽는다). `beginUploadFromImage` 의 꼬리 판이다.
          * @details @p tailBytes 는 그 구간의 파일 바이트(`TextureMipLayout::getRange`)다. 끝나면 그대로 돌려준다(`Busy` 면 같은 바이트로 다시 낸다). 위쪽 밉 수는 `firstMip - 품질이 버리는 밉` 이다.
          */
         [[nodiscard]] Texture2DUploadStep beginUploadTail( IRHIDevice* pDevice, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& tailBytes,
@@ -112,7 +112,7 @@ namespace sw
         [[nodiscard]] bool loadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& image, TextureResidency residency, int32 qualityMipDrop );
         /**
          * @brief 새 업로드의 1단계입니다 — GPU 텍스처를 만들고 밉 사슬 업로드를 제출합니다. `Poll` 이면 기다리지 않습니다. 디바이스를 쓰는 스레드에서만 부릅니다.
-         * @details 세 단계(워커 읽기 → `beginUploadFromImage` → 이후 프레임의 `finishUpload`)의 가운데다(RHIAsyncUploads U8). 제출한 텍스처는 `finishUpload` 가 `Ready` 를 돌려주기 전에는
+         * @details 세 단계(워커 읽기 → `beginUploadFromImage` → 이후 프레임의 `finishUpload`)의 가운데다. 제출한 텍스처는 `finishUpload` 가 `Ready` 를 돌려주기 전에는
          *          bindless 에 등록하지 않는다(전송 계약 1 · 8) — 그 사이 `isRHIValid` 는 거짓이다.
          * @param qualityMipDrop 텍스처 품질이 버리는 위쪽 밉 수(`TextureCache` 가 기동 때 뜬 `gv_textureMipDrop` 사본, 다시 시작해야 바뀐다).
          * @param asyncWait `Block` 이면 `Busy` 를 기다려 넘긴다(블로킹 헬퍼, 동기 `acquire` 의 `wait()`). `Poll` 이면 `Busy` 를 그대로 돌려준다.
@@ -130,9 +130,9 @@ namespace sw
         /**
          * @brief 밉 @p firstMip 부터 끝까지를 새 GPU 텍스처로 올리는 1단계입니다 — 새 텍스처를 만들고 업로드를 제출합니다(렌더 스레드, 기록 전).
          *        @p firstMip 이 지금 가장 큰 밉보다 작으면 올리기(위쪽 밉 스트리밍), 크면 내리기다(R6-6 — 같은 번호를 작은 텍스처로 다시 묶는다, 언리얼 `FTexture2DStreamOut`).
-         * @details 첫 업로드와 같은 세 단계다(RHIAsyncUploads U8): 이 함수 → 이후 프레임의 `finishStreamIn`. 그 사이 이 텍스처는 아래쪽 밉 그대로 그려진다. 실패하면 아래쪽 밉 그대로
+         * @details 첫 업로드와 같은 세 단계다: 이 함수 → 이후 프레임의 `finishStreamIn`. 그 사이 이 텍스처는 아래쪽 밉 그대로 그려진다. 실패하면 아래쪽 밉 그대로
          *          남는다(오류를 남긴다). 이미 올리는 중이거나 올릴 것이 없으면 `Failed` 다(오류 없음).
-         *          @p mipBytes 는 그 밉들의 파일 구간(`TextureMipLayout::getRange`)을 범위로 읽은 바이트다(MR-2 — 줄은 바이트를 쥐지 않는다). 함수가 끝나면 그대로 돌려준다
+         *          @p mipBytes 는 그 밉들의 파일 구간(`TextureMipLayout::getRange`)을 범위로 읽은 바이트다(줄은 바이트를 쥐지 않는다). 함수가 끝나면 그대로 돌려준다
          *          (`Busy` 면 부르는 쪽이 같은 바이트로 다음 프레임에 다시 낸다 — 스테이징이 복사했으므로 `Submitted` 뒤에는 버려도 된다).
          * @param asyncWait `Block` 이면 `Busy` 를 기다려 넘긴다. `Poll` 이면 `Busy` 를 그대로 돌려줍니다(만든 텍스처는 지웠다).
          */
@@ -140,7 +140,7 @@ namespace sw
         /**
          * @brief `beginUploadMips` 가 낸 업로드가 끝났는지 보고, 끝났으면 새 텍스처를 bindless 에 등록해 바꿔 끼웁니다(렌더 스레드).
          * @details 옛 자원은 @p outRetired 로 내놓는다: 게임 스레드가 이미 만든 패킷이 옛 SRV 번호를 값으로 가지고 있으므로 그 패킷이 끝난 뒤에 해제한다(`TextureCache::releaseRetiredTextures`).
-         *          SRV 번호는 그대로 새 텍스처로 다시 묶는다(R-6) — 머티리얼은 다시 받지 않는다.
+         *          SRV 번호는 그대로 새 텍스처로 다시 묶는다 — 머티리얼은 다시 받지 않는다.
          * @return `Ready` 면 바꿔 끼웠다. `Failed` 면 아래쪽 밉 그대로이고 새 텍스처는 지웠다(장치 교체로 낸 업로드가 사라진 경우 포함).
          */
         [[nodiscard]] AsyncLoadState finishStreamIn( IRHIDevice* pDevice, AsyncWait asyncWait, RHIBindlessTexture& outRetired );
@@ -210,7 +210,7 @@ namespace sw
         /** @brief bindless SRV 번호입니다. 게임 스레드(머티리얼)가 읽는 동안 렌더 스레드가 바꿔 끼울 수 있어 원자값으로 읽는다. */
         RHITextureSRVIndex getSRV() const { return _srv.load( std::memory_order_acquire ); }
         /**
-         * @brief 수명 내내 같은 SRV 번호입니다 — 올라왔으면 그 번호, 올리는 중이면 지키는 번호(로드 중 텍스처 · 옛 텍스처 · 누락 체커를 가리킨다)입니다(R-6).
+         * @brief 수명 내내 같은 SRV 번호입니다 — 올라왔으면 그 번호, 올리는 중이면 지키는 번호(로드 중 텍스처 · 옛 텍스처 · 누락 체커를 가리킨다)입니다.
          * @details 머티리얼은 이 번호를 한 번 받아 쥔다 — 첫 업로드 · 밉 올리기 · 크기 변경 · 핫 리로드가 같은 번호를 다시 묶으므로 다시 받지 않는다.
          */
         RHITextureSRVIndex getStableSRV() const
@@ -345,7 +345,7 @@ namespace sw
         atomic<RHITextureHandle>   _handle;
         atomic<RHITextureSRVIndex> _srv;
         /// @brief 올리는 동안 지키는 SRV 번호입니다 — 로드를 시작할 때 예약한 번호(`attachReservedSRV`)이거나 다시 만드는 텍스처의 번호(`detachRHIKeepingSRV`)다.
-        ///        다음 `finishUpload` 가 새 텍스처로 다시 묶는다(R-6). 게임 스레드가 `getStableSRV` 로 읽으므로 원자값이다.
+        ///        다음 `finishUpload` 가 새 텍스처로 다시 묶는다. 게임 스레드가 `getStableSRV` 로 읽으므로 원자값이다.
         atomic<RHITextureSRVIndex> _keptSRV{ kInvalidDescriptorIndex };
         /// @brief `_keptSRV` 를 낸 디바이스입니다 — 다시 만드는 동안은 `_pDevice` 가 비므로 따로 둔다. 그 디바이스가 내려가면(`clearRHI` · `releaseRHI`) 번호도 버린다.
         atomic<IRHIDevice*> _pKeptSRVDevice{ nullptr };

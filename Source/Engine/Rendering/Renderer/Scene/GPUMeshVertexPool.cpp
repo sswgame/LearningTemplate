@@ -46,7 +46,7 @@ namespace sw
         const MeshRenderData& proxy                = mesh.getRenderData();
         if ( proxy.isRHIValid() )
         {
-            // GPU 원본 — 렌더 프록시 버퍼는 [위치 구간(그릴 정점 수 칸)][속성 구간] 이다(`Mesh::getAttributeStreamOffset`). CPU 정점을 읽지 않는다(R-15).
+            // GPU 원본 — 렌더 프록시 버퍼는 [위치 구간(그릴 정점 수 칸)][속성 구간] 이다(`Mesh::getAttributeStreamOffset`). CPU 정점을 읽지 않는다.
             const RHIBufferHandle source = proxy.getVertexBuffer();
             _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationPosition, source, 0, static_cast<uint64>( count ) * constant::render::kMeshPositionStride, firstVertex } );
             _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
@@ -194,7 +194,7 @@ namespace sw
         } );
         if ( bPlaced == false )
             return false;
-        // 정점은 GPU 원본(렌더 프록시)에서 복사로 채운다. 프레임 업로드 단계가 기록한다(R-15). 인덱스는 CPU 인덱스에서 그대로 올린다(내용을 담아 만든 인덱스 버퍼의 구간 갱신).
+        // 정점은 GPU 원본(렌더 프록시)에서 복사로 채운다. 프레임 업로드 단계가 기록한다. 인덱스는 CPU 인덱스에서 그대로 올린다(내용을 담아 만든 인덱스 버퍼의 구간 갱신).
         // 스테이징이 모자라(`Busy`) 못 올린 메시는 자리를 놓는다. 다음 update 가 새 자리에 다시 채운다(`_uploadRetry`).
         const RHISubmitResult indexResult = _listScratchIndexRegion.empty()
                                               ? RHISubmitResult::Accepted
@@ -211,7 +211,7 @@ namespace sw
 
     void GPUMeshVertexPool::repack( IRHIDevice* pDevice, uint32 maxVertexCount )
     {
-        // 옛 풀 정점 버퍼는 새 풀로 GPU 복사하는 원본이다(R-15 — CPU 정점을 다시 읽지 않는다). 그 복사를 프레임 업로드 단계가 기록한 뒤에 지연 해제한다.
+        // 옛 풀 정점 버퍼는 새 풀로 GPU 복사하는 원본이다(CPU 정점을 다시 읽지 않는다). 그 복사를 프레임 업로드 단계가 기록한 뒤에 지연 해제한다.
         // 옛 자리(구간 시작)를 먼저 적어 둔다 — 아래에서 새 자리로 덮는다. 내용이 바뀌어 다시 들어온 메시는 옛 자리가 없다(쓸기가 돌려줬다).
         const RHIBufferHandle oldVertexBuffer   = _vertexBuffer._buffer;
         const uint32          oldAttributeStart = RHIMeshVertexStreams::computeAttributeOffset( getCapacity() );

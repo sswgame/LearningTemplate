@@ -2,7 +2,7 @@
  * @file InspectorImportEditModel.h
  * @brief 인스펙터의 Import Settings 절 모델입니다 — 고른 원본(모델 · 텍스처)의 해석한 임포트 설정을 값마다 "폴더 규칙 · 서술 예외" 표시와 함께 내고,
  *        고친 값은 그 에셋 서술(`.meta` 의 `_listImportOverride`)에 차이로 써 그 원본만 다시 임포트합니다. ImGui 를 모릅니다(MVVM 계약).
- * @details 유니티 `.meta` 임포터 블록을 인스펙터가 고치는 것, 언리얼 `UAssetImportData` 를 Details 가 보이는 것과 같은 자리다(설계 M3). 기본값은 폴더 규칙이 주고
+ * @details 유니티 `.meta` 임포터 블록을 인스펙터가 고치는 것, 언리얼 `UAssetImportData` 를 Details 가 보이는 것과 같은 자리다. 기본값은 폴더 규칙이 주고
  *          서술은 차이만 든다(우선순위 프리셋 < 규칙 < 서술). 검증은 임포터의 해석(`resolveRule`)이 한다 — 해석이 지는 예외는 쓰지 않는다(폴백 없음).
  *          서술 쓰기는 되돌리기 한 단계다(서술 글 전 · 후, 데이터 단계 `restoreMetaText` — 되돌려도 다시 임포트한다). 씬은 dirty 가 아니다.
  *          모델 원본이면 머티리얼 슬롯 표(리맵)와 꺼내기(Extract Materials) · 리맵 지우기도 맡는다(유니티 Model Importer 의 Materials 탭).

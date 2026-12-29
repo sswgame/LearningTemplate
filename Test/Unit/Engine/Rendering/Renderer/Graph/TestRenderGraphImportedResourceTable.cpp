@@ -223,7 +223,7 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, ChangedAccessesReturnToTheir
 /**
  * @brief [RenderGraphImportedResourceTableTest] 패스 안 전이(`transition`)는 쓰기로 선언한 등록 자원만 이 패스의 리스트에 낸다 — 선언하지 않은 이름은 오류이고 아무것도 내지 않는다
  * @details 패스 기록 면(`IRHIPassCommandList`)에는 전이가 없어 이 길 하나다(아래 static_assert). 읽기 접근 핸들로 부르는 코드는 컴파일되지 않는다(static_assert — 그래프가 레벨 앞에서 옮긴다).
- *          결함이면 병렬 레벨의 워커가 선언하지 않은 자원의 추적 상태를 바꾼다(앞 리스트가 배리어 없이 먼저 실행된다 — RHI 검토 S1).
+ *          결함이면 병렬 레벨의 워커가 선언하지 않은 자원의 추적 상태를 바꾼다(앞 리스트가 배리어 없이 먼저 실행된다).
  *          변이: 선언 검사를 빼면 선언 안 한 전이가 리스트에 들어가 개수 단언이, 버퍼 판을 텍스처로 내면 버퍼 단언이 진다.
  */
 SW_TEST_CASE( RenderGraphImportedResourceTableTest, PassTransitionsOnlyDeclaredWrites )

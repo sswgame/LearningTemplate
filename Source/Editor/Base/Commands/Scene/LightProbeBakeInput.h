@@ -7,7 +7,7 @@
  *          그림자와 가림은 물리 레이캐스트로 봅니다(물리 셰이프가 없는 메시는 빛을 가리지 않는다). 레이를 쏘는 씬은 플레이 씬이 아니라 베이크마다 세우는
  *          정적 콜라이더만의 씬입니다(`ScenePhysicsSubsystem::createStaticScene3D` — 편집 중에는 바디가 없고, 플레이 중이어도 움직이는 바디는 베이크하지 않는다). 면의 반사율은 볼륨이 정한 값 하나입니다
  *          (`LightProbeVolumeComponent::getBounceAlbedo` — 물리 씬은 머티리얼을 모른다).
- *          하늘은 스카이 컴포넌트(D3-7.4)의 그러데이션을 빈 방향마다 그대로 셉니다(`SkyGradient::evaluateRadiance` — 셰이더 `sky.hlsl` 과 같은 식).
+ *          하늘은 스카이 컴포넌트의 그러데이션을 빈 방향마다 그대로 셉니다(`SkyGradient::evaluateRadiance` — 셰이더 `sky.hlsl` 과 같은 식).
  *          스카이가 없으면 세기 0 이라 0 입니다(폴백 없음 — 하늘이 없는 씬의 빈 방향은 어둡다).
  *          같은 씬 · 같은 볼륨이면 결과가 같습니다(방향 수열이 결정적이다).
  */

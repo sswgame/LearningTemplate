@@ -2,7 +2,7 @@
  * @file MultiplayerProfilerViewModel.h
  * @brief Multiplayer 창 Profiler 탭의 ViewModel — 대상 프로세스의 시계열 · 메시지 종류별 비중 · 복제 셈을 모으고(`gather`), 수집(`update`) · 지우기 명령을 받습니다. ImGui 를 모릅니다.
  * @details 시계열(`EditorNetProfilerHistory`)은 재생 세션이 소유해 창을 닫았다 열어도 남는다. 수집은 탭이 보일 때(또는 "Record while hidden")만 0.5 초마다
- *          자식에 `net.stats` 를 묻는다(서버 디버깅 S5). 수집 기록이지 씬 문서가 아니라 되돌리기에 남지 않는다.
+ *          자식에 `net.stats` 를 묻는다. 수집 기록이지 씬 문서가 아니라 되돌리기에 남지 않는다.
  *          감시 값(`Editor.NetPlayProfiler*`)과 개발 명령 `netplay.profile` 도 이 .cpp 에 있다.
  */
 #pragma once

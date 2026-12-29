@@ -314,7 +314,7 @@ namespace sw
             uint32           _colorCount{ 0 };
             uint16           _arrColorSlice[kMaxColorAttachments]{}; ///< 첨부마다 붙인 면
             uint16           _depthSlice{ 0 };
-            uint8            _arrColorMip[kMaxColorAttachments]{}; ///< 첨부마다 붙인 밉(R-10)
+            uint8            _arrColorMip[kMaxColorAttachments]{}; ///< 첨부마다 붙인 밉
             uint8            _depthMip{ 0 };
             /** @brief 키가 같으면 true 를 반환합니다. */
             bool operator==( const CompositeFboKey& other ) const

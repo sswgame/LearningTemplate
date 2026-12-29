@@ -3,7 +3,7 @@
   VRoid AvatarSample_D 의 Live Link Face 연결 표 — 아이폰 앱(ARKit 52 채널)의 값이 이 얼굴 리그(avatar_sample_d.facial.xml)의 표정으로 간다.
   표정 값 = 채널 × 배율의 합(리그가 0..1 로 자른다). 입 모양 다섯(aa · ih · ou · ee · oh)은 턱 · 입술 채널로, 눈 깜빡임은 눈 채널 그대로, 감정 넷(happy · sad · angry · Surprised)은
   입꼬리 · 눈썹 · 눈 크기 채널의 합으로 만든다. relaxed 는 입력이 없다(앱에 대응 채널이 없다).
-  첫 배율은 ARKit 의 일반 범위로 정한 값이다 — 실제 iPhone 앱으로 얼굴을 움직여 보며 어색한 표정의 배율을 고친다(계획 FacialAnimation F4).
+  첫 배율은 ARKit 의 일반 범위로 정한 값이다 — 실제 iPhone 앱으로 얼굴을 움직여 보며 어색한 표정의 배율을 고친다.
   쓰는 법: 이 머리를 그리는 오브젝트에 LiveLinkFaceComponent 를 더하고 Mapping 을 이 파일로 둔다(UDP 포트를 열므로 프리팹에 넣지 않는다).
 -->
 <LiveLinkFaceMapping _layoutPath="guid:fb4d1aa497ad2448288bd7509d0980a1">

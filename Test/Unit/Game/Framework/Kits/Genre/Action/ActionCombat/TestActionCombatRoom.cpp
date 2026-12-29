@@ -207,7 +207,7 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackHitsFacingBoxWithArmorAndCooldown )
     SW_EXPECT_TRUE( isCleared( room ) );
 }
 
-/** @brief [ActionCombatRoomTest] 공격 상자의 거리 · 크기는 룸 규칙에서 온다. 코드 상수였을 때는 데이터를 바꿔도 판정이 그대로였다(AC-02). */
+/** @brief [ActionCombatRoomTest] 공격 상자의 거리 · 크기는 룸 규칙에서 온다. 코드 상수였을 때는 데이터를 바꿔도 판정이 그대로였다. */
 SW_TEST_CASE( ActionCombatRoomTest, AttackBoxFollowsRules )
 {
     RoomFixture fixture;

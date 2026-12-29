@@ -29,7 +29,7 @@ namespace sw
     namespace
     {
         [[maybe_unused]] constexpr int32 kScopeNameColumnWidth = 32;
-        [[maybe_unused]] constexpr int32 kProfileTenthScale    = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
+        [[maybe_unused]] constexpr int32 kProfileTenthScale    = 10; ///< 소수 첫째 자리까지 정수로 든다
 
         /** @brief 이 스레드에서 지금 열린 계측 구간 수입니다(타임라인의 겹). */
         thread_local uint16 t_profileScopeDepth = 0;

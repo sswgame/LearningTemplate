@@ -1,5 +1,5 @@
 // AccountTicketSubsystemTest — 접속 티켓 받기 도우미(`AccountTicketSubsystem`)의 입구 검사: 빈 칸 · 0 이하 시한 · `host:port` 가 아닌 주소는 연결을 열기 전에 이유와 함께 거절하고,
-// 자격 없이 붙는 길로 대신하지 않는다. 로그인 → 티켓의 성공 길은 로그인 서버 두 프로세스 시나리오(OnlineKits F5 `net.ticketconnect`)가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 자격 없이 붙는 길로 대신하지 않는다. 로그인 → 티켓의 성공 길은 로그인 서버 두 프로세스 시나리오(`net.ticketconnect`)가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTicketSubsystem.h"

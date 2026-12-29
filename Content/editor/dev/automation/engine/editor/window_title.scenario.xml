@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 창 제목이 미저장 표시(*)를 따라간다(EditorPlus E5). 새 씬을 임시 경로로 저장해 두고 시작하므로 Ctrl+S 가 저장소의 씬을 바꾸지 않는다.
+  에디터 시나리오 — 창 제목이 미저장 표시(*)를 따라간다. 새 씬을 임시 경로로 저장해 두고 시작하므로 Ctrl+S 가 저장소의 씬을 바꾸지 않는다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/window_title.scenario.xml -unattended
 -->
 <Scenario name="editor.window_title" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">

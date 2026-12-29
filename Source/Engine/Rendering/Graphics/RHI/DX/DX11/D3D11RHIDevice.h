@@ -279,7 +279,7 @@ namespace sw
             Microsoft::WRL::ComPtr<ID3D11RenderTargetView>   _rtv;
             Microsoft::WRL::ComPtr<ID3D11DepthStencilView>   _dsv;
             Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> _srv;
-            /// @brief (밉, 면) 마다의 RTV 와 DSV 입니다(칸 `mip * _arraySize + slice` — 다운샘플 체인이 밉 하나에 그린다, R-10). 하나뿐이면 비어 있고 `_rtv` 와 `_dsv` 를 씁니다(둘은 항상 (0, 0) 입니다).
+            /// @brief (밉, 면) 마다의 RTV 와 DSV 입니다(칸 `mip * _arraySize + slice` — 다운샘플 체인이 밉 하나에 그린다). 하나뿐이면 비어 있고 `_rtv` 와 `_dsv` 를 씁니다(둘은 항상 (0, 0) 입니다).
             vector<Microsoft::WRL::ComPtr<ID3D11RenderTargetView>> _listSliceRTV;
             vector<Microsoft::WRL::ComPtr<ID3D11DepthStencilView>> _listSliceDSV;
             /// @brief 만들 때의 서술(`RHITextureInfo::fromDesc`)입니다. 크기 · 밉 수 · 면 수의 유일한 사본이고 `describeTextureNative` 가 그대로 돌려준다.

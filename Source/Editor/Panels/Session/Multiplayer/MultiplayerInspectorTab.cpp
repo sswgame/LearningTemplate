@@ -25,7 +25,7 @@ namespace sw::editor
 
     /**
      * @class MultiplayerInspectorTab
-     * @brief Inspector 탭 — 전용 서버의 하이어라키(`scene.tree`) · 컴포넌트 값(`object.dump`)을 보이고 개발 명령 입력줄을 디버그 채널로 보냅니다(서버 디버깅 S3).
+     * @brief Inspector 탭 — 전용 서버의 하이어라키(`scene.tree`) · 컴포넌트 값(`object.dump`)을 보이고 개발 명령 입력줄을 디버그 채널로 보냅니다.
      * @details 언리얼 PIE 의 서버 월드 아웃라이너에 해당. 세션이 띄운 전용 서버에는 세션이 고른 포트 · 토큰으로 붙고, 이미 떠 있는 서버에는 주소 · 토큰으로 붙는다.
      *          값은 `MultiplayerInspectorViewModel::gather` 가 모으고 붙기 · 읽기 · 입력줄은 그 명령이다(MVVM 계약). 리슨 호스트(App)는 채널을 열지 않아 이 탭의 대상이 아니다.
      */

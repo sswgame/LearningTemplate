@@ -25,7 +25,7 @@ SW_API SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_cameraPreset ); ///< 플�
 SW_EXTERN_GLOBAL_VARIABLE( bool, gv_gore );                            ///< 신체 절단 · 훼손 모습입니다(연령에 맞춰 끈다). 절단 컴포넌트가 읽고, 끄면 몸이 온전하게 남습니다.
 
 // 접근성, UI, 자막
-SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, gv_colorVisionMode );             ///< 색각 보정입니다(0 끔, 1 적색약, 2 녹색약, 3 청색약). 캔버스(UI)가 겁니다. 렌더러는 화면 출력 뷰의 `g_CameraFrame.z` 에 방식을 싣고, 톤맵 쪽 셰이더(`post_grade.hlsli`)는 쿠킹과 함께 들어온다(UserSettingsConsumers U3).
+SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, gv_colorVisionMode );             ///< 색각 보정입니다(0 끔, 1 적색약, 2 녹색약, 3 청색약). 캔버스(UI)가 겁니다. 렌더러는 화면 출력 뷰의 `g_CameraFrame.z` 에 방식을 싣고, 톤맵 쪽 셰이더(`post_grade.hlsli`)는 쿠킹과 함께 들어온다.
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiScale );                         ///< 게임 UI 배율.
 SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_uiTheme );                ///< 게임 UI 테마 이름입니다(UISubsystem 이 테마 목록에서 고르며, 목록에 없으면 목록의 기본 테마를 씁니다).
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiTextScale );                     ///< 게임 UI 글자 크기 배율입니다(줄여도 글은 12 UI 단위 밑으로 가지 않습니다. UIScaleSettings).

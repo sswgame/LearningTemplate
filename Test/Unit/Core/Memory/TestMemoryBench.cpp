@@ -1,4 +1,4 @@
-// MemoryBenchTest — 할당 · 해제 한 번의 비용을 스레드 수 · 크기 · 해제 모양마다 잰다(감사 C-6, 설계 AC-1 걸음 ①).
+// MemoryBenchTest — 할당 · 해제 한 번의 비용을 스레드 수 · 크기 · 해제 모양마다 잰다(감사 C-6).
 #include "pch.h"
 
 #include "Core/Container/vector.h"

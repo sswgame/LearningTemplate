@@ -8,7 +8,7 @@
 
 SW_TEST_FILE_BEGIN( TestSiblingOrderKey )
 
-// SiblingOrderKeyTest — 형제 순서 분수 색인 키: 사이 고르기 · 틈이 다 찬 경우 · 끝에 더하기 · 다시 펴기(설계 E-6).
+// SiblingOrderKeyTest — 형제 순서 분수 색인 키: 사이 고르기 · 틈이 다 찬 경우 · 끝에 더하기 · 다시 펴기.
 
 /**
  * @brief [SiblingOrderKeyTest] 앞 · 뒤 키 사이의 키는 둘 사이 가운데다 — 앞에 더하기도 0 아래로 내려가지 않는다

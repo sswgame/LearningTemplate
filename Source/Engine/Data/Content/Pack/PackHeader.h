@@ -10,7 +10,7 @@
  *          블록 표(8B × 블록) · (블록 해시 표, 32B × 블록 — `HasBlockHash` 일 때) · 항목 경로 목록(스트링 풀, NUL 종료 경로를 잇는다) · 헤더(96B, 파일 끝). FAT 은 경로 해시 오름차순이고 리더는 아니면 거절한다.
  *          헤더를 끝에 두는 것은 언리얼 pak(`FPakInfo` 가 파일 끝)과 같은 자리다 — 스트림 쓰기(`PackStreamWriter`)가 앞에서부터 한 번 쓰면서 파일 내용 해시를
  *          함께 세려면 마지막에 정해지는 칸(오프셋 · 수)이 앞에 있으면 안 된다. 색인 구역(FAT · 블록 표 · 블록 해시 표 · 스트링 풀 · 헤더)은 `_indexOffset` 부터 파일 끝까지 빈틈 없는 한 구간이고(리더가 확인한다)
- *          패치 서명은 이 구간의 SHA-256 에 건다(PK-5).
+ *          패치 서명은 이 구간의 SHA-256 에 건다.
  *          모든 항목은 `_blockSize`(압축 전) 블록으로 잘려 블록마다 압축되고 CRC32 는 블록 표에 있다 — 구간 읽기(`PackReader::readFile` 의 `ByteRange`)가 걸친 블록만 읽는다.
  *          경로 해시는 구분자를 '/' 로 맞춘 팩 안 경로(도메인 제외 — `engine.pack` 의 항목은 `pipelines/forward/forward_pipeline.xml`)의 대소문자 무시
  *          FNV-1a 64(`Hash::compute`, `TextCase::IgnoreCase`)입니다. `PackLayoutMode` 는 페이로드 자리 규칙일 뿐이다(구역 순서는 같다).

@@ -614,7 +614,7 @@ namespace sw
             /**
              * @brief @p physicalDevice 의 파이프라인 캐시 파일(`<Bin>/ShaderCacheSubsystem/vk_pipeline_cache_…bin` — `RHIPipelineCacheFile::makeRelativePath`)입니다.
              * @details 작업 폴더가 아니라 실행 파일 폴더 기준이다 — 병렬 실행(ctest -j · 시나리오 행렬)도 같은 `Bin` 을 쓰고, 이 캐시는 같은 빌드의 실행끼리 나누는 것이 목적이다(쓰기는 원자적 바꿔치기라 겹쳐도 깨지지 않는다).
-             *          장치 · 드라이버마다 파일이 따로다(`RHIPipelineCacheFile`, R-13).
+             *          장치 · 드라이버마다 파일이 따로다(`RHIPipelineCacheFile`).
              */
             static AbsolutePath getVulkanPipelineCachePath( VkPhysicalDevice physicalDevice )
             {
@@ -1955,7 +1955,7 @@ namespace sw
         // 세마포어와 이미지별 펜스 표는 스왑체인 이미지 개수로 크기가 정해지므로 함께 다시 만든다.
         destroyFrameFences();
         _swapChain.destroySemaphores();
-        // 옛 스왑체인은 새 생성의 oldSwapchain 으로 물려준다(같은 서피스 — 표시 엔진이 자원을 넘겨받는다, R-8).
+        // 옛 스왑체인은 새 생성의 oldSwapchain 으로 물려준다(같은 서피스 — 표시 엔진이 자원을 넘겨받는다).
         _swapChain.retireForRecreate();
 
         // 실패하면 부르는 쪽이 다음 프레임에 다시 시도한다(최소화 · 복원 중에는 서피스 크기가 잠시 0 이라 실패한다). 알림은 연달아
@@ -2495,7 +2495,7 @@ namespace sw
         const bool bCannotStartFrame = _requestedExtent.isEmpty() || isDeviceLost();
         if ( bCannotStartFrame )
             return;
-        savePipelineCacheIfDue(); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
+        savePipelineCacheIfDue(); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다
 
         // 재생성이 성공할 때만 표시를 내린다. 실패해도 내리면 복원 도중 한 번 실패한 뒤 스왑체인 없이 프레임을 영영 건너뛴다
         // (창이 검은 채로 멈춤).
@@ -2538,7 +2538,7 @@ namespace sw
         retireFinishedTransfers();
         // 이 칸의 GPU 사용이 끝났다. 값이 바뀔 때만 쓰는 상수버퍼 가운데 이 칸이 옛 값인 것을 채운다.
         fillConstantBufferSlot();
-        flushBindlessRingSlot( getFrameSlot() % constant::render::kMaxFrameCountInFlight ); // 산 텍스처 번호 다시 쓰기(R-6) — 이 슬롯 세트는 이제 GPU 가 쓰지 않는다
+        flushBindlessRingSlot( getFrameSlot() % constant::render::kMaxFrameCountInFlight ); // 산 텍스처 번호 다시 쓰기 — 이 슬롯 세트는 이제 GPU 가 쓰지 않는다
         // 이 링 슬롯에서 프레임 스트림이 쓴 슬롯 세트들도 GPU 가 다 읽었다. 풀 묶음을 통째로 비워 이번 프레임에 다시 쓴다.
         // (리스트가 쓴 세트는 리스트 쌍의 풀 묶음에 있고, 쌍이 재사용 풀로 돌아온 뒤 beginCommandList 가 비운다.)
         resetDescriptorPoolSet( _arrFrameDescriptorPoolSet[getFrameSlot()] );
@@ -3769,7 +3769,7 @@ namespace sw
             arrBinding[3].stageFlags         = VK_SHADER_STAGE_COMPUTE_BIT;
 
             // UPDATE_UNUSED_WHILE_PENDING: 새 번호 등록은 슬롯 세트 셋에 바로 쓴다 — 진행 중 커맨드가 쓰는 세트지만 그 원소는 쓰지 않는다(펜스 뒤에야 다시 나간 번호).
-            // PARTIALLY_BOUND 와 함께면 "동적으로 쓰지 않는 원소" 만 바꿀 수 있다(Vulkan 1.2 VkDescriptorBindingFlagBits). 산 번호 다시 쓰기는 링 슬롯의 차례에만 쓴다(R-6).
+            // PARTIALLY_BOUND 와 함께면 "동적으로 쓰지 않는 원소" 만 바꿀 수 있다(Vulkan 1.2 VkDescriptorBindingFlagBits). 산 번호 다시 쓰기는 링 슬롯의 차례에만 쓴다.
             // 그 기능이 없는 장치는 깃발을 빼고 세트 쓰기를 링 슬롯의 차례로 미룬다(`_bWriteAllRingSetsNow`).
             const VkDescriptorBindingFlags              kArrayFlags             = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT |
                                                                                   ( _bWriteAllRingSetsNow == SW_TRUE ? VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT : 0u );
@@ -3825,7 +3825,7 @@ namespace sw
             VkDescriptorPoolCreateInfo poolInfo{};
             poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
             poolInfo.flags         = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
-            poolInfo.maxSets       = constant::render::kMaxFrameCountInFlight; // 텍스처 세트를 링 슬롯마다 한 벌(R-6)
+            poolInfo.maxSets       = constant::render::kMaxFrameCountInFlight; // 텍스처 세트를 링 슬롯마다 한 벌
             poolInfo.poolSizeCount = static_cast<uint32>( SW_COUNT_OF( arrPoolSize ) );
             poolInfo.pPoolSizes    = arrPoolSize;
             VkDescriptorPool descriptorPool{ VK_NULL_HANDLE };
@@ -4164,7 +4164,7 @@ namespace sw
             RHITrackedSubresourceState<uint32> layoutSnapshot;
             if ( bOutsideFrame )
                 layoutSnapshot = pRecord->_layout;
-            // 확인과 기록이 한 번이다 — 같은 레벨의 두 워커가 같은 이미지를 옮기면 한쪽만 배리어를 쏜다(`RHITrackedSubresourceState`). 일부 밉 · 면이면 서브리소스마다 쏜다(R-10).
+            // 확인과 기록이 한 번이다 — 같은 레벨의 두 워커가 같은 이미지를 옮기면 한쪽만 배리어를 쏜다(`RHITrackedSubresourceState`). 일부 밉 · 면이면 서브리소스마다 쏜다.
             const uint32 mipLevels = pRecord->_mipLevels > 0 ? pRecord->_mipLevels : 1u;
             const uint32 emitted   = pRecord->_layout.transitionTo( request._range, request._targetLayout, [&]( uint32 subresource, uint32 layoutBefore )
             {

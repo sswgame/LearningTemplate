@@ -104,7 +104,7 @@ namespace sw
         template <typename T>
         void push( const hashed_string& channel, const T& event )
         {
-            // 이벤트의 복사(문자열 · 배열 칸의 힙 할당)는 잠금 밖에서 하고, 잠금 안에서는 아레나 자리로 옮기기만 한다(C-5).
+            // 이벤트의 복사(문자열 · 배열 칸의 힙 할당)는 잠금 밖에서 하고, 잠금 안에서는 아레나 자리로 옮기기만 한다.
             // 자리를 잠금 밖에서 만들면 그 사이 `processEvents` 가 아레나를 되감을 수 있어 복사본을 먼저 만든다.
             T                    eventCopy( event );
             ScopedLock<SpinLock> lock{ _queueSpinLock };

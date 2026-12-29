@@ -520,7 +520,7 @@ namespace sw
         const uint64 fallbackHash    = pPermutation != nullptr ? pPermutation->_fallbackPSOHash : 0;
 
         // `Ready` 가 아닌 변형(만드는 중 · 실패 · 없음)은 그리지 않는다 — 패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다. ensureMaterialPSOs 가 기록 전에
-        // 채우므로 동기 생성에서는 항상 `Ready` 나 `Failed` 이고(`Failed` 는 그때 오류를 남겼다), `Pending` 은 빌더 스레드(U12)가 아직 못 끝낸 배치다.
+        // 채우므로 동기 생성에서는 항상 `Ready` 나 `Failed` 이고(`Failed` 는 그때 오류를 남겼다), `Pending` 은 빌더 스레드가 아직 못 끝낸 배치다.
         MaterialPSOKey                          key{ passPSO, permutationHash, viewMode, request._vertexFormat, request._bReverseCulling };
         const RenderPSOCache::MaterialPSOLookup found = _pCache->findMaterialPSO( key );
         if ( found._state != AsyncLoadState::Pending )
