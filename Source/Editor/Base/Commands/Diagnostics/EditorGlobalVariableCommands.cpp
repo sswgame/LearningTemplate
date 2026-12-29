@@ -132,7 +132,7 @@ namespace sw::editor
     {
         const string text = EditorGlobalVariableCommandsInternal::makePresetText( presetName );
         return writer.save( filePath, [&text]( const AbsolutePath& writable )
-        { return AssetComposer::saveText( writable, AssetSaveText::makeComplete( text ) ); } );
+        { return AssetComposer::saveText( writable, AssetComposer::SaveText::makeComplete( text ) ); } );
     }
 
     bool EditorGlobalVariableCommands::loadPreset( const DiskPath& filePath )

@@ -83,7 +83,7 @@ namespace sw
         const RHIPhysicalExtent physical = target.getPhysicalExtent();
         const RHIScissorRect    wholeTarget{ 0, 0, physical._width, physical._height };
         uint32                  drawnBatchCount = 0;
-        for ( const CanvasBatch& batch : list._listBatch )
+        for ( const CanvasDrawList::Batch& batch : list._listBatch )
         {
             if ( batch._quadCount == 0 )
                 continue;
@@ -135,9 +135,9 @@ namespace sw
     {
         for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( frame._listTarget.size() ); ++targetIndex )
         {
-            const CanvasTargetDrawList& target                 = frame._listTarget[targetIndex];
-            CanvasTargetReference*      pState                 = _textures.findTarget( target._targetPath );
-            const bool                  bUnusableCanvasTexture = pState == nullptr || pState->_pTexture == nullptr || pState->_pTexture->isRHIValid() == false;
+            const CanvasTargetDrawList&               target                 = frame._listTarget[targetIndex];
+            CanvasTextureReferences::TargetReference* pState                 = _textures.findTarget( target._targetPath );
+            const bool                                bUnusableCanvasTexture = pState == nullptr || pState->_pTexture == nullptr || pState->_pTexture->isRHIValid() == false;
             if ( bUnusableCanvasTexture )
                 continue;
             // 텍스처는 그린 것을 지킨다 — 내용이 같고 같은 텍스처면 다시 그리지 않는다.
@@ -170,7 +170,7 @@ namespace sw
 
     bool CanvasRenderer::hasAllTextures( const CanvasDrawList& list ) const
     {
-        for ( const CanvasBatch& batch : list._listBatch )
+        for ( const CanvasDrawList::Batch& batch : list._listBatch )
         {
             for ( uint32 slot = 0; slot < batch._textureCount; ++slot )
             {

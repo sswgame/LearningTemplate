@@ -102,28 +102,6 @@ namespace sw
         bool isDrivenSection( const AppearanceSectionDef& section ) const;
     };
 
-    /** @brief 고르기와 부착의 항목 하나입니다. 비워 둔 항목은 그 효과가 없다는 뜻입니다. */
-    struct CustomizationOptionDef
-    {
-        float3        _offset{};   ///< 부착 오프셋
-        EulerAngles   _rotation{}; ///< 부착 회전
-        hashed_string _name{};
-        hashed_string _visual{};          ///< 고르기: 추가할 외형(머리카락, 수염). 주인은 매개변수 이름이다
-        hashed_string _variant{};         ///< 고르기: 주인의 메시 변형 이름
-        hashed_string _materialVariant{}; ///< 고르기: 주인의 머티리얼 변형 이름
-        hashed_string _asset{};           ///< 부착: 프리팹(3D)이나 스프라이트(2D) 경로
-        hashed_string _voiceSound{};      ///< 고르기: 이 목소리로 말할 때의 타자음 오디오 이벤트
-    };
-
-    /** @brief 다른 매개변수에 건 조건입니다. 맞지 않으면 이 매개변수는 꺼지고 값이 쓰이지 않습니다. */
-    struct CustomizationConditionDef
-    {
-        vector<hashed_string> _listChoice{}; ///< 고르기와 부착: 이 항목들 중 하나
-        hashed_string         _parameter{};
-        float32               _min{ 0.0f }; ///< 슬라이더: [min, max]
-        float32               _max{ 0.0f };
-    };
-
     /** @brief 스키마 판 올림의 단계 종류입니다(`<Migration>` 의 자식 원소 이름). */
     ENUM()
     enum class CustomizationMigrationType : uint8
@@ -132,25 +110,6 @@ namespace sw
         Split,               ///< `<Split from to="A B"/>` — 값 하나를 여러 매개변수에 똑같이 나눠 준다(염색 채널 하나 → 둘)
         PaletteIndexToColor, ///< `<PaletteIndexToColor parameter palette/>` — 슬라이더에 담던 견본 번호를 그 견본의 색으로 바꾼다
         Remove,              ///< `<Remove parameter/>` — 값을 지운다(지운 매개변수가 새 이름으로 다시 쓰일 때 옛 값이 끼어들지 않게)
-    };
-
-    /** @brief 판 올림 단계 하나입니다. 이름은 공유 코드가 해시만 실은 자리 이름(`#1a2b3c4d`)과도 맞춘다(`CustomizationSchemaDef::matchesStoredName`). */
-    struct CustomizationMigrationOp
-    {
-        vector<hashed_string>      _listTo{};     ///< Rename: 새 이름 하나, Split: 나눠 받을 이름들
-        vector<float4>             _listSwatch{}; ///< PaletteIndexToColor: 견본 묶음의 색(읽기가 채운다)
-        hashed_string              _from{};       ///< 옛 이름(Rename · Split) 또는 대상 이름(PaletteIndexToColor · Remove)
-        hashed_string              _palette{};    ///< PaletteIndexToColor: 견본 묶음 id
-        CustomizationMigrationType _type{ CustomizationMigrationType::Rename };
-    };
-
-    /** @brief 판 `_toVersion - 1` 의 값을 `_toVersion` 으로 올리는 단계들(`<Migration toVersion>`)입니다. 적은 순서로 한다. */
-    struct CustomizationMigrationDef
-    {
-        vector<CustomizationMigrationOp> _listOp{};
-        uint32                           _toVersion{ 0 };
-
-        static constexpr uint32 kFirstVersion = 1; ///< 첫 단계가 올리는 판(첫 판은 0 이다)
     };
 
     struct CustomizationParamDef;
@@ -194,25 +153,47 @@ namespace sw
     /** @brief 매개변수 하나입니다. */
     struct SW_GAME_API CustomizationParamDef
     {
-        vector<CustomizationDriveDef>     _listDrive{};
-        vector<CustomizationOptionDef>    _listChoice{};
-        vector<CustomizationConditionDef> _listCondition{};
-        vector<float4>                    _listSwatch{}; ///< 견본 묶음의 색(`palette` — 읽기가 채운다). 있으면 정규화가 가장 가까운 견본으로 맞춘다
-        float4                            _defaultColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        hashed_string                     _name{};
-        hashed_string                     _category{}; ///< 부분 프리셋이 고르는 카테고리("Hair", "Face", "Dye")
-        hashed_string                     _symmetry{}; ///< 대칭 그룹. 같은 그룹끼리 함께 바뀐다(좌우 귀)
-        hashed_string                     _socket{};   ///< 부착: 주인의 소켓 이름. 주인 이름이 앞에 붙는다
-        hashed_string                     _palette{};  ///< 색: 견본 묶음 id(비어 있으면 자유 색)
-        hashed_string                     _defaultOption{};
-        float32                           _min{ 0.0f };
-        float32                           _max{ 1.0f };
-        float32                           _default{ 0.0f };
-        CustomizationType                 _type{ CustomizationType::Slider };
+        /** @brief 고르기와 부착의 항목 하나입니다. 비워 둔 항목은 그 효과가 없다는 뜻입니다. */
+        struct OptionDef
+        {
+            float3        _offset{};   ///< 부착 오프셋
+            EulerAngles   _rotation{}; ///< 부착 회전
+            hashed_string _name{};
+            hashed_string _visual{};          ///< 고르기: 추가할 외형(머리카락, 수염). 주인은 매개변수 이름이다
+            hashed_string _variant{};         ///< 고르기: 주인의 메시 변형 이름
+            hashed_string _materialVariant{}; ///< 고르기: 주인의 머티리얼 변형 이름
+            hashed_string _asset{};           ///< 부착: 프리팹(3D)이나 스프라이트(2D) 경로
+            hashed_string _voiceSound{};      ///< 고르기: 이 목소리로 말할 때의 타자음 오디오 이벤트
+        };
+
+        /** @brief 다른 매개변수에 건 조건입니다. 맞지 않으면 이 매개변수는 꺼지고 값이 쓰이지 않습니다. */
+        struct ConditionDef
+        {
+            vector<hashed_string> _listChoice{}; ///< 고르기와 부착: 이 항목들 중 하나
+            hashed_string         _parameter{};
+            float32               _min{ 0.0f }; ///< 슬라이더: [min, max]
+            float32               _max{ 0.0f };
+        };
+
+        vector<CustomizationDriveDef> _listDrive{};
+        vector<OptionDef>             _listChoice{};
+        vector<ConditionDef>          _listCondition{};
+        vector<float4>                _listSwatch{}; ///< 견본 묶음의 색(`palette` — 읽기가 채운다). 있으면 정규화가 가장 가까운 견본으로 맞춘다
+        float4                        _defaultColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+        hashed_string                 _name{};
+        hashed_string                 _category{}; ///< 부분 프리셋이 고르는 카테고리("Hair", "Face", "Dye")
+        hashed_string                 _symmetry{}; ///< 대칭 그룹. 같은 그룹끼리 함께 바뀐다(좌우 귀)
+        hashed_string                 _socket{};   ///< 부착: 주인의 소켓 이름. 주인 이름이 앞에 붙는다
+        hashed_string                 _palette{};  ///< 색: 견본 묶음 id(비어 있으면 자유 색)
+        hashed_string                 _defaultOption{};
+        float32                       _min{ 0.0f };
+        float32                       _max{ 1.0f };
+        float32                       _default{ 0.0f };
+        CustomizationType             _type{ CustomizationType::Slider };
 
         /** @brief 항목을 고르는 종류(`Choice` · `Attachment`)면 true 입니다. 값은 항목 이름이다. */
-        static bool                   isOptionType( CustomizationType type ) { return CustomizationTypeInfo::find( type )._valueType == CustomizationValueType::Option; }
-        const CustomizationOptionDef* findOption( const hashed_string& option ) const;
+        static bool      isOptionType( CustomizationType type ) { return CustomizationTypeInfo::find( type )._valueType == CustomizationValueType::Option; }
+        const OptionDef* findOption( const hashed_string& option ) const;
         /** @brief 이 매개변수의 기본값입니다. */
         CustomizationValue makeDefaultValue() const;
         /** @brief 슬라이더 값을 범위로 자르고 16 비트 격자 번호(`unorm16`)로 바꿉니다. */
@@ -240,9 +221,27 @@ namespace sw
     struct SW_GAME_API CustomizationSchemaDef
     {
         REFLECT_BODY();
+        /** @brief 판 `_toVersion - 1` 의 값을 `_toVersion` 으로 올리는 단계들(`<Migration toVersion>`)입니다. 적은 순서로 한다. */
+        struct MigrationDef
+        {
+            /** @brief 판 올림 단계 하나입니다. 이름은 공유 코드가 해시만 실은 자리 이름(`#1a2b3c4d`)과도 맞춘다(`CustomizationSchemaDef::matchesStoredName`). */
+            struct Op
+            {
+                vector<hashed_string>      _listTo{};     ///< Rename: 새 이름 하나, Split: 나눠 받을 이름들
+                vector<float4>             _listSwatch{}; ///< PaletteIndexToColor: 견본 묶음의 색(읽기가 채운다)
+                hashed_string              _from{};       ///< 옛 이름(Rename · Split) 또는 대상 이름(PaletteIndexToColor · Remove)
+                hashed_string              _palette{};    ///< PaletteIndexToColor: 견본 묶음 id
+                CustomizationMigrationType _type{ CustomizationMigrationType::Rename };
+            };
 
-        vector<CustomizationParamDef>     _listParameter{};
-        vector<CustomizationMigrationDef> _listMigration{}; ///< 판 1..`_version` 의 단계(`_listMigration[n]` 은 판 n+1 로 올린다 — 읽기가 빈 판 없이 맞춘다)
+            vector<Op> _listOp{};
+            uint32     _toVersion{ 0 };
+
+            static constexpr uint32 kFirstVersion = 1; ///< 첫 단계가 올리는 판(첫 판은 0 이다)
+        };
+
+        vector<CustomizationParamDef> _listParameter{};
+        vector<MigrationDef>          _listMigration{}; ///< 판 1..`_version` 의 단계(`_listMigration[n]` 은 판 n+1 로 올린다 — 읽기가 빈 판 없이 맞춘다)
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Min = 0 )

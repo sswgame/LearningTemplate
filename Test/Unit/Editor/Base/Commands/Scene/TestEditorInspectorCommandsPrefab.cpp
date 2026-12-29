@@ -263,15 +263,15 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, VersionSurvivesUndoAndClipboard
         sw::test::FakeModuleStateTable store;
         sw::SubsystemCollection        scope;
         SW_REQUIRE_TRUE( scope.registerBorrowed<sw::IModuleStateTable>( &store ) );
-        const sw::editor::ScopedEditorScope scopedEditor( scope );
-        sw::ObjectClipboardEntry            entry;
+        const sw::editor::ScopedEditorScope         scopedEditor( scope );
+        sw::editor::ObjectClipboardSubsystem::Entry entry;
         entry._name             = sw::hashed_string( "Crate" );
         entry._savedID          = 7;
         entry._stateBytes       = { 0, 1, 255 };
         entry._prefabPath       = prefab._id;
         entry._prefabSourceHash = outsideHash;
         entry._bRoot            = true;
-        sw::vector<sw::ObjectClipboardEntry> listCopied;
+        sw::vector<sw::editor::ObjectClipboardSubsystem::Entry> listCopied;
         listCopied.push_back( entry );
         sw::editor::ObjectClipboardSubsystem before;
         before.setEntries( std::move( listCopied ) );
@@ -279,7 +279,7 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, VersionSurvivesUndoAndClipboard
         sw::editor::ObjectClipboardSubsystem after;
         SW_REQUIRE_TRUE( after.initializeSubsystem() == sw::SubsystemInitResult::Succeeded );
         SW_REQUIRE_EQUAL( size_t{ 1 }, after.getEntries().size() );
-        const sw::ObjectClipboardEntry& restored = after.getEntries().front();
+        const sw::editor::ObjectClipboardSubsystem::Entry& restored = after.getEntries().front();
         SW_EXPECT_EQUAL( outsideHash, restored._prefabSourceHash );
         SW_EXPECT_TRUE( restored._name == entry._name );
         SW_EXPECT_EQUAL( entry._savedID, restored._savedID );

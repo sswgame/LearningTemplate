@@ -36,7 +36,7 @@ namespace sw
             const TValue* const                   pValue = slot.get();
             if ( pValue != nullptr )
                 return pValue;
-            return unexpected( Error{ ErrorType::Unsupported, "a development option - this build registers no development substitutes (Shipping)", slot.getListName() } );
+            return unexpected( Error{ Error::Type::Unsupported, "a development option - this build registers no development substitutes (Shipping)", slot.getListName() } );
         }
         /** @brief 등록된 값입니다. 없으면(배포 · 개발 기능 DLL 이 없는 구성) nullptr 입니다. */
         [[nodiscard]] static const TValue* find() { return TValue::getDevOnline().get(); }

@@ -943,7 +943,7 @@ namespace sw
     {
         Display* pDisplay = static_cast<Display*>( _pX11Display );
         // 같은 창 · 속성의 옛 건은 상대가 포기한 것이다.
-        VectorUtil::removeIf( _listClipboardIncr, [requestor, property]( const X11ClipboardIncrTransfer& transfer )
+        VectorUtil::removeIf( _listClipboardIncr, [requestor, property]( const ClipboardIncrTransfer& transfer )
         { return transfer._requestor == requestor && transfer._property == property; } );
         if ( _listClipboardIncr.size() >= kClipboardIncrMaxTransfers )
         {
@@ -969,7 +969,7 @@ namespace sw
         Display* pDisplay = static_cast<Display*>( _pX11Display );
         for ( size_t index = 0; index < _listClipboardIncr.size(); ++index )
         {
-            X11ClipboardIncrTransfer& transfer = _listClipboardIncr[index];
+            ClipboardIncrTransfer& transfer = _listClipboardIncr[index];
             if ( transfer._requestor != event.xproperty.window || transfer._property != event.xproperty.atom )
                 continue;
 
@@ -998,7 +998,7 @@ namespace sw
         if ( _listClipboardIncr.empty() )
             return;
         Display* pDisplay = static_cast<Display*>( _pX11Display );
-        for ( const X11ClipboardIncrTransfer& transfer : _listClipboardIncr )
+        for ( const ClipboardIncrTransfer& transfer : _listClipboardIncr )
         {
             if ( transfer._deadline.isExpired() )
             {
@@ -1007,7 +1007,7 @@ namespace sw
                 XSelectInput( pDisplay, static_cast<Window>( transfer._requestor ), NoEventMask );
             }
         }
-        VectorUtil::removeIf( _listClipboardIncr, []( const X11ClipboardIncrTransfer& transfer )
+        VectorUtil::removeIf( _listClipboardIncr, []( const ClipboardIncrTransfer& transfer )
         { return transfer._deadline.isExpired(); } );
     }
 

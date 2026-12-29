@@ -25,7 +25,7 @@ namespace sw
         SW_ASSERT( _pTransport.get() == nullptr );
     }
 
-    bool DebugChannel::initialize( IStreamTransport* pTransport, const StreamTransportDesc& transportSettings, const DebugChannelDesc& settings,
+    bool DebugChannel::initialize( IStreamTransport* pTransport, const StreamTransportDesc& transportSettings, const Desc& settings,
                                    const DebugChannelExecuteDelegate& execute )
     {
         if ( pTransport == nullptr || execute.isBound() == false )

@@ -235,7 +235,7 @@ namespace sw
                         continue;
                     if ( paramDesc.SystemValueType != D3D_NAME_UNDEFINED || paramDesc.SemanticName == nullptr )
                         continue;
-                    ShaderVertexInputInfo input{};
+                    ShaderReflectionData::VertexInputInfo input{};
                     input._semantic      = paramDesc.SemanticName;
                     input._semanticIndex = paramDesc.SemanticIndex;
                     input._location      = paramDesc.Register;
@@ -332,7 +332,7 @@ namespace sw
                     typename TAPI::BindDesc bindDesc{};
                     pReflection->GetResourceBindingDesc( resourceIndex, &bindDesc );
 
-                    ShaderReflectedBinding resourceBinding{};
+                    ShaderReflectionData::ReflectedBinding resourceBinding{};
                     resourceBinding._name          = bindDesc.Name != nullptr ? bindDesc.Name : "";
                     resourceBinding._registerSpace = TAPI::getRegisterSpace( bindDesc );
                     resourceBinding._bindPoint     = bindDesc.BindPoint;
@@ -354,7 +354,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax32> detail;
                 detail.appendFormat( "hr=0x%08x", static_cast<uint32>( hr ) );
-                return Error{ ErrorType::ExternalFailure, pMessage, detail.view() };
+                return Error{ Error::Type::ExternalFailure, pMessage, detail.view() };
             }
 
             static expected<ShaderReflectionData> reflectDxbc( const vector<uint8>& bytecode )
@@ -376,11 +376,11 @@ namespace sw
                 // 컴파일과 같은 한 입구다(한 번만 로드 - 함수 정적이라 병렬 쿠킹의 첫 리플렉션들이 동시에 불러도 안전하다).
                 DxcCreateInstanceProc createInstance = reinterpret_cast<DxcCreateInstanceProc>( ShaderCompiler::findDXCCreateInstance() );
                 if ( createInstance == nullptr )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "DXIL reflection unavailable: dxcompiler.dll not found or DxcCreateInstance failed" } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "DXIL reflection unavailable: dxcompiler.dll not found or DxcCreateInstance failed" } );
 
                 Microsoft::WRL::ComPtr<IDxcUtils> utils;
                 if ( FAILED( createInstance( CLSID_DxcUtils, IID_PPV_ARGS( utils.GetAddressOf() ) ) ) || utils == nullptr )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "failed to create IDxcUtils for reflection" } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "failed to create IDxcUtils for reflection" } );
 
                 DxcBuffer buffer{};
                 buffer.Ptr      = bytecode.data();
@@ -430,7 +430,7 @@ namespace sw
             return ShaderReflectionUtilDxInternal::reflectDXIL( bytecode );
     #endif
 
-        return unexpected( Error{ ErrorType::Unsupported, "unsupported DX target format for reflection" } );
+        return unexpected( Error{ Error::Type::Unsupported, "unsupported DX target format for reflection" } );
     }
 } // namespace sw
 #endif

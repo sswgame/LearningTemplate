@@ -175,7 +175,7 @@ namespace sw
     void ConquestViewComponent::showWorld( GameObjectManager& manager, const ConquestGameModeComponent& director )
     {
         const ConquestSimulation& world = director.getSimulation();
-        for ( const ConquestSite& site : world.getSites() )
+        for ( const ConquestSimulation::Site& site : world.getSites() )
         {
             const ConquestSiteDef& def    = *site._pDef;
             const SRGBColor&       color  = findTeamColor( site._owner );
@@ -191,7 +191,7 @@ namespace sw
         }
 
         const float3 unitScale{ 1.0f, 1.0f, 1.0f };
-        for ( const ConquestUnit& unit : world.getUnits() )
+        for ( const ConquestSimulation::Unit& unit : world.getUnits() )
         {
             const int32   row           = static_cast<int32>( unit._unitID % static_cast<uint32>( kSoldierRows ) );
             const int32   rowFromCenter = row - kSoldierRows / 2;

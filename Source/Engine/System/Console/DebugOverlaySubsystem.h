@@ -14,19 +14,19 @@
 
 namespace sw
 {
-    /** @brief 오버레이에 그릴 한 줄입니다(키 · 글로 바꾼 값). */
-    struct DebugOverlayRow
-    {
-        string _key;
-        string _value;
-    };
-
     /**
      * @brief 장르에 묶이지 않는 디버그 오버레이 상태입니다.
      * @details float32 게이지 · 짧은 문자열을 hashed_string 키로 기록합니다.
      */
     struct SW_API DebugOverlaySubsystem : public Subsystem
     {
+        /** @brief 오버레이에 그릴 한 줄입니다(키 · 글로 바꾼 값). */
+        struct Row
+        {
+            string _key;
+            string _value;
+        };
+
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
         SW_SUBSYSTEM_NAME( "DebugOverlay", MemoryTag::EngineMisc );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 화면
@@ -51,7 +51,7 @@ namespace sw
          * @brief 그릴 줄을 키 사전순으로 채웁니다. float 은 소수 둘째 자리까지, 빈 문자열 값은 뺍니다.
          * @details 에디터 게임 뷰가 이 줄을 게임 화면 왼쪽 아래에 그립니다. 판정이 여기 있어 ImGui 없이 테스트합니다.
          */
-        void collectRows( vector<DebugOverlayRow>& outListRow ) const;
+        void collectRows( vector<Row>& outListRow ) const;
 
         SW_SUBSYSTEM_SLOT( DebugOverlaySubsystem, Required, GameVisible );
 

@@ -40,8 +40,8 @@ namespace sw
         const float4x4 projection = float4x4::makePerspectiveFieldOfView( MathUtil::kHalfPi, 1.0f, kCaptureNearPlane, kCaptureFarPlane );
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
-            ReflectionProbeFaceCapture& face = faceSet._arrFace[faceIndex];
-            face._forward                    = ReflectionProbeFaceSetInternal::kArrFaceForward[faceIndex];
+            Capture& face = faceSet._arrFace[faceIndex];
+            face._forward = ReflectionProbeFaceSetInternal::kArrFaceForward[faceIndex];
             // 위 · 아래를 보는 면은 위 벡터와 나란하다 - `makeLookAt` 이 다른 위 방향으로 다시 잡는다. 접기는 이 행렬을 그대로 읽으므로 어느 쪽이 위든 맞는다.
             face._viewProj = float4x4::makeLookAt( capturePosition, capturePosition + face._forward, float3::Up ) * projection;
             face._size     = faceSize;
@@ -53,20 +53,20 @@ namespace sw
     {
         using Internal = ReflectionProbeFaceSetInternal;
         outData.clear();
-        ReflectionProbeFace arrFace[ReflectionProbeAsset::kFaceCount];
+        ReflectionProbeAsset::Face arrFace[ReflectionProbeAsset::kFaceCount];
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
-            const ReflectionProbeFaceCapture& source = _arrFace[faceIndex];
-            ReflectionProbeFace&              face   = arrFace[faceIndex];
-            const size_t                      size   = source._size;
-            face._size                               = source._size;
-            face._viewProj                           = source._viewProj;
-            face._forward                            = source._forward;
+            const Capture&              source = _arrFace[faceIndex];
+            ReflectionProbeAsset::Face& face   = arrFace[faceIndex];
+            const size_t                size   = source._size;
+            face._size                         = source._size;
+            face._viewProj                     = source._viewProj;
+            face._forward                      = source._forward;
             uint16       arrHalf[4]{};
             const size_t pixelBytes = sizeof( arrHalf );
             const bool   bFaceFits  = size * pixelBytes <= source._rowBytes && size * source._rowBytes <= source._bytes.size();
             if ( bFaceFits == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a captured face is shorter than its layout" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a captured face is shorter than its layout" } );
             face._listPixel.resize( size * size );
             for ( size_t row = 0; row < size; ++row )
             {

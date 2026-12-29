@@ -5,7 +5,7 @@
  *          액션은 `ActionPhase` 상태 머신(Started, Ongoing, Triggered, Completed, Canceled)으로 평가하고,
  *          모디파이어 파이프라인(데드존, 축 반전, 감도 배율, 바인딩마다 부호 뒤집기)을 거친다. 시간을 쓰는 트리거는 바인딩마다 시간을 둘 수 있다.
  *          그 밖에 LIFO 컨텍스트 스택, 이벤트 델리게이트 디스패치, 맵 정의 XML 직렬화를 제공한다(언리얼 Enhanced Input 의 매핑 컨텍스트 + 모디파이어 · 트리거 자리).
- *          맵 둘레의 일은 협력 클래스가 맡는다 — 선입력 · 격투 커맨드는 `InputActionBuffer`(`getActionBuffer`), 플레이어 설정 · 토글은 `InputAccessibilitySettings`
+ *          맵 둘레의 일은 협력 클래스가 맡는다 — 선입력 · 격투 커맨드는 `InputMap::ActionBuffer`(`getActionBuffer`), 플레이어 설정 · 토글은 `InputMap::AccessibilitySettings`
  *          (`getAccessibilitySettings`), 플레이어 리매핑 파일은 `InputRemapSerializer`, UI 글리프는 `InputGlyphResolver`.
  */
 #pragma once
@@ -68,85 +68,6 @@ namespace sw
         Always,
     };
 
-    /**
-     * @class InputAccessibilitySettings
-     * @brief 플레이어마다의 입력 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)입니다. 값 칸은 그대로 읽고 쓰고, 토글 액션 목록만 함수로 바꿉니다.
-     * @details `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
-     */
-    class SW_API InputAccessibilitySettings
-    {
-    public:
-        float2               _mouseSensitivity;
-        float2               _gamepadSensitivity;
-        float32              _stickDeadzoneOverride; ///< 게임패드 스틱 바인딩의 안쪽 데드존을 덮어쓴다. 0 미만이면 바인딩마다의 값(`ActionBinding::_stickDeadzone`)
-        float32              _gyroSensitivity;       ///< 자이로 바인딩 값의 배율
-        DeadzoneShape        _deadzoneShape;
-        DigitalNormalization _digitalNormalization;
-        GyroAimMode          _gyroMode;
-        uint8                _bInvertX : 1;
-        uint8                _bInvertY : 1;
-
-    public:
-        InputAccessibilitySettings();
-
-        /**
-         * @brief 액션 @p action 을 토글 액션(한 번 눌러 켜고 다시 눌러 끈다 — 조준 · 달리기)으로 두거나 뺍니다.
-         * @details 액션이 아직 없어도 된다. 맵이 그 이름의 액션을 만들면 그때부터 토글로 평가한다(`InputMap::isActionToggled`).
-         */
-        void setToggleAction( const hashed_string& action, bool bToggle );
-        bool isToggleAction( const hashed_string& action ) const;
-
-    private:
-        vector<hashed_string> _listToggleAction; ///< 토글 액션 이름. 몇 개뿐이라 선형으로 찾는다
-    };
-
-    /**
-     * @class InputActionBuffer
-     * @brief 선입력 링 버퍼와 커맨드 이력 링 버퍼입니다. `InputMap` 이 한 개를 들고 프레임마다 진행합니다.
-     * @details 매핑(바인딩 · 레이어 · 평가)과 갈라 둔 까닭은 상태와 수명이 다르기 때문이다. 매핑은 데이터에서 오고, 이 버퍼는 게임플레이가 프레임마다 쓰고 비운다.
-     *          언리얼은 Enhanced Input 이 매핑을 맡고 콤보 · 선입력은 게임플레이 쪽(GAS 의 입력 버퍼 등)이 맡는 것과 같은 나눔이다.
-     *          틱 단위로 결정적인 격투 커맨드(롤백 넷코드, 바라보는 쪽 뒤집기)는 GameFramework 의 `InputCommandBuffer` 가 맡는다. 이 버퍼는 실시간 액션 이력이다.
-     */
-    class SW_API InputActionBuffer
-    {
-    public:
-        InputActionBuffer();
-
-        void clear();
-        /** @brief 시간을 진행하고, 만료된 선입력과 이력 보관 시간(`kHistoryDuration`)이 지난 커맨드를 지웁니다. */
-        void update( float32 deltaSeconds );
-        /** @brief 이번 프레임에 트리거된 액션을 이력에 남깁니다(`InputMap::update` 가 부른다). */
-        void recordTriggered( const hashed_string& action );
-
-        /** @brief "236P"(하, 우하, 우 + 펀치) 같은 넘패드 표기를 액션 이름 시퀀스로 바꿔 `wasCommandSequenceTriggered` 로 검사합니다. */
-        bool wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const;
-
-    private:
-        /** @brief @p maxWindow 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. 시간 창은 기술마다 달라 부르는 쪽이 넘긴다. */
-        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const;
-
-    private:
-        static constexpr uint32   kMaxBufferedActions = 16;
-        static constexpr uint32   kMaxCommandHistory  = 32;
-        static constexpr Duration kHistoryDuration    = Duration::fromSeconds( 2 ); ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
-
-        struct BufferedActionItem
-        {
-            hashed_string _action{};
-            RealCountdown _expiry{}; ///< 선입력이 남는 시간(입력 프레임의 실제 시간)
-        };
-
-        struct CommandHistoryEntry
-        {
-            hashed_string _action{};
-            float32       _timestamp{ 0.0f };
-        };
-
-        RingBuffer<BufferedActionItem, kMaxBufferedActions> _listBufferedAction; ///< 가득 차면 가장 오래된 선입력을 덮는다
-        RingBuffer<CommandHistoryEntry, kMaxCommandHistory> _listCommandHistory; ///< 가득 차면 가장 오래된 이력을 덮는다
-        float32                                             _elapsedSeconds;
-    };
-
     struct InputPressInstant;
 
     class GamepadDevice;
@@ -185,6 +106,85 @@ namespace sw
     class SW_API InputMap
     {
     public:
+        /**
+         * @class AccessibilitySettings
+         * @brief 플레이어마다의 입력 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)입니다. 값 칸은 그대로 읽고 쓰고, 토글 액션 목록만 함수로 바꿉니다.
+         * @details `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
+         */
+        class SW_API AccessibilitySettings
+        {
+        public:
+            float2               _mouseSensitivity;
+            float2               _gamepadSensitivity;
+            float32              _stickDeadzoneOverride; ///< 게임패드 스틱 바인딩의 안쪽 데드존을 덮어쓴다. 0 미만이면 바인딩마다의 값(`ActionBinding::_stickDeadzone`)
+            float32              _gyroSensitivity;       ///< 자이로 바인딩 값의 배율
+            DeadzoneShape        _deadzoneShape;
+            DigitalNormalization _digitalNormalization;
+            GyroAimMode          _gyroMode;
+            uint8                _bInvertX : 1;
+            uint8                _bInvertY : 1;
+
+        public:
+            AccessibilitySettings();
+
+            /**
+             * @brief 액션 @p action 을 토글 액션(한 번 눌러 켜고 다시 눌러 끈다 — 조준 · 달리기)으로 두거나 뺍니다.
+             * @details 액션이 아직 없어도 된다. 맵이 그 이름의 액션을 만들면 그때부터 토글로 평가한다(`InputMap::isActionToggled`).
+             */
+            void setToggleAction( const hashed_string& action, bool bToggle );
+            bool isToggleAction( const hashed_string& action ) const;
+
+        private:
+            vector<hashed_string> _listToggleAction; ///< 토글 액션 이름. 몇 개뿐이라 선형으로 찾는다
+        };
+
+        /**
+         * @class ActionBuffer
+         * @brief 선입력 링 버퍼와 커맨드 이력 링 버퍼입니다. `InputMap` 이 한 개를 들고 프레임마다 진행합니다.
+         * @details 매핑(바인딩 · 레이어 · 평가)과 갈라 둔 까닭은 상태와 수명이 다르기 때문이다. 매핑은 데이터에서 오고, 이 버퍼는 게임플레이가 프레임마다 쓰고 비운다.
+         *          언리얼은 Enhanced Input 이 매핑을 맡고 콤보 · 선입력은 게임플레이 쪽(GAS 의 입력 버퍼 등)이 맡는 것과 같은 나눔이다.
+         *          틱 단위로 결정적인 격투 커맨드(롤백 넷코드, 바라보는 쪽 뒤집기)는 GameFramework 의 `InputCommandBuffer` 가 맡는다. 이 버퍼는 실시간 액션 이력이다.
+         */
+        class SW_API ActionBuffer
+        {
+        public:
+            ActionBuffer();
+
+            void clear();
+            /** @brief 시간을 진행하고, 만료된 선입력과 이력 보관 시간(`kHistoryDuration`)이 지난 커맨드를 지웁니다. */
+            void update( float32 deltaSeconds );
+            /** @brief 이번 프레임에 트리거된 액션을 이력에 남깁니다(`InputMap::update` 가 부른다). */
+            void recordTriggered( const hashed_string& action );
+
+            /** @brief "236P"(하, 우하, 우 + 펀치) 같은 넘패드 표기를 액션 이름 시퀀스로 바꿔 `wasCommandSequenceTriggered` 로 검사합니다. */
+            bool wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const;
+
+        private:
+            /** @brief @p maxWindow 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. 시간 창은 기술마다 달라 부르는 쪽이 넘긴다. */
+            bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const;
+
+        private:
+            static constexpr uint32   kMaxBufferedActions = 16;
+            static constexpr uint32   kMaxCommandHistory  = 32;
+            static constexpr Duration kHistoryDuration    = Duration::fromSeconds( 2 ); ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
+
+            struct BufferedActionItem
+            {
+                hashed_string _action{};
+                RealCountdown _expiry{}; ///< 선입력이 남는 시간(입력 프레임의 실제 시간)
+            };
+
+            struct CommandHistoryEntry
+            {
+                hashed_string _action{};
+                float32       _timestamp{ 0.0f };
+            };
+
+            RingBuffer<BufferedActionItem, kMaxBufferedActions> _listBufferedAction; ///< 가득 차면 가장 오래된 선입력을 덮는다
+            RingBuffer<CommandHistoryEntry, kMaxCommandHistory> _listCommandHistory; ///< 가득 차면 가장 오래된 이력을 덮는다
+            float32                                             _elapsedSeconds;
+        };
+
         REFLECT_BODY( DevReflect );
         using ActionCallbackDelegate = Delegate<void()>;
 
@@ -358,9 +358,9 @@ namespace sw
         // 4) 감도, 축 반전, 데드존 모드, 접근성 설정
         // ------------------------------------------------------------------------------
         /** @brief 플레이어 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)입니다. `clear` 나 맵 다시 읽기를 해도 남습니다. 다른 맵의 설정을 함께 쓰면 그 설정입니다. */
-        const InputAccessibilitySettings& getAccessibilitySettings() const { return _pAccessibilitySource != nullptr ? _pAccessibilitySource->getAccessibilitySettings() : _accessibility; }
+        const AccessibilitySettings& getAccessibilitySettings() const { return _pAccessibilitySource != nullptr ? _pAccessibilitySource->getAccessibilitySettings() : _accessibility; }
         /** @brief 이 맵의 플레이어 설정을 고칩니다(설정 화면). 다른 맵의 설정을 함께 쓰는 맵은 고칠 것이 없으므로 부르지 않습니다. */
-        InputAccessibilitySettings& getMutableAccessibilitySettings()
+        AccessibilitySettings& getMutableAccessibilitySettings()
         {
             SW_ASSERT( _pAccessibilitySource == nullptr );
             return _accessibility;
@@ -373,7 +373,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 5) 액션 선입력 버퍼링, 격투 커맨드 판정 — 트리거된 액션은 `update` 가 이력에 남긴다
         // ------------------------------------------------------------------------------
-        const InputActionBuffer& getActionBuffer() const { return _actionBuffer; }
+        const ActionBuffer& getActionBuffer() const { return _actionBuffer; }
 
         // ------------------------------------------------------------------------------
         // 6) 게임 안 키 리매핑 — UI 글리프는 `InputGlyphResolver` 가 맡는다
@@ -572,7 +572,7 @@ namespace sw
             uint8                  _bPressed     : 1;
             uint8                  _bReleased    : 1;
             uint8                  _bTriggered   : 1;
-            uint8                  _bToggleState : 1; ///< 토글 액션의 켜짐. 토글 여부는 `InputAccessibilitySettings` 가 가진다(맵을 다시 읽어도 남게)
+            uint8                  _bToggleState : 1; ///< 토글 액션의 켜짐. 토글 여부는 `AccessibilitySettings` 가 가진다(맵을 다시 읽어도 남게)
             [[maybe_unused]] uint8 _reserved     : 3;
 
             ActionFrameState()
@@ -790,7 +790,7 @@ namespace sw
         ActionEntry*    editAction( const hashed_string& action );
         FUNCTION( TestCallable )
         const ActionEntry* findAction( const hashed_string& action ) const;
-        /** @brief 토글 액션(`InputAccessibilitySettings::setToggleAction`)이 지금 켜져 있는지입니다. 누를 때마다 뒤집히고, 토글에서 빠지면 꺼집니다. */
+        /** @brief 토글 액션(`AccessibilitySettings::setToggleAction`)이 지금 켜져 있는지입니다. 누를 때마다 뒤집히고, 토글에서 빠지면 꺼집니다. */
         bool        isActionToggled( const hashed_string& action ) const;
         bool        wasActionTriggered( ActionHandle handle ) const;
         bool        wasActionPressed( ActionHandle handle ) const;
@@ -908,9 +908,9 @@ namespace sw
         vector<LayerEnableRequest>         _listLayerEnable;    /**< 스택 밖에서 켜 둔 요청입니다(`enableLayer`). */
         uint32                             _bindingRevision;    ///< 바인딩이 바뀔 때마다 오르는 번호입니다(`getBindingRevision`).
         uint64                             _lastLayerRequestID; /**< 마지막으로 내준 칸 · 요청의 id 입니다(0 은 없음). */
-        InputActionBuffer                  _actionBuffer;
+        ActionBuffer                       _actionBuffer;
         uint32                             _nextGeneration;
-        InputAccessibilitySettings         _accessibility;
+        AccessibilitySettings              _accessibility;
         const InputMap*                    _pAccessibilitySource; ///< 설정을 함께 읽는 맵(빌림, 없으면 nullptr — `shareAccessibilitySettings`)
         float32                            _lastDeltaSeconds;     ///< 가장 최근 `update` 의 프레임 시간. 프레임 시간 곱 바인딩이 쓴다.
         optional<InputUserDevices>         _userDevices;          /**< 이 맵이 읽는 사용자 장치입니다. 없음이면 모든 장치입니다(`setUserDevices`). */

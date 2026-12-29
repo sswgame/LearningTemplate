@@ -19,7 +19,7 @@ namespace sw
 
     bool AccountConnectAuthenticator::tryGetSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID )
     {
-        NetGameTicketClaim claim;
+        LoginTicketAuthority::GameClaim claim;
         if ( _pAuthority == nullptr || _pAuthority->verifyTicket( pToken, tokenSize, _serverID, _now.load( std::memory_order_relaxed ), claim ) == false )
             return false;
         for ( const IConnectAdmission* pAdmission : _listAdmission )

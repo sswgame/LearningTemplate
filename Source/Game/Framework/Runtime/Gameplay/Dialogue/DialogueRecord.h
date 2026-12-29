@@ -64,23 +64,23 @@ namespace sw
         bool _bSuccess{ false };
     };
 
-    /** @brief 장 끝에 보이는 선택 통계입니다. */
-    struct DialogueChapterStats
-    {
-        int32 _choiceCount{ 0 };
-        int32 _silentCount{ 0 };
-        int32 _rememberedCount{ 0 };
-        int32 _passedCheckCount{ 0 };
-        int32 _failedCheckCount{ 0 };
-        int32 _pressCount{ 0 };
-        int32 _wrongPresentCount{ 0 };
-    };
-
     /** @brief 대화 기록 하나입니다. */
     REFLECT()
     class SW_GAME_API DialogueRecord
     {
     public:
+        /** @brief 장 끝에 보이는 선택 통계입니다. */
+        struct ChapterStats
+        {
+            int32 _choiceCount{ 0 };
+            int32 _silentCount{ 0 };
+            int32 _rememberedCount{ 0 };
+            int32 _passedCheckCount{ 0 };
+            int32 _failedCheckCount{ 0 };
+            int32 _pressCount{ 0 };
+            int32 _wrongPresentCount{ 0 };
+        };
+
         REFLECT_BODY();
 
         static constexpr size_t kMaxBacklogLines = 200; ///< 지난 대화에 남기는 줄 수(넘으면 오래된 것부터 버린다)
@@ -110,7 +110,7 @@ namespace sw
         ClueBoard&       getEvidence() { return _evidence; }
         const ClueBoard& getEvidence() const { return _evidence; }
 
-        DialogueChapterStats computeStats() const;
+        ChapterStats computeStats() const;
         /** @brief 읽은 상태가 규칙을 지키는지 봅니다. */
         [[nodiscard]] bool isConsistent() const;
 

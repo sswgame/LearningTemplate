@@ -32,9 +32,9 @@ namespace
     {
         static constexpr float32 kFrameSeconds = 0.1f;
 
-        static SignificancePolicy makePolicy( uint32 nearMaxCount )
+        static SignificanceSubsystem::Policy makePolicy( uint32 nearMaxCount )
         {
-            SignificancePolicy policy;
+            SignificanceSubsystem::Policy policy;
             policy._tag = hashed_string( "crowd" );
             policy._table._listTier.push_back( SignificanceTier{} );
             policy._table._listTier.push_back( SignificanceTier{} );
@@ -152,12 +152,12 @@ SW_TEST_CASE( SignificanceTest, FasterClockGetsTheSameTurns )
     vector<float32> arrTurnSeconds[2];
     for ( uint32 run = 0; run < 2; ++run )
     {
-        GameObjectManager  manager;
-        vector<float32>&   listTurn = arrTurnSeconds[run];
-        SignificancePolicy policy   = SignificanceSubsystemTestInternal::makePolicy( 0 );
-        policy._onAssigned          = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&listTurn]( SignificanceComponent& component )
+        GameObjectManager             manager;
+        vector<float32>&              listTurn = arrTurnSeconds[run];
+        SignificanceSubsystem::Policy policy   = SignificanceSubsystemTestInternal::makePolicy( 0 );
+        policy._onAssigned                     = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&listTurn]( SignificanceComponent& component )
         { listTurn.push_back( component.getScheduledDuration().toSecondsFloat32() ); } );
-        const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
+        const Subscription subscription        = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
         SignificanceSubsystemTestInternal::createSource( manager );
         SignificanceComponent* const pTarget = SignificanceSubsystemTestInternal::createTarget( manager, "Far", 50.0f );
         if ( run == 1 )
@@ -198,8 +198,8 @@ SW_TEST_CASE( SignificanceTest, TierLimitKeepsTheHolderWithinTheHysteresis )
     GameObjectManager  manager;
     const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( SignificanceSubsystemTestInternal::makePolicy( 1 ) );
     SignificanceSubsystemTestInternal::createSource( manager );
-    SignificanceComponent* const pHolder     = SignificanceSubsystemTestInternal::createTarget( manager, "Holder", 3.0f );
-    SignificanceComponent* const pOther = SignificanceSubsystemTestInternal::createTarget( manager, "Other", 6.0f );
+    SignificanceComponent* const pHolder = SignificanceSubsystemTestInternal::createTarget( manager, "Holder", 3.0f );
+    SignificanceComponent* const pOther  = SignificanceSubsystemTestInternal::createTarget( manager, "Other", 6.0f );
 
     SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 0u, pHolder->getTier() );
@@ -219,15 +219,15 @@ SW_TEST_CASE( SignificanceTest, TierLimitKeepsTheHolderWithinTheHysteresis )
 /** @brief [SignificanceTest] 점수 함수와 통지는 정책이 주고, 원천이 없거나 구독을 놓으면 0 단계(매 프레임)다 */
 SW_TEST_CASE( SignificanceTest, PolicyScoresAndUnscoredObjectsRunEveryFrame )
 {
-    GameObjectManager            manager;
-    SignificanceComponent* const pTarget       = SignificanceSubsystemTestInternal::createTarget( manager, "Near", 3.0f );
-    uint32                       assignedCount = 0;
-    SignificancePolicy           policy        = SignificanceSubsystemTestInternal::makePolicy( 0 );
-    policy._score                              = SW_DELEGATE_LAMBDA( Delegate<float32( const SignificanceScoreInput& )>, []( const SignificanceScoreInput& input )
+    GameObjectManager             manager;
+    SignificanceComponent* const  pTarget       = SignificanceSubsystemTestInternal::createTarget( manager, "Near", 3.0f );
+    uint32                        assignedCount = 0;
+    SignificanceSubsystem::Policy policy        = SignificanceSubsystemTestInternal::makePolicy( 0 );
+    policy._score                               = SW_DELEGATE_LAMBDA( Delegate<float32( const SignificanceScoreInput& )>, []( const SignificanceScoreInput& input )
     { return input._distance + 500.0f; } );
-    policy._onAssigned = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&assignedCount]( SignificanceComponent& )
+    policy._onAssigned                          = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&assignedCount]( SignificanceComponent& )
     { ++assignedCount; } );
-    Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
+    Subscription subscription                   = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
 
     SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 0u, pTarget->getTier() );

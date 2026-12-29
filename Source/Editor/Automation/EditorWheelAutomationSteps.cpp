@@ -48,7 +48,7 @@ namespace sw::editor
             {
                 if ( EditorAutomationTags::setEnabled( true ) )
                     return {};
-                return unexpected( Error{ ErrorType::Unsupported, "needs the editor (no editor context to queue the wheel - run with -EnableEditor)" } );
+                return unexpected( Error{ Error::Type::Unsupported, "needs the editor (no editor context to queue the wheel - run with -EnableEditor)" } );
             }
 
             static bool run( IAutomationStepContext& /*runner*/, const AutomationStep& step )

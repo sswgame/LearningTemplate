@@ -218,21 +218,21 @@ namespace sw
 
     MetricRegistry::~MetricRegistry() = default;
 
-    MetricCounter* MetricRegistry::registerCounter( string_view name, string_view help, const vector<MetricLabel>& listLabel )
+    MetricCounter* MetricRegistry::registerCounter( string_view name, string_view help, const vector<Label>& listLabel )
     {
         static constexpr SeriesType kType{ "counter", &SeriesType::createCounter, &SeriesType::appendCounter };
         Series*                     pSeries = getOrCreateSeries( kType, name, help, listLabel, nullptr );
         return pSeries != nullptr ? pSeries->_counter.get() : nullptr;
     }
 
-    MetricGauge* MetricRegistry::registerGauge( string_view name, string_view help, const vector<MetricLabel>& listLabel )
+    MetricGauge* MetricRegistry::registerGauge( string_view name, string_view help, const vector<Label>& listLabel )
     {
         static constexpr SeriesType kType{ "gauge", &SeriesType::createGauge, &SeriesType::appendGauge };
         Series*                     pSeries = getOrCreateSeries( kType, name, help, listLabel, nullptr );
         return pSeries != nullptr ? pSeries->_gauge.get() : nullptr;
     }
 
-    MetricHistogram* MetricRegistry::registerHistogram( string_view name, string_view help, const vector<float64>& listUpperBound, const vector<MetricLabel>& listLabel )
+    MetricHistogram* MetricRegistry::registerHistogram( string_view name, string_view help, const vector<float64>& listUpperBound, const vector<Label>& listLabel )
     {
         bool bAscending = listUpperBound.empty() == false;
         for ( size_t boundIndex = 1; bAscending && boundIndex < listUpperBound.size(); ++boundIndex )
@@ -249,7 +249,7 @@ namespace sw
         return pSeries != nullptr ? pSeries->_histogram.get() : nullptr;
     }
 
-    MetricRegistry::Series* MetricRegistry::getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& listLabel,
+    MetricRegistry::Series* MetricRegistry::getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<Label>& listLabel,
                                                                const vector<float64>* pListUpperBound )
     {
         if ( MetricRegistryInternal::isValidName( name, true ) == false )
@@ -258,7 +258,7 @@ namespace sw
             return nullptr;
         }
         string labelText;
-        for ( const MetricLabel& label : listLabel )
+        for ( const Label& label : listLabel )
         {
             const bool bReserved         = label._name.size() >= 2 && label._name[0] == '_' && label._name[1] == '_';
             const bool bInvalidLabelName = MetricRegistryInternal::isValidName( label._name, false ) == false || bReserved || label._name == "le";
@@ -292,7 +292,7 @@ namespace sw
             pFamily->_name  = string( name );
             pFamily->_help  = string( help );
             pFamily->_pType = &type;
-            for ( const MetricLabel& label : listLabel )
+            for ( const Label& label : listLabel )
             {
                 pFamily->_listLabelName.push_back( label._name );
             }

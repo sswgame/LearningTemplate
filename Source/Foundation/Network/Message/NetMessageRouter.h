@@ -32,14 +32,6 @@ namespace sw
 {
     class Subscription;
 
-    /** @brief 처리기가 없는 메시지입니다. */
-    struct NetReceivedMessage
-    {
-        SecretBuffer   _buffer{}; ///< 복호한 메시지 사본 — 사라질 때 지운다
-        int32          _connectionID{ constant::InvalidIndex::kInt32 };
-        NetChannelType _channel{ NetChannelType::ReliableOrdered };
-    };
-
     /**
      * @class NetMessageRouter
      * @brief 받은 메시지를 종류(첫 바이트)마다 맡은 처리기 하나에게 바로 전달합니다(종류 256개짜리 테이블). 연결 사건은 메시지보다 먼저 모든 처리기에 알립니다.
@@ -67,6 +59,14 @@ namespace sw
     class SW_API NetMessageRouter
     {
     public:
+        /** @brief 처리기가 없는 메시지입니다. */
+        struct ReceivedMessage
+        {
+            SecretBuffer   _buffer{}; ///< 복호한 메시지 사본 — 사라질 때 지운다
+            int32          _connectionID{ constant::InvalidIndex::kInt32 };
+            NetChannelType _channel{ NetChannelType::ReliableOrdered };
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr int32 kTypeCount = NetMessageTypeStatsTable::kTypeCount;
         /** @brief 연결 하나가 보류 줄에 둘 수 있는 메시지 수 · 바이트입니다. 넘는 것은 전하지 못한 것이다(상대가 줄을 끝없이 늘리지 못한다). */
@@ -148,7 +148,7 @@ namespace sw
          * @param pOutUnhandled 처리기가 없는 메시지를 뒤에 붙입니다(nullptr 이면 버립니다).
          * @param pOutListEvent 꺼낸 사건을 뒤에 붙입니다(처리기 말고도 게임이 알아야 할 때 씁니다).
          */
-        int32 poll( INetPeers& peers, vector<NetReceivedMessage>* pOutUnhandled = nullptr, vector<NetEndpointEvent>* pOutListEvent = nullptr );
+        int32 poll( INetPeers& peers, vector<ReceivedMessage>* pOutUnhandled = nullptr, vector<NetEndpointEvent>* pOutListEvent = nullptr );
         /**
          * @brief 서버가 받은 메시지를 보낸 연결을 뺀 모두에게 받은 채널 그대로 다시 보냅니다. 클라이언트에서는 하지 않고 0을 반환합니다. 반환값은 보낸 수입니다.
          * @details 처리기 안에서 부른다(@p context 의 메시지 바이트는 처리기 호출 동안만 유효하다).

@@ -104,14 +104,6 @@ namespace sw
         uint8 _floorNumber{ 0 }; ///< 폰 — 디딘 움직이는 바닥의 번호(`_listFloor` 차례 + 1, 0 이면 없다). 0 이 아니면 `_position` · `_yaw` 는 그 바닥 기준이다
     };
 
-    /** @brief 입력 틱 하나입니다 — 의도와 그 의도를 낸 폰의 복제 객체 id. 버튼 비트는 폰 스키마의 차례라 다른 폰의 것이면 움직임 없이(시선만) 쓴다. */
-    struct HubPawnInput
-    {
-        ControlIntent _intent{};
-        uint32        _pawnNetObjectID{ 0 };
-        uint32        _inputTick{ 0 }; ///< 이 입력의 틱 — 상태의 `_floorTickOffset` 을 더하면 바닥의 틱이다
-    };
-
     /**
      * @class HubPawnReplicationComponent
      * @brief 허브의 폰 복제입니다. 규칙은 파일 머리말을 보세요.
@@ -162,6 +154,14 @@ namespace sw
         const string* findNearestPickupName() const;
 
     private:
+        /** @brief 입력 틱 하나입니다 — 의도와 그 의도를 낸 폰의 복제 객체 id. 버튼 비트는 폰 스키마의 차례라 다른 폰의 것이면 움직임 없이(시선만) 쓴다. */
+        struct Input
+        {
+            ControlIntent _intent{};
+            uint32        _pawnNetObjectID{ 0 };
+            uint32        _inputTick{ 0 }; ///< 이 입력의 틱 — 상태의 `_floorTickOffset` 을 더하면 바닥의 틱이다
+        };
+
         /** @brief 서버 — 접속 하나의 폰입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). */
         struct ServerPawn : ServerPawnSlot
         {
@@ -209,9 +209,9 @@ namespace sw
         void syncLocalMount( GameObjectManager& manager, GameObject& pawnObject, uint8 mountNumber );
         void collectPendingTriggers( const PawnComponent& controlledPawn, uint32 pawnNetObjectID );
         /** @brief 이 입력 틱에 보낼 입력을 만들고 모은 발동을 비웁니다. */
-        HubPawnInput takeInput( const PawnComponent& controlledPawn, uint32 pawnNetObjectID );
-        void         applyDisplay( GameObjectManager& manager, GameObject& pawnObject );
-        void         updateRemotePawnList( GameObjectManager& manager );
+        Input takeInput( const PawnComponent& controlledPawn, uint32 pawnNetObjectID );
+        void  applyDisplay( GameObjectManager& manager, GameObject& pawnObject );
+        void  updateRemotePawnList( GameObjectManager& manager );
 
         // 공용
         /** @brief 지금 보이는 아바타의 몸을 `_listAvatarBody` 에 모읍니다(서버의 폰 · 클라이언트의 자기 폰과 남의 모습). */
@@ -220,7 +220,7 @@ namespace sw
          * @brief 한 틱의 다음 상태입니다(절대 → 절대) — 서버 · 예측 · 다시 돌리기가 이 한 함수다(끝 자리는 허브 경계 안으로 자른다).
          * @param fromFloorTick 바닥을 실어 오는 앞 명령의 바닥 틱입니다(서버). 없으면 이 명령의 바닥 틱 − 1 입니다.
          */
-        HubPawnState simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const HubPawnInput& input, uint32 avatarID,
+        HubPawnState simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const Input& input, uint32 avatarID,
                                    CharacterMotionPass pass, const optional<int64>& fromFloorTick = nullopt ) const;
         HubPawnState captureState( GameObjectManager& manager, const GameObject& pawnObject ) const;
         /** @brief 상태를 몸(걷는 몸 또는 탄 말)에 옮깁니다. */
@@ -269,7 +269,7 @@ namespace sw
         HubPawnNetSession _session;
         Subscription      _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
         PROPERTY( NoSave )
-        ClientPawnPrediction<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
+        ClientPawnPrediction<HubPawnState, Input> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( NoSave )
         vector<ServerPawn> _listServerPawn;
         PROPERTY( NoSave )

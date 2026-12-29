@@ -730,7 +730,7 @@ namespace sw::editor
                 const float3& normal   = inoutMesh._listMorphNormal[targetIndex][listOutputSource[output]];
                 if ( position.getLengthSquared() <= kMinimumDelta && normal.getLengthSquared() <= kMinimumDelta )
                     continue;
-                target._listDelta.push_back( MeshMorphDelta{ output, position, normal } );
+                target._listDelta.push_back( MeshMorphTarget::Delta{ output, position, normal } );
             }
             outData._listMorphTarget.push_back( std::move( target ) );
         }

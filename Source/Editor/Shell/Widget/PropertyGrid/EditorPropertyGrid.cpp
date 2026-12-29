@@ -60,7 +60,7 @@ namespace sw::editor
             /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
             static void drawBitFlagEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& inoutEditedValue )
             {
-                const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
+                const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
                 if ( ImGui::IsWindowAppearing() )
@@ -95,7 +95,7 @@ namespace sw::editor
             /** @brief 하나만 고르는 열거형을 콤보로 그립니다. 고른 값은 @p outEditedValue 에 둡니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
             static void drawPlainEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& outEditedValue )
             {
-                const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
+                const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
                 if ( ImGui::IsWindowAppearing() )
@@ -207,7 +207,7 @@ namespace sw::editor
         _bFavoritesOnly = SW_FALSE;
     }
 
-    EditorItemEdit EditorPropertyGrid::drawItemEditor( const EditorItemEditorDesc& desc )
+    EditorItemEdit EditorPropertyGrid::drawItemEditor( const ItemEditorDesc& desc )
     {
         if ( desc._bEditable == false )
         {
@@ -416,7 +416,7 @@ namespace sw::editor
         // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다)
         ScopedEditorTable table = bOpen ? EditorWidgets::beginTable( row._label.c_str(),
                                                                      {
-                                                                         EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ EditorPropertyGridInternal::kNameColumnWidth }
+                                                                         EditorWidgets::TableColumn::fixed( "Name", EditorWidth::px( EditorPx{ EditorPropertyGridInternal::kNameColumnWidth }
                                                                             ) ),
                                                                          { "Value", ImGuiTableColumnFlags_WidthStretch }
         },
@@ -766,8 +766,8 @@ namespace sw::editor
         {
             ScopedEditorStyle headerColor;
             if ( bStruct )
-                headerColor.push( EditorStyleColor{ ImGuiCol_Header, SW_THEME_COLOR( "Base", "HeaderBg" ) } );
-            EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, row._valueText.c_str(), EditorTreeNodeFlags::SpanFullWidth, "##value" };
+                headerColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Header, SW_THEME_COLOR( "Base", "HeaderBg" ) } );
+            EditorWidgets::TreeNodeDesc desc{ EditorTreeNodeType::Node, row._valueText.c_str(), EditorTreeNodeFlags::SpanFullWidth, "##value" };
             desc._setOpen             = bExpanded;
             ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
             bOpen                     = node.isOpen();
@@ -1030,7 +1030,7 @@ namespace sw::editor
                 {
                     return SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", labelView ) );
                 } );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
+                if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
                     _model.invokeMethod( method, {} );
                 EditorAutomationTags::recordFormat( "inspector.method.run.%#", method._name.c_str() );
                 EditorWidgets::drawTooltip( bNetRole ? SW_LOCKEY( "EditorInspector", "NetRoleMethodRunsLocally" ) : method._metadata->getEditor()._tooltip.c_str() );

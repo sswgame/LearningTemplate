@@ -163,7 +163,7 @@ namespace sw
             }
             ModuleManifest manifest;
             if ( tag != "module" || ModuleCatalogInternal::readModule( listColumn, manifest ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a module table line cannot be read - configure the build again", string( line ) }.appendDetail( " in " ).appendDetail( sourcePath ) );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a module table line cannot be read - configure the build again", string( line ) }.appendDetail( " in " ).appendDetail( sourcePath ) );
             expected<void> added = addManifest( std::move( manifest ) );
             if ( added.has_value() == false )
                 return added;
@@ -190,7 +190,7 @@ namespace sw
     expected<void> ModuleCatalog::addManifest( ModuleManifest manifest )
     {
         if ( findManifest( manifest._name ) != nullptr )
-            return unexpected( Error{ ErrorType::AlreadyExists, "a module is declared twice", manifest._name } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "a module is declared twice", manifest._name } );
         _listManifest.push_back( std::move( manifest ) );
         return {};
     }
@@ -210,7 +210,7 @@ namespace sw
             if ( inoutResolution.isActive( pDependency ) == false )
             {
                 const ModuleInactiveEntry* const pInactive = VectorUtil::findBy<&ModuleInactiveEntry::_name>( inoutResolution._listInactive, string_view{ pDependency } );
-                return unexpected( Error{ ErrorType::NotFound, "a program module depends on a module that is off", pDependency }
+                return unexpected( Error{ Error::Type::NotFound, "a program module depends on a module that is off", pDependency }
                                        .appendDetail( " (" )
                                        .appendDetail( pInactive != nullptr ? string_view{ pInactive->_reason } : string_view{ "not in the module catalog" } )
                                        .appendDetail( ")" ) );

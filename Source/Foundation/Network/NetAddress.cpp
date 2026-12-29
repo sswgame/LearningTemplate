@@ -164,9 +164,9 @@ namespace sw
         };
     } // namespace
 
-    bool NetAddress::splitHostPort( string_view text, NetHostPortText& outParts )
+    bool NetAddress::splitHostPort( string_view text, HostPortText& outParts )
     {
-        outParts = NetHostPortText{};
+        outParts = HostPortText{};
         if ( text.empty() == false && text.front() == '[' )
         {
             // "[IPv6]" 또는 "[IPv6]:포트"
@@ -196,7 +196,7 @@ namespace sw
 
     bool NetAddress::parse( string_view text, uint16 defaultPort, NetAddress& outAddress )
     {
-        NetHostPortText parts;
+        HostPortText parts;
         if ( splitHostPort( text, parts ) == false )
             return false;
         int32 port = defaultPort;
@@ -291,6 +291,6 @@ namespace sw
     {
         if ( protection == TransportProtection::VerifiedTLS || isLocalHost( host ) )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, pMessage, host } );
+        return unexpected( Error{ Error::Type::InvalidArgument, pMessage, host } );
     }
 } // namespace sw

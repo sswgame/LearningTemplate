@@ -106,16 +106,6 @@ namespace sw
         Divide,
     };
 
-    /** @brief 명령 하나입니다. 호출이면 함수와 호출 자리 번호, 수이면 값을 씁니다. 호출의 인자 · 등록 줄은 `ConditionExpr::_listArgs[_callIndex]` 가 쥔다. */
-    struct ConditionInstruction
-    {
-        float64           _number{ 0.0 };
-        ConditionFunction _function{ nullptr };
-        uint32            _callIndex{ 0 }; ///< 식 안 호출의 글 순서(0 부터)이자 `_listArgs` 색인. 평가가 씨앗에 섞는다(`GameplayContext::mixCallSeed`)
-        ConditionOpCode   _opCode{ ConditionOpCode::PushNumber };
-        CompareOp         _compare{ CompareOp::Equal }; ///< `Compare` 명령의 비교
-    };
-
     /**
      * @class ConditionExpr
      * @brief 컴파일된 식 하나입니다. 복사해도 인자는 나눠 듭니다(인자는 읽기 전용이다). 여러 스레드가 같은 식을 평가해도 됩니다.
@@ -123,6 +113,16 @@ namespace sw
     class SW_API ConditionExpr
     {
     public:
+        /** @brief 명령 하나입니다. 호출이면 함수와 호출 자리 번호, 수이면 값을 씁니다. 호출의 인자 · 등록 줄은 `ConditionExpr::_listArgs[_callIndex]` 가 쥔다. */
+        struct Instruction
+        {
+            float64           _number{ 0.0 };
+            ConditionFunction _function{ nullptr };
+            uint32            _callIndex{ 0 }; ///< 식 안 호출의 글 순서(0 부터)이자 `_listArgs` 색인. 평가가 씨앗에 섞는다(`GameplayContext::mixCallSeed`)
+            ConditionOpCode   _opCode{ ConditionOpCode::PushNumber };
+            CompareOp         _compare{ CompareOp::Equal }; ///< `Compare` 명령의 비교
+        };
+
         static constexpr ReadLimits kDepthLimits    = ReadLimits::depthOnly( 32 ); ///< 괄호 · `!` 중첩 상한(잘못된 식이 스택을 다 쓰지 않게)
         static constexpr int32      kMaxStack       = 64;                          ///< 평가 스택 상한. 넘는 식은 읽기 오류다
         static constexpr float64    kEqualTolerance = 1.0e-5;
@@ -161,7 +161,7 @@ namespace sw
         template <typename TVisit>
         void forEachCall( TVisit&& visit ) const
         {
-            for ( const ConditionInstruction& instruction : _listInstruction )
+            for ( const Instruction& instruction : _listInstruction )
             {
                 if ( instruction._opCode == ConditionOpCode::Call )
                     visit( instruction._function, _listArgs[instruction._callIndex].get() );
@@ -173,7 +173,7 @@ namespace sw
         bool isEveryCallRegistered() const;
 
     private:
-        vector<ConditionInstruction>     _listInstruction;
+        vector<Instruction>              _listInstruction;
         vector<RegisteredParams>         _listArgs;           ///< 호출 명령의 인자를 쥔다 — 줄이 빠졌으면 놓을 때 해제 코드를 부르지 않는다(감사 S-14)
         string                           _text;               ///< 읽은 글(오류 문장 · 추적 · 같은 질문 비교)
         mutable reflected_atomic<uint32> _registryGeneration; ///< 호출 줄이 모두 있음을 마지막으로 확인한 `ConditionRegistry::getRemovalGeneration`(평가는 여러 스레드)

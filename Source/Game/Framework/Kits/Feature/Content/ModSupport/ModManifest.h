@@ -29,14 +29,6 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /** @struct ModDependency @brief 다른 모드에 대한 의존 하나입니다. 판은 모듈 매니페스트와 같은 `ModuleVersion` 입니다. */
-    struct ModDependency
-    {
-        string        _id;                 ///< 의존하는 모드 id
-        ModuleVersion _minVersion;         ///< 그 모드의 가장 낮은 판
-        bool          _bOptional{ false }; ///< 선택 의존 — 없으면 무시하고, 있으면 순서 · 판을 지킨다
-    };
-
     // 매니페스트 원소의 속성 스키마다 — `XMLFields::readProperties` 가 필수 · 모르는 속성 · 숫자 꼴을 본다. 판(`x.y.z`) · id 꼴 · 경로 규칙은 읽은 뒤 매니페스트가 본다.
 
     /**
@@ -45,21 +37,29 @@ namespace sw
      */
     struct SW_KIT_API ModManifest
     {
+        /** @struct Dependency @brief 다른 모드에 대한 의존 하나입니다. 판은 모듈 매니페스트와 같은 `ModuleVersion` 입니다. */
+        struct Dependency
+        {
+            string        _id;                 ///< 의존하는 모드 id
+            ModuleVersion _minVersion;         ///< 그 모드의 가장 낮은 판
+            bool          _bOptional{ false }; ///< 선택 의존 — 없으면 무시하고, 있으면 순서 · 판을 지킨다
+        };
+
         static constexpr const utf8* kFileName      = "mod.xml";
         static constexpr const utf8* kRootElement   = "Mod";
         static constexpr size_t      kMaxIDLength   = 48;      ///< id 글자 수 상한(폴더 이름 · 에셋 경로 한 칸)
         static constexpr const utf8* kModDomainRoot = "mods";  ///< 모드가 새로 더하는 에셋의 도메인 뿌리(`mods/<id>/…`)
         static constexpr const utf8* kLayerFolder   = "layer"; ///< 모드 콘텐츠 안 덮어쓰기 층 폴더(`mods/<id>/layer/<기본 에셋 id>`)
 
-        string                _id;
-        ModuleVersion         _version;
-        uint32                _minContentVersion{ 0 }; ///< 맞는 게임 콘텐츠 판의 아래 끝(포함, `ModSupportSettings::_contentVersion`)
-        uint32                _maxContentVersion{ 0 }; ///< 위 끝(포함)
-        int32                 _priority{ 0 };          ///< 의존이 순서를 정하지 않는 모드끼리의 순서 — 클수록 뒤(위)에 올라 이긴다. 같으면 id 순
-        vector<ModDependency> _listDependency;
-        vector<string>        _listConflict; ///< 함께 켜면 거절하는 모드 id
-        vector<string>        _listOverride; ///< 덮어쓰는 기본 에셋 id(정규형). 모드 팩에 그 경로가 있어야 한다
-        vector<string>        _listLayer;    ///< 층으로 얹는 기본 에셋 id(정규형). 모드 팩에 `AssetLayers::makeLayerAssetID( makeLayerRoot( id ), 경로 )` 가 있어야 한다. 덮어쓰기와 겹치지 않는다
+        string             _id;
+        ModuleVersion      _version;
+        uint32             _minContentVersion{ 0 }; ///< 맞는 게임 콘텐츠 판의 아래 끝(포함, `ModSupportSettings::_contentVersion`)
+        uint32             _maxContentVersion{ 0 }; ///< 위 끝(포함)
+        int32              _priority{ 0 };          ///< 의존이 순서를 정하지 않는 모드끼리의 순서 — 클수록 뒤(위)에 올라 이긴다. 같으면 id 순
+        vector<Dependency> _listDependency;
+        vector<string>     _listConflict; ///< 함께 켜면 거절하는 모드 id
+        vector<string>     _listOverride; ///< 덮어쓰는 기본 에셋 id(정규형). 모드 팩에 그 경로가 있어야 한다
+        vector<string>     _listLayer;    ///< 층으로 얹는 기본 에셋 id(정규형). 모드 팩에 `AssetLayers::makeLayerAssetID( makeLayerRoot( id ), 경로 )` 가 있어야 한다. 덮어쓰기와 겹치지 않는다
 
         /**
          * @brief id 규칙(소문자 · 숫자 · `_`, 1 ~ `kMaxIDLength` 글자)을 지키면 true 입니다.
@@ -78,7 +78,7 @@ namespace sw
         [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModManifest& outManifest );
 
         /** @brief 의존 목록에 @p id 가 있으면 그 칸, 없으면 nullptr 입니다. */
-        const ModDependency* findDependency( string_view id ) const;
+        const Dependency* findDependency( string_view id ) const;
 
     private:
         /** @brief `<Dependency>` 한 줄을 읽습니다(카탈로그 표의 손 읽기, `parseXMLText`). */

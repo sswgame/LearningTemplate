@@ -56,13 +56,6 @@ namespace sw::editor
         bool    _bValid{ false };
     };
 
-    /** @brief 에셋 하나의 옮김(옛 id → 새 id)입니다. 두 id 를 한 칸에 두어 평행 목록의 길이가 어긋날 수 없다. */
-    struct EditorAssetIDMove
-    {
-        string _oldID;
-        string _newID;
-    };
-
     /**
      * @struct EditorAssetMoveEvent
      * @brief 에셋 옮김 알림 한 번의 내용입니다(`EditorWorkspaceSubsystem::notifyAssetsMoved`).
@@ -71,8 +64,15 @@ namespace sw::editor
      */
     struct EditorAssetMoveEvent
     {
-        vector<EditorAssetIDMove> _listMove;        ///< 옮기기마다 옛 · 새 에셋 id
-        vector<string>            _listRewrittenID; ///< 글을 고친 참조 파일(옮긴 뒤의 id — 함께 옮긴 참조자는 새 id)
+        /** @brief 에셋 하나의 옮김(옛 id → 새 id)입니다. 두 id 를 한 칸에 두어 평행 목록의 길이가 어긋날 수 없다. */
+        struct IDMove
+        {
+            string _oldID;
+            string _newID;
+        };
+
+        vector<IDMove> _listMove;        ///< 옮기기마다 옛 · 새 에셋 id
+        vector<string> _listRewrittenID; ///< 글을 고친 참조 파일(옮긴 뒤의 id — 함께 옮긴 참조자는 새 id)
     };
     /** @brief 에셋 옮김 알림입니다(`EditorWorkspaceSubsystem::notifyAssetsMoved`). */
     using EditorAssetsMovedDelegate = Delegate<void( const EditorAssetMoveEvent& )>;
@@ -87,18 +87,6 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorSceneFileRequest
-     * @brief 씬 파일 요청 하나입니다(값만 — 경로 사본). 게임 단계 `sceneSession` 이 요청한 순서대로 실행한다.
-     * @details 대화상자 결과를 받은 자리(UI 프레임)에서 씬을 읽고 쓰지 않는다 — 언리얼 Slate 가 게임 스레드에 넘기는 명령과 같은 자리.
-     */
-    struct EditorSceneFileRequest
-    {
-        EditorSceneFileRequestType _type{ EditorSceneFileRequestType::Open };
-        string                     _path;                                ///< Open: 에셋 id(디스크 경로는 받는 쪽이 `AssetPaths::toAssetID` 로 바꿔 온다), SaveAs: 디스크 절대 경로
-        EditorUnsavedChoice        _choice{ EditorUnsavedChoice::None }; ///< UnsavedChoice: 확인 창에서 고른 것
-    };
-
-    /**
      * @class EditorWorkspaceSubsystem
      * @brief 에디터의 작업 공간 상태(선택, 포커스 애셋, 기즈모, 창 요청)를 관리합니다. 에디터 범위가 소유합니다.
      */
@@ -106,6 +94,18 @@ namespace sw::editor
     class SW_EDITOR_API EditorWorkspaceSubsystem : public EditorSubsystem
     {
     public:
+        /**
+         * @struct SceneFileRequest
+         * @brief 씬 파일 요청 하나입니다(값만 — 경로 사본). 게임 단계 `sceneSession` 이 요청한 순서대로 실행한다.
+         * @details 대화상자 결과를 받은 자리(UI 프레임)에서 씬을 읽고 쓰지 않는다 — 언리얼 Slate 가 게임 스레드에 넘기는 명령과 같은 자리.
+         */
+        struct SceneFileRequest
+        {
+            EditorSceneFileRequestType _type{ EditorSceneFileRequestType::Open };
+            string                     _path;                                ///< Open: 에셋 id(디스크 경로는 받는 쪽이 `AssetPaths::toAssetID` 로 바꿔 온다), SaveAs: 디스크 절대 경로
+            EditorUnsavedChoice        _choice{ EditorUnsavedChoice::None }; ///< UnsavedChoice: 확인 창에서 고른 것
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief @p undoLimit 는 씬 문서의 메인 되돌리기 스택 한도입니다(`EditorUndoHistorySubsystem::makeConfiguredLimit`). */
         EditorWorkspaceSubsystem( EditorSelectionSubsystem& editorSelection, const UndoBufferLimit& undoLimit );
@@ -216,7 +216,7 @@ namespace sw::editor
         /** @brief 미저장 확인 창(View)의 선택 @p choice 를 요청합니다 — 저장 · 버리기 · 이어서 할 동작은 게임 단계가 한다. */
         void requestUnsavedSceneChoice( EditorUnsavedChoice choice );
         /** @brief 쌓인 씬 파일 요청을 요청한 순서대로 @p outListRequest 에 옮깁니다(게임 단계 쪽). 없으면 false 입니다. */
-        [[nodiscard]] bool takeSceneFileRequests( vector<EditorSceneFileRequest>& outListRequest );
+        [[nodiscard]] bool takeSceneFileRequests( vector<SceneFileRequest>& outListRequest );
 
         /** @brief 미저장 확인 뒤에 이어서 할 씬 동작을 등록합니다. */
         void                     setPendingSceneAction( EditorPendingSceneAction action, string_view loadPath = {} );
@@ -356,7 +356,7 @@ namespace sw::editor
         string                                                 _focusedAssetPath;
         MulticastDelegate<void( const EditorAssetMoveEvent& )> _assetsMoved;           ///< `notifyAssetsMoved`
         LockedSwapQueue<EditorPanelOpenRequest>                _openPanelRequestQueue; ///< 패널 열기 요청(요청 순서)
-        LockedSwapQueue<EditorSceneFileRequest>                _sceneFileRequestQueue; ///< UI 가 넘긴 씬 파일 요청(요청 순서)
+        LockedSwapQueue<SceneFileRequest>                      _sceneFileRequestQueue; ///< UI 가 넘긴 씬 파일 요청(요청 순서)
         string                                                 _pendingSceneActionPath;
         string                                                 _copiedComponentXML;
         string                                                 _copiedComponentTypeName;

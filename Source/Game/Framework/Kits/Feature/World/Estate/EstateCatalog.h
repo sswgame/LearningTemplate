@@ -118,14 +118,6 @@ namespace sw
         int32 _xp{ 0 };
     };
 
-    /** @brief 플레이어가 직접 하는 작업 하나(연금 · 사냥 · 가공)입니다. 생산 기운을 쓰고 생활 경험치를 얻습니다. */
-    struct EstateJobDef
-    {
-        EstateJobParams _params{};
-        ItemStackList   _inputs{};
-        ItemStackList   _outputs{};
-    };
-
     /** @brief 대화에 꺼내는 화제(지식)입니다. */
     REFLECT()
     struct EstateTopicDef
@@ -190,6 +182,14 @@ namespace sw
         friend class XMLCatalog<EstateCatalog>;
 
     public:
+        /** @brief 플레이어가 직접 하는 작업 하나(연금 · 사냥 · 가공)입니다. 생산 기운을 쓰고 생활 경험치를 얻습니다. */
+        struct JobDef
+        {
+            EstateJobParams _params{};
+            ItemStackList   _inputs{};
+            ItemStackList   _outputs{};
+        };
+
         EstateCatalog();
 
         static constexpr const utf8*   kDataType  = "estate";
@@ -204,8 +204,8 @@ namespace sw
         const vector<ItemStaminaDef>&  getFoods() const { return _listFood; }
         const vector<EstateGoodDef>&   getGoods() const { return _listGood; }
         const EstateGoodDef*           findGood( const hashed_string& itemID ) const;
-        const EstateJobDef*            findJob( const hashed_string& id ) const;
-        const vector<EstateJobDef>&    getJobs() const { return _listJob; }
+        const JobDef*                  findJob( const hashed_string& id ) const;
+        const vector<JobDef>&          getJobs() const { return _listJob; }
         const EstateTopicDef*          findTopic( const hashed_string& id ) const { return _topicCatalog.find( id ); }
         const EstatePersonDef*         findPerson( const hashed_string& id ) const { return _personCatalog.find( id ); }
         const vector<EstatePersonDef>& getPeople() const { return _personCatalog.getAll(); }
@@ -226,7 +226,7 @@ namespace sw
         vector<EstateLinkDef>              _listLink{ _elementRows.add<&EstateCatalog::_listLink>( "Link" ) };
         vector<ItemStaminaDef>             _listFood{ _elementRows.add<&EstateCatalog::_listFood>( "Food" ) };
         vector<EstateGoodDef>              _listGood{ _elementRows.add<&EstateCatalog::_listGood>( "Good" ) };
-        vector<EstateJobDef>               _listJob;
+        vector<JobDef>                     _listJob;
         EstateRootDef                      _rootDef;
     };
 

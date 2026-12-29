@@ -98,7 +98,7 @@ namespace
         {
             sw::Ray aim;
             aim._direction = sw::float3{ 1.0f, 0.0f, 0.0f };
-            sw::WeaponShot shot;
+            sw::WeaponState::Shot shot;
             for ( int32 index = 0; index < shots; ++index )
             {
                 (void)weapon.pullTrigger( aim, true, shot );
@@ -132,7 +132,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ArmorAbsorbsByZoneAndBreaks )
     SW_REQUIRE_TRUE( loadout.tryEquipArmor( kVest ) );
     SW_EXPECT_NEAR( 30.0f, loadout.getHelmet()._durability, kGearTolerance );
 
-    sw::BattleRoyaleArmorResult result = loadout.absorbDamage( 20.0f, sw::BattleRoyaleHitZone::Limb );
+    sw::BattleRoyaleLoadout::ArmorResult result = loadout.absorbDamage( 20.0f, sw::BattleRoyaleHitZone::Limb );
     SW_EXPECT_NEAR( 20.0f, result._damage, kGearTolerance );
     SW_EXPECT_NEAR( 0.0f, result._absorbed, kGearTolerance );
     SW_EXPECT_NEAR( 100.0f, loadout.getVest()._durability, kGearTolerance );

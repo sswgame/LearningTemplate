@@ -49,10 +49,10 @@ namespace
     {
         static optional<int32> findReference( const AbilityCatalogEditModel& model, string_view label, string_view targetID )
         {
-            const vector<AbilityCatalogReference>& listReference = model.getReferences();
+            const vector<AbilityCatalogEditModel::Reference>& listReference = model.getReferences();
             for ( int32 index = 0; index < static_cast<int32>( listReference.size() ); ++index )
             {
-                const AbilityCatalogReference& reference = listReference[static_cast<size_t>( index )];
+                const AbilityCatalogEditModel::Reference& reference = listReference[static_cast<size_t>( index )];
                 if ( string_view( reference._label ) == label && string_view( reference._targetID ) == targetID )
                     return index;
             }

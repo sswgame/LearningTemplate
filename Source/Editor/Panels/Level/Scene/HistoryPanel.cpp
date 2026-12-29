@@ -45,19 +45,19 @@ namespace sw::editor
                 // 막힌 단추는 왜 막혔는지 툴팁에 쓴다.
                 if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
                 {
-                    EditorButtonDesc undoButton{ EditorButtonType::Icon, "##historyUndo", false, SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EditorScene", "HistoryUndo" ) };
+                    EditorWidgets::ButtonDesc undoButton{ EditorButtonType::Icon, "##historyUndo", false, SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EditorScene", "HistoryUndo" ) };
                     undoButton._pDisabledReason = bCanUndo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
                     if ( EditorWidgets::drawButton( undoButton ) )
                         viewModel.undo();
                     EditorAutomationTags::record( "history.undo" );
                     ImGui::SameLine();
-                    EditorButtonDesc redoButton{ EditorButtonType::Icon, "##historyRedo", false, SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EditorScene", "HistoryRedo" ) };
+                    EditorWidgets::ButtonDesc redoButton{ EditorButtonType::Icon, "##historyRedo", false, SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EditorScene", "HistoryRedo" ) };
                     redoButton._pDisabledReason = bCanRedo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToRedo" );
                     if ( EditorWidgets::drawButton( redoButton ) )
                         viewModel.redo();
                     EditorAutomationTags::record( "history.redo" );
                     ImGui::SameLine();
-                    EditorButtonDesc clearButton{ EditorButtonType::Icon, "##historyClear", false, SW_EDITOR_ICON( "Trash" ), SW_LOCKEY( "EditorScene", "HistoryClear" ) };
+                    EditorWidgets::ButtonDesc clearButton{ EditorButtonType::Icon, "##historyClear", false, SW_EDITOR_ICON( "Trash" ), SW_LOCKEY( "EditorScene", "HistoryClear" ) };
                     clearButton._pDisabledReason = commandCount > 0 ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
                     if ( EditorWidgets::drawButton( clearButton ) )
                         viewModel.clear();
@@ -78,9 +78,9 @@ namespace sw::editor
                 // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다).
                 if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "HistoryTable",
                                                                                       {
-                                                                                          EditorTableColumn::fixed( "Step", EditorWidth::px( EditorPx{ HistoryPanelInternal::kStepColumnWidth }
+                                                                                          EditorWidgets::TableColumn::fixed( "Step", EditorWidth::px( EditorPx{ HistoryPanelInternal::kStepColumnWidth }
                                                                                              ) ),
-                                                                                          EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ HistoryPanelInternal::kStatusColumnWidth }
+                                                                                          EditorWidgets::TableColumn::fixed( "Status", EditorWidth::px( EditorPx{ HistoryPanelInternal::kStatusColumnWidth }
                                                                                              ) ),
                                                                                           { "Action", ImGuiTableColumnFlags_WidthStretch }
                 },
@@ -127,7 +127,7 @@ namespace sw::editor
                 // 이름은 ImGui 라벨로 쓰지 않는다 — "##" 가 포함된 이름은 그 뒤가 숨겨진다. 라벨 없는 줄 위에 글을 따로 그린다.
                 ScopedEditorStyle textColor;
                 if ( bIsUndone )
-                    textColor.push( EditorStyleColor{ ImGuiCol_Text, getUndoneTextColor() } );
+                    textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, getUndoneTextColor() } );
 
                 const ScopedEditorID idScope( static_cast<int32>( stepNumber ) );
                 if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )

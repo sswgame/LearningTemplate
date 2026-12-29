@@ -46,17 +46,6 @@ namespace sw
         uint8 _bDefeated{ SW_FALSE };
     };
 
-    /** @brief 한 차례의 결과입니다. */
-    struct SurvivalHorrorTurnResult
-    {
-        int32 _combatantID{ constant::InvalidIndex::kInt32 };
-        int32 _targetID{ constant::InvalidIndex::kInt32 }; ///< 괴물 차례에서 맞은 조사자
-        int32 _horrorSuccesses{ 0 };                       ///< 조사자 차례의 공포 판정 성공 수
-        int32 _combatSuccesses{ 0 };                       ///< 조사자 차례의 전투 판정 성공 수이며 괴물에게 준 피해와 같다
-        int32 _sanityLoss{ 0 };
-        int32 _healthLoss{ 0 };
-    };
-
     /**
      * @class SurvivalHorrorEncounter
      * @brief 한 번의 초자연 전투를 진행합니다. 끝날 때까지 `playNextTurn` 을 호출합니다.
@@ -65,6 +54,17 @@ namespace sw
     class SW_KIT_API SurvivalHorrorEncounter
     {
     public:
+        /** @brief 한 차례의 결과입니다. */
+        struct TurnResult
+        {
+            int32 _combatantID{ constant::InvalidIndex::kInt32 };
+            int32 _targetID{ constant::InvalidIndex::kInt32 }; ///< 괴물 차례에서 맞은 조사자
+            int32 _horrorSuccesses{ 0 };                       ///< 조사자 차례의 공포 판정 성공 수
+            int32 _combatSuccesses{ 0 };                       ///< 조사자 차례의 전투 판정 성공 수이며 괴물에게 준 피해와 같다
+            int32 _sanityLoss{ 0 };
+            int32 _healthLoss{ 0 };
+        };
+
         REFLECT_BODY();
 
         static constexpr int32 kMonsterCombatantID = 1000000; ///< 괴물의 차례 번호이다(조사자 번호와 겹치지 않게 큰 값을 쓴다)
@@ -74,7 +74,7 @@ namespace sw
         /** @brief @p successFace 이상이 나오면 성공으로 봅니다(기본 5이며 여섯 면 중 둘입니다). 1 ~ 6 밖이거나, 시드가 0 이거나, 조사자 번호가 음수 · 괴물 번호 · 겹침이거나, 조사자 속도가 0 이하 · 나머지 값이 음수이면 오류를 남기고 false 입니다(맞추지 않습니다). */
         [[nodiscard]] bool initialize( const SurvivalHorrorMonsterDef& monster, const vector<SurvivalHorrorInvestigator>& listInvestigator, uint32 seed, int32 successFace = 5 );
         /** @brief 다음 차례를 진행합니다. 이미 끝났으면 `_combatantID` 가 -1 인 빈 결과를 반환합니다. */
-        SurvivalHorrorTurnResult playNextTurn();
+        TurnResult playNextTurn();
 
         /**
          * @brief 괴물 id, 조사자(속도, 번호, 체력, 정신력, 의지, 힘, 빠짐), 차례(`TurnOrder`), 난수, 남은 강인함, 턴 수, 결과를 씁니다.

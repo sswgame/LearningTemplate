@@ -23,14 +23,14 @@ using namespace sw::editor;
 
 namespace
 {
-    /** @struct AssetFileExpectationTestAccess @brief `AssetFileExpectation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct AssetFileExpectationTestAccess @brief `AssetWriter::FileExpectation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AssetFileExpectationTestAccess
     {
         static constexpr const utf8* kFileRequiredField = "_bFileRequired";
 
-        static AssetFileExpectation absent()
+        static AssetWriter::FileExpectation absent()
         {
-            AssetFileExpectation expectation = AssetFileExpectation::existingText( string_view{} );
+            AssetWriter::FileExpectation expectation = AssetWriter::FileExpectation::existingText( string_view{} );
             test::ReflectedFieldRead::write<bool>( expectation, kFileRequiredField, false );
             return expectation;
         }
@@ -259,13 +259,13 @@ SW_TEST_CASE( AssetWriterTest, UndoWriteReplacesOnlyTheTextItWrote )
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "rig.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "after" ).has_value() );
-    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Written ); // 되돌리기
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetWriter::FileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Written ); // 되돌리기
     SW_EXPECT_EQUAL( readText( path ), string( "before" ) );
-    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "before" ), "after" ) == AssetWriteResult::Written ); // 다시 하기
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetWriter::FileExpectation::existingText( "before" ), "after" ) == AssetWriteResult::Written ); // 다시 하기
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "edited outside" ).has_value() );
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
-    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Refused );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetWriter::FileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Refused );
     SW_EXPECT_EQUAL( readText( path ), string( "edited outside" ) );
 }
 
@@ -275,12 +275,12 @@ SW_TEST_CASE( AssetWriterTest, ReplaceTextIgnoresTheByteOrderMark )
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "bom.meta" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "\xEF\xBB\xBFopened" ).has_value() );
-    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( readText( path ) ), "saved" ) == AssetWriteResult::Written );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetWriter::FileExpectation::existingText( readText( path ) ), "saved" ) == AssetWriteResult::Written );
     SW_EXPECT_EQUAL( readText( path ), string( "saved" ) );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "\xEF\xBB\xBFoutside" ).has_value() );
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
-    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "saved" ), "again" ) == AssetWriteResult::Refused );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetWriter::FileExpectation::existingText( "saved" ), "again" ) == AssetWriteResult::Refused );
     SW_EXPECT_EQUAL( readText( path ), string( "outside" ) );
 }
 
@@ -290,7 +290,7 @@ SW_TEST_CASE( AssetWriterTest, UndoWriteDoesNotRecreateAGoneFile )
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "moved.prefab.xml" );
     SW_EXPECT_LOG( "AssetWriter.UndoTargetMismatch" );
-    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Refused );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetWriter::FileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Refused );
     SW_EXPECT_FALSE( FileUtil::exists( path ) );
 
     SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectationTestAccess::absent(), "created" ) == AssetWriteResult::Written );

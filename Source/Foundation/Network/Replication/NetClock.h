@@ -70,14 +70,6 @@ namespace sw
         uint8       _bObserved;
     };
 
-    /** @brief 화면 시계 설정입니다. */
-    struct NetRenderClockDesc
-    {
-        uint32   _stride{ 1 };                                        ///< 이 기능의 틱 하나가 서버 틱 몇 개인지(`NetClock::computeStride`)
-        Duration _interpolationDelay{ Duration::fromSeconds( 0.1 ) }; ///< 화면 지연의 최솟값. 실제 지연은 이 값과 (표본 간격 x `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
-        Duration _sampleInterval{ Duration::zero() };                 ///< 표본(스냅샷, 자세)이 오는 간격. 0이면 최솟값만 쓴다
-    };
-
     /**
      * @class NetRenderClock
      * @brief 기능 하나가 그리는 시각입니다 — 월드의 서버 시계보다 보간 지연만큼 뒤이고, 받은 표본을 지나치지 않으며, 되돌아가지 않습니다. 단위는 그 기능의 틱(소수)입니다.
@@ -93,6 +85,14 @@ namespace sw
     class SW_API NetRenderClock
     {
     public:
+        /** @brief 화면 시계 설정입니다. */
+        struct Desc
+        {
+            uint32   _stride{ 1 };                                        ///< 이 기능의 틱 하나가 서버 틱 몇 개인지(`NetClock::computeStride`)
+            Duration _interpolationDelay{ Duration::fromSeconds( 0.1 ) }; ///< 화면 지연의 최솟값. 실제 지연은 이 값과 (표본 간격 x `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
+            Duration _sampleInterval{ Duration::zero() };                 ///< 표본(스냅샷, 자세)이 오는 간격. 0이면 최솟값만 쓴다
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr float32 kSampleIntervalsBehind = 2.0f; ///< 화면 지연은 표본 간격의 이 배수 이상이다
         static constexpr float64 kNoRenderTick          = -1.0; ///< 화면 틱이 아직 없다는 값이다(표본을 받기 전)
@@ -100,7 +100,7 @@ namespace sw
         NetRenderClock();
 
         /** @brief 설정을 저장하고 비웁니다. */
-        void initialize( const NetRenderClockDesc& settings );
+        void initialize( const Desc& settings );
         /** @brief 받은 표본과 화면 틱을 비웁니다(재연결). 설정은 그대로 둡니다. */
         void reset();
         /** @brief 틱 @p tick(이 기능의 번호)의 표본을 받았습니다. */
@@ -122,10 +122,10 @@ namespace sw
         Duration computeInterpolationDelay() const;
 
     private:
-        NetRenderClockDesc _settings;
-        float64            _renderTick;
-        uint32             _newestTick;
-        uint8              _bHasSample;
-        uint8              _bRendering; ///< 화면 틱이 정해졌다 — 그 뒤로는 되돌아가지 않는다
+        Desc    _settings;
+        float64 _renderTick;
+        uint32  _newestTick;
+        uint8   _bHasSample;
+        uint8   _bRendering; ///< 화면 틱이 정해졌다 — 그 뒤로는 되돌아가지 않는다
     };
 } // namespace sw

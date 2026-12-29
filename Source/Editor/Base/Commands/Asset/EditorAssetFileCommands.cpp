@@ -149,7 +149,7 @@ namespace sw::editor
             /** @brief 에셋 id 의 도메인입니다(`game` · `common` · `engine` …). 옮기기 미리보기가 바깥 참조를 도메인별로 묶는다. */
             static string getDomainOf( string_view assetID )
             {
-                const AssetDomainParts parts = AssetPaths::parseDomain( assetID );
+                const AssetPaths::DomainParts parts = AssetPaths::parseDomain( assetID );
                 return string( parts._domain.empty() ? assetID : parts._domain );
             }
 
@@ -168,10 +168,10 @@ namespace sw::editor
             [[nodiscard]] static bool prepareRewrites( const AssetReferenceFields& params, const EditorAssetIndex& index, EditorAssetMovePlan& inoutPlan,
                                                        vector<PreparedRewrite>& outListRewrite )
             {
-                vector<AssetReferenceRewriteRule> listRule;
+                vector<AssetReferenceFields::RewriteRule> listRule;
                 for ( const EditorAssetMove& move : inoutPlan._listMove )
                 {
-                    const vector<AssetReferenceRewriteRule> listMoveRule = params.makeRewriteRules( move._oldID, move._newID, false );
+                    const vector<AssetReferenceFields::RewriteRule> listMoveRule = params.makeRewriteRules( move._oldID, move._newID, false );
                     listRule.insert( listRule.end(), listMoveRule.begin(), listMoveRule.end() );
                 }
                 // 폴더를 옮기면 옮기는 수 · 참조 파일 수가 함께 는다 — 참조 파일마다 옮기기 목록을 훑지 않게 옛 id 로 찾는다.
@@ -240,7 +240,7 @@ namespace sw::editor
              *          `py -3 -m Scripts move-asset` 의 `rewrite_config_patterns` 와 같은 규칙이다.
              * @return 설정 폴더 · 파일을 읽지 못하면 false 입니다(`_failure` 에 이유).
              */
-            [[nodiscard]] static bool prepareConfigRewrites( const AssetReferenceFields& params, const vector<AssetReferenceRewriteRule>& listRule, EditorAssetMovePlan& inoutPlan,
+            [[nodiscard]] static bool prepareConfigRewrites( const AssetReferenceFields& params, const vector<AssetReferenceFields::RewriteRule>& listRule, EditorAssetMovePlan& inoutPlan,
                                                              vector<PreparedRewrite>& outListRewrite )
             {
                 const AbsolutePath&            projectRoot    = ProcessRoots::get()._project;
@@ -916,7 +916,7 @@ namespace sw::editor
             event._listMove.reserve( outPlan._listMove.size() );
             for ( const EditorAssetMove& move : outPlan._listMove )
             {
-                event._listMove.push_back( EditorAssetIDMove{ move._oldID, move._newID } );
+                event._listMove.push_back( EditorAssetMoveEvent::IDMove{ move._oldID, move._newID } );
             }
             event._listRewrittenID.reserve( referrerRewriteCount );
             for ( size_t index = 0; index < referrerRewriteCount; ++index )
@@ -943,22 +943,22 @@ namespace sw::editor
         const AbsolutePath& source      = sourceFolderAbs;
         const AbsolutePath  destination = destinationParentAbs.join( PathUtil::getFileNamePart( source.str() ) );
         if ( FileUtil::isFolder( source ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "not a folder", source.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "not a folder", source.str() } );
         // 폴더를 자기 안으로 옮기면 끝없이 깊어진다
         if ( PathUtil::isPathUnderRoot( source.str(), destination.str(), RootInclusion::IncludeRoot ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a folder cannot move into itself", PathUtil::getFileNamePart( source.str() ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a folder cannot move into itself", PathUtil::getFileNamePart( source.str() ) } );
         if ( FileUtil::exists( destination ) )
-            return unexpected( Error{ ErrorType::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );
         vector<AbsolutePath> listFile;
         if ( FileUtil::collectFiles( source, "", listFile, ScanDepth::Recursive ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "could not list the folder", source.str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "could not list the folder", source.str() } );
         vector<EditorAssetMove> listMove;
         for ( const AbsolutePath& fileAbs : listFile )
         {
             listMove.push_back( EditorAssetMove{ fileAbs, destination.join( string_view( fileAbs.str() ).substr( source.str().size() ) ) } );
         }
         if ( listMove.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the folder is empty - nothing to move", PathUtil::getFileNamePart( source.str() ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the folder is empty - nothing to move", PathUtil::getFileNamePart( source.str() ) } );
         return listMove;
     }
 
@@ -1086,7 +1086,7 @@ namespace sw::editor
         if ( command.empty() )
             return false;
 
-        EditorExplorerRecord& record = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getExplorerRecord();
+        EditorAssetSubsystem::ExplorerRecord& record = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getExplorerRecord();
         ++record._launchCount;
         record._lastCommand = command;
         if ( record._bDryRun )

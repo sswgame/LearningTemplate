@@ -113,7 +113,7 @@ namespace sw::editor
                                        const utf8* pFirstNameMark = nullptr )
             {
                 bool bChanged = false;
-                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( pLabel, current.empty() ? "(none)" : current.c_str() ) )
+                if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pLabel, current.empty() ? "(none)" : current.c_str() ) )
                 {
                     vector<hashed_string> listName;
                     collectNames( listName );
@@ -217,12 +217,12 @@ namespace sw::editor
         const SocketDef* pPublishedSocket = _document.getSocketModel().findSocket( _document.getSelectedSocket() );
         published._selectedSocketX        = pPublishedSocket != nullptr ? pPublishedSocket->_translation._x : 0.0f;
 
-        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##CharacterEditorTabs" ) )
+        if ( const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "##CharacterEditorTabs" ) )
         {
             // 표지는 탭이 열렸든 아니든 탭 머리에 남긴다(자동화가 탭 제목을 눌러 고른다)
             const auto drawTab = [this]( const utf8* pLabel, const utf8* pMark, void ( CharacterEditorPanel::*pDrawTab )() )
             {
-                const ScopedEditorTab tab = EditorWidgets::beginTabItem( pLabel );
+                const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( pLabel );
                 EditorAutomationTags::record( pMark );
                 if ( tab )
                     ( this->*pDrawTab )();
@@ -246,10 +246,10 @@ namespace sw::editor
         Scene* const pScene = getPreviewScene();
         _preview.syncPreviewBody( pScene, _bCustomizationActive == SW_TRUE );
         _preview.gatherPreview( pScene );
-        const CharacterPreviewViewState& preview = _preview.getState();
-        _published._previewPickVertexCount       = preview._pickVertexCount;
-        _published._previewAssembleCount         = preview._assembleCount;
-        _published._clipPlaying                  = preview._bClipPlaying ? 1u : 0u;
+        const CharacterPreviewViewModel::State& preview = _preview.getState();
+        _published._previewPickVertexCount              = preview._pickVertexCount;
+        _published._previewAssembleCount                = preview._assembleCount;
+        _published._clipPlaying                         = preview._bClipPlaying ? 1u : 0u;
         if ( preview._bHasAnimator )
             drawAnimationControls();
         if ( _document.getPaths()._rigPath.empty() == false )
@@ -326,7 +326,7 @@ namespace sw::editor
         }
         const hashed_string selectedClip = _document.getSelectedClip();
         EditorChrome::setNextItemWidthColumns( CharacterEditorPanelInternal::kPreviewClipComboColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##PreviewClip", selectedClip.empty() ? "(select a clip)" : selectedClip.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##PreviewClip", selectedClip.empty() ? "(select a clip)" : selectedClip.c_str() ) )
         {
             bool bFirst = true;
             for ( const hashed_string& name : listClipName )
@@ -360,7 +360,7 @@ namespace sw::editor
     void CharacterEditorPanel::drawFileRow()
     {
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
-        CharacterEditorPaths& paths = _document.getMutablePaths();
+        CharacterEditorViewModel::Paths& paths = _document.getMutablePaths();
         (void)EditorWidgets::drawAssetPathField( "##SocketPath", paths._socketPath, "sockets file", SocketSet::kExtension, nullptr ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Load" ) } ) )
         {
@@ -398,7 +398,7 @@ namespace sw::editor
         // 목록(왼쪽) · 고른 소켓의 상세(오른쪽) 두 칸이 남은 높이를 모두 쓴다 — 언리얼 스켈레톤 에디터의 소켓 트리 · 디테일 배치. 예전에는 7 줄 고정 목록 아래에 상세를 쌓아
         // 소켓이 많으면 목록이 잘리고 창 아래 반이 비었다(ui_audit 36).
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        const ScopedEditorTable   table       = EditorWidgets::beginTable( "##SocketSplit", { EditorTableColumn::stretch( "##List", CharacterEditorPanelInternal::kSocketListColumnWeight ), EditorTableColumn::stretch( "##Detail", CharacterEditorPanelInternal::kSocketDetailColumnWeight ) },
+        const ScopedEditorTable   table       = EditorWidgets::beginTable( "##SocketSplit", { EditorWidgets::TableColumn::stretch( "##List", CharacterEditorPanelInternal::kSocketListColumnWeight ), EditorWidgets::TableColumn::stretch( "##Detail", CharacterEditorPanelInternal::kSocketDetailColumnWeight ) },
                                                                            kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fill() } );
         if ( table.isOpen() == false )
             return;
@@ -511,7 +511,7 @@ namespace sw::editor
     void CharacterEditorPanel::drawSkeletonTab()
     {
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
-        CharacterEditorPaths& paths = _document.getMutablePaths();
+        CharacterEditorViewModel::Paths& paths = _document.getMutablePaths();
         (void)EditorWidgets::drawAssetPathField( "##SkeletonPath", paths._skeletonPath, "skeleton", nullptr, nullptr );
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
             _document.loadSkeleton();
@@ -552,7 +552,7 @@ namespace sw::editor
         const hashed_string bone       = _document.getSkeleton().getBone( boneIndex )._name;
         const int32         firstChild = _listBoneFirstChild[boneIndex];
 
-        EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, bone.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
+        EditorWidgets::TreeNodeDesc desc{ EditorTreeNodeType::Node, bone.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
         desc._bLeaf = firstChild < 0;
         const ScopedEditorID       idScope( static_cast<int32>( boneIndex ) );
         const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
@@ -684,9 +684,9 @@ namespace sw::editor
                     ImGui::TextDisabled( "%s", pMapping );
                 ImGui::TableNextColumn();
                 {
-                    const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( shapes.isOpen() == false );
-                    const BodyDataElementKey arrAxis[]     = {
-                        BodyDataElementKey{ "Axis", XMLFields::getFieldAttributeName( &BodyShapeAxis::_name ), string( row._channel.c_str() ) }
+                    const ScopedEditorChrome            disabledScope = EditorChrome::beginDisabled( shapes.isOpen() == false );
+                    const BodyDataEditModel::ElementKey arrAxis[]     = {
+                        BodyDataEditModel::ElementKey{ "Axis", XMLFields::getFieldAttributeName( &BodyShapeAxis::_name ), string( row._channel.c_str() ) }
                     };
                     if ( row._mapping == BodyChannelMapping::Missing )
                     {
@@ -736,7 +736,7 @@ namespace sw::editor
         ImGui::SameLine();
         const uint32 highlightDrive = _preview.getHighlightDrive();
         const utf8*  pDriveLabel    = highlightDrive < state._listDrive.size() ? state._listDrive[highlightDrive]._label.c_str() : SW_LOCKEY( "EdPlugin", "HighlightNone" );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "HighlightNone" ), highlightDrive >= state._listDrive.size() } ) )
                 _preview.setHighlightDrive( constant::InvalidIndex::kUint32 );
@@ -977,7 +977,7 @@ namespace sw::editor
         const AppearanceDatabase& database   = _document.getDatabase();
         AppearanceEditModel&      appearance = _document.getAppearanceModel();
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "SkinLayers" ) );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "AddSkinLayer" ), "AddSkinLayer" ), "" ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "AddSkinLayer" ), "AddSkinLayer" ), "" ) )
         {
             bool bPlaceableMarked = false;
             for ( size_t index = 0; index < state._listAvailableLayer.size(); ++index )
@@ -1151,7 +1151,7 @@ namespace sw::editor
     {
         const AppearanceDatabase& database = _document.getDatabase();
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
-        CharacterEditorPaths& paths = _document.getMutablePaths();
+        CharacterEditorViewModel::Paths& paths = _document.getMutablePaths();
         (void)EditorWidgets::drawAssetPathField( "##ItemsPath", paths._itemsPath, "appearance items", nullptr, nullptr );
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##AppearanceFolder" ), paths._appearanceFolder );
@@ -1339,9 +1339,9 @@ namespace sw::editor
                 case CustomizationValueType::Option:
                 {
                     const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
-                    if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
+                    if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
                     {
-                        for ( const CustomizationOptionDef& option : param._listChoice )
+                        for ( const CustomizationParamDef::OptionDef& option : param._listChoice )
                         {
                             if ( EditorWidgets::drawSelectable( { option._name.empty() ? "(none)" : option._name.c_str(), option._name == current } ) )
                                 (void)appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다
@@ -1396,7 +1396,7 @@ namespace sw::editor
         {
             if ( resolved._listTrace.empty() )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoRuleFired" ) );
-            for ( const AppearanceTraceEntry& entry : resolved._listTrace )
+            for ( const ResolvedAppearance::TraceEntry& entry : resolved._listTrace )
             {
                 ImGui::TextWrapped( "[%s] %s: %s", EnumNameCache::getEnumName( entry._step ), entry._source.c_str(), entry._message.c_str() );
             }
@@ -1413,14 +1413,14 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoFitResultYetThePreviewSceneSolves" ) );
             return;
         }
-        const FitCheckSummary& fit = _document.getFit();
-        for ( const FitPartSummary& part : fit._listPart )
+        const CharacterEditorViewModel::FitCheckSummary& fit = _document.getFit();
+        for ( const CharacterEditorViewModel::FitCheckSummary::PartSummary& part : fit._listPart )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "CutVertsMovedMax", TextArgumentList().addText( "name", part._name.c_str() ).addInteger( "cutTriangleCount", static_cast<int64>( part._cutTriangleCount ) ).addInteger( "triangleCount", static_cast<int64>( part._triangleCount ) ).addDecimal( "cutRatio", static_cast<float64>( part._cutRatio * constant::ratio::kPercent<float32> ), 0 ).addInteger( "movedVertexCount", static_cast<int64>( part._movedVertexCount ) ).addDecimal( "maxDelta", static_cast<float64>( part._maxDelta ), 3 ) ).c_str() );
         }
         if ( fit.hasPenetration() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoPenetration" ) );
-        for ( const FitPenetrationSummary& penetration : fit._listPenetration )
+        for ( const CharacterEditorViewModel::FitCheckSummary::PenetrationSummary& penetration : fit._listPenetration )
         {
             EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "PenetrationPointsDepth", TextArgumentList().addText( "partA", penetration._partA.c_str() ).addText( "partB", penetration._partB.c_str() ).addInteger( "vertexCount", static_cast<int64>( penetration._vertexCount ) ).addDecimal( "maxDepth", static_cast<float64>( penetration._maxDepth ), 3 ) ).c_str() );
         }
@@ -1435,7 +1435,7 @@ namespace sw::editor
         const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdPlugin", "PresetsUserData" ), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;
-        CharacterEditorPaths& paths = _document.getMutablePaths();
+        CharacterEditorViewModel::Paths& paths = _document.getMutablePaths();
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "LoadPresets" ) } ) )
             _document.loadPresets();
         EditorChrome::setNextItemWidthColumns( CharacterEditorPanelInternal::kNameInputColumns );
@@ -1476,7 +1476,7 @@ namespace sw::editor
             return;
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ASceneSCharacterAppearanceComponentNamesThis" ) );
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
-        CharacterEditorPaths& paths = _document.getMutablePaths();
+        CharacterEditorViewModel::Paths& paths = _document.getMutablePaths();
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportFolder" ), paths._exportFolder );
         EditorAutomationTags::record( "charactereditor.exportFolder" );
         EditorChrome::setNextItemWidthColumns( CharacterEditorPanelInternal::kNameInputColumns );

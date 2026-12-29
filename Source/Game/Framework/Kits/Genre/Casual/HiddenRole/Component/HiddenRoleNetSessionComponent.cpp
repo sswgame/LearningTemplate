@@ -95,7 +95,7 @@ namespace sw
         SeatInput input;
         input._move = pDirector->getPredictedMove();
         pDirector->recordSentInput( client.sendInput( input ) );
-        for ( const HiddenRoleCommandEntry& command : pDirector->takeCommands() )
+        for ( const HiddenRoleGameModeComponent::CommandEntry& command : pDirector->takeCommands() )
         {
             client.sendAction( static_cast<uint32>( command._command ), command._argument );
         }

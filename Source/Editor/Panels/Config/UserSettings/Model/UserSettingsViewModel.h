@@ -48,23 +48,23 @@ namespace sw::editor
         bool            _bEnabled{ false };
     };
 
-    /** @brief 범주(탭) 하나와 그 설정 줄입니다. */
-    struct UserSettingsCategoryRow
-    {
-        hashed_string           _id{};
-        string                  _label{}; ///< 탭에 보일 이름(`UserSettingsViewModel::getCategoryLabel`)
-        vector<UserSettingsRow> _listRow{};
-    };
-
     /** @brief 사용자 설정 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct UserSettingsViewState
     {
-        vector<UserSettingsCategoryRow> _listCategory{}; ///< 비면 스키마를 읽지 않은 것이다
-        string                          _status{};       ///< 마지막 명령이 실패했을 때의 한 줄
-        float32                         _confirmSecondsLeft{ 0.0f };
-        bool                            _bPending{ false };
-        bool                            _bRestartRequired{ false };
-        bool                            _bAwaitingConfirm{ false };
+        /** @brief 범주(탭) 하나와 그 설정 줄입니다. */
+        struct CategoryRow
+        {
+            hashed_string           _id{};
+            string                  _label{}; ///< 탭에 보일 이름(`UserSettingsViewModel::getCategoryLabel`)
+            vector<UserSettingsRow> _listRow{};
+        };
+
+        vector<CategoryRow> _listCategory{}; ///< 비면 스키마를 읽지 않은 것이다
+        string              _status{};       ///< 마지막 명령이 실패했을 때의 한 줄
+        float32             _confirmSecondsLeft{ 0.0f };
+        bool                _bPending{ false };
+        bool                _bRestartRequired{ false };
+        bool                _bAwaitingConfirm{ false };
     };
 
     /** @brief 사용자 설정 창의 ViewModel 입니다. 파일 머리말 참고. */

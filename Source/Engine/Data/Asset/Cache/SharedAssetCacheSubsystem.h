@@ -232,7 +232,7 @@ namespace sw
 
     template <typename AssetType>
     SharedAssetCache<AssetType>::SharedAssetCache()
-        : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
+        : AssetCacheBase{ AssetCacheBase::Tracking::counted( kAssetTypeName ) }
         , _pTable{ make_unique<Table>( SharedAssetCacheType<AssetType>::kMemoryTag ) }
         , _pRetained{ make_unique<RetainedTable>() }
     {

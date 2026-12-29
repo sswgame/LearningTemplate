@@ -24,9 +24,9 @@ namespace
 {
     struct NavClusterGraphTestUtil
     {
-        static NavCluster makeCluster( int32 tileX, int32 tileZ, const float3& center )
+        static NavClusterGraph::Cluster makeCluster( int32 tileX, int32 tileZ, const float3& center )
         {
-            NavCluster cluster{};
+            NavClusterGraph::Cluster cluster{};
             cluster._tileX  = tileX;
             cluster._tileZ  = tileZ;
             cluster._center = center;
@@ -36,18 +36,18 @@ namespace
         /** @brief 타일 (0,0) 에 둘, (1,0) · (2,0) 에 하나씩 — (0,0) 의 둘째 덩어리는 아무와도 잇지 않는다. */
         static NavClusterGraph makeLine()
         {
-            vector<NavCluster> listCluster = {
+            vector<NavClusterGraph::Cluster> listCluster = {
                 makeCluster( 0, 0, float3{ 2.0f, 0.0f, 2.0f } ),
                 makeCluster( 0, 0, float3{ 2.0f, 5.0f, 2.0f } ),
                 makeCluster( 1, 0, float3{ 12.0f, 0.0f, 2.0f } ),
                 makeCluster( 2, 0, float3{ 22.0f, 0.0f, 2.0f } ),
             };
-            const vector<NavClusterLink> listLink = {
-                NavClusterLink{0, 2},
-                NavClusterLink{2, 0},
-                NavClusterLink{0, 2}, // 같은 이음이 여럿이어도 간선 하나다
-                NavClusterLink{2, 3},
-                NavClusterLink{3, 2},
+            const vector<NavClusterGraph::Link> listLink = {
+                NavClusterGraph::Link{0, 2},
+                NavClusterGraph::Link{2, 0},
+                NavClusterGraph::Link{0, 2}, // 같은 이음이 여럿이어도 간선 하나다
+                NavClusterGraph::Link{2, 3},
+                NavClusterGraph::Link{3, 2},
             };
             NavClusterGraph graph;
             SW_EXPECT_TRUE( graph.build( std::move( listCluster ), listLink ) );
@@ -118,7 +118,7 @@ SW_TEST_CASE( NavClusterGraphTest, BadInputLeavesTheGraphEmpty )
                                       Util::makeCluster( 0, 0, float3{}
                                          )
     },
-                                  { NavClusterLink{ 0, 7 } } ) );
+                                  { NavClusterGraph::Link{ 0, 7 } } ) );
     SW_EXPECT_TRUE( graph.isEmpty() );
 }
 
@@ -142,7 +142,7 @@ SW_TEST_CASE( NavClusterGraphTest, BytesRoundTripAndRejectCorruption )
     // 마지막 간선의 도착 자리를 클러스터 밖으로 — 읽기가 거절하고 앞서 읽은 그래프를 둔다.
     vector<uint8> listBad = listByte;
     const uint32  outside = 99;
-    Memory::copy( listBad.data() + listBad.size() - sizeof( NavClusterEdge ), &outside, sizeof( outside ) );
+    Memory::copy( listBad.data() + listBad.size() - sizeof( NavClusterGraph::Edge ), &outside, sizeof( outside ) );
     ByteReader badReader{ listBad.data(), listBad.size() };
     SW_EXPECT_FALSE( loaded.read( badReader ) );
     SW_EXPECT_EQUAL( graph.getEdges().size(), loaded.getEdges().size() );
@@ -200,8 +200,8 @@ SW_TEST_CASE( NavClusterGraphTest, RouteCostBench, ._pTags = "bench", ._pDisable
     constexpr int32        kSide     = 64;
     constexpr float32      kTileSize = 9.6f;
     constexpr uint32       kRunCount = 100;
-    vector<NavCluster>     listCluster;
-    vector<NavClusterLink> listLink;
+    vector<NavClusterGraph::Cluster> listCluster;
+    vector<NavClusterGraph::Link>    listLink;
     for ( int32 tileZ = 0; tileZ < kSide; ++tileZ )
     {
         for ( int32 tileX = 0; tileX < kSide; ++tileX )
@@ -210,13 +210,13 @@ SW_TEST_CASE( NavClusterGraphTest, RouteCostBench, ._pTags = "bench", ._pDisable
             listCluster.push_back( Util::makeCluster( tileX, tileZ, float3{ ( static_cast<float32>( tileX ) + 0.5f ) * kTileSize, 0.0f, ( static_cast<float32>( tileZ ) + 0.5f ) * kTileSize } ) );
             if ( tileX + 1 < kSide )
             {
-                listLink.push_back( NavClusterLink{ index, index + 1 } );
-                listLink.push_back( NavClusterLink{ index + 1, index } );
+                listLink.push_back( NavClusterGraph::Link{ index, index + 1 } );
+                listLink.push_back( NavClusterGraph::Link{ index + 1, index } );
             }
             if ( tileZ + 1 < kSide )
             {
-                listLink.push_back( NavClusterLink{ index, index + kSide } );
-                listLink.push_back( NavClusterLink{ index + kSide, index } );
+                listLink.push_back( NavClusterGraph::Link{ index, index + kSide } );
+                listLink.push_back( NavClusterGraph::Link{ index + kSide, index } );
             }
         }
     }

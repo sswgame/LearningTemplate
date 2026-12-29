@@ -138,16 +138,6 @@ namespace sw
         ScopedRHIDeviceMemoryTag _memoryScope; ///< 열쇠 임시가 사는 동안(생성 호출 하나)의 장치 태그
     };
 
-    /**
-     * @brief PSO 하나의 셰이더 리플렉션에서 기록이 읽는 사실입니다(`IRHIDevice::getPipelineShaderInfo`). PSO 를 만들 때 한 번 적는다.
-     * @details 루트 상수 바이트는 개발 구성의 드로우 · 디스패치가 C++ 가 쓴 칸과 견준다(`IRHICommandContext`). 언리얼 RHI 검증이 바인딩한 셰이더 매개변수를 셰이더의 매개변수 표와 견주는 자리다.
-     */
-    struct RHIPipelineShaderInfo
-    {
-        RHIThreadGroupSize _groupSize{};            ///< 컴퓨트 스테이지의 스레드 그룹 크기(그래픽스 PSO 는 0)
-        uint32             _rootConstantBytes{ 0 }; ///< 스테이지들이 읽는 루트 상수 바이트의 최대(`RHICompiledShaderStage::_rootConstantBytes`, 모르면 0)
-    };
-
     /** @brief 텍스처를 힙에 놓을 때의 크기 · 정렬입니다(`IRHIDevice::getTextureAllocationInfo`). 능력이 없으면 둘 다 0 이다. */
     struct RHITextureAllocationInfo
     {
@@ -232,6 +222,16 @@ namespace sw
     class SW_API IRHIDevice
     {
     public:
+        /**
+         * @brief PSO 하나의 셰이더 리플렉션에서 기록이 읽는 사실입니다(`IRHIDevice::getPipelineShaderInfo`). PSO 를 만들 때 한 번 적는다.
+         * @details 루트 상수 바이트는 개발 구성의 드로우 · 디스패치가 C++ 가 쓴 칸과 견준다(`IRHICommandContext`). 언리얼 RHI 검증이 바인딩한 셰이더 매개변수를 셰이더의 매개변수 표와 견주는 자리다.
+         */
+        struct PipelineShaderInfo
+        {
+            RHIThreadGroupSize _groupSize{};            ///< 컴퓨트 스테이지의 스레드 그룹 크기(그래픽스 PSO 는 0)
+            uint32             _rootConstantBytes{ 0 }; ///< 스테이지들이 읽는 루트 상수 바이트의 최대(`RHICompiledShaderStage::_rootConstantBytes`, 모르면 0)
+        };
+
         REFLECT_BODY( DevReflect );
 
         /** @brief 렌더 스레드가 받은 작업을 모두 끝낼 때까지 기다리는 함수의 타입입니다. 호출하는 쪽은 렌더 스레드가 아닙니다. */
@@ -603,7 +603,7 @@ namespace sw
         /** @brief 앞단을 마친 @p stage 로 컴퓨트 PSO 를 만듭니다(@p label 은 셰이더 경로 — 라벨 · 로그). 차례는 `createPipelineState` 와 같은 규칙이다. */
         RHIPipelineStateHandle createComputePipelineState( const RHIResourceCreateKey&, const RHICompiledShaderStage& stage, string_view label );
         /** @brief PSO @p pso 의 셰이더 사실(컴퓨트 그룹 크기 · 루트 상수 바이트)입니다. 이 장치가 만든 PSO 가 아니면 모두 0 입니다(`IRHICommandContext` 가 PSO 를 걸 때 읽는다). */
-        RHIPipelineShaderInfo getPipelineShaderInfo( RHIPipelineStateHandle pso ) const;
+        PipelineShaderInfo getPipelineShaderInfo( RHIPipelineStateHandle pso ) const;
 
         /**
          * @brief 버퍼를 만듭니다. 종류(`RHIBufferDesc::_type`)마다 읽는 칸 · 검사 · 백엔드 생성이 갈린다. 입구는 이 하나다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리).
@@ -756,7 +756,7 @@ namespace sw
         //      되읽기는 거절한다(둘 다 배포 구성도). 나머지는 개발 구성에서 멈춘다. 이미 낸 프레임이 읽는 내용은 덮지 않는다 — 다섯 백엔드 모두 전송을 그래픽스 큐에
         //      순서대로 내고(DX12 배리어 · Vulkan ALL_COMMANDS 배리어 · WebGPU 큐 순서 · DX11 · GL 은 드라이버), 비동기 컴퓨트 큐의 일은 `endFrame` 이 그래픽스 큐에서 기다린다.
         //   4. 스레드: 제출 함수는 어느 스레드에서나 부를 수 있다. DX12 · Vulkan 은 자기 락으로, DX11 은 렌더 스레드의 프레임 스트림도 지나는 즉시 컨텍스트의
-        //      런타임 임계 구역(`D3D11ImmediateContext::lock()`)으로 직렬화하고, GL 은 제출 함수가 `ScopedOpenGLContext` 로 컨텍스트를 빌린다
+        //      런타임 임계 구역(`D3D11ImmediateContext::lock()`)으로 직렬화하고, GL 은 제출 함수가 `OpenGLRHIDevice::ScopedContext` 로 컨텍스트를 빌린다
         //      (렌더 스레드가 쥐고 있으면 프레임 끝에 놓을 때까지 기다린다). GL 의 비 RT 스레드 제출은 컨텍스트를 두고 RT 와 겨루므로 프레임 경로 밖(동기 `acquire`, 도구)에서만 쓴다.
         //   5. 시리얼은 큐에 낸 순서대로 같은 락 안에서 매긴다(`RHITransferSerials::issue`). 락 밖에서 매기면 시리얼 순서가 큐 실행 순서와 어긋나 워터마크가 끝나지 않은 제출을 덮는다.
         //      티켓에는 장치 세대가 실려 있어, 백엔드를 바꾼 뒤의 옛 티켓은 새 장치에서 `Failed` 다.
@@ -1468,7 +1468,7 @@ namespace sw
         /** @brief (개발 구성) 첫 내용 @p pContent 와 함께 만든 @p buffer 를 장치의 갱신 기록에 적고 그대로 돌려줍니다. @p pContent 가 nullptr 이면 적지 않는다. */
         RHIBufferHandle recordContent( RHIBufferHandle buffer, const void* pContent );
         /** @brief 만든 PSO 의 셰이더 사실을 적습니다(핸들 0 은 적지 않는다). */
-        void recordPipelineShaderInfo( RHIPipelineStateHandle pso, const RHIPipelineShaderInfo& info );
+        void recordPipelineShaderInfo( RHIPipelineStateHandle pso, const PipelineShaderInfo& info );
 
         /** @brief 놓은 PSO 의 셰이더 사실을 지웁니다(장치가 `destroyPipelineStateNative` 뒤에 부른다). */
         void removePipelineShaderInfo( RHIPipelineStateHandle pso );
@@ -1685,16 +1685,16 @@ namespace sw
             uint8 _arrByte[kFillBlockBytes];
         };
 
-        mutex                                        _fillScratchMutex;                  ///< `_listFillScratch` 를 꺼내고 돌려놓는 동안만 쥔다
-        vector<FillBlock> _listFillScratch           SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
-        mutex                                        _queuedUploadMutex;                 ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
-        vector<QueuedBufferUpload>                   _listQueuedUpload;                  ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
-        vector<QueuedBufferUpload>                   _listFlushingUpload;                ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다
-        mutex                                        _uploadedTextureMutex;              ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
-        unordered_set<RHITextureHandle>              _uniqueUploadedTexture;             ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
-        mutable spin_lock                            _pipelineShaderInfoMutex;           ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
-        unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;             ///< PSO 핸들(packed) → 셰이더 사실
-        PagedArray<atomic<uint64>>                   _listBufferType;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`tryGetBufferType`)
-        RHIBackend                                   _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
+        mutex                                     _fillScratchMutex;                  ///< `_listFillScratch` 를 꺼내고 돌려놓는 동안만 쥔다
+        vector<FillBlock> _listFillScratch        SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
+        mutex                                     _queuedUploadMutex;                 ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
+        vector<QueuedBufferUpload>                _listQueuedUpload;                  ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
+        vector<QueuedBufferUpload>                _listFlushingUpload;                ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다
+        mutex                                     _uploadedTextureMutex;              ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
+        unordered_set<RHITextureHandle>           _uniqueUploadedTexture;             ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
+        mutable spin_lock                         _pipelineShaderInfoMutex;           ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
+        unordered_map<uint64, PipelineShaderInfo> _mapPipelineShaderInfo;             ///< PSO 핸들(packed) → 셰이더 사실
+        PagedArray<atomic<uint64>>                _listBufferType;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`tryGetBufferType`)
+        RHIBackend                                _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw

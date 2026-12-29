@@ -23,122 +23,7 @@
 // 콘텐츠 브라우저의 참조 찾기입니다. Find References 와 Show Dependencies 의 결과를 가집니다. 색인은 에디터 전역(`AssetReferenceTracker`)의 것을 읽습니다.
 namespace sw::editor
 {
-    /**
-     * @class ContentBrowserReferenceSearch
-     * @brief 마지막 질의의 결과입니다. 언리얼 Content Browser 의 Reference Viewer 를 테이블 하나로 줄인 것입니다.
-     * @details 역색인을 최신으로 두는 일은 `AssetHotReloadSubsystem` 가 가진 `AssetReferenceTracker` 가 한다 — 핫 리로드의 연쇄도 같은 색인을 읽는다. 질의와 결과는 UI 스레드에서만 다룬다.
-     */
-    class ContentBrowserReferenceSearch
-    {
-    public:
-        ContentBrowserReferenceSearch();
-
-        /**
-         * @brief 에셋의 참조를 찾아 결과를 바꿉니다.
-         * @param bDependencies false 면 그 에셋을 사용하는 쪽(Find References)을, true 면 그 에셋이 사용하는 쪽(Show Dependencies)을 찾습니다.
-         * @details 임포트 원본이면 그 산출물(`AssetIdentityRules::collectImportedOutputs`)의 결과를 함께 낸다.
-         */
-        void query( const EditorAssetIndex& index, const AbsolutePath& absolutePath, bool bDependencies );
-
-        /** @brief 마지막 질의의 대상 에셋 id 를 반환합니다. */
-        const string& getQueryID() const { return _queryID; }
-        /** @brief 마지막 질의가 Show Dependencies 였으면 true 입니다. */
-        bool isDependencyQuery() const { return _bDependencyQuery == SW_TRUE; }
-        /** @brief 마지막 질의의 결과 행을 반환합니다. */
-        const vector<EditorAssetReference>& getResultList() const { return _listResult; }
-
-    private:
-        string                       _queryID; ///< 마지막 질의의 대상 에셋 id
-        vector<EditorAssetReference> _listResult;
-        uint8                        _bDependencyQuery : 1; ///< 마지막 질의가 Show Dependencies 였다
-    };
-
-    /**
-     * @class ContentBrowserTypeFilter
-     * @brief 종류 필터 목록을 종류 등록에서 만들고, 고른 필터로 항목을 거릅니다.
-     * @details 종류는 플러그인 모듈이 올라오고 내려갈 때 바뀐다. 목록을 세대(`EditorAssetTypeRegistry::getGeneration`)가 바뀔 때 다시 만들고,
-     *          고른 필터는 순번이 아니라 종류로 기억한다 — 앞에 종류가 끼어도 고른 필터가 다른 종류로 바뀌지 않는다. 고른 종류가 사라지면 All 로 돌아간다.
-     */
-    class ContentBrowserTypeFilter
-    {
-    public:
-        ContentBrowserTypeFilter();
-
-        /** @brief 종류 등록이 바뀌었으면 목록을 다시 만듭니다. 그리기 전에 부릅니다. */
-        void sync();
-
-        /** @brief 필터 목록입니다(`sync` 뒤). 맨 앞이 All, 맨 뒤가 Other 입니다. */
-        const vector<EditorAssetBrowserFilter>& getFilters() const { return _listFilter; }
-        /** @brief 고른 필터의 순번입니다. */
-        uint32 getSelectedIndex() const { return static_cast<uint32>( _selectedIndex.get() ); }
-        /** @brief 고른 필터의 라벨입니다. 목록이 아직 없으면 "All" 입니다. */
-        const utf8* getSelectedLabel() const;
-        /** @brief 순번 @p index 의 필터를 고릅니다. 범위 밖이면 무시합니다. */
-        void select( uint32 index );
-        /** @brief 목록이나 고른 필터가 바뀔 때마다 오르는 번호입니다(1 부터). 같으면 `matches` 의 판정도 같습니다(종류 등록 세대는 따로 본다). */
-        uint64 getRevision() const { return _revision; }
-
-        /** @brief 파일 @p path 가 고른 필터를 지나면 true 입니다. 폴더는 부르는 쪽이 거르지 않습니다. */
-        bool matches( string_view path ) const;
-
-    private:
-        vector<EditorAssetBrowserFilter> _listFilter;
-        EditorAssetType                  _selectedType;       ///< 고른 종류. All · Other 는 빈 값이다
-        ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
-        uint32                           _generation;         ///< 목록을 만든 종류 등록의 세대
-        uint64                           _revision;           ///< `getRevision`
-        uint8                            _bSelectedOther : 1; ///< Other 를 골랐다
-        uint8                            _bBuilt         : 1; ///< 목록을 한 번이라도 만들었다
-    };
-
-    /** @brief `ContentBrowserViewModel::collectVisibleEntries` 의 지난 입력과 결과입니다. 입력이 모두 같으면 결과를 다시 짓지 않습니다. */
-    struct ContentBrowserVisibleCache
-    {
-        string                                  _searchText;
-        uint64                                  _inputRevision{ 0 };      ///< `ContentBrowserViewModel::_visibleInputRevision`. 0 은 아직 짓지 않음
-        uint64                                  _typeRevision{ 0 };       ///< `ContentBrowserTypeFilter::getRevision`
-        uint32                                  _registryGeneration{ 0 }; ///< `EditorAssetTypeRegistry::getGeneration`(종류 판정이 바뀐다)
-        uint32                                  _subAssetCount{ 0 };
-        vector<const EditorFolderListingEntry*> _listVisible;
-    };
-
-    /**
-     * @class ContentBrowserImportQueue
-     * @brief 임포트할 원본 경로를 스레드 사이로 넘기는 대기열입니다.
-     * @details 파일 대화상자는 백그라운드에서 열리고 결과도 그 스레드에서 온다(`onDialogResult`). 임포트는 에셋 파일을 쓰고 목록을 다시 읽게 하므로
-     *          메인 스레드에서 `takePending` 으로 꺼내 실행한다. 받는 쪽과 꺼내는 쪽이 다른 스레드라 뮤텍스 하나로 지킨다.
-     */
-    class ContentBrowserImportQueue
-    {
-    public:
-        /** @brief 빈 대기열을 만듭니다. */
-        ContentBrowserImportQueue();
-
-        /**
-         * @brief 임포트할 파일을 고르는 대화상자를 엽니다. 고른 경로는 `onDialogResult` 로 들어옵니다.
-         * @param initialFolderAbs 대화상자가 처음 보일 폴더입니다. 임포트 대상 폴더를 넘깁니다.
-         * @warning 대화상자가 닫힐 때 이 객체의 주소로 결과를 넘깁니다. 대화상자가 열려 있는 동안 객체를 옮기거나 지우지 않습니다.
-         */
-        void openDialog( string_view initialFolderAbs );
-        /** @brief 쌓인 경로를 모두 꺼내 @p outListPath 에 둡니다. 꺼낼 것이 없으면 false 이고 @p outListPath 는 비웁니다. */
-        bool takePending( vector<string>& outListPath );
-
-    private:
-        /** @brief 파일 대화상자에서 고른 경로가 들어왔습니다. 어느 스레드에서 불러도 됩니다. */
-        void onDialogResult( const vector<string>& listPath );
-
-    private:
-        LockedSwapQueue<string> _pendingPath;
-    };
-
     struct EditorNewAssetTemplate;
-
-    /** @brief 이름이 있는 콘텐츠 루트입니다. 표시 이름과 절대 경로를 가집니다. */
-    struct ContentBrowserRoot
-    {
-        string       _displayName;
-        AbsolutePath _absolutePath;
-    };
 
     /** @brief 에셋 명령(`Model/ContentBrowserCommands.cpp`)이 창에 넣는 요청의 종류입니다. 팝업 · 이름 칸은 창(View)이 연다. */
     ENUM()
@@ -160,13 +45,6 @@ namespace sw::editor
         AbsolutePath              _absolutePath;
     };
 
-    /** @brief 창이 내건 지금 선택입니다. 대상 없이 부른 명령(단축키)이 읽는다. */
-    struct ContentBrowserPublishedSelection
-    {
-        AbsolutePath _assetAbs;
-        bool         _bFile{ false }; ///< 폴더가 아닌 파일이다. 선택이 바뀐 프레임에 한 번 디스크에서 본다
-    };
-
     /**
      * @class ContentBrowserRequestSubsystem
      * @brief 에셋 명령과 콘텐츠 브라우저 창 사이에 오가는 값(명령이 쌓은 요청 · 창이 내건 선택)의 주인입니다. 에디터 범위 서브시스템이고 UI 스레드에서만 쓴다.
@@ -175,15 +53,22 @@ namespace sw::editor
     class ContentBrowserRequestSubsystem final : public EditorSubsystem
     {
     public:
+        /** @brief 창이 내건 지금 선택입니다. 대상 없이 부른 명령(단축키)이 읽는다. */
+        struct PublishedSelection
+        {
+            AbsolutePath _assetAbs;
+            bool         _bFile{ false }; ///< 폴더가 아닌 파일이다. 선택이 바뀐 프레임에 한 번 디스크에서 본다
+        };
+
         SW_SUBSYSTEM_NAME( "ContentBrowserRequestSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
-        vector<ContentBrowserRequest>&    getRequests() { return _listRequest; }
-        ContentBrowserPublishedSelection& getSelection() { return _selection; }
+        vector<ContentBrowserRequest>& getRequests() { return _listRequest; }
+        PublishedSelection&            getSelection() { return _selection; }
 
     private:
-        vector<ContentBrowserRequest>    _listRequest{};
-        ContentBrowserPublishedSelection _selection{};
+        vector<ContentBrowserRequest> _listRequest{};
+        PublishedSelection            _selection{};
     };
 
     /**
@@ -195,6 +80,81 @@ namespace sw::editor
     class ContentBrowserViewModel
     {
     public:
+        /**
+         * @class ReferenceSearch
+         * @brief 마지막 질의의 결과입니다. 언리얼 Content Browser 의 Reference Viewer 를 테이블 하나로 줄인 것입니다.
+         * @details 역색인을 최신으로 두는 일은 `AssetHotReloadSubsystem` 가 가진 `AssetReferenceTracker` 가 한다 — 핫 리로드의 연쇄도 같은 색인을 읽는다. 질의와 결과는 UI 스레드에서만 다룬다.
+         */
+        class ReferenceSearch
+        {
+        public:
+            ReferenceSearch();
+
+            /**
+             * @brief 에셋의 참조를 찾아 결과를 바꿉니다.
+             * @param bDependencies false 면 그 에셋을 사용하는 쪽(Find References)을, true 면 그 에셋이 사용하는 쪽(Show Dependencies)을 찾습니다.
+             * @details 임포트 원본이면 그 산출물(`AssetIdentityRules::collectImportedOutputs`)의 결과를 함께 낸다.
+             */
+            void query( const EditorAssetIndex& index, const AbsolutePath& absolutePath, bool bDependencies );
+
+            /** @brief 마지막 질의의 대상 에셋 id 를 반환합니다. */
+            const string& getQueryID() const { return _queryID; }
+            /** @brief 마지막 질의가 Show Dependencies 였으면 true 입니다. */
+            bool isDependencyQuery() const { return _bDependencyQuery == SW_TRUE; }
+            /** @brief 마지막 질의의 결과 행을 반환합니다. */
+            const vector<EditorAssetReference>& getResultList() const { return _listResult; }
+
+        private:
+            string                       _queryID; ///< 마지막 질의의 대상 에셋 id
+            vector<EditorAssetReference> _listResult;
+            uint8                        _bDependencyQuery : 1; ///< 마지막 질의가 Show Dependencies 였다
+        };
+
+        /**
+         * @class TypeFilter
+         * @brief 종류 필터 목록을 종류 등록에서 만들고, 고른 필터로 항목을 거릅니다.
+         * @details 종류는 플러그인 모듈이 올라오고 내려갈 때 바뀐다. 목록을 세대(`EditorAssetTypeRegistry::getGeneration`)가 바뀔 때 다시 만들고,
+         *          고른 필터는 순번이 아니라 종류로 기억한다 — 앞에 종류가 끼어도 고른 필터가 다른 종류로 바뀌지 않는다. 고른 종류가 사라지면 All 로 돌아간다.
+         */
+        class TypeFilter
+        {
+        public:
+            TypeFilter();
+
+            /** @brief 종류 등록이 바뀌었으면 목록을 다시 만듭니다. 그리기 전에 부릅니다. */
+            void sync();
+
+            /** @brief 필터 목록입니다(`sync` 뒤). 맨 앞이 All, 맨 뒤가 Other 입니다. */
+            const vector<EditorAssetBrowserFilter>& getFilters() const { return _listFilter; }
+            /** @brief 고른 필터의 순번입니다. */
+            uint32 getSelectedIndex() const { return static_cast<uint32>( _selectedIndex.get() ); }
+            /** @brief 고른 필터의 라벨입니다. 목록이 아직 없으면 "All" 입니다. */
+            const utf8* getSelectedLabel() const;
+            /** @brief 순번 @p index 의 필터를 고릅니다. 범위 밖이면 무시합니다. */
+            void select( uint32 index );
+            /** @brief 목록이나 고른 필터가 바뀔 때마다 오르는 번호입니다(1 부터). 같으면 `matches` 의 판정도 같습니다(종류 등록 세대는 따로 본다). */
+            uint64 getRevision() const { return _revision; }
+
+            /** @brief 파일 @p path 가 고른 필터를 지나면 true 입니다. 폴더는 부르는 쪽이 거르지 않습니다. */
+            bool matches( string_view path ) const;
+
+        private:
+            vector<EditorAssetBrowserFilter> _listFilter;
+            EditorAssetType                  _selectedType;       ///< 고른 종류. All · Other 는 빈 값이다
+            ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
+            uint32                           _generation;         ///< 목록을 만든 종류 등록의 세대
+            uint64                           _revision;           ///< `getRevision`
+            uint8                            _bSelectedOther : 1; ///< Other 를 골랐다
+            uint8                            _bBuilt         : 1; ///< 목록을 한 번이라도 만들었다
+        };
+
+        /** @brief 이름이 있는 콘텐츠 루트입니다. 표시 이름과 절대 경로를 가집니다. */
+        struct Root
+        {
+            string       _displayName;
+            AbsolutePath _absolutePath;
+        };
+
         using AssetEntry = EditorFolderListingEntry;
 
         ContentBrowserViewModel() noexcept;
@@ -238,7 +198,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 2) 루트와 폴더
         // ------------------------------------------------------------------------------
-        const vector<ContentBrowserRoot>&       getRoots() const { return _listRoot; }
+        const vector<Root>&                     getRoots() const { return _listRoot; }
         const vector<AssetEntry>&               getEntries() const { return _listEntry; }
         const AbsolutePath&                     getSelectedFolderPath() const { return _selectedFolderAbs; }
         const vector<ContentBrowserBreadcrumb>& getBreadcrumbs() const { return _listBreadcrumb; }
@@ -274,7 +234,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 필터와 선택
         // ------------------------------------------------------------------------------
-        ContentBrowserTypeFilter& getTypeFilter() { return _typeFilter; }
+        TypeFilter& getTypeFilter() { return _typeFilter; }
         /**
          * @brief 종류 필터와 검색어 @p searchText 를 지나는 항목을 @p outListVisible 에 씁니다. 항목을 복사하지 않고 가리키기만 합니다.
          * @details 하위 에셋(임포트 산출물)은 그 원본을 펼쳤을 때만 보인다. 검색 중에는 펼침과 상관없이 맞는 하위 에셋도 보인다.
@@ -357,8 +317,8 @@ namespace sw::editor
         // 5) 참조 찾기
         // ------------------------------------------------------------------------------
         /** @brief 참조 역색인이 에디터가 본 마지막 `Content/` 변경까지 반영했으면 true 입니다. */
-        bool                                 isReferenceIndexCurrent() const;
-        const ContentBrowserReferenceSearch& getReferenceSearch() const { return _referenceSearch; }
+        bool                   isReferenceIndexCurrent() const;
+        const ReferenceSearch& getReferenceSearch() const { return _referenceSearch; }
         /** @brief 에셋의 참조(@p bDependencies 면 의존)를 찾습니다. 결과는 `getReferenceSearch` 입니다. */
         void showReferences( const AbsolutePath& absolutePath, bool bDependencies );
         /** @brief 에디터 전역의 참조 역색인입니다(`AssetHotReloadSubsystem::getReferenceIndex`). */
@@ -387,6 +347,46 @@ namespace sw::editor
         static string describeSourceControlStatus( const AssetEntry& entry );
 
     private:
+        /** @brief `ContentBrowserViewModel::collectVisibleEntries` 의 지난 입력과 결과입니다. 입력이 모두 같으면 결과를 다시 짓지 않습니다. */
+        struct VisibleCache
+        {
+            string                                  _searchText;
+            uint64                                  _inputRevision{ 0 };      ///< `ContentBrowserViewModel::_visibleInputRevision`. 0 은 아직 짓지 않음
+            uint64                                  _typeRevision{ 0 };       ///< `TypeFilter::getRevision`
+            uint32                                  _registryGeneration{ 0 }; ///< `EditorAssetTypeRegistry::getGeneration`(종류 판정이 바뀐다)
+            uint32                                  _subAssetCount{ 0 };
+            vector<const EditorFolderListingEntry*> _listVisible;
+        };
+
+        /**
+         * @class ImportQueue
+         * @brief 임포트할 원본 경로를 스레드 사이로 넘기는 대기열입니다.
+         * @details 파일 대화상자는 백그라운드에서 열리고 결과도 그 스레드에서 온다(`onDialogResult`). 임포트는 에셋 파일을 쓰고 목록을 다시 읽게 하므로
+         *          메인 스레드에서 `takePending` 으로 꺼내 실행한다. 받는 쪽과 꺼내는 쪽이 다른 스레드라 뮤텍스 하나로 지킨다.
+         */
+        class ImportQueue
+        {
+        public:
+            /** @brief 빈 대기열을 만듭니다. */
+            ImportQueue();
+
+            /**
+             * @brief 임포트할 파일을 고르는 대화상자를 엽니다. 고른 경로는 `onDialogResult` 로 들어옵니다.
+             * @param initialFolderAbs 대화상자가 처음 보일 폴더입니다. 임포트 대상 폴더를 넘깁니다.
+             * @warning 대화상자가 닫힐 때 이 객체의 주소로 결과를 넘깁니다. 대화상자가 열려 있는 동안 객체를 옮기거나 지우지 않습니다.
+             */
+            void openDialog( string_view initialFolderAbs );
+            /** @brief 쌓인 경로를 모두 꺼내 @p outListPath 에 둡니다. 꺼낼 것이 없으면 false 이고 @p outListPath 는 비웁니다. */
+            bool takePending( vector<string>& outListPath );
+
+        private:
+            /** @brief 파일 대화상자에서 고른 경로가 들어왔습니다. 어느 스레드에서 불러도 됩니다. */
+            void onDialogResult( const vector<string>& listPath );
+
+        private:
+            LockedSwapQueue<string> _pendingPath;
+        };
+
         /**
          * @class MoveRequest
          * @brief 끌어 놓은 옮기기 하나의 확인 대기입니다. 원본이 비었으면 기다리는 것이 없고, 계획은 역색인이 따라온 뒤 한 번 세운다.
@@ -447,7 +447,7 @@ namespace sw::editor
         [[nodiscard]] bool moveAssetToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs );
 
     private:
-        vector<ContentBrowserRoot>                                                      _listRoot;
+        vector<Root>                                                                    _listRoot;
         vector<AssetEntry>                                                              _listEntry;
         AbsolutePath                                                                    _selectedFolderAbs;
         vector<ContentBrowserBreadcrumb>                                                _listBreadcrumb; /**< 지금 폴더의 브레드크럼 경로. 예: "Favorites / Shaders / bin" */
@@ -457,15 +457,15 @@ namespace sw::editor
         ContentBrowserFileActions                                                       _fileActions;             /**< 이름 바꾸기와 삭제 확인을 기다리는 상태, 디스크를 바꾸는 작업 */
         ContentBrowserMoveQueue                                                         _pendingMoves;            /**< 역색인이 따라오기를 기다리는 옮기기(`commitRename` · `moveAssetToFolder`) */
         MoveRequest                                                                     _moveRequest;             /**< 확인을 기다리는 끌어 놓기 */
-        ContentBrowserReferenceSearch                                                   _referenceSearch;         /**< 마지막 참조 찾기의 결과(색인은 `AssetHotReloadSubsystem` 의 것) */
-        ContentBrowserImportQueue                                                       _importQueue;             /**< 파일 대화상자가 고른 임포트 경로. 메인 스레드가 꺼내 임포트한다 */
-        ContentBrowserTypeFilter                                                        _typeFilter;              /**< 종류 필터 목록과 고른 필터. 종류 등록이 바뀌면 다시 만든다 */
+        ReferenceSearch                                                                 _referenceSearch;         /**< 마지막 참조 찾기의 결과(색인은 `AssetHotReloadSubsystem` 의 것) */
+        ImportQueue                                                                     _importQueue;             /**< 파일 대화상자가 고른 임포트 경로. 메인 스레드가 꺼내 임포트한다 */
+        TypeFilter                                                                      _typeFilter;              /**< 종류 필터 목록과 고른 필터. 종류 등록이 바뀌면 다시 만든다 */
         EditorBackgroundJob<EditorFolderListingInput, vector<EditorFolderListingEntry>> _folderJob;               /**< 고른 폴더의 항목 읽기(워커, `EditorFolderListingInput::collect`) */
         ContentBrowserFolderCache                                                       _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
         uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
         uint64                                                                          _visibleInputRevision;    /**< `_listEntry` 나 `_listExpandedSourceID` 가 바뀔 때마다 오른다(1 부터). 둘을 바꾸는 곳(`refreshAll` · `applyFolderListing` · `toggleSubAssets` · `expandSubAssets`)이 올린다 */
         uint64                                                                          _previewSourceRevision;   /**< `getPreviewSourceRevision` — 색인이 따라온 마지막 `Content/` 변경 번호 + 1(0 = 아직 색인 없음) */
-        ContentBrowserVisibleCache                                                      _visibleCache;            /**< 마지막 `collectVisibleEntries` 의 입력과 결과 */
+        VisibleCache                                                                    _visibleCache;            /**< 마지막 `collectVisibleEntries` 의 입력과 결과 */
         vector<string>                                                                  _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
         vector<string>                                                                  _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
         ContentBrowserFavoriteList                                                      _favorites;               /**< 즐겨찾기 표와 지금 언어로 푼 이름 */

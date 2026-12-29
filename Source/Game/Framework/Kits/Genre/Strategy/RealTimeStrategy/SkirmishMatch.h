@@ -37,17 +37,6 @@ namespace sw
 {
     class BehaviorTreeAsset;
 
-    /** @brief 한 플레이어의 지금 형편입니다(로그 · 화면 글). */
-    struct SkirmishPlayerSummary
-    {
-        int32 _workers{ 0 };
-        int32 _army{ 0 };
-        int32 _buildings{ 0 };
-        int32 _primaryBalance{ 0 }; ///< 기본 자원(첫 줄) 잔액
-        int32 _supplyUsed{ 0 };
-        int32 _supplyCap{ 0 };
-    };
-
     /** @brief 모두 컴퓨터인 판에서 그 자리가 쓰는 성향입니다(사람과 붙는 컴퓨터는 상대 성향 `_opponentAI` 다). */
     ENUM()
     enum class SkirmishAIRole : uint8
@@ -193,14 +182,6 @@ namespace sw
         }
     };
 
-    /** @brief 리플레이 한 줄입니다. 월드가 `_step` 걸음을 돈 뒤에 `_player` 가 낸 명령입니다. */
-    struct SkirmishReplayEntry
-    {
-        uint64     _step{ 0 };
-        int32      _player{ 0 };
-        RTSCommand _command{};
-    };
-
     /**
      * @class SkirmishMatch
      * @brief 교전 한 판입니다. 크기 · 절벽 · 플레이어 수 · 시작 지점 · 처음 놓이는 것은 지도(`SkirmishMap`)가 정합니다.
@@ -210,6 +191,25 @@ namespace sw
     class SW_KIT_API SkirmishMatch
     {
     public:
+        /** @brief 한 플레이어의 지금 형편입니다(로그 · 화면 글). */
+        struct PlayerSummary
+        {
+            int32 _workers{ 0 };
+            int32 _army{ 0 };
+            int32 _buildings{ 0 };
+            int32 _primaryBalance{ 0 }; ///< 기본 자원(첫 줄) 잔액
+            int32 _supplyUsed{ 0 };
+            int32 _supplyCap{ 0 };
+        };
+
+        /** @brief 리플레이 한 줄입니다. 월드가 `_step` 걸음을 돈 뒤에 `_player` 가 낸 명령입니다. */
+        struct ReplayEntry
+        {
+            uint64     _step{ 0 };
+            int32      _player{ 0 };
+            RTSCommand _command{};
+        };
+
         REFLECT_BODY();
 
         static constexpr int32 kMinPlayerCount  = 2;
@@ -243,11 +243,11 @@ namespace sw
         /** @brief 판을 처음부터 적었으면 true 입니다(세이브를 읽은 판은 앞부분이 없다). */
         bool canReplay() const { return isOpen() && _bLogComplete != SW_FALSE; }
         /** @brief 적어 둔 명령 목록을 내줍니다(리플레이를 시작할 때). */
-        vector<SkirmishReplayEntry> takeReplayLog() { return std::move( _listReplay ); }
+        vector<ReplayEntry> takeReplayLog() { return std::move( _listReplay ); }
         /** @brief 새 판을 열지 못했을 때 `takeReplayLog` 로 꺼낸 기록을 되돌려, 다음에 다시 리플레이할 수 있게 합니다. */
-        void restoreReplayLog( vector<SkirmishReplayEntry>&& listEntry );
+        void restoreReplayLog( vector<ReplayEntry>&& listEntry );
         /** @brief 방금 연 판에서 @p listEntry 를 같은 걸음에 다시 냅니다. `initialize` 바로 뒤에 부릅니다. */
-        void playReplay( vector<SkirmishReplayEntry>&& listEntry );
+        void playReplay( vector<ReplayEntry>&& listEntry );
         bool isReplaying() const { return _bReplaying != SW_FALSE; }
         /** @brief 리플레이에서 아직 내지 않은 명령 수입니다. */
         int32 countPendingReplay() const { return isReplaying() ? static_cast<int32>( _listReplay.size() - _replayCursor ) : 0; }
@@ -276,8 +276,8 @@ namespace sw
         /** @brief 판 상태(세이브와 같은 바이트)의 해시입니다. 락스텝 두 프로세스가 같은 틱에 같은 값을 내야 합니다. */
         uint32 computeChecksum() const;
         /** @brief 판을 연 뒤 돈 월드 걸음 수입니다. 리플레이의 같은 걸음을 견줄 때 읽습니다. */
-        uint64                getStepIndex() const { return _stepIndex; }
-        SkirmishPlayerSummary makeSummary( int32 player ) const;
+        uint64        getStepIndex() const { return _stepIndex; }
+        PlayerSummary makeSummary( int32 player ) const;
         /** @brief 플레이어 @p player 를 맡은 컴퓨터 상대입니다. 사람이 맡았거나 범위 밖이면 nullptr 입니다(자동화 감시 값 `Skirmish.AITask`). */
         const RTSCommanderAI* findAI( int32 player ) const
         {
@@ -338,7 +338,7 @@ namespace sw
         SkirmishMatchRules _settings;
         // 리플레이 기록은 싣지 않는다 — 읽은 판은 앞부분의 명령이 없어 `serializeState` 가 비운다.
         PROPERTY( NoSave )
-        vector<SkirmishReplayEntry> _listReplay{}; ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
+        vector<ReplayEntry> _listReplay{}; ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
         PROPERTY( NoSave )
         size_t _replayCursor{ 0 }; ///< 리플레이에서 다음에 낼 줄
         PROPERTY( NoSave )

@@ -10,10 +10,10 @@
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
@@ -39,9 +39,9 @@ namespace
         static constexpr const utf8* kSceneB = "game/maps/hub/beta.scene.xml";
 
         /** @brief 두 씬 — 각자만 쓰는 에셋, 둘 다 쓰는 에셋, 기동 필수(엔진 셰이더)를 함께 쓴다. */
-        static vector<PackSceneDependency> makeScenes()
+        static vector<PackSceneChunkPlan::Dependency> makeScenes()
         {
-            vector<PackSceneDependency> listScene( 2 );
+            vector<PackSceneChunkPlan::Dependency> listScene( 2 );
             listScene[0]._sceneID       = kSceneA;
             listScene[0]._uniqueReached = { kSceneA, "dev/engine/textures/alpha.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
             listScene[1]._sceneID       = kSceneB;
@@ -90,12 +90,12 @@ namespace
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, PlanIsDeterministicAndSeparatesSharedAssets )
 {
-    using Util                                   = PackSceneChunkPlanTestUtil;
-    const vector<PackSceneDependency>       listScene = Util::makeScenes();
-    const expected<PackSceneChunkPlan> plan      = PackSceneChunkPlan::plan( Util::makeStartup(), listScene );
+    using Util                                             = PackSceneChunkPlanTestUtil;
+    const vector<PackSceneChunkPlan::Dependency> listScene = Util::makeScenes();
+    const expected<PackSceneChunkPlan>           plan      = PackSceneChunkPlan::plan( Util::makeStartup(), listScene );
     SW_REQUIRE_TRUE( plan.has_value() );
-    const vector<PackSceneDependency>       listReversed( listScene.rbegin(), listScene.rend() );
-    const expected<PackSceneChunkPlan> reversedPlan = PackSceneChunkPlan::plan( Util::makeStartup(), listReversed );
+    const vector<PackSceneChunkPlan::Dependency> listReversed( listScene.rbegin(), listScene.rend() );
+    const expected<PackSceneChunkPlan>           reversedPlan = PackSceneChunkPlan::plan( Util::makeStartup(), listReversed );
     SW_REQUIRE_TRUE( reversedPlan.has_value() );
     SW_EXPECT_TRUE( Util::isSamePlan( *plan, *reversedPlan ) );
 
@@ -107,7 +107,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, PlanIsDeterministicAndSeparatesSharedAsset
     SW_EXPECT_EQUAL( string( "-" ), Util::findChunk( *plan, "engine/shaders/pbr.hlsl" ) ); // 기동 필수
 
     // 파일 이름에 쓸 수 없는 글자를 `_` 로 바꾸면 같은 이름이 되는 두 씬 — 섞이지 않게 쿠킹을 멈춘다.
-    vector<PackSceneDependency> listClash( 2 );
+    vector<PackSceneChunkPlan::Dependency> listClash( 2 );
     listClash[0]._sceneID = "game/maps/hub/a-b.scene.xml";
     listClash[1]._sceneID = "game/maps/hub/a_b.scene.xml";
     SW_EXPECT_FALSE( PackSceneChunkPlan::plan( Util::makeStartup(), listClash ).has_value() );
@@ -119,18 +119,18 @@ SW_TEST_CASE( PackSceneChunkPlanTest, PlanIsDeterministicAndSeparatesSharedAsset
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, AppendedScenesDoNotMovePlacedAssets )
 {
-    using Util = PackSceneChunkPlanTestUtil;
+    using Util                                  = PackSceneChunkPlanTestUtil;
     const expected<PackSceneChunkPlan> basePlan = PackSceneChunkPlan::plan( Util::makeStartup(), Util::makeScenes() );
     SW_REQUIRE_TRUE( basePlan.has_value() );
 
-    const string                caveScene = "dlc/winter/maps/ice/cave.scene.xml";
-    const string                lakeScene = "dlc/winter/maps/ice/lake.scene.xml";
-    vector<PackSceneDependency> listDLCScene( 2 );
+    const string                           caveScene = "dlc/winter/maps/ice/cave.scene.xml";
+    const string                           lakeScene = "dlc/winter/maps/ice/lake.scene.xml";
+    vector<PackSceneChunkPlan::Dependency> listDLCScene( 2 );
     listDLCScene[0]._sceneID       = caveScene;
     listDLCScene[0]._uniqueReached = { caveScene, "dlc/winter/textures/ice.dds", "dlc/winter/meshes/snow.mesh", "dev/engine/textures/alpha.dds", "engine/shaders/pbr.hlsl" };
     listDLCScene[1]._sceneID       = lakeScene;
     listDLCScene[1]._uniqueReached = { lakeScene, "dlc/winter/textures/water.dds", "dlc/winter/meshes/snow.mesh" };
-    PackSceneChunkPlan plan = *basePlan;
+    PackSceneChunkPlan plan        = *basePlan;
     SW_REQUIRE_TRUE( plan.append( Util::makeStartup(), listDLCScene ).has_value() );
 
     for ( const auto& [assetID, chunk] : basePlan->_mapAssetChunk )
@@ -157,9 +157,9 @@ SW_TEST_CASE( PackSceneChunkPlanTest, AppendedScenesDoNotMovePlacedAssets )
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, UncoveredAssetsAreReported )
 {
-    using Util                                   = PackSceneChunkPlanTestUtil;
-    const vector<PackSceneDependency>       listScene = Util::makeScenes();
-    const expected<PackSceneChunkPlan> plan      = PackSceneChunkPlan::plan( Util::makeStartup(), listScene );
+    using Util                                             = PackSceneChunkPlanTestUtil;
+    const vector<PackSceneChunkPlan::Dependency> listScene = Util::makeScenes();
+    const expected<PackSceneChunkPlan>           plan      = PackSceneChunkPlan::plan( Util::makeStartup(), listScene );
     SW_REQUIRE_TRUE( plan.has_value() );
 
     // 놓인 청크 — 계획의 것, 기동 필수는 기본 청크(빈 글).
@@ -175,10 +175,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, UncoveredAssetsAreReported )
     SW_EXPECT_TRUE( PackSceneChunkPlan::findUncovered( listScene, mapPlaced, listSceneChunk ).empty() );
 
     // 알파만 쓰는 텍스처가 베타의 청크에 놓였다(잘못 놓음) · 공유 메시가 팩에서 빠졌다.
-    unordered_map<string, string> mapWrong      = mapPlaced;
-    mapWrong["dev/engine/textures/alpha.dds"]   = "scene_hub_beta";
+    unordered_map<string, string> mapWrong    = mapPlaced;
+    mapWrong["dev/engine/textures/alpha.dds"] = "scene_hub_beta";
     mapWrong.erase( "common/meshes/rock.mesh" );
-    const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( listScene, mapWrong, listSceneChunk );
+    const vector<PackSceneChunkPlan::ChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( listScene, mapWrong, listSceneChunk );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listIssue.size() ); // 알파의 텍스처, 두 씬의 메시
     SW_EXPECT_EQUAL( string( Util::kSceneA ), listIssue[0]._sceneID );
     SW_EXPECT_EQUAL( string( "common/meshes/rock.mesh" ), listIssue[0]._assetID );
@@ -198,7 +198,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, SplitFollowsSceneChunksDeterministically )
     rule._name          = "music";
     rule._listPattern.push_back( "audio/music/**" );
 
-    const vector<PackSplitEntry> listEntry{
+    const vector<PackCooker::SplitEntry> listEntry{
         { "maps/alpha.scene.xml", 100},
         { "maps/alpha.scene.bin", 100},
         {   "textures/alpha.dds", 100},
@@ -213,10 +213,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, SplitFollowsSceneChunksDeterministically )
         {    "textures/rock.dds",          "shared"},
         {"audio/music/alpha.ogg", "scene_hub_alpha"}
     };
-    const expected<vector<PackPart>> listPart = PackCooker::splitIntoParts( listEntry, split, mapAssigned );
+    const expected<vector<PackCooker::Part>> listPart = PackCooker::splitIntoParts( listEntry, split, mapAssigned );
     SW_REQUIRE_TRUE( listPart.has_value() );
-    const vector<PackSplitEntry>     listReversed( listEntry.rbegin(), listEntry.rend() );
-    const expected<vector<PackPart>> listReversedPart = PackCooker::splitIntoParts( listReversed, split, mapAssigned );
+    const vector<PackCooker::SplitEntry>     listReversed( listEntry.rbegin(), listEntry.rend() );
+    const expected<vector<PackCooker::Part>> listReversedPart = PackCooker::splitIntoParts( listReversed, split, mapAssigned );
     SW_REQUIRE_TRUE( listReversedPart.has_value() );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listPart->size() ); // 기본 · music · scene_hub_alpha · shared
     SW_REQUIRE_EQUAL( listPart->size(), listReversedPart->size() );
@@ -248,14 +248,14 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     PackDigest indexDigest;
     indexDigest._arrByte[1] = 0x34;
     PackChunkManifest gameManifest;
-    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game.scene_hub_alpha", { { "game.scene_hub_alpha.0.pack", 4096, digest, indexDigest } } }, "test" ) );
+    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkManifest::Files{ "game.scene_hub_alpha", { { "game.scene_hub_alpha.0.pack", 4096, digest, indexDigest } } }, "test" ) );
     SW_REQUIRE_TRUE( gameManifest.addScene( PackSceneEntry{
                                                 "game/maps/hub/alpha.scene.xml",
                                                 { "common.shared", "game.scene_hub_alpha" }
     },
                                             "test" ) );
     PackChunkManifest commonManifest;
-    SW_REQUIRE_TRUE( commonManifest.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( commonManifest.addChunk( PackChunkManifest::Files{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
 
     vector<uint8> bytes;
     gameManifest.makeBytes( bytes );
@@ -291,7 +291,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 
     // 겹친 씬 하나로 합치기가 지면 새 청크도 들지 않는다(전부 아니면 없음).
     PackChunkManifest partialManifest;
-    SW_REQUIRE_TRUE( partialManifest.addChunk( PackChunkFiles{ "common.extra", { { "common.extra.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( partialManifest.addChunk( PackChunkManifest::Files{ "common.extra", { { "common.extra.0.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( partialManifest.addScene( PackSceneEntry{ "game/maps/hub/alpha.scene.xml", {} }, "test" ) );
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
     SW_EXPECT_FALSE( read.merge( partialManifest, "partial" ) );
@@ -300,7 +300,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 
     // 쓰는 쪽은 팩 이름을 거르지 않는다 — 폴더를 벗어나는 이름은 읽는 쪽이 거절한다.
     PackChunkManifest escape;
-    SW_REQUIRE_TRUE( escape.addChunk( PackChunkFiles{ "x", { { "../escape.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( escape.addChunk( PackChunkManifest::Files{ "x", { { "../escape.pack" } } }, "test" ) );
     escape.makeBytes( bytes );
     SW_EXPECT_LOG( "PackChunkManifest.PackName" );
     PackChunkManifest bad;
@@ -357,8 +357,8 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "test" ) );
 
     PackChunkManifest manifest;
-    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "b", { { "b.pack" } } }, "test" ) );
-    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "a", { { "a.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkManifest::Files{ "b", { { "b.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkManifest::Files{ "a", { { "a.pack" } } }, "test" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, manifest.getChunks().size() );
     SW_EXPECT_EQUAL( string( "a" ), manifest.getChunks().begin()->_name );
 }
@@ -369,9 +369,9 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
 SW_TEST_CASE( PackSceneChunkPlanTest, DomainManifestsHoldOnlyTheirDomain )
 {
     PackChunkManifest cook;
-    SW_REQUIRE_TRUE( cook.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
-    SW_REQUIRE_TRUE( cook.addChunk( PackChunkFiles{ "game_a.scene_a_one", { { "game_a.scene_a_one.0.pack" } } }, "test" ) );
-    SW_REQUIRE_TRUE( cook.addChunk( PackChunkFiles{ "game_b.scene_b_two", { { "game_b.scene_b_two.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( cook.addChunk( PackChunkManifest::Files{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( cook.addChunk( PackChunkManifest::Files{ "game_a.scene_a_one", { { "game_a.scene_a_one.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( cook.addChunk( PackChunkManifest::Files{ "game_b.scene_b_two", { { "game_b.scene_b_two.0.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( cook.addScene( PackSceneEntry{
                                         "game/a/maps/one.scene.xml",
                                         { "common.shared", "game_a.scene_a_one" }

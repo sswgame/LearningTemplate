@@ -49,7 +49,7 @@ namespace sw
         if ( deltaTime <= 0.0f || _bNetDriven == SW_TRUE )
             return false;
         const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
-        ShooterMoveInput     input = pPawn != nullptr && isSuspended() == false ? makeInput( pPawn->getIntent() ) : ShooterMoveInput{};
+        MoveInput            input = pPawn != nullptr && isSuspended() == false ? makeInput( pPawn->getIntent() ) : MoveInput{};
         // 무중력 · 반중력 구역은 캐릭터 · 강체와 같은 중력 필드를 읽는다
         const GameObjectManager* pManager = findManager();
         if ( pManager != nullptr )
@@ -61,9 +61,9 @@ namespace sw
         return bLanded;
     }
 
-    ShooterMoveInput ShooterBodyMovementComponent::makeInput( const ControlIntent& intent ) const
+    ShooterBodyMovementComponent::MoveInput ShooterBodyMovementComponent::makeInput( const ControlIntent& intent ) const
     {
-        ShooterMoveInput     input;
+        MoveInput            input;
         const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return input;
@@ -80,7 +80,7 @@ namespace sw
         return input;
     }
 
-    ShooterMoveState ShooterBodyMovementComponent::simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime,
+    ShooterMoveState ShooterBodyMovementComponent::simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const MoveInput& input, float32 deltaTime,
                                                              bool& outbLanded ) const
     {
         outbLanded             = false;

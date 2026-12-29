@@ -19,14 +19,6 @@ namespace sw
     /** @brief 열차 적분의 고정 걸음 수입니다(한 걸음은 `CoasterPhysicsParams::_fixedStep`). 공원에서 열차는 끝없이 돌므로 시간을 float 로 쌓지 않는다. */
     using CoasterStepCount = StepCount<CoasterStepTag>;
 
-    /** @brief 탑승자가 느끼는 G 입니다(중력 포함이며 1 은 서 있을 때). 수직은 좌석 위 방향이 +, 수평은 오른쪽이 + 입니다. */
-    struct CoasterGForce
-    {
-        float32 _vertical{ 1.0f };
-        float32 _lateral{ 0.0f };
-        float32 _longitudinal{ 0.0f };
-    };
-
     // ------------------------------------------------------------------------------
     // 2) 열차
     // ------------------------------------------------------------------------------
@@ -40,6 +32,14 @@ namespace sw
     class SW_KIT_API CoasterTrain
     {
     public:
+        /** @brief 탑승자가 느끼는 G 입니다(중력 포함이며 1 은 서 있을 때). 수직은 좌석 위 방향이 +, 수평은 오른쪽이 + 입니다. */
+        struct GForce
+        {
+            float32 _vertical{ 1.0f };
+            float32 _lateral{ 0.0f };
+            float32 _longitudinal{ 0.0f };
+        };
+
         /** @brief 세이브에서 받는 속도의 절댓값 상한(m/s)입니다. 가장 빠른 실제 코스터(약 67 m/s)의 세 배쯤이고, 이보다 빠른 저장 값은 거절한다. */
         static constexpr float32 kMaxSavedSpeed = 200.0f;
 
@@ -61,8 +61,8 @@ namespace sw
         float32 getSpeed() const { return _speed; }
         float32 getElapsedTime() const { return _stepCount.getElapsed( StepSeconds{ _params._fixedStep } ).count(); }
         /** @brief 시작점을 앞으로 지난 횟수를 반환합니다(닫힌 회로). 뒤로 지나면 하나 줄어듭니다. */
-        int32                getLapCount() const { return _lapCount; }
-        const CoasterGForce& getGForce() const { return _gForce; }
+        int32         getLapCount() const { return _lapCount; }
+        const GForce& getGForce() const { return _gForce; }
         /** @brief 앞 차량의 좌표계를 반환합니다. */
         CoasterTrackFrame getFrame() const;
         /** @brief @p carIndex 번째 차량(0 이 맨 앞)의 좌표계를 반환합니다. 앞 차량에서 @p carSpacing x 번호만큼 뒤에 있습니다. */
@@ -74,7 +74,7 @@ namespace sw
 
     private:
         CoasterPhysicsParams _params;
-        CoasterGForce        _gForce;
+        GForce               _gForce;
         float3               _previousVelocity;
         const CoasterTrack*  _pTrack;
         float32              _distance;

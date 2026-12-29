@@ -31,7 +31,7 @@ namespace sw
              * @details 모든 모듈이 올라온 뒤(ModuleLoadStage)라 엔진 · GameFramework · 키트 · 게임의 케이스가 다 등록돼 있고, 엔진 서비스가 서 있다.
              *          창 · RHI 는 세우지 않는다 — 그림이 필요한 확인은 시나리오다.
              */
-            static bool runUnitTestTask( CommandletContext& context )
+            static bool runUnitTestTask( CommandletRegistration::Context& context )
             {
                 const bool bPassed = UnitTestRun::run( context._commandLine, {}, {} );
                 // 이 실행의 "전부 통과" 를 에디터까지 통과한 것으로 읽지 않게 한다 - 에디터 모듈은 이 단계에 아직 올라오지 않았다.
@@ -46,7 +46,7 @@ namespace sw
              * @details 일은 자동화 실행기(`IAutomationRuntime::runPerBackend`)가 한다. 실행기를 짓지 않은 구성(Shipping · 전용 서버)은 찾는 것이 없어 이유를 남기고 실패로 끝낸다(폴백 없음).
              *          `-scenario-backends` 가 없으면 보통 시나리오 실행(이 프로세스가 직접 돈다)이다.
              */
-            static bool runScenarioPerBackendTask( CommandletContext& context )
+            static bool runScenarioPerBackendTask( CommandletRegistration::Context& context )
             {
                 IAutomationRuntime* const pAutomation = engine::EngineScopeUtil::findSubsystem<IAutomationRuntime>();
                 if ( pAutomation == nullptr )
@@ -63,7 +63,7 @@ namespace sw
             static bool isReflectionDocsRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kWriteReflectionDocs ); }
 
             /** @brief 리플렉션 문서도 같은 자리다 — 모든 타입 공급자가 등록을 끝낸 뒤(ModuleLoadStage)라 게임 · 킷의 타입까지 든다. */
-            static bool runReflectionDocsTask( CommandletContext& context )
+            static bool runReflectionDocsTask( CommandletRegistration::Context& context )
             {
                 AbsolutePath reflectionDocsDir;
                 context._commandLine.overrideIfGiven( DevToolsArguments::kWriteReflectionDocs, reflectionDocsDir );
@@ -73,7 +73,7 @@ namespace sw
             static bool isBakeRetargetRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kBakeRetarget ); }
 
             /** @brief 리타깃 베이크(`--bake-retarget=<프로필>,<원본 클립>,<출력 클립>`) — 클립 · 스켈레톤 · 코덱이 모두 엔진 것이라 여기서 한다. */
-            static bool runBakeRetargetTask( CommandletContext& context )
+            static bool runBakeRetargetTask( CommandletRegistration::Context& context )
             {
                 string bakeRetarget;
                 context._commandLine.overrideIfGiven( DevToolsArguments::kBakeRetarget, bakeRetarget );

@@ -10,15 +10,15 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/System/Config/ConfigFileID.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/System/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/GameConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -120,7 +120,7 @@ namespace
             string                           _relativePath;
             const PackEntryCatalog*          _pRule;
 
-            /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackDependencyGraph`)와 같은 함수로 찾는다. */
+            /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackDependencySet::Graph`)와 같은 함수로 찾는다. */
             void collectCatalogKeys( const XMLNode& root )
             {
                 _uniqueKeyField.clear();
@@ -140,15 +140,15 @@ namespace
                 const string                             token = findIDToken( value, _uniqueID );
                 fixed_string<constant::buffer::kMax1024> text;
                 formatstring( text, "%#: field '%#' holds catalog entry id '%#' but is neither a CatalogKey<Tag> field nor in _listEntryIDProperty (Config/Engine/PackConfig.json) - the cook would drop that "
-                                            "entry's assets. Declare it CatalogKey<Tag>, or if it is not a reference, add it to %#",
-                                            _relativePath, field, token, kExemptionPath );
+                                    "entry's assets. Declare it CatalogKey<Tag>, or if it is not a reference, add it to %#",
+                              _relativePath, field, token, kExemptionPath );
                 SW_EXPECT_TRUE_MSG( token.empty(), text );
             }
 
             /** @p parentOffset · @p grandParentOffset 는 칸 주인을 찾는 데 쓴다 — 요소 글의 주인은 부모, 목록 원소(`<_listX><item>id</item></_listX>`)의 주인은 조부모다. */
             void visit( const XMLNode& node, string_view parentName, size_t parentOffset, size_t grandParentOffset, bool bEntry ) const
             {
-                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     if ( bEntry && attribute.isNamed( _pRule->_idAttribute.c_str() ) )
                         continue;
@@ -237,7 +237,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
         }
         fixed_string<constant::buffer::kMax512> text;
         formatstring( text, "the entry catalog row '%#' (%#, <%# %#>) found no entry - the cook would select nothing from it", rule._type, rule._suffix, rule._entryElement,
-                                    rule._idAttribute );
+                      rule._idAttribute );
         SW_EXPECT_TRUE_MSG( entryCount > 0u, text );
     }
     SW_REQUIRE_FALSE( uniqueID.empty() );
@@ -253,7 +253,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
         const DataCatalogKeyTarget*             pTarget = catalogKeys.findKeyTarget( rule._catalogKeyTag );
         fixed_string<constant::buffer::kMax512> text;
         formatstring( text, "the entry catalog row '%#' names CatalogKey tag '%#' which no CatalogKey<Tag> field uses or whose catalog reads another element than <%#>", rule._type,
-                                    rule._catalogKeyTag, rule._entryElement );
+                      rule._catalogKeyTag, rule._entryElement );
         SW_EXPECT_TRUE_MSG( pTarget != nullptr && pTarget->_entry == rule._entryElement, text );
     }
 

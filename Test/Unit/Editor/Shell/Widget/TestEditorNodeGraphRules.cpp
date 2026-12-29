@@ -137,8 +137,8 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, DistributeKeepsEndsAndEqualGaps )
  */
 SW_TEST_CASE( EditorNodeGraphRulesTest, MinimapFitsContentAndRoundTrips )
 {
-    const vector<EditorGraphNodeRect> listRect = EditorNodeGraphRulesTestInternal::makeThreeNodes();
-    EditorGraphMinimapTransform       transform{};
+    const vector<EditorGraphNodeRect>           listRect = EditorNodeGraphRulesTestInternal::makeThreeNodes();
+    EditorNodeGraphRules::GraphMinimapTransform transform{};
     SW_REQUIRE_TRUE( EditorNodeGraphRules::fitMinimap( listRect, float2{ 0.0f, 0.0f }, float2{ 100.0f, 100.0f }, float2{ 180.0f, 120.0f }, transform ) );
     // 범위 0 ~ 360 × 0 ~ 280 → 배율 min(180/360, 120/280)
     SW_EXPECT_NEAR( 120.0f / 280.0f, transform._scale, EditorNodeGraphRulesTestInternal::kTolerance );
@@ -258,13 +258,13 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, AssetNodeTypeIsPickedByExtension )
 SW_TEST_CASE( EditorNodeGraphRulesTest, UnreachableNodesAreFoundFromTheStart )
 {
     // 1 → 2 → 3 은 시작에서 이어지고, 4 ⇄ 5 는 서로 링크가 있지만 시작과 끊겼다.
-    const vector<uint32>          listNode{ 1, 2, 3, 4, 5 };
-    const vector<uint32>          listStartNode{ 1 };
-    const vector<EditorGraphEdge> listEdge{
-        EditorGraphEdge{1, 2},
-        EditorGraphEdge{2, 3},
-        EditorGraphEdge{4, 5},
-        EditorGraphEdge{5, 4},
+    const vector<uint32>                          listNode{ 1, 2, 3, 4, 5 };
+    const vector<uint32>                          listStartNode{ 1 };
+    const vector<EditorNodeGraphRules::GraphEdge> listEdge{
+        EditorNodeGraphRules::GraphEdge{1, 2},
+        EditorNodeGraphRules::GraphEdge{2, 3},
+        EditorNodeGraphRules::GraphEdge{4, 5},
+        EditorNodeGraphRules::GraphEdge{5, 4},
     };
     vector<EditorGraphNodeIssue> listIssue;
     EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
@@ -292,9 +292,9 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, NodeIDTableKeepsIDsOfSameNamesInOrder )
     SW_EXPECT_EQUAL( nodeB, table.getID( 0 ) );
     SW_EXPECT_EQUAL( firstA, table.getID( 1 ) ); // 같은 이름은 옛 순서대로 받는다
     SW_EXPECT_EQUAL( secondA, table.getID( 3 ) );
-    const uint32 newC     = table.getID( 2 );
-    const uint32 extraA   = table.getID( 4 );
-    const bool   bCIsNew  = newC != firstA && newC != secondA && newC != nodeB;
+    const uint32 newC        = table.getID( 2 );
+    const uint32 extraA      = table.getID( 4 );
+    const bool   bCIsNew     = newC != firstA && newC != secondA && newC != nodeB;
     const bool   bExtraIsNew = extraA != firstA && extraA != secondA && extraA != nodeB && extraA != newC;
     SW_EXPECT_TRUE( bCIsNew );
     SW_EXPECT_TRUE( bExtraIsNew ); // 옛 id 가 모자라면 새 id 다

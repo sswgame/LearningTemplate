@@ -144,7 +144,7 @@ namespace sw
                 return reread.loadFromDetachedText( deltaText, absPath.str() ) ? reread.toXML() : string{};
             } );
         }
-        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( fullText, fullText ) ) == false ) // 차이면 펼친 글이 짝이다
+        if ( AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( fullText, fullText ) ) == false ) // 차이면 펼친 글이 짝이다
         {
             SW_LOG_ERROR_ID( "RetargetProfile.WriteFailed", "Retarget profile could not be written: %#", absPath.str() );
             return false;

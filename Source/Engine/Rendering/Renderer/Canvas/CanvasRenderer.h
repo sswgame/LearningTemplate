@@ -3,19 +3,23 @@
  * @brief 캔버스 그리기 목록을 GPU 로 그립니다(렌더 스레드). 준비 순서를 정하고 일괄마다 인스턴스 드로우와 렌더 텍스처 대상(월드 공간 UI) 그리기를 기록합니다.
  * @details 언리얼 `FSlateRHIRenderer` 에 해당합니다(게임 스레드가 만든 그리기 목록만 읽습니다). `FrameRenderer` 가 소유합니다.
  *          자원은 협력 객체가 나눠 듭니다: 글리프 아틀라스 텍스처(`CanvasGlyphAtlasTexture`), 캐시에서 빌린 텍스처(`CanvasTextureReferences`),
- *          사각형 구조 버퍼(`CanvasQuadBuffer`), 화면 마커 투영(`CanvasMarkerProjection`). 이 클래스는 그 순서와 드로우 기록만 갖습니다.
+ *          사각형 구조 버퍼(`CanvasQuadBuffer`), 화면 마커 투영(`CanvasRenderer::MarkerProjection`). 이 클래스는 그 순서와 드로우 기록만 갖습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasGlyphAtlasTexture.h"
-#include "Engine/Rendering/Renderer/Canvas/CanvasMarkerProjection.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasQuadBuffer.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasTextureReferences.h"
 
 namespace sw
 {
+    struct ComputePipeline;
+    class CanvasQuadBuffer;
     struct CanvasDrawList;
     struct CanvasFrameData;
     struct CanvasTextureRef;
@@ -101,6 +105,42 @@ namespace sw
 
     private:
         /**
+         * @class MarkerProjection
+         * @brief GPU 가 투영하는 화면 마커입니다. 기록 전(`prepare`)에 입력 행을 올리고, 프레임 그래프(`record`)에서 사각형 버퍼의 앵커 원소를 씁니다.
+         * @details `CanvasRenderer` 가 값으로 소유합니다. 컴퓨트는 사각형 버퍼(`CanvasQuadBuffer`) 맨 앞의 앵커 원소를 화면 좌표 · 배율로 덮어씁니다.
+         */
+        class SW_API MarkerProjection
+        {
+        public:
+            MarkerProjection();
+            ~MarkerProjection();
+
+            MarkerProjection( const MarkerProjection& )            = delete;
+            MarkerProjection& operator=( const MarkerProjection& ) = delete;
+
+            /** @brief 마커 입력 행을 만들어 올립니다. 켜진 마커가 없거나 버퍼를 만들지 못하면 마커 수를 0 으로 둡니다(컴퓨트를 돌리지 않는다). */
+            void prepare( const RHIUploadPhase& phase, const CanvasFrameData& frame );
+            /**
+             * @brief 화면 마커 투영 컴퓨트를 기록합니다. 마커 입력이 있는 프레임에만 돌고, 렌더 패스 밖(프레임 그래프)에서 부릅니다 —
+             *        @p quadBuffer 에 올린 앵커 원소 중 켜진 마커의 것을 화면 좌표 · 배율로 덮어쓰고, 캔버스 그리기(셰이더 읽기)를 위해 읽기 상태로 돌려놓는다.
+             * @details 인자는 `CanvasRenderer::recordMarkerProjection` 과 같습니다.
+             */
+            void record( IRHIPassCommandList& cmd, const CanvasQuadBuffer& quadBuffer, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer, RHIBufferSRVIndex instanceSRV,
+                         RHIBufferSRVIndex placeholderSRV, bool bShowInstanceSlots ) const;
+            /** @brief 입력 행 버퍼를 해제합니다(디바이스가 없으면 핸들만 잊습니다). */
+            void release( IRHIDevice* pDevice );
+
+            /** @brief 이번 프레임 컴퓨트가 돌릴 마커 기록 수입니다(0 이면 돌리지 않는다 — 사각형 버퍼에 UAV 가 필요한지도 이것으로 정한다). */
+            uint32 getMarkerCount() const { return _markerCount; }
+
+        private:
+            vector<float4>      _listMarkerRowScratch;      ///< 마커 입력 행의 사본입니다(`canvas_marker.hlsl` 의 kRow* 배치)
+            RHIStructuredBuffer _markerRowBuffer;           ///< 마커 입력 행(float4)입니다. 마커가 있는 프레임마다 다시 올린다.
+            uint32              _markerCount;               ///< 이번 프레임 컴퓨트가 돌릴 마커 기록 수(0 이면 돌리지 않는다)
+            uint8               _bMarkerReadsInstances : 1; ///< 이번 프레임 마커 중 GPUScene 인스턴스 칸을 읽는 것이 있다(인스턴스 버퍼를 읽기 상태로 둔다).
+        };
+
+        /**
          * @brief 일괄 텍스처 하나의 SRV 입니다(직접 텍스처 · 경로 이미지 · 아틀라스 페이지 순). 없으면 kInvalidDescriptorIndex 입니다.
          * @details 경로 이미지 조회(선형 검색)를 한 번만 하려고 이미지 객체도 @p pOutImage 로 준다(직접 텍스처 · 경로 이미지, 아틀라스 페이지이거나 아직 없으면 nullptr).
          */
@@ -115,6 +155,6 @@ namespace sw
         CanvasGlyphAtlasTexture _atlas;      ///< 글리프 아틀라스 페이지의 CPU 미러와 GPU 텍스처
         CanvasTextureReferences _textures;   ///< `TextureCache` 에서 빌린 경로 이미지와 렌더 텍스처 대상
         CanvasQuadBuffer        _quadBuffer; ///< 앵커 · 주 출력 · 대상 사각형을 이은 구조 버퍼
-        CanvasMarkerProjection  _markers;    ///< 화면 마커 투영 컴퓨트의 입력과 디스패치
+        MarkerProjection        _markers;    ///< 화면 마커 투영 컴퓨트의 입력과 디스패치
     };
 } // namespace sw

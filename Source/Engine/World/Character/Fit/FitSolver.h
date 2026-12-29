@@ -43,14 +43,6 @@ namespace sw
         const FitPartDef*         _pFitData{ nullptr };
     };
 
-    /** @brief 피팅 입력입니다. 부품들, 바인드 본(고리, 영역, 감쇠 축), 체형 모프 가중치(체형별 보정 조각)를 담습니다. */
-    struct FitInput
-    {
-        vector<FitPartInput>      _listPart{};
-        vector<RigNamedWeight>    _listMorphWeight{};
-        const CharacterBoneArray* _pBindBones{ nullptr };
-    };
-
     /** @brief 부품 하나의 피팅 결과입니다. */
     struct SW_API FitPartResult
     {
@@ -71,25 +63,25 @@ namespace sw
         uint32 hideTriangles( vector_reference<const uint8> listTriangleHidden );
     };
 
-    /** @brief 단단함끼리의 관통 하나입니다(부품 번호는 입력 순서). */
-    struct FitPenetration
-    {
-        uint32  _partA{ 0 };
-        uint32  _partB{ 0 };
-        uint32  _vertexCount{ 0 };
-        float32 _maxDepth{ 0.0f };
-        /** @brief 파고든 정점의 바인드 공간 위치입니다(앞의 `kMaxPointCount` 개만). 편집 창이 뷰포트에 점으로 찍습니다. `_vertexCount` 는 전부 센 수입니다. */
-        vector<float3> _listPoint{};
-
-        static constexpr uint32 kMaxPointCount = 512;
-    };
-
     /** @brief 피팅 보고입니다. 관통 목록과 설명 문장을 담으며, 편집 창에 표시됩니다. */
     struct FitReport
     {
-        vector<FitPenetration> _listPenetration{};
-        vector<string>         _listMessage{};
-        vector<const utf8*>    _listMessageID{}; ///< `_listMessage` 와 같은 순서의 종류 id(글자 상수). `addMessage` 로만 더한다.
+        /** @brief 단단함끼리의 관통 하나입니다(부품 번호는 입력 순서). */
+        struct Penetration
+        {
+            uint32  _partA{ 0 };
+            uint32  _partB{ 0 };
+            uint32  _vertexCount{ 0 };
+            float32 _maxDepth{ 0.0f };
+            /** @brief 파고든 정점의 바인드 공간 위치입니다(앞의 `kMaxPointCount` 개만). 편집 창이 뷰포트에 점으로 찍습니다. `_vertexCount` 는 전부 센 수입니다. */
+            vector<float3> _listPoint{};
+
+            static constexpr uint32 kMaxPointCount = 512;
+        };
+
+        vector<Penetration> _listPenetration{};
+        vector<string>      _listMessage{};
+        vector<const utf8*> _listMessageID{}; ///< `_listMessage` 와 같은 순서의 종류 id(글자 상수). `addMessage` 로만 더한다.
 
         /** @brief 설명 문장 하나를 종류 id(`"영역.사건"` 글자 상수)와 함께 더합니다. 테스트는 문장이 아니라 id 로 찾는다. */
         void addMessage( const utf8* pID, string text )
@@ -106,30 +98,30 @@ namespace sw
         FitReport             _report{};
     };
 
-    /** @brief 풀이 중인 부품 하나의 상태입니다(연산이 읽고 씁니다). */
-    struct FitPartState
-    {
-        vector<float3>       _listBindPosition{}; ///< 입력 위치(변하지 않음)
-        vector<float3>       _listPosition{};     ///< 현재 위치다.
-        vector<float3>       _listNormal{};       ///< 입력 법선(변위 방향)
-        vector<float3>       _listDisplacement{}; ///< 이번 반복에 쌓인 변위다.
-        vector<uint32>       _listDisplacementCount{};
-        vector<uint16>       _listVertexRegion{}; ///< 정점마다 몸 영역 번호(`FitTables` 순서)
-        vector<uint8>        _listCovered{};      ///< 삼각형마다 덮임 표시(덮임 단계)
-        vector<uint8>        _listHidden{};       ///< 삼각형마다 숨김 영역 표시를 가진다.
-        vector<float3>       _listFalloffAxis{};  ///< 정점마다 감쇠 축(주 본에서 첫 자식으로 가는 방향)을 가진다. 없으면 0 이다.
-        const FitPartInput*  _pInput{ nullptr };
-        const FitProfileDef* _pProfile{ nullptr };
-        int32                _layerOrder{ 0 };
-        uint32               _layerIndex{ 0 };
-        uint32               _surfaceIndex{ 0 }; ///< 겹 표면 안의 표면 번호다.
-        uint8                _bMoved{ SW_FALSE };
-    };
-
     /** @brief 풀이 상태입니다. 연산(`IFitOperator`)이 받는 값이며, 사용자 연산도 이것만 봅니다. */
     struct SW_API FitSolveState
     {
-        vector<FitPartState>      _listPart{};
+        /** @brief 풀이 중인 부품 하나의 상태입니다(연산이 읽고 씁니다). */
+        struct PartState
+        {
+            vector<float3>       _listBindPosition{}; ///< 입력 위치(변하지 않음)
+            vector<float3>       _listPosition{};     ///< 현재 위치다.
+            vector<float3>       _listNormal{};       ///< 입력 법선(변위 방향)
+            vector<float3>       _listDisplacement{}; ///< 이번 반복에 쌓인 변위다.
+            vector<uint32>       _listDisplacementCount{};
+            vector<uint16>       _listVertexRegion{}; ///< 정점마다 몸 영역 번호(`FitTables` 순서)
+            vector<uint8>        _listCovered{};      ///< 삼각형마다 덮임 표시(덮임 단계)
+            vector<uint8>        _listHidden{};       ///< 삼각형마다 숨김 영역 표시를 가진다.
+            vector<float3>       _listFalloffAxis{};  ///< 정점마다 감쇠 축(주 본에서 첫 자식으로 가는 방향)을 가진다. 없으면 0 이다.
+            const FitPartInput*  _pInput{ nullptr };
+            const FitProfileDef* _pProfile{ nullptr };
+            int32                _layerOrder{ 0 };
+            uint32               _layerIndex{ 0 };
+            uint32               _surfaceIndex{ 0 }; ///< 겹 표면 안의 표면 번호다.
+            uint8                _bMoved{ SW_FALSE };
+        };
+
+        vector<PartState>         _listPart{};
         vector<SurfaceBVH>        _listLayerSurface{}; ///< 겹마다 표면 BVH(삼각형의 `_part` 는 부품 번호)
         FitReport*                _pReport{ nullptr };
         const FitTables*          _pTables{ nullptr };
@@ -146,6 +138,14 @@ namespace sw
     class SW_API FitSolver
     {
     public:
+        /** @brief 피팅 입력입니다. 부품들, 바인드 본(고리, 영역, 감쇠 축), 체형 모프 가중치(체형별 보정 조각)를 담습니다. */
+        struct Input
+        {
+            vector<FitPartInput>      _listPart{};
+            vector<RigNamedWeight>    _listMorphWeight{};
+            const CharacterBoneArray* _pBindBones{ nullptr };
+        };
+
         REFLECT_BODY( DevReflect );
         FitSolver();
 
@@ -156,10 +156,10 @@ namespace sw
          * @brief 피팅을 풉니다.
          * @return 입력이 틀리면(형상 없음, 모르는 겹, 프로필, 테이블에 없는 연산) 보고에 문장을 남기고 false 를 반환합니다.
          */
-        bool solve( const FitTables& tables, const FitInput& input, FitResult& outResult ) const;
+        bool solve( const FitTables& tables, const Input& input, FitResult& outResult ) const;
 
     private:
-        [[nodiscard]] bool prepareState( const FitTables& tables, const FitInput& input, FitSolveState& outState, FitReport& outReport ) const;
+        [[nodiscard]] bool prepareState( const FitTables& tables, const Input& input, FitSolveState& outState, FitReport& outReport ) const;
         void               runPhase( FitPhase phase, const FitTables& tables, FitSolveState& state ) const;
 
     private:

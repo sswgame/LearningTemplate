@@ -13,22 +13,22 @@ namespace sw
 {
     class PlayerStats;
 
-    /** @brief 도감의 한 칸입니다. 씬의 수집품(`CollectibleComponent`)이 값을 줍니다. */
-    struct CodexEntry
-    {
-        hashed_string _statID{}; ///< 주웠는지를 적는 통계
-        string        _name{};
-    };
-
     /**
      * @struct CollectionCodex
      * @brief 지역의 칸 목록입니다. 저장은 통계가 합니다(같은 사실을 따로 적지 않는다). 로스트아크의 모험의 서 자리입니다.
      */
     struct SW_GAME_API CollectionCodex
     {
+        /** @brief 도감의 한 칸입니다. 씬의 수집품(`CollectibleComponent`)이 값을 줍니다. */
+        struct Entry
+        {
+            hashed_string _statID{}; ///< 주웠는지를 적는 통계
+            string        _name{};
+        };
+
         static constexpr const utf8* kHiddenName = "???"; ///< 못 찾은 칸에 이름 대신 보이는 글(풀지 않는다)
 
-        vector<CodexEntry> _listEntry{};
+        vector<Entry> _listEntry{};
 
         /** @brief 자막의 화자 칸에 넣는 도감 이름의 현지화 키입니다(수집품 · 게시판이 함께 쓴다). 그릴 때 풀린다. */
         static string_view getSpeakerKey();

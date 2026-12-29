@@ -169,7 +169,7 @@ SW_TEST_CASE( AutomationGoldenTest, NamesAndMeta )
     SW_EXPECT_TRUE( goldenID == "fixture/golden/dev/game/automation/x/game.x.view.front.dx12.linux.ppm" );
     SW_EXPECT_TRUE( AutomationGoldenUtil::makeMetaID( goldenID ) == "fixture/golden/dev/game/automation/x/game.x.view.front.dx12.linux.golden.json" );
 
-    AutomationGoldenMeta meta;
+    AutomationGoldenUtil::Meta meta;
     meta._scenarioID = "dev/game/automation/x/view.scenario.xml";
     meta._backendTag = "dx12";
     meta._platform   = "windows";
@@ -192,7 +192,7 @@ SW_TEST_CASE( AutomationGoldenTest, NamesAndMeta )
 /** @brief [AutomationGoldenTest] 기록 커밋을 못 구하면 골든을 쓰지 않고 까닭을 말한다 — git 을 못 띄움(PATH) · 저장소 아님 · 빈 출력이 서로 다른 문장이다 */
 SW_TEST_CASE( AutomationGoldenTest, RecordingCommitNeedsGit )
 {
-    const expected<int32>  launchFailed = sw::unexpected( Error{ ErrorType::ExternalFailure, "could not launch the command", "git describe" } );
+    const expected<int32>  launchFailed = sw::unexpected( Error{ Error::Type::ExternalFailure, "could not launch the command", "git describe" } );
     const expected<string> notStarted   = AutomationGoldenUtilTestAccess::readRecordingCommit( launchFailed, "" );
     SW_REQUIRE_FALSE( notStarted.has_value() );
     SW_EXPECT_TRUE( notStarted.error().message().find( "not on PATH" ) != string_view::npos );

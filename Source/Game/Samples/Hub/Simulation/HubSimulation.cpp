@@ -109,7 +109,7 @@ namespace sw
         for ( size_t index = 0; index < rules._listPlacement.size(); ++index )
         {
             const HubPlacement& spawn = rules._listPlacement[index];
-            HubPlacementState   state;
+            PlacementState      state;
             state._def         = spawn;
             state._placementID = kPlacementIDBase + static_cast<uint32>( index );
             state._health      = computeSpawnHealth( rules, spawn._type );
@@ -120,7 +120,7 @@ namespace sw
 
     uint32 HubSimulation::addAvatar( uint64 accountID, const HubProfile& profile )
     {
-        HubAvatar avatar;
+        Avatar avatar;
         avatar._profile    = profile;
         avatar._accountID  = accountID;
         avatar._avatarID   = allocateAvatarID();
@@ -172,7 +172,7 @@ namespace sw
 
     void HubSimulation::removeAvatar( uint32 avatarID )
     {
-        HubAvatar* pAvatar = findAvatarMutable( avatarID );
+        Avatar* pAvatar = findAvatarMutable( avatarID );
         if ( pAvatar == nullptr )
             return;
         detachFromParty( *pAvatar );
@@ -187,11 +187,11 @@ namespace sw
 
     HubActionResult HubSimulation::attackCreature( uint32 avatarID, uint32 placementID )
     {
-        HubAvatar*   pAvatar = findAvatarMutable( avatarID );
+        Avatar*      pAvatar = findAvatarMutable( avatarID );
         const uint32 index   = placementID - kPlacementIDBase;
         if ( pAvatar == nullptr || isPlacementOfType( placementID, HubPlacementType::Creature ) == false )
             return HubActionResult::UnknownTarget;
-        HubPlacementState& creature = _listPlacement[index];
+        PlacementState& creature = _listPlacement[index];
         if ( creature._bPresent == SW_FALSE )
             return HubActionResult::TargetGone;
         if ( pAvatar->_attackCooldown.isActive() )
@@ -210,10 +210,10 @@ namespace sw
 
     HubActionResult HubSimulation::gatherHerb( uint32 avatarID, uint32 placementID )
     {
-        HubAvatar* pAvatar = findAvatarMutable( avatarID );
+        Avatar* pAvatar = findAvatarMutable( avatarID );
         if ( pAvatar == nullptr || isPlacementOfType( placementID, HubPlacementType::Herb ) == false )
             return HubActionResult::UnknownTarget;
-        HubPlacementState& herb = _listPlacement[placementID - kPlacementIDBase];
+        PlacementState& herb = _listPlacement[placementID - kPlacementIDBase];
         if ( herb._bPresent == SW_FALSE )
             return HubActionResult::TargetGone;
         if ( float3::getHorizontalDistance( pAvatar->_profile._position, herb._def._position ) > _rules._gatherRange )
@@ -234,7 +234,7 @@ namespace sw
     HubActionResult HubSimulation::moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding )
     {
         const float3& target  = position._value; // 규칙의 계산은 모두 절대 자리다
-        HubAvatar*    pAvatar = findAvatarMutable( avatarID );
+        Avatar*       pAvatar = findAvatarMutable( avatarID );
         if ( pAvatar == nullptr )
             return HubActionResult::UnknownTarget;
         // 예산은 이 걸음의 시간이 채운다 — 걸음을 낸 시간(입력 몫)과 같은 시계다.
@@ -254,8 +254,8 @@ namespace sw
 
     HubActionResult HubSimulation::inviteToParty( uint32 avatarID, uint32 targetAvatarID )
     {
-        HubAvatar* pLeader    = findAvatarMutable( avatarID );
-        HubAvatar* pTarget    = findAvatarMutable( targetAvatarID );
+        Avatar*    pLeader    = findAvatarMutable( avatarID );
+        Avatar*    pTarget    = findAvatarMutable( targetAvatarID );
         const bool bBothFound = pLeader != nullptr && pTarget != nullptr;
         if ( bBothFound == false || pLeader == pTarget )
             return HubActionResult::UnknownTarget;
@@ -270,8 +270,8 @@ namespace sw
 
     HubActionResult HubSimulation::acceptPartyInvite( uint32 avatarID, uint32 leaderAvatarID )
     {
-        HubAvatar* pAvatar = findAvatarMutable( avatarID );
-        HubAvatar* pLeader = findAvatarMutable( leaderAvatarID );
+        Avatar* pAvatar = findAvatarMutable( avatarID );
+        Avatar* pLeader = findAvatarMutable( leaderAvatarID );
         if ( pAvatar == nullptr || pLeader == nullptr )
             return HubActionResult::UnknownTarget;
         if ( pAvatar->_inviteFromID != leaderAvatarID )
@@ -282,13 +282,13 @@ namespace sw
             return HubActionResult::PartyFull;
         if ( pLeader->_partyID == 0 )
         {
-            HubParty party;
+            Party party;
             party._partyID = _partyIDAllocator.allocate();
             party._listMember.push_back( leaderAvatarID );
             pLeader->_partyID         = party._partyID;
             _mapParty[party._partyID] = party;
         }
-        HubParty* pParty = findParty( pLeader->_partyID );
+        Party* pParty = findParty( pLeader->_partyID );
         pParty->_listMember.push_back( avatarID );
         pAvatar->_partyID      = pLeader->_partyID;
         pAvatar->_inviteFromID = 0;
@@ -301,7 +301,7 @@ namespace sw
 
     HubActionResult HubSimulation::leaveParty( uint32 avatarID )
     {
-        HubAvatar* pAvatar = findAvatarMutable( avatarID );
+        Avatar* pAvatar = findAvatarMutable( avatarID );
         if ( pAvatar == nullptr )
             return HubActionResult::UnknownTarget;
         if ( pAvatar->_partyID == 0 )
@@ -316,7 +316,7 @@ namespace sw
         {
             (void)entry.second._attackCooldown.update( GameSeconds{ deltaSeconds } );
         }
-        for ( HubPlacementState& spawn : _listPlacement )
+        for ( PlacementState& spawn : _listPlacement )
         {
             if ( spawn._bPresent != SW_FALSE )
                 continue;
@@ -330,17 +330,17 @@ namespace sw
 
     bool HubSimulation::isPlacementOfType( uint32 placementID, HubPlacementType type ) const
     {
-        const HubPlacementState* pPlacement = findPlacement( placementID );
+        const PlacementState* pPlacement = findPlacement( placementID );
         return pPlacement != nullptr && pPlacement->_def._type == type;
     }
 
-    const HubAvatar* HubSimulation::findAvatar( uint32 avatarID ) const
+    const HubSimulation::Avatar* HubSimulation::findAvatar( uint32 avatarID ) const
     {
         const auto iter = _mapAvatar.find( avatarID );
         return iter != _mapAvatar.end() ? &iter->second : nullptr;
     }
 
-    const HubPlacementState* HubSimulation::findPlacement( uint32 placementID ) const
+    const HubSimulation::PlacementState* HubSimulation::findPlacement( uint32 placementID ) const
     {
         const bool bInRange = placementID >= kPlacementIDBase && placementID - kPlacementIDBase < static_cast<uint32>( _listPlacement.size() );
         return bInRange ? &_listPlacement[placementID - kPlacementIDBase] : nullptr;
@@ -348,7 +348,7 @@ namespace sw
 
     int32 HubSimulation::getPartySize( uint32 avatarID ) const
     {
-        const HubAvatar* pAvatar = findAvatar( avatarID );
+        const Avatar* pAvatar = findAvatar( avatarID );
         if ( pAvatar == nullptr )
             return 0;
         const auto iter = _mapParty.find( pAvatar->_partyID );
@@ -357,7 +357,7 @@ namespace sw
 
     bool HubSimulation::consumeDirtyFlag( uint32 avatarID )
     {
-        HubAvatar* pAvatar = findAvatarMutable( avatarID );
+        Avatar* pAvatar = findAvatarMutable( avatarID );
         if ( pAvatar == nullptr || pAvatar->_bChanged == SW_FALSE )
             return false;
         pAvatar->_bChanged = SW_FALSE;
@@ -366,24 +366,24 @@ namespace sw
 
     void HubSimulation::setAvatarBag( uint32 avatarID, vector<uint8> bagBytes )
     {
-        HubAvatar* const pAvatar = findAvatarMutable( avatarID );
+        Avatar* const pAvatar = findAvatarMutable( avatarID );
         if ( pAvatar != nullptr )
             pAvatar->_profile._bag = std::move( bagBytes );
     }
 
-    HubAvatar* HubSimulation::findAvatarMutable( uint32 avatarID )
+    HubSimulation::Avatar* HubSimulation::findAvatarMutable( uint32 avatarID )
     {
         const auto iter = _mapAvatar.find( avatarID );
         return iter != _mapAvatar.end() ? &iter->second : nullptr;
     }
 
-    HubParty* HubSimulation::findParty( uint32 partyID )
+    HubSimulation::Party* HubSimulation::findParty( uint32 partyID )
     {
         const auto iter = _mapParty.find( partyID );
         return iter != _mapParty.end() ? &iter->second : nullptr;
     }
 
-    void HubSimulation::addExperience( HubAvatar& avatar, int32 experience ) const
+    void HubSimulation::addExperience( Avatar& avatar, int32 experience ) const
     {
         HubProfile& profile = avatar._profile;
         profile._experience += experience;
@@ -395,22 +395,22 @@ namespace sw
         avatar._bChanged = SW_TRUE;
     }
 
-    void HubSimulation::grantDefeatReward( HubAvatar& striker, const float3& at )
+    void HubSimulation::grantDefeatReward( Avatar& striker, const float3& at )
     {
         striker._profile._coins += _rules._creatureCoins;
         ++striker._profile._defeatCount;
         striker._bChanged = SW_TRUE;
-        HubParty* pParty  = striker._partyID != 0 ? findParty( striker._partyID ) : nullptr;
+        Party* pParty     = striker._partyID != 0 ? findParty( striker._partyID ) : nullptr;
         if ( pParty == nullptr )
         {
             addExperience( striker, _rules._creatureExperience );
             return;
         }
         // 나눔 거리 안의 파티원(친 사람은 늘 든다)이 똑같이 나눈다. 나머지는 올림이라 한 사람 몫이 줄지 않는다.
-        vector<HubAvatar*> listShare;
+        vector<Avatar*> listShare;
         for ( const uint32 memberID : pParty->_listMember )
         {
-            HubAvatar* pMember = findAvatarMutable( memberID );
+            Avatar* pMember = findAvatarMutable( memberID );
             if ( pMember == nullptr )
                 continue;
             const bool bNear = pMember == &striker || float3::getHorizontalDistance( pMember->_profile._position, at ) <= _rules._partyShareRange;
@@ -419,15 +419,15 @@ namespace sw
         }
         const int32 shareCount = static_cast<int32>( listShare.size() );
         const int32 share      = ( _rules._creatureExperience + shareCount - 1 ) / shareCount;
-        for ( HubAvatar* pMember : listShare )
+        for ( Avatar* pMember : listShare )
         {
             addExperience( *pMember, share );
         }
     }
 
-    void HubSimulation::detachFromParty( HubAvatar& avatar )
+    void HubSimulation::detachFromParty( Avatar& avatar )
     {
-        HubParty* pParty = avatar._partyID != 0 ? findParty( avatar._partyID ) : nullptr;
+        Party* pParty    = avatar._partyID != 0 ? findParty( avatar._partyID ) : nullptr;
         avatar._partyID  = 0;
         avatar._bChanged = SW_TRUE;
         if ( pParty == nullptr )

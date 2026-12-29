@@ -322,21 +322,6 @@ namespace sw
     /** @brief 구동 차축 짝에서 바퀴가 없는 쪽입니다(외바퀴 차축). */
     inline constexpr int32 kPhysicsNoWheel = -1;
 
-    /** @brief 바퀴 하나입니다(차체 바디 기준이며 차체의 앞은 +Z, 위는 +Y). 3D 만 지원합니다. */
-    struct PhysicsWheelDesc
-    {
-        float3  _position{}; ///< 서스펜션이 가장 짧을 때 바퀴 중심이 붙는 위치다(차체 기준).
-        float32 _radius{ 0.35f };
-        float32 _width{ 0.25f };
-        float32 _suspensionMinLength{ 0.1f };  ///< 단위는 미터다.
-        float32 _suspensionMaxLength{ 0.35f }; ///< 단위는 미터다.
-        float32 _suspensionFrequency{ 1.5f };  ///< 스프링 고유 진동수(Hz)
-        float32 _suspensionDamping{ 0.5f };    ///< 감쇠비다.
-        float32 _maxSteerAngle{ 0.0f };        ///< 라디안이다. 0 이면 조향하지 않는 바퀴다.
-        float32 _maxBrakeTorque{ 1500.0f };    ///< N·m
-        float32 _maxHandBrakeTorque{ 0.0f };   ///< N·m 이다. 0 이면 핸드브레이크가 걸리지 않는 바퀴다.
-    };
-
     /**
      * @brief 바퀴 차 하나입니다. 이미 만든 동적 차체 바디에 바퀴, 엔진, 변속, 디퍼렌셜을 붙입니다(언리얼 Chaos Vehicle).
      * @details 디퍼렌셜은 바퀴 둘씩(구동 바퀴 목록의 짝, 0 과 1 이 한 차축) 묶는다. 외바퀴 차축(이륜차)은 짝의 한쪽이 `kPhysicsNoWheel` 이다. 구동 목록이 비면 엔진이 바퀴에
@@ -344,17 +329,32 @@ namespace sw
      */
     struct SW_API PhysicsWheeledVehicleDesc
     {
-        vector<PhysicsWheelDesc> _listWheel;
-        vector<int32>            _listDrivenAxle;            ///< 구동 차축의 바퀴 쌍이다. `[왼쪽, 오른쪽, 왼쪽, 오른쪽 ...]` 의 인덱스를 담는다.
-        float32                  _engineMaxTorque{ 500.0f }; ///< N·m
-        float32                  _engineMinRpm{ 1000.0f };
-        float32                  _engineMaxRpm{ 6000.0f };
-        float32                  _maxPitchRollAngle{ MathUtil::kPi };               ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
-        float32                  _maxLeanAngle{ 0.0f };                             ///< 라디안. 0 보다 크면 이륜차다(기울임 · 균형, Jolt `MotorcycleController`)
-        vector<float32>          _listGearRatio{ 2.66f, 1.78f, 1.3f, 1.0f, 0.74f }; ///< 전진 1단부터의 기어비(양수)
-        vector<float32>          _listReverseGearRatio{ -2.9f };                    ///< 후진 기어비(음수)
-        float32                  _finalDriveRatio{ 3.42f };                         ///< 디퍼렌셜 감속비
-        float32                  _gearSwitchTime{ 0.5f };                           ///< 자동 변속에 드는 시간(초)
+        /** @brief 바퀴 하나입니다(차체 바디 기준이며 차체의 앞은 +Z, 위는 +Y). 3D 만 지원합니다. */
+        struct WheelDesc
+        {
+            float3  _position{}; ///< 서스펜션이 가장 짧을 때 바퀴 중심이 붙는 위치다(차체 기준).
+            float32 _radius{ 0.35f };
+            float32 _width{ 0.25f };
+            float32 _suspensionMinLength{ 0.1f };  ///< 단위는 미터다.
+            float32 _suspensionMaxLength{ 0.35f }; ///< 단위는 미터다.
+            float32 _suspensionFrequency{ 1.5f };  ///< 스프링 고유 진동수(Hz)
+            float32 _suspensionDamping{ 0.5f };    ///< 감쇠비다.
+            float32 _maxSteerAngle{ 0.0f };        ///< 라디안이다. 0 이면 조향하지 않는 바퀴다.
+            float32 _maxBrakeTorque{ 1500.0f };    ///< N·m
+            float32 _maxHandBrakeTorque{ 0.0f };   ///< N·m 이다. 0 이면 핸드브레이크가 걸리지 않는 바퀴다.
+        };
+
+        vector<WheelDesc> _listWheel;
+        vector<int32>     _listDrivenAxle;            ///< 구동 차축의 바퀴 쌍이다. `[왼쪽, 오른쪽, 왼쪽, 오른쪽 ...]` 의 인덱스를 담는다.
+        float32           _engineMaxTorque{ 500.0f }; ///< N·m
+        float32           _engineMinRpm{ 1000.0f };
+        float32           _engineMaxRpm{ 6000.0f };
+        float32           _maxPitchRollAngle{ MathUtil::kPi };               ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
+        float32           _maxLeanAngle{ 0.0f };                             ///< 라디안. 0 보다 크면 이륜차다(기울임 · 균형, Jolt `MotorcycleController`)
+        vector<float32>   _listGearRatio{ 2.66f, 1.78f, 1.3f, 1.0f, 0.74f }; ///< 전진 1단부터의 기어비(양수)
+        vector<float32>   _listReverseGearRatio{ -2.9f };                    ///< 후진 기어비(음수)
+        float32           _finalDriveRatio{ 3.42f };                         ///< 디퍼렌셜 감속비
+        float32           _gearSwitchTime{ 0.5f };                           ///< 자동 변속에 드는 시간(초)
 
         /**
          * @brief 바퀴가 1 ~ `kPhysicsMaxWheelPoseCount` 개이고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안이고, 엔진 · 변속 · 바퀴 값이 유한하며 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다.
@@ -396,25 +396,25 @@ namespace sw
         }
     };
 
-    /** @brief 스킨 구속 정점 하나가 따르는 뼈 하나와 그 가중치입니다. */
-    struct PhysicsSoftBodySkinWeight
-    {
-        uint32  _jointIndex{ 0 }; ///< `PhysicsSoftBodyDesc::_listInverseBind` 의 자리
-        float32 _weight{ 0.0f };  ///< 0..1. 한 정점의 가중치 합은 1 이어야 한다(만들 때 확인한다)
-    };
-
     /**
      * @brief 스킨 구속 정점 하나입니다(헤어 카드 · 옷).
      * @details 매 스텝 그 정점의 스킨 위치(뼈 가중 합)에서 `_maxDistance` 안으로 끌어당긴다. 0 이면 스킨 위치에 붙는다(고정 정점과 같지만 여러 뼈를 따른다).
      */
     struct PhysicsSoftBodySkinnedVertex
     {
+        /** @brief 스킨 구속 정점 하나가 따르는 뼈 하나와 그 가중치입니다. */
+        struct SkinWeight
+        {
+            uint32  _jointIndex{ 0 }; ///< `PhysicsSoftBodyDesc::_listInverseBind` 의 자리
+            float32 _weight{ 0.0f };  ///< 0..1. 한 정점의 가중치 합은 1 이어야 한다(만들 때 확인한다)
+        };
+
         static constexpr uint32 kMaxWeightCount = 4; ///< 정점 하나의 뼈 수 상한(백엔드가 static_assert 로 맞춘다)
 
-        uint32                    _vertex{ 0 };
-        PhysicsSoftBodySkinWeight _arrWeight[kMaxWeightCount]{};
-        uint32                    _weightCount{ 0 };
-        float32                   _maxDistance{ 0.0f }; ///< 스킨 위치에서 벗어날 수 있는 거리(m)
+        uint32     _vertex{ 0 };
+        SkinWeight _arrWeight[kMaxWeightCount]{};
+        uint32     _weightCount{ 0 };
+        float32    _maxDistance{ 0.0f }; ///< 스킨 위치에서 벗어날 수 있는 거리(m)
     };
 
     /**

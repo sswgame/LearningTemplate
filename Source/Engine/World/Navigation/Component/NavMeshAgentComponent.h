@@ -34,23 +34,6 @@ namespace sw
     class NavMeshAgentComponent;
     class SceneNavigationSubsystem;
 
-    /** @brief 에이전트를 공통 이동 창구(`INavMover`)로 보이는 묶음입니다. 컴포넌트가 하나 들고 `getMover` 로 내줍니다. */
-    class SW_API NavMeshAgentMover final : public INavMover
-    {
-    public:
-        explicit NavMeshAgentMover( NavMeshAgentComponent& agent )
-            : _agent{ agent }
-        {
-        }
-
-        [[nodiscard]] bool moveTo( const float3& destination ) override;
-        void               stopMoving() override;
-        NavMoveStatus      getMoveStatus() const override;
-
-    private:
-        NavMeshAgentComponent& _agent;
-    };
-
     /**
      * @class NavMeshAgentComponent
      * @brief 유니티 `NavMeshAgent` · 언리얼 `UCrowdFollowingComponent` 의 자리입니다. 씬의 내비게이션(`SceneNavigationSubsystem`)에 등록되고, 그것이 틱마다
@@ -151,6 +134,23 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /** @brief 에이전트를 공통 이동 창구(`INavMover`)로 보이는 묶음입니다. 컴포넌트가 하나 들고 `getMover` 로 내줍니다. */
+        class SW_API Mover final : public INavMover
+        {
+        public:
+            explicit Mover( NavMeshAgentComponent& agent )
+                : _agent{ agent }
+            {
+            }
+
+            [[nodiscard]] bool moveTo( const float3& destination ) override;
+            void               stopMoving() override;
+            NavMoveStatus      getMoveStatus() const override;
+
+        private:
+            NavMeshAgentComponent& _agent;
+        };
+
         friend class NavAgentCrowdSync;
         friend class NavDebugView;
         friend class NavStreamRoute;
@@ -187,7 +187,7 @@ namespace sw
         NavAgentDriveMode _driveMode{ NavAgentDriveMode::Transform };
 
         PROPERTY( NoSave )
-        NavMeshAgentMover         _mover;
+        Mover                     _mover;
         SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         PROPERTY( CustomSave )
         float3 _destination;

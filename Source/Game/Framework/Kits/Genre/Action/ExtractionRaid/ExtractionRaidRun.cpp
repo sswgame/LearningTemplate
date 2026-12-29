@@ -67,21 +67,21 @@ namespace sw
                 return nullopt; // 되파는 값보다 싸게 파는 가게는 열리지 않는다(까닭은 `ShopManager` 가 남겼다)
             for ( const ShopStockDef& stock : counter._pShops->find( rules._shop )->_listStock )
             {
-                run._listOffer.push_back( ExtractionRaidOffer{ stock._itemID.key(), ExtractionRaidOfferType::Buy } );
+                run._listOffer.push_back( Offer{ stock._itemID.key(), ExtractionRaidOfferType::Buy } );
             }
         }
         if ( counter._pRecipes != nullptr )
         {
             for ( const RecipeDef& recipe : counter._pRecipes->getAll() )
             {
-                run._listOffer.push_back( ExtractionRaidOffer{ recipe._id, ExtractionRaidOfferType::Craft } );
+                run._listOffer.push_back( Offer{ recipe._id, ExtractionRaidOfferType::Craft } );
             }
         }
         if ( counter._pQuests != nullptr )
         {
             for ( const QuestDef& quest : counter._pQuests->getAll() )
             {
-                run._listOffer.push_back( ExtractionRaidOffer{ quest._id, ExtractionRaidOfferType::Quest } );
+                run._listOffer.push_back( Offer{ quest._id, ExtractionRaidOfferType::Quest } );
             }
         }
         if ( run._player._health.initialize( HealthRules::fromMaxHealth( rules._playerHealth ) ) == false )
@@ -318,13 +318,13 @@ namespace sw
         }
     }
 
-    const ExtractionRaidOffer* ExtractionRaidRun::findSelectedOffer() const
+    const ExtractionRaidRun::Offer* ExtractionRaidRun::findSelectedOffer() const
     {
         const int32 index = _cursor - _stash.getVaultTab().getSlotCount();
         return VectorUtil::findAt( _listOffer, index );
     }
 
-    void ExtractionRaidRun::trade( const ExtractionRaidOffer& offer )
+    void ExtractionRaidRun::trade( const Offer& offer )
     {
         // 거래는 다 되거나 아무것도 바뀌지 않는다. 안 된 것은 HUD 의 값(돈 · 보관함)이 그대로라 드러난다.
         switch ( offer._type )
@@ -388,8 +388,8 @@ namespace sw
             moveCursor();
         if ( command._bInteract )
         {
-            const ExtractionRaidOffer* const pOffer = findSelectedOffer();
-            const InventorySlot* const       pPiece = _stash.getVaultTab().findFilledSlot( _cursor );
+            const Offer* const         pOffer = findSelectedOffer();
+            const InventorySlot* const pPiece = _stash.getVaultTab().findFilledSlot( _cursor );
             if ( pOffer != nullptr )
                 trade( *pOffer );
             else if ( pPiece != nullptr )

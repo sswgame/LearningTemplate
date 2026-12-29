@@ -160,12 +160,12 @@ namespace sw
         pushEvent( GhostEventType::Escaped, pGhost->_id, pGhost->_hp );
     }
 
-    GhostSuctionResult GhostEncounter::updateSuction( const float3& pullDirection, GameSeconds frameTime )
+    GhostEncounter::SuctionResult GhostEncounter::updateSuction( const float3& pullDirection, GameSeconds frameTime )
     {
-        const float32      deltaTime = frameTime.count();
-        GhostSuctionResult result;
-        GhostInstance*     pGhost     = findGhostMutable( _suctionTarget );
-        const bool         bNoSuction = pGhost == nullptr || pGhost->_state != GhostState::Sucking || deltaTime <= 0.0f;
+        const float32  deltaTime = frameTime.count();
+        SuctionResult  result;
+        GhostInstance* pGhost     = findGhostMutable( _suctionTarget );
+        const bool     bNoSuction = pGhost == nullptr || pGhost->_state != GhostState::Sucking || deltaTime <= 0.0f;
         if ( bNoSuction )
             return result;
         const GhostVacuumDef& vacuum = _pCatalog->getVacuum();

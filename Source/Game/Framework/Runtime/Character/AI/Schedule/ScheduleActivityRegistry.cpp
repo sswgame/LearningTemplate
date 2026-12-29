@@ -18,19 +18,19 @@ namespace sw
         return s_builtin;
     }
 
-    bool ScheduleActivityRegistry::registerActivity( const ScheduleActivityDef& def )
+    bool ScheduleActivityRegistry::registerActivity( const Def& def )
     {
-        return _registry.addOwnedLogged( make_unique<ScheduleActivityDef>( def ), "Schedule activity", def._name.view() ) == RegistrationResult::Added;
+        return _registry.addOwnedLogged( make_unique<Def>( def ), "Schedule activity", def._name.view() ) == RegistrationResult::Added;
     }
 
-    const ScheduleActivityDef* ScheduleActivityRegistry::findActivity( const hashed_string& name ) const
+    const ScheduleActivityRegistry::Def* ScheduleActivityRegistry::findActivity( const hashed_string& name ) const
     {
         return _registry.findByName( name.view() );
     }
 
     void ScheduleActivityRegistry::registerBuiltinActivities()
     {
-        const ScheduleActivityDef arrBuiltin[] = {
+        const Def arrBuiltin[] = {
             {     hashed_string( "GoTo" ),  hashed_string( "Idle" ),       ScheduleActivityTarget::kPlace},
             {   hashed_string( "WorkAt" ),  hashed_string( "Work" ),       ScheduleActivityTarget::kPlace},
             {   hashed_string( "Attend" ), hashed_string( "Cheer" ),       ScheduleActivityTarget::kPlace},
@@ -40,7 +40,7 @@ namespace sw
             {     hashed_string( "Meet" ),  hashed_string( "Talk" ), ScheduleActivityTarget::kAppointment},
             {   hashed_string( "Wander" ),  hashed_string( "Walk" ),      ScheduleActivityTarget::kWander},
         };
-        for ( const ScheduleActivityDef& def : arrBuiltin )
+        for ( const Def& def : arrBuiltin )
         {
             (void)registerActivity( def ); // 실패(이름 없음 · 중복)는 등록이 오류로 남긴다
         }

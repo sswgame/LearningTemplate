@@ -32,23 +32,6 @@ namespace sw
     class ISQLConnection;
     class ISQLDriver;
 
-    /** @brief 마이그레이션 하나입니다. 번호, 이름, 원문(토큰 치환 전, 줄 끝은 LF)을 가집니다. */
-    struct SQLMigration
-    {
-        string _name;
-        string _sql;
-        int32  _version;
-        uint8  _bBreaking : 1; ///< 목록의 `compatibility="Breaking"` 이다. 이 번호를 모르는 옛 빌드는 기동을 거절한다
-
-        SQLMigration()
-            : _name{}
-            , _sql{}
-            , _version{ 0 }
-            , _bBreaking{ SW_FALSE }
-        {
-        }
-    };
-
     /**
      * @struct SQLMigrationRunner
      * @brief 마이그레이션을 읽고 적용합니다.
@@ -57,6 +40,23 @@ namespace sw
     struct SW_KIT_API SQLMigrationRunner
     {
         REFLECT_BODY( DevReflect );
+        /** @brief 마이그레이션 하나입니다. 번호, 이름, 원문(토큰 치환 전, 줄 끝은 LF)을 가집니다. */
+        struct Migration
+        {
+            string _name;
+            string _sql;
+            int32  _version;
+            uint8  _bBreaking : 1; ///< 목록의 `compatibility="Breaking"` 이다. 이 번호를 모르는 옛 빌드는 기동을 거절한다
+
+            Migration()
+                : _name{}
+                , _sql{}
+                , _version{ 0 }
+                , _bBreaking{ SW_FALSE }
+            {
+            }
+        };
+
         /** @brief 마이그레이션 폴더의 목록 파일 이름입니다. */
         static constexpr const utf8* kListFileName = "migrations.xml";
 
@@ -64,7 +64,7 @@ namespace sw
          * @brief 에셋 폴더 @p folder(`common/sql/service_store`. OS 경로는 `AssetPaths::mountDiskDomain` 으로 붙여 id 로 준다)의 목록(`migrations.xml`)대로 `.sql` 을 읽어 @p driverName 에 맞게 고릅니다.
          * @return 목록을 못 읽거나, 번호가 0 부터 빈틈없이 이어지지 않거나, 그 드라이버의 파일이 없거나, 디스크 폴더에 목록에 없는 `.sql` 이 있으면 false 를 반환합니다.
          */
-        [[nodiscard]] static expected<void> loadMigrations( string_view folder, string_view driverName, vector<SQLMigration>& outListMigration );
+        [[nodiscard]] static expected<void> loadMigrations( string_view folder, string_view driverName, vector<Migration>& outListMigration );
         /**
          * @brief 원본 폴더 @p folder 가 디스크에 있으면 그 안의 방언 분기 파일(`NNNN_이름.<드라이버>.sql`)이 가리키는 드라이버 이름을 @p inoutListName 에 겹치지 않게 더합니다.
          * @details 팩에는 폴더가 없어 더할 것이 없다. 드라이버 등록 표(`SQLDriverRegistry`)에 없는 드라이버(서버 키트가 실리지 않은 실행 파일의 PostgreSQL)의
@@ -82,7 +82,7 @@ namespace sw
     private:
         /** @brief 아직 적용하지 않은 마이그레이션을 적용하고, 적용된 것은 체크섬을 확인합니다. 이 목록에 없는 번호가 적용돼 있으면(더 새 빌드의 스키마) 그중 Breaking 이 있을 때 거절하고, 모두 Backward 면 경고 뒤 돕니다. 실패하면 아무것도 적용하지 않고 false 를 반환합니다. */
         [[nodiscard]] FUNCTION( TestCallable )
-        static expected<void> apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds now );
+        static expected<void> apply( ISQLConnection& connection, const vector<Migration>& listMigration, UnixMilliseconds now );
         FUNCTION( TestCallable )
         static string substituteTokens( string_view sql, const SQLDialect& dialect );
         /** @brief FNV-1a 64비트 해시를 16진 문자열로 반환합니다. 대소문자를 구분합니다. */

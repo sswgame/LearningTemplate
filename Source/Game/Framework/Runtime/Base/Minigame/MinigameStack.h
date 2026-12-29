@@ -119,23 +119,6 @@ namespace sw
         MinigameReturnPoint _returnPoint; ///< 돌아올 자리(찍은 씬은 `_saveSnapshot` 만 실린다)
     };
 
-    /** @brief 아직 넘기지 못한 결과 하나입니다. */
-    struct MinigamePendingResult
-    {
-        string         _scenePath; ///< 받을 바탕 씬
-        MinigameResult _result;
-    };
-
-    /** @brief 세이브에 실린 미니게임 상태입니다(`MinigameStack::writeSaveState`). 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
-    struct SW_GAME_API MinigameSavedState
-    {
-        vector<MinigameSavedFrame>    _listFrame;  ///< 아래부터 위로
-        vector<MinigamePendingResult> _listResult; ///< 넘기지 못한 결과(건 순서대로)
-
-        /** @brief 칸마다 미니게임 이름 · 돌아올 자리 갈래 번호와 그 값, 결과마다 받을 씬 · 이름 · 값입니다. 씬은 GUID 참조로 놓고, 찍은 씬은 세이브 봉투만 싣는다. */
-        SW_DECLARE_STATE_IO();
-    };
-
     /**
      * @class MinigameStack
      * @brief 미니게임 칸의 스택과 아직 넘기지 못한 결과입니다. 맨 위 칸만 켜져 있고, 아래 칸들은 덮여 꺼져 있다(`MinigameSubsystem`).
@@ -145,6 +128,23 @@ namespace sw
     class SW_GAME_API MinigameStack
     {
     public:
+        /** @brief 아직 넘기지 못한 결과 하나입니다. */
+        struct PendingResult
+        {
+            string         _scenePath; ///< 받을 바탕 씬
+            MinigameResult _result;
+        };
+
+        /** @brief 세이브에 실린 미니게임 상태입니다(`MinigameStack::writeSaveState`). 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
+        struct SW_GAME_API SavedState
+        {
+            vector<MinigameSavedFrame> _listFrame;  ///< 아래부터 위로
+            vector<PendingResult>      _listResult; ///< 넘기지 못한 결과(건 순서대로)
+
+            /** @brief 칸마다 미니게임 이름 · 돌아올 자리 갈래 번호와 그 값, 결과마다 받을 씬 · 이름 · 값입니다. 씬은 GUID 참조로 놓고, 찍은 씬은 세이브 봉투만 싣는다. */
+            SW_DECLARE_STATE_IO();
+        };
+
         // 칸은 돌아올 씬의 소유를 들고 있어 복사할 수 없다 — 내보낸 클래스가 복사를 만들지 않게 막는다.
         MinigameStack()                                  = default;
         MinigameStack( const MinigameStack& )            = delete;
@@ -166,7 +166,7 @@ namespace sw
         /** @brief 칸마다 미니게임 이름 · 돌아올 자리와, 넘기지 못한 결과를 씁니다. 둘 다 없으면 빈 바이트이고 true 입니다. 쓰기가 한도를 넘으면 빈 바이트와 false 입니다(칸이 있는 스택을 빈 스택으로 싣지 않는다). */
         [[nodiscard]] bool writeSaveState( vector<uint8>& outBytes ) const;
         /** @brief `writeSaveState` 의 짝입니다. 빈 바이트면 빈 상태이고, 깨졌으면 오류를 남기고 false 입니다(@p outState 는 그대로). */
-        [[nodiscard]] static bool readSaveState( const vector<uint8>& bytes, MinigameSavedState& outState );
+        [[nodiscard]] static bool readSaveState( const vector<uint8>& bytes, SavedState& outState );
         /** @brief 칸의 미니게임 이름 · 돌아올 자리 갈래가 @p listFrame 과 순서까지 같으면 true 입니다(세이브를 이 자리에서 되살릴 수 있다). */
         bool matches( const vector<MinigameSavedFrame>& listFrame ) const;
         /** @brief 칸의 돌아올 자리를 @p listFrame 의 것으로 바꿉니다(같은 미니게임 안에서 세이브를 되살린 뒤 — `matches` 인 목록만 받는다). */
@@ -180,7 +180,7 @@ namespace sw
         /** @brief 넘기지 못한 결과를 모두 버립니다 — 그 결과를 번 진행이 끝났다. */
         void clearResults() { _listResult.clear(); }
         /** @brief 넘기지 못한 결과를 @p listResult 로 바꿉니다(되살린 세이브의 것). */
-        void setResults( vector<MinigamePendingResult> listResult ) { _listResult = std::move( listResult ); }
+        void setResults( vector<PendingResult> listResult ) { _listResult = std::move( listResult ); }
         /** @brief 넘기지 못한 결과 수입니다. */
         size_t getResultCount() const { return _listResult.size(); }
 
@@ -195,7 +195,7 @@ namespace sw
         uint64 findMatchID() const;
 
     private:
-        vector<MinigameFrame>         _listFrame;  ///< 아래부터 위로
-        vector<MinigamePendingResult> _listResult; ///< 건 순서대로
+        vector<MinigameFrame> _listFrame;  ///< 아래부터 위로
+        vector<PendingResult> _listResult; ///< 건 순서대로
     };
 } // namespace sw

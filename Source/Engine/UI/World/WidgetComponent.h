@@ -77,26 +77,6 @@ namespace sw
     };
 
     /**
-     * @brief 한 프레임 동안 화면 마커들이 함께 쓰는 게임 카메라입니다(위젯 컴포넌트 서비스가 마커 갱신마다 넘긴다).
-     * @details 카메라 찾기와 뷰 · 투영 행렬은 오브젝트 관리자마다 한 번만 구한다(마커 2,000 개가 저마다 구하면 그 몫이 프레임을 먹는다). 관리자가 바뀌면 다시 구한다.
-     */
-    struct WidgetMarkerView
-    {
-        const GameObjectManager* _pManager{ nullptr }; ///< 아래 값을 구한 관리자입니다(nullptr 이면 아직 구하지 않았다).
-        const CameraComponent*   _pCamera{ nullptr };  ///< 그 관리자의 게임 카메라입니다(없으면 nullptr — 마커를 숨긴다).
-        float4x4                 _viewProjection{};
-        float3                   _cameraPosition{};
-        /**
-         * @brief GPU 투영(`CanvasMarkerRecord`)으로 올린 마커들이 함께 쓰는 카메라입니다. 프레임의 첫 GPU 마커의 관리자가 정하고, 다른 관리자의 마커는 CPU 투영으로 남는다
-         *        (패킷의 마커 공용 값이 하나라서다).
-         */
-        const GameObjectManager* _pGPUManager{ nullptr };
-        float4x4                 _gpuViewProjection{};
-        float3                   _gpuCameraPosition{};
-        const UIScreen*          _pMarkerScreen{ nullptr }; ///< 서비스의 마커 화면입니다(갱신마다 한 번 찾는다. 닫기는 지연이라 갱신 동안 산다)
-    };
-
-    /**
      * @class WidgetComponent
      * @brief 오브젝트 위치에 위젯 하나를 띄웁니다.
      * @details Screen: 위젯 컴포넌트 서비스(`UIWidgetComponentSubsystem`)의 HUD 레이어 마커 화면(캔버스 패널)에 위젯을 자식으로 두고, 매 프레임 UI 갱신의 레이아웃 앞 칸
@@ -114,6 +94,26 @@ namespace sw
     class SW_API WidgetComponent : public SceneComponent
     {
     public:
+        /**
+         * @brief 한 프레임 동안 화면 마커들이 함께 쓰는 게임 카메라입니다(위젯 컴포넌트 서비스가 마커 갱신마다 넘긴다).
+         * @details 카메라 찾기와 뷰 · 투영 행렬은 오브젝트 관리자마다 한 번만 구한다(마커 2,000 개가 저마다 구하면 그 몫이 프레임을 먹는다). 관리자가 바뀌면 다시 구한다.
+         */
+        struct MarkerView
+        {
+            const GameObjectManager* _pManager{ nullptr }; ///< 아래 값을 구한 관리자입니다(nullptr 이면 아직 구하지 않았다).
+            const CameraComponent*   _pCamera{ nullptr };  ///< 그 관리자의 게임 카메라입니다(없으면 nullptr — 마커를 숨긴다).
+            float4x4                 _viewProjection{};
+            float3                   _cameraPosition{};
+            /**
+             * @brief GPU 투영(`CanvasMarkerRecord`)으로 올린 마커들이 함께 쓰는 카메라입니다. 프레임의 첫 GPU 마커의 관리자가 정하고, 다른 관리자의 마커는 CPU 투영으로 남는다
+             *        (패킷의 마커 공용 값이 하나라서다).
+             */
+            const GameObjectManager* _pGPUManager{ nullptr };
+            float4x4                 _gpuViewProjection{};
+            float3                   _gpuCameraPosition{};
+            const UIScreen*          _pMarkerScreen{ nullptr }; ///< 서비스의 마커 화면입니다(갱신마다 한 번 찾는다. 닫기는 지연이라 갱신 동안 산다)
+        };
+
         REFLECT_BODY();
 
         /** @brief 풀 반환: 마커는 스스로 바꾸는 실행 상태가 없습니다 — 내용을 채우는 쪽(HP 바)이 자기 되돌리기에서 되돌립니다. */
@@ -152,13 +152,13 @@ namespace sw
          * @brief 이번 프레임의 마커 위치를 적용합니다(위젯 컴포넌트 서비스가 UI 갱신의 레이아웃 앞에서 부르며, 오브젝트 위치는 스스로 찾습니다).
          * @param inoutView 이번 프레임의 마커들이 함께 쓰는 카메라입니다. 자기 관리자의 것이 아니면 다시 구해 채웁니다.
          */
-        void updateScreenMarker( const UIViewport& viewport, WidgetMarkerView& inoutView );
+        void updateScreenMarker( const UIViewport& viewport, MarkerView& inoutView );
         /**
          * @brief 이번 프레임 GPU 투영 마커의 공용 값을 만듭니다(위젯 컴포넌트 서비스가 마커 갱신 뒤 한 번 부른다). 투영 · 거리 배율의 상수는 CPU 투영(`computeMarkerPlacement`)과 같은 값이다.
          * @param view 마커 갱신이 채운 카메라입니다(`_pGPUManager` 가 nullptr 이면 GPU 마커가 없어 `outView` 는 비어 있다).
          * @param viewportSize UI 뷰포트 크기(UI 단위)입니다. 배율(`_uiScale`)은 `UIScreenMarkers::publishCanvasAnchors` 가 채운다.
          */
-        static void makeGPUMarkerView( const WidgetMarkerView& view, const float2& viewportSize, CanvasMarkerView& outView );
+        static void makeGPUMarkerView( const MarkerView& view, const float2& viewportSize, CanvasMarkerView& outView );
         /** @brief 서비스가 먼저 종료된 경우 등록과 마커를 알림 없이 잊습니다(`UIWidgetComponentSubsystem::shutdownSubsystem` 이 부릅니다). */
         void onWidgetSubsystemRemoved();
 

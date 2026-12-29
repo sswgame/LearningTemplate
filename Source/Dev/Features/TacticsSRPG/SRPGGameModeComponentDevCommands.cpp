@@ -84,7 +84,7 @@ namespace sw
                 int32                                                     unitIndex = 0;
                 const expected<SRPGGameModeComponent*, DevCommandFailure> director  = findDirector();
                 const bool                                                bKeyRead  = DevCommandRegistrySubsystem::readIntArgument( string( query._key ), 0, kMaxCell, unitIndex );
-                const SRPGUnit* const                                     pUnit     = director.has_value() && bKeyRead ? ( *director )->getField().findUnit( unitIndex ) : nullptr;
+                const SRPGBattlefield::Unit* const                        pUnit     = director.has_value() && bKeyRead ? ( *director )->getField().findUnit( unitIndex ) : nullptr;
                 if ( pUnit == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pUnit->_hp ) );

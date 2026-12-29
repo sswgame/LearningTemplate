@@ -116,9 +116,9 @@ namespace sw
         CommerceDemoComponent* const pDemo = findDemo();
         if ( pDemo == nullptr )
             return;
-        vector<CommerceKioskRow> listRow;
+        vector<CommerceDemoComponent::KioskRow> listRow;
         pDemo->collectKioskRows( listRow );
-        for ( const CommerceKioskRow& row : listRow )
+        for ( const CommerceDemoComponent::KioskRow& row : listRow )
         {
             outListRow.push_back( PanelRow{ row._label, hashed_string{}, row._bEnabled ? hashed_string( PanelRow::kIndexed ) : hashed_string{} } );
         }

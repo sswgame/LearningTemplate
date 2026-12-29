@@ -26,16 +26,6 @@ namespace sw
     class UIScreen;
     class UISubsystem;
 
-    /** @brief 알림 하나입니다. 텍스트는 현지화 키이거나 텍스트 그대로이며(텍스트 위젯이 해석합니다), 리치 텍스트라서 `[action=Interact]` 가 지금 장치의 글리프가 됩니다. */
-    struct UINotificationDef
-    {
-        string             _text{};
-        Duration           _duration{ Duration::fromSeconds( 4 ) }; ///< 보이는 시간입니다(대기열에서 기다린 시간은 세지 않습니다).
-        int32              _priority{ 0 };                          ///< 클수록 대기열에서 먼저 나옵니다(같으면 먼저 온 것).
-        UINotificationType _type{ UINotificationType::Info };
-        bool               _bMergeSameText{ true }; ///< 같은 텍스트가 보이거나 기다리는 중이면 새로 쌓지 않고 횟수를 셉니다("×2"). 시간은 다시 측정합니다.
-    };
-
     /**
      * @class UINotificationSubsystem
      * @brief `UISubsystem` 의 알림과 토스트입니다(`엔진 범위 서브시스템 `UINotifications``, 언리얼 Lyra 의 CommonUI 메시지 스택과 유니티 토스트에 해당).
@@ -51,6 +41,16 @@ namespace sw
     class SW_API UINotificationSubsystem final : public Subsystem
     {
     public:
+        /** @brief 알림 하나입니다. 텍스트는 현지화 키이거나 텍스트 그대로이며(텍스트 위젯이 해석합니다), 리치 텍스트라서 `[action=Interact]` 가 지금 장치의 글리프가 됩니다. */
+        struct Def
+        {
+            string             _text{};
+            Duration           _duration{ Duration::fromSeconds( 4 ) }; ///< 보이는 시간입니다(대기열에서 기다린 시간은 세지 않습니다).
+            int32              _priority{ 0 };                          ///< 클수록 대기열에서 먼저 나옵니다(같으면 먼저 온 것).
+            UINotificationType _type{ UINotificationType::Info };
+            bool               _bMergeSameText{ true }; ///< 같은 텍스트가 보이거나 기다리는 중이면 새로 쌓지 않고 횟수를 셉니다("×2"). 시간은 다시 측정합니다.
+        };
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
         // 화면 · 항목 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDefaultAssets` 의 `_uiNotifications` · `_uiNotificationEntry`).
         static constexpr uint32   kMaxVisible  = 3;
@@ -70,7 +70,7 @@ namespace sw
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /** @brief 알림을 올립니다(보일 자리가 있으면 다음 `update` 에 보이고, 없으면 기다립니다). */
-        void post( const UINotificationDef& desc );
+        void post( const Def& desc );
         /** @brief 게임 코드의 알림을 받는 자리(`IPlayerNotificationSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         IPlayerNotificationSink& getPlayerNotificationSink() { return _notificationSink; }
 
@@ -81,12 +81,12 @@ namespace sw
         /** @struct Entry @brief 알림 하나의 상태입니다. 서술, 센 횟수, 보인 시간, 위젯을 가집니다. */
         struct Entry
         {
-            UINotificationDef _desc{};
-            uint64            _order{ 0 };
-            RealCountdown     _remaining{}; ///< 보이는 남은 시간(보이기 시작할 때 `_desc._duration` 로 건다)
-            uint32            _count{ 1 };
-            WidgetID          _widget{ kInvalidWidgetID };
-            bool              _bAnnounced{ false }; ///< 스크린 리더에 읽어 달라고 알렸는지 나타냅니다(보이는 글이 정해진 뒤 한 번).
+            Def           _desc{};
+            uint64        _order{ 0 };
+            RealCountdown _remaining{}; ///< 보이는 남은 시간(보이기 시작할 때 `_desc._duration` 로 건다)
+            uint32        _count{ 1 };
+            WidgetID      _widget{ kInvalidWidgetID };
+            bool          _bAnnounced{ false }; ///< 스크린 리더에 읽어 달라고 알렸는지 나타냅니다(보이는 글이 정해진 뒤 한 번).
         };
 
         /** @struct FadingEntry @brief 시간이 다 돼 사라지는 중인 항목의 위젯입니다. */

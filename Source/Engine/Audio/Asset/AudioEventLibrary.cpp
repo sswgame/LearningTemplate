@@ -174,7 +174,7 @@ namespace sw
             }
         }
         // 기본값 · 프리셋 부모와 같은 칸을 뺐다 — 모든 칸을 쓴 펼친 글이 짝이다.
-        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( saveText, XMLSerializer::serialize( this, *StaticType() ) ) ) == false )
+        if ( AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( saveText, XMLSerializer::serialize( this, *StaticType() ) ) ) == false )
         {
             SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryCould2", "%#: audio event library could not be written to '%#'", absPath.str(), absPath.str() );
             return false;

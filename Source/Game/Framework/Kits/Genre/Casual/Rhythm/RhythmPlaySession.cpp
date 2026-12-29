@@ -225,8 +225,8 @@ namespace sw
         const int32 noteIndex = queue._holdingNote;
         queue._holdingNote    = constant::InvalidIndex::kInt32;
         // 끝보다 먼저 뗐다. 끝 시각에 판정하고, 창 밖으로 이르면 Miss 이다.
-        const RhythmNote&  note   = _pChart->getNotes()[static_cast<size_t>( noteIndex )];
-        const TimingResult result = _judge.judge( computeTargetEndTime( note ), time );
+        const RhythmNote&         note   = _pChart->getNotes()[static_cast<size_t>( noteIndex )];
+        const TimingJudge::Result result = _judge.judge( computeTargetEndTime( note ), time );
         applyJudgment( noteIndex, result._pWindow, result.isHit() ? result._offset : 0.0f, true );
         if ( result.isHit() == false )
         {
@@ -340,9 +340,9 @@ namespace sw
             _eventBuffer.push( emptyPress );
             return;
         }
-        const int32        noteIndex = queue._listNoteIndex[queue._cursor];
-        const RhythmNote&  note      = _pChart->getNotes()[static_cast<size_t>( noteIndex )];
-        const TimingResult result    = _judge.judge( computeTargetTime( note ), time );
+        const int32               noteIndex = queue._listNoteIndex[queue._cursor];
+        const RhythmNote&         note      = _pChart->getNotes()[static_cast<size_t>( noteIndex )];
+        const TimingJudge::Result result    = _judge.judge( computeTargetTime( note ), time );
         if ( result.isHit() == false )
         {
             // 가장 넓은 창의 이른 폭(`getEarliestWidth`)보다 이르다. 이 노트에 쓰지 않는다. 늦은 쪽은 update 가 이미 Miss 로 넘겼다.

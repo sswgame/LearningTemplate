@@ -17,15 +17,6 @@ namespace sw
     class LootCatalog;
     class WesternCatalog;
 
-    /** @brief 사냥한 한 마리의 사정입니다. */
-    struct WesternKill
-    {
-        hashed_string _animalID{};
-        hashed_string _weaponID{};    ///< 마지막(죽인) 무기
-        hashed_string _zoneID{};      ///< 죽인 한 발이 맞은 부위
-        int32         _hitCount{ 1 }; ///< 맞힌 발 수(첫 발 뒤로는 한 발마다 가죽이 상한다)
-    };
-
     struct WesternPelt;
 
     /** @brief 땅(또는 말 등)에 있는 사체 하나입니다. */
@@ -33,6 +24,14 @@ namespace sw
     struct SW_KIT_API WesternCarcass
     {
         REFLECT_BODY();
+        /** @brief 사냥한 한 마리의 사정입니다. */
+        struct Kill
+        {
+            hashed_string _animalID{};
+            hashed_string _weaponID{};    ///< 마지막(죽인) 무기
+            hashed_string _zoneID{};      ///< 죽인 한 발이 맞은 부위
+            int32         _hitCount{ 1 }; ///< 맞힌 발 수(첫 발 뒤로는 한 발마다 가죽이 상한다)
+        };
 
         PROPERTY()
         hashed_string _animalID{};
@@ -43,7 +42,7 @@ namespace sw
         uint8 _bSkinned{ SW_FALSE };
 
         /** @brief 잡은 사체를 만듭니다. */
-        static WesternCarcass makeCarcass( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill );
+        static WesternCarcass makeCarcass( const WesternCatalog& catalog, const ItemCatalog& items, const Kill& kill );
         /** @brief 사체를 @p gameHours 만큼 묵힙니다. */
         static void ageCarcass( WesternCarcass& inoutCarcass, float32 gameHours );
         static bool isRotten( const WesternCatalog& catalog, const WesternCarcass& carcass );
@@ -64,7 +63,7 @@ namespace sw
          * @param items 무기 조각(`WesternHuntWeaponFragment`)을 찾는 공통 아이템 카탈로그
          */
         FUNCTION( TestCallable )
-        static int32 computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill );
+        static int32 computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const Kill& kill );
         /** @brief 썩은 정도를 반영한 사체의 지금 등급을 반환합니다. */
         FUNCTION( TestCallable )
         static int32 computeCarcassStars( const WesternCatalog& catalog, const WesternCarcass& carcass );

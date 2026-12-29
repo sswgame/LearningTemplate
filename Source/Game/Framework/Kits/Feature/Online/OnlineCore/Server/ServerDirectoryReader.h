@@ -27,29 +27,6 @@
 // 같은 지역 후보가 있으면 그중에서, 없고 `_bAllowOtherRegion` 이면 전체에서. 찬 비율(부하 × 1024 / 정원)이 낮은 것, 같으면 서버 id 가 작은 것(결정적).
 namespace sw
 {
-    /** @brief 고르기 질의입니다. */
-    REFLECT( DevReflect )
-    struct SW_ONLINE_CORE_SERVER_API ServerSelectionQuery
-    {
-        REFLECT_BODY( DevReflect );
-        string   _type{};
-        string   _region{};
-        Duration _stale{ Duration::fromMilliseconds( 15000 ) }; ///< 하트비트가 이보다 오래되면 죽은 것으로 본다
-        uint32   _buildVersion{ 0 };
-        int32    _seatCount{ 1 }; ///< 한 번에 들어갈 좌석 수(파티나 경기 인원)
-        uint8    _bAllowOtherRegion{ SW_TRUE };
-        uint8    _bIncludeMaintenance{ SW_FALSE }; ///< 점검 중 허용 계정이다. Maintenance 상태 서버도 후보로 본다
-
-        // 고르기입니다.
-        /** @brief 고른 서버의 번호(@p listStatus 안)입니다. 후보가 없으면 false 이고 @p outIndex 는 -1. */
-        [[nodiscard]] static bool pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex );
-
-    private:
-        /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
-        FUNCTION( TestCallable )
-        static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now );
-    };
-
     struct CacheReply;
 
     class CacheStoreRouter;
@@ -62,6 +39,29 @@ namespace sw
     class SW_ONLINE_CORE_SERVER_API ServerDirectoryReader
     {
     public:
+        /** @brief 고르기 질의입니다. */
+        REFLECT( DevReflect )
+        struct SW_ONLINE_CORE_SERVER_API SelectionQuery
+        {
+            REFLECT_BODY( DevReflect );
+            string   _type{};
+            string   _region{};
+            Duration _stale{ Duration::fromMilliseconds( 15000 ) }; ///< 하트비트가 이보다 오래되면 죽은 것으로 본다
+            uint32   _buildVersion{ 0 };
+            int32    _seatCount{ 1 }; ///< 한 번에 들어갈 좌석 수(파티나 경기 인원)
+            uint8    _bAllowOtherRegion{ SW_TRUE };
+            uint8    _bIncludeMaintenance{ SW_FALSE }; ///< 점검 중 허용 계정이다. Maintenance 상태 서버도 후보로 본다
+
+            // 고르기입니다.
+            /** @brief 고른 서버의 번호(@p listStatus 안)입니다. 후보가 없으면 false 이고 @p outIndex 는 -1. */
+            [[nodiscard]] static bool pickServer( const vector<ServerStatus>& listStatus, const SelectionQuery& query, UnixMilliseconds now, int32& outIndex );
+
+        private:
+            /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
+            FUNCTION( TestCallable )
+            static bool isCandidate( const ServerStatus& status, const SelectionQuery& query, UnixMilliseconds now );
+        };
+
         REFLECT_BODY( DevReflect );
 
         static constexpr int32 kMaxServerCount = 1024;
@@ -89,7 +89,7 @@ namespace sw
         [[nodiscard]] bool hasSnapshotOfRead( const uint32 readNumber ) const { return _snapshotReadNumber >= readNumber; }
 
         /** @brief 서버를 고릅니다. 고르면 그 서버에 @p query 의 `_seatCount` 를 더합니다(다음 스냅숏까지). */
-        [[nodiscard]] bool pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus );
+        [[nodiscard]] bool pickServer( const SelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus );
 
         const vector<ServerStatus>& getSnapshot() const { return _listSnapshot; }
         /** @brief 스냅숏을 새로 읽을 때마다 오르는 판입니다. 스냅숏 사이에는 부하가 늘기만 하므로, 서버를 고르지 못한 쪽은 판이 바뀐 뒤에만 다시 고르면 된다. */

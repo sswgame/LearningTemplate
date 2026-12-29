@@ -61,7 +61,7 @@ namespace
         /** @brief 스톡 · 웨이스트 · 열 · 파운데이션에 있는 카드의 합입니다(어떤 명령을 해도 52 다). */
         int32 countCards() const
         {
-            const KlondikeState& state = _pGameMode->getGame().getState();
+            const KlondikeGame::State& state = _pGameMode->getGame().getState();
             int32                total = state._stock.getCount() + state._waste.getCount() + _pGameMode->getGame().getFoundationCardCount();
             for ( const CardPile& column : state._arrTableau )
             {

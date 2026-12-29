@@ -56,29 +56,29 @@ namespace sw
     };
 
     /**
-     * @struct TileRule
-     * @brief 규칙 하나입니다. 이웃 여덟 셀의 조건과, 조건이 맞으면 보일 모습을 담습니다.
-     * @details 이웃 순서는 왼위, 위, 오위, 왼, 오, 왼아래, 아래, 오아래다(`kNeighborOffset`). XML 의 `pattern` 은 세 줄을 공백으로 나눈 아홉 글자이고
-     *          가운데 글자는 보지 않는다. 예를 들면 `".x. xoo .o."` 이다.
-     */
-    struct TileRule
-    {
-        TileNeighborRule _arrNeighbor[8]{};
-        TileVisual       _visual;
-
-        /** @brief 이웃 조건 하나의 패턴 글자(`.` · `o` · `x`)입니다. 파일 읽기 · 쓰기와 에디터 단추가 이 하나를 쓴다 — 파일과 화면이 같은 글자다. */
-        SW_API static utf8 getPatternCharacter( TileNeighborRule rule );
-    };
-
-    /**
      * @struct TileBrush
      * @brief 칠할 수 있는 것 하나입니다. 그냥 타일(모습 하나)이거나 규칙 타일(이웃에 따라 모습이 바뀜)입니다. 맵은 셀마다 브러시를 칠합니다.
      */
     struct TileBrush
     {
-        hashed_string    _name;
-        TileVisual       _defaultVisual; ///< 그냥 타일의 모습이다. 규칙 타일은 어느 규칙도 맞지 않을 때의 모습이다.
-        vector<TileRule> _listRule;      ///< 비어 있으면 그냥 타일이다. 앞 규칙이 먼저 맞는다.
+        /**
+         * @struct Rule
+         * @brief 규칙 하나입니다. 이웃 여덟 셀의 조건과, 조건이 맞으면 보일 모습을 담습니다.
+         * @details 이웃 순서는 왼위, 위, 오위, 왼, 오, 왼아래, 아래, 오아래다(`kNeighborOffset`). XML 의 `pattern` 은 세 줄을 공백으로 나눈 아홉 글자이고
+         *          가운데 글자는 보지 않는다. 예를 들면 `".x. xoo .o."` 이다.
+         */
+        struct Rule
+        {
+            TileNeighborRule _arrNeighbor[8]{};
+            TileVisual       _visual;
+
+            /** @brief 이웃 조건 하나의 패턴 글자(`.` · `o` · `x`)입니다. 파일 읽기 · 쓰기와 에디터 단추가 이 하나를 쓴다 — 파일과 화면이 같은 글자다. */
+            SW_API static utf8 getPatternCharacter( TileNeighborRule rule );
+        };
+
+        hashed_string _name;
+        TileVisual    _defaultVisual; ///< 그냥 타일의 모습이다. 규칙 타일은 어느 규칙도 맞지 않을 때의 모습이다.
+        vector<Rule>  _listRule;      ///< 비어 있으면 그냥 타일이다. 앞 규칙이 먼저 맞는다.
         /// @brief 파일에 `navCost` 를 적지 않은 브러시의 비용입니다(읽기 `TileBrushParams::_navCost` 의 기본값 · 쓰기의 생략 기준).
         static constexpr uint8 kDefaultNavCost = 1;
 

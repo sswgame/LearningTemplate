@@ -50,39 +50,6 @@ namespace sw::editor
         GridInvalid,       ///< 미리보기가 선 뒤 격자 설정을 고쳐 격자를 만들 수 없다(오류는 로그에)
     };
 
-    /** @brief 셀을 넘는 참조 한 줄입니다(값만). */
-    struct StreamingCellViolationRow
-    {
-        string _fromName{};
-        string _toName{};
-    };
-
-    /** @brief 셀 한 줄입니다(값만). */
-    struct StreamingCellRow
-    {
-        int32                     _cellX{ 0 };
-        int32                     _cellZ{ 0 };
-        uint32                    _objectCount{ 0 };
-        StreamingCellPreviewState _state{ StreamingCellPreviewState::NoCamera };
-    };
-
-    /** @brief 월드 셀 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct StreamingCellsViewState
-    {
-        StreamingCellsContent             _content{ StreamingCellsContent::NoActiveScene };
-        float32                           _cellSize{ 0.0f };
-        float32                           _loadingRadius{ 0.0f };
-        float32                           _unloadMargin{ 0.0f };
-        uint32                            _maxCellLoadsPerFrame{ 0 };
-        uint32                            _loadedCellCount{ 0 }; ///< 쿠킹본 씬에서 올라 있는 셀 수
-        uint32                            _cellCount{ 0 };       ///< 쿠킹본 씬의 셀 수
-        uint32                            _alwaysLoadedCount{ 0 };
-        vector<StreamingCellViolationRow> _listViolation{};
-        vector<StreamingCellRow>          _listCell{};
-        uint8                             _bLastSplitFailed{ SW_FALSE }; ///< 지난 단추가 나누지 못했다(로그를 보라는 줄을 보인다)
-        uint8                             _bHasGameCamera{ SW_FALSE };
-    };
-
     /**
      * @class StreamingCellsViewModel
      * @brief 월드 셀 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -90,11 +57,44 @@ namespace sw::editor
     class StreamingCellsViewModel
     {
     public:
+        /** @brief 월드 셀 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            /** @brief 셀을 넘는 참조 한 줄입니다(값만). */
+            struct CellViolationRow
+            {
+                string _fromName{};
+                string _toName{};
+            };
+
+            /** @brief 셀 한 줄입니다(값만). */
+            struct CellRow
+            {
+                int32                     _cellX{ 0 };
+                int32                     _cellZ{ 0 };
+                uint32                    _objectCount{ 0 };
+                StreamingCellPreviewState _state{ StreamingCellPreviewState::NoCamera };
+            };
+
+            StreamingCellsContent    _content{ StreamingCellsContent::NoActiveScene };
+            float32                  _cellSize{ 0.0f };
+            float32                  _loadingRadius{ 0.0f };
+            float32                  _unloadMargin{ 0.0f };
+            uint32                   _maxCellLoadsPerFrame{ 0 };
+            uint32                   _loadedCellCount{ 0 }; ///< 쿠킹본 씬에서 올라 있는 셀 수
+            uint32                   _cellCount{ 0 };       ///< 쿠킹본 씬의 셀 수
+            uint32                   _alwaysLoadedCount{ 0 };
+            vector<CellViolationRow> _listViolation{};
+            vector<CellRow>          _listCell{};
+            uint8                    _bLastSplitFailed{ SW_FALSE }; ///< 지난 단추가 나누지 못했다(로그를 보라는 줄을 보인다)
+            uint8                    _bHasGameCamera{ SW_FALSE };
+        };
+
         StreamingCellsViewModel();
         ~StreamingCellsViewModel();
 
         /** @brief 활성 씬에서 창이 그릴 값을 @p outState 에 채웁니다. 활성 씬이 바뀌었으면 지난 미리보기를 버립니다(다른 씬의 오브젝트 id 다). */
-        void gather( StreamingCellsViewState& outState );
+        void gather( State& outState );
         /**
          * @brief 활성 씬을 다시 나눠 봅니다(Preview Split 단추와 같다).
          * @return 나눴으면 true(셀을 넘는 참조가 있어도 true 이고 위반 목록이 찬다). 나누지 못했으면 false 이고 이유는 로그에 있다.

@@ -219,7 +219,7 @@ namespace sw
                         continue;
                     outPieces._listPieceOfSite[site] = static_cast<uint32>( outPieces._listSiteOfPiece.size() );
                     outPieces._listSiteOfPiece.push_back( site );
-                    FractureNode node;
+                    FractureGraph::Node node;
                     node._centroid = float3::fromPlanar( pieceCentroid );
                     node._volume   = area;
                     outPieces._graph._listNode.push_back( node );
@@ -250,7 +250,7 @@ namespace sw
                     {
                         const float32 length = MathUtil::min( listLength[static_cast<size_t>( pieceA ) * pieceCount + pieceB], listLength[static_cast<size_t>( pieceB ) * pieceCount + pieceA] );
                         if ( length > 0.0f )
-                            inoutPieces._graph._listLink.push_back( FractureLink{ pieceA, pieceB, length } );
+                            inoutPieces._graph._listLink.push_back( FractureGraph::Link{ pieceA, pieceB, length } );
                     }
                 }
                 FractureGraph::normalizeLinks( inoutPieces._graph._listLink );
@@ -269,7 +269,7 @@ namespace sw
                 vector<uint32> listIndex;
                 (void)PolygonTriangulationUtil::triangulate( listPoint, vector<vector<uint32>>{ listLoop }, listIndex ); // 실패하면 빈 목록이라 조각이 그려지지 않고, 아래 검증이 알린다
 
-                FracturePiece piece;
+                FractureAsset::Piece piece;
                 piece._firstVertex = static_cast<uint32>( inoutAsset._listVertex.size() );
                 for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
                 {
@@ -328,14 +328,14 @@ namespace sw
         using Corner   = Internal::Corner;
         outAsset.clear();
         if ( settings.isWithinLimits() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
         vector<float2> listShape( listBorder.begin(), listBorder.end() );
         float2         centroid{};
         const bool     bNonFinitePoint = ContainerUtil::containsIf( listShape, []( const float2& point )
         { return MathUtil::isFinite( point._x ) == false || MathUtil::isFinite( point._y ) == false; } );
         const bool     bBadOutline     = listShape.size() < 3 || bNonFinitePoint;
         if ( bBadOutline || ( PolygonFractureUtilInternal::computeArea( listShape, centroid ) > 0.0f ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the outline needs at least three points and an area" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the outline needs at least three points and an area" } );
         vector<uint32> listOrder( listShape.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( listOrder.size() ); ++index )
         {
@@ -366,7 +366,7 @@ namespace sw
         FracturePieceSet pieces;
         Internal::numberPieces( listCell, pieces );
         if ( pieces._listSiteOfPiece.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "no piece has area" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "no piece has area" } );
         Internal::linkPieces( listCell, pieces );
         vector<uint32> listLeafOrder;
         FractureGraph::populateHierarchy( pieces._graph, settings._listLevelCount, listLeafOrder );
@@ -384,7 +384,7 @@ namespace sw
         if ( valid.has_value() == false )
         {
             outAsset.clear();
-            return unexpected( Error{ ErrorType::InvalidArgument, "polygon fracture produced an invalid asset", valid.error() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "polygon fracture produced an invalid asset", valid.error() } );
         }
         return {};
     }

@@ -60,7 +60,7 @@ namespace sw
             }
         };
 
-        const WindowPlatformFactory        s_linuxWindowFactory{ &LinuxWindowPlatformInternal::createWindow, &LinuxWindowPlatformInternal::createSplash };
+        const WindowPlatform::Factory      s_linuxWindowFactory{ &LinuxWindowPlatformInternal::createWindow, &LinuxWindowPlatformInternal::createSplash };
         const WindowPlatform::AutoRegister s_linuxWindowAutoRegister{ &s_linuxWindowFactory };
     } // namespace
 } // namespace sw

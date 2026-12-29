@@ -43,51 +43,6 @@
 namespace sw
 {
     /**
-     * @struct ProfilerTraceSession
-     * @brief 트레이스 저장(`ProfilerTraceFile`)이 프레임을 넘어 드는 세션 상태입니다 — 진행 중인 긴 캡처와 느린 틱 자동 캡처. 프로파일러가 값으로 든다.
-     * @details 캡처는 그 프로파일러의 타임라인을 모으므로 상태도 프로파일러의 것이다. 시작 · 끝 · 갱신은
-     *          모두 게임 스레드라 잠금이 없고, 다른 스레드는 `_bLongRecordingActive` 만 읽는다. 언리얼 `FTraceAuxiliary` 의 세션 상태 자리.
-     *          Shipping 에는 트레이스 저장이 없어 쓰는 곳이 없다 — 칸 배치를 구성마다 가르지 않으려고 늘 둔다.
-     */
-    struct ProfilerTraceSession
-    {
-        // 긴 캡처(`profile.trace record` · `-gv_profileTracePath`)
-        atomic<bool>                   _bLongRecordingActive{ false };
-        optional<MonotonicNanoseconds> _longRecordingEnd{}; ///< 비었으면 시간 제한 없음(`finishRecording` 이 끝낸다)
-        AbsolutePath                   _longRecordingPath;
-        string                         _longRecordingProcessName;
-        // 느린 틱 자동 캡처(`-gv_traceSlowTickMs`)
-        MonotonicNanoseconds _slowCooldownEnd{};
-        uint64               _slowBeginNanos{ 0 };
-        uint64               _slowEndNanos{ 0 };
-        uint32               _slowFramesUntilSave{ 0 }; ///< 0 이면 저장 대기 없음
-        uint32               _slowSavedFileCount{ 0 };
-        bool                 _bSlowRecordingByCapture{ false }; ///< 느린 틱 캡처가 링 버퍼 기록을 켰다 — 끌 때 되돌린다
-        // 켜 둘 요청(쥔 쪽마다 하나). 캡처는 제 끝에서 놓는다
-        FrameProfilerEnableRequest _longRecordingRequest; ///< 긴 캡처
-        FrameProfilerEnableRequest _slowCaptureRequest;   ///< 느린 틱 캡처
-    };
-
-    /**
-     * @struct ProfilerCommandRequests
-     * @brief 켜고 끄는 콘솔 명령이 쥐는 켜기 요청입니다. 명령은 상태가 없어 프로파일러가 값으로 든다.
-     * @details 도구 상태 칸이라 자동화 단계 사이의 되돌리기(`Subsystem::resetToolState`)가 놓는다. 캡처 세션(`ProfilerTraceSession`)과 나눈 까닭은
-     *          되돌리는 시점이 달라서다(캡처는 제 끝에서 놓는다).
-     */
-    struct ProfilerCommandRequests
-    {
-        FrameProfilerToolEnableRequest _timeline;   ///< `profile.trace on|off` 의 링 버퍼 기록
-        FrameProfilerToolEnableRequest _gpuTimings; ///< `gpu.timings on|off`
-
-        /** @brief 두 칸을 @p profiler 의 도구 상태 목록에 겁니다. */
-        explicit ProfilerCommandRequests( FrameProfilerSubsystem& profiler )
-            : _timeline{ profiler }
-            , _gpuTimings{ profiler }
-        {
-        }
-    };
-
-    /**
      * @class FrameProfilerSubsystem
      * @brief 이름 붙은 구간의 프레임당 시간 · 호출 수를 모읍니다.
      * @details 병렬 패스 기록이 여러 스레드에서 동시에 같은 구간을 누적하므로 relaxed 원자 덧셈을
@@ -99,6 +54,51 @@ namespace sw
     class SW_API FrameProfilerSubsystem : public Subsystem
     {
     public:
+        /**
+         * @struct TraceSession
+         * @brief 트레이스 저장(`ProfilerTraceFile`)이 프레임을 넘어 드는 세션 상태입니다 — 진행 중인 긴 캡처와 느린 틱 자동 캡처. 프로파일러가 값으로 든다.
+         * @details 캡처는 그 프로파일러의 타임라인을 모으므로 상태도 프로파일러의 것이다. 시작 · 끝 · 갱신은
+         *          모두 게임 스레드라 잠금이 없고, 다른 스레드는 `_bLongRecordingActive` 만 읽는다. 언리얼 `FTraceAuxiliary` 의 세션 상태 자리.
+         *          Shipping 에는 트레이스 저장이 없어 쓰는 곳이 없다 — 칸 배치를 구성마다 가르지 않으려고 늘 둔다.
+         */
+        struct TraceSession
+        {
+            // 긴 캡처(`profile.trace record` · `-gv_profileTracePath`)
+            atomic<bool>                   _bLongRecordingActive{ false };
+            optional<MonotonicNanoseconds> _longRecordingEnd{}; ///< 비었으면 시간 제한 없음(`finishRecording` 이 끝낸다)
+            AbsolutePath                   _longRecordingPath;
+            string                         _longRecordingProcessName;
+            // 느린 틱 자동 캡처(`-gv_traceSlowTickMs`)
+            MonotonicNanoseconds _slowCooldownEnd{};
+            uint64               _slowBeginNanos{ 0 };
+            uint64               _slowEndNanos{ 0 };
+            uint32               _slowFramesUntilSave{ 0 }; ///< 0 이면 저장 대기 없음
+            uint32               _slowSavedFileCount{ 0 };
+            bool                 _bSlowRecordingByCapture{ false }; ///< 느린 틱 캡처가 링 버퍼 기록을 켰다 — 끌 때 되돌린다
+            // 켜 둘 요청(쥔 쪽마다 하나). 캡처는 제 끝에서 놓는다
+            FrameProfilerEnableRequest _longRecordingRequest; ///< 긴 캡처
+            FrameProfilerEnableRequest _slowCaptureRequest;   ///< 느린 틱 캡처
+        };
+
+        /**
+         * @struct CommandRequests
+         * @brief 켜고 끄는 콘솔 명령이 쥐는 켜기 요청입니다. 명령은 상태가 없어 프로파일러가 값으로 든다.
+         * @details 도구 상태 칸이라 자동화 단계 사이의 되돌리기(`Subsystem::resetToolState`)가 놓는다. 캡처 세션(`TraceSession`)과 나눈 까닭은
+         *          되돌리는 시점이 달라서다(캡처는 제 끝에서 놓는다).
+         */
+        struct CommandRequests
+        {
+            FrameProfilerToolEnableRequest _timeline;   ///< `profile.trace on|off` 의 링 버퍼 기록
+            FrameProfilerToolEnableRequest _gpuTimings; ///< `gpu.timings on|off`
+
+            /** @brief 두 칸을 @p profiler 의 도구 상태 목록에 겁니다. */
+            explicit CommandRequests( FrameProfilerSubsystem& profiler )
+                : _timeline{ profiler }
+                , _gpuTimings{ profiler }
+            {
+            }
+        };
+
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
         SW_SUBSYSTEM_NAME( "FrameProfilerSubsystem", MemoryTag::EngineMisc );
 
@@ -189,10 +189,10 @@ namespace sw
         ProfilerTimeline&       getTimeline() { return _timeline; }
         const ProfilerTimeline& getTimeline() const { return _timeline; }
         /** @brief 트레이스 저장의 세션 상태입니다(긴 캡처 · 느린 틱 캡처 — `ProfilerTraceFile` 만 쓴다). */
-        ProfilerTraceSession&       getTraceSession() { return _traceSession; }
-        const ProfilerTraceSession& getTraceSession() const { return _traceSession; }
+        TraceSession&       getTraceSession() { return _traceSession; }
+        const TraceSession& getTraceSession() const { return _traceSession; }
         /** @brief 켜고 끄는 콘솔 명령의 켜기 요청입니다(자동화 단계 사이에 놓인다). */
-        ProfilerCommandRequests& getCommandRequests() { return _commandRequests; }
+        CommandRequests& getCommandRequests() { return _commandRequests; }
 
         // ------------------------------------------------------------------------------
         // 실시간 조회 — 에디터 프로파일러 패널이 프레임마다 읽는다(게임 스레드가 쓰는 중에 다른 스레드가 읽어도 된다)
@@ -285,8 +285,8 @@ namespace sw
          */
         mutable PagedArray<ScopedProfile, PagedArrayIndexed<kScopePageSize, kMaxScopePage>> _scopeTable;
         ProfilerTimeline                                                                    _timeline;
-        ProfilerTraceSession                                                                _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
-        ProfilerCommandRequests                                                             _commandRequests{ *this };
+        TraceSession                                                                        _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
+        CommandRequests                                                                     _commandRequests{ *this };
         atomic<uint32>                                                                      _scopeCount{ 0 };
         atomic<uint64>                                                                      _frameCount{ 0 };
         ToolState<bool>                                                                     _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)

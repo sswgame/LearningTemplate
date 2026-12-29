@@ -663,7 +663,7 @@ namespace sw::editor
          * @brief 텍스처 원본이 일괄 임포트에 제공하는 함수들입니다. 원본마다 임포트 설정에서 규칙을 고릅니다.
          * @details `importSource` 는 워커에서 불린다. 밴드 압축에 쓸 작업 시스템은 만든 쪽(`importAllTextures`, 호출 스레드)이 찾아 넘기고, 여기서는 에디터 서비스를 찾지 않는다.
          */
-        class TextureSourceImporter final : public IAssetSourceImporter
+        class TextureSourceImporter final : public AssetImportPipeline::ISourceImporter
         {
         public:
             TextureSourceImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager )
@@ -714,7 +714,7 @@ namespace sw::editor
          * @brief 형식 묶음 하나의 쿠킹 변형을 일괄 절차(`AssetImportPipeline`)에 태웁니다. 결과는 임포트한 DDS 곁(`a.astc.dds`)이고 스탬프는 묶음마다 따로입니다.
          * @details 원본 쪽(폴더 · 원본 판정 · 규칙 · 원본 해시)은 원본 임포터 `_source` 에 맡기고 결과 쪽만 다르다(상속하면 덮어쓰지 않은 함수가 말없이 원본 판을 탄다).
          */
-        class TextureVariantSourceImporter final : public IAssetSourceImporter
+        class TextureVariantSourceImporter final : public AssetImportPipeline::ISourceImporter
         {
         public:
             TextureVariantSourceImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager, const TextureFormatFamily& family )

@@ -79,7 +79,7 @@ namespace sw::editor
             {
                 if ( element._listChild.empty() == false )
                     return false;
-                for ( const CatalogXMLAttribute& attribute : element._listAttribute )
+                for ( const CatalogXMLElement::Attribute& attribute : element._listAttribute )
                 {
                     if ( attribute._name != keyAttribute )
                         return false;
@@ -122,7 +122,7 @@ namespace sw::editor
                     if ( bLeafInBoth == false )
                         return false;
                     size_t parentCount = 0;
-                    for ( XMLAttribute attribute = parentChild.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                    for ( XMLNode::Attribute attribute = parentChild.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
                         ++parentCount;
                         const optional<uint32> writtenAttribute = written.findAttribute( attribute.getName() );
@@ -275,7 +275,7 @@ namespace sw::editor
         }
         for ( const int32 rowIndex : group._listRow )
         {
-            for ( const CatalogXMLAttribute& attribute : _parsed.getElement( rowIndex )._listAttribute )
+            for ( const CatalogXMLElement::Attribute& attribute : _parsed.getElement( rowIndex )._listAttribute )
             {
                 if ( listFilter.matches( attribute._value ) )
                 {
@@ -342,7 +342,7 @@ namespace sw::editor
                 pGroup->_name = row._name;
             }
             pGroup->_listRow.push_back( rowIndex );
-            for ( const CatalogXMLAttribute& attribute : row._listAttribute )
+            for ( const CatalogXMLElement::Attribute& attribute : row._listAttribute )
             {
                 pGroup->_listColumn.push_back( attribute._name ); // 겹침은 아래서 한 번에 거른다(행마다 열을 훑으면 행 x 열 제곱이다)
             }
@@ -702,7 +702,7 @@ namespace sw::editor
             }
             bWrote = true;
             listAttribute.clear();
-            for ( const CatalogXMLAttribute& attribute : child._listAttribute )
+            for ( const CatalogXMLElement::Attribute& attribute : child._listAttribute )
             {
                 listAttribute.push_back( CatalogXMLNewAttribute{ attribute._name, attribute._value } );
             }
@@ -717,7 +717,7 @@ namespace sw::editor
                 if ( draft.copyNode( ownerIndex, child ) == false )
                     return false;
                 listAttribute.clear();
-                for ( XMLAttribute attribute = child.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = child.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     listAttribute.push_back( CatalogXMLNewAttribute{ string( attribute.getName() ), string( attribute.getValue() ) } );
                 }

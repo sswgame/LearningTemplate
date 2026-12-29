@@ -12,16 +12,16 @@ namespace sw
 {
     class CardPile;
 
-    /** @brief 방의 행동을 다시 돌린 판의 차례와 승자입니다. */
-    struct HubCardTurnState
-    {
-        int32 _currentSeat{ 0 };
-        int32 _winner{ 0 }; ///< `HubCardSeatView::_winner` 와 같은 뜻
-    };
-
     /** @brief 게임 종류 하나의 줄입니다. */
     struct HubCardGameInfo
     {
+        /** @brief 방의 행동을 다시 돌린 판의 차례와 승자입니다. */
+        struct TurnState
+        {
+            int32 _currentSeat{ 0 };
+            int32 _winner{ 0 }; ///< `HubCardSeatView::_winner` 와 같은 뜻
+        };
+
         int32 _deckCardCount; ///< 받은 모습의 카드 번호가 안이어야 하는 상한(미포함)
         bool  _bShowsTopCard; ///< 탁자에 `_topCardID` 한 장도 보인다
         void ( *_makeDeck )( CardPile& outDeck );
@@ -38,7 +38,7 @@ namespace sw
         /** @brief 방을 다시 돌린 판이 끝나지 않았고 @p action 을 받으면 true 입니다. */
         bool ( *_isActionAllowed )( const HubCardTurnPolicy& policy, const TurnRoom& room, int32 seat, const CardAction& action );
         /** @brief 방을 다시 돌린 차례와 승자입니다. 다시 돌릴 수 없으면 비었습니다. */
-        optional<HubCardTurnState> ( *_computeTurnState )( const HubCardTurnPolicy& policy, const TurnRoom& room );
+        optional<TurnState> ( *_computeTurnState )( const HubCardTurnPolicy& policy, const TurnRoom& room );
         /** @brief 방을 다시 돌려 자리 @p seat 가 볼 모습을 채웁니다. */
         bool ( *_fillSeatView )( const HubCardTurnPolicy& policy, const TurnRoom& room, int32 seat, HubCardSeatView& outView );
 

@@ -47,7 +47,7 @@ namespace sw
                 return ServiceStoreResultInfo::isReadAnswered( read );
             }
 
-            static LedgerTransferRequest makeRequest( const CurrencyCatalog& currencies, const EconomyMarketInput& input, const utf8* pReason, string_view memo )
+            static LedgerTransferRequest makeRequest( const CurrencyCatalog& currencies, const EconomyMarketLogic::Input& input, const utf8* pReason, string_view memo )
             {
                 LedgerTransferRequest request{ currencies.getLedgerPolicy() };
                 request._journalKey = input._journalKey;
@@ -181,7 +181,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyMarketLogic::sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
-                                                   const EconomyMarketInput& input, EconomyPurchaseReply& outReply )
+                                                   const Input& input, EconomyPurchaseReply& outReply )
     {
         using Internal                             = EconomyMarketLogicInternal;
         outReply                                   = EconomyPurchaseReply{};
@@ -240,7 +240,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyMarketLogic::buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
-                                                  const EconomyMarketInput& input, EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outListSellerChange )
+                                                  const Input& input, EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outListSellerChange )
     {
         using Internal = EconomyMarketLogicInternal;
         outReply       = EconomyPurchaseReply{};
@@ -300,7 +300,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyMarketLogic::cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
-                                                     const EconomyMarketInput& input, EconomyPurchaseReply& outReply )
+                                                     const Input& input, EconomyPurchaseReply& outReply )
     {
         using Internal                             = EconomyMarketLogicInternal;
         outReply                                   = EconomyPurchaseReply{};

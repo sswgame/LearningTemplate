@@ -211,7 +211,7 @@ namespace sw
                 }
             }
             inoutbValid = false;
-            return unexpected( Error{ ErrorType::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
+            return unexpected( Error{ Error::Type::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
         }
 
         bool BehaviorTreeReader::readNode( const XMLNode& node, const optional<int32>& parent, uint32 depth )
@@ -277,7 +277,7 @@ namespace sw
         const EnumInfo* pInfo = EnumNameCache::findEnumInfo<BehaviorNodeType>();
         if ( pInfo == nullptr )
             return text;
-        StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+        StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumInfo::EnumeratorInfo& enumerator )
         { return enumerator._name.view(); } );
         return text;
     }

@@ -434,7 +434,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
 
     const expected<void> refused = MeshModifierEditorSubsystemTestAccess::setTargetData( session, GameObjectHandle{}, "test/procedural_b.mesh", makeTriangleData() );
     SW_REQUIRE_FALSE( refused.has_value() );
-    SW_EXPECT_TRUE( refused.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( refused.error().type() == Error::Type::AlreadyExists );
     SW_EXPECT_EQUAL( string( "test/procedural_a.mesh" ), session.getMeshPath() );
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
     SW_EXPECT_TRUE( MeshModifierEditorSubsystemTestAccess::getUndoStack( session ).canUndo() );

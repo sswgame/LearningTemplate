@@ -82,7 +82,7 @@ namespace sw
         vector<TweenDesc> listFinished; // 도는 동안 틀면 목록이 다시 잡히므로 모았다가 뒤에 알리고 잇는다
         for ( ActiveTween& active : _listActive )
         {
-            const TweenSample sample = active._desc._timing.sample( active._elapsed );
+            const TweenTiming::Sample sample = active._desc._timing.sample( active._elapsed );
             if ( sample._bStarted == false )
                 continue;
             string_view path;

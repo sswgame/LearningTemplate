@@ -62,7 +62,7 @@ namespace sw::editor
         const TypeInfo* pDeclaring = &type;
         for ( const TypeInfo* pType : type.getTypeChain() )
         {
-            if ( pType->findProperty( prop._name, TypeScope::Own ) != nullptr )
+            if ( pType->findProperty( prop._name, TypeInfo::Scope::Own ) != nullptr )
             {
                 pDeclaring = pType;
                 break;
@@ -80,7 +80,7 @@ namespace sw::editor
             {
                 for ( const TypeInfo* pType : type.getTypeChain() )
                 {
-                    if ( pType->findMethod( method._hashName, TypeScope::Own ) != nullptr )
+                    if ( pType->findMethod( method._hashName, TypeInfo::Scope::Own ) != nullptr )
                         return pType;
                 }
                 return &type;

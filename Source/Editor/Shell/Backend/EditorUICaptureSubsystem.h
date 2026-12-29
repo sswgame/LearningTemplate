@@ -10,7 +10,7 @@
  *          스냅샷이 합본을 복사 → 렌더 스레드 `renderJob`(present 훅) → `finishJob`(postPresent, GPU 를 기다려 읽는다) → `tryGetResult`.
  *          그 장의 화면은 그 프레임에만 있어 GPU 읽기는 렌더 스레드가 그 자리에서 하고, 그 뒤의 CPU 일(RGBA 로 풀기 · 행 뒤집기 · 마젠타 비율 · PNG 쓰기)은 모두 워커가 한다.
  *          `finishJob` 이 읽은 바이트를 쓸 목록에 넣고 다음 UI 프레임의 `takeJob` 이 워커에 넘긴다(워커 제출은 에디터 서비스 범위가 있는 UI 스레드에서만 된다).
- *          마젠타 비율은 워커가 낸다(`EditorUICaptureResult::_pMagentaFraction`). 시나리오는 판정을 끝(`<Pass/>`)으로 미루고(`IAutomationStepContext::deferExpectAtMost`)
+ *          마젠타 비율은 워커가 낸다(`EditorUICaptureSubsystem::Result::_pMagentaFraction`). 시나리오는 판정을 끝(`<Pass/>`)으로 미루고(`IAutomationStepContext::deferExpectAtMost`)
  *          파일 쓰기가 끝나기를 거기서만 기다린다(`isWritingFiles`, `SW_AUTOMATION_BLOCKER`).
  *          `-gv_screenshotEditor` 의 끝 알림(`-gv_screenshotQuit` 이 앱을 끝낸다)은 워커가 파일을 쓴 뒤 개발 도구의 장부(`StartupCaptureSubsystem`)에 직접 한다.
  *          주의: 읽기는 GPU 를 기다린다. 캡처하는 프레임만 그렇고, 요청이 없으면 아무 일도 하지 않는다.
@@ -59,31 +59,6 @@ namespace sw::editor
         bool           _bFromStartupArgument{ false }; ///< `-gv_screenshotEditor` 가 요청한 건이다(`-gv_screenshotQuit` 이 이 건의 결과로 앱을 끝낸다).
     };
 
-    /** @struct EditorUICaptureResult @brief 캡처 한 건의 결과입니다. */
-    struct EditorUICaptureResult
-    {
-        EditorUICaptureJob _job{};
-        /**
-         * @brief 마젠타(R≥230, B≥230, G≤40) 픽셀 비율입니다. 빠진 텍스처 · 디버그 색이 UI 에 섞였는지 본다. 워커가 나중에 낸다(읽지 못했으면 nullptr).
-         * @details 엔진이 만든 값이라(`AutomationDeferredValue::create`) 판정이 편집기 모듈보다 오래 들어도 된다.
-         */
-        shared_ptr<AutomationDeferredValue> _pMagentaFraction{};
-        uint32                              _width{ 0 };
-        uint32                              _height{ 0 };
-        uint8                               _bCaptured{ SW_FALSE }; ///< GPU 에서 읽었으면 SW_TRUE. 워커의 풀기 · 쓰기 실패는 로그로 남고 마젠타 값이 빠진다
-    };
-
-    /** @struct EditorUICaptureWrite @brief 읽은 캡처 한 장의 뒤의 일(풀기 · 뒤집기 · 마젠타 비율 · 파일 쓰기)입니다. 렌더 스레드가 만들고 워커가 한다. */
-    struct EditorUICaptureWrite
-    {
-        EditorUICaptureJob                  _job{};
-        vector<uint8>                       _bytes{};  ///< GPU 에서 읽은 그대로의 바이트(백버퍼 포맷)
-        RHITextureMipSpan                   _layout{}; ///< `_bytes` 의 크기 · 행 간격(`_pData` 는 비운다 - 워커는 `_bytes` 로 읽는다)
-        shared_ptr<AutomationDeferredValue> _pMagentaFraction{};
-        StartupCaptureSubsystem*            _pStartupCapture{ nullptr }; ///< `-gv_screenshotEditor` 건이면 다 쓴 뒤 알릴 시작 인자 사진 장부(UI 스레드가 넘길 때 찾는다)
-        RHIFormat                           _format{ RHIFormat::R8G8B8A8_UNORM };
-    };
-
     /**
      * @class EditorUICaptureSubsystem
      * @brief 에디터 UI 캡처의 요청 · 렌더 · 결과를 맡는 에디터 서브시스템입니다. 요청과 결과 조회는 UI(게임) 스레드, 렌더와 읽기는 렌더 스레드입니다.
@@ -91,6 +66,31 @@ namespace sw::editor
     class EditorUICaptureSubsystem final : public EditorSubsystem
     {
     public:
+        /** @struct Result @brief 캡처 한 건의 결과입니다. */
+        struct Result
+        {
+            EditorUICaptureJob _job{};
+            /**
+             * @brief 마젠타(R≥230, B≥230, G≤40) 픽셀 비율입니다. 빠진 텍스처 · 디버그 색이 UI 에 섞였는지 본다. 워커가 나중에 낸다(읽지 못했으면 nullptr).
+             * @details 엔진이 만든 값이라(`AutomationDeferredValue::create`) 판정이 편집기 모듈보다 오래 들어도 된다.
+             */
+            shared_ptr<AutomationDeferredValue> _pMagentaFraction{};
+            uint32                              _width{ 0 };
+            uint32                              _height{ 0 };
+            uint8                               _bCaptured{ SW_FALSE }; ///< GPU 에서 읽었으면 SW_TRUE. 워커의 풀기 · 쓰기 실패는 로그로 남고 마젠타 값이 빠진다
+        };
+
+        /** @struct Write @brief 읽은 캡처 한 장의 뒤의 일(풀기 · 뒤집기 · 마젠타 비율 · 파일 쓰기)입니다. 렌더 스레드가 만들고 워커가 한다. */
+        struct Write
+        {
+            EditorUICaptureJob                  _job{};
+            vector<uint8>                       _bytes{};  ///< GPU 에서 읽은 그대로의 바이트(백버퍼 포맷)
+            RHITextureMipSpan                   _layout{}; ///< `_bytes` 의 크기 · 행 간격(`_pData` 는 비운다 - 워커는 `_bytes` 로 읽는다)
+            shared_ptr<AutomationDeferredValue> _pMagentaFraction{};
+            StartupCaptureSubsystem*            _pStartupCapture{ nullptr }; ///< `-gv_screenshotEditor` 건이면 다 쓴 뒤 알릴 시작 인자 사진 장부(UI 스레드가 넘길 때 찾는다)
+            RHIFormat                           _format{ RHIFormat::R8G8B8A8_UNORM };
+        };
+
         SW_SUBSYSTEM_NAME( "EditorUICaptureSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override {} // 캡처 요청은 번호로 묶이고 낸 쪽이 결과를 기다린다 — 남은 요청을 버리면 쓰는 중인 파일만 잃는다
 
@@ -105,7 +105,7 @@ namespace sw::editor
          */
         bool takeJob( EditorUICaptureJob& outJob );
         /** @brief @p ticket 의 결과가 나왔으면 true 와 결과입니다. */
-        [[nodiscard]] bool tryGetResult( uint32 ticket, EditorUICaptureResult& outResult ) const;
+        [[nodiscard]] bool tryGetResult( uint32 ticket, Result& outResult ) const;
         /** @brief 읽은 캡처의 파일 쓰기가 남았거나 도는 중이면 true 입니다(시나리오 끝이 기다린다). */
         [[nodiscard]] bool isWritingFiles() const;
         /**
@@ -127,23 +127,23 @@ namespace sw::editor
 
     private:
         void ensureTexture( IRHIDevice& device, uint32 width, uint32 height );
-        void addResult( const EditorUICaptureResult& result );
+        void addResult( const Result& result );
         /** @brief 렌더 스레드가 쌓은 파일 쓰기를 워커에 넘깁니다(UI 스레드, `takeJob` 이 프레임마다 부른다). */
         void dispatchWrites();
 
     private:
-        vector<EditorUICaptureJob>                   _listQueued;          ///< UI 스레드 전용
-        vector<uint64>                               _listExcludedTexture; ///< UI 스레드 전용 — 캡처에서 뺄 ImGui 텍스처 ID(`setTextureExcluded`)
-        mutable mutex                                _resultMutex;
-        vector<EditorUICaptureResult> _listResult    SW_GUARDED_BY( _resultMutex );                         ///< `_resultMutex` 로 지킨다
-        vector<EditorUICaptureWrite> _listWriteReady SW_GUARDED_BY( _resultMutex );                         ///< 렌더 스레드가 넣고 UI 스레드가 워커에 넘긴다
-        shared_ptr<atomic<uint32>>                   _pWritesInFlight{ make_shared<atomic<uint32>>( 0u ) }; ///< 워커가 쓰는 중인 수(잡이 같이 들어 서브시스템보다 오래 살 수 있다)
-        unordered_map<string, TaskHandle>            _mapLastWriteByPath;                                   ///< UI 스레드 전용 — 파일마다 마지막에 낸 쓰기 잡. 같은 파일의 다음 쓰기는 이것 뒤에 돈다
-        EditorUICaptureJob                           _renderedJob{};                                        ///< 렌더 스레드 전용 — 이번 프레임에 그린 것
-        RHITextureSlot                               _texture{};                                            ///< 렌더 스레드 전용
-        IDAllocator<uint32>                          _ticketAllocator{};
-        uint32                                       _uiFrameCount{ 0 };     ///< `-gv_screenshotEditor` 대기 프레임 수
-        uint8                                        _bRendered{ SW_FALSE }; ///< 렌더 스레드 전용
-        uint8                                        _bGlobalRequested{ SW_FALSE };
+        vector<EditorUICaptureJob>        _listQueued;          ///< UI 스레드 전용
+        vector<uint64>                    _listExcludedTexture; ///< UI 스레드 전용 — 캡처에서 뺄 ImGui 텍스처 ID(`setTextureExcluded`)
+        mutable mutex                     _resultMutex;
+        vector<Result> _listResult        SW_GUARDED_BY( _resultMutex );                         ///< `_resultMutex` 로 지킨다
+        vector<Write> _listWriteReady     SW_GUARDED_BY( _resultMutex );                         ///< 렌더 스레드가 넣고 UI 스레드가 워커에 넘긴다
+        shared_ptr<atomic<uint32>>        _pWritesInFlight{ make_shared<atomic<uint32>>( 0u ) }; ///< 워커가 쓰는 중인 수(잡이 같이 들어 서브시스템보다 오래 살 수 있다)
+        unordered_map<string, TaskHandle> _mapLastWriteByPath;                                   ///< UI 스레드 전용 — 파일마다 마지막에 낸 쓰기 잡. 같은 파일의 다음 쓰기는 이것 뒤에 돈다
+        EditorUICaptureJob                _renderedJob{};                                        ///< 렌더 스레드 전용 — 이번 프레임에 그린 것
+        RHITextureSlot                    _texture{};                                            ///< 렌더 스레드 전용
+        IDAllocator<uint32>               _ticketAllocator{};
+        uint32                            _uiFrameCount{ 0 };     ///< `-gv_screenshotEditor` 대기 프레임 수
+        uint8                             _bRendered{ SW_FALSE }; ///< 렌더 스레드 전용
+        uint8                             _bGlobalRequested{ SW_FALSE };
     };
 } // namespace sw::editor

@@ -69,7 +69,7 @@ namespace
             if ( _pDestroyCount != nullptr )
                 ++( *_pDestroyCount );
         }
-        void collectDrawElements( ExtensionDrawCollector& /*out*/, const ExtensionFrameContext& /*frame*/ ) const override {}
+        void collectDrawElements( ExtensionDrawCollector& /*out*/, const IExtensionSceneProxy::FrameContext& /*frame*/ ) const override {}
 
     private:
         int32* _pDestroyCount;

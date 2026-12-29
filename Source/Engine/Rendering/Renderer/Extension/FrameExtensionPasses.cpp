@@ -35,7 +35,7 @@ namespace sw
                 const bool bSameProgram = lhs._program._shaderPath == rhs._program._shaderPath && lhs._program._bCullBack == rhs._program._bCullBack &&
                                           lhs._program._bDepthWrite == rhs._program._bDepthWrite && lhs._program._bBlend == rhs._program._bBlend;
                 const bool bSameReads   = lhs._listRead.size() == rhs._listRead.size() &&
-                                          std::equal( lhs._listRead.begin(), lhs._listRead.end(), rhs._listRead.begin(), []( const ExtensionPassRead& a, const ExtensionPassRead& b )
+                                          std::equal( lhs._listRead.begin(), lhs._listRead.end(), rhs._listRead.begin(), []( const ExtensionPassParams::Read& a, const ExtensionPassParams::Read& b )
                 { return a._attachment == b._attachment && a._role == b._role; } );
                 return lhs._name == rhs._name && lhs._injectionPoint == rhs._injectionPoint && lhs._listWrite == rhs._listWrite && lhs._depthAttachment == rhs._depthAttachment && bSameReads &&
                        bSameProgram;
@@ -61,7 +61,7 @@ namespace sw
     {
         ExtensionPassAttachmentIndex result{};
         result._listRead.reserve( params._listRead.size() );
-        for ( const ExtensionPassRead& read : params._listRead )
+        for ( const ExtensionPassParams::Read& read : params._listRead )
         {
             result._listRead.push_back( pipelineDesc.findAttachmentIndex( read._attachment ) );
         }
@@ -102,7 +102,7 @@ namespace sw
         // (언리얼 SceneViewExtension 의 IsActiveThisFrame). 선언한 파이프라인에서 목록에 빠진 셰이더는 아래 2) 가 오류로 알린다(쿠킹되지 않는다).
         if ( _pipeline.getDesc()._listExtensionShader.empty() )
             return false;
-        const ExtensionFrameContext frameInfo{ outputWidth, outputHeight };
+        const IExtensionSceneProxy::FrameContext frameInfo{ outputWidth, outputHeight };
         // 등록 때 받은 선언이다 — 등록 · 해제가 없으면 지난 합본을 그대로 쓴다. 해제는 이 모듈 구간(ScopedExtensionRender)이 끝나기를 기다리므로 합본은 구간 안에서 바뀌지 않는다.
         registry.refreshDeclarations();
         const ExtensionPassBuilder& builder = registry.getDeclarations();
@@ -266,7 +266,7 @@ namespace sw
         check._graphName       = hashed_string( graphName.c_str() );
         check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._graphName.getHash(), static_cast<uint64>( params._injectionPoint ) );
         // 이름 해시는 대소문자를 무시한다(빈 이름은 0).
-        for ( const ExtensionPassRead& read : params._listRead )
+        for ( const ExtensionPassParams::Read& read : params._listRead )
         {
             check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( read._attachment.getHash() ) );
             check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( read._role ) );
@@ -288,7 +288,7 @@ namespace sw
             const RenderPassAttachment* const pAttachment = _pipeline.getDesc().findAttachment( name );
             return pAttachment != nullptr && pAttachment->isMultisample();
         };
-        const bool bReadsMultisample  = ContainerUtil::containsIf( params._listRead, [&isMultisample]( const ExtensionPassRead& read )
+        const bool bReadsMultisample  = ContainerUtil::containsIf( params._listRead, [&isMultisample]( const ExtensionPassParams::Read& read )
         { return isMultisample( read._attachment ); } );
         const bool bMultisampleTarget = ContainerUtil::containsIf( params._listWrite, isMultisample ) || isMultisample( params._depthAttachment );
         if ( bReadsMultisample || bMultisampleTarget )
@@ -298,8 +298,8 @@ namespace sw
         }
         for ( size_t readIndex = 0; readIndex < params._listRead.size(); ++readIndex )
         {
-            const ExtensionPassRead& read = params._listRead[readIndex];
-            RHIFormat                readFormat{ RHIFormat::Unknown };
+            const ExtensionPassParams::Read& read = params._listRead[readIndex];
+            RHIFormat                        readFormat{ RHIFormat::Unknown };
             if ( tryGetAttachmentFormat( read._attachment, readFormat ) == false || VectorUtil::contains( params._listWrite, read._attachment ) )
             {
                 check._pFailure = "pass reads an unknown attachment, or reads and writes the same one";

@@ -285,8 +285,8 @@ namespace sw
 
     expected<string> UserSettingsSubsystem::makeUserJSON() const
     {
-        const vector<UserSettingDef>&  listSetting = _schema.getSettings();
-        vector<UserSettingsWriteEntry> listEntry;
+        const vector<UserSettingDef>&             listSetting = _schema.getSettings();
+        vector<UserSettingsFileEntry::WriteEntry> listEntry;
         for ( size_t settingIndex = 0; settingIndex < _listState.size(); ++settingIndex )
         {
             const SettingState& state = _listState[settingIndex];
@@ -294,7 +294,7 @@ namespace sw
             const string& value = state._bUnconfirmed ? state._revertValue : state._committedValue;
             if ( value == state._defaultValue )
                 continue;
-            listEntry.push_back( UserSettingsWriteEntry{ listSetting[settingIndex], value } );
+            listEntry.push_back( UserSettingsFileEntry::WriteEntry{ listSetting[settingIndex], value } );
         }
         return UserSettingsFileEntry::makeJSON( _schema, listEntry, _carriedFile );
     }
@@ -313,7 +313,7 @@ namespace sw
         // 로컬 저장 슬롯(GameFramework)이 아니라 FileUtil 의 원자 쓰기다. Engine 이 GameFramework 를 볼 수 없고, 사람이 고치는 평문 JSON 이다(언리얼 GameUserSettings.ini 자리).
         // 교체 재시도 sleep 이 이 안에 있다(`FileUtil::writeAtomically`, Core 라 프로파일러를 못 쓴다). 서비스가 묶이기 전 호출은 계측 없이 쓴다.
         const auto writeText = [&filePath, &text]
-        { return FileUtil::writeFile( filePath, *text, FileWriteParams{ FileSyncMode::Durable } ).has_value(); };
+        { return FileUtil::writeFile( filePath, *text, FileUtil::WriteParams{ FileUtil::WriteParams::SyncMode::Durable } ).has_value(); };
         const bool bWritten = [&writeText]
         {
             if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
@@ -404,7 +404,7 @@ namespace sw
         return settingIndex.has_value() ? string_view( _listState[*settingIndex]._committedValue ) : string_view{};
     }
 
-    bool UserSettingsSubsystem::getBoolValue( const UserSettingKey<bool>& key ) const
+    bool UserSettingsSubsystem::getBoolValue( const SettingKey<bool>& key ) const
     {
         bool                        bValue{ false };
         [[maybe_unused]] const bool bParsed = StringUtil::tryParseBool( getKeyValue( key._settingID, key._settingIndex ), bValue );
@@ -412,7 +412,7 @@ namespace sw
         return bValue;
     }
 
-    int32 UserSettingsSubsystem::getIntValue( const UserSettingKey<int32>& key ) const
+    int32 UserSettingsSubsystem::getIntValue( const SettingKey<int32>& key ) const
     {
         int32                       value{ 0 };
         [[maybe_unused]] const bool bParsed = StringUtil::parseInt( getKeyValue( key._settingID, key._settingIndex ), value );
@@ -420,7 +420,7 @@ namespace sw
         return value;
     }
 
-    float32 UserSettingsSubsystem::getFloatValue( const UserSettingKey<float32>& key ) const
+    float32 UserSettingsSubsystem::getFloatValue( const SettingKey<float32>& key ) const
     {
         float32                     value{ 0.0f };
         [[maybe_unused]] const bool bParsed = StringUtil::parseFloat( getKeyValue( key._settingID, key._settingIndex ), value );
@@ -519,7 +519,7 @@ namespace sw
         }
         if ( def._type == UserSettingType::KeyBinding )
         {
-            UserSettingBindingConflict conflict;
+            SettingBindingConflict conflict;
             if ( tryGetBindingConflict( def._id, outNormalized, conflict ) )
                 return UserSettingSetResult::Conflict;
         }
@@ -603,9 +603,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 5) 적용, 되돌리기, 확인
     // ------------------------------------------------------------------------------
-    UserSettingsApplyResult UserSettingsSubsystem::applyPending()
+    UserSettingsSubsystem::ApplyResult UserSettingsSubsystem::applyPending()
     {
-        UserSettingsApplyResult       result;
+        ApplyResult                   result;
         const vector<UserSettingDef>& listSetting     = _schema.getSettings();
         Duration                      confirmDuration = Duration::zero();
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
@@ -792,7 +792,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 6) 키 바인딩
     // ------------------------------------------------------------------------------
-    bool UserSettingsSubsystem::tryGetBindingConflict( const hashed_string& settingID, string_view slotText, UserSettingBindingConflict& outConflict ) const
+    bool UserSettingsSubsystem::tryGetBindingConflict( const hashed_string& settingID, string_view slotText, SettingBindingConflict& outConflict ) const
     {
         const optional<uint32> settingFound = findIndex( settingID );
         if ( settingFound.has_value() == false )
@@ -853,7 +853,7 @@ namespace sw
         if ( _schema.getSettings()[settingIndex]._type != UserSettingType::KeyBinding )
             return UserSettingSetResult::Rejected;
 
-        UserSettingBindingConflict conflict;
+        SettingBindingConflict conflict;
         if ( tryGetBindingConflict( settingID, slotText, conflict ) == false )
             return setPendingValue( settingID, slotText );
         if ( policy == UserSettingBindingPolicy::Reject || conflict._settingID.empty() )
@@ -958,9 +958,9 @@ namespace sw
     {
         if ( isAvailableAt( settingIndex ) == false )
             return true;
-        const UserSettingDef&              def = _schema.getSettings()[settingIndex];
-        const UserSettingTargetApplyParams params{ def, value, getTargets()._pGlobalVariableManager, getTargets()._pCommandLine, _registry, bStartup,
-                                                   value == _listState[settingIndex]._defaultValue };
+        const UserSettingDef&                                      def = _schema.getSettings()[settingIndex];
+        const UserSettingsSchema::SettingTargetTraits::ApplyParams params{ def, value, getTargets()._pGlobalVariableManager, getTargets()._pCommandLine, _registry, bStartup,
+                                                                           value == _listState[settingIndex]._defaultValue };
         return UserSettingsSchema::getTargetTraits( def._targetType )._pApply( params );
     }
 

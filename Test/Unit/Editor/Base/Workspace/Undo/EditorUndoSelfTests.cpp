@@ -91,7 +91,7 @@ namespace sw::editor
                 const size_t commandCount = stack.getCommandCount();
                 {
                     EditorTransaction              transaction;
-                    const expected<ObjectSnapshot> uncaptured = unexpected( Error{ ErrorType::InvalidArgument, "uncaptured probe" } );
+                    const expected<ObjectSnapshot> uncaptured = unexpected( Error{ Error::Type::InvalidArgument, "uncaptured probe" } );
                     transaction.recordModify( pObject, uncaptured, uncaptured, "Uncaptured Probe" );
                 }
                 (void)context.expect( stack.getCommandCount() == commandCount, "an uncaptured snapshot pushed an undo step" );

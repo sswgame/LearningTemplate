@@ -37,22 +37,6 @@ namespace sw
         Stop,         ///< 걷기를 멈춘다
     };
 
-    /**
-     * @brief 칸 역할(`PROPERTY( Replicated )` · `SaveGame` · `RuntimeState` · `Interp`)의 비트 집합입니다. 비면 모든 칸입니다.
-     * @details 역할을 묻는 곳마다 메타데이터 플래그를 따로 읽지 않게 한 형식이다 — 걷는 쪽이 이 집합 하나로 거른다. 비트는 `PropertyMetadataFlag` 그대로다.
-     */
-    struct PropertyRoleMask
-    {
-        PropertyMetadataFlag _bits{ PropertyMetadataFlag::None };
-
-        static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::RuntimeState }; }
-
-        constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ EnumUtil::setFlag( _bits, other._bits ) }; }
-
-        /** @brief 칸이 집합의 역할 하나라도 가지면(집합이 비면 늘) true 입니다. */
-        bool matches( const PropertyMetadata& metadata ) const noexcept { return _bits == PropertyMetadataFlag::None || metadata.hasFlag( _bits ); }
-    };
-
     /** @brief 방문한 칸 하나입니다. @p TObject 는 `void`(쓰기) 또는 `const void`(읽기)입니다. */
     template <typename TObject>
     struct ReflectVisitFieldOf
@@ -69,6 +53,22 @@ namespace sw
     /** @brief 걷기 설정입니다. */
     struct ReflectVisitParams
     {
+        /**
+         * @brief 칸 역할(`PROPERTY( Replicated )` · `SaveGame` · `RuntimeState` · `Interp`)의 비트 집합입니다. 비면 모든 칸입니다.
+         * @details 역할을 묻는 곳마다 메타데이터 플래그를 따로 읽지 않게 한 형식이다 — 걷는 쪽이 이 집합 하나로 거른다. 비트는 `PropertyMetadataFlag` 그대로다.
+         */
+        struct PropertyRoleMask
+        {
+            PropertyMetadataFlag _bits{ PropertyMetadataFlag::None };
+
+            static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::RuntimeState }; }
+
+            constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ EnumUtil::setFlag( _bits, other._bits ) }; }
+
+            /** @brief 칸이 집합의 역할 하나라도 가지면(집합이 비면 늘) true 입니다. */
+            bool matches( const PropertyMetadata& metadata ) const noexcept { return _bits == PropertyMetadataFlag::None || metadata.hasFlag( _bits ); }
+        };
+
         PropertyRoleMask       _roleMask{};          ///< 이 역할의 칸만 알린다(최상위만 거른다 — 고른 칸 안의 구조체 칸은 모두 그 칸의 몫이다)
         uint8                  _bIntoValues     : 1; ///< 반사 구조체 값 · 구조체 원소 시퀀스로 내려간다
         uint8                  _bWithBase       : 1; ///< 최상위 타입의 기반 칸부터 돈다. 끄면 그 타입이 선언한 칸만이다(타입 단계마다 따로 도는 소비자 — `ReflectionDocWriter`)
@@ -84,29 +84,6 @@ namespace sw
         {
         }
     };
-
-    namespace internal
-    {
-        /** @brief 방문자가 객체 끝 갈고리 `onObjectEnd( const TypeInfo&, TObject* pInstance, uint32 depth )` 를 가지면 true 입니다. */
-        template <typename TVisitor, typename = void>
-        struct ReflectVisitorObjectEnd : std::false_type
-        {
-        };
-        template <typename TVisitor>
-        struct ReflectVisitorObjectEnd<TVisitor, std::void_t<decltype( &TVisitor::onObjectEnd )>> : std::true_type
-        {
-        };
-
-        /** @brief 방문자가 깊이 한도 갈고리 `ReflectVisitFlow onDepthLimit( const TypeInfo&, uint32 depth )` 를 가지면 true 입니다. */
-        template <typename TVisitor, typename = void>
-        struct ReflectVisitorDepthLimit : std::false_type
-        {
-        };
-        template <typename TVisitor>
-        struct ReflectVisitorDepthLimit<TVisitor, std::void_t<decltype( &TVisitor::onDepthLimit )>> : std::true_type
-        {
-        };
-    } // namespace internal
 
     /**
      * @class ReflectPropertyVisitor
@@ -161,12 +138,32 @@ namespace sw
         }
 
     private:
+        /** @brief 방문자가 객체 끝 갈고리 `onObjectEnd( const TypeInfo&, TObject* pInstance, uint32 depth )` 를 가지면 true 입니다. */
+        template <typename TVisitor, typename = void>
+        struct ObjectEnd : std::false_type
+        {
+        };
+        template <typename TVisitor>
+        struct ObjectEnd<TVisitor, std::void_t<decltype( &TVisitor::onObjectEnd )>> : std::true_type
+        {
+        };
+
+        /** @brief 방문자가 깊이 한도 갈고리 `ReflectVisitFlow onDepthLimit( const TypeInfo&, uint32 depth )` 를 가지면 true 입니다. */
+        template <typename TVisitor, typename = void>
+        struct DepthLimit : std::false_type
+        {
+        };
+        template <typename TVisitor>
+        struct DepthLimit<TVisitor, std::void_t<decltype( &TVisitor::onDepthLimit )>> : std::true_type
+        {
+        };
+
         template <typename TObject, typename TVisitor>
         ReflectVisitFlow visitObject( const TypeInfo& type, TObject* pInstance, TVisitor& visitor, const uint32 depth ) const
         {
             if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
             {
-                if constexpr ( internal::ReflectVisitorDepthLimit<std::decay_t<TVisitor>>::value )
+                if constexpr ( ReflectPropertyVisitor::DepthLimit<std::decay_t<TVisitor>>::value )
                 {
                     return visitor.onDepthLimit( type, depth );
                 }
@@ -177,7 +174,7 @@ namespace sw
                     return ReflectVisitFlow::Stop;
                 }
             }
-            const PropertyListView listProperty = type.getProperties( depth == 0 && _params._bWithBase == SW_FALSE ? TypeScope::Own : TypeScope::WithBase );
+            const PropertyListView listProperty = type.getProperties( depth == 0 && _params._bWithBase == SW_FALSE ? TypeInfo::Scope::Own : TypeInfo::Scope::WithBase );
             for ( const PropertyInfo& prop : listProperty )
             {
                 if ( depth == 0 && _params._roleMask.matches( *prop._metadata ) == false )
@@ -193,7 +190,7 @@ namespace sw
                 if ( visitValue( prop, pValue, visitor, depth ) == ReflectVisitFlow::Stop )
                     return ReflectVisitFlow::Stop;
             }
-            if constexpr ( internal::ReflectVisitorObjectEnd<std::decay_t<TVisitor>>::value )
+            if constexpr ( ReflectPropertyVisitor::ObjectEnd<std::decay_t<TVisitor>>::value )
                 visitor.onObjectEnd( type, pInstance, depth );
             return ReflectVisitFlow::Continue;
         }

@@ -659,17 +659,17 @@ namespace sw
             return;
 
         // 사본으로 알린다. 지난 항목은 플레이어가 가진 에셋의 원소라, 핸들러가 다른 시퀀스를 설정하면(`setSequence`) 남은 포인터가 무효가 된다.
-        vector<SequenceFiredEvent> listEvent;
+        vector<FiredEvent> listEvent;
         listEvent.reserve( listCrossed.size() );
         for ( const SequenceTrackItem* pItem : listCrossed )
         {
-            SequenceFiredEvent event;
+            FiredEvent event;
             event._item   = *pItem;
             event._target = view.findHandle( pItem->_binding );
             listEvent.push_back( std::move( event ) );
             _history.record( SequenceHistoryType::Event, _player.getCurrentFrame(), pItem->_binding, pItem->_name );
         }
-        for ( const SequenceFiredEvent& event : listEvent )
+        for ( const FiredEvent& event : listEvent )
         {
             _sequenceEventMulticast.broadcast( event );
         }

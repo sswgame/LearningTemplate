@@ -51,13 +51,13 @@ SW_TEST_CASE( DomainTreeTest, DepthAndConcurrencyLimitsRefuseOpening )
     SW_EXPECT_EQUAL( 2, tree.computeDepth( second ) );
 
     const expected<uint32> tooDeep = tree.open( world, hero, 2, 4 );
-    SW_EXPECT_TRUE( tooDeep.has_value() == false && tooDeep.error().type() == ErrorType::AccessDenied );
+    SW_EXPECT_TRUE( tooDeep.has_value() == false && tooDeep.error().type() == Error::Type::AccessDenied );
     const expected<uint32> tooMany = tree.open( world, other, 2, 2 );
-    SW_EXPECT_TRUE( tooMany.has_value() == false && tooMany.error().type() == ErrorType::Conflict );
+    SW_EXPECT_TRUE( tooMany.has_value() == false && tooMany.error().type() == Error::Type::Conflict );
     const expected<uint32> pending = tree.open( world, other, 2, 4 );
     SW_REQUIRE_TRUE( pending.has_value() );
     const expected<uint32> twice = tree.open( world, other, 2, 4 ); // 아직 여는 중이다
-    SW_EXPECT_TRUE( twice.has_value() == false && twice.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( twice.has_value() == false && twice.error().type() == Error::Type::AlreadyExists );
 }
 
 SW_TEST_CASE( DomainTreeTest, HigherPriorityTakesAParticipant )

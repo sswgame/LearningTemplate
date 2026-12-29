@@ -19,7 +19,7 @@ namespace sw
     struct SW_API CallStack
     {
         // DeadlockDetector 가 "mutex 를 잠글 때마다" 이 구조체로 캡처하고 복사하므로 얕게 유지한다.
-        // 깊은 스택이 필요한 크래시 리포트는 DeepCallStack 을 쓴다.
+        // 깊은 스택이 필요한 크래시 리포트는 CallStackCapture::DeepStack 을 쓴다.
         static constexpr uint32 kMaxFrames            = 16;
         void*                   _arrFrame[kMaxFrames] = { nullptr };
         uint64                  _hash{ 0 };
@@ -48,18 +48,6 @@ namespace sw
         bool operator!=( const CallStack& other ) const { return ( *this == other ) == false; }
     };
 
-    /**
-     * @brief 크래시 리포트용 깊은 콜 스택입니다.
-     * @details CallStack 은 DeadlockDetector 가 잠글 때마다 캡처하고 복사하므로 얕아야 합니다. 반면 크래시는 한 번만 기록하고
-     *          깊이가 곧 진단 가치라서 별도 타입으로 둡니다.
-     */
-    struct SW_API DeepCallStack
-    {
-        static constexpr uint32 kMaxFrames            = 64;
-        void*                   _arrFrame[kMaxFrames] = { nullptr };
-        uint32                  _frameCount{ 0 };
-    };
-
     // ------------------------------------------------------------------------------
     // 1-1) 심볼 변환의 공통 관문 — 플랫폼 구현이 시작하기 전에 함께 거치는 두 곳
     // ------------------------------------------------------------------------------
@@ -77,6 +65,18 @@ namespace sw
     class SW_API CallStackCapture
     {
     public:
+        /**
+         * @brief 크래시 리포트용 깊은 콜 스택입니다.
+         * @details CallStack 은 DeadlockDetector 가 잠글 때마다 캡처하고 복사하므로 얕아야 합니다. 반면 크래시는 한 번만 기록하고
+         *          깊이가 곧 진단 가치라서 별도 타입으로 둡니다.
+         */
+        struct SW_API DeepStack
+        {
+            static constexpr uint32 kMaxFrames            = 64;
+            void*                   _arrFrame[kMaxFrames] = { nullptr };
+            uint32                  _frameCount{ 0 };
+        };
+
         /**
          * @brief 심볼 핸들을 로드합니다. capture 전에 한 번 부릅니다.
          */
@@ -103,7 +103,7 @@ namespace sw
          * @details 크래시 핸들러용입니다. 핸들러 안에서 capture() 를 부르면 예외 디스패치 프레임(KiUserExceptionDispatcher 등)이
          *          앞쪽을 채워서 정작 폴트 지점이 잘립니다. 컨텍스트에서 스택을 따라가면 실제 폴트 프레임이 [0] 에 옵니다.
          */
-        static void captureFromContext( DeepCallStack& outStack, void* pPlatformContext, void* pPlatformThread = nullptr );
+        static void captureFromContext( DeepStack& outStack, void* pPlatformContext, void* pPlatformThread = nullptr );
 
         /**
          * @brief 캡처한 프레임을 심볼 · 파일 · 줄 번호 문자열로 바꿉니다.
@@ -117,7 +117,7 @@ namespace sw
          * @brief 깊은 콜 스택(크래시 리포트용)을 심볼 문자열로 바꿉니다.
          * @param pFrameProgress 프레임 하나를 풀 때마다 1 을 더할 칸(크래시 보고의 진척 — `CrashHandler::recordProgress`). 없으면 nullptr
          */
-        static string symbolize( const DeepCallStack& stack, atomic<uint32>* pFrameProgress = nullptr );
+        static string symbolize( const DeepStack& stack, atomic<uint32>* pFrameProgress = nullptr );
 
     private:
         /** @brief 첫 `initialize` 가 부르는 플랫폼 준비입니다(Windows 는 DbgHelp 초기화, POSIX 는 `backtrace` 예열). 참조 수는 공용 파일이 센다. */
@@ -125,7 +125,7 @@ namespace sw
         /** @brief 마지막 `shutdown` 이 부르는 플랫폼 정리입니다. */
         static void shutdownPlatform();
         /**
-         * @brief `CallStack` · `DeepCallStack` 이 함께 쓰는 심볼 변환 본체입니다(플랫폼 파일).
+         * @brief `CallStack` · `DeepStack` 이 함께 쓰는 심볼 변환 본체입니다(플랫폼 파일).
          * @details 크래시 경로에서도 불리므로 막히지 않는다 — 다른 스레드가 심볼 변환 중이면 교착 대신 주소만 낸다.
          */
         static string symbolizeFrames( void* const* ppFrame, uint32 frameCount, atomic<uint32>* pFrameProgress );

@@ -180,43 +180,6 @@ namespace sw
         [[nodiscard]] bool applyRoad( const SplineRoadShape* pRoad );
     };
 
-    /** @brief 중심선 위로 내린 투영 결과입니다. */
-    struct KartTrackProjection
-    {
-        float3  _position{}; ///< 중심선 위에서 가장 가까운 점
-        float3  _tangent{ 0.0f, 0.0f, 1.0f };
-        float32 _distance{ 0.0f }; ///< 결승선부터의 중심선 거리(0..길이)
-        float32 _offset{ 0.0f };   ///< 옆 비킴(오른쪽이 +)
-        int32   _segment{ 0 };
-    };
-
-    /** @brief 중심선 위 한 지점의 좌표계입니다. */
-    struct KartTrackFrame
-    {
-        float3 _position{};
-        float3 _tangent{ 0.0f, 0.0f, 1.0f }; ///< 수평 단위 접선
-        float3 _right{ 1.0f, 0.0f, 0.0f };   ///< 수평 단위 벡터이며 오른쪽을 가리킨다
-
-        /** @brief 중심선에서 오른쪽으로 @p offset 만큼 비킨 자리입니다(음수는 왼쪽). 높이는 중심선 그대로다. */
-        float3 makePoint( float32 offset ) const { return float3{ _position._x + _right._x * offset, _position._y, _position._z + _right._z * offset }; }
-    };
-
-    /** @brief 문 하나입니다. 중심선에 직각인 선분이며, 0번은 결승선이고 1번부터는 체크포인트입니다. */
-    struct KartTrackGate
-    {
-        float3  _left{};
-        float3  _right{};
-        float3  _forward{ 0.0f, 0.0f, 1.0f };
-        float32 _distance{ 0.0f };
-    };
-
-    /** @brief 부스트 패드와 오프로드 구간을 거리(m)로 바꾼 것입니다. */
-    struct KartBoostPad
-    {
-        KartBoostPadDef _def{};
-        float32         _distance{ 0.0f };
-    };
-
     /**
      * @class KartTrack
      * @brief 중심선(`SplinePath`)과 정의로 거리, 투영, 문 통과를 계산합니다. 차의 땅(`IVehicleGround`)이기도 합니다.
@@ -225,6 +188,36 @@ namespace sw
     class SW_KIT_API KartTrack final : public IVehicleGround
     {
     public:
+        /** @brief 중심선 위로 내린 투영 결과입니다. */
+        struct Projection
+        {
+            float3  _position{}; ///< 중심선 위에서 가장 가까운 점
+            float3  _tangent{ 0.0f, 0.0f, 1.0f };
+            float32 _distance{ 0.0f }; ///< 결승선부터의 중심선 거리(0..길이)
+            float32 _offset{ 0.0f };   ///< 옆 비킴(오른쪽이 +)
+            int32   _segment{ 0 };
+        };
+
+        /** @brief 중심선 위 한 지점의 좌표계입니다. */
+        struct Frame
+        {
+            float3 _position{};
+            float3 _tangent{ 0.0f, 0.0f, 1.0f }; ///< 수평 단위 접선
+            float3 _right{ 1.0f, 0.0f, 0.0f };   ///< 수평 단위 벡터이며 오른쪽을 가리킨다
+
+            /** @brief 중심선에서 오른쪽으로 @p offset 만큼 비킨 자리입니다(음수는 왼쪽). 높이는 중심선 그대로다. */
+            float3 makePoint( float32 offset ) const { return float3{ _position._x + _right._x * offset, _position._y, _position._z + _right._z * offset }; }
+        };
+
+        /** @brief 문 하나입니다. 중심선에 직각인 선분이며, 0번은 결승선이고 1번부터는 체크포인트입니다. */
+        struct Gate
+        {
+            float3  _left{};
+            float3  _right{};
+            float3  _forward{ 0.0f, 0.0f, 1.0f };
+            float32 _distance{ 0.0f };
+        };
+
         REFLECT_BODY( DevReflect );
         KartTrack();
 
@@ -237,11 +230,11 @@ namespace sw
         [[nodiscard]] bool initialize( const KartTrackDef& def, const SplinePath& spline );
 
         /** @brief 가장 가까운 중심선 위치를 반환합니다(모든 구간을 검사합니다). */
-        KartTrackProjection project( const float3& position ) const;
+        Projection project( const float3& position ) const;
         /** @brief @p hintDistance 앞뒤 @p searchRange(m) 안의 구간만 검사합니다(겹쳐 지나는 트랙이나 질의가 많을 때 씁니다). */
-        KartTrackProjection project( const float3& position, float32 hintDistance, float32 searchRange ) const;
+        Projection project( const float3& position, float32 hintDistance, float32 searchRange ) const;
         /** @brief 거리 @p distance 의 좌표계를 반환합니다(감긴 거리도 허용합니다). */
-        KartTrackFrame sample( float32 distance ) const;
+        Frame sample( float32 distance ) const;
         /** @brief @p distance 에서 @p ahead(m) 앞까지 진행 방향이 도는 각(라디안, 오른쪽이 +)을 반환합니다. AI 가 곡선을 읽을 때 씁니다. */
         float32 computeHeadingChange( float32 distance, float32 ahead ) const;
         /** @brief 이동 @p from 에서 @p to 가 문 @p gateIndex 를 지났으면 방향(1 은 앞, -1 은 뒤)을 반환하고, 아니면 0 을 반환합니다. 수평으로만 봅니다. */
@@ -271,7 +264,7 @@ namespace sw
         optional<float32> collectCoin( const float3& position, int32& inoutLastCoin, int32& inoutCoinCount ) const;
         /** @brief 체크포인트 수를 반환합니다(결승선은 뺍니다). */
         int32                 getCheckpointCount() const { return static_cast<int32>( _listGate.size() ) - 1; }
-        const KartTrackGate&  getGate( int32 gateIndex ) const { return _listGate[static_cast<size_t>( gateIndex )]; }
+        const Gate&           getGate( int32 gateIndex ) const { return _listGate[static_cast<size_t>( gateIndex )]; }
         const vector<float3>& getItemBoxPositions() const { return _listItemBoxPosition; }
         /** @brief 중심선입니다. 길 모습은 호 길이 표(`SplinePath::getTablePoints`)의 꺾은선을 그린다. */
         const SplinePath&   getSpline() const { return _spline; }
@@ -280,12 +273,19 @@ namespace sw
         const IdentityToken& getRevision() const { return _revision; }
 
     private:
+        /** @brief 부스트 패드와 오프로드 구간을 거리(m)로 바꾼 것입니다. */
+        struct BoostPad
+        {
+            KartBoostPadDef _def{};
+            float32         _distance{ 0.0f };
+        };
+
         /** @brief `_spline` 을 세운 뒤의 공통 처리(길이 검사, 문, 아이템 상자, 부스트 패드)입니다. */
         [[nodiscard]] bool rebuildFromSpline();
-        KartTrackGate      makeGate( float32 distance ) const;
+        Gate               makeGate( float32 distance ) const;
         /** @brief @p distance 가 [@p fromDistance, @p toDistance] 안에 있는지 반환합니다(감김을 허용합니다). */
         bool isWithinSpan( float32 distance, float32 fromDistance, float32 toDistance ) const;
-        bool isInZone( const KartSurfaceZoneDef& zone, const KartTrackProjection& projection ) const;
+        bool isInZone( const KartSurfaceZoneDef& zone, const Projection& projection ) const;
         /** @brief 거리를 [0, 길이) 로 감습니다. */
         FUNCTION( TestCallable )
         float32 wrapDistance( float32 distance ) const;
@@ -297,13 +297,13 @@ namespace sw
         optional<int32> findBoostPadAt( const float3& position ) const;
 
     private:
-        KartTrackDef          _def;
-        SplinePath            _spline;
-        vector<KartTrackGate> _listGate;
-        vector<float3>        _listItemBoxPosition;
-        vector<float3>        _listCoinPosition;
-        vector<KartBoostPad>  _listBoostPad;
-        IdentityToken         _revision;
+        KartTrackDef     _def;
+        SplinePath       _spline;
+        vector<Gate>     _listGate;
+        vector<float3>   _listItemBoxPosition;
+        vector<float3>   _listCoinPosition;
+        vector<BoostPad> _listBoostPad;
+        IdentityToken    _revision;
     };
 
     /**

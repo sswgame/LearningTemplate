@@ -29,7 +29,7 @@ namespace sw::editor
     {
     }
 
-    void MultiplayerInProcessViewModel::gather( MultiplayerInProcessViewState& outState ) const
+    void MultiplayerInProcessViewModel::gather( State& outState ) const
     {
         const vector<const NetSimulationGameEntry*>& listGame = NetSimulationGameRegistry::getGames();
         outState._listGameName.resize( listGame.size() );
@@ -45,7 +45,7 @@ namespace sw::editor
         outState._inputFocus                        = session.getInputFocus(); // 월드 목록은 탭이 진행 뒤에 `gatherWorlds` 로 한 번만 모은다(프레임마다 두 번 모으지 않는다)
     }
 
-    void MultiplayerInProcessViewModel::gatherWorlds( MultiplayerInProcessViewState& outState ) const
+    void MultiplayerInProcessViewModel::gatherWorlds( State& outState ) const
     {
         const NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
         outState._inputFocus                        = session.getInputFocus();
@@ -57,8 +57,8 @@ namespace sw::editor
         const vector<const NetSimulationGameEntry*>& listGame = NetSimulationGameRegistry::getGames();
         if ( gameIndex < 0 || static_cast<size_t>( gameIndex ) >= listGame.size() )
             return;
-        NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
-        EditorNetSimulationDesc       settings;
+        NetSimulationEditorSubsystem&      session = MultiplayerInProcessViewModelInternal::getSession();
+        NetSimulationEditorSubsystem::Desc settings;
         settings._gameName    = listGame[static_cast<size_t>( gameIndex )]->_name;
         settings._clientCount = clientCount;
         _lastError.clear();

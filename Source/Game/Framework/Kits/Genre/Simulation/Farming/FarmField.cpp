@@ -42,9 +42,9 @@ namespace sw
     {
         // 밭 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮기고, 줄어 밖에 남은 밭이 있으면 거절한다(감사 A-6). 칸마다 이름(4) + 자람(4) + 깃발(1) + 거른 날(1)
         const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
-        GridTopologyIO::serializeCells( io, _topology, savedTopology, _listTile, kTileStateMinBytes, [this]( StateIO& tileIO, FarmTile& tile )
+        GridTopologyIO::serializeCells( io, _topology, savedTopology, _listTile, kTileStateMinBytes, [this]( StateIO& tileIO, Tile& tile )
         { serializeTile( tileIO, tile ); },
-                                        []( const FarmTile& tile )
+                                        []( const Tile& tile )
         { return tile.hasCrop() == false && tile._bTilled == SW_FALSE; } );
     }
 
@@ -69,10 +69,10 @@ namespace sw
         } );
     }
 
-    void FarmField::serializeTile( StateIO& io, FarmTile& tile ) const
+    void FarmField::serializeTile( StateIO& io, Tile& tile ) const
     {
         if ( io.isReading() )
-            tile = FarmTile{};
+            tile = Tile{};
         io.value( tile._cropID );
         io.value( tile._growth );
         uint8 flags = static_cast<uint8>( ( tile._bTilled != SW_FALSE ? 1u : 0u ) | ( tile._bWatered != SW_FALSE ? 2u : 0u ) |
@@ -92,7 +92,7 @@ namespace sw
         }
     }
 
-    bool FarmField::isTileValid( const FarmTile& tile ) const
+    bool FarmField::isTileValid( const Tile& tile ) const
     {
         // 물은 간 땅에만 준다(비도 같다).
         if ( tile._bWatered == SW_TRUE && tile._bTilled == SW_FALSE )
@@ -112,7 +112,7 @@ namespace sw
 
     FarmActionResult FarmField::till( int32 x, int32 y )
     {
-        FarmTile* pTile = findTileMutable( x, y );
+        Tile* pTile = findTileMutable( x, y );
         if ( pTile == nullptr )
             return FarmActionResult::OutOfBounds;
         if ( pTile->hasCrop() )
@@ -125,7 +125,7 @@ namespace sw
 
     FarmActionResult FarmField::water( int32 x, int32 y )
     {
-        FarmTile* pTile = findTileMutable( x, y );
+        Tile* pTile = findTileMutable( x, y );
         if ( pTile == nullptr )
             return FarmActionResult::OutOfBounds;
         if ( pTile->_bTilled == SW_FALSE )
@@ -146,7 +146,7 @@ namespace sw
 
     FarmActionResult FarmField::plant( int32 x, int32 y, const hashed_string& seedItem, const hashed_string& season )
     {
-        FarmTile* pTile = findTileMutable( x, y );
+        Tile* pTile = findTileMutable( x, y );
         if ( pTile == nullptr )
             return FarmActionResult::OutOfBounds;
         if ( pTile->_bTilled == SW_FALSE )
@@ -168,9 +168,9 @@ namespace sw
 
     FarmActionResult FarmField::harvest( int32 x, int32 y, hashed_string& outProduceItem, int32& outCount, const Inventory* pBag )
     {
-        outProduceItem  = hashed_string{};
-        outCount        = 0;
-        FarmTile* pTile = findTileMutable( x, y );
+        outProduceItem = hashed_string{};
+        outCount       = 0;
+        Tile* pTile    = findTileMutable( x, y );
         if ( pTile == nullptr )
             return FarmActionResult::OutOfBounds;
         if ( pTile->hasCrop() == false )
@@ -209,13 +209,13 @@ namespace sw
 
     int32 FarmField::computeHarvestQuality( int32 x, int32 y ) const
     {
-        const FarmTile* pTile = findTile( x, y );
+        const Tile* pTile = findTile( x, y );
         return pTile != nullptr && pTile->_bReady == SW_TRUE ? _pCatalog->findHarvestQuality( pTile->_dryDays ) : 0;
     }
 
     void FarmField::advanceDay( const hashed_string& newSeason, bool bRain )
     {
-        for ( FarmTile& tile : _listTile )
+        for ( Tile& tile : _listTile )
         {
             const CropDef* pCrop = tile.hasCrop() ? findCropDef( tile ) : nullptr;
             if ( pCrop != nullptr && tile._bWithered == SW_FALSE )
@@ -227,7 +227,7 @@ namespace sw
                     if ( tile._growth >= pCrop->_growthDays )
                         tile._bReady = SW_TRUE;
                 }
-                else if ( tile._bReady == SW_FALSE && tile._dryDays < FarmTile::kMaxDryDays )
+                else if ( tile._bReady == SW_FALSE && tile._dryDays < Tile::kMaxDryDays )
                 {
                     ++tile._dryDays;
                 }
@@ -243,7 +243,7 @@ namespace sw
         }
     }
 
-    const FarmTile* FarmField::findTile( int32 x, int32 y ) const
+    const FarmField::Tile* FarmField::findTile( int32 x, int32 y ) const
     {
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
         return tileIndex.has_value() ? &_listTile[*tileIndex] : nullptr;
@@ -251,28 +251,28 @@ namespace sw
 
     uint32 FarmField::getTilledCount() const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bTilled>( _listTile, SW_TRUE ) );
+        return static_cast<uint32>( VectorUtil::countBy<&Tile::_bTilled>( _listTile, SW_TRUE ) );
     }
 
     uint32 FarmField::getWateredCount() const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bWatered>( _listTile, SW_TRUE ) );
+        return static_cast<uint32>( VectorUtil::countBy<&Tile::_bWatered>( _listTile, SW_TRUE ) );
     }
 
     uint32 FarmField::getCropCount() const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::hasCrop>( _listTile, true ) );
+        return static_cast<uint32>( VectorUtil::countBy<&Tile::hasCrop>( _listTile, true ) );
     }
 
     uint32 FarmField::getReadyCount() const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bReady>( _listTile, SW_TRUE ) );
+        return static_cast<uint32>( VectorUtil::countBy<&Tile::_bReady>( _listTile, SW_TRUE ) );
     }
 
     float32 FarmField::computeGrowthRatio( int32 x, int32 y ) const
     {
-        const FarmTile* pTile = findTile( x, y );
-        const CropDef*  pCrop = pTile != nullptr && pTile->hasCrop() ? findCropDef( *pTile ) : nullptr;
+        const Tile*    pTile = findTile( x, y );
+        const CropDef* pCrop = pTile != nullptr && pTile->hasCrop() ? findCropDef( *pTile ) : nullptr;
         if ( pCrop == nullptr )
             return 0.0f;
         if ( pTile->_bReady == SW_TRUE )
@@ -280,12 +280,12 @@ namespace sw
         return MathUtil::clamp( static_cast<float32>( pTile->_growth ) / static_cast<float32>( MathUtil::max( 1, pCrop->_growthDays ) ), 0.0f, 1.0f );
     }
 
-    FarmTile* FarmField::findTileMutable( int32 x, int32 y )
+    FarmField::Tile* FarmField::findTileMutable( int32 x, int32 y )
     {
-        return const_cast<FarmTile*>( findTile( x, y ) );
+        return const_cast<Tile*>( findTile( x, y ) );
     }
 
-    const CropDef* FarmField::findCropDef( const FarmTile& tile ) const
+    const CropDef* FarmField::findCropDef( const Tile& tile ) const
     {
         return _pCatalog->findCrop( tile._cropID );
     }

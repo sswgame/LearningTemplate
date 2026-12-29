@@ -31,14 +31,6 @@ namespace sw::editor
 
     class EditorStateTextHistory;
 
-    /** @brief 보일 변수 목록에서 모듈 하나가 차지하는 구간 [`_begin`, `_end`) 입니다. */
-    struct GlobalVariableModuleRange
-    {
-        string _name; ///< 모듈 이름(모듈이 없는 변수는 "Global / Core")
-        uint32 _begin{ 0 };
-        uint32 _end{ 0 };
-    };
-
     /**
      * @class GlobalVariablesViewModel
      * @brief 전역 변수 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -47,6 +39,14 @@ namespace sw::editor
     class GlobalVariablesViewModel
     {
     public:
+        /** @brief 보일 변수 목록에서 모듈 하나가 차지하는 구간 [`_begin`, `_end`) 입니다. */
+        struct VariableModuleRange
+        {
+            string _name; ///< 모듈 이름(모듈이 없는 변수는 "Global / Core")
+            uint32 _begin{ 0 };
+            uint32 _end{ 0 };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 편집 단계를 @p history(패널의 상태 글 기록 — `EditorStateDocumentPanel::getStateHistory`)로 올립니다. 기록은 모델보다 오래 산다. */
         explicit GlobalVariablesViewModel( EditorStateTextHistory& history );
@@ -55,7 +55,7 @@ namespace sw::editor
         GlobalVariablesViewModel& operator=( const GlobalVariablesViewModel& ) = delete;
 
         /** @brief 보일 목록의 모듈 구간입니다(목록을 지을 때 함께 짓는다). */
-        const vector<GlobalVariableModuleRange>& getModuleRanges() const { return _listModuleRange; }
+        const vector<VariableModuleRange>& getModuleRanges() const { return _listModuleRange; }
         /** @brief 테스트용을 뺀 변수 수(필터 전)입니다. */
         uint32 getTotalVariableCount() const { return _totalVariableCount; }
         /** @brief 보일 변수 목록을 다시 지은 횟수입니다(감시 값 `Editor.GlobalVariablesRebuildCount`). */
@@ -141,12 +141,12 @@ namespace sw::editor
         string                _pendingPinToggle; ///< 다음 목록 갱신에서 꽂거나 뽑을 변수 이름(비면 없음)
         EditorFileCollectList _presetFiles;
         /** @brief 보일 변수입니다. 등록 세대(`GlobalVariableManager::getRegistrationGeneration`)나 검색 글이 바뀐 프레임에만 다시 채운다. */
-        vector<GlobalVariableInfo*>       _listFilteredVariable;
-        vector<GlobalVariableModuleRange> _listModuleRange;
-        string                            _listFilterText;     ///< 목록을 지은 때의 검색 글
-        uint64                            _listGeneration;     ///< 목록을 지은 때의 등록 세대(0 이면 아직 짓지 않았다 — 세대는 1 부터)
-        uint32                            _totalVariableCount; ///< 테스트용을 뺀 변수 수(필터 전)
-        uint32                            _listRebuildCount;
-        uint8                             _bUndoMoved : 1; ///< 되돌리기가 값을 움직였고 패널이 아직 받지 않았다
+        vector<GlobalVariableInfo*> _listFilteredVariable;
+        vector<VariableModuleRange> _listModuleRange;
+        string                      _listFilterText;     ///< 목록을 지은 때의 검색 글
+        uint64                      _listGeneration;     ///< 목록을 지은 때의 등록 세대(0 이면 아직 짓지 않았다 — 세대는 1 부터)
+        uint32                      _totalVariableCount; ///< 테스트용을 뺀 변수 수(필터 전)
+        uint32                      _listRebuildCount;
+        uint8                       _bUndoMoved : 1; ///< 되돌리기가 값을 움직였고 패널이 아직 받지 않았다
     };
 } // namespace sw::editor

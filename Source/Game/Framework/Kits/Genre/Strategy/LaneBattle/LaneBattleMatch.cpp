@@ -75,7 +75,7 @@ namespace sw
             SW_LOG_ERROR_ID( "LaneBattleMatch.BotThinkShorterThanStep", "LaneBattle: botThink %# is shorter than one step (%#) - the match cannot start", rules._botThink, kStep );
             return false;
         }
-        DraftRules draft;
+        DraftState::Rules draft;
         draft._teamCount    = kTeamCount;
         draft._seatsPerTeam = rules._teamSize;
         draft._turnDuration = Duration::fromSeconds( rules._draftTime );
@@ -256,12 +256,12 @@ namespace sw
         return _pCatalog->getAbilities().find( *arrSkill[slot] );
     }
 
-    LaneAreaFootprint LaneBattleMatch::makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point )
+    LaneBattleMatch::AreaFootprint LaneBattleMatch::makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point )
     {
-        LaneAreaFootprint footprint;
-        const bool        bAtPoint = ability._aim == LaneAimType::Point;
-        footprint._center          = bAtPoint ? point : origin;
-        const float32 length       = float2::getDistance( origin, point );
+        AreaFootprint footprint;
+        const bool    bAtPoint = ability._aim == LaneAimType::Point;
+        footprint._center      = bAtPoint ? point : origin;
+        const float32 length   = float2::getDistance( origin, point );
         if ( length > Internal::kAimMinLength && bAtPoint == false )
             footprint._forward = float2{ ( point._x - origin._x ) / length, ( point._y - origin._y ) / length };
         footprint._shape._type   = ability._shape;
@@ -505,8 +505,8 @@ namespace sw
             else
             {
                 // 범위 판정은 바닥 범위 표시와 같은 모양(`makeFootprint`, 앞 +Z)이다.
-                const LaneAreaFootprint footprint = makeFootprint( *pAbility, origin, command._point );
-                const int32             count     = static_cast<int32>( _listUnit.size() );
+                const AreaFootprint footprint = makeFootprint( *pAbility, origin, command._point );
+                const int32         count     = static_cast<int32>( _listUnit.size() );
                 for ( int32 target = 0; target < count; ++target )
                 {
                     if ( canDamage( champion._team, target ) == false )
@@ -574,7 +574,7 @@ namespace sw
     {
         if ( victim._guard <= 0.0f )
             return amount;
-        DefenseAttack attack;
+        DefenseState::Attack attack;
         attack._damage             = amount;
         const DefenseResult result = victim._defense.resolve( _pCatalog->getDefenseRules(), attack, nullptr );
         if ( result._type != DefenseType::Parried )
@@ -1072,9 +1072,9 @@ namespace sw
         // 봇 차례는 1 초 기다린 뒤 고른다. 블라인드는 봇이 매초 한 자리씩 채운다.
         if ( _stepCount % static_cast<uint32>( 1.0f / kStep ) == 0 && _draft.isPicked() == false )
         {
-            const DraftTurn* pTurn    = _draft.findTurn();
-            const int32      turnSeat = _draft.findTurnSeat();
-            const int32      teamSize = _pCatalog->getRules()._teamSize;
+            const DraftState::Turn* pTurn    = _draft.findTurn();
+            const int32             turnSeat = _draft.findTurnSeat();
+            const int32             teamSize = _pCatalog->getRules()._teamSize;
             for ( int32 index = 0; index < static_cast<int32>( _listChampion.size() ); ++index )
             {
                 const LaneChampion& champion   = _listChampion[static_cast<size_t>( index )];

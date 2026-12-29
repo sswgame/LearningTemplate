@@ -31,7 +31,7 @@ namespace sw::editor
         public:
             void drawSection( const EditorPropertyGridTarget& target ) override
             {
-                CameraSectionValues values;
+                InspectorComponentEditModel::CameraSectionValues values;
                 if ( InspectorComponentEditModel::gatherCamera( target, values ) == false )
                     return;
                 bool bChanged = false;

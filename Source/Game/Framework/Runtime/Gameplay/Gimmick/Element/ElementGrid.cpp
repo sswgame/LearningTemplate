@@ -299,7 +299,7 @@ namespace sw
         {
             forEachStatusCell( grid, rule, [&grid, &rule, ruleIndex]( const int2& position, int32 value )
             {
-                const ElementMaterialDef& material = grid._pTable->getMaterials()[static_cast<size_t>( grid.getMaterial( position ) )];
+                const ElementRuleCatalog::MaterialDef& material = grid._pTable->getMaterials()[static_cast<size_t>( grid.getMaterial( position ) )];
                 // 재질이 수명 수치를 적지 않았으면 이 상태는 그 재질에서 끝나지 않는다.
                 const optional<int32> steps = material.getParam( rule._stepsParam );
                 if ( steps.has_value() && value >= *steps )

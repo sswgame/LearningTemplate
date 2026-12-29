@@ -61,7 +61,7 @@ namespace sw
             static bool isHelpRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::HELP ); }
 
             /** @brief `-help` — 받는 인자 목록을 표준 출력에 찍고 끝낸다(창 · 렌더러를 세우지 않는다). */
-            static bool runHelpTask( CommandletContext& context )
+            static bool runHelpTask( CommandletRegistration::Context& context )
             {
                 // 로거를 거치지 않는다 — 도움말은 로그 줄(시각 · 범주 머리)이 아니라 그대로 읽을 글이고, 로그 수준을 낮춘 실행에서도 나와야 한다.
                 if ( Process::writeStandardOutput( context._commandLine.makeUsageText() ) == false )
@@ -90,8 +90,8 @@ namespace sw
         // 작업(테스트 · 쿠킹 · 도구)의 조회는 이 서브시스템의 의존이 아니다 — 초기화 조회 검사에서 뺀다(`SubsystemCollection::ScopedHostedCommandlet`).
         const SubsystemCollection::ScopedHostedCommandlet hostedTask;
         // 작업 하나가 돌았거나 거절됐으면 이 단계에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다. 고르는 규칙은 `CommandletRegistration::selectAndRun`.
-        CommandletContext         context{ engine::EngineScopeUtil::getSubsystem<CommandLine>(), _state, _host };
-        const CommandletSelection result = CommandletRegistration::runRequested( context );
+        CommandletRegistration::Context context{ engine::EngineScopeUtil::getSubsystem<CommandLine>(), _state, _host };
+        const CommandletSelection       result = CommandletRegistration::runRequested( context );
         return result == CommandletSelection::NotRequested ? SubsystemInitResult::Succeeded : SubsystemInitResult::SkipDependents;
     }
 

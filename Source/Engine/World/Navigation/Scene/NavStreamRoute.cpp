@@ -74,7 +74,7 @@ namespace sw
 
             static bool isTileLoaded( const NavMeshState& runtime, int32 tileX, int32 tileZ )
             {
-                const NavStreamTile* pTile = runtime.findStreamTile( tileX, tileZ );
+                const NavMeshState::StreamTile* pTile = runtime.findStreamTile( tileX, tileZ );
                 return pTile != nullptr && pTile->_state == AsyncLoadState::Ready;
             }
 
@@ -115,15 +115,15 @@ namespace sw
                 const bool             bBothClusterFound = startCluster != NavClusterGraph::kNoCluster && goalCluster != NavClusterGraph::kNoCluster;
                 if ( bBothClusterFound == false || graph.tryGetRoute( startCluster, goalCluster, outPlan._listCluster ) == false )
                     return false;
-                const vector<NavCluster>& listCluster = graph.getClusterList();
-                const int2                startTile   = Internal::computeTile( grid, start );
-                outPlan._bStartLoaded                 = Internal::isTileLoaded( runtime, startTile._x, startTile._y );
+                const vector<NavClusterGraph::Cluster>& listCluster = graph.getClusterList();
+                const int2                              startTile   = Internal::computeTile( grid, start );
+                outPlan._bStartLoaded                               = Internal::isTileLoaded( runtime, startTile._x, startTile._y );
                 if ( outPlan._bStartLoaded == false )
                     return true;
                 // 시작 클러스터부터 타일이 이어 오른 데까지가 세밀 경로의 몫이다.
                 for ( uint32 routeIndex = 0; routeIndex < outPlan._listCluster.size(); ++routeIndex )
                 {
-                    const NavCluster& cluster = listCluster[outPlan._listCluster[routeIndex]];
+                    const NavClusterGraph::Cluster& cluster = listCluster[outPlan._listCluster[routeIndex]];
                     if ( Internal::isTileLoaded( runtime, cluster._tileX, cluster._tileZ ) == false )
                         break;
                     outPlan._frontier = routeIndex;
@@ -137,9 +137,9 @@ namespace sw
                 using Internal = NavStreamRouteInternal;
                 if ( route.isLoadedToGoal() )
                     return end;
-                const vector<NavCluster>& listCluster = runtime._clusterGraph.getClusterList();
-                const NavCluster&         frontier    = listCluster[route._listCluster[route._frontier]];
-                const NavCluster&         next        = listCluster[route._listCluster[route._frontier + 1]];
+                const vector<NavClusterGraph::Cluster>& listCluster = runtime._clusterGraph.getClusterList();
+                const NavClusterGraph::Cluster&         frontier    = listCluster[route._listCluster[route._frontier]];
+                const NavClusterGraph::Cluster&         next        = listCluster[route._listCluster[route._frontier + 1]];
                 // 앞선 중심에서 다음 중심으로 가는 선이 앞선 타일을 나가는 자리(조금 안쪽)다.
                 const NavTileGrid& grid   = runtime._pNavMesh->getTileGrid();
                 const AABB         bounds = grid.computeTileBounds( frontier._tileX, frontier._tileZ, 0.0f, 0.0f );
@@ -164,7 +164,7 @@ namespace sw
             static void collectCoarsePoints( const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outListPoint )
             {
                 outListPoint.clear();
-                const vector<NavCluster>& listCluster = runtime._clusterGraph.getClusterList();
+                const vector<NavClusterGraph::Cluster>& listCluster = runtime._clusterGraph.getClusterList();
                 // 마지막 클러스터의 중심은 넣지 않는다 — 목적지가 그 덩어리 안이다.
                 for ( size_t routeIndex = firstIndex; routeIndex + 1 < route._listCluster.size(); ++routeIndex )
                 {

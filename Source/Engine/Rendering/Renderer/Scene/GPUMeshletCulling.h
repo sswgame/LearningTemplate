@@ -22,24 +22,6 @@
 
 namespace sw
 {
-    /** @brief meshlet 컬링이 맡는 배치 하나입니다. */
-    struct GPUMeshletDrawJob
-    {
-        uint32 _batchIndex{ 0 };
-        uint32 _meshletBase{ 0 }; ///< 모은 meshlet 버퍼의 첫 원소
-        uint32 _meshletCount{ 0 };
-        uint32 _capacity{ 0 };   ///< 배치의 가시 칸 — 보이는 인스턴스 수의 상한
-        uint32 _argsOffset{ 0 }; ///< 한 뷰의 meshlet 인자 구간 안에서 이 일의 개수 원소(드로우 인자는 다음 원소부터)
-        uint32 _sectionFirstIndex{ 0 };
-
-        /** @brief 간접 드로우 인자 칸 수(개수 버퍼 드로우의 상한)입니다. */
-        uint32 getMaxDrawCount() const { return _capacity * _meshletCount; }
-        /** @brief 보임 마스크 낱말 수입니다(meshlet_cull.hlsl `getMaskWordCount` 와 같은 식). */
-        uint32 getMaskWordCount() const { return ( getMaxDrawCount() + SW_MESHLET_MASK_BITS - 1u ) / SW_MESHLET_MASK_BITS; }
-        /** @brief 이 일이 인자 구간에서 쓰는 원소 수 — 개수 1 + 드로우 상한 + 그 뒤의 스크래치(마스크 낱말 · 시작 자리 낱말)입니다. */
-        uint32 getArgsElementCount() const;
-    };
-
     /**
      * @class GPUMeshletCulling
      * @brief meshlet 컬링의 일 목록 · 모은 meshlet · 인자 구간입니다(CPU 만).
@@ -47,6 +29,24 @@ namespace sw
     class SW_API GPUMeshletCulling
     {
     public:
+        /** @brief meshlet 컬링이 맡는 배치 하나입니다. */
+        struct DrawJob
+        {
+            uint32 _batchIndex{ 0 };
+            uint32 _meshletBase{ 0 }; ///< 모은 meshlet 버퍼의 첫 원소
+            uint32 _meshletCount{ 0 };
+            uint32 _capacity{ 0 };   ///< 배치의 가시 칸 — 보이는 인스턴스 수의 상한
+            uint32 _argsOffset{ 0 }; ///< 한 뷰의 meshlet 인자 구간 안에서 이 일의 개수 원소(드로우 인자는 다음 원소부터)
+            uint32 _sectionFirstIndex{ 0 };
+
+            /** @brief 간접 드로우 인자 칸 수(개수 버퍼 드로우의 상한)입니다. */
+            uint32 getMaxDrawCount() const { return _capacity * _meshletCount; }
+            /** @brief 보임 마스크 낱말 수입니다(meshlet_cull.hlsl `getMaskWordCount` 와 같은 식). */
+            uint32 getMaskWordCount() const { return ( getMaxDrawCount() + SW_MESHLET_MASK_BITS - 1u ) / SW_MESHLET_MASK_BITS; }
+            /** @brief 이 일이 인자 구간에서 쓰는 원소 수 — 개수 1 + 드로우 상한 + 그 뒤의 스크래치(마스크 낱말 · 시작 자리 낱말)입니다. */
+            uint32 getArgsElementCount() const;
+        };
+
         /** @brief 배치 하나의 드로우 상한입니다. Vulkan 이 `multiDrawIndirect` 장치에 보장하는 `maxDrawIndirectCount` 최솟값(2^16-1, 명세 "Required Limits")입니다. */
         static constexpr uint32 kMaxDrawsPerBatch = 65535u;
         /** @brief 모든 배치의 인자 원소 합 상한입니다(인자 버퍼 20 바이트 × 이 값 = 뷰마다 약 5 MiB). */
@@ -73,7 +73,7 @@ namespace sw
          */
         bool tryAddJob( uint32 batchIndex, uint32 capacity, uint32 sectionFirstIndex, span<const shadermath::GPUMeshlet> listMeshlet );
 
-        const vector<GPUMeshletDrawJob>&      getJobs() const { return _listJob; }
+        const vector<DrawJob>&                getJobs() const { return _listJob; }
         const vector<shadermath::GPUMeshlet>& getMeshlets() const { return _listMeshlet; }
         /** @brief 한 뷰의 meshlet 인자 구간 원소 수(일마다 `getArgsElementCount`)입니다. */
         uint32 getArgsCount() const { return _argsCount; }
@@ -86,7 +86,7 @@ namespace sw
             uint32 _count{ 0 };
         };
 
-        vector<GPUMeshletDrawJob>      _listJob;
+        vector<DrawJob>                _listJob;
         vector<shadermath::GPUMeshlet> _listMeshlet;
         /** @brief 원본 meshlet 범위의 시작 주소에서 모은 버퍼 자리입니다. `clear` 마다 비운다. */
         unordered_map<const shadermath::GPUMeshlet*, MeshletRange> _mapMeshletRange;

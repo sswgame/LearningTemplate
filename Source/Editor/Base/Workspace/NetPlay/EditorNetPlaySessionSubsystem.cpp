@@ -222,10 +222,10 @@ namespace sw::editor
             AbsolutePath mergedPath;
             if ( input._traceFolder.empty() )
                 return mergedPath;
-            vector<ProfilerTraceMergeInput> listInput;
+            vector<ProfilerTraceFile::MergeInput> listInput;
             for ( const EditorNetPlayTraceSource& source : input._listTraceSource )
             {
-                ProfilerTraceMergeInput mergeInput;
+                ProfilerTraceFile::MergeInput mergeInput;
                 mergeInput._label     = source._label;
                 const bool bTraceRead = source._tracePath.empty() == false && FileUtil::readOptionalTextFile( source._tracePath, mergeInput._json ) == ReadResult::Read; // 자식이 죽어 파일이 없으면 아래 경고 하나로 알린다
                 if ( bTraceRead )
@@ -235,7 +235,7 @@ namespace sw::editor
             }
             if ( listInput.size() < 2 )
                 return mergedPath;
-            const expected<ProfilerTraceMerged> merged = ProfilerTraceFile::mergeTraceJSON( listInput );
+            const expected<ProfilerTraceFile::Merged> merged = ProfilerTraceFile::mergeTraceJSON( listInput );
             if ( merged.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "NetPlay.TracesCouldNotMerged", "Traces could not be merged: %#", merged.error() );
@@ -284,7 +284,7 @@ namespace sw::editor
     {
         // 사용자 파일이라 깨졌어도 기동은 계속한다. 깨진 파일을 치우고 오류를 남기는 일은 `load` 가 이미 했다(`EditorUserFile`).
         // 고른 프리셋은 읽은 파일에만 있다. 파일이 없거나 치웠으면 빈 목록이므로, 읽었을 때만 다음 세션의 구성으로 적용한다.
-        const EditorUserFileResult loadResult = _presetStore.load( EditorNetPlayPresetStore::getDefaultFilePath() );
+        const EditorUserFileResult loadResult = _presetStore.load( PresetStore::getDefaultFilePath() );
         const EditorNetPlayParams* pSelected  = loadResult == EditorUserFileResult::Loaded ? _presetStore.findSelectedPreset() : nullptr;
         if ( pSelected != nullptr )
         {

@@ -13,19 +13,19 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Image/DDSFormat.h"
-#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
 #include "Engine/Data/Asset/Image/TextureMipLayout.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Base/Frame/FrameTimeBudget.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
@@ -477,7 +477,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock 
     device._onReserve = [&cache, kPath]()
     { (void)cache.find( kPath ); };
     TextureHandle load = cache.request( kPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
-    device._onReserve = nullptr;
+    device._onReserve  = nullptr;
     SW_REQUIRE_EQUAL( reserveCountBefore + 1u, device._reserveCount );
     SW_EXPECT_EQUAL( 0u, device._reserveHeldLockDepth );
     Texture2D* const pTexture = load.getOperation()->getTexture();
@@ -521,8 +521,8 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
     SW_REQUIRE_EQUAL( size_t( 1 ), cache.captureStreamingQueue()._listWaiting.size() );
     load.reset();
 
-    const TextureStreamingSettings settings{};
-    const TextureStreamingBudget   budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
+    const TextureStreamingSettings      settings{};
+    const TextureCache::StreamingBudget budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     SW_EXPECT_EQUAL( 0u, cache.captureStreamingQueue()._readingCount );
     SW_EXPECT_EQUAL( size_t( 0 ), cache.captureStreamingQueue()._listWaiting.size() );
@@ -570,8 +570,8 @@ SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 4 ) );
     SW_REQUIRE_FALSE( pTexture->isFullyResident() );
 
-    const TextureStreamingSettings settings{};
-    const TextureStreamingBudget   budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
+    const TextureStreamingSettings      settings{};
+    const TextureCache::StreamingBudget budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     SW_REQUIRE_EQUAL( 1u, cache.captureStreamingQueue()._readingCount );
 

@@ -220,7 +220,7 @@ namespace sw
             // 레지스트리를 이름으로 바로 찾는다 — `StaticType()` 은 DLL 밖으로 내보내지 않은 키트 타입에서 링크가 깨지고, 함수 정적 캐시는 감춘 싱글턴이다.
             const TypeInfo* pType = TypeLookupCache{}.find( ReflectTypeName::typeFullyQualifiedName<T>() );
             if ( pType == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "type is not registered", ReflectTypeName::typeFullyQualifiedName<T>().c_str() } );
+                return unexpected( Error{ Error::Type::NotFound, "type is not registered", ReflectTypeName::typeFullyQualifiedName<T>().c_str() } );
             return find( *pType );
         }
 

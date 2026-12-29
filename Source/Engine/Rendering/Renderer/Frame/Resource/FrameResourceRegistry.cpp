@@ -9,7 +9,7 @@ namespace sw
     void FrameResourceRegistry::reset()
     {
         _arrTexture.fill( RHIBindlessTexture{} );
-        _arrBuffer.fill( RegisteredBuffer{} );
+        _arrBuffer.fill( Buffer{} );
         ++_version;
         ++_nonMaterialVersion;
     }
@@ -28,10 +28,10 @@ namespace sw
 
     void FrameResourceRegistry::registerBuffer( EngineStructuredBuffer buffer, RHIBufferHandle handle, RHIBufferSRVIndex index )
     {
-        RegisteredBuffer& entry = _arrBuffer[buffer];
+        Buffer& entry = _arrBuffer[buffer];
         if ( entry._handle == handle && entry._index == index )
             return;
-        entry = RegisteredBuffer{ handle, index };
+        entry = Buffer{ handle, index };
         ++_version;
         if ( buffer != EngineStructuredBuffer::Materials )
             ++_nonMaterialVersion;

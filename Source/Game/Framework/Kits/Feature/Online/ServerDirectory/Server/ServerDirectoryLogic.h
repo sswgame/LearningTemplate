@@ -4,9 +4,9 @@
  * @details - 점검과 공지는 영속 테이블(`sd_maintenance`, `sd_notice`)에 있다. 주기(기본 30초)마다 다시 읽고, 다른 서버가 바꿨다는 버스 알림(`notifyChanged`, 바인딩이 부른다)이 오면 바로 읽는다.
  *            버스는 최대 한 번만 배달하므로 주기적인 읽기가 놓친 변경을 메운다. 바꾼 서버는 쓰기가 끝나면 버스 `sd.changed` 를 낸다.
  *          - 보이는 내용(기간 안의 점검과 공지)의 해시가 바뀌면 `takeStatusChange` 가 true 이다. 다시 읽기나 기간 경계에서 바뀌며, 시작과 끝은 다시 읽지 않아도 보이는 내용이 바뀐다. 바인딩이 이 서버의 모든 클라이언트에 알린다.
- *          - 배정은 서버 종류마다 기반 계층의 `ServerDirectoryReader` 하나(설정 `_listServerType`)의 스냅샷으로 고른다. 기반 계층의 `ServerSelectionQuery` 규칙을 따른다.
+ *          - 배정은 서버 종류마다 기반 계층의 `ServerDirectoryReader` 하나(설정 `_listServerType`)의 스냅샷으로 고른다. 기반 계층의 `ServerDirectoryReader::SelectionQuery` 규칙을 따른다.
  *            점검이 걸린 종류는 허용 계정만 배정받으며, 그들은 Maintenance 상태의 서버도 후보가 된다.
- *          - 게임 포트도 같은 점검을 본다. 로직이 든 받아들이기 정책(`MaintenanceConnectAdmission`)을 키트가 문맥에 내놓고, 계정 키트의 `gameConnect` 가 배정을 거치지 않고
+ *          - 게임 포트도 같은 점검을 본다. 로직이 든 받아들이기 정책(`ServerDirectoryLogic::MaintenanceConnectAdmission`)을 키트가 문맥에 내놓고, 계정 키트의 `gameConnect` 가 배정을 거치지 않고
  *            바로 붙는 연결을 그 정책으로 거절한다.
  *          - 변경 API 는 클라이언트 네트워크 메서드로 열지 않는다. GM 도구(Game_Admin)는 서버 조립 문맥의 `IServerDirectoryControl` 로 부르고 완료를 `pollControlCompletions` 로 받는다.
  *            같은 프로세스의 다른 코드와 테스트는 `setMaintenance` 등을 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다.
@@ -46,53 +46,6 @@ namespace sw
     class ServiceRecordTable;
     class ServerBus;
 
-    /** @brief 서버 디렉터리 설정입니다. 키트 설정 그대로에 서버 조립이 아는 값을 더합니다. */
-    struct ServerDirectoryLogicDesc : ServerDirectoryKitConfig
-    {
-        string   _connectType{};        ///< 이 서버의 종류(온라인 설정 `_serverType`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
-        Duration _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`)
-    };
-
-    /**
-     * @class MaintenanceConnectAdmission
-     * @brief 게임 포트의 점검 받아들이기 정책입니다. 이 서버 종류에 걸린 점검 창이 기간 안이면 그 창의 허용 계정만 받습니다.
-     * @details - 로직이 점검 표를 다시 읽을 때마다 창을 넘기고(`replaceSpans`) 틱마다 시각을 넣는다. 접속 인증기는 네트워크 스레드에서 물으므로 창은 잠금 하나로 지킨다.
-     *          - 점검 표를 한 번도 읽지 못했으면 모두 거절한다. 키트는 `start` 에서 표를 읽어야 서므로(`ServerDirectoryLogic::loadNow`) 운영에서 이 상태로 묻는 일은 없다.
-     */
-    class SW_KIT_SERVER_API MaintenanceConnectAdmission final : public IConnectAdmission
-    {
-    public:
-        MaintenanceConnectAdmission();
-
-        MaintenanceConnectAdmission( const MaintenanceConnectAdmission& )            = delete;
-        MaintenanceConnectAdmission& operator=( const MaintenanceConnectAdmission& ) = delete;
-
-        /** @brief 이 서버의 종류를 받습니다. 창을 넘기기 전에 서비스 스레드에서 부릅니다. */
-        void setServerType( string_view type ) { _type = string( type ); }
-        /** @brief 다시 읽은 점검 창 전체 @p listSpan 에서 이 서버 종류에 걸리는 것만 남깁니다. 서비스 스레드에서 부릅니다. */
-        void replaceSpans( const vector<MaintenanceSpan>& listSpan );
-        void setNow( UnixMilliseconds now ) { _now.store( now, std::memory_order_relaxed ); }
-
-        bool isAccepted( AccountID accountID ) const override;
-        /** @brief 점검 표를 한 번이라도 읽었으면 true 입니다. */
-        bool isLoaded() const;
-
-    private:
-        mutable mutex                       _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
-        vector<MaintenanceSpan> _listWindow SW_GUARDED_BY( _mutex ); ///< 이 서버 종류에 걸리는 점검 창이다(기간은 물을 때 본다)
-        string                              _type;                   ///< 서비스 스레드만 쓴다
-        atomic<UnixMilliseconds>            _now;
-        uint8 _bLoaded                      SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
-    };
-
-    /** @brief 빌려 쓰는 객체들입니다. 로직보다 오래 살아야 합니다. */
-    struct ServerDirectoryDependencies
-    {
-        ServiceStore*     _pStore{ nullptr };  ///< 필수
-        CacheStoreRouter* _pRouter{ nullptr }; ///< 필수이다. 서버 목록에 쓴다
-        ServerBus*        _pBus{ nullptr };    ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며 받기는 바인딩이 구독한다
-    };
-
     /** @brief 점검이나 공지를 바꿨다는 버스 신호의 본문입니다. 필드가 없고 받는 서버가 다시 읽습니다. */
     REFLECT()
     struct SW_KIT_SERVER_API ServerDirectoryChanged
@@ -109,6 +62,21 @@ namespace sw
     class SW_KIT_SERVER_API ServerDirectoryLogic final : public IServerDirectoryControl
     {
     public:
+        /** @brief 서버 디렉터리 설정입니다. 키트 설정 그대로에 서버 조립이 아는 값을 더합니다. */
+        struct Desc : ServerDirectoryKitConfig
+        {
+            string   _connectType{};        ///< 이 서버의 종류(온라인 설정 `_serverType`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
+            Duration _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`)
+        };
+
+        /** @brief 빌려 쓰는 객체들입니다. 로직보다 오래 살아야 합니다. */
+        struct Dependencies
+        {
+            ServiceStore*     _pStore{ nullptr };  ///< 필수
+            CacheStoreRouter* _pRouter{ nullptr }; ///< 필수이다. 서버 목록에 쓴다
+            ServerBus*        _pBus{ nullptr };    ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며 받기는 바인딩이 구독한다
+        };
+
         static constexpr ServerBusTopic<ServerDirectoryChanged> kChangedTopic{ "sd.changed" }; ///< 점검이나 공지를 바꿨다는 알림이다. 받는 서버가 다시 읽는다
 
         REFLECT_BODY( DevReflect );
@@ -122,7 +90,7 @@ namespace sw
         ServerDirectoryLogic( const ServerDirectoryLogic& )            = delete;
         ServerDirectoryLogic& operator=( const ServerDirectoryLogic& ) = delete;
 
-        void initialize( const ServerDirectoryDependencies& dependencies, const ServerDirectoryLogicDesc& settings );
+        void initialize( const Dependencies& dependencies, const Desc& settings );
         /**
          * @brief 점검 · 공지 표를 지금 읽고 끝날 때까지 저장소를 비웁니다(키트 `start`). 읽지 못했거나 @p deadline 이 지나면 false 이고, 키트는 기동을 멈춥니다.
          * @details 게임 포트의 인증기는 이 뒤에 묶인다(`gameConnect` 는 구현 목록의 제공 키트인 이 키트 다음에 선다). 점검을 모르는 채로 받거나 모두 거절하는 창이 없다.
@@ -166,6 +134,38 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
     private:
+        /**
+         * @class MaintenanceConnectAdmission
+         * @brief 게임 포트의 점검 받아들이기 정책입니다. 이 서버 종류에 걸린 점검 창이 기간 안이면 그 창의 허용 계정만 받습니다.
+         * @details - 로직이 점검 표를 다시 읽을 때마다 창을 넘기고(`replaceSpans`) 틱마다 시각을 넣는다. 접속 인증기는 네트워크 스레드에서 물으므로 창은 잠금 하나로 지킨다.
+         *          - 점검 표를 한 번도 읽지 못했으면 모두 거절한다. 키트는 `start` 에서 표를 읽어야 서므로(`ServerDirectoryLogic::loadNow`) 운영에서 이 상태로 묻는 일은 없다.
+         */
+        class SW_KIT_SERVER_API MaintenanceConnectAdmission final : public IConnectAdmission
+        {
+        public:
+            MaintenanceConnectAdmission();
+
+            MaintenanceConnectAdmission( const MaintenanceConnectAdmission& )            = delete;
+            MaintenanceConnectAdmission& operator=( const MaintenanceConnectAdmission& ) = delete;
+
+            /** @brief 이 서버의 종류를 받습니다. 창을 넘기기 전에 서비스 스레드에서 부릅니다. */
+            void setServerType( string_view type ) { _type = string( type ); }
+            /** @brief 다시 읽은 점검 창 전체 @p listSpan 에서 이 서버 종류에 걸리는 것만 남깁니다. 서비스 스레드에서 부릅니다. */
+            void replaceSpans( const vector<MaintenanceSpan>& listSpan );
+            void setNow( UnixMilliseconds now ) { _now.store( now, std::memory_order_relaxed ); }
+
+            bool isAccepted( AccountID accountID ) const override;
+            /** @brief 점검 표를 한 번이라도 읽었으면 true 입니다. */
+            bool isLoaded() const;
+
+        private:
+            mutable mutex                       _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
+            vector<MaintenanceSpan> _listWindow SW_GUARDED_BY( _mutex ); ///< 이 서버 종류에 걸리는 점검 창이다(기간은 물을 때 본다)
+            string                              _type;                   ///< 서비스 스레드만 쓴다
+            atomic<UnixMilliseconds>            _now;
+            uint8 _bLoaded                      SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
+        };
+
         void                   startReload( UnixMilliseconds now );
         void                   markStatusIfChanged( UnixMilliseconds now );
         uint64                 computeVisibleHash( UnixMilliseconds now ) const;
@@ -181,8 +181,8 @@ namespace sw
         vector<MaintenanceSpan>                         _listMaintenance;
         vector<ServiceAnnouncement>                     _listAnnouncement; ///< 우선순위 내림차순이다
         ServiceAuditedWriteQueue<ServerDirectoryResult> _writeQueue;
-        ServerDirectoryLogicDesc                        _settings;
-        ServerDirectoryDependencies                     _dependencies;
+        Desc                                            _settings;
+        Dependencies                                    _dependencies;
         uint64                                          _lastVisibleHash;
         PROPERTY( NoSave )
         uint64                      _statusRevision; ///< 보이는 상태가 바뀔 때마다 올라가는 수입니다(테스트가 반사 칸으로 읽는다)

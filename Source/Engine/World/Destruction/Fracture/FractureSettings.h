@@ -45,7 +45,7 @@ namespace sw
 
         /** @brief 조각 수 상한입니다(`_pieceCount` · 슬라이스 칸 수의 곱). 2D 연결 표 · 셀 자르기가 조각 수의 제곱으로 커진다. */
         static constexpr uint32 kMaxPieceCount = 4096;
-        /** @brief 클러스터 레벨 수 상한입니다. 노드 깊이(`FractureNode::_depth`, uint8)가 레벨 수 + 1 까지 가므로 그보다 한참 작게 둔다. */
+        /** @brief 클러스터 레벨 수 상한입니다. 노드 깊이(`FractureGraph::Node::_depth`, uint8)가 레벨 수 + 1 까지 가므로 그보다 한참 작게 둔다. */
         static constexpr uint32 kMaxLevelCount = 16;
 
         PROPERTY( Name = "levels", Min = 1, MaxCount = FractureSettings::kMaxLevelCount )

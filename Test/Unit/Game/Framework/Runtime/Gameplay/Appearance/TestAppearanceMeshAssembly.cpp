@@ -72,14 +72,14 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
     const shared_ptr<Mesh> body   = Internal::makeQuads( 2u );
     const shared_ptr<Mesh> outfit = Internal::makeQuads( 1u );
     MeshMorphTarget        heavy{ hashed_string( "Heavy" ), {} };
-    heavy._listDelta.push_back( MeshMorphDelta{
+    heavy._listDelta.push_back( MeshMorphTarget::Delta{
         0u, float3{ 0.0f, 0.0f, 2.0f },
         float3{}
     } );
     SW_REQUIRE_TRUE( body->setMorphTargets( { heavy } ) );
 
     ResolvedAppearance resolved;
-    resolved._listMorph.push_back( ResolvedMorph{ hashed_string{}, hashed_string( "Heavy" ), 0.5f } ); // 체형 축이 정한 몸 모프
+    resolved._listMorph.push_back( ResolvedAppearance::Morph{ hashed_string{}, hashed_string( "Heavy" ), 0.5f } ); // 체형 축이 정한 몸 모프
     const ResolvedPart bodyPart   = Internal::makePart( hashed_string{}, "Body" );
     const ResolvedPart outfitPart = Internal::makePart( hashed_string( "Torso" ), "Shirt" );
 

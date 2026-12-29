@@ -103,7 +103,7 @@ namespace sw
             writeBufferListInternal( archive, reflection._listConstantBuffer );
 
             archive << static_cast<uint32>( reflection._listResource.size() );
-            for ( const ShaderReflectedBinding& resource : reflection._listResource )
+            for ( const ShaderReflectionData::ReflectedBinding& resource : reflection._listResource )
             {
                 archive << string_view( resource._name );
                 archive << static_cast<uint8>( resource._type );
@@ -114,7 +114,7 @@ namespace sw
 
             writeBufferListInternal( archive, reflection._listStructuredElement );
             archive << static_cast<uint32>( reflection._listVertexInput.size() );
-            for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
+            for ( const ShaderReflectionData::VertexInputInfo& input : reflection._listVertexInput )
             {
                 archive << string_view( input._semantic );
                 archive << input._semanticIndex;
@@ -140,7 +140,7 @@ namespace sw
                 return false;
 
             outReflection._listResource.resize( resourceCount );
-            for ( ShaderReflectedBinding& resource : outReflection._listResource )
+            for ( ShaderReflectionData::ReflectedBinding& resource : outReflection._listResource )
             {
                 archive >> resource._name;
                 uint8 type{ 0 };
@@ -160,7 +160,7 @@ namespace sw
             if ( archive.isError() )
                 return false;
             outReflection._listVertexInput.resize( inputCount );
-            for ( ShaderVertexInputInfo& input : outReflection._listVertexInput )
+            for ( ShaderReflectionData::VertexInputInfo& input : outReflection._listVertexInput )
             {
                 archive >> input._semantic;
                 archive >> input._semanticIndex;

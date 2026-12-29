@@ -81,24 +81,24 @@ namespace sw
         NavPolyRef _poly{ NavPolyRef::Invalid };
     };
 
-    /** @brief 경로가 오프 메시 링크를 건너는 곳입니다. 점 `_pointIndex` 에서 링크에 올라 다음 점에서 내립니다. */
-    struct NavPathLinkCrossing
-    {
-        uint32 _pointIndex{ 0 };
-        uint32 _linkID{ 0 }; ///< `NavOffMeshLink::_userID`
-    };
-
     /**
      * @struct NavPath
      * @brief 다듬은 경로입니다(줄 당기기로 모퉁이만 남긴 직선 경로). 첫 점은 시작이고, 마지막 점은 끝입니다(부분 경로면 닿은 곳입니다).
      */
     struct NavPath
     {
-        vector<float3>              _listPoint;
-        vector<NavPathLinkCrossing> _listLinkCrossing; ///< 오프 메시 링크를 건너는 곳(경로 순서)
-        vector<float3>              _listCoarsePoint;  ///< 계층 경로(스트리밍 월드 — `NavStreamRoute::findPath`)만: 세밀 경로 끝 너머 오르지 않은 타일을 지나는 대략 점(마지막은 끝). 비면 세밀 경로가 전부다
-        NavPathStatus               _status{ NavPathStatus::Failed };
-        uint32                      _polyCount{ 0 }; ///< 지나는 폴리곤 수(진단)
+        /** @brief 경로가 오프 메시 링크를 건너는 곳입니다. 점 `_pointIndex` 에서 링크에 올라 다음 점에서 내립니다. */
+        struct LinkCrossing
+        {
+            uint32 _pointIndex{ 0 };
+            uint32 _linkID{ 0 }; ///< `NavOffMeshLink::_userID`
+        };
+
+        vector<float3>       _listPoint;
+        vector<LinkCrossing> _listLinkCrossing; ///< 오프 메시 링크를 건너는 곳(경로 순서)
+        vector<float3>       _listCoarsePoint;  ///< 계층 경로(스트리밍 월드 — `NavStreamRoute::findPath`)만: 세밀 경로 끝 너머 오르지 않은 타일을 지나는 대략 점(마지막은 끝). 비면 세밀 경로가 전부다
+        NavPathStatus        _status{ NavPathStatus::Failed };
+        uint32               _polyCount{ 0 }; ///< 지나는 폴리곤 수(진단)
 
         /** @brief 끝까지 이어진 길이면 true 입니다 — 세밀 경로가 끝에 닿았거나(`Complete`), 그 너머를 대략 점이 끝까지 잇는다(계층 경로). */
         bool isEndReachable() const { return _status == NavPathStatus::Complete || ( _status == NavPathStatus::Partial && _listCoarsePoint.empty() == false ); }

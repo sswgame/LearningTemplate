@@ -170,23 +170,6 @@ namespace sw
     };
 
     /**
-     * @struct FrameRendererDependencies
-     * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkDependencies` 로 넘긴다.
-     * @details 화면 밖 씬 렌더러(`OffscreenSceneRenderers`) · 도구 · 테스트의 렌더러는 비어 있다. 예전에는 렌더러가 스스로 전역에서 찾고 역할 표시 깃발로
-     *          다섯 곳을 갈랐다 — 표시를 빠뜨린 자리(트랜지언트를 놓을 때 렌더 타깃 목록 비우기)는 화면 밖 렌더러가 내려갈 때 주 렌더러의 목록을 지웠다.
-     */
-    struct FrameRendererDependencies
-    {
-        FrameProfilerSubsystem*           _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
-        RenderExtensionRegistrySubsystem* _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
-        RenderTargetRegistrySubsystem*    _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
-        MaterialCache*                    _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
-        GPUPixelInspectorSubsystem*       _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.vertex` · `gpu.primitive` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
-        FrameSkipSubsystem*               _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
-        RenderDebugRegistrySubsystem*     _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
-    };
-
-    /**
      * @class FrameRenderer
      * @brief 프레임 경로를 담당합니다. RenderPipeline XML 에서 RenderGraph 를 만들고, GPUScene 과 MeshComponent 를 IRHIDevice 로 그립니다.
      * @details 뷰는 여럿일 수 있다. 주 시점 하나와 추가 뷰를 같은 그래프로 한 번씩 그린다.
@@ -205,6 +188,23 @@ namespace sw
     class SW_API FrameRenderer
     {
     public:
+        /**
+         * @struct Dependencies
+         * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkDependencies` 로 넘긴다.
+         * @details 화면 밖 씬 렌더러(`OffscreenSceneRenderers`) · 도구 · 테스트의 렌더러는 비어 있다. 예전에는 렌더러가 스스로 전역에서 찾고 역할 표시 깃발로
+         *          다섯 곳을 갈랐다 — 표시를 빠뜨린 자리(트랜지언트를 놓을 때 렌더 타깃 목록 비우기)는 화면 밖 렌더러가 내려갈 때 주 렌더러의 목록을 지웠다.
+         */
+        struct Dependencies
+        {
+            FrameProfilerSubsystem*           _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
+            RenderExtensionRegistrySubsystem* _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
+            RenderTargetRegistrySubsystem*    _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
+            MaterialCache*                    _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
+            GPUPixelInspectorSubsystem*       _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.vertex` · `gpu.primitive` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
+            FrameSkipSubsystem*               _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
+            RenderDebugRegistrySubsystem*     _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
+        };
+
         REFLECT_BODY( DevReflect );
 
         // ------------------------------------------------------------------------------
@@ -226,8 +226,8 @@ namespace sw
          */
         [[nodiscard]] bool initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
                                        const OcclusionCullingSettings& occlusionConfig );
-        /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`FrameRendererDependencies`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
-        void linkDependencies( const FrameRendererDependencies& host )
+        /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`Dependencies`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
+        void linkDependencies( const Dependencies& host )
         {
             _host                   = host;
             _state._pRenderDebug    = host._pRenderDebug;
@@ -236,7 +236,7 @@ namespace sw
         /**
          * @brief 화면 밖 씬(미리보기 · 캡처) 하나를 그리는 렌더러로 초기화합니다(`OffscreenSceneRenderers` 가 만든다).
          * @details @p mainRenderer 의 TaskSubsystem 를 쓰고, @p pipeline 의 경로가 비면 그 파이프라인과 PSO 저장소를 함께 쓴다(같은 파이프라인이면 PSO 가 같다).
-         *          호스트(`FrameRendererDependencies`)는 걸지 않는다 — 프로파일러 보고 · 렌더 타깃 목록 · 모듈 확장 · 고정 PSO 미리 만들기는 주 렌더러의 일이다.
+         *          호스트(`Dependencies`)는 걸지 않는다 — 프로파일러 보고 · 렌더 타깃 목록 · 모듈 확장 · 고정 PSO 미리 만들기는 주 렌더러의 일이다.
          */
         [[nodiscard]] bool initializeOffscreen( IRHIDevice* pDevice, FrameRenderer& mainRenderer, const RenderPipelineRequest& pipeline );
         /** @brief GPU 자원을 해제하고 종료합니다. */
@@ -625,10 +625,10 @@ namespace sw
          * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
-        FrameRecorder             _passExecutor;
-        FrameRendererDependencies _host; ///< 주 렌더러만 하는 일의 상대(`linkDependencies`). 화면 밖 렌더러는 비어 있다
-        string                    _statusMessage;
-        RHITextureHandle          _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
+        FrameRecorder    _passExecutor;
+        Dependencies     _host; ///< 주 렌더러만 하는 일의 상대(`linkDependencies`). 화면 밖 렌더러는 비어 있다
+        string           _statusMessage;
+        RHITextureHandle _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
 
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         PROPERTY( NoSave )

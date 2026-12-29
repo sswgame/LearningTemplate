@@ -14,7 +14,7 @@ using namespace sw;
 SW_TEST_CASE( DepletionUtil, TakesLessThanValue )
 {
     int32      hp     = 10;
-    const DepletionResult<int32> result = DepletionUtil::take( hp, 3 );
+    const DepletionUtil::Result<int32> result = DepletionUtil::take( hp, 3 );
     SW_EXPECT_EQUAL( 7, hp );
     SW_EXPECT_EQUAL( 3, result._taken );
     SW_EXPECT_TRUE( result._bDepleted == SW_FALSE );
@@ -24,7 +24,7 @@ SW_TEST_CASE( DepletionUtil, TakesLessThanValue )
 SW_TEST_CASE( DepletionUtil, OverkillStopsAtZero )
 {
     float32    health = 2.5f;
-    const DepletionResult<float32> result = DepletionUtil::take( health, 10.0f );
+    const DepletionUtil::Result<float32> result = DepletionUtil::take( health, 10.0f );
     SW_EXPECT_NEAR( 0.0f, health, 1.0e-6f );
     SW_EXPECT_NEAR( 2.5f, result._taken, 1.0e-6f );
     SW_EXPECT_TRUE( result._bDepleted == SW_TRUE );
@@ -34,7 +34,7 @@ SW_TEST_CASE( DepletionUtil, OverkillStopsAtZero )
 SW_TEST_CASE( DepletionUtil, NegativeAmountTakesNothing )
 {
     int32      hp     = 5;
-    const DepletionResult<int32> result = DepletionUtil::take( hp, -4 );
+    const DepletionUtil::Result<int32> result = DepletionUtil::take( hp, -4 );
     SW_EXPECT_EQUAL( 5, hp );
     SW_EXPECT_EQUAL( 0, result._taken );
     SW_EXPECT_TRUE( result._bDepleted == SW_FALSE );
@@ -44,7 +44,7 @@ SW_TEST_CASE( DepletionUtil, NegativeAmountTakesNothing )
 SW_TEST_CASE( DepletionUtil, NaNAmountTakesNothing )
 {
     float32    health = 8.0f;
-    const DepletionResult<float32> result = DepletionUtil::take( health, std::numeric_limits<float32>::quiet_NaN() );
+    const DepletionUtil::Result<float32> result = DepletionUtil::take( health, std::numeric_limits<float32>::quiet_NaN() );
     SW_EXPECT_NEAR( 8.0f, health, 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, result._taken, 1.0e-6f );
     SW_EXPECT_TRUE( result._bDepleted == SW_FALSE );

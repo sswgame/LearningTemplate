@@ -102,7 +102,7 @@ namespace sw
         if ( _replicator.initialize( &peers, MMOReplicatorDesc{}, _grid ) == false )
             return false;
         _mapPublished.clear(); // 복제기를 새로 세웠다 — 모두 다시 올린다
-        if ( _remoteCalls.initialize( &peers, router, RemoteCallServerDesc{ rules._remoteCallBurstCount, rules._remoteCallRefill, rules._listRemoteCallRate } ) == false )
+        if ( _remoteCalls.initialize( &peers, router, RemoteCallServer::Desc{ rules._remoteCallBurstCount, rules._remoteCallRefill, rules._listRemoteCallRate } ) == false )
             return false;
         _listSubscription.push_back( router.registerHandler( &_remoteCalls ) );
         _listSubscription.push_back( router.registerHandler( &_replicator ) );
@@ -303,7 +303,7 @@ namespace sw
         outListSession.clear();
         for ( const auto& entry : _mapAgent )
         {
-            const HubAvatar* pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
+            const HubSimulation::Avatar* pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
             if ( pAvatar != nullptr )
                 outListSession.push_back( HubAvatarSession{ AbsolutePosition{ pAvatar->_profile._position }, pAvatar->_avatarID, entry.first } );
         }
@@ -335,7 +335,7 @@ namespace sw
     {
         PlayerBag&                         bag        = player._bag;
         CharacterEquipmentComponent* const pEquipment = bag._equipment.get();
-        const HubAvatar* const             pAvatar    = _world.findAvatar( player._pAgent->_avatarID );
+        const HubSimulation::Avatar* const pAvatar    = _world.findAvatar( player._pAgent->_avatarID );
         const bool                         bStarted   = pEquipment != nullptr && pEquipment->isStarted();
         if ( bStarted == false || pAvatar == nullptr )
             return;
@@ -405,9 +405,9 @@ namespace sw
         vector<HubExchangeProfile> listProfile;
         for ( auto& entry : _mapAgent )
         {
-            const HubAvatar* const pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
-            const bool             bJoins  = bGroundChanged && entry.second._bBagChanged == SW_TRUE;
-            entry.second._bBagChanged      = SW_FALSE;
+            const HubSimulation::Avatar* const pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
+            const bool                         bJoins  = bGroundChanged && entry.second._bBagChanged == SW_TRUE;
+            entry.second._bBagChanged                  = SW_FALSE;
             if ( bJoins && pAvatar != nullptr )
                 listProfile.push_back( HubExchangeProfile{ pAvatar->_profile, pAvatar->_accountID } );
         }
@@ -419,7 +419,7 @@ namespace sw
     {
         for ( const auto& entry : _mapAgent )
         {
-            const HubAvatar* const pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
+            const HubSimulation::Avatar* const pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
             if ( pAvatar != nullptr && pAvatar->_accountID == accountID )
                 return entry.first;
         }
@@ -481,9 +481,9 @@ namespace sw
     uint32 HubServerLink::computeAttackReadyTick( uint32 avatarID ) const
     {
         // 대기와 월드 시계는 같은 게임 시간으로 흐른다. 올린 뒤 한 틱을 더해 실수 반올림으로 이른 쪽에 서지 않게 한다.
-        const HubAvatar* const pAvatar      = _world.findAvatar( avatarID );
-        const float32          cooldown     = pAvatar != nullptr ? pAvatar->_attackCooldown.getRemaining() : 0.0f;
-        const uint32           cooldownTick = cooldown > 0.0f ? MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( cooldown / NetClock::kTickStep ) ) + 1 : 0;
+        const HubSimulation::Avatar* const pAvatar      = _world.findAvatar( avatarID );
+        const float32                      cooldown     = pAvatar != nullptr ? pAvatar->_attackCooldown.getRemaining() : 0.0f;
+        const uint32                       cooldownTick = cooldown > 0.0f ? MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( cooldown / NetClock::kTickStep ) ) + 1 : 0;
         return _pRouter->getWorldClock().getWholeTick( 1u ) + cooldownTick;
     }
 
@@ -578,8 +578,8 @@ namespace sw
         syncBags(); // 마지막 맞춤 뒤의 명령까지 적는다. 읽지 못한 가방은 진행에 그대로 남는다
         iter->second._sessionTarget.reset();
         _replicator.removeObserver( connectionID );
-        const uint32     avatarID = iter->second._pAgent->_avatarID;
-        const HubAvatar* pAvatar  = _world.findAvatar( avatarID );
+        const uint32                 avatarID = iter->second._pAgent->_avatarID;
+        const HubSimulation::Avatar* pAvatar  = _world.findAvatar( avatarID );
         if ( pAvatar != nullptr )
         {
             _profiles.requestSave( pAvatar->_accountID, pAvatar->_profile );
@@ -592,7 +592,7 @@ namespace sw
 
     void HubServerLink::sendProgress( const HubPlayerController& agent )
     {
-        const HubAvatar* pAvatar = _world.findAvatar( agent._avatarID );
+        const HubSimulation::Avatar* pAvatar = _world.findAvatar( agent._avatarID );
         if ( pAvatar == nullptr )
             return;
         const HubProfile& profile = pAvatar->_profile;
@@ -605,7 +605,7 @@ namespace sw
     void HubServerLink::saveAll()
     {
         syncBags();
-        _world.forEachAvatar( [this]( const HubAvatar& avatar )
+        _world.forEachAvatar( [this]( const HubSimulation::Avatar& avatar )
         {
             _profiles.requestSave( avatar._accountID, avatar._profile );
         } );
@@ -614,11 +614,11 @@ namespace sw
     void HubServerLink::publishNetObjects()
     {
         // 매 틱 모두를 다시 싣지 않는다 — 위치 · 상태 값이 지난번 올린 것과 다른 복제 객체만 올린다(가만히 있는 아바타 · 짐승 · 버섯은 건너뛴다).
-        _world.forEachAvatar( [this]( const HubAvatar& avatar )
+        _world.forEachAvatar( [this]( const HubSimulation::Avatar& avatar )
         {
-            publishNetObject( avatar._avatarID, HubPublishedNetObject{ makeInterestPosition( avatar._profile._position ), avatar._profile._level, HubNetTypeTable::get<HubAvatarNetType>() }, 2.0f ); // 다른 플레이어는 짐승보다 먼저 보인다
+            publishNetObject( avatar._avatarID, PublishedNetObject{ makeInterestPosition( avatar._profile._position ), avatar._profile._level, HubNetTypeTable::get<HubAvatarNetType>() }, 2.0f ); // 다른 플레이어는 짐승보다 먼저 보인다
         } );
-        for ( const HubPlacementState& spawn : _world.getPlacements() )
+        for ( const HubSimulation::PlacementState& spawn : _world.getPlacements() )
         {
             if ( spawn._bPresent == SW_FALSE )
             {
@@ -626,11 +626,11 @@ namespace sw
                 continue;
             }
             const NetObjectTypeID typeID = spawn._def._type == HubPlacementType::Creature ? HubNetTypeTable::get<HubCreatureNetType>() : HubNetTypeTable::get<HubHerbNetType>();
-            publishNetObject( spawn._placementID, HubPublishedNetObject{ AbsolutePosition{ spawn._def._position }, spawn._health, typeID }, 1.0f );
+            publishNetObject( spawn._placementID, PublishedNetObject{ AbsolutePosition{ spawn._def._position }, spawn._health, typeID }, 1.0f );
         }
     }
 
-    void HubServerLink::publishNetObject( uint32 netObjectID, const HubPublishedNetObject& value, float32 importance )
+    void HubServerLink::publishNetObject( uint32 netObjectID, const PublishedNetObject& value, float32 importance )
     {
         const auto iter = _mapPublished.find( netObjectID );
         if ( iter != _mapPublished.end() && iter->second == value )

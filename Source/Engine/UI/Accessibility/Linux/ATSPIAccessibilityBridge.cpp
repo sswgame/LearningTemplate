@@ -80,7 +80,7 @@ namespace sw
             return resultBuilder.toString();
         }
 
-        string makeNodePath( const AccessibleNode& node )
+        string makeNodePath( const UIAccessibilitySnapshot::AccessibleNode& node )
         {
             return makeNodePath( node._screen, node._widget.getKey() );
         }
@@ -267,12 +267,12 @@ namespace sw
                 // 경로는 (화면, 위젯 키)로 짓는다 — 잃은 위젯은 이미 트리에서 빠졌을 수 있어 스냅샷 노드를 찾지 않는다.
                 // `StateChanged( state s, enabled i, … )` 의 둘째 인자가 상태의 새 값이다(1 얻음, 0 잃음 — 문서는 이름만 적어 실기 확인 대상).
                 // 출처: https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Event.Object.html
-                UIAccessibleFocusChange arrChange[2]{};
-                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
+                UIAccessibleFocus::Change arrChange[2]{};
+                const uint32              changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
                 for ( uint32 index = 0; index < changeCount; ++index )
                 {
-                    const UIAccessibleFocusChange& change = arrChange[index];
-                    const string                   path   = makeNodePath( change._screen, change._widget.getKey() );
+                    const UIAccessibleFocus::Change& change = arrChange[index];
+                    const string                     path   = makeNodePath( change._screen, change._widget.getKey() );
                     emitObjectEvent( path.c_str(), "StateChanged", "focused", change._bGained ? 1 : 0 );
                 }
             }
@@ -496,7 +496,7 @@ namespace sw
                     appendNodeRef( pIter, *parent );
             }
 
-            const AccessibleNode& getNodeOf( const Target& target ) const { return getSnapshot()._listNode[target._node]; }
+            const UIAccessibilitySnapshot::AccessibleNode& getNodeOf( const Target& target ) const { return getSnapshot()._listNode[target._node]; }
 
             /** @brief 속성 @p pName 의 값을 변이로 덧붙입니다. 모르는 속성이면 false. */
             bool appendProperty( DBusMessageIter* pIter, const utf8* pIface, const utf8* pName, const Target& target )
@@ -596,7 +596,7 @@ namespace sw
                     if ( dbus_message_iter_get_arg_type( &variant ) != DBUS_TYPE_DOUBLE )
                         return replyError( pMessage, DBUS_ERROR_INVALID_ARGS, "a D-Bus double is expected" );
                     dbus_message_iter_get_basic( &variant, &value );
-                    const AccessibleNode& node = getNodeOf( target );
+                    const UIAccessibilitySnapshot::AccessibleNode& node = getNodeOf( target );
                     if ( UIAccessibilityActions::setRangeValue( _ui, node._screen, node._widget, static_cast<float32>( value ) ) == false )
                         return replyError( pMessage, DBUS_ERROR_FAILED, "the widget did not take the value" );
                     return replyWith( pMessage, []( DBusMessageIter* )
@@ -622,8 +622,8 @@ namespace sw
                     }
                     else if ( member == "GetState" )
                     {
-                        const ATSPIStateSet set = ATSPIMapping::makeStateSet( role, target._bRoot ? AccessibleState::None : getNodeOf( target )._info._states );
-                        DBusMessageIter     array;
+                        const ATSPIMapping::StateSet set = ATSPIMapping::makeStateSet( role, target._bRoot ? AccessibleState::None : getNodeOf( target )._info._states );
+                        DBusMessageIter              array;
                         dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "u", &array );
                         appendUint( &array, set._word[0] );
                         appendUint( &array, set._word[1] );
@@ -710,7 +710,7 @@ namespace sw
             {
                 if ( target._bRoot )
                     return replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "the application root has no extents" );
-                const AccessibleNode& node = getNodeOf( target );
+                const UIAccessibilitySnapshot::AccessibleNode& node = getNodeOf( target );
                 if ( member == "GrabFocus" )
                 {
                     return replyWith( pMessage, [&]( DBusMessageIter* pIter )
@@ -766,8 +766,8 @@ namespace sw
             {
                 if ( target._bRoot )
                     return replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "the application root has no actions" );
-                const AccessibleNode& node  = getNodeOf( target );
-                dbus_int32_t          index = constant::InvalidIndex::kInt32;
+                const UIAccessibilitySnapshot::AccessibleNode& node  = getNodeOf( target );
+                dbus_int32_t                                   index = constant::InvalidIndex::kInt32;
                 dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
                 return replyWith( pMessage, [&]( DBusMessageIter* pIter )
                 {

@@ -173,8 +173,8 @@ namespace sw::editor
         if ( bPackage )
             (void)_model.startPackaging(); // 이미 돌면 단추가 꺼져 있다
         ImGui::SameLine();
-        const PackagingProgress& progress   = _model.getProgress();
-        const bool               bHasFolder = progress._state == RunState::Succeeded && progress._outputFolder.empty() == false;
+        const PackagingViewModel::Progress& progress   = _model.getProgress();
+        const bool                          bHasFolder = progress._state == RunState::Succeeded && progress._outputFolder.empty() == false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bHasFolder == false );
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), SW_LOCKEY( "EdButton", "OpenFolder" ), "Open Folder" ) } ) )
@@ -186,7 +186,7 @@ namespace sw::editor
     void PackagingPanel::drawProgressBar()
     {
         // 진행 — 단계 줄(`[package] step k/n`)이 도는 동안 오면 진행도가 따라가고, 그 전에는 움직이는 막대다.
-        const PackagingProgress&                progress = _model.getProgress();
+        const PackagingViewModel::Progress&     progress = _model.getProgress();
         fixed_string<constant::buffer::kMax256> overlay;
         float32                                 fraction = progress.computeFraction();
         switch ( progress._state )
@@ -227,7 +227,7 @@ namespace sw::editor
     void PackagingPanel::drawNextAction()
     {
         // 첫 패키징 · 실패 뒤의 다음 행동 — 진행 줄이 없는 빈 로그 상자만 두지 않는다.
-        const PackagingProgress& progress = _model.getProgress();
+        const PackagingViewModel::Progress& progress = _model.getProgress();
         if ( progress._state == RunState::Failed )
         {
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorPackaging", "NextActionFailed" ) );

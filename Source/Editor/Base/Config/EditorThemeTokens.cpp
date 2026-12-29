@@ -64,7 +64,7 @@ namespace sw::editor
             }
 
             /** @brief 폴더 순회 콜백입니다. 토큰 파일이면 접미사를 뺀 이름을 목록(@p pContext)에 더합니다. */
-            static bool addThemeName( void* pContext, const FolderEntry& entry )
+            static bool addThemeName( void* pContext, const FileUtil::FolderEntry& entry )
             {
                 const string_view fileName = PathUtil::getFileNamePart( entry._path );
                 const string_view extension{ EditorThemeTokens::kExtension };
@@ -77,28 +77,28 @@ namespace sw::editor
             static expected<EditorThemeConfig> resolve( const EditorThemeDef& def )
             {
                 if ( def._name.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "_name is empty" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "_name is empty" } );
                 if ( def._color.empty() || def._metric.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "_color and _metric must not be empty" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "_color and _metric must not be empty" } );
                 EditorThemeConfig resolved{};
                 for ( const auto& [key, text] : def._color )
                 {
                     Color color{};
                     if ( EditorThemeTokensInternal::isValidKey( key ) == false || Color::fromHex( text, color ) == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a _color key needs a Namespace.Key name and #RRGGBB or #RRGGBBAA", key }.appendDetail( " = " ).appendDetail( text ) );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a _color key needs a Namespace.Key name and #RRGGBB or #RRGGBBAA", key }.appendDetail( " = " ).appendDetail( text ) );
                     resolved._mapColor[hashed_string( string_view( key ) )] = color;
                 }
                 for ( const auto& [key, value] : def._metric )
                 {
                     if ( EditorThemeTokensInternal::isValidKey( key ) == false || value < 0.0f )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a _metric key needs a Namespace.Key name and a value of 0 or more", key } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a _metric key needs a Namespace.Key name and a value of 0 or more", key } );
                     resolved._mapMetric[hashed_string( string_view( key ) )] = value;
                 }
                 for ( const EditorThemeMetricKey key : EditorThemeTokensInternal::kArrPositiveMetric )
                 {
                     const float32* pValue = resolved.findMetric( key.getInterned() );
                     if ( pValue == nullptr || *pValue <= 0.0f )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "the _metric must be present and positive", key.c_str() } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "the _metric must be present and positive", key.c_str() } );
                 }
                 resolved._name        = def._name;
                 resolved._displayName = def._displayName.empty() ? def._name : def._displayName;
@@ -127,10 +127,10 @@ namespace sw::editor
     {
         const DiskPath folder = getFolderPath();
         if ( folder.empty() )
-            return unexpected( Error{ ErrorType::NotFound, "the content root is not mounted" } );
+            return unexpected( Error{ Error::Type::NotFound, "the content root is not mounted" } );
         // 이름은 환경설정 파일(`EditorAppearanceConfig::_themeName`)에서 온다 — 구분자 · `..` 로 테마 폴더 밖 파일을 읽지 않는다.
         if ( PathUtil::isPlainFileName( name ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a theme name must be a plain file name in the theme folder", name } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a theme name must be a plain file name in the theme folder", name } );
         expected<EditorThemeConfig> config = loadThemeFile( folder.join( name ).appendSuffix( kExtension ) );
         if ( config.has_value() == false )
             return config;
@@ -138,12 +138,12 @@ namespace sw::editor
         for ( const utf8* pKey : EditorThemeColorKey::List::kArrName )
         {
             if ( config->findColor( hashed_string( pKey ) ) == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "the theme has no _color the code names (EditorThemeColorKeyList)", pKey } );
+                return unexpected( Error{ Error::Type::NotFound, "the theme has no _color the code names (EditorThemeColorKeyList)", pKey } );
         }
         for ( const utf8* pKey : EditorThemeMetricKey::List::kArrName )
         {
             if ( config->findMetric( hashed_string( pKey ) ) == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "the theme has no _metric the code names (EditorThemeMetricKeyList)", pKey } );
+                return unexpected( Error{ Error::Type::NotFound, "the theme has no _metric the code names (EditorThemeMetricKeyList)", pKey } );
         }
         return config;
     }
@@ -173,14 +173,14 @@ namespace sw::editor
         EditorThemeDef   def;
         const ReadResult result = ConfigSubsystem::readConfigFile( def, absolutePath );
         if ( result == ReadResult::Missing )
-            return unexpected( Error{ ErrorType::NotFound, "theme token file not found", absolutePath.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "theme token file not found", absolutePath.str() } );
         if ( result != ReadResult::Read )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not a valid theme token file (see the errors above)", absolutePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not a valid theme token file (see the errors above)", absolutePath.str() } );
         // 합치기는 `_name` 도 물려준다. 자식이 이름을 빠뜨리면 부모 이름으로 서므로 파일 이름과 맞춰 본다.
         const string_view fileName = PathUtil::getFileNamePart( absolutePath.str() );
         const string_view extension{ kExtension };
         if ( StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) == false || fileName.substr( 0, fileName.size() - extension.size() ) != string_view( def._name ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_name must be the file name without the extension", absolutePath.str() }.appendDetail( " _name = " ).appendDetail( def._name ) );
+            return unexpected( Error{ Error::Type::InvalidArgument, "_name must be the file name without the extension", absolutePath.str() }.appendDetail( " _name = " ).appendDetail( def._name ) );
         expected<EditorThemeConfig> config = EditorThemeTokensInternal::resolve( def );
         if ( config.has_value() == false )
         {
@@ -213,7 +213,7 @@ namespace sw::editor
      * @brief 에디터 테마 토큰 파일(`editor/theme/<이름>.tokens.json`)의 데이터 종류입니다.
      * @details 스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다. 에디터만 읽는 데이터라 에디터 팩에 두고 에디터 쪽에서 등록합니다.
      */
-    SW_ASSET_TYPE( EditorThemeSubsystem, AssetTypeDesc::makeDataFile( "editortheme", AssetPathRule{ "editor/theme/", {}, EditorThemeTokens::kExtension }, AssetTypeLoader::with<EditorThemeConfig, &EditorThemeTokens::loadThemeAsset>( MemoryTag::Editor ) ) );
+    SW_ASSET_TYPE( EditorThemeSubsystem, AssetTypeDesc::makeDataFile( "editortheme", AssetTypeDesc::PathRule{ "editor/theme/", {}, EditorThemeTokens::kExtension }, AssetTypeLoader::with<EditorThemeConfig, &EditorThemeTokens::loadThemeAsset>( MemoryTag::Editor ) ) );
 } // namespace sw::editor
 
 #include "EditorThemeTokens.cpp.gen.inl"

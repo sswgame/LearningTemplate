@@ -73,7 +73,7 @@ namespace sw
     {
     }
 
-    void VulkanBreadcrumbs::initialize( VkDevice device, VulkanMemoryAllocator& allocator )
+    void VulkanBreadcrumbs::initialize( VkDevice device, VulkanRHIDevice::MemoryAllocator& allocator )
     {
         switch ( _mode )
         {
@@ -110,7 +110,7 @@ namespace sw
         }
     }
 
-    void VulkanBreadcrumbs::destroyBuffer( VulkanMemoryAllocator& allocator )
+    void VulkanBreadcrumbs::destroyBuffer( VulkanRHIDevice::MemoryAllocator& allocator )
     {
         _pMapped = nullptr;
         allocator.destroyBuffer( _buffer, _memory );
@@ -184,7 +184,7 @@ namespace sw
         return filled;
     }
 
-    bool VulkanBreadcrumbs::createBuffer( VulkanMemoryAllocator& allocator )
+    bool VulkanBreadcrumbs::createBuffer( VulkanRHIDevice::MemoryAllocator& allocator )
     {
         VkBufferCreateInfo bufferInfo{};
         bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
@@ -204,7 +204,7 @@ namespace sw
         return true;
     }
 
-    VulkanStagedUploads::VulkanStagedUploads( VulkanMemoryAllocator& allocator, RHIMemoryTracker& memoryTracker )
+    VulkanStagedUploads::VulkanStagedUploads( VulkanRHIDevice::MemoryAllocator& allocator, RHIMemoryTracker& memoryTracker )
         : _allocator{ allocator }
         , _memoryTracker{ memoryTracker }
         , _mutex{}
@@ -872,7 +872,7 @@ namespace sw
                 _memoryAllocator.destroyBuffer( slot._buffer, slot._memory );
                 slot = StructuredUploadSlot{};
             }
-            _recordingState = VulkanRecordingState{};
+            _recordingState = RecordingState{};
 
             _gpuTextures.forEach( [this]( VulkanTextureRecord& record )
             {
@@ -904,17 +904,17 @@ namespace sw
                 _bindlessRingMirror.clear();
                 _storageRingMirror.clear();
             }
-            for ( VulkanDescriptorPoolSet& poolSet : _arrFrameDescriptorPoolSet )
+            for ( DescriptorPoolSet& poolSet : _arrFrameDescriptorPoolSet )
             {
                 destroyDescriptorPoolSet( poolSet );
             }
             // 목록은 잠금 아래에서 꺼내고 장치 호출(풀 부수기)은 잠금 밖에서 한다(잠금은 잎 잠금, 결정 5-3).
-            vector<unique_ptr<VulkanDescriptorPoolSet>> listPoolSet;
+            vector<unique_ptr<DescriptorPoolSet>> listPoolSet;
             {
                 scoped_lock<mutex> lock{ _commandListPoolMutex };
                 listPoolSet.swap( _listCmdListDescriptorPoolSet );
             }
-            for ( unique_ptr<VulkanDescriptorPoolSet>& pPoolSet : listPoolSet )
+            for ( unique_ptr<DescriptorPoolSet>& pPoolSet : listPoolSet )
             {
                 if ( pPoolSet != nullptr )
                     destroyDescriptorPoolSet( *pPoolSet );
@@ -934,7 +934,7 @@ namespace sw
             }
             {
                 // 쌍이 풀을 들고 있어 목록을 비우면 풀이 놓인다. 장치 호출은 잎 잠금 밖에서 한다(위 `listPoolSet` 과 같다).
-                vector<VulkanCommandListEntry> listFreeEntry;
+                vector<CommandListEntry> listFreeEntry;
                 {
                     scoped_lock<mutex> lock{ _commandListPoolMutex };
                     listFreeEntry.swap( _listFreeCmdListEntry );
@@ -2962,7 +2962,7 @@ namespace sw
         _activeFrameBuffer = _listCommandBuffer[getFrameSlot()];
 
         // 새 커맨드버퍼에는 아직 아무것도 안 걸렸다. 첫 드로우 · 디스패치가 파이프라인과 세트를 다시 건다.
-        _recordingState = VulkanRecordingState{};
+        _recordingState = RecordingState{};
         _frameStreamContext->beginRecording();
 
         _bFrameStarted = SW_TRUE;
@@ -3069,10 +3069,10 @@ namespace sw
         return VK_NULL_HANDLE;
     }
 
-    VulkanCommandListEntry VulkanRHIDevice::acquireCommandListEntry()
+    VulkanRHIDevice::CommandListEntry VulkanRHIDevice::acquireCommandListEntry()
     {
         // 반환 대상은 이 하나다. 이름 있는 반환 객체가 여럿이면 NRVO 가 걸리지 않는다.
-        VulkanCommandListEntry entry{};
+        CommandListEntry entry{};
         {
             scoped_lock<mutex> lock{ _commandListPoolMutex };
             if ( _listFreeCmdListEntry.empty() == false )
@@ -3101,7 +3101,7 @@ namespace sw
         VkCommandBuffer                   buffer{ VK_NULL_HANDLE };
         if ( VulkanRHIUtil::isVkSuccess( vkAllocateCommandBuffers( _device.get(), &allocInfo, &buffer ), "vkAllocateCommandBuffers" ) == false )
         {
-            entry = VulkanCommandListEntry{}; // 풀도 함께 놓인다
+            entry = CommandListEntry{}; // 풀도 함께 놓인다
             return entry;
         }
         entry._buffer = buffer;
@@ -3109,21 +3109,21 @@ namespace sw
         {
             // 풀 묶음은 디바이스가 소유한다. 쌍은 이동으로 다니고 지연 반환 대리자가 잠시 들므로 빌려 쓰는 포인터만 든다.
             scoped_lock<mutex> lock{ _commandListPoolMutex };
-            _listCmdListDescriptorPoolSet.push_back( make_unique<VulkanDescriptorPoolSet>() );
+            _listCmdListDescriptorPoolSet.push_back( make_unique<DescriptorPoolSet>() );
             entry._pDescriptorPoolSet = _listCmdListDescriptorPoolSet.back().get();
         }
         return entry;
     }
 
-    void VulkanRHIDevice::releaseCommandListEntryDeferred( VulkanCommandListEntry&& entry )
+    void VulkanRHIDevice::releaseCommandListEntryDeferred( CommandListEntry&& entry )
     {
         if ( entry._pool.isValid() == false || entry._buffer == VK_NULL_HANDLE )
             return;
 
         // 제출 직후 리스트 객체가 사라져도 GPU 는 아직 이 버퍼를 읽고 있다. 이번 프레임 세대가
         // 끝났다고 확인된 뒤에야 재사용 풀로 돌려보낸다(대기 없음). 대리자는 복사되므로 이동 전용 쌍은 `shared_ptr` 로 든다(`releaseAfterFence` 와 같다).
-        const shared_ptr<VulkanCommandListEntry> pEntry    = make_shared<VulkanCommandListEntry>( std::move( entry ) );
-        auto                                     recycleCb = [this, pEntry]
+        const shared_ptr<CommandListEntry> pEntry    = make_shared<CommandListEntry>( std::move( entry ) );
+        auto                               recycleCb = [this, pEntry]
         {
             scoped_lock<mutex> lock{ _commandListPoolMutex };
             _listFreeCmdListEntry.push_back( std::move( *pEntry ) );
@@ -3293,7 +3293,7 @@ namespace sw
         const VkCommandBuffer nextSegment = _frameSubmitQueue.beginNextSegment( _device.get(), _objects._commandPool.get(), getFrameSlot() );
         requireFrameSegment( nextSegment != VK_NULL_HANDLE, "Vulkan" );
         _activeFrameBuffer = nextSegment;
-        _recordingState    = VulkanRecordingState{};
+        _recordingState    = RecordingState{};
         _frameStreamContext->beginRecording();
         setFullBackBufferViewport();
     }
@@ -3893,7 +3893,7 @@ namespace sw
             // 디스크립터 풀의 크기는 Vulkan 이 알려 주지 않는다. 0 으로 숨기지 않고 "크기 모름" 칸에서 센다.
             getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( _objects._descriptorPool.get() ), RHIMemoryType::Descriptor, kRHIMemoryUnknownBytes );
         }
-        for ( VulkanDescriptorPoolSet& poolSet : _arrFrameDescriptorPoolSet )
+        for ( DescriptorPoolSet& poolSet : _arrFrameDescriptorPoolSet )
         {
             const VkDescriptorPool pool = createSlotPool();
             if ( pool == VK_NULL_HANDLE )
@@ -4137,7 +4137,7 @@ namespace sw
         return pool;
     }
 
-    VkDescriptorSet VulkanRHIDevice::allocateSlotSet( VulkanDescriptorPoolSet& poolSet )
+    VkDescriptorSet VulkanRHIDevice::allocateSlotSet( DescriptorPoolSet& poolSet )
     {
         // 락이 없다. 풀 묶음은 커맨드 버퍼 하나의 것이고, 그 버퍼는 한 스레드만 기록한다(VkDescriptorPool 은 외부 동기화 대상).
         if ( _objects._slotSetLayout.get() == VK_NULL_HANDLE )
@@ -4175,7 +4175,7 @@ namespace sw
         }
     }
 
-    void VulkanRHIDevice::resetDescriptorPoolSet( VulkanDescriptorPoolSet& poolSet )
+    void VulkanRHIDevice::resetDescriptorPoolSet( DescriptorPoolSet& poolSet )
     {
         if ( _device.isValid() == false )
             return;
@@ -4187,7 +4187,7 @@ namespace sw
         poolSet._cursor = 0;
     }
 
-    void VulkanRHIDevice::destroyDescriptorPoolSet( VulkanDescriptorPoolSet& poolSet )
+    void VulkanRHIDevice::destroyDescriptorPoolSet( DescriptorPoolSet& poolSet )
     {
         for ( const VulkanOwned<VkDescriptorPool>& pool : poolSet._listPool )
         {

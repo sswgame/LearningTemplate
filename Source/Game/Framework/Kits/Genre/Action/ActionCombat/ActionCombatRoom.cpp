@@ -493,10 +493,10 @@ namespace sw
             if ( brain.enterPhase( combatant._hp / static_cast<float32>( def._stats._maxHP ) ) )
                 SW_LOG_INFO_ID( "ActionCombatRoom.PatternPhase", "[ActionCombat] '%#' 의 패턴이 %# 단계로 넘어갔다", def._id.c_str(), brain.getPhaseCount() );
             // 걷기는 플레이어를 잇는 선 위다: `moveX` 가 양수면 다가가고(플레이어를 지나치지 않는다) 음수면 물러난다.
-            const float2          toPlayer = float2{ player._x - combatant._position._x, player._y - combatant._position._y };
-            const float32         distance = toPlayer.getLength();
-            const AIPatternAction action   = brain.advanceFrame( distance );
-            const float32         walk     = brain.computeWalkDelta( action, frameWalk, distance );
+            const float2                 toPlayer = float2{ player._x - combatant._position._x, player._y - combatant._position._y };
+            const float32                distance = toPlayer.getLength();
+            const AIPatternBrain::Action action   = brain.advanceFrame( distance );
+            const float32                walk     = brain.computeWalkDelta( action, frameWalk, distance );
             if ( distance > MathUtil::kEpsilon )
             {
                 combatant._position._x += toPlayer._x * ( walk / distance );

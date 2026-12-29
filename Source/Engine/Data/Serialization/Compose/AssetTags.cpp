@@ -19,6 +19,16 @@
 
 namespace sw
 {
+    /** @brief 태그 조건 `assetTag( 축.값 )` 의 칸입니다. 그냥 이름(`quality.low`)도 이 칸으로 읽는다. */
+    REFLECT()
+    struct AssetTagArgument
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        AssetTagName _tag{};
+    };
+
     namespace
     {
         /** @brief 조건 문맥(`GameplayContext`)에서 태그 조건이 읽는 칸입니다. */
@@ -32,7 +42,7 @@ namespace sw
         {
             static constexpr const utf8* kArrScreenValue[]      = { AssetTags::kRegularScreen, AssetTags::kCompactScreen };              ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)
             static constexpr const utf8* kArrOrientationValue[] = { AssetTags::kLandscapeOrientation, AssetTags::kPortraitOrientation }; ///< UI 뷰포트가 세로로 길면 portrait
-            static constexpr const utf8* kArrTargetValue[]      = { AssetTags::kClientTarget, AssetTags::kServerTarget };                ///< 팩 쿠킹 대상(`PackCookParams::_buildTarget`)과 같은 둘
+            static constexpr const utf8* kArrTargetValue[]      = { AssetTags::kClientTarget, AssetTags::kServerTarget };                ///< 팩 쿠킹 대상(`PackCooker::CookParams::_buildTarget`)과 같은 둘
 
             /** @brief 축 표입니다. 순서는 오류 문장 · 편집기 목록의 순서입니다. */
             static constexpr AssetTagAxis kArrAxis[] = {
@@ -67,7 +77,7 @@ namespace sw
             static expected<void> validateValue( const AssetTagAxis& axis, string_view value )
             {
                 if ( value.empty() || value.find( AssetTags::kSeparator ) != string_view::npos )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "not a value of the axis (empty, or it has the tag separator)", axis._pName }.appendDetail( "." ).appendDetail( value ) );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "not a value of the axis (empty, or it has the tag separator)", axis._pName }.appendDetail( "." ).appendDetail( value ) );
                 if ( axis._ppValue == nullptr )
                     return {};
                 for ( uint32 index = 0; index < axis._valueCount; ++index )
@@ -75,7 +85,7 @@ namespace sw
                     if ( value == axis._ppValue[index] )
                         return {};
                 }
-                return unexpected( Error{ ErrorType::NotFound, "not one of the values of the axis", axis._pName }.appendDetail( "." ).appendDetail( value ) );
+                return unexpected( Error{ Error::Type::NotFound, "not one of the values of the axis", axis._pName }.appendDetail( "." ).appendDetail( value ) );
             }
 
             /** @brief @p value 가 @p axis 의 값이면 true, 아니면 `AssetTags.InvalidValue` 를 남기고 false 입니다. 태그를 바꾸는 입구 모두가 이 판정을 지난다. */
@@ -236,7 +246,7 @@ namespace sw
         }
     }
 
-    bool AssetTagTest::evaluate( const AssetTagSet& tags ) const
+    bool AssetTags::TagTest::evaluate( const AssetTagSet& tags ) const
     {
         GameplayContext context;
         context.set<AssetTagSlot>( &tags );
@@ -258,7 +268,7 @@ namespace sw
     {
         const AssetTagAxis* pAxis = findAxisOfTag( tag );
         if ( pAxis == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "not axis.value of a known axis", tag } );
+            return unexpected( Error{ Error::Type::NotFound, "not axis.value of a known axis", tag } );
         const expected<void> valid = AssetTagsInternal::validateValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
         if ( valid.has_value() == false )
             return unexpected( valid.error() );
@@ -434,15 +444,15 @@ namespace sw
             _composition.notifyTagsChanged( listChanged );
     }
 
-    bool AssetTags::compileTest( string_view text, string_view sourceName, AssetTagTest& outTest )
+    bool AssetTags::compileTest( string_view text, string_view sourceName, TagTest& outTest )
     {
-        outTest = AssetTagTest{};
+        outTest = TagTest{};
         if ( StringUtil::trim( text ).empty() )
         {
             SW_LOG_ERROR_ID( "AssetCondition.Invalid", "%#: an asset condition has an empty test - write the tags it asks for", sourceName );
             return false;
         }
-        AssetTagTest         compiled;
+        TagTest              compiled;
         const expected<void> read = ConditionExpr::tryCompile( text, compiled._expr, ConditionNameResolver::only( kConditionName ) );
         if ( read.has_value() == false )
         {
@@ -463,3 +473,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "AssetTags.cpp.gen.inl"

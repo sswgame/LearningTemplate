@@ -170,7 +170,7 @@ namespace sw
                 return;
         }
 
-        SquadModifiers modifiers{};
+        SquadBattle::Modifiers modifiers{};
         if ( _mode == SquadMode::Tower )
         {
             if ( _bCleared )
@@ -197,7 +197,7 @@ namespace sw
         startTrial( modifiers, _mode == SquadMode::GuildBoss ? _guildTimeLimit : Duration::zero() );
     }
 
-    void SquadBattleDemoComponent::startTrial( const SquadModifiers& modifiers, Duration timeLimit )
+    void SquadBattleDemoComponent::startTrial( const SquadBattle::Modifiers& modifiers, Duration timeLimit )
     {
         _bCleared          = false;
         _pendingButtonMask = 0;
@@ -249,7 +249,7 @@ namespace sw
         return pSession != nullptr && pSession->isStarted() ? pSession : nullptr;
     }
 
-    void SquadBattleDemoComponent::applyGear( SquadModifiers& inoutModifiers )
+    void SquadBattleDemoComponent::applyGear( SquadBattle::Modifiers& inoutModifiers )
     {
         const CharacterEquipmentComponent* const pGear = getOwner().getComponent<CharacterEquipmentComponent>();
         if ( pGear == nullptr )

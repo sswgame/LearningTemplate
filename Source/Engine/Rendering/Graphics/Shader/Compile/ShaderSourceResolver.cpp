@@ -59,7 +59,7 @@ namespace sw
             }
 
             /** @brief @p shadersDir(`<도메인>/shaders`)의 `.hlsli` 가 include 루트 도메인의 `.hlsli` 와 같은 상대 경로이면 그 쌍을 적습니다. 문제가 없으면 true 입니다. */
-            [[nodiscard]] static bool validateNoShadowedHeadersInFolder( const vector<ShaderIncludeRootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
+            [[nodiscard]] static bool validateNoShadowedHeadersInFolder( const vector<ShaderIncludeResolver::RootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
             {
                 vector<DiskPath> listOwn;
                 if ( FileUtil::isFolder( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, ScanDepth::Recursive ) == false )
@@ -76,7 +76,7 @@ namespace sw
 
                 const string ownDirLower = StringUtil::toLower( shadersDir.c_str() );
                 bool         bClean      = true;
-                for ( const ShaderIncludeRootDomain& rootDomain : listRootDomain )
+                for ( const ShaderIncludeResolver::RootDomain& rootDomain : listRootDomain )
                 {
                     const DiskPath rootDir = rootDomain._shadersFolder;
                     if ( StringUtil::toLower( rootDir.c_str() ) == ownDirLower )
@@ -203,7 +203,7 @@ namespace sw
         return _mapFile.emplace( candidate.str(), std::move( pFile ) ).first->second;
     }
 
-    ShaderIncludeResolver::ShaderIncludeResolver( vector<ShaderIncludeRootDomain> listRootDomain, shared_ptr<ShaderIncludeCache> pCache )
+    ShaderIncludeResolver::ShaderIncludeResolver( vector<RootDomain> listRootDomain, shared_ptr<ShaderIncludeCache> pCache )
         : _listRootDomain{ std::move( listRootDomain ) }
         , _pCache{ std::move( pCache ) }
     {
@@ -259,7 +259,7 @@ namespace sw
         if ( ShaderSourceResolverInternal::validatePriority( assetPaths.getSearchPriority() ) == false )
             return nullopt; // 오류는 위 함수가 남겼다
         // 셰이더 `#include` 가 자기 폴더 다음으로 찾는 도메인 종류(`engine`, `common` 순)의 `<도메인>/shaders` 다.
-        vector<ShaderIncludeRootDomain> listRootDomain;
+        vector<ShaderIncludeResolver::RootDomain> listRootDomain;
         for ( const utf8* pDomain : constant::path::kArrSharedPack )
         {
             const string             domain{ pDomain };
@@ -273,7 +273,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShaderSource.ShaderIncludeRootNo", "Shader include root '%#/%#' has no folder on disk - the engine headers cannot be found", domain, constant::path::kShaderFolder );
                 return nullopt;
             }
-            listRootDomain.push_back( ShaderIncludeRootDomain{ domain, *folder } );
+            listRootDomain.push_back( ShaderIncludeResolver::RootDomain{ domain, *folder } );
         }
         return ShaderSourceResolver{
             assetPaths, ShaderIncludeResolver{ std::move( listRootDomain ), std::move( pCache ) }
@@ -284,24 +284,24 @@ namespace sw
     {
         const optional<string_view> shadersFolderID = source.getShadersFolder();
         if ( shadersFolderID.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Shader source id has no domain 'shaders' folder", source.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Shader source id has no domain 'shaders' folder", source.str() } );
         const optional<DiskPath> sourceFile = _pAssetPaths->findLooseFile( source.str() );
         if ( sourceFile.has_value() == false || FileUtil::isRegularFile( *sourceFile ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "Shader source file not found", source.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "Shader source file not found", source.str() } );
         const optional<DiskPath> shadersFolder = _pAssetPaths->toDiskPath( *shadersFolderID );
         const bool               bInsideFolder = shadersFolder.has_value() &&
                                                  PathUtil::isPathUnderRoot( shadersFolder->str(), sourceFile->str(), RootInclusion::IncludeRoot );
         if ( bInsideFolder == false )
         {
             // 스탬프 키와 가림 검사는 소스가 자기 `shaders` 폴더 아래라는 데 기댄다 - 다른 자리로 풀린 소스(덮어쓴 도메인)를 고르지 않고 멈춘다.
-            return unexpected( Error{ ErrorType::InvalidArgument, "Shader source resolves outside its 'shaders' folder", sourceFile->str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Shader source resolves outside its 'shaders' folder", sourceFile->str() } );
         }
 
         const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathUtil::getFolderPart( sourceFile->str() ) );
         if ( sourceDir.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Shader source folder cannot be resolved", sourceFile->str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Shader source folder cannot be resolved", sourceFile->str() } );
         vector<DiskPath> listIncludeRoot{ *sourceDir };
-        for ( const ShaderIncludeRootDomain& rootDomain : _includeResolver.getRootDomains() )
+        for ( const ShaderIncludeResolver::RootDomain& rootDomain : _includeResolver.getRootDomains() )
         {
             listIncludeRoot.push_back( rootDomain._shadersFolder );
         }

@@ -2558,22 +2558,22 @@ msgctxt "EdFormat.PixelDepth"
 msgid "Pixel ({probedTexelX}, {probedTexelY}): depth {probedPixelX}"
 msgstr "픽셀 ({probedTexelX}, {probedTexelY}): 깊이 {probedPixelX}"
 
-#: Source/Editor/Viewport/EditorViewportAssetPlacement.cpp
+#: Source/Editor/Viewport/EditorViewportClient.cpp
 msgctxt "EdFormat.PlacementNoSurface"
 msgid "No surface under the cursor - {asset} will not be placed. Aim at an object, a collider or the ground"
 msgstr "커서 아래에 표면이 없어 {asset} 을(를) 놓지 않습니다. 오브젝트 · 콜라이더 · 지면을 겨누세요"
 
-#: Source/Editor/Viewport/EditorViewportAssetPlacement.cpp
+#: Source/Editor/Viewport/EditorViewportClient.cpp
 msgctxt "EdFormat.PlacementOnSurface"
 msgid "Place {asset} on the {surface}"
 msgstr "{asset} 을(를) {surface} 위에 놓기"
 
-#: Source/Editor/Viewport/EditorViewportAssetPlacement.cpp
+#: Source/Editor/Viewport/EditorViewportClient.cpp
 msgctxt "EdFormat.PlacementOpensInstead"
 msgid "{asset} opens on release - this type cannot be placed in the scene"
 msgstr "{asset} 은(는) 놓으면 열립니다 — 이 종류는 씬에 배치할 수 없습니다"
 
-#: Source/Editor/Viewport/EditorViewportAssetPlacement.cpp
+#: Source/Editor/Viewport/EditorViewportClient.cpp
 msgctxt "EdFormat.PlacementRotation"
 msgid "Turned {degrees}°"
 msgstr "{degrees}° 돌림"

@@ -457,27 +457,6 @@ namespace sw
         PostProcessSettings _postProcess{};
     };
 
-    /** @brief 프리셋 사이 블렌드 덮어쓰기 한 줄(`<Blend from="a" to="b" curve="Cut"/>`)입니다. `*` 는 아무 프리셋입니다. */
-    struct CameraBlendRule
-    {
-        hashed_string _from{};
-        hashed_string _to{};
-        BlendCurveDef _blend{};
-    };
-
-    /**
-     * @brief 상황 하나(`<Context>`)입니다. 켜져 있으면 지금 선택 프리셋(`from`)을 다른 프리셋(`to`)으로 바꿔 보입니다.
-     * @details 언리얼 Lyra 의 카메라 모드 스택(능력이 모드를 밀어 넣고 우선순위가 이긴다), Cinemachine 의 State-Driven Camera(상태 → 가상 카메라)와 같은 자리다.
-     *          바꾸는 블렌드는 프리셋 사이 블렌드 표(`getBlend`)를 그대로 쓴다.
-     */
-    struct CameraContextDef
-    {
-        hashed_string            _name{};
-        hashed_string            _action{};
-        int32                    _priority{ 0 };
-        vector<CameraContextMap> _listMap{};
-    };
-
     /**
      * @brief 카메라가 따라가는 대상과 그 카메라가 그리는 화면의 비율입니다.
      * @details 월드 초점, 대상이 보는 요와 피치(라디안, 피치는 +가 아래), 대상 그룹의 반지름을 담는다.
@@ -523,8 +502,21 @@ namespace sw
         friend class XMLCatalog<CameraPresetCatalog>;
 
     public:
+        /**
+         * @brief 상황 하나(`<Context>`)입니다. 켜져 있으면 지금 선택 프리셋(`from`)을 다른 프리셋(`to`)으로 바꿔 보입니다.
+         * @details 언리얼 Lyra 의 카메라 모드 스택(능력이 모드를 밀어 넣고 우선순위가 이긴다), Cinemachine 의 State-Driven Camera(상태 → 가상 카메라)와 같은 자리다.
+         *          바꾸는 블렌드는 프리셋 사이 블렌드 표(`getBlend`)를 그대로 쓴다.
+         */
+        struct ContextDef
+        {
+            hashed_string            _name{};
+            hashed_string            _action{};
+            int32                    _priority{ 0 };
+            vector<CameraContextMap> _listMap{};
+        };
+
         /** @brief 이 데이터 종류입니다(등록은 `CameraPresetCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<CameraPresetCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "camerapresets", AssetPathRule{ {}, {}, ".cameras.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "camerapresets", AssetTypeDesc::PathRule{ {}, {}, ".cameras.xml" }, {} );
         CameraPresetCatalog();
 
         void clear();
@@ -537,9 +529,9 @@ namespace sw
         const BlendCurveDef& getBlend( const hashed_string& from, const hashed_string& to ) const;
 
         /** @brief 상황 표입니다(적은 순서). */
-        const vector<CameraContextDef>& getContextList() const { return _listContext; }
+        const vector<ContextDef>& getContextList() const { return _listContext; }
         /** @brief 이름이 @p name 인 상황입니다. 없으면 nullptr 입니다. */
-        const CameraContextDef* findContext( const hashed_string& name ) const;
+        const ContextDef* findContext( const hashed_string& name ) const;
         /**
          * @brief 선택 프리셋 @p selected 에 켜진 상황 @p listActive 를 적용한 프리셋입니다. 맞는 줄이 없으면 @p selected 그대로입니다.
          * @details 켜진 상황 가운데 @p selected(또는 `*`)의 줄이 있는 것 중 우선순위가 가장 큰 것이 이긴다. 같으면 먼저 적은 상황이다.
@@ -552,7 +544,15 @@ namespace sw
         static float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime );
 
     private:
-        void addBlendRule( const CameraBlendRule& rule );
+        /** @brief 프리셋 사이 블렌드 덮어쓰기 한 줄(`<Blend from="a" to="b" curve="Cut"/>`)입니다. `*` 는 아무 프리셋입니다. */
+        struct BlendRule
+        {
+            hashed_string _from{};
+            hashed_string _to{};
+            BlendCurveDef _blend{};
+        };
+
+        void addBlendRule( const BlendRule& rule );
 
     private:
         static constexpr const utf8* kXMLRootName = "CameraPresetCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -565,9 +565,9 @@ namespace sw
         [[nodiscard]] bool validateContextList( ValidationContext& issues ) const;
 
     private:
-        vector<CameraBlendRule>  _listBlendRule;
-        vector<CameraContextDef> _listContext;
-        BlendCurveDef            _defaultBlend;
+        vector<BlendRule>  _listBlendRule;
+        vector<ContextDef> _listContext;
+        BlendCurveDef      _defaultBlend;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CameraPresetCatalog>::load` 로 한 벌을 받습니다. */

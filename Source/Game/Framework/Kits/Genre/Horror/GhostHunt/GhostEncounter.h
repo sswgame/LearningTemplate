@@ -76,16 +76,6 @@ namespace sw
         GhostEventType _type{ GhostEventType::Appeared };
     };
 
-    /** @brief 흡입을 한 번 갱신한 결과입니다(`updateSuction`). */
-    struct GhostSuctionResult
-    {
-        float3  _drag{}; ///< 이번 갱신에 플레이어가 끌려간 거리이다(게임이 플레이어를 옮긴다)
-        float32 _damage{ 0.0f };
-        float32 _alignment{ 0.0f }; ///< 당기는 방향과 도망 반대 방향의 내적이다(-1..1)
-        uint8   _bAligned{ SW_FALSE };
-        uint8   _bCaught{ SW_FALSE };
-    };
-
     /**
      * @class GhostEncounter
      * @brief 한 방의 유령들과 손전등, 청소기를 관리합니다. 흡입은 한 번에 한 유령에게만 합니다.
@@ -94,6 +84,16 @@ namespace sw
     class SW_KIT_API GhostEncounter
     {
     public:
+        /** @brief 흡입을 한 번 갱신한 결과입니다(`updateSuction`). */
+        struct SuctionResult
+        {
+            float3  _drag{}; ///< 이번 갱신에 플레이어가 끌려간 거리이다(게임이 플레이어를 옮긴다)
+            float32 _damage{ 0.0f };
+            float32 _alignment{ 0.0f }; ///< 당기는 방향과 도망 반대 방향의 내적이다(-1..1)
+            uint8   _bAligned{ SW_FALSE };
+            uint8   _bCaught{ SW_FALSE };
+        };
+
         REFLECT_BODY();
 
         /** @brief 카탈로그와 시드를 정해 새 싸움을 엽니다. 카탈로그는 싸움보다 오래 살아야 합니다. 시드가 0 이면 오류를 남기고 nullopt 입니다. */
@@ -118,7 +118,7 @@ namespace sw
         /**
          * @brief 흡입 한 틱을 진행합니다. @p pullDirection 은 플레이어가 당기는 방향(XZ 평면이며 스틱 입력)입니다. 도망 방향의 반대로 당기면 보너스 피해, 서지 게이지, 덜 끌리는 효과가 있습니다.
          */
-        GhostSuctionResult updateSuction( const float3& pullDirection, GameSeconds frameTime );
+        SuctionResult updateSuction( const float3& pullDirection, GameSeconds frameTime );
         /** @brief 서지 게이지가 찼으면 한 번에 큰 피해를 줍니다. 흡입 중이 아니거나 덜 찼으면 false 를 반환합니다. */
         bool triggerSurge();
         /** @brief 청소기 강화 단계를 정합니다(없는 단계는 마지막 단계로 자릅니다). */

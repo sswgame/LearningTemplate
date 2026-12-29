@@ -55,13 +55,6 @@ namespace sw
         float32 _farPlane{ 0.0f };
     };
 
-    /** @brief 컴포넌트 하나가 붙들고 있는 상황입니다(`CameraDirectorComponent::holdContext`). */
-    struct CameraContextHold
-    {
-        ComponentHandle _source{}; ///< 붙든 컴포넌트
-        hashed_string   _name{};   ///< 붙든 상황 이름
-    };
-
     /**
      * @class CameraDirectorComponent
      * @brief 프리셋 카탈로그(`<CameraPresetCatalog>` XML)를 읽고, 켠 프리셋을 대상에 맞춰 계산하고 블렌드, 감쇠, 흔들림을 거쳐 같은 오브젝트의 카메라에 씁니다.
@@ -89,6 +82,16 @@ namespace sw
     class SW_GAME_API CameraDirectorComponent : public Component
     {
     public:
+        /**
+         * @brief 가린 물체(`_occluderID`)의 계층에 든 오브젝트 하나입니다. 디렉터가 물체 집합이 바뀔 때만 계층을 걸어 모으고, 프레임마다 이 목록에 값을 쓴다.
+         * @details 언리얼 SpringArm 투명 처리 · Cinemachine Deoccluder 가 액터 · 렌더러 묶음 단위로 흐리는 것과 같은 자리다 — 맞은 콜라이더의 오브젝트만 흐리면 자식 메시(벽 장식 · 상자 더미)가 남는다.
+         */
+        struct Occluder
+        {
+            uint64 _occluderID{ 0 }; ///< 질의에 닿은 물체(계층의 뿌리)
+            uint64 _objectID{ 0 };   ///< 그 계층의 오브젝트(뿌리 자신 포함)
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CameraDirectorComponent );
         /** @brief 고른 프리셋 · 켜진 상황을 코덱 상태 바이트로만 싣습니다(`io.reflected`). 디렉터 스택은 손 본문이다. */
@@ -248,6 +251,13 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /** @brief 컴포넌트 하나가 붙들고 있는 상황입니다(`CameraDirectorComponent::holdContext`). */
+        struct ContextHold
+        {
+            ComponentHandle _source{}; ///< 붙든 컴포넌트
+            hashed_string   _name{};   ///< 붙든 상황 이름
+        };
+
         /** @brief 시점 요청을 켭니다. 처음이면 섞어 들어가고, 덮어쓰는 동안이면 값만 바꿉니다. */
         void applyViewOverride( const CameraViewOverride& view );
         /** @brief 덮어쓴 시점을 풀고, 덮어쓰기 전에 켜 있던 프리셋으로 `_overrideBlend` 를 따라 돌아갑니다. 덮지 않았으면 아무 일도 하지 않습니다. */
@@ -373,11 +383,11 @@ namespace sw
         PROPERTY( NoSave )
         vector<uint64> _listOccluderID; ///< 이번 프레임 가린 오브젝트 id(다시 쓴다)
         PROPERTY( NoSave )
-        vector<CameraOccluderObject> _listOccluderObject; ///< 흐린 물체와 그 자식 계층의 오브젝트(`_occluderObjectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
+        vector<Occluder> _listOccluderObject; ///< 흐린 물체와 그 자식 계층의 오브젝트(`_occluderObjectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
         PROPERTY( NoSave )
         uint32 _occluderObjectVersion; ///< `_listOccluderObject` 를 모은 때의 `CameraOcclusionFader::getSetVersion`
         PROPERTY( NoSave )
-        vector<CameraOccluderObject> _listNearFadeObject; ///< 근접 디더가 흐린 대상 계층
+        vector<Occluder> _listNearFadeObject; ///< 근접 디더가 흐린 대상 계층
         PROPERTY( NoSave, ReadOnly, Watch = "CameraDirector.NearOpacity", Tooltip = "Pixels kept of the followed target by the near-camera dither (1 when off)" )
         float32 _nearOpacity{ 1.0f };
         PROPERTY( NoSave )
@@ -389,7 +399,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listContext{}; ///< 코드가 켠 상황(`setContext`)
         PROPERTY( NoSave )
-        vector<CameraContextHold> _listContextHold; ///< 컴포넌트가 붙든 상황(`holdContext`)
+        vector<ContextHold> _listContextHold; ///< 컴포넌트가 붙든 상황(`holdContext`)
         PROPERTY( NoSave )
         vector<hashed_string> _listHeldContext; ///< 이번 프레임 액션을 누르고 있는 상황
         PROPERTY( NoSave )

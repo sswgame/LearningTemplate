@@ -121,24 +121,6 @@ namespace sw
         }
     };
 
-    /** @brief 씬에 놓인 적 하나입니다. 두뇌는 카탈로그의 패턴을 빌려 돈다. */
-    struct ActionPlatformerEnemy
-    {
-        AIPatternBrain _brain;
-        hashed_string  _patternID{}; ///< 뷰가 패턴마다의 모습을 고른다
-        float2         _position{ 0.0f, 0.0f };
-        int32          _health{ 1 };
-        int32          _maxHealth{ 1 };
-        uint8          _bAlive{ SW_TRUE };
-        float32        _throwSpeed{ 0.0f }; ///< 던져져 나는 가로 속도(0 이면 던져지지 않았다)
-        float32        _throwLeft{ 0.0f };  ///< 떨어지기까지 남은 비행 거리
-
-        explicit ActionPlatformerEnemy( const AIPatternBrain& brain )
-            : _brain{ brain }
-        {
-        }
-    };
-
     /**
      * @class ActionPlatformerGameModeComponent
      * @brief 시작 → 체크포인트 · 비밀 → 골(또는 게임 오버)을 플레이어 입력 명령으로 진행합니다.
@@ -148,6 +130,24 @@ namespace sw
     class SW_KIT_API ActionPlatformerGameModeComponent : public MatchGameModeComponent
     {
     public:
+        /** @brief 씬에 놓인 적 하나입니다. 두뇌는 카탈로그의 패턴을 빌려 돈다. */
+        struct Enemy
+        {
+            AIPatternBrain _brain;
+            hashed_string  _patternID{}; ///< 뷰가 패턴마다의 모습을 고른다
+            float2         _position{ 0.0f, 0.0f };
+            int32          _health{ 1 };
+            int32          _maxHealth{ 1 };
+            uint8          _bAlive{ SW_TRUE };
+            float32        _throwSpeed{ 0.0f }; ///< 던져져 나는 가로 속도(0 이면 던져지지 않았다)
+            float32        _throwLeft{ 0.0f };  ///< 떨어지기까지 남은 비행 거리
+
+            explicit Enemy( const AIPatternBrain& brain )
+                : _brain{ brain }
+            {
+            }
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ActionPlatformerGameModeComponent ); ///< 개발 명령 `actionplatformer.kill` 이 씬의 디렉터를 찾는다(`findUnique`)
 
@@ -293,7 +293,7 @@ namespace sw
         float2 computeAim() const;
         /** @brief 싸움이 열린 판이면 시뮬레이션(탄 · 콤보 · 패리), 아니면 nullptr 입니다. */
         const ActionPlatformerCombatSimulation* findCombat() const { return _combat.findValue(); }
-        const vector<ActionPlatformerEnemy>&    getEnemies() const { return _listEnemy; }
+        const vector<Enemy>&                    getEnemies() const { return _listEnemy; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -396,19 +396,19 @@ namespace sw
         /** @brief 사슬로 걸기 · 끌어오기 · 던지기 · 돌진 처치를 처리합니다. 사슬이 쥐면 @p input 의 갈고리 입력을 몸에 주지 않는다. */
         void updateHook( ActionMotorInput& input, float32 deltaTime );
         /** @brief 살아 있는 적(@p pExclude 는 뺀다)의 자리와 `_listEnemy` 번호를 담습니다. */
-        void gatherAliveEnemies( const ActionPlatformerEnemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const;
+        void gatherAliveEnemies( const Enemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const;
         /** @brief 눈앞에 걸 수 있는 가장 가까운 적 탄입니다. */
         [[nodiscard]] optional<ProjectileState> findShotInReach() const;
         /** @brief 쥔 것을 눈앞 쪽으로 던집니다. */
         void throwHooked();
         /** @brief 던져진 적을 날립니다. 다른 적 · 벽에 부딪히거나 거리를 다 날면 다친다. */
-        void stepThrownEnemy( ActionPlatformerEnemy& enemy );
+        void stepThrownEnemy( Enemy& enemy );
         /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
         void stepCombat();
         void stepMelee();
         void stepEnemies();
         /** @brief 적 하나가 @p damage 만큼 맞습니다. 쓰러지면 로그를 남깁니다. */
-        void hurtEnemy( ActionPlatformerEnemy& enemy, int32 damage = 1 );
+        void hurtEnemy( Enemy& enemy, int32 damage = 1 );
         /** @brief 플레이어가 한 대 맞습니다(점수의 피격 감점, 목숨은 그대로). */
         void hurtPlayer();
         /** @brief 싸움 알림을 로그로 남깁니다(시나리오가 로그 id 로 확인한다). */
@@ -494,7 +494,7 @@ namespace sw
         PROPERTY( CustomSave )
         optional<ActionPlatformerCombatSimulation> _combat; ///< 싸움을 쓰는 판(`_comboID`)에서만 있다
         PROPERTY( CustomSave )
-        vector<ActionPlatformerEnemy> _listEnemy; ///< 읽는 중 씬 배치에서 다시 채우고 수를 `expect` 로 맞추므로 손 본문이 싣는다
+        vector<Enemy> _listEnemy; ///< 읽는 중 씬 배치에서 다시 채우고 수를 `expect` 로 맞추므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
         FixedStepTimer _combatTimer{}; ///< 싸움은 60 Hz 걸음이다(`ActionPlatformerCombatSimulation::kFrameTime`)
         PROPERTY( NoSave )

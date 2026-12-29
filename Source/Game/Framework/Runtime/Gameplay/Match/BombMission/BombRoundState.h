@@ -24,13 +24,6 @@ namespace sw
         TimedOut,    ///< 설치하지 못해 방어 편 승
     };
 
-    /** @brief 라운드의 시간들입니다. 설치 · 해체에 드는 시간은 상호작용 정의(누르고 있기)가 갖습니다. */
-    struct BombRoundRules
-    {
-        float32 _round{ 0.0f }; ///< 설치하지 못하면 끝나는 시간
-        float32 _fuse{ 0.0f };  ///< 설치한 뒤 터질 때까지
-    };
-
     /** @brief 여러 라운드의 편 바꿈입니다. 팀 0 은 처음에 공격, 팀 1 은 처음에 방어입니다. */
     struct BombSides
     {
@@ -50,6 +43,13 @@ namespace sw
     /** @brief 라운드 상태입니다. 설치 · 해체는 다 끝난 때만 알려 옵니다(누르는 진행은 상호작용이 센다). */
     struct BombRoundState
     {
+        /** @brief 라운드의 시간들입니다. 설치 · 해체에 드는 시간은 상호작용 정의(누르고 있기)가 갖습니다. */
+        struct Rules
+        {
+            float32 _round{ 0.0f }; ///< 설치하지 못하면 끝나는 시간
+            float32 _fuse{ 0.0f };  ///< 설치한 뒤 터질 때까지
+        };
+
         float32        _elapsed{ 0.0f };
         float32        _fuse{ 0.0f };
         BombRoundPhase _phase{ BombRoundPhase::Waiting };
@@ -82,7 +82,7 @@ namespace sw
         }
 
         /** @brief @p step 만큼 흘립니다. 설치 전에는 라운드 시간이, 설치 뒤에는 도화선이 갑니다. */
-        void advance( const BombRoundRules& times, StepSeconds step )
+        void advance( const Rules& times, StepSeconds step )
         {
             if ( _phase == BombRoundPhase::Waiting )
             {

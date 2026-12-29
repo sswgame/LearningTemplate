@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SurfaceDeformSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SurfaceDeformSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SurfaceDeformSubsystem::PersistentStamp::PersistentStamp()
         : _def{}

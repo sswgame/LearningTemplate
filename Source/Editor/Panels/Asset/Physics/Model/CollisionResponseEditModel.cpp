@@ -84,7 +84,7 @@ namespace sw::editor
     {
         CollisionResponseDocument document;
         if ( document._physicsSettings.loadFromDetachedText( text ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The physics settings do not read (see the log)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "The physics settings do not read (see the log)" } );
         document._text   = std::move( text );
         document._layers = document._physicsSettings.makeCollisionLayers();
         return document;

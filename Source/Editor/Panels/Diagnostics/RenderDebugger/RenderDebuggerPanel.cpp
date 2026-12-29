@@ -83,7 +83,7 @@ namespace sw::editor
 
     void RenderDebuggerPanel::drawTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab, void ( RenderDebuggerPanel::*pDrawTab )() )
     {
-        const ScopedEditorTab tabScope = EditorWidgets::beginTabItem( pLabel );
+        const EditorWidgets::ScopedTab tabScope = EditorWidgets::beginTabItem( pLabel );
         EditorAutomationTags::record( pMark );
         if ( tabScope.isOpen() == false )
             return;
@@ -94,15 +94,15 @@ namespace sw::editor
 
     void RenderDebuggerPanel::drawContent()
     {
-        const RenderDebuggerSources sources = RenderDebuggerViewModel::findEditorSources();
-        _pState                             = &_viewModel.gather( sources );
+        const RenderDebuggerViewModel::Sources sources = RenderDebuggerViewModel::findEditorSources();
+        _pState                                        = &_viewModel.gather( sources );
         if ( sources._pRegistry == nullptr )
         {
             drawEmptyState( SW_LOCKEY( "EditorRenderDebug", "NoRenderer" ) );
             return;
         }
 
-        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "RenderDebuggerTabs" ) )
+        if ( const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "RenderDebuggerTabs" ) )
         {
             drawTab( SW_LOCKEY( "EditorRenderDebug", "FrameDebuggerTab" ), "renderDebugger.tab.frame", RenderDebuggerTab::FrameDebugger, &RenderDebuggerPanel::drawFrameDebuggerTab );
             drawTab( SW_LOCKEY( "EditorRenderDebug", "RenderGraphTab" ), "renderDebugger.tab.graph", RenderDebuggerTab::RenderGraph, &RenderDebuggerPanel::drawRenderGraphTab );
@@ -253,25 +253,25 @@ namespace sw::editor
 
     void RenderDebuggerPanel::drawGraphCanvas( const RenderGraphSnapshot& graph )
     {
-        const RenderDebuggerState& state  = *_pState;
-        const RenderGraphLayout&   layout = state._graphLayout;
+        const RenderDebuggerState&              state  = *_pState;
+        const RenderDebuggerState::GraphLayout& layout = state._graphLayout;
         if ( _nodeGraph.beginCanvas( "RenderGraphCanvas", "", "renderDebugger.graph" ) == false )
             return;
 
         // 배치가 바뀌면(새 사본 · 다른 그래프) 노드를 다시 놓고 화면에 맞춘다. 사본은 읽기 전용이라 사람이 옮긴 자리는 다음 사본까지만 남는다.
         const bool bPlace = state._layoutSerial != _placedLayoutSerial;
         uint32     drawn  = 0;
-        for ( const RenderGraphLayoutNode& node : layout._listNode )
+        for ( const RenderDebuggerState::GraphLayout::Node& node : layout._listNode )
         {
-            const RenderGraphSnapshotPass& pass = graph._listPass[node._pass];
-            _nodeGraph.beginNode( RenderGraphLayout::getNodeID( node._pass ) );
+            const RenderGraphSnapshot::Pass& pass = graph._listPass[node._pass];
+            _nodeGraph.beginNode( RenderDebuggerState::GraphLayout::getNodeID( node._pass ) );
             // 이번 실행 계획에서 빠진 패스는 흐리게 쓰고 줄에 적는다(언리얼 RDG Insights 가 컬링된 패스를 가려 보이는 자리) — 선언한 접근의 선은 그대로 둔다
             const bool bSkipped = pass._bSkipped != SW_FALSE;
             if ( bSkipped )
                 ImGui::TextDisabled( "%s", pass._name.c_str() );
             else
                 ImGui::TextUnformatted( pass._name.c_str() );
-            _nodeGraph.beginPin( RenderGraphLayout::makeInputPinID( node._pass ), EditorPinType::Input );
+            _nodeGraph.beginPin( RenderDebuggerState::GraphLayout::makeInputPinID( node._pass ), EditorPinType::Input );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             ImGui::SameLine();
@@ -283,7 +283,7 @@ namespace sw::editor
             else
                 ImGui::TextDisabled( "L%u", pass._level );
             ImGui::SameLine();
-            _nodeGraph.beginPin( RenderGraphLayout::makeOutputPinID( node._pass ), EditorPinType::Output );
+            _nodeGraph.beginPin( RenderDebuggerState::GraphLayout::makeOutputPinID( node._pass ), EditorPinType::Output );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             // 전이 수 · GPU 시간 겹쳐 보기(언리얼 RDG Insights 의 패스 줄) — 재지 않은 패스는 줄을 비운다.
@@ -294,14 +294,14 @@ namespace sw::editor
                 ImGui::Text( "%u transitions", pass._transitionCount );
             _nodeGraph.endNode();
             if ( bPlace )
-                ed::SetNodePosition( EditorNodeGraphID::toNodeID( RenderGraphLayout::getNodeID( node._pass ) ), ImVec2( node._position._x, node._position._y ) );
+                ed::SetNodePosition( EditorNodeGraphID::toNodeID( RenderDebuggerState::GraphLayout::getNodeID( node._pass ) ), ImVec2( node._position._x, node._position._y ) );
             ++drawn;
         }
         for ( uint32 linkIndex = 0; linkIndex < static_cast<uint32>( layout._listLink.size() ); ++linkIndex )
         {
-            const RenderGraphLayoutLink& link = layout._listLink[linkIndex];
-            ed::Link( EditorNodeGraphID::toLinkID( RenderGraphLayout::makeLinkID( linkIndex ) ), EditorNodeGraphID::toPinID( RenderGraphLayout::makeOutputPinID( link._fromPass ) ),
-                      EditorNodeGraphID::toPinID( RenderGraphLayout::makeInputPinID( link._toPass ) ) );
+            const RenderDebuggerState::GraphLayout::Link& link = layout._listLink[linkIndex];
+            ed::Link( EditorNodeGraphID::toLinkID( RenderDebuggerState::GraphLayout::makeLinkID( linkIndex ) ), EditorNodeGraphID::toPinID( RenderDebuggerState::GraphLayout::makeOutputPinID( link._fromPass ) ),
+                      EditorNodeGraphID::toPinID( RenderDebuggerState::GraphLayout::makeInputPinID( link._toPass ) ) );
         }
         if ( bPlace )
         {
@@ -355,9 +355,9 @@ namespace sw::editor
         }
         ImGui::SameLine();
 
-        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##bufferContent", EditorSize::inherit(), ImGuiChildFlags_Borders );
-        const BufferViewLayout& layout     = state._bufferLayout;
-        const uint32            rowCount   = layout.getRowCount( state._bufferContent._bytes.size() );
+        const ScopedEditorChild                      childScope = EditorWidgets::beginChild( "##bufferContent", EditorSize::inherit(), ImGuiChildFlags_Borders );
+        const RenderDebuggerState::BufferViewLayout& layout     = state._bufferLayout;
+        const uint32                                 rowCount   = layout.getRowCount( state._bufferContent._bytes.size() );
         if ( state._bBufferReading != SW_FALSE )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderDebug", "ReadingBuffer" ) );
         else if ( state._selectedBuffer.has_value() && rowCount == 0 )
@@ -365,13 +365,13 @@ namespace sw::editor
         // 번호 열 + 4 바이트 칸 — 숫자는 오른쪽 맞춤(표 규칙).
         if ( rowCount > 0 )
         {
-            // 열 목록은 줄이 있는 프레임에만 만든다(헤더에 EditorTableColumn 을 끌어오지 않으려 지역으로 둔다 — 열 수는 많아야 5 개다).
-            vector<EditorTableColumn> listTableColumn;
+            // 열 목록은 줄이 있는 프레임에만 만든다(헤더에 EditorWidgets::TableColumn 을 끌어오지 않으려 지역으로 둔다 — 열 수는 많아야 5 개다).
+            vector<EditorWidgets::TableColumn> listTableColumn;
             listTableColumn.reserve( layout._columnCount + 1 );
-            listTableColumn.push_back( EditorTableColumn{ "#" } );
+            listTableColumn.push_back( EditorWidgets::TableColumn{ "#" } );
             for ( uint32 column = 0; column < layout._columnCount; ++column )
             {
-                listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
+                listTableColumn.push_back( EditorWidgets::TableColumn{ layout._listColumnName[column].c_str() } );
             }
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, kRenderDebuggerPanelTableFlags, EditorSize::inherit() ) )
             {
@@ -572,7 +572,7 @@ namespace sw::editor
             {
                 for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
                 {
-                    const RenderMaterialChangeRow& change = state._listMaterialChange[static_cast<size_t>( row )];
+                    const RenderDebuggerState::MaterialChangeRow& change = state._listMaterialChange[static_cast<size_t>( row )];
                     ImGui::TableNextRow();
                     for ( const utf8* pText : { change._pTypeName, change._target.c_str(), change._previous.c_str(), change._current.c_str() } )
                     {

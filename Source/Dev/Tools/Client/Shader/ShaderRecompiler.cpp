@@ -104,7 +104,7 @@ namespace sw
         _listPendingReload = std::move( listDesc );
     }
 
-    vector<ShaderReloadFailure> ShaderRecompiler::copyLastFailures() const
+    vector<ShaderRecompiler::ReloadFailure> ShaderRecompiler::copyLastFailures() const
     {
         shared_lock<spin_lock> lock{ _mutex };
         return _listLastFailure;
@@ -112,7 +112,7 @@ namespace sw
 
     void ShaderRecompiler::reportPipelineKept( const RHIPipelineStateDesc& desc, string_view label )
     {
-        ShaderReloadFailure kept{};
+        ReloadFailure kept{};
         for ( const string* const pStagePath : { &desc._pixelShaderPath, &desc._computeShaderPath, &desc._vertexShaderPath } )
         {
             if ( pStagePath->empty() == false && VectorUtil::contains( kept._listPipelineShader, *pStagePath ) == false )
@@ -126,7 +126,7 @@ namespace sw
         kept._errorMessage = message.toString();
         {
             unique_lock<spin_lock> lock{ _mutex };
-            for ( ShaderReloadFailure& failure : _listLastFailure )
+            for ( ReloadFailure& failure : _listLastFailure )
             {
                 if ( ShaderBindingLayoutCache::matchesShaderPath( failure._path, kept._path ) == false )
                     continue;
@@ -143,9 +143,9 @@ namespace sw
         _failureSerial.fetch_add( 1, std::memory_order_release ); // 목록을 바꾼 뒤다 — 번호가 바뀐 것을 본 쪽이 이 줄을 읽는다
     }
 
-    void ShaderRecompiler::removeRetriedPipelines( vector<ShaderReloadFailure>& inoutListFailure, const vector<string>& listChangedPath )
+    void ShaderRecompiler::removeRetriedPipelines( vector<ReloadFailure>& inoutListFailure, const vector<string>& listChangedPath )
     {
-        VectorUtil::removeIf( inoutListFailure, [&listChangedPath]( const ShaderReloadFailure& failure )
+        VectorUtil::removeIf( inoutListFailure, [&listChangedPath]( const ReloadFailure& failure )
         {
             return ContainerUtil::containsIf( failure._listPipelineShader, [&listChangedPath]( const string& stagePath )
             {
@@ -155,10 +155,10 @@ namespace sw
         } );
     }
 
-    vector<ShaderReloadFailure> ShaderRecompiler::mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious )
+    vector<ShaderRecompiler::ReloadFailure> ShaderRecompiler::mergeBatchFailures( vector<ReloadFailure> listCompileFailure, vector<ReloadFailure> listPrevious )
     {
         const size_t compileFailureCount = listCompileFailure.size();
-        for ( ShaderReloadFailure& previous : listPrevious )
+        for ( ReloadFailure& previous : listPrevious )
         {
             if ( previous._listPipelineShader.empty() )
                 continue;
@@ -195,11 +195,11 @@ namespace sw
             SW_LOG_ERROR_ID( "ShaderRecompiler.CompileNotAllowed", "Shader reload was requested in a scenario that does not declare compilesShaders=\"true\" - nothing was compiled" );
             return;
         }
-        vector<string>                   listChangedPath;
-        uint32                           changed  = 0;
-        uint32                           failed   = 0;
-        HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
-        vector<ReloadBatchResult>        listReloadResult; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTrackerSubsystem::recordBatch`)
+        vector<string>                                 listChangedPath;
+        uint32                                         changed  = 0;
+        uint32                                         failed   = 0;
+        HotReloadTrackerSubsystem* const               pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
+        vector<HotReloadTrackerSubsystem::BatchResult> listReloadResult; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTrackerSubsystem::recordBatch`)
         listReloadResult.reserve( listToCompile.size() );
         // 셰이더 DDC 는 켜 둔 채로 돈다. 소스가 안 바뀐 셰이더는 컴파일러 안에서 DDC 에 맞아 컴파일러를
         // 타지 않는다. DDC 항목은 소스와 자기가 연 헤더의 내용(의존 기록)을 보므로, 바뀐 헤더를
@@ -215,7 +215,7 @@ namespace sw
             listLiveDesc.back()._enginePolicy = shaderCache.findEnginePolicy();
         }
         const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( *pKey, listLiveDesc, ShaderRecordScope::Request );
-        vector<ShaderReloadFailure>       listFailure;
+        vector<ReloadFailure>             listFailure;
         for ( size_t index = 0; index < listToCompile.size(); ++index )
         {
             const ShaderCompileDesc&   desc      = listToCompile[index];
@@ -223,11 +223,11 @@ namespace sw
             if ( newResult._bSuccess == false )
             {
                 ++failed;
-                const bool bPathListed = ContainerUtil::containsIf( listFailure, [&desc]( const ShaderReloadFailure& failure )
+                const bool bPathListed = ContainerUtil::containsIf( listFailure, [&desc]( const ReloadFailure& failure )
                 { return failure._path == desc._source.str(); } );
                 if ( bPathListed == false )
-                    listFailure.push_back( ShaderReloadFailure{ desc._source.str(), newResult._errorMessage } );
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ChangeResult::Failed } );
+                    listFailure.push_back( ReloadFailure{ desc._source.str(), newResult._errorMessage } );
+                listReloadResult.push_back( HotReloadTrackerSubsystem::BatchResult{ desc._source.str(), newResult._errorMessage, ChangeResult::Failed } );
                 SW_LOG_ERROR_ID( "ShaderRecompiler.ShaderReloadFailedEntry", "Shader reload failed for %# (Entry: %#):\n%#",
                                  desc._source.c_str(), desc._entryPoint.c_str(), newResult._errorMessage.c_str() );
                 continue;
@@ -239,7 +239,7 @@ namespace sw
             const bool    bBytesChanged = shaderCache.tryGetCachedBytecode( desc, previousBytecode ) == false || previousBytecode != newResult._bytecode;
             if ( bBytesChanged == false )
             {
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), {}, ChangeResult::Unchanged } );
+                listReloadResult.push_back( HotReloadTrackerSubsystem::BatchResult{ desc._source.str(), {}, ChangeResult::Unchanged } );
                 continue;
             }
 
@@ -247,11 +247,11 @@ namespace sw
             if ( shaderCache.replaceCompiled( desc, newResult ) == false )
             {
                 ++failed;
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), "the shader cache did not take the new bytecode", ChangeResult::Failed } );
+                listReloadResult.push_back( HotReloadTrackerSubsystem::BatchResult{ desc._source.str(), "the shader cache did not take the new bytecode", ChangeResult::Failed } );
                 continue;
             }
             ++changed;
-            listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), {}, ChangeResult::Changed } );
+            listReloadResult.push_back( HotReloadTrackerSubsystem::BatchResult{ desc._source.str(), {}, ChangeResult::Changed } );
             listChangedPath.emplace_back( desc._source.str() );
         }
 

@@ -191,7 +191,7 @@ SW_TEST_CASE( AIControllerTreeTest, DataDeclaredKeyIsWritableByName )
     Blackboard& blackboard = controller.getBlackboard();
     SW_REQUIRE_TRUE( blackboard.getDeclaredType( key ) == BlackboardValueType::Bool ); // 존 모듈은 선언한 키에만 쓴다(`isListened`)
     SW_EXPECT_TRUE( blackboard.setNumberByName( key, 1.0f ) );
-    const BlackboardValue* pValue = blackboard.findValue( key );
+    const Blackboard::Value* pValue = blackboard.findValue( key );
     SW_REQUIRE_TRUE( pValue != nullptr );
     SW_EXPECT_TRUE( pValue->_type == BlackboardValueType::Bool );
     SW_EXPECT_TRUE( pValue->computeNumeric() == 1.0f ); // 감시 값 `AI.Blackboard` 가 equals="1" 로 견주는 수

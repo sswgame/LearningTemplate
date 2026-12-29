@@ -33,12 +33,18 @@ namespace sw
         Continuation = 9,
     };
 
-    struct HTTP2Setting;
     struct HTTP2GoAway;
 
     /** @brief 프레임 머리입니다. */
     struct SW_API HTTP2FrameHeader
     {
+        /** @brief SETTINGS 항목 하나입니다. */
+        struct Setting
+        {
+            uint16 _id{ 0 };
+            uint32 _value{ 0 };
+        };
+
         uint32 _length{ 0 };   ///< 본문 길이(24 비트)
         uint32 _streamID{ 0 }; ///< 31 비트. 0 은 연결 전체
         uint8  _type{ 0 };     ///< `HTTP2FrameType` 의 번호(모르는 종류도 그대로 담는다 — 무시는 부르는 쪽이 정한다)
@@ -72,9 +78,9 @@ namespace sw
         [[nodiscard]] static bool readHeader( const uint8* pBytes, size_t size, HTTP2FrameHeader& outHeader );
 
         /** @brief SETTINGS 프레임(스트림 0)입니다. @p bAck 면 본문이 없는 확인입니다(@p listSetting 은 비어 있어야 한다). */
-        [[nodiscard]] static bool writeSettings( const vector<HTTP2Setting>& listSetting, bool bAck, SecretBuffer& outBytes );
+        [[nodiscard]] static bool writeSettings( const vector<Setting>& listSetting, bool bAck, SecretBuffer& outBytes );
         /** @brief SETTINGS 본문(6 바이트 항목의 나열)을 읽습니다. 길이가 6 의 배수가 아니면 false 입니다. */
-        [[nodiscard]] static bool readSettings( const uint8* pBody, size_t size, vector<HTTP2Setting>& outListSetting );
+        [[nodiscard]] static bool readSettings( const uint8* pBody, size_t size, vector<Setting>& outListSetting );
         /** @brief WINDOW_UPDATE 입니다. 증가량은 1..2^31-1 이어야 한다(0 이거나 넘으면 false). @p streamID 0 은 연결 창이다. */
         [[nodiscard]] static bool writeWindowUpdate( uint32 streamID, uint32 increment, SecretBuffer& outBytes );
         /** @brief PING 입니다(본문 8 바이트). */
@@ -86,13 +92,6 @@ namespace sw
         [[nodiscard]] static bool writeRstStream( uint32 streamID, uint32 errorCode, SecretBuffer& outBytes );
         /** @brief GOAWAY 본문(마지막 스트림 id 4 바이트 + 오류 코드 4 바이트 + 디버그 데이터)에서 앞 두 값을 읽습니다. 8 바이트보다 짧으면 false 입니다. */
         [[nodiscard]] static bool readGoAway( const uint8* pBody, size_t size, HTTP2GoAway& outGoAway );
-    };
-
-    /** @brief SETTINGS 항목 하나입니다. */
-    struct HTTP2Setting
-    {
-        uint16 _id{ 0 };
-        uint32 _value{ 0 };
     };
 
     /** @brief GOAWAY 프레임의 내용입니다. */

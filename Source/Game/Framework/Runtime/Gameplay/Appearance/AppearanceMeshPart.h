@@ -86,14 +86,6 @@ namespace sw
         static void appendReportLine( string& inoutReport, string_view line );
     };
 
-    /** @brief 구운 메시 캐시의 셈입니다(`AppearanceBakedMeshCache::readCounters`). 찾기 수는 차림 하나의 조립마다 구운 키 · 합친 키로 두 번까지 오른다. */
-    struct AppearanceBakedMeshCounters
-    {
-        uint64 _hitCount{ 0 };    ///< 찾아서 내준 횟수(누적, 개발 전용 칸에서 읽는다 — 배포는 0)
-        uint64 _cachedBytes{ 0 }; ///< 지금 쥔 바이트
-        uint32 _entryCount{ 0 };  ///< 지금 쥔 차림 수
-    };
-
     /**
      * @struct AppearanceBakedMeshCache
      * @brief 같은 차림(키 — 해석의 메시 해시 · 부품 · 원본 내용 토큰의 키 · 데이터 판)의 베이크한 메시를 나눠 줍니다. 수명은 씬이 아니라 캐시의 예산이다
@@ -105,6 +97,14 @@ namespace sw
      */
     struct SW_GAME_API AppearanceBakedMeshCache
     {
+        /** @brief 구운 메시 캐시의 셈입니다(`AppearanceBakedMeshCache::readCounters`). 찾기 수는 차림 하나의 조립마다 구운 키 · 합친 키로 두 번까지 오른다. */
+        struct Counters
+        {
+            uint64 _hitCount{ 0 };    ///< 찾아서 내준 횟수(누적, 개발 전용 칸에서 읽는다 — 배포는 0)
+            uint64 _cachedBytes{ 0 }; ///< 지금 쥔 바이트
+            uint32 _entryCount{ 0 };  ///< 지금 쥔 차림 수
+        };
+
         /** @brief 키의 항목이 있고 원본이 구울 때 그대로면 @p outListMesh 에 채우고 true 입니다(원본을 그리는 부품은 nullptr). 원본이 다시 읽혔으면 항목을 치우고 false 입니다. */
         [[nodiscard]] static bool tryGet( uint64 key, vector<shared_ptr<Mesh>>& outListMesh );
         /**
@@ -114,6 +114,6 @@ namespace sw
          */
         static void store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent );
         /** @brief 적중 · 항목 수 · 바이트입니다(감시 값 — 같은 차림으로 되돌리면 적중하는지, 교체를 반복해도 자라지 않는지). 표가 없는 실행은 모두 0 입니다. */
-        [[nodiscard]] static AppearanceBakedMeshCounters readCounters();
+        [[nodiscard]] static Counters readCounters();
     };
 } // namespace sw

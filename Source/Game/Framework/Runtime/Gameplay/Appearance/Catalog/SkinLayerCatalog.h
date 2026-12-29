@@ -189,29 +189,29 @@ namespace sw
         uint8           _bDirty;
     };
 
-    /** @brief 층 하나를 합칠 때 쓰는 값입니다(종류 + 고른 값 + 번짐 — 굽기 셰이더의 층 상수와 같은 모양). */
-    struct SkinLayerSample
-    {
-        float4         _color{};       ///< 층 색(rgb) — 마스크를 곱하기 전
-        float32        _coverage{ 0 }; ///< 마스크 × 불투명도 × (1 − 묽음)
-        float32        _roughness{ 0.5f };
-        float32        _roughnessWeight{ 0.0f };
-        float32        _metallic{ 0.0f };
-        float32        _metallicWeight{ 0.0f };
-        SkinLayerBlend _blend{ SkinLayerBlend::Normal };
-    };
-
     /** @brief 피부 한 픽셀의 표면 값(알베도 · 거칠기 · 금속)입니다. 층 합치기의 CPU 기준 구현을 든다(`skin_layer_composite.hlsli` 와 같은 식 — 테스트 · 섬네일). */
     REFLECT( DevReflect )
     struct SW_GAME_API SkinSurfaceSample
     {
         REFLECT_BODY( DevReflect );
+        /** @brief 층 하나를 합칠 때 쓰는 값입니다(종류 + 고른 값 + 번짐 — 굽기 셰이더의 층 상수와 같은 모양). */
+        struct LayerSample
+        {
+            float4         _color{};       ///< 층 색(rgb) — 마스크를 곱하기 전
+            float32        _coverage{ 0 }; ///< 마스크 × 불투명도 × (1 − 묽음)
+            float32        _roughness{ 0.5f };
+            float32        _roughnessWeight{ 0.0f };
+            float32        _metallic{ 0.0f };
+            float32        _metallicWeight{ 0.0f };
+            SkinLayerBlend _blend{ SkinLayerBlend::Normal };
+        };
+
         float3  _albedo{};
         float32 _roughness{ 0.5f };
         float32 _metallic{ 0.0f };
 
         /** @brief 이 값 위에 층들을 차례로(앞이 아래) 합친 값입니다. */
-        SkinSurfaceSample composite( span<const SkinLayerSample> listLayer ) const;
+        SkinSurfaceSample composite( span<const LayerSample> listLayer ) const;
 
     private:
         /** @brief 섞기 한 번입니다. 결과 = lerp(아래, 섞은 색, 덮임). */

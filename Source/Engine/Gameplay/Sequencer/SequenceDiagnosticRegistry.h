@@ -37,16 +37,6 @@ namespace sw
         Span           ENUMERATOR( DisplayName = "Span" ),        ///< 구간 항목(애니메이션 · 소리 · 자막)에 들어갔다
     };
 
-    /** @brief 기록 한 줄입니다. 이름은 고정 길이로 잘라 담는다(할당 없음). */
-    struct SequenceHistoryEntry
-    {
-        fixed_string<constant::buffer::kMax64> _name{};       ///< 항목 이름(또는 바인딩 이름)
-        uint32                                 _binding{ 0 }; ///< 관계된 바인딩 id(없으면 0)
-        int32                                  _frame{ 0 };   ///< 시퀀스 프레임
-        SequenceHistoryType                    _type{ SequenceHistoryType::Started };
-        uint8                                  _detail{ 0 }; ///< 종류별 덧값(카메라 신호의 종류)
-    };
-
     /**
      * @class SequencePlaybackHistory
      * @brief 최근 기록 `kCapacity` 줄의 고리 버퍼입니다. 넘치면 가장 오래된 줄을 덮는다.
@@ -55,6 +45,16 @@ namespace sw
     class SW_API SequencePlaybackHistory
     {
     public:
+        /** @brief 기록 한 줄입니다. 이름은 고정 길이로 잘라 담는다(할당 없음). */
+        struct HistoryEntry
+        {
+            fixed_string<constant::buffer::kMax64> _name{};       ///< 항목 이름(또는 바인딩 이름)
+            uint32                                 _binding{ 0 }; ///< 관계된 바인딩 id(없으면 0)
+            int32                                  _frame{ 0 };   ///< 시퀀스 프레임
+            SequenceHistoryType                    _type{ SequenceHistoryType::Started };
+            uint8                                  _detail{ 0 }; ///< 종류별 덧값(카메라 신호의 종류)
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 담는 줄 수입니다. 디버거 화면 한 장과 시나리오 판정에 넉넉한 길이다. */
         static constexpr uint32 kCapacity = 32;
@@ -66,13 +66,13 @@ namespace sw
         /** @brief 지금 담긴 줄 수입니다(최대 `kCapacity`). */
         uint32 getCount() const { return _listEntry.size(); }
         /** @brief 담긴 줄 @p index 입니다(0 이 가장 오래된 줄). 범위 밖이면 멈춘다(부르는 쪽이 `getCount` 로 돈다). */
-        const SequenceHistoryEntry& getEntry( uint32 index ) const;
+        const HistoryEntry& getEntry( uint32 index ) const;
         /** @brief 담긴 줄 가운데 종류가 @p type 인 줄 수입니다(감시 값 · 테스트). */
         uint32 countOfType( SequenceHistoryType type ) const;
 
     private:
         PROPERTY( NoSave )
-        RingBuffer<SequenceHistoryEntry, kCapacity> _listEntry;
+        RingBuffer<HistoryEntry, kCapacity> _listEntry;
         PROPERTY( NoSave )
         uint64 _recordedCount;
     };

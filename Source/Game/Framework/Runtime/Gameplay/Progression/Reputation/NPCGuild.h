@@ -30,20 +30,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 길드의 규칙입니다. */
-    struct NPCGuildRules
-    {
-        hashed_string _currency{};
-        hashed_string _commissionItem{}; ///< 의뢰가 받는 물건
-        int64         _joinFee{ 0 };
-        int64         _commissionReward{ 0 };
-        int32         _commissionCount{ 1 };
-        int32         _commissionReputation{ 0 };
-        int32         _rankStep{ 1 }; ///< 한 등급에 드는 평판(1 이상)
-        int32         _maxRank{ 1 };
-        int32         _discountPerRank{ 0 }; ///< 등급마다의 가게 할인율(%)
-    };
-
     /**
      * @class NPCGuild
      * @brief 플레이어 한 사람의 길드 소속입니다.
@@ -51,9 +37,23 @@ namespace sw
     class SW_GAME_API NPCGuild
     {
     public:
+        /** @brief 길드의 규칙입니다. */
+        struct Rules
+        {
+            hashed_string _currency{};
+            hashed_string _commissionItem{}; ///< 의뢰가 받는 물건
+            int64         _joinFee{ 0 };
+            int64         _commissionReward{ 0 };
+            int32         _commissionCount{ 1 };
+            int32         _commissionReputation{ 0 };
+            int32         _rankStep{ 1 }; ///< 한 등급에 드는 평판(1 이상)
+            int32         _maxRank{ 1 };
+            int32         _discountPerRank{ 0 }; ///< 등급마다의 가게 할인율(%)
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "NPCG" };
 
-        explicit NPCGuild( const NPCGuildRules& rules );
+        explicit NPCGuild( const Rules& rules );
 
         /** @brief 가입비를 내고 0 등급으로 가입합니다. */
         NPCGuildResult join( Wallet& wallet );
@@ -64,14 +64,14 @@ namespace sw
         int32 getReputation() const { return _reputation; }
         int32 getRank() const;
         /** @brief 지금 등급의 가게 할인율(%)입니다. 가입 전에는 0 입니다. */
-        int32                getDiscountPercent() const { return isMember() ? getRank() * _rules._discountPerRank : 0; }
-        const NPCGuildRules& getRules() const { return _rules; }
+        int32        getDiscountPercent() const { return isMember() ? getRank() * _rules._discountPerRank : 0; }
+        const Rules& getRules() const { return _rules; }
 
         SW_DECLARE_STATE_IO();
 
     private:
-        NPCGuildRules _rules;
-        int32         _reputation;
-        uint8         _bMember;
+        Rules _rules;
+        int32 _reputation;
+        uint8 _bMember;
     };
 } // namespace sw

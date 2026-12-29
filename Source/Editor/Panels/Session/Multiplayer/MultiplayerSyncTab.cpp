@@ -44,7 +44,7 @@ namespace sw::editor
     public:
         MultiplayerSyncTab();
 
-        void drawTab( const MultiplayerTabContext& context ) override;
+        void drawTab( const IMultiplayerTab::Context& context ) override;
 
     private:
         /** @brief 슬롯 하나의 원천 고르기 · 저장 줄입니다. */
@@ -58,14 +58,14 @@ namespace sw::editor
         void drawReplay();
 
     private:
-        MultiplayerSyncViewModel _viewModel;
-        MultiplayerSyncViewState _viewState;
-        string                   _channelName;                                       ///< 읽을 해시 줄 이름(편집 필드)
-        string                   _arrPath[EditorNetPlayParams::kSyncSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
-        MultiplayerChannelInput  _arrChannel[EditorNetPlayParams::kSyncSourceCount]; ///< 슬롯마다 채널 주소 · 토큰(편집 필드)
-        string                   _arrReplayPath;                                     ///< 재생할 `.swreplay` 경로(편집 필드)
-        int32                    _replayStepCount;                                   ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
-        uint8                    _bChannelNameLoaded : 1;                            ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
+        MultiplayerSyncViewModel        _viewModel;
+        MultiplayerSyncViewModel::State _viewState;
+        string                          _channelName;                                       ///< 읽을 해시 줄 이름(편집 필드)
+        string                          _arrPath[EditorNetPlayParams::kSyncSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
+        MultiplayerChannelInput         _arrChannel[EditorNetPlayParams::kSyncSourceCount]; ///< 슬롯마다 채널 주소 · 토큰(편집 필드)
+        string                          _arrReplayPath;                                     ///< 재생할 `.swreplay` 경로(편집 필드)
+        int32                           _replayStepCount;                                   ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
+        uint8                           _bChannelNameLoaded : 1;                            ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
     };
 
     MultiplayerSyncTab::MultiplayerSyncTab()
@@ -84,7 +84,7 @@ namespace sw::editor
     {
         if ( _viewState._bSessionRunning == SW_FALSE )
             return;
-        for ( const MultiplayerSyncClientRow& client : _viewState._listClient )
+        for ( const MultiplayerSyncViewModel::State::ClientRow& client : _viewState._listClient )
         {
             const ScopedEditorID idScope( client._processIndex );
             if ( client._processIndex > 1 )
@@ -101,8 +101,8 @@ namespace sw::editor
 
     void MultiplayerSyncTab::drawSource( int32 sourceIndex )
     {
-        const MultiplayerSyncSourceRow& source = _viewState._arrSource[sourceIndex];
-        const ScopedEditorID            idScope( sourceIndex );
+        const MultiplayerSyncViewModel::State::SourceRow& source = _viewState._arrSource[sourceIndex];
+        const ScopedEditorID                              idScope( sourceIndex );
         ImGui::SeparatorText( kArrSourceName[sourceIndex] );
         if ( source._sampleCount == 0 )
             ImGui::TextDisabled( "empty" );
@@ -117,7 +117,7 @@ namespace sw::editor
 
         MultiplayerChannelInput& channel = _arrChannel[sourceIndex];
         channel.draw();
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ReadServer" ), SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ReadServer" ), SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) ) ) )
             _viewModel.loadFromChannel( sourceIndex, channel._address.c_str(), channel._token.c_str() );
 
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
@@ -128,7 +128,7 @@ namespace sw::editor
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( source._sampleCount == 0 );
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
                 _viewModel.saveFile( sourceIndex, _arrPath[sourceIndex].c_str() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) ) ) )
                 _viewModel.clearSource( sourceIndex );
         }
     }
@@ -154,7 +154,7 @@ namespace sw::editor
         }
     }
 
-    void MultiplayerSyncTab::drawTab( const MultiplayerTabContext& /*context*/ )
+    void MultiplayerSyncTab::drawTab( const IMultiplayerTab::Context& /*context*/ )
     {
         _viewModel.poll();
         _viewModel.gather( _viewState );

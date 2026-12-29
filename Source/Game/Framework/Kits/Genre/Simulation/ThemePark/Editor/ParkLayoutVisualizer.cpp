@@ -33,7 +33,7 @@ namespace sw::editor
                 pPreview->appendSegments( outDrawList );
                 for ( const ParkRidePreview& ride : pPreview->getRides() )
                 {
-                    EditorVisualizerText label{};
+                    EditorVisualizerDrawList::Text label{};
                     label._position  = ride._position + float3{ 0.0f, ride._size._y + kLabelLift, 0.0f };
                     label._text      = ride._name;
                     label._colorRole = EditorVisualizerColorRole::ThemeToken;

@@ -136,7 +136,7 @@ namespace sw
                 expected<SecureURL> parsed = SecureURL::parseFromConfig( url );
                 if ( parsed.has_value() == false )
                 {
-                    Error error{ ErrorType::InvalidArgument, "the login provider URL must be https", providerName };
+                    Error error{ Error::Type::InvalidArgument, "the login provider URL must be https", providerName };
                     error.appendDetail( " " ).appendDetail( pKey );
                     return unexpected( error );
                 }
@@ -191,7 +191,7 @@ namespace sw
                 sourceBuilder.appendFormat( "login provider %#", entry._type );
                 const auto [read, bValid] = entry.readSettings<TEntry>( sourceBuilder.view() );
                 if ( bValid == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown, unreadable or missing setting (the log names the key)", read._name } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the login provider has an unknown, unreadable or missing setting (the log names the key)", read._name } );
                 outSettings._name            = read._name;
                 outSettings._subjectPath     = read._subjectPath;
                 outSettings._displayNamePath = read._displayNamePath;
@@ -248,7 +248,7 @@ namespace sw
         using Internal                                 = PlatformLoginProviderConfigInternal;
         const optional<PlatformLoginProviderType> type = EnumNameCache::tryParseEnum<PlatformLoginProviderType>( entry._type );
         if ( type.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown type (see PlatformLoginProviderType)", entry._type } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the login provider has an unknown type (see PlatformLoginProviderType)", entry._type } );
         outSettings._type = *type;
         expected<void> read{};
         switch ( *type )
@@ -269,9 +269,9 @@ namespace sw
         if ( read.has_value() == false )
             return read;
         if ( Internal::hasUnverifiedAudience( outSettings ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "this access token provider cannot tell which app a token was issued to - use its OpenID Connect login (type oidc) instead", outSettings._name } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "this access token provider cannot tell which app a token was issued to - use its OpenID Connect login (type oidc) instead", outSettings._name } );
         if ( isValidSettings( outSettings ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the login provider is missing a required setting or has an invalid name", outSettings._name } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the login provider is missing a required setting or has an invalid name", outSettings._name } );
         return {};
     }
 

@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Editor/Viewport/EditorViewportOverlays.h"
-
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
@@ -20,6 +18,7 @@
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorDebugHUDControls.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Viewport/EditorViewportClient.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
@@ -88,7 +87,7 @@ namespace sw::editor
              *          크기 스냅을 더하자 기본 배치(1600 폭)에서 막대가 캔버스 밖으로 잘렸다.
              */
             template <size_t kChoiceCount>
-            static void drawSnapToggleCombo( const utf8* pToggleID, const utf8* pIcon, EditorWidgetID comboID, bool& bEnabled, float32& value,
+            static void drawSnapToggleCombo( const utf8* pToggleID, const utf8* pIcon, EditorWidgets::WidgetID comboID, bool& bEnabled, float32& value,
                                              const SnapChoice ( &arrChoice )[kChoiceCount], int32 fallbackIndex, bool bVertical, const utf8* pToggleTooltip,
                                              const utf8* pValueTooltip, const utf8* pToggleMark )
             {
@@ -147,7 +146,7 @@ namespace sw::editor
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bHasRenderer == false );
                         EditorChrome::setNextItemWidthColumns( kViewModeComboColumns );
-                        const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
+                        const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
                         EditorAutomationTags::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
                         if ( combo.isOpen() )
                         {
@@ -258,7 +257,7 @@ namespace sw::editor
                 // 정렬은 둘 이상 골랐을 때만 쓴다 — 단추는 늘 두고 막아 둔다(바 크기가 선택마다 바뀌지 않게).
                 const bool bCanAlign = state._selectedObjectCount >= 2;
                 nextItem( bVertical );
-                EditorButtonDesc alignButton{ EditorButtonType::Icon, "##align", false, SW_EDITOR_ICON( "Align" ), SW_LOCKEY( "EdCommon", "AlignSelected" ) };
+                EditorWidgets::ButtonDesc alignButton{ EditorButtonType::Icon, "##align", false, SW_EDITOR_ICON( "Align" ), SW_LOCKEY( "EdCommon", "AlignSelected" ) };
                 alignButton._pDisabledReason = bCanAlign ? nullptr : ""; // 막혀도 정렬이 무엇인지 툴팁은 보인다
                 if ( EditorWidgets::drawButton( alignButton ) )
                     EditorInputGUI::openPopup( "##ViewportAlignPopup" );
@@ -298,32 +297,32 @@ namespace sw::editor
         };
     } // namespace
 
-    EditorViewportOverlays::EditorViewportOverlays()
+    EditorViewportClient::Overlays::Overlays()
         : _listBarState{}
         , _listBarInstance{}
         , _listPlaced{}
     {
     }
 
-    EditorOverlayBarInstance& EditorViewportOverlays::getBarInstance( string_view barID )
+    EditorViewportClient::Overlays::BarInstance& EditorViewportClient::Overlays::getBarInstance( string_view barID )
     {
-        EditorOverlayBarInstance* pFound = VectorUtil::findBy<&EditorOverlayBarInstance::_id>( _listBarInstance, barID );
+        BarInstance* pFound = VectorUtil::findBy<&BarInstance::_id>( _listBarInstance, barID );
         if ( pFound != nullptr )
             return *pFound;
-        EditorOverlayBarInstance instance{};
+        BarInstance instance{};
         instance._id = string{ barID };
         _listBarInstance.push_back( instance );
         return _listBarInstance.back();
     }
 
-    const EditorOverlayBarInstance* EditorViewportOverlays::findBarInstance( string_view barID ) const
+    const EditorViewportClient::Overlays::BarInstance* EditorViewportClient::Overlays::findBarInstance( string_view barID ) const
     {
-        return VectorUtil::findBy<&EditorOverlayBarInstance::_id>( _listBarInstance, barID );
+        return VectorUtil::findBy<&BarInstance::_id>( _listBarInstance, barID );
     }
 
-    void EditorViewportOverlays::drawBarMenuItems()
+    void EditorViewportClient::Overlays::drawBarMenuItems()
     {
-        for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutSubsystem::kArrBar )
+        for ( const SceneViewOverlayLayoutSubsystem::BarDesc& desc : SceneViewOverlayLayoutSubsystem::kArrBar )
         {
             const EditorOverlayBarState* pState = VectorUtil::findBy<&EditorOverlayBarState::_id>( _listBarState, string_view{ desc._pID } );
             if ( pState != nullptr && EditorWidgets::drawMenuItem( { desc._pTitle, pState->_bVisible } ) )
@@ -334,7 +333,7 @@ namespace sw::editor
             EditorViewportOverlaysViewModel::resetToDefault();
     }
 
-    void EditorViewportOverlays::drawOverlaysMenu()
+    void EditorViewportClient::Overlays::drawOverlaysMenu()
     {
         EditorViewportOverlaysViewModel::gather( _listBarState ); // 툴바는 바를 그리기 전에 그린다 — 메뉴의 보임 표시가 이번 프레임 값이다
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "Overlays" ), "Overlays" ) } ) )
@@ -345,7 +344,7 @@ namespace sw::editor
             drawBarMenuItems();
     }
 
-    void EditorViewportOverlays::draw( const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& toolbarState )
+    void EditorViewportClient::Overlays::draw( const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& toolbarState )
     {
         EditorViewportOverlaysViewModel::gather( _listBarState );
         if ( canvasSize._x <= 1.0f || canvasSize._y <= 1.0f )
@@ -358,7 +357,7 @@ namespace sw::editor
         }
     }
 
-    float2 EditorViewportOverlays::moveOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const
+    float2 EditorViewportClient::Overlays::moveOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const
     {
         constexpr EditorPx kBarSpacing{ 4.0f };
         const float32      spacing = kBarSpacing.toScreen();
@@ -408,11 +407,11 @@ namespace sw::editor
         return moved;
     }
 
-    void EditorViewportOverlays::drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars,
-                                          const EditorViewportOverlayViewState& toolbarState )
+    void EditorViewportClient::Overlays::drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars,
+                                                  const EditorViewportOverlayViewState& toolbarState )
     {
-        const SceneViewOverlayBarDesc* pDesc    = SceneViewOverlayLayoutSubsystem::findBarDesc( state._id );
-        EditorOverlayBarInstance&      instance = getBarInstance( state._id );
+        const SceneViewOverlayLayoutSubsystem::BarDesc* pDesc    = SceneViewOverlayLayoutSubsystem::findBarDesc( state._id );
+        BarInstance&                                    instance = getBarInstance( state._id );
         // 가장자리에 붙은 바는 테두리에서 조금 띄운다 — 뷰포트 안쪽 영역(여백을 뺀 크기)에서 위치를 계산한다.
         const float32 margin = EditorViewportOverlaysInternal::kEdgeMargin.toScreen();
         const float2  innerSize{ MathUtil::max( canvasSize._x - margin * 2.0f, 1.0f ), MathUtil::max( canvasSize._y - margin * 2.0f, 1.0f ) };
@@ -451,7 +450,7 @@ namespace sw::editor
                     { ImGuiCol_Button, Color::kTransparent },
                     { ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) }
                 };
-                bToggle = EditorWidgets::drawButton( EditorButtonDesc::arrow( "##collapse", state._bCollapsed ? ImGuiDir_Right : ImGuiDir_Down ) );
+                bToggle = EditorWidgets::drawButton( EditorWidgets::ButtonDesc::arrow( "##collapse", state._bCollapsed ? ImGuiDir_Right : ImGuiDir_Down ) );
             }
             if ( bToggle )
                 EditorViewportOverlaysViewModel::setBarCollapsed( state._id, state._bCollapsed == false );
@@ -488,8 +487,8 @@ namespace sw::editor
         }
     }
 
-    void EditorViewportOverlays::drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarInstance& instance, const float2& position, const float2& canvasSize,
-                                              const float2& innerSize, float32 margin )
+    void EditorViewportClient::Overlays::drawBarGrip( const EditorOverlayBarState& state, BarInstance& instance, const float2& position, const float2& canvasSize,
+                                                      const float2& innerSize, float32 margin )
     {
         using Internal = EditorViewportOverlaysInternal;
         // 손잡이: 끌면 옮기고, 놓으면 가까운 가장자리에 붙인다. 오른쪽 클릭은 바 메뉴.
@@ -534,12 +533,12 @@ namespace sw::editor
             drawBarMenuItems();
     }
 
-    float2 EditorViewportOverlays::computeTopRightInset() const
+    float2 EditorViewportClient::Overlays::computeTopRightInset() const
     {
         float2 inset{};
         for ( const EditorOverlayBarState& state : _listBarState ) // 지난 프레임에 모은 배치(위치도 지난 프레임 값이다)
         {
-            const EditorOverlayBarInstance* pInstance = findBarInstance( state._id );
+            const BarInstance* pInstance = findBarInstance( state._id );
             if ( state._bVisible == false || pInstance == nullptr )
                 continue;
             if ( state._dock == EditorOverlayDock::Top )

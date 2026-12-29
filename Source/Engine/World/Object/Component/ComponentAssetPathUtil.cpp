@@ -84,18 +84,18 @@ namespace sw
             }
 
             /** @brief 경로 칸의 값 하나(@p pValue, 형식 @p typeName)가 에셋 경로 형식이면 알린다. */
-            static void visitPathValue( void* pValue, const hashed_string& typeName, const PropertyInfo& topProperty, const AssetPathVisitor& visit )
+            static void visitPathValue( void* pValue, const hashed_string& typeName, const PropertyInfo& topProperty, const ComponentAssetPathUtil::Visitor& visit )
             {
                 const AssetPathValueTypeInfo* const pType = pValue != nullptr ? findValueType( typeName ) : nullptr;
                 if ( pType != nullptr )
-                    visit( AssetPathValue{ pValue, pType, &topProperty } );
+                    visit( ComponentAssetPathUtil::Value{ pValue, pType, &topProperty } );
             }
 
             /**
              * @brief 칸 하나를 봅니다(값 순회는 `ReflectPropertyVisitor`, 기반 칸 · 구조체 값 · 구조체 원소까지). 경로 칸이면 그 값(시퀀스면 원소마다)을 알리고 내려가지 않는다.
              * @param pInOutTopProperty 지금 칸이 든 맨 위 칸이다 — 깊이 0 칸에서 정하고 안쪽 칸이 물려받는다
              */
-            static ReflectVisitFlow visitField( const ReflectVisitField& field, const PropertyInfo*& pInOutTopProperty, const AssetPathVisitor& visit )
+            static ReflectVisitFlow visitField( const ReflectVisitField& field, const PropertyInfo*& pInOutTopProperty, const ComponentAssetPathUtil::Visitor& visit )
             {
                 const PropertyInfo& prop = field._property;
                 if ( field._depth == 0 )
@@ -121,24 +121,24 @@ namespace sw
         };
     } // namespace
 
-    string_view AssetPathValue::getPath() const
+    string_view ComponentAssetPathUtil::Value::getPath() const
     {
         return _pType->_pGetPath( _pValue );
     }
 
-    bool AssetPathValue::assign( string_view path ) const
+    bool ComponentAssetPathUtil::Value::assign( string_view path ) const
     {
         return _pType->_pAssign( _pValue, path );
     }
 
-    void ComponentAssetPathUtil::forEachAssetPath( Component& component, const AssetPathVisitor& visit )
+    void ComponentAssetPathUtil::forEachAssetPath( Component& component, const Visitor& visit )
     {
         const TypeInfo* const pType = component.getTypeInfo();
         if ( pType != nullptr )
             forEachTypeAssetPath( *pType, &component, visit );
     }
 
-    void ComponentAssetPathUtil::forEachTypeAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit )
+    void ComponentAssetPathUtil::forEachTypeAssetPath( const TypeInfo& type, void* pInstance, const Visitor& visit )
     {
         ReflectVisitParams params;
         params._bIntoValues = SW_TRUE;

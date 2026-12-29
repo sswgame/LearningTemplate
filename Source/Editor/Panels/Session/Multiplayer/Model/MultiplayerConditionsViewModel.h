@@ -26,35 +26,6 @@ namespace sw
 namespace sw::editor
 {
     /**
-     * @brief 한 방향 회선의 패널 값(슬라이더 단위)과 자식 프로세스에 보내는 명령 글입니다.
-     * @details 조건 자체(프리셋 값, 덮어쓰기 글의 키)는 Core `NetEmulationConditions` 가 원본이고, 여기는 패널 단위(ms · % · KB/s)로 옮기는 일만 한다.
-     */
-    struct EditorNetEmulationParams
-    {
-        float32 _latencyMilliseconds{ 0.0f };
-        float32 _jitterMilliseconds{ 0.0f };
-        float32 _lossPercent{ 0.0f };
-        int32   _bandwidthKilobytesPerSecond{ 0 }; ///< 0 이면 제한 없음
-
-        /** @brief 슬라이더 상한입니다(한 방향). */
-        static constexpr float32 kMaxLatencyMilliseconds         = 1000.0f;
-        static constexpr float32 kMaxJitterMilliseconds          = 500.0f;
-        static constexpr int32   kMaxBandwidthKilobytesPerSecond = 10240;
-        /** @brief 스파이크(모두 버리기)의 기본 길이(초)입니다. */
-        static constexpr Duration kDefaultSpikeSeconds = Duration::fromSeconds( 3 );
-    };
-
-    /** @brief Conditions 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct MultiplayerConditionsViewState
-    {
-        vector<string>           _listPresetLabel{};              ///< 프리셋 단추 이름(엔진 프리셋 표의 순서 — `applyPreset` 의 번호)
-        EditorNetEmulationParams _up{};                           ///< 대상의 보내는 쪽 패널 값
-        EditorNetEmulationParams _down{};                         ///< 대상의 받는 쪽 패널 값
-        uint8                    _bActive{ SW_FALSE };            ///< 세션이 돌고 대상이 있다 — 아니면 안내 한 줄만 그린다
-        uint8                    _bPresetTableFailed{ SW_FALSE }; ///< 프리셋 표를 읽지 못했다 — 단추 자리에 그렇다고 적는다
-    };
-
-    /**
      * @class MultiplayerConditionsViewModel
      * @brief Conditions 탭의 ViewModel 입니다. 파일 머리말 참고. 명령의 @p bApplyToAll 이 참이면 대상 대신 모든 프로세스에 보냅니다.
      */
@@ -62,21 +33,50 @@ namespace sw::editor
     class MultiplayerConditionsViewModel
     {
     public:
+        /**
+         * @brief 한 방향 회선의 패널 값(슬라이더 단위)과 자식 프로세스에 보내는 명령 글입니다.
+         * @details 조건 자체(프리셋 값, 덮어쓰기 글의 키)는 Core `NetEmulationConditions` 가 원본이고, 여기는 패널 단위(ms · % · KB/s)로 옮기는 일만 한다.
+         */
+        struct EmulationParams
+        {
+            float32 _latencyMilliseconds{ 0.0f };
+            float32 _jitterMilliseconds{ 0.0f };
+            float32 _lossPercent{ 0.0f };
+            int32   _bandwidthKilobytesPerSecond{ 0 }; ///< 0 이면 제한 없음
+
+            /** @brief 슬라이더 상한입니다(한 방향). */
+            static constexpr float32 kMaxLatencyMilliseconds         = 1000.0f;
+            static constexpr float32 kMaxJitterMilliseconds          = 500.0f;
+            static constexpr int32   kMaxBandwidthKilobytesPerSecond = 10240;
+            /** @brief 스파이크(모두 버리기)의 기본 길이(초)입니다. */
+            static constexpr Duration kDefaultSpikeSeconds = Duration::fromSeconds( 3 );
+        };
+
+        /** @brief Conditions 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            vector<string>  _listPresetLabel{};              ///< 프리셋 단추 이름(엔진 프리셋 표의 순서 — `applyPreset` 의 번호)
+            EmulationParams _up{};                           ///< 대상의 보내는 쪽 패널 값
+            EmulationParams _down{};                         ///< 대상의 받는 쪽 패널 값
+            uint8           _bActive{ SW_FALSE };            ///< 세션이 돌고 대상이 있다 — 아니면 안내 한 줄만 그린다
+            uint8           _bPresetTableFailed{ SW_FALSE }; ///< 프리셋 표를 읽지 못했다 — 단추 자리에 그렇다고 적는다
+        };
+
         REFLECT_BODY( DevReflect );
 
         /** @brief 프로세스 하나의 패널 값입니다. 값 구조체뿐이라 공개하고, 테스트가 `findLink` 의 반환 형식을 이름으로 쓴다. */
         struct ProcessLink
         {
-            EditorNetEmulationParams _up{};
-            EditorNetEmulationParams _down{};
+            EmulationParams _up{};
+            EmulationParams _down{};
         };
 
         MultiplayerConditionsViewModel();
 
         /** @brief 대상 @p targetIndex 의 패널 값을 채웁니다. 세션이 돌지 않거나 대상이 없으면 패널 값을 지우고 `_bActive` 가 거짓입니다. 프리셋 표는 처음 쓸 때 한 번 읽습니다. */
-        void gather( optional<int32> targetIndex, MultiplayerConditionsViewState& outState );
+        void gather( optional<int32> targetIndex, State& outState );
         /** @brief 대상의 패널 값을 둡니다(슬라이더를 끄는 동안 — 보내지 않는다). */
-        void setLink( int32 targetIndex, const EditorNetEmulationParams& up, const EditorNetEmulationParams& down );
+        void setLink( int32 targetIndex, const EmulationParams& up, const EmulationParams& down );
         /** @brief 대상의 한 방향 패널 값을 그 프로세스(들)에 보냅니다(슬라이더를 놓았을 때). */
         void sendLink( NetEmulationDirection direction, int32 targetIndex, bool bApplyToAll );
         /** @brief 프리셋 @p presetIndex 를 두 방향 패널 값으로 두고 보냅니다(왕복이 그 회선이 된다). */
@@ -93,7 +93,7 @@ namespace sw::editor
         void sendToTargets( int32 targetIndex, bool bApplyToAll, const string& command );
         /** @brief 모든 프로세스의 @p direction 쪽 패널 값을 @p params 로 둡니다(모두에 보낼 때). 테스트는 개발 메서드로 세션 없이 부른다. */
         FUNCTION( TestCallable )
-        void setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params );
+        void setAllLinks( NetEmulationDirection direction, const EmulationParams& params );
         /** @brief 대상의 패널 값입니다. 번호가 없으면 nullptr 입니다(gather 가 세션 프로세스 수로 맞춘다). 테스트는 개발 메서드로 부른다. */
         FUNCTION( TestCallable )
         ProcessLink* findLink( int32 targetIndex );

@@ -120,7 +120,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, SnapshotAuditReadsOnePointInTime )
     const ServiceStoreRead<LedgerAuditReport> snapshot = runInterleavedAudit( store, database, ServiceStoreJobMode::SnapshotRead, "test/grant.during.a" );
     SW_REQUIRE_TRUE( snapshot.isOk() );
     SW_EXPECT_TRUE( snapshot._value.isBalanced() );
-    const LedgerAssetAudit* pGold = snapshot._value.findAsset( LedgerAssetID::parseOrEmpty( kGold ) );
+    const LedgerAuditReport::AssetAudit* pGold = snapshot._value.findAsset( LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 100 ), pGold->_issued ); // 시작 시점 — 끼어든 발행 50 은 보이지 않는다
     SW_EXPECT_EQUAL( int64( 100 ), pGold->_held );

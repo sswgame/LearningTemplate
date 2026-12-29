@@ -111,7 +111,7 @@ namespace sw
 
             static string makeGyroGlyph( const ActionBinding& /*binding*/, InputGlyphStyle /*style*/ ) { return "[ Gyro ]"; }
 
-            // 아래는 `BindingTypeInfo::_pAddAxisValue` — 바인딩이 그 축 값을 읽게 장치 층에서 가상 입력을 낸다.
+            // 아래는 `BindingTypes::TypeInfo::_pAddAxisValue` — 바인딩이 그 축 값을 읽게 장치 층에서 가상 입력을 낸다.
             static bool addAxis1D( VirtualInputScript& script, const InputMap& /*inputMap*/, const ActionBinding& binding, uint32 frameIndex, uint32 holdFrameCount, const float2& value )
             {
                 // 슬롯: 0 음 · 1 양
@@ -175,9 +175,9 @@ namespace sw
         using Glyph = ActionBindingInternal;
         using XML   = InputMapBindingXML;
 
-        // 칸 차례는 `BindingTypeInfo` 선언 차례다: 이름, 충돌 슬롯, 리바인드 슬롯, 누름 슬롯, 소비 슬롯(시작, 수), 슬롯 장치, 읽는 장치, 상대값, 연속값, 가상 축 입력, 키보드 표기, 패드 표기, 읽기, 쓰기
+        // 칸 차례는 `BindingTypes::TypeInfo` 선언 차례다: 이름, 충돌 슬롯, 리바인드 슬롯, 누름 슬롯, 소비 슬롯(시작, 수), 슬롯 장치, 읽는 장치, 상대값, 연속값, 가상 축 입력, 키보드 표기, 패드 표기, 읽기, 쓰기
         // clang-format off
-        constexpr auto kArrBindingTypeInfo = EnumArray<BindingType, BindingTypeInfo>::makeKeyed( {
+        constexpr auto kArrBindingTypeInfo = EnumArray<BindingType, BindingTypes::TypeInfo>::makeKeyed( {
             { BindingType::SingleSlot, { "bind", 1, 0, 1, 0, 1, kAnyDevice, kSlot0, false, false, nullptr,
                                          &Glyph::makeKeyboardSingleGlyph, &Glyph::makeGamepadSingleGlyph, &XML::readBind, &XML::writeBind } },
             { BindingType::Axis1DComposite, { "axis1d", 2, kNoRebind, 0, 0, 2, kAnyDevice, kSlot0, false, false, &Glyph::addAxis1D,
@@ -204,14 +204,14 @@ namespace sw
         // clang-format on
     } // namespace
 
-    const BindingTypeInfo* BindingTypes::find( BindingType type )
+    const BindingTypes::TypeInfo* BindingTypes::find( BindingType type )
     {
         return type < BindingType::Count ? &kArrBindingTypeInfo[type] : nullptr;
     }
 
     const utf8* BindingTypes::toName( BindingType type )
     {
-        const BindingTypeInfo* pInfo = find( type );
+        const TypeInfo* pInfo = find( type );
         // 이름이 없으면 저장이 조용히 망가지므로, 모르는 종류는 빈 문자열로 눈에 띄게 둔다.
         return ( pInfo != nullptr ) ? pInfo->_pXMLName : "";
     }
@@ -229,7 +229,7 @@ namespace sw
 
     optional<uint32> BindingTypes::findRebindSlotIndex( BindingType type )
     {
-        const BindingTypeInfo* pInfo = find( type );
+        const TypeInfo* pInfo = find( type );
         if ( pInfo == nullptr || pInfo->_rebindSlotIndex == kNoRebind )
             return nullopt;
         return pInfo->_rebindSlotIndex;
@@ -237,7 +237,7 @@ namespace sw
 
     bool BindingTypes::canHoldSlot( BindingType type, const InputKey& slot )
     {
-        const BindingTypeInfo* pInfo = find( type );
+        const TypeInfo* pInfo = find( type );
         if ( pInfo == nullptr )
             return false;
         return pInfo->_slotDevice == kAnyDevice || pInfo->_slotDevice == slot._deviceType;
@@ -245,13 +245,13 @@ namespace sw
 
     uint32 BindingTypes::getConflictSlotCount( BindingType type )
     {
-        const BindingTypeInfo* pInfo = find( type );
+        const TypeInfo* pInfo = find( type );
         return ( pInfo != nullptr ) ? pInfo->_conflictSlotCount : 0;
     }
 
     bool BindingTypes::isRelative( BindingType type )
     {
-        const BindingTypeInfo* pInfo = find( type );
+        const TypeInfo* pInfo = find( type );
         return pInfo != nullptr && pInfo->_bRelative;
     }
 
@@ -264,14 +264,14 @@ namespace sw
 
     bool ActionBinding::isAxis() const
     {
-        const BindingTypeInfo* pInfo = BindingTypes::find( _type );
+        const BindingTypes::TypeInfo* pInfo = BindingTypes::find( _type );
         return pInfo != nullptr && pInfo->_pAddAxisValue != nullptr;
     }
 
     InputDeviceType ActionBinding::getDeviceType() const
     {
-        const BindingTypeInfo* pInfo        = BindingTypes::find( _type );
-        const bool             bFixedDevice = pInfo != nullptr && pInfo->_readDevice != kSlot0;
+        const BindingTypes::TypeInfo* pInfo        = BindingTypes::find( _type );
+        const bool                    bFixedDevice = pInfo != nullptr && pInfo->_readDevice != kSlot0;
         return bFixedDevice ? pInfo->_readDevice : _arrSlot[0]._deviceType;
     }
 } // namespace sw

@@ -228,7 +228,7 @@ namespace sw::editor
             EditorWidgets::drawToolbarSeparator();
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "SaveTip" ) );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "ReloadTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetDefault" ), SW_LOCKEY( "EditorDialogueGraph", "ResetDefaultTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetDefault" ), SW_LOCKEY( "EditorDialogueGraph", "ResetDefaultTip" ) ) ) )
             {
                 ensureDefaults();
                 onGraphApplied( getLoadedAssetPath() ); // 그래프를 통째로 바꿨다 — 미리보기 커서 · 고른 노드 id 는 옛 그래프의 것이다
@@ -244,7 +244,7 @@ namespace sw::editor
 
     void DialogueGraphPanel::drawGraphCanvas( float32 canvasWidth )
     {
-        editor::EditorSectionDesc canvasDesc{};
+        editor::EditorChrome::SectionDesc canvasDesc{};
         canvasDesc._pID                = "DialogueCanvasRegion";
         canvasDesc._childSize          = EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() };
         canvasDesc._flags              = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
@@ -351,7 +351,7 @@ namespace sw::editor
 
     void DialogueGraphPanel::drawSelectedNodeInspector()
     {
-        editor::EditorSectionDesc inspectorDesc{};
+        editor::EditorChrome::SectionDesc inspectorDesc{};
         inspectorDesc._pID                = "DialogueNodeInspector";
         inspectorDesc._flags              = editor::EditorSectionFlags::Border;
         const ScopedEditorChild inspector = EditorChrome::beginSection( inspectorDesc );
@@ -387,7 +387,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawTextField( "##SpeakerName", _editBuffer ) )
                     (void)DialogueGraphEditModel::renameSpeaker( _graph, getDocumentEditRecorder(), speaker._id, _editBuffer );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerNameTip" ) );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) ) ) )
                 {
                     DialogueGraphEditModel::removeSpeaker( _graph, getDocumentEditRecorder(), speaker._id );
                     bRemoved = true; // 목록이 줄었다 — 이 프레임은 여기서 멈춘다
@@ -424,11 +424,11 @@ namespace sw::editor
     {
         ImGui::SameLine();
         EditorWidgets::drawToolbarSeparator();
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "PlayPreview" ), SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "PlayPreview" ), SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) ) ) )
             _preview.play( _graph, getLoadedAssetPath() );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "AdvancePreview" ), SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "AdvancePreview" ), SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) ) ) )
             _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "StopPreview" ), SW_LOCKEY( "EditorDialogueGraph", "StopPreviewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "StopPreview" ), SW_LOCKEY( "EditorDialogueGraph", "StopPreviewTip" ) ) ) )
             _preview.stop();
         const uint32 previewNodeID = _preview.getNodeID();
         if ( previewNodeID <= 0 )
@@ -466,7 +466,7 @@ namespace sw::editor
                 _preview.step( _graph, getLoadedAssetPath(), input );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewTrueTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "False" ), SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "False" ), SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) ) ) )
                 _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
         }
     }
@@ -521,11 +521,11 @@ namespace sw::editor
             if ( pInfo->_bHasInputPin == false )
                 listStartNode.push_back( node._id );
         }
-        vector<EditorGraphEdge> listEdge;
+        vector<EditorNodeGraphRules::GraphEdge> listEdge;
         listEdge.reserve( _graph._listLink.size() );
         for ( const DialogueLink& link : _graph._listLink )
         {
-            listEdge.push_back( EditorGraphEdge{ DialogueGraphAsset::decodePinNodeID( link._fromPin ), DialogueGraphAsset::decodePinNodeID( link._toPin ) } );
+            listEdge.push_back( EditorNodeGraphRules::GraphEdge{ DialogueGraphAsset::decodePinNodeID( link._fromPin ), DialogueGraphAsset::decodePinNodeID( link._toPin ) } );
         }
         vector<EditorGraphNodeIssue> listIssue;
         EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
@@ -661,7 +661,7 @@ namespace sw::editor
 
         // 고르기 목록은 등록에서 온다 — 동작을 더하면 코드 한 줄로 여기에 나타난다.
         const string_view currentName = GameActionCall::getCallName( node._actionCommand );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##dialogue.action", _pActionEntry != nullptr ? _pActionEntry->_pName : "(pick an action)" ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##dialogue.action", _pActionEntry != nullptr ? _pActionEntry->_pName : "(pick an action)" ) )
         {
             _listActionName.clear();
             ActionRegistry::collectNames( _listActionName );
@@ -700,7 +700,7 @@ namespace sw::editor
             // 화자는 그래프 화자 목록의 id 다 — 이름 글을 적지 않고 목록에서 고른다(이름을 바꿔도 줄이 끊기지 않는다).
             const DialogueSpeaker* pCurrent = _graph.findSpeaker( node._speaker );
             const utf8*            pPreview = pCurrent != nullptr ? pCurrent->_name.c_str() : SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" );
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Speaker" ), "Speaker" ), pPreview ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Speaker" ), "Speaker" ), pPreview ) )
             {
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" ), node._speaker == kDialogueNoSpeaker } ) && node._speaker != kDialogueNoSpeaker )
                     DialogueGraphEditModel::setNodeSpeaker( node, getDocumentEditRecorder(), kDialogueNoSpeaker );
@@ -755,7 +755,7 @@ namespace sw::editor
             _editBuffer = node._listChoice[choiceIndex];
             if ( EditorWidgets::drawTextField( "##Choice", _editBuffer ) )
                 (void)DialogueGraphEditModel::setChoiceText( node, getDocumentEditRecorder(), choiceIndex, _editBuffer );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) ) ) )
             {
                 DialogueGraphEditModel::removeChoice( _graph, getDocumentEditRecorder(), node, choiceIndex );
                 break;

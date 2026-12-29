@@ -22,7 +22,7 @@ namespace
         AdventureRelicState    _relicState;
         float2                 _position{ 0.0f, 0.0f };
         float2                 _forward{ 1.0f, 0.0f };
-        AdventureLiftInput     _lift{};
+        AdventureRelicState::LiftInput _lift{};
         bool                   _bMetalGear{ false };
         int32                  _struckPlayerCount{ 0 };
         int32                  _struckGroundCount{ 0 };
@@ -49,7 +49,7 @@ namespace
             }
         }
 
-        AdventureRelicUseResult use() { return _relicState.usePower( _rules, _position, _forward ); }
+        AdventureRelicState::UseResult use() { return _relicState.usePower( _rules, _position, _forward ); }
 
         /** @brief 곡을 차례로 연주해 폭풍을 부릅니다(해질녘 · 새벽 · 폭풍). */
         void callStorm()
@@ -65,7 +65,7 @@ namespace
         {
             for ( float32 elapsed = 0.0f; elapsed < seconds; elapsed += kStep )
             {
-                const AdventureRelicStepResult tick = _relicState.update( _rules, _regions, _position, _forward, kStep, _bMetalGear );
+                const AdventureRelicState::StepResult tick = _relicState.update( _rules, _regions, _position, _forward, kStep, _bMetalGear );
                 _struckPlayerCount += tick._bStruckPlayer ? 1 : 0;
                 _struckGroundCount += tick._bStruckGround ? 1 : 0;
                 _relicState.updateAltitude( _rules, _position, _lift, kStep );
@@ -248,7 +248,7 @@ SW_TEST_CASE( AdventureRelicStateTest, StaminaActionFollowsTheBody )
 {
     RelicFixture fixture;
     SW_REQUIRE_TRUE( fixture.open() );
-    AdventureBodyInput input;
+    AdventureRelicState::BodyInput input;
     SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == &AdventureStaminaActions::_idle );
     input._bSprint = true;
     SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == &AdventureStaminaActions::_sprint );

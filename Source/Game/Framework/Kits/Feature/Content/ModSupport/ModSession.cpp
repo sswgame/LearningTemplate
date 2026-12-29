@@ -99,7 +99,7 @@ namespace sw
             static bool isModIndexOwnContent( const AssetPackIndex& index, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
                                               vector<string>& outListClaimedGUID )
             {
-                for ( const AssetPackIndexEntry& entry : index._listEntry )
+                for ( const AssetPackIndex::Entry& entry : index._listEntry )
                 {
                     if ( AssetPaths::isUnderDomain( entry._path, packRoot ) == false || ContainerUtil::contains( uniqueEntryPath, entry._path ) == false )
                     {
@@ -675,7 +675,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredLayer", "Mod pack '%#': '%#' is in the layer folder but '%#' is not a declared <Layer>", packPath.str(), entryPath, layerPath );
                 return false;
             }
-            PackFileEntry entry;
+            PackReader::FileEntry entry;
             if ( reader.tryGetFileEntry( entryPath, entry ) == false || entry._uncompressedSize > settings._maxEntryBytes )
             {
                 SW_LOG_ERROR_ID( "ModSession.EntryTooLarge", "Mod pack '%#': '%#' is unreadable or larger than %# bytes", packPath.str(), entryPath, settings._maxEntryBytes );

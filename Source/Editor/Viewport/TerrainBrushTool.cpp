@@ -73,14 +73,14 @@ namespace sw::editor
              * @brief 해상도 줄입니다. 대상 지형(없으면 비활성)의 해상도를 고르고 `Resize` 로 다시 표본화합니다.
              * @details 고를 수 있는 해상도는 Model 이 모은 것(청크 칸의 배수 + 1)뿐이다 — 나뉘지 않는 값을 쓸 수 없다.
              */
-            static void drawResizeControls( TerrainBrushViewModel& viewModel, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
+            static void drawResizeControls( TerrainBrushViewModel& viewModel, const TerrainBrushViewModel::DrawState& state, vector<TerrainBrushViewModel::Command>& outListCommand )
             {
                 const uint32 current = state._currentResolution;
                 {
                     const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( current == 0 || state._bStroking );
                     const string             preview       = state._resizeResolution > 0 ? to_string( state._resizeResolution ) : string{ "-" };
                     EditorChrome::setNextItemWidthColumns( kResolutionComboColumns );
-                    if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
+                    if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
                     {
                         vector<uint32> listResolution;
                         viewModel.collectUsableResolutions( listResolution );
@@ -96,7 +96,7 @@ namespace sw::editor
                     {
                         const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( state._resizeResolution == current );
                         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Resize" ) } ) && current != 0 )
-                            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Resize, float3{}, state._resizeResolution } );
+                            outListCommand.push_back( TerrainBrushViewModel::Command{ TerrainBrushCommandType::Resize, float3{}, state._resizeResolution } );
                     }
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainResample" ) );
@@ -108,22 +108,22 @@ namespace sw::editor
              */
             static void drawFoliageCombo( TerrainBrushParams& params )
             {
-                vector<TerrainBrushFoliageLayer> listFoliage;
+                vector<TerrainBrushViewModel::FoliageLayer> listFoliage;
                 TerrainBrushViewModel::collectFoliageLayers( listFoliage );
                 if ( listFoliage.empty() )
                     return;
                 const utf8* pPreview = SW_LOCKEY( "EdWidget", "NoFoliageOnLayer" );
-                for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
+                for ( const TerrainBrushViewModel::FoliageLayer& foliage : listFoliage )
                 {
                     if ( foliage._densityLayerIndex == params._layerIndex )
                         pPreview = foliage._label.c_str();
                 }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Foliage" ) );
-                const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##Foliage", pPreview );
+                const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##Foliage", pPreview );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainFoliage" ) );
                 if ( combo.isOpen() == false )
                     return;
-                for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
+                for ( const TerrainBrushViewModel::FoliageLayer& foliage : listFoliage )
                 {
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( foliage._densityLayerIndex.has_value() == false );
@@ -136,7 +136,7 @@ namespace sw::editor
             }
 
             /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getParams`). */
-            static void drawParamsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
+            static void drawParamsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewModel::DrawState& state, vector<TerrainBrushViewModel::Command>& outListCommand )
             {
                 TerrainBrushViewModel& viewModel = args._pTools->getTerrainBrush();
                 TerrainBrushParams&    params    = viewModel.getParams();
@@ -163,7 +163,7 @@ namespace sw::editor
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._bCanSave == false );
                         if ( EditorWidgets::drawButton( { EditorButtonType::Text, state._bUnsaved ? "Save Terrain *" : "Save Terrain" } ) )
-                            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Save, float3{}, 0 } );
+                            outListCommand.push_back( TerrainBrushViewModel::Command{ TerrainBrushCommandType::Save, float3{}, 0 } );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainWriteAssets" ) );
                 }
@@ -185,14 +185,14 @@ namespace sw::editor
             {
                 TerrainBrushViewModel& viewModel = args._pTools->getTerrainBrush();
                 viewModel.markActive( ImGui::GetFrameCount() );
-                vector<TerrainBrushCommand> listCommand;
-                TerrainBrushViewState       state{};
-                const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
-                Ray                         ray{};
-                const bool                  bRay = bUsable && EditorViewportProjectionUtil::tryMakeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
+                vector<TerrainBrushViewModel::Command> listCommand;
+                TerrainBrushViewModel::DrawState       state{};
+                const bool                             bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
+                Ray                                    ray{};
+                const bool                             bRay = bUsable && EditorViewportProjectionUtil::tryMakeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
                 viewModel.gather( bRay ? &ray : nullptr, state );
 
-                TerrainBrushStrokeInput input{};
+                TerrainBrushViewModel::StrokeInput input{};
                 input._bUsable   = bUsable;
                 input._bStroking = state._bStroking;
                 if ( bUsable == false )

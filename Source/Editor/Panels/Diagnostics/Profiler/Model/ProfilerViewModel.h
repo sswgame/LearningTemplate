@@ -25,50 +25,50 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 컴포넌트 종류 하나의 활성 인스턴스 수입니다(값만). */
-    struct ProfilerComponentRow
-    {
-        string _typeName;
-        uint32 _instanceCount{ 0 };
-    };
-
     /** @brief 활성 씬의 오브젝트 · 컴포넌트 집계입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). 행은 인스턴스 수의 내림차순이다. */
     struct ProfilerSceneViewState
     {
-        vector<ProfilerComponentRow> _listRow{};
-        uint32                       _objectCount{ 0 };
-        uint32                       _rootCount{ 0 };
-        uint32                       _componentCount{ 0 };
-        uint64                       _structureGeneration{ 0 }; ///< 집계한 때의 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`). 같으면 `gatherScene` 이 씬을 다시 훑지 않는다
-        uint8                        _bHasScene{ SW_FALSE };    ///< 편집 중인 씬이 있다
-    };
+        /** @brief 컴포넌트 종류 하나의 활성 인스턴스 수입니다(값만). */
+        struct ComponentRow
+        {
+            string _typeName;
+            uint32 _instanceCount{ 0 };
+        };
 
-    /** @brief GPU Memory 탭의 종류 한 줄입니다(값만 — 바이트가 큰 순서). */
-    struct ProfilerGPUMemoryRow
-    {
-        RHIMemoryType      _type{};
-        RHIMemoryTypeStats _stats{};
+        vector<ComponentRow> _listRow{};
+        uint32               _objectCount{ 0 };
+        uint32               _rootCount{ 0 };
+        uint32               _componentCount{ 0 };
+        uint64               _structureGeneration{ 0 }; ///< 집계한 때의 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`). 같으면 `gatherScene` 이 씬을 다시 훑지 않는다
+        uint8                _bHasScene{ SW_FALSE };    ///< 편집 중인 씬이 있다
     };
 
     /** @brief GPU Memory 탭이 한 프레임 그릴 값입니다. 장치에 닿지 않는다(MVVM 계약). */
     struct ProfilerGPUMemoryViewState
     {
-        string                       _backendName;
-        RHIMemorySummary             _summary{};
-        vector<ProfilerGPUMemoryRow> _listRow;
-    };
+        /** @brief GPU Memory 탭의 종류 한 줄입니다(값만 — 바이트가 큰 순서). */
+        struct Row
+        {
+            RHIMemoryType      _type{};
+            RHIMemoryTypeStats _stats{};
+        };
 
-    /** @brief Memory 탭의 태그 한 줄입니다(값만 — 살아 있는 바이트가 큰 순서). */
-    struct ProfilerMemoryTagRow
-    {
-        MemoryTag          _tag{};
-        MemoryProfileStats _stats{};
+        string           _backendName;
+        RHIMemorySummary _summary{};
+        vector<Row>      _listRow;
     };
 
     /** @brief Memory 탭이 한 프레임 그릴 값입니다. 프로파일러에 닿지 않는다(MVVM 계약). */
     struct ProfilerMemoryViewState
     {
-        vector<ProfilerMemoryTagRow>     _listTag;        ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
+        /** @brief Memory 탭의 태그 한 줄입니다(값만 — 살아 있는 바이트가 큰 순서). */
+        struct TagRow
+        {
+            MemoryTag          _tag{};
+            MemoryProfileStats _stats{};
+        };
+
+        vector<TagRow>                   _listTag;        ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
         vector<CallStackAllocationStats> _listTopStack;   ///< `gatherTopCallStacks` 가 채운다(세부 추적 섹션을 펼쳤을 때만)
         unordered_map<uint64, string>    _mapStackText;   ///< 펼친 스택의 심볼 글(키는 스택 해시). `_listTopStack` 을 새로 뜰 때 비운다
         MonotonicNanoseconds             _topStackTime{}; ///< `_listTopStack` 을 마지막으로 채운 시각

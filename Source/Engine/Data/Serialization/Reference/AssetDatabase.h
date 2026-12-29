@@ -117,13 +117,6 @@ namespace sw
         [[nodiscard]] static bool isUnderFolder( string_view path, string_view folder );
     };
 
-    /** @brief 임포트 산출물 자리 하나가 가리킬 수 있는 원본 하나입니다(`AssetIdentityRules::collectImportedSources`). */
-    struct AssetImportedSource
-    {
-        string _sourceID;   ///< 원본 에셋 id(`raw/common/models/a/b.glb`, 팩 포함 줄은 `common/voice/a.wav`)
-        string _outputName; ///< 원본 안의 산출물 이름 — 줄기 꼴 산출물 id 에서 원본 줄기를 뺀 나머지(`.mesh` · `/materials/mi_eyes.material`)
-    };
-
     /**
      * @struct AssetIdentityRules
      * @brief 정체성 규칙 파일(`kConfigFile`)입니다. 파이썬 도구(`Scripts/assets/asset_guid.py`)가 같은 키를 읽는다. 경로는 `Content/` 뒤의 에셋 id 이고 패턴의 `*` 는 `/` 도 넘는다(`StringUtil::matchesWildcard`).
@@ -140,6 +133,12 @@ namespace sw
     struct SW_API AssetIdentityRules
     {
         REFLECT_BODY();
+        /** @brief 임포트 산출물 자리 하나가 가리킬 수 있는 원본 하나입니다(`AssetIdentityRules::collectImportedSources`). */
+        struct ImportedSource
+        {
+            string _sourceID;   ///< 원본 에셋 id(`raw/common/models/a/b.glb`, 팩 포함 줄은 `common/voice/a.wav`)
+            string _outputName; ///< 원본 안의 산출물 이름 — 줄기 꼴 산출물 id 에서 원본 줄기를 뺀 나머지(`.mesh` · `/materials/mi_eyes.material`)
+        };
 
         /** @brief 규칙 파일(프로젝트 루트 기준)입니다. 개발 정책이라 `Config/Dev` 에 둔다. */
         static constexpr const utf8* kConfigFile = "Config/Dev/AssetIdentity.json";
@@ -223,7 +222,7 @@ namespace sw
          *          (옆 폴더 `a/clips` 도 `a.glb` 의 것). 형식 폴더의 산출물은 줄기 꼴로 되돌려 푼다(`x/materials/a/b/c.material` 은 `a/b.glb` 의 것, `AssetImportedFolder::findSideOutput`). 그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 산출물이 아니다. 폴더는 접미사를 보지 않는다.
          *          끊어진 참조 검사(`AssetReferenceFields`)와 산출물 정체성이 이 규칙 하나를 쓴다(파이썬 `asset_guid.py` 의 `iterate_imported_sources`).
          */
-        void collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const;
+        void collectImportedSources( string_view outputID, vector<ImportedSource>& outListSource ) const;
         /**
          * @brief 원본 @p sourceID 와 그 `.meta` 산출물 표의 이름 @p outputName 이 가리키는 산출물 자리입니다 — `collectImportedSources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사)이면 없음입니다.
          * @details `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/materials/a/b/x.material`. 자리가 바뀌어도 GUID(`AssetGUID::fromName( 원본, 이름 )`)는 같다.
@@ -332,7 +331,7 @@ namespace sw
 
     /**
      * @struct AssetImportOutput
-     * @brief 원본 `.meta` 의 산출물 표 한 줄입니다 — 원본 안의 산출물 이름(`AssetImportedSource::_outputName` — `.mesh` · `/materials/mi_eyes.material`)과 그 GUID.
+     * @brief 원본 `.meta` 의 산출물 표 한 줄입니다 — 원본 안의 산출물 이름(`AssetIdentityRules::ImportedSource::_outputName` — `.mesh` · `/materials/mi_eyes.material`)과 그 GUID.
      */
     REFLECT()
     struct SW_API AssetImportOutput

@@ -1,7 +1,7 @@
 /**
  * @file CameraShakeOffset.h
  * @brief 카메라 흔들림을 정의합니다.
- * @details 손떨림 잡음(펄린, `CameraNoiseDef`)과 충격(진폭, 감쇠, 거리 감쇠, `CameraImpulse`)의 순수 계산과, 충격을 모아 듣는 `CameraImpulseListener` 가 있다.
+ * @details 손떨림 잡음(펄린, `CameraNoiseDef`)과 충격(진폭, 감쇠, 거리 감쇠, `CameraImpulseListener::Impulse`)의 순수 계산과, 충격을 모아 듣는 `CameraImpulseListener` 가 있다.
  *          Cinemachine 의 Noise, Impulse 와 언리얼의 CameraShake 에 해당한다.
  *          흔들림은 포즈 위에 더하는 오프셋(`CameraShakeOffset`: 카메라 축 기준 위치, 피치, 요, 롤)이라서 블렌드와 감쇠가 흔들림을 섞지 않는다.
  *          `CameraPose::applyShake` 가 마지막에 더한다. 같은 시드와 같은 시간이면 같은 값이 나온다.
@@ -54,22 +54,6 @@ namespace sw
         float32  _rotationScale{ 0.0f };                    ///< 회전 흔들림은 위치 흔들림 × 이 값(rad/m)이다
     };
 
-    /** @brief 진행 중인 충격 하나입니다. */
-    struct SW_GAME_API CameraImpulse
-    {
-        CameraImpulseDef _def{};
-        float3           _origin{};
-        float32          _elapsed{ 0.0f };
-
-        bool isFinished() const { return _elapsed >= _def._duration.toSecondsFloat32(); }
-        /** @brief 지금 시간에 충격을 받는 위치(@p listenerPosition)에서의 흔들림입니다. 다 끝났으면 0 입니다. */
-        CameraShakeOffset computeOffset( const float3& listenerPosition ) const;
-
-    private:
-        /** @brief 거리 감쇠와 시간 감쇠를 뺀 지금의 크기 비율(0..1)입니다. */
-        float32 computeEnvelope() const;
-    };
-
     /**
      * @class CameraImpulseListener
      * @brief 충격들을 받아 시간을 흘리고, 충격을 받는 위치에서의 합을 냅니다. 디렉터와 카메라 매니저가 하나씩 보관합니다.
@@ -93,7 +77,23 @@ namespace sw
         void clear() { _listImpulse.clear(); }
 
     private:
-        vector<CameraImpulse> _listImpulse;
+        /** @brief 진행 중인 충격 하나입니다. */
+        struct SW_GAME_API Impulse
+        {
+            CameraImpulseDef _def{};
+            float3           _origin{};
+            float32          _elapsed{ 0.0f };
+
+            bool isFinished() const { return _elapsed >= _def._duration.toSecondsFloat32(); }
+            /** @brief 지금 시간에 충격을 받는 위치(@p listenerPosition)에서의 흔들림입니다. 다 끝났으면 0 입니다. */
+            CameraShakeOffset computeOffset( const float3& listenerPosition ) const;
+
+        private:
+            /** @brief 거리 감쇠와 시간 감쇠를 뺀 지금의 크기 비율(0..1)입니다. */
+            float32 computeEnvelope() const;
+        };
+
+        vector<Impulse> _listImpulse;
     };
 
     /**
@@ -108,17 +108,6 @@ namespace sw
         Duration _attack{ Duration::fromSeconds( 0.05 ) }; ///< 0 에서 최대까지
         Duration _holdTime{ Duration::zero() };            ///< 최대를 버티는 시간
         Duration _release{ Duration::fromSeconds( 0.3 ) }; ///< 최대에서 0 까지
-    };
-
-    /** @brief 진행 중인 시야각 킥 하나입니다. */
-    struct SW_GAME_API CameraFieldOfViewKick
-    {
-        CameraFieldOfViewKickDef _def{};
-        float32                  _elapsed{ 0.0f };
-
-        bool isFinished() const { return _elapsed >= ( _def._attack + _def._holdTime + _def._release ).toSecondsFloat32(); }
-        /** @brief 지금의 포락선(0..1)입니다. 끝났으면 0 입니다. */
-        float32 computeEnvelope() const;
     };
 
     /**
@@ -143,10 +132,21 @@ namespace sw
         void       clear() { _listKick.clear(); }
 
     private:
+        /** @brief 진행 중인 시야각 킥 하나입니다. */
+        struct SW_GAME_API Kick
+        {
+            CameraFieldOfViewKickDef _def{};
+            float32                  _elapsed{ 0.0f };
+
+            bool isFinished() const { return _elapsed >= ( _def._attack + _def._holdTime + _def._release ).toSecondsFloat32(); }
+            /** @brief 지금의 포락선(0..1)입니다. 끝났으면 0 입니다. */
+            float32 computeEnvelope() const;
+        };
+
         /** @brief 지금 배율(1 + 킥들의 합)입니다. 너무 좁아지지 않게 `kMinScale` 아래로 내려가지 않습니다. */
         float32 computeScale() const;
 
     private:
-        vector<CameraFieldOfViewKick> _listKick;
+        vector<Kick> _listKick;
     };
 } // namespace sw

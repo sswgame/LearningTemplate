@@ -43,7 +43,7 @@ namespace sw
             PQconninfoOption* pEntries = PQconninfoParse( connection.c_str(), &pError );
             if ( pEntries == nullptr )
             {
-                const Error error{ ErrorType::InvalidArgument, "postgres connection string could not be parsed", pError != nullptr ? pError : "out of memory" };
+                const Error error{ Error::Type::InvalidArgument, "postgres connection string could not be parsed", pError != nullptr ? pError : "out of memory" };
                 if ( pError != nullptr )
                     PQfreemem( pError );
                 return unexpected( error );
@@ -136,8 +136,8 @@ namespace sw
                 if ( pStatement == nullptr )
                     return prepareResult;
                 // 칸 벡터는 연결 멤버라 호출마다 다시 할당하지 않는다. 비밀 칸 사본은 쓰고 나면 바로 지운다(아래 두 길).
-                PostgresParameters&  parameters = _parameters;
-                const expected<void> encoded    = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters );
+                PostgresCodec::Parameters& parameters = _parameters;
+                const expected<void>       encoded    = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters );
                 if ( encoded.has_value() == false )
                 {
                     StringUtil::wipeSecret( parameters._listText );
@@ -250,7 +250,7 @@ namespace sw
             SQLConnectionState                   _state;
             PGconn*                              _pConnection;
             IDAllocator<uint32>                  _statementIDs; ///< 준비된 문장 이름(sw_s1, sw_s2, …)의 번호
-            PostgresParameters                   _parameters;   ///< `execute` 가 쓰는 칸 벡터(용량을 재사용한다). 비밀 칸 사본은 호출마다 지운다
+            PostgresCodec::Parameters            _parameters;   ///< `execute` 가 쓰는 칸 벡터(용량을 재사용한다). 비밀 칸 사본은 호출마다 지운다
         };
 
     public:
@@ -262,7 +262,7 @@ namespace sw
     {
         // 빈 접속 문자열을 libpq 에 넘기면 환경 변수 · 기본값(localhost, OS 사용자)으로 어딘가에 붙는다 - SQLite 드라이버처럼 거절한다.
         if ( connection.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "postgres connection needs a connection string" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "postgres connection needs a connection string" } );
         // 접속 문자열은 dbname 에 펼쳐 넘기고(expand_dbname) 비밀번호는 따로 넘긴다. 그래서 비밀이 접속 문자열이나 로그에 남지 않는다.
         // connect_timeout 은 기본값이고 뒤에 펼치는 접속 문자열이 덮는다 - libpq 기본은 무한 대기라 망이 막히면 워커와 shutdown 의 join 이 멈춘다.
         // statement_timeout 은 여기서 정하지 않는다 - 시작 옵션은 PgBouncer 가 거절할 수 있어, 운영 DB 의 `ALTER ROLE ... SET statement_timeout` 이 정할 자리다.
@@ -276,10 +276,10 @@ namespace sw
         PGconn*     pConnection  = PQconnectdbParams( arrKeyword, arrValue, 1 );
         StringUtil::wipeSecret( secretText );
         if ( pConnection == nullptr )
-            return unexpected( Error{ ErrorType::ExternalFailure, "postgres connection failed: out of memory" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "postgres connection failed: out of memory" } );
         if ( PQstatus( pConnection ) != CONNECTION_OK )
         {
-            const Error error{ ErrorType::ExternalFailure, "postgres connection failed", PQerrorMessage( pConnection ) }; // 연결을 닫기 전에 글을 복사한다
+            const Error error{ Error::Type::ExternalFailure, "postgres connection failed", PQerrorMessage( pConnection ) }; // 연결을 닫기 전에 글을 복사한다
             PQfinish( pConnection );
             return unexpected( error );
         }
@@ -289,7 +289,7 @@ namespace sw
         PQclear( pResult );
         if ( bOk == false )
         {
-            const Error error{ ErrorType::ExternalFailure, "postgres session setup failed", PQerrorMessage( pConnection ) }; // 연결을 닫기 전에 글을 복사한다
+            const Error error{ Error::Type::ExternalFailure, "postgres session setup failed", PQerrorMessage( pConnection ) }; // 연결을 닫기 전에 글을 복사한다
             PQfinish( pConnection );
             return unexpected( error );
         }

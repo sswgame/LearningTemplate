@@ -228,12 +228,12 @@ SW_TEST_CASE( UIPreviewLogicTest, SlotPropertiesFollowTheParentPanel )
 
     SW_EXPECT_FALSE( UIPreviewLogic::findSlotProperties( root )._bSizeOverride ); // 루트에는 슬롯이 없다
 
-    const UIPreviewSlotParams canvasProperties = UIPreviewLogic::findSlotProperties( box );
+    const UIPreviewLogic::SlotParams canvasProperties = UIPreviewLogic::findSlotProperties( box );
     SW_EXPECT_TRUE( canvasProperties._bCanvas );
     SW_EXPECT_FALSE( canvasProperties._bPaddingAlignment );
     SW_EXPECT_TRUE( UIPreviewLogic::canEditSlotByHandle( box ) );
 
-    const UIPreviewSlotParams boxProperties = UIPreviewLogic::findSlotProperties( inBox );
+    const UIPreviewLogic::SlotParams boxProperties = UIPreviewLogic::findSlotProperties( inBox );
     SW_EXPECT_TRUE( boxProperties._bBoxSize );
     SW_EXPECT_TRUE( boxProperties._bPaddingAlignment );
     SW_EXPECT_FALSE( UIPreviewLogic::canEditSlotByHandle( inBox ) );
@@ -556,7 +556,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EnteringSendsAMoveEvenWithoutMotionAn
     UIPreviewPointerInput   input{};
     input._bHovered = true;
 
-    const UIPreviewPointerPlan entered = tracker.step( input );
+    const UIPreviewPointerTracker::Plan entered = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, entered._listEvent.size() );
     SW_EXPECT_TRUE( entered._listEvent[0]._type == UIPointerEventType::Move );
     SW_EXPECT_TRUE( entered._bMoved );
@@ -565,7 +565,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EnteringSendsAMoveEvenWithoutMotionAn
     SW_EXPECT_TRUE( tracker.step( input )._listEvent.empty() );
 
     input._position                  = float2{ 3.0f, 4.0f };
-    const UIPreviewPointerPlan moved = tracker.step( input );
+    const UIPreviewPointerTracker::Plan moved = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, moved._listEvent.size() );
     SW_EXPECT_EQUAL( 3.0f, moved._listEvent[0]._delta._x );
     SW_EXPECT_EQUAL( 4.0f, moved._listEvent[0]._delta._y );
@@ -579,7 +579,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, LeavingClearsTheHover )
     (void)tracker.step( input );
 
     input._bHovered                 = false;
-    const UIPreviewPointerPlan left = tracker.step( input );
+    const UIPreviewPointerTracker::Plan left = tracker.step( input );
     SW_EXPECT_TRUE( left._bClearHover );
     SW_EXPECT_FALSE( tracker.step( input )._bClearHover ); // 한 번이다
 }
@@ -593,7 +593,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, ReleaseWithoutPressInThePreviewIsIgno
     (void)tracker.step( input );
 
     input._arrReleased[0]           = true;
-    const UIPreviewPointerPlan plan = tracker.step( input );
+    const UIPreviewPointerTracker::Plan plan = tracker.step( input );
     SW_EXPECT_TRUE( plan._listEvent.empty() );
     SW_EXPECT_FALSE( plan._bMutates );
 }
@@ -603,7 +603,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressOutsideTheImageIsIgnored )
     UIPreviewPointerTracker tracker;
     UIPreviewPointerInput   input{};
     input._arrPressed[0]            = true;
-    const UIPreviewPointerPlan plan = tracker.step( input );
+    const UIPreviewPointerTracker::Plan plan = tracker.step( input );
     SW_EXPECT_TRUE( plan._listEvent.empty() );
     SW_EXPECT_FALSE( plan._bMutates );
 }
@@ -616,7 +616,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressKeepsTrackingOutsideAndReleasing
     input._bHovered = true;
     (void)tracker.step( input );
     input._arrPressed[0]            = true;
-    const UIPreviewPointerPlan down = tracker.step( input );
+    const UIPreviewPointerTracker::Plan down = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, down._listEvent.size() );
     SW_EXPECT_TRUE( down._listEvent[0]._type == UIPointerEventType::Down );
     SW_EXPECT_TRUE( down._bMutates );
@@ -624,13 +624,13 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressKeepsTrackingOutsideAndReleasing
     input._arrPressed[0]            = false;
     input._bHovered                 = false;
     input._position                 = float2{ 500.0f, 0.0f };
-    const UIPreviewPointerPlan drag = tracker.step( input );
+    const UIPreviewPointerTracker::Plan drag = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, drag._listEvent.size() );
     SW_EXPECT_TRUE( drag._listEvent[0]._type == UIPointerEventType::Move );
     SW_EXPECT_FALSE( drag._bClearHover ); // 잡은 동안은 호버를 둔다
 
     input._arrReleased[0]              = true;
-    const UIPreviewPointerPlan release = tracker.step( input );
+    const UIPreviewPointerTracker::Plan release = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, release._listEvent.size() );
     SW_EXPECT_TRUE( release._listEvent[0]._type == UIPointerEventType::Up );
     SW_EXPECT_TRUE( release._bClearHover );
@@ -654,7 +654,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EachButtonIsTrackedOnItsOwn )
 
     input                              = UIPreviewPointerInput{};
     input._arrReleased[1]              = true;
-    const UIPreviewPointerPlan outside = tracker.step( input );
+    const UIPreviewPointerTracker::Plan outside = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, outside._listEvent.size() );
     SW_EXPECT_TRUE( outside._listEvent[0]._button == MouseButton::Right );
     SW_EXPECT_TRUE( outside._listEvent[0]._type == UIPointerEventType::Up );
@@ -667,7 +667,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, WheelMutatesAndResetForgetsThePress )
     input._bHovered = true;
     (void)tracker.step( input );
     input._wheel                     = 1.0f;
-    const UIPreviewPointerPlan wheel = tracker.step( input );
+    const UIPreviewPointerTracker::Plan wheel = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, wheel._listEvent.size() );
     SW_EXPECT_TRUE( wheel._listEvent[0]._type == UIPointerEventType::Wheel );
     SW_EXPECT_TRUE( wheel._bMutates );
@@ -697,19 +697,19 @@ SW_TEST_CASE( MapCheckRowsTest, RowsAreFilteredAndErrorsComeFirst )
 
     vector<ValidationIssue> listRow;
     MapCheckCounts          shownCounts;
-    MapCheckCounts::populate( listIssue, MapCheckFilter{}, listRow, shownCounts );
+    MapCheckCounts::populate( listIssue, MapCheckCounts::Filter{}, listRow, shownCounts );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._sourceLabel == "Beta" );
     SW_EXPECT_TRUE( listRow[1]._sourceLabel == "Zeta" );
     SW_EXPECT_TRUE( listRow[2]._sourceLabel == "Alpha" );
 
-    MapCheckFilter onlyWarnings;
+    MapCheckCounts::Filter onlyWarnings;
     onlyWarnings._bShowErrors = false;
     MapCheckCounts::populate( listIssue, onlyWarnings, listRow, shownCounts );
     SW_EXPECT_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_EQUAL( 2u, shownCounts._errorCount ); // 수는 거르기와 상관없이 전체다
 
-    MapCheckFilter search;
+    MapCheckCounts::Filter search;
     search._search = "zeta";
     MapCheckCounts::populate( listIssue, search, listRow, shownCounts );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );

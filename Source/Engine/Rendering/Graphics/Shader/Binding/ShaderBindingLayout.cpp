@@ -74,7 +74,7 @@ namespace sw
             /** @brief 2) 텍스처, 샘플러, 버퍼 바인딩. */
             void collectResourceBindings( const ShaderReflectionData& reflection )
             {
-                for ( const ShaderReflectedBinding& res : reflection._listResource )
+                for ( const ShaderReflectionData::ReflectedBinding& res : reflection._listResource )
                 {
                     const ShaderBindingType type = res._type;
                     if ( type == ShaderBindingType::Unknown )
@@ -123,7 +123,7 @@ namespace sw
                 {
                     slotEnd = MathUtil::max( slotEnd, member._offset + member._size );
 
-                    ShaderEngineCbMember planned{};
+                    ShaderEngineCbPlan::Member planned{};
                     planned._valueKey = hashed_string( static_cast<string_view>( member._name ) );
                     planned._offset   = member._offset;
                     planned._size     = member._size;
@@ -243,7 +243,7 @@ namespace sw
                 continue;
             if ( engineBuffer == EngineStructuredBuffer::Materials )
                 _bUsesMaterialData = SW_TRUE;
-            ShaderResourceBindOp planned{};
+            ResourceBindOp planned{};
             planned._lookupKey     = slot._name;
             planned._buffer        = engineBuffer;
             planned._registerIndex = slot._registerIndex;

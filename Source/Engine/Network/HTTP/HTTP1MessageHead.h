@@ -40,26 +40,26 @@ namespace sw
         UntilClose,    ///< 길이를 알리지 않은 응답 — 연결이 닫힐 때까지
     };
 
-    /** @brief 머리 줄 하나입니다. 두 글은 `parse` 에 준 바이트를 가리킨다(값 앞뒤 공백은 뺐다). */
-    struct HTTP1Field
-    {
-        string_view _name{};
-        string_view _value{};
-    };
-
     /** @struct HTTP1MessageHead @brief 읽은 머리입니다. 파일 머리말 참고. */
     struct SW_API HTTP1MessageHead
     {
+        /** @brief 머리 줄 하나입니다. 두 글은 `parse` 에 준 바이트를 가리킨다(값 앞뒤 공백은 뺐다). */
+        struct Field
+        {
+            string_view _name{};
+            string_view _value{};
+        };
+
         static constexpr string_view kLineEnd = "\r\n";
         static constexpr string_view kHeadEnd = "\r\n\r\n";
 
-        vector<HTTP1Field> _listHeader{};
-        string_view        _method{};           ///< 요청만: 방법 토큰(대소문자 그대로)
-        string_view        _target{};           ///< 요청만: origin-form 대상(`/` 로 시작, 질의 포함)
-        uint64             _contentLength{ 0 }; ///< `_framing` 이 ContentLength 일 때 몸 길이
-        const utf8*        _pError{ nullptr };  ///< `parse` 가 false 면 이유(정적 글)
-        int32              _statusCode{ 0 };    ///< 응답만: 100 ~ 599
-        HTTPBodyFraming    _framing{ HTTPBodyFraming::None };
+        vector<Field>   _listHeader{};
+        string_view     _method{};           ///< 요청만: 방법 토큰(대소문자 그대로)
+        string_view     _target{};           ///< 요청만: origin-form 대상(`/` 로 시작, 질의 포함)
+        uint64          _contentLength{ 0 }; ///< `_framing` 이 ContentLength 일 때 몸 길이
+        const utf8*     _pError{ nullptr };  ///< `parse` 가 false 면 이유(정적 글)
+        int32           _statusCode{ 0 };    ///< 응답만: 100 ~ 599
+        HTTPBodyFraming _framing{ HTTPBodyFraming::None };
 
         /**
          * @brief @p bytes 앞에서 머리 끝을 찾습니다. 찾으면 @p outHeadBytes 가 빈 줄 앞까지의 길이다(몸은 그 뒤 `kHeadEnd.size()` 부터).

@@ -101,7 +101,7 @@ namespace sw
          */
         static constexpr const utf8* kAssetTypeName = AssetType::kAssetType.getNameText();
 
-        /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다(`CacheTracking::counted`). 정의는 `SharedAssetCacheSubsystem.h` 라 인스턴스화하는 .cpp 에만 있습니다. */
+        /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다(`AssetCacheBase::Tracking::counted`). 정의는 `SharedAssetCacheSubsystem.h` 라 인스턴스화하는 .cpp 에만 있습니다. */
         SharedAssetCache();
         ~SharedAssetCache() override;
         SharedAssetCache( const SharedAssetCache& )            = delete;

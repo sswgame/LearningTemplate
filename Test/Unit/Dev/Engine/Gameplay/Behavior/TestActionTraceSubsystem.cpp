@@ -44,7 +44,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
     pTrace->clear();
     ActionContext context;
     SW_EXPECT_TRUE( call.invoke( context ) == ActionResult::Succeeded );
-    vector<ActionTraceEntry> listEntry;
+    vector<ActionTraceSubsystem::Entry> listEntry;
     pTrace->collect( listEntry );
     pTrace->clear();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
@@ -68,7 +68,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, RecordsCallsWhileEnabled )
     IActionCallListener& listener = trace.getActionCallListener();
 
     listener.onActionCalled( entry, context, ActionResult::Succeeded );
-    vector<ActionTraceEntry> listEntry;
+    vector<ActionTraceSubsystem::Entry> listEntry;
     trace.collect( listEntry );
     SW_EXPECT_TRUE( listEntry.empty() );
 

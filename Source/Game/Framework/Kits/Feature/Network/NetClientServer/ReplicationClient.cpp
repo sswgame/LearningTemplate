@@ -43,7 +43,7 @@ namespace sw
         _settings    = settings;
         _pWorldClock = &worldClock;
         _stride      = *stride;
-        NetRenderClockDesc clockSettings;
+        NetRenderClock::Desc clockSettings;
         clockSettings._stride             = _stride;
         clockSettings._interpolationDelay = settings._interpolationDelay;
         clockSettings._sampleInterval     = settings._netTickInterval; // 스냅샷은 그 틱마다 온다

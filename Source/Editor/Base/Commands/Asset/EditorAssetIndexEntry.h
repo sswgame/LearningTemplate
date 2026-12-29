@@ -36,17 +36,17 @@ namespace sw::editor
         string          _path; ///< 에셋 id(콘텐츠 브라우저 · 끌어 놓기와 같은 형태)
     };
 
-    /** @brief 에셋 종류 하나 */
-    struct EditorAssetTypeCount
-    {
-        EditorAssetType _type{};
-        const utf8*     _pLabel{ nullptr }; ///< 종류의 브라우저 라벨(`EditorAssetTypeRegistration::_pBrowserLabel`)
-        size_t          _count{ 0 };
-    };
-
     /** @brief 프로파일러 에셋 종류별 개수 — 종류 등록의 순서대로 종류마다 한 줄 */
     struct EditorAssetTypeCounts
     {
-        vector<EditorAssetTypeCount> _listTypeCount;
+        /** @brief 에셋 종류 하나 */
+        struct Count
+        {
+            EditorAssetType _type{};
+            const utf8*     _pLabel{ nullptr }; ///< 종류의 브라우저 라벨(`EditorAssetTypeRegistration::_pBrowserLabel`)
+            size_t          _count{ 0 };
+        };
+
+        vector<Count> _listTypeCount;
     };
 } // namespace sw::editor

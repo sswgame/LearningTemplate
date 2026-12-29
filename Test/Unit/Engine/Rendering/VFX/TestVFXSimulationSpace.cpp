@@ -62,7 +62,7 @@ namespace
         class HalfRoofScene final : public IVFXCollisionScene
         {
         public:
-            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
+            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, IVFXCollisionScene::Hit& outHit ) const override
             {
                 (void)layerMask;
                 (void)outHit;
@@ -76,12 +76,12 @@ namespace
         public:
             vector<PrimitiveRenderFlags> _listRenderFlags;
 
-            void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const SceneParticleBatchDesc& desc ) override
+            void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const ISceneParticleSink::BatchDesc& desc ) override
             {
                 (void)pListParticle;
                 _listRenderFlags.push_back( desc._renderFlags );
             }
-            void addGPUParticles( const VFXGPUEmitterRequest& request, const SceneParticleBatchDesc& desc ) override
+            void addGPUParticles( const VFXGPUEmitterRequest& request, const ISceneParticleSink::BatchDesc& desc ) override
             {
                 (void)request;
                 _listRenderFlags.push_back( desc._renderFlags );

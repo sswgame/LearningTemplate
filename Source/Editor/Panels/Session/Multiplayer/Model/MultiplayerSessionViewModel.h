@@ -1,7 +1,7 @@
 /**
  * @file MultiplayerSessionViewModel.h
  * @brief Multiplayer 창의 세션 ViewModel — 멀티 프로세스 재생 세션(`EditorNetPlaySessionSubsystem`)의 값을 모으고(`gather`) 구성 · 프리셋 · Play · Stop · 서버 명령을 받습니다. ImGui 를 모릅니다.
- * @details 창(`MultiplayerPanel`)이 하나를 들고 프레임 첫머리에 모은 값과 함께 탭 문맥(`MultiplayerTabContext`)으로 모든 탭에 넘긴다(`docs/agents/EditorUI.md` MVVM 계약).
+ * @details 창(`MultiplayerPanel`)이 하나를 들고 프레임 첫머리에 모은 값과 함께 탭 문맥(`IMultiplayerTab::Context`)으로 모든 탭에 넘긴다(`docs/agents/EditorUI.md` MVVM 계약).
  *          세션은 에디터 서브시스템 하나라 툴바와 같은 세션을 본다. 구성 · 프리셋은 사용자 파일이고 씬 문서가 아니라 되돌리기에 남지 않는다.
  *          세션 감시 값(`Editor.NetPlay*`)과 개발 명령(`netplay.start` · `stop` · `wait` · `server`)도 이 .cpp 에 있다 — 창이 닫혀 있어도 자동화가 쓴다.
  */
@@ -27,32 +27,32 @@ namespace sw::editor
 {
     class EditorNetPlaySessionSubsystem;
 
-    /** @brief 프로세스 하나의 값입니다(대상 고르기 · 프로세스 표 · Conditions 보고). */
-    struct MultiplayerProcessRow
-    {
-        string             _label{};
-        string             _lastLine{};
-        NetEmulationReport _emulationReport{};         ///< 마지막으로 받은 `net.emulation stats` 의 답
-        uint32             _emulationReportCount{ 0 }; ///< 받은 보고 수 — 0 이면 아직 답이 없다
-        int32              _processID{ 0 };
-        optional<int32>    _exitCode{}; ///< 거둔 프로세스의 종료 코드 — 돌고 있거나 기다리지 못했으면 없다
-        uint8              _bRunning{ SW_FALSE };
-        uint8              _bConnected{ SW_FALSE }; ///< 클라이언트가 서버에 붙어 있다
-    };
-
     /** @brief 세션 하나가 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerSessionViewState
     {
-        vector<MultiplayerProcessRow> _listProcess{};
-        vector<string>                _listPresetName{};
-        EditorNetPlayParams           _playParams{};         ///< 다음 세션의 구성 사본 — 고친 값은 `setPlayParams` 로 돌려준다
-        string                        _selectedPresetName{}; ///< 고른 프리셋. 비어 있으면 고른 것이 없다
-        string                        _mergedTracePath{};    ///< 지난 멈춤이 합친 트레이스. 없으면 비어 있다
-        uint64                        _logSerial{ 0 };       ///< 세션 로그 줄이 바뀐 수(`EditorNetPlaySessionSubsystem::getLogSerial`) — 같으면 `gatherLog` 를 다시 부르지 않는다
-        uint16                        _port{ 0 };
-        uint16                        _debugChannelPort{ 0 }; ///< 전용 서버의 디버그 채널 포트. 채널이 없으면 0
-        uint8                         _bRunning{ SW_FALSE };
-        uint8                         _bStopping{ SW_FALSE }; ///< 멈춘 세션이 아직 프로세스를 거두는 중이다(이 동안 Play 는 거절된다)
+        /** @brief 프로세스 하나의 값입니다(대상 고르기 · 프로세스 표 · Conditions 보고). */
+        struct ProcessRow
+        {
+            string             _label{};
+            string             _lastLine{};
+            NetEmulationReport _emulationReport{};         ///< 마지막으로 받은 `net.emulation stats` 의 답
+            uint32             _emulationReportCount{ 0 }; ///< 받은 보고 수 — 0 이면 아직 답이 없다
+            int32              _processID{ 0 };
+            optional<int32>    _exitCode{}; ///< 거둔 프로세스의 종료 코드 — 돌고 있거나 기다리지 못했으면 없다
+            uint8              _bRunning{ SW_FALSE };
+            uint8              _bConnected{ SW_FALSE }; ///< 클라이언트가 서버에 붙어 있다
+        };
+
+        vector<ProcessRow>  _listProcess{};
+        vector<string>      _listPresetName{};
+        EditorNetPlayParams _playParams{};         ///< 다음 세션의 구성 사본 — 고친 값은 `setPlayParams` 로 돌려준다
+        string              _selectedPresetName{}; ///< 고른 프리셋. 비어 있으면 고른 것이 없다
+        string              _mergedTracePath{};    ///< 지난 멈춤이 합친 트레이스. 없으면 비어 있다
+        uint64              _logSerial{ 0 };       ///< 세션 로그 줄이 바뀐 수(`EditorNetPlaySessionSubsystem::getLogSerial`) — 같으면 `gatherLog` 를 다시 부르지 않는다
+        uint16              _port{ 0 };
+        uint16              _debugChannelPort{ 0 }; ///< 전용 서버의 디버그 채널 포트. 채널이 없으면 0
+        uint8               _bRunning{ SW_FALSE };
+        uint8               _bStopping{ SW_FALSE }; ///< 멈춘 세션이 아직 프로세스를 거두는 중이다(이 동안 Play 는 거절된다)
     };
 
     /**

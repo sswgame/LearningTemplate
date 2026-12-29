@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Canvas/CanvasMarkerProjection.h"
-
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/BitUtil.h"
 
@@ -13,6 +11,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasQuadBuffer.h"
+#include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
 
 namespace sw
 {
@@ -30,7 +29,7 @@ namespace sw
         constexpr uint32 kNoInstanceSlot = constant::InvalidIndex::kUint32;
     } // namespace
 
-    CanvasMarkerProjection::CanvasMarkerProjection()
+    CanvasRenderer::MarkerProjection::MarkerProjection()
         : _listMarkerRowScratch{}
         , _markerRowBuffer{}
         , _markerCount{ 0 }
@@ -38,9 +37,9 @@ namespace sw
     {
     }
 
-    CanvasMarkerProjection::~CanvasMarkerProjection() = default;
+    CanvasRenderer::MarkerProjection::~MarkerProjection() = default;
 
-    void CanvasMarkerProjection::prepare( const RHIUploadPhase& phase, const CanvasFrameData& frame )
+    void CanvasRenderer::MarkerProjection::prepare( const RHIUploadPhase& phase, const CanvasFrameData& frame )
     {
         IRHIDevice& device     = phase.getDevice();
         _markerCount           = 0;
@@ -81,8 +80,8 @@ namespace sw
         _bMarkerReadsInstances = bAnyInstanceSlot;
     }
 
-    void CanvasMarkerProjection::record( IRHIPassCommandList& cmd, const CanvasQuadBuffer& quadBuffer, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer,
-                                         RHIBufferSRVIndex instanceSRV, RHIBufferSRVIndex placeholderSRV, bool bShowInstanceSlots ) const
+    void CanvasRenderer::MarkerProjection::record( IRHIPassCommandList& cmd, const CanvasQuadBuffer& quadBuffer, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer,
+                                                   RHIBufferSRVIndex instanceSRV, RHIBufferSRVIndex placeholderSRV, bool bShowInstanceSlots ) const
     {
         if ( _markerCount == 0 )
             return;
@@ -123,7 +122,7 @@ namespace sw
         cmd.dispatchThreads( _markerCount, 1, 1 );
     }
 
-    void CanvasMarkerProjection::release( IRHIDevice* pDevice )
+    void CanvasRenderer::MarkerProjection::release( IRHIDevice* pDevice )
     {
         _markerRowBuffer.release( pDevice );
         _markerCount = 0;

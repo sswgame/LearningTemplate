@@ -391,7 +391,7 @@ namespace sw::editor
                 const uint32 width  = 256u + ( stepIndex % 2u ) * 64u;
                 const uint32 height = 144u + ( stepIndex % 2u ) * 36u;
                 EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitViewTarget( EditorViewType::Scene, width, height ) );
-                const EditorViewTargetState& view = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
+                const EditorRenderViewSubsystem::ViewTargetState& view = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
                 // 렌더 텍스처는 엔진이 렌더 쪽에서 만든다 — 요청한 크기는 다음 UI 프레임의 타깃 값에 보이고, 텍스처는 올라간 프레임부터 그린다(언리얼 `ResizeTarget` 과 같다).
                 // 이 테스트가 지키는 것은 그리던 텍스처를 매 프레임 놓아도 안전하다는 것이다(놓기는 그리기 해제 큐가 그 프레임 뒤로 미룬다).
                 SentSize& sent = context.getTestState<SentSize>();
@@ -488,7 +488,7 @@ namespace sw::editor
                     return test::TestStep::Continue;
                 }
 
-                const EditorViewTargetState& view         = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
+                const EditorRenderViewSubsystem::ViewTargetState& view         = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
                 const ImTextureID            textureID    = reinterpret_cast<ImTextureID>( view._pTextureID );
                 const ImGuiContext&          imguiContext = *ImGui::GetCurrentContext();
                 int32                        imageCommandIndex{ constant::InvalidIndex::kInt32 };

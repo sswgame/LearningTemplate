@@ -44,10 +44,10 @@ namespace sw
         return _stamina.trySpend( cost ) ? MonsterHuntCombatResult::Ok : MonsterHuntCombatResult::NotEnoughStamina;
     }
 
-    MonsterHuntSignCast MonsterHuntCombat::castSign( const hashed_string& signID, bool bAlternate, const SkillTreeState* pSkill, const StatBlock& stats,
-                                                     const ElementChart* pChart )
+    MonsterHuntCombat::SignCast MonsterHuntCombat::castSign( const hashed_string& signID, bool bAlternate, const SkillTreeState* pSkill, const StatBlock& stats,
+                                                             const ElementChart* pChart )
     {
-        MonsterHuntSignCast cast;
+        SignCast cast;
         cast._signID                    = signID;
         cast._bAlternate                = bAlternate ? SW_TRUE : SW_FALSE;
         const MonsterHuntSignDef* pSign = _pCatalog->findSign( signID );

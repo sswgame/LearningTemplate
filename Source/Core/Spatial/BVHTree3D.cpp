@@ -134,19 +134,19 @@ namespace sw
         _bHandleMapPending = SW_FALSE;
     }
 
-    void BVHTree3D::build( vector<BVHBuildItem> listItem )
+    void BVHTree3D::build( vector<BuildItem> listItem )
     {
         clear();
         // 무효 핸들은 `insert` 처럼 단언하고 넣지 않는다. 겹친 핸들은 검사 구성에서만 본다(정렬 한 번 — 배포 구성의 일괄 구성 시간을 늘리지 않는다).
         // 겹치면 핸들 → 잎 표가 한 잎만 가리켜 `remove` 뒤에도 다른 잎이 질의에 남는다.
-        const size_t invalidCount = VectorUtil::removeIf( listItem, []( const BVHBuildItem& item )
+        const size_t invalidCount = VectorUtil::removeIf( listItem, []( const BuildItem& item )
         { return item._handle.isValid() == false; } );
         SW_ASSERT( invalidCount == 0 && "BVHTree3D::build 에 무효 핸들이 들어왔다" );
         if constexpr ( sw::build::kDoChecks )
         {
             vector<SlotHandle> listHandle;
             listHandle.reserve( listItem.size() );
-            for ( const BVHBuildItem& item : listItem )
+            for ( const BuildItem& item : listItem )
             {
                 listHandle.push_back( item._handle );
             }
@@ -176,16 +176,16 @@ namespace sw
         }
     }
 
-    int32 BVHTree3D::buildRange( vector<BVHBuildItem>& inoutListItem, size_t first, size_t last )
+    int32 BVHTree3D::buildRange( vector<BuildItem>& inoutListItem, size_t first, size_t last )
     {
         if ( last - first == 1 )
         {
-            const BVHBuildItem& item      = inoutListItem[first];
-            const int32         leafIndex = allocateNode();
-            BVHNode3D&          leaf      = _listNode[static_cast<size_t>( leafIndex )];
-            leaf._bounds                  = item._bounds;
-            leaf._handle                  = item._handle;
-            leaf._height                  = 0;
+            const BuildItem& item      = inoutListItem[first];
+            const int32      leafIndex = allocateNode();
+            BVHNode3D&       leaf      = _listNode[static_cast<size_t>( leafIndex )];
+            leaf._bounds               = item._bounds;
+            leaf._handle               = item._handle;
+            leaf._height               = 0;
             return leafIndex;
         }
         // 중심점이 가장 넓게 퍼진 축에서 중간값으로 가른다(두 쪽의 개수 차 1 이하라 높이 차도 1 이하다).
@@ -200,14 +200,14 @@ namespace sw
         }
         const float3 spread = centerMax - centerMin;
         const uint32 axis   = ( spread._x >= spread._y && spread._x >= spread._z ) ? 0u : ( spread._y >= spread._z ? 1u : 2u );
-        const auto   center = [axis]( const BVHBuildItem& item )
+        const auto   center = [axis]( const BuildItem& item )
         {
             const float3 sum = item._bounds._min + item._bounds._max;
             return axis == 0 ? sum._x : ( axis == 1 ? sum._y : sum._z );
         };
-        BVHBuildItem* pData = inoutListItem.data();
-        const size_t  mid   = first + ( last - first ) / 2;
-        std::nth_element( pData + first, pData + mid, pData + last, [&center]( const BVHBuildItem& lhs, const BVHBuildItem& rhs )
+        BuildItem*   pData = inoutListItem.data();
+        const size_t mid   = first + ( last - first ) / 2;
+        std::nth_element( pData + first, pData + mid, pData + last, [&center]( const BuildItem& lhs, const BuildItem& rhs )
         { return center( lhs ) < center( rhs ); } );
 
         const int32 leftIndex   = buildRange( inoutListItem, first, mid );

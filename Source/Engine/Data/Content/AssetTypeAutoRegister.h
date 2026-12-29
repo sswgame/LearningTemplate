@@ -39,7 +39,7 @@ namespace sw
  * @details 모든 구성(Shipping 포함)에 남습니다 — Shipping 은 모듈을 통째로 링크합니다(`sw_link_whole_archive_internal`). 예:
  * @code
  *     SW_ASSET_TYPE( Texture, Texture2D::kAssetType );
- *     SW_ASSET_TYPE( UIScale, AssetTypeDesc::makeDataFile( "uiscale", AssetPathRule{ {}, {}, "ui_scale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
+ *     SW_ASSET_TYPE( UIScale, AssetTypeDesc::makeDataFile( "uiscale", AssetTypeDesc::PathRule{ {}, {}, "ui_scale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
  * @endcode
  *          공유 캐시가 있는 종류는 이 줄 대신 캐시 등록 줄을 쓴다(`SharedAssetCacheSubsystem.h`).
  */

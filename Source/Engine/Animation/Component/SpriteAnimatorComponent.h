@@ -27,39 +27,6 @@ namespace sw
     class SpriteComponent;
 
     /**
-     * @class SpriteAnimatorClipSource
-     * @brief 상태 기계(`AnimationGraphPlayer`)가 상태 이름을 재생 항목으로 해석할 때 애니메이터의 구간(`SpriteClipPlayable`)을 그 이름으로 맞춰 줍니다.
-     * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 인터페이스는 이 작은 객체가 구현한다(스켈레탈 애니메이터의 `SkeletalAnimatorClipSource` 와 같은 방식이다).
-     */
-    class SW_API SpriteAnimatorClipSource final : public IAnimationPlayableSource
-    {
-    public:
-        explicit SpriteAnimatorClipSource( SpriteAnimatorComponent& owner );
-        const IAnimationPlayable* findPlayable( const hashed_string& name ) const override;
-
-    private:
-        SpriteAnimatorComponent& _owner;
-    };
-
-    /**
-     * @class SpriteAnimatorLODClient
-     * @brief 스프라이트 애니메이터가 애니메이션 LOD 판정에 노출하는 인터페이스 구현입니다(`SkeletalMeshLODClient` 와 같은 방식).
-     */
-    class SW_API SpriteAnimatorLODClient final : public IAnimationLODClient
-    {
-    public:
-        explicit SpriteAnimatorLODClient( SpriteAnimatorComponent& owner );
-
-        [[nodiscard]] bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
-        bool               isRendered() const override;
-        uint32             getSignificanceFramePeriod() const override;
-        void               applyAnimationLOD( const AnimationLODState& state ) override;
-
-    private:
-        SpriteAnimatorComponent& _owner;
-    };
-
-    /**
      * @class SpriteAnimatorComponent
      * @brief 같은 오브젝트의 `SpriteComponent` 가 가진 클립(`.sprite.xml`)의 프레임을 시간에 맞춰 넘깁니다.
      * @details 애니메이션 이름은 클립의 이름 붙은 구간(`SpriteClipAsset::tryGetFrameRange`)을 고르고, 프레임 수와 프레임별 시간도 클립에서 가져온다.
@@ -76,8 +43,6 @@ namespace sw
     REFLECT( Category = "Animation 2D", DisplayName = "Sprite Animator Component", Tooltip = "2D Sprite frame animation controller", Meta = "Icon=Animation" )
     class SW_API SpriteAnimatorComponent : public Component
     {
-        friend class SpriteAnimatorClipSource;
-        friend class SpriteAnimatorLODClient;
 
     public:
         REFLECT_BODY();
@@ -134,6 +99,39 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /**
+         * @class ClipSource
+         * @brief 상태 기계(`AnimationGraphPlayer`)가 상태 이름을 재생 항목으로 해석할 때 애니메이터의 구간(`SpriteClipPlayable`)을 그 이름으로 맞춰 줍니다.
+         * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 인터페이스는 이 작은 객체가 구현한다(스켈레탈 애니메이터의 `SkeletalAnimatorComponent::ClipSource` 와 같은 방식이다).
+         */
+        class SW_API ClipSource final : public IAnimationPlayableSource
+        {
+        public:
+            explicit ClipSource( SpriteAnimatorComponent& owner );
+            const IAnimationPlayable* findPlayable( const hashed_string& name ) const override;
+
+        private:
+            SpriteAnimatorComponent& _owner;
+        };
+
+        /**
+         * @class LODClient
+         * @brief 스프라이트 애니메이터가 애니메이션 LOD 판정에 노출하는 인터페이스 구현입니다(`SkeletalMeshComponent::LODClient` 와 같은 방식).
+         */
+        class SW_API LODClient final : public IAnimationLODClient
+        {
+        public:
+            explicit LODClient( SpriteAnimatorComponent& owner );
+
+            [[nodiscard]] bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
+            bool               isRendered() const override;
+            uint32             getSignificanceFramePeriod() const override;
+            void               applyAnimationLOD( const AnimationLODState& state ) override;
+
+        private:
+            SpriteAnimatorComponent& _owner;
+        };
+
         void tryLoadAnimationGraph();
         /** @brief 시작 애니메이션입니다. 그래프가 있으면 그 진입 노드(`_startAnimation` 을 함께 적으면 오류), 없으면 `_startAnimation`(비었거나 `_listAnimation` 에 없으면 오류)입니다. 오류면 빈 문자열입니다. */
         string findStartAnimation() const;
@@ -175,7 +173,7 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Start Animation", Tooltip = "Animation played at begin play without an animation graph (required then); leave empty with a graph, which starts at its entry node" )
         string _startAnimation{};
         PROPERTY( NoSave )
-        SpriteAnimatorClipSource _clipSource; ///< 상태 이름을 `_playable` 로 해석한다
+        ClipSource _clipSource; ///< 상태 이름을 `_playable` 로 해석한다
         PROPERTY( NoSave )
         SpriteClipPlayable _playable; ///< 현재 구간(재생 항목)이다. 스프라이트는 섞지 않으므로 하나면 된다
         PROPERTY( NoSave )
@@ -183,8 +181,8 @@ namespace sw
         PROPERTY( NoSave )
         AnimationNotifyDispatch _notifyDispatch; ///< 받는 쪽과 이번 틱에 울린 알림(받는 쪽이 있을 때만 모은다)
         PROPERTY( NoSave )
-        SpriteAnimatorLODClient _lodClient;
-        Subscription            _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
+        LODClient    _lodClient;
+        Subscription _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
         PROPERTY( Category = "Playback", DisplayName = "Current Frame", Tooltip = "Current playback frame index within the animation", Min = 0.0 )
         int32 _currentFrame{ 0 };
         PROPERTY( Category = "Playback", DisplayName = "Total Frames", Tooltip = "Frame count of the active animation, taken from the sprite clip", ReadOnly )

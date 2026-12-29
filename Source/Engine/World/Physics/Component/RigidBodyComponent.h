@@ -23,24 +23,6 @@ namespace sw
     class RigidBodyComponent;
 
     /**
-     * @class RigidBodySocketPhysics
-     * @brief 강체 컴포넌트가 소켓 부착에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). 붙은 동안은 키네마틱(손을 따르는 히트박스), 떼면 동적 +
-     *        시작 속도, 되돌아가면 다시 키네마틱입니다.
-     */
-    class SW_API RigidBodySocketPhysics final : public ISocketPhysicsBody
-    {
-    public:
-        explicit RigidBodySocketPhysics( RigidBodyComponent& owner );
-
-        void               beginPhysics( const float4x4& worldTransform, const float3& linearVelocity ) override;
-        void               endPhysics() override;
-        [[nodiscard]] bool tryGetBodyWorldTransform( float4x4& outWorldTransform ) const override;
-
-    private:
-        RigidBodyComponent& _owner;
-    };
-
-    /**
      * @class RigidBodyComponent
      * @brief 3D 강체입니다(유니티 Rigidbody + Collider · 언리얼 바디 인스턴스를 든 프리미티브). 셰이프는 이 컴포넌트의 속성입니다 — 둘 이상이면 컴파운드.
      * @details 바디 종류 · 순간이동 · 명령 규칙은 `RigidBodyBaseComponent` 와 같다. 3D 만 있는 것은 물리 필드(부력 · 흐름), 소켓 부착, 스트리밍 바닥 · 범위, 정적 베이크 바디다.
@@ -134,6 +116,24 @@ namespace sw
         void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
 
     private:
+        /**
+         * @class SocketPhysics
+         * @brief 강체 컴포넌트가 소켓 부착에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). 붙은 동안은 키네마틱(손을 따르는 히트박스), 떼면 동적 +
+         *        시작 속도, 되돌아가면 다시 키네마틱입니다.
+         */
+        class SW_API SocketPhysics final : public ISocketPhysicsBody
+        {
+        public:
+            explicit SocketPhysics( RigidBodyComponent& owner );
+
+            void               beginPhysics( const float4x4& worldTransform, const float3& linearVelocity ) override;
+            void               endPhysics() override;
+            [[nodiscard]] bool tryGetBodyWorldTransform( float4x4& outWorldTransform ) const override;
+
+        private:
+            RigidBodyComponent& _owner;
+        };
+
         /** @brief 이번 물리 프레임의 필드가 이 스텝에 바디에 줄 힘입니다(중력 배율의 차이 · 가속 · 부력 · 흐름 쪽 저항). */
         float3 computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, float32 fixedDeltaTime ) const;
         /** @brief 이 바디 재질의 상대 밀도(물 = 1)입니다. 설정에 재질이 없으면 1 입니다(이름 검증이 따로 알린다). */
@@ -146,7 +146,7 @@ namespace sw
         PROPERTY( NoSave )
         RigidBodyMotion<PhysicsDimension3D> _motion; ///< 바디 몸통(강체 칸 · 키네마틱 목표 · 읽어 둔 월드 자세)
         PROPERTY( NoSave )
-        RigidBodySocketPhysics _socketPhysics;
+        SocketPhysics _socketPhysics;
         PROPERTY( NoSave )
         PhysicsFieldSample _pendingField; ///< 이번 게임 프레임에 모인 물리 필드 — 명령과 같은 칸 잠금(`RigidBodyMotion::getCommandLock`) 아래다
         PROPERTY( NoSave )

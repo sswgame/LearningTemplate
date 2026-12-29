@@ -1,4 +1,4 @@
-// TypeChain 범위 검사 — 담긴 수(`size()`)를 넘는 색인이 개발 구성에서 단언으로 잡히고, 경계 안은 잡히지 않는지(음성 대조).
+// TypeInfo::Chain 범위 검사 — 담긴 수(`size()`)를 넘는 색인이 개발 구성에서 단언으로 잡히고, 경계 안은 잡히지 않는지(음성 대조).
 #include "pch.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -16,7 +16,7 @@ using namespace sw;
 SW_TEST_CASE( TypeChainBoundsTest, IndexPastCountIsChecked )
 {
     static_assert( constant::reflection::kParentChainLimits._maxDepth >= 2 );
-    TypeChain chain;
+    TypeInfo::Chain chain;
     chain._count = 1; // 칸 [0] 만 담았다(값은 nullptr — 색인 검사만 본다)
     {
         const test::ScopedAssertCapture assertCapture;

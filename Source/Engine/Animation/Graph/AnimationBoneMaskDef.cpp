@@ -21,11 +21,11 @@ namespace sw
         _listEntry.clear();
         for ( const AnimationBoneMaskEntryParams& root : params._listRoot )
         {
-            _listEntry.push_back( AnimationBoneMaskEntry{ root._bone, root._weight, SW_TRUE } );
+            _listEntry.push_back( Entry{ root._bone, root._weight, SW_TRUE } );
         }
         for ( const AnimationBoneMaskEntryParams& bone : params._listBone )
         {
-            _listEntry.push_back( AnimationBoneMaskEntry{ bone._bone, bone._weight, SW_FALSE } );
+            _listEntry.push_back( Entry{ bone._bone, bone._weight, SW_FALSE } );
         }
         if ( _listEntry.empty() )
         {
@@ -55,7 +55,7 @@ namespace sw
     AnimationBoneMaskRootParams AnimationBoneMaskDef::makeParams() const
     {
         AnimationBoneMaskRootParams params;
-        for ( const AnimationBoneMaskEntry& entry : _listEntry )
+        for ( const Entry& entry : _listEntry )
         {
             AnimationBoneMaskEntryParams entryParams;
             entryParams._bone   = entry._bone;
@@ -74,8 +74,8 @@ namespace sw
         vector<optional<uint32>> listSingleBone( _listEntry.size() ); // 퍼뜨리지 않는 항목의 본(퍼뜨리는 항목은 없음)
         for ( size_t entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
         {
-            const AnimationBoneMaskEntry& entry     = _listEntry[entryIndex];
-            const optional<uint32>        boneIndex = skeleton.findBoneIndex( entry._bone );
+            const Entry&           entry     = _listEntry[entryIndex];
+            const optional<uint32> boneIndex = skeleton.findBoneIndex( entry._bone );
             if ( boneIndex.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskNamesBone", "Bone mask '%#' names bone '%#' that is not in the skeleton", _name.c_str(), entry._bone.c_str() );

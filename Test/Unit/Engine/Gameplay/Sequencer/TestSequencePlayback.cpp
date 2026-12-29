@@ -57,13 +57,13 @@ namespace
 
         static void clear( SequencePlaybackHistory& self )
         {
-            test::ReflectedFieldRead::edit<RingBuffer<SequenceHistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).clear();
+            test::ReflectedFieldRead::edit<RingBuffer<SequencePlaybackHistory::HistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).clear();
         }
         static uint64 getRecordedCount( const SequencePlaybackHistory& self ) { return test::ReflectedFieldRead::read<uint64>( self, kRecordedCountField ); }
 
-        static const SequenceHistoryEntry* findLatest( const SequencePlaybackHistory& self )
+        static const SequencePlaybackHistory::HistoryEntry* findLatest( const SequencePlaybackHistory& self )
         {
-            return test::ReflectedFieldRead::readReference<RingBuffer<SequenceHistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).empty() ? nullptr : &test::ReflectedFieldRead::readReference<RingBuffer<SequenceHistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).back();
+            return test::ReflectedFieldRead::readReference<RingBuffer<SequencePlaybackHistory::HistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).empty() ? nullptr : &test::ReflectedFieldRead::readReference<RingBuffer<SequencePlaybackHistory::HistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).back();
         }
     };
 
@@ -1311,7 +1311,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenTimingDelaysLoopsAndReturns )
     SW_EXPECT_FALSE( timing.sample( 0.5f )._bStarted );
     SW_EXPECT_NEAR( 0.5f, timing.sample( 2.0f )._weight, 1e-4f );
     SW_EXPECT_NEAR( 0.75f, timing.sample( 3.5f )._weight, 1e-4f );
-    const TweenSample end = timing.sample( 5.0f );
+    const TweenTiming::Sample end = timing.sample( 5.0f );
     SW_EXPECT_TRUE( end._bFinished );
     SW_EXPECT_NEAR( 0.0f, end._weight, 1e-4f );
 }

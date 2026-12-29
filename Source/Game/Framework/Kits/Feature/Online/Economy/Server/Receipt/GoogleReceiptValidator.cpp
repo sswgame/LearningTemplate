@@ -130,13 +130,13 @@ namespace sw
         };
     } // namespace
 
-    GoogleReceiptValidator::GoogleReceiptValidator( GoogleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
+    GoogleReceiptValidator::GoogleReceiptValidator( Settings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
               settings._buyerRule, ReceiptPollSpan{ settings._voidedPollInterval, settings._voidedLookback, settings._voidedMaxAge },
               pHTTPClient
     },
         _settings{ std::move( settings ) },
-        _tokenSource{ std::move( _settings._credentials ), GoogleReceiptSettings::kScope, pSecurity, pHTTPClient, _settings._requestTimeout }
+        _tokenSource{ std::move( _settings._credentials ), Settings::kScope, pSecurity, pHTTPClient, _settings._requestTimeout }
     {
     }
 
@@ -170,7 +170,7 @@ namespace sw
     expected<void> GoogleReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
         if ( GoogleReceiptValidatorInternal::splitPayload( payload, outQuery._productID, outQuery._queryKey ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "google receipt must be <product id>|<purchase token>" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "google receipt must be <product id>|<purchase token>" } );
         return {};
     }
 
@@ -250,7 +250,7 @@ namespace sw
             outInfo._failureText = failureTextBuilder.toString();
         }
         outInfo._bNeedsDeliveryConfirm = purchase._acknowledgementState == 0 ? SW_TRUE : SW_FALSE;
-        outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + GoogleReceiptSettings::kAcknowledgeSpan;
+        outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + Settings::kAcknowledgeSpan;
     }
 
     void GoogleReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )

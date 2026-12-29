@@ -445,7 +445,7 @@ namespace sw
         return block;
     }
 
-    void D3D12RHIDevice::freeOnlineBlocksDeferred( D3D12RecordingState& state )
+    void D3D12RHIDevice::freeOnlineBlocksDeferred( RecordingState& state )
     {
         state._onlineCursor = 0;
         state._onlineEnd    = 0;
@@ -1016,7 +1016,7 @@ namespace sw
             return false;
         markInitPhase( "swapchain" );
 
-        _frameStreamState = D3D12RecordingState{};
+        _frameStreamState = RecordingState{};
 
         // 메인 스왑체인 백버퍼의 RTV 힙이다(디바이스가 소유한다 — resize 가 같은 힙에 다시 만든다). 오프스크린 RTV · DSV 는 쪽 목록(`allocateOffscreenView`)이다.
         D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
@@ -1295,7 +1295,7 @@ namespace sw
         _gpuBuffers.clear();
         _gpuTextures.clear();
         logShutdownPhase( "resources" );
-        _frameStreamState = D3D12RecordingState{};
+        _frameStreamState = RecordingState{};
         {
             scoped_lock<mutex> lock{ _offscreenViewMutex };
             _nextOffscreenRTVIndex = 0;
@@ -1531,7 +1531,7 @@ namespace sw
 
     ID3D12GraphicsCommandList4* D3D12RHIDevice::beginNextFrameSegment()
     {
-        D3D12CommandListEntry entry = acquireCommandListEntry();
+        CommandListEntry entry = acquireCommandListEntry();
         if ( entry._list == nullptr || entry._allocator == nullptr )
             return nullptr;
 
@@ -1898,15 +1898,15 @@ namespace sw
         return _arrCommandAllocator[_frameFenceRing.getRecordingSlot()].Get();
     }
 
-    D3D12CommandListEntry D3D12RHIDevice::acquireCommandListEntry( D3D12_COMMAND_LIST_TYPE type )
+    D3D12RHIDevice::CommandListEntry D3D12RHIDevice::acquireCommandListEntry( D3D12_COMMAND_LIST_TYPE type )
     {
         // 반환 대상은 이 하나다. 이름 있는 반환 객체가 여럿이면 NRVO 가 걸리지 않아
         // 반환할 때마다 엔트리(ComPtr 두 개)가 복사된다.
-        D3D12CommandListEntry entry;
+        CommandListEntry entry;
         entry._type = type;
         {
-            scoped_lock<mutex>             lock{ _commandListPoolMutex };
-            vector<D3D12CommandListEntry>& listFree = ( type == D3D12_COMMAND_LIST_TYPE_COMPUTE ) ? _listFreeComputeCmdListEntry : _listFreeCmdListEntry;
+            scoped_lock<mutex>        lock{ _commandListPoolMutex };
+            vector<CommandListEntry>& listFree = ( type == D3D12_COMMAND_LIST_TYPE_COMPUTE ) ? _listFreeComputeCmdListEntry : _listFreeCmdListEntry;
             if ( listFree.empty() == false )
             {
                 entry = std::move( listFree.back() );
@@ -1934,7 +1934,7 @@ namespace sw
                                       static_cast<uint32>( _commandListEntryCreated ) );
             }
             flushDebugMessages( "acquireCommandListEntry" );
-            entry = D3D12CommandListEntry{};
+            entry = CommandListEntry{};
             return entry;
         }
         const HRESULT listHr = _device->CreateCommandList( 0, type, entry._allocator.Get(), nullptr,
@@ -1948,7 +1948,7 @@ namespace sw
                                       static_cast<uint32>( _device->GetDeviceRemovedReason() ),
                                       static_cast<uint32>( _commandListEntryCreated ) );
             }
-            entry = D3D12CommandListEntry{};
+            entry = CommandListEntry{};
             return entry;
         }
         const uint32 entryIndex = _commandListEntryCreated++;
@@ -1959,11 +1959,11 @@ namespace sw
         entry._list->SetName( arrName );
         // 빈 리스트 닫기가 실패하면 장치가 쓸 수 없는 상태다 — 빈 쌍을 돌려줘 부르는 쪽이 생성 실패로 다룬다.
         if ( D3DInfoQueueUtil::isHrSuccess( entry._list->Close(), "ID3D12GraphicsCommandList::Close (pool entry)" ) == false )
-            entry = D3D12CommandListEntry{};
+            entry = CommandListEntry{};
         return entry;
     }
 
-    void D3D12RHIDevice::releaseCommandListEntryDeferred( D3D12CommandListEntry&& entry )
+    void D3D12RHIDevice::releaseCommandListEntryDeferred( CommandListEntry&& entry )
     {
         if ( entry._list == nullptr || entry._allocator == nullptr )
             return;
@@ -2059,7 +2059,7 @@ namespace sw
         const int64 cpuFrequency = MonotonicClock::getCountsPerSecond();
         if ( cpuFrequency <= 0 )
             return false;
-        vector<RHIQueueClockSample> listSample;
+        vector<RHITimestampFrame::QueueClockSample> listSample;
         listSample.reserve( kSampleCount );
         for ( uint32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
         {
@@ -2071,7 +2071,7 @@ namespace sw
                                   SUCCEEDED( _computeQueue->GetClockCalibration( &computeGPUTick, &computeCPUTick ) );
             if ( bSampled == false )
                 return false;
-            listSample.push_back( RHIQueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick } );
+            listSample.push_back( RHITimestampFrame::QueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick } );
         }
         _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( listSample, directFrequency, static_cast<uint64>( cpuFrequency ), kSameClockTolerance );
         _computeClockAgeFrames  = 0;
@@ -2260,7 +2260,7 @@ namespace sw
         _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
 
         // 빌려 쓴 추가 세그먼트는 이번 프레임 펜스를 통과한 뒤 풀로 돌아간다.
-        for ( D3D12CommandListEntry& segment : _listFrameSegment )
+        for ( CommandListEntry& segment : _listFrameSegment )
         {
             releaseCommandListEntryDeferred( std::move( segment ) );
         }

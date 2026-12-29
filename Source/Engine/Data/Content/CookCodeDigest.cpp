@@ -36,7 +36,7 @@ namespace sw
     uint64 CookCodeDigest::find( const CookerID cooker )
     {
         const string_view key = findDigestKey( cooker );
-        for ( const CookCodeDigestRow& row : cookcode::kArrRow )
+        for ( const Row& row : cookcode::kArrRow )
         {
             if ( key == row._pName )
                 return row._digest;

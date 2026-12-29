@@ -13,13 +13,6 @@
 
 namespace sw::editor
 {
-    /** @brief 워커에서 도는 에셋 임포트의 수입니다. */
-    struct EditorAssetImportStatus
-    {
-        uint32 _runningCount{ 0 };
-        uint32 _queuedCount{ 0 };
-    };
-
     /** @brief 핫 리로드 임포트가 덮을지 묻는 파일 한 줄입니다(확인 창의 목록). */
     struct EditorAssetOverwriteRow
     {
@@ -33,14 +26,6 @@ namespace sw::editor
     {
         Light,
         Reflection,
-    };
-
-    /** @brief 프로브 베이크의 진행입니다. */
-    struct EditorProbeBakeStatus
-    {
-        uint32  _done{ 0 };            ///< 굽기 시작한 대상 수(라이트 프로브는 지금 굽는 볼륨의 1 부터 번호와 같다)
-        uint32  _total{ 0 };           ///< 모두 몇 개인지
-        float32 _itemProgress{ 0.0f }; ///< 지금 항목의 진행(0..1, 라이트 프로브만)
     };
 
     /** @brief 상태줄 · 알림이 프레임 사이에 기억하는 값입니다. `EditorMainFrameSubsystem` 이 든다. */
@@ -60,14 +45,29 @@ namespace sw::editor
     struct EditorStatusViewModel
     {
         REFLECT_BODY( DevReflect );
+        /** @brief 워커에서 도는 에셋 임포트의 수입니다. */
+        struct AssetImportStatus
+        {
+            uint32 _runningCount{ 0 };
+            uint32 _queuedCount{ 0 };
+        };
+
+        /** @brief 프로브 베이크의 진행입니다. */
+        struct ProbeBakeStatus
+        {
+            uint32  _done{ 0 };            ///< 굽기 시작한 대상 수(라이트 프로브는 지금 굽는 볼륨의 1 부터 번호와 같다)
+            uint32  _total{ 0 };           ///< 모두 몇 개인지
+            float32 _itemProgress{ 0.0f }; ///< 지금 항목의 진행(0..1, 라이트 프로브만)
+        };
+
         /** @brief 임포트가 돌고 있으면 그 수를 @p outStatus 에 담고 true 입니다. */
-        [[nodiscard]] static bool gatherAssetImport( EditorAssetImportStatus& outStatus );
+        [[nodiscard]] static bool gatherAssetImport( AssetImportStatus& outStatus );
         /** @brief 핫 리로드 임포트가 덮을지 묻는 파일 줄입니다(언리얼 임포트의 덮어쓰기 확인). 묻는 것이 없으면 비어 있다. 질문 목록이 바뀔 때까지 같은 목록을 돌려준다. */
         [[nodiscard]] static const vector<EditorAssetOverwriteRow>& gatherAssetOverwrite();
         /** @brief 덮어쓰기 질문에 답합니다. @p bOverwrite 면 그 파일을 지우고 원본을 다시 임포트하고, 아니면 그대로 둔다(`AssetHotReloadSubsystem::answerOverwrite`). */
         static void answerAssetOverwrite( bool bOverwrite );
         /** @brief @p type 베이크가 돌고 있으면 진행을 @p outStatus 에 담고 true 입니다. */
-        [[nodiscard]] static bool gatherProbeBake( EditorProbeBakeType type, EditorProbeBakeStatus& outStatus );
+        [[nodiscard]] static bool gatherProbeBake( EditorProbeBakeType type, ProbeBakeStatus& outStatus );
         /** @brief @p type 베이크를 취소합니다. 돌고 있지 않으면 아무것도 하지 않습니다. */
         static void cancelProbeBake( EditorProbeBakeType type );
         /** @brief 절대 경로 @p absolutePath 를 파일 탐색기에서 고릅니다(토스트의 Show in Explorer). 실패는 명령이 알린다. */

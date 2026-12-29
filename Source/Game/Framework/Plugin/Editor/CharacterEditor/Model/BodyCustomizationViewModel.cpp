@@ -44,7 +44,7 @@ namespace sw::editor
                 if ( pBody != nullptr )
                     outState._bodyShapes = pBody->_bodyShapes;
                 const shared_ptr<const BodyShapeSet> shapes = pBody != nullptr ? SharedAssetCache<BodyShapeSet>::load( pBody->_bodyShapes.view() ).snapshot() : nullptr;
-                for ( const ResolvedBoneProportion& proportion : resolved._listBoneProportion )
+                for ( const ResolvedAppearance::ResolvedBoneProportion& proportion : resolved._listBoneProportion )
                 {
                     if ( proportion._owner.empty() == false )
                         continue;
@@ -80,7 +80,7 @@ namespace sw::editor
                         row._bDyeable = section._bDyeable ? SW_TRUE : SW_FALSE;
                         StringUtil::appendJoined( row._groups, section._listGroup, ", ", []( const hashed_string& group )
                         { return group.c_str(); } );
-                        for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
+                        for ( const ResolvedAppearance::MaterialValue& value : resolved._listMaterialValue )
                         {
                             const bool bThisSection = value._owner == part._owner && value._section == section._name && value._target == ResolvedMaterialTarget::DyeChannel;
                             row._dyeCount += bThisSection ? 1u : 0u;
@@ -142,20 +142,20 @@ namespace sw::editor
 
             /** @brief 원소 @p pElement 를 속성으로 가르는 경로 한 칸입니다. 가르는 속성 이름은 런타임 칸 @p pKey 에서 얻는다. */
             template <typename TDef, typename TField>
-            static BodyDataElementKey makeKey( const utf8* pElement, TField TDef::* pKey, const hashed_string& value )
+            static BodyDataEditModel::ElementKey makeKey( const utf8* pElement, TField TDef::* pKey, const hashed_string& value )
             {
-                return BodyDataElementKey{ pElement, XMLFields::getFieldAttributeName( pKey ), string( value.c_str() ) };
+                return BodyDataEditModel::ElementKey{ pElement, XMLFields::getFieldAttributeName( pKey ), string( value.c_str() ) };
             }
 
-            static vector<BodyDataElementKey> makeProfilePath( const hashed_string& profile )
+            static vector<BodyDataEditModel::ElementKey> makeProfilePath( const hashed_string& profile )
             {
-                return vector<BodyDataElementKey>{ makeKey( "BodyProfile", &CharacterBodyProfileDef::_id, profile ) };
+                return vector<BodyDataEditModel::ElementKey>{ makeKey( "BodyProfile", &CharacterBodyProfileDef::_id, profile ) };
             }
 
-            static vector<BodyDataElementKey> makeSectionPath( const BodyCustomizationViewState::SectionRow& row )
+            static vector<BodyDataEditModel::ElementKey> makeSectionPath( const BodyCustomizationViewState::SectionRow& row )
             {
-                return vector<BodyDataElementKey>{ makeKey( "ItemVisual", &ItemVisualDef::_id, row._visual ), makeKey( "Part", &AppearancePartDef::_name, row._part ),
-                                                   makeKey( "Section", &AppearanceSectionDef::_name, row._section ) };
+                return vector<BodyDataEditModel::ElementKey>{ makeKey( "ItemVisual", &ItemVisualDef::_id, row._visual ), makeKey( "Part", &AppearancePartDef::_name, row._part ),
+                                                              makeKey( "Section", &AppearanceSectionDef::_name, row._section ) };
             }
         };
     } // namespace
@@ -244,34 +244,34 @@ namespace sw::editor
 
     bool BodyCustomizationViewModel::setAxisValue( BodyDataEditModel& shapes, const hashed_string& channel, const utf8* pAttribute, float32 value )
     {
-        const BodyDataElementKey arrPath[] = { BodyCustomizationViewModelInternal::makeKey( "Axis", &BodyShapeAxis::_name, channel ) };
+        const BodyDataEditModel::ElementKey arrPath[] = { BodyCustomizationViewModelInternal::makeKey( "Axis", &BodyShapeAxis::_name, channel ) };
         return shapes.setAttribute( arrPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::addAxis( BodyDataEditModel& shapes, const hashed_string& channel )
     {
-        using Internal                       = BodyCustomizationViewModelInternal;
-        const BodyDataElementKey arrPath[]   = { Internal::makeKey( "Axis", &BodyShapeAxis::_name, channel ) };
-        const string             minName     = XMLFields::getFieldAttributeName( &BodyShapeAxis::_min );
-        const string             maxName     = XMLFields::getFieldAttributeName( &BodyShapeAxis::_max );
-        const string             defaultName = XMLFields::getFieldAttributeName( &BodyShapeAxis::_default );
-        const BodyDataAttribute  arrValue[]  = {
-            BodyDataAttribute{    minName.c_str(), Internal::formatFloat( kNewAxisMin )},
-            BodyDataAttribute{    maxName.c_str(), Internal::formatFloat( kNewAxisMax )},
-            BodyDataAttribute{defaultName.c_str(),        Internal::formatFloat( 0.0f )}
+        using Internal                                  = BodyCustomizationViewModelInternal;
+        const BodyDataEditModel::ElementKey arrPath[]   = { Internal::makeKey( "Axis", &BodyShapeAxis::_name, channel ) };
+        const string                        minName     = XMLFields::getFieldAttributeName( &BodyShapeAxis::_min );
+        const string                        maxName     = XMLFields::getFieldAttributeName( &BodyShapeAxis::_max );
+        const string                        defaultName = XMLFields::getFieldAttributeName( &BodyShapeAxis::_default );
+        const BodyDataEditModel::Attribute  arrValue[]  = {
+            BodyDataEditModel::Attribute{    minName.c_str(), Internal::formatFloat( kNewAxisMin )},
+            BodyDataEditModel::Attribute{    maxName.c_str(), Internal::formatFloat( kNewAxisMax )},
+            BodyDataEditModel::Attribute{defaultName.c_str(),        Internal::formatFloat( 0.0f )}
         };
         return shapes.setAttributes( arrPath, arrValue );
     }
 
     bool BodyCustomizationViewModel::declareUnsupported( BodyDataEditModel& shapes, const hashed_string& channel )
     {
-        const BodyDataElementKey arrPath[] = { BodyCustomizationViewModelInternal::makeKey( "Unsupported", &BodyShapeUnsupportedDef::_name, channel ) };
+        const BodyDataEditModel::ElementKey arrPath[] = { BodyCustomizationViewModelInternal::makeKey( "Unsupported", &BodyShapeUnsupportedDef::_name, channel ) };
         return shapes.ensureElement( arrPath );
     }
 
     bool BodyCustomizationViewModel::setJiggleValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& group, const utf8* pAttribute, float32 value )
     {
-        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        vector<BodyDataEditModel::ElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Jiggle", &RigJiggleGroupParams::_group, group ) );
         return profiles.setAttribute( listPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
@@ -284,14 +284,14 @@ namespace sw::editor
 
     bool BodyCustomizationViewModel::setWrinkleMask( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, uint32 mask )
     {
-        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        vector<BodyDataEditModel::ElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Wrinkle", &WrinkleRegionDef::_region, region ) );
         return profiles.setAttribute( listPath, XMLFields::getFieldAttributeName( &WrinkleRegionDef::_mask ).c_str(), to_string( static_cast<int32>( mask ) ) );
     }
 
     bool BodyCustomizationViewModel::setWrinkleWeight( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, const hashed_string& expression, float32 weight )
     {
-        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        vector<BodyDataEditModel::ElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Wrinkle", &WrinkleRegionDef::_region, region ) );
         listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Source", &WrinkleSourceDef::_expression, expression ) );
         return profiles.setAttribute( listPath, XMLFields::getFieldAttributeName( &WrinkleSourceDef::_weight ).c_str(), BodyCustomizationViewModelInternal::formatFloat( weight ) );
@@ -306,14 +306,14 @@ namespace sw::editor
         {
             text.appendFormat( "%#%# %#", text.size() == 0 ? "" : "; ", point._x, point._y );
         }
-        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        vector<BodyDataEditModel::ElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Fluid", &BodyFluidDef::_name, fluid ) );
         return profiles.setAttribute( listPath, XMLFields::getFieldAttributeName( &BodyFluidDef::_listPathPoint ).c_str(), text.view() );
     }
 
     bool BodyCustomizationViewModel::setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value )
     {
-        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        vector<BodyDataEditModel::ElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Fluid", &BodyFluidDef::_name, fluid ) );
         return profiles.setAttribute( listPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }

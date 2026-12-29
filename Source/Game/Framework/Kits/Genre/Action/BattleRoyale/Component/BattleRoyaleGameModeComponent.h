@@ -76,24 +76,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 이번 프레임의 플레이어 입력입니다. `Held` 는 마지막 값이 남고, `Pressed` 는 다음 걸음이 쓸 때까지 모입니다. */
-    struct BattleRoyaleCommand
-    {
-        float2 _move{};
-        bool   _bFireHeld{ false };
-        bool   _bUseHeld{ false };
-        bool   _bLeanLeftHeld{ false };
-        bool   _bLeanRightHeld{ false };
-        bool   _bAimHeld{ false };        ///< 정조준
-        bool   _bHoldBreathHeld{ false }; ///< 숨 참기(정조준하는 동안만 듣는다)
-        bool   _bUsePressed{ false };     ///< 뛰어내리기 · 낙하산 · 차 타고 내리기 · 관전 대상 바꾸기
-        bool   _bPronePressed{ false };   ///< 엎드리기 · 일어서기
-        bool   _bViewPressed{ false };    ///< 1 · 3인칭 전환
-        bool   _bThrowPressed{ false };   ///< 가진 투척물 던지기
-        bool   _bItemPressed{ false };    ///< 가진 소모품 쓰기
-        bool   _bSeatPressed{ false };    ///< 차 안에서 자리 바꾸기
-    };
-
     /**
      * @class BattleRoyaleGameModeComponent
      * @brief 낙하 → 전투 → 결과를 플레이어 입력 명령과 컴퓨터 분대로 진행합니다.
@@ -102,6 +84,24 @@ namespace sw
     class SW_KIT_API BattleRoyaleGameModeComponent : public MatchGameModeComponent
     {
     public:
+        /** @brief 이번 프레임의 플레이어 입력입니다. `Held` 는 마지막 값이 남고, `Pressed` 는 다음 걸음이 쓸 때까지 모입니다. */
+        struct Command
+        {
+            float2 _move{};
+            bool   _bFireHeld{ false };
+            bool   _bUseHeld{ false };
+            bool   _bLeanLeftHeld{ false };
+            bool   _bLeanRightHeld{ false };
+            bool   _bAimHeld{ false };        ///< 정조준
+            bool   _bHoldBreathHeld{ false }; ///< 숨 참기(정조준하는 동안만 듣는다)
+            bool   _bUsePressed{ false };     ///< 뛰어내리기 · 낙하산 · 차 타고 내리기 · 관전 대상 바꾸기
+            bool   _bPronePressed{ false };   ///< 엎드리기 · 일어서기
+            bool   _bViewPressed{ false };    ///< 1 · 3인칭 전환
+            bool   _bThrowPressed{ false };   ///< 가진 투척물 던지기
+            bool   _bItemPressed{ false };    ///< 가진 소모품 쓰기
+            bool   _bSeatPressed{ false };    ///< 차 안에서 자리 바꾸기
+        };
+
         REFLECT_BODY();
 
         static constexpr int32 kPlayer      = 0;
@@ -119,7 +119,7 @@ namespace sw
          *          입력은 믿지 않는다: 버튼과 이동 축만 받아 정조준 정도 · 숨 · 명중은 여기서 셈하고, 이동 축은 길이 1 로 자른다.
          * @return 판이 열렸고 끝나지 않아 입력을 받으면 true 입니다(`isAcceptingInput`). 이동 축이 유한하지 않으면 명령을 통째로 버리고 false 입니다.
          */
-        [[nodiscard]] bool submitPlayerInput( const BattleRoyaleCommand& command );
+        [[nodiscard]] bool submitPlayerInput( const Command& command );
 
         // ---- 개발 명령(자동화 시나리오가 상황을 만든다) ----
         [[nodiscard]] FUNCTION( DevCommand = "br.give", Tooltip = "Give an item to the player inventory or weapon" )
@@ -507,7 +507,7 @@ namespace sw
         PROPERTY( NoSave, ReadOnly, Watch = "BattleRoyale.SeasonTier", Tooltip = "Battle pass tier of this account, read when a match opens and when it ends" )
         int32 _seasonTier{ 0 };
         PROPERTY( NoSave )
-        BattleRoyaleCommand _command{}; ///< 누른 채인 값과 다음 걸음이 쓸 누름 — 클라이언트 입력이라 싣지 않는다
+        Command _command{}; ///< 누른 채인 값과 다음 걸음이 쓸 누름 — 클라이언트 입력이라 싣지 않는다
         PROPERTY( NoSave )
         uint8 _bFireQueued : 1; ///< 다음 걸음이 쓸 사격 누름(반자동 총)
         PROPERTY( RuntimeState )

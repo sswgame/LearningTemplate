@@ -230,7 +230,7 @@ namespace sw::editor
         }
     }
 
-    uint32 HierarchyRowTree::addRow( HierarchyTreeRow row )
+    uint32 HierarchyRowTree::addRow( TreeRow row )
     {
         row._objectRowsBefore = _objectRowCount;
         if ( row._type == HierarchyRowType::Object )
@@ -241,7 +241,7 @@ namespace sw::editor
 
     void HierarchyRowTree::appendObjectRows( GameObject* pObject, uint32 parentRow, uint16 depth )
     {
-        HierarchyTreeRow row{};
+        TreeRow row{};
         row._id               = pObject->getObjectID();
         row._objectID         = row._id;
         row._parentRow        = parentRow;
@@ -272,7 +272,7 @@ namespace sw::editor
                     appendSceneComponentRows( pObject, pComp, rowIndex, static_cast<uint16>( depth + 1 ) );
                 continue;
             }
-            HierarchyTreeRow componentRow{};
+            TreeRow componentRow{};
             componentRow._id        = pComp->getComponentID();
             componentRow._objectID  = row._id;
             componentRow._parentRow = rowIndex;
@@ -286,7 +286,7 @@ namespace sw::editor
     void HierarchyRowTree::appendSceneComponentRows( GameObject* pObject, Component* pSceneComponent, uint32 parentRow, uint16 depth )
     {
         SceneComponent* const pScene = static_cast<SceneComponent*>( pSceneComponent );
-        HierarchyTreeRow      row{};
+        TreeRow               row{};
         row._id               = pSceneComponent->getComponentID();
         row._objectID         = pObject->getObjectID();
         row._parentRow        = parentRow;
@@ -316,7 +316,7 @@ namespace sw::editor
     {
         for ( size_t rowIndex = 0; rowIndex < _listRow.size(); ++rowIndex )
         {
-            const HierarchyTreeRow& row = _listRow[rowIndex];
+            const TreeRow& row = _listRow[rowIndex];
             if ( row._type == HierarchyRowType::Object && row._id == objectID )
                 return static_cast<uint32>( rowIndex );
         }
@@ -327,7 +327,7 @@ namespace sw::editor
     {
         outListID.clear();
         outListID.reserve( _objectRowCount );
-        for ( const HierarchyTreeRow& row : _listRow )
+        for ( const TreeRow& row : _listRow )
         {
             if ( row._type == HierarchyRowType::Object )
                 outListID.push_back( row._id );

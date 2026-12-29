@@ -27,7 +27,7 @@ namespace sw
             const AutomationStep&                   step          = scenario.getSteps().front();
             const AutomationStepRegistration* const pRegistration = AutomationStepRegistry::find( step._type );
             if ( pRegistration == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "no registered step validator", step._type } );
+                return unexpected( Error{ Error::Type::NotFound, "no registered step validator", step._type } );
             return pRegistration->_schema.validate( step );
         }
     };

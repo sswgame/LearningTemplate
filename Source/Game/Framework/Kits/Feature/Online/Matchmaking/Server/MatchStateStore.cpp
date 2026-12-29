@@ -224,7 +224,7 @@ namespace sw
 
     uint64 MatchStateStore::findMatchID( AccountID accountID ) const
     {
-        const MatchPlayerSlot* const pSeat = _pAgent != nullptr ? _pAgent->findSeat( accountID ) : nullptr;
+        const MatchServerRoster::PlayerSlot* const pSeat = _pAgent != nullptr ? _pAgent->findSeat( accountID ) : nullptr;
         return pSeat != nullptr ? pSeat->_matchID : 0;
     }
 

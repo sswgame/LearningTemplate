@@ -70,7 +70,7 @@ namespace sw
         static constexpr float32 kStepSeconds = constant::time::kDefaultFixedStepSeconds;
 
         /** @brief 새 판을 엽니다. @p timeLimit 이 0 이면 시간 제한이 없습니다. 정의가 맞지 않으면(`SquadBattle::start`) false 이고 판이 돌지 않습니다. */
-        [[nodiscard]] bool start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed, Duration timeLimit );
+        [[nodiscard]] bool start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadBattle::Modifiers& modifiers, uint32 seed, Duration timeLimit );
         /** @brief 버튼 @p buttonMask 로 한 걸음 나아갑니다. 승패가 났거나 시간이 다 되면 판이 멎습니다. 멎은 판에는 아무 일도 하지 않습니다. */
         void step( const SquadBattleDef& setup, const ElementChart* pChart, uint32 buttonMask );
         void stop() { _bRunning = SW_FALSE; }

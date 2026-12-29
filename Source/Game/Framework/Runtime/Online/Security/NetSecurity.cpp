@@ -50,7 +50,7 @@ namespace sw
                 StringUtil::wipeSecret( text );
                 if ( bRead )
                     return {};
-                return unexpected( Error{ ErrorType::NotFound, "cannot read the PEM file", fileName.str() } );
+                return unexpected( Error{ Error::Type::NotFound, "cannot read the PEM file", fileName.str() } );
             }
 
             /**
@@ -73,7 +73,7 @@ namespace sw
                     begin = text.find( kBeginMarker, end );
                 }
                 if ( outCertificatePEM.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the PEM file has no certificate", sourceLabel } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the PEM file has no certificate", sourceLabel } );
                 return {};
             }
 
@@ -102,13 +102,13 @@ namespace sw
                 if ( pem.has_value() == false )
                     return unexpected( pem.error() );
                 if ( bDevCertificate && provider.tryComputeCertificateSHA256( settings._trustPEM, settings._pinnedCertificateSHA256Hex ) == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "cannot compute the SHA-256 of the development certificate", sourceLabel } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "cannot compute the SHA-256 of the development certificate", sourceLabel } );
                 // 서버 이름도 지문도 없는 클라이언트는 없다(감사 O-2): 이름 없이 믿을 파일을 주면 그 파일이 곧 서버 인증서다 — 지문을 고정한다. 예전에는 이름 검증을 건너뛰어
                 // 믿을 파일에 공인 CA 번들을 넣으면 그 CA 가 낸 아무 도메인의 인증서로 로그인 · 세션 토큰 · GM 연결을 가로챌 수 있었다. CA 번들을 쓰려면 이름을 준다
                 // (언리얼 SSL 모듈의 호스트 이름 검증 · 공개 키 고정 자리).
                 const bool bNeedsPin = settings._serverName.empty() && settings._pinnedCertificateSHA256Hex.empty();
                 if ( bNeedsPin && provider.tryComputeCertificateSHA256( settings._trustPEM, settings._pinnedCertificateSHA256Hex ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a client TLS context needs a server name or a pinned certificate - the trust file is not one certificate", sourceLabel } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "a client TLS context needs a server name or a pinned certificate - the trust file is not one certificate", sourceLabel } );
                 return provider.createTLSContext( settings );
             }
 
@@ -138,7 +138,7 @@ namespace sw
                         (void)FileUtil::tryRemoveFile( draftFile );
                     if ( bWritten && FileUtil::isRegularFile( outCertificateFile ) )
                         return {}; // 다른 서버가 먼저 놓았다
-                    return unexpected( Error{ ErrorType::ExternalFailure, "cannot create the development certificate", folder.str() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "cannot create the development certificate", folder.str() } );
                 }
                 SW_LOG_INFO_ID( "NetSecurity.CreatedDevelopmentTLSCertificate", "Created a development TLS certificate: %#", outCertificateFile.c_str() );
                 return {};
@@ -157,7 +157,7 @@ namespace sw
             return AbsolutePath{};
         const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( path, ProcessRoots::get()._project );
         if ( resolved.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not a file path (absolute or relative to the project root)", path } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not a file path (absolute or relative to the project root)", path } );
         return *resolved;
     }
 
@@ -180,7 +180,7 @@ namespace sw
         if ( privateKeyPath.has_value() == false )
             return unexpected( privateKeyPath.error() );
         if ( certificatePath->empty() != privateKeyPath->empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the TLS certificate and private key files must be configured together" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the TLS certificate and private key files must be configured together" } );
         if ( certificatePath->empty() )
         {
             expected<void> dev = ensureDevCertificate( provider, *certificatePath, *privateKeyPath );
@@ -225,11 +225,11 @@ namespace sw
         string          pem;
         AssetReadOrigin origin;
         if ( AssetIO::readTextAsset( AssetID{ trustAsset.get() }, pem, &origin ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "cannot read the trust PEM asset", trustAsset.get() } );
+            return unexpected( Error{ Error::Type::NotFound, "cannot read the trust PEM asset", trustAsset.get() } );
         // 앵커는 설치된 팩 폴더(기본 팩 · 서명된 패치 · 청크)나 소스 트리의 낱개 파일에서만 받는다. 모드 팩(`Mods/<id>/content.pack`)은 패치 팩으로 붙어 같은 id 를 덮을 수 있고,
         // 덮인 앵커는 서버 사칭을 연다. 덮어쓰기 정책(`ModSupportSettings <Overridable>`)이 넓어져도 여기서 닫힌다. 언리얼은 CA 묶음을 엔진 pak 에만 둔다.
         if ( origin.isPackEntry() && GameInstanceSubsystem::getSubsystem<AssetManager>().getPackManager().isInstalledPackPath( origin.getFilePath() ) == false )
-            return unexpected( Error{ ErrorType::AccessDenied, "the trust PEM asset must come from the installed packs, not a mod pack", origin.toString() } );
+            return unexpected( Error{ Error::Type::AccessDenied, "the trust PEM asset must come from the installed packs, not a mod pack", origin.toString() } );
         return NetSecurityInternal::makeClientContext( provider, pem, trustAsset.get(), false, serverName, {} );
     }
 

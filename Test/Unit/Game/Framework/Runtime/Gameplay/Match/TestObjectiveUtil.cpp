@@ -34,7 +34,7 @@ namespace
 
 SW_TEST_CASE( ObjectiveRulesTest, CaptureNeedsOneSideAlone )
 {
-    sw::CaptureProgress state{};
+    sw::ObjectiveUtil::CaptureProgress state{};
     SW_EXPECT_FALSE( sw::ObjectiveUtil::advanceCapture( state, 1, 1, 10.0f, sw::Duration::fromSeconds( 4 ) ) );
     SW_EXPECT_EQUAL( 0.0f, state._progress );
     SW_EXPECT_FALSE( sw::ObjectiveUtil::advanceCapture( state, 1, 0, 2.0f, sw::Duration::fromSeconds( 4 ) ) );
@@ -52,7 +52,7 @@ SW_TEST_CASE( ObjectiveRulesTest, MorePeopleCaptureFasterUpToCap )
 
 SW_TEST_CASE( ObjectiveRulesTest, EnemyDrainsOwnProgressBeforeFilling )
 {
-    sw::CaptureProgress state{};
+    sw::ObjectiveUtil::CaptureProgress state{};
     SW_EXPECT_FALSE( sw::ObjectiveUtil::advanceCapture( state, 1, 0, 2.0f, sw::Duration::fromSeconds( 4 ) ) );
     SW_EXPECT_FALSE( sw::ObjectiveUtil::advanceCapture( state, 0, 1, 1.0f, sw::Duration::fromSeconds( 4 ) ) );
     SW_EXPECT_EQUAL( 0.25f, state._progress );

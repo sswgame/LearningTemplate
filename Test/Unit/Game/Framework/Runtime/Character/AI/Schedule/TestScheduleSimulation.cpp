@@ -120,12 +120,12 @@ namespace
                                                           "BenchCatalog" ) );
     }
 
-    int32 countEvents( sw::ScheduleSimulation& schedule, sw::ScheduleEvent::Type type )
+    int32 countEvents( sw::ScheduleSimulation& schedule, sw::ScheduleSimulation::Event::Type type )
     {
-        sw::vector<sw::ScheduleEvent> listEvent;
+        sw::vector<sw::ScheduleSimulation::Event> listEvent;
         schedule.pollEvents( listEvent );
         int32 count = 0;
-        for ( const sw::ScheduleEvent& event : listEvent )
+        for ( const sw::ScheduleSimulation::Event& event : listEvent )
         {
             count += event._type == type ? 1 : 0;
         }
@@ -178,7 +178,7 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoredAppointmentIsNotMetTwice )
     SW_REQUIRE_TRUE( original.initialize( catalog, settings, 6 * kHour ) );
     const int32 guest = original.findNPCIndex( sw::hashed_string( "a" ) ).value();
     original.advanceTo( 19 * kHour + 20 );
-    SW_REQUIRE_EQUAL( 1, countEvents( original, sw::ScheduleEvent::Type::AppointmentMet ) );
+    SW_REQUIRE_EQUAL( 1, countEvents( original, sw::ScheduleSimulation::Event::Type::AppointmentMet ) );
     SW_REQUIRE_TRUE( original.pushInterruption( guest, talk ) );
 
     sw::ScheduleSaveState saved;
@@ -188,10 +188,10 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoredAppointmentIsNotMetTwice )
     restored.restoreSaveState( saved );
 
     SW_REQUIRE_TRUE( original.popInterruption( guest, talk ) );
-    SW_EXPECT_EQUAL( 0, countEvents( original, sw::ScheduleEvent::Type::AppointmentMet ) );
+    SW_EXPECT_EQUAL( 0, countEvents( original, sw::ScheduleSimulation::Event::Type::AppointmentMet ) );
     SW_REQUIRE_TRUE( restored.popInterruption( guest, talk ) );
     SW_EXPECT_TRUE( ScheduleSimulationTestAccess::isAppointmentMet( restored, sw::hashed_string( "drinks" ) ) );
-    SW_EXPECT_EQUAL( 0, countEvents( restored, sw::ScheduleEvent::Type::AppointmentMet ) );
+    SW_EXPECT_EQUAL( 0, countEvents( restored, sw::ScheduleSimulation::Event::Type::AppointmentMet ) );
 }
 
 /**

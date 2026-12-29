@@ -54,9 +54,9 @@ namespace
             return request;
         }
 
-        static PasswordHashQueueDesc makeLimits( int32 concurrentCount, int32 queuedCount )
+        static PasswordHashQueue::Desc makeLimits( int32 concurrentCount, int32 queuedCount )
         {
-            PasswordHashQueueDesc settings;
+            PasswordHashQueue::Desc settings;
             settings._maxConcurrentPasswordHashes = concurrentCount;
             settings._maxQueuedPasswordHashes     = queuedCount;
             return settings;
@@ -74,14 +74,14 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
     PasswordHashQueue        queue;
     SW_REQUIRE_TRUE( queue.initialize( *pTaskManager, hasher, Internal::makeLimits( 1, 1 ) ).has_value() );
 
-    optional<PasswordHashReservation> first  = queue.tryReserve();
-    optional<PasswordHashReservation> second = queue.tryReserve();
+    optional<PasswordHashQueue::Reservation> first  = queue.tryReserve();
+    optional<PasswordHashQueue::Reservation> second = queue.tryReserve();
     SW_REQUIRE_TRUE( first.has_value() && second.has_value() );
     SW_EXPECT_FALSE( queue.tryReserve().has_value() ); // 돌기 1 + 기다리기 1 이 찼다
     SW_EXPECT_EQUAL( 2, queue.getOpenCount() );
     second.reset(); // 쓰지 않은 티켓은 자리를 돌려준다
     SW_EXPECT_EQUAL( 1, queue.getOpenCount() );
-    optional<PasswordHashReservation> third = queue.tryReserve();
+    optional<PasswordHashQueue::Reservation> third = queue.tryReserve();
     SW_REQUIRE_TRUE( third.has_value() );
 
     const uint64 firstJob = queue.submit( std::move( *first ), Internal::makeRequest( "abc" ) );
@@ -115,8 +115,8 @@ SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
     Internal::CountingHasher hasher;
     PasswordHashQueue        queue;
     SW_REQUIRE_TRUE( queue.initialize( *pTaskManager, hasher, Internal::makeLimits( 1, 1 ) ).has_value() );
-    optional<PasswordHashReservation> running = queue.tryReserve();
-    optional<PasswordHashReservation> waiting = queue.tryReserve();
+    optional<PasswordHashQueue::Reservation> running = queue.tryReserve();
+    optional<PasswordHashQueue::Reservation> waiting = queue.tryReserve();
     SW_REQUIRE_TRUE( running.has_value() && waiting.has_value() );
     const uint64 runningJob = queue.submit( std::move( *running ), Internal::makeRequest( "run" ) );
     const uint64 waitingJob = queue.submit( std::move( *waiting ), Internal::makeRequest( "wait" ) );
@@ -150,7 +150,7 @@ SW_TEST_CASE( PasswordHashQueueTest, FixedStepRunFinishesHashesInOnePoll )
     SW_REQUIRE_TRUE( queue.initialize( *pTaskManager, hasher, Internal::makeLimits( 2, 1 ) ).has_value() );
     for ( int32 index = 0; index < 2; ++index )
     {
-        optional<PasswordHashReservation> ticket = queue.tryReserve();
+        optional<PasswordHashQueue::Reservation> ticket = queue.tryReserve();
         SW_REQUIRE_TRUE( ticket.has_value() );
         (void)queue.submit( std::move( *ticket ), Internal::makeRequest( "abc" ) );
     }

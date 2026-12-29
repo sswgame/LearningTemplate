@@ -52,26 +52,26 @@ namespace sw
         float32 _perfectCatchScale{ 1.5f };
     };
 
-    /** @brief 맞을 수 있는 대상 하나(구)입니다. */
-    struct ReturningWeaponTarget
-    {
-        float3  _position{};
-        float32 _radius{ 0.5f };
-        uint32  _id{ 0 };
-    };
-
-    /** @brief 걸음 하나에서 생긴 타격입니다. */
-    struct ReturningWeaponHit
-    {
-        float32 _damage{ 0.0f };
-        uint32  _targetID{ 0 };
-        bool    _bReturning{ false };
-    };
-
     /** @class ReturningWeapon @brief 무기 하나의 상태입니다. */
     class SW_GAME_API ReturningWeapon
     {
     public:
+        /** @brief 맞을 수 있는 대상 하나(구)입니다. */
+        struct Target
+        {
+            float3  _position{};
+            float32 _radius{ 0.5f };
+            uint32  _id{ 0 };
+        };
+
+        /** @brief 걸음 하나에서 생긴 타격입니다. */
+        struct Hit
+        {
+            float32 _damage{ 0.0f };
+            uint32  _targetID{ 0 };
+            bool    _bReturning{ false };
+        };
+
         static constexpr utf8 kDamageType[] = "Weapon"; ///< 던진 무기가 장치에 주는 피해의 종류 이름
 
         ReturningWeapon();
@@ -84,8 +84,8 @@ namespace sw
          */
         [[nodiscard]] bool recall( const ReturningWeaponRules& rules, const float3& handPosition );
         /** @brief 시간을 @p deltaTime 만큼 흘려 날리고, 이번 걸음의 타격을 @p outListHit 에 더합니다. */
-        void step( const ReturningWeaponRules& rules, GameSeconds deltaTime, const float3& handPosition, const vector<ReturningWeaponTarget>& listTarget,
-                   vector<ReturningWeaponHit>& outListHit );
+        void step( const ReturningWeaponRules& rules, GameSeconds deltaTime, const float3& handPosition, const vector<Target>& listTarget,
+                   vector<Hit>& outListHit );
 
         ReturningWeaponPhase getPhase() const { return _phase; }
         const float3&        getPosition() const { return _position; }
@@ -93,8 +93,8 @@ namespace sw
         bool isCharged() const { return _bCharged != SW_FALSE; }
 
     private:
-        void collectHits( const ReturningWeaponRules& rules, const float3& from, const float3& to, const vector<ReturningWeaponTarget>& listTarget,
-                          vector<ReturningWeaponHit>& outListHit );
+        void collectHits( const ReturningWeaponRules& rules, const float3& from, const float3& to, const vector<Target>& listTarget,
+                          vector<Hit>& outListHit );
 
     private:
         vector<uint32>         _listHitID; ///< 이번 비행(가거나 오는 한 쪽)에서 이미 때린 대상

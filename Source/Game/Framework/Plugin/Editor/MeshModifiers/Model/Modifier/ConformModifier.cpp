@@ -326,7 +326,7 @@ namespace sw::editor
             float3 bestNormal{ 0.0f, 1.0f, 0.0f };
             if ( mode == ConformMode::Closest )
             {
-                const optional<GeometryClosestPoint> closest = surface.findClosestPoint( point, maxDistance, inoutListScratch );
+                const optional<SurfaceBVH::ClosestPoint> closest = surface.findClosestPoint( point, maxDistance, inoutListScratch );
                 if ( closest.has_value() == false )
                     return false;
                 bestPoint  = closest->_point;
@@ -334,7 +334,7 @@ namespace sw::editor
             }
             else
             {
-                const optional<GeometryRayHit> hit = surface.findNearestHit( point, rayDirection, maxDistance, inoutListScratch );
+                const optional<SurfaceBVH::RayHit> hit = surface.findNearestHit( point, rayDirection, maxDistance, inoutListScratch );
                 if ( hit.has_value() == false )
                     return false;
                 bestPoint  = point + rayDirection * hit->_distance;

@@ -402,7 +402,7 @@ namespace sw
         }
         else
         {
-            _state._frameLight = FrameLightState{};
+            _state._frameLight = FrameRenderState::LightState{};
         }
         // 하늘도 패킷으로만 온다.
         applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
@@ -589,8 +589,8 @@ namespace sw
         }
         // 아래쪽 밉만 올린 텍스처의 위쪽 밉을 프레임 예산 안에서 업로드한다(밉 스트리밍). 옛 자원은 게임 스레드가 해제한다(`Engine`).
         // 결정적 실행도 풀 예산은 지킨다(예산은 장면 내용으로만 정해져 결정적이다) — 풀리는 것은 프레임당 제출 수뿐이다.
-        const TextureStreamingBudget streamingBudget{ static_cast<uint64>( streamingConfig._poolMegabytes ) * constant::memory::kBytesPerMegabyte,
-                                                      static_cast<uint64>( streamingConfig._maxMegabytesInFlight ) * constant::memory::kBytesPerMegabyte, viewHeightPixels, streamingConfig };
+        const TextureCache::StreamingBudget streamingBudget{ static_cast<uint64>( streamingConfig._poolMegabytes ) * constant::memory::kBytesPerMegabyte,
+                                                             static_cast<uint64>( streamingConfig._maxMegabytesInFlight ) * constant::memory::kBytesPerMegabyte, viewHeightPixels, streamingConfig };
         SW_PROFILE_SCOPE( "RT.Texture.streaming" ); // 안쪽 `RT.TextureStreaming` 과의 차이가 올리는 중인 밉의 끝남 확인이다
         (void)textures.updateStreaming( pDevice, streamingBudget, FrameCountLimit::fromCount( streamingConfig._upgradesPerFrame ) );
     }
@@ -760,7 +760,7 @@ namespace sw
         }
         // GPU 방출기의 파티클 라이트 — 방출기가 요청한 슬롯의 합이 라이트 버퍼의 GPU 구간 크기다(GPU 생산자가 아니면 버퍼가 거절하고 오류를 남긴다).
         // 범위 나누기는 시뮬레이션(prepareFrame)이 같은 함수로 다시 한다.
-        const VFXGPULightAssignment lightAssignment = VFXGPUSimulation::assignLightRanges( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters(), _listScratchGPULightRange );
+        const VFXGPUSimulation::LightAssignment lightAssignment = VFXGPUSimulation::assignLightRanges( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters(), _listScratchGPULightRange );
         _state._lightBuffer.update( phase, _listScratchGridViewProj, producer, lightAssignment._slotCount );
         // 상한을 넘은 프레임은 빛을 골라 줄여 번호가 당겨진다 — 목록 번호를 싣는 주 시점 그림자 상수(접촉 그림자 채널)를 올라간 번호로 다시 싣는다(updateEngineConstants 가 먼저 돌았다).
         _passExecutor.applyViewShadowConstants( _state._frameContext, _state.getMainView()._shadow );
@@ -937,10 +937,10 @@ namespace sw
             return;
         // 볼륨 구름의 빛 — 프레임에 한 번 구한다(레이마치 셰이더가 대기를 다시 걷지 않는다). 해 색은 셰이더가 키 라이트 상수로 곱한다(sky.hlsl 의 두 갈래와 같다).
         // 해 전달률은 층 가운데 높이에서 잰다 — 전달률 LUT 텍셀과 같은 적분이라 하늘 · 안개와 같은 값이다.
-        const bool             bAtmosphere = sky._mode == SkyMode::Atmosphere;
-        const float32          cloudMiddle = clouds._altitudeKm + clouds._thicknessKm * 0.5f;
-        const float3           sunScale    = bAtmosphere ? atmosphere.computeSunTransmittance( sky._toSunDirection, cloudMiddle ) * ( atmosphere._sunIntensity * sky._intensity ) : float3{ 1.0f, 1.0f, 1.0f };
-        const SkyCloudLighting light       = sky.computeCloudLighting();
+        const bool                       bAtmosphere = sky._mode == SkyMode::Atmosphere;
+        const float32                    cloudMiddle = clouds._altitudeKm + clouds._thicknessKm * 0.5f;
+        const float3                     sunScale    = bAtmosphere ? atmosphere.computeSunTransmittance( sky._toSunDirection, cloudMiddle ) * ( atmosphere._sunIntensity * sky._intensity ) : float3{ 1.0f, 1.0f, 1.0f };
+        const SkyGradient::CloudLighting light       = sky.computeCloudLighting();
         _viewResources.setSkyCloudResolutionDivisor( clouds._resolutionDivisor ); // 바뀌면 다음 트랜지언트 맞추기가 풀을 다시 만든다
         _state._frameSky._cloudVolume  = float4{ clouds._thicknessKm, clouds._extinctionPerKm, clouds._historyWeight, static_cast<float32>( clouds._viewStepCount ) };
         _state._frameSky._cloudSun     = float4{ sunScale._x, sunScale._y, sunScale._z, static_cast<float32>( clouds._scatterOctaveCount ) };
@@ -953,7 +953,7 @@ namespace sw
         // 게임 스레드가 배치를 만들지 않은 프레임(씬 없음)이거나 그림자 품질이 그 사이 바뀌었으면 아틀라스 레이아웃을 지금 크기로 다시 만든다.
         const uint32 atlasResolution = _state._settings._shadowMapResolution;
         if ( _state._frameShadow._layout.getAtlasResolution() != atlasResolution )
-            _state._frameShadow._layout = ShadowAtlasLayout::make( atlasResolution, _state._frameShadow._layout.getCascadeCount() );
+            _state._frameShadow._layout = FrameShadowData::AtlasLayout::make( atlasResolution, _state._frameShadow._layout.getCascadeCount() );
         // 게임 스레드가 그림자 배치를 만들지 않은 프레임(씬 없음)은 그림자 없는 뷰다. 빛이 없는데 그림자 볼륨을 지어내지 않는다.
         if ( _state._frameShadow._mainView._bValid == SW_FALSE )
             _state._frameShadow._mainView = FrameShadowData::makeUnshadowedView( _state._frameShadow._layout );
@@ -984,7 +984,7 @@ namespace sw
         else
             _state._lensFlare.prepare( phase, {}, packet._viewProj, 1.0f );
         // 이미지 구간의 텍스처 로드는 기록 전에 청한다(기록은 병렬일 수 있고 `requestReady` 는 항목을 더한다).
-        for ( const LensFlareDrawRange& range : _state._lensFlare.getDrawRanges() )
+        for ( const LensFlareSpriteBuffer::DrawRange& range : _state._lensFlare.getDrawRanges() )
         {
             if ( range._pTexturePath != nullptr )
                 (void)_state._pathTextures.requestReady( *range._pTexturePath, "lens flare sprite" );

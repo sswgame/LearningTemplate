@@ -456,8 +456,8 @@ namespace sw
     {
         if ( prop._bInterp == SW_FALSE )
             return true;
-        const BuiltinTypeTraits* pTraits             = typeNameMap.findTraits( prop._typeName );
-        const bool               bAnimatableProperty = pTraits != nullptr && pTraits->hasRole( ReflectBuiltinRole::Interp ) && prop._container._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE;
+        const TypeNameMap::BuiltinTraits* pTraits             = typeNameMap.findTraits( prop._typeName );
+        const bool                        bAnimatableProperty = pTraits != nullptr && pTraits->hasRole( ReflectBuiltinRole::Interp ) && prop._container._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE;
         if ( bAnimatableProperty )
             return true;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYInterpOnly", site,
@@ -517,9 +517,9 @@ namespace sw
         if ( prop._container._bIsContainer == SW_TRUE )
         {
             // 컨테이너는 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 State 역할 — 순서가 정해지고 원소를 제자리에서 쓰는 시퀀스만 원소 차례대로 실린다.
-            const ContainerTypeRule* pRule    = containerTypeMap.findByWrapperStem( prop._container._containerType );
-            const bool               bNested  = prop._container._elementNested != nullptr && prop._container._elementNested->_bIsContainer == SW_TRUE;
-            const bool               bCarried = pRule != nullptr && pRule->_bState == SW_TRUE && bNested == false;
+            const ContainerTypeMap::Rule* pRule    = containerTypeMap.findByWrapperStem( prop._container._containerType );
+            const bool                    bNested  = prop._container._elementNested != nullptr && prop._container._elementNested->_bIsContainer == SW_TRUE;
+            const bool                    bCarried = pRule != nullptr && pRule->_bState == SW_TRUE && bNested == false;
             if ( bCarried == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateContainer", site,
@@ -529,8 +529,8 @@ namespace sw
                 return false;
             }
         }
-        const string&            leafType = prop.getLeafTypeName();
-        const BuiltinTypeTraits* pTraits  = typeNameMap.findTraits( leafType );
+        const string&                     leafType = prop.getLeafTypeName();
+        const TypeNameMap::BuiltinTraits* pTraits  = typeNameMap.findTraits( leafType );
         if ( pTraits == nullptr || pTraits->hasRole( ReflectBuiltinRole::State ) ) // 내장 타입이 아니면 열거 · 반사 구조체다 — 실행 중 판정(`StateIO::reflected`)이 맡는다
             return true;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateType", site,

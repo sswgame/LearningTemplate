@@ -18,7 +18,7 @@ namespace
     {
         static constexpr const utf8* kListToggleField = "_listToggle";
 
-        static uint32 getOverrideCount( const EditorVisualizerToggles& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<EditorVisualizerToggle>>( self, kListToggleField ).size() ); }
+        static uint32 getOverrideCount( const EditorVisualizerToggles& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<EditorVisualizerToggles::Toggle>>( self, kListToggleField ).size() ); }
     };
 } // namespace
 

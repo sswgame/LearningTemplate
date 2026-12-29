@@ -57,23 +57,6 @@ namespace sw
     };
 
     /**
-     * @brief 판이 열린 동안의 규칙 상태 둘(보관함 · 전투)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
-     * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 둘은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
-     *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getStorage` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
-     */
-    struct SW_KIT_API MonsterCollectorGameState
-    {
-        MonsterStorage _storage;
-        MonsterBattle  _battle;
-
-        MonsterCollectorGameState( MonsterStorage&& storage, MonsterBattle&& battle )
-            : _storage{ std::move( storage ) }
-            , _battle{ std::move( battle ) }
-        {
-        }
-    };
-
-    /**
      * @class MonsterCollectorGameModeComponent
      * @brief 걷기(걸음 조우) ↔ 야생 전투(기술 · 볼 · 교체 · 도망) → 정한 수 포획 · 전멸을 명령으로 진행합니다.
      */
@@ -236,9 +219,26 @@ namespace sw
         bool               isWalkPhase() const override { return _phase == MonsterCollectorPhase::Explore; }
 
     private:
+        /**
+         * @brief 판이 열린 동안의 규칙 상태 둘(보관함 · 전투)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
+         * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 둘은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
+         *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getStorage` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
+         */
+        struct SW_KIT_API State
+        {
+            MonsterStorage _storage;
+            MonsterBattle  _battle;
+
+            State( MonsterStorage&& storage, MonsterBattle&& battle )
+                : _storage{ std::move( storage ) }
+                , _battle{ std::move( battle ) }
+            {
+            }
+        };
+
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MonsterCollectorGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        MonsterCollectorGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        const State& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        State&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 시작 개체로 보관함을 만듭니다. 모르는 종이거나 하나도 없으면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] optional<MonsterStorage> makeStorage();
         void                                   updateExplore( float32 deltaTime );
@@ -354,7 +354,7 @@ namespace sw
         BoundAssetRef<MonsterCollectorCatalog> _pCatalog;
         BoundAssetRef<ElementChart>            _pChart;
         PROPERTY( CustomSave )
-        optional<MonsterCollectorGameState> _run; ///< 비어 있으면 열리지 않은 판이다
+        optional<State> _run; ///< 비어 있으면 열리지 않은 판이다
         PROPERTY( RuntimeState )
         StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다
         PROPERTY( NoSave )

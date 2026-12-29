@@ -368,7 +368,7 @@ namespace sw
             damage *= rules._criticalScale;
             ++_stats._criticals;
         }
-        const HealthDamageResult applied = health.applyDamage( damage, poise );
+        const HealthStateMachine::DamageResult applied = health.applyDamage( damage, poise );
         if ( foeIndex < 0 && _immobilizeTimer.isActive() )
         {
             _immobilizeDamage += applied._healthDamage;
@@ -460,7 +460,7 @@ namespace sw
         const RuinTrialRules& rules    = _pCatalog->getRules();
         const bool            bBoss    = foeIndex < 0;
         HealthStateMachine&   attacker = bBoss ? _boss : _listFoe[static_cast<size_t>( foeIndex )]._health;
-        DefenseAttack         attack;
+        DefenseState::Attack  attack;
         attack._damage       = ( bBoss ? _pCatalog->getBoss()._damage : findFoeDef( foeIndex )._damage ) * ( _transformTimer.isActive() ? _pCatalog->getTransform()._takenScale : 1.0f );
         attack._counter      = findAttackCounter( foeIndex );
         attack._move         = findPlayerMove( bBoss ? _bossPosition : _listFoe[static_cast<size_t>( foeIndex )]._position );
@@ -495,7 +495,7 @@ namespace sw
             _bMounted = false;
             ++_stats._dismounts;
         }
-        const HealthDamageResult applied = _player.applyDamage( damage );
+        const HealthStateMachine::DamageResult applied = _player.applyDamage( damage );
         if ( applied._bDied == SW_TRUE )
             die();
     }

@@ -7,7 +7,7 @@
 
 namespace sw
 {
-    RHIRootConstantWrite RHIRootConstants::write( uint32 count, const void* pData, uint32 firstDword )
+    RHIRootConstantWrite RHIRecordingBindings::RootConstants::write( uint32 count, const void* pData, uint32 firstDword )
     {
         if ( count == 0 || pData == nullptr )
             return RHIRootConstantWrite::Empty;

@@ -62,25 +62,25 @@ namespace sw::editor
         float32 _weight{ 0.0f }; ///< (0, 1]
     };
 
-    /** @brief 지형 격자의 배치입니다. 샘플 (0, 0) 이 `_origin` 이다. */
-    struct TerrainBrushGrid
-    {
-        float2 _origin{};   ///< 샘플 (0, 0) 의 월드 (x, z)
-        float2 _cellSize{}; ///< 셀 한 변(x, z)
-        uint32 _resolution{ 0 };
-    };
-
     /**
      * @struct TerrainBrush
      * @brief 브러시 감쇠, 닿는 샘플 고르기, 높이 · 가중치 적용입니다.
      */
     struct TerrainBrush
     {
+        /** @brief 지형 격자의 배치입니다. 샘플 (0, 0) 이 `_origin` 이다. */
+        struct Grid
+        {
+            float2 _origin{};   ///< 샘플 (0, 0) 의 월드 (x, z)
+            float2 _cellSize{}; ///< 셀 한 변(x, z)
+            uint32 _resolution{ 0 };
+        };
+
         /** @brief @p mode 가 고치는 배열입니다. */
         static TerrainBrushTarget getTarget( TerrainBrushMode mode );
 
         /** @brief 중심 (x, z) 의 브러시가 닿는 샘플을 @p outListSample 에 채웁니다(지우고 채운다). 격자 밖은 잘라 냅니다. */
-        static void collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushParams& params,
+        static void collectSamples( const float2& center, const Grid& grid, const TerrainBrushParams& params,
                                     vector<TerrainBrushSample>& outListSample );
 
         /**
@@ -108,6 +108,6 @@ namespace sw::editor
                                              const TerrainBrushParams& params );
 
         /** @brief 샘플 격자 @p sampleGrid 의 셀 중심 격자입니다(원점이 반 셀 옮겨지고 해상도가 하나 적다). 구멍 브러시가 셀을 고를 때 씁니다. */
-        static TerrainBrushGrid makeHoleGrid( const TerrainBrushGrid& sampleGrid );
+        static Grid makeHoleGrid( const Grid& sampleGrid );
     };
 } // namespace sw::editor

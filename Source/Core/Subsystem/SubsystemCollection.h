@@ -197,7 +197,7 @@ namespace sw
         {
             TSubsystem& added = add( std::move( subsystem ) );
             if ( registerEntry( Hash::computeTypeKey<TSubsystem>(), &added, &added, TSubsystem::kModuleVisibility ) == false )
-                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE, ::sw::internal::ContractViolation::DuplicateEntry );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE, ::sw::internal::LowLevelReportUtil::ContractViolation::DuplicateEntry );
             return added;
         }
 
@@ -556,7 +556,7 @@ namespace sw
         [[nodiscard]] bool sort();
         /**
          * @brief 노드 목록을 위상 정렬합니다. 준비된 노드가 여럿이면 이름이 앞인 것이 먼저입니다(목록 순서는 보지 않습니다).
-         * @return 정렬한 그래프. 같은 이름(`ErrorType::AlreadyExists`) · 모르는 의존(`NotFound`, 대상 `A -> B`) · 순환(`Cycle`, 대상은 남은 이름들)이면 오류입니다.
+         * @return 정렬한 그래프. 같은 이름(`Error::Type::AlreadyExists`) · 모르는 의존(`NotFound`, 대상 `A -> B`) · 순환(`Cycle`, 대상은 남은 이름들)이면 오류입니다.
          */
         [[nodiscard]] static expected<SubsystemGraph> computeGraph( const vector<SubsystemNode>& listNode );
 

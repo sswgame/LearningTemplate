@@ -38,7 +38,7 @@ namespace sw::test
         {
             const string_view path = target.getPath().str();
             if ( PathUtil::isSameDiskPath( path, _s_refusedPath ) )
-                return sw::unexpected( Error{ ErrorType::AccessDenied, "refused by the test", path } );
+                return sw::unexpected( Error{ Error::Type::AccessDenied, "refused by the test", path } );
             return {};
         }
 

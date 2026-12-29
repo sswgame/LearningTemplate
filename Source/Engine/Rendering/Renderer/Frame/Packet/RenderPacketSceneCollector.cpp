@@ -92,10 +92,10 @@ namespace sw
              * @brief 씬의 키라이트를 패킷의 주 광원(방향 · 세기 · 색 · 앰비언트)으로 싣고 고른 방향광 둘을 돌려줍니다. 주 패킷과 미리보기 패킷이 같은 규칙으로 부릅니다.
              * @details 주광은 씬이 갖고, 렌더 스레드는 패킷으로만 받는다(렌더 스레드에서 씬을 조회할 수 없다).
              */
-            static RenderPacketKeyLights writeKeyLight( RenderFramePacket& packet, Scene& scene )
+            static RenderPacketSceneCollector::KeyLights writeKeyLight( RenderFramePacket& packet, Scene& scene )
             {
                 // 그림자 행렬은 그림자 맵을 가져가는 빛(`DirectionalLightComponent::findShadowCasting`)에서 — 라이트 목록의 그림자 플래그와 같은 빛이다.
-                RenderPacketKeyLights lights;
+                RenderPacketSceneCollector::KeyLights lights;
                 lights._pLight       = DirectionalLightComponent::findActive( scene.getObjectManager() );
                 lights._pShadowLight = DirectionalLightComponent::findShadowCasting( scene.getObjectManager() );
                 if ( lights._pLight != nullptr )
@@ -153,11 +153,11 @@ namespace sw
         return _gpuSceneBuilder != nullptr && _gpuSceneBuilder->shouldMergeBatchesAcrossMaterials();
     }
 
-    RenderPacketKeyLights RenderPacketSceneCollector::collectLights( RenderFramePacket& packet, Scene& activeScene )
+    RenderPacketSceneCollector::KeyLights RenderPacketSceneCollector::collectLights( RenderFramePacket& packet, Scene& activeScene )
     {
         // 주광은 씬이 갖고, 렌더 스레드는 패킷으로만 받는다. executePacket 은 _pScene 을
         // null 로 두므로 렌더 스레드에서 씬을 조회할 수 없다.
-        const RenderPacketKeyLights lights = RenderPacketSceneCollectorInternal::writeKeyLight( packet, activeScene );
+        const KeyLights lights = RenderPacketSceneCollectorInternal::writeKeyLight( packet, activeScene );
 
         // 하늘도 씬이 갖는다. 없으면 스카이 패스가 그리지 않는다(배경은 SceneColor 클리어 색).
         GameObjectManager*         pActiveObjects = activeScene.getObjectManager();
@@ -253,13 +253,13 @@ namespace sw
         _gpuSceneBuilder->setTransparentSortAxis( engine::EngineScopeUtil::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() ) );
     }
 
-    void RenderPacketSceneCollector::populateShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights )
+    void RenderPacketSceneCollector::populateShadows( RenderFramePacket& packet, const KeyLights& lights )
     {
         FrameShadowData::populateFrame( lights.getShadowCaster(), packet._bHasViewProj == SW_TRUE ? &packet._viewProj : nullptr, packet._settings._shadowMapResolution,
                                         engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render, _listShadowLight, _localShadowAtlas, packet._listLight, packet._shadow );
     }
 
-    void RenderPacketSceneCollector::populateViewShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights ) const
+    void RenderPacketSceneCollector::populateViewShadows( RenderFramePacket& packet, const KeyLights& lights ) const
     {
         const RenderSettings& renderConfig = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
         for ( RenderViewRequest& view : packet._listView )
@@ -315,7 +315,7 @@ namespace sw
         outPacket._mainView           = view._settings;
         outPacket.setMainView( view._viewProj, view._cameraPosition );
         // 주 화면과 같은 단계다(`RenderPacketBuilder::populateScene`). 안개는 카메라 컴포넌트가 아니라 시점 위치로 고른다.
-        const RenderPacketKeyLights lights = collectLights( outPacket, scene );
+        const KeyLights lights = collectLights( outPacket, scene );
         RenderPacketSceneCollectorInternal::collectFog( outPacket, scene, outPacket._cameraPosition );
         populateShadows( outPacket, lights );
         updateLODViews( outPacket, scene, false ); // 화면 밖 캡처는 게임 화면의 LOD 이력을 건드리지 않는다
@@ -352,7 +352,7 @@ namespace sw
             const shared_ptr<const SceneVoxelizeInput>& pVoxelScene = packet._listRealtimeProbe[index]._pVoxelScene;
             if ( pVoxelScene == _listVoxelUploadScene[index] )
                 continue;
-            const auto requestSource = [&queue]( const SceneVoxelSource& source )
+            const auto requestSource = [&queue]( const SceneVoxelizeInput::VoxelSource& source )
             {
                 if ( source.hasMesh() && source._mesh->isDynamic() == false )
                     queue.requestMesh( source._mesh );
@@ -362,12 +362,12 @@ namespace sw
             _listVoxelUploadScene[index] = pVoxelScene;
             if ( bStaticSame == false )
             {
-                for ( const SceneVoxelSource& source : pVoxelScene->getStaticSources() )
+                for ( const SceneVoxelizeInput::VoxelSource& source : pVoxelScene->getStaticSources() )
                 {
                     requestSource( source );
                 }
             }
-            for ( const SceneVoxelMovingSource& moving : pVoxelScene->_listMovingSource )
+            for ( const SceneVoxelizeInput::VoxelMovingSource& moving : pVoxelScene->_listMovingSource )
             {
                 requestSource( moving._source );
             }

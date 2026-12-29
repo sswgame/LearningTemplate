@@ -126,7 +126,7 @@ namespace sw
         /** @brief 주제를 이미 확인한 메시지를 읽고, 실패를 알립니다. 두 주제 정의가 함께 씁니다. */
         static ServerBusReadResult decode( const ServerBus& bus, const ServerBusMessage& message, T& outMessage )
         {
-            const MixedBuildRead read = MixedBuildCodec::decode( message._bytes.data(), message._bytes.size(), T::kBusVersion, outMessage );
+            const MixedBuildCodec::Read read = MixedBuildCodec::decode( message._bytes.data(), message._bytes.size(), T::kBusVersion, outMessage );
             if ( read._result != ServerBusReadResult::Read )
                 bus._readLog.recordRejected( T::StaticType()->_fullyQualifiedName, message._topic, read._result, read._readVersion );
             return read._result;

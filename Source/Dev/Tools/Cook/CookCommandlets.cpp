@@ -132,9 +132,9 @@ namespace sw
              * @details 셰이더 굽기 앞의 리치(`PackCooker::collectReachedAssets`)와 팩 단계(`cookAllPacks`)가 이 값 하나를 본다 — 갈리면 굽지 않은 변형을 팩이 찾는다.
              *          빌드 타깃은 쿠킹하는 호스트다(`Engine::initialize` 의 `setHostTarget` 과 같은 규칙) — 전용 서버(`Server`)가 굽은 팩은 서버가 읽지 않는 종류를 뺀다.
              */
-            static PackCookParams makePackCookParams( const CommandLine& commandLine, bool bDedicatedServer, const AbsolutePath& cookedDir )
+            static PackCooker::CookParams makePackCookParams( const CommandLine& commandLine, bool bDedicatedServer, const AbsolutePath& cookedDir )
             {
-                PackCookParams params;
+                PackCooker::CookParams params;
                 params._projectRoot        = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
                 params._contentRoot        = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
                 params._listSearchPriority = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getSearchPriority();
@@ -179,7 +179,7 @@ namespace sw
             /**
              * @brief 팩을 베이크합니다. 셰이더 굽기 · 판정은 세션 앞의 `cookShadersForPack` 이 끝냈고, @p params 는 그때와 같은 값에 요청 바이너리 · 저장 방식을 채운 것이다.
              */
-            [[nodiscard]] static bool cookPacks( const CommandLine& commandLine, const PackConfig& packConfig, const PackCookParams& params, const CookCache& cookStore )
+            [[nodiscard]] static bool cookPacks( const CommandLine& commandLine, const PackConfig& packConfig, const PackCooker::CookParams& params, const CookCache& cookStore )
             {
                 uint32 packCount = 0;
                 if ( PackCooker::cookAllPacks( packConfig, params, cookStore, packCount ) == false )
@@ -245,7 +245,7 @@ namespace sw
              */
             [[nodiscard]] static bool runMakePatch( const CommandLine& commandLine )
             {
-                PackPatchBuildParams params;
+                PackPatchBuilder::BuildParams params;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackDir, params._packsFolder ); // 비면 makePatch 가 오류로 멈춘다
                 commandLine.overrideIfGiven( DevToolsArguments::kPatchBase, params._previousRecordPath );
                 commandLine.overrideIfGiven( DevToolsArguments::kPackBuild, params._newBuild );
@@ -262,7 +262,7 @@ namespace sw
             static bool isCookShadersRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( DevToolsArguments::kCookShaders ); }
 
             /** @brief 셰이더 쿠킹은 렌더러의 일이다(`IShaderCookProvider`) — 렌더러를 짓지 않는 구성은 쿠커가 없다는 오류로 멈춘다. */
-            static bool runCookShadersTask( CommandletContext& context )
+            static bool runCookShadersTask( CommandletRegistration::Context& context )
             {
                 const CommandLine& commandLine = context._commandLine;
                 const AbsolutePath cookedDir   = readCookedDir( commandLine );
@@ -307,7 +307,7 @@ namespace sw
             }
 
             /** @brief 셰이더 판정 — 쿠킹 스테이징(`-cooked-dir`)의 쿠킹 표 모든 백엔드를 본다. 고치지 않는다. */
-            static bool runVerifyShadersTask( CommandletContext& context )
+            static bool runVerifyShadersTask( CommandletRegistration::Context& context )
             {
                 const CommandLine& commandLine = context._commandLine;
                 const AbsolutePath cookedDir   = readCookedDir( commandLine );
@@ -324,14 +324,14 @@ namespace sw
             static bool isMakePatchRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( DevToolsArguments::kMakePatch ); }
 
             /** @brief 패치 만들기(`-make-patch`) — 베이크한 팩끼리만 보므로 씬 쿠킹도 에셋 로드도 필요 없다. 로그와 명령줄이 있는 이 단계에서 한다. */
-            static bool runMakePatchTask( CommandletContext& context )
+            static bool runMakePatchTask( CommandletRegistration::Context& context )
             {
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessMakePatch", "Starting Headless (MakePatch)..." );
                 return runMakePatch( context._commandLine );
             }
 
             /** @brief 씬 · 팩 쿠킹도 같은 자리다. 씬 오브젝트 상태를 바이너리로 구우려면 리플렉션이 필요하고 그것은 엔진 안에만 있다. 팩은 그 산출물을 함께 담는다. */
-            static bool runCookTask( CommandletContext& context )
+            static bool runCookTask( CommandletRegistration::Context& context )
             {
                 const CommandLine& commandLine = context._commandLine;
                 const bool         bCookPacks  = commandLine.isFlagGiven( DevToolsArguments::kCookPacks );
@@ -372,7 +372,7 @@ namespace sw
                 const bool                bCooksPacks = bCookPacks || bCookAll;
                 PackConfig                packConfig;
                 optional<PackPatchSigner> chunkSigner; // 팩 단계가 끝날 때까지 산다 — `packParams._pSigner` 가 가리킨다
-                PackCookParams            packParams;
+                PackCooker::CookParams    packParams;
                 if ( bCooksPacks )
                 {
                     if ( tryReadSigner( commandLine, chunkSigner ) == false )

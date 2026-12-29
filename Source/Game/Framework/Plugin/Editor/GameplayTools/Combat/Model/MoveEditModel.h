@@ -34,14 +34,6 @@ namespace sw::editor
         RecoveryEnd, ///< 후딜 끝 — 전체 길이가 바뀐다
     };
 
-    /** @brief 기술 하나의 프레임 요약입니다(첫 지속 프레임에 닿았을 때의 이득 — `MoveTimeline::computeFrameAdvantage`). */
-    struct MoveFrameSummary
-    {
-        int32 _totalFrames{ 0 };
-        int32 _hitAdvantage{ 0 };
-        int32 _blockAdvantage{ 0 };
-    };
-
     /**
      * @class MoveEditModel
      * @brief 파일 머리말 참고. 기술 번호는 문서에 적힌 `<Move>` 의 순서이고, 히트박스 · 캔슬 창 번호는 그 기술의 목록 번호다.
@@ -50,6 +42,14 @@ namespace sw::editor
     class MoveEditModel final : public CatalogDomainEditModel
     {
     public:
+        /** @brief 기술 하나의 프레임 요약입니다(첫 지속 프레임에 닿았을 때의 이득 — `MoveTimeline::computeFrameAdvantage`). */
+        struct FrameSummary
+        {
+            int32 _totalFrames{ 0 };
+            int32 _hitAdvantage{ 0 };
+            int32 _blockAdvantage{ 0 };
+        };
+
         explicit MoveEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
         ~MoveEditModel();
 
@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 기술 @p move 의 히트박스를 문서의 그 `<Move>` 가 다 적었으면 true 입니다. 물려받은 히트박스는 정의한 곳에서 고친다. */
         bool hasOwnHitboxes( uint32 move ) const;
         /** @brief 기술 @p move 의 전체 길이와 프레임 이득입니다. */
-        MoveFrameSummary computeSummary( uint32 move ) const;
+        FrameSummary computeSummary( uint32 move ) const;
 
         /** @brief 프레임 막대의 @p edge 를 @p deltaFrames 만큼 끕니다. 구간은 로더의 하한(발생 · 지속 1, 후딜 0) 안에서만 움직인다. 바뀐 것이 없으면 false 입니다. */
         [[nodiscard]] bool moveFrameEdge( uint32 move, MoveFrameEdge edge, int32 deltaFrames );

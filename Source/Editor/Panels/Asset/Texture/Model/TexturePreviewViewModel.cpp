@@ -44,13 +44,13 @@ namespace sw::editor
         return PathUtil::hasExtension( TextureImporter::resolveTextureAsset( assetPath ), TextureImporter::kImportedExtension );
     }
 
-    void TexturePreviewViewModel::gather( TexturePreviewViewState& outState )
+    void TexturePreviewViewModel::gather( State& outState )
     {
         reloadIfFileChanged();
         syncImage();
         _image.sync();
 
-        outState                   = TexturePreviewViewState{};
+        outState                   = State{};
         outState._importedPath     = _document._importedPath;
         outState._channel          = _viewParams._channel;
         const DDSImageData* pImage = _document._pImage.get();
@@ -165,7 +165,7 @@ namespace sw::editor
             _decodedMip   = DecodedTextureMip{};
             if ( _document._pImage != nullptr )
             {
-                _decodeJob.start<&TexturePreviewViewModel::decodeMip>( "texturePreview.decode", TexturePreviewDecodeInput{ _document._pImage, _mip } );
+                _decodeJob.start<&TexturePreviewViewModel::decodeMip>( "texturePreview.decode", DecodeInput{ _document._pImage, _mip } );
             }
             else
             {
@@ -174,8 +174,8 @@ namespace sw::editor
             }
         }
 
-        TexturePreviewDecodeResult result{};
-        const AsyncLoadState       poll = _decodeJob.take( result );
+        DecodeResult         result{};
+        const AsyncLoadState poll = _decodeJob.take( result );
         if ( poll == AsyncLoadState::Ready )
         {
             _decodedMip   = std::move( result._mip );
@@ -196,7 +196,7 @@ namespace sw::editor
 
     void TexturePreviewViewModel::rebuildImage()
     {
-        RenderTargetPreviewImage preview{};
+        RenderTargetViewParams::PreviewImage preview{};
         if ( RenderTargetViewParams::tryMakePreviewImage( _decodedMip._bytes, _decodedMip._layout, _decodedMip._format, false, _viewParams, preview ) == false )
         {
             _imageWidth = 0;
@@ -207,9 +207,9 @@ namespace sw::editor
         _image.setImage( preview._width, preview._height, std::move( preview._bytes ) );
     }
 
-    optional<TexturePreviewDecodeResult> TexturePreviewViewModel::decodeMip( const TexturePreviewDecodeInput& input, const StopToken& /*stopToken*/ )
+    optional<TexturePreviewViewModel::DecodeResult> TexturePreviewViewModel::decodeMip( const DecodeInput& input, const StopToken& /*stopToken*/ )
     {
-        TexturePreviewDecodeResult result{};
+        DecodeResult result{};
         result._bDecoded = DecodedTextureMip::decode( *input._pImage, input._mip, result._mip );
         return result;
     }

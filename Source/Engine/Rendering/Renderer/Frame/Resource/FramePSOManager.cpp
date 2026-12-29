@@ -278,12 +278,12 @@ namespace sw
             // 셰이더와 define 은 쿠커와 같은 함수(RenderPassTypeInfo::selectShader)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
             const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
             // 스테이지(경로 · 진입점 · define)는 쿠커와 같은 함수(`RenderPassTypeInfo::enumerateShaderStages`)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
-            const RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, pPassDesc, _pipeline.getDesc()._listAttachment, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>() );
+            const RenderPassTypeInfo::ShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, pPassDesc, _pipeline.getDesc()._listAttachment, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>() );
 
             RHIPipelineStateDesc& desc = outDesc;
             desc                       = RHIPipelineStateDesc{};
             applyPassRenderState( desc, passType, pPassDesc );
-            for ( const RenderPassShaderStage& stage : stages._listStage )
+            for ( const RenderPassTypeInfo::ShaderStages::Stage& stage : stages._listStage )
             {
                 desc._listShaderDefine = stage._listDefine; // 그래픽스 스테이지는 같은 define 을 쓴다
                 if ( stage._stage == ShaderStage::Vertex )
@@ -460,7 +460,7 @@ namespace sw
             if ( bCapable == false )
                 continue; // 능력이 없는 백엔드는 이 디스패치를 쓰지 않는다(능력 질의로 가린 것이지 실패가 아니다)
             // 셰이더 경로 · 진입점 · define 은 쿠커와 같은 함수가 정한다(셰이더 assert 변형이 define 으로 온다). 컴퓨트 종류는 CS 하나다.
-            RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, _impl->_pipeline.getDesc()._listAttachment, engineDefaultAssets );
+            RenderPassTypeInfo::ShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, _impl->_pipeline.getDesc()._listAttachment, engineDefaultAssets );
             if ( stages._listStage.empty() )
                 continue;
             Impl::ComputePSOJob& computeJob = listComputeJob.emplace_back();
@@ -528,16 +528,16 @@ namespace sw
             const bool bComputeImplementation = pass.usesComputeImplementation( _impl->_pDevice->supportsNativeBindlessSampling() );
             if ( bComputeImplementation == false && RenderPassTypeInfo::find( pass._type ).isPipelineComputePass() == false )
                 continue;
-            RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, _impl->_pipeline.getDesc()._listAttachment, engineDefaultAssets );
+            RenderPassTypeInfo::ShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, _impl->_pipeline.getDesc()._listAttachment, engineDefaultAssets );
             if ( bComputeImplementation ? stages._computeImplementation.has_value() == false : stages._listStage.empty() )
                 continue; // 셰이더가 없는 패스는 로드 검증이 거절했다
-            RenderPassShaderStage& stage      = bComputeImplementation ? *stages._computeImplementation : stages._listStage.front();
-            Impl::ComputePSOJob&   computeJob = listComputeJob.emplace_back();
-            computeJob._shaderPath            = std::move( stage._shaderPath );
-            computeJob._entryPoint            = std::move( stage._entryPoint );
-            computeJob._listDefine            = std::move( stage._listDefine );
-            computeJob._pipelinePassName      = pass._name;
-            computeJob._passType              = pass._type; // 매개변수 표는 비어 있다 — 첨부는 RW 칸(`bindComputeRWTexture`)과 루트 상수의 번호로만 읽는다
+            RenderPassTypeInfo::ShaderStages::Stage& stage      = bComputeImplementation ? *stages._computeImplementation : stages._listStage.front();
+            Impl::ComputePSOJob&                     computeJob = listComputeJob.emplace_back();
+            computeJob._shaderPath                              = std::move( stage._shaderPath );
+            computeJob._entryPoint                              = std::move( stage._entryPoint );
+            computeJob._listDefine                              = std::move( stage._listDefine );
+            computeJob._pipelinePassName                        = pass._name;
+            computeJob._passType                                = pass._type; // 매개변수 표는 비어 있다 — 첨부는 RW 칸(`bindComputeRWTexture`)과 루트 상수의 번호로만 읽는다
         }
 
         // 출력 패스(Present · Canvas)의 포맷별 변종도 PSO 등록 단계에서 만든다. 기록 중에는 PSO 를 만들 수 없다(findOutputPSO 주석 참고).

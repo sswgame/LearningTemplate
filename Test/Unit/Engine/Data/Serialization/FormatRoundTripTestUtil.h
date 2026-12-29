@@ -85,7 +85,7 @@ namespace sw
         [[nodiscard]] static string describeShape( const XMLNode& node )
         {
             vector<string> listPart;
-            for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+            for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
                 listPart.push_back( string( "@" ).append( attribute.getName() ) );
             }

@@ -73,17 +73,6 @@ namespace sw
         int32 _value{ 0 };
     };
 
-    /** @brief 재질 하나입니다. 플래그 비트와 이름 붙은 수치(다 타는 스텝 수 등)를 담습니다. */
-    struct SW_GAME_API ElementMaterialDef
-    {
-        hashed_string                _id{};
-        vector<ElementMaterialParam> _listParam{};
-        uint32                       _flags{ 0 };
-
-        /** @brief 이름에 해당하는 수치입니다. 이 재질이 적지 않은 이름이면 비어 있습니다(부르는 쪽이 그 뜻을 정한다). */
-        [[nodiscard]] optional<int32> getParam( const hashed_string& name ) const;
-    };
-
     /** @brief 상태 하나입니다. 셀마다 최대 `ElementRuleCatalog::kMaxStatusCount` 개를 가질 수 있습니다. */
     REFLECT()
     struct SW_GAME_API ElementStatusDef
@@ -128,13 +117,6 @@ namespace sw
         optional<int32> _floodThrough{}; ///< `_floodStatus` 가 있으면 반드시 있다(읽을 때 본다)
     };
 
-    /** @brief 자극 하나입니다. 이름과 규칙 목록을 담습니다. */
-    struct ElementStimulusDef
-    {
-        hashed_string               _id{};
-        vector<ElementStimulusRule> _listRule{};
-    };
-
     /** @brief 스텝 규칙 하나입니다. 해당 종류가 쓰지 않는 필드는 읽지 않습니다. */
     struct ElementStepRule
     {
@@ -157,8 +139,26 @@ namespace sw
     class SW_GAME_API ElementRuleCatalog
     {
     public:
+        /** @brief 재질 하나입니다. 플래그 비트와 이름 붙은 수치(다 타는 스텝 수 등)를 담습니다. */
+        struct SW_GAME_API MaterialDef
+        {
+            hashed_string                _id{};
+            vector<ElementMaterialParam> _listParam{};
+            uint32                       _flags{ 0 };
+
+            /** @brief 이름에 해당하는 수치입니다. 이 재질이 적지 않은 이름이면 비어 있습니다(부르는 쪽이 그 뜻을 정한다). */
+            [[nodiscard]] optional<int32> getParam( const hashed_string& name ) const;
+        };
+
+        /** @brief 자극 하나입니다. 이름과 규칙 목록을 담습니다. */
+        struct StimulusDef
+        {
+            hashed_string               _id{};
+            vector<ElementStimulusRule> _listRule{};
+        };
+
         /** @brief 이 데이터 종류입니다(등록은 `ElementRuleCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ElementRuleCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType        = AssetTypeDesc::makeDataFile( "elementrules", AssetPathRule{ {}, {}, ".elements.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType        = AssetTypeDesc::makeDataFile( "elementrules", AssetTypeDesc::PathRule{ {}, {}, ".elements.xml" }, {} );
         static constexpr int32         kMaxFlagCount     = 32;
         static constexpr int32         kMaxStatusCount   = 4;
         static constexpr int32         kMaxMaterialCount = 255;
@@ -174,12 +174,12 @@ namespace sw
         optional<int32> findStatus( const hashed_string& id ) const;
         optional<int32> findStimulus( const hashed_string& id ) const;
 
-        bool                              hasFlag( int32 material, int32 flag ) const;
-        const vector<ElementMaterialDef>& getMaterials() const { return _listMaterial; }
-        const vector<ElementStatusDef>&   getStatuses() const { return _listStatus; }
-        const vector<ElementStimulusDef>& getStimuli() const { return _listStimulus; }
-        const vector<ElementStepRule>&    getStepRules() const { return _listStepRule; }
-        float32                           getStepTime() const { return _stepTime; }
+        bool                            hasFlag( int32 material, int32 flag ) const;
+        const vector<MaterialDef>&      getMaterials() const { return _listMaterial; }
+        const vector<ElementStatusDef>& getStatuses() const { return _listStatus; }
+        const vector<StimulusDef>&      getStimuli() const { return _listStimulus; }
+        const vector<ElementStepRule>&  getStepRules() const { return _listStepRule; }
+        float32                         getStepTime() const { return _stepTime; }
 
     private:
         // 더하기는 읽기만 쓴다. 코드가 표를 손으로 짜면 같은 규칙이 데이터와 두 벌이 된다.
@@ -209,12 +209,12 @@ namespace sw
                                       ValidationContext& context ) const;
 
     private:
-        vector<hashed_string>      _listFlag{};
-        vector<ElementMaterialDef> _listMaterial{};
-        vector<ElementStatusDef>   _listStatus{};
-        vector<ElementStimulusDef> _listStimulus{};
-        vector<ElementStepRule>    _listStepRule{};
-        float32                    _stepTime{ ElementRuleRootParams::kDefaultStepTime };
+        vector<hashed_string>    _listFlag{};
+        vector<MaterialDef>      _listMaterial{};
+        vector<ElementStatusDef> _listStatus{};
+        vector<StimulusDef>      _listStimulus{};
+        vector<ElementStepRule>  _listStepRule{};
+        float32                  _stepTime{ ElementRuleRootParams::kDefaultStepTime };
     };
 
     /**

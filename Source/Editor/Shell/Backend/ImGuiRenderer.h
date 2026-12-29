@@ -88,7 +88,7 @@ namespace sw::editor
         /**
          * @brief RHI 텍스처를 ImGui 텍스처 ID(칸 번호)로 등록합니다. 번호 등록은 다음 `prepareFrame` 이 한다. 핸들이 0 이면 nullptr 입니다.
          * @details UI 스레드(패널 이미지)와 게임 스레드(뷰 렌더 타깃 바꿔 끼우기 — `EditorRenderViewSubsystem::applyReadyAndPublishTargets`)가 부른다. 칸 표는 `_textureMutex` 가 지킨다.
-         *          받은 ID 는 게임 → UI 타깃 값 묶음(`EditorTargetSnapshot`)으로 UI 에 건너가고, 다음 UI 프레임부터 그린다.
+         *          받은 ID 는 게임 → UI 타깃 값 묶음(`EditorRenderViewSubsystem::TargetSnapshot`)으로 UI 에 건너가고, 다음 UI 프레임부터 그린다.
          * @param renderTargetSpace 렌더 타깃이 담은 색 공간(`Texture2D::getRenderTargetColorSpace`, 렌더 타깃이 아니면 `Undeclared`). 형식과 함께 다시 부호화할지 정한다(`Texture2D::isSampledLinear`)
          */
         void* registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace );

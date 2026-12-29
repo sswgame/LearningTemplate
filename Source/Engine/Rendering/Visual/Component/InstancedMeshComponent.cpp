@@ -91,7 +91,7 @@ namespace sw
     bool InstancedMeshComponent::isBatchProperty( PropertyName propertyName ) const
     {
         // 이 형식이 제 손으로 밝힌 칸만 본다(SceneComponent 아래 기반 칸은 넣지 않는다).
-        return StaticType()->findProperty( propertyName.get(), TypeScope::Own ) != nullptr;
+        return StaticType()->findProperty( propertyName.get(), TypeInfo::Scope::Own ) != nullptr;
     }
 
     void InstancedMeshComponent::onWorldTransformUpdated()
@@ -198,7 +198,7 @@ namespace sw
 
     bool InstancedMeshComponent::appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex )
     {
-        const MeshCPUView         view            = mesh.getCPUView();
+        const Mesh::CPUView       view            = mesh.getCPUView();
         const vector<MeshVertex>& listVertex      = view.getVertices();
         const vector<MeshVertex>& listLODVertex   = view.getLODVertices();
         const uint32              baseIndexCount  = mesh.getIndexCount();

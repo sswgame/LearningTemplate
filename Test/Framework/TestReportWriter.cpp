@@ -32,7 +32,7 @@ namespace sw
         _writer.beginArray();
     }
 
-    void TestReportWriter::beginItem( const TestReportItem& item )
+    void TestReportWriter::beginItem( const Item& item )
     {
         _writer.beginObject();
         _writer.key( AutomationReportKey::kName );

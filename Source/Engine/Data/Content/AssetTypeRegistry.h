@@ -3,7 +3,7 @@
  * @brief 에셋 종류 하나의 정의(`AssetTypeDesc`)와 그 등록표입니다. 종류를 더하는 일은 등록 줄(`SW_ASSET_TYPE`, `AssetTypeAutoRegister.h`) 하나입니다.
  * @details 한 종류의 사실(접미사 · 쿠킹 역할 · 판 · 경로 규칙 · 로더 · 메모리 태그)을 여러 표에 따로 적으면 한쪽만 늘어난다. 그래서 파생하는 쪽(쿠킹 경로 `AssetCookPath`,
  *          판 검사, 팩 쿠커의 잔재 판정, 카탈로그 편집기, 공유 캐시)이 모두 이 표를 읽는다. 언리얼 `UAssetManager` 의 Primary Asset Type 설정 · 유니티 `ScriptableObject` 타입 목록에 해당한다(기억에 의존).
- *          - 경로 규칙은 접미사 표와 다르다: 접미사는 쿠킹 역할을 정하고, 경로 규칙(`AssetPathRule`)은 접미사로 가를 수 없는 엔진 설정 파일(`ui_scale.xml`)을 가른다.
+ *          - 경로 규칙은 접미사 표와 다르다: 접미사는 쿠킹 역할을 정하고, 경로 규칙(`AssetTypeDesc::PathRule`)은 접미사로 가를 수 없는 엔진 설정 파일(`ui_scale.xml`)을 가른다.
  *            게임 팩 데이터(카탈로그 · 게임 설정)는 경로 규칙 대신 팩 매니페스트가 선언한다(`_bPackDeclared` — 판정은 `IAssetTypeSource` 칸). 접미사로 가르는 카탈로그는 등록 줄이 그 접미사를 규칙으로도 건다(`withSuffixPathRule`).
  *            규칙이나 팩 선언이 있는 종류만 카탈로그 편집기 · 맵 검사에 나온다.
  *          - 로더는 등록 줄의 사본에만 있다: 헤더의 `kAssetType` 은 쿠킹이 쓰는 사실만 적고, .cpp 의 등록 줄이 `withLoader` · `withSuffixPathRule` 로 더한 사본을 표에 올린다(로더 함수는 기능의 .cpp 에 있다).
@@ -65,23 +65,6 @@ namespace sw
         {
             return static_cast<E>( _format );
         }
-    };
-
-    /**
-     * @struct AssetPathRule
-     * @brief 데이터 파일 종류가 어느 경로의 파일인지 적은 선언입니다(접두 · 포함 · 접미, 대소문자 무시). 빈 칸은 보지 않습니다.
-     * @details 함수로 적으면 에디터가 규칙을 보일 수 없고 두 종류가 같은 파일에 맞는지 따질 수 없다. 한 파일은 정확히 한 종류에만 맞아야 한다(`AssetTypeRegistry::collectPathMatches` 가 둘 이상이면 테스트가 진다).
-     */
-    struct SW_API AssetPathRule
-    {
-        string_view _prefix{};   ///< 에셋 id 가 이것으로 시작해야 합니다(`game/`)
-        string_view _contains{}; ///< 에셋 id 가 이것을 담아야 합니다(`/definitions/appearance/`)
-        string_view _suffix{};   ///< 에셋 id 가 이것으로 끝나야 합니다(`.render2d.xml`)
-
-        /** @brief 규칙이 하나도 없으면 true 입니다 — 어떤 파일에도 맞지 않습니다(카탈로그가 아닌 종류). */
-        [[nodiscard]] constexpr bool isEmpty() const { return _prefix.empty() && _contains.empty() && _suffix.empty(); }
-        /** @brief @p assetID 가 적힌 규칙에 모두 맞으면 true 입니다(대소문자 무시). */
-        [[nodiscard]] bool matches( string_view assetID ) const;
     };
 
     /**
@@ -152,17 +135,34 @@ namespace sw
      */
     struct AssetTypeDesc
     {
+        /**
+         * @struct PathRule
+         * @brief 데이터 파일 종류가 어느 경로의 파일인지 적은 선언입니다(접두 · 포함 · 접미, 대소문자 무시). 빈 칸은 보지 않습니다.
+         * @details 함수로 적으면 에디터가 규칙을 보일 수 없고 두 종류가 같은 파일에 맞는지 따질 수 없다. 한 파일은 정확히 한 종류에만 맞아야 한다(`AssetTypeRegistry::collectPathMatches` 가 둘 이상이면 테스트가 진다).
+         */
+        struct SW_API PathRule
+        {
+            string_view _prefix{};   ///< 에셋 id 가 이것으로 시작해야 합니다(`game/`)
+            string_view _contains{}; ///< 에셋 id 가 이것을 담아야 합니다(`/definitions/appearance/`)
+            string_view _suffix{};   ///< 에셋 id 가 이것으로 끝나야 합니다(`.render2d.xml`)
+
+            /** @brief 규칙이 하나도 없으면 true 입니다 — 어떤 파일에도 맞지 않습니다(카탈로그가 아닌 종류). */
+            [[nodiscard]] constexpr bool isEmpty() const { return _prefix.empty() && _contains.empty() && _suffix.empty(); }
+            /** @brief @p assetID 가 적힌 규칙에 모두 맞으면 true 입니다(대소문자 무시). */
+            [[nodiscard]] bool matches( string_view assetID ) const;
+        };
+
         string_view        _name{};                  ///< 종류 이름 — 로그 · 에디터 레이블 키 · 공유 캐시의 종류 이름. 등록된 종류끼리 겹치지 않는다(대소문자 무시)
         const AssetSuffix* _pSuffix{ nullptr };      ///< 접미사 목록(파일로 가르지 않는 종류는 nullptr)
         uint32             _suffixCount{ 0 };        ///< `_pSuffix` 의 수
         string_view        _cookedSuffix{};          ///< 쿠킹본 접미사(쿠킹하지 않는 종류는 빈 글)
         AssetFormatVersion _formatVersion{ 0 };      ///< 저작 XML 의 현재 판. 저장 형태가 호환되지 않게 바뀌면 올린다
         string_view        _excludeGroup{};          ///< 빌드 타깃이 패키지에서 뺄 수 있는 묶음(`Texture` · `ShaderBinary` · `Audio`). 없으면 빈 글 — 쿠킹 표의 `target_excluded_asset_types` 가 이 이름을 가리킨다
-        AssetPathRule      _pathRule{};              ///< 데이터 파일의 경로 규칙(`.render2d.xml`, 접미사가 있는 종류는 `withSuffixPathRule`). 이것도 팩 선언도 없으면 카탈로그 편집기에 나오지 않는다
+        PathRule           _pathRule{};              ///< 데이터 파일의 경로 규칙(`.render2d.xml`, 접미사가 있는 종류는 `withSuffixPathRule`). 이것도 팩 선언도 없으면 카탈로그 편집기에 나오지 않는다
         AssetTypeLoader    _loader{};                ///< 진짜 로더와 읽는 방식(등록 줄이 넣는다)
         const string_view* _pBuiltinName{ nullptr }; ///< 파일이 아니라 엔진이 만드는 에셋의 이름(내장 도형 `Cube`). 없으면 nullptr
         uint32             _builtinNameCount{ 0 };   ///< `_pBuiltinName` 의 수
-        AssetPathRule      _runtimePath{};           ///< 파일이 아니라 실행 중에 만드는 자원의 경로 규칙(렌더 텍스처 `rendertarget/`). 비어 있으면 없다
+        PathRule           _runtimePath{};           ///< 파일이 아니라 실행 중에 만드는 자원의 경로 규칙(렌더 텍스처 `rendertarget/`). 비어 있으면 없다
         bool               _bPackDeclared{ false };  ///< 팩 매니페스트가 이 종류의 에셋을 선언한다(`<Data>` 줄). 경로로 가르지 않고 `IAssetTypeSource` 가 답한다
         /**
          * @brief 합 종류를 이루는 종류들입니다(소리 참조 = 소리 파일 + 소리 그래프). 합 종류는 자기 접미사 없이 이 종류들의 경로를 받는다(`makeUnion`).
@@ -237,7 +237,7 @@ namespace sw
             return false;
         }
         /** @brief @p rule 을 실행 중에 만드는 자원의 경로 규칙으로 가진 사본입니다(헤더의 `kAssetType`). 그런 경로도 이 종류의 참조로 받되 파일로 찾지 않는다. */
-        [[nodiscard]] constexpr AssetTypeDesc withRuntimePath( const AssetPathRule& rule ) const
+        [[nodiscard]] constexpr AssetTypeDesc withRuntimePath( const PathRule& rule ) const
         {
             AssetTypeDesc copy = *this;
             copy._runtimePath  = rule;
@@ -260,7 +260,7 @@ namespace sw
             return copy;
         }
         /** @brief 접미사 · 쿠킹이 없는 데이터 파일 종류입니다(등록 줄). */
-        [[nodiscard]] static constexpr AssetTypeDesc makeDataFile( string_view name, const AssetPathRule& rule, const AssetTypeLoader& loader )
+        [[nodiscard]] static constexpr AssetTypeDesc makeDataFile( string_view name, const PathRule& rule, const AssetTypeLoader& loader )
         {
             AssetTypeDesc def;
             def._name     = name;
@@ -297,15 +297,6 @@ namespace sw
         }
     };
 
-    /** @struct AssetSuffixMatch @brief 경로가 맞은 접미사입니다. 맞은 것이 없으면 둘 다 nullptr 입니다. */
-    struct AssetSuffixMatch
-    {
-        const AssetTypeDesc* _pType{ nullptr };
-        const AssetSuffix*   _pSuffix{ nullptr };
-
-        bool isMatched() const { return _pType != nullptr; }
-    };
-
     /**
      * @class AssetTypeRegistry
      * @brief 등록된 에셋 종류의 표입니다. 파일 머리말 참고. 정적 초기화와 모듈 적재 · 해제에서 고치고, 그 밖에서는 읽기만 합니다.
@@ -315,6 +306,15 @@ namespace sw
     class SW_API AssetTypeRegistry
     {
     public:
+        /** @struct SuffixMatch @brief 경로가 맞은 접미사입니다. 맞은 것이 없으면 둘 다 nullptr 입니다. */
+        struct SuffixMatch
+        {
+            const AssetTypeDesc* _pType{ nullptr };
+            const AssetSuffix*   _pSuffix{ nullptr };
+
+            bool isMatched() const { return _pType != nullptr; }
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 이름이 @p name 인 종류입니다(대소문자 무시). 없으면 nullptr 입니다. 받은 정의는 그 종류를 올린 모듈이 내려가기 전까지 삽니다. */
         static const AssetTypeDesc* findType( string_view name );
@@ -329,7 +329,7 @@ namespace sw
         [[nodiscard]] static bool validateLoad( const AssetTypeDesc& def, const AssetID& assetID );
 
         /** @brief @p path 끝에 맞는 접미사입니다 — 가장 긴 것이 먼저, 길이가 같으면 등록 순이다. 대소문자는 가리지 않습니다. */
-        static AssetSuffixMatch findSuffix( string_view path );
+        static SuffixMatch findSuffix( string_view path );
         /** @brief @p path 의 접미사가 종류 @p def 의 것이면 true 입니다(이름으로 비교한다 — 정의는 DLL 마다 사본일 수 있다). 캐시가 "내 종류의 경로인가" 를 볼 때 씁니다. */
         static bool isPathOfType( string_view path, const AssetTypeDesc& def );
         /** @brief @p path 가 맞은 종류의 제외 묶음(`_excludeGroup`)입니다. 맞은 종류가 없거나 묶음이 없으면 빈 글입니다. */

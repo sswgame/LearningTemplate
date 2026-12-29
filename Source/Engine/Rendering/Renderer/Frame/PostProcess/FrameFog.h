@@ -36,20 +36,6 @@ namespace sw
     };
 
     /**
-     * @brief 이번 프레임의 안개를 셰이더 상수 모양으로 둔 것입니다(`g_FogColorDensity` · `g_FogHeightParams` · `g_FogInscatter` · `g_FogVolumeParams`, 배치는 `FogSettings` 머리 주석).
-     * @details 볼륨 안개 값(`_volumeParams`)의 x 는 안개 패스가 뷰마다 덮는다 — 이 뷰에서 froxel 패스가 돌았을 때만 1 이다(추가 뷰는 볼륨을 계산하지 않는다).
-     */
-    struct FrameFogState
-    {
-        float4 _colorDensity{};                 ///< rgb 안개 색, w 밀도
-        float4 _heightParams{};                 ///< x 높이 감쇠, y 기준 높이, z 시작 거리, w 최대 불투명도
-        float4 _inscatter{};                    ///< rgb 방향광 산란 색 × 세기, w 지수
-        float4 _volumeParams{};                 ///< x 볼륨 안개를 켠 1 · 끈 0, y 볼륨 거리, z 산란 배율, w 이방성
-        uint8  _bVolumetric{ SW_FALSE };        ///< 설정이 볼륨 안개를 켰다(froxel 패스가 도는지는 `FrameFog::needsVolume` · 패스 고르기)
-        uint8  _bVolumetricShadows{ SW_FALSE }; ///< 볼륨 안개가 방향광 그림자 맵을 읽는다(`FogSettings::_bVolumetricShadows`)
-    };
-
-    /**
      * @class FrameFog
      * @brief 프레임 안개 상태와 볼륨 안개의 상수입니다. 파일 머리말 참고.
      */
@@ -57,6 +43,20 @@ namespace sw
     class SW_API FrameFog
     {
     public:
+        /**
+         * @brief 이번 프레임의 안개를 셰이더 상수 모양으로 둔 것입니다(`g_FogColorDensity` · `g_FogHeightParams` · `g_FogInscatter` · `g_FogVolumeParams`, 배치는 `FogSettings` 머리 주석).
+         * @details 볼륨 안개 값(`_volumeParams`)의 x 는 안개 패스가 뷰마다 덮는다 — 이 뷰에서 froxel 패스가 돌았을 때만 1 이다(추가 뷰는 볼륨을 계산하지 않는다).
+         */
+        struct State
+        {
+            float4 _colorDensity{};                 ///< rgb 안개 색, w 밀도
+            float4 _heightParams{};                 ///< x 높이 감쇠, y 기준 높이, z 시작 거리, w 최대 불투명도
+            float4 _inscatter{};                    ///< rgb 방향광 산란 색 × 세기, w 지수
+            float4 _volumeParams{};                 ///< x 볼륨 안개를 켠 1 · 끈 0, y 볼륨 거리, z 산란 배율, w 이방성
+            uint8  _bVolumetric{ SW_FALSE };        ///< 설정이 볼륨 안개를 켰다(froxel 패스가 도는지는 `FrameFog::needsVolume` · 패스 고르기)
+            uint8  _bVolumetricShadows{ SW_FALSE }; ///< 볼륨 안개가 방향광 그림자 맵을 읽는다(`FogSettings::_bVolumetricShadows`)
+        };
+
         REFLECT_BODY( DevReflect );
         FrameFog()                             = default;
         FrameFog( const FrameFog& )            = delete;
@@ -74,7 +74,7 @@ namespace sw
         /** @brief 이번 프레임에 안개(`FogComponent` · 물속)가 있으면 true 입니다. 기록 전에 정하고 패스는 읽기만 합니다. */
         bool hasFrameFog() const { return _bHasFrameFog == SW_TRUE; }
         /** @brief 이번 프레임의 안개 상수입니다. `hasFrameFog` 가 false 면 값이 비어 있습니다. */
-        const FrameFogState& getFrameFog() const { return _frameFog; }
+        const State& getFrameFog() const { return _frameFog; }
         /** @brief 이번 프레임의 볼륨 상태(켜졌거나 왜 꺼졌는지)입니다. `prepareVolumetricFog` 가 정한다. */
         FogVolumeState getVolumeState() const { return _volumeState; }
         /**
@@ -107,7 +107,7 @@ namespace sw
         bool needsVolume() const { return _bHasFrameFog == SW_TRUE && _frameFog._bVolumetric == SW_TRUE; }
 
     private:
-        FrameFogState  _frameFog{};
+        State          _frameFog{};
         float32        _historyWeight{ 0.0f };  ///< `VolumetricFogSettings::_historyWeight`
         uint32         _shadowSampleCount{ 0 }; ///< `VolumetricFogSettings::_shadowSampleCount` — 설정이 그림자를 끄면 0
         uint32         _localVolumeCount{ 0 };  ///< 이번 프레임 올린 지역 안개 볼륨 수(`setLocalVolumeCount`)

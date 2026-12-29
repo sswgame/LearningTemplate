@@ -133,7 +133,7 @@ namespace sw::editor
     void PreferencesViewModel::syncHistorySource()
     {
         using PreferencesRegistry = NamedEntryRegistry<EditorPreferencesRegistration>;
-        EditorStateTextSource source;
+        EditorStateTextHistory::Source source;
         if ( _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr ) // 그리기 함수 페이지는 값의 주인이 따로 있다
         {
             // 이름 글은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 두 델리게이트가 공유 상태로 쥔다.

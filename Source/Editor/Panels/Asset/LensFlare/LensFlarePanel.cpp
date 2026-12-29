@@ -82,13 +82,13 @@ namespace sw::editor
         void drawSprite( const EditorPlaneCanvas& canvas, uint32 index, float32 brightness );
 
     private:
-        LensFlareEditModel             _model;
-        EditorThumbnailCache           _textureThumbnail; ///< Image 원소의 텍스처
-        vector<LensFlarePreviewSprite> _listSprite;       ///< 그리는 스프라이트(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
-        EditorPlaneCanvasState         _viewState;        ///< 끄는 빛 손잡이
-        float2                         _light;            ///< 빛 자리(평면 단위)
-        float2                         _shownLight;       ///< 그린 빛 자리. 끄는 동안은 놓일 자리다
-        uint32                         _selectedElement;
+        LensFlareEditModel                        _model;
+        EditorThumbnailCache                      _textureThumbnail; ///< Image 원소의 텍스처
+        vector<LensFlareEditModel::PreviewSprite> _listSprite;       ///< 그리는 스프라이트(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        EditorPlaneCanvas::State                  _viewState;        ///< 끄는 빛 손잡이
+        float2                                    _light;            ///< 빛 자리(평면 단위)
+        float2                                    _shownLight;       ///< 그린 빛 자리. 끄는 동안은 놓일 자리다
+        uint32                                    _selectedElement;
     };
 
     SW_EDITOR_PANEL( LensFlarePanel, LensFlarePanel::kPanelID, EditorPanelCategory::Tool, LensFlare );
@@ -160,7 +160,7 @@ namespace sw::editor
         _textureThumbnail.update();
         _model.collectSprites( _shownLight, kAspect, _listSprite );
         float32 maxChannel = 0.0f;
-        for ( const LensFlarePreviewSprite& sprite : _listSprite )
+        for ( const LensFlareEditModel::PreviewSprite& sprite : _listSprite )
         {
             maxChannel = MathUtil::max( maxChannel, MathUtil::max( sprite._color._x, MathUtil::max( sprite._color._y, sprite._color._z ) ) );
         }
@@ -174,7 +174,7 @@ namespace sw::editor
         {
             drawSprite( canvas, index, brightness );
         }
-        const EditorPlaneHandleResult handle = canvas.drawHandle( 0, _light, true );
+        const EditorPlaneCanvas::HandleResult handle = canvas.drawHandle( 0, _light, true );
         EditorAutomationTags::record( "lensFlare.light" ); // 시나리오가 빛을 끈다
         _shownLight = float2{ MathUtil::clamp( handle._position._x, viewMin._x, viewMax._x ), MathUtil::clamp( handle._position._y, viewMin._y, viewMax._y ) };
         if ( handle._bReleased )
@@ -183,15 +183,15 @@ namespace sw::editor
 
     void LensFlarePanel::drawSprite( const EditorPlaneCanvas& canvas, uint32 index, float32 brightness )
     {
-        const LensFlarePreviewSprite& sprite = _listSprite[index];
-        const float2                  half   = sprite._halfSize;
-        const float2                  spriteMin{ sprite._center._x - half._x, sprite._center._y - half._y };
-        const float2                  spriteMax{ sprite._center._x + half._x, sprite._center._y + half._y };
-        const float2                  low    = canvas.toScreen( spriteMin );
-        const float2                  high   = canvas.toScreen( spriteMax );
-        const float2                  middle = canvas.toScreen( sprite._center );
-        const ImVec2                  center{ middle._x, middle._y };
-        const float32                 radius = ( high._x - low._x ) * 0.5f; // 두 축의 축척이 같아 화면에서도 원이다
+        const LensFlareEditModel::PreviewSprite& sprite = _listSprite[index];
+        const float2                             half   = sprite._halfSize;
+        const float2                             spriteMin{ sprite._center._x - half._x, sprite._center._y - half._y };
+        const float2                             spriteMax{ sprite._center._x + half._x, sprite._center._y + half._y };
+        const float2                             low    = canvas.toScreen( spriteMin );
+        const float2                             high   = canvas.toScreen( spriteMax );
+        const float2                             middle = canvas.toScreen( sprite._center );
+        const ImVec2                             center{ middle._x, middle._y };
+        const float32                            radius = ( high._x - low._x ) * 0.5f; // 두 축의 축척이 같아 화면에서도 원이다
         if ( index == _selectedElement )
             canvas.drawRectangle( spriteMin, spriteMax, ImGui::GetColorU32( ImGuiCol_CheckMark ) );
 

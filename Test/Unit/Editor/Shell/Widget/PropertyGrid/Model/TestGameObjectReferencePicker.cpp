@@ -28,7 +28,7 @@ namespace
     {
         static constexpr const utf8* kCollectSceneChoices = "collectSceneChoices";
 
-        static void collectSceneChoices( const Scene& scene, const GameObjectReference& current, GameObjectReferenceScene& outRow ) { test::ReflectedMethod<void( const Scene&, const GameObjectReference&, GameObjectReferenceScene& )>::callStatic<GameObjectReferencePickerState>( kCollectSceneChoices, scene, current, outRow ); }
+        static void collectSceneChoices( const Scene& scene, const GameObjectReference& current, GameObjectReferencePickerState::GameObjectReferenceScene& outRow ) { test::ReflectedMethod<void( const Scene&, const GameObjectReference&, GameObjectReferencePickerState::GameObjectReferenceScene& )>::callStatic<GameObjectReferencePickerState>( kCollectSceneChoices, scene, current, outRow ); }
     };
 } // namespace
 
@@ -51,7 +51,7 @@ SW_TEST_CASE( GameObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
     GameObjectReference current;
     SW_REQUIRE_TRUE( GameObjectReference::tryMakeReference( scene, pickedID, current ) ); // 앞서 고른 값
 
-    editor::GameObjectReferenceScene row;
+    editor::GameObjectReferencePickerState::GameObjectReferenceScene row;
     GameObjectReferencePickerStateTestAccess::collectSceneChoices( scene, current, row );
     SW_EXPECT_FALSE( row._title.empty() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, row._listChoice.size() );

@@ -57,14 +57,14 @@ namespace sw
                 const bool bWellFormed = open > 0 && target.back() == ']' && open + 2 < target.size() &&
                                          StringUtil::parseInt( target.substr( open + 1, target.size() - open - 2 ), outIndex ) && outIndex >= 0;
                 if ( bWellFormed == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a target must be Name[N] with N a non-negative integer", target } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "a target must be Name[N] with N a non-negative integer", target } );
                 outBaseName = target.substr( 0, open );
                 return true;
             }
 
             /** @brief 고르지 못한 까닭입니다 — 대상(@p pFormat 은 `formatstring` 서식)에 무엇을 찾았는지 적는다. */
             template <typename... Args>
-            [[nodiscard]] static unexpected<Error> fail( ErrorType type, const utf8* pMessage, const utf8* pFormat, Args&&... args )
+            [[nodiscard]] static unexpected<Error> fail( Error::Type type, const utf8* pMessage, const utf8* pFormat, Args&&... args )
             {
                 utf8 arrDetail[kProblemCapacity]{};
                 formatstring( arrDetail, kProblemCapacity, pFormat, std::forward<Args>( args )... );
@@ -92,7 +92,7 @@ namespace sw
             /** @brief `find` 의 까닭을 질의의 결과 종류로 옮깁니다. */
             static AutomationTargetLookup classifyLookupError( const Error& error )
             {
-                return error.type() == ErrorType::NotFound ? AutomationTargetLookup::Missing : AutomationTargetLookup::Rejected;
+                return error.type() == Error::Type::NotFound ? AutomationTargetLookup::Missing : AutomationTargetLookup::Rejected;
             }
         };
     } // namespace
@@ -178,9 +178,9 @@ namespace sw
     {
         using Internal = AutomationWatchRegistryInternal;
         if ( target.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "no target is given" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "no target is given" } );
         if ( pManager == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "there is no active scene" } );
+            return unexpected( Error{ Error::Type::NotFound, "there is no active scene" } );
         vector<TObject*>     listObject;
         string_view          baseName;
         int32                index = 0;
@@ -192,18 +192,18 @@ namespace sw
             Internal::collectByBaseName( *pManager, baseName, listObject );
             if ( static_cast<size_t>( index ) < listObject.size() )
                 return listObject[static_cast<size_t>( index )];
-            return Internal::fail( ErrorType::NotFound, "no object at that index", "%# (%# live object(s) named %#)", target, listObject.size(), baseName );
+            return Internal::fail( Error::Type::NotFound, "no object at that index", "%# (%# live object(s) named %#)", target, listObject.size(), baseName );
         }
         TObject* pObject = pManager->findGameObjectByName( hashed_string( target ) );
         if ( pObject == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no object named", target } );
+            return unexpected( Error{ Error::Type::NotFound, "no object named", target } );
         // 번호를 적지 않은 이름인데 같은 밑의 오브젝트가 여럿이면 어느 것을 뜻했는지 모른다.
         if ( GameObjectManager::computeBaseName( target ).size() == target.size() )
         {
             Internal::collectByBaseName( *pManager, target, listObject );
             if ( listObject.size() > 1 )
             {
-                return Internal::fail( ErrorType::InvalidArgument, "several objects share the name - pick one with Name[N]", "%# objects are named %# (%#) - %#[0..%#]",
+                return Internal::fail( Error::Type::InvalidArgument, "several objects share the name - pick one with Name[N]", "%# objects are named %# (%#) - %#[0..%#]",
                                        listObject.size(), target, Internal::describeSiblings( listObject ), target, listObject.size() - 1 );
             }
         }
@@ -227,7 +227,7 @@ namespace sw
 
     unexpected<Error> AutomationTarget::failComponent( const utf8* pMessage, string_view target, const TypeInfo* pType )
     {
-        return AutomationWatchRegistryInternal::fail( ErrorType::NotFound, pMessage, "'%#' %#", target, pType != nullptr ? pType->_name.c_str() : "(type unloaded)" );
+        return AutomationWatchRegistryInternal::fail( Error::Type::NotFound, pMessage, "'%#' %#", target, pType != nullptr ? pType->_name.c_str() : "(type unloaded)" );
     }
 
     const GameObject* AutomationWatchQuery::findTargetObject( AutomationWatchValue& outValue ) const

@@ -160,7 +160,7 @@ namespace sw::editor
         IdentityToken            _skeletonID{}; ///< `_instance` 를 묶으려 한 스켈레톤 판
     };
 
-    const vector<string>* RigDebugViewState::findAttributeNames( const RigDebugAttributeRow& attribute ) const
+    const vector<string>* RigDebugViewModel::State::findAttributeNames( const RigDebugAttributeRow& attribute ) const
     {
         if ( attribute._type == RigNodeAttributeType::Text )
             return nullptr;
@@ -256,10 +256,10 @@ namespace sw::editor
         }
         // 고른 노드의 칸은 리그 파일에서 읽는다 — 인스턴스의 노드는 이름을 번호로 푼 뒤라 칸 글을 들지 않는다.
         _listAttribute.clear();
-        vector<RigNodeAttribute> listAttribute;
+        vector<RigSaveParams::NodeAttribute> listAttribute;
         if ( _selectedNode.has_value() && *_selectedNode < instance.getNodeCount() )
             RigSaveParams::readNodeAttributes( modifier, instance.getNode( *_selectedNode ).getName(), listAttribute );
-        for ( RigNodeAttribute& attribute : listAttribute )
+        for ( RigSaveParams::NodeAttribute& attribute : listAttribute )
         {
             _listAttribute.push_back( RigDebugAttributeRow{ std::move( attribute._key ), std::move( attribute._value ), attribute._type } );
         }
@@ -268,7 +268,7 @@ namespace sw::editor
         _listAttributeNode = _selectedNode;
     }
 
-    void RigDebugViewModel::gather( RigDebugViewState& outState )
+    void RigDebugViewModel::gather( State& outState )
     {
         using Internal = RigDebugViewModelInternal;
         outState._listNode.clear();
@@ -313,8 +313,8 @@ namespace sw::editor
         outState._listNode.resize( instance.getNodeCount() );
         for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
         {
-            const RigNode&   node = instance.getNode( nodeIndex );
-            RigDebugNodeRow& row  = outState._listNode[nodeIndex];
+            const RigNode&  node = instance.getNode( nodeIndex );
+            State::NodeRow& row  = outState._listNode[nodeIndex];
             row._listBoneIndex.clear();
             node.collectWrittenBones( row._listBoneIndex );
             row._name       = node.getName().empty() ? "(unnamed)" : node.getName().c_str();
@@ -337,7 +337,7 @@ namespace sw::editor
             BoneTransform       combined{};
             const bool          bOwnUnit     = instance.tryGetOwnTargetBinding( targetIndex, bone, combined );
             const bool          bEditingThis = targetEdit._objectID == objectID && targetEdit._targetIndex == targetIndex;
-            RigDebugTargetRow&  row          = outState._listTarget[targetIndex];
+            State::TargetRow&   row          = outState._listTarget[targetIndex];
             row._name                        = def._name.c_str();
             row._translation                 = bEditingThis && targetEdit._bPending == SW_TRUE ? targetEdit._pending._translation : def._offset._translation;
             row._bOwnUnit                    = bOwnUnit ? SW_TRUE : SW_FALSE;
@@ -394,8 +394,8 @@ namespace sw::editor
         const bool                         bNoRig    = pUnit == nullptr || pInstance == nullptr || pModifier->getRigPath().empty();
         if ( bNoRig )
             return;
-        const RigInstance&    instance = *pInstance;
-        RigNodeTemplateParams templateParams;
+        const RigInstance&                instance = *pInstance;
+        RigSaveParams::NodeTemplateParams templateParams;
         templateParams._type           = hashed_string( typeName );
         templateParams._target         = hashed_string( targetName );
         templateParams._listBone       = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
@@ -437,7 +437,7 @@ namespace sw::editor
         if ( bNoRig || bNoEdit )
             return;
         RigSaveParams params;
-        params._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ pInstance->getNode( nodeIndex ).getName(), string{ key }, string{ value } } );
+        params._listNodeAttribute.push_back( RigSaveParams::NodeAttributeSaveParams{ pInstance->getNode( nodeIndex ).getName(), string{ key }, string{ value } } );
         _status = RigSaveParams::writeToRigFile( *pModifier, params, "Edit Rig Node" );
     }
 

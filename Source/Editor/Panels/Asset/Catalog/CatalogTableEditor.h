@@ -28,22 +28,6 @@ namespace sw::editor
 {
     class EditorWidth; // Shell/Widget/EditorWidgets.h
 
-    /** @brief 창이 문서에서 모은 값(곡선 · 자식 표)이 어느 문서 · 세대 · 원소 것인지입니다. 셋이 그대로면 프레임마다 다시 모으지 않는다. */
-    struct CatalogCollectKey
-    {
-        const CatalogDocument* _pDocument{ nullptr }; ///< 주소만 견준다
-        uint32                 _generation{ 0 };
-        optional<int32>        _owner{};
-
-        [[nodiscard]] bool matches( const CatalogDocument& document, const optional<int32>& owner ) const { return _pDocument == &document && _generation == document.getGeneration() && _owner == owner; }
-        void               store( const CatalogDocument& document, const optional<int32>& owner )
-        {
-            _pDocument  = &document;
-            _generation = document.getGeneration();
-            _owner      = owner;
-        }
-    };
-
     /**
      * @class CatalogTableEditor
      * @brief 테이블 그리기와 보류 중인 편집을 가진 위젯입니다. 문서는 가지지 않습니다.
@@ -61,6 +45,22 @@ namespace sw::editor
         const string& getLastActionText() const { return _lastActionText; }
 
     private:
+        /** @brief 창이 문서에서 모은 값(곡선 · 자식 표)이 어느 문서 · 세대 · 원소 것인지입니다. 셋이 그대로면 프레임마다 다시 모으지 않는다. */
+        struct CollectKey
+        {
+            const CatalogDocument* _pDocument{ nullptr }; ///< 주소만 견준다
+            uint32                 _generation{ 0 };
+            optional<int32>        _owner{};
+
+            [[nodiscard]] bool matches( const CatalogDocument& document, const optional<int32>& owner ) const { return _pDocument == &document && _generation == document.getGeneration() && _owner == owner; }
+            void               store( const CatalogDocument& document, const optional<int32>& owner )
+            {
+                _pDocument  = &document;
+                _generation = document.getGeneration();
+                _owner      = owner;
+            }
+        };
+
         /** @brief 그룹 하나의 제목 · 표 · "Add row" 단추를 그립니다. 자체 시험 표식(`bFirstCell` · `bFirstCurveButton`)은 문서 전체에서 처음 한 번만 남기도록 호출 사이로 이어 받습니다. */
         void drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, const vector<int32>& listVisibleRow, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton,
                         bool& inoutbFirstVariantButton );
@@ -101,8 +101,8 @@ namespace sw::editor
     private:
         vector<CatalogCurve>                    _listCurve;         ///< 곡선 창이 이번 프레임에 그리는 곡선
         vector<CatalogGradient>                 _listGradient;      ///< 그 가운데 네 채널이 갖춰진 묶음
-        CatalogCollectKey                       _curveKey;          ///< `_listCurve` · `_listGradient` 를 모은 곳
-        CatalogCollectKey                       _childKey;          ///< `_listChildSection` 을 모은 곳
+        CollectKey                              _curveKey;          ///< `_listCurve` · `_listGradient` 를 모은 곳
+        CollectKey                              _childKey;          ///< `_listChildSection` 을 모은 곳
         vector<CatalogCurve>                    _listProbeCurve;    ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
         unordered_map<int32, bool>              _mapRowHasCurve;    ///< 원소 번호 → 곡선이 있나. 문서가 바뀌면(`_pProbeDocument` · `_probeGeneration`) 비운다
         const CatalogDocument*                  _pProbeDocument;    ///< `_mapRowHasCurve` 가 물은 문서(주소만 견준다)

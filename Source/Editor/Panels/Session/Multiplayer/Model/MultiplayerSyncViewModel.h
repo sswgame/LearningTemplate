@@ -17,7 +17,6 @@
 namespace sw::editor
 {
     class MultiplayerSyncClientQuery;
-    struct MultiplayerSyncViewState;
 
     /**
      * @class MultiplayerSyncViewModel
@@ -26,6 +25,8 @@ namespace sw::editor
     class MultiplayerSyncViewModel
     {
     public:
+        struct State;
+
         MultiplayerSyncViewModel();
         ~MultiplayerSyncViewModel();
 
@@ -34,7 +35,7 @@ namespace sw::editor
 
         /** @brief 온 클라이언트 답을 칸에 담고, 시한을 넘긴 질의를 오류로 끝냅니다. 탭이 보이는 프레임마다 `gather` 앞에 부릅니다. */
         void poll();
-        void gather( MultiplayerSyncViewState& outState ) const;
+        void gather( State& outState ) const;
 
         /** @brief 읽을 해시 줄 이름을 정합니다(씬 줄 `scene`, 또는 키트가 더한 줄). 형식이 틀리면 오류 줄에 이유가 보입니다. */
         void setHashChannel( string_view channelName );
@@ -62,35 +63,35 @@ namespace sw::editor
         unique_ptr<MultiplayerSyncClientQuery> _pClientQuery; ///< 클라이언트 답 기다리기 · 질의 오류
     };
 
-    /** @brief 비교할 이력 한 칸의 값입니다. */
-    struct MultiplayerSyncSourceRow
-    {
-        string _label{};        ///< 어디서 읽었는가(주소 · 파일 경로)
-        uint64 _firstTick{ 0 }; ///< `_sampleCount` 가 0 이면 뜻이 없다
-        uint64 _lastTick{ 0 };
-        uint32 _sampleCount{ 0 }; ///< 0 이면 빈 칸
-    };
-
-    /** @brief 세션 클라이언트 원천 하나(서버 0 번은 빠진다)입니다. */
-    struct MultiplayerSyncClientRow
-    {
-        string _label{};
-        int32  _processIndex{ 0 };
-        uint8  _bRunning{ SW_FALSE };
-        uint8  _arrWaiting[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸(A · B)마다 이 프로세스의 이력 답을 기다리는 중이다
-    };
-
     /** @brief Sync 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct MultiplayerSyncViewState
+    struct MultiplayerSyncViewModel::State
     {
-        MultiplayerSyncSourceRow         _arrSource[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸 A · B
-        vector<MultiplayerSyncClientRow> _listClient{};                                       ///< 세션이 돌 때만 채운다
-        vector<string>                   _listDifferingObject{};                              ///< 마지막 "Which objects differ" 가 짚은 오브젝트(이름 순)
-        string                           _hashChannel{};                                      ///< 읽을 해시 줄 이름
-        string                           _comparisonText{};                                   ///< 지금 칸으로 한 비교 결과 한 줄. 낡았거나 없으면 비어 있다
-        string                           _error{};                                            ///< 마지막 질의 오류(시간 초과 포함)
-        uint64                           _objectTick{ 0 };                                    ///< 마지막으로 견준 오브젝트 해시의 틱
-        uint8                            _bSessionRunning{ SW_FALSE };
-        uint8                            _bObjectComparison{ SW_FALSE }; ///< 마지막 "Which objects differ" 가 끝까지 갔다
+        /** @brief 비교할 이력 한 칸의 값입니다. */
+        struct SourceRow
+        {
+            string _label{};        ///< 어디서 읽었는가(주소 · 파일 경로)
+            uint64 _firstTick{ 0 }; ///< `_sampleCount` 가 0 이면 뜻이 없다
+            uint64 _lastTick{ 0 };
+            uint32 _sampleCount{ 0 }; ///< 0 이면 빈 칸
+        };
+
+        /** @brief 세션 클라이언트 원천 하나(서버 0 번은 빠진다)입니다. */
+        struct ClientRow
+        {
+            string _label{};
+            int32  _processIndex{ 0 };
+            uint8  _bRunning{ SW_FALSE };
+            uint8  _arrWaiting[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸(A · B)마다 이 프로세스의 이력 답을 기다리는 중이다
+        };
+
+        SourceRow         _arrSource[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸 A · B
+        vector<ClientRow> _listClient{};                                       ///< 세션이 돌 때만 채운다
+        vector<string>    _listDifferingObject{};                              ///< 마지막 "Which objects differ" 가 짚은 오브젝트(이름 순)
+        string            _hashChannel{};                                      ///< 읽을 해시 줄 이름
+        string            _comparisonText{};                                   ///< 지금 칸으로 한 비교 결과 한 줄. 낡았거나 없으면 비어 있다
+        string            _error{};                                            ///< 마지막 질의 오류(시간 초과 포함)
+        uint64            _objectTick{ 0 };                                    ///< 마지막으로 견준 오브젝트 해시의 틱
+        uint8             _bSessionRunning{ SW_FALSE };
+        uint8             _bObjectComparison{ SW_FALSE }; ///< 마지막 "Which objects differ" 가 끝까지 갔다
     };
 } // namespace sw::editor

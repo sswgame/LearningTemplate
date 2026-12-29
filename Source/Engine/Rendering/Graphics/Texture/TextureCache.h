@@ -44,18 +44,6 @@ namespace sw
     };
 
     /**
-     * @brief 한 프레임의 텍스처 밉 스트리밍 예산입니다(`TextureCache::updateStreaming`). 값은 `RenderSettings`(Config/Engine/EngineConfig.json `_render`)가 정본이다.
-     * @details 정책 칸(유휴 프레임 · 바꾸기 최소 간격 · 올리기 여유)은 설정을 그대로 가리킨다. 칸을 옮겨 적었다가 다시 설정 꼴로 옮겨 적지 않는다.
-     */
-    struct TextureStreamingBudget
-    {
-        uint64                          _poolBytes{ 0 };        ///< 위쪽 밉으로 올린 텍스처 바이트 합의 상한(`TextureStreamingPool`)
-        uint64                          _maxBytesInFlight{ 0 }; ///< 범위로 읽는 중 · 제출을 기다리는 위쪽 밉 바이트 합의 상한(하나가 이보다 크면 혼자일 때만 읽는다)
-        uint32                          _viewHeightPixels{ 0 }; ///< 주 뷰의 높이(픽셀). 화면 크기를 필요한 밉으로 바꾼다(0 이면 화면을 모르므로 올리고 내리는 판단을 하지 않는다, R6-6)
-        const TextureStreamingSettings& _settings;              ///< 정책이 읽는 설정(`TextureStreamingPolicy::decide`)
-    };
-
-    /**
      * @brief 한 프레임에 텍스처 하나가 받은 스트리밍 요구입니다(`TextureCache::recordStreamingDemand`) — 화면 크기와, 그 메시 자리의 스트리밍 우선순위(셀 로드와 같은 값).
      * @details 위쪽 밉 줄은 우선순위가 급한 것 → 화면에서 큰 것 차례다(언리얼 텍스처 스트리머의 wanted mip 에 World Partition 스트리밍 소스 우선순위를 앞에 둔 꼴).
      */
@@ -120,14 +108,6 @@ namespace sw
         void clear();
     };
 
-    /** @brief 텍스처 밉 스트리밍 줄의 한때 사본입니다(개발 명령 `world.streamqueue` · 감시 값 `Texture.StreamingQueueCount`). */
-    struct TextureStreamingQueueSnapshot
-    {
-        vector<TextureMipRequest> _listWaiting;         ///< 읽기를 기다리는 밉 요청(줄 차례 — 지난 정렬의 우선순위가 적혀 있다)
-        uint32                    _readingCount{ 0 };   ///< 범위를 읽는 중이거나 제출을 기다리는 요청 수
-        uint32                    _uploadingCount{ 0 }; ///< 업로드를 제출해 끝남을 기다리는 텍스처 수
-    };
-
     class IRHIDevice;
     class Texture2D;
     class TextureLoadOperation;
@@ -154,6 +134,26 @@ namespace sw
     class SW_API TextureCache final : public AssetCacheBase
     {
     public:
+        /**
+         * @brief 한 프레임의 텍스처 밉 스트리밍 예산입니다(`TextureCache::updateStreaming`). 값은 `RenderSettings`(Config/Engine/EngineConfig.json `_render`)가 정본이다.
+         * @details 정책 칸(유휴 프레임 · 바꾸기 최소 간격 · 올리기 여유)은 설정을 그대로 가리킨다. 칸을 옮겨 적었다가 다시 설정 꼴로 옮겨 적지 않는다.
+         */
+        struct StreamingBudget
+        {
+            uint64                          _poolBytes{ 0 };        ///< 위쪽 밉으로 올린 텍스처 바이트 합의 상한(`TextureStreamingPool`)
+            uint64                          _maxBytesInFlight{ 0 }; ///< 범위로 읽는 중 · 제출을 기다리는 위쪽 밉 바이트 합의 상한(하나가 이보다 크면 혼자일 때만 읽는다)
+            uint32                          _viewHeightPixels{ 0 }; ///< 주 뷰의 높이(픽셀). 화면 크기를 필요한 밉으로 바꾼다(0 이면 화면을 모르므로 올리고 내리는 판단을 하지 않는다, R6-6)
+            const TextureStreamingSettings& _settings;              ///< 정책이 읽는 설정(`TextureStreamingPolicy::decide`)
+        };
+
+        /** @brief 텍스처 밉 스트리밍 줄의 한때 사본입니다(개발 명령 `world.streamqueue` · 감시 값 `Texture.StreamingQueueCount`). */
+        struct StreamingQueueSnapshot
+        {
+            vector<TextureMipRequest> _listWaiting;         ///< 읽기를 기다리는 밉 요청(줄 차례 — 지난 정렬의 우선순위가 적혀 있다)
+            uint32                    _readingCount{ 0 };   ///< 범위를 읽는 중이거나 제출을 기다리는 요청 수
+            uint32                    _uploadingCount{ 0 }; ///< 업로드를 제출해 끝남을 기다리는 텍스처 수
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 캐시 진입점(요청 · 렌더 타깃 크기 · 다시 읽기)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Texture;
@@ -236,15 +236,15 @@ namespace sw
          * @details 텍스처 밉 스트리밍이다 — 첫 화면은 작은 밉으로 빨리 나오고 위쪽 밉은 한 프레임에 @p maxUpgrades 개씩 들어온다(먼저 읽힌 것부터).
          *          새 GPU 텍스처로 바꿔 끼우고 SRV 번호는 그대로 다시 묶는다(머티리얼은 다시 받지 않는다). 옛 텍스처는 게임 스레드가 해제한다(`releaseRetiredTextures`).
          *          그 사이 놓인 텍스처 · 다른 디바이스의 텍스처는 건너뛴다(다시 업로드할 때 밉 전부가 올라간다).
-         *          풀 예산(`TextureStreamingBudget::_poolBytes`)을 넘는 승급은 내지 않는다 — 그 텍스처부터 줄에 남아 아래쪽 밉 그대로다(예약은 `TextureStreamingPool`).
+         *          풀 예산(`StreamingBudget::_poolBytes`)을 넘는 승급은 내지 않는다 — 그 텍스처부터 줄에 남아 아래쪽 밉 그대로다(예약은 `TextureStreamingPool`).
          *          줄은 밉 요청(`TextureMipRequest`)만 든다: 꺼낼 때 그 밉 구간을 IO 스레드가 범위로 읽고(`AssetIO::readBinaryAssetAsync`), 다 읽은 것을 다음 호출이
-         *          제출한다. 읽는 중 · 제출 대기 바이트의 합은 `TextureStreamingBudget::_maxBytesInFlight` 아래다. 읽는 사이 마지막 참조가 놓여도 올린다(유예 중에 다시 잡는다).
+         *          제출한다. 읽는 중 · 제출 대기 바이트의 합은 `StreamingBudget::_maxBytesInFlight` 아래다. 읽는 사이 마지막 참조가 놓여도 올린다(유예 중에 다시 잡는다).
          *          내리기(R6-6): 알린 화면 크기를 필요한 밉으로 바꿔 항목에 적고, 풀 예산을 넘으면 `TextureStreamingPolicy` 가 고른 텍스처를 작은 밉 사슬로 다시 만들어 같은 SRV 번호에
          *          다시 묶는다(읽기 · 제출은 올리기와 같은 줄). 내린 텍스처가 다시 보이고 예산이 남으면 필요한 밉까지 다시 올린다.
          *          결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)이면 앞 프레임에 낸 위쪽 밉 읽기와 제출한 업로드의 끝남을 이 자리에서 기다리고 업로드 바이트 예산을 풀어, 밉이 오는 때가
          *          IO · GPU 속도 대신 프레임 수로만 정해진다(DX11 은 첫 단계에서 늦게 와 같은 시나리오가 체인 위치에 따라 다른 사진을 냈다).
          */
-        uint32 updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget, FrameCountLimit maxUpgrades );
+        uint32 updateStreaming( IRHIDevice* pDevice, const StreamingBudget& budget, FrameCountLimit maxUpgrades );
         /**
          * @brief 이번 프레임 텍스처마다의 스트리밍 요구(화면 크기 · 스트리밍 우선순위)를 알립니다(게임 스레드). 열쇠는 `AssetIndex::toCacheKey` 를 이미 거친 것이고, 화면 크기가 0 이하인 줄은 알리지 않습니다.
          * @details 텍스처 밉 요청 우선순위다(언리얼 텍스처 스트리머의 wanted mip · 보이는 것부터). 같은 프레임에 여러 번 부르면 합친다(`TextureStreamingDemand::merge`).
@@ -253,7 +253,7 @@ namespace sw
          */
         void recordStreamingDemand( const unordered_map<string, TextureStreamingDemand>& mapDemand );
         /** @brief 밉 스트리밍 줄의 사본입니다(게임 스레드 · 개발 도구 — 잠금 하나 동안 복사한다). */
-        [[nodiscard]] TextureStreamingQueueSnapshot captureStreamingQueue() const;
+        [[nodiscard]] StreamingQueueSnapshot captureStreamingQueue() const;
         /**
          * @brief 스트리밍이 바꿔 끼운 옛 GPU 자원을 해제합니다(게임 스레드, 프레임마다 — `Engine`). `releaseHandle` 이 이미 만든 패킷이 끝날 때까지 미룬다.
          * @details 렌더 스레드에서 바로 해제하면 옛 SRV 번호를 값으로 가진(게임 스레드가 이미 만든) 패킷이 끝나기 전에 그 번호가 다른 텍스처에 다시 쓰인다.
@@ -408,7 +408,7 @@ namespace sw
          * @brief 이번 프레임의 요구(@p mapFrameDemand — 화면 크기)를 항목의 필요한 밉 · 유휴 프레임에 적고, `TextureStreamingPolicy` 가 고른 내리기 · 다시 올리기를 줄 앞에 넣습니다(R6-6).
          * @details 내리기로 한 키를 @p outMapDemotionKey 에 담는다 — `updateStreaming` 이 줄에서 먼저 낸다. 바꾸는 중인 항목은 바이트만 세고 결정에서 뺀다.
          */
-        void collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& mapFrameDemand, const TextureStreamingBudget& budget, unordered_map<string, uint8>& outMapDemotionKey );
+        void collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& mapFrameDemand, const StreamingBudget& budget, unordered_map<string, uint8>& outMapDemotionKey );
         /** @brief `completePendingLoads` · `flushPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
         uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait );
         /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */

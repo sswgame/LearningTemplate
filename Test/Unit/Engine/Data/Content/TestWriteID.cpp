@@ -174,22 +174,22 @@ SW_TEST_CASE( WriteIDTest, BareDomainIsTheDomainRoot )
 /** @brief [WriteIDTest] 도메인은 종류 접두(`dev/` · `raw/`)와 도메인 이름(DLC 는 이름까지)이고, `/` 가 없는 글은 도메인이 없다 */
 SW_TEST_CASE( WriteIDTest, ParseDomainSplitsTypeAndDomain )
 {
-    const AssetDomainParts game = AssetPaths::parseDomain( "game/maps/hub/a.scene.xml" );
+    const AssetPaths::DomainParts game = AssetPaths::parseDomain( "game/maps/hub/a.scene.xml" );
     SW_EXPECT_TRUE( game._domain == "game" );
     SW_EXPECT_TRUE( game._relative == "maps/hub/a.scene.xml" );
 
-    const AssetDomainParts development = AssetPaths::parseDomain( "dev/engine/maps/a.scene.xml" );
+    const AssetPaths::DomainParts development = AssetPaths::parseDomain( "dev/engine/maps/a.scene.xml" );
     SW_EXPECT_TRUE( development._domain == "dev/engine" );
     SW_EXPECT_TRUE( development._relative == "maps/a.scene.xml" );
-    const AssetDomainParts dlc = AssetPaths::parseDomain( "raw/dlc/winter/maps/a.glb" );
+    const AssetPaths::DomainParts dlc = AssetPaths::parseDomain( "raw/dlc/winter/maps/a.glb" );
     SW_EXPECT_TRUE( dlc._domain == "raw/dlc/winter" );
     SW_EXPECT_TRUE( dlc._relative == "maps/a.glb" );
 
-    const AssetDomainParts bare = AssetPaths::parseDomain( "redirects.xml" );
+    const AssetPaths::DomainParts bare = AssetPaths::parseDomain( "redirects.xml" );
     SW_EXPECT_TRUE( bare._domain.empty() );
     SW_EXPECT_TRUE( bare._relative == "redirects.xml" );
 
-    const AssetDomainParts empty = AssetPaths::parseDomain( "" );
+    const AssetPaths::DomainParts empty = AssetPaths::parseDomain( "" );
     SW_EXPECT_TRUE( empty._domain.empty() );
     SW_EXPECT_TRUE( empty._relative.empty() );
 }

@@ -435,7 +435,7 @@ namespace sw
 
     void MedievalDemoComponent::receiveStrike( Inventory& bag, const hashed_string& part, AttackDirection direction )
     {
-        DefenseAttack attack{};
+        DefenseState::Attack attack{};
         attack._damage    = _foeDamage;
         attack._direction = direction;
 
@@ -459,7 +459,7 @@ namespace sw
         DefenseState foe{};
         foe.setStance( DefenseStance::Standing );
         foe.setGuardDirection( _foeGuard );
-        DefenseAttack attack{};
+        DefenseState::Attack attack{};
         attack._damage    = _playerDamage * move._damageScale;
         attack._direction = _defense.getGuardDirection();
 

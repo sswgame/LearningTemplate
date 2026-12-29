@@ -35,19 +35,19 @@ namespace sw
     /** @brief 명령 한 줄을 실행하고 답을 돌려줍니다. 게임 스레드에서만 부릅니다. */
     using DebugChannelExecuteDelegate = Delegate<DebugChannelReply( string_view line )>;
 
-    /** @brief 디버그 채널 설정입니다. */
-    struct DebugChannelDesc
-    {
-        NetAddress _bindAddress{ NetAddress::makeLoopback( 0 ) }; ///< 루프백만 받는다(다른 주소면 시작을 거절). 포트 0 = 아무 포트
-        SecretText _token;                                        ///< 비면 시작을 거절한다. 사라질 때 지우고 로그 서식에 넘길 수 없다
-        int32      _maxLineBytes{ 4096 };                         ///< 요청 한 줄의 상한(넘으면 끊는다)
-        int32      _maxQueuedLines{ 64 };                         ///< 게임 스레드가 아직 못 돌린 줄의 상한(넘는 줄은 `ERR busy`)
-    };
-
     /** @class DebugChannel @brief 서버 쪽 채널입니다. 전송은 빌려 쓴다(부르는 쪽이 만들고, 이것을 내린 뒤 지운다). */
     class SW_API DebugChannel final : public IStreamHandler
     {
     public:
+        /** @brief 디버그 채널 설정입니다. */
+        struct Desc
+        {
+            NetAddress _bindAddress{ NetAddress::makeLoopback( 0 ) }; ///< 루프백만 받는다(다른 주소면 시작을 거절). 포트 0 = 아무 포트
+            SecretText _token;                                        ///< 비면 시작을 거절한다. 사라질 때 지우고 로그 서식에 넘길 수 없다
+            int32      _maxLineBytes{ 4096 };                         ///< 요청 한 줄의 상한(넘으면 끊는다)
+            int32      _maxQueuedLines{ 64 };                         ///< 게임 스레드가 아직 못 돌린 줄의 상한(넘는 줄은 `ERR busy`)
+        };
+
         DebugChannel();
         ~DebugChannel() override;
 
@@ -55,7 +55,7 @@ namespace sw
         DebugChannel& operator=( const DebugChannel& ) = delete;
 
         /** @brief 루프백 주소와 토큰이 올바르면 받기를 시작합니다. 아니면 false(이유는 로그). */
-        [[nodiscard]] bool initialize( IStreamTransport* pTransport, const StreamTransportDesc& transportSettings, const DebugChannelDesc& settings,
+        [[nodiscard]] bool initialize( IStreamTransport* pTransport, const StreamTransportDesc& transportSettings, const Desc& settings,
                                        const DebugChannelExecuteDelegate& execute );
         /** @brief 전송을 내립니다. 두 번 불러도 됩니다. */
         void   shutdown();
@@ -86,7 +86,7 @@ namespace sw
     private:
         vector<Connection> _listConnection    SW_GUARDED_BY( _mutex );
         vector<Request> _listRequest          SW_GUARDED_BY( _mutex );
-        OnceInit<DebugChannelDesc>            _settings;
+        OnceInit<Desc>                        _settings;
         OnceInit<DebugChannelExecuteDelegate> _execute;
         mutex                                 _mutex;
         OnceInit<IStreamTransport*>           _pTransport;

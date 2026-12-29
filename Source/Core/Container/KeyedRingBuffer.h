@@ -45,28 +45,28 @@ namespace sw
 
     namespace internal
     {
-        template <typename T, typename = void>
-        struct HasResetForReuse : std::false_type
-        {
-        };
-        template <typename T>
-        struct HasResetForReuse<T, std::void_t<decltype( std::declval<T&>().resetForReuse() )>> : std::true_type
-        {
-        };
-
-        template <typename T, typename = void>
-        struct DeclaresSlotReset : std::false_type
-        {
-        };
-        template <typename T>
-        struct DeclaresSlotReset<T, std::void_t<decltype( T::kSlotReset )>>
-            : std::is_same<std::remove_cv_t<decltype( T::kSlotReset )>, RingSlotReset>
-        {
-        };
-
         /** @brief 감기는 키의 `KeyedRingBuffer` 원소가 밝힌 칸 재사용 방법을 읽습니다. */
         struct KeyedRingElementUtil
         {
+            template <typename T, typename = void>
+            struct HasResetForReuse : std::false_type
+            {
+            };
+            template <typename T>
+            struct HasResetForReuse<T, std::void_t<decltype( std::declval<T&>().resetForReuse() )>> : std::true_type
+            {
+            };
+
+            template <typename T, typename = void>
+            struct DeclaresSlotReset : std::false_type
+            {
+            };
+            template <typename T>
+            struct DeclaresSlotReset<T, std::void_t<decltype( T::kSlotReset )>>
+                : std::is_same<std::remove_cv_t<decltype( T::kSlotReset )>, RingSlotReset>
+            {
+            };
+
             template <typename T>
             static constexpr bool isKeyedRingElement()
             {

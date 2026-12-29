@@ -81,34 +81,34 @@ namespace sw
         string _language{};
     };
 
-    /** @brief 배치한 글리프 하나입니다(UI 단위이며, 텍스트 상자 왼쪽 위가 원점이고 y 는 아래가 +입니다). */
-    struct LaidOutGlyph
-    {
-        float2     _origin{};                   ///< 기준선 위의 펜 원점입니다.
-        float32    _fontSize{ 0.0f };           ///< 이 글리프의 폰트 크기입니다(리치 텍스트 크기 배율 포함).
-        uint32     _glyphIndex{ 0 };            ///< 면 안의 글리프 번호(0 = 두부)
-        uint32     _cluster{ 0 };               ///< 원문 바이트 위치입니다.
-        uint32     _colorRGBA{ 0xFFFFFFFFu };   ///< 리치 텍스트 색입니다. 0xFFFFFFFF 는 위젯 색 그대로입니다.
-        FontFaceID _face{ kInvalidFontFaceID }; ///< 글리프를 가진 면입니다.
-        uint8      _bFauxBold{ SW_FALSE };      ///< SDF 임계값을 옮겨 굵게 그립니다.
-        uint8      _bFauxItalic{ SW_FALSE };    ///< 기울여 그립니다.
-    };
-
-    /** @brief 배치한 줄 하나입니다. */
-    struct LaidOutLine
-    {
-        uint32  _firstGlyph{ 0 };  ///< `TextLayoutResult::_listGlyph` 안의 첫 글리프입니다.
-        uint32  _glyphCount{ 0 };  ///< 글리프 수입니다(끝 공백 포함이며 커서와 선택이 씁니다).
-        float32 _width{ 0.0f };    ///< 끝 공백을 뺀 너비입니다.
-        float32 _baseline{ 0.0f }; ///< 상자 위에서 기준선까지의 거리입니다.
-        float32 _height{ 0.0f };   ///< 줄 높이입니다.
-        uint32  _firstByte{ 0 };   ///< 원문 시작 바이트입니다.
-        uint32  _byteCount{ 0 };   ///< 원문 바이트 수(줄 바꿈 문자 포함)
-    };
-
     /** @brief 배치 결과입니다. */
     struct TextLayoutResult
     {
+        /** @brief 배치한 글리프 하나입니다(UI 단위이며, 텍스트 상자 왼쪽 위가 원점이고 y 는 아래가 +입니다). */
+        struct LaidOutGlyph
+        {
+            float2     _origin{};                   ///< 기준선 위의 펜 원점입니다.
+            float32    _fontSize{ 0.0f };           ///< 이 글리프의 폰트 크기입니다(리치 텍스트 크기 배율 포함).
+            uint32     _glyphIndex{ 0 };            ///< 면 안의 글리프 번호(0 = 두부)
+            uint32     _cluster{ 0 };               ///< 원문 바이트 위치입니다.
+            uint32     _colorRGBA{ 0xFFFFFFFFu };   ///< 리치 텍스트 색입니다. 0xFFFFFFFF 는 위젯 색 그대로입니다.
+            FontFaceID _face{ kInvalidFontFaceID }; ///< 글리프를 가진 면입니다.
+            uint8      _bFauxBold{ SW_FALSE };      ///< SDF 임계값을 옮겨 굵게 그립니다.
+            uint8      _bFauxItalic{ SW_FALSE };    ///< 기울여 그립니다.
+        };
+
+        /** @brief 배치한 줄 하나입니다. */
+        struct LaidOutLine
+        {
+            uint32  _firstGlyph{ 0 };  ///< `TextLayoutResult::_listGlyph` 안의 첫 글리프입니다.
+            uint32  _glyphCount{ 0 };  ///< 글리프 수입니다(끝 공백 포함이며 커서와 선택이 씁니다).
+            float32 _width{ 0.0f };    ///< 끝 공백을 뺀 너비입니다.
+            float32 _baseline{ 0.0f }; ///< 상자 위에서 기준선까지의 거리입니다.
+            float32 _height{ 0.0f };   ///< 줄 높이입니다.
+            uint32  _firstByte{ 0 };   ///< 원문 시작 바이트입니다.
+            uint32  _byteCount{ 0 };   ///< 원문 바이트 수(줄 바꿈 문자 포함)
+        };
+
         vector<LaidOutGlyph> _listGlyph{};            ///< 그릴 글리프입니다(줄 바꿈 문자와 폭 없는 문자는 없습니다). 줄 안에서는 눈에 보이는 순서(왼쪽에서 오른쪽)입니다.
         vector<LaidOutLine>  _listLine{};             ///< 줄
         float2               _size{};                 ///< 가장 넓은 줄 너비 × 줄 높이 합입니다.
@@ -141,7 +141,7 @@ namespace sw
          *          리치 텍스트 구간의 굵기 · 기울기 연쇄는 구간마다 서비스에서 읽는다(이미 열려 있어 읽기만 한다).
          * @param chain 스타일 글꼴의 면 연쇄입니다(`openFaces` 가 돌려준 값). 스타일로 연쇄를 다시 찾지 않습니다.
          * @param pListSpan 리치 텍스트 구간입니다(`RichTextParser`이며 @p text 는 표기를 뺀 평문입니다). 구간 경계에서도 런을 끊고, 굵게와 기울임은 그 굵기와 기울기의 연쇄를,
-         *                  크기 배율은 글리프 크기를, 색은 `LaidOutGlyph::_colorRGBA` 를 바꿉니다. nullptr 이면 스타일 하나를 씁니다.
+         *                  크기 배율은 글리프 크기를, 색은 `TextLayoutResult::LaidOutGlyph::_colorRGBA` 를 바꿉니다. nullptr 이면 스타일 하나를 씁니다.
          */
         void layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
                      const vector<RichTextSpan>* pListSpan = nullptr );

@@ -173,7 +173,7 @@ namespace sw
         deliverToTicket( delivery._originServerID, delivery._assignment );
     }
 
-    bool MatchQueueLogic::initialize( const MatchQueueDependencies& dependencies, const vector<MatchModeDef>& listMode )
+    bool MatchQueueLogic::initialize( const Dependencies& dependencies, const vector<MatchModeDef>& listMode )
     {
         SW_ASSERT( dependencies._pRouter != nullptr );
         if ( dependencies._cancelConfirmWait <= Duration::zero() )
@@ -823,8 +823,8 @@ namespace sw
 
     bool MatchQueueLogic::placeMatch( ModeState& state, const MatchFormed& match, MatchQueueResult failResult, UnixMilliseconds now )
     {
-        const MatchModeDef&  mode = state._maker.getDefinition(); // 경기는 이 모드의 매처가 만들었다
-        ServerSelectionQuery query;
+        const MatchModeDef&                   mode = state._maker.getDefinition(); // 경기는 이 모드의 매처가 만들었다
+        ServerDirectoryReader::SelectionQuery query;
         query._type         = mode._serverType;
         query._region       = match._region;
         query._buildVersion = mode._buildVersion;
@@ -933,9 +933,9 @@ namespace sw
 
     bool MatchQueueLogic::tryPlaceLobby( ModeState& state, const UnplacedLobby& unplaced, UnixMilliseconds now )
     {
-        const LobbySnapshot& lobby = unplaced._lobby;
-        const MatchModeDef&  mode  = state._maker.getDefinition();
-        ServerSelectionQuery query;
+        const LobbySnapshot&                  lobby = unplaced._lobby;
+        const MatchModeDef&                   mode  = state._maker.getDefinition();
+        ServerDirectoryReader::SelectionQuery query;
         query._type              = mode._serverType;
         query._buildVersion      = mode._buildVersion;
         query._seatCount         = MathUtil::max( static_cast<int32>( lobby._listMember.size() ), mode.computeMatchCapacity() ); // 덜 찬 로비도 경기 하나 몫을 통째로 잡는다 — 남은 자리에 다른 경기가 들어오지 않는다

@@ -62,7 +62,7 @@ namespace sw
         if ( pManager != nullptr )
         {
             destroyViews( *pManager );
-            for ( const GameModeViewBatch& batch : _listViewBatch )
+            for ( const Batch& batch : _listViewBatch )
             {
                 batch._pDestroy( batch._pBatch, *pManager );
             }
@@ -74,7 +74,7 @@ namespace sw
 
     void GameModeViewComponent::beginViewBatches()
     {
-        for ( const GameModeViewBatch& batch : _listViewBatch )
+        for ( const Batch& batch : _listViewBatch )
         {
             batch._pBegin( batch._pBatch );
         }
@@ -82,7 +82,7 @@ namespace sw
 
     void GameModeViewComponent::endViewBatches( GameObjectManager& manager )
     {
-        for ( const GameModeViewBatch& batch : _listViewBatch )
+        for ( const Batch& batch : _listViewBatch )
         {
             batch._pEnd( batch._pBatch, manager );
         }

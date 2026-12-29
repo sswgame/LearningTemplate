@@ -649,16 +649,16 @@ namespace sw
                 escapedMessage = StringUtil::escapeInvalidUTF8( message );
                 message        = escapedMessage;
             }
-            JSONLinesLogOutput::Fields params;
-            params._metadata = event._metadata;
-            params._time     = dateText._text.c_str();
-            params._level    = event._level;
-            params._tag      = pEffectiveTag;
-            params._message  = message;
-            params._id       = event._pID != nullptr ? string_view{ event._pID } : string_view{};
-            params._file     = pEffectiveFile;
-            params._line     = event._line;
-            JSONLinesLogOutput::appendLine( record._json, params );
+            JSONLinesLogOutput::Line line;
+            line._metadata = event._metadata;
+            line._time     = dateText._text.c_str();
+            line._level    = event._level;
+            line._tag      = pEffectiveTag;
+            line._message  = message;
+            line._id       = event._pID != nullptr ? string_view{ event._pID } : string_view{};
+            line._file     = pEffectiveFile;
+            line._line     = event._line;
+            JSONLinesLogOutput::appendLine( record._json, line );
         }
         _writer.submit( std::move( record ) );
     }

@@ -23,7 +23,7 @@ namespace sw
             }
 
             /** @brief 열 @p column 한 줄의 글입니다. 고른 자리면 앞에 `>`, 뒤집힌 장수가 있으면 `N#`, 이어 앞면 카드를 아래에서 위로 적습니다. */
-            static string makeColumnText( const KlondikeState& state, int32 column, int32 selectedSource )
+            static string makeColumnText( const KlondikeGame::State& state, int32 column, int32 selectedSource )
             {
                 const bool      bPicked       = selectedSource == KlondikeGameModeComponent::kWasteSource + 1 + column;
                 const CardPile& pile          = state._arrTableau[column];
@@ -42,7 +42,7 @@ namespace sw
             }
 
             /** @brief 위 줄의 글입니다: 스톡 장수, 웨이스트 맨 위(고르면 `>`), `|`, 파운데이션 넷의 맨 위. */
-            static string makeHeaderText( const KlondikeState& state, int32 selectedSource )
+            static string makeHeaderText( const KlondikeGame::State& state, int32 selectedSource )
             {
                 StringBuilder text;
                 text.append( state._stock.getCount() ).append( ' ' );
@@ -70,8 +70,8 @@ namespace sw
 
     void KlondikeHUDViewModel::setBoard( const KlondikeGame& game, int32 selectedSource, MatchResult result )
     {
-        using Internal             = KlondikeHUDViewModelInternal;
-        const KlondikeState& state = game.getState();
+        using Internal                   = KlondikeHUDViewModelInternal;
+        const KlondikeGame::State& state = game.getState();
         (void)set( _header, Internal::makeHeaderText( state, selectedSource ) );
         (void)set( _column0, Internal::makeColumnText( state, 0, selectedSource ) );
         (void)set( _column1, Internal::makeColumnText( state, 1, selectedSource ) );

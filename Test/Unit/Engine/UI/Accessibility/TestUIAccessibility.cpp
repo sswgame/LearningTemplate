@@ -68,7 +68,7 @@ SW_TEST_CASE( UIAccessibilityTest, FocusLossIsReportedAsLostOnTheOldWidget )
 {
     const WidgetID          oldWidget = WidgetID::make();
     const WidgetID          newWidget = WidgetID::make();
-    UIAccessibleFocusChange arrChange[2]{};
+    UIAccessibleFocus::Change arrChange[2]{};
 
     const uint32 clearedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{}, arrChange );
     SW_REQUIRE_EQUAL( 1u, clearedCount );
@@ -139,7 +139,7 @@ SW_TEST_CASE( UIAccessibilityTest, NodeAtPointComesFromTheTopScreen )
     UIAccessibilitySnapshot snapshot;
     const auto              addNode = [&snapshot]( uint32 screen, const float4& bounds )
     {
-        AccessibleNode node;
+        UIAccessibilitySnapshot::AccessibleNode node;
         node._screen = screen;
         node._bounds = bounds;
         snapshot._listNode.push_back( std::move( node ) );
@@ -165,7 +165,7 @@ SW_TEST_CASE( UIAccessibilityTest, NodeLinksAndWidgetLookupFollowAppendOrder )
     const WidgetID          rootB   = WidgetID::make();
     const auto              addNode = [&snapshot]( uint32 screen, const WidgetID& widget, const optional<uint32>& parent )
     {
-        AccessibleNode node;
+        UIAccessibilitySnapshot::AccessibleNode node;
         node._screen = screen;
         node._widget = widget;
         node._parent = parent;

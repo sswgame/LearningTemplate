@@ -88,7 +88,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ZoomTip" ) );
 
         // 채널 · 깊이 · 픽셀 값은 CPU 로 읽은 스냅샷이다. 다시 읽기는 GPU 를 기다리므로 누를 때(또는 Auto 간격)만 한다.
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorRenderTarget", "RefreshTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorRenderTarget", "RefreshTip" ) ) ) )
             _viewModel.requestRefresh();
         EditorAutomationTags::record( "renderTargets.refresh" );
         bool bAuto = _viewState._bAutoRefresh != SW_FALSE;
@@ -277,7 +277,7 @@ namespace sw::editor
             stopLabel = stop._stopDraw == MathUtil::kMaxUInt32 ? stop._stopPass : SW_LOCKEYFORMAT( "EditorRenderTarget", "StopDraw", TextArgumentList().addText( "pass", stop._stopPass.c_str() ).addInteger( "draw", static_cast<int64>( stop._stopDraw ) ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EditorRenderTarget", "FrameUpTo" ) );
         EditorChrome::setNextItemWidthColumns( kStopComboColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##FrameUpTo", stopLabel.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##FrameUpTo", stopLabel.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorRenderTarget", "WholeFrame" ), bStopped == false } ) )
                 _viewModel.setStopAfterPass( string{} );

@@ -25,14 +25,14 @@ namespace sw
             static constexpr float32 kBareHandDamage = 1.0f;
 
             /** @brief 룸이 이 지역에 있음을 이벤트에 싣는 자리입니다(문 · 클리어 이벤트가 지역 id 를 단다 — 지역마다 존 하나). 돌아갈 지역은 지는 때 정한다. */
-            static ActionCombatRoomSite makeSite( const AdventureRegionDef& region )
+            static ActionCombatRoom::Site makeSite( const AdventureRegionDef& region )
             {
-                return ActionCombatRoomSite{ string( region._id.c_str() ), string( region._id.c_str() ), string{} };
+                return ActionCombatRoom::Site{ string( region._id.c_str() ), string( region._id.c_str() ), string{} };
             }
 
-            static ActionCombatRoomLayout makeLayout( const AdventureRegionDef& region )
+            static ActionCombatRoom::Layout makeLayout( const AdventureRegionDef& region )
             {
-                ActionCombatRoomLayout layout;
+                ActionCombatRoom::Layout layout;
                 layout._listHallSpawn = region._listHallSpawn;
                 layout._listBossSpawn = region._listBossSpawn;
                 return layout;
@@ -190,9 +190,9 @@ namespace sw
         }
         AdventureWeaponWear weaponWear;
         weaponWear.setSettings( _weaponWearRules );
-        const AdventureStrikeResult strike    = weaponWear.strike( bag, *slot, _room.getSettings()._playerAttackDamage );
-        const int32                 fuseBonus = pDirector != nullptr ? pDirector->computeWeaponFuseBonus() : 0;
-        input._attackDamage                   = strike._damage + static_cast<float32>( fuseBonus ); // 유물 '합치기' 로 무기에 붙인 재료
+        const AdventureWeaponWear::StrikeResult strike    = weaponWear.strike( bag, *slot, _room.getSettings()._playerAttackDamage );
+        const int32                             fuseBonus = pDirector != nullptr ? pDirector->computeWeaponFuseBonus() : 0;
+        input._attackDamage                               = strike._damage + static_cast<float32>( fuseBonus ); // 유물 '합치기' 로 무기에 붙인 재료
         if ( strike._bBroke == SW_TRUE )
             SW_LOG_INFO_ID( "Velmora.WeaponBroke", "[Velmora] the weapon '%#' broke on this swing", _weaponItem.c_str() );
         else if ( strike._bWarning == SW_TRUE )
@@ -365,8 +365,8 @@ namespace sw
         // 적의 닿은 피해(`MonsterStatsDef::_atk`)는 4분의 1 하트 단위다.
         if ( result._damageToPlayer > 0 && pDirector->applyPlayerDamage( result._damageToPlayer ) )
         {
-            ActionCombatRoomSite site = _room.getSite();
-            site._returnMapPath       = string( pDirector->getRespawnRegion().c_str() ); // 일어선 지역이 돌아갈 곳이다(디렉터가 이미 옮겼다)
+            ActionCombatRoom::Site site = _room.getSite();
+            site._returnMapPath         = string( pDirector->getRespawnRegion().c_str() ); // 일어선 지역이 돌아갈 곳이다(디렉터가 이미 옮겼다)
             _room.setSite( site );
             _room.onPlayerDefeated();
             stopEncounter();

@@ -232,12 +232,12 @@ namespace sw::editor
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RemoveFrame" ) } ) )
             (void)_model.removeSelectedFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorAutomationTags::record( "spriteClip.removeFrame" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorSpriteClip", "DuplicateFrame" ), SW_LOCKEY( "EditorSpriteClip", "DuplicateFrameTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorSpriteClip", "DuplicateFrame" ), SW_LOCKEY( "EditorSpriteClip", "DuplicateFrameTip" ) ) ) )
             (void)_model.duplicateSelectedFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorAutomationTags::record( "spriteClip.duplicateFrame" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlier" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlierTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlier" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlierTip" ) ) ) )
             (void)_model.moveSelectedFrame( kMoveEarlier ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameLater" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameLaterTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameLater" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameLaterTip" ) ) ) )
             (void)_model.moveSelectedFrame( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
         const int32 frameCount = static_cast<int32>( _model.getFrames().size() );

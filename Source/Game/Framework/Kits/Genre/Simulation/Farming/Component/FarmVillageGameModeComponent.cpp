@@ -141,7 +141,7 @@ namespace sw
 
     void FarmVillageGameModeComponent::registerSignificancePolicy( GameObjectManager& manager )
     {
-        SignificancePolicy policy{};
+        SignificanceSubsystem::Policy policy{};
         policy._tag         = _villagerTag;
         policy._table       = _villagerSignificance;
         policy._score       = SW_DELEGATE_METHOD( Delegate<float32( const SignificanceScoreInput& )>, &FarmVillageGameModeComponent::computeVillagerScore, this );

@@ -12,19 +12,34 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
+    /**
+     * @brief `*.gamesettings.xml` 의 묶음 줄(`<inputMap path="guid:…"/>`) 하나입니다.
+     * @details 예전에는 요소 글(`<inputMap>경로</inputMap>`)을 손으로 읽어 경로 칸을 이름 손 표가 따로 적었다 — 리플렉션 칸이라 참조 검사 · 옮기기가 칸을 안다.
+     */
+    REFLECT()
+    struct InputMapSourceLine
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        DataPath _path;
+    };
+
     bool InputMapSourceList::isSettingsFile( string_view settingsAssetID )
     {
         // 게임 설정인지는 팩 매니페스트가 답한다(파일 이름 글자로 가르지 않는다).
-        AssetTypeDeclaration declaration;
+        IAssetTypeSource::Declaration declaration;
         return engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().tryGetDeclaration( settingsAssetID, declaration ) && declaration._type == constant::path::kGameSettingsType;
     }
 
@@ -79,3 +94,5 @@ namespace sw
         return validateSettings( AssetID{ *found } );
     }
 } // namespace sw
+
+#include "InputMapSourceList.cpp.gen.inl"

@@ -182,7 +182,7 @@ namespace sw::editor
         Scene* pActive = pSceneManager->getActiveScene();
         if ( pActive != nullptr && pActive->getObjectManager() == pManager )
             return pActive;
-        for ( const PreviewSceneEntry& entry : pSceneManager->getPreviewScenes() )
+        for ( const SceneSubsystem::PreviewEntry& entry : pSceneManager->getPreviewScenes() )
         {
             if ( entry._scene->getObjectManager() == pManager )
                 return entry._scene.get();

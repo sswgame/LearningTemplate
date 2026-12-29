@@ -118,7 +118,7 @@ namespace sw::editor
 
         /**
          * @brief 원본 바이트, 규칙(해석한 DXGI 포맷, 스위즐, 밉, sRGB, 그린 반전, 켠 후처리), 채널 팩 입력의 바이트, 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. 원본이나 팩 입력을 읽지 못하면 0 입니다.
-         * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`IAssetSourceImporter::computeSourceHash` 의 입력 기록).
+         * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`AssetImportPipeline::ISourceImporter::computeSourceHash` 의 입력 기록).
          */
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput );
         /** @brief 원본 해시에 섞는 규칙 글입니다(임포터 판 · 해석한 형식 · 스위즐 · 켠 후처리). 채널 팩 이름은 원본 곁 파일이라 `computeSourceHash` 가 덧붙인다. */

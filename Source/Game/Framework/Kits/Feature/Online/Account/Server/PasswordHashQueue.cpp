@@ -18,13 +18,13 @@ namespace sw
         constexpr const utf8* kTaskGroupName = "PasswordHashQueue";
     } // namespace
 
-    PasswordHashReservation::PasswordHashReservation( PasswordHashReservation&& other ) noexcept
+    PasswordHashQueue::Reservation::Reservation( Reservation&& other ) noexcept
         : _pQueue{ other._pQueue }
     {
         other._pQueue = nullptr;
     }
 
-    PasswordHashReservation& PasswordHashReservation::operator=( PasswordHashReservation&& other ) noexcept
+    PasswordHashQueue::Reservation& PasswordHashQueue::Reservation::operator=( Reservation&& other ) noexcept
     {
         if ( this == &other )
             return *this;
@@ -35,7 +35,7 @@ namespace sw
         return *this;
     }
 
-    PasswordHashReservation::~PasswordHashReservation()
+    PasswordHashQueue::Reservation::~Reservation()
     {
         if ( _pQueue != nullptr )
             _pQueue->releaseReservation(); // 쓰지 않은 자리는 돌려준다
@@ -78,26 +78,26 @@ namespace sw
         shutdown( listDropped ); // 워커가 이 객체의 칸을 쓰는 채로 사라지지 않게 기다린다
     }
 
-    expected<void> PasswordHashQueue::initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueDesc& settings )
+    expected<void> PasswordHashQueue::initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const Desc& settings )
     {
         if ( settings._maxConcurrentPasswordHashes < 1 || settings._maxQueuedPasswordHashes < 1 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the password hash queue needs _maxConcurrentPasswordHashes and _maxQueuedPasswordHashes of at least 1 (the account kit settings set them)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the password hash queue needs _maxConcurrentPasswordHashes and _maxQueuedPasswordHashes of at least 1 (the account kit settings set them)" } );
         _pTaskManager = &taskManager;
         _pHasher      = &hasher;
         _settings     = settings;
         return {};
     }
 
-    optional<PasswordHashReservation> PasswordHashQueue::tryReserve()
+    optional<PasswordHashQueue::Reservation> PasswordHashQueue::tryReserve()
     {
         const int32 capacity = _settings._maxConcurrentPasswordHashes + _settings._maxQueuedPasswordHashes;
         if ( _pTaskManager == nullptr || _reservedCount >= capacity )
             return nullopt;
         ++_reservedCount;
-        return PasswordHashReservation{ this };
+        return Reservation{ this };
     }
 
-    uint64 PasswordHashQueue::submit( PasswordHashReservation ticket, PasswordHashRequest&& request )
+    uint64 PasswordHashQueue::submit( Reservation ticket, PasswordHashRequest&& request )
     {
         SW_ASSERT( ticket._pQueue == this && "a password hash ticket goes back to the queue that issued it" );
         ticket.release(); // 자리는 이제 일의 것이다 — 완료를 거둘 때 돌려준다

@@ -16,20 +16,6 @@ namespace sw
 {
     struct StressTestSceneSettings;
 
-    /** @brief 확장 객체입니다. 등록할 때 두 패스를 선언합니다. */
-    class TestbedRenderExtension final : public IRenderExtension
-    {
-    public:
-        /** @brief 두 패스가 프로그램으로 쓰는 셰이더를 받습니다(파이프라인 `_listExtensionShader` 에 선언돼 있어야 한다). */
-        TestbedRenderExtension( string_view tintShader, string_view drawShader );
-
-        void declarePasses( ExtensionPassBuilder& builder ) override;
-
-    private:
-        string _tintShader;
-        string _drawShader;
-    };
-
     /**
      * @class TestbedRenderDemo
      * @brief 시연 한 벌의 수명입니다. 확장 · 프록시를 올리고, 소멸하면 flush 한 뒤 풉니다(핫 리로드로 모듈이 내려가도 렌더 스레드에 코드가 남지 않는다).
@@ -41,7 +27,21 @@ namespace sw
         TestbedRenderDemo( RenderExtensionRegistrySubsystem& registry, const StressTestSceneSettings& settings );
 
     private:
-        TestbedRenderExtension          _extension;
+        /** @brief 확장 객체입니다. 등록할 때 두 패스를 선언합니다. */
+        class Extension final : public IRenderExtension
+        {
+        public:
+            /** @brief 두 패스가 프로그램으로 쓰는 셰이더를 받습니다(파이프라인 `_listExtensionShader` 에 선언돼 있어야 한다). */
+            Extension( string_view tintShader, string_view drawShader );
+
+            void declarePasses( ExtensionPassBuilder& builder ) override;
+
+        private:
+            string _tintShader;
+            string _drawShader;
+        };
+
+        Extension                       _extension;
         Subscription                    _extensionRegistration; ///< 확장 등록(`subscribeExtension`). 놓으면 flush 한 뒤 풀린다
         ExtensionSceneProxyRegistration _proxyRegistration;
     };

@@ -54,7 +54,7 @@ namespace sw
     void ActionTraceSubsystem::record( const ActionEntry& entry, const ActionContext& context, ActionResult result )
     {
         scoped_lock<mutex> lock{ _mutex };
-        ActionTraceEntry   slot;
+        Entry              slot;
         slot._name.assignTruncated( entry._pName != nullptr ? string_view( entry._pName ) : string_view{} );
         slot._sequence     = ++_recordedCount;
         slot._result       = result;
@@ -63,11 +63,11 @@ namespace sw
         _listEntry.push( slot );
     }
 
-    void ActionTraceSubsystem::collect( vector<ActionTraceEntry>& outListEntry ) const
+    void ActionTraceSubsystem::collect( vector<Entry>& outListEntry ) const
     {
         outListEntry.clear();
         scoped_lock<mutex> lock{ _mutex };
-        for ( const ActionTraceEntry& entry : _listEntry )
+        for ( const Entry& entry : _listEntry )
         {
             outListEntry.push_back( entry );
         }
@@ -112,7 +112,7 @@ namespace sw
                     writer.addLine( "trace", "off (action.trace on)" );
                     return;
                 }
-                vector<ActionTraceEntry> listEntry;
+                vector<ActionTraceSubsystem::Entry> listEntry;
                 trace.collect( listEntry );
                 if ( listEntry.empty() )
                     writer.addLine( "trace", "on, no call yet" );

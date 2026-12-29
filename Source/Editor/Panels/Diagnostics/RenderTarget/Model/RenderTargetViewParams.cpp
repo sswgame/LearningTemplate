@@ -234,7 +234,7 @@ namespace sw::editor
     }
 
     bool RenderTargetViewParams::tryMakePreviewImage( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
-                                                      const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage )
+                                                      const RenderTargetViewParams& viewParams, PreviewImage& outImage )
     {
         outImage._bytes.clear();
         outImage._width              = 0;

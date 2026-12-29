@@ -78,21 +78,6 @@ namespace sw
         string _requires{};
     };
 
-    /** @brief 세이브에 싣는 방문 · 발견한 방 id(이름 순)입니다. 그래프 사본과 따로 읽고 끝까지 맞을 때만 `AreaGraph::restoreProgress` 로 되돌립니다. */
-    struct AreaGraphProgress
-    {
-        vector<hashed_string> _listVisited{};
-        vector<hashed_string> _listDiscovered{};
-
-        /** @brief 방문 줄, 발견 줄 차례로 읽고 씁니다. 키트 세이브가 같은 차례를 한 곳에서 지키게 한다. */
-        template <typename TStateIO>
-        void serializeLists( TStateIO& io )
-        {
-            io.list( _listVisited );
-            io.list( _listDiscovered );
-        }
-    };
-
     /** @brief 방 사이의 연결입니다. 문, 통로, 일방통행 낭떠러지가 있습니다. */
     struct AreaLink
     {
@@ -104,14 +89,6 @@ namespace sw
         int32         _toIndex{ 0 };                  ///< `_to` 의 방 번호
         uint8         _bOneWay{ SW_FALSE };           ///< `_from` → `_to` 로만 지난다
         uint8         _bInvalidCondition{ SW_FALSE }; ///< 조건식을 컴파일하지 못했다. 늘 잠기며 읽기 오류다
-    };
-
-    /** @brief 방 사각형 걷기 한 번의 결과입니다(`AreaGraph::walk`). 포인터는 다음 읽기까지 유효합니다. */
-    struct AreaWalkResult
-    {
-        float2          _position{ 0.0f, 0.0f };
-        const AreaDef*  _pEntered{ nullptr }; ///< 이번에 넘어간 방(없으면 같은 방에 있다)
-        const AreaLink* _pBlocked{ nullptr }; ///< 지날 수 없어 막은 연결(벽에 막혔거나 막히지 않았으면 nullptr)
     };
 
     /**
@@ -162,6 +139,29 @@ namespace sw
         friend class AreaRoutes;
 
     public:
+        /** @brief 세이브에 싣는 방문 · 발견한 방 id(이름 순)입니다. 그래프 사본과 따로 읽고 끝까지 맞을 때만 `AreaGraph::restoreProgress` 로 되돌립니다. */
+        struct Progress
+        {
+            vector<hashed_string> _listVisited{};
+            vector<hashed_string> _listDiscovered{};
+
+            /** @brief 방문 줄, 발견 줄 차례로 읽고 씁니다. 키트 세이브가 같은 차례를 한 곳에서 지키게 한다. */
+            template <typename TStateIO>
+            void serializeLists( TStateIO& io )
+            {
+                io.list( _listVisited );
+                io.list( _listDiscovered );
+            }
+        };
+
+        /** @brief 방 사각형 걷기 한 번의 결과입니다(`AreaGraph::walk`). 포인터는 다음 읽기까지 유효합니다. */
+        struct WalkResult
+        {
+            float2          _position{ 0.0f, 0.0f };
+            const AreaDef*  _pEntered{ nullptr }; ///< 이번에 넘어간 방(없으면 같은 방에 있다)
+            const AreaLink* _pBlocked{ nullptr }; ///< 지날 수 없어 막은 연결(벽에 막혔거나 막히지 않았으면 nullptr)
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AreaGraph>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -181,8 +181,8 @@ namespace sw
          */
         [[nodiscard]] bool addArea( const AreaDef& area );
         /**
-         * @brief 두 방을 잇습니다. 모르는 방이거나 같은 방이면 더하지 않고 `ErrorType::NotFound` 입니다.
-         * @details 조건식이 문법에 맞지 않거나 선언하지 않은 그냥 이름을 쓰면 늘 잠긴 채로 더하고 컴파일 오류(`ErrorType::InvalidArgument`, 대상에 까닭)를 돌려준다.
+         * @brief 두 방을 잇습니다. 모르는 방이거나 같은 방이면 더하지 않고 `Error::Type::NotFound` 입니다.
+         * @details 조건식이 문법에 맞지 않거나 선언하지 않은 그냥 이름을 쓰면 늘 잠긴 채로 더하고 컴파일 오류(`Error::Type::InvalidArgument`, 대상에 까닭)를 돌려준다.
          * @param condition `GameFlags` 조건식이다. 팩의 플래그 표에 선언한 플래그만 읽는다. 비면 늘 열려 있다.
          */
         [[nodiscard]] expected<void> addLink( const hashed_string& from, const hashed_string& to, const hashed_string& type, string_view condition, bool bOneWay );
@@ -199,7 +199,7 @@ namespace sw
          * @brief 방 @p areaID 의 @p from 에서 @p delta 만큼 걷습니다. 사각형 밖의 자리가 지날 수 있는 이웃 방이면 넘어가고, 아니면 이 방 안에 멈춥니다(막은 연결이 있으면 답에 담는다).
          * @details 방은 변을 맞댄 사각형으로 놓는다. 넘어간 뒤의 탐색 상태(`enterArea`)는 부르는 쪽이 정한다.
          */
-        AreaWalkResult walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const;
+        WalkResult walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const;
         /**
          * @brief 지금 지날 수 있는 연결만으로 가는 가장 짧은 길(지나는 연결 수)을 찾습니다.
          * @param outListArea 출발과 도착을 포함한 방 순서이다. 길이 없으면 비운다.
@@ -211,9 +211,9 @@ namespace sw
         float32 computeExplorationRatio() const;
 
         /** @brief 세이브용으로 방문 · 발견한 방 id 를 이름 순으로 담아 반환합니다. */
-        AreaGraphProgress captureProgress() const;
+        Progress captureProgress() const;
         /** @brief 세이브에서 복원합니다. 방문한 방은 발견도 됩니다. 모르는 id 는 건너뜁니다. */
-        void restoreProgress( const AreaGraphProgress& progress );
+        void restoreProgress( const Progress& progress );
 
         bool                    isVisited( const hashed_string& areaID ) const;
         bool                    isDiscovered( const hashed_string& areaID ) const;

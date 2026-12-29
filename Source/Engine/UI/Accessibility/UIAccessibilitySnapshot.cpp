@@ -54,8 +54,8 @@ namespace sw
                     if ( bFocused )
                         info._states |= AccessibleState::Focused;
 
-                    const UIRect   bounds = widget.getGeometry().computeScreenBounds();
-                    AccessibleNode node{};
+                    const UIRect                            bounds = widget.getGeometry().computeScreenBounds();
+                    UIAccessibilitySnapshot::AccessibleNode node{};
                     node._widget     = widget.getID();
                     node._screen     = screen;
                     node._parent     = parentNode;

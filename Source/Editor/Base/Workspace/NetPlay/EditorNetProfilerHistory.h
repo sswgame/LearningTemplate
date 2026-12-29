@@ -22,41 +22,6 @@ namespace sw::editor
     class EditorNetPlaySessionSubsystem;
 
     /**
-     * @class EditorNetProfilerSeries
-     * @brief 표본을 정해진 수만큼 보관하는 링 버퍼(`RingBuffer`)와 그 채널 읽기입니다. 가득 차면 가장 오래된 표본을 덮어씁니다.
-     */
-    class EditorNetProfilerSeries
-    {
-    public:
-        /** @brief 용량입니다. 0.5 초 간격이면 2 분 남짓입니다(`RingBuffer` 는 2 의 거듭제곱만 받는다). */
-        static constexpr uint32 kCapacity = 256;
-
-        void push( const EditorNetProfilerSample& sample ) { _ring.push( sample ); }
-
-        int32 getCount() const { return static_cast<int32>( _ring.size() ); }
-        /** @brief 가장 최근 표본입니다. 비었으면 nullptr 입니다. */
-        const EditorNetProfilerSample* findLatest() const;
-        /** @brief 한 필드의 값을 오래된 것부터 @p outListValue 에 다시 씁니다. 그래프를 그릴 때 씁니다. */
-        void copyChannel( EditorNetProfilerChannel channel, vector<float32>& outListValue ) const;
-        /** @brief 한 필드의 가장 큰 값입니다. 비었으면 0 입니다. */
-        float32 computePeak( EditorNetProfilerChannel channel ) const;
-
-    private:
-        RingBuffer<EditorNetProfilerSample, kCapacity> _ring;
-    };
-
-    /** @brief 프로세스 하나의 시계열과 마지막 보고입니다. */
-    struct EditorNetProfilerTrack
-    {
-        EditorNetProfilerSeries      _series{};
-        NetStatsReport               _lastReport{};
-        vector<EditorNetReplicaRate> _listReplicaRate{}; ///< 마지막 두 보고의 복제 셈 차(앞 보고가 없으면 비어 있다)
-        MonotonicNanoseconds         _lastTime{};
-        uint32                       _seenReportCount{ 0 }; ///< 세션이 받은 보고 수 가운데 이미 넣은 것(`EditorNetPlayProcessStatus::_statsReportCount`)
-        bool                         _bHasReport{ false };
-    };
-
-    /**
      * @class EditorNetProfilerHistory
      * @brief 멀티 프로세스 재생 세션의 프로세스마다 시계열을 듭니다. 게임(UI) 스레드에서만 씁니다.
      * @details 세션이 새로 서면(세션 번호가 바뀌면) 지운다. 세션이 멈추면 마지막 시계열을 그대로 둔다(멈춘 뒤에도 본다).
@@ -65,6 +30,41 @@ namespace sw::editor
     class EditorNetProfilerHistory
     {
     public:
+        /** @brief 프로세스 하나의 시계열과 마지막 보고입니다. */
+        struct Track
+        {
+            /**
+             * @class Series
+             * @brief 표본을 정해진 수만큼 보관하는 링 버퍼(`RingBuffer`)와 그 채널 읽기입니다. 가득 차면 가장 오래된 표본을 덮어씁니다.
+             */
+            class Series
+            {
+            public:
+                /** @brief 용량입니다. 0.5 초 간격이면 2 분 남짓입니다(`RingBuffer` 는 2 의 거듭제곱만 받는다). */
+                static constexpr uint32 kCapacity = 256;
+
+                void push( const EditorNetProfilerSample& sample ) { _ring.push( sample ); }
+
+                int32 getCount() const { return static_cast<int32>( _ring.size() ); }
+                /** @brief 가장 최근 표본입니다. 비었으면 nullptr 입니다. */
+                const EditorNetProfilerSample* findLatest() const;
+                /** @brief 한 필드의 값을 오래된 것부터 @p outListValue 에 다시 씁니다. 그래프를 그릴 때 씁니다. */
+                void copyChannel( EditorNetProfilerChannel channel, vector<float32>& outListValue ) const;
+                /** @brief 한 필드의 가장 큰 값입니다. 비었으면 0 입니다. */
+                float32 computePeak( EditorNetProfilerChannel channel ) const;
+
+            private:
+                RingBuffer<EditorNetProfilerSample, kCapacity> _ring;
+            };
+
+            Series                       _series{};
+            NetStatsReport               _lastReport{};
+            vector<EditorNetReplicaRate> _listReplicaRate{}; ///< 마지막 두 보고의 복제 셈 차(앞 보고가 없으면 비어 있다)
+            MonotonicNanoseconds         _lastTime{};
+            uint32                       _seenReportCount{ 0 }; ///< 세션이 받은 보고 수 가운데 이미 넣은 것(`EditorNetPlayProcessStatus::_statsReportCount`)
+            bool                         _bHasReport{ false };
+        };
+
         REFLECT_BODY( DevReflect );
         EditorNetProfilerHistory();
 
@@ -72,8 +72,8 @@ namespace sw::editor
         void update( EditorNetPlaySessionSubsystem& session, MonotonicNanoseconds now );
         void clear();
 
-        int32                         getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
-        const EditorNetProfilerTrack* findTrack( int32 processIndex ) const;
+        int32        getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
+        const Track* findTrack( int32 processIndex ) const;
         /** @brief 모든 프로세스의 표본 수 합입니다(감시 값 `Editor.NetPlayProfilerSamples`). */
         int32 computeSampleCount() const;
         /** @brief 모든 프로세스 가운데 한 필드의 가장 큰 값입니다. */
@@ -90,9 +90,9 @@ namespace sw::editor
         void ingest( int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time );
 
     private:
-        vector<EditorNetProfilerTrack> _listTrack;
-        MonotonicNanoseconds           _lastQuery;
-        uint32                         _sessionSerial; ///< `_listTrack` 이 맞춰진 세션의 번호(포트는 고정 프리셋이면 세션마다 같다)
-        uint8                          _bQueried : 1;  ///< 이 세션에 한 번이라도 물었다
+        vector<Track>        _listTrack;
+        MonotonicNanoseconds _lastQuery;
+        uint32               _sessionSerial; ///< `_listTrack` 이 맞춰진 세션의 번호(포트는 고정 프리셋이면 세션마다 같다)
+        uint8                _bQueried : 1;  ///< 이 세션에 한 번이라도 물었다
     };
 } // namespace sw::editor

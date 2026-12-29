@@ -27,7 +27,6 @@
 
 namespace sw
 {
-    struct ReflectionProbeFace;
     class ValidationContext;
 
     /**
@@ -97,6 +96,19 @@ namespace sw
     struct SW_API ReflectionProbeAsset
     {
         REFLECT_BODY( DevReflect );
+        /**
+         * @struct Face
+         * @brief 찍은 면 하나(90° 정사각 원근)입니다. 픽셀은 선형 RGB, 행 0 이 위입니다. 그린 카메라의 뷰-투영(행벡터 규약)으로 방향을 픽셀에 되짚습니다.
+         * @details 면의 방향 규약(오른쪽 · 위)을 따로 적지 않는다 — 그린 카메라의 행렬을 그대로 들고 다녀서, 카메라 규약이 바뀌어도 접기가 따라간다.
+         */
+        struct SW_API Face
+        {
+            vector<float3> _listPixel; ///< 행 0 이 위
+            uint32         _size{ 0 }; ///< 한 변 픽셀 수
+            float4x4       _viewProj{};
+            float3         _forward{}; ///< 그 카메라가 보는 방향(길이 1) — 방향마다 면을 고를 때 쓴다
+        };
+
         static constexpr string_view kExtension = ".reflprobe";
         /** @brief 참조(`AssetRef<ReflectionProbeAsset>`)의 대상 종류입니다. 공유 캐시가 없어 표에 올리지 않고 참조의 검사에만 쓴다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -160,7 +172,7 @@ namespace sw
          * @param capturePosition 찍은 위치(면 카메라의 위치와 같다)
          * @return 면이 비었거나 크기가 다르거나 범위 밖이면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<void> makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pArrFace, uint32 resolution, uint32 levelCount,
+        [[nodiscard]] static expected<void> makeFromFaces( const float3& capturePosition, const Face* pArrFace, uint32 resolution, uint32 levelCount,
                                                            uint32 sampleCount, uint32 mipCount, ReflectionProbeAsset& outData );
 
     private:
@@ -182,18 +194,5 @@ namespace sw
         /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 범위가 틀리거나 검증(`ValidationContext`)을 지나지 못하면 그 까닭이고 내용은 부르기 전 그대로입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         expected<void> readFromBytes( const uint8* pData, size_t size );
-    };
-
-    /**
-     * @struct ReflectionProbeFace
-     * @brief 찍은 면 하나(90° 정사각 원근)입니다. 픽셀은 선형 RGB, 행 0 이 위입니다. 그린 카메라의 뷰-투영(행벡터 규약)으로 방향을 픽셀에 되짚습니다.
-     * @details 면의 방향 규약(오른쪽 · 위)을 따로 적지 않는다 — 그린 카메라의 행렬을 그대로 들고 다녀서, 카메라 규약이 바뀌어도 접기가 따라간다.
-     */
-    struct SW_API ReflectionProbeFace
-    {
-        vector<float3> _listPixel; ///< 행 0 이 위
-        uint32         _size{ 0 }; ///< 한 변 픽셀 수
-        float4x4       _viewProj{};
-        float3         _forward{}; ///< 그 카메라가 보는 방향(길이 1) — 방향마다 면을 고를 때 쓴다
     };
 } // namespace sw

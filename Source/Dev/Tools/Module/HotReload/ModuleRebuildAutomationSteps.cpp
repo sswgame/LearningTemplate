@@ -40,15 +40,15 @@ namespace sw
                     return unexpected( variant.error() );
                 const AbsolutePath buildDir = ModuleCompiler::findBuildFolder(); // 이 단계가 고친 판 머리를 다시 짓는 빌드와 같은 트리다
                 if ( buildDir.empty() )
-                    return unexpected( Error{ ErrorType::Unsupported, "no CMake build tree next to the binary folder - this run cannot rebuild modules", ProcessRoots::get()._binary.str() } );
+                    return unexpected( Error{ Error::Type::Unsupported, "no CMake build tree next to the binary folder - this run cannot rebuild modules", ProcessRoots::get()._binary.str() } );
                 // 판 머리는 CMake 가 기본 글로 만든다(추적 소스를 고치지 않으려고 빌드 트리에 둔다) — 없으면 판을 받는 소스가 없는 빌드다. 지어낸 자리에 쓰지 않는다.
                 const AbsolutePath headerPath = buildDir.join( "Intermediate/Generated" ).join( variant->_header );
                 if ( FileUtil::isRegularFile( headerPath ) == false )
-                    return unexpected( Error{ ErrorType::NotFound, "the variant header is not in the build tree (does CMake generate it for this module?)", headerPath.str() } );
+                    return unexpected( Error{ Error::Type::NotFound, "the variant header is not in the build tree (does CMake generate it for this module?)", headerPath.str() } );
                 // 디스크 글이 아니라 표의 기본 글로 되돌린다 — 앞 실행이 죽어 남긴 판도 이 실행 끝에 풀린다(validate 가 머리가 같음을 봤다).
                 context.restoreFileAtEnd( headerPath, table->_baseline._text );
                 if ( FileUtil::writeFile( headerPath, variant->_text ).has_value() == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "could not write the variant header", headerPath.str() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "could not write the variant header", headerPath.str() } );
                 return {};
             }
 

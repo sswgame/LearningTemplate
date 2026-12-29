@@ -43,7 +43,7 @@ namespace sw
 
         // 두 이름이 대소문자만 다르면 둘째는 첫째의 표시 엔트리가 되어(같음은 대소문자를 무시한다) 비교 인덱스가 열거값과
         // 어긋난다. 번호가 줄 순서와 맞는지는 static_assert 가 확인하지만, 합쳐진 것은 여기서만 보인다.
-        SW_ASSERT( _entryCount.load( std::memory_order_relaxed ) == static_cast<uint32>( PredefinedNameType::Count ) );
+        SW_ASSERT( _entryCount.load( std::memory_order_relaxed ) == static_cast<uint32>( hashed_string::PredefinedNameType::Count ) );
     }
 
     void HashedStringPoolStorage::clear() noexcept
@@ -135,7 +135,7 @@ namespace sw
         // 빈 이름(0번)의 글은 빈 글이다. 맵 키는 "None" 철자로 남아 읽기가 "None" 을 빈 이름으로 되돌리고, `c_str()` · `view()` 는
         // 분기 없이 빈 글을 낸다("None" 표시는 `toString` 이 맡는다).
         static constexpr utf8 kEmptyText[1] = {};
-        Entry&                noneEntry     = *_entryTable.find( static_cast<uint32>( PredefinedNameType::NameType_None ) );
+        Entry&                noneEntry     = *_entryTable.find( static_cast<uint32>( hashed_string::PredefinedNameType::NameType_None ) );
         noneEntry._pStr                     = kEmptyText;
         noneEntry._stringLength             = 0;
     }

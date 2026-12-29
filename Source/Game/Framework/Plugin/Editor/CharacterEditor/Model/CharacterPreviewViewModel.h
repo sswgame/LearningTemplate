@@ -41,26 +41,26 @@ namespace sw::editor
     class EditorSelectionSubsystem;
     class SocketPreviewPose;
 
-    /**
-     * @brief 미리보기 탭이 이번 프레임에 그릴 값입니다(`CharacterPreviewViewModel::gatherPreview` 가 씬을 읽어 모은다). View 는 이 값만 그린다.
-     * @details 선은 월드 선분 값(`EditorVisualizerLine`)이라 뷰포트 시각화와 같은 그리기(`EditorViewportVisualizer::drawLines`)를 쓴다.
-     */
-    struct CharacterPreviewViewState
-    {
-        vector<EditorVisualizerLine> _listSocketAxisLine;   ///< 소켓 파일의 소켓 축(고른 소켓은 길고 밝다)
-        vector<EditorVisualizerLine> _listPenetrationLine;  ///< 피팅 관통 점의 십자(점마다 셋)
-        vector<EditorVisualizerLine> _listPickLine;         ///< 몸 집기 — 강조 구간 윤곽과 집은 자리 십자
-        uint32                       _assembleCount{ 0 };   ///< 미리보기 몸이 외형을 조립한 수
-        uint32                       _pickVertexCount{ 0 }; ///< 집기 오브젝트(몸 + 부품) 메시의 정점 수 합
-        bool                         _bHasBody{ false };
-        bool                         _bHasAnimator{ false };
-        bool                         _bClipPlaying{ false }; ///< 몸이 고른 클립을 재생 중이다
-    };
-
     /** @class CharacterPreviewViewModel @brief 파일 머리말 참고. */
     class CharacterPreviewViewModel
     {
     public:
+        /**
+         * @brief 미리보기 탭이 이번 프레임에 그릴 값입니다(`CharacterPreviewViewModel::gatherPreview` 가 씬을 읽어 모은다). View 는 이 값만 그린다.
+         * @details 선은 월드 선분 값(`EditorVisualizerLine`)이라 뷰포트 시각화와 같은 그리기(`EditorViewportVisualizer::drawLines`)를 쓴다.
+         */
+        struct State
+        {
+            vector<EditorVisualizerLine> _listSocketAxisLine;   ///< 소켓 파일의 소켓 축(고른 소켓은 길고 밝다)
+            vector<EditorVisualizerLine> _listPenetrationLine;  ///< 피팅 관통 점의 십자(점마다 셋)
+            vector<EditorVisualizerLine> _listPickLine;         ///< 몸 집기 — 강조 구간 윤곽과 집은 자리 십자
+            uint32                       _assembleCount{ 0 };   ///< 미리보기 몸이 외형을 조립한 수
+            uint32                       _pickVertexCount{ 0 }; ///< 집기 오브젝트(몸 + 부품) 메시의 정점 수 합
+            bool                         _bHasBody{ false };
+            bool                         _bHasAnimator{ false };
+            bool                         _bClipPlaying{ false }; ///< 몸이 고른 클립을 재생 중이다
+        };
+
         /** @brief @p document 는 창의 문서 모델이다(이것보다 오래 산다). */
         explicit CharacterPreviewViewModel( CharacterEditorViewModel& document );
         ~CharacterPreviewViewModel(); // `SocketPreviewPose` 는 앞 선언이라 `unique_ptr` 가 지우는 자리를 .cpp 에 둔다
@@ -89,7 +89,7 @@ namespace sw::editor
         /** @brief 몸 탭의 상태를 모읍니다(`getBodyState`). 고른 구간 · 강조 드라이브는 줄이 바뀌어도 같은 것을 가리키게 다시 찾는다. */
         void gatherBodyTab( Scene* pScene );
 
-        const CharacterPreviewViewState&  getState() const { return _state; }
+        const State&                      getState() const { return _state; }
         const BodyCustomizationViewState& getBodyState() const { return _bodyState; }
         /** @brief 고른 소켓에 기즈모 표식을 놓았으면 true 입니다. */
         bool isGizmoPlaced() const { return _bGizmoPlaced == SW_TRUE; }
@@ -156,14 +156,14 @@ namespace sw::editor
         GameObject* resolvePreviewBody( Scene* pScene ) const;
         /**
          * @brief 제약 리그 미리보기를 몸에 맞춥니다 — 켜 두었으면 몸 오브젝트에 후처리 리그(`PoseModifierComponent`)를 얹어 팩 데이터의 리그를 돌리고(스트라이드 워핑 · 양손 IK 같은 것이 클립 위에 걸린다),
-         *        껐으면 리그를 끈다. 리그 경로가 없는 게임(`CharacterEditorPaths::_rigPath` 가 빔)에서는 부르지 않는다.
+         *        껐으면 리그를 끈다. 리그 경로가 없는 게임(`CharacterEditorViewModel::Paths::_rigPath` 가 빔)에서는 부르지 않는다.
          */
         void syncRigPreview( GameObject& body );
         /** @brief 고른 소켓의 월드 자리(로컬 × 부모 본 × 몸 월드, 지금 포즈)와 그 부모의 월드 자리입니다. 소켓 · 부모를 못 찾으면 false 입니다. 같은 프레임에 `gatherPreview` 가 먼저 옮긴 포즈(`_socketFrame`)를 쓴다. */
         [[nodiscard]] bool tryGetSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const;
         /** @brief 소켓 파일의 소켓 축(편집 중 정의를 몸의 지금 포즈에 얹은 자리)을 선 값으로 모읍니다. 고른 소켓은 길고 밝다. 풀지 못하면 상태 줄에 알린다. */
         void gatherSocketAxes( const GameObject& body );
-        /** @brief 피팅이 찾은 관통 점(`FitPenetration::_listPoint`, 바인드 공간)을 몸의 월드 변환으로 옮겨 빨간 십자 선 값으로 모읍니다. 관통이 없으면 비어 있다. */
+        /** @brief 피팅이 찾은 관통 점(`FitReport::Penetration::_listPoint`, 바인드 공간)을 몸의 월드 변환으로 옮겨 빨간 십자 선 값으로 모읍니다. 관통이 없으면 비어 있다. */
         void gatherPenetrationPoints( const GameObject& body );
         /** @brief 강조 구간 · 고른 구간의 윤곽과 집은 자리 십자를 선 값으로 모으고, 집기 정점 수를 셉니다. */
         void gatherBodyPickOutline( Scene* pScene, const GameObject& body );
@@ -172,7 +172,7 @@ namespace sw::editor
 
     private:
         CharacterEditorViewModel&     _document;
-        CharacterPreviewViewState     _state;                     ///< 미리보기 탭의 이번 프레임 값(벡터 저장소를 다시 쓴다)
+        State                         _state;                     ///< 미리보기 탭의 이번 프레임 값(벡터 저장소를 다시 쓴다)
         BodyCustomizationViewState    _bodyState;                 ///< 몸 탭의 상태(벡터 저장소를 다시 쓴다)
         GameObjectHandle              _previewBody;               ///< 미리보기 씬의 몸 오브젝트
         GameObjectHandle              _gizmoProxy;                ///< 기즈모가 잡는 미리보기 씬의 표시 오브젝트 — 소켓의 월드 자리에 놓는다

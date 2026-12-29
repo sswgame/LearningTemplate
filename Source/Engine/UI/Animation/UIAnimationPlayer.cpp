@@ -264,8 +264,8 @@ namespace sw
         {
             Widget* pWidget = _pTree->findWidgetByID( tween._widget );
             tween._elapsed += step;
-            const TweenSample sample    = tween._timing.sample( tween._elapsed );
-            const bool        bFinished = pWidget == nullptr || bReduceMotion || sample._bFinished;
+            const TweenTiming::Sample sample    = tween._timing.sample( tween._elapsed );
+            const bool                bFinished = pWidget == nullptr || bReduceMotion || sample._bFinished;
             if ( pWidget != nullptr )
             {
                 const bool    bEased = tween._property._type == UIAnimatedValueType::Float;

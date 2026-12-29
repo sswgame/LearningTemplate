@@ -330,9 +330,9 @@ namespace sw
             }
 
             /** @brief 대상이 없는 설정은 게임 코드가 값을 읽어 가므로 넣을 것이 없습니다. */
-            [[nodiscard]] static bool applyNoTarget( const UserSettingTargetApplyParams& /*params*/ ) { return true; }
+            [[nodiscard]] static bool applyNoTarget( const UserSettingsSchema::SettingTargetTraits::ApplyParams& /*params*/ ) { return true; }
 
-            [[nodiscard]] static bool applyGlobalVariableTarget( const UserSettingTargetApplyParams& params )
+            [[nodiscard]] static bool applyGlobalVariableTarget( const UserSettingsSchema::SettingTargetTraits::ApplyParams& params )
             {
                 const UserSettingDef& def       = params._def;
                 GlobalVariableInfo*   pVariable = params._pGlobalVariableManager != nullptr ? params._pGlobalVariableManager->findVariable( def._targetName.c_str() ) : nullptr;
@@ -355,7 +355,7 @@ namespace sw
                 return pVariable->setValue<int32>( static_cast<int32>( pOption - def._listChoice.data() ) );
             }
 
-            [[nodiscard]] static bool applyHandlerTarget( const UserSettingTargetApplyParams& params )
+            [[nodiscard]] static bool applyHandlerTarget( const UserSettingsSchema::SettingTargetTraits::ApplyParams& params )
             {
                 UserSettingApplyParams context;
                 context._pDef     = &params._def;
@@ -511,7 +511,7 @@ namespace sw
         using Internal = UserSettingsSchemaInternal;
 
         /** @brief 설정 종류의 성질 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
-        constexpr EnumArray<UserSettingType, UserSettingTypeTraits> kArrTypeTrait = EnumArray<UserSettingType, UserSettingTypeTraits>::makeKeyed( {
+        constexpr EnumArray<UserSettingType, UserSettingsSchema::SettingTypeTraits> kArrTypeTrait = EnumArray<UserSettingType, UserSettingsSchema::SettingTypeTraits>::makeKeyed( {
             {      UserSettingType::Bool,                                                                                         { &Internal::normalizeBool, Internal::kBooleanVariable, ReflectBuiltinType::Bool, false, false, "_bChecked", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowBool, &EngineDefaultAssets::_uiOptionsRowBool> }},
             {       UserSettingType::Int,                                                            { &Internal::normalizeInteger, Internal::kInt32Variable | Internal::kEnumVariable, ReflectBuiltinType::Number, true, false, "_value", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowNumber, &EngineDefaultAssets::_uiOptionsRowNumber> }},
             {     UserSettingType::Float,                                                                                        { &Internal::normalizeReal, Internal::kFloatVariable, ReflectBuiltinType::Number, false, false, "_value", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowNumber, &EngineDefaultAssets::_uiOptionsRowNumber> }},
@@ -521,7 +521,7 @@ namespace sw
         } );
 
         /** @brief 대상 종류의 성질 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
-        constexpr EnumArray<UserSettingTargetType, UserSettingTargetTraits> kArrTargetTrait = EnumArray<UserSettingTargetType, UserSettingTargetTraits>::makeKeyed( {
+        constexpr EnumArray<UserSettingTargetType, UserSettingsSchema::SettingTargetTraits> kArrTargetTrait = EnumArray<UserSettingTargetType, UserSettingsSchema::SettingTargetTraits>::makeKeyed( {
             {          UserSettingTargetType::None,                         { &Internal::validateNoTarget, &Internal::applyNoTarget }},
             {UserSettingTargetType::GlobalVariable, { &Internal::validateGlobalVariableTarget, &Internal::applyGlobalVariableTarget }},
             {       UserSettingTargetType::Handler,               { &Internal::validateHandlerTarget, &Internal::applyHandlerTarget }},
@@ -585,7 +585,7 @@ namespace sw
         // 다 읽은 뒤에만 합친다. 반쯤 읽은 덧붙이기가 남으면 다음 검사가 엉뚱한 줄을 탓하기 때문이다.
         UserSettingsSchema overlay;
         auto [rootParams, bOk] = XMLFields::readProperties<UserSettingsSchemaRootParams>( root, context );
-        UserSettingsSchemaOwner owner{ rootParams._owner, rootParams._version, {} };
+        Owner owner{ rootParams._owner, rootParams._version, {} };
 
         // `<Override>` 는 앞서 읽은 설정을 고치므로 다 읽고 검사한 뒤에 적용한다.
         vector<UserSettingOverrideDef> listOverride;
@@ -720,9 +720,9 @@ namespace sw
         }
     }
 
-    const UserSettingsSchemaOwner* UserSettingsSchema::findOwner( const hashed_string& owner ) const
+    const UserSettingsSchema::Owner* UserSettingsSchema::findOwner( const hashed_string& owner ) const
     {
-        return VectorUtil::findBy<&UserSettingsSchemaOwner::_owner>( _listOwner, owner );
+        return VectorUtil::findBy<&Owner::_owner>( _listOwner, owner );
     }
 
     const UserSettingDef* UserSettingsSchema::findSetting( const hashed_string& id ) const
@@ -759,12 +759,12 @@ namespace sw
         return nullptr;
     }
 
-    const UserSettingTypeTraits& UserSettingsSchema::getTypeTraits( UserSettingType type )
+    const UserSettingsSchema::SettingTypeTraits& UserSettingsSchema::getTypeTraits( UserSettingType type )
     {
         return kArrTypeTrait[type];
     }
 
-    const UserSettingTargetTraits& UserSettingsSchema::getTargetTraits( UserSettingTargetType type )
+    const UserSettingsSchema::SettingTargetTraits& UserSettingsSchema::getTargetTraits( UserSettingTargetType type )
     {
         return kArrTargetTrait[type];
     }
@@ -786,7 +786,7 @@ namespace sw
         {
             bOk = Internal::validateScalabilityGroup( *this, group ) && bOk;
         }
-        for ( const UserSettingsSchemaOwner& owner : _listOwner )
+        for ( const Owner& owner : _listOwner )
         {
             for ( const UserSettingsUpgradeStep& step : owner._listUpgradeStep )
             {

@@ -286,7 +286,7 @@ namespace sw::editor
             drawCanvasNode( nodeIndex );
         }
         // 링크는 받는 노드의 입력 목록을 그린 것이다(모델이 표로 든다). 링크 id 는 입력 핀 id 다(입력 핀 하나에 링크 하나).
-        for ( const MaterialGraphCanvasLink& link : _model.getCanvasLinks() )
+        for ( const MaterialGraphViewModel::CanvasLink& link : _model.getCanvasLinks() )
         {
             ed::Link( EditorNodeGraphID::toLinkID( link._inputPin ), EditorNodeGraphID::toPinID( link._outputPin ), EditorNodeGraphID::toPinID( link._inputPin ) );
         }
@@ -355,8 +355,8 @@ namespace sw::editor
         const bool bColorParameter = pType->getParameterPropertyType() == MaterialPropertyType::Color;
         for ( uint32 index = 0; index < pType->getSettingCount(); ++index )
         {
-            const MaterialGraphSettingInfo& decl = pType->getSetting( index );
-            const string                    name{ decl._name };
+            const MaterialGraphNodeType::SettingInfo& decl = pType->getSetting( index );
+            const string                              name{ decl._name };
             drawValueRow( nodeIndex, name.c_str(), decl._type, decl._default, bColorParameter );
         }
         const bool bTextureNode = pType->getParameterPropertyType() == MaterialPropertyType::Texture2D;

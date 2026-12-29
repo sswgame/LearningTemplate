@@ -233,19 +233,4 @@ namespace sw
     static_assert( offsetof( PackBlockEntryOnDisk, _crc32 ) == sizeof( uint32 ) );
     static_assert( ( kPackMinBlockSize & ( kPackMinBlockSize - 1 ) ) == 0 && ( kPackMaxBlockSize & ( kPackMaxBlockSize - 1 ) ) == 0, "block size limits must be powers of two" );
     static_assert( ( kPackSectorAlignment & ( kPackSectorAlignment - 1 ) ) == 0, "sector alignment must be a power of two" );
-
-    /**
-     * @struct PackFileEntry
-     * @brief 항목 하나의 조회 결과(`PackReader::tryGetFileEntry`)입니다. 리더는 디스크 FAT 을 그대로 들고, 경로는 조회할 때 스트링 풀에서 복사합니다.
-     */
-    struct PackFileEntry
-    {
-        uint64           _pathHash{ 0 };
-        uint64           _dataOffset{ 0 };
-        uint32           _compressedSize{ 0 };
-        uint32           _uncompressedSize{ 0 };
-        uint32           _firstBlock{ 0 };
-        PackEntryStorage _storage{ PackEntryStorage::Blocks };
-        string           _relativePath; ///< 스트링 풀에서 읽은 팩 안 경로(해시가 `_pathHash` 와 맞는 것을 열 때 확인했다)
-    };
 } // namespace sw

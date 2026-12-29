@@ -62,7 +62,7 @@ namespace sw
         outMetadata._maxCallsPerSecond = _maxCallsPerSecond;
     }
 
-    void PropertyMetadataDesc::applyTo( PropertyMetadata& outMetadata ) const
+    void PropertyDesc::MetadataDesc::applyTo( PropertyMetadata& outMetadata ) const
     {
         outMetadata._flags          = _flags;
         outMetadata._minRange       = _minRange;
@@ -74,7 +74,7 @@ namespace sw
         outMetadata._pEditCondition = _pEditCondition;
         for ( uint32 index = 0; index < _textCount; ++index )
         {
-            const PropertyMetadataText& text = _pText[index];
+            const Text& text = _pText[index];
             if ( text._pString != nullptr )
                 outMetadata.*text._pString = text._pText;
             else

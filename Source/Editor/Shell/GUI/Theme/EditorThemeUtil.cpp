@@ -438,7 +438,7 @@ namespace sw::editor
             EditorThemeConfig editorConfig = getActiveTheme();
 
             // 1) 테마(토큰 벌) 선택. 목록은 `Content/editor/resource/theme/*.tokens.json` 이다.
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Theme" ), "Theme" ), editorConfig._displayName.c_str() ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Theme" ), "Theme" ), editorConfig._displayName.c_str() ) )
             {
                 for ( const EditorThemeConfig& theme : EditorThemeUtilInternal::getAvailableThemes() )
                 {
@@ -588,13 +588,13 @@ namespace sw::editor
         pDrawList->AddText( pFont, fontSize, position, EditorColorUtil::toImU32( color ), pGlyph );
     }
 
-    EditorIconLabel::EditorIconLabel( const utf8* pIcon, const utf8* pLabel )
+    EditorThemeUtil::IconLabel::IconLabel( const utf8* pIcon, const utf8* pLabel )
         : _arrText{}
     {
         formatstring( _arrText, constant::buffer::kMax256, "%#  %#", pIcon, pLabel );
     }
 
-    EditorIconLabel::EditorIconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID )
+    EditorThemeUtil::IconLabel::IconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID )
         : _arrText{}
     {
         // `###` 뒤는 ImGui ID 다. 잘리면 다른 위젯과 ID 가 겹친다.
@@ -602,26 +602,26 @@ namespace sw::editor
             SW_LOW_LEVEL_FATAL( "icon label with stable ID '%s' does not fit %u bytes", pStableID, constant::buffer::kMax256 );
     }
 
-    EditorIconLabel::EditorIconLabel( Plain, const utf8* pLabel, const utf8* pStableID )
+    EditorThemeUtil::IconLabel::IconLabel( Plain, const utf8* pLabel, const utf8* pStableID )
         : _arrText{}
     {
         if ( formatstring( _arrText, constant::buffer::kMax256, "%####%#", pLabel, pStableID ).isTruncated() )
             SW_LOW_LEVEL_FATAL( "label with stable ID '%s' does not fit %u bytes", pStableID, constant::buffer::kMax256 );
     }
 
-    EditorIconLabel EditorThemeUtil::makeIconLabel( const utf8* pIcon, const utf8* pLabel )
+    EditorThemeUtil::IconLabel EditorThemeUtil::makeIconLabel( const utf8* pIcon, const utf8* pLabel )
     {
-        return EditorIconLabel{ pIcon, pLabel };
+        return IconLabel{ pIcon, pLabel };
     }
 
-    EditorIconLabel EditorThemeUtil::makeIconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID )
+    EditorThemeUtil::IconLabel EditorThemeUtil::makeIconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID )
     {
-        return EditorIconLabel{ pIcon, pLabel, pStableID };
+        return IconLabel{ pIcon, pLabel, pStableID };
     }
 
-    EditorIconLabel EditorThemeUtil::makeStableLabel( const utf8* pLabel, const utf8* pStableID )
+    EditorThemeUtil::IconLabel EditorThemeUtil::makeStableLabel( const utf8* pLabel, const utf8* pStableID )
     {
-        return EditorIconLabel{ EditorIconLabel::Plain{}, pLabel, pStableID };
+        return IconLabel{ IconLabel::Plain{}, pLabel, pStableID };
     }
 
     // 테마는 환경설정 섹션 "Editor/Appearance" 다. 저장은 EditorPreferences.json 하나에 하고, 값을 고치면(창에서 편집하거나 파일을 다시 읽으면) 테마를 다시 적용한다.

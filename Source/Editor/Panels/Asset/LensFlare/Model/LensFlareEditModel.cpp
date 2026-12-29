@@ -102,7 +102,7 @@ namespace sw::editor
         return setText( element, name, text );
     }
 
-    void LensFlareEditModel::collectSprites( const float2& light, float32 aspect, vector<LensFlarePreviewSprite>& outListSprite ) const
+    void LensFlareEditModel::collectSprites( const float2& light, float32 aspect, vector<PreviewSprite>& outListSprite ) const
     {
         outListSprite.clear();
         if ( aspect <= 0.0f )
@@ -112,9 +112,9 @@ namespace sw::editor
         request._position                = float3{ light._x / aspect, light._y, kLightDepth }; // 단위 행렬로 투영하므로 월드 자리가 곧 NDC 다
         request._color                   = float3{ 1.0f, 1.0f, 1.0f };
 
-        vector<LensFlareSprite>      listComputed;
-        vector<LensFlareDrawRange>   listRange;
-        vector<LensFlareImageSprite> listImage;
+        vector<LensFlareSprite>                    listComputed;
+        vector<LensFlareSpriteBuffer::DrawRange>   listRange;
+        vector<LensFlareSpriteBuffer::ImageSprite> listImage;
         outListSprite.reserve( _listSoloFlare.size() );
         for ( const shared_ptr<const LensFlareAsset>& pSolo : _listSoloFlare )
         {
@@ -122,8 +122,8 @@ namespace sw::editor
             LensFlareSpriteBuffer::computeSprites( listRequest, float4x4::Identity, aspect, listComputed, listRange, listImage );
             for ( const LensFlareSprite& computed : listComputed )
             {
-                const float32          fade = computed._depthFade._y;
-                LensFlarePreviewSprite sprite;
+                const float32 fade = computed._depthFade._y;
+                PreviewSprite sprite;
                 sprite._center   = float2{ computed._centerHalfSize._x * aspect, computed._centerHalfSize._y };
                 sprite._halfSize = float2{ computed._centerHalfSize._z * aspect, computed._centerHalfSize._w };
                 sprite._color    = float3{ computed._colorShape._x * fade, computed._colorShape._y * fade, computed._colorShape._z * fade };

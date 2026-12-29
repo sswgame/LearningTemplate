@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/Map/ActionBinding.h"
 #include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
 
 #include "sw/config/ShippingHostDefaults.h"
 
@@ -54,7 +54,7 @@ namespace
         /** @brief 보이는 바인딩에 한 프레임을 흘리고 발화 여부를 돌려줍니다. */
         static bool step( const InputTriggerEvaluator& rules, const ActionBinding& binding, InputBindingState& state, bool bDown, float32 deltaSeconds = kStep, int2 mousePosition = int2{} )
         {
-            InputBindingSample sample{};
+            InputTriggerEvaluator::BindingSample sample{};
             sample._mousePosition = mousePosition;
             sample._bDown         = bDown;
             sample._bPhysicalDown = bDown;
@@ -72,7 +72,7 @@ namespace
 SW_TEST_CASE( InputTriggerRulesTest, EdgesAndLevel )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    InputBindingState       pressed{};
+    InputBindingState           pressed{};
     SW_EXPECT_TRUE( Util::step( rules, Util::makeBinding( ActionTrigger::Pressed ), pressed, true ) );
     SW_EXPECT_FALSE( Util::step( rules, Util::makeBinding( ActionTrigger::Pressed ), pressed, true ) );
 
@@ -89,10 +89,10 @@ SW_TEST_CASE( InputTriggerRulesTest, EdgesAndLevel )
 /** @brief [InputTriggerRulesTest] 눌린 채 보이게 된 입력은 새 누름이 아니다 — 메뉴를 연 키가 메뉴 안 동작을 발화시키지 않는다 */
 SW_TEST_CASE( InputTriggerRulesTest, HeldWhileBecomingLiveIsNotAPress )
 {
-    const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     binding = Util::makeBinding( ActionTrigger::Pressed );
-    InputBindingState       state{};
-    InputBindingSample      hidden{};
+    const InputTriggerEvaluator          rules{ InputTestUtil::makeSettings() };
+    const ActionBinding                  binding = Util::makeBinding( ActionTrigger::Pressed );
+    InputBindingState                    state{};
+    InputTriggerEvaluator::BindingSample hidden{};
     hidden._bPhysicalDown = true; // 장치는 눌렸지만 레이어가 꺼져 게임에는 안 보인다
     rules.advance( binding, state, Util::kStep, hidden );
     SW_EXPECT_FALSE( state._bTriggered == SW_TRUE );
@@ -106,7 +106,7 @@ SW_TEST_CASE( InputTriggerRulesTest, HeldWhileBecomingLiveIsNotAPress )
 SW_TEST_CASE( InputTriggerRulesTest, HoldThresholdUsesBindingTimeFirst )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     binding = Util::makeBinding( ActionTrigger::HoldThreshold, 0.5f );
+    const ActionBinding         binding = Util::makeBinding( ActionTrigger::HoldThreshold, 0.5f );
     SW_EXPECT_NEAR( 0.5f, rules.getEffectiveTriggerTime( binding ), 0.0001f );
     SW_EXPECT_NEAR( rules.getSettings()._holdThreshold.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::HoldThreshold ) ), 0.0001f );
 
@@ -119,8 +119,8 @@ SW_TEST_CASE( InputTriggerRulesTest, HoldThresholdUsesBindingTimeFirst )
 SW_TEST_CASE( InputTriggerRulesTest, TapAndHoldAndReleaseSplitByDuration )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     tap     = Util::makeBinding( ActionTrigger::Tap, 0.2f );
-    const ActionBinding     longKey = Util::makeBinding( ActionTrigger::HoldAndRelease, 0.2f );
+    const ActionBinding         tap     = Util::makeBinding( ActionTrigger::Tap, 0.2f );
+    const ActionBinding         longKey = Util::makeBinding( ActionTrigger::HoldAndRelease, 0.2f );
 
     InputBindingState shortTap{};
     (void)Util::step( rules, tap, shortTap, true, 0.1f );
@@ -141,9 +141,9 @@ SW_TEST_CASE( InputTriggerRulesTest, TapAndHoldAndReleaseSplitByDuration )
 SW_TEST_CASE( InputTriggerRulesTest, PulseFiresOncePerInterval )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     binding = Util::makeBinding( ActionTrigger::Pulse, 0.1f );
-    InputBindingState       state{};
-    uint32                  fired{ 0 };
+    const ActionBinding         binding = Util::makeBinding( ActionTrigger::Pulse, 0.1f );
+    InputBindingState           state{};
+    uint32                      fired{ 0 };
     for ( uint32 frame = 0; frame < 25; ++frame ) // 0.25 초면 두 번
     {
         fired += Util::step( rules, binding, state, true ) ? 1u : 0u;
@@ -164,8 +164,8 @@ SW_TEST_CASE( InputTriggerRulesTest, RepeatFiresOnPressThenAfterDelay )
     settings._navRepeatDelay = Duration::fromSeconds( 0.2 );
     settings._navRepeatRate  = Duration::fromSeconds( 0.1 );
     const InputTriggerEvaluator rules{ settings };
-    const ActionBinding     binding = Util::makeBinding( ActionTrigger::Repeat );
-    InputBindingState       state{};
+    const ActionBinding         binding = Util::makeBinding( ActionTrigger::Repeat );
+    InputBindingState           state{};
     SW_EXPECT_TRUE( Util::step( rules, binding, state, true, 0.05f ) );  // 누름
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.05f ) ); // 0.10
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.05f ) ); // 0.15
@@ -178,8 +178,8 @@ SW_TEST_CASE( InputTriggerRulesTest, RepeatFiresOnPressThenAfterDelay )
 SW_TEST_CASE( InputTriggerRulesTest, DoubleTapCountsPressesInsideTheWindow )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     binding = Util::makeBinding( ActionTrigger::DoubleTap, 0.3f );
-    InputBindingState       quick{};
+    const ActionBinding         binding = Util::makeBinding( ActionTrigger::DoubleTap, 0.3f );
+    InputBindingState           quick{};
     SW_EXPECT_FALSE( Util::step( rules, binding, quick, true ) );
     (void)Util::step( rules, binding, quick, false, 0.1f );
     SW_EXPECT_TRUE( Util::step( rules, binding, quick, true ) );
@@ -214,8 +214,8 @@ SW_TEST_CASE( InputTriggerRulesTest, MultiTapFiresAtItsCountAndRestarts )
 SW_TEST_CASE( InputTriggerRulesTest, MouseDoubleClickNeedsNearbyPresses )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     mouse = Util::makeMouseBinding( ActionTrigger::DoubleTap );
-    InputBindingState       distant{};
+    const ActionBinding         mouse = Util::makeMouseBinding( ActionTrigger::DoubleTap );
+    InputBindingState           distant{};
     (void)Util::step( rules, mouse, distant, true, Util::kStep, int2{ 0, 0 } );
     (void)Util::step( rules, mouse, distant, false, Util::kStep, int2{ 0, 0 } );
     SW_EXPECT_FALSE( Util::step( rules, mouse, distant, true, Util::kStep, int2{ 100, 0 } ) );
@@ -236,8 +236,8 @@ SW_TEST_CASE( InputTriggerRulesTest, MouseDoubleClickNeedsNearbyPresses )
 SW_TEST_CASE( InputTriggerRulesTest, DragAndClickSplitByThreshold )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     drag  = Util::makeMouseBinding( ActionTrigger::Drag );
-    const ActionBinding     click = Util::makeMouseBinding( ActionTrigger::Click );
+    const ActionBinding         drag  = Util::makeMouseBinding( ActionTrigger::Drag );
+    const ActionBinding         click = Util::makeMouseBinding( ActionTrigger::Click );
 
     InputBindingState dragState{};
     SW_EXPECT_FALSE( Util::step( rules, drag, dragState, true, Util::kStep, int2{ 0, 0 } ) );
@@ -263,8 +263,8 @@ SW_TEST_CASE( InputTriggerRulesTest, DragAndClickSplitByThreshold )
 SW_TEST_CASE( InputTriggerRulesTest, KeySlotsCannotDrag )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     click = Util::makeBinding( ActionTrigger::Click );
-    InputBindingState       state{};
+    const ActionBinding         click = Util::makeBinding( ActionTrigger::Click );
+    InputBindingState           state{};
     (void)Util::step( rules, click, state, true, Util::kStep, int2{ 0, 0 } );
     (void)Util::step( rules, click, state, true, Util::kStep, int2{ 300, 0 } );
     SW_EXPECT_TRUE( Util::step( rules, click, state, false, Util::kStep, int2{ 300, 0 } ) );

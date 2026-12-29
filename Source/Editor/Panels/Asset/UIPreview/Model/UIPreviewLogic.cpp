@@ -91,13 +91,13 @@ namespace sw::editor
         _bInside     = SW_FALSE;
     }
 
-    UIPreviewPointerPlan UIPreviewPointerTracker::step( const UIPreviewPointerInput& input )
+    UIPreviewPointerTracker::Plan UIPreviewPointerTracker::step( const UIPreviewPointerInput& input )
     {
         static constexpr MouseButton kArrButton[UIPreviewPointerInput::kButtonCount] = { MouseButton::Left, MouseButton::Right, MouseButton::Middle };
 
-        UIPreviewPointerPlan plan{};
-        const bool           bWasCaptured = _pressedMask != 0;
-        UIPointerEvent       event{};
+        Plan           plan{};
+        const bool     bWasCaptured = _pressedMask != 0;
+        UIPointerEvent event{};
         event._position = input._position;
 
         if ( input._bHovered || bWasCaptured )
@@ -454,10 +454,10 @@ namespace sw::editor
         return TypeCastUtil::castTo<const CanvasPanel>( widget.getParent() ) != nullptr;
     }
 
-    UIPreviewSlotParams UIPreviewLogic::findSlotProperties( const Widget& widget )
+    UIPreviewLogic::SlotParams UIPreviewLogic::findSlotProperties( const Widget& widget )
     {
-        UIPreviewSlotParams params{};
-        const PanelWidget*  pParent = widget.getParent();
+        SlotParams         params{};
+        const PanelWidget* pParent = widget.getParent();
         if ( pParent == nullptr )
             return params;
         params._bSizeOverride = true;
@@ -568,10 +568,10 @@ namespace sw::editor
     {
         const Widget* pRoot = screen.getTree().getRoot();
         if ( pRoot == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "the preview has no widget tree" } );
+            return unexpected( Error{ Error::Type::NotFound, "the preview has no widget tree" } );
         const expected<shared_ptr<const UIDocumentAsset>> document = documents.loadDocument( documentPath, screen.getAssetTagOverride() );
         if ( document.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "the document could not be loaded", document.error() } );
+            return unexpected( Error{ Error::Type::NotFound, "the document could not be loaded", document.error() } );
         return UIDocumentWriter::write( screen.getDesc(), ( *document )->_listStyleSheet, *pRoot, screen.getBindings(), screen.getAnimationPlayer().getAnimations(), fieldWrite );
     }
 

@@ -47,11 +47,11 @@ namespace
     }
 
     /** @brief 레코드 하나를 읽고 지는 백필 단계입니다(쪽 실패). */
-    class FailingBackfillStep final : public IServiceBackfillStep
+    class FailingBackfillStep final : public ServiceBackfillRecord::IStep
     {
     public:
         [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view /*cursor*/, int32 /*maxCount*/, ServiceTransaction& /*inoutTransaction*/,
-                                                  ServiceBackfillPage& /*outPage*/ ) override
+                                                  ServiceBackfillRecord::IStep::Page& /*outPage*/ ) override
         {
             ServiceRecord record;
             (void)connection.readRecord( kTable, "page", record );

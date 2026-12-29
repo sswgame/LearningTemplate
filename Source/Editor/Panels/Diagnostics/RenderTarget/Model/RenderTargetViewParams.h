@@ -31,11 +31,19 @@ namespace sw::editor
         Count,
     };
 
-    struct RenderTargetPreviewImage;
-
     /** @brief 미리보기 계산의 입력입니다. */
     struct RenderTargetViewParams
     {
+        /** @brief 미리보기 이미지와 그때 쓴 깊이 범위를 담습니다. */
+        struct PreviewImage
+        {
+            vector<uint8> _bytes; ///< RGBA8 이며 행 사이에 빈틈이 없다
+            uint32        _width{ 0 };
+            uint32        _height{ 0 };
+            float32       _depthLow{ 0.0f };  ///< 회색 0 에 대응하는 깊이. 선형화했으면 거리다
+            float32       _depthHigh{ 1.0f }; ///< 회색 1 에 대응하는 깊이
+        };
+
         /** @brief 깊이 선형화 기본 면입니다 — 카메라 기본값(`CameraComponent::kDefaultNearZ` · `kDefaultFarZ`)과 같다. 창 View 가 컴포넌트 헤더를 보지 못해 .cpp 의 static_assert 가 맞춘다. */
         static constexpr float32 kDefaultNearPlane = 0.1f;
         static constexpr float32 kDefaultFarPlane  = 100.0f;
@@ -77,7 +85,7 @@ namespace sw::editor
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 입니다.
          */
         [[nodiscard]] static bool tryMakePreviewImage( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
-                                                       const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage );
+                                                       const RenderTargetViewParams& viewParams, PreviewImage& outImage );
 
         /**
          * @brief 미리보기 안의 점이 가리키는 텍셀을 구합니다. @p localPosition 는 그려진 이미지의 왼쪽 위를 기준으로 한 화면 픽셀입니다.
@@ -87,16 +95,6 @@ namespace sw::editor
 
         /** @brief 채널 버튼에 표시할 이름을 반환합니다. "RGBA", "R", "G", "B", "A" 중 하나입니다. */
         static const utf8* getChannelLabel( RenderTargetChannel channel );
-    };
-
-    /** @brief 미리보기 이미지와 그때 쓴 깊이 범위를 담습니다. */
-    struct RenderTargetPreviewImage
-    {
-        vector<uint8> _bytes; ///< RGBA8 이며 행 사이에 빈틈이 없다
-        uint32        _width{ 0 };
-        uint32        _height{ 0 };
-        float32       _depthLow{ 0.0f };  ///< 회색 0 에 대응하는 깊이. 선형화했으면 거리다
-        float32       _depthHigh{ 1.0f }; ///< 회색 1 에 대응하는 깊이
     };
 
     /**

@@ -193,7 +193,7 @@ namespace sw
             const bool bAction = node._type == DialogueAssetNodeType::Action;
             if ( bBranch == false && bAction == false )
                 continue;
-            DialogueCompiledNode compiled;
+            CompiledNode compiled;
             compiled._nodeID = node._id;
             if ( bBranch )
                 bValid = ConditionExpr::compile( node._condition, sourceName, compiled._condition, names ) && bValid;
@@ -877,13 +877,13 @@ namespace sw
 
     bool DialogueRunnerComponent::evaluateCondition( uint32 nodeID ) const
     {
-        const DialogueCompiledNode* pCompiled = VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _listCompiled, nodeID );
+        const CompiledNode* pCompiled = VectorUtil::findBy<&CompiledNode::_nodeID>( _listCompiled, nodeID );
         return pCompiled != nullptr && pCompiled->_condition.evaluate( makeWorld( nodeID ) );
     }
 
     void DialogueRunnerComponent::executeAction( uint32 nodeID, string actionCommand )
     {
-        const DialogueCompiledNode* pCompiled = VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _listCompiled, nodeID );
+        const CompiledNode* pCompiled = VectorUtil::findBy<&CompiledNode::_nodeID>( _listCompiled, nodeID );
         if ( pCompiled == nullptr || pCompiled->_action.isValid() == false )
             return;
         const GameActionCall call = pCompiled->_action; // 핸들러가 그래프를 갈아도 호출은 산다(칸은 나눠 든다)

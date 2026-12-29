@@ -14,9 +14,9 @@ namespace sw
     /** @struct HTTP1MessageHeadTestAccess @brief `HTTP1MessageHead` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct HTTP1MessageHeadTestAccess
     {
-        static const HTTP1Field* findField( const HTTP1MessageHead& self, string_view name )
+        static const HTTP1MessageHead::Field* findField( const HTTP1MessageHead& self, string_view name )
         {
-            for ( const HTTP1Field& field : self._listHeader )
+            for ( const HTTP1MessageHead::Field& field : self._listHeader )
             {
                 if ( StringUtil::equals( field._name, name, TextCase::IgnoreCase ) )
                     return &field;
@@ -102,7 +102,7 @@ SW_TEST_CASE( HTTP1MessageHeadTest, FramingFollowsTheHeaders )
     SW_REQUIRE_TRUE( parseResponse( "HTTP/1.1 200 OK\r\nX-Note: \t keep inner  space \t", head ) );
     SW_EXPECT_TRUE( head._framing == HTTPBodyFraming::UntilClose );
     SW_EXPECT_EQUAL( 200, head._statusCode );
-    const HTTP1Field* pNote = HTTP1MessageHeadTestAccess::findField( head, "x-note" );
+    const HTTP1MessageHead::Field* pNote = HTTP1MessageHeadTestAccess::findField( head, "x-note" );
     SW_REQUIRE_TRUE( pNote != nullptr );
     SW_EXPECT_TRUE( pNote->_value == "keep inner  space" );
     SW_EXPECT_TRUE( HTTP1MessageHeadTestAccess::findField( head, "Missing" ) == nullptr );

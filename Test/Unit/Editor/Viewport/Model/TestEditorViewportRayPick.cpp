@@ -67,7 +67,7 @@ SW_TEST_CASE( EditorViewportRayPickTest, EmptySpaceBesidePillarPicksNothing )
     manager.mergePendingAdds();
     manager.flushSceneTransforms();
 
-    sw::editor::EditorPickResult result{};
+    sw::editor::EditorViewportRayPick::PickResult result{};
     // 피벗에서 0.3 m — 기둥(반 폭 0.1 m) 밖이고 기본 반지름 안이다.
     SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 0.3f, 0.0f, -10.0f }, sw::float3{ 0.3f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == nullptr );
@@ -95,7 +95,7 @@ SW_TEST_CASE( EditorViewportRayPickTest, SmallCubeOnLargeFloorPicksCube )
     manager.mergePendingAdds();
     manager.flushSceneTransforms();
 
-    sw::editor::EditorPickResult result{};
+    sw::editor::EditorViewportRayPick::PickResult result{};
     SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 0.0f, 10.0f, -10.0f }, sw::float3{ 0.0f, 0.5f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == pCube );
 
@@ -119,7 +119,7 @@ SW_TEST_CASE( EditorViewportRayPickTest, BoundlessObjectUsesFallbackRadius )
     manager.mergePendingAdds();
     manager.flushSceneTransforms();
 
-    sw::editor::EditorPickResult result{};
+    sw::editor::EditorViewportRayPick::PickResult result{};
     SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 3.2f, 0.0f, -10.0f }, sw::float3{ 3.2f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == pEmpty );
     SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 3.5f, 0.0f, -10.0f }, sw::float3{ 3.5f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
@@ -157,7 +157,7 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
     manager.mergePendingAdds();
     manager.flushSceneTransforms();
 
-    sw::editor::EditorPickResult result{};
+    sw::editor::EditorViewportRayPick::PickResult result{};
     SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 0.0f, -10.0f }, sw::float3{ 5.0f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == pCrowd );
     SW_EXPECT_NEAR( 9.5f, result._distance, 1e-2f );

@@ -94,46 +94,46 @@ namespace sw
         _mutex.unlock();
     }
 
-    void JSONLinesLogOutput::appendLine( string& outLine, const Fields& params )
+    void JSONLinesLogOutput::appendLine( string& outLine, const Line& line )
     {
         // 빈 글에 쓸 때만 한 번에 잡아 줄 하나가 칸마다 다시 할당하지 않게 한다(이스케이프로 는 몫은 고정 몫 어림이 덮는다).
         // 이미 찬 글에 `size() + n` 으로 꼭 맞게 잡으면 줄을 이어 붙일 때마다 통째로 옮겨 제곱이 된다 — 그때는 append 의 1.5 배 늘리기에 맡긴다.
         if ( outLine.empty() )
-            outLine.reserve( params._message.size() + params._file.size() + params._time.size() + JSONLinesLogOutputInternal::kFixedFieldReserve );
+            outLine.reserve( line._message.size() + line._file.size() + line._time.size() + JSONLinesLogOutputInternal::kFixedFieldReserve );
         outLine.append( "{\"time\":\"" );
-        StringUtil::appendJSONEscaped( outLine, params._time );
+        StringUtil::appendJSONEscaped( outLine, line._time );
         outLine.append( "\",\"ts\":" );
-        StringUtil::appendNumber( outLine, params._metadata._time.count() );
+        StringUtil::appendNumber( outLine, line._metadata._time.count() );
         outLine.append( ",\"seq\":" );
-        StringUtil::appendNumber( outLine, params._metadata._sequence );
+        StringUtil::appendNumber( outLine, line._metadata._sequence );
         outLine.append( ",\"thread\":" );
-        StringUtil::appendNumber( outLine, params._metadata._threadID );
-        outLine.append( ",\"level\":\"" ).append( JSONLinesLogOutputInternal::findLevelName( params._level ) ).append( "\"" );
-        JSONLinesLogOutputInternal::appendTextField( outLine, "tag", params._tag );
-        if ( params._metadata._bHasClock )
+        StringUtil::appendNumber( outLine, line._metadata._threadID );
+        outLine.append( ",\"level\":\"" ).append( JSONLinesLogOutputInternal::findLevelName( line._level ) ).append( "\"" );
+        JSONLinesLogOutputInternal::appendTextField( outLine, "tag", line._tag );
+        if ( line._metadata._bHasClock )
         {
-            outLine.append( params._metadata._clock == LogClock::Frame ? ",\"frame\":" : ",\"tick\":" );
-            StringUtil::appendNumber( outLine, params._metadata._clockNumber );
+            outLine.append( line._metadata._clock == LogClock::Frame ? ",\"frame\":" : ",\"tick\":" );
+            StringUtil::appendNumber( outLine, line._metadata._clockNumber );
         }
-        if ( params._metadata._context._traceID.isValid() )
+        if ( line._metadata._context._traceID.isValid() )
         {
             outLine.append( ",\"trace\":\"" );
-            HexUtil::appendUint64( outLine, params._metadata._context._traceID.getHigh() );
-            HexUtil::appendUint64( outLine, params._metadata._context._traceID.getLow() );
+            HexUtil::appendUint64( outLine, line._metadata._context._traceID.getHigh() );
+            HexUtil::appendUint64( outLine, line._metadata._context._traceID.getLow() );
             outLine.append( "\"" );
         }
-        if ( params._metadata._context._principalID != 0 )
+        if ( line._metadata._context._principalID != 0 )
         {
             outLine.append( ",\"acct\":\"" );
-            HexUtil::appendUint64( outLine, params._metadata._context._principalID );
+            HexUtil::appendUint64( outLine, line._metadata._context._principalID );
             outLine.append( "\"" );
         }
-        if ( params._id.empty() == false )
-            JSONLinesLogOutputInternal::appendTextField( outLine, "id", params._id );
-        JSONLinesLogOutputInternal::appendTextField( outLine, "msg", params._message );
-        JSONLinesLogOutputInternal::appendTextField( outLine, "file", params._file );
+        if ( line._id.empty() == false )
+            JSONLinesLogOutputInternal::appendTextField( outLine, "id", line._id );
+        JSONLinesLogOutputInternal::appendTextField( outLine, "msg", line._message );
+        JSONLinesLogOutputInternal::appendTextField( outLine, "file", line._file );
         outLine.append( ",\"line\":" );
-        StringUtil::appendNumber( outLine, params._line );
+        StringUtil::appendNumber( outLine, line._line );
         outLine.append( "}\n" );
     }
 } // namespace sw

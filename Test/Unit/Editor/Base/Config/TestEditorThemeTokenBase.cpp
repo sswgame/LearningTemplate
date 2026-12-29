@@ -84,7 +84,7 @@ SW_TEST_CASE( EditorThemeTokenBaseTest, MissingParentAndCycleFail )
     SW_EXPECT_LOG( "Config.BaseMissing" );
     const expected<EditorThemeConfig> orphan = EditorThemeTokensTestAccess::loadThemeFile( orphanPath );
     SW_REQUIRE_FALSE( orphan.has_value() );
-    SW_EXPECT_TRUE( orphan.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( orphan.error().type() == Error::Type::InvalidArgument );
 
     SW_REQUIRE_FALSE( Util::writeTheme( "cycleb", R"({ "_name": "cycleb", "_base": "cyclea.tokens.json" })" ).empty() );
     const AbsolutePath cyclePath = Util::writeTheme( "cyclea", R"({ "_name": "cyclea", "_base": "cycleb.tokens.json" })" );
@@ -92,7 +92,7 @@ SW_TEST_CASE( EditorThemeTokenBaseTest, MissingParentAndCycleFail )
     SW_EXPECT_LOG( "Config.BaseCycle" );
     const expected<EditorThemeConfig> cycle = EditorThemeTokensTestAccess::loadThemeFile( cyclePath );
     SW_REQUIRE_FALSE( cycle.has_value() );
-    SW_EXPECT_TRUE( cycle.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( cycle.error().type() == Error::Type::InvalidArgument );
 }
 
 /** @brief [EditorThemeTokenBaseTest] 이름을 빠뜨린 자식은 부모 이름을 물려받으므로 파일 이름과 맞지 않아 읽기 실패다 */

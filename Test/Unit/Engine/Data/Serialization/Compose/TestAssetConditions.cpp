@@ -96,7 +96,7 @@ namespace
 /** @brief [AssetTagsTest] 묻는 태그가 모두 쿠킹 축이면 쿠킹 조건이고, 로드 축이 하나라도 있으면 로드 조건이며 그 태그를 든다 */
 SW_TEST_CASE( AssetTagsTest, TestTimingFollowsTheAxesItAsks )
 {
-    AssetTagTest test;
+    AssetTags::TagTest test;
     SW_REQUIRE_TRUE( AssetTags::compileTest( "platform.windows && !target.server", "test", test ) );
     SW_EXPECT_TRUE( test._timing == AssetTagTiming::Cook );
     SW_EXPECT_TRUE( test._listLoadTag.empty() );
@@ -112,7 +112,7 @@ SW_TEST_CASE( AssetTagsTest, TestTimingFollowsTheAxesItAsks )
 /** @brief [AssetTagsTest] 빈 식 · 모르는 축 · 닫힌 값 목록 밖의 값은 읽기 오류다 — 잘못 쓴 태그가 늘 거짓으로 지나가지 않는다 */
 SW_TEST_CASE( AssetTagsTest, InvalidTestsAreLoadErrors )
 {
-    AssetTagTest test;
+    AssetTags::TagTest test;
     SW_EXPECT_LOG( "AssetCondition.Invalid" );
     SW_EXPECT_FALSE( AssetTags::compileTest( "  ", "test", test ) );
     SW_EXPECT_LOG( "AssetCondition.Invalid2" );
@@ -472,7 +472,7 @@ SW_TEST_CASE( AssetDigestComparerTest, ServerReadingLaterStillCompares )
     AssetDigestComparer         comparer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     SW_REQUIRE_TRUE( comparer.addPeerLine( 7, AssetDigestEntry{ id.str(), 12345u }, MonotonicNanoseconds{ 0 } ) ); // 서버는 아직 이 에셋을 읽지 않았다
 
-    vector<AssetDigestMismatch> listMismatch;
+    vector<AssetDigestComparer::Mismatch> listMismatch;
     comparer.update( MonotonicNanoseconds{ 1 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() );
 
@@ -501,7 +501,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
     AssetDigestComparer comparer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), lowHash }, MonotonicNanoseconds{ 0 } ) );
     SW_REQUIRE_TRUE( comparer.addPeerLine( 2, AssetDigestEntry{ id.str(), lowHash }, MonotonicNanoseconds{ 0 } ) );
-    vector<AssetDigestMismatch> listMismatch;
+    vector<AssetDigestComparer::Mismatch> listMismatch;
     comparer.update( MonotonicNanoseconds{ 1 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() );
 
@@ -555,7 +555,7 @@ SW_TEST_CASE( AssetDigestComparerTest, MismatchesComeOutInPeerOrder )
         SW_REQUIRE_TRUE( comparer.addPeerLine( peer, AssetDigestEntry{ first.str(), 1u }, MonotonicNanoseconds{ 0 } ) );
     }
     comparer.removePeer( 5 );
-    vector<AssetDigestMismatch> listMismatch;
+    vector<AssetDigestComparer::Mismatch> listMismatch;
     comparer.update( MonotonicNanoseconds{ 1000 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), listMismatch.size() );
     SW_EXPECT_EQUAL( 3, listMismatch[0]._peer );
@@ -574,7 +574,7 @@ SW_TEST_CASE( AssetCompositionTest, ChangeDuringReadMarksTheReadStale )
 {
     AssetComposition          composition;
     vector<string>            listReload;
-    const AssetReadGeneration tagRead = composition.beginRead();
+    const AssetComposition::ReadGeneration tagRead = composition.beginRead();
     composition.notifyTagsChanged( vector<string>{ "region.kr" } );
     composition.record( tagRead, "data/tag.xml", vector<string>{ "region.us" }, false, "<Doc />" );
     composition.recordVariant( tagRead, "ui/variant.ui.xml", vector<string>{} );
@@ -584,7 +584,7 @@ SW_TEST_CASE( AssetCompositionTest, ChangeDuringReadMarksTheReadStale )
     SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "ui/variant.ui.xml" ) ) );
     SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "ui/logo.dds" ) ) );
 
-    const AssetReadGeneration layerRead = composition.beginRead();
+    const AssetComposition::ReadGeneration layerRead = composition.beginRead();
     AssetCompositionTestAccess::notifyLayersChanged( composition, vector<string>{} );
     composition.record( layerRead, "data/layer.xml", vector<string>{}, false, "<Doc />" );
     composition.takePendingReload( listReload );

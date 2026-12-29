@@ -40,7 +40,7 @@ namespace sw
         {
             if ( SharedAssetCache<TAsset>::loadIntoTable( getPath(), _pAsset ) )
                 return {};
-            return unexpected( Error{ ErrorType::InvalidArgument, "the asset could not be read (the loader logged why)", getPath() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the asset could not be read (the loader logged why)", getPath() } );
         }
 
     private:

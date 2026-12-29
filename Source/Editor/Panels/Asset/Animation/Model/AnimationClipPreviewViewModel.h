@@ -26,17 +26,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 몸이 읽은 클립의 요약입니다(값만 — 창은 이 값만 그린다, MVVM 계약). */
-    struct AnimationClipPreviewInfo
-    {
-        Duration _duration{};
-        uint32   _trackCount{ 0 };
-        uint32   _curveCount{ 0 };
-        LoopMode _defaultLoopMode{ LoopMode::Once };
-        uint8    _bHasRootMotion{ SW_FALSE };
-        uint8    _bHasNotifyTrack{ SW_FALSE };
-    };
-
     /**
      * @class AnimationClipPreviewViewModel
      * @brief 클립 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -47,6 +36,17 @@ namespace sw::editor
     class AnimationClipPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
+        /** @brief 몸이 읽은 클립의 요약입니다(값만 — 창은 이 값만 그린다, MVVM 계약). */
+        struct Info
+        {
+            Duration _duration{};
+            uint32   _trackCount{ 0 };
+            uint32   _curveCount{ 0 };
+            LoopMode _defaultLoopMode{ LoopMode::Once };
+            uint8    _bHasRootMotion{ SW_FALSE };
+            uint8    _bHasNotifyTrack{ SW_FALSE };
+        };
+
         REFLECT_BODY( DevReflect );
         AnimationClipPreviewViewModel();
 
@@ -64,7 +64,7 @@ namespace sw::editor
         /** @brief @p pScene 에 몸(애니메이터)이 있으면 true 입니다. */
         [[nodiscard]] bool hasBody( Scene* pScene ) const { return findAnimator( pScene ) != nullptr; }
         /** @brief 몸이 읽은 클립 @p clipPath 의 요약을 채웁니다. 몸이 없거나 클립을 아직(또는 끝내) 읽지 못했으면 false 입니다. */
-        [[nodiscard]] bool gatherClipInfo( Scene* pScene, string_view clipPath, AnimationClipPreviewInfo& outInfo ) const;
+        [[nodiscard]] bool gatherClipInfo( Scene* pScene, string_view clipPath, Info& outInfo ) const;
         /** @brief 몸의 재생 시각(초, `wrapPlayTime` 으로 접는다)입니다. 몸이 없거나 재생을 걸지 못했으면 false 입니다. */
         [[nodiscard]] bool tryGetPlayTime( Scene* pScene, float32& outSeconds ) const;
         /** @brief 몸의 재생 시각을 @p seconds 로 옮깁니다(0 ~ 길이로 자른다). 몸이 없으면 아무것도 하지 않습니다. 미리보기 씬이라 되돌리기에 남지 않는다. */

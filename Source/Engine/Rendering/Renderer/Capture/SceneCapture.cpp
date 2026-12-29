@@ -70,9 +70,9 @@ namespace sw
         return _pRenderThread != nullptr ? _pRenderThread->getDevice() : nullptr;
     }
 
-    bool SceneCapture::capture( Scene& scene, const SceneCaptureRequest& request, SceneCaptureResult& outResult )
+    bool SceneCapture::capture( Scene& scene, const Request& request, Result& outResult )
     {
-        outResult = SceneCaptureResult{};
+        outResult = Result{};
         if ( _pRenderThread == nullptr )
             return false;
         _job._request                 = request;
@@ -118,7 +118,7 @@ namespace sw
 
     void SceneCapture::renderFrameOnRenderThread( IRHIDevice& device )
     {
-        const SceneCaptureRequest& request = _job._request;
+        const Request& request = _job._request;
         if ( ensureOutputTarget( device, request._view._width, request._view._height ) == false )
         {
             _job._bSucceeded = false;
@@ -153,8 +153,8 @@ namespace sw
             _job._bSucceeded = false;
             return;
         }
-        _job._bRead                = true;
-        SceneCaptureResult& result = *_job._pResult;
+        _job._bRead    = true;
+        Result& result = *_job._pResult;
         if ( request._attachmentName.empty() )
         {
             result._format   = constant::render::kOffscreenColorFormat;

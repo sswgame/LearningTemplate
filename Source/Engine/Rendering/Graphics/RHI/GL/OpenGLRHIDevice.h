@@ -49,31 +49,6 @@ namespace sw
     class OpenGLRHICommandContext;
 
     /**
-     * @class OpenGLRHISwapChain
-     * @brief 창 하나의 GL 그리기 표면과 크기입니다. GL 은 스왑체인 객체가 없고 창(드로어블)마다 기본 프레임버퍼가 있습니다.
-     *        표면은 플랫폼 컨텍스트가 만든 불투명 값이고(WGL 창 DC · GLX 창), 메인 창은 nullptr 입니다.
-     * @details 컨텍스트는 하나이고 그리기 전에 그 창의 표면에 건다(`IOpenGLPlatformContext::makeCurrentOnWindowSurface`) — 언리얼 `FOpenGLViewport` 가
-     *          같은 문맥을 창마다의 DC 에 거는 자리다. 문맥이 하나라 텍스처 · 버퍼 · FBO 를 창끼리 나눠 쓴다.
-     */
-    class OpenGLRHISwapChain final : public IRHISwapChain
-    {
-    public:
-        OpenGLRHISwapChain( void* pSurface, RHILogicalExtent extent )
-            : _pSurface{ pSurface }
-        {
-            _rotation = RHISurfaceRotation{ RHISurfaceTransform::Identity, extent };
-        }
-
-        /** @brief 창 크기와 회전을 적습니다. GL 의 기본 프레임버퍼는 창을 따라가므로 다시 만들 것이 없습니다. */
-        void setRotation( const RHISurfaceRotation& rotation ) { _rotation = rotation; }
-        /** @brief 플랫폼 표면입니다. 메인 창은 nullptr 입니다. */
-        void* getSurface() const { return _pSurface; }
-
-    private:
-        void* _pSurface;
-    };
-
-    /**
      * @struct OpenGLRecordingState
      * @brief "지금 GL 컨텍스트에 무엇이 바인딩되어 있나" 를 담는 바인딩 캐시입니다.
      * @details 다른 백엔드와 달리 이것은 디바이스가 소유한다. 그게 맞다. DX12, Vulkan, DX11 은
@@ -155,6 +130,31 @@ namespace sw
         friend class OpenGLRHICommandContext;
 
     public:
+        /**
+         * @class SwapChain
+         * @brief 창 하나의 GL 그리기 표면과 크기입니다. GL 은 스왑체인 객체가 없고 창(드로어블)마다 기본 프레임버퍼가 있습니다.
+         *        표면은 플랫폼 컨텍스트가 만든 불투명 값이고(WGL 창 DC · GLX 창), 메인 창은 nullptr 입니다.
+         * @details 컨텍스트는 하나이고 그리기 전에 그 창의 표면에 건다(`IOpenGLPlatformContext::makeCurrentOnWindowSurface`) — 언리얼 `FOpenGLViewport` 가
+         *          같은 문맥을 창마다의 DC 에 거는 자리다. 문맥이 하나라 텍스처 · 버퍼 · FBO 를 창끼리 나눠 쓴다.
+         */
+        class SwapChain final : public IRHISwapChain
+        {
+        public:
+            SwapChain( void* pSurface, RHILogicalExtent extent )
+                : _pSurface{ pSurface }
+            {
+                _rotation = RHISurfaceRotation{ RHISurfaceTransform::Identity, extent };
+            }
+
+            /** @brief 창 크기와 회전을 적습니다. GL 의 기본 프레임버퍼는 창을 따라가므로 다시 만들 것이 없습니다. */
+            void setRotation( const RHISurfaceRotation& rotation ) { _rotation = rotation; }
+            /** @brief 플랫폼 표면입니다. 메인 창은 nullptr 입니다. */
+            void* getSurface() const { return _pSurface; }
+
+        private:
+            void* _pSurface;
+        };
+
         // 모바일 압축 형식의 GL 번호입니다(`GL_KHR_texture_compression_astc_ldr` · GL 4.3 코어). glad 생성 범위에 없을 수 있어 번호로 둡니다.
         static constexpr uint32 kCompressedRGBAASTC4x4        = 0x93B0;
         static constexpr uint32 kCompressedRGBA8ETC2EAC       = 0x9278;
@@ -201,7 +201,7 @@ namespace sw
          */
         [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
         /** @brief 주 창의 백버퍼로 그릴 FBO 입니다. 강제 회전 중인 주 창만 0 이 아니고(`_rotatedBackBufferFbo`), 그 밖에는 창의 기본 프레임버퍼(0)입니다. */
-        uint32 getBackBufferFramebuffer( const OpenGLRHISwapChain& swapChain ) const { return &swapChain == &_swapChain ? _rotatedBackBufferFbo : 0u; }
+        uint32 getBackBufferFramebuffer( const SwapChain& swapChain ) const { return &swapChain == &_swapChain ? _rotatedBackBufferFbo : 0u; }
         /** @brief 걸린 버퍼(PBO · 간접 인자 · 정점 · 인덱스) 안의 바이트 오프셋을 GL 이 포인터 자리에 받는 인자로 바꿉니다. */
         [[nodiscard]] static void*   toGlBufferOffset( uint64 offsetBytes ) { return reinterpret_cast<void*>( static_cast<uintptr_t>( offsetBytes ) ); }
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
@@ -212,7 +212,7 @@ namespace sw
          * @brief 렌더 패스가 고른 창(`RHIRenderPassInfo::_pSwapChain`)에 컨텍스트를 겁니다. nullptr 은 메인 창입니다. 걸지 못하면 nullptr 입니다.
          * @details 다른 창은 `endFrame` 의 표시 목록에 오른다. 프레임 끝에는 메인 창으로 돌아간다(다음 프레임 · 다른 스레드의 바인딩이 메인 창을 본다).
          */
-        OpenGLRHISwapChain* useSwapChain( IRHISwapChain* pSwapChain );
+        SwapChain* useSwapChain( IRHISwapChain* pSwapChain );
 
         /** @brief 프레임을 엽니다(컨텍스트 되찾기, 뷰포트, 타임스탬프 수거). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
@@ -274,11 +274,11 @@ namespace sw
         bool bindGraphicsContextBlocking( Duration timeout = kContextAcquireTimeout );
         /**
          * @brief 컨텍스트를 이 스레드에 바인딩합니다. 다른 스레드가 가지고 있으면 `kContextAcquireTimeout` 까지 기다립니다.
-         * @details 렌더 워커와 자원 생성 가드(ScopedOpenGLContext)가 같은 규칙을 쓴다. 한 번만 시도하면 자원 생성 가드가 잡은 짧은 순간에 렌더 스레드가
+         * @details 렌더 워커와 자원 생성 가드(ScopedContext)가 같은 규칙을 쓴다. 한 번만 시도하면 자원 생성 가드가 잡은 짧은 순간에 렌더 스레드가
          *          `[Error]` 를 남기고 그 프레임의 GL 호출을 모두 잃는다.
          */
         [[nodiscard]] bool bindGraphicsContext() override;
-        /** @brief 이 스레드에 이미 우리 컨텍스트가 current 인지 묻습니다. ScopedOpenGLContext 가 남의 바인딩을 해제하지 않게 하는 근거입니다. */
+        /** @brief 이 스레드에 이미 우리 컨텍스트가 current 인지 묻습니다. ScopedContext 가 남의 바인딩을 해제하지 않게 하는 근거입니다. */
         bool isGraphicsContextCurrent() const;
         /** @brief 그래픽스 컨텍스트 바인딩을 해제합니다. */
         void unbindGraphicsContext() override;
@@ -292,6 +292,8 @@ namespace sw
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
 
     private:
+        struct ScopedContext;
+
         /// @brief 업로드 · 되읽기 링 구간 시작의 정렬입니다. PBO 오프셋은 픽셀 성분(최대 float 4 바이트)과 BC 블록(16 바이트)의 배수면 되지만, CPU 복사가 캐시 줄 경계에서 시작하도록 넉넉히 둔다.
         static constexpr uint64 kTransferRingAlignmentBytes = 256;
 
@@ -536,7 +538,7 @@ namespace sw
          * @brief @p swapChain 창에 컨텍스트를 걸고 그 창을 걸린 창으로 적습니다(표시 목록에는 올리지 않는다). 이미 걸려 있으면 할 일이 없습니다. 실패하면 false 이고 적지 않습니다.
          * @details 창을 바꾸는 길은 이것 하나다 — 플랫폼 문맥을 바로 부르면 걸린 창의 기록(`_pCurrentSwapChain`)과 어긋나 다음 프레임의 백버퍼가 다른 창에 그려진다(GLX 는 프레임 시작에 다시 걸지 않는다).
          */
-        [[nodiscard]] bool bindSwapChain( OpenGLRHISwapChain& swapChain );
+        [[nodiscard]] bool bindSwapChain( SwapChain& swapChain );
         /** @brief RHI 텍스처 핸들에 대응하는 GL 텍스처 이름을 반환합니다. 없으면 0 입니다. */
         uint32 getGlTextureName( RHITextureHandle texture ) const;
 
@@ -582,13 +584,13 @@ namespace sw
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)입니다. 생성, 바인딩, 프레젠트, VSync 를 모두 여기가 압니다. */
         unique_ptr<IOpenGLPlatformContext> _platformContext;
         /** @brief 메인 창입니다(표면 nullptr — 컨텍스트를 만든 창). */
-        OpenGLRHISwapChain _swapChain{ nullptr, RHILogicalExtent{} };
+        SwapChain _swapChain{ nullptr, RHILogicalExtent{} };
         /** @brief 다른 창(`createSwapChain`)과 이 프레임에 그린 창입니다(`endFrame` 이 표시한 뒤 비운다). */
-        RHISwapChainManager<OpenGLRHISwapChain> _windowSwapChains;
+        RHISwapChainManager<SwapChain> _windowSwapChains;
         /** @brief 지금 컨텍스트가 걸린 창입니다(렌더 스레드). 프레임 시작 · 끝에 메인 창이다. */
-        OpenGLRHISwapChain* _pCurrentSwapChain{ &_swapChain };
-        uint32              _rotatedBackBufferFbo{ 0 };   ///< 강제 회전 중 주 창의 백버퍼(돌린 크기). 돌리지 않으면 0 이고 기본 프레임버퍼에 그린다
-        uint32              _rotatedBackBufferColor{ 0 }; ///< `_rotatedBackBufferFbo` 의 컬러 렌더버퍼(백버퍼 형식 RGBA8)
+        SwapChain* _pCurrentSwapChain{ &_swapChain };
+        uint32     _rotatedBackBufferFbo{ 0 };   ///< 강제 회전 중 주 창의 백버퍼(돌린 크기). 돌리지 않으면 0 이고 기본 프레임버퍼에 그린다
+        uint32     _rotatedBackBufferColor{ 0 }; ///< `_rotatedBackBufferFbo` 의 컬러 렌더버퍼(백버퍼 형식 RGBA8)
 
         /** @brief `queryNativeHandles` 의 디바이스 칸에 싣는 복사본입니다. 실제 소유는 _platformContext 가 합니다. */
         void*                    _pHDC;
@@ -674,7 +676,7 @@ namespace sw
     };
 
     /**
-     * @struct ScopedOpenGLContext
+     * @struct ScopedContext
      * @brief 배타적 GL 컨텍스트 바인딩이 필요한 작업 동안 컨텍스트를 가져오고 놓는 RAII 가드입니다.
      * @details 컨텍스트가 이미 이 스레드에 current 면 아무것도 하지 않는다. 주의: 무조건 바인딩하고 무조건
      *          해제하면 렌더 스레드(또는 디바이스를 초기화한 스레드)가 잡아 둔 바인딩을 가드 하나가 지워, 뒤이은 가드 없는
@@ -682,13 +684,13 @@ namespace sw
      *          시한 안에 못 잡으면 본문의 GL 호출은 모두 무시된다(wglMakeCurrent 없이 부른 GL 호출). 그래서 가드를 만든 쪽은 GL 을 부르기 전에 `isHeld` 를 보고
      *          false 면 실패로 돌린다(언리얼 OpenGLDrv 는 모든 GL 호출을 한 스레드로 넘겨 이 경우가 없다).
      */
-    struct ScopedOpenGLContext
+    struct OpenGLRHIDevice::ScopedContext
     {
         OpenGLRHIDevice* const _pDevice; ///< 생성자에서 받는다
         uint8                  _bNeedsUnbind : 1;
         uint8                  _bHeld        : 1;
 
-        explicit ScopedOpenGLContext( OpenGLRHIDevice* pDevice )
+        explicit ScopedContext( OpenGLRHIDevice* pDevice )
             : _pDevice{ pDevice }
             , _bNeedsUnbind{ SW_FALSE }
             , _bHeld{ SW_FALSE }
@@ -708,14 +710,14 @@ namespace sw
         /** @brief 이 가드가 사는 동안 컨텍스트가 이 스레드에 걸려 있으면 true 입니다. false 면 GL 을 부르지 않고 실패로 돌린다. */
         [[nodiscard]] bool isHeld() const { return _bHeld != SW_FALSE; }
 
-        ~ScopedOpenGLContext()
+        ~ScopedContext()
         {
             if ( _bNeedsUnbind && _pDevice != nullptr )
                 _pDevice->unbindGraphicsContext();
         }
 
         // 복사본이 소멸하며 바인딩을 두 번 놓는다(아직 쓰는 쪽의 컨텍스트가 풀린다) — 가드는 복사하지 않는다.
-        ScopedOpenGLContext( const ScopedOpenGLContext& )            = delete;
-        ScopedOpenGLContext& operator=( const ScopedOpenGLContext& ) = delete;
+        ScopedContext( const ScopedContext& )            = delete;
+        ScopedContext& operator=( const ScopedContext& ) = delete;
     };
 } // namespace sw

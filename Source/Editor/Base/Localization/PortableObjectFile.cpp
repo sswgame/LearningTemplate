@@ -105,13 +105,13 @@ namespace sw
         /** @brief 읽는 동안의 상태입니다. 지금 항목과 다 읽은 항목들을 가집니다. */
         struct PortableObjectParseState
         {
-            vector<PortableObjectEntry> _listEntry;
-            PortableObjectEntry         _current;
-            string                      _language;
-            string                      _projectName;
-            PortableObjectField         _field{ PortableObjectField::None };
-            bool                        _bHasSource{ false };
-            bool                        _bHasTranslation{ false };
+            vector<PortableObjectFile::Entry> _listEntry;
+            PortableObjectFile::Entry         _current;
+            string                            _language;
+            string                            _projectName;
+            PortableObjectField               _field{ PortableObjectField::None };
+            bool                              _bHasSource{ false };
+            bool                              _bHasTranslation{ false };
 
             /** @brief 항목 하나를 마칩니다. 머리 항목(msgid "")은 Language 와 프로젝트 이름만 읽습니다. */
             void finishEntry()
@@ -125,7 +125,7 @@ namespace sw
                 {
                     _listEntry.push_back( std::move( _current ) );
                 }
-                _current         = PortableObjectEntry{};
+                _current         = PortableObjectFile::Entry{};
                 _bHasSource      = false;
                 _bHasTranslation = false;
                 _field           = PortableObjectField::None;
@@ -249,7 +249,7 @@ namespace sw
         if ( bMissingTranslation )
             pError = "msgid without msgstr";
         if ( pError != nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, pError, "line " }.appendDetail( to_string( lineNumber ) ) );
+            return unexpected( Error{ Error::Type::InvalidArgument, pError, "line " }.appendDetail( to_string( lineNumber ) ) );
         state.finishEntry();
         _language    = state._language;
         _projectName = state._projectName;
@@ -264,7 +264,7 @@ namespace sw
         StringBuilder<>::appendFormatTo( text, "\"Language: %#\\n\"\n\"X-Localization-Project: %#\\n\"\n", PortableObjectFileInternal::escapeText( _language ), PortableObjectFileInternal::escapeText( _projectName ) );
         text.append( "\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n" );
         text.append( "\"X-Message-Format: ICU\\n\"\n\"X-Generator: SWEngine LocalizationTools\\n\"\n" );
-        for ( const PortableObjectEntry& entry : _listEntry )
+        for ( const Entry& entry : _listEntry )
         {
             text.push_back( '\n' );
             if ( entry._translatorComment.empty() == false )

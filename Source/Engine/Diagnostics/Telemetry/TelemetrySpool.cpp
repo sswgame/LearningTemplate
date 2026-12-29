@@ -67,7 +67,7 @@ namespace sw
         , _worker{}
     {
         // 스풀 쓰기 · 올리기는 디스크 · 망에서 막히므로 작업 풀이 아니라 전용 스레드다(docs/agents/CppStyle.md — 크래시 보고 올리기와 같은 자리).
-        _worker.start( EngineThreadAccess::getKey(), "TelemetrySpool", SW_DELEGATE_METHOD( DedicatedWorker<TelemetrySpoolJob>::ProcessDelegate, &TelemetrySpool::processJob, this ) );
+        _worker.start( EngineThreadAccess::getKey(), "TelemetrySpool", SW_DELEGATE_METHOD( DedicatedWorker<Job>::ProcessDelegate, &TelemetrySpool::processJob, this ) );
     }
 
     TelemetrySpool::~TelemetrySpool()
@@ -92,7 +92,7 @@ namespace sw
                 if ( Internal::isSpoolFile( path.str() ) == false || FileUtil::isPathUnderFolder( folderPath, path ) == false )
                     continue;
                 FileStat     stat{};
-                const uint64 writeSeconds = FileUtil::tryGetFileStat( path, stat, FileStatTarget::FileOrFolder ) ? stat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ) : 0;
+                const uint64 writeSeconds = FileUtil::tryGetFileStat( path, stat, FileUtil::StatTarget::FileOrFolder ) ? stat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ) : 0;
                 listSorted.push_back( Internal::LeftoverFile{ writeSeconds, path } );
             }
             VectorUtil::sort( listSorted, &Internal::LeftoverFile::less );
@@ -117,7 +117,7 @@ namespace sw
         _bUploadConsent       = SW_FALSE;
     }
 
-    bool TelemetrySpool::submit( TelemetrySpoolJob& job )
+    bool TelemetrySpool::submit( Job& job )
     {
         return _worker.submit( job );
     }
@@ -175,7 +175,7 @@ namespace sw
         return _stats;
     }
 
-    void TelemetrySpool::processJob( TelemetrySpoolJob& job, bool /*bStopping*/ )
+    void TelemetrySpool::processJob( Job& job, bool /*bStopping*/ )
     {
         // 정지 중에 꺼낸 일도 끝까지 한다(받은 사건을 잃지 않는다) — 주인의 shutdown 이 이미 기다려 실제로는 남은 일이 없다
         {
@@ -225,7 +225,7 @@ namespace sw
         return _folder.join( name.view() );
     }
 
-    void TelemetrySpool::writeLinesLocked( const TelemetrySpoolJob& job )
+    void TelemetrySpool::writeLinesLocked( const Job& job )
     {
         if ( job._listLine.empty() )
             return;
@@ -241,7 +241,7 @@ namespace sw
         {
             if ( chunk.empty() )
                 return;
-            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteParams{ FileWriteMode::Append } ).has_value() )
+            if ( FileUtil::writeFile( _currentFile, chunk, FileUtil::WriteParams{ FileUtil::WriteParams::Mode::Append } ).has_value() )
             {
                 _currentFileBytes += chunk.size();
             }
@@ -324,7 +324,7 @@ namespace sw
         _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + static_cast<ptrdiff_t>( dropCount ) );
     }
 
-    void TelemetrySpool::uploadClosedFiles( const TelemetrySpoolJob& job )
+    void TelemetrySpool::uploadClosedFiles( const Job& job )
     {
         for ( ;; )
         {

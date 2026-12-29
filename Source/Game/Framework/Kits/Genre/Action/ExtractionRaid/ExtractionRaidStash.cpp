@@ -15,17 +15,17 @@ namespace sw
     namespace
     {
         /** @brief 탭 하나짜리 보관함의 설정입니다. 탭을 사서 늘리지 않으므로 통화 · 값이 없다. */
-        StorageVaultDesc makeVaultDesc( const ExtractionRaidRules& rules )
+        StorageVault::Desc makeVaultDesc( const ExtractionRaidRules& rules )
         {
-            StorageVaultDesc desc;
+            StorageVault::Desc desc;
             desc._slotsPerTab = rules._stashSlots;
             desc._maxTabs     = 1;
             return desc;
         }
 
-        ExtractionRaidAccount makeAccount( const ItemCatalog& items, const ExtractionRaidRules& rules, const QuestCatalog& quests )
+        ExtractionRaidStash::Account makeAccount( const ItemCatalog& items, const ExtractionRaidRules& rules, const QuestCatalog& quests )
         {
-            return ExtractionRaidAccount{
+            return ExtractionRaidStash::Account{
                 StorageVault{ items, makeVaultDesc( rules ) },
                 Wallet{},
                 QuestLog{ quests }
@@ -45,7 +45,7 @@ namespace sw
         _keptValue += pDef != nullptr ? pDef->_value * count : 0;
     }
 
-    void ExtractionRaidAccount::serializeState( StateIO& io )
+    void ExtractionRaidStash::Account::serializeState( StateIO& io )
     {
         io.value( _vault );
         io.value( _wallet );

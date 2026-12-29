@@ -690,7 +690,7 @@ namespace sw
         const string_view bodyText = textProperty.has_value() && node.isValid() ? StringUtil::trim( node.getText() ) : string_view{};
 
         // 1) 적힌 속성마다 칸을 찾아 읽는다. 모르는 이름은 오타다 — 조용히 넘기면 그 칸은 기본값으로 남는다.
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             const utf8* const   pAttributeName = attribute.getName() != nullptr ? attribute.getName() : "";
             const string_view   attributeName{ pAttributeName };

@@ -26,14 +26,14 @@ namespace sw
         _reservationIDAllocator.restore( 1 );
     }
 
-    const ScheduleReservation* ScheduleReservationList::findByID( uint32 reservationID ) const
+    const ScheduleReservationList::Reservation* ScheduleReservationList::findByID( uint32 reservationID ) const
     {
-        return VectorUtil::findBy<&ScheduleReservation::_id>( _listReservation, reservationID );
+        return VectorUtil::findBy<&Reservation::_id>( _listReservation, reservationID );
     }
 
     int32 ScheduleReservationList::countOthersOverlapping( const hashed_string& npc, const ScheduleSlotKey& slot, int32 day, int32 startMinute, int32 endMinute ) const
     {
-        return ContainerUtil::countIf( _listReservation, [&]( const ScheduleReservation& reservation )
+        return ContainerUtil::countIf( _listReservation, [&]( const Reservation& reservation )
         {
             return reservation._npc != npc && reservation._slot == slot && reservation._day == day && reservation.overlaps( startMinute, endMinute );
         } );
@@ -41,9 +41,9 @@ namespace sw
 
     bool ScheduleReservationList::tryExtend( size_t index, const ScheduleReserveRequest& request, int32 capacity )
     {
-        ScheduleReservation& reservation = _listReservation[index];
-        const int32          startMinute = MathUtil::min( reservation._startMinute, request._startMinute );
-        const int32          endMinute   = MathUtil::max( reservation._endMinute, request._endMinute );
+        Reservation& reservation = _listReservation[index];
+        const int32  startMinute = MathUtil::min( reservation._startMinute, request._startMinute );
+        const int32  endMinute   = MathUtil::max( reservation._endMinute, request._endMinute );
         if ( countOthersOverlapping( request._npc, reservation._slot, request._day, startMinute, endMinute ) >= capacity )
             return false;
         reservation._startMinute = startMinute;
@@ -53,7 +53,7 @@ namespace sw
 
     uint32 ScheduleReservationList::add( const ScheduleReserveRequest& request, const ScheduleSlotKey& slot, const float3& position )
     {
-        ScheduleReservation reservation;
+        Reservation reservation;
         reservation._npc         = request._npc;
         reservation._type        = request._objectType;
         reservation._id          = _reservationIDAllocator.allocate();
@@ -73,15 +73,15 @@ namespace sw
 
     void ScheduleReservationList::release( uint32 reservationID )
     {
-        VectorUtil::removeSingleBy<&ScheduleReservation::_id>( _listReservation, reservationID );
+        VectorUtil::removeSingleBy<&Reservation::_id>( _listReservation, reservationID );
     }
 
     bool ScheduleReservationList::restore( const ScheduleReservationSaveState& state, const ScheduleSlotKey& slot, const float3& position )
     {
-        const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() || VectorUtil::containsBy<&ScheduleReservation::_id>( _listReservation, state._id );
+        const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() || VectorUtil::containsBy<&Reservation::_id>( _listReservation, state._id );
         if ( bBadID )
             return false;
-        ScheduleReservation reservation;
+        Reservation reservation;
         reservation._npc         = state._npc;
         reservation._type        = state._type;
         reservation._id          = state._id;
@@ -120,7 +120,7 @@ namespace sw
         // 멱등 — 같은 NPC · 종류 · 날의 겹치는 창이면 이미 가진 예약이다.
         for ( size_t reservationIndex = 0; reservationIndex < _reservationList.getCount(); ++reservationIndex )
         {
-            const ScheduleReservation& reservation = _reservationList.getAll()[reservationIndex];
+            const ScheduleReservationList::Reservation& reservation = _reservationList.getAll()[reservationIndex];
             if ( reservation.isHeldFor( request ) == false )
                 continue;
             const ScheduleSpotDef& spot = listSpot[static_cast<size_t>( reservation._slot._index )];
@@ -170,7 +170,7 @@ namespace sw
         outListReservation.clear();
         if ( _pCatalog == nullptr )
             return;
-        for ( const ScheduleReservation& reservation : _reservationList.getAll() )
+        for ( const ScheduleReservationList::Reservation& reservation : _reservationList.getAll() )
         {
             ScheduleReservationSaveState state;
             state._spot        = _pCatalog->getSpots()[static_cast<size_t>( reservation._slot._index )]._id;

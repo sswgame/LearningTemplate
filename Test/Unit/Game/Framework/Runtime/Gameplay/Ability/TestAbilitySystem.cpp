@@ -577,7 +577,7 @@ SW_TEST_CASE( AbilityEffectTest, ApplicationTagsDecideWhetherItApplies )
     SW_EXPECT_FALSE( fixture.apply( pBlocked ).isValid() );
 
     // 디버거 기록: 거부는 까닭으로, 적용은 적용으로 남는다(늦은 것이 뒤)
-    vector<AbilityEffectLogEntry> listLog;
+    vector<AbilitySystemComponent::EffectLogEntry> listLog;
     fixture._pAbilities->collectEffectLog( listLog );
     SW_REQUIRE_EQUAL( size_t( 4 ), listLog.size() );
     SW_EXPECT_TRUE( listLog[0]._type == AbilityEffectLogType::RejectedMissingTag );
@@ -596,7 +596,7 @@ SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
     const ActiveEffectHandle handle = fixture._pAbilities->applyEffectSpecToSelf( spec );
     SW_REQUIRE_TRUE( handle.isValid() );
     SW_REQUIRE_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
-    vector<AbilityEffectLogEntry> listLog;
+    vector<AbilitySystemComponent::EffectLogEntry> listLog;
     fixture._pAbilities->collectEffectLog( listLog );
     SW_REQUIRE_EQUAL( size_t( 2 ), listLog.size() );
     SW_EXPECT_TRUE( listLog[0]._sourceName == hashed_string( "volume:Swamp" ) );

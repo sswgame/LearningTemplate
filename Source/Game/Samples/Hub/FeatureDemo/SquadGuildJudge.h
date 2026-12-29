@@ -40,7 +40,7 @@ namespace sw
         const ElementChart*          _pElements{ nullptr };
         const PeriodicProgressRules* _pProgressRules{ nullptr };
         hashed_string                _allowanceID{}; ///< 한 번 들어갈 때 쓰는 횟수
-        SquadModifiers               _modifiers{};
+        SquadBattle::Modifiers       _modifiers{};
         Duration                     _timeLimit{};
         uint32                       _seed{ 0 };
     };

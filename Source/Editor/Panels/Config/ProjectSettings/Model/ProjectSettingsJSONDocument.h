@@ -34,46 +34,6 @@ namespace sw::editor
     };
 
     /**
-     * @struct ProjectSettingsJSONSpan
-     * @brief 노드가 읽은 원문에서 차지한 글 범위(바이트 위치)입니다. 연 뒤에 더한 노드는 범위가 없다.
-     */
-    struct ProjectSettingsJSONSpan
-    {
-        static constexpr uint32 kNone = ~0u;
-
-        uint32 _memberBegin{ kNone }; ///< 객체 멤버면 키의 여는 따옴표, 배열 원소면 값의 시작
-        uint32 _keyEnd{ kNone };      ///< 객체 멤버면 키의 닫는 따옴표 다음, 아니면 kNone
-        uint32 _valueBegin{ kNone };
-        uint32 _valueEnd{ kNone };
-
-        [[nodiscard]] bool isPresent() const { return _valueBegin != kNone; }
-    };
-
-    /**
-     * @struct ProjectSettingsJSONNode
-     * @brief 편집 트리의 값 하나입니다. 자식은 문서의 노드 배열 번호로 든다(뺀 노드는 배열에 남지만 어느 부모도 가리키지 않아 쓰이지 않는다).
-     */
-    struct ProjectSettingsJSONNode
-    {
-        JSONType       _type{ JSONType::Null };
-        string         _key;       ///< 객체 멤버면 키, 배열 원소 · 루트면 비었다
-        string         _text;      ///< 글 · 수 · 불의 글(따옴표 안쪽, `0.01`, `true`). 컨테이너 · null 은 비었다
-        vector<uint32> _listChild; ///< 배열 · 객체의 자식 노드 번호(순서 그대로)
-
-        ProjectSettingsJSONSpan _source;          ///< 원문 범위 — 바뀌지 않은 노드는 이 글을 그대로 쓴다
-        string                  _textAtOpen;      ///< 열 때의 `_text`(말단이 바뀌었는지 본다)
-        vector<uint32>          _listChildAtOpen; ///< 열 때의 `_listChild`(원소를 더하거나 뺐는지 본다)
-
-        /** @brief 이 노드가 쥔 바이트입니다(되돌리기 단계의 값으로 셀 때, `EditSnapshotHistory::bindMeasured`). */
-        [[nodiscard]] uint64 getHeldBytes() const
-        {
-            const size_t textBytes  = _key.size() + _text.size() + _textAtOpen.size();
-            const size_t childBytes = ( _listChild.size() + _listChildAtOpen.size() ) * sizeof( uint32 );
-            return static_cast<uint64>( sizeof( ProjectSettingsJSONNode ) + textBytes + childBytes );
-        }
-    };
-
-    /**
      * @class ProjectSettingsJSONDocument
      * @brief 스키마 없는 설정 파일의 편집 문서입니다 — Godot ProjectSettings 가 형식 없는 값을 형식별 칸으로 고치는 자리(반사 형식이 있으면 `ProjectSettingsDocument` 가 프로퍼티 그리드로 고친다).
      * @details 읽은 글과 지금 트리를 쓴 글이 다르면 바뀐 것이다. 쓰기는 VS Code 의 settings.json 편집(jsonc-parser `modify`)처럼 바뀐 범위만 고친다 —
@@ -85,6 +45,46 @@ namespace sw::editor
     class ProjectSettingsJSONDocument
     {
     public:
+        /**
+         * @struct Node
+         * @brief 편집 트리의 값 하나입니다. 자식은 문서의 노드 배열 번호로 든다(뺀 노드는 배열에 남지만 어느 부모도 가리키지 않아 쓰이지 않는다).
+         */
+        struct Node
+        {
+            /**
+             * @struct Span
+             * @brief 노드가 읽은 원문에서 차지한 글 범위(바이트 위치)입니다. 연 뒤에 더한 노드는 범위가 없다.
+             */
+            struct Span
+            {
+                static constexpr uint32 kNone = ~0u;
+
+                uint32 _memberBegin{ kNone }; ///< 객체 멤버면 키의 여는 따옴표, 배열 원소면 값의 시작
+                uint32 _keyEnd{ kNone };      ///< 객체 멤버면 키의 닫는 따옴표 다음, 아니면 kNone
+                uint32 _valueBegin{ kNone };
+                uint32 _valueEnd{ kNone };
+
+                [[nodiscard]] bool isPresent() const { return _valueBegin != kNone; }
+            };
+
+            JSONType       _type{ JSONType::Null };
+            string         _key;       ///< 객체 멤버면 키, 배열 원소 · 루트면 비었다
+            string         _text;      ///< 글 · 수 · 불의 글(따옴표 안쪽, `0.01`, `true`). 컨테이너 · null 은 비었다
+            vector<uint32> _listChild; ///< 배열 · 객체의 자식 노드 번호(순서 그대로)
+
+            Span           _source;          ///< 원문 범위 — 바뀌지 않은 노드는 이 글을 그대로 쓴다
+            string         _textAtOpen;      ///< 열 때의 `_text`(말단이 바뀌었는지 본다)
+            vector<uint32> _listChildAtOpen; ///< 열 때의 `_listChild`(원소를 더하거나 뺐는지 본다)
+
+            /** @brief 이 노드가 쥔 바이트입니다(되돌리기 단계의 값으로 셀 때, `EditSnapshotHistory::bindMeasured`). */
+            [[nodiscard]] uint64 getHeldBytes() const
+            {
+                const size_t textBytes  = _key.size() + _text.size() + _textAtOpen.size();
+                const size_t childBytes = ( _listChild.size() + _listChildAtOpen.size() ) * sizeof( uint32 );
+                return static_cast<uint64>( sizeof( Node ) + textBytes + childBytes );
+            }
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 루트 노드 번호입니다(열려 있을 때만 뜻이 있다). */
         static constexpr uint32 kRootNode = 0;
@@ -92,7 +92,7 @@ namespace sw::editor
         /** @brief 설정 키 경로 @p prefix 아래 @p key 의 경로(`a.b`)입니다. @p prefix 가 비면 @p key 입니다. 표 화면과 반사 문서(`ProjectSettingsDocument`)가 같은 규칙을 쓴다. */
         [[nodiscard]] static string makeKeyPath( string_view prefix, string_view key );
 
-        using InteractionDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::InteractionDelegate;
+        using InteractionDelegate = EditorDocumentState<vector<Node>>::InteractionDelegate;
 
         /**
          * @brief 되돌리기 명령을 @p stack(창 문서의 스택)에 올립니다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다.
@@ -125,7 +125,7 @@ namespace sw::editor
         /** @brief 루트에서 닿는 말단 값(글 · 수 · 불 · null) 수입니다(감시 값). */
         [[nodiscard]] uint32 countLeaves() const;
         /** @brief 노드 @p node 입니다. */
-        [[nodiscard]] const ProjectSettingsJSONNode& getNode( uint32 node ) const { return _listNode[node]; }
+        [[nodiscard]] const Node& getNode( uint32 node ) const { return _listNode[node]; }
 
         /**
          * @brief 말단 @p node 의 값을 @p text 로 바꿉니다. 수는 JSON 수 글, 불은 `true` · `false` 여야 한다. 맞지 않거나 컨테이너 · null · 읽기 전용이면 바꾸지 않고 false 입니다.
@@ -171,19 +171,19 @@ namespace sw::editor
         expected<void> openText( const DiskPath& absolutePath, string_view text );
 
     private:
-        using CaptureDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::CaptureDelegate;
-        using ApplyDelegate   = EditorDocumentState<vector<ProjectSettingsJSONNode>>::ApplyDelegate;
-        using MeasureDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::MeasureDelegate;
+        using CaptureDelegate = EditorDocumentState<vector<Node>>::CaptureDelegate;
+        using ApplyDelegate   = EditorDocumentState<vector<Node>>::ApplyDelegate;
+        using MeasureDelegate = EditorDocumentState<vector<Node>>::MeasureDelegate;
 
     private:
-        vector<ProjectSettingsJSONNode> _listNode;
-        DiskPath                        _absolutePath;
-        string                          _sourceText; ///< 열 때 읽은 글 — 노드 범위(`_source`)가 가리킨다
+        vector<Node> _listNode;
+        DiskPath     _absolutePath;
+        string       _sourceText; ///< 열 때 읽은 글 — 노드 범위(`_source`)가 가리킨다
         /// 마지막으로 읽거나 저장한 글과 트리 스냅숏 되돌리기 기록(창 스택에 오른다). 노드가 원문 범위를 들어 되돌린 트리도 바뀐 범위만 고쳐 쓴다. 미저장은 이 문서의 편집 단계 번호로 본다
-        EditorDocumentState<vector<ProjectSettingsJSONNode>> _state;
-        Delegate<void()>                                     _onUndoApplied; ///< `setUndoAppliedDelegate`
-        int32                                                _indent;
-        ProjectSettingsReadOnlyReason                        _readOnlyReason;
-        uint8                                                _bTrailingNewLine : 1;
+        EditorDocumentState<vector<Node>> _state;
+        Delegate<void()>                  _onUndoApplied; ///< `setUndoAppliedDelegate`
+        int32                             _indent;
+        ProjectSettingsReadOnlyReason     _readOnlyReason;
+        uint8                             _bTrailingNewLine : 1;
     };
 } // namespace sw::editor

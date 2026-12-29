@@ -214,8 +214,8 @@ SW_TEST_CASE( MinigameTest, TwoPacksMayNotShareANameOrAPortalSlot )
     SW_REQUIRE_TRUE( sameName.loadFromDetachedText( makeCatalogText( R"(<Minigame name="b" map="a/c.scene.xml" entry="SceneSwitch"/>)" ), "b.minigames.xml" ) );
     SW_REQUIRE_TRUE( sameSlot.loadFromDetachedText( makeCatalogText( R"(<Minigame name="c" map="a/c.scene.xml" entry="SceneSwitch" portalSlot="3"/>)" ), "b.minigames.xml" ) );
     SW_EXPECT_TRUE( other.validateDistinctFrom( first ).has_value() );
-    SW_EXPECT_TRUE( sameName.validateDistinctFrom( first ).error().type() == ErrorType::AlreadyExists );
-    SW_EXPECT_TRUE( sameSlot.validateDistinctFrom( first ).error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( sameName.validateDistinctFrom( first ).error().type() == Error::Type::AlreadyExists );
+    SW_EXPECT_TRUE( sameSlot.validateDistinctFrom( first ).error().type() == Error::Type::AlreadyExists );
 }
 
 /** @brief [MinigameTest] 허브 입구: portalSlot 을 적은 정의만 입구를 가지고, 자리 순으로 든다 */
@@ -272,9 +272,9 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
         const AbsolutePath path = domain.makeDiskPath( pFile );
         SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene/>" ).has_value() );
     }
-    GameFeatureSubsystem                 features;
-    static const GameFeatureRegistration s_testFeature{ "TestFeature", &activateTestFeature };
-    const Subscription                   testFeature = features.subscribeEntry( &s_testFeature );
+    GameFeatureSubsystem                            features;
+    static const GameFeatureSubsystem::Registration s_testFeature{ "TestFeature", &activateTestFeature };
+    const Subscription                              testFeature = features.subscribeEntry( &s_testFeature );
     SW_REQUIRE_TRUE( testFeature.isActive() );
 
     MinigameDef definition;
@@ -461,7 +461,7 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     stack.pushResult( "game/maps/test/town.scene.xml", MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), { MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), 30, hashed_string( "season" ) } } } );
     SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
 
-    MinigameSavedState                state;
+    MinigameStack::SavedState         state;
     const vector<MinigameSavedFrame>& listFrame = state._listFrame;
     SW_REQUIRE_TRUE( MinigameStack::readSaveState( bytes, state ) );
     // 넘기지 못한 결과는 진행이다 — 받을 씬 · 값까지 세이브에 실린다.

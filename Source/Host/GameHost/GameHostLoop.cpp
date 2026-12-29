@@ -42,7 +42,7 @@ namespace sw
             /** @brief 엔진 서비스가 묶였으면 씬 서브시스템, 아니면(엔진 없이 도는 테스트 · 종료 뒤) nullptr 입니다. 리로드 · 종료 경로가 저장 막기 · 월드 플레이를 고칠 때 쓴다. */
             static SceneSubsystem* findSceneSubsystem() { return engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<SceneSubsystem>() : nullptr; }
 
-            /** @brief `StateBufferSink::allocate` — @p pContext 의 바이트 벡터를 @p size 로 맞춰 그 메모리를 돌려준다. */
+            /** @brief `GameAPI::StateBufferSink::allocate` — @p pContext 의 바이트 벡터를 @p size 로 맞춰 그 메모리를 돌려준다. */
             static void* allocateStateBuffer( void* pContext, uint32 size )
             {
                 vector<uint8>* pBytes = static_cast<vector<uint8>*>( pContext );
@@ -218,13 +218,13 @@ namespace sw
         if ( linkGameAPI( gameLibrary ) == false )
         {
             _gameAPI = {};
-            return unexpected( Error{ ErrorType::Unsupported, "the game API table could not be bound (see the log)" } );
+            return unexpected( Error{ Error::Type::Unsupported, "the game API table could not be bound (see the log)" } );
         }
 
         if ( createGameInstance() == false )
         {
             _gameAPI = {};
-            return unexpected( Error{ ErrorType::ExternalFailure, "the game instance could not be created (see the log)" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the game instance could not be created (see the log)" } );
         }
 
         restoreGameState();
@@ -393,8 +393,8 @@ namespace sw
             return true;
 
         // 모듈이 직렬화를 한 번 돌리고 크기가 정해진 뒤 싱크로 버퍼를 받는다. 실패하면 이전 저장본을 그대로 둔다.
-        vector<uint8>         bytes;
-        const StateBufferSink sink{ &bytes, &GameHostLoopInternal::allocateStateBuffer };
+        vector<uint8>                  bytes;
+        const GameAPI::StateBufferSink sink{ &bytes, &GameHostLoopInternal::allocateStateBuffer };
         if ( _gameAPI.serializeState( _game, &sink ) == false )
             return false;
         if ( bytes.empty() )

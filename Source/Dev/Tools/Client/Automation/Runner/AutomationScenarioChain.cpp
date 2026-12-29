@@ -76,10 +76,10 @@ namespace sw
             return string( scenarioList );
         const optional<AbsolutePath> path = AbsolutePath::tryMake( filePath );
         if ( path.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "SW_SCENARIO_SKIP_FILE must be an absolute path", filePath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "SW_SCENARIO_SKIP_FILE must be an absolute path", filePath } );
         string text;
         if ( FileUtil::readTextFile( *path, text ).has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "could not read the SW_SCENARIO_SKIP_FILE list", filePath } );
+            return unexpected( Error{ Error::Type::NotFound, "could not read the SW_SCENARIO_SKIP_FILE list", filePath } );
         vector<string> listPassed;
         StringUtil::forEachLine( text, [&listPassed]( string_view line )
         {

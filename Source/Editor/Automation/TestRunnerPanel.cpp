@@ -65,7 +65,7 @@ namespace sw::editor
         template <typename DrawResultFn>
         static void drawCaseGroups( EditorTestSelection& selection, EditorTreeNodeFlags groupFlags, DrawResultFn&& drawResult )
         {
-            for ( const EditorTestGroup& group : selection.getGroups() )
+            for ( const EditorTestSelection::Group& group : selection.getGroups() )
             {
                 const ScopedEditorTreeNode groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, group._name.c_str(), groupFlags } );
                 if ( groupNode.isOpen() == false )
@@ -144,7 +144,7 @@ namespace sw::editor
         EditorTestSelection                     _selfTests;              ///< 자체 테스트 목록 · 체크 · 검색
         EditorTestSelection                     _unitTests;              ///< 단위 테스트 목록 · 체크
         EditorScenarioList                      _scenarios;              ///< 시나리오 목록 · 고른 것(에셋 id `dev/engine/automation/engine/…`)
-        vector<TestRunCaseResult>               _listUnitTestResult;     ///< 마지막 단위 테스트 실행의 결과
+        vector<TestRunOutputParser::CaseResult> _listUnitTestResult;     ///< 마지막 단위 테스트 실행의 결과
         unordered_map<string_view, uint32>      _mapUnitTestResult;      ///< 케이스 이름 → `_listUnitTestResult` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
         unordered_map<string_view, uint32>      _mapSelfTestResult;      ///< 자체 테스트 결과의 이름 → 번호(결과 세대가 바뀔 때만 다시 채운다, 용량은 남아 할당하지 않는다)
         vector<string>                          _listExternalLine;       ///< 마지막 외부 실행의 출력
@@ -195,13 +195,13 @@ namespace sw::editor
         // 자체 테스트가 도는 동안은 이 창이 입력을 받지 않는다 — 테스트가 패널을 열고 닫고 누르므로 여기서 누르면 테스트 결과를 해친다.
         const bool               bSelfTestRunning = EditorSelfTestRunner::isRunning();
         const ScopedEditorChrome disabledScope    = EditorChrome::beginDisabled( bSelfTestRunning );
-        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
+        if ( const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
         {
-            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
+            if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
                 drawSelfTestTab();
-            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
+            if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
                 drawScenarioTab();
-            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
+            if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
                 drawUnitTestTab();
         }
     }
@@ -239,8 +239,8 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( _selfTests.getCases().size() ) ) ).c_str() );
 
         // 줄마다 결과 목록을 처음부터 훑으면 줄 수 × 결과 수다. 결과가 바뀐 프레임(도는 동안 판정마다)에만 이름표를 다시 채운다 — 이름표 글은 그 목록을 가리키므로 세대가 같으면 아직 맞다.
-        const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
-        const uint32                                       revision   = EditorSelfTestRunner::getResultRevision();
+        const vector_reference<const EditorSelfTestRunner::Result> listResult = EditorSelfTestRunner::getResults();
+        const uint32                                               revision   = EditorSelfTestRunner::getResultRevision();
         if ( revision != _selfTestResultRevision )
         {
             _selfTestResultRevision = revision;
@@ -257,7 +257,7 @@ namespace sw::editor
                 const auto itResult = _mapSelfTestResult.find( string_view( id ) );
                 if ( itResult == _mapSelfTestResult.end() )
                     return;
-                const EditorSelfTestResult& result = listResult[itResult->second];
+                const EditorSelfTestRunner::Result& result = listResult[itResult->second];
                 ImGui::SameLine();
                 drawResultText( result._bPassed, SW_LOCKEYFORMAT( "EdFormat", "Frames2", TextArgumentList().addText( "result", result._bPassed ? "pass" : "fail" ).addInteger( "frameCount", static_cast<int64>( result._frameCount ) ).addText( "hasReason", result._reason.empty() ? "no" : "yes" ).addText( "reason", result._reason ) ).c_str() );
             } );
@@ -340,7 +340,7 @@ namespace sw::editor
                 const auto itResult = _mapUnitTestResult.find( string_view( name ) );
                 if ( itResult == _mapUnitTestResult.end() )
                     return;
-                const TestRunCaseResult&                result = _listUnitTestResult[itResult->second];
+                const TestRunOutputParser::CaseResult&  result = _listUnitTestResult[itResult->second];
                 StringBuilder<constant::buffer::kMax64> text;
                 text.appendFormat( "%# %.1f ms", result.getStateText(), result._milliseconds );
                 ImGui::SameLine();

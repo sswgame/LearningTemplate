@@ -44,19 +44,6 @@ namespace sw
         string _message; ///< 사람이 읽는 글(영어 한 줄)
     };
 
-    /** @brief 생성된 머티리얼 칸 하나(파라미터 노드 · 텍스처 노드)입니다. */
-    struct MaterialGraphField
-    {
-        string               _name;
-        string               _hlslType;
-        MaterialPropertyType _propertyType{ MaterialPropertyType::Unknown }; ///< 글로는 `makeMaterialText` 가 `MaterialPacking::typeToString` 으로 낸다
-        string               _defaultValue;
-        string               _assetPath;
-        float32              _min{ 0.0f };
-        float32              _max{ 1.0f };
-        bool                 _bSRGB{ true };
-    };
-
     /** @brief 편집기가 그리는 핀 하나입니다. */
     struct MaterialGraphPinInfo
     {
@@ -68,8 +55,21 @@ namespace sw
     /** @brief 컴파일 결과입니다. `_listIssue` 가 비어야 `_hlsl` 을 쓸 수 있습니다. */
     struct SW_DEV_TOOLS_API MaterialGraphCompileResult
     {
+        /** @brief 생성된 머티리얼 칸 하나(파라미터 노드 · 텍스처 노드)입니다. */
+        struct Field
+        {
+            string               _name;
+            string               _hlslType;
+            MaterialPropertyType _propertyType{ MaterialPropertyType::Unknown }; ///< 글로는 `makeMaterialText` 가 `MaterialPacking::typeToString` 으로 낸다
+            string               _defaultValue;
+            string               _assetPath;
+            float32              _min{ 0.0f };
+            float32              _max{ 1.0f };
+            bool                 _bSRGB{ true };
+        };
+
         string                     _hlsl;
-        vector<MaterialGraphField> _listProperty;
+        vector<Field>              _listProperty;
         vector<MaterialGraphIssue> _listIssue;
         uint32                     _contentHash{ 0 }; ///< `_hlsl` 의 해시 — 셰이더 파일 이름에 든다. 새 내용은 새 경로라 옛 PSO · 리플렉션이 섞이지 않는다
         bool                       _bEmissive{ false };

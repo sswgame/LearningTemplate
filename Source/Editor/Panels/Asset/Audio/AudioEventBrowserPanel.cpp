@@ -158,7 +158,7 @@ namespace sw::editor
         EditorPropertyGrid                      _libraryGrid;      ///< 사본 라이브러리의 파라미터 · 감쇠 프리셋 그리드
         vector<hashed_string>                   _listEventName;    ///< 엔진이 준 이벤트 이름(순서 없음)
         vector<hashed_string>                   _listVisibleEvent; ///< 필터를 거친 사전순 이름
-        vector<AudioEventFieldRow>              _listFieldRow;
+        vector<AudioEventEditModel::FieldRow>   _listFieldRow;
         vector<AudioInstanceStatus>             _listInstanceStatus;
         vector<AudioInstanceStatus>             _listInstanceRow;
         hashed_string                           _selectedEvent;
@@ -263,7 +263,7 @@ namespace sw::editor
         }
 
         // 고칠 이벤트 — 사본의 이벤트에서 고른다(복제한 새 이벤트는 저장 전에는 엔진 목록에 없다).
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
         {
             const vector<AudioEventDef>& listEvent = _edit.getLibrary()._listEvent;
             EditorVirtualList            virtualList( static_cast<int32>( listEvent.size() ) ); // 라이브러리 하나의 이벤트 수는 묶이지 않는다
@@ -429,13 +429,13 @@ namespace sw::editor
 
         if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##AudioEventParams",
                                                                         {
-                                                                            EditorTableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ kFieldColumnWidth }
+                                                                            EditorWidgets::TableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ kFieldColumnWidth }
                                                                                   ) ),
                                                                             { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
         },
                                                                         ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
         {
-            for ( const AudioEventFieldRow& row : _listFieldRow )
+            for ( const AudioEventEditModel::FieldRow& row : _listFieldRow )
             {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
@@ -502,7 +502,7 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawVoiceProfiler( const AudioEngineStats& stats )
     {
-        const AudioVoiceProfile profile = AudioEventEditModel::makeVoiceProfile( stats );
+        const AudioEventEditModel::VoiceProfile profile = AudioEventEditModel::makeVoiceProfile( stats );
         drawUsageBar( SW_LOCKEY( "EditorAudioEvents", "RealVoices" ), profile._realVoiceCount, profile._maxRealVoiceCount, profile._realUsage, profile._bRealLimitReached );
         drawUsageBar( SW_LOCKEY( "EditorAudioEvents", "AllVoices" ), profile._voiceCount, profile._maxVoiceCount, profile._voiceUsage, profile._bVoiceLimitReached );
         ImGui::Text( "%s: %u", SW_LOCKEY( "EditorAudioEvents", "VirtualVoices" ), profile._virtualVoiceCount );
@@ -542,9 +542,9 @@ namespace sw::editor
         }
         ImGui::SameLine();
         const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AudioEventRight", EditorSize::inherit() );
-        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
+        if ( const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
         {
-            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
+            if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
             {
                 if ( bAudioRunning )
                     drawEventDetail();
@@ -553,14 +553,14 @@ namespace sw::editor
                 else
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
             }
-            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabPlaying" ) ) )
+            if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabPlaying" ) ) )
             {
                 if ( bAudioRunning )
                     drawPlayingInstances();
                 else
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
             }
-            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabVoices" ) ) )
+            if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabVoices" ) ) )
             {
                 if ( bAudioRunning )
                     drawVoiceProfiler( stats );

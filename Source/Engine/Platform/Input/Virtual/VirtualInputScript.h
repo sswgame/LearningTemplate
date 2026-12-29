@@ -14,18 +14,6 @@ namespace sw
 {
     struct InputKey;
 
-    /** @struct VirtualInputScriptEntry @brief 프레임 하나에 낼 이벤트 하나입니다. */
-    struct VirtualInputScriptEntry
-    {
-        /** @brief 탭의 떼기가 아니면 이 값입니다. */
-        static constexpr uint32 kNoPress = UINT32_MAX;
-
-        uint32        _frameIndex{ 0 };
-        RawInputEvent _event{};
-        uint32        _pressFrameIndex{ kNoPress }; ///< 입력 구간의 끝(`addSpanEnd`: 탭의 떼기 · 축 되돌림 · 터치 떼기)이면 그 시작 프레임
-        uint32        _firstFrameIndex{ kNoPress }; ///< 한 입력(구간 · 되풀이 탭)이 시작한 프레임. 이미 시작했으면 시계를 멈춰도 나머지는 제 시간에 난다(`delayEventsFrom`)
-    };
-
     /**
      * @class VirtualInputScript
      * @brief 이벤트를 프레임 번호 순서로 보관했다가 그 프레임에 냅니다. 같은 프레임의 이벤트는 더한 순서를 지킵니다.
@@ -95,6 +83,18 @@ namespace sw
         uint32 getEntryCount() const { return static_cast<uint32>( _listEntry.size() ); }
 
     private:
+        /** @struct Entry @brief 프레임 하나에 낼 이벤트 하나입니다. */
+        struct Entry
+        {
+            /** @brief 탭의 떼기가 아니면 이 값입니다. */
+            static constexpr uint32 kNoPress = UINT32_MAX;
+
+            uint32        _frameIndex{ 0 };
+            RawInputEvent _event{};
+            uint32        _pressFrameIndex{ kNoPress }; ///< 입력 구간의 끝(`addSpanEnd`: 탭의 떼기 · 축 되돌림 · 터치 떼기)이면 그 시작 프레임
+            uint32        _firstFrameIndex{ kNoPress }; ///< 한 입력(구간 · 되풀이 탭)이 시작한 프레임. 이미 시작했으면 시계를 멈춰도 나머지는 제 시간에 난다(`delayEventsFrom`)
+        };
+
         /** @brief 슬롯 하나의 누르기 · 떼기 이벤트를 만듭니다. 이벤트로 만들 수 없는 슬롯이면 false 입니다. */
         [[nodiscard]] bool tryMakeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const;
         /** @brief 이벤트를 프레임 순서 자리에 넣고 그 위치를 돌려줍니다. */
@@ -102,16 +102,16 @@ namespace sw
         /** @brief 구간의 끝 @p endIndex 를 낼 때, 같은 키 · 버튼 · 축을 쥔 다른 구간이 아직 끝나지 않았는지입니다. 그러면 이 끝을 내지 않습니다. */
         bool isHeldByLaterSpan( size_t endIndex ) const;
         /** @brief 구간의 시작 @p startIndex 의 끝입니다. 시작이 아니면 null 입니다. */
-        const VirtualInputScriptEntry* findSpanEnd( size_t startIndex ) const;
+        const Entry* findSpanEnd( size_t startIndex ) const;
         /** @brief 항목 @p startIndex 를 낼 때, 같은 키 · 버튼 · 축을 먼저 쥔 구간의 끝입니다. 없으면 null 입니다. */
-        const VirtualInputScriptEntry* findEarlierHold( size_t startIndex ) const;
+        const Entry* findEarlierHold( size_t startIndex ) const;
         /** @brief @p frameIndex 까지 더한 마지막 커서 위치(`addMousePosition`)입니다. 없으면 (0, 0) 입니다. */
         int2 getPointerPosition( uint32 frameIndex ) const;
 
     private:
-        vector<VirtualInputScriptEntry> _listEntry;              ///< 프레임 번호 순(같은 프레임은 더한 순)으로 정렬한 목록입니다. `addEvent` 가 위치를 찾아 넣습니다.
-        vector<RawInputEvent>           _listDelayedPress;       ///< 앞 구간을 뗀 다음 프레임에 낼 누름이다. 시계를 멈춰도(`delayEventsFrom`) 밀리지 않는다
-        uint32                          _delayedPressFrameIndex; ///< `_listDelayedPress` 를 낼 프레임이다
-        uint32                          _cursor;                 ///< 다음에 낼 항목입니다(프레임 번호가 되돌아가면 처음부터 찾습니다).
+        vector<Entry>         _listEntry;              ///< 프레임 번호 순(같은 프레임은 더한 순)으로 정렬한 목록입니다. `addEvent` 가 위치를 찾아 넣습니다.
+        vector<RawInputEvent> _listDelayedPress;       ///< 앞 구간을 뗀 다음 프레임에 낼 누름이다. 시계를 멈춰도(`delayEventsFrom`) 밀리지 않는다
+        uint32                _delayedPressFrameIndex; ///< `_listDelayedPress` 를 낼 프레임이다
+        uint32                _cursor;                 ///< 다음에 낼 항목입니다(프레임 번호가 되돌아가면 처음부터 찾습니다).
     };
 } // namespace sw

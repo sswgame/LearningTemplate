@@ -44,12 +44,12 @@ namespace sw
         return true;
     }
 
-    void AudioFFT::forward( AudioComplex* pData ) const
+    void AudioFFT::forward( Complex* pData ) const
     {
         transform( pData, false );
     }
 
-    void AudioFFT::inverse( AudioComplex* pData ) const
+    void AudioFFT::inverse( Complex* pData ) const
     {
         transform( pData, true );
         const float32 scale = 1.0f / static_cast<float32>( _size );
@@ -60,7 +60,7 @@ namespace sw
         }
     }
 
-    void AudioFFT::transform( AudioComplex* pData, bool bInverse ) const
+    void AudioFFT::transform( Complex* pData, bool bInverse ) const
     {
         SW_ASSERT( _size > 0 );
         for ( uint32 index = 0; index < _size; ++index )
@@ -68,9 +68,9 @@ namespace sw
             const uint32 reversed = _listBitReverse[index];
             if ( index < reversed )
             {
-                const AudioComplex swapped = pData[index];
-                pData[index]               = pData[reversed];
-                pData[reversed]            = swapped;
+                const Complex swapped = pData[index];
+                pData[index]          = pData[reversed];
+                pData[reversed]       = swapped;
             }
         }
         const float32 conjugate = bInverse ? -1.0f : 1.0f;
@@ -81,15 +81,15 @@ namespace sw
             {
                 for ( uint32 offset = 0; offset < half; ++offset )
                 {
-                    const AudioComplex& twiddle = _listTwiddle[static_cast<size_t>( offset ) * twiddleStride];
-                    const float32       wReal   = twiddle._real;
-                    const float32       wImag   = twiddle._imaginary * conjugate;
-                    AudioComplex&       even    = pData[start + offset];
-                    AudioComplex&       odd     = pData[start + offset + half];
-                    const float32       tReal   = odd._real * wReal - odd._imaginary * wImag;
-                    const float32       tImag   = odd._real * wImag + odd._imaginary * wReal;
-                    odd._real                   = even._real - tReal;
-                    odd._imaginary              = even._imaginary - tImag;
+                    const Complex& twiddle = _listTwiddle[static_cast<size_t>( offset ) * twiddleStride];
+                    const float32  wReal   = twiddle._real;
+                    const float32  wImag   = twiddle._imaginary * conjugate;
+                    Complex&       even    = pData[start + offset];
+                    Complex&       odd     = pData[start + offset + half];
+                    const float32  tReal   = odd._real * wReal - odd._imaginary * wImag;
+                    const float32  tImag   = odd._real * wImag + odd._imaginary * wReal;
+                    odd._real              = even._real - tReal;
+                    odd._imaginary         = even._imaginary - tImag;
                     even._real += tReal;
                     even._imaginary += tImag;
                 }

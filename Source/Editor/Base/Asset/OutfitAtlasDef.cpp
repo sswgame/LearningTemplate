@@ -230,7 +230,7 @@ namespace sw::editor
             {
                 outListMapImage.clear();
                 outListMapImage.resize( def._listMap.size() );
-                vector<OutfitAtlasSource> listSource;
+                vector<OutfitAtlasLayout::Source> listSource;
                 for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
                 {
                     if ( loadImages( assetPaths, def, def._listMap[mapIndex], outListMapImage[mapIndex] ) == false )
@@ -240,7 +240,7 @@ namespace sw::editor
                         const RawImageData& image = outListMapImage[mapIndex][partIndex];
                         if ( mapIndex == 0 )
                         {
-                            OutfitAtlasSource source;
+                            OutfitAtlasLayout::Source source;
                             source._part   = def._listPart[partIndex]._name;
                             source._width  = static_cast<uint32>( image._width );
                             source._height = static_cast<uint32>( image._height );
@@ -268,7 +268,7 @@ namespace sw::editor
 
             /** @brief 부품 메시를 하나로 병합합니다 — 훅이 부품을 한 그룹(구간)으로 모으고 UV 를 배치대로 옮깁니다. 타일링 UV 가 있으면 false 입니다. */
             [[nodiscard]] static bool mergeParts( const OutfitAtlasDef& def, const vector<shared_ptr<Mesh>>& listMesh, uint32 atlasSize, const vector<OutfitAtlasRect>& listRect,
-                                                  MeshMergeResult& outMerged )
+                                                  CharacterMeshUtil::MergeResult& outMerged )
             {
                 const OutfitAtlasMergeHook hooks( def._group, atlasSize, listRect );
                 vector<MeshMergePart>      listMergePart;
@@ -276,7 +276,7 @@ namespace sw::editor
                 {
                     listMergePart.push_back( MeshMergePart{ def._listPart[partIndex]._name, hashed_string{}, listMesh[partIndex].get() } );
                 }
-                expected<MeshMergeResult> merged = CharacterMeshUtil::mergeMeshes( listMergePart, &hooks );
+                expected<CharacterMeshUtil::MergeResult> merged = CharacterMeshUtil::mergeMeshes( listMergePart, &hooks );
                 if ( merged.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMerge", "Outfit atlas merge: %#", merged.error() );
@@ -328,7 +328,7 @@ namespace sw::editor
              *          옆 폴더 주인을 이 임포트 하나로 두어야 DDC · 결과 해시 · 고아 거두기가 변형까지 덮는다(유니티 플랫폼별 텍스처 설정도 그 에셋의 임포트가 굽는다).
              */
             [[nodiscard]] static bool writeFiles( const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily, const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding,
-                                                  const vector<vector<RawImageData>>& listMapImage, const vector<OutfitAtlasRect>& listRect, const MeshMergeResult& merged, const AbsolutePath& meshFile,
+                                                  const vector<vector<RawImageData>>& listMapImage, const vector<OutfitAtlasRect>& listRect, const CharacterMeshUtil::MergeResult& merged, const AbsolutePath& meshFile,
                                                   OutfitAtlasBakeResult& outResult )
             {
                 AssetWriter writer{ AssetWriteBaseline::None };
@@ -379,7 +379,7 @@ namespace sw::editor
              * @details 도중에 지면 새로 쓴 것을 지우고 앞 판을 되돌린다(모델 임포트 `importModel` 과 같은 길). 앞 판을 먼저 지우고 쓰면 실패한 임포트가 결과를 비운 채 남는다.
              */
             [[nodiscard]] static bool writeOutputs( const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily, const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding,
-                                                    const vector<vector<RawImageData>>& listMapImage, const vector<OutfitAtlasRect>& listRect, const MeshMergeResult& merged, const AbsolutePath& meshFile,
+                                                    const vector<vector<RawImageData>>& listMapImage, const vector<OutfitAtlasRect>& listRect, const CharacterMeshUtil::MergeResult& merged, const AbsolutePath& meshFile,
                                                     OutfitAtlasBakeResult& outResult )
             {
                 EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "import outfit atlas" };
@@ -413,7 +413,7 @@ namespace sw::editor
              * @details 결과는 병합 메시와 그 옆 폴더의 맵 DDS 뿐이라 결과 목록이 정의 없이 결과 자리만으로 나온다. 정의를 지우면 일괄 임포트의 고아 거두기(`removeOrphanedResult`)가
              *          메시 · DDS · 빈 옆 폴더를 지운다. 결과 글이 경로를 적지 않아 DDC 키에 에셋 경로를 넣지 않는다(`isImportedPathEmbedded` 기본값).
              */
-            class OutfitAtlasSourceImporter final : public IAssetSourceImporter
+            class OutfitAtlasSourceImporter final : public AssetImportPipeline::ISourceImporter
             {
             public:
                 OutfitAtlasSourceImporter( const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily )
@@ -539,7 +539,7 @@ namespace sw::editor
                 if ( Internal::loadMapImagesAndPack( assetPaths, def, atlasSize, padding, listMapImage, listRect ) == false )
                     return false;
 
-                MeshMergeResult merged;
+                CharacterMeshUtil::MergeResult merged;
                 if ( Internal::mergeParts( def, listMesh, atlasSize, listRect, merged ) == false )
                     return false;
 

@@ -65,13 +65,6 @@ namespace sw
         string _id{};
     };
 
-    /** @brief 자동 계획 파일의 한 단계 — 원소 이름(`Road` · `Building`)과 그 칸입니다. */
-    struct NileAutoPlanStep
-    {
-        bool                _bRoad{ false };
-        NileAutoPlanStepDef _def{};
-    };
-
     /**
      * @class NileCityPlanner
      * @brief 나일 강가 땅을 칠하고, 자동 플레이의 짓기 순서표를 한 단계씩 실행합니다. 진행은 리플렉션 상태 칸입니다(`StateIO::reflected`).
@@ -80,6 +73,13 @@ namespace sw
     class NileCityPlanner
     {
     public:
+        /** @brief 자동 계획 파일의 한 단계 — 원소 이름(`Road` · `Building`)과 그 칸입니다. */
+        struct AutoPlanStep
+        {
+            bool                _bRoad{ false };
+            NileAutoPlanStepDef _def{};
+        };
+
         REFLECT_BODY();
 
         /// @brief 타일맵에서 땅을 적은 데이터 레이어 이름입니다. 칸 값은 땅 목록의 번호다
@@ -104,7 +104,7 @@ namespace sw
          * @brief 자동 계획 파일 @p assetID 의 단계를 배치 없이 읽습니다(원소 이름 · 칸의 형식과 필수 칸까지). 칸 좌표는 풀지 않는다.
          * @return 파일이나 단계 하나라도 읽지 못하면 오류를 남기고 false 이며 @p outListStep 은 빈다. 데이터 종류 등록(`NileAutoPlanDataRegistration.cpp`)도 이것으로 읽어 본다.
          */
-        [[nodiscard]] static bool readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outListStep );
+        [[nodiscard]] static bool readPlanFile( const AssetID& assetID, vector<AutoPlanStep>& outListStep );
         /**
          * @brief 돈 · 인구가 되는 데까지 순서표를 실행합니다. 이번에 지은(또는 깐) 단계 수입니다.
          * @details 돈이 모자라거나 인구 임계값에 못 미치면 멈추고 다음 부름에 이어 갑니다. 놓을 수 없는 자리(겹침 · 땅)는 경고 없이 건너뜁니다.

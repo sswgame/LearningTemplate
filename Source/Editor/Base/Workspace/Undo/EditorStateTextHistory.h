@@ -17,21 +17,21 @@
 
 namespace sw::editor
 {
-    /**
-     * @struct EditorStateTextSource
-     * @brief 되돌리기 대상 하나입니다. 지금 상태 글을 만드는 함수와 그 글을 적용하는 함수입니다. 단계가 값으로 쥐므로 대상(페이지)이 사라지면 기록을 비운다(`clear`).
-     * @details `_restore` 는 적용했으면 true 다. 읽지 못하면 대상을 그대로 두고 false 를 돌려준다 — 단계가 그 답을 스택에 넘겨 위치를 옮기지 않는다(`UndoRecorder::push`).
-     */
-    struct EditorStateTextSource
-    {
-        Delegate<string()>            _capture{};
-        Delegate<bool( string_view )> _restore{};
-    };
-
     /** @class EditorStateTextHistory @brief 파일 머리말 참고. */
     class SW_EDITOR_API EditorStateTextHistory final
     {
     public:
+        /**
+         * @struct Source
+         * @brief 되돌리기 대상 하나입니다. 지금 상태 글을 만드는 함수와 그 글을 적용하는 함수입니다. 단계가 값으로 쥐므로 대상(페이지)이 사라지면 기록을 비운다(`clear`).
+         * @details `_restore` 는 적용했으면 true 다. 읽지 못하면 대상을 그대로 두고 false 를 돌려준다 — 단계가 그 답을 스택에 넘겨 위치를 옮기지 않는다(`UndoRecorder::push`).
+         */
+        struct Source
+        {
+            Delegate<string()>            _capture{};
+            Delegate<bool( string_view )> _restore{};
+        };
+
         /** @brief 지금 위젯을 끄는 중인지 답합니다. 패널은 `EditorWidgets::getEditInteraction` 을, 테스트는 자기 값을 건다. */
         using InteractionDelegate = Delegate<EditInteraction()>;
 
@@ -51,7 +51,7 @@ namespace sw::editor
          */
         const DocumentEditRecorder& getEditRecorder() const { return _editRecorder; }
         /** @brief 편집할 대상을 @p source 로 바꿉니다. 쥔 편집이 있으면 먼저 앞 대상의 단계로 올리고, 새 대상의 지금 글이 기준이 된다. */
-        void selectSource( const EditorStateTextSource& source );
+        void selectSource( const Source& source );
         /** @brief 쥔 구간이 있고 위젯이 풀렸으면 한 단계로 올립니다. 패널이 그리기마다 부른다. */
         void flush();
         /** @brief 위젯을 끄는 동안의 편집 구간을 쥐고 있으면 true 입니다. 쥔 편집은 문서를 이미 바꿨으므로 미저장이다. */
@@ -75,7 +75,7 @@ namespace sw::editor
     private:
         UndoRecorder            _recorder; ///< 단계를 올리고 쥔 구간 동안 되돌리기를 거절한다(감사 E-2). 맨 앞 — 마지막에 사라지며 `this` 를 쥔 단계를 뺀다
         DocumentEditTransaction _span;
-        EditorStateTextSource   _source;
+        Source                  _source;
         InteractionDelegate     _readInteraction;
         DocumentEditRecorder    _editRecorder; ///< `getEditRecorder` — 알림을 `notifyEdited` 로 보낸다
     };

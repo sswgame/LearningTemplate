@@ -207,9 +207,9 @@ namespace sw::editor
             outProbe._channelCount = 1;
             return true;
         }
-        // G버퍼 첨부면 명세(`GBufferAttachmentDesc`)의 뜻으로 채널을 이름 짓고 값을 푼다(노멀은 옥타헤드럴을 풀어 단위 벡터) — 셰이더 읽기와 같은 식이다.
-        const GBufferAttachmentDesc* pDesc = GBufferLayout::findAttachment( pSelected->_name );
-        outProbe._channelCount             = RenderTargetReadback::getChannelCount( pSelected->_format, false );
+        // G버퍼 첨부면 명세(`GBufferLayout::AttachmentDesc`)의 뜻으로 채널을 이름 짓고 값을 푼다(노멀은 옥타헤드럴을 풀어 단위 벡터) — 셰이더 읽기와 같은 식이다.
+        const GBufferLayout::AttachmentDesc* pDesc = GBufferLayout::findAttachment( pSelected->_name );
+        outProbe._channelCount                     = RenderTargetReadback::getChannelCount( pSelected->_format, false );
         for ( uint32 channelIndex = 0; channelIndex < 4; ++channelIndex )
         {
             outProbe._arrMeaning[channelIndex] = ( pDesc != nullptr && channelIndex < pDesc->_channelCount ) ? pDesc->_arrChannel[channelIndex]._pMeaning : nullptr;
@@ -345,7 +345,7 @@ namespace sw::editor
         if ( bCanStart && bHasTarget )
         {
             _bHistogramDirty = SW_FALSE;
-            RenderTargetHistogramInput input{};
+            HistogramInput input{};
             input._pSnapshot  = _pSnapshot;
             input._viewParams = _viewParams;
             input._pTasks     = editor::EditorSubsystem::findSubsystem<TaskSubsystem>();
@@ -359,7 +359,7 @@ namespace sw::editor
             pRenderView->requestAnimationFrame(); // 끝난 분포를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
     }
 
-    optional<RenderTargetHistogramResult> RenderTargetViewModel::countHistogram( const RenderTargetHistogramInput& input, const StopToken& /*stopToken*/ )
+    optional<RenderTargetHistogramResult> RenderTargetViewModel::countHistogram( const HistogramInput& input, const StopToken& /*stopToken*/ )
     {
         const RenderTargetReadback& snapshot = *input._pSnapshot;
         RenderTargetHistogramResult result{};
@@ -389,7 +389,7 @@ namespace sw::editor
             return;
 
         SW_EDITOR_PROFILE_SCOPE( "renderTargets.previewImage" );
-        RenderTargetPreviewImage image{};
+        RenderTargetViewParams::PreviewImage image{};
         if ( RenderTargetViewParams::tryMakePreviewImage( _pSnapshot->_bytes, _pSnapshot->_layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
                                                           image ) == false )
             return;

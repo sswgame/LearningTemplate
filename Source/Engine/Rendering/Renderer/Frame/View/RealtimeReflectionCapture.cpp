@@ -93,10 +93,10 @@ namespace sw
     void RealtimeReflectionCapture::storeFace( FrameViewCaptureResult&& result )
     {
         // 렌더 타깃은 먼저 만든 쪽이 크기를 정하므로 받은 크기를 그대로 쓴다. 면은 정사각이어야 접힌다.
-        ReflectionProbeFaceCapture& face = _faceSet._arrFace[_faceIndex];
-        face._bytes                      = std::move( result._bytes );
-        face._rowBytes                   = result._rowBytes;
-        face._size                       = MathUtil::min( result._width, result._height );
+        ReflectionProbeFaceSet::Capture& face = _faceSet._arrFace[_faceIndex];
+        face._bytes                           = std::move( result._bytes );
+        face._rowBytes                        = result._rowBytes;
+        face._size                            = MathUtil::min( result._width, result._height );
         ++_faceIndex;
         ++_serial;
         if ( _faceIndex < ReflectionProbeAsset::kFaceCount )
@@ -141,8 +141,8 @@ namespace sw
 
     void RealtimeReflectionCapture::fillRequest( RenderViewRequest& outRequest ) const
     {
-        const uint32                      faceIndex = MathUtil::min( _faceIndex, ReflectionProbeAsset::kFaceCount - 1u );
-        const ReflectionProbeFaceCapture& face      = _faceSet._arrFace[faceIndex];
+        const uint32                           faceIndex = MathUtil::min( _faceIndex, ReflectionProbeAsset::kFaceCount - 1u );
+        const ReflectionProbeFaceSet::Capture& face      = _faceSet._arrFace[faceIndex];
         // 면 크기마다 렌더 타깃이 하나다 - 크기가 다른 프로브가 같은 이름을 나눠 쓰면 먼저 만든 크기로 찍힌다.
         StringBuilder<constant::buffer::kMax64> pathBuilder;
         pathBuilder.appendFormat( "%#reflection_capture_%#", IRenderTargetDeclarationSink::kPathPrefix, _faceSet._arrFace[0]._size );

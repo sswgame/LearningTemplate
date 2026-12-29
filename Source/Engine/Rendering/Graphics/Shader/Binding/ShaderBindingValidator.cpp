@@ -102,7 +102,7 @@ namespace sw
 
             static bool isSPIRV( RHIBackend target )
             {
-                const ShaderTargetFormatInfo* const pInfo = ShaderTargetFormatTable::find( target );
+                const ShaderTargetFormatTable::Info* const pInfo = ShaderTargetFormatTable::find( target );
                 return pInfo != nullptr && pInfo->_bSPIRV != 0;
             }
 
@@ -110,7 +110,7 @@ namespace sw
             static bool isStorageBufferType( ShaderBindingType type ) { return type == ShaderBindingType::StructuredBuffer || type == ShaderBindingType::RwStructuredBuffer; }
 
             /// @brief 리소스 하나가 차지하는 칸 수입니다. 배열 크기를 아는 배열은 원소마다 한 칸이고, 크기를 모르거나 배열이 아니면 한 칸이다.
-            static uint32 getSlotCount( const ShaderReflectedBinding& reflected )
+            static uint32 getSlotCount( const ShaderReflectionData::ReflectedBinding& reflected )
             {
                 const bool bKnownArray = reflected._bindCount != kUnknownCount && reflected._bindCount > 1;
                 return bKnownArray ? reflected._bindCount : 1u;
@@ -176,15 +176,15 @@ namespace sw
             /// @brief Vulkan 세트 0 의 레지스터 범위가 이 종류를 받는지 반환합니다(`RegisterClassRow::_vulkanTypeMask`).
             static bool isTypeInVulkanRange( const RegisterClassRow& rangeClass, ShaderBindingType type ) { return ( rangeClass._vulkanTypeMask & makeTypeBit( type ) ) != 0; }
 
-            /// @brief CB 목록에서만 온 줄의 `ShaderReflectedBinding::_bindCount` 입니다(배열 크기를 모름). 리소스 목록에서 온 줄은 배열 크기(무제한=0)다.
+            /// @brief CB 목록에서만 온 줄의 `ShaderReflectionData::ReflectedBinding::_bindCount` 입니다(배열 크기를 모름). 리소스 목록에서 온 줄은 배열 크기(무제한=0)다.
             static constexpr uint32 kUnknownCount = constant::InvalidIndex::kUint32;
 
             /// @brief CB 목록과 리소스 목록을 (이름, 종류)로 중복 없이 합칩니다. DX 리플렉션은 cbuffer 를 양쪽에 다 넣습니다.
-            static void collect( const ShaderReflectionData& reflection, vector<ShaderReflectedBinding>& outList )
+            static void collect( const ShaderReflectionData& reflection, vector<ShaderReflectionData::ReflectedBinding>& outList )
             {
                 // 리소스 목록이 바인딩 위치의 1차 출처다(cbuffer 도 여기 들어 있다). CB 목록은 그 다음이다. 리플렉터가
                 // CB 쪽 bindPoint 를 못 채우는 경우가 있다(DXIL, move 뒤 이름 비교).
-                for ( const ShaderReflectedBinding& res : reflection._listResource )
+                for ( const ShaderReflectionData::ReflectedBinding& res : reflection._listResource )
                 {
                     const ShaderBindingType type = res._type;
                     appendUnique( outList, res._name, type, res._registerSpace, res._bindPoint, res._bindCount );
@@ -196,14 +196,14 @@ namespace sw
             }
 
             /// @brief 같은 (이름, 종류)가 이미 있으면 넣지 않습니다.
-            static void appendUnique( vector<ShaderReflectedBinding>& outList, const string& name, ShaderBindingType type, uint32 space, uint32 bindPoint, uint32 bindCount )
+            static void appendUnique( vector<ShaderReflectionData::ReflectedBinding>& outList, const string& name, ShaderBindingType type, uint32 space, uint32 bindPoint, uint32 bindCount )
             {
-                for ( const ShaderReflectedBinding& reflected : outList )
+                for ( const ShaderReflectionData::ReflectedBinding& reflected : outList )
                 {
                     if ( reflected._name == name && reflected._type == type )
                         return;
                 }
-                ShaderReflectedBinding reflected{};
+                ShaderReflectionData::ReflectedBinding reflected{};
                 reflected._name          = name;
                 reflected._type          = type;
                 reflected._registerSpace = space;
@@ -233,25 +233,25 @@ namespace sw
             }
         };
 
-        ShaderReservedLocation at( uint32 space, uint32 bind )
+        ShaderBindingValidator::ReservedBinding::Location at( uint32 space, uint32 bind )
         {
-            ShaderReservedLocation location{};
+            ShaderBindingValidator::ReservedBinding::Location location{};
             location._space     = space;
             location._bind      = bind;
             location._bDeclared = true;
             return location;
         }
 
-        ShaderReservedLocation none()
+        ShaderBindingValidator::ReservedBinding::Location none()
         {
-            return ShaderReservedLocation{};
+            return ShaderBindingValidator::ReservedBinding::Location{};
         }
 
         /// @brief 계약 표에 항목 하나를 더합니다.
-        void addReserved( vector<ShaderReservedBinding>& list, string name, ShaderBindingType type, ShaderReservedLocation dx11,
-                          ShaderReservedLocation dx12, ShaderReservedLocation vulkan, ShaderReservedLocation opengl )
+        void addReserved( vector<ShaderBindingValidator::ReservedBinding>& list, string name, ShaderBindingType type, ShaderBindingValidator::ReservedBinding::Location dx11,
+                          ShaderBindingValidator::ReservedBinding::Location dx12, ShaderBindingValidator::ReservedBinding::Location vulkan, ShaderBindingValidator::ReservedBinding::Location opengl )
         {
-            ShaderReservedBinding entry{};
+            ShaderBindingValidator::ReservedBinding entry{};
             entry._name   = std::move( name );
             entry._type   = type;
             entry._dx11   = dx11;
@@ -263,14 +263,14 @@ namespace sw
 
         /// @brief 세트 0 의 (shift + reg) 자리입니다. 슬롯 리소스는 DX11 · DX12 · GL 이 (space 0, register) 로 같아 shift 가 0 이고,
         ///        Vulkan 은 b / t / u 범위마다 시프트(`shaderslot::vk::kBShift` 등)를 더합니다.
-        ShaderReservedLocation slotAt( uint32 shift, uint32 reg )
+        ShaderBindingValidator::ReservedBinding::Location slotAt( uint32 shift, uint32 reg )
         {
             return at( 0, shift + reg );
         }
 
         /// @brief 슬롯 리소스(b# · t# · u# 버퍼) 하나를 더합니다. DX11 · DX12 는 (space 0, @p reg), Vulkan 은 종류의 범위 시프트를 더한 세트 0 binding,
         ///        GL 은 u# 만 SSBO `SW_GL_UAV_BINDING0 + #` 이고 나머지는 @p reg 그대로입니다.
-        void addSlot( vector<ShaderReservedBinding>& list, string name, ShaderBindingType type, uint32 reg )
+        void addSlot( vector<ShaderBindingValidator::ReservedBinding>& list, string name, ShaderBindingType type, uint32 reg )
         {
             using Internal         = ShaderBindingValidatorInternal;
             const uint32 vkShift   = Internal::getRegisterClassOf( type )._vulkanShift;
@@ -279,9 +279,9 @@ namespace sw
         }
 
         /// @brief 계약 표를 짓습니다. 값은 모두 shaderslot 에서 옵니다. 백엔드가 선언하지 않는 자리는 none() 입니다. 줄마다 리소스 하나인 등록 목록이라 나누지 않는다.
-        vector<ShaderReservedBinding> makeReservedBindings()
+        vector<ShaderBindingValidator::ReservedBinding> makeReservedBindings()
         {
-            vector<ShaderReservedBinding> list;
+            vector<ShaderBindingValidator::ReservedBinding> list;
             // 상수버퍼: b0 PassCB · b3 ViewCB · b4 FrameCB · b1 MaterialCB · 컴퓨트 b0
             addSlot( list, shaderslot::cbname::kPass, ShaderBindingType::ConstantBuffer, shaderslot::kPassConstantBuffer );
             addSlot( list, shaderslot::cbname::kView, ShaderBindingType::ConstantBuffer, shaderslot::kViewConstantBuffer );
@@ -383,7 +383,7 @@ namespace sw
             }
 
             /** @brief 이 형식에서 예약 리소스가 놓일 자리입니다. `validate` 가 `Count` 를 먼저 거절한다. */
-            const ShaderReservedLocation& getExpectedLocation( const ShaderReservedBinding& reserved ) const
+            const ShaderBindingValidator::ReservedBinding::Location& getExpectedLocation( const ShaderBindingValidator::ReservedBinding& reserved ) const
             {
                 switch ( _targetFormat )
                 {
@@ -402,12 +402,12 @@ namespace sw
             }
 
             /** @brief 1) 예약 리소스: 종류와 위치가 이 백엔드 계약과 같은가. */
-            void validateReservedBindings( const vector<ShaderReflectedBinding>& listReflected )
+            void validateReservedBindings( const vector<ShaderReflectionData::ReflectedBinding>& listReflected )
             {
                 const utf8* pLocationFormat = _targetFormat == RHIBackend::Vulkan ? "set/binding" : "space/register";
-                for ( const ShaderReflectedBinding& reflected : listReflected )
+                for ( const ShaderReflectionData::ReflectedBinding& reflected : listReflected )
                 {
-                    const ShaderReservedBinding* pReserved = VectorUtil::findIf( ShaderBindingValidator::getReservedBindings(), [&]( const ShaderReservedBinding& reserved )
+                    const ShaderBindingValidator::ReservedBinding* pReserved = VectorUtil::findIf( ShaderBindingValidator::getReservedBindings(), [&]( const ShaderBindingValidator::ReservedBinding& reserved )
                     { return reflected._name == reserved._name; } );
                     if ( pReserved == nullptr )
                     {
@@ -418,7 +418,7 @@ namespace sw
                     if ( Internal::matchesType( pReserved->_type, reflected._type, _targetFormat ) == false )
                         reportFormat( reflected._name, "종류가 계약과 다릅니다 — 기대 %#, 리플렉션 %#", EnumNameCache::getEnumName( pReserved->_type ), EnumNameCache::getEnumName( reflected._type ) );
 
-                    const ShaderReservedLocation& expected = getExpectedLocation( *pReserved );
+                    const ShaderBindingValidator::ReservedBinding::Location& expected = getExpectedLocation( *pReserved );
                     if ( expected._bDeclared == false )
                     {
                         reportFormat( reflected._name, "이 백엔드 계약에는 없는 예약 리소스가 선언돼 있습니다 (리플렉션 %#)",
@@ -439,15 +439,15 @@ namespace sw
              *          그 칸은 예약 검사를 비켜 가므로 자리로 다시 본다. SPIR-V(Vulkan · GL · WebGPU)는 결합 샘플러의 이름 보고가 백엔드마다 달라 보지 않는다 —
              *          Windows 쿠킹은 DX11 · DX12 를 늘 굽기 때문에 어긋남은 거기서 걸린다.
              */
-            void validateUnnamedReservedLocation( const ShaderReflectedBinding& reflected, const utf8* pLocationFormat )
+            void validateUnnamedReservedLocation( const ShaderReflectionData::ReflectedBinding& reflected, const utf8* pLocationFormat )
             {
                 const bool bTextureOrSampler = reflected._type == ShaderBindingType::Texture || reflected._type == ShaderBindingType::Sampler;
                 if ( bTextureOrSampler == false || Internal::isSPIRV( _targetFormat ) )
                     return;
-                for ( const ShaderReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
+                for ( const ShaderBindingValidator::ReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
                 {
-                    const ShaderReservedLocation& expected      = getExpectedLocation( reserved );
-                    const bool                    bSameLocation = reserved._type == reflected._type && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._registerSpace;
+                    const ShaderBindingValidator::ReservedBinding::Location& expected      = getExpectedLocation( reserved );
+                    const bool                                               bSameLocation = reserved._type == reflected._type && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._registerSpace;
                     if ( bSameLocation == false )
                         continue;
                     reportFormat( reflected._name, "예약 자리 %# 는 %# 의 자리인데 계약 표에 없는 이름이 차지합니다 (셰이더 선언과 C++ 칸 이름 표가 어긋났다)",
@@ -506,7 +506,7 @@ namespace sw
             }
 
             /** @brief DX12 space0 슬롯 하나가 루트 시그니처의 슬롯 수 안인지 봅니다. */
-            void validateDx12SlotLimit( const ShaderReflectedBinding& reflected )
+            void validateDx12SlotLimit( const ShaderReflectionData::ReflectedBinding& reflected )
             {
                 const RegisterClassRow& registerClass = Internal::getRegisterClassOf( reflected._type );
                 const uint32            limit         = registerClass._dx12SlotLimit;
@@ -515,7 +515,7 @@ namespace sw
             }
 
             /** @brief 3) DX12: space0 = 슬롯(CB 는 루트 CBV, t · u 는 디스크립터 테이블, 그리고 정적 샘플러), space1 = 텍스처 배열(t0, 무제한), space2 = 루트 상수(b0). 그 밖은 루트 시그니처에 없다. */
-            void validateDx12Space( const ShaderReflectedBinding& reflected )
+            void validateDx12Space( const ShaderReflectionData::ReflectedBinding& reflected )
             {
                 namespace bindless = shaderslot::bindless;
                 if ( reflected._registerSpace == 0 )
@@ -541,7 +541,7 @@ namespace sw
             }
 
             /** @brief 3) Vulkan: 세트 0 은 종류별 시프트 범위, 세트 1 은 텍스처 배열 · 샘플러 · RW 텍스처 배열 전용이다. 그 밖의 세트는 파이프라인 레이아웃에 없다. */
-            void validateVulkanSet( const ShaderReflectedBinding& reflected )
+            void validateVulkanSet( const ShaderReflectionData::ReflectedBinding& reflected )
             {
                 namespace bindless = shaderslot::bindless;
                 namespace vk       = shaderslot::vk;
@@ -569,12 +569,12 @@ namespace sw
             }
 
             /** @brief 2) 리소스 @p indexA 가 뒤의 리소스와 같은 자리를 차지하는지 봅니다(백엔드마다 이름공간이 다르다). */
-            void validateCollisionsAfter( const vector<ShaderReflectedBinding>& listReflected, size_t indexA )
+            void validateCollisionsAfter( const vector<ShaderReflectionData::ReflectedBinding>& listReflected, size_t indexA )
             {
-                const ShaderReflectedBinding& reflectedA = listReflected[indexA];
+                const ShaderReflectionData::ReflectedBinding& reflectedA = listReflected[indexA];
                 for ( size_t indexB = indexA + 1; indexB < listReflected.size(); ++indexB )
                 {
-                    const ShaderReflectedBinding& reflectedB = listReflected[indexB];
+                    const ShaderReflectionData::ReflectedBinding& reflectedB = listReflected[indexB];
                     if ( reflectedA._bindPoint != reflectedB._bindPoint )
                         continue;
 
@@ -607,11 +607,11 @@ namespace sw
             }
 
             /** @brief 2 · 3) 리소스마다 백엔드 자리 규칙(DX12 space / Vulkan set · 범위 / GL set 0)을 보고 뒤 리소스와의 충돌을 봅니다. */
-            void validateSlotRulesAndCollisions( const vector<ShaderReflectedBinding>& listReflected )
+            void validateSlotRulesAndCollisions( const vector<ShaderReflectionData::ReflectedBinding>& listReflected )
             {
                 for ( size_t indexA = 0; indexA < listReflected.size(); ++indexA )
                 {
-                    const ShaderReflectedBinding& reflectedA = listReflected[indexA];
+                    const ShaderReflectionData::ReflectedBinding& reflectedA = listReflected[indexA];
                     if ( _targetFormat == RHIBackend::DirectX12 && reflectedA._type != ShaderBindingType::Unknown )
                         validateDx12Space( reflectedA );
                     if ( _targetFormat == RHIBackend::Vulkan && reflectedA._type != ShaderBindingType::Unknown )
@@ -627,7 +627,7 @@ namespace sw
              * @brief 쓰기 슬롯 u7 은 셰이더 메시지 링(g_GPUMessageRW) 전용이고, 그 링은 u7 에만 놓인다(컴퓨트 · 그래픽스 단계 모두. DX11 은 렌더 타깃 뒤의 u8 도 링의 자리다). RW 텍스처 자리 u4..u6 에는 버퍼가 놓이지 않는다.
              * @details SPIR-V 는 RW 구조버퍼도 StorageBuffer(읽기 구조버퍼와 같은 종류)로 보고하므로 종류로 거르면 Vulkan · GL 에서 이 검사가 돌지 않는다 — 스토리지 버퍼는 모두 본다.
              */
-            void validateMessageSlot( const ShaderReflectedBinding& reflected )
+            void validateMessageSlot( const ShaderReflectionData::ReflectedBinding& reflected )
             {
                 // SPIR-V 의 StorageBuffer 는 읽기 · 쓰기를 모른다(Vulkan · GL) — 다만 WebGPU 리플렉션은 띠로 정확히 가른 이름을 준다(`reflectWebGPU`).
                 const bool bAmbiguousStorage = Internal::isSPIRV( _targetFormat ) && _targetFormat != RHIBackend::WebGPU;
@@ -706,7 +706,7 @@ namespace sw
             /**
              * @brief 루트 상수 블록의 크기가 이 셰이더의 표 줄(`shaderslot::kArrGPUStructSize` 의 (셰이더, SwRootConstants))과 같은가. 줄은 공유 구조체(root_constant_blocks.hlsli)의 sizeof 거나, 숫자면 C++ 형식이 static_assert 로 본다.
              * @details 블록은 셰이더마다 내용이 달라 셰이더 경로로 줄을 찾는다. 줄이 없는 셰이더(데이터로 블록을 정하는 패스 · 머티리얼 셰이더)는 개발 구성의 드로우별 검사
-             *          (`RHIRootConstants::consumeForDraw`)가 본다. 크기는 cbuffer 의 16 바이트 올림을 빼고 마지막 멤버의 끝까지다(C++ 가 쓰는 칸 수와 같은 단위).
+             *          (`RHIRecordingBindings::RootConstants::consumeForDraw`)가 본다. 크기는 cbuffer 의 16 바이트 올림을 빼고 마지막 멤버의 끝까지다(C++ 가 쓰는 칸 수와 같은 단위).
              */
             void validateRootConstantSize( const ShaderReflectionData& reflection )
             {
@@ -754,14 +754,14 @@ namespace sw
              * @details 단위는 텍스처 바인딩 자리 하나다 — GL 은 결합 샘플러라 같은 binding 의 텍스처 · 샘플러가 한 단위이고, 배열은 원소마다 한 단위다.
              *          넘어도 DXC 는 컴파일하고 드라이버마다 결과가 갈린다(Mesa 는 링크 실패, NVIDIA 는 통과) — 그래서 쿠킹이 모든 드라이버의 한도로 멈춘다.
              */
-            void validateStageTextureUnitLimit( const vector<ShaderReflectedBinding>& listReflected )
+            void validateStageTextureUnitLimit( const vector<ShaderReflectionData::ReflectedBinding>& listReflected )
             {
                 const optional<uint32> limit = ShaderBindingValidator::findStageTextureUnitLimit( _targetFormat );
                 if ( limit.has_value() == false )
                     return;
                 const bool     bCombined = _targetFormat == RHIBackend::OpenGL; // WebGPU 도 SPIR-V 를 거치지만 WGSL 은 샘플러를 따로 센다
                 vector<uint32> listUnit;
-                for ( const ShaderReflectedBinding& reflected : listReflected )
+                for ( const ShaderReflectionData::ReflectedBinding& reflected : listReflected )
                 {
                     const bool bTextureUnit = reflected._type == ShaderBindingType::Texture || ( bCombined && reflected._type == ShaderBindingType::Sampler );
                     if ( bTextureUnit == false )
@@ -783,13 +783,13 @@ namespace sw
              * @brief 7) 단계 하나가 쓰는 저장 버퍼(읽기 · 쓰기 구조 버퍼, 바이트 주소 버퍼) 수가 형식 한도(`Config/Build/CookContract.json` 의 stage_storage_buffer_limit) 안인가.
              * @details WebGPU 는 read-only storage 도 maxStorageBuffersPerShaderStage 로 센다. 장치가 어댑터에 그 값을 요구하므로, 넘는 바이너리는 기본 한도만 주는 기기에서 파이프라인을 못 만든다.
              */
-            void validateStageStorageBufferLimit( const vector<ShaderReflectedBinding>& listReflected )
+            void validateStageStorageBufferLimit( const vector<ShaderReflectionData::ReflectedBinding>& listReflected )
             {
                 const optional<uint32> limit = ShaderBindingValidator::findStageStorageBufferLimit( _targetFormat );
                 if ( limit.has_value() == false )
                     return;
                 uint32 count = 0;
-                for ( const ShaderReflectedBinding& reflected : listReflected )
+                for ( const ShaderReflectionData::ReflectedBinding& reflected : listReflected )
                 {
                     if ( Internal::isStorageBufferType( reflected._type ) == false )
                         continue;
@@ -808,7 +808,7 @@ namespace sw
              */
             void validateVertexInputs( const ShaderReflectionData& reflection )
             {
-                for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
+                for ( const ShaderReflectionData::VertexInputInfo& input : reflection._listVertexInput )
                 {
                     const RHIVertexAttribute*               pAttribute = VectorUtil::findIf( constant::render::arrPackedMeshVertexAttribute, [&]( const RHIVertexAttribute& attribute ) // 두 형식 표의 시맨틱 · location 은 같다
                     { return input._semantic == attribute._pSemanticName; } );
@@ -828,16 +828,16 @@ namespace sw
         };
     } // namespace
 
-    const vector<ShaderReservedBinding>& ShaderBindingValidator::getReservedBindings()
+    const vector<ShaderBindingValidator::ReservedBinding>& ShaderBindingValidator::getReservedBindings()
     {
-        static const vector<ShaderReservedBinding> s_list = makeReservedBindings();
+        static const vector<ReservedBinding> s_list = makeReservedBindings();
         return s_list;
     }
 
     uint32 ShaderBindingValidator::validate( const ShaderReflectionData& reflection, RHIBackend targetFormat, string_view shaderSource, string_view shaderLabel,
                                              vector<ShaderBindingValidator>* pOutListIssue )
     {
-        vector<ShaderReflectedBinding> listReflected;
+        vector<ShaderReflectionData::ReflectedBinding> listReflected;
         ShaderBindingValidatorInternal::collect( reflection, listReflected );
 
         ShaderBindingRuleChecks checks{};

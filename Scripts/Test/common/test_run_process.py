@@ -188,8 +188,8 @@ class AppArgumentsTest(unittest.TestCase):
     def test_layer_tables_are_read_with_their_scope(self) -> None:
         """층 표의 줄은 견본 값 · 범위 · 암시 칸이 뒤에 붙어도 철자와 값 모양을 읽고, 받는 범위는 표가 정한다(개발 표만 배포가 거절한다)."""
         text = ('SW_REGISTER_ARGUMENT( PortraitSize, 256, "portrait-size", 16, 4096 )\n'
-                'SW_REGISTER_ARGUMENT( Scenario, "", "scenario", CommandLineRunMode::Unattended )\n'
-                'SW_REGISTER_ARGUMENT( CookDLC, "", "cook-dlc", CommandLineTextRule::NonEmpty )\n'
+                'SW_REGISTER_ARGUMENT( Scenario, "", "scenario", CommandLineOption::RunMode::Unattended )\n'
+                'SW_REGISTER_ARGUMENT( CookDLC, "", "cook-dlc", CommandLineOption::TextRule::NonEmpty )\n'
                 'SW_REGISTER_ARGUMENT( CookedDir, CommandLineDiskPath{}, "cooked-dir" )\n'
                 'SW_REGISTER_ARGUMENT( TestRepeat, 1, "test-repeat", 1, std::numeric_limits<int32>::max() )\n'
                 'SW_REGISTER_ARGUMENT( CookAll, false, "cook-all" )\n')

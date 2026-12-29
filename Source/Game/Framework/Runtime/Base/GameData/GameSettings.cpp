@@ -109,7 +109,7 @@ namespace sw
             return unexpected( packs.error() );
         if ( ( *packs )->contains( itShared->second ) == false )
         {
-            Error error{ ErrorType::InvalidArgument, "<RequiredData pack> names a pack that is not in the game's pack list (game pack and its <Depends>) (pack, type)", itShared->second };
+            Error error{ Error::Type::InvalidArgument, "<RequiredData pack> names a pack that is not in the game's pack list (game pack and its <Depends>) (pack, type)", itShared->second };
             error.appendDetail( ", " ).appendDetail( typeLabel );
             return unexpected( error );
         }

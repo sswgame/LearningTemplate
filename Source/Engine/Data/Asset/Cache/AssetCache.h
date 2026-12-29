@@ -67,7 +67,7 @@ namespace sw
 
         /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다. 엔진을 다시 세워 캐시가 새로 서도 같은 칸을 이어 센다. */
         AssetCache()
-            : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
+            : AssetCacheBase{ AssetCacheBase::Tracking::counted( kAssetTypeName ) }
             , _table{ kMemoryTag }
         {
         }

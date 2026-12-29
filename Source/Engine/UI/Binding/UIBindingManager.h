@@ -39,21 +39,6 @@ namespace sw
         TwoWay, ///< 소스에서 위젯으로 흐르고, 사용자가 위젯 값을 바꾸면 위젯에서 소스로도 흐릅니다(슬라이더, 체크, 콤보, 텍스트 입력).
     };
 
-    /**
-     * @struct UIBindingExpression
-     * @brief 바인딩 식 하나를 해석한 결과입니다. 형식은 `{종류:경로[, 키=값]*}` 이고, 종류는 `bind`, `poll`, `setting`, 키는 `mode`(OneWay, TwoWay),
-     *        `format`(현지화 키이며 그 메시지 패턴에 `{value}` 로 넣습니다), `converter`(변환기 이름이며 `UIBindingConverterRegistrySubsystem` 에서 찾습니다)입니다.
-     * @details 설정 바인딩은 양방향이 기본이다(옵션 메뉴의 줄은 값을 바꾸는 것이 일이기 때문이다). 공백은 무시한다.
-     */
-    struct SW_API UIBindingExpression
-    {
-        string          _path{};      ///< 뷰모델 필드 경로(`_health`, `_stats._armor`) 또는 설정 id 입니다.
-        hashed_string   _format{};    ///< 현지화 메시지 패턴의 키입니다(비면 없음).
-        hashed_string   _converter{}; ///< 변환기 이름입니다(비면 없음).
-        UIBindingSource _source{ UIBindingSource::ViewModel };
-        UIBindingMode   _mode{ UIBindingMode::OneWay };
-    };
-
     struct UserSettingEvent;
 
     class LocalizationSubsystem;
@@ -61,15 +46,6 @@ namespace sw
     class UIViewModel;
     class UserSettingsSubsystem;
     class Widget;
-
-    /** @struct UIBindingContext @brief 바인딩 단계가 필요로 하는 것입니다. 현지화(형식 바인딩), 변환기 레지스트리, 사용자 설정(설정 바인딩)이 있습니다. */
-    struct UIBindingContext
-    {
-        const LocalizationSubsystem*               _pLocalization{ nullptr };      ///< 형식 바인딩의 메시지 패턴입니다(없으면 값 텍스트를 그대로 씁니다).
-        const UIBindingConverterRegistrySubsystem* _pConverters{ nullptr };        ///< 변환기 레지스트리입니다(없으면 변환기를 쓴 바인딩은 오류입니다).
-        UserSettingsSubsystem*                     _pSettings{ nullptr };          ///< 설정 바인딩의 소스입니다(없으면 설정 바인딩은 오류입니다).
-        bool                                       _bTextRevisionChanged{ false }; ///< 이번 프레임에 텍스트 버전이 바뀌었는지 나타냅니다. 바뀌었으면 형식 바인딩을 다시 씁니다.
-    };
 
     /**
      * @class UIBindingManager
@@ -93,6 +69,30 @@ namespace sw
     class SW_API UIBindingManager final : public IUIViewModelListener
     {
     public:
+        /**
+         * @struct Expression
+         * @brief 바인딩 식 하나를 해석한 결과입니다. 형식은 `{종류:경로[, 키=값]*}` 이고, 종류는 `bind`, `poll`, `setting`, 키는 `mode`(OneWay, TwoWay),
+         *        `format`(현지화 키이며 그 메시지 패턴에 `{value}` 로 넣습니다), `converter`(변환기 이름이며 `UIBindingConverterRegistrySubsystem` 에서 찾습니다)입니다.
+         * @details 설정 바인딩은 양방향이 기본이다(옵션 메뉴의 줄은 값을 바꾸는 것이 일이기 때문이다). 공백은 무시한다.
+         */
+        struct SW_API Expression
+        {
+            string          _path{};      ///< 뷰모델 필드 경로(`_health`, `_stats._armor`) 또는 설정 id 입니다.
+            hashed_string   _format{};    ///< 현지화 메시지 패턴의 키입니다(비면 없음).
+            hashed_string   _converter{}; ///< 변환기 이름입니다(비면 없음).
+            UIBindingSource _source{ UIBindingSource::ViewModel };
+            UIBindingMode   _mode{ UIBindingMode::OneWay };
+        };
+
+        /** @struct Context @brief 바인딩 단계가 필요로 하는 것입니다. 현지화(형식 바인딩), 변환기 레지스트리, 사용자 설정(설정 바인딩)이 있습니다. */
+        struct Context
+        {
+            const LocalizationSubsystem*               _pLocalization{ nullptr };      ///< 형식 바인딩의 메시지 패턴입니다(없으면 값 텍스트를 그대로 씁니다).
+            const UIBindingConverterRegistrySubsystem* _pConverters{ nullptr };        ///< 변환기 레지스트리입니다(없으면 변환기를 쓴 바인딩은 오류입니다).
+            UserSettingsSubsystem*                     _pSettings{ nullptr };          ///< 설정 바인딩의 소스입니다(없으면 설정 바인딩은 오류입니다).
+            bool                                       _bTextRevisionChanged{ false }; ///< 이번 프레임에 텍스트 버전이 바뀌었는지 나타냅니다. 바뀌었으면 형식 바인딩을 다시 씁니다.
+        };
+
         REFLECT_BODY( DevReflect );
         explicit UIBindingManager( UIScreen& screen );
         ~UIBindingManager() override;
@@ -108,7 +108,7 @@ namespace sw
          * @brief 바인딩 단계입니다. 연결되지 않았으면 연결하고 모든 필드를 쓰며, 연결되어 있으면 바뀐 소스의 필드만 씁니다.
          * @param listBinding 화면의 바인딩 식입니다(`UIScreen::getBindings`).
          */
-        void update( const vector<UIBindingDef>& listBinding, const UIBindingContext& context );
+        void update( const vector<UIBindingDef>& listBinding, const Context& context );
         /** @brief 사용자 입력이 위젯 @p widget 의 필드 @p propertyName 을 바꿨을 때 부릅니다. 양방향 바인딩이면 소스에 되씁니다. */
         void onWidgetValueEdited( Widget& widget, const hashed_string& propertyName );
         /** @brief 뷰모델 @p viewModel 이 지워질 때 부릅니다. 바인딩을 해제하고, 다음 `setViewModel` 까지 쉽니다. */
@@ -121,38 +121,38 @@ namespace sw
         /** @struct ActiveBinding @brief 연결된 바인딩 하나입니다. 해석해 둔 식, 위젯 필드 경로, 소스 경로를 가집니다. */
         struct ActiveBinding
         {
-            UIBindingExpression _expression;
-            UIPropertyPath      _target;          ///< 위젯 기준 필드입니다.
-            UIPropertyPath      _source;          ///< 뷰모델 기준 필드입니다.
-            UIPropertyPath      _rangeMin;        ///< 설정 바인딩에서 위젯의 `_minValue` 입니다(없으면 무효).
-            UIPropertyPath      _rangeMax;        ///< 설정 바인딩에서 위젯의 `_maxValue` 입니다.
-            UIPropertyPath      _rangeStep;       ///< 설정 바인딩에서 위젯의 `_step` 입니다.
-            UIPropertyPath      _choices;         ///< 설정 바인딩에서 위젯의 `_listChoice`(텍스트 목록)입니다.
-            UIBindingConverter  _converter;       ///< 변환기입니다(이름이 비면 없음).
-            UIBindingValue      _lastPollValue;   ///< 폴링에서 지난 프레임에 본 값입니다.
-            hashed_string       _sourceField;     ///< 뷰모델의 맨 위 필드 이름입니다(알림 단위). 설정 바인딩이면 설정 id 입니다.
-            uint64              _skipSerial{ 0 }; ///< 양방향에서 이 바인딩이 되쓰며 낸 알림 번호입니다. 그 알림으로는 위젯에 다시 쓰지 않습니다.
-            WidgetID            _widget;
-            bool                _bPollKnown{ false }; ///< 폴링에서 `_lastPollValue` 가 유효한지 나타냅니다.
-            bool                _bDirty{ false };     ///< 설정에서 되쓴 뒤 다시 읽어야 하는지 나타냅니다(보정되거나 거절된 경우).
+            Expression         _expression;
+            UIPropertyPath     _target;          ///< 위젯 기준 필드입니다.
+            UIPropertyPath     _source;          ///< 뷰모델 기준 필드입니다.
+            UIPropertyPath     _rangeMin;        ///< 설정 바인딩에서 위젯의 `_minValue` 입니다(없으면 무효).
+            UIPropertyPath     _rangeMax;        ///< 설정 바인딩에서 위젯의 `_maxValue` 입니다.
+            UIPropertyPath     _rangeStep;       ///< 설정 바인딩에서 위젯의 `_step` 입니다.
+            UIPropertyPath     _choices;         ///< 설정 바인딩에서 위젯의 `_listChoice`(텍스트 목록)입니다.
+            UIBindingConverter _converter;       ///< 변환기입니다(이름이 비면 없음).
+            UIBindingValue     _lastPollValue;   ///< 폴링에서 지난 프레임에 본 값입니다.
+            hashed_string      _sourceField;     ///< 뷰모델의 맨 위 필드 이름입니다(알림 단위). 설정 바인딩이면 설정 id 입니다.
+            uint64             _skipSerial{ 0 }; ///< 양방향에서 이 바인딩이 되쓰며 낸 알림 번호입니다. 그 알림으로는 위젯에 다시 쓰지 않습니다.
+            WidgetID           _widget;
+            bool               _bPollKnown{ false }; ///< 폴링에서 `_lastPollValue` 가 유효한지 나타냅니다.
+            bool               _bDirty{ false };     ///< 설정에서 되쓴 뒤 다시 읽어야 하는지 나타냅니다(보정되거나 거절된 경우).
         };
 
         /** @brief 식을 모두 해석해 연결합니다. 오류는 `_listError` 와 로그에 남깁니다. */
-        void bind( const vector<UIBindingDef>& listBinding, const UIBindingContext& context );
+        void bind( const vector<UIBindingDef>& listBinding, const Context& context );
         /** @brief 식 하나를 해석해 연결합니다. 연결할 수 없으면 그 이유입니다. 뷰모델이 없어 쉬는 식은 성공이며 연결하지 않습니다. */
-        [[nodiscard]] expected<void> bindOne( const UIBindingDef& desc, const UIBindingContext& context );
+        [[nodiscard]] expected<void> bindOne( const UIBindingDef& desc, const Context& context );
         /** @brief 설정 바인딩의 소스 종류를 정하고 범위와 선택지 필드를 찾습니다. 설정이 없으면 그 이유입니다. */
-        [[nodiscard]] expected<void> bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinType& outSourceType ) const;
+        [[nodiscard]] expected<void> bindSetting( ActiveBinding& binding, const Widget& widget, const Context& context, ReflectBuiltinType& outSourceType ) const;
         /** @brief 설정 바인딩의 값을 읽고 범위, 선택지, 사용 가능 여부를 위젯에 씁니다(범위가 값을 제한하므로 값 필드보다 먼저 씁니다). */
-        UIBindingValue readSetting( const ActiveBinding& binding, Widget& widget, const UIBindingContext& context );
+        UIBindingValue readSetting( const ActiveBinding& binding, Widget& widget, const Context& context );
         /** @brief 사용자 입력을 설정의 보류 값으로 넣습니다. */
         void writeSetting( ActiveBinding& binding, const Widget& widget );
         /** @brief 사용자 설정 변경 통보를 등록합니다(다른 서비스면 기존 구독을 풉니다). */
         void registerSettingsListener( UserSettingsSubsystem* pSettings );
         /** @brief 바인딩 하나의 소스 값을 읽어(변환기와 형식 적용) 위젯 필드에 씁니다. 필드가 바뀌었으면 위젯에 알립니다(`notifyPropertyWritten`). */
-        void apply( ActiveBinding& binding, const UIBindingContext& context );
+        void apply( ActiveBinding& binding, const Context& context );
         /** @brief 소스 값에 변환기와 형식을 적용합니다. 변환기가 실패하면 false 입니다. */
-        [[nodiscard]] bool transform( const ActiveBinding& binding, const UIBindingContext& context, UIBindingValue& inoutValue ) const;
+        [[nodiscard]] bool transform( const ActiveBinding& binding, const Context& context, UIBindingValue& inoutValue ) const;
         /** @brief 뷰모델의 관찰자 등록을 해제합니다. */
         void releaseViewModel();
         /** @brief 사용자 설정이 바뀌었을 때(변경 통보) 부릅니다. 다음 `update` 가 설정 바인딩을 다시 읽습니다. */

@@ -65,14 +65,14 @@ namespace sw
             static vector<Entry> listNewestFirst( const AbsolutePath& folder )
             {
                 vector<Entry> listEntry;
-                (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&listEntry]( const FolderEntry& entry )
+                (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&listEntry]( const FileUtil::FolderEntry& entry )
                 {
                     Entry item;
                     item._path    = entry.makePath();
                     item._bFolder = entry._bFolder;
-                    // 파일의 쓰기 시각은 나열이 함께 줬다(`FolderEntry::_fileStat`) — 폴더만 다시 묻는다. 파일도 폴더도 아닌 항목은 시각이 0 이라 넣지 않는다.
+                    // 파일의 쓰기 시각은 나열이 함께 줬다(`FileUtil::FolderEntry::_fileStat`) — 폴더만 다시 묻는다. 파일도 폴더도 아닌 항목은 시각이 0 이라 넣지 않는다.
                     FileStat   itemStat = entry._fileStat;
-                    const bool bRead    = entry._bFolder ? FileUtil::tryGetFileStat( item._path, itemStat, FileStatTarget::FileOrFolder ) : itemStat._writeTime != 0;
+                    const bool bRead    = entry._bFolder ? FileUtil::tryGetFileStat( item._path, itemStat, FileUtil::StatTarget::FileOrFolder ) : itemStat._writeTime != 0;
                     if ( bRead == false )
                         return true;
                     item._writeTicks = static_cast<int64>( itemStat._writeTime );

@@ -129,7 +129,7 @@ SW_TEST_CASE( SceneLinkTest, PathThroughAnOpenDoorLooksStraightBeyondIt )
     SW_EXPECT_FALSE( SceneLinkComponent::findShortestPath( manager, from, target ).has_value() ); // 닫힌 문
 
     test::ReflectedFieldRead::write( *pLink, "_state", SceneLinkState::Open );
-    const optional<SceneLinkPath> path = SceneLinkComponent::findShortestPath( manager, from, target );
+    const optional<SceneLinkComponent::Path> path = SceneLinkComponent::findShortestPath( manager, from, target );
     SW_REQUIRE_TRUE( path.has_value() );
     SW_EXPECT_NEAR( -3.0f, path->_apparentPosition._z, 1.0e-3f );
     SW_EXPECT_NEAR( 0.0f, path->_apparentPosition._x, 1.0e-3f );

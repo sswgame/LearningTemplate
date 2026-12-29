@@ -46,12 +46,12 @@ namespace sw
         _runID                    = WallClock::nowUnixMilliseconds().count();
         const bool bDurationValid = _scenario._duration > Duration::zero() && _scenario._rampUp >= Duration::zero();
         if ( _scenario._botCount <= 0 || bDurationValid == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the scenario _load needs _clients > 0 and _duration > 0" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the scenario _load needs _clients > 0 and _duration > 0" } );
         if ( _scenario._executor == LoadBotExecutor::ConstantArrivalRate )
         {
             // 도착률은 길이 동안 고른 속도다 — 늘리는 시간을 받으면 그 값이 무엇을 뜻하는지 숨는다(조용히 버리지 않는다)
             if ( _scenario._rampUp != Duration::zero() || _scenario._arrivalRatePerSecond <= 0 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "constant_arrival_rate needs _load._rampUp 0 and _arrivalRatePerSecond > 0" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "constant_arrival_rate needs _load._rampUp 0 and _arrivalRatePerSecond > 0" } );
             _arrivalSchedule = LoadBotArrivalSchedule{ _scenario._arrivalRatePerSecond, _scenario._duration };
         }
         StreamTransportDesc transportSettings;
@@ -61,7 +61,7 @@ namespace sw
         endpointSettings._pTLSContext    = settings._pTLSContext;
         const bool bTransportSetupFailed = pTransport == nullptr || _endpoint.initialize( pTransport, endpointSettings ) == false || pTransport->initialize( &_endpoint, transportSettings ) == false;
         if ( bTransportSetupFailed )
-            return unexpected( Error{ ErrorType::ExternalFailure, "load bot runner could not start its stream transport" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "load bot runner could not start its stream transport" } );
         _pTransport = pTransport;
         _requestClient.initialize( &_endpoint );
         _listBot.reserve( static_cast<size_t>( _scenario._botCount ) );

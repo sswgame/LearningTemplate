@@ -40,20 +40,20 @@ namespace sw::editor
         uint8  _bExpanded{ SW_FALSE };    ///< 오브젝트 줄이 펼쳐져 있다
     };
 
-    /** @brief 본 계층 팝업이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct BoneHierarchyViewState
-    {
-        BoneHierarchyContent     _content{ BoneHierarchyContent::NothingSelected };
-        string                   _selectedName{};
-        vector<BoneHierarchyRow> _listRow{};
-    };
-
     /** @brief 본 계층 팝업의 ViewModel 입니다. 접은 오브젝트와, 마지막으로 줄을 편 오브젝트 · 구조 세대를 든다. */
     class BoneHierarchyViewModel
     {
     public:
+        /** @brief 본 계층 팝업이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            BoneHierarchyContent     _content{ BoneHierarchyContent::NothingSelected };
+            string                   _selectedName{};
+            vector<BoneHierarchyRow> _listRow{};
+        };
+
         /** @brief 고른 오브젝트의 계층 줄을 @p outState 에 채웁니다. 고른 오브젝트와 씬 구조 세대가 지난번과 같으면 줄은 그대로 둔다. */
-        void gather( BoneHierarchyViewState& outState );
+        void gather( State& outState );
         /** @brief 오브젝트 @p objectID 를 펼치거나 접습니다(처음은 펼침). 다음 `gather` 가 줄을 다시 폅니다. */
         void setExpanded( uint64 objectID, bool bExpanded );
 

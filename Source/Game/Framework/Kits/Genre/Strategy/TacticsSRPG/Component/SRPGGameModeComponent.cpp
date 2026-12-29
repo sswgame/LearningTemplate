@@ -288,7 +288,7 @@ namespace sw
 
     optional<int32> SRPGGameModeComponent::findSelectedMoraleTier() const
     {
-        const SRPGUnit* const pUnit = _field.has_value() ? _field->findUnit( _selectedUnit ) : nullptr;
+        const SRPGBattlefield::Unit* const pUnit = _field.has_value() ? _field->findUnit( _selectedUnit ) : nullptr;
         return pUnit != nullptr ? optional<int32>( _field->getSettings().countMoraleTier( pUnit->_morale ) ) : nullopt;
     }
 
@@ -299,8 +299,8 @@ namespace sw
 
     bool SRPGGameModeComponent::attackTarget( int32 targetIndex )
     {
-        const SRPGUnit* pUnit   = requireField().findUnit( _selectedUnit );
-        const SRPGUnit* pTarget = requireField().findUnit( targetIndex );
+        const SRPGBattlefield::Unit* pUnit   = requireField().findUnit( _selectedUnit );
+        const SRPGBattlefield::Unit* pTarget = requireField().findUnit( targetIndex );
         for ( int32 weaponIndex = 0; pUnit != nullptr && pTarget != nullptr && weaponIndex < static_cast<int32>( pUnit->_listWeapon.size() ); ++weaponIndex )
         {
             // 무기를 쓸 수 있는지(EN · 탄 · 사거리)는 executeAttack · executeMapAttack 의 예보 한 곳이 가른다. 거절은 상태를 바꾸지 않아 다음 무기로 넘어간다.
@@ -336,16 +336,16 @@ namespace sw
         const optional<int32> cellUnit = requireField().findUnitAt( cell );
         if ( _selectedUnit < 0 )
         {
-            const SRPGUnit* pUnit       = cellUnit.has_value() ? requireField().findUnit( *cellUnit ) : nullptr;
-            const bool      bSelectable = pUnit != nullptr && pUnit->_team == kPlayerTeam && requireField().canAct( *cellUnit );
+            const SRPGBattlefield::Unit* pUnit       = cellUnit.has_value() ? requireField().findUnit( *cellUnit ) : nullptr;
+            const bool                   bSelectable = pUnit != nullptr && pUnit->_team == kPlayerTeam && requireField().canAct( *cellUnit );
             if ( bSelectable )
                 _selectedUnit = *cellUnit;
             return bSelectable;
         }
-        const SRPGUnit* pSelected  = requireField().findUnit( _selectedUnit );
-        const SRPGUnit* pTarget    = cellUnit.has_value() ? requireField().findUnit( *cellUnit ) : nullptr;
-        bool            bChanged   = false;
-        const bool      bBothUnits = pTarget != nullptr && pSelected != nullptr;
+        const SRPGBattlefield::Unit* pSelected  = requireField().findUnit( _selectedUnit );
+        const SRPGBattlefield::Unit* pTarget    = cellUnit.has_value() ? requireField().findUnit( *cellUnit ) : nullptr;
+        bool                         bChanged   = false;
+        const bool                   bBothUnits = pTarget != nullptr && pSelected != nullptr;
         if ( cellUnit == _selectedUnit )
         {
             // 제자리에서 다시 고르면 대기 — 행동을 끝낸다.

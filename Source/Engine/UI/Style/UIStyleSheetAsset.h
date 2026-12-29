@@ -25,34 +25,6 @@ namespace sw
     class Widget;
 
     /**
-     * @struct UIStyleSelectorPart
-     * @brief 복합 선택자 하나입니다. `타입? .클래스* #이름? :상태*` 형태이며, 비어 있는 조건은 "그 조건 없음" 입니다.
-     */
-    struct UIStyleSelectorPart
-    {
-        hashed_string         _typeName{};                      ///< 정확한 위젯 타입 이름입니다(파생 타입은 맞지 않으며, USS 와 같습니다).
-        hashed_string         _name{};                          ///< `#이름` 조건입니다.
-        vector<hashed_string> _listClass{};                     ///< `.클래스` 조건들입니다(모두 있어야 맞습니다).
-        UIStyleState          _stateMask{ UIStyleState::None }; ///< `:상태` 조건들입니다(`UIStyleState` 비트이며 모두 켜져야 맞습니다).
-    };
-
-    /**
-     * @struct UIStyleSelector
-     * @brief 복합 선택자들을 공백(자손 결합자, 아무 조상)으로 이은 것입니다. `>`, `+`, `*`, `[속성]` 은 쓰지 않습니다(읽으면 오류).
-     * @details 특정도는 (#이름 수, .클래스 + :상태 수, 타입 수)의 사전 순서이며, 한 자리에 8 비트씩 담는다.
-     */
-    struct SW_API UIStyleSelector
-    {
-        vector<UIStyleSelectorPart> _listPart{}; ///< 왼쪽(먼 조상)에서 오른쪽(대상) 순서입니다.
-        uint32                      _specificity{ 0 };
-
-        /** @brief 위젯 @p widget 의 지금 상태가 @p part 에 맞는지 반환합니다. @p bNavigationMode 면 포커스 위젯이 `:focus-visible` 입니다. */
-        static bool matchesPart( const UIStyleSelectorPart& part, const Widget& widget, bool bNavigationMode );
-        /** @brief 위젯 @p widget 에 맞는지 반환합니다. 맨 오른쪽 조각은 위젯에, 나머지는 가까운 조상부터 차례로 찾아 맞춥니다. */
-        bool matches( const Widget& widget, bool bNavigationMode ) const;
-    };
-
-    /**
      * @struct UIStyleAssignment
      * @brief 규칙의 필드 하나와 텍스트 값입니다(변수는 읽을 때 해석합니다). 구조체 필드(`_font`)의 안쪽 필드면 `_nestedProperty` 가 있습니다. 시트 수명 동안 들므로 포인터가 아니라 `PropertyHandle` 이다.
      */
@@ -69,7 +41,35 @@ namespace sw
     /** @struct UIStyleRule @brief 선택자 하나와 필드들입니다. */
     struct UIStyleRule
     {
-        UIStyleSelector           _selector{};
+        /**
+         * @struct Selector
+         * @brief 복합 선택자들을 공백(자손 결합자, 아무 조상)으로 이은 것입니다. `>`, `+`, `*`, `[속성]` 은 쓰지 않습니다(읽으면 오류).
+         * @details 특정도는 (#이름 수, .클래스 + :상태 수, 타입 수)의 사전 순서이며, 한 자리에 8 비트씩 담는다.
+         */
+        struct SW_API Selector
+        {
+            /**
+             * @struct Part
+             * @brief 복합 선택자 하나입니다. `타입? .클래스* #이름? :상태*` 형태이며, 비어 있는 조건은 "그 조건 없음" 입니다.
+             */
+            struct Part
+            {
+                hashed_string         _typeName{};                      ///< 정확한 위젯 타입 이름입니다(파생 타입은 맞지 않으며, USS 와 같습니다).
+                hashed_string         _name{};                          ///< `#이름` 조건입니다.
+                vector<hashed_string> _listClass{};                     ///< `.클래스` 조건들입니다(모두 있어야 맞습니다).
+                UIStyleState          _stateMask{ UIStyleState::None }; ///< `:상태` 조건들입니다(`UIStyleState` 비트이며 모두 켜져야 맞습니다).
+            };
+
+            vector<Part> _listPart{}; ///< 왼쪽(먼 조상)에서 오른쪽(대상) 순서입니다.
+            uint32       _specificity{ 0 };
+
+            /** @brief 위젯 @p widget 의 지금 상태가 @p part 에 맞는지 반환합니다. @p bNavigationMode 면 포커스 위젯이 `:focus-visible` 입니다. */
+            static bool matchesPart( const Part& part, const Widget& widget, bool bNavigationMode );
+            /** @brief 위젯 @p widget 에 맞는지 반환합니다. 맨 오른쪽 조각은 위젯에, 나머지는 가까운 조상부터 차례로 찾아 맞춥니다. */
+            bool matches( const Widget& widget, bool bNavigationMode ) const;
+        };
+
+        Selector                  _selector{};
         vector<UIStyleAssignment> _listAssignment{};
         uint32                    _sourceLine{ 0 };
     };

@@ -69,7 +69,7 @@ namespace sw
         /**
          * @brief 출처 묶음 @p listOrigin 가운데 에셋이 모두 @p uniqueReachedAsset 에 든 묶음이 있으면 true 입니다(빈 묶음은 늘 든다).
          * @details 거짓이면 팩에 싣지 않는 변형이다. 굽기(`ShaderBatchCooker` — 닿은 에셋을 받았을 때)와 팩(`PackCooker::isRequestedByReachedOrigin`)이 이 판정 하나를 본다.
-         *          팩의 바이너리 표(`PackCookParams::_mapRequestedShaderBinary`)도 요청의 묶음을 복사하지 않고 같이 든다.
+         *          팩의 바이너리 표(`PackCooker::CookParams::_mapRequestedShaderBinary`)도 요청의 묶음을 복사하지 않고 같이 든다.
          */
         [[nodiscard]] static bool isAnyOriginReached( const vector<OriginAssets>& listOrigin, const unordered_set<string>& uniqueReachedAsset )
         {
@@ -82,17 +82,6 @@ namespace sw
     };
 
     /**
-     * @struct ShaderBinaryNameCollision
-     * @brief 같은 바이너리 이름에 정본 define 이 다른 두 쿠킹 요청입니다(`ShaderCooker::findBinaryNameCollisions`). 쿠킹은 이것이 하나라도 있으면 실패로 센다.
-     */
-    struct ShaderBinaryNameCollision
-    {
-        size_t _firstIndex{ 0 };  ///< 그 이름을 먼저 받은 요청(목록 안 위치)
-        size_t _secondIndex{ 0 }; ///< 같은 이름에 다른 define 으로 온 요청 — 쿠킹하지 않는다
-        string _fileName;         ///< 겹친 바이너리 이름(확장자 없음)
-    };
-
-    /**
      * @struct ShaderCooker
      * @brief HLSL 소스를 타깃 백엔드(DXIL, SPIR-V, DXBC) 바이너리로 미리 컴파일(쿠킹)하고 산출물 이름을 짓는 엔진 유틸리티입니다.
      */
@@ -100,6 +89,17 @@ namespace sw
     struct SW_API ShaderCooker
     {
         REFLECT_BODY( DevReflect );
+        /**
+         * @struct BinaryNameCollision
+         * @brief 같은 바이너리 이름에 정본 define 이 다른 두 쿠킹 요청입니다(`ShaderCooker::findBinaryNameCollisions`). 쿠킹은 이것이 하나라도 있으면 실패로 센다.
+         */
+        struct BinaryNameCollision
+        {
+            size_t _firstIndex{ 0 };  ///< 그 이름을 먼저 받은 요청(목록 안 위치)
+            size_t _secondIndex{ 0 }; ///< 같은 이름에 다른 define 으로 온 요청 — 쿠킹하지 않는다
+            string _fileName;         ///< 겹친 바이너리 이름(확장자 없음)
+        };
+
         /**
          * @brief 쿠킹한 셰이더 산출물의 접미사입니다(형식 표 `ShaderTargetFormatTable` 의 바이너리 확장자 전부, 리플렉션 매니페스트). 쿠킹 스테이징에만 있다 — 소스 트리에 있으면 낡은 잔재라 팩에 넣지 않는다.
          * @details 형식 표에 확장자를 더하면 여기에도 있어야 한다(`hasEveryTargetExtension` 이 컴파일에서 본다).
@@ -115,7 +115,7 @@ namespace sw
         /** @brief 형식 표의 바이너리 확장자가 모두 `kArrAssetSuffix` 에 있으면 true 입니다. */
         static constexpr bool hasEveryTargetExtension() noexcept
         {
-            for ( const ShaderTargetFormatInfo& row : ShaderTargetFormatTable::kArrRow )
+            for ( const ShaderTargetFormatTable::Info& row : ShaderTargetFormatTable::kArrRow )
             {
                 bool bFound = false;
                 for ( const AssetSuffix& suffix : kArrAssetSuffix )
@@ -161,7 +161,7 @@ namespace sw
          * @brief 같은 바이너리 이름(경로 · 스테이지 · 진입점 · 퍼뮤테이션 해시 16 자리)에 정본 define 이 다른 요청 짝을 찾습니다. 같은 define 의 중복 요청은 짝이 아니다.
          * @details 검사는 일괄 쿠커(`ShaderBatchCooker`) 한 곳에서만 한다 — 팩은 실행 중 바뀌지 않아 로드 때 대조는 두지 않는다(로드마다 비용).
          */
-        [[nodiscard]] static vector<ShaderBinaryNameCollision> findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest );
+        [[nodiscard]] static vector<BinaryNameCollision> findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest );
 
         /** @brief 셰이더 파일 이름, 스테이지, 진입점, 퍼뮤테이션 해시를 조합한 표준 바이너리 파일 이름을 만듭니다. */
         static string computeBinaryFileName( string_view stemLower, ShaderStage stage,

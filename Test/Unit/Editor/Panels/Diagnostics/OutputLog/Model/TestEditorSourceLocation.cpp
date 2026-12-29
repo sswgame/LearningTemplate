@@ -36,7 +36,7 @@ SW_TEST_CASE( EditorSourceLocationTest, PercentInThePathIsRejected )
 
     const expected<Process::Command> expanded = EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{ "x%COMSPEC%.cpp", 1 } );
     SW_REQUIRE_FALSE( expanded.has_value() );
-    SW_EXPECT_TRUE( expanded.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( expanded.error().type() == Error::Type::InvalidArgument );
 
     SW_EXPECT_FALSE( EditorSourceLocationTestAccess::makeOpenCommand( "", EditorSourceLocation{ "a.cpp", 1 } ).has_value() );
     SW_EXPECT_FALSE( EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{} ).has_value() );

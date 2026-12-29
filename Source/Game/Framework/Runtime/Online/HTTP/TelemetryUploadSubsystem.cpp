@@ -22,13 +22,13 @@ namespace sw
             static constexpr const utf8* kTrustOption = "telemetryUploadTrustFile in gamesettings";
 
             /** @brief @p endpoint 를 기동 때 한 번 읽고 @p client 를 띄워 그 호스트의 TLS 를 등록합니다. 업로더는 돌려준 주소만 쓴다. */
-            static expected<SecureURL> startClient( BlockingHTTPClient& client, const string& endpoint, string_view trustFile )
+            static expected<SecureURL> startClient( TelemetryUploadSubsystem::BlockingHTTPClient& client, const string& endpoint, string_view trustFile )
             {
                 expected<SecureURL> endpointURL = SecureURL::parseFromConfig( endpoint );
                 if ( endpointURL.has_value() == false )
                     return endpointURL;
                 if ( client.initialize() == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "the HTTP client could not start" } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "the HTTP client could not start" } );
                 const expected<void> tls = client.registerHostTLS( *endpointURL, trustFile, kTrustOption );
                 if ( tls.has_value() == false )
                     return unexpected( tls.error() );
@@ -104,7 +104,7 @@ namespace sw
         }
         SecretText apiKey;
         if ( _settings._telemetryUploadKeyEnvironment.empty() == false && SecretText::tryReadEnvironmentNonEmpty( _settings._telemetryUploadKeyEnvironment, apiKey ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "the API key environment variable (telemetryUploadKeyEnvironment) is empty", _settings._telemetryUploadKeyEnvironment } );
+            return unexpected( Error{ Error::Type::NotFound, "the API key environment variable (telemetryUploadKeyEnvironment) is empty", _settings._telemetryUploadKeyEnvironment } );
         const expected<SecureURL> endpointURL = TelemetryUploadSubsystemInternal::startClient( _telemetryClient, endpoint, _settings._telemetryUploadTrustFile );
         if ( endpointURL.has_value() == false )
             return unexpected( endpointURL.error() );
@@ -133,7 +133,7 @@ namespace sw
         CrashUploadJob job;
         job._reportsFolder = reportsFolder;
         if ( _crashWorker.submit( job ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the crash upload thread did not take the job" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the crash upload thread did not take the job" } );
         return {};
     }
 

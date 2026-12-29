@@ -51,17 +51,6 @@ namespace sw
         [[nodiscard]] bool isRescan() const { return _filename.empty(); }
     };
 
-    /**
-     * @brief `FileWatcher::pollEvents` 의 결과입니다. 형식에 `[[nodiscard]]` 를 달아 받는 쪽이 감시가 끊긴 것을 버리지 못하게 합니다.
-     * @details 감시 워커는 OS 오류(디렉터리 삭제 · 핸들 오류 · inotify 읽기 실패)로 멈출 수 있습니다. 그때 이벤트가 오지 않을 뿐이면
-     *          받는 쪽은 "변경이 없다" 와 구별하지 못해 핫 리로드가 조용히 꺼집니다. 그래서 끊김을 결과에 실어 한 번 알립니다.
-     */
-    struct [[nodiscard]] FileWatchPollResult
-    {
-        uint32 _eventCount{ 0 };     ///< 꺼낸 이벤트 수(합성 리스캔 포함)
-        bool   _bWatchLost{ false }; ///< 워커가 오류로 멈췄다 — 이 뒤로는 변경이 오지 않는다. 받는 쪽이 감시를 내리고 오류로 알린다
-    };
-
     class FileChangeWatcher;
 
     /**
@@ -87,6 +76,17 @@ namespace sw
     class SW_DEV_TOOLS_API FileWatcher
     {
     public:
+        /**
+         * @brief `FileWatcher::pollEvents` 의 결과입니다. 형식에 `[[nodiscard]]` 를 달아 받는 쪽이 감시가 끊긴 것을 버리지 못하게 합니다.
+         * @details 감시 워커는 OS 오류(디렉터리 삭제 · 핸들 오류 · inotify 읽기 실패)로 멈출 수 있습니다. 그때 이벤트가 오지 않을 뿐이면
+         *          받는 쪽은 "변경이 없다" 와 구별하지 못해 핫 리로드가 조용히 꺼집니다. 그래서 끊김을 결과에 실어 한 번 알립니다.
+         */
+        struct [[nodiscard]] WatchPollResult
+        {
+            uint32 _eventCount{ 0 };     ///< 꺼낸 이벤트 수(합성 리스캔 포함)
+            bool   _bWatchLost{ false }; ///< 워커가 오류로 멈췄다 — 이 뒤로는 변경이 오지 않는다. 받는 쪽이 감시를 내리고 오류로 알린다
+        };
+
         /** @brief 이 플랫폼의 OS 감시자(Windows ReadDirectoryChangesW · 리눅스 · Android inotify)를 만듭니다. 감시는 `startWatching` 이 시작합니다. OS 감시가 없는 플랫폼(웹)은 nullptr 입니다. 파일 머리말 참고. */
         [[nodiscard]] static unique_ptr<FileWatcher> createNative( const FileWatcherKey& key );
 
@@ -113,7 +113,7 @@ namespace sw
          * @details 여기서 한 번만 구현합니다(세 플랫폼이 함께 씁니다). 큐를 비우고, 넘쳤거나 감시가 끊겼으면 합성 리스캔 하나를
          *          덧붙이고, 표시를 내리는 일입니다. 같은 코드를 세 벌 두면 하나가 조용히 어긋납니다. 끊김은 한 번만 알립니다.
          */
-        FileWatchPollResult pollEvents( vector<FileChangeEvent>& outListEvent );
+        WatchPollResult pollEvents( vector<FileChangeEvent>& outListEvent );
 
         /**
          * @brief 감시를 끝내고 자원을 해제합니다.

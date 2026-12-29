@@ -134,37 +134,37 @@ namespace sw
         SameTypeAsFirst, ///< 같은 줄의 첫 칸 키와 같은 종류(`blackboard.copy` 의 받는 쪽)
     };
 
-    /** @brief 동작 칸 구조체의 키 칸 하나입니다. `make` 가 칸을 읽는 함수를 컴파일 때 짓는다. */
-    struct BlackboardKeyParam
-    {
-        const hashed_string& ( *_pRead )( const void* pParams );
-        BlackboardKeyRequirement _need;
-
-        template <typename TParams, hashed_string TParams::* pMember>
-        static constexpr BlackboardKeyParam make( BlackboardKeyRequirement need )
-        {
-            return BlackboardKeyParam{ &readMember<TParams, pMember>, need };
-        }
-
-    private:
-        template <typename TParams, hashed_string TParams::* pMember>
-        static const hashed_string& readMember( const void* pParams )
-        {
-            return static_cast<const TParams*>( pParams )->*pMember;
-        }
-    };
-
     /**
      * @brief 동작 하나(`SW_GAME_ACTION` 이름)의 블랙보드 키 칸 목록입니다. `BehaviorTree::validateBlackboard` 가 트리를 붙일 때 이 목록으로 칸의 키를 선언과 대조합니다.
      * @details 언리얼 BT 태스크의 `FBlackboardKeySelector` 칸(허용 종류 필터) 자리다. 칸 구조체가 등록 줄의 것과 다르면 대조 때 오류다.
      */
     struct BlackboardActionKeys
     {
+        /** @brief 동작 칸 구조체의 키 칸 하나입니다. `make` 가 칸을 읽는 함수를 컴파일 때 짓는다. */
+        struct KeyParam
+        {
+            const hashed_string& ( *_pRead )( const void* pParams );
+            BlackboardKeyRequirement _need;
+
+            template <typename TParams, hashed_string TParams::* pMember>
+            static constexpr KeyParam make( BlackboardKeyRequirement need )
+            {
+                return KeyParam{ &readMember<TParams, pMember>, need };
+            }
+
+        private:
+            template <typename TParams, hashed_string TParams::* pMember>
+            static const hashed_string& readMember( const void* pParams )
+            {
+                return static_cast<const TParams*>( pParams )->*pMember;
+            }
+        };
+
         static constexpr const utf8* kEntryType = "Blackboard action keys";
 
         const utf8*               _pAction;
         const InstancedStructOps* _pParamsOps;
-        const BlackboardKeyParam* _pKeyParams;
+        const KeyParam*           _pKeyParams;
         uint32                    _keyParamCount;
 
         const utf8*                                                            getEntryName() const { return _pAction; }
@@ -174,11 +174,11 @@ namespace sw
     SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( BlackboardActionKeysAutoRegister, BlackboardActionKeys );
 
     /**
-     * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardKeyParam::make` 줄입니다.
-     * @code SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyRequirement::Vector ) ); @endcode
+     * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardActionKeys::KeyParam::make` 줄입니다.
+     * @code SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardActionKeys::KeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyRequirement::Vector ) ); @endcode
      */
 #define SW_GAME_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                                \
-    static constexpr ::sw::BlackboardKeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                                     \
+    static constexpr ::sw::BlackboardActionKeys::KeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                         \
     SW_STATIC_REGISTRATION( blackboardActionKeys, ::sw::BlackboardActionKeys, ::sw::BlackboardActionKeysAutoRegister, varName, pAction, \
                             &::sw::InstancedStructOps::of<TParams>(), sw_blackboardKeyParams_##varName,                                 \
                             static_cast<uint32>( SW_COUNT_OF( sw_blackboardKeyParams_##varName ) ) )
@@ -264,31 +264,6 @@ namespace sw
     };
 
     /**
-     * @brief 실행기 하나의 되살릴 값입니다(`BehaviorTreeRunner::captureState` · `restoreState`). 목록은 노드 번호 차례라 같은 트리에만 되돌린다.
-     * @details 언리얼 `UBehaviorTreeComponent` 는 세이브에 블랙보드만 싣지만, 리플레이 키에서 다음 판단이 기록과 같으려면 도는 가지의 커서 · 대기 타이머 · 쿨다운 ·
-     *          확률 씨앗(`_tickCount`)까지 있어야 한다. 이동 목적지는 실행기 쪽 로컬 자리 그대로이고, 원점은 싣는 쪽(`AIControllerComponent`)이 옮긴다.
-     */
-    struct SW_GAME_API BehaviorTreeRunnerState
-    {
-        vector<int32>   _listCursor{};
-        vector<float32> _listTimer{};
-        vector<float32> _listCooldownUntil{};
-        vector<int32>   _listCounter{};
-        vector<uint8>   _listActive{};
-        vector<uint8>   _listLastCondition{};
-        vector<float3>  _listMoveTarget{};
-        vector<uint32>  _listMoveSerial{};
-        uint32          _ownMoveSerial{ 0 };
-        float32         _elapsedTime{ 0.0f };
-        int32           _tickCount{ 0 };
-
-        /** @brief 트리를 받은(`BehaviorTreeRunner::initialize`) 실행기에서 떴으면 true 입니다. 목록이 비었으면 첫 틱 전이라 트리를 아직 읽지 않은 행위자다. */
-        bool isStarted() const { return _listActive.empty() == false; }
-        /** @brief 목록 수 뒤에 칸을 싣습니다. 읽을 때 목록 길이가 서로 다르거나, 깃발이 0 · 1 이 아니거나, 커서 · 반복 수 · 틱 수가 음수면 거절한다. 실수는 `Archive` 가 유한 검사를 한다. */
-        void serializeState( StateIO& io );
-    };
-
-    /**
      * @class BehaviorTreeRunner
      * @brief 행위자 하나의 트리 실행 상태입니다. 매 틱 루트부터 내려가되, 도는 중인(Running) 가지는 멈춘 곳에서 이어갑니다.
      * @details 루트가 끝나면(성공이든 실패든) 다음 틱에 처음부터 다시 돈다.
@@ -297,6 +272,31 @@ namespace sw
     class SW_GAME_API BehaviorTreeRunner
     {
     public:
+        /**
+         * @brief 실행기 하나의 되살릴 값입니다(`BehaviorTreeRunner::captureState` · `restoreState`). 목록은 노드 번호 차례라 같은 트리에만 되돌린다.
+         * @details 언리얼 `UBehaviorTreeComponent` 는 세이브에 블랙보드만 싣지만, 리플레이 키에서 다음 판단이 기록과 같으려면 도는 가지의 커서 · 대기 타이머 · 쿨다운 ·
+         *          확률 씨앗(`_tickCount`)까지 있어야 한다. 이동 목적지는 실행기 쪽 로컬 자리 그대로이고, 원점은 싣는 쪽(`AIControllerComponent`)이 옮긴다.
+         */
+        struct SW_GAME_API State
+        {
+            vector<int32>   _listCursor{};
+            vector<float32> _listTimer{};
+            vector<float32> _listCooldownUntil{};
+            vector<int32>   _listCounter{};
+            vector<uint8>   _listActive{};
+            vector<uint8>   _listLastCondition{};
+            vector<float3>  _listMoveTarget{};
+            vector<uint32>  _listMoveSerial{};
+            uint32          _ownMoveSerial{ 0 };
+            float32         _elapsedTime{ 0.0f };
+            int32           _tickCount{ 0 };
+
+            /** @brief 트리를 받은(`BehaviorTreeRunner::initialize`) 실행기에서 떴으면 true 입니다. 목록이 비었으면 첫 틱 전이라 트리를 아직 읽지 않은 행위자다. */
+            bool isStarted() const { return _listActive.empty() == false; }
+            /** @brief 목록 수 뒤에 칸을 싣습니다. 읽을 때 목록 길이가 서로 다르거나, 깃발이 0 · 1 이 아니거나, 커서 · 반복 수 · 틱 수가 음수면 거절한다. 실수는 `Archive` 가 유한 검사를 한다. */
+            void serializeState( StateIO& io );
+        };
+
         BehaviorTreeRunner();
         // 행위자 하나의 실행 상태다 — 복사본이 슬롯 러너를 나눠 들면 두 행위자가 한 가지의 커서 · 타이머를 함께 돌린다(언리얼 `UBehaviorTreeComponent` 도 행위자마다 하나, 복사하지 않는다).
         BehaviorTreeRunner( const BehaviorTreeRunner& )            = delete;
@@ -324,13 +324,13 @@ namespace sw
          * @brief 다음 틱 판단을 바꾸는 실행 상태를 @p outState 에 뜹니다.
          * @details shortcut: 슬롯 러너(`setSlotTree`)는 싣지 않는다. 지금 슬롯을 채우는 실행 코드가 없어서다. 게임 코드가 슬롯을 쓰기 시작하면 슬롯 이름별로 더한다.
          */
-        void captureState( BehaviorTreeRunnerState& outState ) const;
+        void captureState( State& outState ) const;
         /**
          * @brief 뜬 상태를 되돌립니다. 목록 길이가 지금 트리의 노드 수와 다르면(트리가 바뀌었거나 아직 읽지 않았다) 아무것도 바꾸지 않고 false 입니다. 도는 작업의 시작 · 중단은 부르지 않는다.
-         * @details 첫 틱 전에 뜬 상태(`BehaviorTreeRunnerState::isStarted` 가 false)는 트리를 받기 전(`initialize( nullptr )`)으로 받는다. 다시 뜬 바이트가 저장한 바이트와 같고,
+         * @details 첫 틱 전에 뜬 상태(`State::isStarted` 가 false)는 트리를 받기 전(`initialize( nullptr )`)으로 받는다. 다시 뜬 바이트가 저장한 바이트와 같고,
          *          주인은 기록처럼 첫 판단에서 트리를 다시 읽는다(`AIControllerComponent::serializeState`). 키가 행위자의 첫 판단 앞에서 찍혀도 되돌린다.
          */
-        [[nodiscard]] bool restoreState( const BehaviorTreeRunnerState& state );
+        [[nodiscard]] bool restoreState( const State& state );
 
         /** @brief 도는 중(Running)인 잎 노드입니다. 없으면 비어 있습니다. */
         optional<int32> getActiveLeaf() const { return _activeLeaf; }

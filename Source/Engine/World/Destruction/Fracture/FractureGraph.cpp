@@ -150,7 +150,7 @@ namespace sw
             }
 
             /** @brief 묶음마다 연결로 이어진 덩어리로 다시 나눕니다. */
-            static void splitDisconnected( const vector<BuildNode>& listBuild, const vector<FractureLink>& listLink, uint32 leafCount, vector<vector<uint32>>& inoutListGroup )
+            static void splitDisconnected( const vector<BuildNode>& listBuild, const vector<FractureGraph::Link>& listLink, uint32 leafCount, vector<vector<uint32>>& inoutListGroup )
             {
                 // 이전 잎에서 지금 노드 번호로 가는 매핑이다(current 안의 인덱스 대신 빌드 노드 번호를 쓴다).
                 vector<uint32> listOwner( leafCount, constant::InvalidIndex::kUint32 );
@@ -170,7 +170,7 @@ namespace sw
                     }
                 }
                 UnionFind ownerSets( static_cast<uint32>( listBuild.size() ) );
-                for ( const FractureLink& link : listLink )
+                for ( const FractureGraph::Link& link : listLink )
                 {
                     const uint32 ownerA          = listOwner[link._leafA];
                     const uint32 ownerB          = listOwner[link._leafB];
@@ -216,7 +216,7 @@ namespace sw
             };
 
             /** @brief 아래 단계부터 노드를 묶어 올립니다. 연결로 이어진 덩어리끼리만 묶고, 루트 노드의 번호를 반환합니다. */
-            static uint32 clusterLevels( vector<BuildNode>& inoutListBuild, const vector<FractureLink>& listLink, uint32 leafCount, vector_reference<const uint32> listLevelCount )
+            static uint32 clusterLevels( vector<BuildNode>& inoutListBuild, const vector<FractureGraph::Link>& listLink, uint32 leafCount, vector_reference<const uint32> listLevelCount )
             {
                 vector<uint32> listCurrent( leafCount );
                 for ( uint32 leaf = 0; leaf < leafCount; ++leaf )
@@ -285,31 +285,31 @@ namespace sw
             }
 
             /** @brief 잎 노드를 잎 순서로 놓고, 묶음 노드에 자식 · 부모 · 잎 구간 · 깊이를 채워 그래프를 만듭니다. */
-            static FractureGraph assembleGraph( const vector<BuildNode>& listBuild, const vector<FractureNode>& listLeafNode, const DepthFirstOrder& order,
+            static FractureGraph assembleGraph( const vector<BuildNode>& listBuild, const vector<FractureGraph::Node>& listLeafNode, const DepthFirstOrder& order,
                                                 const vector<uint32>& listLeafOrder, uint32 leafCount )
             {
                 const uint32  nodeCount = leafCount + static_cast<uint32>( order._listClusterOrder.size() );
                 FractureGraph result;
                 result._leafCount = leafCount;
-                result._listNode.assign( nodeCount, FractureNode{} );
+                result._listNode.assign( nodeCount, FractureGraph::Node{} );
                 for ( uint32 leaf = 0; leaf < leafCount; ++leaf )
                 {
-                    FractureNode& node = result._listNode[leaf];
-                    node               = listLeafNode[listLeafOrder[leaf]];
-                    node._firstLeaf    = leaf;
-                    node._leafCount    = 1;
-                    node._firstChild   = 0;
-                    node._childCount   = 0;
-                    node._parent       = FractureNode::kRootParent;
+                    FractureGraph::Node& node = result._listNode[leaf];
+                    node                      = listLeafNode[listLeafOrder[leaf]];
+                    node._firstLeaf           = leaf;
+                    node._leafCount           = 1;
+                    node._firstChild          = 0;
+                    node._childCount          = 0;
+                    node._parent              = FractureGraph::Node::kRootParent;
                 }
                 for ( const uint32 buildIndex : order._listClusterOrder )
                 {
-                    const BuildNode& build = listBuild[buildIndex];
-                    FractureNode&    node  = result._listNode[order._listFinalOf[buildIndex]];
-                    node._centroid         = build._centroid;
-                    node._volume           = build._volume;
-                    node._firstChild       = static_cast<uint32>( result._listChildNode.size() );
-                    node._childCount       = static_cast<uint32>( build._listChild.size() );
+                    const BuildNode&     build = listBuild[buildIndex];
+                    FractureGraph::Node& node  = result._listNode[order._listFinalOf[buildIndex]];
+                    node._centroid             = build._centroid;
+                    node._volume               = build._volume;
+                    node._firstChild           = static_cast<uint32>( result._listChildNode.size() );
+                    node._childCount           = static_cast<uint32>( build._listChild.size() );
                     for ( const uint32 child : build._listChild )
                     {
                         result._listChildNode.push_back( order._listFinalOf[child] );
@@ -319,13 +319,13 @@ namespace sw
                 // 잎 구간과 깊이를 채운다. 묶음은 자식 뒤에 있으므로 앞에서부터 구간을, 뒤에서부터 깊이를 채운다.
                 for ( uint32 nodeIndex = leafCount; nodeIndex < nodeCount; ++nodeIndex )
                 {
-                    FractureNode& node   = result._listNode[nodeIndex];
-                    uint32        first  = 0xFFFFFFFFu;
-                    uint32        summed = 0;
+                    FractureGraph::Node& node   = result._listNode[nodeIndex];
+                    uint32               first  = 0xFFFFFFFFu;
+                    uint32               summed = 0;
                     for ( uint32 offset = 0; offset < node._childCount; ++offset )
                     {
-                        const FractureNode& child = result._listNode[result._listChildNode[node._firstChild + offset]];
-                        first                     = MathUtil::min( first, child._firstLeaf );
+                        const FractureGraph::Node& child = result._listNode[result._listChildNode[node._firstChild + offset]];
+                        first                            = MathUtil::min( first, child._firstLeaf );
                         summed += child._leafCount;
                     }
                     node._firstLeaf = first;
@@ -334,7 +334,7 @@ namespace sw
                 result._listNode[nodeCount - 1]._depth = 0;
                 for ( uint32 nodeIndex = nodeCount; nodeIndex > 0; --nodeIndex )
                 {
-                    FractureNode& node = result._listNode[nodeIndex - 1];
+                    FractureGraph::Node& node = result._listNode[nodeIndex - 1];
                     if ( node._parent >= 0 )
                         node._depth = static_cast<uint8>( result._listNode[static_cast<uint32>( node._parent )]._depth + 1 ); // 레벨 수 상한(`FractureSettings::kMaxLevelCount`)이 넘침을 막고, 넘쳐도 `validate` 가 거절한다
                 }
@@ -353,7 +353,7 @@ namespace sw
     uint32 FractureGraph::getDepthCount() const
     {
         uint32 maxDepth = 0;
-        for ( const FractureNode& node : _listNode )
+        for ( const Node& node : _listNode )
         {
             maxDepth = MathUtil::max( maxDepth, static_cast<uint32>( node._depth ) );
         }
@@ -368,7 +368,7 @@ namespace sw
             return;
         }
         const uint32 root             = getRootNode();
-        const bool   bInvalidRootNode = _listNode[root]._parent != FractureNode::kRootParent || _listNode[root]._firstLeaf != 0 || _listNode[root]._leafCount != _leafCount;
+        const bool   bInvalidRootNode = _listNode[root]._parent != Node::kRootParent || _listNode[root]._firstLeaf != 0 || _listNode[root]._leafCount != _leafCount;
         if ( bInvalidRootNode )
         {
             context.addError( "FractureGraph.Invalid", "root must hold every leaf" );
@@ -376,8 +376,8 @@ namespace sw
         }
         for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _listNode.size() ); ++nodeIndex )
         {
-            const FractureNode& node      = _listNode[nodeIndex];
-            const bool          bLeafSlot = nodeIndex < _leafCount;
+            const Node& node      = _listNode[nodeIndex];
+            const bool  bLeafSlot = nodeIndex < _leafCount;
             if ( node._centroid.isFinite() == false || MathUtil::isFinite( node._volume ) == false )
             {
                 context.addError( "FractureGraph.Invalid", "a node has a non-finite centroid or volume" );
@@ -439,7 +439,7 @@ namespace sw
                 return;
             }
         }
-        for ( const FractureLink& link : _listLink )
+        for ( const Link& link : _listLink )
         {
             const bool bBadPair     = link._leafA >= link._leafB || link._leafB >= _leafCount;
             const bool bBadArea     = link._area < 0.0f || MathUtil::isFinite( link._area ) == false; // NaN 은 `< 0` 을 지나가 유한 검사가 막는다
@@ -460,9 +460,9 @@ namespace sw
         _leafCount = 0;
     }
 
-    void FractureGraph::normalizeLinks( vector<FractureLink>& inoutListLink )
+    void FractureGraph::normalizeLinks( vector<Link>& inoutListLink )
     {
-        for ( FractureLink& link : inoutListLink )
+        for ( Link& link : inoutListLink )
         {
             if ( link._leafB < link._leafA )
             {
@@ -471,13 +471,13 @@ namespace sw
                 link._leafB          = swapped;
             }
         }
-        VectorUtil::sort( inoutListLink, []( const FractureLink& lhs, const FractureLink& rhs )
+        VectorUtil::sort( inoutListLink, []( const Link& lhs, const Link& rhs )
         {
             return lhs._leafA < rhs._leafA || ( lhs._leafA == rhs._leafA && lhs._leafB < rhs._leafB );
         } );
-        vector<FractureLink> listMerged;
+        vector<Link> listMerged;
         listMerged.reserve( inoutListLink.size() );
-        for ( const FractureLink& link : inoutListLink )
+        for ( const Link& link : inoutListLink )
         {
             if ( link._leafA == link._leafB )
                 continue;
@@ -505,7 +505,7 @@ namespace sw
             listBuild[leaf]._volume   = inoutGraph._listNode[leaf]._volume;
             listBuild[leaf]._leaf     = leaf;
         }
-        const vector<FractureNode> listLeafNode( inoutGraph._listNode.begin(), inoutGraph._listNode.begin() + static_cast<std::ptrdiff_t>( leafCount ) );
+        const vector<Node> listLeafNode( inoutGraph._listNode.begin(), inoutGraph._listNode.begin() + static_cast<std::ptrdiff_t>( leafCount ) );
 
         const uint32              buildRoot = Internal::clusterLevels( listBuild, inoutGraph._listLink, leafCount, listLevelCount );
         Internal::DepthFirstOrder order;
@@ -518,7 +518,7 @@ namespace sw
             listNewOfOld[outListLeafOrder[leaf]] = leaf;
         }
         result._listLink = inoutGraph._listLink;
-        for ( FractureLink& link : result._listLink )
+        for ( Link& link : result._listLink )
         {
             link._leafA = listNewOfOld[link._leafA];
             link._leafB = listNewOfOld[link._leafB];

@@ -155,7 +155,7 @@ namespace sw
         , _pOutputDevice{ pCreateDevice != nullptr ? pCreateDevice( *this ) : nullptr }
         , _soundPlayer{ *this }
         , _engineAudio{ *this }
-        , _listBusVolume{ AudioBusVolume{ hashed_string( AudioMixerDef::kBusMaster ), 1.0f }, AudioBusVolume{ hashed_string( AudioMixerDef::kBusMusic ), 1.0f }, AudioBusVolume{ hashed_string( AudioMixerDef::kBusSFX ), 1.0f } },
+        , _listBusVolume{ BusVolume{ hashed_string( AudioMixerDef::kBusMaster ), 1.0f }, BusVolume{ hashed_string( AudioMixerDef::kBusMusic ), 1.0f }, BusVolume{ hashed_string( AudioMixerDef::kBusSFX ), 1.0f } },
         _listOfflineBlock{},
         _musicPath{},
         _mixerPath{},
@@ -504,7 +504,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
             return SoundPlayingID{};
         }
-        AudioClipPlayParams params{};
+        AudioEngine::ClipPlayParams params{};
         params._emitterID = emitterID; // 감쇠가 없어 공간화하지 않는다
         return _pEngine->playClip( hashed_string( path ), bus, params );
     }
@@ -529,7 +529,7 @@ namespace sw
             _pEngine->stopMusic( _musicCrossfade );
         }
 
-        AudioClipPlayParams params;
+        AudioEngine::ClipPlayParams params;
         params._loopMode = LoopMode::Loop;
         params._fadeIn   = bCrossfade ? _musicCrossfade : Duration::zero();
         _musicPath       = string( path );
@@ -576,7 +576,7 @@ namespace sw
         if ( bClearToolState )
             _pEngine->resetBusUserState();
         _pEngine->setBusMuted( hashed_string( AudioMixerDef::kBusMaster ), _bMuted );
-        for ( const AudioBusVolume& busVolume : _listBusVolume )
+        for ( const BusVolume& busVolume : _listBusVolume )
         {
             _pEngine->setBusUserVolume( busVolume._bus, busVolume._volume );
         }
@@ -635,11 +635,11 @@ namespace sw
     {
         const float32 clamped = MathUtil::clamp( volume, 0.0f, 1.0f );
         _pEngine->setBusUserVolume( bus, clamped );
-        AudioBusVolume* const pBusVolume = VectorUtil::findBy<&AudioBusVolume::_bus>( _listBusVolume, bus );
+        BusVolume* const pBusVolume = VectorUtil::findBy<&BusVolume::_bus>( _listBusVolume, bus );
         if ( pBusVolume != nullptr )
             pBusVolume->_volume = clamped;
         else
-            _listBusVolume.push_back( AudioBusVolume{ bus, clamped } );
+            _listBusVolume.push_back( BusVolume{ bus, clamped } );
     }
 
     void AudioSubsystem::setMute( bool bMute )
@@ -715,34 +715,34 @@ namespace sw
     }
 
     // 전용 서버 호스트(클라이언트 · 게임 구성의 `-server`, `build._host`)와 헤드리스 작업(단위 테스트 · 쿠킹 · 도구)은 장치를 열지 않는다 — 들을 사람이 없고, 소리 요청은 장치 없이 받는다. 전용 서버 구성은 이 폴더를 짓지 않는다(`SW_EXCLUDED_ENGINE_FOLDERS`).
-    // 시나리오 재생도 장치를 열지 않는다. 음악 시계 · 박자가 고정 걸음과 함께 배속으로 흐르게 게임 스레드가 프레임 시간만큼 렌더한다(`EngineStartupContext::_bScenarioPlayback`).
+    // 시나리오 재생도 장치를 열지 않는다. 음악 시계 · 박자가 고정 걸음과 함께 배속으로 흐르게 게임 스레드가 프레임 시간만큼 렌더한다(`engine::EngineSubsystemFactoryContext::StartupContext::_bScenarioPlayback`).
     SW_ENGINE_SUBSYSTEM_SLOT( AudioSubsystem );
     SW_ENGINE_SUBSYSTEM( AudioSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
     {
-        const engine::EngineStartupContext& setup     = *build._pStartupContext;
-        const bool                          bNoDevice = Subsystem::overlapsHostMask( build._host, EngineSubsystemHost::kServer ) || setup._bHeadlessRequested || setup._bScenarioPlayback;
-        AudioSubsystem&                     audio     = scope.addSubsystem( bNoDevice ? AudioSubsystemInternal::createNull() : AudioSubsystemInternal::create() );
-        [[maybe_unused]] const bool         bExposed  = scope.exposeMember<IEngineAudio>( audio, audio.getEngineAudio() ) && scope.exposeMember<ISoundPlayer>( audio, audio.getSoundPlayer() );
+        const engine::EngineSubsystemFactoryContext::StartupContext& setup     = *build._pStartupContext;
+        const bool                                                   bNoDevice = Subsystem::overlapsHostMask( build._host, EngineSubsystemHost::kServer ) || setup._bHeadlessRequested || setup._bScenarioPlayback;
+        AudioSubsystem&                                              audio     = scope.addSubsystem( bNoDevice ? AudioSubsystemInternal::createNull() : AudioSubsystemInternal::create() );
+        [[maybe_unused]] const bool                                  bExposed  = scope.exposeMember<IEngineAudio>( audio, audio.getEngineAudio() ) && scope.exposeMember<ISoundPlayer>( audio, audio.getSoundPlayer() );
         SW_ASSERT( bExposed );
     } );
 
-    struct AudioSoundPlayer::LoadedEvents
+    struct AudioSubsystem::SoundPlayer::LoadedEvents
     {
         string            _path{};    ///< 읽은 라이브러리의 에셋 id
         AssetReadDigest   _digest{};  ///< 읽으며 기댄 파일(부모 · 프리셋 · 덮어쓰기 층 포함)
         AudioEventLibrary _library{}; ///< 읽어 프리셋까지 편 정의. 엔진은 올릴 때마다 제 사본을 만든다(`AudioEngine::loadEventLibrary`)
     };
 
-    AudioSoundPlayer::AudioSoundPlayer( AudioSubsystem& audio )
+    AudioSubsystem::SoundPlayer::SoundPlayer( AudioSubsystem& audio )
         : _audio{ audio }
         , _oneShotEmitterIDs{}
         , _pLoadedEvents{}
     {
     }
 
-    AudioSoundPlayer::~AudioSoundPlayer() = default;
+    AudioSubsystem::SoundPlayer::~SoundPlayer() = default;
 
-    SoundPlayingID AudioSoundPlayer::play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource )
+    SoundPlayingID AudioSubsystem::SoundPlayer::play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource )
     {
         AudioEngine* const pEngine = findEngine();
         if ( pEngine == nullptr )
@@ -755,7 +755,7 @@ namespace sw
         return playingID;
     }
 
-    AudioEmitterID AudioSoundPlayer::createOneShotEmitter( AudioEngine& engine, const float3& position, const GameObject* pClockSource )
+    AudioEmitterID AudioSubsystem::SoundPlayer::createOneShotEmitter( AudioEngine& engine, const float3& position, const GameObject* pClockSource )
     {
         const AudioEmitterID           emitterID{ kOneShotEmitterBase + _oneShotEmitterIDs.allocate() };
         const GameObjectManager* const pManager = pClockSource != nullptr ? pClockSource->getManager() : nullptr;
@@ -764,7 +764,7 @@ namespace sw
         return emitterID;
     }
 
-    void AudioSoundPlayer::finishOneShot( AudioEngine& engine, SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject* pClockSource )
+    void AudioSubsystem::SoundPlayer::finishOneShot( AudioEngine& engine, SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject* pClockSource )
     {
         GameObjectManager* const pManager = pClockSource != nullptr ? pClockSource->getMutableManager() : nullptr;
         if ( pManager != nullptr && playingID.isValid() )
@@ -773,29 +773,29 @@ namespace sw
             engine.removeEmitter( emitterID );
     }
 
-    bool AudioSoundPlayer::playMusic( const AssetID& assetID )
+    bool AudioSubsystem::SoundPlayer::playMusic( const AssetID& assetID )
     {
         return _audio.isInitialized() && _audio.playMusic( assetID );
     }
 
-    bool AudioSoundPlayer::playAdaptiveMusic( const AssetID& assetID )
+    bool AudioSubsystem::SoundPlayer::playAdaptiveMusic( const AssetID& assetID )
     {
         return _audio.isInitialized() && _audio.playAdaptiveMusic( assetID );
     }
 
-    void AudioSoundPlayer::stopMusic()
+    void AudioSubsystem::SoundPlayer::stopMusic()
     {
         if ( _audio.isInitialized() )
             _audio.stopMusic();
     }
 
-    void AudioSoundPlayer::setMusicPaused( bool bPaused )
+    void AudioSubsystem::SoundPlayer::setMusicPaused( bool bPaused )
     {
         if ( _audio.isInitialized() )
             _audio.setMusicPaused( bPaused );
     }
 
-    optional<float32> AudioSoundPlayer::findMusicSeconds() const
+    optional<float32> AudioSubsystem::SoundPlayer::findMusicSeconds() const
     {
         const AudioEngine* const pEngine = findEngine();
         if ( pEngine == nullptr )
@@ -806,7 +806,7 @@ namespace sw
         return static_cast<float32>( status._beat * static_cast<float64>( constant::time::kSecondsPerMinute ) / static_cast<float64>( status._tempo ) );
     }
 
-    bool AudioSoundPlayer::loadEvents( const AssetID& assetID )
+    bool AudioSubsystem::SoundPlayer::loadEvents( const AssetID& assetID )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine == nullptr )
@@ -837,14 +837,14 @@ namespace sw
         return true;
     }
 
-    void AudioSoundPlayer::unloadEvents( string_view path )
+    void AudioSubsystem::SoundPlayer::unloadEvents( string_view path )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine != nullptr )
             pEngine->unloadEventLibrary( hashed_string( path ) );
     }
 
-    SoundPlayingID AudioSoundPlayer::postEvent( const PostEventDesc& desc )
+    SoundPlayingID AudioSubsystem::SoundPlayer::postEvent( const PostEventDesc& desc )
     {
         SW_ASSERT( desc._pTarget == nullptr || desc._position.has_value() == false ); // 자리는 오브젝트 · 위치 중 하나다
         if ( desc._pTarget != nullptr )
@@ -869,34 +869,34 @@ namespace sw
         return playingID;
     }
 
-    void AudioSoundPlayer::setObjectParameter( const GameObject& object, const hashed_string& name, float32 value )
+    void AudioSubsystem::SoundPlayer::setObjectParameter( const GameObject& object, const hashed_string& name, float32 value )
     {
         object.forEachComponentOfType<AudioEmitterComponent>( [&name, value]( AudioEmitterComponent* pEmitter )
         { pEmitter->setParameter( name, value ); } );
     }
 
-    void AudioSoundPlayer::setParameter( const hashed_string& name, float32 value )
+    void AudioSubsystem::SoundPlayer::setParameter( const hashed_string& name, float32 value )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine != nullptr )
             pEngine->setParameter( name, value );
     }
 
-    void AudioSoundPlayer::setSnapshotIntensity( const hashed_string& name, float32 intensity )
+    void AudioSubsystem::SoundPlayer::setSnapshotIntensity( const hashed_string& name, float32 intensity )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine != nullptr )
             pEngine->setSnapshotIntensity( name, intensity );
     }
 
-    void AudioSoundPlayer::stop( SoundPlayingID playingID, Duration fadeSeconds )
+    void AudioSubsystem::SoundPlayer::stop( SoundPlayingID playingID, Duration fadeSeconds )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine != nullptr && playingID.isValid() )
             pEngine->stop( playingID, fadeSeconds );
     }
 
-    HeldEmitterID AudioSoundPlayer::postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID )
+    HeldEmitterID AudioSubsystem::SoundPlayer::postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID )
     {
         outPlayingID         = SoundPlayingID{};
         AudioEngine* pEngine = findEngine();
@@ -914,7 +914,7 @@ namespace sw
         return HeldEmitterID{ emitterID.getValue() };
     }
 
-    void AudioSoundPlayer::updateHeldEmitter( HeldEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value )
+    void AudioSubsystem::SoundPlayer::updateHeldEmitter( HeldEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine == nullptr || emitterID.isValid() == false )
@@ -924,7 +924,7 @@ namespace sw
         pEngine->setEmitterParameter( audioEmitterID, parameter, value );
     }
 
-    void AudioSoundPlayer::releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds )
+    void AudioSubsystem::SoundPlayer::releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine == nullptr || emitterID.isValid() == false )
@@ -934,7 +934,7 @@ namespace sw
         pEngine->removeEmitter( AudioEmitterID{ emitterID.getValue() } ); // 엔진은 그 자리의 소리가 끝날 때까지 자리를 남긴다(한 번 쓰는 에미터와 같다)
     }
 
-    AudioEngine* AudioSoundPlayer::findEngine() const
+    AudioEngine* AudioSubsystem::SoundPlayer::findEngine() const
     {
         return _audio.isInitialized() ? &_audio.getEngine() : nullptr;
     }

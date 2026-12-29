@@ -34,7 +34,7 @@ SW_TEST_CASE( DependencyGraphTest, SortByNameDependenciesFirstThenByName )
     graph.addDependency( 0, 1 );
     graph.addDependency( 0, 2 );
     graph.addDependency( 1, 2 );
-    const DependencyOrder order = graph.sortByName( listName );
+    const DependencyGraph::Order order = graph.sortByName( listName );
     SW_REQUIRE_TRUE( order.isSorted() );
     const vector<uint32> listExpected{ 3, 2, 1, 0 }; // Editor · Framework 가 함께 준비됐을 때 이름이 앞인 Editor 가 먼저다
     SW_EXPECT_TRUE( order._listOrder == listExpected );
@@ -46,7 +46,7 @@ SW_TEST_CASE( DependencyGraphTest, SortInDataOrderPicksSmallestReadyIndex )
     // 0 ← 1, 1 · 2 는 처음부터 준비됐다. 1 을 꺼내면 0 이 준비되고 0 이 2 보다 번호가 작다.
     DependencyGraph graph{ 3 };
     graph.addDependency( 0, 1 );
-    const DependencyOrder order = graph.sortInDataOrder();
+    const DependencyGraph::Order order = graph.sortInDataOrder();
     SW_REQUIRE_TRUE( order.isSorted() );
     const vector<uint32> listExpected{ 1, 0, 2 };
     SW_EXPECT_TRUE( order._listOrder == listExpected );
@@ -56,7 +56,7 @@ SW_TEST_CASE( DependencyGraphTest, SortInDataOrderPicksSmallestReadyIndex )
 SW_TEST_CASE( DependencyGraphTest, KahnCycleIsReportedWithItsPath )
 {
     const DependencyGraph graph = DependencyGraphTestUtil::makeCycleGraph();
-    const DependencyOrder order = graph.sortInDataOrder();
+    const DependencyGraph::Order order = graph.sortInDataOrder();
     SW_EXPECT_FALSE( order.isSorted() );
     const vector<uint32> listSorted{ 4 }; // E 만 정렬됐다
     SW_EXPECT_TRUE( order._listOrder == listSorted );
@@ -74,7 +74,7 @@ SW_TEST_CASE( DependencyGraphTest, SortDepthFirstVisitsReachableInEdgeOrder )
     graph.addDependency( 0, 1 );
     graph.addDependency( 2, 3 );
     graph.addDependency( 1, 3 ); // 이미 담은 노드는 다시 담지 않는다
-    const DependencyOrder order = graph.sortDepthFirst( { 0 } );
+    const DependencyGraph::Order order = graph.sortDepthFirst( { 0 } );
     SW_REQUIRE_TRUE( order.isSorted() );
     const vector<uint32> listExpected{ 3, 2, 1, 0 };
     SW_EXPECT_TRUE( order._listOrder == listExpected );
@@ -84,7 +84,7 @@ SW_TEST_CASE( DependencyGraphTest, SortDepthFirstVisitsReachableInEdgeOrder )
 SW_TEST_CASE( DependencyGraphTest, SortDepthFirstReportsCycle )
 {
     const DependencyGraph graph = DependencyGraphTestUtil::makeCycleGraph();
-    const DependencyOrder order = graph.sortDepthFirst( { 3 } );
+    const DependencyGraph::Order order = graph.sortDepthFirst( { 3 } );
     SW_EXPECT_FALSE( order.isSorted() );
     SW_EXPECT_TRUE( order._listOrder.empty() );
     const vector<uint32> listCycle{ 0, 1, 2, 0 };
@@ -114,14 +114,14 @@ SW_TEST_CASE( DependencyGraphTest, LongChainDoesNotDependOnCallStackDepth )
     {
         graph.addDependency( node, node + 1 );
     }
-    const DependencyOrder order = graph.sortDepthFirst( { 0 } );
+    const DependencyGraph::Order order = graph.sortDepthFirst( { 0 } );
     SW_REQUIRE_TRUE( order.isSorted() );
     SW_REQUIRE_EQUAL( size_t{ kChainLength }, order._listOrder.size() );
     SW_EXPECT_EQUAL( kChainLength - 1, order._listOrder.front() );
     SW_EXPECT_EQUAL( 0u, order._listOrder.back() );
 
     graph.addDependency( kChainLength - 1, 0 ); // 끝을 처음에 이어 사슬 전체가 순환이다
-    const DependencyOrder cyclic = graph.sortInDataOrder();
+    const DependencyGraph::Order cyclic = graph.sortInDataOrder();
     SW_EXPECT_FALSE( cyclic.isSorted() );
     SW_EXPECT_EQUAL( size_t{ kChainLength + 1 }, cyclic._listCycle.size() );
 }

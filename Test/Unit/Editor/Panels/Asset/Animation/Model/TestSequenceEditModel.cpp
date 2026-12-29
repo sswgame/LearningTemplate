@@ -879,7 +879,7 @@ SW_TEST_CASE( SequenceEditModelTest, TrackIssuesFollowTheTypeTable )
     // 종류 표의 줄마다 채널 수가 `getChannelCount` 와 같다(새 종류는 표 한 줄).
     for ( const SequenceTrackType type : EnumRange<SequenceTrackType>{} )
     {
-        const SequenceTrackTypeInfo* pInfo = SequenceAsset::findTrackTypeInfo( type );
+        const SequenceAsset::TrackTypeInfo* pInfo = SequenceAsset::findTrackTypeInfo( type );
         SW_REQUIRE_TRUE( pInfo != nullptr );
         SW_EXPECT_EQUAL( pInfo->_channelCount, SequenceKeyTrack::getChannelCount( pInfo->_type ) );
     }

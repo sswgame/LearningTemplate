@@ -43,7 +43,7 @@ namespace sw
         _bRecording      = SW_TRUE;
     }
 
-    bool AutomationFrameStats::end( FrameStatsSummary& outSummary )
+    bool AutomationFrameStats::end( Summary& outSummary )
     {
         if ( _bRecording == false )
             return false;
@@ -87,9 +87,9 @@ namespace sw
         }
     }
 
-    FrameStatsSummary AutomationFrameStats::summarize( vector<float64> listMillisecond )
+    AutomationFrameStats::Summary AutomationFrameStats::summarize( vector<float64> listMillisecond )
     {
-        FrameStatsSummary summary;
+        Summary summary;
         // 측정 창의 `FrameProfileReport::_listWorstFrameMicro` 와 같은 꼴(늘 같은 수, 모자란 칸은 0)이라 읽는 쪽이 두 기록을 한 식으로 센다.
         summary._listWorstMilliseconds.assign( FrameProfileReport::kWorstFrameCount, 0.0 );
         if ( listMillisecond.empty() )
@@ -119,7 +119,7 @@ namespace sw
         return summary;
     }
 
-    string AutomationFrameStats::toJSON( const FrameStatsSummary& summary, string_view scenarioName )
+    string AutomationFrameStats::toJSON( const Summary& summary, string_view scenarioName )
     {
         string     json;
         JSONWriter writer{ json, 2 };

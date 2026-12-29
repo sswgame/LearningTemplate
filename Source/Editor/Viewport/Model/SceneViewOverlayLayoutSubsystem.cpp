@@ -16,7 +16,7 @@ namespace sw::editor
         const bool bInvalidOverlayFile = path.empty() == false && _layout.loadFromFile( path ) == ReadResult::Invalid;
         if ( bInvalidOverlayFile )
             SW_LOG_WARNING_ID( "SceneViewOverlayLayoutSubsystem.ViewportOverlayLayoutNot", "Viewport overlay layout is not valid - the default layout is used until it is saved again: %#", path.c_str() );
-        for ( const SceneViewOverlayBarDesc& desc : kArrBar )
+        for ( const BarDesc& desc : kArrBar )
         {
             EditorOverlayBarState state{};
             state._id       = desc._pID;
@@ -27,9 +27,9 @@ namespace sw::editor
         return SubsystemInitResult::Succeeded;
     }
 
-    const SceneViewOverlayBarDesc* SceneViewOverlayLayoutSubsystem::findBarDesc( string_view barID )
+    const SceneViewOverlayLayoutSubsystem::BarDesc* SceneViewOverlayLayoutSubsystem::findBarDesc( string_view barID )
     {
-        return VectorUtil::findBy<&SceneViewOverlayBarDesc::_pID>( kArrBar, barID );
+        return VectorUtil::findBy<&BarDesc::_pID>( kArrBar, barID );
     }
 
     void SceneViewOverlayLayoutSubsystem::save() const

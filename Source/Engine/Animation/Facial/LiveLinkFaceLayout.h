@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 이 데이터 종류입니다(표에 올리지 않는다 — 카탈로그 편집기의 표가 아니다). 접미사가 없어 타입 있는 참조는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "LiveLinkFaceLayout", AssetPathRule{ {}, {}, "/live_link_face.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "LiveLinkFaceLayout", AssetTypeDesc::PathRule{ {}, {}, "/live_link_face.xml" }, {} );
 
         PROPERTY( Min = 0, Max = 255, Tooltip = "Packet version byte this layout reads (other versions are rejected)" )
         int32 _packetVersion{ 0 };

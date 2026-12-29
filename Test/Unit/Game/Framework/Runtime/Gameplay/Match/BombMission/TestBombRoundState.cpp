@@ -25,7 +25,7 @@ namespace
     {
         static void run( sw::BombRoundState& state, int32 seconds )
         {
-            sw::BombRoundRules times;
+            sw::BombRoundState::Rules times;
             times._round = 10.0f;
             times._fuse  = 4.0f;
             for ( int32 second = 0; second < seconds; ++second )

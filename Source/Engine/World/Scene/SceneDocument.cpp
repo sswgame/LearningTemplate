@@ -602,7 +602,7 @@ namespace sw
         if ( bBuilt == false )
             return false;
         // 기본값과 같은 칸을 뺐다 — 조건(`_when`)이 정한 칸의 되돌림은 모든 칸을 쓴 짝에서 본다.
-        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( fileDoc.saveToString(), completeDoc.saveToString() ) ) == false )
+        if ( AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( fileDoc.saveToString(), completeDoc.saveToString() ) ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.FailedWrite", "Failed to write: %#", absPath.str() );
             return false;

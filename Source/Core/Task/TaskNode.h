@@ -36,15 +36,6 @@ namespace sw
     class TaskNodePool;
 
     /**
-     * @brief 임의의 매개변수 팩(TaskArgs)과 함께 호출되는 델리게이트 페이로드입니다.
-     */
-    struct TaskArgsPayload
-    {
-        TaskArgsDelegate _delegate;
-        TaskArgs         _args;
-    };
-
-    /**
      * @brief 병렬 그룹의 부모가 시작 조건(제출 + 선행)을 채웠을 때 띄울 그룹입니다.
      * @details 부모의 의존 수가 0 이 되는 순간 티켓을 올립니다(`TaskSubsystem::resolveDependency` → `launchParallelGroup`) — README 의
      *          "만들기 → 의존 연결 → 제출" 순서대로, 부모 태스크에 건 `runAfter` 와 취소를 본문(청크)도 따릅니다. 만드는 순간 올리면
@@ -55,15 +46,6 @@ namespace sw
         ParallelGroup* _pGroup{ nullptr };
         uint32         _ticketCount{ 0 };
     };
-
-    /**
-     * @brief 타입을 지운 태스크 호출 대상 variant 입니다. 병렬 본문은 여기 없고 그룹이 가집니다.
-     */
-    using TaskCallable = std::variant<
-        std::monostate,
-        TaskDelegate,
-        TaskArgsPayload,
-        ParallelGroupLaunch>;
 
     /**
      * @struct JoinCounter
@@ -230,83 +212,101 @@ namespace sw
     };
 
     /**
-     * @struct InlineSuccessorList
-     * @brief 후속 태스크 목록입니다. 넷까지는 노드 안 인라인 버퍼(`small_vector`)라 힙 할당이 없다. 닫힘 표시와 잠금을 함께 든다.
-     */
-    struct InlineSuccessorList
-    {
-        static constexpr uint32 kInlineCapacity = 4;
-
-        small_vector<TaskNode*, kInlineCapacity> _listNode;
-        bool                                     _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
-        mutable spin_lock                        _lock;
-
-        void unlock() const noexcept SW_RELEASE_LOCK( _lock ) { _lock.unlock(); }
-
-        /**
-         * @brief 후속을 붙입니다. 이 태스크가 이미 끝나 목록이 닫혔으면 붙이지 않고 false 를 돌려줍니다.
-         * @details 닫힘을 모르는 `push_back` 이면 끝나 가는 태스크에 `runBefore` · `whenAll` 로 후속을 붙일 때, 완료 쪽이 이미 목록을
-         *          훑은 뒤라 후속이 영영 풀리지 않거나(유실), 붙이는 쪽이 의존 수를 올리기 전에 완료 쪽이 내려 너무 일찍 돕니다.
-         *          언리얼 `FGraphEvent::AddSubsequent` 도 같은 방식(닫힌 목록 = 이미 끝남)입니다.
-         */
-        [[nodiscard]] bool tryPushBack( TaskNode* pNode )
-        {
-            lock();
-            if ( _bClosed )
-            {
-                unlock();
-                return false;
-            }
-            _listNode.push_back( pNode );
-            unlock();
-            return true;
-        }
-
-        /**
-         * @brief 지금 붙어 있는 후속을 @p outList 뒤에 덧붙입니다(목록은 닫지 않고 바꾸지 않는다).
-         * @details 사이클 검사(`TaskHandle::runBefore`)가 후속을 따라가려고 씁니다. 잠금은 복사하는 동안만 잡고 놓으므로,
-         *          부르는 쪽이 다른 노드의 잠금을 겹쳐 잡지 않습니다. 후속 노드는 이 목록이 참조를 잡고 있어 이 노드가 살아 있는 동안 유효합니다.
-         */
-        void appendTo( vector<TaskNode*>& outList ) const
-        {
-            lock();
-            for ( TaskNode* pNode : _listNode )
-            {
-                outList.push_back( pNode );
-            }
-            unlock();
-        }
-
-        /** @brief 목록을 닫고(이후 `tryPushBack` 은 false) 닫기 전에 붙은 후속마다 func 를 부릅니다. 완료 경로가 한 번 부릅니다. */
-        template <typename Func>
-        void closeAndForEach( Func&& func )
-        {
-            // 잠금 밖에서 부르려고 사본을 뜬다(넷까지는 사본도 인라인이다). 닫힌 뒤로는 목록이 바뀌지 않는다.
-            small_vector<TaskNode*, kInlineCapacity> listCopy;
-            lock();
-            _bClosed = true;
-            listCopy = _listNode;
-            unlock();
-
-            for ( TaskNode* pNode : listCopy )
-            {
-                func( pNode );
-            }
-        }
-
-        /** @brief 목록의 모든 참조를 놓고 비웁니다. */
-        void clearAndRelease();
-
-    private:
-        void lock() const noexcept SW_ACQUIRE_LOCK( _lock ) { _lock.lock(); }
-    };
-
-    /**
      * @struct TaskNode
      * @brief 사용자에게 보이는 태스크 하나입니다. 핸들 · 태스크 그룹 · 후속 태스크 · 활성 수가 모두 여기에 연결됩니다.
      */
     struct TaskNode
     {
+        /**
+         * @brief 임의의 매개변수 팩(TaskArgs)과 함께 호출되는 델리게이트 페이로드입니다.
+         */
+        struct ArgsPayload
+        {
+            TaskArgsDelegate _delegate;
+            TaskArgs         _args;
+        };
+
+        /**
+         * @brief 타입을 지운 태스크 호출 대상 variant 입니다. 병렬 본문은 여기 없고 그룹이 가집니다.
+         */
+        using Callable = std::variant<
+            std::monostate,
+            TaskDelegate,
+            ArgsPayload,
+            ParallelGroupLaunch>;
+
+        /**
+         * @struct InlineSuccessorList
+         * @brief 후속 태스크 목록입니다. 넷까지는 노드 안 인라인 버퍼(`small_vector`)라 힙 할당이 없다. 닫힘 표시와 잠금을 함께 든다.
+         */
+        struct InlineSuccessorList
+        {
+            static constexpr uint32 kInlineCapacity = 4;
+
+            small_vector<TaskNode*, kInlineCapacity> _listNode;
+            bool                                     _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
+            mutable spin_lock                        _lock;
+
+            void unlock() const noexcept SW_RELEASE_LOCK( _lock ) { _lock.unlock(); }
+
+            /**
+             * @brief 후속을 붙입니다. 이 태스크가 이미 끝나 목록이 닫혔으면 붙이지 않고 false 를 돌려줍니다.
+             * @details 닫힘을 모르는 `push_back` 이면 끝나 가는 태스크에 `runBefore` · `whenAll` 로 후속을 붙일 때, 완료 쪽이 이미 목록을
+             *          훑은 뒤라 후속이 영영 풀리지 않거나(유실), 붙이는 쪽이 의존 수를 올리기 전에 완료 쪽이 내려 너무 일찍 돕니다.
+             *          언리얼 `FGraphEvent::AddSubsequent` 도 같은 방식(닫힌 목록 = 이미 끝남)입니다.
+             */
+            [[nodiscard]] bool tryPushBack( TaskNode* pNode )
+            {
+                lock();
+                if ( _bClosed )
+                {
+                    unlock();
+                    return false;
+                }
+                _listNode.push_back( pNode );
+                unlock();
+                return true;
+            }
+
+            /**
+             * @brief 지금 붙어 있는 후속을 @p outList 뒤에 덧붙입니다(목록은 닫지 않고 바꾸지 않는다).
+             * @details 사이클 검사(`TaskHandle::runBefore`)가 후속을 따라가려고 씁니다. 잠금은 복사하는 동안만 잡고 놓으므로,
+             *          부르는 쪽이 다른 노드의 잠금을 겹쳐 잡지 않습니다. 후속 노드는 이 목록이 참조를 잡고 있어 이 노드가 살아 있는 동안 유효합니다.
+             */
+            void appendTo( vector<TaskNode*>& outList ) const
+            {
+                lock();
+                for ( TaskNode* pNode : _listNode )
+                {
+                    outList.push_back( pNode );
+                }
+                unlock();
+            }
+
+            /** @brief 목록을 닫고(이후 `tryPushBack` 은 false) 닫기 전에 붙은 후속마다 func 를 부릅니다. 완료 경로가 한 번 부릅니다. */
+            template <typename Func>
+            void closeAndForEach( Func&& func )
+            {
+                // 잠금 밖에서 부르려고 사본을 뜬다(넷까지는 사본도 인라인이다). 닫힌 뒤로는 목록이 바뀌지 않는다.
+                small_vector<TaskNode*, kInlineCapacity> listCopy;
+                lock();
+                _bClosed = true;
+                listCopy = _listNode;
+                unlock();
+
+                for ( TaskNode* pNode : listCopy )
+                {
+                    func( pNode );
+                }
+            }
+
+            /** @brief 목록의 모든 참조를 놓고 비웁니다. */
+            void clearAndRelease();
+
+        private:
+            void lock() const noexcept SW_ACQUIRE_LOCK( _lock ) { _lock.lock(); }
+        };
+
         TaskDebugName       _name; ///< 디버깅 · 프로파일링 이름
         InlineSuccessorList _successors;
         /**
@@ -314,9 +314,9 @@ namespace sw
          * @details 완료 경로는 이 칸을 읽지 않는다. 사이클 검사(`runBefore` 의 `canReachThroughSuccessors`)만 의존 잠금 아래에서 따라가
          *          "입력 → 트리거 → 후속 → 입력" 을 거부한다. 트리거를 목록에 걸기 전에 적고(그 `runBefore` 의 잠금이 공개한다), 노드가 풀로 돌아갈 때 놓는다.
          */
-        TaskNode*    _pAnyOfSuccessor{ nullptr };
-        TaskCallable _callable;
-        TaskGroup*   _pParentTaskGroup{ nullptr }; ///< 남은 태스크가 있는 동안만 유효하다. 그동안 태스크 그룹이 스스로를 잡고 있다
+        TaskNode*  _pAnyOfSuccessor{ nullptr };
+        Callable   _callable;
+        TaskGroup* _pParentTaskGroup{ nullptr }; ///< 남은 태스크가 있는 동안만 유효하다. 그동안 태스크 그룹이 스스로를 잡고 있다
 
         atomic<int32> _unresolvedDependencies{ 1 }; ///< 1 = 빌더 의존성(`submit` 이 해제한다) + 선행 태스크 수 + 병렬 그룹 1
 

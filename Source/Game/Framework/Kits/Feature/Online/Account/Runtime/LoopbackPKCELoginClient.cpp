@@ -55,14 +55,14 @@ namespace sw
 
     bool LoopbackPKCELoginClient::initialize( unique_ptr<IStreamTransport> serverTransport, unique_ptr<IStreamTransport> clientTransport,
                                               const StreamTransportDesc& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
-                                              const vector<PKCELoginProviderDesc>& listProviderSettings, Duration redirectRequestTimeout )
+                                              const vector<ProviderDesc>& listProviderSettings, Duration redirectRequestTimeout )
     {
         if ( pProvider == nullptr || pBrowser == nullptr )
             return false;
         _pProvider            = pProvider;
         _pBrowser             = pBrowser;
         _listProviderSettings = listProviderSettings;
-        HTTPServerDesc serverSettings; // 127.0.0.1:0 으로 연다. 다른 기계에서 닿지 않고 포트는 OS 가 고른다
+        HTTPServer::Desc serverSettings; // 127.0.0.1:0 으로 연다. 다른 기계에서 닿지 않고 포트는 OS 가 고른다
         serverSettings._requestTimeout = redirectRequestTimeout;
         if ( _redirectServer.initialize( std::move( serverTransport ), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &LoopbackPKCELoginClient::onHTTPRequest, this ) ) == false )
             return false;
@@ -87,15 +87,15 @@ namespace sw
         using Internal         = LoopbackPKCELoginClientInternal;
         const uint64 requestID = _requestIDAllocator.allocate();
         PendingLogin pending;
-        pending._requestID                     = requestID;
-        pending._provider                      = string( provider );
-        pending._nonce                         = serverNonce.getText(); // 서버가 낸 nonce — 서버가 한 번만 받는다(재사용한 ID 토큰을 막는다)
-        const PKCELoginProviderDesc* pSettings = findSettings( provider );
-        const bool                   bSecrets  = pSettings != nullptr && tryMakeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
-                                                 tryMakeRandomText( Internal::kStateBytes, pending._state );
-        uint8                        arrChallenge[NetSecurityConstant::kSHA256Size];
-        const bool                   bChallenge = bSecrets && _pProvider->tryComputeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.reveal().data() ),
-                                                                                            static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
+        pending._requestID            = requestID;
+        pending._provider             = string( provider );
+        pending._nonce                = serverNonce.getText(); // 서버가 낸 nonce — 서버가 한 번만 받는다(재사용한 ID 토큰을 막는다)
+        const ProviderDesc* pSettings = findSettings( provider );
+        const bool          bSecrets  = pSettings != nullptr && tryMakeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
+                                        tryMakeRandomText( Internal::kStateBytes, pending._state );
+        uint8               arrChallenge[NetSecurityConstant::kSHA256Size];
+        const bool          bChallenge = bSecrets && _pProvider->tryComputeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.reveal().data() ),
+                                                                                   static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
         if ( bChallenge == false )
         {
             finish( pending, false, false, pSettings == nullptr ? "unknown provider" : "could not make PKCE secrets", SecretBuffer{} );
@@ -108,7 +108,7 @@ namespace sw
         listQuery.push_back( HTTPHeader{ "scope", pSettings->_scope } );
         listQuery.push_back( HTTPHeader{ "state", string( pending._state.reveal() ) } );
         listQuery.push_back( HTTPHeader{ "nonce", string( pending._nonce.reveal() ) } );
-        listQuery.push_back( HTTPHeader{ "code_challenge", Base64Util::encode( arrChallenge, sizeof( arrChallenge ), Base64Alphabet::URLSafe ) } );
+        listQuery.push_back( HTTPHeader{ "code_challenge", Base64Util::encode( arrChallenge, sizeof( arrChallenge ), Base64Util::Alphabet::URLSafe ) } );
         listQuery.push_back( HTTPHeader{ "code_challenge_method", "S256" } );
         const bool   bHasQuery = pSettings->_authorizationURL.find( '?' ) != string::npos;
         SecretBuffer query;
@@ -173,10 +173,10 @@ namespace sw
         PendingLogin login = *pFound; // 한 번 돌아온 로그인은 기다리지 않는다(같은 state 의 둘째 되돌아옴은 모르는 state 다)
         VectorUtil::removeAt( _listPending, static_cast<size_t>( pFound - _listPending.data() ) );
         Internal::setPage( outResponse, HTTPConstant::kStatusOk );
-        const HTTPHeader*            pError       = request.findQuery( "error" );
-        const HTTPHeader*            pCode        = request.findQuery( "code" );
-        const PKCELoginProviderDesc* pSettings    = findSettings( login._provider );
-        const bool                   bLoginDenied = pError != nullptr || pCode == nullptr || pCode->_value.empty() || pSettings == nullptr;
+        const HTTPHeader*   pError       = request.findQuery( "error" );
+        const HTTPHeader*   pCode        = request.findQuery( "code" );
+        const ProviderDesc* pSettings    = findSettings( login._provider );
+        const bool          bLoginDenied = pError != nullptr || pCode == nullptr || pCode->_value.empty() || pSettings == nullptr;
         if ( bLoginDenied )
         {
             const bool                               bDenied = pError != nullptr && pError->_value == "access_denied";
@@ -217,11 +217,11 @@ namespace sw
 
     void LoopbackPKCELoginClient::finishExchange( const PendingLogin& login, const HTTPClientResponse& response )
     {
-        const PKCELoginProviderDesc* pSettings = findSettings( login._provider );
-        JSONDocument                 document{ TextCase::Exact };
-        const bool                   bParsed = response.isSuccess() && document.tryParse( response.getBodyText() ) && document.getRoot().isObject();
-        const JSONValue              token   = bParsed ? document.getRoot().get( pSettings->_bUseIDToken == SW_TRUE ? "id_token" : "access_token" )
-                                                       : JSONValue{};
+        const ProviderDesc* pSettings = findSettings( login._provider );
+        JSONDocument        document{ TextCase::Exact };
+        const bool          bParsed = response.isSuccess() && document.tryParse( response.getBodyText() ) && document.getRoot().isObject();
+        const JSONValue     token   = bParsed ? document.getRoot().get( pSettings->_bUseIDToken == SW_TRUE ? "id_token" : "access_token" )
+                                              : JSONValue{};
         if ( token.isString() == false || token.asString().empty() )
         {
             document.secureZero(); // 응답 DOM 의 토큰(갱신 토큰 포함) 사본을 지운다
@@ -239,9 +239,9 @@ namespace sw
         finish( login, true, false, "", std::move( ticket ) );
     }
 
-    const PKCELoginProviderDesc* LoopbackPKCELoginClient::findSettings( string_view provider ) const
+    const LoopbackPKCELoginClient::ProviderDesc* LoopbackPKCELoginClient::findSettings( string_view provider ) const
     {
-        return VectorUtil::findBy<&PKCELoginProviderDesc::_provider>( _listProviderSettings, provider );
+        return VectorUtil::findBy<&ProviderDesc::_provider>( _listProviderSettings, provider );
     }
 
     bool LoopbackPKCELoginClient::tryMakeRandomText( int32 byteCount, SecretText& outText )
@@ -249,7 +249,7 @@ namespace sw
         vector<uint8> bytes( static_cast<size_t>( byteCount ), 0 );
         if ( _pProvider->fillRandomBytes( bytes.data(), byteCount ) == false )
             return false;
-        string text = Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
+        string text = Base64Util::encode( bytes.data(), bytes.size(), Base64Util::Alphabet::URLSafe );
         Memory::secureZero( bytes.data(), bytes.size() );
         outText = SecretText( text );
         StringUtil::wipeSecret( text );

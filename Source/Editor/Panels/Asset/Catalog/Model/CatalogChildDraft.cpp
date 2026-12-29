@@ -122,7 +122,7 @@ namespace sw::editor
             return false;
         }
         vector<CatalogXMLNewAttribute> listAttribute;
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+        for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
             listAttribute.push_back( CatalogXMLNewAttribute{ string( attribute.getName() ), string( attribute.getValue() ) } );
         }

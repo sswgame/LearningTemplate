@@ -500,13 +500,6 @@ namespace sw
             Fatal, ///< `reportFatal` 만 쓴다 — Error 처럼 stderr 에 먼저 쓰고, 보고자(로그)는 줄을 남긴 뒤 백엔드를 비운다(곧 멈추므로).
         };
 
-        /** @brief `reportContractViolation` 가 알리는, 부른 쪽이 깨뜨린 계약(전제 조건)의 종류입니다. 보고 글의 머리를 정한다. */
-        enum class ContractViolation : uint8
-        {
-            MissingValue,   ///< 반드시 있어야 하는 값 · 서비스 · 서브시스템 조회가 비었다(읽지 않은 칸, 닫힌 범위 포함)
-            DuplicateEntry, ///< 하나만 있어야 하는 등록이 이미 있다
-        };
-
         /** @brief 한 보고의 글 버퍼 크기(널 포함)입니다. 넘치면 글자 경계에서 잘리고 `constant::log::kTruncatedMarker` 가 붙습니다. */
         static constexpr size_t kLowLevelMessageCapacity = 512;
 
@@ -526,6 +519,13 @@ namespace sw
          */
         struct LowLevelReportUtil
         {
+            /** @brief `reportContractViolation` 가 알리는, 부른 쪽이 깨뜨린 계약(전제 조건)의 종류입니다. 보고 글의 머리를 정한다. */
+            enum class ContractViolation : uint8
+            {
+                MissingValue,   ///< 반드시 있어야 하는 값 · 서비스 · 서브시스템 조회가 비었다(읽지 않은 칸, 닫힌 범위 포함)
+                DuplicateEntry, ///< 하나만 있어야 하는 등록이 이미 있다
+            };
+
             /**
              * @brief @p pFormat(`printf` 문법)을 stderr 에 쓰고 비웁니다. 프로세스가 stderr 에 쓰는 자리는 이 함수 하나다(`cpp-style` 규칙 24 강제).
              * @details 로그를 거칠 수 없는 자리(단언 · 로거 이전 · 로거 안 · 크래시 보고)만 부른다. 고정 버퍼를 거치지 않아 긴 글(함수 서명 · 콜 스택)도 잘리지 않고, 힙을 쓰지 않는다.

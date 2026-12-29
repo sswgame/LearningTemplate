@@ -96,7 +96,7 @@ namespace sw
     {
         const UserAppearancePresetRecord* pPreset = findPresetByName( name );
         if ( pPreset == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no preset with that name" } );
+            return unexpected( Error{ Error::Type::NotFound, "no preset with that name" } );
         return AppearanceSelection::decode( string_view( pPreset->_code ), database, outSelection );
     }
 

@@ -146,7 +146,7 @@ SW_TEST_CASE( NetSlotTableTest, LiveListCollectsOnlyDueSlots )
     table.open( 5, NetConnectionState::Connected );
     table.open( 1, NetConnectionState::Connected );
     table.open( 3, NetConnectionState::Connecting );
-    const vector<NetLiveSlot>& listLive = table.getLiveSlots();
+    const vector<NetSlotTable::LiveSlot>& listLive = table.getLiveSlots();
     SW_REQUIRE_EQUAL( 3, static_cast<int32>( listLive.size() ) );
     SW_EXPECT_EQUAL( 1, listLive[0]._slotIndex );
     SW_EXPECT_EQUAL( 3, listLive[1]._slotIndex );

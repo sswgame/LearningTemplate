@@ -8,9 +8,10 @@
 
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
-#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 
 SW_TEST_FILE_BEGIN( TestShaderRecompiler )
 
@@ -22,10 +23,10 @@ namespace
     struct ShaderRecompilerTestAccess
     {
         static constexpr const utf8* kRemoveRetriedPipelines = "removeRetriedPipelines";
-        static constexpr const utf8* kMergeBatchFailures = "mergeBatchFailures";
+        static constexpr const utf8* kMergeBatchFailures     = "mergeBatchFailures";
 
-        static void                        removeRetriedPipelines( vector<ShaderReloadFailure>& inoutListFailure, const vector<string>& listChangedPath ) { test::ReflectedMethod<void( vector<ShaderReloadFailure>&, const vector<string>& )>::callStatic<ShaderRecompiler>( kRemoveRetriedPipelines, inoutListFailure, listChangedPath ); }
-        static vector<ShaderReloadFailure> mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious ) { return test::ReflectedMethod<vector<ShaderReloadFailure>( vector<ShaderReloadFailure>, vector<ShaderReloadFailure> )>::callStatic<ShaderRecompiler>( kMergeBatchFailures, std::move( listCompileFailure ), std::move( listPrevious ) ); }
+        static void                                    removeRetriedPipelines( vector<ShaderRecompiler::ReloadFailure>& inoutListFailure, const vector<string>& listChangedPath ) { test::ReflectedMethod<void( vector<ShaderRecompiler::ReloadFailure>&, const vector<string>& )>::callStatic<ShaderRecompiler>( kRemoveRetriedPipelines, inoutListFailure, listChangedPath ); }
+        static vector<ShaderRecompiler::ReloadFailure> mergeBatchFailures( vector<ShaderRecompiler::ReloadFailure> listCompileFailure, vector<ShaderRecompiler::ReloadFailure> listPrevious ) { return test::ReflectedMethod<vector<ShaderRecompiler::ReloadFailure>( vector<ShaderRecompiler::ReloadFailure>, vector<ShaderRecompiler::ReloadFailure> )>::callStatic<ShaderRecompiler>( kMergeBatchFailures, std::move( listCompileFailure ), std::move( listPrevious ) ); }
     };
 
     RHIPipelineStateDesc makeGraphicsDesc( const utf8* pVertexPath, const utf8* pPixelPath )
@@ -36,9 +37,9 @@ namespace
         return desc;
     }
 
-    ShaderReloadFailure makeCompileFailure( const utf8* pPath )
+    ShaderRecompiler::ReloadFailure makeCompileFailure( const utf8* pPath )
     {
-        ShaderReloadFailure failure{};
+        ShaderRecompiler::ReloadFailure failure{};
         failure._path         = pPath;
         failure._errorMessage = "error X3000";
         return failure;
@@ -56,7 +57,7 @@ SW_TEST_CASE( ShaderRecompilerTest, KeptPipelineIsListedOncePerFile )
     const uint32     serialAtStart = recompiler.getFailureSerial();
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/fullscreen_vs.hlsl", "shaders/post/bloom.hlsl" ), "Bloom" );
 
-    vector<ShaderReloadFailure> listFailure = recompiler.copyLastFailures();
+    vector<ShaderRecompiler::ReloadFailure> listFailure = recompiler.copyLastFailures();
     SW_REQUIRE_TRUE( listFailure.size() == 1 );
     SW_EXPECT_TRUE( listFailure[0]._path == "shaders/post/bloom.hlsl" );
     SW_EXPECT_TRUE( listFailure[0]._errorMessage.find( "Bloom" ) != string::npos );
@@ -94,7 +95,7 @@ SW_TEST_CASE( ShaderRecompilerTest, BatchDropsOnlyThePipelinesItRetried )
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/fullscreen_vs.hlsl", "shaders/post/bloom.hlsl" ), "Bloom" );
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/fullscreen_vs.hlsl", "shaders/post/tonemap.hlsl" ), "Tonemap" );
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/mesh_vs.hlsl", "shaders/surface/toon.hlsl" ), "material variant" );
-    vector<ShaderReloadFailure> listFailure = recompiler.copyLastFailures();
+    vector<ShaderRecompiler::ReloadFailure> listFailure = recompiler.copyLastFailures();
     SW_REQUIRE_TRUE( listFailure.size() == 3 );
 
     // 함께 쓰는 정점 셰이더가 바뀌었다 — 그것을 쓰는 두 PSO 를 다시 만들어 보므로 두 줄을 지운다. 다른 PSO 의 줄은 남는다.
@@ -103,9 +104,9 @@ SW_TEST_CASE( ShaderRecompilerTest, BatchDropsOnlyThePipelinesItRetried )
     SW_EXPECT_TRUE( listFailure[0]._path == "shaders/surface/toon.hlsl" );
 
     // 묶음 끝: 이번 컴파일 오류에 되돌린 줄을 잇는다. 앞 목록의 컴파일 오류 줄은 넘기지 않는다.
-    vector<ShaderReloadFailure> listPrevious = listFailure;
+    vector<ShaderRecompiler::ReloadFailure> listPrevious = listFailure;
     listPrevious.push_back( makeCompileFailure( "shaders/fixed.hlsl" ) );
-    vector<ShaderReloadFailure> listCompileFailure;
+    vector<ShaderRecompiler::ReloadFailure> listCompileFailure;
     listCompileFailure.push_back( makeCompileFailure( "shaders/broken.hlsl" ) );
     listFailure = ShaderRecompilerTestAccess::mergeBatchFailures( listCompileFailure, listPrevious );
     SW_REQUIRE_TRUE( listFailure.size() == 2 );

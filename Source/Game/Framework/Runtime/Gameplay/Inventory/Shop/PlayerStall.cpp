@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    PlayerStall::PlayerStall( const ItemCatalog& catalog, const StallRules& desc )
+    PlayerStall::PlayerStall( const ItemCatalog& catalog, const Rules& desc )
         : _listListing{}
         , _listExpired{}
         , _desc{ desc }
@@ -37,7 +37,7 @@ namespace sw
             return MarketResult::InvalidPrice;
         if ( static_cast<int32>( _listListing.size() ) >= _desc._maxListings )
             return MarketResult::Full;
-        StallListing listing;
+        Listing listing;
         listing._piece    = bag.takeFromSlot( bagSlot, count );
         listing._askPrice = askPrice;
         listing._id       = _nextID++;
@@ -80,7 +80,7 @@ namespace sw
     {
         if ( _day < MathUtil::kMaxInt32 )
             ++_day;
-        for ( StallListing& listing : _listListing )
+        for ( Listing& listing : _listListing )
         {
             const float32 roll = RandomMix::toUnitFloatExclusive( RandomMix::hashCoord( _day, listing._id, _desc._seed ) );
             if ( roll < computeSaleChance( listing._piece, listing._askPrice ) )
@@ -98,7 +98,7 @@ namespace sw
             _listExpired.push_back( listing._piece );
             listing._id = 0;
         }
-        (void)VectorUtil::removeIf( _listListing, []( const StallListing& listing )
+        (void)VectorUtil::removeIf( _listListing, []( const Listing& listing )
         { return listing._id == 0; } );
     }
 
@@ -112,7 +112,7 @@ namespace sw
         const bool bCountsValid = 0 <= _soldCount && 0 <= _day;
         const bool bMoneyValid  = 0 <= _earnings && 0 < _nextID;
         io.validate( bCountsValid && bMoneyValid );
-        io.list( _listListing, [this]( StateIO& listingIO, StallListing& listing )
+        io.list( _listListing, [this]( StateIO& listingIO, Listing& listing )
         {
             Inventory::serializeSlot( listingIO, listing._piece );
             listingIO.value( listing._askPrice );

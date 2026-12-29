@@ -25,40 +25,6 @@ namespace sw
 
     enum class NavMoveStatus : uint8;
 
-    /**
-     * @brief 다음 틱을 바꾸는 에이전트 상태 하나입니다 — 컴포넌트의 이동 결과 칸과 군중 바이트(`INavCrowd::writeAgentState`, 백엔드 몫)입니다.
-     * @details 리플레이 키의 내비게이션 몫이 에이전트마다 싣는다(`SceneNavigationSubsystem::writeSimulationState`). 자리는 절대 좌표다 — 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다.
-     */
-    struct NavAgentSimulationState
-    {
-        float3          _destination{};
-        float3          _agentPosition{};
-        float3          _nextCorner{};
-        float3          _linkStart{};
-        float3          _linkEnd{};
-        float3          _velocity{};
-        float3          _desiredVelocity{};
-        float32         _linkProgress{ 0.0f };
-        uint32          _linkID{ 0 };
-        vector<uint8>   _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
-        uint32          _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
-        vector<float3>  _listRoutePoint; ///< 먼 경로(`NavStreamRoute`) — 중간 목표 너머의 대략 점
-        float3          _routeTarget{};
-        float3          _pendingWarp{}; ///< 다음 갱신이 할 순간이동의 자리(`_bWarpPending` 일 때만)
-        NavMoveStatus   _moveStatus{};
-        NavExternalMove _outsideMove{ NavExternalMove::None }; ///< 뜬 때 아직 군중이 받지 않은 바깥 이동(`Transform` 방식)
-        bool            _bDestinationDirty{ false };           ///< 다음 갱신이 군중에 넣을 목적지 · 멈춤이 있다
-        bool            _bWarpPending{ false };
-        bool            _bHasDestination{ false };
-        bool            _bOnNavMesh{ false };
-        bool            _bOnOffMeshLink{ false };
-        bool            _bRouteIntermediate{ false };
-        bool            _bVirtualMove{ false };
-        bool            _bVirtualOverLoaded{ false };
-
-        void serializeState( StateIO& io );
-    };
-
     /** @brief 에이전트 하나의 `writeAgentResult` 가 남긴 것입니다 — 오브젝트에 쓸 트랜스폼과, 게임 스레드가 이어서 할 일(`finishAgentResult`)입니다. */
     struct NavAgentWriteResult
     {
@@ -73,6 +39,40 @@ namespace sw
     class SW_API NavAgentCrowdSync
     {
     public:
+        /**
+         * @brief 다음 틱을 바꾸는 에이전트 상태 하나입니다 — 컴포넌트의 이동 결과 칸과 군중 바이트(`INavCrowd::writeAgentState`, 백엔드 몫)입니다.
+         * @details 리플레이 키의 내비게이션 몫이 에이전트마다 싣는다(`SceneNavigationSubsystem::writeSimulationState`). 자리는 절대 좌표다 — 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다.
+         */
+        struct SimulationState
+        {
+            float3          _destination{};
+            float3          _agentPosition{};
+            float3          _nextCorner{};
+            float3          _linkStart{};
+            float3          _linkEnd{};
+            float3          _velocity{};
+            float3          _desiredVelocity{};
+            float32         _linkProgress{ 0.0f };
+            uint32          _linkID{ 0 };
+            vector<uint8>   _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
+            uint32          _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
+            vector<float3>  _listRoutePoint; ///< 먼 경로(`NavStreamRoute`) — 중간 목표 너머의 대략 점
+            float3          _routeTarget{};
+            float3          _pendingWarp{}; ///< 다음 갱신이 할 순간이동의 자리(`_bWarpPending` 일 때만)
+            NavMoveStatus   _moveStatus{};
+            NavExternalMove _outsideMove{ NavExternalMove::None }; ///< 뜬 때 아직 군중이 받지 않은 바깥 이동(`Transform` 방식)
+            bool            _bDestinationDirty{ false };           ///< 다음 갱신이 군중에 넣을 목적지 · 멈춤이 있다
+            bool            _bWarpPending{ false };
+            bool            _bHasDestination{ false };
+            bool            _bOnNavMesh{ false };
+            bool            _bOnOffMeshLink{ false };
+            bool            _bRouteIntermediate{ false };
+            bool            _bVirtualMove{ false };
+            bool            _bVirtualOverLoaded{ false };
+
+            void serializeState( StateIO& io );
+        };
+
         /**
          * @brief 에이전트를 @p runtime 의 군중에 넣거나(처음) 요청 · 자리를 맞춥니다. 처음 넣을 때 @p listRuntime 에서 @p runtime 의 자리를 에이전트에 적습니다.
          */
@@ -103,13 +103,13 @@ namespace sw
          * @brief 에이전트의 다음 틱을 바꾸는 상태를 @p outState 에 뜹니다.
          * @param pCrowd 에이전트가 든 군중(아직 들지 않았으면 nullptr — 군중 바이트가 빈다)
          */
-        static void captureAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, NavAgentSimulationState& outState );
+        static void captureAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, SimulationState& outState );
         /**
          * @brief `captureAgentState` 로 뜬 상태를 입힙니다. 컴포넌트 칸은 바로 입히고 군중 바이트는 다음 `syncAgentIntoCrowd` 가 군중에 넣은 직후 입힙니다(목적지를 다시 요청하지 않는다).
-         * @details 군중에 든 에이전트면 부른 쪽이 먼저 군중에서 뺀다(`SceneNavigationSubsystem::releaseAgent`). 값 검사는 읽기(`NavAgentSimulationState::serializeState`)가 마쳤다.
+         * @details 군중에 든 에이전트면 부른 쪽이 먼저 군중에서 뺀다(`SceneNavigationSubsystem::releaseAgent`). 값 검사는 읽기(`SimulationState::serializeState`)가 마쳤다.
          * @return 다음 갱신이 기록 쪽 슬롯에 다시 넣을 에이전트면 true 입니다 — 부른 쪽이 넣는 차례를 슬롯 차례로 맞춘다.
          */
-        [[nodiscard]] static bool applyAgentState( NavMeshAgentComponent& agent, NavAgentSimulationState&& state );
+        [[nodiscard]] static bool applyAgentState( NavMeshAgentComponent& agent, SimulationState&& state );
 
     private:
         /** @brief `Transform` 방식 에이전트의 바깥 이동을 가립니다. @p inoutCursor 는 읽히므로, 뜨기만 하는 쪽은 사본을 넘긴다. */

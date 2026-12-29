@@ -72,22 +72,22 @@ namespace sw
         ServiceReadSetConnection _readSet;
     };
 
-    /** @brief 충돌이 상한까지 이어졌을 때의 답입니다. 서비스 결과(`OnlineServiceResult`)는 `kBusy` 다. 다른 결과 형식은 특수화한다. */
-    template <typename T>
-    struct ServiceConflictResult
-    {
-        [[nodiscard]] static T make() { return T::fail( OnlineError::kBusy ); }
-    };
-
-    template <>
-    struct ServiceConflictResult<ServiceStoreResult>
-    {
-        [[nodiscard]] static ServiceStoreResult make() { return ServiceStoreResult::Conflict; }
-    };
-
     /** @brief 커밋 실행기입니다(전부 static, 저장소 스레드에서 부른다). */
     struct SW_GAME_API ServiceCommitRunner
     {
+        /** @brief 충돌이 상한까지 이어졌을 때의 답입니다. 서비스 결과(`OnlineServiceResult`)는 `kBusy` 다. 다른 결과 형식은 특수화한다. */
+        template <typename T>
+        struct ConflictResult
+        {
+            [[nodiscard]] static T make() { return T::fail( OnlineError::kBusy ); }
+        };
+
+        template <>
+        struct ConflictResult<ServiceStoreResult>
+        {
+            [[nodiscard]] static ServiceStoreResult make() { return ServiceStoreResult::Conflict; }
+        };
+
         static constexpr int32 kRemovalPageSize = 32; ///< `erasePrefix` 가 한 번에 읽어 지우는 줄 수
 
         /**
@@ -105,12 +105,12 @@ namespace sw
                     return std::move( *answer );
             }
             reportExhausted( pName );
-            return ServiceConflictResult<T>::make();
+            return ConflictResult<T>::make();
         }
 
         /**
          * @brief `run` 의 상태 열거 판입니다. @p attemptFunction( `ServiceCommitAttempt&` ) 이 `T` 를 돌려주고 `T::Conflict` 면 다시, 그 밖의 값은 끝난 답입니다.
-         * @details `T` 는 `Conflict` 열거자가 있고 `ServiceConflictResult<T>` 가 있는 상태 열거(`ServiceStoreResult` · `LedgerResult`)다. 시도마다 "Conflict 면 nullopt" 람다를 따로 쓰지 않는다.
+         * @details `T` 는 `Conflict` 열거자가 있고 `ConflictResult<T>` 가 있는 상태 열거(`ServiceStoreResult` · `LedgerResult`)다. 시도마다 "Conflict 면 nullopt" 람다를 따로 쓰지 않는다.
          */
         template <typename T, typename TAttemptFunction>
         [[nodiscard]] static T runStatus( IServiceStoreConnection& connection, const utf8* pName, TAttemptFunction&& attemptFunction )

@@ -4,16 +4,15 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputMapParams.h"
 #include "Engine/Platform/Input/Map/InputRemapSerializer.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
-#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/Map/InputMapTestAccess.h"
 
@@ -71,7 +70,7 @@ namespace
         sw::XMLDocument   doc;
         const sw::XMLNode node = doc.appendRoot( "element" );
         sw::XMLFields::writeProperties( node, source );
-        sw::ValidationContext                  context( "trigger round trip" );
+        sw::ValidationContext                 context( "trigger round trip" );
         const sw::PropertyReadResult<TParams> reread = sw::XMLFields::readProperties<TParams>( node, context );
         SW_EXPECT_TRUE_MSG( reread._bValid, context.joinMessages().c_str() );
         SW_EXPECT_TRUE( reread._value.*pTrigger == source.*pTrigger );
@@ -80,7 +79,7 @@ namespace
 
 /**
  * @brief [InputMapXMLTest] 종류 표의 줄이 종류와 맞는다 — 원소 이름은 그 종류로 돌아오고(단축키는 `bind` 라 단일 슬롯), 리바인드 슬롯은 충돌 슬롯 안이다
- * @details 변이: 종류 표(`ActionBinding.cpp` 의 `BindingTypeInfo` 줄)의 칸이 밀리면(이름 · 슬롯 수 · 장치) 아래 값이 달라진다.
+ * @details 변이: 종류 표(`ActionBinding.cpp` 의 `BindingTypes::TypeInfo` 줄)의 칸이 밀리면(이름 · 슬롯 수 · 장치) 아래 값이 달라진다.
  */
 SW_TEST_CASE( InputMapXMLTest, BindingTypeTableRowsMatchTypes )
 {

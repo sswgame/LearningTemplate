@@ -23,7 +23,7 @@ namespace sw
     /**
      * @class ReflectionProbeComponent
      * @brief 축 정렬 상자(모양 `_volume`, 중심은 이 컴포넌트의 월드 위치) 안의 표면이 반사로 받는 빛입니다. 언리얼 Box Reflection Capture, 유니티 Reflection Probe 의 자리입니다.
-     * @details 베이크(`ReflectionProbeCapture::captureProbes`, 에디터 `lighting.bakeReflectionProbes`)가 이 위치에서 면 여섯을 GPU 로 찍어 접고 거른 `.reflprobe` 를 쓰고 `_probeDataPath` 에 적는다.
+     * @details 베이크(`EditorReflectionProbeBakeSubsystem`, 에디터 `lighting.bakeReflectionProbes`)가 이 위치에서 면 여섯을 GPU 로 찍어 접고 거른 `.reflprobe` 를 쓰고 `_probeDataPath` 에 적는다.
      *          읽은 데이터의 찍은 위치가 지금 위치와 다르면(옮기고 다시 베이크하지 않았다) 쓰지 않고 오류를 남긴다 — 옛 자리의 반사를 새 자리에 비추지 않는다(폴백 없음).
      *          `_bRealtime` 이면 도는 동안 렌더러가 같은 자리에서 면을 프레임마다 하나씩 다시 찍어 데이터를 갈아 끼운다(`RealtimeReflectionCapture`, 언리얼 Real Time Capture · 유니티 Realtime 모드의
      *          Time Slicing). 옮겨 다니는 프로브는 한 바퀴 늦은 자리의 반사를 그 찍은 자리로 시차 보정해 쓰므로 위치를 견주지 않는다.

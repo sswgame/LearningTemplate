@@ -25,30 +25,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 1) parse — 컨테이너 / 프로퍼티 / 함수 / 타입 / 열거형
     // ------------------------------------------------------------------------------
-    /** @brief Sequence/Map 등 중첩 컨테이너 트리 노드 */
-    struct ParsedContainerNode
-    {
-        string                          _containerType; ///< VectorWrapper stem
-        string                          _typeName;      ///< TypeInfo 이름 (vector, unordered_map, …)
-        string                          _elementTypeName;
-        string                          _elementIdentity; ///< 원소 형식의 정체(`CursorReader::getTypeIdentity`). 원소 종류는 이름이 아니라 이것으로 가른다
-        string                          _keyTypeName;
-        shared_ptr<ParsedContainerNode> _elementNested;
-        ContainerCategory               _containerCategory;
-        uint8                           _bIsContainer         : 1;
-        uint8                           _bInvalid             : 1; ///< 컨테이너인데 인자를 clang 형식으로 읽지 못했다(알림은 이미 했다) — 프로퍼티가 실패한다
-        uint8                           _bInPlaceElementWrite : 1; ///< 원소를 제자리에서 쓰는 순서 있는 시퀀스다(표의 State 역할 — 집합 · 맵은 아니다)
-        [[maybe_unused]] uint8          _reserved             : 5;
-        [[maybe_unused]] uint16         _padding;
-
-        ParsedContainerNode() noexcept;
-
-        /**
-         * @brief 한 겹 시퀀스(중첩 · 키 없음)이고 집합이 아니면 true 입니다 — 핸들 · 참조 · 키를 원소로 받거나 자식 원소의 줄로 적을 수 있는 모양입니다.
-         * @details 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
-         */
-        bool isFlatOrderedSequence() const;
-    };
 
     /** @brief 열거형 안의 개별 enumerator 입니다. 표시 메타는 열거자 뒤의 `ENUMERATOR( … )`(언리얼 `UMETA`)에서 읽습니다. */
     struct ParsedEnumeratorInfo
@@ -65,44 +41,6 @@ namespace sw
         [[maybe_unused]] uint8       _reserved : 7;
 
         ParsedEnumeratorInfo() noexcept;
-    };
-
-    /** @brief `Min` · `Max` 글의 항 하나의 꼴입니다. */
-    enum class RangeTermType : uint8
-    {
-        Number,   ///< 숫자(`0.5`, `-3`)
-        Field,    ///< 필드 이름(`_halfSize`, `-_halfSize`). 필드 이름은 `_` 로 시작한다
-        Constant, ///< C++ 상수 이름(`kMaxLevel`, `-Ns::kMaxLevel`). 생성 전에 `PropertyResolver` 가 값으로 바꾼다
-        Invalid,  ///< 어느 꼴도 아니다(`0.5f`, `ten + 1`)
-    };
-
-    /** @brief `Min` · `Max` 글의 항 하나입니다. 뷰는 나눈 글을 가리킵니다. */
-    struct ParsedRangeTerm
-    {
-        string_view            _text;   ///< 앞뒤 공백을 뗀 항
-        string_view            _name;   ///< 이름 항의 `-` 를 뗀 이름
-        float64                _number; ///< 숫자 항의 값
-        RangeTermType          _type;
-        uint8                  _bNegate  : 1; ///< 이름 항 앞에 `-` 가 있다
-        [[maybe_unused]] uint8 _reserved : 7;
-
-        ParsedRangeTerm() noexcept;
-    };
-
-    /**
-     * @brief `Min` · `Max` 에 적은 글 그대로입니다. 숫자 하나이거나, 쉼표로 나눈 숫자 · 필드 이름(`-_halfSize`) 목록입니다.
-     * @details 숫자 하나면 인스펙터 범위(`_minRange` 등)로도 쓰입니다. 같은 타입의 필드 하나면 인스펙터가 그 필드를 읽는 함수(`_pReadMinRange`)로 씁니다.
-     *          목록 꼴과 바깥 타입의 필드는 레이아웃 스키마만 씁니다.
-     */
-    struct ParsedRangeExpr
-    {
-        string _text;
-
-        /**
-         * @brief @p text 를 쉼표로 나눠 항마다 꼴을 정합니다. 빈 항은 버립니다.
-         * @details 꼴 규칙은 여기 하나다. 애노테이션 검사 · 상수 풀이 · 코드젠 · 레이아웃 스키마가 모두 이것을 읽는다(넷이 따로 판정하면 한쪽만 받는 철자가 생긴다).
-         */
-        [[nodiscard]] static vector<ParsedRangeTerm> splitTerms( string_view text );
     };
 
     /**
@@ -123,23 +61,6 @@ namespace sw
         bool isComparison() const noexcept { return _op.empty() == false; }
     };
 
-    /** @brief 레이아웃 스키마에서 값 하나를 어떤 꼴로 인코딩하는지 나타냅니다. */
-    enum class LayoutValueType : uint8
-    {
-        Ineligible, ///< 인코딩 표 밖입니다. 그 필드를 가진 타입은 스키마가 없습니다(`ParsedLayoutType::_reason`)
-        Bool,
-        Integer,
-        Float32,
-        Float64,
-        Enum,
-        String,
-        Math,        ///< `float3` 같은 수학 타입입니다. 원소마다 실수 규칙을 씁니다
-        Vector,      ///< 가변 길이 시퀀스입니다. `MaxCount` 가 필요합니다
-        StaticArray, ///< `T[N]` · `std::array<T, N>` 입니다. 개수 없이 원소 N 개를 씁니다
-        Reflect,     ///< 다른 `REFLECT` 타입입니다. 그 타입의 필드를 씁니다
-        Bitset,      ///< `DynamicBitset` 입니다. 가변 길이라 `MaxCount` 가 필요하고, 비트를 값으로 읽고 씁니다(원소 주소가 없습니다)
-    };
-
     /** @brief 필드가 가리키는 열거형 하나입니다. 다른 헤더의 열거형도 선언에서 읽습니다. */
     struct ParsedLayoutEnum
     {
@@ -156,34 +77,114 @@ namespace sw
         vector<const ParsedEnumeratorInfo*> collectDistinctValues() const;
     };
 
-    /**
-     * @brief 필드 타입을 스키마 결합형 인코딩 표에 맞춰 분류한 결과입니다. 컨테이너는 원소를 재귀로 담습니다.
-     * @details 선언(clang 타입)에서 읽습니다. 사용자는 스키마를 따로 선언하지 않습니다.
-     */
-    struct ParsedLayoutType
-    {
-        string                       _typeName;           ///< 정규 타입 이름입니다. 생성 코드의 타입 철자와 진단에 씁니다
-        string                       _reason;             ///< Ineligible 이면 이유입니다(영문, 로그와 생성 주석에 그대로 나갑니다)
-        string                       _fullyQualifiedName; ///< Reflect 의 정규 이름
-        shared_ptr<ParsedLayoutType> _element;            ///< Vector · StaticArray 의 원소
-        shared_ptr<ParsedLayoutEnum> _enum;               ///< Enum 의 열거자
-        LayoutValueType              _type;
-        vector<string>               _listMathMember;   ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 에서 Layout 이 f32 · i32 인 줄의 Members 칸
-        uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
-        uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
-        uint8                        _bAngle       : 1; ///< 라디안 float32 하나(Layout `angle`) — 도로 적힌 숫자 경계를 라디안으로 바꾼다
-        uint8                        _bDuration    : 1; ///< 시간 길이(int64 나노초 Integer) — `Units` 로 적힌 숫자 경계를 나노초로 바꾼다
-        [[maybe_unused]] uint8       _reserved     : 4;
-
-        ParsedLayoutType() noexcept;
-
-        /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너(Vector · StaticArray, `_element` 가 있는 종류)는 원소까지 내려갑니다. */
-        const ParsedLayoutType& getLeaf() const noexcept;
-    };
-
     /** @brief PROPERTY(...) 가 붙은 멤버 필드, 또는 값 참조를 돌려주는 메서드(값이 객체 밖에 있는 프로퍼티) */
     struct ParsedPropertyInfo
     {
+        /** @brief Sequence/Map 등 중첩 컨테이너 트리 노드 */
+        struct ContainerNode
+        {
+            string                    _containerType; ///< VectorWrapper stem
+            string                    _typeName;      ///< TypeInfo 이름 (vector, unordered_map, …)
+            string                    _elementTypeName;
+            string                    _elementIdentity; ///< 원소 형식의 정체(`CursorReader::getTypeIdentity`). 원소 종류는 이름이 아니라 이것으로 가른다
+            string                    _keyTypeName;
+            shared_ptr<ContainerNode> _elementNested;
+            ContainerCategory         _containerCategory;
+            uint8                     _bIsContainer         : 1;
+            uint8                     _bInvalid             : 1; ///< 컨테이너인데 인자를 clang 형식으로 읽지 못했다(알림은 이미 했다) — 프로퍼티가 실패한다
+            uint8                     _bInPlaceElementWrite : 1; ///< 원소를 제자리에서 쓰는 순서 있는 시퀀스다(표의 State 역할 — 집합 · 맵은 아니다)
+            [[maybe_unused]] uint8    _reserved             : 5;
+            [[maybe_unused]] uint16   _padding;
+
+            ContainerNode() noexcept;
+
+            /**
+             * @brief 한 겹 시퀀스(중첩 · 키 없음)이고 집합이 아니면 true 입니다 — 핸들 · 참조 · 키를 원소로 받거나 자식 원소의 줄로 적을 수 있는 모양입니다.
+             * @details 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
+             */
+            bool isFlatOrderedSequence() const;
+        };
+
+        /**
+         * @brief `Min` · `Max` 에 적은 글 그대로입니다. 숫자 하나이거나, 쉼표로 나눈 숫자 · 필드 이름(`-_halfSize`) 목록입니다.
+         * @details 숫자 하나면 인스펙터 범위(`_minRange` 등)로도 쓰입니다. 같은 타입의 필드 하나면 인스펙터가 그 필드를 읽는 함수(`_pReadMinRange`)로 씁니다.
+         *          목록 꼴과 바깥 타입의 필드는 레이아웃 스키마만 씁니다.
+         */
+        struct RangeExpr
+        {
+            /** @brief `Min` · `Max` 글의 항 하나입니다. 뷰는 나눈 글을 가리킵니다. */
+            struct Term
+            {
+                /** @brief `Min` · `Max` 글의 항 하나의 꼴입니다. */
+                enum class Type : uint8
+                {
+                    Number,   ///< 숫자(`0.5`, `-3`)
+                    Field,    ///< 필드 이름(`_halfSize`, `-_halfSize`). 필드 이름은 `_` 로 시작한다
+                    Constant, ///< C++ 상수 이름(`kMaxLevel`, `-Ns::kMaxLevel`). 생성 전에 `PropertyResolver` 가 값으로 바꾼다
+                    Invalid,  ///< 어느 꼴도 아니다(`0.5f`, `ten + 1`)
+                };
+
+                string_view            _text;   ///< 앞뒤 공백을 뗀 항
+                string_view            _name;   ///< 이름 항의 `-` 를 뗀 이름
+                float64                _number; ///< 숫자 항의 값
+                Type                   _type;
+                uint8                  _bNegate  : 1; ///< 이름 항 앞에 `-` 가 있다
+                [[maybe_unused]] uint8 _reserved : 7;
+
+                Term() noexcept;
+            };
+
+            string _text;
+
+            /**
+             * @brief @p text 를 쉼표로 나눠 항마다 꼴을 정합니다. 빈 항은 버립니다.
+             * @details 꼴 규칙은 여기 하나다. 애노테이션 검사 · 상수 풀이 · 코드젠 · 레이아웃 스키마가 모두 이것을 읽는다(넷이 따로 판정하면 한쪽만 받는 철자가 생긴다).
+             */
+            [[nodiscard]] static vector<Term> splitTerms( string_view text );
+        };
+
+        /**
+         * @brief 필드 타입을 스키마 결합형 인코딩 표에 맞춰 분류한 결과입니다. 컨테이너는 원소를 재귀로 담습니다.
+         * @details 선언(clang 타입)에서 읽습니다. 사용자는 스키마를 따로 선언하지 않습니다.
+         */
+        struct LayoutType
+        {
+            /** @brief 레이아웃 스키마에서 값 하나를 어떤 꼴로 인코딩하는지 나타냅니다. */
+            enum class ValueType : uint8
+            {
+                Ineligible, ///< 인코딩 표 밖입니다. 그 필드를 가진 타입은 스키마가 없습니다(`LayoutType::_reason`)
+                Bool,
+                Integer,
+                Float32,
+                Float64,
+                Enum,
+                String,
+                Math,        ///< `float3` 같은 수학 타입입니다. 원소마다 실수 규칙을 씁니다
+                Vector,      ///< 가변 길이 시퀀스입니다. `MaxCount` 가 필요합니다
+                StaticArray, ///< `T[N]` · `std::array<T, N>` 입니다. 개수 없이 원소 N 개를 씁니다
+                Reflect,     ///< 다른 `REFLECT` 타입입니다. 그 타입의 필드를 씁니다
+                Bitset,      ///< `DynamicBitset` 입니다. 가변 길이라 `MaxCount` 가 필요하고, 비트를 값으로 읽고 씁니다(원소 주소가 없습니다)
+            };
+
+            string                       _typeName;           ///< 정규 타입 이름입니다. 생성 코드의 타입 철자와 진단에 씁니다
+            string                       _reason;             ///< Ineligible 이면 이유입니다(영문, 로그와 생성 주석에 그대로 나갑니다)
+            string                       _fullyQualifiedName; ///< Reflect 의 정규 이름
+            shared_ptr<LayoutType>       _element;            ///< Vector · StaticArray 의 원소
+            shared_ptr<ParsedLayoutEnum> _enum;               ///< Enum 의 열거자
+            ValueType                    _type;
+            vector<string>               _listMathMember;   ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 에서 Layout 이 f32 · i32 인 줄의 Members 칸
+            uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
+            uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
+            uint8                        _bAngle       : 1; ///< 라디안 float32 하나(Layout `angle`) — 도로 적힌 숫자 경계를 라디안으로 바꾼다
+            uint8                        _bDuration    : 1; ///< 시간 길이(int64 나노초 Integer) — `Units` 로 적힌 숫자 경계를 나노초로 바꾼다
+            [[maybe_unused]] uint8       _reserved     : 4;
+
+            LayoutType() noexcept;
+
+            /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너(Vector · StaticArray, `_element` 가 있는 종류)는 원소까지 내려갑니다. */
+            const LayoutType& getLeaf() const noexcept;
+        };
+
         /** @brief 리플렉션 이름(직렬화 키)입니다. 기본은 멤버 이름이고 `PROPERTY( Name = "..." )` 로 바꿉니다. */
         string _name;
         /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 씁니다. */
@@ -210,11 +211,11 @@ namespace sw
         /** @brief 타입 핸들(`TComponentHandle<T>`)의 대상 타입 `T` 입니다. 타입 핸들이 아니면 비어 있습니다. 이때 위 타입 이름은 내장 `ComponentHandle` 로 바뀌어 있습니다. */
         string _handleTargetTypeName;
         /** @brief 값 형식의 컨테이너 트리 뿌리입니다. 컨테이너가 아니면 `_bIsContainer` 가 꺼진 노드입니다. */
-        ParsedContainerNode _container;
+        ContainerNode _container;
         /** @brief 레이아웃 스키마에서의 분류입니다. 필드면 늘 있고, 접근자 프로퍼티는 Ineligible 입니다. */
-        shared_ptr<ParsedLayoutType> _layoutType;
-        ParsedRangeExpr              _minRangeExpr; ///< `Min` 의 글입니다. 숫자 하나면 `_minRange` 에도 들어갑니다
-        ParsedRangeExpr              _maxRangeExpr;
+        shared_ptr<LayoutType> _layoutType;
+        RangeExpr              _minRangeExpr; ///< `Min` 의 글입니다. 숫자 하나면 `_minRange` 에도 들어갑니다
+        RangeExpr              _maxRangeExpr;
         /**
          * @brief `MaxCount` 에 적은 C++ 정수 상수 이름입니다(`MaxCount = kMaxSlotCount`, `MaxCount = LedgerConstant::kMaxMemoSize`). 숫자로 적었으면 비어 있습니다.
          * @details 애노테이션 단계는 이름만 받아 두고, 선언을 아는 `PropertyResolver` 가 그 상수를 찾아 값을 `_maxCount` 에 넣습니다(`resolveMaxCountName`).
@@ -382,29 +383,29 @@ namespace sw
         }
     };
 
-    /**
-     * @brief `PROPERTY()` 가 붙은 멀티캐스트 델리게이트 필드 — 이름으로 찾아 묶을 수 있는 이벤트입니다.
-     * @details 값이 아니라 구독 목록이라 직렬화하지 않습니다. 애노테이션은 프로퍼티 표 그대로 읽고(`_annotation`), 표시 메타
-     *          (`Category` · `DisplayName` · `Tooltip` · `Meta` · `Inspector = Hidden`)만 받습니다 — 나머지는 오류입니다.
-     */
-    struct ParsedEventInfo
-    {
-        string                      _memberName; ///< C++ 필드 이름. 리플렉션 이름은 `_annotation._name`(기본은 이 이름)
-        vector<ParsedParameterInfo> _listParameter;
-        ParsedPropertyInfo          _annotation; ///< 프로퍼티 표로 읽은 애노테이션(표시 메타만 쓴다)
-    };
-
-    /** @brief `PROPERTY( Interface = I )` 포트 멤버 하나입니다 — 컴포넌트가 내보내는 리플렉션 인터페이스. */
-    struct ParsedInterfaceExport
-    {
-        string _interfaceSpelling;           ///< 소스에 적은 인터페이스 이름(`IHealthSource`)
-        string _interfaceFullyQualifiedName; ///< 포트 형식의 기반에서 찾은 정규 이름(`sw::IHealthSource`). 못 찾으면 비고 검증이 멈춘다
-        string _portMember;                  ///< 포트 멤버 이름(`_healthSourcePort`)
-    };
-
     /** @brief REFLECT 가 붙은 클래스·구조체 */
     struct ParsedTypeInfo
     {
+        /**
+         * @brief `PROPERTY()` 가 붙은 멀티캐스트 델리게이트 필드 — 이름으로 찾아 묶을 수 있는 이벤트입니다.
+         * @details 값이 아니라 구독 목록이라 직렬화하지 않습니다. 애노테이션은 프로퍼티 표 그대로 읽고(`_annotation`), 표시 메타
+         *          (`Category` · `DisplayName` · `Tooltip` · `Meta` · `Inspector = Hidden`)만 받습니다 — 나머지는 오류입니다.
+         */
+        struct EventInfo
+        {
+            string                      _memberName; ///< C++ 필드 이름. 리플렉션 이름은 `_annotation._name`(기본은 이 이름)
+            vector<ParsedParameterInfo> _listParameter;
+            ParsedPropertyInfo          _annotation; ///< 프로퍼티 표로 읽은 애노테이션(표시 메타만 쓴다)
+        };
+
+        /** @brief `PROPERTY( Interface = I )` 포트 멤버 하나입니다 — 컴포넌트가 내보내는 리플렉션 인터페이스. */
+        struct InterfaceExport
+        {
+            string _interfaceSpelling;           ///< 소스에 적은 인터페이스 이름(`IHealthSource`)
+            string _interfaceFullyQualifiedName; ///< 포트 형식의 기반에서 찾은 정규 이름(`sw::IHealthSource`). 못 찾으면 비고 검증이 멈춘다
+            string _portMember;                  ///< 포트 멤버 이름(`_healthSourcePort`)
+        };
+
         string                       _name;
         string                       _fullyQualifiedName;
         string                       _parentFullyQualifiedName;
@@ -427,17 +428,17 @@ namespace sw
         vector<ParsedPropertyInfo> _listDevProperty;
         vector<ParsedFunctionInfo> _listMethod;
         /** @brief `FUNCTION( TestCallable )` 메서드입니다(`MemberCollector::collectMethod`). 생성 코드가 개발 구성에만 표(`kArrDevMethod` · `withDevMethods`)를 낸다. `_listMethod` 와 따로라 그 목록을 읽는 검사 · 목록 산출물이 바뀌지 않는다. */
-        vector<ParsedFunctionInfo>    _listDevMethod;
-        vector<ParsedEventInfo>       _listEvent;
-        vector<ParsedInterfaceExport> _listInterfaceExport; ///< `PROPERTY( Interface = I )` 포트들(선언 차례)
-        string                        _site;                ///< 선언 위치 `파일:줄`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
-        uint32                        _version;             ///< `REFLECT( Version = N )` — 타입의 저장 판. 적지 않았으면 첫 판(0)
-        uint32                        _baseCount;           ///< 기반 클래스 수입니다. 둘 이상이면 `collectBase` 가 생성 오류로 멈추므로 코드젠에는 0 이나 1 만 옵니다
-        uint8                         _bAbstract         : 1;
-        uint8                         _bStatic           : 1;
-        uint8                         _bReflectBody      : 1;
-        uint8                         _bComponentFactory : 1;
-        uint8                         _bHideInMenu       : 1;
+        vector<ParsedFunctionInfo> _listDevMethod;
+        vector<EventInfo>          _listEvent;
+        vector<InterfaceExport>    _listInterfaceExport; ///< `PROPERTY( Interface = I )` 포트들(선언 차례)
+        string                     _site;                ///< 선언 위치 `파일:줄`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
+        uint32                     _version;             ///< `REFLECT( Version = N )` — 타입의 저장 판. 적지 않았으면 첫 판(0)
+        uint32                     _baseCount;           ///< 기반 클래스 수입니다. 둘 이상이면 `collectBase` 가 생성 오류로 멈추므로 코드젠에는 0 이나 1 만 옵니다
+        uint8                      _bAbstract         : 1;
+        uint8                      _bStatic           : 1;
+        uint8                      _bReflectBody      : 1;
+        uint8                      _bComponentFactory : 1;
+        uint8                      _bHideInMenu       : 1;
         /** @brief `REFLECT( NotPlaceable )` — 이름 생성 함수(팩토리)를 내지 않는다. 데이터(씬 · 프리팹 · "Add Component")로 놓지 못하고 코드의 `addComponent<T>()` 로만 선다. */
         uint8 _bNotPlaceable : 1;
         /** @brief 첫 기반 클래스에 `REFLECT()` 가 있습니다. 없으면 기반의 필드는 프로퍼티가 아니므로 레이아웃 스키마도 기반을 건너뜁니다. */

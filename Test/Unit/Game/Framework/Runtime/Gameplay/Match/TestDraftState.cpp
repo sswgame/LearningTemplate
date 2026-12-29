@@ -8,7 +8,7 @@ SW_TEST_FILE_BEGIN( TestDraftState )
 /** @brief [DraftStateTest] 차례가 아닌 팀과 금지 · 중복 선택은 거절하고, 끝난 뒤 자리를 바꾼다 */
 SW_TEST_CASE( DraftStateTest, AlternatingBanPick )
 {
-    sw::DraftRules rules;
+    sw::DraftState::Rules rules;
     rules._seatsPerTeam = 2;
     SW_EXPECT_TRUE( rules.parseTurns( "b0 b1 p0 p1 p1 p0" ) );
     const sw::vector<sw::hashed_string> listPool{ "a", "b", "c", "d", "e", "f" };
@@ -31,7 +31,7 @@ SW_TEST_CASE( DraftStateTest, AlternatingBanPick )
 /** @brief [DraftStateTest] 시간이 다 된 금지는 건너뛰고 고르기는 남은 것에서 정하며, 같은 씨앗은 같은 결과다 */
 SW_TEST_CASE( DraftStateTest, TimeoutIsDeterministic )
 {
-    sw::DraftRules rules;
+    sw::DraftState::Rules rules;
     rules._turnDuration = sw::Duration::fromSeconds( 1 );
     SW_EXPECT_TRUE( rules.parseTurns( "b0 p0 p1" ) );
     const sw::vector<sw::hashed_string> listPool{ "a", "b", "c" };
@@ -53,7 +53,7 @@ SW_TEST_CASE( DraftStateTest, TimeoutIsDeterministic )
 /** @brief [DraftStateTest] 차례의 자리는 팀 안에서 돌아가고, 고르기 뒤 바꾸기 시간이 지나야 끝난다 */
 SW_TEST_CASE( DraftStateTest, TurnSeatsAndSwapTime )
 {
-    sw::DraftRules rules;
+    sw::DraftState::Rules rules;
     rules._seatsPerTeam = 2;
     rules._swapDuration = sw::Duration::fromSeconds( 2 );
     SW_EXPECT_TRUE( rules.parseTurns( "b0 b1 p0 p1 p1 p0" ) );
@@ -80,7 +80,7 @@ SW_TEST_CASE( DraftStateTest, TurnSeatsAndSwapTime )
 /** @brief [DraftStateTest] 블라인드는 상대의 선택을 끝날 때까지 숨기고 상대와 겹쳐도 된다 */
 SW_TEST_CASE( DraftStateTest, BlindHidesOpponent )
 {
-    sw::DraftRules rules;
+    sw::DraftState::Rules rules;
     rules._bBlind = true;
     const sw::vector<sw::hashed_string> listPool{ "a" };
     sw::DraftState                      draft;

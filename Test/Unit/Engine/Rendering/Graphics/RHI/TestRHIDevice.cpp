@@ -5,8 +5,8 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/DevCounter.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
@@ -15,9 +15,11 @@
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
+#include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceCapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
@@ -30,8 +32,6 @@
 #include "Unit/Core/Log/FormattedLogCapture.h"
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -150,7 +150,7 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
     NotifyLatch               latch;
     LatchedResource* const    pResource = make_unique<LatchedResource>( &latch ).release(); // 다른 스레드가 Memory::destroy 로 지운다
     test::ScopedAssertCapture assertCapture;
-    thread               destroyThread( ThreadTestAccess::getKey(), "TestWorker", [&latch, pResource]()
+    thread                    destroyThread( ThreadTestAccess::getKey(), "TestWorker", [&latch, pResource]()
     {
         while ( latch._stage.load() != 1 )
         {
@@ -543,10 +543,10 @@ SW_TEST_CASE( RHINativeHandlesTest, QueryRejectsAnotherLayoutAndFillsTheMatching
 
     // 핸들은 백엔드마다 뜻이 다른 `void*` 다 — 호출처가 캐스트할 백엔드가 아니면 판이 맞아도 한 칸도 쓰지 않고, 텍스처 포인터도 주지 않는다.
     // 컨텍스트 콜백도 같은 종류 확인을 거친다.
-    RHINativeHandles otherBackend{};
-    uint32           contextVisitCount{ 0 };
+    RHINativeHandles              otherBackend{};
+    uint32                        contextVisitCount{ 0 };
     const RHINativeContextVisitor countVisit = SW_DELEGATE_LAMBDA( RHINativeContextVisitor, [&contextVisitCount]( void* /*pContext*/ )
-          { ++contextVisitCount; } );
+    { ++contextVisitCount; } );
     SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::Vulkan, otherBackend ) );
     SW_EXPECT_TRUE( device.tryGetNativeTexturePointer( RHIBackend::DirectX11, RHITextureHandle{ 1 } ) == nullptr );
     SW_EXPECT_FALSE( device.withNativeContext( RHIBackend::OpenGL, countVisit ) );
@@ -662,7 +662,7 @@ SW_TEST_CASE( RHIProgramBinaryTableTest, FileRoundTripAndRejection )
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( loaded.getByteCount() ) );
 
     vector<uint8> damaged = bytes;
-    damaged.back() = static_cast<uint8>( damaged.back() ^ 0xFFu );
+    damaged.back()        = static_cast<uint8>( damaged.back() ^ 0xFFu );
     SW_EXPECT_FALSE( loaded.load( damaged, 100u ).has_value() );
     vector<uint8> truncated = bytes;
     truncated.pop_back();
@@ -819,7 +819,7 @@ SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, RejectsDeviceBelowFloor )
     using Capabilities = VulkanPhysicalDeviceCapabilities;
     SW_EXPECT_TRUE( makeFloorCapabilities().findMissingRequirement() == nullptr );
 
-    Capabilities capabilities                           = makeFloorCapabilities();
+    Capabilities capabilities                    = makeFloorCapabilities();
     capabilities._maxComputeWorkGroupInvocations = 128; // 명세 최솟값
     SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
 
@@ -894,7 +894,7 @@ SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, RejectsDeviceBelowFloor )
  */
 SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, ClassifiesMobileGPUTraits )
 {
-    using Capabilities = VulkanPhysicalDeviceCapabilities;
+    using Capabilities        = VulkanPhysicalDeviceCapabilities;
     Capabilities capabilities = makeFloorCapabilities();
     SW_EXPECT_TRUE( capabilities.isFastIndirectDraw() );
     SW_EXPECT_FALSE( capabilities.isTileBasedRenderer( false ) );
@@ -918,7 +918,7 @@ SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, ClassifiesMobileGPUTraits )
  */
 SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, PicksTransferOnlyQueueFamily )
 {
-    using Capabilities                = VulkanPhysicalDeviceCapabilities;
+    using Capabilities         = VulkanPhysicalDeviceCapabilities;
     constexpr uint32 kGraphics = Capabilities::kQueueGraphics | Capabilities::kQueueCompute | Capabilities::kQueueTransfer;
     constexpr uint32 kCompute  = Capabilities::kQueueCompute | Capabilities::kQueueTransfer;
     constexpr uint32 kSparse   = 0x00000008; // VK_QUEUE_SPARSE_BINDING_BIT — 전송 전용 패밀리가 함께 낼 수 있다

@@ -54,7 +54,7 @@ namespace
         [[nodiscard]] bool         writeShadowCopy( const ShadowCopyParams& params, ShadowCopySerials& inoutSerials, ShadowLibraryNameState& inoutLibraryName, AbsolutePath& outShadowPath ) override
         {
             _listCopiedDependencyName.clear();
-            for ( const ShadowCopyModuleLibrary& dependency : params._listDependencyLibrary )
+            for ( const ShadowCopyParams::ModuleLibrary& dependency : params._listDependencyLibrary )
             {
                 _listCopiedDependencyName.push_back( string{ dependency._moduleName } );
             }
@@ -110,7 +110,7 @@ namespace
             if ( _failingStartCount > 0 )
             {
                 --_failingStartCount;
-                return sw::unexpected( Error{ ErrorType::ExternalFailure, "probe refused to start" } );
+                return sw::unexpected( Error{ Error::Type::ExternalFailure, "probe refused to start" } );
             }
             _startedLibrary = library;
             return {};

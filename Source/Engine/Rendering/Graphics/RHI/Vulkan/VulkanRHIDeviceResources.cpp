@@ -413,7 +413,7 @@ namespace sw
     bool VulkanRHIDevice::populateImageCreateInfo( const RHITextureDesc& desc, VkImageCreateInfo& outInfo ) const
     {
         // 메모리 없는 첨부는 첨부 용도만 받는다(TRANSIENT_ATTACHMENT 와 함께 쓸 수 있는 용도는 컬러 · 깊이 · 입력 첨부뿐,
-        // https://registry.khronos.org/vulkan/specs/latest/man/html/VkImageCreateInfo.html). 메모리는 지연 할당 종류다(`VulkanMemoryAllocator::createImage`).
+        // https://registry.khronos.org/vulkan/specs/latest/man/html/VkImageCreateInfo.html). 메모리는 지연 할당 종류다(`VulkanRHIDevice::MemoryAllocator::createImage`).
         VkImageUsageFlags usage = desc._bIsMemoryless != SW_FALSE ? VkImageUsageFlags{ VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT }
                                                                   : VkImageUsageFlags{ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT };
         if ( desc._bIsRenderTarget )
@@ -461,7 +461,7 @@ namespace sw
 
     RHITextureAllocationInfo VulkanRHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc ) const
     {
-        // 셋업 단계에서 첨부마다 한 번 묻는다(임시 이미지는 VulkanMemoryAllocator::queryImageRequirements 가 만들고 놓는다).
+        // 셋업 단계에서 첨부마다 한 번 묻는다(임시 이미지는 VulkanRHIDevice::MemoryAllocator::queryImageRequirements 가 만들고 놓는다).
         VkImageCreateInfo imageInfo{};
         if ( populateImageCreateInfo( desc, imageInfo ) == false )
             return {};

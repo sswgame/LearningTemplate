@@ -295,7 +295,7 @@ def make_cook_code_header(map_digest: dict[str, int], compiler_version: str) -> 
         __file__, "쿠커별 입력 목록(--inputs) · vcpkg 설치 기록",
         "\nnamespace sw::cookcode\n{\n"
         f'    inline constexpr const utf8* kShaderCompilerVersion = "{compiler_version}";\n\n'
-        "    inline constexpr CookCodeDigestRow kArrRow[] = {\n"
+        "    inline constexpr CookCodeDigest::Row kArrRow[] = {\n"
         + "".join(list_row)
         + "    };\n"
         "} // namespace sw::cookcode\n")

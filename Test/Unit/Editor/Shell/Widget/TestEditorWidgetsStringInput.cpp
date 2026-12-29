@@ -18,7 +18,7 @@ namespace
     {
     };
     template <typename TText>
-    struct CanInputText<TText, std::void_t<decltype( sw::editor::EditorWidgets::inputText( std::declval<sw::editor::EditorWidgetID>(), std::declval<TText>(), 0 ) )>> : std::true_type
+    struct CanInputText<TText, std::void_t<decltype( sw::editor::EditorWidgets::inputText( std::declval<sw::editor::EditorWidgets::WidgetID>(), std::declval<TText>(), 0 ) )>> : std::true_type
     {
     };
 

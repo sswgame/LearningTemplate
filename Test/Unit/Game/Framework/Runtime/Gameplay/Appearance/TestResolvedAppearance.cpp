@@ -459,7 +459,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, BodyModificationAppliesToTheBody )
     equip( "Head", "shirt" );
     resolve();
     SW_EXPECT_FALSE( hasOwner( "Torso" ) );
-    const ResolvedMorph* pMorph = _resolved.findMorph( hashed_string{}, hashed_string( "Flat" ) );
+    const ResolvedAppearance::Morph* pMorph = _resolved.findMorph( hashed_string{}, hashed_string( "Flat" ) );
     SW_REQUIRE_NOT_NULL( pMorph );
     SW_EXPECT_NEAR( pMorph->_weight, 0.25f, 1.0e-6f );
     SW_REQUIRE_EQUAL( _resolved._listMaterialValue.size(), size_t{ 1 } );
@@ -497,7 +497,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, CharacterCustomizationDrivesItsTargets )
     uint32 scalarCount  = 0;
     uint32 dyeChannel   = 0;
     uint32 paletteCount = 0;
-    for ( const ResolvedMaterialValue& value : _resolved._listMaterialValue )
+    for ( const ResolvedAppearance::MaterialValue& value : _resolved._listMaterialValue )
     {
         scalarCount += value._shape == ResolvedMaterialShape::Scalar ? 1u : 0u;
         dyeChannel += value._target == ResolvedMaterialTarget::DyeChannel ? static_cast<uint32>( value._channel ) : 0u;
@@ -604,7 +604,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, MeshHashSeesSectionMaterials )
 SW_TEST_CASE( AppearanceResolverHashTest, HashSeesEveryOutputField )
 {
     ResolvedAppearance    base;
-    ResolvedMaterialValue value;
+    ResolvedAppearance::MaterialValue value;
     value._name  = hashed_string( "_x" );
     value._value = float4( 1.0f, 0.0f, 0.0f, 0.0f );
     base._listMaterialValue.push_back( value );

@@ -104,16 +104,6 @@ namespace sw
     };
 
     /**
-     * @struct ShaderIncludeRootDomain
-     * @brief include 루트 도메인 하나입니다(`engine` → `Content/engine/resource/shaders`). 디스크 자리는 에셋 경로 해석(`AssetPaths::toDiskPath`)이 정한다 — 붙인 디스크 도메인도 같은 규칙이다.
-     */
-    struct ShaderIncludeRootDomain
-    {
-        string   _domain;        ///< 도메인 이름(문제 글의 이름)
-        DiskPath _shadersFolder; ///< 그 도메인의 `shaders` 폴더
-    };
-
-    /**
      * @class ShaderIncludeCache
      * @brief include 후보 파일의 바이트와 작업 입력 값의 표입니다. 컴파일 묶음 하나가 함께 씁니다(`ShaderCompileSession` — 그동안 파일이 바뀌지 않는다). 여러 워커가 동시에 부른다.
      */
@@ -149,11 +139,21 @@ namespace sw
     class SW_API ShaderIncludeResolver
     {
     public:
+        /**
+         * @struct RootDomain
+         * @brief include 루트 도메인 하나입니다(`engine` → `Content/engine/resource/shaders`). 디스크 자리는 에셋 경로 해석(`AssetPaths::toDiskPath`)이 정한다 — 붙인 디스크 도메인도 같은 규칙이다.
+         */
+        struct RootDomain
+        {
+            string   _domain;        ///< 도메인 이름(문제 글의 이름)
+            DiskPath _shadersFolder; ///< 그 도메인의 `shaders` 폴더
+        };
+
         /** @param pCache 파일을 한 번만 읽는 표(컴파일 묶음). nullptr 이면 부를 때마다 디스크를 본다(실행 중 컴파일) */
-        explicit ShaderIncludeResolver( vector<ShaderIncludeRootDomain> listRootDomain, shared_ptr<ShaderIncludeCache> pCache = nullptr );
+        explicit ShaderIncludeResolver( vector<RootDomain> listRootDomain, shared_ptr<ShaderIncludeCache> pCache = nullptr );
 
         /** @brief include 루트 도메인입니다(검색 순서 — engine, common). */
-        [[nodiscard]] const vector<ShaderIncludeRootDomain>& getRootDomains() const { return _listRootDomain; }
+        [[nodiscard]] const vector<RootDomain>& getRootDomains() const { return _listRootDomain; }
         /**
          * @brief 이름 그대로 적힌 include @p includeName 을 @p input 의 검색 순서로 찾아 읽습니다(FXC — 이름만 준다). 못 찾으면 빈 값입니다.
          * @details 읽은 파일과 찾아봤지만 없던 앞자리 후보를 이 스레드의 작업(`CookJob`)에 입력으로 적는다 — 그 자리에 헤더가 생기면 가려지므로 "없음" 도 의존이다.
@@ -171,8 +171,8 @@ namespace sw
         [[nodiscard]] bool validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const;
 
     private:
-        vector<ShaderIncludeRootDomain> _listRootDomain;
-        shared_ptr<ShaderIncludeCache>  _pCache;
+        vector<RootDomain>             _listRootDomain;
+        shared_ptr<ShaderIncludeCache> _pCache;
     };
 
     /**

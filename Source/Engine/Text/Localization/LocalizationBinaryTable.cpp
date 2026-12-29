@@ -74,7 +74,7 @@ namespace sw
     {
         using Internal = LocalizationBinaryTableInternal;
         if ( pData == nullptr || size < Internal::kHeaderFixedBytes + Internal::kCountBytes + Internal::kChecksumBytes )
-            return unexpected( Error{ ErrorType::InvalidArgument, "locres is too small" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "locres is too small" } );
         // 끝의 체크섬을 뺀 앞부분만 읽는다 — 표가 체크섬 자리를 읽지 못한다.
         const size_t   checksumPosition = size - Internal::kChecksumBytes;
         ByteReader     reader{ pData, checksumPosition };
@@ -84,22 +84,22 @@ namespace sw
             return unexpected( head.error() );
 
         if ( checksumReader.readUint64() != Internal::computeChecksum( pData, checksumPosition ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "locres checksum mismatch" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "locres checksum mismatch" } );
 
         string_view cultureView;
         cultureView = reader.readStringView();
         if ( reader.hasFailed() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "locres culture is out of range" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "locres culture is out of range" } );
         string culture( cultureView );
 
         const uint32 entryCount = reader.readUint32();
         const uint32 blobBytes  = reader.readUint32();
         if ( reader.hasFailed() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "locres header is truncated" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "locres header is truncated" } );
 
         const uint64 tableBytes = static_cast<uint64>( entryCount ) * Internal::kEntryBytes;
         if ( tableBytes + blobBytes != reader.getRemainingByteCount() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "locres sizes do not match the file" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "locres sizes do not match the file" } );
         ByteReader   table{ pData + reader.getOffset(), static_cast<size_t>( tableBytes ) };
         const uint8* pBlob = pData + reader.getOffset() + tableBytes;
 
@@ -110,7 +110,7 @@ namespace sw
             const uint32 offset = table.readUint32();
             const uint32 length = table.readUint32();
             if ( ByteReader::isRangeInside( offset, length, blobBytes ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "locres text is out of range" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "locres text is out of range" } );
             mapText[hash] = string( reinterpret_cast<const utf8*>( pBlob + offset ), length );
         }
         _culture = std::move( culture );

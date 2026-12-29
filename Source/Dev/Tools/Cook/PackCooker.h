@@ -13,8 +13,8 @@
  *            빌드 타깃)과 그 도메인에서 고른 파일 목록은 작업 키의 설정 해시다 — 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽고, 같으면 다시 쓰지 않는다.
  *            고르기는 팩 작업들 앞의 범위 하나(`PackDependency`)에서 읽는다(쿠킹 세션은 작업 밖 읽기를 막는다). 무변경 재쿠킹은 팩을 다시 쓰지 않는다.
  *          - DLC: 매니페스트의 `dlcAppID` 를 그 도메인의 모든 팩 헤더에 적는다(마운트가 소유를 묻는다). 본편 팩은 DLC 가 있든 없든 같아야 하고 아니면 쿠킹 오류다(`PackDependencySet::validateBaseGame`).
- *            DLC 의 파일은 같은 상대 경로의 게임 규칙(항상 담기 · 씬 청크)을 따르고(`PackDependencyGraph::makeRuleMatchID`), DLC 의 씬 청크는 본편 계획 뒤에 더한다(`PackSceneChunkPlan::append`).
- *            본편 셰이더의 변형을 DLC 만 쓰면 그 DLC 팩이 싣는다(`findShaderVariantDLCs`). `-dlc-base` 는 출시한 본편의 내용 목록과 견준다(`PackCookParams::_releasedBaseRecordPath`).
+ *            DLC 의 파일은 같은 상대 경로의 게임 규칙(항상 담기 · 씬 청크)을 따르고(`PackDependencySet::Graph::makeRuleMatchID`), DLC 의 씬 청크는 본편 계획 뒤에 더한다(`PackSceneChunkPlan::append`).
+ *            본편 셰이더의 변형을 DLC 만 쓰면 그 DLC 팩이 싣는다(`findShaderVariantDLCs`). `-dlc-base` 는 출시한 본편의 내용 목록과 견준다(`PackCooker::CookParams::_releasedBaseRecordPath`).
  *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackDependencyDomain`).
  */
 #pragma once
@@ -64,65 +64,6 @@ namespace sw
         WrittenDomains, ///< 이번에 쓴 도메인(팩 이름 줄기)의 팩만 — 일부 도메인만 쓰는 쿠킹(`-cook-dlc`)은 굽지 않은 도메인의 팩을 남긴다
     };
 
-    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 고른 게임의 `Content/game/<게임>/resource/` 하나다. */
-    struct PackCookParams
-    {
-        AbsolutePath   _projectRoot;                      ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
-        AbsolutePath   _contentRoot;                      ///< `Content/` 의 절대 경로
-        AbsolutePath   _cookedDir;                        ///< 씬 · 프리팹 · 레지스트리 쿠킹 산출물의 스테이징 루트(`--cooked-dir`)
-        AbsolutePath   _packOutputDir;                    ///< 팩을 쓸 폴더(`--pack-dir`)
-        string         _shaderFolder;                     ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
-        BuildTarget    _buildTarget{ BuildTarget::Game }; ///< 빌드 타깃 — 그 타깃이 빼는 종류를 팩에 넣지 않는다(Game 은 빼지 않는다). 이름이 작업 키 · 스테이징 폴더에 든다
-        vector<string> _listStoredExtension;              ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
-        vector<string> _listSearchPriority;               ///< 도메인의 검색 차례(`EngineConfig._assetSearch._listAssetSearchPriority`) — 팩의 마운트 우선순위가 된다(`AssetSearchOrder`)
-        bool           _bIncludeAutomation{ false };      ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
-        /**
-         * @brief 청크 목록에 적을 팩 SHA-256 · 색인 요약을 세고, 미루는 청크 팩의 블록 해시 표를 쓰는 제공자입니다.
-         * @details 미루는 청크가 있는데 비어 있으면 목록을 만들지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). 기동 필수 팩은 표를 쓰지 않는다.
-         */
-        INetSecurityProvider* _pDigestProvider{ nullptr };
-        /** @brief 선택. 있으면 청크 목록마다 분리 서명 항목(`PackChunkManifest::kSignatureEntryName`)을 함께 담는다. 패치 목록과 같은 서명자다(`-patch-sign-key`). 부르는 쪽이 쿠킹이 끝날 때까지 든다. */
-        const PackPatchSigner* _pSigner{ nullptr };
-        /**
-         * @brief 셰이더 쿠킹 요청이 만드는 바이너리 → 그 원본 셰이더와 출처 묶음입니다(`PackShaderBinaryMap`) — 위 층(렌더러의 요청 수집, `ShaderCookRequest::_listOrigin`)이 채운다.
-         *        셰이더가 없는 구성(전용 서버)은 비어 있다. 원본이 쓰이지 않는 바이너리는 팩에 싣지 않는다(`PackStagedSelection`). 요청 밖 바이너리(스탬프 · 반사 목록)는 싣는다.
-         * @details 출처 묶음 하나의 에셋 id 가 모두 닿았는데(빈 묶음은 늘) 원본이 닿지 않아 팩에서 버리는 것은 경고(`PackCooker.PackCookDroppedRequestedShader`)다 — 런타임이 찾을 셰이더가
-         *          팩에 없다. 닿지 않은 출처만 요청한 것(쓰지 않는 개발 파이프라인)은 정보 줄이다. 원본이 닿아도 출처가 하나도 닿지 않은 변형은 싣지 않는다(`isStrippedShaderVariant`).
-         */
-        PackShaderBinaryMap _mapRequestedShaderBinary;
-        /**
-         * @brief 비지 않으면 이 이름의 DLC(`dlc/<이름>` 과 그 개발 전용 팩)의 팩만 씁니다(`-cook-dlc`). 없는 이름이면 오류다.
-         * @details 고르기 · 검사 · 청크 계획은 전체 쿠킹과 같다 — 쓰는 도메인만 줄어 본편 팩과 어긋나지 않는다. 굽지 않은 도메인의 팩은 지우지 않는다.
-         */
-        string _onlyDLC;
-        /**
-         * @brief 선택(`-dlc-base`). `_onlyDLC` 와 함께만 준다 — 출시한 본편 빌드의 내용 목록(`-pack-build` 로 구운 `base.packbuild`)이고, 그 DLC 가 쓰는 본편 에셋 · 본편 팩의 셰이더 변형이 모두 거기 있어야 한다.
-         * @details 비면 지금 소스로 구운 본편하고만 견준다(개발 쿠킹에는 출시본이 없다). 판정은 `PackDependencySet::validateReleasedBaseGame` · `PackCooker::findMissingReleasedShaderVariants` 다.
-         */
-        AbsolutePath _releasedBaseRecordPath;
-    };
-
-    /** @struct PackSplitEntry @brief 나누기(`PackCooker::splitIntoParts`)의 입력 한 줄 — 도메인 기준 경로와 디스크의 원본 크기입니다(팩 안 크기는 나누기가 어림한다). */
-    struct PackSplitEntry
-    {
-        string _relativePath;
-        uint64 _sizeBytes{ 0 };
-    };
-
-    /** @struct PackPart @brief 도메인 팩 하나의 몫입니다 — 청크(빈 글이면 기본) · 번호와 담을 항목의 경로 해시(오름차순). */
-    struct PackPart
-    {
-        string         _chunk;
-        uint32         _number{ 0 };
-        uint64         _packBytes{ 0 }; ///< 이 몫의 팩 크기 어림(항목마다 섹터로 올린 페이로드 + 색인 줄 — `PackCooker::estimateEntryPackBytes`)
-        vector<uint64> _listPathHash;   ///< 오름차순
-
-        /** @brief 이 몫이 도메인의 첫 팩(기본 청크 0 번 — 정체성 색인을 담는다)인지입니다. */
-        bool isFirstPack() const { return _chunk.empty() && _number == 0; }
-        /** @brief @p pathHash 항목이 이 몫인지입니다(이진 탐색). */
-        bool contains( uint64 pathHash ) const { return std::binary_search( _listPathHash.begin(), _listPathHash.end(), pathHash ); }
-    };
-
     /**
      * @struct PackCooker
      * @brief 팩 쿠킹입니다. 파일 머리말 참고.
@@ -131,6 +72,65 @@ namespace sw
     struct PackCooker
     {
         REFLECT_BODY( DevReflect );
+        /** @struct CookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 고른 게임의 `Content/game/<게임>/resource/` 하나다. */
+        struct CookParams
+        {
+            AbsolutePath   _projectRoot;                      ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
+            AbsolutePath   _contentRoot;                      ///< `Content/` 의 절대 경로
+            AbsolutePath   _cookedDir;                        ///< 씬 · 프리팹 · 레지스트리 쿠킹 산출물의 스테이징 루트(`--cooked-dir`)
+            AbsolutePath   _packOutputDir;                    ///< 팩을 쓸 폴더(`--pack-dir`)
+            string         _shaderFolder;                     ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
+            BuildTarget    _buildTarget{ BuildTarget::Game }; ///< 빌드 타깃 — 그 타깃이 빼는 종류를 팩에 넣지 않는다(Game 은 빼지 않는다). 이름이 작업 키 · 스테이징 폴더에 든다
+            vector<string> _listStoredExtension;              ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
+            vector<string> _listSearchPriority;               ///< 도메인의 검색 차례(`EngineConfig._assetSearch._listAssetSearchPriority`) — 팩의 마운트 우선순위가 된다(`AssetSearchOrder`)
+            bool           _bIncludeAutomation{ false };      ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
+            /**
+             * @brief 청크 목록에 적을 팩 SHA-256 · 색인 요약을 세고, 미루는 청크 팩의 블록 해시 표를 쓰는 제공자입니다.
+             * @details 미루는 청크가 있는데 비어 있으면 목록을 만들지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). 기동 필수 팩은 표를 쓰지 않는다.
+             */
+            INetSecurityProvider* _pDigestProvider{ nullptr };
+            /** @brief 선택. 있으면 청크 목록마다 분리 서명 항목(`PackChunkManifest::kSignatureEntryName`)을 함께 담는다. 패치 목록과 같은 서명자다(`-patch-sign-key`). 부르는 쪽이 쿠킹이 끝날 때까지 든다. */
+            const PackPatchSigner* _pSigner{ nullptr };
+            /**
+             * @brief 셰이더 쿠킹 요청이 만드는 바이너리 → 그 원본 셰이더와 출처 묶음입니다(`PackShaderBinaryMap`) — 위 층(렌더러의 요청 수집, `ShaderCookRequest::_listOrigin`)이 채운다.
+             *        셰이더가 없는 구성(전용 서버)은 비어 있다. 원본이 쓰이지 않는 바이너리는 팩에 싣지 않는다(`PackStagedSelection`). 요청 밖 바이너리(스탬프 · 반사 목록)는 싣는다.
+             * @details 출처 묶음 하나의 에셋 id 가 모두 닿았는데(빈 묶음은 늘) 원본이 닿지 않아 팩에서 버리는 것은 경고(`PackCooker.PackCookDroppedRequestedShader`)다 — 런타임이 찾을 셰이더가
+             *          팩에 없다. 닿지 않은 출처만 요청한 것(쓰지 않는 개발 파이프라인)은 정보 줄이다. 원본이 닿아도 출처가 하나도 닿지 않은 변형은 싣지 않는다(`isStrippedShaderVariant`).
+             */
+            PackShaderBinaryMap _mapRequestedShaderBinary;
+            /**
+             * @brief 비지 않으면 이 이름의 DLC(`dlc/<이름>` 과 그 개발 전용 팩)의 팩만 씁니다(`-cook-dlc`). 없는 이름이면 오류다.
+             * @details 고르기 · 검사 · 청크 계획은 전체 쿠킹과 같다 — 쓰는 도메인만 줄어 본편 팩과 어긋나지 않는다. 굽지 않은 도메인의 팩은 지우지 않는다.
+             */
+            string _onlyDLC;
+            /**
+             * @brief 선택(`-dlc-base`). `_onlyDLC` 와 함께만 준다 — 출시한 본편 빌드의 내용 목록(`-pack-build` 로 구운 `base.packbuild`)이고, 그 DLC 가 쓰는 본편 에셋 · 본편 팩의 셰이더 변형이 모두 거기 있어야 한다.
+             * @details 비면 지금 소스로 구운 본편하고만 견준다(개발 쿠킹에는 출시본이 없다). 판정은 `PackDependencySet::validateReleasedBaseGame` · `PackCooker::findMissingReleasedShaderVariants` 다.
+             */
+            AbsolutePath _releasedBaseRecordPath;
+        };
+
+        /** @struct SplitEntry @brief 나누기(`PackCooker::splitIntoParts`)의 입력 한 줄 — 도메인 기준 경로와 디스크의 원본 크기입니다(팩 안 크기는 나누기가 어림한다). */
+        struct SplitEntry
+        {
+            string _relativePath;
+            uint64 _sizeBytes{ 0 };
+        };
+
+        /** @struct Part @brief 도메인 팩 하나의 몫입니다 — 청크(빈 글이면 기본) · 번호와 담을 항목의 경로 해시(오름차순). */
+        struct Part
+        {
+            string         _chunk;
+            uint32         _number{ 0 };
+            uint64         _packBytes{ 0 }; ///< 이 몫의 팩 크기 어림(항목마다 섹터로 올린 페이로드 + 색인 줄 — `PackCooker::estimateEntryPackBytes`)
+            vector<uint64> _listPathHash;   ///< 오름차순
+
+            /** @brief 이 몫이 도메인의 첫 팩(기본 청크 0 번 — 정체성 색인을 담는다)인지입니다. */
+            bool isFirstPack() const { return _chunk.empty() && _number == 0; }
+            /** @brief @p pathHash 항목이 이 몫인지입니다(이진 탐색). */
+            bool contains( uint64 pathHash ) const { return std::binary_search( _listPathHash.begin(), _listPathHash.end(), pathHash ); }
+        };
+
         /**
          * @brief 도메인 팩의 항목 @p listEntry 를 청크 규칙과 크기 한도(@p split)로 팩 몫들로 나눕니다. 결과는 기본 청크가 먼저이고 기본 청크 0 번은 늘 있다(빈 도메인도 첫 팩이 있다).
          * @details 청크는 규칙 순서대로 처음 맞는 패턴의 것, 아무것도 맞지 않으면 기본이다. 청크 안에서 경로 해시 순으로 놓고 합이 한도를 넘기 전에 다음 번호로 넘긴다 —
@@ -138,7 +138,7 @@ namespace sw
          *          @p mapAssignedChunk(도메인 기준 경로 → 씬 청크 — `PackSceneChunkPlan`)는 패턴 청크에 맞지 않는 항목의 청크다. 씬 청크는 패턴 청크 뒤에 이름순으로 온다.
          * @return 청크 이름이 비었거나 파일 이름에 쓸 수 없는 글자(글자 · 숫자 · `_` · `-` 밖)이거나 겹치면(씬 청크와 패턴 청크 포함) 오류입니다.
          */
-        [[nodiscard]] static expected<vector<PackPart>> splitIntoParts( const vector<PackSplitEntry>& listEntry, const PackSplitSettings& split, const unordered_map<string, string>& mapAssignedChunk );
+        [[nodiscard]] static expected<vector<Part>> splitIntoParts( const vector<SplitEntry>& listEntry, const PackSplitSettings& split, const unordered_map<string, string>& mapAssignedChunk );
         /** @brief 합친 목록 @p manifest 에서 도메인 @p domain 의 몫(이름이 `<도메인 줄기>.` 로 시작하는 청크와 그 도메인의 씬)만 고른 목록입니다. */
         static PackChunkManifest makeDomainChunkManifest( const PackChunkManifest& manifest, string_view domain );
         /**
@@ -147,7 +147,7 @@ namespace sw
          */
         [[nodiscard]] static bool tryMakeChunkManifestBytes( const PackChunkManifest& manifest, const PackPatchSigner* pSigner, vector<uint8>& outBytes, string& outSignatureHex );
         /**
-         * @brief 바이너리 @p assetID 를 요청한 출처 묶음(`PackCookParams::_mapRequestedShaderBinary`) 가운데 에셋이 모두 @p uniqueIncluded 에 든 것이 있으면 true 입니다(빈 묶음은 늘 든다).
+         * @brief 바이너리 @p assetID 를 요청한 출처 묶음(`CookParams::_mapRequestedShaderBinary`) 가운데 에셋이 모두 @p uniqueIncluded 에 든 것이 있으면 true 입니다(빈 묶음은 늘 든다).
          * @details 참이면 팩이 그 바이너리를 버릴 때 경고다 — 닿은 파이프라인 · 머티리얼이 쓰는데 원본 셰이더가 리치에서 빠졌다(참조 칸 표의 빈틈).
          */
         [[nodiscard]] static bool isRequestedByReachedOrigin( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const string& assetID );
@@ -186,14 +186,14 @@ namespace sw
          * @param outPackCount 쓰거나 기록에서 다시 쓴 팩 수입니다.
          * @return 팩 하나라도 실패하면(이유는 오류로 남긴다) false 입니다. 굽을 도메인이 하나도 없어도 false 입니다.
          */
-        [[nodiscard]] static bool cookAllPacks( const PackConfig& config, const PackCookParams& params, const CookCache& cookCache, uint32& outPackCount );
+        [[nodiscard]] static bool cookAllPacks( const PackConfig& config, const CookParams& params, const CookCache& cookCache, uint32& outPackCount );
         /**
          * @brief `cookAllPacks` 가 같은 @p config · @p params 로 담을 원본의 에셋 id(정규화)를 @p outUniqueReached 에 채웁니다. 빠진 참조 · 도메인 없음은 오류를 남기고 false 입니다.
          * @details 셰이더 굽기가 출처가 닿지 않은 변형을 굽지 않도록 쿠킹 세션 앞에서 부른다(`ShaderCookRequest::isAnyOriginReached` — 팩의 `isStrippedShaderVariant` 와 같은 판정).
          *          고르기와 같은 입력 · 같은 그래프 걷기라 팩 단계가 다시 걸어도 같은 집합이다. 언리얼 쿠커가 쿠킹할 패키지를 먼저 모으고 그 머티리얼의 셰이더 맵만 컴파일하는 자리다.
          *          `_packOutputDir` · `_cookedDir` · `_mapRequestedShaderBinary` 는 보지 않는다.
          */
-        [[nodiscard]] static bool collectReachedAssets( const PackConfig& config, const PackCookParams& params, unordered_set<string>& outUniqueReached );
+        [[nodiscard]] static bool collectReachedAssets( const PackConfig& config, const CookParams& params, unordered_set<string>& outUniqueReached );
 
     private:
         /**

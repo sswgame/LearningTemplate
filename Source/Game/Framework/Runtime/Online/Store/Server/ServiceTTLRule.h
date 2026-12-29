@@ -46,7 +46,6 @@
 namespace sw
 {
     struct ServiceBackfillRecord;
-    struct ServiceTTLSweepReport;
     template <typename TRecord>
     class ServiceRecordTable;
 
@@ -71,14 +70,6 @@ namespace sw
         [[nodiscard]] virtual bool tryMakeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const = 0;
     };
 
-    /** @brief 대상이 레코드 키이고 기준 시각을 @p TReadTime 이 읽는 표의 백필 출처입니다(쓰는 쪽이 `makeTTLIndexKey( 그 시각, 레코드 키 )` 로 줄을 넣는 표). */
-    template <ServiceTTLTimeFunction TReadTime>
-    class ServiceTTLRecordBackfillSource final : public IServiceTTLBackfillSource
-    {
-    public:
-        [[nodiscard]] bool tryMakeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override;
-    };
-
     /**
      * @brief 기한 색인을 묶음으로 나눠 도는 한 바퀴입니다(`ServiceTTLRule::visitDue`). 부른 쪽이 묶음 사이에 들고 있다가 다음 묶음에 넘깁니다.
      * @details 남긴 줄이 앞에 쌓여도 커서가 그 뒤에서 이으므로 뒤의 줄을 막지 않고, 한 바퀴에 줄마다 한 번만 시도한다.
@@ -96,6 +87,23 @@ namespace sw
     struct SW_GAME_API ServiceTTLRule
     {
         REFLECT_BODY( DevReflect );
+        /** @brief 대상이 레코드 키이고 기준 시각을 @p TReadTime 이 읽는 표의 백필 출처입니다(쓰는 쪽이 `makeTTLIndexKey( 그 시각, 레코드 키 )` 로 줄을 넣는 표). */
+        template <ServiceTTLTimeFunction TReadTime>
+        class RecordBackfillSource final : public IServiceTTLBackfillSource
+        {
+        public:
+            [[nodiscard]] bool tryMakeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override;
+        };
+
+        /** @brief 쓸기 한 번의 결과입니다. */
+        struct SweepReport
+        {
+            int32 _scannedCount{ 0 };
+            int32 _deletedCount{ 0 };
+            int32 _backfilledCount{ 0 }; ///< 백필이 넣은 색인 줄 수
+            uint8 _bWrapped{ SW_FALSE }; ///< 테이블 끝까지 훑어 커서를 비웠다
+        };
+
         hashed_string                               _table{};
         ServiceIndexTable                           _ttlIndexTable{}; ///< 비우면 `_table` 을 커서로 훑는다. 값이 있으면 이 TTL 색인을 시각 순으로 범위 읽기한다
         string                                      _keyPrefix{};     ///< 비우면 테이블 전체. 값이 있으면 이 접두어의 레코드만 훑는다(색인 규칙은 백필이 훑을 범위다)
@@ -119,7 +127,7 @@ namespace sw
          * @return 읽기나 쓰기가 Unavailable 이면 그 결과입니다. 그 밖에는 Ok 이며 Conflict 로 건너뛴 레코드는 지운 수에 넣지 않습니다.
          */
         [[nodiscard]] static ServiceStoreResult sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, UnixMilliseconds now, int32 maxScanCount, int32 maxDeleteCount,
-                                                       ServiceTTLSweepReport& outReport );
+                                                       SweepReport& outReport );
 
         /** @brief 예약 쓸기(`ServiceTTLMonitor`)에 올릴 수 있는지입니다. 모양이 맞고 쓸기 상한 둘이 양수여야 합니다 — 상한은 표마다 크기가 달라 설정이 정한다. */
         bool isSchedulable() const;
@@ -147,11 +155,11 @@ namespace sw
             }
         }
 
-        /** @brief `ServiceTTLRecordBackfillSource<TReadTime>` 하나를 만듭니다. 줄의 시각이 레코드에서 나오지 않는 표(시즌 끝으로 재는 결과)는 자기 출처를 쓴다. */
+        /** @brief `RecordBackfillSource<TReadTime>` 하나를 만듭니다. 줄의 시각이 레코드에서 나오지 않는 표(시즌 끝으로 재는 결과)는 자기 출처를 쓴다. */
         template <ServiceTTLTimeFunction TReadTime>
         static shared_ptr<const IServiceTTLBackfillSource> makeRecordBackfillSource()
         {
-            return shared_ptr<const IServiceTTLBackfillSource>( make_shared<ServiceTTLRecordBackfillSource<TReadTime>>() );
+            return shared_ptr<const IServiceTTLBackfillSource>( make_shared<RecordBackfillSource<TReadTime>>() );
         }
 
     private:
@@ -160,12 +168,12 @@ namespace sw
                                  vector<ServiceRecord>& outListDue );
         /** @brief 색인 없는 기존 레코드에 색인 줄을 넣습니다(`ServiceBackfillRecord`). 이번 회차에 @p maxScanCount 개까지 훑고, 한 회차에 바퀴 하나를 넘지 않는다. */
         [[nodiscard]] static ServiceStoreResult backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
-                                                                  ServiceTTLSweepReport& inoutReport );
+                                                                  SweepReport& inoutReport );
         [[nodiscard]] static ServiceStoreResult sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,
-                                                               int32 maxDeleteCount, ServiceTTLSweepReport& outReport );
+                                                               int32 maxDeleteCount, SweepReport& outReport );
         /** @brief 색인 줄 하나가 가리키는 대상을 지우는 트랜잭션을 짜 커밋합니다. 지운 레코드 수를 @p inoutReport 에 더하고, 묶음이 남았으면 @p outbEntryDone 이 false 입니다. */
         [[nodiscard]] static ServiceStoreResult expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
-                                                                     string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone );
+                                                                     string_view target, UnixMilliseconds cutoff, SweepReport& inoutReport, bool& outbEntryDone );
 
         /** @brief 규칙이 쓸 수 있는 모양인지입니다. 기간이 양수이고, 커서 규칙이면 시각 읽기가 있어야 합니다. */
         bool isValid() const;
@@ -174,17 +182,8 @@ namespace sw
         static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable();
     };
 
-    /** @brief 쓸기 한 번의 결과입니다. */
-    struct ServiceTTLSweepReport
-    {
-        int32 _scannedCount{ 0 };
-        int32 _deletedCount{ 0 };
-        int32 _backfilledCount{ 0 }; ///< 백필이 넣은 색인 줄 수
-        uint8 _bWrapped{ SW_FALSE }; ///< 테이블 끝까지 훑어 커서를 비웠다
-    };
-
     template <ServiceTTLTimeFunction TReadTime>
-    bool ServiceTTLRecordBackfillSource<TReadTime>::tryMakeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const
+    bool ServiceTTLRule::RecordBackfillSource<TReadTime>::tryMakeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const
     {
         UnixMilliseconds time{};
         if ( TReadTime( record, time ) == false )

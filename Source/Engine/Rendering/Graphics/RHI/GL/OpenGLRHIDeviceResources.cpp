@@ -239,8 +239,8 @@ namespace sw
     void OpenGLRHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
         // 가드가 먼저다. 이름은 컨텍스트를 쥔 뒤에 푼다(미룬 생성이 그때 끝난다).
-        const ScopedOpenGLContext contextScope( this );
-        const GLuint              ubo = contextScope.isHeld() ? resolveGlBuffer( write.getBuffer() ) : 0;
+        const ScopedContext contextScope( this );
+        const GLuint        ubo = contextScope.isHeld() ? resolveGlBuffer( write.getBuffer() ) : 0;
         if ( ubo == 0 )
             return;
         // DSA(GL 4.5)라 바인딩을 건드리지 않는다. 이 파일의 텍스처 업로드(`glTextureSubImage3D`)와 같은 전제다.
@@ -251,7 +251,7 @@ namespace sw
     {
         if ( _bInitialized == SW_FALSE )
             return RHISubmitResult::Rejected;
-        const ScopedOpenGLContext contextScope( this ); // 이름보다 먼저 쥔다(미룬 생성이 이 갱신보다 앞서 끝난다)
+        const ScopedContext contextScope( this ); // 이름보다 먼저 쥔다(미룬 생성이 이 갱신보다 앞서 끝난다)
         if ( contextScope.isHeld() == false )
             return RHISubmitResult::Busy; // 시한 안에 못 잡았다. 아무것도 쓰지 않았고 다음 프레임에 다시 낸다
         const GLuint name = resolveGlBuffer( regions.getBuffer() );
@@ -274,7 +274,7 @@ namespace sw
         if ( buffer == nullptr )
             return false;
 
-        ScopedOpenGLContext contextScope( this );
+        ScopedContext contextScope( this );
 
         OpenGLRHIDevice::OpenGLBufferRecord taken{};
         if ( _gpuBuffers.take( buffer, taken ) == false )
@@ -298,8 +298,8 @@ namespace sw
     {
         if ( _bInitialized == SW_FALSE )
             return false;
-        const ScopedOpenGLContext contextScope( this );
-        const GLuint              name = contextScope.isHeld() ? resolveGlBuffer( readback ) : 0;
+        const ScopedContext contextScope( this );
+        const GLuint        name = contextScope.isHeld() ? resolveGlBuffer( readback ) : 0;
         if ( name == 0 )
             return false;
         // 종류(GL_STREAM_READ 로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIDevice::readReadbackBuffer`).
@@ -337,7 +337,7 @@ namespace sw
         Memory::copy( _stagingRing.getBytes( staging ), upload.getMip( 0 )._pData, static_cast<size_t>( stagedBytes ) );
 
         // 컨텍스트를 빌려 올린다(어느 스레드에서나 제출할 수 있다 — 계약 4). 렌더 스레드가 프레임 끝까지 쥐고 있으면 기다리다 못 얻을 수 있고, 그때는 나중에 다시 시도하면 된다.
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
         {
             _stagingRing._allocator.free( std::move( staging ) );
@@ -416,7 +416,7 @@ namespace sw
             return RHITransferSubmit::fromUnaccepted( allocation );
         Memory::copy( _stagingRing.getBytes( staging ), desc._pData, static_cast<size_t>( stagedBytes ) );
 
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
         {
             _stagingRing._allocator.free( std::move( staging ) );
@@ -498,7 +498,7 @@ namespace sw
         if ( allocation != RHISubmitResult::Accepted )
             return RHITransferSubmit::fromUnaccepted( allocation );
 
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
         {
             _readbackRing._allocator.free( std::move( readback ) );
@@ -543,7 +543,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return nullptr;
 
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return nullptr; // 컨텍스트 없이 glGenTextures 를 부르면 이름 0 의 텍스처가 성공으로 나간다
         const uint32           mipLevels        = desc._mipLevels;
@@ -643,7 +643,7 @@ namespace sw
             return false;
 
         // 합성 FBO 표는 컨텍스트를 쥔 스레드만 만진다(가드가 곧 표의 잠금이다). 못 쥐면 표를 건드리지 않고 이 텍스처를 놓지 못한 채로 알린다.
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
         {
             SW_LOG_ERROR_ID( "OpenGLRHIDevice.DestroyTextureNoContext", "destroyTexture: the GL context could not be acquired; texture %# is not released", texture.getPacked() );
@@ -768,7 +768,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return nullptr;
 
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return nullptr;
         // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::compilePipelineStages`)이 끝냈다. 여기서는 SPIR-V 를 특수화하고 링크만 한다.
@@ -838,7 +838,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return nullptr;
 
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return nullptr;
         OpenGLRHIDevice::OpenGLPipelineStateRecord record{};

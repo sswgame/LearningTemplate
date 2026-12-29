@@ -21,7 +21,7 @@ namespace
 
         static constexpr const utf8* kSelectAndRun = "selectAndRun";
 
-        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline ) { return test::ReflectedMethod<CommandletSelection( span<const CommandletRegistration* const>, CommandletContext&, CommandletLeakBaseline )>::callStatic<CommandletRegistration>( kSelectAndRun, listRegistration, context, leakBaseline ); }
+        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletRegistration::Context& context, CommandletLeakBaseline leakBaseline ) { return test::ReflectedMethod<CommandletSelection( span<const CommandletRegistration* const>, CommandletRegistration::Context&, CommandletLeakBaseline )>::callStatic<CommandletRegistration>( kSelectAndRun, listRegistration, context, leakBaseline ); }
         static CommandletContent   findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine ) { return test::ReflectedMethod<CommandletContent( span<const CommandletRegistration* const>, const CommandLine& )>::callStatic<CommandletRegistration>( kFindRequiredContentIn, listRegistration, commandLine ); }
     };
 
@@ -43,12 +43,12 @@ namespace
 
         static bool isFirstRequested( const CommandLine& /*commandLine*/ ) { return s_bFirstRequested; }
         static bool isSecondRequested( const CommandLine& /*commandLine*/ ) { return s_bSecondRequested; }
-        static bool runFirst( CommandletContext& /*context*/ )
+        static bool runFirst( CommandletRegistration::Context& /*context*/ )
         {
             ++s_firstRunCount;
             return true;
         }
-        static bool runSecondAndFail( CommandletContext& /*context*/ )
+        static bool runSecondAndFail( CommandletRegistration::Context& /*context*/ )
         {
             ++s_secondRunCount;
             return false;
@@ -69,7 +69,7 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
 
     Util::reset( true, true );
     CommandletState   bothState;
-    CommandletContext bothContext{ commandLine, bothState, EngineSubsystemHost::kClient };
+    CommandletRegistration::Context bothContext{ commandLine, bothState, EngineSubsystemHost::kClient };
     SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, bothContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
     SW_EXPECT_EQUAL( 0u, Util::s_secondRunCount );
@@ -78,14 +78,14 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
 
     Util::reset( false, true );
     CommandletState   secondState;
-    CommandletContext secondContext{ commandLine, secondState, EngineSubsystemHost::kClient };
+    CommandletRegistration::Context secondContext{ commandLine, secondState, EngineSubsystemHost::kClient };
     SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, secondContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_secondRunCount );
     SW_EXPECT_TRUE( secondState._bFailed );
 
     Util::reset( false, false );
     CommandletState   noneState;
-    CommandletContext noneContext{ commandLine, noneState, EngineSubsystemHost::kClient };
+    CommandletRegistration::Context noneContext{ commandLine, noneState, EngineSubsystemHost::kClient };
     SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, noneContext, CommandletLeakBaseline::Keep ) == CommandletSelection::NotRequested );
     SW_EXPECT_FALSE( noneState.isHeadless() );
 }
@@ -104,7 +104,7 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
 
     Util::reset( true, true );
     CommandletState   serverState;
-    CommandletContext serverContext{ commandLine, serverState, EngineSubsystemHost::kServer };
+    CommandletRegistration::Context serverContext{ commandLine, serverState, EngineSubsystemHost::kServer };
     SW_EXPECT_LOG( "Headless.CommandletWrongHost" );
     SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, serverContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Rejected );
     SW_EXPECT_EQUAL( 0u, Util::s_firstRunCount );
@@ -114,7 +114,7 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
 
     Util::reset( true, true );
     CommandletState   clientState;
-    CommandletContext clientContext{ commandLine, clientState, EngineSubsystemHost::kClient };
+    CommandletRegistration::Context clientContext{ commandLine, clientState, EngineSubsystemHost::kClient };
     SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, clientContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
 }

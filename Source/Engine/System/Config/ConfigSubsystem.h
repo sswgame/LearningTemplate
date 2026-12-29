@@ -48,16 +48,6 @@ namespace sw
     /** @brief 이미 읽은 설정 객체를 제자리에서 덮기 직전에 부르는 울타리입니다 — 그 값을 읽는 다른 스레드(렌더 스레드)가 받은 일을 끝낼 때까지 기다린다. */
     using ConfigWriteFenceDelegate = Delegate<void()>;
 
-    /** @brief 설정 형식이 칸 사이의 규칙을 스스로 검사하는지입니다(`void validate( ValidationContext& ) const`). 칸 하나의 범위는 `PROPERTY( Min/Max )` 다. */
-    template <typename T, typename = void>
-    struct HasConfigValidate : std::false_type
-    {
-    };
-    template <typename T>
-    struct HasConfigValidate<T, std::void_t<decltype( std::declval<const T&>().validate( std::declval<ValidationContext&>() ) )>> : std::true_type
-    {
-    };
-
     /**
      * @brief 호스트 설정 하나를 어디서 읽는지입니다. `makeFromDisk`(파일 경로)와 `makeFromBaked`(configure 때 베이크한 JSON) 두 값뿐입니다.
      * @details 출처를 호출 서명에 둔다. "디스크에 없으면 베이크한 JSON" 같은 연결은 만들 수 없다 — 부르는 쪽(빌드 구성)이 하나를 고른다.
@@ -141,6 +131,16 @@ namespace sw
     class SW_API ConfigSubsystem : public Subsystem
     {
     public:
+        /** @brief 설정 형식이 칸 사이의 규칙을 스스로 검사하는지입니다(`void validate( ValidationContext& ) const`). 칸 하나의 범위는 `PROPERTY( Min/Max )` 다. */
+        template <typename T, typename = void>
+        struct HasValidate : std::false_type
+        {
+        };
+        template <typename T>
+        struct HasValidate<T, std::void_t<decltype( std::declval<const T&>().validate( std::declval<ValidationContext&>() ) )>> : std::true_type
+        {
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Config", MemoryTag::EngineMisc );
@@ -290,8 +290,8 @@ namespace sw
             T config{};
             // 형식의 검사는 로그 대신 오류 값으로 돌려준다 — 형식 지정 `readConfigJSON` 은 검사 결과를 로그로 낸다.
             if ( readConfigJSON( &config, *T::StaticType(), jsonString, pSourceLabel ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the config has an unknown key, a missing key or a bad value (the log names it)", pSourceLabel } );
-            if constexpr ( HasConfigValidate<T>::value )
+                return unexpected( Error{ Error::Type::InvalidArgument, "the config has an unknown key, a missing key or a bad value (the log names it)", pSourceLabel } );
+            if constexpr ( HasValidate<T>::value )
             {
                 const expected<void> valid = validateConfig( &config, &ConfigSubsystem::callValidate<T>, pSourceLabel );
                 if ( valid.has_value() == false )
@@ -320,7 +320,7 @@ namespace sw
         [[nodiscard]] static bool readConfigXMLDocument( void* pInstance, const TypeInfo& typeInfo, string_view documentXML, const utf8* pSourceLabel );
 
         /**
-         * @brief `readConfigJSON` 의 타입 지정 버전입니다. 형식이 칸 사이 규칙을 가지면(`HasConfigValidate`) 읽은 뒤 그 검사도 돌려 결과를 로그로 냅니다.
+         * @brief `readConfigJSON` 의 타입 지정 버전입니다. 형식이 칸 사이 규칙을 가지면(`HasValidate`) 읽은 뒤 그 검사도 돌려 결과를 로그로 냅니다.
          * @details 파일 읽기 · 구운 글 · 다시 읽기 · 층 합치기가 모두 이 길을 지나므로, 검사를 부르는 쪽마다 따로 적지 않는다(`EngineConfig::validate`).
          *          새 값에 읽고 검사까지 통과해야 @p outConfig 에 옮긴다(`StagedRead`). 틀린 칸에서 지면 @p outConfig 는 그대로다.
          */
@@ -331,7 +331,7 @@ namespace sw
             {
                 if ( readConfigJSON( &staged, *T::StaticType(), jsonString, pSourceLabel ) == false )
                     return false;
-                if constexpr ( HasConfigValidate<T>::value )
+                if constexpr ( HasValidate<T>::value )
                     return reportConfigValidation( &staged, &ConfigSubsystem::callValidate<T>, pSourceLabel );
                 else
                     return true;

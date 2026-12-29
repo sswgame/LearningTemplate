@@ -190,7 +190,7 @@ SW_TEST_CASE( JSONDocumentTest, DumpSurvivesInvalidUTF8 )
     root.set( "name" ).setString( "cut\xED\x95" ); // 잘린 UTF-8 (setString 은 바이트를 검사하지 않는다)
     const sw::expected<sw::string> dumped = document.dump( 2 );
     SW_REQUIRE_FALSE( dumped.has_value() );
-    SW_EXPECT_TRUE( dumped.error().type() == sw::ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( dumped.error().type() == sw::Error::Type::InvalidArgument );
     SW_EXPECT_FALSE( root.get( "name" ).dump().has_value() ); // 서브트리도 같은 규칙
 
     const sw::string described = root.describe();

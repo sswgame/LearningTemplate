@@ -24,15 +24,15 @@ namespace sw
 
     void CanvasTextureReferences::prepareTargets( IRHIDevice& device, const CanvasFrameData& frame, const RenderPSOCache& psoCache )
     {
-        for ( CanvasTargetReference& state : _listTarget )
+        for ( TargetReference& state : _listTarget )
         {
             state._bSeen = SW_FALSE;
         }
         const bool bServices = engine::EngineScopeUtil::isEveryEngineSubsystemBound();
         for ( const CanvasTargetDrawList& target : frame._listTarget )
         {
-            CanvasTargetReference* pState = findTarget( target._targetPath );
-            const bool             bNew   = pState == nullptr;
+            TargetReference* pState = findTarget( target._targetPath );
+            const bool       bNew   = pState == nullptr;
             if ( bNew )
             {
                 pState        = &_listTarget.emplace_back();
@@ -84,13 +84,13 @@ namespace sw
 
         // 이번 목록에 없는 대상(위젯 컴포넌트가 사라졌다)은 돌려준다.
         // 지운 칸의 핸들이 쥔 참조를 놓는다(캐시에 돌려준다).
-        VectorUtil::removeIf( _listTarget, []( const CanvasTargetReference& state )
+        VectorUtil::removeIf( _listTarget, []( const TargetReference& state )
         { return state._bSeen != SW_TRUE; } );
     }
 
     void CanvasTextureReferences::requestPathTextures( const CanvasDrawList& list )
     {
-        for ( const CanvasBatch& batch : list._listBatch )
+        for ( const CanvasDrawList::Batch& batch : list._listBatch )
         {
             for ( uint32 slot = 0; slot < batch._textureCount; ++slot )
             {
@@ -116,9 +116,9 @@ namespace sw
         return true;
     }
 
-    CanvasTargetReference* CanvasTextureReferences::findTarget( const hashed_string& path )
+    CanvasTextureReferences::TargetReference* CanvasTextureReferences::findTarget( const hashed_string& path )
     {
-        return VectorUtil::findBy<&CanvasTargetReference::_path>( _listTarget, path );
+        return VectorUtil::findBy<&TargetReference::_path>( _listTarget, path );
     }
 
     void CanvasTextureReferences::release()

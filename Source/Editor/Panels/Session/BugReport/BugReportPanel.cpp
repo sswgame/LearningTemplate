@@ -46,9 +46,9 @@ namespace sw::editor
         static void drawRowActions( const BugReportRow& row );
 
     private:
-        BugReportViewModel _viewModel;
-        BugReportViewState _viewState; ///< 줄을 다시 읽은 프레임에만 다시 채운다
-        string             _note;      ///< 메모 칸의 편집 버퍼(모으면 비운다)
+        BugReportViewModel        _viewModel;
+        BugReportViewModel::State _viewState; ///< 줄을 다시 읽은 프레임에만 다시 채운다
+        string                    _note;      ///< 메모 칸의 편집 버퍼(모으면 비운다)
 
         static constexpr float32 kActionColumnWidth = 96.0f; ///< 논리 px
     };
@@ -71,7 +71,7 @@ namespace sw::editor
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
             ImGui::SetClipboardText( row._folder.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "CopyPath" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorBugReport", "GoTo" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorBugReport", "GoTo" ) ) ) )
             BugReportViewModel::goTo( row._folder );
     }
 
@@ -103,9 +103,9 @@ namespace sw::editor
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
         const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##bugreport_rows",
-                                                                         { EditorTableColumn::stretch( "Folder", 1.0f ),
-                                                                           EditorTableColumn::stretch( "Note", 2.0f ),
-                                                                           EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ kActionColumnWidth } ) ) },
+                                                                         { EditorWidgets::TableColumn::stretch( "Folder", 1.0f ),
+                                                                           EditorWidgets::TableColumn::stretch( "Note", 2.0f ),
+                                                                           EditorWidgets::TableColumn::fixed( "", EditorWidth::px( EditorPx{ kActionColumnWidth } ) ) },
                                                                          kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;

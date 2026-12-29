@@ -165,7 +165,7 @@ namespace sw
         return pObject;
     }
 
-    bool PickupComponent::collectNearest( Blackboard& blackboard, GameObjectManager& manager, const GameObject& bagOwner, const PickupSearch& search, GameObjectHandle& inoutRefused )
+    bool PickupComponent::collectNearest( Blackboard& blackboard, GameObjectManager& manager, const GameObject& bagOwner, const Search& search, GameObjectHandle& inoutRefused )
     {
         NearestList<PickupComponent*, 1, NearestTie::Last> nearest( search._radius );
         for ( PickupComponent* pPickup : manager.getComponentRegistry().getAll<PickupComponent>() )

@@ -2,7 +2,7 @@
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"

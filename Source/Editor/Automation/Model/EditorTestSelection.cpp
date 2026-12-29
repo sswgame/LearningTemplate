@@ -85,7 +85,7 @@ namespace sw::editor
             if ( bFound == false )
             {
                 group = _listGroup.size();
-                _listGroup.push_back( EditorTestGroup{ string( suite ), {} } );
+                _listGroup.push_back( Group{ string( suite ), {} } );
             }
             _listGroup[group]._listCaseIndex.push_back( index );
         }
@@ -95,7 +95,7 @@ namespace sw::editor
     void EditorTestSelection::rebuildSelectedPattern()
     {
         _selectedPattern.clear();
-        for ( const EditorTestGroup& group : _listGroup )
+        for ( const Group& group : _listGroup )
         {
             for ( const uint32 index : group._listCaseIndex )
             {

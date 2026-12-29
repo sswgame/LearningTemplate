@@ -18,7 +18,7 @@ namespace sw
         constexpr float32 kPriceCentsPerDollar = 100.0f; ///< 값표의 달러를 센트로 적는다
     } // namespace
 
-    int32 WesternCarcass::computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill )
+    int32 WesternCarcass::computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const Kill& kill )
     {
         const WesternAnimalDef* pAnimal = catalog.findAnimal( kill._animalID );
         if ( pAnimal == nullptr )
@@ -39,7 +39,7 @@ namespace sw
         return MathUtil::clamp( stars, 0, pAnimal->_quality );
     }
 
-    WesternCarcass WesternCarcass::makeCarcass( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill )
+    WesternCarcass WesternCarcass::makeCarcass( const WesternCatalog& catalog, const ItemCatalog& items, const Kill& kill )
     {
         WesternCarcass carcass;
         carcass._animalID = kill._animalID;

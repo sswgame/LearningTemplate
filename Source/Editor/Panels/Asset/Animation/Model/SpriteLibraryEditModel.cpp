@@ -124,7 +124,7 @@ namespace sw::editor
         {
             for ( uint32 label = 0; label < static_cast<uint32>( _runtime._listCategory[category]._listLabel.size() ); ++label )
             {
-                _listRow.push_back( SpriteLibraryRow{ category, label, nullopt } );
+                _listRow.push_back( Row{ category, label, nullopt } );
             }
         }
         // 합친 목록과 이 파일의 원소는 수와 차례가 다르다 — 번호가 아니라 이름으로 짝짓는다
@@ -177,7 +177,7 @@ namespace sw::editor
         return CatalogXMLText::setAttributeValue( text, draft.getElement( *labelElement ), Internal::kRectAttribute, makeRectText( uvRect ) );
     }
 
-    expected<string> SpriteLibraryEditModel::makeTextWithoutLabel( const SpriteLibraryRow& row ) const
+    expected<string> SpriteLibraryEditModel::makeTextWithoutLabel( const Row& row ) const
     {
         using Internal            = SpriteLibraryEditModelInternal;
         string               text = getDocument().getText();
@@ -272,7 +272,7 @@ namespace sw::editor
     {
         if ( row >= _listRow.size() )
             return false;
-        const SpriteLibraryRow& target = _listRow[row];
+        const Row& target = _listRow[row];
         if ( target._element.has_value() )
             return setText( *target._element, SpriteLibraryEditModelInternal::kRectAttribute, makeRectText( uvRect ) );
         return commitEdit( makeTextWithLabel( getCategory( target )._name, getLabel( target )._name, uvRect ) );

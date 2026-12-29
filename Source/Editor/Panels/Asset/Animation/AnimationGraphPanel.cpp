@@ -135,11 +135,11 @@ namespace sw::editor
         drawAnimationToolbar();
 
         // 캔버스 오른쪽에 상태 · 전이 편집(언리얼 AnimBP 상태 기계 · 유니티 Animator 의 전이 인스펙터).
-        const float32             availWidth         = ImGui::GetContentRegionAvail().x;
-        constexpr float32         kSidePanelColumns  = 43.0f; ///< 글자 칸 수
-        constexpr float32         kSidePanelMaxRatio = 0.4f;  ///< 옆 패널이 차지할 수 있는 폭의 비
-        const float32             sideWidth          = MathUtil::min( EditorChrome::measureColumns( kSidePanelColumns ), availWidth * kSidePanelMaxRatio );
-        editor::EditorSectionDesc canvasDesc{};
+        const float32                     availWidth         = ImGui::GetContentRegionAvail().x;
+        constexpr float32                 kSidePanelColumns  = 43.0f; ///< 글자 칸 수
+        constexpr float32                 kSidePanelMaxRatio = 0.4f;  ///< 옆 패널이 차지할 수 있는 폭의 비
+        const float32                     sideWidth          = MathUtil::min( EditorChrome::measureColumns( kSidePanelColumns ), availWidth * kSidePanelMaxRatio );
+        editor::EditorChrome::SectionDesc canvasDesc{};
         canvasDesc._pID       = "AnimationGraphCanvasRegion";
         canvasDesc._childSize = EditorSize{ EditorWidth::measured( availWidth - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
         canvasDesc._flags     = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
@@ -149,7 +149,7 @@ namespace sw::editor
         }
 
         ImGui::SameLine();
-        editor::EditorSectionDesc sideDesc{};
+        editor::EditorChrome::SectionDesc sideDesc{};
         sideDesc._pID                = "AnimationGraphInspector";
         sideDesc._flags              = editor::EditorSectionFlags::Border;
         const ScopedEditorChild side = EditorChrome::beginSection( sideDesc );
@@ -159,17 +159,17 @@ namespace sw::editor
     void AnimationGraphPanel::drawInspector()
     {
         // 유니티 Animator 의 Layers 탭처럼 상태 기계(캔버스)와 그 위에 적용하는 레이어를 탭으로 나눈다.
-        const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##AnimationGraphInspectorTabs" );
+        const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "##AnimationGraphInspectorTabs" );
         if ( tabBar.isOpen() == false )
             return;
         {
-            const ScopedEditorTab graphTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Graph" ) );
+            const EditorWidgets::ScopedTab graphTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Graph" ) );
             EditorAutomationTags::record( "animationGraph.tab.graph" );
             if ( graphTab )
                 drawGraphInspector();
         }
         {
-            const ScopedEditorTab layersTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Layers" ) );
+            const EditorWidgets::ScopedTab layersTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Layers" ) );
             EditorAutomationTags::record( "animationGraph.tab.layers" );
             if ( layersTab )
             {
@@ -179,7 +179,7 @@ namespace sw::editor
             }
         }
         // 유니티 Animator 의 Parameters 탭 자리. 조건 · 가중치 · 분기 칸은 이 목록에서 고른다. 기존 탭 차례(그래프가 먼저 열림)를 지키려고 끝에 둔다.
-        const ScopedEditorTab parametersTab = EditorWidgets::beginTabItem( "Parameters" );
+        const EditorWidgets::ScopedTab parametersTab = EditorWidgets::beginTabItem( "Parameters" );
         EditorAutomationTags::record( "animationGraph.tab.parameters" );
         if ( parametersTab && _parameterEditor.draw( _graph, getDocumentEditRecorder() ) )
             _poseDraftNodeID = 0; // 초안이 바뀌기 전 이름을 들고 있을 수 있다
@@ -211,18 +211,18 @@ namespace sw::editor
                 }
             }
             // 고른 노드 둘(고른 순서)을 잇는다 — 캔버스에서 노드를 누르고 Ctrl 로 둘째를 고른다.
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "LinkSelected" ), SW_LOCKEY( "EditorAnimationGraph", "LinkSelectedTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "LinkSelected" ), SW_LOCKEY( "EditorAnimationGraph", "LinkSelectedTip" ) ) ) )
                 linkSelectedNodes();
             EditorAutomationTags::record( "animationGraph.linkSelected" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Load" ), SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Load" ), SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) ) ) )
                 reloadDocument();
             EditorAutomationTags::record( "animationGraph.load" );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "animationGraph", SW_LOCKEY( "EditorAnimationGraph", "SaveTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EditorAnimationGraph", "PlayTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EditorAnimationGraph", "PlayTip" ) ) ) )
                 _preview.play( _graph, getLoadedAssetPath() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Advance" ), SW_LOCKEY( "EditorAnimationGraph", "AdvanceTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Advance" ), SW_LOCKEY( "EditorAnimationGraph", "AdvanceTip" ) ) ) )
                 _preview.advance( _graph, getLoadedAssetPath() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorAnimationGraph", "StopTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorAnimationGraph", "StopTip" ) ) ) )
                 _preview.stop();
 
             ImGui::SameLine();
@@ -367,10 +367,10 @@ namespace sw::editor
         }
         if ( pEntry != nullptr )
             listStartNode.push_back( pEntry->_id );
-        vector<EditorGraphEdge> listEdge;
+        vector<EditorNodeGraphRules::GraphEdge> listEdge;
         for ( const GraphLink& link : _graph._listLink )
         {
-            listEdge.push_back( EditorGraphEdge{ link._fromNode, link._toNode } );
+            listEdge.push_back( EditorNodeGraphRules::GraphEdge{ link._fromNode, link._toNode } );
         }
         vector<EditorGraphNodeIssue> listIssue;
         EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
@@ -664,14 +664,14 @@ namespace sw::editor
         EditorWidth::fill().applyToNextItem();
         {
             // 첫 칸 "Default" 는 값 없음(클립의 반복 방식을 따른다)이고, 나머지는 LoopMode 열거자를 리플렉션에서 읽어 열거자가 늘어도 따라온다.
-            const EnumInfo*        pLoopInfo = EnumNameCache::findEnumInfo<LoopMode>();
-            const utf8*            pPreview  = pNode->_loopMode.has_value() ? EditorWidgets::findEnumLabel( pLoopInfo, static_cast<int64>( *pNode->_loopMode ) ) : "Default";
-            const ScopedEditorMenu combo     = EditorWidgets::beginCombo( "##stateLoop", pPreview );
+            const EnumInfo*                 pLoopInfo = EnumNameCache::findEnumInfo<LoopMode>();
+            const utf8*                     pPreview  = pNode->_loopMode.has_value() ? EditorWidgets::findEnumLabel( pLoopInfo, static_cast<int64>( *pNode->_loopMode ) ) : "Default";
+            const EditorWidgets::ScopedMenu combo     = EditorWidgets::beginCombo( "##stateLoop", pPreview );
             if ( combo.isOpen() && pLoopInfo != nullptr )
             {
                 if ( EditorWidgets::drawSelectable( { "Default", pNode->_loopMode.has_value() == false } ) )
                     AnimationGraphEditModel::setStateLoopMode( pNode->_loopMode, getDocumentEditRecorder(), optional<LoopMode>{} );
-                for ( const EnumeratorInfo& enumerator : pLoopInfo->_listEnumerator )
+                for ( const EnumInfo::EnumeratorInfo& enumerator : pLoopInfo->_listEnumerator )
                 {
                     const LoopMode mode = static_cast<LoopMode>( enumerator._value );
                     if ( EditorWidgets::drawSelectable( { EditorWidgets::findEnumLabel( pLoopInfo, enumerator._value ), pNode->_loopMode.has_value() && *pNode->_loopMode == mode } ) )
@@ -739,7 +739,7 @@ namespace sw::editor
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeight" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeightTip" ) );
             hashed_string weight = shown._weightParameter;
-            if ( AnimationGraphParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _graph, weight, AnimationParameterType::Float, AnimationParameterType::Float, false ) )
+            if ( ParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _graph, weight, AnimationParameterType::Float, AnimationParameterType::Float, false ) )
             {
                 edit()._weightParameter = weight;
                 bEdited                 = true;
@@ -750,7 +750,7 @@ namespace sw::editor
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxis" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxisTip" ) );
             EditorWidth::fill().applyToNextItem();
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##poseMirrorAxis", EnumNameCache::getEnumName( *shown._mirrorAxis ) ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##poseMirrorAxis", EnumNameCache::getEnumName( *shown._mirrorAxis ) ) )
             {
                 for ( const CoordinateAxis axis : { CoordinateAxis::X, CoordinateAxis::Y, CoordinateAxis::Z } )
                 {
@@ -802,7 +802,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> branchParamMark;
                 formatstring( branchParamMark, "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
                 hashed_string branchParameter = section._branchParameter;
-                if ( AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, branchParameter, AnimationParameterType::Bool, AnimationParameterType::Bool, true ) )
+                if ( ParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, branchParameter, AnimationParameterType::Bool, AnimationParameterType::Bool, true ) )
                 {
                     edit()._listSection[sectionIndex]._branchParameter = branchParameter;
                     bEdited                                            = true;
@@ -899,7 +899,7 @@ namespace sw::editor
         const AnimationParameterType otherType = bTrigger ? AnimationParameterType::Trigger : AnimationParameterType::Bool;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Param" ) );
         ImGui::SameLine();
-        if ( AnimationGraphParameterEditor::drawPicker( "##conditionParam", "animationGraph.condition.param", _graph, pLink->_parameter, type, otherType, false ) )
+        if ( ParameterEditor::drawPicker( "##conditionParam", "animationGraph.condition.param", _graph, pLink->_parameter, type, otherType, false ) )
         {
             if ( pLink->_condition == AnimationConditionType::None )
                 pLink->_condition = AnimationConditionType::Compare;
@@ -923,7 +923,7 @@ namespace sw::editor
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();
         {
-            const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##conditionOp", getChoiceName( choiceIndex ) );
+            const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##conditionOp", getChoiceName( choiceIndex ) );
             EditorAutomationTags::record( "animationGraph.condition.op" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionOpTip" ) );
             if ( combo.isOpen() )

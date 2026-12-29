@@ -50,7 +50,7 @@ SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
         }
     }
     sw::GridPathfinder pathfinder;
-    sw::GridPathQuery  query{};
+    sw::GridPathfinder::PathQuery query{};
     query._start   = sw::int2{ 0, 1 };
     query._goal    = sw::int2{ 4, 1 };
     query._bSmooth = SW_FALSE;

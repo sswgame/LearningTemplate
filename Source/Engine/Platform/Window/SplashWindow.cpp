@@ -21,7 +21,7 @@ namespace sw
          */
         unique_ptr<ISplashBackend> createPlatformSplash()
         {
-            const WindowPlatformFactory* const pFactory = WindowPlatform::find();
+            const WindowPlatform::Factory* const pFactory = WindowPlatform::find();
             return pFactory != nullptr ? pFactory->_pfnCreateSplash() : nullptr;
         }
     } // namespace

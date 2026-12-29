@@ -33,35 +33,6 @@ namespace sw
     class GameObject;
     class GameObjectManager;
 
-    /** @brief 표면 종류 하나의 발걸음 기록입니다 — 센 수와 그 종류를 마지막으로 밟은 반응. */
-    struct SurfaceFootstepTypeStats
-    {
-        uint32        _count{ 0 };
-        hashed_string _lastSound{};
-        string        _lastEffect{};
-        uint8         _bLastWet{ SW_FALSE };
-    };
-
-    /**
-     * @brief 발걸음 기록 한 벌입니다 — 종류마다 센 수와 마지막 발걸음의 반응(종류 · 마름/젖음 · 소리 · 효과). 씬 전체 한 벌과 걸은 오브젝트마다 한 벌을 둔다
-     *        (여럿이 함께 걸어도 한 오브젝트의 반응을 따로 본다 — 감시 값 `Surface.Object*`).
-     */
-    struct SW_API SurfaceFootstepRecord
-    {
-        /// 종류 이름 → 그 종류의 기록. 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나라, 종류마다의 반응은 여기서 본다.
-        unordered_map<hashed_string, SurfaceFootstepTypeStats> _mapType{};
-        hashed_string                                          _lastType{};
-
-        /** @brief 종류 @p type 를 밟은 발걸음 수입니다. */
-        uint32 getCount( const hashed_string& type ) const;
-        /** @brief 종류 @p type 의 기록입니다. 밟은 적이 없으면 nullptr 입니다. */
-        const SurfaceFootstepTypeStats* findType( const hashed_string& type ) const;
-        /** @brief 마지막 발걸음의 기록입니다. 발걸음이 없으면 nullptr 입니다. */
-        const SurfaceFootstepTypeStats* findLast() const { return findType( _lastType ); }
-        /** @brief 발걸음 하나(종류 @p type, 고른 반응 @p step, 젖음 @p bWet)를 적습니다. */
-        void record( const hashed_string& type, const SurfaceReactionDef& step, bool bWet );
-    };
-
     /**
      * @class SurfaceFootprintSubsystem
      * @brief 씬마다 하나 있는 발걸음 반응입니다(파일 머리말 참고).
@@ -69,6 +40,35 @@ namespace sw
     class SW_API SurfaceFootprintSubsystem final : public ISceneSubsystem
     {
     public:
+        /**
+         * @brief 발걸음 기록 한 벌입니다 — 종류마다 센 수와 마지막 발걸음의 반응(종류 · 마름/젖음 · 소리 · 효과). 씬 전체 한 벌과 걸은 오브젝트마다 한 벌을 둔다
+         *        (여럿이 함께 걸어도 한 오브젝트의 반응을 따로 본다 — 감시 값 `Surface.Object*`).
+         */
+        struct SW_API FootstepRecord
+        {
+            /** @brief 표면 종류 하나의 발걸음 기록입니다 — 센 수와 그 종류를 마지막으로 밟은 반응. */
+            struct TypeStats
+            {
+                uint32        _count{ 0 };
+                hashed_string _lastSound{};
+                string        _lastEffect{};
+                uint8         _bLastWet{ SW_FALSE };
+            };
+
+            /// 종류 이름 → 그 종류의 기록. 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나라, 종류마다의 반응은 여기서 본다.
+            unordered_map<hashed_string, TypeStats> _mapType{};
+            hashed_string                           _lastType{};
+
+            /** @brief 종류 @p type 를 밟은 발걸음 수입니다. */
+            uint32 getCount( const hashed_string& type ) const;
+            /** @brief 종류 @p type 의 기록입니다. 밟은 적이 없으면 nullptr 입니다. */
+            const TypeStats* findType( const hashed_string& type ) const;
+            /** @brief 마지막 발걸음의 기록입니다. 발걸음이 없으면 nullptr 입니다. */
+            const TypeStats* findLast() const { return findType( _lastType ); }
+            /** @brief 발걸음 하나(종류 @p type, 고른 반응 @p step, 젖음 @p bWet)를 적습니다. */
+            void record( const hashed_string& type, const SurfaceReactionDef& step, bool bWet );
+        };
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 발자국은 그리기 전용이다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -98,9 +98,9 @@ namespace sw
         /** @brief 이 씬에서 찍은 젖은 자국 수입니다(누적). */
         uint32 getWetPrintCount() const { return _wetPrintCount; }
         /** @brief 씬 전체의 발걸음 기록입니다. */
-        const SurfaceFootstepRecord& getSceneRecord() const { return _sceneRecord; }
+        const FootstepRecord& getSceneRecord() const { return _sceneRecord; }
         /** @brief 오브젝트 @p objectID 의 발걸음 기록입니다. 걸은 적이 없으면 nullptr 입니다. */
-        const SurfaceFootstepRecord* findObjectRecord( uint64 objectID ) const;
+        const FootstepRecord* findObjectRecord( uint64 objectID ) const;
 
     private:
         /** @brief 걸은 오브젝트 하나의 젖은 발입니다. */
@@ -116,11 +116,11 @@ namespace sw
         void playSound( const hashed_string& sound, const float3& point, const GameObject* pSource ) const;
 
     private:
-        GameObjectManager*                           _pManager;
-        SurfaceFootstepRecord                        _sceneRecord;
-        unordered_map<uint64, SurfaceFootstepRecord> _mapObjectRecord; ///< 걸은 오브젝트 id → 그 오브젝트의 기록(놓인 오브젝트는 `onObjectsDestroyed` 가 지운다)
-        unordered_map<uint64, WetFeetState>          _mapWetFeet;      ///< 걸은 오브젝트 id → 젖은 발(자국을 다 남기거나 오브젝트가 놓이면 지운다)
-        uint32                                       _placedCount;
-        uint32                                       _wetPrintCount;
+        GameObjectManager*                    _pManager;
+        FootstepRecord                        _sceneRecord;
+        unordered_map<uint64, FootstepRecord> _mapObjectRecord; ///< 걸은 오브젝트 id → 그 오브젝트의 기록(놓인 오브젝트는 `onObjectsDestroyed` 가 지운다)
+        unordered_map<uint64, WetFeetState>   _mapWetFeet;      ///< 걸은 오브젝트 id → 젖은 발(자국을 다 남기거나 오브젝트가 놓이면 지운다)
+        uint32                                _placedCount;
+        uint32                                _wetPrintCount;
     };
 } // namespace sw

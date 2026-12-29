@@ -617,7 +617,7 @@ SW_TEST_CASE( FrameViewResourcesTest, ExtensionDeclarationsKeepAttachments )
     SW_EXPECT_FALSE( fixture.has( "SceneDepthCopy" ) );
 
     ExtensionPassParams readerParams{};
-    readerParams._listRead.push_back( ExtensionPassRead{ hashed_string( "SceneDepthCopy" ), EngineTextureRole::SceneDepthCopy } );
+    readerParams._listRead.push_back( ExtensionPassParams::Read{ hashed_string( "SceneDepthCopy" ), EngineTextureRole::SceneDepthCopy } );
     readerParams._listWrite.push_back( hashed_string( "DBufferA" ) );
     const ExtensionPassAttachmentIndex readerIndex = ExtensionPassAttachmentIndex::make( readerParams, fixture._pipeline.getDesc() );
     ExtensionFramePass                 reader{};

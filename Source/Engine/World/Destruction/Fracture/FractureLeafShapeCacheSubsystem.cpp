@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    void FractureLeafShapeManager::makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint )
+    void FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint )
     {
         outListPoint.clear();
         const float3& centroid = asset._graph._listNode[leaf]._centroid;
@@ -27,7 +27,7 @@ namespace sw
         }
     }
 
-    void FractureLeafShapeManager::makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon )
+    void FractureLeafShapeCacheSubsystem::Manager::makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon )
     {
         vector<float2> listSorted;
         for ( const float3& point : listPoint )
@@ -75,8 +75,8 @@ namespace sw
         }
     }
 
-    FractureLeafShapeManager::FractureLeafShapeManager( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink,
-                                                        const hashed_string& material )
+    FractureLeafShapeCacheSubsystem::Manager::Manager( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink,
+                                                       const hashed_string& material )
         : _pScene3D{ pScene3D }
         , _pScene2D{ pScene2D }
         , _asset{ std::move( asset ) }
@@ -90,17 +90,17 @@ namespace sw
         _listShape.assign( _pendingCount, PhysicsShapeHandle{} );
     }
 
-    FractureLeafShapeManager::FractureLeafShapeManager( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
-        : FractureLeafShapeManager( &scene, nullptr, std::move( asset ), scale, shrink, material )
+    FractureLeafShapeCacheSubsystem::Manager::Manager( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
+        : Manager( &scene, nullptr, std::move( asset ), scale, shrink, material )
     {
     }
 
-    FractureLeafShapeManager::FractureLeafShapeManager( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
-        : FractureLeafShapeManager( nullptr, &scene, std::move( asset ), scale, shrink, material )
+    FractureLeafShapeCacheSubsystem::Manager::Manager( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
+        : Manager( nullptr, &scene, std::move( asset ), scale, shrink, material )
     {
     }
 
-    FractureLeafShapeManager::~FractureLeafShapeManager()
+    FractureLeafShapeCacheSubsystem::Manager::~Manager()
     {
         for ( const PhysicsShapeHandle& shape : _listShape )
         {
@@ -113,13 +113,13 @@ namespace sw
         }
     }
 
-    PhysicsShapeHandle FractureLeafShapeManager::getOrCreateShape( uint32 leaf )
+    PhysicsShapeHandle FractureLeafShapeCacheSubsystem::Manager::getOrCreateShape( uint32 leaf )
     {
         PhysicsShapeHandle& slot = _listShape[leaf];
         if ( slot.isValid() )
             return slot;
         vector<float3> listPoint;
-        FractureLeafShapeManager::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
+        Manager::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
         if ( _pScene3D != nullptr )
         {
             PhysicsShapeDesc3D shape;
@@ -131,7 +131,7 @@ namespace sw
         {
             PhysicsShapeDesc2D shape;
             shape._type = PhysicsShapeType2D::Polygon;
-            FractureLeafShapeManager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
+            Manager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
             slot = _pScene2D->createShape( vector_reference<const PhysicsShapeDesc2D>{ &shape, 1 }, _material );
         }
         if ( slot.isValid() )
@@ -139,7 +139,7 @@ namespace sw
         return slot;
     }
 
-    uint32 FractureLeafShapeManager::warm( const FrameTimeBudget& budget )
+    uint32 FractureLeafShapeCacheSubsystem::Manager::warm( const FrameTimeBudget& budget )
     {
         const uint32 pendingBefore = _pendingCount;
         const uint32 leafCount     = static_cast<uint32>( _listShape.size() );

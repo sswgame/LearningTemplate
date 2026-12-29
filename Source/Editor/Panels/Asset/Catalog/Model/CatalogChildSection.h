@@ -24,24 +24,24 @@ namespace sw::editor
 
     using CatalogChildPath = vector<CatalogChildStep>;
 
-    /** @brief 표의 칸 하나입니다. */
-    struct CatalogChildCell
-    {
-        string _column{};
-        string _value{};             ///< 적었으면 적은 값, 아니면 물려받은 값
-        bool   _bWritten{ false };   ///< 이 항목이 적었다.
-        bool   _bInherited{ false }; ///< 적지 않았고 부모에 있다.
-        bool   _bKey{ false };       ///< 열쇠 칸이다 — 물려받은 원소의 열쇠는 고칠 수 없다.
-    };
-
     /** @brief 표의 줄 하나, 곧 자식 원소 하나입니다. */
     struct CatalogChildNode
     {
-        CatalogChildPath         _path{};
-        vector<CatalogChildCell> _listCell{};          ///< 구역의 `_listColumn` 순서
-        bool                     _bInherited{ false }; ///< 부모에 같은 원소가 있다.
-        bool                     _bRemoved{ false };   ///< `_op="Remove"` 로 뺐다. 합친 결과에는 없고 되돌릴 수 있게 보인다.
-        bool                     _bMoved{ false };     ///< `_before` · `_after` 를 적었다.
+        /** @brief 표의 칸 하나입니다. */
+        struct Cell
+        {
+            string _column{};
+            string _value{};             ///< 적었으면 적은 값, 아니면 물려받은 값
+            bool   _bWritten{ false };   ///< 이 항목이 적었다.
+            bool   _bInherited{ false }; ///< 적지 않았고 부모에 있다.
+            bool   _bKey{ false };       ///< 열쇠 칸이다 — 물려받은 원소의 열쇠는 고칠 수 없다.
+        };
+
+        CatalogChildPath _path{};
+        vector<Cell>     _listCell{};          ///< 구역의 `_listColumn` 순서
+        bool             _bInherited{ false }; ///< 부모에 같은 원소가 있다.
+        bool             _bRemoved{ false };   ///< `_op="Remove"` 로 뺐다. 합친 결과에는 없고 되돌릴 수 있게 보인다.
+        bool             _bMoved{ false };     ///< `_before` · `_after` 를 적었다.
     };
 
     /** @brief 구역이 원소를 합치는 규칙입니다(`Content/engine/resource/settings/data_catalog_inheritance.xml`). */

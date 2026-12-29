@@ -345,9 +345,9 @@ namespace sw
         if ( bNoPlacedTextures || aliasPlan._listPlaceable.size() < 2 )
             return;
         IRHIDevice&                         device = *_pDevice;
-        vector<RenderGraphMemoryItem>       listItem;
+        vector<RenderGraphMemoryPlan::Item> listItem;
         vector<const RenderPassAttachment*> listAttachment;
-        for ( const RenderGraphAliasCandidate& candidate : aliasPlan._listPlaceable )
+        for ( const RenderGraphAliasPlan::Candidate& candidate : aliasPlan._listPlaceable )
         {
             // 이번 프레임에 쓰지 않는 첨부(빠진 패스의 출력)는 나중에 그 패스가 처음 돌 때 자기 텍스처로 만든다 — 힙 계획에 넣지 않는다.
             if ( _listScratchWrittenAttachment[candidate._attachmentIndex] == SW_FALSE )
@@ -361,7 +361,7 @@ namespace sw
             const RHITextureAllocationInfo info = device.getTextureAllocationInfo( desc );
             if ( info._sizeBytes == 0 )
                 continue;
-            listItem.push_back( RenderGraphMemoryItem{ candidate._name, info._sizeBytes, info._alignment, candidate._firstLevel, candidate._lastLevel } );
+            listItem.push_back( RenderGraphMemoryPlan::Item{ candidate._name, info._sizeBytes, info._alignment, candidate._firstLevel, candidate._lastLevel } );
             listAttachment.push_back( pAttachment );
         }
         const RenderGraphMemoryPlan plan = RenderGraphMemoryPlan::make( listItem );

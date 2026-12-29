@@ -80,28 +80,6 @@ namespace sw
         CallLastCard,
     };
 
-    /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
-    struct SheddingCardEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            Played = 0, ///< `_cardID` 가 낸 카드이다
-            Drew,       ///< `_value` 는 뽑은 장수이다
-            Skipped,
-            Reversed,
-            ColorChosen, ///< `_value` 는 SheddingCardColor 이다
-            LastCardDeclared,
-            LastCardPenalty, ///< `_player` 는 벌칙을 받은 사람이고 `_value` 는 장수이다
-            Reshuffled,
-            Won,
-        };
-        optional<int32> _player{};
-        int32           _value{ 0 };
-        uint16          _cardID{ Card::kNoCard };
-        Type            _type{ Type::Played };
-    };
-
     /**
      * @class SheddingCardGame
      * @brief 셰딩 카드 게임 한 판을 진행합니다. 결과가 결정적입니다. 뽑을 더미가 떨어지면 버린 더미를 같은 난수로 섞습니다.
@@ -148,6 +126,28 @@ namespace sw
         int32 getWinner() const { return _winner; }
 
     private:
+        /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
+        struct Event
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                Played = 0, ///< `_cardID` 가 낸 카드이다
+                Drew,       ///< `_value` 는 뽑은 장수이다
+                Skipped,
+                Reversed,
+                ColorChosen, ///< `_value` 는 SheddingCardColor 이다
+                LastCardDeclared,
+                LastCardPenalty, ///< `_player` 는 벌칙을 받은 사람이고 `_value` 는 장수이다
+                Reshuffled,
+                Won,
+            };
+            optional<int32> _player{};
+            int32           _value{ 0 };
+            uint16          _cardID{ Card::kNoCard };
+            Type            _type{ Type::Played };
+        };
+
         /** @brief 섞인 더미 @p deck 에서 손패를 나누고 첫 장을 뒤집은 배치를 만듭니다. */
         static void makeDealtLayout( const SheddingCardRules& settings, CardPile&& deck, SheddingCardLayout& outLayout );
         int32       findNextPlayer( int32 player, int32 steps ) const;
@@ -172,7 +172,7 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        NotificationBuffer<SheddingCardEvent> _eventBuffer;
+        NotificationBuffer<Event> _eventBuffer;
         PROPERTY( NoSave )
         SheddingCardRules _settings;
         PROPERTY( NoSave )

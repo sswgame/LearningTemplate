@@ -19,7 +19,7 @@ namespace sw
         constexpr const utf8* kVFXEffectPoolSubsystemObjectName = "VFXPooledEffect";
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( VFXEffectPoolSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
+    SW_SCENE_SUBSYSTEM( VFXEffectPoolSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     VFXEffectPoolSubsystem::VFXEffectPoolSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

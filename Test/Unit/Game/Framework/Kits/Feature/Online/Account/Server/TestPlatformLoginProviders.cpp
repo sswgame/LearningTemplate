@@ -68,9 +68,9 @@ namespace
                 writer.key( "alg" );
                 writer.valueString( "RS256" );
                 writer.key( "n" );
-                writer.valueString( Base64Util::encode( publicKey._modulus.data(), publicKey._modulus.size(), Base64Alphabet::URLSafe ) );
+                writer.valueString( Base64Util::encode( publicKey._modulus.data(), publicKey._modulus.size(), Base64Util::Alphabet::URLSafe ) );
                 writer.key( "e" );
-                writer.valueString( Base64Util::encode( publicKey._exponent.data(), publicKey._exponent.size(), Base64Alphabet::URLSafe ) );
+                writer.valueString( Base64Util::encode( publicKey._exponent.data(), publicKey._exponent.size(), Base64Util::Alphabet::URLSafe ) );
             }
             else
             {
@@ -81,9 +81,9 @@ namespace
                 writer.key( "crv" );
                 writer.valueString( "P-256" );
                 writer.key( "x" );
-                writer.valueString( Base64Util::encode( publicKey._x.data(), publicKey._x.size(), Base64Alphabet::URLSafe ) );
+                writer.valueString( Base64Util::encode( publicKey._x.data(), publicKey._x.size(), Base64Util::Alphabet::URLSafe ) );
                 writer.key( "y" );
-                writer.valueString( Base64Util::encode( publicKey._y.data(), publicKey._y.size(), Base64Alphabet::URLSafe ) );
+                writer.valueString( Base64Util::encode( publicKey._y.data(), publicKey._y.size(), Base64Util::Alphabet::URLSafe ) );
             }
             writer.endObject();
             return jwk;
@@ -123,7 +123,7 @@ namespace
         {
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerDesc serverSettings;
+            HTTPServer::Desc serverSettings;
             serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &ProviderHTTPFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
@@ -678,14 +678,14 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     SW_REQUIRE_TRUE( token.parse( secret.reveal() ) );
     SW_EXPECT_TRUE( token.getAlgorithm() == NetSignatureAlgorithm::EcdsaP256Sha256 );
     SW_EXPECT_EQUAL( string( "KEY456" ), token.getKeyID() );
-    const sw::optional<JWTVerified> claims = std::move( token ).verify( fixture._http._security, fixture._clientKey, JWTClaimRule::makeSignatureOnly() );
+    const sw::optional<JWTVerified> claims = std::move( token ).verify( fixture._http._security, fixture._clientKey, UnverifiedJWT::ClaimRule::makeSignatureOnly() );
     SW_REQUIRE_TRUE( claims.has_value() );
     string       otherKeyPEM;
     NetPublicKey otherKey;
     SW_REQUIRE_TRUE( fixture._http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, otherKeyPEM, otherKey ) );
     UnverifiedJWT sameToken;
     SW_REQUIRE_TRUE( sameToken.parse( secret.reveal() ) );
-    SW_EXPECT_FALSE( std::move( sameToken ).verify( fixture._http._security, otherKey, JWTClaimRule::makeSignatureOnly() ).has_value() ); // 서명은 설정한 키의 것이다
+    SW_EXPECT_FALSE( std::move( sameToken ).verify( fixture._http._security, otherKey, UnverifiedJWT::ClaimRule::makeSignatureOnly() ).has_value() ); // 서명은 설정한 키의 것이다
     const JSONValue root = claims->getClaims();
     string          issuer;
     string          subject;

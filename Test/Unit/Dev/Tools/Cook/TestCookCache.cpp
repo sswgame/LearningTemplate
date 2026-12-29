@@ -145,7 +145,7 @@ SW_TEST_CASE( CookCacheTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
 SW_TEST_CASE( CookCacheTest, OutputClaimedTwiceFails )
 {
     SW_EXPECT_LOG( "CookCache.OutputClaimedTwice" );
-    CookPassResult pass;
+    CookCache::PassResult pass;
     SW_EXPECT_TRUE( pass.claimOutput( "game/x/hero.run.vat", "game/x/a.vertexanimation.xml" ) );
     SW_EXPECT_TRUE( pass.claimOutput( "game/x/hero.walk.vat", "game/x/a.vertexanimation.xml" ) );
     SW_EXPECT_FALSE( pass.claimOutput( "game/x/hero.run.vat", "game/x/b.vertexanimation.xml" ) );
@@ -159,7 +159,7 @@ SW_TEST_CASE( CookCacheTest, OutputClaimedTwiceFails )
 SW_TEST_CASE( CookCacheTest, OutputClaimIgnoresCase )
 {
     SW_EXPECT_LOG( "CookCache.OutputClaimedTwice" );
-    CookPassResult pass;
+    CookCache::PassResult pass;
     SW_EXPECT_TRUE( pass.claimOutput( "game/x/Door.prefab.bin", "game/x/Door.prefab.xml" ) );
     SW_EXPECT_FALSE( pass.claimOutput( "game/x/door.prefab.bin", "game/x/door.prefab.xml" ) );
     SW_EXPECT_EQUAL( 1u, pass._failedCount );
@@ -168,7 +168,7 @@ SW_TEST_CASE( CookCacheTest, OutputClaimIgnoresCase )
 /** @brief [CookCacheTest] 바퀴 결과 알림은 실패 수를 더하고, 돌지 못한 바퀴는 오류로 알린다 */
 SW_TEST_CASE( CookCacheTest, PassReportAddsFailures )
 {
-    CookPassResult pass;
+    CookCache::PassResult pass;
     pass._status = CookPassStatus::ListFailed;
     pass.addFailure();
     uint32 failedCount = 2;

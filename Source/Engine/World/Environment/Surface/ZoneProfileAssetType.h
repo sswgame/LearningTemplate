@@ -14,6 +14,6 @@ namespace sw
     struct ZoneProfileAssetType
     {
         /** @brief `*.zone.xml` 데이터 종류입니다. `ZoneProfile::kAssetType` 이 이 값이다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "zone", AssetPathRule{ {}, {}, ".zone.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "zone", AssetTypeDesc::PathRule{ {}, {}, ".zone.xml" }, {} );
     };
 } // namespace sw

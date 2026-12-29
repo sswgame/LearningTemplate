@@ -269,7 +269,7 @@ namespace sw
         ActionValues                 values;
         AIControllerComponent* const pAI = ZoneTrackerInternal::findAIController( manager, target );
 
-        ZoneEventContext context;
+        IZoneBehavior::EventContext context;
         context._pModule   = &module;
         context._pMemory   = &memory;
         context._pTarget   = &target;

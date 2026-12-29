@@ -23,11 +23,11 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/Secret32TestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAccountService )
 
@@ -54,7 +54,7 @@ namespace
         int32  _count{ 0 };
         uint16 _errorCode{ OnlineError::kOk };
 
-        void onResponse( const OnlineResponse& response )
+        void onResponse( const OnlineServiceClient::Response& response )
         {
             ++_count;
             _errorCode = response._errorCode;
@@ -88,7 +88,7 @@ namespace
         settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸 — 없으면 initialize 가 범위 오류로 거절한다
         settings._maxAppealCount              = 2;
         settings._appealSessionLifetime       = Duration::fromMilliseconds( 600000 );
-        settings._attemptBurst                = 20;                                  // 클라이언트가 모두 127.0.0.1 이라 한 주소 창을 나눈다. 창은 10 번 · 20 초다
+        settings._attemptBurst                = 20; // 클라이언트가 모두 127.0.0.1 이라 한 주소 창을 나눈다. 창은 10 번 · 20 초다
         settings._sharedAttemptLimit          = 1000;
         settings._sharedAttemptSpan           = Duration::fromSeconds( 60 );
         return settings;
@@ -194,10 +194,10 @@ namespace
         }
 
         /** @brief 맨 요청 하나를 보내고 답을 받습니다. 몸은 쓴 그대로 간다. */
-        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const OnlineRequestParams& requestParams = OnlineRequestParams{} )
+        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const OnlineServiceClient::RequestParams& requestParams = OnlineServiceClient::RequestParams{} )
         {
             RawResponseSink sink;
-            (void)getClient( index ).sendRequest( method, body, requestParams, SW_DELEGATE_METHOD( OnlineResponseDelegate, &RawResponseSink::onResponse, &sink ) );
+            (void)getClient( index ).sendRequest( method, body, requestParams, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &RawResponseSink::onResponse, &sink ) );
             poll();
             SW_EXPECT_EQUAL( 1, sink._count );
             return sink;
@@ -696,10 +696,10 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     SW_EXPECT_FALSE( LoginRetry::isRetryable( LoginResult::WrongCredentials ) );
     SW_EXPECT_TRUE( OnlineReplyUtil::isRetryable( AccountGrantReply{ LoginGrant{}, LoginResult::ProviderUnavailable } ) );
 
-    AccountServiceFixture fixture;
-    const int32           client    = fixture.addClient();
-    const AccountID       accountID = fixture.registerAccount( client, "alice_01" );
-    OnlineRequestParams   requestParams;
+    AccountServiceFixture              fixture;
+    const int32                        client    = fixture.addClient();
+    const AccountID                    accountID = fixture.registerAccount( client, "alice_01" );
+    OnlineServiceClient::RequestParams requestParams;
     requestParams._idempotencyKey = NetIdempotencyKey::create();
     MemoryServiceDatabaseTestAccess::armFault( fixture._pRig->_database, ServiceStoreFault::RejectRead );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.sendRaw( client, AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode );

@@ -9,12 +9,12 @@
 
 namespace sw::editor
 {
-    EditorPreviewMaterialHandle::~EditorPreviewMaterialHandle()
+    EditorAssetSubsystem::PreviewMaterialHandle::~PreviewMaterialHandle()
     {
         release();
     }
 
-    void EditorPreviewMaterialHandle::release()
+    void EditorAssetSubsystem::PreviewMaterialHandle::release()
     {
         // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다 — 그때는 놓을 캐시도 없다.
         AssetManager* const pAssets = _acquiredPath.empty() ? nullptr : editor::EditorSubsystem::findSubsystem<AssetManager>();
@@ -25,7 +25,7 @@ namespace sw::editor
 
     void EditorAssetSubsystem::resetToFreshEditor()
     {
-        _explorerRecord = EditorExplorerRecord{};
+        _explorerRecord = ExplorerRecord{};
         _mapScratchSnapshot.clear();
         _lastTempAssetPath = AbsolutePath{};
         _saveFileLock.release();

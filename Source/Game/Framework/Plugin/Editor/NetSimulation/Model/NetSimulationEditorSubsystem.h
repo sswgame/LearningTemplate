@@ -2,7 +2,7 @@
  * @file NetSimulationEditorSubsystem.h
  * @brief 에디터의 한 프로세스 재생입니다 — 서버 월드 1 + 클라이언트 월드 N 을 `NetSimulationHarness` 로 한 프로세스에서 돌리고, 월드마다 미리보기 뷰포트로 그립니다.
  * @details 멀티 프로세스 재생(`EditorNetPlaySessionSubsystem`)과 달리 한 디버거에서 서버 · 클라이언트 모두에 중단점을 걸 수 있고 결정적이다(언리얼 기본 PIE).
- *          - 월드의 씬은 `NetSimulationPreviewSceneSource` 가 빌려 준 미리보기 씬이다. 렌더는 씬마다 따로라 활성 씬과 섞이지 않는다.
+ *          - 월드의 씬은 `NetSimulationEditorSubsystem::PreviewSceneSource` 가 빌려 준 미리보기 씬이다. 렌더는 씬마다 따로라 활성 씬과 섞이지 않는다.
  *          - 게임은 `NetSimulationGameRegistry` 에 올라온 것만 고른다(키트 세션을 구현한 게임만 — 게임 모듈은 활성 씬 하나를 가정한다).
  *          - 입력은 포커스된 월드 하나만 받는다(`NetSimulationHarness::setInputFocus`). 창이 클릭된 월드를 넘긴다.
  *          - 진행은 고정 스텝이다. 프레임 시간을 모아 스텝 간격마다 `step` 하고, 한 프레임에 `kMaxStepsPerFrame` 을 넘기지 않는다(중단점 뒤 몰아 돌지 않게).
@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -20,20 +21,16 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
-#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationPreviewSceneSource.h"
+#include "Engine/Base/SceneKey.h"
+
+namespace sw
+{
+    class SceneSubsystem;
+} // namespace sw
 
 namespace sw::editor
 {
     class EditorPreviewViewport;
-
-    /** @brief 한 프로세스 재생의 시작 설정입니다. */
-    struct EditorNetSimulationDesc
-    {
-        string                      _gameName;         ///< `NetSimulationGameRegistry` 의 이름(필수)
-        int32                       _clientCount{ 2 }; ///< 처음 붙일 클라이언트 수(1 ~ `kMaxClients`)
-        NetSimulationLinkConditions _conditions{};     ///< 모든 클라이언트 회선의 조건
-        NetSimulationDesc           _harness{};        ///< 하니스 설정. `_pSceneSource` 는 세션이 채운다
-    };
 
     /**
      * @class NetSimulationEditorSubsystem
@@ -44,6 +41,15 @@ namespace sw::editor
     class NetSimulationEditorSubsystem final : public EditorSubsystem
     {
     public:
+        /** @brief 한 프로세스 재생의 시작 설정입니다. */
+        struct Desc
+        {
+            string                      _gameName;         ///< `NetSimulationGameRegistry` 의 이름(필수)
+            int32                       _clientCount{ 2 }; ///< 처음 붙일 클라이언트 수(1 ~ `kMaxClients`)
+            NetSimulationLinkConditions _conditions{};     ///< 모든 클라이언트 회선의 조건
+            NetSimulationDesc           _harness{};        ///< 하니스 설정. `_pSceneSource` 는 세션이 채운다
+        };
+
         SW_SUBSYSTEM_NAME( "NetSimulationEditorSubsystem", MemoryTag::Editor );
         static constexpr int32 kMaxClients       = 4;
         static constexpr int32 kMaxStepsPerFrame = 4;
@@ -59,7 +65,7 @@ namespace sw::editor
         void shutdownSubsystem() override { stop(); }
 
         /** @brief 하니스를 세우고 클라이언트를 붙입니다. 실패하면 그 이유이고 아무것도 남기지 않습니다. */
-        [[nodiscard]] expected<void> start( const EditorNetSimulationDesc& settings );
+        [[nodiscard]] expected<void> start( const Desc& settings );
         /** @brief 뷰포트를 놓고 하니스를 내립니다(씬은 하니스가 공급자에 돌려준다). 돌고 있지 않으면 아무것도 하지 않습니다. */
         void stop();
         bool isRunning() const { return _pHarness != nullptr; }
@@ -82,18 +88,49 @@ namespace sw::editor
         int32 getViewportCount() const { return static_cast<int32>( _listView.size() ); }
 
     private:
+        /**
+         * @class PreviewSceneSource
+         * @brief 월드마다 미리보기 씬 하나를 만들어 빌려 주고, 돌려받으면 내립니다. 씬 키로 렌더 뷰를 찾게 합니다.
+         * @details 미리보기 씬은 활성 씬과 따로 렌더된다(씬마다 렌더러 — `EditorMultiWorld` 단계 2). 정책은 틱 없음(하니스가 매니저를 직접 틱한다) · 물리 켬 ·
+         *          오디오 끔(오디오 엔진이 하나라 월드끼리 덮어쓴다) · 플레이 없음(하니스가 `beginPlay` 를 부른다)이다.
+         */
+        class PreviewSceneSource final : public INetSimulationSceneSource
+        {
+        public:
+            /** @brief @p sceneManager 는 이 객체보다 오래 살아야 합니다. */
+            explicit PreviewSceneSource( SceneSubsystem& sceneManager );
+            ~PreviewSceneSource() override;
+
+            Scene* acquireScene( NetPeerRole role, int32 worldIndex ) override;
+            void   releaseScene( Scene& scene ) override;
+
+            /** @brief @p worldIndex 월드에 빌려 준 씬의 키입니다(`SceneSubsystem::getPreviewSceneKey`). 빌려 준 씬이 없으면 비어 있습니다. */
+            optional<SceneKey> findSceneKey( int32 worldIndex ) const;
+
+        private:
+            struct BorrowedScene
+            {
+                Scene*   _pScene{ nullptr };
+                int32    _worldIndex{ constant::InvalidIndex::kInt32 };
+                SceneKey _sceneKey{};
+            };
+
+            SceneSubsystem*       _pSceneManager;
+            vector<BorrowedScene> _listBorrowed;
+        };
+
         struct WorldView
         {
             int32                             _worldIndex{ constant::InvalidIndex::kInt32 };
             unique_ptr<EditorPreviewViewport> _pViewport{};
         };
 
-        unique_ptr<NetSimulationPreviewSceneSource> _pSceneSource;
-        unique_ptr<INetSimulationGame>              _pGame;
-        optional<NetSimulationPreviewFraming>       _framing; ///< 시작한 게임 항목의 카메라 · 바닥(`NetSimulationGameEntry::_framing`). 월드 뷰포트를 만들 때 쓴다
-        unique_ptr<NetSimulationHarness>            _pHarness;
-        vector<WorldView>                           _listView;
-        FixedStepTimer                              _stepTimer;  ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
-        NetSimulationLinkConditions                 _conditions; ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
+        unique_ptr<PreviewSceneSource>        _pSceneSource;
+        unique_ptr<INetSimulationGame>        _pGame;
+        optional<NetSimulationPreviewFraming> _framing; ///< 시작한 게임 항목의 카메라 · 바닥(`NetSimulationGameEntry::_framing`). 월드 뷰포트를 만들 때 쓴다
+        unique_ptr<NetSimulationHarness>      _pHarness;
+        vector<WorldView>                     _listView;
+        FixedStepTimer                        _stepTimer;  ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
+        NetSimulationLinkConditions           _conditions; ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
     };
 } // namespace sw::editor

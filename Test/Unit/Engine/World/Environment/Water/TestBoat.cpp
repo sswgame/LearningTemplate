@@ -183,7 +183,7 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
         pBoat->setHelmInput( BoatHelmInput{ 1.0f, 1.0f } );
         manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame } );
     }
-    const BoatState& state = pBoat->getState();
+    const BoatComponent::State& state = pBoat->getState();
     SW_EXPECT_TRUE( state._yawRate > 0.05f );
     SW_EXPECT_TRUE( pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition()._x > startX + 0.5f );
     const float32 turnRadius = state._forwardSpeed / state._yawRate;

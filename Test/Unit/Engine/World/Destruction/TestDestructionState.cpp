@@ -40,7 +40,7 @@ namespace
         static constexpr float32 kGravity    = 9.81f;
 
         /** @brief 잎과 그 위 루트 하나뿐인 그래프입니다(루트 깊이 0, 잎 깊이 1, 부피 1). */
-        static FractureGraph makeFlatGraph( uint32 leafCount, const vector<FractureLink>& listLink )
+        static FractureGraph makeFlatGraph( uint32 leafCount, const vector<FractureGraph::Link>& listLink )
         {
             FractureGraph graph;
             graph._leafCount = leafCount;
@@ -48,7 +48,7 @@ namespace
             FractureGraph::normalizeLinks( graph._listLink );
             for ( uint32 leaf = 0; leaf < leafCount; ++leaf )
             {
-                FractureNode node;
+                FractureGraph::Node node;
                 node._centroid  = float3{ static_cast<float32>( leaf ), 0.0f, 0.0f };
                 node._volume    = 1.0f;
                 node._parent    = static_cast<int32>( leafCount );
@@ -58,7 +58,7 @@ namespace
                 graph._listNode.push_back( node );
                 graph._listChildNode.push_back( leaf );
             }
-            FractureNode root;
+            FractureGraph::Node root;
             root._volume     = static_cast<float32>( leafCount );
             root._childCount = leafCount;
             root._leafCount  = leafCount;
@@ -84,7 +84,7 @@ namespace
             graph._listChildNode = { 0, 1, 2, 3, 4, 5 };
             for ( uint32 cluster = 0; cluster < 2; ++cluster )
             {
-                FractureNode node;
+                FractureGraph::Node node;
                 node._volume     = 2.0f;
                 node._parent     = 6;
                 node._firstChild = cluster * 2;
@@ -94,7 +94,7 @@ namespace
                 node._depth      = 1;
                 graph._listNode.push_back( node );
             }
-            FractureNode root;
+            FractureGraph::Node root;
             root._volume     = 4.0f;
             root._firstChild = 4;
             root._childCount = 2;
@@ -169,7 +169,7 @@ namespace
         /** @brief 무거운 꼭대기 잎 하나가 길이 1 ~ @p pathCount 인 경로들로 앵커(잎 0)에 매달린 그래프입니다. 꼭대기와 잇는 연결만 약합니다. 꼭대기 번호는 마지막 잎입니다. */
         static FractureGraph makeHangingGraph( uint32 pathCount )
         {
-            vector<FractureLink> listLink;
+            vector<FractureGraph::Link> listLink;
             uint32               nextLeaf = 1;
             const uint32         top      = 1 + pathCount * ( pathCount - 1 ) / 2;
             for ( uint32 length = 1; length <= pathCount; ++length )
@@ -177,10 +177,10 @@ namespace
                 uint32 previous = 0;
                 for ( uint32 step = 0; step + 1 < length; ++step )
                 {
-                    listLink.push_back( FractureLink{ previous, nextLeaf, kStrongArea } );
+                    listLink.push_back( FractureGraph::Link{ previous, nextLeaf, kStrongArea } );
                     previous = nextLeaf++;
                 }
-                listLink.push_back( FractureLink{ previous, top, 0.1f } );
+                listLink.push_back( FractureGraph::Link{ previous, top, 0.1f } );
             }
             FractureGraph graph = makeFlatGraph( top + 1, listLink );
             for ( uint32 leaf = 0; leaf < top; ++leaf )

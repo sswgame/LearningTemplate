@@ -50,7 +50,7 @@ SW_TEST_CASE( QuestFlowEditModelTest, RowsComeFromTheRuntime )
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getQuestRows().size() );
     SW_REQUIRE_EQUAL( size_t( 4 ), model.getQuestRows()[kHerbs]._listStage.size() );
 
-    const QuestStageRow* pTalk = model.findStage( kHerbs, kTalk );
+    const QuestFlowEditModel::StageRow* pTalk = model.findStage( kHerbs, kTalk );
     SW_REQUIRE_NOT_NULL( pTalk );
     SW_EXPECT_EQUAL( string( "Talk" ), pTalk->_text );
     SW_EXPECT_NEAR( 30.0f, pTalk->_timeLimit, 1.0e-4f );
@@ -140,8 +140,14 @@ SW_TEST_CASE( QuestFlowEditModelTest, RemovingSeveralIsOneStep )
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( before, model.getDocument().getText() );
 
-    SW_EXPECT_FALSE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 }, QuestFlowLink{ kDone, nullopt } } ) ); // done 은 나가는 흐름이 없다
-    SW_REQUIRE_TRUE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 }, QuestFlowLink{ kBring, 0 } } ) );
+    SW_EXPECT_FALSE( model.removeLinks( kHerbs, {
+                                                    QuestFlowEditModel::Link{kTalk,       0},
+                                                    QuestFlowEditModel::Link{kDone, nullopt}
+    } ) ); // done 은 나가는 흐름이 없다
+    SW_REQUIRE_TRUE( model.removeLinks( kHerbs, {
+                                                    QuestFlowEditModel::Link{ kTalk, 0},
+                                                    QuestFlowEditModel::Link{kBring, 0}
+    } ) );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_listBranch.empty() );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kBring )->_listBranch.empty() );
     SW_REQUIRE_TRUE( modelStack.undo() );
@@ -156,7 +162,9 @@ SW_TEST_CASE( QuestFlowEditModelTest, DeadEndsAreRefused )
     SW_REQUIRE_TRUE( model.load( kQuestXML ) );
 
     SW_EXPECT_LOG( "QuestCatalog.QuestStageDeadEnd" ); // 틀린 후보를 로더가 읽어 보며 내는 경고가 이 테스트가 보려는 판정이다
-    SW_EXPECT_FALSE( model.removeLinks( kSecondQuest, { QuestFlowLink{ 0, nullopt } } ) );
+    SW_EXPECT_FALSE( model.removeLinks( kSecondQuest, {
+                                                          QuestFlowEditModel::Link{ 0, nullopt }
+    } ) );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
     SW_EXPECT_FALSE( model.removeStages( kSecondQuest, { 1 } ) );
     SW_EXPECT_EQUAL( string( kQuestXML ), model.getDocument().getText() );
@@ -176,10 +184,14 @@ SW_TEST_CASE( QuestFlowEditModelTest, BranchesRoundTrip )
     SW_REQUIRE_TRUE( model.setBranchNext( kHerbs, kTalk, 1, kBring ) );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_listBranch[1]._next == optional<uint32>{ kBring } );
     SW_REQUIRE_TRUE( model.setBranchChoice( kHerbs, kTalk, 1, "hurry" ) );
-    SW_REQUIRE_TRUE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 } } ) );
+    SW_REQUIRE_TRUE( model.removeLinks( kHerbs, {
+                                                    QuestFlowEditModel::Link{ kTalk, 0 }
+    } ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.findStage( kHerbs, kTalk )->_listBranch.size() );
     SW_EXPECT_EQUAL( string( "hurry" ), model.findStage( kHerbs, kTalk )->_listBranch[0]._choice );
-    SW_EXPECT_FALSE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 5 } } ) );
+    SW_EXPECT_FALSE( model.removeLinks( kHerbs, {
+                                                    QuestFlowEditModel::Link{ kTalk, 5 }
+    } ) );
 }
 
 // 첫 재도전 표시는 퀘스트의 정책까지, 마지막 표시를 끄면 정책을 빼는 것까지 한 단계다. 기다리는 정책이었으면 그 시간도 함께 빠진다.

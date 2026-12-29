@@ -21,25 +21,25 @@
 namespace sw
 {
     /**
-     * @struct PostProcessMaterialDraw
-     * @brief 후처리 머티리얼 그리기 하나의 값입니다(값 타입 — 게임 스레드에서 렌더 스레드로 넘어간다). 렌더 스레드는 Material 을 보지 않고 이 사본만 읽는다(`MaterialRenderBinding`).
-     * @details 만드는 곳은 `PostProcessMaterialManager::resolve`(블렌더블 차례 그대로), 읽는 곳은 `FramePostProcessMaterials::prepareView`(PSO · 원소 버퍼)와 PostProcessMaterial 패스다.
-     */
-    struct PostProcessMaterialDraw
-    {
-        MaterialRenderBinding        _binding;      ///< 원소 바이트 · stride · 텍스처 번호의 불변 사본(프록시는 쓰지 않는다 — 원소 버퍼는 렌더 스레드가 머티리얼마다 둔다)
-        string                       _shaderPath;   ///< 머티리얼 셰이더(PostProcess 영역 — post_process_material.hlsli)
-        hashed_string                _materialPath; ///< 원소 버퍼의 열쇠(같은 머티리얼을 여러 뷰가 그려도 한 번 올린다)
-        float32                      _weight{ 0.0f };
-        PostProcessBlendableLocation _location{ PostProcessBlendableLocation::None };
-    };
-
-    /**
      * @struct RenderViewSettings
      * @brief 뷰 하나의 출력 사각형, 해상도 배율, 끌 기능, 컷 표시, 보기 모드를 담습니다. 주 시점과 추가 뷰가 같은 묶음을 씁니다(값 타입이며 게임 스레드에서 렌더 스레드로 넘어갑니다).
      */
     struct RenderViewSettings
     {
+        /**
+         * @struct PostProcessMaterialDraw
+         * @brief 후처리 머티리얼 그리기 하나의 값입니다(값 타입 — 게임 스레드에서 렌더 스레드로 넘어간다). 렌더 스레드는 Material 을 보지 않고 이 사본만 읽는다(`MaterialRenderBinding`).
+         * @details 만드는 곳은 `PostProcessMaterialManager::resolve`(블렌더블 차례 그대로), 읽는 곳은 `FramePostProcessMaterials::prepareView`(PSO · 원소 버퍼)와 PostProcessMaterial 패스다.
+         */
+        struct PostProcessMaterialDraw
+        {
+            MaterialRenderBinding        _binding;      ///< 원소 바이트 · stride · 텍스처 번호의 불변 사본(프록시는 쓰지 않는다 — 원소 버퍼는 렌더 스레드가 머티리얼마다 둔다)
+            string                       _shaderPath;   ///< 머티리얼 셰이더(PostProcess 영역 — post_process_material.hlsli)
+            hashed_string                _materialPath; ///< 원소 버퍼의 열쇠(같은 머티리얼을 여러 뷰가 그려도 한 번 올린다)
+            float32                      _weight{ 0.0f };
+            PostProcessBlendableLocation _location{ PostProcessBlendableLocation::None };
+        };
+
         float4  _screenRect{ 0.0f, 0.0f, 1.0f, 1.0f }; ///< 출력 안의 사각형(x, y, 너비, 높이. 0..1, 왼쪽 위 원점). 렌더 텍스처는 항상 전체다.
         float32 _resolutionScale{ 1.0f };              ///< 출력 크기에 곱하는 내부 해상도 — 첨부 풀의 크기(바뀌면 풀을 다시 만든다)
         float32 _rectScale{ 1.0f };                    ///< 풀 안에서 그리는 사각형의 배율(자동 렌더 배율, 0 초과 1 이하) — 바뀌어도 풀을 다시 만들지 않는다(`FrameViewTarget::updateViewRect`)

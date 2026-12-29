@@ -14,16 +14,6 @@
 
 namespace sw
 {
-    /** @struct ReflectionProbeFaceCapture @brief GPU 에서 읽은 면 하나입니다 - 후처리 앞 조명 결과(RGBA16F) 바이트 그대로와 그린 카메라입니다. */
-    struct ReflectionProbeFaceCapture
-    {
-        vector<uint8> _bytes;         ///< 행 0 이 위, 행마다 `_rowBytes`
-        float4x4      _viewProj{};    ///< 그린 카메라의 뷰-투영(`ReflectionProbeFace::_viewProj`)
-        float3        _forward{};     ///< 그 카메라가 보는 방향
-        uint32        _rowBytes{ 0 }; ///< 한 행의 바이트(읽기 레이아웃)
-        uint32        _size{ 0 };     ///< 한 변 픽셀 수
-    };
-
     /**
      * @struct ReflectionProbeFaceSet
      * @brief 프로브 하나의 면 여섯과 접기 인자입니다.
@@ -31,15 +21,25 @@ namespace sw
      */
     struct SW_API ReflectionProbeFaceSet
     {
+        /** @struct Capture @brief GPU 에서 읽은 면 하나입니다 - 후처리 앞 조명 결과(RGBA16F) 바이트 그대로와 그린 카메라입니다. */
+        struct Capture
+        {
+            vector<uint8> _bytes;         ///< 행 0 이 위, 행마다 `_rowBytes`
+            float4x4      _viewProj{};    ///< 그린 카메라의 뷰-투영(`ReflectionProbeAsset::Face::_viewProj`)
+            float3        _forward{};     ///< 그 카메라가 보는 방향
+            uint32        _rowBytes{ 0 }; ///< 한 행의 바이트(읽기 레이아웃)
+            uint32        _size{ 0 };     ///< 한 변 픽셀 수
+        };
+
         /// @brief 찍는 카메라의 가까운 면 · 먼 면(m) — 프로브 둘레의 벽이 잘리지 않을 만큼 가깝고, 방 몇 개를 덮을 만큼 멀다.
         static constexpr float32 kCaptureNearPlane = 0.05f;
         static constexpr float32 kCaptureFarPlane  = 500.0f;
 
-        ReflectionProbeFaceCapture _arrFace[ReflectionProbeAsset::kFaceCount];
-        float3                     _capturePosition{};
-        uint32                     _resolution{ 0 };  ///< 옥타헤드럴 한 변(프로브의 칸)
-        uint32                     _sampleCount{ 0 }; ///< 거르기 표본 수(프로브의 칸)
-        uint32                     _mipCount{ 0 };    ///< 거르기 원본의 밉 수 상한(`RenderSettings::_reflectionProbeFilterMipCount` — 찍을 때 정해 워커에 넘긴다)
+        Capture _arrFace[ReflectionProbeAsset::kFaceCount];
+        float3  _capturePosition{};
+        uint32  _resolution{ 0 };  ///< 옥타헤드럴 한 변(프로브의 칸)
+        uint32  _sampleCount{ 0 }; ///< 거르기 표본 수(프로브의 칸)
+        uint32  _mipCount{ 0 };    ///< 거르기 원본의 밉 수 상한(`RenderSettings::_reflectionProbeFilterMipCount` — 찍을 때 정해 워커에 넘긴다)
 
         /** @brief @p capturePosition 에서 여섯 축을 90° 정사각으로 보는 면의 크기와 카메라를 채웁니다. 픽셀은 비어 있다 - 찍는 쪽이 채운다. */
         static ReflectionProbeFaceSet make( const float3& capturePosition, uint32 faceSize, uint32 resolution, uint32 sampleCount, uint32 mipCount );

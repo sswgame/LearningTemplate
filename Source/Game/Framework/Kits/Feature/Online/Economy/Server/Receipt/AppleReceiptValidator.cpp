@@ -128,7 +128,7 @@ namespace sw
         if ( bChainOk == false )
             return nullopt;
         // 애플 서명 거래에는 iss · aud · exp 가 없다 — 신뢰는 위에서 확인한 애플 루트 사슬의 리프 키에서 온다.
-        return std::move( token ).verify( *_pSecurity, leafKey, JWTClaimRule::makeSignatureOnly() );
+        return std::move( token ).verify( *_pSecurity, leafKey, UnverifiedJWT::ClaimRule::makeSignatureOnly() );
     }
 
     const HTTPHeader* AppleReceiptValidator::makeAuthorization( UnixMilliseconds now )
@@ -153,7 +153,7 @@ namespace sw
     expected<void> AppleReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
         if ( isNumericID( payload ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "apple receipt must be the numeric transaction id" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "apple receipt must be the numeric transaction id" } );
         outQuery._transactionID = string( payload );
         return {};
     }
@@ -166,7 +166,7 @@ namespace sw
             return unexpected( url.error() );
         const HTTPHeader* pAuthorization = makeAuthorization( now );
         if ( pAuthorization == nullptr )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the App Store Server API token could not be signed" } ); // 틀이 보내지 않고 다시 시도로 끝낸다
+            return unexpected( Error{ Error::Type::ExternalFailure, "the App Store Server API token could not be signed" } ); // 틀이 보내지 않고 다시 시도로 끝낸다
         HTTPClientRequest request;
         request._url     = std::move( *url );
         request._timeout = _settings._requestTimeout;

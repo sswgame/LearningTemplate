@@ -249,8 +249,8 @@ namespace sw
             const NetObjectState& netObject = world._listNetObject[relevant._worldIndex];
             listRelevantIndex.push_back( relevant._worldIndex );
             client._listLastRelevant.push_back( RelevantRecord{ netObject._netObjectID, relevant._priority } );
-            const NetSentObject* pHave           = pBaseline != nullptr ? pBaseline->findNetObject( netObject._netObjectID ) : nullptr;
-            const bool           bAlreadyCurrent = pHave != nullptr && pHave->_revision == netObject._revision && isNetObjectDormant( netObject );
+            const NetSentSnapshot::ObjectRecord* pHave           = pBaseline != nullptr ? pBaseline->findNetObject( netObject._netObjectID ) : nullptr;
+            const bool                           bAlreadyCurrent = pHave != nullptr && pHave->_revision == netObject._revision && isNetObjectDormant( netObject );
             if ( bAlreadyCurrent == false )
                 prioritizer.accumulate( netObject._netObjectID, relevant._priority, 1.0f ); // 스냅샷 하나에 한 번 누적한다
         }
@@ -269,8 +269,8 @@ namespace sw
         }
 
         // 입력(빈틈없이 받은 다음 틱)은 전송 전에 게임 스레드가 넣었다 — 여러 워커가 읽기만 한다.
-        const NetDeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
-        NetSnapshotBody&     body = scratch._snapshotBody;
+        const NetSnapshot::DeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
+        NetSnapshotBody&               body = scratch._snapshotBody;
         // 보낸 기록은 그 틱의 슬롯에 바로 쓴다. 같은 틱을 두 번 보내서 기준 슬롯과 겹치면 사본을 거친다. 슬롯의 이전 버퍼는 남는다.
         NetSentSnapshot& slot = client._listSent.claim( world._tick );
         if ( &slot == pBaseline )
@@ -314,10 +314,10 @@ namespace sw
             if ( bAckedPast == false && bExpired == false )
                 continue; // 아직 전송 중이다
             // 확인된 기록이 그때 보낸 판을 들고 있으면 닿은 것이다 — 바이트가 아니라 판으로 비교한다.
-            const NetSentSnapshot* pSent      = bExpired ? nullptr : client._listSent.find( sentTick );
-            const NetSentObject*   pSentState = pSent != nullptr ? pSent->findNetObject( netObjectID ) : nullptr;
-            const NetSentObject*   pHave      = pAcked != nullptr ? pAcked->findNetObject( netObjectID ) : nullptr;
-            const bool             bDelivered = pSentState != nullptr && pHave != nullptr && pHave->_revision == pSentState->_revision;
+            const NetSentSnapshot*               pSent      = bExpired ? nullptr : client._listSent.find( sentTick );
+            const NetSentSnapshot::ObjectRecord* pSentState = pSent != nullptr ? pSent->findNetObject( netObjectID ) : nullptr;
+            const NetSentSnapshot::ObjectRecord* pHave      = pAcked != nullptr ? pAcked->findNetObject( netObjectID ) : nullptr;
+            const bool                           bDelivered = pSentState != nullptr && pHave != nullptr && pHave->_revision == pSentState->_revision;
             prioritizer.resolveSend( netObjectID, bDelivered );
         }
     }

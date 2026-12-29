@@ -1570,7 +1570,7 @@ namespace sw
 
     void NetEndpoint::resetSlots( int32 slotCount )
     {
-        for ( const NetLiveSlot& live : _slotTable.getLiveSlots() )
+        for ( const NetSlotTable::LiveSlot& live : _slotTable.getLiveSlots() )
         {
             addClosedReceiveCrypt( live._slotIndex, _slotTable.get( live._slotIndex ) );
         }
@@ -1691,7 +1691,7 @@ namespace sw
             }
             else
             {
-                const vector<NetLiveSlot>& listLive = _slotTable.getLiveSlots();
+                const vector<NetSlotTable::LiveSlot>& listLive = _slotTable.getLiveSlots();
                 // 뒤에서부터 돈다 — 창이 차 닫힌 연결(`sendLocked`)은 목록에서 빠지고 뒤 칸이 당겨지는데, 뒤 칸은 이미 보냈다.
                 for ( size_t position = listLive.size(); position > 0; --position )
                 {
@@ -1816,7 +1816,7 @@ namespace sw
         }
         _listEvent.erase( _listEvent.begin() + static_cast<std::ptrdiff_t>( deferredCount ), _listEvent.end() );
         releaseDisconnectedSlots( outInbound._listEvent );
-        for ( const NetLiveSlot& live : _slotTable.getLiveSlots() ) // 정원이 아니라 살아 있는 연결만(번호 순)
+        for ( const NetSlotTable::LiveSlot& live : _slotTable.getLiveSlots() ) // 정원이 아니라 살아 있는 연결만(번호 순)
         {
             const int32      index = live._slotIndex;
             NetEndpointSlot& slot  = _slotTable.get( index );

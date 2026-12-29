@@ -116,7 +116,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `TamingCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "taming", AssetPathRule{ {}, {}, ".taming.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "taming", AssetTypeDesc::PathRule{ {}, {}, ".taming.xml" }, {} );
 
         const TamingSpeciesDef* findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
 

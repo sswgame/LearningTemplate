@@ -551,10 +551,10 @@ namespace sw
     expected<int32> Process::waitForExit()
     {
         if ( _pNativeHandle == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "there is no child process to wait for" } );
+            return unexpected( Error{ Error::Type::NotFound, "there is no child process to wait for" } );
 
         if ( WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), INFINITE ) != WAIT_OBJECT_0 )
-            return unexpected( Error{ ErrorType::ExternalFailure, "WaitForSingleObject failed on the child process" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "WaitForSingleObject failed on the child process" } );
 
         DWORD      exitCode  = 0;
         const BOOL bExitCode = GetExitCodeProcess( static_cast<HANDLE>( _pNativeHandle ), &exitCode );
@@ -563,7 +563,7 @@ namespace sw
         ScopedWindowsHandle::closeAndClear( _pNativeThread );
         _processID.store( 0 );
         if ( bExitCode == FALSE )
-            return unexpected( Error{ ErrorType::ExternalFailure, "GetExitCodeProcess failed on the child process" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "GetExitCodeProcess failed on the child process" } );
         return static_cast<int32>( exitCode );
     }
 

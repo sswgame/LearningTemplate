@@ -30,17 +30,17 @@ namespace sw
             }
 
             /** @brief 오브젝트의 컴포넌트를 목록 칸으로 옮깁니다(오브젝트 순서). @p outIndex 는 @p pTarget 의 자리입니다(없으면 그대로). */
-            static vector<ComponentLocalIDSlot> collectSlots( const GameObject& owner, const Component* pTarget, size_t& outIndex )
+            static vector<ComponentStableKey::LocalIDSlot> collectSlots( const GameObject& owner, const Component* pTarget, size_t& outIndex )
             {
                 // 삭제 예정 컴포넌트도 센다 — 표시만 하고 목록에서 빼기 전(틱 뒤 `removeComponent` 가 굳힌다)에 형제의 id 가 흔들리지 않게.
-                vector<ComponentLocalIDSlot> listSlot;
+                vector<ComponentStableKey::LocalIDSlot> listSlot;
                 for ( const Component* pComp : owner.getComponents() )
                 {
                     if ( pComp == nullptr )
                         continue;
                     if ( pComp == pTarget )
                         outIndex = listSlot.size();
-                    listSlot.push_back( ComponentLocalIDSlot{ string( ComponentStableKey::getBaseName( pComp ) ), pComp->getStoredLocalID(), 0 } );
+                    listSlot.push_back( ComponentStableKey::LocalIDSlot{ string( ComponentStableKey::getBaseName( pComp ) ), pComp->getStoredLocalID(), 0 } );
                 }
                 ComponentStableKey::resolveLocalIDs( listSlot );
                 return listSlot;
@@ -76,16 +76,16 @@ namespace sw
         return "Component";
     }
 
-    void ComponentStableKey::resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutListSlot )
+    void ComponentStableKey::resolveLocalIDs( vector<LocalIDSlot>& inoutListSlot )
     {
         unordered_set<uint64> uniqueTaken;
-        for ( const ComponentLocalIDSlot& slot : inoutListSlot )
+        for ( const LocalIDSlot& slot : inoutListSlot )
         {
             if ( slot._storedID != 0 )
                 uniqueTaken.insert( slot._storedID );
         }
         unordered_map<string, int32> mapOccurrence;
-        for ( ComponentLocalIDSlot& slot : inoutListSlot )
+        for ( LocalIDSlot& slot : inoutListSlot )
         {
             int32& occurrence = mapOccurrence[slot._baseName]; // 같은 이름을 모두 센다(적힌 id 가 있어도) — 적힌 형제가 있어도 순번이 그대로다
             if ( slot._storedID != 0 )
@@ -130,16 +130,16 @@ namespace sw
             return 0;
         if ( pComp->getStoredLocalID() != 0 )
             return pComp->getStoredLocalID();
-        size_t                             index    = 0;
-        const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( pComp->getOwner(), pComp, index );
+        size_t                    index    = 0;
+        const vector<LocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( pComp->getOwner(), pComp, index );
         return index < listSlot.size() ? listSlot[index]._resolved : 0;
     }
 
     void ComponentStableKey::freezeLocalIDs( GameObject& owner )
     {
-        size_t                             unused   = 0;
-        const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( owner, nullptr, unused );
-        size_t                             index    = 0;
+        size_t                    unused   = 0;
+        const vector<LocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( owner, nullptr, unused );
+        size_t                    index    = 0;
         for ( Component* pComp : owner.getComponents() )
         {
             if ( pComp == nullptr )
@@ -224,9 +224,9 @@ namespace sw
             if ( bStoredMatch && pComp->isPendingDestroy() == false )
                 return pComp;
         }
-        size_t                             unused   = 0;
-        const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( *pOwner, nullptr, unused );
-        size_t                             index    = 0;
+        size_t                    unused   = 0;
+        const vector<LocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( *pOwner, nullptr, unused );
+        size_t                    index    = 0;
         for ( Component* pComp : pOwner->getComponents() )
         {
             if ( pComp == nullptr )

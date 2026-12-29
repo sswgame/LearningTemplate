@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/World/Link/SceneLinkStraddleComponent.h"
 #include "Engine/World/Link/SceneLinkSubsystem.h"
 #include "Engine/World/Link/SceneLinkViewComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -20,7 +21,6 @@
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Significance/Component/SignificanceComponent.h"
 #include "Engine/World/Significance/SignificanceSubsystem.h"
-#include "Engine/World/Link/SceneLinkStraddleComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
@@ -55,7 +55,7 @@ namespace
     struct SceneLinkSubsystemTestAccess
     {
         static constexpr const utf8* kListHeldField = "_listHeld";
-        static constexpr const utf8* kAdvance = "advance";
+        static constexpr const utf8* kAdvance       = "advance";
 
         static uint32 getHeldWorldCount( const SceneLinkSubsystem& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<string>>( self, kListHeldField ).size() ); }
         static void   advance( SceneLinkSubsystem& self, Scene& scene ) { test::ReflectedMethod<void( Scene& )>::call( self, kAdvance, scene ); }
@@ -74,7 +74,7 @@ namespace
         /** @brief 바탕(문 · 보는 자 · `Home` · 해) → 별관(배속 0.5, 제 해, 더 깊은 문) → 깊은 곳(별관의 `Exit` 로 돌아가는 문). */
         static void writeNestedScenes( const test::ScopedScratchDomain& domain )
         {
-            const string environment = "<SceneComponent _localID=\"1\" /><SubLevelEnvironmentComponent _localID=\"2\" />";
+            const string                              environment = "<SceneComponent _localID=\"1\" /><SubLevelEnvironmentComponent _localID=\"2\" />";
             StringBuilder<constant::buffer::kMax1024> door;
             door.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,0\" _worldName=\"Annex\" _worldScene=\"%#\" _worldPosition=\"200,0,0\" _exitName=\"Exit\" "
                                "_worldTimeScale=\"0.5\" _preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
@@ -83,14 +83,14 @@ namespace
             toDeep.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,-1\" _worldName=\"Deep\" _worldScene=\"%#\" _worldPosition=\"400,0,0\" _exitName=\"Exit\" "
                                  "_preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
                                  test::ScopedScratchDomain::makeID( "deep.scene.xml" ).str() );
-            const string deep  = test::SceneXMLTestUtil::makeGameObjectsXML(
+            const string deep = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Deep", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" />" ),
                           makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _worldName=\"Annex\" _exitName=\"Exit\" />" ) } );
             const string middle = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" />" ),
                            makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
                            makeObject( "3", "ToDeep", toDeep.view() ), makeObject( "4", "Sun", environment, "false" ) } );
-            const string host  = test::SceneXMLTestUtil::makeGameObjectsXML(
+            const string host = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Host", { makeObject( "1", "Door", door.view() ),
                           makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
                           makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ), makeObject( "4", "Sun", environment ),
@@ -256,9 +256,9 @@ SW_TEST_CASE( SceneLinkSubsystemTest, SignificanceReachesThroughOpenLink )
     SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
     Scene scene{ "Host" };
     SW_REQUIRE_TRUE( scene.instantiate( host ) );
-    GameObjectManager&     objects      = *scene.getObjectManager();
-    SignificanceSubsystem& significance = objects.getSubsystem<SignificanceSubsystem>();
-    SignificancePolicy     policy;
+    GameObjectManager&            objects      = *scene.getObjectManager();
+    SignificanceSubsystem&        significance = objects.getSubsystem<SignificanceSubsystem>();
+    SignificanceSubsystem::Policy policy;
     policy._tag = hashed_string( "Crate" );
     policy._table._listTier.push_back( SignificanceTier{} );
     policy._table._listTier.push_back( SignificanceTier{} );
@@ -299,7 +299,10 @@ SW_TEST_CASE( SceneLinkSubsystemTest, EnvironmentFollowsViewerWithoutLinks )
     SW_REQUIRE_TRUE( scene.instantiate( document ) );
     GameObjectManager&                      objects   = *scene.getObjectManager();
     SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
-    const SceneSubLevelSubsystem::Placement placement{ float3{ 200.0f, 0.0f, 0.0f }, float3{} };
+    const SceneSubLevelSubsystem::Placement placement{
+        float3{ 200.0f, 0.0f, 0.0f },
+        float3{}
+    };
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Arena", test::ScopedScratchDomain::makeID( "arena.scene.xml" ).str(), placement ) );
     Util::step( scene );
     Util::step( scene );
@@ -330,7 +333,10 @@ SW_TEST_CASE( SceneLinkSubsystemTest, DeclaredWorldScaleFollowsTheSubLevel )
     GameObjectManager&                      objects   = *scene.getObjectManager();
     SceneLinkSubsystem&                     links     = objects.getSubsystem<SceneLinkSubsystem>();
     SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
-    const SceneSubLevelSubsystem::Placement placement{ float3{ 0.0f, 0.0f, 500.0f }, float3{} };
+    const SceneSubLevelSubsystem::Placement placement{
+        float3{ 0.0f, 0.0f, 500.0f },
+        float3{}
+    };
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Domain_1", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
     Util::step( scene );
     Util::step( scene );
@@ -365,7 +371,10 @@ SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldIsAdopted )
     GameObjectManager&                      objects   = *scene.getObjectManager();
     SceneLinkSubsystem&                     links     = objects.getSubsystem<SceneLinkSubsystem>();
     SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
-    const SceneSubLevelSubsystem::Placement placement{ float3{ 200.0f, 0.0f, 0.0f }, float3{} };
+    const SceneSubLevelSubsystem::Placement placement{
+        float3{ 200.0f, 0.0f, 0.0f },
+        float3{}
+    };
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
 
     // 이력 구간(10 ~ 15)은 올라 있는 세계를 둔다
@@ -637,7 +646,10 @@ SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldKeepsItsTimeScale )
     SW_REQUIRE_TRUE( scene.instantiate( host ) );
     GameObjectManager&                      objects   = *scene.getObjectManager();
     SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
-    const SceneSubLevelSubsystem::Placement placement{ float3{ 200.0f, 0.0f, 0.0f }, float3{} };
+    const SceneSubLevelSubsystem::Placement placement{
+        float3{ 200.0f, 0.0f, 0.0f },
+        float3{}
+    };
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
     GameObject* pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
     SW_REQUIRE_TRUE( pViewer != nullptr );

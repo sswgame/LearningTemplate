@@ -72,7 +72,7 @@ namespace sw
     {
         vector<UIPaintRepaintItem>           _listRepaint{}; ///< 그리기 순서(부모가 자식보다 앞)
         vector<UIPaintAppendItem>            _listAppend{};  ///< 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
-        vector<UITextLayoutRequest>          _listRequest{};
+        vector<TextWidget::LayoutRequest>    _listRequest{};
         vector<unique_ptr<UITextLayoutSlot>> _listLayoutSlot{};          ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`
         vector<unique_ptr<UIPaintWorker>>    _listWorker{};              ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`
         FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
@@ -81,7 +81,7 @@ namespace sw
          * @brief 요청 하나를 지금 스레드의 배치기로 돕니다. 읽는 것은 위젯의 글 · 요청에 든 면 연쇄 · 열어 둔 글꼴이고, 쓰는 것은 제 칸(배치기의 스크래치 · 본문 시간)과 그 위젯의 배치 캐시뿐입니다.
          * @param bMeasure 본문 시간을 제 칸에 더할지입니다(프레임 계측이 켜진 묶음).
          */
-        void runRequest( const UITextLayoutRequest& request, bool bMeasure )
+        void runRequest( const TextWidget::LayoutRequest& request, bool bMeasure )
         {
             UITextLayoutSlot& slot = *_listLayoutSlot[EngineThreadAccess::getParallelScratchSlot()];
             if ( bMeasure == false )
@@ -289,8 +289,8 @@ namespace sw
             // 모으기는 직렬이다 — 글 해석과 면 열기(`prepareTextLayout`)는 공유 상태를 고친다. 연 연쇄는 요청에 실려 본문이 글꼴 서비스에서 다시 찾지 않는다.
             for ( const UIPaintRepaintItem& item : pass._listRepaint )
             {
-                const TextWidget*   pText = TypeCastUtil::castTo<TextWidget>( item._pWidget );
-                UITextLayoutRequest request{};
+                const TextWidget*         pText = TypeCastUtil::castTo<TextWidget>( item._pWidget );
+                TextWidget::LayoutRequest request{};
                 if ( pText == nullptr || pText->prepareTextLayout( context, request ) == false )
                     continue;
                 pass._listRequest.push_back( std::move( request ) );
@@ -313,8 +313,8 @@ namespace sw
                     // 바깥 구간(`TextLayout`)에서 이 구간을 뺀 것이 위의 직렬 모으기다.
                     SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout.Shape" );
                     // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
-                    EngineThreadAccess::parallelFor( span<UITextLayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_scheduleClock ),
-                                                     [&pass, bMeasure]( uint32 /*index*/, UITextLayoutRequest& request )
+                    EngineThreadAccess::parallelFor( span<TextWidget::LayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_scheduleClock ),
+                                                     [&pass, bMeasure]( uint32 /*index*/, TextWidget::LayoutRequest& request )
                     { pass.runRequest( request, bMeasure ); } );
                 }
                 if ( bMeasure )

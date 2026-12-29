@@ -30,11 +30,11 @@ namespace
     }
 
     /** @brief 멱등 요청(키 위 64 비트는 7)입니다. */
-    sw::ServiceIdempotentRequest makeRequest( sw::AccountID ownerID, sw::string_view scope, uint64 keyLow, uint64 requestHash )
+    sw::ServiceIdempotency::IdempotentRequest makeRequest( sw::AccountID ownerID, sw::string_view scope, uint64 keyLow, uint64 requestHash )
     {
-        return sw::ServiceIdempotentRequest{
+        return sw::ServiceIdempotency::IdempotentRequest{
             ownerID, scope, sw::NetIdempotencyKey{ 7, keyLow },
-              requestHash
+            requestHash
         };
     }
 
@@ -155,7 +155,7 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsExpireAfterTheRetention )
 
     const sw::Duration        retention = sw::Duration::fromSeconds( 10 * sw::constant::time::kSecondsPerDay );
     sw::ServiceTTLRule        rule      = sw::ServiceIdempotencyTestAccess::makeTTLRule( retention );
-    sw::ServiceTTLSweepReport report;
+    sw::ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kWritten + retention - sw::Duration::fromSeconds( 1 ), 100, 100, report ) == sw::ServiceStoreResult::Ok );
     sw::vector<uint8> reply;
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::Ok ); // 기간 안 — 재시도를 가린다

@@ -51,7 +51,7 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, IdleSessionAnswersEmpty )
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )
 {
     NetSimulationEditorSubsystem session;
-    EditorNetSimulationDesc      settings;
+    NetSimulationEditorSubsystem::Desc settings;
     settings._gameName           = "no such game";
     const expected<void> unknown = session.start( settings );
     SW_REQUIRE_FALSE( unknown.has_value() );
@@ -73,7 +73,7 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeav
 /** @brief 본보기 게임이 등록할 때 뷰포트에 아레나 전체를 잡아 준다(기본 조정 값의 아레나). */
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, SampleGameFramesItsArena )
 {
-    const NetSimulationSampleSettings settings;
+    const NetSimulationSampleGame::Settings settings;
     const NetSimulationGameEntry*     pEntry = NetSimulationGameRegistry::find( NetSimulationSampleGame::kName );
     SW_REQUIRE_NOT_NULL( pEntry );
     SW_REQUIRE_TRUE( pEntry->_framing.has_value() );

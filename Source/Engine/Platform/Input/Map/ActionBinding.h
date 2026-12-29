@@ -39,7 +39,7 @@ namespace sw
     };
 
     /**
-     * @brief 바인딩 종류입니다. 종류를 더하면 여기 열거자와 `ActionBinding.cpp` 의 줄(`BindingTypeInfo`)을 더한다 — 줄이 빠지면 컴파일이 멈춘다.
+     * @brief 바인딩 종류입니다. 종류를 더하면 여기 열거자와 `ActionBinding.cpp` 의 줄(`BindingTypes::TypeInfo`)을 더한다 — 줄이 빠지면 컴파일이 멈춘다.
      *        평가(`InputMap::evaluateBindingDown`)는 종류마다의 몸통이라 그 switch 에 적는다.
      */
     ENUM()
@@ -59,36 +59,6 @@ namespace sw
         Count,             ///< 종류 개수. 저장하지 않는다.
     };
 
-    /** @brief `BindingType` 한 줄입니다 — 종류에 딸린 값과 종류마다의 가상 축 입력 · 표기 · XML 읽기 · 쓰기 함수. */
-    struct BindingTypeInfo
-    {
-        /** @brief 바인딩 하나의 표기입니다. 그 장치로 보일 것이 없으면 빈 문자열입니다. */
-        using GlyphMaker = string ( * )( const ActionBinding& binding, InputGlyphStyle style );
-        using XMLReader  = void ( * )( const XMLNode& element, const InputMapBindingReadContext& context );
-        /** @brief 바인딩 하나를 `actionNode` 아래 원소로 씁니다. 형식이 이름 붙이지 못하면 false 입니다. */
-        using XMLWriter = bool ( * )( const XMLNode& actionNode, const ActionBinding& binding );
-        /** @brief 바인딩이 축 값 @p value 를 읽게 가상 입력을 @p holdFrameCount 프레임 동안 냅니다. 누를 수 없는 키가 있으면 false 입니다. */
-        using AxisInjector = bool ( * )( VirtualInputScript& script, const InputMap& inputMap, const ActionBinding& binding, uint32 frameIndex, uint32 holdFrameCount, const float2& value );
-
-        const utf8* _pXMLName;          ///< 입력 맵 XML 의 바인딩 원소 이름입니다. 단축키는 `<bind modifier=…>` 라 단일 슬롯과 같다.
-        uint32      _conflictSlotCount; ///< 키 충돌 검사가 훑을 슬롯 수입니다(0 이면 특정 키를 점유하지 않음).
-        uint32      _rebindSlotIndex;   ///< 키 하나로 다시 잡을 때 바뀌는 슬롯입니다(없으면 `constant::InvalidIndex::kUint32`).
-        uint32      _pressSlotCount;    ///< 누름이 완성된 순간을 재는 슬롯 수입니다(`InputMap::tryGetActionPressInstant`).
-        /** @brief UI 가 "누름" 으로 소비하는 슬롯 범위 [_consumeSlotFirst, + _consumeSlotCount) 입니다. 조합 키는 방아쇠 키만 듭니다(수정 키를 소비하면 달리기 Shift 가 묶인다). 스틱은 기울기로 따로 본다. */
-        uint32 _consumeSlotFirst;
-        uint32 _consumeSlotCount;
-        /** @brief 슬롯이 받는 장치입니다. `Count` 면 아무 장치나 받는다. 키보드 · 마우스 전용 줄은 파일 형식이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다. */
-        InputDeviceType _slotDevice;
-        InputDeviceType _readDevice;              ///< 바인딩이 읽는 장치입니다. `Count` 면 첫 슬롯의 장치다(`ActionBinding::getDeviceType`).
-        bool            _bRelative;               ///< 이번 프레임의 이동량인지. 묶지 않고, 액션 값 단계에서 반전하지 않는다(`BindingTypes::isRelative`).
-        bool            _bContinuous;             ///< 매 프레임 읽는 연속 값이라 trigger 를 쓰지 않는지
-        AxisInjector    _pAddAxisValue;           ///< nullptr 이면 축 값을 낼 수 없는 종류다(`ActionBinding::isAxis`)
-        GlyphMaker      _pMakeKeyboardMouseGlyph; ///< nullptr 이면 키보드 · 마우스 표기가 없다
-        GlyphMaker      _pMakeGamepadGlyph;       ///< nullptr 이면 게임패드 표기가 없다
-        XMLReader       _pReadXML;
-        XMLWriter       _pWriteXML;
-    };
-
     /**
      * @struct BindingTypes
      * @brief `BindingType` 하나에 딸린 값을 모아 둔 테이블입니다.
@@ -102,8 +72,38 @@ namespace sw
      */
     struct SW_API BindingTypes
     {
+        /** @brief `BindingType` 한 줄입니다 — 종류에 딸린 값과 종류마다의 가상 축 입력 · 표기 · XML 읽기 · 쓰기 함수. */
+        struct TypeInfo
+        {
+            /** @brief 바인딩 하나의 표기입니다. 그 장치로 보일 것이 없으면 빈 문자열입니다. */
+            using GlyphMaker = string ( * )( const ActionBinding& binding, InputGlyphStyle style );
+            using XMLReader  = void ( * )( const XMLNode& element, const InputMapBindingReadContext& context );
+            /** @brief 바인딩 하나를 `actionNode` 아래 원소로 씁니다. 형식이 이름 붙이지 못하면 false 입니다. */
+            using XMLWriter = bool ( * )( const XMLNode& actionNode, const ActionBinding& binding );
+            /** @brief 바인딩이 축 값 @p value 를 읽게 가상 입력을 @p holdFrameCount 프레임 동안 냅니다. 누를 수 없는 키가 있으면 false 입니다. */
+            using AxisInjector = bool ( * )( VirtualInputScript& script, const InputMap& inputMap, const ActionBinding& binding, uint32 frameIndex, uint32 holdFrameCount, const float2& value );
+
+            const utf8* _pXMLName;          ///< 입력 맵 XML 의 바인딩 원소 이름입니다. 단축키는 `<bind modifier=…>` 라 단일 슬롯과 같다.
+            uint32      _conflictSlotCount; ///< 키 충돌 검사가 훑을 슬롯 수입니다(0 이면 특정 키를 점유하지 않음).
+            uint32      _rebindSlotIndex;   ///< 키 하나로 다시 잡을 때 바뀌는 슬롯입니다(없으면 `constant::InvalidIndex::kUint32`).
+            uint32      _pressSlotCount;    ///< 누름이 완성된 순간을 재는 슬롯 수입니다(`InputMap::tryGetActionPressInstant`).
+            /** @brief UI 가 "누름" 으로 소비하는 슬롯 범위 [_consumeSlotFirst, + _consumeSlotCount) 입니다. 조합 키는 방아쇠 키만 듭니다(수정 키를 소비하면 달리기 Shift 가 묶인다). 스틱은 기울기로 따로 본다. */
+            uint32 _consumeSlotFirst;
+            uint32 _consumeSlotCount;
+            /** @brief 슬롯이 받는 장치입니다. `Count` 면 아무 장치나 받는다. 키보드 · 마우스 전용 줄은 파일 형식이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다. */
+            InputDeviceType _slotDevice;
+            InputDeviceType _readDevice;              ///< 바인딩이 읽는 장치입니다. `Count` 면 첫 슬롯의 장치다(`ActionBinding::getDeviceType`).
+            bool            _bRelative;               ///< 이번 프레임의 이동량인지. 묶지 않고, 액션 값 단계에서 반전하지 않는다(`BindingTypes::isRelative`).
+            bool            _bContinuous;             ///< 매 프레임 읽는 연속 값이라 trigger 를 쓰지 않는지
+            AxisInjector    _pAddAxisValue;           ///< nullptr 이면 축 값을 낼 수 없는 종류다(`ActionBinding::isAxis`)
+            GlyphMaker      _pMakeKeyboardMouseGlyph; ///< nullptr 이면 키보드 · 마우스 표기가 없다
+            GlyphMaker      _pMakeGamepadGlyph;       ///< nullptr 이면 게임패드 표기가 없다
+            XMLReader       _pReadXML;
+            XMLWriter       _pWriteXML;
+        };
+
         /** @brief 종류의 줄입니다. 범위 밖(`Count`)이면 nullptr 입니다. */
-        [[nodiscard]] static const BindingTypeInfo* find( BindingType type );
+        [[nodiscard]] static const TypeInfo* find( BindingType type );
         /** @brief 입력 맵 XML 의 바인딩 원소 이름입니다(`<bind>` · `<axis1d>` …). 저장과 로드가 이 이름 하나를 함께 쓴다. 단축키는 `<bind>` 라 단일 슬롯과 이름이 같다. */
         static const utf8* toName( BindingType type );
         /** @brief 원소 이름으로 종류를 찾습니다. `bind` 는 `SingleSlot`(단축키인지는 `modifier` 특성이 정한다)이고, 모르는 이름이면 비어 있습니다. */
@@ -129,7 +129,7 @@ namespace sw
         [[nodiscard]] static bool canHoldSlot( BindingType type, const InputKey& slot );
         /**
          * @brief 이번 프레임의 이동량을 내는 종류(마우스 이동, 휠)인지 묻습니다.
-         * @details 이동량은 [-1, 1] 로 묶지 않고, 액션 값 단계의 전역 축 반전(`InputAccessibilitySettings::_bInvertX/Y`)도 걸지 않는다.
+         * @details 이동량은 [-1, 1] 로 묶지 않고, 액션 값 단계의 전역 축 반전(`InputMap::AccessibilitySettings::_bInvertX/Y`)도 걸지 않는다.
          *          휠 두 칸은 2 이고, 시점 반전이 확대나 핫바 방향을 뒤집지도 않는다.
          *          마우스 이동의 반전은 그 바인딩 평가에서 한 번만 적용한다.
          */

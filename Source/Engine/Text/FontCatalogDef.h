@@ -23,16 +23,6 @@
 namespace sw
 {
     class ValidationContext;
-    /** @brief 글꼴 파일을 가리키는 참조(`AssetRef<FontFileAsset>`)의 대상 종류입니다. 글꼴은 공유 캐시에 올리지 않아(`FontSubsystem` 가 연다) 표에 올리지 않고 참조의 검사에만 쓴다. */
-    struct FontFileAsset
-    {
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
-            {".ttf", AssetSuffixRole::Plain},
-            {".otf", AssetSuffixRole::Plain},
-            {".ttc", AssetSuffixRole::Plain},
-        };
-        static constexpr AssetTypeDesc kAssetType{ "FontFile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
-    };
 
     /**
      * @brief 저장소 폰트 면 하나입니다. 굵기, 기울기, 파일을 가집니다.
@@ -45,11 +35,22 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Tooltip = "Weight this face draws" )
+        /** @brief 글꼴 파일을 가리키는 참조(`AssetRef<FileAsset>`)의 대상 종류입니다. 글꼴은 공유 캐시에 올리지 않아(`FontSubsystem` 가 연다) 표에 올리지 않고 참조의 검사에만 쓴다. */
+        struct FileAsset
+        {
+            static constexpr AssetSuffix kArrAssetSuffix[] = {
+                {".ttf", AssetSuffixRole::Plain},
+                {".otf", AssetSuffixRole::Plain},
+                {".ttc", AssetSuffixRole::Plain},
+            };
+            static constexpr AssetTypeDesc kAssetType{ "FontFile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        };
+
         FontWeight _weight{ FontWeight::Regular };
         PROPERTY( Tooltip = "Slant this face draws" )
         FontSlant _slant{ FontSlant::Upright };
         PROPERTY( Tooltip = "Font file (.ttf, .otf, .ttc)" )
-        AssetRef<FontFileAsset> _path;
+        AssetRef<FileAsset> _path;
         PROPERTY( Min = 0, Tooltip = "Face index inside a collection file (.ttc); 0 otherwise" )
         uint32 _faceIndex{ 0 };
     };

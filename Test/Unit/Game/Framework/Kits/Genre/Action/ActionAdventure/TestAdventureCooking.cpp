@@ -21,7 +21,7 @@ namespace
     {
         static constexpr const utf8* kEvaluate = "evaluate";
 
-        static AdventureCookResult evaluate( const AdventureCooking& self, const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) { return test::ReflectedMethod<AdventureCookResult( const ItemCatalog&, const vector<hashed_string>&, AdventureDish& )>::call( self, kEvaluate, items, listIngredient, outDish ); }
+        static AdventureCookResult evaluate( const AdventureCooking& self, const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureCooking::Dish& outDish ) { return test::ReflectedMethod<AdventureCookResult( const ItemCatalog&, const vector<hashed_string>&, AdventureCooking::Dish& )>::call( self, kEvaluate, items, listIngredient, outDish ); }
     };
 } // namespace
 
@@ -88,9 +88,9 @@ namespace
             return true;
         }
 
-        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish ) const { return AdventureCookingTestAccess::evaluate( _cooking, _items, listIngredient, outDish ); }
+        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureCooking::Dish& outDish ) const { return AdventureCookingTestAccess::evaluate( _cooking, _items, listIngredient, outDish ); }
 
-        sw::AdventureCookResult cook( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish, int32 level = 0 )
+        sw::AdventureCookResult cook( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureCooking::Dish& outDish, int32 level = 0 )
         {
             return _cooking.cook( listIngredient, _inventory, *_crafter, _recipes, level, outDish );
         }
@@ -106,7 +106,7 @@ SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     SW_EXPECT_EQUAL( 3, cooking._cooking.getMaxIngredientCount() );
 
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     dish._heartQuarters = 99;
     SW_EXPECT_TRUE( cooking.evaluate( {}, dish ) == sw::AdventureCookResult::EmptyPot );
     SW_EXPECT_EQUAL( 0, dish._heartQuarters );
@@ -123,7 +123,7 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
 {
     CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
     SW_EXPECT_EQUAL( 4, dish._heartQuarters );
@@ -153,7 +153,7 @@ SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCappe
 {
     CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( 1, dish._effectTier );
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kMelon }, dish ) == sw::AdventureCookResult::Ok );
@@ -172,7 +172,7 @@ SW_TEST_CASE( AdventureCookingTest, MixedEffectsMakeDubiousFood )
 {
     CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kApple, kPepper }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kDubious, dish._itemID );
     SW_EXPECT_TRUE( dish._bDubious == SW_TRUE );
@@ -192,7 +192,7 @@ SW_TEST_CASE( AdventureCookingTest, IngredientWithUndeclaredEffectIsRefused )
     SW_EXPECT_LOG( "AdventureCooking.IngredientUndeclaredEffect" );
     CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     SW_EXPECT_TRUE( cooking.evaluate( { kApple, sw::hashed_string( "ghostly" ) }, dish ) == sw::AdventureCookResult::UndeclaredEffect );
     SW_EXPECT_TRUE( dish._itemID.empty() );
 
@@ -210,7 +210,7 @@ SW_TEST_CASE( AdventureCookingTest, CookUsesAnExactRecipe )
     SW_REQUIRE_TRUE( fixture.setUp( 4 ) );
     SW_REQUIRE_EQUAL( 3, fixture._inventory.addItem( kMelon, 3 ) );
 
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     SW_EXPECT_TRUE( fixture.cook( { kMelon, kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kFrosted, dish._itemID );
     SW_EXPECT_TRUE( dish._bNamedRecipe == SW_TRUE );
@@ -236,7 +236,7 @@ SW_TEST_CASE( AdventureCookingTest, CookFallsToGenericWithoutAUsableRecipe )
     SW_REQUIRE_EQUAL( 1, fixture._inventory.addItem( kMelon, 1 ) );
     SW_REQUIRE_EQUAL( 1, fixture._inventory.addItem( kPepper, 1 ) );
 
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     SW_EXPECT_TRUE( fixture.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
     SW_EXPECT_EQUAL( 4, fixture._inventory.getItemCount( kApple ) );
@@ -275,7 +275,7 @@ SW_TEST_CASE( AdventureCookingTest, RecipeWithATagInputIsNotAPotRecipe )
     SW_REQUIRE_EQUAL( 1, fixture._inventory.addItem( kApple, 1 ) );
     SW_REQUIRE_EQUAL( 1, fixture._inventory.addItem( taggedItem, 1 ) );
 
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     SW_EXPECT_TRUE( fixture.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
     SW_EXPECT_EQUAL( 1, fixture._inventory.getItemCount( taggedItem ) );
@@ -289,7 +289,7 @@ SW_TEST_CASE( AdventureCookingTest, CookKeepsIngredientsWhenItFails )
     CookingFixture missing;
     SW_REQUIRE_TRUE( missing.setUp( 4 ) );
     SW_REQUIRE_EQUAL( 1, missing._inventory.addItem( kMelon, 1 ) );
-    sw::AdventureDish dish;
+    sw::AdventureCooking::Dish dish;
     SW_EXPECT_TRUE( missing.cook( { kMelon, kMelon }, dish ) == sw::AdventureCookResult::MissingIngredients );
     SW_EXPECT_EQUAL( 1, missing._inventory.getItemCount( kMelon ) );
     SW_EXPECT_TRUE( missing.cook( {}, dish ) == sw::AdventureCookResult::EmptyPot );

@@ -439,7 +439,7 @@ namespace sw
     #endif
                 const AbsolutePath tintText = DynamicLibrary::getThirdPartyFolder().join( kTintName );
                 if ( FileUtil::isRegularFile( tintText ) == false )
-                    return unexpected( Error{ ErrorType::NotFound, "Tint (SPIR-V -> WGSL) is not in Bin/ThirdParty - the WebGPU shader target needs it (docs/agents/Platform.md)", tintText.str() } );
+                    return unexpected( Error{ Error::Type::NotFound, "Tint (SPIR-V -> WGSL) is not in Bin/ThirdParty - the WebGPU shader target needs it (docs/agents/Platform.md)", tintText.str() } );
                 // 이름은 부를 때마다 새로 잡는다 — 같은 바이트(같은 해시)를 병렬 작업 둘이 같은 이름으로 쓰면 먼저 끝난 쪽이 지운 파일을 다른 쪽이 못 열었다
                 // ("Failed to open sw_tint_<해시>.spv"). 만들기가 곧 자리 잡기(`reserveUniquePath`)라 두 작업이 같은 이름을 갖지 않는다.
                 const uint64                           hash = Hash::compute( inoutBytecode.data(), inoutBytecode.size() );
@@ -447,10 +447,10 @@ namespace sw
                 formatstring( tintStem, "sw_tint_%#", hash );
                 const AbsolutePath spirvPath = FileUtil::reserveUniquePath( FileUtil::getTempFolder().join( tintStem ), ".spv", FileEntryType::File );
                 if ( spirvPath.empty() )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempFolder().str() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempFolder().str() } );
                 const AbsolutePath wgslPath = spirvPath.removeExtension().appendSuffix( ".wgsl" ); // 잡은 이름에서 나온다 — 다른 작업과 겹치지 않는다
                 if ( FileUtil::writeFile( spirvPath, inoutBytecode ).has_value() == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
                 string                        toolOutput;
                 const Process::OutputDelegate onOutput         = SW_DELEGATE_LAMBDA( Process::OutputDelegate, [&toolOutput]( string_view line )
                 {
@@ -472,7 +472,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> detailBuilder;
                     detailBuilder.appendFormat( "exit %#: %#", *exitCode, toolOutput );
-                    return unexpected( Error{ ErrorType::ExternalFailure, "Tint failed", detailBuilder.view() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "Tint failed", detailBuilder.view() } );
                 }
                 if ( toolOutput.empty() == false )
                 {
@@ -486,7 +486,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 백엔드 하나의 DXC 쪽 일입니다. 행 순서는 `RHIBackend` 와 같습니다. 새 백엔드는 이 표와 `ShaderTargetFormatInfo` 에 한 줄씩이고, 후처리(GL 패치 · 앞으로의 Tint)도 여기에 적습니다. */
+            /** @brief 백엔드 하나의 DXC 쪽 일입니다. 행 순서는 `RHIBackend` 와 같습니다. 새 백엔드는 이 표와 `ShaderTargetFormatTable::Info` 에 한 줄씩이고, 후처리(GL 패치 · 앞으로의 Tint)도 여기에 적습니다. */
             struct DxcTargetRow
             {
                 LPCWSTR _pBackendDefine;                                                                        ///< 셰이더가 백엔드를 가르는 매크로
@@ -697,8 +697,8 @@ namespace sw
 
     const utf8* ShaderBackendParams::getTargetProfile( ShaderStage stage, RHIBackend targetFormat )
     {
-        const ShaderStageInfo&              info    = ShaderStageInfo::find( stage );
-        const ShaderTargetFormatInfo* const pFormat = ShaderTargetFormatTable::find( targetFormat );
+        const ShaderStageInfo&                     info    = ShaderStageInfo::find( stage );
+        const ShaderTargetFormatTable::Info* const pFormat = ShaderTargetFormatTable::find( targetFormat );
         if ( pFormat != nullptr && pFormat->_tool == ShaderCompilerTool::Fxc )
             return info._pProfileSm5 != nullptr ? info._pProfileSm5 : ShaderStageInfo::find( ShaderStage::Vertex )._pProfileSm5;
         return info._pProfileSm6;
@@ -706,9 +706,9 @@ namespace sw
 
     vector<ShaderMacroDefine> ShaderBackendParams::makeRequestDefines( const ShaderCompileDesc& desc )
     {
-        const ShaderTargetFormatInfo* const pFormat        = ShaderTargetFormatTable::find( desc._targetFormat );
-        const bool                          bNoWaveIsFixed = pFormat != nullptr && pFormat->_bNoWaveOperations != 0;
-        vector<ShaderMacroDefine>           listRequestDefine;
+        const ShaderTargetFormatTable::Info* const pFormat        = ShaderTargetFormatTable::find( desc._targetFormat );
+        const bool                                 bNoWaveIsFixed = pFormat != nullptr && pFormat->_bNoWaveOperations != 0;
+        vector<ShaderMacroDefine>                  listRequestDefine;
         listRequestDefine.reserve( desc._listDefine.size() );
         for ( const ShaderMacroDefine& def : desc._listDefine )
         {
@@ -723,8 +723,8 @@ namespace sw
     vector<string> ShaderBackendParams::makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat )
     {
         using Internal = ShaderBackendRunResultInternal;
-        vector<string>                      listArgument;
-        const ShaderTargetFormatInfo* const pFormat = ShaderTargetFormatTable::find( targetFormat );
+        vector<string>                             listArgument;
+        const ShaderTargetFormatTable::Info* const pFormat = ShaderTargetFormatTable::find( targetFormat );
         if ( pFormat == nullptr )
             return listArgument;
         if ( pFormat->_tool == ShaderCompilerTool::Fxc )
@@ -800,7 +800,7 @@ namespace sw
 
     ShaderBackendRunResult ShaderBackendParams::run( ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult ) const
     {
-        const ShaderTargetFormatInfo* const pTargetInfo = ShaderTargetFormatTable::find( _desc._targetFormat );
+        const ShaderTargetFormatTable::Info* const pTargetInfo = ShaderTargetFormatTable::find( _desc._targetFormat );
         if ( pTargetInfo != nullptr && pTargetInfo->_tool == ShaderCompilerTool::Fxc )
         {
 #if defined( SW_PLATFORM_WINDOWS )

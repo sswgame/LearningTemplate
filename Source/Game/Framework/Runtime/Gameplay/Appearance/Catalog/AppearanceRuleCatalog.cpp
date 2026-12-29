@@ -138,7 +138,7 @@ namespace sw
     {
         struct AppearanceRuleCatalogInternal
         {
-            [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
+            [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleDef::Condition& outCondition, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
                 const auto [params, bRead] = GameDataXML::readLeafDef<AppearanceRuleWhenParams>( node, source, context );
                 if ( bRead == false )
@@ -201,9 +201,9 @@ namespace sw
             }
 
             // 동작 원소마다 읽기 하나다. 주인(`target`)의 필수 여부는 동작 종류마다 달라 읽기마다 확인한다. false 는 필수 칸이 빠졌다는 뜻이다.
-            using ReadActionFunction = bool ( * )( const XMLNode&, AppearanceRuleAction&, ValidationContext&, const XMLSourceText&, const hashed_string& );
+            using ReadActionFunction = bool ( * )( const XMLNode&, AppearanceRuleDef::Action&, ValidationContext&, const XMLSourceText&, const hashed_string& );
 
-            [[nodiscard]] static bool readHide( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
+            [[nodiscard]] static bool readHide( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
                 const auto [params, bRead] = GameDataXML::readLeafDef<AppearanceRuleHideParams>( node, source, context );
                 if ( bRead == false )
@@ -239,7 +239,7 @@ namespace sw
                 }
                 return true;
             }
-            [[nodiscard]] static bool readVariant( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
+            [[nodiscard]] static bool readVariant( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceRuleVariantParams params = GameDataXML::readLeafDef<AppearanceRuleVariantParams>( node, source, context )._value;
                 outAction._type                          = AppearanceRuleActionType::ChooseVariant;
@@ -247,7 +247,7 @@ namespace sw
                 outAction._name                          = params._name;
                 return outAction._name.empty() == false;
             }
-            [[nodiscard]] static bool readSwapMesh( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
+            [[nodiscard]] static bool readSwapMesh( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceRuleSwapMeshParams params = GameDataXML::readLeafDef<AppearanceRuleSwapMeshParams>( node, source, context )._value;
                 outAction._type                           = AppearanceRuleActionType::SwapMesh;
@@ -256,7 +256,7 @@ namespace sw
                 outAction._value                          = params._mesh.getKey();
                 return outAction._value.empty() == false && outAction._target.empty() == false;
             }
-            [[nodiscard]] static bool readSwapMaterial( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
+            [[nodiscard]] static bool readSwapMaterial( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceRuleSwapMaterialParams params = GameDataXML::readLeafDef<AppearanceRuleSwapMaterialParams>( node, source, context )._value;
                 outAction._type                               = AppearanceRuleActionType::SwapMaterial;
@@ -266,7 +266,7 @@ namespace sw
                 outAction._value                              = params._material.getKey();
                 return outAction._value.empty() == false && outAction._target.empty() == false;
             }
-            [[nodiscard]] static bool readMorph( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
+            [[nodiscard]] static bool readMorph( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceRuleMorphParams params = GameDataXML::readLeafDef<AppearanceRuleMorphParams>( node, source, context )._value;
                 outAction._type                        = AppearanceRuleActionType::ApplyMorph;
@@ -275,7 +275,7 @@ namespace sw
                 outAction._weight                      = params._weight;
                 return outAction._name.empty() == false;
             }
-            [[nodiscard]] static bool readMaterialValue( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
+            [[nodiscard]] static bool readMaterialValue( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
                 const auto [params, bRead]   = GameDataXML::readLeafDef<AppearanceRuleMaterialValueParams>( node, source, context );
@@ -291,7 +291,7 @@ namespace sw
                     source.addError( context, "Appearance.MaterialValueShape", node, "<MaterialValue value> needs one to four numbers" );
                 return value.has_value() && outAction._name.empty() == false;
             }
-            [[nodiscard]] static bool readOverrideSocket( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
+            [[nodiscard]] static bool readOverrideSocket( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceSocketOverrideParams params = GameDataXML::readLeafDef<AppearanceSocketOverrideParams>( node, source, context )._value;
                 outAction._type                             = AppearanceRuleActionType::OverrideSocket;
@@ -308,7 +308,7 @@ namespace sw
 
                 bool readWhen( const XMLNode& node, ValidationContext& context )
                 {
-                    AppearanceRuleCondition condition;
+                    AppearanceRuleDef::Condition condition;
                     if ( readCondition( node, condition, context, _source, _rule._id ) )
                         _rule._listCondition.push_back( condition );
                     return true;
@@ -316,8 +316,8 @@ namespace sw
                 template <ReadActionFunction pRead>
                 bool readAction( const XMLNode& node, ValidationContext& context )
                 {
-                    AppearanceRuleAction action;
-                    const size_t         errorCountBefore = context.getIssues().size();
+                    AppearanceRuleDef::Action action;
+                    const size_t              errorCountBefore = context.getIssues().size();
                     if ( pRead( node, action, context, _source, _rule._id ) )
                         _rule._listAction.push_back( action );
                     else if ( context.getIssues().size() == errorCountBefore )
@@ -354,9 +354,9 @@ namespace sw
             /** @brief 두 규칙이 함께 맞을 수 없음이 글에서 바로 드러나면 true 입니다. */
             static bool isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs )
             {
-                for ( const AppearanceRuleCondition& left : lhs._listCondition )
+                for ( const AppearanceRuleDef::Condition& left : lhs._listCondition )
                 {
-                    for ( const AppearanceRuleCondition& right : rhs._listCondition )
+                    for ( const AppearanceRuleDef::Condition& right : rhs._listCondition )
                     {
                         if ( left.isSameQuestion( right ) && left._bNegate != right._bNegate )
                             return true;
@@ -367,17 +367,17 @@ namespace sw
         };
     } // namespace
 
-    bool AppearanceRuleCondition::isSameQuestion( const AppearanceRuleCondition& other ) const
+    bool AppearanceRuleDef::Condition::isSameQuestion( const Condition& other ) const
     {
         return _question == other._question;
     }
 
-    bool AppearanceRuleAction::isHide() const
+    bool AppearanceRuleDef::Action::isHide() const
     {
         return _type == AppearanceRuleActionType::HideTarget || _type == AppearanceRuleActionType::HideItemTag || _type == AppearanceRuleActionType::HideRegion;
     }
 
-    bool AppearanceRuleAction::hasSameTarget( const AppearanceRuleAction& other ) const
+    bool AppearanceRuleDef::Action::hasSameTarget( const Action& other ) const
     {
         if ( _type != other._type || _target != other._target )
             return false;
@@ -397,7 +397,7 @@ namespace sw
         }
     }
 
-    bool AppearanceRuleAction::hasSameValue( const AppearanceRuleAction& other ) const
+    bool AppearanceRuleDef::Action::hasSameValue( const Action& other ) const
     {
         return _name == other._name && _value == other._value && _weight == other._weight && _placement == other._placement && _materialValue == other._materialValue;
     }
@@ -423,9 +423,9 @@ namespace sw
                 const AppearanceRuleDef& rhs = listRule[rhsIndex];
                 if ( lhs._priority != rhs._priority || AppearanceRuleCatalogInternal::isExclusive( lhs, rhs ) )
                     continue;
-                for ( const AppearanceRuleAction& left : lhs._listAction )
+                for ( const AppearanceRuleDef::Action& left : lhs._listAction )
                 {
-                    for ( const AppearanceRuleAction& right : rhs._listAction )
+                    for ( const AppearanceRuleDef::Action& right : rhs._listAction )
                     {
                         const bool bConflict = left.isHide() == false && left.hasSameTarget( right ) && left.hasSameValue( right ) == false;
                         if ( bConflict )

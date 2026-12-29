@@ -15,8 +15,32 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 규칙 표의 줄(`<Catalog root>` · `<Document root>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct DataInheritanceRuleRowDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _root; ///< 규칙을 받는 문서의 루트 이름
+    };
+
+    /** @brief 규칙 표의 항목 종류 · 칸(`<Entry name key>` · `<Field name key>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct DataInheritanceRuleFieldDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name; ///< 원소 이름
+        PROPERTY()
+        string _key; ///< 목록 원소의 열쇠 속성. `<Entry>` 는 꼭 적는다
+    };
+
     namespace
     {
         struct DataCatalogInheritanceInternal
@@ -35,7 +59,7 @@ namespace sw
             /** @brief 속성과 글을 옮깁니다. @p pRenameFrom 이름의 속성은 @p pRenameTo 로 적습니다(둘 다 nullptr 이면 그대로). */
             static void copyOwnValues( const XMLNode& sourceNode, const XMLNode& outValue, const utf8* pRenameFrom, const utf8* pRenameTo )
             {
-                for ( XMLAttribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const bool bRename = pRenameFrom != nullptr && attribute.isNamed( pRenameFrom );
                     outValue.setAttribute( bRename ? pRenameTo : attribute.getName(), attribute.getValue() );
@@ -386,7 +410,7 @@ namespace sw
         const XMLNode fileRoot = fileDoc.getRoot();
         XMLDocument   outDoc;
         const XMLNode outRoot = outDoc.appendRoot( fileRoot.getName() );
-        for ( XMLAttribute attribute = fileRoot.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+        for ( XMLNode::Attribute attribute = fileRoot.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
             if ( attribute.isNamed( DataInheritance::kBaseAttribute ) == false )
                 outRoot.setAttribute( attribute.getName(), attribute.getValue() );
@@ -460,3 +484,5 @@ namespace sw
 
 // 표는 코드가 이름으로 읽는다 — 배포 런타임이 덮어쓰기 층을 얹을 때 읽으므로 엔진 팩에 담는다.
 SW_ASSET_COOK_ROOT( DataCatalogInheritanceTable, ::sw::DataCatalogInheritance::kTableAssetID );
+
+#include "DataCatalogInheritance.cpp.gen.inl"

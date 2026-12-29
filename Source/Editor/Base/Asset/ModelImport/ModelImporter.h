@@ -42,44 +42,6 @@ namespace sw::editor
 
     class ModelImportConfig;
 
-    /** @brief 원본 해시에 섞는 실행 공통 재료입니다(`ModelImporter::computeSourceHash`). 기본 에셋 표와 견본은 한 실행에 한 번 읽습니다. */
-    struct ModelImportHashInput
-    {
-        string _toonTemplateText; ///< VRM 머티리얼의 견본 글
-        string _pbrTemplateText;  ///< 그 밖의 머티리얼 견본 글
-
-        /**
-         * @brief 재료를 모읍니다. 기본 에셋 표나 견본을 못 읽으면 그 까닭이 오류입니다.
-         * @details 일괄 임포트가 한 번 멈춘다. 빈 글로 접으면 원본마다 같은 오류가 되풀이되고, 빈 글을 먼저 쓰는 길이 생기면 해시가 말없이 달라진다.
-         *          꺼낸 이미지의 자리 · 쓰임은 glTF 머티리얼 칸이 정해(`ModelImportMaterial::writeEmbeddedImage`) 설정 글을 섞지 않는다.
-         */
-        [[nodiscard]] static expected<ModelImportHashInput> collect();
-    };
-
-    /**
-     * @struct ModelImportAttachment
-     * @brief 본 아래에 붙어 있던 스킨 없는 메시 하나입니다. 무기, 투구, 방패가 해당합니다. 메시는 노드 로컬 공간이며, 부모 본 기준 변환을 함께 가집니다.
-     */
-    struct ModelImportAttachment
-    {
-        string        _name;
-        string        _fileStem; ///< 출력 파일 이름(소문자, 겹치면 번호를 붙인다)
-        MeshAssetData _mesh;
-        hashed_string _parentBone;
-        BoneTransform _localTransform;
-    };
-
-    /**
-     * @struct ModelImportClip
-     * @brief 임포트한 클립 하나와 그 압축 결과(압축률, 최대 오차)입니다.
-     */
-    struct ModelImportClip
-    {
-        AnimationClip       _clip;
-        string              _fileStem; ///< 출력 파일 이름(소문자). 한 원본 안에서 겹치면 임포트 오류다
-        AnimationCodecStats _stats;
-    };
-
     /**
      * @struct ModelImportSection
      * @brief 본 메시의 구간 하나(머티리얼 하나 × 1인칭 가시성 하나의 삼각형 범위)입니다. 머티리얼 값은 결과의 머티리얼 표(툰 · PBR)에서 `_materialIndex` 로 찾는다.
@@ -150,10 +112,34 @@ namespace sw::editor
      */
     struct ModelImportResult
     {
-        MeshAssetData                 _mesh;
-        Skeleton                      _skeleton;
-        vector<ModelImportAttachment> _listAttachment;
-        vector<ModelImportClip>       _listClip;
+        /**
+         * @struct Attachment
+         * @brief 본 아래에 붙어 있던 스킨 없는 메시 하나입니다. 무기, 투구, 방패가 해당합니다. 메시는 노드 로컬 공간이며, 부모 본 기준 변환을 함께 가집니다.
+         */
+        struct Attachment
+        {
+            string        _name;
+            string        _fileStem; ///< 출력 파일 이름(소문자, 겹치면 번호를 붙인다)
+            MeshAssetData _mesh;
+            hashed_string _parentBone;
+            BoneTransform _localTransform;
+        };
+
+        /**
+         * @struct Clip
+         * @brief 임포트한 클립 하나와 그 압축 결과(압축률, 최대 오차)입니다.
+         */
+        struct Clip
+        {
+            AnimationClip       _clip;
+            string              _fileStem; ///< 출력 파일 이름(소문자). 한 원본 안에서 겹치면 임포트 오류다
+            AnimationCodecStats _stats;
+        };
+
+        MeshAssetData      _mesh;
+        Skeleton           _skeleton;
+        vector<Attachment> _listAttachment;
+        vector<Clip>       _listClip;
         /**
          * @brief 머티리얼 구간입니다(VRM, 또는 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 일반 glTF). glTF 머티리얼 순서이며 삼각형이 없는 머티리얼은 빠집니다.
          *        구간이 없으면 비어 있습니다(머티리얼 하나 — `_pbrMaterial`, 또는 머티리얼 색을 정점에 구운 메시).
@@ -207,6 +193,20 @@ namespace sw::editor
     struct ModelImporter
     {
         REFLECT_BODY( DevReflect );
+        /** @brief 원본 해시에 섞는 실행 공통 재료입니다(`ModelImporter::computeSourceHash`). 기본 에셋 표와 견본은 한 실행에 한 번 읽습니다. */
+        struct ImportHashInput
+        {
+            string _toonTemplateText; ///< VRM 머티리얼의 견본 글
+            string _pbrTemplateText;  ///< 그 밖의 머티리얼 견본 글
+
+            /**
+             * @brief 재료를 모읍니다. 기본 에셋 표나 견본을 못 읽으면 그 까닭이 오류입니다.
+             * @details 일괄 임포트가 한 번 멈춘다. 빈 글로 접으면 원본마다 같은 오류가 되풀이되고, 빈 글을 먼저 쓰는 길이 생기면 해시가 말없이 달라진다.
+             *          꺼낸 이미지의 자리 · 쓰임은 glTF 머티리얼 칸이 정해(`ModelImportMaterial::writeEmbeddedImage`) 설정 글을 섞지 않는다.
+             */
+            [[nodiscard]] static expected<ImportHashInput> collect();
+        };
+
         /**
          * @brief 모델 원본(`raw/<도메인>/models/…`)과 임포트 결과(`<도메인>/models/…`)가 함께 쓰는 폴더 이름입니다(정체성 규칙 `AssetIdentity.json` 의 산출물 폴더).
          * @details 원본 확장자는 `AssetIdentityRules::isImportSource( kImportFolder, … )` 가 답한다.
@@ -256,11 +256,11 @@ namespace sw::editor
 
         /**
          * @brief 원본 바이트, 부가 데이터, 적용한 규칙, 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. `.gltf` 이면 그것이 가리키는 외부 버퍼 파일도 포함합니다. 읽지 못하면 0 입니다.
-         * @param input 원본마다 같은 재료입니다(`ModelImportHashInput::collect` — 한 실행에 한 번 읽는다).
+         * @param input 원본마다 같은 재료입니다(`ImportHashInput::collect` — 한 실행에 한 번 읽는다).
          * @param outInput 해시에 섞은 입력을 더합니다(입력 기록) — 곁 파일(부가 데이터 · 외부 버퍼 · 텍스처 원본 폴더 밖 이미지)은 경로, 몸 메시(`_bodySurface`)는 GUID 참조다.
          */
-        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, AssetImportInputList& outInput );
-        /** @brief 머티리얼이 읽는 이 모델의 꺼낸 이미지 원본과 그 서술이 모두 있으면 true 입니다(`IAssetSourceImporter::hasAllOutputs`). */
+        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ImportHashInput& input, AssetImportInputList& outInput );
+        /** @brief 머티리얼이 읽는 이 모델의 꺼낸 이미지 원본과 그 서술이 모두 있으면 true 입니다(`AssetImportPipeline::ISourceImporter::hasAllOutputs`). */
         [[nodiscard]] static bool hasAllOutputs( const AbsolutePath& importedMeshPath );
         /**
          * @brief 모델 원본을 @p oldSourcePath 에서 @p newSourcePath 로 옮길 때 함께 옮길 꺼낸 이미지와 그 `.meta` 의 (옛 자리, 새 자리)를 @p outListMove 끝에 더합니다. 같은 폴더의 손 텍스처는 뺍니다.

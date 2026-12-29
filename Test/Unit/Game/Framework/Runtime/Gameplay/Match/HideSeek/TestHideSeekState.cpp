@@ -79,7 +79,10 @@ SW_TEST_CASE( HideSeekTest, WhistleRevealsAndResets )
 SW_TEST_CASE( HideSeekTest, UserMapRoundTripAndRejection )
 {
     sw::HideSeekUserMap map;
-    map._listProp.push_back( sw::HideSeekUserMapProp{ sw::float3{ 1.0f, 0.0f, -2.0f }, sw::float3{ 0.0f, 0.5f, 1.0f } } );
+    map._listProp.push_back( sw::HideSeekUserMap::Prop{
+        sw::float3{1.0f, 0.0f, -2.0f},
+        sw::float3{0.0f, 0.5f,  1.0f}
+    } );
     sw::vector<uint8> bytes;
     SW_EXPECT_TRUE( sw::StateIO::writeBytes( map, bytes ) );
 
@@ -98,8 +101,8 @@ SW_TEST_CASE( HideSeekTest, UserMapRoundTripAndRejection )
 /** @brief [HideSeekTest] 서버가 보낸 판 상태와 붓칠 레코드는 쓴 대로 읽히고, 범위 밖 값 · 상한을 넘는 수는 거절한다 */
 SW_TEST_CASE( HideSeekTest, NetStateRoundTripAndRejection )
 {
-    sw::HideSeekNetState state;
-    sw::HideSeekNetBody  body;
+    sw::HideSeekNetState       state;
+    sw::HideSeekNetState::Body body;
     body._position = sw::float3{ 1.0f, 0.0f, -2.0f };
     body._bSeeker  = SW_TRUE;
     state._listPlayer.push_back( body );

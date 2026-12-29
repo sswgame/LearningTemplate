@@ -121,14 +121,14 @@ namespace
                 SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, serviceAccountKey, publicKey ) );
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerDesc serverSettings;
+            HTTPServer::Desc serverSettings;
             serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FCMFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
             StringBuilder<constant::buffer::kMax64> baseURLBuilder;
             baseURLBuilder.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
             const string    baseURL( baseURLBuilder.view() );
-            FCMPushSettings settings;
+            FCMPushProvider::Settings settings;
             settings._credentials._projectID     = "proj";
             settings._credentials._clientEmail   = "a@b";
             settings._credentials._privateKeyPEM = serviceAccountKey;
@@ -363,7 +363,7 @@ SW_TEST_CASE( APNSPushProviderTest, LocalFailuresNeverReachTheNetwork )
     SW_EXPECT_FALSE( APNSPushProviderTestAccess::isValidDeviceToken( "00/../ff" ) );
     SW_EXPECT_FALSE( APNSPushProviderTestAccess::isValidDeviceToken( string( 201, 'a' ) ) );
 
-    APNSPushSettings settings;
+    APNSPushProvider::Settings settings;
     settings._privateKeyPEM   = "not a PEM key"; // 실제 제공자가 키를 읽지 못해 서명이 진다
     settings._keyID           = "key";
     settings._teamID          = "team";

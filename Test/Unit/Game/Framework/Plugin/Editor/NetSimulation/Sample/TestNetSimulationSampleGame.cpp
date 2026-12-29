@@ -66,7 +66,7 @@ namespace
 
         SampleHarnessFixture()
             : _game{
-                  NetSimulationSampleSettings{ 8.0f, 5.0f, &NetSimulationSampleGameTestUtil::moveRight }
+                  NetSimulationSampleGame::Settings{ 8.0f, 5.0f, &NetSimulationSampleGameTestUtil::moveRight }
         }
         {
             SceneSubsystem& sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();

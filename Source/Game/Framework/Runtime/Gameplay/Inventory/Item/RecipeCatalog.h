@@ -124,16 +124,6 @@ namespace sw
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RecipeCatalog>::load` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, RecipeCatalog );
 
-    /** @brief 대기열에서 만드는 중인 작업 하나입니다. */
-    struct CraftJob
-    {
-        hashed_string _recipeID{};
-        float32       _remaining{ 0.0f };
-        int32         _count{ 1 }; ///< 남은 횟수(하나씩 끝남)
-        /** @brief 남은 횟수마다 인벤토리에서 꺼낸 재료 조각(개체 상태째, 앞이 먼저 끝난다). 취소는 이것을 그대로 돌려준다. */
-        vector<vector<InventorySlot>> _listUnitInput{};
-    };
-
     /**
      * @class Crafter
      * @brief 한 캐릭터나 작업대의 제작을 담당합니다. 배운 레시피, 즉시 제작, 시간이 걸리는 대기열을 관리합니다.
@@ -143,6 +133,16 @@ namespace sw
     class SW_GAME_API Crafter
     {
     public:
+        /** @brief 대기열에서 만드는 중인 작업 하나입니다. */
+        struct Job
+        {
+            hashed_string _recipeID{};
+            float32       _remaining{ 0.0f };
+            int32         _count{ 1 }; ///< 남은 횟수(하나씩 끝남)
+            /** @brief 남은 횟수마다 인벤토리에서 꺼낸 재료 조각(개체 상태째, 앞이 먼저 끝난다). 취소는 이것을 그대로 돌려준다. */
+            vector<vector<InventorySlot>> _listUnitInput{};
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "CRFT" };
         /** @brief 한 번에 만드는 횟수의 상한입니다. 횟수는 명령 바이트로 오므로 재료 곱(int64)과 횟수만큼 도는 재료 꺼내기를 묶는다. */
         static constexpr int32 kMaxBatch = 9999;
@@ -168,7 +168,7 @@ namespace sw
          */
         void update( float32 deltaTime, const Inventory& bag, IItemCollector& receiver, vector<hashed_string>& outListFinished );
 
-        const deque<CraftJob>& getQueue() const { return _listJob; }
+        const deque<Job>& getQueue() const { return _listJob; }
 
         /**
          * @brief 배운 레시피(이름 순)와 작업 대기열(레시피 id, 남은 시간, 개수)을 씁니다. 카탈로그와 재료 처리기는 저장하지 않습니다.
@@ -182,7 +182,7 @@ namespace sw
     private:
         const RecipeCatalog*         _pCatalog;
         unordered_set<hashed_string> _uniqueLearnedRecipe;
-        deque<CraftJob>              _listJob;
+        deque<Job>                   _listJob;
         /** @brief 자리가 없어 막힌 때의 가방 정체성 · 개정 번호 · 레시피입니다. 셋이 같으면 자리 판정 결과가 같아 매 프레임 가방 사본으로 다시 보지 않는다(저장하지 않는다). 토큰을 들어 주소 재사용이 없다. */
         IdentityToken _blockedBag{};
         uint32        _blockedRevision{ 0 };

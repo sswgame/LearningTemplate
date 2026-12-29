@@ -110,7 +110,7 @@ namespace sw
         (void)_brokenSpan.update( frameTime );
     }
 
-    DefenseResult DefenseState::resolve( const DefenseRules& rules, const DefenseAttack& attack, RegenGauge* pGuardGauge )
+    DefenseResult DefenseState::resolve( const DefenseRules& rules, const Attack& attack, RegenGauge* pGuardGauge )
     {
         DefenseResult result;
         if ( attack.isCountered() )
@@ -135,8 +135,8 @@ namespace sw
         const bool bSameSide = rules._bDirectionalGuard == false || attack._direction == AttackDirection::None || attack._direction == _guardDirection;
         const bool bFront    = bInArc && bSameSide; // 받아낼 수 있는 쪽에서 온 공격
         // 창의 길이를 늘리는 배율은 누른 뒤 시간을 그만큼 줄여 센다(판정기는 카탈로그가 함께 쓰는 값이라 바꾸지 않는다).
-        const float32      pressTime = _sincePress.has_value() ? -*_sincePress / _windowScale : 0.0f;
-        const TimingResult parry     = _sincePress.has_value() && bFront ? rules._parry.judge( 0.0f, pressTime ) : TimingResult{};
+        const float32             pressTime = _sincePress.has_value() ? -*_sincePress / _windowScale : 0.0f;
+        const TimingJudge::Result parry     = _sincePress.has_value() && bFront ? rules._parry.judge( 0.0f, pressTime ) : TimingJudge::Result{};
         if ( parry.isHit() )
         {
             _sincePress.reset();
@@ -152,8 +152,8 @@ namespace sw
                                    ( _stance == DefenseStance::Crouching && height == AttackHeight::Low );
         const bool bCovers       = bStanceCovers && bFront && attack._bUnblockable == SW_FALSE && _brokenSpan.isActive() == false;
 
-        const bool         bJustAllowed = bFront && attack._bUnblockable == SW_FALSE && ( bCovers || rules._bJustGuardNeedsGuard == false );
-        const TimingResult justGuard    = _sincePress.has_value() && bJustAllowed ? rules._justGuard.judge( 0.0f, pressTime ) : TimingResult{};
+        const bool                bJustAllowed = bFront && attack._bUnblockable == SW_FALSE && ( bCovers || rules._bJustGuardNeedsGuard == false );
+        const TimingJudge::Result justGuard    = _sincePress.has_value() && bJustAllowed ? rules._justGuard.judge( 0.0f, pressTime ) : TimingJudge::Result{};
         if ( justGuard.isHit() )
         {
             _sincePress.reset();

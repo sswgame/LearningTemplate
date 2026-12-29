@@ -130,7 +130,7 @@ SW_TEST_CASE( RTSMapViewModelTest, PaintCellIsOneUndoStep )
     const auto countPlacements = [pObjects]()
     { return sw::SkirmishGameModeComponent::findInScene( *pObjects )->getMutableMap()._listPlacement.size(); };
     sw::editor::RTSMapViewModel model;
-    sw::editor::RTSMapViewState state;
+    sw::editor::RTSMapViewModel::State state;
     model.gather( state );
     SW_REQUIRE_TRUE( state._width > 0 );
     model.paintCell( sw::int2{ 32, 32 } );

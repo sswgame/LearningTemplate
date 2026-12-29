@@ -8,29 +8,88 @@
  *          `InputSubsystem.InputDeviceListener` 뿐) 주기적으로 `InputDevice.getDeviceIds()` 를 JNI 로 읽어 칸과 대조한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
-#include "Engine/Platform/Window/Android/AndroidGyroSensor.h"
-#include "Engine/Platform/Window/Android/AndroidPadGyro.h"
+#include "Engine/Platform/Window/AndroidInputConnectionState.h"
 #include "Engine/Platform/Window/CallbackInputWindow.h"
 #include "Engine/Platform/Window/PlatformInputEvent.h"
 
 #if defined( SW_PLATFORM_ANDROID )
 
-struct android_app;
-struct android_poll_source;
-struct AInputEvent;
+    #include <android_native_app_glue.h>
+    #include <jni.h>
+
+struct ASensor;
+struct ASensorEventQueue;
+struct ASensorManager;
 
 namespace sw
 {
-    class AndroidInputView;
-
     /** @class AndroidWindow @brief 액티비티 하나의 창입니다(주 창). */
     class SW_API AndroidWindow final : public CallbackInputWindow
     {
     public:
+        /**
+         * @class InputView @brief Java 입력 뷰 하나와 그 파이프입니다. 창(`AndroidWindow`)이 갖는다.
+         * @details 감사 P-4. 호출은 Java UI 스레드에서 JNI 로 오고(뷰의 잠금 안 — 하나씩), 옮기는 규칙은 `AndroidInputConnectionState` 다.
+         *          나온 동작은 잠금 안 목록에 모으고 파이프에 한 바이트를 써서 게임 스레드의 ALooper 를 깨운다 — 창은 그 ALooper 를 비울 때 목록을 받아
+         *          `CallbackInputWindow::queueTextInput` · 키 입력으로 낸다(창 스레드 계약 그대로). 언리얼 GameActivity 의 가상 키보드 입력 뷰 · Godot `GodotEditText` 자리다.
+         *          Java 클래스는 앱의 dex 에 있어 액티비티의 클래스 로더로 찾는다(붙인 네이티브 스레드의 `FindClass` 는 시스템 로더라 찾지 못한다).
+         */
+        class InputView final
+        {
+        public:
+            /** @brief Java 클래스의 이름(점 구분 — `ClassLoader.loadClass`)입니다. 소스는 `Window/Android/Java/com/swengine/engine/SWInputView.java`. */
+            static constexpr const utf8* kJavaClassName = "com.swengine.engine.SWInputView";
+
+            InputView();
+            /** @brief 붙어 있으면 뗀다(`detach`). */
+            ~InputView();
+            InputView( const InputView& )            = delete;
+            InputView& operator=( const InputView& ) = delete;
+
+            /**
+             * @brief 파이프를 게임 스레드 ALooper(`pApp->looper`)에 걸고, Java 클래스를 찾아 네이티브 메서드를 잇고, 뷰를 내용 뷰 위에 붙입니다.
+             * @param onReady 파이프가 깨면 ALooper 를 비우는 쪽이 부를 함수(`android_poll_source::process`)입니다 — 그 안에서 `takePendingActions` 를 부른다.
+             * @return 하나라도 못 하면 오류 로그와 false 입니다(APK 에 dex 가 없으면 클래스를 못 찾는다 — Android 패키징의 dex 단계).
+             */
+            [[nodiscard]] bool attach( android_app* pApp, void ( *onReady )( android_app*, android_poll_source* ) );
+            /** @brief Java 뷰를 떼고(돌아온 뒤 JNI 가 이 객체를 부르지 않는다) 파이프를 닫습니다. 여러 번 불러도 됩니다. */
+            void detach();
+            /** @brief 화면 키보드를 올리거나 내립니다(Java 뷰가 UI 스레드에서 포커스 + `InputMethodManager.showSoftInput`). 어느 스레드에서 불러도 된다. */
+            void setSoftInputVisible( bool bVisible );
+            /** @brief 게임 스레드: 파이프를 비우고 모인 동작을 @p outListAction 뒤에 옮깁니다. */
+            void takePendingActions( vector<AndroidTextAction>& outListAction );
+
+            /** @name JNI 가 부르는 자리(Java UI 스레드, 뷰의 잠금 안 — 한 번에 하나) */
+            ///@{
+            void onSetComposingText( string_view text );
+            void onFinishComposingText();
+            void onCommitText( string_view text );
+            void onDeleteSurroundingText( uint32 beforeLength, uint32 afterLength );
+            void onCancelComposition();
+            ///@}
+
+        private:
+            /** @brief 옮긴 동작을 목록에 더하고 게임 스레드를 깨웁니다. */
+            void publish( vector<AndroidTextAction>& listAction );
+
+        private:
+            android_app*                       _pApp;
+            jobject                            _view; ///< Java `SWInputView` 의 전역 참조(없으면 nullptr)
+            int32                              _readFd;
+            int32                              _writeFd;
+            android_poll_source                _pollSource;
+            AndroidInputConnectionState        _state; ///< JNI 쪽(UI 스레드)만 만진다
+            LockedSwapQueue<AndroidTextAction> _pendingAction;
+        };
+
         AndroidWindow();
         ~AndroidWindow() override;
 
@@ -81,7 +140,7 @@ namespace sw
     protected:
         void* getNativeHandle() const override;
         /**
-         * @brief 화면 키보드를 올리거나 내립니다 — 입력 뷰(`AndroidInputView` · Java `SWInputView`)가 포커스를 받고 `InputMethodManager.showSoftInput` 한다.
+         * @brief 화면 키보드를 올리거나 내립니다 — 입력 뷰(`InputView` · Java `SWInputView`)가 포커스를 받고 `InputMethodManager.showSoftInput` 한다.
          * @details 입력기의 조합 · 확정은 그 뷰의 `InputConnection` 으로 와서 `pollInputView` 가 글로 낸다(감사 P-4). 하드웨어 키보드의 글자는 여전히 키의 유니코드(`queueKeyText`)다.
          */
         void applyTextInputWanted( bool bWanted ) override;
@@ -91,6 +150,73 @@ namespace sw
         void applyMotionSensorWanted( bool bWanted ) override;
 
     private:
+        /**
+         * @class GyroSensor @brief 기본 자이로 하나와 그 이벤트 큐입니다.
+         * @details 표본은 창 스레드의 ALooper 콜백이 모으고(`ALOOPER_POLL_CALLBACK`), 창이 메시지 처리마다 평균을 가져간다. 축은 기기의 기본 방향에 고정돼 있어
+         *          화면 회전은 받는 입력 층이 맞춘다(`PlatformGamepadLayout::toScreenGyro`). 요청 간격은 60 Hz 라 API 31 의 200 Hz 권한 제한 아래다.
+         *          출처: https://developer.android.com/ndk/reference/group/sensor ,
+         *          https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview#sensors-coords
+         */
+        class GyroSensor
+        {
+        public:
+            GyroSensor();
+            ~GyroSensor();
+            GyroSensor( const GyroSensor& )            = delete;
+            GyroSensor& operator=( const GyroSensor& ) = delete;
+
+            /** @brief 켜거나 끕니다. 처음 켤 때 센서를 엽니다. 자이로가 없는 기기는 켜지지 않는다. */
+            void setEnabled( bool bEnabled );
+            /** @brief 지난번 이후 표본의 평균(rad/s, 센서 좌표)을 @p outRate 에 담습니다. 표본이 없으면 false 입니다. */
+            [[nodiscard]] bool takeAverage( float3& outRate );
+
+        private:
+            void       open();
+            void       takeEvents();
+            static int onSensorEvent( int fileDescriptor, int events, void* pData );
+
+        private:
+            ASensorManager*    _pManager;
+            const ASensor*     _pSensor;
+            ASensorEventQueue* _pQueue;
+            float3             _sum;
+            uint32             _sampleCount;
+            uint8              _bEnabled : 1;
+            uint8              _bOpened  : 1; ///< 열기를 한 번 해 봤다(없는 센서를 다시 찾지 않는다)
+            uint8              _reserved : 6;
+        };
+
+        /**
+         * @class PadGyro @brief 입력 장치 하나의 자이로 구독입니다.
+         * @details 기기 본체 센서(`GyroSensor`)와 달리 입력 장치의 센서는 `InputDevice.getSensorManager()`(API 31) 에만 있고 NDK 에는 없다.
+         *          축은 커널 모션 노드 그대로다: AOSP 키 배치가 `sensor 0x03..0x05 GYROSCOPE X..Z`(ABS_RX..RZ)로 적고 `SensorInputMapper` 는 축을 바꾸지 않는다.
+         *          https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/keyboards/Vendor_054c_Product_09cc.kl (Switch 는 Vendor_057e_Product_2009.kl)
+         *          https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/services/inputflinger/reader/mapper/SensorInputMapper.cpp
+         */
+        class PadGyro
+        {
+        public:
+            PadGyro();
+            ~PadGyro();
+            PadGyro( const PadGyro& )            = delete;
+            PadGyro& operator=( const PadGyro& ) = delete;
+
+            /** @brief 입력 장치 @p deviceId 의 자이로를 켭니다. 자이로가 없거나 API 31 아래면 닫힌 채입니다(오류가 아니다). */
+            void open( int32 deviceId );
+            /** @brief 구독을 풉니다. 열려 있었으면 true 입니다. */
+            bool close();
+            bool isOpen() const { return _sensor != nullptr; }
+            /** @brief 패드의 USB vendor id 입니다(커널 축 순서를 정한다). */
+            uint16 getVendorID() const { return _vendorID; }
+            /** @brief 마지막 각속도(rad/s, 커널 드라이버의 축 순서)를 @p outRate 에 담습니다. 닫혔거나 못 읽으면 false 입니다. */
+            [[nodiscard]] bool read( float3& outRate ) const;
+
+        private:
+            jobject   _sensor;     ///< `SWPadSensor` 전역 참조
+            jmethodID _readMethod; ///< 프레임마다 부른다
+            uint16    _vendorID;
+        };
+
         /** @brief 지금 표면 크기 · density · 안전 여백을 읽어 크기 콜백까지 맞춥니다(회전 · 크기 변경 · 표면 복귀). */
         void syncSurfaceMetrics();
         /** @brief JNI 로 창 안전 여백(왼쪽, 위, 오른쪽, 아래, 물리 픽셀)을 읽습니다. 못 읽으면 0 입니다. */
@@ -122,12 +248,12 @@ namespace sw
         static int32 onInputEvent( android_app* pApp, AInputEvent* pEvent );
 
     private:
-        int32                        _arrGamepadDeviceID[kMaxGamepadSlot]; ///< 칸마다 붙은 입력 장치 번호(-1 이면 빈 칸)
-        uint32                       _gamepadScanCountdown;                ///< 다음 장치 대조까지 남은 메시지 처리 수
-        unique_ptr<AndroidInputView> _pInputView;                          ///< 입력기 조합을 받는 Java 뷰의 짝(창이 선 동안)
-        AndroidGyroSensor            _gyroSensor;
-        AndroidPadGyro               _arrPadGyro[kMaxGamepadSlot]; ///< 칸마다의 패드 자체 자이로(없으면 닫힌 채)
-        int32                        _displayQuarterTurns;         ///< `Display.getRotation`(0 ~ 3)
+        int32                 _arrGamepadDeviceID[kMaxGamepadSlot]; ///< 칸마다 붙은 입력 장치 번호(-1 이면 빈 칸)
+        uint32                _gamepadScanCountdown;                ///< 다음 장치 대조까지 남은 메시지 처리 수
+        unique_ptr<InputView> _pInputView;                          ///< 입력기 조합을 받는 Java 뷰의 짝(창이 선 동안)
+        GyroSensor            _gyroSensor;
+        PadGyro               _arrPadGyro[kMaxGamepadSlot]; ///< 칸마다의 패드 자체 자이로(없으면 닫힌 채)
+        int32                 _displayQuarterTurns;         ///< `Display.getRotation`(0 ~ 3)
     };
 } // namespace sw
 

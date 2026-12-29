@@ -112,11 +112,11 @@ namespace sw
     private:
         void startRound();
         /** @brief 배율 @p modifiers 로 판을 엽니다. @p timeLimit 이 0 이면 시간 제한이 없습니다. */
-        void startTrial( const SquadModifiers& modifiers, Duration timeLimit );
+        void startTrial( const SquadBattle::Modifiers& modifiers, Duration timeLimit );
         /** @brief 넷 판의 길드 보스 세션입니다. 혼자 하는 판이면 nullptr 입니다. */
         SquadGuildNetSessionComponent* findGuildSession() const;
         /** @brief 낀 장비의 부옵션(`squadDamage` · `squadCover` · `squadBurst`, 백분율)을 이번 판의 배율에 곱합니다. */
-        void applyGear( SquadModifiers& inoutModifiers );
+        void applyGear( SquadBattle::Modifiers& inoutModifiers );
         void finishRound();
         void changeMode();
         void pick( int32 index );

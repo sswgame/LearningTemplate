@@ -221,7 +221,7 @@ SW_TEST_CASE( AdventureShadowWorldTest, MirrorIsTheLastPowerAndAsksTheDirector )
         relicState.cyclePower();
     }
     SW_REQUIRE_TRUE( relicState.getPower() == AdventurePower::Mirror );
-    const AdventureRelicUseResult used = relicState.usePower( relicRules, float2{ 2.0f, 3.0f }, float2{ 1.0f, 0.0f } );
+    const AdventureRelicState::UseResult used = relicState.usePower( relicRules, float2{ 2.0f, 3.0f }, float2{ 1.0f, 0.0f } );
     SW_EXPECT_TRUE( used._result == AdventureRelicResult::MirrorRequested );
     SW_EXPECT_NEAR( 2.0f, used._point._x, 1.0e-5f );
     relicState.cyclePower();

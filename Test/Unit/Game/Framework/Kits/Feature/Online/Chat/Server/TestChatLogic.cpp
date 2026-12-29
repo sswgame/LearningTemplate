@@ -3,10 +3,10 @@
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Time/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePointFwd.h"
 
@@ -36,13 +36,13 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestChatLogic )
 
@@ -53,8 +53,8 @@ namespace
     /** @struct ChatLogicTestAccess @brief `ChatLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ChatLogicTestAccess
     {
-        static constexpr const utf8* kMapChannelToMemberField = "_mapChannelToMember";
-        static constexpr const utf8* kDeleteAccount = "deleteAccount";
+        static constexpr const utf8* kMapChannelToMemberField     = "_mapChannelToMember";
+        static constexpr const utf8* kDeleteAccount               = "deleteAccount";
         static constexpr const utf8* kBackfillWhisperParticipants = "backfillWhisperParticipants";
 
         static int32 getLocalMemberCount( const ChatLogic& self, string_view channelID )
@@ -142,9 +142,9 @@ namespace
      * @brief 도배 · 신고 한도를 채운 설정입니다 — 한도는 필수라 빈 설정은 서지 않는다. 버스트는 운영 견본(`Hub.online.json`)의 두 배라 서버 전체 창이
      *        계정마다 보내기 5 번 · 신고 3 번이다. 시계를 밀지 않으므로 테스트 하나가 한 계정으로 쓸 수 있는 몫이다.
      */
-    ChatLogicDesc makeChatSettings()
+    ChatLogic::Desc makeChatSettings()
     {
-        ChatLogicDesc settings;
+        ChatLogic::Desc settings;
         settings._spam._refillInterval    = Duration::fromMilliseconds( 1000 );
         settings._spam._repeatSpan        = Duration::fromMilliseconds( 10000 );
         settings._spam._burstCount        = 10;
@@ -177,13 +177,13 @@ namespace
         FakeDirectory              _directory;
         test::FakeAccountBlockList _policy; ///< (받는 사람, 보낸 사람) 차단 쌍. 채팅은 저장소 읽기를 쓰지 않는다
         FakePresence               _presence;
-        test::MemoryCacheFixture       _cache;
+        test::MemoryCacheFixture   _cache;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
         ChatLogic                  _service;
         uint64                     _nextTag{ 1 };
 
-        ChatFixture( MemoryServiceDatabase& database, LocalServerBusBroker* pBroker, uint64 serverID, ChatLogicDesc settings = makeChatSettings() )
+        ChatFixture( MemoryServiceDatabase& database, LocalServerBusBroker* pBroker, uint64 serverID, ChatLogic::Desc settings = makeChatSettings() )
             : _store{ &database }
             , _scheduler{}
             , _directory{}
@@ -195,7 +195,7 @@ namespace
             , _service{}
         {
             _scheduler.initialize( _store, serverID );
-            ChatLogicDependencies dependencies;
+            ChatLogic::Dependencies dependencies;
             dependencies._pStore     = &_store;
             dependencies._pDirectory = &_directory;
             dependencies._pBlockList = &_policy;
@@ -338,9 +338,9 @@ namespace
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
         }
 
-        static ChatLogicDesc makeOpenSettings()
+        static ChatLogic::Desc makeOpenSettings()
         {
-            ChatLogicDesc settings         = makeChatSettings();
+            ChatLogic::Desc settings       = makeChatSettings();
             settings._spam._burstCount     = 1000;
             settings._spam._maxRepeatCount = 1000;
             return settings;
@@ -367,20 +367,20 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     SW_EXPECT_LOG( "ChatLogic.ChatLogicNoSpamLimit" );
     SW_EXPECT_LOG( "ChatLogic.ChatLogicBannedWordFile" );
     SW_EXPECT_LOG( "File.NotFound" );
-    MemoryServiceDatabase database;
-    MemoryServiceStore    store( &database );
-    ServiceScheduler      scheduler;
-    FakeDirectory         directory;
-    test::MemoryCacheFixture  cache;
-    ChatLogic             service;
-    SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicDesc{} ) );
+    MemoryServiceDatabase    database;
+    MemoryServiceStore       store( &database );
+    ServiceScheduler         scheduler;
+    FakeDirectory            directory;
+    test::MemoryCacheFixture cache;
+    ChatLogic                service;
+    SW_EXPECT_FALSE( service.initialize( ChatLogic::Dependencies{}, ChatLogic::Desc{} ) );
 
     scheduler.initialize( store, 1 );
-    ChatLogicDependencies dependencies;
+    ChatLogic::Dependencies dependencies;
     dependencies._pStore            = &store;
     dependencies._pDirectory        = &directory;
     dependencies._pScheduler        = &scheduler;
-    ChatLogicDesc settings          = makeChatSettings();
+    ChatLogic::Desc settings        = makeChatSettings();
     settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/Online/ChatIgnoredCharacters.txt" );
     settings._bannedWordsPath       = test::TestRunner::makeScratchPath( "missing_banned.txt" );
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) ); // 한도를 서버 전체로 셀 캐시가 없다 — 서버마다 세는 갈래로 물러나지 않는다
@@ -533,7 +533,7 @@ SW_TEST_CASE( ChatLogicTest, RefreshDuringSanctionReadReadsAgain )
 SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
 {
     MemoryServiceDatabase database;
-    ChatLogicDesc         settings    = ChatTestUtil::makeOpenSettings();
+    ChatLogic::Desc       settings    = ChatTestUtil::makeOpenSettings();
     settings._maxPendingSendPerMember = 2;
     ChatFixture fixture( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( fixture._service.addMember( kAlice, kWorld, kNow ) == ChatResult::Ok );
@@ -570,7 +570,7 @@ SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
     SW_REQUIRE_TRUE( FileUtil::writeFile( bannedPath, "badword\n" ).has_value() );
 
     MemoryServiceDatabase database;
-    ChatLogicDesc         settings = makeChatSettings();
+    ChatLogic::Desc       settings = makeChatSettings();
     settings._spam._burstCount     = 6; // 서버 전체 창은 3 개 · 3 초다
     settings._spam._refillInterval = Duration::fromMilliseconds( 1000 );
     settings._spam._maxRepeatCount = 1;
@@ -643,8 +643,8 @@ SW_TEST_CASE( ChatLogicTest, WhisperHistoryExpiresWithoutNewMessages )
     const hashed_string& historyTable = ChatLogic::getHistoryTable().getName();
     SW_REQUIRE_EQUAL( 1, database.countRecords( historyTable ) );
 
-    ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDay );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule              rule = ChatLogic::makeTTLRule( 30 * kChatDay );
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 29 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // 아직 기간 안이다
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
@@ -672,8 +672,8 @@ SW_TEST_CASE( ChatLogicTest, LegacyWhisperHistoryIsBackfilledAndExpires )
     SW_REQUIRE_EQUAL( 0, database.countRecords( expiryTable ) );
     SW_REQUIRE_EQUAL( 1, database.countRecords( historyTable ) );
 
-    ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDay );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule              rule = ChatLogic::makeTTLRule( 30 * kChatDay );
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 29 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // 아직 기간 안이다
@@ -710,7 +710,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperOnOneServer )
 SW_TEST_CASE( ChatLogicTest, ChannelMessagesCrossServers )
 {
     MemoryServiceDatabase database;
-    LocalServerBusBroker     broker;
+    LocalServerBusBroker  broker;
     ChatFixture           rigA( database, &broker, kServerA, ChatTestUtil::makeOpenSettings() );
     ChatFixture           rigB( database, &broker, kServerB, ChatTestUtil::makeOpenSettings() );
     SW_EXPECT_TRUE( rigA.join( kAlice ) == ChatResult::Ok );
@@ -738,7 +738,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelMessagesCrossServers )
 SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
 {
     MemoryServiceDatabase database;
-    LocalServerBusBroker     broker;
+    LocalServerBusBroker  broker;
     ChatFixture           rigA( database, &broker, kServerA, ChatTestUtil::makeOpenSettings() );
     ChatFixture           rigB( database, &broker, kServerB, ChatTestUtil::makeOpenSettings() );
     rigA._directory._listOnline = vector<AccountID>{ kAlice };
@@ -781,7 +781,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
 SW_TEST_CASE( ChatLogicTest, SanctionChangeOverBusRefreshes )
 {
     MemoryServiceDatabase database;
-    LocalServerBusBroker     broker;
+    LocalServerBusBroker  broker;
     ChatFixture           fixture( database, &broker, kServerA, ChatTestUtil::makeOpenSettings() );
     SW_EXPECT_TRUE( fixture.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( fixture.send( kAlice, "before" )._result == ChatResult::Ok );
@@ -836,7 +836,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     SW_EXPECT_LOG( "ChatLogic.ChatLogicChatHistoryRecords" );
     SW_EXPECT_LOG( "ChatLogic.ChatLogicChatHistoryQueue" );
     MemoryServiceDatabase database;
-    ChatLogicDesc         settings = ChatTestUtil::makeOpenSettings();
+    ChatLogic::Desc       settings = ChatTestUtil::makeOpenSettings();
     settings._maxQueuedHistory     = 2;
     ChatFixture fixture( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( fixture.join( kAlice ) == ChatResult::Ok );
@@ -847,8 +847,8 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     SW_EXPECT_TRUE( fixture.send( kAlice, "new", kWorld, later )._result == ChatResult::Ok );
     fixture.flush( later );
     SW_EXPECT_EQUAL( 2, database.countRecords( ChatLogic::getHistoryIndexTable() ) );
-    ServiceTTLRule        rule = ChatLogic::makeTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule              rule = ChatLogic::makeTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ ( kNow.count() / kChatDay.toMilliseconds() + 1 ) * kChatDay.toMilliseconds() + 1000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( ChatLogic::getHistoryIndexTable() ) );
@@ -895,7 +895,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryBacklogIsWrittenInSeveralBatches )
 SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
 {
     MemoryServiceDatabase database;
-    ChatLogicDesc         settings = ChatTestUtil::makeOpenSettings();
+    ChatLogic::Desc       settings = ChatTestUtil::makeOpenSettings();
     settings._reportBurst          = 4; // 서버 전체 창은 2 개다
     ChatFixture fixture( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( fixture.join( kAlice ) == ChatResult::Ok );
@@ -932,7 +932,7 @@ SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
 SW_TEST_CASE( ChatLogicTest, RepeatedReportOfAMessageIsStoredOnce )
 {
     MemoryServiceDatabase database;
-    ChatLogicDesc         settings = ChatTestUtil::makeOpenSettings();
+    ChatLogic::Desc       settings = ChatTestUtil::makeOpenSettings();
     settings._reportBurst          = 10; // 서버 전체 창은 5 개다 — 아래 세 번은 모두 창 안이라 RateLimited 로 통과하지 않는다
     ChatFixture fixture( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( fixture.join( kAlice ) == ChatResult::Ok );
@@ -1011,7 +1011,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryWaitsForUnknownRelations )
 SW_TEST_CASE( ChatLogicTest, GroupRemovalReachesTheMembersServer )
 {
     MemoryServiceDatabase database;
-    LocalServerBusBroker     broker;
+    LocalServerBusBroker  broker;
     ChatFixture           rigA( database, &broker, kServerA, ChatTestUtil::makeOpenSettings() );
     ChatFixture           rigB( database, &broker, kServerB, ChatTestUtil::makeOpenSettings() );
     rigB._directory._listOnline = vector<AccountID>{ kBob };
@@ -1064,8 +1064,8 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_EXPECT_EQUAL( 1, database.countRecords( senderExpiryTable ) );                                         // Bob 의 줄만 남는다
     SW_EXPECT_TRUE( ChatLogicTestAccess::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok ); // 멱등
 
-    ServiceTTLRule        senderRule = ChatLogic::makeSenderTTLRule( 30 * kChatDay );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule              senderRule = ChatLogic::makeSenderTTLRule( 30 * kChatDay );
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, senderRule, kNow + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( senderTable ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( senderExpiryTable ) );
@@ -1161,8 +1161,8 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionWaitsForParticipantBackfill )
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // Bob-Carol 만 남는다
     SW_EXPECT_EQUAL( 2, database.countRecords( participantTable ) );
 
-    ServiceTTLRule        participantRule = ChatLogic::makeWhisperParticipantTTLRule( 30 * kChatDay );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule              participantRule = ChatLogic::makeWhisperParticipantTTLRule( 30 * kChatDay );
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, participantRule, kNow + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( participantTable ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( participantIndexTable ) );
@@ -1183,19 +1183,19 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 
     SW_EXPECT_LOG( "ChatLogic.ChatLogicNoLimits" );
-    MemoryServiceDatabase database;
-    MemoryServiceStore    store( &database );
-    ServiceScheduler      scheduler;
-    FakeDirectory         directory;
-    test::MemoryCacheFixture  cache;
-    ChatLogic             service;
+    MemoryServiceDatabase    database;
+    MemoryServiceStore       store( &database );
+    ServiceScheduler         scheduler;
+    FakeDirectory            directory;
+    test::MemoryCacheFixture cache;
+    ChatLogic                service;
     scheduler.initialize( store, 1 );
-    ChatLogicDependencies dependencies;
+    ChatLogic::Dependencies dependencies;
     dependencies._pStore          = &store;
     dependencies._pDirectory      = &directory;
     dependencies._pScheduler      = &scheduler;
     dependencies._pRouter         = &cache._router;
-    ChatLogicDesc settings        = makeChatSettings();
+    ChatLogic::Desc settings      = makeChatSettings();
     settings._maxChannelPerMember = 0;
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) );
 }

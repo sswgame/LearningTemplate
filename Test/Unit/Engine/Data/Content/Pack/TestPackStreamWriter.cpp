@@ -112,7 +112,7 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
     for ( const pair<string, vector<uint8>>& entry : listEntry )
     {
         vector<uint8> bytes;
-        PackFileEntry fileEntry;
+        PackReader::FileEntry fileEntry;
         SW_REQUIRE_TRUE( reader.readFile( entry.first, ByteRange::whole(), bytes ) );
         SW_EXPECT_TRUE( bytes == entry.second );
         SW_REQUIRE_TRUE( reader.tryGetFileEntry( entry.first, fileEntry ) );
@@ -137,7 +137,7 @@ SW_TEST_CASE( PackWriterTest, OutOfOrderAppendIsAnError )
     SW_REQUIRE_TRUE( outOfOrder.append( first, PackEntryStorage::Blocks, vector<uint8>{ 1, 2, 3 } ).has_value() );
     const expected<void> refused = outOfOrder.append( second, PackEntryStorage::Blocks, vector<uint8>{ 4 } );
     SW_REQUIRE_FALSE( refused.has_value() );
-    SW_EXPECT_TRUE( refused.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( refused.error().type() == Error::Type::InvalidArgument );
     SW_EXPECT_FALSE( outOfOrder.append( "z.txt", PackEntryStorage::Blocks, vector<uint8>{} ).has_value() ); // 한 번 실패한 쓰기는 끝났다
     SW_EXPECT_FALSE( outOfOrder.close().has_value() );
     SW_EXPECT_FALSE( FileUtil::exists( packPath ) );
@@ -147,7 +147,7 @@ SW_TEST_CASE( PackWriterTest, OutOfOrderAppendIsAnError )
     SW_REQUIRE_TRUE( twice.append( "Data/Same.xml", PackEntryStorage::Blocks, vector<uint8>{ 1 } ).has_value() );
     const expected<void> duplicate = twice.append( "data/same.xml", PackEntryStorage::Blocks, vector<uint8>{ 2 } );
     SW_REQUIRE_FALSE( duplicate.has_value() );
-    SW_EXPECT_TRUE( duplicate.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( duplicate.error().type() == Error::Type::AlreadyExists );
     SW_EXPECT_FALSE( twice.close().has_value() );
     SW_EXPECT_FALSE( FileUtil::exists( packPath ) );
 
@@ -171,7 +171,7 @@ SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
     {
         SW_REQUIRE_TRUE( writer.append( entry.first, PackEntryStorage::Blocks, std::move( entry.second ) ).has_value() );
     }
-    const expected<PackWriteResult> result = writer.close();
+    const expected<PackStreamWriter::WriteResult> result = writer.close();
     SW_REQUIRE_TRUE( result.has_value() );
 
     vector<uint8> fileBytes;
@@ -188,7 +188,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
 {
     const AbsolutePath packPath   = test::TestRunner::makeScratchPath( "SwPackWriterSlot.pack" );
     const string       keptPath   = "data/kept.xml";
-    const auto         writeSlots = [&packPath]( const vector<string>& listPath, uint8 fill ) -> optional<PackWriteResult>
+    const auto         writeSlots = [&packPath]( const vector<string>& listPath, uint8 fill ) -> optional<PackStreamWriter::WriteResult>
     {
         vector<pair<string, vector<uint8>>> listEntry;
         for ( const string& path : listPath )
@@ -209,13 +209,13 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
         }
         if ( step.has_value() == false )
             return nullopt;
-        expected<PackWriteResult> closed = writer.close();
-        return closed.has_value() ? optional<PackWriteResult>{ std::move( *closed ) } : nullopt;
+        expected<PackStreamWriter::WriteResult> closed = writer.close();
+        return closed.has_value() ? optional<PackStreamWriter::WriteResult>{ std::move( *closed ) } : nullopt;
     };
     const auto readOffset = [&packPath]( const string& path, uint64& outOffset )
     {
         PackReader    reader;
-        PackFileEntry entry;
+        PackReader::FileEntry entry;
         const bool    bFound = reader.open( DiskContentFileSource{}, packPath ) && reader.tryGetFileEntry( path, entry );
         outOffset            = entry._dataOffset;
         return bFound;
@@ -226,7 +226,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     SW_REQUIRE_TRUE( readOffset( keptPath, firstOffset ) );
 
     // 하나만 지우면 빈 자리가 한도(25 %) 안이다 — 남은 항목은 앞 빌드의 자리를 지킨다. 덮어쓴 팩의 내용 해시도 파일과 같다.
-    const optional<PackWriteResult> kept = writeSlots( { keptPath, "data/a.xml", "data/b.xml" }, 2 );
+    const optional<PackStreamWriter::WriteResult> kept = writeSlots( { keptPath, "data/a.xml", "data/b.xml" }, 2 );
     SW_REQUIRE_TRUE( kept.has_value() );
     uint64 keptOffset = 0;
     SW_REQUIRE_TRUE( readOffset( keptPath, keptOffset ) );
@@ -236,7 +236,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     SW_EXPECT_EQUAL( ContentHash::computeBytesHash( fileBytes ), kept->_contentHash );
 
     // 셋을 지우면 이번 빌드의 빈 자리가 한도를 넘는다 — 그 자리에서 촘촘히 다시 놓아 남은 항목이 맨 앞(0)에 온다.
-    const optional<PackWriteResult> dense = writeSlots( { keptPath }, 3 );
+    const optional<PackStreamWriter::WriteResult> dense = writeSlots( { keptPath }, 3 );
     SW_REQUIRE_TRUE( dense.has_value() );
     uint64 denseOffset = 1;
     SW_REQUIRE_TRUE( readOffset( keptPath, denseOffset ) );

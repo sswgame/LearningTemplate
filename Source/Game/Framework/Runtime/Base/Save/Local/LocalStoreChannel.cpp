@@ -99,7 +99,7 @@ namespace sw
             _keyProvider = make_unique<LocalDeviceKeyProvider>( UserDataPath::getDataFolder( gameName ).join( LocalDeviceKeyProvider::kKeyFileName ), pSecurityProvider );
             _sealContext = LocalSealContext{ pSecurityProvider, _keyProvider.get(), nullptr };
         }
-        const LocalStoreDesc              config{ LocalStoreBackendDesc::kFileBackendName, location };
+        const LocalStoreBackendDesc::Desc config{ LocalStoreBackendDesc::kFileBackendName, location };
         expected<unique_ptr<ILocalStore>> store = LocalStoreBackendDesc::createLocalStore( gameName, config, _sealContext );
         if ( store.has_value() )
         {

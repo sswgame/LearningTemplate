@@ -19,9 +19,9 @@ namespace
     struct PropertyGridEditRecorderTestInternal
     {
         /** @brief 대상 하나(경로 @p pPath)의 구간입니다 — 구간 표의 차례만 본다. */
-        static sw::editor::PropertyEditTransaction makeSpan( const utf8* pPath )
+        static sw::editor::PropertyEditTransactionSet::Transaction makeSpan( const utf8* pPath )
         {
-            sw::editor::PropertyEditTransaction span;
+            sw::editor::PropertyEditTransactionSet::Transaction span;
             span._listTarget.push_back( sw::editor::PropertyEditTarget{ 1, 0 } );
             span._listPath.push_back( sw::string{ pPath } );
             span._listBefore.push_back( sw::string{ "0" } );
@@ -45,7 +45,7 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, DeactivateWithoutEditDropsPending )
     sw::editor::PropertyEditTransactionSet spans;
     spans.touch( 7 ); // 누른 프레임 — 쓰기가 없으니 구간도 없다
     SW_EXPECT_FALSE( spans.isHeld( 7 ) );
-    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
+    sw::vector<sw::editor::PropertyEditTransactionSet::Transaction> listClosed;
     spans.collectClosed( listClosed );
     SW_EXPECT_TRUE( listClosed.empty() );
     SW_EXPECT_FALSE( spans.isHeld( 7 ) );
@@ -74,7 +74,7 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, EditRecordsOnePropertyPerTarget )
         SW_DELEGATE_LAMBDA( sw::Delegate<void( sw::vector<sw::Component*>& )>, [&listComponent]( sw::vector<sw::Component*>& outList )
     { outList.insert( outList.end(), listComponent.begin(), listComponent.end() ); } );
 
-    sw::editor::PropertyEditTransaction span = sw::editor::PropertyEditTransaction::captureProperty( pPrimary->getOwner(), pPrimary, *pProp, collect, "Edit Position" );
+    sw::editor::PropertyEditTransactionSet::Transaction span = sw::editor::PropertyEditTransactionSet::Transaction::captureProperty( pPrimary->getOwner(), pPrimary, *pProp, collect, "Edit Position" );
     SW_REQUIRE_EQUAL( span._listTarget.size(), size_t{ 3 } );
     SW_REQUIRE_EQUAL( span._listBefore.size(), size_t{ 3 } );
     SW_REQUIRE_EQUAL( span._listPath.size(), size_t{ 3 } );
@@ -93,7 +93,7 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, EditRecordsOnePropertyPerTarget )
     spans.open( 5, std::move( span ) ); // 첫 쓰기
     spans.touch( 5 );                   // 그 행을 그리는 동안 위젯이 활성이었다
     SW_EXPECT_TRUE( spans.isHeld( 5 ) );
-    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
+    sw::vector<sw::editor::PropertyEditTransactionSet::Transaction> listClosed;
     spans.collectClosed( listClosed );
     SW_EXPECT_TRUE( listClosed.empty() );
     SW_EXPECT_TRUE( spans.isHeld( 5 ) ); // 끄는 프레임의 쓰기는 같은 구간을 잇는다
@@ -152,7 +152,7 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, OrphanedSpanClosesAtFrameEnd )
 {
     using Internal = PropertyGridEditRecorderTestInternal;
     sw::editor::PropertyEditTransactionSet          spans;
-    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
+    sw::vector<sw::editor::PropertyEditTransactionSet::Transaction> listClosed;
 
     spans.open( 9, Internal::makeSpan( "_value" ) );
     spans.touch( 9 );

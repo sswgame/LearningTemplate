@@ -28,7 +28,7 @@ namespace sw
             static constexpr Duration kMaxRecordedLength = Duration::fromSeconds( int64{ 100'000'000 } );
 
             /** @brief 상태 해시 덩이 하나(u64 하나)를 읽습니다. 8 바이트가 아니면 false 입니다. */
-            static bool readHash( const ReplayChunk& chunk, uint64& outHash )
+            static bool readHash( const ReplayFile::Chunk& chunk, uint64& outHash )
             {
                 ByteReader reader( chunk._bytes.data(), chunk._bytes.size() );
                 outHash = reader.readUint64();
@@ -39,7 +39,7 @@ namespace sw
             static bool collectHashes( const ReplayFile& file, vector<ReplayPlayer::HashEntry>& outListHash, uint32& outBadTick )
             {
                 outListHash.clear();
-                for ( const ReplayChunk& chunk : file.getChunks() )
+                for ( const ReplayFile::Chunk& chunk : file.getChunks() )
                 {
                     if ( chunk._track != ReplayTrack::StateHash )
                         continue;
@@ -93,14 +93,14 @@ namespace sw
             uint32  _tick{ 0 };
             float32 _seconds{ 0.0f };
         };
-        vector<KeyEntry>           listKey;
-        vector<KeyEntry>           listRestore; ///< 복원 표시의 틱과 그 틱에 돌아갈 키 덩이
-        vector<HashEntry>          listHash;
-        vector<DeltaEntry>         listDeltaEntry;
-        const vector<ReplayChunk>& listChunk = file.getChunks();
+        vector<KeyEntry>                 listKey;
+        vector<KeyEntry>                 listRestore; ///< 복원 표시의 틱과 그 틱에 돌아갈 키 덩이
+        vector<HashEntry>                listHash;
+        vector<DeltaEntry>               listDeltaEntry;
+        const vector<ReplayFile::Chunk>& listChunk = file.getChunks();
         for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
         {
-            const ReplayChunk& chunk = listChunk[chunkIndex];
+            const ReplayFile::Chunk& chunk = listChunk[chunkIndex];
             if ( chunk._track == ReplayTrack::FrameDelta )
             {
                 ByteReader    reader( chunk._bytes.data(), chunk._bytes.size() );
@@ -257,7 +257,7 @@ namespace sw
         const bool bNeedsKey = pKey != nullptr && ( target < current || pKey->_tick > current );
         if ( bNeedsKey )
         {
-            const ReplayChunk& chunk = _pFile->getChunks()[pKey->_chunkIndex];
+            const ReplayFile::Chunk& chunk = _pFile->getChunks()[pKey->_chunkIndex];
             if ( _pWorld->restoreKey( pKey->_tick, chunk._bytes ) == false )
             {
                 SW_LOG_ERROR_ID( "ReplayPlayer.KeyNotRestored", "Replay player: the world could not restore the key snapshot of tick %#", pKey->_tick );
@@ -338,7 +338,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> detail;
             detail.appendFormat( "tick %#", badTick );
-            return unexpected( Error{ ErrorType::InvalidArgument, "a state hash chunk is not 8 bytes", detail.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a state hash chunk is not 8 bytes", detail.c_str() } );
         }
         if ( listLeft.empty() || listRight.empty() )
             return optional<uint32>{};
@@ -405,10 +405,10 @@ namespace sw
         _divergedObjects.clear();
         const vector<GameObjectHash>* const pListReplayed = _pWorld->findTickObjectHashes();
         // 같은 틱의 요약이 여럿이면(기록 중 되감기) 해시와 같이 처음 것을 본다.
-        const vector<ReplayChunk>& listChunk = _pFile->getChunks();
-        const ReplayChunk* const   pRecorded = VectorUtil::findIf( listChunk, [tick]( const ReplayChunk& chunk )
+        const vector<ReplayFile::Chunk>& listChunk = _pFile->getChunks();
+        const ReplayFile::Chunk* const   pRecorded = VectorUtil::findIf( listChunk, [tick]( const ReplayFile::Chunk& chunk )
         { return chunk._track == ReplayTrack::ObjectHashes && chunk._tick == tick; } );
-        vector<string>             listName;
+        vector<string>                   listName;
         if ( pListReplayed == nullptr || pRecorded == nullptr )
             _divergedObjects = "unknown (the record has no object hashes - a shipping record - or the world has no objects)";
         else if ( GameObjectHash::tryGetDifferingFromDigest( pRecorded->_bytes, *pListReplayed, listName ) == false )

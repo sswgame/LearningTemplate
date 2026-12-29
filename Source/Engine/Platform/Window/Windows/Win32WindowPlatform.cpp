@@ -8,7 +8,7 @@ namespace sw
 {
     namespace
     {
-        const WindowPlatformFactory s_win32WindowFactory{
+        const WindowPlatform::Factory s_win32WindowFactory{
             []() -> unique_ptr<GenericWindow>
         { return make_unique<Win32Window>(); },
             []() -> unique_ptr<ISplashBackend>

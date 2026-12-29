@@ -347,7 +347,7 @@ SW_TEST_CASE( FarmingTest, FieldStateRoundTrips )
     sw::FarmField restored{ 2, 2, catalog };
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    const sw::FarmTile* pTile = restored.findTile( 1, 1 );
+    const sw::FarmField::Tile* pTile = restored.findTile( 1, 1 );
     SW_REQUIRE_TRUE( pTile != nullptr );
     SW_EXPECT_EQUAL( kTomato, pTile->_cropID );
     SW_EXPECT_EQUAL( 1, pTile->_growth );

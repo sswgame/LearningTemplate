@@ -89,7 +89,7 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
     const AppearanceGeometry body  = Internal::makeBodyStrip();
     const AppearanceGeometry shirt = Internal::makeFarShirt();
     const CharacterBoneArray bones;
-    FitInput                 input;
+    FitSolver::Input         input;
     input._pBindBones = &bones;
     input._listPart.push_back( FitPartInput{ hashed_string( "Body" ), &body, &bodyFit } );
     input._listPart.push_back( FitPartInput{ hashed_string( "Shirt" ), &shirt, &shirtFit } );

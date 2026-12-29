@@ -37,7 +37,7 @@ namespace sw
              * @brief 상호작용 인자 @p pName 이 있으면 그 값, 없으면 @p profileValue 입니다.
              * @details 인자는 프로필 값(또는 이 연산자의 이름 있는 기본값)을 덮는 선택 칸이다 — 대신할 값은 늘 데이터 · 이름 있는 상수에서 온다.
              */
-            static float32 findArgumentOr( const FitPairContext& pair, const utf8* pName, float32 profileValue )
+            static float32 findArgumentOr( const IFitOperator::PairContext& pair, const utf8* pName, float32 profileValue )
             {
                 const optional<float32> argument = pair._pInteraction != nullptr ? pair._pInteraction->findArgument( hashed_string( pName ) ) : nullopt;
                 return argument.has_value() ? *argument : profileValue;
@@ -56,7 +56,7 @@ namespace sw
              * @brief 제약된 정점(양 > 0)의 양을 이웃으로 감쇠시켜 퍼뜨립니다. 가장 가까운 제약 정점의 양 × 감쇠(본 축을 따른 거리 / 폭)를 씁니다.
              * @details 축이 없는 정점(스킨 없음)은 그냥 거리로 측정한다. 부드럽게 오므라들거나 부풀게 하는 것이 목적이다.
              */
-            static void spreadWithFalloff( const FitPartState& part, float32 falloffWidth, vector<float32>& inoutListAmount )
+            static void spreadWithFalloff( const FitSolveState::PartState& part, float32 falloffWidth, vector<float32>& inoutListAmount )
             {
                 if ( falloffWidth <= 0.0f )
                     return;
@@ -156,11 +156,11 @@ namespace sw
                 return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
-            void execute( FitSolveState& state, const FitPairContext& pair ) const override
+            void execute( FitSolveState& state, const IFitOperator::PairContext& pair ) const override
             {
-                const FitPartState& inner    = state._listPart[pair._innerPart];
-                const FitPartState& outer    = state._listPart[pair._outerPart];
-                const float32       softness = 1.0f - inner._pProfile->_rigidity;
+                const FitSolveState::PartState& inner    = state._listPart[pair._innerPart];
+                const FitSolveState::PartState& outer    = state._listPart[pair._outerPart];
+                const float32                   softness = 1.0f - inner._pProfile->_rigidity;
                 if ( softness <= 0.0f )
                     return;
                 const float32             strength     = IFitOperatorInternal::findArgumentOr( pair, "strength", inner._pProfile->_shrinkStrength ) * softness;
@@ -182,8 +182,8 @@ namespace sw
         private:
             static void applyRing( FitSolveState& state, uint32 innerIndex, const FitRingDef& ring, float32 strength, float32 margin, float32 search, float32 falloffWidth )
             {
-                const FitPartState& inner      = state._listPart[innerIndex];
-                float4x4            boneMatrix = float4x4::Identity;
+                const FitSolveState::PartState& inner      = state._listPart[innerIndex];
+                float4x4                        boneMatrix = float4x4::Identity;
                 if ( ring._bone.empty() == false && state._pBindBones != nullptr )
                 {
                     const optional<uint32> boneIndex = state._pBindBones->findBone( ring._bone );
@@ -216,19 +216,19 @@ namespace sw
                 }
             }
 
-            static void applySurface( FitSolveState& state, const FitPairContext& pair, float32 strength, float32 margin, float32 search, float32 falloffWidth )
+            static void applySurface( FitSolveState& state, const IFitOperator::PairContext& pair, float32 strength, float32 margin, float32 search, float32 falloffWidth )
             {
-                const FitPartState& inner       = state._listPart[pair._innerPart];
-                const SurfaceBVH&   surface     = state.getLayerSurface( pair._outerPart );
-                const uint16        outerFilter = static_cast<uint16>( pair._outerPart );
-                vector<float32>     listAmount( inner._listPosition.size(), 0.0f );
+                const FitSolveState::PartState& inner       = state._listPart[pair._innerPart];
+                const SurfaceBVH&               surface     = state.getLayerSurface( pair._outerPart );
+                const uint16                    outerFilter = static_cast<uint16>( pair._outerPart );
+                vector<float32>                 listAmount( inner._listPosition.size(), 0.0f );
                 // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 · 교차 스크래치에만 쓴다.
                 EngineThreadAccess::parallelFor(
                     static_cast<uint32>( listAmount.size() ), ParallelSchedule::byCost(),
                     [&inner, &surface, outerFilter, search, margin]( uint32 start, uint32 end, span<float32> outListAmount )
                 {
-                    vector<SlotHandle>     listScratch;
-                    vector<GeometryRayHit> listHit;
+                    vector<SlotHandle>         listScratch;
+                    vector<SurfaceBVH::RayHit> listHit;
                     for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
                         // 안쪽(법선 반대)으로 쏴서 바깥 부품을 지나는 가장 깊은 면이 바깥 겹의 안면이다. 그보다 안으로 당긴다.
@@ -264,10 +264,10 @@ namespace sw
                 return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
-            void execute( FitSolveState& state, const FitPairContext& pair ) const override
+            void execute( FitSolveState& state, const IFitOperator::PairContext& pair ) const override
             {
-                const FitPartState& outer    = state._listPart[pair._outerPart];
-                const float32       softness = 1.0f - outer._pProfile->_rigidity;
+                const FitSolveState::PartState& outer    = state._listPart[pair._outerPart];
+                const float32                   softness = 1.0f - outer._pProfile->_rigidity;
                 if ( softness <= 0.0f )
                     return;
                 const float32     strength     = IFitOperatorInternal::findArgumentOr( pair, "strength", IFitOperatorInternal::kDefaultPushStrength ) * softness;
@@ -288,14 +288,14 @@ namespace sw
                         const float3& position = outer._listPosition[vertex];
                         const float3& normal   = outer._listNormal[vertex];
                         // 바깥으로 쏴서 안쪽 부품의 뒷면에 맞으면 그 안에 묻힌 것이다.
-                        const optional<GeometryRayHit> insideHit = surface.findNearestHit( position, normal, search, listScratch, innerFilter );
+                        const optional<SurfaceBVH::RayHit> insideHit = surface.findNearestHit( position, normal, search, listScratch, innerFilter );
                         if ( insideHit.has_value() && insideHit->_bFrontFace == SW_FALSE )
                         {
                             outListAmount[vertex - start] = insideHit->_distance + distance;
                             continue;
                         }
                         // 밖에 있어도 거리보다 가까우면 그만큼 띄운다.
-                        const optional<GeometryRayHit> outsideHit = surface.findNearestHit( position, -normal, distance, listScratch, innerFilter );
+                        const optional<SurfaceBVH::RayHit> outsideHit = surface.findNearestHit( position, -normal, distance, listScratch, innerFilter );
                         if ( outsideHit.has_value() && outsideHit->_bFrontFace == SW_TRUE )
                             outListAmount[vertex - start] = distance - outsideHit->_distance;
                     }
@@ -326,15 +326,15 @@ namespace sw
                 return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
-            void execute( FitSolveState& state, const FitPairContext& pair ) const override
+            void execute( FitSolveState& state, const IFitOperator::PairContext& pair ) const override
             {
-                FitPartState&             inner       = state._listPart[pair._innerPart];
-                const float32             distance    = IFitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
-                const SurfaceBVH&         surface     = state.getLayerSurface( pair._outerPart );
-                const AppearanceGeometry& geometry    = *inner._pInput->_pGeometry;
-                const uint16              outerFilter = static_cast<uint16>( pair._outerPart );
-                const FitPartState&       innerRead   = inner;
-                vector<uint8>             listVertexCovered( inner._listPosition.size(), SW_FALSE );
+                FitSolveState::PartState&       inner       = state._listPart[pair._innerPart];
+                const float32                   distance    = IFitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
+                const SurfaceBVH&               surface     = state.getLayerSurface( pair._outerPart );
+                const AppearanceGeometry&       geometry    = *inner._pInput->_pGeometry;
+                const uint16                    outerFilter = static_cast<uint16>( pair._outerPart );
+                const FitSolveState::PartState& innerRead   = inner;
+                vector<uint8>                   listVertexCovered( inner._listPosition.size(), SW_FALSE );
                 // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
                 EngineThreadAccess::parallelFor(
                     static_cast<uint32>( listVertexCovered.size() ), ParallelSchedule::byCost(),
@@ -376,11 +376,11 @@ namespace sw
                 return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
-            void execute( FitSolveState& state, const FitPairContext& pair ) const override
+            void execute( FitSolveState& state, const IFitOperator::PairContext& pair ) const override
             {
-                const float32  tolerance = IFitOperatorInternal::findArgumentOr( pair, "tolerance", MathUtil::kCoarseEpsilon );
-                const float32  search    = IFitOperatorInternal::findArgumentOr( pair, "searchDistance", IFitOperatorInternal::kDefaultSearchDistance );
-                FitPenetration penetration;
+                const float32          tolerance = IFitOperatorInternal::findArgumentOr( pair, "tolerance", MathUtil::kCoarseEpsilon );
+                const float32          search    = IFitOperatorInternal::findArgumentOr( pair, "searchDistance", IFitOperatorInternal::kDefaultSearchDistance );
+                FitReport::Penetration penetration;
                 penetration._partA = pair._innerPart;
                 penetration._partB = pair._outerPart;
                 countInside( state, pair._outerPart, pair._innerPart, tolerance, search, penetration );
@@ -395,11 +395,11 @@ namespace sw
             }
 
         private:
-            static void countInside( const FitSolveState& state, uint32 testedPart, uint32 surfacePart, float32 tolerance, float32 search, FitPenetration& inoutPenetration )
+            static void countInside( const FitSolveState& state, uint32 testedPart, uint32 surfacePart, float32 tolerance, float32 search, FitReport::Penetration& inoutPenetration )
             {
-                const FitPartState& tested        = state._listPart[testedPart];
-                const SurfaceBVH&   surface       = state.getLayerSurface( surfacePart );
-                const uint16        surfaceFilter = static_cast<uint16>( surfacePart );
+                const FitSolveState::PartState& tested        = state._listPart[testedPart];
+                const SurfaceBVH&               surface       = state.getLayerSurface( surfacePart );
+                const uint16                    surfaceFilter = static_cast<uint16>( surfacePart );
                 // 정점마다 가장 가까운 점 하나라 거리는 구간으로 나눠 구하고(본문은 읽기만 하고 제 칸 · 제 스크래치에 쓴다), 세기 · 점 모으기는 정점 순서로 한다.
                 vector<float32> listSignedDistance( tested._listPosition.size(), 0.0f );
                 vector<uint8>   listFound( tested._listPosition.size(), SW_FALSE );
@@ -410,8 +410,8 @@ namespace sw
                     vector<SlotHandle> listScratch;
                     for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
-                        const float3&                        position = tested._listPosition[vertex];
-                        const optional<GeometryClosestPoint> closest  = surface.findClosestPoint( position, search, listScratch, surfaceFilter );
+                        const float3&                            position = tested._listPosition[vertex];
+                        const optional<SurfaceBVH::ClosestPoint> closest  = surface.findClosestPoint( position, search, listScratch, surfaceFilter );
                         if ( closest.has_value() == false )
                             continue;
                         outListSignedDistance[vertex - start] = ( position - closest->_point ).dot( closest->_normal );
@@ -427,7 +427,7 @@ namespace sw
                         continue;
                     ++inoutPenetration._vertexCount;
                     inoutPenetration._maxDepth = MathUtil::max( inoutPenetration._maxDepth, -signedDistance );
-                    if ( inoutPenetration._listPoint.size() < FitPenetration::kMaxPointCount )
+                    if ( inoutPenetration._listPoint.size() < FitReport::Penetration::kMaxPointCount )
                         inoutPenetration._listPoint.push_back( position );
                 }
             }

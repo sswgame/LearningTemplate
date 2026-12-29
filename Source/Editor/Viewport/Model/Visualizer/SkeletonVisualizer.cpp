@@ -58,7 +58,7 @@ namespace sw::editor
                 prototype._statSlot = EditorVisualizerStatSlot::Socket;
                 EditorVisualizerGeometryUtil::appendAxes( outDrawList._listLine, world.getTranslation(), world.getRotationLossy(), kSocketAxisLength, prototype );
                 if ( bNamed )
-                    outDrawList._listText.push_back( EditorVisualizerText{ world.getTranslation(), prototype._color, string( name.c_str() ) } );
+                    outDrawList._listText.push_back( EditorVisualizerDrawList::Text{ world.getTranslation(), prototype._color, string( name.c_str() ) } );
             }
 
             /** @brief 스켈레톤이 정한 소켓과 소켓 표(`SocketSetComponent`)의 항목입니다. 표는 플레이 전이라 컴포넌트가 아직 읽지 않았어도 경로로 받는다. */

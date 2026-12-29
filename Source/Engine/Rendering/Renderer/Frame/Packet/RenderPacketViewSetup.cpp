@@ -159,11 +159,11 @@ namespace sw
         return bCaptureView && maxExtraViewCount > 1 ? maxExtraViewCount - 1 : maxExtraViewCount;
     }
 
-    RenderPacketMainView RenderPacketViewSetup::populateMainView( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider,
-                                                                  Scene& activeScene, const FrameRenderer* pFrameRenderer )
+    RenderPacketViewSetup::MainView RenderPacketViewSetup::populateMainView( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider,
+                                                                             Scene& activeScene, const FrameRenderer* pFrameRenderer )
     {
-        const bool           bSceneMain = views.isSceneViewMain();
-        RenderPacketMainView mainView;
+        const bool bSceneMain = views.isSceneViewMain();
+        MainView   mainView;
         // 고르지 못하면 아래 게임 카메라 조회가 nullptr 이고, 주 시점 없는 프레임으로 한 번 알린다(`_bMissingCameraReported`).
         activeScene.resolveActiveGameCamera();
         // 핫 리로드 · 씬 전환 · 씬 틱이 GameObject 를 파괴했을 수 있으므로 여기서 조회한다. 씬 뷰 카메라는 씬 뷰가 있을 때만 묻는다.
@@ -233,7 +233,7 @@ namespace sw
         return _reflectionCapture->update( *activeScene.getObjectManager(), *pFrameRenderer->getViewCaptureMailbox(), mipCount, outRequest );
     }
 
-    bool RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView,
+    bool RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const MainView& mainView,
                                                    RealSeconds renderDeltaTime, const FrameRenderer* pFrameRenderer )
     {
         // 추가 뷰(캡처 카메라 · 화면 사각형) — 갱신 주기 · 보이는가 · 예산으로 이번 프레임에 그릴 것을 고른다. 쉬는 뷰도 실린다.
@@ -247,7 +247,7 @@ namespace sw
         {
             // 주 시점 가림 타일 사본 — 렌더러가 몇 프레임 늦게 되읽은 것이다(가림 컬링이 꺼졌으면 nullptr).
             const shared_ptr<const OcclusionTileSnapshot> pOcclusion = pFrameRenderer != nullptr ? pFrameRenderer->getOcclusionSnapshot() : nullptr;
-            const RenderViewCollectResult                 result     = RenderViewCollector::collectExtraViews( *activeScene.getObjectManager(), mainView._pCamera, packet._viewProj, packet._cameraPosition, mainView._outputWidth, mainView._outputHeight,
+            const RenderViewCollector::CollectResult      result     = RenderViewCollector::collectExtraViews( *activeScene.getObjectManager(), mainView._pCamera, packet._viewProj, packet._cameraPosition, mainView._outputWidth, mainView._outputHeight,
                                                                                                                mainView._autoRenderScale, _renderViewClock, maxCameraViewCount, RenderViewCollector::getDefaultBudget(), *_renderViewScheduler, pOcclusion.get(),
                                                                                                                packet._listView );
             _lastHiddenViewCount                                     = result._hiddenCount;

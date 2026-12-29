@@ -210,7 +210,7 @@ namespace sw::editor
         brush._defaultVisual = TileSetEditModelInternal::makeCellVisual( 0 );
         if ( bRuleTile )
         {
-            TileRule rule{};
+            TileBrush::Rule rule{};
             rule._visual = brush._defaultVisual;
             brush._listRule.push_back( rule );
         }
@@ -295,7 +295,7 @@ namespace sw::editor
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr )
                 return false;
-            TileRule rule{};
+            TileBrush::Rule rule{};
             rule._visual = pBrush->_defaultVisual;
             pBrush->_listRule.push_back( rule );
             _ruleSelection.select( static_cast<int32>( pBrush->_listRule.size() ) - 1 );

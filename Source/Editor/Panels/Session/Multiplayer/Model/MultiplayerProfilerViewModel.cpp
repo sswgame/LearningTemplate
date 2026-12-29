@@ -77,18 +77,18 @@ namespace sw::editor
         session.getProfilerHistory().update( session, MonotonicClock::now() );
     }
 
-    void MultiplayerProfilerViewModel::gather( optional<int32> targetIndex, bool bAllProcessTypes, bool bSentTypes, MultiplayerProfilerViewState& outState )
+    void MultiplayerProfilerViewModel::gather( optional<int32> targetIndex, bool bAllProcessTypes, bool bSentTypes, State& outState )
     {
-        const EditorNetProfilerHistory& history = MultiplayerSessionViewModel::getSession().getProfilerHistory();
-        const EditorNetProfilerTrack*   pTrack  = targetIndex.has_value() && *targetIndex >= 0 ? history.findTrack( *targetIndex ) : nullptr;
-        outState._bHasData                      = pTrack != nullptr && pTrack->_series.getCount() > 0 ? SW_TRUE : SW_FALSE;
+        const EditorNetProfilerHistory&        history = MultiplayerSessionViewModel::getSession().getProfilerHistory();
+        const EditorNetProfilerHistory::Track* pTrack  = targetIndex.has_value() && *targetIndex >= 0 ? history.findTrack( *targetIndex ) : nullptr;
+        outState._bHasData                             = pTrack != nullptr && pTrack->_series.getCount() > 0 ? SW_TRUE : SW_FALSE;
         if ( outState._bHasData == SW_FALSE )
             return;
-        const EditorNetProfilerTrack&  track   = *pTrack;
-        const EditorNetProfilerSample* pLatest = track._series.findLatest();
+        const EditorNetProfilerHistory::Track& track   = *pTrack;
+        const EditorNetProfilerSample*         pLatest = track._series.findLatest();
         for ( const EditorNetProfilerChannel channel : EnumRange<EditorNetProfilerChannel>{} )
         {
-            MultiplayerProfilerGraph& graph = outState._arrGraph[channel];
+            State::Graph& graph = outState._arrGraph[channel];
             track._series.copyChannel( channel, graph._listValue );
             graph._latest = pLatest != nullptr ? pLatest->_arrValue[channel] : 0.0f;
             graph._peak   = track._series.computePeak( channel );

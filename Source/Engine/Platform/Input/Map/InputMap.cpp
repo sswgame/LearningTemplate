@@ -29,15 +29,67 @@
  * @brief InputMap 의 정의 데이터(수명 주기, 바인딩 등록, 레이어 스택, 리바인드, 정의 조회), XML 정의 · 묶음의 로드와 저장, 평가기(매 프레임 update 상태 머신)와 상태 조회를 구현합니다.
  *
  * 바인딩 종류 표(`BindingTypes`)는 ActionBinding.cpp 다.
- * 맵이 들고 있거나 맵을 읽는 협력 클래스 — 앞의 둘(InputActionBuffer · InputAccessibilitySettings)은 이 파일 끝에 정의가 있다.
- *  - InputActionBuffer: 선입력 버퍼링과 격투 게임식 커맨드 시퀀스, 패턴 판정(맵이 들고 프레임마다 진행).
+ * 맵이 들고 있거나 맵을 읽는 협력 클래스 — 앞의 둘(InputMap::ActionBuffer · InputMap::AccessibilitySettings)은 이 파일 끝에 정의가 있다.
+ *  - InputMap::ActionBuffer: 선입력 버퍼링과 격투 게임식 커맨드 시퀀스, 패턴 판정(맵이 들고 프레임마다 진행).
  *  - InputGlyphResolver: 액션을 UI 프롬프트 문자열("[ E ]" 등)로 바꾸는 글리프 조회(상태 없음).
- *  - InputAccessibilitySettings: 감도 · 축 반전 · 데드존 · 토글 액션(맵이 들고, 맵을 다시 읽어도 남는다).
+ *  - InputMap::AccessibilitySettings: 감도 · 축 반전 · 데드존 · 토글 액션(맵이 들고, 맵을 다시 읽어도 남는다).
  *  - InputRemapSerializer: 플레이어 리매핑 파일(`<UserBindings>`)의 쓰기 · 읽기. 두 형식이 함께 쓰는 `<action>` 원소 읽기 · 쓰기는 InputMapXML(스키마 InputMapParams.h).
  */
 
 namespace sw
 {
+    /**
+     * @brief `<InputMap>` 루트입니다. 묶음의 어느 파일이든 적을 수 있고, 두 파일이 함께 적으면 읽기가 거절한다(`InputMap::loadSources`).
+     * @details 시간 · 거리 문턱은 맵 파일의 칸이 아니다(언리얼 `UInputSettings` 자리). 액션의 레이어도 맵 전체 기본값 없이 액션 · 바인딩 · `<layer>` 묶음이 적는다.
+     *          두 값을 맵 칸으로 두면 묶음에서 어느 파일의 값이 이기는지가 파일 차례로 정해졌다. 적으면 모르는 속성이라 읽기 오류다.
+     */
+    REFLECT()
+    struct InputMapRootParams
+    {
+        REFLECT_BODY();
+
+        /**
+         * @brief 맵 전체가 켜는 패드 가상 커서의 스틱입니다(`<InputMap virtualCursor="Right">`). `<layer virtualCursor="Left">` 은 그 레이어가 발화하는 동안이고, 적지 않으면 끕니다.
+         * @details 명령형 게임(RTS · 도시 건설)이 패드만으로 커서를 쓰게 한다. 맵을 들고 있는 `InputSubsystem` 가 매 프레임 이 값대로 켜고 끈다 —
+         *          게임 코드가 켜고 끄지 않으므로 서비스가 묶이는 시점 · 오브젝트 시작 순서에 기대지 않는다.
+         *          가상 커서는 그 스틱과 패드 A · B 를 마우스 이동 · 왼쪽 · 오른쪽 버튼으로 바꾸므로, 맵이 같은 스틱 · 버튼을 액션에 따로 묶으면
+         *          한 입력이 두 입력이 된다. 그래서 읽기가 그런 바인딩을 오류로 거절한다(`loadFromAsset`). 레이어에 적은 커서는 그 레이어와 함께 발화하는 바인딩만 본다 —
+         *          허브 게임 하나에서 명령형 미니게임만 커서를 켠다(유니티 가상 마우스가 UI 모드에서만 도는 자리).
+         */
+        PROPERTY()
+        optional<GamepadStick> _virtualCursor{ nullopt };
+    };
+
+    /** @brief `<layers><layer>` 와 액션을 묶는 `<layer>` 입니다. */
+    REFLECT()
+    struct InputMapLayerParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY()
+        int32 _priority{ 0 };
+        PROPERTY()
+        bool _bEnabled{ SW_TRUE };
+        PROPERTY()
+        bool _bBlockLower{ false };
+        PROPERTY()
+        bool _bAlwaysOn{ false };
+        PROPERTY()
+        optional<GamepadStick> _virtualCursor{ nullopt };
+    };
+
+    /** @brief 묶음의 차이 파일이 앞 파일의 액션을 지우는 `<remove>` 입니다. 바꾸기는 `<override>` 이고 칸은 `<action>` 과 같다(`InputMapActionParams`). */
+    REFLECT()
+    struct InputMapRemoveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+    };
+
     /** @brief 한 프레임 동안 액션 하나의 바인딩들을 합산한 값입니다. */
     struct InputMap::ActionFrameAccum
     {
@@ -1970,7 +2022,7 @@ namespace sw
             bindingValue._x = -bindingValue._x;
             bindingValue._y = -bindingValue._y;
         }
-        InputBindingSample sample;
+        InputTriggerEvaluator::BindingSample sample;
         sample._mousePosition = mousePosition;
         sample._bDown         = bRawDown;
         sample._bPhysicalDown = bPhysicalDown;
@@ -2205,7 +2257,7 @@ namespace sw
 
     bool InputMap::evaluateGamepadGyro( const ActionBinding& binding, float2& outValue ) const
     {
-        const InputAccessibilitySettings& settings = getAccessibilitySettings();
+        const AccessibilitySettings& settings = getAccessibilitySettings();
         if ( settings._gyroMode == GyroAimMode::Off )
             return false;
         const hashed_string& holdAction    = binding._holdAction;
@@ -2492,21 +2544,21 @@ namespace sw
         return true;
     }
 
-    InputActionBuffer::InputActionBuffer()
+    InputMap::ActionBuffer::ActionBuffer()
         : _listBufferedAction{}
         , _listCommandHistory{}
         , _elapsedSeconds{ 0.0f }
     {
     }
 
-    void InputActionBuffer::clear()
+    void InputMap::ActionBuffer::clear()
     {
         _elapsedSeconds = 0.0f;
         _listBufferedAction.clear();
         _listCommandHistory.clear();
     }
 
-    void InputActionBuffer::update( float32 deltaSeconds )
+    void InputMap::ActionBuffer::update( float32 deltaSeconds )
     {
         _elapsedSeconds += deltaSeconds;
         for ( BufferedActionItem& item : _listBufferedAction )
@@ -2523,7 +2575,7 @@ namespace sw
         }
     }
 
-    void InputActionBuffer::recordTriggered( const hashed_string& action )
+    void InputMap::ActionBuffer::recordTriggered( const hashed_string& action )
     {
         CommandHistoryEntry entry;
         entry._action    = action;
@@ -2531,7 +2583,7 @@ namespace sw
         _listCommandHistory.push( entry );
     }
 
-    bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const
+    bool InputMap::ActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const
     {
         if ( listSequence.empty() || _listCommandHistory.size() < listSequence.size() )
             return false;
@@ -2557,7 +2609,7 @@ namespace sw
         return false;
     }
 
-    bool InputActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const
+    bool InputMap::ActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const
     {
         string_view patternText = pattern.view();
         if ( patternText.empty() || _listCommandHistory.empty() )
@@ -2597,9 +2649,9 @@ namespace sw
         return wasCommandSequenceTriggered( listExpected, maxWindow );
     }
 
-    // InputAccessibilitySettings — 플레이어마다의 입력 설정(토글 액션 목록).
+    // InputMap::AccessibilitySettings — 플레이어마다의 입력 설정(토글 액션 목록).
 
-    InputAccessibilitySettings::InputAccessibilitySettings()
+    InputMap::AccessibilitySettings::AccessibilitySettings()
         : _mouseSensitivity{ 1.0f, 1.0f }
         , _gamepadSensitivity{ 1.0f, 1.0f }
         , _stickDeadzoneOverride{ -1.0f }
@@ -2613,7 +2665,7 @@ namespace sw
     {
     }
 
-    void InputAccessibilitySettings::setToggleAction( const hashed_string& action, bool bToggle )
+    void InputMap::AccessibilitySettings::setToggleAction( const hashed_string& action, bool bToggle )
     {
         if ( action.empty() )
             return;
@@ -2625,8 +2677,10 @@ namespace sw
         VectorUtil::addUnique( _listToggleAction, action );
     }
 
-    bool InputAccessibilitySettings::isToggleAction( const hashed_string& action ) const
+    bool InputMap::AccessibilitySettings::isToggleAction( const hashed_string& action ) const
     {
         return VectorUtil::contains( _listToggleAction, action );
     }
 } // namespace sw
+
+#include "InputMap.cpp.gen.inl"

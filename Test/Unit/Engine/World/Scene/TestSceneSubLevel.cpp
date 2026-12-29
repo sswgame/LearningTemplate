@@ -601,7 +601,7 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
     const auto readWithPlacement = [&scene, &subLevels, &shopPath]( const SceneSubLevelSubsystem::Placement& placement ) -> bool
     {
         SceneSubLevelSubsystem::State captured{};
-        captured._listSubLevel.push_back( SubLevelSnapshotEntry{ "Shop", shopPath, placement, 0, {} } );
+        captured._listSubLevel.push_back( SubLevelSnapshot::Entry{ "Shop", shopPath, placement, 0, {} } );
         subLevels.restoreState( scene, std::move( captured ) );
         vector<uint8> bytes;
         SceneSubLevelSubsystem::SaveState written;

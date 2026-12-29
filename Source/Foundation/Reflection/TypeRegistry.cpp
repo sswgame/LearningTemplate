@@ -143,10 +143,10 @@ namespace sw
             {
                 for ( const TypeInfo* pType : listType )
                 {
-                    TypeInterfaceTable merged;
+                    TypeInfo::InterfaceTable merged;
                     for ( const TypeInfo* pDeclaring : pType->getTypeChain() )
                     {
-                        for ( const TypeInterfaceEntry& entry : pDeclaring->_ownInterfaces )
+                        for ( const TypeInfo::InterfaceTable::Entry& entry : pDeclaring->_ownInterfaces )
                         {
                             if ( merged.find( entry._interfaceName ) != nullptr )
                             {
@@ -614,7 +614,7 @@ namespace sw
             pType->clearAncestorDisplay();
             (void)pType->computeAncestorDisplay();
         }
-        // 상속 목록도 이 잠금 안에서 새 판으로 바꿔 끼운다(`TypeInheritedPropertySlot`) — 해제하는 모듈의 프로퍼티를 가리키던 옛 판은 모듈이 살아 있는 지금 물러난다.
+        // 상속 목록도 이 잠금 안에서 새 판으로 바꿔 끼운다(`TypeInfo::InheritedPropertySlot`) — 해제하는 모듈의 프로퍼티를 가리키던 옛 판은 모듈이 살아 있는 지금 물러난다.
         // 예전에는 여기서 비우고 잠금 밖에서 같은 벡터를 다시 채워, 그 틈에 다른 스레드의 조회가 "짓지 않았다" 로 멈추거나 반쯤 찬 목록을 읽었다(모듈 로드가
         // 단일 스레드라는 가정에 기댔다). 짓기는 레지스트리를 다시 잠그지 않는다 — 사슬 걷기는 위에서 바꾼 링크만 읽는다.
         for ( TypeInfo* pType : listType )
@@ -658,7 +658,7 @@ namespace sw
         // C++ 이름이 달라도 속성 이름이 같으면(`_active` 와 기반 `_bActive`) 속성으로 읽는 문서에서 기반 칸이 읽히지 않는다(한 타입 안의 겹침은 파서가 막는다).
         for ( const TypeInfo* pType : listType )
         {
-            const TypeChain chain = pType->getTypeChain();
+            const TypeInfo::Chain chain = pType->getTypeChain();
             if ( chain.isLoop() || chain.size() < 2 )
                 continue;
             const TypeInfo* const pParent = chain[1];
@@ -754,10 +754,10 @@ namespace sw
         }
 
         // 부모 사슬은 기반부터 찍는다. 사슬이 고리 · 상한이 아닌데 끝 타입에 부모 이름이 남았으면 찾을 수 없는 부모다(부모가 늦게 등록된 경우가 여기서 보인다).
-        const TypeChain     listChain        = pType->getTypeChain();
-        const TypeInfo&     chainEnd         = *listChain[listChain.size() - 1];
-        const bool          bChainCut        = listChain.isLoop() || listChain._bCapped != SW_FALSE;
-        const hashed_string unresolvedParent = bChainCut ? hashed_string{} : chainEnd._parentFullyQualifiedName;
+        const TypeInfo::Chain listChain        = pType->getTypeChain();
+        const TypeInfo&       chainEnd         = *listChain[listChain.size() - 1];
+        const bool            bChainCut        = listChain.isLoop() || listChain._bCapped != SW_FALSE;
+        const hashed_string   unresolvedParent = bChainCut ? hashed_string{} : chainEnd._parentFullyQualifiedName;
 
         StringBuilder<constant::buffer::kMax8192> out;
         out.appendFormat( "TYPE %# (module %#, %# bytes%#)\n", pType->_fullyQualifiedName.c_str(),

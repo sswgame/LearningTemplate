@@ -295,7 +295,7 @@ namespace sw
         {
             TickItem&               item       = listItem[index];
             const TickBatchFunction pFunction  = _typeDispatchCache.resolveFunction( pBatchRegistry, item );
-            TickWave&               wave       = getOrCreateWave( group, item._orderKey, item._waveOrdinal );
+            Wave&                   wave       = getOrCreateWave( group, item._orderKey, item._waveOrdinal );
             TickBatchList*          pBatchList = VectorUtil::findIf( wave._listBatch, [pFunction, &item]( const TickBatchList& batchList )
             { return batchList.isKeyOf( pFunction, item ); } );
             if ( pBatchList == nullptr )
@@ -318,7 +318,7 @@ namespace sw
             const uint32          typeID     = pType != nullptr ? pType->_typeID : 0u;
             const uint32          blockIndex = pComp->_pPoolEntry != nullptr ? pComp->_pPoolEntry->_pool.getBlockIndex( pComp ) : constant::InvalidIndex::kUint32;
             item._batchKey                   = ( static_cast<uint64>( typeID ) << 32 ) | blockIndex;
-            pBatchList->_listPending.push_back( PendingTickElement{
+            pBatchList->_listPending.push_back( TickBatchList::PendingElement{
                 item._batchKey, TickBatchElement::make( *pComp, *pObject ) } );
             _bBatchListDirty = SW_TRUE;
         }
@@ -327,15 +327,15 @@ namespace sw
     void TickRegistry::commitBatchLists()
     {
         _bBatchListDirty = SW_FALSE;
-        for ( vector<TickWave>& listWave : _arrListWave )
+        for ( vector<Wave>& listWave : _arrListWave )
         {
-            for ( TickWave& wave : listWave )
+            for ( Wave& wave : listWave )
             {
                 for ( TickBatchList& batchList : wave._listBatch )
                 {
-                    vector<TickBatchElement>&   listElement = batchList._listElement;
-                    vector<uint64>&             listKey     = batchList._listSortKey;
-                    vector<PendingTickElement>& listPending = batchList._listPending;
+                    vector<TickBatchElement>&              listElement = batchList._listElement;
+                    vector<uint64>&                        listKey     = batchList._listSortKey;
+                    vector<TickBatchList::PendingElement>& listPending = batchList._listPending;
                     if ( batchList._removedCount == 0 && listPending.empty() )
                         continue;
 
@@ -354,7 +354,7 @@ namespace sw
                         batchList._removedCount = 0;
                     }
 
-                    VectorUtil::sort<SortStability::Stable>( listPending, []( const PendingTickElement& left, const PendingTickElement& right )
+                    VectorUtil::sort<SortStability::Stable>( listPending, []( const TickBatchList::PendingElement& left, const TickBatchList::PendingElement& right )
                     { return left._sortKey < right._sortKey; } );
                     // 뒤에서부터 병합한다 — 새 원소보다 앞인 원소는 옮기지 않는다.
                     size_t writeCount = keptCount + listPending.size();
@@ -381,17 +381,17 @@ namespace sw
         }
     }
 
-    TickWave& TickRegistry::getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal )
+    TickRegistry::Wave& TickRegistry::getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal )
     {
         // 파도는 (orderKey, ordinal) 순이다.
-        vector<TickWave>& listWave = _arrListWave[group];
-        const auto        waveIt   = std::lower_bound( listWave.begin(), listWave.end(), make_pair( orderKey, ordinal ), []( const TickWave& wave, const pair<uint8, uint8>& key )
+        vector<Wave>& listWave = _arrListWave[group];
+        const auto    waveIt   = std::lower_bound( listWave.begin(), listWave.end(), make_pair( orderKey, ordinal ), []( const Wave& wave, const pair<uint8, uint8>& key )
         { return make_pair( wave._orderKey, wave._ordinal ) < key; } );
-        const size_t      position = static_cast<size_t>( waveIt - listWave.begin() );
-        const bool        bFound   = waveIt != listWave.end() && waveIt->_orderKey == orderKey && waveIt->_ordinal == ordinal;
+        const size_t  position = static_cast<size_t>( waveIt - listWave.begin() );
+        const bool    bFound   = waveIt != listWave.end() && waveIt->_orderKey == orderKey && waveIt->_ordinal == ordinal;
         if ( bFound )
             return *waveIt;
-        TickWave created{};
+        Wave created{};
         created._orderKey = orderKey;
         created._ordinal  = ordinal;
         listWave.insert( listWave.begin() + static_cast<ptrdiff_t>( position ), std::move( created ) );
@@ -425,7 +425,7 @@ namespace sw
     {
         const uint64 key = item._batchKey;
         item._batchKey   = TickItem::kNotInBatch;
-        for ( TickWave& wave : _arrListWave[item._group] )
+        for ( Wave& wave : _arrListWave[item._group] )
         {
             if ( wave._orderKey != item._orderKey || wave._ordinal != item._waveOrdinal )
                 continue;
@@ -445,7 +445,7 @@ namespace sw
                     return;
                 }
                 // 아직 병합 전인 원소(한 `refresh` 안에서 같은 오브젝트를 두 번 다시 만든 경우)
-                const PendingTickElement* const pPending = VectorUtil::findIf( batchList._listPending, [key, pObject]( const PendingTickElement& pending )
+                const TickBatchList::PendingElement* const pPending = VectorUtil::findIf( batchList._listPending, [key, pObject]( const TickBatchList::PendingElement& pending )
                 { return pending._sortKey == key && pending._element._pObject == pObject; } );
                 if ( pPending != nullptr )
                 {
@@ -487,15 +487,15 @@ namespace sw
 
     void TickRegistry::removeEmptyBatchLists()
     {
-        for ( vector<TickWave>& listWave : _arrListWave )
+        for ( vector<Wave>& listWave : _arrListWave )
         {
             // 목록 · 파도의 자리는 아무도 들지 않는다(항목은 정렬 키만 든다) — 순서를 지켜 걷기만 한다.
-            for ( TickWave& wave : listWave )
+            for ( Wave& wave : listWave )
             {
                 (void)VectorUtil::removeIf( wave._listBatch, []( const TickBatchList& batchList )
                 { return batchList._listElement.empty(); } );
             }
-            (void)VectorUtil::removeIf( listWave, []( const TickWave& wave )
+            (void)VectorUtil::removeIf( listWave, []( const Wave& wave )
             { return wave._listBatch.empty(); } );
         }
     }

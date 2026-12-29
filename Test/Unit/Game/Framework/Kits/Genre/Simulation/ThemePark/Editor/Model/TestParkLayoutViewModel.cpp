@@ -279,7 +279,7 @@ SW_TEST_CASE( ParkLayoutViewModelTest, SegmentsUseTheSelectedColorAndMarkEntranc
 {
     ParkLayoutViewModel model;
     (void)Util::apply( model, Util::makeLayout( { Util::makeFlatRide( "a", "A", "0", "-10", "1" ) } ) );
-    ParkLayoutColors colors{};
+    ParkLayoutViewModel::Colors colors{};
     colors._gate     = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
     colors._selected = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
 

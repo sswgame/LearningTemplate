@@ -16,10 +16,10 @@ namespace sw
             static constexpr int32 kNoScore = -2147483647;
 
             /** @brief 예측 @p forecast 의 공격 점수입니다(기대 피해 + 격파 · 지휘관 보너스 - 반격 위험, 정수 백분율 계산). 받는 쪽이 없으면 `kNoScore` 입니다. */
-            static int32 scoreForecast( const SRPGBattlefield& field, const SRPGCommanderAIRules& settings, const SRPGUnit& unit, const SRPGForecast& forecast )
+            static int32 scoreForecast( const SRPGBattlefield& field, const SRPGCommanderAIRules& settings, const SRPGBattlefield::Unit& unit, const SRPGBattlefield::Forecast& forecast )
             {
-                const SRPGStrikePreview& attack    = forecast._attack;
-                const SRPGUnit*          pReceiver = field.findUnit( attack._defender );
+                const SRPGStrikePreview&     attack    = forecast._attack;
+                const SRPGBattlefield::Unit* pReceiver = field.findUnit( attack._defender );
                 if ( pReceiver == nullptr )
                     return kNoScore;
                 using constant::ratio::kPercent; // 명중 · 보너스 · 위험이 모두 정수 백분율이다
@@ -51,8 +51,8 @@ namespace sw
         outPlan = SRPGCommanderAIPlan{};
         if ( field.canAct( unitIndex ) == false )
             return false;
-        const SRPGUnit& unit = *field.findUnit( unitIndex );
-        outPlan._moveCell    = unit._cell;
+        const SRPGBattlefield::Unit& unit = *field.findUnit( unitIndex );
+        outPlan._moveCell                 = unit._cell;
 
         GridReachability reach;
         vector<int2>     listStand;
@@ -68,9 +68,9 @@ namespace sw
         if ( unit._bAttacked == SW_TRUE )
             return true; // 이미 공격했으므로 제자리에서 끝낸다
 
-        int32        bestScore = SRPGCommanderAIInternal::kNoScore;
-        int32        bestCost  = 0;
-        SRPGForecast forecast;
+        int32                     bestScore = SRPGCommanderAIInternal::kNoScore;
+        int32                     bestCost  = 0;
+        SRPGBattlefield::Forecast forecast;
         for ( const int2& stand : listStand )
         {
             const int32 cost       = unit._bMoved == SW_FALSE ? reach.getCost( stand ) : 0;
@@ -91,7 +91,7 @@ namespace sw
                     bestScore         = score;
                     bestCost          = cost;
                     outPlan._moveCell = stand;
-                    outPlan._attack   = SRPGCommanderAITarget{ weaponIndex, targetIndex };
+                    outPlan._attack   = SRPGCommanderAIPlan::Target{ weaponIndex, targetIndex };
                     outPlan._score    = score;
                 }
             }

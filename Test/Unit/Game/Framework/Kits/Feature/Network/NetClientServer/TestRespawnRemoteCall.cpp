@@ -38,7 +38,7 @@ namespace
     }
 
     /** @brief 테스트가 넘기지 않는 한 연결 상한에 닿지 않는 호출률입니다(함수 상한만 본다). */
-    const RemoteCallServerDesc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
+    const RemoteCallServer::Desc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
 
     /** @brief 땅이 x 0..10 · 높이 1 인 서버 세계입니다. */
     class RespawnRemoteCallWorld final : public IRespawnWorld
@@ -157,7 +157,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
     SW_EXPECT_EQUAL( 1, fixture._clientTarget._resultCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._invokedCount );
 
-    const optional<RespawnResult> spawned = fixture._flow.update( GameSeconds{ 0.016f }, fixture._serverTarget._context );
+    const optional<RespawnFlow::Result> spawned = fixture._flow.update( GameSeconds{ 0.016f }, fixture._serverTarget._context );
     SW_REQUIRE_TRUE( spawned.has_value() );
     SW_EXPECT_NEAR( 10.0, spawned->_position._x, 1e-4 );
     SW_EXPECT_NEAR( 1.0, spawned->_position._y, 1e-4 );

@@ -13,8 +13,8 @@ SW_TEST_CASE( AssetPackIndexTest, TextIsSortedByGUIDAndReadsBack )
     const AssetGUID low  = *AssetGUID::tryParse( "00000000000000000000000000000001" );
     const AssetGUID high = *AssetGUID::tryParse( "ff000000000000000000000000000000" );
     AssetPackIndex  index;
-    index._listEntry.push_back( AssetPackIndexEntry{ high, "prefabs/b.prefab.xml" } );
-    index._listEntry.push_back( AssetPackIndexEntry{ low, "textures/a.dds" } );
+    index._listEntry.push_back( AssetPackIndex::Entry{ high, "prefabs/b.prefab.xml" } );
+    index._listEntry.push_back( AssetPackIndex::Entry{ low, "textures/a.dds" } );
     index._listRedirect.push_back( AssetIdentityRedirect{ AssetGUID::create(), low } );
     const expected<string> text = index.makeText();
     SW_REQUIRE_TRUE( text.has_value() );
@@ -35,13 +35,13 @@ SW_TEST_CASE( AssetPackIndexTest, RefusesRepeatedLinesAndOtherShapes )
 {
     const AssetGUID guid = AssetGUID::create();
     AssetPackIndex  repeatedGUID;
-    repeatedGUID._listEntry.push_back( AssetPackIndexEntry{ guid, "a.xml" } );
-    repeatedGUID._listEntry.push_back( AssetPackIndexEntry{ guid, "b.xml" } );
+    repeatedGUID._listEntry.push_back( AssetPackIndex::Entry{ guid, "a.xml" } );
+    repeatedGUID._listEntry.push_back( AssetPackIndex::Entry{ guid, "b.xml" } );
     SW_EXPECT_FALSE( repeatedGUID.makeText().has_value() );
 
     AssetPackIndex repeatedPath;
-    repeatedPath._listEntry.push_back( AssetPackIndexEntry{ AssetGUID::create(), "a.xml" } );
-    repeatedPath._listEntry.push_back( AssetPackIndexEntry{ AssetGUID::create(), "A.xml" } );
+    repeatedPath._listEntry.push_back( AssetPackIndex::Entry{ AssetGUID::create(), "a.xml" } );
+    repeatedPath._listEntry.push_back( AssetPackIndex::Entry{ AssetGUID::create(), "A.xml" } );
     SW_EXPECT_FALSE( repeatedPath.makeText().has_value() );
 
     SW_EXPECT_FALSE( AssetPackIndex::parseText( "<AssetIndex formatVersion=\"1\"/>", "newer" ).has_value() );

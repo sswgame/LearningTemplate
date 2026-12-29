@@ -25,7 +25,7 @@ namespace
 /** @brief [EditorStatusViewModelTest] 굽기가 돌지 않으면 진행 값은 부른 쪽의 것 그대로다 */
 SW_TEST_CASE( EditorStatusViewModelTest, IdleBakesReportNothing )
 {
-    EditorProbeBakeStatus status;
+    EditorStatusViewModel::ProbeBakeStatus status;
     status._done  = 3;
     status._total = 7;
     SW_EXPECT_FALSE( EditorStatusViewModel::gatherProbeBake( EditorProbeBakeType::Light, status ) );

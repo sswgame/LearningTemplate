@@ -456,9 +456,9 @@ namespace sw
             }
 
             /** @brief 이름이 @p widgetName 인 위젯의 접근성 노드입니다(읽는 순서의 첫째). 없으면 nullptr 입니다. */
-            static const AccessibleNode* findAccessibleNode( const UISubsystem& ui, const UIAccessibilitySnapshot& snapshot, string_view widgetName )
+            static const UIAccessibilitySnapshot::AccessibleNode* findAccessibleNode( const UISubsystem& ui, const UIAccessibilitySnapshot& snapshot, string_view widgetName )
             {
-                for ( const AccessibleNode& node : snapshot._listNode )
+                for ( const UIAccessibilitySnapshot::AccessibleNode& node : snapshot._listNode )
                 {
                     const UIScreen* pScreen = ui.findScreen( UIScreenHandle{ node._screen } );
                     const Widget*   pWidget = pScreen != nullptr ? pScreen->getTree().findWidgetByID( node._widget ) : nullptr;
@@ -485,7 +485,7 @@ namespace sw
                 if ( pUISystem == nullptr )
                     return false;
                 uint32 count = 0;
-                for ( const AccessibleNode& node : makeAccessibleSnapshot( *pUISystem )._listNode )
+                for ( const UIAccessibilitySnapshot::AccessibleNode& node : makeAccessibleSnapshot( *pUISystem )._listNode )
                 {
                     const bool bFocusable = EnumUtil::hasAnyFlag( node._info._states, AccessibleState::Focusable );
                     count += bFocusable && node._info._name.empty() ? 1u : 0u;
@@ -500,8 +500,8 @@ namespace sw
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
-                const UIAccessibilitySnapshot snapshot = makeAccessibleSnapshot( *pUISystem );
-                const AccessibleNode* const   pNode    = findAccessibleNode( *pUISystem, snapshot, query._key );
+                const UIAccessibilitySnapshot                        snapshot = makeAccessibleSnapshot( *pUISystem );
+                const UIAccessibilitySnapshot::AccessibleNode* const pNode    = findAccessibleNode( *pUISystem, snapshot, query._key );
                 if ( pNode == nullptr )
                 {
                     outValue.setText( "no accessible node with that widget name" );
@@ -533,8 +533,8 @@ namespace sw
                 UISubsystem* const pUISystem = engine::EngineScopeUtil::findSubsystem<UISubsystem>();
                 if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
                     return DevCommandFailure::make( "no UI system" );
-                const UIAccessibilitySnapshot snapshot = makeAccessibleSnapshot( *pUISystem );
-                const AccessibleNode* const   pNode    = findAccessibleNode( *pUISystem, snapshot, listArgument[0] );
+                const UIAccessibilitySnapshot                        snapshot = makeAccessibleSnapshot( *pUISystem );
+                const UIAccessibilitySnapshot::AccessibleNode* const pNode    = findAccessibleNode( *pUISystem, snapshot, listArgument[0] );
                 if ( pNode == nullptr )
                     return DevCommandFailure::makeFormat( "no accessible node for widget %#", listArgument[0] );
                 if ( UIAccessibilityActions::invoke( *pUISystem, pNode->_screen, pNode->_widget ) == false )

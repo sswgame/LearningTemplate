@@ -2,7 +2,7 @@
  * @file AdventureRelicState.h
  * @brief 액션 어드벤처의 유물 능력과 환경 퍼즐 규칙입니다 — 자석 · 시간 정지 · 되돌리기 · 얼음 기둥 · 원격 폭탄 · 무기 합치기 · 조립해 타기 · 베껴 불러내기 · 곡 · 가면 · 천장 오르기 · 방패 타기 · 겹세계 거울.
  * @details 엔진 오브젝트를 모르는 보통 클래스다. 세계의 물체 · 발판은 지역 표(`*.regions.xml` 의 `<Prop>` · `<Plate>`)가 놓고, 판 상태(자리 · 손에 든 것 · 시각)는 반사 칸으로 저장한다.
- *          화학 격자 · 물 · 피해 · 깃발처럼 판 밖의 것은 결과(`AdventureRelicUseResult` · `AdventureRelicStepResult`)로 돌려주고 디렉터가 적용한다.
+ *          화학 격자 · 물 · 피해 · 깃발처럼 판 밖의 것은 결과(`AdventureRelicState::UseResult` · `AdventureRelicState::StepResult`)로 돌려주고 디렉터가 적용한다.
  *          같은 입력 열이면 같은 결과다(난수 없음).
  */
 #pragma once
@@ -223,22 +223,6 @@ namespace sw
         float32 _glideFallSpeed{ 1.0f }; ///< 기류를 벗어나 활공하며 내려오는 속도
     };
 
-    /** @brief 이번 걸음에 몸이 하는 일입니다(`chooseStaminaAction` 의 입력). */
-    struct AdventureBodyInput
-    {
-        bool _bClimbing{ false }; ///< 바위 · 얼음 기둥에 막힌 채 그쪽으로 민다
-        bool _bSprint{ false };   ///< 질주를 누르고 걷는다
-        bool _bInWater{ false };  ///< 서 있는 자리가 물이다
-    };
-
-    /** @brief 높이를 바꾸는 것들입니다(`updateAltitude` 의 입력). */
-    struct AdventureLiftInput
-    {
-        bool _bClimbing{ false };
-        bool _bUpdraft{ false }; ///< 서 있는 칸에 상승 기류가 있다
-        bool _bCanGlide{ true }; ///< 지구력이 남았다. 아니면 기류를 타지 못하고 떨어진다
-    };
-
     /** @brief 판의 물체 하나입니다. 부서지거나 합쳐지거나 녹은 것은 목록에서 빠진다(기둥은 쓸 때마다 생기므로 남기면 저장이 끝없이 커진다). */
     REFLECT()
     struct AdventurePropState
@@ -261,23 +245,6 @@ namespace sw
         AdventurePropType _type{ AdventurePropType::Metal };
     };
 
-    /** @brief 능력 한 번의 결과와 그 자리입니다. */
-    struct AdventureRelicUseResult
-    {
-        float2               _point{ 0.0f, 0.0f };
-        hashed_string        _propID{};
-        AdventureRelicResult _result{ AdventureRelicResult::NothingInReach };
-    };
-
-    /** @brief 걸음 하나에 일어난 일입니다. */
-    struct AdventureRelicStepResult
-    {
-        float2 _groundStrikePoint{ 0.0f, 0.0f };
-        bool   _bStruckPlayer{ false }; ///< 금속을 지닌 플레이어에게 벼락이 쳤다
-        bool   _bStruckGround{ false }; ///< 놓인 금속에 벼락이 쳤다
-        bool   _bLooped{ false };       ///< 시간이 처음 날로 돌아갔다
-    };
-
     /**
      * @class AdventureRelicState
      * @brief 한 판의 유물 능력 상태와 규칙입니다.
@@ -286,6 +253,39 @@ namespace sw
     class SW_KIT_API AdventureRelicState
     {
     public:
+        /** @brief 이번 걸음에 몸이 하는 일입니다(`chooseStaminaAction` 의 입력). */
+        struct BodyInput
+        {
+            bool _bClimbing{ false }; ///< 바위 · 얼음 기둥에 막힌 채 그쪽으로 민다
+            bool _bSprint{ false };   ///< 질주를 누르고 걷는다
+            bool _bInWater{ false };  ///< 서 있는 자리가 물이다
+        };
+
+        /** @brief 높이를 바꾸는 것들입니다(`updateAltitude` 의 입력). */
+        struct LiftInput
+        {
+            bool _bClimbing{ false };
+            bool _bUpdraft{ false }; ///< 서 있는 칸에 상승 기류가 있다
+            bool _bCanGlide{ true }; ///< 지구력이 남았다. 아니면 기류를 타지 못하고 떨어진다
+        };
+
+        /** @brief 능력 한 번의 결과와 그 자리입니다. */
+        struct UseResult
+        {
+            float2               _point{ 0.0f, 0.0f };
+            hashed_string        _propID{};
+            AdventureRelicResult _result{ AdventureRelicResult::NothingInReach };
+        };
+
+        /** @brief 걸음 하나에 일어난 일입니다. */
+        struct StepResult
+        {
+            float2 _groundStrikePoint{ 0.0f, 0.0f };
+            bool   _bStruckPlayer{ false }; ///< 금속을 지닌 플레이어에게 벼락이 쳤다
+            bool   _bStruckGround{ false }; ///< 놓인 금속에 벼락이 쳤다
+            bool   _bLooped{ false };       ///< 시간이 처음 날로 돌아갔다
+        };
+
         REFLECT_BODY();
 
         /** @brief 지역 표의 물체를 처음 자리에 놓고 상태를 새 판으로 되돌립니다. */
@@ -293,14 +293,14 @@ namespace sw
         /** @brief 다음 능력으로 넘깁니다. 베껴 둔 것은 잊습니다. */
         void cyclePower();
         /** @brief 고른 능력을 @p position 에서 @p forward(단위 벡터)를 보고 씁니다. */
-        AdventureRelicUseResult usePower( const AdventureRelicRules& rules, const float2& position, const float2& forward );
+        UseResult usePower( const AdventureRelicRules& rules, const float2& position, const float2& forward );
         /** @brief 걸음 하나 — 든 물체 · 탄 장치가 따라오고, 날아가고, 되돌아가고, 시각이 흐릅니다. @p bMetalGear 는 가방에 금속 장비가 있는지입니다. */
-        AdventureRelicStepResult update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward, float32 deltaTime,
-                                         bool bMetalGear );
+        StepResult update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward, float32 deltaTime,
+                           bool bMetalGear );
         /** @brief 지금 높이와 @p input 으로 이번 걸음의 지구력 행동을 고릅니다. 천장 뚫기는 유물의 힘이라 지구력을 쓰지 않는다. */
-        AdventureStaminaAction chooseStaminaAction( const AdventureBodyInput& input ) const;
+        AdventureStaminaAction chooseStaminaAction( const BodyInput& input ) const;
         /** @brief 걸음 하나의 높이입니다 — 천장 오르기 · 기어오르기 · 상승 기류 · 활공 · 떨어지기. 바위 · 얼음 기둥 위로 온 몸은 그 윗면에 선다. */
-        void updateAltitude( const AdventureRelicRules& rules, const float2& position, const AdventureLiftInput& input, float32 deltaTime );
+        void updateAltitude( const AdventureRelicRules& rules, const float2& position, const LiftInput& input, float32 deltaTime );
         /** @brief 땅에 내려섭니다. 자리를 옮긴 쪽(일어서기 · 귀환)이 부른다. */
         void land();
         /** @brief 지닌 장비를 넣거나 꺼냅니다. 넣은 동안은 벼락이 장비를 치지 않고 맨손으로 싸운다. */
@@ -364,12 +364,12 @@ namespace sw
         AdventurePropState* findMutableProp( const hashed_string& id );
         /** @brief 손이 닿는 가장 가까운 물체입니다. 천장은 뺀다. */
         template <typename TAccept>
-        AdventurePropState*     findNearest( const float2& position, float32 reach, const TAccept& accept );
-        AdventureRelicUseResult useAttach( const AdventureRelicRules& rules, const float2& position );
-        AdventureRelicUseResult useCopy( const AdventureRelicRules& rules, const float2& position, const float2& forward );
-        AdventureRelicUseResult useBomb( const AdventureRelicRules& rules, const float2& position );
-        AdventureRelicUseResult useSong( const AdventureRelicRules& rules );
-        void                    recordTrail();
+        AdventurePropState* findNearest( const float2& position, float32 reach, const TAccept& accept );
+        UseResult           useAttach( const AdventureRelicRules& rules, const float2& position );
+        UseResult           useCopy( const AdventureRelicRules& rules, const float2& position, const float2& forward );
+        UseResult           useBomb( const AdventureRelicRules& rules, const float2& position );
+        UseResult           useSong( const AdventureRelicRules& rules );
+        void                recordTrail();
 
     private:
         PROPERTY( RuntimeState )

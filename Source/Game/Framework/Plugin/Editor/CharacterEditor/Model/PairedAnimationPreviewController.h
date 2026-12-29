@@ -27,15 +27,6 @@ namespace sw::editor
     // NOLINTNEXTLINE(cppcoreguidelines-virtual-class-destructor): 정의는 final 이다 — 앞 선언에는 final 이 실리지 않아 검사가 이 줄을 따로 짚는다
     class PairedAnimationEditModel;
 
-    /** @brief 역할 하나의 미리보기 오브젝트입니다(역할 인덱스와 같은 순서). */
-    struct PairedAnimationRoleSlot
-    {
-        EditorPreviewPrefabSlot _body{};           ///< 미리보기에 놓을 프리팹(입력란 경로가 바뀌면 확정하고 다시 놓는다. 비면 놓지 않는다)
-        float3                  _placedPosition{}; ///< 지난 그리기에 창이 놓은 자리 — 다르면 기즈모가 옮긴 것이다
-        float32                 _placedYaw{ 0.0f };
-        Duration                _clipLength{}; ///< 역할 클립 길이(못 읽었으면 0)
-    };
-
     /**
      * @class PairedAnimationPreviewController
      * @brief 역할 미리보기 오브젝트 목록과 그 동기화입니다. 파일 머리말 참고.
@@ -43,8 +34,17 @@ namespace sw::editor
     class PairedAnimationPreviewController
     {
     public:
+        /** @brief 역할 하나의 미리보기 오브젝트입니다(역할 인덱스와 같은 순서). */
+        struct RoleSlot
+        {
+            EditorPreviewPrefabSlot _body{};           ///< 미리보기에 놓을 프리팹(입력란 경로가 바뀌면 확정하고 다시 놓는다. 비면 놓지 않는다)
+            float3                  _placedPosition{}; ///< 지난 그리기에 창이 놓은 자리 — 다르면 기즈모가 옮긴 것이다
+            float32                 _placedYaw{ 0.0f };
+            Duration                _clipLength{}; ///< 역할 클립 길이(못 읽었으면 0)
+        };
+
         /** @brief 역할마다 한 칸입니다(창이 프리팹 경로를 고친다). */
-        vector<PairedAnimationRoleSlot>& getMutableSlots() { return _listSlot; }
+        vector<RoleSlot>& getMutableSlots() { return _listSlot; }
         /** @brief 새 미리보기 씬이 섰다 — 놓은 오브젝트를 잊습니다(옛 씬과 함께 사라졌다). */
         void clearSpawned();
         /** @brief 놓은 오브젝트를 @p pScene 에서 지우고 잊습니다(파일을 다시 읽어 역할 수가 바뀌었을 수 있다). */
@@ -63,6 +63,6 @@ namespace sw::editor
         void poseRoleObject( SkeletalAnimatorComponent& animator, const PairedAnimationEditModel& model, uint32 roleIndex ) const;
 
     private:
-        vector<PairedAnimationRoleSlot> _listSlot;
+        vector<RoleSlot> _listSlot;
     };
 } // namespace sw::editor

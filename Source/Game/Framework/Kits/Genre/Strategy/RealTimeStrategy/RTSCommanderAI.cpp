@@ -52,7 +52,7 @@ namespace sw
     {
         if ( _pWorld == nullptr )
             return;
-        const RTSPlayer* pPlayer = _pWorld->findPlayer( _player );
+        const RTSSimulation::Player* pPlayer = _pWorld->findPlayer( _player );
         if ( pPlayer == nullptr || pPlayer->_bDefeated )
             return;
         if ( _thinkTimer.updateRepeat( frameTime, _settings._thinkInterval, true ) ) // 늦음을 다음 간격으로 넘겨 생각 빈도가 프레임률에 매이지 않는다
@@ -192,9 +192,9 @@ namespace sw
 
     ActionResult RTSCommanderAI::taskBuildSupply( ActionContext& context, const EmptyParams& /*params*/ )
     {
-        RTSCommanderAI&  self    = *static_cast<RTSCommanderAI*>( context._pOwner );
-        RTSSimulation&   world   = *self._pWorld;
-        const RTSPlayer* pPlayer = world.findPlayer( self._player );
+        RTSCommanderAI&              self    = *static_cast<RTSCommanderAI*>( context._pOwner );
+        RTSSimulation&               world   = *self._pWorld;
+        const RTSSimulation::Player* pPlayer = world.findPlayer( self._player );
         if ( pPlayer->_supplyCap >= world.getCatalog().getSupplyMax() || pPlayer->_supplyCap - pPlayer->_supplyUsed > self._settings._supplyMargin )
             return ActionResult::Failed;
         // 짓고 있거나 지으러 가는 보급 건물이 있으면 기다린다.
@@ -249,11 +249,11 @@ namespace sw
         if ( static_cast<int32>( listIdle.size() ) < self._settings._attackArmySize )
             return ActionResult::Failed;
         // 가장 가까운 적 플레이어의 시작 지점으로 간다.
-        const RTSPlayer*       pSelf = world.findPlayer( self._player );
-        NearestList<float3, 1> nearest; // 같은 거리면 플레이어 번호가 작은 쪽
+        const RTSSimulation::Player* pSelf = world.findPlayer( self._player );
+        NearestList<float3, 1>       nearest; // 같은 거리면 플레이어 번호가 작은 쪽
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
         {
-            const RTSPlayer* pOther = world.findPlayer( player );
+            const RTSSimulation::Player* pOther = world.findPlayer( player );
             if ( pOther->_bDefeated || world.isEnemy( self._player, player ) == false )
                 continue;
             nearest.offer( float3::getHorizontalDistance( pSelf->_startPosition, pOther->_startPosition ), pOther->_startPosition );

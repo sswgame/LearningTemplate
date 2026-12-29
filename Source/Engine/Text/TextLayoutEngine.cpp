@@ -430,7 +430,7 @@ namespace sw
                     {
                         if ( item >= emit._lineGlyphCount )
                         {
-                            LaidOutGlyph glyph{};
+                            TextLayoutResult::LaidOutGlyph glyph{};
                             glyph._origin      = float2{ pen, emit._baseline };
                             glyph._fontSize    = style._fontSize;
                             glyph._glyphIndex  = ellipsis._glyphIndex;
@@ -446,17 +446,17 @@ namespace sw
                         const ShapedGlyph& shaped = _listShaped[index];
                         if ( TextItemizer::isLineTerminator( shaped._codepoint ) == false )
                         {
-                            LaidOutGlyph      glyph{};
-                            const float32     glyphSize = _listSize[index];
-                            const FauxFontBit fauxBits  = static_cast<FauxFontBit>( _listFaux[index] );
-                            glyph._origin               = float2{ pen + shaped._offset._x * glyphSize, emit._baseline - shaped._offset._y * glyphSize };
-                            glyph._fontSize             = glyphSize;
-                            glyph._glyphIndex           = shaped._glyphIndex;
-                            glyph._cluster              = shaped._cluster;
-                            glyph._colorRGBA            = _listColor[index];
-                            glyph._face                 = shaped._face;
-                            glyph._bFauxBold            = EnumUtil::hasAnyFlag( fauxBits, FauxFontBit::Bold ) ? SW_TRUE : SW_FALSE;
-                            glyph._bFauxItalic          = EnumUtil::hasAnyFlag( fauxBits, FauxFontBit::Italic ) ? SW_TRUE : SW_FALSE;
+                            TextLayoutResult::LaidOutGlyph glyph{};
+                            const float32                  glyphSize = _listSize[index];
+                            const FauxFontBit              fauxBits  = static_cast<FauxFontBit>( _listFaux[index] );
+                            glyph._origin                            = float2{ pen + shaped._offset._x * glyphSize, emit._baseline - shaped._offset._y * glyphSize };
+                            glyph._fontSize                          = glyphSize;
+                            glyph._glyphIndex                        = shaped._glyphIndex;
+                            glyph._cluster                           = shaped._cluster;
+                            glyph._colorRGBA                         = _listColor[index];
+                            glyph._face                              = shaped._face;
+                            glyph._bFauxBold                         = EnumUtil::hasAnyFlag( fauxBits, FauxFontBit::Bold ) ? SW_TRUE : SW_FALSE;
+                            glyph._bFauxItalic                       = EnumUtil::hasAnyFlag( fauxBits, FauxFontBit::Italic ) ? SW_TRUE : SW_FALSE;
                             // RTL 수준의 괄호는 짝 글리프로 그린다(L4). 면에 짝이 없으면 그대로.
                             const bool   bRightToLeftGlyph = emit._bReorder && TextBidi::isRightToLeftLevel( _listGlyphLevel[index] );
                             const uint32 mirrored          = bRightToLeftGlyph ? TextBidi::getMirroredCodepoint( shaped._codepoint ) : shaped._codepoint;
@@ -525,7 +525,7 @@ namespace sw
                 const float32 alignFactor = bCenter ? 0.5f : ( bEnd ? 1.0f : 0.0f );
                 if ( alignFactor == 0.0f )
                     return;
-                for ( const LaidOutLine& line : inoutResult._listLine )
+                for ( const TextLayoutResult::LaidOutLine& line : inoutResult._listLine )
                 {
                     const float32 shift = MathUtil::max( 0.0f, boxWidth - line._width ) * alignFactor;
                     for ( uint32 index = line._firstGlyph; index < line._firstGlyph + line._glyphCount; ++index )
@@ -720,7 +720,7 @@ namespace sw
             const float32                   naturalHeight = maxAscender - faceMetrics._minDescender;
             const float32                   lineHeight    = ( naturalHeight + faceMetrics._maxLineGap ) * style._lineHeight;
 
-            LaidOutLine line{};
+            TextLayoutResult::LaidOutLine line{};
             line._firstGlyph = static_cast<uint32>( outResult._listGlyph.size() );
             line._width      = fit._trimmed + ellipsisWidth;
             line._height     = lineHeight;

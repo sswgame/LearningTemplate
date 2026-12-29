@@ -17,15 +17,6 @@
 
 namespace sw::editor
 {
-    /** @brief 에디터 자체 테스트 하나의 결과입니다. Test Runner 창과 감시 값이 읽습니다. */
-    struct EditorSelfTestResult
-    {
-        string _id;
-        string _reason;          ///< 첫 실패 줄. 통과했으면 빈 문자열이다
-        uint32 _frameCount{ 0 }; ///< 쓴 단계(에디터 프레임) 수. 보통 케이스는 0 이다
-        bool   _bPassed{ false };
-    };
-
     /**
      * @struct EditorSelfTestRunner
      * @brief 에디터 자체 테스트 실행의 진입점입니다(전부 static). 상태는 에디터 서브시스템이 소유해 에디터 범위와 함께 생기고 사라진다.
@@ -33,6 +24,15 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorSelfTestRunner
     {
+        /** @brief 에디터 자체 테스트 하나의 결과입니다. Test Runner 창과 감시 값이 읽습니다. */
+        struct Result
+        {
+            string _id;
+            string _reason;          ///< 첫 실패 줄. 통과했으면 빈 문자열이다
+            uint32 _frameCount{ 0 }; ///< 쓴 단계(에디터 프레임) 수. 보통 케이스는 0 이다
+            bool   _bPassed{ false };
+        };
+
         /** @brief 거르개 @p filter(`TestRunner` 거르개 문법)에 맞는 케이스를 다음 프레임부터 돌립니다. 이미 도는 실행이 있거나 에디터 범위가 없으면 false 입니다. */
         [[nodiscard]] static bool requestRun( string_view filter );
         /** @brief 실행이 진행 중이면 true 입니다. */
@@ -40,7 +40,7 @@ namespace sw::editor
         /** @brief 지금 도는 케이스 · 단계와 정지 대기 중이면 그 까닭을 한 줄로 돌려줍니다(바깥 그물인 시나리오 벽시계 상한에 걸릴 때 붙인다). 실행이 없으면 "not running" 입니다. */
         static string describeProgress();
         /** @brief 마지막(또는 현재) 실행의 결과입니다. 끝난 케이스만 담깁니다. 에디터 범위가 없거나 실행한 적이 없으면 비어 있습니다. */
-        static vector_reference<const EditorSelfTestResult> getResults();
+        static vector_reference<const Result> getResults();
         /** @brief `getResults` 가 바뀔 때마다 오르는 세대입니다(새 실행 · 케이스 판정 · 거둠). 결과로 이름 표를 만든 쪽이 같은 세대면 다시 만들지 않는다. */
         static uint32 getResultRevision();
     };

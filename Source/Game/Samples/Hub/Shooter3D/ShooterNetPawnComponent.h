@@ -286,6 +286,16 @@ namespace sw
         float64 getLastRewindTicks() const { return _lastRewindTicks; }
 
     private:
+        /** @brief 서버 넷 폰이 드는 저장 · 복구의 진행 상태입니다. */
+        struct SaveState
+        {
+            ShooterMatchState _pending{};              ///< 읽었고 아직 다시 들어오지 않은 사람들
+            Subscription      _withdrawSubscription{}; ///< 서버 키트가 내려가기 직전의 마지막 저장
+            uint32            _lastSaveTick{ 0 };
+            uint8             _bLoaded{ SW_FALSE };        ///< 지난 상태를 읽었다
+            uint8             _bSaveRequested{ SW_FALSE }; ///< 주기를 기다리지 않고 저장한다(점수 제출)
+        };
+
         FUNCTION( TestCallable )
         bool isActive() const { return _session.getRole() != NetSessionRole::None; }
         /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `HubPawnNetSettings::_reconcileTolerance` 안, 땅 여부가 같음). */
@@ -481,6 +491,6 @@ namespace sw
         PROPERTY( NoSave )
         HubSessionKickServer _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
         PROPERTY( NoSave )
-        ShooterMatchSaveState _matchSave; ///< 서버 — 경기 상태의 저장 · 복구
+        SaveState _matchSave; ///< 서버 — 경기 상태의 저장 · 복구
     };
 } // namespace sw

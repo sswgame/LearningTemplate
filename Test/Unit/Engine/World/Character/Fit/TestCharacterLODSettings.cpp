@@ -451,7 +451,7 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     const shared_ptr<Mesh> mesh = Internal::makeTwoSectionGrid( false );
     MeshMorphTarget        target;
     target._name = hashed_string( "smile" );
-    target._listDelta.push_back( MeshMorphDelta{} );
+    target._listDelta.push_back( MeshMorphTarget::Delta{} );
     SW_REQUIRE_TRUE( mesh->setMorphTargets( { target } ) );
     CharacterLODSettings settings;
     settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );

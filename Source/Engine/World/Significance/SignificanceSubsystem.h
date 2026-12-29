@@ -31,19 +31,19 @@ namespace sw
         float32           _distance; ///< 가장 가까운 원천까지의 거리(m)
     };
 
-    /** @struct SignificancePolicy @brief 태그 하나의 정책입니다. */
-    struct SignificancePolicy
-    {
-        hashed_string                                      _tag{};
-        SignificanceTierCatalog                            _table{};
-        Delegate<float32( const SignificanceScoreInput& )> _score{};      ///< 유효 거리(m)를 낸다. 비면 `_distance`
-        Delegate<void( SignificanceComponent& )>           _onAssigned{}; ///< 단계를 정한 뒤 프레임마다 게임 스레드에서 부른다(틱 앞). 같은 값을 다시 받아도 되게 쓴다
-    };
-
     /** @class SignificanceSubsystem @brief 중요도 단계 배정입니다. */
     class SW_API SignificanceSubsystem final : public ISceneSubsystem
     {
     public:
+        /** @struct Policy @brief 태그 하나의 정책입니다. */
+        struct Policy
+        {
+            hashed_string                                      _tag{};
+            SignificanceTierCatalog                            _table{};
+            Delegate<float32( const SignificanceScoreInput& )> _score{};      ///< 유효 거리(m)를 낸다. 비면 `_distance`
+            Delegate<void( SignificanceComponent& )>           _onAssigned{}; ///< 단계를 정한 뒤 프레임마다 게임 스레드에서 부른다(틱 앞). 같은 값을 다시 받아도 되게 쓴다
+        };
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -52,7 +52,7 @@ namespace sw
         explicit SignificanceSubsystem( GameObjectManager& manager );
 
         /** @brief 태그의 정책을 겁니다. 구독을 놓으면 풀립니다. 같은 태그가 이미 있으면 오류를 남기고 빈 구독입니다. */
-        [[nodiscard]] Subscription registerPolicy( const SignificancePolicy& policy );
+        [[nodiscard]] Subscription registerPolicy( const Policy& policy );
         /**
          * @brief 다음 `update` 한 번에만 쓰는 원천 자리를 더합니다. 곧장 잰 거리가 틀리는 곳(링크 경계 너머, `SceneLinkSubsystem`)이며 프레임마다 다시 넣습니다.
          */
@@ -65,23 +65,23 @@ namespace sw
         /** @brief 걸린 정책 하나입니다. */
         struct Registration
         {
-            SignificancePolicy _policy{};
-            uint64             _id{ 0 };
+            Policy _policy{};
+            uint64 _id{ 0 };
         };
 
         /** @brief 이번 프레임의 대상 하나입니다. */
         struct Entry
         {
-            SignificanceComponent*    _pComponent{ nullptr };
-            const SignificancePolicy* _pPolicy{ nullptr };
-            float32                   _rank{ 0.0f }; ///< 수 제한을 채우는 순서(점수에서 자리 우선권을 뺀 값)
-            uint32                    _tagHash{ 0 };
-            uint32                    _tier{ 0 };
-            bool                      _bScored{ false };
+            SignificanceComponent* _pComponent{ nullptr };
+            const Policy*          _pPolicy{ nullptr };
+            float32                _rank{ 0.0f }; ///< 수 제한을 채우는 순서(점수에서 자리 우선권을 뺀 값)
+            uint32                 _tagHash{ 0 };
+            uint32                 _tier{ 0 };
+            bool                   _bScored{ false };
         };
 
-        const SignificancePolicy* findPolicy( const hashed_string& tag ) const;
-        void                      releasePolicy( uint64 id );
+        const Policy* findPolicy( const hashed_string& tag ) const;
+        void          releasePolicy( uint64 id );
 
     private:
         GameObjectManager&   _manager;

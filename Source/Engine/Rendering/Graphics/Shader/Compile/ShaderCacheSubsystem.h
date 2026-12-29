@@ -33,59 +33,6 @@ namespace sw
     class IShaderBytecodeProvider;
     class ShaderCacheSubsystem;
 
-    /**
-     * @class ShaderLoadOperation
-     * @brief 셰이더 바이트코드 하나를 얻는 로드의 공유 상태입니다. 쿠킹본 정책은 팩의 쿠킹본, 소스 정책은 컴파일이며 셰이더 DDC 를 먼저 본다(`ShaderCacheSubsystem::loadOrCompile`).
-     * @details 결과는 실패해도 남긴다(`getResult`, 컴파일 오류 문구). 로드 작업은 캐시를 원시 포인터로 가리키므로 캐시 종료(`shutdown`)가 진행 중인 로드를 모두 기다린다.
-     */
-    class SW_API ShaderLoadOperation final : public AssetLoadOperation
-    {
-    public:
-        using AssetType = const ShaderCompileResult;
-
-        ShaderLoadOperation( ShaderCacheSubsystem* pCache, const ShaderCompileDesc& desc, string cacheKey, uint64 replaceCountAtStart );
-
-        /** @brief 바이트코드입니다. `Ready` 일 때만 쓸 수 있습니다(`AssetHandle::get` 이 상태를 본다). */
-        const shared_ptr<const ShaderCompileResult>& getAsset() const { return _pResult; }
-        /** @brief 끝난 로드의 결과입니다. 실패해도 오류 문구가 들어 있습니다. 끝나기 전에는 nullptr 입니다. */
-        const shared_ptr<const ShaderCompileResult>& getResult() const { return _pResult; }
-
-    protected:
-        [[nodiscard]] expected<void> runLoad() override;
-
-    private:
-        friend class ShaderCacheSubsystem;
-
-        ShaderCacheSubsystem*                 _pCache;
-        ShaderCompileDesc                     _desc;
-        string                                _cacheKey;
-        uint64                                _replaceCountAtStart; ///< 넣을 때의 `ShaderCacheSubsystem::_replaceCount` — 그 뒤에 바뀐 항목은 이 로드보다 새것이다
-        shared_ptr<const ShaderCompileResult> _pResult;
-    };
-
-    /** @brief 셰이더 로드 핸들입니다(`ShaderCacheSubsystem::request`). */
-    using ShaderHandle = AssetHandle<ShaderLoadOperation>;
-
-    /// @brief 인메모리 캐시 한 항목입니다(컴파일 요청 + 바이트코드 + 소스 지문).
-    struct ShaderCacheEntry
-    {
-        /** @brief 이 항목을 만든 컴파일 요청. 수동 리로드가 이것으로 다시 컴파일합니다. */
-        ShaderCompileDesc _desc;
-        uint64            _replaceSerial{ 0 }; ///< 재컴파일이 이 항목을 바꾼 번호입니다(`ShaderCacheSubsystem::replaceCompiled`). 로드가 넣은 항목은 0.
-        /**
-         * @brief 컴파일 결과입니다(늘 있다). 지금도 맞는지는 공급자가 본다(`IShaderBytecodeProvider::isCurrent` — 실행 중 컴파일은 결과의 쿠킹 기록으로).
-         * @details 한 벌을 메모리 적중 · 로드 작업 · 부른 쪽이 함께 든다. 값으로 들면 적중마다 바이트코드를 세 번 베꼈다(항목 꺼내기 · 로드 작업 · 반환).
-         */
-        shared_ptr<const ShaderCompileResult> _pResult;
-    };
-
-    /** @brief 성공 판 없이 진 요청 한 항목입니다. 수동 리로드가 다시 컴파일하고, 에디터가 오류 글을 보여 줍니다. */
-    struct ShaderFailedLoad
-    {
-        ShaderCompileDesc _desc;
-        string            _errorMessage;
-    };
-
     /** @brief 이전 성공 판이 없는 컴파일 실패에 사람이 고른 일입니다(`ShaderCacheSubsystem::subscribeCompileRetryDialog`). */
     ENUM()
     enum class ShaderCompileRetryAction : uint8
@@ -106,6 +53,39 @@ namespace sw
     class SW_API ShaderCacheSubsystem : public Subsystem
     {
     public:
+        /**
+         * @class LoadOperation
+         * @brief 셰이더 바이트코드 하나를 얻는 로드의 공유 상태입니다. 쿠킹본 정책은 팩의 쿠킹본, 소스 정책은 컴파일이며 셰이더 DDC 를 먼저 본다(`ShaderCacheSubsystem::loadOrCompile`).
+         * @details 결과는 실패해도 남긴다(`getResult`, 컴파일 오류 문구). 로드 작업은 캐시를 원시 포인터로 가리키므로 캐시 종료(`shutdown`)가 진행 중인 로드를 모두 기다린다.
+         */
+        class SW_API LoadOperation final : public AssetLoadOperation
+        {
+        public:
+            using AssetType = const ShaderCompileResult;
+
+            LoadOperation( ShaderCacheSubsystem* pCache, const ShaderCompileDesc& desc, string cacheKey, uint64 replaceCountAtStart );
+
+            /** @brief 바이트코드입니다. `Ready` 일 때만 쓸 수 있습니다(`AssetHandle::get` 이 상태를 본다). */
+            const shared_ptr<const ShaderCompileResult>& getAsset() const { return _pResult; }
+            /** @brief 끝난 로드의 결과입니다. 실패해도 오류 문구가 들어 있습니다. 끝나기 전에는 nullptr 입니다. */
+            const shared_ptr<const ShaderCompileResult>& getResult() const { return _pResult; }
+
+        protected:
+            [[nodiscard]] expected<void> runLoad() override;
+
+        private:
+            friend class ShaderCacheSubsystem;
+
+            ShaderCacheSubsystem*                 _pCache;
+            ShaderCompileDesc                     _desc;
+            string                                _cacheKey;
+            uint64                                _replaceCountAtStart; ///< 넣을 때의 `ShaderCacheSubsystem::_replaceCount` — 그 뒤에 바뀐 항목은 이 로드보다 새것이다
+            shared_ptr<const ShaderCompileResult> _pResult;
+        };
+
+        /** @brief 셰이더 로드 핸들입니다(`ShaderCacheSubsystem::request`). */
+        using Handle = AssetHandle<LoadOperation>;
+
         REFLECT_BODY( DevReflect );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킵니다). */
@@ -128,7 +108,7 @@ namespace sw
          * @brief 바이트코드 로드를 요청합니다. 같은 요청(경로 · 진입점 · 스테이지 · 대상 · 코드젠 · define)을 읽는 중이면 그 로드를 받고, 아니면 워커가 읽거나
          *        컴파일합니다(엔진 태스크가 없으면 이 자리에서). PSO 를 만들기 전에 미리 데워 둘 때 씁니다.
          */
-        ShaderHandle request( const ShaderCompileDesc& desc );
+        Handle request( const ShaderCompileDesc& desc );
         /**
          * @brief 캐시에 있으면 반환하고, 없거나 소스가 바뀌었으면 컴파일한 뒤 캐시합니다. 메모리 적중은 로드 작업 없이 이 자리에서 답하고, 아니면 `request` 와 같은 로드 작업을 기다립니다(새 로드는 이 자리에서).
          * @return 캐시가 든 한 벌입니다(늘 있다, 실패하면 오류 글을 담은 결과). 바이트를 가져가야 하는 쪽만 사본을 뜬다.
@@ -213,6 +193,26 @@ namespace sw
         [[nodiscard]] ShaderCompileRetrySubscription subscribeCompileRetryDialog( ShaderCompileRetryDelegate* pfnDialog ) { return _compileRetryDialog.bind( pfnDialog ); }
 
     private:
+        /// @brief 인메모리 캐시 한 항목입니다(컴파일 요청 + 바이트코드 + 소스 지문).
+        struct Entry
+        {
+            /** @brief 이 항목을 만든 컴파일 요청. 수동 리로드가 이것으로 다시 컴파일합니다. */
+            ShaderCompileDesc _desc;
+            uint64            _replaceSerial{ 0 }; ///< 재컴파일이 이 항목을 바꾼 번호입니다(`ShaderCacheSubsystem::replaceCompiled`). 로드가 넣은 항목은 0.
+            /**
+             * @brief 컴파일 결과입니다(늘 있다). 지금도 맞는지는 공급자가 본다(`IShaderBytecodeProvider::isCurrent` — 실행 중 컴파일은 결과의 쿠킹 기록으로).
+             * @details 한 벌을 메모리 적중 · 로드 작업 · 부른 쪽이 함께 든다. 값으로 들면 적중마다 바이트코드를 세 번 베꼈다(항목 꺼내기 · 로드 작업 · 반환).
+             */
+            shared_ptr<const ShaderCompileResult> _pResult;
+        };
+
+        /** @brief 성공 판 없이 진 요청 한 항목입니다. 수동 리로드가 다시 컴파일하고, 에디터가 오류 글을 보여 줍니다. */
+        struct FailedLoad
+        {
+            ShaderCompileDesc _desc;
+            string            _errorMessage;
+        };
+
         /**
          * @brief 셰이더 캐시를 초기화합니다. 바이트코드 공급자는 콘텐츠 정책(쿠킹본 · 소스)으로 고릅니다.
          * @details 엔진 설정 중 셰이더에 들어가는 값의 사본(`ShaderEnginePolicy`)을 뜨고, 설정 다시 읽기 알림(게임 스레드)마다 다시 뜬다 — 요청이 그 사본을 싣고 워커로 간다.
@@ -228,8 +228,6 @@ namespace sw
         bool initializeWithProvider( unique_ptr<IShaderBytecodeProvider>&& pProvider );
 
     private:
-        friend class ShaderLoadOperation;
-
         /** @brief 디스크를 읽지 않는 스레드의 요청을 대신 도는 로드 스레드입니다. 완전한 타입은 cpp 에만 있습니다. */
         struct LoadThread;
 
@@ -241,7 +239,7 @@ namespace sw
         /** @brief 인메모리 캐시의 키입니다(경로 · 진입점 · 스테이지 · 대상 · 코드젠 · define). */
         static string makeCacheKey( const ShaderCompileDesc& desc );
         /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(`TaskExecutionThread`). */
-        ShaderHandle requestWith( const ShaderCompileDesc& desc, TaskExecutionThread placement );
+        Handle requestWith( const ShaderCompileDesc& desc, TaskExecutionThread placement );
         /**
          * @brief @p desc 에 엔진 설정 사본(`_enginePolicy`)을 실은 사본입니다. 로드 작업과 메모리 적중 판정이 같은 설정으로 본다.
          * @details 요청이 실어 온 값은 덮는다. 메모리 키에는 설정이 없어(`makeCacheKey`) 한 키가 두 설정을 보면 적중이 모두 낡음으로 판정돼 항목이 매번 다시 로드된다 — 주인은 이 캐시 하나다.
@@ -272,20 +270,20 @@ namespace sw
         [[nodiscard]] const ShaderCompileKey* findCompileKeyFor( const ShaderSourceID& source ) const;
 
     private:
-        PROPERTY( NoSave )                                                                     ///< 테스트가 공급자를 잠시 가짜로 바꾼다(`ScopedFakeShaderBytecode.h`, 개발 구성 칸)
-        unique_ptr<IShaderBytecodeProvider>                              _pProvider;           ///< 기동 때(`initialize`) 콘텐츠 정책으로 고른 바이트코드 공급자. 로드 워커는 읽기만 한다
-        ShaderReflectionManifestCache                                    _reflectionManifests; ///< 읽은 리플렉션 매니페스트(`ShaderReflectionLibrary` 의 조회가 찾는다)
-        unordered_map<string, ShaderCacheEntry> _mapCache                SW_GUARDED_BY( _mutexCache );
-        unordered_map<string, weak_ptr<ShaderLoadOperation>> _mapLoading SW_GUARDED_BY( _mutexCache ); ///< 읽거나 컴파일 중인 로드(같은 요청은 같은 로드 작업). `_mutexCache` 로 지킨다
-        unordered_map<string, ShaderFailedLoad> _mapFailedLoad           SW_GUARDED_BY( _mutexCache ); ///< 성공 판 없이 진 요청 — 캐시 항목이 없어도 수동 리로드가 다시 컴파일한다(`collectCompiledDescs`)
-        mutable mutex                                                    _mutexCache;
-        optional<ShaderEnginePolicy> _enginePolicy                       SW_GUARDED_BY( _mutexCache );      ///< 요청에 싣는 엔진 설정 사본(`findEnginePolicy`) — 워커가 설정을 직접 읽지 않게 요청을 받는 자리에서 싣는다
-        uint64 _replaceCount                                             SW_GUARDED_BY( _mutexCache );      ///< `replaceCompiled` 수. 로드가 시작할 때의 값보다 뒤에 바뀐 항목을 가린다
-        mutex                                                            _mutexRequestLog;                  ///< 기록과 기록 파일을 지킨다. 파일을 쓰므로 `_mutexCache` 와 나눈다
-        ShaderRequestLog _requestLog                                     SW_GUARDED_BY( _mutexRequestLog ); ///< 굽지 않아 졌거나 편집하며 컴파일한 요청(백엔드 교체로 메모리 캐시를 비워도 남는다)
-        AbsolutePath _requestLogPath                                     SW_GUARDED_BY( _mutexRequestLog ); ///< 이 실행의 기록 파일. 첫 요청을 적을 때 정한다
-        unordered_set<string> _setEditedSource                           SW_GUARDED_BY( _mutexCache );      ///< 사용자가 고쳐 다시 읽은 소스(`allowCompile`). 이 소스의 요청만 컴파일한다
-        Subscription                                                     _configReloadedSubscription;       ///< 설정 다시 읽기 알림 구독(`onConfigReloaded`)
+        PROPERTY( NoSave )                                                               ///< 테스트가 공급자를 잠시 가짜로 바꾼다(`ScopedFakeShaderBytecode.h`, 개발 구성 칸)
+        unique_ptr<IShaderBytecodeProvider>                        _pProvider;           ///< 기동 때(`initialize`) 콘텐츠 정책으로 고른 바이트코드 공급자. 로드 워커는 읽기만 한다
+        ShaderReflectionManifestCache                              _reflectionManifests; ///< 읽은 리플렉션 매니페스트(`ShaderReflectionLibrary` 의 조회가 찾는다)
+        unordered_map<string, Entry> _mapCache                     SW_GUARDED_BY( _mutexCache );
+        unordered_map<string, weak_ptr<LoadOperation>> _mapLoading SW_GUARDED_BY( _mutexCache ); ///< 읽거나 컴파일 중인 로드(같은 요청은 같은 로드 작업). `_mutexCache` 로 지킨다
+        unordered_map<string, FailedLoad> _mapFailedLoad           SW_GUARDED_BY( _mutexCache ); ///< 성공 판 없이 진 요청 — 캐시 항목이 없어도 수동 리로드가 다시 컴파일한다(`collectCompiledDescs`)
+        mutable mutex                                              _mutexCache;
+        optional<ShaderEnginePolicy> _enginePolicy                 SW_GUARDED_BY( _mutexCache );      ///< 요청에 싣는 엔진 설정 사본(`findEnginePolicy`) — 워커가 설정을 직접 읽지 않게 요청을 받는 자리에서 싣는다
+        uint64 _replaceCount                                       SW_GUARDED_BY( _mutexCache );      ///< `replaceCompiled` 수. 로드가 시작할 때의 값보다 뒤에 바뀐 항목을 가린다
+        mutex                                                      _mutexRequestLog;                  ///< 기록과 기록 파일을 지킨다. 파일을 쓰므로 `_mutexCache` 와 나눈다
+        ShaderRequestLog _requestLog                               SW_GUARDED_BY( _mutexRequestLog ); ///< 굽지 않아 졌거나 편집하며 컴파일한 요청(백엔드 교체로 메모리 캐시를 비워도 남는다)
+        AbsolutePath _requestLogPath                               SW_GUARDED_BY( _mutexRequestLog ); ///< 이 실행의 기록 파일. 첫 요청을 적을 때 정한다
+        unordered_set<string> _setEditedSource                     SW_GUARDED_BY( _mutexCache );      ///< 사용자가 고쳐 다시 읽은 소스(`allowCompile`). 이 소스의 요청만 컴파일한다
+        Subscription                                               _configReloadedSubscription;       ///< 설정 다시 읽기 알림 구독(`onConfigReloaded`)
         PROPERTY( NoSave )
         DevCounter _memoryHitCount; ///< `getMemoryHitCount` — 로드 워커가 함께 센다
         PROPERTY( NoSave )

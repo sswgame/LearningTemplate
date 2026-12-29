@@ -907,8 +907,8 @@ namespace sw
         const bool bCannotRest = isMatchInProgress() == false || _phase != JRPGGamePhase::Explore || isNearRest() == false;
         if ( bCannotRest )
             return false;
-        JRPGGameState& run      = requireRun();
-        bool           bRevived = false;
+        State& run      = requireRun();
+        bool   bRevived = false;
         for ( int32 memberIndex = 0; memberIndex < run._party.getMemberCount(); ++memberIndex )
         {
             if ( run._party.getMember( memberIndex ).isAlive() == false )
@@ -951,8 +951,8 @@ namespace sw
         const uint32 battleSeed = takeBattleSeed();
         _duelNPCID              = hashed_string{};
         _message.clear();
-        JRPGGameState& run = requireRun();
-        run._battle        = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, battleSeed };
+        State& run  = requireRun();
+        run._battle = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, battleSeed };
         if ( run._battle.start( run._party, listEnemyID ) == false )
             return; // 까닭은 전투가 남겼다
         _bBossBattle   = bBoss ? SW_TRUE : SW_FALSE;
@@ -1192,7 +1192,7 @@ namespace sw
         else
         {
             // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
-            optional<JRPGGameState> made;
+            optional<State> made;
             made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGRandomEncounter{ *_pCatalog, getSeed() }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, getSeed() } );
             io.value( made->_party );
             io.value( made->_walker );

@@ -297,12 +297,12 @@ SW_TEST_CASE( SplineRoadTest, PreviewReportsEachProblemOnce )
 
     SW_EXPECT_LOG( "SplineRoadComponent.SplineMissing" );
     pPreview->rebuild( *pRoad );
-    SW_EXPECT_TRUE( pRoad->getPreviewState()._reportedProblem == SplineRoadPreviewState::Problem::SplineMissing );
+    SW_EXPECT_TRUE( pRoad->getPreviewState()._reportedProblem == SplineRoadComponent::PreviewState::Problem::SplineMissing );
 
     SW_EXPECT_LOG( "SplineRoadComponent.ShapeUnusable" );
     SW_REQUIRE_NOT_NULL( pObject->addComponent<SplineComponent>() ); // 조절점이 없는 스플라인 — 쓸 수 있는 곡선이 없다
     pPreview->rebuild( *pRoad );
-    SW_EXPECT_TRUE( pRoad->getPreviewState()._reportedProblem == SplineRoadPreviewState::Problem::ShapeUnusable );
+    SW_EXPECT_TRUE( pRoad->getPreviewState()._reportedProblem == SplineRoadComponent::PreviewState::Problem::ShapeUnusable );
 }
 
 /**
@@ -367,7 +367,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
         Util::expectRoadBaked( *pReread, outputID, section );
 
         // 충돌 기하는 이 길 구간의 삼각형만이다(다른 길의 삼각형이 섞이지 않는다).
-        const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0] );
+        const PhysicsMeshShapeCache::ShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0] );
         SW_REQUIRE_TRUE( geometry._listIndex.empty() == false );
         SW_EXPECT_TRUE( geometry._listIndex.size() <= static_cast<size_t>( Util::findSection( baked, section )->_indexCount ) );
     }

@@ -51,14 +51,14 @@ namespace sw
         return encoded;
     }
 
-    bool PercentUtil::decode( string_view text, string& outText, PercentPlus plus )
+    bool PercentUtil::decode( string_view text, string& outText, Plus plus )
     {
         outText.clear();
         outText.reserve( text.size() );
         for ( size_t index = 0; index < text.size(); ++index )
         {
             const utf8 ch = text[index];
-            if ( ch == '+' && plus == PercentPlus::Space )
+            if ( ch == '+' && plus == Plus::Space )
             {
                 outText.push_back( ' ' );
                 continue;

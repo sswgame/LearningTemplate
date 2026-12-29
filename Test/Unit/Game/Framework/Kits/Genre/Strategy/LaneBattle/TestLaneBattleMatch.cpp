@@ -211,7 +211,7 @@ SW_TEST_CASE( LaneBattleTest, CastPointAndFootprint )
     const sw::float2 point = sw::LaneBattleMatch::clampCastPoint( *pBlink, sw::float2{ 30.0f, 4.0f }, sw::float2{ 30.0f, 60.0f } );
     SW_EXPECT_TRUE( 9.9f < point._y && point._y <= 10.0f );
 
-    const sw::LaneAreaFootprint footprint = sw::LaneBattleMatch::makeFootprint( *pBolt, sw::float2{ 30.0f, 4.0f }, sw::float2{ 50.0f, 4.0f } );
+    const sw::LaneBattleMatch::AreaFootprint footprint = sw::LaneBattleMatch::makeFootprint( *pBolt, sw::float2{ 30.0f, 4.0f }, sw::float2{ 50.0f, 4.0f } );
     SW_EXPECT_TRUE( footprint._forward._x > 0.99f );
 }
 

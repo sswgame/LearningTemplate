@@ -15,18 +15,6 @@ namespace sw::editor
 {
     class EditorPreviewViewport;
 
-    /** @brief In process 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct MultiplayerInProcessViewState
-    {
-        vector<string> _listGameName{};      ///< 키트 세션을 구현한 게임(`NetSimulationGameRegistry`). 비면 시작할 수 없다
-        vector<int32>  _listWorldIndex{};    ///< 그릴 월드(0 = 서버)
-        string         _lastError{};         ///< 마지막 시작 실패의 이유
-        uint64         _tick{ 0 };           ///< 하니스 틱
-        int32          _inputFocus{ 0 };     ///< 입력을 받는 월드
-        int32          _maxClientCount{ 0 }; ///< 처음 붙일 클라이언트 수의 상한(`NetSimulationEditorSubsystem::kMaxClients`)
-        uint8          _bRunning{ SW_FALSE };
-    };
-
     /**
      * @class MultiplayerInProcessViewModel
      * @brief In process 탭의 ViewModel 입니다. 파일 머리말 참고.
@@ -34,15 +22,27 @@ namespace sw::editor
     class MultiplayerInProcessViewModel
     {
     public:
+        /** @brief In process 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            vector<string> _listGameName{};      ///< 키트 세션을 구현한 게임(`NetSimulationGameRegistry`). 비면 시작할 수 없다
+            vector<int32>  _listWorldIndex{};    ///< 그릴 월드(0 = 서버)
+            string         _lastError{};         ///< 마지막 시작 실패의 이유
+            uint64         _tick{ 0 };           ///< 하니스 틱
+            int32          _inputFocus{ 0 };     ///< 입력을 받는 월드
+            int32          _maxClientCount{ 0 }; ///< 처음 붙일 클라이언트 수의 상한(`NetSimulationEditorSubsystem::kMaxClients`)
+            uint8          _bRunning{ SW_FALSE };
+        };
+
         MultiplayerInProcessViewModel();
 
         /** @brief 월드 뷰포트를 가로로 나란히 놓을 때 한 칸의 크기입니다. 머리글 두 줄 몫을 뺀 높이이고, 좁아도 폭 1 · 높이 @p minHeight 아래로 내려가지 않습니다. 월드가 없으면 한 칸으로 봅니다. */
         static float2 computeWorldViewSize( float2 available, int32 worldCount, float32 itemSpacingX, float32 lineHeight, float32 minHeight );
 
         /** @brief 탭이 그릴 값을 채웁니다. 월드 목록은 채우지 않는다 — `advance` 뒤에 `gatherWorlds` 로 모읍니다. */
-        void gather( MultiplayerInProcessViewState& outState ) const;
+        void gather( State& outState ) const;
         /** @brief 진행한 뒤의 월드 목록과 입력 초점을 모읍니다. */
-        void gatherWorlds( MultiplayerInProcessViewState& outState ) const;
+        void gatherWorlds( State& outState ) const;
 
         /** @brief 게임 @p gameIndex 를 클라이언트 @p clientCount 개로 시작하고 첫 클라이언트에 입력 초점을 줍니다. 실패하면 이유를 `_lastError` 로 보입니다. */
         void start( int32 gameIndex, int32 clientCount );

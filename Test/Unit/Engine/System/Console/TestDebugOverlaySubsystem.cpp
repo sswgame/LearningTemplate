@@ -39,7 +39,7 @@ SW_TEST_CASE( DebugOverlayStateTest, RowsAreSortedAndFormatted )
     overlay.setFloat( "arena.wave", 3.0f );
     DebugOverlaySubsystemTestAccess::setString( overlay, "empty", "" );
 
-    vector<DebugOverlayRow> listRow;
+    vector<DebugOverlaySubsystem::Row> listRow;
     overlay.collectRows( listRow );
     SW_REQUIRE_EQUAL( size_t( 3 ), listRow.size() );
     SW_EXPECT_EQUAL( string( "arena.wave" ), listRow[0]._key );

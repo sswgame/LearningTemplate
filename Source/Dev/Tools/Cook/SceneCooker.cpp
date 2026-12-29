@@ -492,8 +492,8 @@ namespace sw
             const GameObject* pSource = SceneCookerInternal::findObject( mapSourceByFileID, gameObjectNode._fileID );
             const GameObject* pVerify = SceneCookerInternal::findObject( mapVerifyByFileID, gameObjectNode._fileID );
             // 어느 쪽이든 글로 쓰지 못하면 같다고 볼 수 없다 — XML 을 둔다.
-            const expected<string> sourceState    = pSource != nullptr ? SceneCookerInternal::makeStateText( source, pSource ) : expected<string>{ unexpected( Error{ ErrorType::NotFound, "no source entity" } ) };
-            const expected<string> verifyState    = pVerify != nullptr ? SceneCookerInternal::makeStateText( verify, pVerify ) : expected<string>{ unexpected( Error{ ErrorType::NotFound, "no cooked entity" } ) };
+            const expected<string> sourceState    = pSource != nullptr ? SceneCookerInternal::makeStateText( source, pSource ) : expected<string>{ unexpected( Error{ Error::Type::NotFound, "no source entity" } ) };
+            const expected<string> verifyState    = pVerify != nullptr ? SceneCookerInternal::makeStateText( verify, pVerify ) : expected<string>{ unexpected( Error{ Error::Type::NotFound, "no cooked entity" } ) };
             const bool             bStateMismatch = sourceState.has_value() == false || verifyState.has_value() == false || *sourceState != *verifyState;
             if ( bStateMismatch )
             {
@@ -558,7 +558,7 @@ namespace sw
         string              slowestScene;
         vector<string_view> listSourceSuffix;
         AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        const CookCache::PassResult pass = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookCache::PassResult& inoutPass )
         {
             const AbsolutePath& scenePath     = source.getPath();
             const string&       relativeScene = source.getAssetID();

@@ -174,7 +174,7 @@ namespace sw
         _trimDelta      = 0.0f;
     }
 
-    optional<SeaShipFrame> SeaVoyageGameModeComponent::findShipFrame( const GameObjectManager& manager, int32 ship ) const
+    optional<SeaVoyageGameModeComponent::ShipFrame> SeaVoyageGameModeComponent::findShipFrame( const GameObjectManager& manager, int32 ship ) const
     {
         const GameObject* const     pObject = manager.resolveGameObject( getShipHandle( ship ) );
         const SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
@@ -185,22 +185,22 @@ namespace sw
         float3     translation;
         if ( pRoot->getWorldMatrix().decomposeLossy( scale, rotation, translation ) == false )
             return nullopt;
-        SeaShipFrame frame;
+        ShipFrame frame;
         frame._origin  = manager.getWorldOrigin().toAbsolute( translation );
         frame._right   = rotation.getRightVector();
         frame._up      = rotation.getUpVector();
         frame._forward = rotation.getForwardVector();
-        return optional<SeaShipFrame>{ frame };
+        return optional<ShipFrame>{ frame };
     }
 
     bool SeaVoyageGameModeComponent::readShips( const GameObjectManager& manager )
     {
         for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
         {
-            const optional<SeaShipFrame> frame   = findShipFrame( manager, ship );
-            const GameObject* const      pObject = manager.resolveGameObject( getShipHandle( ship ) );
-            const BoatComponent* const   pBoat   = pObject != nullptr ? pObject->getComponent<BoatComponent>() : nullptr;
-            const bool                   bUsable = frame.has_value() && pBoat != nullptr;
+            const optional<ShipFrame>  frame   = findShipFrame( manager, ship );
+            const GameObject* const    pObject = manager.resolveGameObject( getShipHandle( ship ) );
+            const BoatComponent* const pBoat   = pObject != nullptr ? pObject->getComponent<BoatComponent>() : nullptr;
+            const bool                 bUsable = frame.has_value() && pBoat != nullptr;
             if ( bUsable == false )
                 return false;
             const float32 length = MathUtil::sqrt( frame->_forward._x * frame->_forward._x + frame->_forward._z * frame->_forward._z );
@@ -285,10 +285,10 @@ namespace sw
             _hostTrack.follow( link.getServerClock() );
         for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
         {
-            GameObject* const            pObject = manager.resolveGameObject( getShipHandle( ship ) );
-            SceneComponent* const        pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-            const optional<NetTrackPose> pose    = _hostTrack.findPose( SeaVoyageGameModeComponentInternal::computeShipSlot( ship ) );
-            const bool                   bPlaced = pRoot != nullptr && pose.has_value();
+            GameObject* const                       pObject = manager.resolveGameObject( getShipHandle( ship ) );
+            SceneComponent* const                   pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            const optional<NetPoseTrack::TrackPose> pose    = _hostTrack.findPose( SeaVoyageGameModeComponentInternal::computeShipSlot( ship ) );
+            const bool                              bPlaced = pRoot != nullptr && pose.has_value();
             if ( bPlaced == false )
                 continue;
             // 수평 자리와 선수 방향만 호스트를 따른다. 높이 · 흔들림은 이쪽 파도와 부력이 낸다.
@@ -328,8 +328,8 @@ namespace sw
 
     SeaFighter SeaVoyageGameModeComponent::makeShownFighter( size_t slot, const SeaFighter& fighter ) const
     {
-        SeaFighter                   shown = fighter;
-        const optional<NetTrackPose> pose  = _hostTrack.findPose( slot );
+        SeaFighter                              shown = fighter;
+        const optional<NetPoseTrack::TrackPose> pose  = _hostTrack.findPose( slot );
         if ( pose.has_value() )
         {
             shown._deck   = float2{ pose->_position._x, pose->_position._z };
@@ -390,7 +390,7 @@ namespace sw
 
     float32 SeaVoyageGameModeComponent::computeShownDiveDepth() const
     {
-        const optional<NetTrackPose> pose = _hostTrack.findPose( SeaVoyageGameModeComponentInternal::computePlayerSlot( _simulation.getPlayerDeck() ) );
+        const optional<NetPoseTrack::TrackPose> pose = _hostTrack.findPose( SeaVoyageGameModeComponentInternal::computePlayerSlot( _simulation.getPlayerDeck() ) );
         return pose.has_value() ? pose->_position._y : _simulation.getDiveDepth();
     }
 

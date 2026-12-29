@@ -22,7 +22,7 @@ namespace sw::test
     optional<int32> LoopbackCluster::addEndpoint( uint16 port, const NetEndpointDesc& settings )
     {
         SW_ASSERT( _listThread.empty() && "LoopbackCluster::addEndpoint called while endpoint threads run" );
-        LoopbackTransport* pTransport = _network.createEndpoint( port );
+        LoopbackNetwork::Transport* pTransport = _network.createEndpoint( port );
         if ( pTransport == nullptr )
         {
             SW_LOG_ERROR_ID( "LoopbackCluster.PortTaken", "LoopbackCluster: port %# is taken", port );

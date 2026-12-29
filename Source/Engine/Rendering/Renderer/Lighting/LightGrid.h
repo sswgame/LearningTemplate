@@ -24,17 +24,6 @@ namespace sw
     struct GPULight;
 
     /**
-     * @struct LightGridSlicing
-     * @brief 뷰 하나의 깊이 조각 상수입니다. 그리드 헤더에 실리고, GPU 생산자에게는 뷰 정보로 넘어갑니다.
-     */
-    struct LightGridSlicing
-    {
-        float32 _nearDepth{ 1.0f };  ///< 원근의 가까운 면 클립 w(직교는 1)
-        float32 _sliceScale{ 0.0f }; ///< 원근은 조각 수 / log2(먼 면 w / 가까운 면 w), 직교는 조각 수
-        uint8   _bPerspective{ SW_FALSE };
-    };
-
-    /**
      * @class LightGrid
      * @brief 뷰 하나의 라이트 그리드입니다. 렌더 스레드가 프레임마다 `populate` 로 다시 채우고, `GPULightBuffer` 가 그리드 버퍼(t12)에 이어 붙여 올립니다.
      */
@@ -42,12 +31,23 @@ namespace sw
     class SW_API LightGrid
     {
     public:
+        /**
+         * @struct Slicing
+         * @brief 뷰 하나의 깊이 조각 상수입니다. 그리드 헤더에 실리고, GPU 생산자에게는 뷰 정보로 넘어갑니다.
+         */
+        struct Slicing
+        {
+            float32 _nearDepth{ 1.0f };  ///< 원근의 가까운 면 클립 w(직교는 1)
+            float32 _sliceScale{ 0.0f }; ///< 원근은 조각 수 / log2(먼 면 w / 가까운 면 w), 직교는 조각 수
+            uint8   _bPerspective{ SW_FALSE };
+        };
+
         REFLECT_BODY( DevReflect );
         /**
          * @brief 이 뷰-투영의 깊이 조각 상수를 구합니다. CPU 생산자(`populate`)와 GPU 생산자의 뷰 정보가 같은 값을 씁니다.
          * @return 원근 투영의 가까운 면 · 먼 면을 구하지 못하면(무한 · 뒤집힌 깊이) 거짓입니다. 그 뷰는 그리드를 만들지 않습니다.
          */
-        [[nodiscard]] static bool tryComputeSlicing( const float4x4& viewProj, LightGridSlicing& outSlicing );
+        [[nodiscard]] static bool tryComputeSlicing( const float4x4& viewProj, Slicing& outSlicing );
 
         /**
          * @brief 이 뷰와 라이트 목록으로 그리드를 다시 채웁니다.
@@ -88,6 +88,6 @@ namespace sw
         vector<uint32>       _listClusterScratch; ///< 클러스터마다의 개수, 이어서 채우기 커서
         vector<uint32>       _listGlobalScratch;  ///< 전역 구간의 라이트 번호
         float4x4             _viewProj{};
-        LightGridSlicing     _slicing{};
+        Slicing              _slicing{};
     };
 } // namespace sw

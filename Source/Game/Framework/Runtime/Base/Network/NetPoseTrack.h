@@ -19,14 +19,6 @@ namespace sw
 {
     class Duration;
 
-    /** @brief 몸 하나의 자세입니다. 자리의 기준(월드 · 배 로컬)은 부르는 쪽이 정합니다. */
-    struct NetTrackPose
-    {
-        float3  _position{};
-        float32 _yaw{ 0.0f };    ///< 라디안
-        uint32  _jumpCount{ 0 }; ///< 순간이동마다 올린다. 값이 다른 표본 사이는 잇지 않는다
-    };
-
     /**
      * @class NetPoseTrack
      * @brief 칸마다의 받은 자세 표본과, 모든 칸이 함께 쓰는 그리는 시각입니다(파일 머리말 참고).
@@ -34,12 +26,20 @@ namespace sw
      *     if ( track.beginSample( snapshot._serverTick, sendInterval ) )
      *         track.observe( slot, position, yaw, moveSpeed ); // 이 표본에 있는 몸마다
      *     track.follow( link.getServerClock() );               // 프레임에 한 번
-     *     const optional<NetTrackPose> pose = track.findPose( slot );
+     *     const optional<NetPoseTrack::TrackPose> pose = track.findPose( slot );
      * @endcode
      */
     class SW_GAME_API NetPoseTrack
     {
     public:
+        /** @brief 몸 하나의 자세입니다. 자리의 기준(월드 · 배 로컬)은 부르는 쪽이 정합니다. */
+        struct TrackPose
+        {
+            float3  _position{};
+            float32 _yaw{ 0.0f };    ///< 라디안
+            uint32  _jumpCount{ 0 }; ///< 순간이동마다 올린다. 값이 다른 표본 사이는 잇지 않는다
+        };
+
         NetPoseTrack();
 
         /** @brief 표본과 그리는 시각을 비웁니다(새 판, 규칙을 이쪽이 돌리게 됨). */
@@ -55,16 +55,16 @@ namespace sw
         void follow( NetClock& clock );
 
         /** @brief 칸 @p slot 의 지금 그릴 자세입니다. 표본이 없으면 없음입니다(판을 스스로 돌리는 쪽은 늘 없음). */
-        optional<NetTrackPose> findPose( size_t slot ) const;
+        optional<TrackPose> findPose( size_t slot ) const;
         /** @brief 마지막 표본 뒤 서버 시계가 흐른 시간(초)입니다. 표본이 없으면 0 입니다. 궤적이 정해진 것(포탄)을 받은 시각에서 이어 그릴 때 씁니다. */
         float32 getSecondsSinceSample() const { return _secondsSinceSample; }
 
     private:
         struct Slot
         {
-            InterpolationBuffer<NetTrackPose> _buffer{};
-            NetTrackPose                      _newest{};
-            uint32                            _newestTick{ 0 };
+            InterpolationBuffer<TrackPose> _buffer{};
+            TrackPose                      _newest{};
+            uint32                         _newestTick{ 0 };
         };
 
         vector<Slot>   _listSlot;

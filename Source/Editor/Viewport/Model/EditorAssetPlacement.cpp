@@ -13,7 +13,7 @@
 
 namespace sw::editor
 {
-    bool EditorAssetPlacement::tryGetSurface( const EditorPlacementQuery& query, const Ray& ray, EditorPlacementHit& outHit )
+    bool EditorAssetPlacement::tryGetSurface( const Query& query, const Ray& ray, EditorPlacementHit& outHit )
     {
         outHit                 = EditorPlacementHit{};
         const bool    b2D      = query._viewDimension == ViewDimension::Flat2D;
@@ -38,9 +38,9 @@ namespace sw::editor
                 }
             }
             // 콜라이더 없는 오브젝트(메시 · 스프라이트) — 피킹 경계에 닿은 점. 콜라이더 면보다 가까울 때만 쓴다(앞에 선 메시 위에 놓는다)
-            EditorPickResult pickResult{};
-            const bool       bPicked = EditorViewportRayPick::pick( query._pManager, ray, ViewDimension::Scene3D, pickResult );
-            const bool       bNearer = 0.0f <= pickResult._distance && pickResult._distance < best._distance && pickResult._distance <= maxReach;
+            EditorViewportRayPick::PickResult pickResult{};
+            const bool                        bPicked = EditorViewportRayPick::pick( query._pManager, ray, ViewDimension::Scene3D, pickResult );
+            const bool                        bNearer = 0.0f <= pickResult._distance && pickResult._distance < best._distance && pickResult._distance <= maxReach;
             if ( bPicked && bNearer )
             {
                 best._position = ray.getPoint( pickResult._distance );

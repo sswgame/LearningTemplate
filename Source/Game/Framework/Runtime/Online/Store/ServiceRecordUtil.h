@@ -41,21 +41,21 @@
 
 namespace sw
 {
-    /** @brief @p T 가 모르는 칸을 드는 레코드(`ServiceRecordUnknownFields _unknownProperties`)이면 true 입니다. */
-    template <typename T, typename = void>
-    struct ServiceRecordKeepsUnknown : std::false_type
-    {
-    };
-
-    template <typename T>
-    struct ServiceRecordKeepsUnknown<T, std::void_t<decltype( std::declval<T&>()._unknownProperties )>>
-        : std::is_same<decltype( std::declval<T&>()._unknownProperties ), ServiceRecordUnknownFields>
-    {
-    };
-
     /** @brief 저장소 레코드 값의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 를 가진 타입이고 판은 그 타입의 `REFLECT( Version )` 입니다. */
     struct ServiceRecordUtil
     {
+        /** @brief @p T 가 모르는 칸을 드는 레코드(`ServiceRecordUnknownFields _unknownProperties`)이면 true 입니다. */
+        template <typename T, typename = void>
+        struct KeepsUnknown : std::false_type
+        {
+        };
+
+        template <typename T>
+        struct KeepsUnknown<T, std::void_t<decltype( std::declval<T&>()._unknownProperties )>>
+            : std::is_same<decltype( std::declval<T&>()._unknownProperties ), ServiceRecordUnknownFields>
+        {
+        };
+
         static_assert( static_cast<size_t>( OnlineLimit::kMaxRecordSize ) <= BinarySerializer::kMaxSecretObjectSize,
                        "a record patch writes the new body into a secret archive - every record must fit its object limit" );
 
@@ -75,7 +75,7 @@ namespace sw
             constexpr size_t kMaxSize = static_cast<size_t>( OnlineLimit::kMaxRecordSize );
             bool             bWritten = false;
             // 모르는 칸을 드는 레코드는 읽을 때 담은 칸을 받은 그대로 뒤에 싣는다(옛 빌드가 고쳐 써도 새 빌드의 값이 남는다).
-            if constexpr ( ServiceRecordKeepsUnknown<T>::value )
+            if constexpr ( KeepsUnknown<T>::value )
             {
                 bWritten = bInRange && bValid &&
                            BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listValue ) );
@@ -103,7 +103,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] static bool readDurable( const string_view key, const vector<uint8>& bytes, T& outRecord )
         {
-            static_assert( ServiceRecordKeepsUnknown<T>::value,
+            static_assert( KeepsUnknown<T>::value,
                            "a durable record keeps the fields this build does not know - add `ServiceRecordUnknownFields _unknownProperties{};` (not a PROPERTY) to the record type" );
             const uint32         version = getVersion<T>();
             SecretBytes          upgraded; // 올린 사본도 원본과 같은 비밀을 싣는다
@@ -177,9 +177,9 @@ namespace sw
          */
         static bool upgradeRecord( const TypeInfo& type, const vector<uint8>& bytes, const uint32 fromVersion, const uint32 toVersion, SecretBytes& outBytes )
         {
-            vector<uint8>        body( bytes.begin() + sizeof( uint32 ), bytes.end() );
-            FormatUpgradePayload payload   = FormatUpgradePayload::forReflectedType( body );
-            const bool           bUpgraded = FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), fromVersion, toVersion, payload );
+            vector<uint8>              body( bytes.begin() + sizeof( uint32 ), bytes.end() );
+            FormatUpgradeStep::Payload payload   = FormatUpgradeStep::Payload::forReflectedType( body );
+            const bool                 bUpgraded = FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), fromVersion, toVersion, payload );
             if ( bUpgraded )
             {
                 vector<uint8> recordBytes( sizeof( uint32 ) + body.size() );

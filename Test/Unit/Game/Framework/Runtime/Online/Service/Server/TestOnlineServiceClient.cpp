@@ -23,8 +23,8 @@ namespace
     {
         vector<uint16> _listErrorCode{};
 
-        void                   onResponse( const OnlineResponse& response ) { _listErrorCode.push_back( response._errorCode ); }
-        OnlineResponseDelegate makeDelegate() { return SW_DELEGATE_METHOD( OnlineResponseDelegate, &DoneRecorder::onResponse, this ); }
+        void                                  onResponse( const OnlineServiceClient::Response& response ) { _listErrorCode.push_back( response._errorCode ); }
+        OnlineServiceClient::ResponseDelegate makeDelegate() { return SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &DoneRecorder::onResponse, this ); }
     };
 
     // 키트 항목이다. 항목은 만들면 레지스트리에 오르므로 이름 공간 범위에 둔다.
@@ -38,13 +38,13 @@ namespace
         DoneRecorder*        _pResendRecorder{ nullptr };
         int32                _responseCount{ 0 };
 
-        void onResponse( const OnlineResponse& response )
+        void onResponse( const OnlineServiceClient::Response& response )
         {
             (void)response;
             ++_responseCount;
-            (void)_pClient->sendRequest( OnlineMethodRange::kGame + 3, BitWriter{}, OnlineRequestParams{}, _pResendRecorder->makeDelegate() );
+            (void)_pClient->sendRequest( OnlineMethodRange::kGame + 3, BitWriter{}, OnlineServiceClient::RequestParams{}, _pResendRecorder->makeDelegate() );
         }
-        OnlineResponseDelegate makeDelegate() { return SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResendOnResponse::onResponse, this ); }
+        OnlineServiceClient::ResponseDelegate makeDelegate() { return SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResendOnResponse::onResponse, this ); }
     };
 
     /** @brief 수명 순서만 보는 빈 키트(테스트 로그인과 같은 영역). */
@@ -75,7 +75,7 @@ namespace
             (void)body;
         }
 
-        void onResponse( const OnlineResponse& response ) const
+        void onResponse( const OnlineServiceClient::Response& response ) const
         {
             (void)response;
             ++*_pResponseCount;
@@ -128,7 +128,7 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileFailingQueuedCallsGetsNo
     kit->_pOwner                                          = &kit;
     kit->_pResponseCount                                  = &responseCount;
     SW_REQUIRE_TRUE( client.registerClientService( kit.get() ) );
-    OnlineServiceClientDesc settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
+    OnlineServiceClientDesc settings{ OnlineClientSecurity::plaintextLoopback(), OnlineServiceClientDesc::RetryPolicy::none() };
     settings._serverAddress                    = NetAddress::makeLoopback( 1 ); // 평문은 루프백에만 맺는다 — 서버는 없다
     settings._transportSettings._ioThreadCount = 0;                             // 루프백 전송은 IO 스레드를 두지 않는다
     {
@@ -136,9 +136,9 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileFailingQueuedCallsGetsNo
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() ); // 서버가 없다 — 요청은 모인다
     }
 
-    const OnlineResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );
-    (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, OnlineRequestParams{}, onResponse );
-    (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, OnlineRequestParams{}, onResponse );
+    const OnlineServiceClient::ResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, OnlineServiceClient::RequestParams{}, onResponse );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, OnlineServiceClient::RequestParams{}, onResponse );
     client.shutdown(); // 첫 실패 알림이 키트를 파괴한다
 
     SW_EXPECT_EQUAL( responseCount, 1 );
@@ -157,7 +157,7 @@ SW_TEST_CASE( OnlineServiceClientTest, QueuedCallsPastDeadlineAreFailedOnceEvenW
     LoopbackStreamNetwork        network( 5u );
     unique_ptr<IStreamTransport> transport = network.createTransport();
     OnlineServiceClient          client;
-    OnlineServiceClientDesc      settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
+    OnlineServiceClientDesc      settings{ OnlineClientSecurity::plaintextLoopback(), OnlineServiceClientDesc::RetryPolicy::none() };
     settings._serverAddress                    = NetAddress::makeLoopback( 1 ); // 서버는 없다 — 요청은 모인다
     settings._transportSettings._ioThreadCount = 0;
     {
@@ -169,7 +169,7 @@ SW_TEST_CASE( OnlineServiceClientTest, QueuedCallsPastDeadlineAreFailedOnceEvenW
     first._pResendRecorder  = &resendRecorder;
     second._pClient         = &client;
     second._pResendRecorder = &resendRecorder;
-    OnlineRequestParams shortParams;
+    OnlineServiceClient::RequestParams shortParams;
     shortParams._timeout = Duration::fromSeconds( 1 );
     (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, shortParams, first.makeDelegate() );
     (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, shortParams, second.makeDelegate() );
@@ -194,7 +194,7 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileDeadlineNotifyGetsNoMore
     kit->_pOwner                                          = &kit;
     kit->_pResponseCount                                  = &responseCount;
     SW_REQUIRE_TRUE( client.registerClientService( kit.get() ) );
-    OnlineServiceClientDesc settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
+    OnlineServiceClientDesc settings{ OnlineClientSecurity::plaintextLoopback(), OnlineServiceClientDesc::RetryPolicy::none() };
     settings._serverAddress                    = NetAddress::makeLoopback( 1 );
     settings._transportSettings._ioThreadCount = 0;
     {
@@ -202,8 +202,8 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileDeadlineNotifyGetsNoMore
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
 
-    const OnlineResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );
-    OnlineRequestParams          shortParams;
+    const OnlineServiceClient::ResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );
+    OnlineServiceClient::RequestParams          shortParams;
     shortParams._timeout = Duration::fromSeconds( 1 );
     (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, shortParams, onResponse );
     (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, shortParams, onResponse );
@@ -239,7 +239,7 @@ SW_TEST_CASE( OnlineServiceClientTest, ImmediateFailureInsideSendStillReachesThe
 {
     OnlineServiceClient client;
     DoneRecorder        recorder;
-    const uint64        requestID = client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, OnlineRequestParams{}, recorder.makeDelegate() );
+    const uint64        requestID = client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, OnlineServiceClient::RequestParams{}, recorder.makeDelegate() );
     SW_EXPECT_TRUE( requestID != 0 );
     SW_REQUIRE_EQUAL( recorder._listErrorCode.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( recorder._listErrorCode[0], OnlineError::kUnavailable );
@@ -259,8 +259,8 @@ SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback
     goodBody.writeVarUint( 42u );
     BitWriter badBody;
     badBody.writeVarUint( 0u ); // 계정 0 — 테스트 로그인이 거절한다
-    (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, badBody, OnlineRequestParams{}, badRecorder.makeDelegate() );
-    (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, goodBody, OnlineRequestParams{}, goodRecorder.makeDelegate() );
+    (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, badBody, OnlineServiceClient::RequestParams{}, badRecorder.makeDelegate() );
+    (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, goodBody, OnlineServiceClient::RequestParams{}, goodRecorder.makeDelegate() );
     test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     SW_REQUIRE_EQUAL( badRecorder._listErrorCode.size(), size_t( 1 ) );
@@ -282,7 +282,7 @@ SW_TEST_CASE( OnlineServiceClientTest, CancelledRequestsDropTheirAnswersWithoutC
     unique_ptr<DoneRecorder> recorder = make_unique<DoneRecorder>();
     BitWriter                body;
     body.writeVarUint( 42u );
-    (void)fixture._clients.getClient( clientIndex ).sendRequest( test::TestLoginLogic::kLoginMethod, body, OnlineRequestParams{}, recorder->makeDelegate() );
+    (void)fixture._clients.getClient( clientIndex ).sendRequest( test::TestLoginLogic::kLoginMethod, body, OnlineServiceClient::RequestParams{}, recorder->makeDelegate() );
     OnlineServiceClientTestAccess::cancelRequests( fixture._clients.getClient( clientIndex ), OnlineMethodRange::kGame );
     recorder.reset(); // 지운 주인을 부르면 ASan 이 잡는다
     test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
@@ -330,7 +330,7 @@ SW_TEST_CASE( OnlineServiceClientTest, PlaintextToANonLoopbackAddressIsRefused )
     LoopbackStreamNetwork        network( 5u );
     unique_ptr<IStreamTransport> transport = network.createTransport();
     OnlineServiceClient          client;
-    OnlineServiceClientDesc      settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
+    OnlineServiceClientDesc      settings{ OnlineClientSecurity::plaintextLoopback(), OnlineServiceClientDesc::RetryPolicy::none() };
     SW_REQUIRE_TRUE( NetAddress::parse( "203.0.113.7", 7780, settings._serverAddress ) ); // 문서용 주소(TEST-NET-3)
     settings._transportSettings._ioThreadCount = 0;
     const expected<void> failed1               = client.initialize( transport.get(), settings );

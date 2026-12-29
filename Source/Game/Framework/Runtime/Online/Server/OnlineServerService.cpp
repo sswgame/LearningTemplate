@@ -42,7 +42,7 @@ namespace sw
             OnlineServerService();
 
             /** @brief 설정을 읽어 런타임을 세웁니다. 서버 설정이 없으면 오류이고, 서버 설정이 온라인을 끄면 할 일 없이 성공입니다. */
-            [[nodiscard]] expected<void> startService( const ServerServiceContext& context ) override;
+            [[nodiscard]] expected<void> startService( const IServerService::Context& context ) override;
             void                         stopService() override;
             bool                         isServiceRunning() const override { return _bRunning == SW_TRUE; }
             void                         update( UnixMilliseconds now ) override;
@@ -53,21 +53,21 @@ namespace sw
         private:
             /** @brief 든 문맥으로 런타임을 세웁니다. 지면 세운 것까지 내린다. */
             [[nodiscard]] expected<void> launchRuntime();
-            [[nodiscard]] expected<void> startRuntime( const ServerServiceContext& context );
+            [[nodiscard]] expected<void> startRuntime( const IServerService::Context& context );
             /** @brief 키트를 게임 모듈의 창구에서 거두고 런타임을 내립니다. 문맥과 구독은 남긴다(리로드 뒤 다시 세운다). */
             void stopRuntime();
             /** @brief 모듈이 내려가기 직전입니다. 런타임을 내리고 다음 `update` 에서 다시 세우게 표시합니다. */
             void onModuleUnloading( string_view moduleName );
 
         private:
-            OnlineServerRuntime            _runtime;
-            optional<ServerServiceContext> _context;                 ///< 서버가 시작할 때 넘긴 문맥(리로드 뒤 다시 세울 때 쓴다). 시작 전 · 멈춘 뒤에는 없다
-            Subscription                   _moduleUnloading;         ///< 서버가 시작한 뒤부터 멈출 때까지 건다
-            ServerKitDirectory*            _pKitDirectory;           ///< 공개한 호스트 창구(호스트 소유). 공개하지 않았으면 nullptr
-            uint8                          _bStarted            : 1; ///< 서버가 시작했고 아직 멈추지 않았다(`startService` ~ `stopService`)
-            uint8                          _bRunning            : 1; ///< 런타임이 서 있다(설정상 할 일이 없어도 선 것으로 친다)
-            uint8                          _bRestartAfterReload : 1; ///< 모듈 리로드로 내렸다. 다음 `update` 에서 다시 세운다
-            [[maybe_unused]] uint8         _reserved            : 5;
+            OnlineServerRuntime               _runtime;
+            optional<IServerService::Context> _context;                 ///< 서버가 시작할 때 넘긴 문맥(리로드 뒤 다시 세울 때 쓴다). 시작 전 · 멈춘 뒤에는 없다
+            Subscription                      _moduleUnloading;         ///< 서버가 시작한 뒤부터 멈출 때까지 건다
+            ServerKitDirectory*               _pKitDirectory;           ///< 공개한 호스트 창구(호스트 소유). 공개하지 않았으면 nullptr
+            uint8                             _bStarted            : 1; ///< 서버가 시작했고 아직 멈추지 않았다(`startService` ~ `stopService`)
+            uint8                             _bRunning            : 1; ///< 런타임이 서 있다(설정상 할 일이 없어도 선 것으로 친다)
+            uint8                             _bRestartAfterReload : 1; ///< 모듈 리로드로 내렸다. 다음 `update` 에서 다시 세운다
+            [[maybe_unused]] uint8            _reserved            : 5;
         };
 
         /**
@@ -103,7 +103,7 @@ namespace sw
     {
     }
 
-    expected<void> OnlineServerService::startService( const ServerServiceContext& context )
+    expected<void> OnlineServerService::startService( const IServerService::Context& context )
     {
         if ( _bStarted == SW_TRUE )
             return {};
@@ -177,12 +177,12 @@ namespace sw
         _runtime.update( now );
     }
 
-    expected<void> OnlineServerService::startRuntime( const ServerServiceContext& context )
+    expected<void> OnlineServerService::startRuntime( const IServerService::Context& context )
     {
         // 서버 서비스를 시작하는 곳은 설정을 읽은 전용 서버(`ServerApp`)뿐이다. 설정 없이 시작하면 조용히 성공하지 않고 멈춘다.
         const bool bNoServerConfig = context._pServerConfig == nullptr || context._serverConfigPath.empty();
         if ( bNoServerConfig )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the server service context has no server config", context._serverConfigPath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the server service context has no server config", context._serverConfigPath } );
         const string path = OnlineServerConfig::makeConfigPath( context._serverConfigPath );
         // 설정 타입이 이 모듈에 있다 — 엔진의 ConfigSubsystem 는 모듈보다 오래 살므로 테이블에 등록하지 않고 이 서비스가 직접 소유한다.
         OnlineServerConfig  onlineConfig;
@@ -192,23 +192,23 @@ namespace sw
         if ( serverConfig._bOnlineServices == false )
         {
             if ( result != ReadResult::Missing )
-                return unexpected( Error{ ErrorType::InvalidArgument, "an online service config exists but the server config's _bOnlineServices is off", path } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "an online service config exists but the server config's _bOnlineServices is off", path } );
             SW_LOG_INFO_ID( "OnlineServerService.OnlineServicesOff", "Online services are off (server config _bOnlineServices)" );
             return {};
         }
         if ( result == ReadResult::Missing )
-            return unexpected( Error{ ErrorType::NotFound, "the server config's _bOnlineServices is on but the online service config does not exist", path } );
+            return unexpected( Error{ Error::Type::NotFound, "the server config's _bOnlineServices is on but the online service config does not exist", path } );
         if ( result != ReadResult::Read )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the online service config is invalid", path } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the online service config is invalid", path } );
         if ( serverConfig._servicePort <= 0 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the online service config exists but the server config's _servicePort is 0", path } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the online service config exists but the server config's _servicePort is 0", path } );
 
         // 디렉터리는 정원까지 배정하고 게임 포트는 상한까지 받는다. 상한이 모자라면 배정받은 손님이 접속에서 거절되므로 기동을 멈춘다.
         const int32 gameConnectionLimit = serverConfig._maxGameConnectionsPerShard * serverConfig._gamePortShardCount;
         if ( gameConnectionLimit < onlineConfig._capacity )
-            return unexpected( Error{ ErrorType::InvalidArgument, "온라인 설정의 _capacity 가 게임 포트가 받을 연결 수(_maxGameConnectionsPerShard x _gamePortShardCount)보다 크다", path } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "온라인 설정의 _capacity 가 게임 포트가 받을 연결 수(_maxGameConnectionsPerShard x _gamePortShardCount)보다 크다", path } );
 
-        OnlineServerRuntimeDesc settings;
+        OnlineServerRuntime::Desc settings;
         settings._config          = std::move( onlineConfig );
         settings._pMetricRegistry = &context._metricRegistry;
         settings._pHealthRegistry = context._pHealthRegistry;
@@ -216,17 +216,17 @@ namespace sw
         // 연이은 포트 샤드면 배정이 계정마다 한 포트를 고른다. 한 포트를 나누면(`_bGamePortReuse`) 커널이 나누므로 알릴 포트는 하나다.
         settings._gamePortCount = static_cast<uint8>( serverConfig._bGamePortReuse ? 1 : serverConfig._gamePortShardCount );
         if ( NetAddress::parse( serverConfig._listenAddress, static_cast<uint16>( serverConfig._servicePort ), settings._listenAddress ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "server config _listenAddress is not an IP address", serverConfig._listenAddress } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "server config _listenAddress is not an IP address", serverConfig._listenAddress } );
         settings._listenAddress._port = static_cast<uint16>( serverConfig._servicePort ); // 포트는 `_servicePort` 가 기준이다
         if ( serverConfig._adminServicePort > 0 )
         {
             const uint16 adminPort = static_cast<uint16>( serverConfig._adminServicePort );
             if ( NetAddress::parse( serverConfig._adminListenAddress, adminPort, settings._adminListenAddress ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "server config _adminListenAddress is not an IP address", serverConfig._adminListenAddress } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "server config _adminListenAddress is not an IP address", serverConfig._adminListenAddress } );
             settings._adminListenAddress._port = adminPort;
             // GM 포트는 계정 로그인 뒤 운영 명령을 받는 자리다 — 공용 인터페이스에 열지 않는다(형식으로 막는다, 운영 HTTP 와 같은 규칙. 바깥 GM 은 VPN · 배스천으로 사설망에 들어온다).
             if ( settings._adminListenAddress.isLoopbackOrPrivate() == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "server config _adminListenAddress must be loopback or a private address (the GM port is never public)", serverConfig._adminListenAddress } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "server config _adminListenAddress must be loopback or a private address (the GM port is never public)", serverConfig._adminListenAddress } );
             settings._bAdminListener = SW_TRUE;
         }
         expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings );
@@ -238,7 +238,7 @@ namespace sw
         settings._tlsPrivateKeyFile  = serverConfig._tlsPrivateKeyFile;
         SecretText passphrase;
         if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, Requirement::Optional, passphrase ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "the TLS private key passphrase environment variable is not set", serverConfig._tlsPrivateKeySecretEnvironment } );
+            return unexpected( Error{ Error::Type::NotFound, "the TLS private key passphrase environment variable is not set", serverConfig._tlsPrivateKeySecretEnvironment } );
         settings._tlsPrivateKeyPassphrase = passphrase;
         expected<void> started            = _runtime.initialize( std::move( settings ), DeterministicRunUtil::nowUnixMilliseconds() );
         if ( started.has_value() == false ) // 예외 — 호스트 최상위(서버 서비스의 뿌리)가 시각을 정한다

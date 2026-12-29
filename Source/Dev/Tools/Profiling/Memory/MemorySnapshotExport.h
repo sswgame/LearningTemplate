@@ -64,26 +64,26 @@ namespace sw
         void validate( ValidationContext& context ) const;
     };
 
-    /** @brief 내보낸 파일 하나의 결과입니다(로그 · 개발 명령 답 · 패널 알림). */
-    struct MemoryExportFile
-    {
-        string _path{};
-        uint32 _rowCount{ 0 };
-    };
-
-    /** @brief 내보내기 한 번의 결과입니다. */
-    struct MemoryExportResult
-    {
-        string                   _folder{};
-        vector<MemoryExportFile> _listFile{};
-    };
-
     /**
      * @struct MemorySnapshotExport
      * @brief 시트 · 비교를 CSV 표로 바꾸고, 스냅숏을 폴더에 씁니다.
      */
     struct SW_DEV_TOOLS_API MemorySnapshotExport
     {
+        /** @brief 내보낸 파일 하나의 결과입니다(로그 · 개발 명령 답 · 패널 알림). */
+        struct File
+        {
+            string _path{};
+            uint32 _rowCount{ 0 };
+        };
+
+        /** @brief 내보내기 한 번의 결과입니다. */
+        struct Result
+        {
+            string       _folder{};
+            vector<File> _listFile{};
+        };
+
         /** @brief 요약 파일 이름입니다(스냅숏 전체 내보내기의 첫 파일). */
         static constexpr const utf8* kSummaryFileName = "Summary.csv";
 
@@ -102,8 +102,8 @@ namespace sw
         [[nodiscard]] static AbsolutePath findLatestFolder( const AbsolutePath& root );
 
         /** @brief 스냅숏을 폴더 @p folder(이미 있다)에 Summary + 시트마다 `<시트>.csv` 로 씁니다. 쓴 파일마다 로그 한 줄(`MemoryExport.SheetWritten`). */
-        [[nodiscard]] static expected<MemoryExportResult> writeSnapshot( const MemorySnapshot& snapshot, const AbsolutePath& folder );
+        [[nodiscard]] static expected<Result> writeSnapshot( const MemorySnapshot& snapshot, const AbsolutePath& folder );
         /** @brief 표 하나를 @p path 에 쓰고 로그 한 줄(`MemoryExport.SheetWritten`)을 남깁니다. */
-        [[nodiscard]] static expected<MemoryExportFile> writeTable( const CSVTable& table, const AbsolutePath& path );
+        [[nodiscard]] static expected<File> writeTable( const CSVTable& table, const AbsolutePath& path );
     };
 } // namespace sw

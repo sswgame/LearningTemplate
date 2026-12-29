@@ -92,7 +92,7 @@ namespace sw
         static_assert( isTypeTableOrdered(), "kArrSequenceItemTypeInfo must be ordered by SequenceItemType and its required fields must be allowed" );
 
         /** @brief 키 트랙 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceTrackType` 값 순서입니다(언리얼 Sequencer 의 트랙 에디터 등록 한 줄에 해당). */
-        constexpr auto kArrSequenceTrackTypeInfo = EnumArray<SequenceTrackType, SequenceTrackTypeInfo>::makeKeyed( {
+        constexpr auto kArrSequenceTrackTypeInfo = EnumArray<SequenceTrackType, SequenceAsset::TrackTypeInfo>::makeKeyed( {
             // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름, 값 처리기
             { SequenceTrackType::Transform, { SequenceTrackType::Transform, kSequenceTransformChannelCount, "Transform", false, kArrSequenceTransformChannelName, &kSequenceTransformTrackHandler }},
             {  SequenceTrackType::Property,                                                           { SequenceTrackType::Property, 1, "Property", true, nullptr, &kSequencePropertyTrackHandler }},
@@ -105,8 +105,8 @@ namespace sw
         {
             for ( const SequenceTrackType type : EnumRange<SequenceTrackType>{} )
             {
-                const SequenceTrackTypeInfo& info                 = kArrSequenceTrackTypeInfo[type];
-                const bool                   bChannelCountInvalid = info._channelCount == 0 || info._channelCount > kSequenceMaxChannelCount;
+                const SequenceAsset::TrackTypeInfo& info                 = kArrSequenceTrackTypeInfo[type];
+                const bool                          bChannelCountInvalid = info._channelCount == 0 || info._channelCount > kSequenceMaxChannelCount;
                 if ( info._type != type || bChannelCountInvalid )
                     return false;
             }
@@ -182,12 +182,12 @@ namespace sw
 
         struct SequenceAssetInternal
         {
-            static SkeletalAnimatorComponent* findAnimator( const SequenceSpanContext& context )
+            static SkeletalAnimatorComponent* findAnimator( const SequenceSpanHandler::Context& context )
             {
                 return context._pTarget != nullptr ? context._pTarget->getComponent<SkeletalAnimatorComponent>() : nullptr;
             }
 
-            static void enterAnimation( const SequenceSpanContext& context )
+            static void enterAnimation( const SequenceSpanHandler::Context& context )
             {
                 SkeletalAnimatorComponent* pAnimator = findAnimator( context );
                 if ( pAnimator == nullptr )
@@ -208,7 +208,7 @@ namespace sw
                 }
             }
 
-            static void updateAnimation( const SequenceSpanContext& context )
+            static void updateAnimation( const SequenceSpanHandler::Context& context )
             {
                 SkeletalAnimatorComponent* pAnimator = findAnimator( context );
                 if ( pAnimator == nullptr || context._pState->_clip == nullptr )
@@ -220,19 +220,19 @@ namespace sw
                 pAnimator->setSequencerOverride( context._pState->_overrideID, context._pState->_clip, time, MathUtil::saturate( context._pItem->_amplitude ) * easeWeight );
             }
 
-            static void exitAnimation( const SequenceSpanContext& context )
+            static void exitAnimation( const SequenceSpanHandler::Context& context )
             {
                 context._pState->_animatorOverride.reset(); // 이 구간이 연 자리만 — 같은 대상의 다른 구간 · 시퀀스는 그대로 섞는다
                 context._pState->_clip.reset();
             }
 
             /** @brief 시퀀스가 도는 씬이 받은 소리 창구입니다. 없으면(전용 서버 — 오디오를 짓지 않는다 · 하네스) nullptr 입니다. */
-            static ISoundPlayer* findSoundPlayer( const SequenceSpanContext& context )
+            static ISoundPlayer* findSoundPlayer( const SequenceSpanHandler::Context& context )
             {
                 return context._pManager != nullptr ? ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( context._pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
             }
 
-            static void enterAudio( const SequenceSpanContext& context )
+            static void enterAudio( const SequenceSpanHandler::Context& context )
             {
                 ISoundPlayer* pSound = findSoundPlayer( context );
                 if ( pSound == nullptr )
@@ -252,7 +252,7 @@ namespace sw
                 context._pState->_playingID = pSound->postEvent( PostEventDesc{ eventName } );
             }
 
-            static void exitAudio( const SequenceSpanContext& context )
+            static void exitAudio( const SequenceSpanHandler::Context& context )
             {
                 ISoundPlayer* pSound = findSoundPlayer( context );
                 if ( pSound != nullptr )
@@ -260,7 +260,7 @@ namespace sw
                 context._pState->_playingID = SoundPlayingID{};
             }
 
-            static void enterSubtitle( const SequenceSpanContext& context )
+            static void enterSubtitle( const SequenceSpanHandler::Context& context )
             {
                 ISubtitleSink* pSubtitles = engine::EngineScopeUtil::findSubsystem<ISubtitleSink>();
                 if ( pSubtitles == nullptr )
@@ -274,7 +274,7 @@ namespace sw
                 context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, shownTime );
             }
 
-            static void exitSubtitle( const SequenceSpanContext& context )
+            static void exitSubtitle( const SequenceSpanHandler::Context& context )
             {
                 // 구간 끝까지 보였으면 읽기 시간으로 이미 내려갔을 수 있다 — 없는 줄 번호는 받는 쪽이 무시한다. 멈춤 · 되감기 · 건너뛰기에서 줄이 남지 않게 한다.
                 ISubtitleSink* pSubtitles = engine::EngineScopeUtil::findSubsystem<ISubtitleSink>();
@@ -511,7 +511,7 @@ namespace sw
         return &kArrSequenceItemTypeInfo[type];
     }
 
-    const SequenceTrackTypeInfo* SequenceAsset::findTrackTypeInfo( SequenceTrackType type )
+    const SequenceAsset::TrackTypeInfo* SequenceAsset::findTrackTypeInfo( SequenceTrackType type )
     {
         const int32 typeIndex = static_cast<int32>( type );
         if ( typeIndex < 0 || typeIndex >= static_cast<int32>( SequenceTrackType::Count ) )
@@ -605,7 +605,7 @@ namespace sw
 
     uint32 SequenceKeyTrack::getChannelCount( SequenceTrackType type )
     {
-        const SequenceTrackTypeInfo* pInfo = SequenceAsset::findTrackTypeInfo( type );
+        const SequenceAsset::TrackTypeInfo* pInfo = SequenceAsset::findTrackTypeInfo( type );
         return pInfo != nullptr ? pInfo->_channelCount : 0;
     }
 
@@ -625,8 +625,8 @@ namespace sw
     {
         if ( channelIndex >= _listChannel.size() )
             return "?";
-        const SequenceTrackTypeInfo* pInfo           = SequenceAsset::findTrackTypeInfo( _type );
-        const bool                   bHasChannelName = pInfo != nullptr && pInfo->_pArrChannelName != nullptr && channelIndex < pInfo->_channelCount;
+        const SequenceAsset::TrackTypeInfo* pInfo           = SequenceAsset::findTrackTypeInfo( _type );
+        const bool                          bHasChannelName = pInfo != nullptr && pInfo->_pArrChannelName != nullptr && channelIndex < pInfo->_channelCount;
         if ( bHasChannelName )
             return pInfo->_pArrChannelName[channelIndex];
         // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다.

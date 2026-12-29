@@ -132,7 +132,7 @@ namespace sw
 
     optional<uint32> SkirmishGameModeComponent::findPowerShortage() const
     {
-        const RTSPlayer* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
+        const RTSSimulation::Player* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
         if ( pPlayer == nullptr )
             return nullopt;
         return static_cast<uint32>( MathUtil::max( 0, pPlayer->_powerUsed - pPlayer->_powerProduced ) );
@@ -140,7 +140,7 @@ namespace sw
 
     optional<uint32> SkirmishGameModeComponent::findResearchCount() const
     {
-        const RTSPlayer* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
+        const RTSSimulation::Player* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
         if ( pPlayer == nullptr )
             return nullopt;
         return static_cast<uint32>( pPlayer->_listResearch.size() );
@@ -222,7 +222,7 @@ namespace sw
         uint32 count = 0;
         for ( int32 player = 0; player < _match.getPlayerCount(); ++player )
         {
-            const RTSPlayer* const pPlayer = getWorld().findPlayer( player );
+            const RTSSimulation::Player* const pPlayer = getWorld().findPlayer( player );
             count += pPlayer != nullptr && pPlayer->_blackout.isActive() ? 1u : 0u;
         }
         return count;
@@ -399,8 +399,8 @@ namespace sw
         if ( world.isMatchEnded() == false )
             return;
         // 결과는 이 화면의 플레이어 쪽에서 본다(자리가 없으면 진 쪽). 2 인 대전은 두 프로세스가 같은 걸음에서 서로 반대 결과로 끝내고, 마지막 팀들이 같은 걸음에 함께 탈락하면 둘 다 무승부다.
-        const RTSPlayer* const pLocal    = world.findPlayer( getLocalPlayer() );
-        const int32            localTeam = pLocal != nullptr ? pLocal->_team : constant::InvalidIndex::kInt32;
+        const RTSSimulation::Player* const pLocal    = world.findPlayer( getLocalPlayer() );
+        const int32                        localTeam = pLocal != nullptr ? pLocal->_team : constant::InvalidIndex::kInt32;
         finishMatch( computeTeamResult( world.getWinningTeam(), localTeam ) );
     }
 
@@ -444,8 +444,8 @@ namespace sw
     {
         if ( _match.canReplay() == false || isReplayAllowed() == false )
             return false;
-        const uint8                 recordedMask = _match.getHumanMask();
-        vector<SkirmishReplayEntry> listEntry    = _match.takeReplayLog();
+        const uint8                        recordedMask = _match.getHumanMask();
+        vector<SkirmishMatch::ReplayEntry> listEntry    = _match.takeReplayLog();
         if ( resetAndStartGame() == false )
         {
             _match.restoreReplayLog( std::move( listEntry ) ); // 까닭은 남았다. 기록을 잃으면 다음 리플레이가 명령 없이 돈다

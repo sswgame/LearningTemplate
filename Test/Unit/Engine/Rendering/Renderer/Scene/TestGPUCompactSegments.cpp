@@ -76,7 +76,7 @@ SW_TEST_CASE( GPUCompactSegmentTest, SegmentsJoinOnlyBatchesDrawnTogether )
 
 /**
  * @brief [GPUCompactSegmentTest] 텍스처만 다른 배치는 네이티브 bindless 에서 한 구간, 에뮬 bindless 에서 텍스처마다 한 구간이다
- * @details 변이: 네이티브에서도 텍스처 칸을 채우거나(`EmulatedMaterialTextureSlots::make`) 에뮬에서 병합 키가 칸을 보지 않으면 어느 한쪽 단언이 진다.
+ * @details 변이: 네이티브에서도 텍스처 칸을 채우거나(`GPUMeshBatchBinding::EmulatedMaterialTextureSlots::make`) 에뮬에서 병합 키가 칸을 보지 않으면 어느 한쪽 단언이 진다.
  */
 SW_TEST_CASE( GPUCompactSegmentTest, TextureOnlyDifferenceSplitsOnlyEmulatedBindless )
 {
@@ -98,7 +98,7 @@ SW_TEST_CASE( GPUCompactSegmentTest, TextureOnlyDifferenceSplitsOnlyEmulatedBind
         makeBatches( 8, listBatch, listBinding );
         for ( uint32 index = 0; index < 8; ++index )
         {
-            listBinding[index]._emulatedMaterialTextures = EmulatedMaterialTextureSlots::make( index < 4 ? arrTextureA : arrTextureB, bNativeBindless );
+            listBinding[index]._emulatedMaterialTextures = GPUMeshBatchBinding::EmulatedMaterialTextureSlots::make( index < 4 ? arrTextureA : arrTextureB, bNativeBindless );
         }
         const vector<uint32> listSegment = collectSegments( listBatch, listBinding, 8 );
         const DrawGroupBreak expected = bNativeBindless ? DrawGroupBreak::None : DrawGroupBreak::MaterialTextures;

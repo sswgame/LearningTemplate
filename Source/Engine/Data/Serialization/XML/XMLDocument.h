@@ -22,7 +22,6 @@ namespace sw
 {
     class ValidationContext;
     class XMLDocument; // Windows SDK msxml.h 의 전역 XMLDocument 대신 이것을 friend 로 찾게 먼저 선언한다
-    class XMLChildRange;
 
     struct AssetComposeContext;
     class AssetReadOrigin;
@@ -31,40 +30,6 @@ namespace sw
     inline constexpr const utf8* kXMLItemTag = "item";
     /** @brief 맵 항목 태그입니다(`<entry key="a">`). */
     inline constexpr const utf8* kXMLEntryTag = "entry";
-
-    /**
-     * @class XMLAttribute
-     * @brief XML 속성의 가벼운 핸들입니다.
-     */
-    class SW_API XMLAttribute
-    {
-    public:
-        /** @brief 빈(무효) 속성 핸들을 만듭니다. */
-        XMLAttribute() = default;
-
-        /** @brief 속성이 유효하면 true 입니다. */
-        bool isValid() const { return _pAttr != nullptr; }
-        /** @brief isValid() 와 같습니다. */
-        explicit operator bool() const { return isValid(); }
-
-        /** @brief 속성 이름을 반환합니다. */
-        const utf8* getName() const;
-        /** @brief 속성 이름이 @p pName 이면 true 입니다. 비교 규칙은 `XMLNode::isSameName` 하나입니다. */
-        [[nodiscard]] bool isNamed( const utf8* pName ) const;
-        /** @brief 속성 값을 반환합니다. */
-        const utf8* getValue() const;
-        /** @brief 다음 속성을 반환합니다. */
-        XMLAttribute getNext() const;
-
-    private:
-        friend class XMLNode;
-        /** @brief pugixml 속성 포인터로 핸들을 만듭니다. */
-        explicit XMLAttribute( void* pAttr )
-            : _pAttr{ pAttr } {}
-
-    private:
-        void* _pAttr{ nullptr };
-    };
 
     /** @brief `XMLNode::readAttribute` · `readChild` 가 받는 값 형식 목록입니다. 형식 판정(`kIsReadableValue`) · extern 선언 · 명시적 인스턴스화가 이 한 목록을 펼친다. */
 #define SW_XML_READABLE_VALUE_LIST( X ) X( int32 ) X( uint32 ) X( float32 ) X( bool ) X( string )
@@ -76,6 +41,42 @@ namespace sw
     class SW_API XMLNode
     {
     public:
+        /**
+         * @class Attribute
+         * @brief XML 속성의 가벼운 핸들입니다.
+         */
+        class SW_API Attribute
+        {
+        public:
+            /** @brief 빈(무효) 속성 핸들을 만듭니다. */
+            Attribute() = default;
+
+            /** @brief 속성이 유효하면 true 입니다. */
+            bool isValid() const { return _pAttr != nullptr; }
+            /** @brief isValid() 와 같습니다. */
+            explicit operator bool() const { return isValid(); }
+
+            /** @brief 속성 이름을 반환합니다. */
+            const utf8* getName() const;
+            /** @brief 속성 이름이 @p pName 이면 true 입니다. 비교 규칙은 `XMLNode::isSameName` 하나입니다. */
+            [[nodiscard]] bool isNamed( const utf8* pName ) const;
+            /** @brief 속성 값을 반환합니다. */
+            const utf8* getValue() const;
+            /** @brief 다음 속성을 반환합니다. */
+            Attribute getNext() const;
+
+        private:
+            friend class XMLNode;
+            /** @brief pugixml 속성 포인터로 핸들을 만듭니다. */
+            explicit Attribute( void* pAttr )
+                : _pAttr{ pAttr } {}
+
+        private:
+            void* _pAttr{ nullptr };
+        };
+
+        class ChildRange;
+
         /** @brief 빈(무효) 노드 핸들을 만듭니다. */
         XMLNode() = default;
 
@@ -122,8 +123,8 @@ namespace sw
         XMLNode findChild( const utf8* pName = nullptr ) const;
         /** @brief 다음 형제 노드를 반환합니다. */
         XMLNode findNextSibling( const utf8* pName = nullptr ) const;
-        /** @brief 자식들의 범위입니다(`XMLChildRange`). 이름이 @p pName 인 자식만, nullptr 이면 모든 자식입니다. */
-        [[nodiscard]] XMLChildRange children( const utf8* pName = nullptr ) const;
+        /** @brief 자식들의 범위입니다(`ChildRange`). 이름이 @p pName 인 자식만, nullptr 이면 모든 자식입니다. */
+        [[nodiscard]] ChildRange children( const utf8* pName = nullptr ) const;
         /** @brief 이름이 일치하는 자식의 텍스트를 반환합니다. */
         const utf8* findChildText( const utf8* pName ) const;
 
@@ -180,7 +181,7 @@ namespace sw
         }
 
         /** @brief 첫 속성을 반환합니다. */
-        XMLAttribute getFirstAttribute() const;
+        Attribute getFirstAttribute() const;
 
         // ------------------------------------------------------------------------------
         // 2) 쓰기: 메모리는 문서 풀에서 할당한다
@@ -278,11 +279,11 @@ namespace sw
     };
 
     /**
-     * @class XMLChildRange
+     * @class ChildRange
      * @brief `XMLNode::children` 이 돌려주는 자식 범위입니다. `for ( const XMLNode row : node.children( "Row" ) )` 가 `findChild` · `findNextSibling` 손 루프를 대신한다.
      * @details 이름을 주면 그 이름의 자식만(`isSameName`), nullptr 이면 글 · 주석 노드까지 모든 자식이다(`findChild()` 와 같다).
      */
-    class XMLChildRange
+    class XMLNode::ChildRange
     {
     public:
         class Iterator
@@ -305,7 +306,7 @@ namespace sw
             const utf8* _pName;
         };
 
-        XMLChildRange( const XMLNode& parent, const utf8* pName )
+        ChildRange( const XMLNode& parent, const utf8* pName )
             : _parent{ parent }
             , _pName{ pName } {}
         Iterator begin() const { return Iterator{ _parent.findChild( _pName ), _pName }; }
@@ -326,9 +327,9 @@ namespace sw
         const utf8* _pName;
     };
 
-    inline XMLChildRange XMLNode::children( const utf8* pName ) const
+    inline XMLNode::ChildRange XMLNode::children( const utf8* pName ) const
     {
-        return XMLChildRange{ *this, pName };
+        return ChildRange{ *this, pName };
     }
 
     // `XMLNode::kIsReadableValue` 형식마다 XMLDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `readAttribute` · `readChild` 를 거쳐 DLL 너머의 이것을 부른다.
@@ -458,7 +459,7 @@ namespace sw
         string saveToString() const;
         /**
          * @brief 칸을 빼지 않은(쓰는 쪽이 모든 칸을 지은) 문서를 절대 경로에 씁니다 — 저장 입구(`AssetComposer::saveText`)에 이 문서 그대로를 빼지 않은 짝으로 넘긴다.
-         * @details 기본값 · 부모와 같은 칸을 뺀 문서(차이 · 기본값 생략)는 이 함수를 쓰지 않고 빼지 않은 짝과 함께 `AssetComposer::saveText( AssetSaveText::makeWithComplete )` 로 쓴다 —
+         * @details 기본값 · 부모와 같은 칸을 뺀 문서(차이 · 기본값 생략)는 이 함수를 쓰지 않고 빼지 않은 짝과 함께 `AssetComposer::saveText( AssetComposer::SaveText::makeWithComplete )` 로 쓴다 —
          *          이름이 갈라 섞어 쓸 수 없다(빠진 칸을 "그대로" 로 읽어 조건이 정한 칸의 되돌림을 잃는다).
          */
         [[nodiscard]] bool saveCompleteToFile( const AbsolutePath& absPath ) const;

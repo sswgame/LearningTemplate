@@ -36,7 +36,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
 {
     const EnumInfo* const pFormatInfo = EnumNameCache::findEnumInfo<TextureImportFormat>();
     SW_REQUIRE_NOT_NULL( pFormatInfo );
-    for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
+    for ( const EnumInfo::EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
         const TextureImportFormat format = static_cast<TextureImportFormat>( enumerator._value );
         for ( const bool bSRGB : { false, true } )
@@ -57,7 +57,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, SRGBNumbersLoadAsTheFormatPair )
 {
     const EnumInfo* const pFormatInfo = EnumNameCache::findEnumInfo<TextureImportFormat>();
     SW_REQUIRE_NOT_NULL( pFormatInfo );
-    for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
+    for ( const EnumInfo::EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
         const TextureImportFormat format     = static_cast<TextureImportFormat>( enumerator._value );
         const uint32              linearDXGI = TextureImportFormatTable::getDXGIFormat( format, false );

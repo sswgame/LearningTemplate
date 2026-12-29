@@ -89,19 +89,6 @@ namespace sw
         int32 _dubiousHeartQuarters{ 4 };
     };
 
-    /** @brief 요리 결과입니다. */
-    struct AdventureDish
-    {
-        hashed_string _itemID{};
-        hashed_string _effect{};
-        Duration      _duration{};
-        float32       _potency{ 0.0f };
-        int32         _effectTier{ 0 }; ///< 0은 효과 없음, 1~3은 단계
-        int32         _heartQuarters{ 0 };
-        uint8         _bDubious{ SW_FALSE }; ///< 서로 다른 효과가 섞였다
-        uint8         _bNamedRecipe{ SW_FALSE };
-    };
-
     /** @brief 요리 결과 코드입니다. */
     ENUM()
     enum class AdventureCookResult : uint8
@@ -127,6 +114,19 @@ namespace sw
         friend class XMLCatalog<AdventureCooking>;
 
     public:
+        /** @brief 요리 결과입니다. */
+        struct Dish
+        {
+            hashed_string _itemID{};
+            hashed_string _effect{};
+            Duration      _duration{};
+            float32       _potency{ 0.0f };
+            int32         _effectTier{ 0 }; ///< 0은 효과 없음, 1~3은 단계
+            int32         _heartQuarters{ 0 };
+            uint8         _bDubious{ SW_FALSE }; ///< 서로 다른 효과가 섞였다
+            uint8         _bNamedRecipe{ SW_FALSE };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.cooking.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         SW_PACK_CATALOG_TYPE( cooking );
@@ -139,14 +139,14 @@ namespace sw
          * @details 재료 수치는 인벤토리가 쥔 아이템 카탈로그에서 읽습니다.
          */
         AdventureCookResult cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes, int32 level,
-                                  AdventureDish& outDish ) const;
+                                  Dish& outDish ) const;
 
         int32 getMaxIngredientCount() const { return _rules._maxIngredientCount; }
 
     private:
         /** @brief 재료 목록(같은 재료를 여러 번 넣을 수 있다)만 보고 요리 결과를 정합니다. 재료 수치는 @p items 의 조각입니다. 인벤토리는 보지 않으므로 미리 보기에 씁니다. */
         FUNCTION( TestCallable )
-        AdventureCookResult evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const;
+        AdventureCookResult evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, Dish& outDish ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "AdventureCooking"; ///< 루트 원소(`XMLCatalog`)

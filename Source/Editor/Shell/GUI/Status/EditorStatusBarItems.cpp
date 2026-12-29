@@ -32,7 +32,7 @@ namespace sw::editor
              */
             static void drawProbeBake( EditorProbeBakeType type )
             {
-                EditorProbeBakeStatus status;
+                EditorStatusViewModel::ProbeBakeStatus status;
                 if ( EditorStatusViewModel::gatherProbeBake( type, status ) == false )
                     return;
                 const bool                              bLight = type == EditorProbeBakeType::Light;
@@ -56,7 +56,7 @@ namespace sw::editor
             static void drawAssetImport()
             {
                 drawAssetOverwrite();
-                EditorAssetImportStatus status;
+                EditorStatusViewModel::AssetImportStatus status;
                 if ( EditorStatusViewModel::gatherAssetImport( status ) == false )
                     return;
                 fixed_string<constant::buffer::kMax128> label;

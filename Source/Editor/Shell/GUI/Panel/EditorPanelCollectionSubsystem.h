@@ -102,33 +102,6 @@ namespace sw::editor
 
     struct EditorPanelRegistration;
 
-    /** @brief 등록된 에디터 패널 항목의 메타데이터입니다. */
-    struct EditorPanelEntry
-    {
-        string                         _id;
-        string                         _title;
-        EditorPanelCategory            _category{ EditorPanelCategory::Core };
-        unique_ptr<EditorPanel>        _pInstance;
-        const EditorPanelRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목(패널은 등록 줄로만 만든다)
-        bool                           _bOpenByDefault{ false };  ///< 만든 직후의 가시성(`windows.json` 복원 전) — 기본 배치로 되돌릴 때 핵심 패널을 이 값으로 둔다
-        uint64                         _drawNanosSum{ 0 };        ///< `-gv_editorPanelTimes` 가 모으는 그리기 시간의 합(ns)
-        uint64                         _drawNanosMax{ 0 };        ///< 그중 가장 긴 한 프레임의 시간(ns)
-        uint64                         _gatherNanosSum{ 0 };      ///< 같은 프레임들의 `gather` 시간 합(ns — 그리기 합에 들어 있다, `EditorPanel::gatherViewState`)
-        uint64                         _lastDrawNanos{ 0 };       ///< 마지막으로 잰 프레임의 그리기 시간(ns, 모으기 포함 — 감시 값 `Editor.PanelDrawUs`)
-        uint64                         _lastGatherNanos{ 0 };     ///< 마지막으로 잰 프레임의 모으기 시간(ns — 감시 값 `Editor.PanelGatherUs`)
-        ProfileScopeID                 _profileScopeID{};         ///< 프로파일러 구간 `GT.Editor.panel.<id>`(처음 그릴 때 등록한다)
-    };
-
-    /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 상태입니다 — 감시 값이 읽는다(창은 RTTI 없이 찾을 수 없다). */
-    struct EditorPreviewBarRecord
-    {
-        float32 _timeScale{ 1.0f };
-        bool    _bFloorShown{ true };
-        bool    _bAxesShown{ true };
-        bool    _bSkyPrefab{ false };   ///< 하늘 프리팹(HDRI)을 골랐다
-        bool    _bModelSphere{ false }; ///< 대상이 기본 도형(구)이다
-    };
-
     /**
      * @struct EditorPanelRegistration
      * @brief 패널 한 종류의 등록 항목입니다. 패널의 .cpp 가 `SW_EDITOR_PANEL` 로 둡니다.
@@ -152,6 +125,33 @@ namespace sw::editor
     class SW_EDITOR_API EditorPanelCollectionSubsystem : public IEditorPanelSubsystem
     {
     public:
+        /** @brief 등록된 에디터 패널 항목의 메타데이터입니다. */
+        struct Entry
+        {
+            string                         _id;
+            string                         _title;
+            EditorPanelCategory            _category{ EditorPanelCategory::Core };
+            unique_ptr<EditorPanel>        _pInstance;
+            const EditorPanelRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목(패널은 등록 줄로만 만든다)
+            bool                           _bOpenByDefault{ false };  ///< 만든 직후의 가시성(`windows.json` 복원 전) — 기본 배치로 되돌릴 때 핵심 패널을 이 값으로 둔다
+            uint64                         _drawNanosSum{ 0 };        ///< `-gv_editorPanelTimes` 가 모으는 그리기 시간의 합(ns)
+            uint64                         _drawNanosMax{ 0 };        ///< 그중 가장 긴 한 프레임의 시간(ns)
+            uint64                         _gatherNanosSum{ 0 };      ///< 같은 프레임들의 `gather` 시간 합(ns — 그리기 합에 들어 있다, `EditorPanel::gatherViewState`)
+            uint64                         _lastDrawNanos{ 0 };       ///< 마지막으로 잰 프레임의 그리기 시간(ns, 모으기 포함 — 감시 값 `Editor.PanelDrawUs`)
+            uint64                         _lastGatherNanos{ 0 };     ///< 마지막으로 잰 프레임의 모으기 시간(ns — 감시 값 `Editor.PanelGatherUs`)
+            ProfileScopeID                 _profileScopeID{};         ///< 프로파일러 구간 `GT.Editor.panel.<id>`(처음 그릴 때 등록한다)
+        };
+
+        /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 상태입니다 — 감시 값이 읽는다(창은 RTTI 없이 찾을 수 없다). */
+        struct PreviewBarRecord
+        {
+            float32 _timeScale{ 1.0f };
+            bool    _bFloorShown{ true };
+            bool    _bAxesShown{ true };
+            bool    _bSkyPrefab{ false };   ///< 하늘 프리팹(HDRI)을 골랐다
+            bool    _bModelSphere{ false }; ///< 대상이 기본 도형(구)이다
+        };
+
         REFLECT_BODY( DevReflect );
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
@@ -166,7 +166,7 @@ namespace sw::editor
         EditorPanelCollectionSubsystem( const EditorPanelCollectionSubsystem& )            = delete;
         EditorPanelCollectionSubsystem& operator=( const EditorPanelCollectionSubsystem& ) = delete;
 
-        const vector<EditorPanelEntry>& getPanels() const { return _listPanel; }
+        const vector<Entry>& getPanels() const { return _listPanel; }
         /**
          * @brief 패널 클래스로 찾습니다. 없으면 nullptr 입니다.
          * @details id 는 그 클래스의 `kPanelID` 하나에서 온다 — 등록(`SW_EDITOR_PANEL( T, T::kPanelID, … )`)도 같은 상수라, 이름을 바꿔도 조회가 조용히 nullptr 이 되지 않는다.
@@ -230,8 +230,8 @@ namespace sw::editor
         EditorPanelTitleCache& getTitleCache() const { return *_pTitleCache; }
         /** @brief 문서 패널 자동 저장의 주기입니다. */
         EditorDocumentAutosaveScheduler& getDocumentAutosave() const { return *_pDocumentAutosave; }
-        const EditorPreviewBarRecord&    getPreviewBarRecord() const { return _previewBarRecord; }
-        void                             setPreviewBarRecord( const EditorPreviewBarRecord& record ) { _previewBarRecord = record; }
+        const PreviewBarRecord&          getPreviewBarRecord() const { return _previewBarRecord; }
+        void                             setPreviewBarRecord( const PreviewBarRecord& record ) { _previewBarRecord = record; }
 
         // IEditorPanelSubsystem
         bool               focusPanel( EditorPanelID panelID ) override;
@@ -279,11 +279,11 @@ namespace sw::editor
         void reportPanelTimes();
 
     private:
-        vector<EditorPanelEntry>                    _listPanel;
+        vector<Entry>                               _listPanel;
         vector<string>                              _listRememberedOpenID; ///< 지운 패널 중 열려 있던 id. 다시 등록되면 연다
         unique_ptr<EditorPanelTitleCache>           _pTitleCache;
         unique_ptr<EditorDocumentAutosaveScheduler> _pDocumentAutosave;
-        EditorPreviewBarRecord                      _previewBarRecord{};
+        PreviewBarRecord                            _previewBarRecord{};
         uint32                                      _syncedGeneration;          ///< 마지막으로 맞춘 등록 세대. 맞춘 적이 없으면 kNotSynced 이다
         uint32                                      _panelTimeFrameCount;       ///< 패널 시간을 모은 프레임 수
         uint64                                      _lastPanelsDrawNanos{ 0 };  ///< 마지막으로 잰 프레임의 열린 패널 전체 그리기 시간(ns)

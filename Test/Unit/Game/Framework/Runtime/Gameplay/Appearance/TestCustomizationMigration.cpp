@@ -162,7 +162,7 @@ SW_TEST_CASE_F( CustomizationMigrationTest, NewerVersionIsRefusedWithoutOverwrit
     kept.setColor( hashed_string( "Primary" ), kGreen );
     const expected<void> result = _pSchema->migrate( future, kept );
     SW_REQUIRE_FALSE( result.has_value() );
-    SW_EXPECT_TRUE( result.error().type() == ErrorType::Unsupported );
+    SW_EXPECT_TRUE( result.error().type() == Error::Type::Unsupported );
     SW_EXPECT_EQUAL( size_t{ 1 }, kept.getCount() );
     expectColor( kept, "Primary", kGreen );
 

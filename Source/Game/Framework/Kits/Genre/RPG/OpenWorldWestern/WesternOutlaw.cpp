@@ -307,7 +307,7 @@ namespace sw
     {
         if ( _pCatalog->findAnimal( deed._id ) == nullptr )
             return false;
-        WesternKill kill;
+        WesternCarcass::Kill kill;
         kill._animalID                      = deed._id;
         kill._weaponID                      = deed._weapon;
         kill._zoneID                        = deed._zone;

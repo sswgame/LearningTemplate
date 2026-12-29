@@ -147,7 +147,7 @@ namespace sw
     {
         Component::onPropertyChanged( propertyName );
         // 로컬 TRS 는 값이 트랜스폼 페이지에 있어 접근자로 반사한다. 이 형식이 선언한 접근자 프로퍼티가 곧 로컬 TRS 라 이름을 적지 않는다.
-        const PropertyInfo* pProperty = StaticType()->findProperty( propertyName.get(), TypeScope::Own );
+        const PropertyInfo* pProperty = StaticType()->findProperty( propertyName.get(), TypeInfo::Scope::Own );
         if ( pProperty != nullptr && pProperty->hasValueAccessor() )
             markTransformDirty();
     }
@@ -739,9 +739,9 @@ namespace sw
         {
             if ( _unresolvedAttach == nullptr )
                 return;
-            const SceneAttachReference& kept           = *_unresolvedAttach;
-            const ObjectIDSpace         writtenIDSpace = ( params._pMapSavedID != nullptr ) ? ObjectIDSpace::Saved : ObjectIDSpace::Live;
-            const bool                  bExternal      = kept._ownerName.empty() == false || kept._ownerID != 0;
+            const AttachReference& kept           = *_unresolvedAttach;
+            const ObjectIDSpace    writtenIDSpace = ( params._pMapSavedID != nullptr ) ? ObjectIDSpace::Saved : ObjectIDSpace::Live;
+            const bool             bExternal      = kept._ownerName.empty() == false || kept._ownerID != 0;
             if ( bExternal && params._bOmitExternalParent )
                 return;
             _attachOwner     = kept._ownerName;
@@ -782,17 +782,17 @@ namespace sw
         _attachComponent = hashed_string( parentKey.c_str() );
     }
 
-    SceneAttachReference SceneComponent::getLoadedAttachReference() const
+    SceneComponent::AttachReference SceneComponent::getLoadedAttachReference() const
     {
-        SceneAttachReference reference{};
+        AttachReference reference{};
         reference._ownerName    = _attachOwner;
         reference._ownerID      = _attachOwnerID;
         reference._componentKey = _attachComponent;
         return reference;
     }
 
-    void SceneComponent::keepUnresolvedAttach( const SceneAttachReference& reference )
+    void SceneComponent::keepUnresolvedAttach( const AttachReference& reference )
     {
-        _unresolvedAttach = make_unique<SceneAttachReference>( reference );
+        _unresolvedAttach = make_unique<AttachReference>( reference );
     }
 } // namespace sw

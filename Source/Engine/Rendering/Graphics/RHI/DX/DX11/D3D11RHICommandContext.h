@@ -8,7 +8,6 @@
 #if defined( SW_PLATFORM_WINDOWS )
 namespace sw
 {
-    struct D3D11RecordingState;
     struct RHIBufferTransition;
     struct RHITextureTransition;
 
@@ -163,7 +162,7 @@ namespace sw
          */
         void bindConstantBufferAt( RHIDescriptorIndex index, uint32 slot, RHIBindPoint point );
         /**
-         * @brief 스테이지 @p stage(`D3D11ConstantBufferBindings` 순서)의 @p slot 에 상수 버퍼를 겁니다. @p firstConstant 가 `kWholeBuffer` 면 버퍼 전체, 아니면 구간입니다.
+         * @brief 스테이지 @p stage(`D3D11RHIDevice::RecordingState::ConstantBufferBindings` 순서)의 @p slot 에 상수 버퍼를 겁니다. @p firstConstant 가 `kWholeBuffer` 면 버퍼 전체, 아니면 구간입니다.
          * @details 그림자와 같으면 건너뛴다. 같은 버퍼를 오프셋만 바꿔 걸 때, 드라이버가 커맨드 리스트를 지원하지 않는 지연 컨텍스트에서만 빈 칸을 먼저 건다
          *          (`VSSetConstantBuffers1` 비고 — 런타임 에뮬레이션이 같은 버퍼 호출을 중복으로 버린다).
          */
@@ -173,13 +172,13 @@ namespace sw
         /** @brief 리스트의 Deferred Context 를 디바이스에 만들어 달라고 합니다. 실패하면 오류를 남기고 nullptr 입니다. */
         static Microsoft::WRL::ComPtr<ID3D11DeviceContext> createDeferredContext( D3D11RHIDevice* pDevice );
 
-        /// @brief `D3D11ConstantBufferBindings` 의 스테이지 칸 순서입니다.
+        /// @brief `D3D11RHIDevice::RecordingState::ConstantBufferBindings` 의 스테이지 칸 순서입니다.
         static constexpr uint32 kVSStage = 0;
         static constexpr uint32 kPSStage = 1;
         static constexpr uint32 kCSStage = 2;
         static constexpr uint32 kHSStage = 3;
         static constexpr uint32 kDSStage = 4;
-        static_assert( kDSStage + 1 == D3D11ConstantBufferBindings::kStageCount, "스테이지 칸 수가 그림자 표와 맞아야 한다" );
+        static_assert( kDSStage + 1 == D3D11RHIDevice::RecordingState::ConstantBufferBindings::kStageCount, "스테이지 칸 수가 그림자 표와 맞아야 한다" );
         /// @brief 그래픽스 드로우가 상수를 읽는 스테이지입니다(변위 머티리얼의 헐 · 도메인도 엔진 상수와 루트 상수를 읽는다). 컴퓨트는 `kCSStage` 하나다.
         static constexpr uint32 kArrGraphicsStage[] = { kVSStage, kPSStage, kHSStage, kDSStage };
 
@@ -187,7 +186,7 @@ namespace sw
         D3D11RHIDevice*      _pDevice;
         ID3D11DeviceContext* _pContext;
         /// @brief 이 컨텍스트가 갱신할 기록 상태입니다.
-        D3D11RecordingState* _pState;
+        D3D11RHIDevice::RecordingState* _pState;
         /** @brief _pContext 가 사는 동안 바뀌지 않아 첫 QueryInterface 결과를 다시 씁니다(마커마다 QI 하지 않습니다). */
         Microsoft::WRL::ComPtr<ID3DUserDefinedAnnotation> _annotation;
         uint8                                             _bAnnotationQueried      : 1;
@@ -203,7 +202,7 @@ namespace sw
          * @details 리스트들이 디바이스의 `_recordingState` 하나를 나눠 쓰면 레벨을 병렬로 기록할 때 한 패스의 드로우가 다른 패스의 PSO · 정점 버퍼로 나간다
          *          (Shadow 와 GBuffer 가 같은 레벨일 때 드러난다. 잡던 GPU 테스트 옛 `RenderPassGPUTest.AmbientOcclusionReachesBloom` 은 3f70e665f3 에서 지워져 지금은 없다).
          */
-        D3D11RecordingState _ownState;
+        D3D11RHIDevice::RecordingState _ownState;
     };
 } // namespace sw
 #endif

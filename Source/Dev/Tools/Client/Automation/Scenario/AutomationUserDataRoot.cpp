@@ -94,9 +94,9 @@ namespace sw
     expected<void> AutomationUserDataRoot::validateUnderBase( string_view root, string_view baseFolder )
     {
         if ( AbsolutePath::isStrictAbsolute( root ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the user data root is not an absolute path", root } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the user data root is not an absolute path", root } );
         if ( PathUtil::hasParentComponent( root ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the user data root has a '..' segment", root } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
         // 글 판정만 하면 자동화 폴더 안 링크(아직 없는 뿌리의 조상 포함)가 사람의 폴더를 가리켜도 받는다 — 쓰기 입구와 같은 증명(연 폴더 핸들에서 읽은 실제 자리)으로 본다.
         // 판정한 뿌리는 환경 변수로 자식 프로세스 · `UserDataPath` 에 넘기는 글이라 핸들로 들고 갈 수 없다. 그 뒤의 쓰기는 쓰기 입구가 쓸 때마다 다시 판정한다.
@@ -109,7 +109,7 @@ namespace sw
             bUnder                                 = target.has_value() && target->isUnder( *basePath, RootInclusion::ExcludeRoot );
         }
         if ( bUnder == false )
-            return unexpected( Error{ ErrorType::Unsupported, "an automated run keeps user data under Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
+            return unexpected( Error{ Error::Type::Unsupported, "an automated run keeps user data under Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
         return {};
     }
 
@@ -132,7 +132,7 @@ namespace sw
         // 열 수 없는 자리(길을 막는 항목 · 끊어진 링크)는 어디에 닿을지 몰라 막는다. 디스크 경로 꼴이 아닌 글(다른 OS 의 경로)은 글로만 본다.
         // 값은 명령줄 변수 글로 에디터 · 자식 프로세스가 읽어 핸들로 들고 갈 수 없다. 그 뒤의 쓰기는 쓰기 입구가 쓸 때마다 다시 판정한다.
         const optional<AbsolutePath> statePath = AbsolutePath::tryMake( path );
-        expected<FileWriteTarget>    target    = unexpected( Error{ ErrorType::InvalidArgument, "the state path is not a disk path", path } );
+        expected<FileWriteTarget>    target    = unexpected( Error{ Error::Type::InvalidArgument, "the state path is not a disk path", path } );
         if ( statePath.has_value() )
             target = FileWriteTarget::open( *statePath );
         for ( const string& folder : listPersonFolder )
@@ -146,7 +146,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax1024> detail;
                 detail.appendFormat( "%#=%#", name, path );
-                return unexpected( Error{ ErrorType::Unsupported, "an automated run may not point a state variable at the person's folder (pass -gv_automationAllowOutsideUserData=true on purpose)",
+                return unexpected( Error{ Error::Type::Unsupported, "an automated run may not point a state variable at the person's folder (pass -gv_automationAllowOutsideUserData=true on purpose)",
                                           detail.view() } );
             }
         }
@@ -188,7 +188,7 @@ namespace sw
         if ( validateUnderBaseResult.has_value() == false )
             return unexpected( validateUnderBaseResult.error() ); // 부모가 실행 뿌리를 자동화 폴더 밖에 줬다
         if ( Process::trySetEnvironment( kUserDataRootVariable, root ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "could not set the user data root variable", root } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "could not set the user data root variable", root } );
         return root;
     }
 
@@ -204,12 +204,12 @@ namespace sw
         if ( folderStat._bExists == false )
             return folderStat;
         FileStat rootStat{};
-        folderStat._latestWriteTicks = FileUtil::tryGetFileStat( folder, rootStat, FileStatTarget::FileOrFolder ) ? static_cast<int64>( rootStat._writeTime ) : 0; // 못 읽으면 0 — 항목 시각이 채운다
-        (void)FileUtil::forEachFolderEntry( folder, ScanDepth::Recursive, [&folderStat]( const FolderEntry& entry )
+        folderStat._latestWriteTicks = FileUtil::tryGetFileStat( folder, rootStat, FileUtil::StatTarget::FileOrFolder ) ? static_cast<int64>( rootStat._writeTime ) : 0; // 못 읽으면 0 — 항목 시각이 채운다
+        (void)FileUtil::forEachFolderEntry( folder, ScanDepth::Recursive, [&folderStat]( const FileUtil::FolderEntry& entry )
         {
             ++folderStat._entryCount;
             FileStat entryStat{};
-            if ( FileUtil::tryGetFileStat( entry.makePath(), entryStat, FileStatTarget::FileOrFolder ) && static_cast<int64>( entryStat._writeTime ) > folderStat._latestWriteTicks )
+            if ( FileUtil::tryGetFileStat( entry.makePath(), entryStat, FileUtil::StatTarget::FileOrFolder ) && static_cast<int64>( entryStat._writeTime ) > folderStat._latestWriteTicks )
                 folderStat._latestWriteTicks = static_cast<int64>( entryStat._writeTime );
             return true;
         } ); // 훑다 멈추면 그때까지의 수 — 다음에 찍을 때 달라져 바뀐 것으로 보인다(거짓 통과가 아니다)

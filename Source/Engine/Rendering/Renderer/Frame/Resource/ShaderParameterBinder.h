@@ -32,23 +32,23 @@ namespace sw
     class SharedConstantBufferTable;
 
     /**
-     * @struct EngineConstantBufferSlots
-     * @brief 드로우가 거는 엔진 상수 버퍼 셋입니다. PassCB 는 이 드로우가 올릴 링 슬롯이고, ViewCB · FrameCB 는 이미 올라간 공유 슬롯입니다.
-     */
-    struct EngineConstantBufferSlots
-    {
-        RHIBufferSlice _passSlice{};
-        /// @brief 버퍼마다 걸 슬롯 번호입니다. ViewCB · FrameCB 는 `ShaderParameterBinder::resolveSharedConstantBuffer` 가 뷰 · 프레임마다 한 번 올린 것이다. 이름 · 레지스터는 `shaderslot::kArrEngineConstantBuffer`.
-        /// 처음 값은 모두 무효 번호다(`RHIDescriptorIndex` 의 기본 생성) — 버퍼마다 무효 값을 적은 표를 두지 않는다.
-        EnumArray<EngineConstantBuffer, RHIBufferSRVIndex> _arrIndex{};
-    };
-
-    /**
      * @struct ShaderParameterBinder
      * @brief 드로우 직전에 레이아웃을 따라 CB 바이트를 조립하고 업로드하며 슬롯별로 바인딩합니다.
      */
     struct SW_API ShaderParameterBinder
     {
+        /**
+         * @struct EngineConstantBufferSlots
+         * @brief 드로우가 거는 엔진 상수 버퍼 셋입니다. PassCB 는 이 드로우가 올릴 링 슬롯이고, ViewCB · FrameCB 는 이미 올라간 공유 슬롯입니다.
+         */
+        struct EngineConstantBufferSlots
+        {
+            RHIBufferSlice _passSlice{};
+            /// @brief 버퍼마다 걸 슬롯 번호입니다. ViewCB · FrameCB 는 `ShaderParameterBinder::resolveSharedConstantBuffer` 가 뷰 · 프레임마다 한 번 올린 것이다. 이름 · 레지스터는 `shaderslot::kArrEngineConstantBuffer`.
+            /// 처음 값은 모두 무효 번호다(`RHIDescriptorIndex` 의 기본 생성) — 버퍼마다 무효 값을 적은 표를 두지 않는다.
+            EnumArray<EngineConstantBuffer, RHIBufferSRVIndex> _arrIndex{};
+        };
+
         /**
          * @brief 뷰 · 프레임 상수 버퍼(@p buffer)를 @p table 의 칸 @p tableKey(배치 해시 — 리스트마다 따로 두는 백엔드는 리스트까지 섞은 값)에서 찾고,
          *        없으면 @p ring 의 슬롯을 잡아 @p plan 대로 한 번 올립니다. 올린 슬롯의 bindless 번호를 돌려준다.

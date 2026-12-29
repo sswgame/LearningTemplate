@@ -48,16 +48,16 @@ namespace sw::editor
             static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _listBody );
             static constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
 
-            static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewBodyRow>& outListRow )
+            static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewViewModel::BodyRow>& outListRow )
             {
                 outListRow.clear();
                 for ( const PhysicsAssetBodyDef& body : asset._listBody )
                 {
-                    RagdollPreviewBodyRow& row = outListRow.emplace_back();
-                    row._bone                  = body._bone.c_str();
-                    row._hitZone               = body._hitZone._name.c_str();
-                    row._mass                  = body._mass;
-                    row._jointType             = body._joint._type;
+                    RagdollPreviewViewModel::BodyRow& row = outListRow.emplace_back();
+                    row._bone                             = body._bone.c_str();
+                    row._hitZone                          = body._hitZone._name.c_str();
+                    row._mass                             = body._mass;
+                    row._jointType                        = body._joint._type;
                     for ( const PhysicsShapeDesc3D& shape : body._listShape )
                     {
                         if ( row._shapes.empty() == false )
@@ -298,7 +298,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "RagdollPreviewPanel.RagdollPreviewHangs", "Ragdoll Preview hangs '%#' on '%#'", assetPath, _body.getActivePath() );
     }
 
-    void RagdollPreviewViewModel::gatherRagdoll( Scene* pScene, RagdollPreviewState& outState ) const
+    void RagdollPreviewViewModel::gatherRagdoll( Scene* pScene, State& outState ) const
     {
         outState._listBuiltBody.clear();
         outState._pStateName                   = "";
@@ -314,9 +314,9 @@ namespace sw::editor
         const size_t builtCount = pRagdoll->getRagdoll()._listBody.size();
         for ( size_t bodyIndex = 0; bodyIndex < builtCount; ++bodyIndex )
         {
-            RagdollPreviewBuiltBody& body = outState._listBuiltBody.emplace_back();
-            body._weight                  = pRagdoll->getBodyWeight( static_cast<uint32>( bodyIndex ) );
-            body._bDynamic                = pRagdoll->isBodyDynamic( static_cast<uint32>( bodyIndex ) ) ? SW_TRUE : SW_FALSE;
+            State::BuiltBody& body = outState._listBuiltBody.emplace_back();
+            body._weight           = pRagdoll->getBodyWeight( static_cast<uint32>( bodyIndex ) );
+            body._bDynamic         = pRagdoll->isBodyDynamic( static_cast<uint32>( bodyIndex ) ) ? SW_TRUE : SW_FALSE;
         }
     }
 
@@ -350,7 +350,7 @@ namespace sw::editor
             pRagdoll->stopPartialRagdoll();
     }
 
-    void RagdollPreviewViewModel::drawOverlay( Scene* pScene, IPhysicsDebugRenderer& renderer, const RagdollPreviewOverlayColors& colors )
+    void RagdollPreviewViewModel::drawOverlay( Scene* pScene, IPhysicsDebugRenderer& renderer, const OverlayColors& colors )
     {
         constexpr float32             kJointMarkRadius = 0.03f; // 관절 표시 십자의 반지름(m)
         const RagdollComponent* const pRagdoll         = findRagdoll( pScene );

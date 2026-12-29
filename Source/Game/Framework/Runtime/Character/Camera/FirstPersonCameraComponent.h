@@ -1,6 +1,6 @@
 /**
  * @file FirstPersonCameraComponent.h
- * @brief 1인칭 카메라와, 마우스로 요 · 피치를 돌리는 1인칭 시점(`FirstPersonLook` — 슈터 · 복셀 샌드박스 · 걷는 시뮬레이터가 함께 쓴다)을 정의합니다.
+ * @brief 1인칭 카메라와, 마우스로 요 · 피치를 돌리는 1인칭 시점(`FirstPersonCameraComponent::Look` — 슈터 · 복셀 샌드박스 · 걷는 시뮬레이터가 함께 쓴다)을 정의합니다.
  * @details 시점(폰의 조종 회전, 피치 한계), 눈 위치, 손에 든 모델(뷰 모델)을 붙이는 위치를 다룬다.
  */
 #pragma once
@@ -24,38 +24,6 @@
 
 namespace sw
 {
-    /**
-     * @class FirstPersonLook
-     * @brief 요 · 피치 시점입니다. 피치는 ±최대각에서 자르고(뒤로 넘어가지 않는다) 요는 [-π, π] 로 감습니다(`MathUtil::wrapAngle`).
-     * @details 엔진 오일러(`SceneComponent::setLocalRotation`)는 피치가 아래로 + 입니다. 카메라에 넣을 값은 `computeCameraEuler` 가 돌려줍니다.
-     *          장르의 규칙이 아니라 기반이다. 1 인칭 시점이 필요한 키트와 게임은 슈터 키트를 링크하지 않고 이것을 쓴다.
-     */
-    class SW_GAME_API FirstPersonLook
-    {
-    public:
-        static constexpr float32 kDefaultMaxPitchDegrees = 85.0f;
-
-        FirstPersonLook();
-
-        /** @brief 반동을 줍니다. 피치를 올리고(위로 튄다) 요를 조금 흔듭니다(라디안). */
-        void addRecoil( float32 pitchKick, float32 yawKick );
-        void setAngles( float32 yaw, float32 pitch );
-        /**
-         * @brief 피치 한계(라디안)입니다. 기본 85°.
-         * @details 0 ~ 90° 밖이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다).
-         */
-        [[nodiscard]] bool setMaxPitch( float32 maxPitch );
-
-        float32 getYaw() const { return _yaw; }
-        float32 getPitch() const { return _pitch; }
-        float3  getForward() const { return OrientationUtil::computeLookDirection( _yaw, _pitch ); }
-
-    private:
-        float32 _yaw;
-        float32 _pitch;
-        float32 _maxPitch;
-    };
-
     class MeshComponent;
     class PawnComponent;
 
@@ -81,6 +49,38 @@ namespace sw
     class SW_GAME_API FirstPersonCameraComponent : public Component
     {
     public:
+        /**
+         * @class Look
+         * @brief 요 · 피치 시점입니다. 피치는 ±최대각에서 자르고(뒤로 넘어가지 않는다) 요는 [-π, π] 로 감습니다(`MathUtil::wrapAngle`).
+         * @details 엔진 오일러(`SceneComponent::setLocalRotation`)는 피치가 아래로 + 입니다. 카메라에 넣을 값은 `computeCameraEuler` 가 돌려줍니다.
+         *          장르의 규칙이 아니라 기반이다. 1 인칭 시점이 필요한 키트와 게임은 슈터 키트를 링크하지 않고 이것을 쓴다.
+         */
+        class SW_GAME_API Look
+        {
+        public:
+            static constexpr float32 kDefaultMaxPitchDegrees = 85.0f;
+
+            Look();
+
+            /** @brief 반동을 줍니다. 피치를 올리고(위로 튄다) 요를 조금 흔듭니다(라디안). */
+            void addRecoil( float32 pitchKick, float32 yawKick );
+            void setAngles( float32 yaw, float32 pitch );
+            /**
+             * @brief 피치 한계(라디안)입니다. 기본 85°.
+             * @details 0 ~ 90° 밖이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다).
+             */
+            [[nodiscard]] bool setMaxPitch( float32 maxPitch );
+
+            float32 getYaw() const { return _yaw; }
+            float32 getPitch() const { return _pitch; }
+            float3  getForward() const { return OrientationUtil::computeLookDirection( _yaw, _pitch ); }
+
+        private:
+            float32 _yaw;
+            float32 _pitch;
+            float32 _maxPitch;
+        };
+
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 조종 회전(조종 시스템 단계 — 틱 앞)을 몸을 움직이는 컴포넌트(같은 오브젝트, 뒤 그룹)가 같은 프레임에 쓴다.
@@ -105,8 +105,8 @@ namespace sw
         /** @brief 시점을 정합니다. 라디안이며 피치는 위가 +입니다. 카메라를 바로 다시 두고, 폰이 있으면 조종 회전을 이 값으로 요청합니다. */
         void setAngles( float32 yaw, float32 pitch );
         /** @brief 반동을 줍니다. 피치를 올리고 요를 흔들며 단위는 라디안입니다. 폰이 있으면 같은 양을 조종 회전 오프셋으로 쌓습니다. */
-        void                   addRecoil( float32 pitchKick, float32 yawKick );
-        const FirstPersonLook& getLook() const { return _look; }
+        void        addRecoil( float32 pitchKick, float32 yawKick );
+        const Look& getLook() const { return _look; }
         /**
          * @brief 뷰 모델이 반동으로 밀린 정도(0 = 제자리, 1 = `_viewModelKickOffset` · `_viewModelKickPitch` 만큼)를 정합니다. 다음 `applyToCamera`(`setEyePosition`)가 뷰 모델을 그만큼 옮깁니다.
          * @details 뷰 모델을 잡은 손은 리그의 손 IK 가 뷰 모델의 소켓을 따라와 함께 밀린다(언리얼 1인칭 팔의 절차 반동 자리 — 여기는 총이 앞서고 손이 IK 로 따른다).
@@ -140,7 +140,7 @@ namespace sw
         PROPERTY( Category = "Look", DisplayName = "Pitch", Tooltip = "Starting pitch, up is positive" )
         Radians _pitch{};
         PROPERTY( Category = "Look", DisplayName = "Max Pitch", Tooltip = "Pitch limit up and down (keep it equal to the pawn's Max Pitch)", Min = 0.0, Max = 90.0 )
-        Radians _maxPitch{ Radians::fromDegrees( FirstPersonLook::kDefaultMaxPitchDegrees ) };
+        Radians _maxPitch{ Radians::fromDegrees( Look::kDefaultMaxPitchDegrees ) };
         PROPERTY( Category = "Lens", DisplayName = "Field Of View", Tooltip = "Vertical field of view", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _fieldOfViewY{ Radians::fromDegrees( 75.0f ) };
         PROPERTY( Category = "Lens", DisplayName = "Near Plane", Min = 0.001, Units = m )
@@ -161,7 +161,7 @@ namespace sw
         CameraHeadBobDef _headBob{};
 
         PROPERTY( NoSave )
-        FirstPersonLook _look;
+        Look _look;
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         // 눈 자리와 흔들림 위상은 되살린 카메라가 기록과 같은 그림을 내도록 상태로 싣는다(코덱 상태를 받았으면 onBeginPlay 가 지우지 않는다).

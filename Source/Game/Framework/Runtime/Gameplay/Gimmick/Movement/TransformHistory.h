@@ -13,14 +13,6 @@
 
 namespace sw
 {
-    /** @brief 되감기 표본 하나입니다. */
-    struct TransformSample
-    {
-        float3   _position{};
-        float3   _rotation{}; ///< 로컬 오일러(`SceneComponent::getLocalRotation`)
-        Duration _step{};     ///< 앞 표본에서 이 표본까지의 시간
-    };
-
     /**
      * @class TransformHistory
      * @brief 움직인 자리를 최근 `capacity` 만큼 담고 거꾸로 꺼냅니다.
@@ -29,6 +21,14 @@ namespace sw
     class TransformHistory
     {
     public:
+        /** @brief 되감기 표본 하나입니다. */
+        struct Sample
+        {
+            float3   _position{};
+            float3   _rotation{}; ///< 로컬 오일러(`SceneComponent::getLocalRotation`)
+            Duration _step{};     ///< 앞 표본에서 이 표본까지의 시간
+        };
+
         static constexpr float32 kMinMove = MathUtil::kCoarseEpsilon;
 
         void setCapacity( Duration capacity ) { _capacity = capacity; }
@@ -38,7 +38,7 @@ namespace sw
             const bool bStill = _listSample.empty() == false && ( position - _listSample.back()._position ).getLengthSquared() < kMinMove * kMinMove;
             if ( bStill || step <= Duration::zero() )
                 return;
-            _listSample.push_back( TransformSample{ position, rotation, step } );
+            _listSample.push_back( Sample{ position, rotation, step } );
             _recorded += step;
             // 가장 오래된 것부터 버린다. 하나는 남긴다.
             size_t dropped = 0;
@@ -52,7 +52,7 @@ namespace sw
         }
 
         /** @brief @p span 만큼 거슬러 간 자리를 @p outSample 에 냅니다. 남은 길이 없으면 false 이고 @p outSample 은 그대로입니다. */
-        [[nodiscard]] bool rewind( Duration span, TransformSample& outSample )
+        [[nodiscard]] bool rewind( Duration span, Sample& outSample )
         {
             if ( _listSample.empty() )
                 return false;
@@ -71,9 +71,9 @@ namespace sw
         bool     isEmpty() const { return _listSample.empty(); }
 
     private:
-        vector<TransformSample> _listSample{};
-        Duration                _capacity{ Duration::fromSeconds( 6 ) };
-        Duration                _recorded{};
+        vector<Sample> _listSample{};
+        Duration       _capacity{ Duration::fromSeconds( 6 ) };
+        Duration       _recorded{};
     };
 
     /**

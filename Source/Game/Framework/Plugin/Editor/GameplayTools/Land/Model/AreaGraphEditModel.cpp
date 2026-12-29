@@ -50,7 +50,7 @@ namespace sw::editor
             const AreaDef* pDef = _runtime.findArea( hashed_string( id ) );
             if ( pDef == nullptr )
                 continue;
-            AreaRow row;
+            Row row;
             row._id      = string( id );
             row._name    = string( area.getAttributeValue( nameName ) );
             row._region  = string( area.getAttributeValue( regionName ) );
@@ -72,7 +72,7 @@ namespace sw::editor
             const optional<uint32>   to   = findArea( link.getAttributeValue( toName ) );
             if ( from.has_value() == false || to.has_value() == false )
                 continue; // 모르는 방을 잇는 연결이 있는 파일은 로더가 읽지 않는다(행이 비어 있다)
-            AreaLinkRow row;
+            LinkRow row;
             row._type     = string( link.getAttributeValue( typeName ) );
             row._requires = string( link.getAttributeValue( requiresName ) );
             row._from     = *from;
@@ -85,16 +85,16 @@ namespace sw::editor
 
     optional<uint32> AreaGraphEditModel::findArea( string_view id ) const
     {
-        return VectorUtil::findIndexIf<uint32>( _listArea, [id]( const AreaRow& area )
+        return VectorUtil::findIndexIf<uint32>( _listArea, [id]( const Row& area )
         { return string_view( area._id ) == id; } );
     }
 
-    bool AreaGraphEditModel::isTouching( const AreaLinkRow& link ) const
+    bool AreaGraphEditModel::isTouching( const LinkRow& link ) const
     {
-        const AreaRow& from     = _listArea[link._from];
-        const AreaRow& to       = _listArea[link._to];
-        const float32  overlapX = MathUtil::min( from._max._x, to._max._x ) - MathUtil::max( from._min._x, to._min._x );
-        const float32  overlapY = MathUtil::min( from._max._y, to._max._y ) - MathUtil::max( from._min._y, to._min._y );
+        const Row&    from     = _listArea[link._from];
+        const Row&    to       = _listArea[link._to];
+        const float32 overlapX = MathUtil::min( from._max._x, to._max._x ) - MathUtil::max( from._min._x, to._min._x );
+        const float32 overlapY = MathUtil::min( from._max._y, to._max._y ) - MathUtil::max( from._min._y, to._min._y );
         // 한 축은 맞닿고(0) 다른 축은 겹쳐야(> 0) 지날 문이 선다. 모서리 점 하나만 닿은 두 방은 지날 폭이 없다.
         return overlapX >= 0.0f && overlapY >= 0.0f && overlapX + overlapY > 0.0f;
     }
@@ -103,7 +103,7 @@ namespace sw::editor
     {
         if ( area >= _listArea.size() )
             return false;
-        const AreaRow&                 row = _listArea[area];
+        const Row&                     row = _listArea[area];
         const float2                   snapped{ MathUtil::snapToStep( corner._x, kSnapStep ), MathUtil::snapToStep( corner._y, kSnapStep ) };
         vector<CatalogXMLNewAttribute> listAttribute;
         if ( snapped._x != row._min._x )
@@ -117,7 +117,7 @@ namespace sw::editor
     {
         if ( area >= _listArea.size() )
             return false;
-        const AreaRow&                 row = _listArea[area];
+        const Row&                     row = _listArea[area];
         const float2                   snapped{ MathUtil::max( MathUtil::snapToStep( corner._x, kSnapStep ), row._min._x + kSnapStep ), MathUtil::max( MathUtil::snapToStep( corner._y, kSnapStep ), row._min._y + kSnapStep ) };
         vector<CatalogXMLNewAttribute> listAttribute;
         if ( snapped._x != row._max._x )
@@ -150,11 +150,11 @@ namespace sw::editor
         }
         // 모든 방의 오른쪽 끝에 놓아 어느 방과도 겹치지 않는다(겹치면 `findAreaAt` 이 앞 방만 준다)
         float2 corner{ _listArea.empty() ? 0.0f : _listArea.front()._max._x, 0.0f };
-        for ( const AreaRow& row : _listArea )
+        for ( const Row& row : _listArea )
         {
             corner._x = MathUtil::max( corner._x, row._max._x );
         }
-        const AreaRow* pNeighbor = neighbor < _listArea.size() ? &_listArea[neighbor] : nullptr;
+        const Row* pNeighbor = neighbor < _listArea.size() ? &_listArea[neighbor] : nullptr;
         if ( pNeighbor != nullptr )
             corner._y = pNeighbor->_min._y;
         vector<CatalogXMLNewAttribute> listAttribute{
@@ -176,7 +176,7 @@ namespace sw::editor
         if ( area >= _listArea.size() )
             return false;
         vector<int32> listElement{ _listArea[area]._element };
-        for ( const AreaLinkRow& link : _listLink )
+        for ( const LinkRow& link : _listLink )
         {
             if ( link._from == area || link._to == area )
                 listElement.push_back( link._element );
@@ -187,7 +187,7 @@ namespace sw::editor
     bool AreaGraphEditModel::addLink( uint32 from, uint32 to )
     {
         const bool bTwoAreas      = from < _listArea.size() && to < _listArea.size() && from != to;
-        const bool bAlreadyLinked = ContainerUtil::containsIf( _listLink, [from, to]( const AreaLinkRow& link )
+        const bool bAlreadyLinked = ContainerUtil::containsIf( _listLink, [from, to]( const LinkRow& link )
         { return ( link._from == from && link._to == to ) || ( link._from == to && link._to == from ); } );
         if ( bTwoAreas == false || bAlreadyLinked )
             return false;

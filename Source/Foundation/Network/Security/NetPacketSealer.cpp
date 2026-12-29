@@ -24,7 +24,7 @@ namespace sw
             static constexpr size_t kPacketNumberOffset = 1 + sizeof( uint32 );
 
             /** @brief 유도한 세션 키로 보내기 · 받기 AEAD 를 만들고 받는 쪽 IV 를 옮깁니다. 둘 다 만들어졌으면 true 입니다. */
-            [[nodiscard]] static bool installAEAD( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetDirectionKeys& sendKeys, const NetDirectionKeys& receiveKeys,
+            [[nodiscard]] static bool installAEAD( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetSessionKeys::DirectionKeys& sendKeys, const NetSessionKeys::DirectionKeys& receiveKeys,
                                                    NetSlotSecurity& inoutSecurity )
             {
                 inoutSecurity._sendAEAD      = provider.createAEAD( algorithm, sendKeys._arrKey );
@@ -119,8 +119,8 @@ namespace sw
         ByteOrderCodec::writeUint64<ByteOrder::Big>( arrHead + NetPacketSealerInternal::kPacketNumberOffset, packetNumber );
         uint8 arrAad[kAadSize]{};
         NetPacketSealerInternal::makePacketAad( protocolID, arrHead, arrAad );
-        uint8                   arrNonce[NetSecurityConstant::kAEADNonceSize]{};
-        const NetDirectionKeys& keys = role == NetPeerRole::Server ? security._keys._serverToClient : security._keys._clientToServer;
+        uint8                                arrNonce[NetSecurityConstant::kAEADNonceSize]{};
+        const NetSessionKeys::DirectionKeys& keys = role == NetPeerRole::Server ? security._keys._serverToClient : security._keys._clientToServer;
         NetSessionKeys::makeNonce( keys._arrIv, packetNumber, arrNonce );
         _listSealScratch.resize( static_cast<size_t>( plainSize ) + NetSecurityConstant::kAEADTagSize );
         if ( security._sendAEAD->seal( arrNonce, arrAad, kAadSize, pPlain, plainSize, _listSealScratch.data() ) == false )

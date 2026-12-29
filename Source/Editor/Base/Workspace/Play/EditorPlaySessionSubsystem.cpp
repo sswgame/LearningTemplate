@@ -354,15 +354,15 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorPlayStateSnapshot::allowsSceneEdits() const
+    bool EditorPlaySessionSubsystem::StateSnapshot::allowsSceneEdits() const
     {
         return EditorSessionPolicy::allowsSceneEdits( isStopped(), _bSceneEditsHeld == SW_TRUE );
     }
 
-    EditorPlayStateSnapshot EditorPlaySessionSubsystem::getUIState()
+    EditorPlaySessionSubsystem::StateSnapshot EditorPlaySessionSubsystem::getUIState()
     {
         const EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
-        return pSession != nullptr ? pSession->_uiState : EditorPlayStateSnapshot{};
+        return pSession != nullptr ? pSession->_uiState : StateSnapshot{};
     }
 
     void EditorPlaySessionSubsystem::publishState( const EditorPlaySessionWriteKey& /*key*/ )
@@ -370,8 +370,8 @@ namespace sw::editor
         EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
         if ( pSession == nullptr )
             return;
-        const EditorPlayStateSnapshot state = makeStateSnapshot( pSession->_data );
-        scoped_lock<mutex>            lock{ pSession->_stateMutex };
+        const StateSnapshot state = makeStateSnapshot( pSession->_data );
+        scoped_lock<mutex>  lock{ pSession->_stateMutex };
         pSession->_publishedState = state;
     }
 
@@ -384,9 +384,9 @@ namespace sw::editor
         pSession->_uiState = pSession->_publishedState;
     }
 
-    EditorPlayStateSnapshot EditorPlaySessionSubsystem::makeStateSnapshot( const PlaySessionData& data )
+    EditorPlaySessionSubsystem::StateSnapshot EditorPlaySessionSubsystem::makeStateSnapshot( const PlaySessionData& data )
     {
-        EditorPlayStateSnapshot state;
+        StateSnapshot state;
         state._state           = data._state;
         state._bSimulate       = data._bSimulate == SW_TRUE ? SW_TRUE : SW_FALSE;
         state._bPendingStep    = data._pendingStepCount > 0 ? SW_TRUE : SW_FALSE;
@@ -396,10 +396,10 @@ namespace sw::editor
         return state;
     }
 
-    EditorPlayStateSnapshot EditorPlaySessionSubsystem::getLiveState()
+    EditorPlaySessionSubsystem::StateSnapshot EditorPlaySessionSubsystem::getLiveState()
     {
         const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr ? makeStateSnapshot( *pData ) : EditorPlayStateSnapshot{};
+        return pData != nullptr ? makeStateSnapshot( *pData ) : StateSnapshot{};
     }
 
     PlaySessionState EditorPlaySessionSubsystem::getState()

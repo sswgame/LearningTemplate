@@ -18,21 +18,6 @@
 
 namespace sw
 {
-    /**
-     * @brief `FUNCTION( TestCallable )` 메서드 한 줄의 서술자입니다(생성 코드의 상수 표 `kArrDevMethod`, 배포 구성에는 없다). 호출 함수는 캡처 없는 람다의 포인터라 표가 상수 초기화된다.
-     * @details 비공개 메서드를 테스트 · 개발 코드가 부르게 하는 길이다(언리얼 `UFUNCTION` 이 비공개여도 `ProcessEvent` 로 불리는 자리). 일반 메서드(`FunctionDesc`)와 달리 인자를 `TaskArgs` 로
-     *          복사하지 않고 인자 주소 배열을 선언 형식 그대로 넘기므로 반사되지 않은 형식 · 참조 · 이동 전용 형식도 된다. 호출 틀과 서명 키는 `DevMethodSignature.h`.
-     */
-    struct DevMethodDesc
-    {
-        /** @brief @p pObject(정적 메서드면 nullptr)에 @p ppArgument 의 인자 주소들을 선언 형식대로 넘겨 부릅니다. 반환값은 @p pResult 자리에 만든다(void 면 nullptr). */
-        using InvokeFunction = void ( * )( void* pObject, void* const* ppArgument, void* pResult );
-
-        const utf8*    _pName;
-        uint64         _signatureKey; ///< `DevMethodSignature<…>::kKey` — 선언 서명 `R( P... )` 의 형식 키(`noexcept` · `const` 한정은 뺀다)
-        InvokeFunction _pInvoke;
-    };
-
     struct LayoutSchemaBase;
     struct IContainerWrapper;
     struct ReflectEventOps;
@@ -41,42 +26,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 1) 프로퍼티
     // ------------------------------------------------------------------------------
-    /** @brief 글 칸 하나입니다. 넣을 자리를 `PropertyMetadata` 의 멤버 포인터로 적는다 — 칸 목록을 열거로 한 번 더 적지 않는다. */
-    struct PropertyMetadataText
-    {
-        string PropertyMetadata::* _pString{ nullptr };      ///< 글로 담는 칸. 이름 칸이면 nullptr
-        hashed_string PropertyMetadata::* _pName{ nullptr }; ///< 이름으로 담는 칸. 글 칸이면 nullptr
-        const utf8*                       _pText{ nullptr };
-
-        constexpr PropertyMetadataText( string PropertyMetadata::* pString, const utf8* pText ) noexcept
-            : _pString{ pString }
-            , _pText{ pText }
-        {
-        }
-        constexpr PropertyMetadataText( hashed_string PropertyMetadata::* pName, const utf8* pText ) noexcept
-            : _pName{ pName }
-            , _pText{ pText }
-        {
-        }
-    };
-
-    /** @brief `PROPERTY( … )` 에 적은 런타임 메타데이터입니다. 적은 것이 없는 프로퍼티는 표가 없고 공유 기본값을 쓴다(힙 없음, `ReflectMetadataBox`). */
-    struct PropertyMetadataDesc
-    {
-        PropertyMetadataFlag          _flags{ PropertyMetadataFlag::None }; ///< `PropertyMetadataFlag` 비트
-        float32                       _minRange{ 0.0f };
-        float32                       _maxRange{ 1.0f };
-        ReflectUnitType               _unit{};
-        uint32                        _maxCount{ 0 };
-        const PropertyMetadataText*   _pText{ nullptr };
-        uint32                        _textCount{ 0 };
-        PropertyRangeReadFunction     _pReadMinRange{ nullptr };
-        PropertyRangeReadFunction     _pReadMaxRange{ nullptr };
-        PropertyEditConditionFunction _pEditCondition{ nullptr };
-
-        /** @brief 적은 값을 @p outMetadata 에 넣습니다. */
-        SW_API void applyTo( PropertyMetadata& outMetadata ) const;
-    };
 
     /**
      * @brief 컨테이너의 한 단계입니다. 컨테이너 프로퍼티(`PropertyDesc::_pContainer`)는 맨 바깥 단계를, 단계는 안쪽 단계의 표를 가리킨다(`NestedContainerInfo` 로 짓는다).
@@ -91,20 +40,6 @@ namespace sw
         const NestedContainerDesc* _pElementNested;   ///< 원소가 컨테이너가 아니면 nullptr
     };
 
-    /** @brief 값 주소 · 알림 · 비트필드 · 옛 이름처럼 드문 칸입니다. 하나도 없으면 표가 없다. */
-    struct PropertyBindingDesc
-    {
-        const utf8*               _pHandleTargetTypeName{ nullptr };
-        const utf8* const*        _ppAlias{ nullptr }; ///< `_aliasCount` 개의 옛 이름
-        uint32                    _aliasCount{ 0 };
-        PropertyValueAccessor     _pValueAccessor{ nullptr };
-        PropertyRepNotifyFunction _pRepNotify{ nullptr };
-        PropertySetBitFunction    _pSetBit{ nullptr };     ///< 비트필드면 그 비트만 세우는 함수
-        size_t                    _ownerSize{ 0 };         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
-        StateValueFunction        _pStateValue{ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`StateIO::findStateValue`)
-        uint8                     _bExactName{ 0 };        ///< `PROPERTY( Name = … )` 로 직접 적은 이름이다(`PropertyInfo::_bExactName`)
-    };
-
     /**
      * @brief 프로퍼티 하나의 서술자 줄(`static constexpr ::sw::PropertyDesc kArrProperty[]`)입니다.
      * @details 글은 리터럴, 함수는 캡처 없는 람다의 포인터, 래퍼는 정적 객체 주소라 표가 상수 초기화된다. 이름 해시는 따로 싣지 않는다 —
@@ -112,12 +47,63 @@ namespace sw
      */
     struct PropertyDesc
     {
-        const utf8*                 _pName{};
-        const utf8*                 _pTypeName{};
-        size_t                      _offset{}; ///< 비트필드 · 접근자 프로퍼티는 0
-        const PropertyMetadataDesc* _pMetadata{ nullptr };
-        const NestedContainerDesc*  _pContainer{ nullptr }; ///< 맨 바깥 단계. 컨테이너가 아니면 nullptr
-        const PropertyBindingDesc*  _pBinding{ nullptr };
+        /** @brief `PROPERTY( … )` 에 적은 런타임 메타데이터입니다. 적은 것이 없는 프로퍼티는 표가 없고 공유 기본값을 쓴다(힙 없음, `ReflectMetadataBox`). */
+        struct MetadataDesc
+        {
+            /** @brief 글 칸 하나입니다. 넣을 자리를 `PropertyMetadata` 의 멤버 포인터로 적는다 — 칸 목록을 열거로 한 번 더 적지 않는다. */
+            struct Text
+            {
+                string PropertyMetadata::* _pString{ nullptr };      ///< 글로 담는 칸. 이름 칸이면 nullptr
+                hashed_string PropertyMetadata::* _pName{ nullptr }; ///< 이름으로 담는 칸. 글 칸이면 nullptr
+                const utf8*                       _pText{ nullptr };
+
+                constexpr Text( string PropertyMetadata::* pString, const utf8* pText ) noexcept
+                    : _pString{ pString }
+                    , _pText{ pText }
+                {
+                }
+                constexpr Text( hashed_string PropertyMetadata::* pName, const utf8* pText ) noexcept
+                    : _pName{ pName }
+                    , _pText{ pText }
+                {
+                }
+            };
+
+            PropertyMetadataFlag          _flags{ PropertyMetadataFlag::None }; ///< `PropertyMetadataFlag` 비트
+            float32                       _minRange{ 0.0f };
+            float32                       _maxRange{ 1.0f };
+            ReflectUnitType               _unit{};
+            uint32                        _maxCount{ 0 };
+            const Text*                   _pText{ nullptr };
+            uint32                        _textCount{ 0 };
+            PropertyRangeReadFunction     _pReadMinRange{ nullptr };
+            PropertyRangeReadFunction     _pReadMaxRange{ nullptr };
+            PropertyEditConditionFunction _pEditCondition{ nullptr };
+
+            /** @brief 적은 값을 @p outMetadata 에 넣습니다. */
+            SW_API void applyTo( PropertyMetadata& outMetadata ) const;
+        };
+
+        /** @brief 값 주소 · 알림 · 비트필드 · 옛 이름처럼 드문 칸입니다. 하나도 없으면 표가 없다. */
+        struct BindingDesc
+        {
+            const utf8*               _pHandleTargetTypeName{ nullptr };
+            const utf8* const*        _ppAlias{ nullptr }; ///< `_aliasCount` 개의 옛 이름
+            uint32                    _aliasCount{ 0 };
+            PropertyValueAccessor     _pValueAccessor{ nullptr };
+            PropertyRepNotifyFunction _pRepNotify{ nullptr };
+            PropertySetBitFunction    _pSetBit{ nullptr };     ///< 비트필드면 그 비트만 세우는 함수
+            size_t                    _ownerSize{ 0 };         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
+            StateValueFunction        _pStateValue{ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`StateIO::findStateValue`)
+            uint8                     _bExactName{ 0 };        ///< `PROPERTY( Name = … )` 로 직접 적은 이름이다(`PropertyInfo::_bExactName`)
+        };
+
+        const utf8*                _pName{};
+        const utf8*                _pTypeName{};
+        size_t                     _offset{}; ///< 비트필드 · 접근자 프로퍼티는 0
+        const MetadataDesc*        _pMetadata{ nullptr };
+        const NestedContainerDesc* _pContainer{ nullptr }; ///< 맨 바깥 단계. 컨테이너가 아니면 nullptr
+        const BindingDesc*         _pBinding{ nullptr };
     };
 
     // ------------------------------------------------------------------------------
@@ -207,48 +193,63 @@ namespace sw
     // 3) 타입 — 플래그 비트(`TypeDescFlag`)는 `TypeInfo::_flags` 와 함께 쓰므로 `ReflectionFwd.h` 에 있다
     // ------------------------------------------------------------------------------
 
-    /** @brief 내보낸 인터페이스 한 줄(`PROPERTY( Interface = I )`)입니다. */
-    struct TypeInterfaceDesc
-    {
-        const utf8* _pInterfaceFullyQualifiedName;
-        uint32      _portOffset;
-    };
-
     /**
      * @brief 타입 하나의 서술자입니다(언리얼 UHT `FClassParams`). 생성 코드의 `DescProvider<T>::getDesc` 가 상수로 짓고 `TypeRegistry::registerType` 이 읽습니다.
      * @details 적지 않은 칸은 기본값이다 — `withX` 가 적은 것만 채운 사본을 돌려준다(모두 상수 문맥).
      */
     struct TypeDesc
     {
+        /**
+         * @brief `FUNCTION( TestCallable )` 메서드 한 줄의 서술자입니다(생성 코드의 상수 표 `kArrDevMethod`, 배포 구성에는 없다). 호출 함수는 캡처 없는 람다의 포인터라 표가 상수 초기화된다.
+         * @details 비공개 메서드를 테스트 · 개발 코드가 부르게 하는 길이다(언리얼 `UFUNCTION` 이 비공개여도 `ProcessEvent` 로 불리는 자리). 일반 메서드(`FunctionDesc`)와 달리 인자를 `TaskArgs` 로
+         *          복사하지 않고 인자 주소 배열을 선언 형식 그대로 넘기므로 반사되지 않은 형식 · 참조 · 이동 전용 형식도 된다. 호출 틀과 서명 키는 `DevMethodSignature.h`.
+         */
+        struct DevMethodDesc
+        {
+            /** @brief @p pObject(정적 메서드면 nullptr)에 @p ppArgument 의 인자 주소들을 선언 형식대로 넘겨 부릅니다. 반환값은 @p pResult 자리에 만든다(void 면 nullptr). */
+            using InvokeFunction = void ( * )( void* pObject, void* const* ppArgument, void* pResult );
+
+            const utf8*    _pName;
+            uint64         _signatureKey; ///< `DevMethodSignature<…>::kKey` — 선언 서명 `R( P... )` 의 형식 키(`noexcept` · `const` 한정은 뺀다)
+            InvokeFunction _pInvoke;
+        };
+
+        /** @brief 내보낸 인터페이스 한 줄(`PROPERTY( Interface = I )`)입니다. */
+        struct InterfaceDesc
+        {
+            const utf8* _pInterfaceFullyQualifiedName;
+            uint32      _portOffset;
+        };
+
         using DestroyFunction      = void ( * )( void* pInstance );
         using AddComponentFunction = void* ( * )( void* pOwner );
 
-        const utf8*              _pName;
-        const utf8*              _pFullyQualifiedName;
-        const utf8*              _pParentFullyQualifiedName; ///< 부모가 없으면 ""
-        const utf8*              _pModuleName;
-        size_t                   _size;
-        DestroyFunction          _pDestroyInstance{ nullptr };
-        AddComponentFunction     _pAddComponent{ nullptr };
-        ReflectValidateFunction  _pReadValidate{ nullptr }; ///< `REFLECT( ReadValidate )` — 배포에서도 도는 읽기 검사(스키마 결합형 · 세이브 읽기가 오류면 거절)
-        const LayoutSchemaBase*  _pLayoutSchema{ nullptr };
-        const PropertyDesc*      _pProperty{ nullptr };
-        const FunctionDesc*      _pMethod{ nullptr };
-        const EventDesc*         _pEvent{ nullptr };
-        const TypeInterfaceDesc* _pInterface{ nullptr };
-        const utf8* const*       _ppRemovedField{ nullptr };
-        const utf8* const*       _ppAlias{ nullptr };
-        const utf8* const*       _ppRetiredTypeName{ nullptr };
-        uint32                   _propertyCount{ 0 };
-        uint32                   _methodCount{ 0 };
-        uint32                   _eventCount{ 0 };
-        uint32                   _interfaceCount{ 0 };
-        uint32                   _removedFieldCount{ 0 };
-        uint32                   _aliasCount{ 0 };
-        uint32                   _retiredTypeNameCount{ 0 };
-        uint32                   _version{ 0 };                             ///< `REFLECT( Version = N )`. 적지 않았으면 첫 판(0)
-        TypeDescFlag             _flags{ TypeDescFlag::None };              ///< `TypeDescFlag` 비트
-        uint32                   _alignment{ alignof( std::max_align_t ) }; ///< 인스턴스 정렬(`alignof`). 내장 타입은 기본값이다
+        const utf8*             _pName;
+        const utf8*             _pFullyQualifiedName;
+        const utf8*             _pParentFullyQualifiedName; ///< 부모가 없으면 ""
+        const utf8*             _pModuleName;
+        size_t                  _size;
+        DestroyFunction         _pDestroyInstance{ nullptr };
+        AddComponentFunction    _pAddComponent{ nullptr };
+        ReflectValidateFunction _pReadValidate{ nullptr }; ///< `REFLECT( ReadValidate )` — 배포에서도 도는 읽기 검사(스키마 결합형 · 세이브 읽기가 오류면 거절)
+        const LayoutSchemaBase* _pLayoutSchema{ nullptr };
+        const PropertyDesc*     _pProperty{ nullptr };
+        const FunctionDesc*     _pMethod{ nullptr };
+        const EventDesc*        _pEvent{ nullptr };
+        const InterfaceDesc*    _pInterface{ nullptr };
+        const utf8* const*      _ppRemovedField{ nullptr };
+        const utf8* const*      _ppAlias{ nullptr };
+        const utf8* const*      _ppRetiredTypeName{ nullptr };
+        uint32                  _propertyCount{ 0 };
+        uint32                  _methodCount{ 0 };
+        uint32                  _eventCount{ 0 };
+        uint32                  _interfaceCount{ 0 };
+        uint32                  _removedFieldCount{ 0 };
+        uint32                  _aliasCount{ 0 };
+        uint32                  _retiredTypeNameCount{ 0 };
+        uint32                  _version{ 0 };                             ///< `REFLECT( Version = N )`. 적지 않았으면 첫 판(0)
+        TypeDescFlag            _flags{ TypeDescFlag::None };              ///< `TypeDescFlag` 비트
+        uint32                  _alignment{ alignof( std::max_align_t ) }; ///< 인스턴스 정렬(`alignof`). 내장 타입은 기본값이다
         // 배포에서도 칸은 있다(늘 비어 있다) — 표를 내는 생성 코드만 배포 분기를 갖는다(린트 `dev-macros`: 런타임 모듈의 배포 분기를 늘리지 않는다).
         const PropertyDesc*  _pDevProperty{ nullptr }; ///< 개발 구성 칸(`withDevProperties`, `TypeInfo::_listDevProperty`)
         uint32               _devPropertyCount{ 0 };
@@ -350,7 +351,7 @@ namespace sw
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withInterfaces( const TypeInterfaceDesc ( &arrInterface )[N] ) const
+        constexpr TypeDesc withInterfaces( const InterfaceDesc ( &arrInterface )[N] ) const
         {
             TypeDesc copy        = *this;
             copy._pInterface     = arrInterface;

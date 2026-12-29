@@ -62,7 +62,7 @@ namespace sw
             static constexpr const utf8* kDefaultInstance = "PrefabInstance";
 
             /** @brief `spawn` 이 상태를 다 썼으면 true 입니다. 중첩 부품을 하나라도 건너뛰었으면 오류를 알리고 false 입니다(유니티 Missing Prefab 은 에디터 씬에서만 남긴다). */
-            [[nodiscard]] static bool isSpawnComplete( const optional<NestedSpawnResult>& result, string_view instanceName )
+            [[nodiscard]] static bool isSpawnComplete( const optional<PrefabCache::NestedSpawnResult>& result, string_view instanceName )
             {
                 return result.has_value() && result->validateComplete( instanceName );
             }
@@ -264,7 +264,7 @@ namespace sw
     }
 
     PrefabCache::PrefabCache()
-        : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
+        : AssetCacheBase{ AssetCacheBase::Tracking::counted( kAssetTypeName ) }
         , _pTable{ make_unique<AssetLoadTable<PrefabLoadPolicy>>( kMemoryTag ) }
     {
     }
@@ -287,7 +287,7 @@ namespace sw
         // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad` — `loadOnCallingThread` 의 끝).
         _pAsset = _pCache->loadOnCallingThread( getPath() );
         if ( _pAsset == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the prefab could not be loaded (the loader logged why)", getPath() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the prefab could not be loaded (the loader logged why)", getPath() } );
         return {};
     }
 
@@ -482,7 +482,7 @@ namespace sw
         return pCache != nullptr ? pCache->spawn( &manager, assetRelativePath, lifetime, pInstanceName ) : nullptr;
     }
 
-    optional<NestedSpawnResult> PrefabCache::applySpawnState( GameObject& gameObject, const PrefabAsset& asset, string_view instanceName )
+    optional<PrefabCache::NestedSpawnResult> PrefabCache::applySpawnState( GameObject& gameObject, const PrefabAsset& asset, string_view instanceName )
     {
         if ( StringUtil::trim( asset.getStateData() ).empty() == false )
         {
@@ -531,7 +531,7 @@ namespace sw
         return true;
     }
 
-    bool NestedSpawnResult::validateComplete( string_view instanceName ) const
+    bool PrefabCache::NestedSpawnResult::validateComplete( string_view instanceName ) const
     {
         if ( isComplete() )
             return true;
@@ -539,8 +539,8 @@ namespace sw
         return false;
     }
 
-    NestedSpawnResult PrefabCache::spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch,
-                                                         const uint64 savedIDScope )
+    PrefabCache::NestedSpawnResult PrefabCache::spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch,
+                                                                      const uint64 savedIDScope )
     {
         // 변형이 물려받은 부품에 덮어쓴 것이 앞이다 — 인스턴스가 덮어쓴 것이 나중에 얹혀 이긴다.
         // 한쪽만 있으면(거의 늘 그렇다) 그 목록을 그대로 쓴다 — 스폰마다 덮어쓴 글을 베끼지 않는다.
@@ -574,8 +574,8 @@ namespace sw
         return result;
     }
 
-    NestedSpawnResult PrefabCache::spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& listPartOverride,
-                                                              const ObjectStateBatch* pOwnerBatch, const uint64 savedIDScope, vector<string>& inoutListSpawnedPath )
+    PrefabCache::NestedSpawnResult PrefabCache::spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& listPartOverride,
+                                                                           const ObjectStateBatch* pOwnerBatch, const uint64 savedIDScope, vector<string>& inoutListSpawnedPath )
     {
         const vector<PrefabInstanceNode>& listNode = asset.getNestedInstances();
         if ( listNode.empty() )

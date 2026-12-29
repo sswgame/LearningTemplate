@@ -36,13 +36,6 @@ namespace sw
     class Archive;
     class ValidationContext;
 
-    /** @brief 조우 조건을 판정할 때의 세계와 플레이어 상태입니다. 게임이 바뀔 때 `AIDirector::setContext` 로 넘깁니다. */
-    struct SW_GAME_API AIDirectorContext
-    {
-        ScheduleConditionContext _condition{};   ///< 플래그, 플레이어 태그(`_pNPCTags`), 세계 태그, 요일, 계절, 날씨, 하루의 때
-        vector<hashed_string>    _listAreaTag{}; ///< 플레이어가 있는 지역의 태그(`areas` 조건)
-    };
-
     /** @brief 감독이 낸 이벤트의 종류입니다. */
     ENUM()
     enum class AIDirectorEventType : uint8
@@ -134,6 +127,13 @@ namespace sw
     class SW_GAME_API AIDirector
     {
     public:
+        /** @brief 조우 조건을 판정할 때의 세계와 플레이어 상태입니다. 게임이 바뀔 때 `AIDirector::setContext` 로 넘깁니다. */
+        struct SW_GAME_API Context
+        {
+            ScheduleConditionContext _condition{};   ///< 플래그, 플레이어 태그(`_pNPCTags`), 세계 태그, 요일, 계절, 날씨, 하루의 때
+            vector<hashed_string>    _listAreaTag{}; ///< 플레이어가 있는 지역의 태그(`areas` 조건)
+        };
+
         REFLECT_BODY();
 
         static constexpr int32 kMaxTransitionsPerUpdate = 4; ///< 한 프레임에 넘길 단계 수 상한. 머무는 시간이 0 인 단계끼리 끝없이 돌지 않게 한다
@@ -150,7 +150,7 @@ namespace sw
         /** @brief 같은 프로필과 시드로 판을 처음부터 다시 시작합니다. 기본 긴장도 모델도 처음으로 돌립니다. */
         void restart();
         /** @brief 조우 조건을 판정할 세계와 플레이어 상태를 정합니다. 값은 복사하지만 안의 포인터는 빌려 씁니다. */
-        void setContext( const AIDirectorContext& context ) { _context = context; }
+        void setContext( const Context& context ) { _context = context; }
         /** @brief 시간을 흘리고 단계, 스폰, 풀을 돌립니다. */
         void update( float32 deltaTime );
         /** @brief 게임 쪽 스폰 개체가 사라졌음을 스폰 감독에 알립니다. 모르는 id 면 false 입니다. */
@@ -221,7 +221,7 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        AIDirectorContext _context;
+        Context _context;
         PROPERTY( RuntimeState )
         AIDirectorIntensityModel _builtinModel{};
         PROPERTY( RuntimeState )

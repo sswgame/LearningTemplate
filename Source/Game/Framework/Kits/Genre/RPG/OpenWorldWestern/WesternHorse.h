@@ -37,23 +37,6 @@ namespace sw
         Bucked,   ///< 탄 사람을 떨어뜨렸다
     };
 
-    /** @brief 말에 생긴 일입니다. */
-    struct WesternHorseEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            BondLevelUp = 0, ///< _value 는 새 단계
-            AbilityUnlocked, ///< _ability 가 열렸다
-            Exhausted,       ///< 질주하다 스태미나가 바닥났다
-            Spooked,         ///< 뒷발로 섰다
-            ThrewRider,      ///< 탄 사람을 떨어뜨렸다
-        };
-        hashed_string _ability{};
-        int32         _value{ 0 };
-        Type          _type{ Type::BondLevelUp };
-    };
-
     /**
      * @class WesternHorse
      * @brief 코어는 0..100 입니다. 게이지 회복 속도는 코어에 비례합니다(코어가 0이면 생존 설정의 `_minRegenScale` 배). 코어는 게임 시간으로 줄고
@@ -63,6 +46,23 @@ namespace sw
     class SW_KIT_API WesternHorse
     {
     public:
+        /** @brief 말에 생긴 일입니다. */
+        struct Event
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                BondLevelUp = 0, ///< _value 는 새 단계
+                AbilityUnlocked, ///< _ability 가 열렸다
+                Exhausted,       ///< 질주하다 스태미나가 바닥났다
+                Spooked,         ///< 뒷발로 섰다
+                ThrewRider,      ///< 탄 사람을 떨어뜨렸다
+            };
+            hashed_string _ability{};
+            int32         _value{ 0 };
+            Type          _type{ Type::BondLevelUp };
+        };
+
         REFLECT_BODY();
 
         static constexpr float32 kCoreMax       = 100.0f; ///< 플레이어 코어 상한과 같다(`WesternHorse.cpp` 의 static_assert)
@@ -116,7 +116,7 @@ namespace sw
         bool              hasAbility( const hashed_string& abilityID ) const;
         float32           getFear() const { return _fear; }
         const RegenGauge& getStamina() const { return _stamina; }
-        void              pollEvents( vector<WesternHorseEvent>& outListEvent );
+        void              pollEvents( vector<Event>& outListEvent );
         /**
          * @brief 품종 id, 열린 능력, 체력, 스태미나 게이지, 난수, 코어, 유대(레벨 진행과 소수), 겁, 손질한 뒤 시간, 탔는지, 질주를 씁니다. 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 품종이 카탈로그에 없거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(품종이 다르면 그 품종의 게이지 설정으로 바꿉니다).
@@ -154,7 +154,7 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        NotificationBuffer<WesternHorseEvent> _eventBuffer;
+        NotificationBuffer<Event> _eventBuffer;
         PROPERTY( RuntimeState )
         vector<hashed_string> _listAbility{}; ///< 지금 단계까지 열린 능력
         const WesternCatalog* _pCatalog;

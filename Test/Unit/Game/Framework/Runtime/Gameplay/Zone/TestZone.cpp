@@ -257,7 +257,7 @@ SW_TEST_CASE( ZoneTest, EnterAndExitActionsKeepTheirSource )
     fixture.runInside( swamp, compiled, "volume:Swamp", 1.0f, 0.1f );
     fixture.runInside( bog, compiled, "volume:Bog", 1.0f, 0.1f );
     SW_EXPECT_TRUE( MovementConstraint::read( fixture.hero() )._bMoveBlocked == SW_TRUE );
-    vector<AbilityEffectLogEntry> listLog;
+    vector<AbilitySystemComponent::EffectLogEntry> listLog;
     fixture._pHero->collectEffectLog( listLog );
     SW_REQUIRE_TRUE( listLog.empty() == false );
     SW_EXPECT_TRUE( listLog[0]._sourceName == hashed_string( "volume:Swamp" ) );
@@ -606,7 +606,7 @@ SW_TEST_CASE( ZoneTest, AttributeReadsAreResolvedWhenLoading )
     SW_EXPECT_TRUE( compiled.isEmpty() );
 
     SW_REQUIRE_TRUE( compileDamage( "zoneAttribute(Target, FireResist)" ) );
-    const ZoneCompiledParam* pDamage = compiled.getModules()[0].findParam( hashed_string( "damage" ) );
+    const ZoneCompiledBehavior::Param* pDamage = compiled.getModules()[0].findParam( hashed_string( "damage" ) );
     SW_REQUIRE_NOT_NULL( pDamage );
     ZoneSample      sample;
     GameplayContext context;
@@ -628,7 +628,7 @@ SW_TEST_CASE( ZoneTest, MissingValueUsesParamDefault )
                                                                                     { "gravityScale", "zoneAttribute(Target, FireResist)" }
     } ) );
     SW_REQUIRE_TRUE( compiled.compile( field, "test", &fixture._catalog ) );
-    const ZoneCompiledParam* pGravity = compiled.getModules()[0].findParam( hashed_string( "gravityScale" ) );
+    const ZoneCompiledBehavior::Param* pGravity = compiled.getModules()[0].findParam( hashed_string( "gravityScale" ) );
     SW_REQUIRE_NOT_NULL( pGravity );
     GameplayContext noTarget;
     SW_EXPECT_NEAR( 1.0f, ZoneCompiledBehavior::evaluateNumber( *pGravity, noTarget ), 1.0e-6f );

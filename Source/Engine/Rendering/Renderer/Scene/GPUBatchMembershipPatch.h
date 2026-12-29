@@ -54,13 +54,6 @@ namespace sw
         uint32                        _changedFrom{ kUnchanged }; ///< 이 차례부터 끝까지 바뀌었다(자르고 다시 붙인 꼬리)
     };
 
-    /** @brief 배치 @p _batchIndex 에 들어가거나 거기서 빠지는 칸 @p _slot 입니다. */
-    struct GPUBatchMemberEntry
-    {
-        uint32 _batchIndex{ 0 };
-        uint32 _slot{ 0 };
-    };
-
     /**
      * @enum GPUBatchMemberFlag
      * @brief 한 빌드에서 칸 하나가 배치에서 빠지는지 · 들어가는지의 비트입니다(`GPUBatchMembershipPatch`).
@@ -81,6 +74,13 @@ namespace sw
     class SW_API GPUBatchMembershipPatch
     {
     public:
+        /** @brief 배치 @p _batchIndex 에 들어가거나 거기서 빠지는 칸 @p _slot 입니다. */
+        struct MemberEntry
+        {
+            uint32 _batchIndex{ 0 };
+            uint32 _slot{ 0 };
+        };
+
         /** @brief 칸 @p slotCount 개의 빈 변경으로 되돌립니다. */
         void reset( uint32 slotCount );
         /** @brief 칸 @p slot 이 지난 차례의 배치 @p batchIndex 에서 빠집니다. */
@@ -90,7 +90,7 @@ namespace sw
         /** @brief 칸마다의 표시(`GPUBatchMemberFlag`)입니다. 칸 수만큼입니다. */
         const vector<GPUBatchMemberFlag>& getFlags() const { return _listFlag; }
         /** @brief 들어오는 칸입니다(`rewriteOrder` 뒤에는 배치 번호 오름차순). */
-        const vector<GPUBatchMemberEntry>& getEntries() const { return _listEnter; }
+        const vector<MemberEntry>& getEntries() const { return _listEnter; }
 
         /**
          * @brief 배치 @p pBatch[0, @p batchCount) 의 차례를 다시 씁니다. 배치마다 지난 차례에서 빠지는 칸을 빼고, 들어오는 칸을 칸 순 자리에 넣습니다(지난 차례가 칸 순이면 결과도 칸 순 — 다시 나누기와 같은 차례다).
@@ -105,9 +105,9 @@ namespace sw
         void rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& inoutOrder );
 
     private:
-        vector<GPUBatchMemberFlag>  _listFlag;
-        vector<GPUBatchMemberEntry> _listEnter;
-        vector<GPUBatchMemberEntry> _listLeave;
+        vector<GPUBatchMemberFlag> _listFlag;
+        vector<MemberEntry>        _listEnter;
+        vector<MemberEntry>        _listLeave;
         /// @brief `rewriteOrder` 가 새 차례를 짓는 작업 배열과 바뀐 구간입니다(프레임마다 할당하지 않는다).
         vector<uint32>                _listScratchOrder;
         vector<GPUInstanceDirtyRange> _listScratchChanged;

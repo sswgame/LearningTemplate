@@ -27,18 +27,6 @@ namespace sw
     class GameObjectManager;
 
     /**
-     * @brief 곧 볼 시점(대기 뷰)입니다. 컷이나 뷰 타깃 전환 몇 초 전에 등록해, 그 시점에서 보일 것을 미리 준비하게 합니다.
-     * @details 언리얼 Sequencer 의 preroll 과 스트리밍 소스(`AddViewLocation`)에 해당한다. 애니메이션 LOD 는 매니저가 프레임마다 그 카메라를 대기 뷰로 넣는다
-     *          (`AnimationSubsystem::setPendingLODView`), 메시 LOD 도 같다(`MeshLODSubsystem::setPendingView`). 씬 · 지형 스트리밍은 뷰 목록의 대기 카메라
-     *          (`GameObjectManager::setPendingViewCamera`)를 원점에 더한다.
-     */
-    struct CameraPendingView
-    {
-        GameObjectHandle _camera{};             ///< 곧 볼 카메라 오브젝트
-        float32          _secondsUntil{ 0.0f }; ///< 그 시점으로 바뀌기까지 남은 시간(초)
-    };
-
-    /**
      * @class CameraManagerComponent
      * @brief 같은 오브젝트의 카메라(이 플레이어가 실제로 그리는 카메라)를 뷰 타깃 카메라의 포즈 · 렌즈로 두고, 뷰 타깃을 바꾸면 지금 화면에서
      *        새 타깃으로 블렌드합니다(`CameraPoseBlender`). 블렌드 도중 다시 바꾸면 그 순간의 섞인 포즈에서 이어 갑니다. 충격(`addImpulse`)은 마지막에 더합니다.
@@ -51,6 +39,18 @@ namespace sw
     class SW_GAME_API CameraManagerComponent : public Component
     {
     public:
+        /**
+         * @brief 곧 볼 시점(대기 뷰)입니다. 컷이나 뷰 타깃 전환 몇 초 전에 등록해, 그 시점에서 보일 것을 미리 준비하게 합니다.
+         * @details 언리얼 Sequencer 의 preroll 과 스트리밍 소스(`AddViewLocation`)에 해당한다. 애니메이션 LOD 는 매니저가 프레임마다 그 카메라를 대기 뷰로 넣는다
+         *          (`AnimationSubsystem::setPendingLODView`), 메시 LOD 도 같다(`MeshLODSubsystem::setPendingView`). 씬 · 지형 스트리밍은 뷰 목록의 대기 카메라
+         *          (`GameObjectManager::setPendingViewCamera`)를 원점에 더한다.
+         */
+        struct PendingView
+        {
+            GameObjectHandle _camera{};             ///< 곧 볼 카메라 오브젝트
+            float32          _secondsUntil{ 0.0f }; ///< 그 시점으로 바뀌기까지 남은 시간(초)
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CameraManagerComponent );
 
@@ -74,8 +74,8 @@ namespace sw
         void blendFromPose( const CameraPose& from, const BlendCurveDef& blend );
 
         /** @brief 곧 볼 시점(대기 뷰)을 적습니다. 앞 대기 뷰를 갈음하고, 돌려준 구독이 풀리면(예고한 쪽이 사라지거나 컷이 왔다) 지웁니다 — 이미 다른 쪽이 갈음했으면 아무것도 하지 않습니다. */
-        [[nodiscard]] Subscription setPendingView( const CameraPendingView& view );
-        const CameraPendingView&   getPendingView() const { return _pendingView; }
+        [[nodiscard]] Subscription setPendingView( const PendingView& view );
+        const PendingView&         getPendingView() const { return _pendingView; }
         /** @brief 대기 뷰 카메라 오브젝트의 이름입니다. 대기 뷰가 없거나 그 오브젝트가 사라졌으면 `none` 입니다. */
         FUNCTION( Watch = "CameraManager.PendingCamera", Tooltip = "Name of the object the target's camera manager is about to look through; none without a pending view" )
         string describePendingCamera() const;
@@ -139,7 +139,7 @@ namespace sw
         PROPERTY( NoSave )
         GameObjectHandle _previousTarget; ///< 살아 있는 나가는 쪽(블렌드가 없던 때 바꿨을 때)
         PROPERTY( NoSave )
-        CameraPendingView _pendingView;
+        PendingView _pendingView;
         PROPERTY( NoSave )
         uint64             _pendingViewID; ///< 지금 대기 뷰의 구독 id
         SubscriptionList<> _pendingViewSubscriptions;

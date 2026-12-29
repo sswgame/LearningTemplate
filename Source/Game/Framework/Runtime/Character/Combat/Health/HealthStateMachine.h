@@ -119,18 +119,6 @@ namespace sw
         HealthEventType _type{ HealthEventType::Damaged };
     };
 
-    /** @brief `applyDamage` 한 번의 결과입니다. */
-    struct HealthDamageResult
-    {
-        float32 _shieldAbsorbed{ 0.0f }; ///< 실드가 받은 양
-        float32 _healthDamage{ 0.0f };   ///< 체력(기절 중이면 출혈 체력)이 받은 양
-        uint8   _bIgnored{ SW_FALSE };   ///< 무적 · 죽음이라 아무 일도 없었다
-        uint8   _bShieldBroken{ SW_FALSE };
-        uint8   _bDowned{ SW_FALSE };
-        uint8   _bDied{ SW_FALSE };
-        uint8   _bPoiseBroken{ SW_FALSE };
-    };
-
     /**
      * @class HealthStateMachine
      * @brief 한 개체의 체력입니다. 피해는 실드, 체력 순서로 깎이고, 체력이 0 이 되면 설정에 따라 기절하거나 죽습니다.
@@ -144,6 +132,18 @@ namespace sw
     class SW_GAME_API HealthStateMachine
     {
     public:
+        /** @brief `applyDamage` 한 번의 결과입니다. */
+        struct DamageResult
+        {
+            float32 _shieldAbsorbed{ 0.0f }; ///< 실드가 받은 양
+            float32 _healthDamage{ 0.0f };   ///< 체력(기절 중이면 출혈 체력)이 받은 양
+            uint8   _bIgnored{ SW_FALSE };   ///< 무적 · 죽음이라 아무 일도 없었다
+            uint8   _bShieldBroken{ SW_FALSE };
+            uint8   _bDowned{ SW_FALSE };
+            uint8   _bDied{ SW_FALSE };
+            uint8   _bPoiseBroken{ SW_FALSE };
+        };
+
         REFLECT_BODY();
 
         /** @brief 기본 설정(`HealthRules{}`, 범위 안)으로 가득 찬 상태입니다. 다른 설정은 `initialize` 로 줍니다. */
@@ -173,7 +173,7 @@ namespace sw
          * @brief 피해를 줍니다. @p amount 는 실드 → 체력 순서, @p poiseDamage 는 경직 게이지에 갑니다.
          * @param instigatorID 때린 쪽이다. 게임이 정한 번호이며 알림과 죽음 귀속에 실린다. 없으면 환경이다.
          */
-        HealthDamageResult applyDamage( float32 amount, float32 poiseDamage = 0.0f, const optional<int32>& instigatorID = nullopt );
+        DamageResult applyDamage( float32 amount, float32 poiseDamage = 0.0f, const optional<int32>& instigatorID = nullopt );
         /** @brief 체력을 최대까지 채웁니다. 살아 있을 때만 채우며, 실제로 찬 양을 반환합니다. */
         float32 heal( float32 amount );
         /** @brief 실드를 최대까지 채웁니다(실드 전지). 살아 있을 때만 채우며, 실제로 찬 양을 반환합니다. */

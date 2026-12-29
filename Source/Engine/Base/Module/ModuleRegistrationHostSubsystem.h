@@ -48,15 +48,6 @@ namespace sw
         Count,
     };
 
-    /** @brief `ModuleRegistrationHostSubsystem::publishModulePhase` 를 부를 수 있다는 열쇠입니다. 모듈을 올리고 내리는 길(`ModuleAutoRegisterHeads.cpp`)만 물려받아 낸다. */
-    class ModulePhasePublishKey final : public PassKey
-    {
-        friend class PassKeyAccess<ModulePhasePublishKey>;
-
-    private:
-        explicit ModulePhasePublishKey() = default;
-    };
-
     /**
      * @class ModuleRegistrationHostSubsystem
      * @brief 모듈 서브시스템의 자식 범위를 매달고 떼는 서브시스템이고, 모듈 서비스 범위의 부모가 될 조회 창구(`getMountedLocator` · `getHostModuleLocator`)를 가집니다. 스레드: 모듈을 올리고 내리는 스레드만 부른다.
@@ -64,6 +55,15 @@ namespace sw
     class SW_API ModuleRegistrationHostSubsystem final : public Subsystem
     {
     public:
+        /** @brief `ModuleRegistrationHostSubsystem::publishModulePhase` 를 부를 수 있다는 열쇠입니다. 모듈을 올리고 내리는 길(`ModuleAutoRegisterHeads.cpp`)만 물려받아 낸다. */
+        class PhasePublishKey final : public PassKey
+        {
+            friend class PassKeyAccess<PhasePublishKey>;
+
+        private:
+            explicit PhasePublishKey() = default;
+        };
+
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "ModuleRegistrationHostSubsystem", MemoryTag::EngineMisc );
         /** @brief 단계 알림의 모양입니다. 인자는 그 단계를 지나는 모듈 이름(`TypeInfo::_moduleName` 과 같은 값)입니다. */
@@ -122,7 +122,7 @@ namespace sw
          */
         [[nodiscard]] Subscription subscribeModulePhase( ModulePhase phase, const ModulePhaseDelegate& delegate );
         /** @brief 구독자에게 모듈 @p moduleName 이 단계 @p phase 를 지났다고 알립니다. 열쇠는 모듈을 올리고 내리는 길만 낸다. */
-        void publishModulePhase( const ModulePhasePublishKey& key, ModulePhase phase, string_view moduleName );
+        void publishModulePhase( const PhasePublishKey& key, ModulePhase phase, string_view moduleName );
 
         // Subsystem — 세울 것이 없다(자식 범위는 매단 범위가 소유한다).
 

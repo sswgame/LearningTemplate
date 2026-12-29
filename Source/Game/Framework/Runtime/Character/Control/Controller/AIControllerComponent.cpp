@@ -283,9 +283,9 @@ namespace sw
         if ( pManager == nullptr )
             return;
         // 쓸 값으로 채운 사본을 놓고, 읽을 때는 끝까지 맞으면 옮긴다.
-        const WorldOrigin&      origin     = pManager->getWorldOrigin();
-        Blackboard              blackboard = _blackboard;
-        BehaviorTreeRunnerState runnerState;
+        const WorldOrigin&        origin     = pManager->getWorldOrigin();
+        Blackboard                blackboard = _blackboard;
+        BehaviorTreeRunner::State runnerState;
         if ( io.isWriting() )
             _runner.captureState( runnerState );
         for ( float3& target : runnerState._listMoveTarget )
@@ -439,7 +439,7 @@ namespace sw
 
     optional<float32> AIControllerComponent::readBlackboardNumber( const hashed_string& key ) const
     {
-        const BlackboardValue* const pValue = _blackboard.findValue( key );
+        const Blackboard::Value* const pValue = _blackboard.findValue( key );
         if ( pValue == nullptr || pValue->_type == BlackboardValueType::None )
             return nullopt;
         return pValue->_type == BlackboardValueType::Vector ? pValue->_vector.getLength() : pValue->computeNumeric();

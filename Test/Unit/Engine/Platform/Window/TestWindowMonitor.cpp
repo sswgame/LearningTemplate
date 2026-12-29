@@ -82,7 +82,7 @@ SW_TEST_CASE( WindowMonitorTest, WorkAreaIsTheOverlapWithTheMonitor )
  */
 SW_TEST_CASE( WindowMonitorTest, ModeIdsBecomeSortedUniqueResolutions )
 {
-    const vector<WindowMonitorMode> listMode{
+    const vector<WindowMonitor::Mode> listMode{
         {10, int2{ 1920, 1080 }},
         {11, int2{ 1920, 1080 }},
         {12,  int2{ 1280, 720 }},

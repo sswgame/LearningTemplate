@@ -65,7 +65,7 @@ namespace sw
 
     expected<int32> Process::waitForExit()
     {
-        return unexpected( Error{ ErrorType::Unsupported, "the browser has no child processes to wait for" } );
+        return unexpected( Error{ Error::Type::Unsupported, "the browser has no child processes to wait for" } );
     }
 
     bool Process::terminate( int32 /*exitCode*/ )

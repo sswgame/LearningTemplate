@@ -9,7 +9,7 @@ namespace sw
     PrefabViewPoolSet::PrefabViewPoolSet( GameModeViewComponent& view )
         : _mapBatch{}
     {
-        view.registerViewBatch( GameModeViewBatch::of( *this ) );
+        view.registerViewBatch( GameModeViewComponent::Batch::of( *this ) );
     }
 
     void PrefabViewPoolSet::begin()

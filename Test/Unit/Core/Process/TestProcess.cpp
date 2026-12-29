@@ -8,9 +8,9 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -136,10 +136,10 @@ SW_TEST_CASE( ProcessTest, TerminateProcess )
 
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::Process::Command cmd              = sw::Process::Command::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "10" } );
-    const int32              expectedExitCode = 99;
+    const int32                expectedExitCode = 99;
 #elif defined( SW_PLATFORM_POSIX )
     const sw::Process::Command cmd              = sw::Process::Command::fromSearchPath( "sleep", { "10" } );
-    const int32              expectedExitCode = 128 + SIGKILL;
+    const int32                expectedExitCode = 128 + SIGKILL;
 #else
     #error "Unsupported platform"
 #endif
@@ -418,9 +418,9 @@ SW_TEST_CASE( ProcessTest, WindowsCommandLineRoundTripsThroughTheArgumentSplitte
     const sw::optional<sw::AbsolutePath> toolPath = sw::AbsolutePath::tryMake( "C:\\Program Files\\Tool\\tool.exe" );
     SW_REQUIRE_TRUE( toolPath.has_value() );
     const sw::Process::Command command       = sw::Process::Command::at( *toolPath, makeTrickyProcessArguments() );
-    const sw::wstring        wideLine      = sw::StringUtil::utf8ToUTF16( command.toCommandLine().c_str() );
-    int32                    argumentCount = 0;
-    LPWSTR*                  ppArgument    = CommandLineToArgvW( wideLine.c_str(), &argumentCount );
+    const sw::wstring          wideLine      = sw::StringUtil::utf8ToUTF16( command.toCommandLine().c_str() );
+    int32                      argumentCount = 0;
+    LPWSTR*                    ppArgument    = CommandLineToArgvW( wideLine.c_str(), &argumentCount );
     SW_REQUIRE_TRUE( ppArgument != nullptr );
     sw::vector<sw::string> listParsed;
     for ( int32 index = 0; index < argumentCount; ++index )
@@ -447,7 +447,7 @@ SW_TEST_CASE( ProcessTest, WindowsCommandLineRoundTripsThroughTheArgumentSplitte
 SW_TEST_CASE( ProcessTest, PosixChildReceivesArgumentsUnchanged )
 {
     const sw::vector<sw::string> listArgument = makeTrickyProcessArguments();
-    sw::Process::Command           command      = sw::Process::Command::fromSearchPath( "printf", { "%s\\n" } );
+    sw::Process::Command         command      = sw::Process::Command::fromSearchPath( "printf", { "%s\\n" } );
     command._listArgument.insert( command._listArgument.end(), listArgument.begin(), listArgument.end() );
 
     sw::vector<sw::string>    listLine;
@@ -555,7 +555,8 @@ SW_TEST_CASE( ProcessTest, BufferedLineIsCutAtTheLimit )
  */
 SW_TEST_CASE( ProcessTest, SearchPathSkipsEmptyAndRelativeEntries )
 {
-    const auto anyFile = []( const sw::string& ) { return true; }; // 처음 물어본 후보가 답이다 — 건너뛴 칸이 무엇인지 보인다
+    const auto anyFile = []( const sw::string& )
+    { return true; }; // 처음 물어본 후보가 답이다 — 건너뛴 칸이 무엇인지 보인다
 #if defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_EQUAL( sw::string( "C:\\sw_tools\\probe.exe" ), sw::Process::Command::findInSearchPath( "probe.exe", ";.;bin;\"C:\\sw_tools\"", anyFile ) );
     SW_EXPECT_TRUE( sw::Process::Command::findInSearchPath( "probe.exe", ";.;bin;", anyFile ).empty() );
@@ -601,7 +602,7 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideKeepsLongValues )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_LONG";
     const sw::string      value( 3000, 'v' );
-    sw::Process::Params     params;
+    sw::Process::Params   params;
     params._listEnvironment.push_back( sw::Process::EnvironmentEntry{ kName, value } );
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::Process::Command command = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_LONG%" } );
@@ -685,16 +686,16 @@ namespace
             : _bReady{ SW_FALSE }
         {
     #if defined( SW_PLATFORM_WINDOWS )
-            _hPrevious = GetStdHandle( STD_INPUT_HANDLE );
+            _hPrevious           = GetStdHandle( STD_INPUT_HANDLE );
             const bool bReplaced = CreatePipe( &_hRead, &_hWrite, nullptr, 0 ) != FALSE && SetStdHandle( STD_INPUT_HANDLE, _hRead ) != FALSE;
-            _bReady = bReplaced ? SW_TRUE : SW_FALSE;
+            _bReady              = bReplaced ? SW_TRUE : SW_FALSE;
     #elif defined( SW_PLATFORM_POSIX )
-            _previousFd            = dup( STDIN_FILENO ); // 표준 입력이 닫힌 채 떴으면 -1 이고, 되돌릴 때도 닫는다
+            _previousFd             = dup( STDIN_FILENO ); // 표준 입력이 닫힌 채 떴으면 -1 이고, 되돌릴 때도 닫는다
             int32      arrPipeFd[2] = { -1, -1 };
-            const bool bCreated       = pipe( arrPipeFd ) == 0;
+            const bool bCreated     = pipe( arrPipeFd ) == 0;
             _writeFd                = arrPipeFd[1];
-            const bool bReplaced = bCreated && dup2( arrPipeFd[0], STDIN_FILENO ) == STDIN_FILENO;
-            _bReady = bReplaced ? SW_TRUE : SW_FALSE;
+            const bool bReplaced    = bCreated && dup2( arrPipeFd[0], STDIN_FILENO ) == STDIN_FILENO;
+            _bReady                 = bReplaced ? SW_TRUE : SW_FALSE;
             if ( bCreated && arrPipeFd[0] != STDIN_FILENO )
                 close( arrPipeFd[0] );
     #else
@@ -826,7 +827,7 @@ SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen, ._time
 SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_OVERRIDE";
-    sw::Process::Params     params;
+    sw::Process::Params   params;
     params._listEnvironment.push_back( sw::Process::EnvironmentEntry{ kName, "from-option" } );
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::Process::Command command = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_OVERRIDE%" } );
@@ -945,7 +946,7 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
     const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "sleep", { "30" } );
     sw::Process::Params        params;
     params._bEndWithParent = SW_TRUE;
-    bool        bLaunched  = true;
+    bool       bLaunched   = true;
     sw::thread launchThread{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         sw::Process proc;

@@ -117,7 +117,7 @@ namespace sw
         virtual void present() = 0;
 
         /**
-         * @brief 다른 창(`IRHIDevice::createSwapChain`)의 그리기 표면을 만듭니다. 이 컨텍스트 하나를 그 창에도 건다(`OpenGLRHISwapChain`).
+         * @brief 다른 창(`IRHIDevice::createSwapChain`)의 그리기 표면을 만듭니다. 이 컨텍스트 하나를 그 창에도 건다(`OpenGLRHIDevice::SwapChain`).
          * @return 불투명 표면(WGL 창 DC 묶음 · GLX 창)입니다. 지원하지 않는 플랫폼(EGL)이거나 실패하면 이유를 남기고 nullptr 입니다.
          */
         [[nodiscard]] virtual void* createWindowSurface( const RHISwapChainDesc& desc );

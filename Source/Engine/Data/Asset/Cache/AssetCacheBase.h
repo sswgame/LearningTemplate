@@ -24,42 +24,6 @@ namespace sw
     enum class ReloadResult : uint8;
 
     /**
-     * @class CacheTracking
-     * @brief 캐시가 계측(`CacheStats`)에 어떻게 서는지의 선언입니다. `AssetCacheBase` 의 생성자가 이 값을 요구해, 계측을 정하지 않은 캐시는 지을 수 없습니다.
-     * @details 캐시마다 "조회 자리에서 적중 · 실패를 센다" 는 약속을 손으로 지키면 새 캐시가 잊습니다(`[CacheStats]` 에 줄이 없는 캐시가 생김).
-     *          그래서 둘 중 하나만 쓸 수 있게 한다 — 센다(`counted`, 종류 이름의 칸을 올린다) 또는 세지 않는 사유를 적는다(`uncounted`, 조회가 없는 어댑터).
-     *          칸은 종류 이름이 키이고 프로세스 끝까지 살아, 엔진을 다시 세워 캐시를 다시 지어도 같은 칸을 이어 센다.
-     */
-    class SW_API CacheTracking final
-    {
-    public:
-        /** @brief 종류 이름 @p typeName 의 칸을 올리거나 이어 받습니다. 캐시는 조회 자리에서 `AssetCacheBase::getCacheStats` 로 센다. */
-        static CacheTracking counted( string_view typeName ) { return CacheTracking{ CacheStats::getOrCreate( typeName ), nullptr }; }
-        /** @brief 세지 않습니다. @p pReason 은 왜 세지 않는지 적는 문자열 상수이고, 비어 있으면 안 됩니다(조회가 없는 어댑터가 쓴다). */
-        static CacheTracking uncounted( const utf8* pReason )
-        {
-            SW_ASSERT( pReason != nullptr && pReason[0] != 0 );
-            return CacheTracking{ CacheStatsHandle{}, pReason };
-        }
-
-        /** @brief 칸을 가리키는 핸들입니다(`uncounted` 면 비어 있다). */
-        const CacheStatsHandle& getHandle() const { return _handle; }
-        /** @brief 세지 않는 사유입니다(`counted` 면 nullptr). */
-        const utf8* findUncountedReason() const { return _pUncountedReason; }
-
-    private:
-        CacheTracking( const CacheStatsHandle& handle, const utf8* pReason )
-            : _handle{ handle }
-            , _pUncountedReason{ pReason }
-        {
-        }
-
-    private:
-        CacheStatsHandle _handle;
-        const utf8*      _pUncountedReason;
-    };
-
-    /**
      * @struct AssetMemoryEntry
      * @brief 캐시가 쥔 에셋 한 줄의 메모리입니다(`AssetCacheBase::collectMemoryEntries`). 메모리 스냅숏의 에셋 표가 읽는다(언리얼 `obj list` · `ListTextures` 의 줄).
      * @details 바이트는 캐시가 아는 만큼의 추정이다. 텍스처 · 메시는 픽셀 · 정점 버퍼까지, 공유 에셋(`SharedAssetCache`) · 프리팹 · 머티리얼은 읽으며 남긴 바이트(안쪽 컨테이너까지 — 배포본은 객체 크기),
@@ -103,6 +67,42 @@ namespace sw
     class SW_API AssetCacheBase
     {
     public:
+        /**
+         * @class Tracking
+         * @brief 캐시가 계측(`CacheStats`)에 어떻게 서는지의 선언입니다. `AssetCacheBase` 의 생성자가 이 값을 요구해, 계측을 정하지 않은 캐시는 지을 수 없습니다.
+         * @details 캐시마다 "조회 자리에서 적중 · 실패를 센다" 는 약속을 손으로 지키면 새 캐시가 잊습니다(`[CacheStats]` 에 줄이 없는 캐시가 생김).
+         *          그래서 둘 중 하나만 쓸 수 있게 한다 — 센다(`counted`, 종류 이름의 칸을 올린다) 또는 세지 않는 사유를 적는다(`uncounted`, 조회가 없는 어댑터).
+         *          칸은 종류 이름이 키이고 프로세스 끝까지 살아, 엔진을 다시 세워 캐시를 다시 지어도 같은 칸을 이어 센다.
+         */
+        class SW_API Tracking final
+        {
+        public:
+            /** @brief 종류 이름 @p typeName 의 칸을 올리거나 이어 받습니다. 캐시는 조회 자리에서 `AssetCacheBase::getCacheStats` 로 센다. */
+            static Tracking counted( string_view typeName ) { return Tracking{ CacheStats::getOrCreate( typeName ), nullptr }; }
+            /** @brief 세지 않습니다. @p pReason 은 왜 세지 않는지 적는 문자열 상수이고, 비어 있으면 안 됩니다(조회가 없는 어댑터가 쓴다). */
+            static Tracking uncounted( const utf8* pReason )
+            {
+                SW_ASSERT( pReason != nullptr && pReason[0] != 0 );
+                return Tracking{ CacheStatsHandle{}, pReason };
+            }
+
+            /** @brief 칸을 가리키는 핸들입니다(`uncounted` 면 비어 있다). */
+            const CacheStatsHandle& getHandle() const { return _handle; }
+            /** @brief 세지 않는 사유입니다(`counted` 면 nullptr). */
+            const utf8* findUncountedReason() const { return _pUncountedReason; }
+
+        private:
+            Tracking( const CacheStatsHandle& handle, const utf8* pReason )
+                : _handle{ handle }
+                , _pUncountedReason{ pReason }
+            {
+            }
+
+        private:
+            CacheStatsHandle _handle;
+            const utf8*      _pUncountedReason;
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 다시 읽을 파일이 있는 캐시인지입니다(`AssetCacheRegistrationUtil::getReloadFunction`). 코드로 짓는 값 표(`AssetCache` 의 `AssetCacheSource::Built`)가 거짓으로 가린다. */
         static constexpr bool kReloadable = true;
@@ -115,8 +115,8 @@ namespace sw
          */
         static constexpr uint32 kUnusedGraceFrames = 300;
 
-        /** @brief 계측 선언(`CacheTracking`)을 받아 만듭니다. 선언 없이는 지을 수 없다. 나머지 상태는 구현이 갖습니다. */
-        explicit AssetCacheBase( const CacheTracking& tracking )
+        /** @brief 계측 선언(`Tracking`)을 받아 만듭니다. 선언 없이는 지을 수 없다. 나머지 상태는 구현이 갖습니다. */
+        explicit AssetCacheBase( const Tracking& tracking )
             : _stats{ tracking.getHandle() }
             , _pUncountedReason{ tracking.findUncountedReason() }
         {

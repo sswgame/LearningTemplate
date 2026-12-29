@@ -385,7 +385,7 @@ namespace sw::editor
         header.append( _label );
         header.append( 1, '\n' );
         // 머리를 내린 뒤 저널 · 백업 폴더 이름이 든 폴더 항목도 내린다(POSIX fsync(2): 파일의 fsync 는 폴더 항목을 내리지 않는다).
-        const bool bStarted = _journalPath.empty() == false && Internal::hasSeparator( _label ) == false && FileUtil::writeFile( _journalPath, header, FileWriteParams{ FileWriteMode::Append, FileSyncMode::Durable } ).has_value() &&
+        const bool bStarted = _journalPath.empty() == false && Internal::hasSeparator( _label ) == false && FileUtil::writeFile( _journalPath, header, FileUtil::WriteParams{ FileUtil::WriteParams::Mode::Append, FileUtil::WriteParams::SyncMode::Durable } ).has_value() &&
                               FileUtil::flushToStorage( _journalRoot ).has_value();
         if ( bStarted == false )
         {
@@ -411,7 +411,7 @@ namespace sw::editor
             bWritable = bWritable && keep.empty() == false && Internal::hasSeparator( keep ) == false;
         }
         // 줄은 단계가 디스크를 바꾸기 전에 저장 장치까지 내린다(쓰기 앞 기록) — 전원이 나가도 바뀐 것은 모두 줄이 있다.
-        const bool bRecorded = _bOpen != SW_FALSE && bWritable && FileUtil::writeFile( _journalPath, Internal::makeLine( step ), FileWriteParams{ FileWriteMode::Append, FileSyncMode::Durable } ).has_value();
+        const bool bRecorded = _bOpen != SW_FALSE && bWritable && FileUtil::writeFile( _journalPath, Internal::makeLine( step ), FileUtil::WriteParams{ FileUtil::WriteParams::Mode::Append, FileUtil::WriteParams::SyncMode::Durable } ).has_value();
         if ( bRecorded == false )
         {
             SW_LOG_ERROR_ID( "EditorFileTransaction.StepNotRecorded", "The file operation '%#' could not record its step for '%#' - the step was not done", _label, step._path.str() );

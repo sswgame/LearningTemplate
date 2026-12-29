@@ -30,9 +30,9 @@ namespace sw
                                   .str();
         (void)set( _status, string_view{ status } );
 
-        const optional<int32> cursorUnit = field.findUnitAt( cursor );
-        const SRPGUnit* const pCursor    = cursorUnit.has_value() ? field.findUnit( *cursorUnit ) : nullptr;
-        string                unitLine;
+        const optional<int32>              cursorUnit = field.findUnitAt( cursor );
+        const SRPGBattlefield::Unit* const pCursor    = cursorUnit.has_value() ? field.findUnit( *cursorUnit ) : nullptr;
+        string                             unitLine;
         if ( pCursor != nullptr )
         {
             unitLine = SW_LOCALIZED_MESSAGE( "SRPG", "Unit" )
@@ -47,7 +47,7 @@ namespace sw
         (void)set( _unit, string_view{ unitLine } );
 
         // 계통도: 고른 유닛, 없으면 커서 밑 유닛, 그도 없으면 첫 유닛(아군이 먼저 선다)의 기체와 개발 분기다.
-        const SRPGUnit* pShown = field.findUnit( director.getSelectedUnit() );
+        const SRPGBattlefield::Unit* pShown = field.findUnit( director.getSelectedUnit() );
         if ( pShown == nullptr )
             pShown = pCursor != nullptr ? pCursor : field.findUnit( 0 );
         const SRPGCatalog* const pCatalog    = director.findCatalog();

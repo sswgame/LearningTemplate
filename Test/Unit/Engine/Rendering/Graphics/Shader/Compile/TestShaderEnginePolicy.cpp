@@ -60,7 +60,7 @@ namespace
         static uint32 countTexture( const ShaderReflectionData& reflection, string_view prefix )
         {
             uint32 count = 0;
-            for ( const ShaderReflectedBinding& resource : reflection._listResource )
+            for ( const ShaderReflectionData::ReflectedBinding& resource : reflection._listResource )
             {
                 const string_view name = resource._name;
                 if ( StringUtil::startsWith( name, prefix ) && StringUtil::endsWith( name, "Sampler" ) == false )

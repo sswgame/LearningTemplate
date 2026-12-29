@@ -31,23 +31,6 @@ namespace sw
         Count,                                                ///< 끝 표식(종류의 수)이라 종류가 아니다
     };
 
-    /** @brief 프레임 종류 하나의 합계입니다. */
-    struct AutomationTimelineSlice
-    {
-        uint32   _frameCount{ 0 };
-        Duration _time{};
-    };
-
-    /** @brief 단계 앞에서 기다린(고정 대기 + 조건 대기) 한 덩어리입니다 — 가장 긴 몇 개만 남긴다. */
-    struct AutomationSlowWait
-    {
-        string   _stepType;        ///< 대기가 끝나고 처음 돈 단계의 이름
-        uint32   _stepNumber{ 0 }; ///< 그 단계의 파일 순번
-        uint32   _frameIndex{ 0 }; ///< 그 단계의 시나리오 프레임
-        uint32   _waitedFrameCount{ 0 };
-        Duration _waited{};
-    };
-
     /** @brief 프레임 하나에서 로그 줄이 가장 오래 끊긴 구간입니다. 긴 프레임이 무엇을 하느라 멈췄는지를 앞뒤 줄의 종류 id 로 좁힌다. */
     struct AutomationLogGap
     {
@@ -80,25 +63,6 @@ namespace sw
         string               _lastLogID{}; ///< 마지막으로 온 줄의 종류 id
     };
 
-    /** @brief 실행에서 가장 오래 걸린 프레임 하나입니다. 대기 덩어리(`AutomationSlowWait`)와 달리 종류를 가리지 않는다. */
-    struct AutomationSlowFrame
-    {
-        AutomationFrameType _type{ AutomationFrameType::Start };
-        string              _stepType;        ///< 그 프레임에 돌았거나 기다리던 단계의 이름. 시작 전이면 빈 글
-        uint32              _stepNumber{ 0 }; ///< 그 단계의 파일 순번
-        uint32              _frameIndex{ 0 }; ///< 시나리오 프레임
-        Duration            _time{};
-        AutomationLogGap    _logGap{};
-    };
-
-    /** @brief 단계를 돈 프레임(`StepRan`)의 벽시계를 그 프레임에 마지막으로 돈 단계 종류별로 더한 것입니다 - 무거운 단계 종류를 찾는다. */
-    struct AutomationStepTypeCost
-    {
-        string   _stepType;
-        uint32   _frameCount{ 0 };
-        Duration _time{};
-    };
-
     /**
      * @class AutomationTimeline
      * @brief 프레임마다 걸린 벽시계를 종류별로 더하고, 단계 앞 대기 가운데 가장 긴 것을 남깁니다(`AutomationRunner` 의 값 멤버).
@@ -108,6 +72,34 @@ namespace sw
     class SW_DEV_TOOLS_API AutomationTimeline
     {
     public:
+        /** @brief 프레임 종류 하나의 합계입니다. */
+        struct Slice
+        {
+            uint32   _frameCount{ 0 };
+            Duration _time{};
+        };
+
+        /** @brief 단계 앞에서 기다린(고정 대기 + 조건 대기) 한 덩어리입니다 — 가장 긴 몇 개만 남긴다. */
+        struct SlowWait
+        {
+            string   _stepType;        ///< 대기가 끝나고 처음 돈 단계의 이름
+            uint32   _stepNumber{ 0 }; ///< 그 단계의 파일 순번
+            uint32   _frameIndex{ 0 }; ///< 그 단계의 시나리오 프레임
+            uint32   _waitedFrameCount{ 0 };
+            Duration _waited{};
+        };
+
+        /** @brief 실행에서 가장 오래 걸린 프레임 하나입니다. 대기 덩어리(`SlowWait`)와 달리 종류를 가리지 않는다. */
+        struct SlowFrame
+        {
+            AutomationFrameType _type{ AutomationFrameType::Start };
+            string              _stepType;        ///< 그 프레임에 돌았거나 기다리던 단계의 이름. 시작 전이면 빈 글
+            uint32              _stepNumber{ 0 }; ///< 그 단계의 파일 순번
+            uint32              _frameIndex{ 0 }; ///< 시나리오 프레임
+            Duration            _time{};
+            AutomationLogGap    _logGap{};
+        };
+
         static constexpr uint32 kFrameTypeCount   = static_cast<uint32>( kEnumCount<AutomationFrameType> ); // 종류를 더하면 칸 수가 따라온다
         static constexpr uint32 kSlowestWaitKeep  = 5;
         static constexpr uint32 kSlowestFrameKeep = 5;
@@ -128,28 +120,36 @@ namespace sw
         /** @brief @p frameTime 걸린 프레임이 지금 남길 만큼(가장 긴 `kSlowestFrameKeep` 개 안) 길면 true 입니다. 부르는 쪽이 글을 복사하기 전에 묻는다. */
         [[nodiscard]] bool isAmongSlowestFrames( Duration frameTime ) const;
         /** @brief 긴 프레임 하나를 긴 순서 자리에 남깁니다. 짧아 들지 못하면 버립니다. */
-        void recordSlowFrame( AutomationSlowFrame frame );
+        void recordSlowFrame( SlowFrame frame );
         /**
          * @brief 한 줄 요약입니다 - 프레임 종류별 ms · 프레임 수, 무거운 단계 종류 몇 개, 가장 긴 단계 앞 대기, 가장 긴 프레임. 실행이 끝날 때 로그에 남겨
          *        보고 파일(`-scenario-report`)을 받지 않는 실행(CTest 체인)도 어디에 시간이 쓰였는지 남긴다.
          */
         [[nodiscard]] string describe() const;
 
-        [[nodiscard]] const AutomationTimelineSlice& getSlice( AutomationFrameType type ) const { return _arrSlice[static_cast<uint32>( type )]; }
+        [[nodiscard]] const Slice& getSlice( AutomationFrameType type ) const { return _arrSlice[static_cast<uint32>( type )]; }
         /** @brief 단계 앞 대기, 긴 순입니다(최대 `kSlowestWaitKeep` 개). */
-        [[nodiscard]] const vector<AutomationSlowWait>& getSlowestWaits() const { return _listSlowestWait; }
+        [[nodiscard]] const vector<SlowWait>& getSlowestWaits() const { return _listSlowestWait; }
         /** @brief 가장 오래 걸린 프레임, 긴 순입니다(최대 `kSlowestFrameKeep` 개). */
-        [[nodiscard]] const vector<AutomationSlowFrame>& getSlowestFrames() const { return _listSlowestFrame; }
+        [[nodiscard]] const vector<SlowFrame>& getSlowestFrames() const { return _listSlowestFrame; }
 
         /** @brief 보고 JSON 칸 이름의 앞머리입니다(`held` → `heldFrames` · `heldMilliseconds`). */
         [[nodiscard]] static const utf8* getTypeKey( AutomationFrameType type );
 
     private:
-        AutomationTimelineSlice        _arrSlice[kFrameTypeCount];
-        vector<AutomationSlowWait>     _listSlowestWait;
-        vector<AutomationSlowFrame>    _listSlowestFrame;
-        vector<AutomationStepTypeCost> _listStepTypeCost;
-        uint32                         _pendingWaitFrameCount;
-        Duration                       _pendingWait;
+        /** @brief 단계를 돈 프레임(`StepRan`)의 벽시계를 그 프레임에 마지막으로 돈 단계 종류별로 더한 것입니다 - 무거운 단계 종류를 찾는다. */
+        struct StepTypeCost
+        {
+            string   _stepType;
+            uint32   _frameCount{ 0 };
+            Duration _time{};
+        };
+
+        Slice                _arrSlice[kFrameTypeCount];
+        vector<SlowWait>     _listSlowestWait;
+        vector<SlowFrame>    _listSlowestFrame;
+        vector<StepTypeCost> _listStepTypeCost;
+        uint32               _pendingWaitFrameCount;
+        Duration             _pendingWait;
     };
 } // namespace sw

@@ -21,7 +21,7 @@ namespace sw::editor
     namespace
     {
         /** @brief 종류 이름, 같으면 에셋 id 순입니다. */
-        bool isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs )
+        bool isBefore( const CatalogFileList::Row& lhs, const CatalogFileList::Row& rhs )
         {
             const int32 byType = StringUtil::compare( lhs._typeLabel, rhs._typeLabel, TextCase::IgnoreCase );
             return byType != 0 ? byType < 0 : StringUtil::compare( lhs._assetID, rhs._assetID ) < 0;
@@ -183,14 +183,14 @@ namespace sw::editor
     {
     }
 
-    void CatalogFileList::setRows( vector<CatalogFileRow>&& listRow )
+    void CatalogFileList::setRows( vector<Row>&& listRow )
     {
         _listRow = std::move( listRow );
         VectorUtil::sort( _listRow, &isBefore );
         _bGroupsStale = SW_TRUE;
     }
 
-    const vector<CatalogFileGroup>& CatalogFileList::updateGroups( string_view filter )
+    const vector<CatalogFileList::Group>& CatalogFileList::updateGroups( string_view filter )
     {
         if ( _bGroupsStale == SW_FALSE && string_view{ _groupFilter } == filter )
             return _listGroup;
@@ -201,7 +201,7 @@ namespace sw::editor
         const EditorListFilter listFilter{ filter };
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listRow.size() ); ++rowIndex )
         {
-            const CatalogFileRow& row = _listRow[rowIndex];
+            const Row& row = _listRow[rowIndex];
             if ( listFilter.matchesAny( { string_view( row._assetID ), string_view( row._typeLabel ) } ) == false )
                 continue;
             if ( _listGroup.empty() || _listGroup.back()._typeLabel != row._typeLabel )

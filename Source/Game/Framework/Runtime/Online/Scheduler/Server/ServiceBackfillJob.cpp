@@ -16,7 +16,7 @@ namespace sw
 
     bool ServiceBackfillJob::initialize( ServiceScheduler& scheduler, const utf8* pJobID, Duration interval )
     {
-        ScheduleDef schedule;
+        ServiceScheduler::ScheduleDef schedule;
         schedule._jobID    = pJobID;
         schedule._type     = ScheduleType::Interval;
         schedule._interval = interval;

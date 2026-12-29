@@ -344,14 +344,14 @@ SW_TEST_CASE( SubsystemCollectionTest, InvalidGraphIsRejected )
         { "A", kArrMissing }
     } );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( missing.error().type() == Error::Type::NotFound );
     SW_EXPECT_TRUE( missing.error().detail() == "A -> Missing" );
     const expected<SubsystemGraph> twice = SubsystemCollectionTestAccess::computeGraph( {
         {"A", {}},
         {"A", {}}
     } );
     SW_REQUIRE_FALSE( twice.has_value() );
-    SW_EXPECT_TRUE( twice.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( twice.error().type() == Error::Type::AlreadyExists );
     SW_EXPECT_TRUE( twice.error().detail() == "A" );
 }
 

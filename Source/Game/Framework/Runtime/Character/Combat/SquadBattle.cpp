@@ -11,7 +11,7 @@
 
 namespace sw
 {
-    bool SquadBattle::start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed )
+    bool SquadBattle::start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const Modifiers& modifiers, uint32 seed )
     {
         _listMember.clear();
         _listPartHP.clear();
@@ -110,8 +110,8 @@ namespace sw
         }
         if ( bShoot == false )
             return;
-        const Ray  aim;
-        WeaponShot shot;
+        const Ray         aim;
+        WeaponState::Shot shot;
         if ( state._weapon.pullTrigger( aim, bNewPress, shot ) != WeaponFireResult::Fired )
             return;
         float32 scale = 1.0f;
@@ -170,7 +170,7 @@ namespace sw
             scale *= setup._fullBurstScale;
         if ( pChart != nullptr )
         {
-            const ElementReactionResult reaction = pChart->applyElement( _listPartAura[static_cast<size_t>( part )], def._element );
+            const ElementChart::ReactionResult reaction = pChart->applyElement( _listPartAura[static_cast<size_t>( part )], def._element );
             scale *= pChart->getMultiplier( def._element, partDef._element ) * reaction._multiplier;
             _reactionCount += reaction._reaction.empty() ? 0 : 1;
         }

@@ -29,20 +29,20 @@ namespace sw::editor
 {
     class EditorViewportMouseCapture;
 
-    /** @brief 기즈모가 이번 프레임에 그릴 값입니다(`RigTargetGizmoViewModel::gather`). */
-    struct RigTargetGizmoViewState
-    {
-        float4x4         _view{};       ///< 활성 카메라의 뷰 행렬
-        float4x4         _projection{}; ///< 캔버스 비율로 본 투영 행렬
-        float4x4         _world{};      ///< 기즈모를 놓을 대상의 월드 행렬(남겨 둔 값이 있으면 그 값)
-        GameObjectHandle _object{};     ///< 대상의 리그 컴포넌트를 가진 오브젝트(명령 순서가 끄는 대상을 가른다)
-        bool             _bAvailable{ false };
-        bool             _bRotate{ false };
-    };
-
     /** @brief 대상 오프셋 기즈모의 편집 상태입니다. 파일 머리말 참고. */
     struct SW_EDITOR_API RigTargetGizmoViewModel
     {
+        /** @brief 기즈모가 이번 프레임에 그릴 값입니다(`RigTargetGizmoViewModel::gather`). */
+        struct State
+        {
+            float4x4         _view{};       ///< 활성 카메라의 뷰 행렬
+            float4x4         _projection{}; ///< 캔버스 비율로 본 투영 행렬
+            float4x4         _world{};      ///< 기즈모를 놓을 대상의 월드 행렬(남겨 둔 값이 있으면 그 값)
+            GameObjectHandle _object{};     ///< 대상의 리그 컴포넌트를 가진 오브젝트(명령 순서가 끄는 대상을 가른다)
+            bool             _bAvailable{ false };
+            bool             _bRotate{ false };
+        };
+
         BoneTransform          _pending{};
         string                 _status{};      ///< 지난 저장 결과 줄
         uint64                 _objectID{ 0 }; ///< 기즈모를 놓은 대상의 오브젝트(0 이면 없음)
@@ -56,7 +56,7 @@ namespace sw::editor
          * @details 대상이 있는 동안 뷰포트 마우스(@p mouseCapture)를 가져가 선택 기즈모 · 클릭 선택이 비킨다. 대상이 없으면 놓는다.
          *          @p pActiveCamera 가 없으면 대상이 없는 것과 같다.
          */
-        void gather( const CameraComponent* pActiveCamera, float32 canvasAspect, RigTargetGizmoViewState& outState, EditorViewportMouseCapture& mouseCapture );
+        void gather( const CameraComponent* pActiveCamera, float32 canvasAspect, State& outState, EditorViewportMouseCapture& mouseCapture );
         /**
          * @brief 기즈모 명령들을 차례로 적용합니다. 끌기는 옮긴 행렬을 대상의 부모 공간으로 옮겨 남겨 두고, 놓기는 남겨 둔 값을 리그 파일에 되써 넣는다(되돌리기 하나).
          * @details 잡기는 받지 않는다(되돌리기는 파일 글 전후다). 옮기지 않은 끌기의 놓기는 쓰지 않는다. 저장하지 못했으면 남겨 둔 값을 버려 기즈모가 파일 값으로 돌아온다.

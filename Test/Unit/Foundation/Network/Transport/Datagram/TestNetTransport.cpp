@@ -151,8 +151,8 @@ SW_TEST_CASE( NetTransportTest, ResolveAddressReadsNumbersAndAsksTheResolverForN
 SW_TEST_CASE( NetTransportTest, LoopbackDeliversInSendOrderOnNextUpdate )
 {
     LoopbackNetwork    network;
-    LoopbackTransport* pSender   = network.createEndpoint( 7000 );
-    LoopbackTransport* pReceiver = network.createEndpoint( 7001 );
+    LoopbackNetwork::Transport* pSender   = network.createEndpoint( 7000 );
+    LoopbackNetwork::Transport* pReceiver = network.createEndpoint( 7001 );
     SW_REQUIRE_NOT_NULL( pSender );
     SW_REQUIRE_NOT_NULL( pReceiver );
     SW_EXPECT_NULL( network.createEndpoint( 7001 ) ); // 한 포트에 엔드포인트 하나
@@ -185,8 +185,8 @@ SW_TEST_CASE( NetTransportTest, LoopbackWaitReturnsOnDatagramAndWake )
 {
     const Duration     longWait = Duration::fromSeconds( constant::time::kSecondsPerHour );
     LoopbackNetwork    network;
-    LoopbackTransport* pSender   = network.createEndpoint( 7000 );
-    LoopbackTransport* pReceiver = network.createEndpoint( 7001 );
+    LoopbackNetwork::Transport* pSender   = network.createEndpoint( 7000 );
+    LoopbackNetwork::Transport* pReceiver = network.createEndpoint( 7001 );
     SW_REQUIRE_NOT_NULL( pSender );
     SW_REQUIRE_NOT_NULL( pReceiver );
 
@@ -223,8 +223,8 @@ SW_TEST_CASE( NetTransportBenchTest, LoopbackDatagramCost, ._pTags = "bench", ._
     static constexpr int32 kDatagramCount = 100000;
     static constexpr int32 kBatchCount    = 50;
     LoopbackNetwork        network;
-    LoopbackTransport*     pSender   = network.createEndpoint( 7000 );
-    LoopbackTransport*     pReceiver = network.createEndpoint( 7001 );
+    LoopbackNetwork::Transport*     pSender   = network.createEndpoint( 7000 );
+    LoopbackNetwork::Transport*     pReceiver = network.createEndpoint( 7001 );
     SW_REQUIRE_NOT_NULL( pSender );
     SW_REQUIRE_NOT_NULL( pReceiver );
     uint8 arrPayload[kNetMaxPacketSize];
@@ -334,7 +334,7 @@ SW_TEST_CASE( NetTransportTest, SameHostIgnoresThePortOnly )
  */
 SW_TEST_CASE( NetTransportTest, HostPortTextSplitsLikeAddressParse )
 {
-    NetHostPortText parts;
+    NetAddress::HostPortText parts;
     SW_REQUIRE_TRUE( NetAddress::splitHostPort( "cache.local:6380", parts ) );
     SW_EXPECT_TRUE( parts._host == "cache.local" && parts._port == "6380" && parts._bHasPort && parts._bIpv6Literal == false );
     SW_REQUIRE_TRUE( NetAddress::splitHostPort( "[::1]:7777", parts ) );

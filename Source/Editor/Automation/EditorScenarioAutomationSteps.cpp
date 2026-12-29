@@ -149,7 +149,7 @@ namespace sw::editor
             {
                 if ( EditorAutomationTags::setEnabled( true ) )
                     return {};
-                return unexpected( Error{ ErrorType::Unsupported, "needs the editor (no editor context to record widget marks - run with -EnableEditor)" } );
+                return unexpected( Error{ Error::Type::Unsupported, "needs the editor (no editor context to record widget marks - run with -EnableEditor)" } );
             }
 
             // ------------------------------------------------------------------------------
@@ -175,7 +175,7 @@ namespace sw::editor
             }
 
             /** @brief 레이블 @p mark 를 찾아 @p outFound 에 담습니다. 없으면 실패를 남기고 false 입니다. */
-            [[nodiscard]] static bool tryGetTag( IAutomationStepContext& runner, const AutomationStep& step, const string& mark, EditorAutomationTag& outFound )
+            [[nodiscard]] static bool tryGetTag( IAutomationStepContext& runner, const AutomationStep& step, const string& mark, EditorAutomationTags::Tag& outFound )
             {
                 if ( EditorAutomationTags::tryGet( mark, outFound ) )
                     return true;
@@ -189,7 +189,7 @@ namespace sw::editor
              */
             static bool reportClippedMark( IAutomationStepContext& runner, const AutomationStep& step, const string& mark )
             {
-                EditorAutomationTag found{};
+                EditorAutomationTags::Tag found{};
                 if ( EditorAutomationTags::tryGet( mark, found ) == false || found._bClipped == false )
                     return false;
                 runner.recordFailureFormat( step, "editor widget '%#' is still outside the visible area of its window after scrolling it into view (a collapsed header or a non-scrolling window hides it)", mark );
@@ -252,8 +252,8 @@ namespace sw::editor
             {
                 if ( mark.empty() )
                     return;
-                EditorAutomationTag found{};
-                const bool          bDrawn = EditorAutomationTags::tryGet( mark, found );
+                EditorAutomationTags::Tag found{};
+                const bool                bDrawn = EditorAutomationTags::tryGet( mark, found );
                 if ( bDrawn && found._bClipped )
                     EditorAutomationTags::requestScrollIntoView( mark );
                 inoutbDrawn  = inoutbDrawn && bDrawn;
@@ -423,7 +423,7 @@ namespace sw::editor
             static bool runDropFiles( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const EditorDropFilesParams params = step.readValidatedProperties<EditorDropFilesParams>();
-                EditorAutomationTag         found{};
+                EditorAutomationTags::Tag   found{};
                 if ( tryGetTag( runner, step, params._mark, found ) == false )
                     return true;
                 vector<string> listPath;
@@ -443,9 +443,9 @@ namespace sw::editor
              */
             static bool runDrag( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const EditorDragParams params = step.readValidatedProperties<EditorDragParams>();
-                const string&          mark   = params._mark;
-                EditorAutomationTag    found{};
+                const EditorDragParams    params = step.readValidatedProperties<EditorDragParams>();
+                const string&             mark   = params._mark;
+                EditorAutomationTags::Tag found{};
                 if ( tryGetTag( runner, step, mark, found ) == false )
                     return true;
                 if ( reportClippedMark( runner, step, mark ) || reportUnreachableMark( runner, step, mark, params._anchor ) )
@@ -462,7 +462,7 @@ namespace sw::editor
                 // `toMark` 는 끝을 다른 위젯의 가운데로 잡는다 — 끌어 놓기(Hierarchy 행을 다른 행에, 에셋을 슬롯에)의 받는 쪽을 픽셀 거리로 세지 않는다.
                 if ( params._toMark.empty() == false )
                 {
-                    EditorAutomationTag target{};
+                    EditorAutomationTags::Tag target{};
                     if ( tryGetTag( runner, step, params._toMark, target ) == false )
                         return true;
                     deltaX = static_cast<float64>( ( target._min._x + target._max._x ) * 0.5f - start._x );
@@ -555,7 +555,7 @@ namespace sw::editor
                 KeyArgs                args;
                 args._state = params._state;
                 if ( parseKeyChord( params._key, args._listKey ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "unknown key (ImGui key names, e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "unknown key (ImGui key names, e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
                 return args;
             }
 
@@ -611,7 +611,7 @@ namespace sw::editor
                 if ( component.empty() )
                     return {};
                 if ( editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( hashed_string( component ) ) == nullptr )
-                    return unexpected( Error{ ErrorType::NotFound, "unknown component type", component } );
+                    return unexpected( Error{ Error::Type::NotFound, "unknown component type", component } );
                 return {};
             }
 
@@ -755,13 +755,13 @@ namespace sw::editor
                 const bool                         bRequested = pState != nullptr && pState->_pRequestedStep == &step;
                 if ( pState != nullptr )
                     pState->_pRequestedStep = nullptr;
-                const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
+                const vector_reference<const EditorSelfTestRunner::Result> listResult = EditorSelfTestRunner::getResults();
                 if ( bRequested == false || listResult.empty() )
                 {
                     runner.recordFailureFormat( step, "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", getSelfTestFilter( step ) );
                     return true;
                 }
-                for ( const EditorSelfTestResult& result : listResult )
+                for ( const EditorSelfTestRunner::Result& result : listResult )
                 {
                     if ( result._bPassed == false )
                         runner.recordFailureFormat( step, "self test %#: %#", result._id, result._reason );

@@ -83,14 +83,14 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
                 const int32 processID = child.getProcessID();
                 if ( child.getNativeHandle() == nullptr || processID <= 0 )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the child process is not running - nothing to dump" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the child process is not running - nothing to dump" } );
                 string path{ dumpPath };
                 // 파일 층(`PlatformFileUtil`)을 거치지 않고 OS 에 바로 연다(구분자는 실행 파일 이름과 같은 규칙으로 바꾼다).
                 string nativePath{ path };
                 StringUtil::replaceChar( nativePath, '/', '\\' );
                 ScopedWindowsHandle file{ CreateFileW( StringUtil::utf8ToUTF16( nativePath.c_str() ).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr ) };
                 if ( file.isValid() == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "could not create the dump file", path } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "could not create the dump file", path } );
                 // 남의 프로세스라 스냅샷이 필요 없다(자기 덤프의 로더 교착은 덤프하는 스레드가 덤프되는 프로세스 안에 있을 때의 일이다 — `WindowsCrashHandler`).
                 constexpr MINIDUMP_TYPE kDumpType = static_cast<MINIDUMP_TYPE>( MiniDumpWithThreadInfo | MiniDumpWithIndirectlyReferencedMemory );
                 const BOOL              bWritten  = MiniDumpWriteDump( static_cast<HANDLE>( child.getNativeHandle() ), static_cast<DWORD>( processID ), file.get(), kDumpType, nullptr, nullptr, nullptr );
@@ -100,21 +100,21 @@ namespace sw
                 {
                     fixed_string<constant::buffer::kMax1024> detail;
                     formatstring( detail, "%# (error %#)", path, static_cast<uint32>( dumpError ) );
-                    return unexpected( Error{ ErrorType::ExternalFailure, "MiniDumpWriteDump failed on the child process", detail.view() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "MiniDumpWriteDump failed on the child process", detail.view() } );
                 }
                 return path;
 #elif defined( SW_PLATFORM_WEB )
-                return unexpected( Error{ ErrorType::Unsupported, "the browser has no child processes to dump" } );
+                return unexpected( Error{ Error::Type::Unsupported, "the browser has no child processes to dump" } );
 #elif defined( SW_PLATFORM_POSIX )
                 // 남의 프로세스를 할당 없이 덤프할 길이 없다 — 자식의 크래시 처리기가 제 보고를 쓴다
                 // 크래시 처리기가 스택을 따라가고 보고를 쓰는 시간 — 넘으면 부른 쪽이 죽인다(보고는 반쯤일 수 있다).
                 constexpr Duration kCrashReportWait = Duration::fromSeconds( 15 );
                 const pid_t        childPid         = static_cast<pid_t>( child.getProcessID() );
                 if ( childPid <= 0 )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the child process is not running - nothing to dump" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the child process is not running - nothing to dump" } );
                 // 그룹이 아니라 자식 하나에만 보낸다 — 손자의 크래시 보고는 이 멈춤과 무관하다.
                 if ( kill( childPid, SIGABRT ) != 0 )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
                 (void)Process::waitForAnyExit( { &child }, kCrashReportWait ); // 보고를 쓰고 끝나면 바로 깬다. 시한을 넘긴 자식은 부른 쪽이 죽인다
                 return string( "the child's crash report (SIGABRT - see its CrashReports folder and log)" );
 #else
@@ -125,7 +125,7 @@ namespace sw
             /** @brief `-scenario-backends` 를 거절하는 오류입니다. 받는 이름은 백엔드 기술자 표의 명령줄 이름이라 대상 끝에 그 목록을 붙인다(손으로 적은 목록이 `wgpu` 를 빠뜨렸다). */
             static Error makeBackendListError( const utf8* pMessage, string_view name )
             {
-                Error error{ ErrorType::InvalidArgument, pMessage, name };
+                Error error{ Error::Type::InvalidArgument, pMessage, name };
                 error.appendDetail( name.empty() ? "takes all | " : " - takes all | " );
                 const utf8* pSeparator = "";
                 for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
@@ -320,8 +320,8 @@ namespace sw
              */
             static vector<string> compareChildRecords( const vector<ChildStageReports>& listChildReport, const vector<unique_ptr<Child>>& listChild )
             {
-                vector<pair<string, vector<AutomationBackendRecords>>> listScenarioRecord; // 시나리오 경로 · 그 시나리오가 통과한 백엔드의 기록(체인 순서)
-                vector<string>                                         listProblem;
+                vector<pair<string, vector<AutomationPerBackend::Records>>> listScenarioRecord; // 시나리오 경로 · 그 시나리오가 통과한 백엔드의 기록(체인 순서)
+                vector<string>                                              listProblem;
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
                     const Child& child = *listChild[childIndex];
@@ -340,11 +340,11 @@ namespace sw
                         }
                         if ( stageReport->_exitCode != 0 )
                             continue;
-                        AutomationBackendRecords records{ child._backend, stageReport->_listRecord };
-                        auto                     it = std::find_if( listScenarioRecord.begin(), listScenarioRecord.end(), [&]( const auto& entry )
+                        AutomationPerBackend::Records records{ child._backend, stageReport->_listRecord };
+                        auto                          it = std::find_if( listScenarioRecord.begin(), listScenarioRecord.end(), [&]( const auto& entry )
                         { return entry.first == listPath[stage]; } );
                         if ( it == listScenarioRecord.end() )
-                            it = listScenarioRecord.emplace( listScenarioRecord.end(), listPath[stage], vector<AutomationBackendRecords>{} );
+                            it = listScenarioRecord.emplace( listScenarioRecord.end(), listPath[stage], vector<AutomationPerBackend::Records>{} );
                         it->second.push_back( std::move( records ) );
                     }
                 }
@@ -393,7 +393,7 @@ namespace sw
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
                     const unique_ptr<Child>& pChild = listChild[childIndex];
-                    report.beginItem( TestReportItem{ pChild->_backend, pChild->_exitCode.has_value() ? describeExitCode( *pChild->_exitCode ) : "unfinished", {}, {}, pChild->_finishedAtUnixMs > pChild->_startedAtUnixMs ? static_cast<uint64>( pChild->_finishedAtUnixMs - pChild->_startedAtUnixMs ) : 0u, nullptr } );
+                    report.beginItem( TestReportWriter::Item{ pChild->_backend, pChild->_exitCode.has_value() ? describeExitCode( *pChild->_exitCode ) : "unfinished", {}, {}, pChild->_finishedAtUnixMs > pChild->_startedAtUnixMs ? static_cast<uint64>( pChild->_finishedAtUnixMs - pChild->_startedAtUnixMs ) : 0u, nullptr } );
                     writer.key( AutomationReportKey::kStartedAtUnixMs );
                     writer.valueInt( pChild->_startedAtUnixMs );
                     writer.key( AutomationReportKey::kStages );
@@ -476,7 +476,7 @@ namespace sw
             return AutomationBackendSplit::EveryBackendPart;
         if ( text == "one-backend" )
             return AutomationBackendSplit::OneBackendPart;
-        return unexpected( Error{ ErrorType::InvalidArgument, "-scenario-backend-split takes independent | all | every-backend | one-backend", text } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "-scenario-backend-split takes independent | all | every-backend | one-backend", text } );
     }
 
     vector<string> AutomationPerBackend::filterPassThroughArguments( const vector<string>& listOriginalArgument )
@@ -619,33 +619,33 @@ namespace sw
                                                                                                                    : "FAILED";
 
         utf8 arrBuffer[constant::buffer::kMax256];
-        test::TestResultLine::format( arrBuffer, constant::buffer::kMax256, test::TestResultType::Scenario, pName, {
-                                                                                                                       {"stages",  stageCount},
-                                                                                                                       {"failed", failedCount},
-                                                                                                                       {"notRun", notRunCount}
+        test::TestResultLine::format( arrBuffer, constant::buffer::kMax256, test::TestResultLine::Type::Scenario, pName, {
+                                                                                                                             {"stages",  stageCount},
+                                                                                                                             {"failed", failedCount},
+                                                                                                                             {"notRun", notRunCount}
         } );
         return string( arrBuffer );
     }
 
-    vector<string> AutomationPerBackend::findRecordMismatches( const vector<AutomationBackendRecords>& listRecord )
+    vector<string> AutomationPerBackend::findRecordMismatches( const vector<Records>& listRecord )
     {
         using Internal = AutomationPerBackendInternal;
         vector<string> listMismatch;
         if ( listRecord.size() < 2 )
             return listMismatch;
         size_t recordCount = 0;
-        for ( const AutomationBackendRecords& records : listRecord )
+        for ( const Records& records : listRecord )
         {
             recordCount = MathUtil::max( recordCount, records._listRecord.size() );
         }
         for ( size_t recordIndex = 0; recordIndex < recordCount; ++recordIndex )
         {
-            const auto recordAt = [recordIndex]( const AutomationBackendRecords& records ) -> const AutomationRecord*
+            const auto recordAt = [recordIndex]( const Records& records ) -> const AutomationRecord*
             {
                 return recordIndex < records._listRecord.size() ? &records._listRecord[recordIndex] : nullptr;
             };
             const AutomationRecord* const pFirst = recordAt( listRecord.front() );
-            if ( VectorUtil::allOf( listRecord, [&]( const AutomationBackendRecords& records )
+            if ( VectorUtil::allOf( listRecord, [&]( const Records& records )
             {
                 const AutomationRecord* const pRecord = recordAt( records );
                 return pRecord == pFirst || ( pRecord != nullptr && pFirst != nullptr && *pRecord == *pFirst );
@@ -653,7 +653,7 @@ namespace sw
                 continue;
             // 측정값은 이름만 견준다. 값은 백엔드마다 달라도 보고 · 이력에는 그대로 남는다
             const bool bSameMeasuredName = pFirst != nullptr && pFirst->_bMeasured &&
-                                           VectorUtil::allOf( listRecord, [&]( const AutomationBackendRecords& records )
+                                           VectorUtil::allOf( listRecord, [&]( const Records& records )
             {
                 const AutomationRecord* const pRecord = recordAt( records );
                 return pRecord != nullptr && pRecord->_bMeasured && Internal::isSameRecordName( *pRecord, *pFirst );
@@ -662,7 +662,7 @@ namespace sw
                 continue;
             // 이름은 그 순번이 있는 첫 백엔드의 것이다 — 다른 백엔드의 값은 이름이 같을 때만 값으로 적는다.
             const AutomationRecord* pNamed = nullptr;
-            for ( const AutomationBackendRecords& records : listRecord )
+            for ( const Records& records : listRecord )
             {
                 pNamed = recordAt( records );
                 if ( pNamed != nullptr )
@@ -671,7 +671,7 @@ namespace sw
             SW_ASSERT( pNamed != nullptr ); // 이 순번은 어느 백엔드엔가 있다(recordCount)
             StringBuilder<constant::buffer::kMax256> message;
             message.appendFormat( "record #%# 'frame %# %#':", static_cast<uint64>( recordIndex + 1 ), pNamed->_frame, pNamed->_watch );
-            for ( const AutomationBackendRecords& records : listRecord )
+            for ( const Records& records : listRecord )
             {
                 const AutomationRecord* const pRecord = recordAt( records );
                 message.appendFormat( " %#=", records._backend );

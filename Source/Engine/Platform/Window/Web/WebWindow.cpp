@@ -47,7 +47,7 @@ namespace sw
             static int32 toPixel( double cssValue, float32 ratio ) { return MathUtil::roundToInt<int32>( static_cast<float32>( cssValue ) * ratio ); }
         };
 
-        const WindowPlatformFactory s_webWindowFactory{
+        const WindowPlatform::Factory s_webWindowFactory{
             []() -> unique_ptr<GenericWindow>
         { return make_unique<WebWindow>(); },
             []() -> unique_ptr<ISplashBackend>

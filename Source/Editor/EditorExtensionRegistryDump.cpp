@@ -47,7 +47,7 @@ namespace sw::editor
             return;
 
         // 패널은 등록 줄이 아니라 매니저가 만든 인스턴스를 본다 — 메뉴에 보이는 제목까지 같이 남긴다.
-        for ( const EditorPanelEntry& entry : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
+        for ( const EditorPanelCollectionSubsystem::Entry& entry : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
         {
             SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryPanel", "EditorExtensionRegistry|panel|%#|%#|%#", entry._id.c_str(), EnumNameCache::getEnumName( entry._category ),
                             entry._title.c_str() );
@@ -61,7 +61,7 @@ namespace sw::editor
         EditorExtensionRegistryDumpInternal::dumpIDs<EditorGameStepRegistration>();
 
         const EditorCommandSubsystem& registry = editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>();
-        for ( const EditorMenu& menu : registry.getMenus() )
+        for ( const EditorCommandSubsystem::Menu& menu : registry.getMenus() )
         {
             string itemText;
             for ( const EditorMenuItem& item : menu._listItem )

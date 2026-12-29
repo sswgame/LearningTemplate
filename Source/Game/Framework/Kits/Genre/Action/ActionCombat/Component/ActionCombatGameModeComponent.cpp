@@ -228,11 +228,11 @@ namespace sw
 
     void ActionCombatGameModeComponent::configureRoom( ActionCombatRoom& room ) const
     {
-        ActionCombatRoomLayout layout;
+        ActionCombatRoom::Layout layout;
         layout._listEntranceSpawn = _listEntranceSpawn;
         layout._listHallSpawn     = _listHallSpawn;
         layout._listBossSpawn     = _listBossSpawn;
-        room.setSite( ActionCombatRoomSite{ _mapPath, _zoneID, _returnMapPath } );
+        room.setSite( ActionCombatRoom::Site{ _mapPath, _zoneID, _returnMapPath } );
         room.setSettings( _roomSettings );
         room.setLayout( layout );
     }

@@ -14,24 +14,6 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
-namespace sw
-{
-    /**
-     * @struct ObjectClipboardEntry
-     * @brief 복사한 오브젝트 하나입니다. 서브트리는 부모부터 차례로 담긴다.
-     */
-    struct ObjectClipboardEntry
-    {
-        hashed_string _name;
-        uint64        _savedID{ 0 };          ///< 복사한 때의 오브젝트 id(붙여 넣을 때 사본끼리 잇는 열쇠)
-        vector<uint8> _stateBytes;            ///< `ObjectStateSerializer::save` 결과
-        string        _prefabPath;            ///< 프리팹 인스턴스였으면 그 경로
-        uint64        _prefabSourceHash{ 0 }; ///< 복사한 인스턴스가 나온 프리팹의 판. 사본도 그 판에서 나온 내용이다
-        string        _prefabOverrideXML;     ///< 원본이 읽은 덮어쓰기 — 사본도 대상 없는 항목을 남긴다(유니티의 복제)
-        bool          _bRoot{ SW_FALSE };     ///< 복사한 루트(붙여 넣을 때 씬의 루트로 둔다)
-    };
-} // namespace sw
-
 namespace sw::editor
 {
     /**
@@ -41,6 +23,21 @@ namespace sw::editor
     class SW_EDITOR_API ObjectClipboardSubsystem final : public EditorSubsystem
     {
     public:
+        /**
+         * @struct Entry
+         * @brief 복사한 오브젝트 하나입니다. 서브트리는 부모부터 차례로 담긴다.
+         */
+        struct Entry
+        {
+            hashed_string _name;
+            uint64        _savedID{ 0 };          ///< 복사한 때의 오브젝트 id(붙여 넣을 때 사본끼리 잇는 열쇠)
+            vector<uint8> _stateBytes;            ///< `ObjectStateSerializer::save` 결과
+            string        _prefabPath;            ///< 프리팹 인스턴스였으면 그 경로
+            uint64        _prefabSourceHash{ 0 }; ///< 복사한 인스턴스가 나온 프리팹의 판. 사본도 그 판에서 나온 내용이다
+            string        _prefabOverrideXML;     ///< 원본이 읽은 덮어쓰기 — 사본도 대상 없는 항목을 남긴다(유니티의 복제)
+            bool          _bRoot{ SW_FALSE };     ///< 복사한 루트(붙여 넣을 때 씬의 루트로 둔다)
+        };
+
         SW_SUBSYSTEM_NAME( "ObjectClipboardSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { clear(); }
         /** @brief 앞선 인스턴스가 맡긴 버퍼를 되찾습니다. */
@@ -49,15 +46,15 @@ namespace sw::editor
         void shutdownSubsystem() override;
 
         /** @brief 버퍼를 @p listEntry 로 바꿉니다. */
-        void setEntries( vector<ObjectClipboardEntry>&& listEntry ) { _listEntry = std::move( listEntry ); }
+        void setEntries( vector<Entry>&& listEntry ) { _listEntry = std::move( listEntry ); }
         /** @brief 지금 담긴 오브젝트들입니다. 비어 있으면 복사한 것이 없습니다. */
-        [[nodiscard]] const vector<ObjectClipboardEntry>& getEntries() const { return _listEntry; }
+        [[nodiscard]] const vector<Entry>& getEntries() const { return _listEntry; }
 
     private:
         /** @brief 버퍼를 비웁니다. */
         void clear() { _listEntry.clear(); }
 
     private:
-        vector<ObjectClipboardEntry> _listEntry;
+        vector<Entry> _listEntry;
     };
 } // namespace sw::editor

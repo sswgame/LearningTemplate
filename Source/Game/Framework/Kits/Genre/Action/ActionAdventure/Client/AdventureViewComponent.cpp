@@ -233,10 +233,10 @@ namespace sw
 
     void AdventureViewComponent::submitInput( const GameModeInput& input, AdventureGameModeComponent& director )
     {
-        const AdventurePlayerCommand command{ input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ), input.wasActionTriggered( _cookAction ),
-                                              input.wasActionTriggered( _torchAction ),
-                                              input.wasActionTriggered( _powerNextAction ), input.wasActionTriggered( _powerUseAction ), input.wasActionTriggered( _stowAction ),
-                                              input.wasActionTriggered( _orbRewardAction ), input.wasActionTriggered( _sprintAction ), input.isActionDown( _useAction ) };
+        const AdventureGameModeComponent::PlayerCommand command{ input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ), input.wasActionTriggered( _cookAction ),
+                                                                 input.wasActionTriggered( _torchAction ),
+                                                                 input.wasActionTriggered( _powerNextAction ), input.wasActionTriggered( _powerUseAction ), input.wasActionTriggered( _stowAction ),
+                                                                 input.wasActionTriggered( _orbRewardAction ), input.wasActionTriggered( _sprintAction ), input.isActionDown( _useAction ) };
         (void)director.submitPlayerInput( command ); // 열린 판인지는 위에서 보았다
     }
 

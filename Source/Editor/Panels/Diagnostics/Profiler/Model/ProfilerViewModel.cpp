@@ -57,7 +57,7 @@ namespace sw::editor
             const MemoryProfileStats stats = pProfiler->getStats( tag );
             if ( tag != MemoryTag::Unknown && stats._totalAllocatedBytes == 0 )
                 continue;
-            outState._listTag.push_back( ProfilerMemoryTagRow{ tag, stats } );
+            outState._listTag.push_back( ProfilerMemoryViewState::TagRow{ tag, stats } );
         }
         return true;
     }
@@ -93,7 +93,7 @@ namespace sw::editor
         MemoryProfiler* pProfiler = findMemoryProfiler();
         if ( pProfiler == nullptr )
             return;
-        MemoryLeakSpan& leakSpan = pProfiler->getLeakSpan();
+        MemoryProfiler::LeakSpan& leakSpan = pProfiler->getLeakSpan();
         if ( leakSpan.isOpen() )
             outReport = leakSpan.close();
         leakSpan.open( LeakSpanDetail::FullStacks );
@@ -116,7 +116,7 @@ namespace sw::editor
         // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다.
         for ( const RHIMemoryType type : tracker.makeTypeOrderByLiveBytes() )
         {
-            outState._listRow.push_back( ProfilerGPUMemoryRow{ type, tracker.getStats( type ) } );
+            outState._listRow.push_back( ProfilerGPUMemoryViewState::Row{ type, tracker.getStats( type ) } );
         }
         return true;
     }
@@ -174,10 +174,10 @@ namespace sw::editor
         outState._listRow.reserve( mapTypeToCount.size() );
         for ( const auto& [pTypeInfo, count] : mapTypeToCount )
         {
-            outState._listRow.push_back( ProfilerComponentRow{ string{ pTypeInfo->_name.c_str() }, count } );
+            outState._listRow.push_back( ProfilerSceneViewState::ComponentRow{ string{ pTypeInfo->_name.c_str() }, count } );
         }
         // 많은 것부터 보여 주고, 수가 같으면 이름순으로 둔다.
-        VectorUtil::sort( outState._listRow, []( const ProfilerComponentRow& lhs, const ProfilerComponentRow& rhs )
+        VectorUtil::sort( outState._listRow, []( const ProfilerSceneViewState::ComponentRow& lhs, const ProfilerSceneViewState::ComponentRow& rhs )
         {
             if ( lhs._instanceCount != rhs._instanceCount )
                 return lhs._instanceCount > rhs._instanceCount;

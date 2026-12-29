@@ -260,7 +260,7 @@ SW_TEST_CASE( BuoyancyTest, FallsOffTheRiverEndIntoThePoolBelow )
 /** @brief [BuoyancyTest] 셰이프 폰툰의 부피 합은 셰이프 부피와 같다 — 구 1 개, 상자는 긴 두 축으로 4 개, 캡슐 2 개 */
 SW_TEST_CASE( BuoyancyTest, ShapePontoonsKeepTheShapeVolume )
 {
-    BuoyancyPontoon    arrPontoon[PhysicsShapeVolumeSamples::kMaxCount]{};
+    BuoyancyPontoon    arrPontoon[PhysicsShapeDesc3D::VolumeSamples::kMaxCount]{};
     PhysicsShapeDesc3D longBox;
     longBox._halfExtents = float3{ 2.0f, 0.1f, 0.5f };
     const uint32 count   = BuoyancyPontoon::makeShapePontoons( longBox, arrPontoon );
@@ -292,9 +292,9 @@ SW_TEST_CASE( BuoyancyTest, WaterfallFlowIsFasterAndRoughWithAPlungeAtItsFoot )
     river.setRiverPath( { float3{ 0.0f, 8.0f, 0.0f }, float3{ 10.0f, 8.0f, 0.0f }, float3{ 14.0f, 4.0f, 0.0f }, float3{ 30.0f, 4.0f, 0.0f } }, 4.0f );
     river.setFlow( 1.0f, 0.0f );
 
-    WaterFlowSample flat{};
-    WaterFlowSample fall{};
-    WaterFlowSample foot{};
+    WaterBodyComponent::FlowSample flat{};
+    WaterBodyComponent::FlowSample fall{};
+    WaterBodyComponent::FlowSample foot{};
     SW_REQUIRE_TRUE( river.tryGetRiverFlow( 5.0f, 0.0f, flat ) );
     SW_REQUIRE_TRUE( river.tryGetRiverFlow( 12.0f, 0.0f, fall ) );
     SW_REQUIRE_TRUE( river.tryGetRiverFlow( 14.5f, 0.0f, foot ) );

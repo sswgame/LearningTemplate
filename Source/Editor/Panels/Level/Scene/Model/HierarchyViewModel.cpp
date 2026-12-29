@@ -177,7 +177,7 @@ namespace sw::editor
         return pGameCamera != nullptr && &pGameCamera->getOwner() == &root && root.hasChildren() == false && root.getComponents().size() == 1;
     }
 
-    void HierarchyViewModel::gather( string_view filterText, const HierarchyRowVisibleRange& window, HierarchyViewState& outState )
+    void HierarchyViewModel::gather( string_view filterText, const RowVisibleRange& window, HierarchyViewState& outState )
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.hierarchy.gather" );
         outState._renameStartText.clear();
@@ -274,11 +274,11 @@ namespace sw::editor
         _bClickedThisFrame = SW_FALSE;
     }
 
-    void HierarchyViewModel::collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outListRow ) const
+    void HierarchyViewModel::collectDetailRows( const RowVisibleRange& window, vector<uint32>& outListRow ) const
     {
         outListRow.clear();
-        const vector<HierarchyTreeRow>& listRow  = _rowModel.getRows();
-        const uint32                    rowCount = static_cast<uint32>( listRow.size() );
+        const vector<HierarchyRowTree::TreeRow>& listRow  = _rowModel.getRows();
+        const uint32                             rowCount = static_cast<uint32>( listRow.size() );
         if ( rowCount == 0 )
             return;
         if ( window._bSkipOffscreenRows == false )
@@ -335,8 +335,8 @@ namespace sw::editor
     bool HierarchyViewModel::fillRowDetail( uint32 row, GameObjectManager& manager, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene,
                                             HierarchyRowEntry& outEntry ) const
     {
-        const HierarchyTreeRow& treeRow    = _rowModel.getRows()[row];
-        const bool              bObjectRow = treeRow._type == HierarchyRowType::Object;
+        const HierarchyRowTree::TreeRow& treeRow    = _rowModel.getRows()[row];
+        const bool                       bObjectRow = treeRow._type == HierarchyRowType::Object;
         // 행은 id 만 든다. 세부를 채우는 행(화면에 보이는 수십 개)마다 찾고, 찾기는 잠금 · 해시 없는 칸 읽기다(`GameObjectRegistry::findGameObjectByID` 의 빠른 길).
         GameObject* const pObject    = manager.findGameObjectByID( treeRow._objectID );
         Component* const  pComponent = pObject != nullptr && bObjectRow == false ? pObject->findComponentByID( treeRow._id ) : nullptr;
@@ -622,7 +622,7 @@ namespace sw::editor
         } );
     }
 
-    void HierarchyViewModel::selectAllWith( const HierarchySelectSameItem& item )
+    void HierarchyViewModel::selectAllWith( const SelectSameItem& item )
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
@@ -650,7 +650,7 @@ namespace sw::editor
             HierarchyFilter::collectComponentTypeNames( *pManager, outListName );
     }
 
-    void HierarchyViewModel::collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu )
+    void HierarchyViewModel::collectSelectSameMenu( uint64 objectID, SelectSameMenu& outMenu )
     {
         outMenu._listItem.clear();
         outMenu._typeCount       = 0;
@@ -661,14 +661,14 @@ namespace sw::editor
         {
             const TypeInfo* pType = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
             if ( pType != nullptr )
-                outMenu._listItem.push_back( HierarchySelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
+                outMenu._listItem.push_back( SelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
         }
         outMenu._typeCount = static_cast<uint32>( outMenu._listItem.size() );
         for ( const TagID tag : pFound->getTags().getTags() )
         {
             fixed_string<constant::buffer::kMax128> label;
             formatstring( label, "Tag %#", tag.getString() );
-            outMenu._listItem.push_back( HierarchySelectSameItem{ label.toString(), hashed_string{}, tag } );
+            outMenu._listItem.push_back( SelectSameItem{ label.toString(), hashed_string{}, tag } );
         }
     }
 

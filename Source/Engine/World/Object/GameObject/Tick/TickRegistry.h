@@ -29,7 +29,7 @@
  * `TaskHandle::runAfter`)이 됩니다(언리얼은 쓰기가 즉시라 간선 하나로 됩니다).
  *
  * 모드는 타입이 선언한 성격(`TickMode`)으로 가릅니다(5-3 1c — 상용 엔진처럼 측정한 비용이 아니라 선언). 그룹마다 오브젝트는 셋 중 한 모드에 듭니다.
- * - Batch(기본) — 파도: 항목마다 파도 키(순서 키, 같은 키끼리의 오브젝트 안 순번)의 파도(`TickWave`)에 들고, 파도 안에서는 (정확한 타입, 서브틱 id)
+ * - Batch(기본) — 파도: 항목마다 파도 키(순서 키, 같은 키끼리의 오브젝트 안 순번)의 파도(`TickRegistry::Wave`)에 들고, 파도 안에서는 (정확한 타입, 서브틱 id)
  *   별 연속 목록(`TickBatchList`)을 그 타입의 함수 하나에 넘깁니다(가상 호출 없음). 파도 사이는 장벽이라 오브젝트 안 순서가 스레드 대신 파도로 지켜지고,
  *   한 오브젝트의 두 항목은 다른 파도에만 들어 형제 컴포넌트를 잠금 없이 만지는 규칙이 그대로입니다. 서브틱 · 여러 항목 오브젝트도 이 길을 탑니다(1b).
  *   유니티 DOTS(시스템 순서 = 장벽, 시스템 안 = 청크 병렬) · 언리얼 Mass 프로세서의 자리입니다.
@@ -146,19 +146,19 @@ namespace sw
         uint16          _clock{ constant::InvalidIndex::kUint16 }; ///< 오브젝트의 시계(`TickBatchElement::_clock` 과 같다)
     };
 
-    /** @struct PendingTickElement @brief 이번 `refresh` 가 파도 목록에 더하려고 모은 원소와 그 정렬 키입니다. */
-    struct PendingTickElement
-    {
-        uint64           _sortKey{ 0 };
-        TickBatchElement _element{};
-    };
-
     /**
      * @struct TickBatchList
      * @brief 한 파도에서 같은 (타입 함수, 서브틱 id, 주기) 의 일괄 틱 원소 목록입니다(`TickBatchRegistrySubsystem`). 디스패치는 구간 하나를 그 함수에 넘깁니다.
      */
     struct TickBatchList
     {
+        /** @struct PendingElement @brief 이번 `refresh` 가 파도 목록에 더하려고 모은 원소와 그 정렬 키입니다. */
+        struct PendingElement
+        {
+            uint64           _sortKey{ 0 };
+            TickBatchElement _element{};
+        };
+
         TickBatchFunction        _pFunction{ nullptr }; ///< 이 목록 타입의 일괄 틱 함수(목록 키의 첫 칸)
         uint32                   _subTickID{ 0 };       ///< 목록 키의 둘째 칸 — 0 은 주 틱
         Duration                 _interval{};           ///< 목록 키의 셋째 칸 — 주기, 0 은 매 프레임
@@ -167,9 +167,9 @@ namespace sw
 
         // 아래 셋은 파도 목록만 쓴다(파일 머리말). 스테이지 목록은 자리 키 순이라 비어 있다.
         // 정렬 벡터로 두는 까닭(`sw::set` 으로 옮기지 않는다): 틱마다 `_listElement` 를 자리 순으로 이어 훑고, 키는 같은 자리의 나란한 배열이며, 뺀 원소는 키를 남긴 빈 자리로 둔다 — 집합은 자리 · 빈 자리 · 겹친 키를 못 든다.
-        vector<uint64>             _listSortKey;       ///< `_listElement` 와 같은 자리의 정렬 키(오름차순)
-        vector<PendingTickElement> _listPending;       ///< `refresh` 끝의 병합을 기다리는 원소
-        uint32                     _removedCount{ 0 }; ///< 자리만 비운(컴포넌트 nullptr) 원소 수
+        vector<uint64>         _listSortKey;       ///< `_listElement` 와 같은 자리의 정렬 키(오름차순)
+        vector<PendingElement> _listPending;       ///< `refresh` 끝의 병합을 기다리는 원소
+        uint32                 _removedCount{ 0 }; ///< 자리만 비운(컴포넌트 nullptr) 원소 수
 
         /** @brief @p item 을 함수 @p pFunction 으로 돌 때의 키가 이 목록의 키와 같으면 true 입니다. 파도와 스테이지가 같은 키를 씁니다. */
         bool isKeyOf( TickBatchFunction pFunction, const TickItem& item ) const { return _pFunction == pFunction && _subTickID == item._subTickID && _interval == item._interval; }
@@ -180,17 +180,6 @@ namespace sw
             _subTickID = item._subTickID;
             _interval  = item._interval;
         }
-    };
-
-    /**
-     * @struct TickWave
-     * @brief 한 그룹의 파도 하나입니다 — 파도 키(순서 키, 오브젝트 안 순번)가 같은 Batch 항목의 일괄 목록들입니다. 그룹 안에서 키 순으로 놓이고 사이가 장벽입니다.
-     */
-    struct TickWave
-    {
-        uint8                 _orderKey{ 0 }; ///< `TickPhase` + 우선순위
-        uint8                 _ordinal{ 0 };  ///< 같은 순서 키끼리의 오브젝트 안 순번
-        vector<TickBatchList> _listBatch;     ///< 이 파도의 (함수, 서브틱 id) 별 목록 — 한 오브젝트의 원소는 파도마다 하나뿐이다
     };
 
     /**
@@ -208,13 +197,6 @@ namespace sw
         uint64   _typeSortKey{ 0 }; ///< (타입 등록 번호 << 32) | 서브틱 id. 기준 길은 0
     };
 
-    /** @struct TickStageEdge @brief 스테이지 안의 순서만 간선 하나입니다 — `_listItem` 의 @c _source 항목이 끝난 뒤 @c _target 항목이 돈다(태스크 간선). */
-    struct TickStageEdge
-    {
-        uint32 _source{ 0 };
-        uint32 _target{ 0 };
-    };
-
     /**
      * @struct TickStage
      * @brief 선행 조건 경로의 스테이지 하나입니다. 같은 오브젝트의 항목이 한 스테이지에 둘 이상 오지 않으며, 스테이지 안은 병렬로 처리합니다.
@@ -227,8 +209,15 @@ namespace sw
      */
     struct TickStage
     {
+        /** @struct Edge @brief 스테이지 안의 순서만 간선 하나입니다 — `_listItem` 의 @c _source 항목이 끝난 뒤 @c _target 항목이 돈다(태스크 간선). */
+        struct Edge
+        {
+            uint32 _source{ 0 };
+            uint32 _target{ 0 };
+        };
+
         vector<TickStageItem> _listItem;                 ///< 자리 키(`TickStageItem`) 순의 항목이다
-        vector<TickStageEdge> _listEdge;                 ///< 이 스테이지 항목 사이의 순서만 간선이다(비면 항목 사이에 기다림이 없다 — 일괄 포크-조인)
+        vector<Edge>          _listEdge;                 ///< 이 스테이지 항목 사이의 순서만 간선이다(비면 항목 사이에 기다림이 없다 — 일괄 포크-조인)
         vector<TickBatchList> _listBatch;                ///< 이웃한 같은 (타입 함수, 서브틱 id) 항목의 일괄 목록이다(`refresh` 끝이 `_listItem` 에서 짓는다)
         vector<uint32>        _listRunOrder;             ///< 간선이 있으면 항목 번호의 위상 순서다(`refresh` 끝이 짓는다 — 디스패치 순번이 이 순서로 오른다). 없으면 비어 있다
         uint32                _level{ 0 };               ///< 이 스테이지가 속한 선행 조건 레벨이다(0 = 후보 사이에 기다릴 것이 없는 레벨, 순환의 남은 항목은 최댓값)
@@ -246,6 +235,17 @@ namespace sw
     class SW_API TickRegistry
     {
     public:
+        /**
+         * @struct Wave
+         * @brief 한 그룹의 파도 하나입니다 — 파도 키(순서 키, 오브젝트 안 순번)가 같은 Batch 항목의 일괄 목록들입니다. 그룹 안에서 키 순으로 놓이고 사이가 장벽입니다.
+         */
+        struct Wave
+        {
+            uint8                 _orderKey{ 0 }; ///< `TickPhase` + 우선순위
+            uint8                 _ordinal{ 0 };  ///< 같은 순서 키끼리의 오브젝트 안 순번
+            vector<TickBatchList> _listBatch;     ///< 이 파도의 (함수, 서브틱 id) 별 목록 — 한 오브젝트의 원소는 파도마다 하나뿐이다
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief `TickGroup` 의 수입니다. */
         static constexpr uint32 kGroupCount = 4;
@@ -291,7 +291,7 @@ namespace sw
          */
         const vector<TickObjectEntry>& getMainEntries( uint32 group ) const { return _arrListMainEntry[group]; }
         /** @brief 이 그룹의 파도(Batch 모드)입니다. 파도 키 순이며, 디스패치는 파도마다 한 번의 포크-조인(사이가 장벽)으로 돕니다. 빈 파도 · 목록은 `refresh` 가 걷는다. */
-        const vector<TickWave>& getWaves( uint32 group ) const { return _arrListWave[group]; }
+        const vector<Wave>& getWaves( uint32 group ) const { return _arrListWave[group]; }
         /** @brief 일괄 경로가 켜져 있으면 true 입니다(기본). */
         bool isBatchPathEnabled() const { return _bBatchPathEnabled == SW_TRUE; }
         /**
@@ -317,7 +317,7 @@ namespace sw
         /** @brief 빈 자리를 순서를 지켜 메우고 모은 원소를 키 순으로 병합합니다. 디스패치는 이 뒤의 목록만 봅니다. */
         void commitBatchLists();
         /** @brief 이 그룹의 파도 키 (@p orderKey, @p ordinal) 파도입니다. 없으면 키 순 자리에 만듭니다. */
-        TickWave& getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal );
+        Wave& getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal );
         /** @brief 빈 일괄 목록 · 빈 파도를 걷습니다(모듈이 내려간 타입의 함수를 들고 있지 않게). 목록 안의 위치는 바뀌지 않는다. */
         void removeEmptyBatchLists();
         /**
@@ -333,7 +333,7 @@ namespace sw
     private:
         vector<TickObjectEntry>           _arrListEntry[kGroupCount];     ///< 그룹마다 Task 모드 오브젝트 칸이다(일괄 경로를 끄면 모든 오브젝트). 오브젝트를 소유하지 않는다
         vector<TickObjectEntry>           _arrListMainEntry[kGroupCount]; ///< 그룹마다 Main 모드 오브젝트 칸이다
-        vector<TickWave>                  _arrListWave[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순 정렬 벡터 — 틱마다 차례로 훑고 `getWaves` 가 벡터째 내준다). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
+        vector<Wave>                      _arrListWave[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순 정렬 벡터 — 틱마다 차례로 훑고 `getWaves` 가 벡터째 내준다). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
         TickTypeDispatchCache             _typeDispatchCache;             ///< 타입 → 모드 · 함수 기억(파도 · 스테이지 일괄 목록이 함께 쓴다)
         uint8                             _bBatchPathEnabled;             ///< 일괄 경로를 쓰는지(`setBatchPathEnabled`)
         uint32                            _batchGeneration;               ///< 마지막으로 본 `TickBatchRegistrySubsystem::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다

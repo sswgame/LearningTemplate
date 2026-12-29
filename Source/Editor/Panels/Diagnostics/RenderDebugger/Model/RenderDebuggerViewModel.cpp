@@ -54,9 +54,9 @@ namespace sw::editor
         }
     } // namespace
 
-    RenderDebuggerSources RenderDebuggerViewModel::findEditorSources()
+    RenderDebuggerViewModel::Sources RenderDebuggerViewModel::findEditorSources()
     {
-        RenderDebuggerSources sources{};
+        Sources sources{};
         sources._pRegistry                                 = editor::EditorSubsystem::findSubsystem<RenderDebugRegistrySubsystem>();
         sources._pProfiler                                 = editor::EditorSubsystem::findSubsystem<FrameProfilerSubsystem>();
         sources._pMaterialChange                           = editor::EditorSubsystem::findSubsystem<MaterialChangeHistorySubsystem>();
@@ -72,7 +72,7 @@ namespace sw::editor
         return sources;
     }
 
-    const RenderDebuggerState& RenderDebuggerViewModel::gather( const RenderDebuggerSources& sources )
+    const RenderDebuggerState& RenderDebuggerViewModel::gather( const Sources& sources )
     {
         _sources = sources;
         syncRegistry();
@@ -105,13 +105,13 @@ namespace sw::editor
         if ( _state._tab != RenderDebuggerTab::MaterialChanges || serial == _materialChangeSerial )
             return;
         _materialChangeSerial = serial;
-        vector<MaterialChangeRecord> listRecord;
+        vector<MaterialChangeHistorySubsystem::Record> listRecord;
         history.copyRecords( listRecord );
         _state._listMaterialChange.clear();
         _state._listMaterialChange.reserve( listRecord.size() );
-        for ( MaterialChangeRecord& record : listRecord )
+        for ( MaterialChangeHistorySubsystem::Record& record : listRecord )
         {
-            RenderMaterialChangeRow row{};
+            RenderDebuggerState::MaterialChangeRow row{};
             row._target = std::move( record._ownerName );
             if ( record._name.empty() == false )
                 row._target.append( "  " ).append( record._name.c_str() );
@@ -180,14 +180,14 @@ namespace sw::editor
                 }
             }
             // 읽은 뒤에 원소 배치가 도착할 수 있다.
-            _state._bufferLayout = BufferViewLayout::make( _state._bufferContent._entry._elementSize, _scalar, findSelectedMembers() );
+            _state._bufferLayout = RenderDebuggerState::BufferViewLayout::make( _state._bufferContent._entry._elementSize, _scalar, findSelectedMembers() );
         }
         // 기다리던 읽기가 도착했으면 받는다(다른 요청의 결과는 버린다 — 고르기를 바꾼 사이 도착).
         const bool bContentArrived = _pendingBufferSerial != 0 && pRegistry->getBufferContentSerial() == _pendingBufferSerial;
         if ( bContentArrived && pRegistry->copyBufferContent( _state._bufferContent ) )
         {
             _pendingBufferSerial = 0;
-            _state._bufferLayout = BufferViewLayout::make( _state._bufferContent._entry._elementSize, _scalar, findSelectedMembers() );
+            _state._bufferLayout = RenderDebuggerState::BufferViewLayout::make( _state._bufferContent._entry._elementSize, _scalar, findSelectedMembers() );
         }
         _state._bBufferReading = _pendingBufferSerial != 0 ? SW_TRUE : SW_FALSE;
     }
@@ -198,14 +198,14 @@ namespace sw::editor
         _state._listPassMilliseconds.clear();
         if ( _state._graphIndex >= _state._listGraph.size() )
         {
-            _state._graphLayout = RenderGraphLayout{};
+            _state._graphLayout = RenderDebuggerState::GraphLayout{};
             return;
         }
         const RenderGraphSnapshot& graph = _state._listGraph[_state._graphIndex];
-        _state._graphLayout              = RenderGraphLayout::make( graph );
+        _state._graphLayout              = RenderDebuggerState::GraphLayout::make( graph );
         // 패스 GPU 시간(프로파일러 · gpu.timings 와 같은 구간). 재지 않은 패스(계측 꺼짐 · 슬롯 밖)는 음수로 둔다.
         FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
-        for ( const RenderGraphSnapshotPass& pass : graph._listPass )
+        for ( const RenderGraphSnapshot::Pass& pass : graph._listPass )
         {
             float64    milliseconds = -1.0;
             const bool bTimeFound   = pProfiler != nullptr && GPUTimingRow::tryGetMilliseconds( *pProfiler, pass._name.c_str(), milliseconds );
@@ -316,20 +316,20 @@ namespace sw::editor
     void RenderDebuggerViewModel::setBufferScalar( BufferViewScalar scalar )
     {
         _scalar              = scalar;
-        _state._bufferLayout = BufferViewLayout::make( _state._bufferContent._entry._elementSize, scalar, findSelectedMembers() );
+        _state._bufferLayout = RenderDebuggerState::BufferViewLayout::make( _state._bufferContent._entry._elementSize, scalar, findSelectedMembers() );
     }
 
-    RenderGraphLayout RenderGraphLayout::make( const RenderGraphSnapshot& snapshot )
+    RenderDebuggerState::GraphLayout RenderDebuggerState::GraphLayout::make( const RenderGraphSnapshot& snapshot )
     {
-        RenderGraphLayout layout{};
-        vector<uint32>    listRowInColumn( snapshot._levelCount, 0u );
+        GraphLayout    layout{};
+        vector<uint32> listRowInColumn( snapshot._levelCount, 0u );
         layout._listNode.reserve( snapshot._listPass.size() );
         for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( snapshot._listPass.size() ); ++passIndex )
         {
             const uint32 column = snapshot._listPass[passIndex]._level;
             if ( column >= listRowInColumn.size() )
                 listRowInColumn.resize( column + 1, 0u );
-            RenderGraphLayoutNode node{};
+            Node node{};
             node._pass     = passIndex;
             node._column   = column;
             node._row      = listRowInColumn[column]++;
@@ -343,8 +343,8 @@ namespace sw::editor
         unordered_set<uint64>    uniqueLinked;
         for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( snapshot._listPass.size() ); ++passIndex )
         {
-            const RenderGraphSnapshotPass& pass = snapshot._listPass[passIndex];
-            for ( const RenderGraphSnapshotAccess& access : pass._listAccess )
+            const RenderGraphSnapshot::Pass& pass = snapshot._listPass[passIndex];
+            for ( const RenderGraphSnapshot::Pass::Access& access : pass._listAccess )
             {
                 const bool bRead        = RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) == false || access._access == RenderGraphAccess::UnorderedAccess;
                 const bool bWriterKnown = access._resource < listLastWriter.size() && listLastWriter[access._resource].has_value();
@@ -356,9 +356,9 @@ namespace sw::editor
                 // 같은 (앞 패스, 뒤 패스) 쌍은 첫 자원 하나로 한 줄이다 — 이어진 줄을 훑으면 줄 수의 제곱이다.
                 const uint64 linkKey = ( static_cast<uint64>( fromPass ) << 32u ) | passIndex;
                 if ( uniqueLinked.insert( linkKey ).second )
-                    layout._listLink.push_back( RenderGraphLayoutLink{ fromPass, passIndex, access._resource } );
+                    layout._listLink.push_back( Link{ fromPass, passIndex, access._resource } );
             }
-            for ( const RenderGraphSnapshotAccess& access : pass._listAccess )
+            for ( const RenderGraphSnapshot::Pass::Access& access : pass._listAccess )
             {
                 if ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) && access._resource < listLastWriter.size() )
                     listLastWriter[access._resource] = passIndex;
@@ -367,7 +367,7 @@ namespace sw::editor
         return layout;
     }
 
-    BufferViewLayout BufferViewLayout::make( uint32 elementSize, BufferViewScalar scalar, const vector<RenderBufferEntry::Member>& listMember )
+    RenderDebuggerState::BufferViewLayout RenderDebuggerState::BufferViewLayout::make( uint32 elementSize, BufferViewScalar scalar, const vector<RenderBufferEntry::Member>& listMember )
     {
         BufferViewLayout layout{};
         layout._stride      = elementSize;
@@ -401,14 +401,14 @@ namespace sw::editor
         return layout;
     }
 
-    uint32 BufferViewLayout::getRowCount( size_t byteCount ) const
+    uint32 RenderDebuggerState::BufferViewLayout::getRowCount( size_t byteCount ) const
     {
         if ( _stride == 0 )
             return 0;
         return static_cast<uint32>( MathUtil::min( byteCount / _stride, static_cast<size_t>( kMaxRowCount ) ) );
     }
 
-    bool BufferViewLayout::formatRow( const vector<uint8>& bytes, uint32 row, vector<string>& outListCell ) const
+    bool RenderDebuggerState::BufferViewLayout::formatRow( const vector<uint8>& bytes, uint32 row, vector<string>& outListCell ) const
     {
         outListCell.clear();
         const size_t rowOffset = static_cast<size_t>( row ) * _stride;

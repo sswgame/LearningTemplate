@@ -89,7 +89,7 @@ namespace sw
 
     void UINotificationSubsystem::postNotification( const string& text, const Duration duration, const UINotificationType type )
     {
-        UINotificationDef notification{};
+        Def notification{};
         notification._text     = text;
         notification._duration = duration;
         notification._type     = type;
@@ -98,7 +98,7 @@ namespace sw
         post( notification );
     }
 
-    void UINotificationSubsystem::post( const UINotificationDef& desc )
+    void UINotificationSubsystem::post( const Def& desc )
     {
         if ( desc._text.empty() )
             return;

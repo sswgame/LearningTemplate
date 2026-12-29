@@ -14,7 +14,7 @@ using namespace sw::editor;
 /** @brief [ContentBrowserViewModelTest] 종류 필터의 개정 번호는 목록을 다시 만들거나 다른 필터를 고를 때만 오른다 */
 SW_TEST_CASE( ContentBrowserViewModelTest, TypeFilterRevisionTracksChanges, ._pTags = "editorApp" )
 {
-    ContentBrowserTypeFilter filter;
+    ContentBrowserViewModel::TypeFilter filter;
     filter.sync();
     SW_REQUIRE_TRUE( filter.getFilters().size() >= 2 );
     const uint64 built = filter.getRevision();

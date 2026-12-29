@@ -29,13 +29,6 @@ namespace sw::editor
         int32         _element{ 0 };        ///< `<Season>` 원소 번호
     };
 
-    /** @brief 보드 하나의 문서 원소입니다. 시즌은 `LeaderboardDef::_listSeason` 과 같은 차례다. */
-    struct LeaderboardBoardRow
-    {
-        vector<LeaderboardSeasonRow> _listSeason{};
-        int32                        _element{ 0 }; ///< `<Board>` 원소 번호
-    };
-
     /**
      * @class LeaderboardEditModel
      * @brief 파일 머리말 참고. 보드 · 업적 번호는 `getCatalog()` 의 목록 번호이자 문서 순서다(새 항목은 끝에 붙는다).
@@ -43,15 +36,22 @@ namespace sw::editor
     class LeaderboardEditModel final : public CatalogRuntimeEditModel<LeaderboardCatalog>
     {
     public:
+        /** @brief 보드 하나의 문서 원소입니다. 시즌은 `LeaderboardDef::_listSeason` 과 같은 차례다. */
+        struct BoardRow
+        {
+            vector<LeaderboardSeasonRow> _listSeason{};
+            int32                        _element{ 0 }; ///< `<Board>` 원소 번호
+        };
+
         /** @brief 첫 시즌의 길이입니다. 뒤 시즌은 앞 시즌의 길이를 잇는다. */
         static constexpr Duration kDefaultSeasonLength = Duration::fromDays( 30 );
 
         explicit LeaderboardEditModel( CommandStack& stack );
 
         /** @brief 런타임 로더가 읽은 카탈로그입니다. 읽지 못한 문서면 비어 있다. */
-        const LeaderboardCatalog&          getCatalog() const { return _runtime; }
-        const vector<LeaderboardBoardRow>& getBoardRows() const { return _listBoard; }
-        const vector<int32>&               getAchievementElements() const { return _listAchievementElement; }
+        const LeaderboardCatalog& getCatalog() const { return _runtime; }
+        const vector<BoardRow>&   getBoardRows() const { return _listBoard; }
+        const vector<int32>&      getAchievementElements() const { return _listAchievementElement; }
 
         /** @brief 겹치지 않는 id 의 보드를 끝에 더합니다. */
         [[nodiscard]] bool addBoard();
@@ -80,7 +80,7 @@ namespace sw::editor
         const LeaderboardSeasonRow* findSeason( uint32 board, uint32 season ) const;
 
     private:
-        vector<LeaderboardBoardRow> _listBoard;              ///< 보드(문서 순서)
-        vector<int32>               _listAchievementElement; ///< `<Achievement>` 원소 번호(문서 순서)
+        vector<BoardRow> _listBoard;              ///< 보드(문서 순서)
+        vector<int32>    _listAchievementElement; ///< `<Achievement>` 원소 번호(문서 순서)
     };
 } // namespace sw::editor

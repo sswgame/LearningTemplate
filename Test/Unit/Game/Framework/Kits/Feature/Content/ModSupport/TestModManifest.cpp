@@ -68,7 +68,7 @@ namespace
 
         static void addDependency( ModManifest& manifest, string_view id, bool bOptional )
         {
-            ModDependency dependency;
+            ModManifest::Dependency dependency;
             dependency._id         = string{ id };
             dependency._minVersion = ModuleVersion{ 1, 0, 0 };
             dependency._bOptional  = bOptional;

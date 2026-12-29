@@ -100,7 +100,7 @@ namespace sw::editor
         bool beginCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope );
         /** @brief 노드 편집기 컨텍스트가 있는지 확인합니다. `beginCanvas` 가 false 일 때 실패인지, 아직 그릴 영역이 없는 것인지 구분하는 데 씁니다. */
         bool hasContext() const { return _pEditor != nullptr; }
-        /** @brief 캔버스 프레임의 끝을 한 번에 합니다: 보기 맞춤(`applyContentFitIfNeeded`) → 노드 수 기록(`EditorGraphDrawnRecord::_nodeCount`) → `endCanvas`. */
+        /** @brief 캔버스 프레임의 끝을 한 번에 합니다: 보기 맞춤(`applyContentFitIfNeeded`) → 노드 수 기록(`EditorWidgetStateSubsystem::GraphDrawnRecord::_nodeCount`) → `endCanvas`. */
         void finishCanvas( uint32 drawnNodeCount );
 
         /**

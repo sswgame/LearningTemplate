@@ -38,8 +38,8 @@ namespace
 
     constexpr float32 kTolerance = 1.0e-5f;
 
-    constexpr ScheduleBlockRef kMorningBlock{ 0, 0, 0 };   ///< mira 의 9:00–12:00
-    constexpr ScheduleBlockRef kOvernightBlock{ 0, 0, 2 }; ///< mira 의 22:00–6:00(자정을 넘는다)
+    constexpr ScheduleEditModel::BlockRef kMorningBlock{ 0, 0, 0 };   ///< mira 의 9:00–12:00
+    constexpr ScheduleEditModel::BlockRef kOvernightBlock{ 0, 0, 2 }; ///< mira 의 22:00–6:00(자정을 넘는다)
 } // namespace
 
 // 주인은 문서 순서의 NPC · 행사이고 행사는 자신이 한 줄이다. 칸의 시작을 끌면 그 시각만 바뀌고, 되돌리기 한 단계로 돌아오며, 고친 글을 런타임 로더가 같은 값으로 읽는다.
@@ -96,7 +96,7 @@ SW_TEST_CASE( ScheduleEditModelTest, BlockEdgesStopAtTheShortestLength )
     SW_EXPECT_EQUAL( 1350, model.findBlock( kOvernightBlock )->_startMinute );
     SW_EXPECT_EQUAL( 300, model.findBlock( kOvernightBlock )->_endMinute );
     SW_EXPECT_TRUE( model.findBlock( kOvernightBlock )->_bOvernight );
-    SW_EXPECT_FALSE( model.moveBlockEdge( ScheduleBlockRef{ 0, 0, 9 }, EditorTimelineDragTarget::SectionBegin, 15 ) ); // 없는 칸
+    SW_EXPECT_FALSE( model.moveBlockEdge( ScheduleEditModel::BlockRef{ 0, 0, 9 }, EditorTimelineDragTarget::SectionBegin, 15 ) ); // 없는 칸
 }
 
 // 맞춤 걸음보다 짧은 칸과 자정에 붙은 칸도 끄는 방향과 반대로 튀지 않는다.
@@ -112,8 +112,8 @@ SW_TEST_CASE( ScheduleEditModelTest, DragsFromOutsideTheLimitsNeverJumpBack )
                                            "    </Routine>\n"
                                            "  </NPC>\n"
                                            "</Schedules>\n";
-    constexpr ScheduleBlockRef kShortBlock{ 0, 0, 0 };
-    constexpr ScheduleBlockRef kLateBlock{ 0, 0, 1 };
+    constexpr ScheduleEditModel::BlockRef kShortBlock{ 0, 0, 0 };
+    constexpr ScheduleEditModel::BlockRef kLateBlock{ 0, 0, 1 };
     constexpr int32            kStep = ScheduleEditModel::kSnapMinutes;
     CommandStack               modelStack{ kTestLimit };
     ScheduleEditModel          model{ modelStack };
@@ -194,7 +194,7 @@ SW_TEST_CASE( ScheduleEditModelTest, AddsAndRemovesBlocks )
     SW_REQUIRE_TRUE( model.load( kScheduleXML ) );
 
     SW_REQUIRE_TRUE( model.addBlock( 0, 0 ) );
-    const ScheduleBlockRef added{ 0, 0, 3 };
+    const ScheduleEditModel::BlockRef added{ 0, 0, 3 };
     SW_REQUIRE_TRUE( model.findBlock( added ) != nullptr );
     SW_EXPECT_EQUAL( 360, model.findBlock( added )->_startMinute );
     SW_EXPECT_EQUAL( 420, model.findBlock( added )->_endMinute );

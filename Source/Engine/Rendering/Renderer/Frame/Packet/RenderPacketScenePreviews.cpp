@@ -1,26 +1,25 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketScenePreviews.h"
-
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/Transfer/GPUUploadQueue.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketBuilder.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {
-    RenderPacketScenePreviews::RenderPacketScenePreviews()
+    RenderPacketBuilder::ScenePreviews::ScenePreviews()
         : _listEntry{}
         , _pDevice{ nullptr }
     {
     }
 
-    RenderPacketScenePreviews::~RenderPacketScenePreviews() = default;
+    RenderPacketBuilder::ScenePreviews::~ScenePreviews() = default;
 
-    void RenderPacketScenePreviews::initialize( IRHIDevice& device )
+    void RenderPacketBuilder::ScenePreviews::initialize( IRHIDevice& device )
     {
         _pDevice = &device;
         for ( ScenePreviewEntry& entry : _listEntry )
@@ -29,7 +28,7 @@ namespace sw
         }
     }
 
-    void RenderPacketScenePreviews::clear()
+    void RenderPacketBuilder::ScenePreviews::clear()
     {
         for ( ScenePreviewEntry& entry : _listEntry )
         {
@@ -38,7 +37,7 @@ namespace sw
         _listEntry.clear();
     }
 
-    RenderPacketScenePreviews::ScenePreviewEntry& RenderPacketScenePreviews::getOrCreateEntry( SceneKey sceneKey )
+    RenderPacketBuilder::ScenePreviews::ScenePreviewEntry& RenderPacketBuilder::ScenePreviews::getOrCreateEntry( SceneKey sceneKey )
     {
         ScenePreviewEntry* pFound = VectorUtil::findBy<&ScenePreviewEntry::_sceneKey>( _listEntry, sceneKey );
         if ( pFound != nullptr )
@@ -51,7 +50,7 @@ namespace sw
         return _listEntry.back();
     }
 
-    void RenderPacketScenePreviews::populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, GPUUploadQueue* pUploadQueue )
+    void RenderPacketBuilder::ScenePreviews::populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, GPUUploadQueue* pUploadQueue )
     {
         packet._scenePreviewCount = 0;
         packet._deltas._listRetiredSceneKey.clear();

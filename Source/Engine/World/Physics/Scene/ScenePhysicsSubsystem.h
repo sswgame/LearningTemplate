@@ -64,19 +64,6 @@ namespace sw
     class RigidBodyMotion;
 
     /**
-     * @struct ContactStayListener
-     * @brief 접촉 · 겹침 유지(Stay)를 받는 함수 둘입니다. `ScenePhysicsSubsystem::registerContactStayListener` 로 올린 컴포넌트만 유지를 받습니다(감사 S-1).
-     * @details 유지는 닿은 쌍마다 스텝마다 나와 거의 아무도 듣지 않는데 비싸다 — 언리얼 `bNotifyRigidBodyCollision` · Godot `contact_monitor` 처럼 켠 쪽만 만든다.
-     *          `Component` 의 가상 함수로 두지 않아 올리지 않고 재정의만 해서 조용히 못 받는 모양을 쓸 수 없다. 인터페이스 기반이 아니라 함수인 까닭은
-     *          REFLECT 타입이 두 번째 기반을 가질 수 없어서다. 시작 · 끝은 지금처럼 `Component::onCollision*` · `onOverlap*` 이다.
-     */
-    struct ContactStayListener
-    {
-        void ( *_pOnCollisionStay )( Component& self, const CollisionInfo& collision ){ nullptr }; ///< 막는 접촉이 스텝 하나 이어졌다(유니티 `OnCollisionStay`). 안 들으면 nullptr
-        void ( *_pOnOverlapStay )( Component& self, const OverlapInfo& overlap ){ nullptr };       ///< 겹친 채로 스텝 하나가 지났다(유니티 `OnTriggerStay`, 쓸어 낸 겹침은 없다). 안 들으면 nullptr
-    };
-
-    /**
      * @brief 연속 콜라이더가 한 프레임에 쓸고 지나간 상대 하나입니다(`BoxCollider2DComponent` 의 연속 판정).
      * @details Box2D 센서는 연속 충돌이 없다 — 지난 자리에서 지금 자리까지 셰이프를 쓸어(`shapeCastAll`) 지나친 것을 이것으로 알린다. 지금 자리에서도
      *          겹친 것은 센서가 시작을 내므로 여기 넣지 않는다. 나눠 줄 때 시작과 끝을 함께 낸다(지나쳤다).
@@ -90,29 +77,6 @@ namespace sw
         float32           _hitFraction{ 1.0f }; ///< 쓸린 길에서 닿은 시점(0..1)
         bool              _bSelfTrigger{ false };
         bool              _bOtherTrigger{ false };
-    };
-
-    /** @brief 연속 콜라이더 쓸기(`BoxCollider2DComponent::sweepPassedBodies`)의 임시 그릇 모음입니다. 씬 하나가 쥐고 콜라이더가 차례로 쓴다(쓰는 쪽이 지운다). */
-    struct SweepScratch2D
-    {
-        vector<PhysicsCastHit2D>  _listHit;       ///< `shapeCastAll` 결과
-        vector<PhysicsBodyHandle> _listAtEnd;     ///< 도착 자리에서 겹친 바디
-        vector<SweptOverlap2D>    _listSwept;     ///< 이번 콜라이더가 모은 쓸린 겹침
-        vector<uint64>            _listMovedBody; ///< 이번 프레임에 움직인 콜라이더의 바디(`packed`, 오름차순) — 움직인 바디는 2) 가 따로 잰다
-    };
-
-    /** @brief 접촉 · 겹침의 시작과 끝 하나입니다(물리 접촉 디버거가 읽는 고정 용량 기록 — `ScenePhysicsSubsystem::collectContactLog`). 유지는 남기지 않는다(스텝마다 쏟아진다). */
-    struct PhysicsContactLogEntry
-    {
-        uint64              _stepIndex{ 0 };  ///< 이벤트가 나온 프레임의 마지막 스텝 번호
-        uint64              _objectA{ 0 };    ///< 바디 A 주인 오브젝트 id(바디 사용자 값)
-        uint64              _objectB{ 0 };    ///< 바디 B 주인 오브젝트 id
-        float3              _point{};         ///< 대표 접촉점(월드, 2D 는 Z=0)
-        float3              _normal{};        ///< A 에서 B 쪽 법선
-        float32             _impulse{ 0.0f }; ///< 시작 충격량(뉴턴초, 겹침은 0)
-        PhysicsContactPhase _phase{ PhysicsContactPhase::Begin };
-        uint8               _bOverlap{ SW_FALSE }; ///< 막지 않는 겹침(트리거 · 센서)
-        uint8               _bIs2D{ SW_FALSE };
     };
 
     class ScenePhysicsSubsystem;
@@ -210,9 +174,9 @@ namespace sw
         /** @brief 유지 듣는 쪽 하나입니다(`ScenePhysicsSubsystem::registerContactStayListener`) — 켜짐 · 파괴 대기는 컴포넌트로 본다. */
         struct StayListenerEntry
         {
-            Component*          _pComponent{ nullptr };
-            ContactStayListener _listener{};
-            uint64              _listenerID{ 0 }; ///< 구독이 내릴 것을 찾는 번호
+            Component*                                 _pComponent{ nullptr };
+            ScenePhysicsSubsystem::ContactStayListener _listener{};
+            uint64                                     _listenerID{ 0 }; ///< 구독이 내릴 것을 찾는 번호
         };
         using StayListenerMap = unordered_map<uint64, vector<StayListenerEntry>>; ///< 오브젝트 id → 유지 듣는 쪽
 
@@ -236,7 +200,7 @@ namespace sw
         void deliver( GameObjectManager& manager, const PhysicsStepClock& clock );
 
         /** @brief 유지 듣는 쪽을 올리고 그 번호를 돌려줍니다. 오브젝트가 없거나, 함수가 둘 다 없거나, 이미 올렸으면 오류를 남기고 없음입니다. */
-        [[nodiscard]] optional<uint64> addStayListener( Component& component, const ContactStayListener& listener );
+        [[nodiscard]] optional<uint64> addStayListener( Component& component, const ScenePhysicsSubsystem::ContactStayListener& listener );
         /** @brief 유지 듣는 쪽을 내리고 그 오브젝트 id 를 돌려줍니다. */
         uint64                 removeStayListener( uint64 listenerID );
         bool                   hasStayListener( uint64 objectID ) const;
@@ -250,7 +214,7 @@ namespace sw
         const vector<PhysicsContactEvent3D>& getFrameEvents3D() const { return _listFrameEvent3D; }
         const vector<PhysicsContactEvent2D>& getFrameEvents2D() const { return _listFrameEvent2D; }
         const PhysicsOverlapTracker&         getOverlapTracker() const { return _overlapTracker; }
-        void                                 collectLog( vector<PhysicsContactLogEntry>& outListEntry ) const;
+        void                                 collectLog( vector<ScenePhysicsSubsystem::ContactLogEntry>& outListEntry ) const;
 
     private:
         /** @brief 첫 바디가 생긴 오브젝트 하나입니다(`markSpawned`). */
@@ -300,6 +264,42 @@ namespace sw
     class SW_API ScenePhysicsSubsystem final : public ISceneSubsystem
     {
     public:
+        /**
+         * @struct ContactStayListener
+         * @brief 접촉 · 겹침 유지(Stay)를 받는 함수 둘입니다. `ScenePhysicsSubsystem::registerContactStayListener` 로 올린 컴포넌트만 유지를 받습니다(감사 S-1).
+         * @details 유지는 닿은 쌍마다 스텝마다 나와 거의 아무도 듣지 않는데 비싸다 — 언리얼 `bNotifyRigidBodyCollision` · Godot `contact_monitor` 처럼 켠 쪽만 만든다.
+         *          `Component` 의 가상 함수로 두지 않아 올리지 않고 재정의만 해서 조용히 못 받는 모양을 쓸 수 없다. 인터페이스 기반이 아니라 함수인 까닭은
+         *          REFLECT 타입이 두 번째 기반을 가질 수 없어서다. 시작 · 끝은 지금처럼 `Component::onCollision*` · `onOverlap*` 이다.
+         */
+        struct ContactStayListener
+        {
+            void ( *_pOnCollisionStay )( Component& self, const CollisionInfo& collision ){ nullptr }; ///< 막는 접촉이 스텝 하나 이어졌다(유니티 `OnCollisionStay`). 안 들으면 nullptr
+            void ( *_pOnOverlapStay )( Component& self, const OverlapInfo& overlap ){ nullptr };       ///< 겹친 채로 스텝 하나가 지났다(유니티 `OnTriggerStay`, 쓸어 낸 겹침은 없다). 안 들으면 nullptr
+        };
+
+        /** @brief 연속 콜라이더 쓸기(`BoxCollider2DComponent::sweepPassedBodies`)의 임시 그릇 모음입니다. 씬 하나가 쥐고 콜라이더가 차례로 쓴다(쓰는 쪽이 지운다). */
+        struct SweepScratch2D
+        {
+            vector<PhysicsCastHit2D>  _listHit;       ///< `shapeCastAll` 결과
+            vector<PhysicsBodyHandle> _listAtEnd;     ///< 도착 자리에서 겹친 바디
+            vector<SweptOverlap2D>    _listSwept;     ///< 이번 콜라이더가 모은 쓸린 겹침
+            vector<uint64>            _listMovedBody; ///< 이번 프레임에 움직인 콜라이더의 바디(`packed`, 오름차순) — 움직인 바디는 2) 가 따로 잰다
+        };
+
+        /** @brief 접촉 · 겹침의 시작과 끝 하나입니다(물리 접촉 디버거가 읽는 고정 용량 기록 — `ScenePhysicsSubsystem::collectContactLog`). 유지는 남기지 않는다(스텝마다 쏟아진다). */
+        struct ContactLogEntry
+        {
+            uint64              _stepIndex{ 0 };  ///< 이벤트가 나온 프레임의 마지막 스텝 번호
+            uint64              _objectA{ 0 };    ///< 바디 A 주인 오브젝트 id(바디 사용자 값)
+            uint64              _objectB{ 0 };    ///< 바디 B 주인 오브젝트 id
+            float3              _point{};         ///< 대표 접촉점(월드, 2D 는 Z=0)
+            float3              _normal{};        ///< A 에서 B 쪽 법선
+            float32             _impulse{ 0.0f }; ///< 시작 충격량(뉴턴초, 겹침은 0)
+            PhysicsContactPhase _phase{ PhysicsContactPhase::Begin };
+            uint8               _bOverlap{ SW_FALSE }; ///< 막지 않는 겹침(트리거 · 센서)
+            uint8               _bIs2D{ SW_FALSE };
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
@@ -419,7 +419,7 @@ namespace sw
          * @brief 최근 접촉 · 겹침의 시작과 끝(오래된 것부터)을 @p outListEntry 에 채웁니다(먼저 비운다). 고정 용량 고리 — 넘으면 오래된 것이 밀린다.
          * @details 디버그 HUD 는 4 Hz 라 이번 프레임 이벤트만으로는 스친 트리거를 놓친다. 시작 · 끝만 남겨(유지는 빼고) 비용은 그 이벤트의 복사 하나다.
          */
-        void collectContactLog( vector<PhysicsContactLogEntry>& outListEntry ) const { _contacts.collectLog( outListEntry ); }
+        void collectContactLog( vector<ContactLogEntry>& outListEntry ) const { _contacts.collectLog( outListEntry ); }
 
         /**
          * @brief @p component 의 오브젝트에 오는 유지 이벤트를 @p listener 의 함수로 받게 올립니다(보통 `onRegister`). 돌려준 구독이 풀리면 내리고, 오브젝트의 마지막이면 물리 씬의 듣기도 끈다. 오브젝트가 없거나, 함수가 둘 다 없거나, 이미 올렸으면 오류를 남기고 빈 구독입니다.

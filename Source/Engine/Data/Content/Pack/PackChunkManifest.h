@@ -57,13 +57,6 @@ namespace sw
         [[nodiscard]] bool matchesBytes( INetSecurityProvider& provider, const uint8* pData, uint64 size, string_view sourceName ) const;
     };
 
-    /** @brief 청크 하나와 그 청크를 이루는 팩 파일(팩 폴더 안, 도메인마다 하나 이상)입니다. */
-    struct PackChunkFiles
-    {
-        string                    _name;
-        vector<PackChunkPackFile> _listPack;
-    };
-
     /** @brief 씬 하나와 그 씬을 열기 전에 마운트할 청크 이름(기동 필수 청크는 적지 않는다)입니다. */
     struct PackSceneEntry
     {
@@ -77,7 +70,14 @@ namespace sw
      */
     struct SW_API PackChunkManifest
     {
-        using ChunkSet = set<PackChunkFiles, Ascending<&PackChunkFiles::_name>>;    ///< 이름 글만으로도 찾는다(`find( string_view )`)
+        /** @brief 청크 하나와 그 청크를 이루는 팩 파일(팩 폴더 안, 도메인마다 하나 이상)입니다. */
+        struct Files
+        {
+            string                    _name;
+            vector<PackChunkPackFile> _listPack;
+        };
+
+        using ChunkSet = set<Files, Ascending<&Files::_name>>;                      ///< 이름 글만으로도 찾는다(`find( string_view )`)
         using SceneSet = set<PackSceneEntry, Ascending<&PackSceneEntry::_sceneID>>; ///< id 글만으로도 찾는다
 
         /** @brief 목록 바이트 형식입니다. 판이 다른 목록은 다시 쿠킹하라는 오류로 거절한다. */
@@ -103,7 +103,7 @@ namespace sw
          * @brief 청크 하나를 이름순 자리에 넣습니다.
          * @return 같은 이름의 청크가 이미 있으면 오류를 남기고 false 입니다(어느 팩 목록이 맞는지 정할 수 없다). @p sourceName 은 오류에 적을 이름이다.
          */
-        [[nodiscard]] bool addChunk( PackChunkFiles files, string_view sourceName );
+        [[nodiscard]] bool addChunk( Files files, string_view sourceName );
         /** @brief 씬 하나를 id(정규화한다) 순 자리에 넣습니다. 같은 씬이 이미 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addScene( PackSceneEntry entry, string_view sourceName );
         /** @brief 청크들입니다(이름순, 같은 이름 없음). */

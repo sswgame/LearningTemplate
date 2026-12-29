@@ -244,7 +244,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `AIDirectorProfile.cpp` 의 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<AIDirectorProfile>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "aidirector", AssetPathRule{ {}, {}, ".director.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "aidirector", AssetTypeDesc::PathRule{ {}, {}, ".director.xml" }, {} );
 
         AIDirectorProfile();
 

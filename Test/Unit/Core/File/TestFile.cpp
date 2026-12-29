@@ -48,7 +48,7 @@ namespace
     /** @brief 모든 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::registerWriteFilter`). */
     sw::expected<void> rejectEveryWrite( const sw::FileWriteTarget& target )
     {
-        return sw::unexpected( sw::Error{ sw::ErrorType::Unsupported, "test gate refuses every write", target.getPath().str() } );
+        return sw::unexpected( sw::Error{ sw::Error::Type::Unsupported, "test gate refuses every write", target.getPath().str() } );
     }
 
     // 경로 구간 판정은 접은 형식만 받는다 — 범용 글(`toLower` 결과 · 키에서 꺼낸 `str()`)이 들어가면 컴파일 오류여야 한다(리눅스에서 대소문자만 다른 바깥 폴더를 안으로 봤다).
@@ -382,7 +382,7 @@ SW_TEST_CASE( FileTest, WritesMakeTheirParentFolder )
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "text/a/leaf.txt" ), "x" ).has_value() );
     const uint8 byte = 1;
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "bytes/a/leaf.bin" ), { &byte, 1 } ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "append/a/leaf.txt" ), "x", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "append/a/leaf.txt" ), "x", sw::FileUtil::WriteParams{ sw::FileUtil::WriteParams::Mode::Append } ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( root.join( "stream/a/leaf.bin" ) ).has_value() );
     SW_EXPECT_TRUE( writer.append( &byte, 1 ).has_value() );
@@ -932,7 +932,7 @@ SW_TEST_CASE( FileTest, CheckedInReadOnlyFileIsNotRemovedOrMoved )
     SW_EXPECT_FALSE( sw::FileUtil::renamePath( locked, controlled.join( "moved.txt" ) ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::copyFile( loose, locked ).has_value() );
     const sw::expected<sw::FileWriteTarget> lockedWrite = sw::FileWriteTarget::open( locked ); // 모든 쓰기 입구가 지나는 판정이다
-    SW_EXPECT_TRUE( lockedWrite.has_value() == false && lockedWrite.error().type() == sw::ErrorType::AccessDenied );
+    SW_EXPECT_TRUE( lockedWrite.has_value() == false && lockedWrite.error().type() == sw::Error::Type::AccessDenied );
     SW_EXPECT_TRUE( sw::FileUtil::removeFile( loose ).has_value() ); // 규칙 밖의 읽기 전용(속성이 따라온 사본)은 정리가 지운다
     rule.reset();                                                    // 떼어 둔 호스트 규칙은 범위가 끝날 때 빈 칸에 돌아온다
 
@@ -958,7 +958,7 @@ SW_TEST_CASE( FileTest, DirectoryVisitorReportsEntriesAndStops )
     uint32 fileCount{ 0 };
     uint32 folderCount{ 0 };
     bool   bAllUnderRoot = true;
-    SW_EXPECT_TRUE( sw::FileUtil::forEachFolderEntry( root, sw::ScanDepth::Recursive, [&]( const sw::FolderEntry& entry )
+    SW_EXPECT_TRUE( sw::FileUtil::forEachFolderEntry( root, sw::ScanDepth::Recursive, [&]( const sw::FileUtil::FolderEntry& entry )
     {
         bAllUnderRoot = bAllUnderRoot && sw::PathUtil::isPathUnderRoot( root.str(), entry._path, sw::RootInclusion::IncludeRoot ) && entry._path.find( '\\' ) == sw::string_view::npos;
         if ( entry._bFolder )
@@ -972,13 +972,13 @@ SW_TEST_CASE( FileTest, DirectoryVisitorReportsEntriesAndStops )
     SW_EXPECT_TRUE( bAllUnderRoot );
 
     uint32 visitedBeforeStop{ 0 };
-    SW_EXPECT_TRUE( sw::FileUtil::forEachFolderEntry( root, sw::ScanDepth::Recursive, [&visitedBeforeStop]( const sw::FolderEntry& )
+    SW_EXPECT_TRUE( sw::FileUtil::forEachFolderEntry( root, sw::ScanDepth::Recursive, [&visitedBeforeStop]( const sw::FileUtil::FolderEntry& )
     {
         ++visitedBeforeStop;
         return false;
     } ) );
     SW_EXPECT_EQUAL( 1u, visitedBeforeStop );
-    SW_EXPECT_FALSE( sw::FileUtil::forEachFolderEntry( root.join( "missing" ), sw::ScanDepth::Recursive, []( const sw::FolderEntry& )
+    SW_EXPECT_FALSE( sw::FileUtil::forEachFolderEntry( root.join( "missing" ), sw::ScanDepth::Recursive, []( const sw::FileUtil::FolderEntry& )
     { return true; } ) );
 }
 
@@ -1052,11 +1052,11 @@ SW_TEST_CASE( FileTest, AppendTextFileAddsToTheEnd )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root ).has_value() );
     const sw::AbsolutePath path = root.join( "Spool.txt" );
 
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "a\n", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() ); // 없는 파일은 만든다
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "a\n", sw::FileUtil::WriteParams{ sw::FileUtil::WriteParams::Mode::Append } ).has_value() ); // 없는 파일은 만든다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileUtil::WriteParams{ sw::FileUtil::WriteParams::Mode::Append } ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileUtil::WriteParams{ sw::FileUtil::WriteParams::Mode::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
     const uint8 bytes[] = { 'c', '\n' };                                                                                 // 바이트 판도 같은 덧붙이기다
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sw::FileWriteParams{ sw::FileWriteMode::Append, sw::FileSyncMode::Durable } ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sw::FileUtil::WriteParams{ sw::FileUtil::WriteParams::Mode::Append, sw::FileUtil::WriteParams::SyncMode::Durable } ).has_value() );
 
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
@@ -1077,7 +1077,7 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
 
     // 게이트 거절은 입구 결과의 종류로도 갈린다(OS 실패 `ExternalFailure` 와 다르다)
     const auto isDenied = []( const sw::expected<void>& result )
-    { return result.has_value() == false && result.error().type() == sw::ErrorType::AccessDenied; };
+    { return result.has_value() == false && result.error().type() == sw::Error::Type::AccessDenied; };
     bool bWritten  = false;
     bool bAppended = false;
     bool bTrashed  = false;
@@ -1086,7 +1086,7 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
         SW_EXPECT_LOG( "File.WriteRefused" ); // 게이트가 거절한 쓰기는 오류로 남는다
         sw::FileWritePolicy::WriteFilterSubscription filter = sw::FileWritePolicy::registerWriteFilter( &rejectEveryWrite );
         bWritten                                            = isDenied( sw::FileUtil::writeFile( path, "changed" ) );
-        bAppended                                           = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteParams{ sw::FileWriteMode::Append } ) );
+        bAppended                                           = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileUtil::WriteParams{ sw::FileUtil::WriteParams::Mode::Append } ) );
         bTrashed                                            = isDenied( sw::FileUtil::moveToRecycleBin( sw::vector<sw::AbsolutePath>{ path } ) );
         bRemoved                                            = isDenied( sw::FileUtil::removeFile( path ) );
         filter.reset();
@@ -1222,7 +1222,7 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
     using namespace sw;
     const sw::AbsolutePath path = test::TestRunner::makeScratchPath( "TryWrite" ).join( "entry.bin" );
     const vector<uint8>    bytes{ 1, 2, 3 };
-    const FileWriteParams  quiet{ FailureLog::Quiet };
+    const FileUtil::WriteParams quiet{ FailureLog::Quiet };
     SW_EXPECT_TRUE( FileUtil::writeFile( path, bytes, quiet ).has_value() );
     vector<uint8> read;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );
@@ -1231,12 +1231,12 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
     const vector<uint8>  changed{ 9 };
     const expected<void> refused = FileUtil::writeFile( path, changed, quiet );
-    SW_EXPECT_TRUE( refused.has_value() == false && refused.error().type() == ErrorType::AccessDenied );
+    SW_EXPECT_TRUE( refused.has_value() == false && refused.error().type() == Error::Type::AccessDenied );
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );
     SW_EXPECT_TRUE( read == bytes );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() );
     const expected<void> empty = FileUtil::writeFile( path, vector_reference<const uint8>{}, quiet );
-    SW_EXPECT_TRUE( empty.has_value() == false && empty.error().type() == ErrorType::ExternalFailure );
+    SW_EXPECT_TRUE( empty.has_value() == false && empty.error().type() == Error::Type::ExternalFailure );
 }
 
 /**

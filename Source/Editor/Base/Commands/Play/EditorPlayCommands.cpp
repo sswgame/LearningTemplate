@@ -165,9 +165,9 @@ namespace sw::editor
         IEditorPanelSubsystem* const     pPanels = editor::EditorSubsystem::findSubsystem<IEditorPanelSubsystem>();
         if ( pLayout == nullptr || pPanels == nullptr )
             return;
-        EditorPlayLayoutSubsystem&    layout = *pLayout;
-        IEditorPanelSubsystem&        panels = *pPanels;
-        const EditorPlayStateSnapshot play   = EditorPlaySessionSubsystem::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
+        EditorPlayLayoutSubsystem&                      layout = *pLayout;
+        IEditorPanelSubsystem&                          panels = *pPanels;
+        const EditorPlaySessionSubsystem::StateSnapshot play   = EditorPlaySessionSubsystem::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
         if ( play.isStopped() )
         {
             layout._bParamsApplied = SW_FALSE;

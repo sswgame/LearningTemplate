@@ -23,12 +23,12 @@ namespace sw
     expected<TagID::DeclareResult> TagRegistry::declare( TagID parent, string_view leafName )
     {
         if ( leafName.empty() || leafName.find( '.' ) != string_view::npos )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a tag name part is empty or holds '.' (nest <Tag> elements for the hierarchy)", leafName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a tag name part is empty or holds '.' (nest <Tag> elements for the hierarchy)", leafName } );
         string fullName;
         if ( parent.isValid() )
         {
             if ( find( parent.getString() ).has_value() == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the parent tag is not declared", leafName } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the parent tag is not declared", leafName } );
             fullName.append( parent.getString() );
             fullName.push_back( '.' );
         }
@@ -47,7 +47,7 @@ namespace sw
         if ( tag.has_value() )
             return *tag;
         SW_LOG_ERROR_ID( "TagRegistry.Undeclared", "%#: tag '%#' is not declared in the tag tables (*.tags.xml) - declare it there or fix the spelling", sourceName, name );
-        return unexpected( Error{ ErrorType::NotFound, "the tag is not declared", name } );
+        return unexpected( Error{ Error::Type::NotFound, "the tag is not declared", name } );
     }
 
     TagID TagRegistry::requireNative( const HashedNameLiteral& name )

@@ -469,16 +469,16 @@ IMGUI_BANNED = (
         "BeginPopup BeginPopupModal EndPopup BeginPopupEx BeginPopupMenuEx "),
     ("input", "EditorWidgets::drawTooltip · showTooltip, EditorInputGUI::beginItemTooltip · beginTooltip",
         "BeginTooltip BeginItemTooltip EndTooltip SetTooltip SetTooltipV SetItemTooltip SetItemTooltipV BeginTooltipEx "),
-    ("widget", "EditorWidgets 의 inputInt · dragFloat · sliderFloat · combo · beginCombo …('##' EditorWidgetID)",
+    ("widget", "EditorWidgets 의 inputInt · dragFloat · sliderFloat · combo · beginCombo …('##' EditorWidgets::WidgetID)",
         "BeginCombo EndCombo Combo DragFloat DragFloat2 DragFloat3 DragFloat4 DragFloatRange2 DragInt DragInt2 DragInt3 DragInt4 DragIntRange2 DragScalar DragScalarN SliderFloat "
         "SliderFloat2 SliderFloat3 SliderFloat4 SliderAngle SliderInt SliderInt2 SliderInt3 SliderInt4 SliderScalar SliderScalarN VSliderFloat VSliderInt VSliderScalar InputText "
         "InputTextMultiline InputTextWithHint InputFloat InputFloat2 InputFloat3 InputFloat4 InputInt InputInt2 InputInt3 InputInt4 InputDouble InputScalar InputScalarN ColorEdit3 "
         "ColorEdit4 ColorPicker3 ColorPicker4 BeginListBox EndListBox ListBox InputTextEx TempInputText TempInputScalar "),
     ("widget", "EditorWidgets::beginHeaderTable · beginTable(ScopedEditorTable 가 닫는다)",
         "BeginTable EndTable BeginTableEx TableSetupColumn "),
-    ("widget", "EditorWidgets::drawButton(EditorButtonDesc)",
+    ("widget", "EditorWidgets::drawButton(EditorWidgets::ButtonDesc)",
         "Button SmallButton ArrowButton ImageButton ButtonEx ImageButtonEx ArrowButtonEx "),
-    ("widget", "EditorWidgets::drawToggle(EditorToggleDesc)",
+    ("widget", "EditorWidgets::drawToggle(EditorWidgets::ToggleDesc)",
         "Checkbox CheckboxFlags RadioButton "),
     ("widget", "EditorWidgets::drawSelectable · drawMenuItem(명령은 EditorCommandGUI::drawCommandMenuItem)",
         "Selectable MenuItem MenuItemEx "),
@@ -1662,7 +1662,7 @@ XML_TYPE = re.compile(r"\bXML(?:Node|Document|Attribute|ReadUtil|Fields)\b")
 # 이름만으로 원소의 값 읽기인 부르기. `XML…` 형식을 쓰는 파일에서만 본다(`AttributeSet::findAttribute` 같은 남의 이름과 가른다).
 XML_VALUE_READ = re.compile(r"(?:\.|->)\s*(getAttributeText|findChildText|readAttributeInRange|readAttribute|readChild|getFirstAttribute|findAttribute)\s*(?:<[^;()]*>)?\s*\("
                             r"|\b(XMLReadUtil::read(?:Attribute|Flag)|XMLFields::findField(?:Text|Child))\s*(?:<[^;()]*>)?\s*\("
-                            r"|\b(XMLAttribute)\b")   # pugixml 래퍼 형식
+                            r"|\b(XMLNode::Attribute)\b")   # pugixml 래퍼 형식
 XML_NODE_NAME = re.compile(r"\bXMLNode\s*(?:&\s*)?(\w+)\s*(?=[=;,){(:])")
 # 다른 형식도 쓰는 이름이라 받는 쪽이 `XMLNode` 변수이거나 원소를 돌려주는 부르기일 때만 본다.
 XML_SHARED_READ = re.compile(r"(?:\b(\w+)|\b(?:getRoot|findChild|findNextSibling)\s*\([^()]*\))\s*\.\s*(getText|hasAttribute)\s*\(")
@@ -1728,7 +1728,7 @@ class LoaderHandReadsPart(RulePart):
                 ('void f( const XMLNode& row ) { (void)XMLReadUtil::readAttribute( row, "id", r, c, v ); }', ["XMLReadUtil::readAttribute"]),
                 ('void f( const XMLNode& row ) { if ( row.hasAttribute( "id" ) ) g( row.getText() ); }', ["hasAttribute", "getText"]),
                 ('void f( XMLDocument& d ) { g( d.getRoot().findChild( "a" ).getText() ); }', ["getText"]),
-                ('void f( const XMLNode& node ) { for ( XMLAttribute a = node.getFirstAttribute(); a; a = a.getNext() ) {} }', ["XMLAttribute", "getFirstAttribute"]),
+                ('void f( const XMLNode& node ) { for ( XMLNode::Attribute a = node.getFirstAttribute(); a; a = a.getNext() ) {} }', ["XMLNode::Attribute", "getFirstAttribute"]),
                 ('void f( const XMLNode& node ) { g( XMLFields::findFieldText( node, def, def._id ) ); }', ["XMLFields::findFieldText"]),
                 ('void f() { JSONDocument document;\nif ( document.parse( text ) ) {} }', ["JSONDocument::parse"]),
                 ('bool f( JSONDocument& outDocument ) { return outDocument.loadAsset( id ); }', ["JSONDocument::loadAsset"]),

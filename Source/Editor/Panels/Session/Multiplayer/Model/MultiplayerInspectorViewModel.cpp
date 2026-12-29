@@ -44,10 +44,10 @@ namespace sw::editor
                 if ( isAttachedToSession( session ) )
                     return {};
                 if ( session.isRunning() == false || session.getDebugChannelPort() == 0 )
-                    return unexpected( Error{ ErrorType::NotFound, "no dedicated server session with a debug channel is running" } );
+                    return unexpected( Error{ Error::Type::NotFound, "no dedicated server session with a debug channel is running" } );
                 EditorRemoteInspector& inspector = session.getRemoteInspector();
                 if ( inspector.connect( NetAddress::makeLoopback( session.getDebugChannelPort() ), session.getDebugChannelToken() ) == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "the inspector could not attach to the session server", inspector.getLastError() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "the inspector could not attach to the session server", inspector.getLastError() } );
                 return {};
             }
 
@@ -104,7 +104,7 @@ namespace sw::editor
                     "Attach the multiplayer Inspector to the session's dedicated server and read its hierarchy, or send that line over the debug channel",
                     &MultiplayerInspectorViewModelInternal::runInspect );
 
-    void MultiplayerInspectorViewModel::gather( MultiplayerInspectorViewState& outState ) const
+    void MultiplayerInspectorViewModel::gather( State& outState ) const
     {
         const EditorRemoteInspector& inspector = MultiplayerInspectorViewModelInternal::getInspector();
         outState._bConnected                   = inspector.isConnected() ? SW_TRUE : SW_FALSE; // 채널이 끊으면 검사기 값과 따로 바뀐다
@@ -116,8 +116,8 @@ namespace sw::editor
         outState._listObjectRow.resize( listRow.size() );
         for ( size_t index = 0; index < listRow.size(); ++index )
         {
-            const SceneTreeRow&            source = listRow[index];
-            MultiplayerInspectorObjectRow& row    = outState._listObjectRow[index];
+            const SceneTreeRow& source = listRow[index];
+            State::ObjectRow&   row    = outState._listObjectRow[index];
             // 이름 없는 오브젝트 · 부모는 빈 칸으로 온다 — 표에는 자리 글을 보인다.
             row._name       = source._name.empty() ? string( MultiplayerInspectorViewModelInternal::kUnnamedLabel ) : source._name;
             row._parentName = source._parentName.empty() ? string( MultiplayerInspectorViewModelInternal::kNoParentLabel ) : source._parentName;

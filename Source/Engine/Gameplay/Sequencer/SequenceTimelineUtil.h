@@ -63,13 +63,6 @@ namespace sw
         SequenceCameraSignalType _type{ SequenceCameraSignalType::CutBegin };
     };
 
-    /** @brief 지난 이벤트 항목 하나입니다(`SequencePlayerComponent::registerSequenceEvent`). 항목은 알림 동안만 유효한 사본이고, 대상은 바인딩이 묶인 오브젝트입니다(없으면 무효). */
-    struct SequenceFiredEvent
-    {
-        SequenceTrackItem _item{};
-        GameObjectHandle  _target{};
-    };
-
     /**
      * @struct SequenceBindingSlot
      * @brief 씬의 바인딩 하나 — 시퀀스의 바인딩 id 에 묶인 오브젝트입니다(유니티 PlayableDirector 의 바인딩 표 한 줄).
@@ -168,34 +161,34 @@ namespace sw
         void collectHandles( unordered_map<uint32, GameObjectHandle>& outMapHandle ) const;
     };
 
-    /**
-     * @brief 구간 처리기에 넘기는 한 번의 문맥입니다. 대상은 바인딩이 묶인 오브젝트이고 바인딩이 없는 항목이면 nullptr 입니다.
-     */
-    struct SequenceSpanContext
-    {
-        GameObjectManager*       _pManager{ nullptr };
-        const SequenceAsset*     _pAsset{ nullptr }; ///< 항목의 시퀀스 — 바인딩의 표시 이름(자막 화자)을 여기서 읽는다
-        const SequenceTrackItem* _pItem{ nullptr };
-        GameObject*              _pTarget{ nullptr };
-        SequenceSpanState*       _pState{ nullptr };
-        float32                  _framesPerSecond;
-        float32                  _playRate; ///< 재생 속도(부호는 방향). 벽시계 길이(자막이 보이는 시간)는 시퀀스 길이 ÷ |속도| 다(`SequenceTimelineUtil::toWallSeconds`)
-        int32                    _frame{ 0 };
-
-        /** @brief fps 와 속도는 기본값 없이 받는다. 플레이어(`SequencePlayer::setFramesPerSecond` · `setPlayRate`)가 0 이하를 거절하므로 여기 오는 값은 fps > 0, 속도 ≠ 0 이다(단언). */
-        SequenceSpanContext( float32 framesPerSecond, float32 playRate );
-    };
-
     /** @brief 구간 종류의 동작 — 들어갈 때, 머무는 프레임마다, 나갈 때(멈춤 · 되감기 포함)입니다. 없는 단계는 nullptr 입니다. 종류 표의 줄이 가리킨다(`SequenceItemTypeInfo::_pSpanHandler`). */
     struct SequenceSpanHandler
     {
-        void ( *_pEnter )( const SequenceSpanContext& context );
-        void ( *_pUpdate )( const SequenceSpanContext& context );
-        void ( *_pExit )( const SequenceSpanContext& context );
+        /**
+         * @brief 구간 처리기에 넘기는 한 번의 문맥입니다. 대상은 바인딩이 묶인 오브젝트이고 바인딩이 없는 항목이면 nullptr 입니다.
+         */
+        struct Context
+        {
+            GameObjectManager*       _pManager{ nullptr };
+            const SequenceAsset*     _pAsset{ nullptr }; ///< 항목의 시퀀스 — 바인딩의 표시 이름(자막 화자)을 여기서 읽는다
+            const SequenceTrackItem* _pItem{ nullptr };
+            GameObject*              _pTarget{ nullptr };
+            SequenceSpanState*       _pState{ nullptr };
+            float32                  _framesPerSecond;
+            float32                  _playRate; ///< 재생 속도(부호는 방향). 벽시계 길이(자막이 보이는 시간)는 시퀀스 길이 ÷ |속도| 다(`SequenceTimelineUtil::toWallSeconds`)
+            int32                    _frame{ 0 };
+
+            /** @brief fps 와 속도는 기본값 없이 받는다. 플레이어(`SequencePlayer::setFramesPerSecond` · `setPlayRate`)가 0 이하를 거절하므로 여기 오는 값은 fps > 0, 속도 ≠ 0 이다(단언). */
+            Context( float32 framesPerSecond, float32 playRate );
+        };
+
+        void ( *_pEnter )( const Context& context );
+        void ( *_pUpdate )( const Context& context );
+        void ( *_pExit )( const Context& context );
     };
 
     /**
-     * @brief 키 트랙 종류의 값 코드 — 프레임의 키 값을 대상에 쓰기, 대상의 지금 값을 채널 순서로 읽기, 읽은 값을 그대로 되돌려 쓰기입니다. 종류 표의 줄이 가리킨다(`SequenceTrackTypeInfo::_pHandler`).
+     * @brief 키 트랙 종류의 값 코드 — 프레임의 키 값을 대상에 쓰기, 대상의 지금 값을 채널 순서로 읽기, 읽은 값을 그대로 되돌려 쓰기입니다. 종류 표의 줄이 가리킨다(`SequenceAsset::TrackTypeInfo::_pHandler`).
      * @details 대상(@p pTarget)은 nullptr 이 아니다 — 부르는 쪽(`applyFrame` · `readTrackValues` · `writeTrackValues`)이 먼저 본다. 읽기는 대상에 그 값이 없으면 false 다.
      */
     struct SequenceTrackHandler

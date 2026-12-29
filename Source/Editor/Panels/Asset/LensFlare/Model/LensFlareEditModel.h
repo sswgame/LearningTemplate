@@ -17,15 +17,6 @@
 
 namespace sw::editor
 {
-    /** @brief 미리 보기에 놓이는 스프라이트 하나입니다. 자리 · 크기는 화면 높이가 2 인 평면(가로 [-화면비, 화면비], 세로 [-1, 1], 위가 +)의 단위다. */
-    struct LensFlarePreviewSprite
-    {
-        float2         _center{};
-        float2         _halfSize{};
-        float3         _color{}; ///< 가장자리 감쇠를 곱한 색(HDR, 선형). 빛은 흰색 1 이다
-        LensFlareShape _shape{ LensFlareShape::Glow };
-    };
-
     /**
      * @class LensFlareEditModel
      * @brief 파일 머리말 참고. 원소 번호는 `LensFlareAsset::_listElement` 의 번호이자 문서 순서다.
@@ -33,6 +24,15 @@ namespace sw::editor
     class SW_EDITOR_API LensFlareEditModel final : public CatalogRuntimeEditModel<LensFlareAsset>
     {
     public:
+        /** @brief 미리 보기에 놓이는 스프라이트 하나입니다. 자리 · 크기는 화면 높이가 2 인 평면(가로 [-화면비, 화면비], 세로 [-1, 1], 위가 +)의 단위다. */
+        struct PreviewSprite
+        {
+            float2         _center{};
+            float2         _halfSize{};
+            float3         _color{}; ///< 가장자리 감쇠를 곱한 색(HDR, 선형). 빛은 흰색 1 이다
+            LensFlareShape _shape{ LensFlareShape::Glow };
+        };
+
         /** @brief 더한 원소가 원본보다 축을 따라 나아가는 거리입니다. 같은 자리에 겹치면 더한 것이 보이지 않는다. */
         static constexpr float32 kNewElementAxisStep = 0.25f;
 
@@ -55,7 +55,7 @@ namespace sw::editor
          * @param aspect 화면의 가로 / 세로입니다.
          * @details 빛이 화면 밖이거나 가장자리에서 다 꺼졌으면 비어 있다. 아니면 원소마다 하나다.
          */
-        void collectSprites( const float2& light, float32 aspect, vector<LensFlarePreviewSprite>& outListSprite ) const;
+        void collectSprites( const float2& light, float32 aspect, vector<PreviewSprite>& outListSprite ) const;
 
     private:
         /** @brief 텍스처와 모양은 함께 고친다 — Image 원소만 텍스처를 적을 수 있어(`LensFlareAsset::validate`) 한 칸만 고치면 로더가 거절한다. */

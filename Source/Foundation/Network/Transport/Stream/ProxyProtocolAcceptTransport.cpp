@@ -100,7 +100,7 @@ namespace sw
         {
             NetAddress proxy;
             if ( NetAddress::parse( text, 0, proxy ) == false || proxy.isIpv6() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the trusted proxy list has an entry that is not an IPv4 address", text } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the trusted proxy list has an entry that is not an IPv4 address", text } );
             listTrustedProxy.push_back( proxy.getIpv4() );
         }
         return listTrustedProxy;

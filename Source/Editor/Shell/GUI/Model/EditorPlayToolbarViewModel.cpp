@@ -19,24 +19,24 @@ namespace sw::editor
         editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().update();
     }
 
-    const EditorPlayToolbarViewState& EditorPlayToolbarViewModel::gather()
+    const EditorPlayToolbarViewModel::State& EditorPlayToolbarViewModel::gather()
     {
-        EditorPlayToolbarViewState&    outState    = _viewState;
-        EditorNetPlaySessionSubsystem& netSession  = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
-        const EditorPlayStateSnapshot  play        = EditorPlaySessionSubsystem::getUIState(); // UI 는 넘긴 상태만 읽는다
-        const PlaySessionState         playState   = play._state;
-        const bool                     bSimulating = play.isSimulating();
-        outState._netPlayParams                    = netSession.getPlayParams();
-        outState._netConnectedClients              = netSession.isRunning() ? netSession.getConnectedClientCount() : 0;
-        outState._netProcessCount                  = netSession.getProcessCount();
-        outState._bNetRunning                      = netSession.isRunning() ? SW_TRUE : SW_FALSE;
-        outState._bNetStopping                     = netSession.isStopping() ? SW_TRUE : SW_FALSE;
-        outState._bStopped                         = play.isStopped() ? SW_TRUE : SW_FALSE;
-        outState._bPlayQueued                      = play.isPlayQueued() ? SW_TRUE : SW_FALSE;
-        outState._bPlaying                         = playState == PlaySessionState::Playing && bSimulating == false ? SW_TRUE : SW_FALSE;
-        outState._bSimulating                      = playState == PlaySessionState::Playing && bSimulating ? SW_TRUE : SW_FALSE;
-        outState._bPaused                          = playState == PlaySessionState::Paused ? SW_TRUE : SW_FALSE;
-        outState._timeScale                        = editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getSetting(); // 정지(0)가 아니라 정한 배율 — 정지 메뉴가 뜬 채 끌면 0 부터 적혀 재개해도 멈춘다
+        State&                                          outState    = _viewState;
+        EditorNetPlaySessionSubsystem&                  netSession  = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
+        const EditorPlaySessionSubsystem::StateSnapshot play        = EditorPlaySessionSubsystem::getUIState(); // UI 는 넘긴 상태만 읽는다
+        const PlaySessionState                          playState   = play._state;
+        const bool                                      bSimulating = play.isSimulating();
+        outState._netPlayParams                                     = netSession.getPlayParams();
+        outState._netConnectedClients                               = netSession.isRunning() ? netSession.getConnectedClientCount() : 0;
+        outState._netProcessCount                                   = netSession.getProcessCount();
+        outState._bNetRunning                                       = netSession.isRunning() ? SW_TRUE : SW_FALSE;
+        outState._bNetStopping                                      = netSession.isStopping() ? SW_TRUE : SW_FALSE;
+        outState._bStopped                                          = play.isStopped() ? SW_TRUE : SW_FALSE;
+        outState._bPlayQueued                                       = play.isPlayQueued() ? SW_TRUE : SW_FALSE;
+        outState._bPlaying                                          = playState == PlaySessionState::Playing && bSimulating == false ? SW_TRUE : SW_FALSE;
+        outState._bSimulating                                       = playState == PlaySessionState::Playing && bSimulating ? SW_TRUE : SW_FALSE;
+        outState._bPaused                                           = playState == PlaySessionState::Paused ? SW_TRUE : SW_FALSE;
+        outState._timeScale                                         = editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getSetting(); // 정지(0)가 아니라 정한 배율 — 정지 메뉴가 뜬 채 끌면 0 부터 적혀 재개해도 멈춘다
         return outState;
     }
 

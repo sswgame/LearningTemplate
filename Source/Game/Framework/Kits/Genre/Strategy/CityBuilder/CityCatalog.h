@@ -353,7 +353,7 @@ namespace sw
         CityCatalog();
 
         const CityBuildingDef* findBuilding( const hashed_string& id ) const { return _buildingCatalog.find( id ); }
-        /** @brief 땅 @p id 의 행 번호입니다. 도시의 칸(`CityTile::_terrain`)은 이 번호다. */
+        /** @brief 땅 @p id 의 행 번호입니다. 도시의 칸(`CitySimulation::Tile::_terrain`)은 이 번호다. */
         optional<int32>          findTerrainIndex( const hashed_string& id ) const { return _terrainCatalog.findIndex( id ); }
         const CityHouseLevelDef* findHouseLevel( int32 level ) const;
 
@@ -365,7 +365,7 @@ namespace sw
         const vector<CityZoneDef>&       getZones() const { return _zoneCatalog.getAll(); }
         const vector<CityUtilityDef>&    getUtilities() const { return _utilityCatalog.getAll(); }
         const vector<CityDisasterDef>&   getDisasters() const { return _disasterCatalog.getAll(); }
-        /** @brief 구역 @p id 의 행 번호입니다. 도시의 칸(`CityTile::_zone`)은 이 번호 + 1 이다. */
+        /** @brief 구역 @p id 의 행 번호입니다. 도시의 칸(`CitySimulation::Tile::_zone`)은 이 번호 + 1 이다. */
         optional<int32> findZoneIndex( const hashed_string& id ) const { return _zoneCatalog.findIndex( id ); }
         int32           getRoadCost() const { return _roadCost; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */

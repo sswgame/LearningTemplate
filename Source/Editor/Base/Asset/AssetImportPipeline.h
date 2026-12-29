@@ -1,7 +1,7 @@
 /**
  * @file AssetImportPipeline.h
  * @brief 원본 폴더(`Content/<x>/raw/<종류>/`)와 임포트 결과(`Content/<x>/resource/<종류>/`, 원본과 같은 콘텐츠 id)를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
- * @details 텍스처(`textures/` 원본 → DDS)와 모델(`models/` 원본 → `.mesh`)이 같은 절차를 쓴다. 종류마다 다른 것은 `IAssetSourceImporter` 가 답한다.
+ * @details 텍스처(`textures/` 원본 → DDS)와 모델(`models/` 원본 → `.mesh`)이 같은 절차를 쓴다. 종류마다 다른 것은 `AssetImportPipeline::ISourceImporter` 가 답한다.
  *          원본 확장자, 결과 경로, 원본 해시, 임포트 자체가 그 예다. 폴더 스캔, 스탬프 읽기와 쓰기, 어긋남 판정은 여기에 한 벌만 있다.
  */
 #pragma once
@@ -31,28 +31,28 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief Apply 임포트가 고칠 원본 `.meta` 한 장입니다(산출물 표). 부른 쪽이 `AssetImportSummary::writePendingMeta` 로 쓴다. */
-    struct AssetMetaPendingWrite
-    {
-        AbsolutePath _metaPath;
-        string       _assetPath; ///< 원본 에셋 경로(문제 줄에 쓴다)
-        string       _readText;  ///< 고친 글을 만든 바탕 — 그 사이 바뀌었으면 쓰지 않는다(`AssetImportPipeline::replaceMetaText`)
-        string       _text;
-    };
-
-    /** @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused`). */
-    struct AssetOverwriteRefusal
-    {
-        string               _assetPath;  ///< 원본 에셋 id
-        vector<AbsolutePath> _listTarget; ///< 덮게 될 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)
-    };
-
     /**
      * @struct AssetImportSummary
      * @brief 일괄 임포트 한 번의 결과입니다. `_listProblem` 이 비어 있어야 원본과 임포트 결과가 맞습니다.
      */
     struct AssetImportSummary
     {
+        /** @brief Apply 임포트가 고칠 원본 `.meta` 한 장입니다(산출물 표). 부른 쪽이 `AssetImportSummary::writePendingMeta` 로 쓴다. */
+        struct MetaPendingWrite
+        {
+            AbsolutePath _metaPath;
+            string       _assetPath; ///< 원본 에셋 경로(문제 줄에 쓴다)
+            string       _readText;  ///< 고친 글을 만든 바탕 — 그 사이 바뀌었으면 쓰지 않는다(`AssetImportPipeline::replaceMetaText`)
+            string       _text;
+        };
+
+        /** @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused`). */
+        struct OverwriteRefusal
+        {
+            string               _assetPath;  ///< 원본 에셋 id
+            vector<AbsolutePath> _listTarget; ///< 덮게 될 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)
+        };
+
         /** @brief 사람이 읽을 수 있는 한 줄 메시지의 목록입니다. CheckOnly 는 어긋남을, Apply 는 임포트하지 못한 것을 담습니다. */
         vector<string> _listProblem;
         /** @brief 취소로 보지 않은 원본(에셋 경로)입니다(`AssetImportControl`). 스탬프 줄은 그대로다. */
@@ -64,15 +64,15 @@ namespace sw::editor
          * @details 커밋하는 파일이라 테스트 · 자동 실행(`-unattended` · `-scenario`)이 고치면 저장소가 더러워진다. 사람이 돌린 실행(`App --import-*` · 에디터 핫 리로드 · 콘솔 명령)만 쓴다.
          *          쓰지 않아도 읽는 쪽은 같은 GUID 를 얻는다(`AssetMeta::findOutputGUID`). 표가 모자라면 `--check-*` 가 알린다.
          */
-        vector<AssetMetaPendingWrite> _listPendingMeta;
+        vector<MetaPendingWrite> _listPendingMeta;
         /**
          * @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본입니다. 같은 일이 `_listProblem` 에도 한 줄로 있다.
          * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 에디터는 확인 창이 묻고 덮으라는 답이면 `AssetImportPipeline::removeOverwriteTargets` 뒤 다시 임포트한다.
          *          `App --import-*` 는 묻지 않고 그 파일을 로그 줄로 남겨 실패한다 — 명령줄에서 묻는 일은 `py -3 -m Scripts import-assets` 가 한다.
          */
-        vector<AssetOverwriteRefusal> _listOverwriteRefused;
-        uint32                        _sourceCount;
-        uint32                        _importedCount;
+        vector<OverwriteRefusal> _listOverwriteRefused;
+        uint32                   _sourceCount;
+        uint32                   _importedCount;
 
         AssetImportSummary()
             : _listProblem{}
@@ -195,7 +195,7 @@ namespace sw::editor
 
     /**
      * @struct AssetImportInputList
-     * @brief 원본 하나가 해시에 섞은 입력입니다(`IAssetSourceImporter::computeSourceHash`). 디스크 파일은 경로로, 다른 에셋은 에셋 참조 글로 든다.
+     * @brief 원본 하나가 해시에 섞은 입력입니다(`AssetImportPipeline::ISourceImporter::computeSourceHash`). 디스크 파일은 경로로, 다른 에셋은 에셋 참조 글로 든다.
      * @details 에셋은 GUID 참조(`guid:<32자>`)로 적으면 그 에셋을 옮겨도(move-asset) 기록이 깨지지 않는다 — 정체성이 없을 때만 경로 id 다(`addAsset`).
      */
     struct AssetImportInputList
@@ -208,81 +208,6 @@ namespace sw::editor
     };
 
     /**
-     * @class IAssetSourceImporter
-     * @brief 원본 종류 하나가 일괄 임포트(`AssetImportPipeline::importAll`)에 제공하는 함수들입니다.
-     * @details 임포터 규칙(일괄 임포트는 원본 파일을 병렬로 임포트한다).
-     *          - 모든 `const` 함수는 여러 스레드에서 동시에 불립니다. 임포터는 무상태여야 합니다. 원본 하나의 결과는 반환값으로만 돌려주고(공유 가변 상태 · 함수 밖 static 금지),
-     *            로그는 마음대로 남깁니다(로거는 스레드 안전입니다).
-     *          - 원본 하나의 임포트는 자기 결과 경로(`makeImportedPath` 에서 확장자를 뗀 경로와 그 아래 옆 폴더, 그 경로를 비춘 형식 폴더 · 꺼낸 이미지 폴더)에만 쓰고 지웁니다. 같은 경로(또는 그 아래)를 쓰는 원본들은 일괄 임포트가
-     *            한 사슬로 묶어 한 스레드가 파일 순서대로 임포트합니다.
-     *          - 다른 원본의 임포트 결과를 읽는 순서 의존(장비 메시가 몸 메시를 읽는다)은 `hasOrderDependency` 로 드러냅니다. 그 원본은 의존이 없는 원본이 모두 끝난 뒤 병렬로 임포트합니다.
-     *            의존 대상 자신은 의존이 없어야 합니다(의존하는 원본끼리는 순서가 없습니다).
-     */
-    class IAssetSourceImporter
-    {
-    public:
-        IAssetSourceImporter()          = default;
-        virtual ~IAssetSourceImporter() = default;
-
-        IAssetSourceImporter( const IAssetSourceImporter& )            = delete;
-        IAssetSourceImporter& operator=( const IAssetSourceImporter& ) = delete;
-
-        /** @brief 원본을 두는 폴더 이름입니다("textures", 정체성 규칙 `AssetIdentity.json` 의 `AssetImportedFolder::_folder`). 결과는 `Content/` 의 같은 콘텐츠 경로다. */
-        virtual string_view getSourceFolderName() const = 0;
-        /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
-        virtual string_view getDigestHeader() const = 0;
-        /** @brief 원본 폴더마다 하나 두는 스탬프 파일 이름입니다. 같은 원본에서 다른 결과를 내는 종류(텍스처 형식 변형)만 자기 이름을 씁니다. */
-        virtual string_view getDigestFileName() const { return "import.stamp"; }
-        /** @brief 문제 메시지에 쓰는 결과의 이름입니다("DDS", "메시"). */
-        virtual string_view getImportedLabel() const = 0;
-        /** @brief 임포트하는 원본 확장자인지 확인합니다. `import.stamp` 같은 파일은 원본이 아닙니다. */
-        virtual bool isSourceFile( string_view path ) const = 0;
-        /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 @p sourcePath 의 결과 경로(`Content/` 의 같은 콘텐츠 경로)를 반환합니다. 원본 폴더 구간이 없으면 빈 경로입니다. */
-        virtual AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const = 0;
-        /**
-         * @brief 원본 바이트, 적용한 규칙, 임포터 버전을 섞은 해시입니다. 읽지 못하면 0 이고, 일괄 임포트는 그 원본을 임포트하지 않고 문제로 알린다.
-         * @param outInput 원본 말고 해시에 바이트를 섞는(섞을 수 있는) 입력을 더합니다(곁 파일 · 팩 입력 · 외부 버퍼 · 다른 에셋). 아직 없는 선택 파일도 그 자리를 적는다 — 새로 만들어도 다시 임포트한다.
-         * @details 일괄 임포트가 이 목록을 스탬프의 그 원본 줄 아래에 적고(`@ <경로>` · `@ guid:<32자>`), 감시 임포트가 입력 → 원본 역참조(`AssetImportInputIndex`)를 그 기록에서 짓는다. 해시에 섞는 것과 적는 것이 한 함수라 어긋나지 않는다.
-         */
-        virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const = 0;
-        /**
-         * @brief 임포트 결과의 해시입니다. 결과 파일(`makeImportedPath`)이 없거나 `hasAllOutputs` 가 false 면 0 입니다.
-         * @details 결과 목록(`collectImportedFiles`)의 파일을 모두 이름과 바이트로 섞는다. 해시 · DDC 덩어리 · 고아 거두기가 같은 목록을 보므로 임포터가 쓴 파일이 해시에서 빠지지 않는다.
-         *          결과가 파일 하나면 그 파일의 바이트 해시 그대로다. 임포터는 이 함수를 덮어쓰지 않고 목록과 `hasAllOutputs` 로만 답한다.
-         */
-        uint64 computeImportedHash( const AbsolutePath& importedPath ) const;
-        /**
-         * @brief 임포트 결과 파일(절대 경로) 목록입니다. 기본은 결과 파일 하나입니다(있으면). 임포트가 쓰는 파일을 모두 담는다(`computeImportedHash` 가 이 목록을 섞는다).
-         * @details DDC 가 이 파일들을 (이름, 바이트) 한 덩어리로 담고 히트에서 그대로 되살린다. 빠진 파일은 히트 뒤에 없다.
-         */
-        virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
-        /**
-         * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
-         * @details 모델이 해당한다. 꺼낸 이미지 원본(`Content/<x>/raw/textures/<모델>/…`)은 곁 `.meta` 가 쓰임을 선언해야 텍스처로 임포트되는데, DDC 덩어리는 이미지 바이트만 들고 서술은 들지 않는다.
-         */
-        virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
-        /** @brief DDC 키에 넣는 임포터 코드 지문(`CookCodeDigest::find`)입니다. 0 이면 `Config/Build/CookCodeInputs.json` 에 없는 것이라 DDC 를 쓰는 임포트가 오류로 멈춥니다. */
-        virtual uint64 findCodeDigest() const = 0;
-        /**
-         * @brief 결과 글에 자기 에셋 경로가 박히면 true 입니다(기본 false). 모델은 클립 · 머티리얼 · 텍스처 경로를 적는다.
-         * @details true 면 DDC 키에 에셋 경로를 넣고 결과 파일 이름을 콘텐츠 루트 기준으로 담는다. false 면 경로를 키에 넣지 않아 복제본 · 옮긴 원본도 같은 항목을 쓰고
-         *          (유니티는 GUID 를 넣어 복제본을 다시 임포트한다), 결과 파일 이름은 결과 폴더 기준이다.
-         */
-        virtual bool isImportedPathEmbedded() const { return false; }
-        /**
-         * @brief 이 원본의 임포트가 다른 원본의 임포트 결과를 읽으면 true 입니다(기본은 false). 클래스 설명의 임포터 규칙을 보십시오.
-         * @details 병렬 구간의 워커가 부른다. 읽는 대상이 같은 실행에서 임포트될 수 있으면 그 결과가 먼저 나와야 하므로 데이터로 드러낸다. 조용히 두면 병렬 구간에서 읽는 쪽이 옛 결과를 본다.
-         */
-        virtual bool hasOrderDependency( [[maybe_unused]] const AbsolutePath& sourcePath, [[maybe_unused]] string_view assetPath ) const { return false; }
-        /**
-         * @brief 원본 하나를 결과 경로로 임포트합니다.
-         * @details 스레드 계약: 워커에서 서로 다른 원본에 대해 동시에 불린다(같은 결과 경로를 쓰는 원본은 한 스레드가 순서대로). 이 임포터의 공유 상태, `AssetPaths` 의 전역 쓰기,
-         *          에디터 서비스 범위(`findEditorScope`)를 건드리지 않는다.
-         */
-        [[nodiscard]] virtual bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const = 0;
-    };
-
-    /**
      * @struct AssetImportPipeline
      * @brief 원본 폴더를 스캔해 스탬프와 대조하고 어긋난 것을 임포트합니다.
      */
@@ -290,14 +215,89 @@ namespace sw::editor
     struct AssetImportPipeline
     {
         REFLECT_BODY( DevReflect );
+        /**
+         * @class ISourceImporter
+         * @brief 원본 종류 하나가 일괄 임포트(`AssetImportPipeline::importAll`)에 제공하는 함수들입니다.
+         * @details 임포터 규칙(일괄 임포트는 원본 파일을 병렬로 임포트한다).
+         *          - 모든 `const` 함수는 여러 스레드에서 동시에 불립니다. 임포터는 무상태여야 합니다. 원본 하나의 결과는 반환값으로만 돌려주고(공유 가변 상태 · 함수 밖 static 금지),
+         *            로그는 마음대로 남깁니다(로거는 스레드 안전입니다).
+         *          - 원본 하나의 임포트는 자기 결과 경로(`makeImportedPath` 에서 확장자를 뗀 경로와 그 아래 옆 폴더, 그 경로를 비춘 형식 폴더 · 꺼낸 이미지 폴더)에만 쓰고 지웁니다. 같은 경로(또는 그 아래)를 쓰는 원본들은 일괄 임포트가
+         *            한 사슬로 묶어 한 스레드가 파일 순서대로 임포트합니다.
+         *          - 다른 원본의 임포트 결과를 읽는 순서 의존(장비 메시가 몸 메시를 읽는다)은 `hasOrderDependency` 로 드러냅니다. 그 원본은 의존이 없는 원본이 모두 끝난 뒤 병렬로 임포트합니다.
+         *            의존 대상 자신은 의존이 없어야 합니다(의존하는 원본끼리는 순서가 없습니다).
+         */
+        class ISourceImporter
+        {
+        public:
+            ISourceImporter()          = default;
+            virtual ~ISourceImporter() = default;
+
+            ISourceImporter( const ISourceImporter& )            = delete;
+            ISourceImporter& operator=( const ISourceImporter& ) = delete;
+
+            /** @brief 원본을 두는 폴더 이름입니다("textures", 정체성 규칙 `AssetIdentity.json` 의 `AssetImportedFolder::_folder`). 결과는 `Content/` 의 같은 콘텐츠 경로다. */
+            virtual string_view getSourceFolderName() const = 0;
+            /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
+            virtual string_view getDigestHeader() const = 0;
+            /** @brief 원본 폴더마다 하나 두는 스탬프 파일 이름입니다. 같은 원본에서 다른 결과를 내는 종류(텍스처 형식 변형)만 자기 이름을 씁니다. */
+            virtual string_view getDigestFileName() const { return "import.stamp"; }
+            /** @brief 문제 메시지에 쓰는 결과의 이름입니다("DDS", "메시"). */
+            virtual string_view getImportedLabel() const = 0;
+            /** @brief 임포트하는 원본 확장자인지 확인합니다. `import.stamp` 같은 파일은 원본이 아닙니다. */
+            virtual bool isSourceFile( string_view path ) const = 0;
+            /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 @p sourcePath 의 결과 경로(`Content/` 의 같은 콘텐츠 경로)를 반환합니다. 원본 폴더 구간이 없으면 빈 경로입니다. */
+            virtual AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const = 0;
+            /**
+             * @brief 원본 바이트, 적용한 규칙, 임포터 버전을 섞은 해시입니다. 읽지 못하면 0 이고, 일괄 임포트는 그 원본을 임포트하지 않고 문제로 알린다.
+             * @param outInput 원본 말고 해시에 바이트를 섞는(섞을 수 있는) 입력을 더합니다(곁 파일 · 팩 입력 · 외부 버퍼 · 다른 에셋). 아직 없는 선택 파일도 그 자리를 적는다 — 새로 만들어도 다시 임포트한다.
+             * @details 일괄 임포트가 이 목록을 스탬프의 그 원본 줄 아래에 적고(`@ <경로>` · `@ guid:<32자>`), 감시 임포트가 입력 → 원본 역참조(`AssetImportInputIndex`)를 그 기록에서 짓는다. 해시에 섞는 것과 적는 것이 한 함수라 어긋나지 않는다.
+             */
+            virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const = 0;
+            /**
+             * @brief 임포트 결과의 해시입니다. 결과 파일(`makeImportedPath`)이 없거나 `hasAllOutputs` 가 false 면 0 입니다.
+             * @details 결과 목록(`collectImportedFiles`)의 파일을 모두 이름과 바이트로 섞는다. 해시 · DDC 덩어리 · 고아 거두기가 같은 목록을 보므로 임포터가 쓴 파일이 해시에서 빠지지 않는다.
+             *          결과가 파일 하나면 그 파일의 바이트 해시 그대로다. 임포터는 이 함수를 덮어쓰지 않고 목록과 `hasAllOutputs` 로만 답한다.
+             */
+            uint64 computeImportedHash( const AbsolutePath& importedPath ) const;
+            /**
+             * @brief 임포트 결과 파일(절대 경로) 목록입니다. 기본은 결과 파일 하나입니다(있으면). 임포트가 쓰는 파일을 모두 담는다(`computeImportedHash` 가 이 목록을 섞는다).
+             * @details DDC 가 이 파일들을 (이름, 바이트) 한 덩어리로 담고 히트에서 그대로 되살린다. 빠진 파일은 히트 뒤에 없다.
+             */
+            virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
+            /**
+             * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
+             * @details 모델이 해당한다. 꺼낸 이미지 원본(`Content/<x>/raw/textures/<모델>/…`)은 곁 `.meta` 가 쓰임을 선언해야 텍스처로 임포트되는데, DDC 덩어리는 이미지 바이트만 들고 서술은 들지 않는다.
+             */
+            virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
+            /** @brief DDC 키에 넣는 임포터 코드 지문(`CookCodeDigest::find`)입니다. 0 이면 `Config/Build/CookCodeInputs.json` 에 없는 것이라 DDC 를 쓰는 임포트가 오류로 멈춥니다. */
+            virtual uint64 findCodeDigest() const = 0;
+            /**
+             * @brief 결과 글에 자기 에셋 경로가 박히면 true 입니다(기본 false). 모델은 클립 · 머티리얼 · 텍스처 경로를 적는다.
+             * @details true 면 DDC 키에 에셋 경로를 넣고 결과 파일 이름을 콘텐츠 루트 기준으로 담는다. false 면 경로를 키에 넣지 않아 복제본 · 옮긴 원본도 같은 항목을 쓰고
+             *          (유니티는 GUID 를 넣어 복제본을 다시 임포트한다), 결과 파일 이름은 결과 폴더 기준이다.
+             */
+            virtual bool isImportedPathEmbedded() const { return false; }
+            /**
+             * @brief 이 원본의 임포트가 다른 원본의 임포트 결과를 읽으면 true 입니다(기본은 false). 클래스 설명의 임포터 규칙을 보십시오.
+             * @details 병렬 구간의 워커가 부른다. 읽는 대상이 같은 실행에서 임포트될 수 있으면 그 결과가 먼저 나와야 하므로 데이터로 드러낸다. 조용히 두면 병렬 구간에서 읽는 쪽이 옛 결과를 본다.
+             */
+            virtual bool hasOrderDependency( [[maybe_unused]] const AbsolutePath& sourcePath, [[maybe_unused]] string_view assetPath ) const { return false; }
+            /**
+             * @brief 원본 하나를 결과 경로로 임포트합니다.
+             * @details 스레드 계약: 워커에서 서로 다른 원본에 대해 동시에 불린다(같은 결과 경로를 쓰는 원본은 한 스레드가 순서대로). 이 임포터의 공유 상태, `AssetPaths` 의 전역 쓰기,
+             *          에디터 서비스 범위(`findEditorScope`)를 건드리지 않는다.
+             */
+            [[nodiscard]] virtual bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const = 0;
+        };
+
         /** @brief 위와 같되 DDC 는 임포트 칸(`DerivedDataBucket::Import`)을 엽니다. 설정을 읽지 못하면 "DDC config: …" 문제 하나인 실패 요약입니다. */
-        [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager );
+        [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const ISourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager );
 
         /**
          * @brief 핫 리로드 묶음의 @p listEntry 원본을 한 번에 임포트하고(`importSources`) 항목마다 결과를 적습니다. 문제는 오류로 남깁니다. 워커에서 불린다.
          * @details 원본이 든 루트(`Content/` · 작업 도메인)마다 한 번 돈다. DDC 설정을 읽지 못하면 오류를 남기고 처리한 것으로 적는다(다시 읽을 결과가 없다).
          */
-        static void importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const IAssetSourceImporter& importer );
+        static void importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const ISourceImporter& importer );
 
         /**
          * @brief 원본 id @p path 가 원본 폴더 @p rawFolderName 아래의 파일인지입니다. 원본 도메인 줄은 `raw/…`(작업 도메인 사본은 `scratch/raw/…`), 팩 포함 줄(음성)은 콘텐츠 id 를 받는다.
@@ -356,7 +356,7 @@ namespace sw::editor
          */
         [[nodiscard]] static AssetWriteResult replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text );
         /**
-         * @brief 덮어쓰기를 허락받은 파일 @p listTarget(`AssetOverwriteRefusal::_listTarget`)과 그 곁 `.meta` 를 지웁니다. 다시 임포트하면 그 자리는 산출물이 된다.
+         * @brief 덮어쓰기를 허락받은 파일 @p listTarget(`AssetImportSummary::OverwriteRefusal::_listTarget`)과 그 곁 `.meta` 를 지웁니다. 다시 임포트하면 그 자리는 산출물이 된다.
          * @details 곁 `.meta` 를 남기면 새 산출물이 자기 정체성을 든 손 에셋으로 보여 다시 거절된다. 못 지운 파일은 오류 로그로 남긴다.
          * @return 모두 지웠으면 true 입니다.
          */
@@ -373,7 +373,7 @@ namespace sw::editor
          *          원본 `.meta` 의 산출물 표는 쓰지 않고 `AssetImportSummary::_listPendingMeta` 에 모은다(부른 쪽이 `writePendingMeta` 를 부른다).
          *
          *          원본 파일은 병렬로 임포트하고 합치기는 직렬로 한다. 모든 원본 폴더의 파일을 한 목록으로 모아 사슬(같은 결과 자리에 쓰는 파일의 묶음)을 만든 뒤 사슬 단위로 작업 시스템(@p pTaskManager)과
-         *          나눠 돌고(해시 계산 · 대조 · 임포트가 한 파일의 일이고 큰 원본부터다), `IAssetSourceImporter::hasOrderDependency` 인 원본은 나머지가 모두 끝난 둘째 단계에서 병렬로 돈다.
+         *          나눠 돌고(해시 계산 · 대조 · 임포트가 한 파일의 일이고 큰 원본부터다), `ISourceImporter::hasOrderDependency` 인 원본은 나머지가 모두 끝난 둘째 단계에서 병렬로 돈다.
          *          파일마다 결과가 자기 칸에 담기고 요약(`_listProblem` 의 순서 · 카운터)과 스탬프 표는 파일 순서대로 합치므로, 결과 바이트 · 스탬프 · 요약은 직렬로 돌 때와 같다.
          *          작업 시스템이 없으면(테스트 하니스 · 서비스 연결 전) 이 스레드가 사슬을 파일 순서대로 돈다. 임포터 로그의 줄 순서만 병렬로 돌 때 파일 사이에서 섞인다.
          * @param contentRoot `Content/` 의 절대 경로
@@ -384,7 +384,7 @@ namespace sw::editor
          * @param derivedDataCache 결과를 찾고 넣는 DDC(보통 `DerivedDataCache::open` — 부르는 쪽이 읽어 넘긴다, 테스트는 임시 폴더 층)
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        static AssetImportSummary importAllWithCache( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
+        static AssetImportSummary importAllWithCache( const AbsolutePath& contentRoot, const ISourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
                                                       const DerivedDataCache& derivedDataCache );
 
         /**
@@ -398,14 +398,14 @@ namespace sw::editor
          * @param pControl 취소 · 진행(빌림). nullptr 이면 끝까지 돈다.
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath,
+        static AssetImportSummary importSources( const AbsolutePath& contentRoot, const ISourceImporter& importer, const vector<string>& listAssetPath,
                                                  TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr );
     };
 
     /**
      * @class AssetImportInputIndex
      * @brief 임포트 기록(스탬프의 입력 줄)에서 지은 "입력 파일 → 그 입력을 읽는 원본들" 역참조입니다. 감시 임포트가 바뀐 파일로 다시 대조할 원본을 찾는다.
-     * @details 임포터마다 곁 파일 규칙을 따로 짜지 않는다 — 원본을 임포트할 때 해시에 섞은 입력(`IAssetSourceImporter::computeSourceHash`)이 기록이고 이 표는 그 기록의 거꾸로다.
+     * @details 임포터마다 곁 파일 규칙을 따로 짜지 않는다 — 원본을 임포트할 때 해시에 섞은 입력(`AssetImportPipeline::ISourceImporter::computeSourceHash`)이 기록이고 이 표는 그 기록의 거꾸로다.
      *          언리얼 Asset Registry 의 의존(Dependencies) · Godot 의 `.import` 의존 기록과 같은 자리다. 처음 한 번 트리의 기록 파일을 모두 읽어 짓고(`rebuild`), 임포트가 끝날 때 그 묶음의 기록 파일만 다시 읽는다(`refreshRecord`).
      *          키는 에셋 id(소문자 · `/`)다. 한 스레드(임포트 잡)만 쓴다.
      */

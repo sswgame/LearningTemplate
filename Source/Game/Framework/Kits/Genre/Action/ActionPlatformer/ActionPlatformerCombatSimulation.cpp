@@ -31,7 +31,7 @@ namespace sw
 
             bool sweep( const ProjectileState& /*projectile*/, const float3& from, const float3& to, ProjectileHit& outHit ) const override
             {
-                const optional<PlatformTileHit> wall = _map.findSolidOnSegment( float2{ from._x, from._y }, float2{ to._x, to._y } );
+                const optional<PlatformTileMap::Hit> wall = _map.findSolidOnSegment( float2{ from._x, from._y }, float2{ to._x, to._y } );
                 if ( wall.has_value() == false )
                     return false;
                 outHit._position = float3::fromPlanar( wall->_position );
@@ -148,7 +148,7 @@ namespace sw
         Ray           ray;
         ray._origin    = float3::fromPlanar( origin );
         ray._direction = float3::fromPlanar( direction );
-        WeaponShot             shot;
+        WeaponState::Shot      shot;
         const WeaponFireResult result = _gun.pullTrigger( ray, bTriggerJustPressed, shot );
         if ( result != WeaponFireResult::Fired )
             return result;

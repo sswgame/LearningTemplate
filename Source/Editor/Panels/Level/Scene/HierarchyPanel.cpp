@@ -65,8 +65,8 @@ namespace sw::editor
                     entry._name.c_str()
                 } );
 
-                EditorDropResult objectDrop{};
-                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::GameObject }, nullptr, EditorDropPhase::Hover }, objectDrop ) )
+                EditorInputGUI::DropResult objectDrop{};
+                if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::GameObject }, nullptr, EditorDropPhase::Hover }, objectDrop ) )
                 {
                     const ImVec2            rowMin = ImGui::GetItemRectMin();
                     const ImVec2            rowMax = ImGui::GetItemRectMax();
@@ -82,15 +82,15 @@ namespace sw::editor
             /** @brief 방금 그린 항목에 놓은 프리팹을 @p parentID(0 은 루트) 아래에 스폰합니다. 프리팹만 받는다 — 다른 에셋은 놓을 자리를 열지 않는다(R11, 확장자 거르개는 놓기 전에 본다). */
             static void acceptPrefabDrop( HierarchyViewModel& viewModel, uint64 parentID )
             {
-                EditorDropResult assetDrop{};
-                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, kPrefabAssetExtension }, assetDrop ) )
+                EditorInputGUI::DropResult assetDrop{};
+                if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, kPrefabAssetExtension }, assetDrop ) )
                     viewModel.spawnPrefab( assetDrop._name.c_str(), parentID );
             }
 
             /** @brief 컴포넌트 행의 맥락 메뉴입니다(명령 등록부의 컴포넌트 메뉴 — `EditorGameObjectCommands.cpp`). */
             static void drawComponentContextMenu( uint64 componentID, uint64 selectedComponentID )
             {
-                EditorContextMenuSubject subject{};
+                EditorInputGUI::ContextMenuSubject subject{};
                 subject._pPopupID  = "CompCtx";
                 subject._type      = EditorCommandTargetType::Component;
                 subject._hoveredID = componentID;
@@ -107,7 +107,7 @@ namespace sw::editor
              */
             static void drawGameObjectContextMenu( uint64 objectID, const vector<uint64>& listSelectedObjectID )
             {
-                EditorContextMenuSubject subject{};
+                EditorInputGUI::ContextMenuSubject subject{};
                 subject._pPopupID        = "GOCtx";
                 subject._type            = EditorCommandTargetType::GameObject;
                 subject._hoveredID       = objectID;
@@ -136,7 +136,7 @@ namespace sw::editor
                 const uint64 objectID = HierarchyCommands::findTargetObjectID( target );
                 if ( objectID == 0 )
                     return;
-                HierarchySelectSameMenu menu{};
+                HierarchyViewModel::SelectSameMenu menu{};
                 HierarchyViewModel::collectSelectSameMenu( objectID, menu );
                 for ( uint32 itemIndex = 0; itemIndex < menu._listItem.size(); ++itemIndex )
                 {
@@ -168,7 +168,7 @@ namespace sw::editor
              */
             static ScopedEditorTreeNode drawTreeNode( HierarchyViewModel& viewModel, const HierarchyRowEntry& entry, EditorTreeNodeFlags spanFlag )
             {
-                EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, entry._label.c_str(), EditorTreeNodeFlags::OpenOnArrow | spanFlag };
+                EditorWidgets::TreeNodeDesc desc{ EditorTreeNodeType::Node, entry._label.c_str(), EditorTreeNodeFlags::OpenOnArrow | spanFlag };
                 desc._bSelected = entry._bSelected != 0;
                 desc._bLeaf     = entry._bLeaf != 0;
                 if ( desc._bLeaf == false )
@@ -216,14 +216,14 @@ namespace sw::editor
         drawToolbar();
         ImGui::Separator();
 
-        editor::EditorSectionDesc treeDesc{};
+        editor::EditorChrome::SectionDesc treeDesc{};
         treeDesc._pID = "##HierarchyTree";
         if ( const ScopedEditorChild tree = EditorChrome::beginSection( treeDesc ) )
         {
             // gather 는 트리 영역을 연 뒤 한 번 — 이번 프레임에 적용된 스크롤(휠 · 스크롤 막대 · SetScrollY)로 세부를 채울 행을 고른다. 툴바 뒤라 같은 프레임에
             // 검색창에 친 글 · 만들기 단추가 바꾼 구조가 이 프레임 트리에 바로 닿는다. 툴바는 ViewModel 값을 읽지 않는다(명령과 편집 잠금만).
             // 행 높이: 오브젝트 행은 토글 단추가 있어 프레임 높이, 컴포넌트 행(트리 노드 · Selectable 만 있는 줄)은 글 높이다.
-            HierarchyRowVisibleRange window{};
+            HierarchyViewModel::RowVisibleRange window{};
             window._stride._object     = ImGui::GetFrameHeightWithSpacing();
             window._stride._component  = ImGui::GetTextLineHeightWithSpacing();
             window._scrollY            = ImGui::GetScrollY();
@@ -411,7 +411,7 @@ namespace sw::editor
         {
             ScopedEditorStyle textColor;
             if ( entry._bPrefabInstance != 0 )
-                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Asset", "Prefab" ) } );
+                textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Asset", "Prefab" ) } );
             // SpanAvailWidth 를 쓰면 선택 배경과 클릭 영역이 앞의 가시성 토글 오른쪽부터 시작한다. SpanFullWidth 는 창 왼쪽부터 칠해서 토글을 덮는다.
             return HierarchyPanelInternal::drawTreeNode( _viewModel, entry, EditorTreeNodeFlags::SpanAvailWidth );
         }();
@@ -486,14 +486,14 @@ namespace sw::editor
     void HierarchyPanel::drawTreeEmptyArea()
     {
         // 빈 영역에 오브젝트를 놓으면 루트로 떼고, 에셋을 놓으면 루트에 스폰한다(끌기는 `{종류, id}` 한 형식).
-        EditorDropResult objectDrop{};
-        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::GameObject } }, objectDrop ) )
+        EditorInputGUI::DropResult objectDrop{};
+        if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::GameObject } }, objectDrop ) )
             _viewModel.detachToRoot( objectDrop._payload._id );
         HierarchyPanelInternal::acceptPrefabDrop( _viewModel, 0 );
 
         handleHierarchyShortcuts();
         // 빈 곳 메뉴 — 같은 오브젝트 메뉴를 선택 그대로 연다(R2: 빈 곳은 선택을 바꾸지 않는다, R3: 대상은 선택 전체). 만들기 · 붙여 넣기는 선택이 없어도 켜진다.
-        EditorContextMenuSubject subject{};
+        EditorInputGUI::ContextMenuSubject subject{};
         subject._pPopupID        = "HierarchyEmptyCtx";
         subject._type            = EditorCommandTargetType::GameObject;
         subject._pListSelectedID = &_state._listSelectedObjectID;

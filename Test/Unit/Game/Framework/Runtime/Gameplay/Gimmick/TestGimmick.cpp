@@ -45,12 +45,12 @@ namespace
         static bool wasInput( const GimmickNodeContext& self, uint32 port ) { return test::ReflectedMethod<bool( uint32 )>::call( self, kWasInput, port ); }
     };
 
-    /** @struct GimmickNodeDefTestAccess @brief `GimmickNodeDef` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct GimmickNodeDefTestAccess @brief `GimmickDef::NodeDef` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GimmickNodeDefTestAccess
     {
         static constexpr const utf8* kSetParam = "setParam";
 
-        static void setParam( GimmickNodeDef& self, const hashed_string& name, string_view text ) { test::ReflectedMethod<void( const hashed_string&, string_view )>::call( self, kSetParam, name, text ); }
+        static void setParam( GimmickDef::NodeDef& self, const hashed_string& name, string_view text ) { test::ReflectedMethod<void( const hashed_string&, string_view )>::call( self, kSetParam, name, text ); }
     };
 
     /** @brief 회로 규칙만 보는 작은 종류들입니다. 게임 쪽 종류와 섞이지 않게 테스트 등록표에만 둡니다. */
@@ -286,7 +286,7 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
     fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
     fixture._circuit.step(); // s · g 가 켜진다
     fixture._circuit.step(); // 바뀐 것 없음
-    vector<GimmickOutputTransition> listTransition;
+    vector<Gimmick::OutputTransition> listTransition;
     fixture._circuit.collectRecentTransitions( listTransition );
     SW_REQUIRE_TRUE( listTransition.size() >= 2 );
     SW_EXPECT_EQUAL( 0u, listTransition[0]._stepIndex );
@@ -432,19 +432,19 @@ SW_TEST_CASE( GimmickTest, ParametersAreCheckedAgainstTheType )
 {
     {
         GimmickFixture  fixture;
-        GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+        GimmickDef::NodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
         GimmickNodeDefTestAccess::setParam( node, hashed_string( "Nope" ), "1" );
         fixture.expectRefused( "unknown parameter" );
     }
     {
         GimmickFixture  fixture;
-        GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+        GimmickDef::NodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
         GimmickNodeDefTestAccess::setParam( node, hashed_string( "Amount" ), "oops" );
         fixture.expectRefused( "is not a number" );
     }
     {
         GimmickFixture  fixture;
-        GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+        GimmickDef::NodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
         GimmickNodeDefTestAccess::setParam( node, hashed_string( "Amount" ), "-1" );
         fixture.expectRefused( "amount must not be negative" ); // 초기화의 이유가 그대로 나온다
     }
@@ -453,7 +453,7 @@ SW_TEST_CASE( GimmickTest, ParametersAreCheckedAgainstTheType )
 SW_TEST_CASE( GimmickTest, ParameterValuesAreRead )
 {
     GimmickFixture  fixture;
-    GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+    GimmickDef::NodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
     GimmickNodeDefTestAccess::setParam( node, hashed_string( "Amount" ), "2.5" );
     fixture.populate();
     const int32                              ranged = fixture._circuit.findNode( hashed_string( "r" ) ).value();
@@ -659,7 +659,7 @@ SW_TEST_CASE( GimmickTest, SavedStateRestoresExactly )
     fixture._circuit.setTriggerValue( fixture._trigger, 0.0f );
     fixture._circuit.step();
     fixture._circuit.step();
-    const GimmickStateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::Exact );
+    const Gimmick::StateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::Exact );
     SW_EXPECT_TRUE( result._bApplied );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Exact );
     SW_EXPECT_EQUAL( savedHash, fixture._circuit.computeStateHash() );
@@ -743,12 +743,12 @@ SW_TEST_CASE( GimmickTest, AddedNodeNeedsPermissionToLoad )
     GimmickFixture newer;
     (void)newer._def.addNode( hashed_string( "extra" ), hashed_string( "Count" ) );
     newer.populate();
-    const GimmickStateLoad refused = newer._circuit.loadState( saved, GimmickStateMatch::Exact );
+    const Gimmick::StateLoad refused = newer._circuit.loadState( saved, GimmickStateMatch::Exact );
     SW_EXPECT_TRUE( refused._match == GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_FALSE( refused._bApplied );
     SW_EXPECT_EQUAL( 0, newer._circuit.getIntState( newer._count, 0 ) ); // 그대로다
 
-    const GimmickStateLoad applied = newer._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    const Gimmick::StateLoad applied = newer._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( applied._bApplied );
     SW_EXPECT_EQUAL( 1, newer._circuit.getIntState( newer._count, 0 ) );
     SW_EXPECT_EQUAL( 0, newer._circuit.getIntState( newer._circuit.findNode( hashed_string( "extra" ) ).value(), 0 ) );
@@ -771,7 +771,7 @@ SW_TEST_CASE( GimmickTest, ChangedNodeTypeIsAMismatch )
     Gimmick           circuit;
     ValidationContext issues;
     SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
-    const GimmickStateLoad result = circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    const Gimmick::StateLoad result = circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._bApplied );
     SW_EXPECT_TRUE( result._changedNode == circuit.findNode( hashed_string( "g" ) ) );
@@ -784,7 +784,7 @@ SW_TEST_CASE( GimmickTest, DuplicateSavedIDIsAMismatch )
     GimmickState saved;
     fixture._circuit.saveState( saved );
     saved._listNode.push_back( saved._listNode[0] );
-    const GimmickStateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    const Gimmick::StateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._changedNode.has_value() );
     SW_EXPECT_FALSE( result._bApplied );
@@ -814,7 +814,7 @@ SW_TEST_CASE( GimmickDefTest, WiresAreNodeDotPort )
 
 SW_TEST_CASE( GimmickDefTest, SetParamReplacesAndFindReads )
 {
-    GimmickNodeDef node;
+    GimmickDef::NodeDef node;
     GimmickNodeDefTestAccess::setParam( node, hashed_string( "A" ), "1" );
     GimmickNodeDefTestAccess::setParam( node, hashed_string( "A" ), "2" );
     SW_EXPECT_EQUAL( size_t{ 1 }, node._listParam.size() );
@@ -884,7 +884,7 @@ SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
         if ( node._id == hashed_string( "order" ).getHash() )
             node._listIntState[0] = 40;
     }
-    const GimmickStateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    const Gimmick::StateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._bApplied );
     SW_EXPECT_TRUE( result._changedNode == optional<int32>( fixture._order ) );
@@ -902,7 +902,7 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
         if ( node._id == hashed_string( "a" ).getHash() )
             node._listIntState[1] = MathUtil::kMaxInt32;
     }
-    const GimmickStateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    const Gimmick::StateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._bApplied );
 }

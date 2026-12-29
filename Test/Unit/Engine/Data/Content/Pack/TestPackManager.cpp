@@ -155,8 +155,8 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     const AbsolutePath      fetchedFolder = test::TestRunner::makeScratchPath( "downloaded" ); // 메모리 원천의 자리 — 디스크에는 없다
     memorySource.addFile( fetchedFolder.join( "engine" ).join( "engine.pack" ), std::move( packBytes ) );
     PackManager    packs{ memorySource };
-    PackFolderScan folder;
-    SW_EXPECT_TRUE( PackFolderScan::readFolder( memorySource, fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
+    PackManager::FolderScan folder;
+    SW_EXPECT_TRUE( PackManager::FolderScan::readFolder( memorySource, fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
     // 신뢰 키처럼 설치본이 넣은 것만 받는 값은 팩 폴더 바로 아래 · 도메인 폴더 · `chunks/` 의 팩만 설치 팩으로 본다.
     SW_EXPECT_TRUE( packs.isInstalledPackPath( fetchedFolder.join( "engine" ).join( "engine.pack" ) ) );
@@ -180,8 +180,8 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
 
     const DiskContentFileSource diskSource;
     PackManager                 packs{ diskSource };
-    PackFolderScan folder;
-    SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, root, folder ) );
+    PackManager::FolderScan     folder;
+    SW_REQUIRE_TRUE( PackManager::FolderScan::readFolder( diskSource, root, folder ) );
     folder._listRequiredDomain = { "engine", "game/hub" };
     SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
     const expected<void> result = packs.mountPackFolder( folder );
@@ -449,7 +449,7 @@ SW_TEST_CASE( PackListBytesTest, ChunkManifestCasesReadAsWritten )
         }
         SW_REQUIRE_TRUE_MSG( manifest.readFromBytes( bytes.data(), bytes.size(), name ), name.c_str() );
         vector<string> listActual;
-        for ( const PackChunkFiles& files : manifest.getChunks() )
+        for ( const PackChunkManifest::Files& files : manifest.getChunks() )
         {
             for ( const PackChunkPackFile& pack : files._listPack )
             {

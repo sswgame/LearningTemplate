@@ -34,10 +34,10 @@ namespace sw
             /** @brief 환경 변수의 서비스 계정으로 FCM 제공자를 만들고 HTTP 클라이언트의 TLS 를 준비합니다. 보낼 주소는 여기서 한 번 검사해 설정으로 넘긴다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createFCM( const FCMPushEntry& entry, string_view trustFile, OnlineProviderClients& clients )
             {
-                FCMPushSettings                  settings;
-                SecureURL                        sendBaseURL = SecureURL::parse( FCMPushSettings::kDefaultSendBaseURL ).value();
-                const ServiceAccountClientDesc   desc{ entry._serviceAccountEnvironment, entry._tokenURL, entry._sendBaseURL, trustFile, PushProviderConfig::kTrustOption };
-                const expected<OwnedHTTPClient*> started = clients.startServiceAccountClient( desc, settings._credentials, sendBaseURL );
+                FCMPushProvider::Settings                       settings;
+                SecureURL                                       sendBaseURL = SecureURL::parse( FCMPushProvider::Settings::kDefaultSendBaseURL ).value();
+                const OnlineProviderClients::ServiceAccountDesc desc{ entry._serviceAccountEnvironment, entry._tokenURL, entry._sendBaseURL, trustFile, PushProviderConfig::kTrustOption };
+                const expected<OwnedHTTPClient*>                started = clients.startServiceAccountClient( desc, settings._credentials, sendBaseURL );
                 if ( started.has_value() == false )
                     return unexpected( started.error() );
                 expected<SecureURL> sendURL = FCMPushProvider::makeSendURL( sendBaseURL, settings._credentials._projectID );
@@ -52,8 +52,8 @@ namespace sw
             {
                 SecretText privateKeyPEM;
                 if ( ServerSecret::read( entry._keyEnvironment, Requirement::Required, privateKeyPEM ) == false )
-                    return unexpected( Error{ ErrorType::NotFound, "the APNs authentication key environment variable is not set", entry._keyEnvironment } );
-                APNSPushSettings settings;
+                    return unexpected( Error{ Error::Type::NotFound, "the APNs authentication key environment variable is not set", entry._keyEnvironment } );
+                APNSPushProvider::Settings settings;
                 settings._privateKeyPEM   = privateKeyPEM;
                 settings._keyID           = entry._keyID;
                 settings._teamID          = entry._teamID;
@@ -70,7 +70,7 @@ namespace sw
                 const uint8          probe      = 0;
                 const bool           bKeyUsable = GameInstanceSubsystem::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPEM.reveal(), &probe, 1, probeSignature );
                 const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, PushProviderConfig::kTrustOption ) // 실패 이유는 등록이 채운다
-                                                             : expected<void>{ unexpected( Error{ ErrorType::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
+                                                             : expected<void>{ unexpected( Error{ Error::Type::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                                   entry._keyEnvironment } ) };
                 if ( ready.has_value() == false )
                     return unexpected( ready.error() ); // 키는 settings 의 소멸자가 지운다
@@ -89,16 +89,16 @@ namespace sw
         {
             auto [fcm, bRead] = entry.readSettings<FCMPushEntry>( "push provider fcm" );
             if ( bRead == false || fcm._serviceAccountEnvironment.empty() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "push provider 'fcm' has an unknown, missing or invalid setting (the log names the key)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "push provider 'fcm' has an unknown, missing or invalid setting (the log names the key)" } );
             outConfig._entry = std::move( fcm );
             return {};
         }
         if ( outConfig._type != APNSPushProvider::kProviderID )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the push provider type is unknown (fcm, apns)", outConfig._type } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the push provider type is unknown (fcm, apns)", outConfig._type } );
         auto [apns, bRead] = entry.readSettings<APNSPushEntry>( "push provider apns" );
         const bool bEmpty  = apns._keyEnvironment.empty() || apns._keyID.empty() || apns._teamID.empty() || apns._topic.empty();
         if ( bRead == false || bEmpty )
-            return unexpected( Error{ ErrorType::InvalidArgument, "push provider 'apns' has an unknown, missing or invalid setting (the log names the key)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "push provider 'apns' has an unknown, missing or invalid setting (the log names the key)" } );
         outConfig._entry = std::move( apns );
         return {};
     }

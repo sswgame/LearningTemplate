@@ -196,15 +196,15 @@ namespace sw
         // 입자마다 물성 — "joints" 가 있으면 그 값, 없으면 사슬 값 하나. 길이가 맞지 않는 데이터는 노드가 읽을 때 거른다(RigSpringChainNode::parse).
         const bool   bPerParticle = settings._listParticle.size() + 1 == count;
         const float3 chainGravity = ( settings._bUseGravityOverride == SW_TRUE ) ? settings._gravityOverride : worldGravity * settings._gravityScale;
-        auto         particleAt   = [&]( uint32 index ) -> RigSpringParticleSettings
+        auto         particleAt   = [&]( uint32 index ) -> RigSpringSettings::ParticleSettings
         {
             if ( bPerParticle )
             {
-                RigSpringParticleSettings particle = settings._listParticle[index - 1];
-                particle._gravity                  = ( settings._bUseGravityOverride == SW_TRUE ) ? particle._gravity : chainGravity + particle._gravity;
+                RigSpringSettings::ParticleSettings particle = settings._listParticle[index - 1];
+                particle._gravity                            = ( settings._bUseGravityOverride == SW_TRUE ) ? particle._gravity : chainGravity + particle._gravity;
                 return particle;
             }
-            return RigSpringParticleSettings{ chainGravity, settings._stiffness, settings._axisPull, settings._damping, settings._particleRadius };
+            return RigSpringSettings::ParticleSettings{ chainGravity, settings._stiffness, settings._axisPull, settings._damping, settings._particleRadius };
         };
         const float3 previousRoot = _lastRootPosition;
         RigSpringChainInternal::transformColliders( listCollider, pose, worldFromModel, _listWorldCollider );
@@ -216,11 +216,11 @@ namespace sw
             _listPreviousPosition[0] = _listPosition[0];
             for ( uint32 index = 1; index < count; ++index )
             {
-                const RigSpringParticleSettings particle = particleAt( index );
-                const float32                   retain   = 1.0f - MathUtil::saturate( particle._damping );
-                const float3                    velocity = ( _listPosition[index] - _listPreviousPosition[index] ) * retain;
-                _listPreviousPosition[index]             = _listPosition[index];
-                float3 next                              = _listPosition[index] + velocity + particle._gravity * ( step * step );
+                const RigSpringSettings::ParticleSettings particle = particleAt( index );
+                const float32                             retain   = 1.0f - MathUtil::saturate( particle._damping );
+                const float3                              velocity = ( _listPosition[index] - _listPreviousPosition[index] ) * retain;
+                _listPreviousPosition[index]                       = _listPosition[index];
+                float3 next                                        = _listPosition[index] + velocity + particle._gravity * ( step * step );
                 // 애니메이션 자세 쪽으로: 부모 입자에서 애니메이션의 상대 방향만큼(비율), 그리고 그 방향으로 미는 속도(VRM stiffness — 스텝마다 속도 × 스텝).
                 const float3 animatedOffset = _listAnimated[index] - _listAnimated[index - 1];
                 const float3 goal           = _listPosition[index - 1] + animatedOffset;

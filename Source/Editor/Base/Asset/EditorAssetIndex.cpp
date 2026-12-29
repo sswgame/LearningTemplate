@@ -504,7 +504,7 @@ namespace sw::editor
         using Internal = EditorAssetIndexInternal;
         const Stopwatch stopwatch;
         outData = EditorAssetIndexData{};
-        vector<EditorContentFile> listFile;
+        vector<EditorContentScan::File> listFile;
         // `.meta` 는 목록의 파일이 아니다(EditorContentScan::isListedFile — 한 파일 갱신과 같은 규칙). 작업 도메인(시나리오 사본)은 실행 뿌리 아래라 따로 훑는다.
         // 임포트 원본(도메인 폴더의 `raw/`)도 든다 — 원본도 참조 찾기 · 빠른 열기 · 에셋 선택기에 보인다.
         if ( contentRoot.empty() || EditorContentScan::collectTreeFiles( contentRoot, scratchFolder, listFile, stopToken ) == false )
@@ -512,7 +512,7 @@ namespace sw::editor
 
         vector<Internal::ScanFile> listScan;
         listScan.reserve( listFile.size() );
-        for ( const EditorContentFile& file : listFile )
+        for ( const EditorContentScan::File& file : listFile )
         {
             string displayPath = AssetPaths::toContentAssetID( contentRoot, file._path );
             if ( displayPath.empty() == false )
@@ -844,7 +844,7 @@ namespace sw::editor
         {
             listName.push_back( node );
         }
-        const DependencyOrder order = graph.sortByName( listName );
+        const DependencyGraph::Order order = graph.sortByName( listName );
         if ( order.isSorted() == false )
         {
             string cycleText;

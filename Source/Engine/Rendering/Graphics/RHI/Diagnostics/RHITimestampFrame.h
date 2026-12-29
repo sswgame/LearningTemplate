@@ -15,18 +15,6 @@
 namespace sw
 {
     /**
-     * @struct RHIQueueClockSample
-     * @brief 두 큐의 GPU 시계를 CPU 시계와 함께 이어서 찍은 표본 하나입니다(DX12 `GetClockCalibration` — 주파수와 시계는 큐마다 묻는다).
-     */
-    struct RHIQueueClockSample
-    {
-        uint64 _graphicsGPUTick{ 0 }; ///< 그래픽스 큐 GPU 틱
-        uint64 _graphicsCPUTick{ 0 }; ///< 그 순간의 CPU 틱
-        uint64 _computeGPUTick{ 0 };  ///< 컴퓨트 큐 GPU 틱
-        uint64 _computeCPUTick{ 0 };  ///< 그 순간의 CPU 틱
-    };
-
-    /**
      * @struct RHITimestampFrame
      * @brief 이미 끝난 한 프레임의 타임스탬프입니다(`IRHIDevice::readTimestamps`).
      * @details 슬롯 값은 기준점(그 프레임에서 가장 이른 슬롯) 뒤 마이크로초이고, 기준점 자체는 GPU 시계의 나노초입니다. 엔진 테이블(`GPU.<패스>`)은
@@ -35,6 +23,18 @@ namespace sw
      */
     struct SW_API RHITimestampFrame
     {
+        /**
+         * @struct QueueClockSample
+         * @brief 두 큐의 GPU 시계를 CPU 시계와 함께 이어서 찍은 표본 하나입니다(DX12 `GetClockCalibration` — 주파수와 시계는 큐마다 묻는다).
+         */
+        struct QueueClockSample
+        {
+            uint64 _graphicsGPUTick{ 0 }; ///< 그래픽스 큐 GPU 틱
+            uint64 _graphicsCPUTick{ 0 }; ///< 그 순간의 CPU 틱
+            uint64 _computeGPUTick{ 0 };  ///< 컴퓨트 큐 GPU 틱
+            uint64 _computeCPUTick{ 0 };  ///< 그 순간의 CPU 틱
+        };
+
         vector<float32>      _listMicro;          ///< 슬롯마다 기준점 뒤 마이크로초. 기록되지 않은 슬롯은 음수, 읽을 것이 없으면 비어 있다
         int64                _originNanos{ 0 };   ///< 기준점(가장 이른 슬롯)의 GPU 시계 나노초
         GPUTimestampSlotMask _computeQueueMask{}; ///< 비동기 컴퓨트 큐 리스트가 적은 슬롯. 그래픽스 큐와 시간이 겹치므로 한 트리(형제 순서)로 내지 않는다
@@ -63,6 +63,6 @@ namespace sw
          *          중앙값이 @p sameClockTolerance 안이면 같은 카운터로 보고 0 을 준다(표본 잡음을 패스 시간에 섞지 않는다).
          * @param listSample 비어 있으면 0 입니다(부르는 쪽이 먼저 본다).
          */
-        static int64 computeComputeQueueTickOffset( const vector<RHIQueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, Duration sameClockTolerance );
+        static int64 computeComputeQueueTickOffset( const vector<QueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, Duration sameClockTolerance );
     };
 } // namespace sw

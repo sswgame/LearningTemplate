@@ -372,7 +372,7 @@ SW_TEST_CASE( LootGrantTest, DestroyedPickupHeldByRewindCannotBeTaken )
     SW_EXPECT_FALSE( PickupComponentTestAccess::giveTo( *pPickup, pBag->getOwner() ) );
     SW_EXPECT_TRUE( pPickup->pickUp( pBag->requireInventory(), pBag->getOwner() ) == InventoryCommandResult::EmptySlot );
 
-    PickupSearch search;
+    PickupComponent::Search search;
     search._radius = 10.0f;
     search._reach  = 10.0f;
     Blackboard       blackboard;

@@ -127,10 +127,10 @@ namespace sw::editor
         _state.reset( string{} );
     }
 
-    XMLNode BodyDataEditModel::findElement( vector_reference<const BodyDataElementKey> path, bool bCreate ) const
+    XMLNode BodyDataEditModel::findElement( vector_reference<const ElementKey> path, bool bCreate ) const
     {
         XMLNode node = _doc.getRoot();
-        for ( const BodyDataElementKey& key : path )
+        for ( const ElementKey& key : path )
         {
             if ( node.isValid() == false )
                 return XMLNode{};
@@ -155,18 +155,18 @@ namespace sw::editor
         return node;
     }
 
-    bool BodyDataEditModel::hasElement( vector_reference<const BodyDataElementKey> path ) const
+    bool BodyDataEditModel::hasElement( vector_reference<const ElementKey> path ) const
     {
         return isOpen() && findElement( path, false ).isValid();
     }
 
-    string BodyDataEditModel::readAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute ) const
+    string BodyDataEditModel::readAttribute( vector_reference<const ElementKey> path, const utf8* pAttribute ) const
     {
         const XMLNode node = isOpen() ? findElement( path, false ) : XMLNode{};
         return node.isValid() ? string( node.getAttributeText( pAttribute ) ) : string{};
     }
 
-    bool BodyDataEditModel::setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value )
+    bool BodyDataEditModel::setAttribute( vector_reference<const ElementKey> path, const utf8* pAttribute, string_view value )
     {
         if ( isOpen() == false || path.empty() )
             return false;
@@ -179,13 +179,13 @@ namespace sw::editor
         return true;
     }
 
-    bool BodyDataEditModel::setAttributes( vector_reference<const BodyDataElementKey> path, vector_reference<const BodyDataAttribute> listAttribute )
+    bool BodyDataEditModel::setAttributes( vector_reference<const ElementKey> path, vector_reference<const Attribute> listAttribute )
     {
         if ( isOpen() == false || path.empty() )
             return false;
         const XMLNode existing = findElement( path, false );
         bool          bChange  = existing.isValid() == false;
-        for ( const BodyDataAttribute& attribute : listAttribute )
+        for ( const Attribute& attribute : listAttribute )
         {
             bChange = bChange || existing.hasAttribute( attribute._pName ) == false || StringUtil::equals( existing.getAttributeText( attribute._pName ), attribute._value ) == false;
         }
@@ -194,7 +194,7 @@ namespace sw::editor
         commitEdit( "Edit Body Data", [this, path, listAttribute]
         {
             const XMLNode node = findElement( path, true );
-            for ( const BodyDataAttribute& attribute : listAttribute )
+            for ( const Attribute& attribute : listAttribute )
             {
                 node.setAttribute( attribute._pName, string_view( attribute._value ) );
             }
@@ -202,7 +202,7 @@ namespace sw::editor
         return true;
     }
 
-    bool BodyDataEditModel::ensureElement( vector_reference<const BodyDataElementKey> path )
+    bool BodyDataEditModel::ensureElement( vector_reference<const ElementKey> path )
     {
         const bool bValidPath = isOpen() && path.empty() == false;
         if ( bValidPath == false || findElement( path, false ).isValid() )

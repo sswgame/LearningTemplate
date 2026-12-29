@@ -191,11 +191,11 @@ namespace sw::editor
             void sample( float32 fraction, float3& outPosition, float3& outTangent ) const
             {
                 // 에디터에서는 월드 경로가 얼려 있지 않을 수 있어 로컬 경로를 오브젝트 월드 변환으로 옮긴다
-                const SplineSample point         = _curve._pPath->sampleAtFraction( MathUtil::saturate( fraction ) );
-                const float3       worldPosition = float3::transform( point._position, _curve._world );
-                const float3       worldTangent  = float3::transformVector( point._tangent, _curve._world ).normalizedOr( point._tangent, MathUtil::kEpsilon );
-                outPosition                      = float3::transform( worldPosition, _worldToSpace );
-                outTangent                       = float3::transformVector( worldTangent, _worldToSpace ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
+                const SplinePath::Sample point         = _curve._pPath->sampleAtFraction( MathUtil::saturate( fraction ) );
+                const float3             worldPosition = float3::transform( point._position, _curve._world );
+                const float3             worldTangent  = float3::transformVector( point._tangent, _curve._world ).normalizedOr( point._tangent, MathUtil::kEpsilon );
+                outPosition                            = float3::transform( worldPosition, _worldToSpace );
+                outTangent                             = float3::transformVector( worldTangent, _worldToSpace ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
             }
 
             /** @brief 비율 @p fraction 의 (위치, 접선) 에 맞는 프레임을 바로 앞 표본에서 한 걸음 옮겨 냅니다. */

@@ -196,7 +196,7 @@ namespace
         sw::ElementChart                   _chart{};
         sw::MonsterBattle                  _battle{ _catalog, _chart, 7 };
         sw::vector<sw::MonsterBattleEvent> _listEvent{};
-        sw::vector<sw::MonsterGrowthEvent> _listGrowth{};
+        sw::vector<sw::MonsterInstance::GrowthEvent> _listGrowth{};
 
         MonsterCollectorRulesTest()
         {
@@ -263,7 +263,7 @@ namespace
             return team;
         }
 
-        int32 countGrowth( sw::MonsterGrowthEvent::Type type ) const { return sw::VectorUtil::countBy<&sw::MonsterGrowthEvent::_type>( _listGrowth, type ); }
+        int32 countGrowth( sw::MonsterInstance::GrowthEvent::Type type ) const { return sw::VectorUtil::countBy<&sw::MonsterInstance::GrowthEvent::_type>( _listGrowth, type ); }
 
         /** @brief 맞는 전투 상태(플레이어 하나가 strike, 상대 하나, 야생)입니다. */
         MonsterFixtureBattle makeFixture()
@@ -419,9 +419,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
     SW_EXPECT_EQUAL( 16, monster._hp );
     SW_EXPECT_EQUAL( 75, monster._friendship._value );
     SW_EXPECT_TRUE( monster.findMoveSlot( "growl" ).has_value() );
-    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Type::LevelUp ) );
-    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Type::LearnedMove ) );
-    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Type::CanEvolve ) );
+    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterInstance::GrowthEvent::Type::LevelUp ) );
+    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterInstance::GrowthEvent::Type::LearnedMove ) );
+    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterInstance::GrowthEvent::Type::CanEvolve ) );
 
     // 쓰러진 개체는 HP 가 그대로이고, 슬롯이 차면 막힘 알림만 낸다.
     _listGrowth.clear();
@@ -431,7 +431,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
     full._hp = 0;
     SW_EXPECT_EQUAL( 1, sw::MonsterInstance::addXP( _catalog, full, 19, _listGrowth ) );
     SW_EXPECT_EQUAL( 0, full._hp );
-    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Type::MoveLearnBlocked ) );
+    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterInstance::GrowthEvent::Type::MoveLearnBlocked ) );
     SW_EXPECT_FALSE( full.findMoveSlot( "growl" ).has_value() );
 
     _listGrowth.clear();
@@ -461,7 +461,7 @@ SW_TEST_CASE( MonsterCollectorRulesTest, FriendshipRulesFromData )
     sw::DeterministicRandom32 random{ 1 };
     sw::MonsterInstance       monster = sw::MonsterInstance::createMonster( catalog, "pip", 2, random );
     SW_EXPECT_EQUAL( 90, monster._friendship._value );
-    sw::vector<sw::MonsterGrowthEvent> listEvent;
+    sw::vector<sw::MonsterInstance::GrowthEvent> listEvent;
     SW_EXPECT_EQUAL( 1, sw::MonsterInstance::addXP( catalog, monster, 19, listEvent ) );
     SW_EXPECT_EQUAL( 98, monster._friendship._value );
     SW_EXPECT_TRUE( sw::MonsterInstance::addXP( catalog, monster, 100, listEvent ) > 0 );
@@ -966,7 +966,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, CaptureFormula )
     const auto capture = [&random]( int32 hp, int32 catchRate, float32 ball, sw::MonsterStatus status )
     { return sw::MonsterBattle::computeCapture( sw::MonsterBattleRules{}, 30, hp, catchRate, ball, status, random ); };
 
-    const sw::MonsterCaptureResult normal = capture( 30, 255, 1.0f, sw::MonsterStatus::None ); // (90 - 60) × 255 / 90 = 85
+    const sw::MonsterBattle::CaptureResult normal = capture( 30, 255, 1.0f, sw::MonsterStatus::None ); // (90 - 60) × 255 / 90 = 85
     SW_EXPECT_EQUAL( 85, normal._catchValue );
     SW_EXPECT_EQUAL( 49931, normal._shakeChance ); // 1048560 / ⌊√⌊√196608⌋⌋ = 1048560 / 21
     SW_EXPECT_TRUE( 0 <= normal._shakes && normal._shakes <= 3 );
@@ -975,7 +975,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, CaptureFormula )
     SW_EXPECT_EQUAL( 170, capture( 30, 255, 1.0f, sw::MonsterStatus::Freeze )._catchValue );
     SW_EXPECT_EQUAL( 127, capture( 30, 255, 1.0f, sw::MonsterStatus::Burn )._catchValue );
 
-    const sw::MonsterCaptureResult sure = capture( 30, 255, 3.0f, sw::MonsterStatus::None );
+    const sw::MonsterBattle::CaptureResult sure = capture( 30, 255, 3.0f, sw::MonsterStatus::None );
     SW_EXPECT_TRUE( sure._bCaught );
     SW_EXPECT_EQUAL( 3, sure._shakes );
     SW_EXPECT_EQUAL( 65536, sure._shakeChance );

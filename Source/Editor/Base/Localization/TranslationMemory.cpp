@@ -138,7 +138,7 @@ namespace sw
         if ( rootRead._bValid == false )
         {
             (void)context.report(); // 어느 칸 · 원소가 틀렸는지는 로그에 있다
-            return unexpected( Error{ ErrorType::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries><entry source=\"…\" text=\"…\"/></entries></TranslationMemory> and nothing else", sourceName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries><entry source=\"…\" text=\"…\"/></entries></TranslationMemory> and nothing else", sourceName } );
         }
         map<string, Entry> mapPair;
         for ( const TranslationMemoryEntryData& entry : rootRead._value._listEntry )
@@ -154,7 +154,7 @@ namespace sw
     {
         string text;
         if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "cannot read the file", absolutePath.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "cannot read the file", absolutePath.str() } );
         return loadFromDetachedText( text, absolutePath.str() );
     }
 
@@ -189,9 +189,9 @@ namespace sw
         return true;
     }
 
-    bool TranslationMemory::tryGetBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore ) const
+    bool TranslationMemory::tryGetBestMatch( string_view source, Match& outMatch, float32 minScore ) const
     {
-        outMatch      = TranslationMemoryMatch{};
+        outMatch      = Match{};
         const auto it = _mapSourceToText.find( source );
         if ( it != _mapSourceToText.end() )
         {

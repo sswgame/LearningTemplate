@@ -26,7 +26,7 @@ namespace sw
 
     void GameDataXML::reportAddFailed( ValidationContext& context, const Error& error, const string_view firstSource )
     {
-        if ( error.type() != ErrorType::AlreadyExists )
+        if ( error.type() != Error::Type::AlreadyExists )
             context.addError( "GameDataXML.EmptyID", "an entry has an empty id" );
         else if ( firstSource.empty() )
             context.addError( "GameDataXML.DuplicateID", "id '%#' is defined twice", error.detail() );

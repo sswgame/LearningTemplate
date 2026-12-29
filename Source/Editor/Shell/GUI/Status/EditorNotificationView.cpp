@@ -67,7 +67,7 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax32> windowID;
             formatstring( windowID, "##Toast_%#", static_cast<uint64>( notificationIndex ) );
 
-            editor::EditorOverlayDesc toastDesc{};
+            editor::EditorChrome::OverlayDesc toastDesc{};
             toastDesc._pID            = windowID.c_str();
             toastDesc._anchorPosition = float2{ positionX, currentY };
             toastDesc._size           = EditorTextExtent::ofText( kToastColumns, 0.0f );

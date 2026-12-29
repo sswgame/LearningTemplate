@@ -48,16 +48,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 트랙 덩이 하나입니다. 틱은 그 덩이가 다루는 첫 틱입니다. */
-    struct ReplayChunk
-    {
-        vector<uint8> _bytes{};
-        uint32        _tick{ 0 };
-        ReplayTrack   _track{ ReplayTrack::Intent };
-
-        bool operator==( const ReplayChunk& other ) const { return _track == other._track && _tick == other._tick && _bytes == other._bytes; }
-    };
-
     /**
      * @class ReplayFile
      * @brief 머리의 빌드 id 와 더한 순서의 덩이 목록입니다. 게임 스레드 하나에서 씁니다.
@@ -66,6 +56,16 @@ namespace sw
     class SW_API ReplayFile
     {
     public:
+        /** @brief 트랙 덩이 하나입니다. 틱은 그 덩이가 다루는 첫 틱입니다. */
+        struct Chunk
+        {
+            vector<uint8> _bytes{};
+            uint32        _tick{ 0 };
+            ReplayTrack   _track{ ReplayTrack::Intent };
+
+            bool operator==( const Chunk& other ) const { return _track == other._track && _tick == other._tick && _bytes == other._bytes; }
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kFormat{ "SWRP" };
         /** @brief 머리 바이트 수입니다(표 · 판 · 빌드 id · CRC). */
@@ -98,8 +98,8 @@ namespace sw
         /** @brief `write` 한 바이트를 디스크 파일 @p path 에 씁니다. `kMaxFileBytes` 를 넘거나 쓰지 못하면 실패입니다. */
         [[nodiscard]] expected<void> writeFile( const AbsolutePath& path ) const;
 
-        uint64                     getBuildID() const { return _buildID; }
-        const vector<ReplayChunk>& getChunks() const { return _listChunk; }
+        uint64               getBuildID() const { return _buildID; }
+        const vector<Chunk>& getChunks() const { return _listChunk; }
 
     private:
         /**
@@ -110,7 +110,7 @@ namespace sw
         void write( vector<uint8>& outBytes ) const;
 
     private:
-        vector<ReplayChunk> _listChunk;
-        uint64              _buildID;
+        vector<Chunk> _listChunk;
+        uint64        _buildID;
     };
 } // namespace sw

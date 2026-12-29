@@ -35,7 +35,7 @@ namespace
             const hashed_string className( pClassName );
             for ( const UIStyleRule& rule : sheet._listRule )
             {
-                const UIStyleSelectorPart& part = rule._selector._listPart.back();
+                const UIStyleRule::Selector::Part& part = rule._selector._listPart.back();
                 for ( const hashed_string& written : part._listClass )
                 {
                     if ( written == className && part._stateMask == stateMask )
@@ -108,7 +108,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
     const UIStyleRule*  pLast = nullptr;
     for ( const UIStyleRule& rule : sheet._listRule )
     {
-        const UIStyleSelectorPart& part = rule._selector._listPart.back();
+        const UIStyleRule::Selector::Part& part            = rule._selector._listPart.back();
         const bool                 bPlainClassRule = part._stateMask == UIStyleState::None && part._listClass.empty() == false;
         if ( bPlainClassRule && part._listClass[0] == danger )
             pLast = &rule;

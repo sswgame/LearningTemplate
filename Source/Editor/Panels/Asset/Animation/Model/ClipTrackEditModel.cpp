@@ -181,14 +181,14 @@ namespace sw::editor
     {
         const bool bInvalidTarget = sourcePath.empty() || clipName.empty() || clipLength <= Duration::zero();
         if ( bInvalidTarget )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Clip data needs a source model, a clip name and a positive clip length", clipName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Clip data needs a source model, a clip name and a positive clip length", clipName } );
         // 기준은 읽기 바로 앞에 뜬다 — 참조 색인을 기다려 늦게 열어도 그 뒤에 바깥에서 바뀐 파일을 저장이 덮지 않는다. 읽는 사이에 바뀐 것은 첫 저장이 거절한다.
         const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
         const bool         bNoDataFile  = FileUtil::isRegularFile( clipDataPath ) == false;
         writer.acceptRead( AssetReadBaseline{ clipDataPath } );
         unordered_map<string, ClipTrackContent> mapExtra;
         if ( ModelImportAnimation::readClipData( sourcePath, mapExtra ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The clip data next to the source model could not be read", sourcePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "The clip data next to the source model could not be read", sourcePath.str() } );
         const auto itExtra = mapExtra.find( string( clipName ) );
         _content           = itExtra != mapExtra.end() ? itExtra->second : ClipTrackContent{};
         _state.reset( ClipTrackEditModelInternal::makeEntryText( _content ) );
@@ -221,7 +221,7 @@ namespace sw::editor
         for ( size_t nameIndex = 1; nameIndex < listName.size(); ++nameIndex )
         {
             if ( StringUtil::compare( listName[nameIndex - 1], listName[nameIndex], TextCase::IgnoreCase ) == 0 )
-                return unexpected( Error{ ErrorType::AlreadyExists, "Two clips of the source model have the same name ignoring case - rename one in the model", listName[nameIndex] } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "Two clips of the source model have the same name ignoring case - rename one in the model", listName[nameIndex] } );
         }
 
         JSONDocument    document;
@@ -245,12 +245,12 @@ namespace sw::editor
         {
             _bNoDataFile = SW_FALSE;
             writer.acceptRead( AssetReadBaseline{ clipDataPath } );
-            return unexpected( Error{ ErrorType::AccessDenied, "Not saved - the clip data file was created after the clip was opened, save again to overwrite it", clipDataPath.str() } );
+            return unexpected( Error{ Error::Type::AccessDenied, "Not saved - the clip data file was created after the clip was opened, save again to overwrite it", clipDataPath.str() } );
         }
         // 다른 클립의 줄은 지금 디스크의 것을 싣는다 — 연 뒤 바깥에서 고친 줄을 옛 사본으로 덮지 않는다.
         unordered_map<string, ClipTrackContent> mapExtra;
         if ( ModelImportAnimation::readClipData( _sourcePath, mapExtra ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The clip data on disk could not be read - fix it before saving", _sourcePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "The clip data on disk could not be read - fix it before saving", _sourcePath.str() } );
         vector<ClipTrackEntry> listEntry;
         listEntry.reserve( mapExtra.size() + 1 );
         for ( const auto& [name, extra] : mapExtra )
@@ -271,9 +271,9 @@ namespace sw::editor
         { return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().writeAssetText( writable, *text ); } );
         // 거절은 문이 경고로 알렸다 — 상태 줄이 쓰기 실패와 다른 까닭을 보이게 글을 나눈다.
         if ( written == AssetWriteResult::Refused )
-            return unexpected( Error{ ErrorType::AccessDenied, "Not saved - the clip data file is read-only or changed on disk", clipDataPath.str() } );
+            return unexpected( Error{ Error::Type::AccessDenied, "Not saved - the clip data file is read-only or changed on disk", clipDataPath.str() } );
         if ( written == AssetWriteResult::Failed )
-            return unexpected( Error{ ErrorType::ExternalFailure, "The clip data file could not be written", clipDataPath.str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "The clip data file could not be written", clipDataPath.str() } );
         _bNoDataFile = SW_FALSE;
         _state.markSaved( ClipTrackEditModelInternal::makeEntryText( _content ) );
 
@@ -320,7 +320,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         if ( loopMode.has_value() && *loopMode == LoopMode::PingPong )
-            return unexpected( Error{ ErrorType::Unsupported, "A cooked clip keeps one loop bit - the loop mode must be Once or Loop" } );
+            return unexpected( Error{ Error::Type::Unsupported, "A cooked clip keeps one loop bit - the loop mode must be Once or Loop" } );
         const bool bBothUnset = loopMode.has_value() == false && _content._loopMode.has_value() == false;
         const bool bSameValue = loopMode.has_value() && _content._loopMode.has_value() && *loopMode == *_content._loopMode;
         if ( bBothUnset || bSameValue )
@@ -337,7 +337,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         if ( name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Notify name is empty" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Notify name is empty" } );
         _state.getEditRecorder().edit( "Add Notify", [this, &name, time]
         {
             AnimationNotifyEvent event;
@@ -366,7 +366,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         if ( name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Notify name is empty" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Notify name is empty" } );
         _state.getEditRecorder().edit( "Rename Notify", [this, notifyIndex, &name]
         { _content._listNotify[notifyIndex]._name = name; } );
         return {};
@@ -392,9 +392,9 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         if ( name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Curve name is empty" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Curve name is empty" } );
         if ( VectorUtil::containsBy<&AnimationClipCurve::_name>( _content._listCurve, name ) )
-            return unexpected( Error{ ErrorType::AlreadyExists, "The clip data already has a curve of this name", name.view() } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "The clip data already has a curve of this name", name.view() } );
         _state.getEditRecorder().edit( "Add Curve", [this, &name]
         {
             AnimationClipCurve curve;
@@ -412,7 +412,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         if ( curveIndex >= _content._listCurve.size() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Curve index is out of range" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Curve index is out of range" } );
         _state.getEditRecorder().edit( "Remove Curve", [this, curveIndex]
         { VectorUtil::removeAt( _content._listCurve, curveIndex ); } );
         _selectedCurve = kNoSelection; // 뒤 곡선의 번호가 당겨진다
@@ -426,23 +426,23 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         if ( curveIndex >= _content._listCurve.size() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Curve index is out of range" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Curve index is out of range" } );
         const bool bValidKey = MathUtil::isFinite( value ) && MathUtil::isFinite( time ) && 0.0f <= time &&
                                time <= _clipLength.toSecondsFloat32() + ClipTrackEditModelInternal::kLengthTolerance;
         if ( bValidKey == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Curve key needs a finite value and a time within the clip" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Curve key needs a finite value and a time within the clip" } );
         // 시각 오름차순 자리 — 임포터는 순증가만 받으므로 같은 시각의 키는 넣지 않는다.
-        const vector<AnimationClipCurveKey>& listKey   = _content._listCurve[curveIndex]._listKey;
-        const optional<uint32>               laterKey  = VectorUtil::findIndexIf<uint32>( listKey, [time]( const AnimationClipCurveKey& key )
+        const vector<AnimationClipCurve::Key>& listKey   = _content._listCurve[curveIndex]._listKey;
+        const optional<uint32>                 laterKey  = VectorUtil::findIndexIf<uint32>( listKey, [time]( const AnimationClipCurve::Key& key )
         { return key._time >= time; } );
-        const uint32                         insertAt  = laterKey.has_value() ? *laterKey : static_cast<uint32>( listKey.size() );
-        const bool                           bSameTime = laterKey.has_value() && listKey[insertAt]._time == time;
+        const uint32                           insertAt  = laterKey.has_value() ? *laterKey : static_cast<uint32>( listKey.size() );
+        const bool                             bSameTime = laterKey.has_value() && listKey[insertAt]._time == time;
         if ( bSameTime )
-            return unexpected( Error{ ErrorType::AlreadyExists, "The curve already has a key at this time" } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "The curve already has a key at this time" } );
         _state.getEditRecorder().edit( "Add Curve Key", [this, curveIndex, insertAt, time, value]
         {
-            vector<AnimationClipCurveKey>& listEdited = _content._listCurve[curveIndex]._listKey;
-            listEdited.insert( listEdited.begin() + static_cast<ptrdiff_t>( insertAt ), AnimationClipCurveKey{ time, value } );
+            vector<AnimationClipCurve::Key>& listEdited = _content._listCurve[curveIndex]._listKey;
+            listEdited.insert( listEdited.begin() + static_cast<ptrdiff_t>( insertAt ), AnimationClipCurve::Key{ time, value } );
         } );
         _selectedCurve = static_cast<int32>( curveIndex );
         _selectedKey   = static_cast<int32>( insertAt );
@@ -465,7 +465,7 @@ namespace sw::editor
         expected<void> check = validateCurveKeyIndex( curveIndex, keyIndex );
         if ( check.has_value() == false )
             return check;
-        const vector<AnimationClipCurveKey>& listKey = _content._listCurve[curveIndex]._listKey;
+        const vector<AnimationClipCurve::Key>& listKey = _content._listCurve[curveIndex]._listKey;
         // 이웃 키 사이에만 머문다 — 순서를 바꾸면 고른 키의 번호와 임포터의 순증가 규칙이 함께 깨진다.
         const float32 lowerBound = keyIndex > 0 ? listKey[keyIndex - 1]._time : -MathUtil::kMaxFloat;
         const float32 upperBound = keyIndex + 1 < listKey.size() ? listKey[keyIndex + 1]._time : MathUtil::kMaxFloat;
@@ -473,9 +473,9 @@ namespace sw::editor
         const bool    bOrdered   = lowerBound < time && time < upperBound;
         const bool    bValidKey  = bInClip && bOrdered && MathUtil::isFinite( value );
         if ( bValidKey == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Curve key needs a finite value and a time within the clip, between its neighbours" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Curve key needs a finite value and a time within the clip, between its neighbours" } );
         _state.getEditRecorder().edit( "Edit Curve Key", [this, curveIndex, keyIndex, time, value]
-        { _content._listCurve[curveIndex]._listKey[keyIndex] = AnimationClipCurveKey{ time, value }; } );
+        { _content._listCurve[curveIndex]._listKey[keyIndex] = AnimationClipCurve::Key{ time, value }; } );
         return {};
     }
 
@@ -521,14 +521,14 @@ namespace sw::editor
     {
         if ( isEditable() )
             return {};
-        return unexpected( Error{ ErrorType::NotFound, "The clip has no source model whose clip data could be edited" } );
+        return unexpected( Error{ Error::Type::NotFound, "The clip has no source model whose clip data could be edited" } );
     }
 
     expected<void> ClipTrackEditModel::validateNotifyIndex( uint32 notifyIndex ) const
     {
         if ( isEditable() && notifyIndex < _content._listNotify.size() )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, "Notify index is out of range" } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "Notify index is out of range" } );
     }
 
     expected<void> ClipTrackEditModel::validateNotifySpan( float32 time, Duration duration ) const
@@ -537,7 +537,7 @@ namespace sw::editor
         const bool    bStarted = MathUtil::isFinite( time ) && 0.0f <= time && duration >= Duration::zero();
         if ( bStarted && endTime <= _clipLength.toSecondsFloat32() + ClipTrackEditModelInternal::kLengthTolerance )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, "Notify must start at 0 or later and end within the clip" } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "Notify must start at 0 or later and end within the clip" } );
     }
 
     expected<void> ClipTrackEditModel::validateCurveKeyIndex( uint32 curveIndex, uint32 keyIndex ) const
@@ -545,6 +545,6 @@ namespace sw::editor
         const bool bCurve = isEditable() && curveIndex < _content._listCurve.size();
         if ( bCurve && keyIndex < _content._listCurve[curveIndex]._listKey.size() )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, "Curve key index is out of range" } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "Curve key index is out of range" } );
     }
 } // namespace sw::editor

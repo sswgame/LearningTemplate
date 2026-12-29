@@ -84,12 +84,12 @@ namespace sw
     expected<int32> BattleRoyaleMatch::addPlayer( int32 team )
     {
         if ( _matchState.findTeam( team ) == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the team does not exist" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the team does not exist" } );
         // 사람을 먼저 만들어 보고, 설정이 거절되면 판에 참가자를 더하지 않는다.
         BattleRoyalePlayer player{ *_pCatalog, *_pItemCatalog };
         const int32        participant = _matchState.getParticipantCount();
         if ( initializePlayer( player, team, participant ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the catalog player health settings are out of range" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the catalog player health settings are out of range" } );
         const int32 added = _matchState.addParticipant( team, hashed_string{} ).value(); // 팀은 위에서 확인했다
         SW_ASSERT( added == participant );
         _listPlayer.push_back( std::move( player ) );
@@ -158,8 +158,8 @@ namespace sw
         float32 bodyDamage = damage;
         if ( target.isAlive() )
         {
-            const BattleRoyaleArmorResult armor = target._loadout.absorbDamage( damage, hitZone );
-            bodyDamage                          = armor._damage;
+            const BattleRoyaleLoadout::ArmorResult armor = target._loadout.absorbDamage( damage, hitZone );
+            bodyDamage                                   = armor._damage;
             if ( armor._bBroken == SW_TRUE )
                 pushEvent( BattleRoyaleEvent::Type::ArmorBroken, victim, instigator, target._team, static_cast<int32>( hitZone ) );
         }
@@ -167,8 +167,8 @@ namespace sw
         {
             interruptRevive( victim, true ); // 기절한 사람이 적에게 맞으면 부활이 처음부터 다시 시작된다
         }
-        const HealthDamageResult result = target._healthStateMachine.applyDamage( bodyDamage, 0.0f, instigator );
-        const float32            dealt  = result._shieldAbsorbed + result._healthDamage;
+        const HealthStateMachine::DamageResult result = target._healthStateMachine.applyDamage( bodyDamage, 0.0f, instigator );
+        const float32                          dealt  = result._shieldAbsorbed + result._healthDamage;
         if ( VectorUtil::isValidIndex( _listPlayer, attacker ) && dealt > 0.0f )
             _matchState.reportDamage( attacker, victim, dealt );
         processHealthStateMachine( victim );
@@ -447,11 +447,11 @@ namespace sw
 
     void BattleRoyaleMatch::collectMatchEvents()
     {
-        for ( const MatchEvent& event : _matchState.takeEvents() )
+        for ( const MatchState::Event& event : _matchState.takeEvents() )
         {
-            if ( event._type == MatchEvent::Type::TeamEliminated )
+            if ( event._type == MatchState::Event::Type::TeamEliminated )
                 pushEvent( BattleRoyaleEvent::Type::TeamEliminated, nullopt, nullopt, event._team, event._value );
-            else if ( event._type == MatchEvent::Type::MatchEnded )
+            else if ( event._type == MatchState::Event::Type::MatchEnded )
                 pushEvent( BattleRoyaleEvent::Type::MatchEnded, nullopt, nullopt, event._team, 0 );
         }
     }

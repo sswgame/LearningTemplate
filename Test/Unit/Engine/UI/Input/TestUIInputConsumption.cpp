@@ -10,7 +10,6 @@
 #include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/System/Config/InputSettings.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
-#include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 
@@ -33,24 +32,24 @@ namespace
         static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode ) { return test::ReflectedMethod<bool( const RawInputEvent&, const InputSettings&, UIInputMode& )>::callStatic<UIInputRouter>( kTryGetInputMode, rawEvent, settings, outMode ); }
     };
 
-    /** @struct UIInputConsumptionTestAccess @brief `UIInputConsumption` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct UIInputConsumptionTestAccess @brief `UIInputRouter::Consumption` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct UIInputConsumptionTestAccess
     {
         static constexpr const utf8* kIsSlotConsumed = "isSlotConsumed";
 
         static constexpr const utf8* kHasConsumedInput = "hasConsumedInput";
 
-        static bool isSlotConsumed( const UIInputConsumption& self, const InputKey& slot ) { return test::ReflectedMethod<bool( const InputKey& )>::call( self, kIsSlotConsumed, slot ); }
-        static bool hasConsumedInput( const UIInputConsumption& self ) { return test::ReflectedMethod<bool()>::call( self, kHasConsumedInput ); }
+        static bool isSlotConsumed( const UIInputRouter::Consumption& self, const InputKey& slot ) { return test::ReflectedMethod<bool( const InputKey& )>::call( self, kIsSlotConsumed, slot ); }
+        static bool hasConsumedInput( const UIInputRouter::Consumption& self ) { return test::ReflectedMethod<bool()>::call( self, kHasConsumedInput ); }
     };
 
     /** @brief 창 없이 장치 상태만 쓰는 입력 관리자와, 소비할 액션 하나가 든 맵입니다. */
     struct UIConsumptionScene
     {
-        InputSubsystem      _input;
-        InputMap            _map;
-        UIInputConsumption  _consumption;
-        const hashed_string _action{ "Accept" };
+        InputSubsystem             _input;
+        InputMap                   _map;
+        UIInputRouter::Consumption _consumption;
+        const hashed_string        _action{ "Accept" };
 
         UIConsumptionScene() { SW_EXPECT_TRUE( InputSubsystemTestAccess::initialize( _input, sw::test::InputTestUtil::makeSettings() ) ); }
         ~UIConsumptionScene() { InputSubsystemTestAccess::shutdown( _input ); }
@@ -123,7 +122,7 @@ SW_TEST_CASE( UIInputConsumptionTest, ChordConsumesOnlyTheTrigger )
 SW_TEST_CASE( UIInputConsumptionTest, MouseButtonEventLifetime )
 {
     UIConsumptionScene scene;
-    const InputKey    slot = InputKey::fromMouseButton( MouseButton::Left );
+    const InputKey     slot = InputKey::fromMouseButton( MouseButton::Left );
     UIPointerEvent     event;
     event._button = MouseButton::Left;
     event._type   = UIPointerEventType::Down;
@@ -144,7 +143,7 @@ SW_TEST_CASE( UIInputConsumptionTest, MouseButtonEventLifetime )
 SW_TEST_CASE( UIInputConsumptionTest, ConsumeSlotAndClear )
 {
     UIConsumptionScene scene;
-    const InputKey    slot = InputKey::fromKey( Key::Escape );
+    const InputKey     slot = InputKey::fromKey( Key::Escape );
     scene._consumption.consumeSlot( slot );
     scene._consumption.update( scene._input ); // 눌리지 않았으니 뗀 것으로 적힌다
     SW_EXPECT_TRUE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, slot ) );
@@ -166,14 +165,14 @@ SW_TEST_CASE( UIInputConsumptionTest, StickReleasesBelowTheThreshold )
     pPad->setVirtualConnected( true );
     scene._map.bindGamepadStick2D( scene._action, GamepadStick::Left, 0.15f, hashed_string( "Gameplay" ) );
 
-    pPad->setAxis( sw::GamepadDevice::Axis::LeftX,1.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::LeftX, 1.0f );
     SW_REQUIRE_TRUE( pPad->getLeftStick()._x > scene._input.getTriggerRules().getSettings()._uiStickReleaseMagnitude );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
     SW_EXPECT_TRUE( scene.isConsumed() );
     scene._consumption.update( scene._input );
     SW_EXPECT_TRUE( scene.isConsumed() );
 
-    pPad->setAxis( sw::GamepadDevice::Axis::LeftX,0.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::LeftX, 0.0f );
     scene._consumption.update( scene._input );
     SW_EXPECT_FALSE( scene.isConsumed() );
     SW_EXPECT_FALSE( UIInputConsumptionTestAccess::hasConsumedInput( scene._consumption ) );

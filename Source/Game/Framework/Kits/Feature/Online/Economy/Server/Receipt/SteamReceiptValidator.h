@@ -29,21 +29,6 @@ namespace sw
     class HTTPClient;
     class JSONValue;
 
-    /** @brief 스팀 제공자의 설정입니다. */
-    struct SW_KIT_SERVER_API SteamReceiptSettings
-    {
-        static constexpr const utf8* kDefaultBaseURL = "https://partner.steam-api.com";
-
-        string           _appID{};                                                ///< 십진 숫자 글
-        SecretText       _key{};                                                  ///< 퍼블리셔 웹 API 키(쿼리에 실을 수 있는 글). 사라질 때 지워진다
-        SecureURL        _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< 출판사 키를 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
-        ReceiptBuyerRule _buyerRule{};                                            ///< 설정의 `buyerBinding`(`ReceiptProviderConfig`). 스팀은 `LinkedLogin` 이나 명시적 `None` 이다
-        Duration         _requestTimeout{ HTTPConstant::kDefaultTimeout };
-        Duration         _reportPollInterval{ Duration::fromHours( 1 ) };
-        Duration         _reportLookback{ Duration::fromDays( 2 ) }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다
-        uint8            _bSandbox{ SW_FALSE };
-    };
-
     /**
      * @class SteamReceiptValidator
      * @brief 스팀 영수증 검증 제공자입니다.
@@ -52,11 +37,26 @@ namespace sw
     class SW_KIT_SERVER_API SteamReceiptValidator final : public StoreReceiptValidator
     {
     public:
+        /** @brief 스팀 제공자의 설정입니다. */
+        struct SW_KIT_SERVER_API Settings
+        {
+            static constexpr const utf8* kDefaultBaseURL = "https://partner.steam-api.com";
+
+            string           _appID{};                                                ///< 십진 숫자 글
+            SecretText       _key{};                                                  ///< 퍼블리셔 웹 API 키(쿼리에 실을 수 있는 글). 사라질 때 지워진다
+            SecureURL        _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< 출판사 키를 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
+            ReceiptBuyerRule _buyerRule{};                                            ///< 설정의 `buyerBinding`(`ReceiptProviderConfig`). 스팀은 `LinkedLogin` 이나 명시적 `None` 이다
+            Duration         _requestTimeout{ HTTPConstant::kDefaultTimeout };
+            Duration         _reportPollInterval{ Duration::fromHours( 1 ) };
+            Duration         _reportLookback{ Duration::fromDays( 2 ) }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다
+            uint8            _bSandbox{ SW_FALSE };
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr int32 kReportMaxResults = 1000;
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. */
-        SteamReceiptValidator( SteamReceiptSettings settings, HTTPClient* pHTTPClient );
+        SteamReceiptValidator( Settings settings, HTTPClient* pHTTPClient );
         ~SteamReceiptValidator() override;
 
         const utf8* getStoreName() const override { return PlatformStoreName::kSteam; }
@@ -90,6 +90,6 @@ namespace sw
         string makeReportURL( UnixMilliseconds since ) const;
 
     private:
-        SteamReceiptSettings _settings;
+        Settings _settings;
     };
 } // namespace sw

@@ -37,7 +37,7 @@ namespace
         static const sw::FunctionInfo* findMethod( const utf8* pName )
         {
             const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
-            return pType != nullptr ? pType->findMethod( sw::hashed_string( pName ), sw::TypeScope::Own ) : nullptr;
+            return pType != nullptr ? pType->findMethod( sw::hashed_string( pName ), sw::TypeInfo::Scope::Own ) : nullptr;
         }
 
         /** @brief @p subject 를 씬 밖 대상으로 묶습니다. */

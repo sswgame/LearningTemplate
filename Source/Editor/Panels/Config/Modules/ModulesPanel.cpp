@@ -56,7 +56,7 @@ namespace sw::editor
         if ( _model.hasChangedSinceStart() )
         {
             EditorThemeUtil::textWarning( SW_LOCKEY( "EditorSettings", "ModuleSetChanged" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Build" ), SW_LOCKEY( "EditorSettings", "BuildModules" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Build" ), SW_LOCKEY( "EditorSettings", "BuildModules" ) ) ) )
                 (void)ModulesViewModel::requestBuildAll(); // 막혀 있으면 빌드 상태 표시가 알린다
         }
         EditorWidgets::drawSearchField( "##ModuleFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchModulesHint" ), EditorWidth::fill(), false, "modules.search" );
@@ -77,24 +77,24 @@ namespace sw::editor
                 if ( section.isOpen() == false )
                     continue;
                 const ScopedEditorTable table = EditorWidgets::beginTable( LocalizedText::findEnum( type ),
-                                                                           { EditorTableColumn::fixed( "On", EditorWidth::px( EditorPx{ kEnabledColumnWidth } ) ),
+                                                                           { EditorWidgets::TableColumn::fixed( "On", EditorWidth::px( EditorPx{ kEnabledColumnWidth } ) ),
                                                                              { "Module" },
-                                                                             EditorTableColumn::fixed( "Version", EditorWidth::px( EditorPx{ kVersionColumnWidth } ) ),
+                                                                             EditorWidgets::TableColumn::fixed( "Version", EditorWidth::px( EditorPx{ kVersionColumnWidth } ) ),
                                                                              { "Status" } },
                                                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
                 if ( table.isOpen() == false )
                     continue;
-                // 거른 줄은 ViewModel 이 검색 글 · 필터 · 카탈로그가 바뀐 때에만 다시 짓는다. 버전 글 · 켜짐 · 꺼진 까닭은 카탈로그를 받을 때 한 번 만든 줄(`ModuleRow`)에서 읽는다.
-                const vector<const ModuleRow*>& listShown = _model.syncShownRows( typeIndex, _filter.c_str() );
+                // 거른 줄은 ViewModel 이 검색 글 · 필터 · 카탈로그가 바뀐 때에만 다시 짓는다. 버전 글 · 켜짐 · 꺼진 까닭은 카탈로그를 받을 때 한 번 만든 줄(`ModulesViewModel::ModuleRow`)에서 읽는다.
+                const vector<const ModulesViewModel::ModuleRow*>& listShown = _model.syncShownRows( typeIndex, _filter.c_str() );
                 shownCount += static_cast<uint32>( listShown.size() );
                 EditorVirtualList virtualList( static_cast<int32>( listShown.size() ) ); // 줄 수가 모듈 수만큼 늘어도 보이는 줄만 그린다
                 while ( virtualList.step() )
                 {
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        const ModuleRow&      row      = *listShown[static_cast<size_t>( rowIndex )];
-                        const ModuleManifest& manifest = *row._pManifest;
-                        const ScopedEditorID  idScope( manifest._name.c_str() );
+                        const ModulesViewModel::ModuleRow& row      = *listShown[static_cast<size_t>( rowIndex )];
+                        const ModuleManifest&              manifest = *row._pManifest;
+                        const ScopedEditorID               idScope( manifest._name.c_str() );
                         ImGui::TableNextRow();
                         ImGui::TableSetColumnIndex( 0 );
                         bool       bOn     = row._bActive;
@@ -173,7 +173,7 @@ namespace sw::editor
         EditorWidth::measured( comboWidth ).applyToNextItem();
         const int32 typeFilter   = _model.getTypeFilter();
         const utf8* pTypePreview = typeFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleTypeAll" ) : LocalizedText::findEnum( static_cast<ModuleType>( typeFilter ) );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##ModuleTypeFilter", pTypePreview ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##ModuleTypeFilter", pTypePreview ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleTypeAll" ), typeFilter < 0 } ) )
                 _model.setTypeFilter( constant::InvalidIndex::kInt32 );

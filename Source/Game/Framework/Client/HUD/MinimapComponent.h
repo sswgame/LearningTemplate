@@ -25,13 +25,6 @@ namespace sw
     class MinimapMarkerComponent;
     class SceneComponent;
 
-    /** @brief 표시 하나가 미니맵에 놓일 자리입니다(패널 가운데 기준, 오른쪽 · 아래가 +). */
-    struct MinimapPlacement
-    {
-        float2 _offset{};
-        uint8  _bInRange{ SW_TRUE }; ///< 범위 안이다(밖이면 `_offset` 은 가장자리 위의 점)
-    };
-
     /**
      * @class MinimapComponent
      * @brief HUD 문서(`HUDControllerComponent`)의 패널 `_panelName` 에 반지름 `_range`(m) 안의 표시를 원으로 놓습니다. 위는 월드 +Z 또는 보는 쪽(`_bRotateWithView`)입니다.
@@ -44,6 +37,13 @@ namespace sw
     class SW_GAME_API MinimapComponent : public Component
     {
     public:
+        /** @brief 표시 하나가 미니맵에 놓일 자리입니다(패널 가운데 기준, 오른쪽 · 아래가 +). */
+        struct Placement
+        {
+            float2 _offset{};
+            uint8  _bInRange{ SW_TRUE }; ///< 범위 안이다(밖이면 `_offset` 은 가장자리 위의 점)
+        };
+
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 몸이 이번 프레임에 간 자리
@@ -56,7 +56,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 지금 보는 폰의 자리 · 방향에서 @p marker 가 놓일 자리입니다(패널 반 크기의 비율). 위치가 없으면 범위 밖입니다. */
-        [[nodiscard]] MinimapPlacement computeMarkerPlacement( const MinimapMarkerComponent& marker ) const;
+        [[nodiscard]] Placement computeMarkerPlacement( const MinimapMarkerComponent& marker ) const;
         /** @brief HUD 문서의 미니맵 패널입니다. 화면이 없으면 nullptr 입니다. */
         CanvasPanel* findPanel() const;
 
@@ -68,12 +68,12 @@ namespace sw
         /** @brief 위로 둘 방향(라디안, 0 = +Z)입니다. */
         [[nodiscard]] float32 computeYaw() const;
         /** @brief @p pRoot(따라가는 대상의 씬 컴포넌트) 자리 · @p yaw 에서 @p pTarget 이 놓일 자리입니다. 둘 중 하나가 없으면 범위 밖입니다. */
-        [[nodiscard]] MinimapPlacement computeTargetPlacement( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const;
+        [[nodiscard]] Placement computeTargetPlacement( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const;
         /** @brief 캡처 카메라를 이 오브젝트 위에서 내려다보게 놓습니다(높이는 카메라의 것). */
         void placeCaptureCamera( GameObjectManager& manager ) const;
         /** @brief 표시 @p target(월드)이 놓일 자리(패널 반 크기의 비율)입니다. @p yaw 는 위로 둘 방향(라디안, 0 = +Z)입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
-        static MinimapPlacement computePlacement( const float3& center, float32 yaw, float32 range, const float3& target );
+        static Placement computePlacement( const float3& center, float32 yaw, float32 range, const float3& target );
 
     private:
         PROPERTY( DefaultName, Category = "Minimap", DisplayName = "Panel", Tooltip = "Name of the canvas panel in the HUD document" )

@@ -60,9 +60,9 @@ namespace sw
             }
 
             /** @brief 서버 설정입니다. 몸은 받지 않는다(GET 만 답한다 — 몸이 있으면 413). */
-            static HTTPServerDesc makeServerConfig( const OpsHTTPEndpointDesc& settings )
+            static HTTPServer::Desc makeServerConfig( const OpsHTTPEndpointDesc& settings )
             {
-                HTTPServerDesc serverSettings;
+                HTTPServer::Desc serverSettings;
                 serverSettings._listenAddress       = settings._bindAddress;
                 serverSettings._maxRequestHeadBytes = settings._maxRequestBytes;
                 serverSettings._maxRequestBodyBytes = 0;
@@ -177,7 +177,7 @@ namespace sw
                                          const SecretText& bearerToken, string& outResponse )
     {
         const OpsHTTPEndpointDesc settings{};
-        const HTTPServerDesc      serverSettings = OpsHTTPEndpointInternal::makeServerConfig( settings );
+        const HTTPServer::Desc    serverSettings = OpsHTTPEndpointInternal::makeServerConfig( settings );
         HTTPMessageParser         parser;
         parser.reset( HTTPMessageType::Request, serverSettings._maxRequestBodyBytes, serverSettings._maxRequestHeadBytes );
         (void)parser.append( reinterpret_cast<const uint8*>( requestHead.data() ), requestHead.size() );

@@ -701,7 +701,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     SW_EXPECT_EQUAL( string( "scratch/x/models/import.stamp" ), AssetIdentityRules::makeImportDigestID( "scratch/raw/x/models", "import.stamp" ) );
 
     // 도메인 뿌리 바로 아래의 산출물: 가까운 줄기가 먼저다
-    vector<AssetImportedSource> listSource;
+    vector<AssetIdentityRules::ImportedSource> listSource;
     rules.collectImportedSources( "engine/textures/a.dds", listSource );
     SW_REQUIRE_TRUE( listSource.empty() == false );
     SW_EXPECT_EQUAL( string( "raw/engine/textures/a.png" ), listSource[0]._sourceID );
@@ -712,7 +712,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     rules.collectImportedSources( "Game/X/Materials/People/Hero/eyes.material", listSource );
     SW_REQUIRE_TRUE( listSource.empty() == false );
     SW_EXPECT_EQUAL( string( "raw/game/x/models/people/hero/materials/eyes.glb" ), listSource[0]._sourceID );
-    SW_EXPECT_TRUE( ContainerUtil::containsIf( listSource, []( const AssetImportedSource& source )
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listSource, []( const AssetIdentityRules::ImportedSource& source )
     { return source._sourceID == "raw/game/x/models/people/hero.glb" && source._outputName == "/materials/eyes.material"; } ) );
     SW_EXPECT_EQUAL( string( "game/x/materials/people/hero/eyes.material" ), rules.makeOutputID( "RAW/Game/X/Models/People/Hero.glb", "/materials/eyes.material" ).value_or( string{} ) );
     // 모델 폴더 안의 `materials/` 는 산출물 자리가 아니다(형식 폴더 안에 형식 폴더를 두지 않는다)

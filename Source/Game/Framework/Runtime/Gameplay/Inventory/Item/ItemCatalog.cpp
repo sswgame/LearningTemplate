@@ -165,7 +165,7 @@ namespace sw
                 }
                 if ( def._socketType.empty() == false && def._maxDurability > 0.0f )
                 {
-                    // 끼운 것은 겹침 키(id · 품질)만 남아 내구도를 잃는다(`SocketedItem`)
+                    // 끼운 것은 겹침 키(id · 품질)만 남아 내구도를 잃는다(`InventorySlot::SocketedItem`)
                     context.addError( "ItemCatalog.SocketableDurability", "item '%#' has socketType and durability - a socketed item keeps no durability", pID );
                     bValid = false;
                 }
@@ -254,17 +254,17 @@ namespace sw
                     }
                     if ( pType == nullptr )
                     {
-                        if ( ContainerUtil::containsIf( outDef._listOpaqueFragment, [&]( const ItemOpaqueFragment& opaque )
+                        if ( ContainerUtil::containsIf( outDef._listOpaqueFragment, [&]( const ItemDef::OpaqueFragment& opaque )
                         { return XMLNode::isSameName( opaque._elementName.c_str(), child.getName() ); } ) )
                         {
                             context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), child.getName() );
                             bValid = false;
                             continue;
                         }
-                        outDef._listOpaqueFragment.push_back( ItemOpaqueFragment{ string( child.getName() ), child.toString() } );
+                        outDef._listOpaqueFragment.push_back( ItemDef::OpaqueFragment{ string( child.getName() ), child.toString() } );
                         continue;
                     }
-                    if ( ContainerUtil::containsIf( outDef._listFragment, [&]( const ItemFragmentSlot& slot )
+                    if ( ContainerUtil::containsIf( outDef._listFragment, [&]( const ItemDef::FragmentSlot& slot )
                     { return slot._pType == pType; } ) )
                     {
                         context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), pType->_pElementName );
@@ -277,7 +277,7 @@ namespace sw
                         bValid = false; // 오류는 조각 읽기가 남겼다
                         continue;
                     }
-                    outDef._listFragment.push_back( ItemFragmentSlot{ pType, std::move( pValue ) } );
+                    outDef._listFragment.push_back( ItemDef::FragmentSlot{ pType, std::move( pValue ) } );
                 }
                 return bValid;
             }

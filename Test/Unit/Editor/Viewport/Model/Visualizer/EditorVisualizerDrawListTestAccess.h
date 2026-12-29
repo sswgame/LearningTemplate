@@ -21,6 +21,6 @@ namespace sw::editor
         static constexpr const utf8* kGatherOne = "gatherOne";
 
         static void clear( EditorVisualizerDrawList& self ) { test::ReflectedMethod<void()>::call( self, kClear ); }
-        static void gatherOne( EditorVisualizerDrawList& self, uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args ) { test::ReflectedMethod<void( uint32, EditorVisualizerRetainedShapes::GatherFunction, const EditorViewportVisualizerArgs& )>::call( self, kGatherOne, slot, pGather, args ); }
+        static void gatherOne( EditorVisualizerDrawList& self, uint32 slot, EditorVisualizerDrawList::RetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args ) { test::ReflectedMethod<void( uint32, EditorVisualizerDrawList::RetainedShapes::GatherFunction, const EditorViewportVisualizerArgs& )>::call( self, kGatherOne, slot, pGather, args ); }
     };
 } // namespace sw::editor

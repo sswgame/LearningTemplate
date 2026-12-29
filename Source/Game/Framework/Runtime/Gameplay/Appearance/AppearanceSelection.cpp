@@ -76,7 +76,7 @@ namespace sw
             /** @brief 값 @p value 가 스키마 @p schemaID 의 매개변수가 아니라 프리셋에 담을 수 없다는 오류입니다. */
             static Error makeNotParameterError( const hashed_string& value, const hashed_string& schemaID )
             {
-                Error error{ ErrorType::NotFound, "the value is not a parameter of the schema (value, schema)", value.c_str() };
+                Error error{ Error::Type::NotFound, "the value is not a parameter of the schema (value, schema)", value.c_str() };
                 error.appendDetail( ", " ).appendDetail( schemaID.c_str() );
                 return error;
             }
@@ -459,7 +459,7 @@ namespace sw
     {
         outDef = CharacterAppearanceDef{};
         if ( presetID.empty() || selection.isPartial() )
-            return unexpected( Error{ ErrorType::InvalidArgument, presetID.empty() ? "a preset needs an id" : "a partial selection (only some categories) cannot become a preset" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, presetID.empty() ? "a preset needs an id" : "a partial selection (only some categories) cannot become a preset" } );
         outDef._id            = presetID;
         outDef._parent        = selection._basePresetID;
         outDef._schema        = selection._schema;
@@ -495,8 +495,8 @@ namespace sw
         {
             const bool bUnrepresentable = request._customization.isEmpty() == false || request._listDetachedPart.empty() == false || request._bSuppressed == SW_TRUE || request._bHiddenByPlayer == SW_TRUE;
             if ( bUnrepresentable )
-                return unexpected( Error{ ErrorType::Unsupported, "the slot has item instance values, detached parts, a suppressed state or is hidden by the player, which a preset cannot carry yet", request._slot.c_str() } );
-            CharacterAppearanceSlotDef slot;
+                return unexpected( Error{ Error::Type::Unsupported, "the slot has item instance values, detached parts, a suppressed state or is hidden by the player, which a preset cannot carry yet", request._slot.c_str() } );
+            CharacterAppearanceDef::SlotDef slot;
             slot._slot = request._slot;
             if ( request._itemID.empty() )
                 slot._bClear = SW_TRUE;
@@ -660,15 +660,15 @@ namespace sw
         {
             bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );
         }
-        return Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
+        return Base64Util::encode( bytes.data(), bytes.size(), Base64Util::Alphabet::URLSafe );
     }
 
     expected<void> AppearanceSelection::decode( string_view code, const AppearanceDatabase& database, AppearanceSelection& outSelection )
     {
         using Internal = AppearanceSelectionInternal;
         vector<uint8> bytes;
-        if ( Base64Util::decode( StringUtil::trim( code ), bytes, Base64Alphabet::URLSafe ) == false || bytes.size() <= Internal::kChecksumBytes )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not a share code" } );
+        if ( Base64Util::decode( StringUtil::trim( code ), bytes, Base64Util::Alphabet::URLSafe ) == false || bytes.size() <= Internal::kChecksumBytes )
+            return unexpected( Error{ Error::Type::InvalidArgument, "not a share code" } );
         const size_t payloadSize = bytes.size() - Internal::kChecksumBytes;
         uint32       storedCRC   = 0;
         for ( uint32 byteIndex = 0; byteIndex < Internal::kChecksumBytes; ++byteIndex )
@@ -676,13 +676,13 @@ namespace sw
             storedCRC |= static_cast<uint32>( bytes[payloadSize + byteIndex] ) << ( byteIndex * 8 );
         }
         if ( Hash::compute<HashAlgorithm::CRC32>( bytes.data(), payloadSize ) != storedCRC )
-            return unexpected( Error{ ErrorType::InvalidArgument, "checksum mismatch" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "checksum mismatch" } );
         BitReader    reader( bytes.data(), static_cast<int32>( payloadSize ) );
         const uint32 version = reader.readBits( Internal::kVersionBits );
         if ( version != kShareCodeVersion ) // 저장된 프리셋이 공유 코드다 — 판을 올리는 커밋은 옛 판 읽기를 남긴다
-            return unexpected( Error{ ErrorType::Unsupported, "unsupported share code version" } );
+            return unexpected( Error{ Error::Type::Unsupported, "unsupported share code version" } );
         if ( AppearanceSelection::readSelection( reader, database, outSelection ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "truncated share code" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "truncated share code" } );
         // 값을 지금 스키마 판으로 올린다 — 이 콘텐츠보다 새 판이면 거절한다(값을 기본값으로 바꿔 담지 않는다. 저장된 코드는 그대로 남는다)
         return Internal::migrateSelection( database, outSelection );
     }

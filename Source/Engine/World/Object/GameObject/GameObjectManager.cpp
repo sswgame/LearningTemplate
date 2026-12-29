@@ -61,7 +61,7 @@ namespace sw
 {
     namespace
     {
-        constexpr bool intersects( const SceneDataTypeSet& left, const SceneDataTypeSet& right )
+        constexpr bool intersects( const SceneFrameAccess::DataTypeSet& left, const SceneFrameAccess::DataTypeSet& right )
         {
             return left.intersect( right ).isEmpty() == false;
         }

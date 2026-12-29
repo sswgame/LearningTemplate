@@ -40,7 +40,7 @@ namespace
 
         static inline uint32 s_issueCount = 0;
 
-        static void collectTestIssues( const GameObjectManager& /*manager*/, EditorMapCheckReport& outReport )
+        static void collectTestIssues( const GameObjectManager& /*manager*/, EditorMapCheckRegistration::Report& outReport )
         {
             for ( uint32 index = 0; index < s_issueCount; ++index )
             {

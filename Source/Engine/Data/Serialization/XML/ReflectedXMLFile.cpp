@@ -76,7 +76,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetSave.EmptyPath", "저장 경로가 비어 있어 에셋을 저장하지 않는다" );
             return false;
         }
-        return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( xmlText ) );
+        return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeComplete( xmlText ) );
     }
 
     bool ReflectedXMLFile::saveDescInternal( const AbsolutePath& absPath, const void* pDesc, const void* pParent, const string_view baseID, const TypeInfo* pTypeInfo )

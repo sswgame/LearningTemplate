@@ -96,7 +96,7 @@ namespace
 
         float32 findChannel( const utf8* pName ) const
         {
-            for ( const ResolvedBoneProportion& proportion : _resolved._listBoneProportion )
+            for ( const ResolvedAppearance::ResolvedBoneProportion& proportion : _resolved._listBoneProportion )
             {
                 if ( proportion._owner.empty() && proportion._name == hashed_string( pName ) )
                     return proportion._value;
@@ -126,8 +126,8 @@ SW_TEST_CASE( BodyChannelTest, LayersBlendByPriorityAndMode )
     addLayer( "Bust", 0.3f, 0, BodyChannelBlend::Additive );
     addLayer( "Heel", 0.08f, 0, BodyChannelBlend::Max );
     addLayer( "Heel", 0.03f, 0, BodyChannelBlend::Max );
-    vector<BodyChannelValue> listValue{
-        BodyChannelValue{ hashed_string( "Bust" ), 0.5f }
+    vector<BodyChannelLayerDef::Value> listValue{
+        BodyChannelLayerDef::Value{ hashed_string( "Bust" ), 0.5f }
     };
     BodyChannelLayerDef::blendLayers( span<const BodyChannelLayerDef>( listLayer.data(), listLayer.size() ), listValue );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listValue.size() );
@@ -165,7 +165,7 @@ SW_TEST_CASE_F( BodyCustomizationTest, DyeTargetsSectionAliasesWithExclusion )
     resolve();
     vector<hashed_string> listDyed;
     vector<hashed_string> listShine;
-    for ( const ResolvedMaterialValue& value : _resolved._listMaterialValue )
+    for ( const ResolvedAppearance::MaterialValue& value : _resolved._listMaterialValue )
     {
         if ( value._target == ResolvedMaterialTarget::DyeChannel )
             listDyed.push_back( value._section );
@@ -211,7 +211,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DyeChannelsNameMaskParameters )
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
     vector<hashed_string> listName;
-    for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
+    for ( const ResolvedAppearance::MaterialValue& value : resolved._listMaterialValue )
     {
         if ( value._target != ResolvedMaterialTarget::DyeChannel )
             continue;
@@ -226,7 +226,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DyeChannelsNameMaskParameters )
 
     spec._customization.setOption( hashed_string( "Dyed" ), hashed_string( "Off" ) );
     ResolvedAppearance::resolve( database, spec, resolved );
-    for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
+    for ( const ResolvedAppearance::MaterialValue& value : resolved._listMaterialValue )
     {
         SW_EXPECT_TRUE( value._target != ResolvedMaterialTarget::DyeChannel );
     }
@@ -389,9 +389,9 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
     spec._schema     = hashed_string( "Folk" );
     spec._customization.setNumber( hashed_string( "HairLength" ), -0.25f );
     spec._customization.setColor( hashed_string( "HairRoot" ), float4{ 0.5f, 0.25f, 0.1f, 1.0f } );
-    const auto findValue = []( const ResolvedAppearance& resolved, const utf8* pName ) -> const ResolvedMaterialValue*
+    const auto findValue = []( const ResolvedAppearance& resolved, const utf8* pName ) -> const ResolvedAppearance::MaterialValue*
     {
-        for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
+        for ( const ResolvedAppearance::MaterialValue& value : resolved._listMaterialValue )
         {
             if ( value._name == hashed_string( pName ) )
                 return &value;
@@ -401,14 +401,14 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
 
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
-    const ResolvedMaterialValue* pLength = findValue( resolved, "_length" );
+    const ResolvedAppearance::MaterialValue* pLength = findValue( resolved, "_length" );
     SW_REQUIRE_NOT_NULL( pLength );
     SW_EXPECT_TRUE( pLength->_owner == hashed_string( "Hair" ) );
     SW_EXPECT_TRUE( pLength->_part == hashed_string( "Hair" ) );
     SW_EXPECT_TRUE( pLength->_shape == ResolvedMaterialShape::Scalar );
     SW_EXPECT_NEAR( 0.85f, pLength->_value._x, 1e-5f ); // -0.25 → 0.4 + 0.6 × 0.75
     SW_EXPECT_TRUE( VectorUtil::contains( resolved._listMaterialChannel, hashed_string( "Hair.Length" ) ) );
-    const ResolvedMaterialValue* pRoot = findValue( resolved, "_rootColor" );
+    const ResolvedAppearance::MaterialValue* pRoot = findValue( resolved, "_rootColor" );
     SW_REQUIRE_NOT_NULL( pRoot );
     SW_EXPECT_TRUE( pRoot->_owner == hashed_string( "Hair" ) );
 

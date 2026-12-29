@@ -57,9 +57,9 @@ namespace sw
             }
             case HousingFurnitureFunction::Bed:
             {
-                vector<HousingRoom> listRoom;
+                vector<HousingLayout::Room> listRoom;
                 layout.computeRooms( listRoom );
-                for ( const HousingRoom& room : listRoom )
+                for ( const HousingLayout::Room& room : listRoom )
                 {
                     if ( VectorUtil::contains( room._listPlacementID, placementID ) == false )
                         continue;
@@ -185,7 +185,7 @@ namespace sw
 
     HousingFurnitureState::Chest HousingFurnitureState::makeChest( const ItemCatalog& items, const HousingLayout& layout, const HousingPartDef& part, uint32 placementID )
     {
-        const StorageVaultDesc desc{ layout.getCatalog()->getRoot()._currency, 0, part._storageSlots, 1 };
+        const StorageVault::Desc desc{ layout.getCatalog()->getRoot()._currency, 0, part._storageSlots, 1 };
         return Chest{
             StorageVault{ items, desc },
             placementID

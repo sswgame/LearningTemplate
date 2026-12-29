@@ -41,17 +41,17 @@ namespace sw::editor
             static constexpr string_view kEmitterList = SW_PROPERTY_NAME_TEXT( VFXEffectDef, _listEmitter );
             static constexpr string_view kEmitterKey  = SW_PROPERTY_NAME_TEXT( VFXEmitterDef, _name );
 
-            static void fillRows( const VFXEffectDef& effect, vector<VFXPreviewEmitterRow>& outListRow )
+            static void fillRows( const VFXEffectDef& effect, vector<VFXPreviewViewModel::EmitterRow>& outListRow )
             {
                 outListRow.clear();
                 for ( const VFXEmitterDef& emitter : effect._listEmitter )
                 {
-                    VFXPreviewEmitterRow& row = outListRow.emplace_back();
-                    row._name                 = emitter._name;
-                    row._texturePath          = emitter._texturePath.path();
-                    row._maxParticles         = emitter._maxParticles;
-                    row._bAdditive            = emitter._blendMode == VFXBlendMode::Additive;
-                    row._loopMode             = emitter._loopMode;
+                    VFXPreviewViewModel::EmitterRow& row = outListRow.emplace_back();
+                    row._name                            = emitter._name;
+                    row._texturePath                     = emitter._texturePath.path();
+                    row._maxParticles                    = emitter._maxParticles;
+                    row._bAdditive                       = emitter._blendMode == VFXBlendMode::Additive;
+                    row._loopMode                        = emitter._loopMode;
                 }
             }
 
@@ -314,7 +314,7 @@ namespace sw::editor
         return pSubject != nullptr ? pSubject->getComponent<VFXComponent>() : nullptr;
     }
 
-    bool VFXPreviewViewModel::tryGetSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats ) const
+    bool VFXPreviewViewModel::tryGetSubjectStats( Scene* pScene, SubjectStats& outStats ) const
     {
         const VFXComponent* pSubject = findSubject( pScene );
         if ( pSubject == nullptr )

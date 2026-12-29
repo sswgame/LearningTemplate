@@ -92,13 +92,13 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
 
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f ) );
-    const BodyDataElementKey arrHero[] = {
-        BodyDataElementKey{"BodyProfile",    "id",  "Hero"},
-        BodyDataElementKey{     "Jiggle", "group", "Torso"}
+    const BodyDataEditModel::ElementKey arrHero[] = {
+        BodyDataEditModel::ElementKey{"BodyProfile",    "id",  "Hero"},
+        BodyDataEditModel::ElementKey{     "Jiggle", "group", "Torso"}
     };
-    const BodyDataElementKey arrBase[] = {
-        BodyDataElementKey{"BodyProfile",    "id",  "Base"},
-        BodyDataElementKey{     "Jiggle", "group", "Torso"}
+    const BodyDataEditModel::ElementKey arrBase[] = {
+        BodyDataEditModel::ElementKey{"BodyProfile",    "id",  "Base"},
+        BodyDataEditModel::ElementKey{     "Jiggle", "group", "Torso"}
     };
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
     SW_EXPECT_EQUAL( string( "0.35" ), profiles.readAttribute( arrBase, "stiffness" ) ); // 부모는 그대로다
@@ -211,9 +211,9 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
         float2{ 0.5f,  1.0f}
     };
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), arrPoint ) );
-    const BodyDataElementKey arrFluid[] = {
-        BodyDataElementKey{"BodyProfile",   "id",  "Base"},
-        BodyDataElementKey{      "Fluid", "name", "TearL"}
+    const BodyDataEditModel::ElementKey arrFluid[] = {
+        BodyDataEditModel::ElementKey{"BodyProfile",   "id",  "Base"},
+        BodyDataEditModel::ElementKey{      "Fluid", "name", "TearL"}
     };
     const string path = profiles.readAttribute( arrFluid, "path" );
     SW_EXPECT_EQUAL( 2, ContainerUtil::countIf( path, []( const utf8 character )
@@ -225,8 +225,8 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     BodyDataEditModel shapes{ shapesStack };
     SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( shapes, R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
-    const BodyDataElementKey arrAxis[] = {
-        BodyDataElementKey{ "Axis", "name", "Bust.Lift" }
+    const BodyDataEditModel::ElementKey arrAxis[] = {
+        BodyDataEditModel::ElementKey{ "Axis", "name", "Bust.Lift" }
     };
     SW_EXPECT_NEAR( BodyCustomizationViewModel::kNewAxisMin, readNumber( shapes.readAttribute( arrAxis, "min" ) ), 1e-5f );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::declareUnsupported( shapes, hashed_string( "Tail.Length" ) ) );
@@ -244,10 +244,10 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     row._section = hashed_string( "mi_cloth" );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSectionAlias( visuals, row, "cloth_main" ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSectionDyeable( visuals, row, false ) );
-    const BodyDataElementKey arrSection[] = {
-        BodyDataElementKey{"ItemVisual",   "id",     "suit"},
-        BodyDataElementKey{      "Part", "name",     "Body"},
-        BodyDataElementKey{   "Section", "name", "mi_cloth"}
+    const BodyDataEditModel::ElementKey arrSection[] = {
+        BodyDataEditModel::ElementKey{"ItemVisual",   "id",     "suit"},
+        BodyDataEditModel::ElementKey{      "Part", "name",     "Body"},
+        BodyDataEditModel::ElementKey{   "Section", "name", "mi_cloth"}
     };
     SW_EXPECT_EQUAL( string( "cloth_main" ), visuals.readAttribute( arrSection, "alias" ) );
     SW_EXPECT_EQUAL( string( "false" ), visuals.readAttribute( arrSection, "dyeable" ) );
@@ -266,13 +266,13 @@ SW_TEST_CASE( BodyDataEditTest, WrinkleEditsUseTheFileAttributeNames )
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleIntensity( profiles, hashed_string( "Base" ), 0.5f ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleMask( profiles, hashed_string( "Base" ), hashed_string( "Brow" ), 3 ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleWeight( profiles, hashed_string( "Base" ), hashed_string( "Brow" ), hashed_string( "Smile" ), 0.25f ) );
-    const BodyDataElementKey arrSource[] = {
-        BodyDataElementKey{"BodyProfile",         "id",  "Base"},
-        BodyDataElementKey{    "Wrinkle",     "region",  "Brow"},
-        BodyDataElementKey{     "Source", "expression", "Smile"}
+    const BodyDataEditModel::ElementKey arrSource[] = {
+        BodyDataEditModel::ElementKey{"BodyProfile",         "id",  "Base"},
+        BodyDataEditModel::ElementKey{    "Wrinkle",     "region",  "Brow"},
+        BodyDataEditModel::ElementKey{     "Source", "expression", "Smile"}
     };
-    SW_EXPECT_NEAR( 0.5f, readNumber( profiles.readAttribute( vector_reference<const BodyDataElementKey>( arrSource, 1 ), "wrinkleIntensity" ) ), 1e-5f );
-    SW_EXPECT_EQUAL( string( "3" ), profiles.readAttribute( vector_reference<const BodyDataElementKey>( arrSource, 2 ), "mask" ) );
+    SW_EXPECT_NEAR( 0.5f, readNumber( profiles.readAttribute( vector_reference<const BodyDataEditModel::ElementKey>( arrSource, 1 ), "wrinkleIntensity" ) ), 1e-5f );
+    SW_EXPECT_EQUAL( string( "3" ), profiles.readAttribute( vector_reference<const BodyDataEditModel::ElementKey>( arrSource, 2 ), "mask" ) );
     SW_EXPECT_NEAR( 0.25f, readNumber( profiles.readAttribute( arrSource, "weight" ) ), 1e-5f );
 }
 
@@ -393,7 +393,7 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickAppliesMorphWeights )
     {
         listVertex[corner]._arrPosition[0] = arrCorner[corner][0];
         listVertex[corner]._arrPosition[1] = arrCorner[corner][1];
-        MeshMorphDelta delta;
+        MeshMorphTarget::Delta delta;
         delta._vertexIndex = corner;
         delta._position    = float3{ 4.0f, 0.0f, 0.0f };
         target._listDelta.push_back( delta );

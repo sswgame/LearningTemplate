@@ -172,7 +172,7 @@ namespace
         {
         }
 
-        void onResponse( const OnlineResponse& response )
+        void onResponse( const OnlineServiceClient::Response& response )
         {
             ++_count;
             _errorCode = response._errorCode;
@@ -247,7 +247,7 @@ namespace
         void startWithRemoteConfig()
         {
             test::OnlineTestServer& server = _pRig->_server;
-            OnlineServiceHostDesc   settings;
+            OnlineServiceHost::Desc settings;
             settings._transportSettings._ioThreadCount           = 0;
             settings._transportSettings._maxConnectionsPerRemote = 64;
             settings._transportSettings._handshakeTimeout        = Duration::fromSeconds( 5 );
@@ -281,9 +281,9 @@ namespace
         const TradeResponseSink& sendRaw( int32 slot, uint16 method, const BitWriter& body )
         {
             _response = TradeResponseSink{};
-            OnlineRequestParams params;
+            OnlineServiceClient::RequestParams params;
             params._idempotencyKey = NetIdempotencyKey::create(); // 표의 호출 규칙이다. 빠진 요청은 kInvalidRequest 다
-            (void)_pRig->_clients.getClient( slot ).sendRequest( method, body, params, SW_DELEGATE_METHOD( OnlineResponseDelegate, &TradeResponseSink::onResponse, &_response ) );
+            (void)_pRig->_clients.getClient( slot ).sendRequest( method, body, params, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &TradeResponseSink::onResponse, &_response ) );
             poll();
             return _response;
         }

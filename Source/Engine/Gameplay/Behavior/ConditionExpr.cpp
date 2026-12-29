@@ -25,13 +25,13 @@ namespace sw
         {
             static constexpr float64 kMaxLiteral = 100000000.0;
 
-            TextCursor                    _cursor{};
-            const ConditionNameResolver*  _pNames{ nullptr };
-            vector<ConditionInstruction>* _pListInstruction{ nullptr }; ///< 짓는 식의 명령 배열
-            vector<RegisteredParams>*     _pListArgs{ nullptr };        ///< 짓는 식의 호출 인자
-            uint32                        _registryGeneration{ 0 };     ///< 조건을 찾기 전에 읽은 등록표의 빠짐 세대
-            string                        _error{};
-            uint32                        _depth{ 0 };
+            TextCursor                          _cursor{};
+            const ConditionNameResolver*        _pNames{ nullptr };
+            vector<ConditionExpr::Instruction>* _pListInstruction{ nullptr }; ///< 짓는 식의 명령 배열
+            vector<RegisteredParams>*           _pListArgs{ nullptr };        ///< 짓는 식의 호출 인자
+            uint32                              _registryGeneration{ 0 };     ///< 조건을 찾기 전에 읽은 등록표의 빠짐 세대
+            string                              _error{};
+            uint32                              _depth{ 0 };
 
             static bool isNameChar( utf8 value )
             {
@@ -61,14 +61,14 @@ namespace sw
 
             void emit( ConditionOpCode opCode ) const
             {
-                ConditionInstruction instruction;
+                ConditionExpr::Instruction instruction;
                 instruction._opCode = opCode;
                 _pListInstruction->push_back( instruction );
             }
 
             void emitNumber( float64 number ) const
             {
-                ConditionInstruction instruction;
+                ConditionExpr::Instruction instruction;
                 instruction._opCode = ConditionOpCode::PushNumber;
                 instruction._number = number;
                 _pListInstruction->push_back( instruction );
@@ -86,7 +86,7 @@ namespace sw
                     fail( textBuilder.view() );
                     return;
                 }
-                ConditionInstruction instruction;
+                ConditionExpr::Instruction instruction;
                 instruction._opCode    = ConditionOpCode::Call;
                 instruction._function  = entry._function;
                 instruction._callIndex = static_cast<uint32>( _pListArgs->size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
@@ -328,10 +328,10 @@ namespace sw
             }
 
             /** @brief 평가에 필요한 스택 깊이를 잽니다. */
-            static bool canFitStack( const vector<ConditionInstruction>& listInstruction )
+            static bool canFitStack( const vector<ConditionExpr::Instruction>& listInstruction )
             {
                 int32 depth = 0;
-                for ( const ConditionInstruction& instruction : listInstruction )
+                for ( const ConditionExpr::Instruction& instruction : listInstruction )
                 {
                     const bool bPush = instruction._opCode == ConditionOpCode::PushNumber || instruction._opCode == ConditionOpCode::Call;
                     const bool bNot  = instruction._opCode == ConditionOpCode::Not;
@@ -400,7 +400,7 @@ namespace sw
         if ( parser.hasError() == false && ConditionExprInternal::canFitStack( built._listInstruction ) == false )
             parser.fail( "the expression is too large" );
         if ( parser.hasError() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "invalid condition expression", parser._error } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "invalid condition expression", parser._error } );
         built._text = string( text );
         outExpr     = std::move( built );
         return {};
@@ -429,7 +429,7 @@ namespace sw
         float64 arrStack[kMaxStack]{};
         int32   top = 0;
         // NOLINTBEGIN(clang-analyzer-security.ArrayBound): 같은 불변이다. 명령열을 짓는 셋(`tryCompile` · `appendCompare` · `appendCall`)이 연산 앞에 피연산자를 쌓아 스택 밑을 읽는 명령열은 생기지 않는다
-        for ( const ConditionInstruction& instruction : _listInstruction )
+        for ( const Instruction& instruction : _listInstruction )
         {
             switch ( instruction._opCode )
             {
@@ -516,7 +516,7 @@ namespace sw
     void ConditionExpr::appendCompare( CompareOp op, float64 number )
     {
         // 빈 식은 스택에 값이 없다. 평가가 빈 식에 주는 값(1)을 먼저 올려야 비교가 스택 밑을 읽지 않는다.
-        ConditionInstruction push;
+        Instruction push;
         push._opCode = ConditionOpCode::PushNumber;
         if ( _listInstruction.empty() )
         {
@@ -525,7 +525,7 @@ namespace sw
         }
         push._number = number;
         _listInstruction.push_back( push );
-        ConditionInstruction compare;
+        Instruction compare;
         compare._opCode  = ConditionOpCode::Compare;
         compare._compare = op;
         _listInstruction.push_back( compare );
@@ -538,14 +538,14 @@ namespace sw
             _registryGeneration.store( ConditionRegistry::getRemovalGeneration() ); // `tryCompile` 과 같이 찾기 전에 읽는다
         const ConditionEntry* pEntry = ConditionRegistry::find( name );
         if ( pEntry == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "unknown condition", name } );
+            return unexpected( Error{ Error::Type::NotFound, "unknown condition", name } );
         ConditionExprInternal builder;
         builder._pListInstruction   = &_listInstruction;
         builder._pListArgs          = &_listArgs;
         builder._registryGeneration = _registryGeneration.load();
         builder.emitCall( *pEntry, listArgument );
         if ( builder.hasError() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "invalid condition arguments", builder._error } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "invalid condition arguments", builder._error } );
         if ( bNegate )
             builder.emit( ConditionOpCode::Not );
         if ( bFirst == false )

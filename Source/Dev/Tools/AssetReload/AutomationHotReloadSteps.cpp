@@ -134,16 +134,16 @@ namespace sw
     {
         const auto variantIt = _mapVariant.find( variantName );
         if ( variantIt == _mapVariant.end() )
-            return unexpected( Error{ ErrorType::NotFound, "the module rebuild variant table has no such variant", variantName } );
+            return unexpected( Error{ Error::Type::NotFound, "the module rebuild variant table has no such variant", variantName } );
         return variantIt->second;
     }
 
     expected<void> AutomationHotReloadSteps::validateConfigFile( string_view file )
     {
         if ( AutomationHotReloadStepsInternal::isPlainRelativePath( file ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "OverwriteConfig configFile is a relative path under Config/ (no '..', not absolute)", file } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "OverwriteConfig configFile is a relative path under Config/ (no '..', not absolute)", file } );
         if ( PathUtil::hasExtension( file, ".json" ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "OverwriteConfig configFile is a .json config", file } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "OverwriteConfig configFile is a .json config", file } );
         return {};
     }
 

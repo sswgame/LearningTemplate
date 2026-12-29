@@ -170,7 +170,7 @@ namespace sw
                 {
                     if ( source.isValid() == false )
                         continue;
-                    for ( XMLAttribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                    for ( XMLNode::Attribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
                         if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
                             outValue.setAttribute( attribute.getName(), attribute.getValue() );
@@ -437,7 +437,7 @@ namespace sw
             /** @brief 다른 속성만 적습니다. @p parent 는 무효일 수 있습니다. */
             static void writeAttributeDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
-                for ( XMLAttribute attribute = full.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = full.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const utf8* pInherited = parent.isValid() ? parent.findAttribute( attribute.getName() ) : nullptr;
                     const bool  bDiffers   = pInherited == nullptr || string_view( pInherited ) != string_view( attribute.getValue() );
@@ -446,7 +446,7 @@ namespace sw
                 }
                 if ( schema._bEmptyClears == SW_FALSE || parent.isValid() == false )
                     return;
-                for ( XMLAttribute attribute = parent.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = parent.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( full.findAttribute( attribute.getName() ) == nullptr )
                         outValue.setAttribute( attribute.getName(), string_view{} );
@@ -808,13 +808,13 @@ namespace sw
 
     bool DataInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
     {
-        vector<DataInheritanceLayer> listLayer;
+        vector<Layer> listLayer;
         if ( collectChain( text, sourceName, source, listLayer ) == false )
             return false;
         // 사슬 검사(순환 · 깊이 · 없는 부모)는 `collectChain` 한 곳이다. 여기서는 맨 위 층부터 아래 층을 하나씩 얹는다.
         string      flatText;
         string_view flatID;
-        for ( const DataInheritanceLayer& layer : listLayer )
+        for ( const Layer& layer : listLayer )
         {
             XMLDocument layerDoc;
             if ( layerDoc.parse( layer._text, layer._id ) == false )
@@ -849,10 +849,10 @@ namespace sw
         return true;
     }
 
-    bool DataInheritance::collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<DataInheritanceLayer>& outListLayer )
+    bool DataInheritance::collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<Layer>& outListLayer )
     {
         outListLayer.clear();
-        outListLayer.push_back( DataInheritanceLayer{ string{ sourceName }, string{ text } } );
+        outListLayer.push_back( Layer{ string{ sourceName }, string{ text } } );
         vector<string> listChain;
         while ( true )
         {
@@ -884,7 +884,7 @@ namespace sw
                 reportBaseNotFound( baseID, childID );
                 return false;
             }
-            outListLayer.push_back( DataInheritanceLayer{ baseID, std::move( baseText ) } );
+            outListLayer.push_back( Layer{ baseID, std::move( baseText ) } );
         }
         VectorUtil::reverse( outListLayer );
         return true;

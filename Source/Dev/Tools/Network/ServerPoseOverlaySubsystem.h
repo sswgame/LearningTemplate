@@ -36,24 +36,6 @@ namespace sw
     class GameObjectManager;
     class Scene;
 
-    /**
-     * @brief 이름 있는 오브젝트의 절대 자리 · 회전 · 히트박스입니다.
-     * @details 회전과 히트박스는 없을 수 있다(`_bHasRotation` · `_bHasBox`) — 옛 형식의 글이나 크기 없는 컴포넌트다.
-     *          히트박스는 `SceneComponent::tryGetWorldBox` 의 월드 축 정렬 상자(중심 · 반 크기)다. 엔진은 키트의 랙 보상 몸(`LagRecord`)을 알지 못하므로
-     *          판정이 쓰는 몸 대신 오브젝트가 선언한 상자를 보인다.
-     */
-    struct AuthorityPose
-    {
-        string           _name;
-        AbsolutePosition _position{};                         ///< 절대 자리(서버는 원점을 옮기지 않고, 클라이언트는 제 원점을 더해 모은다)
-        float4           _rotation{ 0.0f, 0.0f, 0.0f, 1.0f }; ///< 월드 회전 쿼터니언(x y z w)
-        AbsolutePosition _boxCenter{};                        ///< 절대 자리
-        float3           _boxHalfExtent{};
-        GameObjectHandle _object{}; ///< 로컬 포즈의 오브젝트다(`collectPoses`). 서버 글에서 읽은 포즈는 비어 있다
-        bool             _bHasRotation{ false };
-        bool             _bHasBox{ false };
-    };
-
     /** @brief 같은 이름의 오브젝트에서 로컬과 서버 위치 · 회전 · 히트박스의 차이입니다. */
     struct AuthorityDelta
     {
@@ -80,6 +62,24 @@ namespace sw
     class SW_DEV_TOOLS_API ServerPoseOverlaySubsystem final : public Subsystem
     {
     public:
+        /**
+         * @brief 이름 있는 오브젝트의 절대 자리 · 회전 · 히트박스입니다.
+         * @details 회전과 히트박스는 없을 수 있다(`_bHasRotation` · `_bHasBox`) — 옛 형식의 글이나 크기 없는 컴포넌트다.
+         *          히트박스는 `SceneComponent::tryGetWorldBox` 의 월드 축 정렬 상자(중심 · 반 크기)다. 엔진은 키트의 랙 보상 몸(`LagRecord`)을 알지 못하므로
+         *          판정이 쓰는 몸 대신 오브젝트가 선언한 상자를 보인다.
+         */
+        struct AuthorityPose
+        {
+            string           _name;
+            AbsolutePosition _position{};                         ///< 절대 자리(서버는 원점을 옮기지 않고, 클라이언트는 제 원점을 더해 모은다)
+            float4           _rotation{ 0.0f, 0.0f, 0.0f, 1.0f }; ///< 월드 회전 쿼터니언(x y z w)
+            AbsolutePosition _boxCenter{};                        ///< 절대 자리
+            float3           _boxHalfExtent{};
+            GameObjectHandle _object{}; ///< 로컬 포즈의 오브젝트다(`collectPoses`). 서버 글에서 읽은 포즈는 비어 있다
+            bool             _bHasRotation{ false };
+            bool             _bHasBox{ false };
+        };
+
         REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "ServerPoseOverlaySubsystem", MemoryTag::EngineMisc );
 

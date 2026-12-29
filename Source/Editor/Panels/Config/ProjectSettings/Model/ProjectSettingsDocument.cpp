@@ -82,7 +82,7 @@ namespace sw::editor
             static uint32 countElementKeys( const XMLNode& element )
             {
                 uint32 keyCount{ 0 };
-                for ( XMLAttribute attr = element.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
+                for ( XMLNode::Attribute attr = element.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
                 {
                     ++keyCount;
                 }
@@ -397,7 +397,7 @@ namespace sw::editor
     expected<string> ProjectSettingsDocument::tryMakeDifferenceText() const
     {
         if ( _pType == nullptr || _current.isValid() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the document is not open" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the document is not open" } );
         return isElementMode() ? makeDifferenceElement() : makeDifferenceJSON();
     }
 
@@ -437,13 +437,13 @@ namespace sw::editor
         const string& fullText = *serialized;
         JSONDocument  fullDocument;
         if ( fullDocument.parse( fullText ) == false || fullDocument.getRoot().isObject() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the serialized settings are not a JSON object" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the serialized settings are not a JSON object" } );
         // 바탕 층(`ConfigBaseLayer`)은 파일이 값의 원본이라 모든 키를 쓴다(언리얼 `BaseEngine.ini` 와 같은 층).
         if ( isBaseLayer() )
             return fullDocument.dump( 4 );
         vector<string> listEqual;
         if ( _default.isValid() && ConfigSubsystem::collectEqualKeys( _current.get(), _default.get(), *_pType, fullText, listEqual ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the settings and their defaults could not be compared (a serialized text did not parse)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the settings and their defaults could not be compared (a serialized text did not parse)" } );
         unordered_set<string> uniqueEqual; // 칸마다 같은 경로 목록을 훑지 않는다(맵 칸이 늘면 칸 수의 제곱)
         uniqueEqual.reserve( listEqual.size() );
         for ( const string& path : listEqual )
@@ -462,13 +462,13 @@ namespace sw::editor
         XMLDocument current;
         XMLDocument defaults;
         if ( current.parse( XMLSerializer::serialize( _current.get(), *_pType ) ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the serialized settings are not valid XML" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the serialized settings are not valid XML" } );
         const bool    bHasDefault = _default.isValid() && defaults.parse( XMLSerializer::serialize( _default.get(), *_pType ) );
         const XMLNode currentRoot = current.getRoot();
         const XMLNode defaultRoot = bHasDefault ? defaults.getRoot() : XMLNode{};
         XMLDocument   difference;
         const XMLNode element = difference.appendRoot( _elementName.c_str() );
-        for ( XMLAttribute attr = currentRoot.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
+        for ( XMLNode::Attribute attr = currentRoot.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
         {
             const utf8* pDefaultValue = defaultRoot.isValid() ? defaultRoot.findAttribute( attr.getName() ) : nullptr;
             if ( pDefaultValue != nullptr && StringUtil::equals( pDefaultValue, attr.getValue() ) )

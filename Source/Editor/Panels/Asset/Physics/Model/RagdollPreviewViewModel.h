@@ -40,41 +40,6 @@ namespace sw::editor
 
     struct PropertyShapeHandle;
 
-    /** @brief 물리 에셋의 바디 하나의 요약(표시용)입니다. 순서는 에셋 바디 순서이고 래그돌 바디 번호와 같다. */
-    struct RagdollPreviewBodyRow
-    {
-        string           _bone{};
-        string           _shapes{};
-        string           _hitZone{};
-        float32          _mass{ 0.0f };
-        PhysicsJointType _jointType{ PhysicsJointType::Fixed };
-    };
-
-    /** @brief 지어진 래그돌 바디 하나의 지금 상태입니다(값만). 번호는 바디 표 줄과 같다. */
-    struct RagdollPreviewBuiltBody
-    {
-        float32 _weight{ 0.0f };
-        uint8   _bDynamic{ SW_FALSE };
-    };
-
-    /** @brief 미리보기 몸의 래그돌 상태입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
-    struct RagdollPreviewState
-    {
-        vector<RagdollPreviewBuiltBody> _listBuiltBody;
-        const utf8*                     _pStateName{ "" }; ///< 래그돌 상태 이름(정적 글)
-        RagdollState                    _state{};          ///< 래그돌 상태(감시 값)
-        uint8                           _bHasRagdoll{ SW_FALSE };
-        uint8                           _bAsleep{ SW_FALSE };
-    };
-
-    /** @brief 겹쳐 그리기 색입니다(창이 테마 토큰에서 정해 넘긴다). */
-    struct RagdollPreviewOverlayColors
-    {
-        float4 _bone{};
-        float4 _joint{};
-        float4 _selectedJoint{};
-    };
-
     /** @brief 읽은 물리 에셋 하나입니다(`RagdollPreviewViewModel::readDocument` 가 채운다). */
     struct RagdollPreviewDocument
     {
@@ -91,6 +56,41 @@ namespace sw::editor
     class RagdollPreviewViewModel final : public EditorReflectedItemModel<RagdollPreviewDocument>
     {
     public:
+        /** @brief 물리 에셋의 바디 하나의 요약(표시용)입니다. 순서는 에셋 바디 순서이고 래그돌 바디 번호와 같다. */
+        struct BodyRow
+        {
+            string           _bone{};
+            string           _shapes{};
+            string           _hitZone{};
+            float32          _mass{ 0.0f };
+            PhysicsJointType _jointType{ PhysicsJointType::Fixed };
+        };
+
+        /** @brief 미리보기 몸의 래그돌 상태입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
+        struct State
+        {
+            /** @brief 지어진 래그돌 바디 하나의 지금 상태입니다(값만). 번호는 바디 표 줄과 같다. */
+            struct BuiltBody
+            {
+                float32 _weight{ 0.0f };
+                uint8   _bDynamic{ SW_FALSE };
+            };
+
+            vector<BuiltBody> _listBuiltBody;
+            const utf8*       _pStateName{ "" }; ///< 래그돌 상태 이름(정적 글)
+            RagdollState      _state{};          ///< 래그돌 상태(감시 값)
+            uint8             _bHasRagdoll{ SW_FALSE };
+            uint8             _bAsleep{ SW_FALSE };
+        };
+
+        /** @brief 겹쳐 그리기 색입니다(창이 테마 토큰에서 정해 넘긴다). */
+        struct OverlayColors
+        {
+            float4 _bone{};
+            float4 _joint{};
+            float4 _selectedJoint{};
+        };
+
         /// @brief 충격의 처음 값(N*s)입니다.
         static constexpr float32 kDefaultImpulse = 120.0f;
 
@@ -113,7 +113,7 @@ namespace sw::editor
          */
         void syncBody( Scene* pScene, string_view assetPath );
         /** @brief @p pScene 의 몸 래그돌 상태를 모읍니다(@p outState 를 비우고 채운다). 몸이 없으면 `_bHasRagdoll` 이 거짓입니다. */
-        void gatherRagdoll( Scene* pScene, RagdollPreviewState& outState ) const;
+        void gatherRagdoll( Scene* pScene, State& outState ) const;
 
         // 아래 명령은 미리보기 씬의 몸만 움직인다(문서가 아니라 되돌리기에 남지 않는다). 몸이 없으면 아무것도 하지 않는다.
         /** @brief 모든 바디를 동적으로 바꿉니다(몸이 넘어진다). */
@@ -125,7 +125,7 @@ namespace sw::editor
         /** @brief 부분 래그돌을 끝내고 애니메이션으로 섞어 돌아갑니다. */
         void stopPartialRagdoll( Scene* pScene ) const;
         /** @brief 켠 겹쳐 그리기(뼈대 · 바디 · 관절)를 @p renderer 로 냅니다. 몸이나 물리 씬이 없으면 아무것도 하지 않습니다. */
-        void drawOverlay( Scene* pScene, IPhysicsDebugRenderer& renderer, const RagdollPreviewOverlayColors& colors );
+        void drawOverlay( Scene* pScene, IPhysicsDebugRenderer& renderer, const OverlayColors& colors );
 
         // ------------------------------------------------------------------------------
         // 편집 — 고른 바디의 프로퍼티를 그리드가, 셰이프 크기를 뷰포트 손잡이가 고치면 그 칸만 원문에 쓴다(`ReflectedXMLDocument`).
@@ -156,7 +156,7 @@ namespace sw::editor
         /** @brief 끌기를 마쳤습니다 — 고친 셰이프 목록을 원문에 쓰고 되돌리기 한 단계로 알린다. */
         void commitShapeDrag();
 
-        const vector<RagdollPreviewBodyRow>& getBodyRows() const { return _listBodyRow; }
+        const vector<BodyRow>& getBodyRows() const { return _listBodyRow; }
         /** @brief 입력란이 직접 고치는 몸 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
         string& editBodyPrefabPath() { return _body.editInputPath(); }
         /** @brief 슬라이더가 직접 고치는 충격 값(N*s)입니다. */
@@ -188,14 +188,14 @@ namespace sw::editor
         [[nodiscard]] RagdollComponent* findRagdoll( Scene* pScene ) const;
 
     private:
-        DiskPath                      _loadedDiskPath; ///< 읽은 에셋의 디스크 경로. 풀지 못했으면 비어 있다
-        vector<RagdollPreviewBodyRow> _listBodyRow;
-        EditorPreviewPrefabSlot       _body;             ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, Reset 도 다시 놓을 차례를 켠다)
-        string                        _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
-        float32                       _impulse;
-        ListSelection                 _selectedBody; ///< 표에서 고른 바디 번호(-1 이면 없음)
-        uint8                         _bDrawSkeleton;
-        uint8                         _bDrawBodies;
-        uint8                         _bDrawJoints;
+        DiskPath                _loadedDiskPath; ///< 읽은 에셋의 디스크 경로. 풀지 못했으면 비어 있다
+        vector<BodyRow>         _listBodyRow;
+        EditorPreviewPrefabSlot _body;             ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, Reset 도 다시 놓을 차례를 켠다)
+        string                  _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
+        float32                 _impulse;
+        ListSelection           _selectedBody; ///< 표에서 고른 바디 번호(-1 이면 없음)
+        uint8                   _bDrawSkeleton;
+        uint8                   _bDrawBodies;
+        uint8                   _bDrawJoints;
     };
 } // namespace sw::editor

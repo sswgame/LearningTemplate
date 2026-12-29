@@ -52,7 +52,7 @@ namespace sw
         {
             ( this->*apply )( typeName.getHash(), channel, &component );
         }
-        for ( const TypeInterfaceEntry& entry : pType->getInterfaces() )
+        for ( const TypeInfo::InterfaceTable::Entry& entry : pType->getInterfaces() )
         {
             ( this->*apply )( entry._interfaceName.getHash(), 0, &component );
         }

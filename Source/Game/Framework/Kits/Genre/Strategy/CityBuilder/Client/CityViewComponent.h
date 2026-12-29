@@ -143,7 +143,7 @@ namespace sw
         PROPERTY( NoSave )
         SimulationViewSync<uint8> _roadViews; ///< 타일 번호(y × 너비 + x) → 도로(1)
         PROPERTY( NoSave )
-        SimulationViewSync<uint8> _zoneViews; ///< 타일 번호 → 보일 구역(`CityTile::_zone`, 0 이면 없다)
+        SimulationViewSync<uint8> _zoneViews; ///< 타일 번호 → 보일 구역(`CitySimulation::Tile::_zone`, 0 이면 없다)
         PROPERTY( NoSave )
         vector<GameObjectHandle> _listGroundObject;
         PROPERTY( NoSave )

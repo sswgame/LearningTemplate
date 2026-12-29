@@ -59,7 +59,7 @@ SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._pTags
     const uint64 objectID = pObject->getObjectID();
 
     sw::editor::HierarchyViewModel       viewModel;
-    sw::editor::HierarchyRowVisibleRange window{};
+    sw::editor::HierarchyViewModel::RowVisibleRange window{};
     window._bSkipOffscreenRows = SW_FALSE;
     sw::editor::HierarchyViewState state;
     viewModel.requestRename( objectID );
@@ -87,7 +87,7 @@ SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, .
     const uint64 objectID = pObject->getObjectID();
 
     sw::editor::HierarchyViewModel       viewModel;
-    sw::editor::HierarchyRowVisibleRange window{};
+    sw::editor::HierarchyViewModel::RowVisibleRange window{};
     window._bSkipOffscreenRows = SW_FALSE;
     sw::editor::HierarchyViewState state;
     viewModel.gather( "", window, state );
@@ -135,7 +135,7 @@ SW_TEST_CASE( HierarchyViewModelTest, DeferredRebuildSkipsDestroyedRowsAndRename
     const uint64 probeID = pProbe->getObjectID();
 
     sw::editor::HierarchyViewModel       viewModel;
-    sw::editor::HierarchyRowVisibleRange window{};
+    sw::editor::HierarchyViewModel::RowVisibleRange window{};
     window._bSkipOffscreenRows = SW_FALSE;
     sw::editor::HierarchyViewState state;
     viewModel.gather( "", window, state );

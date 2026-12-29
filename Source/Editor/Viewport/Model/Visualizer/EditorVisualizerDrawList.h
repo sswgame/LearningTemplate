@@ -77,31 +77,6 @@ namespace sw::editor
         EditorThemeColorKey       _themeKey{}; ///< `ThemeToken` 역할의 테마 토큰 이름(`SW_THEME_COLOR_KEY`)
     };
 
-    /** @brief 월드 위치에 그리는 글자 하나입니다. */
-    struct EditorVisualizerText
-    {
-        float3                    _position{};
-        float4                    _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-        string                    _text;
-        EditorVisualizerStatSlot  _statSlot{ EditorVisualizerStatSlot::None };
-        EditorVisualizerColorRole _colorRole{ EditorVisualizerColorRole::Explicit };
-        EditorThemeColorKey       _themeKey{}; ///< `ThemeToken` 역할의 테마 토큰 이름(`SW_THEME_COLOR_KEY`)
-        bool                      _bShadow{ true };
-    };
-
-    /**
-     * @brief 메시가 없는 컴포넌트(빛 · 카메라 · 오디오 …)의 아이콘 배지 하나입니다 — 언리얼 `UBillboardComponent` · 유니티 Gizmo 아이콘 · Godot 3D 기즈모 아이콘 자리.
-     * @details 모으는 쪽(빌보드 시각화)이 캔버스 안에 보이는 것만 오브젝트마다 하나 낸다. 그리는 쪽이 배지를 긋고 그 화면 자리를 `EditorVisualizerScreenBillboard` 로 남겨 클릭 선택이 쓴다.
-     */
-    struct EditorVisualizerBillboard
-    {
-        uint64                 _objectID{ 0 };
-        uint64                 _componentID{ 0 };
-        EditorComponentIconRow _row{};      ///< 값으로 보관한다 — `findRow` 는 값을 돌려주므로 그 주소는 모으기가 끝나면 무효다
-        float3                 _position{}; ///< 배지 가운데(월드)
-        string                 _name;       ///< 오브젝트 이름(셀프테스트 마크 `viewport.billboard.<이름>`)
-    };
-
     /** @brief 그리는 쪽이 이번 프레임에 그은 배지의 화면 자리입니다. 피커가 레이 피킹보다 먼저 본다(배지가 맞으면 그 컴포넌트를 고른다). */
     struct EditorVisualizerScreenBillboard
     {
@@ -113,36 +88,6 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorVisualizerRetainedShapes
-     * @brief 한 박자 늦어도 되는 시각화 하나가 지난번에 모은 선 · 글자와, 다시 모으는 창 예산입니다(`EditorVisualizerDrawList::tryReuseGathered`).
-     * @details 배지(`_listBillboard`)는 간직하지 않는다 — 클릭 선택이 그 프레임에 그은 자리로 집는다.
-     */
-    struct SW_EDITOR_API EditorVisualizerRetainedShapes
-    {
-        /** @brief 모으기 함수입니다(`EditorVisualizerRegistration::GatherFunction` 과 같은 꼴). */
-        using GatherFunction = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
-
-        ENUM()
-        enum class State : uint8
-        {
-            Empty = 0, ///< 간직한 것이 없다(다시 쓰기를 청하지 않는 시각화는 늘 이 상태다)
-            Gathering, ///< 다시 쓰기를 청했고 이번에 새로 모으는 중이다 — 모으기가 끝나면 그 구간을 간직한다
-            Retained   ///< 지난번에 모은 도형을 간직하고 있다
-        };
-
-        vector<EditorVisualizerLine> _listLine;
-        vector<EditorVisualizerText> _listText;
-        EditorRefreshBudget          _refreshBudget;
-        GatherFunction               _pGather;         ///< 이 칸의 모으기 함수. 등록 줄이 바뀌면(확장 다시 읽기) 칸을 새로 만든다
-        uint64                       _inputDigest;     ///< 모을 때의 입력 요약 — 달라지면 예산과 무관하게 다시 모은다
-        size_t                       _gatherLineBegin; ///< `Gathering`: 이 시각화의 첫 선 자리
-        size_t                       _gatherTextBegin; ///< `Gathering`: 이 시각화의 첫 글자 자리
-        State                        _state;
-
-        EditorVisualizerRetainedShapes( ClockReference clock, GatherFunction pGather );
-    };
-
-    /**
      * @struct EditorVisualizerDrawList
      * @brief 한 프레임에 모은 시각화 도형입니다. 뷰포트가 값으로 들고 프레임마다 `clear` 해 다시 쓴다(용량은 남는다).
      */
@@ -150,6 +95,61 @@ namespace sw::editor
     struct SW_EDITOR_API EditorVisualizerDrawList
     {
         REFLECT_BODY( DevReflect );
+        /** @brief 월드 위치에 그리는 글자 하나입니다. */
+        struct Text
+        {
+            float3                    _position{};
+            float4                    _color{ 1.0f, 1.0f, 1.0f, 1.0f };
+            string                    _text;
+            EditorVisualizerStatSlot  _statSlot{ EditorVisualizerStatSlot::None };
+            EditorVisualizerColorRole _colorRole{ EditorVisualizerColorRole::Explicit };
+            EditorThemeColorKey       _themeKey{}; ///< `ThemeToken` 역할의 테마 토큰 이름(`SW_THEME_COLOR_KEY`)
+            bool                      _bShadow{ true };
+        };
+
+        /**
+         * @brief 메시가 없는 컴포넌트(빛 · 카메라 · 오디오 …)의 아이콘 배지 하나입니다 — 언리얼 `UBillboardComponent` · 유니티 Gizmo 아이콘 · Godot 3D 기즈모 아이콘 자리.
+         * @details 모으는 쪽(빌보드 시각화)이 캔버스 안에 보이는 것만 오브젝트마다 하나 낸다. 그리는 쪽이 배지를 긋고 그 화면 자리를 `EditorVisualizerScreenBillboard` 로 남겨 클릭 선택이 쓴다.
+         */
+        struct Billboard
+        {
+            uint64                 _objectID{ 0 };
+            uint64                 _componentID{ 0 };
+            EditorComponentIconRow _row{};      ///< 값으로 보관한다 — `findRow` 는 값을 돌려주므로 그 주소는 모으기가 끝나면 무효다
+            float3                 _position{}; ///< 배지 가운데(월드)
+            string                 _name;       ///< 오브젝트 이름(셀프테스트 마크 `viewport.billboard.<이름>`)
+        };
+
+        /**
+         * @struct RetainedShapes
+         * @brief 한 박자 늦어도 되는 시각화 하나가 지난번에 모은 선 · 글자와, 다시 모으는 창 예산입니다(`EditorVisualizerDrawList::tryReuseGathered`).
+         * @details 배지(`_listBillboard`)는 간직하지 않는다 — 클릭 선택이 그 프레임에 그은 자리로 집는다.
+         */
+        struct SW_EDITOR_API RetainedShapes
+        {
+            /** @brief 모으기 함수입니다(`EditorVisualizerRegistration::GatherFunction` 과 같은 꼴). */
+            using GatherFunction = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
+
+            ENUM()
+            enum class State : uint8
+            {
+                Empty = 0, ///< 간직한 것이 없다(다시 쓰기를 청하지 않는 시각화는 늘 이 상태다)
+                Gathering, ///< 다시 쓰기를 청했고 이번에 새로 모으는 중이다 — 모으기가 끝나면 그 구간을 간직한다
+                Retained   ///< 지난번에 모은 도형을 간직하고 있다
+            };
+
+            vector<EditorVisualizerLine> _listLine;
+            vector<Text>                 _listText;
+            EditorRefreshBudget          _refreshBudget;
+            GatherFunction               _pGather;         ///< 이 칸의 모으기 함수. 등록 줄이 바뀌면(확장 다시 읽기) 칸을 새로 만든다
+            uint64                       _inputDigest;     ///< 모을 때의 입력 요약 — 달라지면 예산과 무관하게 다시 모은다
+            size_t                       _gatherLineBegin; ///< `Gathering`: 이 시각화의 첫 선 자리
+            size_t                       _gatherTextBegin; ///< `Gathering`: 이 시각화의 첫 글자 자리
+            State                        _state;
+
+            RetainedShapes( ClockReference clock, GatherFunction pGather );
+        };
+
         /** @brief 꺾은선이 선분을 내는 가장 적은 점 수입니다. */
         static constexpr uint32 kMinLoopPointCount = 2;
         /**
@@ -158,14 +158,14 @@ namespace sw::editor
          */
         static constexpr uint32 kMaxDrawnSelectionCount = 256;
 
-        vector<EditorVisualizerLine>           _listLine;
-        vector<EditorVisualizerText>           _listText;
-        vector<EditorVisualizerBillboard>      _listBillboard;
-        vector<uint32>                         _listGatheredLineCount; ///< 등록 순서마다 이번 프레임에 모은 선분 수(끈 것은 0) — 감시 값 `Editor.VisualizerSegments`
-        bool                                   _bDebugDrawGathered{ false };
-        vector<EditorVisualizerRetainedShapes> _listRetained;                        ///< 등록 순서마다 간직한 도형(프레임 사이에 남는다 — `clear` 가 지우지 않는다)
-        EditorVisualizerRetainedShapes*        _pGatheringRetained{ nullptr };       ///< `gatherOne` 이 모으기 함수를 부르는 동안의 그 칸
-        ClockReference                         _clock{ ClockReference::realTime() }; ///< 다시 모으는 창을 재는 시계(테스트가 손 시계로 바꾼다)
+        vector<EditorVisualizerLine> _listLine;
+        vector<Text>                 _listText;
+        vector<Billboard>            _listBillboard;
+        vector<uint32>               _listGatheredLineCount; ///< 등록 순서마다 이번 프레임에 모은 선분 수(끈 것은 0) — 감시 값 `Editor.VisualizerSegments`
+        bool                         _bDebugDrawGathered{ false };
+        vector<RetainedShapes>       _listRetained;                        ///< 등록 순서마다 간직한 도형(프레임 사이에 남는다 — `clear` 가 지우지 않는다)
+        RetainedShapes*              _pGatheringRetained{ nullptr };       ///< `gatherOne` 이 모으기 함수를 부르는 동안의 그 칸
+        ClockReference               _clock{ ClockReference::realTime() }; ///< 다시 모으는 창을 재는 시계(테스트가 손 시계로 바꾼다)
 
         /** @brief 선분 하나를 더합니다. */
         void addLine( const EditorVisualizerLine& line ) { _listLine.push_back( line ); }
@@ -195,7 +195,7 @@ namespace sw::editor
         void clear();
         /** @brief 등록 순서 @p slot 의 모으기 함수 @p pGather 를 한 번 부릅니다(`gatherAll` 의 한 걸음). 함수가 다시 쓰기를 청했으면(`tryReuseGathered`) 새로 모은 구간을 그 칸에 간직합니다. */
         FUNCTION( TestCallable )
-        void gatherOne( uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args );
+        void gatherOne( uint32 slot, RetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args );
     };
 
     /**

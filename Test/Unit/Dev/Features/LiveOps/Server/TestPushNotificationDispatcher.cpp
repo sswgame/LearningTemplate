@@ -2,11 +2,11 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Time/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/IClock.h"
 
 #include "Dev/Features/LiveOps/Server/FakePushProvider.h"
@@ -20,12 +20,12 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/LiveOps/Server/PushNotificationDispatcherTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPushNotificationDispatcher )
 
@@ -37,7 +37,7 @@ namespace
     struct FakePushProviderTestAccess
     {
         static constexpr const utf8* kMapTokenToScriptField = "_mapTokenToScript";
-        static constexpr const utf8* kListSentField = "_listSent";
+        static constexpr const utf8* kListSentField         = "_listSent";
 
         static void scriptResult( FakePushProvider& self, string_view deviceToken, PushDeliveryStatus status, int32 count = 1, Duration retryAfter = Duration::zero() )
         {
@@ -71,7 +71,7 @@ namespace
         MemoryServiceDatabase      _database;
         MemoryServiceStore         _store;
         FakePushProvider           _provider;
-        test::MemoryCacheFixture       _cache; ///< 계정마다 알림 한도를 센다
+        test::MemoryCacheFixture   _cache; ///< 계정마다 알림 한도를 센다
         PushNotificationDispatcher _dispatcher;
         UnixMilliseconds           _now;
 
@@ -356,12 +356,12 @@ SW_TEST_CASE( PushDispatcherTest, StoreFailureDropsTheNotification )
 /** @brief [PushDispatcherTest] 토픽: 같은 표로는 한 번만 보내고, 잘못된 표 키는 보내지 않고 센다. 토픽의 일시 실패도 다시 보내며 기기를 건드리지 않는다 */
 SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
 {
-    DispatcherFixture             fixture;
-    const PushNotificationMessage message;
-    const PushTopicClaimKey       claimKey{ string_view( "event.1" ), kNow, uint64( 7 ) };
+    DispatcherFixture                               fixture;
+    const PushNotificationMessage                   message;
+    const PushNotificationDispatcher::TopicClaimKey claimKey{ string_view( "event.1" ), kNow, uint64( 7 ) };
     fixture._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ fixture._now } );
     fixture._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ fixture._now } );
-    fixture._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "BAD KEY" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
+    fixture._dispatcher.notifyTopicOnce( PushNotificationDispatcher::TopicClaimKey{ string_view( "BAD KEY" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     SW_EXPECT_EQUAL( string( "news" ), FakePushProviderTestAccess::getSent( fixture._provider )[0]._topic );
@@ -382,8 +382,8 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
 {
     DispatcherFixture             fixture;
     const PushNotificationMessage message;
-    fixture._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "event.1" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
-    fixture._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "event.2" ), kNow + Duration::fromSeconds( 10 ), uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
+    fixture._dispatcher.notifyTopicOnce( PushNotificationDispatcher::TopicClaimKey{ string_view( "event.1" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
+    fixture._dispatcher.notifyTopicOnce( PushNotificationDispatcher::TopicClaimKey{ string_view( "event.2" ), kNow + Duration::fromSeconds( 10 ), uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
     fixture.poll();
     ServiceTransaction unreadable; // 발송기는 모양 밖 키를 만들 수 없다 — 저장소에 바로 쓴다
     unreadable.put( PushNotificationDispatcher::getTopicClaimTable(), "event.3", ServiceRecord::kAbsentVersion );
@@ -391,8 +391,8 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
     const hashed_string& claimTable = PushNotificationDispatcher::getTopicClaimTable().getName();
     SW_REQUIRE_EQUAL( 3, fixture._database.countRecords( claimTable ) );
 
-    ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule              rule = PushNotificationDispatcher::makeTopicClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 3, fixture._database.countRecords( claimTable ) );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );

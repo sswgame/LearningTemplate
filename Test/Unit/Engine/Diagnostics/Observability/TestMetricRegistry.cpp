@@ -44,10 +44,10 @@ namespace
         static uint64 getCount( const MetricHistogram& self ) { return test::ReflectedFieldRead::readReference<atomic<uint64>>( self, kCountField ).load( std::memory_order_relaxed ); }
     };
 
-    vector<MetricLabel> makeOneLabel( const utf8* pName, const utf8* pValue )
+    vector<MetricRegistry::Label> makeOneLabel( const utf8* pName, const utf8* pValue )
     {
-        vector<MetricLabel> listLabel( 1 );
-        listLabel[0] = MetricLabel{ pName, pValue };
+        vector<MetricRegistry::Label> listLabel( 1 );
+        listLabel[0] = MetricRegistry::Label{ pName, pValue };
         return listLabel;
     }
 

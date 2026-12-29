@@ -22,7 +22,7 @@ namespace
     {
         static constexpr const utf8* kForEachTypeAssetPath = "forEachTypeAssetPath";
 
-        static void forEachAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit ) { test::ReflectedMethod<void( const TypeInfo&, void*, const AssetPathVisitor& )>::callStatic<ComponentAssetPathUtil>( kForEachTypeAssetPath, type, pInstance, visit ); }
+        static void forEachAssetPath( const TypeInfo& type, void* pInstance, const ComponentAssetPathUtil::Visitor& visit ) { test::ReflectedMethod<void( const TypeInfo&, void*, const ComponentAssetPathUtil::Visitor& )>::callStatic<ComponentAssetPathUtil>( kForEachTypeAssetPath, type, pInstance, visit ); }
     };
 } // namespace
 
@@ -41,7 +41,7 @@ SW_TEST_CASE( ComponentAssetPathUtilTest, AssetPathWalkReachesNestedValues )
 
     vector<string> listPath;
     vector<string> listTop;
-    ComponentAssetPathUtilTestAccess::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&listPath, &listTop]( const AssetPathValue& value )
+    ComponentAssetPathUtilTestAccess::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( ComponentAssetPathUtil::Visitor, [&listPath, &listTop]( const ComponentAssetPathUtil::Value& value )
     {
         if ( value.getPath().empty() )
             return;
@@ -65,7 +65,7 @@ SW_TEST_CASE( ComponentAssetPathUtilTest, AssetPathWalkReachesDataPaths )
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &holder, *AssetRefSampleHolder::StaticType(), xml ).isRead() );
 
     vector<string> listPath;
-    ComponentAssetPathUtilTestAccess::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&listPath]( const AssetPathValue& value )
+    ComponentAssetPathUtilTestAccess::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( ComponentAssetPathUtil::Visitor, [&listPath]( const ComponentAssetPathUtil::Value& value )
     {
         if ( value.getPath().empty() )
             return;

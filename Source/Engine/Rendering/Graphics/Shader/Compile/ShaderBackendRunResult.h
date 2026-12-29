@@ -54,7 +54,7 @@ namespace sw
         [[nodiscard]] static const utf8* getTargetProfile( ShaderStage stage, RHIBackend targetFormat );
 
         /**
-         * @brief 컴파일러에 `-D` 로 넘길 요청 define 입니다. 이름 없는 줄과, 형식 인자가 이미 넣는 매크로(`ShaderTargetFormatInfo::_bNoWaveOperations` 의 `SW_NO_WAVE_OPS`)는 뺍니다.
+         * @brief 컴파일러에 `-D` 로 넘길 요청 define 입니다. 이름 없는 줄과, 형식 인자가 이미 넣는 매크로(`ShaderTargetFormatTable::Info::_bNoWaveOperations` 의 `SW_NO_WAVE_OPS`)는 뺍니다.
          * @details FXC · DXC 가 이것 하나를 읽는다. 같은 이름을 두 번 넘기면 재정의 경고가 경고 목록(`ShaderWarningPolicy`) 밖이라 컴파일이 진다.
          */
         [[nodiscard]] static vector<ShaderMacroDefine> makeRequestDefines( const ShaderCompileDesc& desc );

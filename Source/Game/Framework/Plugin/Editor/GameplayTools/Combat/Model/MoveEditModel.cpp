@@ -166,10 +166,10 @@ namespace sw::editor
         return pRow != nullptr && pRow->_listHitbox.size() == pRow->_pMove->_listHitbox.size();
     }
 
-    MoveFrameSummary MoveEditModel::computeSummary( uint32 move ) const
+    MoveEditModel::FrameSummary MoveEditModel::computeSummary( uint32 move ) const
     {
-        MoveFrameSummary summary{};
-        const MoveRow*   pRow = findRow( move );
+        FrameSummary   summary{};
+        const MoveRow* pRow = findRow( move );
         if ( pRow == nullptr )
             return summary;
         const MoveFrameData& data = *pRow->_pMove;

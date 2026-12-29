@@ -123,7 +123,7 @@ namespace sw
                 (void)GameDataXML::addUnique<&CharacterAppearanceValueDef::_parameter>( value, node, source, context, inoutDef._listValue, inoutDef._id.c_str() ); // 두 번 적은 값은 오류로 남는다
             }
 
-            static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, ValidationContext& context, const XMLSourceText& source, const hashed_string& presetID )
+            static void readItemValue( const XMLNode& node, CharacterAppearanceDef::SlotDef& inoutSlot, ValidationContext& context, const XMLSourceText& source, const hashed_string& presetID )
             {
                 auto [params, bRead] = GameDataXML::readLeafDef<CharacterAppearanceItemValueParams>( node, source, context );
                 if ( bRead == false )
@@ -152,9 +152,9 @@ namespace sw
             /** @brief `<Equip slot>` 의 `<Value>` 를 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
             struct SlotReader
             {
-                CharacterAppearanceSlotDef& _slot;
-                const hashed_string&        _presetID;
-                const XMLSourceText&        _source;
+                CharacterAppearanceDef::SlotDef& _slot;
+                const hashed_string&             _presetID;
+                const XMLSourceText&             _source;
 
                 bool readValue( const XMLNode& node, ValidationContext& context )
                 {
@@ -208,7 +208,7 @@ namespace sw
                     inoutDef._listSet.push_back( params._set );
                     return;
                 }
-                CharacterAppearanceSlotDef slot;
+                CharacterAppearanceDef::SlotDef slot;
                 slot._slot          = params._slot.value_or( hashed_string{} ); // 세트가 없으면 필수 — 아래에서 확인한다
                 slot._listItem      = params._listItem;
                 slot._visibleVisual = params._visible;
@@ -228,7 +228,7 @@ namespace sw
                     context.addError( "Appearance.EquipNeedsSetOrSlot", "%#: preset '%#' <Equip> needs a set or a slot", source._path, inoutDef._id.c_str() );
                     return;
                 }
-                (void)GameDataXML::addUnique<&CharacterAppearanceSlotDef::_slot>( slot, node, source, context, inoutDef._listSlot, inoutDef._id.c_str() ); // 두 번 채운 슬롯은 오류로 남는다
+                (void)GameDataXML::addUnique<&CharacterAppearanceDef::SlotDef::_slot>( slot, node, source, context, inoutDef._listSlot, inoutDef._id.c_str() ); // 두 번 채운 슬롯은 오류로 남는다
             }
 
             /** @brief 프리셋 하나를 읽습니다. 오류는 보고서에 쌓이고, id 가 빠졌으면 결과의 `_id` 가 비어 있습니다. */
@@ -319,7 +319,7 @@ namespace sw
                 }
             }
 
-            static void writeSlot( const XMLNode& parent, const CharacterAppearanceSlotDef& slot )
+            static void writeSlot( const XMLNode& parent, const CharacterAppearanceDef::SlotDef& slot )
             {
                 const XMLNode node = parent.appendChild( "Equip" );
                 node.setAttribute( "slot", slot._slot.c_str() );
@@ -398,7 +398,7 @@ namespace sw
                         pRequest->_itemID = piece._listItem.front();
                     }
                 }
-                for ( const CharacterAppearanceSlotDef& slot : level._listSlot )
+                for ( const CharacterAppearanceDef::SlotDef& slot : level._listSlot )
                 {
                     AppearanceSlotRequest* pRequest = inoutSpec.findSlot( slot._slot );
                     if ( pRequest == nullptr )
@@ -498,11 +498,11 @@ namespace sw
     {
         using Internal = CharacterAppearanceCatalogInternal;
         if ( def._id.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a preset needs an id" } );
-        for ( const CharacterAppearanceSlotDef& slot : def._listSlot )
+            return unexpected( Error{ Error::Type::InvalidArgument, "a preset needs an id" } );
+        for ( const CharacterAppearanceDef::SlotDef& slot : def._listSlot )
         {
             if ( slot._customization.isEmpty() == false )
-                return unexpected( Error{ ErrorType::Unsupported, "the slot has item instance values, which a preset asset cannot carry yet", slot._slot.c_str() } );
+                return unexpected( Error{ Error::Type::Unsupported, "the slot has item instance values, which a preset asset cannot carry yet", slot._slot.c_str() } );
         }
         outNode.setAttribute( "id", def._id.c_str() );
         Internal::appendName( outNode, "parent", def._parent );
@@ -529,7 +529,7 @@ namespace sw
         {
             outNode.appendChild( "Equip" ).setAttribute( "set", setID.c_str() );
         }
-        for ( const CharacterAppearanceSlotDef& slot : def._listSlot )
+        for ( const CharacterAppearanceDef::SlotDef& slot : def._listSlot )
         {
             Internal::writeSlot( outNode, slot );
         }
@@ -586,9 +586,9 @@ namespace sw
             {
                 VectorUtil::upsertBy<&CharacterAppearanceValueDef::_parameter>( outMerged._listValue, value );
             }
-            for ( const CharacterAppearanceSlotDef& slot : level._listSlot )
+            for ( const CharacterAppearanceDef::SlotDef& slot : level._listSlot )
             {
-                VectorUtil::upsertBy<&CharacterAppearanceSlotDef::_slot>( outMerged._listSlot, slot );
+                VectorUtil::upsertBy<&CharacterAppearanceDef::SlotDef::_slot>( outMerged._listSlot, slot );
             }
             for ( const AppearanceSocketOverride& socketOverride : level._listSocketOverride )
             {

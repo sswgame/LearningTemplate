@@ -47,33 +47,6 @@ namespace sw::editor
     struct EditorAssetTypeRegistration;
 
     /**
-     * @class EditorIconLabel
-     * @brief "아이콘 + 공백 두 개 + 라벨" 문자열 값입니다(`EditorThemeUtil::makeIconLabel` 이 만듭니다). 자기 버퍼를 들고 `const utf8*` 로 바뀝니다.
-     * @details 호출마다 따로 만들어지는 값이라 한 호출에 두 개를 넘겨도 서로 덮어쓰지 않고, 호출 스레드마다 정적 버퍼를 둘 필요가 없다.
-     *          변환한 포인터는 이 값이 사라질 때(그 식이 끝날 때)까지만 유효하다 - ImGui 호출 인자로 바로 넘기고 변수에 담지 않는다.
-     */
-    class SW_EDITOR_API EditorIconLabel
-    {
-    public:
-        EditorIconLabel( const utf8* pIcon, const utf8* pLabel );
-        /** @brief "아이콘  라벨###고정 ID" 입니다 — 라벨이 언어마다 달라도 ImGui ID 는 @p pStableID 하나다(언리얼 탭의 표시 이름 · 탭 ID 와 같은 나눔). */
-        EditorIconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID );
-        /** @brief 아이콘 없는 판의 표시입니다(`makeStableLabel`). */
-        struct Plain
-        {
-        };
-        /** @brief "라벨###고정 ID" 입니다. */
-        EditorIconLabel( Plain, const utf8* pLabel, const utf8* pStableID );
-
-        // 암시 변환이 이 형식의 일이다 — 만든 값을 `const utf8*` 를 받는 위젯 인자에 그대로 넘긴다(호출 150 곳). explicit 이면 호출마다 변환을 적어야 하고 수명 규칙(위 @details)은 그대로다.
-        // NOLINTNEXTLINE(misc-explicit-constructor)
-        operator const utf8*() const { return _arrText; }
-
-    private:
-        utf8 _arrText[constant::buffer::kMax256];
-    };
-
-    /**
      * @class EditorThemeUtil
      * @brief 에디터 전체의 Look & Feel(색상 팔레트, 라운딩, 여백, 경계선)을 일관되게 제어하는 유틸리티입니다.
      */
@@ -81,6 +54,33 @@ namespace sw::editor
     class SW_EDITOR_API EditorThemeUtil
     {
     public:
+        /**
+         * @class IconLabel
+         * @brief "아이콘 + 공백 두 개 + 라벨" 문자열 값입니다(`EditorThemeUtil::makeIconLabel` 이 만듭니다). 자기 버퍼를 들고 `const utf8*` 로 바뀝니다.
+         * @details 호출마다 따로 만들어지는 값이라 한 호출에 두 개를 넘겨도 서로 덮어쓰지 않고, 호출 스레드마다 정적 버퍼를 둘 필요가 없다.
+         *          변환한 포인터는 이 값이 사라질 때(그 식이 끝날 때)까지만 유효하다 - ImGui 호출 인자로 바로 넘기고 변수에 담지 않는다.
+         */
+        class SW_EDITOR_API IconLabel
+        {
+        public:
+            IconLabel( const utf8* pIcon, const utf8* pLabel );
+            /** @brief "아이콘  라벨###고정 ID" 입니다 — 라벨이 언어마다 달라도 ImGui ID 는 @p pStableID 하나다(언리얼 탭의 표시 이름 · 탭 ID 와 같은 나눔). */
+            IconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID );
+            /** @brief 아이콘 없는 판의 표시입니다(`makeStableLabel`). */
+            struct Plain
+            {
+            };
+            /** @brief "라벨###고정 ID" 입니다. */
+            IconLabel( Plain, const utf8* pLabel, const utf8* pStableID );
+
+            // 암시 변환이 이 형식의 일이다 — 만든 값을 `const utf8*` 를 받는 위젯 인자에 그대로 넘긴다(호출 150 곳). explicit 이면 호출마다 변환을 적어야 하고 수명 규칙(위 @details)은 그대로다.
+            // NOLINTNEXTLINE(misc-explicit-constructor)
+            operator const utf8*() const { return _arrText; }
+
+        private:
+            utf8 _arrText[constant::buffer::kMax256];
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 현재 적용된 테마 설정을 반환합니다. */
         static const EditorThemeConfig& getActiveTheme();
@@ -180,16 +180,16 @@ namespace sw::editor
 
         /**
          * @brief "아이콘 + 공백 두 개 + 라벨" 문자열을 만듭니다. ImGui 라벨 앞에 아이콘을 붙일 때 씁니다.
-         * @details 반환값은 자기 버퍼를 든 값이다(`EditorIconLabel`). ImGui 호출 인자로 바로 넘긴다. 한 호출에 두 번 넘겨도 된다.
+         * @details 반환값은 자기 버퍼를 든 값이다(`IconLabel`). ImGui 호출 인자로 바로 넘긴다. 한 호출에 두 번 넘겨도 된다.
          */
-        static EditorIconLabel makeIconLabel( const utf8* pIcon, const utf8* pLabel );
+        static IconLabel makeIconLabel( const utf8* pIcon, const utf8* pLabel );
         /**
          * @brief 현지화한 @p pLabel 을 보이고 ID 는 @p pStableID(영어 리터럴)로 고정한 라벨입니다. 버튼 · 메뉴 항목처럼 라벨이 ID 인 위젯에 씁니다.
          * @details 번역 글을 ID 로 쓰면 언어를 바꿀 때 ID 가 바뀌어 열린 상태 · 단축 경로가 흔들린다. 글만 그리는 곳은 두 인자 판을 쓴다.
          */
-        static EditorIconLabel makeIconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID );
+        static IconLabel makeIconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID );
         /** @brief 아이콘 없이 "라벨###고정 ID" 입니다 — 현지화한 라벨을 보이는 위젯(콤보 · 메뉴 · 라디오 · 체크박스)의 ID 를 언어와 무관하게 고정한다. */
-        static EditorIconLabel makeStableLabel( const utf8* pLabel, const utf8* pStableID );
+        static IconLabel makeStableLabel( const utf8* pLabel, const utf8* pStableID );
 
         /**
          * @brief 아이콘 글리프 하나를 사각형 가운데에 그립니다. 글리프 높이는 사각형 짧은 변의 @p sizeRatio 배입니다.

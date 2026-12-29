@@ -229,12 +229,12 @@ namespace sw
 
             static float32 combineFriction( float32 frictionA, float32 frictionB ) { return MathUtil::sqrt( frictionA * frictionB ); }
 
-            static const JoltPhysicsMaterial* findOurMaterial( const JPH::PhysicsMaterial* pMaterial )
+            static const JoltPhysicsScene::Material* findOurMaterial( const JPH::PhysicsMaterial* pMaterial )
             {
                 if ( pMaterial == nullptr || pMaterial == JPH::PhysicsMaterial::sDefault.GetPtr() )
                     return nullptr;
-                // 이 씬이 만드는 셰이프는 모두 `JoltPhysicsMaterial` 을 단다(기본 재질만 예외).
-                return static_cast<const JoltPhysicsMaterial*>( pMaterial );
+                // 이 씬이 만드는 셰이프는 모두 `JoltPhysicsScene::Material` 을 단다(기본 재질만 예외).
+                return static_cast<const JoltPhysicsScene::Material*>( pMaterial );
             }
             /** @brief 질의 마스크(엔진 레이어 비트)로 오브젝트 레이어를 거릅니다. */
             class LayerMaskFilter final : public JPH::ObjectLayerFilter
@@ -245,7 +245,7 @@ namespace sw
                 {
                 }
 
-                bool ShouldCollide( JPH::ObjectLayer layer ) const override { return _layerMask.contains( JoltLayerUtil::getLayer( layer ) ); }
+                bool ShouldCollide( JPH::ObjectLayer layer ) const override { return _layerMask.contains( JoltPhysicsScene::LayerUtil::getLayer( layer ) ); }
 
             private:
                 PhysicsLayerMask _layerMask;
@@ -294,7 +294,7 @@ namespace sw
 
             /**
              * @brief 캐릭터는 트리거와 캐릭터 속 바디에 막히지 않습니다.
-             * @details 캐릭터끼리는 캐릭터 대 캐릭터 충돌(`JoltCharacterSnapshotCollision`)이 막는다. 속 바디는 갱신 끝에야 따라와 한 갱신 늦은 자리라, 그것에도 막히면
+             * @details 캐릭터끼리는 캐릭터 대 캐릭터 충돌(`JoltPhysicsScene::CharacterSnapshotCollision`)이 막는다. 속 바디는 갱신 끝에야 따라와 한 갱신 늦은 자리라, 그것에도 막히면
              *          같은 캐릭터를 두 번 다른 자리에서 본다. 제 속 바디도 여기서 거른다.
              */
             class CharacterBodyFilter final : public JPH::BodyFilter
@@ -661,7 +661,7 @@ namespace sw
         _listJoltMaterial.reserve( _settings._listMaterial.size() );
         for ( const PhysicsMaterialDef& material : _settings._listMaterial )
         {
-            _listJoltMaterial.push_back( JPH::Ref<JoltPhysicsMaterial>{ JoltUtil::createObject<JoltPhysicsMaterial>( material._name, material._friction, material._restitution ) } );
+            _listJoltMaterial.push_back( JPH::Ref<Material>{ JoltUtil::createObject<Material>( material._name, material._friction, material._restitution ) } );
         }
     }
 
@@ -1005,8 +1005,8 @@ namespace sw
             }
             case PhysicsShapeType3D::ConvexHull:
             {
-                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
-                JPH::Array<JPH::Vec3>      listPoint;
+                const PhysicsMeshShapeCache::ShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
+                JPH::Array<JPH::Vec3>                      listPoint;
                 listPoint.reserve( geometry._listPoint.size() );
                 for ( const float3& point : geometry._listPoint )
                 {
@@ -1020,8 +1020,8 @@ namespace sw
             }
             case PhysicsShapeType3D::TriangleMesh:
             {
-                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
-                JPH::VertexList            listVertex;
+                const PhysicsMeshShapeCache::ShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
+                JPH::VertexList                            listVertex;
                 listVertex.reserve( geometry._listPoint.size() );
                 for ( const float3& point : geometry._listPoint )
                 {
@@ -1221,7 +1221,7 @@ namespace sw
         const PhysicsMaterialDef& material = *pMaterialDef;
         const bool                bMoving  = desc._type != PhysicsBodyType::Static;
         JPH::BodyCreationSettings settings{ pShape.GetPtr(), JoltUtil::toJolt( desc._position ), JoltUtil::toJolt( desc._rotation ),
-                                            JoltPhysicsSceneInternal::toMotionType( desc._type ), JoltLayerUtil::makeObjectLayer( desc._layer, bMoving ) };
+                                            JoltPhysicsSceneInternal::toMotionType( desc._type ), LayerUtil::makeObjectLayer( desc._layer, bMoving ) };
         settings.mFriction                = material._friction;
         settings.mRestitution             = material._restitution;
         settings.mLinearDamping           = desc._linearDamping;
@@ -1627,7 +1627,7 @@ namespace sw
         }
         const JPH::EActivation activation = type == PhysicsBodyType::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate;
         bodyInterface.SetMotionType( pRecord->_bodyID, JoltPhysicsSceneInternal::toMotionType( type ), activation );
-        bodyInterface.SetObjectLayer( pRecord->_bodyID, JoltLayerUtil::makeObjectLayer( pRecord->_layer, type != PhysicsBodyType::Static ) );
+        bodyInterface.SetObjectLayer( pRecord->_bodyID, LayerUtil::makeObjectLayer( pRecord->_layer, type != PhysicsBodyType::Static ) );
         pRecord->_type = type;
     }
 
@@ -1671,7 +1671,7 @@ namespace sw
 
     // --- 캐릭터끼리 · 캐릭터 접촉 -------------------------------------------------------------------------------------------
 
-    JoltCharacterSnapshotCollision::JoltCharacterSnapshotCollision( const JoltObjectLayerPairFilter& layerFilter )
+    JoltPhysicsScene::CharacterSnapshotCollision::CharacterSnapshotCollision( const ObjectLayerPairFilter& layerFilter )
         : _pLayerFilter{ &layerFilter }
         , _listEntry{}
         , _mapHandle{}
@@ -1681,7 +1681,7 @@ namespace sw
     {
     }
 
-    void JoltCharacterSnapshotCollision::add( const JPH::CharacterVirtual* pCharacter, JPH::Ref<JPH::CharacterVirtual> pMirror, uint8 layer )
+    void JoltPhysicsScene::CharacterSnapshotCollision::add( const JPH::CharacterVirtual* pCharacter, JPH::Ref<JPH::CharacterVirtual> pMirror, uint8 layer )
     {
         const SlotHandle gridHandle = SlotHandle::make( _nextSequence++, 1 );
         _listEntry.push_back( Entry{ pCharacter, std::move( pMirror ), gridHandle, layer } );
@@ -1689,7 +1689,7 @@ namespace sw
         refreshGrid( _listEntry.back() );
     }
 
-    void JoltCharacterSnapshotCollision::remove( const JPH::CharacterVirtual* pCharacter )
+    void JoltPhysicsScene::CharacterSnapshotCollision::remove( const JPH::CharacterVirtual* pCharacter )
     {
         const auto it = _mapHandle.find( pCharacter );
         if ( it == _mapHandle.end() )
@@ -1711,7 +1711,7 @@ namespace sw
         _emptyEntryCount = 0;
     }
 
-    void JoltCharacterSnapshotCollision::clear()
+    void JoltPhysicsScene::CharacterSnapshotCollision::clear()
     {
         _listEntry.clear();
         _mapHandle.clear();
@@ -1719,33 +1719,33 @@ namespace sw
         _emptyEntryCount = 0;
     }
 
-    const JoltCharacterSnapshotCollision::Entry* JoltCharacterSnapshotCollision::findEntry( const JPH::CharacterVirtual* pCharacter ) const
+    const JoltPhysicsScene::CharacterSnapshotCollision::Entry* JoltPhysicsScene::CharacterSnapshotCollision::findEntry( const JPH::CharacterVirtual* pCharacter ) const
     {
         const auto it = _mapHandle.find( pCharacter );
         return it != _mapHandle.end() ? &getEntry( it->second ) : nullptr;
     }
 
-    JoltCharacterSnapshotCollision::Entry* JoltCharacterSnapshotCollision::findEntry( const JPH::CharacterVirtual* pCharacter )
+    JoltPhysicsScene::CharacterSnapshotCollision::Entry* JoltPhysicsScene::CharacterSnapshotCollision::findEntry( const JPH::CharacterVirtual* pCharacter )
     {
         const auto it = _mapHandle.find( pCharacter );
         return it != _mapHandle.end() ? VectorUtil::findSortedBy<&Entry::_gridHandle>( _listEntry, it->second ) : nullptr;
     }
 
-    const JoltCharacterSnapshotCollision::Entry& JoltCharacterSnapshotCollision::getEntry( SlotHandle gridHandle ) const
+    const JoltPhysicsScene::CharacterSnapshotCollision::Entry& JoltPhysicsScene::CharacterSnapshotCollision::getEntry( SlotHandle gridHandle ) const
     {
         const Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _listEntry, gridHandle );
         SW_ASSERT( pEntry != nullptr );
         return *pEntry;
     }
 
-    void JoltCharacterSnapshotCollision::refreshGrid( const Entry& entry )
+    void JoltPhysicsScene::CharacterSnapshotCollision::refreshGrid( const Entry& entry )
     {
         JPH::AABox bounds = entry._pMirror->GetShape()->GetWorldSpaceBounds( entry._pMirror->GetCenterOfMassTransform().ToMat44(), JPH::Vec3::sOne() );
         bounds.ExpandBy( JPH::Vec3::sReplicate( entry._pMirror->GetCharacterPadding() ) );
         _grid.update( entry._gridHandle, bounds.mMin.GetX(), bounds.mMin.GetZ(), bounds.mMax.GetX(), bounds.mMax.GetZ() );
     }
 
-    void JoltCharacterSnapshotCollision::commitPose( const JPH::CharacterVirtual& character )
+    void JoltPhysicsScene::CharacterSnapshotCollision::commitPose( const JPH::CharacterVirtual& character )
     {
         Entry* const pEntry = findEntry( &character );
         if ( pEntry == nullptr )
@@ -1762,7 +1762,7 @@ namespace sw
         refreshGrid( *pEntry );
     }
 
-    void JoltCharacterSnapshotCollision::setPosition( const JPH::CharacterVirtual& character, JPH::RVec3Arg position )
+    void JoltPhysicsScene::CharacterSnapshotCollision::setPosition( const JPH::CharacterVirtual& character, JPH::RVec3Arg position )
     {
         Entry* const pEntry = findEntry( &character );
         if ( pEntry == nullptr )
@@ -1773,9 +1773,9 @@ namespace sw
         refreshGrid( *pEntry );
     }
 
-    void JoltCharacterSnapshotCollision::commitShape( const JPH::CharacterVirtual& character, const JPH::BroadPhaseLayerFilter& broadPhaseFilter,
-                                                      const JPH::ObjectLayerFilter& objectLayerFilter, const JPH::BodyFilter& bodyFilter, const JPH::ShapeFilter& shapeFilter,
-                                                      JPH::TempAllocator& allocator )
+    void JoltPhysicsScene::CharacterSnapshotCollision::commitShape( const JPH::CharacterVirtual& character, const JPH::BroadPhaseLayerFilter& broadPhaseFilter,
+                                                                    const JPH::ObjectLayerFilter& objectLayerFilter, const JPH::BodyFilter& bodyFilter, const JPH::ShapeFilter& shapeFilter,
+                                                                    JPH::TempAllocator& allocator )
     {
         Entry* const pEntry = findEntry( &character );
         if ( pEntry == nullptr )
@@ -1786,7 +1786,7 @@ namespace sw
         refreshGrid( *pEntry );
     }
 
-    bool JoltCharacterSnapshotCollision::hasMovedNeighbor( const JPH::CharacterVirtual& character, const JPH::AABox& bounds ) const
+    bool JoltPhysicsScene::CharacterSnapshotCollision::hasMovedNeighbor( const JPH::CharacterVirtual& character, const JPH::AABox& bounds ) const
     {
         CandidateList listCandidate;
         collectCandidates( bounds, listCandidate );
@@ -1799,7 +1799,7 @@ namespace sw
         return false;
     }
 
-    void JoltCharacterSnapshotCollision::collectCandidates( const JPH::AABox& bounds, CandidateList& outListCandidate ) const
+    void JoltPhysicsScene::CharacterSnapshotCollision::collectCandidates( const JPH::AABox& bounds, CandidateList& outListCandidate ) const
     {
         const AABB2D queryBounds{
             float2{bounds.mMin.GetX() - kQuerySlack, bounds.mMin.GetZ() - kQuerySlack},
@@ -1811,9 +1811,9 @@ namespace sw
         VectorUtil::sortUnique( outListCandidate );
     }
 
-    void JoltCharacterSnapshotCollision::CollideCharacter( const JPH::CharacterVirtual* pCharacter, JPH::RMat44Arg centerOfMassTransform,
-                                                           const JPH::CollideShapeSettings& collideShapeSettings, JPH::RVec3Arg baseOffset,
-                                                           JPH::CollideShapeCollector& ioCollector ) const
+    void JoltPhysicsScene::CharacterSnapshotCollision::CollideCharacter( const JPH::CharacterVirtual* pCharacter, JPH::RMat44Arg centerOfMassTransform,
+                                                                         const JPH::CollideShapeSettings& collideShapeSettings, JPH::RVec3Arg baseOffset,
+                                                                         JPH::CollideShapeCollector& ioCollector ) const
     {
         // Jolt 5.6.0 `CharacterVsCharacterCollisionSimple::CollideCharacter` 를 그대로 옮기고, 상대만 사본으로 읽는다.
         const JPH::Mat44          transform1 = centerOfMassTransform.PostTranslated( -baseOffset ).ToMat44();
@@ -1848,8 +1848,8 @@ namespace sw
         ioCollector.SetUserData( 0 );
     }
 
-    void JoltCharacterSnapshotCollision::CastCharacter( const JPH::CharacterVirtual* pCharacter, JPH::RMat44Arg centerOfMassTransform, JPH::Vec3Arg direction,
-                                                        const JPH::ShapeCastSettings& shapeCastSettings, JPH::RVec3Arg baseOffset, JPH::CastShapeCollector& ioCollector ) const
+    void JoltPhysicsScene::CharacterSnapshotCollision::CastCharacter( const JPH::CharacterVirtual* pCharacter, JPH::RMat44Arg centerOfMassTransform, JPH::Vec3Arg direction,
+                                                                      const JPH::ShapeCastSettings& shapeCastSettings, JPH::RVec3Arg baseOffset, JPH::CastShapeCollector& ioCollector ) const
     {
         // Jolt 5.6.0 `CharacterVsCharacterCollisionSimple::CastCharacter` 를 그대로 옮기고, 상대만 사본으로 읽는다.
         const JPH::Mat44       transform1 = centerOfMassTransform.PostTranslated( -baseOffset ).ToMat44();
@@ -1891,40 +1891,40 @@ namespace sw
         ioCollector.SetUserData( 0 );
     }
 
-    void JoltCharacterContactListener::OnContactAdded( const JPH::CharacterVirtual*, const JPH::CharacterContact&, JPH::CharacterContactSettings& ioSettings )
+    void JoltPhysicsScene::CharacterContactListener::OnContactAdded( const JPH::CharacterVirtual*, const JPH::CharacterContact&, JPH::CharacterContactSettings& ioSettings )
     {
         ioSettings.mCanReceiveImpulses = false;
     }
 
-    void JoltCharacterContactListener::OnContactPersisted( const JPH::CharacterVirtual*, const JPH::CharacterContact&, JPH::CharacterContactSettings& ioSettings )
+    void JoltPhysicsScene::CharacterContactListener::OnContactPersisted( const JPH::CharacterVirtual*, const JPH::CharacterContact&, JPH::CharacterContactSettings& ioSettings )
     {
         ioSettings.mCanReceiveImpulses = false;
     }
 
     // --- 접촉 -------------------------------------------------------------------------------------------------------------
 
-    JoltContactListener::JoltContactListener( JoltPhysicsScene& owner )
+    JoltPhysicsScene::ContactListener::ContactListener( JoltPhysicsScene& owner )
         : _owner{ owner }
     {
     }
 
-    JPH::ValidateResult JoltContactListener::OnContactValidate( const JPH::Body& bodyA, const JPH::Body& bodyB, JPH::RVec3Arg, const JPH::CollideShapeResult& )
+    JPH::ValidateResult JoltPhysicsScene::ContactListener::OnContactValidate( const JPH::Body& bodyA, const JPH::Body& bodyB, JPH::RVec3Arg, const JPH::CollideShapeResult& )
     {
         return _owner.validateContact( bodyA, bodyB );
     }
 
-    void JoltContactListener::OnContactAdded( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings )
+    void JoltPhysicsScene::ContactListener::OnContactAdded( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings )
     {
         _owner.recordContact( bodyA, bodyB, manifold, ioSettings, PhysicsContactPhase::Begin );
     }
 
-    void JoltContactListener::OnContactPersisted( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold,
-                                                  JPH::ContactSettings& ioSettings )
+    void JoltPhysicsScene::ContactListener::OnContactPersisted( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold,
+                                                                JPH::ContactSettings& ioSettings )
     {
         _owner.recordContact( bodyA, bodyB, manifold, ioSettings, PhysicsContactPhase::Stay );
     }
 
-    void JoltContactListener::OnContactRemoved( const JPH::SubShapeIDPair& subShapePair )
+    void JoltPhysicsScene::ContactListener::OnContactRemoved( const JPH::SubShapeIDPair& subShapePair )
     {
         _owner.recordContactRemoved( subShapePair );
     }
@@ -1944,13 +1944,13 @@ namespace sw
     {
         // 겹침 응답 쌍(두 프로필 중 약한 쪽이 Overlap)은 밀어내지 않고 겹침만 낸다 — 이 쌍의 접촉을 센서로 돌린다(Jolt `ContactSettings::mIsSensor`).
         // 잡 스레드가 읽는다 — 응답 표는 step 사이(`setLayerCollision`)에만 바뀐다. 추가 · 유지 모두 매번 정해야 한다(설정은 접촉마다 새로 온다).
-        const bool bOverlapPair = _objectLayerPairFilter.getLayers().getResponse( JoltLayerUtil::getLayer( bodyA.GetObjectLayer() ),
-                                                                                  JoltLayerUtil::getLayer( bodyB.GetObjectLayer() ) ) == CollisionResponse::Overlap;
+        const bool bOverlapPair = _objectLayerPairFilter.getLayers().getResponse( LayerUtil::getLayer( bodyA.GetObjectLayer() ),
+                                                                                  LayerUtil::getLayer( bodyB.GetObjectLayer() ) ) == CollisionResponse::Overlap;
         if ( bOverlapPair )
             ioSettings.mIsSensor = true;
         // 서브 셰이프의 재질로 마찰과 반발을 섞는다(바디 값은 첫 셰이프의 재질).
-        const JoltPhysicsMaterial* pMaterialA = JoltPhysicsSceneInternal::findOurMaterial( bodyA.GetShape()->GetMaterial( manifold.mSubShapeID1 ) );
-        const JoltPhysicsMaterial* pMaterialB = JoltPhysicsSceneInternal::findOurMaterial( bodyB.GetShape()->GetMaterial( manifold.mSubShapeID2 ) );
+        const Material* pMaterialA = JoltPhysicsSceneInternal::findOurMaterial( bodyA.GetShape()->GetMaterial( manifold.mSubShapeID1 ) );
+        const Material* pMaterialB = JoltPhysicsSceneInternal::findOurMaterial( bodyB.GetShape()->GetMaterial( manifold.mSubShapeID2 ) );
         if ( pMaterialA != nullptr && pMaterialB != nullptr )
         {
             ioSettings.mCombinedFriction    = JoltPhysicsSceneInternal::combineFriction( pMaterialA->getFriction(), pMaterialB->getFriction() );
@@ -2115,7 +2115,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleChassisTaken", "Wheeled vehicle chassis already has a vehicle" );
             return PhysicsVehicleHandle{};
         }
-        return _vehicles.create( chassis, pChassis->_bodyID, JoltLayerUtil::makeObjectLayer( pChassis->_layer, true ), desc );
+        return _vehicles.create( chassis, pChassis->_bodyID, LayerUtil::makeObjectLayer( pChassis->_layer, true ), desc );
     }
 
     void JoltPhysicsScene::destroyVehicle( PhysicsVehicleHandle vehicle )
@@ -3141,7 +3141,7 @@ namespace sw
     // --- 캐릭터 -----------------------------------------------------------------------------------------------------------
 
     JoltCharacterManager::JoltCharacterManager( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator, const PhysicsSettings& settings,
-                                                const JoltObjectLayerPairFilter& layerFilter, const SlotHandleTable<JoltBodyRecord>& bodies, const JoltBodyHandleIndex& bodyHandles )
+                                                const JoltPhysicsScene::ObjectLayerPairFilter& layerFilter, const SlotHandleTable<JoltBodyRecord>& bodies, const JoltBodyHandleIndex& bodyHandles )
         : _system{ system }
         , _tempAllocator{ tempAllocator }
         , _settings{ settings }
@@ -3186,7 +3186,7 @@ namespace sw
         if ( desc._bInnerBody )
         {
             settings.mInnerBodyShape = pShape;
-            settings.mInnerBodyLayer = JoltLayerUtil::makeObjectLayer( desc._layer, true );
+            settings.mInnerBodyLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( desc._layer, true );
         }
 
         Record record;
@@ -3304,7 +3304,7 @@ namespace sw
         JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
         updateSettings.mWalkStairsStepUp                                = record._desc._stepHeight * virtualCharacter.GetUp();
         updateSettings.mStickToFloorStepDown                            = -record._desc._stepHeight * virtualCharacter.GetUp();
-        const JPH::ObjectLayer                              objectLayer = JoltLayerUtil::makeObjectLayer( record._desc._layer, true );
+        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( record._desc._layer, true );
         const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{ _bodyHandles };
         const JPH::ShapeFilter                              shapeFilter;
         // 중력 0 — Jolt 가 그것으로 디딘 바디를 누르는 쓰기를 막는다(누르기는 `commitMove`). 캐릭터 낙하는 요청 속도에 이미 들었다.
@@ -3339,7 +3339,7 @@ namespace sw
         // 닿을 거리 안에 깨어 있는 바디(움직이는 발판 · 굴러오는 상자 · 천)가 없다 — 넓은 단계만 묻는다(좁은 단계 스윕 없이).
         JPH::AABox bounds = virtualCharacter.GetShape()->GetWorldSpaceBounds( virtualCharacter.GetCenterOfMassTransform().ToMat44(), JPH::Vec3::sOne() );
         bounds.ExpandBy( JPH::Vec3::sReplicate( JoltPhysicsSceneInternal::kCharacterRestReach + record._desc._stepHeight ) );
-        const JPH::ObjectLayer                        objectLayer = JoltLayerUtil::makeObjectLayer( record._desc._layer, true );
+        const JPH::ObjectLayer                        objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( record._desc._layer, true );
         JoltPhysicsSceneInternal::ActiveBodyCollector collector{ _bodyHandles, _system.GetBodyInterfaceNoLock() };
         _system.GetBroadPhaseQuery().CollideAABox( bounds, collector, _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ) );
         if ( collector.hasFound() )
@@ -3460,7 +3460,7 @@ namespace sw
         _moveChunkCount = MathUtil::min( _settings._characterChunkCount, count );
         while ( _listChunkAllocator.size() < _moveChunkCount )
         {
-            _listChunkAllocator.push_back( make_unique<JoltTempAllocator>( _settings._characterChunkTempBytes ) );
+            _listChunkAllocator.push_back( make_unique<JoltPhysicsScene::TempAllocator>( _settings._characterChunkTempBytes ) );
         }
         {
             SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.sweep" ); // 병렬 몫(Jolt 이동 · 속 바디 옮기기)과 합류 대기
@@ -3483,15 +3483,15 @@ namespace sw
     void JoltCharacterManager::runChunks( uint32 chunkStart, uint32 chunkEnd )
     {
         // 병렬 구간 — 목록은 const 로만 읽는다(청크마다 자기 할당자 · 자기 캐릭터만 쓴다, 컨테이너 자체는 단계 앞에서 다 지었다).
-        const vector<MoveJob>&                       listJob       = _listMoveJob;
-        const vector<unique_ptr<JoltTempAllocator>>& listAllocator = _listChunkAllocator;
-        const size_t                                 count         = listJob.size();
+        const vector<MoveJob>&                                     listJob       = _listMoveJob;
+        const vector<unique_ptr<JoltPhysicsScene::TempAllocator>>& listAllocator = _listChunkAllocator;
+        const size_t                                               count         = listJob.size();
         // 워커마다 연 구간의 합(스레드 합)이다 — 벽시계 `GT.Physics.moveCharacters.sweep` 로 나누면 병렬로 얻은 배수가 나오고, 워커 수보다 한참 작으면 합류 대기 · 나누기 비용이 크다.
         SW_PROFILE_SCOPE( "Task.Physics.moveCharacters.chunks" );
         for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
         {
             // 청크 수만큼 건너뛰며 고른다 — 이어진 구간이면 모여 선 캐릭터(목록에서 이웃)가 한 청크에 몰려 그 청크가 벽시계 시간을 정한다.
-            JoltTempAllocator& allocator = *listAllocator[chunk];
+            JoltPhysicsScene::TempAllocator& allocator = *listAllocator[chunk];
             for ( size_t index = chunk; index < count; index += _moveChunkCount )
             {
                 const MoveJob& job = listJob[index];
@@ -3512,7 +3512,7 @@ namespace sw
         if ( pShape == nullptr )
             return false;
         // 겹침 한도 없이 바꾼다(FLT_MAX) — 커진 캡슐이 벽에 묻혀도 다음 이동이 밀어낸다(언리얼 `SetCapsuleSize` 도 막지 않는다).
-        const JPH::ObjectLayer                              objectLayer = JoltLayerUtil::makeObjectLayer( pRecord->_desc._layer, true );
+        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( pRecord->_desc._layer, true );
         const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{ _bodyHandles };
         const JPH::ShapeFilter                              shapeFilter;
         JPH::CharacterVirtual&                              virtualCharacter = *pRecord->_pCharacter;
@@ -3561,7 +3561,7 @@ namespace sw
         pRecord->_movedVelocity                                         = float3{};
         pRecord->_carriedVelocity                                       = float3{};
         pRecord->_groundYawRate                                         = 0.0f;
-        const JPH::ObjectLayer                              objectLayer = JoltLayerUtil::makeObjectLayer( pRecord->_desc._layer, true );
+        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( pRecord->_desc._layer, true );
         const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{ _bodyHandles };
         const JPH::ShapeFilter                              shapeFilter;
         pRecord->_pCharacter->RefreshContacts( _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ), bodyFilter, shapeFilter,
@@ -3607,7 +3607,7 @@ namespace sw
     {
         outPeakBytes     = 0;
         outFallbackCount = 0;
-        for ( const unique_ptr<JoltTempAllocator>& pChunk : _listChunkAllocator )
+        for ( const unique_ptr<JoltPhysicsScene::TempAllocator>& pChunk : _listChunkAllocator )
         {
             outPeakBytes = MathUtil::max( outPeakBytes, pChunk->consumePeakBytes() );
             outFallbackCount += pChunk->consumeFallbackCount();
@@ -3808,10 +3808,10 @@ namespace sw
         if ( lock.Succeeded() )
         {
             outHit._normal = JoltUtil::toEngine( lock.GetBody().GetWorldSpaceSurfaceNormal( hit.mSubShapeID2, point ) );
-            // 이 씬이 만드는 셰이프는 모두 `JoltPhysicsMaterial` 을 단다(기본 재질만 예외이며, 그때는 이름이 비어 있다).
+            // 이 씬이 만드는 셰이프는 모두 `Material` 을 단다(기본 재질만 예외이며, 그때는 이름이 비어 있다).
             const JPH::PhysicsMaterial* pMaterial = lock.GetBody().GetShape()->GetMaterial( hit.mSubShapeID2 );
             if ( pMaterial != nullptr && pMaterial != JPH::PhysicsMaterial::sDefault.GetPtr() )
-                outHit._material = static_cast<const JoltPhysicsMaterial*>( pMaterial )->getName();
+                outHit._material = static_cast<const Material*>( pMaterial )->getName();
         }
     }
 

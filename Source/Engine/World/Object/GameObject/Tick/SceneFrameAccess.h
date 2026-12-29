@@ -3,7 +3,7 @@
  * @brief 프레임 시스템(`ISceneFrameSystem`)이 씬 데이터의 어떤 종류를 읽고 쓰는지 말하는 선언의 형식입니다. 종류는 `SceneDataType` 의 열거자입니다.
  * @details 프레임 시스템은 붙인 순서가 의미입니다(겹치는 접근은 그 순서로 돈다). 그 순서가 뜻을 갖는 곳(쓰는 시스템이 먼저, 읽는 시스템이 나중)을 코드로 말하는 것이 이 선언이고,
  *          `GameObjectManager::addFrameSystem` 이 읽는 시스템 뒤에 쓰는 시스템을 붙이는 등록을 거절합니다. 같은 선언이 나중에 시스템을 병렬로 돌릴 때
- *          "서로 겹치는 접근이 없는 것끼리만 같이 돈다" 의 입력입니다(`FrameSystemParallelPlan` 이 파도로 묶고 `GameObjectManager::runFrameStep` 의 FrameSystems 칸 가 병렬 시스템(`ISceneParallelFrameSystem`)을 워커로 보낸다 — 워커에서 돌지는 선언이 아니라 서명이 정한다).
+ *          "서로 겹치는 접근이 없는 것끼리만 같이 돈다" 의 입력입니다(`SceneFrameSystemList::ParallelPlan` 이 파도로 묶고 `GameObjectManager::runFrameStep` 의 FrameSystems 칸 가 병렬 시스템(`ISceneParallelFrameSystem`)을 워커로 보낸다 — 워커에서 돌지는 선언이 아니라 서명이 정한다).
  */
 #pragma once
 #include "Core/Base/EnumUtil.h"
@@ -38,52 +38,6 @@ namespace sw
         Count,
     };
 
-    /** @brief `SceneDataType` 의 집합입니다(비트 하나가 종류 하나). */
-    class SceneDataTypeSet
-    {
-    public:
-        static_assert( kEnumCount<SceneDataType> <= 64, "SceneDataTypeSet holds 64 types - widen _bits before adding a 65th SceneDataType" );
-
-        constexpr SceneDataTypeSet()
-            : _bits{ 0 }
-        {
-        }
-
-        constexpr SceneDataTypeSet( std::initializer_list<SceneDataType> listType )
-            : _bits{ 0 }
-        {
-            for ( const SceneDataType type : listType )
-            {
-                _bits |= toBit( type );
-            }
-        }
-
-        constexpr bool contains( SceneDataType type ) const { return ( _bits & toBit( type ) ) != 0; }
-        constexpr bool isEmpty() const { return _bits == 0; }
-        /** @brief 두 집합에 함께 든 종류만 모읍니다. */
-        constexpr SceneDataTypeSet intersect( const SceneDataTypeSet& other ) const
-        {
-            SceneDataTypeSet result;
-            result._bits = _bits & other._bits;
-            return result;
-        }
-        /** @brief 집합에 든 값이 가장 작은 종류입니다. 빈 집합이면 비어 있습니다. */
-        [[nodiscard]] optional<SceneDataType> findFirstType() const
-        {
-            for ( const SceneDataType type : EnumRange<SceneDataType>{} )
-            {
-                if ( ( _bits & toBit( type ) ) != 0 )
-                    return type;
-            }
-            return nullopt;
-        }
-
-    private:
-        static constexpr uint64 toBit( SceneDataType type ) { return EnumUtil::bit<uint64>( type ); }
-
-        uint64 _bits;
-    };
-
     /**
      * @struct SceneFrameAccess
      * @brief 프레임 시스템 하나가 `runMain` · `runOnAnyThread` 에서 하는 일의 접근 선언입니다. 시스템 밖(컴포넌트 틱 · 다른 단계)이 하는 일은 적지 않습니다.
@@ -96,12 +50,58 @@ namespace sw
      */
     struct SceneFrameAccess
     {
-        SceneDataTypeSet _writes{};
-        SceneDataTypeSet _reads{};
-        SceneDataTypeSet _readsPrevious{};
+        /** @brief `SceneDataType` 의 집합입니다(비트 하나가 종류 하나). */
+        class DataTypeSet
+        {
+        public:
+            static_assert( kEnumCount<SceneDataType> <= 64, "SceneDataTypeSet holds 64 types - widen _bits before adding a 65th SceneDataType" );
+
+            constexpr DataTypeSet()
+                : _bits{ 0 }
+            {
+            }
+
+            constexpr DataTypeSet( std::initializer_list<SceneDataType> listType )
+                : _bits{ 0 }
+            {
+                for ( const SceneDataType type : listType )
+                {
+                    _bits |= toBit( type );
+                }
+            }
+
+            constexpr bool contains( SceneDataType type ) const { return ( _bits & toBit( type ) ) != 0; }
+            constexpr bool isEmpty() const { return _bits == 0; }
+            /** @brief 두 집합에 함께 든 종류만 모읍니다. */
+            constexpr DataTypeSet intersect( const DataTypeSet& other ) const
+            {
+                DataTypeSet result;
+                result._bits = _bits & other._bits;
+                return result;
+            }
+            /** @brief 집합에 든 값이 가장 작은 종류입니다. 빈 집합이면 비어 있습니다. */
+            [[nodiscard]] optional<SceneDataType> findFirstType() const
+            {
+                for ( const SceneDataType type : EnumRange<SceneDataType>{} )
+                {
+                    if ( ( _bits & toBit( type ) ) != 0 )
+                        return type;
+                }
+                return nullopt;
+            }
+
+        private:
+            static constexpr uint64 toBit( SceneDataType type ) { return EnumUtil::bit<uint64>( type ); }
+
+            uint64 _bits;
+        };
+
+        DataTypeSet _writes{};
+        DataTypeSet _reads{};
+        DataTypeSet _readsPrevious{};
 
         /** @brief 세 집합으로 접근 선언을 만듭니다. 등록 매크로의 인자처럼 쉼표가 괄호 밖에 나오면 안 되는 자리에서 씁니다(`SW_SCENE_SUBSYSTEM`). */
-        [[nodiscard]] static constexpr SceneFrameAccess make( SceneDataTypeSet writes, SceneDataTypeSet reads, SceneDataTypeSet readsPrevious )
+        [[nodiscard]] static constexpr SceneFrameAccess make( DataTypeSet writes, DataTypeSet reads, DataTypeSet readsPrevious )
         {
             return SceneFrameAccess{ writes, reads, readsPrevious };
         }

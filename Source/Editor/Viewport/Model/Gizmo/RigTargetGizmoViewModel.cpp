@@ -80,10 +80,10 @@ namespace sw::editor
         };
     } // namespace
 
-    void RigTargetGizmoViewModel::gather( const CameraComponent* pActiveCamera, float32 canvasAspect, RigTargetGizmoViewState& outState, EditorViewportMouseCapture& mouseCapture )
+    void RigTargetGizmoViewModel::gather( const CameraComponent* pActiveCamera, float32 canvasAspect, State& outState, EditorViewportMouseCapture& mouseCapture )
     {
         using Internal                = RigTargetGizmoViewModelInternal;
-        outState                      = RigTargetGizmoViewState{};
+        outState                      = State{};
         RigTargetGizmoViewModel& edit = *this;
         Internal::Target         target{};
         if ( pActiveCamera == nullptr || Internal::tryResolveTarget( edit, target ) == false )
@@ -138,7 +138,7 @@ namespace sw::editor
                 continue; // 옮기지 않은 끌기다
             edit._bDragging = SW_FALSE;
             RigSaveParams params;
-            params._listTarget.push_back( RigTargetSaveParams{ target._pDef->_name, edit._pending._translation, edit._pending._rotation } );
+            params._listTarget.push_back( RigSaveParams::TargetSaveParams{ target._pDef->_name, edit._pending._translation, edit._pending._rotation } );
             edit._status = RigSaveParams::writeToRigFile( *target._pModifier, params, "Move Rig Target" );
             // 저장하지 못했으면 파일이 다시 읽히지 않는다 — 남겨 둔 값을 버려 기즈모가 파일 값으로 돌아오게 한다.
             if ( edit._status != RigSaveParams::kSavedStatus )

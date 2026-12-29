@@ -21,7 +21,7 @@ namespace sw
         return _value;
     }
 
-    void BodyChannelLayerDef::blendLayers( span<const BodyChannelLayerDef> listLayer, vector<BodyChannelValue>& inoutListValue )
+    void BodyChannelLayerDef::blendLayers( span<const BodyChannelLayerDef> listLayer, vector<Value>& inoutListValue )
     {
         // 안정 정렬 — 같은 우선순위는 적힌 순서를 지킨다(결정적).
         vector<const BodyChannelLayerDef*> listSorted;
@@ -34,10 +34,10 @@ namespace sw
         { return pLhs->_priority < pRhs->_priority; } );
         for ( const BodyChannelLayerDef* pLayer : listSorted )
         {
-            BodyChannelValue* pValue = VectorUtil::findBy<&BodyChannelValue::_channel>( inoutListValue, pLayer->_name );
+            Value* pValue = VectorUtil::findBy<&Value::_channel>( inoutListValue, pLayer->_name );
             if ( pValue == nullptr )
             {
-                inoutListValue.push_back( BodyChannelValue{ pLayer->_name, 0.0f } );
+                inoutListValue.push_back( Value{ pLayer->_name, 0.0f } );
                 pValue = &inoutListValue.back();
             }
             pValue->_value = pLayer->applyTo( pValue->_value );

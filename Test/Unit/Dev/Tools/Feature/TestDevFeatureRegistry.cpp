@@ -64,9 +64,9 @@ namespace
         }
     };
 
-    const sw::DevFeatureRegistration kOldImage{ "Probe", &DevFeatureTestState::attachOld };
-    const sw::DevFeatureRegistration kNewImage{ "Probe", &DevFeatureTestState::attachNew };
-    const sw::DevFeatureRegistration kOther{ "Other", &DevFeatureTestState::attachFailing };
+    const sw::DevFeatureRegistrySubsystem::Registration kOldImage{ "Probe", &DevFeatureTestState::attachOld };
+    const sw::DevFeatureRegistrySubsystem::Registration kNewImage{ "Probe", &DevFeatureTestState::attachNew };
+    const sw::DevFeatureRegistrySubsystem::Registration kOther{ "Other", &DevFeatureTestState::attachFailing };
 } // namespace
 
 // 등록하면 붙고, 구독을 놓으면(기능 DLL 이 내려가거나 매니페스트에서 빠져 올라오지 않으면) 쥔 관찰자 구독 · 되돌릴 일이 모두 풀린다.

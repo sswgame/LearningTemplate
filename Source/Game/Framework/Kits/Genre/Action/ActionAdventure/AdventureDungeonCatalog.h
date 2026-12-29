@@ -122,16 +122,6 @@ namespace sw
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AdventureDungeonCatalog>::load` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, AdventureDungeonCatalog );
 
-    /** @brief 던전 하나의 진행 상태입니다(세이브 대상). 열쇠는 던전마다 따로 세므로 다른 던전의 열쇠로는 열 수 없습니다. */
-    struct AdventureDungeonProgress
-    {
-        int32 _smallKeyCount{ 0 };
-        int32 _smallKeyUsedCount{ 0 };
-        uint8 _bBossKey{ SW_FALSE };
-        uint8 _bMap{ SW_FALSE };
-        uint8 _bCompass{ SW_FALSE };
-    };
-
     /** @brief 문 열기 결과입니다. */
     ENUM()
     enum class AdventureDoorResult : uint8
@@ -164,23 +154,33 @@ namespace sw
         AdventureDungeonEventType _type{ AdventureDungeonEventType::DoorOpened };
     };
 
-    /** @brief 장치 쓰기 한 번의 결과입니다. `_pDevice` 는 손이 닿은 가장 가까운 장치(없으면 nullptr)이고, `_bUsed` 는 그것을 움직였는지입니다(도구가 없으면 거짓). */
-    struct AdventureDeviceUse
-    {
-        const AdventureDevicePlacement* _pDevice{ nullptr };
-        bool                            _bUsed{ false };
-    };
-
     /**
      * @class AdventureDungeonState
      * @brief 모든 던전의 진행 상태와 장치 회로입니다. 열린 문, 상자, 풀린 장치는 `GameFlags` 에 있으므로 플래그 세이브가 곧 던전 세이브입니다.
-     *        열쇠 개수 같은 `AdventureDungeonProgress` 와 회로 상태(`Gimmick::serializeState`)만 따로 저장합니다.
+     *        열쇠 개수 같은 `AdventureDungeonState::Progress` 와 회로 상태(`Gimmick::serializeState`)만 따로 저장합니다.
      * @details 시간은 `update` 로만 흐른다(결정적). 트리거 입력은 다음 `update` 의 첫 스텝에 반영된다(회로 규칙). 카탈로그는 빌려 쓴다.
      */
     REFLECT( DevReflect )
     class SW_KIT_API AdventureDungeonState
     {
     public:
+        /** @brief 던전 하나의 진행 상태입니다(세이브 대상). 열쇠는 던전마다 따로 세므로 다른 던전의 열쇠로는 열 수 없습니다. */
+        struct Progress
+        {
+            int32 _smallKeyCount{ 0 };
+            int32 _smallKeyUsedCount{ 0 };
+            uint8 _bBossKey{ SW_FALSE };
+            uint8 _bMap{ SW_FALSE };
+            uint8 _bCompass{ SW_FALSE };
+        };
+
+        /** @brief 장치 쓰기 한 번의 결과입니다. `_pDevice` 는 손이 닿은 가장 가까운 장치(없으면 nullptr)이고, `_bUsed` 는 그것을 움직였는지입니다(도구가 없으면 거짓). */
+        struct DeviceUse
+        {
+            const AdventureDevicePlacement* _pDevice{ nullptr };
+            bool                            _bUsed{ false };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 카탈로그의 던전마다 새 상태를 만듭니다. 기본 생성자가 없다: 카탈로그 없는 상태를 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 카탈로그는 이 상태보다 오래 살아야 한다. */
         explicit AdventureDungeonState( const AdventureDungeonCatalog& catalog );
@@ -205,13 +205,13 @@ namespace sw
          * @brief 평면 자리 @p position 에서 @p reach 안의 가장 가까운 장치(`<Device>`)를 씁니다 — 그 장치의 회로 노드에 사용 하나를 넣는다(결과는 다음 `update` 스텝에 난다).
          * @details 장치의 도구 플래그(`needs`)가 @p flags 에 없으면 쓰지 못한다. 더 먼 다른 장치로 넘어가지 않는다(손이 닿은 것이 답이다). 모르는 던전이면 닿은 장치가 없다.
          */
-        [[nodiscard]] AdventureDeviceUse useDevice( const hashed_string& dungeonID, const float2& position, float32 reach, const GameFlags& flags );
+        [[nodiscard]] DeviceUse useDevice( const hashed_string& dungeonID, const float2& position, float32 reach, const GameFlags& flags );
         /** @brief 시간을 흘려 회로를 고정 스텝으로 돌립니다. 스텝마다 출력이 바뀐 `Flag` 노드의 플래그를 1 · 0 으로 쓰고 알림을 쌓습니다. */
         void update( GameSeconds frameTime, GameFlags& flags );
         /** @brief 쌓인 알림을 @p outListEvent 뒤에 붙이고 비웁니다. */
         void pollEvents( vector<AdventureDungeonEvent>& outListEvent );
 
-        const AdventureDungeonProgress* findProgress( const hashed_string& dungeonID ) const;
+        const Progress* findProgress( const hashed_string& dungeonID ) const;
         /** @brief 던전의 장치 회로입니다(노드 출력 · 상태를 읽는다). 모르는 던전이면 nullptr, 장치가 없는 던전이면 만들지 않은 회로(`isBuilt` 가 거짓)입니다. */
         const Gimmick* findCircuit( const hashed_string& dungeonID ) const;
 
@@ -226,7 +226,7 @@ namespace sw
         /** @brief 던전 하나의 지금 상태입니다. */
         struct DungeonState
         {
-            AdventureDungeonProgress   _progress{};
+            Progress                   _progress{};
             Gimmick                    _circuit{};
             vector<GimmickFlagBinding> _listFlag{}; ///< 회로를 지을 때 모은다(노드 순서)
         };

@@ -71,7 +71,7 @@ namespace sw
         _altitude   = 0.0f;
     }
 
-    AdventureStaminaAction AdventureRelicState::chooseStaminaAction( const AdventureBodyInput& input ) const
+    AdventureStaminaAction AdventureRelicState::chooseStaminaAction( const BodyInput& input ) const
     {
         if ( input._bClimbing )
             return &AdventureStaminaActions::_climb;
@@ -84,7 +84,7 @@ namespace sw
         return input._bSprint ? &AdventureStaminaActions::_sprint : &AdventureStaminaActions::_idle;
     }
 
-    void AdventureRelicState::updateAltitude( const AdventureRelicRules& rules, const float2& position, const AdventureLiftInput& input, float32 deltaTime )
+    void AdventureRelicState::updateAltitude( const AdventureRelicRules& rules, const float2& position, const LiftInput& input, float32 deltaTime )
     {
         if ( _bAscending == SW_TRUE && float2::isWithinDistance( position, _ascendAnchor, rules._reach ) == false )
             _bAscending = SW_FALSE; // 천장 밖으로 걸어 나가면 떨어진다
@@ -213,9 +213,9 @@ namespace sw
         return pNearest;
     }
 
-    AdventureRelicUseResult AdventureRelicState::useAttach( const AdventureRelicRules& rules, const float2& position )
+    AdventureRelicState::UseResult AdventureRelicState::useAttach( const AdventureRelicRules& rules, const float2& position )
     {
-        AdventureRelicUseResult useResult;
+        UseResult useResult;
         if ( isRiding() )
         {
             useResult._propID = _ridingProp;
@@ -257,9 +257,9 @@ namespace sw
         return useResult;
     }
 
-    AdventureRelicUseResult AdventureRelicState::useCopy( const AdventureRelicRules& rules, const float2& position, const float2& forward )
+    AdventureRelicState::UseResult AdventureRelicState::useCopy( const AdventureRelicRules& rules, const float2& position, const float2& forward )
     {
-        AdventureRelicUseResult useResult;
+        UseResult useResult;
         if ( _bCopied == SW_FALSE )
         {
             const auto any = []( const AdventurePropState& )
@@ -288,9 +288,9 @@ namespace sw
         return useResult;
     }
 
-    AdventureRelicUseResult AdventureRelicState::useBomb( const AdventureRelicRules& rules, const float2& position )
+    AdventureRelicState::UseResult AdventureRelicState::useBomb( const AdventureRelicRules& rules, const float2& position )
     {
-        AdventureRelicUseResult useResult;
+        UseResult useResult;
         if ( _bBombSet == SW_FALSE )
         {
             _bomb             = position;
@@ -322,9 +322,9 @@ namespace sw
         return useResult;
     }
 
-    AdventureRelicUseResult AdventureRelicState::useSong( const AdventureRelicRules& rules )
+    AdventureRelicState::UseResult AdventureRelicState::useSong( const AdventureRelicRules& rules )
     {
-        AdventureRelicUseResult useResult;
+        UseResult useResult;
         useResult._result = AdventureRelicResult::SongPlayed;
         useResult._propID = hashed_string( EnumNameCache::getEnumName( _song ) );
         switch ( _song )
@@ -356,10 +356,10 @@ namespace sw
         return useResult;
     }
 
-    AdventureRelicUseResult AdventureRelicState::usePower( const AdventureRelicRules& rules, const float2& position, const float2& forward )
+    AdventureRelicState::UseResult AdventureRelicState::usePower( const AdventureRelicRules& rules, const float2& position, const float2& forward )
     {
-        AdventureRelicUseResult useResult;
-        const auto              report = [&useResult]( const AdventurePropState& prop, AdventureRelicResult result )
+        UseResult  useResult;
+        const auto report = [&useResult]( const AdventurePropState& prop, AdventureRelicResult result )
         {
             useResult._propID = prop._id;
             useResult._point  = prop._position;
@@ -517,10 +517,10 @@ namespace sw
         }
     }
 
-    AdventureRelicStepResult AdventureRelicState::update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward,
-                                                          float32 deltaTime, bool bMetalGear )
+    AdventureRelicState::StepResult AdventureRelicState::update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward,
+                                                                 float32 deltaTime, bool bMetalGear )
     {
-        AdventureRelicStepResult tick;
+        StepResult tick;
         (void)_surfRemaining.update( GameSeconds{ deltaTime } ); // 남았는지는 isActive 로 본다
         (void)_raceRemaining.update( GameSeconds{ deltaTime } );
         if ( _frozenProp.empty() == false )

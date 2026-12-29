@@ -62,7 +62,7 @@ namespace sw::editor
         prepare( pManager, dimension );
         if ( outGhost._bPlaceable && pRay != nullptr )
         {
-            EditorPlacementQuery query;
+            EditorAssetPlacement::Query query;
             query._pPhysics      = _pDragPhysics.get();
             query._pManager      = pManager;
             query._maxDistance   = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementMaxDistance;

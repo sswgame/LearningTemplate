@@ -18,9 +18,9 @@ namespace sw
         {
             static constexpr uint32 kMinBoardStateBytes = 88; ///< 판마다 열 7개(더미 4 + 뒤집힌 수 4) + 파운데이션 4개 · 스톡 · 웨이스트(더미 4) + 되돌린 수 · 옮긴 수(8)
 
-            static void serializeBoard( StateIO& io, const KlondikeRules& settings, KlondikeState& state )
+            static void serializeBoard( StateIO& io, const KlondikeRules& settings, KlondikeGame::State& state )
             {
-                for ( int32 column = 0; column < KlondikeState::kColumnCount; ++column )
+                for ( int32 column = 0; column < KlondikeGame::State::kColumnCount; ++column )
                 {
                     io.value( state._arrTableau[column] );
                     io.value( state._arrFaceDownCount[column] );
@@ -42,14 +42,14 @@ namespace sw
             }
 
             /** @brief 읽은 판이 규칙으로 나올 수 있는 판인지 봅니다. 파운데이션은 무늬별로 에이스부터 하나씩 쌓이고, 카드는 트럼프 52장이며 겹치지 않습니다. */
-            [[nodiscard]] static bool isBoardValid( const KlondikeState& state, const KlondikeRules& settings )
+            [[nodiscard]] static bool isBoardValid( const KlondikeGame::State& state, const KlondikeRules& settings )
             {
                 vector<const CardPile*> listPile{ &state._stock, &state._waste };
                 for ( const CardPile& tableau : state._arrTableau )
                 {
                     listPile.push_back( &tableau );
                 }
-                for ( int32 suit = 0; suit < KlondikeState::kFoundationCount; ++suit )
+                for ( int32 suit = 0; suit < KlondikeGame::State::kFoundationCount; ++suit )
                 {
                     const CardPile& foundation = state._arrFoundation[suit];
                     listPile.push_back( &foundation );
@@ -99,16 +99,16 @@ namespace sw
     {
         if ( ConfigRangeUtil::validateRanges( settings, "KlondikeGame" ) == false )
             return false;
-        KlondikeState state;
-        CardPile      remaining = deck;
-        for ( int32 row = 0; row < KlondikeState::kColumnCount; ++row )
+        State    state;
+        CardPile remaining = deck;
+        for ( int32 row = 0; row < State::kColumnCount; ++row )
         {
-            for ( int32 column = row; column < KlondikeState::kColumnCount; ++column )
+            for ( int32 column = row; column < State::kColumnCount; ++column )
             {
                 (void)remaining.drawInto( state._arrTableau[column], 1 );
             }
         }
-        for ( int32 column = 0; column < KlondikeState::kColumnCount; ++column )
+        for ( int32 column = 0; column < State::kColumnCount; ++column )
         {
             state._arrFaceDownCount[column] = MathUtil::max( 0, state._arrTableau[column].getCount() - 1 );
         }
@@ -116,7 +116,7 @@ namespace sw
         return initializeFromState( settings, state );
     }
 
-    bool KlondikeGame::initializeFromState( const KlondikeRules& settings, const KlondikeState& state )
+    bool KlondikeGame::initializeFromState( const KlondikeRules& settings, const State& state )
     {
         if ( ConfigRangeUtil::validateRanges( settings, "KlondikeGame" ) == false )
             return false;
@@ -129,7 +129,7 @@ namespace sw
 
     bool KlondikeGame::isColumnValid( int32 column ) const
     {
-        return 0 <= column && column < KlondikeState::kColumnCount;
+        return 0 <= column && column < State::kColumnCount;
     }
 
     void KlondikeGame::pushHistory()
@@ -153,7 +153,7 @@ namespace sw
 
     bool KlondikeGame::canPlaceOnFoundation( const Card& card ) const
     {
-        if ( card._suit >= KlondikeState::kFoundationCount )
+        if ( card._suit >= State::kFoundationCount )
             return false;
         return _state._arrFoundation[card._suit].getCount() + 1 == card._rank;
     }
@@ -246,7 +246,7 @@ namespace sw
 
     bool KlondikeGame::moveFoundationToTableau( int32 suit, int32 column )
     {
-        const bool bInvalidFoundationReturn = isColumnValid( column ) == false || suit < 0 || KlondikeState::kFoundationCount <= suit || _state._arrFoundation[suit].isEmpty();
+        const bool bInvalidFoundationReturn = isColumnValid( column ) == false || suit < 0 || State::kFoundationCount <= suit || _state._arrFoundation[suit].isEmpty();
         if ( bInvalidFoundationReturn )
             return false;
         if ( KlondikeGameInternal::canStackOnTableau( _state._arrFoundation[suit].getTop(), _state._arrTableau[column] ) == false )
@@ -329,7 +329,7 @@ namespace sw
         ++_revision; // 읽으면 판이 바뀐다(쓰기에서 올려도 값만 더해질 뿐 틀리지 않는다)
         KlondikeGameInternal::serializeBoard( io, _settings, _state );
         // 판마다 열 7개(더미 4 + 뒤집힌 수 4) + 파운데이션 4개, 스톡, 웨이스트(더미 4) + 되돌린 수, 옮긴 수(8)
-        io.list( _listHistory, KlondikeGameInternal::kMinBoardStateBytes, [&]( KlondikeState& history )
+        io.list( _listHistory, KlondikeGameInternal::kMinBoardStateBytes, [&]( State& history )
         { KlondikeGameInternal::serializeBoard( io, _settings, history ); } );
     }
 } // namespace sw

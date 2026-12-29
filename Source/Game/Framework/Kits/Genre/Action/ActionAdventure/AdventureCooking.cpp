@@ -32,9 +32,9 @@ namespace sw
         return XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows );
     }
 
-    AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const
+    AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, Dish& outDish ) const
     {
-        outDish = AdventureDish{};
+        outDish = Dish{};
         if ( listIngredient.empty() )
             return AdventureCookResult::EmptyPot;
         if ( static_cast<int32>( listIngredient.size() ) > _rules._maxIngredientCount )
@@ -91,7 +91,7 @@ namespace sw
     }
 
     AdventureCookResult AdventureCooking::cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes,
-                                                int32 level, AdventureDish& outDish ) const
+                                                int32 level, Dish& outDish ) const
     {
         const AdventureCookResult result = evaluate( inventory.getCatalog(), listIngredient, outDish );
         if ( result != AdventureCookResult::Ok )

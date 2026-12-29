@@ -373,7 +373,7 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
     navigation.setCookedAsset( pAsset );
     SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
 
-    vector<NavStreamStats> listStats;
+    vector<SceneNavigationSubsystem::NavStreamStats> listStats;
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
     navigation.update( GameSeconds{ 0.0f } );
     navigation.collectStreamStats( listStats );

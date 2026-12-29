@@ -53,7 +53,7 @@ namespace
         static void fillOptionalProperties( AppearanceGeometry& inoutGeometry )
         {
             inoutGeometry._listGroupName = { hashed_string( "torso" ) };
-            GeometryMorphTarget morph;
+            AppearanceGeometry::MorphTarget morph;
             morph._name = hashed_string( "m" );
             for ( uint32 vertex = 0; vertex < inoutGeometry.getVertexCount(); ++vertex )
             {
@@ -358,20 +358,20 @@ SW_TEST_CASE( GeometryCutTest, AppendMergesMorphsByName )
 {
     using Util                 = GeometryCutTestUtil;
     AppearanceGeometry  target = Util::makeStrip( 1 );
-    GeometryMorphTarget shared;
+    AppearanceGeometry::MorphTarget shared;
     shared._name = hashed_string( "shared" );
     shared._listPositionDelta.assign( 4, float3::UnitX );
-    GeometryMorphTarget onlyTarget;
+    AppearanceGeometry::MorphTarget onlyTarget;
     onlyTarget._name = hashed_string( "onlyTarget" );
     onlyTarget._listPositionDelta.assign( 4, float3::UnitY );
     target._listMorph.push_back( shared );
     target._listMorph.push_back( onlyTarget );
 
     AppearanceGeometry  source = Util::makeStrip( 1, 5.0f );
-    GeometryMorphTarget sharedSource;
+    AppearanceGeometry::MorphTarget sharedSource;
     sharedSource._name = hashed_string( "shared" );
     sharedSource._listPositionDelta.assign( 4, float3::UnitZ );
-    GeometryMorphTarget onlySource;
+    AppearanceGeometry::MorphTarget onlySource;
     onlySource._name = hashed_string( "onlySource" );
     onlySource._listPositionDelta.assign( 4, float3::UnitZ );
     source._listMorph.push_back( sharedSource );
@@ -380,9 +380,9 @@ SW_TEST_CASE( GeometryCutTest, AppendMergesMorphsByName )
     AppearanceGeometry::appendGeometry( target, source );
     SW_REQUIRE_TRUE( target.isValid() ); // 모든 모프의 길이가 합친 정점 수다
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( target._listMorph.size() ) );
-    const GeometryMorphTarget* pShared     = target.findMorph( hashed_string( "shared" ) );
-    const GeometryMorphTarget* pOnlyTarget = target.findMorph( hashed_string( "onlyTarget" ) );
-    const GeometryMorphTarget* pOnlySource = target.findMorph( hashed_string( "onlySource" ) );
+    const AppearanceGeometry::MorphTarget* pShared     = target.findMorph( hashed_string( "shared" ) );
+    const AppearanceGeometry::MorphTarget* pOnlyTarget = target.findMorph( hashed_string( "onlyTarget" ) );
+    const AppearanceGeometry::MorphTarget* pOnlySource = target.findMorph( hashed_string( "onlySource" ) );
     SW_REQUIRE_NOT_NULL( pShared );
     SW_REQUIRE_NOT_NULL( pOnlyTarget );
     SW_REQUIRE_NOT_NULL( pOnlySource );
@@ -401,20 +401,20 @@ SW_TEST_CASE( GeometryCutTest, AppendKeepsMorphNormalDeltaInEitherOrder )
 {
     using Util            = GeometryCutTestUtil;
     AppearanceGeometry  a = Util::makeStrip( 1 );
-    GeometryMorphTarget morphA;
+    AppearanceGeometry::MorphTarget morphA;
     morphA._name = hashed_string( "m" );
     morphA._listPositionDelta.assign( 4, float3::UnitX );
     a._listMorph.push_back( morphA );
 
     AppearanceGeometry  b      = Util::makeStrip( 1, 5.0f );
-    GeometryMorphTarget morphB = morphA;
+    AppearanceGeometry::MorphTarget morphB = morphA;
     morphB._listNormalDelta.assign( 4, float3::UnitZ );
     b._listMorph.push_back( morphB );
 
     // 법선 델타 없는 부품 뒤에 있는 부품을 붙인다.
     AppearanceGeometry bareFirst = a;
     AppearanceGeometry::appendGeometry( bareFirst, b );
-    const GeometryMorphTarget* pBareFirst = bareFirst.findMorph( hashed_string( "m" ) );
+    const AppearanceGeometry::MorphTarget* pBareFirst = bareFirst.findMorph( hashed_string( "m" ) );
     SW_REQUIRE_NOT_NULL( pBareFirst );
     SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( pBareFirst->_listNormalDelta.size() ) );
     SW_EXPECT_TRUE( pBareFirst->_listNormalDelta[0] == float3::Zero );
@@ -423,7 +423,7 @@ SW_TEST_CASE( GeometryCutTest, AppendKeepsMorphNormalDeltaInEitherOrder )
     // 반대 순서.
     AppearanceGeometry normalFirst = b;
     AppearanceGeometry::appendGeometry( normalFirst, a );
-    const GeometryMorphTarget* pNormalFirst = normalFirst.findMorph( hashed_string( "m" ) );
+    const AppearanceGeometry::MorphTarget* pNormalFirst = normalFirst.findMorph( hashed_string( "m" ) );
     SW_REQUIRE_NOT_NULL( pNormalFirst );
     SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( pNormalFirst->_listNormalDelta.size() ) );
     SW_EXPECT_TRUE( pNormalFirst->_listNormalDelta[0] == float3::UnitZ );

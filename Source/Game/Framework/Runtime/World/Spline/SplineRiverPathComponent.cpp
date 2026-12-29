@@ -156,10 +156,10 @@ namespace sw
         outListPoint.clear();
         if ( worldPath.isValid() == false )
             return;
-        vector<SplineSample> listSample;
+        vector<SplinePath::Sample> listSample;
         worldPath.sampleUniform( spacing, listSample );
         outListPoint.reserve( listSample.size() );
-        for ( const SplineSample& sample : listSample )
+        for ( const SplinePath::Sample& sample : listSample )
         {
             outListPoint.push_back( sample._position - waterWorldPosition );
         }

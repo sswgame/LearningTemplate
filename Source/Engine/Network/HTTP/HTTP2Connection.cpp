@@ -104,9 +104,9 @@ namespace sw
             return;
         _bStarted = SW_TRUE;
         outBytes.append( HTTP2FrameHeader::kConnectionPreface );
-        vector<HTTP2Setting> listSetting;
-        listSetting.push_back( HTTP2Setting{ HTTP2FrameHeader::kSettingsEnablePush, 0 } ); // 푸시를 받지 않는다
-        listSetting.push_back( HTTP2Setting{ HTTP2FrameHeader::kSettingsMaxHeaderListSize, _settings._maxHeaderListBytes } );
+        vector<HTTP2FrameHeader::Setting> listSetting;
+        listSetting.push_back( HTTP2FrameHeader::Setting{ HTTP2FrameHeader::kSettingsEnablePush, 0 } ); // 푸시를 받지 않는다
+        listSetting.push_back( HTTP2FrameHeader::Setting{ HTTP2FrameHeader::kSettingsMaxHeaderListSize, _settings._maxHeaderListBytes } );
         (void)HTTP2FrameHeader::writeSettings( listSetting, false, outBytes ); // 항목이 둘이라 범위 안이다
     }
 
@@ -190,7 +190,7 @@ namespace sw
     expected<void> HTTP2Connection::feed( const uint8* pData, size_t size, MonotonicMilliseconds now, SecretBuffer& outBytes )
     {
         if ( _bFailed == SW_TRUE )
-            return unexpected( Error{ ErrorType::InvalidArgument, "HTTP/2 connection already failed" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "HTTP/2 connection already failed" } );
         _inBytes.append( pData, size );
         size_t offset = 0;
         for ( ;; )
@@ -310,10 +310,10 @@ namespace sw
         expected<void> counted = recordControlReply( now );
         if ( counted.has_value() == false )
             return counted;
-        vector<HTTP2Setting> listSetting;
+        vector<HTTP2FrameHeader::Setting> listSetting;
         if ( HTTP2FrameHeader::readSettings( pBody, header._length, listSetting ) == false )
             return failConnection( "malformed SETTINGS" );
-        for ( const HTTP2Setting& setting : listSetting )
+        for ( const HTTP2FrameHeader::Setting& setting : listSetting )
         {
             if ( setting._id == HTTP2FrameHeader::kSettingsInitialWindowSize )
             {
@@ -561,7 +561,7 @@ namespace sw
 
     expected<void> HTTP2Connection::failConnection( const utf8* pReason )
     {
-        return failConnection( Error{ ErrorType::InvalidArgument, pReason } );
+        return failConnection( Error{ Error::Type::InvalidArgument, pReason } );
     }
 
     expected<void> HTTP2Connection::failConnection( const Error& error )

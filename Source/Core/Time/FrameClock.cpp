@@ -62,7 +62,7 @@ namespace sw
         _previousTime     = _clock.now();
     }
 
-    FrameTime FrameClock::advance( float32 timeScale, RealSeconds overrideFrameTime )
+    FrameClock::Time FrameClock::advance( float32 timeScale, RealSeconds overrideFrameTime )
     {
         const MonotonicNanoseconds now         = _clock.now();
         const Duration             elapsed     = now - _previousTime;
@@ -88,21 +88,21 @@ namespace sw
         _pendingStepCount = stepCount - 1;
 
         // 실제 경과가 게임 시간으로 바뀌는 자리는 여기와 `nextStep` 둘이다.
-        FrameTime frameTime          = makeStep( GameSeconds{ _frameDelta.count() * MathUtil::clamp( timeScale, 0.0f, 1.0f ) } );
+        Time frameTime               = makeStep( GameSeconds{ _frameDelta.count() * MathUtil::clamp( timeScale, 0.0f, 1.0f ) } );
         frameTime._unscaledDeltaTime = _frameDelta;
         return frameTime;
     }
 
-    FrameTime FrameClock::nextStep( float32 timeScale )
+    FrameClock::Time FrameClock::nextStep( float32 timeScale )
     {
         SW_LOW_LEVEL_ASSERT( hasPendingStep(), "FrameClock::nextStep without a pending step" );
         _pendingStepCount = timeScale == _frameScale ? _pendingStepCount - 1 : 0;
         return makeStep( GameSeconds{ _frameDelta.count() * MathUtil::clamp( timeScale, 0.0f, 1.0f ) } );
     }
 
-    FrameTime FrameClock::makeStep( GameSeconds deltaTime )
+    FrameClock::Time FrameClock::makeStep( GameSeconds deltaTime )
     {
-        FrameTime frameTime{};
+        Time frameTime{};
         frameTime._deltaTime      = deltaTime;
         frameTime._fixedDeltaTime = StepSeconds{ _params._fixedDeltaTime };
         // 상한을 넘긴 시간은 누적기가 버린다 — 시뮬레이션이 실시간보다 느려지는 쪽을 택한다.

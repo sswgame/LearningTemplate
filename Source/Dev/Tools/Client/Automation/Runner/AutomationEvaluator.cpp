@@ -58,13 +58,13 @@ namespace sw
         /** @brief 비교 하나를 판정하는 입력입니다. */
         struct AutomationWatchCheck
         {
-            const AutomationExpectParams& _params;
-            const AutomationWatchValue&   _value;
-            const AutomationTextStore&    _stored;
-            const string&                 _operand;   ///< 비교 칸에 적힌 글
-            const string&                 _valueText; ///< 감시 값 글(수 비교는 글을 지을 때만 있다)
-            const string&                 _subject;   ///< 실패 · 확인 글의 머리
-            bool                          _bBuild{ false };
+            const AutomationExpectParams&         _params;
+            const AutomationWatchValue&           _value;
+            const AutomationEvaluator::TextStore& _stored;
+            const string&                         _operand;   ///< 비교 칸에 적힌 글
+            const string&                         _valueText; ///< 감시 값 글(수 비교는 글을 지을 때만 있다)
+            const string&                         _subject;   ///< 실패 · 확인 글의 머리
+            bool                                  _bBuild{ false };
         };
 
         /** @brief 실행 함수(`compare*`)가 낸 판정입니다. 글은 `_bBuild` 일 때만 짓는다. */
@@ -284,7 +284,7 @@ namespace sw
         , _listReferencedGolden{}
         , _listNearLimitGolden{}
         , _listGoldenSample{}
-        , _goldenPolicy{ unexpected( Error{ ErrorType::NotFound, "the golden policy is read when a scenario starts" } ) }
+        , _goldenPolicy{ unexpected( Error{ Error::Type::NotFound, "the golden policy is read when a scenario starts" } ) }
         , _goldenFolderID{}
         , _goldenPrefix{}
         , _goldenScenarioID{}
@@ -724,9 +724,9 @@ namespace sw
         vector<uint8>                   listBytes;
         const bool                      bGoldenExists = AssetIO::hasAsset( AssetID{ goldenID } );
         const expected<AutomationImage> golden =
-            bGoldenExists == false                                                           ? expected<AutomationImage>( unexpected( Error{ ErrorType::NotFound, "no golden yet", goldenID } ) )
+            bGoldenExists == false                                                           ? expected<AutomationImage>( unexpected( Error{ Error::Type::NotFound, "no golden yet", goldenID } ) )
             : AssetIO::readBinaryAsset( AssetID{ goldenID }, ByteRange::whole(), listBytes ) ? AutomationImage::parsePpm( listBytes.data(), listBytes.size() )
-                                                                                             : expected<AutomationImage>( unexpected( Error{ ErrorType::ExternalFailure, "could not read the golden", goldenID } ) );
+                                                                                             : expected<AutomationImage>( unexpected( Error{ Error::Type::ExternalFailure, "could not read the golden", goldenID } ) );
         const expected<AutomationImageDifference> compared =
             golden.and_then( [&]( const AutomationImage& goldenImage )
         { return AutomationImage::compare( reduced, goldenImage, policy._measure ); } );
@@ -836,7 +836,7 @@ namespace sw
             }
             _recordingCommit = *commit;
         }
-        AutomationGoldenMeta meta;
+        AutomationGoldenUtil::Meta meta;
         meta._scenarioID              = _goldenScenarioID;
         meta._backendTag              = string( backendTag );
         const string_view platformTag = AutomationGoldenUtil::getPlatformTag();

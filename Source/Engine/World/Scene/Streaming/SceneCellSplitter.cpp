@@ -104,7 +104,7 @@ namespace sw
              * @return 씬 오브젝트가 지어지지 않았거나 상태를 쓰지 못했으면 오류를 남기고 false 입니다.
              */
             [[nodiscard]] static bool collectCellRecords( const SceneDocument& doc, const StreamingCellGrid& grid, const unordered_map<uint64, GameObject*>& mapObjectByFileID, const ObjectSavedIDMap& mapSavedID,
-                                                          string_view scenePath, vector<StreamingCellObjectRecord>& outListRecord, vector<StreamingCellReference>& outListReference )
+                                                          string_view scenePath, vector<StreamingCellGrid::ObjectRecord>& outListRecord, vector<StreamingCellReference>& outListReference )
             {
                 outListRecord.reserve( doc._listGameObjectNode.size() );
                 unordered_set<const GameObject*> uniqueGameObject;
@@ -123,10 +123,10 @@ namespace sw
                         SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookGameObjectNot", "Scene cook: entity '%#' of '%#' was not built - it cannot be placed in a cell", gameObjectNode._name, scenePath );
                         return false;
                     }
-                    const GameObject*         pObject    = objectIt->second;
-                    const GameObject*         pRoot      = getPlacementRoot( pObject );
-                    const SceneComponent*     pRootScene = pRoot->getPrimarySceneComponent();
-                    StreamingCellObjectRecord record{};
+                    const GameObject*               pObject    = objectIt->second;
+                    const GameObject*               pRoot      = getPlacementRoot( pObject );
+                    const SceneComponent*           pRootScene = pRoot->getPrimarySceneComponent();
+                    StreamingCellGrid::ObjectRecord record{};
                     record._objectID      = gameObjectNode._fileID;
                     record._bAlwaysLoaded = pObject->isAlwaysLoaded() || pRoot->isAlwaysLoaded() || pRootScene == nullptr;
                     record._cell          = pRootScene != nullptr ? grid.computeCell( pRootScene->getWorldPosition() ) : StreamingCellCoord{};
@@ -176,15 +176,15 @@ namespace sw
             }
 
             /** @brief 기본 목록에 늘 올라 있는 씬 오브젝트를 남기고 나머지를 셀로 옮깁니다. 셀은 z, x, 레이어 수, 레이어 이름 오름차순, 셀 안의 씬 오브젝트는 문서 순서다(결정적). 좌표 + 레이어 집합이 셀 하나다. */
-            static void splitIntoCells( SceneDocument& inoutDoc, const vector<StreamingCellObjectRecord>& listRecord )
+            static void splitIntoCells( SceneDocument& inoutDoc, const vector<StreamingCellGrid::ObjectRecord>& listRecord )
             {
                 vector<SceneDocument::GameObjectNode> listBase;
                 vector<SceneDocument::StreamingCell>  listCell;
                 unordered_map<string, size_t>         mapCellIndex;
                 for ( size_t gameObjectIndex = 0; gameObjectIndex < inoutDoc._listGameObjectNode.size(); ++gameObjectIndex )
                 {
-                    SceneDocument::GameObjectNode&   gameObjectNode = inoutDoc._listGameObjectNode[gameObjectIndex];
-                    const StreamingCellObjectRecord& record         = listRecord[gameObjectIndex];
+                    SceneDocument::GameObjectNode&         gameObjectNode = inoutDoc._listGameObjectNode[gameObjectIndex];
+                    const StreamingCellGrid::ObjectRecord& record         = listRecord[gameObjectIndex];
                     if ( record._bAlwaysLoaded )
                     {
                         listBase.push_back( std::move( gameObjectNode ) );
@@ -598,8 +598,8 @@ namespace sw
 
                 if ( placement.getObjectManager()->hasDirtySceneTransforms() )
                     placement.getObjectManager()->flushSceneTransforms(); // 경계 · HLOD 가 월드 행렬을 읽는다
-                vector<StreamingCellObjectRecord> listRecord;
-                vector<StreamingCellReference>    listReference;
+                vector<StreamingCellGrid::ObjectRecord> listRecord;
+                vector<StreamingCellReference>          listReference;
                 if ( collectCellRecords( inoutDoc, grid, mapObjectByFileID, mapSavedID, scenePath, listRecord, listReference ) == false )
                     return false;
 
@@ -700,8 +700,8 @@ namespace sw
         }
         for ( const SceneDocument::StreamingCell& cell : doc._listStreamingCell )
         {
-            StreamingCellPreviewCell& previewCell = outPreview._listCell.emplace_back();
-            previewCell._cell                     = cell._cell;
+            Cell& previewCell = outPreview._listCell.emplace_back();
+            previewCell._cell = cell._cell;
             for ( const SceneDocument::GameObjectNode& gameObjectNode : cell._listGameObjectNode )
             {
                 previewCell._listObjectID.push_back( toObjectID( gameObjectNode._fileID ) );

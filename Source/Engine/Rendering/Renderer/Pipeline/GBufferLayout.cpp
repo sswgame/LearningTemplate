@@ -24,9 +24,9 @@ namespace sw
         return id.has_value() && *id < ShadingModelID::Count ? EnumNameCache::getEnumText( *id ) : "Shading model: (out of table)";
     }
 
-    const GBufferAttachmentDesc* GBufferLayout::findAttachment( string_view name )
+    const GBufferLayout::AttachmentDesc* GBufferLayout::findAttachment( string_view name )
     {
-        for ( const GBufferAttachmentDesc& desc : kArrAttachment )
+        for ( const AttachmentDesc& desc : kArrAttachment )
         {
             if ( name == string_view( desc._pName ) )
                 return &desc;
@@ -34,13 +34,13 @@ namespace sw
         return nullptr;
     }
 
-    void GBufferLayout::decodeTexel( const GBufferAttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outListValue )
+    void GBufferLayout::decodeTexel( const AttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outListValue )
     {
         outListValue.clear();
         const float32 arrRaw[4] = { raw._x, raw._y, raw._z, raw._w };
         for ( uint32 channel = 0; channel < desc._channelCount; ++channel )
         {
-            const GBufferChannelDesc& channelDesc = desc._arrChannel[channel];
+            const AttachmentDesc::ChannelDesc& channelDesc = desc._arrChannel[channel];
             switch ( channelDesc._type )
             {
                 case GBufferChannelType::Unused:

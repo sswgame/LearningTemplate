@@ -1636,7 +1636,7 @@ namespace sw
 
     void AbilitySystemComponent::recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogType type )
     {
-        AbilityEffectLogEntry entry;
+        EffectLogEntry entry;
         entry._effectID   = spec._pDef != nullptr ? spec._pDef->_id : hashed_string{};
         entry._sourceName = spec._context._sourceName;
         entry._time       = _time;
@@ -1644,10 +1644,10 @@ namespace sw
         _listEffectLog.push( entry );
     }
 
-    void AbilitySystemComponent::collectEffectLog( vector<AbilityEffectLogEntry>& outListEntry ) const
+    void AbilitySystemComponent::collectEffectLog( vector<EffectLogEntry>& outListEntry ) const
     {
         outListEntry.clear();
-        for ( const AbilityEffectLogEntry& entry : _listEffectLog )
+        for ( const EffectLogEntry& entry : _listEffectLog )
         {
             outListEntry.push_back( entry );
         }

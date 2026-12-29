@@ -287,9 +287,9 @@ namespace sw
         }
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ) )
+    SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ) )
     // 나눠 줄 이벤트는 `ScenePhysicsSubsystem` 가 든다 — 이 서브시스템은 들고 있는 것이 없다.
-    SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform, SceneDataType::AnimatorState, SceneDataType::Navigation }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
+    SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform, SceneDataType::AnimatorState, SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
 
     struct ScenePhysicsSubsystem::FloorTracking
     {
@@ -457,8 +457,8 @@ namespace sw
 
     struct PhysicsContactEvents::ContactLog
     {
-        static constexpr uint32                       kCapacity = 32; ///< 넘으면 오래된 것이 밀린다
-        RingBuffer<PhysicsContactLogEntry, kCapacity> _listEntry{};
+        static constexpr uint32                                       kCapacity = 32; ///< 넘으면 오래된 것이 밀린다
+        RingBuffer<ScenePhysicsSubsystem::ContactLogEntry, kCapacity> _listEntry{};
     };
 
     PhysicsContactEvents::PhysicsContactEvents()
@@ -520,7 +520,7 @@ namespace sw
         _listStepEventEnd2D.push_back( _listFrameEvent2D.size() );
     }
 
-    optional<uint64> PhysicsContactEvents::addStayListener( Component& component, const ContactStayListener& listener )
+    optional<uint64> PhysicsContactEvents::addStayListener( Component& component, const ScenePhysicsSubsystem::ContactStayListener& listener )
     {
         const GameObject& owner = component.getOwner();
         if ( owner.getObjectID() == 0 )
@@ -617,7 +617,7 @@ namespace sw
             if ( phase == PhysicsContactPhase::Stay )
                 return;
             _pContactLog->_listEntry.push(
-                PhysicsContactLogEntry{ stepSerial, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) } );
+                ScenePhysicsSubsystem::ContactLogEntry{ stepSerial, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) } );
         };
         // 겹침은 바디 쌍으로 나누지 않는다 — 추적기가 오브젝트 쌍으로 세어 아래에서 한 번에 낸다(트리거 계약: 몸이 여럿이어도 한 번, 이탈 먼저).
         const auto recordOverlap = [this]( uint64 objectA, uint64 objectB, PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bTriggerA, bool bTriggerB, bool bIs2D,
@@ -712,10 +712,10 @@ namespace sw
         return false;
     }
 
-    void PhysicsContactEvents::collectLog( vector<PhysicsContactLogEntry>& outListEntry ) const
+    void PhysicsContactEvents::collectLog( vector<ScenePhysicsSubsystem::ContactLogEntry>& outListEntry ) const
     {
         outListEntry.clear();
-        for ( const PhysicsContactLogEntry& entry : _pContactLog->_listEntry )
+        for ( const ScenePhysicsSubsystem::ContactLogEntry& entry : _pContactLog->_listEntry )
         {
             outListEntry.push_back( entry );
         }

@@ -112,8 +112,8 @@ namespace sw
         vector<InstancedMeshTransform> listLink( count );
         for ( uint32 index = 0; index < count; ++index )
         {
-            const SplineSample sample = path.sampleAtDistance( _travel + pitch * static_cast<float32>( index ) );
-            listLink[index]._position = sample._position;
+            const SplinePath::Sample sample = path.sampleAtDistance( _travel + pitch * static_cast<float32>( index ) );
+            listLink[index]._position       = sample._position;
             // 링크 +X 는 접선, +Z 는 옆 축에서 접선 성분을 뺀 방향이다. 어느 평면의 궤도든 같은 식이다.
             const float3 side         = ( _sideAxis - sample._tangent * _sideAxis.dot( sample._tangent ) ).normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kCoarseEpsilon );
             listLink[index]._rotation = OrientationUtil::computeEulerFromForwardUp( side, side.cross( sample._tangent ) );

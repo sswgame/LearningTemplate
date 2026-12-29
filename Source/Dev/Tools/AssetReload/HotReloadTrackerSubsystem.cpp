@@ -168,15 +168,15 @@ namespace sw
         }
     }
 
-    void HotReloadTrackerSubsystem::recordBatch( HotReloadType source, const vector<ReloadBatchResult>& listResult )
+    void HotReloadTrackerSubsystem::recordBatch( HotReloadType source, const vector<BatchResult>& listResult )
     {
         // 경로마다 가장 나쁜 결과로 접는다(처음 나온 차례를 지킨다 — 표의 차례가 묶음 안 차례다).
         // 셰이더 묶음은 경로가 수천이라 접힌 목록을 선형으로 찾으면 묶음 크기의 제곱이다 — 경로 → 접힌 자리 표로 찾는다(키는 listResult 의 글을 본다).
-        vector<ReloadBatchResult>          listFolded;
+        vector<BatchResult>                listFolded;
         unordered_map<string_view, size_t> mapFoldedIndex;
         listFolded.reserve( listResult.size() );
         mapFoldedIndex.reserve( listResult.size() );
-        for ( const ReloadBatchResult& result : listResult )
+        for ( const BatchResult& result : listResult )
         {
             const auto [itFolded, bAdded] = mapFoldedIndex.try_emplace( string_view( result._path ), listFolded.size() );
             if ( bAdded )
@@ -184,14 +184,14 @@ namespace sw
                 listFolded.push_back( result );
                 continue;
             }
-            ReloadBatchResult* const pFolded = &listFolded[itFolded->second];
+            BatchResult* const pFolded = &listFolded[itFolded->second];
             if ( result._type > pFolded->_type )
             {
                 pFolded->_type   = result._type;
                 pFolded->_reason = result._reason;
             }
         }
-        for ( const ReloadBatchResult& folded : listFolded )
+        for ( const BatchResult& folded : listFolded )
         {
             if ( folded._type == ChangeResult::Failed )
                 record( source, folded._path, ReloadResult::Failed, folded._reason );

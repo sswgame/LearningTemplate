@@ -108,9 +108,9 @@ namespace sw
             }
 
             /** @brief 적지 않은 선택 인자 하나를 선언의 "적지 않음" 값으로 만듭니다. */
-            static AnimationNotifyParam makeAbsentParam( const AnimationNotifyParamDesc& def )
+            static AnimationNotifyDef::Param makeAbsentParam( const AnimationNotifyParamDesc& def )
             {
-                AnimationNotifyParam param;
+                AnimationNotifyDef::Param param;
                 param._name   = hashed_string( def._pName );
                 param._type   = def._type;
                 param._number = def._absentNumber;
@@ -126,9 +126,9 @@ namespace sw
             }
 
             /** @brief 인자 글 @p text 를 선언된 종류로 읽습니다(칸 읽기와 같은 글 코덱). 값이 틀리면 리더에 오류가 쌓이고 로드가 실패합니다. */
-            static AnimationNotifyParam readParam( const XMLNode& node, const AnimationNotifyParamDesc& def, string_view text, CharacterDataReader& reader )
+            static AnimationNotifyDef::Param readParam( const XMLNode& node, const AnimationNotifyParamDesc& def, string_view text, CharacterDataReader& reader )
             {
-                AnimationNotifyParam param;
+                AnimationNotifyDef::Param param;
                 param._name = hashed_string( def._pName );
                 param._type = def._type;
                 bool bRead  = false;
@@ -194,9 +194,9 @@ namespace sw
             static constexpr const utf8* kParamVertical    = "vertical";
 
             /** @brief 처리기가 한 일 하나를 컴포넌트에 적습니다. */
-            static void record( AnimationNotifyContext& context, const hashed_string& detail, const float3& position, uint64 targetObjectID, AnimationNotifyPhase phase )
+            static void record( IAnimationNotifyHandler::Context& context, const hashed_string& detail, const float3& position, uint64 targetObjectID, AnimationNotifyPhase phase )
             {
-                AnimationNotifyAction action;
+                AnimationNotifyComponent::Action action;
                 action._notify         = context._fired._name;
                 action._handler        = context._entry._handlerName;
                 action._detail         = detail;
@@ -210,7 +210,7 @@ namespace sw
              * @brief 알림을 받은 오브젝트가 사는 씬이 받은 소리 창구입니다. 없으면(전용 서버 — 오디오를 짓지 않는다) nullptr 입니다.
              * @details 처리기는 기본 레지스트리(프로세스 수명)에 한 번 등록되므로 창구를 들고 있지 않는다. 씬이 받은 엔진 범위에서 그때그때 찾는다.
              */
-            static ISoundPlayer* findSoundPlayer( const AnimationNotifyContext& context )
+            static ISoundPlayer* findSoundPlayer( const IAnimationNotifyHandler::Context& context )
             {
                 GameObjectManager* pManager = context._owner.getMutableManager();
                 return pManager != nullptr ? ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
@@ -221,7 +221,7 @@ namespace sw
             {
             public:
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
-                void                                             onNotify( AnimationNotifyContext& context ) const override
+                void                                             onNotify( IAnimationNotifyHandler::Context& context ) const override
                 {
                     static const hashed_string s_sound( kParamSound );
                     static const hashed_string s_socket( kParamSocket );
@@ -245,7 +245,7 @@ namespace sw
             {
             public:
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
-                void                                             onNotify( AnimationNotifyContext& context ) const override
+                void                                             onNotify( IAnimationNotifyHandler::Context& context ) const override
                 {
                     static const hashed_string s_prefab( kParamPrefab );
                     static const hashed_string s_socket( kParamSocket );
@@ -296,7 +296,7 @@ namespace sw
             {
             public:
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
-                void                                             onNotify( AnimationNotifyContext& context ) const override
+                void                                             onNotify( IAnimationNotifyHandler::Context& context ) const override
                 {
                     static const hashed_string s_socket( kParamSocket );
                     static const hashed_string s_distance( kParamDistance );
@@ -343,7 +343,7 @@ namespace sw
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
                 bool                                             supportsState() const override { return true; }
                 bool                                             needsBonesWhenNotRendered() const override { return true; }
-                void                                             onNotify( AnimationNotifyContext& context ) const override
+                void                                             onNotify( IAnimationNotifyHandler::Context& context ) const override
                 {
                     // 길이 없는 판정이면 현재 칼날 하나만 측정한다(지난 칼날이 없다).
                     AnimationNotifyStateData data{};
@@ -351,7 +351,7 @@ namespace sw
                     collectBlade( context, listCurrent );
                     sweep( context, data, listCurrent );
                 }
-                void onNotifyBegin( AnimationNotifyContext& context ) const override
+                void onNotifyBegin( IAnimationNotifyHandler::Context& context ) const override
                 {
                     if ( context._pState == nullptr )
                         return;
@@ -359,12 +359,12 @@ namespace sw
                     collectBlade( context, context._pState->_listPreviousPoint );
                     drawTrail( context, context._pState->_listPreviousPoint );
                 }
-                void onNotifyTick( AnimationNotifyContext& context ) const override { trace( context ); }
-                void onNotifyEnd( AnimationNotifyContext& context ) const override { trace( context ); }
+                void onNotifyTick( IAnimationNotifyHandler::Context& context ) const override { trace( context ); }
+                void onNotifyEnd( IAnimationNotifyHandler::Context& context ) const override { trace( context ); }
 
             private:
                 /** @brief 칼날 위 표본점(소켓 A → B, 양 끝 포함)입니다. 소켓이 없으면 오류를 남기고 비웁니다(루트를 칼날로 쓰지 않는다 — 발밑만 쓸어 아무도 맞지 않는 채 조용했다). */
-                static void collectBlade( const AnimationNotifyContext& context, vector<float3>& outListPoint )
+                static void collectBlade( const IAnimationNotifyHandler::Context& context, vector<float3>& outListPoint )
                 {
                     static const hashed_string s_socketA( kParamSocketA );
                     static const hashed_string s_socketB( kParamSocketB );
@@ -386,7 +386,7 @@ namespace sw
                 }
 
                 /** @brief 칼 궤적(`WeaponTrailComponent`)이 있는 오브젝트면 판정에 쓰는 칼날을 그대로 넘깁니다. */
-                static void drawTrail( AnimationNotifyContext& context, const vector<float3>& listBlade )
+                static void drawTrail( IAnimationNotifyHandler::Context& context, const vector<float3>& listBlade )
                 {
                     WeaponTrailComponent* const pTrail = context._owner.getComponent<WeaponTrailComponent>();
                     if ( pTrail == nullptr || listBlade.empty() )
@@ -412,7 +412,7 @@ namespace sw
                 }
 
                 /** @brief 지난 위치에서 현재 위치까지 쓸고, 현재 위치를 다음 기준으로 넘깁니다. */
-                static void trace( AnimationNotifyContext& context )
+                static void trace( IAnimationNotifyHandler::Context& context )
                 {
                     if ( context._pState == nullptr )
                         return;
@@ -423,7 +423,7 @@ namespace sw
                     context._pState->_listPreviousPoint = std::move( listCurrent );
                 }
 
-                static void sweep( AnimationNotifyContext& context, AnimationNotifyStateData& state, const vector<float3>& listCurrent )
+                static void sweep( IAnimationNotifyHandler::Context& context, AnimationNotifyStateData& state, const vector<float3>& listCurrent )
                 {
                     static const hashed_string s_radius( kParamRadius );
                     static const hashed_string s_damage( kParamDamage );
@@ -468,7 +468,7 @@ namespace sw
             {
             public:
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
-                void                                             onNotify( AnimationNotifyContext& context ) const override
+                void                                             onNotify( IAnimationNotifyHandler::Context& context ) const override
                 {
                     static const hashed_string s_amplitude( kParamAmplitude );
                     static const hashed_string s_duration( kParamDuration );
@@ -505,12 +505,12 @@ namespace sw
             public:
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
                 bool                                             supportsState() const override { return true; }
-                void                                             onNotify( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::Instant ); }
-                void                                             onNotifyBegin( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::Begin ); }
-                void                                             onNotifyEnd( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::End ); }
+                void                                             onNotify( IAnimationNotifyHandler::Context& context ) const override { deliver( context, AnimationNotifyPhase::Instant ); }
+                void                                             onNotifyBegin( IAnimationNotifyHandler::Context& context ) const override { deliver( context, AnimationNotifyPhase::Begin ); }
+                void                                             onNotifyEnd( IAnimationNotifyHandler::Context& context ) const override { deliver( context, AnimationNotifyPhase::End ); }
 
             private:
-                static void deliver( AnimationNotifyContext& context, AnimationNotifyPhase phase )
+                static void deliver( IAnimationNotifyHandler::Context& context, AnimationNotifyPhase phase )
                 {
                     static const hashed_string s_event( kParamEvent );
                     AnimationNotifyInfo        info;
@@ -536,7 +536,7 @@ namespace sw
             public:
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
                 bool                                             supportsState() const override { return true; }
-                void                                             onNotifyBegin( AnimationNotifyContext& context ) const override
+                void                                             onNotifyBegin( IAnimationNotifyHandler::Context& context ) const override
                 {
                     static const hashed_string s_target( kParamTarget );
                     static const hashed_string s_translation( kParamTranslation );
@@ -545,7 +545,7 @@ namespace sw
                     MotionWarpingComponent*    pWarping = context._owner.getComponent<MotionWarpingComponent>();
                     if ( pWarping == nullptr || context._fired._pSource == nullptr )
                         return;
-                    MotionWarpWindow window;
+                    MotionWarpingComponent::WarpWindow window;
                     window._target       = context._entry.getNameParam( s_target );
                     window._pClip        = context._fired._pSource;
                     window._endTime      = MathUtil::min( context._fired._time + context._fired._duration.toSecondsFloat32(), context._fired._pSource->getPlayLength() );
@@ -556,7 +556,7 @@ namespace sw
                         return; // 바로 재생하는 클립이 아니다 — `beginWindow` 가 오류를 남겼다
                     record( context, window._target, context._component.findSocketWorldPosition( hashed_string{} ), 0, AnimationNotifyPhase::Begin );
                 }
-                void onNotifyEnd( AnimationNotifyContext& context ) const override
+                void onNotifyEnd( IAnimationNotifyHandler::Context& context ) const override
                 {
                     static const hashed_string s_target( kParamTarget );
                     MotionWarpingComponent*    pWarping = context._owner.getComponent<MotionWarpingComponent>();
@@ -575,45 +575,45 @@ namespace sw
         };
     } // namespace
 
-    const AnimationNotifyParam* AnimationNotifyDef::findParam( const hashed_string& name ) const
+    const AnimationNotifyDef::Param* AnimationNotifyDef::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AnimationNotifyParam::_name>( _listParam, name );
+        return VectorUtil::findBy<&Param::_name>( _listParam, name );
     }
 
-    const AnimationNotifyParam* AnimationNotifyDef::findDeclaredParam( const hashed_string& name ) const
+    const AnimationNotifyDef::Param* AnimationNotifyDef::findDeclaredParam( const hashed_string& name ) const
     {
-        const AnimationNotifyParam* pParam = findParam( name );
+        const Param* pParam = findParam( name );
         SW_LOG_ASSERT( pParam != nullptr, "Handler '%#' asked for argument '%#' it does not declare", _handlerName.c_str(), name.c_str() );
         return pParam;
     }
 
     hashed_string AnimationNotifyDef::getNameParam( const hashed_string& name ) const
     {
-        const AnimationNotifyParam* pParam = findDeclaredParam( name );
+        const Param* pParam = findDeclaredParam( name );
         return pParam != nullptr ? pParam->_nameValue : hashed_string{};
     }
 
     string AnimationNotifyDef::getTextParam( const hashed_string& name ) const
     {
-        const AnimationNotifyParam* pParam = findDeclaredParam( name );
+        const Param* pParam = findDeclaredParam( name );
         return pParam != nullptr ? pParam->_text : string{};
     }
 
     float32 AnimationNotifyDef::getFloatParam( const hashed_string& name ) const
     {
-        const AnimationNotifyParam* pParam = findDeclaredParam( name );
+        const Param* pParam = findDeclaredParam( name );
         return pParam != nullptr ? pParam->_number : 0.0f;
     }
 
     float3 AnimationNotifyDef::getVectorParam( const hashed_string& name ) const
     {
-        const AnimationNotifyParam* pParam = findDeclaredParam( name );
+        const Param* pParam = findDeclaredParam( name );
         return pParam != nullptr ? pParam->_vector : float3{};
     }
 
     bool AnimationNotifyDef::getBoolParam( const hashed_string& name ) const
     {
-        const AnimationNotifyParam* pParam = findDeclaredParam( name );
+        const Param* pParam = findDeclaredParam( name );
         return pParam != nullptr && pParam->_bValue;
     }
 

@@ -104,7 +104,7 @@ SW_TEST_CASE( PostgresCodecTest, ParametersKeepTheirFormats )
     const uint8        arrByte[]  = { 0x00, 0xFF };
     const SQLValue     arrParam[] = { SQLValue{}, SQLValue::makeInt64( std::numeric_limits<int64>::min() ), SQLValue::makeText( "key'; DROP TABLE t; --" ), SQLValue::makeBlob( arrByte, 2 ),
                                       SQLValue::makeBlob( nullptr, 0 ), SQLValue::makeText( "" ) };
-    PostgresParameters parameters;
+    PostgresCodec::Parameters parameters;
     string             error;
     SW_REQUIRE_TRUE( PostgresCodec::encodeParameters( arrParam, 6, 6, parameters ) );
     SW_EXPECT_NULL( parameters._listValue[0] ); // NULL
@@ -127,7 +127,7 @@ SW_TEST_CASE( PostgresCodecTest, ParametersKeepTheirFormats )
 SW_TEST_CASE( PostgresCodecTest, ParameterCountMustMatch )
 {
     const SQLValue     arrParam[] = { SQLValue::makeInt64( 1 ), SQLValue::makeInt64( 2 ) };
-    PostgresParameters parameters;
+    PostgresCodec::Parameters parameters;
     string             error;
     error = test::TestRunner::describeError( PostgresCodec::encodeParameters( arrParam, 1, 2, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
@@ -147,7 +147,7 @@ SW_TEST_CASE( PostgresCodecTest, TextWithNulIsRefusedNotTruncated )
 {
     const string_view  withNul( "victim\0x", 8 );
     const SQLValue     arrParam[] = { SQLValue::makeText( withNul ) };
-    PostgresParameters parameters;
+    PostgresCodec::Parameters parameters;
     string             error;
     error = test::TestRunner::describeError( PostgresCodec::encodeParameters( arrParam, 1, 1, parameters ) );
     SW_EXPECT_FALSE( error.empty() );

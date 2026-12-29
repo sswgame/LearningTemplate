@@ -19,7 +19,7 @@ namespace
     {
         static constexpr const utf8* kToScenarioXML = "toScenarioXML";
 
-        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings ) { return test::ReflectedMethod<ScenarioRecordOutput( const vector<ReplayRawInputFrame>&, const ScenarioRecordParams& )>::callStatic<ScenarioRecorder>( kToScenarioXML, listFrame, settings ); }
+        static ScenarioRecorder::RecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecorder::RecordParams& settings ) { return test::ReflectedMethod<ScenarioRecorder::RecordOutput( const vector<ReplayRawInputFrame>&, const ScenarioRecorder::RecordParams& )>::callStatic<ScenarioRecorder>( kToScenarioXML, listFrame, settings ); }
     };
 } // namespace
 
@@ -29,10 +29,10 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     vector<ReplayRawInputFrame> listFrame( 4 );
     listFrame[0]._listRawEvent.push_back( RawInputEvent::makeKeyDown( Key::A ) );
     listFrame[3]._listRawEvent.push_back( RawInputEvent::makeKeyUp( Key::A ) );
-    ScenarioRecordParams settings;
+    ScenarioRecorder::RecordParams settings;
     settings._firstFrame = 1;
 
-    const ScenarioRecordOutput output = ScenarioRecorderTestAccess::toScenarioXML( listFrame, settings );
+    const ScenarioRecorder::RecordOutput output = ScenarioRecorderTestAccess::toScenarioXML( listFrame, settings );
     SW_EXPECT_EQUAL( 2u, output._writtenStepCount );
     SW_EXPECT_TRUE( output._xmlText.find( "<Wait" ) == string::npos );
     SW_EXPECT_TRUE( output._xmlText.find( "<AdvanceSimulation frames=\"1\"" ) != string::npos );  // 프레임 0 → 첫 녹화 프레임(1)

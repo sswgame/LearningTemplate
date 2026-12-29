@@ -24,12 +24,12 @@ namespace sw
         {
             static void addState( AutomationScenarioSnapshot& snapshot, string_view name, string_view state )
             {
-                snapshot._listEntry.push_back( AutomationScenarioSnapshotEntry{ string( name ), string( state ), nullopt } );
+                snapshot._listEntry.push_back( AutomationScenarioSnapshot::Entry{ string( name ), string( state ), nullopt } );
             }
 
             static void addCount( AutomationScenarioSnapshot& snapshot, string_view name, uint64 count )
             {
-                snapshot._listEntry.push_back( AutomationScenarioSnapshotEntry{ string( name ), string{}, count } );
+                snapshot._listEntry.push_back( AutomationScenarioSnapshot::Entry{ string( name ), string{}, count } );
             }
         };
     } // namespace
@@ -70,18 +70,18 @@ namespace sw
         return snapshot;
     }
 
-    const AutomationScenarioSnapshotEntry* AutomationScenarioSnapshot::findEntry( string_view name ) const
+    const AutomationScenarioSnapshot::Entry* AutomationScenarioSnapshot::findEntry( string_view name ) const
     {
-        return VectorUtil::findBy<&AutomationScenarioSnapshotEntry::_name>( _listEntry, name );
+        return VectorUtil::findBy<&Entry::_name>( _listEntry, name );
     }
 
     vector<string> AutomationScenarioSnapshot::describeLeaks( const AutomationScenarioSnapshot& baseline, const AutomationScenarioSnapshot& current )
     {
         vector<string> listLeak;
-        for ( const AutomationScenarioSnapshotEntry& entry : current._listEntry )
+        for ( const Entry& entry : current._listEntry )
         {
-            const AutomationScenarioSnapshotEntry* const pBefore = baseline.findEntry( entry._name );
-            StringBuilder<constant::buffer::kMax256>     line;
+            const Entry* const                       pBefore = baseline.findEntry( entry._name );
+            StringBuilder<constant::buffer::kMax256> line;
             if ( entry._count.has_value() )
             {
                 const bool bGrew = pBefore != nullptr && pBefore->_count.has_value() && *entry._count > *pBefore->_count;

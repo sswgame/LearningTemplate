@@ -14,7 +14,7 @@ namespace sw::editor
     {
         syncWithRegistry();
 
-        for ( EditorPopupEntry& entry : _listPopup )
+        for ( Entry& entry : _listPopup )
         {
             if ( entry._id == id && entry._pInstance != nullptr )
                 return entry._pInstance.get();
@@ -31,7 +31,7 @@ namespace sw::editor
 
     bool EditorPopupSubsystem::isPopupOpen( string_view id ) const
     {
-        for ( const EditorPopupEntry& entry : _listPopup )
+        for ( const Entry& entry : _listPopup )
         {
             if ( entry._id == id && entry._pInstance != nullptr )
                 return entry._pInstance->isOpen();
@@ -43,7 +43,7 @@ namespace sw::editor
     {
         syncWithRegistry();
 
-        for ( EditorPopupEntry& entry : _listPopup )
+        for ( Entry& entry : _listPopup )
         {
             if ( entry._pInstance != nullptr && entry._pInstance->isOpen() )
                 entry._pInstance->draw();
@@ -63,24 +63,24 @@ namespace sw::editor
             return;
         _syncedGeneration = list.getGeneration();
 
-        VectorUtil::removeIf( _listPopup, []( const EditorPopupEntry& entry )
+        VectorUtil::removeIf( _listPopup, []( const Entry& entry )
         { return PopupRegistry::find( entry._id ) != entry._pRegistration; } );
         for ( uint32 index = 0; index < PopupRegistry::getCount(); ++index )
         {
             const EditorPopupRegistration& registration = PopupRegistry::getAt( index );
-            if ( VectorUtil::findBy<&EditorPopupEntry::_pRegistration>( _listPopup, &registration ) != nullptr )
+            if ( VectorUtil::findBy<&Entry::_pRegistration>( _listPopup, &registration ) != nullptr )
                 continue;
             unique_ptr<EditorPopup> pPopup = registration._pCreate();
             if ( pPopup == nullptr )
                 continue;
             const string popupID = string{ pPopup->getPopupID() };
-            if ( VectorUtil::findBy<&EditorPopupEntry::_id>( _listPopup, popupID ) != nullptr )
+            if ( VectorUtil::findBy<&Entry::_id>( _listPopup, popupID ) != nullptr )
             {
                 // Reject: 언리얼 탭 스포너 · Godot 에디터 플러그인처럼 먼저 것을 둔다. 팝업은 에디터 안에서만 쓰여 멈출 까닭이 없다.
                 RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Editor popup", popupID, nullptr, DuplicateNamePolicy::Reject );
                 continue;
             }
-            EditorPopupEntry entry;
+            Entry entry;
             entry._id            = popupID;
             entry._pInstance     = std::move( pPopup );
             entry._pRegistration = &registration;

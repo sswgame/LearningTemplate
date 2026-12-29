@@ -65,7 +65,7 @@ namespace sw
     };
 
     /**
-     * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadata::_flags` · `PropertyMetadataDesc::_flags`).
+     * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadata::_flags` · `PropertyDesc::MetadataDesc::_flags`).
      * @details 이름은 생성기 표(`PredefinedAnnotationField.xxx`)의 멤버 `_b<X>` 의 X 다 — 생성기가 그 이름으로 `PropertyMetadataFlag::<X>` 를 낸다.
      *          진단(`TypeRegistry::describeType`)은 열거자 이름을 그대로 찍는다(`ENUM()` — 이름 표를 따로 두지 않는다). 비트를 OR 한 값도 이 형식이다
      *          (`EnumUtil`, 연산자는 `FlagOps.gen.h` 를 받는 위층 TU 에만 열린다 — 이 헤더와 Foundation `.cpp` 는 `EnumUtil` 만 쓴다).
@@ -179,7 +179,7 @@ namespace sw
         uint32 _maxCount;
         /** @brief `PROPERTY( Units = … )` 의 저장 단위입니다(없으면 None). 표 · 변환은 `ReflectUnit.h`. 자유 글 단위(`Meta = "Units=HP"`)는 커스텀 메타로 남는다. */
         ReflectUnitType _unit;
-        /** @brief 켜진 플래그(`PropertyMetadataFlag`) 비트입니다. 서술자(`PropertyMetadataDesc::_flags`)와 같은 비트라 등록이 그대로 옮긴다. */
+        /** @brief 켜진 플래그(`PropertyMetadataFlag`) 비트입니다. 서술자(`PropertyDesc::MetadataDesc::_flags`)와 같은 비트라 등록이 그대로 옮긴다. */
         PropertyMetadataFlag _flags;
 
         /** @brief 범위와 플래그를 끈 기본값으로 만듭니다. */
@@ -246,7 +246,7 @@ namespace sw
         const FunctionEditorMetadata* _pEditor;
         /**
          * @brief `MaxCallsPerSecond = N` — 원격 호출 서버가 연결마다 이 함수에 거는 초당 상한(`RemoteCallServer`). 0 은 적지 않았다는 뜻이다.
-         * @details 적지 않은 함수는 연결 상한(`RemoteCallServerDesc`)만 받는다 — 함수 상한의 기본값이 아니라 "함수 상한 없음" 이라는 계약이다.
+         * @details 적지 않은 함수는 연결 상한(`RemoteCallServer::Desc`)만 받는다 — 함수 상한의 기본값이 아니라 "함수 상한 없음" 이라는 계약이다.
          */
         uint32               _maxCallsPerSecond;
         FunctionNetRole      _netRole;

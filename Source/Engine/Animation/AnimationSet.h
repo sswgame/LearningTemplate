@@ -30,18 +30,6 @@ namespace sw
     class RetargetProfile;
 
     /**
-     * @struct AnimationSetEntry
-     * @brief 펼친 셋의 한 줄입니다(이름은 소문자 — 애니메이터의 클립 이름 규칙).
-     */
-    struct AnimationSetEntry
-    {
-        string _name;
-        string _clipPath;
-        string _retargetProfile{};    ///< 구운 클립이면 그 프로필(비면 원본 그대로다)
-        string _retargetSourceClip{}; ///< 구운 클립이면 원본 클립 경로(가져오기가 이것을 `_clipPath` 로 굽는다)
-    };
-
-    /**
      * @class AnimationSet
      * @brief 이름 → 클립 경로 표입니다. 읽을 때 `_base` · `set` 을 모두 펼쳐 표 하나로 둡니다.
      */
@@ -50,6 +38,18 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
+        /**
+         * @struct Entry
+         * @brief 펼친 셋의 한 줄입니다(이름은 소문자 — 애니메이터의 클립 이름 규칙).
+         */
+        struct Entry
+        {
+            string _name;
+            string _clipPath;
+            string _retargetProfile{};    ///< 구운 클립이면 그 프로필(비면 원본 그대로다)
+            string _retargetSourceClip{}; ///< 구운 클립이면 원본 클립 경로(가져오기가 이것을 `_clipPath` 로 굽는다)
+        };
+
         /** @brief 셋 파일의 확장자입니다. */
         static constexpr string_view kExtension = ".animset.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -68,7 +68,7 @@ namespace sw
         /** @brief 이름의 클립 경로입니다(대소문자 무시). 없으면 nullptr 입니다. */
         [[nodiscard]] const string* findClipPath( const hashed_string& name ) const;
         /** @brief 이름순 표입니다. */
-        [[nodiscard]] const set<AnimationSetEntry, Ascending<&AnimationSetEntry::_name>>& getEntries() const { return _uniqueEntry; }
+        [[nodiscard]] const set<Entry, Ascending<&Entry::_name>>& getEntries() const { return _uniqueEntry; }
 
         /** @brief 클립 한 줄을 넣습니다(임포트가 쓴다). 같은 이름이면 바꿉니다. */
         void setClip( string_view name, string_view clipPath );
@@ -95,10 +95,10 @@ namespace sw
         /** @brief 셋 파일을 @p depth 번째 사슬 칸으로 읽습니다. 이미 읽은 파일은 @p chain 이 쥔 것을 돌려줍니다. 틀리면 nullptr 입니다. */
         [[nodiscard]] static const AnimationSet* loadChained( string_view path, uint32 depth, ChainLoad& chain );
         /** @brief 한 줄을 넣습니다. 같은 이름이 있으면 바꿉니다. */
-        void insertEntry( AnimationSetEntry entry );
+        void insertEntry( Entry entry );
 
     private:
-        set<AnimationSetEntry, Ascending<&AnimationSetEntry::_name>> _uniqueEntry; ///< 이름 글(`string_view`)로도 찾아 찾을 때 줄을 만들지 않는다
+        set<Entry, Ascending<&Entry::_name>> _uniqueEntry; ///< 이름 글(`string_view`)로도 찾아 찾을 때 줄을 만들지 않는다
     };
 
     /** @brief 애니메이션 셋을 경로로 나눠 줍니다("AnimationSet"). 같은 셋을 쓰는 캐릭터 백 명이 XML 을 백 번 읽지 않습니다. */

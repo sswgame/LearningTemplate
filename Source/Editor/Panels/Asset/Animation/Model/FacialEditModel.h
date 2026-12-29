@@ -60,22 +60,6 @@ namespace sw::editor
         Voice, ///< 음성을 말하는 중이다(`FacialAnimationComponent::speak` 가 시간을 흘린다)
     };
 
-    /** @brief 포즈 표의 한 줄입니다(표시용). 표정이 먼저, 비즘이 뒤다. */
-    struct FacialPoseRow
-    {
-        string         _name{};
-        uint32         _targetCount{ 0 };
-        uint32         _listIndex{ 0 }; ///< 자기 목록 안의 번호
-        FacialPoseType _type{ FacialPoseType::Expression };
-    };
-
-    /** @brief 고른 포즈의 타깃 한 줄입니다(슬라이더가 그린다). */
-    struct FacialTargetRow
-    {
-        string  _target{};
-        float32 _weight{ 0.0f };
-    };
-
     /** @brief 읽은 얼굴 리그 원문 하나입니다(`FacialEditModel::readDocument` 가 채운다). */
     struct FacialDocument
     {
@@ -90,6 +74,22 @@ namespace sw::editor
     class FacialEditModel final : public EditorDocumentModel<FacialDocument>
     {
     public:
+        /** @brief 포즈 표의 한 줄입니다(표시용). 표정이 먼저, 비즘이 뒤다. */
+        struct PoseRow
+        {
+            string         _name{};
+            uint32         _targetCount{ 0 };
+            uint32         _listIndex{ 0 }; ///< 자기 목록 안의 번호
+            FacialPoseType _type{ FacialPoseType::Expression };
+        };
+
+        /** @brief 고른 포즈의 타깃 한 줄입니다(슬라이더가 그린다). */
+        struct TargetRow
+        {
+            string  _target{};
+            float32 _weight{ 0.0f };
+        };
+
         FacialEditModel();
         ~FacialEditModel();
         FacialEditModel( const FacialEditModel& )            = delete;
@@ -115,8 +115,8 @@ namespace sw::editor
 
         // --- 포즈 표 · 고름 -------------------------------------------------------------------------------------------
 
-        const vector<FacialPoseRow>&   getPoseRows() const { return _listPoseRow; }
-        const vector<FacialTargetRow>& getTargetRows() const { return _listTargetRow; }
+        const vector<PoseRow>&   getPoseRows() const { return _listPoseRow; }
+        const vector<TargetRow>& getTargetRows() const { return _listTargetRow; }
         /** @brief 표에서 고른 포즈 줄(-1 이면 없음)입니다. */
         int32 getSelectedPose() const { return _selectedPose.get(); }
         /** @brief 포즈 줄 @p rowIndex 를 골라 미리보기에 겁니다. 이미 골랐으면 고름을 풉니다(표 행 클릭). */
@@ -202,8 +202,8 @@ namespace sw::editor
     private:
         unique_ptr<ReflectedXMLDocument> _pDocument;          ///< 편집 사본(원문이 정본)
         DiskPath                         _loadedDiskPath;     ///< 읽은 리그의 디스크 경로
-        vector<FacialPoseRow>            _listPoseRow;        ///< 표정 줄 다음에 비즘 줄
-        vector<FacialTargetRow>          _listTargetRow;      ///< 고른 포즈의 타깃
+        vector<PoseRow>                  _listPoseRow;        ///< 표정 줄 다음에 비즘 줄
+        vector<TargetRow>                _listTargetRow;      ///< 고른 포즈의 타깃
         EditorPreviewPrefabSlot          _body;               ///< 미리보기 머리 프리팹(입력란 · 확정 경로 · 놓은 머리)
         VisemeTrack                      _track;              ///< 읽은 비즘 트랙(없으면 비어 있다)
         string                           _voicePath;          ///< 음성 경로 입력란

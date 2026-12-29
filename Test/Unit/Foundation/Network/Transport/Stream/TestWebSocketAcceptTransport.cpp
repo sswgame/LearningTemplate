@@ -123,7 +123,7 @@ SW_TEST_CASE( WebSocketProtocolTest, AcceptKeyAndUpgradeRequest )
 /** @brief [WebSocketProtocolTest] 해독기는 가리지 않은 클라이언트 프레임 · 조각난 제어 프레임 · 상한을 넘는 길이를 거절하고, 둘로 나뉘어 온 프레임은 기다렸다 읽는다. */
 SW_TEST_CASE( WebSocketProtocolTest, DecoderRejectsMalformedFrames )
 {
-    WebSocketFrameView frame;
+    WebSocketFrameDecoder::View frame;
     {
         WebSocketFrameDecoder decoder;
         const uint8           arrUnmasked[] = { 0x82, 0x01, 0x41 };
@@ -174,7 +174,7 @@ SW_TEST_CASE( WebSocketProtocolTest, DecoderReadsManyFramesAndTrickle )
     }
     static constexpr size_t kFrameSize = 9;
     WebSocketFrameDecoder   decoder;
-    WebSocketFrameView      frame;
+    WebSocketFrameDecoder::View      frame;
     // 앞 세 프레임 + 넷째 프레임의 머리 두 바이트를 한 번에 준다.
     const size_t firstChunk = kFrameSize * 3 + 2;
     decoder.append( stream.data(), static_cast<int32>( firstChunk ) );
@@ -275,7 +275,7 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._pTags = "bench", ._pDisabled
     for ( int32 round = 0; round < kRoundCount; ++round )
     {
         WebSocketFrameDecoder decoder;
-        WebSocketFrameView    view;
+        WebSocketFrameDecoder::View    view;
         for ( size_t offset = 0; offset < stream.size(); offset += static_cast<size_t>( chunkBytes ) )
         {
             const size_t remaining = stream.size() - offset;

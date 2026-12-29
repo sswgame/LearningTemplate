@@ -226,7 +226,7 @@ namespace sw
     {
         if ( findUISubsystem() == nullptr )
             return;
-        UINotificationDef notification{};
+        UINotificationSubsystem::Def notification{};
         notification._text = SW_LOCALIZED_MESSAGE( "Notification", "ClipboardWriteFailed" ).str();
         notification._type = UINotificationType::Warning;
         engine::EngineScopeUtil::getSubsystem<UINotificationSubsystem>().post( notification );
@@ -451,11 +451,11 @@ namespace sw
         const float32         endX      = bRTL ? localLeft + display._size._x - textWidth : localLeft + textWidth;
         if ( bEmpty || displayByte == 0 )
             return startX;
-        const vector<LaidOutGlyph>& listGlyph = _pDisplay->getLastLayout()._listGlyph;
+        const vector<TextLayoutResult::LaidOutGlyph>& listGlyph = _pDisplay->getLastLayout()._listGlyph;
         if ( bRTL == false )
         {
             // 글리프는 보이는 순서이고 왼쪽에서 오른쪽 글에서는 논리 순서와 같다. 그 바이트 위치 이후 첫 글리프의 왼쪽 변이 경계다.
-            for ( const LaidOutGlyph& glyph : listGlyph )
+            for ( const TextLayoutResult::LaidOutGlyph& glyph : listGlyph )
             {
                 if ( glyph._cluster >= displayByte )
                     return localLeft + glyph._origin._x;
@@ -463,8 +463,8 @@ namespace sw
             return endX;
         }
         // 오른쪽에서 왼쪽 글: 경계는 그 앞(논리) 글자의 왼쪽 변이다. 섞어 쓴 글(양방향)에서는 근사다.
-        const LaidOutGlyph* pPrevious = nullptr;
-        for ( const LaidOutGlyph& glyph : listGlyph )
+        const TextLayoutResult::LaidOutGlyph* pPrevious = nullptr;
+        for ( const TextLayoutResult::LaidOutGlyph& glyph : listGlyph )
         {
             const bool bLater = pPrevious == nullptr || glyph._cluster > pPrevious->_cluster;
             if ( glyph._cluster < displayByte && bLater )

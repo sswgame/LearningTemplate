@@ -23,19 +23,19 @@ namespace sw
 
         /** @brief 레벨 @p level 의 기술을 배웁니다. 슬롯이 차면 막힘 알림을 냅니다. */
         void learnLevelMoves( const MonsterCollectorCatalog& catalog, const MonsterSpeciesDef& species, MonsterInstance& inoutMonster, int32 level,
-                              vector<MonsterGrowthEvent>& outListEvent )
+                              vector<MonsterInstance::GrowthEvent>& outListEvent )
         {
             for ( const MonsterLearnEntry& learn : species._listLearn )
             {
                 if ( learn._level != level || inoutMonster.findMoveSlot( learn._moveID ).has_value() )
                     continue;
-                MonsterGrowthEvent event;
+                MonsterInstance::GrowthEvent event;
                 event._id    = learn._moveID;
                 event._level = level;
                 if ( MonsterInstance::learnMove( catalog, inoutMonster, learn._moveID ) )
-                    event._type = MonsterGrowthEvent::Type::LearnedMove;
+                    event._type = MonsterInstance::GrowthEvent::Type::LearnedMove;
                 else
-                    event._type = MonsterGrowthEvent::Type::MoveLearnBlocked;
+                    event._type = MonsterInstance::GrowthEvent::Type::MoveLearnBlocked;
                 outListEvent.push_back( event );
             }
         }
@@ -242,7 +242,7 @@ namespace sw
         return bTrainer ? base * 3 / 2 : base;
     }
 
-    int32 MonsterInstance::addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outListEvent )
+    int32 MonsterInstance::addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<GrowthEvent>& outListEvent )
     {
         const MonsterSpeciesDef* pSpecies       = catalog.findSpecies( inoutMonster._speciesID );
         const bool               bCannotGainExp = pSpecies == nullptr || amount <= 0 || inoutMonster._level >= MonsterCollectorCatalog::kMaxLevel;
@@ -263,14 +263,14 @@ namespace sw
             if ( pLevelUp != nullptr )
                 (void)inoutMonster._friendship.add( pLevelUp->_points, friendshipRules._minValue, friendshipRules._maxValue ); // 바뀐 양은 쓰지 않는다
             computeStats( catalog, inoutMonster );
-            outListEvent.push_back( MonsterGrowthEvent{ hashed_string{}, inoutMonster._level, MonsterGrowthEvent::Type::LevelUp } );
+            outListEvent.push_back( GrowthEvent{ hashed_string{}, inoutMonster._level, GrowthEvent::Type::LevelUp } );
             learnLevelMoves( catalog, *pSpecies, inoutMonster, inoutMonster._level, outListEvent );
         }
         if ( gained > 0 )
         {
             const hashed_string evolution = findEvolution( catalog, inoutMonster, EvolutionContext{} );
             if ( evolution.empty() == false )
-                outListEvent.push_back( MonsterGrowthEvent{ evolution, inoutMonster._level, MonsterGrowthEvent::Type::CanEvolve } );
+                outListEvent.push_back( GrowthEvent{ evolution, inoutMonster._level, GrowthEvent::Type::CanEvolve } );
         }
         return gained;
     }
@@ -316,7 +316,7 @@ namespace sw
         return hashed_string{};
     }
 
-    bool MonsterInstance::evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outListEvent )
+    bool MonsterInstance::evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<GrowthEvent>& outListEvent )
     {
         const MonsterSpeciesDef* pFrom = catalog.findSpecies( inoutMonster._speciesID );
         const MonsterSpeciesDef* pTo   = catalog.findSpecies( targetSpeciesID );

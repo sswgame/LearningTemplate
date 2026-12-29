@@ -166,7 +166,7 @@ namespace
         sw::ShopCatalog    _shops{};
         sw::ItemCatalog    _items{};
 
-        sw::ScavengerExpeditionData make( const sw::ScavengerCatalog& catalog ) const { return sw::ScavengerExpeditionData{ catalog, _weather, _threats, _shops, _items }; }
+        sw::ScavengerExpedition::Data make( const sw::ScavengerCatalog& catalog ) const { return sw::ScavengerExpedition::Data{ catalog, _weather, _threats, _shops, _items }; }
     };
 
     /** @brief 두 사람의 한 판입니다. 지갑 · 플래그 · 시계 · 날씨는 빌려 줍니다. */
@@ -1377,7 +1377,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ExpeditionDeterminism )
             (void)expedition.movePlayer( 0, arrRoute[stepIndex - 20] );
         for ( int32 player = 0; player < 2; ++player )
         {
-            const sw::ScavengerCrewMember* pMember = expedition.findCrewMember( player );
+            const sw::ScavengerExpedition::CrewMember* pMember = expedition.findCrewMember( player );
             for ( const sw::ScavengerScrap& scrap : expedition.getFacility().getGroundScrap() )
             {
                 if ( stepIndex % 3 == player && scrap._areaID == pMember->_areaID )

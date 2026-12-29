@@ -43,11 +43,11 @@ namespace
             _ring.beginView();
             _seed.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewPosition ), float4{ 1.0f, 2.0f, 3.0f, 0.0f } );
 
-            ShaderEngineCbMember position{};
+            ShaderEngineCbPlan::Member position{};
             position._valueKey = EngineConstantNames::getBuiltin().get( EngineConstant::ViewPosition );
             position._offset   = 0;
             position._size     = static_cast<uint32>( sizeof( float4 ) );
-            ShaderEngineCbMember passValue{};
+            ShaderEngineCbPlan::Member passValue{};
             passValue._valueKey = _passValueName;
             passValue._offset   = static_cast<uint32>( sizeof( float4 ) );
             passValue._size     = static_cast<uint32>( sizeof( uint32 ) );

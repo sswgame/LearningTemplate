@@ -72,7 +72,7 @@ namespace sw::editor
 
     private:
         /** @brief 고른 방입니다. 없으면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
-        const AreaRow* findSelectedArea() const;
+        const AreaGraphEditModel::Row* findSelectedArea() const;
         /** @brief 방 @p area 를 고릅니다. 잇는 중이면 고른 방과 잇고 고르기는 그대로 둡니다. */
         void pressArea( uint32 area );
         /** @brief 방 지도입니다. 가운데 손잡이는 방을 옮기고, 고른 방의 오른쪽 위 손잡이는 크기를 바꾼다. */
@@ -83,10 +83,10 @@ namespace sw::editor
         void drawLinkDetail();
 
     private:
-        AreaGraphEditModel     _model;
-        EditorPlaneCanvasState _mapState;     ///< 지도의 끄는 손잡이
-        uint32                 _selectedArea; ///< 고른 방 번호. 방 수 이상이면 고른 방이 없다
-        uint8                  _bLinking : 1; ///< 잇는 중 — 다음에 누른 방이 상대다
+        AreaGraphEditModel       _model;
+        EditorPlaneCanvas::State _mapState;     ///< 지도의 끄는 손잡이
+        uint32                   _selectedArea; ///< 고른 방 번호. 방 수 이상이면 고른 방이 없다
+        uint8                    _bLinking : 1; ///< 잇는 중 — 다음에 누른 방이 상대다
     };
 
     SW_EDITOR_PANEL( AreaGraphPanel, AreaGraphPanel::kPanelID, EditorPanelCategory::Custom, Extension );
@@ -112,7 +112,7 @@ namespace sw::editor
 
     bool AreaGraphPanel::tryGetAreaLeft( float32& outValue ) const
     {
-        const AreaRow* pArea = findSelectedArea();
+        const AreaGraphEditModel::Row* pArea = findSelectedArea();
         if ( pArea == nullptr )
             return false;
         outValue = pArea->_min._x;
@@ -121,7 +121,7 @@ namespace sw::editor
 
     bool AreaGraphPanel::tryGetAreaRight( float32& outValue ) const
     {
-        const AreaRow* pArea = findSelectedArea();
+        const AreaGraphEditModel::Row* pArea = findSelectedArea();
         if ( pArea == nullptr )
             return false;
         outValue = pArea->_max._x;
@@ -134,7 +134,7 @@ namespace sw::editor
         _bLinking     = SW_FALSE;
     }
 
-    const AreaRow* AreaGraphPanel::findSelectedArea() const
+    const AreaGraphEditModel::Row* AreaGraphPanel::findSelectedArea() const
     {
         return _selectedArea < _model.getAreaRows().size() ? &_model.getAreaRows()[_selectedArea] : nullptr;
     }
@@ -153,8 +153,8 @@ namespace sw::editor
 
     void AreaGraphPanel::drawCatalogList()
     {
-        const vector<AreaRow>& listArea = _model.getAreaRows();
-        optional<uint32>       pressed;
+        const vector<AreaGraphEditModel::Row>& listArea = _model.getAreaRows();
+        optional<uint32>                       pressed;
         if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##areaList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             for ( uint32 area = 0; area < static_cast<uint32>( listArea.size() ); ++area )
@@ -195,7 +195,7 @@ namespace sw::editor
 
     void AreaGraphPanel::drawMap()
     {
-        const vector<AreaRow>& listArea = _model.getAreaRows();
+        const vector<AreaGraphEditModel::Row>& listArea = _model.getAreaRows();
         // 지도는 방 좌표 그대로(x 가 가로, y 가 세로)이고 모든 방을 담는다.
         float2 viewMin{};
         float2 viewMax{ kMapMinExtent, kMapMinExtent };
@@ -204,7 +204,7 @@ namespace sw::editor
             viewMin = listArea.front()._min;
             viewMax = listArea.front()._max;
         }
-        for ( const AreaRow& area : listArea )
+        for ( const AreaGraphEditModel::Row& area : listArea )
         {
             viewMin = float2{ MathUtil::min( viewMin._x, area._min._x ), MathUtil::min( viewMin._y, area._min._y ) };
             viewMax = float2{ MathUtil::max( viewMax._x, area._max._x ), MathUtil::max( viewMax._y, area._max._y ) };
@@ -224,10 +224,10 @@ namespace sw::editor
             listCenter.reserve( listArea.size() );
             for ( uint32 area = 0; area < static_cast<uint32>( listArea.size() ); ++area )
             {
-                const AreaRow&                row       = listArea[area];
-                const bool                    bSelected = area == _selectedArea;
-                const float2                  center    = row.getCenter();
-                const EditorPlaneHandleResult handle    = canvas.drawHandle( static_cast<int32>( area ), center, bSelected );
+                const AreaGraphEditModel::Row&        row       = listArea[area];
+                const bool                            bSelected = area == _selectedArea;
+                const float2                          center    = row.getCenter();
+                const EditorPlaneCanvas::HandleResult handle    = canvas.drawHandle( static_cast<int32>( area ), center, bSelected );
                 EditorAutomationTags::recordFormat( "areaGraph.area.%#", row._id ); // 시나리오가 방을 끈다(editor/area_graph_edit)
                 EditorWidgets::drawTooltip( row._id.c_str() );
                 if ( handle._bPressed )
@@ -236,7 +236,7 @@ namespace sw::editor
                 float2       corner = row._max + shift;
                 if ( bSelected )
                 {
-                    const EditorPlaneHandleResult cornerHandle = canvas.drawHandle( static_cast<int32>( listArea.size() ), corner, true );
+                    const EditorPlaneCanvas::HandleResult cornerHandle = canvas.drawHandle( static_cast<int32>( listArea.size() ), corner, true );
                     EditorAutomationTags::record( "areaGraph.corner" );
                     corner = cornerHandle._position;
                     if ( cornerHandle._bReleased )
@@ -252,7 +252,7 @@ namespace sw::editor
                 }
                 listCenter.push_back( handle._position );
             }
-            for ( const AreaLinkRow& link : _model.getLinkRows() )
+            for ( const AreaGraphEditModel::LinkRow& link : _model.getLinkRows() )
             {
                 // 잠긴 연결(조건이 있다)은 강조색, 늘 열린 연결은 흐린 색
                 const uint32 color = ImGui::GetColorU32( link._requires.empty() ? ImGuiCol_TextDisabled : ImGuiCol_PlotHistogram );
@@ -269,7 +269,7 @@ namespace sw::editor
 
     bool AreaGraphPanel::drawAreaDetail()
     {
-        const AreaRow& area = _model.getAreaRows()[_selectedArea];
+        const AreaGraphEditModel::Row& area = _model.getAreaRows()[_selectedArea];
         ImGui::Text( "%s  (%.2f, %.2f)  %.2f x %.2f", area._id.c_str(), static_cast<float64>( area._min._x ), static_cast<float64>( area._min._y ),
                      static_cast<float64>( area._max._x - area._min._x ), static_cast<float64>( area._max._y - area._min._y ) );
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdAreaGraph", "LinkTo" ) } ) )
@@ -311,12 +311,12 @@ namespace sw::editor
     void AreaGraphPanel::drawLinkDetail()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdAreaGraph", "Links" ) );
-        const vector<AreaRow>&     listArea = _model.getAreaRows();
-        const vector<AreaLinkRow>& listLink = _model.getLinkRows();
-        bool                       bAny     = false;
+        const vector<AreaGraphEditModel::Row>&     listArea = _model.getAreaRows();
+        const vector<AreaGraphEditModel::LinkRow>& listLink = _model.getLinkRows();
+        bool                                       bAny     = false;
         for ( uint32 index = 0; index < static_cast<uint32>( listLink.size() ); ++index )
         {
-            const AreaLinkRow& link = listLink[index];
+            const AreaGraphEditModel::LinkRow& link = listLink[index];
             if ( link._from != _selectedArea && link._to != _selectedArea )
                 continue;
             bAny = true;

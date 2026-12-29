@@ -23,7 +23,7 @@ namespace sw
     {
     public:
         /** @brief JSON 한 줄의 재료입니다. 글 칸은 줄을 만드는 동안만 빌려 씁니다. */
-        struct Fields
+        struct Line
         {
             LogEvent::Metadata _metadata{}; ///< 남긴 순간 — 유닉스 밀리초 · 순번 · 스레드 · 시계 · 문맥 칸의 값이다
             string_view        _time{};     ///< 지역 시각 글(`2026-10-28 9:5:3.042`)
@@ -48,8 +48,8 @@ namespace sw
         void               flushWithoutWaiting() override;
         bool               needsStructuredProperties() const override { return true; }
 
-        /** @brief @p params 를 JSON 한 줄(끝의 줄바꿈 포함)로 만들어 @p outLine 뒤에 붙입니다. 백엔드와 테스트가 같이 씁니다. */
-        static void appendLine( string& outLine, const Fields& params );
+        /** @brief @p line 을 JSON 한 줄(끝의 줄바꿈 포함)로 만들어 @p outLine 뒤에 붙입니다. 백엔드와 테스트가 같이 씁니다. */
+        static void appendLine( string& outLine, const Line& line );
 
     private:
         mutex _mutex; ///< 이 장치 전용

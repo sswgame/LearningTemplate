@@ -9,9 +9,6 @@
 
 namespace sw
 {
-    struct VulkanDescriptorPoolSet;
-    struct VulkanSlotState;
-
     /**
      * @class VulkanRHICommandContext
      * @brief Vulkan 명령을 내는 구현체입니다. 디바이스의 프레임 세그먼트에 기록하는 프레임 스트림과, 자기 커맨드 풀 · 버퍼를 가진 커맨드 리스트가 같은 형식입니다.
@@ -55,7 +52,7 @@ namespace sw
         /** @brief 마지막으로 연 이벤트 마커입니다(없으면 빈 문자열). 기록이 끝난 뒤 제출하는 스레드가 읽습니다. */
         const utf8* getLastEventMarker() const { return _lastEventMarker.c_str(); }
 
-        /** @brief 새 커맨드 버퍼에 기록을 시작합니다 — 걸린 것이 없다(`VulkanRecordingState` 를 되돌리는 자리와 짝이다). */
+        /** @brief 새 커맨드 버퍼에 기록을 시작합니다 — 걸린 것이 없다(`VulkanRHIDevice::RecordingState` 를 되돌리는 자리와 짝이다). */
         void beginRecording() { resetBindings(); }
 
         // 아래는 기반(`IRHICommandContext`)이 protected 로 둔 백엔드 훅이다 — 기반과 같은 가시성이다. 부르는 쪽은 공통 입구(`drawInstanced` 등)다.
@@ -92,10 +89,10 @@ namespace sw
          * @return 바뀐 슬롯을 세트로 걸지 못했으면(커맨드 버퍼 · 파이프라인 레이아웃 · 세트 없음) false 입니다. 부르는 쪽은 그 드로우 · 디스패치를 버린다(세트 없이 또는 앞 세트로 내지 않는다).
          */
         [[nodiscard]] bool flushBindings( RHIBindPoint point );
-        /** @brief 세트를 하나 받아 @p state 의 디스크립터를 쓰고 `VulkanSlotState::_set` 에 둡니다. 세트를 받지 못하면 false 입니다. */
-        [[nodiscard]] bool writeSlotSet( VulkanSlotState& state, bool bCompute );
+        /** @brief 세트를 하나 받아 @p state 의 디스크립터를 쓰고 `VulkanRHIDevice::SlotState::_set` 에 둡니다. 세트를 받지 못하면 false 입니다. */
+        [[nodiscard]] bool writeSlotSet( VulkanRHIDevice::SlotState& state, bool bCompute );
         /** @brief 공용 표의 슬롯 하나를 버퍼 구간으로 풀어 세트 원소(@p bindingIndex = 종류별 시프트 + 레지스터)에 적습니다. 뗀 칸 · 등록되지 않은 번호는 비운다(뒤는 알린다). */
-        void resolveSlot( VulkanSlotState& state, RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index ) const;
+        void resolveSlot( VulkanRHIDevice::SlotState& state, RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index ) const;
         /**
          * @brief 드로우 하나의 준비입니다 — 파이프라인 · 슬롯 세트 · 루트 상수 · 정점(@p bIndexed 면 인덱스도). 모든 드로우 진입점이 부릅니다.
          * @return 걸 수 없으면(커맨드 버퍼 없음 · 빈 정점 슬롯 · 부서진 버퍼) false 이고 드로우를 내지 않습니다. 등록된 PSO 가 없으면 오류로 멈춥니다.
@@ -118,19 +115,19 @@ namespace sw
         /// @brief 이 컨텍스트가 기록할 버퍼입니다. nullptr 이면 디바이스가 지금 연 버퍼를 따라갑니다.
         VkCommandBuffer _targetBuffer;
         /// @brief 이 컨텍스트가 갱신하는 기록 상태입니다. 리스트가 자기 것을 넘기면 서로 간섭하지 않습니다.
-        VulkanRecordingState* _pState;
+        VulkanRHIDevice::RecordingState* _pState;
         /// @brief 슬롯 세트를 할당받는 풀 그룹입니다. nullptr 이면 디바이스 프레임 스트림의 이번 링 슬롯 그룹을 씁니다.
-        VulkanDescriptorPoolSet* _pDescriptorPoolSet;
+        VulkanRHIDevice::DescriptorPoolSet* _pDescriptorPoolSet;
         /// @brief 마지막으로 연 이벤트 마커(패스 이름)입니다. 디바이스를 잃었을 때 "마지막으로 제출한 패스" 를 로그에 적는 데 씁니다.
         fixed_string<constant::buffer::kMax64> _lastEventMarker;
         /// @brief AMD 표지 버퍼에서 이 컨텍스트의 칸 시작입니다 — 그래픽스 0, 비동기 컴퓨트 2(큐마다 제 칸이라 두 큐의 쓰기가 겹치지 않는다).
         uint32 _breadcrumbSlotBase;
         /// @brief 리스트 전용 커맨드 풀과 커맨드 버퍼입니다(프레임 스트림은 비어 있다).
-        VulkanCommandListEntry _entry;
+        VulkanRHIDevice::CommandListEntry _entry;
         /// @brief 리스트의 기록 상태입니다(`_pState` 가 가리킨다. 프레임 스트림은 디바이스의 것을 쓴다).
-        VulkanRecordingState _ownState;
-        uint8                _bCommandList      : 1; ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
-        uint8                _bEntryDirty       : 1; ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
-        uint8                _bComputeQueueList : 1; ///< 비동기 컴퓨트 큐에 내는 리스트다(setComputeQueueList)
+        VulkanRHIDevice::RecordingState _ownState;
+        uint8                           _bCommandList      : 1; ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
+        uint8                           _bEntryDirty       : 1; ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
+        uint8                           _bComputeQueueList : 1; ///< 비동기 컴퓨트 큐에 내는 리스트다(setComputeQueueList)
     };
 } // namespace sw

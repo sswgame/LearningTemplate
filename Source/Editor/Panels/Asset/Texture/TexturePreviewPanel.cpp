@@ -44,7 +44,7 @@ namespace sw::editor
         void        shutdown() override;
 
         /** @brief 마지막으로 그린 값입니다(감시 값 `Editor.TexturePreview…`). */
-        const TexturePreviewViewState& getViewState() const { return _viewState; }
+        const TexturePreviewViewModel::State& getViewState() const { return _viewState; }
 
     protected:
         void               drawDocumentContent() override;
@@ -65,21 +65,21 @@ namespace sw::editor
         static constexpr float32          kMipColumns  = 16.0f;                                    ///< 밉 슬라이더 폭(글자 칸 수)
         static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 80.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
-        TexturePreviewViewModel _model;
-        TexturePreviewViewState _viewState;
+        TexturePreviewViewModel        _model;
+        TexturePreviewViewModel::State _viewState;
     };
 
     SW_EDITOR_PANEL( TexturePreviewPanel, TexturePreviewPanel::kPanelID, EditorPanelCategory::Tool, TexturePreview );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewChannel, "Editor.TexturePreviewChannel", "RenderTargetChannel name of the channel the Texture Preview panel shows",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewState::_channel, Simulation );
+                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_channel, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewMip, "Editor.TexturePreviewMip", "Mip level shown in the Texture Preview panel",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewState::_mip, Simulation );
+                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_mip, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewMipCount, "Editor.TexturePreviewMipCount", "Mip levels of the texture open in the Texture Preview panel, 0 when none is read",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewState::_mipCount, Simulation );
+                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_mipCount, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewFormat, "Editor.TexturePreviewFormat", "DXGI format number of the texture open in the Texture Preview panel, 0 when none is read",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewState::_format, Simulation );
+                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_format, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewImageWidth, "Editor.TexturePreviewImageWidth", "Width of the decoded mip image in the Texture Preview panel, 0 while it is being decoded",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewState::_imageWidth, Simulation );
+                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_imageWidth, Simulation );
 
     TexturePreviewPanel::TexturePreviewPanel()
         : EditorDocumentPanel{ EditorAssetType{ Texture2D::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
@@ -97,7 +97,7 @@ namespace sw::editor
     void TexturePreviewPanel::onPanelClosed()
     {
         _model.releaseTexture(); // 파일 전체와 푼 밉을 들고 있다 — 다시 열면 첫 그리기가 읽는다
-        _viewState = TexturePreviewViewState{};
+        _viewState = TexturePreviewViewModel::State{};
         EditorDocumentPanel::onPanelClosed();
     }
 

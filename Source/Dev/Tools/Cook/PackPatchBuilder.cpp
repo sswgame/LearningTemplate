@@ -168,7 +168,7 @@ namespace sw
              * @brief 패치를 만들 입력(폴더 · 빌드 이름)을 검사하고, 이전 빌드 기록을 읽습니다.
              * @return 입력이 모자라거나, 기록을 읽지 못하거나, 패치 없는 빌드이거나, 새 빌드가 이전 빌드와 같으면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool readPreviousRecord( const PackPatchBuildParams& params, PackBuildRecord& outPrevious )
+            [[nodiscard]] static bool readPreviousRecord( const PackPatchBuilder::BuildParams& params, PackBuildRecord& outPrevious )
             {
                 const bool bMissingParam = params._packsFolder.empty() || params._previousRecordPath.empty() || params._outputFolder.empty();
                 if ( bMissingParam )
@@ -206,8 +206,8 @@ namespace sw
              * @brief 바뀐 파일을 새 빌드의 팩에서 하나씩 읽어 전체 경로로 @p packPath 에 스트림으로 씁니다(경로 해시 순). 팩을 열지 못하거나 파일을 읽지 못하거나
              *        쓰지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool writeChangedFiles( const PackPatchBuildParams& params, const vector<AbsolutePath>& listPackPath, const vector<PackReader>& listReader, const vector<Source>& listSource,
-                                                         const PackDelta& delta, const AbsolutePath& packPath, PackWriteResult& outResult )
+            [[nodiscard]] static bool writeChangedFiles( const PackPatchBuilder::BuildParams& params, const vector<AbsolutePath>& listPackPath, const vector<PackReader>& listReader, const vector<Source>& listSource,
+                                                         const PackDelta& delta, const AbsolutePath& packPath, PackStreamWriter::WriteResult& outResult )
             {
                 // 경로 해시는 구분자를 접느라 글을 새로 짓는다 — 비교마다 두 번 구하지 않고 경로마다 한 번만 구해 해시 순으로 세운다.
                 vector<pair<uint64, const string*>> listChangedPath;
@@ -232,9 +232,9 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackPatchBuilder.ChangedPathNotPacks", "Changed path '%#' is not in the packs of '%#' (internal mismatch)", changedPath, params._packsFolder.str() );
                         return false;
                     }
-                    const Source& source = *pSource;
-                    vector<uint8> bytes;
-                    PackFileEntry sourceEntry;
+                    const Source&         source = *pSource;
+                    vector<uint8>         bytes;
+                    PackReader::FileEntry sourceEntry;
                     if ( listReader[source._packIndex].tryGetFileEntry( source._pathInPack, sourceEntry ) == false || listReader[source._packIndex].readFile( source._pathInPack, ByteRange::whole(), bytes ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", listPackPath[source._packIndex].str(), source._pathInPack );
@@ -242,7 +242,7 @@ namespace sw
                     }
                     step = writer.append( changedPath, sourceEntry._storage, std::move( bytes ) ); // 저장 방식은 새 빌드의 팩이 정한 그대로
                 }
-                const expected<PackWriteResult> closed = step.has_value() ? writer.close() : expected<PackWriteResult>( unexpected( step.error() ) );
+                const expected<PackStreamWriter::WriteResult> closed = step.has_value() ? writer.close() : expected<PackStreamWriter::WriteResult>( unexpected( step.error() ) );
                 if ( closed.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "PackPatchBuilder.PatchPackCouldNot", "Patch pack could not be written to '%#': %#", packPath.str(), closed.error() );
@@ -256,7 +256,7 @@ namespace sw
              * @brief 패치 목록에 서명하고(서명자가 있으면) 목록과 새 빌드의 내용 목록을 씁니다. 목록을 쓴 뒤 내용 목록을 쓰지 못하면 목록을 지운다.
              * @return 서명하거나 쓰지 못하면 오류를 남기고 false 입니다. 패치 팩은 부르는 쪽이 지운다.
              */
-            [[nodiscard]] static bool signAndWriteLists( const PackPatchBuildParams& params, const PackWriteResult& writeResult, const AbsolutePath& packPath, const AbsolutePath& manifestPath,
+            [[nodiscard]] static bool signAndWriteLists( const PackPatchBuilder::BuildParams& params, const PackStreamWriter::WriteResult& writeResult, const AbsolutePath& packPath, const AbsolutePath& manifestPath,
                                                          const AbsolutePath& recordPath, const PackBuildRecord& current, PackPatchManifest& inoutManifest )
             {
                 // 서명은 쓰기가 센 색인 요약에 건다 — 색인은 블록 요약을 담아 페이로드까지 묶는다. 팩을 다시 읽지 않는다.
@@ -350,7 +350,7 @@ namespace sw
         return true;
     }
 
-    bool PackPatchBuilder::makePatch( const PackPatchBuildParams& params )
+    bool PackPatchBuilder::makePatch( const BuildParams& params )
     {
         using Internal = PackPatchBuilderInternal;
         PackBuildRecord previous;
@@ -383,8 +383,8 @@ namespace sw
         const AbsolutePath                       manifestPath = params._outputFolder.join( makeManifestFileName( params._newBuild ) );
         StringBuilder<constant::buffer::kMax128> recordFileName;
         recordFileName.appendFormat( "%#%#", params._newBuild, PackBuildRecord::kExtension );
-        const AbsolutePath recordPath = params._outputFolder.join( recordFileName.view() );
-        PackWriteResult    writeResult;
+        const AbsolutePath            recordPath = params._outputFolder.join( recordFileName.view() );
+        PackStreamWriter::WriteResult writeResult;
         if ( Internal::writeChangedFiles( params, listPackPath, listReader, listSource, delta, packPath, writeResult ) == false )
             return false;
         // 팩을 바꿔 끼운 뒤의 실패는 쓴 것을 지운다. 목록 없이 남은 patch_ 팩을 그 폴더째 내보내면 PackManager 가 도메인 팩으로 마운트하려다 Pack.MountDomainMismatch 로 거절한다.

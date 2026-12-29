@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Text/Localization/PluralRuleSet.h"
-
 #include "Core/Base/CharUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
@@ -59,59 +57,59 @@ namespace sw
                     return _cursor.readNumber( outValue );
                 }
 
-                [[nodiscard]] expected<void> readRangeList( vector<PluralRuleSet::Clause::Range>& outListRange )
+                [[nodiscard]] expected<void> readRangeList( vector<CultureInfo::PluralRuleSet::Clause::Range>& outListRange )
                 {
                     do
                     {
-                        PluralRuleSet::Clause::Range range;
+                        CultureInfo::PluralRuleSet::Clause::Range range;
                         if ( readNumber( range._min ) == false )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "expected a number" } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "expected a number" } );
                         range._max = range._min;
                         if ( accept( ".." ) && readNumber( range._max ) == false )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "expected a number after '..'" } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "expected a number after '..'" } );
                         if ( range._max < range._min )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "range end is below its start" } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "range end is below its start" } );
                         outListRange.push_back( range );
                     } while ( accept( "," ) );
                     return {};
                 }
 
-                [[nodiscard]] expected<void> readClause( PluralRuleSet::Clause& outClause )
+                [[nodiscard]] expected<void> readClause( CultureInfo::PluralRuleSet::Clause& outClause )
                 {
                     _cursor.skipSpace();
                     const utf8 operand  = _cursor.peek();
                     const bool bKnown   = operand != '\0' && CharUtil::isAnyOf( operand, "nivftec" );
                     const bool bOperand = bKnown && ( _cursor.peek( 1 ) == '\0' || CharUtil::isAnyOf( _cursor.peek( 1 ), " %=!" ) );
                     if ( bOperand == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "expected an operand n, i, v, f, t, e or c" } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "expected an operand n, i, v, f, t, e or c" } );
                     _cursor.advance();
                     outClause._operand     = operand;
                     const bool bHasModulus = accept( "%" ) || accept( "mod" );
                     const bool bBadModulus = bHasModulus && ( readNumber( outClause._modulus ) == false || outClause._modulus <= 0.0 );
                     if ( bBadModulus )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "expected a positive modulus" } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "expected a positive modulus" } );
                     if ( accept( "!=" ) )
                         outClause._bNegated = true;
                     else if ( accept( "=" ) == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "expected '=' or '!='" } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "expected '=' or '!='" } );
                     return readRangeList( outClause._listRange );
                 }
             };
 
             /** @brief 규칙 글 하나(보기 `@integer` · `@decimal` 앞까지)를 읽습니다. */
-            [[nodiscard]] static expected<void> readRule( string_view text, PluralRuleSet::Rule& outRule )
+            [[nodiscard]] static expected<void> readRule( string_view text, CultureInfo::PluralRuleSet::Rule& outRule )
             {
                 const size_t sampleStart = text.find( '@' );
                 RuleReader   cursor{ TextCursor{ StringUtil::trim( text.substr( 0, sampleStart ) ) } };
                 if ( cursor.tryConsumeEnd() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "rule is empty" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "rule is empty" } );
                 do
                 {
-                    PluralRuleSet::AndCondition condition;
+                    CultureInfo::PluralRuleSet::AndCondition condition;
                     do
                     {
-                        PluralRuleSet::Clause clause;
-                        expected<void>        read = cursor.readClause( clause );
+                        CultureInfo::PluralRuleSet::Clause clause;
+                        expected<void>                     read = cursor.readClause( clause );
                         if ( read.has_value() == false )
                             return read;
                         condition.push_back( std::move( clause ) );
@@ -119,12 +117,12 @@ namespace sw
                     outRule.push_back( std::move( condition ) );
                 } while ( cursor.accept( "or" ) );
                 if ( cursor.tryConsumeEnd() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "unexpected text after the rule", cursor._cursor.getRest() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "unexpected text after the rule", cursor._cursor.getRest() } );
                 return {};
             }
 
             /** @brief 피연산자 값입니다(UTS #35: n 절댓값, i 정수부, v 보이는 소수 자리 수, f 보이는 소수 자리, t 뒤의 0 을 뗀 f, e · c 압축 표기의 지수). */
-            static float64 readOperand( utf8 operand, const PluralOperands& operands )
+            static float64 readOperand( utf8 operand, const CultureInfo::PluralOperands& operands )
             {
                 switch ( operand )
                 {
@@ -186,14 +184,14 @@ namespace sw
             }
 
             /** @brief 보기 하나(`15`, `2~16`, `0.0~1.5`, `1c6`)를 @p outListSample 에 펼쳐 넣습니다. */
-            [[nodiscard]] static expected<void> readSampleItem( string_view item, vector<PluralOperands>& outListSample )
+            [[nodiscard]] static expected<void> readSampleItem( string_view item, vector<CultureInfo::PluralOperands>& outListSample )
             {
                 const size_t tilde = item.find( '~' );
                 if ( tilde == string_view::npos )
                 {
-                    PluralOperands operands;
-                    if ( PluralOperands::parseSample( item, operands ) == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "sample is not a number", item } );
+                    CultureInfo::PluralOperands operands;
+                    if ( CultureInfo::PluralOperands::parseSample( item, operands ) == false )
+                        return unexpected( Error{ Error::Type::InvalidArgument, "sample is not a number", item } );
                     outListSample.push_back( operands );
                     return {};
                 }
@@ -207,11 +205,11 @@ namespace sw
                 const bool bSameDecimals = bRead && startFraction == endFraction;
                 const bool bRangeInvalid = bSameDecimals && ( end < start || end - start >= kMaxSampleRange );
                 if ( bSameDecimals == false || bRangeInvalid )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "sample range is not two numbers with the same decimals, in order and short", item } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "sample range is not two numbers with the same decimals, in order and short", item } );
                 for ( int64 scaled = start; scaled <= end; ++scaled )
                 {
-                    PluralOperands              operands;
-                    [[maybe_unused]] const bool bParsed = PluralOperands::parseSample( formatScaled( scaled, startFraction ), operands );
+                    CultureInfo::PluralOperands operands;
+                    [[maybe_unused]] const bool bParsed = CultureInfo::PluralOperands::parseSample( formatScaled( scaled, startFraction ), operands );
                     SW_ASSERT( bParsed ); // 방금 숫자로 쓴 글이다
                     outListSample.push_back( operands );
                 }
@@ -219,7 +217,7 @@ namespace sw
             }
 
             /** @brief 규칙 글의 보기 부분(`@integer 0, 2~16, … @decimal 0.0~1.5, …`)을 읽습니다. 보기가 없으면 빈 목록입니다. */
-            [[nodiscard]] static expected<void> readSamples( string_view text, vector<PluralOperands>& outListSample )
+            [[nodiscard]] static expected<void> readSamples( string_view text, vector<CultureInfo::PluralOperands>& outListSample )
             {
                 size_t at = text.find( '@' );
                 while ( at != string_view::npos )
@@ -228,7 +226,7 @@ namespace sw
                     string_view  section = text.substr( at + 1, next == string_view::npos ? string_view::npos : next - at - 1 );
                     const bool   bType   = section.substr( 0, kIntegerSamples.size() ) == kIntegerSamples || section.substr( 0, kDecimalSamples.size() ) == kDecimalSamples;
                     if ( bType == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "samples start with @integer or @decimal", section } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "samples start with @integer or @decimal", section } );
                     section = section.substr( kIntegerSamples.size() );
                     while ( section.empty() == false )
                     {
@@ -246,14 +244,14 @@ namespace sw
                 return {};
             }
 
-            static bool matches( const PluralRuleSet::Clause& relation, const PluralOperands& operands )
+            static bool matches( const CultureInfo::PluralRuleSet::Clause& relation, const CultureInfo::PluralOperands& operands )
             {
                 float64 value = readOperand( relation._operand, operands );
                 if ( relation._modulus > 0.0 )
                     value = MathUtil::fmod( value, relation._modulus );
                 const bool bInteger = MathUtil::floor( value ) == value;
                 bool       bInList  = false;
-                for ( const PluralRuleSet::Clause::Range& range : relation._listRange )
+                for ( const CultureInfo::PluralRuleSet::Clause::Range& range : relation._listRange )
                 {
                     // 범위는 정수만 받는다 — `n = 3..10` 은 3.5 에 거짓. 한 값은 같은지만 본다(`n = 1` 은 1.0 에 참).
                     const bool bInRange = range._min == range._max ? value == range._min : bInteger && range._min <= value && value <= range._max;
@@ -264,7 +262,7 @@ namespace sw
         };
     } // namespace
 
-    PluralOperands PluralOperands::makeInteger( int64 value )
+    CultureInfo::PluralOperands CultureInfo::PluralOperands::makeInteger( int64 value )
     {
         PluralOperands operands;
         const uint64   absoluteValue = MathUtil::absAsUnsigned( value );
@@ -273,13 +271,13 @@ namespace sw
         return operands;
     }
 
-    bool PluralOperands::canMakeInteger( float64 value )
+    bool CultureInfo::PluralOperands::canMakeInteger( float64 value )
     {
         // int64 끝 값을 float64 로 바꾸면 -2^63 · 2^63 이다. 2^63 은 int64 에 들지 않아 미만으로 견준다.
         return static_cast<float64>( std::numeric_limits<int64>::min() ) <= value && value < static_cast<float64>( std::numeric_limits<int64>::max() );
     }
 
-    PluralOperands PluralOperands::makeDecimal( float64 value, uint32 visibleFractionCount )
+    CultureInfo::PluralOperands CultureInfo::PluralOperands::makeDecimal( float64 value, uint32 visibleFractionCount )
     {
         PluralOperands operands;
         float64        scale = 1.0;
@@ -305,7 +303,7 @@ namespace sw
         return operands;
     }
 
-    bool PluralOperands::parseSample( string_view text, PluralOperands& outOperands )
+    bool CultureInfo::PluralOperands::parseSample( string_view text, PluralOperands& outOperands )
     {
         // 지수(`c` · `e`)는 소수점을 오른쪽으로 옮긴다 — `1.1c6` 은 1100000, `1.0000001c6` 은 1000000.1(v = 1).
         const size_t exponentAt      = text.find_first_of( "ce" );
@@ -344,12 +342,12 @@ namespace sw
         return true;
     }
 
-    expected<void> PluralRuleSet::compileRule( string_view keyword, string_view ruleText )
+    expected<void> CultureInfo::PluralRuleSet::compileRule( string_view keyword, string_view ruleText )
     {
         using Internal          = PluralRuleSetInternal;
         PluralCategory category = PluralCategory::Other;
         if ( CultureInfo::tryParsePluralKeyword( keyword, category ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "unknown plural category (zero, one, two, few, many, other)", keyword } );
+            return unexpected( Error{ Error::Type::NotFound, "unknown plural category (zero, one, two, few, many, other)", keyword } );
         const size_t           index       = static_cast<size_t>( category );
         const bool             bOther      = category == PluralCategory::Other;
         const size_t           sampleStart = ruleText.find( '@' );
@@ -358,7 +356,7 @@ namespace sw
         vector<PluralOperands> listSample;
         expected<void>         read{};
         if ( bOther && StringUtil::trim( ruleText.substr( 0, sampleStart ) ).empty() == false )
-            read = unexpected( Error{ ErrorType::InvalidArgument, "other is the rest and takes samples only" } );
+            read = unexpected( Error{ Error::Type::InvalidArgument, "other is the rest and takes samples only" } );
         else if ( bOther == false )
             read = Internal::readRule( ruleText, rule );
         if ( read.has_value() )
@@ -375,13 +373,13 @@ namespace sw
         return {};
     }
 
-    size_t PluralRuleSet::countSamples( PluralCategory category ) const
+    size_t CultureInfo::PluralRuleSet::countSamples( PluralCategory category ) const
     {
         const size_t index = static_cast<size_t>( category );
         return index < SW_COUNT_OF( _arrSample ) ? _arrSample[index].size() : 0;
     }
 
-    expected<void> PluralRuleSet::verifySamples() const
+    expected<void> CultureInfo::PluralRuleSet::verifySamples() const
     {
         for ( size_t index = 0; index < SW_COUNT_OF( _arrSample ); ++index )
         {
@@ -393,13 +391,13 @@ namespace sw
                 fixed_string<constant::buffer::kMax128> detail;
                 formatstring( detail, "n=%# (v=%#, e=%#) of %# selects %#", sample._absoluteValue, sample._visibleFractionCount, sample._exponent,
                               CultureInfo::getPluralKeyword( static_cast<PluralCategory>( index ) ), CultureInfo::getPluralKeyword( static_cast<PluralCategory>( selected ) ) );
-                return unexpected( Error{ ErrorType::InvalidArgument, "a sample selects another category - the rule text does not match its CLDR samples", detail.c_str() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a sample selects another category - the rule text does not match its CLDR samples", detail.c_str() } );
             }
         }
         return {};
     }
 
-    PluralCategory PluralRuleSet::select( const PluralOperands& operands ) const
+    PluralCategory CultureInfo::PluralRuleSet::select( const PluralOperands& operands ) const
     {
         for ( size_t index = 0; index < SW_COUNT_OF( _arrRule ); ++index )
         {

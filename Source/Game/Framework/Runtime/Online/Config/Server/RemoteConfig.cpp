@@ -30,7 +30,7 @@ namespace sw
                                       0 <= value._rolloutBasisPoints && value._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints && MathUtil::isFinite( value._real );
                 if ( bBasicOk == false )
                     return false;
-                vector<RemoteConfigVariant> listVariant;
+                vector<RemoteConfig::Variant> listVariant;
                 return value._type != RemoteConfigValueType::Experiment || RemoteConfig::parseVariants( value._text, listVariant );
             }
 
@@ -180,7 +180,7 @@ namespace sw
         return StringUtil::isTokenText( key, RemoteConfigInternal::kMaxKeySize, "_." );
     }
 
-    bool RemoteConfig::parseVariants( string_view text, vector<RemoteConfigVariant>& outListVariant )
+    bool RemoteConfig::parseVariants( string_view text, vector<Variant>& outListVariant )
     {
         outListVariant.clear();
         int32 totalWeight = 0;
@@ -192,11 +192,11 @@ namespace sw
             const size_t colon          = part.find( ':' );
             if ( colon == string_view::npos )
                 return false;
-            RemoteConfigVariant variant;
+            Variant variant;
             variant._name        = string( part.substr( 0, colon ) );
             const bool bParsed   = RemoteConfigInternal::isCodeText( variant._name ) && StringUtil::parseInt( part.substr( colon + 1 ), variant._weightBasisPoints );
             const bool bWeightOk = bParsed && 0 < variant._weightBasisPoints && variant._weightBasisPoints <= RemoteConfigValue::kFullRolloutPoints - totalWeight;
-            if ( bWeightOk == false || VectorUtil::containsBy<&RemoteConfigVariant::_name>( outListVariant, variant._name ) )
+            if ( bWeightOk == false || VectorUtil::containsBy<&Variant::_name>( outListVariant, variant._name ) )
                 return false;
             totalWeight += variant._weightBasisPoints;
             outListVariant.push_back( std::move( variant ) );

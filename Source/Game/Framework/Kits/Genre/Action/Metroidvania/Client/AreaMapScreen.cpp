@@ -164,7 +164,7 @@ namespace sw
             Internal::placeWidget( *cell, topLeft, bottomRight, false );
             (void)map.addChild( std::move( cell ) );
         }
-        for ( const AreaMapMarker& marker : _listMarker )
+        for ( const Marker& marker : _listMarker )
         {
             const float2           position = projection->computePanelPosition( marker._position );
             unique_ptr<TextWidget> label    = make_unique<TextWidget>();

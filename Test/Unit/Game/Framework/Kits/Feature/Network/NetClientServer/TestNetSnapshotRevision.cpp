@@ -224,7 +224,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, DuplicateNetObjectIDKeepsOneState )
 /** @brief [NetSnapshotRevisionTest] 델타는 기준과 판이 다른 복제 객체만 싣고, 기록은 (복제 객체, 판)만 들며, 받는 쪽은 같은 상태를 복원한다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedNetObjects )
 {
-    static_assert( std::is_trivially_copyable<NetSentObject>::value && sizeof( NetSentObject ) <= 16, "보낸 기록은 상태 바이트 없이 (복제 객체, 판)만 든다" );
+    static_assert( std::is_trivially_copyable<NetSentSnapshot::ObjectRecord>::value && sizeof( NetSentSnapshot::ObjectRecord ) <= 16, "보낸 기록은 상태 바이트 없이 (복제 객체, 판)만 든다" );
     using Internal = NetSnapshotRevisionTestInternal;
     vector<NetObjectState> listWorld;
     listWorld.push_back( Internal::makeNetObject( 1, 11, 10 ) ); // 기준과 같은 판
@@ -235,11 +235,11 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedNetObjects )
     const NetOwnerState  ownerState;
     NetSentSnapshot      baseline;
     baseline._tick = 5;
-    baseline._listNetObject.push_back( NetSentObject{ 10, 1 } );
-    baseline._listNetObject.push_back( NetSentObject{ 20, 2 } );
-    baseline._listNetObject.push_back( NetSentObject{ 90, 9 } ); // 사라진 복제 객체
+    baseline._listNetObject.push_back( NetSentSnapshot::ObjectRecord{ 10, 1 } );
+    baseline._listNetObject.push_back( NetSentSnapshot::ObjectRecord{ 20, 2 } );
+    baseline._listNetObject.push_back( NetSentSnapshot::ObjectRecord{ 90, 9 } ); // 사라진 복제 객체
 
-    const NetDeltaSource source{ listWorld, listRelevant, listOrder, ownerState, 6, 0 };
+    const NetSnapshot::DeltaSource source{ listWorld, listRelevant, listOrder, ownerState, 6, 0 };
     NetSnapshotBody      body;
     NetSentSnapshot      written;
     vector<uint8>        listCurrent;
@@ -480,7 +480,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, OneNetObjectGoesEvenWhenTheOwnerStateFill
     NetOwnerState        ownerState;
     ownerState._buffer.assign( 200, uint8{ 7 } );
     ownerState._bPresent = true;
-    const NetDeltaSource source{ listWorld, listRelevant, listOrder, ownerState, 6, 0 };
+    const NetSnapshot::DeltaSource source{ listWorld, listRelevant, listOrder, ownerState, 6, 0 };
     NetSnapshotBody      body;
     NetSentSnapshot      written;
     vector<uint8>        listCurrent;
@@ -508,7 +508,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, PartialBaselinelessSnapshotKeepsWhatTheCl
     NetOwnerState        heavyOwnerState;      // 예산을 채워 복제 객체 하나만 실린다(첫 항목 예외)
     heavyOwnerState._buffer.assign( 200, uint8{ 7 } );
     heavyOwnerState._bPresent = true;
-    const NetDeltaSource source{ listWorld, listRelevant, listOrder, heavyOwnerState, 6, 0 };
+    const NetSnapshot::DeltaSource source{ listWorld, listRelevant, listOrder, heavyOwnerState, 6, 0 };
     NetSnapshotBody      partial;
     NetSentSnapshot      firstRecord;
     vector<uint8>        currentBytes;
@@ -538,7 +538,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, PartialBaselinelessSnapshotKeepsWhatTheCl
 
     // 다음 델타(기준은 첫 기록)가 나머지를 싣는다 — 관련 셋이 모두 기록에 들어 다 실린 본문이다.
     const NetOwnerState  lightOwnerState;
-    const NetDeltaSource nextSource{ listWorld, listRelevant, listOrder, lightOwnerState, 7, 0 };
+    const NetSnapshot::DeltaSource nextSource{ listWorld, listRelevant, listOrder, lightOwnerState, 7, 0 };
     NetSnapshotBody      rest;
     NetSentSnapshot      secondRecord;
     NetSnapshot::writeDelta( nextSource, &firstRecord, 1000, rest, secondRecord, currentBytes );

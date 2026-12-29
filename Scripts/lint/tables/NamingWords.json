@@ -164,7 +164,6 @@
     "XMLFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
     "JSONFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
     "AssetReferenceFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
-    "Fields": "JSONLinesLogOutput::Fields — JSON 줄의 칸 묶음(사용자 승인 2026-12-30). 도구 이름 XMLFields · JSONFields 와 같은 뜻",
     "Scope": "LogContext::Scope — 내부 클래스 이름이 바깥 형식 이름을 이어받아 Scoped 접두 없이 적는다(사용자 승인 2026-12-30)",
     "do_POST": "http.server.BaseHTTPRequestHandler 덮어쓰기(표준 라이브러리 이름)",
     "do_GET": "http.server.BaseHTTPRequestHandler 덮어쓰기(표준 라이브러리 이름)",

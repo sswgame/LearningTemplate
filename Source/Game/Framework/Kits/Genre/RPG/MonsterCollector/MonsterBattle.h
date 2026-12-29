@@ -76,15 +76,6 @@ namespace sw
         bool    _bBurned{ false }; ///< 화상이고 물리 기술이면 절반이 된다
     };
 
-    /** @brief 포획 판정 결과입니다. */
-    struct MonsterCaptureResult
-    {
-        int32 _catchValue{ 0 };  ///< 보정 포획률 a(255 이상이면 반드시 잡힌다)
-        int32 _shakeChance{ 0 }; ///< 흔들림 한 번의 기준 b(0..65535 와 비교한다)
-        int32 _shakes{ 0 };      ///< 흔들린 횟수(0..3, 화면 연출에 쓴다)
-        bool  _bCaught{ false };
-    };
-
     /** @brief `MonsterBattleEvent` 의 종류입니다(`MonsterBattleEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class MonsterBattleEventType : uint8
@@ -144,6 +135,15 @@ namespace sw
     class SW_KIT_API MonsterBattle
     {
     public:
+        /** @brief 포획 판정 결과입니다. */
+        struct CaptureResult
+        {
+            int32 _catchValue{ 0 };  ///< 보정 포획률 a(255 이상이면 반드시 잡힌다)
+            int32 _shakeChance{ 0 }; ///< 흔들림 한 번의 기준 b(0..65535 와 비교한다)
+            int32 _shakes{ 0 };      ///< 흔들린 횟수(0..3, 화면 연출에 쓴다)
+            bool  _bCaught{ false };
+        };
+
         REFLECT_BODY();
 
         // 두 편은 판의 int32 팀 번호다(`TeamAttitude.h` 의 `kPlayerTeam` · `kEnemyTeam`). 편마다 칸이 있어 팀 없음은 받지 않는다.
@@ -179,7 +179,7 @@ namespace sw
          * @brief 3, 4세대 포획 공식입니다. a = ⌊(3M − 2H) × 포획률 × 볼 / 3M⌋ × 상태(수면과 얼음은 2, 마비, 독, 화상은 1.5),
          *        b = ⌊(R − 1) × √√R / √√⌊R × 255 / a⌋⌋ 이고(R = 65536), 0..R−1 을 네 번 굴려 모두 b 미만이면 잡힙니다. 수치는 카탈로그의 @p rules 다(적은 값은 초기값).
          */
-        static MonsterCaptureResult computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, DeterministicRandom32& random );
+        static CaptureResult computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, DeterministicRandom32& random );
 
         /**
          * @brief 기대 피해(난수 평균, 급소 없음, 명중률 곱)입니다. 트레이너 AI 가 씁니다.

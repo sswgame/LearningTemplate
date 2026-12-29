@@ -42,42 +42,6 @@ namespace sw::editor
     class AssetWriter;
 
     /**
-     * @brief 프로필의 절 하나입니다 — 파일의 원소 하나이고 속성 격자의 대상 하나다(깊이별 변형 임계값 `<Strain>` 은 목록이라 따로 고친다).
-     * @details 절을 더하면 `getAll` 표의 한 줄만 더한다 — 창은 표를 돌며 그리고, 쓰기도 그 줄을 받는다.
-     */
-    struct DestructionProfileSection
-    {
-        const utf8* ( *_pGetTitle )(); ///< 격자의 제목
-        const utf8* _pEditLabel;       ///< 되돌리기 단계의 이름
-        const utf8* _pElement;         ///< 원소 이름. 루트 원소 자신의 속성이면 nullptr
-        const TypeInfo* ( *_pGetType )();
-        void* ( *_pGetInstance )( DestructionProfile& profile ); ///< 편집 사본에서 그 절의 자리
-
-        /** @brief 창에 그리는 차례의 절 전부입니다. 첫 줄이 루트 절이다. */
-        static span<const DestructionProfileSection> getAll();
-    };
-
-    /** @brief 미리보기 대상의 지금 파괴 상태입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
-    struct DestructionPreviewState
-    {
-        uint32 _pieceCount{ 0 };              ///< 파쇄 에셋의 조각(잎) 수
-        uint32 _detachedPieceCount{ 0 };      ///< 앵커에서 떨어진 조각 수(쪼개지기 전에는 0)
-        uint32 _dynamicBodyCount{ 0 };        ///< 지금 움직이는 덩어리 바디 수
-        uint32 _staticBodyCount{ 0 };         ///< 앵커에 붙어 서 있는 조각 바디 수
-        uint8  _bHasSubject{ SW_FALSE };      ///< 미리보기 씬에 대상이 있다
-        uint8  _bHasFractureData{ SW_FALSE }; ///< 대상이 파쇄 에셋을 읽었다(메시 곁에 `.fracture` 가 있다)
-        uint8  _bFractured{ SW_FALSE };       ///< 대상이 쪼개졌다
-    };
-
-    /** @brief 미리보기 위에 겹쳐 그릴 선분 하나입니다(월드 — 대상은 미리보기 씬의 원점에 놓여 메시 공간과 같다). 값만 든다(MVVM 계약 — 창은 이 값만 그린다). */
-    struct DestructionPreviewLine
-    {
-        float3 _from{};
-        float3 _to{};
-        uint8  _bLink{ SW_FALSE }; ///< 조각 사이의 연결 선이다(아니면 조각 상자의 모서리)
-    };
-
-    /**
      * @class DestructionPreviewViewModel
      * @brief 파괴 미리보기 창의 상태와 명령입니다. 파일 머리말 참고. 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다(없는 파일은 빈 프로필로 시작한다).
      */
@@ -85,6 +49,42 @@ namespace sw::editor
     class DestructionPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
+        /**
+         * @brief 프로필의 절 하나입니다 — 파일의 원소 하나이고 속성 격자의 대상 하나다(깊이별 변형 임계값 `<Strain>` 은 목록이라 따로 고친다).
+         * @details 절을 더하면 `getAll` 표의 한 줄만 더한다 — 창은 표를 돌며 그리고, 쓰기도 그 줄을 받는다.
+         */
+        struct ProfileSection
+        {
+            const utf8* ( *_pGetTitle )(); ///< 격자의 제목
+            const utf8* _pEditLabel;       ///< 되돌리기 단계의 이름
+            const utf8* _pElement;         ///< 원소 이름. 루트 원소 자신의 속성이면 nullptr
+            const TypeInfo* ( *_pGetType )();
+            void* ( *_pGetInstance )( DestructionProfile& profile ); ///< 편집 사본에서 그 절의 자리
+
+            /** @brief 창에 그리는 차례의 절 전부입니다. 첫 줄이 루트 절이다. */
+            static span<const ProfileSection> getAll();
+        };
+
+        /** @brief 미리보기 대상의 지금 파괴 상태입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
+        struct State
+        {
+            uint32 _pieceCount{ 0 };              ///< 파쇄 에셋의 조각(잎) 수
+            uint32 _detachedPieceCount{ 0 };      ///< 앵커에서 떨어진 조각 수(쪼개지기 전에는 0)
+            uint32 _dynamicBodyCount{ 0 };        ///< 지금 움직이는 덩어리 바디 수
+            uint32 _staticBodyCount{ 0 };         ///< 앵커에 붙어 서 있는 조각 바디 수
+            uint8  _bHasSubject{ SW_FALSE };      ///< 미리보기 씬에 대상이 있다
+            uint8  _bHasFractureData{ SW_FALSE }; ///< 대상이 파쇄 에셋을 읽었다(메시 곁에 `.fracture` 가 있다)
+            uint8  _bFractured{ SW_FALSE };       ///< 대상이 쪼개졌다
+        };
+
+        /** @brief 미리보기 위에 겹쳐 그릴 선분 하나입니다(월드 — 대상은 미리보기 씬의 원점에 놓여 메시 공간과 같다). 값만 든다(MVVM 계약 — 창은 이 값만 그린다). */
+        struct Line
+        {
+            float3 _from{};
+            float3 _to{};
+            uint8  _bLink{ SW_FALSE }; ///< 조각 사이의 연결 선이다(아니면 조각 상자의 모서리)
+        };
+
         REFLECT_BODY( DevReflect );
         /// @brief 충격의 처음 값입니다 — 변형(기본 프로필의 깊이별 임계값 60 · 90 · 40 을 모두 넘는다) · 반경(m) · 충격량(N*s).
         static constexpr float32 kDefaultImpactStrain  = 200.0f;
@@ -109,12 +109,12 @@ namespace sw::editor
         [[nodiscard]] bool applyText( string_view text );
 
         /** @brief 절 @p section 의 편집 인스턴스입니다(속성 격자의 대상). */
-        [[nodiscard]] void* editSection( const DestructionProfileSection& section );
+        [[nodiscard]] void* editSection( const ProfileSection& section );
         /**
          * @brief 편집 사본의 절 @p section 을 원문에 쓰고 그 절의 되돌리기 이름으로 알립니다. 속성 격자가 절의 칸을 고친 뒤 부른다(`EditorPropertyGridTarget::_onEdited`).
          * @details 고친 원문이 프로필 규칙에 맞지 않으면 쓰지 않고 편집 사본을 원문으로 되돌린다.
          */
-        void commitSection( const DestructionProfileSection& section );
+        void commitSection( const ProfileSection& section );
 
         /** @brief 깊이별 변형 임계값입니다(깊이 0 = 루트 묶음). 더 깊은 묶음은 마지막 값을 쓴다. */
         const vector<float32>& getStrainThresholdList() const;
@@ -139,7 +139,7 @@ namespace sw::editor
         /** @brief 확정한 메시를 @p pScene 에 파괴 대상으로 놓고(경로 · 프로필이 바뀌었거나 다시 놓기를 청했을 때만) 프로필 @p profilePath 를 겁니다. 문서를 읽지 못했으면 부르는 쪽이 부르지 않는다. */
         void syncSubject( Scene* pScene, string_view profilePath );
         /** @brief @p pScene 에 놓은 대상의 파괴 상태를 모읍니다(@p outState 를 비우고 채운다). */
-        void gatherPreview( Scene* pScene, DestructionPreviewState& outState ) const;
+        void gatherPreview( Scene* pScene, State& outState ) const;
         /** @brief 대상 가운데에 폭발 피해를 줍니다(Impact 단추 — 충격 변형 · 반경 · 충격량 칸의 값). 대상이 없거나 메시를 아직 읽지 못했으면 아무것도 하지 않습니다. */
         void applyImpact( Scene* pScene ) const;
 
@@ -156,7 +156,7 @@ namespace sw::editor
         uint8& editDrawPieces() { return _bDrawPieces; }
         uint8& editDrawLinks() { return _bDrawLinks; }
         /** @brief 켠 겹쳐 그리기의 선분을 @p outListLine 에 모읍니다(비우고 채운다). 대상이 없거나 파쇄 에셋을 아직 읽지 못했으면 비어 있습니다. */
-        void collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outListLine ) const;
+        void collectOverlayLines( Scene* pScene, vector<Line>& outListLine ) const;
 
         // ------------------------------------------------------------------------------
         // 다시 쪼개기 — `.fracture` 는 모델 임포트의 산출물이라 직접 쓰지 않는다. 원본의 임포트 예외 `fracture` 를 고쳐 그 원본만 다시 임포트한다
@@ -189,7 +189,7 @@ namespace sw::editor
          */
         FUNCTION( TestCallable )
         static void appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
-                                        vector<DestructionPreviewLine>& inoutListLine );
+                                        vector<Line>& inoutListLine );
 
         /**
          * @brief 쪼개기 설정 @p base 의 조각 수 · 시드를 바꾼 값을 임포트 예외의 글(JSON 객체)로 만듭니다. 모든 칸을 적는다 — 예외는 규칙 값 위에 겹쳐 읽혀 기본값과 같은 칸을 빼면 규칙 값이 남는다.

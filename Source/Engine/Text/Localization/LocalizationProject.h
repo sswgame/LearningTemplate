@@ -106,62 +106,6 @@ namespace sw
 
     // 표 루트와 항목(`<entry …/>`)의 속성 스키마다 — `XMLFields` 가 이 칸으로 읽고 쓰며 필수 칸 · 값 꼴 · 모르는 속성을 본다(원본 · 번역 표가 같은 길).
 
-    /** @brief 원본 · 번역 표의 루트(`<SourceStringTable culture>` · `<TranslationTable culture>`)입니다. */
-    REFLECT()
-    struct LocalizationTableDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _culture;
-    };
-
-    /** @brief 목록 원소 `<item>글</item>` 하나입니다(출처 · 문화권 · 표 이름 · 코드 뿌리 · 규칙 원소). */
-    REFLECT()
-    struct LocalizationItemDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( XMLForm = Text )
-        string _text;
-    };
-
-    /** @brief 원본 표의 `<entry key source context comment maxLength>` 입니다. */
-    REFLECT()
-    struct SourceTextEntryDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _key;
-        PROPERTY( Required )
-        string _source;
-        PROPERTY()
-        string _context;
-        PROPERTY()
-        string _comment;
-        PROPERTY()
-        uint32 _maxLength{ 0 }; ///< 0 = 제한 없음
-    };
-
-    /** @brief 번역 표의 `<entry key text sourceHash review translatorComment>` 입니다. */
-    REFLECT()
-    struct TranslationEntryDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _key;
-        PROPERTY( Required )
-        string _text;
-        PROPERTY()
-        string _sourceHash; ///< 16 자리 16 진수(읽은 뒤 `Hash::tryParseText`)
-        PROPERTY( Name = "review" )
-        bool _bReview{ false }; ///< NOLINT(sw-bool-flag): 스키마 집합체다(XMLFields 가 칸마다 쓴다)
-        PROPERTY()
-        string _translatorComment;
-    };
-
     /** @brief 번역 한 줄이 지금 원문에 대해 어떤 상태인지입니다. */
     ENUM()
     enum class TranslationState : uint8

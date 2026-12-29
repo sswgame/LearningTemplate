@@ -35,15 +35,6 @@ namespace sw::editor
         Count,
     };
 
-    /** @brief 표 한 줄에 그릴 값입니다. 카탈로그를 받을 때 한 번 만든다(켜짐 · 꺼진 까닭 · 버전 글을 프레임마다 선형 탐색 · 문자열 조립으로 다시 얻지 않는다). */
-    struct ModuleRow
-    {
-        const ModuleManifest* _pManifest{ nullptr }; ///< `_catalog` 의 매니페스트(다음 `applyModuleTable` 까지 유효)
-        string                _version{};            ///< `ModuleVersion::toString`
-        string                _inactiveReason{};     ///< 켜져 있으면 비어 있다
-        bool                  _bActive{ false };
-    };
-
     /**
      * @class ModulesViewModel
      * @brief 모듈 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -52,6 +43,15 @@ namespace sw::editor
     class ModulesViewModel
     {
     public:
+        /** @brief 표 한 줄에 그릴 값입니다. 카탈로그를 받을 때 한 번 만든다(켜짐 · 꺼진 까닭 · 버전 글을 프레임마다 선형 탐색 · 문자열 조립으로 다시 얻지 않는다). */
+        struct ModuleRow
+        {
+            const ModuleManifest* _pManifest{ nullptr }; ///< `_catalog` 의 매니페스트(다음 `applyModuleTable` 까지 유효)
+            string                _version{};            ///< `ModuleVersion::toString`
+            string                _inactiveReason{};     ///< 켜져 있으면 비어 있다
+            bool                  _bActive{ false };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 표에 보이는 종류 순서입니다. */
         static constexpr ModuleType kArrTypeOrder[] = { ModuleType::GameFramework, ModuleType::Kit, ModuleType::EditorExtension, ModuleType::DevFeature, ModuleType::RHI, ModuleType::Editor, ModuleType::Game };

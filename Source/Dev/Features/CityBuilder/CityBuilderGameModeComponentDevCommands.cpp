@@ -159,7 +159,7 @@ namespace sw
                     return false;
                 const CitySimulation& city = gameMode.getCity();
                 outValue                   = 0.0;
-                for ( const CityBuilding& building : city.getBuildings() )
+                for ( const CitySimulation::Building& building : city.getBuildings() )
                 {
                     if ( building._bAlive == SW_TRUE && city.findTile( building._origin._x, building._origin._y )->_zone != 0 )
                         outValue += 1.0;
@@ -198,7 +198,7 @@ namespace sw
                     return false;
                 const hashed_string buildingID( query._key );
                 int32               count = 0;
-                for ( const CityBuilding& building : ( *director )->getCity().getBuildings() )
+                for ( const CitySimulation::Building& building : ( *director )->getCity().getBuildings() )
                 {
                     count += building._bAlive == SW_TRUE && building._pDef->_id == buildingID ? 1 : 0;
                 }
@@ -214,7 +214,7 @@ namespace sw
                     return false;
                 const hashed_string good( query._key );
                 int32               count = 0;
-                for ( const CityBuilding& building : ( *director )->getCity().getBuildings() )
+                for ( const CitySimulation::Building& building : ( *director )->getCity().getBuildings() )
                 {
                     const bool bStorage = building._bAlive == SW_TRUE && building._pDef->_type == CityBuildingType::Storage;
                     count += bStorage ? building._stock.getItemCount( good ) : 0;
@@ -232,7 +232,7 @@ namespace sw
                 int2 tile{};
                 if ( readTile( { string( listPart[0] ), string( listPart[1] ) }, 0, tile ) == false )
                     return false;
-                const CityTile* const pTile = ( *director )->getCity().findTile( tile._x, tile._y );
+                const CitySimulation::Tile* const pTile = ( *director )->getCity().findTile( tile._x, tile._y );
                 if ( pTile == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pTile->_desirability ) );

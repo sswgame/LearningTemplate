@@ -60,7 +60,7 @@ namespace
         {
             MeshMorphTarget target{};
             target._name = hashed_string( "Smile" );
-            MeshMorphDelta delta{};
+            MeshMorphTarget::Delta delta{};
             delta._vertexIndex = 1;
             delta._position    = float3{ 0.5f, 0.0f, 0.0f };
             target._listDelta.push_back( delta );

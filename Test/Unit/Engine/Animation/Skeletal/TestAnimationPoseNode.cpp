@@ -104,7 +104,7 @@ namespace
             return skeleton;
         }
 
-        /** @brief 이름 하나에 길이만 있는 입력 클립 하나를 내는 클립 풀이입니다(애니메이터의 `SkeletalAnimatorClipSource` 자리). */
+        /** @brief 이름 하나에 길이만 있는 입력 클립 하나를 내는 클립 풀이입니다(애니메이터의 `SkeletalAnimatorComponent::ClipSource` 자리). */
         class SingleClipSource final : public IAnimationPlayableSource
         {
         public:
@@ -305,9 +305,9 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
     AnimationParameterSet     parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams params;
-    params._pSampler       = &sampler;
-    params._pParameter     = &parameter;
-    params._pSkeleton      = &skeleton;
+    params._pSampler          = &sampler;
+    params._pParameter        = &parameter;
+    params._pSkeleton         = &skeleton;
     params._pListMirroredBone = &listMirrored;
 
     const quaternion raise = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, 0.5f );
@@ -362,8 +362,8 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
     AnimationParameterSet     parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams params;
-    params._pSampler       = &sampler;
-    params._pParameter     = &parameter;
+    params._pSampler          = &sampler;
+    params._pParameter        = &parameter;
     params._pListMirroredBone = &listMirrored;
 
     const MirrorPoseNode reused( clip, CoordinateAxis::X );
@@ -512,9 +512,9 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     AnimationParameterSet  parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams params;
-    params._pSampler       = &sampler;
-    params._pParameter     = &parameter;
-    params._pSkeleton      = &skeleton;
+    params._pSampler          = &sampler;
+    params._pParameter        = &parameter;
+    params._pSkeleton         = &skeleton;
     params._pListMirroredBone = pMirrored;
 
     // 레퍼런스 포즈는 거울상이라 그대로다.

@@ -17,7 +17,7 @@ namespace sw
             static constexpr float32 kDegenerateLengthSquared = 1e-10f;
 
             /**
-             * @brief 굽는 쪽 방향(`RigTwoBoneSettings::_bendDirection`)을 지금 굽은 방향에 더하는 크기입니다(위 마디 길이 대비).
+             * @brief 굽는 쪽 방향(`RigIKSolver::TwoBoneSettings::_bendDirection`)을 지금 굽은 방향에 더하는 크기입니다(위 마디 길이 대비).
              * @details 위 마디가 사슬 축(뿌리 → 끝)에서 약 2.9 도(sin = 0.05)보다 덜 벌어진 사슬은 굽는 쪽이 이기고, 그보다 굽은 사슬은 지금 평면이 이긴다. 모캡의 조금 거꾸로 꺾인 무릎(1 ~ 2 도)을 덮는 값이다.
              */
             static constexpr float32 kBendHintRatio = 0.05f;
@@ -73,7 +73,7 @@ namespace sw
             }
 
             /** @brief 풀어 낸 위치로 사슬을 돌리고(루트부터) 제한을 적용합니다. */
-            static void applyChain( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3* pPosition, span<const RigJointLimit> listLimit )
+            static void applyChain( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3* pPosition, span<const RigIKSolver::JointLimit> listLimit )
             {
                 const uint32 count = static_cast<uint32>( listChainBone.size() );
                 for ( uint32 index = 0; index + 1 < count; ++index )
@@ -84,14 +84,14 @@ namespace sw
                 }
             }
 
-            static bool hasAnyLimit( span<const RigJointLimit> listLimit )
+            static bool hasAnyLimit( span<const RigIKSolver::JointLimit> listLimit )
             {
-                return ContainerUtil::containsIf( listLimit, []( const RigJointLimit& limit )
+                return ContainerUtil::containsIf( listLimit, []( const RigIKSolver::JointLimit& limit )
                 { return limit._type != RigJointLimitType::None; } );
             }
 
             /** @brief 본의 지금 로컬 회전에 제한을 겁니다. */
-            static void applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit )
+            static void applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigIKSolver::JointLimit& limit )
             {
                 if ( limit._type == RigJointLimitType::None )
                     return;
@@ -132,7 +132,7 @@ namespace sw
     }
 
     bool RigIKSolver::solveTwoBone( RigPoseBuffer& pose, uint32 rootBone, uint32 midBone, uint32 endBone, const float3& target, const float3* pPole,
-                                    const RigTwoBoneSettings& settings, const RigSolveSpace& space )
+                                    const TwoBoneSettings& settings, const RigSolveSpace& space )
     {
         const float3  rootPosition       = pose.getModelPosition( rootBone );
         const float3  midPosition        = pose.getModelPosition( midBone );
@@ -190,8 +190,8 @@ namespace sw
         return bReached;
     }
 
-    bool RigIKSolver::solveFABRIK( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3& target, span<const RigJointLimit> listLimit,
-                                   const RigChainSettings& settings, const RigSolveSpace& space )
+    bool RigIKSolver::solveFABRIK( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3& target, span<const JointLimit> listLimit,
+                                   const ChainSettings& settings, const RigSolveSpace& space )
     {
         const uint32 count = static_cast<uint32>( listChainBone.size() );
         SW_ASSERT( count <= kMaxChainBone ); // 읽는 쪽(리그 노드 · 리타깃)이 긴 사슬을 로드 오류로 거절한다
@@ -252,8 +252,8 @@ namespace sw
         return ( pose.getModelPosition( listChainBone[count - 1] ) - goal ).getLength() <= settings._tolerance;
     }
 
-    bool RigIKSolver::solveCCD( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3& target, span<const RigJointLimit> listLimit,
-                                const RigChainSettings& settings, const RigSolveSpace& space )
+    bool RigIKSolver::solveCCD( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3& target, span<const JointLimit> listLimit,
+                                const ChainSettings& settings, const RigSolveSpace& space )
     {
         const uint32 count = static_cast<uint32>( listChainBone.size() );
         if ( count < 2 )

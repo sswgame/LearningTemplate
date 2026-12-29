@@ -24,7 +24,7 @@ namespace sw
         using ServiceTTLBackfillProgressKey                   = ServiceKey<kServiceTTLBackfillProgressKeyLayout>;
 
         /** @brief TTL 색인 백필의 쪽 하나입니다. 규칙의 표(`_keyPrefix` 아래)를 읽어 레코드마다 색인 줄을 넣는다. */
-        class ServiceTTLIndexBackfillStep final : public IServiceBackfillStep
+        class ServiceTTLIndexBackfillStep final : public ServiceBackfillRecord::IStep
         {
         public:
             explicit ServiceTTLIndexBackfillStep( const ServiceTTLRule& rule )
@@ -34,7 +34,7 @@ namespace sw
             }
 
             [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
-                                                      ServiceBackfillPage& outPage ) override
+                                                      ServiceBackfillRecord::IStep::Page& outPage ) override
             {
                 _indexedCount = 0;
                 vector<ServiceRecord>    listRecord;
@@ -116,9 +116,9 @@ namespace sw
     } // namespace
 
     ServiceStoreResult ServiceTTLRule::sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, UnixMilliseconds now, int32 maxScanCount, int32 maxDeleteCount,
-                                              ServiceTTLSweepReport& outReport )
+                                              SweepReport& outReport )
     {
-        outReport = ServiceTTLSweepReport{};
+        outReport = SweepReport{};
         if ( inoutRule.isValid() == false )
             return ServiceStoreResult::Invalid;
         const UnixMilliseconds cutoff = now - inoutRule._expireAfter;
@@ -196,7 +196,7 @@ namespace sw
     }
 
     ServiceStoreResult ServiceTTLRule::backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
-                                                         ServiceTTLSweepReport& inoutReport )
+                                                         SweepReport& inoutReport )
     {
         const optional<ServiceTTLBackfillProgressKey> progressKey = ServiceTTLBackfillProgressKey::tryMake( rule._table.view(), rule._keyPrefix );
         if ( progressKey.has_value() == false )
@@ -271,7 +271,7 @@ namespace sw
     }
 
     ServiceStoreResult ServiceTTLRule::sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,
-                                                      int32 maxDeleteCount, ServiceTTLSweepReport& outReport )
+                                                      int32 maxDeleteCount, SweepReport& outReport )
     {
         string cursor; // 회차 안에서만 쓴다 - Conflict 로 남긴 줄을 이번 회차에 다시 보지 않으려는 것이다
         while ( outReport._scannedCount < maxScanCount && outReport._deletedCount < maxDeleteCount )
@@ -317,7 +317,7 @@ namespace sw
     }
 
     ServiceStoreResult ServiceTTLRule::expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
-                                                            string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone )
+                                                            string_view target, UnixMilliseconds cutoff, SweepReport& inoutReport, bool& outbEntryDone )
     {
         vector<ServiceRecord> listTarget;
         bool                  bEntryDone = true; // 색인 줄도 지울지다

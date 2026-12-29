@@ -6,17 +6,20 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
-#include "Engine/Rendering/Renderer/Frame/Packet/PostProcessMaterialManager.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct RenderViewSettings;
+    class Material;
     struct FrameViewports;
     struct RenderFramePacket;
     struct RenderViewRequest;
@@ -30,18 +33,6 @@ namespace sw
 
     enum class ThermalStatus : uint8;
 
-    /** @brief `RenderPacketViewSetup::populateMainView` 가 고른 이번 프레임의 시점입니다. 추가 뷰 고르기와 씬 내용 채우기가 읽습니다. */
-    struct RenderPacketMainView
-    {
-        CameraComponent* _pCamera{ nullptr };          ///< 주 시점 카메라(없으면 주 시점 없는 프레임 — 렌더러가 그리지 않는다)
-        CameraComponent* _pSceneViewCamera{ nullptr }; ///< 씬 뷰 카메라(씬 뷰가 없거나 꺼졌으면 nullptr)
-        uint32           _outputWidth{ 0 };            ///< 주 출력 크기(게임 뷰 RT 면 그 크기, 백버퍼 경로면 스왑체인 크기)
-        uint32           _outputHeight{ 0 };
-        float32          _autoRenderScale{ 1.0f }; ///< 주 시점 · 화면 사각형 뷰에 곱할 자동 렌더 배율
-        RenderViewMode   _sceneViewMode{};         ///< 씬 뷰 툴바의 보기 모드
-        bool             _bCameraCut{ false };     ///< 주 시점 카메라가 컷했거나 바뀌었다(원점 이동만은 아니다 — 시점과 대상의 거리가 그대로다)
-    };
-
     /**
      * @class RenderPacketViewSetup
      * @brief 패킷의 주 시점과 추가 뷰를 정하는 게임 스레드 쪽 상태(추가 뷰 스케줄러 · 그 시계 · 자동 렌더 배율 조정기)입니다.
@@ -50,6 +41,18 @@ namespace sw
     class SW_API RenderPacketViewSetup
     {
     public:
+        /** @brief `RenderPacketViewSetup::populateMainView` 가 고른 이번 프레임의 시점입니다. 추가 뷰 고르기와 씬 내용 채우기가 읽습니다. */
+        struct MainView
+        {
+            CameraComponent* _pCamera{ nullptr };          ///< 주 시점 카메라(없으면 주 시점 없는 프레임 — 렌더러가 그리지 않는다)
+            CameraComponent* _pSceneViewCamera{ nullptr }; ///< 씬 뷰 카메라(씬 뷰가 없거나 꺼졌으면 nullptr)
+            uint32           _outputWidth{ 0 };            ///< 주 출력 크기(게임 뷰 RT 면 그 크기, 백버퍼 경로면 스왑체인 크기)
+            uint32           _outputHeight{ 0 };
+            float32          _autoRenderScale{ 1.0f }; ///< 주 시점 · 화면 사각형 뷰에 곱할 자동 렌더 배율
+            RenderViewMode   _sceneViewMode{};         ///< 씬 뷰 툴바의 보기 모드
+            bool             _bCameraCut{ false };     ///< 주 시점 카메라가 컷했거나 바뀌었다(원점 이동만은 아니다 — 시점과 대상의 거리가 그대로다)
+        };
+
         REFLECT_BODY( DevReflect );
         RenderPacketViewSetup();
         ~RenderPacketViewSetup();
@@ -68,15 +71,15 @@ namespace sw
          * @param sceneViewCameraProvider 씬 뷰 카메라 조회입니다. 씬 뷰가 있을 때만, 씬 틱과 기본 카메라 보장 뒤에 부릅니다.
          * @details 주 출력 크기는 패킷에 이미 풀려 있다(`RenderPacketBuilder::populateScene` 이 백버퍼 크기까지 푼다).
          */
-        RenderPacketMainView populateMainView( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, Scene& activeScene,
-                                               const FrameRenderer* pFrameRenderer );
+        MainView populateMainView( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, Scene& activeScene,
+                                   const FrameRenderer* pFrameRenderer );
         /**
          * @brief 추가 뷰(캡처 카메라 · 화면 사각형) 중 이번 프레임에 그릴 것을 갱신 주기 · 보이는가 · 예산으로 고르고(쉬는 뷰도 실린다), 씬 뷰를 주 출력 여부에 맞춰 넣거나 뺍니다.
          * @details 주 시점 그림자가 정해진 뒤에 부릅니다(추가 뷰의 그림자는 그 뒤 `RenderPacketSceneCollector::populateViewShadows`).
          * @return 이번 프레임에 그리는 추가 뷰(분할 화면 · CCTV) 가운데 카메라가 컷한 것이 있으면 true 입니다(원점 이동만으로 표시한 컷은 세지 않는다).
          * @param renderDeltaTime 실제 경과입니다. 갱신 주기는 실제 시간으로 센다 — 게임 시간이 서도(정지 · 사진 앞 렌더 정착) 버린 뷰를 다시 그린다.
          */
-        [[nodiscard]] bool collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView, RealSeconds renderDeltaTime,
+        [[nodiscard]] bool collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const MainView& mainView, RealSeconds renderDeltaTime,
                                               const FrameRenderer* pFrameRenderer );
         /**
          * @brief 추가 뷰 갱신 주기를 처음부터 셉니다 — 다음 수집에서 모든 뷰가 "한 번도 안 그림" 으로 먼저 그려진다.
@@ -105,6 +108,46 @@ namespace sw
         uint32 getRealtimeReflectionUpdateCount() const;
 
     private:
+        /**
+         * @class PostProcessMaterialManager
+         * @brief 블렌더블이 가리키는 머티리얼의 참조(`MaterialCache::acquire`)를 프레임을 넘어 쥐고, 읽기를 마친(Ready) 것의 렌더 사본을 뷰에 싣습니다.
+         * @details `RenderPacketViewSetup` 이 값으로 소유한다. 뷰마다 `resolve`, 프레임 끝에 `endFrame` 이 이번 프레임에 쓰이지 않은 참조를 놓는다(볼륨을 나가면 머티리얼도 놓인다).
+         *          PostProcess 영역이 아닌 머티리얼(`kMaterialDomainPostProcessDefine` 없음)은 오류를 한 번 남기고 싣지 않는다 — 메시용 셰이더로 풀스크린을 그리지 않는다.
+         *          언리얼은 블렌더블이 UMaterialInterface 를 직접 쥐지만, 여기서는 값(경로)을 들고 이 자리가 참조를 센다(볼륨 값이 데이터라 복사가 싸다).
+         */
+        class SW_API PostProcessMaterialManager
+        {
+        public:
+            PostProcessMaterialManager();
+            ~PostProcessMaterialManager();
+            PostProcessMaterialManager( const PostProcessMaterialManager& )            = delete;
+            PostProcessMaterialManager& operator=( const PostProcessMaterialManager& ) = delete;
+
+            /** @brief @p inoutSettings 의 블렌더블(`_postProcess._listBlendable`)을 차례대로 풀어 `_listPostProcessMaterial` 을 채웁니다(지우고 채운다). 읽는 중인 머티리얼은 다음 프레임에 실린다. */
+            void resolve( RenderViewSettings& inoutSettings );
+            /** @brief 이번 프레임에 어느 뷰도 쓰지 않은 머티리얼 참조를 놓고 프레임 번호를 넘깁니다. 모든 뷰의 `resolve` 뒤에 부릅니다. */
+            void endFrame();
+            /** @brief 쥔 참조를 모두 놓습니다(소멸 · 엔진 서비스가 내려가기 전). */
+            void releaseAll();
+
+        private:
+            /** @brief 참조를 쥔 머티리얼 하나입니다. */
+            struct Entry
+            {
+                hashed_string _path;
+                Material*     _pMaterial{ nullptr };
+                uint64        _lastUsedFrame{ 0 };
+                uint8         _bDomainReported{ SW_FALSE }; ///< PostProcess 영역이 아니라는 오류를 이미 남겼다
+            };
+
+            /** @brief @p path 의 항목을 찾거나 참조를 확보해 만듭니다. 확보하지 못하면 nullptr 입니다. */
+            Entry* getOrCreateEntry( const hashed_string& path );
+
+        private:
+            vector<Entry> _listEntry;
+            uint64        _frame;
+        };
+
         /**
          * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
          * @details 장치에 타임스탬프가 없으면 오류를 한 번 남기고 끕니다(벽시계로 대신하지 않는다).

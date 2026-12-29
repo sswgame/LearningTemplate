@@ -2,24 +2,24 @@
 // 서버 쪽은 같은 프로토콜 항목의 가짜(`OnlineHostTestUtil` 루프백), 스토어 쪽은 가짜 다리다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyBalanceSyncUtil.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestEconomyClient )
 
@@ -211,21 +211,21 @@ namespace
     };
 
     /** @brief 가짜 결제 다리입니다. 받은 요청과 마친 영수증을 기록하고, 낼 결과는 테스트가 넣습니다. */
-    class FakeBillingBridge final : public IStoreBillingBridge
+    class FakeBillingBridge final : public StorePurchaseFlow::IBillingBridge
     {
     public:
-        vector<StoreBillingRequest> _listRequest{};
-        vector<StoreBillingResult>  _listResult{};
-        vector<string>              _listFinished{};
-        uint8                       _bAvailable{ SW_TRUE };
+        vector<StorePurchaseFlow::IBillingBridge::Request> _listRequest{};
+        vector<StorePurchaseFlow::IBillingBridge::Result>  _listResult{};
+        vector<string>                                     _listFinished{};
+        uint8                                              _bAvailable{ SW_TRUE };
 
         const utf8* getStoreName() const override { return "google"; }
-        bool        beginPurchase( const StoreBillingRequest& request ) override
+        bool        beginPurchase( const StorePurchaseFlow::IBillingBridge::Request& request ) override
         {
             _listRequest.push_back( request );
             return _bAvailable == SW_TRUE;
         }
-        void pollResults( vector<StoreBillingResult>& outListResult ) override
+        void pollResults( vector<StorePurchaseFlow::IBillingBridge::Result>& outListResult ) override
         {
             outListResult.insert( outListResult.end(), _listResult.begin(), _listResult.end() );
             _listResult.clear();
@@ -234,20 +234,20 @@ namespace
 
         void pushPurchased( string_view payload )
         {
-            StoreBillingResult& result = _listResult.emplace_back();
-            result._status             = StoreBillingStatus::Purchased;
-            result._receiptPayload     = string( payload );
+            StorePurchaseFlow::IBillingBridge::Result& result = _listResult.emplace_back();
+            result._status                                    = StoreBillingStatus::Purchased;
+            result._receiptPayload                            = string( payload );
         }
     };
 
     /** @brief 흐름 + 가짜 서버 + 가짜 다리입니다. */
     struct PurchaseFlowFixture
     {
-        EconomyClientFixture        _client{};
-        FakeBillingBridge           _bridge{};
-        vector<StorePurchaseReport> _listReport{};
-        OfferCatalog                _offers{};
-        StorePurchaseFlow           _flow;
+        EconomyClientFixture              _client{};
+        FakeBillingBridge                 _bridge{};
+        vector<StorePurchaseFlow::Report> _listReport{};
+        OfferCatalog                      _offers{};
+        StorePurchaseFlow                 _flow;
 
         PurchaseFlowFixture()
             : _flow{ _bridge, _client._economy, _offers, SW_DELEGATE_METHOD( StorePurchaseFlow::ReportDelegate, &PurchaseFlowFixture::onReport, this ) }
@@ -256,7 +256,7 @@ namespace
                 R"(<OfferCatalog><Offer id="gem100" payAmount="1200"><Product store="google" id="gem100"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
         }
 
-        void onReport( const StorePurchaseReport& report ) { _listReport.push_back( report ); }
+        void onReport( const StorePurchaseFlow::Report& report ) { _listReport.push_back( report ); }
 
         void poll()
         {
@@ -443,26 +443,26 @@ SW_TEST_CASE( EconomyClientStateTest, WalletFollowsTheLedger )
     wallet.add( hashed_string{ "gold" }, 50 );
     wallet.add( hashed_string{ "gem" }, 7 );
     EconomyBalanceSyncUtil::applyToWallet( {
-                                           LedgerBalance{    LedgerAssetID::parseOrEmpty( "cur.gold" ), 80},
-                                           LedgerBalance{  LedgerAssetID::parseOrEmpty( "item.stone" ),  3},
-                                           LedgerBalance{LedgerAssetID::parseOrEmpty( "custom.thing" ),  9},
-                                           LedgerBalance{        LedgerAssetID::parseOrEmpty( "cur." ),  1}
+                                               LedgerBalance{    LedgerAssetID::parseOrEmpty( "cur.gold" ), 80},
+                                               LedgerBalance{  LedgerAssetID::parseOrEmpty( "item.stone" ),  3},
+                                               LedgerBalance{LedgerAssetID::parseOrEmpty( "custom.thing" ),  9},
+                                               LedgerBalance{        LedgerAssetID::parseOrEmpty( "cur." ),  1}
     },
-                                       false, wallet );
+                                           false, wallet );
     SW_EXPECT_EQUAL( int64( 80 ), wallet.getBalance( hashed_string{ "gold" } ) );
     SW_EXPECT_EQUAL( int64( 7 ), wallet.getBalance( hashed_string{ "gem" } ) );
     SW_EXPECT_EQUAL( size_t( 2 ), wallet.getBalances().size() );
 
     EconomyBalanceSyncUtil::applyToWallet( {
-                                           LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), -20 }
+                                               LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), -20 }
     },
-                                       false, wallet );
+                                           false, wallet );
     SW_EXPECT_EQUAL( int64( -20 ), wallet.getBalance( hashed_string{ "gold" } ) );
 
     EconomyBalanceSyncUtil::applyToWallet( {
-                                           LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
+                                               LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
     },
-                                       true, wallet );
+                                           true, wallet );
     SW_EXPECT_EQUAL( int64( 1 ), wallet.getBalance( hashed_string{ "gold" } ) );
     SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( hashed_string{ "gem" } ) ); // 스냅샷에 없으면 0 이다
 }
@@ -514,12 +514,12 @@ SW_TEST_CASE( EconomyClientStateTest, BagWithoutEquipmentSkipsUnknownDefinitions
     const LedgerAssetID         known   = LedgerAssetID::parseOrEmpty( "item.core-0000000000000001" );
     const LedgerAssetID         unknown = LedgerAssetID::parseOrEmpty( "item.helm-0000000000000002" );
     const vector<LedgerBalance> listOwned{
-        LedgerBalance{ unknown, 1 },
-        LedgerBalance{ known, 1 }
+        LedgerBalance{unknown, 1},
+        LedgerBalance{  known, 1}
     };
     const vector<LedgerItem> listItem{
-        LedgerItem{ unknown, {} },
-        LedgerItem{ known, {} }
+        LedgerItem{unknown, {}},
+        LedgerItem{  known, {}}
     };
     SW_EXPECT_EQUAL( 1, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, nullptr ) );
     SW_EXPECT_EQUAL( 3, bag.countEmptySlots() );
@@ -667,7 +667,7 @@ SW_TEST_CASE( StorePurchaseFlowTest, PendingRedeemRetriesWithTheSameKey )
     SW_EXPECT_TRUE( fixture._bridge._listFinished.empty() );
 
     fixture._client._service._reply._result = EconomyResult::Ok;
-    const StorePurchaseReport pending   = fixture._listReport[0];
+    const StorePurchaseFlow::Report pending = fixture._listReport[0];
     fixture._flow.retryRedeem( pending );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), fixture._client._service._listKey.size() );
@@ -722,9 +722,9 @@ SW_TEST_CASE( StorePurchaseFlowTest, UnpaidResultsNeverReachTheServer )
     PurchaseFlowFixture fixture;
     for ( StoreBillingStatus status : { StoreBillingStatus::Cancelled, StoreBillingStatus::Failed, StoreBillingStatus::Pending } )
     {
-        StoreBillingResult& result = fixture._bridge._listResult.emplace_back();
-        result._status             = status;
-        result._failureText        = "text";
+        StorePurchaseFlow::IBillingBridge::Result& result = fixture._bridge._listResult.emplace_back();
+        result._status                                    = status;
+        result._failureText                               = "text";
     }
     fixture.poll();
     SW_EXPECT_TRUE( fixture._client._service._listMethod.empty() );

@@ -233,19 +233,6 @@ namespace sw
     };
 
     /**
-     * @struct GPUMaterialElement
-     * @brief 머티리얼 데이터 원소 하나입니다. (머티리얼, 인스턴스) 쌍의 정체성과 렌더 쪽 (프록시, 사본)입니다.
-     * @details 키는 정체성이라 생포인터이고 역참조하지 않는다. 렌더 스레드가 읽는 것은 `_binding` 뿐이다 — Material 객체는 패킷에 실리지 않는다.
-     *          게임 쪽 소유(사본을 새로 만들 대상)는 레지스트리가 가진다(`GPUMaterialRegistry::refreshMaterialBindings`). 인스턴스가 없으면 머티리얼 자신이 원소다.
-     *          `_key._pMaterial` 이 nullptr 이면 회수된 빈 슬롯이다.
-     */
-    struct GPUMaterialElement
-    {
-        GPUMaterialElementKey _key;
-        MaterialRenderBinding _binding;
-    };
-
-    /**
      * @struct GPUShaderPermutation
      * @brief 머티리얼이 요구하는 셰이더 변형 하나입니다. 경로와 정적 define 으로 이루어집니다.
      * @details 언리얼의 `FMaterialShaderMap` 에 해당한다. 같은 .hlsl 이라도 정적 스위치가 다르면 다른 셰이더라서
@@ -291,9 +278,22 @@ namespace sw
      */
     struct GPUMaterialGroup
     {
-        string                     _shaderPath;
-        uint64                     _bufferKey{ 0 }; ///< 경로와 원소 stride 의 해시 — GPU 버퍼(`GPUScene::_mapMaterialGroupBuffer`)의 열쇠
-        vector<GPUMaterialElement> _listEntry;
+        /**
+         * @struct Element
+         * @brief 머티리얼 데이터 원소 하나입니다. (머티리얼, 인스턴스) 쌍의 정체성과 렌더 쪽 (프록시, 사본)입니다.
+         * @details 키는 정체성이라 생포인터이고 역참조하지 않는다. 렌더 스레드가 읽는 것은 `_binding` 뿐이다 — Material 객체는 패킷에 실리지 않는다.
+         *          게임 쪽 소유(사본을 새로 만들 대상)는 레지스트리가 가진다(`GPUMaterialRegistry::refreshMaterialBindings`). 인스턴스가 없으면 머티리얼 자신이 원소다.
+         *          `_key._pMaterial` 이 nullptr 이면 회수된 빈 슬롯이다.
+         */
+        struct Element
+        {
+            GPUMaterialElementKey _key;
+            MaterialRenderBinding _binding;
+        };
+
+        string          _shaderPath;
+        uint64          _bufferKey{ 0 }; ///< 경로와 원소 stride 의 해시 — GPU 버퍼(`GPUScene::_mapMaterialGroupBuffer`)의 열쇠
+        vector<Element> _listEntry;
         // 원소 인덱스 테이블(키에서 인덱스, 마지막 사용 빌드, 프리리스트, 직전 조회)은 빌더의 것이다
         // (`GPUSceneBuilder::MaterialGroupState`). 스냅샷에는 RT 가 읽는 것만 싣는다. 테이블을 여기 두면
         // 프레임마다 패킷으로 복사된다(그룹마다 맵 하나와 벡터 둘).

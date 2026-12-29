@@ -96,7 +96,7 @@ namespace sw
         return _listDependency[node];
     }
 
-    DependencyOrder DependencyGraph::sortInDataOrder() const
+    DependencyGraph::Order DependencyGraph::sortInDataOrder() const
     {
         vector<uint32> listRank( _listDependency.size(), 0 );
         for ( uint32 nodeIndex = 0; nodeIndex < getNodeCount(); ++nodeIndex )
@@ -106,7 +106,7 @@ namespace sw
         return sortByRank( listRank );
     }
 
-    DependencyOrder DependencyGraph::sortByName( const vector<string_view>& listName ) const
+    DependencyGraph::Order DependencyGraph::sortByName( const vector<string_view>& listName ) const
     {
         SW_ASSERT( listName.size() == _listDependency.size() && "DependencyGraph::sortByName: one name per node" );
         // 이름 순서를 번호로 한 번 바꿔 두면 데이터 순서 정렬과 같은 Kahn 이다. 같은 이름은 안정 정렬이라 번호가 작은 쪽이 앞이다.
@@ -125,9 +125,9 @@ namespace sw
         return sortByRank( listRank );
     }
 
-    DependencyOrder DependencyGraph::sortDepthFirst( const vector<uint32>& listRoot ) const
+    DependencyGraph::Order DependencyGraph::sortDepthFirst( const vector<uint32>& listRoot ) const
     {
-        DependencyOrder        order;
+        Order                  order;
         vector<DepthFirstMark> listState( _listDependency.size(), DepthFirstMark::Unvisited );
         vector<uint32>         listPath;
         vector<uint32>         listNextEdge;
@@ -163,10 +163,10 @@ namespace sw
         return listCycle;
     }
 
-    DependencyOrder DependencyGraph::sortByRank( const vector<uint32>& listRank ) const
+    DependencyGraph::Order DependencyGraph::sortByRank( const vector<uint32>& listRank ) const
     {
-        const uint32    nodeCount = getNodeCount();
-        DependencyOrder order;
+        const uint32 nodeCount = getNodeCount();
+        Order        order;
         order._listOrder.reserve( nodeCount );
 
         vector<uint32>         listRemaining( nodeCount, 0 );

@@ -4,10 +4,10 @@
 
 #include "Core/Math/MatrixMath.h"
 
-#include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
-#include "Engine/Rendering/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
+#include "Engine/Rendering/Renderer/Lighting/LensFlareSpriteBuffer.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
@@ -22,8 +22,8 @@ namespace
     /** @struct LensFlareSpriteBufferTestAccess @brief `LensFlareSpriteBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct LensFlareSpriteBufferTestAccess
     {
-        static constexpr const utf8* kProjectLight = "projectLight";
-        static constexpr const utf8* kComputeEdgeFade = "computeEdgeFade";
+        static constexpr const utf8* kProjectLight         = "projectLight";
+        static constexpr const utf8* kComputeEdgeFade      = "computeEdgeFade";
         static constexpr const utf8* kComputeElementCenter = "computeElementCenter";
 
         static bool    projectLight( const LensFlareRequest& request, const float4x4& viewProj, float3& outNdcDepth ) { return test::ReflectedMethod<bool( const LensFlareRequest&, const float4x4&, float3& )>::callStatic<LensFlareSpriteBuffer>( kProjectLight, request, viewProj, outNdcDepth ); }
@@ -153,9 +153,9 @@ SW_TEST_CASE( LensFlareTest, BuildsOneSpritePerElement )
     vector<LensFlareRequest> listRequest;
     listRequest.push_back( LensFlareTestUtil::makePointRequest( float3{ 0.4f, 0.2f, 0.5f } ) );
     listRequest.push_back( LensFlareTestUtil::makePointRequest( float3{ 3.0f, 0.0f, 0.5f } ) ); // 화면 밖
-    vector<LensFlareSprite>    listSprite;
-    vector<LensFlareDrawRange> listRange;
-    vector<LensFlareImageSprite> listImage;
+    vector<LensFlareSprite>                    listSprite;
+    vector<LensFlareSpriteBuffer::DrawRange>   listRange;
+    vector<LensFlareSpriteBuffer::ImageSprite> listImage;
     LensFlareSpriteBuffer::computeSprites( listRequest, float4x4::Identity, 2.0f, listSprite, listRange, listImage );
     SW_REQUIRE_EQUAL( size_t( 2 ), listSprite.size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRange.size() ); // 절차적 모양뿐이라 텍스처 없는 구간 하나
@@ -221,9 +221,9 @@ SW_TEST_CASE( LensFlareTest, GroupsImageSpritesByTexture )
     listRequest.push_back( request );
     listRequest.push_back( request ); // 둘째 빛도 같은 텍스처를 쓴다
 
-    vector<LensFlareSprite>    listSprite;
-    vector<LensFlareDrawRange> listRange;
-    vector<LensFlareImageSprite> listImage;
+    vector<LensFlareSprite>                    listSprite;
+    vector<LensFlareSpriteBuffer::DrawRange>   listRange;
+    vector<LensFlareSpriteBuffer::ImageSprite> listImage;
     LensFlareSpriteBuffer::computeSprites( listRequest, float4x4::Identity, 1.0f, listSprite, listRange, listImage );
     SW_REQUIRE_EQUAL( size_t( 8 ), listSprite.size() );
     SW_REQUIRE_EQUAL( size_t( 3 ), listRange.size() );

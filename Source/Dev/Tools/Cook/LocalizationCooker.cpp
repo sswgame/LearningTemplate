@@ -64,10 +64,10 @@ namespace sw
              */
             static CookStageResult cookAll( const CookStageContext& context )
             {
-                const CookCache&     cookCache = context._cookCache;
-                const AbsolutePath&  cookedDir = context._cookedDir;
-                const CookJobDesc    desc      = CookJobDesc::make( CookerID::Localization, 0 ); // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
-                const CookPassResult pass      = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, { LocalizationProject::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+                const CookCache&            cookCache = context._cookCache;
+                const AbsolutePath&         cookedDir = context._cookedDir;
+                const CookJobDesc           desc      = CookJobDesc::make( CookerID::Localization, 0 ); // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
+                const CookCache::PassResult pass      = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, { LocalizationProject::kExtension } }, [&]( const CookSourceFile& source, CookCache::PassResult& inoutPass )
                 {
                     const AbsolutePath& normalized = source.getPath();
                     const string&       projectID  = source.getAssetID();
@@ -102,7 +102,7 @@ namespace sw
                         }, CookTagUse::InputCondition ) );
                     }
                 } );
-                CookStageResult      result;
+                CookStageResult             result;
                 result._writtenCount = pass.report( "Localization cook", context._contentRoot, result._failedCount );
                 return result;
             }

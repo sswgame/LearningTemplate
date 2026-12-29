@@ -168,7 +168,7 @@ namespace
                 *pReflection = makeMaterialReflection( _elementBytes );
                 return pReflection;
             }
-            ShaderVertexInputInfo input{};
+            ShaderReflectionData::VertexInputInfo input{};
             input._semantic = "POSITION";
             pReflection->_listVertexInput.push_back( input );
             return pReflection;

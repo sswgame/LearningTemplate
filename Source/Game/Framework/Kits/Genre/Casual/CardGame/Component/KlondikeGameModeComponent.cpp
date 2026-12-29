@@ -88,12 +88,12 @@ namespace sw
 
     bool KlondikeGameModeComponent::moveToTableauFrom( int32 source, bool bRevealOnly )
     {
-        KlondikeGame&        game   = requireGame();
-        const KlondikeState& state  = game.getState();
-        bool                 bMoved = false;
+        KlondikeGame&              game   = requireGame();
+        const KlondikeGame::State& state  = game.getState();
+        bool                       bMoved = false;
         if ( source == kWasteSource )
         {
-            for ( int32 target = 0; target < KlondikeState::kColumnCount && bMoved == false; ++target )
+            for ( int32 target = 0; target < KlondikeGame::State::kColumnCount && bMoved == false; ++target )
             {
                 bMoved = game.moveWasteToTableau( target );
             }
@@ -109,7 +109,7 @@ namespace sw
             const int32 lowest     = bRevealOnly ? faceUpSize : 1;
             for ( int32 count = faceUpSize; count >= lowest && bMoved == false; --count )
             {
-                for ( int32 target = 0; target < KlondikeState::kColumnCount && bMoved == false; ++target )
+                for ( int32 target = 0; target < KlondikeGame::State::kColumnCount && bMoved == false; ++target )
                 {
                     // 열 전체를 빈 열로 옮기는 것은 제자리다(킹이 맨 아래에 있다).
                     const bool bWholeToEmpty = state._arrTableau[target].isEmpty() && count == columnSize;
@@ -159,8 +159,8 @@ namespace sw
             return true;
         }
         // 뽑기만으로는 판이 나아지지 않는다 — 스톡과 웨이스트의 모든 카드가 한 번씩 맨 위에 올랐는데도 놓을 데가 없으면 막힌 판이다.
-        const KlondikeState& state       = requireGame().getState();
-        const bool           bNoProgress = _idleDrawCount > state._stock.getCount() + state._waste.getCount();
+        const KlondikeGame::State& state       = requireGame().getState();
+        const bool                 bNoProgress = _idleDrawCount > state._stock.getCount() + state._waste.getCount();
         if ( bNoProgress || applyDrawStock() == false )
             return false;
         ++_idleDrawCount;

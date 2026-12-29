@@ -121,7 +121,7 @@ namespace sw
         return name.toString();
     }
 
-    bool FormatUpgradeStep::upgrade( string_view type, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload )
+    bool FormatUpgradeStep::upgrade( string_view type, uint32 fromVersion, uint32 toVersion, Payload& payload )
     {
         using StepResult                 = FormatUpgradeStepInternal::StepResult;
         const FormatUpgradeDomain domain = payload.getDomain();

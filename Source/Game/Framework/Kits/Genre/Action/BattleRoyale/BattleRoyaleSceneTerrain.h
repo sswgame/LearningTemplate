@@ -19,14 +19,6 @@ namespace sw
 {
     class GameObjectManager;
 
-    /** @brief 지형 질의의 몸 크기입니다. */
-    struct BattleRoyaleBodyDesc
-    {
-        float32 _groundHeight{ 0.0f }; ///< 땅의 절대 높이(판 좌표의 평면)
-        float32 _radius{ 0.35f };      ///< 걷는 몸의 반지름
-        float32 _eyeHeight{ 1.2f };    ///< 시야 · 사격선의 땅 위 높이
-    };
-
     /**
      * @class BattleRoyaleSceneTerrain
      * @brief 판 좌표(x · z 절대 자리)로 묻고 판 좌표로 답합니다. 매니저는 빌려 씁니다(디렉터의 씬). 물리를 묻는 함수라 게임 스레드에서만 부릅니다.
@@ -35,11 +27,19 @@ namespace sw
     class SW_KIT_API BattleRoyaleSceneTerrain final : public IBattleRoyaleZoneQuery
     {
     public:
+        /** @brief 지형 질의의 몸 크기입니다. */
+        struct BodyDesc
+        {
+            float32 _groundHeight{ 0.0f }; ///< 땅의 절대 높이(판 좌표의 평면)
+            float32 _radius{ 0.35f };      ///< 걷는 몸의 반지름
+            float32 _eyeHeight{ 1.2f };    ///< 시야 · 사격선의 땅 위 높이
+        };
+
         REFLECT_BODY( DevReflect );
         BattleRoyaleSceneTerrain();
 
         /** @brief 씬(매니저 — 지형보다 오래 산다)과 몸 크기를 받습니다. 묻는 함수는 이 뒤에만 부릅니다. */
-        void initialize( const GameObjectManager& manager, const BattleRoyaleBodyDesc& settings );
+        void initialize( const GameObjectManager& manager, const BodyDesc& settings );
 
         /** @brief 원 중심 · 보급 상자를 건물 위에 두지 않습니다. 바디가 서기 전(판을 여는 순간)에 뽑는 첫 원은 모두 허락된다 — 다음 원의 반지름이 커서 중심 자리가 판을 막지 않는다. */
         bool isZoneCenterAllowed( const float2& position ) const override { return isClear( position ); }
@@ -61,6 +61,6 @@ namespace sw
 
     private:
         const GameObjectManager* _pManager;
-        BattleRoyaleBodyDesc     _settings;
+        BodyDesc                 _settings;
     };
 } // namespace sw

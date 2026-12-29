@@ -43,48 +43,6 @@ namespace sw
     };
 
     /**
-     * @brief 참조 하나입니다 — 글의 [_offset, _offset + _length) 가 경로 `_path`(소문자 · `/`)입니다.
-     * @details GUID 참조(`guid:<32자>`)는 글이 GUID 이고 `_path` 는 런타임 색인(`AssetIndex::resolve`)이 푼 지금 경로다 — 색인에 없거나 글이 틀리면 `_path` 가 글 그대로라
-     *          있음 판정(`AssetIDSet::contains`)에서 "없는 경로" 로 잡힌다. 옮기기의 고쳐 쓰기는 GUID 참조를 건드리지 않는다.
-     */
-    struct AssetReference
-    {
-        uint32              _line{ 0 };   ///< 1 부터
-        string              _field;       ///< 칸 이름(속성 · 요소 · 키 · CMake 인자)
-        size_t              _offset{ 0 }; ///< 글 안 자리
-        size_t              _length{ 0 }; ///< 글 안 길이(바꿀 때 쓴다)
-        string              _path;        ///< 정규화한 에셋 id
-        optional<AssetGUID> _guid;        ///< GUID 참조면 그 GUID(글이 틀렸으면 없음 — `_path` 가 글 그대로다)
-    };
-
-    /** @brief 옮기기 규칙 하나입니다 — `_oldPath` 와 같거나(접두 규칙이면 `_oldPath/…` · `_oldPath.…` 도) 그 자리를 `_newPath` 로 바꾼다. */
-    struct AssetReferenceRewriteRule
-    {
-        string _oldPath;
-        string _newPath;
-        bool   _bPrefix{ false };
-    };
-
-    /** @brief 있는 에셋 id(소문자)와 그 폴더들입니다 — 파일 또는 폴더를 가리키는 참조가 있는지 봅니다. */
-    class SW_DEV_ENGINE_API AssetIDSet
-    {
-    public:
-        /** @brief 파일 에셋 id 하나를 넣고 그 위 폴더들도 넣습니다. */
-        void addFile( string_view assetID );
-        /**
-         * @brief 파일이거나 파일을 가진 폴더면 true 입니다. 참조 있음 판정이 이것 하나를 쓴다.
-         * @details 임포트 산출물도 그 파일이 있어야 한다. 원본이 있다고 산출물을 있는 것으로 치면 원본에서 나오지 않는 이름(`x/models/a/typo.material`)이 통과했다.
-         */
-        bool contains( string_view assetID ) const;
-        /** @brief 넣은 파일 에셋 id(소문자)입니다. 설정 파일의 glob 패턴이 맞는 에셋이 있는지 훑는다(`AssetReferenceFields::findUnmatchedPatterns`). */
-        const unordered_set<string>& getFiles() const { return _uniqueFile; }
-
-    private:
-        unordered_set<string> _uniqueFile;
-        unordered_set<string> _uniqueFolder;
-    };
-
-    /**
      * @enum AssetConfigPatternType
      * @brief 설정 파일 glob 패턴 칸이 무엇에 맞추는 패턴인지입니다(파이썬 `PATTERN_TYPES` 와 같은 이름).
      */
@@ -120,20 +78,6 @@ namespace sw
 
         PROPERTY( Required )
         bool _bMayMatchNothing{ SW_FALSE }; ///< 참이면 지금 맞는 에셋이 없어도 된다
-    };
-
-    /** @brief 맞는 에셋이 없는 패턴 하나입니다(`AssetReferenceFields::findUnmatchedPatterns`). */
-    struct AssetPatternMiss
-    {
-        string _keyPath; ///< 선언의 키 길
-        string _pattern; ///< 패턴(소문자)
-    };
-
-    /** @brief 선언 밖인데 값이 에셋 경로 · 패턴 모양인 설정 칸 하나입니다(`AssetReferenceFields::findUndeclaredPathValues`). */
-    struct AssetUndeclaredValue
-    {
-        string _keyPath; ///< 점으로 이은 키 길
-        string _value;   ///< 칸의 글
     };
 
     /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. 키는 칸 이름 그대로이고 `Scripts/assets/asset_reference_scan.py` 도 같은 키를 읽는다. */
@@ -185,6 +129,62 @@ namespace sw
     class SW_DEV_ENGINE_API AssetReferenceFields
     {
     public:
+        /**
+         * @brief 참조 하나입니다 — 글의 [_offset, _offset + _length) 가 경로 `_path`(소문자 · `/`)입니다.
+         * @details GUID 참조(`guid:<32자>`)는 글이 GUID 이고 `_path` 는 런타임 색인(`AssetIndex::resolve`)이 푼 지금 경로다 — 색인에 없거나 글이 틀리면 `_path` 가 글 그대로라
+         *          있음 판정(`IDSet::contains`)에서 "없는 경로" 로 잡힌다. 옮기기의 고쳐 쓰기는 GUID 참조를 건드리지 않는다.
+         */
+        struct Reference
+        {
+            uint32              _line{ 0 };   ///< 1 부터
+            string              _field;       ///< 칸 이름(속성 · 요소 · 키 · CMake 인자)
+            size_t              _offset{ 0 }; ///< 글 안 자리
+            size_t              _length{ 0 }; ///< 글 안 길이(바꿀 때 쓴다)
+            string              _path;        ///< 정규화한 에셋 id
+            optional<AssetGUID> _guid;        ///< GUID 참조면 그 GUID(글이 틀렸으면 없음 — `_path` 가 글 그대로다)
+        };
+
+        /** @brief 옮기기 규칙 하나입니다 — `_oldPath` 와 같거나(접두 규칙이면 `_oldPath/…` · `_oldPath.…` 도) 그 자리를 `_newPath` 로 바꾼다. */
+        struct RewriteRule
+        {
+            string _oldPath;
+            string _newPath;
+            bool   _bPrefix{ false };
+        };
+
+        /** @brief 있는 에셋 id(소문자)와 그 폴더들입니다 — 파일 또는 폴더를 가리키는 참조가 있는지 봅니다. */
+        class SW_DEV_ENGINE_API IDSet
+        {
+        public:
+            /** @brief 파일 에셋 id 하나를 넣고 그 위 폴더들도 넣습니다. */
+            void addFile( string_view assetID );
+            /**
+             * @brief 파일이거나 파일을 가진 폴더면 true 입니다. 참조 있음 판정이 이것 하나를 쓴다.
+             * @details 임포트 산출물도 그 파일이 있어야 한다. 원본이 있다고 산출물을 있는 것으로 치면 원본에서 나오지 않는 이름(`x/models/a/typo.material`)이 통과했다.
+             */
+            bool contains( string_view assetID ) const;
+            /** @brief 넣은 파일 에셋 id(소문자)입니다. 설정 파일의 glob 패턴이 맞는 에셋이 있는지 훑는다(`AssetReferenceFields::findUnmatchedPatterns`). */
+            const unordered_set<string>& getFiles() const { return _uniqueFile; }
+
+        private:
+            unordered_set<string> _uniqueFile;
+            unordered_set<string> _uniqueFolder;
+        };
+
+        /** @brief 맞는 에셋이 없는 패턴 하나입니다(`AssetReferenceFields::findUnmatchedPatterns`). */
+        struct PatternMiss
+        {
+            string _keyPath; ///< 선언의 키 길
+            string _pattern; ///< 패턴(소문자)
+        };
+
+        /** @brief 선언 밖인데 값이 에셋 경로 · 패턴 모양인 설정 칸 하나입니다(`AssetReferenceFields::findUndeclaredPathValues`). */
+        struct UndeclaredValue
+        {
+            string _keyPath; ///< 점으로 이은 키 길
+            string _value;   ///< 칸의 글
+        };
+
         /** @brief 칸 목록 파일(프로젝트 루트 기준)입니다. 개발 정책이라 `Config/Dev` 에 둔다. */
         static constexpr const utf8* kConfigFile = "Config/Dev/AssetReferenceFields.json";
         /** @brief 리플렉션 파서가 낸 경로 칸 표(프로젝트 루트 기준)입니다. 빌드가 만들고 커밋하지 않는다(`Scripts/generators/build_steps.py`). 칸 이름은 이 표뿐이다(`kConfigFile` 에는 칸 이름이 없다). */
@@ -238,22 +238,22 @@ namespace sw
          * @details 파이썬 `find_unmatched_patterns` 와 같은 규칙이다.
          * @return 글이 JSON 이 아니면 오류를 남기고 비어 있습니다.
          */
-        [[nodiscard]] optional<vector<AssetPatternMiss>> findUnmatchedPatterns( string_view projectRelativePath, string_view text, const AssetIDSet& assets ) const;
+        [[nodiscard]] optional<vector<PatternMiss>> findUnmatchedPatterns( string_view projectRelativePath, string_view text, const IDSet& assets ) const;
         /**
          * @brief 경로 칸을 훑는 설정 파일의 칸 가운데 값이 에셋 경로 모양(도메인 `engine/…` 으로 시작)이거나 glob 모양(`*` 가 든)인데 선언 밖인 것입니다. 빈칸이 든 글은 보지 않는다.
          * @details 선언은 리플렉션 경로 칸 표(키 길의 끝 이름)와 이 파일의 `_listConfigPattern` 키 길이다. 칸 이름으로 짐작하지 않고 값 모양으로 찾는다 — 새 칸이 선언을 비켜 가면
          *          그 칸의 끊긴 경로를 아무도 못 잡는다. 파이썬 `find_undeclared_path_values` 와 같은 규칙이다.
          */
-        vector<AssetUndeclaredValue> findUndeclaredPathValues( string_view projectRelativePath, string_view text ) const;
+        vector<UndeclaredValue> findUndeclaredPathValues( string_view projectRelativePath, string_view text ) const;
         /**
          * @brief 설정 파일의 에셋 id 패턴 칸(`AssetID`) 가운데 @p listRule 의 옮기는 자리를 가리키는 것을 새 자리로 고쳐 씁니다(와일드카드 앞의 글자 그대로인 앞머리만 맞춘다).
          * @details 글이 JSON 이 아니면 고치지 않는다(경로 칸 `rewrite` 가 따로 본다). 파이썬 `rewrite_config_patterns` 와 같은 규칙이다.
          * @return 고친 패턴 수입니다.
          */
-        [[nodiscard]] uint32 rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const;
+        [[nodiscard]] uint32 rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<RewriteRule>& listRule ) const;
 
         /** @brief @p text 에서 참조를 뽑아 @p outListReference 끝에 더합니다. 글 순서다. */
-        void extract( string_view text, AssetReferenceSyntax syntax, vector<AssetReference>& outListReference ) const;
+        void extract( string_view text, AssetReferenceSyntax syntax, vector<Reference>& outListReference ) const;
         /** @brief 파일 이름으로 문법을 고릅니다(`.json` → JSON, `CMakeLists.txt` · `.cmake` → CMake, 나머지 → XML). */
         static AssetReferenceSyntax getSyntaxOf( string_view path );
 
@@ -261,9 +261,9 @@ namespace sw
          * @brief @p oldID 를 @p newID 로 옮길 때의 규칙입니다 — 그것 자신(폴더면 그 아래 전부)과, 원본(`raw/<…>/models/x.glb`)이면 그 산출물 자리(`<…>/models/x…`).
          * @details `move-asset`(`Scripts/assets/move_asset.py` 의 `make_rules`)과 같은 규칙이다.
          */
-        vector<AssetReferenceRewriteRule> makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const;
+        vector<RewriteRule> makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const;
         /** @brief @p inoutText 의 참조 가운데 규칙에 맞는 것만 바꿉니다(칸 밖의 글은 그대로). 반환은 바꾼 수입니다. */
-        uint32 rewrite( string& inoutText, AssetReferenceSyntax syntax, const vector<AssetReferenceRewriteRule>& listRule ) const;
+        uint32 rewrite( string& inoutText, AssetReferenceSyntax syntax, const vector<RewriteRule>& listRule ) const;
 
     private:
         /** @brief 빈 값(`load` 의 `StagedRead` 가 만든 새 값)에 칸 목록 · 정체성 규칙 · 생성 표를 읽습니다. 하나라도 틀리면 false 이고 `load` 는 옛 값을 그대로 둔다. */
@@ -273,10 +273,10 @@ namespace sw
         /** @brief `<tag attribute="…">` 의 값이 경로 칸이면 true 입니다(리플렉션 칸 `isField` 이거나 `_listTagAttribute` 의 `tag.attribute`). */
         bool isTagAttribute( string_view tag, string_view attribute ) const;
         /** @brief 값을 낱말로 갈라 참조(도메인 경로 · `guid:` 참조)를 더합니다. 글 칸(`_listTagAttribute`)도 같은 규칙이다 — 낱말이 `guid:` 면 받는 쪽이 푸는 참조다. */
-        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
-        void extractXML( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
-        void extractJSON( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
-        void extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
+        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart, vector<Reference>& outListReference ) const;
+        void extractXML( string_view text, const vector<size_t>& listLineStart, vector<Reference>& outListReference ) const;
+        void extractJSON( string_view text, const vector<size_t>& listLineStart, vector<Reference>& outListReference ) const;
+        void extractCMake( string_view text, const vector<size_t>& listLineStart, vector<Reference>& outListReference ) const;
         /** @brief @p projectRelativePath 가 패턴 칸을 선언한 설정 파일(`_listConfigPattern` 의 `_filePattern`)이면 true 입니다. */
         bool hasConfigPatterns( string_view projectRelativePath ) const;
 

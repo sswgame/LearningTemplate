@@ -58,7 +58,7 @@ namespace
         float32 _rightY{ 0.0f };
         uint8   _bHasGround{ SW_TRUE };
 
-        bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, RigGroundHit& outHit ) const override
+        bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, IRigGroundQuery::Hit& outHit ) const override
         {
             FakeRigGround& self   = const_cast<FakeRigGround&>( *this ); // 시험 기록만 고친다
             self._lastOrigin      = origin;
@@ -79,7 +79,7 @@ namespace
         float32 _wallZ{ 0.5f };
         uint8   _bHasWall{ SW_TRUE };
 
-        bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, RigGroundHit& outHit ) const override
+        bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, IRigGroundQuery::Hit& outHit ) const override
         {
             if ( _bHasWall == SW_FALSE || direction._z < 1.0e-4f )
                 return false;
@@ -270,7 +270,7 @@ SW_TEST_CASE_F( RigIKTest, PointTargetBlendsByTheHostWeight )
     run();
     SW_EXPECT_NEAR( ( position( kFootL ) - animated ).getLength(), 0.0f, 1.0e-4f );
 
-    RigTargetValue value{};
+    RigInstance::TargetValue value{};
     value._bValid         = SW_TRUE;
     value._pose._position = animated + float3{ 0.0f, 0.2f, 0.2f };
     value._weight         = 0.5f;

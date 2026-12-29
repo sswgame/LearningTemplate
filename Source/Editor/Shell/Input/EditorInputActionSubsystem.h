@@ -25,24 +25,6 @@
 
 namespace sw::editor
 {
-    /** @brief 열린 맥락 메뉴 하나의 상태입니다(`EditorInputGUI::drawContextMenu`). 팝업은 여러 프레임 열려 있으므로 연 순간의 대상을 들고 있는다. */
-    struct EditorOpenContextMenu
-    {
-        uint32              _popupKey{ 0 }; ///< 연 팝업의 ImGui id(0 = 없음)
-        EditorCommandTarget _target{};      ///< 연 순간의 대상(선택 스냅숏)
-    };
-
-    /** @brief OS 파일 끌어 놓기 상태입니다. 넣고 꺼내는 규칙은 `EditorFileDrop` 이 가진다. */
-    struct EditorFileDropState
-    {
-        vector<string> _listDroppedPath{};
-        float2         _hoverPosition{};
-        float2         _dropPosition{};
-        uint32         _pendingFrameCount{ 0 }; ///< 놓은 뒤 지난 프레임 끝 수(`EditorFileDrop::endFrame`)
-        bool           _bHovering{ false };
-        bool           _bDropPending{ false };
-    };
-
     /**
      * @class EditorInputActionSubsystem
      * @brief 에디터 입력 어댑터입니다 — ImGui 와 엔진 입력 사이의 일만 맡고, 맵 · 판정은 Model(`EditorShortcutMap`)이 한다. 에디터 범위가 명령 등록부 · 패널 매니저 뒤에 만들고 앞에 지웁니다.
@@ -53,6 +35,24 @@ namespace sw::editor
     class SW_EDITOR_API EditorInputActionSubsystem final : public EditorSubsystem
     {
     public:
+        /** @brief 열린 맥락 메뉴 하나의 상태입니다(`EditorInputGUI::drawContextMenu`). 팝업은 여러 프레임 열려 있으므로 연 순간의 대상을 들고 있는다. */
+        struct OpenContextMenu
+        {
+            uint32              _popupKey{ 0 }; ///< 연 팝업의 ImGui id(0 = 없음)
+            EditorCommandTarget _target{};      ///< 연 순간의 대상(선택 스냅숏)
+        };
+
+        /** @brief OS 파일 끌어 놓기 상태입니다. 넣고 꺼내는 규칙은 `EditorFileDrop` 이 가진다. */
+        struct FileDropState
+        {
+            vector<string> _listDroppedPath{};
+            float2         _hoverPosition{};
+            float2         _dropPosition{};
+            uint32         _pendingFrameCount{ 0 }; ///< 놓은 뒤 지난 프레임 끝 수(`EditorFileDrop::endFrame`)
+            bool           _bHovering{ false };
+            bool           _bDropPending{ false };
+        };
+
         EditorInputActionSubsystem();
         ~EditorInputActionSubsystem() override;
         EditorInputActionSubsystem( const EditorInputActionSubsystem& )            = delete;
@@ -63,8 +63,8 @@ namespace sw::editor
         void resetToFreshEditor() override
         {
             _listQueuedCommand.clear();
-            _contextMenu        = EditorOpenContextMenu{};
-            _fileDrop           = EditorFileDropState{};
+            _contextMenu        = OpenContextMenu{};
+            _fileDrop           = FileDropState{};
             _bCommandsSuspended = SW_FALSE;
         }
 
@@ -97,13 +97,13 @@ namespace sw::editor
          */
         void queueCommand( string_view commandID, const EditorCommandTarget& target );
         /**
-         * @brief 게임 스레드 쪽 — UI 가 넘긴 키보드 주인(`EditorUIFrameOutput::_bEditorOwnsKeyboard`)을 엔진 키보드 포커스에 입힙니다. 에디터가 가지면 `Tool` 로 두고, 놓으면 앞의 주인으로 돌립니다.
+         * @brief 게임 스레드 쪽 — UI 가 넘긴 키보드 주인(`EditorRenderViewSubsystem::UIFrameOutput::_bEditorOwnsKeyboard`)을 엔진 키보드 포커스에 입힙니다. 에디터가 가지면 `Tool` 로 두고, 놓으면 앞의 주인으로 돌립니다.
          * @details 셸이 UI 명령을 적용하는 자리(`ImGuiEditor::applyUICommands`)에서 부른다. UI 는 입력 매니저의 포커스를 바로 바꾸지 않는다. 그동안 다른 주인(콘솔)이 포커스를 바꿨으면 돌리지 않는다.
          */
         void applyKeyboardOwner( bool bEditorOwns );
 
-        EditorOpenContextMenu& getOpenContextMenu() { return _contextMenu; }
-        EditorFileDropState&   getFileDropState() { return _fileDrop; }
+        OpenContextMenu& getOpenContextMenu() { return _contextMenu; }
+        FileDropState&   getFileDropState() { return _fileDrop; }
 
     private:
         /** @brief 포커스 패널을 찾아 Model 에 알립니다(그 패널의 레이어만 켜진다). */
@@ -134,8 +134,8 @@ namespace sw::editor
         EditorShortcutMap     _shortcuts;              ///< 맵 · 판정 · 재배치(Model)
         vector<QueuedCommand> _listQueuedCommand;      ///< `queueCommand` 가 넣은 것(다음 `processFrame` 이 비운다)
         HeldKeyForwarder      _keyForwarder;           ///< 에디터 창에서 넣은 눌린 키(키보드를 놓으면 놓는다. 큐가 거절한 뗌은 다음 프레임에 다시 넣는다)
-        EditorOpenContextMenu _contextMenu;            ///< 열린 맥락 메뉴(한 번에 하나)
-        EditorFileDropState   _fileDrop;               ///< OS 파일 끌어 놓기(`EditorFileDrop` 이 넣고 꺼낸다)
+        OpenContextMenu       _contextMenu;            ///< 열린 맥락 메뉴(한 번에 하나)
+        FileDropState         _fileDrop;               ///< OS 파일 끌어 놓기(`EditorFileDrop` 이 넣고 꺼낸다)
         Subscription          _toolFocus;              ///< 에디터 창이 키보드를 가진 동안 쥔 `Tool` 포커스(게임 스레드 — `applyKeyboardOwner`)
         uint8                 _bCommandsSuspended : 1; ///< 재배치 창이 키를 받는 중이면 true
     };

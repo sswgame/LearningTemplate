@@ -26,7 +26,7 @@ namespace
 
         static void setEnabled( AnimationRewindRecorder& self, bool bEnabled ) { test::ReflectedMethod<void( bool )>::call( self, kSetEnabled, bEnabled ); }
         static void setWindowSeconds( AnimationRewindRecorder& self, Duration seconds ) { test::ReflectedMethod<void( Duration )>::call( self, kSetWindowSeconds, seconds ); }
-        static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame ) { test::ReflectedMethod<void( const Pose&, AnimationRewindFrame& )>::callStatic<AnimationRewindRecorder>( kEncodePose, pose, outFrame ); }
+        static void encodePose( const Pose& pose, AnimationRewindRecorder::Frame& outFrame ) { test::ReflectedMethod<void( const Pose&, AnimationRewindRecorder::Frame& )>::callStatic<AnimationRewindRecorder>( kEncodePose, pose, outFrame ); }
     };
 } // namespace
 
@@ -47,7 +47,7 @@ SW_TEST_CASE( AnimationRewindRecorderTest, ZeroScalePoseKeepsItsStride )
     pose.setBoneTransform( 0, first );
     pose.setBoneTransform( 1, second );
 
-    AnimationRewindFrame frame;
+    AnimationRewindRecorder::Frame frame;
     AnimationRewindRecorderTestAccess::encodePose( pose, frame );
     SW_EXPECT_TRUE( frame._bHasScale );
     Pose decoded;

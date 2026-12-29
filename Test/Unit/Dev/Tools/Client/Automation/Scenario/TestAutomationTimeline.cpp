@@ -38,7 +38,7 @@ SW_TEST_CASE( AutomationTimelineTest, OnlyWaitFramesAccumulateBeforeAStep )
     timeline.recordFrame( AutomationFrameType::SimulationOnly, makeMilliseconds( 30 ) );
     timeline.closeWait( "Screenshot", 3, 9 );
     SW_REQUIRE_EQUAL( size_t( 1 ), timeline.getSlowestWaits().size() );
-    const AutomationSlowWait& wait = timeline.getSlowestWaits().front();
+    const AutomationTimeline::SlowWait& wait = timeline.getSlowestWaits().front();
     SW_EXPECT_EQUAL( string( "Screenshot" ), wait._stepType );
     SW_EXPECT_EQUAL( uint32( 3 ), wait._stepNumber );
     SW_EXPECT_EQUAL( uint32( 9 ), wait._frameIndex );
@@ -66,7 +66,7 @@ SW_TEST_CASE( AutomationTimelineTest, KeepsTheLongestWaitsInOrder )
         timeline.recordFrame( AutomationFrameType::ConditionHold, makeMilliseconds( waitMilliseconds ) );
         timeline.closeWait( "WaitUntil", stepNumber, stepNumber );
     }
-    const vector<AutomationSlowWait>& listWait = timeline.getSlowestWaits();
+    const vector<AutomationTimeline::SlowWait>& listWait = timeline.getSlowestWaits();
     SW_REQUIRE_EQUAL( static_cast<size_t>( AutomationTimeline::kSlowestWaitKeep ), listWait.size() );
     // 50(2 번) · 50(4 번) · 40(6 번) · 30(3 번) · 20(5 번) — 10 은 밀려났고 5 와 뒤의 20 은 들지 못했다
     static constexpr uint32 kArrExpectedStepNumber[] = { 2, 4, 6, 3, 5 };
@@ -85,7 +85,7 @@ SW_TEST_CASE( AutomationTimelineTest, KeepsTheSlowestFramesWithTheirLogGap )
     for ( const int64 frameMilliseconds : kArrFrameMilliseconds )
     {
         ++stepNumber;
-        AutomationSlowFrame frame;
+        AutomationTimeline::SlowFrame frame;
         frame._type       = AutomationFrameType::ConditionHold;
         frame._stepType   = "WaitUntil";
         frame._stepNumber = stepNumber;
@@ -96,7 +96,7 @@ SW_TEST_CASE( AutomationTimelineTest, KeepsTheSlowestFramesWithTheirLogGap )
     SW_EXPECT_FALSE( timeline.isAmongSlowestFrames( makeMilliseconds( 10 ) ) ); // 다섯째(10)보다 길지 않다
     SW_EXPECT_TRUE( timeline.isAmongSlowestFrames( makeMilliseconds( 11 ) ) );
 
-    const vector<AutomationSlowFrame>& listFrame = timeline.getSlowestFrames();
+    const vector<AutomationTimeline::SlowFrame>& listFrame = timeline.getSlowestFrames();
     SW_REQUIRE_EQUAL( static_cast<size_t>( AutomationTimeline::kSlowestFrameKeep ), listFrame.size() );
     static constexpr uint32 kArrExpectedStepNumber[] = { 2, 5, 3, 4, 1 }; // 50 · 40 · 30 · 20 · 10
     for ( size_t index = 0; index < listFrame.size(); ++index )

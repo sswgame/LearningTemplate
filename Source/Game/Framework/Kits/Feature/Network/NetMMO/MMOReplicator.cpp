@@ -98,7 +98,7 @@ namespace sw
     {
     }
 
-    bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IMMOInterestPolicy* pPolicy )
+    bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy )
     {
         // 실패하면 호스트 없는 복제기로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
         _pHost = nullptr;

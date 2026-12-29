@@ -147,7 +147,7 @@ namespace sw
         if ( fileDriverHash != driverHash )
             return {}; // 다른 드라이버의 파일이다 — 다음 저장이 덮는다
         if ( ContentHash::computeBytesHash( { bytes.data() + kProgramTableHeaderBytes, bytes.size() - kProgramTableHeaderBytes } ) != expectedBodyHash )
-            return unexpected( Error{ ErrorType::InvalidArgument, "program binary cache is corrupt" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "program binary cache is corrupt" } );
         struct LoadedEntry
         {
             vector<uint8> _binary;
@@ -162,7 +162,7 @@ namespace sw
             outLoaded._binary       = reader.readByteVector();
         } );
         if ( bRead == false || reader.isFullyRead() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "program binary cache is truncated or malformed" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "program binary cache is truncated or malformed" } );
         for ( LoadedEntry& loaded : listLoaded )
         {
             storeLocked( loaded._key, loaded._binaryFormat, std::move( loaded._binary ) );

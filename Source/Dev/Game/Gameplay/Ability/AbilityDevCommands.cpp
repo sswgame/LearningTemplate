@@ -33,14 +33,14 @@ namespace sw
             {
                 GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return unexpected( Error{ ErrorType::NotFound, "cheat: no active scene" } );
+                    return unexpected( Error{ Error::Type::NotFound, "cheat: no active scene" } );
                 vector<AbilitySystemComponent*> listComponent;
                 for ( AbilitySystemComponent* pComponent : pManager->getComponentRegistry().getAll<AbilitySystemComponent>() )
                 {
                     listComponent.push_back( pComponent );
                 }
                 if ( listComponent.empty() )
-                    return unexpected( Error{ ErrorType::NotFound, "cheat: no AbilitySystemComponent in the active scene" } );
+                    return unexpected( Error{ Error::Type::NotFound, "cheat: no AbilitySystemComponent in the active scene" } );
                 return listComponent;
             }
 

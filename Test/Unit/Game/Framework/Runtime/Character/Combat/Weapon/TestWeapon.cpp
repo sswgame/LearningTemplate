@@ -12,8 +12,8 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponHandling.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestWeapon )
@@ -61,9 +61,9 @@ namespace
         /** @brief @p seconds 동안 @p deltaTime 간격으로 방아쇠를 누르고 있어 쏜 발 수입니다. */
         static int32 holdTrigger( WeaponState& state, float32 seconds, float32 deltaTime )
         {
-            const Ray  aim;
-            WeaponShot shot;
-            int32      firedCount = 0;
+            const Ray         aim;
+            WeaponState::Shot shot;
+            int32             firedCount = 0;
             for ( int32 timeIndex = 0; static_cast<float32>( timeIndex ) * deltaTime < seconds; ++timeIndex )
             {
                 const float32 time = static_cast<float32>( timeIndex ) * deltaTime;
@@ -118,8 +118,8 @@ SW_TEST_CASE( WeaponTest, CancelledReloadMovesNothing )
 {
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
-    const Ray  aim;
-    WeaponShot shot;
+    const Ray         aim;
+    WeaponState::Shot shot;
     SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     SW_REQUIRE_TRUE( state.startReload() );
     state.cancelReload();
@@ -137,8 +137,8 @@ SW_TEST_CASE( WeaponTest, ReloadMovesOnlyWhatIsMissing )
 {
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
-    const Ray  aim;
-    WeaponShot shot;
+    const Ray         aim;
+    WeaponState::Shot shot;
     for ( int32 shotIndex = 0; shotIndex < 5; ++shotIndex )
     {
         SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
@@ -174,8 +174,8 @@ SW_TEST_CASE( WeaponTest, SemiAutoAndPellets )
     shotgun._pelletCount = 8;
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( shotgun, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
-    const Ray  aim;
-    WeaponShot shot;
+    const Ray         aim;
+    WeaponState::Shot shot;
     SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     SW_EXPECT_EQUAL( size_t( 8 ), shot._listRay.size() );
     state.update( GameSeconds{ 1.0f } );
@@ -190,8 +190,8 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
 {
     WeaponState original;
     SW_REQUIRE_TRUE( original.equip( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1234u ) ) );
-    const Ray  aim;
-    WeaponShot shot;
+    const Ray         aim;
+    WeaponState::Shot shot;
     SW_REQUIRE_TRUE( original.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     original.update( GameSeconds{ 0.1f } );
 
@@ -205,8 +205,8 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
     SW_EXPECT_EQUAL( original.getMagazineAmmo(), restored.getMagazineAmmo() );
     SW_EXPECT_EQUAL( original.getReserveAmmo(), restored.getReserveAmmo() );
 
-    WeaponShot originalShot;
-    WeaponShot restoredShot;
+    WeaponState::Shot originalShot;
+    WeaponState::Shot restoredShot;
     SW_REQUIRE_TRUE( original.pullTrigger( aim, true, originalShot ) == WeaponFireResult::Fired );
     SW_REQUIRE_TRUE( restored.pullTrigger( aim, true, restoredShot ) == WeaponFireResult::Fired );
     SW_EXPECT_TRUE( originalShot._listRay[0]._direction == restoredShot._listRay[0]._direction );
@@ -267,9 +267,9 @@ SW_TEST_CASE( WeaponTest, SoundsComeFromTheWeaponTable )
     weapon._emptySound           = hashed_string( "Empty" );
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 1, WorldSeed::makeFixed( 1u ) ) );
-    const Ray      aim;
-    WeaponShot     shot;
-    GameSoundQueue queue;
+    const Ray         aim;
+    WeaponState::Shot shot;
+    GameSoundQueue    queue;
     state.queueSound( queue );
     SW_EXPECT_TRUE( queue.isEmpty() );
 
@@ -314,8 +314,8 @@ SW_TEST_CASE( WeaponTest, ActiveReloadAndChamber )
     weapon._bChambered        = SW_TRUE;
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
-    const Ray  aim;
-    WeaponShot shot;
+    const Ray         aim;
+    WeaponState::Shot shot;
     SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     SW_REQUIRE_TRUE( state.pressReload() == WeaponReloadResult::Started );
     state.update( GameSeconds{ 0.5f } );
@@ -346,9 +346,9 @@ SW_TEST_CASE( WeaponTest, RecoilPatternAndOverheat )
     weapon._heatPerShot = 0.3f;
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
-    const Ray     aim;
-    WeaponShot    shot;
-    const float32 arrPitch[] = { 0.1f, 0.2f, 0.2f };
+    const Ray         aim;
+    WeaponState::Shot shot;
+    const float32     arrPitch[] = { 0.1f, 0.2f, 0.2f };
     for ( const float32 pitch : arrPitch )
     {
         SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
@@ -401,10 +401,10 @@ SW_TEST_CASE( WeaponTest, AttachmentZeroAndSweetSpot )
     SW_EXPECT_TRUE( state.cycleZero() );
     SW_EXPECT_EQUAL( 100.0f, state.getZeroDistance() );
 
-    ProjectileDef marksman     = WeaponTestUtil::makeRound();
-    marksman._sweetStart       = 40.0f;
-    marksman._sweetEnd         = 60.0f;
-    marksman._sweetScale       = 2.0f;
+    ProjectileDef marksman      = WeaponTestUtil::makeRound();
+    marksman._sweetStart        = 40.0f;
+    marksman._sweetEnd          = 60.0f;
+    marksman._sweetScale        = 2.0f;
     const ResolvedShot resolved = ResolvedShot::resolve( marksman, {}, {} );
     SW_EXPECT_EQUAL( 20.0f, resolved.computeDamage( 50.0f, false ) );
     SW_EXPECT_EQUAL( 10.0f, resolved.computeDamage( 100.0f, false ) );
@@ -413,12 +413,12 @@ SW_TEST_CASE( WeaponTest, AttachmentZeroAndSweetSpot )
 /** @brief [WeaponTest] 정조준은 `_adsTime` 에 걸쳐 들어가고, 숨은 다 쓰면 절반이 찰 때까지 다시 참지 못한다 */
 SW_TEST_CASE( WeaponTest, HandlingAimAndBreath )
 {
-    WeaponDef weapon         = WeaponTestUtil::makeRifle();
-    weapon._adsTime          = sw::Duration::fromSeconds( 1 );
-    weapon._adsSpreadScale   = 0.5f;
-    weapon._swayAngle        = Radians::fromRadians( 0.01f );
-    WeaponHandling      handling;
-    WeaponHandlingInput input;
+    WeaponDef weapon       = WeaponTestUtil::makeRifle();
+    weapon._adsTime        = sw::Duration::fromSeconds( 1 );
+    weapon._adsSpreadScale = 0.5f;
+    weapon._swayAngle      = Radians::fromRadians( 0.01f );
+    WeaponHandling        handling;
+    WeaponHandling::Input input;
     input._bAim = true;
     handling.update( GameSeconds{ 0.5f }, weapon, input );
     SW_EXPECT_EQUAL( 0.5f, handling.getAimBlend() );
@@ -446,9 +446,9 @@ SW_TEST_CASE( WeaponTest, RestedSwayHeartRateAndLean )
     weapon._swayAngle       = Radians::fromRadians( 0.01f );
     weapon._restedSwayScale = 0.5f;
 
-    WeaponHandling      standing;
-    WeaponHandling      rested;
-    WeaponHandlingInput input;
+    WeaponHandling        standing;
+    WeaponHandling        rested;
+    WeaponHandling::Input input;
     input._bAim = true;
     standing.update( GameSeconds{ 1.0f }, weapon, input );
     input._bRested = true;
@@ -575,7 +575,7 @@ SW_TEST_CASE( WeaponTest, TriggerEffectRowsReadPerTrigger )
     const GamepadTriggerEffect shake = pRifle->getTriggerEffect( GamepadTrigger::Right );
     SW_EXPECT_TRUE( shake._mode == GamepadTriggerEffectMode::Vibration );
     SW_EXPECT_EQUAL( 10.0f, shake._frequency );
-    SW_EXPECT_TRUE( pRifle->getTriggerEffect( GamepadTrigger::Left ) == GamepadTriggerEffect{} ); // 줄이 없는 방아쇠
+    SW_EXPECT_TRUE( pRifle->getTriggerEffect( GamepadTrigger::Left ) == GamepadTriggerEffect{} );  // 줄이 없는 방아쇠
     SW_EXPECT_TRUE( pPlain->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} ); // 줄이 없는 무기
 }
 
@@ -591,7 +591,7 @@ SW_TEST_CASE( WeaponTest, TriggerEffectRowsRefuseRepeats )
     <TriggerEffect trigger="Right" mode="Feedback" strength="0.5"/>
   </Weapon>
 </WeaponCatalog>)xml",
-                                                   "WeaponTest" ) );
+                                                    "WeaponTest" ) );
 }
 
 /** @brief [WeaponTest] 방아쇠에 아무 힘도 내지 않는 `<TriggerEffect>` 값(끝이 시작 이하인 걸림, 진동수 없는 떨림, 방식 없음)은 오류를 남기고 파일째 거절한다 */

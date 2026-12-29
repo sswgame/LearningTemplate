@@ -99,7 +99,7 @@ namespace sw
         {
             if ( kHubNetIDRanges._pickups.contains( netObjectID ) == false )
                 continue;
-            const optional<NetStateSample<HubPickupState>> sample = client.sampleState<HubPickupState>( netObjectID, HubNetTypeTable::get<HubPickupNetType>() );
+            const optional<ReplicationClient::NetStateSample<HubPickupState>> sample = client.sampleState<HubPickupState>( netObjectID, HubNetTypeTable::get<HubPickupNetType>() );
             if ( sample.has_value() == false )
                 continue;
             const HubPickupState& state   = sample->_from; // 놓인 것은 서 있다. 사이를 보간하지 않는다

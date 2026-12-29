@@ -44,8 +44,8 @@ namespace sw::editor
         void drawContent() override;
 
     private:
-        DataLayersViewModel _viewModel;
-        DataLayersViewState _viewState; ///< 프레임마다 다시 채운다(목록 버퍼를 다시 쓴다)
+        DataLayersViewModel        _viewModel;
+        DataLayersViewModel::State _viewState; ///< 프레임마다 다시 채운다(목록 버퍼를 다시 쓴다)
     };
 
     SW_EDITOR_PANEL( DataLayersPanel, DataLayersPanel::kPanelID, EditorPanelCategory::Tool, DataLayers );
@@ -74,10 +74,10 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
         const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##data_layers",
-                                                                                 { EditorTableColumn::stretch( "Layer", 1.0f ),
-                                                                                   EditorTableColumn::stretch( "Shown", kStateColumnWeight ),
-                                                                                   EditorTableColumn::stretch( "On at load", kStateColumnWeight ),
-                                                                                   EditorTableColumn::stretch( "Objects", kStateColumnWeight ) },
+                                                                                 { EditorWidgets::TableColumn::stretch( "Layer", 1.0f ),
+                                                                                   EditorWidgets::TableColumn::stretch( "Shown", kStateColumnWeight ),
+                                                                                   EditorWidgets::TableColumn::stretch( "On at load", kStateColumnWeight ),
+                                                                                   EditorWidgets::TableColumn::stretch( "Objects", kStateColumnWeight ) },
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;

@@ -144,7 +144,7 @@ SW_TEST_CASE( SkirmishMatchTest, MatchOpensFromTheMapData )
     SW_REQUIRE_EQUAL( 2, match.getPlayerCount() );
     for ( int32 player = 0; player < match.getPlayerCount(); ++player )
     {
-        const SkirmishPlayerSummary summary = match.makeSummary( player );
+        const SkirmishMatch::PlayerSummary summary = match.makeSummary( player );
         SW_EXPECT_EQUAL( kStartWorkers, summary._workers );
         SW_EXPECT_EQUAL( kStartBuildings, summary._buildings );
         SW_EXPECT_EQUAL( 0, summary._army );

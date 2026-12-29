@@ -42,18 +42,33 @@ namespace sw
     class Component;
     class StateIO;
 
-    namespace internal
+    /**
+     * @class StateIO
+     * @brief 형식마다 `void serializeState( StateIO& io )` 하나로 쓰기와 읽기를 함께 적게 하는 아카이브 앞문입니다. 쓰기 · 읽기 칸 순서가 어긋날 수 없습니다.
+     * @details 언리얼 `Serialize( FArchive& )` 의 양방향 `Ar << x` 자리다(기억에 의존).
+     *          칸은 리플렉션으로 선언하는 것이 기본이다: `REFLECT()` 형식의 `PROPERTY( RuntimeState )` 칸을 `reflected` 가 선언 순서로 싣고(유니티 `[SerializeField]` ·
+     *          언리얼 `UPROPERTY( SaveGame )` 자리), 판은 타입의 `REFLECT( Version = N )` 과 칸 배치 해시가 정한다. 손으로 칸마다 `value` 를 부르면 멤버를 더하고 빠뜨린 칸이
+     *          핫 리로드 · 롤백 뒤 조용히 기본값이 되고, 순서를 바꾸고 판을 안 올리면 옛 바이트를 틀리게 읽었다. 손 본문은 리플렉션 밖 값(포인터 ↔ id, 리플렉션이 아닌 형식,
+     *          칸 사이의 검사)만 `reflected` 뒤에 더한다.
+     *
+     *          규칙은 다음과 같다.
+     *          - 실패는 아카이브의 끈적한 오류 하나다(`validate` 가 거기에 남긴다). `serializeState` 는 값을 돌려주지 않으므로 실패한 읽기를 성공으로 돌려줄 길이 없다.
+     *            뒤따르는 코드가 깨진 값으로 범위를 넘을 수 있으면 `if ( io.validate( … ) == false ) return;` 으로 바로 나간다.
+     *          - `validate` 는 읽을 때만 거절한다. 쓸 때도 식은 평가되므로, 쓸 때 없는 포인터(읽을 때만 필수인 카탈로그)를 보는 식은 `if ( io.isReading() )` 안에 둔다.
+     *          - 값으로 구한 칸은 지역 변수에 지금 값을 넣고 `io.value( local )` 뒤 `if ( io.isReading() )` 에서 되돌린다. 쓰기 쪽은 그 값을 그대로 쓴다.
+     *          - 반쯤 읽은 상태를 남기지 않는 일은 입구가 맡는다. `SW_DECLARE_STATE_IO` 의 `readState` 가 사본에 읽고 끝까지 맞으면 옮긴다(`readAtomic`).
+     *            사본을 만들 수 없는 형식과 프레임마다 도는 경로만 `SW_DECLARE_STATE_IO_IN_PLACE` 를 쓴다 — 그때는 형식이 지역 변수에 읽어 원자성을 스스로 지킨다.
+     *          - 형식 안의 형식은 `io.value( _child )` 로 부른다. 바깥 사본 하나로 원자성이 끝나 안쪽은 사본을 또 만들지 않는다.
+     *
+     *          바이트 약속: 칸은 `Archive` 의 `<<` · `>>` 그대로 놓이고 개수는 uint32 다. 이름은 길이가 붙은 글자이고 빈 이름은 빈 글이다.
+     *          `remainingBytes` 만 길이 없이 형식 끝에 붙는다.
+     *          손으로 `writeState` · `readState` 를 짝지어 쓰는 모양과, 이름이 다른 상태 바이트 함수(세이브 몫 · 리플레이 키 · 되감기 키)가 `ByteOrderCodec` · `ByteReader` 로
+     *          칸을 손으로 맞추는 모양은 린트(`code-patterns` 의 `statePair`)가 막는다. 그런 함수는 값 형식 하나에 `SW_DECLARE_STATE_IO` 를 달아 싣는다.
+     */
+    REFLECT( DevReflect )
+    class SW_API StateIO final : public StateIOBase
     {
-        /** @brief @p T 가 공개 `REFLECT_BODY` 를 둔 반사 형식인지 봅니다. 반사 구조체 칸은 `reflected` 가 안쪽 칸으로 싣는다(본문을 private 에 둔 반사 클래스는 여기서 못 보지만, 잎 판정이 반사 구조체를 코덱보다 먼저 가른다). */
-        template <typename T, typename = void>
-        struct HasReflectBody : std::false_type
-        {
-        };
-        template <typename T>
-        struct HasReflectBody<T, std::void_t<decltype( std::declval<const T&>().swReflectSelf() )>> : std::true_type
-        {
-        };
-
+    public:
         /** @brief 시퀀스 칸의 원소 형식을 꺼내기 위해 `value_type` 이 있는지 봅니다. */
         template <typename T, typename = void>
         struct HasValueType : std::false_type
@@ -65,8 +80,18 @@ namespace sw
         };
 
         /** @brief `StateIO` 의 칸이 받는 형식인지 봅니다. */
-        struct StateTypeUtil
+        struct TypeUtil
         {
+            /** @brief @p T 가 공개 `REFLECT_BODY` 를 둔 반사 형식인지 봅니다. 반사 구조체 칸은 `reflected` 가 안쪽 칸으로 싣는다(본문을 private 에 둔 반사 클래스는 여기서 못 보지만, 잎 판정이 반사 구조체를 코덱보다 먼저 가른다). */
+            template <typename T, typename = void>
+            struct HasReflectBody : std::false_type
+            {
+            };
+            template <typename T>
+            struct HasReflectBody<T, std::void_t<decltype( std::declval<const T&>().swReflectSelf() )>> : std::true_type
+            {
+            };
+
             /**
              * @brief 리플렉션 형식 @p T 의 정규 이름입니다(`ReflectTypeName::typeFullyQualifiedName`).
              * @details 이름 형식을 @p T 에 매어 인스턴스화까지 미룬다. 리플렉션 칸(`reflected` · `reflectedAs` · `writeReflectedHeader<T>`)을 부르는 TU 만 몸체(ReflectTypeName.h)를 읽고,
@@ -107,35 +132,7 @@ namespace sw
                     return true;
             }
         };
-    } // namespace internal
 
-    /**
-     * @class StateIO
-     * @brief 형식마다 `void serializeState( StateIO& io )` 하나로 쓰기와 읽기를 함께 적게 하는 아카이브 앞문입니다. 쓰기 · 읽기 칸 순서가 어긋날 수 없습니다.
-     * @details 언리얼 `Serialize( FArchive& )` 의 양방향 `Ar << x` 자리다(기억에 의존).
-     *          칸은 리플렉션으로 선언하는 것이 기본이다: `REFLECT()` 형식의 `PROPERTY( RuntimeState )` 칸을 `reflected` 가 선언 순서로 싣고(유니티 `[SerializeField]` ·
-     *          언리얼 `UPROPERTY( SaveGame )` 자리), 판은 타입의 `REFLECT( Version = N )` 과 칸 배치 해시가 정한다. 손으로 칸마다 `value` 를 부르면 멤버를 더하고 빠뜨린 칸이
-     *          핫 리로드 · 롤백 뒤 조용히 기본값이 되고, 순서를 바꾸고 판을 안 올리면 옛 바이트를 틀리게 읽었다. 손 본문은 리플렉션 밖 값(포인터 ↔ id, 리플렉션이 아닌 형식,
-     *          칸 사이의 검사)만 `reflected` 뒤에 더한다.
-     *
-     *          규칙은 다음과 같다.
-     *          - 실패는 아카이브의 끈적한 오류 하나다(`validate` 가 거기에 남긴다). `serializeState` 는 값을 돌려주지 않으므로 실패한 읽기를 성공으로 돌려줄 길이 없다.
-     *            뒤따르는 코드가 깨진 값으로 범위를 넘을 수 있으면 `if ( io.validate( … ) == false ) return;` 으로 바로 나간다.
-     *          - `validate` 는 읽을 때만 거절한다. 쓸 때도 식은 평가되므로, 쓸 때 없는 포인터(읽을 때만 필수인 카탈로그)를 보는 식은 `if ( io.isReading() )` 안에 둔다.
-     *          - 값으로 구한 칸은 지역 변수에 지금 값을 넣고 `io.value( local )` 뒤 `if ( io.isReading() )` 에서 되돌린다. 쓰기 쪽은 그 값을 그대로 쓴다.
-     *          - 반쯤 읽은 상태를 남기지 않는 일은 입구가 맡는다. `SW_DECLARE_STATE_IO` 의 `readState` 가 사본에 읽고 끝까지 맞으면 옮긴다(`readAtomic`).
-     *            사본을 만들 수 없는 형식과 프레임마다 도는 경로만 `SW_DECLARE_STATE_IO_IN_PLACE` 를 쓴다 — 그때는 형식이 지역 변수에 읽어 원자성을 스스로 지킨다.
-     *          - 형식 안의 형식은 `io.value( _child )` 로 부른다. 바깥 사본 하나로 원자성이 끝나 안쪽은 사본을 또 만들지 않는다.
-     *
-     *          바이트 약속: 칸은 `Archive` 의 `<<` · `>>` 그대로 놓이고 개수는 uint32 다. 이름은 길이가 붙은 글자이고 빈 이름은 빈 글이다.
-     *          `remainingBytes` 만 길이 없이 형식 끝에 붙는다.
-     *          손으로 `writeState` · `readState` 를 짝지어 쓰는 모양과, 이름이 다른 상태 바이트 함수(세이브 몫 · 리플레이 키 · 되감기 키)가 `ByteOrderCodec` · `ByteReader` 로
-     *          칸을 손으로 맞추는 모양은 린트(`code-patterns` 의 `statePair`)가 막는다. 그런 함수는 값 형식 하나에 `SW_DECLARE_STATE_IO` 를 달아 싣는다.
-     */
-    REFLECT( DevReflect )
-    class SW_API StateIO final : public StateIOBase
-    {
-    public:
         REFLECT_BODY( DevReflect );
         /** @brief `readSection` 이 읽은 구간 하나입니다. 본문은 읽은 바이트를 가리키는 읽기 전용 보기입니다. */
         struct Section
@@ -278,9 +275,9 @@ namespace sw
         template <typename T>
         void reflected( T& inoutObject )
         {
-            static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
+            static_assert( StateIO::TypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
-            const TypeInfo& type = requireReflectedType( internal::StateTypeUtil::getTypeFullyQualifiedName<T>() );
+            const TypeInfo& type = requireReflectedType( StateIO::TypeUtil::getTypeFullyQualifiedName<T>() );
             reflectedObject( type, &inoutObject, findReflectedLayoutHash( type ) );
         }
         /**
@@ -291,9 +288,9 @@ namespace sw
         template <typename T>
         void reflectedAs( const TypeInfo& dynamicType, T& inoutObject )
         {
-            static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
+            static_assert( StateIO::TypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
-            reflectedDerived( dynamicType, internal::StateTypeUtil::getTypeFullyQualifiedName<T>(), &inoutObject );
+            reflectedDerived( dynamicType, StateIO::TypeUtil::getTypeFullyQualifiedName<T>(), &inoutObject );
         }
         /**
          * @brief 상태 칸 형식 @p TField(시퀀스 · C 배열이면 원소)가 낸 상태 코덱(`StateValueFunction`, `ReflectionFwd.h`)입니다. 생성 코드가 `PROPERTY( RuntimeState )` 칸마다 묶습니다(`PropertyInfo::_pStateValue`). 없으면 nullptr 입니다.
@@ -307,9 +304,9 @@ namespace sw
         static constexpr StateValueFunction findStateValue()
         {
             using Leaf = std::remove_all_extents_t<TField>;
-            if constexpr ( internal::StateTypeUtil::isStateValue<Leaf>() )
+            if constexpr ( StateIO::TypeUtil::isStateValue<Leaf>() )
                 return &valueErased<Leaf>;
-            else if constexpr ( internal::HasValueType<Leaf>::value )
+            else if constexpr ( StateIO::HasValueType<Leaf>::value )
                 return findStateValue<typename Leaf::value_type>();
             else
                 return nullptr;

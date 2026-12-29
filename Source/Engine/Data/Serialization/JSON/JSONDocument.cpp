@@ -245,7 +245,7 @@ namespace sw
             {
                 const optional<string> invalidText = findInvalidUTF8( value );
                 if ( invalidText.has_value() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "JSON string is not valid UTF-8", *invalidText } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "JSON string is not valid UTF-8", *invalidText } );
                 return fromJSONString( value.dump( indent, ' ', false, JSONImpl::error_handler_t::replace ) ); // 음수 indent 는 한 줄이다
             }
 

@@ -108,7 +108,7 @@ namespace sw::editor
         /**
          * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
          * @details 텍스처 원본 폴더(`Content/<x>/raw/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 채널을 다시 묶는 이미지(`ModelImportMaterial::isPackedImage`)는 섞는다. 없는 파일은 임포트가 오류로 알린다.
-         * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IAssetSourceImporter::computeSourceHash`).
+         * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `AssetImportPipeline::ISourceImporter::computeSourceHash`).
          */
         [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput );
 

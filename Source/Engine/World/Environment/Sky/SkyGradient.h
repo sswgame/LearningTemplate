@@ -193,13 +193,6 @@ namespace sw
         void applyQuality( const SkyCloudSettings& config );
     };
 
-    /** @brief 볼륨 구름이 해 말고 받는 빛입니다(선형 RGB). 반구 하나의 등방 산란 몫 1/2 을 곱한 값이다(`SkyGradient::computeCloudLighting`). */
-    struct SkyCloudLighting
-    {
-        float3 _sky{};    ///< 위 반구의 하늘빛
-        float3 _ground{}; ///< 땅에서 반사해 올라오는 빛
-    };
-
     /**
      * @brief 하늘 한 벌입니다. 셰이더(`sky.hlsl`)와 같은 식을 CPU 에서 셉니다.
      * @details `Gradient` 모드: 위쪽은 천정 색에서 지평선 색으로, 아래쪽은 땅 색에서 지평선 색으로 간다. 지평선 쪽 비율은 `(1 - |y|)^지수` 이고 마지막에 세기를 곱한다.
@@ -212,6 +205,13 @@ namespace sw
      */
     struct SW_API SkyGradient
     {
+        /** @brief 볼륨 구름이 해 말고 받는 빛입니다(선형 RGB). 반구 하나의 등방 산란 몫 1/2 을 곱한 값이다(`SkyGradient::computeCloudLighting`). */
+        struct CloudLighting
+        {
+            float3 _sky{};    ///< 위 반구의 하늘빛
+            float3 _ground{}; ///< 땅에서 반사해 올라오는 빛
+        };
+
         float3                                _zenithColor{};                      ///< 바로 위(+y)의 색(선형 RGB)
         float3                                _horizonColor{};                     ///< 지평선의 색(선형 RGB)
         float3                                _groundColor{};                      ///< 바로 아래(-y)의 색(선형 RGB). 대기 모드에서는 땅의 반사율이다
@@ -248,7 +248,7 @@ namespace sw
          * @brief 볼륨 구름이 해 말고 받는 빛입니다 — 위 반구의 평균 하늘빛과 바로 아래의 땅 빛(× `_groundLight`).
          * @details 땅은 구름이 덮은 몫(덮는 비율 × 불투명도)만큼 해를 못 받는다. 언리얼 Volumetric Cloud 의 Sky Light · Ground Contribution 자리이고 프레임에 한 번 구한다.
          */
-        [[nodiscard]] SkyCloudLighting computeCloudLighting() const;
+        [[nodiscard]] CloudLighting computeCloudLighting() const;
         /**
          * @brief @p other 와 `evaluateRadiance` 가 모든 방향에서 같으면 true 입니다 — 구름(`_clouds`)과 출처(`_sourceID`)만 빼고 모든 값을 견준다.
          * @details 스카이 라이트가 다시 거를지 정한다(`SkyLightCache`). 색 · 방향은 `float3::operator==` 의 허용 오차로 견준다 — 그 안의 흔들림은 같은 하늘이다.

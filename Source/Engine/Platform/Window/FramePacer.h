@@ -48,16 +48,6 @@ namespace sw
     /** @brief `-gv_framePacing=<이름>` 이 고른 요청입니다. 개발 도구의 측정 세션이 재는 동안 전속으로 바꾼다(`FrameProfileSessionSubsystem`). */
     SW_API SW_EXTERN_GLOBAL_VARIABLE( FramePacingRequest, gv_framePacing );
 
-    /** @brief 상태를 정하는 프레임 입력입니다. 앱 루프가 프레임마다 채운다. */
-    struct FramePacingInputs
-    {
-        bool _bAutomationRun{ false }; ///< `-scenario`(녹화 포함) 실행이다(프로파일 실행 `-gv_profileFrames` 는 개발 도구가 `gv_framePacing=FullSpeed` 로 고른다).
-        bool _bListenHost{ false };    ///< 이 프로세스의 넷 세션이 서버다.
-        bool _bMinimized{ false };     ///< `GenericWindow::isMinimized`
-        bool _bFocused{ false };       ///< `GenericWindow::hasFocus`
-        bool _bEditorQuiet{ false };   ///< 에디터가 이번 프레임에 다시 그릴 까닭이 없다(`ModuleFrameState::_bEditorQuiet`). 에디터가 없으면 false.
-    };
-
     /**
      * @class FramePacer
      * @brief 프레임 시작 시각을 적고(`markFrameStart`), 프레임 입력이 모이면 상태를 정하고(`beginFrame`), 프레임 끝에 그 상태대로 기다립니다(`endFrame`).
@@ -67,6 +57,16 @@ namespace sw
     class SW_API FramePacer
     {
     public:
+        /** @brief 상태를 정하는 프레임 입력입니다. 앱 루프가 프레임마다 채운다. */
+        struct PacingInputs
+        {
+            bool _bAutomationRun{ false }; ///< `-scenario`(녹화 포함) 실행이다(프로파일 실행 `-gv_profileFrames` 는 개발 도구가 `gv_framePacing=FullSpeed` 로 고른다).
+            bool _bListenHost{ false };    ///< 이 프로세스의 넷 세션이 서버다.
+            bool _bMinimized{ false };     ///< `GenericWindow::isMinimized`
+            bool _bFocused{ false };       ///< `GenericWindow::hasFocus`
+            bool _bEditorQuiet{ false };   ///< 에디터가 이번 프레임에 다시 그릴 까닭이 없다(`ModuleFrameState::_bEditorQuiet`). 에디터가 없으면 false.
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 최소화된 동안 한 번에 자는 최대 시간입니다. 표준 입력 `quit` · 개발 콘솔 명령을 이 주기로는 본다. */
         static constexpr uint32 kMinimizedWakeMilliseconds = 100;
@@ -81,7 +81,7 @@ namespace sw
         /** @brief 프레임 맨 앞에서 부릅니다. 배경 상한이 재는 시작 시각입니다. */
         void markFrameStart();
         /** @brief 프레임 입력(에디터 UI 갱신 뒤)이 모이면 부릅니다. 조용한 프레임 수를 세고 `gv_framePacing` 과 함께 상태를 정합니다. */
-        void beginFrame( const FramePacingInputs& inputs );
+        void beginFrame( const PacingInputs& inputs );
         /** @brief 프레임 끝에 부릅니다. 최소화 · 에디터 유휴면 @p window 의 메시지를 기다리고, 그 밖은 @p window 가 다음 프레임을 미룬다(`GenericWindow::waitForNextFrame` — 배경 · 벽시계 시나리오면 상한 주기, 전속이면 미루지 않는다). */
         void endFrame( GenericWindow& window ) const;
 
@@ -93,7 +93,7 @@ namespace sw
     private:
         /** @brief 입력에서 상태를 정합니다. 실행 인자가 고른 상태(FullSpeed · 자동화 · 서버)가 창 · 에디터 상태보다 앞선다. */
         [[nodiscard]] FUNCTION( TestCallable )
-        static FramePacingState resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames );
+        static FramePacingState resolve( const PacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames );
         /**
          * @brief 배경 상한이 허락하는 다음 프레임 시작 시각입니다.
          * @return @p frameRateLimit 이 0 이하면(상한 없음) @p frameStart 그대로입니다.

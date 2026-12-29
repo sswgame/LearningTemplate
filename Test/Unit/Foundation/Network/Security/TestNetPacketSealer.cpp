@@ -31,9 +31,9 @@ namespace
     class ReboundTransport final : public INetTransport
     {
     public:
-        vector<uint8>      _lastBytes{};
-        LoopbackTransport* _pCurrent{ nullptr };
-        LoopbackTransport* _pRelay{ nullptr }; ///< 있으면 보내는 것만 이 주소에서 나간다
+        vector<uint8>               _lastBytes{};
+        LoopbackNetwork::Transport* _pCurrent{ nullptr };
+        LoopbackNetwork::Transport* _pRelay{ nullptr }; ///< 있으면 보내는 것만 이 주소에서 나간다
 
         bool send( const NetAddress& to, const uint8* pData, int32 size ) override
         {
@@ -248,7 +248,7 @@ SW_TEST_CASE( NetPacketSealerTest, ProofTagBindsSecretSaltsKeyAndToken )
     SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, otherSecret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
     // 상한을 넘는 토큰은 AAD 를 만들지 않고 거절한다(스택 버퍼를 넘지 않는다).
     SW_EXPECT_FALSE( NetPacketSealer::tryComputeProofTag( provider, secret, 1, 2, arrPublic, arrToken, NetSecurityConstant::kMaxTokenSize + 1,
-                                                       arrTag ) );
+                                                          arrTag ) );
 }
 
 SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFreshReceiveKeys )
@@ -376,12 +376,12 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
     settings._debugHold           = NetDebugHold::Off;
     settings._security._mode      = NetSecurityMode::Encrypted;
     settings._security._pProvider = &provider;
-    LoopbackNetwork    network;
-    LoopbackTransport* pServerTransport = network.createEndpoint( 4000 );
-    LoopbackTransport* pOldTransport    = network.createEndpoint( 4001 );
-    LoopbackTransport* pNewTransport    = network.createEndpoint( 4002 );
-    LoopbackTransport* pOtherTransport  = network.createEndpoint( 4003 ); // 공격자
-    ReboundTransport   clientTransport;
+    LoopbackNetwork             network;
+    LoopbackNetwork::Transport* pServerTransport = network.createEndpoint( 4000 );
+    LoopbackNetwork::Transport* pOldTransport    = network.createEndpoint( 4001 );
+    LoopbackNetwork::Transport* pNewTransport    = network.createEndpoint( 4002 );
+    LoopbackNetwork::Transport* pOtherTransport  = network.createEndpoint( 4003 ); // 공격자
+    ReboundTransport            clientTransport;
     clientTransport._pCurrent = pOldTransport;
     NetEndpoint server;
     NetEndpoint client;
@@ -445,13 +445,13 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     settings._debugHold           = NetDebugHold::Off;
     settings._security._mode      = NetSecurityMode::Encrypted;
     settings._security._pProvider = &provider;
-    LoopbackNetwork          network;
-    test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
-    LoopbackTransport*       pClient = network.createEndpoint( 5000 );
-    LoopbackTransport*       pOther  = network.createEndpoint( 6000 );
-    test::RecordingTransport clientTransport( pClient );
-    NetEndpoint              server;
-    NetEndpoint              client;
+    LoopbackNetwork             network;
+    test::RecordingTransport    serverTransport( network.createEndpoint( 4000 ) );
+    LoopbackNetwork::Transport* pClient = network.createEndpoint( 5000 );
+    LoopbackNetwork::Transport* pOther  = network.createEndpoint( 6000 );
+    test::RecordingTransport    clientTransport( pClient );
+    NetEndpoint                 server;
+    NetEndpoint                 client;
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
@@ -530,12 +530,12 @@ SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
     settings._security._pProvider            = &provider;
     NetEndpointDesc serverSettings           = settings;
     serverSettings._security._pAuthenticator = &authenticator;
-    LoopbackNetwork          network;
-    test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
-    LoopbackTransport*       pClient = network.createEndpoint( 5000 );
-    test::RecordingTransport clientTransport( pClient );
-    NetEndpoint              server;
-    NetEndpoint              client;
+    LoopbackNetwork             network;
+    test::RecordingTransport    serverTransport( network.createEndpoint( 4000 ) );
+    LoopbackNetwork::Transport* pClient = network.createEndpoint( 5000 );
+    test::RecordingTransport    clientTransport( pClient );
+    NetEndpoint                 server;
+    NetEndpoint                 client;
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, serverSettings ) );
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
@@ -597,8 +597,8 @@ SW_TEST_CASE( NetPacketSealerTest, AuthenticationFailuresPerAddressAreLimited )
     SW_REQUIRE_TRUE( client.initialize( network.createEndpoint( 5000 ), settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     NetConnectCredentials credentials;
-    credentials._arrToken[0] = 0x42;
-    credentials._tokenSize   = 8;
+    credentials._arrToken[0]  = 0x42;
+    credentials._tokenSize    = 8;
     MonotonicNanoseconds time = MonotonicNanoseconds{};
     for ( int32 attempt = 0; attempt < kAttemptCount; ++attempt ) // 12 번 x 20 프레임 = 4 초 — 버킷이 하나 다시 차는 6 초 안이다
     {

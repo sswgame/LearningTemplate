@@ -38,7 +38,7 @@ namespace
     /** @brief 명령 `cmd` 의 사용법 글 @p pUsage 가 받는 개수가 0..`kProbeCount` 에서 @p listAccepted 와 꼭 같으면 true 입니다. */
     bool hasExactCounts( const utf8* pUsage, std::initializer_list<size_t> listAccepted )
     {
-        const DevCommandArgumentCounts counts = DevCommandArgumentCounts::parse( "cmd", pUsage );
+        const DevCommandRegistration::ArgumentCounts counts = DevCommandRegistration::ArgumentCounts::parse( "cmd", pUsage );
         for ( size_t count = 0; count <= kProbeCount; ++count )
         {
             bool bWanted = false;
@@ -55,7 +55,7 @@ namespace
     /** @brief 사용법 글 @p pUsage 가 @p minCount 개 이상이면 모두 받고 그 아래는 받지 않으면 true 입니다(가변 인자). */
     bool hasCountsFrom( const utf8* pUsage, size_t minCount )
     {
-        const DevCommandArgumentCounts counts = DevCommandArgumentCounts::parse( "cmd", pUsage );
+        const DevCommandRegistration::ArgumentCounts counts = DevCommandRegistration::ArgumentCounts::parse( "cmd", pUsage );
         for ( size_t count = 0; count <= kProbeCount; ++count )
         {
             if ( counts.hasCount( count ) != ( count >= minCount ) )
@@ -65,8 +65,8 @@ namespace
     }
 
     // 등록 매크로의 static_assert 가 쓰는 길이다 — 컴파일 때 구해져야 틀린 사용법 글이 빌드를 멈춘다.
-    static_assert( DevCommandArgumentCounts::parse( "cmd", "cmd <x> [y]" ).hasCount( 2 ), "사용법 글의 개수는 컴파일 때 구해진다" );
-    static_assert( DevCommandArgumentCounts::parse( "cmd", "cmd <x" ).isValid() == false, "닫지 않은 꺾쇠는 문법 오류다" );
+    static_assert( DevCommandRegistration::ArgumentCounts::parse( "cmd", "cmd <x> [y]" ).hasCount( 2 ), "사용법 글의 개수는 컴파일 때 구해진다" );
+    static_assert( DevCommandRegistration::ArgumentCounts::parse( "cmd", "cmd <x" ).isValid() == false, "닫지 않은 꺾쇠는 문법 오류다" );
 
     DebugHUDSectionRegistration makeSection( const utf8* pName, int32 order = 0, DebugHUDSectionFlag flags = DebugHUDSectionFlag::None )
     {
@@ -157,11 +157,11 @@ SW_TEST_CASE( DevConsoleRegistryTest, UsageTextGivesArgumentCounts )
 
     for ( const utf8* pBad : { "", "other <x>", "cmdx <x>", "cmd <x", "cmd x>", "cmd [x", "cmd x]", "cmd []", "cmd [x]y", "cmd a[b]", "cmd x | ", "cmd x |y", "cmd x| y", "cmd [x | ]" } )
     {
-        SW_EXPECT_FALSE( DevCommandArgumentCounts::parse( "cmd", pBad ).isValid() );
+        SW_EXPECT_FALSE( DevCommandRegistration::ArgumentCounts::parse( "cmd", pBad ).isValid() );
     }
-    SW_EXPECT_FALSE( DevCommandArgumentCounts::parse( nullptr, "cmd" ).isValid() );
-    SW_EXPECT_FALSE( DevCommandArgumentCounts::parse( "cmd", nullptr ).isValid() );
-    SW_EXPECT_FALSE( DevCommandArgumentCounts::parse( "", "" ).isValid() );
+    SW_EXPECT_FALSE( DevCommandRegistration::ArgumentCounts::parse( nullptr, "cmd" ).isValid() );
+    SW_EXPECT_FALSE( DevCommandRegistration::ArgumentCounts::parse( "cmd", nullptr ).isValid() );
+    SW_EXPECT_FALSE( DevCommandRegistration::ArgumentCounts::parse( "", "" ).isValid() );
 }
 
 /**

@@ -45,7 +45,7 @@ namespace sw
          * @brief 배율을 먹인 셰이프 @p shape 를 덮는 폰툰을 @p outArrPontoon 에 만들고 개수를 돌려줍니다. 폰툰 부피의 합이 셰이프 부피와 같습니다(삼각형 메시는 0). 점의 자리와 부피는 셰이프가 안다(`PhysicsShapeDesc3D::makeVolumeSamples`).
          * @details 부력(물 밀도 × g × 잠긴 부피)과 무게(재질 밀도 × g × 부피)가 같은 부피를 보아, 뜨고 가라앉기가 밀도 비로 정해진다.
          */
-        static uint32 makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outArrPontoon )[PhysicsShapeVolumeSamples::kMaxCount] );
+        static uint32 makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outArrPontoon )[PhysicsShapeDesc3D::VolumeSamples::kMaxCount] );
     };
 
     /** @brief 고정 스텝 하나에서 바디 하나에 부력 · 물 저항을 줄 때의 자리와 상수입니다(`BuoyancyPontoon::applyTo`). */

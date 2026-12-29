@@ -14,7 +14,7 @@ namespace sw
         const string trimmed{ PathRules::trimTrailingSlashes( path.str() ) };
         const string name{ PathUtil::getFileNamePart( trimmed ) };
         if ( path.empty() || name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a write target needs a file or folder name", path.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a write target needs a file or folder name", path.str() } );
 
         FileWriteTarget target;
         target._path = path;
@@ -33,14 +33,14 @@ namespace sw
             const bool bBlocked = bExists || status._bLink; // 파일 · 링크 · 권한 없는 폴더가 길을 막는다
             const bool bAtRoot  = parent.empty() || parent == folder;
             if ( bBlocked || bAtRoot )
-                return unexpected( Error{ ErrorType::ExternalFailure, "the parent folder of the write target cannot be opened", folder } );
+                return unexpected( Error{ Error::Type::ExternalFailure, "the parent folder of the write target cannot be opened", folder } );
             target._listMissing.insert( target._listMissing.begin(), string{ PathUtil::getFileNamePart( folder ) } );
             folder = parent;
         }
 
         optional<AbsolutePath> realPath = AbsolutePath::tryMake( target._folder._realPath );
         if ( realPath.has_value() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the opened folder has no absolute real path", target._folder._realPath } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the opened folder has no absolute real path", target._folder._realPath } );
         for ( const string& missing : target._listMissing )
         {
             realPath = realPath->join( missing );
@@ -141,7 +141,7 @@ namespace sw
             bCreated = PlatformFileSystem::createChildFolder( _folder, missing ) || bCreated;
             HeldFolder child;
             if ( PlatformFileSystem::openHeldChildFolder( _folder, missing, child ) == false )
-                return unexpected( Error{ ErrorType::ExternalFailure, "a missing parent folder could not be created as a plain folder", missing } );
+                return unexpected( Error{ Error::Type::ExternalFailure, "a missing parent folder could not be created as a plain folder", missing } );
             PlatformFileSystem::closeHeldFolder( _folder );
             _folder = std::move( child );
             _listMissing.erase( _listMissing.begin() );

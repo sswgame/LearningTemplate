@@ -928,7 +928,7 @@ namespace sw
         } );
     }
 
-    int32 NetMessageRouter::poll( INetPeers& peers, vector<NetReceivedMessage>* pOutUnhandled, vector<NetEndpointEvent>* pOutListEvent )
+    int32 NetMessageRouter::poll( INetPeers& peers, vector<ReceivedMessage>* pOutUnhandled, vector<NetEndpointEvent>* pOutListEvent )
     {
         peers.pollInbound( _inbound );
         _listRejectedConnection.clear();
@@ -1009,7 +1009,7 @@ namespace sw
             const MissingHandlerAction missingHandler = pOutUnhandled == nullptr ? MissingHandlerAction::Hold : MissingHandlerAction::Return;
             if ( deliverOrHold( peers, role, message, pData, missingHandler ) != NetHandleResult::NotMine || pOutUnhandled == nullptr )
                 continue;
-            NetReceivedMessage unhandled;
+            ReceivedMessage unhandled;
             unhandled._buffer.assign( pData, static_cast<size_t>( message._size ) );
             unhandled._connectionID = message._connectionID;
             unhandled._channel      = message._channel;

@@ -13,13 +13,6 @@ namespace sw
 {
     struct RHIStructuredBuffer;
 
-    /// @brief 등록된 버퍼입니다(핸들 + bindless 인덱스).
-    struct RegisteredBuffer
-    {
-        RHIBufferHandle   _handle{ 0 };
-        RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
-    };
-
     /**
      * @class FrameResourceRegistry
      * @brief 패스 실행 동안만 유효한 역할 → 리소스 매핑입니다. 패스 시작마다 reset() 합니다.
@@ -27,6 +20,13 @@ namespace sw
     class SW_API FrameResourceRegistry
     {
     public:
+        /// @brief 등록된 버퍼입니다(핸들 + bindless 인덱스).
+        struct Buffer
+        {
+            RHIBufferHandle   _handle{ 0 };
+            RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
+        };
+
         /** @brief 등록된 텍스처와 버퍼를 모두 비웁니다. */
         void reset();
 
@@ -59,12 +59,12 @@ namespace sw
         /** @brief 엔진 텍스처 @p role 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
         const RHIBindlessTexture& getTexture( EngineTextureRole role ) const { return _arrTexture[role]; }
         /** @brief 엔진 구조 버퍼 @p buffer 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
-        const RegisteredBuffer& getBuffer( EngineStructuredBuffer buffer ) const { return _arrBuffer[buffer]; }
+        const Buffer& getBuffer( EngineStructuredBuffer buffer ) const { return _arrBuffer[buffer]; }
 
     private:
-        EnumArray<EngineTextureRole, RHIBindlessTexture>    _arrTexture;
-        EnumArray<EngineStructuredBuffer, RegisteredBuffer> _arrBuffer;
-        uint32                                              _version{ 0 };
-        uint32                                              _nonMaterialVersion{ 0 };
+        EnumArray<EngineTextureRole, RHIBindlessTexture> _arrTexture;
+        EnumArray<EngineStructuredBuffer, Buffer>        _arrBuffer;
+        uint32                                           _version{ 0 };
+        uint32                                           _nonMaterialVersion{ 0 };
     };
 } // namespace sw

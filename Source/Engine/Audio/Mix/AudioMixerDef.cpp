@@ -213,8 +213,8 @@ namespace sw
                     graph.addDependency( *targetIndex, static_cast<uint32>( busIndex ) );
             }
         }
-        DependencyOrder order = graph.sortInDataOrder();
-        outListBusIndex       = std::move( order._listOrder );
+        DependencyGraph::Order order = graph.sortInDataOrder();
+        outListBusIndex              = std::move( order._listOrder );
         return order.isSorted();
     }
 

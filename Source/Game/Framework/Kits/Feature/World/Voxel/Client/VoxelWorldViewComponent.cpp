@@ -91,7 +91,7 @@ namespace sw
         PROPERTY( NoSave )
         SimulationViewSync<uint32> _cartViews; ///< 칸 0 이 수레다
         PROPERTY( NoSave )
-        vector<const VoxelChunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
+        vector<const VoxelWorld::Chunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
         PROPERTY( NoSave )
         int32 _pendingMeshCount; ///< 마지막 걸음에 아직 새 메시를 얻지 못한 청크 수
         PROPERTY( NoSave )
@@ -142,7 +142,7 @@ namespace sw
         {
             for ( int32 chunkX = centerX - radius; chunkX <= centerX + radius; ++chunkX )
             {
-                const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
+                const VoxelWorld::Chunk* const pChunk = world.findChunk( chunkX, chunkZ );
                 _listResidentChunk.push_back( pChunk );
                 if ( pChunk == nullptr )
                     continue;
@@ -168,7 +168,7 @@ namespace sw
         {
             VoxelWorld::forEachRingChunk( centerX, centerZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                const VoxelChunk* const pChunk = _listResidentChunk[MathUtil::multiplySize( chunkZ - ( centerZ - radius ), side ) + static_cast<size_t>( chunkX - ( centerX - radius ) )]; // 위 수집과 같은 칸 순서
+                const VoxelWorld::Chunk* const pChunk = _listResidentChunk[MathUtil::multiplySize( chunkZ - ( centerZ - radius ), side ) + static_cast<size_t>( chunkX - ( centerX - radius ) )]; // 위 수집과 같은 칸 순서
                 if ( pChunk == nullptr )
                     return true;
                 VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다

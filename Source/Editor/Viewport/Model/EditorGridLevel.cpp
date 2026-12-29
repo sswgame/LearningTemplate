@@ -28,13 +28,13 @@ namespace sw::editor
         return level;
     }
 
-    EditorGridLineStyle EditorGridLevel::evaluateLine( int64 worldIndex, const EditorGridLevel& level )
+    EditorGridLevel::LineStyle EditorGridLevel::evaluateLine( int64 worldIndex, const EditorGridLevel& level )
     {
         const bool    bNextLevelLine = ( worldIndex % kLevelRatio ) == 0;
         const float32 majorNow       = isMajorLine( worldIndex ) ? 1.0f : 0.0f;
         const float32 majorNext      = ( worldIndex % ( kMajorEvery * kLevelRatio ) ) == 0 ? 1.0f : 0.0f;
 
-        EditorGridLineStyle style{};
+        LineStyle style{};
         style._visibility  = bNextLevelLine ? 1.0f : 1.0f - level._coarseBlend;
         style._majorWeight = MathUtil::lerp( majorNow, majorNext, level._coarseBlend );
         return style;

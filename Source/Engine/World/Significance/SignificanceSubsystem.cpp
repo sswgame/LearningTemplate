@@ -18,7 +18,7 @@
 namespace sw
 {
     SW_SCENE_SUBSYSTEM( SignificanceSubsystem, FrameSystems,
-                        SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure }, SceneDataTypeSet{ SceneDataType::Transform } ) )
+                        SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure }, SceneFrameAccess::DataTypeSet{ SceneDataType::Transform } ) )
 
     SignificanceSubsystem::SignificanceSubsystem( GameObjectManager& manager )
         : _manager{ manager }
@@ -32,7 +32,7 @@ namespace sw
     {
     }
 
-    Subscription SignificanceSubsystem::registerPolicy( const SignificancePolicy& policy )
+    Subscription SignificanceSubsystem::registerPolicy( const Policy& policy )
     {
         if ( findPolicy( policy._tag ) != nullptr )
         {
@@ -43,7 +43,7 @@ namespace sw
         return _subscriptions.issue( _nextPolicyID );
     }
 
-    const SignificancePolicy* SignificanceSubsystem::findPolicy( const hashed_string& tag ) const
+    const SignificanceSubsystem::Policy* SignificanceSubsystem::findPolicy( const hashed_string& tag ) const
     {
         for ( const Registration& registration : _listPolicy )
         {

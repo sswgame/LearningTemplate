@@ -19,26 +19,26 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 사슬 하나의 레퍼런스 길이 쌍입니다(m). 비가 크게 다르면 IK 목표 사슬이 필요하다는 신호다. */
-    struct RetargetChainInspection
-    {
-        hashed_string _name{};
-        float32       _sourceLength{ 0.0f };
-        float32       _targetLength{ 0.0f };
-
-        /** @brief 길이 비(대상 / 원본)입니다. 원본 길이가 0 이면 0 입니다. */
-        float32 computeLengthRatio() const { return _sourceLength > 0.0f ? _targetLength / _sourceLength : 0.0f; }
-    };
-
     /** @brief 프로필 점검 결과입니다(에디터 리타깃 창이 보인다). */
     struct RetargetProfileInspection
     {
-        vector<RetargetChainInspection> _listChain{};
-        vector<string>                  _listProblem{}; ///< 묶지 못하게 하는 까닭(없는 본 · 빈 칸). 하나라도 있으면 저장하지 않는다
-        vector<string>                  _listWarning{}; ///< 묶이지만 뜻대로 돌지 않을 곳(뒤집힌 사슬 · 겹친 대상 본 · 짧은 IK 사슬)
-        float32                         _heightRatio{ 0.0f };
-        uint32                          _mappedTargetBoneCount{ 0 };
-        uint32                          _targetBoneCount{ 0 };
+        /** @brief 사슬 하나의 레퍼런스 길이 쌍입니다(m). 비가 크게 다르면 IK 목표 사슬이 필요하다는 신호다. */
+        struct ChainInspection
+        {
+            hashed_string _name{};
+            float32       _sourceLength{ 0.0f };
+            float32       _targetLength{ 0.0f };
+
+            /** @brief 길이 비(대상 / 원본)입니다. 원본 길이가 0 이면 0 입니다. */
+            float32 computeLengthRatio() const { return _sourceLength > 0.0f ? _targetLength / _sourceLength : 0.0f; }
+        };
+
+        vector<ChainInspection> _listChain{};
+        vector<string>          _listProblem{}; ///< 묶지 못하게 하는 까닭(없는 본 · 빈 칸). 하나라도 있으면 저장하지 않는다
+        vector<string>          _listWarning{}; ///< 묶이지만 뜻대로 돌지 않을 곳(뒤집힌 사슬 · 겹친 대상 본 · 짧은 IK 사슬)
+        float32                 _heightRatio{ 0.0f };
+        uint32                  _mappedTargetBoneCount{ 0 };
+        uint32                  _targetBoneCount{ 0 };
 
         /**
          * @brief 프로필이 적은 두 스켈레톤을 디스크에서 읽어 점검합니다. 저장 직전처럼 지금 파일로 판정할 때 씁니다.

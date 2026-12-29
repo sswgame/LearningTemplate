@@ -205,37 +205,23 @@ namespace sw
         bool _bCarried{ false };
     };
 
-    /** @brief 연결에 보낸 복제 객체 하나의 기록입니다 — 바이트 없이 판만 듭니다(퀘이크 3 · 소스 엔진의 클라이언트 프레임이 복제 객체 번호만 들듯). */
-    struct NetSentObject
-    {
-        uint64 _revision{ 0 };
-        uint32 _netObjectID{ 0 };
-    };
-
     /**
      * @brief 서버가 연결 하나에 보낸 스냅샷의 기록입니다. 받는 쪽이 복원한 스냅샷과 같은 복제 객체를 같은 판으로 듭니다. 받는 쪽이 확인하면 다음 델타의 기준입니다.
      * @details 연결당 기록 메모리는 복제 객체 바이트 합이 아니라 복제 객체 수에 비례한다. 칸 델타도 기준의 바이트가 아니라 조각마다 바뀐 판(`NetObjectState::_listChunkRevision`)으로 고른다.
      */
     struct SW_KIT_API NetSentSnapshot
     {
-        vector<NetSentObject> _listNetObject{}; ///< 복제 객체 id 오름차순
-        uint32                _tick{ 0 };
+        /** @brief 연결에 보낸 복제 객체 하나의 기록입니다 — 바이트 없이 판만 듭니다(퀘이크 3 · 소스 엔진의 클라이언트 프레임이 복제 객체 번호만 들듯). */
+        struct ObjectRecord
+        {
+            uint64 _revision{ 0 };
+            uint32 _netObjectID{ 0 };
+        };
 
-        const NetSentObject* findNetObject( uint32 netObjectID ) const;
-    };
+        vector<ObjectRecord> _listNetObject{}; ///< 복제 객체 id 오름차순
+        uint32               _tick{ 0 };
 
-    /**
-     * @brief 서버가 연결 하나에 쓰는 델타의 재료입니다. 월드 목록을 연결마다 복사하지 않고 번호로 가리킵니다.
-     * @details 예전에는 연결마다 관련 복제 객체의 상태 바이트를 스크래치 스냅샷에 복사했다.
-     */
-    struct NetDeltaSource
-    {
-        const vector<NetObjectState>& _listWorld;    ///< 이번 틱 월드(id 오름차순, `ReplicationServer::endTick`)
-        const vector<uint32>&         _listRelevant; ///< 받는 쪽이 가져야 할 복제 객체의 `_listWorld` 번호(오름차순). 기준에 있고 여기 없으면 사라진 복제 객체로 싣는다
-        const vector<int32>&          _listOrder;    ///< 이번에 실을 후보 — `_listRelevant` 의 인덱스이며 우선도가 높은 것이 먼저다. 없는 항목은 기준 값 그대로다
-        const NetOwnerState&          _ownerState;   ///< 받는 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱
-        uint32                        _tick{ 0 };
-        uint32                        _firstMissingInputTick{ 0 };
+        const ObjectRecord* findNetObject( uint32 netObjectID ) const;
     };
 
     /** @brief 한 틱의 복제 객체 상태 모음입니다. 복제 객체 id 오름차순으로 보관하며, 델타가 두 스냅샷을 나란히 순회합니다. */
@@ -243,6 +229,20 @@ namespace sw
     struct SW_KIT_API NetSnapshot
     {
         REFLECT_BODY( DevReflect );
+        /**
+         * @brief 서버가 연결 하나에 쓰는 델타의 재료입니다. 월드 목록을 연결마다 복사하지 않고 번호로 가리킵니다.
+         * @details 예전에는 연결마다 관련 복제 객체의 상태 바이트를 스크래치 스냅샷에 복사했다.
+         */
+        struct DeltaSource
+        {
+            const vector<NetObjectState>& _listWorld;    ///< 이번 틱 월드(id 오름차순, `ReplicationServer::endTick`)
+            const vector<uint32>&         _listRelevant; ///< 받는 쪽이 가져야 할 복제 객체의 `_listWorld` 번호(오름차순). 기준에 있고 여기 없으면 사라진 복제 객체로 싣는다
+            const vector<int32>&          _listOrder;    ///< 이번에 실을 후보 — `_listRelevant` 의 인덱스이며 우선도가 높은 것이 먼저다. 없는 항목은 기준 값 그대로다
+            const NetOwnerState&          _ownerState;   ///< 받는 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱
+            uint32                        _tick{ 0 };
+            uint32                        _firstMissingInputTick{ 0 };
+        };
+
         /** @brief 복제 객체 하나의 상태 바이트 상한입니다. 넘는 복제 객체는 싣지 않으며, 복원한 스냅샷에도 넣지 않으므로 서버와 클라이언트의 기준이 같습니다. */
         static constexpr int32 kMaxNetObjectBytes = NetSnapshotObjectBody::kMaxNetObjectBytes;
         /** @brief 칸 델타의 조각 크기입니다. 조각마다 마스크 1 비트라 작을수록 덜 싣고 마스크가 는다 — 대개의 칸(실수 · 정수 하나)이 4 바이트다. */
@@ -275,7 +275,7 @@ namespace sw
          * @param outWritten 받는 쪽이 복원할 스냅샷의 기록(복제 객체 · 판)입니다. 항목을 덮어써 용량을 재사용하므로 서버는 보낸 링 버퍼의 슬롯을 넘깁니다.
          * @param outListCurrent `_listRelevant` 의 항목마다 `kNetObjectNotSent`, `kNetObjectAlreadyCurrent`, `kNetObjectWritten` 중 하나를 채웁니다.
          */
-        static void writeDelta( const NetDeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSnapshotBody& outBody, NetSentSnapshot& outWritten,
+        static void writeDelta( const DeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSnapshotBody& outBody, NetSentSnapshot& outWritten,
                                 vector<uint8>& outListCurrent );
         /** @brief `readDelta` 의 결과입니다. */
         ENUM()

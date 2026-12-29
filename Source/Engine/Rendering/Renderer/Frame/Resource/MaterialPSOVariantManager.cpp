@@ -321,7 +321,7 @@ namespace sw
     {
         // 머티리얼이 읽힐 때 그 변형 PSO 를 미리 짓는다(언리얼 5 PSO 프리캐싱 자리). 실행에서 기록한 PSO 번들(언리얼 FShaderPipelineCache · 유니티 GraphicsStateCollection)은 두지 않는다:
         // 키가 머티리얼 · 패스 서술에서 나오므로 기록 없이 같은 집합을 얻고, 드라이버 컴파일은 디스크 블롭(`RHIPipelineCacheFile`)이 다음 실행에 덮는다.
-        // 줄은 하나라 호스트가 건 렌더러만 부른다(`FrameRendererDependencies::_pPinnedMaterials`) — 화면 밖 렌더러가 꺼내 가면 주 렌더러가 만들지 못한다.
+        // 줄은 하나라 호스트가 건 렌더러만 부른다(`FrameRenderer::Dependencies::_pPinnedMaterials`) — 화면 밖 렌더러가 꺼내 가면 주 렌더러가 만들지 못한다.
         if ( _pDevice == nullptr )
             return;
         vector<MaterialPSOWarmEntry>& listEntry = _listPSOWarmEntryScratch;
@@ -487,9 +487,9 @@ namespace sw
     {
         if ( _pDelay == nullptr )
             return;
-        vector<HeldMaterialPSORequest> listDue;
+        vector<IMaterialPSODelayHook::HeldRequest> listDue;
         _pDelay->takeDue( _pDevice->getFrameNumber(), listDue );
-        for ( HeldMaterialPSORequest& request : listDue )
+        for ( IMaterialPSODelayHook::HeldRequest& request : listDue )
         {
             // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
             if ( _pCache->findMaterialPSO( request._key )._state == AsyncLoadState::Pending )
@@ -499,7 +499,7 @@ namespace sw
 
     void MaterialPSOVariantManager::releaseHeldPSORequest( const MaterialPSOKey& key )
     {
-        HeldMaterialPSORequest request;
+        IMaterialPSODelayHook::HeldRequest request;
         if ( _pDelay != nullptr && _pDelay->tryTake( key, request ) )
             _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), Priority::High, getMaterialPSOBuildPlacement() );
     }

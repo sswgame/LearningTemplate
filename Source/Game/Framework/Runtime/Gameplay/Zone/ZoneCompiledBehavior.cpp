@@ -115,7 +115,7 @@ namespace sw
             }
 
             /** @brief 열거자 이름 @p text 를 값으로 읽습니다. 모르는 이름이면 고를 수 있는 이름(대소문자만 다르면 그 철자)을 적고 false 입니다. */
-            static bool compileEnum( const ZoneParamInfo& info, string_view text, const string& sourceName, ZoneCompiledParam& outParam )
+            static bool compileEnum( const IZoneBehavior::ParamInfo& info, string_view text, const string& sourceName, ZoneCompiledBehavior::Param& outParam )
             {
                 outParam._pEnum = info._pFindEnum();
                 if ( outParam._pEnum != nullptr && outParam._pEnum->tryParse( text, outParam._enumValue ) )
@@ -133,7 +133,7 @@ namespace sw
                     return false;
                 }
                 StringBuilder<constant::buffer::kMax256> names;
-                for ( const EnumeratorInfo& enumerator : outParam._pEnum->_listEnumerator )
+                for ( const EnumInfo::EnumeratorInfo& enumerator : outParam._pEnum->_listEnumerator )
                 {
                     if ( outParam._pEnum->isValidValue( enumerator._value ) )
                         names.appendFormat( names.view().empty() ? "%#" : ", %#", enumerator._name.toString() );
@@ -143,7 +143,7 @@ namespace sw
             }
 
             /** @brief 칸 @p info 의 형식대로 @p text 를 @p outParam 에 해석합니다. */
-            static bool compileParam( const ZoneParamInfo& info, string_view text, const string& sourceName, const AbilityCatalog* pCatalog, ZoneCompiledParam& outParam )
+            static bool compileParam( const IZoneBehavior::ParamInfo& info, string_view text, const string& sourceName, const AbilityCatalog* pCatalog, ZoneCompiledBehavior::Param& outParam )
             {
                 outParam._type = info._type;
                 outParam._text = string( text );
@@ -194,16 +194,16 @@ namespace sw
                 }
                 bool bOk = compileExpr( def._condition, sourceName, outModule._condition );
 
-                vector<ZoneParamInfo> listInfo;
+                vector<IZoneBehavior::ParamInfo> listInfo;
                 outModule._pProcessor->collectParamInfo( listInfo );
                 // 처리기는 칸을 표 번호로 읽는다(`getParam`) — 빠진 필수 칸도 자리를 채워 뒤 칸의 번호가 밀리지 않게 한다.
-                for ( const ZoneParamInfo& info : listInfo )
+                for ( const IZoneBehavior::ParamInfo& info : listInfo )
                 {
                     SW_ASSERT( info._pName != nullptr ); // 처리기가 표 번호 하나를 비웠다
-                    ZoneCompiledParam   param;
-                    const ZoneParamDef* pDef = def.findParam( hashed_string( info._pName ) );
-                    param._name              = hashed_string( info._pName );
-                    param._type              = info._type;
+                    ZoneCompiledBehavior::Param param;
+                    const ZoneParamDef*         pDef = def.findParam( hashed_string( info._pName ) );
+                    param._name                      = hashed_string( info._pName );
+                    param._type                      = info._type;
                     if ( pDef == nullptr && info._pDefault == nullptr )
                     {
                         SW_LOG_ERROR_ID( "Zone.ParamMissing", "%#: type '%#' needs parameter '%#'", sourceName, def._type.c_str(), info._pName );
@@ -222,7 +222,7 @@ namespace sw
                 // 표 밖의 이름 — 할 일 모듈이면 동작이 읽는 값(식), 아니면 오타다.
                 for ( const ZoneParamDef& paramDef : def._listParam )
                 {
-                    const bool bDeclared = ContainerUtil::containsIf( listInfo, [&paramDef]( const ZoneParamInfo& info )
+                    const bool bDeclared = ContainerUtil::containsIf( listInfo, [&paramDef]( const IZoneBehavior::ParamInfo& info )
                     { return paramDef._name == hashed_string( info._pName ); } );
                     if ( bDeclared )
                         continue;
@@ -232,13 +232,13 @@ namespace sw
                         bOk = false;
                         continue;
                     }
-                    ZoneCompiledParam param;
+                    ZoneCompiledBehavior::Param param;
                     param._name        = paramDef._name;
                     param._bExtraValue = SW_TRUE;
-                    bOk                = compileParam( ZoneParamInfo{ paramDef._name.c_str(), ZoneParamType::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
+                    bOk                = compileParam( IZoneBehavior::ParamInfo{ paramDef._name.c_str(), ZoneParamType::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
                     outModule._listParam.push_back( std::move( param ) );
                 }
-                outModule._nearbyRadiusParam = VectorUtil::findIndexBy<&ZoneCompiledParam::_name, uint32>( outModule._listParam, hashed_string( "radius" ) );
+                outModule._nearbyRadiusParam = VectorUtil::findIndexBy<&ZoneCompiledBehavior::Param::_name, uint32>( outModule._listParam, hashed_string( "radius" ) );
                 // 근처 반경은 대상을 고르기 전에 대상 없는 문맥으로 평가한다(`ZoneTracker::resolveRoleTargets`) — 문맥을 읽는 식은 값이 없어 늘 기본값이 된다.
                 const bool bNearbyRadius = outModule._target == ZoneTargetRole::Nearby && outModule._nearbyRadiusParam.has_value();
                 if ( bNearbyRadius && outModule._listParam[*outModule._nearbyRadiusParam].usesContext() )
@@ -253,7 +253,7 @@ namespace sw
                 }
                 for ( const ZoneCaseDef& caseDef : def._listCase )
                 {
-                    ZoneCompiledCase compiled;
+                    ZoneCompiledBehavior::Case compiled;
                     compiled._name = caseDef._name;
                     bOk            = compileExpr( caseDef._condition, sourceName, compiled._condition ) && bOk;
                     bOk            = compileActions( caseDef._do, sourceName, pCatalog, compiled._listCall ) && bOk;
@@ -274,12 +274,12 @@ namespace sw
 
     SW_DEFINE_LOCKED_REGISTRATION_LIST( IZoneBehavior::getEntries, const IZoneBehavior, "ZoneBehaviorRegistry", RegistrationOrder::Insertion )
 
-    const ZoneCompiledParam* ZoneCompiledBehavior::findParam( const hashed_string& name ) const
+    const ZoneCompiledBehavior::Param* ZoneCompiledBehavior::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&ZoneCompiledParam::_name>( _listParam, name );
+        return VectorUtil::findBy<&Param::_name>( _listParam, name );
     }
 
-    bool ZoneCompiledParam::usesContext() const
+    bool ZoneCompiledBehavior::Param::usesContext() const
     {
         bool bReads = false;
         _expr.forEachCall( [&bReads]( ConditionFunction, const void* )
@@ -287,7 +287,7 @@ namespace sw
         return bReads;
     }
 
-    float32 ZoneCompiledBehavior::evaluateNumber( const ZoneCompiledParam& param, const GameplayContext& context )
+    float32 ZoneCompiledBehavior::evaluateNumber( const Param& param, const GameplayContext& context )
     {
         if ( param._type != ZoneParamType::Number )
             return 0.0f;
@@ -299,7 +299,7 @@ namespace sw
 
     void ZoneCompiledBehavior::evaluateActionParams( const GameplayContext& context, ActionValues& outValues ) const
     {
-        for ( const ZoneCompiledParam& param : _listParam )
+        for ( const Param& param : _listParam )
         {
             if ( param._bExtraValue == SW_FALSE )
                 continue;
@@ -324,7 +324,7 @@ namespace sw
         return bOk;
     }
 
-    void ZoneEventContext::invoke( const vector<GameActionCall>& listCall ) const
+    void IZoneBehavior::EventContext::invoke( const vector<GameActionCall>& listCall ) const
     {
         for ( const GameActionCall& call : listCall )
         {
@@ -335,14 +335,14 @@ namespace sw
         }
     }
 
-    void ZoneEventContext::runFirstMatchingCase( const vector<GameActionCall>& listDefault ) const
+    void IZoneBehavior::EventContext::runFirstMatchingCase( const vector<GameActionCall>& listDefault ) const
     {
         if ( _pModule == nullptr || _pModule->_listCase.empty() )
         {
             invoke( listDefault );
             return;
         }
-        for ( const ZoneCompiledCase& caseDef : _pModule->_listCase )
+        for ( const ZoneCompiledBehavior::Case& caseDef : _pModule->_listCase )
         {
             if ( caseDef._condition.evaluate( _world ) )
             {

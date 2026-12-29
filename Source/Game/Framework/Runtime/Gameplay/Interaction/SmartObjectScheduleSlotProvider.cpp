@@ -102,7 +102,7 @@ namespace sw
         // 내려간 오브젝트(스트리밍 셀 · 데이터 레이어)의 예약은 그대로 둔다 — 예약할 때의 자리로 답하고, 다시 오르면 같은 열쇠(파일 id)로 이어진다.
         for ( size_t reservationIndex = 0; reservationIndex < _reservationList.getCount(); ++reservationIndex )
         {
-            const ScheduleReservation& reservation = _reservationList.getAll()[reservationIndex];
+            const ScheduleReservationList::Reservation& reservation = _reservationList.getAll()[reservationIndex];
             if ( reservation.isHeldFor( request ) == false )
                 continue;
             float3     position{};
@@ -151,7 +151,7 @@ namespace sw
 
     SmartObjectComponent* SmartObjectScheduleSlotProvider::findReservedSmartObject( uint32 reservationID, int32& outSlot ) const
     {
-        const ScheduleReservation* pReservation = _reservationList.findByID( reservationID );
+        const ScheduleReservationList::Reservation* pReservation = _reservationList.findByID( reservationID );
         if ( pReservation == nullptr )
             return nullptr;
         GameObject* pObject = findSlotObject( pReservation->_slot );
@@ -176,7 +176,7 @@ namespace sw
     void SmartObjectScheduleSlotProvider::fillState( vector<ScheduleReservationSaveState>& outListReservation ) const
     {
         outListReservation.clear();
-        for ( const ScheduleReservation& reservation : _reservationList.getAll() )
+        for ( const ScheduleReservationList::Reservation& reservation : _reservationList.getAll() )
         {
             float3     position{};
             const bool bLive = tryComputeSlotPosition( reservation._slot, position );

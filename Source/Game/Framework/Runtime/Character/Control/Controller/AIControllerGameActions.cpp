@@ -272,12 +272,12 @@ namespace sw
     SW_GAME_ACTION( AIHold, "ai.hold", AIHoldParams, &AIControllerGameActionsInternal::runHold );
     SW_GAME_ACTION( AIState, "ai.state", AIStateParams, &AIControllerGameActionsInternal::runState );
     SW_CONDITION( aiHasDestination, EmptyParams, &AIControllerGameActionsInternal::hasDestination );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyRequirement::Vector ) );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveAway, "ai.moveAway", AIMoveAwayParams, BlackboardKeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_from>( BlackboardKeyRequirement::Vector ),
-                                    BlackboardKeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_away>( BlackboardKeyRequirement::Vector ) );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( AIArrive, "ai.arrive", AIArriveParams, BlackboardKeyParam::make<AIArriveParams, &AIArriveParams::_key>( BlackboardKeyRequirement::Vector ),
-                                    BlackboardKeyParam::make<AIArriveParams, &AIArriveParams::_self>( BlackboardKeyRequirement::Vector ) );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( AIFocus, "ai.focus", AIFocusParams, BlackboardKeyParam::make<AIFocusParams, &AIFocusParams::_key>( BlackboardKeyRequirement::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardActionKeys::KeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyRequirement::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveAway, "ai.moveAway", AIMoveAwayParams, BlackboardActionKeys::KeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_from>( BlackboardKeyRequirement::Vector ),
+                                    BlackboardActionKeys::KeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_away>( BlackboardKeyRequirement::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( AIArrive, "ai.arrive", AIArriveParams, BlackboardActionKeys::KeyParam::make<AIArriveParams, &AIArriveParams::_key>( BlackboardKeyRequirement::Vector ),
+                                    BlackboardActionKeys::KeyParam::make<AIArriveParams, &AIArriveParams::_self>( BlackboardKeyRequirement::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( AIFocus, "ai.focus", AIFocusParams, BlackboardActionKeys::KeyParam::make<AIFocusParams, &AIFocusParams::_key>( BlackboardKeyRequirement::Vector ) );
 } // namespace sw
 
 #include "AIControllerGameActions.cpp.gen.inl"

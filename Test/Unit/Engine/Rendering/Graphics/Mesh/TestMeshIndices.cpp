@@ -189,7 +189,7 @@ SW_TEST_CASE( MeshIndicesTest, WeldTriangleListMergesOnlyBitIdenticalVertices )
 }
 
 /**
- * @brief [MeshIndicesTest] CPU 정점은 접근 토큰(`MeshCPUView`)으로만 읽고, `Keep` 으로 만든 메시의 토큰은 정점 · 낮은 단계 정점을 준다
+ * @brief [MeshIndicesTest] CPU 정점은 접근 토큰(`Mesh::CPUView`)으로만 읽고, `Keep` 으로 만든 메시의 토큰은 정점 · 낮은 단계 정점을 준다
  * @details 변이: `getCPUView` 가 `Keep` 메시에도 빈 토큰을 주면 정점 수 단언이 진다.
  */
 SW_TEST_CASE( MeshIndicesTest, CPUViewReadsKeptVertices )
@@ -200,7 +200,7 @@ SW_TEST_CASE( MeshIndicesTest, CPUViewReadsKeptVertices )
     listVertex[2]._arrPosition[1] = 1.0f;
     SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), sw::vector<uint32>{ 0, 1, 2 } ) );
     SW_EXPECT_TRUE( mesh->getCPUAccess() == sw::MeshCPUAccess::Keep );
-    const sw::MeshCPUView view = mesh->getCPUView();
+    const sw::Mesh::CPUView view = mesh->getCPUView();
     SW_EXPECT_TRUE( view.isAvailable() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), view.getVertices().size() );
     SW_EXPECT_TRUE( view.getLODVertices().empty() );

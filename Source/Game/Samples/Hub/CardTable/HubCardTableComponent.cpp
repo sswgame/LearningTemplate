@@ -108,7 +108,7 @@ namespace sw
         const HubCardGameInfo* const pInfo = HubCardGameInfo::find( getTypeOfRoom( room._roomID ) );
         if ( pInfo == nullptr )
             return;
-        const optional<HubCardTurnState> state = pInfo->_computeTurnState( *this, room ); // 받은 행동은 이미 목록에 있다
+        const optional<HubCardGameInfo::TurnState> state = pInfo->_computeTurnState( *this, room ); // 받은 행동은 이미 목록에 있다
         if ( state.has_value() )
             room._currentSeat = state->_currentSeat;
     }
@@ -118,7 +118,7 @@ namespace sw
         const HubCardGameInfo* const pInfo = HubCardGameInfo::find( getTypeOfRoom( room._roomID ) );
         if ( pInfo == nullptr )
             return false;
-        const optional<HubCardTurnState> state = pInfo->_computeTurnState( *this, room );
+        const optional<HubCardGameInfo::TurnState> state = pInfo->_computeTurnState( *this, room );
         return state.has_value() && state->_winner >= 0;
     }
 

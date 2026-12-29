@@ -119,7 +119,7 @@ namespace sw
         hashed_string _targetName{};
     };
 
-    /** @brief 입자 하나의 물성(`<joints><item …/>`)입니다. 적지 않은 칸은 사슬 값이라 `optional` 이다(노드가 `RigSpringParticleSettings` 로 채운다). */
+    /** @brief 입자 하나의 물성(`<joints><item …/>`)입니다. 적지 않은 칸은 사슬 값이라 `optional` 이다(노드가 `RigSpringSettings::ParticleSettings` 로 채운다). */
     REFLECT()
     struct SW_API RigSpringJointParams
     {

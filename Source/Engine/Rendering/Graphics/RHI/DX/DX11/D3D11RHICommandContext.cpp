@@ -697,7 +697,7 @@ namespace sw
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "b", slot, index );
         // 상수 버퍼 페이지의 구간이면 첫 상수 · 상수 수(16 B 단위, 16 의 배수)로 건다(D3D11.1).
         const bool bSlice        = pCb != nullptr && source._size != 0;
-        const UINT firstConstant = bSlice ? source._offset / D3D11RHIDevice::kShaderConstantBytes : D3D11ConstantBufferBindings::kWholeBuffer;
+        const UINT firstConstant = bSlice ? source._offset / D3D11RHIDevice::kShaderConstantBytes : D3D11RHIDevice::RecordingState::ConstantBufferBindings::kWholeBuffer;
         const UINT constantCount = source._size / D3D11RHIDevice::kShaderConstantBytes;
         if ( point == RHIBindPoint::Compute )
         {
@@ -712,7 +712,7 @@ namespace sw
 
     void D3D11RHICommandContext::setConstantBuffer( const uint32 stage, const uint32 slot, ID3D11Buffer* pCb, const UINT firstConstant, const UINT constantCount )
     {
-        const bool          bWhole        = firstConstant == D3D11ConstantBufferBindings::kWholeBuffer;
+        const bool          bWhole        = firstConstant == D3D11RHIDevice::RecordingState::ConstantBufferBindings::kWholeBuffer;
         const bool          bShadowed     = slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT;
         ID3D11Buffer* const pShadowBuffer = bShadowed ? _pState->_constantBuffers._arrBuffer[stage][slot] : nullptr;
         const bool          bSameBuffer   = bShadowed && pShadowBuffer == pCb && pCb != nullptr;
@@ -730,7 +730,7 @@ namespace sw
             void ( STDMETHODCALLTYPE ID3D11DeviceContext::*_setWhole )( UINT, UINT, ID3D11Buffer* const* );
             void ( STDMETHODCALLTYPE ID3D11DeviceContext1::*_setRange )( UINT, UINT, ID3D11Buffer* const*, const UINT*, const UINT* );
         };
-        static const StageSetter arrStageSetter[D3D11ConstantBufferBindings::kStageCount] = {
+        static const StageSetter arrStageSetter[D3D11RHIDevice::RecordingState::ConstantBufferBindings::kStageCount] = {
             {&ID3D11DeviceContext::VSSetConstantBuffers, &ID3D11DeviceContext1::VSSetConstantBuffers1},
             {&ID3D11DeviceContext::PSSetConstantBuffers, &ID3D11DeviceContext1::PSSetConstantBuffers1},
             {&ID3D11DeviceContext::CSSetConstantBuffers, &ID3D11DeviceContext1::CSSetConstantBuffers1},
@@ -778,7 +778,7 @@ namespace sw
 
     void D3D11RHICommandContext::flushRootConstants( RHIBindPoint point )
     {
-        RHIRootConstants& constants = _bindings.getRootConstants( point );
+        RHIRecordingBindings::RootConstants& constants = _bindings.getRootConstants( point );
         if ( constants.isDirty() == false || _pDevice->ensureRootConstantCb( *_pState, point ) == false )
             return;
 
@@ -794,12 +794,12 @@ namespace sw
         // 동적 버퍼의 WRITE_DISCARD 이름 바꾸기는 건 바인딩에 그대로 보이므로 같은 버퍼면 그림자가 다시 걸기를 건너뛴다.
         if ( point == RHIBindPoint::Compute )
         {
-            setConstantBuffer( kCSStage, shaderslot::kRootConstantEmulationSlot, pCb, D3D11ConstantBufferBindings::kWholeBuffer, 0 );
+            setConstantBuffer( kCSStage, shaderslot::kRootConstantEmulationSlot, pCb, D3D11RHIDevice::RecordingState::ConstantBufferBindings::kWholeBuffer, 0 );
             return;
         }
         for ( const uint32 stage : kArrGraphicsStage )
         {
-            setConstantBuffer( stage, shaderslot::kRootConstantEmulationSlot, pCb, D3D11ConstantBufferBindings::kWholeBuffer, 0 );
+            setConstantBuffer( stage, shaderslot::kRootConstantEmulationSlot, pCb, D3D11RHIDevice::RecordingState::ConstantBufferBindings::kWholeBuffer, 0 );
         }
     }
 

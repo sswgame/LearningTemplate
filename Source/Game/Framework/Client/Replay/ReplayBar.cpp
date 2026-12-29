@@ -124,7 +124,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax64> command;
             command.appendFormat( "%#%#", ReplayBarInternal::kCommandPrefix, function._name.c_str() );
             _listCommandRegistration.push_back( pScreen->registerCommand( hashed_string( command.view() ), commandHandler ) );
-        }, TypeScope::Own );
+        }, TypeInfo::Scope::Own );
         updateLabels();
         return true;
     }
@@ -252,7 +252,7 @@ namespace sw
         const optional<AbsolutePath> path = AbsolutePath::tryMake( string_view( text.c_str(), text.size() ) );
         if ( path.has_value() == false )
         {
-            ReplayBarInternal::warnRefused( "load", Error{ ErrorType::InvalidArgument, "the file path is not absolute", text.c_str() } );
+            ReplayBarInternal::warnRefused( "load", Error{ Error::Type::InvalidArgument, "the file path is not absolute", text.c_str() } );
             return;
         }
         expected<ReplayFile> file = ReplaySubsystem::readFile( *path );

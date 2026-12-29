@@ -5,7 +5,7 @@
  *          쿠커와 같은 결과다. 씬을 한 번 더 짓는 무거운 일이라 단추로만 다시 계산하고, 활성 씬이 바뀌면 결과를 버린다.
  *          셀의 상태(올림 · 유지 · 내림)는 게임 카메라에서 셀까지의 거리를 격자의 로딩 반경과 반경 + 여유(`SceneSettings::_unloadMargin`)로 비교한 것으로,
  *          `SceneStreamingSubsystem` 의 갱신 규칙과 같다. 쿠킹본으로 지은 씬(스트리밍 중)은 문서로 쓰지 않으므로 나눠 보지 않고 올라 있는 셀 수만 보인다.
- *          격자 선은 디버그 HUD 범주 `worldcells` 가 씬 뷰에 그린다. 상태와 명령은 `StreamingCellsViewModel`(Model/, ImGui 없음)이 들고 값은 `StreamingCellsViewState` 로 받아, 이 패널은 그리기만 한다(MVVM 계약).
+ *          격자 선은 디버그 HUD 범주 `worldcells` 가 씬 뷰에 그린다. 상태와 명령은 `StreamingCellsViewModel`(Model/, ImGui 없음)이 들고 값은 `StreamingCellsViewModel::State` 로 받아, 이 패널은 그리기만 한다(MVVM 계약).
  */
 #include "pch.h"
 
@@ -59,8 +59,8 @@ namespace sw::editor
         void drawCells();
 
     private:
-        StreamingCellsViewModel _viewModel;
-        StreamingCellsViewState _viewState; ///< 프레임마다 `gather` 가 채운다
+        StreamingCellsViewModel        _viewModel;
+        StreamingCellsViewModel::State _viewState; ///< 프레임마다 `gather` 가 채운다
     };
 
     SW_EDITOR_PANEL( StreamingCellsPanel, StreamingCellsPanel::kPanelID, EditorPanelCategory::Tool, StreamingCells );
@@ -129,7 +129,7 @@ namespace sw::editor
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s %u", SW_LOCKEY( "EditorStreamingCells", "ViolationHeader" ),
                             static_cast<uint32>( _viewState._listViolation.size() ) );
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##world_cell_violations", { EditorTableColumn::stretch( "Object", 1.0f ), EditorTableColumn::stretch( "Refers to (another cell)", 1.0f ) },
+        const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##world_cell_violations", { EditorWidgets::TableColumn::stretch( "Object", 1.0f ), EditorWidgets::TableColumn::stretch( "Refers to (another cell)", 1.0f ) },
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
@@ -138,9 +138,9 @@ namespace sw::editor
         {
             for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
             {
-                const uint32                     rowIndex  = static_cast<uint32>( rowPosition );
-                const StreamingCellViolationRow& violation = _viewState._listViolation[rowIndex];
-                const ScopedEditorID             idScope( rowPosition );
+                const uint32                                            rowIndex  = static_cast<uint32>( rowPosition );
+                const StreamingCellsViewModel::State::CellViolationRow& violation = _viewState._listViolation[rowIndex];
+                const ScopedEditorID                                    idScope( rowPosition );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 if ( EditorWidgets::drawSelectable( { violation._fromName.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
@@ -164,7 +164,7 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##world_cells", { EditorTableColumn::stretch( "Cell (x, z)", 1.0f ), EditorTableColumn::stretch( "Entities", kObjectCountColumnWeight ), EditorTableColumn::stretch( "From game camera", kDistanceColumnWeight ) },
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##world_cells", { EditorWidgets::TableColumn::stretch( "Cell (x, z)", 1.0f ), EditorWidgets::TableColumn::stretch( "Entities", kObjectCountColumnWeight ), EditorWidgets::TableColumn::stretch( "From game camera", kDistanceColumnWeight ) },
                                                                          kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
@@ -173,9 +173,9 @@ namespace sw::editor
         {
             for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
             {
-                const uint32            rowIndex = static_cast<uint32>( rowPosition );
-                const StreamingCellRow& cell     = _viewState._listCell[rowIndex];
-                const ScopedEditorID    idScope( rowPosition );
+                const uint32                                   rowIndex = static_cast<uint32>( rowPosition );
+                const StreamingCellsViewModel::State::CellRow& cell     = _viewState._listCell[rowIndex];
+                const ScopedEditorID                           idScope( rowPosition );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 fixed_string<constant::buffer::kMax64> label;

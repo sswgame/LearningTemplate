@@ -31,27 +31,6 @@ namespace sw
     /** @brief 청크 하나의 블록 수입니다. */
     constexpr int32 kVoxelChunkVolume = kVoxelChunkSize * kVoxelChunkSize * kVoxelChunkHeight;
 
-    /** @brief 올라온 청크 하나입니다. 블록은 `computeLocalIndex` 자리에 저장합니다. */
-    struct VoxelChunk
-    {
-        /** @brief 청크 안 블록 (@p localX, @p y, @p localZ) 의 인덱스 `(y × size + z) × size + x` 입니다. 생성 · 메싱 · 월드가 같은 식을 쓴다. */
-        static constexpr size_t computeLocalIndex( int32 localX, int32 y, int32 localZ )
-        {
-            return ( static_cast<size_t>( y ) * kVoxelChunkSize + static_cast<size_t>( localZ ) ) * kVoxelChunkSize + static_cast<size_t>( localX );
-        }
-
-        vector<VoxelBlockIndex> _listBlock{};
-        uint32                  _revision{ 0 };         ///< 블록이나 이웃 면이 바뀔 때마다 새 번호다(월드 하나에서 되풀이하지 않는다). 뷰가 지은 때의 번호와 견주어 메시를 다시 만든다
-        uint8                   _bModified{ SW_FALSE }; ///< 생성하거나 저장본에서 올린 뒤 블록이 바뀌었다 — 내릴 때 저장본에 적는다
-    };
-
-    /** @brief 저장본 청크의 같은 블록 구간입니다(지금 카탈로그 번호). 청크 부피가 uint16 안이다. */
-    struct VoxelBlockRun
-    {
-        VoxelBlockIndex _block{ kVoxelAirBlock };
-        uint16          _count{ 0 };
-    };
-
     /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outListBlock 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
     SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
 
@@ -62,7 +41,7 @@ namespace sw
      *          올라오지 않은 청크는 공기로 읽히고 쓰기를 거절하므로, 몸 · 광선이 닿는 범위는 상주 반경 안이어야 한다(`updateResidency`).
      *          청크를 올릴 때 저장본이 있으면 그것을, 없으면 생성 훅(`setChunkGenerator`)이 채운다. 내릴 때는 바뀐 청크만 저장본(구간 압축)에 적고
      *          바뀌지 않은 청크는 버린다 — 생성이 결정적이라 다시 올리면 같다. Minecraft 류 청크 스트리밍(보이는 거리의 청크만 메모리, 바뀐 청크만 저장)과 같은 자리.
-     *          블록이 바뀌면 그 청크의 판 번호(`VoxelChunk::_revision`)를 올린다. 청크 경계의 블록이면 이웃 청크도 올리는데, 이웃의 가려져 있던 면이 드러나기 때문이다.
+     *          블록이 바뀌면 그 청크의 판 번호(`VoxelWorld::Chunk::_revision`)를 올린다. 청크 경계의 블록이면 이웃 청크도 올리는데, 이웃의 가려져 있던 면이 드러나기 때문이다.
      *          월드는 누가 그렸는지 모른다 — 뷰가 지은 때의 번호를 들고 견준다(전용 서버는 뷰가 없다).
      *          카탈로그는 빌려 쓴다.
      */
@@ -70,6 +49,27 @@ namespace sw
     class SW_KIT_API VoxelWorld
     {
     public:
+        /** @brief 올라온 청크 하나입니다. 블록은 `computeLocalIndex` 자리에 저장합니다. */
+        struct Chunk
+        {
+            /** @brief 청크 안 블록 (@p localX, @p y, @p localZ) 의 인덱스 `(y × size + z) × size + x` 입니다. 생성 · 메싱 · 월드가 같은 식을 쓴다. */
+            static constexpr size_t computeLocalIndex( int32 localX, int32 y, int32 localZ )
+            {
+                return ( static_cast<size_t>( y ) * kVoxelChunkSize + static_cast<size_t>( localZ ) ) * kVoxelChunkSize + static_cast<size_t>( localX );
+            }
+
+            vector<VoxelBlockIndex> _listBlock{};
+            uint32                  _revision{ 0 };         ///< 블록이나 이웃 면이 바뀔 때마다 새 번호다(월드 하나에서 되풀이하지 않는다). 뷰가 지은 때의 번호와 견주어 메시를 다시 만든다
+            uint8                   _bModified{ SW_FALSE }; ///< 생성하거나 저장본에서 올린 뒤 블록이 바뀌었다 — 내릴 때 저장본에 적는다
+        };
+
+        /** @brief 저장본 청크의 같은 블록 구간입니다(지금 카탈로그 번호). 청크 부피가 uint16 안이다. */
+        struct BlockRun
+        {
+            VoxelBlockIndex _block{ kVoxelAirBlock };
+            uint16          _count{ 0 };
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "VXWL" };
 
@@ -135,8 +135,8 @@ namespace sw
             {
                 const int32 baseX = toChunkX( key ) * kVoxelChunkSize;
                 const int32 baseZ = toChunkZ( key ) * kVoxelChunkSize;
-                int32       index = 0; // `VoxelChunk::computeLocalIndex` 의 차례
-                for ( const VoxelBlockRun& run : listRun )
+                int32       index = 0; // `Chunk::computeLocalIndex` 의 차례
+                for ( const BlockRun& run : listRun )
                 {
                     const int32 end = index + run._count;
                     for ( ; run._block != kVoxelAirBlock && index < end; ++index )
@@ -170,7 +170,7 @@ namespace sw
         optional<int32> findTopSolidY( int32 x, int32 z ) const;
 
         /** @brief 올라온 청크 하나입니다. 월드 밖 · 올라오지 않았으면 nullptr 입니다. 청크를 올리거나 내리면 주소가 바뀔 수 있습니다. */
-        const VoxelChunk* findChunk( int32 chunkX, int32 chunkZ ) const;
+        const Chunk* findChunk( int32 chunkX, int32 chunkZ ) const;
 
         const VoxelBlockCatalog* getCatalog() const { return _pCatalog; }
         int32                    getChunkCountX() const { return _chunkCountX; }
@@ -189,8 +189,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
-        bool        isChunkInside( int32 chunkX, int32 chunkZ ) const { return chunkX >= 0 && chunkZ >= 0 && chunkX < _chunkCountX && chunkZ < _chunkCountZ; }
-        VoxelChunk* findChunkMutable( int32 chunkX, int32 chunkZ );
+        bool   isChunkInside( int32 chunkX, int32 chunkZ ) const { return chunkX >= 0 && chunkZ >= 0 && chunkX < _chunkCountX && chunkZ < _chunkCountZ; }
+        Chunk* findChunkMutable( int32 chunkX, int32 chunkZ );
         /** @brief 올라온 청크에 새 판 번호를 줍니다(올라오지 않았으면 할 일이 없다). */
         void advanceChunkRevision( int32 chunkX, int32 chunkZ );
         /** @brief 청크를 올리거나 내릴 때 여덟 이웃의 판 번호를 올립니다. 이웃의 경계 면과 꼭짓점 그늘이 바뀐다. */
@@ -209,7 +209,7 @@ namespace sw
         /**
          * @brief 올라온 청크 사전(`_mapChunk`)을 바꾸는 길은 이 셋뿐이다 — 모두 `_lastFullTarget` 을 비워 거주 계산이 다음 호출에서 다시 돈다. 사전을 직접 바꾸지 않는다.
          */
-        void insertChunk( uint64 key, VoxelChunk chunk );
+        void insertChunk( uint64 key, Chunk chunk );
         void removeChunk( uint64 key );
         void clearChunks();
         /** @brief 생성 훅으로 @p outListBlock 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
@@ -232,14 +232,14 @@ namespace sw
         [[nodiscard]] bool setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block );
 
     private:
-        unordered_map<uint64, VoxelChunk>            _mapChunk;       ///< 올라온 청크 — 키는 `makeChunkKey`
-        unordered_map<uint64, vector<VoxelBlockRun>> _mapStoredChunk; ///< 바뀐 청크의 저장본(구간 압축) — 내린 뒤에도 남고 세이브에 실린다
-        VoxelChunkGenerator                          _generator;
-        const VoxelBlockCatalog*                     _pCatalog;
-        LandBinding                                  _land; ///< 빌린 공유 땅이다. 없으면 단독으로 쓴다
-        int32                                        _chunkCountX;
-        int32                                        _chunkCountZ;
-        uint32                                       _lastRevision;   ///< 마지막으로 준 청크 판 번호. 월드를 다시 열어도(`initialize`) 이어 센다 — 앞 판에서 지은 뷰가 새 청크를 같은 판으로 보지 않게
-        optional<ResidencyTarget>                    _lastFullTarget; ///< 마지막 `updateResidency` 가 안을 모두 올려 둔 (가운데, 반경). 그 뒤 올림 · 내림 · 생성 훅 변경이 있으면 비운다 — 같은 인자의 다음 호출은 할 일이 없다
+        unordered_map<uint64, Chunk>            _mapChunk;       ///< 올라온 청크 — 키는 `makeChunkKey`
+        unordered_map<uint64, vector<BlockRun>> _mapStoredChunk; ///< 바뀐 청크의 저장본(구간 압축) — 내린 뒤에도 남고 세이브에 실린다
+        VoxelChunkGenerator                     _generator;
+        const VoxelBlockCatalog*                _pCatalog;
+        LandBinding                             _land; ///< 빌린 공유 땅이다. 없으면 단독으로 쓴다
+        int32                                   _chunkCountX;
+        int32                                   _chunkCountZ;
+        uint32                                  _lastRevision;   ///< 마지막으로 준 청크 판 번호. 월드를 다시 열어도(`initialize`) 이어 센다 — 앞 판에서 지은 뷰가 새 청크를 같은 판으로 보지 않게
+        optional<ResidencyTarget>               _lastFullTarget; ///< 마지막 `updateResidency` 가 안을 모두 올려 둔 (가운데, 반경). 그 뒤 올림 · 내림 · 생성 훅 변경이 있으면 비운다 — 같은 인자의 다음 호출은 할 일이 없다
     };
 } // namespace sw

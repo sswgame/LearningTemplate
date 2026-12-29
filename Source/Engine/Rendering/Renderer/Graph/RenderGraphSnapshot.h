@@ -15,46 +15,46 @@
 
 namespace sw
 {
-    /** @brief 패스 하나가 자원 하나를 쓰는 방식입니다(자원은 `RenderGraphSnapshot::_listResource` 번호). */
-    struct RenderGraphSnapshotAccess
-    {
-        uint32            _resource{ 0 };
-        RenderGraphAccess _access{ RenderGraphAccess::ShaderRead };
-    };
-
-    /** @brief 실행 순서의 패스 하나입니다. */
-    struct RenderGraphSnapshotPass
-    {
-        string                            _name;
-        vector<RenderGraphSnapshotAccess> _listAccess;                      ///< 선언한 접근(선언 순서)
-        uint32                            _level{ 0 };                      ///< 의존 레벨(같은 레벨은 서로 의존하지 않아 나란히 기록한다)
-        uint32                            _transitionCount{ 0 };            ///< 이 패스 앞에서 난 전이 수(같은 상태의 반복은 세지 않는다)
-        RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 계획한 큐(비동기를 받지 않는 그래프는 모두 그래픽스). AsyncCompute 패스는 모두 한 묶음이다
-        uint8                             _bSkipped{ SW_FALSE };            ///< 고른 실행 계획(`RenderGraph::selectPlan`)에 없어 이번 실행에서 빠졌다. 접근은 선언한 것이고 전이는 0
-    };
-
-    /** @brief 자원 하나입니다. */
-    struct RenderGraphSnapshotResource
-    {
-        string                  _name;
-        uint32                  _firstPass{ 0 }; ///< 처음 쓰이는 패스(실행 순서 번호)
-        uint32                  _lastPass{ 0 };  ///< 마지막으로 쓰이는 패스
-        RenderGraphResourceType _type{ RenderGraphResourceType::Transient };
-        RHIViewableType         _viewable{ RHIViewableType::Texture };
-        uint8                   _bImported{ SW_FALSE }; ///< 그래프 밖에서 들인 자원이다(`RenderGraph::importResource`)
-    };
-
     /**
      * @struct RenderGraphSnapshot
      * @brief 그래프 하나의 사본입니다. 파일 머리말 참고.
      */
     struct SW_API RenderGraphSnapshot
     {
-        string                              _graphName;            ///< 어느 그래프인가(뷰 그래프 · 프레임 그래프)
-        vector<RenderGraphSnapshotPass>     _listPass;             ///< 실행 순서
-        vector<RenderGraphSnapshotResource> _listResource;         ///< 처음 쓰이는 차례
-        uint32                              _levelCount{ 0 };      ///< 레벨 수
-        uint32                              _transitionCount{ 0 }; ///< 모든 패스의 전이 수 합
+        /** @brief 실행 순서의 패스 하나입니다. */
+        struct Pass
+        {
+            /** @brief 패스 하나가 자원 하나를 쓰는 방식입니다(자원은 `RenderGraphSnapshot::_listResource` 번호). */
+            struct Access
+            {
+                uint32            _resource{ 0 };
+                RenderGraphAccess _access{ RenderGraphAccess::ShaderRead };
+            };
+
+            string         _name;
+            vector<Access> _listAccess;                      ///< 선언한 접근(선언 순서)
+            uint32         _level{ 0 };                      ///< 의존 레벨(같은 레벨은 서로 의존하지 않아 나란히 기록한다)
+            uint32         _transitionCount{ 0 };            ///< 이 패스 앞에서 난 전이 수(같은 상태의 반복은 세지 않는다)
+            RHIQueueType   _queue{ RHIQueueType::Graphics }; ///< 계획한 큐(비동기를 받지 않는 그래프는 모두 그래픽스). AsyncCompute 패스는 모두 한 묶음이다
+            uint8          _bSkipped{ SW_FALSE };            ///< 고른 실행 계획(`RenderGraph::selectPlan`)에 없어 이번 실행에서 빠졌다. 접근은 선언한 것이고 전이는 0
+        };
+
+        /** @brief 자원 하나입니다. */
+        struct Resource
+        {
+            string                  _name;
+            uint32                  _firstPass{ 0 }; ///< 처음 쓰이는 패스(실행 순서 번호)
+            uint32                  _lastPass{ 0 };  ///< 마지막으로 쓰이는 패스
+            RenderGraphResourceType _type{ RenderGraphResourceType::Transient };
+            RHIViewableType         _viewable{ RHIViewableType::Texture };
+            uint8                   _bImported{ SW_FALSE }; ///< 그래프 밖에서 들인 자원이다(`RenderGraph::importResource`)
+        };
+
+        string           _graphName;            ///< 어느 그래프인가(뷰 그래프 · 프레임 그래프)
+        vector<Pass>     _listPass;             ///< 실행 순서
+        vector<Resource> _listResource;         ///< 처음 쓰이는 차례
+        uint32           _levelCount{ 0 };      ///< 레벨 수
+        uint32           _transitionCount{ 0 }; ///< 모든 패스의 전이 수 합
 
         /** @brief 컴파일한 @p graph 의 사본을 만듭니다. 컴파일 전이면 패스가 없다. */
         static RenderGraphSnapshot capture( const RenderGraph& graph, string_view graphName );

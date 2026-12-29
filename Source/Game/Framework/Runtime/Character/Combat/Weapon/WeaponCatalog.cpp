@@ -366,7 +366,7 @@ namespace sw
         _bReloadAttempted = SW_FALSE;
     }
 
-    WeaponFireResult WeaponState::pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot, float32 spreadScale )
+    WeaponFireResult WeaponState::pullTrigger( const Ray& aim, bool bTriggerJustPressed, Shot& outShot, float32 spreadScale )
     {
         outShot._listRay.clear();
         outShot._spreadAtFire = getCurrentSpread() * spreadScale;

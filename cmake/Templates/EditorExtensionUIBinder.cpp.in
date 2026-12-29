@@ -26,6 +26,6 @@ namespace sw::editor
             }
         };
 
-        const EditorExtensionAutoRegister<EditorUIBinderRegistration> s_editorUIBinder{ EditorUIBinderRegistration{ { "@SW_EDITOR_EXTENSION_NAME@", 0 }, &EditorExtensionUIBinderInternal::bind } };
+        const EditorExtensionAutoRegister<EditorUIContextBinder::Registration> s_editorUIBinder{ EditorUIContextBinder::Registration{ { "@SW_EDITOR_EXTENSION_NAME@", 0 }, &EditorExtensionUIBinderInternal::bind } };
     } // namespace
 } // namespace sw::editor

@@ -124,7 +124,7 @@ namespace sw
                 }
             }
 
-            static void serializePlayer( StateIO& io, const RTSCatalog* pCatalog, RTSPlayer& player )
+            static void serializePlayer( StateIO& io, const RTSCatalog* pCatalog, RTSSimulation::Player& player )
             {
                 io.value( player._startPosition );
                 io.value( player._supplyUsed );
@@ -196,7 +196,7 @@ namespace sw
             }
 
             /** @brief 읽은 플레이어 하나를 봅니다. 팀은 시야 표(`FogOfWar::reveal`)를 바로 찌르는 번호이고, 마지막 알림 걸음은 지금 걸음 @p now 보다 뒤일 수 없습니다. */
-            [[nodiscard]] static bool isPlayerValid( const RTSPlayer& player, int32 teamCount, RTSStepCount now )
+            [[nodiscard]] static bool isPlayerValid( const RTSSimulation::Player& player, int32 teamCount, RTSStepCount now )
             {
                 const bool bTeamValid  = 0 <= player._team && player._team < teamCount;
                 const bool bAlertValid = player._lastUnderAttackAlert.has_value() == false || *player._lastUnderAttackAlert <= now;
@@ -363,7 +363,7 @@ namespace sw
 
     int32 RTSSimulation::addPlayer( int32 team, Wallet& wallet, const float3& startPosition, const hashed_string& faction )
     {
-        RTSPlayer player;
+        Player player;
         player._team          = MathUtil::max( 0, team );
         player._pWallet       = &wallet;
         player._startPosition = startPosition;
@@ -398,7 +398,7 @@ namespace sw
 
     bool RTSSimulation::hasResearched( int32 player, const hashed_string& researchID ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( player );
+        const Player* pPlayer = findPlayer( player );
         return pPlayer != nullptr && VectorUtil::contains( pPlayer->_listResearch, researchID );
     }
 
@@ -409,7 +409,7 @@ namespace sw
 
     int32 RTSSimulation::computeAge( int32 player ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( player );
+        const Player* pPlayer = findPlayer( player );
         if ( pPlayer == nullptr )
             return 0;
         int32 age = 0;
@@ -426,7 +426,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool RTSSimulation::isLowPower( int32 player ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( player );
+        const Player* pPlayer = findPlayer( player );
         return pPlayer != nullptr && ( pPlayer->_powerUsed > pPlayer->_powerProduced || pPlayer->_blackout.isActive() );
     }
 
@@ -482,8 +482,8 @@ namespace sw
 
     float32 RTSSimulation::computeAuraBonus( const RTSUnit& unit ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( unit._owner );
-        float32          best    = 0.0f;
+        const Player* pPlayer = findPlayer( unit._owner );
+        float32       best    = 0.0f;
         if ( pPlayer == nullptr )
             return best;
         for ( const RTSUnitID heroID : pPlayer->_listHero )
@@ -499,8 +499,8 @@ namespace sw
 
     void RTSSimulation::applyResearch( RTSUnit& unit )
     {
-        unit._bonus = RTSResearchBonus{};
-        if ( const RTSPlayer* pPlayer = findPlayer( unit._owner ) )
+        unit._bonus = RTSUnit::ResearchBonus{};
+        if ( const Player* pPlayer = findPlayer( unit._owner ) )
         {
             for ( const hashed_string& researchID : pPlayer->_listResearch )
             {
@@ -570,7 +570,7 @@ namespace sw
         return const_cast<RTSUnit*>( findUnit( unitID ) );
     }
 
-    const RTSPlayer* RTSSimulation::findPlayer( int32 player ) const
+    const RTSSimulation::Player* RTSSimulation::findPlayer( int32 player ) const
     {
         return VectorUtil::findAt( _listPlayer, player );
     }
@@ -666,7 +666,7 @@ namespace sw
 
     RTSCommandResult RTSSimulation::evaluateCost( int32 player, const RTSUnitDef& def ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( player );
+        const Player* pPlayer = findPlayer( player );
         if ( pPlayer == nullptr )
             return RTSCommandResult::NotOwner;
         const bool bWrongFaction = def._faction.empty() == false && def._faction != pPlayer->_faction;
@@ -710,7 +710,7 @@ namespace sw
     void RTSSimulation::stepFixed( StepSeconds step )
     {
         _stepCount.advance();
-        for ( RTSPlayer& player : _listPlayer )
+        for ( Player& player : _listPlayer )
         {
             player._blackout.update( step );
         }
@@ -815,8 +815,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool RTSSimulation::isEnemy( int32 playerA, int32 playerB ) const
     {
-        const RTSPlayer* pA = findPlayer( playerA );
-        const RTSPlayer* pB = findPlayer( playerB );
+        const Player* pA = findPlayer( playerA );
+        const Player* pB = findPlayer( playerB );
         return pA != nullptr && pB != nullptr && TeamAttitudeInfo::isHostileTeam( pA->_team, pB->_team );
     }
 
@@ -891,13 +891,13 @@ namespace sw
 
     FogVisibility RTSSimulation::getVisibility( int32 player, const int2& cell ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( player );
+        const Player* pPlayer = findPlayer( player );
         return pPlayer == nullptr ? FogVisibility::Unexplored : _vision.get( pPlayer->_team, cell );
     }
 
     bool RTSSimulation::isVisibleTo( int32 player, const RTSUnit& unit ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( player );
+        const Player* pPlayer = findPlayer( player );
         if ( pPlayer == nullptr )
             return false;
         if ( unit._owner != kNoOwner && TeamAttitudeInfo::isFriendlyTeam( _listPlayer[static_cast<size_t>( unit._owner )]._team, pPlayer->_team ) )
@@ -929,7 +929,7 @@ namespace sw
 
     int64 RTSSimulation::getBalance( int32 player, const hashed_string& resource ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( player );
+        const Player* pPlayer = findPlayer( player );
         return pPlayer != nullptr ? pPlayer->_pWallet->getBalance( resource ) : 0;
     }
 
@@ -964,7 +964,7 @@ namespace sw
         const bool bNoTrade = bPair == false || _settings._tradeSellAmount <= 0;
         if ( bMarket == false || bNoTrade )
             return RTSCommandResult::CannotDo;
-        RTSPlayer& player = _listPlayer[static_cast<size_t>( pMarket->_owner )];
+        Player& player = _listPlayer[static_cast<size_t>( pMarket->_owner )];
         if ( player._pWallet->trySpend( sell, _settings._tradeSellAmount ) == false )
             return RTSCommandResult::NotEnoughResources;
         player._pWallet->add( buy, _settings._tradeBuyAmount );
@@ -1233,11 +1233,11 @@ namespace sw
 
     void RTSSimulation::infiltrate( RTSUnit& building, int32 spyOwner )
     {
-        RTSPlayer& victim = _listPlayer[static_cast<size_t>( building._owner )];
-        int32      stolen = 0;
+        Player& victim = _listPlayer[static_cast<size_t>( building._owner )];
+        int32   stolen = 0;
         if ( building._pDef->_bDepot )
         {
-            RTSPlayer& spy = _listPlayer[static_cast<size_t>( spyOwner )];
+            Player& spy = _listPlayer[static_cast<size_t>( spyOwner )];
             for ( const hashed_string& resource : _settings._listResource )
             {
                 const int32 amount = static_cast<int32>( static_cast<float32>( victim._pWallet->getBalance( resource ) ) * _settings._spyStealRatio );
@@ -1549,7 +1549,7 @@ namespace sw
             return;
         }
         unit._agent.stop();
-        RTSPlayer& player = _listPlayer[static_cast<size_t>( unit._owner )];
+        Player& player = _listPlayer[static_cast<size_t>( unit._owner )];
         player._pWallet->add( unit._cargoResource, unit._cargoAmount );
         pushEvent( RTSEvent::Type::ResourcesDeposited, unit._owner, unit._id, unit._pDef->_id, unit._cargoAmount );
         unit._cargoAmount   = 0;
@@ -1745,7 +1745,7 @@ namespace sw
             building._listProduction.pop_front();
             return;
         }
-        RTSPlayer& player                  = _listPlayer[static_cast<size_t>( building._owner )];
+        Player&    player                  = _listPlayer[static_cast<size_t>( building._owner )];
         const bool bNeedsSupplyReservation = building._productionTimer <= 0.0f && building._supplyReserved == 0 && pDef->_supplyCost > 0;
         if ( bNeedsSupplyReservation )
         {
@@ -1797,14 +1797,14 @@ namespace sw
         (void)issueSmart( unitID, building._rallyPoint, rallyTarget, false );
     }
 
-    void RTSSimulation::payCost( RTSPlayer& player, const RTSUnitDef& def ) const
+    void RTSSimulation::payCost( Player& player, const RTSUnitDef& def ) const
     {
         // evaluateCost 가 모두 된다고 판단한 뒤에만 호출한다. 지갑이 목록 전체를 다시 보고 모두 빼거나 하나도 빼지 않는다(한쪽 자원만 빠지지 않는다).
         if ( player._pWallet->trySpendAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost ) == false )
             SW_LOG_WARNING_ID( "RTSSimulation.RTSSimulationCostCheckedBut", "RTSSimulation: '%#' cost was checked but could not be paid", def._id.c_str() );
     }
 
-    void RTSSimulation::refundCost( RTSPlayer& player, const RTSUnitDef& def ) const
+    void RTSSimulation::refundCost( Player& player, const RTSUnitDef& def ) const
     {
         for ( const RTSResourceAmount& cost : def._listCost )
         {
@@ -2017,7 +2017,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void RTSSimulation::computeSupply()
     {
-        for ( RTSPlayer& player : _listPlayer )
+        for ( Player& player : _listPlayer )
         {
             player._supplyUsed    = 0;
             player._supplyCap     = 0;
@@ -2030,7 +2030,7 @@ namespace sw
         {
             if ( unit._bAlive == SW_FALSE || unit._owner == kNoOwner )
                 continue;
-            RTSPlayer& player = _listPlayer[static_cast<size_t>( unit._owner )];
+            Player& player = _listPlayer[static_cast<size_t>( unit._owner )];
             if ( unit._pDef->_bDepot )
                 player._listDepot.push_back( unit._id );
             if ( unit._pDef->_bHero )
@@ -2043,7 +2043,7 @@ namespace sw
             }
             player._supplyUsed += unit._pDef->_supplyCost + unit._supplyReserved;
         }
-        for ( RTSPlayer& player : _listPlayer )
+        for ( Player& player : _listPlayer )
         {
             player._supplyCap = MathUtil::min( player._supplyCap, _pCatalog->getSupplyMax() );
         }
@@ -2127,7 +2127,7 @@ namespace sw
             return;
         }
         // 걸음 끝에 모아 푼다(`applyPathResults`) — 유닛 수만큼의 A* 가 워커로 나뉜다. 같은 걸음에 다시 다가가면 앞 요청은 버린다(마지막 목표가 이긴다).
-        GridPathJob job;
+        GridPathSolver::Job job;
         job._from         = unit._position;
         job._target       = target;
         unit._pathRequest = _pathQueue.request( std::move( job ) ); // 앞 표를 덮으면 그 요청이 버려진다
@@ -2143,7 +2143,7 @@ namespace sw
         {
             if ( unit._pathRequest.isValid() == false )
                 continue;
-            GridPathJob          job;
+            GridPathSolver::Job  job;
             const AsyncLoadState state = _pathQueue.takeResult( unit._pathRequest, job );
             unit._pathRequest.cancel(); // 걸음을 넘겨 남지 않는다(받았으면 이미 비었다)
             if ( state != AsyncLoadState::Ready || unit._bAlive == SW_FALSE )
@@ -2365,7 +2365,7 @@ namespace sw
         const bool bDepleted = DepletionUtil::take( target._hp, damage )._bDepleted == SW_TRUE;
         if ( target._owner != kNoOwner )
         {
-            RTSPlayer& owner        = _listPlayer[static_cast<size_t>( target._owner )];
+            Player&    owner        = _listPlayer[static_cast<size_t>( target._owner )];
             const bool bAlertCooled = owner._lastUnderAttackAlert.has_value() == false ||
                                       _stepCount.getElapsedSince( *owner._lastUnderAttackAlert, _stepTimer.getStep() ).count() >= _settings._underAttackCooldown.toSecondsFloat32();
             if ( bAlertCooled )
@@ -2453,7 +2453,7 @@ namespace sw
         }
         for ( size_t index = 0; index < _listPlayer.size(); ++index )
         {
-            RTSPlayer& player            = _listPlayer[index];
+            Player&    player            = _listPlayer[index];
             const bool bNotNewlyDefeated = player._bDefeated || player._bHadBuilding == SW_FALSE || listBuildingCount[index] > 0;
             if ( bNotNewlyDefeated )
                 continue;
@@ -2465,7 +2465,7 @@ namespace sw
         const int32 teamCount  = _vision.getTeamCount();
         for ( int32 team = 0; team < teamCount; ++team )
         {
-            for ( const RTSPlayer& player : _listPlayer )
+            for ( const Player& player : _listPlayer )
             {
                 if ( player._team == team && player._bDefeated == SW_FALSE )
                 {
@@ -2553,7 +2553,7 @@ namespace sw
             return;
         if ( io.isReading() && io.validate( Internal::isFreeSlotListValid( listFreeSlot, listUnit ) ) == false )
             return;
-        vector<RTSPlayer> listRestoredPlayer;
+        vector<Player> listRestoredPlayer;
         if ( io.isReading() )
         {
             listRestoredPlayer.resize( playerCount );
@@ -2562,8 +2562,8 @@ namespace sw
                 listRestoredPlayer[playerIndex]._pWallet = _listPlayer[playerIndex]._pWallet;
             }
         }
-        vector<RTSPlayer>& listPlayer = io.isWriting() ? _listPlayer : listRestoredPlayer;
-        for ( RTSPlayer& player : listPlayer )
+        vector<Player>& listPlayer = io.isWriting() ? _listPlayer : listRestoredPlayer;
+        for ( Player& player : listPlayer )
         {
             Internal::serializePlayer( io, _pCatalog, player );
         }
@@ -2585,7 +2585,7 @@ namespace sw
             return;
         const int32 teamCount = vision.getTeamCount();
         io.validate( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount && bMatchOver != SW_FALSE ) );
-        for ( const RTSPlayer& player : listPlayer )
+        for ( const Player& player : listPlayer )
         {
             io.validate( Internal::isPlayerValid( player, teamCount, stepCount ) );
         }

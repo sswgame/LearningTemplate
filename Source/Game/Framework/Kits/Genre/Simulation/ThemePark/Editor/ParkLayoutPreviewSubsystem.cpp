@@ -83,7 +83,7 @@ namespace sw::editor
         string               coasterPath;
         const expected<void> paths = GamePackDataUtil::tryMakeOwnedTypePath( packRoot, owner, ParkLayout::kDataType, _layoutPath ).and_then( [&]
         { return GamePackDataUtil::tryMakeOwnedTypePath( packRoot, owner, CoasterLayoutCatalog::kDataType, coasterPath ); } );
-        if ( paths.has_value() == false && paths.error().type() == ErrorType::NotFound )
+        if ( paths.has_value() == false && paths.error().type() == Error::Type::NotFound )
         {
             _model.setMissing(); // 이 팩(이 미니게임)의 매니페스트가 공원 배치를 적지 않았다 — 패널이 그 상태를 보인다
             return false;
@@ -128,7 +128,7 @@ namespace sw::editor
 
     void ParkLayoutPreviewSubsystem::appendSegments( EditorVisualizerDrawList& outDrawList ) const
     {
-        ParkLayoutColors colors{};
+        ParkLayoutViewModel::Colors colors{};
         colors._gate     = SW_THEME_COLOR( "Viewport", "ParkGate" ).toFloat4();
         colors._track    = SW_THEME_COLOR( "Viewport", "ParkTrack" ).toFloat4();
         colors._selected = SW_THEME_COLOR( "Base", "Highlight" ).toFloat4();

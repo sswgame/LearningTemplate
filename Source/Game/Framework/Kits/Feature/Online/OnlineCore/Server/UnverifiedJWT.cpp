@@ -80,7 +80,7 @@ namespace sw
             [[nodiscard]] static optional<JSONDocument> decodeJSON( string_view encoded )
             {
                 vector<uint8> bytes;
-                if ( Base64Util::decode( encoded, bytes, Base64Alphabet::URLSafe ) == false )
+                if ( Base64Util::decode( encoded, bytes, Base64Util::Alphabet::URLSafe ) == false )
                     return nullopt;
                 const string_view text = StringUtil::viewBytes( bytes );
                 JSONDocument      document{ TextCase::Exact };
@@ -89,12 +89,12 @@ namespace sw
                 return document;
             }
 
-            static string encodeText( string_view text ) { return Base64Util::encode( reinterpret_cast<const uint8*>( text.data() ), text.size(), Base64Alphabet::URLSafe ); }
+            static string encodeText( string_view text ) { return Base64Util::encode( reinterpret_cast<const uint8*>( text.data() ), text.size(), Base64Util::Alphabet::URLSafe ); }
 
             /** @brief JWK 의 키 바이트 칸(base64url 글)을 풉니다. 비었거나 풀지 못하면 false 입니다. */
             [[nodiscard]] static bool decodeKeyBytes( string_view text, vector<uint8>& outBytes )
             {
-                return Base64Util::decode( text, outBytes, Base64Alphabet::URLSafe ) && outBytes.empty() == false;
+                return Base64Util::decode( text, outBytes, Base64Util::Alphabet::URLSafe ) && outBytes.empty() == false;
             }
         };
     } // namespace
@@ -134,7 +134,7 @@ namespace sw
         if ( header.has_value() == false || payload.has_value() == false )
             return false;
         *_payload = std::move( *payload );
-        if ( Base64Util::decode( compact.substr( secondDot + 1 ), _signatureBytes, Base64Alphabet::URLSafe ) == false || _signatureBytes.empty() )
+        if ( Base64Util::decode( compact.substr( secondDot + 1 ), _signatureBytes, Base64Util::Alphabet::URLSafe ) == false || _signatureBytes.empty() )
             return false;
         const JSONValue algorithm = header->getRoot().get( "alg" );
         if ( algorithm.isString() == false )
@@ -168,7 +168,7 @@ namespace sw
         return true;
     }
 
-    optional<JWTVerified> UnverifiedJWT::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const JWTClaimRule& rule ) &&
+    optional<JWTVerified> UnverifiedJWT::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const ClaimRule& rule ) &&
     {
         if ( _signingInput.empty() || publicKey._algorithm != _algorithm )
             return nullopt; // 읽지 않았거나 키 알고리즘이 머리와 다르다
@@ -260,7 +260,7 @@ namespace sw
              false )
             return false;
         signingInput.push_back( '.' );
-        signingInput += Base64Util::encode( signature.data(), signature.size(), Base64Alphabet::URLSafe );
+        signingInput += Base64Util::encode( signature.data(), signature.size(), Base64Util::Alphabet::URLSafe );
         outCompact = std::move( signingInput );
         return true;
     }

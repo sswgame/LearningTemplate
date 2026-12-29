@@ -140,7 +140,7 @@ namespace sw
         [[nodiscard]] static bool orderChainToLatest( string_view installedBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder, string& outLatestBuild );
 
         /**
-         * @brief 패치 팩의 색인 요약(@p indexDigest — 쓰기가 센 `PackWriteResult::_indexDigest`)을 목록에 적고 목록 내용에 ES256 으로 서명합니다.
+         * @brief 패치 팩의 색인 요약(@p indexDigest — 쓰기가 센 `PackStreamWriter::WriteResult::_indexDigest`)을 목록에 적고 목록 내용에 ES256 으로 서명합니다.
          * @param privateKeyPEM 개인 키(PKCS#8 PEM) — 저장소에 두지 않고 부르는 쪽이 저장소 밖 파일에서 읽어 넘긴다.
          * @return 줄바꿈이 든 필드가 있거나 · 서명에 실패하면 이유를 남기고 false 입니다. 팩 바이트를 받지 않는다 — 통째 읽기를 형식으로 막는다.
          */

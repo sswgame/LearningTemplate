@@ -61,7 +61,7 @@ namespace sw
 
             static MailboxServiceResult run( NetMessageKey<MailboxClaimMethod>, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
-                MailboxClaimInput claimInput;
+                MailboxStoreLogic::ClaimInput claimInput;
                 claimInput._mailKey                      = request._mailKey;
                 claimInput._accountID                    = input._accountID;
                 claimInput._now                          = input._now;
@@ -89,7 +89,7 @@ namespace sw
             static MailboxServiceResult run( NetMessageKey<MailboxSendParcelMethod>, IServiceStoreConnection& connection, const MailboxParcelRequest& request, const MailboxCallInput& input, MailboxParcelReply& outReply )
             {
                 SW_ASSERT( input._pNameIndex != nullptr ); // `initialize` 가 거절한다
-                const MailboxParcelInput parcel{ input._parcel, *input._pNameIndex, input._pBlockList, input._accountID, input._keyHigh, input._keyLow, input._now, input._lossRoll };
+                const MailboxStoreLogic::ParcelInput parcel{ input._parcel, *input._pNameIndex, input._pBlockList, input._accountID, input._keyHigh, input._keyLow, input._now, input._lossRoll };
                 return MailboxStoreLogic::sendParcel( connection, request, parcel, input._policy, outReply );
             }
 
@@ -129,7 +129,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() );
     }
 
-    bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings, MetricRegistry& metricRegistry )
+    bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const Desc& settings, MetricRegistry& metricRegistry )
     {
         if ( ConfigRangeUtil::validateRanges( settings._delivery, "MailboxService (mailbox kit _delivery)" ) == false )
             return false;
@@ -165,12 +165,12 @@ namespace sw
         _presenceFinds.link( settings._pPresence );
         for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
         {
-            const vector<MetricLabel> listLabel{
-                MetricLabel{ "action", kArrExpiryAction[actionIndex] }
+            const vector<MetricRegistry::Label> listLabel{
+                MetricRegistry::Label{ "action", kArrExpiryAction[actionIndex] }
             };
             _arrExpiredCounter[actionIndex] = metricRegistry.registerCounter( "mailbox_expired_total", "Expired mail handled by the sweep", listLabel );
         }
-        ScheduleDef schedule;
+        ServiceScheduler::ScheduleDef schedule;
         schedule._jobID    = kSweepJobID;
         schedule._type     = ScheduleType::Interval;
         schedule._interval = settings._sweepInterval;

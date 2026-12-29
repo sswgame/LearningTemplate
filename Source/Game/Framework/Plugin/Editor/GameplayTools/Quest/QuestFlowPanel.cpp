@@ -81,7 +81,7 @@ namespace sw::editor
         void                           drawNodeDetail( uint32 entry, uint32 node ) override;
 
     private:
-        const QuestStageRow* findSelectedStage() const { return _model.findStage( getSelectedEntry(), getSelectedNode() ); }
+        const QuestFlowEditModel::StageRow* findSelectedStage() const { return _model.findStage( getSelectedEntry(), getSelectedNode() ); }
         /** @brief 단계의 글 · 제한 시간 · 끝 표시입니다. 편집 명령을 불렀으면 false 입니다(남은 화면을 그리지 않는다). */
         [[nodiscard]] bool drawStageValues( uint32 quest, uint32 stage );
         /** @brief 단계의 선택지와 그 다음 단계입니다. */
@@ -106,7 +106,7 @@ namespace sw::editor
 
     bool QuestFlowPanel::tryGetBranchCount( int32& outValue ) const
     {
-        const QuestStageRow* pStage = findSelectedStage();
+        const QuestFlowEditModel::StageRow* pStage = findSelectedStage();
         if ( pStage == nullptr )
             return false;
         outValue = static_cast<int32>( pStage->_listBranch.size() );
@@ -115,7 +115,7 @@ namespace sw::editor
 
     bool QuestFlowPanel::tryGetDepth( int32& outValue ) const
     {
-        const QuestStageRow* pStage = findSelectedStage();
+        const QuestFlowEditModel::StageRow* pStage = findSelectedStage();
         if ( pStage == nullptr )
             return false;
         outValue = pStage->_depth;
@@ -124,7 +124,7 @@ namespace sw::editor
 
     bool QuestFlowPanel::tryGetReachable( bool& outbValue ) const
     {
-        const QuestStageRow* pStage = findSelectedStage();
+        const QuestFlowEditModel::StageRow* pStage = findSelectedStage();
         if ( pStage == nullptr )
             return false;
         outbValue = pStage->_bReachable;
@@ -133,11 +133,11 @@ namespace sw::editor
 
     void QuestFlowPanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const
     {
-        const vector<QuestStageRow>& listStage = _model.getQuestRows()[entry]._listStage;
+        const vector<QuestFlowEditModel::StageRow>& listStage = _model.getQuestRows()[entry]._listStage;
         for ( uint32 stage = 0; stage < static_cast<uint32>( listStage.size() ); ++stage )
         {
-            const QuestStageRow& row = listStage[stage];
-            CatalogGraphNode     node;
+            const QuestFlowEditModel::StageRow& row = listStage[stage];
+            CatalogGraphNode                    node;
             node._title    = row._id;
             node._column   = row._depth;
             node._listNote = row._listObjective;
@@ -158,7 +158,7 @@ namespace sw::editor
                 node._listNote.push_back( SW_LOCKEY( "EdQuestFlow", "Unreachable" ) );
             const bool bEnd = row._bComplete || row._bFail;
             node._listOutput.push_back( "next" );
-            for ( const QuestBranchRow& branch : row._listBranch )
+            for ( const QuestFlowEditModel::StageRow::BranchRow& branch : row._listBranch )
             {
                 node._listOutput.push_back( branch._choice );
             }
@@ -180,7 +180,7 @@ namespace sw::editor
 
     bool QuestFlowPanel::addLink( uint32 entry, const CatalogGraphLink& link )
     {
-        const QuestStageRow* pStage = _model.findStage( entry, link._fromNode );
+        const QuestFlowEditModel::StageRow* pStage = _model.findStage( entry, link._fromNode );
         if ( pStage == nullptr )
             return false;
         if ( link._fromOutput == kNextOutput )
@@ -193,10 +193,10 @@ namespace sw::editor
 
     bool QuestFlowPanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink )
     {
-        vector<QuestFlowLink> listStageLink;
+        vector<QuestFlowEditModel::Link> listStageLink;
         for ( const CatalogGraphLink& link : listLink )
         {
-            QuestFlowLink stageLink;
+            QuestFlowEditModel::Link stageLink;
             stageLink._stage = link._fromNode;
             if ( link._fromOutput != kNextOutput )
                 stageLink._branch = link._fromOutput - kNextOutput - 1;
@@ -220,8 +220,8 @@ namespace sw::editor
     bool QuestFlowPanel::drawStageValues( uint32 quest, uint32 stage )
     {
         // 이름표는 데이터의 속성 이름이라 번역하지 않는다. 글 · 수는 Enter 로 확정한다.
-        const QuestStageRow& row  = *_model.findStage( quest, stage );
-        string               text = row._text;
+        const QuestFlowEditModel::StageRow& row  = *_model.findStage( quest, stage );
+        string                              text = row._text;
         EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &QuestStep::_text ).c_str() );
         EditorChrome::setNextItemWidthColumns( kTextColumns );
         if ( EditorWidgets::inputText( SW_WIDGET_ID( "##stageText" ), text, ImGuiInputTextFlags_EnterReturnsTrue ) && text != row._text )
@@ -264,15 +264,15 @@ namespace sw::editor
 
     void QuestFlowPanel::drawBranchList( uint32 quest, uint32 stage )
     {
-        const QuestStageRow& row = *_model.findStage( quest, stage );
+        const QuestFlowEditModel::StageRow& row = *_model.findStage( quest, stage );
         if ( row._listBranch.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EdQuestFlow", "Choices" ) );
         for ( uint32 index = 0; index < static_cast<uint32>( row._listBranch.size() ); ++index )
         {
-            const QuestBranchRow& branch = row._listBranch[index];
-            const ScopedEditorID  idScope( static_cast<int32>( index ) );
-            string                choice = branch._choice;
+            const QuestFlowEditModel::StageRow::BranchRow& branch = row._listBranch[index];
+            const ScopedEditorID                           idScope( static_cast<int32>( index ) );
+            string                                         choice = branch._choice;
             EditorWidgets::drawPropertyRowLabel( branch._next.has_value() ? getNodeID( quest, *branch._next ).c_str() : "?" );
             EditorChrome::setNextItemWidthColumns( kTextColumns );
             const bool bEntered = EditorWidgets::inputText( SW_WIDGET_ID( "##branchChoice" ), choice, ImGuiInputTextFlags_EnterReturnsTrue );
@@ -281,7 +281,7 @@ namespace sw::editor
             if ( bRemove )
             {
                 reportEdit( _model.removeLinks( quest, {
-                                                           QuestFlowLink{ stage, index }
+                                                           QuestFlowEditModel::Link{ stage, index }
                 } ) );
                 return;
             }

@@ -113,11 +113,11 @@ namespace sw
                     result._failedCount = 1; // 까닭은 군중 표 읽기가 남겼다
                     return result;
                 }
-                const float32        framesPerSecond = *context._vertexAnimationFramesPerSecond;
-                const CookCache&     cookCache       = context._cookCache;
-                const AbsolutePath&  cookedDir       = context._cookedDir;
-                const CookJobDesc    desc            = CookJobDesc::make( CookerID::VertexAnimation, BitUtil::floatToBits( framesPerSecond ) ); // 설정 해시는 프레임율의 비트 그대로다
-                const CookPassResult pass            = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, { VertexAnimationCookList::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+                const float32               framesPerSecond = *context._vertexAnimationFramesPerSecond;
+                const CookCache&            cookCache       = context._cookCache;
+                const AbsolutePath&         cookedDir       = context._cookedDir;
+                const CookJobDesc           desc            = CookJobDesc::make( CookerID::VertexAnimation, BitUtil::floatToBits( framesPerSecond ) ); // 설정 해시는 프레임율의 비트 그대로다
+                const CookCache::PassResult pass            = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, { VertexAnimationCookList::kExtension } }, [&]( const CookSourceFile& source, CookCache::PassResult& inoutPass )
                 {
                     const string& relativePath = source.getAssetID();
                     // 목록은 무엇을 구울지 정하려고 먼저 읽는다. 그 입력은 묶음이 받아 두었다가 클립 작업마다 남긴다. 메시 · 스켈레톤은 처음 굽는 클립에서 한 번 읽는다.
@@ -140,7 +140,7 @@ namespace sw
                         } ) );
                     }
                 } );
-                result._writtenCount                 = pass.report( "Vertex animation cook", context._contentRoot, result._failedCount );
+                result._writtenCount                        = pass.report( "Vertex animation cook", context._contentRoot, result._failedCount );
                 return result;
             }
         };

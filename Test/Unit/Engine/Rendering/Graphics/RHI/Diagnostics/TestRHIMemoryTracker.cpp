@@ -300,10 +300,10 @@ SW_TEST_CASE( RHIMemoryTrackerTest, CollectResourcesListsShapeAndLabel )
     tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 3 } ), RHIMemoryType::Buffer, 256 );
     tracker.setLabel( RHIMemoryKey::makeTexture( RHITextureHandle{ 99 } ), "NotRecorded" ); // 올리지 않은 키는 무시한다
 
-    vector<RHIMemoryResourceEntry> listEntry;
+    vector<RHIMemoryTracker::ResourceEntry> listEntry;
     tracker.collectResources( listEntry );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
-    const RHIMemoryResourceEntry* pTexture = listEntry[0]._key._space == RHIMemoryKeySpace::Texture ? &listEntry[0] : &listEntry[1];
+    const RHIMemoryTracker::ResourceEntry* pTexture = listEntry[0]._key._space == RHIMemoryKeySpace::Texture ? &listEntry[0] : &listEntry[1];
     SW_EXPECT_TRUE( pTexture->_type == RHIMemoryType::RenderTarget );
     SW_EXPECT_EQUAL( 65536ull, pTexture->_bytes );
     SW_EXPECT_EQUAL( 128u, pTexture->_shape._width );

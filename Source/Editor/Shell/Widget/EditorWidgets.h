@@ -46,86 +46,13 @@ namespace sw::editor
     class EditorTextFieldDraft;
     class ListSelection;
 
-    /** @brief 리터럴 id 검사입니다. `SW_WIDGET_ID` 가 리터럴의 첫 두 글자를 템플릿 인자로 넘겨 컴파일 때 멈춘다(실행 비용 없음). */
-    template <bool bStartsWithHashes>
-    struct EditorWidgetIDLiteralCheck
-    {
-        static_assert( bStartsWithHashes, "an editor widget id literal must start with '##' - draw the label in front (drawPropertyRowLabel / drawInlineLabel) instead of on the right of the field" );
-    };
-
-    /**
-     * @class EditorWidgetID
-     * @brief `##` 로 시작하는 ImGui 위젯 id 입니다. 리터럴은 `SW_WIDGET_ID` 로, 실행 중에는 `fromString` 으로 만듭니다.
-     * @details 에디터 입력 위젯(`EditorWidgets::inputInt` · `dragFloat` · `sliderFloat` · `combo` …)이 받는 숨은 id 다 — 보이는 이름표를 담을 수 없다.
-     *          ImGui 는 이름표를 칸 오른쪽에 붙여 좁은 칸에서 잘렸다(ui_audit). 이름표는 앞(왼쪽)에 따로 그린다 — 행이면 `drawPropertyRowLabel`, 도구줄이면 `drawInlineLabel`.
-     *          린트는 리터럴만 볼 수 있어 실행 중 만든 이름표를 놓쳐서 형식이 가른다. 리터럴은 `SW_WIDGET_ID` 가 컴파일 때 보고(C++17 이라 consteval 이 없다), 실행 중 만든 id 는
-     *          이름 붙은 입구 `fromString` 만 받는다. 에디터 코드는 ImGui 입력 위젯을 직접 부르지 못한다(린트 `code-patterns`(imgui_calls)). 언리얼 Slate 도 칸과 이름표가 서로 다른 위젯이다.
-     *          클래스는 내보내지 않고 실행 중 입구만 내보낸다.
-     */
-    class EditorWidgetID
-    {
-    public:
-        /** @brief 리터럴 id 입니다 — `SW_WIDGET_ID` 만 부른다(검사를 지난 표지를 받는다). */
-        static constexpr EditorWidgetID fromLiteral( EditorWidgetIDLiteralCheck<true>, const utf8* pLiteralID ) { return EditorWidgetID{ pLiteralID }; }
-
-        /** @brief 실행 중 만든 id(번호 · 이름을 붙인 `##…` 글)입니다. `##` 로 시작하지 않으면 모든 구성에서 멈춘다(오른쪽 이름표를 남기지 않는다). */
-        [[nodiscard]] SW_EDITOR_API static EditorWidgetID fromString( const utf8* pHiddenID );
-
-        [[nodiscard]] const utf8* c_str() const { return _pID; }
-
-    private:
-        explicit constexpr EditorWidgetID( const utf8* pID )
-            : _pID{ pID }
-        {
-        }
-
-    private:
-        const utf8* _pID;
-    };
-
     /** @brief `##` 로 시작하는 리터럴에서 위젯 id 를 만듭니다. 아니면 컴파일 오류입니다. */
-#define SW_WIDGET_ID( literalID ) ::sw::editor::EditorWidgetID::fromLiteral( ::sw::editor::EditorWidgetIDLiteralCheck<( sizeof( literalID ) >= 3 && ( literalID )[0] == '#' && ( literalID )[1] == '#' )>{}, literalID )
+#define SW_WIDGET_ID( literalID ) ::sw::editor::EditorWidgets::WidgetID::fromLiteral( ::sw::editor::EditorWidgets::WidgetID::LiteralCheck<( sizeof( literalID ) >= 3 && ( literalID )[0] == '#' && ( literalID )[1] == '#' )>{}, literalID )
 
     class EditableAssetPath;
 
     /**
-     * @brief 머리 줄 있는 표의 열 하나입니다(`EditorWidgets::beginHeaderTable`). 이름만 주면(`{ "Name" }`) 폭은 표의 크기 정하기(`ImGuiTableFlags_Sizing*`)를 따른다.
-     * @details 폭은 `fixed`(`EditorWidth`)와 `stretch`(가중치)로만 정한다. 맨 float 하나가 가중치 · 96 DPI 폭 · 잰 화면 px 를 함께 뜻하면
-     *          부르는 곳마다 배율을 곱하거나 빠뜨린다. 가중치와 폭을 다른 칸에 두고 폭은 `EditorWidth` 로만 받는다(언리얼 `SHeaderRow::Column` 의 `FillWidth` · `FixedWidth` 자리).
-     */
-    struct SW_EDITOR_API EditorTableColumn
-    {
-        const utf8* _pLabel;
-        int32       _flags;                                  ///< `ImGuiTableColumnFlags_` 값
-        EditorWidth _width         = EditorWidth::inherit(); ///< 고정 열의 폭. `inherit` 면 ImGui 기본(내용에 맞춤)
-        float32     _stretchWeight = 0.0f;                   ///< 늘어남 열의 가중치. 0 이면 ImGui 기본(1)
-        uint32      _userID        = 0;                      ///< 정렬 명세가 돌려주는 열 id
-
-        /** @brief 이름과 `ImGuiTableColumnFlags_` 값 @p flags 만 정한 열입니다. 폭은 표의 크기 정하기나 내용을 따른다. */
-        // 암시 변환을 열어 둔다 — 열 목록을 `{ { "Name" }, { "Size" } }` 로 적는다(`beginHeaderTable`). 복사 목록 초기화는 explicit 생성자를 쓰지 못한다.
-        // NOLINTNEXTLINE(misc-explicit-constructor)
-        EditorTableColumn( const utf8* pLabel, int32 flags = 0 )
-            : _pLabel{ pLabel }
-            , _flags{ flags }
-        {
-        }
-
-        /** @brief 남은 폭을 가중치 @p weight 의 비율로 나눠 갖는 열입니다. @p flags 는 폭 밖의 `ImGuiTableColumnFlags_` 값입니다. */
-        static EditorTableColumn stretch( const utf8* pLabel, float32 weight, int32 flags = 0 );
-        /** @brief 폭 @p width 로 고정한 열입니다. @p flags 는 폭 밖의 `ImGuiTableColumnFlags_` 값입니다. */
-        static EditorTableColumn fixed( const utf8* pLabel, const EditorWidth& width, int32 flags = 0 );
-
-        /** @brief 정렬 명세(`TableGetSortSpecs`)가 돌려줄 열 id(`ColumnUserID`)를 @p userID 로 정한 열입니다. */
-        [[nodiscard]] EditorTableColumn withUserID( uint32 userID ) const
-        {
-            EditorTableColumn column{ *this };
-            column._userID = userID;
-            return column;
-        }
-    };
-
-    /**
-     * @brief 단추 모양입니다(`EditorButtonDesc::_shape`). 모양마다 ImGui id 를 만드는 길이 달라 시나리오 · 자체 테스트 표지가 그 id 에 묶여 있다.
+     * @brief 단추 모양입니다(`EditorWidgets::ButtonDesc::_shape`). 모양마다 ImGui id 를 만드는 길이 달라 시나리오 · 자체 테스트 표지가 그 id 에 묶여 있다.
      * @details 언리얼 SButton 의 ButtonStyle, Godot Button 의 `flat` · `toggle_mode` 자리다. 켜짐은 강조색 대신 중립 단계 바탕(`ToggleActive`)이다.
      */
     ENUM()
@@ -138,12 +65,12 @@ namespace sw::editor
         StateIcon,    ///< 아이콘이 상태를 보이는 정사각 단추. 켜짐 `_pIcon` 과 꺼짐 `_pIconOff` 를 바꿔 그리고 바탕은 늘 없다
         RowStateIcon, ///< 목록 행 안의 `StateIcon`(눈 · 자물쇠). 기본 상태(`_bOn == _bDefaultOn`)면 흐린 글자색이라 바뀐 행만 드러난다
         Small,        ///< 행 끝 작은 단추(`ImGui::SmallButton`). 앞 항목과 같은 줄에 들어가면 붙인다(되돌리기 ↺)
-        Arrow,        ///< 화살표 정사각 단추(`ImGui::ArrowButton`). `_pID` 가 id 이고 방향은 `_arrowDir`(`EditorButtonDesc::arrow` 로 만든다)
+        Arrow,        ///< 화살표 정사각 단추(`ImGui::ArrowButton`). `_pID` 가 id 이고 방향은 `_arrowDir`(`EditorWidgets::ButtonDesc::arrow` 로 만든다)
         Count,
     };
 
     /**
-     * @brief 단추 툴팁에 붙일 단축키 글을 만드는 함수와 그 문맥입니다(`EditorButtonDesc::_shortcut`).
+     * @brief 단추 툴팁에 붙일 단축키 글을 만드는 함수와 그 문맥입니다(`EditorWidgets::ButtonDesc::_shortcut`).
      * @details 단축키 글은 툴팁을 띄우는 프레임에만 만든다. 도구줄 명령 단추마다 매 프레임 글을 짓지 않으려는 것이다.
      */
     struct SW_EDITOR_API EditorButtonShortcut
@@ -164,7 +91,7 @@ namespace sw::editor
         static void formatText( const void* pContext, string& outLabel ) { outLabel = static_cast<const utf8*>( pContext ); }
     };
 
-    /** @brief 선택 행의 동작 플래그입니다(`EditorSelectableDesc::_flags`). ImGui `ImGuiSelectableFlags_` 가운데 에디터가 쓰는 것만 둔다. */
+    /** @brief 선택 행의 동작 플래그입니다(`EditorWidgets::SelectableDesc::_flags`). ImGui `ImGuiSelectableFlags_` 가운데 에디터가 쓰는 것만 둔다. */
     ENUM( Flags )
     enum class EditorSelectableFlags : uint8
     {
@@ -175,77 +102,7 @@ namespace sw::editor
     };
 
     /**
-     * @brief `EditorWidgets::drawSelectable` 이 그릴 선택 행입니다. 앞 칸은 ImGui `Selectable` 인자 순서와 같다.
-     * @details `_pLabel` 이 보이는 이름표이자 ImGui id 다(`##` · `###` 규칙 그대로). 막힘 까닭과 단축키는 `EditorButtonDesc` 와 같은 규칙이다.
-     */
-    struct EditorSelectableDesc
-    {
-        const utf8*           _pLabel          = nullptr;
-        bool                  _bSelected       = false;
-        EditorSelectableFlags _flags           = EditorSelectableFlags::None;
-        EditorWidth           _width           = EditorWidth::inherit(); ///< `inherit` 면 남은 폭 전부(ImGui 규칙). ImGui `Selectable` 은 음수 폭을 채우기로 읽지 않아 `fill` 꼴은 쓰지 않는다. 높이는 늘 글 줄 높이다
-        const utf8*           _pDisabledReason = nullptr;                ///< nullptr 가 아니면 행을 막는다. 글이 있으면 툴팁으로 보인다
-        EditorButtonShortcut  _shortcut{};                               ///< 툴팁에 흐리게 붙일 단축키. 툴팁을 띄울 때만 글을 짓는다
-    };
-
-    /**
-     * @brief `EditorWidgets::drawMenuItem` 이 그릴 메뉴 항목입니다. 명령 메뉴(`EditorCommandGUI::drawCommandMenuItem`)도 이것으로 그린다.
-     * @details `_pLabel` 이 보이는 이름표이자 ImGui id 다. 단축키 글은 메뉴가 열려 항목을 그리는 프레임에만 짓는다.
-     */
-    struct EditorMenuItemDesc
-    {
-        const utf8*          _pLabel          = nullptr;
-        bool                 _bChecked        = false;   ///< 켜고 끄는 항목의 체크 표시
-        const utf8*          _pDisabledReason = nullptr; ///< nullptr 가 아니면 항목을 막는다. 글이 있으면 툴팁으로 보인다
-        EditorButtonShortcut _shortcut{};                ///< 오른쪽 칸에 보일 단축키
-    };
-
-    /**
-     * @brief `EditorWidgets::drawButton` 이 그릴 단추입니다. 칸은 자주 쓰는 순서라 뒤 칸은 대개 비워 둔다.
-     * @details 아이콘 모양은 `_pID` 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. `StateIcon` 은 상태마다 아이콘이 달라 id 도 상태마다 다르다.
-     */
-    struct SW_EDITOR_API EditorButtonDesc
-    {
-        EditorButtonType     _shape           = EditorButtonType::Icon;
-        const utf8*          _pID             = nullptr;              ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
-        bool                 _bOn             = false;                ///< 토글 상태. 눌림만 있는 단추는 false
-        const utf8*          _pIcon           = nullptr;              ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
-        const utf8*          _pTooltip        = nullptr;              ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
-        const utf8*          _pIconOff        = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
-        const utf8*          _pTooltipOff     = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
-        bool                 _bDefaultOn      = false;                ///< `RowStateIcon` 의 기본 상태
-        const utf8*          _pDisabledReason = nullptr;              ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
-        EditorButtonShortcut _shortcut{};                             ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
-        const utf8*          _pTooltipDetail = nullptr;               ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
-        EditorSize           _size           = EditorSize::inherit(); ///< `Text` 의 크기. `inherit` 축은 이름표 폭 · 줄 높이에 맞춘다
-        ImGuiDir             _arrowDir{};                             ///< `Arrow` 의 방향
-
-        /** @brief 툴팁이 있는 글 단추(`Text` · `SmallText` · `Chip`)입니다. 툴팁 칸이 아이콘 칸 뒤라 중괄호 초기화로는 쓰지 않는 칸을 채워야 한다. */
-        static EditorButtonDesc labeled( EditorButtonType shape, const utf8* pLabel, const utf8* pTooltip )
-        {
-            EditorButtonDesc desc{ shape, pLabel };
-            desc._pTooltip = pTooltip;
-            return desc;
-        }
-        /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
-        static EditorButtonDesc sizedText( const utf8* pLabel, const EditorSize& size )
-        {
-            EditorButtonDesc desc{ EditorButtonType::Text, pLabel };
-            desc._size = size;
-            return desc;
-        }
-        /** @brief 화살표 단추입니다. 방향 칸이 맨 뒤라 `sizedText` 처럼 따로 만든다. */
-        static EditorButtonDesc arrow( const utf8* pID, ImGuiDir dir, const utf8* pTooltip = nullptr )
-        {
-            EditorButtonDesc desc{ EditorButtonType::Arrow, pID };
-            desc._pTooltip = pTooltip;
-            desc._arrowDir = dir;
-            return desc;
-        }
-    };
-
-    /**
-     * @brief 토글 모양입니다(`EditorToggleDesc::_shape`). 둘 다 이름표가 오른쪽에 붙고 이름표가 곧 ImGui id 다(`##` · `###` 규칙).
+     * @brief 토글 모양입니다(`EditorWidgets::ToggleDesc::_shape`). 둘 다 이름표가 오른쪽에 붙고 이름표가 곧 ImGui id 다(`##` · `###` 규칙).
      * @details 단추(`drawButton`)는 눌림만 알리고 상태는 부르는 쪽이 바꾸지만, 체크 상자는 값을 직접 뒤집는다. 언리얼 SCheckBox(라디오는 그 `ESlateCheckBoxType`)와
      *          유니티 Toggle 처럼 단추와 입구를 나눈다.
      */
@@ -256,19 +113,8 @@ namespace sw::editor
         Radio,    ///< `ImGui::RadioButton`. 골라졌는지는 `_bOn`, 눌리면 부르는 쪽이 고른 값을 쓴다
     };
 
-    /** @brief `EditorWidgets::drawToggle` 이 그릴 토글입니다. 툴팁 · 막힘 까닭 규칙은 `EditorButtonDesc` 와 같다. */
-    struct EditorToggleDesc
-    {
-        EditorToggleType _shape           = EditorToggleType::Checkbox;
-        const utf8*      _pLabel          = nullptr; ///< 보이는 이름표이자 id. ImGui 에 그대로 넘겨 시나리오가 누르는 id 가 옛 호출과 같다
-        bool*            _pValue          = nullptr; ///< `Checkbox` 가 뒤집는 값. `Radio` 는 쓰지 않는다
-        bool             _bOn             = false;   ///< `Radio` 가 골라졌는지
-        const utf8*      _pTooltip        = nullptr; ///< 툴팁. 띄우는 프레임에만 그린다
-        const utf8*      _pDisabledReason = nullptr; ///< nullptr 가 아니면 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
-    };
-
     /**
-     * @brief 트리 노드 모양입니다(`EditorTreeNodeDesc::_shape`). 접는 머리도 같은 입구로 그린다. ImGui `CollapsingHeader` 는 띠를 두르고 깊이를 넣지 않는 트리 노드다.
+     * @brief 트리 노드 모양입니다(`EditorWidgets::TreeNodeDesc::_shape`). 접는 머리도 같은 입구로 그린다. ImGui `CollapsingHeader` 는 띠를 두르고 깊이를 넣지 않는 트리 노드다.
      * @details 언리얼은 STreeView 행과 SExpandableArea 를 다른 위젯으로 두지만, 여기서는 둘이 같은 ImGui 동작이라 입구를 나누면 툴팁 · 막힘 규칙만 두 벌이 된다.
      */
     ENUM()
@@ -278,7 +124,7 @@ namespace sw::editor
         Header, ///< `ImGui::CollapsingHeader`. 띠 머리이고 깊이를 넣지 않는다
     };
 
-    /** @brief 트리 노드 동작 플래그입니다(`EditorTreeNodeDesc::_flags`). ImGui `ImGuiTreeNodeFlags_` 가운데 에디터가 쓰는 것만 둔다. */
+    /** @brief 트리 노드 동작 플래그입니다(`EditorWidgets::TreeNodeDesc::_flags`). ImGui `ImGuiTreeNodeFlags_` 가운데 에디터가 쓰는 것만 둔다. */
     ENUM( Flags )
     enum class EditorTreeNodeFlags : uint8
     {
@@ -288,23 +134,6 @@ namespace sw::editor
         SpanAvailWidth = BitUtil::bit( 2 ), ///< 누름 · 선택 바탕이 남은 폭 끝까지
         SpanFullWidth  = BitUtil::bit( 3 ), ///< 누름 · 선택 바탕이 창 왼쪽 끝부터
         NoPushOnOpen   = BitUtil::bit( 4 ), ///< 열려도 깊이를 넣지 않는다(들여 쓰지 않는 묶음 머리)
-    };
-
-    /**
-     * @brief `EditorWidgets::drawTreeNode` 가 그릴 트리 노드 · 접는 머리입니다. 앞 칸은 자주 쓰는 순서다.
-     * @details `_pID` 가 없으면 `_pLabel` 이 보이는 이름표이자 ImGui id 다(`##` · `###` 규칙 그대로). 잎(`_bLeaf`)은 깊이를 넣지 않아 부르는 쪽이 닫을 짝을 세지 않는다.
-     */
-    struct EditorTreeNodeDesc
-    {
-        EditorTreeNodeType  _shape     = EditorTreeNodeType::Node;
-        const utf8*         _pLabel    = nullptr;
-        EditorTreeNodeFlags _flags     = EditorTreeNodeFlags::None;
-        const utf8*         _pID       = nullptr; ///< 이름표와 따로 둘 id(`ImGui::TreeNodeEx( str_id, fmt )`). nullptr 면 이름표가 id
-        bool                _bSelected = false;
-        bool                _bLeaf     = false; ///< 펼칠 것이 없는 행. 화살표가 없고 깊이를 넣지 않는다
-        optional<bool>      _setOpen{};         ///< 값이 있으면 이 프레임의 펼침을 그 값으로 정한다(모델이 펼침을 든 트리, 언리얼 Outliner 의 ExpansionState)
-        const utf8*         _pTooltip        = nullptr;
-        const utf8*         _pDisabledReason = nullptr; ///< nullptr 가 아니면 노드를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
     };
 
     /**
@@ -342,44 +171,6 @@ namespace sw::editor
         uint8 _bOpen   : 1;
         uint8 _bPushed : 1;
         uint8 _bPopID  : 1; ///< 노드 앞에 넣은 id(컴포넌트 카드)를 `TreePop` 뒤에 뺀다
-    };
-
-    /**
-     * @class ScopedEditorMenu
-     * @brief `EditorWidgets::beginMenu` · `beginMainMenuBar` · `beginCombo` · `beginListBox` 가 돌려주는 메뉴 · 펼침 목록 범위입니다. 열렸을 때만 범위 끝에서 짝(`EndMenu` · `EndMainMenuBar` · `EndCombo` · `EndListBox`)을 부릅니다.
-     * @details 넷 모두 열리지 않았을 때 짝을 부르면 ImGui 가 단언으로 멈춘다. 쓰는 꼴은 `ScopedEditorTreeNode` 와 같다: `if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )`.
-     */
-    class SW_EDITOR_API ScopedEditorMenu
-    {
-    public:
-        ScopedEditorMenu( const ScopedEditorMenu& )            = delete;
-        ScopedEditorMenu& operator=( const ScopedEditorMenu& ) = delete;
-        ~ScopedEditorMenu();
-
-        [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
-        bool               isOpen() const&& = delete;
-        explicit           operator bool() const& { return _bOpen != 0; }
-        explicit           operator bool() const&& = delete;
-
-    private:
-        friend class EditorWidgets;
-        ENUM()
-        enum class Type : uint8
-        {
-            Menu = 0,    ///< `EndMenu`
-            MainMenuBar, ///< `EndMainMenuBar`
-            Combo,       ///< `EndCombo`
-            ListBox,     ///< `EndListBox`
-        };
-        ScopedEditorMenu( bool bOpen, Type type )
-            : _type{ type }
-            , _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
-        {
-        }
-
-    private:
-        Type  _type;
-        uint8 _bOpen : 1;
     };
 
     /**
@@ -448,23 +239,233 @@ namespace sw::editor
     class ScopedEditorChrome; // Shell/GUI/EditorChrome.h
     class ScopedEditorPopup;  // Shell/Input/EditorInputGUI.h
 
-    class ScopedEditorTab;
     class ScopedEditorStyle;
 
     struct EditorStyleTextWrap;
-
-    /** @brief 정수 칸 줄 하나입니다(`EditorWidgets::drawIntegerRows`). 이름표는 데이터 철자(XML 칸 이름)라 번역하지 않습니다. */
-    struct EditorIntegerRow
-    {
-        string      _label{};
-        int32       _value{ 0 };
-        const utf8* _pMark{ nullptr }; ///< 시나리오가 누를 표식. 없으면 nullptr
-    };
 
     /** @brief 에디터 창이 함께 쓰는 위젯 입구입니다. 색 타입은 Core 의 `Color` 이고, 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)입니다. */
     class SW_EDITOR_API EditorWidgets
     {
     public:
+        /**
+         * @class WidgetID
+         * @brief `##` 로 시작하는 ImGui 위젯 id 입니다. 리터럴은 `SW_WIDGET_ID` 로, 실행 중에는 `fromString` 으로 만듭니다.
+         * @details 에디터 입력 위젯(`EditorWidgets::inputInt` · `dragFloat` · `sliderFloat` · `combo` …)이 받는 숨은 id 다 — 보이는 이름표를 담을 수 없다.
+         *          ImGui 는 이름표를 칸 오른쪽에 붙여 좁은 칸에서 잘렸다(ui_audit). 이름표는 앞(왼쪽)에 따로 그린다 — 행이면 `drawPropertyRowLabel`, 도구줄이면 `drawInlineLabel`.
+         *          린트는 리터럴만 볼 수 있어 실행 중 만든 이름표를 놓쳐서 형식이 가른다. 리터럴은 `SW_WIDGET_ID` 가 컴파일 때 보고(C++17 이라 consteval 이 없다), 실행 중 만든 id 는
+         *          이름 붙은 입구 `fromString` 만 받는다. 에디터 코드는 ImGui 입력 위젯을 직접 부르지 못한다(린트 `code-patterns`(imgui_calls)). 언리얼 Slate 도 칸과 이름표가 서로 다른 위젯이다.
+         *          클래스는 내보내지 않고 실행 중 입구만 내보낸다.
+         */
+        class WidgetID
+        {
+        public:
+            /** @brief 리터럴 id 검사입니다. `SW_WIDGET_ID` 가 리터럴의 첫 두 글자를 템플릿 인자로 넘겨 컴파일 때 멈춘다(실행 비용 없음). */
+            template <bool bStartsWithHashes>
+            struct LiteralCheck
+            {
+                static_assert( bStartsWithHashes, "an editor widget id literal must start with '##' - draw the label in front (drawPropertyRowLabel / drawInlineLabel) instead of on the right of the field" );
+            };
+
+            /** @brief 리터럴 id 입니다 — `SW_WIDGET_ID` 만 부른다(검사를 지난 표지를 받는다). */
+            static constexpr WidgetID fromLiteral( LiteralCheck<true>, const utf8* pLiteralID ) { return WidgetID{ pLiteralID }; }
+
+            /** @brief 실행 중 만든 id(번호 · 이름을 붙인 `##…` 글)입니다. `##` 로 시작하지 않으면 모든 구성에서 멈춘다(오른쪽 이름표를 남기지 않는다). */
+            [[nodiscard]] SW_EDITOR_API static WidgetID fromString( const utf8* pHiddenID );
+
+            [[nodiscard]] const utf8* c_str() const { return _pID; }
+
+        private:
+            explicit constexpr WidgetID( const utf8* pID )
+                : _pID{ pID }
+            {
+            }
+
+        private:
+            const utf8* _pID;
+        };
+
+        /**
+         * @brief 머리 줄 있는 표의 열 하나입니다(`EditorWidgets::beginHeaderTable`). 이름만 주면(`{ "Name" }`) 폭은 표의 크기 정하기(`ImGuiTableFlags_Sizing*`)를 따른다.
+         * @details 폭은 `fixed`(`EditorWidth`)와 `stretch`(가중치)로만 정한다. 맨 float 하나가 가중치 · 96 DPI 폭 · 잰 화면 px 를 함께 뜻하면
+         *          부르는 곳마다 배율을 곱하거나 빠뜨린다. 가중치와 폭을 다른 칸에 두고 폭은 `EditorWidth` 로만 받는다(언리얼 `SHeaderRow::Column` 의 `FillWidth` · `FixedWidth` 자리).
+         */
+        struct SW_EDITOR_API TableColumn
+        {
+            const utf8* _pLabel;
+            int32       _flags;                                  ///< `ImGuiTableColumnFlags_` 값
+            EditorWidth _width         = EditorWidth::inherit(); ///< 고정 열의 폭. `inherit` 면 ImGui 기본(내용에 맞춤)
+            float32     _stretchWeight = 0.0f;                   ///< 늘어남 열의 가중치. 0 이면 ImGui 기본(1)
+            uint32      _userID        = 0;                      ///< 정렬 명세가 돌려주는 열 id
+
+            /** @brief 이름과 `ImGuiTableColumnFlags_` 값 @p flags 만 정한 열입니다. 폭은 표의 크기 정하기나 내용을 따른다. */
+            // 암시 변환을 열어 둔다 — 열 목록을 `{ { "Name" }, { "Size" } }` 로 적는다(`beginHeaderTable`). 복사 목록 초기화는 explicit 생성자를 쓰지 못한다.
+            // NOLINTNEXTLINE(misc-explicit-constructor)
+            TableColumn( const utf8* pLabel, int32 flags = 0 )
+                : _pLabel{ pLabel }
+                , _flags{ flags }
+            {
+            }
+
+            /** @brief 남은 폭을 가중치 @p weight 의 비율로 나눠 갖는 열입니다. @p flags 는 폭 밖의 `ImGuiTableColumnFlags_` 값입니다. */
+            static TableColumn stretch( const utf8* pLabel, float32 weight, int32 flags = 0 );
+            /** @brief 폭 @p width 로 고정한 열입니다. @p flags 는 폭 밖의 `ImGuiTableColumnFlags_` 값입니다. */
+            static TableColumn fixed( const utf8* pLabel, const EditorWidth& width, int32 flags = 0 );
+
+            /** @brief 정렬 명세(`TableGetSortSpecs`)가 돌려줄 열 id(`ColumnUserID`)를 @p userID 로 정한 열입니다. */
+            [[nodiscard]] TableColumn withUserID( uint32 userID ) const
+            {
+                TableColumn column{ *this };
+                column._userID = userID;
+                return column;
+            }
+        };
+
+        /**
+         * @brief `EditorWidgets::drawSelectable` 이 그릴 선택 행입니다. 앞 칸은 ImGui `Selectable` 인자 순서와 같다.
+         * @details `_pLabel` 이 보이는 이름표이자 ImGui id 다(`##` · `###` 규칙 그대로). 막힘 까닭과 단축키는 `ButtonDesc` 와 같은 규칙이다.
+         */
+        struct SelectableDesc
+        {
+            const utf8*           _pLabel          = nullptr;
+            bool                  _bSelected       = false;
+            EditorSelectableFlags _flags           = EditorSelectableFlags::None;
+            EditorWidth           _width           = EditorWidth::inherit(); ///< `inherit` 면 남은 폭 전부(ImGui 규칙). ImGui `Selectable` 은 음수 폭을 채우기로 읽지 않아 `fill` 꼴은 쓰지 않는다. 높이는 늘 글 줄 높이다
+            const utf8*           _pDisabledReason = nullptr;                ///< nullptr 가 아니면 행을 막는다. 글이 있으면 툴팁으로 보인다
+            EditorButtonShortcut  _shortcut{};                               ///< 툴팁에 흐리게 붙일 단축키. 툴팁을 띄울 때만 글을 짓는다
+        };
+
+        /**
+         * @brief `EditorWidgets::drawMenuItem` 이 그릴 메뉴 항목입니다. 명령 메뉴(`EditorCommandGUI::drawCommandMenuItem`)도 이것으로 그린다.
+         * @details `_pLabel` 이 보이는 이름표이자 ImGui id 다. 단축키 글은 메뉴가 열려 항목을 그리는 프레임에만 짓는다.
+         */
+        struct MenuItemDesc
+        {
+            const utf8*          _pLabel          = nullptr;
+            bool                 _bChecked        = false;   ///< 켜고 끄는 항목의 체크 표시
+            const utf8*          _pDisabledReason = nullptr; ///< nullptr 가 아니면 항목을 막는다. 글이 있으면 툴팁으로 보인다
+            EditorButtonShortcut _shortcut{};                ///< 오른쪽 칸에 보일 단축키
+        };
+
+        /**
+         * @brief `EditorWidgets::drawButton` 이 그릴 단추입니다. 칸은 자주 쓰는 순서라 뒤 칸은 대개 비워 둔다.
+         * @details 아이콘 모양은 `_pID` 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. `StateIcon` 은 상태마다 아이콘이 달라 id 도 상태마다 다르다.
+         */
+        struct SW_EDITOR_API ButtonDesc
+        {
+            EditorButtonType     _shape           = EditorButtonType::Icon;
+            const utf8*          _pID             = nullptr;              ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
+            bool                 _bOn             = false;                ///< 토글 상태. 눌림만 있는 단추는 false
+            const utf8*          _pIcon           = nullptr;              ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
+            const utf8*          _pTooltip        = nullptr;              ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
+            const utf8*          _pIconOff        = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
+            const utf8*          _pTooltipOff     = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
+            bool                 _bDefaultOn      = false;                ///< `RowStateIcon` 의 기본 상태
+            const utf8*          _pDisabledReason = nullptr;              ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
+            EditorButtonShortcut _shortcut{};                             ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
+            const utf8*          _pTooltipDetail = nullptr;               ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
+            EditorSize           _size           = EditorSize::inherit(); ///< `Text` 의 크기. `inherit` 축은 이름표 폭 · 줄 높이에 맞춘다
+            ImGuiDir             _arrowDir{};                             ///< `Arrow` 의 방향
+
+            /** @brief 툴팁이 있는 글 단추(`Text` · `SmallText` · `Chip`)입니다. 툴팁 칸이 아이콘 칸 뒤라 중괄호 초기화로는 쓰지 않는 칸을 채워야 한다. */
+            static ButtonDesc labeled( EditorButtonType shape, const utf8* pLabel, const utf8* pTooltip )
+            {
+                ButtonDesc desc{ shape, pLabel };
+                desc._pTooltip = pTooltip;
+                return desc;
+            }
+            /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
+            static ButtonDesc sizedText( const utf8* pLabel, const EditorSize& size )
+            {
+                ButtonDesc desc{ EditorButtonType::Text, pLabel };
+                desc._size = size;
+                return desc;
+            }
+            /** @brief 화살표 단추입니다. 방향 칸이 맨 뒤라 `sizedText` 처럼 따로 만든다. */
+            static ButtonDesc arrow( const utf8* pID, ImGuiDir dir, const utf8* pTooltip = nullptr )
+            {
+                ButtonDesc desc{ EditorButtonType::Arrow, pID };
+                desc._pTooltip = pTooltip;
+                desc._arrowDir = dir;
+                return desc;
+            }
+        };
+
+        /** @brief `EditorWidgets::drawToggle` 이 그릴 토글입니다. 툴팁 · 막힘 까닭 규칙은 `ButtonDesc` 와 같다. */
+        struct ToggleDesc
+        {
+            EditorToggleType _shape           = EditorToggleType::Checkbox;
+            const utf8*      _pLabel          = nullptr; ///< 보이는 이름표이자 id. ImGui 에 그대로 넘겨 시나리오가 누르는 id 가 옛 호출과 같다
+            bool*            _pValue          = nullptr; ///< `Checkbox` 가 뒤집는 값. `Radio` 는 쓰지 않는다
+            bool             _bOn             = false;   ///< `Radio` 가 골라졌는지
+            const utf8*      _pTooltip        = nullptr; ///< 툴팁. 띄우는 프레임에만 그린다
+            const utf8*      _pDisabledReason = nullptr; ///< nullptr 가 아니면 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
+        };
+
+        /**
+         * @brief `EditorWidgets::drawTreeNode` 가 그릴 트리 노드 · 접는 머리입니다. 앞 칸은 자주 쓰는 순서다.
+         * @details `_pID` 가 없으면 `_pLabel` 이 보이는 이름표이자 ImGui id 다(`##` · `###` 규칙 그대로). 잎(`_bLeaf`)은 깊이를 넣지 않아 부르는 쪽이 닫을 짝을 세지 않는다.
+         */
+        struct TreeNodeDesc
+        {
+            EditorTreeNodeType  _shape     = EditorTreeNodeType::Node;
+            const utf8*         _pLabel    = nullptr;
+            EditorTreeNodeFlags _flags     = EditorTreeNodeFlags::None;
+            const utf8*         _pID       = nullptr; ///< 이름표와 따로 둘 id(`ImGui::TreeNodeEx( str_id, fmt )`). nullptr 면 이름표가 id
+            bool                _bSelected = false;
+            bool                _bLeaf     = false; ///< 펼칠 것이 없는 행. 화살표가 없고 깊이를 넣지 않는다
+            optional<bool>      _setOpen{};         ///< 값이 있으면 이 프레임의 펼침을 그 값으로 정한다(모델이 펼침을 든 트리, 언리얼 Outliner 의 ExpansionState)
+            const utf8*         _pTooltip        = nullptr;
+            const utf8*         _pDisabledReason = nullptr; ///< nullptr 가 아니면 노드를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
+        };
+
+        /**
+         * @class ScopedMenu
+         * @brief `EditorWidgets::beginMenu` · `beginMainMenuBar` · `beginCombo` · `beginListBox` 가 돌려주는 메뉴 · 펼침 목록 범위입니다. 열렸을 때만 범위 끝에서 짝(`EndMenu` · `EndMainMenuBar` · `EndCombo` · `EndListBox`)을 부릅니다.
+         * @details 넷 모두 열리지 않았을 때 짝을 부르면 ImGui 가 단언으로 멈춘다. 쓰는 꼴은 `ScopedEditorTreeNode` 와 같다: `if ( const ScopedMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )`.
+         */
+        class SW_EDITOR_API ScopedMenu
+        {
+        public:
+            ScopedMenu( const ScopedMenu& )            = delete;
+            ScopedMenu& operator=( const ScopedMenu& ) = delete;
+            ~ScopedMenu();
+
+            [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
+            bool               isOpen() const&& = delete;
+            explicit           operator bool() const& { return _bOpen != 0; }
+            explicit           operator bool() const&& = delete;
+
+        private:
+            friend class EditorWidgets;
+            ENUM()
+            enum class Type : uint8
+            {
+                Menu = 0,    ///< `EndMenu`
+                MainMenuBar, ///< `EndMainMenuBar`
+                Combo,       ///< `EndCombo`
+                ListBox,     ///< `EndListBox`
+            };
+            ScopedMenu( bool bOpen, Type type )
+                : _type{ type }
+                , _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
+            {
+            }
+
+        private:
+            Type  _type;
+            uint8 _bOpen : 1;
+        };
+
+        /** @brief 정수 칸 줄 하나입니다(`EditorWidgets::drawIntegerRows`). 이름표는 데이터 철자(XML 칸 이름)라 번역하지 않습니다. */
+        struct IntegerRow
+        {
+            string      _label{};
+            int32       _value{ 0 };
+            const utf8* _pMark{ nullptr }; ///< 시나리오가 누를 표식. 없으면 nullptr
+        };
+
+        class ScopedTab;
+
         static constexpr float32 kVectorLabelColumns = 14.0f; ///< 벡터 칸 앞 라벨의 글자 칸 수
         static constexpr float32 kDefaultDragSpeed   = 0.1f;
         static constexpr float32 kFineDragSpeed      = 0.01f; ///< 0 ~ 1 비율 · 초 · 미터처럼 소수 둘째 자리까지 고르는 칸의 끌기 속도
@@ -516,12 +517,12 @@ namespace sw::editor
          *          아이콘 한 변은 `GetFrameHeight()` 라 글꼴 · DPI 배율을 따른다. 막힌 단추도 까닭 툴팁은 뜬다(막혔을 때 가장 필요한 글이다).
          *          행 아이콘이 기본 상태에서 흐린 것은 행 이름이 먼저 읽히게 하려는 것이다(언리얼 Outliner · 유니티 Hierarchy 도 바뀐 행에서만 보인다).
          */
-        static bool drawButton( const EditorButtonDesc& desc );
+        static bool drawButton( const ButtonDesc& desc );
         /**
          * @brief 남은 줄 폭에 들어가면 앞 항목 옆(`SameLine`)에, 아니면 다음 줄에 `drawButton` 으로 그립니다.
          * @details 폭은 그릴 이름표 · 모양에서 잰다. 잴 글과 그릴 글을 따로 적으면 번역 글 · `##` 꼬리에서 어긋난다.
          */
-        static bool drawInlineButton( const EditorButtonDesc& desc );
+        static bool drawInlineButton( const ButtonDesc& desc );
         /**
          * @brief @p labelWidth 안에 이름을 최대 @p maxLineCount 줄로 그립니다. 넘치면 마지막 줄 끝을 말줄임표로 줄이고 툴팁에 전체를 보여 줍니다.
          * @details 줄 바꿈은 공백, '_', '-', '.' 뒤에서 먼저 찾고, 없을 때만 글자 단위로 나눈다.
@@ -610,7 +611,7 @@ namespace sw::editor
          * @details 바꾼 값을 받은 명령이 데이터를 다시 읽으면 남은 줄의 값이 낡는다 — 다음 프레임에 그린다.
          * @param widthColumns 정수 칸의 폭(글자 칸 수)입니다. 0 이하이면 남은 폭을 모두 씁니다.
          */
-        [[nodiscard]] static const EditorIntegerRow* drawIntegerRows( span<const EditorIntegerRow> listRow, float32 widthColumns, int32& outValue );
+        [[nodiscard]] static const IntegerRow* drawIntegerRows( span<const IntegerRow> listRow, float32 widthColumns, int32& outValue );
         /**
          * @brief 도구줄 칸의 이름표를 칸 앞(왼쪽)에 붙입니다. 다음 항목의 폭은 건드리지 않습니다(도구줄은 칸마다 폭을 정한다).
          * @details ImGui 입력 위젯에 보이는 이름표를 주면 칸 오른쪽에 붙어 도구줄이 읽기 어렵다 — 이름표는 앞, 위젯 이름은 `##id` 로.
@@ -637,7 +638,7 @@ namespace sw::editor
          * @brief 새 항목 이름을 치는 힌트 칸입니다(컨테이너 · 맵의 "추가" 칸). 칸을 떠난 프레임(Enter · 포커스 잃음)에 글이 비어 있지 않으면 @p outCommitted 에 넣고 true 를 돌려준다.
          * @details Esc 는 ImGui 가 글을 활성 전 값(빈 글)으로 되돌려 확정되지 않는다. 폭은 부르는 쪽이 앞서 정한다. 초안 규칙은 `drawCommittedText` 와 같다.
          */
-        static bool drawCommittedHintText( EditorWidgetID id, const utf8* pHint, EditorTextFieldDraft& draft, string& outCommitted );
+        static bool drawCommittedHintText( WidgetID id, const utf8* pHint, EditorTextFieldDraft& draft, string& outCommitted );
         /**
          * @brief `drawTextField` 의 여러 줄 버전입니다(`PROPERTY( Multiline )`). 높이는 @p lineCount 줄만큼이고 폭은 남은 폭 전부입니다.
          * @param pHint 비어 있고 치는 중이 아닐 때 칸 안에 흐리게 보일 안내입니다(ImGui 여러 줄 칸에는 힌트가 없어 빈 상자만 남았다). nullptr 이면 없다.
@@ -649,22 +650,22 @@ namespace sw::editor
          * @details `ImGui::BeginCombo( "Name###id" )` 는 이름표를 오른쪽에 붙여 다음 칸의 이름처럼 읽혔다(Packaging "Client [v] Target Empty [v]"). id 는 @p pLabel 전체에서 뽑는다.
          *          @p pTextColor 가 있으면 이름표와 닫힌 칸의 글만 그 색으로 그린다(경고 · 오류 표시. 펼친 목록은 기본 색이다).
          */
-        [[nodiscard]] static ScopedEditorMenu beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0, const Color* pTextColor = nullptr );
+        [[nodiscard]] static ScopedMenu beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0, const Color* pTextColor = nullptr );
         /**
          * @brief @p listColumn 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 범위 끝에서 닫힌다. @p flags 는 `ImGuiTableFlags_` 값입니다.
          * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
          */
-        [[nodiscard]] static ScopedEditorTable beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags,
+        [[nodiscard]] static ScopedEditorTable beginHeaderTable( const utf8* pID, std::initializer_list<TableColumn> listColumn, int32 flags,
                                                                  const EditorSize& outerSize = EditorSize::inherit() );
         /** @brief 열 수가 데이터를 따라 열 목록을 실행 중에 모으는 표의 `beginHeaderTable` 입니다. */
-        [[nodiscard]] static ScopedEditorTable beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static ScopedEditorTable beginHeaderTable( const utf8* pID, span<const TableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /**
          * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 열렸으면 범위 끝에서 닫힌다.
          * @details 머리 줄이 필요하면 부르는 쪽이 `TableSetupScrollFreeze` 뒤에 `TableHeadersRow` 를 부른다. 에디터 코드는 `ImGui::BeginTable` · `TableSetupColumn` 을 직접 부르지 못한다(린트 `code-patterns`(imgui_calls)).
          */
-        [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags,
+        [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, std::initializer_list<TableColumn> listColumn, int32 flags,
                                                            const EditorSize& outerSize = EditorSize::inherit() );
-        [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, span<const TableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
         [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize = EditorSize::inherit() );
 
@@ -678,63 +679,63 @@ namespace sw::editor
         using InputTextCallback = int ( * )( ImGuiInputTextCallbackData* pData );
 
         /** @brief 단계 단추(-, +)가 붙는 숫자 칸입니다. @p pMark 는 시나리오가 누를 레이블로, 글 칸 부분에 찍는다 — 부르는 쪽이 뒤에 찍으면 마지막 항목(단추 묶음)에 찍혀 클릭이 `+` 를 누른다. */
-        static bool inputInt( EditorWidgetID id, int32* pValue, int32 step = 1, int32 stepFast = kImGuiDefaultIntStepFast, int32 flags = 0, const utf8* pMark = nullptr );
-        static bool inputInt2( EditorWidgetID id, int32* pArrValue, int32 flags = 0 );
-        static bool inputFloat( EditorWidgetID id, float32* pValue, float32 step = 0.0f, float32 stepFast = 0.0f, const utf8* pFormat = "%.3f", int32 flags = 0, const utf8* pMark = nullptr );
-        static bool inputFloat2( EditorWidgetID id, float32* pArrValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
-        static bool inputFloat4( EditorWidgetID id, float32* pArrValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
-        static bool inputScalar( EditorWidgetID id, int32 dataType, void* pData, const void* pStep = nullptr, const void* pStepFast = nullptr, const utf8* pFormat = nullptr,
+        static bool inputInt( WidgetID id, int32* pValue, int32 step = 1, int32 stepFast = kImGuiDefaultIntStepFast, int32 flags = 0, const utf8* pMark = nullptr );
+        static bool inputInt2( WidgetID id, int32* pArrValue, int32 flags = 0 );
+        static bool inputFloat( WidgetID id, float32* pValue, float32 step = 0.0f, float32 stepFast = 0.0f, const utf8* pFormat = "%.3f", int32 flags = 0, const utf8* pMark = nullptr );
+        static bool inputFloat2( WidgetID id, float32* pArrValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool inputFloat4( WidgetID id, float32* pArrValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool inputScalar( WidgetID id, int32 dataType, void* pData, const void* pStep = nullptr, const void* pStepFast = nullptr, const utf8* pFormat = nullptr,
                                  int32 flags = 0, const utf8* pMark = nullptr );
-        static bool inputScalarN( EditorWidgetID id, int32 dataType, void* pData, int32 components, const void* pStep = nullptr, const void* pStepFast = nullptr,
+        static bool inputScalarN( WidgetID id, int32 dataType, void* pData, int32 components, const void* pStep = nullptr, const void* pStepFast = nullptr,
                                   const utf8* pFormat = nullptr, int32 flags = 0 );
-        static bool inputText( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr, void* pUserData = nullptr );
+        static bool inputText( WidgetID id, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr, void* pUserData = nullptr );
         /** @brief @p text 자체를 버퍼로 쓰는 판입니다(크기 변경 콜백 — 길이 상한이 없다). 값을 되쓰는 칸은 이 판을 쓴다(`drawTextField` 의 까닭). */
-        static bool inputText( EditorWidgetID id, string& text, int32 flags = 0 );
+        static bool inputText( WidgetID id, string& text, int32 flags = 0 );
         /** @brief @p text 자체를 버퍼로 쓰는 `inputTextMultiline` 입니다(`inputText( id, string& )` 와 같은 크기 변경 콜백이라 길이 상한이 없다). */
-        static bool inputTextMultiline( EditorWidgetID id, string& text, const EditorSize& size, int32 flags = 0 );
-        static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
+        static bool inputTextMultiline( WidgetID id, string& text, const EditorSize& size, int32 flags = 0 );
+        static bool inputTextWithHint( WidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                        void* pUserData = nullptr );
         /** @brief @p text 자체를 버퍼로 쓰는 `inputTextWithHint` 입니다(`inputText( id, string& )` 와 같은 크기 변경 콜백이라 길이 상한이 없다). */
-        static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, string& text, int32 flags = 0 );
+        static bool inputTextWithHint( WidgetID id, const utf8* pHint, string& text, int32 flags = 0 );
         /** @brief 이름 칸과 Save 단추 한 줄입니다(프리셋 저장). 이름이 빈 채 누르면 false 다. 저장에 성공하면 부르는 쪽이 @p inoutName 을 비운다. */
-        static bool drawNameSaveRow( EditorWidgetID id, const utf8* pHint, string& inoutName );
-        static bool dragFloat( EditorWidgetID id, float32* pValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool drawNameSaveRow( WidgetID id, const utf8* pHint, string& inoutName );
+        static bool dragFloat( WidgetID id, float32* pValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                int32 flags = 0 );
         /**
          * @brief 시간 길이를 초로 끄는 칸입니다. 바뀐 프레임에만 나노초로 다시 담습니다. @p maxDuration 이 @p minDuration 보다 크면 그 범위로 자른다(같으면 범위가 없다).
          * @details 리플렉션 칸은 인스펙터가 칸 단위로 그린다(`DurationProperty`). 이것은 손으로 그리는 패널 · 메서드 인자의 칸이다.
          */
-        static bool dragDuration( EditorWidgetID id, Duration& value, Duration minDuration = Duration::zero(), Duration maxDuration = Duration::zero(), const utf8* pFormat = "%.3f s" );
+        static bool dragDuration( WidgetID id, Duration& value, Duration minDuration = Duration::zero(), Duration maxDuration = Duration::zero(), const utf8* pFormat = "%.3f s" );
         /**
          * @brief 빈 값이 뜻을 가지는 시간 길이 칸입니다. 앞의 "값 있음" 체크가 값을 만들고 비우며, 비었으면 @p pUnsetText 를 흐리게 보입니다.
          * @details 인스펙터의 optional 행(`PropertyGridViewModel` 의 `_bOptional`)과 같은 꼴이다. 음수 같은 표지 값으로 "적지 않음" 을 나타내지 않는다.
          */
-        static bool dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, Duration minDuration, Duration maxDuration, const utf8* pUnsetText );
-        static bool dragFloat2( EditorWidgetID id, float32* pArrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragOptionalDuration( WidgetID id, optional<Duration>& value, Duration minDuration, Duration maxDuration, const utf8* pUnsetText );
+        static bool dragFloat2( WidgetID id, float32* pArrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
-        static bool dragFloat3( EditorWidgetID id, float32* pArrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragFloat3( WidgetID id, float32* pArrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
-        static bool dragFloat4( EditorWidgetID id, float32* pArrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragFloat4( WidgetID id, float32* pArrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
-        static bool dragInt( EditorWidgetID id, int32* pValue, float32 speed = 1.0f, int32 minValue = 0, int32 maxValue = 0, const utf8* pFormat = "%d", int32 flags = 0 );
-        static bool dragScalar( EditorWidgetID id, int32 dataType, void* pData, float32 speed = 1.0f, const void* pMin = nullptr, const void* pMax = nullptr,
+        static bool dragInt( WidgetID id, int32* pValue, float32 speed = 1.0f, int32 minValue = 0, int32 maxValue = 0, const utf8* pFormat = "%d", int32 flags = 0 );
+        static bool dragScalar( WidgetID id, int32 dataType, void* pData, float32 speed = 1.0f, const void* pMin = nullptr, const void* pMax = nullptr,
                                 const utf8* pFormat = nullptr, int32 flags = 0 );
-        static bool dragScalarN( EditorWidgetID id, int32 dataType, void* pData, int32 components, float32 speed = 1.0f, const void* pMin = nullptr, const void* pMax = nullptr,
+        static bool dragScalarN( WidgetID id, int32 dataType, void* pData, int32 components, float32 speed = 1.0f, const void* pMin = nullptr, const void* pMax = nullptr,
                                  const utf8* pFormat = nullptr, int32 flags = 0 );
-        static bool sliderFloat( EditorWidgetID id, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
-        static bool sliderInt( EditorWidgetID id, int32* pValue, int32 minValue, int32 maxValue, const utf8* pFormat = "%d", int32 flags = 0 );
-        static bool sliderScalar( EditorWidgetID id, int32 dataType, void* pData, const void* pMin, const void* pMax, const utf8* pFormat = nullptr, int32 flags = 0 );
-        static bool vSliderFloat( EditorWidgetID id, const EditorSize& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
-        static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
-        static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* pItemsSeparatedByZeros, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
+        static bool sliderFloat( WidgetID id, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool sliderInt( WidgetID id, int32* pValue, int32 minValue, int32 maxValue, const utf8* pFormat = "%d", int32 flags = 0 );
+        static bool sliderScalar( WidgetID id, int32 dataType, void* pData, const void* pMin, const void* pMax, const utf8* pFormat = nullptr, int32 flags = 0 );
+        static bool vSliderFloat( WidgetID id, const EditorSize& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool combo( WidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
+        static bool combo( WidgetID id, int32* pCurrent, const utf8* pItemsSeparatedByZeros, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         /**
          * @brief 리플렉션 열거형(`ENUM()`) 값 하나를 콤보로 고릅니다. 고르면 @p inoutValue 를 바꾸고 true 입니다.
          * @details 선택지는 선언 순서의 열거자이고 `Count` 표식과 `ENUMERATOR( Hidden )` 은 뺀다. 이름은 `findEnumLabel` 이 정해 인스펙터 행과 같다.
          *          패널이 열거자 옆에 이름 배열을 손으로 두면 열거자를 더하거나 순서를 바꿀 때 이름이 어긋난다. 열거 정보가 없으면 칸 대신 그 사실을 흐리게 보이고 false 다.
          */
-        static bool comboEnum( EditorWidgetID id, const EnumInfo* pInfo, int64& inoutValue );
+        static bool comboEnum( WidgetID id, const EnumInfo* pInfo, int64& inoutValue );
         template <typename E>
-        static bool comboEnum( EditorWidgetID id, E& inoutValue )
+        static bool comboEnum( WidgetID id, E& inoutValue )
         {
             int64 value = static_cast<int64>( inoutValue );
             if ( comboEnum( id, EnumNameCache::findEnumInfo<E>(), value ) == false )
@@ -744,7 +745,7 @@ namespace sw::editor
         }
         /** @brief 지금 값이 어느 열거자도 아닐 수 있는 칸입니다(슬롯 값에서 거꾸로 찾은 프리셋). 비어 있으면 모르는 값으로 보이고, 고르면 채우고 true 입니다. */
         template <typename E>
-        static bool comboEnum( EditorWidgetID id, optional<E>& inoutValue )
+        static bool comboEnum( WidgetID id, optional<E>& inoutValue )
         {
             // 빈 값은 어느 열거자와도 같지 않은 수로 넘긴다 — 선택지에 표시가 붙지 않고 미리 보기 글이 모르는 값이 된다.
             int64 value = inoutValue.has_value() ? static_cast<int64>( *inoutValue ) : std::numeric_limits<int64>::min();
@@ -760,7 +761,7 @@ namespace sw::editor
         template <typename GetName>
         static bool comboIndex( const utf8* pLabel, const utf8* pPreview, uint32 count, GetName&& getName, uint32& inoutIndex )
         {
-            const ScopedEditorMenu combo = beginCombo( pLabel, pPreview );
+            const ScopedMenu combo = beginCombo( pLabel, pPreview );
             if ( combo.isOpen() == false )
                 return false;
             const uint32 before = inoutIndex;
@@ -774,10 +775,10 @@ namespace sw::editor
         }
         /** @brief 열거자 @p value 의 선택지 이름입니다. 표시 이름(`ENUMERATOR( DisplayName = … )`)이 있으면 현지화한 글, 없으면 열거자 이름이다. 모르는 값은 `"Unknown"` 이다. */
         static const utf8* findEnumLabel( const EnumInfo* pInfo, int64 value );
-        static bool        colorEdit3( EditorWidgetID id, float32* pArrColor, int32 flags = 0 );
-        static bool        colorEdit4( EditorWidgetID id, float32* pArrColor, int32 flags = 0 );
+        static bool        colorEdit3( WidgetID id, float32* pArrColor, int32 flags = 0 );
+        static bool        colorEdit4( WidgetID id, float32* pArrColor, int32 flags = 0 );
         /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
-        [[nodiscard]] static ScopedEditorMenu beginListBox( EditorWidgetID id, const EditorSize& size );
+        [[nodiscard]] static ScopedMenu beginListBox( WidgetID id, const EditorSize& size );
 
         // ------------------------------------------------------------------------------
         // 크기를 받는 ImGui 그리기. 위젯 밖은 이 판만 부른다(code-patterns `_imguiSize`). 크기가 `EditorSize` 라 배율 없는 리터럴이 들어오지 않는다.
@@ -843,7 +844,7 @@ namespace sw::editor
         /**
          * @brief 애셋 경로 표시, 드래그앤드롭 수신(Payload), 클리어/찾아보기 버튼을 지원하는 애셋 슬롯을 그립니다.
          * @details 돌아온 뒤의 "마지막 항목" 은 슬롯이다 — 뒤의 자체 시험 표시 · 툴팁이 지우기 단추가 아니라 슬롯에 붙는다.
-         * @param pExpectedExt 받을 확장자 목록입니다. 쉼표 또는 공백으로 나눕니다(`".png,.jpg,.tga"`). nullptr 이나 빈 문자열이면 모두 받습니다(`EditorDropTargetDesc::_pAssetExtensions`).
+         * @param pExpectedExt 받을 확장자 목록입니다. 쉼표 또는 공백으로 나눕니다(`".png,.jpg,.tga"`). nullptr 이나 빈 문자열이면 모두 받습니다(`EditorInputGUI::DropTargetDesc::_pAssetExtensions`).
          */
         static bool drawAssetSlot( const utf8* pLabel, string& assetPath, const utf8* pExpectedExt = nullptr );
 
@@ -851,7 +852,7 @@ namespace sw::editor
          * @brief 실수 @p count 개(1..4)를 이름표 @p pLabel 의 끌기 칸 하나로 고칩니다. @p bColor 면 넷을 색 칸으로 고친다(머티리얼 창 · 머티리얼 그래프 창의 값 줄).
          * @param minValue 하나짜리 값의 범위입니다. @p minValue < @p maxValue 면 슬라이더다.
          */
-        static bool drawFloatsRow( const utf8* pLabel, EditorWidgetID id, float32 ( &inoutArrValue )[4], uint32 count, bool bColor, float32 minValue = 0.0f, float32 maxValue = 0.0f );
+        static bool drawFloatsRow( const utf8* pLabel, WidgetID id, float32 ( &inoutArrValue )[4], uint32 count, bool bColor, float32 minValue = 0.0f, float32 maxValue = 0.0f );
 
         /**
          * @brief 애셋 끌기가 진행 중이면 그 상대 경로를 @p outPath 에 담고 true 입니다(놓을 자리를 열지 않는다).
@@ -920,12 +921,12 @@ namespace sw::editor
          * @brief 에디터 체크 상자 · 라디오 단추의 한 입구입니다. 체크 상자는 값이 바뀌었을 때, 라디오는 눌렸을 때 true 이고 막힌 토글은 늘 false 입니다.
          * @details 툴팁 · 막힘 까닭은 `drawButton` 과 같은 길로 그린다. 린트 `code-patterns`(imgui_calls) 가 원시 `Checkbox` · `RadioButton` 을 막는다.
          */
-        static bool drawToggle( const EditorToggleDesc& desc );
+        static bool drawToggle( const ToggleDesc& desc );
         /**
          * @brief 체크 상자가 `SW_TRUE` · `SW_FALSE` 칸(`uint8`)을 뒤집는 판입니다. ImGui 가 `bool*` 만 받아 `bool` 로 두던 멤버가 이 판으로 플래그 칸이 된다.
          * @details @p desc 의 `_pValue` 는 이 함수가 채운다. 바뀌었을 때만 칸을 쓴다.
          */
-        static bool drawToggle( EditorToggleDesc desc, uint8& inoutFlag )
+        static bool drawToggle( ToggleDesc desc, uint8& inoutFlag )
         {
             bool bValue         = inoutFlag != SW_FALSE;
             desc._pValue        = &bValue;
@@ -938,17 +939,17 @@ namespace sw::editor
          * @brief 목록 · 콤보 · 표의 선택 행 하나의 입구입니다. 눌렸으면 true 이고, 막힌 행(`_pDisabledReason`)은 늘 false 입니다. 선택 상태는 부르는 쪽이 바꿉니다.
          * @details 언리얼 SListView 의 행, Godot ItemList 항목 자리다. 막힘 까닭과 단축키 툴팁은 `drawButton` 과 같은 규칙이라 행마다 따로 맞추지 않는다.
          */
-        static bool drawSelectable( const EditorSelectableDesc& desc );
+        static bool drawSelectable( const SelectableDesc& desc );
         /**
          * @brief 메뉴 · 팝업 안의 항목 하나의 입구입니다. 눌렸으면 true 이고, 막힌 항목은 늘 false 입니다. 체크 상태는 부르는 쪽이 바꿉니다.
          * @details 명령 메뉴는 `EditorCommandGUI::drawCommandMenuItem` 이 이름표 · 켜짐 · 단축키를 명령에서 읽어 이것을 부른다.
          */
-        static bool drawMenuItem( const EditorMenuItemDesc& desc );
+        static bool drawMenuItem( const MenuItemDesc& desc );
         /**
          * @brief 트리 노드 · 접는 머리의 한 입구입니다. 돌려준 범위가 열림을 알리고, 깊이를 넣었으면 범위 끝에서 뺍니다.
          * @details 툴팁 · 막힘 까닭은 `drawButton` 과 같은 길로 그린다. 끌어 놓기는 받지 않는다. 노드가 마지막 항목이므로 부르는 쪽이 바로 뒤에 `EditorInputGUI::acceptDrop` 을 부른다.
          */
-        [[nodiscard]] static ScopedEditorTreeNode drawTreeNode( const EditorTreeNodeDesc& desc );
+        [[nodiscard]] static ScopedEditorTreeNode drawTreeNode( const TreeNodeDesc& desc );
         /**
          * @brief 그리지 않고 열린 노드의 깊이만 넣습니다. 화면 밖 가상 행(보이는 행의 조상)이 쓴다.
          * @details id 는 `drawTreeNode` 가 이름표 @p pLabel 로 만드는 것과 같아, 그 아래 보이는 자식 행의 id 가 노드를 그렸을 때와 같다.
@@ -958,9 +959,9 @@ namespace sw::editor
          * @brief 하위 메뉴 하나를 엽니다. 돌려준 범위가 열렸으면 항목을 그리고, 범위 끝에서 닫힙니다.
          * @param pDisabledReason nullptr 가 아니면 메뉴를 막는다. 글이 있으면 툴팁으로 보인다.
          */
-        [[nodiscard]] static ScopedEditorMenu beginMenu( const utf8* pLabel, const utf8* pDisabledReason = nullptr );
+        [[nodiscard]] static ScopedMenu beginMenu( const utf8* pLabel, const utf8* pDisabledReason = nullptr );
         /** @brief 주 창 맨 위의 메뉴 막대를 엽니다(`ImGui::BeginMainMenuBar` 자리). 열렸으면 범위 끝에서 닫힌다. */
-        [[nodiscard]] static ScopedEditorMenu beginMainMenuBar();
+        [[nodiscard]] static ScopedMenu beginMainMenuBar();
         /**
          * @brief 자식 창(스크롤 영역 · 칸막이 띠) 하나를 엽니다. 돌려준 범위가 보이는지 알리고, 범위 끝에서 늘 닫힙니다.
          * @param size 크기입니다. 남은 영역을 채우려면 `EditorSize::inherit()` 입니다. @param childFlags `ImGuiChildFlags_` 값입니다. @param windowFlags `ImGuiWindowFlags_` 값입니다.
@@ -970,12 +971,12 @@ namespace sw::editor
          * @brief 탭 막대를 엽니다. 열렸으면 안에서 `beginTabItem` 을 부르고, 범위 끝에서 `EndTabBar` 합니다.
          * @param flags `ImGuiTabBarFlags_` 값
          */
-        [[nodiscard]] static ScopedEditorTab beginTabBar( const utf8* pID, int32 flags = 0 );
+        [[nodiscard]] static ScopedTab beginTabBar( const utf8* pID, int32 flags = 0 );
         /**
          * @brief 탭 하나를 엽니다. 열렸으면(고른 탭) 내용을 그리고, 범위 끝에서 `EndTabItem` 합니다.
          * @param flags `ImGuiTabItemFlags_` 값
          */
-        [[nodiscard]] static ScopedEditorTab beginTabItem( const utf8* pLabel, int32 flags = 0 );
+        [[nodiscard]] static ScopedTab beginTabItem( const utf8* pLabel, int32 flags = 0 );
         /** @brief 인스펙터 패널의 공통 간격 · 둥글기를 범위 동안 씁니다. */
         [[nodiscard]] static ScopedEditorStyle pushInspectorStyle();
 
@@ -999,6 +1000,37 @@ namespace sw::editor
         static bool            drawFilterBar( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark );
         static bool            drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, EditorWidth width, bool bShowClear, const utf8* pMark );
         static HintFieldResult drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter );
+    };
+
+    /**
+     * @class ScopedTab
+     * @brief `EditorWidgets::beginTabBar` · `beginTabItem` 이 돌려주는 범위입니다. 열렸을 때만 범위 끝에서 `EndTabBar` · `EndTabItem` 합니다.
+     * @details ImGui 는 `BeginTabBar` · `BeginTabItem` 이 true 일 때만 짝을 부르게 한다(어긋나면 단언). 쓰는 꼴은 `EditorWidgets::ScopedMenu` 와 같다:
+     *          `if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( pLabel ) )`.
+     */
+    class SW_EDITOR_API EditorWidgets::ScopedTab
+    {
+    public:
+        ScopedTab( const ScopedTab& )            = delete;
+        ScopedTab& operator=( const ScopedTab& ) = delete;
+        ~ScopedTab();
+
+        [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
+        bool               isOpen() const&& = delete;
+        explicit           operator bool() const& { return _bOpen != 0; }
+        explicit           operator bool() const&& = delete;
+
+    private:
+        friend class EditorWidgets;
+        ScopedTab( bool bOpen, bool bItem )
+            : _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
+            , _bItem{ bItem ? SW_TRUE : SW_FALSE }
+        {
+        }
+
+    private:
+        uint8 _bOpen : 1;
+        uint8 _bItem : 1; ///< 탭 하나(`EndTabItem`). 아니면 탭 막대(`EndTabBar`)
     };
 
     /**
@@ -1028,44 +1060,6 @@ namespace sw::editor
 
     private:
         uint8 _bVisible : 1;
-    };
-
-    /**
-     * @class ScopedEditorTab
-     * @brief `EditorWidgets::beginTabBar` · `beginTabItem` 이 돌려주는 범위입니다. 열렸을 때만 범위 끝에서 `EndTabBar` · `EndTabItem` 합니다.
-     * @details ImGui 는 `BeginTabBar` · `BeginTabItem` 이 true 일 때만 짝을 부르게 한다(어긋나면 단언). 쓰는 꼴은 `ScopedEditorMenu` 와 같다:
-     *          `if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( pLabel ) )`.
-     */
-    class SW_EDITOR_API ScopedEditorTab
-    {
-    public:
-        ScopedEditorTab( const ScopedEditorTab& )            = delete;
-        ScopedEditorTab& operator=( const ScopedEditorTab& ) = delete;
-        ~ScopedEditorTab();
-
-        [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
-        bool               isOpen() const&& = delete;
-        explicit           operator bool() const& { return _bOpen != 0; }
-        explicit           operator bool() const&& = delete;
-
-    private:
-        friend class EditorWidgets;
-        ScopedEditorTab( bool bOpen, bool bItem )
-            : _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
-            , _bItem{ bItem ? SW_TRUE : SW_FALSE }
-        {
-        }
-
-    private:
-        uint8 _bOpen : 1;
-        uint8 _bItem : 1; ///< 탭 하나(`EndTabItem`). 아니면 탭 막대(`EndTabBar`)
-    };
-
-    /** @brief `ScopedEditorStyle` 가 바꿀 색 하나입니다(`ImGuiCol_` 자리와 색). */
-    struct EditorStyleColor
-    {
-        int32 _index{ 0 }; ///< `ImGuiCol_` 값
-        Color _color;
     };
 
     /**
@@ -1123,17 +1117,24 @@ namespace sw::editor
     class SW_EDITOR_API ScopedEditorStyle
     {
     public:
+        /** @brief `ScopedEditorStyle` 가 바꿀 색 하나입니다(`ImGuiCol_` 자리와 색). */
+        struct ColorValue
+        {
+            int32 _index{ 0 }; ///< `ImGuiCol_` 값
+            Color _color;
+        };
+
         ScopedEditorStyle() = default;
-        ScopedEditorStyle( std::initializer_list<EditorStyleColor> listColor );
+        ScopedEditorStyle( std::initializer_list<ColorValue> listColor );
         ScopedEditorStyle( std::initializer_list<EditorStyleVar> listVar );
-        ScopedEditorStyle( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar );
+        ScopedEditorStyle( std::initializer_list<ColorValue> listColor, std::initializer_list<EditorStyleVar> listVar );
         explicit ScopedEditorStyle( const EditorStyleFont& font );
         explicit ScopedEditorStyle( const EditorStyleTextWrap& wrap );
         ScopedEditorStyle( const ScopedEditorStyle& )            = delete;
         ScopedEditorStyle& operator=( const ScopedEditorStyle& ) = delete;
         ~ScopedEditorStyle();
 
-        void push( const EditorStyleColor& color );
+        void push( const ColorValue& color );
         void push( const EditorStyleVar& var );
 
         /** @brief `pushDetached` 가 넣은 개수입니다. `popDetached` 에 그대로 넘긴다. */
@@ -1146,7 +1147,7 @@ namespace sw::editor
          * @brief 열고 닫는 곳이 다른 구간(`ScopedEditorChrome` 가 드는 오버레이 · 도구줄 스타일)용입니다. 범위 없이 넣고, 넣은 개수를 돌려줍니다.
          * @details 개수는 손으로 세지 않고 돌려받은 값을 짝 함수까지 들고 가 `popDetached` 에 넘긴다. 한 함수 안에서 끝나는 구간은 범위를 쓴다.
          */
-        [[nodiscard]] static Pushed pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar = {} );
+        [[nodiscard]] static Pushed pushDetached( std::initializer_list<ColorValue> listColor, std::initializer_list<EditorStyleVar> listVar = {} );
         static void                 popDetached( const Pushed& pushed );
         /** @brief 조건에 따라 `push` 한 범위를 떼어 냅니다. 범위가 사라져도 되돌리지 않고, 돌려받은 개수를 `popDetached` 에 넘긴다. 글꼴 · 줄바꿈을 넣은 범위는 떼지 못한다. */
         [[nodiscard]] Pushed detach();

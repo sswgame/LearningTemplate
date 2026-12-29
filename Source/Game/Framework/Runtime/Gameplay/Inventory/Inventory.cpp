@@ -531,16 +531,16 @@ namespace sw
         const bool     bUsable = stack.isEmpty() == false && stack._durability > 0.0f;
         if ( bUsable == false )
             return false;
-        const DepletionResult<float32> taken = DepletionUtil::take( stack._durability, amount );
+        const DepletionUtil::Result<float32> taken = DepletionUtil::take( stack._durability, amount );
         ++_revision;
         if ( stack.isServerItem() )
         {
             // 원장이 원본이다. 칸의 값은 보고가 돌아올 때까지의 표시이고, 칸을 비우면 다음 지갑 반영이 되살린다
-            InventoryServerWear* const pWear = VectorUtil::findBy<&InventoryServerWear::_instanceID>( _listServerWear, stack._instanceID );
+            ServerWear* const pWear = VectorUtil::findBy<&ServerWear::_instanceID>( _listServerWear, stack._instanceID );
             if ( pWear != nullptr )
                 pWear->_wear += taken._taken;
             else
-                _listServerWear.push_back( InventoryServerWear{ stack._instanceID, taken._taken } );
+                _listServerWear.push_back( ServerWear{ stack._instanceID, taken._taken } );
             return false;
         }
         if ( taken._bDepleted == SW_FALSE )
@@ -549,9 +549,9 @@ namespace sw
         return true;
     }
 
-    vector<InventoryServerWear> Inventory::takeServerWear()
+    vector<Inventory::ServerWear> Inventory::takeServerWear()
     {
-        vector<InventoryServerWear> listWear;
+        vector<ServerWear> listWear;
         listWear.swap( _listServerWear );
         return listWear;
     }
@@ -770,7 +770,7 @@ namespace sw
                 values.setValue( value );
         }
         io.list( slot._listDetachedPart );
-        io.list( slot._listSocketed, InventoryInternal::kSocketedStateMinBytes, [&io]( SocketedItem& socketed )
+        io.list( slot._listSocketed, InventoryInternal::kSocketedStateMinBytes, [&io]( InventorySlot::SocketedItem& socketed )
         {
             io.value( socketed._itemID );
             io.value( socketed._quality );

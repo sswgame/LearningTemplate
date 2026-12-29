@@ -53,21 +53,6 @@ namespace sw
     class QuestLog;
     class WalletComponent;
 
-    /** @brief 플레이어 입력 한 걸음치입니다(이동 축 + 이번 프레임에 누른 행동). */
-    struct AdventurePlayerCommand
-    {
-        float2 _move{ 0.0f, 0.0f };
-        bool   _bUse{ false };           ///< 봉화 켜기 · 야영지에서 쉬기
-        bool   _bCook{ false };          ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
-        bool   _bTorch{ false };         ///< 바라보는 앞 칸의 풀에 횃불을 댄다
-        bool   _bPowerNext{ false };     ///< 다음 유물 능력으로 넘긴다
-        bool   _bPowerUse{ false };      ///< 고른 유물 능력을 쓴다(`AdventureRelicState`)
-        bool   _bStow{ false };          ///< 지닌 장비를 넣거나 꺼낸다(벼락 피하기)
-        bool   _bSwapOrbReward{ false }; ///< 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다
-        bool   _bSprint{ false };        ///< 누르고 있는 동안 질주한다(전투 중에는 대시가 대신한다)
-        bool   _bSense{ false };         ///< 누르고 있는 동안 변한 모습이 냄새 자국을 본다(`AdventureShadowFragmentDef::_listTrail`)
-    };
-
     /**
      * @class AdventureGameModeComponent
      * @brief 지역을 걷는 액션 어드벤처 한 판입니다. 같은 오브젝트의 월드 상태(`GameStateComponent`, 맨 앞, 깃발)와 플레이어 상태 오브젝트(`_playerState` — 조종자)의 퀘스트 일지(`QuestLogComponent`)를 열고 지갑(`WalletComponent`)을 쓴다.
@@ -98,6 +83,21 @@ namespace sw
     class SW_KIT_API AdventureGameModeComponent : public GameModeComponent
     {
     public:
+        /** @brief 플레이어 입력 한 걸음치입니다(이동 축 + 이번 프레임에 누른 행동). */
+        struct PlayerCommand
+        {
+            float2 _move{ 0.0f, 0.0f };
+            bool   _bUse{ false };           ///< 봉화 켜기 · 야영지에서 쉬기
+            bool   _bCook{ false };          ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
+            bool   _bTorch{ false };         ///< 바라보는 앞 칸의 풀에 횃불을 댄다
+            bool   _bPowerNext{ false };     ///< 다음 유물 능력으로 넘긴다
+            bool   _bPowerUse{ false };      ///< 고른 유물 능력을 쓴다(`AdventureRelicState`)
+            bool   _bStow{ false };          ///< 지닌 장비를 넣거나 꺼낸다(벼락 피하기)
+            bool   _bSwapOrbReward{ false }; ///< 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다
+            bool   _bSprint{ false };        ///< 누르고 있는 동안 질주한다(전투 중에는 대시가 대신한다)
+            bool   _bSense{ false };         ///< 누르고 있는 동안 변한 모습이 냄새 자국을 본다(`AdventureShadowFragmentDef::_listTrail`)
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( AdventureGameModeComponent );
 
@@ -114,7 +114,7 @@ namespace sw
          * @details 이동은 마지막 값으로 덮고, 쓰기 · 요리 누름은 걸음이 쓸 때까지 모은다(한 걸음 사이에 들어온 누름을 잃지 않는다).
          * @return 판이 열렸으면 true 입니다. 아니면 받지 않고 false 입니다.
          */
-        [[nodiscard]] bool submitPlayerInput( const AdventurePlayerCommand& command );
+        [[nodiscard]] bool submitPlayerInput( const PlayerCommand& command );
 
         // ---- 전투를 도는 쪽의 명령(틱 뒤 게임 스레드) ----
         /** @brief 지금 지역에 들어서며 기다리게 된 전투의 지역입니다(열기 전). 없으면 빈 이름입니다. */

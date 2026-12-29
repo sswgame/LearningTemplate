@@ -3,12 +3,12 @@
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
+#include "Engine/UI/Widget/ButtonWidget.h"
+#include "Engine/UI/Widget/SliderWidget.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
-#include "Engine/UI/Widget/ButtonWidget.h"
-#include "Engine/UI/Widget/SliderWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -44,11 +44,11 @@ namespace
     /** @struct WidgetTreeTestAccess @brief `WidgetTree` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct WidgetTreeTestAccess
     {
-        static constexpr const utf8* kMapIDToWidgetField = "_mapIDToWidget";
+        static constexpr const utf8* kMapIDToWidgetField       = "_mapIDToWidget";
         static constexpr const utf8* kListLayoutDirtyRootField = "_listLayoutDirtyRoot";
-        static constexpr const utf8* kListPaintDirtyField = "_listPaintDirty";
-        static constexpr const utf8* kListStyleDirtyField = "_listStyleDirty";
-        static constexpr const utf8* kClearAllDirty = "clearAllDirty";
+        static constexpr const utf8* kListPaintDirtyField      = "_listPaintDirty";
+        static constexpr const utf8* kListStyleDirtyField      = "_listStyleDirty";
+        static constexpr const utf8* kClearAllDirty            = "clearAllDirty";
 
         static uint32 getWidgetCount( const WidgetTree& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<WidgetID, Widget*>>( self, kMapIDToWidgetField ).size() ); }
 
@@ -60,12 +60,12 @@ namespace
         static void                    clearAllDirty( WidgetTree& self ) { test::ReflectedMethod<void()>::call( self, kClearAllDirty ); }
     };
 
-    /** @struct DetachedWidgetTestAccess @brief `DetachedWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct DetachedWidgetTestAccess @brief `PanelWidget::DetachedWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DetachedWidgetTestAccess
     {
         static constexpr const utf8* kWidgetField = "_widget";
 
-        static Widget* get( const DetachedWidget& self ) { return test::ReflectedFieldRead::readReference<unique_ptr<Widget>>( self, kWidgetField ).get(); }
+        static Widget* get( const PanelWidget::DetachedWidget& self ) { return test::ReflectedFieldRead::readReference<unique_ptr<Widget>>( self, kWidgetField ).get(); }
     };
 
     /** @brief 2 × 2 로 놓은 포커스 가능 위젯입니다(왼쪽 위 a, 오른쪽 위 b, 왼쪽 아래 c, 오른쪽 아래 d). */
@@ -461,7 +461,7 @@ SW_TEST_CASE( UIFocusManagerTest, RemovingTheFocusedWidgetReleasesFocus )
     UIFocusGrid    grid;
     UIFocusManager manager;
     SW_REQUIRE_TRUE( manager.setFocus( grid._tree, grid._pA->getID() ) );
-    DetachedWidget removed = grid._pCanvas->removeChild( grid._pA );
+    PanelWidget::DetachedWidget removed = grid._pCanvas->removeChild( grid._pA );
     SW_EXPECT_TRUE( grid._tree.getFocusedWidget() == kInvalidWidgetID );
     SW_EXPECT_TRUE( manager.getFocusedWidget() == kInvalidWidgetID );
     SW_EXPECT_TRUE( manager.setFocus( grid._tree, grid._pB->getID() ) );
@@ -677,8 +677,8 @@ SW_TEST_CASE( UIPointerStateTest, CaptureEndsWhenTheWidgetIsRemoved )
     scene._pLeaf->setCaptureOnDown();
     UIPointerState pointer;
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
-    DetachedWidget        removed = scene._pRoot->removeChild( scene._pLeaf );
-    const UIPointerResult result  = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 90.0f, 10.0f ) );
+    PanelWidget::DetachedWidget removed = scene._pRoot->removeChild( scene._pLeaf );
+    const UIPointerResult       result  = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 90.0f, 10.0f ) );
     SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == kInvalidWidgetID );
     SW_EXPECT_TRUE( result._bHitWidget == SW_TRUE );
     SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pRoot->getID() );
@@ -706,7 +706,7 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureTellsTheWidgetOnce )
 
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     (void)scene._log.take();
-    DetachedWidget removed = scene._pRoot->removeChild( scene._pLeaf );
+    PanelWidget::DetachedWidget removed = scene._pRoot->removeChild( scene._pLeaf );
     pointer.cancelCapture(); // 이미 떨어진 위젯에는 알리지 않는다
     SW_EXPECT_TRUE( scene._log.take().empty() );
     SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == kInvalidWidgetID );
@@ -856,8 +856,8 @@ SW_TEST_CASE( WidgetTreeTest, NamesAndIdsFollowTheWidgets )
     SW_EXPECT_TRUE( grid._tree.findWidgetByName( hashed_string( "a" ) ) == nullptr );
     SW_EXPECT_TRUE( grid._tree.findWidgetByName( hashed_string( "renamed" ) ) == grid._pA );
 
-    const WidgetID id      = grid._pB->getID();
-    DetachedWidget removed = grid._pCanvas->removeChild( grid._pB );
+    const WidgetID              id      = grid._pB->getID();
+    PanelWidget::DetachedWidget removed = grid._pCanvas->removeChild( grid._pB );
     SW_EXPECT_TRUE( grid._tree.findWidgetByID( id ) == nullptr );
     SW_EXPECT_TRUE( grid._tree.findWidgetByName( hashed_string( "b" ) ) == nullptr );
     SW_EXPECT_EQUAL( 4u, WidgetTreeTestAccess::getWidgetCount( grid._tree ) );
@@ -871,7 +871,7 @@ SW_TEST_CASE( WidgetTreeTest, StructureGenerationOnlyMovesWithStructure )
     grid._pA->setOpacity( 0.5f );
     grid._pA->setLayoutSlot( UITestUtil::makeCanvasSlot( 1.0f, 2.0f, 3.0f, 4.0f ) );
     SW_EXPECT_TRUE( grid._tree.getStructureGeneration() == before );
-    DetachedWidget removed = grid._pCanvas->removeChild( grid._pB );
+    PanelWidget::DetachedWidget removed = grid._pCanvas->removeChild( grid._pB );
     SW_EXPECT_TRUE( grid._tree.getStructureGeneration() > before );
 }
 

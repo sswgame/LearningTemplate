@@ -34,7 +34,7 @@ namespace sw::editor
         struct EditorAssetCommandsInternal
         {
             /** @brief 프리팹을 만들고 부모 · 자세를 입힌 뒤 워크스페이스에 프리팹 경로를 적습니다. 되돌리기 · 선택은 부른 쪽(`spawnPrefab`)이 정한다. */
-            static GameObject* spawnPrefabObject( GameObjectManager* pManager, const utf8* pPath, const EditorPrefabSpawnDesc& desc )
+            static GameObject* spawnPrefabObject( GameObjectManager* pManager, const utf8* pPath, const EditorAssetCommands::PrefabSpawnDesc& desc )
             {
                 if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
                     return nullptr;
@@ -145,7 +145,7 @@ namespace sw::editor
         editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
     }
 
-    GameObject* EditorAssetCommands::spawnPrefab( GameObjectManager* pManager, const utf8* pPath, const EditorPrefabSpawnDesc& desc )
+    GameObject* EditorAssetCommands::spawnPrefab( GameObjectManager* pManager, const utf8* pPath, const PrefabSpawnDesc& desc )
     {
         if ( desc._undo == EditorSpawnUndo::Skip )
             return EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc );

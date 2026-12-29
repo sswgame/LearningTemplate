@@ -31,11 +31,11 @@ namespace sw
             BitUtil::floatToBits( animation._boundsHalfExtent._z ),
         };
         Memory::copy( listWord.data(), arrHeader, sizeof( arrHeader ) );
-        // 원소(8 B)는 리틀 엔디언 단어 둘 그대로다(MeshVertexAnimationElement).
+        // 원소(8 B)는 리틀 엔디언 단어 둘 그대로다(MeshVertexAnimation::Element).
         if ( animation._listFrameVertex.empty() == false )
         {
             Memory::copy( listWord.data() + shaderslot::kVertexAnimationHeaderWords, animation._listFrameVertex.data(),
-                          animation._listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
+                          animation._listFrameVertex.size() * sizeof( MeshVertexAnimation::Element ) );
         }
         // `Busy` 면 다음 rebuild 가 통째로 다시 꾸려 올린다. `Rejected` 는 다시 내도 거절되므로 집합이 바뀔 때까지 그대로 둔다.
         const RHISubmitResult result = _table.upload( phase, listWord.data(), static_cast<uint32>( listWord.size() * sizeof( uint32 ) ), base * static_cast<uint32>( sizeof( uint32 ) ) );

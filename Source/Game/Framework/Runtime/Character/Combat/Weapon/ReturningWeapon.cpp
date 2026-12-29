@@ -62,8 +62,8 @@ namespace sw
         return false;
     }
 
-    void ReturningWeapon::step( const ReturningWeaponRules& rules, GameSeconds deltaTime, const float3& handPosition, const vector<ReturningWeaponTarget>& listTarget,
-                                vector<ReturningWeaponHit>& outListHit )
+    void ReturningWeapon::step( const ReturningWeaponRules& rules, GameSeconds deltaTime, const float3& handPosition, const vector<Target>& listTarget,
+                                vector<Hit>& outListHit )
     {
         if ( _phase == ReturningWeaponPhase::Flying )
         {
@@ -95,18 +95,18 @@ namespace sw
         }
     }
 
-    void ReturningWeapon::collectHits( const ReturningWeaponRules& rules, const float3& from, const float3& to, const vector<ReturningWeaponTarget>& listTarget,
-                                       vector<ReturningWeaponHit>& outListHit )
+    void ReturningWeapon::collectHits( const ReturningWeaponRules& rules, const float3& from, const float3& to, const vector<Target>& listTarget,
+                                       vector<Hit>& outListHit )
     {
         const bool bReturning = _phase == ReturningWeaponPhase::Returning;
-        for ( const ReturningWeaponTarget& target : listTarget )
+        for ( const Target& target : listTarget )
         {
             const float32 reach = rules._radius + target._radius;
             const bool    bSkip = VectorUtil::contains( _listHitID, target._id ) || float3::getDistanceSquaredToSegment( target._position, from, to ) > reach * reach;
             if ( bSkip )
                 continue;
             _listHitID.push_back( target._id );
-            ReturningWeaponHit hit{};
+            Hit hit{};
             hit._targetID   = target._id;
             hit._bReturning = bReturning;
             hit._damage     = bReturning ? rules._returnDamage : rules._throwDamage * ( isCharged() ? rules._perfectCatchScale : 1.0f );

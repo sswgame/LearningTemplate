@@ -350,7 +350,7 @@ namespace sw
         return hasFile( makePathHash( relativePath ) );
     }
 
-    bool PackReader::tryGetFileEntry( uint64 pathHash, PackFileEntry& outEntry ) const
+    bool PackReader::tryGetFileEntry( uint64 pathHash, FileEntry& outEntry ) const
     {
         scoped_lock<mutex>         lock{ _fileMutex };
         const optional<EntryIndex> entryIndex = findEntryIndex( pathHash );
@@ -367,7 +367,7 @@ namespace sw
         return true;
     }
 
-    bool PackReader::tryGetFileEntry( string_view relativePath, PackFileEntry& outEntry ) const
+    bool PackReader::tryGetFileEntry( string_view relativePath, FileEntry& outEntry ) const
     {
         return tryGetFileEntry( makePathHash( relativePath ), outEntry );
     }

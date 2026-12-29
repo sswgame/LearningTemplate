@@ -33,7 +33,7 @@ namespace sw::editor
         /** @brief 편집 명령이 가리킨 원소가 문서에 없을 때의 오류입니다(낡은 번호 — 되돌린 뒤의 행). */
         Error makeNoElementError()
         {
-            return Error{ ErrorType::InvalidArgument, "the document has no such element" };
+            return Error{ Error::Type::InvalidArgument, "the document has no such element" };
         }
 
         /** @brief 저장 꼴이 GUID 참조인 칸 형식이면 true 입니다. */

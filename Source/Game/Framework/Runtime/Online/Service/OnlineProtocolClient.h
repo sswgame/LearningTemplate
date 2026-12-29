@@ -75,11 +75,11 @@ namespace sw
                 return failCall<TKey>( callID, onReply, usedKey, OnlineError::kInvalidRequest ); // 범위 밖 값 — 서버가 같은 본문을 거절한 것과 같은 결과다
             // 표에 먼저 넣는다 — `sendRequest` 가 그 자리에서 실패(멈춤 · 끊김)를 알려도 응답이 이 호출을 찾는다
             getTable<TKey>().emplace( callID, PendingCall<TKey>{ onReply, request, usedKey } );
-            OnlineRequestParams params;
+            OnlineServiceClient::RequestParams params;
             params._idempotencyKey = usedKey;
             params._type           = MethodOf<TKey>::kAnonymous ? OnlineRequestType::Anonymous : OnlineRequestType::Session; // 세션 요청은 재접속 보류에 걸린다
             (void)_pClient->sendRequest( TProtocol::Table::template getIDOf<TKey>(), body, params,
-                                         SW_DELEGATE_LAMBDA( OnlineResponseDelegate, [this, callID]( const OnlineResponse& response )
+                                         SW_DELEGATE_LAMBDA( OnlineServiceClient::ResponseDelegate, [this, callID]( const OnlineServiceClient::Response& response )
             { onResponse<TKey>( callID, response ); } ) );
             return callID;
         }
@@ -164,7 +164,7 @@ namespace sw
         }
 
         template <typename TKey>
-        void onResponse( uint64 callID, const OnlineResponse& response )
+        void onResponse( uint64 callID, const OnlineServiceClient::Response& response )
         {
             using Reply                   = typename MethodOf<TKey>::Reply;
             PendingTable<TKey>& table     = getTable<TKey>();

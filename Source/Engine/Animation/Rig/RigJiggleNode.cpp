@@ -110,8 +110,8 @@ namespace sw
 
     bool RigJiggleNode::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        static constexpr RigNodeType kArrType[] = {
-            { kTypeName, &RigNodeType::create<RigJiggleNode> }  // 새 노드 틀이 없다. 묶음 이름(`group`)이 몸 프로필의 것이라 리그 창이 고를 수 없다(`validateGroups`)
+        static constexpr RigNodeRegistrySubsystem::Type kArrType[] = {
+            { kTypeName, &RigNodeRegistrySubsystem::Type::create<RigJiggleNode> }  // 새 노드 틀이 없다. 묶음 이름(`group`)이 몸 프로필의 것이라 리그 창이 고를 수 없다(`validateGroups`)
         };
         return registry.registerNodes( kArrType );
     }

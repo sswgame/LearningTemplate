@@ -47,7 +47,7 @@ namespace sw
                 inoutSlot._listSocketed.clear();
                 for ( const LedgerAssetID& socketed : state._listSocketed )
                 {
-                    inoutSlot._listSocketed.push_back( SocketedItem{ hashed_string( socketed.getName() ), 0 } ); // 원장의 아이템은 id 와 수량뿐이라 품질이 없다(`TradeClient::makeLegs` 가 품질 묶음을 거절한다)
+                    inoutSlot._listSocketed.push_back( InventorySlot::SocketedItem{ hashed_string( socketed.getName() ), 0 } ); // 원장의 아이템은 id 와 수량뿐이라 품질이 없다(`TradeClient::makeLegs` 가 품질 묶음을 거절한다)
                 }
                 inoutSlot._listRoll.clear();
                 for ( const LedgerItemOption& option : state._listRoll )

@@ -29,7 +29,7 @@ namespace
         for ( uint32 keyIndex = 0; keyIndex < kKeyCount; ++keyIndex )
         {
             const float32 time = makeKeyTime( keyIndex );
-            curve._listKey.push_back( AnimationClipCurveKey{ time, MathUtil::sin( time * MathUtil::kPi ) } );
+            curve._listKey.push_back( AnimationClipCurve::Key{ time, MathUtil::sin( time * MathUtil::kPi ) } );
         }
         return curve;
     }
@@ -43,7 +43,7 @@ SW_TEST_CASE( AnimationClipCurveTest, ReduceKeysStaysWithinTheTolerance )
     AnimationClipCurve line{};
     for ( uint32 keyIndex = 0; keyIndex < kKeyCount; ++keyIndex )
     {
-        line._listKey.push_back( AnimationClipCurveKey{ makeKeyTime( keyIndex ), makeKeyTime( keyIndex ) } ); // 기울기가 있어야 보간을 본다
+        line._listKey.push_back( AnimationClipCurve::Key{ makeKeyTime( keyIndex ), makeKeyTime( keyIndex ) } ); // 기울기가 있어야 보간을 본다
     }
     SW_EXPECT_EQUAL( kKeyCount - 2u, line.reduceKeys( 1.0e-6f ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, line._listKey.size() );
@@ -76,14 +76,22 @@ SW_TEST_CASE( AnimationClipCurveTest, ReduceKeysStaysWithinTheTolerance )
 SW_TEST_CASE( AnimationClipCurveTest, ReduceKeysKeepsStepsAndShortCurves )
 {
     AnimationClipCurve step{};
-    step._listKey = vector<AnimationClipCurveKey>{ { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 2.0f, 1.0f } };
+    step._listKey = vector<AnimationClipCurve::Key>{
+        {0.0f, 0.0f},
+        {1.0f, 0.0f},
+        {1.0f, 1.0f},
+        {2.0f, 1.0f}
+    };
     SW_EXPECT_EQUAL( 0u, step.reduceKeys( 0.1f ) );
     SW_EXPECT_EQUAL( size_t{ 4 }, step._listKey.size() );
     SW_EXPECT_NEAR( 0.0f, step.evaluate( 0.75f ), 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, step.evaluate( 1.25f ), 1.0e-6f );
 
     AnimationClipCurve pair{};
-    pair._listKey = vector<AnimationClipCurveKey>{ { 0.0f, 0.0f }, { 1.0f, 1.0f } };
+    pair._listKey = vector<AnimationClipCurve::Key>{
+        {0.0f, 0.0f},
+        {1.0f, 1.0f}
+    };
     SW_EXPECT_EQUAL( 0u, pair.reduceKeys( 10.0f ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, pair._listKey.size() );
 }

@@ -76,11 +76,11 @@ namespace
         {
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerDesc serverSettings;
+            HTTPServer::Desc serverSettings;
             serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &SteamFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
-            SteamReceiptSettings settings;
+            SteamReceiptValidator::Settings settings;
             settings._appID = "480";
             settings._key   = "KEY";
             StringBuilder<constant::buffer::kMax128> baseURL;
@@ -291,7 +291,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FormatTime )
 SW_TEST_CASE( SteamReceiptValidatorTest, URLsPickTheInterface )
 {
     HTTPClient*          pNoClient = nullptr; // 주소 만들기는 클라이언트를 쓰지 않는다
-    SteamReceiptSettings settings;
+    SteamReceiptValidator::Settings settings;
     settings._appID   = "480";
     settings._key     = "KEY";
     settings._baseURL = SecureURL::parse( "https://steam" ).value();

@@ -119,25 +119,25 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "Action"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 이펙트 · 피해 · 스킬 · 즉사 · 규칙 신호는 게임 상태다 — 서버가 걸고 복제로 보낸다(클라이언트가 따로 걸면 두 번 걸린다)
-            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            void              collectParamInfo( vector<IZoneBehavior::ParamInfo>& outListInfo ) const override
             {
                 outListInfo.resize( SlotCount );
-                outListInfo[On]       = ZoneParamInfo::makeEnum( "on", ZoneActionEvent::Enter );
-                outListInfo[Interval] = ZoneParamInfo{ "interval", ZoneParamType::Number, "0" };
-                outListInfo[Delay]    = ZoneParamInfo{ "delay", ZoneParamType::Number, "0" };
-                outListInfo[Do]       = ZoneParamInfo{ "do", ZoneParamType::Actions, "" };
+                outListInfo[On]       = IZoneBehavior::ParamInfo::makeEnum( "on", ZoneActionEvent::Enter );
+                outListInfo[Interval] = IZoneBehavior::ParamInfo{ "interval", ZoneParamType::Number, "0" };
+                outListInfo[Delay]    = IZoneBehavior::ParamInfo{ "delay", ZoneParamType::Number, "0" };
+                outListInfo[Do]       = IZoneBehavior::ParamInfo{ "do", ZoneParamType::Actions, "" };
             }
             bool supportsActionParams() const override { return true; }
             bool supportsCaseList() const override { return true; }
 
-            void onEnter( ZoneEventContext& context ) const override
+            void onEnter( IZoneBehavior::EventContext& context ) const override
             {
                 context._pMemory->_timer.clear(); // 체류 주기는 들어온 프레임에 한 번 하고 시작한다
                 if ( readOn( context ) == ZoneActionEvent::Enter && context._bConditionTrue == SW_TRUE )
                     run( context );
             }
 
-            void onStay( ZoneEventContext& context, float32 deltaTime ) const override
+            void onStay( IZoneBehavior::EventContext& context, float32 deltaTime ) const override
             {
                 const ZoneActionEvent on     = readOn( context );
                 ZoneBehaviorMemory&   memory = *context._pMemory;
@@ -183,7 +183,7 @@ namespace sw
                 }
             }
 
-            void onExit( ZoneEventContext& context ) const override
+            void onExit( IZoneBehavior::EventContext& context ) const override
             {
                 const ZoneActionEvent on = readOn( context );
                 // 나가는 순간도 참 구간의 끝이다 — `Lost` 는 참이었으면 한 번 한다(다시 나오는 순간 해제).
@@ -206,8 +206,8 @@ namespace sw
                 SlotCount,
             };
 
-            static ZoneActionEvent readOn( const ZoneEventContext& context ) { return context._pModule->getEnum<ZoneActionEvent>( On ); }
-            static void            run( const ZoneEventContext& context ) { context.runFirstMatchingCase( context._pModule->getActions( Do ) ); }
+            static ZoneActionEvent readOn( const IZoneBehavior::EventContext& context ) { return context._pModule->getEnum<ZoneActionEvent>( On ); }
+            static void            run( const IZoneBehavior::EventContext& context ) { context.runFirstMatchingCase( context._pModule->getActions( Do ) ); }
         };
 
         /**
@@ -220,20 +220,20 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "PhysicsField"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 이동 시뮬레이션이다 — 바디를 모는 월드마다 같은 힘을 받는다(언리얼 `APhysicsVolume` 은 서버와 조종 클라이언트의 이동 컴포넌트가 함께 읽는다)
-            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            void              collectParamInfo( vector<IZoneBehavior::ParamInfo>& outListInfo ) const override
             {
                 outListInfo.resize( SlotCount );
-                outListInfo[Direction]    = ZoneParamInfo::makeEnum( "direction", ZoneFieldDirection::Uniform );
-                outListInfo[Axis]         = ZoneParamInfo{ "axis", ZoneParamType::Vector, "0,0,0" };
-                outListInfo[Strength]     = ZoneParamInfo{ "strength", ZoneParamType::Number, "0" };
-                outListInfo[FlowSpeed]    = ZoneParamInfo{ "flowSpeed", ZoneParamType::Number, "0" };
-                outListInfo[GravityScale] = ZoneParamInfo{ "gravityScale", ZoneParamType::Number, "1" };
-                outListInfo[Drag]         = ZoneParamInfo{ "drag", ZoneParamType::Number, "0" };
-                outListInfo[FluidDensity] = ZoneParamInfo{ "fluidDensity", ZoneParamType::Number, "0" };
-                outListInfo[Friction]     = ZoneParamInfo{ "friction", ZoneParamType::Number, "1" };
-                outListInfo[Up]           = ZoneParamInfo::makeEnum( "up", ZoneGravityUp::Scene );
+                outListInfo[Direction]    = IZoneBehavior::ParamInfo::makeEnum( "direction", ZoneFieldDirection::Uniform );
+                outListInfo[Axis]         = IZoneBehavior::ParamInfo{ "axis", ZoneParamType::Vector, "0,0,0" };
+                outListInfo[Strength]     = IZoneBehavior::ParamInfo{ "strength", ZoneParamType::Number, "0" };
+                outListInfo[FlowSpeed]    = IZoneBehavior::ParamInfo{ "flowSpeed", ZoneParamType::Number, "0" };
+                outListInfo[GravityScale] = IZoneBehavior::ParamInfo{ "gravityScale", ZoneParamType::Number, "1" };
+                outListInfo[Drag]         = IZoneBehavior::ParamInfo{ "drag", ZoneParamType::Number, "0" };
+                outListInfo[FluidDensity] = IZoneBehavior::ParamInfo{ "fluidDensity", ZoneParamType::Number, "0" };
+                outListInfo[Friction]     = IZoneBehavior::ParamInfo{ "friction", ZoneParamType::Number, "1" };
+                outListInfo[Up]           = IZoneBehavior::ParamInfo::makeEnum( "up", ZoneGravityUp::Scene );
             }
-            void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
+            void onStay( IZoneBehavior::EventContext& context, float32 /*deltaTime*/ ) const override
             {
                 if ( context._bConditionTrue == SW_FALSE )
                     return;
@@ -349,21 +349,21 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "NeedsEnvironment"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 몸 상태는 게임 상태다
-            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            void              collectParamInfo( vector<IZoneBehavior::ParamInfo>& outListInfo ) const override
             {
                 outListInfo.resize( SlotCount );
-                outListInfo[Key]   = ZoneParamInfo{ "key", ZoneParamType::Text, nullptr };
-                outListInfo[Value] = ZoneParamInfo{ "value", ZoneParamType::Number, "1" };
+                outListInfo[Key]   = IZoneBehavior::ParamInfo{ "key", ZoneParamType::Text, nullptr };
+                outListInfo[Value] = IZoneBehavior::ParamInfo{ "value", ZoneParamType::Number, "1" };
             }
 
             // shortcut: 같은 입력의 지역 둘에서 하나를 나가면 한 프레임 0 이 된다(남은 지역이 다음 프레임에 다시 쓴다). 그 한 프레임이 문제면 출처별 합산으로 바꾼다.
-            void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
+            void onStay( IZoneBehavior::EventContext& context, float32 /*deltaTime*/ ) const override
             {
                 const bool bOn = context._bConditionTrue == SW_TRUE;
                 write( context, bOn ? context._pModule->evaluateNumber( Value, context._world ) : 0.0f );
             }
 
-            void onExit( ZoneEventContext& context ) const override { write( context, 0.0f ); }
+            void onExit( IZoneBehavior::EventContext& context ) const override { write( context, 0.0f ); }
 
         private:
             /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledBehavior::getParam`). */
@@ -375,7 +375,7 @@ namespace sw
                 SlotCount,
             };
 
-            static void write( const ZoneEventContext& context, float32 value )
+            static void write( const IZoneBehavior::EventContext& context, float32 value )
             {
                 NeedsComponent* const pNeeds = context._pTarget != nullptr ? context._pTarget->getComponent<NeedsComponent>() : nullptr;
                 if ( pNeeds != nullptr ) // 몸 상태가 없는 대상(물체)은 할 일이 없다
@@ -391,14 +391,14 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "Blackboard"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // AI 판단은 서버가 돈다(클라이언트에는 AI 가 돌지 않는다)
-            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            void              collectParamInfo( vector<IZoneBehavior::ParamInfo>& outListInfo ) const override
             {
                 outListInfo.resize( SlotCount );
-                outListInfo[Key]   = ZoneParamInfo{ "key", ZoneParamType::Text, nullptr };
-                outListInfo[Value] = ZoneParamInfo{ "value", ZoneParamType::Number, "1" };
+                outListInfo[Key]   = IZoneBehavior::ParamInfo{ "key", ZoneParamType::Text, nullptr };
+                outListInfo[Value] = IZoneBehavior::ParamInfo{ "value", ZoneParamType::Number, "1" };
             }
 
-            void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
+            void onStay( IZoneBehavior::EventContext& context, float32 /*deltaTime*/ ) const override
             {
                 Blackboard* const pBoard = context._world.find<BlackboardWriteContextKey>();
                 if ( pBoard == nullptr )
@@ -412,7 +412,7 @@ namespace sw
                     (void)pBoard->clearByName( key );
             }
 
-            void onExit( ZoneEventContext& context ) const override
+            void onExit( IZoneBehavior::EventContext& context ) const override
             {
                 Blackboard* const    pBoard = context._world.find<BlackboardWriteContextKey>();
                 const hashed_string& key    = context._pModule->getTextName( Key );
@@ -447,13 +447,13 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "NavArea"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 길 찾기는 서버의 AI 가 쓴다
-            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            void              collectParamInfo( vector<IZoneBehavior::ParamInfo>& outListInfo ) const override
             {
                 outListInfo.resize( SlotCount );
-                outListInfo[Area]    = ZoneParamInfo{ "area", ZoneParamType::Text, nullptr };
-                outListInfo[Agents]  = ZoneParamInfo{ "agents", ZoneParamType::Text, "" };
-                outListInfo[Cost]    = ZoneParamInfo{ "cost", ZoneParamType::Number, "1" };
-                outListInfo[Blocked] = ZoneParamInfo{ "blocked", ZoneParamType::Number, "0" };
+                outListInfo[Area]    = IZoneBehavior::ParamInfo{ "area", ZoneParamType::Text, nullptr };
+                outListInfo[Agents]  = IZoneBehavior::ParamInfo{ "agents", ZoneParamType::Text, "" };
+                outListInfo[Cost]    = IZoneBehavior::ParamInfo{ "cost", ZoneParamType::Number, "1" };
+                outListInfo[Blocked] = IZoneBehavior::ParamInfo{ "blocked", ZoneParamType::Number, "0" };
             }
             bool validateModule( const ZoneCompiledBehavior& module, string_view sourceName ) const override
             {
@@ -503,14 +503,14 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "SurfaceChannel"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 젖음 · 진흙은 겉모습이다 — 월드마다 제 화면에 그린다(복제하지 않는다)
-            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            void              collectParamInfo( vector<IZoneBehavior::ParamInfo>& outListInfo ) const override
             {
                 outListInfo.resize( SlotCount );
-                outListInfo[Channel] = ZoneParamInfo{ "channel", ZoneParamType::Text, nullptr };
-                outListInfo[Rate]    = ZoneParamInfo{ "rate", ZoneParamType::Number, nullptr };
+                outListInfo[Channel] = IZoneBehavior::ParamInfo{ "channel", ZoneParamType::Text, nullptr };
+                outListInfo[Rate]    = IZoneBehavior::ParamInfo{ "rate", ZoneParamType::Number, nullptr };
             }
 
-            void onStay( ZoneEventContext& context, float32 deltaTime ) const override
+            void onStay( IZoneBehavior::EventContext& context, float32 deltaTime ) const override
             {
                 CharacterAppearanceComponent* const pAppearance = context._pTarget->getComponent<CharacterAppearanceComponent>();
                 const bool                          bHasSurface = pAppearance != nullptr && pAppearance->hasSurfaceState();
@@ -549,19 +549,19 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "SurfaceStamp"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 보이는 것만 고친다(충돌 · 내비 아님) — 월드마다 제 화면에 찍는다
-            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            void              collectParamInfo( vector<IZoneBehavior::ParamInfo>& outListInfo ) const override
             {
                 outListInfo.resize( SlotCount );
-                outListInfo[Shape]     = ZoneParamInfo::makeEnum( "shape", SurfaceStampShape::Print );
-                outListInfo[Size]      = ZoneParamInfo{ "size", ZoneParamType::Vector, nullptr };
-                outListInfo[Depth]     = ZoneParamInfo{ "depth", ZoneParamType::Number, nullptr };
-                outListInfo[RimHeight] = ZoneParamInfo{ "rimHeight", ZoneParamType::Number, "0" };
-                outListInfo[RimWidth]  = ZoneParamInfo{ "rimWidth", ZoneParamType::Number, "0" };
-                outListInfo[FillSpeed] = ZoneParamInfo{ "fillSpeed", ZoneParamType::Number, nullptr };
-                outListInfo[SpinSpeed] = ZoneParamInfo{ "spinSpeed", ZoneParamType::Number, "0" };
-                outListInfo[ArmCount]  = ZoneParamInfo{ "armCount", ZoneParamType::Number, "0" };
-                outListInfo[At]        = ZoneParamInfo::makeEnum( "at", ZoneStampAnchor::Target );
-                outListInfo[Interval]  = ZoneParamInfo{ "interval", ZoneParamType::Number, "0" };
+                outListInfo[Shape]     = IZoneBehavior::ParamInfo::makeEnum( "shape", SurfaceStampShape::Print );
+                outListInfo[Size]      = IZoneBehavior::ParamInfo{ "size", ZoneParamType::Vector, nullptr };
+                outListInfo[Depth]     = IZoneBehavior::ParamInfo{ "depth", ZoneParamType::Number, nullptr };
+                outListInfo[RimHeight] = IZoneBehavior::ParamInfo{ "rimHeight", ZoneParamType::Number, "0" };
+                outListInfo[RimWidth]  = IZoneBehavior::ParamInfo{ "rimWidth", ZoneParamType::Number, "0" };
+                outListInfo[FillSpeed] = IZoneBehavior::ParamInfo{ "fillSpeed", ZoneParamType::Number, nullptr };
+                outListInfo[SpinSpeed] = IZoneBehavior::ParamInfo{ "spinSpeed", ZoneParamType::Number, "0" };
+                outListInfo[ArmCount]  = IZoneBehavior::ParamInfo{ "armCount", ZoneParamType::Number, "0" };
+                outListInfo[At]        = IZoneBehavior::ParamInfo::makeEnum( "at", ZoneStampAnchor::Target );
+                outListInfo[Interval]  = IZoneBehavior::ParamInfo{ "interval", ZoneParamType::Number, "0" };
             }
             bool validateModule( const ZoneCompiledBehavior& module, string_view sourceName ) const override
             {
@@ -572,9 +572,9 @@ namespace sw
                 return makeStamp( module, GameplayContext{} ).validate( sourceName, module._name.c_str() );
             }
 
-            void onEnter( ZoneEventContext& context ) const override { context._pMemory->_timer.clear(); } // 들어온 프레임에 찍고 시작한다
+            void onEnter( IZoneBehavior::EventContext& context ) const override { context._pMemory->_timer.clear(); } // 들어온 프레임에 찍고 시작한다
 
-            void onStay( ZoneEventContext& context, float32 deltaTime ) const override
+            void onStay( IZoneBehavior::EventContext& context, float32 deltaTime ) const override
             {
                 if ( context._bConditionTrue == SW_FALSE )
                     return;

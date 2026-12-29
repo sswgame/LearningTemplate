@@ -142,17 +142,17 @@ namespace sw::editor
         const EditorSize          outerSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( listVisibleRow.size() ) ) };
         // 동작 칸은 맨 앞에 고정한다 - 맨 뒤면 칸이 많은 표에서 가로 스크롤 밖으로 밀려 행을 복사 · 삭제하지 못한다.
         // 폭은 줄 동작 단추를 모두 한 줄에 담는 값이다 - 고정 폭이면 글꼴 · 번역에 따라 뒤 단추가 칸 밖으로 잘린다.
-        const float32             spacing     = ImGui::GetStyle().ItemSpacing.x;
-        const float32             actionWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Duplicate" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) +
-                                                EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * CatalogTableEditorInternal::kActionButtonGapCount;
-        vector<EditorTableColumn> listTableColumn;
+        const float32                      spacing     = ImGui::GetStyle().ItemSpacing.x;
+        const float32                      actionWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Duplicate" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) +
+                                                         EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * CatalogTableEditorInternal::kActionButtonGapCount;
+        vector<EditorWidgets::TableColumn> listTableColumn;
         listTableColumn.reserve( group._listColumn.size() + static_cast<size_t>( CatalogTableEditorInternal::kExtraColumnCount ) );
-        listTableColumn.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::measured( actionWidth ) ) );
+        listTableColumn.push_back( EditorWidgets::TableColumn::fixed( "##actions", EditorWidth::measured( actionWidth ) ) );
         for ( const string& column : group._listColumn )
         {
-            listTableColumn.push_back( EditorTableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
+            listTableColumn.push_back( EditorWidgets::TableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
         }
-        listTableColumn.push_back( EditorTableColumn::fixed( "children", EditorWidth::px( CatalogTableEditorInternal::kChildColumnWidth ) ) );
+        listTableColumn.push_back( EditorWidgets::TableColumn::fixed( "children", EditorWidth::px( CatalogTableEditorInternal::kChildColumnWidth ) ) );
         if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##CatalogRows", listTableColumn, kTableFlags, outerSize ) )
         {
             ImGui::TableSetupScrollFreeze( 1, 1 );
@@ -304,12 +304,12 @@ namespace sw::editor
             ScopedEditorStyle cellStyle;
             if ( bAbsent && bEditing == false )
             {
-                cellStyle.push( EditorStyleColor{
+                cellStyle.push( ScopedEditorStyle::ColorValue{
                     ImGuiCol_FrameBg, Color{ 0.0f, 0.0f, 0.0f, CatalogTableEditorInternal::kRowShadeAlpha }
                 } ); // 속성이 없는 칸은 어둡게 — 비어 있는 값과 다르다
             }
             if ( bDim && bEditing == false )
-                cellStyle.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } ); // 물려받은 값은 흐리게 — 이 행이 적은 값이 아니다
+                cellStyle.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } ); // 물려받은 값은 흐리게 — 이 행이 적은 값이 아니다
             bChanged = EditorWidgets::drawTextField( "##cell", display, width );
         }
         if ( bMarkFirst )
@@ -438,15 +438,15 @@ namespace sw::editor
         drawChildSectionActions( section, inoutbFirstAdd );
         if ( section._listNode.empty() == false && section._listColumn.empty() == false )
         {
-            const bool                bActions    = section._type != CatalogChildSectionType::Field;
-            constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-            vector<EditorTableColumn> listTableColumn;
+            const bool                         bActions    = section._type != CatalogChildSectionType::Field;
+            constexpr ImGuiTableFlags          kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
+            vector<EditorWidgets::TableColumn> listTableColumn;
             listTableColumn.reserve( section._listColumn.size() + 1 );
             if ( bActions )
-                listTableColumn.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::px( CatalogTableEditorInternal::kChildActionColumnWidth ) ) );
+                listTableColumn.push_back( EditorWidgets::TableColumn::fixed( "##actions", EditorWidth::px( CatalogTableEditorInternal::kChildActionColumnWidth ) ) );
             for ( const string& column : section._listColumn )
             {
-                listTableColumn.push_back( EditorTableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
+                listTableColumn.push_back( EditorWidgets::TableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
             }
             if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##ChildRows", listTableColumn, kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( section._listNode.size() ) ) } ) )
             {
@@ -506,7 +506,7 @@ namespace sw::editor
         const int32 firstColumn = bActions ? 1 : 0;
         for ( size_t cellIndex = 0; cellIndex < node._listCell.size(); ++cellIndex )
         {
-            const CatalogChildCell& cell = node._listCell[cellIndex];
+            const CatalogChildNode::Cell& cell = node._listCell[cellIndex];
             ImGui::TableSetColumnIndex( firstColumn + static_cast<int32>( cellIndex ) );
             const ScopedEditorID idScope2( cell._column.c_str() );
             const bool           bReadOnly = bLocked || ( cell._bKey && node._bInherited );
@@ -600,7 +600,7 @@ namespace sw::editor
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoKeysYet" ) );
         }
-        for ( const CatalogCurveKey& key : curve._listKey )
+        for ( const CatalogCurve::Key& key : curve._listKey )
         {
             const ScopedEditorID idScope2( key._elementIndex );
             // 폭을 칸마다 넘긴다 — 남은 폭 전부를 쓰면 첫 칸이 줄을 다 차지해 값 · 보간 칸이 창 밖으로 밀렸다.

@@ -92,35 +92,6 @@ namespace sw
 
     class LoopbackNetwork;
 
-    /** @brief 루프백 망의 엔드포인트 하나입니다. */
-    class SW_API LoopbackTransport final : public INetTransport
-    {
-    public:
-        LoopbackTransport( LoopbackNetwork* pNetwork, const NetAddress& address );
-
-        [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
-        [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
-        NetAddress         getLocalAddress() const override { return _address; }
-        void               update( MonotonicNanoseconds now ) override;
-        /** @brief 날아가는 패킷을 배달하고(`LoopbackNetwork::deliverInFlight`) 받은 편지함이 비었으면 잠듭니다 — 이 주소로 보낸 패킷(`LoopbackNetwork::enqueue`)과 `wake` 가 깨운다. */
-        bool waitForReceive( Duration timeout ) override;
-        void wake() override;
-        /** @brief `waitForReceive` 에서 자는 스레드가 편지함 · 깨움을 다시 보게 합니다. 망이 이 주소로 보낸 패킷을 넣은 뒤 잠금 밖에서 부른다. */
-        void notifyActivity();
-
-        // 망이 부릅니다 — 망의 잠금을 잡은 채로.
-        void deliver( const NetAddress& from, SecretBuffer&& buffer );
-        bool popInbox( NetAddress& outFrom, SecretBuffer& outBuffer );
-        bool hasInbox() const { return _listInbox.empty() == false; }
-
-    private:
-        LoopbackNetwork*           _pNetwork;
-        deque<NetReceivedDatagram> _listInbox;
-        NetAddress                 _address;
-        atomic<bool>               _bWakeRequested; ///< `wake` 가 켜고 `waitForReceive` 가 끈다(아무 스레드)
-        atomic<uint32>             _activityEpoch;  ///< `notifyActivity` 가 올리는 세대 — `waitForReceive` 가 이 워드에서 잠든다
-    };
-
     /**
      * @class LoopbackNetwork
      * @brief 엔드포인트들을 들고 보낸 패킷을 보낸 순서대로 배달합니다 — 회선을 나쁘게 하지 않습니다(나쁜 회선은 엔드포인트에 씌운 `NetEmulationTransport`).
@@ -132,25 +103,54 @@ namespace sw
     class SW_API LoopbackNetwork
     {
     public:
+        /** @brief 루프백 망의 엔드포인트 하나입니다. */
+        class SW_API Transport final : public INetTransport
+        {
+        public:
+            Transport( LoopbackNetwork* pNetwork, const NetAddress& address );
+
+            [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
+            [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
+            NetAddress         getLocalAddress() const override { return _address; }
+            void               update( MonotonicNanoseconds now ) override;
+            /** @brief 날아가는 패킷을 배달하고(`LoopbackNetwork::deliverInFlight`) 받은 편지함이 비었으면 잠듭니다 — 이 주소로 보낸 패킷(`LoopbackNetwork::enqueue`)과 `wake` 가 깨운다. */
+            bool waitForReceive( Duration timeout ) override;
+            void wake() override;
+            /** @brief `waitForReceive` 에서 자는 스레드가 편지함 · 깨움을 다시 보게 합니다. 망이 이 주소로 보낸 패킷을 넣은 뒤 잠금 밖에서 부른다. */
+            void notifyActivity();
+
+            // 망이 부릅니다 — 망의 잠금을 잡은 채로.
+            void deliver( const NetAddress& from, SecretBuffer&& buffer );
+            bool popInbox( NetAddress& outFrom, SecretBuffer& outBuffer );
+            bool hasInbox() const { return _listInbox.empty() == false; }
+
+        private:
+            LoopbackNetwork*           _pNetwork;
+            deque<NetReceivedDatagram> _listInbox;
+            NetAddress                 _address;
+            atomic<bool>               _bWakeRequested; ///< `wake` 가 켜고 `waitForReceive` 가 끈다(아무 스레드)
+            atomic<uint32>             _activityEpoch;  ///< `notifyActivity` 가 올리는 세대 — `waitForReceive` 가 이 워드에서 잠든다
+        };
+
         LoopbackNetwork();
 
         LoopbackNetwork( const LoopbackNetwork& )            = delete;
         LoopbackNetwork& operator=( const LoopbackNetwork& ) = delete;
 
         /** @brief 엔드포인트를 만듭니다. 같은 포트가 있으면 nullptr 입니다. */
-        LoopbackTransport* createEndpoint( uint16 port );
+        Transport* createEndpoint( uint16 port );
         /** @brief 날아가는 패킷을 모두 받는 엔드포인트의 받은 편지함으로 옮깁니다(보낸 순서). */
         void deliverInFlight();
 
-        // LoopbackTransport 가 부른다.
+        // Transport 가 부른다.
         void enqueue( const NetAddress& from, const NetAddress& to, const uint8* pData, int32 size );
         /** @brief @p pEndpoint 의 받은 편지함에서 하나를 꺼냅니다(잠금 안에서). */
-        bool takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer );
-        bool hasDatagram( const LoopbackTransport* pEndpoint ) const;
+        bool takeDatagram( Transport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer );
+        bool hasDatagram( const Transport* pEndpoint ) const;
 
     private:
         /** @brief 주소가 @p address 인 엔드포인트입니다. 없으면(닫힌 포트) nullptr 입니다. */
-        LoopbackTransport* findEndpointLocked( const NetAddress& address ) SW_REQUIRES_LOCK( _mutex );
+        Transport* findEndpointLocked( const NetAddress& address ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         struct InFlight
@@ -160,8 +160,8 @@ namespace sw
             NetAddress   _to{};
         };
 
-        mutable mutex                                                   _mutex;
-        PagedArray<LoopbackTransport, PagedArraySequence> _listEndpoint SW_GUARDED_BY( _mutex ); ///< 엔드포인트 주소가 움직이지 않는다
-        vector<InFlight> _listInFlight                                  SW_GUARDED_BY( _mutex ); ///< 보낸 순서
+        mutable mutex                                           _mutex;
+        PagedArray<Transport, PagedArraySequence> _listEndpoint SW_GUARDED_BY( _mutex ); ///< 엔드포인트 주소가 움직이지 않는다
+        vector<InFlight> _listInFlight                          SW_GUARDED_BY( _mutex ); ///< 보낸 순서
     };
 } // namespace sw

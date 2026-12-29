@@ -51,7 +51,7 @@ namespace sw
         /**
          * @brief `latency=80 jitter=20 lossPercent=5 duplicatePercent=1 reorderPercent=2 bandwidthKBps=256` 같은 덮어쓰기를 @p base 에 얹은 조건을 돌려줍니다.
          * @details 키는 개발 도구의 시작 값(`-gv_netEmulation*`, `NetEmulationSubsystem`)과 같은 단위입니다. 빈칸으로 나누며, 모르는 키나 음수 · 숫자가 아닌 값(`inf` · `nan`),
-         *          칸의 범위를 넘는 값(나노초 int64 를 넘는 지연, int32 바이트를 넘는 회선 속도)이면 `ErrorType::InvalidArgument`(대상은 틀린 토큰 · 키)이고
+         *          칸의 범위를 넘는 값(나노초 int64 를 넘는 지연, int32 바이트를 넘는 회선 속도)이면 `Error::Type::InvalidArgument`(대상은 틀린 토큰 · 키)이고
          *          부르는 쪽의 조건은 그대로다(돌려준 값만 쓴다).
          */
         [[nodiscard]] static expected<NetEmulationConditions> parseOverrides( string_view text, const NetEmulationConditions& base );
@@ -85,21 +85,6 @@ namespace sw
         [[nodiscard]] static bool tryParseLine( string_view line, NetEmulationReport& outReport );
     };
 
-    /** @brief 에뮬레이션이 처리한 패킷 수입니다. */
-    struct NetEmulationStats
-    {
-        uint64 _sentCount{ 0 };    ///< 안쪽 전송에 넘긴 패킷(중복 포함).
-        uint64 _droppedCount{ 0 }; ///< 손실이나 큐 넘침으로 버린 패킷.
-        uint64 _duplicatedCount{ 0 };
-        uint64 _reorderedCount{ 0 };       ///< 일부러 늦춘 패킷.
-        uint64 _queueDropCount{ 0 };       ///< 버린 패킷 중 대역폭 큐 넘침으로 버린 것.
-        uint64 _filteredCount{ 0 };        ///< 버린 패킷 중 필터가 버린 것.
-        uint64 _corruptedCount{ 0 };       ///< 한 바이트를 뒤집어 넘긴 패킷(버리지 않는다).
-        uint64 _outageDroppedCount{ 0 };   ///< 끊김(`startOutage`) 동안 버린 패킷(보내기와 받기).
-        uint64 _incomingDroppedCount{ 0 }; ///< 받는 쪽 조건의 손실로 버린 패킷.
-        uint64 _incomingDelayedCount{ 0 }; ///< 받는 쪽 조건으로 늦춰 넘긴 패킷.
-    };
-
     /**
      * @class NetEmulationTransport
      * @brief 다른 전송을 감싸 보내는 쪽에서 회선을 흉내 냅니다. `NetEndpoint` 는 이것을 일반 전송으로 받습니다.
@@ -116,6 +101,21 @@ namespace sw
     class SW_API NetEmulationTransport final : public INetTransport
     {
     public:
+        /** @brief 에뮬레이션이 처리한 패킷 수입니다. */
+        struct Stats
+        {
+            uint64 _sentCount{ 0 };    ///< 안쪽 전송에 넘긴 패킷(중복 포함).
+            uint64 _droppedCount{ 0 }; ///< 손실이나 큐 넘침으로 버린 패킷.
+            uint64 _duplicatedCount{ 0 };
+            uint64 _reorderedCount{ 0 };       ///< 일부러 늦춘 패킷.
+            uint64 _queueDropCount{ 0 };       ///< 버린 패킷 중 대역폭 큐 넘침으로 버린 것.
+            uint64 _filteredCount{ 0 };        ///< 버린 패킷 중 필터가 버린 것.
+            uint64 _corruptedCount{ 0 };       ///< 한 바이트를 뒤집어 넘긴 패킷(버리지 않는다).
+            uint64 _outageDroppedCount{ 0 };   ///< 끊김(`startOutage`) 동안 버린 패킷(보내기와 받기).
+            uint64 _incomingDroppedCount{ 0 }; ///< 받는 쪽 조건의 손실로 버린 패킷.
+            uint64 _incomingDelayedCount{ 0 }; ///< 받는 쪽 조건으로 늦춰 넘긴 패킷.
+        };
+
         REFLECT_BODY( DevReflect );
         explicit NetEmulationTransport( INetTransport* pInner, uint32 seed = 1u );
 
@@ -145,7 +145,7 @@ namespace sw
         void wake() override;
         void markHandshakeComplete( const NetAddress& remote ) override;
 
-        NetEmulationStats getStats() const;
+        Stats getStats() const;
 
     public:
         /** @brief 조건으로 늦춘 패킷 하나입니다(보내기 · 받기 같은 꼴). 늦춘 데이터그램은 지우는 버퍼에 둔다(로그인 토큰 · 비밀번호가 실린 프레임이 지나간다). */
@@ -198,7 +198,7 @@ namespace sw
         PROPERTY( NoSave )
         NetEmulationConditions                     _defaultConditions;
         NetEmulationConditions _incomingConditions SW_GUARDED_BY( _mutex );
-        NetEmulationStats _stats                   SW_GUARDED_BY( _mutex );
+        Stats _stats                               SW_GUARDED_BY( _mutex );
         MonotonicNanoseconds _time                 SW_GUARDED_BY( _mutex );
         MonotonicNanoseconds _outageUntil          SW_GUARDED_BY( _mutex ); ///< 이 시각 전까지 보내고 받는 것을 모두 버린다(min() 이면 끊김 없음)
         uint64 _order                              SW_GUARDED_BY( _mutex );

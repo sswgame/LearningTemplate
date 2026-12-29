@@ -62,7 +62,7 @@ namespace sw
         return listRun;
     }
 
-    bool SquadTrial::start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed, Duration timeLimit )
+    bool SquadTrial::start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadBattle::Modifiers& modifiers, uint32 seed, Duration timeLimit )
     {
         const bool bStarted = _battle.start( setup, weapons, projectiles, modifiers, seed );
         _stepCount          = 0;

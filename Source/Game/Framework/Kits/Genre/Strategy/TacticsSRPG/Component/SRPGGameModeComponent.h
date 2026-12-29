@@ -211,7 +211,7 @@ namespace sw
             return _field.transform( []( const SRPGBattlefield& field )
             {
                 int32 total = 0;
-                for ( const SRPGUnit& unit : field.getUnits() )
+                for ( const SRPGBattlefield::Unit& unit : field.getUnits() )
                 {
                     total += unit._team == kEnemyTeam && unit._bAlive == SW_TRUE ? unit._hp : 0;
                 }

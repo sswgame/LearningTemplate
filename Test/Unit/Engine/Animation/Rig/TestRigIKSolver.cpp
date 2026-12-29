@@ -47,7 +47,7 @@ namespace
     }
 
     /** @brief 엉덩 바로 아래 @p distance 만큼 떨어진 목표로 깊게 굽은 다리를 풀고, 엉덩 ↔ 발 거리를 반환합니다. */
-    float32 solveBelowHip( float32 distance, const RigTwoBoneSettings& settings, bool& outReached )
+    float32 solveBelowHip( float32 distance, const RigIKSolver::TwoBoneSettings& settings, bool& outReached )
     {
         RigPoseBuffer pose;
         makeLeg( kFoldedKnee, kFoldedFoot, pose );
@@ -77,9 +77,9 @@ namespace
 SW_TEST_CASE( RigIKSolverTest, BendDirectionDecidesAStraightChain )
 {
     const float3       target{ 0.0f, 0.2f, 0.0f }; // 엉덩에서 0.8 m — 굽혀야 닿는다
-    RigTwoBoneSettings forward{};
+    RigIKSolver::TwoBoneSettings forward{};
     forward._bendDirection = float3{ 0.0f, 0.0f, 1.0f };
-    RigTwoBoneSettings backward{};
+    RigIKSolver::TwoBoneSettings backward{};
     backward._bendDirection = float3{ 0.0f, 0.0f, -1.0f };
 
     RigPoseBuffer straight;
@@ -99,7 +99,7 @@ SW_TEST_CASE( RigIKSolverTest, BendDirectionDecidesAStraightChain )
     const float3  backBentFoot{ 0.0f, -0.5f, 0.001f };
     RigPoseBuffer backBent;
     makeLeg( backBentKnee, backBentFoot, backBent );
-    SW_EXPECT_TRUE( RigIKSolver::solveTwoBone( backBent, kHip, kKnee, kFoot, target, nullptr, RigTwoBoneSettings{}, RigSolveSpace{} ) );
+    SW_EXPECT_TRUE( RigIKSolver::solveTwoBone( backBent, kHip, kKnee, kFoot, target, nullptr, RigIKSolver::TwoBoneSettings{}, RigSolveSpace{} ) );
     SW_EXPECT_TRUE( backBent.getModelPosition( kKnee )._z < -0.05f );
     makeLeg( backBentKnee, backBentFoot, backBent );
     SW_EXPECT_TRUE( RigIKSolver::solveTwoBone( backBent, kHip, kKnee, kFoot, target, nullptr, forward, RigSolveSpace{} ) );
@@ -120,7 +120,7 @@ SW_TEST_CASE( RigIKSolverTest, BendDirectionDecidesAStraightChain )
  */
 SW_TEST_CASE( RigIKSolverTest, BendDirectionHoldsWhenTheTargetSwingsAway )
 {
-    RigTwoBoneSettings forward{};
+    RigIKSolver::TwoBoneSettings forward{};
     forward._bendDirection = float3{ 0.0f, 0.0f, 1.0f };
     for ( const float32 kneeOffset : { 0.0f, 0.02f, -0.001f, -0.025f } )
     {
@@ -164,7 +164,7 @@ SW_TEST_CASE( RigIKSolverTest, UnreachableTargetExtendsTowardIt )
     makeLeg( kBentKnee, kBentFoot, pose );
     const float32 reach = measureSegment( pose, kHip, kKnee ) + measureSegment( pose, kKnee, kFoot );
     const float3  target{ 0.0f, -3.0f, 0.5f };
-    SW_EXPECT_FALSE( RigIKSolver::solveTwoBone( pose, kHip, kKnee, kFoot, target, nullptr, RigTwoBoneSettings{}, RigSolveSpace{} ) );
+    SW_EXPECT_FALSE( RigIKSolver::solveTwoBone( pose, kHip, kKnee, kFoot, target, nullptr, RigIKSolver::TwoBoneSettings{}, RigSolveSpace{} ) );
 
     const float3 expected = kHipPosition + ( target - kHipPosition ).normalized() * reach;
     SW_EXPECT_NEAR( ( pose.getModelPosition( kFoot ) - expected ).getLength(), 0.0f, 1.0e-3f );
@@ -179,7 +179,7 @@ SW_TEST_CASE( RigIKSolverTest, UnreachableTargetExtendsTowardIt )
 SW_TEST_CASE( RigIKSolverTest, PoleSetsTheBendPlane )
 {
     const float3       target{ 0.0f, 0.2f, 0.0f };
-    RigTwoBoneSettings forward{};
+    RigIKSolver::TwoBoneSettings forward{};
     forward._bendDirection = float3{ 0.0f, 0.0f, 1.0f };
 
     for ( const float32 side : { 1.0f, -1.0f } )
@@ -214,7 +214,7 @@ SW_TEST_CASE( RigIKSolverTest, SoftRatioEasesIntoFullExtension )
     makeLeg( kFoldedKnee, kFoldedFoot, reference );
     const float32 reach = measureSegment( reference, kHip, kKnee ) + measureSegment( reference, kKnee, kFoot );
 
-    RigTwoBoneSettings soft{};
+    RigIKSolver::TwoBoneSettings soft{};
     soft._softRatio         = 0.9f;
     const float32 softStart = reach * soft._softRatio;
     const float32 softRange = reach - softStart;
@@ -238,7 +238,7 @@ SW_TEST_CASE( RigIKSolverTest, SoftRatioEasesIntoFullExtension )
     }
 
     // 끄면 같은 목표에서 끝까지 편다.
-    const float32 hard = solveBelowHip( reach, RigTwoBoneSettings{}, bReached );
+    const float32 hard = solveBelowHip( reach, RigIKSolver::TwoBoneSettings{}, bReached );
     SW_EXPECT_TRUE( hard > expected + 0.02f );
 
     // 애니메이션이 이미 시작 거리보다 더 편 다리는 지금 끝 자리가 목표면 그대로다 — 평지에 선 다리를 굽히지 않는다.

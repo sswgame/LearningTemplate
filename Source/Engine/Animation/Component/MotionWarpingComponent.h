@@ -24,37 +24,6 @@ namespace sw
 {
     class MotionWarpingComponent;
 
-    /** @brief 이름 붙은 워프 목표 하나입니다(월드 자리 · 요). */
-    struct MotionWarpTarget
-    {
-        hashed_string _name{};
-        float3        _position{};
-        float32       _yaw{ 0.0f }; ///< 라디안, +Z 가 0 · +X 가 +π/2(`atan2( x, z )`)
-    };
-
-    /** @brief 열린 워프 창 하나입니다. */
-    struct MotionWarpWindow
-    {
-        hashed_string             _target{};
-        const IAnimationPlayable* _pClip{ nullptr };
-        float32                   _endTime{ 0.0f }; ///< 클립 시각(초)
-        bool                      _bTranslation{ true };
-        bool                      _bRotation{ true };
-        bool                      _bVertical{ false };
-        bool                      _bEnding{ false }; ///< 구간 끝이 울렸다 — 이번 프레임의 루트 모션까지 휜 뒤 닫는다(끝 프레임이 비율 1 을 받는다)
-    };
-
-    /** @class MotionWarpingRootMotionModifier @brief 애니메이터에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). */
-    class SW_API MotionWarpingRootMotionModifier final : public IRootMotionModifier
-    {
-    public:
-        explicit MotionWarpingRootMotionModifier( MotionWarpingComponent& owner );
-        void modifyRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame ) override;
-
-    private:
-        MotionWarpingComponent& _owner;
-    };
-
     /**
      * @class MotionWarpingComponent
      * @brief 워프 목표 표와 열린 창을 들고, 같은 오브젝트의 애니메이터에 루트 모션 고치는 쪽으로 붙습니다. 파일 머리말 참고.
@@ -62,9 +31,28 @@ namespace sw
     REFLECT( Category = "Animation", DisplayName = "Motion Warping", Tooltip = "Warps root motion inside notify windows so the clip ends at a named target" )
     class SW_API MotionWarpingComponent : public Component
     {
-        friend class MotionWarpingRootMotionModifier;
 
     public:
+        /** @brief 이름 붙은 워프 목표 하나입니다(월드 자리 · 요). */
+        struct WarpTarget
+        {
+            hashed_string _name{};
+            float3        _position{};
+            float32       _yaw{ 0.0f }; ///< 라디안, +Z 가 0 · +X 가 +π/2(`atan2( x, z )`)
+        };
+
+        /** @brief 열린 워프 창 하나입니다. */
+        struct WarpWindow
+        {
+            hashed_string             _target{};
+            const IAnimationPlayable* _pClip{ nullptr };
+            float32                   _endTime{ 0.0f }; ///< 클립 시각(초)
+            bool                      _bTranslation{ true };
+            bool                      _bRotation{ true };
+            bool                      _bVertical{ false };
+            bool                      _bEnding{ false }; ///< 구간 끝이 울렸다 — 이번 프레임의 루트 모션까지 휜 뒤 닫는다(끝 프레임이 비율 1 을 받는다)
+        };
+
         REFLECT_BODY();
 
         explicit MotionWarpingComponent( GameObject& owner );
@@ -80,14 +68,14 @@ namespace sw
         /** @brief 목표를 뺍니다. */
         void clearWarpTarget( const hashed_string& name );
         /** @brief 이름의 목표입니다. 없으면 nullptr 입니다. */
-        const MotionWarpTarget* findWarpTarget( const hashed_string& name ) const;
+        const WarpTarget* findWarpTarget( const hashed_string& name ) const;
 
         /**
          * @brief 창을 엽니다(`MotionWarp` 처리기가 구간 시작에서 부릅니다). 같은 클립의 같은 목표 창이 열려 있으면 바꿉니다.
          * @details 창의 클립은 같은 오브젝트 애니메이터가 현재 · 다음 슬롯에서 바로 재생하는 클립이어야 한다. 아니면(블렌드 스페이스 표본 · 포즈 노드 입력 · 레이어) 오류를 남기고 false 입니다.
          *          언리얼 Motion Warping 도 워프 창은 몽타주(루트 모션을 내는 클립) 위의 구간이다.
          */
-        [[nodiscard]] bool beginWindow( const MotionWarpWindow& window );
+        [[nodiscard]] bool beginWindow( const WarpWindow& window );
         /** @brief 창을 닫습니다(구간 끝). 이번 프레임의 루트 모션까지는 휘고 닫습니다 — 알림이 루트 모션보다 먼저 처리된다. */
         void endWindow( const hashed_string& target, const IAnimationPlayable* pClip );
         /** @brief 열린 창 수입니다. */
@@ -95,6 +83,17 @@ namespace sw
         uint32 getOpenWindowCount() const { return static_cast<uint32>( _listWindow.size() ); }
 
     private:
+        /** @class RootMotionModifier @brief 애니메이터에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). */
+        class SW_API RootMotionModifier final : public IRootMotionModifier
+        {
+        public:
+            explicit RootMotionModifier( MotionWarpingComponent& owner );
+            void modifyRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame ) override;
+
+        private:
+            MotionWarpingComponent& _owner;
+        };
+
         /** @brief 이번 프레임의 루트 모션을 열린 창의 목표로 휩니다(게임 스레드). */
         void warpRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame );
         void linkToAnimator();
@@ -102,11 +101,11 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        MotionWarpingRootMotionModifier _binding;
+        RootMotionModifier _binding;
         PROPERTY( NoSave )
-        vector<MotionWarpTarget> _listTarget;
+        vector<WarpTarget> _listTarget;
         PROPERTY( NoSave )
-        vector<MotionWarpWindow> _listWindow;
-        Subscription             _animatorRegistration; ///< 애니메이터의 루트 모션 수정자 등록 구독(놓으면 빠진다)
+        vector<WarpWindow> _listWindow;
+        Subscription       _animatorRegistration; ///< 애니메이터의 루트 모션 수정자 등록 구독(놓으면 빠진다)
     };
 } // namespace sw

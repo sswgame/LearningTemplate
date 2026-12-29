@@ -143,7 +143,7 @@ namespace sw
                     return; // 깊이 오류는 규칙 · 리플렉션 훑기가 알린다
                 const utf8* pName           = node.getName();
                 const bool  bCatalogElement = StringUtil::isNullOrEmpty( pName ) == false && editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) ) == nullptr;
-                for ( XMLAttribute attribute = bCatalogElement ? node.getFirstAttribute() : XMLAttribute{}; attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = bCatalogElement ? node.getFirstAttribute() : XMLNode::Attribute{}; attribute.isValid(); attribute = attribute.getNext() )
                 {
                     const string_view value = node.getAttributeText( attribute.getName() );
                     if ( TextGatherer::isLikelyUserFacingText( value ) == false || hasAssetRule( project, origin, pName, attribute.getName() ) )
@@ -287,7 +287,7 @@ namespace sw
              * @brief PO 항목 @p entry 가 번역 표에 없는 편집이면 true 입니다 — 글이 다르거나, 확인을 뗐거나(지금 원문의 fuzzy), 번역가 메모가 다르다.
              * @details 표를 쓰는 길은 있는 PO 를 함께 다시 쓰므로(`refreshProjectPo`) 표보다 앞선 것은 사람이 PO 에 적은 것뿐이다. 비운 번역은 가져오기도 건너뛰므로 편집으로 보지 않는다.
              */
-            static bool isPoOnlyEdit( const PortableObjectEntry& entry, const map<string, const SourceTextEntry*>& mapSource, const TranslationTable& translation )
+            static bool isPoOnlyEdit( const PortableObjectFile::Entry& entry, const map<string, const SourceTextEntry*>& mapSource, const TranslationTable& translation )
             {
                 if ( entry._translation.empty() )
                     return false;
@@ -314,7 +314,7 @@ namespace sw
 
             /** @brief 1) 해시가 없는 번역은 현재 원문의 번역으로 받고, 현재 번역은 메모리에 쌓고, 원문이 없는 키의 번역은 뺍니다. */
             static void reconcileTranslation( const map<string, const SourceTextEntry*>& mapSource, TranslationTable& inoutTranslation, TranslationMemory& inoutMemory,
-                                              LocalizationCultureReport& inoutCultureReport )
+                                              LocalizationGatherResult::CultureReport& inoutCultureReport )
             {
                 vector<string> listOrphan;
                 for ( auto& [key, entry] : inoutTranslation.getMutableEntries() )
@@ -343,14 +343,14 @@ namespace sw
 
             /** @brief 2) 없는 번역과 오래된 번역을 메모리로 채웁니다. 같은 원문은 그대로 채우고, 비슷한 원문은 검토 표시를 붙입니다(번역이 없는 항목만). */
             static void prefillFromMemory( const map<string, const SourceTextEntry*>& mapSource, const TranslationMemory& memory, TranslationTable& inoutTranslation,
-                                           LocalizationCultureReport& inoutCultureReport )
+                                           LocalizationGatherResult::CultureReport& inoutCultureReport )
             {
                 for ( const auto& [key, pSource] : mapSource )
                 {
                     const TranslationState state = inoutTranslation.computeState( key, pSource );
                     if ( state != TranslationState::Missing && state != TranslationState::Stale )
                         continue;
-                    TranslationMemoryMatch match;
+                    TranslationMemory::Match match;
                     if ( memory.tryGetBestMatch( pSource->_source, match ) == false )
                         continue;
                     if ( match._bExact == false && state == TranslationState::Stale )
@@ -369,7 +369,7 @@ namespace sw
 
             /** @brief 3) 원문 키마다 번역 상태를 세고 번역을 검사합니다. */
             static void countAndValidate( const string& culture, const map<string, const SourceTextEntry*>& mapSource, const TranslationTable& translation,
-                                          LocalizationCultureReport& inoutCultureReport, TextGatherReport& inoutReport )
+                                          LocalizationGatherResult::CultureReport& inoutCultureReport, TextGatherReport& inoutReport )
             {
                 for ( const auto& [key, pSource] : mapSource )
                 {
@@ -387,10 +387,10 @@ namespace sw
             static void updateTranslation( const DiskPath& projectPath, const string& culture, const map<string, const SourceTextEntry*>& mapSource, WriteMode mode,
                                            LocalizationGatherResult& inoutResult )
             {
-                LocalizationCultureReport& cultureReport = inoutResult._listCulture.emplace_back();
-                cultureReport._culture                   = culture;
-                const DiskPath      path                 = LocalizationProject::makeTranslationPath( projectPath, culture );
-                const DiskPath      memoryPath           = makeMemoryPath( projectPath, culture );
+                LocalizationGatherResult::CultureReport& cultureReport = inoutResult._listCulture.emplace_back();
+                cultureReport._culture                                 = culture;
+                const DiskPath      path                               = LocalizationProject::makeTranslationPath( projectPath, culture );
+                const DiskPath      memoryPath                         = makeMemoryPath( projectPath, culture );
                 editor::AssetWriter writer{ editor::AssetWriteBaseline::Captured };
                 writer.acceptRead( editor::AssetReadBaseline{ path } );
                 writer.acceptRead( editor::AssetReadBaseline{ memoryPath } );
@@ -462,9 +462,9 @@ namespace sw
                 file._projectName = project._name;
                 for ( const auto& [key, pSource] : mapSource )
                 {
-                    PortableObjectEntry& entry = file._listEntry.emplace_back();
-                    entry._context             = key;
-                    entry._source              = pSource->_source;
+                    PortableObjectFile::Entry& entry = file._listEntry.emplace_back();
+                    entry._context                   = key;
+                    entry._source                    = pSource->_source;
                     if ( pSource->_context.empty() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> commentBuilder;
@@ -725,7 +725,7 @@ namespace sw
                 {
                     details.appendFormat( "\n  - %#", key );
                 }
-                for ( const LocalizationCultureReport& culture : result._listCulture )
+                for ( const LocalizationGatherResult::CultureReport& culture : result._listCulture )
                 {
                     details.appendFormat( "\n  %#: %# current, %# stale, %# review, %# missing, %# orphan removed, %# exact + %# fuzzy from translation memory", culture._culture,
                                           culture._arrStateCount[TranslationState::Current], culture._arrStateCount[TranslationState::Stale], culture._arrStateCount[TranslationState::Review], culture._arrStateCount[TranslationState::Missing], culture._orphanCount, culture._prefilledExact,
@@ -756,7 +756,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "LocalizationTools.ProjectGatherIssueSee", "[CheckText] project '%#': %# gather issue(s) - see the lines above", result._projectName.c_str(), result._report._listIssue.size() );
                     bClean = false;
                 }
-                for ( const LocalizationCultureReport& culture : result._listCulture )
+                for ( const LocalizationGatherResult::CultureReport& culture : result._listCulture )
                 {
                     const bool bIncompleteStaged = culture._bStaged && culture.countIncomplete() > 0;
                     if ( bIncompleteStaged == false )
@@ -1074,9 +1074,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "LocalizationTools.TranslationNotLoaded", "Translation table is not loaded: %#", read.error() );
                 return false;
             }
-            uint32                     editCount{ 0 };
-            const PortableObjectEntry* pFirstEdit{ nullptr };
-            for ( const PortableObjectEntry& entry : file._listEntry )
+            uint32                           editCount{ 0 };
+            const PortableObjectFile::Entry* pFirstEdit{ nullptr };
+            for ( const PortableObjectFile::Entry& entry : file._listEntry )
             {
                 if ( Internal::isPoOnlyEdit( entry, mapSource, translation ) == false )
                     continue;
@@ -1167,7 +1167,7 @@ namespace sw
         if ( LocalizationToolsInternal::loadMemoryOrLog( memoryPath, culture, "ImportPo", memory ) == false )
             return false;
 
-        for ( const PortableObjectEntry& poEntry : file._listEntry )
+        for ( const PortableObjectFile::Entry& poEntry : file._listEntry )
         {
             ++outResult._entryCount;
             const auto sourceIt = mapSource.find( poEntry._context );

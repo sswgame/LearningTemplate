@@ -22,27 +22,27 @@ namespace sw::editor
     class EditorGizmoViewModel;
     class EditorViewportCamera;
 
-    /** @brief 씬 뷰 이미지를 그린 카메라(에디터 카메라)의 이번 프레임 값입니다. */
-    struct EditorViewportFrame
-    {
-        float4x4      _view{};
-        float4x4      _projection{};
-        float4x4      _viewProj{};
-        uint64        _cameraObjectID{ 0 };                       ///< 에디터 카메라 오브젝트(상자 선택이 고르지 않는다)
-        ViewDimension _cameraDimension{ ViewDimension::Scene3D }; ///< 카메라가 보는 차원. 도구 막대의 2D/3D 고르기와 따로 판정한다
-    };
-
     /**
      * @struct EditorViewportClientViewModel
      * @brief 씬 뷰 클라이언트의 Model 함수 모음입니다(메인 스레드, 상태 없음).
      */
     struct SW_EDITOR_API EditorViewportClientViewModel
     {
+        /** @brief 씬 뷰 이미지를 그린 카메라(에디터 카메라)의 이번 프레임 값입니다. */
+        struct Frame
+        {
+            float4x4      _view{};
+            float4x4      _projection{};
+            float4x4      _viewProj{};
+            uint64        _cameraObjectID{ 0 };                       ///< 에디터 카메라 오브젝트(상자 선택이 고르지 않는다)
+            ViewDimension _cameraDimension{ ViewDimension::Scene3D }; ///< 카메라가 보는 차원. 도구 막대의 2D/3D 고르기와 따로 판정한다
+        };
+
         /**
          * @brief 씬 뷰 카메라 값을 모읍니다. 카메라는 호스트가 씬 뷰를 그리는 카메라와 같다(`ImGuiEditor::getSceneViewCamera`) — 오버레이는 이 카메라로 투영해야 이미지와 겹친다.
          * @return 활성 씬이 없어 카메라가 없으면 false 입니다.
          */
-        [[nodiscard]] static bool gatherFrame( float32 aspect, EditorViewportFrame& outFrame );
+        [[nodiscard]] static bool gatherFrame( float32 aspect, Frame& outFrame );
         /** @brief 뷰포트 카메라 값(@p camera)을 씬 뷰 카메라에 씁니다. Play 중에도 씬 뷰는 이 카메라를 쓴다. */
         static void applyCamera( EditorViewportCamera& camera );
         /** @brief 시각화 모으기 입력의 씬 쪽(활성 카메라 · 카메라 · 콜라이더 레지스트리 · 디버그 도형 큐 · 오브젝트 매니저)을 채웁니다. 씬 전체를 복사하지 않고 레지스트리를 가리킨다. */

@@ -106,7 +106,7 @@ namespace sw
                 const GameObject* const     pObject = manager.resolveGameObject( *handle );
                 const SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
                 if ( pRoot == nullptr )
-                    return unexpected( Error{ ErrorType::NotFound, "object has no scene component", argument } );
+                    return unexpected( Error{ Error::Type::NotFound, "object has no scene component", argument } );
                 return pRoot;
             }
 

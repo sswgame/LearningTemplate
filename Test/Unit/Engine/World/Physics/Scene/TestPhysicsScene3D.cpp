@@ -115,9 +115,9 @@ namespace
             return pScene->tryGetBodyTransform( crateBody, outCratePosition, crateRotation );
         }
 
-        static constexpr uint32  kBoxCount   = 4;
-        static constexpr uint64  kFloorID    = 100;
-        static constexpr uint64  kOtherRunID = 1000; ///< 다른 실행은 오브젝트 id 를 `kOtherRunID - 처음 id` 로 받는다(크기 차례도 뒤집힌다)
+        static constexpr uint32 kBoxCount   = 4;
+        static constexpr uint64 kFloorID    = 100;
+        static constexpr uint64 kOtherRunID = 1000; ///< 다른 실행은 오브젝트 id 를 `kOtherRunID - 처음 id` 로 받는다(크기 차례도 뒤집힌다)
 
         /** @brief 처음 실행의 사용자 값 @p userData 가 이 실행에서 받는 값입니다. 다른 실행의 옮김은 제 역함수라 되돌릴 때도 같은 함수를 쓴다. */
         static uint64 toRunUserData( uint64 userData, bool bOtherRun ) { return bOtherRun ? kOtherRunID - userData : userData; }
@@ -233,8 +233,8 @@ namespace
             return differingCount;
         }
 
-        static constexpr uint32  kColumnCount = 4;
-        static constexpr uint32  kLevelCount  = 6;
+        static constexpr uint32 kColumnCount = 4;
+        static constexpr uint32 kLevelCount  = 6;
 
         /** @brief `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 와 같은 무너지는 상자 더미(바닥 + 4 열 × 6 층)를 같은 차례로 짓습니다. 사용자 값은 바닥 100, 상자 1 부터. */
         static bool createPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outListCrate )
@@ -389,7 +389,7 @@ namespace
     };
 
     /** @brief 이 스레드가 켠 동안 새 힙 블록을 0xFF(float NaN) 로 채우는 할당 관찰자입니다 — 값을 정하지 않고 읽는 칸을 늘 드러낸다. */
-    thread_local bool   t_bFillNewBlocks = false;
+    thread_local bool   t_bFillNewBlocks   = false;
     thread_local uint32 t_filledBlockCount = 0;
 
     void fillNewBlock( const void* pPointer, size_t size, MemoryTag )
@@ -404,7 +404,7 @@ namespace
     {
     }
 
-    constexpr MemoryAllocationHook kNaNFillHook{ &fillNewBlock, &ignoreFree };
+    constexpr Memory::AllocationHook kNaNFillHook{ &fillNewBlock, &ignoreFree };
 } // namespace
 
 /**
@@ -1041,7 +1041,7 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
     const auto stand = [&pScene, character]( uint32 stepCount )
     {
         const PhysicsCharacterMove3D arrMove[] = {
-            {character, float3{ 0.0f, -2.0f, 0.0f }}
+            { character, float3{ 0.0f, -2.0f, 0.0f } }
         };
         for ( uint32 step = 0; step < stepCount; ++step )
         {
@@ -1079,11 +1079,11 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
     SW_REQUIRE_TRUE( landed._bGrounded );
 
     // 쉬는 캐릭터에 깨어 있는 상자가 겹치면 캐릭터가 물러나거나 상자를 민다.
-    PhysicsBodyDesc3D crate          = floor;
-    crate._listShape[0]._halfExtents = float3{ 0.2f, 0.2f, 0.2f };
-    crate._position                  = float3{ landed._position._x + 0.5f * desc._radius + 0.2f, landed._position._y + 0.2f, landed._position._z };
-    crate._type                      = PhysicsBodyType::Dynamic;
-    crate._mass                      = 1.0f;
+    PhysicsBodyDesc3D crate           = floor;
+    crate._listShape[0]._halfExtents  = float3{ 0.2f, 0.2f, 0.2f };
+    crate._position                   = float3{ landed._position._x + 0.5f * desc._radius + 0.2f, landed._position._y + 0.2f, landed._position._z };
+    crate._type                       = PhysicsBodyType::Dynamic;
+    crate._mass                       = 1.0f;
     const PhysicsBodyHandle crateBody = pScene->createBody( crate );
     SW_REQUIRE_TRUE( crateBody.isValid() );
     const PhysicsCharacterState3D pushed = stand( 10 );
@@ -1400,8 +1400,8 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusedRestoreKeepsTheScene )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateNotRestored" );
-    using Internal                         = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&      system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
+    using Internal                      = PhysicsScene3DTestInternal;
+    const PhysicsSubsystem&      system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     vector<float3>               listExpected;
     vector<float3>               listActual;
     vector<Internal::ContactKey> listExpectedContact;
@@ -1451,13 +1451,18 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     SW_REQUIRE_TRUE( body.isValid() );
 
     PhysicsWheeledVehicleDesc vehicle;
-    for ( const float3& position : { float3{ -1.0f, 0.0f, 1.5f }, float3{ 1.0f, 0.0f, 1.5f }, float3{ -1.0f, 0.0f, -1.5f }, float3{ 1.0f, 0.0f, -1.5f } } )
+    for ( const float3& position : {
+              float3{-1.0f, 0.0f,  1.5f},
+              float3{ 1.0f, 0.0f,  1.5f},
+              float3{-1.0f, 0.0f, -1.5f},
+              float3{ 1.0f, 0.0f, -1.5f}
+    } )
     {
-        PhysicsWheelDesc wheel;
+        PhysicsWheeledVehicleDesc::WheelDesc wheel;
         wheel._position = position;
         vehicle._listWheel.push_back( wheel );
     }
-    vehicle._listDrivenAxle = { 0, 1 };
+    vehicle._listDrivenAxle                 = { 0, 1 };
     PhysicsWheeledVehicleDesc tooManyWheels = vehicle;
     tooManyWheels._listWheel.resize( kPhysicsMaxWheelPoseCount + 1, vehicle._listWheel[2] );
     SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, tooManyWheels ).isValid() );
@@ -1482,14 +1487,14 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     pScene->step( PhysicsScene3DTestInternal::kFrame );
     pScene->destroyVehicle( trailerVehicle );
 
-    PhysicsWheeledVehicleDesc motorcycle;
-    PhysicsWheelDesc          wheel;
+    PhysicsWheeledVehicleDesc            motorcycle;
+    PhysicsWheeledVehicleDesc::WheelDesc wheel;
     wheel._position = float3{ 0.0f, 0.0f, 0.8f };
     motorcycle._listWheel.push_back( wheel );
     wheel._position = float3{ 0.0f, 0.0f, -0.8f };
     motorcycle._listWheel.push_back( wheel );
-    motorcycle._listDrivenAxle = { 1, kPhysicsNoWheel };
-    motorcycle._maxLeanAngle   = 0.7f;
+    motorcycle._listDrivenAxle                   = { 1, kPhysicsNoWheel };
+    motorcycle._maxLeanAngle                     = 0.7f;
     const PhysicsVehicleHandle motorcycleVehicle = pScene->createWheeledVehicle( body, motorcycle );
     SW_REQUIRE_TRUE( motorcycleVehicle.isValid() );
     pScene->step( PhysicsScene3DTestInternal::kFrame );

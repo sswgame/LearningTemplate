@@ -128,7 +128,7 @@ namespace sw
         outStack._hash = outStack.computeHash();
     }
 
-    void CallStackCapture::captureFromContext( DeepCallStack& outStack, void* pPlatformContext, [[maybe_unused]] void* pPlatformThread )
+    void CallStackCapture::captureFromContext( DeepStack& outStack, void* pPlatformContext, [[maybe_unused]] void* pPlatformThread )
     {
         outStack._frameCount = 0;
 
@@ -136,8 +136,8 @@ namespace sw
         // 프레임(이 함수 · reportCrash · onFatalSignal · 트램폴린)이 얹혀 있다는 것뿐이다. 그래서 컨텍스트에서 폴트 PC 를
         // 꺼내 그 프레임을 찾고 거기서부터 담는다. 그러면 스택이 폴트 지점에서 시작하는 Windows(StackWalk64 + CONTEXT)
         // 와 같은 형태가 된다.
-        void*       arrTempFrame[DeepCallStack::kMaxFrames + kPosixHandlerFrameSlack];
-        const int32 count = collectFramesInternal( arrTempFrame, static_cast<int32>( DeepCallStack::kMaxFrames + kPosixHandlerFrameSlack ) );
+        void*       arrTempFrame[DeepStack::kMaxFrames + kPosixHandlerFrameSlack];
+        const int32 count = collectFramesInternal( arrTempFrame, static_cast<int32>( DeepStack::kMaxFrames + kPosixHandlerFrameSlack ) );
         if ( count <= 0 )
             return;
 
@@ -170,7 +170,7 @@ namespace sw
 
         for ( int32 frameIndex = startIndex; frameIndex < count; ++frameIndex )
         {
-            if ( outStack._frameCount >= DeepCallStack::kMaxFrames )
+            if ( outStack._frameCount >= DeepStack::kMaxFrames )
                 break;
             outStack._arrFrame[outStack._frameCount++] = arrTempFrame[frameIndex];
         }

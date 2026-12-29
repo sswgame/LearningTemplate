@@ -39,52 +39,51 @@ namespace sw
         MaterialValue,  ///< 주인(비어 있으면 몸) 부품 · 구간의 머티리얼 매개변수 `_name` 에 `_materialValue` 를 건다
     };
 
-    /**
-     * @brief 조건 하나입니다.
-     * @details 판정은 공통 조건 · 동작의 식(`_expr`)입니다. `<When tag="…" not="true"/>` 는 `!anyTag(…)` 로 컴파일하는 줄임말이고, `tag` · `bodyShape` · `bodyType` 은 장착 조건과 같은 이름입니다.
-     *          나머지 칸은 충돌 검사가 "같은 질문을 뒤집었는가" 를 볼 때 읽습니다(`isSameQuestion`).
-     */
-    struct SW_GAME_API AppearanceRuleCondition
-    {
-        ConditionExpr _expr{};
-        string        _question{}; ///< 부정(`!`)을 뺀 식의 글
-        hashed_string _target{};   ///< 묻는 슬롯(주인). 슬롯을 묻지 않는 조건은 비어 있다
-        uint8         _bNegate{ SW_FALSE };
-
-        /** @brief 같은 질문이면 true 입니다. 부정 여부는 비교하지 않으며, 서로 배타적인 규칙 짝을 찾는 데 씁니다. */
-        bool isSameQuestion( const AppearanceRuleCondition& other ) const;
-    };
-
-    /** @brief 동작 하나입니다. */
-    struct SW_GAME_API AppearanceRuleAction
-    {
-        AppearancePlacement      _placement{};     ///< OverrideSocket
-        float4                   _materialValue{}; ///< MaterialValue — 스칼라이면 x 만 쓴다
-        hashed_string            _target{};        ///< 주인(슬롯 또는 꾸미기 매개변수). 비어 있으면 몸
-        hashed_string            _part{};          ///< SwapMesh, SwapMaterial, MaterialValue, HideTarget 에서 쓴다(비어 있으면 주인의 모든 부품)
-        hashed_string            _section{};       ///< SwapMaterial, MaterialValue 의 메시 구간 이름(비어 있으면 부품의 모든 구간)
-        hashed_string            _name{};          ///< 변형, 모프, 영역, 소켓, 머티리얼 매개변수 이름
-        hashed_string            _value{};         ///< 메시나 머티리얼 경로
-        TagID                    _tag{};           ///< HideItemTag
-        float32                  _weight{ 1.0f };  ///< ApplyMorph — `weight` 를 적지 않으면 모프를 다 건다
-        AppearanceRuleActionType _type{ AppearanceRuleActionType::HideTarget };
-
-        /** @brief 숨기기는 여러 번 겹쳐도 결과가 같으므로 충돌하지 않습니다. */
-        bool isHide() const;
-        /** @brief 같은 대상을 바꾸면 true 입니다. 충돌 판정의 키로 씁니다. */
-        bool hasSameTarget( const AppearanceRuleAction& other ) const;
-        /** @brief 같은 값으로 바꾸면 true 입니다. */
-        bool hasSameValue( const AppearanceRuleAction& other ) const;
-    };
-
     /** @brief 규칙 하나입니다. 조건이 모두 맞으면 동작을 모두 적용합니다. */
     REFLECT()
     struct SW_GAME_API AppearanceRuleDef
     {
         REFLECT_BODY();
+        /**
+         * @brief 조건 하나입니다.
+         * @details 판정은 공통 조건 · 동작의 식(`_expr`)입니다. `<When tag="…" not="true"/>` 는 `!anyTag(…)` 로 컴파일하는 줄임말이고, `tag` · `bodyShape` · `bodyType` 은 장착 조건과 같은 이름입니다.
+         *          나머지 칸은 충돌 검사가 "같은 질문을 뒤집었는가" 를 볼 때 읽습니다(`isSameQuestion`).
+         */
+        struct SW_GAME_API Condition
+        {
+            ConditionExpr _expr{};
+            string        _question{}; ///< 부정(`!`)을 뺀 식의 글
+            hashed_string _target{};   ///< 묻는 슬롯(주인). 슬롯을 묻지 않는 조건은 비어 있다
+            uint8         _bNegate{ SW_FALSE };
 
-        vector<AppearanceRuleCondition> _listCondition{};
-        vector<AppearanceRuleAction>    _listAction{};
+            /** @brief 같은 질문이면 true 입니다. 부정 여부는 비교하지 않으며, 서로 배타적인 규칙 짝을 찾는 데 씁니다. */
+            bool isSameQuestion( const Condition& other ) const;
+        };
+
+        /** @brief 동작 하나입니다. */
+        struct SW_GAME_API Action
+        {
+            AppearancePlacement      _placement{};     ///< OverrideSocket
+            float4                   _materialValue{}; ///< MaterialValue — 스칼라이면 x 만 쓴다
+            hashed_string            _target{};        ///< 주인(슬롯 또는 꾸미기 매개변수). 비어 있으면 몸
+            hashed_string            _part{};          ///< SwapMesh, SwapMaterial, MaterialValue, HideTarget 에서 쓴다(비어 있으면 주인의 모든 부품)
+            hashed_string            _section{};       ///< SwapMaterial, MaterialValue 의 메시 구간 이름(비어 있으면 부품의 모든 구간)
+            hashed_string            _name{};          ///< 변형, 모프, 영역, 소켓, 머티리얼 매개변수 이름
+            hashed_string            _value{};         ///< 메시나 머티리얼 경로
+            TagID                    _tag{};           ///< HideItemTag
+            float32                  _weight{ 1.0f };  ///< ApplyMorph — `weight` 를 적지 않으면 모프를 다 건다
+            AppearanceRuleActionType _type{ AppearanceRuleActionType::HideTarget };
+
+            /** @brief 숨기기는 여러 번 겹쳐도 결과가 같으므로 충돌하지 않습니다. */
+            bool isHide() const;
+            /** @brief 같은 대상을 바꾸면 true 입니다. 충돌 판정의 키로 씁니다. */
+            bool hasSameTarget( const Action& other ) const;
+            /** @brief 같은 값으로 바꾸면 true 입니다. */
+            bool hasSameValue( const Action& other ) const;
+        };
+
+        vector<Condition> _listCondition{};
+        vector<Action>    _listAction{};
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
@@ -92,7 +91,7 @@ namespace sw
     };
 
     // 규칙 동작은 원소마다 칸 구조체 하나다. 받는 칸이 구조체에서 나오므로, 그 동작이 받지 않는 칸은 칸 읽기가 오류로 낸다
-    // (언리얼의 동작마다 USTRUCT, Godot 의 종류마다 Resource 와 같은 자리). 읽은 뒤 동작(`AppearanceRuleAction`)으로 옮긴다.
+    // (언리얼의 동작마다 USTRUCT, Godot 의 종류마다 Resource 와 같은 자리). 읽은 뒤 동작(`AppearanceRuleDef::Action`)으로 옮긴다.
 
     // `<OverrideSocket>` 의 칸은 프리셋의 `<SocketOverride>` 와 같은 `AppearanceSocketOverrideParams` 다.
 

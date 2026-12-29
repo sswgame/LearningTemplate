@@ -162,13 +162,13 @@ namespace sw
             /** @brief 속성 값이 틀렸다는 오류입니다. 대상은 `이름='값'` 입니다. */
             [[nodiscard]] static Error makeValueError( const utf8* pMessage, string_view name, string_view value )
             {
-                return Error{ ErrorType::InvalidArgument, pMessage, name }.appendDetail( "='" ).appendDetail( value ).appendDetail( "'" );
+                return Error{ Error::Type::InvalidArgument, pMessage, name }.appendDetail( "='" ).appendDetail( value ).appendDetail( "'" );
             }
 
             /** @brief 칸 읽기(`XMLFields`)가 진 오류입니다. 뒤 문제는 대개 첫 문제의 결과라 첫 글만 싣는다(글이 원소 이름을 담는다). */
             [[nodiscard]] static Error makeFieldReadError( const utf8* pMessage, const ValidationContext& issues )
             {
-                Error error{ ErrorType::InvalidArgument, pMessage };
+                Error error{ Error::Type::InvalidArgument, pMessage };
                 if ( issues.getIssues().empty() == false )
                     error.appendDetail( "attributes: " ).appendDetail( issues.getIssues().front()._message );
                 return error;
@@ -193,7 +193,7 @@ namespace sw
             {
                 const uint64 next = static_cast<uint64>( cursor ) + frames;
                 if ( next > static_cast<uint64>( MathUtil::kMaxInt32 ) )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the scenario runs past the last frame index (the <AdvanceSimulation frames> and hold lengths add up too far)" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the scenario runs past the last frame index (the <AdvanceSimulation frames> and hold lengths add up too far)" } );
                 return static_cast<uint32>( next );
             }
 
@@ -210,7 +210,7 @@ namespace sw
             [[nodiscard]] static expected<AutomationAdvanceSimulationParams> readAdvanceSimulation( const XMLNode& node, bool bFixedDeltaDeclared )
             {
                 if ( bFixedDeltaDeclared == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "<AdvanceSimulation> needs a fixed frame time - set fixedDelta on <Scenario>" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "<AdvanceSimulation> needs a fixed frame time - set fixedDelta on <Scenario>" } );
                 return readElement<AutomationAdvanceSimulationParams>( node );
             }
 
@@ -245,7 +245,7 @@ namespace sw
                 for ( const NamedText& declared : inoutList )
                 {
                     if ( declared._name == entry._name )
-                        return unexpected( Error{ ErrorType::AlreadyExists, "<Launch> declares the variable twice", entry._name } );
+                        return unexpected( Error{ Error::Type::AlreadyExists, "<Launch> declares the variable twice", entry._name } );
                 }
                 inoutList.push_back( std::move( entry ) );
                 return {};
@@ -456,7 +456,7 @@ namespace sw
                 if ( scope == AttributeScope::DeclaredOnly )
                     continue;
                 // `XMLFields` 는 공용 머리(`id` · `type` · 판 · 부모)를 칸이 아니어도 넘긴다. 단계에는 머리가 없으니 여기서 거절한다.
-                return unexpected( Error{ ErrorType::InvalidArgument, "unknown attribute", attribute._name } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "unknown attribute", attribute._name } );
             }
             node.setAttribute( attribute._name.c_str(), string_view{ attribute._value } );
         }
@@ -617,8 +617,8 @@ namespace sw
         {
             // 단계를 가른다 — 읽기(`[read]`, 에셋 ID 가 안 풀린다)와 XML 문법(`[xml]`)은 고치는 곳이 다르다. 형식 검사(`parse`)의 오류는 그 문장이 말한다.
             if ( AssetIO::hasAsset( assetID ) )
-                return unexpected( Error{ ErrorType::InvalidArgument, "[xml] the scenario is not well-formed XML", doc.getLastError() } );
-            return unexpected( Error{ ErrorType::NotFound, "[read] the scenario file was not found", AutomationScenarioInternal::describeReadFailure( path ) } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "[xml] the scenario is not well-formed XML", doc.getLastError() } );
+            return unexpected( Error{ Error::Type::NotFound, "[read] the scenario file was not found", AutomationScenarioInternal::describeReadFailure( path ) } );
         }
         return parse( doc.saveToString(), path, loadRequest );
     }
@@ -633,11 +633,11 @@ namespace sw
 
         _name = attributes._name;
         if ( _name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "<Scenario> needs a name", _sourcePath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "<Scenario> needs a name", _sourcePath } );
         if ( attributes._fixedDelta.has_value() )
         {
             if ( *attributes._fixedDelta <= 0.0f )
-                return unexpected( Error{ ErrorType::InvalidArgument, "fixedDelta must be a positive number" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "fixedDelta must be a positive number" } );
             _fixedDelta          = *attributes._fixedDelta;
             _bFixedDeltaDeclared = SW_TRUE;
         }
@@ -650,7 +650,7 @@ namespace sw
             const Duration timeout  = *attributes._wallTimeout;
             const bool     bInRange = Duration::zero() < timeout && timeout < AutomationTimeLimits::kClockHoldTimeout;
             if ( bInRange == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "wallTimeout must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "wallTimeout must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)" } );
             _wallTimeout = timeout;
         }
         _startCondition = attributes._startCondition.value_or( _startCondition );
@@ -659,7 +659,7 @@ namespace sw
         else if ( attributes._inputMode == "exclusive" )
             _inputMode = VirtualInputMode::Exclusive;
         else if ( attributes._inputMode.empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "unknown input mode (exclusive | mixed)", attributes._inputMode } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "unknown input mode (exclusive | mixed)", attributes._inputMode } );
         _testParams._bRequiresForeground  = attributes._bRequiresForeground.value_or( _testParams._bRequiresForeground );
         _testParams._bRequiresEditor      = attributes._bRequiresEditor.value_or( _testParams._bRequiresEditor );
         _testParams._bPresents            = attributes._bPresents.value_or( _testParams._bPresents );
@@ -669,7 +669,7 @@ namespace sw
         {
             _testParams._listRequiredModule = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
             if ( _testParams._listRequiredModule.empty() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
         }
         return {};
     }
@@ -678,9 +678,9 @@ namespace sw
     {
         const string_view type = stepNode.getName();
         if ( type.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "<Scenario> holds text - only step elements may sit there", _sourcePath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "<Scenario> holds text - only step elements may sit there", _sourcePath } );
         if ( stepNode.findChild().isValid() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a step has child elements - steps are flat, written in the order they run", type } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a step has child elements - steps are flat, written in the order they run", type } );
         AutomationStep step{};
         step._type = string( type );
         // 속성 이름은 단계 종류가 정한다 — 열린 이름 목록으로 받고 단계 처리기가 제 구조체로 읽는다.
@@ -729,7 +729,7 @@ namespace sw
                 // 칸은 리플렉션 구조체가 정한다 — 원본 폴더는 경로 칸(`DataPath`)이라 참조 검사 · 옮기기가 따라간다.
                 auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<AutomationScratchParams>( atNode, _sourcePath );
                 if ( bParamsRead == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "<Scratch> needs from=\"<source folder>\" and as=\"<scratch domain>/<folder>\"", _sourcePath } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "<Scratch> needs from=\"<source folder>\" and as=\"<scratch domain>/<folder>\"", _sourcePath } );
                 AutomationScratchFolder folder;
                 folder._sourceID     = params._from.isSet() ? params._from.get() : string{};
                 folder._scratchID    = std::move( params._as );
@@ -747,7 +747,7 @@ namespace sw
                     return unexpected( allow.error() );
                 const bool bValid = allow->_id.empty() == false && allow->_reason.empty() == false && allow->_id.find_first_of( "*?" ) == string::npos;
                 if ( bValid == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", allow->_id } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", allow->_id } );
                 _testParams._listAllowedLog.push_back( NamedText{ allow->_id, allow->_reason } );
                 continue;
             }
@@ -760,13 +760,13 @@ namespace sw
             }
             if ( atNode.isNamed( "At" ) )
             {
-                return unexpected( Error{ ErrorType::Unsupported,
+                return unexpected( Error{ Error::Type::Unsupported,
                                           "<At frame> is gone - write the steps in the order they run and put <WaitUntil> where something must finish and <AdvanceSimulation frames=\"N\"/> where simulated time itself is the test",
                                           _sourcePath } );
             }
             if ( atNode.isNamed( "Wait" ) )
             {
-                return unexpected( Error{ ErrorType::Unsupported,
+                return unexpected( Error{ Error::Type::Unsupported,
                                           "<Wait> is gone - put <WaitUntil> where something must finish, <AdvanceSimulation frames=\"N\"/> where simulated time itself is the test "
                                           "and <AdvanceSimulation frames=\"N\" render=\"true\"/> where every drawn frame is the test (frame time · load windows)",
                                           _sourcePath } );
@@ -929,7 +929,7 @@ namespace sw
         const bool bRenderedUnread = renderedAdvanceEnd.has_value() && hasDrawnResultReaderFrom( *renderedAdvanceEnd ) == false;
         if ( bRenderedUnread && _testParams._load.has_value() == false )
         {
-            return unexpected( Error{ ErrorType::InvalidArgument,
+            return unexpected( Error{ Error::Type::InvalidArgument,
                                       "<AdvanceSimulation render=\"true\"> draws frames nothing reads - drop render=\"true\", read the drawn result afterwards (a Render watch or step), "
                                       "or declare <Load> when frame time is the test",
                                       _sourcePath } );
@@ -955,10 +955,10 @@ namespace sw
 
         XMLDocument doc;
         if ( doc.parse( xmlText, sourceName ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "[xml] the scenario is not well-formed XML", doc.getLastError() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "[xml] the scenario is not well-formed XML", doc.getLastError() } );
         const XMLNode root = doc.getRoot( nullptr );
         if ( root.isValid() == false || root.isNamed( "Scenario" ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the root element must be <Scenario>", _sourcePath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the root element must be <Scenario>", _sourcePath } );
 
         // 규모를 먼저 정하고 루트와 자식의 값에서 자리 표시를 바꾼다 — 뒤의 읽기는 바뀐 글만 본다(단계는 평평해 자식 한 층이 전부다).
         expected<void> loadRead = parseLoad( root, loadRequest );
@@ -995,7 +995,7 @@ namespace sw
         {
             if ( step.hasValueContaining( string{ kAutomationOutputFolder }.append( "/" ) ) ) // 시나리오 글 안의 직접 표기를 찾는다. 폴더 이름만 있는 값(열거 글)은 경로가 아니다
             {
-                return unexpected( Error{ ErrorType::InvalidArgument,
+                return unexpected( Error{ Error::Type::InvalidArgument,
                                           "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "
                                           "overwrite each other's files",
                                           step.describe() } );
@@ -1007,24 +1007,24 @@ namespace sw
                 continue;
             }
             if ( bLoad && pRegistration->_bEndsWithPass )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a scenario with <Load> ends when its measurement window closes - remove <Pass/>", step.describe() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a scenario with <Load> ends when its measurement window closes - remove <Pass/>", step.describe() } );
             if ( pRegistration->_bLoadWindowBegin == false )
                 continue;
             if ( bLoad == false || loadWindowCount > 0 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "<BeginLoadWindow/> needs <Load> and appears once", step.describe() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "<BeginLoadWindow/> needs <Load> and appears once", step.describe() } );
             ++loadWindowCount;
         }
         // 창이 열리지 않으면 끝나지 않는다. 단계를 등록한 모듈이 없는 프로세스는 어느 단계가 창을 여는지 모르므로 묻지 않는다(시작 검사가 모르는 단계를 막는다).
         const bool bWindowStepMissing = bEveryStepKnown && loadWindowCount == 0;
         if ( bLoad && bWindowStepMissing )
-            return unexpected( Error{ ErrorType::InvalidArgument, "<Load> needs one <BeginLoadWindow/> after the setup steps", _sourcePath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "<Load> needs one <BeginLoadWindow/> after the setup steps", _sourcePath } );
         // 프레임 시한은 적은 프레임(고정 대기 · 단계)만 센다 — 붙잡는 대기는 저마다 제 시한이 있다. 그래서 마지막 단계가 시한 밖이면 실행 전에 늘 지는 파일이다.
         const bool bLastStepPastTimeout = bLoad == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
         if ( bLastStepPastTimeout )
         {
             utf8 arrFrames[constant::buffer::kMax64]{};
             formatstring( arrFrames, constant::buffer::kMax64, " at frame %#, timeoutFrames %#", _listStep.back()._frameIndex, _timeoutFrames );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the last step is past timeoutFrames (the limit counts written frames - fixed waits and steps; each held wait keeps its own limit)",
+            return unexpected( Error{ Error::Type::InvalidArgument, "the last step is past timeoutFrames (the limit counts written frames - fixed waits and steps; each held wait keeps its own limit)",
                                       _listStep.back().describe() }
                                    .appendDetail( arrFrames ) );
         }
@@ -1040,14 +1040,14 @@ namespace sw
             uint64     scale      = 0;
             const bool bAscending = StringUtil::parseDecimalDigits( scaleText, scale, MathUtil::kMaxInt32 ) && scale > previous;
             if ( bAscending == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "<Load scales> must be positive whole numbers in ascending order (comma separated)", _scales } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "<Load scales> must be positive whole numbers in ascending order (comma separated)", _scales } );
             const bool bWanted = requestedScale == 0 ? previous == 0 : scale == requestedScale;
             if ( bWanted )
                 selected = scale;
             previous = scale;
         }
         if ( selected == 0 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the requested scale is not in <Load scales>", to_string( requestedScale ) }.appendDetail( " not in " ).appendDetail( _scales ) );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the requested scale is not in <Load scales>", to_string( requestedScale ) }.appendDetail( " not in " ).appendDetail( _scales ) );
         return static_cast<uint32>( selected );
     }
 
@@ -1072,11 +1072,11 @@ namespace sw
         if ( node.isValid() == false )
         {
             if ( loadRequest._scale != 0 || loadRequest._frames != 0 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a load scale or frame count was given but the scenario has no <Load>", _sourcePath } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a load scale or frame count was given but the scenario has no <Load>", _sourcePath } );
             return {};
         }
         if ( node.findNextSibling( "Load" ).isValid() )
-            return unexpected( Error{ ErrorType::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
         expected<AutomationLoad> load = AutomationScenarioInternal::readElement<AutomationLoad>( node );
         if ( load.has_value() == false )
             return unexpected( load.error() );
@@ -1084,7 +1084,7 @@ namespace sw
         const bool           bScopesFilled = listScope.empty() == false && VectorUtil::allOf( listScope, []( const string& scopeName )
         { return scopeName.empty() == false; } );
         if ( bScopesFilled == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "<Load scope> needs profile scope names without empty items (comma separated)", load->_scope } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "<Load scope> needs profile scope names without empty items (comma separated)", load->_scope } );
         const expected<uint32> scale = load->selectScale( loadRequest._scale );
         if ( scale.has_value() == false )
             return unexpected( scale.error() );

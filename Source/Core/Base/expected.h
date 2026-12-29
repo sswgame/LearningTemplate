@@ -78,19 +78,6 @@ namespace sw
     // 2) Error — 기본 오류 형식(종류 + 리터럴 문장 + 할당 없는 짧은 대상)
     // ------------------------------------------------------------------------------
 
-    /** @brief 실패의 종류입니다. 부르는 쪽이 갈래를 나눌 때 문장 대신 이것을 봅니다. */
-    enum class ErrorType : uint8
-    {
-        InvalidArgument, ///< 입력이 형식 · 범위에 맞지 않는다
-        NotFound,        ///< 가리킨 대상(이름 · 파일 · 키)이 없다
-        AlreadyExists,   ///< 같은 이름 · 키가 이미 있다
-        Cycle,           ///< 의존이 순환한다
-        Unsupported,     ///< 이 구성 · 형식에서 하지 않는 일이다
-        ExternalFailure, ///< 바깥 라이브러리 · OS 호출이 실패했다(대상에 그 쪽 오류 글)
-        AccessDenied,    ///< 정책 · 잠금이 그 일을 허락하지 않았다(쓰기 정책 · 체크아웃하지 않은 파일 — Win32 `ERROR_ACCESS_DENIED` · POSIX `EACCES` 자리)
-        Conflict,        ///< 다른 쪽이 같은 대상을 함께 쥐거나 막 바꿔 이번 변경이 졌다. 다시 보면 풀릴 수 있다(Win32 `ERROR_SHARING_VIOLATION` · HTTP 409 자리)
-    };
-
     /**
      * @class Error
      * @brief `expected<T>` 의 기본 오류입니다. 힙을 쓰지 않습니다.
@@ -103,6 +90,19 @@ namespace sw
     class Error
     {
     public:
+        /** @brief 실패의 종류입니다. 부르는 쪽이 갈래를 나눌 때 문장 대신 이것을 봅니다. */
+        enum class Type : uint8
+        {
+            InvalidArgument, ///< 입력이 형식 · 범위에 맞지 않는다
+            NotFound,        ///< 가리킨 대상(이름 · 파일 · 키)이 없다
+            AlreadyExists,   ///< 같은 이름 · 키가 이미 있다
+            Cycle,           ///< 의존이 순환한다
+            Unsupported,     ///< 이 구성 · 형식에서 하지 않는 일이다
+            ExternalFailure, ///< 바깥 라이브러리 · OS 호출이 실패했다(대상에 그 쪽 오류 글)
+            AccessDenied,    ///< 정책 · 잠금이 그 일을 허락하지 않았다(쓰기 정책 · 체크아웃하지 않은 파일 — Win32 `ERROR_ACCESS_DENIED` · POSIX `EACCES` 자리)
+            Conflict,        ///< 다른 쪽이 같은 대상을 함께 쥐거나 막 바꿔 이번 변경이 졌다. 다시 보면 풀릴 수 있다(Win32 `ERROR_SHARING_VIOLATION` · HTTP 409 자리)
+        };
+
         /** @brief 대상(detail)에 담는 최대 바이트 수입니다. 넘치면 자릅니다. 파일 경로(Windows 260 자) 하나와 바깥 라이브러리의 까닭 한 줄이 함께 들어가는 크기다 — 159 일 때 긴 경로의 끝(파일 이름)이 잘렸다. */
         static constexpr size_t kDetailCapacity = 383;
 
@@ -111,7 +111,7 @@ namespace sw
          * @param pMessage 고정 문장(문자열 리터럴 — 정적 수명이어야 한다)
          * @param detail 무엇이 틀렸는지(복사한다)
          */
-        Error( ErrorType type, const utf8* pMessage, string_view detail = {} ) noexcept
+        Error( Type type, const utf8* pMessage, string_view detail = {} ) noexcept
             : _pMessage{ pMessage }
             , _type{ type }
             , _detailSize{ 0 }
@@ -125,7 +125,7 @@ namespace sw
          * @brief 안쪽 오류 @p cause 를 대상으로 싣는 바깥 오류입니다. 대상은 `안쪽 문장: 안쪽 대상`(로그 `%#` 의 Error 꼴과 같다, 대상이 비면 문장만)이고 넘치면 자릅니다.
          * @details 부르는 쪽이 `Error{ …, cause.message() }.appendDetail( cause.detail() )` 로 이으면 사이 글 없이 붙고, 한쪽만 넘기면 나머지를 잃는다.
          */
-        Error( ErrorType type, const utf8* pMessage, const Error& cause ) noexcept
+        Error( Type type, const utf8* pMessage, const Error& cause ) noexcept
             : Error{ type, pMessage, cause.message() }
         {
             if ( cause.detail().empty() == false )
@@ -159,7 +159,7 @@ namespace sw
             return *this;
         }
 
-        [[nodiscard]] ErrorType   type() const noexcept { return _type; }
+        [[nodiscard]] Type        type() const noexcept { return _type; }
         [[nodiscard]] string_view message() const noexcept { return _pMessage; }
         /** @brief 문장을 널로 끝나는 글로 줍니다. 문장을 새 `Error` 로 옮기거나 C 문자열을 받는 함수에 넘길 때 쓴다(`message().data()` 는 널 끝을 형식이 보장하지 않는다). */
         [[nodiscard]] const utf8* messageText() const noexcept { return _pMessage; }
@@ -169,7 +169,7 @@ namespace sw
         static_assert( kDetailCapacity <= std::numeric_limits<uint16>::max(), "the detail size is stored in a uint16" );
 
         const utf8* _pMessage;                       ///< 고정 문장(리터럴)
-        ErrorType   _type;                           ///< 실패의 종류
+        Type        _type;                           ///< 실패의 종류
         uint16      _detailSize;                     ///< `_arrDetail` 에 쓴 바이트 수
         utf8        _arrDetail[kDetailCapacity + 1]; ///< 대상 사본(널 종료하지 않는다 — `detail()` 로 읽는다)
     };

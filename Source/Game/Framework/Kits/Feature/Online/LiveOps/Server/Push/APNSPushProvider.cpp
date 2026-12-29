@@ -26,7 +26,7 @@ namespace sw
         constexpr Duration    kTokenSignFailed    = Duration::fromMilliseconds( -1 ); ///< `ensureProviderToken` 이 서명하지 못했다(키가 틀림)
     } // namespace
 
-    APNSPushProvider::APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
+    APNSPushProvider::APNSPushProvider( Settings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : _settings{ std::move( settings ) }
         , _providerToken{}
         , _deviceURLPrefix{}

@@ -33,55 +33,56 @@ namespace sw
     };
 
     /**
-     * @class FormatUpgradePayload
-     * @brief 한 단계가 제자리에서 고치는 데이터입니다. 자리마다 만드는 함수가 하나라 자리와 데이터가 어긋난 조합(바이트 없는 리플렉션 본문)을 만들 수 없습니다.
-     * @details `FormatUpgradeStep::upgrade` 는 자리를 이 값에서 읽어 그 자리의 단계만 부른다. 그래서 단계 안의 `getRoot` · `getBytes` 는 늘 제 자리의 데이터다.
-     */
-    REFLECT( DevReflect )
-    class FormatUpgradePayload
-    {
-    public:
-        REFLECT_BODY( DevReflect );
-        [[nodiscard]] static FormatUpgradePayload forAssetXML( const XMLNode& root ) { return FormatUpgradePayload{ FormatUpgradeDomain::AssetXML, root, nullptr }; }
-        [[nodiscard]] static FormatUpgradePayload forReflectedType( vector<uint8>& bytes ) { return FormatUpgradePayload{ FormatUpgradeDomain::ReflectedType, XMLNode{}, &bytes }; }
-
-        [[nodiscard]] FormatUpgradeDomain getDomain() const { return _domain; }
-        /** @brief 본문 바이트입니다(`ReflectedType` 자리의 단계만 부른다). */
-        [[nodiscard]] vector<uint8>& getBytes()
-        {
-            SW_ASSERT( _domain == FormatUpgradeDomain::ReflectedType && "only a ReflectedType step reads the bytes" );
-            return *_pBytes;
-        }
-
-    private:
-        FormatUpgradePayload( FormatUpgradeDomain domain, const XMLNode& root, vector<uint8>* pBytes )
-            : _domain{ domain }
-            , _root{ root }
-            , _pBytes{ pBytes }
-        {
-        }
-
-    private:
-        PROPERTY( NoSave )
-        FormatUpgradeDomain _domain;
-        PROPERTY( NoSave )
-        XMLNode        _root;
-        vector<uint8>* _pBytes;
-    };
-
-    /** @brief n → n+1 순수 함수입니다. 데이터만 보고 고치며, 고치지 못하면 false 입니다(사슬이 멈추고 읽기가 실패한다). */
-    using FormatUpgradeFunction = bool ( * )( FormatUpgradePayload& payload );
-    /**
      * @struct FormatUpgradeStep
      * @brief 판 올림 단계 하나(등록 항목)와 그 표입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다.
      * @details 모듈을 내리면 그 모듈의 단계도 빠집니다. 같은 (자리, 종류, 판) 두 번 등록은 거절합니다.
      */
     struct SW_API FormatUpgradeStep
     {
-        FormatUpgradeDomain   _domain;      ///< 데이터의 자리
-        const utf8*           _pType;       ///< 종류 이름
-        uint32                _fromVersion; ///< 이 판을 `_fromVersion + 1` 로 올린다
-        FormatUpgradeFunction _pFunction;   ///< 올리는 함수
+        /**
+         * @class Payload
+         * @brief 한 단계가 제자리에서 고치는 데이터입니다. 자리마다 만드는 함수가 하나라 자리와 데이터가 어긋난 조합(바이트 없는 리플렉션 본문)을 만들 수 없습니다.
+         * @details `FormatUpgradeStep::upgrade` 는 자리를 이 값에서 읽어 그 자리의 단계만 부른다. 그래서 단계 안의 `getRoot` · `getBytes` 는 늘 제 자리의 데이터다.
+         */
+        REFLECT( DevReflect )
+        class Payload
+        {
+        public:
+            REFLECT_BODY( DevReflect );
+            [[nodiscard]] static Payload forAssetXML( const XMLNode& root ) { return Payload{ FormatUpgradeDomain::AssetXML, root, nullptr }; }
+            [[nodiscard]] static Payload forReflectedType( vector<uint8>& bytes ) { return Payload{ FormatUpgradeDomain::ReflectedType, XMLNode{}, &bytes }; }
+
+            [[nodiscard]] FormatUpgradeDomain getDomain() const { return _domain; }
+            /** @brief 본문 바이트입니다(`ReflectedType` 자리의 단계만 부른다). */
+            [[nodiscard]] vector<uint8>& getBytes()
+            {
+                SW_ASSERT( _domain == FormatUpgradeDomain::ReflectedType && "only a ReflectedType step reads the bytes" );
+                return *_pBytes;
+            }
+
+        private:
+            Payload( FormatUpgradeDomain domain, const XMLNode& root, vector<uint8>* pBytes )
+                : _domain{ domain }
+                , _root{ root }
+                , _pBytes{ pBytes }
+            {
+            }
+
+        private:
+            PROPERTY( NoSave )
+            FormatUpgradeDomain _domain;
+            PROPERTY( NoSave )
+            XMLNode        _root;
+            vector<uint8>* _pBytes;
+        };
+
+        /** @brief n → n+1 순수 함수입니다. 데이터만 보고 고치며, 고치지 못하면 false 입니다(사슬이 멈추고 읽기가 실패한다). */
+        using Function = bool ( * )( Payload& payload );
+
+        FormatUpgradeDomain _domain;      ///< 데이터의 자리
+        const utf8*         _pType;       ///< 종류 이름
+        uint32              _fromVersion; ///< 이 판을 `_fromVersion + 1` 로 올린다
+        Function            _pFunction;   ///< 올리는 함수
 
         static constexpr const utf8* kEntryType = "Format upgrade step";
 
@@ -95,7 +96,7 @@ namespace sw
          * @brief @p payload 를 @p fromVersion 에서 @p toVersion 까지 한 판씩 올립니다. 자리는 @p payload 의 것이고, 같은 판이면 아무것도 하지 않고 true 입니다.
          * @return 새 판에서 옛 판으로(내리기) · 빠진 단계 · 단계 실패면 종류와 판을 적은 오류를 남기고 false 입니다(데이터는 중간 판일 수 있으니 쓰지 않는다).
          */
-        [[nodiscard]] static bool upgrade( string_view type, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload );
+        [[nodiscard]] static bool upgrade( string_view type, uint32 fromVersion, uint32 toVersion, Payload& payload );
 
         /**
          * @brief 바이트 형식 @p format 의 판 @p fromVersion 본문 @p inoutBody(머리 뒤)를 지금 판까지 올립니다. 같은 판이면 그대로 true 입니다.
@@ -127,4 +128,4 @@ namespace sw
  */
 #define SW_TYPE_VERSION_PATCH( id, typeFullyQualifiedName, fromVersion, toVersion, pFunction )                 \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFullyQualifiedName, fromVersion, +[]( ::sw::FormatUpgradePayload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )
+    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFullyQualifiedName, fromVersion, +[]( ::sw::FormatUpgradeStep::Payload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )

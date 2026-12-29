@@ -23,21 +23,6 @@ namespace sw::editor
 {
     class PropertyGridViewModel;
 
-    /** @brief 고를 수 있는 오브젝트 한 줄입니다. */
-    struct GameObjectReferenceChoice
-    {
-        string _label;         ///< 오브젝트 이름
-        uint64 _objectID{ 0 }; ///< 런타임 id — 고르면 이 오브젝트의 값 글을 그때 만든다(`tryMakeObjectValueText`). 줄 id(ImGui)이기도 하다
-    };
-
-    /** @brief 올라와 있는 씬 하나의 줄입니다. */
-    struct GameObjectReferenceScene
-    {
-        string                            _title;                ///< 씬 파일 이름. 비어 있으면 저장한 적 없는 씬이라 참조를 만들 수 없다(줄도 없다)
-        vector<GameObjectReferenceChoice> _listChoice;           ///< 이름 순
-        uint64                            _currentObjectID{ 0 }; ///< 지금 값이 이 씬에서 가리키는 오브젝트(없으면 0) — 그 줄을 고른 줄로 보인다
-    };
-
     /**
      * @struct GameObjectReferencePickerState
      * @brief 선택기 하나가 그리는 값 전부입니다. 그리기 확장이 멤버로 들어 벡터의 저장 공간을 다시 쓴다.
@@ -46,6 +31,21 @@ namespace sw::editor
     struct GameObjectReferencePickerState
     {
         REFLECT_BODY( DevReflect );
+        /** @brief 올라와 있는 씬 하나의 줄입니다. */
+        struct GameObjectReferenceScene
+        {
+            /** @brief 고를 수 있는 오브젝트 한 줄입니다. */
+            struct Choice
+            {
+                string _label;         ///< 오브젝트 이름
+                uint64 _objectID{ 0 }; ///< 런타임 id — 고르면 이 오브젝트의 값 글을 그때 만든다(`tryMakeObjectValueText`). 줄 id(ImGui)이기도 하다
+            };
+
+            string         _title;                ///< 씬 파일 이름. 비어 있으면 저장한 적 없는 씬이라 참조를 만들 수 없다(줄도 없다)
+            vector<Choice> _listChoice;           ///< 이름 순
+            uint64         _currentObjectID{ 0 }; ///< 지금 값이 이 씬에서 가리키는 오브젝트(없으면 0) — 그 줄을 고른 줄로 보인다
+        };
+
         string                           _preview;     ///< 미리보기 글: `<씬 파일> / <오브젝트>` · `(scene not loaded) …` · `(missing) …` · `(none)`
         string                           _currentText; ///< 지금 값의 값 글(`gatherValueTexts` 뒤에만 유효) — 줄의 `_valueText` 와 같으면 지금 고른 줄이다
         string                           _noneText;    ///< 빈 참조의 값 글(`gatherValueTexts`). `_currentText` 와 같으면 아무것도 가리키지 않는다

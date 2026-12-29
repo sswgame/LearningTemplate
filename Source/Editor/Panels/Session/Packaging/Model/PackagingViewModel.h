@@ -3,7 +3,7 @@
  * @brief 패키징 창의 모델 — 플랫폼 · 타깃 · 백엔드 · 산출 폴더 · 건너뛰기 설정(게임은 하나뿐이라 고르지 않는다), 진입점 명령 만들기, 백그라운드 실행 잡과 결과 받기 · 진행,
  *        최근 로그 줄. ImGui 를 모릅니다.
  * @details 패널(`PackagingPanel`)은 콤보 · 체크칸 · 진행 막대 · 로그를 그리기만 한다 — 버그 리포트 · 데이터 테이블 `Model/` 과 같은 선이다
- *          (언리얼 Project Launcher 의 프로필 · 작업 상태와 Slate 창이 나뉜 것과 같다). 진행 줄 읽기는 `PackagingProgress` 다.
+ *          (언리얼 Project Launcher 의 프로필 · 작업 상태와 Slate 창이 나뉜 것과 같다). 진행 줄 읽기는 `PackagingViewModel::Progress` 다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -23,21 +23,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 출력에서 읽은 진행입니다. */
-    struct PackagingProgress
-    {
-        string   _stepName;     ///< 마지막으로 시작한 단계(`build` · `cook` · `stage` · `verify`)
-        string   _outputFolder; ///< 끝 줄의 패키지 폴더
-        string   _failure;      ///< 실패 줄의 이유
-        uint64   _byteCount{ 0 };
-        uint32   _stepIndex{ 0 }; ///< 시작한 단계(1 부터, 아직 없으면 0)
-        uint32   _stepCount{ 0 };
-        RunState _state{ RunState::Idle };
-
-        /** @brief 진행 막대 값(0..1)입니다. 끝났으면 1 입니다. */
-        float32 computeFraction() const;
-    };
-
     class EditorExternalToolJob;
 
     /**
@@ -48,6 +33,21 @@ namespace sw::editor
     class PackagingViewModel
     {
     public:
+        /** @brief 출력에서 읽은 진행입니다. */
+        struct Progress
+        {
+            string   _stepName;     ///< 마지막으로 시작한 단계(`build` · `cook` · `stage` · `verify`)
+            string   _outputFolder; ///< 끝 줄의 패키지 폴더
+            string   _failure;      ///< 실패 줄의 이유
+            uint64   _byteCount{ 0 };
+            uint32   _stepIndex{ 0 }; ///< 시작한 단계(1 부터, 아직 없으면 0)
+            uint32   _stepCount{ 0 };
+            RunState _state{ RunState::Idle };
+
+            /** @brief 진행 막대 값(0..1)입니다. 끝났으면 1 입니다. */
+            float32 computeFraction() const;
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 로그가 보이는 최대 줄 수입니다. */
         static constexpr size_t kVisibleLineCount = 400;
@@ -98,9 +98,9 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 진행
         // ------------------------------------------------------------------------------
-        const PackagingProgress& getProgress() const { return _progress; }
-        RunState                 getState() const { return _progress._state; }
-        const vector<string>&    getLines() const { return _listLine; }
+        const Progress&       getProgress() const { return _progress; }
+        RunState              getState() const { return _progress._state; }
+        const vector<string>& getLines() const { return _listLine; }
         /** @brief 이번 실행에서 패키징이 끝나기 전에(잡이 결과를 내기 전에) 받은 줄 수입니다 — 출력이 도는 동안 오는지 상태 시점과 무관하게 본다(감사 E-15, 감시 값 `Editor.PackagingLiveLineCount`). */
         uint32 getLiveLineCount() const { return _liveLineCount; }
 
@@ -114,7 +114,7 @@ namespace sw::editor
         vector<string>                    _listLine;
         uint32                            _liveLineCount{ 0 }; ///< 끝나기 전에 받은 줄 수(`getLiveLineCount`) — 시작할 때 비운다
         string                            _outputFolder;
-        PackagingProgress                 _progress;
+        Progress                          _progress;
         uint32                            _platformIndex;
         uint32                            _targetIndex;
         uint32                            _rhiIndex;

@@ -393,9 +393,9 @@ namespace sw
         [[nodiscard]] expected<void> finish() const
         {
             if ( hasFailed() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "byte stream is malformed (read past the end or a value out of range)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "byte stream is malformed (read past the end or a value out of range)" } );
             if ( getRemainingByteCount() != 0 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "byte stream has trailing bytes (length does not match the format)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "byte stream has trailing bytes (length does not match the format)" } );
             return {};
         }
 

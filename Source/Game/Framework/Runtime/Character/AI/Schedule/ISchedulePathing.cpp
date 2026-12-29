@@ -166,7 +166,7 @@ namespace sw
             return straight;
         }
 
-        GridPathQuery query;
+        GridPathfinder::PathQuery query;
         query._start = _pGrid->computeCell( toGrid( from._position ) );
         query._goal  = _pGrid->computeCell( toGrid( to._position ) );
         int2 walkable{};

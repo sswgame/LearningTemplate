@@ -74,7 +74,7 @@ namespace sw
         io.value( _delay );
     }
 
-    AbilityTaskWaitEvent::AbilityTaskWaitEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce )
+    AbilityTask::WaitEvent::WaitEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce )
         : _onEvent{ onEvent }
         , _eventTag{ eventTag }
         , _subscription{}
@@ -84,7 +84,7 @@ namespace sw
     {
     }
 
-    void AbilityTaskWaitEvent::onActivate()
+    void AbilityTask::WaitEvent::onActivate()
     {
         Ability*                pAbility       = getAbility();
         AbilitySystemComponent* pAbilitySystem = pAbility != nullptr ? pAbility->getAbilitySystem() : nullptr;
@@ -94,20 +94,20 @@ namespace sw
             return;
         }
         _subscription = pAbilitySystem->registerGameplayEvent(
-            _eventTag, SW_DELEGATE_METHOD( AbilitySystemComponent::AbilityEventDelegate, &AbilityTaskWaitEvent::handleEvent, this ) );
+            _eventTag, SW_DELEGATE_METHOD( AbilitySystemComponent::AbilityEventDelegate, &WaitEvent::handleEvent, this ) );
     }
 
-    void AbilityTaskWaitEvent::onDestroy( bool /*bAbilityEnded*/ )
+    void AbilityTask::WaitEvent::onDestroy( bool /*bAbilityEnded*/ )
     {
         _subscription.reset();
     }
 
-    void AbilityTaskWaitEvent::serializeState( StateIO& io )
+    void AbilityTask::WaitEvent::serializeState( StateIO& io )
     {
         io.value( _receivedCount );
     }
 
-    void AbilityTaskWaitEvent::handleEvent( const AbilityEventData& payload )
+    void AbilityTask::WaitEvent::handleEvent( const AbilityEventData& payload )
     {
         if ( isFinished() )
             return;

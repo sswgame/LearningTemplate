@@ -102,7 +102,6 @@ namespace sw
     private:
         friend class Widget;
         friend class PanelWidget;
-        friend class DetachedWidget;
         friend class UIFocusManager;
         friend class UIPointerState;
         friend class UILayoutPass;

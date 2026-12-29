@@ -52,8 +52,8 @@ namespace sw::editor
             void drawGrid();
 
         private:
-            RTSMapViewModel _viewModel;
-            RTSMapViewState _viewState;
+            RTSMapViewModel        _viewModel;
+            RTSMapViewModel::State _viewState;
         };
 
         struct RTSMapPanelInternal

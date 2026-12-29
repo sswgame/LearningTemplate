@@ -456,7 +456,7 @@ namespace sw
         return score;
     }
 
-    void HousingLayout::computeRooms( vector<HousingRoom>& outListRoom ) const
+    void HousingLayout::computeRooms( vector<Room>& outListRoom ) const
     {
         outListRoom.clear();
         if ( _pCatalog == nullptr )
@@ -475,7 +475,7 @@ namespace sw
                 const bool bInterior = findOwner( HousingPartLayer::Floor, level, start._x, start._y ) != 0 && findOwner( HousingPartLayer::Structure, level, start._x, start._y ) == 0;
                 if ( listVisited[static_cast<size_t>( cell )] == SW_TRUE || bInterior == false )
                     continue;
-                HousingRoom room;
+                Room room;
                 room._level    = level;
                 bool bEnclosed = true;
                 listStack.assign( 1, start );
@@ -641,7 +641,7 @@ namespace sw
     void HousingLayout::computeResidents( const vector<hashed_string>& listPetID, vector<const HousingResidentDef*>& outListResident ) const
     {
         outListResident.clear();
-        vector<HousingRoom> listRoom;
+        vector<Room> listRoom;
         computeRooms( listRoom );
         vector<uint8> listTaken( listRoom.size(), SW_FALSE );
         for ( const HousingResidentDef& resident : _pCatalog->getResidents() )
@@ -650,8 +650,8 @@ namespace sw
                 continue;
             for ( size_t index = 0; index < listRoom.size(); ++index )
             {
-                const HousingRoom& room     = listRoom[index];
-                const bool         bBedroom = listTaken[index] == SW_FALSE && room.hasFunction( HousingFurnitureFunction::Bed );
+                const Room& room     = listRoom[index];
+                const bool  bBedroom = listTaken[index] == SW_FALSE && room.hasFunction( HousingFurnitureFunction::Bed );
                 if ( bBedroom == false || room._decor < resident._minDecor )
                     continue;
                 listTaken[index] = SW_TRUE;

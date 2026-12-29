@@ -296,7 +296,7 @@ namespace sw
             }
 
             /** @brief 저장된 응답이 있으면 그 결과, 처음 보는 요청이면 비어 있습니다. */
-            [[nodiscard]] static optional<EconomyServiceResult> findReplay( IServiceStoreConnection& connection, const ServiceIdempotentRequest& idempotent, EconomyWorkshopReply& outReply )
+            [[nodiscard]] static optional<EconomyServiceResult> findReplay( IServiceStoreConnection& connection, const ServiceIdempotency::IdempotentRequest& idempotent, EconomyWorkshopReply& outReply )
             {
                 vector<uint8>            storedReply;
                 const ServiceStoreResult found = ServiceIdempotency::findReply( connection, idempotent, storedReply );
@@ -314,7 +314,7 @@ namespace sw
             }
 
             [[nodiscard]] static optional<EconomyServiceResult> attemptJob( ServiceCommitAttempt& attempt, const CurrencyCatalog& currencies, const EconomyWorkshopSettings& policy,
-                                                                            const EconomyWorkshopJob& input, const ServiceIdempotentRequest& idempotent, EconomyWorkshopReply& outReply )
+                                                                            const EconomyWorkshopJob& input, const ServiceIdempotency::IdempotentRequest& idempotent, EconomyWorkshopReply& outReply )
             {
                 outReply = EconomyWorkshopReply{};
                 if ( const optional<EconomyServiceResult> replayed = findReplay( attempt, idempotent, outReply ) )
@@ -367,7 +367,7 @@ namespace sw
         const bool                  bNeedsRandom = action == EconomyWorkshopAction::Enhance || action == EconomyWorkshopAction::Evolve || action == EconomyWorkshopAction::Devolve;
         if ( bNeedsRandom && _bRandomReady != SW_TRUE )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-        const ServiceIdempotentRequest idempotent{ _accountID, Internal::kIdempotencyScope, _idempotencyKey, Internal::computeRequestHash( _request ) };
+        const ServiceIdempotency::IdempotentRequest idempotent{ _accountID, Internal::kIdempotencyScope, _idempotencyKey, Internal::computeRequestHash( _request ) };
         return Internal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.UseWorkshop", [&]( ServiceCommitAttempt& attempt )
         { return Internal::attemptJob( attempt, currencies, policy, *this, idempotent, outReply ); } ) );
     }

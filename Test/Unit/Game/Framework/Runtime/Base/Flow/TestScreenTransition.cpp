@@ -50,7 +50,7 @@ namespace
     };
 
     /**
-     * @brief 로딩 화면이 닫힌 뒤의 페이드 인(0.35 초, `LoadingScreenSettings::_fadeIn`)이 걷히기까지 돈 프레임 수입니다.
+     * @brief 로딩 화면이 닫힌 뒤의 페이드 인(0.35 초, `LoadingScreenSubsystem::Settings::_fadeIn`)이 걷히기까지 돈 프레임 수입니다.
      * @details App 처럼 프레임 시계의 실제 경과(`_unscaledDeltaTime`)로 페이드를 민다(`GameSceneSubsystem::update`). 벽시계는 프레임마다 다르게 흐르게 둔다.
      */
     uint32 countFadeInFrames( float32 fixedFrameDelta, float32 timeScale, int64 wallStepMilliseconds )
@@ -67,7 +67,7 @@ namespace
         while ( transition.getFade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
         {
             clock.advance( sw::Duration::fromMilliseconds( wallStepMilliseconds + static_cast<int64>( frameCount % 3 ) * 7 ) );
-            const FrameTime frame = frameClock.advance( timeScale, RealSeconds{ fixedFrameDelta } );
+            const FrameClock::Time frame = frameClock.advance( timeScale, RealSeconds{ fixedFrameDelta } );
             transition.update( frame._unscaledDeltaTime.count() );
             ++frameCount;
         }
@@ -78,7 +78,7 @@ namespace
 /** @brief [ScreenTransitionTest] 페이드: 어두워지면 검게 유지하고, 밝아지면 쉰다. 길이 0 은 다음 갱신에 끝난다 */
 SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
 {
-    ScreenFade fade;
+    ScreenTransitionSubsystem::Fade fade;
     SW_EXPECT_FALSE( fade.isBusy() );
     fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
     fade.update( 0.25f );
@@ -106,7 +106,7 @@ SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
 /** @brief [ScreenTransitionTest] 어두워지는 도중 · 밝아지는 도중에 다시 어둡게 하면 지금 어둡기에서 잇는다(번쩍이지 않는다) */
 SW_TEST_CASE( ScreenTransitionTest, FadeOutContinuesFromCurrentAlpha )
 {
-    ScreenFade fade;
+    ScreenTransitionSubsystem::Fade fade;
     fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
     fade.update( 2.0f );
     fade.beginFadeIn( Duration::fromSeconds( 1.0 ) );
@@ -191,7 +191,7 @@ SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirs
 
     const expected<void> second = manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onChainedAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) );
     SW_REQUIRE_FALSE( second.has_value() );
-    SW_EXPECT_TRUE( second.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( second.error().type() == Error::Type::AlreadyExists );
 
     manager.update( 0.5f );
     SW_EXPECT_EQUAL( 1, testState._actionCount );
@@ -219,7 +219,7 @@ SW_TEST_CASE( ScreenTransitionTest, FadeInRequestDoesNotStallAFadeOut )
 
 /**
  * @brief [ScreenTransitionTest] 결정적 실행(프레임 고정 시간)에서는 페이드가 걷히는 프레임 수가 벽시계 · 시간 배율과 무관하게 같다
- * @details 시나리오 사진과 `<WaitRenderStable/>` 은 덮개(ScreenFade)가 걷힐 때까지 시계를 붙잡는다. 페이드가 벽시계로 걷히면 붙잡은 프레임 수가 기계 속도에 따라 달라진다.
+ * @details 시나리오 사진과 `<WaitRenderStable/>` 은 덮개(ScreenTransitionSubsystem::Fade)가 걷힐 때까지 시계를 붙잡는다. 페이드가 벽시계로 걷히면 붙잡은 프레임 수가 기계 속도에 따라 달라진다.
  *          페이드는 실제 경과로 돌아 정지(배율 0)에도 걷히고, 그 실제 경과는 고정 프레임 시간을 따른다(언리얼 `FApp::UseFixedTimeStep` 이 `FApp::GetDeltaTime` 을 고정하는 자리).
  */
 SW_TEST_CASE( ScreenTransitionTest, FixedFrameDeltaFadeInTakesTheSameFrameCount )

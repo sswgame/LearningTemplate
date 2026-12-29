@@ -218,7 +218,7 @@ namespace sw
                 {
                     for ( int32 chunkX = 0; chunkX < world.getChunkCountX(); ++chunkX )
                     {
-                        const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
+                        const VoxelWorld::Chunk* const pChunk = world.findChunk( chunkX, chunkZ );
                         if ( pChunk != nullptr )
                         {
                             count += ContainerUtil::countIf( pChunk->_listBlock, [&block]( const VoxelBlockIndex blockIndex )

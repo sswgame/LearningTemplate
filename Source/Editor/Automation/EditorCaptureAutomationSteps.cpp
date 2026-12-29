@@ -90,7 +90,7 @@ namespace sw::editor
             }
 
             /** @brief 읽어 온 캡처 @p result 의 지표를 단계의 상한과 견줍니다. */
-            static void recordCapture( IAutomationStepContext& runner, const AutomationStep& step, const EditorUICaptureResult& result )
+            static void recordCapture( IAutomationStepContext& runner, const AutomationStep& step, const EditorUICaptureSubsystem::Result& result )
             {
                 if ( result._bCaptured == SW_FALSE )
                 {
@@ -146,8 +146,8 @@ namespace sw::editor
                     pPending->_bRequested      = true;
                     pPending->_phaseFrameCount = 0;
                 }
-                EditorUICaptureResult result{};
-                const bool            bHasResult = pCapture->tryGetResult( pPending->_ticket, result );
+                EditorUICaptureSubsystem::Result result{};
+                const bool                       bHasResult = pCapture->tryGetResult( pPending->_ticket, result );
                 if ( bHasResult == false && ++pPending->_phaseFrameCount >= kCaptureWaitFrames )
                     return giveUpCapture( runner, step, "the editor UI capture to be read back", "ReadBack" );
                 if ( bHasResult )

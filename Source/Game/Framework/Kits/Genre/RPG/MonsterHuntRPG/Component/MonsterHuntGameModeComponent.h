@@ -57,32 +57,6 @@ namespace sw
     };
 
     /**
-     * @brief 의뢰가 열린 동안의 규칙 상태 여섯(흥정 · 조사 · 도감 · 전투 자원 · 연금술 · 변이원 슬롯)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
-     * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 여섯은 기본 생성자가 없고 디렉터는 의뢰를 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
-     *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getHaggle` 등)는 열린 판에서만 부른다.
-     */
-    struct SW_KIT_API MonsterHuntGameState
-    {
-        MonsterHuntHaggle        _haggle;
-        MonsterHuntInvestigation _investigation;
-        MonsterHuntBestiary      _bestiary;
-        MonsterHuntCombat        _combat;
-        MonsterHuntAlchemy       _alchemy;
-        MonsterHuntMutagens      _mutagens;
-
-        MonsterHuntGameState( const MonsterHuntHaggle& haggle, MonsterHuntInvestigation&& investigation, MonsterHuntBestiary&& bestiary, const MonsterHuntCombat& combat,
-                              MonsterHuntAlchemy&& alchemy, MonsterHuntMutagens&& mutagens )
-            : _haggle{ haggle }
-            , _investigation{ std::move( investigation ) }
-            , _bestiary{ std::move( bestiary ) }
-            , _combat{ combat }
-            , _alchemy{ std::move( alchemy ) }
-            , _mutagens{ std::move( mutagens ) }
-        {
-        }
-    };
-
-    /**
      * @class MonsterHuntGameModeComponent
      * @brief 흥정(올리기 · 받기) → 조사(걷기 · 단서) → 사냥(공격 · 회피 · 표식 · 오일 · 물약) → 승리 · 패배를 명령으로 진행합니다.
      */
@@ -90,6 +64,32 @@ namespace sw
     class SW_KIT_API MonsterHuntGameModeComponent : public GroundWalkGameModeComponent
     {
     public:
+        /**
+         * @brief 의뢰가 열린 동안의 규칙 상태 여섯(흥정 · 조사 · 도감 · 전투 자원 · 연금술 · 변이원 슬롯)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
+         * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 여섯은 기본 생성자가 없고 디렉터는 의뢰를 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
+         *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getHaggle` 등)는 열린 판에서만 부른다.
+         */
+        struct SW_KIT_API State
+        {
+            MonsterHuntHaggle        _haggle;
+            MonsterHuntInvestigation _investigation;
+            MonsterHuntBestiary      _bestiary;
+            MonsterHuntCombat        _combat;
+            MonsterHuntAlchemy       _alchemy;
+            MonsterHuntMutagens      _mutagens;
+
+            State( const MonsterHuntHaggle& haggle, MonsterHuntInvestigation&& investigation, MonsterHuntBestiary&& bestiary, const MonsterHuntCombat& combat,
+                   MonsterHuntAlchemy&& alchemy, MonsterHuntMutagens&& mutagens )
+                : _haggle{ haggle }
+                , _investigation{ std::move( investigation ) }
+                , _bestiary{ std::move( bestiary ) }
+                , _combat{ combat }
+                , _alchemy{ std::move( alchemy ) }
+                , _mutagens{ std::move( mutagens ) }
+            {
+            }
+        };
+
         REFLECT_BODY();
 
         explicit MonsterHuntGameModeComponent( GameObject& owner );
@@ -170,14 +170,14 @@ namespace sw
         FUNCTION( Watch = "MonsterHunt.KillCount", Tooltip = "Kills of the hunted monster recorded in the bestiary" )
         optional<int32> findKillCount() const
         {
-            return _run.transform( [this]( const MonsterHuntGameState& )
+            return _run.transform( [this]( const State& )
             { return getBestiary().getKillCount( _monster.key() ); } );
         }
         /** @brief 단서 @p clueID 를 이미 찾았으면 1 입니다(감시 값, 지난 단계의 단서 포함). 열린 판에서만 값이 있다. */
         FUNCTION( Watch = "MonsterHunt.ClueFound", Tooltip = "1 when the clue (key) is already found, including the clues of finished steps" )
         optional<int32> findClueFound( const hashed_string& clueID ) const
         {
-            return _run.transform( [this, &clueID]( const MonsterHuntGameState& )
+            return _run.transform( [this, &clueID]( const State& )
             { return getInvestigation().isClueFound( clueID ) ? 1 : 0; } );
         }
         /** @brief 지금 조사 단계 id 입니다(감시 값). 조사가 끝났으면 none 입니다. */
@@ -193,7 +193,7 @@ namespace sw
         FUNCTION( Watch = "MonsterHunt.AdrenalinePoints", Tooltip = "Whole adrenaline points the hunter holds" )
         optional<int32> findAdrenalinePoints() const
         {
-            return _run.transform( [this]( const MonsterHuntGameState& )
+            return _run.transform( [this]( const State& )
             { return getCombat().getAdrenalinePoints(); } );
         }
         /** @brief 회피 · 구르기로 맞지 않는 중이면 1 입니다(감시 값). */
@@ -247,10 +247,10 @@ namespace sw
         /** @brief 받은 피해를 쌓고, 문턱을 넘으면 괴물이 분노합니다. */
         void addRage( int32 damage );
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MonsterHuntGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        MonsterHuntGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        const State& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        State&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그와 씬 데이터로 규칙 상태 여섯을 만듭니다. 계약이 없거나 전투 수치가 범위 밖이면 빈 값입니다(까닭은 각 `make` 가 남긴다). */
-        [[nodiscard]] optional<MonsterHuntGameState> makeRun();
+        [[nodiscard]] optional<State> makeRun();
         /** @brief 사냥꾼의 짐(오일 · 물약 · 명상할 술)으로 가방을 엽니다. */
         [[nodiscard]] bool initializeBag();
         /** @brief 계약이 적은 퀘스트를 일지에서 시작합니다. 적지 않은 계약이면 빈 일지다. 적었는데 퀘스트 카탈로그 · 퀘스트가 없으면 오류를 남기고 false 입니다. */
@@ -431,7 +431,7 @@ namespace sw
         PROPERTY( CustomSave )
         optional<Inventory> _bag; ///< 의뢰를 열 때 만든다(`initializeBag`) — 의뢰가 있으면 가방도 있다
         PROPERTY( CustomSave )
-        optional<MonsterHuntGameState> _run; ///< 의뢰가 열린 동안만 있다(`startGame`). 조사가 `_questLog` 를 빌리므로 그 뒤에 선언한다
+        optional<State> _run; ///< 의뢰가 열린 동안만 있다(`startGame`). 조사가 `_questLog` 를 빌리므로 그 뒤에 선언한다
         PROPERTY( NoSave )
         vector<MonsterHuntInvestigationEvent> _listInvestigationEvent;
         PROPERTY( NoSave )

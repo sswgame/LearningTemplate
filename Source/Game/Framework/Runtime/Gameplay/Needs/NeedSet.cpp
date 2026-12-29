@@ -16,7 +16,7 @@ namespace sw
         io.reflected( *this );
     }
 
-    void NeedEnvironment::set( const hashed_string& name, float32 value )
+    void NeedSet::Environment::set( const hashed_string& name, float32 value )
     {
         NeedInput input{};
         input._name  = name;
@@ -24,7 +24,7 @@ namespace sw
         VectorUtil::upsertBy<&NeedInput::_name>( _listInput, input );
     }
 
-    float32 NeedEnvironment::get( const hashed_string& name ) const
+    float32 NeedSet::Environment::get( const hashed_string& name ) const
     {
         const NeedInput* const pInput = VectorUtil::findBy<&NeedInput::_name>( _listInput, name );
         return pInput != nullptr ? pInput->_value : 0.0f;
@@ -71,7 +71,7 @@ namespace sw
         return const_cast<NeedValue*>( find( needID ) );
     }
 
-    void NeedSet::advance( const NeedCatalog& catalog, float32 elapsed, const NeedEnvironment& environment )
+    void NeedSet::advance( const NeedCatalog& catalog, float32 elapsed, const Environment& environment )
     {
         if ( elapsed <= 0.0f )
             return;

@@ -584,7 +584,7 @@ namespace sw
                 {
                     ByteWriter{ outBytes }.writeString( target._name.c_str() );
                     ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( target._listDelta.size() ) );
-                    for ( const MeshMorphDelta& delta : target._listDelta )
+                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
                     {
                         ByteOrderCodec::appendUint32( outBytes, delta._vertexIndex );
                         ByteWriter writer{ outBytes };
@@ -602,7 +602,7 @@ namespace sw
                 {
                     if ( readName( chunk, target._name ) == false )
                         return false;
-                    return chunk.readCountedList( target._listDelta, kMorphDeltaSize, [&]( MeshMorphDelta& delta ) -> bool
+                    return chunk.readCountedList( target._listDelta, kMorphDeltaSize, [&]( MeshMorphTarget::Delta& delta ) -> bool
                     {
                         delta._vertexIndex = chunk.readUint32();
                         delta._position    = chunk.readFloat3();

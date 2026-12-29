@@ -57,14 +57,6 @@ namespace sw
         float32 _multiplier{ 1.0f }; ///< 방아쇠 피해에 곱한다
     };
 
-    /** @brief 속성 피해 한 번의 반응 결과입니다. */
-    struct ElementReactionResult
-    {
-        hashed_string _reaction{}; ///< 일어나지 않았으면 빈 이름
-        hashed_string _status{};
-        float32       _multiplier{ 1.0f };
-    };
-
     /**
      * @class ElementChart
      * @brief `<ElementChart><Element id="Fire"/>...<Rule attack="Water" defend="Fire" multiplier="2"/>...<Status element="Fire" status="Burn" chance="0.1"/></ElementChart>`
@@ -76,6 +68,14 @@ namespace sw
         friend class XMLCatalog<ElementChart>;
 
     public:
+        /** @brief 속성 피해 한 번의 반응 결과입니다. */
+        struct ReactionResult
+        {
+            hashed_string _reaction{}; ///< 일어나지 않았으면 빈 이름
+            hashed_string _status{};
+            float32       _multiplier{ 1.0f };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ElementChart>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -88,7 +88,7 @@ namespace sw
 
         bool hasElement( const hashed_string& element ) const;
         /** @brief @p inoutAura 에 붙은 속성에 @p trigger 가 닿은 결과입니다. 반응하면 붙은 속성이 사라지고, 아니면 @p trigger 가 붙습니다. */
-        ElementReactionResult applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const;
+        ReactionResult applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const;
 
         /** @brief 쌍 하나의 배율입니다. 규칙이 없으면 1 입니다. */
         float32 getMultiplier( const hashed_string& attack, const hashed_string& defend ) const;

@@ -24,18 +24,6 @@ namespace sw
     using ShaderRecompiledDelegate = Delegate<void( const vector<string>& listShaderPath )>;
 
     /**
-     * @brief 리로드가 진 셰이더 파일 하나입니다. 그 파일은 마지막으로 만들어진 판으로 그린다.
-     * @details 지는 자리는 둘이다 — 컴파일(묶음 안, `ShaderCacheSubsystem::replaceCompiled` 를 하지 않았다)과 PSO 생성(묶음 뒤 렌더 스레드, 리로드 앞의 PSO 로 되돌렸다 — `_listPipelineShader`).
-     */
-    struct ShaderReloadFailure
-    {
-        string _path;         ///< 셰이더 소스 경로. 되돌린 PSO 면 그 PSO 의 셰이더 하나다(픽셀 → 컴퓨트 → 정점 — 가장 자주 고치는 스테이지)
-        string _errorMessage; ///< 그 파일에서 처음 진 변형의 컴파일러 오류 글. 되돌린 PSO 면 어느 패스 · 쓰임의 PSO 인지다
-        /// 되돌린 PSO 가 쓰는 셰이더 경로들입니다(`reportPipelineKept`). 비어 있으면 컴파일이 진 줄이다. 이 가운데 하나의 바이트코드가 바뀌는 묶음이 그 PSO 를 다시 만들어 보므로 줄을 지운다.
-        vector<string> _listPipelineShader{};
-    };
-
-    /**
      * @class ShaderRecompiler
      * @brief 이 실행에서 컴파일된 셰이더를 요청이 있을 때 다시 컴파일합니다.
      * @details `queueReloadAll` 이 큐를 채우고 `update` 가 실제로 컴파일합니다. 트리거는 디버그 액션
@@ -48,6 +36,18 @@ namespace sw
     class SW_DEV_TOOLS_API ShaderRecompiler
     {
     public:
+        /**
+         * @brief 리로드가 진 셰이더 파일 하나입니다. 그 파일은 마지막으로 만들어진 판으로 그린다.
+         * @details 지는 자리는 둘이다 — 컴파일(묶음 안, `ShaderCacheSubsystem::replaceCompiled` 를 하지 않았다)과 PSO 생성(묶음 뒤 렌더 스레드, 리로드 앞의 PSO 로 되돌렸다 — `_listPipelineShader`).
+         */
+        struct ReloadFailure
+        {
+            string _path;         ///< 셰이더 소스 경로. 되돌린 PSO 면 그 PSO 의 셰이더 하나다(픽셀 → 컴퓨트 → 정점 — 가장 자주 고치는 스테이지)
+            string _errorMessage; ///< 그 파일에서 처음 진 변형의 컴파일러 오류 글. 되돌린 PSO 면 어느 패스 · 쓰임의 PSO 인지다
+            /// 되돌린 PSO 가 쓰는 셰이더 경로들입니다(`reportPipelineKept`). 비어 있으면 컴파일이 진 줄이다. 이 가운데 하나의 바이트코드가 바뀌는 묶음이 그 PSO 를 다시 만들어 보므로 줄을 지운다.
+            vector<string> _listPipelineShader{};
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 빈 대기 큐로 시작합니다. */
         ShaderRecompiler();
@@ -95,7 +95,7 @@ namespace sw
          * @details 에디터가 목록 번호(`getFailureSerial`)가 바뀔 때 읽어 알림을 띄우고 닫는다. 되돌린 PSO 의 줄은 그 PSO 의 셰이더 하나의 바이트코드가 다시 바뀌는 묶음까지 남는다 —
          *          바이트가 그대로면 PSO 를 다시 만들어 보지 않아 되돌린 채이기 때문이다.
          */
-        [[nodiscard]] vector<ShaderReloadFailure> copyLastFailures() const;
+        [[nodiscard]] vector<ReloadFailure> copyLastFailures() const;
         /** @brief 실패 목록(`copyLastFailures`)이 바뀔 때마다 오르는 번호입니다 — 묶음 끝과, 묶음 뒤에 온 되돌림 알림(`reportPipelineKept`). */
         uint32 getFailureSerial() const { return _failureSerial.load( std::memory_order_acquire ); }
         /**
@@ -111,18 +111,18 @@ namespace sw
          * @details 묶음이 렌더러에 알리기 전에 부른다 — 렌더 스레드가 그 PSO 를 다시 만들어 보고 또 지면 다시 알리는데, 그 알림은 묶음이 끝나기 전에도 온다(뒤에 지우면 새 줄을 지운다).
          */
         FUNCTION( TestCallable )
-        static void removeRetriedPipelines( vector<ShaderReloadFailure>& inoutListFailure, const vector<string>& listChangedPath );
+        static void removeRetriedPipelines( vector<ReloadFailure>& inoutListFailure, const vector<string>& listChangedPath );
         /**
          * @brief 묶음 끝의 실패 목록입니다 — 이번 묶음의 컴파일 오류 @p listCompileFailure 에, 앞 목록 @p listPrevious 의 되돌린 PSO 줄을 잇는다. 앞 목록의 컴파일 오류 줄은 버린다(묶음이 모두 다시 컴파일했다).
          * @details 같은 파일의 컴파일 오류가 있는 되돌린 줄은 뺀다(알림은 파일마다 하나다).
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        static vector<ShaderReloadFailure> mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious );
+        static vector<ReloadFailure> mergeBatchFailures( vector<ReloadFailure> listCompileFailure, vector<ReloadFailure> listPrevious );
 
     private:
         mutable spin_lock                            _mutex;
         vector<ShaderCompileDesc> _listPendingReload SW_GUARDED_BY( _mutex );
-        vector<ShaderReloadFailure> _listLastFailure SW_GUARDED_BY( _mutex ); ///< `copyLastFailures` — 묶음 끝마다 통째로 바꾼다
+        vector<ReloadFailure> _listLastFailure       SW_GUARDED_BY( _mutex ); ///< `copyLastFailures` — 묶음 끝마다 통째로 바꾼다
         ShaderRecompiledDelegate                     _onAnyRecompiled;
         atomic<bool>                                 _bInitialized{ SW_FALSE }; ///< 시작 · 종료가 쓰고 update 가 잠금 없이 읽는다 — 원자값
         atomic<uint32>                               _completedPassCount{ 0 };  ///< 게임 스레드의 `update` 가 올리고 감시 값이 읽는다

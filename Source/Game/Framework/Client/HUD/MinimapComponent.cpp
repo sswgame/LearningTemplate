@@ -104,14 +104,14 @@ namespace sw
         return pFollowed != nullptr ? *pFollowed : getOwner();
     }
 
-    MinimapPlacement MinimapComponent::computePlacement( const float3& center, float32 yaw, float32 range, const float3& target )
+    MinimapComponent::Placement MinimapComponent::computePlacement( const float3& center, float32 yaw, float32 range, const float3& target )
     {
         const float2 delta{ target._x - center._x, target._z - center._z };
         const float2 forward = OrientationUtil::computeForwardXZ( yaw );
         // 보는 쪽 앞이 화면 위(-Y), 오른쪽이 화면 오른쪽이다.
-        float2           unit{ delta.dot( forward.perpendicularRight() ) / range, -delta.dot( forward ) / range };
-        const float32    length = unit.getLength();
-        MinimapPlacement placement;
+        float2        unit{ delta.dot( forward.perpendicularRight() ) / range, -delta.dot( forward ) / range };
+        const float32 length = unit.getLength();
+        Placement     placement;
         placement._bInRange = length <= 1.0f ? SW_TRUE : SW_FALSE;
         if ( placement._bInRange == SW_FALSE )
             unit = float2{ unit._x / length, unit._y / length };
@@ -119,18 +119,18 @@ namespace sw
         return placement;
     }
 
-    MinimapPlacement MinimapComponent::computeTargetPlacement( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const
+    MinimapComponent::Placement MinimapComponent::computeTargetPlacement( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const
     {
         if ( pRoot == nullptr || pTarget == nullptr )
         {
-            MinimapPlacement outside;
+            Placement outside;
             outside._bInRange = SW_FALSE;
             return outside;
         }
         return computePlacement( pRoot->getWorldPosition(), yaw, _range, pTarget->getWorldPosition() );
     }
 
-    MinimapPlacement MinimapComponent::computeMarkerPlacement( const MinimapMarkerComponent& marker ) const
+    MinimapComponent::Placement MinimapComponent::computeMarkerPlacement( const MinimapMarkerComponent& marker ) const
     {
         const GameObject& followed = findFollowTarget();
         const GameObject& owner    = marker.getOwner();
@@ -189,7 +189,7 @@ namespace sw
             const bool        bUsable = pMarker->isPendingDestroy() == false && pMarker->isActiveInHierarchy() && owner.isActiveInHierarchy();
             if ( bUsable == false )
                 continue;
-            const MinimapPlacement placement = computeTargetPlacement( pRoot, yaw, owner.getPrimarySceneComponent() );
+            const Placement placement = computeTargetPlacement( pRoot, yaw, owner.getPrimarySceneComponent() );
             if ( placement._bInRange == SW_FALSE && pMarker->isClampedToEdge() == false )
                 continue;
             const bool bNewDot = usedCount >= pPanel->getChildCount();

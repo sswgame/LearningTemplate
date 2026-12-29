@@ -27,41 +27,41 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    /** @brief 목록의 파일 하나입니다. */
-    struct CatalogFileRow
-    {
-        string _assetID{};
-        string _typeLabel{};
-    };
-
-    /** @brief 거르개에 맞는 파일이 있는 종류 하나입니다. */
-    struct CatalogFileGroup
-    {
-        string         _typeLabel{};
-        vector<uint32> _listRow{}; ///< 맞는 파일의 번호(`CatalogFileList::getRows`)
-    };
-
     /** @class CatalogFileList @brief 파일 머리말을 참고하세요. */
     REFLECT( DevReflect )
     class CatalogFileList
     {
     public:
+        /** @brief 목록의 파일 하나입니다. */
+        struct Row
+        {
+            string _assetID{};
+            string _typeLabel{};
+        };
+
+        /** @brief 거르개에 맞는 파일이 있는 종류 하나입니다. */
+        struct Group
+        {
+            string         _typeLabel{};
+            vector<uint32> _listRow{}; ///< 맞는 파일의 번호(`CatalogFileList::getRows`)
+        };
+
         REFLECT_BODY( DevReflect );
         CatalogFileList();
 
         /** @brief 목록을 통째로 바꿉니다. 종류 · 에셋 id 순으로 세웁니다. */
-        void                          setRows( vector<CatalogFileRow>&& listRow );
-        const vector<CatalogFileRow>& getRows() const { return _listRow; }
+        void               setRows( vector<Row>&& listRow );
+        const vector<Row>& getRows() const { return _listRow; }
         /**
          * @brief 거르개(에셋 id · 종류 이름, 대소문자 무시)에 맞는 파일을 종류별로 묶어 든 것을 돌려줍니다. 맞는 파일이 없는 종류는 넣지 않습니다.
          * @details 창이 그릴 때마다 부른다. 목록(`setRows`)이나 거르개가 바뀐 때만 다시 모은다 — 프레임마다 모으면 종류마다 줄 목록을 새로 할당했다.
          */
-        const vector<CatalogFileGroup>& updateGroups( string_view filter );
+        const vector<Group>& updateGroups( string_view filter );
 
     private:
-        vector<CatalogFileRow>   _listRow;
-        vector<CatalogFileGroup> _listGroup;   ///< `_groupFilter` 로 거른 묶음
-        string                   _groupFilter; ///< `_listGroup` 을 모은 거르개
+        vector<Row>   _listRow;
+        vector<Group> _listGroup;   ///< `_groupFilter` 로 거른 묶음
+        string        _groupFilter; ///< `_listGroup` 을 모은 거르개
         PROPERTY( NoSave )
         uint32 _groupRebuildCount;
         uint8  _bGroupsStale : 1; ///< 목록이 바뀌어 거르개가 같아도 다시 모은다

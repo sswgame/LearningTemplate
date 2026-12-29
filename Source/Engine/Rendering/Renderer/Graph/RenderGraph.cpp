@@ -40,7 +40,7 @@ namespace sw
          * @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록합니다(열고 닫지 않는다). 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다. @p listAccess 는 이번 계획의 접근이다.
          * @param pfnPassBarrier 패스 앞에 부른다(`RenderGraph::setPassBarrier` — 장벽 누락 찾기, 배포는 nullptr).
          */
-        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, RenderGraph::PassBarrierFunction pfnPassBarrier )
+        void recordPassBody( RenderGraph::Node& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, RenderGraph::PassBarrierFunction pfnPassBarrier )
         {
             if ( pfnPassBarrier != nullptr && pCmdList != nullptr )
                 pfnPassBarrier( *pCmdList );
@@ -132,7 +132,7 @@ namespace sw
             };
 
             /** @brief 간선을 모읍니다 — 1) 같은 리소스의 쓰기 사슬(WAW), 2) 읽기와 그 생산자(RAW), 3) 그 읽기와 생산자 다음 쓰기(WAR). */
-            static void collectDependencyEdges( const vector<RenderGraphNode>& listNode, const unordered_map<hashed_string, RenderGraphResourceType>& mapResourceType,
+            static void collectDependencyEdges( const vector<RenderGraph::Node>& listNode, const unordered_map<hashed_string, RenderGraphResourceType>& mapResourceType,
                                                 DependencyGraph& outGraph )
             {
                 // 1. 리소스마다 그것을 쓰는 패스를 등록 순서대로 모두 모은다.
@@ -209,7 +209,7 @@ namespace sw
              * @brief Kahn 위상 정렬을 BFS 레벨 단위로 묶어 처리합니다.
              * @details 같은 레벨에 들어온 노드들은 서로 입출력 의존이 없어(동시에 in-degree 가 0이 됨) 안전하게 병렬 기록할 수 있다.
              */
-            static void scheduleLevels( const vector<RenderGraphNode>& listNode, DependencyGraph& graph, vector<vector<hashed_string>>& outListLevel )
+            static void scheduleLevels( const vector<RenderGraph::Node>& listNode, DependencyGraph& graph, vector<vector<hashed_string>>& outListLevel )
             {
                 deque<size_t> queueReady;
                 for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
@@ -246,7 +246,7 @@ namespace sw
              * @brief 순환을 이름으로 알립니다. 남은 패스는 진입 차수가 0이 되지 못한 것이고, 그 사이의 간선이 순환(과 그 뒤에 매달린 패스)이다.
              * @details "몇 개 중 몇 개" 만으로는 파이프라인 XML 의 입출력을 손으로 따라가야 하므로 무엇이 무엇을 기다리다 남았는지 적는다.
              */
-            static void reportCycle( const vector<RenderGraphNode>& listNode, DependencyGraph& graph, size_t scheduledCount, size_t activeCount )
+            static void reportCycle( const vector<RenderGraph::Node>& listNode, DependencyGraph& graph, size_t scheduledCount, size_t activeCount )
             {
                 StringBuilder<constant::buffer::kMax4096> waits;
                 for ( size_t producerIndex = 0; producerIndex < graph._listAdjacent.size(); ++producerIndex )
@@ -301,7 +301,7 @@ namespace sw
      */
     struct ParallelPassEntry
     {
-        RenderGraphNode*                         _pNode{ nullptr };
+        RenderGraph::Node*                       _pNode{ nullptr };
         IRHICommandList*                         _pPassCommandList{ nullptr };
         const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
         /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
@@ -395,10 +395,10 @@ namespace sw
 
         struct Request
         {
-            hashed_string         _name;
-            RenderGraphBufferDesc _desc;
-            uint32                _firstLevel;
-            uint32                _lastLevel;
+            hashed_string _name;
+            BufferDesc    _desc;
+            uint32        _firstLevel;
+            uint32        _lastLevel;
         };
         struct Slot
         {
@@ -603,7 +603,7 @@ namespace sw
         }
         // 이름은 패스의 키다(실행 순서, 레벨, 이름에서 노드를 찾는 테이블). 같은 이름을 받으면 그 테이블이 뒤의 것으로 덮여 한 패스는 두 번,
         // 다른 하나는 한 번도 돌지 않고, 병렬 기록에서는 두 작업 스레드가 같은 커맨드 리스트에 쓴다. 그래서 거절한다.
-        for ( const RenderGraphNode& existing : _listNode )
+        for ( const Node& existing : _listNode )
         {
             if ( existing._name == passName )
             {
@@ -612,7 +612,7 @@ namespace sw
             }
         }
 
-        RenderGraphNode node;
+        Node node;
         node._name = passName;
         for ( const RenderGraphResourceAccess& access : listAccess )
         {
@@ -654,10 +654,10 @@ namespace sw
         }
     }
 
-    void RenderGraph::createBuffer( const hashed_string& name, const RenderGraphBufferDesc& desc )
+    void RenderGraph::createBuffer( const hashed_string& name, const BufferDesc& desc )
     {
         SW_ASSERT( getResourceType( name ) == RenderGraphResourceType::Transient && desc._elementSize > 0 && desc._elementCount > 0 );
-        const RenderGraphResourceLifetime* pLifetime = findResourceLifetime( name );
+        const ResourceLifetime* pLifetime = findResourceLifetime( name );
         if ( pLifetime == nullptr )
             return;
         _pBufferPool->_listRequest.push_back( BufferPool::Request{ name, desc, pLifetime->_firstLevel, pLifetime->_lastLevel } );
@@ -707,7 +707,7 @@ namespace sw
         }
     }
 
-    void RenderGraph::applyExitAccesses( RenderGraphExecutionContext& context, const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess )
+    void RenderGraph::applyExitAccesses( RenderGraphExecutionContext& context, const Node& node, const vector<RenderGraphResourceAccess>& listAccess )
     {
         SW_ASSERT( node._listExitAccess.size() == listAccess.size() ); // 방금 기록한 패스다(`recordPassBody`)
         for ( size_t index = 0; index < listAccess.size(); ++index )
@@ -846,7 +846,7 @@ namespace sw
         _mapLevelBarrierIndex.clear();
     }
 
-    void RenderGraph::recordPassSerial( RenderGraphExecutionContext& context, RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList )
+    void RenderGraph::recordPassSerial( RenderGraphExecutionContext& context, Node& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList )
     {
         // 직렬 경로도 병렬과 같은 배리어 추론을 쓴다. 상태만 기록하고 배리어를 내지 않으면 전이가 패스 콜백 안 여기저기에서 즉흥적으로 일어난다.
         clearLevelBarriers();
@@ -1003,7 +1003,7 @@ namespace sw
                 plan._listQueueStep[passIndex]._queue = RHIQueueType::AsyncCompute;
         }
 
-        // 뒤의 그래픽스 패스와 같은 자원을 선언한 비동기 패스는 그래픽스로 내린다(`RenderGraphQueueStep`). 내린 패스가 다시 앞의 비동기 패스와 자원을 나눌 수 있어 바뀌지 않을 때까지 돈다.
+        // 뒤의 그래픽스 패스와 같은 자원을 선언한 비동기 패스는 그래픽스로 내린다(`QueueStep`). 내린 패스가 다시 앞의 비동기 패스와 자원을 나눌 수 있어 바뀌지 않을 때까지 돈다.
         // 같은 읽기여도 내린다 — 그 자원의 전이가 컴퓨트 리스트에만 기록되면 그래프 끝에서 포크하는 컴퓨트보다 먼저 도는 그래픽스 패스가 전이 앞에서 읽는다.
         // 남은 비동기 패스는 어느 뒤 그래픽스 패스와도 자원을 나누지 않으므로 그래프의 그래픽스 일이 모두 끝난 뒤에 돌아도 결과가 같다.
         bool bLowered = true;
@@ -1040,7 +1040,7 @@ namespace sw
         if ( bImmediateJoin == false )
             return;
         plan._bAsyncBatch = 0;
-        for ( RenderGraphQueueStep& step : plan._listQueueStep )
+        for ( QueueStep& step : plan._listQueueStep )
         {
             step._queue = RHIQueueType::Graphics;
         }
@@ -1064,7 +1064,7 @@ namespace sw
 
     void RenderGraph::allowAsyncOverlap( const hashed_string& passName )
     {
-        for ( RenderGraphNode& node : _listNode )
+        for ( Node& node : _listNode )
         {
             if ( node._name == passName )
                 node._bOverlapsAsync = 1;
@@ -1360,7 +1360,7 @@ namespace sw
         {
             for ( const PlanPass& pass : listLevel )
             {
-                const RenderGraphNode& node = _listNode[pass._nodeIndex];
+                const Node& node = _listNode[pass._nodeIndex];
                 if ( node._execute.isBound() == false )
                     continue;
 
@@ -1399,7 +1399,7 @@ namespace sw
 
         for ( const PlanPass& pass : listLevelPass )
         {
-            RenderGraphNode& node = _listNode[pass._nodeIndex];
+            Node& node = _listNode[pass._nodeIndex];
             appendPassBarriers( context, pass._listAccess );
 
             if ( node._execute.isBound() == false )
@@ -1486,7 +1486,7 @@ namespace sw
             out.appendFormat( "  level %#\n", static_cast<uint32>( levelIndex ) );
             for ( const hashed_string& passName : _listCompiledLevel[levelIndex] )
             {
-                const RenderGraphNode* pNode = findNode( passName );
+                const Node* pNode = findNode( passName );
                 out.appendFormat( "    %#", passName.c_str() );
                 if ( pNode == nullptr )
                 {
@@ -1561,9 +1561,9 @@ namespace sw
         const auto it = _mapResourceLifetimeIndex.find( resource );
         if ( it != _mapResourceLifetimeIndex.end() )
         {
-            RenderGraphResourceLifetime& life = _listResourceLifetime[it->second];
-            life._lastPassIndex               = passIndex;
-            life._lastLevel                   = level;
+            ResourceLifetime& life = _listResourceLifetime[it->second];
+            life._lastPassIndex    = passIndex;
+            life._lastLevel        = level;
             if ( bWritten )
                 life._bWritten = true;
             else
@@ -1571,7 +1571,7 @@ namespace sw
             return;
         }
 
-        RenderGraphResourceLifetime life{};
+        ResourceLifetime life{};
         life._name           = resource;
         life._firstPassIndex = passIndex;
         life._lastPassIndex  = passIndex;
@@ -1583,7 +1583,7 @@ namespace sw
         _listResourceLifetime.push_back( life );
     }
 
-    const RenderGraphNode* RenderGraph::findNode( const hashed_string& passName ) const
+    const RenderGraph::Node* RenderGraph::findNode( const hashed_string& passName ) const
     {
         const auto it = _mapNameToIndex.find( passName );
         return it != _mapNameToIndex.end() ? &_listNode[it->second] : nullptr;
@@ -1600,7 +1600,7 @@ namespace sw
         {
             for ( const hashed_string& passName : _listCompiledLevel[level] )
             {
-                const RenderGraphNode& node = _listNode[_mapNameToIndex[passName]];
+                const Node& node = _listNode[_mapNameToIndex[passName]];
                 for ( const hashed_string& input : node._listInput )
                 {
                     touchResourceLifetime( input, passIndex, level, false );
@@ -1613,7 +1613,7 @@ namespace sw
             }
         }
         // 비동기 컴퓨트 패스는 뒤 레벨의 그래픽스 일과 GPU 에서 겹친다 — 그 패스가 쓰는 자원은 그래프 끝까지 산다.
-        for ( const RenderGraphNode& node : _listNode )
+        for ( const Node& node : _listNode )
         {
             if ( node._queue != RHIQueueType::AsyncCompute || _bAsyncComputeSupported == false )
                 continue;
@@ -1629,7 +1629,7 @@ namespace sw
 
         // 그래프보다 오래 사는 자원(히스토리 · 서브시스템의 버퍼)은 그래프 전체를 산다 — 앞뒤 패스 사이의 빈 구간도 내용을 지녀 다른 자원과 메모리를 나눌 수 없다.
         const size_t lastPassIndex = passIndex == 0 ? 0 : passIndex - 1; // 위 반복이 센 컴파일 패스 수
-        for ( RenderGraphResourceLifetime& life : _listResourceLifetime )
+        for ( ResourceLifetime& life : _listResourceLifetime )
         {
             life._type = getResourceType( life._name );
             if ( life._type == RenderGraphResourceType::Transient )
@@ -1643,7 +1643,7 @@ namespace sw
         // 아무도 쓰지 않은 것을 읽는 패스는 지난 프레임 내용이나 0 을 읽는다. 이미지는 그럴듯하게 나오고
         // 로그는 조용하다. 파이프라인 XML 과 코드가 어긋났을 때 실제로 이렇게 조용히 틀렸다.
         // 그래프 밖에서 채우는 자원(External)과 지난 프레임 값을 읽는 자원(Persistent)은 선언이 그 읽기를 말한다 — 경고하지 않는다.
-        for ( const RenderGraphResourceLifetime& life : _listResourceLifetime )
+        for ( const ResourceLifetime& life : _listResourceLifetime )
         {
             const bool bReadOnly = life._bRead && life._bWritten == false;
             if ( life._type == RenderGraphResourceType::Transient && bReadOnly )
@@ -1660,7 +1660,7 @@ namespace sw
         return ( it != _mapResourceType.end() ) ? it->second : RenderGraphResourceType::Transient;
     }
 
-    const RenderGraphResourceLifetime* RenderGraph::findResourceLifetime( const hashed_string& name ) const
+    const RenderGraph::ResourceLifetime* RenderGraph::findResourceLifetime( const hashed_string& name ) const
     {
         const auto it = _mapResourceLifetimeIndex.find( name );
         return ( it != _mapResourceLifetimeIndex.end() ) ? &_listResourceLifetime[it->second] : nullptr;

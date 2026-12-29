@@ -112,13 +112,13 @@ namespace sw
              */
             struct LODEvaluateJob
             {
-                IAnimationLODClient* const* _ppClient{ nullptr };
-                const LODViewSet*           _pViews{ nullptr };
-                const AnimationLODSettings* _pSettings{ nullptr };
-                AnimationLODState*          _pState{ nullptr };
-                float3                      _shadowSweep{};           ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 방향광 그림자가 없다
-                const AnimationShadowLight* _pShadowLight{ nullptr }; ///< 그림자 점광 · 스포트
-                uint32                      _shadowLightCount{ 0 };
+                IAnimationLODClient* const*            _ppClient{ nullptr };
+                const LODViewSet*                      _pViews{ nullptr };
+                const AnimationLODSettings*            _pSettings{ nullptr };
+                AnimationLODState*                     _pState{ nullptr };
+                float3                                 _shadowSweep{};           ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 방향광 그림자가 없다
+                const AnimationSubsystem::ShadowLight* _pShadowLight{ nullptr }; ///< 그림자 점광 · 스포트
+                uint32                                 _shadowLightCount{ 0 };
 
                 /** @brief 화면 밖 유닛의 그림자가 어느 빛으로든 화면에 닿으면 그 유닛의 화면 크기, 아니면 0 입니다. */
                 float32 computeShadowScreenSize( const float3& center, float32 radius ) const
@@ -128,9 +128,9 @@ namespace sw
                         screenSize = _pViews->computeShadowScreenSize( center, radius, center + _shadowSweep, radius );
                     for ( uint32 lightIndex = 0; lightIndex < _shadowLightCount && screenSize <= 0.0f; ++lightIndex )
                     {
-                        const AnimationShadowLight& light    = _pShadowLight[lightIndex];
-                        const float3                toCaster = center - light._position;
-                        const float32               distance = toCaster.getLength();
+                        const AnimationSubsystem::ShadowLight& light    = _pShadowLight[lightIndex];
+                        const float3                           toCaster = center - light._position;
+                        const float32                          distance = toCaster.getLength();
                         if ( distance >= light._radius + radius )
                             continue;
                         if ( distance <= radius )
@@ -194,17 +194,17 @@ namespace sw
 
             /**
              * @brief 성분 구간에 포즈 단계 넷을 돌리는 잡입니다. 성분 하나가 항목 하나이고, 성분 안은 유닛 먼저입니다(위 유닛이 네 단계를 모두 마친 뒤 아래 유닛이 시작 —
-             *        `AnimationDependencyEdge`). 서로 다른 성분은 의존이 없어 병렬로 돌아도 같은 유닛을 만지지 않는다. 워커는 포인터만 받습니다.
+             *        `AnimationSubsystem::DependencyEdge`). 서로 다른 성분은 의존이 없어 병렬로 돌아도 같은 유닛을 만지지 않는다. 워커는 포인터만 받습니다.
              * @details 단계별 시간은 청크마다 지역 배열에 모아 끝에 한 번 프로파일 카운터로 더한다(유닛마다 공유 칸을 두드리지 않는다). 재지 않으면 시계를 읽지 않는다.
              */
             struct PoseJob
             {
-                const AnimationComponentPartition* _pComponent{ nullptr };
-                const uint32*                      _pCounterSlot{ nullptr }; ///< `kArrPosePhase` 와 같은 순서의 프로파일 카운터 칸이다(`_bTiming` 일 때만 쓴다)
-                bool                               _bTiming{ false };
-                atomic<uint32>*                    _pPoseMeshCount{ nullptr }; ///< 포즈를 만든 유닛 수(청크마다 한 번 더한다)
-                atomic<uint32>*                    _pPoseBoneCount{ nullptr }; ///< 그 유닛들이 푼 본 수
-                uint8*                             _pFinishNeeded{ nullptr };  ///< 일하는 유닛 칸마다 마무리할 일이 있는지(제 칸만 쓴다 — 게임 스레드의 마무리 순회가 읽는다)
+                const AnimationSubsystem::ComponentPartition* _pComponent{ nullptr };
+                const uint32*                                 _pCounterSlot{ nullptr }; ///< `kArrPosePhase` 와 같은 순서의 프로파일 카운터 칸이다(`_bTiming` 일 때만 쓴다)
+                bool                                          _bTiming{ false };
+                atomic<uint32>*                               _pPoseMeshCount{ nullptr }; ///< 포즈를 만든 유닛 수(청크마다 한 번 더한다)
+                atomic<uint32>*                               _pPoseBoneCount{ nullptr }; ///< 그 유닛들이 푼 본 수
+                uint8*                                        _pFinishNeeded{ nullptr };  ///< 일하는 유닛 칸마다 마무리할 일이 있는지(제 칸만 쓴다 — 게임 스레드의 마무리 순회가 읽는다)
 
                 void runRange( uint32 start, uint32 end ) const
                 {
@@ -298,7 +298,7 @@ namespace sw
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_animationLODGrade, kAutoLODGrade, "Force every skeletalMesh's animation LOD grade (graph layers, blend branches and rig nodes compare it with max_lod; -1 = judged grade)",
                               kAutoLODGrade, static_cast<int32>( std::numeric_limits<uint8>::max() ) );
 
-    SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::AnimatorState, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ) )
+    SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::AnimatorState, SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ) )
 
     bool AnimationSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
     {
@@ -508,7 +508,7 @@ namespace sw
             // 그림자는 빛이 닿는 구 안에만 진다 — 그 구가 어느 뷰에도 없는 빛은 보지 않는다
             if ( _lodViews.computeScreenSize( position, radius ) <= 0.0f )
                 return;
-            _listScratchShadowLight.push_back( AnimationShadowLight{ position, light.getLightDirection(), radius, coneHalfAngle } );
+            _listScratchShadowLight.push_back( ShadowLight{ position, light.getLightDirection(), radius, coneHalfAngle } );
         };
         for ( const LightComponent* pLight : _pManager->getComponentRegistry().getAll<LightComponent>( shaderslot::kLightTypePoint ) )
         {
@@ -691,7 +691,7 @@ namespace sw
                 if ( foundUpstream.has_value() == false )
                     continue; // 사라졌거나 다른 씬의 유닛 — 순서를 강제하지 않는다
                 const uint32 upstreamIndex = *foundUpstream;
-                _listScratchEdge.push_back( AnimationDependencyEdge{ upstreamIndex, static_cast<uint32>( skeletalMeshIndex ) } );
+                _listScratchEdge.push_back( DependencyEdge{ upstreamIndex, static_cast<uint32>( skeletalMeshIndex ) } );
                 ++_listScratchPendingCount[skeletalMeshIndex];
                 ++_listScratchDependentStart[upstreamIndex + 1];
                 // 다른 유닛이 이 유닛의 포즈를 읽는다(리더 · 부착) — VAT 로 넘기면 CPU 포즈가 멈춰 따르는 쪽이 굳는다.
@@ -705,7 +705,7 @@ namespace sw
         // 위 유닛별 구간 안의 순서는 간선을 모은 순서(아래 유닛 번호 순, 같은 유닛 안은 의존 등록 순)이다 — 옛 벡터 방식과 같다.
         _listScratchDependent.resize( _listScratchEdge.size() );
         _listScratchDependentCursor.assign( _listScratchDependentStart.begin(), _listScratchDependentStart.end() - 1 );
-        for ( const AnimationDependencyEdge& edge : _listScratchEdge )
+        for ( const DependencyEdge& edge : _listScratchEdge )
         {
             _listScratchDependent[_listScratchDependentCursor[edge._upstream]++] = edge._dependent;
         }
@@ -752,7 +752,7 @@ namespace sw
     {
         // 간선으로 이어진 유닛을 한 성분으로 묶는다(union-find). 대표는 성분에서 가장 작은 번호이므로 성분 번호는 "등록 순서가 가장 앞선 유닛" 순으로 매겨진다.
         _scratchComponentSets.reset( skeletalMeshCount );
-        for ( const AnimationDependencyEdge& edge : _listScratchEdge )
+        for ( const DependencyEdge& edge : _listScratchEdge )
         {
             _scratchComponentSets.unite( edge._upstream, edge._dependent );
         }
@@ -802,7 +802,7 @@ namespace sw
         // 간선의 뜻("위 유닛이 먼저")이 성분 안 순서에 지켜졌는지 본다. 고리가 있으면 그 유닛들은 순서를 강제하지 않는다.
         if ( _componentAll.hasCycle() == false )
         {
-            for ( const AnimationDependencyEdge& edge : _listScratchEdge )
+            for ( const DependencyEdge& edge : _listScratchEdge )
             {
                 SW_ASSERT( listSlotOfMesh[edge._upstream] < listSlotOfMesh[edge._dependent] );
             }

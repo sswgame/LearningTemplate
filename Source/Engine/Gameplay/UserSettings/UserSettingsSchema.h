@@ -288,17 +288,6 @@ namespace sw
     };
 
     /**
-     * @brief 스키마 파일 하나(판 번호의 주인 하나)의 판과 올림 단계입니다.
-     * @details 판은 주인마다 따로 센다(언리얼 `FCustomVersion` 과 같은 이유) — 번호 하나를 여러 스키마가 나눠 쓰면 큰 쪽이 작은 쪽의 올림을 가린다.
-     */
-    struct UserSettingsSchemaOwner
-    {
-        hashed_string                   _owner{};
-        uint32                          _version{ 0 };
-        vector<UserSettingsUpgradeStep> _listUpgradeStep{};
-    };
-
-    /**
      * @brief 설정 값 하나를 넣거나 정규화한 결과입니다.
      * @details 정규화(`UserSettingsSchema::normalizeValue`)는 값만 보므로 `Accepted` · `Clamped` · `Rejected` 만 낸다. 나머지는 보류 값을 넣는 쪽(`UserSettingsSubsystem`)이 설정 상태를 보고 낸다.
      *          받은 결과를 앞에, 받지 못한 까닭을 `Rejected` 부터 뒤에 둔다 — `UserSettingsSchema::isTaken` 이 이 차례로 가른다.
@@ -316,44 +305,6 @@ namespace sw
     };
 
     /**
-     * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터와 코드(값 정규화 · 값의 모양 · 전역 변수 대상 · 옵션 메뉴의 행)는 이 표의 한 줄에서 읽습니다.
-     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다.
-     */
-    struct UserSettingTypeTraits
-    {
-        /** @brief 앞뒤 공백을 뗀 글 @p value 를 정규화합니다(`UserSettingsSchema::normalizeValue` 가 부릅니다). */
-        UserSettingSetResult ( *_pNormalize )( const UserSettingDef& def, string_view value, string& outValue );
-        uint32             _globalVariableTypeMask; ///< 대상으로 받을 수 있는 전역 변수 타입 비트(`BitUtil::bit( GlobalVariableType )`)입니다.
-        ReflectBuiltinType _valueType;              ///< 값의 모양(`Bool` · `Number` · `Text`) — 사용자 파일(JSON)과 UI 바인딩이 따른다. `Number` 는 min · max · step 이 있다
-        bool               _bInteger;               ///< 값이 정수입니다.
-        bool               _bChoices;               ///< 선택지(공급자나 `<Option>`) 가운데 하나를 고릅니다.
-        const utf8*        _pRowValueProperty;      ///< 옵션 메뉴 행의 값 위젯 필드(설정 바인딩 규약)입니다. 키 바인딩은 버튼이라 nullptr 입니다.
-        /** @brief 옵션 메뉴의 행 문서(엔진 기본 에셋 표의 칸)입니다. @p bNavigation 은 패드 탐색 모드의 행입니다. */
-        const DataPath& ( *_pGetRowDocument )( const EngineDefaultAssets& assets, bool bNavigation );
-    };
-
-    /** @brief 값 하나를 대상에 넣는 데 드는 것입니다. */
-    struct UserSettingTargetApplyParams
-    {
-        const UserSettingDef&              _def;
-        const string&                      _value; ///< 정규화한 값
-        GlobalVariableManager*             _pGlobalVariableManager;
-        const CommandLine*                 _pCommandLine;
-        const UserSettingsHandlerRegistry& _registry;
-        bool                               _bStartup; ///< 기동이나 다시 적용이면 true 이고, 메뉴에서 바꾼 값이면 false 입니다.
-        bool                               _bDefault; ///< 값이 기본값과 같으면 true
-    };
-
-    /** @brief 대상 종류 하나의 성질입니다. 검사와 적용을 함께 두어 대상 종류를 더할 때 고치는 곳이 표의 한 줄입니다(`UserSettingsSchema::getTargetTraits`). */
-    struct UserSettingTargetTraits
-    {
-        /** @brief 설정 @p def 의 대상이 맞는지 봅니다. 문제가 있으면 로그를 남기고 false 입니다. */
-        bool ( *_pValidate )( const UserSettingDef& def, const UserSettingsHandlerRegistry& registry, GlobalVariableManager* pGlobalVariableManager );
-        /** @brief 값을 대상에 넣습니다. 넣지 못하면 false 입니다. */
-        bool ( *_pApply )( const UserSettingTargetApplyParams& params );
-    };
-
-    /**
      * @class UserSettingsSchema
      * @brief 엔진 스키마 위에 게임 스키마를 덧붙인 설정 정의 전체입니다.
      * @details 덧붙이기는 새 카테고리, 새 설정, 새 품질 번들, 새 판 주인(자기 판 · 올림 단계)만 더한다. 이미 있는 id · 주인을 다시 정의하면 로드 오류다.
@@ -362,6 +313,55 @@ namespace sw
     class SW_API UserSettingsSchema
     {
     public:
+        /**
+         * @brief 스키마 파일 하나(판 번호의 주인 하나)의 판과 올림 단계입니다.
+         * @details 판은 주인마다 따로 센다(언리얼 `FCustomVersion` 과 같은 이유) — 번호 하나를 여러 스키마가 나눠 쓰면 큰 쪽이 작은 쪽의 올림을 가린다.
+         */
+        struct Owner
+        {
+            hashed_string                   _owner{};
+            uint32                          _version{ 0 };
+            vector<UserSettingsUpgradeStep> _listUpgradeStep{};
+        };
+
+        /**
+         * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터와 코드(값 정규화 · 값의 모양 · 전역 변수 대상 · 옵션 메뉴의 행)는 이 표의 한 줄에서 읽습니다.
+         * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다.
+         */
+        struct SettingTypeTraits
+        {
+            /** @brief 앞뒤 공백을 뗀 글 @p value 를 정규화합니다(`UserSettingsSchema::normalizeValue` 가 부릅니다). */
+            UserSettingSetResult ( *_pNormalize )( const UserSettingDef& def, string_view value, string& outValue );
+            uint32             _globalVariableTypeMask; ///< 대상으로 받을 수 있는 전역 변수 타입 비트(`BitUtil::bit( GlobalVariableType )`)입니다.
+            ReflectBuiltinType _valueType;              ///< 값의 모양(`Bool` · `Number` · `Text`) — 사용자 파일(JSON)과 UI 바인딩이 따른다. `Number` 는 min · max · step 이 있다
+            bool               _bInteger;               ///< 값이 정수입니다.
+            bool               _bChoices;               ///< 선택지(공급자나 `<Option>`) 가운데 하나를 고릅니다.
+            const utf8*        _pRowValueProperty;      ///< 옵션 메뉴 행의 값 위젯 필드(설정 바인딩 규약)입니다. 키 바인딩은 버튼이라 nullptr 입니다.
+            /** @brief 옵션 메뉴의 행 문서(엔진 기본 에셋 표의 칸)입니다. @p bNavigation 은 패드 탐색 모드의 행입니다. */
+            const DataPath& ( *_pGetRowDocument )( const EngineDefaultAssets& assets, bool bNavigation );
+        };
+
+        /** @brief 대상 종류 하나의 성질입니다. 검사와 적용을 함께 두어 대상 종류를 더할 때 고치는 곳이 표의 한 줄입니다(`UserSettingsSchema::getTargetTraits`). */
+        struct SettingTargetTraits
+        {
+            /** @brief 값 하나를 대상에 넣는 데 드는 것입니다. */
+            struct ApplyParams
+            {
+                const UserSettingDef&              _def;
+                const string&                      _value; ///< 정규화한 값
+                GlobalVariableManager*             _pGlobalVariableManager;
+                const CommandLine*                 _pCommandLine;
+                const UserSettingsHandlerRegistry& _registry;
+                bool                               _bStartup; ///< 기동이나 다시 적용이면 true 이고, 메뉴에서 바꾼 값이면 false 입니다.
+                bool                               _bDefault; ///< 값이 기본값과 같으면 true
+            };
+
+            /** @brief 설정 @p def 의 대상이 맞는지 봅니다. 문제가 있으면 로그를 남기고 false 입니다. */
+            bool ( *_pValidate )( const UserSettingDef& def, const UserSettingsHandlerRegistry& registry, GlobalVariableManager* pGlobalVariableManager );
+            /** @brief 값을 대상에 넣습니다. 넣지 못하면 false 입니다. */
+            bool ( *_pApply )( const ApplyParams& params );
+        };
+
         /** @brief 키 바인딩 설정이 대상을 적지 않았을 때 쓰는 핸들러입니다(입력 맵 리바인딩). */
         static constexpr utf8 kKeyBindingHandler[] = "input.keyBinding";
 
@@ -393,16 +393,16 @@ namespace sw
         static constexpr bool isTaken( UserSettingSetResult result ) { return result < UserSettingSetResult::Rejected; }
 
         /** @brief @p type 의 성질 표 한 줄입니다. */
-        static const UserSettingTypeTraits& getTypeTraits( UserSettingType type );
+        static const SettingTypeTraits& getTypeTraits( UserSettingType type );
         /** @brief @p type 대상의 성질 표 한 줄입니다. */
-        static const UserSettingTargetTraits& getTargetTraits( UserSettingTargetType type );
+        static const SettingTargetTraits& getTargetTraits( UserSettingTargetType type );
         /** @brief 이 빌드의 플랫폼입니다(`UserSettingDef::isOnPlatform` 에 넘긴다). */
         [[nodiscard]] static UserSettingPlatform getCurrentPlatform();
 
         /** @brief 읽은 스키마 파일마다 판 번호의 주인 · 판 · 올림 단계입니다(읽은 순서). */
-        const vector<UserSettingsSchemaOwner>& getOwners() const { return _listOwner; }
+        const vector<Owner>& getOwners() const { return _listOwner; }
         /** @brief 주인 @p owner 를 찾습니다. 없으면 nullptr 입니다. */
-        const UserSettingsSchemaOwner*        findOwner( const hashed_string& owner ) const;
+        const Owner*                          findOwner( const hashed_string& owner ) const;
         const vector<UserSettingCategoryDef>& getCategories() const { return _listCategory; }
         const vector<UserSettingDef>&         getSettings() const { return _listSetting; }
         const vector<ScalabilityGroupDef>&    getScalabilityGroups() const { return _listScalabilityGroup; }
@@ -426,7 +426,7 @@ namespace sw
         vector<UserSettingCategoryDef>       _listCategory;
         vector<UserSettingDef>               _listSetting;
         vector<ScalabilityGroupDef>          _listScalabilityGroup;
-        vector<UserSettingsSchemaOwner>      _listOwner;
+        vector<Owner>                        _listOwner;
         vector<hashed_string>                _listHiddenSetting;
         unordered_map<hashed_string, uint32> _mapSettingIndex; ///< id 에서 `_listSetting` 인덱스를 찾는 맵입니다.
     };

@@ -37,9 +37,9 @@ namespace
         }
 
         /** @brief 서명 없는 입력입니다. 서명자는 옮길 수 없어 prvalue 로 돌려준다(C++17 복사 생략). */
-        static PackPatchBuildParams makeParams( const AbsolutePath& newPacks, const AbsolutePath& record, const AbsolutePath& output, string_view build )
+        static PackPatchBuilder::BuildParams makeParams( const AbsolutePath& newPacks, const AbsolutePath& record, const AbsolutePath& output, string_view build )
         {
-            return PackPatchBuildParams{ {}, newPacks, record, string{ build }, output, PackTestUtil::makeDesc( "" ) };
+            return PackPatchBuilder::BuildParams{ {}, newPacks, record, string{ build }, output, PackTestUtil::makeDesc( "" ) };
         }
 
         static string read( const PackManager& packs, string_view path )

@@ -231,7 +231,7 @@ namespace sw
 
     void BattleRoyaleViewComponent::submitInput( const GameModeInput& input, BattleRoyaleGameModeComponent& director )
     {
-        BattleRoyaleCommand command;
+        BattleRoyaleGameModeComponent::Command command;
         command._move            = input.getVector2D( _moveAction );
         command._bFireHeld       = input.isActionDown( _fireAction );
         command._bUseHeld        = input.isActionDown( _useAction );

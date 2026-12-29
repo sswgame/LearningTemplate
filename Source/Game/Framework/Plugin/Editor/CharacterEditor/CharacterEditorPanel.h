@@ -125,7 +125,7 @@ namespace sw::editor
         /** @brief 미리보기 탭(뷰포트)을 그립니다. 외형 데이터를 읽기 전이면 안내 글입니다. */
         void drawPreviewTab();
         /**
-         * @brief 미리보기 몸의 애니메이션 재생 줄을 그립니다 — 클립 콤보(팩 데이터의 클립 폴더), 반복, Play · Stop. 재생 여부는 모은 값(`CharacterPreviewViewState`)이다.
+         * @brief 미리보기 몸의 애니메이션 재생 줄을 그립니다 — 클립 콤보(팩 데이터의 클립 폴더), 반복, Play · Stop. 재생 여부는 모은 값(`CharacterPreviewViewModel::State`)이다.
          * @details 재생 중이면 미리보기 씬의 틱이 포즈를 낸다. 몸을 다시 입혀도(체형 · 장비 변경) 재생은 이어진다 — 스켈레톤이 같은 외형이면 같은 클립이 그대로 맞는다.
          */
         void drawAnimationControls();
@@ -155,7 +155,7 @@ namespace sw::editor
          * @brief 미리보기 탭의 뷰포트에서 몸 표면 집기를 받습니다 — 구간 고르기(별칭 대응)와 배치 층 옮기기(끄는 동안 한 되돌리기 단계), 강조 구간 · 집은 자리 표시.
          * @details 몸 탭에서 집기를 켜고 미리보기 탭에서 누른다(뷰포트는 한 탭이다). 기즈모가 마우스를 쥐었으면 받지 않는다. Esc 가 끈다.
          *          집기 · 윤곽의 표면 계산은 `CharacterPreviewViewModel` 이 한다.
-         *          윤곽 선은 모은 값(`CharacterPreviewViewState::_listPickLine`)이고, 누른 자리는 광선으로 `CharacterPreviewViewModel::pickBodySurface` 에 넘긴다.
+         *          윤곽 선은 모은 값(`CharacterPreviewViewModel::State::_listPickLine`)이고, 누른 자리는 광선으로 `CharacterPreviewViewModel::pickBodySurface` 에 넘긴다.
          */
         void drawBodyPickOverlay();
         void drawAppearanceDataRow();

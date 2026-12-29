@@ -103,30 +103,30 @@ namespace sw
         template <class T>
         inline constexpr bool kIsRequiredInMultiServer<T, std::void_t<decltype( T::kRequiredInMultiServer )>> = T::kRequiredInMultiServer;
 
-        /** @brief 제공 키트 이름을 앞에서부터 담은 배열입니다. 크기는 컴파일 때 정한 상한이고 담은 수는 `_count` 입니다. */
-        template <size_t TCapacity>
-        struct KitNameList
-        {
-            const utf8* _arrName[TCapacity]{};
-            size_t      _count{ 0 };
-
-            template <size_t TCount>
-            constexpr void append( const utf8* const ( &arrName )[TCount] )
-            {
-                for ( size_t index = 0; index < TCount; ++index )
-                {
-                    _arrName[_count++] = arrName[index];
-                }
-            }
-        };
-
         /** @brief 선언한 형식 목록에서 제공 키트의 이름 배열을 짓습니다. */
         struct KitNameUtil
         {
-            template <class... TInterface>
-            static constexpr KitNameList<sizeof...( TInterface ) + 1> makeMultiServerKitNames()
+            /** @brief 제공 키트 이름을 앞에서부터 담은 배열입니다. 크기는 컴파일 때 정한 상한이고 담은 수는 `_count` 입니다. */
+            template <size_t TCapacity>
+            struct List
             {
-                KitNameList<sizeof...( TInterface ) + 1> names{};
+                const utf8* _arrName[TCapacity]{};
+                size_t      _count{ 0 };
+
+                template <size_t TCount>
+                constexpr void append( const utf8* const ( &arrName )[TCount] )
+                {
+                    for ( size_t index = 0; index < TCount; ++index )
+                    {
+                        _arrName[_count++] = arrName[index];
+                    }
+                }
+            };
+
+            template <class... TInterface>
+            static constexpr List<sizeof...( TInterface ) + 1> makeMultiServerKitNames()
+            {
+                List<sizeof...( TInterface ) + 1> names{};
                 ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._arrName[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
                 return names;
             }
@@ -135,8 +135,8 @@ namespace sw
             template <class... TOptional, class... TImplementation>
             static constexpr auto makeOptionalKitNames( OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...> )
             {
-                constexpr size_t       kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kArrProviderKit ) ) + 1;
-                KitNameList<kCapacity> names{};
+                constexpr size_t kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kArrProviderKit ) ) + 1;
+                List<kCapacity>  names{};
                 ( (void)( names._arrName[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
                 ( names.append( std::remove_const_t<TImplementation>::kArrProviderKit ), ... );
                 return names;
@@ -144,7 +144,7 @@ namespace sw
         };
 
         template <class... TInterface>
-        inline constexpr KitNameList<sizeof...( TInterface ) + 1> kMultiServerKitNames = KitNameUtil::makeMultiServerKitNames<TInterface...>();
+        inline constexpr KitNameUtil::List<sizeof...( TInterface ) + 1> kMultiServerKitNames = KitNameUtil::makeMultiServerKitNames<TInterface...>();
 
         template <class TOptional, class TImplementationList>
         inline constexpr auto kOptionalKitNames = KitNameUtil::makeOptionalKitNames( TOptional{}, TImplementationList{} );
@@ -283,7 +283,7 @@ namespace sw
             {
                 if ( context._kits.registerBorrowed<TInterface>( &object ) )
                     return {};
-                return unexpected( Error{ ErrorType::AlreadyExists, "the kit exposes an interface another kit already exposed", entry._name } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "the kit exposes an interface another kit already exposed", entry._name } );
             }
         }
 
@@ -418,7 +418,7 @@ namespace sw
             ( collectImplementationList( context, std::get<vector<TImplementation*>>( _dependencies._listImplementation ) ), ... );
             if ( pMissingKit != nullptr )
             {
-                Error error{ ErrorType::NotFound, "the online kit needs an interface its provider kit did not expose", entry._name };
+                Error error{ Error::Type::NotFound, "the online kit needs an interface its provider kit did not expose", entry._name };
                 error.appendDetail( " needs an interface of " ).appendDetail( pMissingKit );
                 return unexpected( error );
             }
@@ -430,7 +430,7 @@ namespace sw
                   ... );
                 if ( pMissingKit != nullptr )
                 {
-                    Error error{ ErrorType::NotFound, "the multi-server topology needs an interface its provider kit did not expose", entry._name };
+                    Error error{ Error::Type::NotFound, "the multi-server topology needs an interface its provider kit did not expose", entry._name };
                     error.appendDetail( " needs an interface of " ).appendDetail( pMissingKit );
                     return unexpected( error );
                 }

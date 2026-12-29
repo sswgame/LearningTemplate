@@ -215,13 +215,13 @@ namespace sw
         if ( linkEditorAPI( library ) == false )
         {
             _editorAPI = {};
-            return unexpected( Error{ ErrorType::Unsupported, "the editor API table could not be bound (see the log)" } );
+            return unexpected( Error{ Error::Type::Unsupported, "the editor API table could not be bound (see the log)" } );
         }
 
         if ( createEditorInstance() == false )
         {
             _editorAPI = {};
-            return unexpected( Error{ ErrorType::ExternalFailure, "the editor instance could not be created (see the log)" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the editor instance could not be created (see the log)" } );
         }
         return {};
     }

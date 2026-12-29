@@ -63,7 +63,7 @@ namespace sw
             return false;
 
         _listTargetDef = asset->getTargets();
-        _listTargetValue.assign( _listTargetDef.size(), RigTargetValue{} );
+        _listTargetValue.assign( _listTargetDef.size(), TargetValue{} );
         _listTargetAnchor.assign( _listTargetDef.size(), TargetAnchor{} );
         _listTargetOffset.assign( _listTargetDef.size(), BoneTransform{} );
         _listContact.assign( _listTargetDef.size(), ContactState{} );
@@ -179,7 +179,7 @@ namespace sw
         return VectorUtil::findIndexBy<&RigTargetDef::_name, uint32>( _listTargetDef, name );
     }
 
-    void RigInstance::setExternalTarget( uint32 targetIndex, const RigTargetValue& value )
+    void RigInstance::setExternalTarget( uint32 targetIndex, const TargetValue& value )
     {
         if ( targetIndex < _listTargetValue.size() )
             _listTargetValue[targetIndex] = value;
@@ -222,7 +222,7 @@ namespace sw
             outTarget                   = composeOnBone( pose, anchor._bone, offset._translation, offset._rotation, true );
             return true;
         }
-        const RigTargetValue& value = _listTargetValue[targetIndex];
+        const TargetValue& value = _listTargetValue[targetIndex];
         if ( value._bValid == SW_FALSE )
             return false;
         if ( value._relativeBone.has_value() && *value._relativeBone < pose.getBoneCount() )
@@ -257,11 +257,11 @@ namespace sw
                 modelFromWorld = context._worldFromModel.inverseAffine();
                 bInverted      = true;
             }
-            ContactState& contact = _listContact[targetIndex];
-            RigGroundHit  hit{};
-            const float3  origin    = float3::transform( contact._originModel, context._worldFromModel );
-            const float3  direction = float3::transformVector( def._trace._direction, context._worldFromModel ).normalized();
-            bool          bHit      = context._pGroundQuery != nullptr && context._pGroundQuery->raycastGround( origin, direction, def._trace._distance, hit );
+            ContactState&        contact = _listContact[targetIndex];
+            IRigGroundQuery::Hit hit{};
+            const float3         origin    = float3::transform( contact._originModel, context._worldFromModel );
+            const float3         direction = float3::transformVector( def._trace._direction, context._worldFromModel ).normalized();
+            bool                 bHit      = context._pGroundQuery != nullptr && context._pGroundQuery->raycastGround( origin, direction, def._trace._distance, hit );
             if ( bHit && hit._normal.getLengthSquared() <= MathUtil::kEpsilon )
             {
                 // 법선 없는 답을 위쪽으로 대신하지 않는다 — 닿지 않은 것으로 놓는다.

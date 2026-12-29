@@ -117,9 +117,9 @@ namespace sw
         VectorUtil::sort( _listNetObject, Ascending<&NetObjectState::_netObjectID>{} );
     }
 
-    const NetSentObject* NetSentSnapshot::findNetObject( uint32 netObjectID ) const
+    const NetSentSnapshot::ObjectRecord* NetSentSnapshot::findNetObject( uint32 netObjectID ) const
     {
-        return VectorUtil::findSortedBy<&NetSentObject::_netObjectID>( _listNetObject, netObjectID );
+        return VectorUtil::findSortedBy<&ObjectRecord::_netObjectID>( _listNetObject, netObjectID );
     }
 
     void NetSnapshot::updateChunkRevision( NetObjectState& inoutNetObject, NetObjectState* pPrevious )
@@ -146,7 +146,7 @@ namespace sw
         }
     }
 
-    void NetSnapshot::writeDelta( const NetDeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSnapshotBody& outBody, NetSentSnapshot& outWritten,
+    void NetSnapshot::writeDelta( const DeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSnapshotBody& outBody, NetSentSnapshot& outWritten,
                                   vector<uint8>& outListCurrent )
     {
         constexpr size_t              kMaxListed   = static_cast<size_t>( NetSnapshotBody::kMaxListedObjects );
@@ -170,12 +170,12 @@ namespace sw
         // 사라진 복제 객체는 기준에는 있고 받는 쪽이 가질 목록에는 없는 것이다 — 둘 다 id 오름차순이라 나란히 걷는다. 못 실은 나머지는 다음 델타가 다시 고른다.
         // 기록의 시작은 기준에서 지금도 있는 복제 객체와, 사라졌지만 이번에 못 실은 복제 객체이다. 못 실은 복제 객체는 받는 쪽이 아직 가지고 있다.
         // 항목은 16 바이트 값이라 덮어써도 용량만 다시 쓴다(틱마다 할당하지 않는다).
-        vector<NetSentObject>& listWritten = outWritten._listNetObject;
+        vector<NetSentSnapshot::ObjectRecord>& listWritten = outWritten._listNetObject;
         listWritten.clear();
         if ( pBaseline != nullptr )
         {
             size_t relevantCursor = 0;
-            for ( const NetSentObject& old : pBaseline->_listNetObject )
+            for ( const NetSentSnapshot::ObjectRecord& old : pBaseline->_listNetObject )
             {
                 while ( relevantCursor < listRelevant.size() && listWorld[listRelevant[relevantCursor]]._netObjectID < old._netObjectID )
                 {
@@ -198,10 +198,10 @@ namespace sw
             const size_t          relevantIndex = static_cast<size_t>( orderIndex );
             const NetObjectState& netObject     = listWorld[listRelevant[relevantIndex]];
             // 붙이면 저장 공간이 옮겨질 수 있으므로 시작 위치는 매번 다시 읽는다. 복제 객체는 순서에 한 번만 나오므로 찾은 항목의 판은 아직 기준의 판이다.
-            NetSentObject* const pBegin      = listWritten.data();
-            NetSentObject* const pEnd        = pBegin + baselineCount;
-            NetSentObject* const pFound      = std::lower_bound( pBegin, pEnd, netObject._netObjectID, Ascending<&NetSentObject::_netObjectID>{} );
-            const bool           bInBaseline = pFound != pEnd && pFound->_netObjectID == netObject._netObjectID;
+            NetSentSnapshot::ObjectRecord* const pBegin      = listWritten.data();
+            NetSentSnapshot::ObjectRecord* const pEnd        = pBegin + baselineCount;
+            NetSentSnapshot::ObjectRecord* const pFound      = std::lower_bound( pBegin, pEnd, netObject._netObjectID, Ascending<&NetSentSnapshot::ObjectRecord::_netObjectID>{} );
+            const bool                           bInBaseline = pFound != pEnd && pFound->_netObjectID == netObject._netObjectID;
             if ( bInBaseline && pFound->_revision == netObject._revision )
             {
                 outListCurrent[relevantIndex] = kNetObjectAlreadyCurrent;
@@ -233,12 +233,12 @@ namespace sw
             }
             else
             {
-                listWritten.push_back( NetSentObject{ netObject._revision, netObject._netObjectID } );
+                listWritten.push_back( NetSentSnapshot::ObjectRecord{ netObject._revision, netObject._netObjectID } );
                 bAppended = true;
             }
         }
         if ( bAppended )
-            VectorUtil::sort( listWritten, Ascending<&NetSentObject::_netObjectID>{} );
+            VectorUtil::sort( listWritten, Ascending<&NetSentSnapshot::ObjectRecord::_netObjectID>{} );
 
         // 기록(받는 쪽이 가질 목록)이 관련 복제 객체를 모두 담았는지 알린다 — 둘 다 id 오름차순이라 나란히 걷는다. 받는 쪽은 이 값으로 기준 없는 본문에서 못 실린 것을 지우지 않고 이어 둔다.
         // 받는 쪽이 읽지 않는 크기의 복제 객체는 영영 실리지 않으니 세지 않는다(세면 그것이 관련 있는 동안 이어 둔 것을 거두지 못한다).

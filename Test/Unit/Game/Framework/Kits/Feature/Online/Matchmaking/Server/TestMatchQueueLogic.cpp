@@ -26,12 +26,12 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMatchQueueLogic )
 
@@ -42,7 +42,7 @@ namespace
     /** @struct MatchServerRosterTestAccess @brief `MatchServerRoster` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MatchServerRosterTestAccess
     {
-        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kMutexField               = "_mutex";
         static constexpr const utf8* kMapAccountToExpiresField = "_mapAccountToExpires";
 
         static int32 getExpectedCount( const MatchServerRoster& self )
@@ -58,7 +58,7 @@ namespace
         static constexpr const utf8* kFindModeState = "findModeState";
 
         static constexpr const utf8* kIsAuthority = "isAuthority";
-        static constexpr const utf8* kHasMode = "hasMode";
+        static constexpr const utf8* kHasMode     = "hasMode";
 
         static int32 getQueuedTicketCount( const MatchQueueLogic& self, string_view modeID )
         {
@@ -207,7 +207,7 @@ namespace
         CacheStoreRouter           _router;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
-        FakeSanctionSource      _matchSanction;
+        FakeSanctionSource         _matchSanction;
         MatchQueueLogic            _queue;
 
         QueueServer( MemoryCacheDatabase& cacheData, LocalServerBusBroker* pBroker, uint64 serverID )
@@ -234,10 +234,10 @@ namespace
             _router.shutdown();
         }
 
-        MatchQueueDependencies makeDependencies()
+        MatchQueueLogic::Dependencies makeDependencies()
         {
-            MatchQueueDependencies dependencies;
-            dependencies._pMatchSanction       = &_matchSanction;
+            MatchQueueLogic::Dependencies dependencies;
+            dependencies._pMatchSanction     = &_matchSanction;
             dependencies._pRouter            = &_router;
             dependencies._seatReservationTTL = Duration::fromMilliseconds( 30000 );
             dependencies._cancelConfirmWait  = Duration::fromMilliseconds( 3000 );
@@ -357,7 +357,7 @@ namespace
     struct PairWorld
     {
         test::MemoryCacheData _cache;
-        LocalServerBusBroker     _broker;
+        LocalServerBusBroker  _broker;
         QueueServer           _serverA;
         QueueServer           _serverB;
         GameServerEntry       _game;
@@ -404,8 +404,8 @@ namespace
             , _party{}
         {
             SW_EXPECT_TRUE( _party.initialize( &_world._server._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
-            MatchQueueDependencies dependencies = _world._server.makeDependencies();
-            dependencies._pPartyLobby           = &_party;
+            MatchQueueLogic::Dependencies dependencies = _world._server.makeDependencies();
+            dependencies._pPartyLobby                  = &_party;
             SW_EXPECT_TRUE( _world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", teamSize ) } ) );
         }
 
@@ -469,12 +469,12 @@ namespace
         {
             SW_EXPECT_TRUE( _partyA.initialize( &_pair._serverA._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
             SW_EXPECT_TRUE( _partyB.initialize( &_pair._serverB._router, nullptr, kServerB, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
-            const vector<MatchModeDef> listMode{ MatchQueueTestUtil::makeMode( "duel", 2 ) };
-            MatchQueueDependencies     dependenciesA = _pair._serverA.makeDependencies();
-            dependenciesA._pPartyLobby               = &_partyA;
+            const vector<MatchModeDef>    listMode{ MatchQueueTestUtil::makeMode( "duel", 2 ) };
+            MatchQueueLogic::Dependencies dependenciesA = _pair._serverA.makeDependencies();
+            dependenciesA._pPartyLobby                  = &_partyA;
             SW_EXPECT_TRUE( _pair._serverA._queue.initialize( dependenciesA, listMode ) );
-            MatchQueueDependencies dependenciesB = _pair._serverB.makeDependencies();
-            dependenciesB._pPartyLobby           = &_partyB;
+            MatchQueueLogic::Dependencies dependenciesB = _pair._serverB.makeDependencies();
+            dependenciesB._pPartyLobby                  = &_partyB;
             SW_EXPECT_TRUE( _pair._serverB._queue.initialize( dependenciesB, listMode ) );
             _pair._serverA.update( kNow );
             _pair.updateBoth( kNow );
@@ -595,10 +595,10 @@ SW_TEST_CASE( MatchQueueLogicTest, ScheduledModeQueuesOnlyWhileItsEventIsOpen )
         SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
         SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     }
-    SoloWorld                world;
-    test::FakeLiveEventQuery events;
-    MatchQueueDependencies   dependencies = world._server.makeDependencies();
-    dependencies._pLiveEvents             = &events;
+    SoloWorld                     world;
+    test::FakeLiveEventQuery      events;
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
+    dependencies._pLiveEvents                  = &events;
     SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, listMode ) );
     SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
     events._openEvent = "world_boss";
@@ -664,10 +664,10 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyStartMinimumComesFromTheMode )
 SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
 {
     ContentRuleDef rule;
-    rule._id           = hashed_string( "difficulty" );
-    rule._maxValue     = 2;
-    rule._defaultValue = 1;
-    MatchModeDef room  = MatchQueueTestUtil::makeMode( "room", 1 );
+    rule._id              = hashed_string( "difficulty" );
+    rule._maxValue        = 2;
+    rule._defaultValue    = 1;
+    MatchModeDef room     = MatchQueueTestUtil::makeMode( "room", 1 );
     room._listRoomRuleDef = vector<ContentRuleDef>{ rule };
 
     SoloWorld world;
@@ -676,17 +676,29 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
     LobbySnapshot          lobby;
     lobby._maxMemberCount = 2;
     lobby._modeID         = "room";
-    lobby._listSetting    = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    lobby._listSetting    = vector<LobbySetting>{
+        LobbySetting{ "difficulty", "2" }
+    };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ) == MatchmakingResult::Ok );
-    for ( const LobbySetting& rejected : { LobbySetting{ "difficulty", "3" }, LobbySetting{ "difficulty", "-1" }, LobbySetting{ "difficulty", "hard" }, LobbySetting{ "map", "1" } } )
+    for ( const LobbySetting& rejected : {
+              LobbySetting{"difficulty",    "3"},
+              LobbySetting{"difficulty",   "-1"},
+              LobbySetting{"difficulty", "hard"},
+              LobbySetting{       "map",    "1"}
+    } )
     {
         lobby._listSetting = vector<LobbySetting>{ rejected };
         SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
     }
-    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "0" }, LobbySetting{ "difficulty", "2" } };
+    lobby._listSetting = vector<LobbySetting>{
+        LobbySetting{"difficulty", "0"},
+        LobbySetting{"difficulty", "2"}
+    };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
     lobby._modeID      = "duel";
-    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "1" } };
+    lobby._listSetting = vector<LobbySetting>{
+        LobbySetting{ "difficulty", "1" }
+    };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
 }
 
@@ -756,13 +768,13 @@ SW_TEST_CASE( MatchQueueLogicTest, TicketTimesOutAtModeDeadline )
 /** @brief [MatchQueueLogicTest] 실력: 값이 있으면 그 값, 읽었지만 없으면 초기 실력으로 묶는다 — 실력 차가 크면 묶이지 않는다 */
 SW_TEST_CASE( MatchQueueLogicTest, RatingComesFromStatSource )
 {
-    SoloWorld              world;
-    FakeStatSource         stats;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
-    dependencies._pStatSource           = &stats;
-    MatchModeDef mode                   = MatchQueueTestUtil::makeMode( "duel", 1, "rating" );
-    mode._ratingWindowPerSecond         = 0;
-    mode._baseRatingWindow              = 100;
+    SoloWorld                     world;
+    FakeStatSource                stats;
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
+    dependencies._pStatSource                  = &stats;
+    MatchModeDef mode                          = MatchQueueTestUtil::makeMode( "duel", 1, "rating" );
+    mode._ratingWindowPerSecond                = 0;
+    mode._baseRatingWindow                     = 100;
     SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ mode } ) );
     world._game.start( world._server._router, kNow );
     world._server.poll( kNow );
@@ -1063,13 +1075,15 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
     lobby._modeID  = "duel";
     lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
     lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
-    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    lobby._listSetting = vector<LobbySetting>{
+        LobbySetting{ "difficulty", "2" }
+    };
     world._server._queue.placeLobby( lobby, kNow );
     world._server.poll( kNow );
     agent.update( kNow + Duration::fromMilliseconds( 1 ) );
     world._server.poll( kNow + Duration::fromMilliseconds( 1 ) );
 
-    const MatchPlayerSlot* const pSeat = agent.findSeat( kAlice );
+    const MatchServerRoster::PlayerSlot* const pSeat = agent.findSeat( kAlice );
     SW_REQUIRE_NOT_NULL( pSeat );
     SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_listSetting.size() );
     SW_EXPECT_TRUE( pSeat->_listSetting[0]._value == "2" );
@@ -1114,7 +1128,7 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillSenderFillsServerFromDescriptor )
     descriptor._address   = "10.0.0.5";
     descriptor._port      = 7100;
     descriptor._portCount = 1;
-    MatchServerRoster  agent; // 이 테스트는 자리를 꺼내지 않는다(빈 슬롯을 직접 적는다)
+    MatchServerRoster agent; // 이 테스트는 자리를 꺼내지 않는다(빈 슬롯을 직접 적는다)
     MatchBackfillSink sender;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     sender.initialize( &world._serverB._queue, &agent, descriptor );
@@ -1567,10 +1581,10 @@ SW_TEST_CASE( MatchQueueLogicTest, CancelFromAnotherServerReachesAReservedTicket
 /** @brief [MatchQueueLogicTest] 메모리에 통계가 없는 계정은 올려 달라고 한 뒤 기다렸다 줄을 선다 — 다른 서버의 파티원도 실력 모드에 설 수 있다. 끝나면 내려 달라고 한다 */
 SW_TEST_CASE( MatchQueueLogicTest, MissingRatingIsLoadedBeforeQueueing )
 {
-    SoloWorld              world;
-    FakeStatSource         stats;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
-    dependencies._pStatSource           = &stats;
+    SoloWorld                     world;
+    FakeStatSource                stats;
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
+    dependencies._pStatSource                  = &stats;
     SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1, "rating" ) } ) );
     MatchQueueLogic& queue = world._server._queue;
 
@@ -1598,10 +1612,10 @@ SW_TEST_CASE( MatchQueueLogicTest, MissingRatingIsLoadedBeforeQueueing )
 /** @brief [MatchQueueLogicTest] 시한까지 통계를 읽지 못하면 RatingUnavailable 이고 티켓이 없다. 기다리는 동안 떠나면 NotQueued 로 끝나고 내려 달라고 한다 */
 SW_TEST_CASE( MatchQueueLogicTest, RatingWaitGivesUpOrIsDropped )
 {
-    SoloWorld              world;
-    FakeStatSource         stats;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
-    dependencies._pStatSource           = &stats;
+    SoloWorld                     world;
+    FakeStatSource                stats;
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
+    dependencies._pStatSource                  = &stats;
     SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1, "rating" ) } ) );
     MatchQueueLogic& queue = world._server._queue;
 
@@ -1628,9 +1642,9 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     LocalServerBus gameBus( &world._broker, kGameID );
     gameBus.subscribe( MatchQueueLogic::makeAssignTopic( kGameID ) );
-    MetricRegistry   gameMetrics;
-    ServerBusReadLog gameReadLog( gameMetrics );
-    const ServerBus  gameFront( gameBus, gameReadLog );
+    MetricRegistry    gameMetrics;
+    ServerBusReadLog  gameReadLog( gameMetrics );
+    const ServerBus   gameFront( gameBus, gameReadLog );
     MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._serverA._router );
@@ -1680,10 +1694,10 @@ SW_TEST_CASE( MatchQueueLogicTest, OlderRosterDoesNotReplaceTheNewerSeat )
 
     agent.update( kNow + Duration::fromMilliseconds( 11 ) ); // 두 기록을 한 번에 읽는다
     world._server.poll( kNow + Duration::fromMilliseconds( 11 ) );
-    MatchPlayerSlot aliceSeat;
+    MatchServerRoster::PlayerSlot aliceSeat;
     SW_REQUIRE_TRUE( agent.takeSeat( kAlice, aliceSeat ) );
     SW_EXPECT_EQUAL( listNewer[0]._assignment._matchID, aliceSeat._matchID );
-    MatchPlayerSlot bobSeat;
+    MatchServerRoster::PlayerSlot bobSeat;
     SW_REQUIRE_TRUE( agent.takeSeat( kBob, bobSeat ) ); // 옛 경기에만 있는 계정은 그 자리 그대로다
     SW_EXPECT_EQUAL( listOlder[0]._assignment._matchID, bobSeat._matchID );
     agent.shutdown();
@@ -1753,10 +1767,16 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
     LobbySnapshot first;
     first._modeID     = MatchQueueTestUtil::makeMode()._modeID;
     first._lobbyID    = 1;
-    first._listMember = { LobbyMember{ kAlice, 0 }, LobbyMember{ kBob, 1 } };
+    first._listMember = {
+        LobbyMember{kAlice, 0},
+        LobbyMember{  kBob, 1}
+    };
     LobbySnapshot second = first;
     second._lobbyID      = 2;
-    second._listMember   = { LobbyMember{ kCarol, 0 }, LobbyMember{ kDave, 1 } };
+    second._listMember   = {
+        LobbyMember{kCarol, 0},
+        LobbyMember{ kDave, 1}
+    };
     world._server._queue.placeLobby( first, kNow );
     world._server._queue.placeLobby( second, kNow );
     world._server.update( kNow );
@@ -1767,7 +1787,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
     SW_EXPECT_FALSE( sender.isMatchOwner( kBob, kAlice ) );
     SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kDave ) ); // 다른 경기의 사람
     SW_EXPECT_TRUE( sender.isMatchOwner( kCarol, kDave ) );
-    MatchPlayerSlot seat;
+    MatchServerRoster::PlayerSlot seat;
     SW_REQUIRE_TRUE( agent.takeSeat( kAlice, seat ) );
     SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kBob ) );
     agent.shutdown();
@@ -1862,20 +1882,20 @@ SW_TEST_CASE( MatchQueueLogicTest, AcceptedPlayersNeverExceedTheSeats )
 SW_TEST_CASE( MatchQueueLogicTest, PolicyValuesComeFromSettings )
 {
     {
-        SoloWorld              world;
-        FakeStatSource         stats;
-        MatchQueueDependencies dependencies = world._server.makeDependencies();
-        dependencies._pStatSource           = &stats;
-        dependencies._policy._ratingWait    = Duration::fromMilliseconds( 1000 );
+        SoloWorld                     world;
+        FakeStatSource                stats;
+        MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
+        dependencies._pStatSource                  = &stats;
+        dependencies._policy._ratingWait           = Duration::fromMilliseconds( 1000 );
         SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1, "rating" ) } ) );
         world._server._queue.joinQueue( kAlice, "duel", "kr", kNow, 7 );
         world._server.update( kNow + Duration::fromMilliseconds( 1000 ) );
         SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::RatingUnavailable ); // 기본 테스트 값(3 초)이었다면 아직 기다려 완료가 없다
     }
     SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueLeaseTimes" );
-    SoloWorld              world;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
-    dependencies._policy._leaseRenew    = dependencies._policy._leaseTTL;
+    SoloWorld                     world;
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
+    dependencies._policy._leaseRenew           = dependencies._policy._leaseTTL;
     SW_EXPECT_FALSE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1 ) } ) );
 }
 

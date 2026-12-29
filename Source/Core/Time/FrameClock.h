@@ -26,36 +26,36 @@ namespace sw
     };
 
     /**
-     * @brief 게임 걸음 하나의 시간 분해 결과입니다. 한 프레임은 걸음 하나이고, 배속이 1 을 넘으면 1 배속 크기의 걸음 여러 개다(`FrameClock::nextStep`).
-     * @details 배속을 델타에 곱하면 가변 틱이 N 배 걸음을 밟고 고정 스텝이 프레임 상한에서 버려져 1 배속과 다른 결과가 난다(감사 K-6).
-     */
-    struct FrameTime
-    {
-        /** @brief 이번 걸음의 가변 델타입니다. 배율 1 이하는 실제 경과 × 배율, 1 초과는 실제 경과 그대로다. */
-        GameSeconds _deltaTime;
-        /** @brief 고정 스텝 하나의 길이입니다. */
-        StepSeconds _fixedDeltaTime;
-        /** @brief 최대 델타로 자른 이번 프레임의 실제 경과 — 시간 배율 · 정지를 곱하지 않은 값입니다(UI · 화면 전환). 첫 걸음에만 있고 그 뒤 걸음은 0 이다. */
-        RealSeconds _unscaledDeltaTime;
-        /** @brief 이번 걸음에 돌려야 하는 고정 스텝 수입니다. 상한에서 잘립니다. */
-        uint32 _fixedStepCount;
-
-        FrameTime()
-            : _deltaTime{}
-            , _fixedDeltaTime{}
-            , _unscaledDeltaTime{}
-            , _fixedStepCount{ 0 }
-        {
-        }
-    };
-
-    /**
      * @class FrameClock
      * @brief 실시간 경과를 가변 델타와 고정 스텝 수로 나눕니다.
      */
     class SW_API FrameClock
     {
     public:
+        /**
+         * @brief 게임 걸음 하나의 시간 분해 결과입니다. 한 프레임은 걸음 하나이고, 배속이 1 을 넘으면 1 배속 크기의 걸음 여러 개다(`FrameClock::nextStep`).
+         * @details 배속을 델타에 곱하면 가변 틱이 N 배 걸음을 밟고 고정 스텝이 프레임 상한에서 버려져 1 배속과 다른 결과가 난다(감사 K-6).
+         */
+        struct Time
+        {
+            /** @brief 이번 걸음의 가변 델타입니다. 배율 1 이하는 실제 경과 × 배율, 1 초과는 실제 경과 그대로다. */
+            GameSeconds _deltaTime;
+            /** @brief 고정 스텝 하나의 길이입니다. */
+            StepSeconds _fixedDeltaTime;
+            /** @brief 최대 델타로 자른 이번 프레임의 실제 경과 — 시간 배율 · 정지를 곱하지 않은 값입니다(UI · 화면 전환). 첫 걸음에만 있고 그 뒤 걸음은 0 이다. */
+            RealSeconds _unscaledDeltaTime;
+            /** @brief 이번 걸음에 돌려야 하는 고정 스텝 수입니다. 상한에서 잘립니다. */
+            uint32 _fixedStepCount;
+
+            Time()
+                : _deltaTime{}
+                , _fixedDeltaTime{}
+                , _unscaledDeltaTime{}
+                , _fixedStepCount{ 0 }
+            {
+            }
+        };
+
         /** @brief 시간 정책 값 넷입니다(최대 델타 · 고정 스텝 길이 · 걸음당 고정 스텝 상한 · 프레임당 게임 걸음 상한). */
         struct Params
         {
@@ -83,18 +83,18 @@ namespace sw
          *                             1 이하면 걸음 하나의 크기가 줄고, 0 이면 시간이 멈춥니다.
          * @param overrideFrameTime 0 보다 크면 벽시계 대신 이 시간을 이번 프레임의 경과로 씁니다(`-gv_fixedFrameDelta` — 결정적 실행).
          */
-        FrameTime advance( float32 timeScale = 1.0f, RealSeconds overrideFrameTime = RealSeconds{} );
+        Time advance( float32 timeScale = 1.0f, RealSeconds overrideFrameTime = RealSeconds{} );
         /** @brief 이번 프레임의 걸음이 상한(`_maxGameStepPerFrame`)에 잘렸으면 true 입니다(벽시계 실행). */
         bool isStepCapped() const { return _bStepCapped != SW_FALSE; }
         /**
          * @brief 이번 프레임의 남은 게임 걸음을 @p host 로 돌리고 마지막 걸음(렌더 제출에 넘길 것)을 돌려줍니다.
          * @details 앞 걸음의 씬 진행(`advanceGameStep`) → 결정적 시계(`advanceStepClock`) → 다음 걸음 → 게임 갱신(`updateGameStep`) 순서이고, 종료 요청이 들면 멈춥니다.
          *          THost 는 `bool isQuitRequested()` · `GameStepFlow advanceGameStep( GameSeconds )` · `void advanceStepClock()` · `float32 getTimeScale()` ·
-         *          `void updateGameStep( const FrameTime& )` 를 가집니다.
+         *          `void updateGameStep( const Time& )` 를 가집니다.
          * @return 호스트가 앞 걸음 뒤에서 프레임을 닫았으면(`GameStepFlow::EndFrame`) 비어 있습니다 — 돈 걸음은 씬 진행까지 끝났고 남은 걸음은 버렸다. 부른 쪽은 씬을 다시 진행하지 않는다.
          */
         template <typename THost>
-        [[nodiscard]] optional<FrameTime> runPendingSteps( FrameTime step, THost& host )
+        [[nodiscard]] optional<Time> runPendingSteps( Time step, THost& host )
         {
             while ( hasPendingStep() && host.isQuitRequested() == false )
             {
@@ -114,7 +114,7 @@ namespace sw
         friend struct FrameClockTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 게임 시간 @p deltaTime 짜리 걸음을 만들고 고정 스텝 수를 셉니다. */
-        FrameTime makeStep( GameSeconds deltaTime );
+        Time makeStep( GameSeconds deltaTime );
         /** @brief 정책을 받았으면 true 입니다. */
         bool isConfigured() const { return _params._fixedDeltaTime > 0.0f; }
         /** @brief 이번 프레임에 걸음이 더 남았으면 true 입니다. */
@@ -124,7 +124,7 @@ namespace sw
          * @param timeScale 지금 배율. `advance` 때와 다르면(걸음 도중 정지 · 감속 · 배속 변경) 남은 걸음을 버리고 이 걸음이 마지막이다 —
          *                  1 배속에서 그 변경이 다음 프레임부터 드는 것과 같다.
          */
-        FrameTime nextStep( float32 timeScale );
+        Time nextStep( float32 timeScale );
 
     private:
         ClockReference       _clock;        ///< 실제 시간을 읽는 시계

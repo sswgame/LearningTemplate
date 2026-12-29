@@ -30,9 +30,9 @@ namespace sw::editor
         struct PrefabEditorViewModelInternal
         {
             /** @brief @p object 와 그 자손을 깊이 우선으로 줄에 담습니다(지우는 중인 오브젝트는 뺀다). */
-            static void collectRows( const GameObject& object, int32 depth, const EditorSelectionSubsystem& selection, vector<PrefabEditorChildRow>& outListRow )
+            static void collectRows( const GameObject& object, int32 depth, const EditorSelectionSubsystem& selection, vector<PrefabEditorViewState::ChildRow>& outListRow )
             {
-                PrefabEditorChildRow row{};
+                PrefabEditorViewState::ChildRow row{};
                 row._name      = object.getName().c_str();
                 row._objectID  = object.getObjectID();
                 row._depth     = depth;
@@ -214,13 +214,13 @@ namespace sw::editor
 
     PrefabExitResult PrefabEditorViewModel::exitPrefabLevel( AssetWriter& writer, Scene* pScene, EditorSelectionSubsystem& selection, bool bSaveToPrefab )
     {
-        GameObjectManager*          pManager = Scene::findObjectManager( pScene );
-        const PrefabIsolationFrame* pFrame   = _pIsolation->getFrame();
+        GameObjectManager*                  pManager = Scene::findObjectManager( pScene );
+        const EditorPrefabIsolation::Frame* pFrame   = _pIsolation->getFrame();
         if ( pManager == nullptr || pFrame == nullptr )
             return PrefabExitResult::Failed;
 
-        const PrefabIsolationFrame frame = *pFrame;
-        GameObject*                pRoot = pManager->findGameObjectByID( frame._rootObjectID );
+        const EditorPrefabIsolation::Frame frame = *pFrame;
+        GameObject*                        pRoot = pManager->findGameObjectByID( frame._rootObjectID );
 
         // 저장하지 못하면(루트를 잃은 것도) 나가지 않는다. 나가면 편집한 프리팹 내용이 저장 없이 사라진다.
         if ( bSaveToPrefab && savePrefabLevel( writer, pScene ) == false )
@@ -231,7 +231,7 @@ namespace sw::editor
         if ( _pIsolation->getDepth() <= 1 )
             return PrefabExitResult::DocumentStep;
 
-        PrefabIsolationFrame popped;
+        EditorPrefabIsolation::Frame popped;
         (void)_pIsolation->pop( pManager, popped );
         const bool bDiscardSpawnedRoot = popped._bSpawnedRoot == SW_TRUE && bSaveToPrefab == false && pRoot != nullptr;
         if ( bDiscardSpawnedRoot )
@@ -245,9 +245,9 @@ namespace sw::editor
 
     bool PrefabEditorViewModel::savePrefabLevel( AssetWriter& writer, Scene* pScene )
     {
-        GameObjectManager*          pManager = Scene::findObjectManager( pScene );
-        const PrefabIsolationFrame* pFrame   = _pIsolation->getFrame();
-        GameObject*                 pRoot    = ( pManager != nullptr && pFrame != nullptr ) ? pManager->findGameObjectByID( pFrame->_rootObjectID ) : nullptr;
+        GameObjectManager*                  pManager = Scene::findObjectManager( pScene );
+        const EditorPrefabIsolation::Frame* pFrame   = _pIsolation->getFrame();
+        GameObject*                         pRoot    = ( pManager != nullptr && pFrame != nullptr ) ? pManager->findGameObjectByID( pFrame->_rootObjectID ) : nullptr;
         if ( pRoot == nullptr || EditorInspectorCommands::applyToPrefab( writer, pRoot, AssetID{ pFrame->_prefabPath } ) == false )
         {
             _status = SW_LOCKEY( "EdStatus", "PrefabSaveFailed" );

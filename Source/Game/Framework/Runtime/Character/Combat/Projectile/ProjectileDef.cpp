@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    /** @brief 탄의 `<OnHit when="tag(Enemy.Armored)" call="flag.add(armorHits, 1)"/>` 한 줄의 글입니다. 읽을 때 `ProjectileHitAction` 으로 컴파일합니다. */
+    /** @brief 탄의 `<OnHit when="tag(Enemy.Armored)" call="flag.add(armorHits, 1)"/>` 한 줄의 글입니다. 읽을 때 `ProjectileDef::HitAction` 으로 컴파일합니다. */
     REFLECT()
     struct ProjectileHitActionDef
     {
@@ -126,9 +126,9 @@ namespace sw
     {
     }
 
-    void ProjectileDef::runHitActions( const vector<ProjectileHitAction>& listHitAction, ActionContext& context )
+    void ProjectileDef::runHitActions( const vector<HitAction>& listHitAction, ActionContext& context )
     {
-        for ( const ProjectileHitAction& action : listHitAction )
+        for ( const HitAction& action : listHitAction )
         {
             if ( action._when.evaluate( context._world ) )
                 (void)action._call.invoke( context ); // 즉시 동작이다 — 실패(칸 없음)는 그 문맥에 없는 세계일 뿐이다
@@ -189,7 +189,7 @@ namespace sw
     {
         // 적지 않은 칸은 ProjectileDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 틀린 식은 그 탄을 넣지 않는 오류다(자르지 않는다).
         auto [projectile, bValid] = XMLFields::readProperties<ProjectileDef>( node, context );
-        bValid                    = GameDataXML::readChildrenInto( node, "OnHit", projectile._listHitAction, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
+        bValid                    = GameDataXML::readChildrenInto( node, "OnHit", projectile._listHitAction, [&]( const XMLNode& actionNode, ProjectileDef::HitAction& outAction )
         {
             auto [text, bTextRead] = XMLFields::readProperties<ProjectileHitActionDef>( actionNode, context );
             return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, GameFlags::makeNameResolver() ) &&

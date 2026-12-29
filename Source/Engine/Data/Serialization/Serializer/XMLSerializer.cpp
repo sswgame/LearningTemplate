@@ -306,7 +306,7 @@ namespace sw
             }
 
             /** @brief 컨테이너를 지금 노드 "안에" 적습니다 — 시퀀스 원소는 구조체면 타입 이름 태그, 그 외에는 `<item>`, 맵 항목은 `<entry key="K">` 입니다. */
-            class ContainerWriter final : public IContainerWriter
+            class ContainerWriter final : public ContainerVisitor::IWriter
             {
             public:
                 ContainerWriter( XMLDocumentBackend& backend, const SerializeContext& context, XMLDefaultSamples& samples, const NestedContainerInfo& shape )
@@ -392,7 +392,7 @@ namespace sw
             };
 
             /** @brief 지금 노드 "안의" 컨테이너를 읽습니다 — 자식 태그 이름에 기대지 않고 차례로 훑습니다(다형 원소만 이름 = 타입). */
-            class ContainerReader final : public IContainerReader
+            class ContainerReader final : public ContainerVisitor::IReader
             {
             public:
                 ContainerReader( XMLDocumentBackend& backend, const SerializeContext& context, const ObjectReadSession& ownerSession, vector<RestoredPropertyValue>* pOutListRestored,
@@ -814,7 +814,7 @@ namespace sw
                         return false;
                 }
 
-                for ( XMLAttribute attr = node.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
+                for ( XMLNode::Attribute attr = node.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
                 {
                     const utf8* pAttributeName = attr.getName();
                     if ( pAttributeName == nullptr )
@@ -992,7 +992,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Serialization.EmptyOutput", "Serializing %# produced no XML - %# was not written", typeInfo._name.c_str(), absPath.c_str() );
             return false;
         }
-        return AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( serialize( pInstance, typeInfo, params.withoutDefaults(), context ), completeText ) );
+        return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( serialize( pInstance, typeInfo, params.withoutDefaults(), context ), completeText ) );
     }
 
 } // namespace sw

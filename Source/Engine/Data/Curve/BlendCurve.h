@@ -101,15 +101,6 @@ namespace sw
         bool isCut() const { return _curve == BlendCurve::Cut || _duration <= Duration::zero(); }
     };
 
-    /** @brief `TweenTiming::sample` 의 결과입니다. */
-    struct TweenSample
-    {
-        float32 _progress{ 0.0f }; ///< 곡선 전의 진행(0..1, 왕복의 되돌아오는 바퀴는 거꾸로)
-        float32 _weight{ 0.0f };   ///< 값 보간 비율(`evaluateEasing`, 넘칠 수 있다)
-        bool    _bStarted{ false };
-        bool    _bFinished{ false };
-    };
-
     /**
      * @brief 트윈 하나의 시간표입니다(지연 · 길이 · 곡선 · 반복 · 왕복). UI 트윈(`UIAnimationPlayer`)과 `TweenComponent` 가 같은 계산을 쓴다.
      * @details Godot `Tween` 의 `set_delay` · `set_loops` 와 되돌아오기(yoyo) 자리다. 일시정지와 배속은 흐른 시간을 주는 쪽의 시계가 정한다.
@@ -118,6 +109,14 @@ namespace sw
     struct SW_API TweenTiming
     {
         REFLECT_BODY();
+        /** @brief `TweenTiming::sample` 의 결과입니다. */
+        struct Sample
+        {
+            float32 _progress{ 0.0f }; ///< 곡선 전의 진행(0..1, 왕복의 되돌아오는 바퀴는 거꾸로)
+            float32 _weight{ 0.0f };   ///< 값 보간 비율(`evaluateEasing`, 넘칠 수 있다)
+            bool    _bStarted{ false };
+            bool    _bFinished{ false };
+        };
 
         PROPERTY( Min = 0.0, Tooltip = "Wait before the first pass", Units = s )
         Duration _delay{};
@@ -131,6 +130,6 @@ namespace sw
         LoopMode _loopMode{ LoopMode::Once };
 
         /** @brief 시작부터 @p elapsedSeconds 가 지난 때의 상태입니다. */
-        [[nodiscard]] TweenSample sample( float32 elapsedSeconds ) const;
+        [[nodiscard]] Sample sample( float32 elapsedSeconds ) const;
     };
 } // namespace sw

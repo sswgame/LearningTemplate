@@ -16,7 +16,7 @@ namespace
     {
         static constexpr const utf8* kInitializeFromState = "initializeFromState";
 
-        static bool initializeFromState( KlondikeGame& self, const KlondikeRules& settings, const KlondikeState& state ) { return test::ReflectedMethod<bool( const KlondikeRules&, const KlondikeState& )>::call( self, kInitializeFromState, settings, state ); }
+        static bool initializeFromState( KlondikeGame& self, const KlondikeRules& settings, const KlondikeGame::State& state ) { return test::ReflectedMethod<bool( const KlondikeRules&, const KlondikeGame::State& )>::call( self, kInitializeFromState, settings, state ); }
     };
 } // namespace
 
@@ -40,7 +40,7 @@ namespace
 /** @brief [KlondikeGameTest] 웨이스트 · 열 · 파운데이션 사이의 옮기기: 규칙에 맞는 것만 옮기고, 열의 맨 위가 뒤집힌 패가 되면 저절로 뒤집으며, 되돌리기가 한 수씩 되돌린다. */
 SW_TEST_CASE( KlondikeGameTest, MovesFollowTheStackingRules )
 {
-    sw::KlondikeState state;
+    sw::KlondikeGame::State state;
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kHearts, 6 ) );
     state._arrTableau[1].push( KlondikeGameTestUtil::makeCard( kClubs, 9 ) ); // 뒤집혀 있다
     state._arrTableau[1].push( KlondikeGameTestUtil::makeCard( kSpades, 5 ) );
@@ -56,7 +56,7 @@ SW_TEST_CASE( KlondikeGameTest, MovesFollowTheStackingRules )
     // 웨이스트 → 열: 킹은 6 위에 못 놓고 빈 열에만 놓는다. 없는 열은 거절한다.
     SW_EXPECT_FALSE( game.moveWasteToTableau( 0 ) );
     SW_EXPECT_FALSE( game.moveWasteToTableau( -1 ) );
-    SW_EXPECT_FALSE( game.moveWasteToTableau( sw::KlondikeState::kColumnCount ) );
+    SW_EXPECT_FALSE( game.moveWasteToTableau( sw::KlondikeGame::State::kColumnCount ) );
     SW_EXPECT_EQUAL( 0, game.getUndoCount() ); // 거절은 기록을 남기지 않는다
     SW_REQUIRE_TRUE( game.moveWasteToTableau( 2 ) );
     SW_EXPECT_EQUAL( 1, game.getState()._arrTableau[2].getCount() );
@@ -99,7 +99,7 @@ SW_TEST_CASE( KlondikeGameTest, MovesFollowTheStackingRules )
 /** @brief [KlondikeGameTest] 여러 장 옮기기는 앞면인 묶음만 옮기고, 뒤집힌 패는 함께 옮기지 못한다. */
 SW_TEST_CASE( KlondikeGameTest, RunMovesOnlyFaceUpCards )
 {
-    sw::KlondikeState state;
+    sw::KlondikeGame::State state;
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kDiamonds, 9 ) ); // 뒤집혀 있다
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kSpades, 8 ) );
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kHearts, 7 ) );
@@ -119,7 +119,7 @@ SW_TEST_CASE( KlondikeGameTest, RunMovesOnlyFaceUpCards )
 /** @brief [KlondikeGameTest] 자동 완료는 스톡 · 웨이스트 · 뒤집힌 패가 없을 때만 돌고, 올린 것 전부를 되돌리기 한 번으로 묶는다. 올린 것이 없으면 기록도 없다. */
 SW_TEST_CASE( KlondikeGameTest, AutoCompleteIsOneUndoStep )
 {
-    sw::KlondikeState state;
+    sw::KlondikeGame::State state;
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kClubs, 3 ) );
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kClubs, 2 ) );
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kClubs, sw::Card::kAce ) );
@@ -139,7 +139,7 @@ SW_TEST_CASE( KlondikeGameTest, AutoCompleteIsOneUndoStep )
     SW_EXPECT_EQUAL( 0, game.getState()._arrFoundation[kClubs].getCount() );
 
     // 스톡이 남았으면 돌지 않는다
-    sw::KlondikeState withStock = state;
+    sw::KlondikeGame::State withStock = state;
     withStock._stock.push( KlondikeGameTestUtil::makeCard( kSpades, 4 ) );
     SW_REQUIRE_TRUE( KlondikeGameTestAccess::initializeFromState( game, sw::KlondikeRules{}, withStock ) );
     SW_EXPECT_FALSE( game.canAutoComplete() );
@@ -147,7 +147,7 @@ SW_TEST_CASE( KlondikeGameTest, AutoCompleteIsOneUndoStep )
     SW_EXPECT_EQUAL( 0, game.getUndoCount() );
 
     // 올릴 것이 없으면 기록을 남기지 않는다
-    sw::KlondikeState stuck;
+    sw::KlondikeGame::State stuck;
     stuck._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kSpades, 5 ) );
     SW_REQUIRE_TRUE( KlondikeGameTestAccess::initializeFromState( game, sw::KlondikeRules{}, stuck ) );
     SW_EXPECT_EQUAL( 0, game.autoComplete() );

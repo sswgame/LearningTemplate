@@ -19,9 +19,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalogTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Character/Movement/KinematicVehicleMotorTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
@@ -33,9 +33,9 @@ namespace
     /** @struct KartTrackTestAccess @brief `KartTrack` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct KartTrackTestAccess
     {
-        static constexpr const utf8* kWrapDistance = "wrapDistance";
+        static constexpr const utf8* kWrapDistance     = "wrapDistance";
         static constexpr const utf8* kComputeSignedGap = "computeSignedGap";
-        static constexpr const utf8* kFindBoostPadAt = "findBoostPadAt";
+        static constexpr const utf8* kFindBoostPadAt   = "findBoostPadAt";
 
         static float32         wrapDistance( const KartTrack& self, float32 distance ) { return test::ReflectedMethod<float32( float32 )>::call( self, kWrapDistance, distance ); }
         static float32         computeSignedGap( const KartTrack& self, float32 fromDistance, float32 toDistance ) { return test::ReflectedMethod<float32( float32, float32 )>::call( self, kComputeSignedGap, fromDistance, toDistance ); }
@@ -47,12 +47,12 @@ namespace
     {
         static constexpr const utf8* kToSeconds = "toSeconds";
 
-        static constexpr const utf8* kUseItem = "useItem";
-        static constexpr const utf8* kApplyHit = "applyHit";
+        static constexpr const utf8* kUseItem                = "useItem";
+        static constexpr const utf8* kApplyHit               = "applyHit";
         static constexpr const utf8* kComputeRubberBandScale = "computeRubberBandScale";
-        static constexpr const utf8* kGetRaceTime = "getRaceTime";
-        static constexpr const utf8* kFindRacerAtPlace = "findRacerAtPlace";
-        static constexpr const utf8* kStep = "step";
+        static constexpr const utf8* kGetRaceTime            = "getRaceTime";
+        static constexpr const utf8* kFindRacerAtPlace       = "findRacerAtPlace";
+        static constexpr const utf8* kStep                   = "step";
 
         static float32         toSeconds( const KartRace& self, uint64 stepCount ) { return test::ReflectedMethod<float32( KartStepCount )>::call( self, kToSeconds, KartStepCount{ stepCount } ); }
         static bool            useItem( KartRace& self, int32 racer ) { return test::ReflectedMethod<bool( int32 )>::call( self, kUseItem, racer ); }
@@ -67,7 +67,7 @@ namespace
     struct KartGhostPlayerTestAccess
     {
         static constexpr const utf8* kIsFinished = "isFinished";
-        static constexpr const utf8* kStep = "step";
+        static constexpr const utf8* kStep       = "step";
 
         static bool isFinished( const KartGhostPlayer& self ) { return test::ReflectedMethod<bool()>::call( self, kIsFinished ); }
         static bool step( KartGhostPlayer& self ) { return test::ReflectedMethod<bool()>::call( self, kStep ); }
@@ -77,12 +77,12 @@ namespace
     struct KartGhostTestAccess
     {
         static constexpr const utf8* kEncodeInput = "encodeInput";
-        static constexpr const utf8* kWriteFrame = "writeFrame";
-        static constexpr const utf8* kReadFrame = "readFrame";
+        static constexpr const utf8* kWriteFrame  = "writeFrame";
+        static constexpr const utf8* kReadFrame   = "readFrame";
 
-        static KartGhostFrame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false ) { return test::ReflectedMethod<KartGhostFrame( const KinematicVehicleInput&, bool )>::callStatic<KartGhost>( kEncodeInput, input, bUseItem ); }
-        static bool           writeFrame( BitWriter& writer, const KartGhostFrame& frame ) { return test::ReflectedMethod<bool( BitWriter&, const KartGhostFrame& )>::callStatic<KartGhost>( kWriteFrame, writer, frame ); }
-        static bool           readFrame( BitReader& reader, KartGhostFrame& outFrame ) { return test::ReflectedMethod<bool( BitReader&, KartGhostFrame& )>::callStatic<KartGhost>( kReadFrame, reader, outFrame ); }
+        static KartGhost::Frame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false ) { return test::ReflectedMethod<KartGhost::Frame( const KinematicVehicleInput&, bool )>::callStatic<KartGhost>( kEncodeInput, input, bUseItem ); }
+        static bool             writeFrame( BitWriter& writer, const KartGhost::Frame& frame ) { return test::ReflectedMethod<bool( BitWriter&, const KartGhost::Frame& )>::callStatic<KartGhost>( kWriteFrame, writer, frame ); }
+        static bool             readFrame( BitReader& reader, KartGhost::Frame& outFrame ) { return test::ReflectedMethod<bool( BitReader&, KartGhost::Frame& )>::callStatic<KartGhost>( kReadFrame, reader, outFrame ); }
     };
 } // namespace
 
@@ -92,11 +92,14 @@ namespace
 namespace
 {
     /** @brief 고스트가 다음에 돌릴 프레임 번호입니다(`_frameIndex` 는 `PROPERTY( NoSave )` 칸). */
-    int32 getFrameIndex( const sw::KartGhostPlayer& player ) { return sw::test::ReflectedFieldRead::read<int32>( player, "_frameIndex" ); }
+    int32 getFrameIndex( const sw::KartGhostPlayer& player )
+    { return sw::test::ReflectedFieldRead::read<int32>( player, "_frameIndex" ); }
     /** @brief 경기가 빌린 트랙입니다(`_pTrack` 은 `PROPERTY( NoSave )` 칸). 열지 못했으면 nullptr 입니다. */
-    const sw::KartTrack* getTrack( const sw::KartRace& race ) { return sw::test::ReflectedFieldRead::readReference<const sw::KartTrack*>( race, "_pTrack" ); }
+    const sw::KartTrack* getTrack( const sw::KartRace& race )
+    { return sw::test::ReflectedFieldRead::readReference<const sw::KartTrack*>( race, "_pTrack" ); }
     /** @brief AI 운전수가 받은 설정입니다(`_settings` 는 `PROPERTY( NoSave )` 칸). */
-    const sw::KartAIRules& getAISettings( const sw::KartAIDriver& driver ) { return sw::test::ReflectedFieldRead::readReference<sw::KartAIRules>( driver, "_settings" ); }
+    const sw::KartAIRules& getAISettings( const sw::KartAIDriver& driver )
+    { return sw::test::ReflectedFieldRead::readReference<sw::KartAIRules>( driver, "_settings" ); }
 
     // 아이템은 공통 아이템 카탈로그의 `KartItem` 조각이고, 카트 카탈로그는 순위별 뽑기 표만 둔다.
     constexpr const utf8* kKartItemCatalogXML = R"(<ItemCatalog>
@@ -200,13 +203,13 @@ namespace
         /** @brief 진행 방향 오른쪽으로 @p offset 만큼 비킨 자리입니다. */
         static sw::float3 makeOffsetPoint( const sw::KartTrack& track, float32 distance, float32 offset )
         {
-            const sw::KartTrackFrame frame = track.sample( distance );
+            const sw::KartTrack::Frame frame = track.sample( distance );
             return sw::float3{ frame._position._x + frame._right._x * offset, frame._position._y, frame._position._z + frame._right._z * offset };
         }
 
         static float32 computeTrackYaw( const sw::KartTrack& track, float32 distance )
         {
-            const sw::KartTrackFrame frame = track.sample( distance );
+            const sw::KartTrack::Frame frame = track.sample( distance );
             return sw::MathUtil::atan2( frame._tangent._x, frame._tangent._z );
         }
 
@@ -275,7 +278,7 @@ namespace
             return count;
         }
 
-        const sw::KartRacer& racer( int32 index ) const { return *_race.findRacer( index ); }
+        const sw::KartRace::Racer& racer( int32 index ) const { return *_race.findRacer( index ); }
 
         /** @brief 경기 최고 랩 타임입니다. 아무도 바퀴를 마치지 않았으면 비어 있습니다. */
         const sw::optional<float32>& raceBestLapTime() const { return sw::test::ReflectedFieldRead::readReference<sw::optional<float32>>( _race, kFieldBestLapTime ); }
@@ -351,10 +354,10 @@ SW_TEST_CASE( KartTrackTest, Projection )
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
 
-    const sw::KartTrackProjection right = track.project( KartTestUtil::makeOffsetPoint( track, 150.0f, 3.0f ) );
+    const sw::KartTrack::Projection right = track.project( KartTestUtil::makeOffsetPoint( track, 150.0f, 3.0f ) );
     SW_EXPECT_NEAR( 150.0f, right._distance, 1.0f );
     SW_EXPECT_NEAR( 3.0f, right._offset, 0.1f );
-    const sw::KartTrackProjection left = track.project( KartTestUtil::makeOffsetPoint( track, 150.0f, -3.0f ) );
+    const sw::KartTrack::Projection left = track.project( KartTestUtil::makeOffsetPoint( track, 150.0f, -3.0f ) );
     SW_EXPECT_NEAR( -3.0f, left._offset, 0.1f );
     SW_EXPECT_TRUE( track.isOnRoad( KartTestUtil::makeOffsetPoint( track, 150.0f, 5.5f ) ) );
     SW_EXPECT_FALSE( track.isOnRoad( KartTestUtil::makeOffsetPoint( track, 150.0f, 6.5f ) ) );
@@ -517,10 +520,10 @@ SW_TEST_CASE( KartTrackTest, SpeedScaleZones )
 SW_TEST_CASE( KartTrackTest, ZoneTypesAndWaterFall )
 {
     sw::KartSurfaceZoneDef water;
-    water._from         = 0.4f;
-    water._to           = 0.6f;
-    water._type         = sw::KartZoneType::Water;
-    water._gravityScale = 0.35f;
+    water._from          = 0.4f;
+    water._to            = 0.6f;
+    water._type          = sw::KartZoneType::Water;
+    water._gravityScale  = 0.35f;
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
     def._listSurfaceZone.push_back( water );
     sw::KartTrack track;
@@ -559,10 +562,10 @@ SW_TEST_CASE( KartTrackTest, ZoneTypesAndWaterFall )
 SW_TEST_CASE_F( KartRaceTest, AntiGravityContactBoostsBoth )
 {
     sw::KartSurfaceZoneDef anti;
-    anti._from      = 0.4f;
-    anti._to        = 0.6f;
-    anti._type      = sw::KartZoneType::AntiGravity;
-    anti._spinBoost = sw::Duration::fromSeconds( 1 );
+    anti._from           = 0.4f;
+    anti._to             = 0.6f;
+    anti._type           = sw::KartZoneType::AntiGravity;
+    anti._spinBoost      = sw::Duration::fromSeconds( 1 );
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
     def._listSurfaceZone.push_back( anti );
     open( def, 2 );
@@ -783,7 +786,7 @@ SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( applied ) );
     SW_EXPECT_NEAR( 9.0f, track.getWidth(), kKartTolerance );
-    const sw::KartTrackFrame frame = track.sample( track.getLength() * 0.72f );
+    const sw::KartTrack::Frame frame = track.sample( track.getLength() * 0.72f );
     SW_EXPECT_NEAR( 0.6f, track.sampleSurface( frame._position._x, frame._position._z )._speedScale, kKartTolerance );
 
     sw::KartTrackDef noRoad = def;
@@ -939,7 +942,7 @@ SW_TEST_CASE( KartAITest, ItemDecisions )
 {
     sw::KartAIDriver driver;
     driver.setSettings( KartTestUtil::makeAISettings() ); // 들고 있는 시간 · 사거리는 설정 칸이다(0.8 초 · 8 초 · 껍질 45 m · 바나나 15 m)
-    sw::KartAIContext context;
+    sw::KartAIDriver::Context context;
     SW_EXPECT_FALSE( driver.shouldUseItem( context ) ); // 아이템 없음
 
     context._bHasItem     = SW_TRUE;
@@ -1030,11 +1033,11 @@ SW_TEST_CASE( KartAITest, SteeringAndDrift )
 SW_TEST_CASE( KartGhostTest, QuantizesInput )
 {
     sw::KinematicVehicleInput input;
-    input._throttle                = 5.0f;
-    input._steer                   = -5.0f;
-    input._bDriftHeld              = SW_TRUE;
-    input._bJumpPressed            = SW_TRUE;
-    const sw::KartGhostFrame frame = KartGhostTestAccess::encodeInput( input, true );
+    input._throttle                  = 5.0f;
+    input._steer                     = -5.0f;
+    input._bDriftHeld                = SW_TRUE;
+    input._bJumpPressed              = SW_TRUE;
+    const sw::KartGhost::Frame frame = KartGhostTestAccess::encodeInput( input, true );
     SW_EXPECT_EQUAL( 127, static_cast<int32>( frame._throttle ) );
     SW_EXPECT_EQUAL( -127, static_cast<int32>( frame._steer ) );
     const sw::KartGhostButton kPressed = sw::EnumUtil::setFlag( sw::EnumUtil::setFlag( sw::KartGhostButton::Drift, sw::KartGhostButton::Jump ), sw::KartGhostButton::UseItem );
@@ -1060,21 +1063,21 @@ SW_TEST_CASE( KartGhostTest, QuantizesInput )
  */
 SW_TEST_CASE( KartGhostTest, FrameBits )
 {
-    sw::KartGhostFrame frame;
+    sw::KartGhost::Frame frame;
     frame._throttle = -127;
     frame._steer    = 42;
     frame._buttons  = sw::KartGhostButton::Boost;
     sw::BitWriter writer;
     SW_REQUIRE_TRUE( KartGhostTestAccess::writeFrame( writer, frame ) );
 
-    sw::KartGhostFrame broken;
+    sw::KartGhost::Frame broken;
     broken._throttle = -128;
     sw::BitWriter brokenWriter;
     SW_EXPECT_FALSE( KartGhostTestAccess::writeFrame( brokenWriter, broken ) );
 
     const sw::vector<uint8> bytes = writer.releaseBytes();
     sw::BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    sw::KartGhostFrame      read;
+    sw::KartGhost::Frame    read;
     SW_REQUIRE_TRUE( KartGhostTestAccess::readFrame( reader, read ) );
     SW_EXPECT_EQUAL( -127, static_cast<int32>( read._throttle ) );
     SW_EXPECT_EQUAL( 42, static_cast<int32>( read._steer ) );
@@ -1446,7 +1449,7 @@ SW_TEST_CASE_F( KartRaceTest, KnockoutDropsTheLastCarEachLap )
  */
 SW_TEST_CASE_F( KartRaceTest, CheckpointKnockoutCutsAtEveryGate )
 {
-    sw::KartTrackDef def    = KartTestUtil::makeRingDef( 1, { 0.25f, 0.5f, 0.75f } );
+    sw::KartTrackDef def     = KartTestUtil::makeRingDef( 1, { 0.25f, 0.5f, 0.75f } );
     def._bCheckpointKnockout = true;
     _settings._countdown     = sw::Duration::fromSeconds( 0.01 );
     open( def, 4 );
@@ -2150,7 +2153,7 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysStartBoostAndSlipstream )
 
 SW_TEST_CASE_F( KartRaceTest, CoinsRaiseTopSpeedAndTheGhostReplaysThem )
 {
-    sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
+    sw::KartTrackDef     def = KartTestUtil::makeRingDef( 3, {} );
     sw::KartTrackSpotDef coin;
     coin._at = 0.02f;
     def._listCoin.push_back( coin );

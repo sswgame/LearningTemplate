@@ -110,7 +110,7 @@ namespace
             sw::editor::EditorVisualizerLine line{};
             line._thickness = kMarkThickness;
             outDrawList.addLine( line );
-            outDrawList._listText.push_back( sw::editor::EditorVisualizerText{} );
+            outDrawList._listText.push_back( sw::editor::EditorVisualizerDrawList::Text{} );
         }
 
         /** @brief 뷰포트의 한 프레임처럼 비우고 0 번 칸의 모으기를 한 번 돌린 뒤, 지금까지 새로 모은 횟수를 돌려줍니다. */
@@ -122,7 +122,7 @@ namespace
         }
 
         /** @brief 등록된 시각화 @p visualizerID 의 모으기 함수입니다. 없으면 nullptr 입니다. */
-        static sw::editor::EditorVisualizerRetainedShapes::GatherFunction findGather( sw::string_view visualizerID )
+        static sw::editor::EditorVisualizerDrawList::RetainedShapes::GatherFunction findGather( sw::string_view visualizerID )
         {
             const uint32 count = sw::editor::EditorViewportVisualizer::getCount();
             for ( uint32 index = 0; index < count; ++index )
@@ -241,7 +241,7 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, NavMeshGatherRefreshesAtOnceWhenNavM
     SW_REQUIRE_NOT_NULL( pBudget );
     const sw::test::ScopedGlobalVariableValue budget{ *pBudget, "1" };
     SW_REQUIRE_TRUE( budget.isApplied() );
-    const sw::editor::EditorVisualizerRetainedShapes::GatherFunction pGather = Internal::findGather( "navmesh" );
+    const sw::editor::EditorVisualizerDrawList::RetainedShapes::GatherFunction pGather = Internal::findGather( "navmesh" );
     SW_REQUIRE_TRUE( pGather != nullptr );
 
     const sw::NavMeshSettings navMeshDef = sw::test::NavTestSettings::makeSingleAgent();

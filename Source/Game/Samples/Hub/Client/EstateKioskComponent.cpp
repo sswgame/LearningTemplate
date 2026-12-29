@@ -215,7 +215,7 @@ namespace sw
             }
         }
 
-        for ( const EstateJobDef& job : pCatalog->getJobs() )
+        for ( const EstateCatalog::JobDef& job : pCatalog->getJobs() )
         {
             addRow( SW_LOCALIZED_MESSAGE( "Estate", "Job" ).addText( "job", job._params._id.c_str() ).addInteger( "energy", job._params._energy ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, runJob ), job._params._id, 0 );
         }

@@ -166,9 +166,9 @@ namespace sw
     {
         if ( _pHangarCatalog == nullptr || isStarted() == false )
             return false;
-        const MechPilot* const   pPilot     = requireSimulation().findPilot( kPlayer );
-        const vector<LiveryDef>& listLivery = _pMechs->getLiveries();
-        const bool               bNoMech    = pPilot == nullptr || pPilot->getMech() == nullptr;
+        const MechArenaSimulation::Pilot* const pPilot     = requireSimulation().findPilot( kPlayer );
+        const vector<LiveryDef>&                listLivery = _pMechs->getLiveries();
+        const bool                              bNoMech    = pPilot == nullptr || pPilot->getMech() == nullptr;
         if ( bNoMech || listLivery.empty() )
             return false;
         const hashed_string mechID  = pPilot->getMech()->_id;
@@ -189,7 +189,7 @@ namespace sw
     {
         if ( isStarted() == false )
             return nullptr;
-        const MechPilot* const pPilot = requireSimulation().findPilot( kPlayer );
+        const MechArenaSimulation::Pilot* const pPilot = requireSimulation().findPilot( kPlayer );
         if ( pPilot == nullptr || pPilot->getMech() == nullptr )
             return nullptr;
         return _pMechs->findLivery( _hangar.getLivery( pPilot->getMech()->_id ) );
@@ -203,7 +203,7 @@ namespace sw
 
     string MechArenaGameModeComponent::describePlayerMech() const
     {
-        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        const MechArenaSimulation::Pilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
         return pPilot != nullptr && pPilot->getMech() != nullptr ? string( pPilot->getMech()->_id.c_str() ) : string( "(none)" );
     }
 
@@ -215,13 +215,13 @@ namespace sw
 
     optional<float32> MechArenaGameModeComponent::findPlayerBoostHeat() const
     {
-        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        const MechArenaSimulation::Pilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
         return pPilot != nullptr ? optional<float32>( pPilot->_boost.getRatio() ) : nullopt;
     }
 
     optional<int32> MechArenaGameModeComponent::findPlayerOverheated() const
     {
-        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        const MechArenaSimulation::Pilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
         return pPilot != nullptr ? optional<int32>( pPilot->_boost.isOverheated() ? 1 : 0 ) : nullopt;
     }
 
@@ -259,7 +259,7 @@ namespace sw
 
     bool MechArenaGameModeComponent::requestNextMech()
     {
-        const MechPilot* const pPilot = isAcceptingInput() ? requireSimulation().findPilot( kPlayer ) : nullptr;
+        const MechArenaSimulation::Pilot* const pPilot = isAcceptingInput() ? requireSimulation().findPilot( kPlayer ) : nullptr;
         if ( pPilot == nullptr || pPilot->_listDeckMech.size() <= 1 )
             return false;
         const int32 next = ( pPilot->_nextDeckIndex + 1 ) % static_cast<int32>( pPilot->_listDeckMech.size() );
@@ -270,14 +270,14 @@ namespace sw
     {
         if ( _simulation.has_value() == false )
             return AbsolutePosition{}; // 카메라는 판이 열리기 전에도 초점을 묻는다
-        const MechPilot* const pPilot = _simulation->findPilot( pilot );
+        const MechArenaSimulation::Pilot* const pPilot = _simulation->findPilot( pilot );
         return pPilot != nullptr ? AbsolutePosition{ pPilot->_position } : AbsolutePosition{};
     }
 
     float32 MechArenaGameModeComponent::computeHealthRatio( int32 pilot ) const
     {
-        const MechPilot* const pPilot        = requireSimulation().findPilot( pilot );
-        const bool             bPilotOnField = pPilot != nullptr && ( pPilot->_state == MechPilotState::Active || pPilot->_state == MechPilotState::Down );
+        const MechArenaSimulation::Pilot* const pPilot        = requireSimulation().findPilot( pilot );
+        const bool                              bPilotOnField = pPilot != nullptr && ( pPilot->_state == MechPilotState::Active || pPilot->_state == MechPilotState::Down );
         if ( bPilotOnField == false )
             return 0.0f;
         return pPilot->_healthStateMachine.getHealthRatio();
@@ -287,8 +287,8 @@ namespace sw
     {
         if ( _simulation.has_value() == false )
             return nullopt;
-        const MechPilot* const pPilot = _simulation->findPilot( kPlayer );
-        const optional<int32>  shot   = pPilot != nullptr ? _simulation->findSlot( *pPilot, MechWeaponType::Shot ) : nullopt;
+        const MechArenaSimulation::Pilot* const pPilot = _simulation->findPilot( kPlayer );
+        const optional<int32>                   shot   = pPilot != nullptr ? _simulation->findSlot( *pPilot, MechWeaponType::Shot ) : nullopt;
         return shot.has_value() ? pPilot->_listWeaponState[static_cast<size_t>( *shot )].getMagazineAmmo() : 0;
     }
 
@@ -296,7 +296,7 @@ namespace sw
     {
         if ( _simulation.has_value() == false )
             return nullopt;
-        const MechPilot* const pPilot = _simulation->findPilot( kPlayer );
+        const MechArenaSimulation::Pilot* const pPilot = _simulation->findPilot( kPlayer );
         return pPilot != nullptr ? pPilot->_state : MechPilotState::Waiting;
     }
 
@@ -314,8 +314,8 @@ namespace sw
 
     optional<int32> MechArenaGameModeComponent::findNearestEnemy( int32 pilot ) const
     {
-        const MechPilot&      self = *requireSimulation().findPilot( pilot );
-        NearestList<int32, 1> nearest; // 같은 거리면 번호가 작은 쪽
+        const MechArenaSimulation::Pilot& self = *requireSimulation().findPilot( pilot );
+        NearestList<int32, 1>             nearest; // 같은 거리면 번호가 작은 쪽
         for ( int32 other = 0; other < requireSimulation().getPilotCount(); ++other )
         {
             if ( requireSimulation().isEnemyTarget( self._team, other ) == false )
@@ -327,10 +327,10 @@ namespace sw
 
     MechInput MechArenaGameModeComponent::makeBotInput( int32 pilot, StepSeconds step )
     {
-        MechArenaAIState& hand      = _listAIState[static_cast<size_t>( pilot )];
-        const bool        bDecision = hand._think.updateRepeat( step, _botThink, true );
-        const MechPilot&  self      = *requireSimulation().findPilot( pilot );
-        MechInput         input;
+        MechArenaAIState&                 hand      = _listAIState[static_cast<size_t>( pilot )];
+        const bool                        bDecision = hand._think.updateRepeat( step, _botThink, true );
+        const MechArenaSimulation::Pilot& self      = *requireSimulation().findPilot( pilot );
+        MechInput                         input;
         if ( self._state != MechPilotState::Active || isBotHeld() ) // 못 뛰는 조종사 · 세워 둔 조종사(`gamemode.holdbots`)는 가까운 적을 찾지 않는다
             return input;
         const optional<int32> target = findNearestEnemy( pilot );
@@ -363,9 +363,9 @@ namespace sw
         if ( event._type == MechArenaEvent::Type::Fired )
         {
             // 주무기는 무기 표의 소리를 `queueWeaponSound` 가 낸다 — 여기는 특수기뿐이다.
-            const MechPilot* const         pPilot = event._pilot.has_value() ? requireSimulation().findPilot( *event._pilot ) : nullptr;
-            const MechModeDef* const       pMode  = pPilot != nullptr ? pPilot->getMode() : nullptr;
-            const MechWeaponSlotDef* const pSlot  = pMode != nullptr ? VectorUtil::findBy<&MechWeaponSlotDef::_id>( pMode->_listWeapon, event._id ) : nullptr;
+            const MechArenaSimulation::Pilot* const pPilot = event._pilot.has_value() ? requireSimulation().findPilot( *event._pilot ) : nullptr;
+            const MechModeDef* const                pMode  = pPilot != nullptr ? pPilot->getMode() : nullptr;
+            const MechWeaponSlotDef* const          pSlot  = pMode != nullptr ? VectorUtil::findBy<&MechWeaponSlotDef::_id>( pMode->_listWeapon, event._id ) : nullptr;
             return pSlot != nullptr && pSlot->_type == MechWeaponType::Special ? pSlot->_fireSound : hashed_string{};
         }
         // 근접의 시작 · 맞음은 기술 표의 소리다.

@@ -70,7 +70,7 @@ namespace sw
         _bHasFrameFog = bHasFog ? SW_TRUE : SW_FALSE;
         if ( bHasFog == false )
         {
-            _frameFog    = FrameFogState{};
+            _frameFog    = State{};
             _volumeState = FogVolumeState::NoFog;
             return;
         }

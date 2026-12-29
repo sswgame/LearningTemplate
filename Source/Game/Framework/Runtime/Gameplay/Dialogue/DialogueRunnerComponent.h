@@ -65,14 +65,6 @@ namespace sw
         GameObjectHandle _object{};
     };
 
-    /** @brief 그래프를 받을 때 Branch · Action 노드를 컴파일해 둔 것입니다. 대화 중에 글을 읽지 않습니다. */
-    struct DialogueCompiledNode
-    {
-        ConditionExpr  _condition{};
-        GameActionCall _action{};
-        uint32         _nodeID{ 0 };
-    };
-
     SW_DECLARE_DELEGATE( void, OnDialogueLineDelegate, const string& speaker, const string& text );
     SW_DECLARE_DELEGATE( void, OnDialogueChoicesDelegate, const vector<string>& listChoice );
     SW_DECLARE_DELEGATE( void, OnDialogueEventDelegate, const string& command );
@@ -283,6 +275,14 @@ namespace sw
         void unregisterDialogueFinished() { _onFinished = {}; }
 
     private:
+        /** @brief 그래프를 받을 때 Branch · Action 노드를 컴파일해 둔 것입니다. 대화 중에 글을 읽지 않습니다. */
+        struct CompiledNode
+        {
+            ConditionExpr  _condition{};
+            GameActionCall _action{};
+            uint32         _nodeID{ 0 };
+        };
+
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
         [[nodiscard]] bool compileGraph();
         /** @brief 같은 오브젝트의 상호작용이 끝났을 때 @p user 를 듣는 이로 두고 대화를 처음부터 엽니다. 이미 사람을 기다리는 중이면 그대로 둡니다. */
@@ -364,8 +364,8 @@ namespace sw
         PROPERTY( NoSave )
         DialogueGraphAsset _graph;
         PROPERTY( NoSave )
-        vector<DialogueCompiledNode> _listCompiled;
-        GameFlags*                   _pFlags;
+        vector<CompiledNode> _listCompiled;
+        GameFlags*           _pFlags;
         PROPERTY( NoSave )
         GameplayContext _world;
         PROPERTY( Category = "Dialogue", DisplayName = "Listener", Tooltip = "Player object whose reputation and quests the conditions read; a game mode may set it at talk time" )

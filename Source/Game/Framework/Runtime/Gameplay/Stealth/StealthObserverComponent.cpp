@@ -200,10 +200,10 @@ namespace sw
             if ( bFooled || bFarther )
                 continue;
             // 링크 너머의 대상은 겉보기 자리에 있다: 가림은 입구까지 보고, 빛은 대상이 선 자리에서 읽는다
-            float3                        sightEnd = target._lastKnownPosition;
-            float3                        litAt    = target._lastKnownPosition;
-            const SceneComponent*         pBody    = pObject->getPrimarySceneComponent();
-            const optional<SceneLinkPath> path     = pBody != nullptr ? SceneLinkComponent::findShortestPath( manager, eye, pBody->getWorldPosition() ) : optional<SceneLinkPath>{};
+            float3                                   sightEnd = target._lastKnownPosition;
+            float3                                   litAt    = target._lastKnownPosition;
+            const SceneComponent*                    pBody    = pObject->getPrimarySceneComponent();
+            const optional<SceneLinkComponent::Path> path     = pBody != nullptr ? SceneLinkComponent::findShortestPath( manager, eye, pBody->getWorldPosition() ) : optional<SceneLinkComponent::Path>{};
             if ( path.has_value() )
             {
                 sightEnd = path->_entryPoint;

@@ -55,14 +55,6 @@ namespace sw
         bool isStale() const { return _lastResult == ReloadResult::Failed; }
     };
 
-    /** @struct ReloadBatchResult @brief 묶음 리로드의 결과 하나입니다(`HotReloadTrackerSubsystem::recordBatch`). */
-    struct ReloadBatchResult
-    {
-        string       _path;   ///< 그 결과를 낸 파일(셰이더는 소스 경로 — 한 파일에 변형이 여럿이다)
-        string       _reason; ///< 실패의 까닭(성공이면 빈 값)
-        ChangeResult _type{ ChangeResult::Unchanged };
-    };
-
     /**
      * @struct ModuleReloadPhases
      * @brief 모듈 연쇄 리로드 한 번의 단계별 시간(ms)입니다. 사람이 기다리는 시간은 빌드 끝 감지부터 화면이 돌아오기까지라 대기 구간을 함께 잰다.
@@ -95,6 +87,14 @@ namespace sw
     class SW_DEV_TOOLS_API HotReloadTrackerSubsystem final : public Subsystem
     {
     public:
+        /** @struct BatchResult @brief 묶음 리로드의 결과 하나입니다(`HotReloadTrackerSubsystem::recordBatch`). */
+        struct BatchResult
+        {
+            string       _path;   ///< 그 결과를 낸 파일(셰이더는 소스 경로 — 한 파일에 변형이 여럿이다)
+            string       _reason; ///< 실패의 까닭(성공이면 빈 값)
+            ChangeResult _type{ ChangeResult::Unchanged };
+        };
+
         REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "HotReloadTrackerSubsystem", MemoryTag::Asset );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 에셋 리로드가 결과를 적는다(`AssetHotReloadSubsystem`)
@@ -118,7 +118,7 @@ namespace sw
          * @details 한 파일의 변형이 여럿이라 결과를 하나씩 적으면 뒤의 성공(바이트가 같은 정점 셰이더)이 앞의 실패(픽셀 셰이더)가 만든 낡음을 지웠다.
          *          경로마다 가장 나쁜 결과 하나를 적는다: 하나라도 실패면 `Failed`(첫 까닭), 바뀐 것이 있으면 `Changed`, 모두 같으면 낡은 경로만 `Changed` 로 낡음을 푼다.
          */
-        void recordBatch( HotReloadType source, const vector<ReloadBatchResult>& listResult );
+        void recordBatch( HotReloadType source, const vector<BatchResult>& listResult );
 
         /** @brief 지금 이전 값으로 돌고 있는(마지막 시도가 실패한) 경로 수입니다. */
         [[nodiscard]] uint32 countStale() const;

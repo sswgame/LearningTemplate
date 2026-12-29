@@ -50,15 +50,6 @@ namespace sw
         float32 _aimDistance{ 60.0f }; ///< 카메라 광선으로 조준 지점을 찾는 거리(m)
     };
 
-    /** @struct Mark @brief 세워진 표식 하나입니다. */
-    struct Mark
-    {
-        float3           _position{};
-        Countdown        _remaining{};
-        GameObjectHandle _target{}; ///< 따라가는 대상(적 태그). 비면 자리에 선다
-        PingType         _type{ PingType::Enemy };
-    };
-
     /** @brief `PingBoard::place` 의 결과입니다. */
     ENUM()
     enum class MarkResult : uint8
@@ -72,6 +63,15 @@ namespace sw
     class SW_GAME_API PingBoard
     {
     public:
+        /** @struct Mark @brief 세워진 표식 하나입니다. */
+        struct Mark
+        {
+            float3           _position{};
+            Countdown        _remaining{};
+            GameObjectHandle _target{}; ///< 따라가는 대상(적 태그). 비면 자리에 선다
+            PingType         _type{ PingType::Enemy };
+        };
+
         PingBoard();
 
         /** @brief 표식을 세웁니다. @p target 이 있으면 대상을 따라가며, 같은 대상의 같은 종류를 다시 세우면 거둡니다. */

@@ -51,7 +51,7 @@ namespace sw
         constexpr const utf8* kGimmickDefRootName = "Gimmick";
     } // namespace
 
-    void GimmickNodeDef::setParam( const hashed_string& name, string_view text )
+    void GimmickDef::NodeDef::setParam( const hashed_string& name, string_view text )
     {
         GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _listParam, name );
         if ( pParam == nullptr )
@@ -67,20 +67,20 @@ namespace sw
         return getSourceName().empty() ? string( "<gimmick>" ) : getSourceName();
     }
 
-    string GimmickDef::describeNode( const GimmickNodeDef& node ) const
+    string GimmickDef::describeNode( const NodeDef& node ) const
     {
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "%#: node '%#' (%#)", describeSource(), node._id.c_str(), node._type.c_str() );
         return text.toString();
     }
 
-    const string* GimmickNodeDef::findParam( const hashed_string& name ) const
+    const string* GimmickDef::NodeDef::findParam( const hashed_string& name ) const
     {
         const GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _listParam, name );
         return pParam != nullptr ? &pParam->_text : nullptr;
     }
 
-    void GimmickNodeDef::applyParamsText( string_view text, vector<string_view>& outListBadPair )
+    void GimmickDef::NodeDef::applyParamsText( string_view text, vector<string_view>& outListBadPair )
     {
         string unquoted;
         for ( const string_view pair : InstancedStructText::splitList( text, ';' ) )
@@ -163,9 +163,9 @@ namespace sw
         return true;
     }
 
-    GimmickNodeDef& GimmickDef::addNode( const hashed_string& id, const hashed_string& type )
+    GimmickDef::NodeDef& GimmickDef::addNode( const hashed_string& id, const hashed_string& type )
     {
-        GimmickNodeDef node;
+        NodeDef node;
         node._id   = id;
         node._type = type;
         _listNode.push_back( node );
@@ -174,7 +174,7 @@ namespace sw
 
     bool GimmickDef::addWire( string_view from, string_view to, bool bInvert )
     {
-        GimmickWireDef wire;
+        WireDef wire;
         if ( splitPortReference( from, wire._fromNode, wire._fromPort ) == false || splitPortReference( to, wire._toNode, wire._toPort ) == false )
             return false;
         wire._bInvert = bInvert ? SW_TRUE : SW_FALSE;
@@ -201,9 +201,9 @@ namespace sw
         return true;
     }
 
-    const GimmickNodeDef* GimmickDef::findNode( const hashed_string& id ) const
+    const GimmickDef::NodeDef* GimmickDef::findNode( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&GimmickNodeDef::_id>( _listNode, id );
+        return VectorUtil::findBy<&NodeDef::_id>( _listNode, id );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GimmickDef>::load`). 접미사(`.circuit.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */

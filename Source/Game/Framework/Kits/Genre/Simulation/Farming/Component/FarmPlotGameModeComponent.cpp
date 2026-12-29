@@ -137,7 +137,7 @@ namespace sw
         {
             for ( int32 x = 0; x < _fieldWidth; ++x )
             {
-                const FarmTile* pTile = field.findTile( x, y );
+                const FarmField::Tile* pTile = field.findTile( x, y );
                 if ( pTile == nullptr || pTile->_bReady == SW_FALSE )
                 {
                     (void)field.water( x, y );

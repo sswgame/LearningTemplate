@@ -61,19 +61,6 @@ namespace sw::editor
         Player,
     };
 
-    /** @brief View 가 그리는 값입니다. 교전 지도를 읽지 못하면 `_width` 가 0 입니다. */
-    struct RTSMapViewState
-    {
-        vector<uint8>  _listCell;   ///< `_width` * `_height` 개, 행 0 이 y 0
-        vector<int2>   _listStart;  ///< 플레이어 순서의 시작 칸
-        vector<string> _listUnitID; ///< 카탈로그 순서
-        int32          _width{ 0 };
-        int32          _height{ 0 };
-        uint32         _unitIndex{ 0 };
-        int32          _owner{ 0 };
-        RTSMapTool     _tool{ RTSMapTool::Place };
-    };
-
     /**
      * @class RTSMapViewModel
      * @brief `SkirmishMap` 의 배치 · 시작 지점을 칸 단위로 고칩니다. 지형은 타일맵의 `cliff` · `water` 층이라 Tile Map 창이 칠한다.
@@ -82,12 +69,25 @@ namespace sw::editor
     class RTSMapViewModel
     {
     public:
+        /** @brief View 가 그리는 값입니다. 교전 지도를 읽지 못하면 `_width` 가 0 입니다. */
+        struct State
+        {
+            vector<uint8>  _listCell;   ///< `_width` * `_height` 개, 행 0 이 y 0
+            vector<int2>   _listStart;  ///< 플레이어 순서의 시작 칸
+            vector<string> _listUnitID; ///< 카탈로그 순서
+            int32          _width{ 0 };
+            int32          _height{ 0 };
+            uint32         _unitIndex{ 0 };
+            int32          _owner{ 0 };
+            RTSMapTool     _tool{ RTSMapTool::Place };
+        };
+
         REFLECT_BODY( DevReflect );
         RTSMapViewModel();
         ~RTSMapViewModel();
 
         /** @brief 열린 씬의 교전 지도를 @p outState 에 담습니다. 유닛을 아직 고르지 않았으면 카탈로그의 첫 유닛을 고른다. */
-        void gather( RTSMapViewState& outState );
+        void gather( State& outState );
         /** @brief 열린 씬의 교전 지도 @p cell 에 붓을 적용하고 되돌리기 한 단계를 남깁니다. 거절하면 까닭을 로그로 남긴다. */
         void paintCell( const int2& cell );
         /** @brief 다음 `gather` 가 카탈로그 · 타일맵을 다시 읽게 합니다. 폴더 감시가 없는 곳과 읽기에 실패한 뒤에 쓴다. */

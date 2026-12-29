@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SceneEnvironmentSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SceneEnvironmentSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SceneEnvironmentSubsystem::SceneEnvironmentSubsystem( GameObjectManager& manager )
         : _manager{ manager }

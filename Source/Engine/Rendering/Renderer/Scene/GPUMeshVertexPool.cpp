@@ -53,7 +53,7 @@ namespace sw
             return RHISubmitResult::Accepted;
         }
         // 프록시를 만들지 못한 메시. CPU 정점을 쥔 메시만 여기 온다(절차 메시는 CPU 정점을 놓지 않는다). GPU 전용 버퍼라 스테이징으로 올린다.
-        const MeshCPUView cpu = mesh.getCPUView();
+        const Mesh::CPUView cpu = mesh.getCPUView();
         if ( cpu.isAvailable() == false || cpu.getVertices().empty() )
         {
             SW_LOG_ERROR_ONCE_ID( "GPUMeshVertexPool.NoVertexSource", "A pooled mesh has neither a render proxy vertex buffer nor CPU vertices - its pool span stays empty" );

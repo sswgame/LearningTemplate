@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
@@ -28,7 +29,6 @@
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGuildLogic )
 
@@ -118,9 +118,9 @@ namespace
     /** @brief 이벤트를 모읍니다. */
     struct GuildEventSink
     {
-        vector<GuildEvent> _listEvent{};
+        vector<GuildLogic::Event> _listEvent{};
 
-        void onEvent( const GuildEvent& event ) { _listEvent.push_back( event ); }
+        void onEvent( const GuildLogic::Event& event ) { _listEvent.push_back( event ); }
     };
 
     struct GuildFixture
@@ -139,7 +139,7 @@ namespace
             , _sink{}
         {
             _service.initialize( &_store, policy, ledgerPolicy, &getGuildTestNameIndex() );
-            _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
+            _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildLogic::EventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
         GuildCompletion run( GuildOperation operation, AccountID accountID, AccountID targetID = kInvalidAccountID, string_view text = "", uint64 guildID = 0, UnixMilliseconds now = kNow )
@@ -501,7 +501,7 @@ SW_TEST_CASE( GuildLogicTest, CreateRegistersUniqueNames )
     SW_EXPECT_EQUAL( uint64( 1 ), created._info._guildID );
     SW_EXPECT_EQUAL( string( "Dragons" ), created._info._name );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Joined );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::Joined );
 
     const GuildCompletion got = fixture.run( GuildOperation::Get, kMaster );
     SW_EXPECT_EQUAL( kMaster, got._info._masterID );
@@ -545,9 +545,9 @@ SW_TEST_CASE( GuildLogicTest, ExpiredInvitesAreSwept )
     SW_REQUIRE_EQUAL( 1, fixture._database.countRecords( inviteTable ) );
     SW_REQUIRE_EQUAL( 4, fixture._database.countRecords( expiryTable ) );
 
-    ServiceTTLRule         rule = GuildLogic::makeInviteTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport  report;
-    const UnixMilliseconds firstExpiry = kNow + test::SocialTestPolicy::kWeek;
+    ServiceTTLRule              rule = GuildLogic::makeInviteTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLRule::SweepReport report;
+    const UnixMilliseconds      firstExpiry = kNow + test::SocialTestPolicy::kWeek;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, firstExpiry + Duration::fromMilliseconds( 1500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount );
     SW_EXPECT_EQUAL( 1, fixture._database.countRecords( inviteTable ) );
@@ -575,9 +575,9 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
     SW_REQUIRE_EQUAL( 2, fixture._database.countRecords( reverseTable ) );
     SW_REQUIRE_EQUAL( 3, fixture._database.countRecords( expiryTable ) );
 
-    ServiceTTLRule         rule = GuildLogic::makeApplicationTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport  report;
-    const UnixMilliseconds firstExpiry = kNow + test::SocialTestPolicy::kWeek;
+    ServiceTTLRule              rule = GuildLogic::makeApplicationTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLRule::SweepReport report;
+    const UnixMilliseconds      firstExpiry = kNow + test::SocialTestPolicy::kWeek;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, firstExpiry + Duration::fromMilliseconds( 1500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount ); // 처음 신청만 기간이 지났다
     SW_EXPECT_EQUAL( 1, fixture._database.countRecords( applicationTable ) );
@@ -618,7 +618,7 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired )._result == SocialResult::InviteExpired );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired - Duration::fromMilliseconds( 1 ) )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Joined );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::Joined );
     SW_EXPECT_EQUAL( kOutside, fixture._sink._listEvent[0]._accountID );
 
     listNotification.clear();
@@ -743,7 +743,7 @@ SW_TEST_CASE( GuildLogicTest, LeaveAndDissolve )
     fixture.clearSignals();
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Leave, kMember )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Left );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::Left );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Get, kMember )._result == SocialResult::NotInGuild );
     SW_EXPECT_EQUAL( 2, fixture.run( GuildOperation::Get, kMaster )._info._memberCount );
 
@@ -778,7 +778,7 @@ SW_TEST_CASE( GuildLogicTest, KickFollowsRoleOrder )
     SW_EXPECT_TRUE( bKickedNotified );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
     SW_EXPECT_EQUAL( kMember, fixture._sink._listEvent[0]._accountID );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Left );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::Left );
     SW_EXPECT_EQUAL( 2, fixture.run( GuildOperation::Get, kMaster )._info._memberCount );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Create, kMember, kInvalidAccountID, "Fresh" )._result == SocialResult::Ok );
 }
@@ -918,7 +918,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     SW_EXPECT_TRUE( fixture.setOpen( kMaster, true ) == SocialResult::Ok );
 
     constexpr AccountID kFirstApplicant = 100;
-    const AccountID     applicantCount     = static_cast<AccountID>( GuildLimit::kMaxApplication );
+    const AccountID     applicantCount  = static_cast<AccountID>( GuildLimit::kMaxApplication );
     for ( AccountID offset = 0; offset < applicantCount; ++offset )
     {
         SW_REQUIRE_TRUE( fixture.run( GuildOperation::Apply, kFirstApplicant + offset, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
@@ -938,7 +938,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     requests._operation = GuildOperation::ListApplications;
     requests._accountID = kOfficer;
     requests._now       = deadAt;
-    dead                   = fixture.runRequest( requests );
+    dead                = fixture.runRequest( requests );
     SW_EXPECT_TRUE( dead._listApplication.empty() );
 
     GuildRequest approveRequest = requests;
@@ -1004,7 +1004,7 @@ SW_TEST_CASE( GuildLogicTest, AttachRaisesEventOnly )
     {
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::MemberAttached );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::MemberAttached );
     SW_EXPECT_EQUAL( kMember, fixture._sink._listEvent[0]._accountID );
     SW_EXPECT_EQUAL( guildID, fixture._sink._listEvent[0]._guildID );
     vector<GuildCompletion> listCompletion;
@@ -1131,7 +1131,7 @@ SW_TEST_CASE( GuildLogicTest, SocialKitWithoutEconomyKitStopsStartup )
     constexpr const utf8*      kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     test::OnlineRuntimeFixture fixture;
     const expected<void>       failed = fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ),
-                                                        test::OnlineRuntimeFixture::withBaseSettings( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "social": {} } })" ), kNow );
+                                                            test::OnlineRuntimeFixture::withBaseSettings( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "social": {} } })" ), kNow );
     SW_REQUIRE_FALSE( failed.has_value() );
     StringBuilder<constant::buffer::kMax512> errorBuilder;
     errorBuilder.appendFormat( "%#", failed.error() );
@@ -1342,7 +1342,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationBetweenReadAndCommitKeepsTheCap )
     const uint64 guildID = fixture.makeGuild();
     SW_REQUIRE_TRUE( fixture.setOpen( kMaster, true ) == SocialResult::Ok );
     constexpr AccountID kFirstApplicant = 100;
-    const AccountID     applicantCount     = static_cast<AccountID>( GuildLimit::kMaxApplication ) - 1;
+    const AccountID     applicantCount  = static_cast<AccountID>( GuildLimit::kMaxApplication ) - 1;
     for ( AccountID offset = 0; offset < applicantCount; ++offset )
     {
         SW_REQUIRE_TRUE( fixture.run( GuildOperation::Apply, kFirstApplicant + offset, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );

@@ -11,7 +11,7 @@
  *          죽은 핸들을 가리키는 항목이 남습니다(`RHIStructuredBuffer` 과 같은 이유).
  *
  * @note 구조버퍼가 아니라 상수버퍼입니다. 용량이 프레임마다 변하지 않으므로 `ensureCapacity` 가 아니라 `create` 입니다.
- *       메시 버퍼(`MeshRenderData`)는 이 타입이 아니라 `RHIDeviceBuffer` 를 씁니다: 그쪽은 "어느 디바이스의
+ *       메시 버퍼(`MeshRenderData`)는 이 타입이 아니라 `MeshRenderData::DeviceBuffer` 를 씁니다: 그쪽은 "어느 디바이스의
  *       것인가" 를 함께 알아야 하고(디바이스 수명 통보를 받습니다) 여기는 소유자가 해제 시점을 이미 압니다.
  */
 #pragma once

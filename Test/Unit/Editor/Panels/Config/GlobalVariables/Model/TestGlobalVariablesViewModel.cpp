@@ -114,7 +114,7 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListRebuildsOnlyWhenFilterOrRegist
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ModuleRangesCoverTheFilteredList )
 {
     (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "" );
-    const vector<GlobalVariableModuleRange>& listRange = _model.getModuleRanges();
+    const vector<GlobalVariablesViewModel::VariableModuleRange>& listRange = _model.getModuleRanges();
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRange.size() );
     SW_EXPECT_TRUE( listRange[0]._name == "ModA" && listRange[0]._begin == 0 && listRange[0]._end == 2 );
     SW_EXPECT_TRUE( listRange[1]._name == "ModB" && listRange[1]._begin == 2 && listRange[1]._end == 3 );

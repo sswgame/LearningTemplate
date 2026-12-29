@@ -35,7 +35,7 @@ namespace sw
         Merge,              ///< 틱 밖에서 만든 오브젝트를 목록에 합친다
         BeginPlay,          ///< 플레이 중에 붙은 컴포넌트를 틱 전에 시작한다. onBeginPlay 가 구조를 바꾸면 이번 틱에 든다
         AssetArrival,       ///< 로드가 끝난 에셋을 기다리던 프리미티브에 넘긴다(`PrimitiveRegistry::updateAssetWaiters`). 틱이 이번 프레임에 도착한 메시를 본다
-        FrameSystems,       ///< 붙은 프레임 시스템(`ISceneFrameSystem`)을 붙인 순서의 파도로 돌린다(`FrameSystemParallelPlan`). 접근이 겹치지 않는 병렬 시스템(`ISceneParallelFrameSystem`)은
+        FrameSystems,       ///< 붙은 프레임 시스템(`ISceneFrameSystem`)을 붙인 순서의 파도로 돌린다(`SceneFrameSystemList::ParallelPlan`). 접근이 겹치지 않는 병렬 시스템(`ISceneParallelFrameSystem`)은
                             ///< 같은 파도에서 `TaskSubsystem` 워커로 병렬로 돈다. 조종 시스템이 모든 폰의 이번 틱 의도를 채운다. 붙인 순서의 뜻은 읽기 · 쓰기 선언(`SceneFrameAccess`)이 말하고 어긋나게 붙이면 거절한다
         TickPrePhysics,     ///< PrePhysics · DuringPhysics 그룹 병렬 틱(`SceneTickScheduler::tickPhase`, 구조 동결)
         ApplyPrePhysics,    ///< 틱이 남긴 것을 적용한다. 구조 변경 → 틱 중 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작(`StructuralChangeBuffer::drain`)

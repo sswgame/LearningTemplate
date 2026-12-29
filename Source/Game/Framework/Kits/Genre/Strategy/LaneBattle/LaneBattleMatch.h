@@ -144,14 +144,6 @@ namespace sw
         Ended,
     };
 
-    /** @brief 어빌리티가 바닥에 닿는 자리입니다. 판정과 범위 표시가 같은 값을 씁니다. */
-    struct LaneAreaFootprint
-    {
-        AreaShape _shape{};
-        float2    _center{};
-        float2    _forward{ 0.0f, 1.0f }; ///< 모양의 앞(+Z)이 향하는 쪽
-    };
-
     /**
      * @class LaneBattleMatch
      * @brief 판 하나입니다. 카탈로그는 빌려 쓰며 판보다 오래 살아야 합니다.
@@ -159,6 +151,14 @@ namespace sw
     class SW_KIT_API LaneBattleMatch
     {
     public:
+        /** @brief 어빌리티가 바닥에 닿는 자리입니다. 판정과 범위 표시가 같은 값을 씁니다. */
+        struct AreaFootprint
+        {
+            AreaShape _shape{};
+            float2    _center{};
+            float2    _forward{ 0.0f, 1.0f }; ///< 모양의 앞(+Z)이 향하는 쪽
+        };
+
         static constexpr float32 kStep      = 0.05f;
         static constexpr float32 kCellSize  = 2.0f; ///< 안개 격자 한 칸(m)
         static constexpr int32   kMaxSkill  = 5;
@@ -187,7 +187,7 @@ namespace sw
         const vector<LaneChampion>& getChampions() const { return _listChampion; }
         const vector<LaneCommand>&  getCommandLog() const { return _listLog; }
         /** @brief 어빌리티 @p ability 를 @p origin 에서 @p point 로 겨눌 때의 바닥 모양입니다(피해 판정 · 범위 표시 공용). */
-        static LaneAreaFootprint makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point );
+        static AreaFootprint makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point );
         /** @brief 지점 겨눔이 사거리 밖이면 같은 방향의 사거리 끝으로 당깁니다. 판은 사거리 밖의 지점을 거절하므로 조작 쪽이 먼저 당깁니다. */
         static float2 clampCastPoint( const LaneAbilityDef& ability, const float2& origin, const float2& point );
         /** @brief 팀 @p team 이 유닛 @p unit 을 보고 있으면 true 입니다(안개 · 수풀 · 와드). */

@@ -141,8 +141,8 @@ namespace sw
             /** @brief 지급 분개의 개체 @p assetID 가 손대지 않은 채 @p account 에 있는지 읽습니다. 환불 · 청약철회가 봅니다. 읽지 못하면 false 입니다. */
             [[nodiscard]] static bool readIsUnused( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerAssetID& assetID, bool& outbUnused )
             {
-                LedgerItemTrace trace;
-                LedgerBalance   balance;
+                LedgerStore::ItemTrace trace;
+                LedgerBalance          balance;
                 if ( LedgerStore::readItemTrace( connection, assetID, trace ) != ServiceStoreResult::Ok || LedgerStore::readBalance( connection, account, assetID, balance ) != ServiceStoreResult::Ok )
                     return false;
                 outbUnused = balance._amount == 1 && trace._bModified == SW_FALSE;
@@ -190,7 +190,7 @@ namespace sw
                             break;
                         if ( isInstanceOf( granted._assetID, equipment._assetID ) == false )
                             continue;
-                        LedgerItemTrace trace;
+                        LedgerStore::ItemTrace trace;
                         if ( LedgerStore::readItemTrace( connection, granted._assetID, trace ) != ServiceStoreResult::Ok )
                             return false;
                         for ( const LedgerHolder& holder : arrHolder )
@@ -214,7 +214,7 @@ namespace sw
              * @brief 지급 다리의 장비를 개체 다리로 바꿉니다. 이미 지급한 영수증은 레코드의 난수로 같은 개체를 다시 짜 재전송이 같은 분개가 되게 합니다.
              * @details 현금으로 산 개체는 귀속으로 발행한다 — 남에게 넘긴 뒤 스토어에서 환불받으면 거둘 것이 없다.
              */
-            [[nodiscard]] static EconomyServiceResult issueReceiptItems( const ILedgerPolicy& issuer, const EconomyRedeemInput& input, const EconomyReceiptRecord& stored, LedgerTransferRequest& inoutRequest,
+            [[nodiscard]] static EconomyServiceResult issueReceiptItems( const ILedgerPolicy& issuer, const EconomyStoreLogic::RedeemInput& input, const EconomyReceiptRecord& stored, LedgerTransferRequest& inoutRequest,
                                                                          EconomyReceiptRecord& inoutRedeemed )
             {
                 const bool bEquipment = ContainerUtil::containsIf( inoutRequest._listPosting, [&issuer]( const LedgerPosting& posting )
@@ -267,7 +267,7 @@ namespace sw
              * @details 구매자 대조는 여기 한 곳이다. 스토어는 답이 말한 값을 옮겨 적고 규칙은 제공자 설정이 정한다. 답에 구매자가 없으면 거절한다 — 없음을 통과시키면 그 길로 남의 영수증을 받는다.
              *          계정 토큰이 없으면 `BuyerTokenMissing` 으로 까닭을 가른다 — 남의 영수증이 아니라 클라이언트가 토큰을 빠뜨린 구매일 때가 많다.
              */
-            static EconomyServiceResult compareBuyer( IServiceStoreConnection& connection, const EconomyRedeemInput& input )
+            static EconomyServiceResult compareBuyer( IServiceStoreConnection& connection, const EconomyStoreLogic::RedeemInput& input )
             {
                 const ReceiptValidationResult& receipt = input._receipt;
                 switch ( receipt._buyerRule._binding )
@@ -404,7 +404,7 @@ namespace sw
              *          분개가 보존 정리로 지워진 뒤의 다시 보내기는 AlreadyRedeemed 다(감사 P0-7).
              */
             [[nodiscard]] static EconomyServiceResult grantReceipt( IServiceStoreConnection& connection, const OfferCatalog& offers, const LedgerTransferRequest& baseRequest, const ILedgerPolicy& issuer,
-                                                                    const EconomyRedeemInput& input, LedgerTransferResult& outServiceResult )
+                                                                    const EconomyStoreLogic::RedeemInput& input, LedgerTransferResult& outServiceResult )
             {
                 const ReceiptValidationResult&                  receipt      = input._receipt;
                 const LedgerHolder                              account      = LedgerHolder::makeAccount( input._accountID );
@@ -480,7 +480,7 @@ namespace sw
             }
 
             /** @brief 구매 분개를 찾는 요청입니다. 키, 사유, 상품만 담습니다. */
-            static LedgerTransferRequest makePurchaseRequest( const CurrencyCatalog& currencies, const EconomyPurchaseInput& input, string_view offerID )
+            static LedgerTransferRequest makePurchaseRequest( const CurrencyCatalog& currencies, const EconomyStoreLogic::PurchaseInput& input, string_view offerID )
             {
                 LedgerTransferRequest probe{ currencies.getLedgerPolicy() };
                 probe._journalKey = input._journalKey;
@@ -564,7 +564,7 @@ namespace sw
              *          첫 구매로 잔액이 줄어든 뒤의 재시도가 "부족" 을 받으면 안 되기 때문입니다.
              */
             [[nodiscard]] static optional<EconomyServiceResult> preparePurchaseRequest( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferDef& offer,
-                                                                                        const EconomyPurchaseInput& input, EconomyPurchaseReply& outReply, LedgerTransferRequest& outRequest )
+                                                                                        const EconomyStoreLogic::PurchaseInput& input, EconomyPurchaseReply& outReply, LedgerTransferRequest& outRequest )
             {
                 const LedgerHolder account = LedgerHolder::makeAccount( input._accountID );
                 const int64        count   = input._count;
@@ -618,7 +618,7 @@ namespace sw
              * @brief 계정별 구매 한도가 있는 상품이면 구매 수를 늘려 @p inoutTransaction 에 붙입니다.
              * @details 구매를 여기서 끝내야 하면 그 결과(저장소 오류, 한도 초과)를 돌려주고, 이어 가도 되면 빈 값입니다.
              */
-            [[nodiscard]] static optional<EconomyServiceResult> stageAccountLimit( IServiceStoreConnection& connection, const OfferDef& offer, const EconomyPurchaseInput& input,
+            [[nodiscard]] static optional<EconomyServiceResult> stageAccountLimit( IServiceStoreConnection& connection, const OfferDef& offer, const EconomyStoreLogic::PurchaseInput& input,
                                                                                    ServiceTransaction& inoutTransaction )
             {
                 if ( offer._limitPerAccount <= 0 )
@@ -757,7 +757,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::purchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers,
-                                                      const EconomyPurchaseInput& input, EconomyPurchaseReply& outReply )
+                                                      const PurchaseInput& input, EconomyPurchaseReply& outReply )
     {
         outReply = EconomyPurchaseReply{};
         if ( input._accountID == 0 || LedgerJournalKey::isValid( input._journalKey ) == false )
@@ -862,7 +862,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::refundPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers,
-                                                            const EconomyRefundInput& input, EconomyPurchaseReply& outReply )
+                                                            const RefundInput& input, EconomyPurchaseReply& outReply )
     {
         using Internal = EconomyStoreLogicInternal;
         outReply       = EconomyPurchaseReply{};
@@ -954,7 +954,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::giftPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers,
-                                                          const EconomyGiftInput& input, EconomyPurchaseReply& outReply )
+                                                          const GiftInput& input, EconomyPurchaseReply& outReply )
     {
         using Internal = EconomyStoreLogicInternal;
         outReply       = EconomyPurchaseReply{};
@@ -1013,7 +1013,7 @@ namespace sw
                 return LedgerStore::toRequestResult<EconomyResult>( staged );
             if ( serviceResult._bReplayed == SW_FALSE )
             {
-                EconomyPurchaseInput limitInput;
+                PurchaseInput limitInput;
                 limitInput._offerID   = pOffer->_id;
                 limitInput._accountID = input._accountID;
                 limitInput._now       = input._now;
@@ -1057,7 +1057,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::moveStash( IServiceStoreConnection& connection, const ILedgerPolicy& ledgerPolicy, const EconomyStashSettings& policy,
-                                                       const EconomyStashMoveInput& input, EconomyStashReply& outReply )
+                                                       const StashMoveInput& input, EconomyStashReply& outReply )
     {
         outReply                = EconomyStashReply{};
         const bool bValidOwner  = input._accountID != 0 && LedgerJournalKey::isValid( input._journalKey );
@@ -1105,7 +1105,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::expandStash( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyStashSettings& policy,
-                                                         const EconomyStashExpandInput& input, EconomyStashReply& outReply )
+                                                         const StashExpandInput& input, EconomyStashReply& outReply )
     {
         outReply = EconomyStashReply{};
         if ( input._accountID == 0 || LedgerJournalKey::isValid( input._journalKey ) == false )
@@ -1143,7 +1143,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::redeemReceipt( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers,
-                                                           const EconomyRedeemInput& input, EconomyRedeemReply& outReply )
+                                                           const RedeemInput& input, EconomyRedeemReply& outReply )
     {
         outReply                               = EconomyRedeemReply{};
         const ReceiptValidationResult& receipt = input._receipt;
@@ -1433,7 +1433,7 @@ namespace sw
         } );
     }
 
-    EconomyServiceResult EconomyStoreLogic::withdrawPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyWithdrawInput& input,
+    EconomyServiceResult EconomyStoreLogic::withdrawPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const WithdrawInput& input,
                                                               EconomyWithdrawReply& outReply )
     {
         using Internal = EconomyStoreLogicInternal;

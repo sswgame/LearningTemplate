@@ -162,44 +162,6 @@ namespace sw
         bool canAct() const { return _stunRemaining.isActive() == false && _busyRemaining.isActive() == false; }
     };
 
-    /** @brief 발전기 하나입니다. */
-    struct AsymmetricHorrorGenerator
-    {
-        InteractionProgress _progress{};
-        float3              _position{};
-        uint8               _bKicked{ SW_FALSE };  ///< 걷어차여서 아무도 없으면 줄고 있다(누가 다시 붙으면 멈춘다)
-        uint8               _bBlocked{ SW_FALSE }; ///< 필요한 수가 다 고쳐져서 더는 고칠 수 없다
-    };
-
-    /** @brief 탈출구 하나입니다. */
-    struct AsymmetricHorrorGate
-    {
-        InteractionProgress _progress{};
-        float3              _position{};
-    };
-
-    /** @brief 창틀 하나입니다. */
-    struct AsymmetricHorrorWindow
-    {
-        float3    _position{};
-        Countdown _blockedRemaining{};
-        int32     _chaseVaultCount{ 0 }; ///< 추격 중 넘은 횟수이다(막히면 0)
-    };
-
-    /** @brief 판자 하나입니다. */
-    struct AsymmetricHorrorPallet
-    {
-        float3      _position{};
-        PalletState _state{ PalletState::Upright };
-    };
-
-    /** @brief 사물함 하나입니다. */
-    struct AsymmetricHorrorLocker
-    {
-        float3 _position{};
-        int32  _occupant{ constant::InvalidIndex::kInt32 }; ///< 숨은 생존자(없으면 음수)
-    };
-
     /** @brief `AsymmetricHorrorEvent` 의 종류입니다(`AsymmetricHorrorEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class AsymmetricHorrorEventType : uint8
@@ -272,6 +234,30 @@ namespace sw
     class SW_KIT_API AsymmetricHorrorMatch
     {
     public:
+        /** @brief 발전기 하나입니다. */
+        struct GeneratorState
+        {
+            InteractionProgress _progress{};
+            float3              _position{};
+            uint8               _bKicked{ SW_FALSE };  ///< 걷어차여서 아무도 없으면 줄고 있다(누가 다시 붙으면 멈춘다)
+            uint8               _bBlocked{ SW_FALSE }; ///< 필요한 수가 다 고쳐져서 더는 고칠 수 없다
+        };
+
+        /** @brief 탈출구 하나입니다. */
+        struct Gate
+        {
+            InteractionProgress _progress{};
+            float3              _position{};
+        };
+
+        /** @brief 창틀 하나입니다. */
+        struct Window
+        {
+            float3    _position{};
+            Countdown _blockedRemaining{};
+            int32     _chaseVaultCount{ 0 }; ///< 추격 중 넘은 횟수이다(막히면 0)
+        };
+
         REFLECT_BODY();
 
         /** @brief 규칙과 살인마를 정해 판을 만듭니다. 규칙이 범위 밖이거나 살인마 id 를 모르면 이유를 로그로 남기고 비웁니다. */
@@ -352,15 +338,15 @@ namespace sw
         SW_DECLARE_STATE_IO();
         void pollEvents( vector<AsymmetricHorrorEvent>& outListEvent );
 
-        const AsymmetricHorrorSurvivor*  findSurvivor( int32 survivor ) const;
-        int32                            getSurvivorCount() const { return static_cast<int32>( _listSurvivor.size() ); }
-        const AsymmetricHorrorKiller&    getKiller() const { return _killer; }
-        const AsymmetricHorrorGenerator* findGenerator( int32 generator ) const;
-        const AsymmetricHorrorGate*      findGate( int32 gate ) const;
-        const AsymmetricHorrorWindow*    findWindow( int32 window ) const;
-        PalletState                      getPalletState( int32 pallet ) const;
-        int32                            getGeneratorCount() const { return static_cast<int32>( _listGenerator.size() ); }
-        int32                            getGateCount() const { return static_cast<int32>( _listGate.size() ); }
+        const AsymmetricHorrorSurvivor* findSurvivor( int32 survivor ) const;
+        int32                           getSurvivorCount() const { return static_cast<int32>( _listSurvivor.size() ); }
+        const AsymmetricHorrorKiller&   getKiller() const { return _killer; }
+        const GeneratorState*           findGenerator( int32 generator ) const;
+        const Gate*                     findGate( int32 gate ) const;
+        const Window*                   findWindow( int32 window ) const;
+        PalletState                     getPalletState( int32 pallet ) const;
+        int32                           getGeneratorCount() const { return static_cast<int32>( _listGenerator.size() ); }
+        int32                           getGateCount() const { return static_cast<int32>( _listGate.size() ); }
         /** @brief 상호작용 거리(카탈로그 규칙)를 반환합니다. */
         float32 getInteractRange() const;
         /** @brief 생존자 팀 번호(`getMatch().getWinningTeam()` 과 견준다)를 반환합니다. `start` 전이면 -1 입니다. */
@@ -377,6 +363,20 @@ namespace sw
         uint32            getTick() const { return _tick; }
 
     private:
+        /** @brief 판자 하나입니다. */
+        struct Pallet
+        {
+            float3      _position{};
+            PalletState _state{ PalletState::Upright };
+        };
+
+        /** @brief 사물함 하나입니다. */
+        struct Locker
+        {
+            float3 _position{};
+            int32  _occupant{ constant::InvalidIndex::kInt32 }; ///< 숨은 생존자(없으면 음수)
+        };
+
         AsymmetricHorrorMatch( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog, const AsymmetricHorrorKillerDef& killer );
 
         bool isNear( const float3& from, const float3& to, float32 range ) const;
@@ -440,17 +440,17 @@ namespace sw
         PROPERTY( CustomSave )
         vector<AsymmetricHorrorSurvivor> _listSurvivor;
         PROPERTY( CustomSave )
-        vector<AsymmetricHorrorGenerator> _listGenerator;
+        vector<GeneratorState> _listGenerator;
         PROPERTY( CustomSave )
-        vector<AsymmetricHorrorGate> _listGate;
+        vector<Gate> _listGate;
         PROPERTY( CustomSave )
-        vector<AsymmetricHorrorWindow> _listWindow;
+        vector<Window> _listWindow;
         PROPERTY( CustomSave )
         vector<float3> _listHook;
         PROPERTY( CustomSave )
-        vector<AsymmetricHorrorPallet> _listPallet;
+        vector<Pallet> _listPallet;
         PROPERTY( CustomSave )
-        vector<AsymmetricHorrorLocker> _listLocker;
+        vector<Locker> _listLocker;
         PROPERTY( NoSave )
         NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
         PROPERTY( NoSave )

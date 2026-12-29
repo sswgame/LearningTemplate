@@ -255,7 +255,7 @@ namespace sw
         {
         public:
             ShooterShotWorld( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, PhysicsLayerMask hitboxMask, const GameObject& owner, const float3& wind, ShooterNetPawnComponent* pRewindPawn,
-                              const vector<ShooterBulletRewind>& listRewind )
+                              const vector<ShooterPlayerComponent::BulletRewind>& listRewind )
                 : _manager{ manager }
                 , _gameMode{ gameMode }
                 , _owner{ owner }
@@ -272,8 +272,8 @@ namespace sw
                 const uint64 ownerID = _owner.getObjectID();
                 if ( _pRewindPawn == nullptr )
                     return CharacterHitResult::raycast3D( _manager, ray._origin, ray._direction, maxDistance, _hitboxMask, ownerID, outHit ) && outHit._pObject != nullptr;
-                const ShooterBulletRewind* pRewind = VectorUtil::findBy<&ShooterBulletRewind::_bulletID>( _listRewind, bulletID );
-                const float64              ticks   = pRewind != nullptr ? pRewind->_ticks : 0.0;
+                const ShooterPlayerComponent::BulletRewind* pRewind = VectorUtil::findBy<&ShooterPlayerComponent::BulletRewind::_bulletID>( _listRewind, bulletID );
+                const float64                               ticks   = pRewind != nullptr ? pRewind->_ticks : 0.0;
                 return _pRewindPawn->traceRewound( _manager, _owner, ray, maxDistance, _hitboxMask, ownerID, ticks, outHit );
             }
 
@@ -320,13 +320,13 @@ namespace sw
             }
 
         private:
-            GameObjectManager&                 _manager;
-            const ShooterGameModeComponent&    _gameMode;
-            const GameObject&                  _owner;
-            const vector<ShooterBulletRewind>& _listRewind;
-            ShooterNetPawnComponent*           _pRewindPawn;
-            PhysicsLayerMask                   _hitboxMask;
-            float3                             _wind;
+            GameObjectManager&                                  _manager;
+            const ShooterGameModeComponent&                     _gameMode;
+            const GameObject&                                   _owner;
+            const vector<ShooterPlayerComponent::BulletRewind>& _listRewind;
+            ShooterNetPawnComponent*                            _pRewindPawn;
+            PhysicsLayerMask                                    _hitboxMask;
+            float3                                              _wind;
         };
     } // namespace
 
@@ -660,8 +660,8 @@ namespace sw
         const bool                bMissingContext = pAssist == nullptr || pPawn == nullptr || pManager == nullptr || pGameMode == nullptr;
         if ( bMissingContext )
             return;
-        const ControlIntent& intent = pPawn->getIntent();
-        AimAssistFrame       frame;
+        const ControlIntent&      intent = pPawn->getIntent();
+        AimAssistComponent::Frame frame;
         frame._eye   = pManager->getWorldOrigin().toAbsolute( getEyePosition() );
         frame._yaw   = intent._controlYaw;
         frame._pitch = intent._controlPitch;
@@ -804,7 +804,7 @@ namespace sw
         ShooterGameModeComponent* pGameMode = pManager != nullptr ? findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
         if ( pGameMode != nullptr )
             amount *= ContentRulesComponent::computeDifficultyScale( pManager, pGameMode->getDifficultyScales() ); // 방 설정 `difficulty` — 체력은 서버가 정본이다
-        const HealthDamageResult result = _healthStateMachine.applyDamage( amount );
+        const HealthStateMachine::DamageResult result = _healthStateMachine.applyDamage( amount );
         if ( result._bIgnored == SW_TRUE )
             return;
         showHurt();
@@ -1188,7 +1188,7 @@ namespace sw
             toggleCover( gameMode );
         updateCover( gameMode );
 
-        WeaponHandlingInput input;
+        WeaponHandling::Input input;
         input._bAim        = _bFlashlight == SW_FALSE && intent.isDown( pawn.findButton( hashed_string( Internal::kAimButton ) ) );
         input._bHoldBreath = intent.isDown( pawn.findButton( hashed_string( Internal::kHoldBreathButton ) ) );
         input._bMoving     = intent._move.getLengthSquared() > MathUtil::kLooseEpsilon;
@@ -1320,12 +1320,12 @@ namespace sw
         const ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
         if ( pGameMode == nullptr || direction.getLengthSquared() <= MathUtil::kEpsilon )
             return;
-        const ResolvedShot&               loaded     = _arrWeapon[_weaponIndex].getShot();
-        const float3                      origin     = computeAimOrigin();
-        ProjectileState                   projectile = ProjectileState::launch( loaded, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
-        const optional<PhysicsLayerMask>  mask       = Internal::findLayerMask( manager, _hitboxLayer );
-        const vector<ShooterBulletRewind> listNoRewind; // 예상 탄착은 지금의 몸을 본다
-        const ShooterShotWorld            world( manager, *pGameMode, mask.value_or( PhysicsLayerMask::makeEmpty() ), getOwner(), computeBulletWind( manager, Duration{} ), nullptr, listNoRewind );
+        const ResolvedShot&              loaded     = _arrWeapon[_weaponIndex].getShot();
+        const float3                     origin     = computeAimOrigin();
+        ProjectileState                  projectile = ProjectileState::launch( loaded, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
+        const optional<PhysicsLayerMask> mask       = Internal::findLayerMask( manager, _hitboxLayer );
+        const vector<BulletRewind>       listNoRewind; // 예상 탄착은 지금의 몸을 본다
+        const ShooterShotWorld           world( manager, *pGameMode, mask.value_or( PhysicsLayerMask::makeEmpty() ), getOwner(), computeBulletWind( manager, Duration{} ), nullptr, listNoRewind );
         projectile._payload = static_cast<uint32>( _weaponIndex );
         // shortcut: 숨 참는 동안 프레임마다 탄 걸음 전체를 광선으로 묻는다. 비용이 보이면 조준선이 움직였을 때만 다시 잰다.
         const optional<float3> impact = ProjectileSimulation::predictImpact( projectile, Duration::fromSeconds( Internal::kBulletStep ), Internal::kPredictHorizon, world );
@@ -1450,7 +1450,7 @@ namespace sw
             }
             left -= Internal::kBulletStep;
         }
-        VectorUtil::removeIf( _listBulletRewind, [this]( const ShooterBulletRewind& rewind )
+        VectorUtil::removeIf( _listBulletRewind, [this]( const BulletRewind& rewind )
         { return VectorUtil::findBy<&ProjectileState::_id>( _bullets.getProjectiles(), rewind._bulletID ) == nullptr; } );
         for ( const ProjectileState& projectile : _bullets.getProjectiles() )
         {
@@ -1638,7 +1638,7 @@ namespace sw
         Ray          aim;
         aim._origin    = computeAimOrigin();
         aim._direction = aimDirection;
-        WeaponShot shot;
+        WeaponState::Shot shot;
         // 블라인드 파이어: 숨은 채 쏘면 총만 상자 위로 올리고 크게 흩어진다(조준하면 몸을 내민다)
         const WeaponDef& def         = weapon.getDef();
         const bool       bBlind      = _bInCover == SW_TRUE && _handling.getAimBlend() < ShooterPlayerComponentInternal::kPeekBlend;
@@ -1692,7 +1692,7 @@ namespace sw
                 projectile._bounceLeft     = 0;
                 const uint32 bulletID      = _bullets.spawn( projectile );
                 if ( pNetPawn != nullptr && pNetPawn->isServer() )
-                    _listBulletRewind.push_back( ShooterBulletRewind{ bulletID, pNetPawn->computeRewindTicks( viewTick ) } );
+                    _listBulletRewind.push_back( BulletRewind{ bulletID, pNetPawn->computeRewindTicks( viewTick ) } );
                 continue;
             }
             PendingShot pending;

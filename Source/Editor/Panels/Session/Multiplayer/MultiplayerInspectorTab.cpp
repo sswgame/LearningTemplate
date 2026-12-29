@@ -73,7 +73,7 @@ namespace sw::editor
     public:
         MultiplayerInspectorTab();
 
-        void drawTab( const MultiplayerTabContext& context ) override;
+        void drawTab( const IMultiplayerTab::Context& context ) override;
 
     private:
         /** @brief 연결 줄 — 세션 서버에 붙기 · 주소로 붙기 · 끊기 · 새로 읽기입니다. */
@@ -81,13 +81,13 @@ namespace sw::editor
         /** @brief 하이어라키 표와 고른 오브젝트의 값입니다. */
         void drawTreeAndValues( float32 height );
         /** @brief 하이어라키 표의 한 줄입니다. 눌러 고른 이름을 @p inoutPickedName 에 둡니다(값은 표를 닫은 뒤 묻는다). */
-        void drawObjectRow( const MultiplayerInspectorObjectRow& row, string& inoutPickedName ) const;
+        void drawObjectRow( const MultiplayerInspectorViewModel::State::ObjectRow& row, string& inoutPickedName ) const;
         /** @brief 입력줄 결과와 입력줄입니다. */
         void drawConsole();
 
     private:
         MultiplayerInspectorViewModel           _viewModel;
-        MultiplayerInspectorViewState           _viewState;
+        MultiplayerInspectorViewModel::State    _viewState;
         MultiplayerChannelInput                 _channel;                 ///< 주소로 붙기 — 주소 · 토큰(편집 필드)
         fixed_string<constant::buffer::kMax512> _commandLine;             ///< 입력줄(편집 필드)
         uint8                                   _bScrollConsoleToEnd : 1; ///< 새 결과가 왔으니 다음 그리기에서 끝으로 스크롤
@@ -110,7 +110,7 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectedTo", TextArgumentList().addText( "address", _viewState._remoteAddress ) ).c_str() );
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
                 _viewModel.disconnect();
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) ) ) )
                 _viewModel.refresh();
         }
         else if ( bSessionChannel )
@@ -168,7 +168,7 @@ namespace sw::editor
         }
     }
 
-    void MultiplayerInspectorTab::drawObjectRow( const MultiplayerInspectorObjectRow& row, string& inoutPickedName ) const
+    void MultiplayerInspectorTab::drawObjectRow( const MultiplayerInspectorViewModel::State::ObjectRow& row, string& inoutPickedName ) const
     {
         ImGui::TableNextColumn();
         const bool bNamed    = row._bNamed != SW_FALSE;
@@ -177,7 +177,7 @@ namespace sw::editor
             const ScopedEditorID idScope( row._objectID );
             ScopedEditorStyle    textColor;
             if ( row._bActive == SW_FALSE )
-                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+                textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
             if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
                 inoutPickedName = row._name;
         }
@@ -217,7 +217,7 @@ namespace sw::editor
         }
     }
 
-    void MultiplayerInspectorTab::drawTab( const MultiplayerTabContext& context )
+    void MultiplayerInspectorTab::drawTab( const IMultiplayerTab::Context& context )
     {
         _viewModel.gather( _viewState );
         drawConnection( *context._pState );

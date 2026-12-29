@@ -10,16 +10,16 @@
 
 namespace sw
 {
-    vector<ParsedRangeTerm> ParsedRangeExpr::splitTerms( const string_view text )
+    vector<ParsedPropertyInfo::RangeExpr::Term> ParsedPropertyInfo::RangeExpr::splitTerms( const string_view text )
     {
-        vector<ParsedRangeTerm> listTerm;
+        vector<Term> listTerm;
         for ( const string_view part : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
         {
-            ParsedRangeTerm& term = listTerm.emplace_back();
-            term._text            = part;
+            Term& term = listTerm.emplace_back();
+            term._text = part;
             if ( StringUtil::parseDouble( part, term._number ) )
             {
-                term._type = RangeTermType::Number;
+                term._type = Term::Type::Number;
                 continue;
             }
             const bool bNegate = part.front() == '-';
@@ -27,9 +27,9 @@ namespace sw
             term._name         = bNegate ? part.substr( 1 ) : part;
             // 필드 이름은 `_` 로 시작한다(필드 이름 규칙). 그 밖의 이름은 상수다.
             if ( term._name.empty() == false && term._name.front() == '_' )
-                term._type = StringUtil::isIdentifier( term._name ) ? RangeTermType::Field : RangeTermType::Invalid;
+                term._type = StringUtil::isIdentifier( term._name ) ? Term::Type::Field : Term::Type::Invalid;
             else if ( TypeSpelling::isScopedIdentifier( term._name ) )
-                term._type = RangeTermType::Constant;
+                term._type = Term::Type::Constant;
         }
         return listTerm;
     }
@@ -53,7 +53,7 @@ namespace sw
         return condition;
     }
 
-    ParsedContainerNode::ParsedContainerNode() noexcept
+    ParsedPropertyInfo::ContainerNode::ContainerNode() noexcept
         : _containerType{}
         , _typeName{}
         , _elementTypeName{}
@@ -69,7 +69,7 @@ namespace sw
     {
     }
 
-    bool ParsedContainerNode::isFlatOrderedSequence() const
+    bool ParsedPropertyInfo::ContainerNode::isFlatOrderedSequence() const
     {
         return _bIsContainer == SW_TRUE && _containerCategory == ContainerCategory::Sequence && _keyTypeName.empty() && _elementNested == nullptr && _bInPlaceElementWrite == SW_TRUE;
     }
@@ -88,11 +88,11 @@ namespace sw
     {
     }
 
-    ParsedRangeTerm::ParsedRangeTerm() noexcept
+    ParsedPropertyInfo::RangeExpr::Term::Term() noexcept
         : _text{}
         , _name{}
         , _number{ 0.0 }
-        , _type{ RangeTermType::Invalid }
+        , _type{ Type::Invalid }
         , _bNegate{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -124,13 +124,13 @@ namespace sw
         return listDistinct;
     }
 
-    ParsedLayoutType::ParsedLayoutType() noexcept
+    ParsedPropertyInfo::LayoutType::LayoutType() noexcept
         : _typeName{}
         , _reason{}
         , _fullyQualifiedName{}
         , _element{ nullptr }
         , _enum{ nullptr }
-        , _type{ LayoutValueType::Ineligible }
+        , _type{ ValueType::Ineligible }
         , _listMathMember{}
         , _bPacked{ SW_FALSE }
         , _bIntegerMath{ SW_FALSE }
@@ -140,9 +140,9 @@ namespace sw
     {
     }
 
-    const ParsedLayoutType& ParsedLayoutType::getLeaf() const noexcept
+    const ParsedPropertyInfo::LayoutType& ParsedPropertyInfo::LayoutType::getLeaf() const noexcept
     {
-        const ParsedLayoutType* pType = this;
+        const LayoutType* pType = this;
         while ( pType->_element != nullptr )
         {
             pType = pType->_element.get();

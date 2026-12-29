@@ -28,7 +28,7 @@ namespace sw
 
             static unexpected<Error> reject( string_view label, const utf8* pReason, uint32 tick )
             {
-                Error                                   error{ ErrorType::InvalidArgument, pReason, label };
+                Error                                   error{ Error::Type::InvalidArgument, pReason, label };
                 StringBuilder<constant::buffer::kMax64> tickBuilder;
                 tickBuilder.appendFormat( " (tick %#)", tick );
                 error.appendDetail( tickBuilder.view() );
@@ -63,7 +63,7 @@ namespace sw
         if ( found == _mapComponentIDToTrack.end() )
         {
             _listTrack.emplace_back();
-            ControlIntentTrack& created = _listTrack.back();
+            Track& created = _listTrack.back();
             created._ring.initialize( _capacityTicks );
             created._pawnName = pawnName;
             created._pawn     = pawn;
@@ -79,7 +79,7 @@ namespace sw
         const int32           trackIndex = found.has_value() ? *found : static_cast<int32>( _listTrack.size() );
         if ( found.has_value() == false )
         {
-            ControlIntentTrack& created = _listTrack.emplace_back();
+            Track& created = _listTrack.emplace_back();
             created._ring.initialize( _capacityTicks );
             created._pawnName = trackName;
             created._type     = type;
@@ -89,8 +89,8 @@ namespace sw
 
     void ControlIntentHistory::appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent )
     {
-        ControlIntentTrack& track       = _listTrack[static_cast<size_t>( trackIndex )];
-        const bool          bContinuing = track._ring.getCount() > 0 && uint64{ tick } == uint64{ track._lastTick } + 1; // 마지막 틱 다음에서 0 으로 감아 잇지 않는다
+        Track&     track       = _listTrack[static_cast<size_t>( trackIndex )];
+        const bool bContinuing = track._ring.getCount() > 0 && uint64{ tick } == uint64{ track._lastTick } + 1; // 마지막 틱 다음에서 0 으로 감아 잇지 않는다
         if ( bContinuing == false )
         {
             // 처음이거나 틱이 건너뛰었다 — 이어 붙일 수 없으니 그 틱부터 다시 쌓는다.
@@ -107,7 +107,7 @@ namespace sw
         using Internal = ControlIntentHistoryInternal;
         vector<Internal::LoadingTrack> listLoading;
         vector<uint8>                  nameBytes;
-        for ( const ReplayChunk& chunk : file.getChunks() )
+        for ( const ReplayFile::Chunk& chunk : file.getChunks() )
         {
             if ( chunk._track != ReplayTrack::Intent )
                 continue;
@@ -151,16 +151,16 @@ namespace sw
             if ( reader.hasFailed() )
                 return Internal::reject( label, "intent chunk is cut", chunk._tick );
         }
-        vector<ControlIntentTrack> listTrack;
+        vector<Track> listTrack;
         listTrack.reserve( listLoading.size() );
         for ( const Internal::LoadingTrack& loading : listLoading )
         {
-            ControlIntentTrack& track = listTrack.emplace_back();
-            const uint32        count = static_cast<uint32>( loading._listIntent.size() );
-            track._pawnName           = loading._pawnName;
-            track._type               = loading._type;
-            track._firstTick          = loading._firstTick;
-            track._lastTick           = count > 0 ? loading._firstTick + count - 1 : loading._firstTick;
+            Track&       track = listTrack.emplace_back();
+            const uint32 count = static_cast<uint32>( loading._listIntent.size() );
+            track._pawnName    = loading._pawnName;
+            track._type        = loading._type;
+            track._firstTick   = loading._firstTick;
+            track._lastTick    = count > 0 ? loading._firstTick + count - 1 : loading._firstTick;
             track._ring.initialize( static_cast<int32>( count > 0 ? count : 1 ) );
             for ( uint32 offset = 0; offset < count; ++offset )
             {
@@ -176,7 +176,7 @@ namespace sw
     {
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "the intent recording could not be read", assetID.view() } );
+            return unexpected( Error{ Error::Type::NotFound, "the intent recording could not be read", assetID.view() } );
         return loadFromBytes( bytes, assetID.view() );
     }
 
@@ -184,7 +184,7 @@ namespace sw
     {
         ReplayFile file;
         if ( file.read( bytes.data(), bytes.size(), nullopt, label ) == false ) // 빌드 id 를 대조하지 않는다
-            return unexpected( Error{ ErrorType::InvalidArgument, "the intent recording is not a readable replay file", label } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the intent recording is not a readable replay file", label } );
         return readChunks( file, label );
     }
 
@@ -192,7 +192,7 @@ namespace sw
     {
         for ( size_t trackIndex = 0; trackIndex < _listTrack.size(); ++trackIndex )
         {
-            const ControlIntentTrack& track = _listTrack[trackIndex];
+            const Track& track = _listTrack[trackIndex];
             if ( track._type == type && track._pawnName == name )
                 return static_cast<int32>( trackIndex );
         }
@@ -211,7 +211,7 @@ namespace sw
         outListIntent.clear();
         if ( trackIndex < 0 || getTrackCount() <= trackIndex )
             return false;
-        const ControlIntentTrack& track = _listTrack[static_cast<size_t>( trackIndex )];
+        const Track& track = _listTrack[static_cast<size_t>( trackIndex )];
         if ( track._ring.getCount() == 0 )
             return true;
         const uint32 oldestTick = computeOldestTick( track );
@@ -231,7 +231,7 @@ namespace sw
         return true;
     }
 
-    uint32 ControlIntentHistory::computeOldestTick( const ControlIntentTrack& track )
+    uint32 ControlIntentHistory::computeOldestTick( const Track& track )
     {
         const uint32 ringOldestTick = track._ring.computeOldest();
         return ringOldestTick > track._firstTick ? ringOldestTick : track._firstTick;

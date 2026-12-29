@@ -9,6 +9,6 @@ namespace sw
 {
     // 구현(`AudioSubsystem`)이 범위에 인터페이스로 건다. 호스트(엔진 루프)만 읽는다.
     SW_ENGINE_SUBSYSTEM_SLOT( IEngineAudio );
-    // 구현(오디오 서비스의 `AudioSoundPlayer`)이 범위에 멤버로 건다. 게임 모듈도 읽는다(`GameSound`).
+    // 구현(오디오 서비스의 `AudioSubsystem::SoundPlayer`)이 범위에 멤버로 건다. 게임 모듈도 읽는다(`GameSound`).
     SW_ENGINE_SUBSYSTEM_SLOT( ISoundPlayer );
 } // namespace sw

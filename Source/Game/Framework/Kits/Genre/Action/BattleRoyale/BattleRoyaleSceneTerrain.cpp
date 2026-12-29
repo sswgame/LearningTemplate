@@ -28,7 +28,7 @@ namespace sw
     {
     }
 
-    void BattleRoyaleSceneTerrain::initialize( const GameObjectManager& manager, const BattleRoyaleBodyDesc& settings )
+    void BattleRoyaleSceneTerrain::initialize( const GameObjectManager& manager, const BodyDesc& settings )
     {
         _pManager = &manager;
         _settings = settings;

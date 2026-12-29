@@ -250,7 +250,7 @@ namespace sw
             {
                 RestoredEnemy& saved = listEnemy.emplace_back();
                 saved._record        = record;
-                if ( const ShooterEnemyView* pView = VectorUtil::findBy<&ShooterEnemyView::_object>( _listEnemyView, record._object ) )
+                if ( const EnemyView* pView = VectorUtil::findBy<&EnemyView::_object>( _listEnemyView, record._object ) )
                     saved._view = *pView;
             }
         }
@@ -269,7 +269,7 @@ namespace sw
             {
                 if ( io.isReading() )
                     enemy._view.emplace();
-                ShooterEnemyView& view = *enemy._view;
+                EnemyView& view = *enemy._view;
                 io.value( view._position._value );
                 io.value( view._radius );
                 io.value( view._height );
@@ -726,7 +726,7 @@ namespace sw
     uint32 ShooterGameModeComponent::getEliteCount() const
     {
         uint32 eliteCount = 0;
-        for ( const ShooterEnemyView& view : _listEnemyView )
+        for ( const EnemyView& view : _listEnemyView )
         {
             eliteCount += view._typeIndex == kEliteTypeIndex ? 1u : 0u;
         }
@@ -992,11 +992,11 @@ namespace sw
             // 저장할 때의 판 보기로 잇는다 — 다음 규칙 틱 전에 도는 조종(자동 조준) · 랙 보정이 기록과 같은 적 자리를 읽는다. 기록 차례로 세우니 보기 차례도 같다.
             if ( restored._view.has_value() )
             {
-                ShooterEnemyView view = *restored._view;
-                view._object          = record._object;
-                view._netObjectID     = record._netObjectID;
-                view._appearanceSeed  = record._appearanceSeed;
-                view._typeIndex       = record._typeIndex;
+                EnemyView view       = *restored._view;
+                view._object         = record._object;
+                view._netObjectID    = record._netObjectID;
+                view._appearanceSeed = record._appearanceSeed;
+                view._typeIndex      = record._typeIndex;
                 _listEnemyView.push_back( view );
             }
             return;
@@ -1017,19 +1017,19 @@ namespace sw
             (void)_director.notifyDespawned( spawnID );
     }
 
-    ShooterEnemyView& ShooterGameModeComponent::appendEnemyView( const EnemyRecord& record, const ShooterEnemyComponent& enemy, const AbsolutePosition& position, float32 yaw, ShooterEnemyPhase phase )
+    ShooterGameModeComponent::EnemyView& ShooterGameModeComponent::appendEnemyView( const EnemyRecord& record, const ShooterEnemyComponent& enemy, const AbsolutePosition& position, float32 yaw, ShooterEnemyPhase phase )
     {
-        ShooterEnemyView& view = _listEnemyView.emplace_back();
-        view._object           = record._object;
-        view._position         = position;
-        view._radius           = enemy.getRadius();
-        view._height           = enemy.getHeight();
-        view._chestHeight      = enemy.getChestHeight();
-        view._netObjectID      = record._netObjectID;
-        view._appearanceSeed   = record._appearanceSeed;
-        view._yaw              = yaw;
-        view._phase            = phase;
-        view._typeIndex        = record._typeIndex;
+        EnemyView& view      = _listEnemyView.emplace_back();
+        view._object         = record._object;
+        view._position       = position;
+        view._radius         = enemy.getRadius();
+        view._height         = enemy.getHeight();
+        view._chestHeight    = enemy.getChestHeight();
+        view._netObjectID    = record._netObjectID;
+        view._appearanceSeed = record._appearanceSeed;
+        view._yaw            = yaw;
+        view._phase          = phase;
+        view._typeIndex      = record._typeIndex;
         return view;
     }
 
@@ -1118,7 +1118,7 @@ namespace sw
     {
         outListCandidate.clear();
         outListCandidate.reserve( _listEnemyView.size() );
-        for ( const ShooterEnemyView& view : _listEnemyView )
+        for ( const EnemyView& view : _listEnemyView )
         {
             const float3 point    = view.computeAimPoint();
             const bool   bVisible = ShooterGameModeComponentInternal::isVisible( eye, point, _listBox );
@@ -1171,7 +1171,7 @@ namespace sw
             ++enemyIndex;
             if ( pEnemy->isAlive() == false )
                 continue;
-            const ShooterEnemyView&        view     = appendEnemyView( record, *pEnemy, pEnemy->getPosition(), pEnemy->getYaw(), pEnemy->getPhase() );
+            const EnemyView&               view     = appendEnemyView( record, *pEnemy, pEnemy->getPosition(), pEnemy->getYaw(), pEnemy->getPhase() );
             const ShooterPlayerView* const pNearest = findNearestPlayer( view._position );
             nearCount += pNearest != nullptr && ( view._position._value - pNearest->_feet._value ).getLength() < _nearEnemyDistance ? 1 : 0;
         }

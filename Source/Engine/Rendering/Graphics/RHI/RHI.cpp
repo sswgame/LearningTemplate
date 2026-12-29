@@ -225,14 +225,14 @@ namespace sw
 
     RHIRenderPassBeginInfo RHIRenderPassBeginInfo::color( RHITextureHandle target, RHIRenderPassLoadOp loadOp, const float4& clearColor )
     {
-        RHIRenderPassColorTarget colorTarget{};
+        ColorTarget colorTarget{};
         colorTarget._texture    = target;
         colorTarget._loadOp     = loadOp;
         colorTarget._clearColor = clearColor;
         return colors( &colorTarget, 1 );
     }
 
-    RHIRenderPassBeginInfo RHIRenderPassBeginInfo::colors( const RHIRenderPassColorTarget* pTargets, uint32 count )
+    RHIRenderPassBeginInfo RHIRenderPassBeginInfo::colors( const ColorTarget* pTargets, uint32 count )
     {
         RHIRenderPassBeginInfo beginInfo{};
         RHIRenderPassInfo&     info = beginInfo._info;

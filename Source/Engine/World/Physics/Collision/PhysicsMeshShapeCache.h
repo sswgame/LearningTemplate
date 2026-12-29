@@ -30,29 +30,29 @@ namespace sw
 {
     struct PhysicsShapeDesc3D;
 
-    /** @brief 메시 하나에서 만든 셰이프 기하입니다. 허용 오차(`PositionWelder`) 안의 위치를 한 점으로 합쳤고(점 순서는 처음 본 순서), 퇴화 삼각형(세 점 중 둘이 같다)은 뺐습니다. */
-    struct PhysicsMeshShapeData
-    {
-        vector<float3> _listPoint; ///< 합친 점(메시 로컬). 볼록 껍질은 이것만 쓴다.
-        vector<uint32> _listIndex; ///< 삼각형마다 점 번호 셋(삼각 메시).
-    };
-
-    /** @brief 셰이프 하나의 점과 인덱스를 보는 창입니다. 서술자 자신의 것이거나, 메시에서 왔으면 그 데이터를 붙들고 가리킵니다. */
-    struct PhysicsShapeGeometry
-    {
-        span<const float3>                     _listPoint;
-        span<const uint32>                     _listIndex;
-        shared_ptr<const PhysicsMeshShapeData> _pMeshData; ///< 메시에서 왔을 때만 있다. 창이 살아 있는 동안 데이터를 붙든다.
-    };
-
     /** @class PhysicsMeshShapeCache @brief 경로별 메시 셰이프 기하 표입니다. 파일 머리말 참고. */
     class SW_API PhysicsMeshShapeCache
     {
     public:
+        /** @brief 셰이프 하나의 점과 인덱스를 보는 창입니다. 서술자 자신의 것이거나, 메시에서 왔으면 그 데이터를 붙들고 가리킵니다. */
+        struct ShapeGeometry
+        {
+            /** @brief 메시 하나에서 만든 셰이프 기하입니다. 허용 오차(`PositionWelder`) 안의 위치를 한 점으로 합쳤고(점 순서는 처음 본 순서), 퇴화 삼각형(세 점 중 둘이 같다)은 뺐습니다. */
+            struct MeshData
+            {
+                vector<float3> _listPoint; ///< 합친 점(메시 로컬). 볼록 껍질은 이것만 쓴다.
+                vector<uint32> _listIndex; ///< 삼각형마다 점 번호 셋(삼각 메시).
+            };
+
+            span<const float3>         _listPoint;
+            span<const uint32>         _listIndex;
+            shared_ptr<const MeshData> _pMeshData; ///< 메시에서 왔을 때만 있다. 창이 살아 있는 동안 데이터를 붙든다.
+        };
+
         /**
          * @brief 셰이프의 점과 인덱스를 받습니다. `_meshPath` 가 있고 점을 직접 적지 않았으면 메시에서, 아니면 서술자 자신의 것입니다.
          * @details 서술자 자신의 것이면 잠그지 않는다. 메시를 읽지 못했으면 빈 창이다.
          */
-        static PhysicsShapeGeometry loadGeometry( const PhysicsShapeDesc3D& shape );
+        static ShapeGeometry loadGeometry( const PhysicsShapeDesc3D& shape );
     };
 } // namespace sw

@@ -72,7 +72,7 @@ namespace sw
     expected<vector<AssetIdentityRedirect>> AssetRedirect::parseIdentityRows( string_view text, string_view sourceName )
     {
         using Internal = AssetRedirectInternal;
-        const Error malformed{ ErrorType::InvalidArgument, "the asset redirect table is malformed", sourceName };
+        const Error malformed{ Error::Type::InvalidArgument, "the asset redirect table is malformed", sourceName };
         XMLDocument doc;
         if ( doc.parse( text, sourceName ) == false )
         {
@@ -104,7 +104,7 @@ namespace sw
     string AssetRedirect::makeTableID( string_view assetID )
     {
         // `/` 가 없는 id 는 그 글 자체가 도메인 머리다(파이썬 `make_redirect_table_id` 와 같은 사례 파일).
-        const AssetDomainParts parts = AssetPaths::parseDomain( assetID );
+        const AssetPaths::DomainParts parts = AssetPaths::parseDomain( assetID );
         return AssetPaths::makeAssetID( parts._domain.empty() ? assetID : parts._domain, kFileName );
     }
 

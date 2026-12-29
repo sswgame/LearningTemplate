@@ -52,14 +52,14 @@ SW_TEST_CASE( ServiceRecordReaderTest, ReadAllPagesThroughOrReportsTruncation )
     seedRows( database, 7 );
     {
         vector<ServiceRecord>   listRecord;
-        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 2, 100, SortOrder::Ascending, listRecord );
+        const ServiceRecordReader::Read read = ServiceRecordReader::readAll( database, kTable, "row/", 2, 100, SortOrder::Ascending, listRecord );
         SW_REQUIRE_TRUE( read.isOk() );
         SW_EXPECT_FALSE( read._bTruncated );
         SW_EXPECT_EQUAL( size_t( 7 ), listRecord.size() );
     }
     {
         vector<ServiceRecord>   listRecord;
-        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 2, 5, SortOrder::Ascending, listRecord );
+        const ServiceRecordReader::Read read = ServiceRecordReader::readAll( database, kTable, "row/", 2, 5, SortOrder::Ascending, listRecord );
         SW_REQUIRE_TRUE( read.isOk() );
         SW_EXPECT_TRUE( read._bTruncated );
         SW_REQUIRE_EQUAL( size_t( 5 ), listRecord.size() );
@@ -67,14 +67,14 @@ SW_TEST_CASE( ServiceRecordReaderTest, ReadAllPagesThroughOrReportsTruncation )
     }
     {
         vector<ServiceRecord>   listRecord;
-        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 3, 7, SortOrder::Ascending, listRecord );
+        const ServiceRecordReader::Read read = ServiceRecordReader::readAll( database, kTable, "row/", 3, 7, SortOrder::Ascending, listRecord );
         SW_REQUIRE_TRUE( read.isOk() );
         SW_EXPECT_FALSE( read._bTruncated );
         SW_EXPECT_EQUAL( size_t( 7 ), listRecord.size() );
     }
     {
         vector<ServiceRecord>   listRecord( 2 ); // 부른 쪽이 이미 든 것
-        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 4, 3, SortOrder::Descending, listRecord );
+        const ServiceRecordReader::Read read = ServiceRecordReader::readAll( database, kTable, "row/", 4, 3, SortOrder::Descending, listRecord );
         SW_REQUIRE_TRUE( read.isOk() );
         SW_EXPECT_TRUE( read._bTruncated );
         SW_REQUIRE_EQUAL( size_t( 5 ), listRecord.size() );

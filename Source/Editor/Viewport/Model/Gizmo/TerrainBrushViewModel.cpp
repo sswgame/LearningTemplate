@@ -341,21 +341,21 @@ namespace sw::editor
         {
             using Internal = TerrainBrushViewModelInternal;
 
-            static bool tryMakeHeightGrid( const TerrainHeightfield& heightfield, TerrainBrushGrid& outGrid )
+            static bool tryMakeHeightGrid( const TerrainHeightfield& heightfield, TerrainBrush::Grid& outGrid )
             {
                 outGrid._origin     = float2{ heightfield.getOrigin()._x, heightfield.getOrigin()._z };
                 outGrid._cellSize   = heightfield.getCellSize();
                 outGrid._resolution = heightfield.getResolution();
                 return true;
             }
-            static bool tryMakeHoleCellGrid( const TerrainHeightfield& heightfield, TerrainBrushGrid& outGrid )
+            static bool tryMakeHoleCellGrid( const TerrainHeightfield& heightfield, TerrainBrush::Grid& outGrid )
             {
                 (void)tryMakeHeightGrid( heightfield, outGrid );
                 outGrid = TerrainBrush::makeHoleGrid( outGrid );
                 return true;
             }
             /** @brief 스플랫 텍셀 격자입니다. 텍셀 중심이 지형 가장자리에 맞고, 브러시는 정사각형 스플랫만 다룬다. */
-            static bool tryMakeSplatGrid( const TerrainHeightfield& heightfield, TerrainBrushGrid& outGrid )
+            static bool tryMakeSplatGrid( const TerrainHeightfield& heightfield, TerrainBrush::Grid& outGrid )
             {
                 const uint32 splatWidth = heightfield.getSplatWidth();
                 if ( splatWidth < 2 || splatWidth != heightfield.getSplatHeight() )
@@ -448,7 +448,7 @@ namespace sw::editor
 
         struct TerrainTargetRow
         {
-            bool ( *_pTryMakeGrid )( const TerrainHeightfield& heightfield, TerrainBrushGrid& outGrid );
+            bool ( *_pTryMakeGrid )( const TerrainHeightfield& heightfield, TerrainBrush::Grid& outGrid );
             bool ( *_pBeginStroke )( TerrainComponent& terrain, TerrainBrushViewModelInternal::Stroke& inoutStroke );
             bool ( *_pApplyStroke )( TerrainComponent& terrain, TerrainBrushViewModelInternal::Stroke& inoutStroke, uint32 resolution, const vector<TerrainBrushSample>& listSample,
                                      const TerrainBrushParams& params, const TerrainSampleRect& frameRect, float32 deltaTime );
@@ -569,7 +569,7 @@ namespace sw::editor
         void applyStroke( TerrainComponent& terrain, const float3& hit, float32 deltaTime )
         {
             TerrainBrushViewModelInternal::Stroke& stroke = _stroke;
-            TerrainBrushGrid                       grid{};
+            TerrainBrush::Grid                     grid{};
             if ( kArrTerrainTargetRow[stroke._target]._pTryMakeGrid( terrain.getHeightfield(), grid ) == false )
                 return;
             TerrainBrush::collectSamples( float2{ hit._x, hit._z }, grid, _params, _listSample );
@@ -753,7 +753,7 @@ namespace sw::editor
         return DevCommandReply::okFormat( "terrain resized to %#", listArgument[0] );
     }
 
-    void TerrainBrushViewModel::collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer )
+    void TerrainBrushViewModel::collectFoliageLayers( vector<FoliageLayer>& outListLayer )
     {
         outListLayer.clear();
         const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
@@ -763,11 +763,11 @@ namespace sw::editor
         {
             for ( uint32 layerIndex = 0; layerIndex < pFoliage->getLayerCount(); ++layerIndex )
             {
-                const FoliageLayer&                      layer = pFoliage->getLayer( layerIndex );
+                const sw::FoliageLayer&                  layer = pFoliage->getLayer( layerIndex );
                 StringBuilder<constant::buffer::kMax256> label;
                 label.appendFormat( "%# / %#", pFoliage->getOwnerName().c_str(), layer._name );
-                TerrainBrushFoliageLayer& row = outListLayer.emplace_back();
-                row._label                    = label.toString();
+                FoliageLayer& row = outListLayer.emplace_back();
+                row._label        = label.toString();
                 if ( layer._rule._densityLayerIndex >= 0 )
                     row._densityLayerIndex = static_cast<uint32>( layer._rule._densityLayerIndex );
             }
@@ -781,7 +781,7 @@ namespace sw::editor
 
     TerrainBrushViewModel::~TerrainBrushViewModel() = default;
 
-    void TerrainBrushViewModel::gather( const Ray* pRay, TerrainBrushViewState& outState )
+    void TerrainBrushViewModel::gather( const Ray* pRay, DrawState& outState )
     {
         State& state = *_pState;
         outState._listCircle.clear();
@@ -814,26 +814,26 @@ namespace sw::editor
         outState._resizeResolution   = state._resizeResolution;
     }
 
-    void TerrainBrushViewModel::stepStroke( const TerrainBrushStrokeInput& input, vector<TerrainBrushCommand>& outListCommand )
+    void TerrainBrushViewModel::stepStroke( const StrokeInput& input, vector<Command>& outListCommand )
     {
         if ( input._bUsable == false )
         {
             if ( input._bStroking )
-                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::End, float3{}, 0 } );
+                outListCommand.push_back( Command{ TerrainBrushCommandType::End, float3{}, 0 } );
             return;
         }
         if ( input._bStroking )
         {
             if ( input._bStillDown == false )
-                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::End, float3{}, 0 } );
+                outListCommand.push_back( Command{ TerrainBrushCommandType::End, float3{}, 0 } );
             else if ( input._bHit )
-                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Apply, input._hit, 0 } );
+                outListCommand.push_back( Command{ TerrainBrushCommandType::Apply, input._hit, 0 } );
             return;
         }
         if ( input._bPressed )
         {
-            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Begin, input._hit, 0 } );
-            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Apply, input._hit, 0 } );
+            outListCommand.push_back( Command{ TerrainBrushCommandType::Begin, input._hit, 0 } );
+            outListCommand.push_back( Command{ TerrainBrushCommandType::Apply, input._hit, 0 } );
         }
     }
 
@@ -877,13 +877,13 @@ namespace sw::editor
         return true;
     }
 
-    void TerrainBrushViewModel::apply( const vector<TerrainBrushCommand>& listCommand )
+    void TerrainBrushViewModel::apply( const vector<Command>& listCommand )
     {
         State& state = *_pState;
         // 칠하는 양은 세기 × 경과 시간입니다. 경과는 엔진 프레임의 실제 경과를 씁니다(씬 뷰 카메라와 같은 시계). ImGui 의 경과는 벽시계라
         // 고정 프레임 시간으로 도는 시나리오에서도 프레임 비용을 따라 바뀌고, 프레임이 빠른 Release 에서는 같은 드래그가 덜 칠합니다.
         const float32 deltaTime = editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
-        for ( const TerrainBrushCommand& command : listCommand )
+        for ( const Command& command : listCommand )
         {
             switch ( command._type )
             {

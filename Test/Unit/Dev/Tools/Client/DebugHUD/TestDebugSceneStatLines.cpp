@@ -113,9 +113,9 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LightLines )
 
     sw::RenderFrameStats stats;
     stats._listPass = {
-        sw::RenderPassStats{"ShadowAtlas",  4, 40},
-        sw::RenderPassStats{  "CSMShadow",  6, 60},
-        sw::RenderPassStats{    "GBuffer", 10, 90}
+        sw::RenderFrameStats::PassStats{"ShadowAtlas",  4, 40},
+        sw::RenderFrameStats::PassStats{  "CSMShadow",  6, 60},
+        sw::RenderFrameStats::PassStats{    "GBuffer", 10, 90}
     };
     stats._shadowViewCount = 7;
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
@@ -214,9 +214,9 @@ SW_TEST_CASE( DebugSceneStatLinesTest, AudioLines )
 SW_TEST_CASE( DebugSceneStatLinesTest, TickCostLines )
 {
     sw::FrameProfilerSubsystem                profiler;
-    const sw::vector<sw::DebugSceneTypeCount> listType{
-        sw::DebugSceneTypeCount{sw::hashed_string( "FastType" ), 1, 1},
-        sw::DebugSceneTypeCount{sw::hashed_string( "SlowType" ), 5, 4}
+    const sw::vector<sw::DebugSceneStatLines::TypeCount> listType{
+        sw::DebugSceneStatLines::TypeCount{sw::hashed_string( "FastType" ), 1, 1},
+        sw::DebugSceneStatLines::TypeCount{sw::hashed_string( "SlowType" ), 5, 4}
     };
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
     sw::DebugSceneStatLines::writeTickCost( writer, profiler, listType, 2 );

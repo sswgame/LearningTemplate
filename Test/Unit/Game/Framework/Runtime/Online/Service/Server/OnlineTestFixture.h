@@ -157,7 +157,7 @@ namespace sw::test
         /** @brief 받기 시작합니다(서비스를 모두 올린 뒤). */
         void start()
         {
-            OnlineServiceHostDesc settings;
+            OnlineServiceHost::Desc settings;
             settings._transportSettings._ioThreadCount           = 0;
             settings._transportSettings._maxConnectionsPerRemote = 64;
             settings._transportSettings._handshakeTimeout        = Duration::fromSeconds( 5 );
@@ -230,7 +230,7 @@ namespace sw::test
         {
             BitWriter body;
             body.writeVarUint( accountID );
-            (void)getClient( clientIndex ).sendRequest( TestLoginLogic::kLoginMethod, body, OnlineRequestParams{}, OnlineResponseDelegate{} );
+            (void)getClient( clientIndex ).sendRequest( TestLoginLogic::kLoginMethod, body, OnlineServiceClient::RequestParams{}, OnlineServiceClient::ResponseDelegate{} );
         }
 
         /** @brief 연결을 끊습니다(서버는 계정이 떠났다고 본다). */
@@ -256,7 +256,7 @@ namespace sw::test
             (void)origin;
             const optional<int32> clientIndex = findClient( handle );
             if ( clientIndex.has_value() )
-                SW_EXPECT_TRUE( getClient( *clientIndex ).initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
+                SW_EXPECT_TRUE( getClient( *clientIndex ).initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineServiceClientDesc::RetryPolicy::none() } ) );
         }
 
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
@@ -408,9 +408,9 @@ namespace sw::test
             _service._reply                 = reply;
             _service._errorCode             = errorCode;
             const int32         callsBefore = _service._callCount;
-            OnlineRequestParams params;
+            OnlineServiceClient::RequestParams params;
             params._idempotencyKey = key;
-            (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, params, OnlineResponseDelegate{} );
+            (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, params, OnlineServiceClient::ResponseDelegate{} );
             OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
             return _service._callCount - callsBefore;
         }

@@ -33,9 +33,9 @@ namespace sw
             [[nodiscard]] static expected<void> validateMergePart( const MeshMergePart& part )
             {
                 if ( part._pMesh == nullptr )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a merge part has no mesh", part._name.c_str() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "a merge part has no mesh", part._name.c_str() } );
                 if ( part._pMesh->findVertexAnimation() != nullptr )
-                    return unexpected( Error{ ErrorType::Unsupported, "a merge part has a vertex animation table - merge needs skinned or static meshes", part._name.c_str() } );
+                    return unexpected( Error{ Error::Type::Unsupported, "a merge part has a vertex animation table - merge needs skinned or static meshes", part._name.c_str() } );
                 return {};
             }
 
@@ -62,7 +62,7 @@ namespace sw
                     const optional<uint32> targetIndex = source.findMorphTargetIndex( weight._name );
                     if ( targetIndex.has_value() == false || weight._weight == 0.0f )
                         continue;
-                    for ( const MeshMorphDelta& delta : source.getMorphTargets()[*targetIndex]._listDelta )
+                    for ( const MeshMorphTarget::Delta& delta : source.getMorphTargets()[*targetIndex]._listDelta )
                     {
                         if ( delta._vertexIndex >= vertexCount )
                             continue;
@@ -164,12 +164,12 @@ namespace sw
                     MeshMorphTarget kept;
                     kept._name = target._name;
                     kept._listDelta.reserve( target._listDelta.size() );
-                    for ( const MeshMorphDelta& delta : target._listDelta )
+                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
                     {
                         if ( delta._vertexIndex >= vertexCount || listNewIndex[delta._vertexIndex] == constant::InvalidIndex::kUint32 )
                             continue;
-                        MeshMorphDelta moved = delta;
-                        moved._vertexIndex   = listNewIndex[delta._vertexIndex];
+                        MeshMorphTarget::Delta moved = delta;
+                        moved._vertexIndex           = listNewIndex[delta._vertexIndex];
                         kept._listDelta.push_back( moved );
                     }
                     listMorphTarget.push_back( std::move( kept ) );
@@ -195,12 +195,12 @@ namespace sw
                         // 강체 부품은 첫 부품이 준 뼈대의 본 하나를 따른다. 제 스킨이 있으면 그 가중치를 말없이 버리게 되므로 받지 않는다.
                         const bool bRigid = bSkinned && part._pMesh->hasSkin() == false;
                         if ( bRigid == false || *part._socketBone >= first.getSkinBoneCount() )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "a socket part needs a skinned first part, no skin of its own and a socket bone of the first part's skeleton", part._name.c_str() } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "a socket part needs a skinned first part, no skin of its own and a socket bone of the first part's skeleton", part._name.c_str() } );
                         continue;
                     }
                     const bool bMixedSkin = part._pMesh->hasSkin() != bSkinned || ( bSkinned && part._pMesh->getSkinBinding().hasSameLayout( first.getSkinBinding() ) == false );
                     if ( bMixedSkin )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a merge part differs from the first part in skin or bone layout - parts merge within one skeleton only", part._name.c_str() } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a merge part differs from the first part in skin or bone layout - parts merge within one skeleton only", part._name.c_str() } );
                 }
                 return {};
             }
@@ -219,7 +219,7 @@ namespace sw
             }
 
             /** @brief 모프 차이(위치 · 노멀)를 변환의 방향 성분으로 옮깁니다. */
-            static void transformMorphDelta( const float4x4& matrix, MeshMorphDelta& inoutDelta )
+            static void transformMorphDelta( const float4x4& matrix, MeshMorphTarget::Delta& inoutDelta )
             {
                 inoutDelta._position = float3::transformVector( inoutDelta._position, matrix );
                 inoutDelta._normal   = float3::transformVector( inoutDelta._normal, matrix );
@@ -257,11 +257,11 @@ namespace sw
                         piece._indexCount       = part._pMesh->getIndexCount();
                         outListPiece.push_back( piece );
                     }
-                    for ( const MeshMergeSectionSelection& pick : part._listSection )
+                    for ( const MeshMergePart::SectionSelection& pick : part._listSection )
                     {
                         const optional<uint32> sectionIndex = part._pMesh->findSectionIndex( pick._source );
                         if ( sectionIndex.has_value() == false )
-                            return unexpected( Error{ ErrorType::NotFound, "a merge part has no section of that name", part._name.c_str() }.appendDetail( "." ).appendDetail( pick._source.c_str() ) );
+                            return unexpected( Error{ Error::Type::NotFound, "a merge part has no section of that name", part._name.c_str() }.appendDetail( "." ).appendDetail( pick._source.c_str() ) );
                         const MeshSection& section = part._pMesh->getSections()[*sectionIndex];
                         piece._source._name        = pick._name;
                         piece._source._material    = pick._material;
@@ -275,7 +275,7 @@ namespace sw
                 {
                     piece._group = pHooks != nullptr ? pHooks->getMaterialGroup( piece._source ) : piece._source._name;
                     if ( piece._group.empty() )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a merge piece got an empty material group", piece._source._name.c_str() } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a merge piece got an empty material group", piece._source._name.c_str() } );
                     const MergePiece* pKnown = VectorUtil::findBy<&MergePiece::_group>( outListGroup, piece._group );
                     if ( pKnown == nullptr )
                     {
@@ -284,12 +284,12 @@ namespace sw
                     else if ( pHooks == nullptr )
                     {
                         // 훅이 없으면 조각 이름이 구간 이름이다 — 겹치면 다른 머티리얼의 조각이 한 구간에 섞인다.
-                        return unexpected( Error{ ErrorType::AlreadyExists, "a merge piece name is used twice", piece._group.c_str() } );
+                        return unexpected( Error{ Error::Type::AlreadyExists, "a merge piece name is used twice", piece._group.c_str() } );
                     }
                     else if ( pKnown->_visibility != piece._visibility )
                     {
                         // 구간 하나는 가시성 하나다 — 1 인칭에서 숨는 조각과 아닌 조각을 한 구간에 넣으면 어느 쪽인지 모른다.
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a merge group mixes person visibility", piece._group.c_str() } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a merge group mixes person visibility", piece._group.c_str() } );
                     }
                 }
                 return {};
@@ -336,7 +336,7 @@ namespace sw
                         inoutListTarget.push_back( std::move( created ) );
                         pMerged = &inoutListTarget.back();
                     }
-                    for ( MeshMorphDelta delta : target._listDelta )
+                    for ( MeshMorphTarget::Delta delta : target._listDelta )
                     {
                         if ( delta._vertexIndex >= listNewIndex.size() || listNewIndex[delta._vertexIndex] == constant::InvalidIndex::kUint32 )
                             continue;
@@ -389,12 +389,12 @@ namespace sw
                 {
                     if ( pOnlyWeighted != nullptr && isBaked( target._name, *pOnlyWeighted ) == false )
                         continue;
-                    GeometryMorphTarget morph;
+                    AppearanceGeometry::MorphTarget morph;
                     morph._name = target._name;
                     morph._listPositionDelta.assign( weldedCount, float3{} );
                     morph._listNormalDelta.assign( weldedCount, float3{} );
                     listWritten.assign( weldedCount, SW_FALSE );
-                    for ( const MeshMorphDelta& delta : target._listDelta )
+                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
                     {
                         if ( delta._vertexIndex >= listVertexToWelded.size() )
                             continue;
@@ -504,7 +504,7 @@ namespace sw
             if ( garment.findMorph( target._name ) == nullptr )
                 listTarget.push_back( target );
         }
-        for ( const GeometryMorphTarget& morph : garment._listMorph )
+        for ( const AppearanceGeometry::MorphTarget& morph : garment._listMorph )
         {
             MeshMorphTarget target;
             target._name = morph._name;
@@ -513,7 +513,7 @@ namespace sw
                 const float3 normalDelta = vertex < morph._listNormalDelta.size() ? morph._listNormalDelta[vertex] : float3{};
                 const bool   bMoves      = morph._listPositionDelta[vertex].getLengthSquared() > 0.0f || normalDelta.getLengthSquared() > 0.0f;
                 if ( bMoves )
-                    target._listDelta.push_back( MeshMorphDelta{ vertex, morph._listPositionDelta[vertex], normalDelta } );
+                    target._listDelta.push_back( MeshMorphTarget::Delta{ vertex, morph._listPositionDelta[vertex], normalDelta } );
             }
             listTarget.push_back( std::move( target ) );
         }
@@ -523,11 +523,11 @@ namespace sw
         return unboundCount;
     }
 
-    expected<MeshMergeResult> CharacterMeshUtil::mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks )
+    expected<CharacterMeshUtil::MergeResult> CharacterMeshUtil::mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks )
     {
         using Internal = CharacterMeshUtilInternal;
         if ( listPart.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "nothing to merge" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "nothing to merge" } );
 
         // 부품을 검사하고 스킨 유무 · 본 배치 · 역 바인드가 같은지 본다 — 섞이면 한 메시로 스키닝할 수 없다.
         const expected<void> valid = Internal::validateMergeParts( listPart );
@@ -550,11 +550,11 @@ namespace sw
         vector<MeshSection>     listSection;
         vector<uint32>          listNewIndex;
         bool                    bAnyGPUMorph = false;
-        MeshMergeResult         result;
+        MergeResult             result;
         result._listPart.reserve( listPart.size() );
         for ( const MeshMergePart& part : listPart )
         {
-            result._listPart.push_back( MeshMergePartRange{ part._name, part._socketBone, part._restTransform, {} } );
+            result._listPart.push_back( MergeResult::PartRange{ part._name, part._socketBone, part._restTransform, {} } );
         }
         for ( const Internal::MergePiece& group : listGroup )
         {
@@ -572,8 +572,8 @@ namespace sw
                 const uint32         firstIndex  = static_cast<uint32>( listIndex.size() );
                 bAnyGPUMorph                     = bAnyGPUMorph || mesh.isGPUMorphEnabled();
                 Internal::appendPieceGeometry( piece, mesh, pHooks, listVertex, listIndex, listNewIndex );
-                result._listPart[piece._partIndex]._listRange.push_back( MeshMergeRange{ firstVertex, static_cast<uint32>( listVertex.size() ) - firstVertex, firstIndex,
-                                                                                         static_cast<uint32>( listIndex.size() ) - firstIndex } );
+                result._listPart[piece._partIndex]._listRange.push_back( MergeResult::PartRange::Range{ firstVertex, static_cast<uint32>( listVertex.size() ) - firstVertex, firstIndex,
+                                                                                                        static_cast<uint32>( listIndex.size() ) - firstIndex } );
                 const bool bRigid = part._socketBone.has_value();
                 if ( bRigid )
                 {
@@ -610,7 +610,7 @@ namespace sw
             listSection.push_back( section );
         }
         if ( listIndex.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "every merge part is empty - there is nothing to draw" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "every merge part is empty - there is nothing to draw" } );
 
         shared_ptr<Mesh> merged = Mesh::create( MeshCPUAccess::Keep );
         // 조각마다 검사된 번호를 합친 정점 번호로 옮겼다 — 합친 정점 안이다.
@@ -619,23 +619,23 @@ namespace sw
         else
             (void)merged->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
         if ( bSkinned && merged->setSkin( std::move( listSkin ), first.getSkinBinding() ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the merged skin was refused (see the log above)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the merged skin was refused (see the log above)" } );
         if ( merged->setMorphTargets( std::move( listTarget ) ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the merged morph targets were refused (see the log above)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the merged morph targets were refused (see the log above)" } );
         if ( merged->setSections( std::move( listSection ) ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the merged sections were refused (see the log above)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the merged sections were refused (see the log above)" } );
         merged->setGPUMorphEnabled( bAnyGPUMorph );
 
         result._mesh = std::move( merged );
         return result;
     }
 
-    expected<shared_ptr<Mesh>> MeshMergeResult::extractPart( const hashed_string& partName ) const
+    expected<shared_ptr<Mesh>> CharacterMeshUtil::MergeResult::extractPart( const hashed_string& partName ) const
     {
-        using Internal                  = CharacterMeshUtilInternal;
-        const MeshMergePartRange* pPart = VectorUtil::findBy<&MeshMergePartRange::_name>( _listPart, partName );
+        using Internal         = CharacterMeshUtilInternal;
+        const PartRange* pPart = VectorUtil::findBy<&PartRange::_name>( _listPart, partName );
         if ( _mesh == nullptr || pPart == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "the merged mesh has no part of that name", partName.c_str() } );
+            return unexpected( Error{ Error::Type::NotFound, "the merged mesh has no part of that name", partName.c_str() } );
 
         const bool                bRigid      = pPart->_socketBone.has_value();
         const bool                bKeepSkin   = bRigid == false && _mesh->hasSkin();
@@ -645,7 +645,7 @@ namespace sw
         vector<uint32>            listIndex;
         vector<MeshSkinVertex>    listSkin;
         vector<uint32>            listNewIndex( _mesh->getVertexCount(), constant::InvalidIndex::kUint32 );
-        for ( const MeshMergeRange& range : pPart->_listRange )
+        for ( const PartRange::Range& range : pPart->_listRange )
         {
             for ( uint32 vertex = range._firstVertex; vertex < range._firstVertex + range._vertexCount; ++vertex )
             {
@@ -658,16 +658,16 @@ namespace sw
             }
             for ( uint32 corner = range._firstIndex; corner < range._firstIndex + range._indexCount; ++corner )
             {
-                listIndex.push_back( listNewIndex[_mesh->getIndices()[corner]] ); // 조각의 인덱스는 그 조각의 정점 범위 안이다(`MeshMergeRange`)
+                listIndex.push_back( listNewIndex[_mesh->getIndices()[corner]] ); // 조각의 인덱스는 그 조각의 정점 범위 안이다(`PartRange::Range`)
             }
         }
         if ( listIndex.empty() )
-            return unexpected( Error{ ErrorType::NotFound, "the part has no triangles in the merged mesh", partName.c_str() } );
+            return unexpected( Error{ Error::Type::NotFound, "the part has no triangles in the merged mesh", partName.c_str() } );
 
         vector<MeshMorphTarget> listTarget = Internal::remapKeptMorphTargets( *_mesh, vector_reference<const RigNamedWeight>{}, listNewIndex );
         for ( MeshMorphTarget& target : listTarget )
         {
-            for ( MeshMorphDelta& delta : target._listDelta )
+            for ( MeshMorphTarget::Delta& delta : target._listDelta )
             {
                 if ( bRigid )
                     Internal::transformMorphDelta( inverseRest, delta );
@@ -678,7 +678,7 @@ namespace sw
         (void)part->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ); // 번호는 방금 옮긴 정점 안이다
         const bool bSkin = bKeepSkin == false || part->setSkin( std::move( listSkin ), _mesh->getSkinBinding() );
         if ( bSkin == false || part->setMorphTargets( std::move( listTarget ) ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the extracted part was refused (see the log above)", partName.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the extracted part was refused (see the log above)", partName.c_str() } );
         part->setGPUMorphEnabled( _mesh->isGPUMorphEnabled() );
         return part;
     }

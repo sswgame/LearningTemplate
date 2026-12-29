@@ -93,19 +93,19 @@ namespace sw
             }
 
             /** @brief `키=값` 하나를 식에 적습니다. */
-            [[nodiscard]] static expected<void> applyOption( string_view option, UIBindingExpression& outExpression )
+            [[nodiscard]] static expected<void> applyOption( string_view option, UIBindingManager::Expression& outExpression )
             {
                 string_view key;
                 string_view value;
                 if ( StringUtil::trySplitKeyValue( option, key, value ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a binding option is not key=value", option } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "a binding option is not key=value", option } );
                 if ( value.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a binding option has no value", key } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "a binding option has no value", key } );
                 if ( key == "mode" )
                 {
                     const optional<UIBindingMode> mode = EnumNameCache::tryParseEnum<UIBindingMode>( value );
                     if ( mode.has_value() == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding mode (OneWay, TwoWay - case-sensitive)", value } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "unknown binding mode (OneWay, TwoWay - case-sensitive)", value } );
                     outExpression._mode = *mode;
                     return {};
                 }
@@ -119,27 +119,27 @@ namespace sw
                     outExpression._converter = hashed_string( value );
                     return {};
                 }
-                return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding option (mode, format, converter)", key } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "unknown binding option (mode, format, converter)", key } );
             }
 
             /**
              * @brief 식 @p text 를 해석합니다.
              * @return 형식이 틀리면(중괄호, 모르는 종류, 빈 경로, 모르는 키, 모르는 mode) 그 이유(영어)입니다.
              */
-            static expected<void> parse( string_view text, UIBindingExpression& outExpression )
+            static expected<void> parse( string_view text, UIBindingManager::Expression& outExpression )
             {
-                outExpression                  = UIBindingExpression{};
+                outExpression                  = UIBindingManager::Expression{};
                 const string_view whole        = StringUtil::trim( text );
                 const bool        bNotEnclosed = whole.size() < 2 || whole.front() != '{' || whole.back() != '}';
                 if ( bNotEnclosed )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "binding expression must be enclosed in { }", whole } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "binding expression must be enclosed in { }", whole } );
                 const string_view body  = whole.substr( 1, whole.size() - 2 );
                 const size_t      colon = body.find( ':' );
                 if ( colon == string_view::npos )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has no type (bind:, poll:, setting:)", whole } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "binding expression has no type (bind:, poll:, setting:)", whole } );
                 const string_view type = StringUtil::trim( body.substr( 0, colon ) );
                 if ( UIBindingManagerInternal::tryParseSource( type, outExpression._source ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding type (bind, poll, setting)", type } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "unknown binding type (bind, poll, setting)", type } );
                 if ( outExpression._source == UIBindingSource::Setting )
                     outExpression._mode = UIBindingMode::TwoWay;
 
@@ -147,7 +147,7 @@ namespace sw
                 size_t      comma   = rest.find( ',' );
                 outExpression._path = string( StringUtil::trim( rest.substr( 0, comma ) ) );
                 if ( outExpression._path.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has an empty path", whole } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "binding expression has an empty path", whole } );
                 while ( comma != string_view::npos )
                 {
                     rest                      = rest.substr( comma + 1 );
@@ -225,7 +225,7 @@ namespace sw
         _bBound = SW_FALSE;
     }
 
-    void UIBindingManager::update( const vector<UIBindingDef>& listBinding, const UIBindingContext& context )
+    void UIBindingManager::update( const vector<UIBindingDef>& listBinding, const Context& context )
     {
         _polledCount = 0;
         if ( _bBound == false )
@@ -277,7 +277,7 @@ namespace sw
         _bSettingsChanged = SW_FALSE;
     }
 
-    void UIBindingManager::bind( const vector<UIBindingDef>& listBinding, const UIBindingContext& context )
+    void UIBindingManager::bind( const vector<UIBindingDef>& listBinding, const Context& context )
     {
         _listBinding.clear();
         _listError.clear();
@@ -303,7 +303,7 @@ namespace sw
         _bBound = SW_TRUE;
     }
 
-    expected<void> UIBindingManager::bindOne( const UIBindingDef& desc, const UIBindingContext& context )
+    expected<void> UIBindingManager::bindOne( const UIBindingDef& desc, const Context& context )
     {
         ActiveBinding binding{};
         binding._widget       = desc._widget;
@@ -315,7 +315,7 @@ namespace sw
             return parsed;
         Widget* pWidget = _pScreen->getTree().findWidgetByID( desc._widget );
         if ( pWidget == nullptr || pWidget->getTypeInfo() == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "the widget is not in the screen" } );
+            return unexpected( Error{ Error::Type::NotFound, "the widget is not in the screen" } );
         expected<void> resolveWidgetTargetResult = UIBindingValue::resolveWidgetTarget( *pWidget->getTypeInfo(), desc._propertyPath, binding._target );
         if ( resolveWidgetTargetResult.has_value() == false )
             return resolveWidgetTargetResult;
@@ -349,10 +349,10 @@ namespace sw
         {
             const UIBindingConverter* pConverter = context._pConverters != nullptr ? context._pConverters->findConverter( binding._expression._converter ) : nullptr;
             if ( pConverter == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "unknown converter", binding._expression._converter.c_str() } );
+                return unexpected( Error{ Error::Type::NotFound, "unknown converter", binding._expression._converter.c_str() } );
             if ( UIBindingValue::canConvert( sourceType, pConverter->_inputType ) == false )
             {
-                return unexpected( Error{ ErrorType::InvalidArgument, "the converter does not take the source type", pConverter->_name.c_str() }
+                return unexpected( Error{ Error::Type::InvalidArgument, "the converter does not take the source type", pConverter->_name.c_str() }
                                        .appendDetail( " takes " )
                                        .appendDetail( EnumNameCache::getEnumName( pConverter->_inputType ) )
                                        .appendDetail( ", the source is " )
@@ -365,7 +365,7 @@ namespace sw
             sourceType = ReflectBuiltinType::Text;
         if ( UIBindingManagerInternal::canBind( sourceType, sourceTypeName, binding._target ) == false )
         {
-            return unexpected( Error{ ErrorType::InvalidArgument, "cannot bind the source to the field without a converter", EnumNameCache::getEnumName( sourceType ) }
+            return unexpected( Error{ Error::Type::InvalidArgument, "cannot bind the source to the field without a converter", EnumNameCache::getEnumName( sourceType ) }
                                    .appendDetail( " '" )
                                    .appendDetail( sourceTypeName.c_str() )
                                    .appendDetail( "' to " )
@@ -381,7 +381,7 @@ namespace sw
                                          ? UIBindingValue::canConvert( binding._target._type, sourceType )
                                          : UIBindingManagerInternal::canBind( binding._target._type, binding._target.getLeafTypeName(), binding._source );
             if ( bTransformed || bConvertsBack == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a TwoWay binding needs a field the widget value converts back to (no converter or format)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a TwoWay binding needs a field the widget value converts back to (no converter or format)" } );
         }
         if ( build::kShipping && binding._expression._source == UIBindingSource::Poll )
         {
@@ -392,7 +392,7 @@ namespace sw
         return {};
     }
 
-    bool UIBindingManager::transform( const ActiveBinding& binding, const UIBindingContext& context, UIBindingValue& inoutValue ) const
+    bool UIBindingManager::transform( const ActiveBinding& binding, const Context& context, UIBindingValue& inoutValue ) const
     {
         if ( binding._converter._pConvert != nullptr )
         {
@@ -417,18 +417,18 @@ namespace sw
         return true;
     }
 
-    expected<void> UIBindingManager::bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinType& outSourceType ) const
+    expected<void> UIBindingManager::bindSetting( ActiveBinding& binding, const Widget& widget, const Context& context, ReflectBuiltinType& outSourceType ) const
     {
         if ( context._pSettings == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no user settings service" } );
+            return unexpected( Error{ Error::Type::NotFound, "no user settings service" } );
         binding._sourceField       = hashed_string( binding._expression._path );
         const UserSettingDef* pDef = context._pSettings->findSetting( binding._sourceField );
         if ( pDef == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "unknown setting", binding._expression._path } );
-        const hashed_string&         leafName = binding._target.getLeafProperty()._name;
-        const TypeInfo&              type     = *widget.getTypeInfo();
-        const UserSettingTypeTraits& traits   = UserSettingsSchema::getTypeTraits( pDef->_type );
-        outSourceType                         = traits._valueType;
+            return unexpected( Error{ Error::Type::NotFound, "unknown setting", binding._expression._path } );
+        const hashed_string&                         leafName = binding._target.getLeafProperty()._name;
+        const TypeInfo&                              type     = *widget.getTypeInfo();
+        const UserSettingsSchema::SettingTypeTraits& traits   = UserSettingsSchema::getTypeTraits( pDef->_type );
+        outSourceType                                         = traits._valueType;
         if ( traits._valueType == ReflectBuiltinType::Number && leafName == SliderWidget::getValuePropertyName().get() )
         {
             binding._rangeMin  = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getMinValuePropertyName().get().c_str() );
@@ -446,15 +446,15 @@ namespace sw
         return {};
     }
 
-    UIBindingValue UIBindingManager::readSetting( const ActiveBinding& binding, Widget& widget, const UIBindingContext& context )
+    UIBindingValue UIBindingManager::readSetting( const ActiveBinding& binding, Widget& widget, const Context& context )
     {
         UserSettingsSubsystem* pSettings = context._pSettings;
         const UserSettingDef*  pDef      = pSettings != nullptr ? pSettings->findSetting( binding._sourceField ) : nullptr;
         if ( pDef == nullptr )
             return {};
         widget.setEnabled( pSettings->isSettingEnabled( binding._sourceField ) );
-        const string_view            text   = pSettings->getValue( binding._sourceField );
-        const UserSettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( pDef->_type );
+        const string_view                            text   = pSettings->getValue( binding._sourceField );
+        const UserSettingsSchema::SettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( pDef->_type );
         if ( traits._valueType == ReflectBuiltinType::Bool )
         {
             bool bValue = false;
@@ -508,8 +508,8 @@ namespace sw
             return;
         const UIBindingValue value = UIBindingValue::readValue( binding._target, &widget );
         // 결과는 보지 않는다. 보정되었든(Clamped) 거절됐든(Rejected, Disabled) 다음 단계가 설정 값을 다시 읽어 위젯에 쓴다.
-        binding._bDirty                     = SW_TRUE;
-        const UserSettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( pDef->_type );
+        binding._bDirty                                     = SW_TRUE;
+        const UserSettingsSchema::SettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( pDef->_type );
         if ( traits._valueType == ReflectBuiltinType::Bool )
         {
             (void)_pSettings->setPendingBoolValue( binding._sourceField, value.toBool() );
@@ -535,7 +535,7 @@ namespace sw
         }
     }
 
-    void UIBindingManager::apply( ActiveBinding& binding, const UIBindingContext& context )
+    void UIBindingManager::apply( ActiveBinding& binding, const Context& context )
     {
         Widget*    pWidget           = _pScreen->getTree().findWidgetByID( binding._widget );
         const bool bSetting          = binding._expression._source == UIBindingSource::Setting;

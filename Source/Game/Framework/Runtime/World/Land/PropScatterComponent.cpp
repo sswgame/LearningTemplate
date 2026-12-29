@@ -50,7 +50,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> detail;
             detail.appendFormat( pFormat, args... );
-            return unexpected( Error{ ErrorType::InvalidArgument, pMessage, detail.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, pMessage, detail.view() } );
         }
     } // namespace
 

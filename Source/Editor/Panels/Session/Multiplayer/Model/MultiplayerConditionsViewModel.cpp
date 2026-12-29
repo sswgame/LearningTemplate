@@ -171,9 +171,9 @@ namespace sw::editor
             }
 
             /** @brief 조건에서 패널 값을 만듭니다(지연 · 흔들림 · 손실 · 대역폭 — 중복 · 순서 바꿈은 패널에 없다). */
-            static EditorNetEmulationParams makeLinkParams( const NetEmulationConditions& conditions )
+            static MultiplayerConditionsViewModel::EmulationParams makeLinkParams( const NetEmulationConditions& conditions )
             {
-                EditorNetEmulationParams emulationParams;
+                MultiplayerConditionsViewModel::EmulationParams emulationParams;
                 emulationParams._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
                 emulationParams._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
                 emulationParams._lossPercent                 = conditions._lossRate * constant::ratio::kPercent<float32>;
@@ -182,7 +182,7 @@ namespace sw::editor
             }
 
             /** @brief 패널 값을 조건으로 바꿉니다. 패널에 없는 칸은 기본값입니다. */
-            static NetEmulationConditions makeConditions( const EditorNetEmulationParams& emulationParams )
+            static NetEmulationConditions makeConditions( const MultiplayerConditionsViewModel::EmulationParams& emulationParams )
             {
                 NetEmulationConditions conditions;
                 conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._latencyMilliseconds ) );
@@ -193,7 +193,7 @@ namespace sw::editor
             }
 
             /** @brief `net.emulation <up|down|both> latency=… …` — 그 방향을 이 값으로 둡니다(앞 상태와 상관없이). */
-            static string makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams )
+            static string makeLinkCommand( NetEmulationDirection direction, const MultiplayerConditionsViewModel::EmulationParams& emulationParams )
             {
                 StringBuilder<constant::buffer::kMax256> commandBuilder;
                 commandBuilder.appendFormat( "net.emulation %# %#", EnumNameCache::getEnumText( direction ), makeConditions( emulationParams ).makeOverrideText() );
@@ -291,7 +291,7 @@ namespace sw::editor
     {
     }
 
-    void MultiplayerConditionsViewModel::gather( optional<int32> targetIndex, MultiplayerConditionsViewState& outState )
+    void MultiplayerConditionsViewModel::gather( optional<int32> targetIndex, State& outState )
     {
         const EditorNetPlaySessionSubsystem& session = MultiplayerSessionViewModel::getSession();
         outState._bActive                            = targetIndex.has_value() && *targetIndex >= 0 && session.isRunning() ? SW_TRUE : SW_FALSE;
@@ -307,8 +307,8 @@ namespace sw::editor
         }
         _listLink.resize( static_cast<size_t>( session.getProcessCount() ) );
         const ProcessLink* pLink = findLink( *targetIndex );
-        outState._up             = pLink != nullptr ? pLink->_up : EditorNetEmulationParams{};
-        outState._down           = pLink != nullptr ? pLink->_down : EditorNetEmulationParams{};
+        outState._up             = pLink != nullptr ? pLink->_up : EmulationParams{};
+        outState._down           = pLink != nullptr ? pLink->_down : EmulationParams{};
 
         // 프리셋: 표 경로는 엔진 기본 에셋 표가 원본이다. 읽지 못하면(이유는 표가 알린다) 단추가 없을 뿐 슬라이더는 그대로 쓰고, 실패 표시를 남긴다.
         if ( _bPresetTableAttempted == SW_FALSE )
@@ -329,7 +329,7 @@ namespace sw::editor
         return targetIndex >= 0 && static_cast<size_t>( targetIndex ) < _listLink.size() ? &_listLink[static_cast<size_t>( targetIndex )] : nullptr;
     }
 
-    void MultiplayerConditionsViewModel::setLink( int32 targetIndex, const EditorNetEmulationParams& up, const EditorNetEmulationParams& down )
+    void MultiplayerConditionsViewModel::setLink( int32 targetIndex, const EmulationParams& up, const EmulationParams& down )
     {
         ProcessLink* pLink = findLink( targetIndex );
         if ( pLink == nullptr )
@@ -343,13 +343,13 @@ namespace sw::editor
         const ProcessLink* pLink = findLink( targetIndex );
         if ( pLink == nullptr )
             return;
-        const EditorNetEmulationParams params = direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up;
+        const EmulationParams params = direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up;
         if ( bApplyToAll )
             setAllLinks( direction, params );
         sendToTargets( targetIndex, bApplyToAll, MultiplayerConditionsViewModelInternal::makeLinkCommand( direction, params ) );
     }
 
-    void MultiplayerConditionsViewModel::setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params )
+    void MultiplayerConditionsViewModel::setAllLinks( NetEmulationDirection direction, const EmulationParams& params )
     {
         // 모두에 보낸 값은 모든 프로세스의 패널 값이다. 대상 칸만 두면 다른 프로세스를 고를 때 보낸 적 없는 옛 값이 보였다(프리셋 모두 적용과 같은 규칙).
         for ( ProcessLink& link : _listLink )

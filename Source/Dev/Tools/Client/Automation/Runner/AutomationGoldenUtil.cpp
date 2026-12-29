@@ -78,7 +78,7 @@ namespace sw
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioUpdateGolden, bUpdate );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioRecordMissingGolden, bRecordMissing );
         if ( bUpdate && bRecordMissing )
-            return unexpected( Error{ ErrorType::InvalidArgument, "-scenario-update-golden rewrites every golden and -scenario-record-missing-golden only the missing ones - pick one" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "-scenario-update-golden rewrites every golden and -scenario-record-missing-golden only the missing ones - pick one" } );
         return bUpdate ? test::BaselineWriteMode::All : bRecordMissing ? test::BaselineWriteMode::Missing
                                                                        : test::BaselineWriteMode::Off;
     }
@@ -152,7 +152,7 @@ namespace sw
         return id;
     }
 
-    string AutomationGoldenUtil::makeMetaText( const AutomationGoldenMeta& meta )
+    string AutomationGoldenUtil::makeMetaText( const Meta& meta )
     {
         string     text;
         JSONWriter writer( text, kMetaIndent );
@@ -230,11 +230,11 @@ namespace sw
     {
         // 기록한 커밋 없이 골든을 쓰지 않는다(폴백 없음) — 메타가 언제 뜬 그림인지 말하지 못하면 다음 리뷰가 그 골든을 믿을 근거가 없다.
         if ( exitCode.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "git could not be started (not on PATH) - recording a golden needs git to write the recording commit into its meta", exitCode.error() } );
+            return unexpected( Error{ Error::Type::NotFound, "git could not be started (not on PATH) - recording a golden needs git to write the recording commit into its meta", exitCode.error() } );
         if ( *exitCode != 0 )
-            return unexpected( Error{ ErrorType::ExternalFailure, "git describe failed (is the project folder a git work tree?) - recording a golden needs the recording commit", firstLine } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "git describe failed (is the project folder a git work tree?) - recording a golden needs the recording commit", firstLine } );
         if ( firstLine.empty() )
-            return unexpected( Error{ ErrorType::ExternalFailure, "git describe printed no commit - recording a golden needs the recording commit" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "git describe printed no commit - recording a golden needs the recording commit" } );
         return string( firstLine );
     }
 } // namespace sw

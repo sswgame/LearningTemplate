@@ -149,7 +149,7 @@ SW_TEST_CASE( FileSessionTest, UnopenedSessionNamesTempsWithoutRecording )
     FileSession        unrecorded;
     const expected<void> opened = unrecorded.open( AbsolutePath{} );
     SW_REQUIRE_FALSE( opened.has_value() );
-    SW_EXPECT_TRUE( opened.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( opened.error().type() == Error::Type::NotFound );
     SW_REQUIRE_FALSE( unrecorded.isOpen() );
     SW_EXPECT_EQUAL( size_t{ 16 }, unrecorded.getID().size() );
     SW_EXPECT_TRUE( unrecorded.getFolder().empty() );

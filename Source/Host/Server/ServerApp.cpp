@@ -16,7 +16,7 @@
  *          프로세스 지표(`process_resident_memory_bytes`, `server_service_connections`)는 초에 한 번 갱신한다. 관측 전부는 협력 객체 `ServerObservability` 가 든다.
  *          systemd 유닛(`Type=notify`)으로 뜨면 준비됨 · 생존 · 내려감을 `ServiceManagerChannel` 가 알린다.
  *          게임 인스턴스를 만든 뒤 모듈 서브시스템이 공개한 서버 서비스(`IServerService`, 온라인 서비스 호스트)를 범위에서 찾아 시작하고 서버 루프마다 돌린다. 서비스는 지표와 상태
- *          레지스트리를 `ServerServiceContext` 로 받는다. 모듈 리로드 때는 서비스가 모듈 내림 알림으로 스스로 내렸다 다시 세우고, 종료 때는 서버가 게임보다 먼저 멈춘다.
+ *          레지스트리를 `IServerService::Context` 로 받는다. 모듈 리로드 때는 서비스가 모듈 내림 알림으로 스스로 내렸다 다시 세우고, 종료 때는 서버가 게임보다 먼저 멈춘다.
  *          Dev 빌드에서는 `-gv_debugChannelPort` · `-gv_debugChannelToken` 으로 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행)을 열고, `-gv_stateHashHistory` 로 틱별 상태 해시를 남긴다.
  *          Dev 빌드에서는 콘솔 명령 `pause`, `resume`, `step [N]` 으로 게임 틱을 멈추고 한 틱씩 돌릴 수 있다. 디버거 없이 중단점처럼 쓰는 기능이며, 네트워크 스레드는 계속 돌아 연결이 유지된다.
  */
@@ -181,24 +181,24 @@ namespace sw
         ServerAdminChannel    _adminChannel;
         StandardInputCommands _console; ///< 표준 입력 명령 채널(설정 `_bConsoleInput` 이 켤 때만 시작한다)
         /** @brief 운영 관측(지표 · 상태 · 운영 HTTP · 프레임 이력 · 틱 사용률)입니다. 호스트 서비스 `Observability` 가 세우고 내린다. */
-        ServerObservability            _observability;
-        IServerService*                _pServerService;       ///< 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트). 시작해서 멈출 때까지 들고, 없으면 nullptr
-        string                         _serverConfigPath;     ///< 읽은 서버 설정 파일 경로(서비스가 옆 파일을 찾는다)
-        optional<ServerServiceContext> _serverServiceContext; ///< 서버 서비스가 `startService` 로 받는 서버 문맥(관측이 선 뒤 서버 문맥 서브시스템이 만든다. 게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
-        ServerKitDirectory             _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거두고(`ServerServiceContext::_pKitDirectory`), `IServerKitLocator` 로 호스트 범위에 걸려 게임 모듈 범위가 찾는다
-        const ServerConfig*            _pServerConfig;        // ConfigSubsystem 가 소유한다
-        ServerDrain                    _drain;                ///< 종료 요청 뒤 접속이 비기를 기다리는 판정(`beginDrain` 이 시작한다)
-        ServiceManagerChannel          _serviceManager;       ///< systemd 에 보내는 준비됨 · 생존 · 내려감(`Type=notify` 유닛). 그 밖의 환경에서는 하는 일이 없다
-        uint64                         _tickCount;
-        MonotonicNanoseconds           _startTime;
-        Duration                       _tickInterval;  ///< 한 틱 주기
-        Duration                       _statusTickSum; ///< 틱 본문 시간 합
-        Duration                       _statusTickMax; ///< 틱 본문 시간 최대
-        uint32                         _statusTickSampleCount;
-        uint32                         _droppedTickCount; ///< 밀려 버린 틱 수(누적)
-        WriteMode                      _configMode;       ///< `--check-config` 면 `CheckOnly` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
-        uint8                          _bReady   : 1;
-        [[maybe_unused]] uint8         _reserved : 7;
+        ServerObservability               _observability;
+        IServerService*                   _pServerService;       ///< 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트). 시작해서 멈출 때까지 들고, 없으면 nullptr
+        string                            _serverConfigPath;     ///< 읽은 서버 설정 파일 경로(서비스가 옆 파일을 찾는다)
+        optional<IServerService::Context> _serverServiceContext; ///< 서버 서비스가 `startService` 로 받는 서버 문맥(관측이 선 뒤 서버 문맥 서브시스템이 만든다. 게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
+        ServerKitDirectory                _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거두고(`IServerService::Context::_pKitDirectory`), `IServerKitLocator` 로 호스트 범위에 걸려 게임 모듈 범위가 찾는다
+        const ServerConfig*               _pServerConfig;        // ConfigSubsystem 가 소유한다
+        ServerDrain                       _drain;                ///< 종료 요청 뒤 접속이 비기를 기다리는 판정(`beginDrain` 이 시작한다)
+        ServiceManagerChannel             _serviceManager;       ///< systemd 에 보내는 준비됨 · 생존 · 내려감(`Type=notify` 유닛). 그 밖의 환경에서는 하는 일이 없다
+        uint64                            _tickCount;
+        MonotonicNanoseconds              _startTime;
+        Duration                          _tickInterval;  ///< 한 틱 주기
+        Duration                          _statusTickSum; ///< 틱 본문 시간 합
+        Duration                          _statusTickMax; ///< 틱 본문 시간 최대
+        uint32                            _statusTickSampleCount;
+        uint32                            _droppedTickCount; ///< 밀려 버린 틱 수(누적)
+        WriteMode                         _configMode;       ///< `--check-config` 면 `CheckOnly` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
+        uint8                             _bReady   : 1;
+        [[maybe_unused]] uint8            _reserved : 7;
     };
 
     /**
@@ -291,12 +291,12 @@ namespace sw
         _launch.addDelegateHostSubsystem(
             kServiceContext, kArrAfterObservability, [this]
         {
-            MetricRegistry&       metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
-            ServerServiceContext& context        = _serverServiceContext.emplace( metricRegistry );
-            context._serverConfigPath            = _serverConfigPath;
-            context._pServerConfig               = _pServerConfig;
-            context._pHealthRegistry             = _observability.getHealthRegistry();
-            context._pKitDirectory               = &_kitFolder;
+            MetricRegistry&          metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
+            IServerService::Context& context        = _serverServiceContext.emplace( metricRegistry );
+            context._serverConfigPath               = _serverConfigPath;
+            context._pServerConfig                  = _pServerConfig;
+            context._pHealthRegistry                = _observability.getHealthRegistry();
+            context._pKitDirectory                  = &_kitFolder;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다. 서버 서비스 문맥은 `Engine/Network/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
             engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임이 포트를 열 때 샤드별 지표를 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`). 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
@@ -338,8 +338,8 @@ namespace sw
             if ( _pDebugControl != nullptr && _pDebugControl->startChannel() == false )
                 return false;
             // 관리 채널은 Shipping 도 여는 길이다(기본 꺼짐, 켜면 토큰 필수). 상태는 서버 루프가 답한다.
-            return _adminChannel.start( *_pServerConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [this]()
-            { return ServerAdminStatus{ _tickCount, getServiceConnectionCount(), _drain.isActive() }; } ) );
+            return _adminChannel.start( *_pServerConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminChannel::StatusDelegate, [this]()
+            { return ServerAdminChannel::Status{ _tickCount, getServiceConnectionCount(), _drain.isActive() }; } ) );
         }, [this]
         {
             if ( _pDebugControl != nullptr )
@@ -404,9 +404,9 @@ namespace sw
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ServerApp::loadModuleLibraries, this ), "ServerApp", std::move( pDevToolsModule ) ) == false )
             return false;
         // 헤드리스 작업(서버 팩의 씬 쿠킹)은 엔진 기동 안에서 끝났다. 실패는 종료 코드로 알린다. 빌드(CookAssets 타깃) · `build_package.py` 가 이 코드를 본다.
-        const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineSubsystemHost::kServer );
-        if ( engineStart != HostEngineStart::Ready )
-            return engineStart == HostEngineStart::Headless;
+        const HostLaunch::EngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineSubsystemHost::kServer );
+        if ( engineStart != HostLaunch::EngineStart::Ready )
+            return engineStart == HostLaunch::EngineStart::Headless;
 
         if ( loadServerConfig() == false )
             return false;
@@ -538,8 +538,8 @@ namespace sw
         if ( readCrashReportConsent( *_pServerConfig, consent ) == false )
             return false;
         crashReports.setConsent( consent );
-        const uint32               newCount = crashReports.collectNewCrashes();
-        vector<CrashReportSummary> listReport;
+        const uint32                          newCount = crashReports.collectNewCrashes();
+        vector<CrashReportSubsystem::Summary> listReport;
         crashReports.collectReports( listReport );
         // 지난 실행의 크래시를 묶는 것은 이번 실행의 이상이 아니라 정리다 — 클라이언트(CrashReportStartupSubsystem)와 같이 정보로 남긴다. 크래시 자체는 그 실행이 이미
         // 오류로 남겼다. 경고로 두면 같은 바이너리 폴더(Bin/Logs)를 쓰는 앞선 실행의 잔재가 이번 실행의 판정(시나리오의 처리 안 된 경고)을 바꾼다.

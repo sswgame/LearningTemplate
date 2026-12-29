@@ -48,9 +48,9 @@ namespace sw
     /** @brief 준비 화면 칸 종류 하나의 글 · 넘기기입니다. 글은 현지화 키 · 메시지로 돌려주고 글 위젯이 그릴 때 풉니다. */
     struct BossRaidRowOps
     {
-        string ( *_findLabel )( const BossRaidGameModeComponent& self, const BossRaidRow& entry, const BossRaidClassDef& classDef );
+        string ( *_findLabel )( const BossRaidGameModeComponent& self, const BossRaidGameModeComponent::Row& entry, const BossRaidClassDef& classDef );
         /** @brief 칸의 값을 @p step 방향으로 넘깁니다. 바뀐 것이 있어 고르기 소리를 낼 때 true 입니다. */
-        bool ( *_change )( BossRaidGameModeComponent& self, const BossRaidRow& entry, int32 step );
+        bool ( *_change )( BossRaidGameModeComponent& self, const BossRaidGameModeComponent::Row& entry, int32 step );
         bool _bStartsRaid; ///< 확인하면 판을 연다
     };
 
@@ -59,7 +59,7 @@ namespace sw
     {
         using Component = BossRaidGameModeComponent;
 
-        static string findGateLabel( const Component& self, const BossRaidRow&, const BossRaidClassDef& )
+        static string findGateLabel( const Component& self, const Row&, const BossRaidClassDef& )
         {
             const BossRaidGateDef& gate = self._pCatalog->getGates()[static_cast<size_t>( self._gateIndex )];
             switch ( self._progress.getEntry( *self._pCatalog, self._gateIndex ) )
@@ -81,12 +81,12 @@ namespace sw
             return string{};
         }
 
-        static string findClassLabel( const Component&, const BossRaidRow&, const BossRaidClassDef& classDef )
+        static string findClassLabel( const Component&, const Row&, const BossRaidClassDef& classDef )
         {
             return SW_LOCALIZED_MESSAGE( "BossRaid", "RowClass" ).addKey( "name", classDef._name.c_str() ).str();
         }
 
-        static string findTripodLabel( const Component& self, const BossRaidRow& entry, const BossRaidClassDef& classDef )
+        static string findTripodLabel( const Component& self, const Row& entry, const BossRaidClassDef& classDef )
         {
             const BossRaidSkillDef&   skill  = classDef._listSkill[static_cast<size_t>( entry._index )];
             const SkillTreeDef* const pTree  = self._pTrees->find( classDef._tripodTree );
@@ -98,51 +98,51 @@ namespace sw
             return SW_LOCALIZED_MESSAGE( "BossRaid", "RowTripod" ).addKey( "skill", skill._name.c_str() ).addText( "group", entry._group.c_str() ).addKey( "choice", pPick ).str();
         }
 
-        static string findEngravingLabel( const Component& self, const BossRaidRow& entry, const BossRaidClassDef& )
+        static string findEngravingLabel( const Component& self, const Row& entry, const BossRaidClassDef& )
         {
             const BossRaidEngravingDef& engraving = self._pCatalog->getEngravings()[static_cast<size_t>( entry._index )];
             return SW_LOCALIZED_MESSAGE( "BossRaid", "RowEngraving" ).addKey( "name", engraving._name.c_str() ).addInteger( "level", self._build.getEngravingLevel( entry._index ) ).str();
         }
 
-        static string findGemLabel( const Component& self, const BossRaidRow& entry, const BossRaidClassDef& classDef )
+        static string findGemLabel( const Component& self, const Row& entry, const BossRaidClassDef& classDef )
         {
             const utf8* const pGem = BossRaidGemRow::get( self._build.getGem( entry._index ) )._pLabelKey;
             return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGem" ).addKey( "skill", classDef._listSkill[static_cast<size_t>( entry._index )]._name.c_str() ).addKey( "gem", pGem ).str();
         }
 
-        static string findStartLabel( const Component&, const BossRaidRow&, const BossRaidClassDef& ) { return string{ SW_LOCKEYREF( "BossRaid", "RowStart" ) }; }
+        static string findStartLabel( const Component&, const Row&, const BossRaidClassDef& ) { return string{ SW_LOCKEYREF( "BossRaid", "RowStart" ) }; }
 
-        static bool changeGate( Component& self, const BossRaidRow&, int32 step )
+        static bool changeGate( Component& self, const Row&, int32 step )
         {
             self._gateIndex = BossRaidGameModeComponentInternal::wrap( self._gateIndex + step, static_cast<int32>( self._pCatalog->getGates().size() ) );
             return true;
         }
 
-        static bool changeClass( Component& self, const BossRaidRow&, int32 step )
+        static bool changeClass( Component& self, const Row&, int32 step )
         {
             self._build.cycleClass( *self._pCatalog, step );
             return true;
         }
 
-        static bool changeTripod( Component& self, const BossRaidRow& entry, int32 )
+        static bool changeTripod( Component& self, const Row& entry, int32 )
         {
             const BossRaidClassDef& classDef = self._pCatalog->getClasses()[static_cast<size_t>( self._build.getClassIndex() )];
             return self._build.cycleSkillModifier( *self._pCatalog, *self._pTrees->find( classDef._tripodTree ), entry._index, entry._group );
         }
 
-        static bool changeEngraving( Component& self, const BossRaidRow& entry, int32 )
+        static bool changeEngraving( Component& self, const Row& entry, int32 )
         {
             self._build.cycleEngraving( *self._pCatalog, entry._index );
             return true;
         }
 
-        static bool changeGem( Component& self, const BossRaidRow& entry, int32 )
+        static bool changeGem( Component& self, const Row& entry, int32 )
         {
             self._build.cycleGem( *self._pCatalog, entry._index );
             return true;
         }
 
-        static bool changeStart( Component&, const BossRaidRow&, int32 ) { return false; }
+        static bool changeStart( Component&, const Row&, int32 ) { return false; }
 
         static constexpr BossRaidRowOps kGate{ &findGateLabel, &changeGate, false };
         static constexpr BossRaidRowOps kClass{ &findClassLabel, &changeClass, false };
@@ -207,13 +207,13 @@ namespace sw
         return true;
     }
 
-    vector<BossRaidRow> BossRaidGameModeComponent::collectRows() const
+    vector<BossRaidGameModeComponent::Row> BossRaidGameModeComponent::collectRows() const
     {
-        vector<BossRaidRow> listRow;
+        vector<Row> listRow;
         if ( isStarted() == false )
             return listRow;
-        listRow.push_back( BossRaidRow{ hashed_string{}, 0, &RowOps::kGate } );
-        listRow.push_back( BossRaidRow{ hashed_string{}, 0, &RowOps::kClass } );
+        listRow.push_back( Row{ hashed_string{}, 0, &RowOps::kGate } );
+        listRow.push_back( Row{ hashed_string{}, 0, &RowOps::kClass } );
 
         const BossRaidClassDef&   classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
         const SkillTreeDef* const pTree    = _pTrees->find( classDef._tripodTree );
@@ -223,27 +223,27 @@ namespace sw
             BossRaidBuild::collectTripodGroups( classDef._listSkill[static_cast<size_t>( slot )], *pTree, listGroup );
             for ( const hashed_string& group : listGroup )
             {
-                listRow.push_back( BossRaidRow{ group, slot, &RowOps::kTripod } );
+                listRow.push_back( Row{ group, slot, &RowOps::kTripod } );
             }
         }
         for ( int32 slot = 0; slot < static_cast<int32>( _pCatalog->getEngravings().size() ); ++slot )
         {
-            listRow.push_back( BossRaidRow{ hashed_string{}, slot, &RowOps::kEngraving } );
+            listRow.push_back( Row{ hashed_string{}, slot, &RowOps::kEngraving } );
         }
         for ( int32 slot = 0; slot < static_cast<int32>( classDef._listSkill.size() ); ++slot )
         {
-            listRow.push_back( BossRaidRow{ hashed_string{}, slot, &RowOps::kGem } );
+            listRow.push_back( Row{ hashed_string{}, slot, &RowOps::kGem } );
         }
-        listRow.push_back( BossRaidRow{ hashed_string{}, 0, &RowOps::kStart } );
+        listRow.push_back( Row{ hashed_string{}, 0, &RowOps::kStart } );
         return listRow;
     }
 
     string BossRaidGameModeComponent::findRowLabel( int32 row ) const
     {
-        const vector<BossRaidRow> listRow = collectRows();
+        const vector<Row> listRow = collectRows();
         if ( row < 0 || row >= static_cast<int32>( listRow.size() ) )
             return string{};
-        const BossRaidRow&      entry    = listRow[static_cast<size_t>( row )];
+        const Row&              entry    = listRow[static_cast<size_t>( row )];
         const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
         return entry._pOps->_findLabel( *this, entry, classDef );
     }
@@ -258,22 +258,22 @@ namespace sw
 
     void BossRaidGameModeComponent::changeRow( int32 step )
     {
-        const vector<BossRaidRow> listRow    = collectRows();
-        const bool                bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE; // 호스트를 따르는 판의 준비 화면은 호스트가 고른다
-        const bool                bEditable  = bOwnScreen && step != 0;
-        const bool                bRowValid  = 0 <= _row && _row < static_cast<int32>( listRow.size() );
+        const vector<Row> listRow    = collectRows();
+        const bool        bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE; // 호스트를 따르는 판의 준비 화면은 호스트가 고른다
+        const bool        bEditable  = bOwnScreen && step != 0;
+        const bool        bRowValid  = 0 <= _row && _row < static_cast<int32>( listRow.size() );
         if ( bEditable == false || bRowValid == false )
             return;
-        const BossRaidRow& entry = listRow[static_cast<size_t>( _row )];
+        const Row& entry = listRow[static_cast<size_t>( _row )];
         if ( entry._pOps->_change( *this, entry, step ) )
             getSoundQueue().queueEvent( _chooseSound );
     }
 
     void BossRaidGameModeComponent::confirm()
     {
-        const vector<BossRaidRow> listRow    = collectRows();
-        const bool                bRowValid  = 0 <= _row && _row < static_cast<int32>( listRow.size() );
-        const bool                bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE;
+        const vector<Row> listRow    = collectRows();
+        const bool        bRowValid  = 0 <= _row && _row < static_cast<int32>( listRow.size() );
+        const bool        bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE;
         if ( bOwnScreen == false || bRowValid == false )
             return;
         if ( listRow[static_cast<size_t>( _row )]._pOps->_bStartsRaid )
@@ -581,19 +581,19 @@ namespace sw
 
     float2 BossRaidGameModeComponent::computeTrackedMemberPosition( int32 index ) const
     {
-        const optional<NetTrackPose> pose = _hostTrack.findPose( static_cast<size_t>( index ) );
+        const optional<NetPoseTrack::TrackPose> pose = _hostTrack.findPose( static_cast<size_t>( index ) );
         return pose.has_value() ? float2{ pose->_position._x, pose->_position._z } : _encounter.getMembers()[static_cast<size_t>( index )]._position;
     }
 
     float2 BossRaidGameModeComponent::computeShownBossPosition() const
     {
-        const optional<NetTrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
+        const optional<NetPoseTrack::TrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
         return pose.has_value() ? float2{ pose->_position._x, pose->_position._z } : _encounter.getBossPosition();
     }
 
     float2 BossRaidGameModeComponent::computeShownBossFacing() const
     {
-        const optional<NetTrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
+        const optional<NetPoseTrack::TrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
         return pose.has_value() ? OrientationUtil::computeForwardXZ( pose->_yaw ) : _encounter.getBossFacing();
     }
 

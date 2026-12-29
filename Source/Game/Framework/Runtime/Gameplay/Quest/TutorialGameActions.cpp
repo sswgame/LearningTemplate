@@ -48,7 +48,7 @@ namespace sw
             const UserSettingsSubsystem* pSettings = GameInstanceSubsystem::findSubsystem<UserSettingsSubsystem>();
             if ( pSettings != nullptr )
             {
-                const optional<UserSettingKey<bool>> showTutorialsKey = pSettings->resolveKey<bool>( hashed_string( kShowTutorialsSetting ) );
+                const optional<UserSettingsSubsystem::SettingKey<bool>> showTutorialsKey = pSettings->resolveKey<bool>( hashed_string( kShowTutorialsSetting ) );
                 if ( showTutorialsKey.has_value() == false || pSettings->getBoolValue( *showTutorialsKey ) == false )
                     return ActionResult::Failed;
             }

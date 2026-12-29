@@ -195,7 +195,7 @@ namespace sw
         if ( pType == nullptr )
             FatalFormat::reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be reset", getTypeName().c_str() );
         ReflectVisitParams params;
-        params._roleMask = PropertyRoleMask::makeRuntimeState();
+        params._roleMask = ReflectVisitParams::PropertyRoleMask::makeRuntimeState();
         const ReflectPropertyVisitor propertyVisitor{ params };
         // 컴포넌트는 주인 없이 만들 수 없어, 씬 밖 매니저의 빈 오브젝트에 새로 붙인 값이 기본값이다(쿠킹의 기본값 해시와 같은 길). 상태 칸이 없으면 만들지 않는다.
         unique_ptr<GameObjectManager> pScratch;

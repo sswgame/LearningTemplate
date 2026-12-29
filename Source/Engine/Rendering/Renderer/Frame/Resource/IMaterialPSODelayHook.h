@@ -20,15 +20,6 @@ namespace sw
 {
     class Subscription;
 
-    /** @brief 붙잡힌 변형 생성 요청입니다. `_releaseFrame` 이 지나면 관리자가 빌더 줄에 넣는다. */
-    struct HeldMaterialPSORequest
-    {
-        MaterialPSOKey       _key{};
-        RHIPipelineStateDesc _desc{};
-        uint64               _releaseFrame{ 0 };
-        Priority             _priority{ Priority::Low };
-    };
-
     /**
      * @class IMaterialPSODelayHook
      * @brief 렌더 스레드에서 `MaterialPSOVariantManager` 가 부르는 요청 붙잡기 창구입니다.
@@ -36,6 +27,15 @@ namespace sw
     class SW_API IMaterialPSODelayHook
     {
     public:
+        /** @brief 붙잡힌 변형 생성 요청입니다. `_releaseFrame` 이 지나면 관리자가 빌더 줄에 넣는다. */
+        struct HeldRequest
+        {
+            MaterialPSOKey       _key{};
+            RHIPipelineStateDesc _desc{};
+            uint64               _releaseFrame{ 0 };
+            Priority             _priority{ Priority::Low };
+        };
+
         virtual ~IMaterialPSODelayHook() = default;
 
         /**
@@ -44,9 +44,9 @@ namespace sw
          */
         [[nodiscard]] virtual bool tryHold( const MaterialPSOKey& key, RHIPipelineStateDesc& inoutDesc, Priority priority, uint64 frameNumber ) = 0;
         /** @brief @p key 의 붙잡힌 요청이 있으면 @p outRequest 로 꺼내고 true 입니다(같은 키를 기본 변형으로 물을 때 지금 바로 내보낸다). */
-        [[nodiscard]] virtual bool tryTake( const MaterialPSOKey& key, HeldMaterialPSORequest& outRequest ) = 0;
+        [[nodiscard]] virtual bool tryTake( const MaterialPSOKey& key, HeldRequest& outRequest ) = 0;
         /** @brief 풀 때가 된(`_releaseFrame` <= @p frameNumber) 요청을 모두 @p outListRequest 뒤에 꺼냅니다. */
-        virtual void takeDue( uint64 frameNumber, vector<HeldMaterialPSORequest>& outListRequest ) = 0;
+        virtual void takeDue( uint64 frameNumber, vector<HeldRequest>& outListRequest ) = 0;
 
         /** @brief 만드는 함수입니다(등록 칸에 거는 값). */
         using Factory = unique_ptr<IMaterialPSODelayHook> ( * )();

@@ -45,20 +45,20 @@ namespace
 SW_TEST_CASE( SceneSubsystemAccessTest, UpdateInsideFrameJobWindowIsChecked )
 {
     // 일: Navigation 단계 끝에 넘겨 FlushPostAnimation 앞에서 마친다(그 사이 Animation 단계가 돈다). 일은 HitRecord 를 쓴다.
-    const SceneSubsystemRegistration  jobLine{ "AccessTestJobSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessTestJobSubsystem>, SceneFrameStep::Navigation, SceneFrameAccess{}, SceneFrameStep::FlushPostAnimation,
-                                              SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::HitRecord }, SceneDataTypeSet{}, SceneDataTypeSet{} ) };
+    const SceneSubsystemRegistration jobLine{ "AccessTestJobSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessTestJobSubsystem>, SceneFrameStep::Navigation, SceneFrameAccess{}, SceneFrameStep::FlushPostAnimation,
+                                              SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::HitRecord }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) };
     const Subscription jobScope = SceneSubsystemRegistry::subscribeEntry( &jobLine );
     SW_REQUIRE_TRUE( jobScope.isActive() );
     {
-        const SceneSubsystemRegistration  quietLine{ "AccessTestSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessTestSubsystem>, SceneFrameStep::Animation,
-                                                    SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::AnimatorState }, SceneDataTypeSet{}, SceneDataTypeSet{} ), nullopt, SceneFrameAccess{} };
+        const SceneSubsystemRegistration quietLine{ "AccessTestSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessTestSubsystem>, SceneFrameStep::Animation,
+                                                    SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::AnimatorState }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ), nullopt, SceneFrameAccess{} };
         const Subscription quietScope = SceneSubsystemRegistry::subscribeEntry( &quietLine );
         SW_REQUIRE_TRUE( quietScope.isActive() );
         GameObjectManager                 manager; // 겹치지 않는다 — 로그가 없다
     }
     {
-        const SceneSubsystemRegistration  racingLine{ "AccessTestSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessTestSubsystem>, SceneFrameStep::Animation,
-                                                     SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::HitRecord } ), nullopt, SceneFrameAccess{} };
+        const SceneSubsystemRegistration racingLine{ "AccessTestSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessTestSubsystem>, SceneFrameStep::Animation,
+                                                     SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::HitRecord } ), nullopt, SceneFrameAccess{} };
         const Subscription racingScope = SceneSubsystemRegistry::subscribeEntry( &racingLine );
         SW_REQUIRE_TRUE( racingScope.isActive() );
         SW_EXPECT_LOG( "GameObjectManager.ServiceUpdateDuringFrameJob" );
@@ -75,8 +75,8 @@ SW_TEST_CASE( SceneSubsystemAccessTest, NextFrameJobMustDeclareNoSceneAccess )
         SW_REQUIRE_TRUE( copyScope.isActive() );
         GameObjectManager                 manager; // 사본만 읽는다 — 로그가 없다
     }
-    const SceneSubsystemRegistration  liveLine{ "AccessTestJobSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessTestJobSubsystem>, SceneFrameStep::FlushEnd, SceneFrameAccess{}, SceneFrameStep::FlushEnd,
-                                               SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Transform }, SceneDataTypeSet{} ) };
+    const SceneSubsystemRegistration liveLine{ "AccessTestJobSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessTestJobSubsystem>, SceneFrameStep::FlushEnd, SceneFrameAccess{}, SceneFrameStep::FlushEnd,
+                                               SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{} ) };
     const Subscription liveScope = SceneSubsystemRegistry::subscribeEntry( &liveLine );
     SW_REQUIRE_TRUE( liveScope.isActive() );
     SW_EXPECT_LOG( "GameObjectManager.NextFrameJobAccess" );

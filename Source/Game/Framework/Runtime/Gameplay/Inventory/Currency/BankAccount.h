@@ -31,15 +31,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 계좌의 통화 · 이율 · 대출 한도입니다. 이율은 하루 만분율(100 = 1%)입니다. */
-    struct BankRules
-    {
-        hashed_string _currency{};
-        int64         _loanLimit{ 0 };
-        int32         _depositRate{ 0 };
-        int32         _loanRate{ 0 };
-    };
-
     /**
      * @class BankAccount
      * @brief 계좌 하나의 예금과 빚입니다.
@@ -47,11 +38,20 @@ namespace sw
     class SW_GAME_API BankAccount
     {
     public:
+        /** @brief 계좌의 통화 · 이율 · 대출 한도입니다. 이율은 하루 만분율(100 = 1%)입니다. */
+        struct Rules
+        {
+            hashed_string _currency{};
+            int64         _loanLimit{ 0 };
+            int32         _depositRate{ 0 };
+            int32         _loanRate{ 0 };
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "BANK" };
         /** @brief 만분율의 분모입니다. */
         static constexpr int64 kRateScale = 10000;
 
-        explicit BankAccount( const BankRules& terms );
+        explicit BankAccount( const Rules& terms );
 
         BankResult deposit( Wallet& wallet, int64 amount );
         BankResult withdraw( Wallet& wallet, int64 amount );
@@ -73,8 +73,8 @@ namespace sw
         static int64 addInterest( int64 amount, int32 rate, bool bRoundUp );
 
     private:
-        BankRules _terms;
-        int64     _savings;
-        int64     _debt;
+        Rules _terms;
+        int64 _savings;
+        int64 _debt;
     };
 } // namespace sw

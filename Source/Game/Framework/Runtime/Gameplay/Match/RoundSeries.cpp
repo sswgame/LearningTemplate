@@ -101,7 +101,7 @@ namespace sw
     RoundSeriesResult RoundSeries::finishRound()
     {
         // 목표에 닿은 참가자 중 총점이 가장 높은 한 명을 고른다. 같으면 동점 규칙을 따른다.
-        const MaxIndexResult best = VectorUtil::findMaxIndex(
+        const VectorUtil::MaxIndexResult best = VectorUtil::findMaxIndex(
             getParticipantCount(),
             [this]( int32 participant )
         { return _listTotal[static_cast<size_t>( participant )]; },

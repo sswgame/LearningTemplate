@@ -170,12 +170,12 @@ namespace sw
                     if ( stats._liveCount + stats._unknownSizeCount > 0 )
                         writer.addLineFormat( EnumNameCache::getEnumName( type ), "%.1f MB (%#)", DebugHUDSectionWriter::toMegabytes( stats._liveBytes ), stats._liveCount + stats._unknownSizeCount );
                 }
-                vector<RHIMemoryResourceEntry> listAllocation;
+                vector<RHIMemoryTracker::ResourceEntry> listAllocation;
                 tracker.collectResources( listAllocation );
-                VectorUtil::sort( listAllocation, Descending<&RHIMemoryResourceEntry::_bytes>{} );
+                VectorUtil::sort( listAllocation, Descending<&RHIMemoryTracker::ResourceEntry::_bytes>{} );
                 for ( size_t index = 0; index < writer.getShownCount( listAllocation.size(), kMaxGPUAllocations ); ++index )
                 {
-                    const RHIMemoryResourceEntry& allocation = listAllocation[index];
+                    const RHIMemoryTracker::ResourceEntry& allocation = listAllocation[index];
                     writer.addLineFormat( allocation._label.empty() ? string_view{ "(unnamed)" } : string_view{ allocation._label }, "%.1f MB %#", DebugHUDSectionWriter::toMegabytes( allocation._bytes ), EnumNameCache::getEnumName( allocation._type ) );
                 }
             }
@@ -203,12 +203,12 @@ namespace sw
                 if ( pHistory == nullptr )
                     return;
                 writer.addLine( "recording", pHistory->isRecording() ? "on" : "off (material.changes on)" );
-                vector<MaterialChangeRecord> listRecord;
+                vector<MaterialChangeHistorySubsystem::Record> listRecord;
                 pHistory->copyRecords( listRecord );
                 for ( size_t index = 0; index < writer.getShownCount( listRecord.size(), kMaxMaterialChanges ); ++index )
                 {
-                    const MaterialChangeRecord&             record = listRecord[index];
-                    fixed_string<constant::buffer::kMax128> label;
+                    const MaterialChangeHistorySubsystem::Record& record = listRecord[index];
+                    fixed_string<constant::buffer::kMax128>       label;
                     formatstring( label, "%# %# %#", EnumNameCache::getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str() );
                     writer.addLineFormat( label.view(), "%# -> %# x%#", record._previous.c_str(), record._current.c_str(), record._count );
                     writer.addLine( "  by", pHistory->findCaller( record._stack ) );

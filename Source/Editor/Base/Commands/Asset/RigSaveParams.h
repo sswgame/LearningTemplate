@@ -27,39 +27,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 에디터가 리그 파일에 되써 넣는 노드 하나의 값입니다(`RigSaveParams::rewriteRigXML`). 노드는 이름으로 찾습니다(이름은 파일 안에서 하나다). */
-    struct RigNodeSaveParams
-    {
-        hashed_string _name{};
-        float32       _weight{ 1.0f };
-        bool          _bEnabled{ SW_TRUE };
-    };
-
-    /** @brief 에디터가 리그 파일에 되써 넣는 대상 하나의 오프셋입니다(`translation` · `rotation`, 대상의 본 · 소켓 공간). 대상은 이름으로 찾습니다. 스케일은 쓰지 않습니다. */
-    struct RigTargetSaveParams
-    {
-        hashed_string _name{};
-        float3        _translation{};
-        quaternion    _rotation{};
-    };
-
-    /** @brief 노드의 속성 하나를 바꾸는 값입니다(대상 본 고르기 · 종류마다의 칸). 노드는 이름으로 찾습니다. */
-    struct RigNodeAttributeSaveParams
-    {
-        hashed_string _name{};
-        string        _key{};
-        string        _value{};
-    };
-
-    /** @brief 새 노드 원소 하나를 지을 값입니다(`RigSaveParams::makeNodeXML`). */
-    struct RigNodeTemplateParams
-    {
-        hashed_string         _type{};
-        hashed_string         _name{};
-        hashed_string         _target{};   ///< 종류가 대상을 받을 때 그 이름. 비었는데 종류가 대상을 요구하면 만들지 못한다
-        vector<hashed_string> _listBone{}; ///< 고른 본부터 조상 차례(0 = 고른 본, 1 = 부모 …). 틀이 쓰는 깊이보다 짧으면 만들지 못한다
-    };
-
     /** @brief 노드 속성이 가리키는 것입니다 — 편집 칸을 글로 칠지 본 · 대상 목록에서 고를지 정한다(`RigSaveParams::collectNodeAttributes`). */
     ENUM()
     enum class RigNodeAttributeType : uint8
@@ -69,35 +36,68 @@ namespace sw::editor
         Target,   ///< 이 리그의 대상 이름
     };
 
-    /** @brief 리그 파일에 적힌 노드 속성 하나입니다(값만). */
-    struct RigNodeAttribute
-    {
-        string               _key{};
-        string               _value{};
-        RigNodeAttributeType _type{ RigNodeAttributeType::Text };
-    };
-
     /** @brief 리그 파일 되쓰기 한 번의 값입니다. 빈 목록은 그 종류를 건드리지 않습니다. */
     REFLECT( DevReflect )
     struct RigSaveParams
     {
         REFLECT_BODY( DevReflect );
-        vector<RigNodeSaveParams>          _listNode{};
-        vector<RigTargetSaveParams>        _listTarget{};
-        vector<hashed_string>              _listRemovedNode{};   ///< 뺄 노드 이름
-        vector<RigNodeAttributeSaveParams> _listNodeAttribute{}; ///< 노드 속성 하나씩(`weight` · `enabled` 는 `_listNode` 가 맡는다)
-        vector<string>                     _listAddedNode{};     ///< `<nodes>` 끝에 더할 노드 원소 글(`makeNodeXML`). 노드 순서가 평가 순서라 새 노드는 맨 뒤에 돈다
+        /** @brief 에디터가 리그 파일에 되써 넣는 노드 하나의 값입니다(`RigSaveParams::rewriteRigXML`). 노드는 이름으로 찾습니다(이름은 파일 안에서 하나다). */
+        struct NodeSaveParams
+        {
+            hashed_string _name{};
+            float32       _weight{ 1.0f };
+            bool          _bEnabled{ SW_TRUE };
+        };
+
+        /** @brief 에디터가 리그 파일에 되써 넣는 대상 하나의 오프셋입니다(`translation` · `rotation`, 대상의 본 · 소켓 공간). 대상은 이름으로 찾습니다. 스케일은 쓰지 않습니다. */
+        struct TargetSaveParams
+        {
+            hashed_string _name{};
+            float3        _translation{};
+            quaternion    _rotation{};
+        };
+
+        /** @brief 노드의 속성 하나를 바꾸는 값입니다(대상 본 고르기 · 종류마다의 칸). 노드는 이름으로 찾습니다. */
+        struct NodeAttributeSaveParams
+        {
+            hashed_string _name{};
+            string        _key{};
+            string        _value{};
+        };
+
+        /** @brief 새 노드 원소 하나를 지을 값입니다(`RigSaveParams::makeNodeXML`). */
+        struct NodeTemplateParams
+        {
+            hashed_string         _type{};
+            hashed_string         _name{};
+            hashed_string         _target{};   ///< 종류가 대상을 받을 때 그 이름. 비었는데 종류가 대상을 요구하면 만들지 못한다
+            vector<hashed_string> _listBone{}; ///< 고른 본부터 조상 차례(0 = 고른 본, 1 = 부모 …). 틀이 쓰는 깊이보다 짧으면 만들지 못한다
+        };
+
+        /** @brief 리그 파일에 적힌 노드 속성 하나입니다(값만). */
+        struct NodeAttribute
+        {
+            string               _key{};
+            string               _value{};
+            RigNodeAttributeType _type{ RigNodeAttributeType::Text };
+        };
+
+        vector<NodeSaveParams>          _listNode{};
+        vector<TargetSaveParams>        _listTarget{};
+        vector<hashed_string>           _listRemovedNode{};   ///< 뺄 노드 이름
+        vector<NodeAttributeSaveParams> _listNodeAttribute{}; ///< 노드 속성 하나씩(`weight` · `enabled` 는 `_listNode` 가 맡는다)
+        vector<string>                  _listAddedNode{};     ///< `<nodes>` 끝에 더할 노드 원소 글(`makeNodeXML`). 노드 순서가 평가 순서라 새 노드는 맨 뒤에 돈다
 
         /**
-         * @brief 종류 @p params._type 의 새 노드 원소 글(`<item type name …>`)을 @p registry 에 등록된 그 종류의 틀(`RigNodeType::_newNodeXML`)로 만듭니다(`_listAddedNode` 에 넣는다).
+         * @brief 종류 @p params._type 의 새 노드 원소 글(`<item type name …>`)을 @p registry 에 등록된 그 종류의 틀(`RigNodeRegistrySubsystem::Type::_newNodeXML`)로 만듭니다(`_listAddedNode` 에 넣는다).
          * @details 틀은 종류마다 필수 칸을 고른 본과 그 조상 · 고른 대상으로 채운다(2 본 IK 는 고른 본이 끝, 부모가 가운데, 조부모가 뿌리). 선택 칸은 적지 않는다(기본값).
          *          틀 없이 등록한 종류(`NotFound`), 조상이 모자란 본 · 대상이 필요한데 없는 경우(`InvalidArgument`)는 실패다.
          */
-        [[nodiscard]] static expected<string> makeNodeXML( const RigNodeRegistrySubsystem& registry, const RigNodeTemplateParams& params );
+        [[nodiscard]] static expected<string> makeNodeXML( const RigNodeRegistrySubsystem& registry, const NodeTemplateParams& params );
         /** @brief 종류 @p type 에 새 노드 틀이 있으면 true 입니다(리그 창의 "더할 종류" 목록이 틀 없는 종류를 뺀다). */
         [[nodiscard]] static bool hasNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type );
         /** @brief @p modifier 의 리그 파일을 읽어 `collectNodeAttributes` 를 부릅니다. 파일을 읽지 못하면 빈 목록입니다. */
-        static void readNodeAttributes( const PoseModifierComponent& modifier, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute );
+        static void readNodeAttributes( const PoseModifierComponent& modifier, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute );
         /**
          * @brief 리그 @p asset 을 @p skeleton 에 묶은 편집용 인스턴스를 @p outInstance 에 만듭니다(`RigInstance::initialize`). 못 묶으면 false 이고 인스턴스는 빈 채입니다.
          * @details 컴포넌트의 인스턴스는 플레이 시작에 묶인다 — 플레이 밖에서 리그 창이 노드 줄을 보이고, 되쓰기가 쓰기 전에 묶이는지 볼 때 쓴다.
@@ -136,7 +136,7 @@ namespace sw::editor
          * @details 본 · 대상을 가리키는 칸인지는 그 종류의 틀이 정한다(틀에 없는 칸은 글). 변형(`_base`) 파일이 물려받기만 한 노드는 파일에 줄이 없어 빈 목록이다.
          */
         FUNCTION( TestCallable )
-        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute );
+        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute );
         /** @brief 리그 글 @p xmlText 의 노드가 모두 @p skeleton 에 묶이는지 봅니다(쓰기 전에 — 못 묶는 리그를 쓰면 다시 읽은 뒤 리그가 선다, `bindEditInstance`). */
         [[nodiscard]] FUNCTION( TestCallable )
         static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton );

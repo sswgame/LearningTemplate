@@ -89,7 +89,7 @@ namespace sw
     {
         uint32             matchCount = 0;
         scoped_lock<mutex> lock{ _mutex };
-        for ( const AutomationLogLine& line : _listLogLine )
+        for ( const Line& line : _listLogLine )
         {
             const bool bMatch = line._frameIndex >= sinceFrame && line._id == id && ( contains.empty() || line._message.find( contains ) != string::npos );
             if ( bMatch )
@@ -102,7 +102,7 @@ namespace sw
     {
         AutomationLogCheckResult result;
         scoped_lock<mutex>       lock{ _mutex };
-        for ( const AutomationLogLine& line : _listLogLine )
+        for ( const Line& line : _listLogLine )
         {
             policy.evaluate( line._level, line._id, line._message, result );
         }
@@ -118,7 +118,7 @@ namespace sw
     {
         scoped_lock<mutex> lock{ _mutex };
         // 실행기 줄은 다른 줄의 글을 옮겨 적을 수 있다(실패 보고) — 그 사건이 남은 것으로 치지 않는다.
-        return ContainerUtil::containsIf( _listLogLine, [&]( const AutomationLogLine& line )
+        return ContainerUtil::containsIf( _listLogLine, [&]( const Line& line )
         { return line._bRunnerLine == SW_FALSE && string_view( line._message ).find( needle ) != string_view::npos; } );
     }
 
@@ -154,7 +154,7 @@ namespace sw
         if ( bRunnerLine == false && bWarningOrError )
             (void)_warningErrorCount.fetch_add( 1, std::memory_order_relaxed ); // 진행 표시용 수 — 판정은 끝의 로그 게이트(`evaluateLines`)가 한다
         // 글 복사는 잠금 밖에서 한다 — 모든 스레드의 로그가 이 잠금을 지나므로 잠금 안은 순번 조회와 넣기만 둔다.
-        AutomationLogLine line{};
+        Line line{};
         line._message     = entry._message;
         line._id          = entry._pID != nullptr ? entry._pID : "";
         line._level       = entry._level;

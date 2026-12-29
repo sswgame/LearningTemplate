@@ -162,7 +162,7 @@ namespace sw::editor
         outListType.clear();
         for ( const AudioGraphNodeType type : EnumRange<AudioGraphNodeType>{} )
         {
-            const AudioGraphNodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( type );
+            const AudioGraphRegistry::NodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( type );
             outListType.push_back( EditorGraphNodeType{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( type ) } );
         }
     }
@@ -178,7 +178,7 @@ namespace sw::editor
         _model.refreshPreview();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAudioReady == false || isDocumentDirty() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ), SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ), SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) ) ) )
                 _model.playPreview( hashed_string( getLoadedAssetPath() ) );
         }
         {
@@ -195,10 +195,10 @@ namespace sw::editor
 
     void AudioGraphPanel::drawCanvasNode( uint32 nodeIndex )
     {
-        const AudioGraphDef&          graph    = _model.getGraph();
-        const AudioGraphNodeDef&      node     = graph._listNode[nodeIndex];
-        const AudioGraphNodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
-        const uint32                  nodeID   = _model.makeNodeID( nodeIndex );
+        const AudioGraphDef&                    graph    = _model.getGraph();
+        const AudioGraphNodeDef&                node     = graph._listNode[nodeIndex];
+        const AudioGraphRegistry::NodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
+        const uint32                            nodeID   = _model.makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         ImGui::TextDisabled( "%s%s", typeInfo._pName, node._name == graph._output ? "  [OUT]" : "" );

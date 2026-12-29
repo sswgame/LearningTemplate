@@ -53,7 +53,7 @@ namespace sw
              * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑 · 전리품 표로 다섯 상태를 만듭니다. 적이 전리품 표를 적으면 @p pLoot 가 있어야 한다(없으면 만들지 않는다).
              * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
              */
-            static optional<MetroidvaniaGameState> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
+            static optional<MetroidvaniaGameModeComponent::State> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
             {
                 // 하나라도 못 만들면 아무것도 돌려주지 않는다 — 까닭은 그 상태가 오류로 남겼다.
                 optional<MetroidvaniaCombatant> player = MetroidvaniaCombatant::make( catalog );
@@ -65,8 +65,8 @@ namespace sw
                 optional<MetroidvaniaCharmLoadout> loadout = MetroidvaniaCharmLoadout::make( catalog, items );
                 if ( loadout.has_value() == false )
                     return nullopt;
-                return optional<MetroidvaniaGameState>{
-                    MetroidvaniaGameState{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
+                return optional<MetroidvaniaGameModeComponent::State>{
+                    MetroidvaniaGameModeComponent::State{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
                 };
             }
         };
@@ -108,7 +108,7 @@ namespace sw
                     outHit._type     = ProjectileHitType::Target;
                 }
                 // 벽은 선분이 지나는 칸을 차례로 본다(끝 칸만 보면 한 걸음에 칸보다 멀리 가는 도구가 얇은 벽을 건너뛴다). 벽이 적보다 앞이면 벽에서 멈춘다.
-                const optional<PlatformTileHit> wall = _terrain.findSolidOnSegment( start, end );
+                const optional<PlatformTileMap::Hit> wall = _terrain.findSolidOnSegment( start, end );
                 if ( wall.has_value() == false )
                     return nearest <= 1.0f;
                 const float32 wallRatio = float2::getClosestRatioOnSegment( wall->_position, start, end );
@@ -148,7 +148,7 @@ namespace sw
 
     MetroidvaniaGameModeComponent::~MetroidvaniaGameModeComponent() = default;
 
-    MetroidvaniaGameState::MetroidvaniaGameState( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaRespawnState&& deathRest, MetroidvaniaCharmLoadout&& loadout, MetroidvaniaCombatant&& player )
+    MetroidvaniaGameModeComponent::State::State( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaRespawnState&& deathRest, MetroidvaniaCharmLoadout&& loadout, MetroidvaniaCombatant&& player )
         : _abilities{ std::move( abilities ) }
         , _mapState{ std::move( mapState ) }
         , _deathRest{ std::move( deathRest ) }
@@ -157,7 +157,7 @@ namespace sw
     {
     }
 
-    void MetroidvaniaGameState::serializeState( StateIO& io )
+    void MetroidvaniaGameModeComponent::State::serializeState( StateIO& io )
     {
         // 능력은 싣지 않는다 — 플래그가 정본이고 읽은 뒤 `restoreFromFlags` 로 되살린다(디렉터 `serializeGameState`).
         io.value( _mapState );
@@ -233,7 +233,7 @@ namespace sw
         return true;
     }
 
-    bool MetroidvaniaGameModeComponent::populateEnemies( vector<MetroidvaniaEnemy>& outListEnemy ) const
+    bool MetroidvaniaGameModeComponent::populateEnemies( vector<Enemy>& outListEnemy ) const
     {
         outListEnemy.clear();
         for ( size_t index = 0; index < _listEnemyPlacement.size(); ++index )
@@ -241,7 +241,7 @@ namespace sw
             fixed_string<constant::buffer::kMax32> spawnID;
             formatstring( spawnID, "enemy%#", index );
             const MetroidvaniaEnemyPlacement& placement = _listEnemyPlacement[index];
-            optional<MetroidvaniaEnemy>       enemy     = makeEnemy( hashed_string( spawnID.view() ), placement._enemyID.key(), placement._position );
+            optional<Enemy>                   enemy     = makeEnemy( hashed_string( spawnID.view() ), placement._enemyID.key(), placement._position );
             if ( enemy.has_value() == false )
                 return false;
             outListEnemy.push_back( std::move( *enemy ) );
@@ -251,15 +251,15 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::respawnEnemies()
     {
-        vector<MetroidvaniaEnemy> listFresh;
+        vector<Enemy> listFresh;
         (void)populateEnemies( listFresh ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         // 처치 기록이 남는 적(보스)은 주검이 그대로다. 타격 상태까지 새로 세우면 갈무리한 부위가 돌아와 쉴 때마다 다시 갈무리한다.
         const MetroidvaniaRespawnState& deathRest = requireRun()._deathRest;
-        for ( MetroidvaniaEnemy& fresh : listFresh )
+        for ( Enemy& fresh : listFresh )
         {
             if ( deathRest.isSpawnAlive( fresh._spawnID ) )
                 continue;
-            const MetroidvaniaEnemy* const pOld = VectorUtil::findBy<&MetroidvaniaEnemy::_spawnID>( _listEnemy, fresh._spawnID );
+            const Enemy* const pOld = VectorUtil::findBy<&Enemy::_spawnID>( _listEnemy, fresh._spawnID );
             if ( pOld == nullptr )
                 continue;
             fresh._strike   = pOld->_strike;
@@ -268,12 +268,12 @@ namespace sw
         _listEnemy = std::move( listFresh );
     }
 
-    optional<MetroidvaniaEnemy> MetroidvaniaGameModeComponent::makeEnemy( const hashed_string& spawnID, const hashed_string& enemyID, const float2& position ) const
+    optional<MetroidvaniaGameModeComponent::Enemy> MetroidvaniaGameModeComponent::makeEnemy( const hashed_string& spawnID, const hashed_string& enemyID, const float2& position ) const
     {
         optional<MetroidvaniaCombatant> duelist = MetroidvaniaCombatant::make( *_pCatalog );
         if ( duelist.has_value() == false )
             return nullopt;
-        MetroidvaniaEnemy enemy{ std::move( *duelist ) };
+        Enemy enemy{ std::move( *duelist ) };
         enemy._spawnID                  = spawnID;
         enemy._enemyID                  = enemyID;
         enemy._position                 = position;
@@ -293,7 +293,7 @@ namespace sw
                 return nullopt;
             }
         }
-        return optional<MetroidvaniaEnemy>{ std::move( enemy ) };
+        return optional<Enemy>{ std::move( enemy ) };
     }
 
     bool MetroidvaniaGameModeComponent::needsLootCatalog() const
@@ -326,7 +326,7 @@ namespace sw
         _graph = *_pAreas;
         _graph.resetState();
         _flags.clear();
-        optional<MetroidvaniaGameState> run = MetroidvaniaGameModeComponentInternal::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
+        optional<State> run = MetroidvaniaGameModeComponentInternal::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );
@@ -456,12 +456,12 @@ namespace sw
     void MetroidvaniaGameModeComponent::stepMovement( StepSeconds step )
     {
         PlatformerInput input;
-        input._move                = _command._move;
-        input._bJumpHeld           = _command._bJumpHeld;
-        input._bJumpPressed        = _command.hasPress( MetroidvaniaPress::Jump ) ? SW_TRUE : SW_FALSE;
-        input._bDashPressed        = _command.hasPress( MetroidvaniaPress::Dash ) ? SW_TRUE : SW_FALSE;
-        MetroidvaniaGameState& run = requireRun();
-        input                      = run._abilities.filterInput( input );
+        input._move         = _command._move;
+        input._bJumpHeld    = _command._bJumpHeld;
+        input._bJumpPressed = _command.hasPress( MetroidvaniaPress::Jump ) ? SW_TRUE : SW_FALSE;
+        input._bDashPressed = _command.hasPress( MetroidvaniaPress::Dash ) ? SW_TRUE : SW_FALSE;
+        State& run          = requireRun();
+        input               = run._abilities.filterInput( input );
         if ( _focusedDuration > Duration::zero() )
         {
             input = PlatformerInput{}; // 집중하는 동안은 서 있는다
@@ -476,10 +476,10 @@ namespace sw
             (void)run._player.tryDodge();
     }
 
-    void MetroidvaniaGameModeComponent::hitEnemy( MetroidvaniaEnemy& enemy, const MetroidvaniaSwing& strength )
+    void MetroidvaniaGameModeComponent::hitEnemy( Enemy& enemy, const MetroidvaniaSwing& strength )
     {
-        MetroidvaniaGameState& run = requireRun();
-        StatBlock              stats;
+        State&    run = requireRun();
+        StatBlock stats;
         run._loadout.mergeStats( stats );
         const StrikeRules&          rules       = _pCatalog->findEnemy( enemy._enemyID )->_strike;
         const MetroidvaniaCrestDef* pCrest      = findCurrentCrest();
@@ -496,8 +496,8 @@ namespace sw
             return;
         }
 
-        const float2 offset = _motor.getPosition() - enemy._position;
-        StrikeAttack attack;
+        const float2        offset = _motor.getPosition() - enemy._position;
+        StrikeState::Attack attack;
         attack._damage      = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist ) * damageScale;
         attack._poiseDamage = _playerPoiseDamage * strength._poiseScale;
         attack._bHeavy      = strength._bHeavy;
@@ -506,8 +506,8 @@ namespace sw
         attack._zone        = offset._y > MetroidvaniaGameModeComponentInternal::kHighZoneHeight ? HitZone::High : ( attack._bBack == SW_TRUE ? HitZone::Back : HitZone::Front );
         attack._bCounter    = enemy._startup.isActive() && StrikeState::isCounter( rules, enemy._startup.getRemaining(), attack._bBack == SW_FALSE ) ? SW_TRUE : SW_FALSE;
 
-        const StrikeResult          strike = enemy._strike.plan( rules, health, attack );
-        const MetroidvaniaHitResult hit    = enemy._duelist.receiveAttack( strike._damage, strike._poiseDamage, constant::InvalidIndex::kInt32, attack._bBack == SW_TRUE ? -1.0f : 1.0f );
+        const StrikeState::Result              strike = enemy._strike.plan( rules, health, attack );
+        const MetroidvaniaCombatant::HitResult hit    = enemy._duelist.receiveAttack( strike._damage, strike._poiseDamage, constant::InvalidIndex::kInt32, attack._bBack == SW_TRUE ? -1.0f : 1.0f );
         // 가드가 깨진 적은 피해를 다 받는다 — 큐의 히트스톱 · 흔들림은 두고 소리는 적 피격음이다(큐 소리는 플레이어 몫이다).
         const DefenseType type = hit._defense._type;
         if ( type == DefenseType::Hit )
@@ -515,8 +515,8 @@ namespace sw
         else
             presentDefense( type, enemy._position, type == DefenseType::GuardBroken ? &_enemyHitSound : nullptr );
 
-        const StrikePartEvent event      = enemy._strike.record( rules, strike, attack, hit._healthDamage );
-        const bool            bCountered = attack._bCounter == SW_TRUE && hit._healthDamage > 0.0f;
+        const StrikeState::PartEvent event      = enemy._strike.record( rules, strike, attack, hit._healthDamage );
+        const bool                   bCountered = attack._bCounter == SW_TRUE && hit._healthDamage > 0.0f;
         if ( bCountered )
         {
             ++_counterCount;
@@ -535,21 +535,21 @@ namespace sw
             settleKill( enemy );
     }
 
-    void MetroidvaniaGameModeComponent::notifyPatternHit( MetroidvaniaEnemy& enemy )
+    void MetroidvaniaGameModeComponent::notifyPatternHit( Enemy& enemy )
     {
         if ( enemy._brain.has_value() && enemy._brain->notifyHit() )
             enemy._startup.clear();
     }
 
-    void MetroidvaniaGameModeComponent::settleKill( const MetroidvaniaEnemy& enemy )
+    void MetroidvaniaGameModeComponent::settleKill( const Enemy& enemy )
     {
         if ( enemy._bRush == SW_TRUE )
         {
             _bRushRoundWon = SW_TRUE; // 도전 상대는 처치 기록 · 통화 · 의뢰 · 플래그가 없다
             return;
         }
-        MetroidvaniaGameState& run = requireRun();
-        ItemStackList          drops;
+        State&        run = requireRun();
+        ItemStackList drops;
         (void)run._deathRest.recordKill( enemy._spawnID, enemy._enemyID, _flags, _random, drops );
         const MetroidvaniaQuestDef* pQuest = _pCatalog->findQuest( _quest );
         if ( pQuest != nullptr && pQuest->_enemy == enemy._enemyID )
@@ -562,8 +562,8 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::carveNearby()
     {
-        MetroidvaniaGameState& run = requireRun();
-        for ( MetroidvaniaEnemy& enemy : _listEnemy )
+        State& run = requireRun();
+        for ( Enemy& enemy : _listEnemy )
         {
             if ( enemy._bRush == SW_TRUE || float2::isWithinDistance( enemy._position, _motor.getPosition(), _markerReach ) == false )
                 continue;
@@ -589,7 +589,7 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::grantCharm( const hashed_string& itemID )
     {
-        MetroidvaniaGameState& run = requireRun();
+        State& run = requireRun();
         if ( run._loadout.grantCharm( itemID ) == false )
             return false;
         (void)run._loadout.equip( itemID ); // 슬롯이 모자라면 가방에 남는다
@@ -632,7 +632,7 @@ namespace sw
         bool                        bBounced   = false;
         const MetroidvaniaCrestDef* pCrest     = findCurrentCrest();
         const float32               reach      = _playerReach * ( pCrest != nullptr ? pCrest->_reachScale : 1.0f );
-        for ( MetroidvaniaEnemy& enemy : _listEnemy )
+        for ( Enemy& enemy : _listEnemy )
         {
             const float2 offset  = enemy._position - position;
             const bool   bInArc  = bDownSlash ? offset._y < 0.0f : offset._x * facing >= 0.0f;
@@ -658,7 +658,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::stepPlayerCombat( StepSeconds step )
     {
-        MetroidvaniaGameState& run = requireRun();
+        State& run = requireRun();
         // 넘겨 낀 부적의 대가(아니면 1) x 난이도
         run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() * ContentRulesComponent::computeDifficultyScale( getOwner().getManager(), _listDifficultyScale ) );
         run._player.setGuarding( _command._bGuardHeld == SW_TRUE );
@@ -718,14 +718,14 @@ namespace sw
         swing( strength );
     }
 
-    bool MetroidvaniaGameModeComponent::stepPattern( MetroidvaniaEnemy& enemy, StepSeconds step )
+    bool MetroidvaniaGameModeComponent::stepPattern( Enemy& enemy, StepSeconds step )
     {
         AIPatternBrain&           brain  = *enemy._brain;
         const HealthStateMachine& health = enemy._duelist.getHealthStateMachine();
         const float2              offset = _motor.getPosition() - enemy._position;
         (void)brain.enterPhase( health.getHealthRatio() );
         brain.setFacing( offset._x >= 0.0f ? 1 : -1 );
-        const AIPatternAction action = brain.advanceFrame( offset.getLength() );
+        const AIPatternBrain::Action action = brain.advanceFrame( offset.getLength() );
         if ( action._moveX != 0.0f )
         {
             enemy._facing       = static_cast<float32>( brain.getFacing() );
@@ -737,8 +737,8 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::stepEnemies( StepSeconds step )
     {
-        MetroidvaniaGameState& run = requireRun();
-        for ( MetroidvaniaEnemy& enemy : _listEnemy )
+        State& run = requireRun();
+        for ( Enemy& enemy : _listEnemy )
         {
             if ( isFighting( enemy ) == false )
                 continue;
@@ -764,9 +764,9 @@ namespace sw
                 enemy._cooldown.start( _enemyInterval );
                 if ( bInReach == false )
                     continue;
-                const float32               facing    = static_cast<float32>( _motor.getFacing() );
-                const float32               facingDot = ( enemy._position._x - _motor.getPosition()._x ) * facing >= 0.0f ? 1.0f : -1.0f;
-                const MetroidvaniaHitResult hit =
+                const float32                          facing    = static_cast<float32>( _motor.getFacing() );
+                const float32                          facingDot = ( enemy._position._x - _motor.getPosition()._x ) * facing >= 0.0f ? 1.0f : -1.0f;
+                const MetroidvaniaCombatant::HitResult hit =
                     run._player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f, constant::InvalidIndex::kInt32, facingDot );
                 const DefenseType type = hit._defense._type;
                 presentDefense( type, _motor.getPosition(), nullptr );
@@ -824,7 +824,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::collectPickup( const hashed_string& pickupID )
     {
-        MetroidvaniaGameState&             run     = requireRun();
+        State&                             run     = requireRun();
         const MetroidvaniaPickupDef* const pPickup = run._mapState.collectPickup( pickupID );
         if ( pPickup == nullptr )
             return;
@@ -848,9 +848,9 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::stepMarkers()
     {
-        MetroidvaniaGameState& run      = requireRun();
-        const float2           position = _motor.getPosition();
-        const AreaDef* const   pArea    = _graph.findAreaAt( position );
+        State&               run      = requireRun();
+        const float2         position = _motor.getPosition();
+        const AreaDef* const pArea    = _graph.findAreaAt( position );
         if ( pArea != nullptr && pArea->_id != _area )
         {
             _area = pArea->_id;
@@ -867,7 +867,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::restAt( const MetroidvaniaSiteDef& site )
     {
-        MetroidvaniaGameState& run = requireRun();
+        State& run = requireRun();
         if ( run._deathRest.rest( site._id, run._player.getHealthStateMachine() ) == false )
             return;
         refillTool();
@@ -894,8 +894,8 @@ namespace sw
         const MetroidvaniaSiteDef* const pSite  = _pCatalog->findSite( siteID );
         if ( pSite == nullptr )
             return;
-        MetroidvaniaGameState& run     = requireRun();
-        const bool             bOpened = run._mapState.activateSite( siteID );
+        State&     run     = requireRun();
+        const bool bOpened = run._mapState.activateSite( siteID );
         if ( pSite->_quest.empty() == false )
         {
             useBoard( pSite->_quest );
@@ -907,7 +907,7 @@ namespace sw
             {
                 _rush      = pSite->_rush;
                 _rushRound = 0;
-                for ( MetroidvaniaEnemy& enemy : _listEnemy )
+                for ( Enemy& enemy : _listEnemy )
                 {
                     enemy._startup.clear(); // 빠지는 적의 준비 동작이 도전 뒤에 이어지지 않는다
                 }
@@ -1005,11 +1005,11 @@ namespace sw
         {
             if ( event._type != ProjectileEvent::Type::Hit || event._hit._type != ProjectileHitType::Target )
                 continue;
-            MetroidvaniaEnemy& enemy = _listEnemy[static_cast<size_t>( event._hit._other.toIndex() )];
+            Enemy& enemy = _listEnemy[static_cast<size_t>( event._hit._other.toIndex() )];
             if ( isFighting( enemy ) == false )
                 continue; // 같은 걸음의 앞 도구가 쓰러뜨렸다
-            const float32               facingDot = enemy._facing * event._projectile._velocity._x <= 0.0f ? 1.0f : -1.0f;
-            const MetroidvaniaHitResult hit       = enemy._duelist.receiveAttack( event._projectile._damage, 0.0f, constant::InvalidIndex::kInt32, facingDot );
+            const float32                          facingDot = enemy._facing * event._projectile._velocity._x <= 0.0f ? 1.0f : -1.0f;
+            const MetroidvaniaCombatant::HitResult hit       = enemy._duelist.receiveAttack( event._projectile._damage, 0.0f, constant::InvalidIndex::kInt32, facingDot );
             if ( hit._healthDamage <= 0.0f )
                 continue;
             ++_toolHitCount;
@@ -1034,7 +1034,7 @@ namespace sw
     void MetroidvaniaGameModeComponent::listen()
     {
         const float32 reach = _playerReach * MetroidvaniaGameModeComponentInternal::kListenReachScale;
-        for ( const MetroidvaniaEnemy& enemy : _listEnemy )
+        for ( const Enemy& enemy : _listEnemy )
         {
             const MetroidvaniaEnemyDef& def    = *_pCatalog->findEnemy( enemy._enemyID );
             const bool                  bHeard = def._thought.empty() == false && isFighting( enemy ) &&
@@ -1072,7 +1072,7 @@ namespace sw
         SW_LOG_INFO_ID( "Metroidvania.QuestDone", "[Metroidvania] finished the quest '%#' (+%#)", questID.c_str(), pQuest->_reward );
     }
 
-    optional<MetroidvaniaEnemy> MetroidvaniaGameModeComponent::makeRushEnemy() const
+    optional<MetroidvaniaGameModeComponent::Enemy> MetroidvaniaGameModeComponent::makeRushEnemy() const
     {
         const MetroidvaniaRushDef* pRush       = _pCatalog->findRush( _rush );
         const bool                 bRoundValid = pRush != nullptr && 0 <= _rushRound && static_cast<size_t>( _rushRound ) < pRush->_listRound.size();
@@ -1083,8 +1083,8 @@ namespace sw
             const MetroidvaniaSiteDef* pSite = _pCatalog->findSite( placement._siteID.key() );
             if ( pSite == nullptr || pSite->_rush != _rush )
                 continue;
-            optional<MetroidvaniaEnemy> enemy = makeEnemy( hashed_string( MetroidvaniaGameModeComponentInternal::kRushSpawnID ),
-                                                           pRush->_listRound[static_cast<size_t>( _rushRound )]._enemy, placement._position + pRush->_offset );
+            optional<Enemy> enemy = makeEnemy( hashed_string( MetroidvaniaGameModeComponentInternal::kRushSpawnID ),
+                                               pRush->_listRound[static_cast<size_t>( _rushRound )]._enemy, placement._position + pRush->_offset );
             if ( enemy.has_value() )
                 enemy->_bRush = SW_TRUE;
             return enemy;
@@ -1094,7 +1094,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::startRushRound()
     {
-        optional<MetroidvaniaEnemy> enemy = makeRushEnemy();
+        optional<Enemy> enemy = makeRushEnemy();
         if ( enemy.has_value() == false )
             return;
         if ( _pCatalog->findRush( _rush )->_listRound[static_cast<size_t>( _rushRound )]._bHeal )
@@ -1146,7 +1146,7 @@ namespace sw
         if ( bInExplorePhase == false )
             return false;
         // 죽음은 시체 · 되살아날 곳 · 물약 · 적 부활을 한 번에 정하고 체력을 되살린다(키트 계약) — 몸은 기다린 뒤 세운다.
-        MetroidvaniaGameState&     run = requireRun();
+        State&                     run = requireRun();
         static const hashed_string s_deathPenaltyRule( "death_penalty" );
         const bool                 bDropCurrency = ContentRulesComponent::isRuleOn( getOwner().getManager(), s_deathPenaltyRule );
         (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthStateMachine(), bDropCurrency );
@@ -1193,8 +1193,8 @@ namespace sw
         stepSideInputs( step );
         stepTools( step );
         stepRush();
-        MetroidvaniaGameState& run              = requireRun();
-        const bool             bKilledByTerrain = _motor.getPosition()._y < _fallY || _motor.hasEvent( PlatformerEvent::TouchedHazard );
+        State&     run              = requireRun();
+        const bool bKilledByTerrain = _motor.getPosition()._y < _fallY || _motor.hasEvent( PlatformerEvent::TouchedHazard );
         if ( bKilledByTerrain )
             run._player.getHealthStateMachine().kill();
         if ( run._player.getHealthStateMachine().isAlive() == false )
@@ -1269,7 +1269,7 @@ namespace sw
         if ( io.validateFilled( _run ) == false )
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
-        AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
+        AreaGraph::Progress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
         if ( io.optionalValue( _run, [this]
         { return MetroidvaniaGameModeComponentInternal::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() ); } ) == false )
             return;
@@ -1280,13 +1280,13 @@ namespace sw
         // 도는 연속 도전의 상대는 배치에 없으니 여기서 다시 세운다(`_rush` · `_rushRound` 는 앞에서 리플렉션이 읽었다).
         if ( io.isReading() && _rush.empty() == false )
         {
-            optional<MetroidvaniaEnemy> rushEnemy = makeRushEnemy();
+            optional<Enemy> rushEnemy = makeRushEnemy();
             if ( io.validate( rushEnemy.has_value() ) == false )
                 return;
             _listEnemy.push_back( std::move( *rushEnemy ) );
         }
         io.expect( static_cast<uint32>( _listEnemy.size() ) ); // 적은 씬 배치가 정한다
-        for ( MetroidvaniaEnemy& enemy : _listEnemy )
+        for ( Enemy& enemy : _listEnemy )
         {
             io.value( enemy._duelist );
             io.value( enemy._startup );

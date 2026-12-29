@@ -870,7 +870,7 @@ namespace sw
         }
         if ( bReady == false )
         {
-            Error error{ ErrorType::ExternalFailure, "OpenSSL could not create the TLS context", Internal::takeErrorText() };
+            Error error{ Error::Type::ExternalFailure, "OpenSSL could not create the TLS context", Internal::takeErrorText() };
             SSL_CTX_free( pContext );
             return unexpected( error );
         }

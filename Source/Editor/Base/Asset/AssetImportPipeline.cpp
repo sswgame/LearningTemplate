@@ -315,7 +315,7 @@ namespace sw::editor
             };
 
             /** @brief DDC 키 서술입니다(`DerivedDataCache` 가 항목 머리에 적어 키 충돌을 미스로 만든다). 원본 해시가 원본 바이트 · 규칙 · 임포터 판 · 대상 형식을 이미 섞는다. */
-            static string makeCacheKeyDescription( const IAssetSourceImporter& importer, const SourceFile& file, uint64 sourceHash, uint64 codeDigest )
+            static string makeCacheKeyDescription( const AssetImportPipeline::ISourceImporter& importer, const SourceFile& file, uint64 sourceHash, uint64 codeDigest )
             {
                 string text( "import=" );
                 text.append( importer.getDigestHeader() ).append( "\ncode=" ).append( HexUtil::encodeUint64( codeDigest ) ).append( "\nsource=" ).append( HexUtil::encodeUint64( sourceHash ) );
@@ -328,7 +328,7 @@ namespace sw::editor
             }
 
             /** @brief 결과 파일 이름의 원본 줄기(`<폴더>/x.dds` 의 `x`)입니다. 경로가 박히지 않는 종류는 키가 내용만이라 같은 바이트의 다른 원본이 한 항목을 받는다 — 이름에서 이것을 빼 두고 받는 원본의 줄기로 다시 붙인다. */
-            static string makeCacheStem( const IAssetSourceImporter& importer, const SourceFile& file )
+            static string makeCacheStem( const AssetImportPipeline::ISourceImporter& importer, const SourceFile& file )
             {
                 if ( importer.isImportedPathEmbedded() )
                     return {};
@@ -352,7 +352,7 @@ namespace sw::editor
              * @brief 결과 파일 @p path 의 덩어리 안 이름입니다. 경로가 박히는 종류(`isImportedPathEmbedded`)는 에셋 id, 아니면 결과 파일의 폴더 기준 경로에서 줄기를 `*` 로 바꾼 것입니다.
              * @return 이름을 지을 수 없으면(콘텐츠 밖 · 결과 폴더 밖 · 다른 줄기) 빈 글입니다.
              */
-            static string makeCacheName( const IAssetSourceImporter& importer, const SourceFile& file, const AbsolutePath& path )
+            static string makeCacheName( const AssetImportPipeline::ISourceImporter& importer, const SourceFile& file, const AbsolutePath& path )
             {
                 if ( importer.isImportedPathEmbedded() )
                     return AssetPaths::toContentAssetID( file._contentRoot, path.str() );
@@ -362,7 +362,7 @@ namespace sw::editor
             }
 
             /** @brief `makeCacheName` 의 짝 — 이름 @p name 의 디스크 자리입니다. 그 종류의 이름 꼴이 아니면(줄기 자리가 없는 옛 항목 · 콘텐츠 도메인이 아닌 id) 빈 경로입니다. */
-            static AbsolutePath findCachePath( const IAssetSourceImporter& importer, const SourceFile& file, string_view name )
+            static AbsolutePath findCachePath( const AssetImportPipeline::ISourceImporter& importer, const SourceFile& file, string_view name )
             {
                 if ( importer.isImportedPathEmbedded() )
                     return AssetPaths::joinContentPath( file._contentRoot, name );
@@ -385,7 +385,7 @@ namespace sw::editor
             }
 
             /** @brief 결과 자리 @p importedPath 에 지금 있는 파일(`collectImportedFiles`) 가운데 제 산출물이 아닌 것을 모읍니다. */
-            static void collectForeignFiles( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const AbsolutePath& importedPath, vector<AbsolutePath>& outListForeign )
+            static void collectForeignFiles( const AbsolutePath& contentRoot, const AssetImportPipeline::ISourceImporter& importer, const AbsolutePath& importedPath, vector<AbsolutePath>& outListForeign )
             {
                 vector<AbsolutePath> listResult;
                 importer.collectImportedFiles( importedPath, listResult );
@@ -400,7 +400,7 @@ namespace sw::editor
              * @brief 원본 하나의 결과 파일을 (이름, 바이트) 덩어리로 묶습니다. 이름 순서이고 한 파일은 `<이름>\n<바이트 수 hex16>\n<바이트>` 입니다.
              * @return 결과가 없거나 못 읽었거나 이름을 지을 수 없는 파일(`makeCacheName`)이 있으면 false 입니다(그 원본은 DDC 에 넣지 않는다).
              */
-            [[nodiscard]] static bool packImportedFiles( const IAssetSourceImporter& importer, const SourceFile& file, vector<uint8>& outPayload )
+            [[nodiscard]] static bool packImportedFiles( const AssetImportPipeline::ISourceImporter& importer, const SourceFile& file, vector<uint8>& outPayload )
             {
                 vector<AbsolutePath> listPath;
                 importer.collectImportedFiles( file._importedPath, listPath );
@@ -429,7 +429,7 @@ namespace sw::editor
              * @brief `packImportedFiles` 의 덩어리를 결과 자리에 씁니다. 지금 결과 파일은 먼저 지운다 — 옛 임포트가 남긴 클립이 섞이지 않게.
              * @details 이름은 신뢰 경계다(공유 층은 다른 머신이 쓴 바이트) — 빈 이름 · 절대 경로 · `..` 구간이 든 이름은 덩어리 전체를 거절한다.
              */
-            [[nodiscard]] static bool unpackImportedFiles( const IAssetSourceImporter& importer, const SourceFile& file, const vector<uint8>& payload )
+            [[nodiscard]] static bool unpackImportedFiles( const AssetImportPipeline::ISourceImporter& importer, const SourceFile& file, const vector<uint8>& payload )
             {
                 struct Entry
                 {
@@ -499,7 +499,7 @@ namespace sw::editor
             }
 
             /** @brief DDC 에서 원본 하나의 결과를 찾아 씁니다. 미스 · 못 쓴 것은 false 라 부르는 쪽이 임포트한다. */
-            [[nodiscard]] static bool restoreFromCache( const IAssetSourceImporter& importer, const DerivedDataCache& derivedDataCache, const SourceFile& file, const string& keyDescription )
+            [[nodiscard]] static bool restoreFromCache( const AssetImportPipeline::ISourceImporter& importer, const DerivedDataCache& derivedDataCache, const SourceFile& file, const string& keyDescription )
             {
                 vector<uint8> payload;
                 const uint64  key = Hash::compute( keyDescription.c_str(), keyDescription.size(), TextCase::Exact );
@@ -514,7 +514,7 @@ namespace sw::editor
             }
 
             /** @brief 방금 임포트한 원본 하나의 결과를 DDC 에 넣습니다. 못 넣어도 임포트는 성공이다(다음 임포트가 다시 넣는다). */
-            static void storeInCache( const IAssetSourceImporter& importer, const DerivedDataCache& derivedDataCache, const SourceFile& file, const string& keyDescription )
+            static void storeInCache( const AssetImportPipeline::ISourceImporter& importer, const DerivedDataCache& derivedDataCache, const SourceFile& file, const string& keyDescription )
             {
                 vector<uint8> payload;
                 if ( packImportedFiles( importer, file, payload ) == false )
@@ -530,23 +530,23 @@ namespace sw::editor
             /**
              * @brief 모든 원본 폴더의 파일들을 임포트하는 일입니다. 병렬 구간에서 입력은 읽기만 하고 파일마다 자기 결과 칸(`_pListFileResult[파일 번호]`)에만 씁니다.
              * @details 병렬 단위는 사슬(같은 결과 자리에 쓰는 파일의 묶음, `makeChains`)이라 두 스레드가 한 결과 경로를 쓰거나 지우지 않습니다.
-             *          스레드는 원자 카운터에서 사슬을 하나씩 가져옵니다(무거운 원본 하나가 청크 끝을 늦추지 않게 동적으로 나눈다). 임포터 함수는 모두 스레드 안전해야 합니다(`IAssetSourceImporter`).
+             *          스레드는 원자 카운터에서 사슬을 하나씩 가져옵니다(무거운 원본 하나가 청크 끝을 늦추지 않게 동적으로 나눈다). 임포터 함수는 모두 스레드 안전해야 합니다(`AssetImportPipeline::ISourceImporter`).
              *          단계는 둘이다 — 첫 단계가 다른 원본의 결과를 읽지 않는 파일을 모두 임포트하고, 둘째 단계가 읽는 파일(`hasOrderDependency`)을 임포트한다. 단계 안은 둘 다 병렬이다.
              */
             struct ImportJob
             {
-                const IAssetSourceImporter*   _pImporter{ nullptr };
-                const vector<RawFolder>*      _pListFolder{ nullptr };
-                const vector<SourceFile>*     _pListFile{ nullptr };
-                const vector<vector<uint32>>* _pListChain{ nullptr };
-                const vector<uint32>*         _pListRunChain{ nullptr };   ///< 이번 단계에서 돌 사슬 번호
-                FileResult*                   _pListFileResult{ nullptr }; ///< 파일 수만큼
-                atomic<uint32>                _nextSlot{ 0 };              ///< `_pListRunChain` 에서 다음에 가져갈 칸
-                WriteMode                     _mode{ WriteMode::Apply };
-                bool                          _bDependentPhase{ false };     ///< 둘째 단계(미룬 파일만)
-                TaskSubsystem*                _pTaskManager{ nullptr };      ///< 사슬을 나눠 돌 작업 시스템(빌림). nullptr 이면 직렬
-                const DerivedDataCache*       _pDerivedDataCache{ nullptr }; ///< 임포트 전에 찾고 임포트 뒤에 넣는 DDC(빌림). nullptr 이면 쓰지 않는다(CheckOnly)
-                const AssetImportControl*     _pControl{ nullptr };          ///< 취소 · 진행(빌림). nullptr 이면 끝까지 돈다
+                const AssetImportPipeline::ISourceImporter* _pImporter{ nullptr };
+                const vector<RawFolder>*                    _pListFolder{ nullptr };
+                const vector<SourceFile>*                   _pListFile{ nullptr };
+                const vector<vector<uint32>>*               _pListChain{ nullptr };
+                const vector<uint32>*                       _pListRunChain{ nullptr };   ///< 이번 단계에서 돌 사슬 번호
+                FileResult*                                 _pListFileResult{ nullptr }; ///< 파일 수만큼
+                atomic<uint32>                              _nextSlot{ 0 };              ///< `_pListRunChain` 에서 다음에 가져갈 칸
+                WriteMode                                   _mode{ WriteMode::Apply };
+                bool                                        _bDependentPhase{ false };     ///< 둘째 단계(미룬 파일만)
+                TaskSubsystem*                              _pTaskManager{ nullptr };      ///< 사슬을 나눠 돌 작업 시스템(빌림). nullptr 이면 직렬
+                const DerivedDataCache*                     _pDerivedDataCache{ nullptr }; ///< 임포트 전에 찾고 임포트 뒤에 넣는 DDC(빌림). nullptr 이면 쓰지 않는다(CheckOnly)
+                const AssetImportControl*                   _pControl{ nullptr };          ///< 취소 · 진행(빌림). nullptr 이면 끝까지 돈다
 
                 /** @brief 원본 하나를 대조하고, 어긋났고 Apply 이면 임포트합니다. 결과는 @p outResult 에만 씁니다. */
                 void importFile( const SourceFile& file, FileResult& outResult ) const
@@ -782,7 +782,7 @@ namespace sw::editor
             }
 
             /** @brief 원본 폴더 하나(파일 @p listContentFile)의 스탬프를 읽고 임포트할 원본을 @p inoutListFile 끝에 더합니다(직렬 준비). @p pScope 밖의 원본은 읽지도 해시하지도 않는다. */
-            static void collectRawFolder( const AbsolutePath& contentRoot, const AbsolutePath& rawFolder, const vector<EditorContentFile>& listContentFile, const IAssetSourceImporter& importer,
+            static void collectRawFolder( const AbsolutePath& contentRoot, const AbsolutePath& rawFolder, const vector<EditorContentScan::File>& listContentFile, const AssetImportPipeline::ISourceImporter& importer,
                                           const unordered_set<string>* pScope, vector<RawFolder>& inoutListFolder, vector<SourceFile>& inoutListFile )
             {
                 RawFolder folder;
@@ -800,7 +800,7 @@ namespace sw::editor
 
                 unordered_map<string, uint64> mapByteCount;
                 vector<AbsolutePath>          listPath;
-                for ( const EditorContentFile& contentFile : listContentFile )
+                for ( const EditorContentScan::File& contentFile : listContentFile )
                 {
                     listPath.push_back( FileUtil::toDiskPath( contentFile._path ) );
                     mapByteCount.emplace( listPath.back().str(), contentFile._fileStat._sizeBytes );
@@ -848,7 +848,7 @@ namespace sw::editor
              *          있던 이름은 그 GUID 를 그대로, 새 이름은 원본 GUID 와 이름에서 만든다(`AssetGUID::fromName`) — 다시 임포트해도 · 다른 PC 에서 처음 임포트해도 같은 GUID 다.
              *          결과에서 사라진 이름의 줄은 지운다. 곁에 `.meta` 가 없는 원본은 정체성이 없다(`asset-ids` 가 알린다) — 표를 만들지 않는다.
              */
-            static void syncOutputTable( const AbsolutePath& contentRoot, const SourceFile& file, const IAssetSourceImporter& importer, WriteMode mode, AssetImportSummary& inoutSummary )
+            static void syncOutputTable( const AbsolutePath& contentRoot, const SourceFile& file, const AssetImportPipeline::ISourceImporter& importer, WriteMode mode, AssetImportSummary& inoutSummary )
             {
                 const AbsolutePath metaPath = AssetMeta::makePath( file._sourcePath );
                 string             metaText;
@@ -867,8 +867,8 @@ namespace sw::editor
                 const AssetIDKey          sourceKey{ PathUtil::normalizeSeparators( file._assetPath ) };
                 vector<AbsolutePath>      listImported;
                 importer.collectImportedFiles( file._importedPath, listImported );
-                vector<string>              listName;
-                vector<AssetImportedSource> listSource;
+                vector<string>                             listName;
+                vector<AssetIdentityRules::ImportedSource> listSource;
                 for ( const AbsolutePath& importedPath : listImported )
                 {
                     // 산출물 id 는 원본과 같은 콘텐츠 경로다(모델이 꺼낸 이미지는 원본 도메인에 있고 제 서술이 있어 표에 들지 않는다).
@@ -877,7 +877,7 @@ namespace sw::editor
                         continue;
                     listSource.clear();
                     rules.collectImportedSources( outputID, listSource );
-                    for ( const AssetImportedSource& source : listSource )
+                    for ( const AssetIdentityRules::ImportedSource& source : listSource )
                     {
                         if ( AssetIDKey( source._sourceID ) != sourceKey )
                             continue;
@@ -902,7 +902,7 @@ namespace sw::editor
                     return;
                 }
                 meta._listOutput = std::move( listOutput );
-                inoutSummary._listPendingMeta.push_back( AssetMetaPendingWrite{ metaPath, file._assetPath, std::move( metaText ), meta.toXML() } );
+                inoutSummary._listPendingMeta.push_back( AssetImportSummary::MetaPendingWrite{ metaPath, file._assetPath, std::move( metaText ), meta.toXML() } );
             }
 
             /**
@@ -910,7 +910,7 @@ namespace sw::editor
              * @details 스탬프는 쓰기 직전에 다시 읽어 이번에 본 줄만 바꾼다 — 그 사이 다른 실행(에디터 핫 리로드와 `App --import-*`)이 적은 줄을 지우지 않는다. 지워져도 다음 임포트가 DDC 에서 되살리므로
              *          파일 잠금은 두지 않는다.
              */
-            static void mergeRawFolder( const AbsolutePath& contentRoot, const RawFolder& folder, const vector<SourceFile>& listFile, const vector<FileResult>& listFileResult, const IAssetSourceImporter& importer,
+            static void mergeRawFolder( const AbsolutePath& contentRoot, const RawFolder& folder, const vector<SourceFile>& listFile, const vector<FileResult>& listFileResult, const AssetImportPipeline::ISourceImporter& importer,
                                         WriteMode mode, const unordered_set<string>* pScope, AssetImportSummary& inoutSummary )
             {
                 const AbsolutePath& rawFolder = folder._path;
@@ -932,7 +932,7 @@ namespace sw::editor
                     if ( fileResult._problem.empty() == false )
                         inoutSummary._listProblem.push_back( fileResult._problem );
                     if ( fileResult._listOverwriteTarget.empty() == false )
-                        inoutSummary._listOverwriteRefused.push_back( AssetOverwriteRefusal{ listFile[fileIndex]._assetPath, fileResult._listOverwriteTarget } );
+                        inoutSummary._listOverwriteRefused.push_back( AssetImportSummary::OverwriteRefusal{ listFile[fileIndex]._assetPath, fileResult._listOverwriteTarget } );
                     if ( fileResult._bRecorded )
                     {
                         mapCurrent[listFile[fileIndex]._relativePath] = fileResult._current;
@@ -1007,7 +1007,7 @@ namespace sw::editor
              *          옆 폴더 아래에 남은 원본의 결과 자리가 있으면
              *          (@p uniqueLiveAncestor — 남은 자리의 조상 `collectStemAncestors`) 옆 폴더 안은 두고 나머지만 지운다.
              */
-            static void removeOrphanedResult( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const AbsolutePath& importedPath, const unordered_set<string>& uniqueLiveAncestor,
+            static void removeOrphanedResult( const AbsolutePath& contentRoot, const AssetImportPipeline::ISourceImporter& importer, const AbsolutePath& importedPath, const unordered_set<string>& uniqueLiveAncestor,
                                               AssetImportSummary& inoutSummary )
             {
                 const string stemKey = EditorFileTransaction::makeStemKey( importedPath.str() );
@@ -1090,14 +1090,14 @@ namespace sw::editor
              * @brief 원본 폴더들(@p listSourceRoot — `findSourceTypes` 의 도메인 폴더)을 한 번 훑어 원본 폴더마다 파일을 모읍니다(폴더 경로 순). 원본 폴더를 먼저 찾고 다시 훑지 않는다.
              * @details 폴더 구간은 도메인 폴더 아래 상대 경로에서만 찾는다(그 위 디스크 폴더 이름이 `textures` 여도 걸리지 않는다).
              */
-            [[nodiscard]] static bool collectRawFolders( const vector<AbsolutePath>& listSourceRoot, string_view rawFolderName, map<string, vector<EditorContentFile>>& outMapFolder )
+            [[nodiscard]] static bool collectRawFolders( const vector<AbsolutePath>& listSourceRoot, string_view rawFolderName, map<string, vector<EditorContentScan::File>>& outMapFolder )
             {
                 for ( const AbsolutePath& sourceRoot : listSourceRoot )
                 {
-                    vector<EditorContentFile> listTreeFile;
+                    vector<EditorContentScan::File> listTreeFile;
                     if ( EditorContentScan::collectTreeFiles( sourceRoot, AbsolutePath{}, listTreeFile ) == false )
                         return false;
-                    for ( EditorContentFile& file : listTreeFile )
+                    for ( EditorContentScan::File& file : listTreeFile )
                     {
                         string relative;
                         string rawFolder;
@@ -1115,8 +1115,8 @@ namespace sw::editor
              *          장부의 원본 폴더 줄(`kSourceFolderLinePrefix`)로 폴더를 되찾는다. 훑기가 이미 찾은 폴더는 파일이 남은 폴더라 더하지 않는다.
              *          원본 폴더(@p listSourceRoot)를 받지 않은 도메인의 장부는 되찾지 않는다 — 되찾으면 모든 줄이 원본이 사라진 줄로 읽혀 커밋한 산출물과 장부를 통째로 지운다.
              */
-            static void collectRecordedRawFolders( const AbsolutePath& contentRoot, const vector<AbsolutePath>& listSourceRoot, const IAssetSourceImporter& importer,
-                                                   map<string, vector<EditorContentFile>>& inoutMapFolder )
+            static void collectRecordedRawFolders( const AbsolutePath& contentRoot, const vector<AbsolutePath>& listSourceRoot, const AssetImportPipeline::ISourceImporter& importer,
+                                                   map<string, vector<EditorContentScan::File>>& inoutMapFolder )
             {
                 const string_view    digestFileName = importer.getDigestFileName();
                 vector<AbsolutePath> listDigest;
@@ -1152,13 +1152,13 @@ namespace sw::editor
              *          폴더마다 끝을 기다리지 않는다 — 폴더 하나의 무거운 원본이 도는 동안 다른 폴더의 원본이 워커를 채운다.
              *          파일마다 결과가 자기 칸에 담기고 요약 · 스탬프 표는 폴더 · 파일 순서대로만 만들어지므로, 문제 목록의 순서와 스탬프의 내용은 직렬로 돌 때와 같습니다.
              */
-            static AssetImportSummary importFolders( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, const vector<string>* pListScopePath,
+            static AssetImportSummary importFolders( const AbsolutePath& contentRoot, const AssetImportPipeline::ISourceImporter& importer, WriteMode mode, const vector<string>* pListScopePath,
                                                      TaskSubsystem* pTaskManager, const DerivedDataCache* pDerivedDataCache, const AssetImportControl* pControl )
             {
-                AssetImportSummary                     summary;
-                const AbsolutePath                     rootDir = contentRoot.join( {} );
-                map<string, vector<EditorContentFile>> mapRawFolder;
-                unordered_set<string>                  uniqueScope;
+                AssetImportSummary                           summary;
+                const AbsolutePath                           rootDir = contentRoot.join( {} );
+                map<string, vector<EditorContentScan::File>> mapRawFolder;
+                unordered_set<string>                        uniqueScope;
                 if ( pListScopePath != nullptr )
                 {
                     for ( const string& assetPath : *pListScopePath )
@@ -1259,7 +1259,7 @@ namespace sw::editor
         };
     } // namespace
 
-    uint64 IAssetSourceImporter::computeImportedHash( const AbsolutePath& importedPath ) const
+    uint64 AssetImportPipeline::ISourceImporter::computeImportedHash( const AbsolutePath& importedPath ) const
     {
         // 읽지 못한 결과는 없는 결과(0)다 — 다시 임포트가 그 자리를 새로 쓰고, 쓰지 못하면 그 실패를 알린다.
         const expected<uint64> primaryHash = AssetImportPipeline::computeFileHash( importedPath );
@@ -1290,19 +1290,19 @@ namespace sw::editor
         return bMixed ? hasher.finish() : *primaryHash; // 결과가 파일 하나면 바이트 해시 그대로라 그 종류의 스탬프가 이 식 때문에 어긋나지 않는다
     }
 
-    void IAssetSourceImporter::collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const
+    void AssetImportPipeline::ISourceImporter::collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const
     {
         if ( FileUtil::isRegularFile( importedPath ) )
             outListPath.push_back( importedPath );
     }
 
-    AssetImportSummary AssetImportPipeline::importAllWithCache( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
+    AssetImportSummary AssetImportPipeline::importAllWithCache( const AbsolutePath& contentRoot, const ISourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
                                                                 const DerivedDataCache& derivedDataCache )
     {
         return AssetImportPipelineInternal::importFolders( contentRoot, importer, mode, nullptr, pTaskManager, &derivedDataCache, nullptr );
     }
 
-    AssetImportSummary AssetImportPipeline::importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager )
+    AssetImportSummary AssetImportPipeline::importAll( const AbsolutePath& contentRoot, const ISourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager )
     {
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
@@ -1314,7 +1314,7 @@ namespace sw::editor
         return importAllWithCache( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
     }
 
-    AssetImportSummary AssetImportPipeline::importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath,
+    AssetImportSummary AssetImportPipeline::importSources( const AbsolutePath& contentRoot, const ISourceImporter& importer, const vector<string>& listAssetPath,
                                                            TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl )
     {
         return AssetImportPipelineInternal::importFolders( contentRoot, importer, WriteMode::Apply, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
@@ -1381,7 +1381,7 @@ namespace sw::editor
     {
         // 자동 실행(`-unattended` · 고정 단계 `Import.assets`)도 쓴다. 산출물과 `import.stamp` 가 Content 에 커밋되므로 표만 빠지면 커밋에 GUID 줄 없는 산출물이 남는다.
         // 유니티 배치 모드 · 언리얼 커맨드릿 · Godot `--import` 도 임포트 메타를 쓴다. 트리가 맞으면 같은 표라 쓰지 않는다.
-        for ( const AssetMetaPendingWrite& pending : _listPendingMeta )
+        for ( const MetaPendingWrite& pending : _listPendingMeta )
         {
             const AssetWriteResult written = AssetImportPipeline::replaceMetaText( pending._metaPath, pending._readText, pending._text );
             if ( written == AssetWriteResult::Written )
@@ -1396,7 +1396,7 @@ namespace sw::editor
         _listPendingMeta.clear();
     }
 
-    void AssetImportPipeline::importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const IAssetSourceImporter& importer )
+    void AssetImportPipeline::importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const ISourceImporter& importer )
     {
         using Internal = AssetImportPipelineInternal;
         if ( listEntry.empty() )
@@ -1447,8 +1447,8 @@ namespace sw::editor
             {
                 uniqueSkipped.insert( PathUtil::normalizePath( skippedPath ).str() );
             }
-            unordered_map<string, const AssetOverwriteRefusal*> mapRefused;
-            for ( const AssetOverwriteRefusal& refusal : summary._listOverwriteRefused )
+            unordered_map<string, const AssetImportSummary::OverwriteRefusal*> mapRefused;
+            for ( const AssetImportSummary::OverwriteRefusal& refusal : summary._listOverwriteRefused )
             {
                 mapRefused.emplace( PathUtil::normalizePath( refusal._assetPath ).str(), &refusal );
             }
@@ -1590,14 +1590,14 @@ namespace sw::editor
         // 장부는 산출물 곁(배포 · 개발 전용 폴더의 `import.stamp`)과 작업 도메인 사본(`scratch/…`)에 있다.
         vector<AbsolutePath> listRoot = AssetImportPipelineInternal::collectDomainFolders( assetPaths.getRootFolderPath(), { ContentRootType::Authored, ContentRootType::Development } );
         listRoot.push_back( AssetPaths::getScratchFolderPath() );
-        vector<EditorContentFile> listFile;
-        bool                      bComplete = true;
+        vector<EditorContentScan::File> listFile;
+        bool                            bComplete = true;
         for ( const AbsolutePath& root : listRoot )
         {
             if ( FileUtil::isFolder( root ) )
                 bComplete = EditorContentScan::collectTreeFiles( root, AbsolutePath{}, listFile, stopToken ) && bComplete;
         }
-        for ( const EditorContentFile& file : listFile )
+        for ( const EditorContentScan::File& file : listFile )
         {
             if ( PathUtil::hasExtension( file._path, ".stamp" ) )
                 refreshRecord( FileUtil::toDiskPath( file._path ) );

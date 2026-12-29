@@ -11,32 +11,32 @@
 
 namespace sw
 {
-    DetachedWidget::DetachedWidget()
+    PanelWidget::DetachedWidget::DetachedWidget()
         : _widget{}
         , _pRetireTree{ nullptr }
     {
     }
 
-    DetachedWidget::DetachedWidget( unique_ptr<Widget> widget, WidgetTree* pRetireTree )
+    PanelWidget::DetachedWidget::DetachedWidget( unique_ptr<Widget> widget, WidgetTree* pRetireTree )
         : _widget{ std::move( widget ) }
         , _pRetireTree{ pRetireTree }
     {
     }
 
-    DetachedWidget::~DetachedWidget()
+    PanelWidget::DetachedWidget::~DetachedWidget()
     {
         if ( _pRetireTree != nullptr )
             _pRetireTree->retireWidget( std::move( _widget ) );
     }
 
-    DetachedWidget::DetachedWidget( DetachedWidget&& other ) noexcept
+    PanelWidget::DetachedWidget::DetachedWidget( DetachedWidget&& other ) noexcept
         : _widget{ std::move( other._widget ) }
         , _pRetireTree{ other._pRetireTree }
     {
         other._pRetireTree = nullptr;
     }
 
-    DetachedWidget& DetachedWidget::operator=( DetachedWidget&& other ) noexcept
+    PanelWidget::DetachedWidget& PanelWidget::DetachedWidget::operator=( DetachedWidget&& other ) noexcept
     {
         if ( this == &other )
             return *this;
@@ -48,7 +48,7 @@ namespace sw
         return *this;
     }
 
-    unique_ptr<Widget> DetachedWidget::release()
+    unique_ptr<Widget> PanelWidget::DetachedWidget::release()
     {
         _pRetireTree = nullptr;
         return std::move( _widget );
@@ -84,7 +84,7 @@ namespace sw
         return pChild;
     }
 
-    DetachedWidget PanelWidget::removeChild( Widget* pChild )
+    PanelWidget::DetachedWidget PanelWidget::removeChild( Widget* pChild )
     {
         const optional<uint32> index = findChildIndex( pChild );
         if ( index.has_value() == false )

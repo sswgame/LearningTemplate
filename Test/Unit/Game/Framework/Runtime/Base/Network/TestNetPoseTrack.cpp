@@ -48,7 +48,7 @@ SW_TEST_CASE( NetPoseTrackTest, SnapshotsBecomeEvenSteps )
         else
             SW_EXPECT_FALSE( track.beginSample( frame - frame % 6, Internal::kInterval ) ); // 마지막 판을 프레임마다 다시 넣는 디렉터가 있다
         track.follow( clock );
-        const optional<NetTrackPose> pose = track.findPose( 0 );
+        const optional<NetPoseTrack::TrackPose> pose = track.findPose( 0 );
         SW_REQUIRE_TRUE( pose.has_value() );
         if ( frame > 30 )
             SW_EXPECT_NEAR( Internal::kMoveSpeed * NetClock::kTickStep, pose->_position._z - previousZ, 2.0e-3f );

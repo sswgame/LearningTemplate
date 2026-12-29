@@ -81,9 +81,9 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
         state.finishMatch( winner );
         SW_EXPECT_FALSE( state.getWinningTeam().has_value() );
         int32 endedCount = 0;
-        for ( const sw::MatchEvent& event : state.takeEvents() )
+        for ( const sw::MatchState::Event& event : state.takeEvents() )
         {
-            if ( event._type != sw::MatchEvent::Type::MatchEnded )
+            if ( event._type != sw::MatchState::Event::Type::MatchEnded )
                 continue;
             ++endedCount;
             SW_EXPECT_FALSE( event._team.has_value() );

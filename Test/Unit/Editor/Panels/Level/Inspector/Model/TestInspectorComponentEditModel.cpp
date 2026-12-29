@@ -28,9 +28,9 @@ namespace
         static constexpr const utf8* kSetComponentLocalPosition = "setComponentLocalPosition";
         static constexpr const utf8* kSetComponentLocalRotationDegrees = "setComponentLocalRotationDegrees";
 
-        static void gatherCamera( const Component& component, CameraSectionValues& outValues ) { test::ReflectedMethod<void( const Component&, CameraSectionValues& )>::callStatic<InspectorComponentEditModel>( kGatherComponentCamera, component, outValues ); }
-        static void applyCamera( Component& component, const CameraSectionValues& values ) { test::ReflectedMethod<void( Component&, const CameraSectionValues& )>::callStatic<InspectorComponentEditModel>( kApplyComponentCamera, component, values ); }
-        static void gatherTransform( const Component& component, TransformSectionValues& outValues ) { test::ReflectedMethod<void( const Component&, TransformSectionValues& )>::callStatic<InspectorComponentEditModel>( kGatherComponentTransform, component, outValues ); }
+        static void gatherCamera( const Component& component, InspectorComponentEditModel::CameraSectionValues& outValues ) { test::ReflectedMethod<void( const Component&, InspectorComponentEditModel::CameraSectionValues& )>::callStatic<InspectorComponentEditModel>( kGatherComponentCamera, component, outValues ); }
+        static void applyCamera( Component& component, const InspectorComponentEditModel::CameraSectionValues& values ) { test::ReflectedMethod<void( Component&, const InspectorComponentEditModel::CameraSectionValues& )>::callStatic<InspectorComponentEditModel>( kApplyComponentCamera, component, values ); }
+        static void gatherTransform( const Component& component, InspectorComponentEditModel::TransformSectionValues& outValues ) { test::ReflectedMethod<void( const Component&, InspectorComponentEditModel::TransformSectionValues& )>::callStatic<InspectorComponentEditModel>( kGatherComponentTransform, component, outValues ); }
         static void setLocalPosition( Component& component, const float3& position ) { test::ReflectedMethod<void( Component&, const float3& )>::callStatic<InspectorComponentEditModel>( kSetComponentLocalPosition, component, position ); }
         static void setLocalRotationDegrees( Component& component, const float3& rotationDegrees ) { test::ReflectedMethod<void( Component&, const float3& )>::callStatic<InspectorComponentEditModel>( kSetComponentLocalRotationDegrees, component, rotationDegrees ); }
     };
@@ -51,7 +51,7 @@ SW_TEST_CASE( InspectorComponentEditTest, CameraAppliesOnlyChangedProperties )
     pCamera->setFieldOfViewY( 1.0f );
     pCamera->setOrthographic( false );
 
-    sw::editor::CameraSectionValues values;
+    sw::editor::InspectorComponentEditModel::CameraSectionValues values;
     InspectorComponentEditModelTestAccess::gatherCamera( *pCamera, values );
     SW_EXPECT_NEAR( values._fovYDegrees, sw::MathUtil::toDegree( 1.0f ), 0.001f );
     SW_EXPECT_EQUAL( values._bOrthographic, static_cast<uint8>( SW_FALSE ) );
@@ -79,7 +79,7 @@ SW_TEST_CASE( InspectorComponentEditTest, TransformRotationRoundTripsInDegrees )
     SW_EXPECT_NEAR( pScene->getLocalRotation()._y, sw::MathUtil::toRadian( 90.0f ), 0.0001f );
 
     InspectorComponentEditModelTestAccess::setLocalPosition( *pScene, sw::float3{ 1.0f, 2.0f, 3.0f } );
-    sw::editor::TransformSectionValues values;
+    sw::editor::InspectorComponentEditModel::TransformSectionValues values;
     InspectorComponentEditModelTestAccess::gatherTransform( *pScene, values );
     SW_EXPECT_NEAR( values._localRotationDegrees._y, 90.0f, 0.001f );
     SW_EXPECT_NEAR( values._localPosition._z, 3.0f, 0.0001f );

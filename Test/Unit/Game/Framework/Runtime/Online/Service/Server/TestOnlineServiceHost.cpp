@@ -221,7 +221,7 @@ namespace
         NetRequestStatus _status{ NetRequestStatus::Ok };
         bool             _bAnswered{ false };
 
-        void onResponse( const OnlineResponse& response )
+        void onResponse( const OnlineServiceClient::Response& response )
         {
             _bodyBytes.assign( response._pBody, response._pBody + response._bodySize );
             _errorCode = response._errorCode;
@@ -238,7 +238,7 @@ namespace
         FakeClientService            _serviceB;
         OnlineServiceClient          _client;
 
-        ClientSide( LoopbackStreamNetwork& network, uint16 port, OnlineRetryPolicy retryPolicy = OnlineRetryPolicy::none() )
+        ClientSide( LoopbackStreamNetwork& network, uint16 port, OnlineServiceClientDesc::RetryPolicy retryPolicy = OnlineServiceClientDesc::RetryPolicy::none() )
             : _transport{ network.createTransport() }
             , _serviceA{ kProtocolA }
             , _serviceB{ kProtocolB }
@@ -274,7 +274,7 @@ namespace
         vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
 
-        explicit HostFixture( OnlineServiceHostDesc settings = makeSettings(), bool bAdminListener = false )
+        explicit HostFixture( OnlineServiceHost::Desc settings = makeSettings(), bool bAdminListener = false )
             : _network{ 13u }
             , _hostTransport{ _network.createTransport() }
             , _adminTransport{ bAdminListener ? _network.createTransport() : nullptr }
@@ -296,9 +296,9 @@ namespace
             }
         }
 
-        static OnlineServiceHostDesc makeSettings()
+        static OnlineServiceHost::Desc makeSettings()
         {
-            OnlineServiceHostDesc settings;
+            OnlineServiceHost::Desc settings;
             settings._transportSettings._ioThreadCount           = 0;
             settings._transportSettings._maxConnectionsPerRemote = 64; // 루프백 전송은 세지 않는다 — 필수 칸만 채운다(셈은 TestStreamTransport)
             settings._transportSettings._handshakeTimeout        = Duration::fromSeconds( 5 );
@@ -325,12 +325,12 @@ namespace
         }
 
         /** @brief 요청 하나를 보내고 답이 올 때까지 돕니다. */
-        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const OnlineRequestParams& params = OnlineRequestParams{} )
+        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const OnlineServiceClient::RequestParams& params = OnlineServiceClient::RequestParams{} )
         {
             ResponseRecord record;
             BitWriter      body;
             body.writeVarUint( value );
-            (void)client._client.sendRequest( method, body, params, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
+            (void)client._client.sendRequest( method, body, params, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResponseRecord::onResponse, &record ) );
             for ( int32 attempt = 0; attempt < 50 && record._bAnswered == false; ++attempt )
             {
                 step( 1 );
@@ -490,7 +490,7 @@ namespace
             for ( int32 index = 0; index < 2; ++index )
             {
                 if ( _arrHandle[index] == handle )
-                    SW_EXPECT_TRUE( _arrClient[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
+                    SW_EXPECT_TRUE( _arrClient[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineServiceClientDesc::RetryPolicy::none() } ) );
             }
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
@@ -773,7 +773,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     FakeOnlineService            adminService{ kProtocolB };
     adminService._exposure = OnlineServiceExposure::Admin;
     test::MemoryCacheFixture cache;
-    OnlineServiceHostDesc    settings = HostFixture::makeSettings();
+    OnlineServiceHost::Desc  settings = HostFixture::makeSettings();
     settings._pCacheStore             = &cache._store;
     {
         OnlineServiceHost host;
@@ -806,7 +806,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
 
 SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
 {
-    OnlineServiceHostDesc settings           = HostFixture::makeSettings();
+    OnlineServiceHost::Desc settings         = HostFixture::makeSettings();
     settings._requestBurstPerRemote          = 6; // 서버 전체 창은 3 개 · 30 초다(`SharedWindowLimit::fromBucket`)
     settings._requestRefillIntervalPerRemote = Duration::fromSeconds( 10 );
     HostFixture fixture( settings );
@@ -819,7 +819,7 @@ SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
     BitWriter      bigBody;
     vector<uint8>  bytes( static_cast<size_t>( OnlineLimit::kMaxRequestBodySize ) + 1, 7 );
     bigBody.writeBytes( bytes.data(), static_cast<int32>( bytes.size() ) );
-    (void)client._client.sendRequest( kRangeA + kEcho, bigBody, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
+    (void)client._client.sendRequest( kRangeA + kEcho, bigBody, OnlineServiceClient::RequestParams{}, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
     fixture.step( 10 );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, oversized._errorCode );
 
@@ -848,7 +848,7 @@ SW_TEST_CASE( OnlineServiceHostTest, LateAnswersUseTheTokenAndAnswersAfterCloseA
     // 답하기 전에 연결이 닫히면 그 답은 버려진다.
     fixture._serviceA._bHoldLateAnswers = SW_TRUE;
     ResponseRecord orphan;
-    (void)client._client.sendRequest( kRangeA + kOnlineServiceHostTestLate, BitWriter{}, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
+    (void)client._client.sendRequest( kRangeA + kOnlineServiceHostTestLate, BitWriter{}, OnlineServiceClient::RequestParams{}, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
     fixture.step( 6 );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._listLateToken.size() );
     const NetRequestToken held = fixture._serviceA._listLateToken[0];
@@ -955,7 +955,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandle
     fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, kRangeA + kLogin, 11 );
-    OnlineRequestParams params;
+    OnlineServiceClient::RequestParams params;
     params._idempotencyKey = NetIdempotencyKey::create();
     const int32 before     = fixture._serviceB._handledCount;
     SW_EXPECT_TRUE( fixture.call( client, kRangeB + kOnlineServiceHostTestCount, 0, params )._status == NetRequestStatus::Ok );
@@ -971,7 +971,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
     fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, kRangeA + kLogin, 11 );
-    OnlineRequestParams params;
+    OnlineServiceClient::RequestParams params;
     params._idempotencyKey = NetIdempotencyKey::create();
     const int32 before     = fixture._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.call( client, kRangeB + kFail, 0, params )._errorCode );
@@ -986,11 +986,11 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
 
 SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
 {
-    MemoryCacheDatabase   database{ ClockReference::realTime() };
-    MemoryCacheStore      writer( &database );
-    MemoryCacheStore      hostCache( &database );
-    OnlineServiceHostDesc settings = HostFixture::makeSettings();
-    settings._pCacheStore          = &hostCache;
+    MemoryCacheDatabase     database{ ClockReference::realTime() };
+    MemoryCacheStore        writer( &database );
+    MemoryCacheStore        hostCache( &database );
+    OnlineServiceHost::Desc settings = HostFixture::makeSettings();
+    settings._pCacheStore            = &hostCache;
     HostFixture fixture( settings );
     (void)writer.submit( CacheRequest::makeSet( "a", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 1 } ), sw::Duration::zero() ) );    // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
     (void)writer.submit( CacheRequest::makeSet( "b", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 2, 2 } ), sw::Duration::zero() ) ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
@@ -1009,14 +1009,14 @@ SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
 
 SW_TEST_CASE( OnlineServiceHostTest, ServerBusMessagesFanOutToSubscribedServices )
 {
-    MetricRegistry        registry;
-    ServerBusReadLog      readLog( registry );
-    LocalServerBusBroker  broker;
-    LocalServerBus        busOfHost( &broker, 1 );
-    LocalServerBus        busOfOther( &broker, 2 );
-    OnlineServiceHostDesc settings = HostFixture::makeSettings();
-    settings._pServerBusTransport  = &busOfHost;
-    settings._pServerBusReadLog    = &readLog;
+    MetricRegistry          registry;
+    ServerBusReadLog        readLog( registry );
+    LocalServerBusBroker    broker;
+    LocalServerBus          busOfHost( &broker, 1 );
+    LocalServerBus          busOfOther( &broker, 2 );
+    OnlineServiceHost::Desc settings = HostFixture::makeSettings();
+    settings._pServerBusTransport    = &busOfHost;
+    settings._pServerBusReadLog      = &readLog;
     HostFixture        fixture( settings );
     Subscription       subscriptionA = fixture._host.subscribeServerBus( "sd.changed", &fixture._serviceA );
     const Subscription subscriptionB = fixture._host.subscribeServerBus( "sd.changed", &fixture._serviceB );
@@ -1051,16 +1051,16 @@ SW_TEST_CASE( OnlineServiceHostTest, SubscribingWithoutABusTransportIsAnAssembly
  */
 SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCacheReplies )
 {
-    MemoryCacheDatabase   database{ ClockReference::realTime() };
-    MemoryCacheStore      hostCache( &database );
-    MetricRegistry        registry;
-    ServerBusReadLog      readLog( registry );
-    LocalServerBusBroker  broker;
-    LocalServerBus        busOfHost( &broker, 1 );
-    OnlineServiceHostDesc settings = HostFixture::makeSettings();
-    settings._pCacheStore          = &hostCache;
-    settings._pServerBusTransport  = &busOfHost;
-    settings._pServerBusReadLog    = &readLog;
+    MemoryCacheDatabase     database{ ClockReference::realTime() };
+    MemoryCacheStore        hostCache( &database );
+    MetricRegistry          registry;
+    ServerBusReadLog        readLog( registry );
+    LocalServerBusBroker    broker;
+    LocalServerBus          busOfHost( &broker, 1 );
+    OnlineServiceHost::Desc settings = HostFixture::makeSettings();
+    settings._pCacheStore            = &hostCache;
+    settings._pServerBusTransport    = &busOfHost;
+    settings._pServerBusReadLog      = &readLog;
     HostFixture        fixture( settings );
     const Subscription subscription    = fixture._host.subscribeServerBus( "sd.changed", &fixture._serviceA );
     const Subscription cacheReplyOwner = fixture._host.getCacheRouter().createReplySubscription();
@@ -1092,8 +1092,8 @@ SW_TEST_CASE( OnlineServiceHostTest, SharedEndpointClientsEachHelloAndGetTheirOw
     {
         BitWriter body;
         body.writeVarUint( 100u + static_cast<uint64>( index ) );
-        (void)bots._arrClient[index].sendRequest( kRangeA + kLogin, body, OnlineRequestParams{},
-                                                  SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &arrRecord[index] ) );
+        (void)bots._arrClient[index].sendRequest( kRangeA + kLogin, body, OnlineServiceClient::RequestParams{},
+                                                  SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResponseRecord::onResponse, &arrRecord[index] ) );
     }
     for ( int32 index = 0; index < 10; ++index )
     {
@@ -1125,7 +1125,7 @@ SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAc
         LogContext::Scope scope( caller ); // 클라이언트 쪽 문맥 — 요청 머리에 실린다
         BitWriter         body;
         body.writeVarUint( 0u );
-        (void)client._client.sendRequest( kRangeA + kSecure, body, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
+        (void)client._client.sendRequest( kRangeA + kSecure, body, OnlineServiceClient::RequestParams{}, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResponseRecord::onResponse, &record ) );
     }
     for ( int32 attempt = 0; attempt < 50 && record._bAnswered == false; ++attempt )
     {
@@ -1143,7 +1143,7 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingPendingCallLimit )
 {
     LoopbackStreamNetwork        network{ 13u };
     unique_ptr<IStreamTransport> transport = network.createTransport();
-    OnlineServiceHostDesc        settings  = HostFixture::makeSettings();
+    OnlineServiceHost::Desc      settings  = HostFixture::makeSettings();
     settings._maxPendingCallsPerService    = 0;
     OnlineServiceHost host;
     SW_EXPECT_FALSE( host.initialize( transport.get(), settings ).has_value() );
@@ -1160,14 +1160,14 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingCacheOrBurstBelowTw
         SW_EXPECT_FALSE( host.initialize( transport.get(), HostFixture::makeSettings() ).has_value() ); // 캐시 없음
     }
     {
-        OnlineServiceHostDesc settings  = HostFixture::makeSettings();
-        settings._pCacheStore           = &cache._store;
-        settings._requestBurstPerRemote = 1;
+        OnlineServiceHost::Desc settings = HostFixture::makeSettings();
+        settings._pCacheStore            = &cache._store;
+        settings._requestBurstPerRemote  = 1;
         OnlineServiceHost host;
         SW_EXPECT_FALSE( host.initialize( transport.get(), settings ).has_value() );
     }
     {
-        OnlineServiceHostDesc settings   = HostFixture::makeSettings();
+        OnlineServiceHost::Desc settings = HostFixture::makeSettings();
         settings._pCacheStore            = &cache._store;
         settings._requestBurstPerAccount = 1;
         OnlineServiceHost host;
@@ -1194,11 +1194,11 @@ SW_TEST_CASE( OnlineServiceHostTest, RequestsAreRefusedWhenTheCacheCannotCount )
 SW_TEST_CASE( OnlineServiceHostTest, TwoHostsShareOneAccountRequestWindow )
 {
     // 서버마다 제 캐시 연결(저장소)을 두고 데이터는 하나를 나눈다. 연결 하나를 둘이 나누면 한쪽 라우터가 다른 쪽 답까지 가져간다
-    ManualClock           clock{ MonotonicMilliseconds{ 1000 } };
-    MemoryCacheDatabase   database{ clock };
-    MemoryCacheStore      storeOfFirst( &database );
-    MemoryCacheStore      storeOfSecond( &database );
-    OnlineServiceHostDesc settings   = HostFixture::makeSettings();
+    ManualClock             clock{ MonotonicMilliseconds{ 1000 } };
+    MemoryCacheDatabase     database{ clock };
+    MemoryCacheStore        storeOfFirst( &database );
+    MemoryCacheStore        storeOfSecond( &database );
+    OnlineServiceHost::Desc settings = HostFixture::makeSettings();
     settings._requestBurstPerAccount = 6; // 창은 3 개 · 0.3 초다(기본 보충 간격 100 ms). 시계를 밀지 않아 창이 닫히지 않는다
     settings._pCacheStore            = &storeOfFirst;
     HostFixture first( settings );
@@ -1225,7 +1225,7 @@ SW_TEST_CASE( OnlineServiceHostTest, TwoHostsShareOneAccountRequestWindow )
 SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
 {
     HostFixture fixture;
-    ClientSide  client( fixture._network, fixture.getPort(), OnlineRetryPolicy::make( 2 ) );
+    ClientSide  client( fixture._network, fixture.getPort(), OnlineServiceClientDesc::RetryPolicy::make( 2 ) );
     fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, kRangeA + kLogin, 12 );
@@ -1239,7 +1239,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     before                           = fixture._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.call( client, kRangeB + kFail, 0 )._errorCode );
     SW_EXPECT_EQUAL( before + 1, fixture._serviceB._handledCount ); // 멱등 키가 없으면 적용됐는지 모르므로 다시 보내지 않는다
-    OnlineRequestParams keyed;
+    OnlineServiceClient::RequestParams keyed;
     keyed._idempotencyKey = NetIdempotencyKey::create();
     before                = fixture._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.call( client, kRangeB + kFail, 0, keyed )._errorCode );
@@ -1254,10 +1254,10 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
 /** @brief [OnlineServiceHostTest] 도배 제한에 걸린 요청은 서버가 답한 시간(창이 닫힐 때)만큼 기다렸다가 다시 보낸다. 백오프만 따르면 창 안에서 재시도를 다 쓴다 */
 SW_TEST_CASE( OnlineServiceHostTest, ClientWaitsForTheRateLimitWindow )
 {
-    OnlineServiceHostDesc settings   = HostFixture::makeSettings();
+    OnlineServiceHost::Desc settings = HostFixture::makeSettings();
     settings._requestBurstPerAccount = 6; // 창은 3 개 · 0.3 초다(기본 보충 간격 100 ms)
     HostFixture fixture( settings );
-    ClientSide  client( fixture._network, fixture.getPort(), OnlineRetryPolicy::make( 1 ) ); // 첫 백오프는 0.1 초 안이다
+    ClientSide  client( fixture._network, fixture.getPort(), OnlineServiceClientDesc::RetryPolicy::make( 1 ) ); // 첫 백오프는 0.1 초 안이다
     fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, kRangeA + kLogin, 12 );
@@ -1267,7 +1267,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientWaitsForTheRateLimitWindow )
     }
 
     ResponseRecord over;
-    (void)client._client.sendRequest( kRangeA + kEcho, BitWriter{}, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &over ) );
+    (void)client._client.sendRequest( kRangeA + kEcho, BitWriter{}, OnlineServiceClient::RequestParams{}, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResponseRecord::onResponse, &over ) );
     for ( int32 index = 0; index < 60 && over._bAnswered == false; ++index )
     {
         fixture._cache._clock.advance( Duration::fromMilliseconds( 10 ) ); // 창은 캐시 시계로 닫힌다. 리그의 한 걸음과 같은 길이다
@@ -1283,8 +1283,8 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientWaitsForTheRateLimitWindow )
  */
 SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRefusedAccepts )
 {
-    MetricRegistry        registry; // 호스트보다 먼저 서고 늦게 진다(호스트가 시리즈를 빌린다)
-    OnlineServiceHostDesc settings              = HostFixture::makeSettings();
+    MetricRegistry          registry; // 호스트보다 먼저 서고 늦게 진다(호스트가 시리즈를 빌린다)
+    OnlineServiceHost::Desc settings            = HostFixture::makeSettings();
     settings._pMetricRegistry                   = &registry;
     settings._transportSettings._maxConnections = 1;
     HostFixture fixture( settings );
@@ -1292,8 +1292,8 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRef
     { return registry.registerCounter( pName, "" )->getValue(); };
     const auto readDisconnectCount = [&registry]( StreamCloseReason reason )
     {
-        const vector<MetricLabel> listLabel{
-            MetricLabel{ "reason", EnumNameCache::getEnumName( reason ) }
+        const vector<MetricRegistry::Label> listLabel{
+            MetricRegistry::Label{ "reason", EnumNameCache::getEnumName( reason ) }
         };
         return registry.registerCounter( "service_stream_disconnects_total", "", listLabel )->getValue();
     };
@@ -1350,9 +1350,9 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRef
  */
 SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCloseOutOnShutdownAndDoNotRecountAfterARestart )
 {
-    MetricRegistry        registry; // 호스트보다 먼저 서고 늦게 진다(호스트가 시리즈를 빌린다)
-    OnlineServiceHostDesc settings = HostFixture::makeSettings();
-    settings._pMetricRegistry      = &registry;
+    MetricRegistry          registry; // 호스트보다 먼저 서고 늦게 진다(호스트가 시리즈를 빌린다)
+    OnlineServiceHost::Desc settings = HostFixture::makeSettings();
+    settings._pMetricRegistry        = &registry;
     HostFixture    fixture( settings );
     ClientSide     client( fixture._network, fixture.getPort() );
     MetricCounter* pAccepted = registry.registerCounter( "service_stream_accepted_total", "" );
@@ -1365,8 +1365,8 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCloseOutOnShutdownAndDoNotReco
 
     fixture._listClient.clear();
     fixture._host.shutdown();
-    const vector<MetricLabel> listShutdownLabel{
-        MetricLabel{ "reason", EnumNameCache::getEnumName( StreamCloseReason::Shutdown ) }
+    const vector<MetricRegistry::Label> listShutdownLabel{
+        MetricRegistry::Label{ "reason", EnumNameCache::getEnumName( StreamCloseReason::Shutdown ) }
     };
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.registerCounter( "service_stream_disconnects_total", "", listShutdownLabel )->getValue() );
     SW_EXPECT_TRUE( pOpen->getValue() < 0.5 );

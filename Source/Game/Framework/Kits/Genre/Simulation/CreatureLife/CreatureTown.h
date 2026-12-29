@@ -90,14 +90,6 @@ namespace sw
         int32         _rotation{ 0 };    ///< 0..3 범위이며 90° 단위이다
     };
 
-    /** @brief `CreatureTown::setObjects` 에 넘기는 셀 하나와 놓을 오브젝트입니다(빈 id 는 비우기). */
-    struct CreatureObjectCell
-    {
-        hashed_string _object{};
-        int32         _x{ 0 };
-        int32         _y{ 0 };
-    };
-
     /** @brief 마을에 사는 생물 하나입니다. */
     REFLECT()
     struct TownCreature
@@ -172,6 +164,14 @@ namespace sw
     class SW_KIT_API CreatureTown
     {
     public:
+        /** @brief `CreatureTown::setObjects` 에 넘기는 셀 하나와 놓을 오브젝트입니다(빈 id 는 비우기). */
+        struct ObjectCell
+        {
+            hashed_string _object{};
+            int32         _x{ 0 };
+            int32         _y{ 0 };
+        };
+
         REFLECT_BODY();
 
         static constexpr StateFormatDesc kStateFormat{ "CTWN" };
@@ -192,7 +192,7 @@ namespace sw
          * @brief 칸 여럿에 오브젝트를 놓고 서식지는 끝에 한 번만 맞춥니다(칸마다 맞추면 중간 모양이 서식지 생김 · 사라짐 알림과 번호를 쓴다).
          * @param outListRefused 놓지 못한 칸의 @p listCell 안 번호입니다(앞 내용은 비운다). `setObject` 와 같은 까닭으로 거절한다.
          */
-        void setObjects( const vector<CreatureObjectCell>& listCell, vector<size_t>& outListRefused );
+        void setObjects( const vector<ObjectCell>& listCell, vector<size_t>& outListRefused );
         /** @brief `setObject` 가 이 셀에 @p object 를 받는지 반환합니다. 마을 안이고, 같은 오브젝트 · 비우기이거나 그 셀의 공유 땅을 쓸 수 있어야 합니다. 값을 치르고 놓는 쪽이 치르기 전에 봅니다. */
         [[nodiscard]] bool canSetObject( int32 x, int32 y, const hashed_string& object ) const;
         /** @brief 날, 시, 시간대, 날씨로 이번 시의 방문을 굴리고, 찾아온 수를 반환합니다. */

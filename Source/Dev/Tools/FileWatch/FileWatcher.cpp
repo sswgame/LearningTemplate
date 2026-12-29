@@ -65,11 +65,11 @@ namespace sw
         _bWatchLost = true;
     }
 
-    FileWatchPollResult FileWatcher::pollEvents( vector<FileChangeEvent>& outListEvent )
+    FileWatcher::WatchPollResult FileWatcher::pollEvents( vector<FileChangeEvent>& outListEvent )
     {
         scoped_lock<mutex> lock{ _eventMutex };
 
-        FileWatchPollResult result{};
+        WatchPollResult result{};
         result._eventCount = static_cast<uint32>( _listEventQueue.size() );
         if ( result._eventCount > 0 )
         {

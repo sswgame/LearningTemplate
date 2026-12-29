@@ -42,40 +42,10 @@ namespace sw
     class SkeletalMeshComponent;
     class SocketSet;
 
-    /**
-     * @class PoseModifierCurveSource
-     * @brief 리그(`RigInstance::setCurveSource`)가 노드 가중치 커브를 읽을 때 같은 유닛 애니메이터의 이번 프레임 커브 값을 줍니다. 컴포넌트가 하나 보관합니다.
-     */
-    class SW_API PoseModifierCurveSource final : public IRigCurveSource
-    {
-    public:
-        explicit PoseModifierCurveSource( const PoseModifierComponent& owner );
-        float32 getCurveValue( const hashed_string& curveName ) const override;
-
-    private:
-        const PoseModifierComponent& _owner;
-    };
-
-    /**
-     * @class PoseModifierSocketResolver
-     * @brief 리그(`RigInstance::initialize`)가 자기 유닛의 소켓 이름을 풀 때 해석된 소켓 테이블이나 소켓 에셋으로 답합니다. 컴포넌트가 하나 보관합니다.
-     */
-    class SW_API PoseModifierSocketResolver final : public IRigSocketResolver
-    {
-    public:
-        explicit PoseModifierSocketResolver( const PoseModifierComponent& owner );
-        RigSocketLookup findSocket( const hashed_string& socketName, hashed_string& outParentBone, BoneTransform& outLocal ) const override;
-
-    private:
-        const PoseModifierComponent& _owner;
-    };
-
     /** @class PoseModifierComponent @brief 파일 머리말 참고. */
     REFLECT( Category = "Character", DisplayName = "Pose Modifier", Tooltip = "Post-process rig (IK, constraints, spring bones) evaluated after the animation graph and before skinning" )
     class SW_API PoseModifierComponent : public Component
     {
-        friend class PoseModifierCurveSource;
-        friend class PoseModifierSocketResolver;
 
     public:
         REFLECT_BODY();
@@ -146,6 +116,34 @@ namespace sw
         const float4x4& getPreparedWorldMatrix() const { return _worldFromModel; }
 
     private:
+        /**
+         * @class CurveSource
+         * @brief 리그(`RigInstance::setCurveSource`)가 노드 가중치 커브를 읽을 때 같은 유닛 애니메이터의 이번 프레임 커브 값을 줍니다. 컴포넌트가 하나 보관합니다.
+         */
+        class SW_API CurveSource final : public IRigCurveSource
+        {
+        public:
+            explicit CurveSource( const PoseModifierComponent& owner );
+            float32 getCurveValue( const hashed_string& curveName ) const override;
+
+        private:
+            const PoseModifierComponent& _owner;
+        };
+
+        /**
+         * @class SocketResolver
+         * @brief 리그(`RigInstance::initialize`)가 자기 유닛의 소켓 이름을 풀 때 해석된 소켓 테이블이나 소켓 에셋으로 답합니다. 컴포넌트가 하나 보관합니다.
+         */
+        class SW_API SocketResolver final : public IRigSocketResolver
+        {
+        public:
+            explicit SocketResolver( const PoseModifierComponent& owner );
+            RigSocketLookup findSocket( const hashed_string& socketName, hashed_string& outParentBone, BoneTransform& outLocal ) const override;
+
+        private:
+            const PoseModifierComponent& _owner;
+        };
+
         /** @brief 바깥 대상 하나의 런타임 상태입니다. */
         struct ExternalTarget
         {
@@ -206,7 +204,7 @@ namespace sw
         bool hasCycleWith( const SkeletalMeshComponent* pUpstream ) const;
         /** @brief 물리 에셋의 구와 캡슐을 스프링 공유 충돌체로 옮깁니다. */
         void loadSharedColliders();
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkRig` 이 표를 짓는다). 커브 출처와 소켓 해석은 `PoseModifierCurveSource` · `PoseModifierSocketResolver` 가 따로 맡는다.
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkRig` 이 표를 짓는다). 커브 출처와 소켓 해석은 `CurveSource` · `SocketResolver` 가 따로 맡는다.
         bool isAnimationActive() const;
         /** @brief 켜져 있고 평가할 노드(켜짐 · 가중치 > 0 · LOD 로 꺼지지 않음)가 있을 때만 포즈를 쓴다 — `RigInstance::canWritePose`, 평가가 같은 판정으로 건너뛴다. */
         AnimationPoseAccess getPoseAccess() const;
@@ -230,10 +228,10 @@ namespace sw
         AssetRef<PhysicsAsset> _physicsAssetPath;
 
         PROPERTY( NoSave )
-        PoseModifierCurveSource _curveSource; ///< 리그의 커브 출처다(`_instance` 가 빌린다)
+        CurveSource _curveSource; ///< 리그의 커브 출처다(`_instance` 가 빌린다)
         PROPERTY( NoSave )
-        PoseModifierSocketResolver _socketResolver;  ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
-        Subscription               _boneRequirement; ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
+        SocketResolver _socketResolver;  ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
+        Subscription   _boneRequirement; ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
         PROPERTY( NoSave )
         RigInstance               _instance;
         SharedAssetRef<RigAsset>  _asset;

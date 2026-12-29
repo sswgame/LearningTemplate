@@ -37,23 +37,23 @@ namespace sw::editor
         MapValue, ///< 맵 항목의 값 — 키 글이 `_keyText` 인 항목
     };
 
-    /**
-     * @brief 경로 마디 하나입니다.
-     * @details 맵 항목은 순번 대신 키 글로 가리킨다. 요청은 한 틱 뒤 게임 단계에 적용되고 그 사이 맵 순회 차례가 같다는 계약이 없다(유니티 `SerializedProperty` 도 사전 항목은 키로 찾는다).
-     */
-    struct PropertyPathNode
-    {
-        hashed_string    _name{};       ///< `Field` 의 필드 이름
-        uint32           _ordinal{ 0 }; ///< `Element` 의 자리
-        PropertyPathStep _step{ PropertyPathStep::Field };
-        string           _keyText{}; ///< `MapValue` 의 키 글(`tryGetMapKeyText` 로 짓는다)
-    };
-
     /** @brief 대상 인스턴스에서 값 자리까지의 경로입니다 — 깊이 0 프로퍼티(`_root`)와 그 아래 마디. 되돌리기 · 알림의 단위는 `_root` 다. */
     struct PropertyEditPath
     {
-        hashed_string            _root{};
-        vector<PropertyPathNode> _listNode{};
+        /**
+         * @brief 경로 마디 하나입니다.
+         * @details 맵 항목은 순번 대신 키 글로 가리킨다. 요청은 한 틱 뒤 게임 단계에 적용되고 그 사이 맵 순회 차례가 같다는 계약이 없다(유니티 `SerializedProperty` 도 사전 항목은 키로 찾는다).
+         */
+        struct Node
+        {
+            hashed_string    _name{};       ///< `Field` 의 필드 이름
+            uint32           _ordinal{ 0 }; ///< `Element` 의 자리
+            PropertyPathStep _step{ PropertyPathStep::Field };
+            string           _keyText{}; ///< `MapValue` 의 키 글(`tryGetMapKeyText` 로 짓는다)
+        };
+
+        hashed_string _root{};
+        vector<Node>  _listNode{};
     };
 
     /** @brief 편집 종류입니다 — 그리드 모델의 쓰기 명령 하나에 하나. */

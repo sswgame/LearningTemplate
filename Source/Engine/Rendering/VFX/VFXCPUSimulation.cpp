@@ -139,9 +139,9 @@ namespace sw
             particle._velocity        = float3::transformVector( particle._velocity, _emitterToSimulation );
             // 트인 하늘에서만 태어난다(강수) — 지붕이 생성 상자보다 높은 실내에서 비가 생기지 않는다. 생성은 초당 수백이라 한 번의 광선은 단계마다의 충돌보다 싸다
             // (언리얼 · 유니티 강수가 위에서 내려다본 가림 깊이를 보는 자리 — 물리 광선이라 따로 그리지 않는다).
-            VFXCollisionHit roof{};
-            const bool      bLooksUp = def._collision._openSkyDistance > 0.0f && pCollision != nullptr;
-            const float3    sky      = particle._position + float3{ 0.0f, def._collision._openSkyDistance, 0.0f };
+            IVFXCollisionScene::Hit roof{};
+            const bool              bLooksUp = def._collision._openSkyDistance > 0.0f && pCollision != nullptr;
+            const float3            sky      = particle._position + float3{ 0.0f, def._collision._openSkyDistance, 0.0f };
             if ( bLooksUp && pCollision->raycastSegment( particle._position, sky, def._collision._layerMask, roof ) )
                 continue;
             (void)_freeSlot.tryPop( particle._instanceSlot ); // spawnCount 가 빈 칸 수 이하라 늘 있다
@@ -199,8 +199,8 @@ namespace sw
 
     bool VFXCPUSimulation::resolveCollision( Particle& particle, const float3& from, const IVFXCollisionScene& collision ) const
     {
-        const VFXEmitterDef& def = getDef();
-        VFXCollisionHit      hit{};
+        const VFXEmitterDef&    def = getDef();
+        IVFXCollisionScene::Hit hit{};
         if ( collision.raycastSegment( from, particle._position, def._collision._layerMask, hit ) == false )
             return true;
         if ( def._collision._mode == VFXCollisionMode::Kill )

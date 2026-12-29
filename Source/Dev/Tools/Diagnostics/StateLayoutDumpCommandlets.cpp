@@ -33,7 +33,7 @@ namespace sw
         {
             static bool isRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kWriteStateLayouts ); }
 
-            static bool run( CommandletContext& context )
+            static bool run( CommandletRegistration::Context& context )
             {
                 AbsolutePath outputPath;
                 context._commandLine.overrideIfGiven( DevToolsArguments::kWriteStateLayouts, outputPath );

@@ -226,7 +226,7 @@ namespace sw
         // 이름 · 경로 형식은 빈 글이 "없음" 이다. `string` 은 넣지 않는다 — 글 칸은 빈 값이 뜻 있는 값일 수 있다(명령 표의 "단축키 없음" 같은 고정 열).
         // 다른 데이터를 가리키는 이름은 hashed_string 으로 둔다(리플렉션 파서가 기본값을(`PROPERTY( Required )` · `DefaultName`), 이 판정이 빈 값을 막는다).
         // 형식 이름은 파서가 정규화해 싣는다(`AssetRef<T>` 는 "AssetRef", `sw::` 없음) — 철자를 다듬지 않고 정규 이름(인턴된 이름)끼리 견준다.
-        static const hashed_string kArrNameType[] = { hashed_string( PredefinedNameType::NameType_hashed_string ), hashed_string( PredefinedNameType::NameType_TagID ),
+        static const hashed_string kArrNameType[] = { hashed_string( hashed_string::PredefinedNameType::NameType_hashed_string ), hashed_string( hashed_string::PredefinedNameType::NameType_TagID ),
                                                       hashed_string( "FlagName" ),
                                                       hashed_string( "AttributeName" ),
                                                       hashed_string( AssetTagName::kTypeName ),
@@ -274,7 +274,7 @@ namespace sw
         const EnumInfo* const pEnum = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findEnum( prop._container._keyTypeName );
         if ( pEnum == nullptr )
             return; // 열거형을 모르면 키를 읽지도 못한다 — 읽기가 orphan 으로 알렸다
-        for ( const EnumeratorInfo& enumerator : pEnum->_listEnumerator )
+        for ( const EnumInfo::EnumeratorInfo& enumerator : pEnum->_listEnumerator )
         {
             if ( VectorUtil::contains( listWrittenKey, enumerator._name.view() ) )
                 continue;

@@ -134,7 +134,7 @@ namespace sw
         {
             slots.markAllDirty();
         }
-        for ( RHIRootConstants& constants : _bindings._arrRootConstants )
+        for ( RHIRecordingBindings::RootConstants& constants : _bindings._arrRootConstants )
         {
             constants.markAllDirty();
         }
@@ -245,14 +245,14 @@ namespace sw
 
     void IRHICommandContext::writeRootConstants( RHIBindPoint point, uint32 count, const void* pData, uint32 firstDword, const utf8* pOperation )
     {
-        RHIRootConstants&          constants = _bindings.getRootConstants( point );
-        const RHIRootConstantWrite result    = constants.write( count, pData, firstDword );
+        RHIRecordingBindings::RootConstants& constants = _bindings.getRootConstants( point );
+        const RHIRootConstantWrite           result    = constants.write( count, pData, firstDword );
         if ( result == RHIRootConstantWrite::Overflow )
             getContextDevice().getDrawDiagnostics().reportRootConstantsOverflow( pOperation, firstDword, count, shaderslot::kRootConstantDwords );
         if constexpr ( build::kShipping == false )
         {
             if ( result == RHIRootConstantWrite::Written )
-                constants._pendingMask |= RHIRootConstants::makeDwordMask( count, firstDword );
+                constants._pendingMask |= RHIRecordingBindings::RootConstants::makeDwordMask( count, firstDword );
         }
     }
 
@@ -269,8 +269,8 @@ namespace sw
     {
         if constexpr ( build::kShipping == false )
         {
-            RHIRootConstants& constants = _bindings.getRootConstants( point );
-            const uint32      mismatch  = constants.consumeForDraw();
+            RHIRecordingBindings::RootConstants& constants = _bindings.getRootConstants( point );
+            const uint32                         mismatch  = constants.consumeForDraw();
             if ( mismatch != 0 )
                 getContextDevice().getDrawDiagnostics().reportRootConstantsMismatch( pOperation, constants._requiredDwords, constants._pipelineMask, mismatch );
         }

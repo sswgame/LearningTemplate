@@ -115,7 +115,7 @@ namespace sw
                 const ItemDef* const  pNew    = catalog.find( itemID );
                 const bool            bKnown  = pOld != nullptr && pNew != nullptr;
                 vector<hashed_string> listSocketed; // 칸 종류는 id 로 가린다(품질은 형태와 무관하다)
-                for ( const SocketedItem& socketed : target._listSocketed )
+                for ( const InventorySlot::SocketedItem& socketed : target._listSocketed )
                 {
                     listSocketed.push_back( socketed._itemID );
                 }
@@ -167,7 +167,7 @@ namespace sw
                 if ( pGem == nullptr )
                     return InventoryCommandResult::EmptySlot;
                 const ItemDef* pGemDef = bag.getCatalog().find( pGem->_itemID );
-                // 칸에는 겹침 키(id · 품질)만 남는다(`SocketedItem`) — 개체 상태가 있는 것(서버 개체 포함)은 끼우면 그 상태를 잃으므로 받지 않는다
+                // 칸에는 겹침 키(id · 품질)만 남는다(`InventorySlot::SocketedItem`) — 개체 상태가 있는 것(서버 개체 포함)은 끼우면 그 상태를 잃으므로 받지 않는다
                 const bool bFits = pGemDef != nullptr && pGem->hasInstanceState() == false && pDef->canSocket( socket, *pGemDef );
                 if ( bFits == false )
                     return InventoryCommandResult::Refused;
@@ -179,7 +179,7 @@ namespace sw
                 const InventorySlot* pTarget = ItemWorkshop::findTarget( bag, equipment, equipSlot, bagSlot );
                 if ( pTarget == nullptr )
                     return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
-                const SocketedItem socketed = pTarget->getSocketed( socket );
+                const InventorySlot::SocketedItem socketed = pTarget->getSocketed( socket );
                 if ( socketed.isEmpty() )
                     return InventoryCommandResult::EmptySlot;
                 return bag.hasRoomFor( socketed._itemID, 1, socketed._quality ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;

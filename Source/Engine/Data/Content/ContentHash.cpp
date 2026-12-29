@@ -77,14 +77,14 @@ namespace sw
     {
         FileStat fileStat{};
         if ( FileUtil::tryGetFileStat( absPath, fileStat ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "file cannot be sized for its content hash", absPath.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "file cannot be sized for its content hash", absPath.str() } );
         const uint64  fileSize = fileStat._sizeBytes;
         uint64        state    = kInitialState;
         vector<uint8> chunk;
         for ( uint64 offset = 0; offset < fileSize; offset += kStreamChunkBytes )
         {
             if ( FileUtil::readFile( absPath, chunk, ByteRange{ offset, MathUtil::min( kStreamChunkBytes, fileSize - offset ) } ).has_value() == false )
-                return unexpected( Error{ ErrorType::ExternalFailure, "file cannot be read for its content hash", absPath.str() } );
+                return unexpected( Error{ Error::Type::ExternalFailure, "file cannot be read for its content hash", absPath.str() } );
             state = appendBytes( state, chunk.data(), chunk.size() );
             if ( pOutByteCount != nullptr )
                 *pOutByteCount += chunk.size();
@@ -203,7 +203,7 @@ namespace sw
         AssetScanCache       file{ kCacheVersion };
         const expected<void> loaded = file.load( cachePath );
         if ( loaded.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "content hash cache cannot be loaded", cachePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "content hash cache cannot be loaded", cachePath.str() } );
         vector<pair<string, Entry>> listLoaded;
         bool                        bMalformed = false;
         file.forEachEntry( [&listLoaded, &bMalformed]( const string& key, const FileStat& fileStat, const vector<uint8>& payload )
@@ -219,7 +219,7 @@ namespace sw
             listLoaded.emplace_back( key, Entry{ fileStat, hash, 0 } );
         } );
         if ( bMalformed )
-            return unexpected( Error{ ErrorType::InvalidArgument, "content hash cache is truncated or malformed", cachePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "content hash cache is truncated or malformed", cachePath.str() } );
         scoped_lock<mutex> lock{ _mutex };
         for ( const auto& [key, entry] : listLoaded )
         {
@@ -236,7 +236,7 @@ namespace sw
         {
             scoped_lock<mutex> lock{ _mutex };
             if ( _cachePath.empty() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "content hash cache has no path - call load first" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "content hash cache has no path - call load first" } );
             cachePath = _cachePath;
             for ( const auto& [key, entry] : _mapEntry )
             {
@@ -249,7 +249,7 @@ namespace sw
             }
         }
         if ( file.save( cachePath ).has_value() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "content hash cache cannot be written", cachePath.str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "content hash cache cannot be written", cachePath.str() } );
         return {};
     }
 

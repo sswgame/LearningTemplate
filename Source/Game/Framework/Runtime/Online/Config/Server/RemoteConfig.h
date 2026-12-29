@@ -43,13 +43,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 실험 변형 하나입니다. */
-    struct RemoteConfigVariant
-    {
-        string _name{}; ///< `[0-9a-z_]` 이다
-        int32  _weightBasisPoints{ 0 };
-    };
-
     /** @brief 값 하나입니다. 원격 설정 표(`remote_config`)의 레코드 형식이기도 하다. */
     REFLECT()
     struct RemoteConfigValue
@@ -82,6 +75,13 @@ namespace sw
     class SW_GAME_API RemoteConfig
     {
     public:
+        /** @brief 실험 변형 하나입니다. */
+        struct Variant
+        {
+            string _name{}; ///< `[0-9a-z_]` 이다
+            int32  _weightBasisPoints{ 0 };
+        };
+
         REFLECT_BODY( DevReflect );
 
         RemoteConfig();
@@ -111,7 +111,7 @@ namespace sw
 
         static const ServiceRecordTable<RemoteConfigValue>& getTable(); ///< "remote_config"
         /** @brief 실험 값 `이름:비중;이름:비중` 을 읽습니다. 이름 규칙, 비중(1 이상), 합 10000, 같은 이름 두 번이 틀리면 false 입니다. */
-        [[nodiscard]] static bool parseVariants( string_view text, vector<RemoteConfigVariant>& outListVariant );
+        [[nodiscard]] static bool parseVariants( string_view text, vector<Variant>& outListVariant );
         /** @brief 계정의 출시 버킷(0..9999)입니다. `isFeatureEnabled` 가 비율과 비교합니다. */
         static int32 computeRolloutBucket( string_view flag, uint64 accountID );
 

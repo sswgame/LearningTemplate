@@ -68,7 +68,7 @@ namespace sw
             return false;
         };
         bool bAllKnown = true;
-        for ( const ElementStimulusDef& stimulus : table.getStimuli() )
+        for ( const ElementRuleCatalog::StimulusDef& stimulus : table.getStimuli() )
         {
             for ( const ElementStimulusRule& rule : stimulus._listRule )
             {

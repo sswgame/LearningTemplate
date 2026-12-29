@@ -134,9 +134,9 @@ namespace sw::editor
             case CatalogFieldType::Asset:
             {
                 EditorWidgets::drawAssetTypeIcon( row._text );
-                bool             bEntered = EditorWidgets::drawCommittedText( "##value", _fieldDraft, row._text, outEntered, EditorWidth::inherit() );
-                EditorDropResult drop{};
-                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
+                bool                       bEntered = EditorWidgets::drawCommittedText( "##value", _fieldDraft, row._text, outEntered, EditorWidth::inherit() );
+                EditorInputGUI::DropResult drop{};
+                if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
                 {
                     outEntered = drop._name;
                     bEntered   = true;

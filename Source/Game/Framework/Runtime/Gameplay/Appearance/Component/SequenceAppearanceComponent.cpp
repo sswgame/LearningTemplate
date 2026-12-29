@@ -39,7 +39,7 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 외형 항목이면 대상 오브젝트의 외형 컴포넌트에 프리셋을 줍니다. 다른 항목은 무시합니다. 대상 · 외형 컴포넌트가 없으면 오류를 남깁니다. 시퀀스 플레이어가 부릅니다. */
-        void handleSequenceEvent( const SequenceFiredEvent& event );
+        void handleSequenceEvent( const SequencePlayerComponent::FiredEvent& event );
 
     private:
         Subscription _eventSubscription; ///< 시퀀스 플레이어의 이벤트 구독. 플레이어가 먼저 사라지면 무효가 된다
@@ -61,7 +61,7 @@ namespace sw
             return;
         }
         _eventSubscription = pPlayer->registerSequenceEvent(
-            SW_DELEGATE_METHOD( OnSequenceEventDelegate, &SequenceAppearanceComponent::handleSequenceEvent, this ) );
+            SW_DELEGATE_METHOD( SequencePlayerComponent::OnSequenceEventDelegate, &SequenceAppearanceComponent::handleSequenceEvent, this ) );
     }
 
     void SequenceAppearanceComponent::onEndPlay()
@@ -70,7 +70,7 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void SequenceAppearanceComponent::handleSequenceEvent( const SequenceFiredEvent& event )
+    void SequenceAppearanceComponent::handleSequenceEvent( const SequencePlayerComponent::FiredEvent& event )
     {
         const SequenceTrackItem& item     = event._item;
         GameObjectManager*       pManager = findMutableManager();

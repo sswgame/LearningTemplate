@@ -25,18 +25,6 @@ namespace sw
     struct EconomyMarketSettings;
     struct EconomySellerRecord;
 
-    /** @brief 등록 · 구매 · 거두기 입력입니다. 쓰는 칸만 채웁니다. */
-    struct EconomyMarketInput
-    {
-        LedgerAssetID    _assetID{};    ///< 등록
-        string           _listingID{};  ///< 구매 · 거두기. 등록은 새 id(판 사람 id + 멱등 키의 16 진)
-        string           _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
-        int64            _amount{ 0 };  ///< 등록
-        int64            _price{ 0 };   ///< 등록. 묶음 전체의 값
-        uint64           _accountID{ 0 };
-        UnixMilliseconds _now{};
-    };
-
     /** @brief 만료 등록 정리 한 번의 결과입니다. */
     struct EconomyMarketSweepStats
     {
@@ -48,17 +36,29 @@ namespace sw
     /** @brief 거래소 저장 함수 모음입니다. */
     struct SW_KIT_SERVER_API EconomyMarketLogic
     {
+        /** @brief 등록 · 구매 · 거두기 입력입니다. 쓰는 칸만 채웁니다. */
+        struct Input
+        {
+            LedgerAssetID    _assetID{};    ///< 등록
+            string           _listingID{};  ///< 구매 · 거두기. 등록은 새 id(판 사람 id + 멱등 키의 16 진)
+            string           _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
+            int64            _amount{ 0 };  ///< 등록
+            int64            _price{ 0 };   ///< 등록. 묶음 전체의 값
+            uint64           _accountID{ 0 };
+            UnixMilliseconds _now{};
+        };
+
         static const ServiceRecordTable<EconomyListingRecord>& getListingTable(); ///< "econ_listing"
         static const ServiceRecordTable<EconomySellerRecord>&  getSellerTable();  ///< "econ_seller"
         static const ServiceIndexTable&                        getExpiryTable();  ///< "econ_listing_expiry"(키는 `<만료 16 진>/<등록 키>`)
         static LedgerHolder                                    makeEscrowHolder( string_view listingID );
 
-        static EconomyServiceResult sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
+        static EconomyServiceResult sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const Input& input,
                                           EconomyPurchaseReply& outReply );
         /** @brief 삽니다. 판 사람이 있으면 @p outSellerID 와 바뀐 잔액 @p outListSellerChange 를 돌려줘 서비스가 알림을 보냅니다. */
-        static EconomyServiceResult buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
+        static EconomyServiceResult buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const Input& input,
                                          EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outListSellerChange );
-        static EconomyServiceResult cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
+        static EconomyServiceResult cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const Input& input,
                                             EconomyPurchaseReply& outReply );
         /** @brief 판매처 안의 목록을 읽습니다. 기간이 끝난 남의 등록은 빠지고, `_bMineOnly` 면 내 등록 전부입니다. */
         static EconomyServiceResult browse( IServiceStoreConnection& connection, const EconomyMarketSettings& policy, uint64 accountID, const EconomyMarketRequest& request,

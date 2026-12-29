@@ -63,18 +63,18 @@ namespace sw
         uint8 _bHasReceived;
     };
 
-    /** @brief 한 방향(보내는 쪽 기준)의 키와 IV 입니다. */
-    struct NetDirectionKeys
-    {
-        uint8 _arrKey[NetSecurityConstant::kAEADKeySize]{};
-        uint8 _arrIv[NetSecurityConstant::kAEADNonceSize]{};
-    };
-
     /** @brief 한 연결의 두 방향 키입니다. 연결이 끝나면 `secureZero`. */
     struct SW_API NetSessionKeys
     {
-        NetDirectionKeys _clientToServer{};
-        NetDirectionKeys _serverToClient{};
+        /** @brief 한 방향(보내는 쪽 기준)의 키와 IV 입니다. */
+        struct DirectionKeys
+        {
+            uint8 _arrKey[NetSecurityConstant::kAEADKeySize]{};
+            uint8 _arrIv[NetSecurityConstant::kAEADNonceSize]{};
+        };
+
+        DirectionKeys _clientToServer{};
+        DirectionKeys _serverToClient{};
 
         void secureZero();
 

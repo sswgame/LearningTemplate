@@ -26,10 +26,10 @@ SW_TEST_CASE( Base64UtilTest, StandardAlphabetPadsAndRoundTrips )
 SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
 {
     const uint8 arrByte[] = { 0xFB, 0xFF, 0xBF, 0x00, 0x10 };
-    SW_EXPECT_EQUAL( string( "-_-_ABA" ), Base64Util::encode( arrByte, sizeof( arrByte ), Base64Alphabet::URLSafe ) );
+    SW_EXPECT_EQUAL( string( "-_-_ABA" ), Base64Util::encode( arrByte, sizeof( arrByte ), Base64Util::Alphabet::URLSafe ) );
     SW_EXPECT_EQUAL( string( "+/+/ABA=" ), Base64Util::encode( arrByte, sizeof( arrByte ) ) );
     vector<uint8> listDecoded;
-    SW_REQUIRE_TRUE( Base64Util::decode( "-_-_ABA", listDecoded, Base64Alphabet::URLSafe ) );
+    SW_REQUIRE_TRUE( Base64Util::decode( "-_-_ABA", listDecoded, Base64Util::Alphabet::URLSafe ) );
     SW_EXPECT_EQUAL( sizeof( arrByte ), listDecoded.size() );
 }
 
@@ -47,10 +47,10 @@ SW_TEST_CASE( Base64UtilTest, DecodeMapsEveryDigitOfItsAlphabet )
     vector<uint8> listDecoded;
     SW_REQUIRE_TRUE( Base64Util::decode( standard, listDecoded ) );
     SW_EXPECT_EQUAL( standard, Base64Util::encode( listDecoded.data(), listDecoded.size() ) );
-    SW_REQUIRE_TRUE( Base64Util::decode( urlSafe, listDecoded, Base64Alphabet::URLSafe ) );
-    SW_EXPECT_EQUAL( urlSafe, Base64Util::encode( listDecoded.data(), listDecoded.size(), Base64Alphabet::URLSafe ) );
+    SW_REQUIRE_TRUE( Base64Util::decode( urlSafe, listDecoded, Base64Util::Alphabet::URLSafe ) );
+    SW_EXPECT_EQUAL( urlSafe, Base64Util::encode( listDecoded.data(), listDecoded.size(), Base64Util::Alphabet::URLSafe ) );
     SW_EXPECT_FALSE( Base64Util::decode( urlSafe, listDecoded ) );
-    SW_EXPECT_FALSE( Base64Util::decode( standard, listDecoded, Base64Alphabet::URLSafe ) );
+    SW_EXPECT_FALSE( Base64Util::decode( standard, listDecoded, Base64Util::Alphabet::URLSafe ) );
 }
 
 /** @brief [Base64UtilTest] 채움(`=`)은 두 글자까지, 채운 길이는 4 의 배수여야 한 바이트 열에 글이 하나다 */
@@ -61,8 +61,8 @@ SW_TEST_CASE( Base64UtilTest, DecodeRejectsExtraOrMisplacedPadding )
     SW_EXPECT_EQUAL( size_t( 1 ), listDecoded.size() );
     SW_EXPECT_FALSE( Base64Util::decode( "QQ======", listDecoded ) ); // 예전에는 `QQ==` 와 같은 바이트로 풀렸다
     SW_EXPECT_FALSE( Base64Util::decode( "QQ=", listDecoded ) );
-    SW_EXPECT_FALSE( Base64Util::decode( "QQ===", listDecoded, Base64Alphabet::URLSafe ) );
-    SW_EXPECT_TRUE( Base64Util::decode( "QQ", listDecoded, Base64Alphabet::URLSafe ) ); // 채우지 않은 글은 그대로 받는다
+    SW_EXPECT_FALSE( Base64Util::decode( "QQ===", listDecoded, Base64Util::Alphabet::URLSafe ) );
+    SW_EXPECT_TRUE( Base64Util::decode( "QQ", listDecoded, Base64Util::Alphabet::URLSafe ) ); // 채우지 않은 글은 그대로 받는다
 }
 
 SW_TEST_FILE_END()

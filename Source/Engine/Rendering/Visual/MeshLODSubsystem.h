@@ -40,25 +40,25 @@ namespace sw
     class Mesh;
     class MeshComponent;
 
-    /** @brief 고르기에 드는 메시 단계 표의 값 사본입니다. 워커가 메시 대신 읽습니다(핫 리로드가 메시를 제자리에서 바꾼다). */
-    struct SW_API MeshLODTable
-    {
-        vector<float32> _listError;       ///< LOD 1 이상의 단순화 오차(거칠수록 작아지지 않는다)
-        vector<uint32>  _listVertexCount; ///< LOD 0 부터의 정점 수
-
-        MeshLODTable() = default;
-        explicit MeshLODTable( const Mesh& mesh ) { assign( mesh ); }
-        /** @brief @p mesh 의 표를 베낍니다. */
-        void assign( const Mesh& mesh );
-        /** @brief 오차가 @p allowedError 이하인 단계의 수, 곧 그릴 단계입니다(오차는 `Mesh::setLODs` 가 단조로 둔다). */
-        uint32 selectLOD( float32 allowedError ) const;
-    };
-
     /** @class MeshLODSubsystem @brief 씬 하나의 메시 LOD 고르기입니다. 파일 머리말 참고. */
     REFLECT( DevReflect )
     class SW_API MeshLODSubsystem final : public ISceneSubsystem
     {
     public:
+        /** @brief 고르기에 드는 메시 단계 표의 값 사본입니다. 워커가 메시 대신 읽습니다(핫 리로드가 메시를 제자리에서 바꾼다). */
+        struct SW_API Table
+        {
+            vector<float32> _listError;       ///< LOD 1 이상의 단순화 오차(거칠수록 작아지지 않는다)
+            vector<uint32>  _listVertexCount; ///< LOD 0 부터의 정점 수
+
+            Table() = default;
+            explicit Table( const Mesh& mesh ) { assign( mesh ); }
+            /** @brief @p mesh 의 표를 베낍니다. */
+            void assign( const Mesh& mesh );
+            /** @brief 오차가 @p allowedError 이하인 단계의 수, 곧 그릴 단계입니다(오차는 `Mesh::setLODs` 가 단조로 둔다). */
+            uint32 selectLOD( float32 allowedError ) const;
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 메시 LOD 는 그리기 전용이다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
@@ -71,7 +71,7 @@ namespace sw
         /** @brief 메시 칸(`PrimitiveRegistry::getAll`) 하나의 사본입니다. */
         struct MeshSlotCopy
         {
-            MeshLODTable  _levels;
+            Table         _levels;
             IdentityToken _meshID;     ///< 베낀 메시의 내용 토큰(`Mesh::getContentID`). 빈 칸 · 메시 없음이면 빈 토큰
             float3        _center{};   ///< 월드 경계 중심
             float3        _position{}; ///< 월드 위치(스트리밍 우선순위)
@@ -156,10 +156,10 @@ namespace sw
         /** @brief 스킨 변형 풀 예산 맞추기(`fitSkinDeformBudget`)의 후보 하나입니다. 스킨 칸으로 그리고 CPU 가 화면 오차로 단계를 고른 컴포넌트입니다. */
         struct SkinBudgetCandidate
         {
-            const MeshLODTable* _pLevels{ nullptr };
-            float32             _allowedError{ 0.0f }; ///< 허용 오차(`computeAllowedError`, 메시 공간 단위)
-            uint32              _currentLOD{ 0 };      ///< 지난 프레임 단계(고운 쪽 여유의 기준)
-            uint32              _lodIndex{ 0 };        ///< 들어올 때는 화면 오차로 고른 단계(`selectNextLOD`), 나갈 때는 예산에 맞춘 단계
+            const Table* _pLevels{ nullptr };
+            float32      _allowedError{ 0.0f }; ///< 허용 오차(`computeAllowedError`, 메시 공간 단위)
+            uint32       _currentLOD{ 0 };      ///< 지난 프레임 단계(고운 쪽 여유의 기준)
+            uint32       _lodIndex{ 0 };        ///< 들어올 때는 화면 오차로 고른 단계(`selectNextLOD`), 나갈 때는 예산에 맞춘 단계
             /// 배율이 같은 후보끼리 먼저 내릴 차례(메시 칸 번호, `PrimitiveComponent::getPrimitiveIndex`). 메시가 도착한 차례는 실행마다 달라 그것으로 가르면 같은 장면이 다른 단계를 고른다
             uint32 _primitiveIndex{ 0 };
         };
@@ -188,7 +188,7 @@ namespace sw
          * @details 메시 하나의 판정이라 테스트가 뷰 없이 직접 부른다.
          */
         FUNCTION( TestCallable )
-        static uint32 selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis );
+        static uint32 selectNextLOD( const Table& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis );
         /**
          * @brief 후보들의 스킨 결과 정점 합(`GPUDeformPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.
          * @return 맞춘 뒤의 정점 합입니다. 모두 가장 거친 단계여도 넘으면 예산보다 크다(그때는 풀이 넘친 캐릭터를 빼고 오류를 남긴다).

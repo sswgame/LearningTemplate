@@ -26,33 +26,6 @@ namespace sw
     struct ParsedPropertyInfo;
     struct ParsedTypeInfo;
 
-    /** @brief 서술자 칸 하나입니다. 자식이 있으면 표를 펼 때 그 첫 칸 번호(묶음이면 개수도)를 `_call` 뒤에 붙입니다. */
-    struct LayoutSchemaNode
-    {
-        /** @brief 자식 번호를 붙이는 꼴입니다. */
-        enum class ChildArgs : uint8
-        {
-            None,    ///< 자식이 없습니다
-            Element, ///< 원소 한 칸입니다(`, first`)
-            Group,   ///< 이어진 칸들입니다(`, first, count`)
-        };
-
-        string                   _call; ///< 닫는 괄호 없는 `::sw::LayoutFieldDesc::make…( …` 글입니다
-        vector<LayoutSchemaNode> _listChild;
-        ChildArgs                _childArgs;
-
-        LayoutSchemaNode() noexcept;
-        LayoutSchemaNode( string call, ChildArgs childArgs ) noexcept;
-    };
-
-    /** @brief 칸 묶음 하나(전체 스키마 또는 복제 스키마)의 표 재료입니다. 만드는 동안은 `LayoutSchemaEmitState` 가, 계획 뒤에는 `LayoutSchemaGenerator` 가 든다. */
-    struct LayoutSchemaTables
-    {
-        vector<LayoutSchemaNode>        _listRootNode;   ///< 최상위 필드 칸입니다
-        vector<const ParsedLayoutEnum*> _listEnum;       ///< 열거자 값 표를 낼 열거형입니다(플래그가 아닌 것)
-        vector<pair<string, string>>    _listDependency; ///< (필드 이름, 정규 이름). 실행 시간에 찾는 스키마입니다. 기반이 있으면 0 번입니다
-    };
-
     /** @brief 정규 문자열을 짓는 버퍼입니다. 필드마다 임시 글을 만들지 않고 한 버퍼에 이어 붙인 뒤 끝에 한 번만 `string` 으로 옮깁니다. */
     using LayoutCanonicalBuilder = StringBuilder<constant::buffer::kMax1024>;
 
@@ -60,6 +33,33 @@ namespace sw
     class LayoutSchemaGenerator
     {
     public:
+        /** @brief 칸 묶음 하나(전체 스키마 또는 복제 스키마)의 표 재료입니다. 만드는 동안은 `LayoutSchemaEmitState` 가, 계획 뒤에는 `LayoutSchemaGenerator` 가 든다. */
+        struct Tables
+        {
+            /** @brief 서술자 칸 하나입니다. 자식이 있으면 표를 펼 때 그 첫 칸 번호(묶음이면 개수도)를 `_call` 뒤에 붙입니다. */
+            struct Node
+            {
+                /** @brief 자식 번호를 붙이는 꼴입니다. */
+                enum class ChildArgs : uint8
+                {
+                    None,    ///< 자식이 없습니다
+                    Element, ///< 원소 한 칸입니다(`, first`)
+                    Group,   ///< 이어진 칸들입니다(`, first, count`)
+                };
+
+                string       _call; ///< 닫는 괄호 없는 `::sw::LayoutFieldDesc::make…( …` 글입니다
+                vector<Node> _listChild;
+                ChildArgs    _childArgs;
+
+                Node() noexcept;
+                Node( string call, ChildArgs childArgs ) noexcept;
+            };
+
+            vector<Node>                    _listRootNode;   ///< 최상위 필드 칸입니다
+            vector<const ParsedLayoutEnum*> _listEnum;       ///< 열거자 값 표를 낼 열거형입니다(플래그가 아닌 것)
+            vector<pair<string, string>>    _listDependency; ///< (필드 이름, 정규 이름). 실행 시간에 찾는 스키마입니다. 기반이 있으면 0 번입니다
+        };
+
         LayoutSchemaGenerator( const ParsedHeader& header, string sourceFilePath );
 
         /** @brief 타입마다 적격 판정 · 서술자 칸을 만듭니다. 생성 오류가 있으면 모두 알리고 false 입니다. */
@@ -77,9 +77,9 @@ namespace sw
         {
             string                 _canonical;
             string                 _reason;
-            LayoutSchemaTables     _full;
+            Tables                 _full;
             string                 _replicatedCanonical; ///< 복제 스키마의 정규 문자열입니다. 비면 `Replicated` 칸이 없습니다
-            LayoutSchemaTables     _replicated;
+            Tables                 _replicated;
             string                 _unresolvedName; ///< 자기 타입에서 찾지 못한 범위 이름입니다(바깥 타입이 펼치며 풀어야 합니다)
             string                 _unresolvedMember;
             uint32                 _unresolvedLine;

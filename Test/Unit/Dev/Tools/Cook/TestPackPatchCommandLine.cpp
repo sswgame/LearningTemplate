@@ -21,7 +21,7 @@
 SW_TEST_FILE_BEGIN( TestPackPatchCommandLine )
 
 // `App -make-patch` 명령줄 길(ctest `Pack.MakePatch` — Test/Integration/Pack/RunMakePatch.cmake)의 앞뒤 단계다. 팩 쿠킹은 셰이더까지 굽느라 수백 초라 입력 팩은 이 역할이 작게 쓰고,
-// 명령줄이 만든 패치는 런타임 적용 길(`PackManager::setPatchTrust` → `PackFolderScan::readFolder` → `mountPackFolder`)로 얹어 새 빌드의 내용과 견준다 — 언리얼 `-generatepatch` 의 기준 → 새 빌드 → 패치 → 적용과 같은 한 바퀴.
+// 명령줄이 만든 패치는 런타임 적용 길(`PackManager::setPatchTrust` → `PackManager::FolderScan::readFolder` → `mountPackFolder`)로 얹어 새 빌드의 내용과 견준다 — 언리얼 `-generatepatch` 의 기준 → 새 빌드 → 패치 → 적용과 같은 한 바퀴.
 // 서명 키는 실행마다 새로 만드는 테스트 키다(저장소에 개인 키를 두지 않는다).
 
 using namespace sw;
@@ -55,10 +55,10 @@ namespace
         {
             const DiskContentFileSource diskSource;
             PackManager                 packs{ diskSource };
-            PackFolderScan scan;
+            PackManager::FolderScan     scan;
             if ( pTrust != nullptr && packs.setPatchTrust( *pTrust ) == false )
                 return false;
-            return PackFolderScan::readFolder( diskSource, folder, scan ) && packs.mountPackFolder( scan ).has_value();
+            return PackManager::FolderScan::readFolder( diskSource, folder, scan ) && packs.mountPackFolder( scan ).has_value();
         }
     };
     using Util = PackPatchCommandLineTestUtil;
@@ -126,9 +126,9 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifestName ), oldFolder.join( manifestName ) ).has_value() );
     const DiskContentFileSource diskSource;
     PackManager                 packs{ diskSource };
-    PackFolderScan folder;
+    PackManager::FolderScan     folder;
     SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
-    SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, oldFolder, folder ) && packs.mountPackFolder( folder ) );
+    SW_REQUIRE_TRUE( PackManager::FolderScan::readFolder( diskSource, oldFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );
     SW_EXPECT_EQUAL( string( "hi" ), Util::read( packs, "game/made.txt" ) );

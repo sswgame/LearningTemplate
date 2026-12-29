@@ -47,8 +47,8 @@ namespace sw::editor
             /** @brief 노드 종류가 @p name 을 에셋 설정으로 선언했으면 true 입니다(`CustomFunction` 의 `File`). */
             [[nodiscard]] static bool isAssetValue( const MaterialGraphNodeDef& node, string_view name )
             {
-                const MaterialGraphNodeType* const    pType = MaterialGraphNodeRegistry::find( node._type );
-                const MaterialGraphSettingInfo* const pInfo = pType != nullptr ? pType->findSetting( name ) : nullptr;
+                const MaterialGraphNodeType* const              pType = MaterialGraphNodeRegistry::find( node._type );
+                const MaterialGraphNodeType::SettingInfo* const pInfo = pType != nullptr ? pType->findSetting( name ) : nullptr;
                 return pInfo != nullptr && pInfo->_type == MaterialGraphValueType::Asset;
             }
         };
@@ -118,7 +118,7 @@ namespace sw::editor
         _graph    = std::move( staged._graph );
         _basePath = std::move( staged._basePath );
         resetCanvasState();
-        _pendingEdit = MaterialGraphEdit{};
+        _pendingEdit = Edit{};
         _previewPath.clear();
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
@@ -170,13 +170,13 @@ namespace sw::editor
         if ( _pendingEdit._pLabel == nullptr )
             return;
         const utf8* const pLabel = _pendingEdit._pLabel;
-        _pendingEdit             = MaterialGraphEdit{};
+        _pendingEdit             = Edit{};
         getEditRecorder().notifyEdited( pLabel );
     }
 
     void MaterialGraphViewModel::recordEdit( const utf8* pLabel, bool bChangesShader )
     {
-        _pendingEdit = MaterialGraphEdit{ pLabel };
+        _pendingEdit = Edit{ pLabel };
         if ( bChangesShader == false )
             return;
         _bCompileDirty = SW_TRUE;
@@ -203,7 +203,7 @@ namespace sw::editor
                 for ( uint32 outputSlot = 0; outputSlot < static_cast<uint32>( listOutput.size() ); ++outputSlot )
                 {
                     if ( listOutput[outputSlot]._name == pLink->_fromPin )
-                        _listCanvasLink.push_back( MaterialGraphCanvasLink{ makeInputPinID( reader, slot ), makeOutputPinID( *from, outputSlot ) } );
+                        _listCanvasLink.push_back( CanvasLink{ makeInputPinID( reader, slot ), makeOutputPinID( *from, outputSlot ) } );
                 }
             }
         }

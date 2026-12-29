@@ -1,26 +1,34 @@
 /**
  * @file GeneratedCodeIncludes.h
  * @brief Engine 이상에서 짓는 생성 코드(.gen.cpp · .cpp.gen.inl · builtins)가 include 하는 공통 머리의 Engine 몫입니다.
- * @details Foundation 몫은 `Foundation/Reflection/GeneratedCodeFoundationIncludes.h` 이고 생성 코드가 그것을 먼저 include 합니다. 여기에는 Component · GameObject 와
- *          Engine 직렬화처럼 Engine 이 있어야 쓰는 것만 둡니다. 생성 TU 전부가 이 파일을 읽으므로 생성 코드(CodeGenerator)가 실제로 쓰는 이름의 헤더만 둡니다.
- *          원본 헤더가 쓰는 이름은 원본 헤더가 직접 include 합니다(`GameObjectManager.h` 를 두면 생성 TU 마다 헤더 약 24 개를 더 읽습니다).
+ * @details Foundation 몫은 `Foundation/Reflection/GeneratedCodeFoundationIncludes.h` 이고 생성 코드가 그것을 먼저 include 합니다. 여기에는 Engine 직렬화만 둡니다.
+ *          아래 층(직렬화 · 글 · 입력 · 그래픽)의 .cpp 도 끝에서 이 파일을 읽으므로 월드(`World/Object`)의 헤더를 두지 않습니다. 컴포넌트는 앞 선언만 하고, 컴포넌트가 있는
+ *          산출물에만 생성기가 `GameObject.h` 를 넣습니다(`CodeGenerator::emitRegistrationBody`). 원본이 쓰는 이름은 원본이 직접 include 합니다.
  */
 #pragma once
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/EngineSharedPCH.h"
 #include "Engine/Data/Serialization/Layout/LayoutFieldDesc.h"
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
-#include "Engine/World/Object/Component/Component.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
 
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/TypeDesc.h"
+
+namespace sw
+{
+    class Component;
+    class GameObject;
+    template <typename T>
+    struct HasOnTickOverride; // 정의는 `Component.h` — 컴포넌트 형식의 원본은 그 헤더를 읽은 뒤다
+    template <typename T>
+    struct HasOnSubTickOverride;
+} // namespace sw
 
 namespace sw::generated
 {
     /** @brief 반사 생성 코드가 타입마다 부르는 검사와 서술자 바탕입니다. */
     struct GeneratedTypeUtil
     {
-
         /** @brief 타입 하나의 칸 전부입니다 — 생성 코드는 칸마다 줄을 내지 않고 타입마다 한 줄로 부른다. */
         template <typename... TDecl>
         static constexpr bool isEveryPropertyValueAllowed()
@@ -38,8 +46,8 @@ namespace sw::generated
             TypeDescFlag flags = ::sw::HasSerializeState<T>::value ? TypeDescFlag::OverridesSerializeState : TypeDescFlag::None;
             if constexpr ( std::is_base_of_v<::sw::Component, T> )
             {
-                flags = EnumUtil::setFlag( flags, ::sw::HasOnTickOverride_v<T> ? TypeDescFlag::OverridesTick : TypeDescFlag::None );
-                flags = EnumUtil::setFlag( flags, ::sw::HasOnSubTickOverride_v<T> ? TypeDescFlag::OverridesSubTick : TypeDescFlag::None );
+                flags = EnumUtil::setFlag( flags, ::sw::HasOnTickOverride<T>::value ? TypeDescFlag::OverridesTick : TypeDescFlag::None );
+                flags = EnumUtil::setFlag( flags, ::sw::HasOnSubTickOverride<T>::value ? TypeDescFlag::OverridesSubTick : TypeDescFlag::None );
                 flags = EnumUtil::setFlag( flags, ::sw::HasRegistryList<T>::value ? TypeDescFlag::RegisteredComponent : TypeDescFlag::None );
                 flags = EnumUtil::setFlag( flags, T::kStateBytesRoot ? TypeDescFlag::StateBytesRoot : TypeDescFlag::None );
             }

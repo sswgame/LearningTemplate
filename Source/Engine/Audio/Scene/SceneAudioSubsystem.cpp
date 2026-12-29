@@ -65,7 +65,7 @@ namespace sw
     } // namespace
 
     // 에미터 자리는 그 프레임 안에서 구해 넣는다. 일이 에미터마다 트랜스폼 읽기뿐이라 사본을 떠 다음 프레임에 합류하면 사본 비용이 계산 비용과 같다.
-    SW_SCENE_SUBSYSTEM( SceneAudioSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SceneAudioSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SceneAudioSubsystem::SceneAudioSubsystem( GameObjectManager& manager )
         : _listEmitterSnapshot{}
@@ -363,8 +363,8 @@ namespace sw
                 if ( pEmitter->usesOcclusion() == false )
                     continue;
                 // 자리는 `computeEmitterMotion` 이 같은 순서로 채운 칸이다
-                const float3&                 emitter = _listEmitterMotion[index]._position;
-                const optional<SceneLinkPath> path    = SceneLinkComponent::findShortestPath( _manager, _primaryListenerPosition, emitter );
+                const float3&                            emitter = _listEmitterMotion[index]._position;
+                const optional<SceneLinkComponent::Path> path    = SceneLinkComponent::findShortestPath( _manager, _primaryListenerPosition, emitter );
                 pEmitter->setHeardThroughLink( path.has_value() );
                 if ( path.has_value() == false )
                 {

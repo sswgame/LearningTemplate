@@ -166,22 +166,22 @@ namespace sw::editor
         using Internal = RetargetProfileInspectionInternal;
         outInspection  = RetargetProfileInspection{};
         if ( pSourceSkeleton == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "The source skeleton could not be read", profile.getSourceSkeletonPath() } );
+            return unexpected( Error{ Error::Type::NotFound, "The source skeleton could not be read", profile.getSourceSkeletonPath() } );
         if ( pTargetSkeleton == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "The target skeleton could not be read", profile.getTargetSkeletonPath() } );
+            return unexpected( Error{ Error::Type::NotFound, "The target skeleton could not be read", profile.getTargetSkeletonPath() } );
         Internal::collectProblems( profile, *pSourceSkeleton, *pTargetSkeleton, outInspection._listProblem );
         if ( outInspection._listProblem.empty() == false )
-            return unexpected( Error{ ErrorType::NotFound, "The profile names a bone or field the skeletons do not have", outInspection._listProblem.front() } );
+            return unexpected( Error{ Error::Type::NotFound, "The profile names a bone or field the skeletons do not have", outInspection._listProblem.front() } );
         // 런타임과 같은 검사 하나 — 묶이지 않으면 저장해도 쓸 수 없다. 이름은 위에서 다 봤으니 여기 오면 까닭은 리타기터의 로그에 있다.
         PoseRetargeter retargeter;
         if ( retargeter.initialize( profile, *pSourceSkeleton, *pTargetSkeleton, nullptr ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The profile does not bind to the two skeletons - see the log" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "The profile does not bind to the two skeletons - see the log" } );
         outInspection._heightRatio           = retargeter.getHeightRatio();
         outInspection._mappedTargetBoneCount = retargeter.getMappedBoneCount();
         outInspection._targetBoneCount       = pTargetSkeleton->getBoneCount();
         for ( const RetargetChain& chain : profile.getChains() )
         {
-            RetargetChainInspection inspection{};
+            ChainInspection inspection{};
             inspection._name         = chain._name;
             inspection._sourceLength = Internal::computeChainLength( *pSourceSkeleton, chain._listSourceBone );
             inspection._targetLength = Internal::computeChainLength( *pTargetSkeleton, chain._listTargetBone );

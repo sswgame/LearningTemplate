@@ -28,18 +28,6 @@ namespace sw
 {
     class ShooterPlayerComponent;
 
-    /** @brief 병동 입력 한 프레임치입니다. */
-    struct ShooterWardCommand
-    {
-        bool _bUse{ false };     ///< 눈금 돌리기 · 단말 열기 · 구원
-        bool _bUseHeld{ false }; ///< 누르고 있는 동안 동료를 일으킨다
-        bool _bCycle{ false };   ///< 다음 눈금판 · 다음 초능력
-        bool _bPower{ false };
-        bool _bFinish{ false };
-        bool _bShift{ false }; ///< 이면 세계 오가기
-        bool _bHarvest{ false };
-    };
-
     /** @brief 지금 고른 초능력입니다. 열거 순서가 넘기는 순서다. */
     ENUM()
     enum class ShooterWardPower : uint8
@@ -98,6 +86,18 @@ namespace sw
         int32 getFate() const { return _fate; }
 
     private:
+        /** @brief 병동 입력 한 프레임치입니다. */
+        struct Command
+        {
+            bool _bUse{ false };     ///< 눈금 돌리기 · 단말 열기 · 구원
+            bool _bUseHeld{ false }; ///< 누르고 있는 동안 동료를 일으킨다
+            bool _bCycle{ false };   ///< 다음 눈금판 · 다음 초능력
+            bool _bPower{ false };
+            bool _bFinish{ false };
+            bool _bShift{ false }; ///< 이면 세계 오가기
+            bool _bHarvest{ false };
+        };
+
         void update();
         void updateAlly( const float3& eye );
         void updateGuardian( ShooterPlayerComponent& player );
@@ -196,7 +196,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bOtherworld : 1;
         PROPERTY( NoSave )
-        ShooterWardCommand _command{}; ///< 이번 프레임의 입력 — 틱이 적고 같은 프레임의 틱 뒤가 읽는다
+        Command _command{}; ///< 이번 프레임의 입력 — 틱이 적고 같은 프레임의 틱 뒤가 읽는다
         PROPERTY( NoSave )
         float32 _step{ 0.0f };
     };

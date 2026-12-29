@@ -12,17 +12,17 @@
 
 namespace sw
 {
-    GamepadFeedbackOutput::GamepadFeedbackOutput( GamepadDevice& owner )
+    GamepadDevice::FeedbackOutput::FeedbackOutput( GamepadDevice& owner )
         : _owner{ owner }
     {
     }
 
-    bool GamepadFeedbackOutput::setVibration( float32 lowFrequency, float32 highFrequency )
+    bool GamepadDevice::FeedbackOutput::setVibration( float32 lowFrequency, float32 highFrequency )
     {
         return _owner.setVibration( lowFrequency, highFrequency );
     }
 
-    void GamepadFeedbackOutput::stopVibration()
+    void GamepadDevice::FeedbackOutput::stopVibration()
     {
         _owner.stopVibration();
     }

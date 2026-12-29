@@ -136,7 +136,7 @@ namespace sw
         };
     } // namespace
 
-    SteamReceiptValidator::SteamReceiptValidator( SteamReceiptSettings settings, HTTPClient* pHTTPClient )
+    SteamReceiptValidator::SteamReceiptValidator( Settings settings, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
               settings._buyerRule, ReceiptPollSpan{ settings._reportPollInterval, settings._reportLookback, Duration::zero() },
               pHTTPClient
@@ -234,7 +234,7 @@ namespace sw
     expected<void> SteamReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
         if ( isNumericID( payload ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "steam receipt must be the numeric order id" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "steam receipt must be the numeric order id" } );
         outQuery._transactionID = string( payload );
         return {};
     }

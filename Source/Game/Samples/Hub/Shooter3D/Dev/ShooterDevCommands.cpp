@@ -71,7 +71,7 @@ namespace sw
             {
                 GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return unexpected( Error{ ErrorType::NotFound, "cheat: no active scene" } );
+                    return unexpected( Error{ Error::Type::NotFound, "cheat: no active scene" } );
                 vector<ShooterPlayerComponent*> listPlayer;
                 for ( ShooterPlayerComponent* pPlayer : pManager->getComponentRegistry().getAll<ShooterPlayerComponent>() )
                 {
@@ -85,7 +85,7 @@ namespace sw
                            VectorUtil::findBy<&ShooterPlayerView::_object>( pGameMode->getPlayerViews(), pPlayer->getOwner().getHandle() ) == nullptr;
                 } );
                 if ( listPlayer.empty() )
-                    return unexpected( Error{ ErrorType::NotFound, "cheat: no ShooterPlayerComponent in the active scene" } );
+                    return unexpected( Error{ Error::Type::NotFound, "cheat: no ShooterPlayerComponent in the active scene" } );
                 return listPlayer;
             }
 
@@ -233,7 +233,7 @@ namespace sw
                     if ( pGameMode != nullptr )
                     {
                         float32 best = MathUtil::kMaxFloat;
-                        for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
+                        for ( const ShooterGameModeComponent::EnemyView& view : pGameMode->getEnemyViews() )
                         {
                             const float3  chest    = view.computeAimPoint() + float3{ 0.0f, height, 0.0f };
                             const float32 distance = float3::getDistance( eye, chest );
@@ -309,7 +309,7 @@ namespace sw
                     return false;
                 const float3 eye  = pManager->getWorldOrigin().toAbsolute( player.getEyePosition() );
                 float32      best = MathUtil::kMaxFloat;
-                for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
+                for ( const ShooterGameModeComponent::EnemyView& view : pGameMode->getEnemyViews() )
                 {
                     best = MathUtil::min( best, float3::getDistance( eye, view.computeAimPoint() ) );
                 }

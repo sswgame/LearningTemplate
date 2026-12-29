@@ -166,8 +166,8 @@ SW_TEST_CASE( EditorDocumentPanelTest, AssetMoveRemapsAndFindsRewrittenReferrer 
 {
     EditorAssetMoveEvent event;
     event._listMove = {
-        EditorAssetIDMove{      "game/a/textures/rock.png",      "game/a/textures/stone.png"},
-        EditorAssetIDMove{"game/a/materials/rock.material", "game/b/materials/rock.material"}
+        EditorAssetMoveEvent::IDMove{      "game/a/textures/rock.png",      "game/a/textures/stone.png"},
+        EditorAssetMoveEvent::IDMove{"game/a/materials/rock.material", "game/b/materials/rock.material"}
     };
     event._listRewrittenID = { "game/a/maps/level.scene.xml", "game/b/materials/rock.material" }; // 옮긴 참조자는 새 id 로 온다
 

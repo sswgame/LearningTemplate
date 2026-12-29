@@ -53,18 +53,18 @@ SW_TEST_CASE( ShutdownSignalTest, InstallResultFollowsTheInstalledState, ._timeo
  */
 SW_TEST_CASE( ShutdownSignalTest, ConsoleControlDecisions )
 {
-    const ShutdownSignalAction first = ShutdownSignal::decideConsoleControl( CTRL_BREAK_EVENT, 0, false );
+    const ShutdownSignal::Action first = ShutdownSignal::decideConsoleControl( CTRL_BREAK_EVENT, 0, false );
     SW_EXPECT_TRUE( first._cause == ShutdownCause::Interrupt );
     SW_EXPECT_FALSE( first._bPassToDefault );
     SW_EXPECT_TRUE( ShutdownSignal::decideConsoleControl( CTRL_C_EVENT, 1, false )._bPassToDefault );
 
-    const ShutdownSignalAction close = ShutdownSignal::decideConsoleControl( CTRL_CLOSE_EVENT, 0, false );
+    const ShutdownSignal::Action close = ShutdownSignal::decideConsoleControl( CTRL_CLOSE_EVENT, 0, false );
     SW_EXPECT_TRUE( close._cause == ShutdownCause::ConsoleClose );
     SW_EXPECT_TRUE( close._bWaitForCompletion );
     SW_EXPECT_TRUE( ShutdownSignal::decideConsoleControl( CTRL_SHUTDOWN_EVENT, 0, false )._cause == ShutdownCause::SystemShutdown );
 
     SW_EXPECT_TRUE( ShutdownSignal::decideConsoleControl( CTRL_LOGOFF_EVENT, 0, false )._cause == ShutdownCause::SystemShutdown );
-    const ShutdownSignalAction serviceLogoff = ShutdownSignal::decideConsoleControl( CTRL_LOGOFF_EVENT, 0, true );
+    const ShutdownSignal::Action serviceLogoff = ShutdownSignal::decideConsoleControl( CTRL_LOGOFF_EVENT, 0, true );
     SW_EXPECT_TRUE( serviceLogoff._cause == ShutdownCause::None );
     SW_EXPECT_TRUE( serviceLogoff._bPassToDefault );
 }

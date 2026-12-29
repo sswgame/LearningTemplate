@@ -31,7 +31,7 @@ namespace sw
             /** @brief 가방에서 닳은 만큼을 경제 클라이언트에 쌓고 원장 상태를 비춥니다. 순서가 바뀌면 방금 닳은 내구도가 되살아난다. */
             static void mirrorBag( EconomyClient& economy, Inventory& bag, Equipment* pEquipment )
             {
-                for ( const InventoryServerWear& wear : bag.takeServerWear() )
+                for ( const Inventory::ServerWear& wear : bag.takeServerWear() )
                 {
                     economy.reportWear( wear._instanceID, wear._wear );
                 }

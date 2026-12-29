@@ -98,21 +98,6 @@ namespace sw
         static SequencePlayerComponent* findDirectorPlayer( GameObjectManager& manager, const GameObjectHandle& director );
     };
 
-    /** @brief 보낸 · 받은 횟수입니다. 테스트 · 확인 · 감시 값에 씁니다. */
-    struct SequenceReplicationStats
-    {
-        uint32 _startSentCount{ 0 };     ///< 서버 — 보낸 시작(연결 하나에 하나로 센다)
-        uint32 _endSentCount{ 0 };       ///< 서버 — 보낸 끝(연결 하나에 하나로 센다)
-        uint32 _unreplicableCount{ 0 };  ///< 서버 — 번호가 없어 보내지 않은 재생
-        uint32 _sendRejectedCount{ 0 };  ///< 서버 — 연결이 메시지를 거절한 횟수
-        uint32 _skipAcceptedCount{ 0 };  ///< 서버 — 검증을 지나 서버 재생을 끝낸 건너뛰기 요청
-        uint32 _skipRejectedCount{ 0 };  ///< 서버 — 버린 건너뛰기 요청(모르는 번호 · 다른 연결 · 전원 재생)
-        uint32 _startAppliedCount{ 0 };  ///< 클라이언트 — 튼 재생
-        uint32 _startRejectedCount{ 0 }; ///< 클라이언트 — 틀지 못한 시작(번호 · 플레이어 없음, 로컬 폰이 아닌 활성자)
-        uint32 _endAppliedCount{ 0 };    ///< 클라이언트 — 끝 메시지로 끝낸 재생
-        uint32 _skipRequestCount{ 0 };   ///< 클라이언트 — 서버에 보낸 건너뛰기 요청
-    };
-
     /**
      * @class SequenceReplicationServer
      * @brief 서버 쪽 — 새로 튼 재생의 시작을 대상에게, 끝난 재생의 끝을, 들어온 연결에는 재생 중인 전원 재생을 보내고, 건너뛰기 요청을 검증합니다.
@@ -126,6 +111,21 @@ namespace sw
     class SW_KIT_API SequenceReplicationServer : public NetTableHandler<SequenceReplicationServer, NetSequenceMessage::Table, NetMessageDirection::ToServer>
     {
     public:
+        /** @brief 보낸 · 받은 횟수입니다. 테스트 · 확인 · 감시 값에 씁니다. */
+        struct Stats
+        {
+            uint32 _startSentCount{ 0 };     ///< 서버 — 보낸 시작(연결 하나에 하나로 센다)
+            uint32 _endSentCount{ 0 };       ///< 서버 — 보낸 끝(연결 하나에 하나로 센다)
+            uint32 _unreplicableCount{ 0 };  ///< 서버 — 번호가 없어 보내지 않은 재생
+            uint32 _sendRejectedCount{ 0 };  ///< 서버 — 연결이 메시지를 거절한 횟수
+            uint32 _skipAcceptedCount{ 0 };  ///< 서버 — 검증을 지나 서버 재생을 끝낸 건너뛰기 요청
+            uint32 _skipRejectedCount{ 0 };  ///< 서버 — 버린 건너뛰기 요청(모르는 번호 · 다른 연결 · 전원 재생)
+            uint32 _startAppliedCount{ 0 };  ///< 클라이언트 — 튼 재생
+            uint32 _startRejectedCount{ 0 }; ///< 클라이언트 — 틀지 못한 시작(번호 · 플레이어 없음, 로컬 폰이 아닌 활성자)
+            uint32 _endAppliedCount{ 0 };    ///< 클라이언트 — 끝 메시지로 끝낸 재생
+            uint32 _skipRequestCount{ 0 };   ///< 클라이언트 — 서버에 보낸 건너뛰기 요청
+        };
+
         REFLECT_BODY( DevReflect );
 
         /** @brief 서버가 보낸 재생 하나입니다(테스트가 `_livePlay` 칸의 형식으로 쓴다). */
@@ -152,7 +152,7 @@ namespace sw
         void onPeerEnteredWorld( int32 connectionID ) override;
         void onPeerLeftWorld( int32 connectionID ) override;
 
-        const SequenceReplicationStats& getStats() const { return _stats; }
+        const Stats& getStats() const { return _stats; }
 
     private:
         /** @brief 트리거 하나의 마지막으로 본 발동 수입니다. */
@@ -177,12 +177,12 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        NetLiveItemList<Play>    _livePlay; ///< 시작을 보냈고 끝을 보내지 않은 재생과 늦게 들어온 연결
-        vector<SeenTrigger>      _listSeenTrigger;
-        SequenceReplicationStats _stats;
-        NetMessageWriter         _writer;
-        INetPeers*               _pHost;
-        GameObjectManager*       _pManager;
-        IDAllocator<uint32>      _playIDAllocator;
+        NetLiveItemList<Play> _livePlay; ///< 시작을 보냈고 끝을 보내지 않은 재생과 늦게 들어온 연결
+        vector<SeenTrigger>   _listSeenTrigger;
+        Stats                 _stats;
+        NetMessageWriter      _writer;
+        INetPeers*            _pHost;
+        GameObjectManager*    _pManager;
+        IDAllocator<uint32>   _playIDAllocator;
     };
 } // namespace sw

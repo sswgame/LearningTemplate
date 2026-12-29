@@ -41,13 +41,26 @@ namespace sw
         bool isEmpty() const { return _moveID.empty(); }
     };
 
-    struct MonsterGrowthEvent;
-
     /** @brief 개체 하나(잡은 몬스터, 야생, 트레이너의 몬스터)입니다. 능력치 `_arrStat` 는 `MonsterInstance::computeStats` 가 채웁니다. */
     REFLECT( ReadValidate = validateRead )
     struct SW_KIT_API MonsterInstance
     {
         REFLECT_BODY();
+        /** @brief 성장에서 일어난 일입니다. */
+        struct GrowthEvent
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                LevelUp = 0,
+                LearnedMove,
+                MoveLearnBlocked, ///< 슬롯 네 개가 다 찼다. 게임이 "무엇을 잊을까"를 묻고 `learnMove( …, slot )` 을 호출한다
+                CanEvolve,        ///< 레벨이나 친밀도 진화 조건이 맞았다(`_id` 는 진화할 종). 게임이 B 취소를 받고 `evolve` 를 호출한다
+            };
+            hashed_string _id{}; ///< 기술이나 종의 id
+            int32         _level{ 0 };
+            Type          _type{ Type::LevelUp };
+        };
 
         static constexpr int32 kMoveSlotCount = 4;
         /** @brief `writeState` 가 쓰는 개체 하나의 최소 바이트 수입니다(리플렉션 머리 12 + 이름 3개 12 + 고정 배열 넷의 개수 16 + 기술 슬롯 48 + 개체값, 노력치, 능력치 72 + 경험치 8 + 정수 4개 16 + 상태 8. 친밀도는 관계 값(`BondValue`)이라 실제는 이보다 크다). */
@@ -130,12 +143,12 @@ namespace sw
          * @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 능력치와 친밀도를 올리고 그 레벨의 기술을 배우며(슬롯이 차면 막힘 알림),
          *        마지막에 레벨과 친밀도 진화 조건을 확인합니다.
          */
-        static int32 addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outListEvent );
+        static int32 addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<GrowthEvent>& outListEvent );
         /** @brief 기술을 배웁니다. 빈 슬롯이 있으면 거기에, 없으면 @p replaceSlot 을 바꿉니다(−1이면 실패). 이미 아는 기술도 실패합니다. */
         [[nodiscard]] static bool learnMove( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& moveID,
                                              int32 replaceSlot = constant::InvalidIndex::kInt32 );
         /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). 배웠거나 슬롯이 차 막힌 기술은 @p outListEvent 에 더합니다. */
-        [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outListEvent );
+        [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<GrowthEvent>& outListEvent );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). 알은 그대로 둡니다. */
         static void restore( MonsterInstance& inoutMonster );
 
@@ -166,22 +179,6 @@ namespace sw
          */
         FUNCTION( TestCallable )
         static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
-    };
-
-    /** @brief 성장에서 일어난 일입니다. */
-    struct MonsterGrowthEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            LevelUp = 0,
-            LearnedMove,
-            MoveLearnBlocked, ///< 슬롯 네 개가 다 찼다. 게임이 "무엇을 잊을까"를 묻고 `learnMove( …, slot )` 을 호출한다
-            CanEvolve,        ///< 레벨이나 친밀도 진화 조건이 맞았다(`_id` 는 진화할 종). 게임이 B 취소를 받고 `evolve` 를 호출한다
-        };
-        hashed_string _id{}; ///< 기술이나 종의 id
-        int32         _level{ 0 };
-        Type          _type{ Type::LevelUp };
     };
 
     /** @brief 보관한 곳입니다. */

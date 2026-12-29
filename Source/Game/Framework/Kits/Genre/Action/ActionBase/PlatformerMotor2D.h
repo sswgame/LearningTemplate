@@ -40,18 +40,18 @@ namespace sw
         SlopeDown, ///< 왼쪽으로 오르는 45° 땅
     };
 
-    /** @brief 선분이 처음 들어선 벽 칸입니다(`PlatformTileMap::findSolidOnSegment`). */
-    struct PlatformTileHit
-    {
-        float2 _position{}; ///< 벽 면 위의 자리
-        float2 _normal{};   ///< 들어선 면의 바깥 법선. 벽 안에서 출발했으면 들어선 면이 없어 0 이다
-    };
-
     /** @brief 타일 지형입니다. (0,0) 타일의 왼쪽 아래가 `_origin` 입니다. */
     REFLECT( DevReflect )
     class SW_KIT_BASE_API PlatformTileMap
     {
     public:
+        /** @brief 선분이 처음 들어선 벽 칸입니다(`PlatformTileMap::findSolidOnSegment`). */
+        struct Hit
+        {
+            float2 _position{}; ///< 벽 면 위의 자리
+            float2 _normal{};   ///< 들어선 면의 바깥 법선. 벽 안에서 출발했으면 들어선 면이 없어 0 이다
+        };
+
         REFLECT_BODY( DevReflect );
         void setTile( int32 x, int32 y, PlatformTile tile );
         /** @brief 칸 여럿을 한 번에 칠합니다. 바뀐 칸이 있으면 토큰을 한 번만 새로 받는다(칸마다 `setTile` 이면 칸 수만큼 할당). */
@@ -62,7 +62,7 @@ namespace sw
         /** @brief 맵 밖은 벽으로 봐서 떨어져 나가지 않게 합니다. 아래쪽 밖만 빈 타일(구덩이)입니다. */
         PlatformTile getTile( int32 x, int32 y ) const;
         /** @brief 선분 @p from → @p to 가 지나는 칸을 차례로 밟아 처음 만난 벽 칸입니다. 빠른 탄이 끝 칸만 보아 얇은 벽을 건너뛰지 않게 쓴다. */
-        [[nodiscard]] optional<PlatformTileHit> findSolidOnSegment( const float2& from, const float2& to ) const;
+        [[nodiscard]] optional<Hit> findSolidOnSegment( const float2& from, const float2& to ) const;
         /**
          * @brief 중력 없이 바닥을 걷는 몸(반폭 @p halfWidth)이 @p position 에서 x 로 @p delta 만큼 걸은 뒤의 x 입니다. 벽 · 위험 칸 앞과 발판 끝에서는 걷지 않고 지금 x 를 답합니다.
          * @details 발밑에 바닥이 없는 몸(끌려와 떠 있는 적)은 발판 끝을 보지 않는다. 발판이 없어 영영 서 있지 않게 한다.

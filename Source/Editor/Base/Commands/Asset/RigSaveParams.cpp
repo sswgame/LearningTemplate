@@ -53,7 +53,7 @@ namespace sw::editor
             /** @brief 종류 @p type 의 새 노드 틀입니다. 모르는 종류이거나 틀 없이 등록했으면 빈 글입니다. */
             static string_view findNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type )
             {
-                const RigNodeType* const pType = registry.findType( type );
+                const RigNodeRegistrySubsystem::Type* const pType = registry.findType( type );
                 return pType != nullptr ? pType->_newNodeXML : string_view{};
             }
 
@@ -69,26 +69,26 @@ namespace sw::editor
             }
 
             /** @brief 틀의 값 @p value 의 자리 표시를 @p params 의 본 · 대상 이름으로 풉니다. 자리 표시가 아니면 그대로입니다. */
-            static expected<string> resolveTemplateValue( string_view value, const RigNodeTemplateParams& params )
+            static expected<string> resolveTemplateValue( string_view value, const RigSaveParams::NodeTemplateParams& params )
             {
                 if ( value == kTargetPlaceholder )
                 {
                     if ( params._target.empty() )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "this node type needs a target and none is picked", params._type.view() } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "this node type needs a target and none is picked", params._type.view() } );
                     return string{ params._target.view() };
                 }
                 const optional<size_t> depth = findBoneDepth( value );
                 if ( depth.has_value() == false )
                     return string{ value };
                 if ( *depth >= params._listBone.size() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the picked bone has too few ancestors for this node type", params._type.view() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the picked bone has too few ancestors for this node type", params._type.view() } );
                 return string{ params._listBone[*depth].view() };
             }
 
             /** @brief 틀에서 복사한 원소 @p element 와 그 아래 원소의 속성 값 · 잎 원소 글에 든 자리 표시를 풉니다. */
-            static expected<void> fillTemplateElement( const XMLNode& element, const RigNodeTemplateParams& params )
+            static expected<void> fillTemplateElement( const XMLNode& element, const RigSaveParams::NodeTemplateParams& params )
             {
-                for ( XMLAttribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     const expected<string> value = resolveTemplateValue( attribute.getValue(), params );
                     if ( value.has_value() == false )
@@ -135,7 +135,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "RigDebugPanel.RigFileGone", "Undo/redo did not write the rig '%#' - the file is gone", rig.getText().c_str() );
                     return;
                 }
-                if ( AssetWriter::replaceText( *writePath, AssetFileExpectation::existingText( expectedText ), text ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
+                if ( AssetWriter::replaceText( *writePath, AssetWriter::FileExpectation::existingText( expectedText ), text ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
                     SW_LOG_ERROR_ID( "RigDebugPanel.RigFileCouldNot", "Rig file '%#' could not be written", writePath->c_str() );
                 applyWrittenRig( *rigPath );
             }
@@ -282,7 +282,7 @@ namespace sw::editor
                 return false;
             }
         }
-        for ( const RigNodeAttributeSaveParams& params : saveParams._listNodeAttribute )
+        for ( const NodeAttributeSaveParams& params : saveParams._listNodeAttribute )
         {
             const bool bFound = RigSaveParamsInternal::writeNamedItem( nodes, bVariant, nodeNameKey, params._name, [&params]( XMLNode& node, bool /*bOverride*/ )
             { node.setAttribute( params._key.c_str(), string_view{ params._value } ); } );
@@ -307,7 +307,7 @@ namespace sw::editor
         const bool bVariantHasTargets = bVariant && saveParams._listTarget.empty() == false;
         if ( targets.isValid() == false && bVariantHasTargets )
             targets = root.appendChild( RigAssetRootParams::kTargetsElement );
-        for ( const RigTargetSaveParams& params : saveParams._listTarget )
+        for ( const TargetSaveParams& params : saveParams._listTarget )
         {
             const bool bFound = RigSaveParamsInternal::writeNamedItem( targets, bVariant, RigSaveParamsInternal::getKey( &RigTargetDef::_name ), params._name,
                                                                        [&params]( XMLNode& target, bool bOverride )
@@ -331,7 +331,7 @@ namespace sw::editor
                 return false;
             }
         }
-        for ( const RigNodeSaveParams& params : saveParams._listNode )
+        for ( const NodeSaveParams& params : saveParams._listNode )
         {
             const bool bFound = RigSaveParamsInternal::writeNamedItem( nodes, bVariant, nodeNameKey, params._name, [&params]( XMLNode& node, bool bOverride )
             {
@@ -355,22 +355,22 @@ namespace sw::editor
         return true;
     }
 
-    expected<string> RigSaveParams::makeNodeXML( const RigNodeRegistrySubsystem& registry, const RigNodeTemplateParams& params )
+    expected<string> RigSaveParams::makeNodeXML( const RigNodeRegistrySubsystem& registry, const NodeTemplateParams& params )
     {
         using Internal                 = RigSaveParamsInternal;
         const string_view templateText = Internal::findNodeTemplate( registry, params._type );
         if ( templateText.empty() )
-            return unexpected( Error{ ErrorType::NotFound, "this node type has no template - write the node in the rig file", params._type.view() } );
+            return unexpected( Error{ Error::Type::NotFound, "this node type has no template - write the node in the rig file", params._type.view() } );
         XMLDocument templateDocument;
         if ( templateDocument.parse( templateText, params._type.view() ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the node template is malformed XML", params._type.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the node template is malformed XML", params._type.view() } );
         // 종류 · 이름을 앞에 둔 새 원소에 틀의 속성과 자식을 옮긴 뒤 자리 표시를 푼다.
         XMLDocument   itemDocument;
         const XMLNode item         = itemDocument.appendRoot( kXMLItemTag );
         const XMLNode templateRoot = templateDocument.getRoot();
         item.setAttribute( Internal::getKey( &RigNodeTypeParams::_type ).c_str(), params._type.view() );
         item.setAttribute( Internal::getKey( &RigNodeCommonParams::_name ).c_str(), params._name.view() );
-        for ( XMLAttribute attribute = templateRoot.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        for ( XMLNode::Attribute attribute = templateRoot.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             item.setAttribute( attribute.getName(), attribute.getValue() );
         }
@@ -390,7 +390,7 @@ namespace sw::editor
         return RigSaveParamsInternal::findNodeTemplate( registry, type ).empty() == false;
     }
 
-    void RigSaveParams::collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute )
+    void RigSaveParams::collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute )
     {
         using Internal = RigSaveParamsInternal;
         outListAttribute.clear();
@@ -415,7 +415,7 @@ namespace sw::editor
             XMLDocument       templateDocument;
             const bool        bTemplateRead = templateText.empty() == false && templateDocument.parse( templateText, typeName );
             const XMLNode     templateRoot  = bTemplateRead ? templateDocument.getRoot() : XMLNode{};
-            for ( XMLAttribute attribute = item.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+            for ( XMLNode::Attribute attribute = item.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
                 // 이름 · 종류는 노드의 정체성이고 가중치 · 켜짐은 노드 표가 고친다. 밑줄로 시작하는 칸은 상속 표지(`_op` · `_before` · `_after`)다.
                 const bool bIdentity = attribute.isNamed( nameKey.c_str() ) || attribute.isNamed( typeKey.c_str() );
@@ -423,16 +423,16 @@ namespace sw::editor
                 const bool bHidden   = bIdentity || bCommon || attribute.getName()[0] == '_';
                 if ( bHidden )
                     continue;
-                RigNodeAttribute& row = outListAttribute.emplace_back();
-                row._key              = attribute.getName();
-                row._value            = attribute.getValue();
-                row._type             = Internal::findAttributeType( templateRoot, attribute.getName() );
+                NodeAttribute& row = outListAttribute.emplace_back();
+                row._key           = attribute.getName();
+                row._value         = attribute.getValue();
+                row._type          = Internal::findAttributeType( templateRoot, attribute.getName() );
             }
             return;
         }
     }
 
-    void RigSaveParams::readNodeAttributes( const PoseModifierComponent& modifier, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute )
+    void RigSaveParams::readNodeAttributes( const PoseModifierComponent& modifier, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute )
     {
         outListAttribute.clear();
         const string_view        rigPath  = modifier.getRigPath();
@@ -464,7 +464,7 @@ namespace sw::editor
         for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
         {
             const RigNode& node = instance.getNode( nodeIndex );
-            params._listNode.push_back( RigNodeSaveParams{ node.getName(), node.getWeight(), node.isEnabled() } );
+            params._listNode.push_back( NodeSaveParams{ node.getName(), node.getWeight(), node.isEnabled() } );
         }
         return params;
     }

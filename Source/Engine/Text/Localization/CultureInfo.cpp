@@ -26,6 +26,32 @@
 
 namespace sw
 {
+    /** @brief 표의 `<numberingSystem id digits>` 한 줄입니다. */
+    REFLECT()
+    struct CultureNumberingSystemDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _id;
+        PROPERTY( Required )
+        string _digits; ///< 숫자 글자 열 개(0 ~ 9 순서, 글자마다 여러 바이트여도 된다)
+    };
+
+    /** @brief 표의 `<currency code symbol digits>` 한 줄입니다. */
+    REFLECT()
+    struct CultureCurrencyDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _code;
+        PROPERTY( Required )
+        string _symbol;
+        PROPERTY( Required, Min = 0, Max = 4 )
+        int32 _digits{ 0 };
+    };
+
     namespace
     {
         struct CultureInfoInternal
@@ -72,29 +98,29 @@ namespace sw
              * @details 키가 범주 키워드이고 값이 CLDR 규칙 글(보기 `@integer` · `@decimal` 까지, other 는 보기만)이다. 빈 맵은 "모든 수가 other" 다.
              *          모르는 범주 · 틀린 글 · 보기 없는 규칙 · other 가 빠진 묶음 · 보기와 어긋난 규칙(CLDR 과 다르게 고친 글)이면 오류입니다.
              */
-            [[nodiscard]] static expected<void> compileRuleSet( const map<string, string>& mapRule, const utf8* pFieldName, PluralRuleSet& outRules )
+            [[nodiscard]] static expected<void> compileRuleSet( const map<string, string>& mapRule, const utf8* pFieldName, CultureInfo::PluralRuleSet& outRules )
             {
-                PluralRuleSet ruleSet;
-                bool          bHasOther = false;
+                CultureInfo::PluralRuleSet ruleSet;
+                bool                       bHasOther = false;
                 for ( const auto& [keyword, ruleText] : mapRule )
                 {
                     const expected<void> compiled = ruleSet.compileRule( keyword, ruleText );
                     if ( compiled.has_value() == false )
                         return unexpected( Error{ compiled.error() }.prependDetail( ": " ).prependDetail( pFieldName ) );
-                    // 규칙 글은 CLDR 글을 보기째 붙여 넣은 것이어야 한다 — 보기가 규칙과 CLDR plurals.xml 의 대조다(`PluralRuleSet::verifySamples`).
+                    // 규칙 글은 CLDR 글을 보기째 붙여 넣은 것이어야 한다 — 보기가 규칙과 CLDR plurals.xml 의 대조다(`CultureInfo::PluralRuleSet::verifySamples`).
                     PluralCategory              category = PluralCategory::Other;
                     [[maybe_unused]] const bool bKnown   = CultureInfo::tryParsePluralKeyword( keyword, category );
                     SW_ASSERT( bKnown ); // `compileRule` 이 모르는 범주를 거절했다
                     if ( ruleSet.countSamples( category ) == 0 )
                     {
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a category has no @integer / @decimal samples - paste the whole CLDR rule text", pFieldName }
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a category has no @integer / @decimal samples - paste the whole CLDR rule text", pFieldName }
                                                .appendDetail( ": " )
                                                .appendDetail( keyword ) );
                     }
                     bHasOther = bHasOther || category == PluralCategory::Other;
                 }
                 if ( mapRule.empty() == false && bHasOther == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "other samples are missing - paste every category of the CLDR rules, other included", pFieldName } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "other samples are missing - paste every category of the CLDR rules, other included", pFieldName } );
                 const expected<void> samplesMatch = ruleSet.verifySamples();
                 if ( samplesMatch.has_value() == false )
                     return unexpected( Error{ samplesMatch.error() }.prependDetail( ": " ).prependDetail( pFieldName ) );
@@ -133,13 +159,13 @@ namespace sw
                 const StrictReadResult read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
                 if ( read.isRead() == false )
                 {
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }
+                    return unexpected( Error{ Error::Type::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }
                                            .appendDetail( ": " )
                                            .appendDetail( read.describe() ) );
                 }
                 const string code = CultureTable::normalizeCode( info._code );
                 if ( code != info._code )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a culture code must be written in its normalized form", info._code }.appendDetail( " -> " ).appendDetail( code ) );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "a culture code must be written in its normalized form", info._code }.appendDetail( " -> " ).appendDetail( code ) );
                 expected<void> checked = compileRuleSet( info._mapPluralRule, "_mapPluralRule", info._pluralRuleSet );
                 if ( checked.has_value() )
                     checked = compileRuleSet( info._mapOrdinalRule, "_mapOrdinalRule", info._ordinalRuleSet );
@@ -147,13 +173,13 @@ namespace sw
                     return unexpected( Error{ checked.error() }.prependDetail( ": " ).prependDetail( code ) );
                 const auto systemIt = mapNumberingSystem.find( info._numberingSystem );
                 if ( systemIt == mapNumberingSystem.end() )
-                    return unexpected( Error{ ErrorType::NotFound, "unknown _numberingSystem (declare it in <numberingSystems>)", code }.appendDetail( ": " ).appendDetail( info._numberingSystem ) );
+                    return unexpected( Error{ Error::Type::NotFound, "unknown _numberingSystem (declare it in <numberingSystems>)", code }.appendDetail( ": " ).appendDetail( info._numberingSystem ) );
                 info._listDigit = systemIt->second;
                 for ( const ListFieldRow& row : kArrListField )
                 {
                     const vector<string>& list = info.*row._pMember;
                     if ( list.empty() == false && list.size() != row._expectedCount )
-                        return unexpected( Error{ ErrorType::InvalidArgument, row._pError, code } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, row._pError, code } );
                 }
                 return info;
             }
@@ -571,12 +597,12 @@ namespace sw
         // 문화권의 부모 병합은 카탈로그 항목 상속이다(`data_catalog_inheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
         XMLDocument document;
         if ( document.parseData( xmlText, sourceName ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the culture table could not be read or its _base chain could not be flattened", document.getLastError() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the culture table could not be read or its _base chain could not be flattened", document.getLastError() } );
         const XMLNode root = document.getRoot( "CultureTable" );
         if ( root.isValid() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "root must be <CultureTable>", sourceName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "root must be <CultureTable>", sourceName } );
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( kAssetType, root ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the culture table format version cannot be raised to the current one", sourceName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the culture table format version cannot be raised to the current one", sourceName } );
         // 숫자 체계 · 통화 줄을 먼저 다 읽는다(표 순서 읽기). 문화권이 id 로 가리키고, 어느 하나라도 틀리면 표를 바꾸지 않는다.
         using Reader                           = CultureInfoInternal::TableReader;
         using Element                          = XMLElementRow<Reader>;
@@ -662,3 +688,5 @@ namespace sw
 
     SW_ASSET_TYPE( CultureTable, CultureTable::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<CultureTable>() ) );
 } // namespace sw
+
+#include "CultureInfo.cpp.gen.inl"

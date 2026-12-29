@@ -158,7 +158,7 @@ namespace sw
         _random                                 = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kPersonSalt ) );
         const GameObjectManager* const pManager = findManager();
         SW_ASSERT( pManager != nullptr && "a game mode starts inside a scene" );
-        _terrain.initialize( *pManager, BattleRoyaleBodyDesc{ _groundHeight, _bodyRadius, _eyeHeight } );
+        _terrain.initialize( *pManager, BattleRoyaleSceneTerrain::BodyDesc{ _groundHeight, _bodyRadius, _eyeHeight } );
         _match.reset(); // 못 연 판은 앞 판을 남기지 않는다(사람 목록도 함께 비운다)
         _listPerson.clear();
         optional<BattleRoyaleMatch> opened = makeMatch();
@@ -168,7 +168,7 @@ namespace sw
         if ( prepareDrop() == false )
             return false;
         _timer.reset();
-        _command     = BattleRoyaleCommand{};
+        _command     = Command{};
         _bFireQueued = SW_FALSE;
         resetField();
         return true;
@@ -180,7 +180,7 @@ namespace sw
                         _squadSize, _listGroundItem.size() );
     }
 
-    bool BattleRoyaleGameModeComponent::submitPlayerInput( const BattleRoyaleCommand& command )
+    bool BattleRoyaleGameModeComponent::submitPlayerInput( const Command& command )
     {
         if ( isAcceptingInput() == false || command._move.isFinite() == false )
             return false;
@@ -196,9 +196,9 @@ namespace sw
         }
         if ( command._bViewPressed && _viewPolicy == BattleRoyaleViewPolicy::Any )
             _bFirstPerson = _bFirstPerson == SW_TRUE ? SW_FALSE : SW_TRUE;
-        const BattleRoyaleCommand previous = _command;
-        _command                           = command;
-        _command._move                     = command._move.clampedToLength( 1.0f );
+        const Command previous = _command;
+        _command               = command;
+        _command._move         = command._move.clampedToLength( 1.0f );
         _command._bUsePressed |= previous._bUsePressed;
         _command._bPronePressed |= previous._bPronePressed;
         _command._bThrowPressed |= previous._bThrowPressed;
@@ -514,10 +514,10 @@ namespace sw
         const float32 distance = float2::getDistance( from, to );
         const float2  aim      = BattleRoyaleGameModeComponentInternal::makeDirection( from, to );
         Ray           ray;
-        ray._origin                = float3{ from._x, _groundHeight + _eyeHeight, from._y };
-        ray._direction             = float3::fromHorizontal( aim );
-        const float32 scaledChance = hitChance * computeHitScale( person, *target, distance ); // 쏘면 퍼짐이 커지므로 당기기 전에 잰다
-        WeaponShot    shot;
+        ray._origin                    = float3{ from._x, _groundHeight + _eyeHeight, from._y };
+        ray._direction                 = float3::fromHorizontal( aim );
+        const float32     scaledChance = hitChance * computeHitScale( person, *target, distance ); // 쏘면 퍼짐이 커지므로 당기기 전에 잰다
+        WeaponState::Shot shot;
         if ( weapon.pullTrigger( ray, bTriggerJustPressed, shot ) != WeaponFireResult::Fired )
             return;
         entry._yaw = OrientationUtil::computeYaw( float3::fromHorizontal( aim ) );
@@ -595,7 +595,7 @@ namespace sw
         const BattleRoyaleArmorFragment* const pArmor = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( item._itemID );
         if ( pArmor == nullptr )
             return player._loadout.getBackpackID().empty() && player._loadout.tryEquipBackpack( item._itemID, player._inventory );
-        const BattleRoyaleArmorSlot& slot = pArmor->_type == BattleRoyaleArmorType::Helmet ? player._loadout.getHelmet() : player._loadout.getVest();
+        const BattleRoyaleLoadout::ArmorSlot& slot = pArmor->_type == BattleRoyaleArmorType::Helmet ? player._loadout.getHelmet() : player._loadout.getVest();
         return slot.isEmpty() && player._loadout.tryEquipArmor( item._itemID, item._durability );
     }
 
@@ -711,7 +711,7 @@ namespace sw
             if ( person == kPlayer && bControlled == false ) // 입력이 닿지 않는 동안(기절 · 자동 플레이)은 정조준을 푼다
             {
                 Person& entry = _listPerson[kPlayer];
-                entry._handling.update( GameSeconds{ deltaTime }, entry._weapon.getDef(), WeaponHandlingInput{} );
+                entry._handling.update( GameSeconds{ deltaTime }, entry._weapon.getDef(), WeaponHandling::Input{} );
             }
             if ( bAlive == false )
                 continue;
@@ -915,9 +915,9 @@ namespace sw
         const BattleRoyaleStanceDef& stance = _pCatalog->getStanceSettings();
         if ( _command._bPronePressed && findVehicleOf( kPlayer ).has_value() == false )
             entry._bProne = entry._bProne == SW_TRUE ? SW_FALSE : SW_TRUE;
-        const float32       moveLength = _command._move.getLength();
-        const float32       walkLength = _bFirstPerson == SW_TRUE ? MathUtil::abs( _command._move._y ) : moveLength; // 1인칭의 좌우 축은 제자리에서 돈다
-        WeaponHandlingInput handlingInput;
+        const float32         moveLength = _command._move.getLength();
+        const float32         walkLength = _bFirstPerson == SW_TRUE ? MathUtil::abs( _command._move._y ) : moveLength; // 1인칭의 좌우 축은 제자리에서 돈다
+        WeaponHandling::Input handlingInput;
         handlingInput._bAim        = _command._bAimHeld && isDriver( kPlayer ) == false; // 운전석에서는 쏘지 못하므로 겨누지도 못한다
         handlingInput._bHoldBreath = _command._bHoldBreathHeld;
         handlingInput._bMoving     = findVehicleOf( kPlayer ).has_value() == false && walkLength >= Internal::kMinDirection;
@@ -1387,7 +1387,7 @@ namespace sw
                 drop( stack._itemID, stack._count, -1.0f, stack._quality ); // 품질이 다른 묶음은 따로 놓여 주운 사람의 가방에서도 다른 칸이다
         }
         player._inventory.clear();
-        for ( const BattleRoyaleArmorSlot* pSlot : { &player._loadout.getHelmet(), &player._loadout.getVest() } )
+        for ( const BattleRoyaleLoadout::ArmorSlot* pSlot : { &player._loadout.getHelmet(), &player._loadout.getVest() } )
         {
             if ( pSlot->isEmpty() == false )
                 drop( pSlot->_itemID, 1, pSlot->_durability );

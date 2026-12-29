@@ -26,7 +26,7 @@ namespace
 </Schedules>)";
 
     /** @brief 이 케이스의 일정 시스템을 고릅니다 — 다른 시스템(앞선 실행 · 게임)이 함께 살아 있어도 된다. 찾지 못하면 false 입니다. */
-    bool selectTestSystem( ScheduleDebugViewModel& model, ScheduleDebugViewState& state )
+    bool selectTestSystem( ScheduleDebugViewModel& model, ScheduleDebugViewModel::State& state )
     {
         model.gather( state );
         for ( int32 index = 0; index < state._systemCount; ++index )
@@ -52,7 +52,7 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
     SW_REQUIRE_TRUE( system.initialize( catalog, ScheduleSimulationRules{}, 8 * 60 ) );
 
     ScheduleDebugViewModel model;
-    ScheduleDebugViewState state;
+    ScheduleDebugViewModel::State state;
     SW_REQUIRE_TRUE( selectTestSystem( model, state ) );
     SW_EXPECT_TRUE( state._bHasSystem == SW_TRUE );
     SW_EXPECT_EQUAL( size_t{ 2 }, state._listNPC.size() );
@@ -74,7 +74,7 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
     SW_EXPECT_TRUE( state._bFollowClock == SW_FALSE );
     SW_EXPECT_EQUAL( static_cast<uint32>( state._listRow.size() ), model.getPublished()._timelineRowCount );
     // 시간축 트랙의 구간은 행의 분 범위다. 미리 보는 시각을 덮는 행이 그 시각을 품는다
-    for ( const ScheduleTimelineRow& row : state._listRow )
+    for ( const ScheduleDebugViewModel::State::TimelineRow& row : state._listRow )
     {
         SW_EXPECT_TRUE( row._startMinute <= row._endMinute );
         if ( row._bActive )

@@ -13,8 +13,22 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 색인 한 줄(`<Asset guid path>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct AssetPackIndexEntryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _guid; ///< `AssetGUID` 글 표기
+        PROPERTY( Required )
+        string _path;
+    };
+
     namespace
     {
         struct AssetPackIndexInternal
@@ -23,22 +37,22 @@ namespace sw
             static constexpr const utf8* kEntryName = "Asset";
 
             /** @brief 줄들에 겹친 GUID · 경로(대소문자 무시)가 없으면 빈 결과, 있으면 그 까닭입니다. 정렬된 목록을 받는다. */
-            [[nodiscard]] static expected<void> validateUnique( const vector<AssetPackIndexEntry>& listSorted )
+            [[nodiscard]] static expected<void> validateUnique( const vector<AssetPackIndex::Entry>& listSorted )
             {
                 unordered_set<AssetIDKey> uniquePath;
                 for ( size_t index = 0; index < listSorted.size(); ++index )
                 {
                     if ( index > 0 && listSorted[index]._guid == listSorted[index - 1]._guid )
-                        return unexpected( Error{ ErrorType::AlreadyExists, "two files of one pack carry the same asset GUID", listSorted[index]._path } );
+                        return unexpected( Error{ Error::Type::AlreadyExists, "two files of one pack carry the same asset GUID", listSorted[index]._path } );
                     if ( listSorted[index]._path.empty() || uniquePath.insert( AssetIDKey( listSorted[index]._path ) ).second == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line has an empty or repeated path", listSorted[index]._path } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "an asset index line has an empty or repeated path", listSorted[index]._path } );
                 }
                 return {};
             }
 
-            static void sortByGUID( vector<AssetPackIndexEntry>& inoutList )
+            static void sortByGUID( vector<AssetPackIndex::Entry>& inoutList )
             {
-                VectorUtil::sort( inoutList, []( const AssetPackIndexEntry& left, const AssetPackIndexEntry& right )
+                VectorUtil::sort( inoutList, []( const AssetPackIndex::Entry& left, const AssetPackIndex::Entry& right )
                 { return left._guid < right._guid; } );
             }
         };
@@ -46,8 +60,8 @@ namespace sw
 
     expected<string> AssetPackIndex::makeText() const
     {
-        using Internal                         = AssetPackIndexInternal;
-        vector<AssetPackIndexEntry> listSorted = _listEntry;
+        using Internal           = AssetPackIndexInternal;
+        vector<Entry> listSorted = _listEntry;
         Internal::sortByGUID( listSorted );
         const expected<void> unique = Internal::validateUnique( listSorted );
         if ( unique.has_value() == false )
@@ -55,7 +69,7 @@ namespace sw
         XMLDocument   document;
         const XMLNode root = document.appendRoot( Internal::kRootName );
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
-        for ( const AssetPackIndexEntry& entry : listSorted )
+        for ( const Entry& entry : listSorted )
         {
             AssetPackIndexEntryDef def;
             def._guid = entry._guid.toString();
@@ -74,10 +88,10 @@ namespace sw
         using Internal = AssetPackIndexInternal;
         XMLDocument document;
         if ( document.parse( text, sourceName ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the asset index is not XML", sourceName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the asset index is not XML", sourceName } );
         const XMLNode root = document.getRoot( Internal::kRootName );
         if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
-            return unexpected( Error{ ErrorType::Unsupported, "the asset index root or formatVersion is not this build's", sourceName } );
+            return unexpected( Error{ Error::Type::Unsupported, "the asset index root or formatVersion is not this build's", sourceName } );
         AssetPackIndex index;
         for ( const XMLNode line : root.children() )
         {
@@ -86,19 +100,19 @@ namespace sw
                 const auto                            def      = XMLFields::readPropertiesAndReport<AssetIdentityRedirectDef>( line, sourceName );
                 const optional<AssetIdentityRedirect> redirect = def._bValid ? def._value.parse() : nullopt;
                 if ( redirect.has_value() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line is not <IdentityRedirect from to>", sourceName } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "an asset index line is not <IdentityRedirect from to>", sourceName } );
                 index._listRedirect.push_back( *redirect );
                 continue;
             }
             if ( line.isNamed( Internal::kEntryName ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
             auto [entry, bEntryRead]       = XMLFields::readPropertiesAndReport<AssetPackIndexEntryDef>( line, sourceName );
             const optional<AssetGUID> guid = AssetGUID::tryParse( entry._guid );
             if ( bEntryRead == false || guid.has_value() == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
-            index._listEntry.push_back( AssetPackIndexEntry{ *guid, std::move( entry._path ) } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
+            index._listEntry.push_back( Entry{ *guid, std::move( entry._path ) } );
         }
-        vector<AssetPackIndexEntry> listSorted = index._listEntry;
+        vector<Entry> listSorted = index._listEntry;
         Internal::sortByGUID( listSorted );
         const expected<void> unique = Internal::validateUnique( listSorted );
         if ( unique.has_value() == false )
@@ -106,3 +120,5 @@ namespace sw
         return index;
     }
 } // namespace sw
+
+#include "AssetPackIndex.cpp.gen.inl"

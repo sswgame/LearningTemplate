@@ -56,13 +56,13 @@ namespace sw
         if ( pAuthCommand != nullptr )
         {
             pAuthCommand->appendTo( _pendingSendBytes );
-            _listAwaitTag.push_back( RESPCommandTag{ 0, kAuthStep } );
+            _listAwaitTag.push_back( CommandTag{ 0, kAuthStep } );
         }
         _state = NetConnectionState::Connecting;
         return true;
     }
 
-    bool RESPConnection::sendCommand( IStreamTransport& transport, const RESPCommand& command, const RESPCommandTag& tag )
+    bool RESPConnection::sendCommand( IStreamTransport& transport, const RESPCommand& command, const CommandTag& tag )
     {
         if ( _state == NetConnectionState::Disconnected )
             return false;
@@ -147,7 +147,7 @@ namespace sw
         return true;
     }
 
-    void RESPConnection::takeReplyRecords( vector<RESPReplyRecord>& outListRecord )
+    void RESPConnection::takeReplyRecords( vector<ReplyRecord>& outListRecord )
     {
         _replyRecordBuffer.takeAll( outListRecord );
     }
@@ -200,10 +200,10 @@ namespace sw
                     SW_LOG_ERROR_ID( "RespConnection.RESPSubscriptionRefused", "RESP server refused a subscription command: %#", string( value.getText() ).c_str() );
                 continue;
             }
-            _replyRecordBuffer.push( RESPReplyRecord{} );
-            RESPReplyRecord& record = _replyRecordBuffer.getLast();
-            record._tag             = _listAwaitTag.front();
-            record._value           = std::move( value );
+            _replyRecordBuffer.push( ReplyRecord{} );
+            ReplyRecord& record = _replyRecordBuffer.getLast();
+            record._tag         = _listAwaitTag.front();
+            record._value       = std::move( value );
             _listAwaitTag.pop_front();
         }
     }
@@ -217,14 +217,14 @@ namespace sw
 
     void RESPConnection::failAwaitingTags()
     {
-        for ( const RESPCommandTag& tag : _listAwaitTag )
+        for ( const CommandTag& tag : _listAwaitTag )
         {
             if ( tag._step == kAuthStep || _bPushMode == SW_TRUE )
                 continue; // 구독 확인은 답을 내지 않는다 — 다시 연결하면 채널을 모두 다시 구독한다
-            _replyRecordBuffer.push( RESPReplyRecord{} );
-            RESPReplyRecord& record = _replyRecordBuffer.getLast();
-            record._tag             = tag;
-            record._bFailed         = SW_TRUE;
+            _replyRecordBuffer.push( ReplyRecord{} );
+            ReplyRecord& record = _replyRecordBuffer.getLast();
+            record._tag         = tag;
+            record._bFailed     = SW_TRUE;
         }
         _listAwaitTag.clear();
         _pendingSendBytes.secureZero();

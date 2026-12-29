@@ -47,31 +47,31 @@ namespace sw::editor
         unique_ptr<EditorAutomationInputState> _pState;
     };
 
-    /** @brief 레이블 하나입니다. 위젯이 그려진 프레임의 ID 와 화면 사각형(ImGui 좌표)을 담습니다. */
-    struct EditorAutomationTag
-    {
-        float2 _min{};
-        float2 _max{};
-        uint32 _itemID{ 0 };
-        uint32 _windowID{ 0 };         ///< 위젯을 그린 ImGui 창. 누를 점의 최상위 창이 이 창(또는 그 조상 · 이 위젯이 담은 자식 창)이 아니면 가려진 것이다(`EditorAutomationInput::hoverMark`)
-        uint32 _viewportID{ 0 };       ///< 위젯이 그려진 뷰포트. 떠 있는 창(자기 플랫폼 창)이면 마우스를 옮길 때 그 뷰포트를 "커서 아래" 로 알린다
-        uint32 _frame{ 0 };            ///< 기록한 ImGui 프레임 번호. 지난 프레임에 그려지지 않은 위젯을 누르지 않게 한다
-        uint32 _stableStartFrame{ 0 }; ///< 사각형 · 뷰포트 · 잘림이 지금 값으로 이어서 그려진 첫 프레임(그 사이 빠진 프레임이 있으면 다시 센다)
-        bool   _bClipped{ false };     ///< 사각형 가운데(클릭이 닿는 점)가 그린 창의 보이는 영역 밖이다(스크롤 아래 · 가장자리에 걸침). 입력 단계가 그 창을 스크롤해 보이게 한 뒤 누른다
-
-        /**
-         * @brief 두 프레임 연속 같은 자리에 그려졌으면 true 입니다 — 입력 단계가 이때까지 시계를 붙잡는다(창이 열리며 자리를 잡는 중이면 기다린다).
-         * @details 도킹과 팝업이 자리를 잡는 동안 입력하지 않도록 Playwright 의 "stable" 확인처럼 연속 프레임의 위치를 비교한다.
-         */
-        [[nodiscard]] bool isStable() const { return _frame > _stableStartFrame; }
-    };
-
     /**
      * @struct EditorAutomationTags
      * @brief 패널이 위젯을 그린 직후 남기는 레이블입니다. 테스트가 켜졌을 때만 기록합니다.
      */
     struct SW_EDITOR_API EditorAutomationTags
     {
+        /** @brief 레이블 하나입니다. 위젯이 그려진 프레임의 ID 와 화면 사각형(ImGui 좌표)을 담습니다. */
+        struct Tag
+        {
+            float2 _min{};
+            float2 _max{};
+            uint32 _itemID{ 0 };
+            uint32 _windowID{ 0 };         ///< 위젯을 그린 ImGui 창. 누를 점의 최상위 창이 이 창(또는 그 조상 · 이 위젯이 담은 자식 창)이 아니면 가려진 것이다(`EditorAutomationInput::hoverMark`)
+            uint32 _viewportID{ 0 };       ///< 위젯이 그려진 뷰포트. 떠 있는 창(자기 플랫폼 창)이면 마우스를 옮길 때 그 뷰포트를 "커서 아래" 로 알린다
+            uint32 _frame{ 0 };            ///< 기록한 ImGui 프레임 번호. 지난 프레임에 그려지지 않은 위젯을 누르지 않게 한다
+            uint32 _stableStartFrame{ 0 }; ///< 사각형 · 뷰포트 · 잘림이 지금 값으로 이어서 그려진 첫 프레임(그 사이 빠진 프레임이 있으면 다시 센다)
+            bool   _bClipped{ false };     ///< 사각형 가운데(클릭이 닿는 점)가 그린 창의 보이는 영역 밖이다(스크롤 아래 · 가장자리에 걸침). 입력 단계가 그 창을 스크롤해 보이게 한 뒤 누른다
+
+            /**
+             * @brief 두 프레임 연속 같은 자리에 그려졌으면 true 입니다 — 입력 단계가 이때까지 시계를 붙잡는다(창이 열리며 자리를 잡는 중이면 기다린다).
+             * @details 도킹과 팝업이 자리를 잡는 동안 입력하지 않도록 Playwright 의 "stable" 확인처럼 연속 프레임의 위치를 비교한다.
+             */
+            [[nodiscard]] bool isStable() const { return _frame > _stableStartFrame; }
+        };
+
         /** @brief 바로 앞에 그린 위젯(ImGui "last item")을 @p pKey 로 기록합니다. 테스트가 꺼져 있으면 아무것도 하지 않습니다. */
         static void record( const utf8* pKey );
         /**
@@ -105,7 +105,7 @@ namespace sw::editor
             recordRect( key.c_str(), min, max );
         }
         /** @brief 기록된 레이블을 찾습니다. 이번 프레임이나 지난 프레임에 기록된 것만 반환합니다. 없으면 false 입니다. */
-        [[nodiscard]] static bool tryGet( string_view key, EditorAutomationTag& outMark );
+        [[nodiscard]] static bool tryGet( string_view key, Tag& outMark );
         /**
          * @brief 레이블 @p key 가 다음에 기록될 때 그린 창의 보이는 영역 밖이면 그 창을 스크롤해 보이게 합니다(한 번).
          * @details 입력 단계가 누르기 전에 부른다 — 언리얼 Automation Driver · Playwright 처럼 대상을 보이게 한 뒤 누른다. 배치가 바뀌어 버튼이 스크롤 아래로 밀려도 시나리오는 그대로다.
@@ -209,7 +209,7 @@ namespace sw::editor
          * @brief `beginStabilityWait` 가 준 @p waitSerial 이상이 찍힌 프레임 둘이 연속으로 같은 배치면 true 입니다 — 보이는 창 모두의 자리(위치 · 크기 · 도크 노드 · 뷰포트 · 접힘),
          *        메인 뷰포트 크기, 열린 팝업 수.
          * @details 창 크기 바꾸기 · 레이아웃 재설정 · 패널 열기 뒤 도킹이 자리를 잡는 데 몇 프레임이 걸린다 — 시나리오가 그것을 고정 대기로 때우지 않게 한다(`EditorWaitStable`).
-         *          위젯 하나의 자리(`EditorAutomationTag::isStable`)를 창 전체로 넓힌 것이다. 기록이 꺼져 있으면(표본이 없다) false 다.
+         *          위젯 하나의 자리(`EditorAutomationTags::Tag::isStable`)를 창 전체로 넓힌 것이다. 기록이 꺼져 있으면(표본이 없다) false 다.
          */
         [[nodiscard]] static bool isLayoutStableAfter( uint32 waitSerial );
         /** @brief 창 배치 서명이 마지막으로 바뀐 까닭입니다(움직인 창 이름 등) — 자리 잡기 시한 초과를 알릴 때 붙인다. 표본이 없으면 빈 글입니다. */

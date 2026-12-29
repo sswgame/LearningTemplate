@@ -119,7 +119,7 @@ namespace sw
         }
         if ( gameHours > 0.0f )
         {
-            NeedEnvironment environment{};
+            NeedSet::Environment environment{};
             environment.set( WesternHorseInternal::getGallopName(), _bGalloping != SW_FALSE ? 1.0f : 0.0f );
             _needs.advance( _coreNeeds, gameHours, environment );
             _hoursSinceBrush += gameHours;
@@ -134,8 +134,8 @@ namespace sw
         _bGalloping           = bWasLocked ? SW_FALSE : SW_TRUE; // 탈진해 달리지 못한 걸음은 질주가 아니다(코어가 더 줄지 않는다)
         if ( bGalloping == false && bWasLocked == false )
         {
-            WesternHorseEvent event;
-            event._type = WesternHorseEvent::Type::Exhausted;
+            Event event;
+            event._type = Event::Type::Exhausted;
             _eventBuffer.push( event );
         }
         return bGalloping;
@@ -173,10 +173,10 @@ namespace sw
         if ( _fear < kFearThreshold )
             return WesternHorseReaction::Calm;
         _fear = 0.0f;
-        WesternHorseEvent event;
+        Event event;
         // 탄 사람이 있을 때만 떨어뜨릴 수 있다. 난수는 항상 하나 쓴다(탔는지와 상관없이 같은 수열이 나온다).
         const bool bBuck = _random.nextChance( ( 1.0f - resist ) * _pDef->_buckChanceScale ) && _bRidden != SW_FALSE;
-        event._type      = bBuck ? WesternHorseEvent::Type::ThrewRider : WesternHorseEvent::Type::Spooked;
+        event._type      = bBuck ? Event::Type::ThrewRider : Event::Type::Spooked;
         _eventBuffer.push( event );
         if ( bBuck )
             _bRidden = SW_FALSE;
@@ -189,8 +189,8 @@ namespace sw
         const bool bCollapsed = _health.getValue() <= 0.0f && _bRidden != SW_FALSE; // 탈진 잠금은 품종의 문턱이 정하므로 값으로 본다
         if ( bCollapsed == false )
             return WesternHorseReaction::Calm;
-        WesternHorseEvent event;
-        event._type = WesternHorseEvent::Type::ThrewRider;
+        Event event;
+        event._type = Event::Type::ThrewRider;
         _eventBuffer.push( event );
         _bRidden = SW_FALSE;
         return WesternHorseReaction::Bucked;
@@ -308,7 +308,7 @@ namespace sw
         return _needs.getValue( WesternHorseInternal::getStaminaName() );
     }
 
-    void WesternHorse::pollEvents( vector<WesternHorseEvent>& outListEvent )
+    void WesternHorse::pollEvents( vector<Event>& outListEvent )
     {
         _eventBuffer.takeAll( outListEvent );
     }
@@ -378,8 +378,8 @@ namespace sw
                 if ( hasAbility( unlock ) )
                     continue;
                 _listAbility.push_back( unlock );
-                WesternHorseEvent event;
-                event._type    = WesternHorseEvent::Type::AbilityUnlocked;
+                Event event;
+                event._type    = Event::Type::AbilityUnlocked;
                 event._ability = unlock;
                 event._value   = bond._level;
                 _eventBuffer.push( event );
@@ -388,8 +388,8 @@ namespace sw
         const float32 generationRatio = _pCatalog->getBreeding()._bonusPerGeneration * static_cast<float32>( _generation - 1 );
         _stamina.setMaxBonus( staminaBonus + _pDef->_stamina * generationRatio );
         _health.setMaxBonus( healthBonus + _pDef->_health * generationRatio );
-        WesternHorseEvent event;
-        event._type  = WesternHorseEvent::Type::BondLevelUp;
+        Event event;
+        event._type  = Event::Type::BondLevelUp;
         event._value = level;
         _eventBuffer.push( event );
     }

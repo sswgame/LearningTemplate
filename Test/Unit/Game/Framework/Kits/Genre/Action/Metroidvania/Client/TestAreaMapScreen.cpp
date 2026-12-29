@@ -112,7 +112,7 @@ SW_TEST_CASE( AreaMapScreenTest, PopulatePlacesRoomsThenMarkers )
     room._max   = float2{ 20.0f, 10.0f };
     room._state = AreaMapRoomState::Current;
     desc._listRoom.push_back( room );
-    AreaMapMarker marker;
+    AreaMapDesc::Marker marker;
     marker._position = float2{ 0.0f, 10.0f };
     marker._label    = "Shop";
     desc._listMarker.push_back( marker );

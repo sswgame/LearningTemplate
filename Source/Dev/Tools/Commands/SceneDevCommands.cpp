@@ -244,7 +244,7 @@ namespace sw
                 AssetManager* pAssets = pScene->getObjectManager()->getSceneEngineSubsystems()._pAssetManager;
                 if ( pAssets == nullptr )
                     return reply; // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
-                const TextureStreamingQueueSnapshot textures = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
+                const TextureCache::StreamingQueueSnapshot textures = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
                 reply.appendFormat( "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount, textures._uploadingCount );
                 for ( size_t index = 0; index < textures._listWaiting.size() && index < kMaxListedEntries; ++index )
                 {

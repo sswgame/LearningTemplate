@@ -185,14 +185,6 @@ namespace sw::editor
         FillRemaining       = BitUtil::bit( 5 ), ///< Child 높이를 아래쪽 한 줄만 남기고 채운다
     };
 
-    /** @brief 섹션(스크롤 가능한 자식 영역)을 여는 설정입니다. */
-    struct EditorSectionDesc
-    {
-        const utf8*        _pID{ "##Section" };
-        EditorSize         _childSize{ EditorSize::inherit() };
-        EditorSectionFlags _flags{ EditorSectionFlags::None };
-    };
-
     // ------------------------------------------------------------------------------
     // 3) Overlay Flags & Descs
     // ------------------------------------------------------------------------------
@@ -211,36 +203,9 @@ namespace sw::editor
         NoDecoration       = BitUtil::bit( 8 ),
     };
 
-    /** @brief 오버레이를 여는 설정입니다. */
-    struct EditorOverlayDesc
-    {
-        const utf8*        _pID{ "##Overlay" };
-        bool*              _pOpen{ nullptr };
-        float2             _anchorPosition{ 0.0f, 0.0f };
-        float2             _pivot{ 0.0f, 0.0f };
-        EditorTextExtent   _size{ EditorTextExtent::ofText( 0.0f, 0.0f ) }; ///< 0 이면 그 축은 정하지 않는다(내용 크기)
-        EditorOverlayFlags _flags{ EditorOverlayFlags::NoSavedSettings };
-        EditorPx           _rounding{ 0.0f };   ///< 0 이면 테마 값
-        EditorPx           _borderSize{ 0.0f }; ///< 0 이면 테마 값
-        float32            _bgAlpha{ -1.0f };
-    };
-
     // ------------------------------------------------------------------------------
     // 5) Search Overlay: 뷰포트 중앙의 검색 팝업(커맨드 팔레트, 퀵 런처)
     // ------------------------------------------------------------------------------
-    /** @brief 검색 오버레이를 여는 설정입니다. */
-    struct EditorSearchOverlayDesc
-    {
-        const utf8*      _pID{ "##SearchOverlay" };
-        bool*            _pOpen{ nullptr };
-        EditorTextExtent _size{ EditorTextExtent::ofText( 77.0f, 19.0f ) };
-        float32          _viewportYFrac{ 0.28f };
-        EditorPx         _rounding{ 8.0f };
-        EditorPx         _borderSize{ 1.5f };
-        float32          _bgAlpha{ 0.96f };     ///< 바탕은 테마 오버레이 색에 이 알파를 곱한다
-        float32          _borderAlpha{ 0.75f }; ///< 테두리는 테마 강조색에 이 알파를 곱한다
-        uint8*           _pFocusOnOpen{ nullptr };
-    };
 
     // ------------------------------------------------------------------------------
     // 6) ScopedEditorChrome · EditorChrome 클래스
@@ -309,6 +274,42 @@ namespace sw::editor
     class SW_EDITOR_API EditorChrome
     {
     public:
+        /** @brief 섹션(스크롤 가능한 자식 영역)을 여는 설정입니다. */
+        struct SectionDesc
+        {
+            const utf8*        _pID{ "##Section" };
+            EditorSize         _childSize{ EditorSize::inherit() };
+            EditorSectionFlags _flags{ EditorSectionFlags::None };
+        };
+
+        /** @brief 오버레이를 여는 설정입니다. */
+        struct OverlayDesc
+        {
+            const utf8*        _pID{ "##Overlay" };
+            bool*              _pOpen{ nullptr };
+            float2             _anchorPosition{ 0.0f, 0.0f };
+            float2             _pivot{ 0.0f, 0.0f };
+            EditorTextExtent   _size{ EditorTextExtent::ofText( 0.0f, 0.0f ) }; ///< 0 이면 그 축은 정하지 않는다(내용 크기)
+            EditorOverlayFlags _flags{ EditorOverlayFlags::NoSavedSettings };
+            EditorPx           _rounding{ 0.0f };   ///< 0 이면 테마 값
+            EditorPx           _borderSize{ 0.0f }; ///< 0 이면 테마 값
+            float32            _bgAlpha{ -1.0f };
+        };
+
+        /** @brief 검색 오버레이를 여는 설정입니다. */
+        struct SearchOverlayDesc
+        {
+            const utf8*      _pID{ "##SearchOverlay" };
+            bool*            _pOpen{ nullptr };
+            EditorTextExtent _size{ EditorTextExtent::ofText( 77.0f, 19.0f ) };
+            float32          _viewportYFrac{ 0.28f };
+            EditorPx         _rounding{ 8.0f };
+            EditorPx         _borderSize{ 1.5f };
+            float32          _bgAlpha{ 0.96f };     ///< 바탕은 테마 오버레이 색에 이 알파를 곱한다
+            float32          _borderAlpha{ 0.75f }; ///< 테두리는 테마 강조색에 이 알파를 곱한다
+            uint8*           _pFocusOnOpen{ nullptr };
+        };
+
         /** @brief 도킹 패널을 엽니다. 거짓이면 접혔거나 탭이 가려진 상태입니다. */
         [[nodiscard]] static ScopedEditorChrome beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags = EditorPanelFlags::None );
         /** @brief 지금 그리는 창(`beginPanel` 범위 안)의 ImGui 창 id 입니다. */
@@ -366,7 +367,7 @@ namespace sw::editor
         [[nodiscard]] static bool tryGetMainViewportRect( float2& outPosition, float2& outSize );
 
         /** @brief 섹션(스크롤 가능한 자식 영역)을 엽니다. 범위 끝에서 닫힙니다(`EditorWidgets::beginChild` 와 같은 범위). */
-        [[nodiscard]] static ScopedEditorChild beginSection( const EditorSectionDesc& desc );
+        [[nodiscard]] static ScopedEditorChild beginSection( const SectionDesc& desc );
 
         /** @brief 가로 툴바 묶음을 엽니다. 늘 보입니다. */
         [[nodiscard]] static ScopedEditorChrome beginToolbar();
@@ -386,9 +387,9 @@ namespace sw::editor
         [[nodiscard]] static ScopedEditorChrome beginIndent( const EditorPx& width );
 
         /** @brief 오버레이를 엽니다. */
-        [[nodiscard]] static ScopedEditorChrome beginOverlay( const EditorOverlayDesc& desc );
+        [[nodiscard]] static ScopedEditorChrome beginOverlay( const OverlayDesc& desc );
 
         /** @brief 뷰포트 중앙 검색 오버레이를 엽니다. */
-        [[nodiscard]] static ScopedEditorChrome beginSearchOverlay( const EditorSearchOverlayDesc& desc );
+        [[nodiscard]] static ScopedEditorChrome beginSearchOverlay( const SearchOverlayDesc& desc );
     };
 } // namespace sw::editor

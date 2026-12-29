@@ -227,9 +227,9 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::movePlayer( const float2& delta )
     {
-        const AreaWalkResult walk   = _graph.walk( requireSession().getCurrentArea(), _playerPosition, delta, _flags );
-        _playerPosition             = walk._position;
-        const LockDef* pBlockedLock = walk._pBlocked != nullptr ? _pCatalog->findLock( walk._pBlocked->_type ) : nullptr;
+        const AreaGraph::WalkResult walk = _graph.walk( requireSession().getCurrentArea(), _playerPosition, delta, _flags );
+        _playerPosition                  = walk._position;
+        const LockDef* pBlockedLock      = walk._pBlocked != nullptr ? _pCatalog->findLock( walk._pBlocked->_type ) : nullptr;
         if ( pBlockedLock != nullptr && pBlockedLock->needsKey() )
             (void)requireSession().useKey( walk._pBlocked->_type ); // 연결의 종류가 자물쇠 id 다 — 열쇠가 없으면 그대로 막힌다
         if ( walk._pEntered != nullptr && requireSession().tryMoveTo( walk._pEntered->_id ) )
@@ -359,7 +359,7 @@ namespace sw
     {
         if ( _turn.updateRepeat( frameTime, _turnDuration, true ) == false )
             return;
-        const SurvivalHorrorTurnResult turn = _encounter.playNextTurn();
+        const SurvivalHorrorEncounter::TurnResult turn = _encounter.playNextTurn();
         requireSession().applyDamage( static_cast<float32>( turn._healthLoss ) * _damagePerPoint );
         if ( turn._healthLoss > 0 )
             getSoundQueue().queueEvent( _hurtSound );
@@ -450,7 +450,7 @@ namespace sw
         io.value( _flags );
         io.value( _bag );
         io.value( *_itemBox ); // 세션이 있으면 상자도 있다(`initializeSession`)
-        AreaGraphProgress progress = _graph.captureProgress();
+        AreaGraph::Progress progress = _graph.captureProgress();
         progress.serializeLists( io );
         io.value( *_session ); // 자리 · 전투 자리 · 쓴 자리 · 차례 시계 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         // 칸 사이 검사 — 쓴 자리는 씬 데이터의 자리마다 하나이고(연 판은 `startGame` 이 맞춘다) 0 · 1 이다.

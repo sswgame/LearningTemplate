@@ -66,11 +66,11 @@ namespace sw
     {
     }
 
-    LoopbackTransport* LoopbackNetwork::createEndpoint( uint16 port )
+    LoopbackNetwork::Transport* LoopbackNetwork::createEndpoint( uint16 port )
     {
         scoped_lock<mutex> lock{ _mutex };
         const NetAddress   address = NetAddress::makeLoopback( port );
-        if ( VectorUtil::containsBy<&LoopbackTransport::getLocalAddress>( _listEndpoint, address ) )
+        if ( VectorUtil::containsBy<&Transport::getLocalAddress>( _listEndpoint, address ) )
             return nullptr;
         _listEndpoint.emplace_back( this, address );
         return &_listEndpoint.back();
@@ -78,7 +78,7 @@ namespace sw
 
     void LoopbackNetwork::enqueue( const NetAddress& from, const NetAddress& to, const uint8* pData, int32 size )
     {
-        LoopbackTransport* pReceiver = nullptr;
+        Transport* pReceiver = nullptr;
         {
             scoped_lock<mutex> lock{ _mutex };
             InFlight           packet;
@@ -99,7 +99,7 @@ namespace sw
         // 보낸 순서대로 — 한 엔드포인트가 보낸 것은 순서가 지켜진다.
         for ( InFlight& packet : _listInFlight )
         {
-            LoopbackTransport* const pReceiver = findEndpointLocked( packet._to );
+            Transport* const pReceiver = findEndpointLocked( packet._to );
             if ( pReceiver != nullptr )
                 pReceiver->deliver( packet._from, std::move( packet._buffer ) );
             // 받을 엔드포인트가 없으면(닫힌 포트) 버린다 — UDP 와 같다.
@@ -107,9 +107,9 @@ namespace sw
         _listInFlight.clear();
     }
 
-    LoopbackTransport* LoopbackNetwork::findEndpointLocked( const NetAddress& address )
+    LoopbackNetwork::Transport* LoopbackNetwork::findEndpointLocked( const NetAddress& address )
     {
-        for ( LoopbackTransport& endpoint : _listEndpoint )
+        for ( Transport& endpoint : _listEndpoint )
         {
             if ( endpoint.getLocalAddress() == address )
                 return &endpoint;
@@ -117,22 +117,22 @@ namespace sw
         return nullptr;
     }
 
-    bool LoopbackNetwork::takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer )
+    bool LoopbackNetwork::takeDatagram( Transport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         scoped_lock<mutex> lock{ _mutex };
         return pEndpoint->popInbox( outFrom, outBuffer );
     }
 
-    bool LoopbackNetwork::hasDatagram( const LoopbackTransport* pEndpoint ) const
+    bool LoopbackNetwork::hasDatagram( const Transport* pEndpoint ) const
     {
         scoped_lock<mutex> lock{ _mutex };
         return pEndpoint->hasInbox();
     }
 
     // ------------------------------------------------------------------------------
-    // LoopbackTransport
+    // LoopbackNetwork::Transport
     // ------------------------------------------------------------------------------
-    LoopbackTransport::LoopbackTransport( LoopbackNetwork* pNetwork, const NetAddress& address )
+    LoopbackNetwork::Transport::Transport( LoopbackNetwork* pNetwork, const NetAddress& address )
         : _pNetwork{ pNetwork }
         , _listInbox{}
         , _address{ address }
@@ -141,7 +141,7 @@ namespace sw
     {
     }
 
-    bool LoopbackTransport::send( const NetAddress& to, const uint8* pData, int32 size )
+    bool LoopbackNetwork::Transport::send( const NetAddress& to, const uint8* pData, int32 size )
     {
         const bool bInvalidPacket = size <= 0 || size > kNetMaxPacketSize || pData == nullptr;
         if ( bInvalidPacket )
@@ -150,12 +150,12 @@ namespace sw
         return true;
     }
 
-    bool LoopbackTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
+    bool LoopbackNetwork::Transport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         return _pNetwork->takeDatagram( this, outFrom, outBuffer );
     }
 
-    bool LoopbackTransport::waitForReceive( Duration timeout )
+    bool LoopbackNetwork::Transport::waitForReceive( Duration timeout )
     {
         // 날아가는 것을 여기서도 배달한다 — 엔드포인트 스레드는 다음 기한까지 자므로 다른 엔드포인트의 `update` 가 배달해 주기를 기다리면 그 기한만큼 늦는다.
         // 세대를 먼저 읽고 편지함 · 깨움을 본다. 그 뒤에 이 주소로 보낸 패킷(`LoopbackNetwork::enqueue`)과 `wake` 는 세대를 올려 아래 대기가 바로 돌아온다.
@@ -173,19 +173,19 @@ namespace sw
         }
     }
 
-    void LoopbackTransport::wake()
+    void LoopbackNetwork::Transport::wake()
     {
         _bWakeRequested.store( true, std::memory_order_release );
         notifyActivity();
     }
 
-    void LoopbackTransport::notifyActivity()
+    void LoopbackNetwork::Transport::notifyActivity()
     {
         _activityEpoch.fetch_add( 1, std::memory_order_release );
         Futex::wakeAll( _activityEpoch );
     }
 
-    bool LoopbackTransport::popInbox( NetAddress& outFrom, SecretBuffer& outBuffer )
+    bool LoopbackNetwork::Transport::popInbox( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         if ( _listInbox.empty() )
             return false;
@@ -195,13 +195,13 @@ namespace sw
         return true;
     }
 
-    void LoopbackTransport::update( MonotonicNanoseconds /*now*/ )
+    void LoopbackNetwork::Transport::update( MonotonicNanoseconds /*now*/ )
     {
         // 루프백은 시각을 쓰지 않는다 — 날아가는 것을 모두 배달한다
         _pNetwork->deliverInFlight();
     }
 
-    void LoopbackTransport::deliver( const NetAddress& from, SecretBuffer&& buffer )
+    void LoopbackNetwork::Transport::deliver( const NetAddress& from, SecretBuffer&& buffer )
     {
         _listInbox.push_back( NetReceivedDatagram{ std::move( buffer ), from } );
     }

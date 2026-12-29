@@ -3,7 +3,7 @@
  * @brief JWT(JWS 압축 형식)를 읽고 서명하며 JWKS 키를 캐시합니다. OIDC ID 토큰 확인, 클라이언트 비밀 JWT(애플), 테스트 발급자가 씁니다.
  * @details 받아들이는 알고리즘은 RS256 과 ES256 뿐이다. 알고리즘 바꿔치기 공격을 막으려고 `none` 과 HS256 은 거절한다. 서명 확인은 네트워크 보안 제공자(OpenSSL)가 한다.
  *          클레임은 서명을 확인한 형식(`JWTVerified`)에서만 읽는다. 읽기만 한 토큰(`UnverifiedJWT`)은 머리(알고리즘 · kid · x5c)만 보이고,
- *          `verify` 가 서명과 시각 · 발급자 · 대상 클레임(`JWTClaimRule`)을 한 번에 확인한 뒤에야 본문을 넘긴다. 호출부마다 exp · iss · aud 검사를 빠뜨릴 틈을 없앤다.
+ *          `verify` 가 서명과 시각 · 발급자 · 대상 클레임(`UnverifiedJWT::ClaimRule`)을 한 번에 확인한 뒤에야 본문을 넘긴다. 호출부마다 exp · iss · aud 검사를 빠뜨릴 틈을 없앤다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -50,30 +50,6 @@ namespace sw
                                                  string_view privateKeyPEM, string& outCompact );
     };
 
-    /**
-     * @struct JWTClaimRule
-     * @brief `UnverifiedJWT::verify` 가 서명과 함께 확인할 클레임입니다. 만드는 길은 아래 둘뿐이라 "무엇을 확인하는가" 가 호출부에 이름으로 남는다.
-     */
-    struct JWTClaimRule
-    {
-        /**
-         * @brief ID 토큰 규칙 — `iss` 가 @p issuer 와 같고, `aud` 가 @p listAudience 중 하나를 담고, `exp` 가 있어 아직 지나지 않았고, `iat` 가 있으면 미래가 아니다.
-         * @details @p clockSkew 는 exp · iat 양쪽의 허용 오차다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
-         */
-        static JWTClaimRule makeIDToken( string_view issuer, const vector<string>& listAudience, UnixMilliseconds now, Duration clockSkew )
-        {
-            return JWTClaimRule{ issuer, &listAudience, now, clockSkew, SW_TRUE };
-        }
-        /** @brief 서명만 확인합니다. 신뢰가 서명 키 자체에서 오고 시각 · 발급자 클레임이 없는 JWS(애플 x5c 서명 거래, 테스트의 가짜 상대가 받는 단언)에만 쓴다. */
-        static JWTClaimRule makeSignatureOnly() { return JWTClaimRule{ string_view{}, nullptr, UnixMilliseconds{}, Duration::zero(), SW_FALSE }; }
-
-        string_view           _issuer;
-        const vector<string>* _pListAudience;
-        UnixMilliseconds      _now;
-        Duration              _clockSkew;
-        uint8                 _bCheckClaims;
-    };
-
     class UnverifiedJWT;
 
     /**
@@ -116,6 +92,30 @@ namespace sw
     class SW_ONLINE_CORE_SERVER_API UnverifiedJWT
     {
     public:
+        /**
+         * @struct ClaimRule
+         * @brief `UnverifiedJWT::verify` 가 서명과 함께 확인할 클레임입니다. 만드는 길은 아래 둘뿐이라 "무엇을 확인하는가" 가 호출부에 이름으로 남는다.
+         */
+        struct ClaimRule
+        {
+            /**
+             * @brief ID 토큰 규칙 — `iss` 가 @p issuer 와 같고, `aud` 가 @p listAudience 중 하나를 담고, `exp` 가 있어 아직 지나지 않았고, `iat` 가 있으면 미래가 아니다.
+             * @details @p clockSkew 는 exp · iat 양쪽의 허용 오차다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
+             */
+            static ClaimRule makeIDToken( string_view issuer, const vector<string>& listAudience, UnixMilliseconds now, Duration clockSkew )
+            {
+                return ClaimRule{ issuer, &listAudience, now, clockSkew, SW_TRUE };
+            }
+            /** @brief 서명만 확인합니다. 신뢰가 서명 키 자체에서 오고 시각 · 발급자 클레임이 없는 JWS(애플 x5c 서명 거래, 테스트의 가짜 상대가 받는 단언)에만 쓴다. */
+            static ClaimRule makeSignatureOnly() { return ClaimRule{ string_view{}, nullptr, UnixMilliseconds{}, Duration::zero(), SW_FALSE }; }
+
+            string_view           _issuer;
+            const vector<string>* _pListAudience;
+            UnixMilliseconds      _now;
+            Duration              _clockSkew;
+            uint8                 _bCheckClaims;
+        };
+
         UnverifiedJWT();
         ~UnverifiedJWT();
 
@@ -133,7 +133,7 @@ namespace sw
          * @brief @p publicKey 로 서명을 확인하고 @p rule 의 클레임을 확인합니다. 둘 다 맞으면 본문을 넘긴 `JWTVerified` 이고, 아니면 비어 있습니다.
          * @details 키 알고리즘이 헤더와 달라도 비어 있습니다. 본문을 넘기므로 rvalue 에서만 부른다(`std::move( token ).verify( … )`).
          */
-        [[nodiscard]] optional<JWTVerified> verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const JWTClaimRule& rule ) &&;
+        [[nodiscard]] optional<JWTVerified> verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const ClaimRule& rule ) &&;
 
     private:
         unique_ptr<JSONDocument> _payload;

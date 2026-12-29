@@ -44,7 +44,7 @@ namespace
         int32     _completeCount{ 0 };
     };
 
-    class PoolTestJob final : public ISQLJob
+    class PoolTestJob final : public SQLConnectionPool::ISQLJob
     {
     public:
         explicit PoolTestJob( PoolJobResult& serviceResult )
@@ -65,7 +65,7 @@ namespace
     };
 
     /** @brief 문이 열릴 때까지 워커를 잡아 두는 일입니다. */
-    class PoolLatchJob final : public ISQLJob
+    class PoolLatchJob final : public SQLConnectionPool::ISQLJob
     {
     public:
         PoolLatchJob( atomic<bool>& bEntered, atomic<bool>& bRelease )
@@ -89,7 +89,7 @@ namespace
     };
 
     /** @brief 완료 안에서 새 일을 맡기는 일입니다. */
-    class PoolChainJob final : public ISQLJob
+    class PoolChainJob final : public SQLConnectionPool::ISQLJob
     {
     public:
         PoolChainJob( SQLConnectionPool& pool, PoolJobResult& nextResult )

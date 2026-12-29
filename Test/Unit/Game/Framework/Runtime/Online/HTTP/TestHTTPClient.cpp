@@ -78,7 +78,7 @@ SW_TEST_CASE( HTTPClientTest, WaitForProgressWakesOnResponseAndDeadline )
     HTTPClient            client{ clock };
     StreamTransportDesc   transportSettings;
     transportSettings._ioThreadCount = 0;
-    HTTPServerDesc serverSettings;
+    HTTPServer::Desc serverSettings;
     serverSettings._requestTimeout = Duration::fromSeconds( 60 );
     SW_REQUIRE_TRUE( server.initialize( network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_FUNCTION( HTTPRequestFunction, &answerOk ) ) );
     SW_REQUIRE_TRUE( client.initialize( network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
@@ -115,7 +115,7 @@ SW_TEST_CASE( HTTPClientTest, BodyOverTheSendQueueLimitIsSentInSlices )
     StreamTransportDesc   transportSettings;
     transportSettings._ioThreadCount = 0;
     const int32    bodyBytes         = transportSettings._maxQueuedSendBytes * 2 + 1;
-    HTTPServerDesc serverSettings;
+    HTTPServer::Desc serverSettings;
     serverSettings._maxRequestBodyBytes = bodyBytes;
     serverSettings._requestTimeout      = Duration::fromSeconds( 60 );
     SW_REQUIRE_TRUE( server.initialize( network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_FUNCTION( HTTPRequestFunction, &answerOk ) ) );

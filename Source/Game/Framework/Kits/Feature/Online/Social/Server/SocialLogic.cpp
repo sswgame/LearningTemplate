@@ -414,7 +414,7 @@ namespace sw
         shutdown();
     }
 
-    void SocialLogic::initialize( const SocialLogicDependencies& dependencies )
+    void SocialLogic::initialize( const Dependencies& dependencies )
     {
         SW_ASSERT( dependencies._pStore != nullptr );
         _dependencies = dependencies;
@@ -430,7 +430,7 @@ namespace sw
         _presenceRefreshQueue.clear();
         _loadRetryQueue.clear();
         _mapFriendToWatchers.clear();
-        _dependencies = SocialLogicDependencies{};
+        _dependencies = Dependencies{};
         _store.linkStore( nullptr );
     }
 

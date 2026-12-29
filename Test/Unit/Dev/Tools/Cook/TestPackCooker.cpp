@@ -281,23 +281,23 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
     rule._name          = "music";
     rule._listPattern.push_back( "audio/music/**" );
 
-    vector<PackSplitEntry> listEntry;
+    vector<PackCooker::SplitEntry> listEntry;
     for ( uint32 index = 0; index < 40; ++index )
     {
         string path = "data/item";
         path.push_back( static_cast<utf8>( '0' + index / 10 ) );
         path.push_back( static_cast<utf8>( '0' + index % 10 ) );
         path += ".xml";
-        listEntry.push_back( PackSplitEntry{ path, 3000 + uint64{ index } * 7 } ); // 섹터로 올리면 4 KiB 남짓 — 몫마다 열몇 개
+        listEntry.push_back( PackCooker::SplitEntry{ path, 3000 + uint64{ index } * 7 } ); // 섹터로 올리면 4 KiB 남짓 — 몫마다 열몇 개
     }
-    listEntry.push_back( PackSplitEntry{ "audio/music/a.ogg", 40000 } );
-    listEntry.push_back( PackSplitEntry{ "audio/music/b.ogg", 40000 } );
-    listEntry.push_back( PackSplitEntry{ "textures/huge.dds", 200000 } );
+    listEntry.push_back( PackCooker::SplitEntry{ "audio/music/a.ogg", 40000 } );
+    listEntry.push_back( PackCooker::SplitEntry{ "audio/music/b.ogg", 40000 } );
+    listEntry.push_back( PackCooker::SplitEntry{ "textures/huge.dds", 200000 } );
 
-    const expected<vector<PackPart>> listPart = PackCooker::splitIntoParts( listEntry, split, {} );
+    const expected<vector<PackCooker::Part>> listPart = PackCooker::splitIntoParts( listEntry, split, {} );
     SW_REQUIRE_TRUE( listPart.has_value() );
-    vector<PackSplitEntry>           listReversed( listEntry.rbegin(), listEntry.rend() );
-    const expected<vector<PackPart>> listReversedPart = PackCooker::splitIntoParts( listReversed, split, {} );
+    vector<PackCooker::SplitEntry>           listReversed( listEntry.rbegin(), listEntry.rend() );
+    const expected<vector<PackCooker::Part>> listReversedPart = PackCooker::splitIntoParts( listReversed, split, {} );
     SW_REQUIRE_TRUE( listReversedPart.has_value() );
     SW_REQUIRE_EQUAL( listPart->size(), listReversedPart->size() );
     for ( size_t index = 0; index < listPart->size(); ++index )
@@ -311,7 +311,7 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
     SW_EXPECT_TRUE( listPart->front().isFirstPack() );
     unordered_map<uint64, string> mapHashToChunk;
     uint32                        musicPartCount = 0;
-    for ( const PackPart& part : *listPart )
+    for ( const PackCooker::Part& part : *listPart )
     {
         SW_EXPECT_TRUE( part._packBytes + PackCookerTestAccess::estimateFixedPackBytes() <= split._maxPackBytes || part._listPathHash.size() == 1 ); // 한도 안이거나 큰 항목 하나
         musicPartCount += part._chunk == "music" ? 1u : 0u;
@@ -327,7 +327,7 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
     SW_EXPECT_TRUE( mapHashToChunk[PackStreamWriter::makePathHash( "data/item07.xml" )].empty() );
 
     // 빈 도메인도 첫 팩이 있고, 파일 이름에 쓸 수 없는 청크 이름은 오류다.
-    const expected<vector<PackPart>> listEmptyPart = PackCooker::splitIntoParts( vector<PackSplitEntry>{}, split, {} );
+    const expected<vector<PackCooker::Part>> listEmptyPart = PackCooker::splitIntoParts( vector<PackCooker::SplitEntry>{}, split, {} );
     SW_REQUIRE_TRUE( listEmptyPart.has_value() && listEmptyPart->size() == 1 );
     SW_EXPECT_TRUE( listEmptyPart->front().isFirstPack() );
     PackSplitSettings badName            = split;

@@ -75,28 +75,6 @@ namespace sw
         bool _bUnique{ false }; ///< 겹침 규칙(`<Unique owner attribute>`) — owner 원소의 attribute 값이 한 파일 안에서 겹치면 오류다
     };
 
-    /** @brief 겹침 줄(`<Unique>`)의 칸입니다. `<Reference>` 와 달리 owner · attribute 만 받는다. */
-    REFLECT()
-    struct SW_API DataCatalogUniqueRow
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _owner;
-        PROPERTY( Required )
-        string _attribute;
-    };
-
-    /** @brief 루트 이름 한 칸을 받는 줄입니다(`<Catalog root>` · `<Cooked root>`). */
-    REFLECT()
-    struct SW_API DataCatalogRootRow
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _root;
-    };
-
     /**
      * @struct DataCatalogKeyTarget
      * @brief 항목 종류 한 줄입니다 — `CatalogKey<Tag>` 의 `Tag` 이름이 가리키는 카탈로그 루트와 항목 원소. 줄의 글은 모두 널로 끝나는 상수를 가리킨다(아래 줄 구조체도 같다).
@@ -226,7 +204,7 @@ namespace sw
         /**
          * @brief 문서 루트 @p root 아래에서 칸 줄(`DataCatalogKeyField`)이 가리키는 키 값을 모두 @p inoutListUse 뒤에 더합니다.
          * @details 씬 · 프리팹의 칸 주인 원소, 원소 줄이 이은 카탈로그 정의 원소를 보고 물려받음 · 구조체 줄을 따라간다. 빈 키는 적지 않은 것이라 뺀다.
-         *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackDependencyGraph`)가 같은 함수로 칸을 찾는다.
+         *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackDependencySet::Graph`)가 같은 함수로 칸을 찾는다.
          */
         void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
 

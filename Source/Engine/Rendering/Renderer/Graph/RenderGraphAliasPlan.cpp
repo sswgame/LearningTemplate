@@ -7,11 +7,11 @@
 
 namespace sw
 {
-    void RenderGraphAliasPlan::joinLifetimes( vector<RenderGraphAliasCandidate>& listCandidate, const vector<RenderGraphAliasJoin>& listJoin )
+    void RenderGraphAliasPlan::joinLifetimes( vector<Candidate>& listCandidate, const vector<Join>& listJoin )
     {
         const uint32 count = static_cast<uint32>( listCandidate.size() );
         UnionFind    joinSets( count );
-        for ( const RenderGraphAliasJoin& join : listJoin )
+        for ( const Join& join : listJoin )
         {
             joinSets.unite( join._source, join._target ); // 범위 밖이면 UnionFind 가 단언한다
         }
@@ -32,7 +32,7 @@ namespace sw
         }
     }
 
-    RenderGraphAliasPlan RenderGraphAliasPlan::make( const vector<RenderGraphAliasCandidate>& listCandidate )
+    RenderGraphAliasPlan RenderGraphAliasPlan::make( const vector<Candidate>& listCandidate )
     {
         RenderGraphAliasPlan result;
         // 서술 키 · 첫 레벨 · 목록 순으로 본다 — 같은 키 안에서 먼저 시작하는 후보가 칸을 먼저 연다.
@@ -43,8 +43,8 @@ namespace sw
         }
         VectorUtil::sort<SortStability::Stable>( listOrder, [&listCandidate]( size_t left, size_t right )
         {
-            const RenderGraphAliasCandidate& a = listCandidate[left];
-            const RenderGraphAliasCandidate& b = listCandidate[right];
+            const Candidate& a = listCandidate[left];
+            const Candidate& b = listCandidate[right];
             if ( a._descKey != b._descKey )
                 return a._descKey < b._descKey;
             return a._firstLevel < b._firstLevel;
@@ -63,7 +63,7 @@ namespace sw
         vector<Slot> listSlot;
         for ( size_t orderIndex : listOrder )
         {
-            const RenderGraphAliasCandidate& candidate = listCandidate[orderIndex];
+            const Candidate& candidate = listCandidate[orderIndex];
             // 엄격히 앞 레벨에서 끝난 칸만 — 같은 레벨은 병렬로 기록되어 GPU 에서 겹칠 수 있다.
             Slot* pReuse = VectorUtil::findIf( listSlot, [&candidate]( const Slot& slot )
             { return slot._descKey == candidate._descKey && slot._lastLevel < candidate._firstLevel; } );
@@ -80,7 +80,7 @@ namespace sw
         for ( const Slot& slot : listSlot )
         {
             if ( slot._bPlaceable != 0 )
-                result._listPlaceable.push_back( RenderGraphAliasCandidate{ slot._owner, slot._descKey, slot._firstLevel, slot._lastLevel, 1, slot._attachmentIndex } );
+                result._listPlaceable.push_back( Candidate{ slot._owner, slot._descKey, slot._firstLevel, slot._lastLevel, 1, slot._attachmentIndex } );
         }
         return result;
     }

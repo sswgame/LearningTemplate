@@ -136,7 +136,7 @@ namespace
             {
                 bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );
             }
-            return Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
+            return Base64Util::encode( bytes.data(), bytes.size(), Base64Util::Alphabet::URLSafe );
         }
 
         /** @brief 공유 코드는 색을 성분마다 8 비트로 싣는다. */
@@ -206,10 +206,10 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, NewerSchemaVersionIsRefused
     AppearanceSelection  decoded;
     const expected<void> futureItem = AppearanceSelection::decode( makeCode( 1, 4 ), _database, decoded );
     SW_REQUIRE_FALSE( futureItem.has_value() );
-    SW_EXPECT_TRUE( futureItem.error().type() == ErrorType::Unsupported );
+    SW_EXPECT_TRUE( futureItem.error().type() == Error::Type::Unsupported );
     const expected<void> futureBody = AppearanceSelection::decode( makeCode( 2, 3 ), _database, decoded );
     SW_REQUIRE_FALSE( futureBody.has_value() );
-    SW_EXPECT_TRUE( futureBody.error().type() == ErrorType::Unsupported );
+    SW_EXPECT_TRUE( futureBody.error().type() == Error::Type::Unsupported );
     // 음성 대조: 같은 모양의 지금 판 코드는 읽힌다
     SW_EXPECT_TRUE( AppearanceSelection::decode( makeCode( 1, 3 ), _database, decoded ).has_value() );
 }
@@ -234,7 +234,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetTheContentCannotDecod
     AppearanceSelection  selection;
     const expected<void> decoded = loaded.decodePreset( "Later", _database, selection );
     SW_REQUIRE_FALSE( decoded.has_value() );
-    SW_EXPECT_TRUE( decoded.error().type() == ErrorType::Unsupported );
+    SW_EXPECT_TRUE( decoded.error().type() == Error::Type::Unsupported );
     SW_REQUIRE_TRUE( loaded.savePreset( "Now", AppearanceSelection{}, _database ) );
     SW_EXPECT_TRUE( loaded.decodePreset( "Now", _database, selection ).has_value() );
 

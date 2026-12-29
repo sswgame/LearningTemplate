@@ -133,7 +133,7 @@ namespace
                 ThreadUtil::yield();
             }
             if ( _loadError.empty() == false )
-                return sw::unexpected( Error{ ErrorType::ExternalFailure, "fake load failed", _loadError } ); // 글은 "fake load failed: <이유>"
+                return sw::unexpected( Error{ Error::Type::ExternalFailure, "fake load failed", _loadError } ); // 글은 "fake load failed: <이유>"
             return {};
         }
         bool                          hasCompletion() const override { return _bHasCompletion != SW_FALSE; }
@@ -350,7 +350,7 @@ SW_TEST_CASE( AssetHandleTest, WaitRunsTheCompletionBlocking )
 SW_TEST_CASE( AssetHandleTest, CompletionFailureCarriesTheReason )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeLoadedWithCompletion();
-    pOperation->_listBeginStep.push_back( sw::unexpected( Error{ ErrorType::ExternalFailure, "upload failed" } ) );
+    pOperation->_listBeginStep.push_back( sw::unexpected( Error{ Error::Type::ExternalFailure, "upload failed" } ) );
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->getError() == "upload failed" );
@@ -421,7 +421,7 @@ SW_TEST_CASE( AssetHandleTest, WaitPicksUpAnUploadInProgress )
 
     shared_ptr<FakeAssetLoadOperation> pFailed = Util::makeLoadedWithCompletion();
     pFailed->_listBeginStep.push_back( AssetCompletionStep::Submitted );
-    pFailed->_listPollStep.push_back( sw::unexpected( Error{ ErrorType::ExternalFailure, "device lost" } ) );
+    pFailed->_listPollStep.push_back( sw::unexpected( Error{ Error::Type::ExternalFailure, "device lost" } ) );
     SW_REQUIRE_TRUE( pFailed->runCompletionIfPending() );
     pFailed->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, pFailed->getState() );

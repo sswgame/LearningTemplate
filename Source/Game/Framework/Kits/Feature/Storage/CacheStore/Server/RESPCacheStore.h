@@ -36,19 +36,6 @@
 
 namespace sw
 {
-
-    /**
-     * @brief RESP 구현의 설정입니다.
-     * @details 저장소가 쓰는 엔드포인트 칸은 `_address` · `_keyPrefix`(모든 키와 채널 앞의 접두어, 예: `game1:`) · `_userName`(비면 `AUTH <비밀번호>`) ·
-     *          `_timeout`(요청 하나의 시한 — 넘으면 그 연결을 끊고 다시 연다. 답 순서에 기대므로 하나가 늦으면 뒤의 요청도 모두 늦어진다)이다.
-     */
-    struct RESPCacheStoreDesc
-    {
-        CacheEndpoint _endpoint{};                                       ///< 엔드포인트 글을 읽은 값(`CacheEndpoint::parseEndpoint`)
-        SecretText    _password{};                                       ///< 비면 AUTH 를 보내지 않는다. 다시 이을 때마다 쓰므로 저장소가 사는 동안 든다
-        Duration      _maxBackoff{ Duration::fromMilliseconds( 5000 ) }; ///< 다시 연결할 때 백오프의 상한이다. 100 ms 부터 두 배씩 늘어난다
-    };
-
     /**
      * @class RESPCacheStore
      * @brief RESP2 휘발성 저장소입니다. 서비스 스레드 하나가 요청을 맡기고 답을 회수하며, 전송 콜백만 I/O 스레드에서 실행됩니다.
@@ -58,6 +45,18 @@ namespace sw
         friend class StreamHandlerRelay<RESPCacheStore>;
 
     public:
+        /**
+         * @brief RESP 구현의 설정입니다.
+         * @details 저장소가 쓰는 엔드포인트 칸은 `_address` · `_keyPrefix`(모든 키와 채널 앞의 접두어, 예: `game1:`) · `_userName`(비면 `AUTH <비밀번호>`) ·
+         *          `_timeout`(요청 하나의 시한 — 넘으면 그 연결을 끊고 다시 연다. 답 순서에 기대므로 하나가 늦으면 뒤의 요청도 모두 늦어진다)이다.
+         */
+        struct Desc
+        {
+            CacheEndpoint _endpoint{};                                       ///< 엔드포인트 글을 읽은 값(`CacheEndpoint::parseEndpoint`)
+            SecretText    _password{};                                       ///< 비면 AUTH 를 보내지 않는다. 다시 이을 때마다 쓰므로 저장소가 사는 동안 든다
+            Duration      _maxBackoff{ Duration::fromMilliseconds( 5000 ) }; ///< 다시 연결할 때 백오프의 상한이다. 100 ms 부터 두 배씩 늘어난다
+        };
+
         /**
          * @param clock 요청 시한과 다시 연결 백오프를 측정하는 시계이다(운영 `ClockReference::realTime()`, 테스트는 손으로 미는 시계). I/O 스레드에서도 읽는다.
          *              저장소보다 오래 살아야 한다(참조만 들고 있다).
@@ -70,7 +69,7 @@ namespace sw
          * @param transport 이 저장소가 소유합니다. `_ioThreadCount` 는 설정 그대로 둡니다. 0이면 이 저장소가 직접 돌립니다.
          * @param tlsContext 있으면 연결마다 TLS 세션(클라이언트 역할)을 만듭니다.
          */
-        [[nodiscard]] expected<void> initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const RESPCacheStoreDesc& settings,
+        [[nodiscard]] expected<void> initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const Desc& settings,
                                                  unique_ptr<ITLSContext> tlsContext );
 
         uint64 submit( const CacheRequest& request ) override;
@@ -147,7 +146,7 @@ namespace sw
     private:
         ClockReference                              _clock;
         StreamHandlerRelay<RESPCacheStore>          _streamEvents; ///< 전송에 넘기는 처리기(`initialize`). 전송보다 먼저 선언해 나중에 사라진다
-        OnceInit<RESPCacheStoreDesc>                _settings;
+        OnceInit<Desc>                              _settings;
         OnceInit<StreamTransportDesc>               _transportSettings;
         mutable mutex                               _mutex; ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
         RESPConnection _commandConnection           SW_GUARDED_BY( _mutex );

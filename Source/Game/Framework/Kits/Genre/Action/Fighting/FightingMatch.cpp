@@ -1139,7 +1139,7 @@ namespace sw
         // 격투의 가드는 자세와 높이만 본다(창 · 게이지 없음 — 규칙 기본값). 칩 피해와 경직은 기술 프레임 데이터가 정한다.
         DefenseState guard;
         guard.setStance( stance );
-        DefenseAttack attack;
+        DefenseState::Attack attack;
         attack._height            = frameData._height;
         attack._bUnblockable      = frameData._bUnblockable;
         const DefenseType defense = bInCombo ? DefenseType::Hit : guard.resolve( DefenseRules{}, attack, nullptr )._type;

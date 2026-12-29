@@ -70,7 +70,7 @@ namespace sw
                     return false;
                 }
                 // 이 매니저가 올리지 않은 의존(공용 GameFramework · Engine)은 목록에 없다 — 원래 이름 그대로 이미 올라온 라이브러리에 묶인다.
-                for ( const ShadowCopyModuleLibrary& dependencyLibrary : params._listDependencyLibrary )
+                for ( const ShadowCopyParams::ModuleLibrary& dependencyLibrary : params._listDependencyLibrary )
                 {
                     const ShadowLibraryNameState& dependency = *dependencyLibrary._pLibraryName;
                     if ( dependency._original.empty() || dependency._current.empty() )
@@ -83,7 +83,7 @@ namespace sw
                     return false;
                 for ( const string& importName : listImportName )
                 {
-                    for ( const ShadowCopyModuleLibrary& registeredLibrary : params._listRegisteredLibrary )
+                    for ( const ShadowCopyParams::ModuleLibrary& registeredLibrary : params._listRegisteredLibrary )
                     {
                         const ShadowLibraryNameState& registered   = *registeredLibrary._pLibraryName;
                         const bool                    bOtherModule = registeredLibrary._moduleName != params._moduleName && registered._original.empty() == false;
@@ -114,7 +114,7 @@ namespace sw
                 // 나머지는 원본 이름으로 남아 원본이 한 벌 더 올라온다(같은 타입이 두 번 등록된다). 그래서 등록된 모듈을 모두 본다(부르지 않는 이름은 아무것도 바꾸지 않는다).
                 // 연쇄 리로드는 의존 순서로 prepare 하므로, 같은 연쇄에서 바뀌는 의존은 이미 새 이름을 가지고 있다(`_current`).
                 // 이 매니저가 로드하지 않은 의존(Engine 등)은 목록에 없어 원래 이름 그대로 둔다.
-                for ( const ShadowCopyModuleLibrary& registeredLibrary : params._listRegisteredLibrary )
+                for ( const ShadowCopyParams::ModuleLibrary& registeredLibrary : params._listRegisteredLibrary )
                 {
                     const ShadowLibraryNameState& registered = *registeredLibrary._pLibraryName;
                     if ( registered._original.empty() || registered._current.empty() )

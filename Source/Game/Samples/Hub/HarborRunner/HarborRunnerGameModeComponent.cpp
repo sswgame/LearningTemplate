@@ -525,8 +525,8 @@ namespace sw
     void HarborRunnerGameModeComponent::updateRetry( GameObject& runner, GameSeconds frameTime )
     {
         RespawnContext context;
-        context._pCheckpoints               = &_checkpoints;
-        const optional<RespawnResult> spawn = _respawn.update( frameTime, context );
+        context._pCheckpoints                     = &_checkpoints;
+        const optional<RespawnFlow::Result> spawn = _respawn.update( frameTime, context );
         if ( spawn.has_value() == false )
             return;
         const GameObjectManager* const pManager = findManager();

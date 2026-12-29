@@ -126,8 +126,8 @@ namespace sw
         if ( parseRoot( outDocument, xmlText, sourceName, pRootName, outRoot ) == XMLRootStatus::Found )
             return {};
         if ( outDocument.getLastError().empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the document is not well-formed XML", outDocument.getLastError() } );
-        return unexpected( Error{ ErrorType::InvalidArgument, "the root element is wrong", sourceName }.appendDetail( ": needs <" ).appendDetail( pRootName ).appendDetail( ">" ) );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the document is not well-formed XML", outDocument.getLastError() } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "the root element is wrong", sourceName }.appendDetail( ": needs <" ).appendDetail( pRootName ).appendDetail( ">" ) );
     }
 
     template <typename T>

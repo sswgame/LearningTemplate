@@ -199,9 +199,9 @@ namespace sw
         return budget;
     }
 
-    RenderViewCollectResult RenderViewCollector::collectExtraViews( const GameObjectManager& manager, const CameraComponent* pMainCamera, const float4x4& mainViewProj,
-                                                                    const float3& mainPosition, uint32 outputWidth, uint32 outputHeight, float32 autoScale, float64 now, uint32 maxExtraViewCount, const RenderViewBudget& budget,
-                                                                    RenderViewScheduler& scheduler, const OcclusionTileSnapshot* pMainOcclusion, vector<RenderViewRequest>& outListView )
+    RenderViewCollector::CollectResult RenderViewCollector::collectExtraViews( const GameObjectManager& manager, const CameraComponent* pMainCamera, const float4x4& mainViewProj,
+                                                                               const float3& mainPosition, uint32 outputWidth, uint32 outputHeight, float32 autoScale, float64 now, uint32 maxExtraViewCount, const RenderViewBudget& budget,
+                                                                               RenderViewScheduler& scheduler, const OcclusionTileSnapshot* pMainOcclusion, vector<RenderViewRequest>& outListView )
     {
         outListView.clear();
         // 후보는 자리 수(@p maxExtraViewCount)와 무관하게 모두 모은다 — 자리는 스케줄러가 보이는 것 · 늦은 것 먼저 준다(등록 순서로 자르지 않는다).
@@ -292,7 +292,7 @@ namespace sw
         vector<uint8>& listRender = scheduler._listScratchRender;
         listListed.assign( candidateCount, SW_FALSE );
         listRender.assign( candidateCount, SW_FALSE );
-        RenderViewCollectResult result;
+        CollectResult result;
         result._drawnCount = scheduler.schedule( now, listCandidate.data(), candidateCount, maxExtraViewCount, budget, listListed.data(), listRender.data() );
         // 자리를 얻지 못한 뷰는 목록에서 뺀다(렌더러는 자리 수만큼만 뷰 자원을 둔다). 남은 순서는 등록 순서 그대로다.
         result._hiddenCount = hiddenViewCount;

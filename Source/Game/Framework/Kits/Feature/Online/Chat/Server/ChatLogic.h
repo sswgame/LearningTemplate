@@ -64,32 +64,6 @@ namespace sw
     class ServerBus;
     class ServerBusMessage;
 
-    /**
-     * @brief 채팅 설정입니다 — 운영 값은 키트 설정(`ChatKitConfig`, 리플렉션 필수 칸) 그대로이고, 풀어 둔 경로와 동작만 더합니다.
-     * @details 칸을 다시 적어 옮기지 않는다 — 옮기다 빠진 칸이 코드 기본값으로 서던 모양이다. 필수 칸이 비면 `initialize` 가 거절한다(키트 밖에서 지은 설정).
-     */
-    struct ChatLogicDesc : ChatKitConfig
-    {
-        AbsolutePath   _bannedWordsPath{};       ///< 비면 거르지 않는다. 서버 조립 단계는 `_bannedWordsFile` 을 푼 경로다
-        AbsolutePath   _ignoredCharactersPath{}; ///< 건너뛸 글자 파일(필수 — `ChatTextNormalizer`). 서버 조립 단계는 `_ignoredCharactersFile` 을 푼 경로다
-        ChatFilterMode _filterMode{ ChatFilterMode::Mask };
-        int32          _historyFlushMax{ 60 }; ///< 트랜잭션 하나에 쓰는 기록 수이다. 색인 줄과 합쳐 상한 64 안에서 자른다
-        Duration       _backfillRollout{};     ///< 참여자 색인 백필의 순차 배포 창(서버 조립은 `OnlineServerConfig::getBackfillRollout`)
-    };
-
-    /** @brief 빌려 쓰는 객체들입니다. 서비스보다 오래 살아야 합니다. */
-    struct ChatLogicDependencies
-    {
-        ServiceStore*            _pStore{ nullptr };     ///< 필수이다. 기록과 제재에 쓴다
-        ServerBus*               _pBus{ nullptr };       ///< 서버가 하나면 null 이다
-        AccountPresence*         _pPresence{ nullptr };  ///< 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이며 다른 서버로 가는 귓속말이 없다
-        const IAccountDirectory* _pDirectory{ nullptr }; ///< 필수이다. 표시 이름과 이 서버에 있는지를 조회한다
-        const IAccountBlockList* _pBlockList{ nullptr }; ///< 친구 키트(Game_Social)의 차단 목록. null 이면 차단을 쓰지 않는다. 받는 사람이 이 서버에 있을 때 메모리에서 답한다
-        ServiceScheduler*        _pScheduler{ nullptr }; ///< 필수이다. 참여자 색인 백필 회차를 차지한다
-        CacheStoreRouter*        _pRouter{ nullptr };    ///< 필수이다. 말하기 · 신고 속도를 서버 전체 창으로 센다(`SharedWindowCounter`)
-        uint64                   _serverID{ 1 };
-    };
-
     /** @brief 요청 하나의 결과입니다. `_method` 는 메서드 번호(`ChatProtocol::Table::getIDOf`)이고, 바인딩이 그 메서드의 응답 타입으로 옮긴다. */
     struct ChatCompletion
     {
@@ -120,6 +94,32 @@ namespace sw
     class SW_KIT_SERVER_API ChatLogic
     {
     public:
+        /**
+         * @brief 채팅 설정입니다 — 운영 값은 키트 설정(`ChatKitConfig`, 리플렉션 필수 칸) 그대로이고, 풀어 둔 경로와 동작만 더합니다.
+         * @details 칸을 다시 적어 옮기지 않는다 — 옮기다 빠진 칸이 코드 기본값으로 서던 모양이다. 필수 칸이 비면 `initialize` 가 거절한다(키트 밖에서 지은 설정).
+         */
+        struct Desc : ChatKitConfig
+        {
+            AbsolutePath   _bannedWordsPath{};       ///< 비면 거르지 않는다. 서버 조립 단계는 `_bannedWordsFile` 을 푼 경로다
+            AbsolutePath   _ignoredCharactersPath{}; ///< 건너뛸 글자 파일(필수 — `ChatTextNormalizer`). 서버 조립 단계는 `_ignoredCharactersFile` 을 푼 경로다
+            ChatFilterMode _filterMode{ ChatFilterMode::Mask };
+            int32          _historyFlushMax{ 60 }; ///< 트랜잭션 하나에 쓰는 기록 수이다. 색인 줄과 합쳐 상한 64 안에서 자른다
+            Duration       _backfillRollout{};     ///< 참여자 색인 백필의 순차 배포 창(서버 조립은 `OnlineServerConfig::getBackfillRollout`)
+        };
+
+        /** @brief 빌려 쓰는 객체들입니다. 서비스보다 오래 살아야 합니다. */
+        struct Dependencies
+        {
+            ServiceStore*            _pStore{ nullptr };     ///< 필수이다. 기록과 제재에 쓴다
+            ServerBus*               _pBus{ nullptr };       ///< 서버가 하나면 null 이다
+            AccountPresence*         _pPresence{ nullptr };  ///< 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이며 다른 서버로 가는 귓속말이 없다
+            const IAccountDirectory* _pDirectory{ nullptr }; ///< 필수이다. 표시 이름과 이 서버에 있는지를 조회한다
+            const IAccountBlockList* _pBlockList{ nullptr }; ///< 친구 키트(Game_Social)의 차단 목록. null 이면 차단을 쓰지 않는다. 받는 사람이 이 서버에 있을 때 메모리에서 답한다
+            ServiceScheduler*        _pScheduler{ nullptr }; ///< 필수이다. 참여자 색인 백필 회차를 차지한다
+            CacheStoreRouter*        _pRouter{ nullptr };    ///< 필수이다. 말하기 · 신고 속도를 서버 전체 창으로 센다(`SharedWindowCounter`)
+            uint64                   _serverID{ 1 };
+        };
+
         REFLECT_BODY( DevReflect );
 
         static const ServiceRecordTable<ChatMessage>& getHistoryTable();                 ///< "chat_history" 이다
@@ -141,7 +141,7 @@ namespace sw
         ChatLogic& operator=( const ChatLogic& ) = delete;
 
         /** @brief 저장소 · 계정 디렉터리 · 예약 테이블이 없으면 false 를 반환합니다. 버스가 있으면 이 서버의 주제와 제재 주제의 구독을 요청합니다. */
-        [[nodiscard]] bool initialize( const ChatLogicDependencies& dependencies, const ChatLogicDesc& settings );
+        [[nodiscard]] bool initialize( const Dependencies& dependencies, const Desc& settings );
         /** @brief 맡긴 저장 작업이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
@@ -279,8 +279,8 @@ namespace sw
         ChatWordFilter                     _wordFilter;
         ChatSpamGuard                      _spamGuard;
         SharedWindowCounter                _rateWindow; ///< 말하기 · 신고 한도의 서버 전체 셈이다(`initialize` 가 붙이고 `shutdown` 이 뗀다)
-        ChatLogicDesc                      _settings;
-        ChatLogicDependencies              _dependencies;
+        Desc                               _settings;
+        Dependencies                       _dependencies;
         AccountPresenceTracker             _presenceFinds; ///< 다른 서버 귓속말의 상대 찾기(`initialize` 가 묶고 `shutdown` 이 푼다)
         string                             _serverTopic;
         uint32                             _sequence;

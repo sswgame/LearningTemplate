@@ -30,7 +30,7 @@ namespace sw::constant::reflection
      * @brief 부모 체인을 걸을 때의 걸음 상한입니다.
      * @details `_parentFullyQualifiedName` 은 코드젠이 적는 값이지만 `registerClass` 는 공개 API 라 순환(A→B→A)을
      *          막지 못합니다. 방문 목록을 힙에 만들어 막는 대신 걸음 수를 세면, 캐스트 한 번에 할당이
-     *          없고 순환이어도 여기서 멈춥니다. 실제 체인은 다섯을 넘지 않습니다. 깊이 칸은 사슬 배열(`TypeChain`)의 칸 수이기도 하다.
+     *          없고 순환이어도 여기서 멈춥니다. 실제 체인은 다섯을 넘지 않습니다. 깊이 칸은 사슬 배열(`TypeInfo::Chain`)의 칸 수이기도 하다.
      */
     inline constexpr ReadLimits kParentChainLimits = ReadLimits::depthOnly( 32 );
     /**

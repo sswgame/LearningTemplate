@@ -108,7 +108,7 @@ namespace sw::editor
         /** @brief 휠 확대(커서 아래 셀을 붙든 채)와 가운데 · 오른쪽 끌기 이동을 입력에서 읽어 보기(`_canvasView`)에 넘깁니다. */
         void updateCanvasView( const ImVec2& canvasMin, bool bHovered, bool bActive );
         /** @brief 현재 층에서 @p range 의 셀을 그립니다(타일 층은 아틀라스 이미지, 워프 층은 워프 셀 표시). */
-        void drawGridCells( ImDrawList* pDl, const ImVec2& origin, float32 cell, const TileCellRange& range );
+        void drawGridCells( ImDrawList* pDl, const ImVec2& origin, float32 cell, const TileMapViewModel::CellRange& range );
         /** @brief 커서 아래 셀이나 Rect · Line 도구로 끄는 모양의 브러시 미리보기를 그립니다(지우기면 빨강). */
         void drawBrushPreview( ImDrawList* pDl, const ImVec2& origin, float32 cell, const int2& hoverCell, bool bHovered );
         /** @brief 캔버스에서 왼쪽 버튼으로 한 입력을 읽어 모델의 도구에 넘기고, 칠했으면 되돌리기 기록을 남깁니다. */
@@ -205,7 +205,7 @@ namespace sw::editor
             _model.setErase( bErase );
         EditorAutomationTags::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
             _canvasView.reset();
         ImGui::SameLine();
         ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _model.getMap()._width, _model.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
@@ -266,7 +266,7 @@ namespace sw::editor
             _canvasView.applyDrag( float2{ pointer._delta._x, pointer._delta._y } );
     }
 
-    void TileMapPanel::drawGridCells( ImDrawList* pDl, const ImVec2& origin, float32 cell, const TileCellRange& range )
+    void TileMapPanel::drawGridCells( ImDrawList* pDl, const ImVec2& origin, float32 cell, const TileMapViewModel::CellRange& range )
     {
         const ImU32      emptyColor  = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) );
         const ImU32      dataColor   = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ); // 강조색은 데이터에 쓴다
@@ -285,8 +285,8 @@ namespace sw::editor
         {
             for ( int32 tileX = range._min._x; tileX < range._max._x; ++tileX )
             {
-                const TileCellSwatch swatch = _model.findCellSwatch( tileX, tileY );
-                ImU32                color  = swatch._bData ? dataColor : emptyColor;
+                const TileMapViewModel::CellSwatch swatch = _model.findCellSwatch( tileX, tileY );
+                ImU32                              color  = swatch._bData ? dataColor : emptyColor;
                 if ( swatch._color.has_value() )
                     color = EditorColorUtil::toImU32( *swatch._color );
 
@@ -334,7 +334,7 @@ namespace sw::editor
 
     void TileMapPanel::applyToolInput( const int2& hoverCell, bool bHovered )
     {
-        TileMapToolInput input{};
+        TileMapViewModel::ToolInput input{};
         input._hoverCell   = hoverCell;
         input._bClicked    = bHovered && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left );
         input._bButtonDown = ImGui::IsMouseDown( ImGuiMouseButton_Left );

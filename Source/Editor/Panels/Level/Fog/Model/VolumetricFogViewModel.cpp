@@ -33,7 +33,7 @@ namespace sw::editor
         }
     }
 
-    void VolumetricFogViewModel::gather( VolumetricFogViewState& outState ) const
+    void VolumetricFogViewModel::gather( State& outState ) const
     {
         outState._volumeState = FrameFog::getLastMainVolumeState();
         outState._debugView   = EnumNameCache::getEnumName( static_cast<FogDebugView>( gv_fogDebugView ) );

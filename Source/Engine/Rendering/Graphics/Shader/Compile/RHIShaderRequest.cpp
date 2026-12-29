@@ -261,7 +261,7 @@ namespace sw
         uint32 mask{ 0 };
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
-            for ( const ShaderVertexInputInfo& input : vertexReflection._listVertexInput )
+            for ( const ShaderReflectionData::VertexInputInfo& input : vertexReflection._listVertexInput )
             {
                 // 시맨틱 이름으로 대조한다 — DX 리플렉션의 location(시그니처 레지스터)은 선언 순서라 위치만 받는 셰이더(VertexPositionInput)에서 표의 칸과 다르다.
                 // 두 형식 표의 시맨틱은 같다. 시맨틱 인덱스는 표에 하나뿐이라(TEXCOORD0) 보지 않는다.

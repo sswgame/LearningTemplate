@@ -53,7 +53,7 @@ namespace
             if ( s_pLoopToFault != nullptr )
                 s_pLoopToFault->onGameReloadFault( 7 );
         }
-        static bool serializeState( GameHandle /*game*/, const StateBufferSink* pSink )
+        static bool serializeState( GameHandle /*game*/, const GameAPI::StateBufferSink* pSink )
         {
             if ( s_bSerializeSucceeds == false )
                 return false;

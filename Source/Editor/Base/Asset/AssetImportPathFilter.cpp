@@ -151,18 +151,18 @@ namespace sw::editor
             { return other._key == item._key; } );
             const bool                 bRuleKey   = bNameValid && bForbidden == false && bRepeated == false;
             if ( bRuleKey == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "an import override names no setting (a rule key other than name and filter, written once)", string_view{ item._key } } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "an import override names no setting (a rule key other than name and filter, written once)", string_view{ item._key } } );
             // 값 하나씩 따로 읽어 본다 — `1, "filter": …` 같은 글이 다른 칸을 끼워 넣지 못한다.
             JSONDocument                             check;
             StringBuilder<constant::buffer::kMax256> valueBuilder;
             valueBuilder.appendFormat( "{\"v\":%#}", item._value );
             if ( check.tryParse( valueBuilder.view() ) == false || check.getRoot().getMemberNames().size() != 1 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "an import override value is not one JSON value (strings are quoted: \"raw\")", string_view{ item._key } } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "an import override value is not one JSON value (strings are quoted: \"raw\")", string_view{ item._key } } );
             text.appendFormat( "%#\"%#\":%#", ( index == 0 ? "" : "," ), item._key, item._value );
         }
         text.append( '}' );
         if ( outDoc.parse( text.view() ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the import overrides are not one JSON object" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the import overrides are not one JSON object" } );
         return {};
     }
 } // namespace sw::editor

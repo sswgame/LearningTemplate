@@ -28,31 +28,31 @@ namespace sw
         const StatefulComponentAutoRegister<WesternHorseComponent> s_horseStateRegistration{ "WesternHorseComponent" };
 
         /** @brief 말 사건을 한 줄 로그로 남깁니다(유대 단계 · 능력 · 지침 · 겁). */
-        void logHorseEvent( const utf8* pHorseName, const WesternHorseEvent& horseEvent )
+        void logHorseEvent( const utf8* pHorseName, const WesternHorse::Event& horseEvent )
         {
             switch ( horseEvent._type )
             {
-                case WesternHorseEvent::Type::BondLevelUp:
+                case WesternHorse::Event::Type::BondLevelUp:
                 {
                     SW_LOG_INFO_ID( "WesternHorse.BondLevel", "[Western] %# bond level %#", pHorseName, horseEvent._value );
                     break;
                 }
-                case WesternHorseEvent::Type::AbilityUnlocked:
+                case WesternHorse::Event::Type::AbilityUnlocked:
                 {
                     SW_LOG_INFO_ID( "WesternHorse.Learned", "[Western] %# learned %#", pHorseName, horseEvent._ability.c_str() );
                     break;
                 }
-                case WesternHorseEvent::Type::Exhausted:
+                case WesternHorse::Event::Type::Exhausted:
                 {
                     SW_LOG_INFO_ID( "WesternHorse.OutBreathNoGallop", "[Western] %# is out of breath - no gallop until it recovers", pHorseName );
                     break;
                 }
-                case WesternHorseEvent::Type::Spooked:
+                case WesternHorse::Event::Type::Spooked:
                 {
                     SW_LOG_INFO_ID( "WesternHorse.RearsUp", "[Western] %# rears up", pHorseName );
                     break;
                 }
-                case WesternHorseEvent::Type::ThrewRider:
+                case WesternHorse::Event::Type::ThrewRider:
                 {
                     SW_LOG_INFO_ID( "WesternHorse.ThrewRider", "[Western] %# threw its rider", pHorseName );
                     break;
@@ -96,9 +96,9 @@ namespace sw
         WesternHorse& horse = *_horse;
         ride( horse, context.getDeltaTime().count() );
         horse.update( context.getDeltaTime(), std::exchange( _pendingGameHours, 0.0f ) );
-        vector<WesternHorseEvent> listEvent;
+        vector<WesternHorse::Event> listEvent;
         horse.pollEvents( listEvent );
-        for ( const WesternHorseEvent& horseEvent : listEvent )
+        for ( const WesternHorse::Event& horseEvent : listEvent )
         {
             logHorseEvent( getOwnerName().c_str(), horseEvent );
         }

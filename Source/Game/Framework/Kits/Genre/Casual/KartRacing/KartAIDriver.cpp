@@ -60,7 +60,7 @@ namespace sw
         return input;
     }
 
-    bool KartAIDriver::shouldUseItem( const KartAIContext& context ) const
+    bool KartAIDriver::shouldUseItem( const Context& context ) const
     {
         if ( context._bHasItem == SW_FALSE || context._itemHeldTime < _settings._itemUseDelay.toSecondsFloat32() )
             return false;

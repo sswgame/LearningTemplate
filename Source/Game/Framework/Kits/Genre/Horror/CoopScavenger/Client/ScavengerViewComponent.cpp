@@ -92,7 +92,7 @@ namespace sw
          */
         void updateCamera( GameObjectManager& manager, const ScavengerGameModeComponent& director );
         /** @brief 시설 방(우주선 · 바깥이 아닌 곳)에 살아 있으면 true 입니다. */
-        static bool isIndoor( const ScavengerCrewMember* pMember );
+        static bool isIndoor( const ScavengerExpedition::CrewMember* pMember );
         /** @brief HUD 값을 채웁니다. */
         void fillHUD( ScavengerHUDViewModel& outViewModel, const ScavengerGameModeComponent& director ) const;
 
@@ -241,10 +241,10 @@ namespace sw
             director.releaseCrew( player ); // 빈 명령을 넘기지 않으므로 접속한 사람이 그 자리를 잡았을 때 받아 둔 걸음도 지우지 않는다
             return;
         }
-        ScavengerCommand           command;
-        const float2               axis    = input.getVector2D( _moveAction );
-        const ScavengerExpedition& crew    = director.getExpedition();
-        const ScavengerCrewMember* pMember = crew.findCrewMember( player );
+        ScavengerCommand                       command;
+        const float2                           axis    = input.getVector2D( _moveAction );
+        const ScavengerExpedition&             crew    = director.getExpedition();
+        const ScavengerExpedition::CrewMember* pMember = crew.findCrewMember( player );
         // 1인칭은 화면을 가진 사용자 0 이 자기 눈으로 볼 때만이다 — 앞뒤는 걷고 좌우는 돈다. 그 밖은 지도 방향으로 걷는다.
         const bool bFirstPerson = user == kTerminalUser && _viewCrew == player && isIndoor( pMember );
         // 들어올 때 이미 누르고 있던 좌우가 새 누름으로 읽히지 않게 1인칭 밖에서도 먹는다.
@@ -318,8 +318,8 @@ namespace sw
         {
             _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( ship ), kAreaSize, _shipColor );
         }
-        const ScavengerCrewMember* const pViewCrew    = expedition.findCrewMember( _viewCrew );
-        const bool                       bFirstPerson = expedition.getPhase() == ScavengerPhase::Landed && isIndoor( pViewCrew );
+        const ScavengerExpedition::CrewMember* const pViewCrew    = expedition.findCrewMember( _viewCrew );
+        const bool                                   bFirstPerson = expedition.getPhase() == ScavengerPhase::Landed && isIndoor( pViewCrew );
         if ( bFirstPerson )
         {
             // 1인칭 방의 벽 — 이어진 곳이 없는 쪽에만 세운다(문 표식이 이어진 쪽을 보인다).
@@ -345,8 +345,8 @@ namespace sw
         const int32 crewCount = expedition.getCrewCount();
         for ( int32 player = 0; player < crewCount; ++player )
         {
-            const ScavengerCrewMember& member   = *expedition.findCrewMember( player );
-            const bool                 bOwnEyes = bFirstPerson && player == _viewCrew;
+            const ScavengerExpedition::CrewMember& member   = *expedition.findCrewMember( player );
+            const bool                             bOwnEyes = bFirstPerson && player == _viewCrew;
             if ( member.isDead() || bOwnEyes )
                 continue;
             const float32 column = static_cast<float32>( player ) - static_cast<float32>( crewCount - 1 ) * 0.5f;
@@ -355,7 +355,7 @@ namespace sw
         }
     }
 
-    bool ScavengerViewComponent::isIndoor( const ScavengerCrewMember* pMember )
+    bool ScavengerViewComponent::isIndoor( const ScavengerExpedition::CrewMember* pMember )
     {
         if ( pMember == nullptr || pMember->isDead() )
             return false;
@@ -364,8 +364,8 @@ namespace sw
 
     void ScavengerViewComponent::updateCamera( GameObjectManager& manager, const ScavengerGameModeComponent& director )
     {
-        CameraDirectorComponent* const   pRig    = CameraDirectorComponent::findViewDirector( manager );
-        const ScavengerCrewMember* const pMember = director.getExpedition().findCrewMember( _viewCrew );
+        CameraDirectorComponent* const               pRig    = CameraDirectorComponent::findViewDirector( manager );
+        const ScavengerExpedition::CrewMember* const pMember = director.getExpedition().findCrewMember( _viewCrew );
         if ( pRig == nullptr || pMember == nullptr )
             return;
         const bool           bFirstPerson = director.getExpedition().getPhase() == ScavengerPhase::Landed && isIndoor( pMember );
@@ -393,8 +393,8 @@ namespace sw
 
     void ScavengerViewComponent::fillHUD( ScavengerHUDViewModel& outViewModel, const ScavengerGameModeComponent& director ) const
     {
-        const ScavengerCrewMember* const pPlayer = director.getExpedition().findCrewMember( _viewCrew ); // HUD 는 화면이 보이는 승무원이다
-        const bool                       bHealth = pPlayer != nullptr && pPlayer->isDead() == false;
+        const ScavengerExpedition::CrewMember* const pPlayer = director.getExpedition().findCrewMember( _viewCrew ); // HUD 는 화면이 보이는 승무원이다
+        const bool                                   bHealth = pPlayer != nullptr && pPlayer->isDead() == false;
         outViewModel.set( outViewModel._quotaLeft, MathUtil::max( 0, director.getQuota() - director.getFulfilled() ) );
         outViewModel.set( outViewModel._daysLeft, director.getDaysLeft() );
         outViewModel.set( outViewModel._shipValue, director.getShipValue() );
@@ -415,9 +415,9 @@ namespace sw
             outViewModel.set( outViewModel._terminalName, pItem != nullptr ? string_view( pItem->_name ) : string_view{} );
         outViewModel.set( outViewModel._terminalPrice, pMoon != nullptr ? director.computeRouteCost( *pMoon ) : director.computeTerminalPrice( itemID ) );
         outViewModel.setShown( outViewModel._orbitVisibility, director.isAcceptingInput() && director.getExpedition().getPhase() == ScavengerPhase::InOrbit );
-        const ScavengerCrewMember* const pOwn    = director.getExpedition().findCrewMember( static_cast<int32>( kTerminalUser ) );
-        const bool                       bOther  = pOwn != nullptr && _viewCrew != static_cast<int32>( kTerminalUser );
-        const bool                       bLanded = director.getExpedition().getPhase() == ScavengerPhase::Landed; // 궤도에서도 보기 액션은 승무원을 고른다
+        const ScavengerExpedition::CrewMember* const pOwn    = director.getExpedition().findCrewMember( static_cast<int32>( kTerminalUser ) );
+        const bool                                   bOther  = pOwn != nullptr && _viewCrew != static_cast<int32>( kTerminalUser );
+        const bool                                   bLanded = director.getExpedition().getPhase() == ScavengerPhase::Landed; // 궤도에서도 보기 액션은 승무원을 고른다
         outViewModel.setOtherView( bOther && bLanded && pOwn->isDead(), bOther && bLanded && pOwn->isDead() == false, _viewCrew + 1 );
         outViewModel.setShown( outViewModel._lightVisibility, bLanded && bHealth && pPlayer->_bLightOn == SW_TRUE );
         outViewModel.setWarning( director.getExpedition().computeWarningSteps( _viewCrew ) );

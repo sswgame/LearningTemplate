@@ -4,20 +4,20 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Rendering/Renderer/Lighting/ShadowCache.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
-#include "Engine/World/Scene/Scene.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUTestLight.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
-#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 
 SW_TEST_FILE_BEGIN( TestFrameShadowData )
 using namespace sw;
@@ -169,8 +169,8 @@ namespace
  */
 SW_TEST_CASE( ShadowSetupTest, SingleCascadeUsesTheWholeAtlas )
 {
-    using Internal                     = FrameShadowDataTestInternal;
-    const sw::ShadowAtlasLayout layout = sw::ShadowAtlasLayout::make( Internal::kAtlasResolution, 1 );
+    using Internal                                = FrameShadowDataTestInternal;
+    const sw::FrameShadowData::AtlasLayout layout = sw::FrameShadowData::AtlasLayout::make( Internal::kAtlasResolution, 1 );
     SW_EXPECT_EQUAL( layout.getCascadeCount(), 1u );
     SW_EXPECT_NEAR( layout.getCascadeTileScale(), 1.0f, 1e-6f );
     SW_EXPECT_EQUAL( layout.getCascadeTileResolution(), Internal::kAtlasResolution );
@@ -186,8 +186,8 @@ SW_TEST_CASE( ShadowSetupTest, SingleCascadeUsesTheWholeAtlas )
  */
 SW_TEST_CASE( ShadowSetupTest, CascadesTakeQuadrantsAndLocalCellsDoNotOverlap )
 {
-    using Internal                       = FrameShadowDataTestInternal;
-    const sw::ShadowAtlasLayout cascades = sw::ShadowAtlasLayout::make( Internal::kAtlasResolution, 4 );
+    using Internal                                  = FrameShadowDataTestInternal;
+    const sw::FrameShadowData::AtlasLayout cascades = sw::FrameShadowData::AtlasLayout::make( Internal::kAtlasResolution, 4 );
     SW_EXPECT_EQUAL( cascades.getCascadeCount(), 4u );
     SW_EXPECT_NEAR( cascades.getCascadeTileScale(), 0.5f, 1e-6f );
     for ( uint32 cascadeIndex = 0; cascadeIndex < 4; ++cascadeIndex )
@@ -401,7 +401,7 @@ SW_TEST_CASE( ShadowSetupTest, PerspectiveCameraSplitsIntoNestedCascades )
     float32 previousTexel = 0.0f;
     for ( uint32 cascadeIndex = 0; cascadeIndex < projection._cascadeCount; ++cascadeIndex )
     {
-        const sw::DirectionalShadowCascade& cascade = projection._arrCascade[cascadeIndex];
+        const sw::DirectionalShadowProjection::Cascade& cascade = projection._arrCascade[cascadeIndex];
         SW_EXPECT_TRUE( cascade._splitDepth > previousSplit );
         SW_EXPECT_TRUE( cascade._texelWorldSize > previousTexel );
         SW_EXPECT_TRUE( cascade._scale >= 1.0f - 1e-4f );
@@ -436,7 +436,7 @@ SW_TEST_CASE( ShadowSetupTest, PerspectiveCameraSplitsIntoNestedCascades )
 SW_TEST_CASE( ShadowSetupTest, DistanceFadeStartsAtFractionOfShadowRange )
 {
     using Projection = sw::DirectionalShadowProjection;
-    using Cascade    = sw::DirectionalShadowCascade;
+    using Cascade    = sw::DirectionalShadowProjection::Cascade;
     SW_EXPECT_NEAR( Projection::computeFadeStartDepth( 0.1f, 100.1f, 0.1f ), 90.1f, 1e-3f );
     SW_EXPECT_NEAR( Projection::computeFadeStartDepth( 0.1f, 100.1f, 1.0f ), 0.1f, 1e-3f );
     SW_EXPECT_NEAR( Projection::computeFadeStartDepth( 0.1f, 100.1f, 2.0f ), 0.1f, 1e-3f ); // 몫은 1 에서 자른다
@@ -462,7 +462,7 @@ SW_TEST_CASE( ShadowSetupTest, PerspectiveFadeEndsAtLastCascadeAndReachesShader 
     sw::LocalShadowAtlas                   atlas;
 
     sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), listShadowLight, atlas, listLight, frame );
-    SW_EXPECT_TRUE( frame._mainView._cascadeLayout._w >= sw::DirectionalShadowCascade::kUnboundedDepth );
+    SW_EXPECT_TRUE( frame._mainView._cascadeLayout._w >= sw::DirectionalShadowProjection::Cascade::kUnboundedDepth );
 
     pLight->setShadowFadeFraction( 0.25f );
     const sw::DirectionalShadowProjection projection = pLight->computeShadowProjectionForView( viewProj, Internal::kAtlasResolution / 2u, Internal::makeRenderSettings(), 2 );
@@ -493,7 +493,7 @@ SW_TEST_CASE( ShadowSetupTest, SingleCascadeIsTheBaseVolume )
     SW_EXPECT_EQUAL( value._x, 1.0f );
     SW_EXPECT_EQUAL( value._y, 0.0f );
     SW_EXPECT_EQUAL( value._z, 0.0f );
-    SW_EXPECT_TRUE( value._w >= sw::DirectionalShadowCascade::kUnboundedDepth );
+    SW_EXPECT_TRUE( value._w >= sw::DirectionalShadowProjection::Cascade::kUnboundedDepth );
     const sw::float4x4 drawMatrix = projection.computeCascadeViewProj( 0 );
     const float32*     pDraw      = drawMatrix.data();
     const float32*     pBase      = projection._viewProj.data();
@@ -700,9 +700,9 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
     sw::LocalShadowAtlas atlas;
 
     atlas.rebuild( resolution, 128u, {
-                                       sw::LocalShadowRequest{1u, 1u, resolution},
-                                       sw::LocalShadowRequest{2u, 1u,       300u},
-                                       sw::LocalShadowRequest{3u, 1u,         0u}
+                                         sw::LocalShadowAtlas::Request{1u, 1u, resolution},
+                                         sw::LocalShadowAtlas::Request{2u, 1u,       300u},
+                                         sw::LocalShadowAtlas::Request{3u, 1u,         0u}
     } );
     SW_REQUIRE_TRUE( atlas.getFirstCell( 0 ) != sw::LocalShadowAtlas::kNotPlaced && atlas.getFirstCell( 1 ) != sw::LocalShadowAtlas::kNotPlaced && atlas.getFirstCell( 2 ) != sw::LocalShadowAtlas::kNotPlaced );
     SW_EXPECT_EQUAL( atlas.getCell( atlas.getFirstCell( 0 ) )._size, resolution / 2u );
@@ -711,7 +711,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
 
     sw::LocalShadowAtlas pointAtlas;
     pointAtlas.rebuild( resolution, 128u, {
-                                            sw::LocalShadowRequest{ 7u, sw::shaderslot::kPointShadowFaceCount, resolution }
+                                              sw::LocalShadowAtlas::Request{ 7u, sw::shaderslot::kPointShadowFaceCount, resolution }
     } );
     SW_REQUIRE_TRUE( pointAtlas.getFirstCell( 0 ) != sw::LocalShadowAtlas::kNotPlaced );
     for ( uint32 faceIndex = 0; faceIndex < sw::shaderslot::kPointShadowFaceCount; ++faceIndex )
@@ -719,10 +719,10 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
         SW_EXPECT_EQUAL( pointAtlas.getCell( pointAtlas.getFirstCell( 0 ) + faceIndex )._size, resolution / 4u );
     }
 
-    sw::vector<sw::LocalShadowRequest> listMany;
+    sw::vector<sw::LocalShadowAtlas::Request> listMany;
     for ( uint32 lightIndex = 0; lightIndex < 100; ++lightIndex )
     {
-        listMany.push_back( sw::LocalShadowRequest{ 100u + lightIndex, 1u, resolution } );
+        listMany.push_back( sw::LocalShadowAtlas::Request{ 100u + lightIndex, 1u, resolution } );
     }
     sw::LocalShadowAtlas manyAtlas;
     manyAtlas.rebuild( resolution, 128u, listMany );

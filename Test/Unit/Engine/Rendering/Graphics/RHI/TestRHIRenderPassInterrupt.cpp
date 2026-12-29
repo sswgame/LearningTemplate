@@ -266,7 +266,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, ColorOverflowNeverOpensThePass )
     SW_EXPECT_LOG( "RHI.RenderPassColorOverflow" );
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );
 
-    RHIRenderPassColorTarget arrColor[kMaxColorAttachments + 1]{};
+    RHIRenderPassBeginInfo::ColorTarget arrColor[kMaxColorAttachments + 1]{};
     for ( uint32 colorIndex = 0; colorIndex <= kMaxColorAttachments; ++colorIndex )
     {
         arrColor[colorIndex]._texture = RHITextureHandle{ 10u + colorIndex };

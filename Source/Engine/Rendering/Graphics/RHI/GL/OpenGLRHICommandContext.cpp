@@ -230,8 +230,8 @@ namespace sw
         const bool bSourceBack      = blit.getSource() == kRHIBackBufferTexture;
         const bool bDestinationBack = blit.getDestination() == kRHIBackBufferTexture;
         // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다. 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
-        const bool                      bUsesBackBuffer = bSourceBack || bDestinationBack;
-        const OpenGLRHISwapChain* const pMainWindow     = bUsesBackBuffer ? _pDevice->useSwapChain( nullptr ) : nullptr;
+        const bool                              bUsesBackBuffer = bSourceBack || bDestinationBack;
+        const OpenGLRHIDevice::SwapChain* const pMainWindow     = bUsesBackBuffer ? _pDevice->useSwapChain( nullptr ) : nullptr;
         if ( bUsesBackBuffer && pMainWindow == nullptr )
             return;
         // 강제 회전 중이면 메인 창의 백버퍼는 돌린 크기의 FBO 다. FBO 는 0 행이 위라 뒤집지 않는다.
@@ -279,8 +279,8 @@ namespace sw
     RHIRenderPassBeginResult OpenGLRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
         // 백버퍼(컬러 `kRHIBackBufferTexture`)면 그 창에 컨텍스트를 건다 — 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다.
-        const bool                bBackBufferTarget = beginInfo._bBindColor != SW_FALSE && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
-        const OpenGLRHISwapChain* pSwapChain        = bBackBufferTarget ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : &_pDevice->_swapChain;
+        const bool                        bBackBufferTarget = beginInfo._bBindColor != SW_FALSE && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
+        const OpenGLRHIDevice::SwapChain* pSwapChain        = bBackBufferTarget ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : &_pDevice->_swapChain;
         if ( pSwapChain == nullptr )
             return RHIRenderPassBeginResult::Failed;
         outTargetExtent = pSwapChain->getImageExtent();
@@ -496,9 +496,9 @@ namespace sw
 
     void OpenGLRHICommandContext::flushBindings( RHIBindPoint point )
     {
-        RHIShaderSlots&       slots     = _bindings.getSlots( point );
-        RHIRootConstants&     constants = _bindings.getRootConstants( point );
-        OpenGLRecordingState& native    = *_pState;
+        RHIShaderSlots&                      slots     = _bindings.getSlots( point );
+        RHIRecordingBindings::RootConstants& constants = _bindings.getRootConstants( point );
+        OpenGLRecordingState&                native    = *_pState;
         if ( native._pLastFlushedSlots != &slots )
         {
             // 다른 스트림 · 다른 바인드 포인트가 건 것이 남아 있다 — 걸린 것은 모두 다시 걸고, 이쪽이 걸지 않은 칸은 뗀다.

@@ -35,21 +35,21 @@ namespace sw::editor
 {
     class EditorVisualizerToggles;
 
-    /**
-     * @brief `debug_draw` 시각화가 마지막으로 그린 양입니다. 에디터 자체 테스트(`sceneView.debugDraw`)가 그려졌는지 확인할 때 읽습니다.
-     * @details 그린 프레임 번호(ImGui 프레임)를 함께 기록한다.
-     */
-    struct EditorDebugDrawStats
-    {
-        uint32          _segmentCount{ 0 };
-        uint32          _textCount{ 0 };
-        optional<int32> _frame; ///< 마지막으로 그린 ImGui 프레임(그린 적 없으면 비어 있다)
-    };
-
     /** @brief 뷰포트 하나의 시각화 통계 묶음입니다. */
     struct EditorVisualizerStats
     {
-        EditorDebugDrawStats                        _debugDraw{};
+        /**
+         * @brief `debug_draw` 시각화가 마지막으로 그린 양입니다. 에디터 자체 테스트(`sceneView.debugDraw`)가 그려졌는지 확인할 때 읽습니다.
+         * @details 그린 프레임 번호(ImGui 프레임)를 함께 기록한다.
+         */
+        struct DebugDrawStats
+        {
+            uint32          _segmentCount{ 0 };
+            uint32          _textCount{ 0 };
+            optional<int32> _frame; ///< 마지막으로 그린 ImGui 프레임(그린 적 없으면 비어 있다)
+        };
+
+        DebugDrawStats                              _debugDraw{};
         EnumArray<EditorVisualizerStatSlot, uint32> _arrDrawnCount{}; ///< 칸마다 지난 프레임에 그린 선 · 글자 수(시나리오 감시 값 `Editor.PhysicsShapeSegments` 들이 읽는다)
     };
 
@@ -126,7 +126,7 @@ namespace sw::editor
         /**
          * @brief 모은 도형 값(@p drawList, `EditorVisualizerDrawList::gatherAll`)을 그리고, @p toggles 에서 켜진 도구(`_pTool`)를 부릅니다.
          * @details 도형을 그릴 때 화면에 남은 선 · 글자 수를 `args._pStats` 에 적는다(통계는 매 프레임 다시 센다). 아이콘 배지는 그은 화면 자리를 @p outListScreenBillboard 에 남긴다(먼저 비운다) —
-         *          클릭 선택(`EditorViewportPicker`)이 그 목록으로 배지를 집는다.
+         *          클릭 선택(`EditorViewportClient::Picker`)이 그 목록으로 배지를 집는다.
          */
         static void drawAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles, const EditorVisualizerDrawList& drawList,
                              vector<EditorVisualizerScreenBillboard>& outListScreenBillboard );

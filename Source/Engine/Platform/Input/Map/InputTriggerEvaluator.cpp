@@ -18,7 +18,7 @@ namespace sw
         }
     } // namespace
 
-    void InputTriggerEvaluator::advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const InputBindingSample& sample ) const
+    void InputTriggerEvaluator::advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const BindingSample& sample ) const
     {
         const int2& mousePosition = sample._mousePosition;
         // 바인딩마다 시간(`_triggerTime`)이 있으면 홀드 판정과 더블 판정 창도 그 시간을 쓴다. 다른 트리거는 맵 값 그대로다.

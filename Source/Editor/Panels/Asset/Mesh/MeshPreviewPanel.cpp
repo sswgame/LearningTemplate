@@ -86,11 +86,11 @@ namespace sw::editor
         void drawGroomInfo();
 
     private:
-        MeshPreviewViewModel  _model;
-        float3                _frameCenter; ///< 맞춤(F)이 담을 구의 중심 — 대상을 바꿀 때 그 경계 구로 정한다
-        float32               _frameRadius;
-        MeshPreviewLODState   _lodState;   ///< 프레임마다 다시 채운다(LOD 표가 그린다)
-        MeshPreviewGroomState _groomState; ///< 프레임마다 다시 채운다(그룸 문서일 때 그린다)
+        MeshPreviewViewModel             _model;
+        float3                           _frameCenter; ///< 맞춤(F)이 담을 구의 중심 — 대상을 바꿀 때 그 경계 구로 정한다
+        float32                          _frameRadius;
+        MeshPreviewViewModel::LODState   _lodState;   ///< 프레임마다 다시 채운다(LOD 표가 그린다)
+        MeshPreviewViewModel::GroomState _groomState; ///< 프레임마다 다시 채운다(그룸 문서일 때 그린다)
     };
 
     SW_EDITOR_PANEL( MeshPreviewPanel, MeshPreviewPanel::kPanelID, EditorPanelCategory::Tool, MeshPreview );
@@ -172,7 +172,7 @@ namespace sw::editor
 
         ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "LODVerticesTriangles", TextArgumentList().addInteger( "vertexCount", static_cast<int64>( _lodState._vertexCount ) ).addInteger( "indexCount", static_cast<int64>( _lodState._triangleCount ) ) ).c_str() );
         uint32 lod = 1;
-        for ( const MeshPreviewLODRow& level : _lodState._listLOD )
+        for ( const MeshPreviewViewModel::LODState::Row& level : _lodState._listLOD )
         {
             ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "LODVerticesTrianglesFrom", TextArgumentList().addInteger( "lod", static_cast<int64>( lod ) ).addInteger( "vertexCount", static_cast<int64>( level._vertexCount ) ).addInteger( "indexCount", static_cast<int64>( level._triangleCount ) ).addDecimal( "error", static_cast<float64>( level._error ), 4 ) ).c_str() );
             ++lod;
@@ -203,7 +203,7 @@ namespace sw::editor
 
     bool MeshPreviewPanel::tryGetPreviewGroomStrandCount( uint32& outCount ) const
     {
-        MeshPreviewGroomState state;
+        MeshPreviewViewModel::GroomState state;
         _model.gatherGroom( getPreviewScene(), state );
         if ( state._bRead == SW_FALSE )
             return false;
@@ -213,7 +213,7 @@ namespace sw::editor
 
     bool MeshPreviewPanel::tryGetPreviewVertexCount( uint32& outCount ) const
     {
-        MeshPreviewLODState state;
+        MeshPreviewViewModel::LODState state;
         _model.gatherLOD( getPreviewScene(), state );
         if ( state._bMeshRead == SW_FALSE )
             return false;
@@ -223,7 +223,7 @@ namespace sw::editor
 
     bool MeshPreviewPanel::tryGetPreviewDrawnLOD( uint32& outLOD ) const
     {
-        MeshPreviewLODState state;
+        MeshPreviewViewModel::LODState state;
         _model.gatherLOD( getPreviewScene(), state );
         if ( state._bMeshRead == SW_FALSE )
             return false;

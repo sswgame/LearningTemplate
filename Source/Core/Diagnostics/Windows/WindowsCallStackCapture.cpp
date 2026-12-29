@@ -91,7 +91,7 @@ namespace sw
         outStack._hash       = outStack.computeHash();
     }
 
-    void CallStackCapture::captureFromContext( DeepCallStack& outStack, void* pPlatformContext, void* pPlatformThread )
+    void CallStackCapture::captureFromContext( DeepStack& outStack, void* pPlatformContext, void* pPlatformThread )
     {
         outStack._frameCount = 0;
 
@@ -120,7 +120,7 @@ namespace sw
         HANDLE             process = GetCurrentProcess();
         HANDLE             thread  = ( pPlatformThread != nullptr ) ? static_cast<HANDLE>( pPlatformThread ) : GetCurrentThread();
         scoped_lock<mutex> lock{ s_symbolMutex }; // StackWalk64 도 dbghelp 의 전역 상태를 쓴다.
-        while ( outStack._frameCount < DeepCallStack::kMaxFrames )
+        while ( outStack._frameCount < DeepStack::kMaxFrames )
         {
             if ( StackWalk64( machineType, process, thread, &frame, &walkContext,
                               nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr ) == FALSE )

@@ -15,7 +15,7 @@
 
 namespace sw::editor
 {
-    void BoneHierarchyViewModel::gather( BoneHierarchyViewState& outState )
+    void BoneHierarchyViewModel::gather( State& outState )
     {
         EditorWorkspaceSubsystem& workspace       = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         outState._selectedName                    = workspace.getSelectedObjectName();

@@ -22,13 +22,13 @@ namespace
         static constexpr const utf8* kResolve = "resolve";
         static constexpr const utf8* kComputeBackgroundDeadline = "computeBackgroundDeadline";
 
-        static FramePacingState     resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames ) { return test::ReflectedMethod<FramePacingState( const FramePacingInputs&, FramePacingRequest, uint32 )>::callStatic<FramePacer>( kResolve, inputs, request, editorQuietFrames ); }
+        static FramePacingState     resolve( const FramePacer::PacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames ) { return test::ReflectedMethod<FramePacingState( const FramePacer::PacingInputs&, FramePacingRequest, uint32 )>::callStatic<FramePacer>( kResolve, inputs, request, editorQuietFrames ); }
         static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit ) { return test::ReflectedMethod<MonotonicNanoseconds( MonotonicNanoseconds, int32 )>::callStatic<FramePacer>( kComputeBackgroundDeadline, frameStart, frameRateLimit ); }
     };
 
-    FramePacingInputs makeInputs( bool bAutomationRun, bool bListenHost, bool bMinimized, bool bFocused )
+    FramePacer::PacingInputs makeInputs( bool bAutomationRun, bool bListenHost, bool bMinimized, bool bFocused )
     {
-        FramePacingInputs inputs;
+        FramePacer::PacingInputs inputs;
         inputs._bAutomationRun = bAutomationRun;
         inputs._bListenHost    = bListenHost;
         inputs._bMinimized     = bMinimized;
@@ -36,7 +36,7 @@ namespace
         return inputs;
     }
 
-    FramePacingState resolveAuto( const FramePacingInputs& inputs )
+    FramePacingState resolveAuto( const FramePacer::PacingInputs& inputs )
     {
         return FramePacerTestAccess::resolve( inputs, FramePacingRequest::Auto, 0 );
     }
@@ -98,7 +98,7 @@ SW_TEST_CASE( FramePacerTest, FullSpeedRequestPinsTheState )
 // 조용한 프레임이 이어져야 잔다 — 마지막 변화가 화면에 닿을 몫을 남긴다. 시나리오는 `WindowState` 로 자동화 중에도 이 상태를 본다.
 SW_TEST_CASE( FramePacerTest, EditorIdleNeedsStableQuietFrames )
 {
-    const FramePacingInputs focused = makeInputs( false, false, false, true );
+    const FramePacer::PacingInputs focused = makeInputs( false, false, false, true );
     SW_EXPECT_TRUE( FramePacerTestAccess::resolve( focused, FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames - 1 ) == FramePacingState::Foreground );
     SW_EXPECT_TRUE( FramePacerTestAccess::resolve( focused, FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::EditorIdle );
     SW_EXPECT_TRUE( FramePacerTestAccess::resolve( makeInputs( false, false, true, true ), FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::Minimized );

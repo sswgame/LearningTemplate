@@ -40,23 +40,6 @@ namespace sw
         Mismatch,       ///< 같은 id 인데 종류, 상태 버전, 슬롯 수가 다르거나 슬롯 값이 범위 밖(`GimmickNodeType::_pIsStateInRange`)인 노드가 있거나, 저장 상태에 같은 id 가 둘이다. 아무것도 옮기지 않는다
     };
 
-    /** @brief `Gimmick::loadState` 의 결과입니다. */
-    struct [[nodiscard]] GimmickStateLoad
-    {
-        GimmickStateMatch _match{ GimmickStateMatch::Mismatch };
-        optional<int32>   _changedNode{};     ///< `Mismatch` 일 때 종류 · 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 이 회로의 노드 번호. 저장 상태 자체가 깨졌으면(같은 id 둘) 비어 있다
-        bool              _bApplied{ false }; ///< 상태를 옮겼는지. 받아들이는 한계보다 약하게 맞으면 false 이고 회로는 그대로다
-    };
-
-    /** @brief 노드 출력이 바뀐 일 하나입니다(런타임 기믹 디버거가 읽는다 — `Gimmick::collectRecentTransitions`). */
-    struct GimmickOutputTransition
-    {
-        uint32 _stepIndex{ 0 };  ///< 바뀐 스텝(그 스텝을 실행하기 전의 번호)
-        int32  _node;            ///< 노드 순서 번호(전이를 적을 때 채운다)
-        uint32 _beforeBits{ 0 }; ///< 바뀌기 전 출력 비트
-        uint32 _afterBits{ 0 };  ///< 바뀐 뒤 출력 비트
-    };
-
     /**
      * @brief 만들어진 회로의 매개변수 칸 하나입니다. 값이 있는 칸은 `Gimmick::resolveParam` 만 만든다(선언된 이름만 칸이 된다).
      * @details 기본 생성은 묶기 전의 빈 칸이고, 읽으면 단언으로 멈춘다. 블루프린트 핀처럼 이름은 묶을 때 한 번 대조하고 실행 중에는 번호로 읽는다.
@@ -85,6 +68,23 @@ namespace sw
     class SW_GAME_API Gimmick
     {
     public:
+        /** @brief `Gimmick::loadState` 의 결과입니다. */
+        struct [[nodiscard]] StateLoad
+        {
+            GimmickStateMatch _match{ GimmickStateMatch::Mismatch };
+            optional<int32>   _changedNode{};     ///< `Mismatch` 일 때 종류 · 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 이 회로의 노드 번호. 저장 상태 자체가 깨졌으면(같은 id 둘) 비어 있다
+            bool              _bApplied{ false }; ///< 상태를 옮겼는지. 받아들이는 한계보다 약하게 맞으면 false 이고 회로는 그대로다
+        };
+
+        /** @brief 노드 출력이 바뀐 일 하나입니다(런타임 기믹 디버거가 읽는다 — `Gimmick::collectRecentTransitions`). */
+        struct OutputTransition
+        {
+            uint32 _stepIndex{ 0 };  ///< 바뀐 스텝(그 스텝을 실행하기 전의 번호)
+            int32  _node;            ///< 노드 순서 번호(전이를 적을 때 채운다)
+            uint32 _beforeBits{ 0 }; ///< 바뀌기 전 출력 비트
+            uint32 _afterBits{ 0 };  ///< 바뀐 뒤 출력 비트
+        };
+
         Gimmick();
 
         /**
@@ -159,7 +159,7 @@ namespace sw
          * @details 롤백과 넷 스냅샷(같은 빌드, 같은 회로)은 `Exact` 만, 레벨 세이브와 씬처럼 회로 데이터가 그 뒤에 바뀌었을 수 있는 것은 `NodeSetChanged` 까지 받는다.
          *          `Mismatch` 는 어떤 한계로도 받지 않는다. 받지 않은 결과를 무엇으로 볼지는 부르는 쪽이 정한다(`GimmickComponent::applySavedState`).
          */
-        GimmickStateLoad loadState( const GimmickState& state, GimmickStateMatch weakestAccepted );
+        StateLoad loadState( const GimmickState& state, GimmickStateMatch weakestAccepted );
         /**
          * @brief 상태(`saveState` 와 같은 칸)를 상태 바이트로 쓰거나 읽습니다. 회로를 품은 규칙 상태(던전 장치)가 `io.value( _circuit )` 로 싣습니다.
          * @details 읽기는 끝까지 맞은 뒤 `loadState( …, NodeSetChanged )` 로 옮긴다. 세이브 뒤 회로 데이터에 노드가 늘거나 줄어도 이어지고, `Mismatch` 는 거절한다.
@@ -172,7 +172,7 @@ namespace sw
          * @brief 최근 출력 전이(오래된 것부터)를 @p outListTransition 에 채웁니다(먼저 비운다). 고정 용량 `kTransitionCapacity` — 넘으면 오래된 것이 밀린다.
          * @details 상태가 아니라 진단이다(저장 · 해시 · 롤백에 들지 않는다). 기록은 스텝이 이미 계산한 출력과 지난 출력을 비교할 뿐이라 비용이 노드당 비교 하나다.
          */
-        void collectRecentTransitions( vector<GimmickOutputTransition>& outListTransition ) const;
+        void collectRecentTransitions( vector<OutputTransition>& outListTransition ) const;
         /** @brief 노드 @p node 로 들어오는 입력 비트(지난 스텝 값)입니다. */
         uint32 getPreviousInputBits( int32 node ) const { return _listNode[static_cast<size_t>( node )]._previousInputBits; }
         /** @brief 트리거 노드의 지금 수준 값입니다. */
@@ -233,17 +233,17 @@ namespace sw
         void copyState( const GimmickState& state );
 
     private:
-        vector<NodeInstance>                                     _listNode;
-        vector<InputWire>                                        _listInputWire;
-        vector<GimmickParamValue>                                _listParam;
-        vector<float32>                                          _listFloatState;
-        vector<int32>                                            _listIntState;
-        vector<uint32>                                           _listOrder; ///< 평가 순서. 고리를 끊는 노드가 먼저 온다
-        GimmickState                                             _initialState;
-        FixedStepTimer                                           _timer;
-        uint32                                                   _stepIndex;
-        float32                                                  _stepTime;
-        RingBuffer<GimmickOutputTransition, kTransitionCapacity> _listTransition; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
+        vector<NodeInstance>                              _listNode;
+        vector<InputWire>                                 _listInputWire;
+        vector<GimmickParamValue>                         _listParam;
+        vector<float32>                                   _listFloatState;
+        vector<int32>                                     _listIntState;
+        vector<uint32>                                    _listOrder; ///< 평가 순서. 고리를 끊는 노드가 먼저 온다
+        GimmickState                                      _initialState;
+        FixedStepTimer                                    _timer;
+        uint32                                            _stepIndex;
+        float32                                           _stepTime;
+        RingBuffer<OutputTransition, kTransitionCapacity> _listTransition; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
     };
 
     /**

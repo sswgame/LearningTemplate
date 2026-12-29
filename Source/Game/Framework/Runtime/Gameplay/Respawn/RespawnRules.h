@@ -60,7 +60,7 @@ namespace sw
 
     /**
      * @brief 부활 규칙입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 정책 목록 · 칸 사이 규칙은 `validate` 가 봅니다.
-     * @details 벌칙 통화는 부활 때 잔액 × 비율 + 고정 값(잔액까지)을 빼고, 경험치 · 내구도 비율은 그 체계를 가진 게임이 결과(`RespawnResult`)를 보고 적용한다.
+     * @details 벌칙 통화는 부활 때 잔액 × 비율 + 고정 값(잔액까지)을 빼고, 경험치 · 내구도 비율은 그 체계를 가진 게임이 결과(`RespawnFlow::Result`)를 보고 적용한다.
      */
     REFLECT()
     struct SW_GAME_API RespawnRules

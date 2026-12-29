@@ -82,7 +82,7 @@ namespace sw
         struct EnvironmentWatchesInternal
         {
             /** @brief 감시 값이 읽을 기록입니다 — @p bTarget 이면 대상 오브젝트의 기록, 아니면 씬 전체입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
-            static const SurfaceFootstepRecord* findRecord( const AutomationWatchQuery& query, bool bTarget, AutomationWatchValue& outValue )
+            static const SurfaceFootprintSubsystem::FootstepRecord* findRecord( const AutomationWatchQuery& query, bool bTarget, AutomationWatchValue& outValue )
             {
                 const SurfaceFootprintSubsystem* pSystem = query.findSceneSubsystem<SurfaceFootprintSubsystem>();
                 if ( pSystem == nullptr )
@@ -92,16 +92,16 @@ namespace sw
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr )
                     return nullptr;
-                const SurfaceFootstepRecord* pRecord = pSystem->findObjectRecord( pTarget->getObjectID() );
+                const SurfaceFootprintSubsystem::FootstepRecord* pRecord = pSystem->findObjectRecord( pTarget->getObjectID() );
                 if ( pRecord == nullptr )
                     outValue.setText( "the target has not stepped yet" );
                 return pRecord;
             }
 
             /** @brief 기록이 있고 마지막 발걸음이 있으면 그 기록입니다. 없으면 까닭을 적고 nullptr 입니다. */
-            static const SurfaceFootstepRecord* findLastStep( const AutomationWatchQuery& query, bool bTarget, AutomationWatchValue& outValue )
+            static const SurfaceFootprintSubsystem::FootstepRecord* findLastStep( const AutomationWatchQuery& query, bool bTarget, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepRecord* pRecord = findRecord( query, bTarget, outValue );
+                const SurfaceFootprintSubsystem::FootstepRecord* pRecord = findRecord( query, bTarget, outValue );
                 if ( pRecord != nullptr && pRecord->_lastType.empty() )
                 {
                     outValue.setText( "no footstep yet" );
@@ -111,12 +111,12 @@ namespace sw
             }
 
             /** @brief 반응을 볼 종류의 기록입니다 — @p bByType 면 키의 종류, 아니면 마지막 발걸음. 없으면 까닭을 적고 nullptr 입니다. */
-            static const SurfaceFootstepTypeStats* findNote( const AutomationWatchQuery& query, bool bTarget, bool bByType, AutomationWatchValue& outValue )
+            static const SurfaceFootprintSubsystem::FootstepRecord::TypeStats* findNote( const AutomationWatchQuery& query, bool bTarget, bool bByType, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepRecord* pRecord = bByType ? findRecord( query, bTarget, outValue ) : findLastStep( query, bTarget, outValue );
+                const SurfaceFootprintSubsystem::FootstepRecord* pRecord = bByType ? findRecord( query, bTarget, outValue ) : findLastStep( query, bTarget, outValue );
                 if ( pRecord == nullptr )
                     return nullptr;
-                const SurfaceFootstepTypeStats* pNote = bByType ? pRecord->findType( hashed_string( query._key ) ) : pRecord->findLast();
+                const SurfaceFootprintSubsystem::FootstepRecord::TypeStats* pNote = bByType ? pRecord->findType( hashed_string( query._key ) ) : pRecord->findLast();
                 if ( pNote == nullptr )
                     outValue.setText( "no footstep on that surface type yet" );
                 return pNote;
@@ -126,7 +126,7 @@ namespace sw
             template <bool bTarget>
             [[nodiscard]] static bool tryGetCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepRecord* pRecord = findRecord( query, bTarget, outValue );
+                const SurfaceFootprintSubsystem::FootstepRecord* pRecord = findRecord( query, bTarget, outValue );
                 // 대상이 아직 걷지 않았으면 0 이다 — 조건 대기가 첫 걸음을 기다릴 수 있게.
                 const bool bNotYet = bTarget && pRecord == nullptr && query.findTargetObject() != nullptr;
                 if ( pRecord == nullptr && bNotYet == false )
@@ -139,7 +139,7 @@ namespace sw
             template <bool bTarget>
             [[nodiscard]] static bool tryGetLastType( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepRecord* pRecord = findLastStep( query, bTarget, outValue );
+                const SurfaceFootprintSubsystem::FootstepRecord* pRecord = findLastStep( query, bTarget, outValue );
                 if ( pRecord == nullptr )
                     return false;
                 outValue.setText( pRecord->_lastType.c_str() );
@@ -150,7 +150,7 @@ namespace sw
             template <bool bTarget>
             [[nodiscard]] static bool tryGetLastState( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepTypeStats* pNote = findNote( query, bTarget, false, outValue );
+                const SurfaceFootprintSubsystem::FootstepRecord::TypeStats* pNote = findNote( query, bTarget, false, outValue );
                 if ( pNote == nullptr )
                     return false;
                 outValue.setText( pNote->_bLastWet == SW_TRUE ? "wet" : "dry" );
@@ -161,7 +161,7 @@ namespace sw
             template <auto kField, bool bTarget, bool bByType = false>
             [[nodiscard]] static bool tryGetLastText( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepTypeStats* pNote = findNote( query, bTarget, bByType, outValue );
+                const SurfaceFootprintSubsystem::FootstepRecord::TypeStats* pNote = findNote( query, bTarget, bByType, outValue );
                 if ( pNote == nullptr )
                     return false;
                 const auto& text = pNote->*kField;
@@ -225,7 +225,7 @@ namespace sw
                 const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
                 if ( pBoat == nullptr )
                     return false;
-                const BoatState& state = pBoat->getState();
+                const BoatComponent::State& state = pBoat->getState();
                 if ( MathUtil::abs( state._yawRate ) < MathUtil::kCoarseEpsilon )
                     outValue.setText( "straight" );
                 else
@@ -390,14 +390,14 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepState, "Surface.ObjectLastFootstepState", "Response the target object's last footstep took: dry or wet",
                                &EnvironmentWatchesInternal::tryGetLastState<true>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepSound, "Surface.ObjectLastFootstepSound", "Audio event of the target object's last footstep response (none: silent)",
-                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastSound, true>), true, false, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootprintSubsystem::FootstepRecord::TypeStats::_lastSound, true>), true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepEffect, "Surface.ObjectLastFootstepEffect", "Effect of the target object's last footstep response (none: no effect)",
-                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastEffect, true>), true, false, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootprintSubsystem::FootstepRecord::TypeStats::_lastEffect, true>), true, false, Simulation );
     // 종류마다: 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나다 — 그 종류를 마지막으로 밟은 반응을 키로 본다.
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepSoundOn, "Surface.ObjectFootstepSoundOn", "Audio event of the target object's last footstep on the surface type named key (none: silent)",
-                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastSound, true, true>), true, true, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootprintSubsystem::FootstepRecord::TypeStats::_lastSound, true, true>), true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface type named key (none: no effect)",
-                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastEffect, true, true>), true, true, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootprintSubsystem::FootstepRecord::TypeStats::_lastEffect, true, true>), true, true, Simulation );
 
     // 표면 변형 층의 값은 씬 틱(`SurfaceDeformSubsystem::update` · `stamp` · `applyRipple`)이 게임 걸음마다 CPU 격자에 쓴다. 텍스처는 그 격자를 보낸 사본이라 그리지 않아도 값이 바뀐다 — `Simulation` 이다.
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDepth, "Surface.DeformDepth", "Depth (m) the surface deform layer sank at key 'x z' (negative: raised)", &EnvironmentWatchesInternal::tryGetDepth, false,

@@ -27,38 +27,39 @@ namespace sw
 
     // 파일의 바이트 배치 그대로인 머리 구조체입니다(리틀 엔디언 기계에서 복사로 읽고 쓴다). 읽기(`DDSLoader`)와 쓰기(`ImageFileWriter`)가 같은 구조체를 써서 칸 순서가 갈라지지 않는다.
 #pragma pack( push, 1 )
-    /** @brief DDS_PIXELFORMAT 입니다. */
-    struct DDSPixelFormatHeader
-    {
-        uint32 _size;
-        uint32 _flags;
-        uint32 _fourCC;
-        uint32 _rgbBitCount;
-        uint32 _rBitMask;
-        uint32 _gBitMask;
-        uint32 _bBitMask;
-        uint32 _aBitMask;
-    };
 
     /** @brief DDS_HEADER 입니다(파일 앞 매직 뒤). */
     struct DDSFileHeader
     {
+        /** @brief DDS_PIXELFORMAT 입니다. */
+        struct PixelFormatHeader
+        {
+            uint32 _size;
+            uint32 _flags;
+            uint32 _fourCC;
+            uint32 _rgbBitCount;
+            uint32 _rBitMask;
+            uint32 _gBitMask;
+            uint32 _bBitMask;
+            uint32 _aBitMask;
+        };
+
         static constexpr uint32 kReserved1Count = 11; ///< dwReserved1[11]
 
-        uint32               _size;
-        uint32               _flags;
-        uint32               _height;
-        uint32               _width;
-        uint32               _pitchOrLinearSize;
-        uint32               _depth;
-        uint32               _mipMapCount;
-        uint32               _arrReserved1[kReserved1Count];
-        DDSPixelFormatHeader _pixelFormat;
-        uint32               _caps;
-        uint32               _caps2;
-        uint32               _caps3;
-        uint32               _caps4;
-        uint32               _reserved2;
+        uint32            _size;
+        uint32            _flags;
+        uint32            _height;
+        uint32            _width;
+        uint32            _pitchOrLinearSize;
+        uint32            _depth;
+        uint32            _mipMapCount;
+        uint32            _arrReserved1[kReserved1Count];
+        PixelFormatHeader _pixelFormat;
+        uint32            _caps;
+        uint32            _caps2;
+        uint32            _caps3;
+        uint32            _caps4;
+        uint32            _reserved2;
     };
 
     /** @brief DDS_HEADER_DXT10 입니다(픽셀 형식 FourCC 가 "DX10" 일 때 DDS_HEADER 뒤). */
@@ -210,5 +211,5 @@ namespace sw
     };
 
     static_assert( sizeof( DDSFileHeader ) == DDSFormat::kHeaderSize, "DDS_HEADER 는 124 바이트다" );
-    static_assert( sizeof( DDSPixelFormatHeader ) == DDSFormat::kPixelFormatSize, "DDS_PIXELFORMAT 은 32 바이트다" );
+    static_assert( sizeof( DDSFileHeader::PixelFormatHeader ) == DDSFormat::kPixelFormatSize, "DDS_PIXELFORMAT 은 32 바이트다" );
 } // namespace sw

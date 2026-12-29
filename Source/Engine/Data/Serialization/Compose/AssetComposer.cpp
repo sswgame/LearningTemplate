@@ -72,13 +72,13 @@ namespace sw
             /** @brief 조건 원소(`_when`) 읽기입니다. 푸는 단계와 되돌리는 저장이 같은 판정을 쓴다. */
 
             /** @brief 조건의 시험(`if`) · 동작(`op`) 속성이면 true 입니다. 나머지 속성은 조건이 바꾸는 값이다. */
-            [[nodiscard]] static bool isConditionAttribute( const XMLAttribute& attribute )
+            [[nodiscard]] static bool isConditionAttribute( const XMLNode::Attribute& attribute )
             {
                 return attribute.isNamed( DataInheritance::kIfAttribute ) || attribute.isNamed( DataInheritance::kOpAttribute );
             }
 
             /** @brief @p element 안의 조건 원소 @p when 의 시험을 읽어 짓습니다. 시험이 없거나 틀리면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool readTest( const XMLNode& when, const XMLNode& element, string_view id, AssetTagTest& outTest )
+            [[nodiscard]] static bool readTest( const XMLNode& when, const XMLNode& element, string_view id, AssetTags::TagTest& outTest )
             {
                 const utf8* pTest = when.findAttribute( DataInheritance::kIfAttribute );
                 if ( pTest == nullptr )
@@ -132,7 +132,7 @@ namespace sw
                             return false;
                         }
                     }
-                    AssetTagTest test;
+                    AssetTags::TagTest test;
                     if ( AssetComposerInternal::readTest( when, element, id, test ) == false )
                         return false;
                     const string_view op      = when.getAttributeText( DataInheritance::kOpAttribute );
@@ -144,7 +144,7 @@ namespace sw
                         return false;
                     }
                     bool bSetsValue = false;
-                    for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                    for ( XMLNode::Attribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
                         bSetsValue = bSetsValue || AssetComposerInternal::isConditionAttribute( attribute ) == false;
                     }
@@ -169,7 +169,7 @@ namespace sw
                         continue;
                     if ( bRemove )
                         outDecision._bRemoved = SW_TRUE;
-                    for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                    for ( XMLNode::Attribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
                         if ( AssetComposerInternal::isConditionAttribute( attribute ) == false )
                             setOverride( outDecision, attribute.getName(), attribute.getValue() );
@@ -182,7 +182,7 @@ namespace sw
             [[nodiscard]] static bool writeResolved( const XMLNode& sourceNode, const Decision& decision, const XMLNode& outValue, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags,
                                                      bool& inoutbChanged, vector<string>& inoutListLoadTag )
             {
-                for ( XMLAttribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
@@ -233,7 +233,7 @@ namespace sw
             {
                 for ( const XMLNode node : element.children( DataInheritance::kWhenElement ) )
                 {
-                    AssetTagTest test;
+                    AssetTags::TagTest test;
                     if ( AssetComposerInternal::readTest( node, element, id, test ) == false )
                         return false;
                     When& when    = outListWhen.emplace_back();
@@ -273,7 +273,7 @@ namespace sw
             [[nodiscard]] static uint32 countSameAttributes( const XMLNode& left, const XMLNode& right )
             {
                 uint32 count = 0;
-                for ( XMLAttribute attribute = left.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = left.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const utf8* pOther = right.findAttribute( attribute.getName() );
                     if ( pOther != nullptr && string_view( pOther ) == string_view( attribute.getValue() ) )
@@ -390,7 +390,7 @@ namespace sw
                         if ( candidate.isElement() == false || string_view( candidate.getName() ) != string_view( listTarget[index].getName() ) )
                             continue;
                         uint32 attributeCount = 0;
-                        for ( XMLAttribute attribute = listTarget[index].getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                        for ( XMLNode::Attribute attribute = listTarget[index].getFirstAttribute(); attribute; attribute = attribute.getNext() )
                         {
                             ++attributeCount;
                         }
@@ -411,12 +411,12 @@ namespace sw
                 if ( readWhenElements( source, id, tags, listWhen ) == false )
                     return false;
                 // 1. 칸: 참인 조건이 정한 칸은 원본의 값으로 되돌린다.
-                for ( XMLAttribute attribute = target.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = target.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( findWinner( listWhen, attribute.getName() ).has_value() == false )
                         outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
-                for ( XMLAttribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( findWinner( listWhen, attribute.getName() ).has_value() )
                         outValue.setAttribute( attribute.getName(), attribute.getValue() );
@@ -427,7 +427,7 @@ namespace sw
                 for ( size_t index = 0; index < listWhen.size(); ++index )
                 {
                     const XMLNode clone = outValue.appendClone( listWhen[index]._node );
-                    for ( XMLAttribute attribute = listWhen[index]._node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                    for ( XMLNode::Attribute attribute = listWhen[index]._node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
                         if ( AssetComposerInternal::isConditionAttribute( attribute ) || findWinner( listWhen, attribute.getName() ) != static_cast<uint32>( index ) )
                             continue;
@@ -779,7 +779,7 @@ namespace sw
     {
         outbComposed = false;
         // 태그 · 층을 보기 전에 세대를 잡는다. 기록할 때까지 온 변경 알림은 기록이 알아채 이 에셋을 다시 읽는다.
-        const optional<AssetReadGeneration> readGeneration = context._assetID.isEmpty() ? nullopt : optional<AssetReadGeneration>{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().beginRead() };
+        const optional<AssetComposition::ReadGeneration> readGeneration = context._assetID.isEmpty() ? nullopt : optional<AssetComposition::ReadGeneration>{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().beginRead() };
         if ( XMLBinary::isBinary( text ) )
         {
             // 이진 쿠킹본이다 — 부모 · 조건은 쿠커가 이미 풀었다. 얹을 층이 있을 때만 글로 되살려 같은 길을 지난다.
@@ -917,7 +917,7 @@ namespace sw
         return true;
     }
 
-    bool AssetComposer::restoreConditions( const AssetSaveText& text, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText )
+    bool AssetComposer::restoreConditions( const SaveText& text, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText )
     {
         using Internal              = AssetComposerInternal;
         const string_view savedText = text.getText();
@@ -949,7 +949,7 @@ namespace sw
         return true;
     }
 
-    bool AssetComposer::saveText( const AbsolutePath& absPath, const AssetSaveText& text, const AssetTagSet* pTagOverride )
+    bool AssetComposer::saveText( const AbsolutePath& absPath, const SaveText& text, const AssetTagSet* pTagOverride )
     {
         // 덮어쓰기 층을 얹어 읽은 사본을 원본 자리에 쓰면 층 값이 원본에 박힌다 - 고칠 자리는 층 파일이다.
         if ( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers().empty() == false )
@@ -992,7 +992,7 @@ namespace sw
     {
         if ( reread.isBound() == false || string_view{ reread( deltaText ) } == fullText )
             return {};
-        return unexpected( Error{ ErrorType::Unsupported, "the difference from base does not read back the same (a value the base writes cannot be reset to the default by a variant)", baseID } );
+        return unexpected( Error{ Error::Type::Unsupported, "the difference from base does not read back the same (a value the base writes cannot be reset to the default by a variant)", baseID } );
     }
 
     expected<void> AssetComposer::makeCheckedDelta( const string_view fullText, const string_view parentFullText, const DataInheritanceSchema& schema, const string_view baseID, const AssetRereadFunction& reread,
@@ -1000,7 +1000,7 @@ namespace sw
     {
         if ( DataInheritance::tryMakeDelta( fullText, parentFullText, schema, baseID, outDeltaText ) )
             return validateDeltaReadsBack( outDeltaText, fullText, baseID, reread );
-        return unexpected( Error{ ErrorType::InvalidArgument, "the difference from base could not be made (see the log)", baseID } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "the difference from base could not be made (see the log)", baseID } );
     }
 
     bool AssetComposer::saveDelta( const AbsolutePath& absPath, const string_view fullText, const string_view parentFullText, const DataInheritanceSchema& schema, const string_view baseID, const AssetRereadFunction& reread )
@@ -1012,7 +1012,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetSave.DeltaNotSaved", "'%#': %# - not saved", string{ absPath.str() }.c_str(), delta.error() );
             return false;
         }
-        if ( saveText( absPath, AssetSaveText::makeWithComplete( deltaText, fullText ) ) ) // 차이는 부모와 같은 칸을 뺐다 — 펼친 글이 빼지 않은 짝이다
+        if ( saveText( absPath, SaveText::makeWithComplete( deltaText, fullText ) ) ) // 차이는 부모와 같은 칸을 뺐다 — 펼친 글이 빼지 않은 짝이다
             return true;
         SW_LOG_ERROR_ID( "AssetSave.WriteFailed", "'%#' could not be written", string{ absPath.str() }.c_str() );
         return false;

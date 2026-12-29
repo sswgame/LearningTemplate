@@ -72,13 +72,6 @@ namespace sw
         Count,
     };
 
-    /** @brief `AssetPaths::parseDomain` 이 가른 에셋 id 입니다. 글은 모두 받은 id 의 조각이다. */
-    struct AssetDomainParts
-    {
-        string_view _domain{};   ///< 도메인 전체(`game` · `dev/engine` · `raw/dev/engine` · `dlc/<이름>`). 콘텐츠 도메인이 아니면 첫 마디. 도메인 이름뿐이거나 `/` 가 없는 id 면 빈 글
-        string_view _relative{}; ///< 도메인 아래(`maps/hub/a.scene.xml`). `_domain` 이 비면 id 전체
-    };
-
     /**
      * @class AssetPaths
      * @brief 콘텐츠 도메인 루트와 검색 루트를 해석하고, 논리 경로와 절대 경로를 서로 바꾸며, 저장 경로를 정합니다.
@@ -87,6 +80,13 @@ namespace sw
     class SW_API AssetPaths
     {
     public:
+        /** @brief `AssetPaths::parseDomain` 이 가른 에셋 id 입니다. 글은 모두 받은 id 의 조각이다. */
+        struct DomainParts
+        {
+            string_view _domain{};   ///< 도메인 전체(`game` · `dev/engine` · `raw/dev/engine` · `dlc/<이름>`). 콘텐츠 도메인이 아니면 첫 마디. 도메인 이름뿐이거나 `/` 가 없는 id 면 빈 글
+            string_view _relative{}; ///< 도메인 아래(`maps/hub/a.scene.xml`). `_domain` 이 비면 id 전체
+        };
+
         /**
          * @brief 역할 @p role 의 도메인 이름(소문자, 마디는 `/` 로 잇는다)입니다. 도메인 이름을 코드에 적지 않고 이것으로만 얻는다(`AssetDomainRole`).
          * @details 작업 도메인(Scratch)은 시나리오 사본 · 편집기 테스트 · 머티리얼 미리보기가 쓰고 버리는 자리이고, 디스크 자리는 콘텐츠 트리 밖 실행 뿌리 아래다
@@ -160,7 +160,7 @@ namespace sw
          * @brief 에셋 id @p assetID 를 도메인(`game` · `dev/engine` · `dlc/<이름>`)과 그 아래로 가릅니다.
          * @details 도메인을 가르는 곳(리다이렉트 표 자리 · 참조 패턴 · 옮기기 미리보기)은 이것 하나를 쓴다. 파이썬 `make_redirect_table_id` 와 같은 규칙이다.
          */
-        [[nodiscard]] static AssetDomainParts parseDomain( string_view assetID );
+        [[nodiscard]] static DomainParts parseDomain( string_view assetID );
         /**
          * @brief 디스크 경로 @p diskPath 의 에셋 id 입니다(`joinContentPath` 의 짝). 디스크 경로를 에셋 id 로 되돌리는 길은 이것과 `toAssetID` 둘이다.
          *        작업 도메인 폴더 아래는 `scratch/…`, 콘텐츠 루트 @p contentRoot 의 종류 폴더 아래는 그 도메인의 id 입니다(파일 머리말의 표).

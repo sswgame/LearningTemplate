@@ -2,7 +2,7 @@
  * @file SceneViewOverlayLayoutSubsystem.h
  * @brief 씬 뷰 오버레이 바 배치(보임 · 접힘 · 붙은 쪽 · 위치 비율)의 주인과 그 저장입니다 — 에디터 서브시스템이라 씬 뷰 창이 그려지지 않아도 명령이 바로 고친다.
  * @details 언리얼이 뷰포트 설정을 설정 객체(`ULevelEditorViewportSettings`)에 두고 명령이 그것을 고치며 뷰포트는 읽기만 하는 것과 같은 선이다.
- *          그리기 · 끌기 런타임(지난 프레임 위치 · 크기)은 View(`EditorViewportOverlays`)가 들고, 배치는 여기서 읽고 바꾸며 바꿀 때마다 저장한다.
+ *          그리기 · 끌기 런타임(지난 프레임 위치 · 크기)은 View(`EditorViewportClient::Overlays`)가 들고, 배치는 여기서 읽고 바꾸며 바꿀 때마다 저장한다.
  *          View 는 이 서브시스템을 찾지 못한다(서비스 창구가 `[panelViewGuard]` 에 막힌다) — 배치는 `EditorViewportOverlaysViewModel` 을 거쳐 읽고 바꾸고, 여기서는 정적 바 표(`kArrBar` · `findBarDesc`)만 본다.
  */
 #pragma once
@@ -27,16 +27,6 @@ namespace sw::editor
         Tools,
     };
 
-    /** @brief 씬 뷰 오버레이 바 하나의 고정 정보입니다(id · 제목 · 기본 위치). */
-    struct SceneViewOverlayBarDesc
-    {
-        const utf8*         _pID{};
-        const utf8*         _pTitle{};
-        EditorOverlayDock   _defaultDock{ EditorOverlayDock::Free };
-        float2              _defaultFraction;
-        SceneViewOverlayBar _bar{ SceneViewOverlayBar::View };
-    };
-
     /**
      * @class SceneViewOverlayLayoutSubsystem
      * @brief 에디터 범위 서브시스템입니다(`editor::EditorSubsystem::getSubsystem<SceneViewOverlayLayoutSubsystem>()`). UI 스레드에서만 쓴다.
@@ -45,11 +35,21 @@ namespace sw::editor
     class SceneViewOverlayLayoutSubsystem final : public EditorSubsystem
     {
     public:
+        /** @brief 씬 뷰 오버레이 바 하나의 고정 정보입니다(id · 제목 · 기본 위치). */
+        struct BarDesc
+        {
+            const utf8*         _pID{};
+            const utf8*         _pTitle{};
+            EditorOverlayDock   _defaultDock{ EditorOverlayDock::Free };
+            float2              _defaultFraction;
+            SceneViewOverlayBar _bar{ SceneViewOverlayBar::View };
+        };
+
         SW_SUBSYSTEM_NAME( "SceneViewOverlayLayoutSubsystem", MemoryTag::Editor );
         static constexpr const utf8* kFileName = "ViewportOverlays.json";
 
         /** @brief 씬 뷰의 바 넷(등록 · 메뉴 순)입니다. */
-        static constexpr SceneViewOverlayBarDesc kArrBar[] = {
+        static constexpr BarDesc kArrBar[] = {
             {     "view",      "View",    EditorOverlayDock::Top, float2{ 0.0f, 0.0f },      SceneViewOverlayBar::View},
             {"transform", "Transform",    EditorOverlayDock::Top, float2{ 0.5f, 0.0f }, SceneViewOverlayBar::Transform},
             {  "display",   "Display", EditorOverlayDock::Bottom, float2{ 0.0f, 1.0f },   SceneViewOverlayBar::Display},
@@ -61,7 +61,7 @@ namespace sw::editor
         void                resetToFreshEditor() override { _layout.resetToDefault(); } // 쓰지 않는다 — 자동화의 편집기 상태 폴더는 프로세스마다 비어 있어 새 프로세스도 기본 배치다
 
         /** @brief @p barID 의 고정 정보입니다. 씬 뷰 바가 아니면 nullptr 입니다. */
-        [[nodiscard]] static const SceneViewOverlayBarDesc* findBarDesc( string_view barID );
+        [[nodiscard]] static const BarDesc* findBarDesc( string_view barID );
         /** @brief @p barID 가 씬 뷰 오버레이 바 id(view · transform · display · tools)인지입니다. */
         [[nodiscard]] static bool isKnownBarID( string_view barID ) { return findBarDesc( barID ) != nullptr; }
 

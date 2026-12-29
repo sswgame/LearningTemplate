@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    NetStrangerRoadServer::NetStrangerRoadServer()
+    NetStrangerRoadSessionComponent::Server::Server()
         : _pairSet{}
         , _listSent{}
         , _listPing{}
@@ -28,7 +28,7 @@ namespace sw
     {
     }
 
-    void NetStrangerRoadServer::initialize( INetPeers* pPeers )
+    void NetStrangerRoadSessionComponent::Server::initialize( INetPeers* pPeers )
     {
         _pairSet = StrangerPairSet{};
         _listSent.clear();
@@ -36,29 +36,29 @@ namespace sw
         _pPeers = pPeers;
     }
 
-    NetHandleResult NetStrangerRoadServer::receive( NetMessageKey<NetStrangerRoadPingMessage>, const NetMessageContext& context, const StrangerPingBody& /*body*/ )
+    NetHandleResult NetStrangerRoadSessionComponent::Server::receive( NetMessageKey<NetStrangerRoadPingMessage>, const NetMessageContext& context, const StrangerPingBody& /*body*/ )
     {
         VectorUtil::addUnique( _listPing, context._connectionID ); // 한 갱신에 연결마다 한 번(연타 간격은 `StrangerPairSet` 이 본다)
         return NetHandleResult::Handled;
     }
 
-    void NetStrangerRoadServer::onPeerEnteredWorld( int32 connectionID )
+    void NetStrangerRoadSessionComponent::Server::onPeerEnteredWorld( int32 connectionID )
     {
         removePeer( connectionID );
     }
 
-    void NetStrangerRoadServer::onPeerLeftWorld( int32 connectionID )
+    void NetStrangerRoadSessionComponent::Server::onPeerLeftWorld( int32 connectionID )
     {
         removePeer( connectionID );
     }
 
-    void NetStrangerRoadServer::removePeer( int32 connectionID )
+    void NetStrangerRoadSessionComponent::Server::removePeer( int32 connectionID )
     {
         (void)VectorUtil::removeSingle( _listPing, connectionID );
         (void)VectorUtil::removeSingleBy<&Sent::_connectionID>( _listSent, connectionID );
     }
 
-    void NetStrangerRoadServer::update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime )
+    void NetStrangerRoadSessionComponent::Server::update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime )
     {
         if ( _pPeers == nullptr )
             return;
@@ -86,33 +86,33 @@ namespace sw
         }
     }
 
-    NetStrangerRoadClient::NetStrangerRoadClient()
+    NetStrangerRoadSessionComponent::Client::Client()
         : _view{}
         , _writer{}
         , _pPeers{ nullptr }
     {
     }
 
-    void NetStrangerRoadClient::initialize( INetPeers* pPeers )
+    void NetStrangerRoadSessionComponent::Client::initialize( INetPeers* pPeers )
     {
         _view   = StrangerPartnerView{};
         _pPeers = pPeers;
     }
 
-    bool NetStrangerRoadClient::sendPing()
+    bool NetStrangerRoadSessionComponent::Client::sendPing()
     {
         if ( _pPeers == nullptr )
             return false;
         return _writer.writeMessage<NetStrangerRoadMessage::Table, NetStrangerRoadPingMessage>( StrangerPingBody{} ) && _writer.send( *_pPeers, NetSendTarget::connection( 0 ) ) > 0;
     }
 
-    NetHandleResult NetStrangerRoadClient::receive( NetMessageKey<NetStrangerRoadStateMessage>, const NetMessageContext& /*context*/, const StrangerPartnerView& body )
+    NetHandleResult NetStrangerRoadSessionComponent::Client::receive( NetMessageKey<NetStrangerRoadStateMessage>, const NetMessageContext& /*context*/, const StrangerPartnerView& body )
     {
         _view = body;
         return NetHandleResult::Handled;
     }
 
-    void NetStrangerRoadClient::onWorldOpened( uint32 /*generation*/ )
+    void NetStrangerRoadSessionComponent::Client::onWorldOpened( uint32 /*generation*/ )
     {
         _view = StrangerPartnerView{};
     }

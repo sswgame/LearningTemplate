@@ -201,7 +201,7 @@ namespace sw
             SlotStepRequest                 args;
             args._holdFrameCount = params._hold;
             if ( InputKey::tryParse( params._slot, args._slot ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "unknown slot (Key.E · Mouse.Left · Gamepad.A · Gamepad1.A)", params._slot } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "unknown slot (Key.E · Mouse.Left · Gamepad.A · Gamepad1.A)", params._slot } );
             return args;
         }
 
@@ -264,7 +264,7 @@ namespace sw
         {
             GlobalVariableInfo* pInfo = findVariableInfo( name );
             if ( pInfo == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "unknown global variable", name } );
+                return unexpected( Error{ Error::Type::NotFound, "unknown global variable", name } );
             return pInfo;
         }
 
@@ -324,17 +324,17 @@ namespace sw
         {
             const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( params._watch );
             if ( pRegistration == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "unknown watch (is the game that registers it running?)", params._watch } );
+                return unexpected( Error{ Error::Type::NotFound, "unknown watch (is the game that registers it running?)", params._watch } );
             // 항목 함수 감시 값(반사 `FUNCTION( Watch )` · `PROPERTY( Watch )`)은 컴포넌트면 `target` 을 받는다 — 서브시스템 것의 `target` 은 읽을 때 그 함수가 거절한다.
             // `key` 는 인자 하나를 받는 감시 함수만 받는다(`_bNeedsKey`).
             const bool bTakesKey           = pRegistration->_pQueryFunction != nullptr || pRegistration->_bNeedsKey;
             const bool bQueryOnlyAttribute = ( pRegistration->canTakeQuery() == false && params._target.empty() == false ) || ( bTakesKey == false && params._key.empty() == false );
             if ( bQueryOnlyAttribute )
-                return unexpected( Error{ ErrorType::InvalidArgument, "this watch takes no target or key", params._watch } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "this watch takes no target or key", params._watch } );
             if ( pRegistration->_bNeedsTarget && params._target.empty() )
-                return unexpected( Error{ ErrorType::NotFound, "needs the attribute", "target" } );
+                return unexpected( Error{ Error::Type::NotFound, "needs the attribute", "target" } );
             if ( pRegistration->_bNeedsKey && params._key.empty() )
-                return unexpected( Error{ ErrorType::NotFound, "needs the attribute", "key" } );
+                return unexpected( Error{ Error::Type::NotFound, "needs the attribute", "key" } );
             return {};
         }
 
@@ -352,7 +352,7 @@ namespace sw
         static expected<void> validateText( const AutomationExpectParams& params, const AutomationStepArgsUtil::WatchComparison& )
         {
             if ( params._tolerance.has_value() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
             return {};
         }
 
@@ -360,7 +360,7 @@ namespace sw
         {
             // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
             if ( isAssetPathText( *comparison._pOperand ) )
-                return unexpected( Error{ ErrorType::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *comparison._pOperand } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *comparison._pOperand } );
             return validateText( params, comparison );
         }
 
@@ -371,7 +371,7 @@ namespace sw
         {
             float32 increase = 0.0f; // 기억한 수는 실행 때 본다
             if ( StringUtil::parseFloat( string_view{ *comparison._pOperand }, increase ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "increaseBy needs a number", *comparison._pOperand } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "increaseBy needs a number", *comparison._pOperand } );
             return {};
         }
 
@@ -402,7 +402,7 @@ namespace sw
                 return unexpected( found.error() );
             // `increaseFrom` 은 `increaseBy` 의 짝이다 — 한쪽만 있으면 무엇에서 늘었는지 모른다.
             if ( ( found->_rule == Rule::IncreaseBy ) != params._increaseFrom.has_value() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "increaseBy=\"N\" and increaseFrom=\"<stored name>\" go together" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "increaseBy=\"N\" and increaseFrom=\"<stored name>\" go together" } );
             return kWatchValidators[static_cast<size_t>( found->_rule )]( params, *found );
         }
 
@@ -420,14 +420,14 @@ namespace sw
                 return unexpected( read.error() );
             const AutomationStepArgsUtil::WaitTimeoutParams timeout = AutomationStepArgsUtil::resolveWaitTimeout( *read );
             if ( timeout._declaredCount > 1 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "give one of timeoutFrames, timeout or timeoutWall" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "give one of timeoutFrames, timeout or timeoutWall" } );
             expected<void> comparison = validateWatchComparison( *read );
             if ( comparison.has_value() == false )
                 return comparison;
             // 바깥 일을 따르는 값(`SW_AUTOMATION_WALL_WATCH`)은 벽시계로만 기다린다 — 프레임은 실시간보다 빨리 돌아 시한이 몇 초인지 정하지 못한다.
             const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( read->_watch );
             if ( pRegistration->_bWallClock && timeout._bWallSeconds == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "this watch follows work outside the engine frame - wait for it with timeoutWall", pRegistration->_pName } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "this watch follows work outside the engine frame - wait for it with timeoutWall", pRegistration->_pName } );
             return {};
         }
 
@@ -441,11 +441,11 @@ namespace sw
             if ( watch.has_value() == false )
                 return watch;
             if ( params->_is.has_value() == params->_sequence.has_value() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "needs exactly one of is · sequence" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "needs exactly one of is · sequence" } );
             // 값이 하나도 없는 sequence 는 늘 맞는다(거칠 값이 없다) - 실행이 아니라 읽기에서 진다.
             const bool bEmptySequence = params->_sequence.has_value() && StringUtil::split( *params->_sequence, ",", StringUtil::kSplitTrimDropEmpty ).empty();
             if ( bEmptySequence )
-                return unexpected( Error{ ErrorType::InvalidArgument, "sequence lists no value", *params->_sequence } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "sequence lists no value", *params->_sequence } );
             return {};
         }
 
@@ -472,7 +472,7 @@ namespace sw
                 return unexpected( read.error() );
             const AutomationExpectLogParams& params = *read;
             if ( params._count.has_value() == params._atLeast.has_value() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "needs exactly one of count · atLeast" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "needs exactly one of count · atLeast" } );
             return {};
         }
 
@@ -483,10 +483,10 @@ namespace sw
                 return unexpected( read.error() );
             const AutomationExpectImagesDifferParams& params = *read;
             if ( params._minDiffering > params._maxDiffering )
-                return unexpected( Error{ ErrorType::InvalidArgument, "minDiffering must not exceed maxDiffering" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "minDiffering must not exceed maxDiffering" } );
             AutomationImageRegion region{};
             if ( params._region.empty() == false && AutomationImage::tryParseRegion( params._region, region ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "region must be x0,y0,x1,y1 in 0..1 with x0<x1 and y0<y1", params._region } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "region must be x0,y0,x1,y1 in 0..1 with x0<x1 and y0<y1", params._region } );
             return {};
         }
 
@@ -515,7 +515,7 @@ namespace sw
         [[nodiscard]] static expected<void> validateSlotAdded( bool bAdded )
         {
             if ( bAdded == false )
-                return unexpected( Error{ ErrorType::Unsupported, "that slot cannot be pressed (an axis or an unknown device)" } );
+                return unexpected( Error{ Error::Type::Unsupported, "that slot cannot be pressed (an axis or an unknown device)" } );
             return {};
         }
 
@@ -576,7 +576,7 @@ namespace sw
             const GenericWindow* pWindow   = MainWindowSubsystem::findMainWindow();
             const bool           bNoWindow = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
             if ( bNoWindow )
-                return unexpected( Error{ ErrorType::Unsupported, pNoWindowReason } );
+                return unexpected( Error{ Error::Type::Unsupported, pNoWindowReason } );
             return pair<int32, int32>{ MathUtil::roundToInt<int32>( x * static_cast<float32>( pWindow->getWidth() - 1 ) ),
                                        MathUtil::roundToInt<int32>( y * static_cast<float32>( pWindow->getHeight() - 1 ) ) };
         }
@@ -639,7 +639,7 @@ namespace sw
             AutomationRunner&     runner     = asRunner( context );
             const AutomationStep* pOtherStep = runner._scenario.findOtherStepAtSameFrame( step );
             if ( pOtherStep != nullptr )
-                return unexpected( Error{ ErrorType::InvalidArgument, "<WaitUntil> must be the only step at its frame - move the other step", pOtherStep->describe() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "<WaitUntil> must be the only step at its frame - move the other step", pOtherStep->describe() } );
             return {};
         }
 
@@ -835,19 +835,19 @@ namespace sw
             const bool bGameTimeStopped = runner._renderStablePause.isActive(); // 앞 프레임에 건 정지만 이 프레임에 듣는다
             runner.holdGameTimeUntilRenderStable();                             // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
             runner.finishAppearDither();                                        // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다
-            GameObjectManager* const         pManager        = runner.findActiveObjectManager();
-            AutomationStepTimeline&          run             = runner._run;
-            const uint32                     pendingJobCount = AutomationBlocker::countPendingCaptureJobs( pManager );
-            const AutomationWaitingCondition cover           = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
-            const bool                       bNothingPending = pendingJobCount == 0 && cover.isWaiting() == false;
-            const bool                       bCanRestart     = bNothingPending && bGameTimeStopped;
+            GameObjectManager* const                  pManager        = runner.findActiveObjectManager();
+            AutomationStepTimeline&                   run             = runner._run;
+            const uint32                              pendingJobCount = AutomationBlocker::countPendingCaptureJobs( pManager );
+            const AutomationBlocker::WaitingCondition cover           = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
+            const bool                                bNothingPending = pendingJobCount == 0 && cover.isWaiting() == false;
+            const bool                                bCanRestart     = bNothingPending && bGameTimeStopped;
             if ( bCanRestart && run._historyRestartPresentedFrames.has_value() == false )
                 restartViewHistory( run );
             const uint64 presentedFrames = RenderPresentCounter::read();
             // 새 기록의 첫 프레임을 그리기 전에는 정착 값이 버리기 전 기록의 것이다 — 그 값으로 놓지 않는다.
-            const bool                       bRestartPending = run._historyRestartPresentedFrames.has_value() ? presentedFrames < *run._historyRestartPresentedFrames : bNothingPending;
-            const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findWaiting( AutomationBlockScope::RenderStable );
-            const bool                       bStable         = pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false;
+            const bool                                bRestartPending = run._historyRestartPresentedFrames.has_value() ? presentedFrames < *run._historyRestartPresentedFrames : bNothingPending;
+            const AutomationBlocker::WaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findWaiting( AutomationBlockScope::RenderStable );
+            const bool                                bStable         = pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false;
             if ( bStable )
             {
                 run._stabilityStallClock.reset();
@@ -947,7 +947,7 @@ namespace sw
                 run._stableHoldFrame = run._holdFrameCount;
                 return runner.waitUntilReady( step, input, false, UINT32_MAX, "the screen to settle before the screenshot (the render settled - trailing frames)" );
             }
-            const AutomationWaitingCondition cover = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
+            const AutomationBlocker::WaitingCondition cover = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
             // `None` 도 덮개(로딩 화면 · 화면 페이드)는 기다린다. 덮인 화면은 그 프레임의 그림이 아니어서, LoadScene 바로 뒤 사진이 검은 페이드를 찍었다.
             // 에셋 일 · 뒤 프레임은 세지 않는다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로 기다린 프레임 수도 실행마다 같다.
             const bool bNone           = stability == AutomationScreenshotStability::None;

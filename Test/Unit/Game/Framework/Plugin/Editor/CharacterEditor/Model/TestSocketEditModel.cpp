@@ -117,7 +117,7 @@ SW_TEST_CASE( SocketEditModelTest, UnknownSocketIsRefused )
     SocketEditModel      model{ modelStack };
     const expected<void> missing = model.setUnitTransform( hashed_string( "nothing" ), float4x4::Identity, float4x4::Identity );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( missing.error().type() == Error::Type::NotFound );
     SW_EXPECT_FALSE( modelStack.canUndo() );
 }
 

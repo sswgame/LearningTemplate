@@ -28,7 +28,7 @@ namespace sw
         constexpr float32 kHeartSwayPerBeat   = 0.01f;  ///< 안정 심박보다 1 많을 때마다 흔들림 1 % 더
     } // namespace
 
-    void WeaponHandling::update( GameSeconds frameTime, const WeaponDef& weapon, const WeaponHandlingInput& input )
+    void WeaponHandling::update( GameSeconds frameTime, const WeaponDef& weapon, const Input& input )
     {
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f )

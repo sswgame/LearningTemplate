@@ -296,7 +296,7 @@ namespace sw
             const PaintColorComponent* pPaint   = pProp != nullptr ? pProp->getComponent<PaintColorComponent>() : nullptr;
             const optional<float3>     position = pPaint != nullptr ? pProp->findWorldPosition() : nullopt;
             if ( position.has_value() )
-                map._listProp.push_back( HideSeekUserMapProp{ *position - *origin, pPaint->getColor() } );
+                map._listProp.push_back( HideSeekUserMap::Prop{ *position - *origin, pPaint->getColor() } );
         }
         vector<uint8> bytes;
         if ( StateIO::writeBytes( map, bytes ) == false )
@@ -347,7 +347,7 @@ namespace sw
         if ( _loadedMap.has_value() == false || origin.has_value() == false )
             return;
         HideSeekComponentInternal::destroyObjects( manager, _listPlaced );
-        for ( const HideSeekUserMapProp& prop : _loadedMap->_listProp )
+        for ( const HideSeekUserMap::Prop& prop : _loadedMap->_listProp )
         {
             placeProp( manager, *origin + prop._offset, prop._color );
         }

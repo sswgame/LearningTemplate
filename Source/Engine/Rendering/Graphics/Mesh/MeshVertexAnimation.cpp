@@ -60,20 +60,20 @@ namespace sw
         _listFrameVertex.resize( elementCount );
         for ( size_t index = 0; index < elementCount; ++index )
         {
-            const float3&               position = listPosition[index];
-            const OctahedralNormal      octant   = OctahedralNormal::fromNormal( listNormal[index] );
-            MeshVertexAnimationElement& element  = _listFrameVertex[index];
-            element._x                           = snorm16::fromFloat( ( position._x - _boundsCenter._x ) * invX ).getRaw();
-            element._y                           = snorm16::fromFloat( ( position._y - _boundsCenter._y ) * invY ).getRaw();
-            element._z                           = snorm16::fromFloat( ( position._z - _boundsCenter._z ) * invZ ).getRaw();
-            element._normalU                     = snorm8::fromFloat( octant._u.toFloat() ).getRaw();
-            element._normalV                     = snorm8::fromFloat( octant._v.toFloat() ).getRaw();
+            const float3&          position = listPosition[index];
+            const OctahedralNormal octant   = OctahedralNormal::fromNormal( listNormal[index] );
+            Element&               element  = _listFrameVertex[index];
+            element._x                      = snorm16::fromFloat( ( position._x - _boundsCenter._x ) * invX ).getRaw();
+            element._y                      = snorm16::fromFloat( ( position._y - _boundsCenter._y ) * invY ).getRaw();
+            element._z                      = snorm16::fromFloat( ( position._z - _boundsCenter._z ) * invZ ).getRaw();
+            element._normalU                = snorm8::fromFloat( octant._u.toFloat() ).getRaw();
+            element._normalV                = snorm8::fromFloat( octant._v.toFloat() ).getRaw();
         }
         _contentID = IdentityToken::make();
         return true;
     }
 
-    float3 MeshVertexAnimation::unpackPosition( const MeshVertexAnimationElement& element ) const
+    float3 MeshVertexAnimation::unpackPosition( const Element& element ) const
     {
         return float3{ _boundsCenter._x + _boundsHalfExtent._x * snorm16::fromRaw( element._x ).toFloat(),
                        _boundsCenter._y + _boundsHalfExtent._y * snorm16::fromRaw( element._y ).toFloat(),
@@ -93,7 +93,7 @@ namespace sw
     void MeshVertexAnimation::makeBytes( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        outBytes.reserve( kMeshVertexAnimationHeaderSize + _listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
+        outBytes.reserve( kMeshVertexAnimationHeaderSize + _listFrameVertex.size() * sizeof( Element ) );
         kFormat.write( outBytes );
         VertexAnimationFileFlag flags = _loopMode == LoopMode::Loop ? VertexAnimationFileFlag::Loop : VertexAnimationFileFlag::None;
         if ( _bAnchorRootMotion == SW_TRUE )
@@ -107,9 +107,9 @@ namespace sw
         writer.writeFloat3( _boundsCenter );
         writer.writeFloat3( _boundsHalfExtent );
         const size_t offset = outBytes.size();
-        outBytes.resize( offset + _listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
+        outBytes.resize( offset + _listFrameVertex.size() * sizeof( Element ) );
         if ( _listFrameVertex.empty() == false )
-            Memory::copy( outBytes.data() + offset, _listFrameVertex.data(), _listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
+            Memory::copy( outBytes.data() + offset, _listFrameVertex.data(), _listFrameVertex.size() * sizeof( Element ) );
     }
 
     bool MeshVertexAnimation::readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel )
@@ -126,11 +126,11 @@ namespace sw
         const float3                  boundsCenter     = reader.readFloat3();
         const float3                  boundsHalfExtent = reader.readFloat3();
         // 원소 수는 나눠서 맞춘다(`readPodList`) — 곱하면 2^30 프레임 × 2^31 정점이 0 바이트로 넘쳐 머리만 있는 파일이 통과하고 거대한 표를 잡는다.
-        Duration                           parsedDuration{};
-        const bool                         bReadable = reader.hasFailed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f && duration >= 0.0f &&
-                                                       Duration::fromKeyUnit( duration, constant::time::kNanosecondsPerSecond, parsedDuration );
-        vector<MeshVertexAnimationElement> listFrameVertex;
-        const bool                         bMalformedVertexAnimation = bReadable == false || reader.readPodList( listFrameVertex, static_cast<uint64>( frameCount ) * vertexCount ) == false || reader.isFullyRead() == false;
+        Duration        parsedDuration{};
+        const bool      bReadable = reader.hasFailed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f && duration >= 0.0f &&
+                                    Duration::fromKeyUnit( duration, constant::time::kNanosecondsPerSecond, parsedDuration );
+        vector<Element> listFrameVertex;
+        const bool      bMalformedVertexAnimation = bReadable == false || reader.readPodList( listFrameVertex, static_cast<uint64>( frameCount ) * vertexCount ) == false || reader.isFullyRead() == false;
         if ( bMalformedVertexAnimation )
         {
             SW_LOG_ERROR_ID( "MeshVertexAnimation.VertexAnimationMalformedFrames", "Vertex animation '%#' is malformed (%# frames x %# vertices, %# bytes)", sourceLabel, frameCount, vertexCount, byteCount );

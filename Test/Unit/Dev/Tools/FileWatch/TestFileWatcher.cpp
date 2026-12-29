@@ -154,7 +154,7 @@ SW_TEST_CASE( FileWatcherTest, SameNameInDifferentDirectoriesIsNotCollapsed )
 /**
  * @brief [FileWatcherTest] 워커가 감시를 잃으면 다음 폴링이 한 번 알리고 합성 리스캔을 덧붙인다
  * @details 워커가 조용히 끝나면 받는 쪽은 "변경이 없다" 와 구별하지 못해 핫 리로드가 소리 없이 꺼진다.
- *          끊김은 `FileWatchPollResult::_bWatchLost` 로 오고, 멈추기 전 잃었을 변경은 리스캔으로 다시 훑게 한다.
+ *          끊김은 `FileWatcher::WatchPollResult::_bWatchLost` 로 오고, 멈추기 전 잃었을 변경은 리스캔으로 다시 훑게 한다.
  */
 SW_TEST_CASE( FileWatcherTest, WatchLostIsReportedOnceWithRescan )
 {
@@ -165,14 +165,14 @@ SW_TEST_CASE( FileWatcherTest, WatchLostIsReportedOnceWithRescan )
     watcher.loseWatch();
 
     sw::vector<sw::FileChangeEvent> listEvent;
-    const sw::FileWatchPollResult   lost = watcher.pollEvents( listEvent );
+    const sw::FileWatcher::WatchPollResult lost = watcher.pollEvents( listEvent );
     SW_EXPECT_TRUE_MSG( lost._bWatchLost, "the lost watch was not reported in the poll result" );
     SW_REQUIRE_EQUAL( 2u, lost._eventCount );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() );
     SW_EXPECT_TRUE_MSG( listEvent.back().isRescan(), "no synthetic rescan followed the lost watch" );
 
     listEvent.clear();
-    const sw::FileWatchPollResult after = watcher.pollEvents( listEvent );
+    const sw::FileWatcher::WatchPollResult after = watcher.pollEvents( listEvent );
     SW_EXPECT_TRUE_MSG( after._bWatchLost == false, "the lost watch was reported twice" );
     SW_EXPECT_EQUAL( 0u, after._eventCount );
 }

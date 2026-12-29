@@ -1,6 +1,6 @@
 /**
  * @file RemoteCallFunctionRate.h
- * @brief 원격 함수 하나의 호출률 상한을 게임 데이터에 적는 칸입니다(`RemoteCallServerDesc::_listFunctionRate`).
+ * @brief 원격 함수 하나의 호출률 상한을 게임 데이터에 적는 칸입니다(`RemoteCallServer::Desc::_listFunctionRate`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

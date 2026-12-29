@@ -121,11 +121,11 @@ namespace sw
      */
     struct LoginPasswordCall
     {
-        LoginCallInput                    _input{};
-        optional<PasswordHashReservation> _ticket{};    ///< 해시 줄 자리 — 해시를 맡기면 줄이 가져간다
-        PasswordHashChallenge             _challenge{}; ///< 로그인의 읽기 단계가 낸 문제
-        PasswordHashRecord                _prepared{};  ///< 가입 · 연동의 새 비밀번호, 로그인의 다시 해시(새 솔트 · 설정 매개변수)
-        int32                             _restartCount{ 0 };
+        LoginCallInput                           _input{};
+        optional<PasswordHashQueue::Reservation> _ticket{};    ///< 해시 줄 자리 — 해시를 맡기면 줄이 가져간다
+        LoginStoreLogic::PasswordHashChallenge   _challenge{}; ///< 로그인의 읽기 단계가 낸 문제
+        LoginStoreLogic::PasswordHashRecord      _prepared{};  ///< 가입 · 연동의 새 비밀번호, 로그인의 다시 해시(새 솔트 · 설정 매개변수)
+        int32                                    _restartCount{ 0 };
     };
 
     namespace
@@ -183,8 +183,8 @@ namespace sw
         /** @brief 비밀번호 로그인의 읽기 단계가 넘기는 값입니다. */
         struct LoginChallengeReadResult
         {
-            PasswordHashChallenge _challenge{};
-            LoginServiceResult    _result{ LoginResult::Ok };
+            LoginStoreLogic::PasswordHashChallenge _challenge{};
+            LoginServiceResult                     _result{ LoginResult::Ok };
         };
 
         /** @brief 비밀번호 로그인의 커밋 단계가 넘기는 값입니다. `_bHashStale` 이면 그사이 솔트 · 매개변수가 바뀌어 읽기부터 다시 한다. */
@@ -287,7 +287,7 @@ namespace sw
                     {
                         // 비밀번호가 없는 계정만 여기서 끝난다(`LoginLogic::requestDeletion` 이 갈랐다). 있는 계정은 증명이 없어 저장 규칙이 거절한다.
                         bool bHashStale    = false;
-                        completion._result = logic.requestDeletion( input._token, PasswordProof{}, now, completion._grant._deletionDue, bHashStale );
+                        completion._result = logic.requestDeletion( input._token, LoginStoreLogic::PasswordProof{}, now, completion._grant._deletionDue, bHashStale );
                         break;
                     }
                     case LoginOperation::CancelDeletion:
@@ -344,7 +344,7 @@ namespace sw
             }
 
             /** @brief 가입 · 이름 연동의 커밋 단계입니다(저장소 스레드). @p input 의 비밀번호는 이미 지웠다 — 해시를 마친 @p prepared 만 쓴다. */
-            static LoginCallResult runPasswordRegisterOrLink( IServiceStoreConnection& connection, const LoginStoreContext& context, const LoginCallInput& input, const PasswordHashRecord& prepared )
+            static LoginCallResult runPasswordRegisterOrLink( IServiceStoreConnection& connection, const LoginStoreContext& context, const LoginCallInput& input, const LoginStoreLogic::PasswordHashRecord& prepared )
             {
                 LoginCallResult done;
                 done._completion = input.makeCompletion();
@@ -363,7 +363,7 @@ namespace sw
 
             /** @brief 이미 있는 비밀번호를 확인하는 요청(`isVerifyOperation`)의 커밋 단계입니다(저장소 스레드). 로그인, 탈퇴 예약, 외부 연동 앞의 확인을 작업 종류로 가릅니다. */
             static PasswordLoginResult runVerifyOperation( IServiceStoreConnection& connection, const LoginStoreContext& context,
-                                                           const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
+                                                           const LoginCallInput& input, const LoginStoreLogic::PasswordHashChallenge& challenge, const LoginStoreLogic::PasswordHashResult& hashResult )
             {
                 PasswordLoginResult commit;
                 commit._done._completion    = input.makeCompletion();
@@ -371,9 +371,9 @@ namespace sw
                 LoginStoreLogic  logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, commit._done._serviceResult };
                 bool             bHashStale = false;
                 if ( input._operation == LoginOperation::RequestDeletion )
-                    completion._result = logic.requestDeletion( input._token, PasswordProof{ &challenge, &hashResult }, input._now, completion._grant._deletionDue, bHashStale );
+                    completion._result = logic.requestDeletion( input._token, LoginStoreLogic::PasswordProof{ &challenge, &hashResult }, input._now, completion._grant._deletionDue, bHashStale );
                 else if ( input._operation == LoginOperation::LinkPlatform )
-                    completion._result = logic.confirmPassword( input._token, PasswordProof{ &challenge, &hashResult }, input._now, bHashStale ); // 상태를 바꾸지 않고 맞는지만 본다 — 맞으면 서비스가 제공자 확인으로 잇는다
+                    completion._result = logic.confirmPassword( input._token, LoginStoreLogic::PasswordProof{ &challenge, &hashResult }, input._now, bHashStale ); // 상태를 바꾸지 않고 맞는지만 본다 — 맞으면 서비스가 제공자 확인으로 잇는다
                 else
                     completion._result = logic.passwordLogin( challenge, hashResult, input._now, completion._grant, bHashStale );
                 commit._bHashStale = bHashStale ? SW_TRUE : SW_FALSE;
@@ -423,12 +423,12 @@ namespace sw
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginSettings&>( settings ) );
         if ( rangeError.empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
         const bool bAttemptLimitsOk = SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefill ).isValid() &&
                                       SharedWindowLimit::fromWindow( settings._sharedAttemptLimit, settings._sharedAttemptSpan ).isValid();
         if ( bAttemptLimitsOk == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the login service needs _attemptBurst of at least 2 with a positive _attemptRefill, and a positive _sharedAttemptLimit and _sharedAttemptSpan (account kit)" } );
-        PasswordHashQueueDesc hashSettings;
+            return unexpected( Error{ Error::Type::InvalidArgument, "the login service needs _attemptBurst of at least 2 with a positive _attemptRefill, and a positive _sharedAttemptLimit and _sharedAttemptSpan (account kit)" } );
+        PasswordHashQueue::Desc hashSettings;
         hashSettings._maxConcurrentPasswordHashes = settings._maxConcurrentPasswordHashes;
         hashSettings._maxQueuedPasswordHashes     = settings._maxQueuedPasswordHashes;
         expected<void> queued                     = _hashQueue.initialize( taskManager, hasher, hashSettings );
@@ -442,7 +442,7 @@ namespace sw
         // 시도 키의 주소 소금은 티켓 주 키에서 뽑는다. 서버 모두 같은 주 키를 가지므로 같은 주소가 같은 캐시 키로 모인다.
         if ( crypto.tryComputeKeyedHash( arrTicketMasterKey, LoginTicketAuthority::kMasterKeySize, reinterpret_cast<const uint8*>( LoginLogicInternal::kLimitSaltLabel ),
                                          static_cast<int32>( sizeof( LoginLogicInternal::kLimitSaltLabel ) - 1 ), _limitSalt.reveal(), Secret32::kSize ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the login service could not derive the login attempt key salt" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the login service could not derive the login attempt key salt" } );
         return {};
     }
 
@@ -1115,7 +1115,7 @@ namespace sw
             return true; // 해시 자리 부족이 아니다 — 연결이 닫혀 해시 · 커밋을 하지 않는다
         }
         // 자리부터 잡는다 — 없으면 읽기 전에 kBusy(다시 시도, 멱등 응답으로 기억하지 않는다). 계정이 있든 없든 같은 답이다.
-        optional<PasswordHashReservation> ticket = _hashQueue.tryReserve();
+        optional<PasswordHashQueue::Reservation> ticket = _hashQueue.tryReserve();
         if ( ticket.has_value() == false )
         {
             input._credential._password.secureZero();
@@ -1246,7 +1246,7 @@ namespace sw
             { finishPasswordCall( callID, std::move( done._completion ), done._serviceResult ); } );
             return;
         }
-        PasswordHashResult hashResult;
+        LoginStoreLogic::PasswordHashResult hashResult;
         Memory::copy( hashResult._arrHash, completion._arrHash[0], LoginConstant::kPasswordHashSize );
         if ( call._challenge._bRehash == SW_TRUE )
         {

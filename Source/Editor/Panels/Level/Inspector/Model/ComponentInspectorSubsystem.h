@@ -38,14 +38,6 @@ namespace sw::editor
         unique_ptr<IComponentInspector> ( *_pCreate )();
     };
 
-    /** @brief 컴포넌트 타입 하나에 연결한 인스펙터 확장입니다. */
-    struct ComponentInspectorEntry
-    {
-        hashed_string                      _typeName;
-        unique_ptr<IComponentInspector>    _pInstance;
-        const EditorInspectorRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목이다(확장은 등록 줄로만 만든다)
-    };
-
     /** @brief 컴포넌트 타입별 인스펙터 UI 를 관리합니다. 에디터 범위가 소유합니다. */
     REFLECT( DevReflect )
     class SW_EDITOR_API ComponentInspectorSubsystem : public EditorSubsystem
@@ -79,6 +71,14 @@ namespace sw::editor
         void syncWithRegistry();
 
     private:
+        /** @brief 컴포넌트 타입 하나에 연결한 인스펙터 확장입니다. */
+        struct Entry
+        {
+            hashed_string                      _typeName;
+            unique_ptr<IComponentInspector>    _pInstance;
+            const EditorInspectorRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목이다(확장은 등록 줄로만 만든다)
+        };
+
         IComponentInspector* find( string_view typeName ) const;
         /** @brief `SW_EDITOR_INSPECTOR` 로 등록된 확장을 모두 만들어 둡니다. */
         FUNCTION( TestCallable )
@@ -91,7 +91,7 @@ namespace sw::editor
         void resetTypeCache( uint32 typeGeneration );
 
     private:
-        vector<ComponentInspectorEntry>                       _listEntry;           ///< 확장은 열 개 안팎이므로 선형 탐색으로 충분하다
+        vector<Entry>                                         _listEntry;           ///< 확장은 열 개 안팎이므로 선형 탐색으로 충분하다
         unordered_map<const TypeInfo*, ComponentInspectorSet> _mapTypeInspector;    ///< 타입 → 걸리는 확장과 그 확장이 그리는 칸(`getOrCreateInspectorsForType`)
         uint32                                                _syncedGeneration;    ///< 마지막으로 맞춘 등록 세대
         uint32                                                _cacheTypeGeneration; ///< `_mapTypeInspector` 를 모은 타입 레지스트리 세대

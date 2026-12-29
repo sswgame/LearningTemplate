@@ -58,7 +58,7 @@ namespace sw
                     outValue.setText( StringUtil::toString( marker.error() ) );
                     return false;
                 }
-                const MinimapPlacement placement = pMinimap->computeMarkerPlacement( **marker );
+                const MinimapComponent::Placement placement = pMinimap->computeMarkerPlacement( **marker );
                 outValue.setNumber( bVertical ? placement._offset._y : placement._offset._x );
                 return true;
             }

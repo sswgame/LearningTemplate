@@ -192,7 +192,7 @@ namespace sw::editor
 
         drawAtlasRows();
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##TileSetSplit", { EditorTableColumn::stretch( "##Brushes", kBrushColumnWeight ), EditorTableColumn::stretch( "##Atlas", kAtlasColumnWeight ) },
+        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##TileSetSplit", { EditorWidgets::TableColumn::stretch( "##Brushes", kBrushColumnWeight ), EditorWidgets::TableColumn::stretch( "##Atlas", kAtlasColumnWeight ) },
                                                                         kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             ImGui::TableNextColumn();
@@ -274,7 +274,7 @@ namespace sw::editor
                     {
                         ScopedEditorStyle textColor;
                         if ( bIssue )
-                            textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
+                            textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
                         if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedBrush() == brushIndex } ) )
                             _model.selectBrush( brushIndex );
                     }
@@ -330,7 +330,7 @@ namespace sw::editor
         {
             for ( int32 ruleIndex = 0; ruleIndex < static_cast<int32>( brush._listRule.size() ); ++ruleIndex )
             {
-                const TileRule& rule = brush._listRule[static_cast<size_t>( ruleIndex )];
+                const TileBrush::Rule& rule = brush._listRule[static_cast<size_t>( ruleIndex )];
                 {
                     const ScopedEditorID                   idScope( kTileRuleRowIDBase + ruleIndex );
                     fixed_string<constant::buffer::kMax64> label;
@@ -351,9 +351,9 @@ namespace sw::editor
                 if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##rule" ) } ) )
                     (void)_model.removeSelectedRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
                 EditorAutomationTags::record( "tileSet.removeRule" );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##ruleUp", ImGuiDir_Up ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##ruleUp", ImGuiDir_Up ) ) )
                     (void)_model.moveSelectedRule( kMoveUp ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##ruleDown", ImGuiDir_Down ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##ruleDown", ImGuiDir_Down ) ) )
                     (void)_model.moveSelectedRule( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "RuleOrderTip" ) );
@@ -372,8 +372,8 @@ namespace sw::editor
         // 이웃 패턴 3 × 3 — 가운데는 이 규칙이 고르는 셀이다. 단추를 누르면 상관없음(.) → 같음(o) → 다름(x) 으로 돈다(파일의 패턴 글자 그대로).
         ImGui::TextUnformatted( SW_LOCKEY( "EditorTileSet", "Pattern" ) );
         EditorWidgets::drawHelpMarker( SW_LOCKEY( "EditorTileSet", "PatternTip" ) );
-        const TileRule& rule       = brush._listRule[static_cast<size_t>( ruleIndex )];
-        const float32   buttonSide = ImGui::GetFontSize() * kPatternButtonEm;
+        const TileBrush::Rule& rule       = brush._listRule[static_cast<size_t>( ruleIndex )];
+        const float32          buttonSide = ImGui::GetFontSize() * kPatternButtonEm;
         // 이웃 번호(`kNeighborOffset`)를 3 × 3 칸에 놓는다: 0 1 2 / 3 · 4 / 5 6 7.
         constexpr int32 kArrNeighborOfCell[9] = { 0, 1, 2, 3, -1, 4, 5, 6, 7 };
         for ( int32 cell = 0; cell < 9; ++cell )
@@ -387,8 +387,8 @@ namespace sw::editor
                 continue;
             }
             const ScopedEditorID idScope( kTileNeighborIDBase + neighbor );
-            const utf8           arrLabel[2] = { TileRule::getPatternCharacter( rule._arrNeighbor[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
-            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( arrLabel, EditorSize::measured( buttonSide, buttonSide ) ) ) )
+            const utf8           arrLabel[2] = { TileBrush::Rule::getPatternCharacter( rule._arrNeighbor[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
+            if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( arrLabel, EditorSize::measured( buttonSide, buttonSide ) ) ) )
                 (void)_model.cycleNeighbor( neighbor ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorAutomationTags::recordFormat( "tileSet.neighbor.%#", neighbor );
         }
@@ -431,7 +431,7 @@ namespace sw::editor
             // 그림이 없으면 셀 번호를 같은 크기 칸에 적는다 — 빈 칸만 남기지 않는다.
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "%#", cell );
-            (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( label.c_str(), EditorSize::measured( side, side ) ) );
+            (void)EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( label.c_str(), EditorSize::measured( side, side ) ) );
             return;
         }
         // 런타임과 같은 셀 해석(`TileSetAsset::computeCellUVRect`)으로 자른다.

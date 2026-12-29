@@ -59,21 +59,6 @@ namespace sw
         Finished, ///< 깼거나(Win) 목숨이 다 떨어졌다(Lose)
     };
 
-    /** @brief 깬 결과입니다. */
-    struct ActionStageResult
-    {
-        hashed_string _grade{}; ///< 비어 있으면 어떤 등급의 최소 점수에도 못 미쳤다
-        float32       _clearTime{ 0.0f };
-        float32       _score{ 0.0f }; ///< 0..100
-        float32       _timeScore{ 0.0f };
-        float32       _hitScore{ 0.0f };
-        float32       _collectScore{ 0.0f };
-        int32         _hitCount{ 0 };
-        int32         _deathCount{ 0 };
-        int32         _secretFound{ 0 };
-        int32         _secretTotal{ 0 };
-    };
-
     /**
      * @class ActionStageRun
      * @brief 스테이지 하나의 진행 상태입니다. 정의는 카탈로그에서 빌려 씁니다.
@@ -83,6 +68,21 @@ namespace sw
     class SW_KIT_API ActionStageRun
     {
     public:
+        /** @brief 깬 결과입니다. */
+        struct Result
+        {
+            hashed_string _grade{}; ///< 비어 있으면 어떤 등급의 최소 점수에도 못 미쳤다
+            float32       _clearTime{ 0.0f };
+            float32       _score{ 0.0f }; ///< 0..100
+            float32       _timeScore{ 0.0f };
+            float32       _hitScore{ 0.0f };
+            float32       _collectScore{ 0.0f };
+            int32         _hitCount{ 0 };
+            int32         _deathCount{ 0 };
+            int32         _secretFound{ 0 };
+            int32         _secretTotal{ 0 };
+        };
+
         REFLECT_BODY();
 
         /** @brief 카탈로그를 빌려 시작 전(NotStarted) 판을 만듭니다. 기본 생성자가 없다: 카탈로그 없는 판을 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 카탈로그는 이 판보다 오래 산다. */
@@ -111,7 +111,7 @@ namespace sw
         [[nodiscard]] bool clearStage();
 
         /** @brief 지금까지의 결과입니다(깬 뒤면 최종 결과). 점수와 등급은 카탈로그의 등급 규칙으로 계산합니다. */
-        ActionStageResult computeResult() const;
+        Result computeResult() const;
         /** @brief 비밀을 찾았는지(확정했거나 지닌 것) 반환합니다. */
         bool isSecretFound( const hashed_string& secretID ) const;
 

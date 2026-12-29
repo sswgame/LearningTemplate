@@ -31,7 +31,7 @@ namespace
         /** @brief `kBase` 의 @p index 번째 컴포넌트 키입니다 — id 를 적지 않은 컴포넌트는 이름과 순번에서 정한다(`ComponentStableKey::resolveLocalIDs`). */
         static string keyOfBase( size_t index )
         {
-            vector<ComponentLocalIDSlot> listSlot{
+            vector<ComponentStableKey::LocalIDSlot> listSlot{
                 {          "Body", 0, 0},
                 {          "Body", 0, 0},
                 {"LightComponent", 0, 0}

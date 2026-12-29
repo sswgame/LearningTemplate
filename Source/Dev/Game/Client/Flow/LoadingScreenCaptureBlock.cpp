@@ -1,6 +1,6 @@
 /**
  * @file LoadingScreenCaptureBlock.cpp
- * @brief 화면 페이드의 자동화 캡처 차단(`ScreenFade`)입니다.
+ * @brief 화면 페이드의 자동화 캡처 차단(`ScreenTransitionSubsystem::Fade`)입니다.
  * @details 시나리오 캡처만 묻는 조건이라 로딩 화면 TU 가 아니라 이 파일에 둔다 — 컨트롤러의 공개 읽기(`getUISubsystem` · `findFadeScreen`)만 쓴다.
  */
 #include "pch.h"

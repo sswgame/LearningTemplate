@@ -32,9 +32,9 @@ namespace sw::editor
              */
             static void process( const EditorViewportVisualizerArgs& args )
             {
-                const float32            aspect = args._canvasSize._x / ( args._canvasSize._y > 0.0f ? args._canvasSize._y : 1.0f );
-                RigTargetGizmoViewState  state;
-                RigTargetGizmoViewModel& edit = args._pTools->getRigTargetGizmo();
+                const float32                  aspect = args._canvasSize._x / ( args._canvasSize._y > 0.0f ? args._canvasSize._y : 1.0f );
+                RigTargetGizmoViewModel::State state;
+                RigTargetGizmoViewModel&       edit = args._pTools->getRigTargetGizmo();
                 edit.gather( args._pActiveCamera, aspect, state, args._pTools->getMouseCapture() );
                 if ( state._bAvailable == false )
                     return;

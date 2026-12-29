@@ -26,37 +26,37 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief Debug Stats 표 한 줄입니다(그릴 값만). */
-    struct DebugStatsTableRow
-    {
-        string _label{};
-        string _value{};
-        uint8  _bWarning{ SW_FALSE };
-        uint8  _bLinked{ SW_FALSE };   ///< 누르면 그 오브젝트를 고른다
-        uint8  _bSelected{ SW_FALSE }; ///< 그래프를 보이는 줄
-    };
-
-    /** @brief 지도의 점 하나입니다(그릴 값만). 자리는 지도 칸 [0, 1]² 입니다. */
-    struct DebugStatsMapPoint
-    {
-        float2 _position{};
-        uint32 _levelIndex{ 0 }; ///< 0 은 영속 레벨
-    };
-
     /** @brief Debug Stats 창이 한 프레임 그릴 값입니다. */
     struct DebugStatsViewState
     {
-        vector<string>             _listSection{}; ///< 섹션 이름
-        uint32                     _sectionIndex{ 0 };
-        vector<DebugStatsTableRow> _listRow{};
-        vector<DebugStatsMapPoint> _listMapDot{};   ///< `map` 섹션을 볼 때만 찹니다
-        vector<float32>            _listGraph{};    ///< 고른 줄의 지난 값(오래된 것부터). 고른 줄이 없으면 섹션이 건 그래프(프레임 시간)
-        string                     _graphTitle{};   ///< 고른 줄 이름(섹션 그래프면 빈 글)
-        string                     _exportStatus{}; ///< 마지막 CSV 내보내기의 결과(경로나 실패 이유)
-        float32                    _graphMin{ 0.0f };
-        float32                    _graphMax{ 0.0f };
-        float32                    _graphAverage{ 0.0f };
-        uint32                     _warningCount{ 0 }; ///< `_listRow` 가운데 예산을 넘은 줄 수
+        /** @brief Debug Stats 표 한 줄입니다(그릴 값만). */
+        struct TableRow
+        {
+            string _label{};
+            string _value{};
+            uint8  _bWarning{ SW_FALSE };
+            uint8  _bLinked{ SW_FALSE };   ///< 누르면 그 오브젝트를 고른다
+            uint8  _bSelected{ SW_FALSE }; ///< 그래프를 보이는 줄
+        };
+
+        /** @brief 지도의 점 하나입니다(그릴 값만). 자리는 지도 칸 [0, 1]² 입니다. */
+        struct MapPoint
+        {
+            float2 _position{};
+            uint32 _levelIndex{ 0 }; ///< 0 은 영속 레벨
+        };
+
+        vector<string>   _listSection{}; ///< 섹션 이름
+        uint32           _sectionIndex{ 0 };
+        vector<TableRow> _listRow{};
+        vector<MapPoint> _listMapDot{};   ///< `map` 섹션을 볼 때만 찹니다
+        vector<float32>  _listGraph{};    ///< 고른 줄의 지난 값(오래된 것부터). 고른 줄이 없으면 섹션이 건 그래프(프레임 시간)
+        string           _graphTitle{};   ///< 고른 줄 이름(섹션 그래프면 빈 글)
+        string           _exportStatus{}; ///< 마지막 CSV 내보내기의 결과(경로나 실패 이유)
+        float32          _graphMin{ 0.0f };
+        float32          _graphMax{ 0.0f };
+        float32          _graphAverage{ 0.0f };
+        uint32           _warningCount{ 0 }; ///< `_listRow` 가운데 예산을 넘은 줄 수
     };
 
     /**

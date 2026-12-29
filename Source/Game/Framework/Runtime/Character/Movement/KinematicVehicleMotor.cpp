@@ -466,8 +466,8 @@ namespace sw
         // 레일이 없으면 움직이지 않는다 — 설정 오류는 레일을 거는 쪽(컴포넌트의 시작)이 알린다.
         if ( _pRail == nullptr || _pRail->isValid() == false )
             return;
-        const SplineSample here  = _pRail->sampleAtDistance( _railDistance );
-        float32            speed = _velocity._x * here._tangent._x + _velocity._y * here._tangent._y + _velocity._z * here._tangent._z;
+        const SplinePath::Sample here  = _pRail->sampleAtDistance( _railDistance );
+        float32                  speed = _velocity._x * here._tangent._x + _velocity._y * here._tangent._y + _velocity._z * here._tangent._z;
         updateForwardSpeed( input, deltaTime, speed );
         speed += _settings._inertia.computeAlongAcceleration( speed, here._tangent._y, _settings._rail._rollingResistance, deltaTime ) * deltaTime;
         if ( _boost.update( step ) )
@@ -485,11 +485,11 @@ namespace sw
                 pushEvent( KinematicVehicleEvent::Type::RailEnded, distance > 0.0f ? 1 : -1 );
             speed = 0.0f;
         }
-        _railDistance              = distance;
-        const SplineSample next    = _pRail->sampleAtDistance( distance );
-        _position                  = next._position;
-        _velocity                  = next._tangent * speed;
-        const float32 horizontalSq = next._tangent._x * next._tangent._x + next._tangent._z * next._tangent._z;
+        _railDistance                 = distance;
+        const SplinePath::Sample next = _pRail->sampleAtDistance( distance );
+        _position                     = next._position;
+        _velocity                     = next._tangent * speed;
+        const float32 horizontalSq    = next._tangent._x * next._tangent._x + next._tangent._z * next._tangent._z;
         if ( horizontalSq > MathUtil::kEpsilon )
             _yaw = OrientationUtil::computeYaw( next._tangent );
         _bAirborne = SW_FALSE;

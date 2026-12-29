@@ -101,7 +101,7 @@ namespace sw
     expected<void> LightProbeGrid::readFromBytes( const uint8* pData, size_t size )
     {
         if ( pData == nullptr || size < kLightProbeGridHeaderBytes )
-            return unexpected( Error{ ErrorType::InvalidArgument, "probe file is shorter than its header" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "probe file is shorter than its header" } );
         ByteReader     reader{ pData, size };
         expected<void> head = kLightProbeGridFormat.check( reader );
         if ( head.has_value() == false )
@@ -124,7 +124,7 @@ namespace sw
             }
         } );
         if ( bRead == false || reader.isFullyRead() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "probe file length does not match its grid size, or it holds a non-finite value" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "probe file length does not match its grid size, or it holds a non-finite value" } );
         staged._layout       = layout;
         expected<void> valid = ValidationContext::validateToExpected( staged, {} );
         if ( valid.has_value() == false )

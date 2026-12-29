@@ -319,7 +319,7 @@ namespace sw
         if ( result != CraftResult::Ok )
             return result;
         const RecipeDef* pRecipe = _pCatalog->find( recipeID );
-        CraftJob         job;
+        Job              job;
         for ( int32 unit = 0; unit < count; ++unit )
         {
             job._listUnitInput.push_back( vector<InventorySlot>{} );
@@ -352,7 +352,7 @@ namespace sw
         float32 timeLeft = MathUtil::max( 0.0f, deltaTime );
         while ( _listJob.empty() == false )
         {
-            CraftJob&        job     = _listJob.front();
+            Job&             job     = _listJob.front();
             const RecipeDef* pRecipe = _pCatalog->find( job._recipeID );
             if ( pRecipe == nullptr )
             {
@@ -407,8 +407,8 @@ namespace sw
                 _uniqueLearnedRecipe.insert( recipeID );
             }
         }
-        vector<CraftJob> listJob( _listJob.begin(), _listJob.end() );
-        io.list( listJob, []( StateIO& jobIO, CraftJob& job )
+        vector<Job> listJob( _listJob.begin(), _listJob.end() );
+        io.list( listJob, []( StateIO& jobIO, Job& job )
         {
             jobIO.value( job._recipeID );
             jobIO.value( job._remaining );

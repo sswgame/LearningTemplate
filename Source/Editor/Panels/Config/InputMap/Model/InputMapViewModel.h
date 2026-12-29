@@ -42,28 +42,6 @@ namespace sw::editor
 {
     struct InputMapConflictView;
 
-    /** @brief 충돌 하나 — 액션 둘이 같은 레이어에서 같은 슬롯을 쓴다. */
-    struct InputMapConflict
-    {
-        hashed_string _actionA;
-        hashed_string _actionB;
-        hashed_string _layer;
-        InputKey      _slot{};
-        uint32        _bindIndexA{ 0 }; ///< A 의 그 바인딩 번호
-        uint32        _bindIndexB{ 0 }; ///< B 의 그 바인딩 번호
-
-        // 바인딩 충돌을 모읍니다. 슬롯 수는 `BindingTypes::getConflictSlotCount` 가 정한다(합성 축의 네 방향 · Chord 의 수식 키 포함).
-        // 같은 액션 안의 겹침(Enter · Space 가 둘 다 Confirm)은 충돌이 아니다. 쌍은 액션 순서대로 한 번만 담는다.
-        /** @brief @p inputMap 의 충돌을 @p outListConflict 에 담습니다(먼저 비운다). */
-        static void collect( const InputMap& inputMap, vector<InputMapConflict>& outListConflict );
-        /** @brief @p action 이 낀 충돌이 있으면 true 입니다. */
-        static bool hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action );
-        /** @brief @p action 의 바인딩 @p bindIndex 가 낀 충돌이 있으면 true 입니다. */
-        static bool hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex );
-        /** @brief @p action 이 낀 충돌을 그 액션 쪽에서 본 줄로 @p outListView 에 담습니다(먼저 비운다). */
-        static void collectForAction( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView );
-    };
-
     /** @brief 충돌 하나를 어느 한 액션 쪽에서 본 것입니다(상세 칸의 한 줄). */
     struct InputMapConflictView
     {
@@ -81,15 +59,6 @@ namespace sw::editor
     class EditorListFilter;
 
     struct ViewportInputOverlayConfig;
-
-    /** @brief 키 잡기가 한 프레임에 본 키보드 입력입니다. 읽기는 패널이(ImGui), 판단은 문서가 한다. */
-    struct InputMapCaptureFrame
-    {
-        Key         _chordKey{ Key::Unknown };          ///< 이번 프레임에 새로 눌린 수식 키가 아닌 키
-        ModifierKey _modifierMask{ ModifierKey::None }; ///< 그때 누른 수식 키(`ModifierKey`)
-        Key         _pressedKey{ Key::Unknown };        ///< 이번 프레임에 새로 눌린 아무 키(`_chordKey` 가 없으면 수식 키다)
-        bool        _bPendingModifierDown{ false };     ///< `getPendingCaptureModifier` 의 키가 아직 눌려 있다.
-    };
 
     /**
      * @struct InputMapDeviceState
@@ -115,20 +84,6 @@ namespace sw::editor
         bool        _bGamepadConnected{ false }; ///< 0 번 패드가 연결됐다.
     };
 
-    /** @brief Debug 탭 그래프의 한 프레임 표본입니다. */
-    struct InputMapPlotSample
-    {
-        float32 _leftStickX{ 0.0f };
-        float32 _leftStickY{ 0.0f };
-        float32 _mouseDeltaX{ 0.0f };
-        float32 _mouseDeltaY{ 0.0f };
-        float32 _triggerL{ 0.0f };
-        float32 _triggerR{ 0.0f };
-    };
-
-    /** @brief Debug 탭 그래프의 최근 표본입니다(오래된 것부터 새것 순서, 용량은 `InputMapViewModel::kPlotSampleCount`). */
-    using InputMapPlotSamples = RingBuffer<InputMapPlotSample, kRingDynamicCapacity>;
-
     /**
      * @class InputMapViewModel
      * @brief Input Map Editor 의 상태와 명령입니다. 파일 머리말 참고.
@@ -137,6 +92,51 @@ namespace sw::editor
     class InputMapViewModel final : public EditorDocumentModel<unique_ptr<InputMap>>
     {
     public:
+        /** @brief 충돌 하나 — 액션 둘이 같은 레이어에서 같은 슬롯을 쓴다. */
+        struct Conflict
+        {
+            hashed_string _actionA;
+            hashed_string _actionB;
+            hashed_string _layer;
+            InputKey      _slot{};
+            uint32        _bindIndexA{ 0 }; ///< A 의 그 바인딩 번호
+            uint32        _bindIndexB{ 0 }; ///< B 의 그 바인딩 번호
+
+            // 바인딩 충돌을 모읍니다. 슬롯 수는 `BindingTypes::getConflictSlotCount` 가 정한다(합성 축의 네 방향 · Chord 의 수식 키 포함).
+            // 같은 액션 안의 겹침(Enter · Space 가 둘 다 Confirm)은 충돌이 아니다. 쌍은 액션 순서대로 한 번만 담는다.
+            /** @brief @p inputMap 의 충돌을 @p outListConflict 에 담습니다(먼저 비운다). */
+            static void collect( const InputMap& inputMap, vector<Conflict>& outListConflict );
+            /** @brief @p action 이 낀 충돌이 있으면 true 입니다. */
+            static bool hasConflict( const vector<Conflict>& listConflict, const hashed_string& action );
+            /** @brief @p action 의 바인딩 @p bindIndex 가 낀 충돌이 있으면 true 입니다. */
+            static bool hasConflict( const vector<Conflict>& listConflict, const hashed_string& action, uint32 bindIndex );
+            /** @brief @p action 이 낀 충돌을 그 액션 쪽에서 본 줄로 @p outListView 에 담습니다(먼저 비운다). */
+            static void collectForAction( const vector<Conflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView );
+        };
+
+        /** @brief 키 잡기가 한 프레임에 본 키보드 입력입니다. 읽기는 패널이(ImGui), 판단은 문서가 한다. */
+        struct CaptureFrame
+        {
+            Key         _chordKey{ Key::Unknown };          ///< 이번 프레임에 새로 눌린 수식 키가 아닌 키
+            ModifierKey _modifierMask{ ModifierKey::None }; ///< 그때 누른 수식 키(`ModifierKey`)
+            Key         _pressedKey{ Key::Unknown };        ///< 이번 프레임에 새로 눌린 아무 키(`_chordKey` 가 없으면 수식 키다)
+            bool        _bPendingModifierDown{ false };     ///< `getPendingCaptureModifier` 의 키가 아직 눌려 있다.
+        };
+
+        /** @brief Debug 탭 그래프의 한 프레임 표본입니다. */
+        struct PlotSample
+        {
+            float32 _leftStickX{ 0.0f };
+            float32 _leftStickY{ 0.0f };
+            float32 _mouseDeltaX{ 0.0f };
+            float32 _mouseDeltaY{ 0.0f };
+            float32 _triggerL{ 0.0f };
+            float32 _triggerR{ 0.0f };
+        };
+
+        /** @brief Debug 탭 그래프의 최근 표본입니다(오래된 것부터 새것 순서, 용량은 `InputMapViewModel::kPlotSampleCount`). */
+        using PlotSamples = RingBuffer<PlotSample, kRingDynamicCapacity>;
+
         REFLECT_BODY( DevReflect );
         /**
          * @brief 처음 여는 맵은 디버그 키 맵(*.defaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다.
@@ -270,7 +270,7 @@ namespace sw::editor
         /** @brief 키 잡기 중 혼자 눌려 있는 수식 키입니다. 패널이 지금도 눌렸는지 물어 `advanceKeyCapture` 에 넘깁니다. 없으면 `Key::Unknown` 입니다. */
         Key getPendingCaptureModifier() const { return _pendingCaptureModifier; }
         /** @brief 이번 프레임의 키 입력으로 키 잡기를 진행합니다. 조합이 오면 끝내고, Esc 면 그만두고, 수식 키를 혼자 눌렀다 떼면 그 키로 끝냅니다. */
-        void advanceKeyCapture( const InputMapCaptureFrame& frame );
+        void advanceKeyCapture( const CaptureFrame& frame );
         /**
          * @brief 잡은 키 + 수식 키로 끝냅니다. 바꿨으면 true 입니다. 수식 키가 없으면 단일 키, 있으면 단축키입니다(Chord 는 방아쇠만 바뀐다).
          * @details 키 감지와 버튼 격자가 모두 이 함수를 거친다. 다른 액션과 겹치면 되돌리지는 않고 경고한다. 덮어쓰기를 원할 수 있고, 충돌 칸이 고칠 길을 준다.
@@ -280,8 +280,8 @@ namespace sw::editor
         void pollGamepadCapture();
 
         /** @brief 바인딩 충돌을 모읍니다(맵의 바인딩 번호가 바뀐 때만 다시). Mappings 탭이 그리기 전에 부릅니다. */
-        void                            refreshConflicts();
-        const vector<InputMapConflict>& getConflicts() const { return _listConflict; }
+        void                    refreshConflicts();
+        const vector<Conflict>& getConflicts() const { return _listConflict; }
 
         /** @brief 선택한 액션의 바인딩 수를 반환합니다. 선택한 액션이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetSelectedBindingCount( uint32& outCount ) const;
@@ -294,9 +294,9 @@ namespace sw::editor
         /** @brief 그래프가 담는 프레임 수입니다. */
         static constexpr uint32 kPlotSampleCount = 120;
 
-        const InputMapPlotSamples& getPlotSamples() const { return _plot; }
-        bool                       isPlotPaused() const { return _bPlotPaused == SW_TRUE; }
-        void                       setPlotPaused( bool bPaused ) { _bPlotPaused = bPaused ? SW_TRUE : SW_FALSE; }
+        const PlotSamples& getPlotSamples() const { return _plot; }
+        bool               isPlotPaused() const { return _bPlotPaused == SW_TRUE; }
+        void               setPlotPaused( bool bPaused ) { _bPlotPaused = bPaused ? SW_TRUE : SW_FALSE; }
 
         // ------------------------------------------------------------------------------
         // 4) 입력 녹화 · 재생 — 재생은 리플레이를 가상 입력으로 붙이는 것이고, 일시정지 · 탐색은 그 프레임으로 seekTo 하는 것이다
@@ -366,11 +366,11 @@ namespace sw::editor
         unique_ptr<InputMap>            _pInputMap;      ///< 편집하는 맵. 늘 있다 — 읽기는 새 맵을 만들어 다 읽었을 때만 바꿔 끼운다. 경로는 문서 패널이 든다
         unique_ptr<ReplayRawInputTrack> _pReplay;        ///< 형식은 .cpp 만 안다(패널 View 가 이 헤더를 읽는다)
         Subscription                    _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
-        vector<InputMapConflict>        _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
+        vector<Conflict>                _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
         EditableAssetPath               _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 EditorToolDefaults 의 `_inputReplayFile`
         string                          _selectedAction;
         hashed_string                   _newBindingLayer; ///< 바인딩이 없는 액션의 새 바인딩이 들어갈 레이어(패널에서 고른다)
-        InputMapPlotSamples             _plot;
+        PlotSamples                     _plot;
         uint32                          _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
         uint32                          _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다
         uint32                          _conflictRevision;        ///< `_listConflict` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)

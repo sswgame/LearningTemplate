@@ -318,15 +318,15 @@ namespace sw
             _targetBuffer.setModelPosition( _targetPelvis, _targetBuffer.getModelPosition( _targetPelvis ) + float3{ 0.0f, pelvisDrop, 0.0f } );
 
         // 끝 본의 모델 회전은 1 의 값을 지킨다.
-        const RigSolveSpace space{};
-        RigChainSettings    settings{};
+        const RigSolveSpace        space{};
+        RigIKSolver::ChainSettings settings{};
         for ( size_t chainIndex = 0; chainIndex < _listIKChain.size(); ++chainIndex )
         {
             const IKChain&   chain       = _listIKChain[chainIndex];
             const uint32     targetEnd   = chain._listTargetBone.back();
             const quaternion endRotation = _targetBuffer.getModelRotation( targetEnd );
             if ( chain._listTargetBone.size() == 3 )
-                (void)RigIKSolver::solveTwoBone( _targetBuffer, chain._listTargetBone[0], chain._listTargetBone[1], targetEnd, _listGoal[chainIndex], nullptr, RigTwoBoneSettings{}, space );
+                (void)RigIKSolver::solveTwoBone( _targetBuffer, chain._listTargetBone[0], chain._listTargetBone[1], targetEnd, _listGoal[chainIndex], nullptr, RigIKSolver::TwoBoneSettings{}, space );
             else
                 (void)RigIKSolver::solveFABRIK( _targetBuffer, chain._listTargetBone, _listGoal[chainIndex], {}, settings, space );
             _targetBuffer.setModelRotation( targetEnd, endRotation );

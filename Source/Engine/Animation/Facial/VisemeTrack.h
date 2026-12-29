@@ -70,7 +70,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
         /** @brief 이 데이터 종류입니다(등록은 `VisemeTrack.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "lipsync", AssetPathRule{ {}, {}, "/animation/lip_sync.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "lipsync", AssetTypeDesc::PathRule{ {}, {}, "/animation/lip_sync.xml" }, {} );
 
         PROPERTY( Tooltip = "Visemes the analysis picks from (at least two; the first one is silence)" )
         vector<LipSyncViseme> _listViseme;

@@ -156,16 +156,16 @@ namespace sw
                     const auto itPortal = std::find_if( listPortal.begin(), listPortal.end(), [&]( const MinigameDef& definition )
                     { return definition._name.view() == name; } );
                     if ( itPortal == listPortal.end() )
-                        return unexpected( Error{ ErrorType::NotFound, "except names a minigame without a portal", name } );
+                        return unexpected( Error{ Error::Type::NotFound, "except names a minigame without a portal", name } );
                     listPortal.erase( itPortal );
                 }
                 for ( const MinigameDef& definition : listPortal )
                 {
                     if ( definition._entry == MinigameEntry::SubLevel )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a sub-level portal needs its own steps in the scenario (add it to except)", definition._name.view() } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a sub-level portal needs its own steps in the scenario (add it to except)", definition._name.view() } );
                 }
                 if ( listPortal.empty() )
-                    return unexpected( Error{ ErrorType::NotFound, "no minigame has a portal to visit" } );
+                    return unexpected( Error{ Error::Type::NotFound, "no minigame has a portal to visit" } );
                 return listPortal;
             }
 

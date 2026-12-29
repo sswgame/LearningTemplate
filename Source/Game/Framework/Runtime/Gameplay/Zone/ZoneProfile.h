@@ -94,7 +94,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 모듈 에셋 종류입니다(`*.zonebehavior.xml`). 공유 캐시는 `ZoneProfile.cpp` 가 인스턴스화한다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "zonebehavior", AssetPathRule{ {}, {}, ".zonebehavior.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "zonebehavior", AssetTypeDesc::PathRule{ {}, {}, ".zonebehavior.xml" }, {} );
 
         PROPERTY( Required, InheritKey, Tooltip = "Module name in the profile (key for variants and placement overrides)" )
         hashed_string _name{};

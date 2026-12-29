@@ -103,7 +103,7 @@ namespace sw
                     return result;
                 // 관계 줄 전부가 목록 응답 하나에 담겨야 한다 — 넘는 설정으로 서면 목록이 잘려 클라이언트가 관계를 잃는다.
                 if ( kitConfig._links.isWithinWireLimits() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the social kit setting _links adds up to more than one link page can carry (SocialLimit::kMaxLinkPage)" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the social kit setting _links adds up to more than one link page can carry (SocialLimit::kMaxLinkPage)" } );
                 _linkPolicy             = kitConfig._links;
                 _guildSettings          = kitConfig._guild;
                 expected<void> activity = _guildSettings._activity.validate();
@@ -131,7 +131,7 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& unordered ) override
             {
-                SocialLogicDependencies dependencies;
+                SocialLogic::Dependencies dependencies;
                 dependencies._pStore     = context._pStore;
                 dependencies._pRouter    = context._pRouter;
                 dependencies._pBus       = context._pBus;
@@ -143,7 +143,7 @@ namespace sw
                 // 순서가 없어도 되고, 찾기는 모든 키트의 `initialize` 뒤인 여기서 한다.
                 _pGroupChannels = unordered.find<IGroupChannelMembership>();
                 if ( _pGroupChannels != nullptr )
-                    _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
+                    _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildLogic::EventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
                 _socialService.initialize( &_socialLogic, &_guildLogic, interfaces.find<AccountPresence>(), context._metricRegistry );
                 _socialService.setExperienceRate( unordered.find<const IExperienceRateSource>() );
                 _socialService.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(길드 창고 · 납품의 잔액 변경 알림)
@@ -181,9 +181,9 @@ namespace sw
 
         private:
             /** @brief 길드 이벤트를 길드 채널 멤버로 옮깁니다. */
-            void onGuildEvent( const GuildEvent& event )
+            void onGuildEvent( const GuildLogic::Event& event )
             {
-                if ( event._type == GuildEvent::Type::Left )
+                if ( event._type == GuildLogic::Event::Type::Left )
                 {
                     _pGroupChannels->removeGroupMember( GroupChannelType::Guild, event._guildID, event._accountID );
                     return;

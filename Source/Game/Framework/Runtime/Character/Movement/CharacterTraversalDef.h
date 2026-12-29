@@ -2,7 +2,7 @@
  * @file CharacterTraversalDef.h
  * @brief 3D 캐릭터의 이동 상태(활강 · 낙하 · 로프 · 벽 달리기 · 벽 타기 · 난간 · 넘기 · 슬라이드 · 보드 · 레일) 하나와 그 계산입니다.
  * @details 언리얼 `CharacterMovementComponent` 의 커스텀 이동 모드 자리입니다. 계산은 (상태, 입력, 몸, 세계 광선)만의 함수라 예측 · 되감기가 같은 궤적을 내고, 컨트롤러에는 속도를 통째로 줍니다
- *          (`CharacterMotionInput::_driveVelocity`). 세계는 광선(`ITraversalWorld`)만 보므로 저작한 구역 없이 벽 · 난간 · 레일 · 고정점을 찾습니다.
+ *          (`CharacterMotionInput::_driveVelocity`). 세계는 광선(`CharacterTraversalDef::IWorld`)만 보므로 저작한 구역 없이 벽 · 난간 · 레일 · 고정점을 찾습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,13 +18,9 @@
 
 namespace sw
 {
-    class ITraversalWorld;
     class PoseModifierComponent;
     struct CharacterTraversalState;
-    struct TraversalBody;
     struct TraversalContacts;
-    struct TraversalInput;
-    struct TraversalOutput;
 
     // 이동 방식의 목록이다. 칸은 이름, 고정한 점(로프 · 벽 · 난간 · 구역 · 레일)에 기대는 방식인지(`CharacterTraversalState::isHolding` — 링크를 넘으면 놓는다)다.
     // 열거자(`TraversalMode`)와 기대는 방식 판정이 여기서 나온다 — 방식을 더하면 여기 한 줄이고, 그 방식의 한 걸음은 `CharacterTraversalDef::step` 의 갈래에 적는다
@@ -144,6 +140,48 @@ namespace sw
     struct SW_GAME_API CharacterTraversalDef
     {
         REFLECT_BODY();
+        class IWorld;
+
+        /** @brief 이번 걸음의 조작입니다. */
+        struct Input
+        {
+            float3  _worldMove{};   ///< 조종 요를 돌린 이동(길이 1 이하, y 는 위아래 의도)
+            float2  _localMove{};   ///< 화면 기준 (좌우, 앞뒤)
+            float32 _yaw{ 0.0f };   ///< 조준 요
+            float32 _pitch{ 0.0f }; ///< 조준 피치(위가 +)
+            bool    _bJumpPressed{ false };
+            bool    _bRopePressed{ false };
+            bool    _bRopeHeld{ false };
+            bool    _bZipPressed{ false };
+            bool    _bSlideHeld{ false };
+            bool    _bRidePressed{ false };
+            bool    _bGearPressed{ false }; ///< 타지 않을 때 다음 장비를 고른다
+        };
+
+        /** @brief 이번 걸음 앞의 몸입니다. */
+        struct Body
+        {
+            float3  _position{}; ///< 발
+            float3  _velocity{}; ///< 컨트롤러가 이어 온 속도(수직 포함)
+            float3  _wind{};     ///< 지역 물리 필드의 흐름(상승 기류)
+            float32 _facingYaw{ 0.0f };
+            float32 _radius{ 0.35f };
+            float32 _friction{ 1.0f }; ///< 필드의 접지 배율
+            float32 _gravity{ 9.8f };  ///< 크기(양수)
+            float32 _jumpSpeed{ 5.0f };
+            float32 _walkSpeed{ 4.0f };
+            bool    _bGrounded{ false };
+        };
+
+        /** @brief 계산 결과입니다. `_bDrive` 면 컨트롤러가 `_velocity` 로만 움직입니다. */
+        struct Output
+        {
+            float3  _velocity{};
+            float32 _facingYaw{ 0.0f };
+            bool    _bDrive{ false };
+            bool    _bFaceYaw{ false };
+            bool    _bConsumedJump{ false }; ///< 이 걸음의 점프 누름을 썼다(걷기 점프를 막는다)
+        };
 
         PROPERTY( DisplayName = "Parkour" )
         bool _bParkour{ false }; ///< 벽 달리기 · 벽 타기 · 난간 · 넘기 · 슬라이드
@@ -227,13 +265,32 @@ namespace sw
         const RideGearDef& getRideGear( int32 index ) const;
 
         /** @brief 상태 @p inoutState 를 한 걸음(@p deltaTime) 나아가고 몸에 줄 속도를 냅니다. 상태 밖을 바꾸지 않습니다. */
-        TraversalOutput step( const ITraversalWorld& world, const TraversalInput& input, const TraversalBody& body, CharacterTraversalState& inoutState, float32 deltaTime ) const;
+        Output step( const IWorld& world, const Input& input, const Body& body, CharacterTraversalState& inoutState, float32 deltaTime ) const;
         /** @brief 상태 @p state 의 손 · 발 접점입니다. */
         TraversalContacts computeContacts( const CharacterTraversalState& state, const float3& feet, float32 facingYaw ) const;
 
     private:
         /** @brief 고를 수 있는 장비 수입니다(`_rideGear` 포함). */
         int32 getRideGearCount() const { return 1 + static_cast<int32>( _listRideGear.size() ); }
+    };
+
+    /** @brief 이동 계산이 세계를 보는 창구입니다(광선 하나). 실제 게임은 물리 씬, 단위 테스트는 상자 목록입니다. */
+    class CharacterTraversalDef::IWorld
+    {
+    public:
+        /** @brief 광선 결과입니다. */
+        struct Hit
+        {
+            float3        _point{};
+            float3        _normal{};
+            float32       _distance{ 0.0f };
+            hashed_string _surface{}; ///< 물리 재질 이름
+        };
+
+        virtual ~IWorld() = default;
+
+        /** @brief @p origin 에서 단위 벡터 @p direction 으로 @p maxDistance 까지 처음 닿는 면입니다. */
+        [[nodiscard]] virtual bool tryRaycast( const float3& origin, const float3& direction, float32 maxDistance, Hit& outHit ) const = 0;
     };
 
     /** @brief 다음 걸음으로 이어 가는 이동 방식 상태 전부입니다(복제 · 예측 · 스냅샷). */
@@ -275,66 +332,6 @@ namespace sw
         void release( Duration cooldown );
         /** @brief 지금 방식이 고정한 점(로프 · 벽 · 난간)에 기대는 방식인지입니다(목록 `SW_TRAVERSAL_MODE_LIST` 의 둘째 칸). 링크를 넘으면 놓습니다. */
         bool isHolding() const;
-    };
-
-    /** @brief 광선 결과입니다. */
-    struct TraversalHit
-    {
-        float3        _point{};
-        float3        _normal{};
-        float32       _distance{ 0.0f };
-        hashed_string _surface{}; ///< 물리 재질 이름
-    };
-
-    /** @brief 이동 계산이 세계를 보는 창구입니다(광선 하나). 실제 게임은 물리 씬, 단위 테스트는 상자 목록입니다. */
-    class ITraversalWorld
-    {
-    public:
-        virtual ~ITraversalWorld() = default;
-
-        /** @brief @p origin 에서 단위 벡터 @p direction 으로 @p maxDistance 까지 처음 닿는 면입니다. */
-        [[nodiscard]] virtual bool tryRaycast( const float3& origin, const float3& direction, float32 maxDistance, TraversalHit& outHit ) const = 0;
-    };
-
-    /** @brief 이번 걸음의 조작입니다. */
-    struct TraversalInput
-    {
-        float3  _worldMove{};   ///< 조종 요를 돌린 이동(길이 1 이하, y 는 위아래 의도)
-        float2  _localMove{};   ///< 화면 기준 (좌우, 앞뒤)
-        float32 _yaw{ 0.0f };   ///< 조준 요
-        float32 _pitch{ 0.0f }; ///< 조준 피치(위가 +)
-        bool    _bJumpPressed{ false };
-        bool    _bRopePressed{ false };
-        bool    _bRopeHeld{ false };
-        bool    _bZipPressed{ false };
-        bool    _bSlideHeld{ false };
-        bool    _bRidePressed{ false };
-        bool    _bGearPressed{ false }; ///< 타지 않을 때 다음 장비를 고른다
-    };
-
-    /** @brief 이번 걸음 앞의 몸입니다. */
-    struct TraversalBody
-    {
-        float3  _position{}; ///< 발
-        float3  _velocity{}; ///< 컨트롤러가 이어 온 속도(수직 포함)
-        float3  _wind{};     ///< 지역 물리 필드의 흐름(상승 기류)
-        float32 _facingYaw{ 0.0f };
-        float32 _radius{ 0.35f };
-        float32 _friction{ 1.0f }; ///< 필드의 접지 배율
-        float32 _gravity{ 9.8f };  ///< 크기(양수)
-        float32 _jumpSpeed{ 5.0f };
-        float32 _walkSpeed{ 4.0f };
-        bool    _bGrounded{ false };
-    };
-
-    /** @brief 계산 결과입니다. `_bDrive` 면 컨트롤러가 `_velocity` 로만 움직입니다. */
-    struct TraversalOutput
-    {
-        float3  _velocity{};
-        float32 _facingYaw{ 0.0f };
-        bool    _bDrive{ false };
-        bool    _bFaceYaw{ false };
-        bool    _bConsumedJump{ false }; ///< 이 걸음의 점프 누름을 썼다(걷기 점프를 막는다)
     };
 
     /** @brief 상태별 손 · 발이 닿아야 하는 점입니다(월드). 표시용이라 복제하지 않고 상태에서 다시 냅니다. 좌석도 핸들 · 발판을 같은 형식으로 냅니다. */

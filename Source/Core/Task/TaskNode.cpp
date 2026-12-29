@@ -7,7 +7,7 @@
 
 namespace sw
 {
-    void InlineSuccessorList::clearAndRelease()
+    void TaskNode::InlineSuccessorList::clearAndRelease()
     {
         lock();
         for ( TaskNode* pNode : _listNode )

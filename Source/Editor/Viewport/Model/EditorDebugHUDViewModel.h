@@ -1,7 +1,7 @@
 /**
  * @file EditorDebugHUDViewModel.h
  * @brief 씬 뷰 HUD 상자의 Model 쪽입니다 — 디버그 HUD 섹션 쓰개 목록, 4 Hz 다시 부르기, 메인 선택을 디버그 대상으로 따르기. ImGui 를 모릅니다.
- * @details 그리기는 `EditorDebugHUDView`(View)가 이 값(섹션마다 적힌 줄 · 그래프)만 읽어 한다.
+ * @details 그리기는 `EditorViewportClient::DebugHUDView`(View)가 이 값(섹션마다 적힌 줄 · 그래프)만 읽어 한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

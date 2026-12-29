@@ -39,20 +39,6 @@ namespace sw
     class AdventureGameModeComponent;
     class VelmoraEncounterGameModeComponent;
 
-    /** @brief 영웅 입력 한 프레임치입니다. 누름은 걸음이 쓸 때까지 모으고, 누르고 있음은 마지막 값을 쓴다. */
-    struct VelmoraHeroCommand
-    {
-        bool _bThrow{ false };      ///< 던지기 · 불러들이기
-        bool _bRage{ false };       ///< 분노
-        bool _bFinish{ false };     ///< 처형
-        bool _bAssist{ false };     ///< 동행에게 도움 요청
-        bool _bSwapGadget{ false }; ///< 장치 갈아 끼우기
-        bool _bGadget{ false };     ///< 장치 쓰기 누름(팔)
-        bool _bCraft{ false };      ///< 만들기 · 작업대 개조
-        bool _bGadgetHeld{ false }; ///< 장치를 누르고 있다(분사)
-        bool _bListenHeld{ false }; ///< 듣기를 누르고 있다
-    };
-
     /** @brief 지역에 숨긴 수집품 하나입니다. */
     REFLECT()
     struct VelmoraCollectibleDef
@@ -74,6 +60,20 @@ namespace sw
     class VelmoraHeroGameModeComponent : public GameModeComponent
     {
     public:
+        /** @brief 영웅 입력 한 프레임치입니다. 누름은 걸음이 쓸 때까지 모으고, 누르고 있음은 마지막 값을 쓴다. */
+        struct Command
+        {
+            bool _bThrow{ false };      ///< 던지기 · 불러들이기
+            bool _bRage{ false };       ///< 분노
+            bool _bFinish{ false };     ///< 처형
+            bool _bAssist{ false };     ///< 동행에게 도움 요청
+            bool _bSwapGadget{ false }; ///< 장치 갈아 끼우기
+            bool _bGadget{ false };     ///< 장치 쓰기 누름(팔)
+            bool _bCraft{ false };      ///< 만들기 · 작업대 개조
+            bool _bGadgetHeld{ false }; ///< 장치를 누르고 있다(분사)
+            bool _bListenHeld{ false }; ///< 듣기를 누르고 있다
+        };
+
         REFLECT_BODY();
 
         static constexpr StateFormatDesc kStateFormat{ "VLHR" };
@@ -82,7 +82,7 @@ namespace sw
         ~VelmoraHeroGameModeComponent() override;
 
         /** @brief 이번 프레임의 영웅 입력을 넘깁니다. 판이 열리지 않았으면 false 입니다. */
-        [[nodiscard]] bool submitHeroInput( const VelmoraHeroCommand& command );
+        [[nodiscard]] bool submitHeroInput( const Command& command );
 
         // ---- 읽기(클라이언트 · 감시 값) ----
         const ReturningWeapon&               getWeapon() const { return _weapon; }
@@ -135,7 +135,7 @@ namespace sw
         void updateAwareness( const float2& player, VelmoraEncounterGameModeComponent& encounter );
         void updateWeapon( GameSeconds frameTime, const AdventureGameModeComponent& director, VelmoraEncounterGameModeComponent& encounter );
         void updateListen( GameSeconds frameTime, const float2& player, bool bHeld );
-        void updateGadget( GameSeconds frameTime, const VelmoraHeroCommand& command, const float2& player, VelmoraEncounterGameModeComponent& encounter );
+        void updateGadget( GameSeconds frameTime, const Command& command, const float2& player, VelmoraEncounterGameModeComponent& encounter );
         void updateCompanion( GameSeconds frameTime, const float2& player, AdventureGameModeComponent& director );
         void updatePickups( const float2& player, AdventureGameModeComponent& director );
         void updateBench( GameSeconds frameTime );
@@ -251,7 +251,7 @@ namespace sw
         PROPERTY( NoSave )
         GadgetSlot _gadget;
         PROPERTY( NoSave )
-        VelmoraHeroCommand _command;
+        Command _command;
         PROPERTY( NoSave )
         vector<ActionCombatRoomEnemy> _listEnemy; ///< 걸음마다 다시 채우는 룸의 적
         PROPERTY( NoSave )

@@ -111,7 +111,7 @@ namespace sw
             }
 
             /** @brief RandR 의 모드 표를 값으로 옮깁니다. 비월 주사 모드는 옵션 메뉴에 내지 않는다(Win32 도 DM_INTERLACED 를 고르지 않는 것이 보통이고 창 크기로는 같은 값이다). */
-            static void readModeTable( const XRRScreenResources& resources, vector<WindowMonitorMode>& outListMode )
+            static void readModeTable( const XRRScreenResources& resources, vector<WindowMonitor::Mode>& outListMode )
             {
                 outListMode.clear();
                 for ( int32 index = 0; index < resources.nmode; ++index )
@@ -119,14 +119,14 @@ namespace sw
                     const XRRModeInfo& mode = resources.modes[index];
                     if ( ( mode.modeFlags & RR_Interlace ) != 0 )
                         continue;
-                    outListMode.push_back( WindowMonitorMode{
+                    outListMode.push_back( WindowMonitor::Mode{
                         static_cast<uint64>( mode.id ), int2{ static_cast<int32>( mode.width ), static_cast<int32>( mode.height ) }
                     } );
                 }
             }
 
             /** @brief 모니터의 첫 출력이 내는 해상도를 적습니다. 지금 크기는 모드에 없어도(가상 출력 · `--scale`) 늘 선택지다. */
-            static void readResolutions( Display* pDisplay, const X11RandrAPI& api, XRRScreenResources* pResources, const vector<WindowMonitorMode>& listMode, const XRRMonitorInfo& source, WindowMonitor& outMonitor )
+            static void readResolutions( Display* pDisplay, const X11RandrAPI& api, XRRScreenResources* pResources, const vector<WindowMonitor::Mode>& listMode, const XRRMonitorInfo& source, WindowMonitor& outMonitor )
             {
                 outMonitor._listResolution.push_back( outMonitor._area._size );
                 if ( pResources == nullptr || source.noutput <= 0 )
@@ -240,11 +240,11 @@ namespace sw
 
         if ( _bRandrAvailable )
         {
-            const X11RandrAPI&        api          = Internal::getAPI();
-            int32                     monitorCount = 0;
-            XRRMonitorInfo* const     pMonitors    = api._pfnGetMonitors( pXDisplay, root, 1, &monitorCount ); // 1 == True(활성 모니터만). X11MacroUndef.h 가 True 매크로를 지운다.
-            XRRScreenResources* const pResources   = api._pfnGetScreenResourcesCurrent( pXDisplay, root );
-            vector<WindowMonitorMode> listMode;
+            const X11RandrAPI&          api          = Internal::getAPI();
+            int32                       monitorCount = 0;
+            XRRMonitorInfo* const       pMonitors    = api._pfnGetMonitors( pXDisplay, root, 1, &monitorCount ); // 1 == True(활성 모니터만). X11MacroUndef.h 가 True 매크로를 지운다.
+            XRRScreenResources* const   pResources   = api._pfnGetScreenResourcesCurrent( pXDisplay, root );
+            vector<WindowMonitor::Mode> listMode;
             if ( pResources != nullptr )
                 Internal::readModeTable( *pResources, listMode );
             for ( int32 index = 0; index < monitorCount; ++index )

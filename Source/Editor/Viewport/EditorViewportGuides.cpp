@@ -97,8 +97,8 @@ namespace sw::editor
                     if ( halfChord <= 0.0f )
                         continue;
 
-                    const bool                bOrigin = ( worldIndex == 0 );
-                    const EditorGridLineStyle style   = EditorGridLevel::evaluateLine( worldIndex, level );
+                    const bool                       bOrigin = ( worldIndex == 0 );
+                    const EditorGridLevel::LineStyle style   = EditorGridLevel::evaluateLine( worldIndex, level );
                     if ( bOrigin == false && style._visibility < kMinVisibleAlpha )
                         continue;
 

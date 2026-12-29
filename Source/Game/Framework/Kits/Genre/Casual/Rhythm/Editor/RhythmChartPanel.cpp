@@ -89,21 +89,21 @@ namespace sw::editor
          */
         struct LaneTrack final : IEditorTimelineTrackSource
         {
-            const vector<RhythmNoteRow>&   _listNote;
-            const vector<RhythmTimingRow>& _listTiming;
-            const vector<float32>&         _listMeasureBeat;
-            optional<uint32>               _selectedNote;
-            optional<uint32>               _selectedTiming;
-            int32                          _laneCount;
-            vector<uint32>                 _listRowKeyNote{};     ///< 지금 행의 키 → 노트 번호(`collectRow` 순서)
-            vector<uint32>                 _listRowSectionNote{}; ///< 지금 행의 구간 → 노트 번호
-            vector<uint32>                 _listRowKeyTiming{};   ///< 지금 행의 키 → 빠르기 표지 번호
-            optional<uint32>               _pressedNote{};        ///< 누른 노트(고른다)
-            optional<uint32>               _pressedTiming{};      ///< 누른 빠르기 표지(고른다)
-            optional<LanePress>            _place{};              ///< 레인의 빈 자리를 눌렀다(노트를 놓는다)
-            optional<TimingPress>          _placeTiming{};        ///< 빠르기 표지 행의 빈 자리를 눌렀다(표지를 놓는다)
-            optional<NoteDrag>             _drag{};               ///< 롱노트를 끌어 놓았다
-            float32                        _keysDelta{ 0.0f };    ///< 고른 키(탭 노트 · 빠르기 표지)를 끌어 놓았다(0 이면 없다)
+            const vector<RhythmChartEditModel::NoteRow>&   _listNote;
+            const vector<RhythmChartEditModel::TimingRow>& _listTiming;
+            const vector<float32>&                         _listMeasureBeat;
+            optional<uint32>                               _selectedNote;
+            optional<uint32>                               _selectedTiming;
+            int32                                          _laneCount;
+            vector<uint32>                                 _listRowKeyNote{};     ///< 지금 행의 키 → 노트 번호(`collectRow` 순서)
+            vector<uint32>                                 _listRowSectionNote{}; ///< 지금 행의 구간 → 노트 번호
+            vector<uint32>                                 _listRowKeyTiming{};   ///< 지금 행의 키 → 빠르기 표지 번호
+            optional<uint32>                               _pressedNote{};        ///< 누른 노트(고른다)
+            optional<uint32>                               _pressedTiming{};      ///< 누른 빠르기 표지(고른다)
+            optional<LanePress>                            _place{};              ///< 레인의 빈 자리를 눌렀다(노트를 놓는다)
+            optional<TimingPress>                          _placeTiming{};        ///< 빠르기 표지 행의 빈 자리를 눌렀다(표지를 놓는다)
+            optional<NoteDrag>                             _drag{};               ///< 롱노트를 끌어 놓았다
+            float32                                        _keysDelta{ 0.0f };    ///< 고른 키(탭 노트 · 빠르기 표지)를 끌어 놓았다(0 이면 없다)
 
             LaneTrack( const RhythmChartEditModel& model, const vector<float32>& listMeasureBeat, const optional<uint32>& selectedNote, const optional<uint32>& selectedTiming )
                 : _listNote{ model.getNoteRows() }
@@ -153,7 +153,7 @@ namespace sw::editor
                 const uint32 color = ImGui::GetColorU32( ImGuiCol_PlotHistogram );
                 for ( uint32 note = 0; note < static_cast<uint32>( _listNote.size() ); ++note )
                 {
-                    const RhythmNoteRow& item = _listNote[note];
+                    const RhythmChartEditModel::NoteRow& item = _listNote[note];
                     if ( item._lane != row )
                         continue;
                     if ( item._bLong )
@@ -169,7 +169,7 @@ namespace sw::editor
                 }
             }
 
-            void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
+            void drawRowGraph( int32 row, const IEditorTimelineTrackSource::RowArea& area ) override
             {
                 // 박 선(흐리게)과 마디선(굵게) — 노트를 놓을 격자다
                 ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
@@ -207,7 +207,7 @@ namespace sw::editor
                 }
                 for ( uint32 note = 0; note < static_cast<uint32>( _listNote.size() ); ++note )
                 {
-                    const RhythmNoteRow& item = _listNote[note];
+                    const RhythmChartEditModel::NoteRow& item = _listNote[note];
                     if ( item._lane != row )
                         continue;
                     if ( item._bLong )
@@ -224,7 +224,7 @@ namespace sw::editor
                 }
             }
 
-            void onRowPressed( int32 row, const EditorTimelinePress& press ) override
+            void onRowPressed( int32 row, const IEditorTimelineTrackSource::Press& press ) override
             {
                 if ( isTimingRow( row ) )
                 {
@@ -293,7 +293,7 @@ namespace sw::editor
 
     private:
         /** @brief 고른 노트입니다. 없거나 사라졌으면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
-        const RhythmNoteRow* findSelectedNote() const;
+        const RhythmChartEditModel::NoteRow* findSelectedNote() const;
         /** @brief 맞춤 걸음(박)입니다. */
         float32 getSnapBeats() const { return 1.0f / static_cast<float32>( _snapDivision ); }
         /** @brief 고른 노트의 값과 롱노트 바꾸기 · 빼기 단추입니다. */
@@ -350,7 +350,7 @@ namespace sw::editor
     {
     }
 
-    const RhythmNoteRow* RhythmChartPanel::findSelectedNote() const
+    const RhythmChartEditModel::NoteRow* RhythmChartPanel::findSelectedNote() const
     {
         const bool bSelected = _selectedNote.has_value() && *_selectedNote < _model.getNoteRows().size();
         return bSelected ? &_model.getNoteRows()[*_selectedNote] : nullptr;
@@ -358,7 +358,7 @@ namespace sw::editor
 
     bool RhythmChartPanel::tryGetSelectedBeat( float32& outValue ) const
     {
-        const RhythmNoteRow* pNote = findSelectedNote();
+        const RhythmChartEditModel::NoteRow* pNote = findSelectedNote();
         if ( pNote == nullptr )
             return false;
         outValue = pNote->_beat;
@@ -367,7 +367,7 @@ namespace sw::editor
 
     bool RhythmChartPanel::tryGetSelectedEndBeat( float32& outValue ) const
     {
-        const RhythmNoteRow* pNote = findSelectedNote();
+        const RhythmChartEditModel::NoteRow* pNote = findSelectedNote();
         if ( pNote == nullptr )
             return false;
         outValue = pNote->_endBeat;
@@ -401,7 +401,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax16> preview;
         formatstring( preview, "1/%#", _snapDivision );
         EditorChrome::setNextItemWidthColumns( kSnapColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##rhythmSnap", preview.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##rhythmSnap", preview.c_str() ) )
         {
             for ( const int32 division : kArrSnapDivision )
             {
@@ -480,8 +480,8 @@ namespace sw::editor
     {
         if ( findSelectedNote() == nullptr )
             _selectedNote.reset(); // 되돌리기 · 다른 문서로 사라진 노트
-        const RhythmNoteRow* pNote = findSelectedNote();
-        const bool           bLong = pNote != nullptr && pNote->_bLong;
+        const RhythmChartEditModel::NoteRow* pNote = findSelectedNote();
+        const bool                           bLong = pNote != nullptr && pNote->_bLong;
         if ( pNote == nullptr )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdRhythmChart", "PickNoteHint" ) );
         else if ( bLong )

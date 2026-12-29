@@ -40,47 +40,54 @@ namespace sw
         Cubic,     ///< 점 넷(PostScript 곡선)
     };
 
-    /** @brief 윤곽의 간선 하나입니다. 점은 시작에서 끝 순서이고, 쓰는 점 수는 종류가 정한다. */
-    struct MSDFEdge
-    {
-        MSDFEdgeType _type{ MSDFEdgeType::Linear };
-        MSDFChannel  _channels{ MSDFChannel::White }; ///< 속한 채널(`colorEdges` 가 정한다).
-        float2       _arrPoint[4]{};
-
-        /** @brief 종류 @p type 의 간선이 쓰는 `_arrPoint` 의 점 수입니다. */
-        static constexpr uint32 getPointCount( MSDFEdgeType type )
-        {
-            switch ( type )
-            {
-                case MSDFEdgeType::Linear:
-                {
-                    return 2;
-                }
-                case MSDFEdgeType::Quadratic:
-                {
-                    return 3;
-                }
-                case MSDFEdgeType::Cubic:
-                {
-                    return 4;
-                }
-            }
-            return 2;
-        }
-    };
-
-    /** @brief 닫힌 윤곽 하나입니다. 간선은 이어지고 마지막 끝이 처음 시작과 같다. */
-    struct MSDFContour
-    {
-        vector<MSDFEdge> _listEdge{};
-    };
-
-    struct MSDFParams;
-
     /** @brief 글리프 모양입니다(윤곽 여럿). 좌표는 래스터 픽셀이고 y 가 위입니다. */
     struct MSDFShape
     {
-        vector<MSDFContour> _listContour{};
+        /** @brief 닫힌 윤곽 하나입니다. 간선은 이어지고 마지막 끝이 처음 시작과 같다. */
+        struct Contour
+        {
+            /** @brief 윤곽의 간선 하나입니다. 점은 시작에서 끝 순서이고, 쓰는 점 수는 종류가 정한다. */
+            struct Edge
+            {
+                MSDFEdgeType _type{ MSDFEdgeType::Linear };
+                MSDFChannel  _channels{ MSDFChannel::White }; ///< 속한 채널(`colorEdges` 가 정한다).
+                float2       _arrPoint[4]{};
+
+                /** @brief 종류 @p type 의 간선이 쓰는 `_arrPoint` 의 점 수입니다. */
+                static constexpr uint32 getPointCount( MSDFEdgeType type )
+                {
+                    switch ( type )
+                    {
+                        case MSDFEdgeType::Linear:
+                        {
+                            return 2;
+                        }
+                        case MSDFEdgeType::Quadratic:
+                        {
+                            return 3;
+                        }
+                        case MSDFEdgeType::Cubic:
+                        {
+                            return 4;
+                        }
+                    }
+                    return 2;
+                }
+            };
+
+            vector<Edge> _listEdge{};
+        };
+
+        /** @brief MSDF 비트맵 인자입니다. 텍셀 (열, 행)의 중심은 모양 좌표 (`_origin._x` + 열 + 0.5, `_origin._y` − 행 − 0.5) 입니다. */
+        struct Params
+        {
+            uint32  _width{ 0 };
+            uint32  _height{ 0 };
+            float2  _origin{};        ///< 비트맵 왼쪽 위 모서리의 모양 좌표입니다.
+            float32 _rangePx{ 6.0f }; ///< 윤곽에서 이 거리(픽셀)까지 거리값을 담는다(`SDFRasterParams::_spreadPx` 와 같은 뜻).
+        };
+
+        vector<Contour> _listContour{};
 
         // MSDF 만들기입니다.
         /** @brief 간선을 채널로 칠하기 전에 모서리로 보는 각도의 기본값(라디안)입니다(msdfgen 의 3.0). */
@@ -96,15 +103,6 @@ namespace sw
          * @brief 채널을 칠한 모양에서 `_width` × `_height` RGBA8 비트맵을 만듭니다(행 우선, 빈틈없는 행). RGB 는 MSDF, A 는 일반 SDF 입니다.
          * @details 오차 정정을 한다: 이웃 텍셀 사이를 보간할 때 중앙값이 두 끝의 안팎과 어긋나 거짓 윤곽이 생기는 텍셀 쌍은 그 텍셀을 일반 SDF(세 채널을 중앙값으로)로 접는다.
          */
-        static void computeBitmap( const MSDFShape& shape, const MSDFParams& params, vector<uint8>& outBytes );
-    };
-
-    /** @brief MSDF 비트맵 인자입니다. 텍셀 (열, 행)의 중심은 모양 좌표 (`_origin._x` + 열 + 0.5, `_origin._y` − 행 − 0.5) 입니다. */
-    struct MSDFParams
-    {
-        uint32  _width{ 0 };
-        uint32  _height{ 0 };
-        float2  _origin{};        ///< 비트맵 왼쪽 위 모서리의 모양 좌표입니다.
-        float32 _rangePx{ 6.0f }; ///< 윤곽에서 이 거리(픽셀)까지 거리값을 담는다(`SDFRasterParams::_spreadPx` 와 같은 뜻).
+        static void computeBitmap( const MSDFShape& shape, const Params& params, vector<uint8>& outBytes );
     };
 } // namespace sw

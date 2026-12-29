@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    StorePurchaseFlow::StorePurchaseFlow( IStoreBillingBridge& bridge, EconomyClient& client, const OfferCatalog& offers, ReportDelegate onReport )
+    StorePurchaseFlow::StorePurchaseFlow( IBillingBridge& bridge, EconomyClient& client, const OfferCatalog& offers, ReportDelegate onReport )
         : _onReport{ std::move( onReport ) }
         , _bridge{ bridge }
         , _client{ client }
@@ -73,7 +73,7 @@ namespace sw
             SW_LOG_WARNING_ID( "StorePurchaseFlow.MonthlyLimit", "월 결제 한도가 결제를 막았다" );
             return false;
         }
-        StoreBillingRequest request;
+        IBillingBridge::Request request;
         request._productID  = string( productID );
         request._buyerToken = ReceiptBuyerToken::make( accountID );
         if ( _bridge.beginPurchase( request ) == false )
@@ -84,9 +84,9 @@ namespace sw
 
     void StorePurchaseFlow::update()
     {
-        vector<StoreBillingResult> listResult;
+        vector<IBillingBridge::Result> listResult;
         _bridge.pollResults( listResult );
-        for ( const StoreBillingResult& result : listResult )
+        for ( const IBillingBridge::Result& result : listResult )
         {
             if ( result._status == StoreBillingStatus::Purchased )
             {
@@ -98,14 +98,14 @@ namespace sw
             }
             if ( result._status != StoreBillingStatus::Pending )
                 _bPurchaseOpen = SW_FALSE;
-            StorePurchaseReport finished;
+            Report finished;
             finished._billing     = result._status;
             finished._failureText = result._failureText;
             notifyReport( finished );
         }
     }
 
-    void StorePurchaseFlow::retryRedeem( const StorePurchaseReport& finished )
+    void StorePurchaseFlow::retryRedeem( const Report& finished )
     {
         if ( finished._bRetryable == SW_TRUE )
             redeem( finished._redeem, finished._key );
@@ -122,7 +122,7 @@ namespace sw
 
     void StorePurchaseFlow::onRedeemReply( const EconomyRedeemRequest& request, const OnlineResult<EconomyRedeemReply>& reply )
     {
-        StorePurchaseReport finished;
+        Report finished;
         finished._redeem  = request;
         finished._key     = reply._idempotencyKey;
         finished._billing = StoreBillingStatus::Purchased;
@@ -152,7 +152,7 @@ namespace sw
         (void)_client.call<EconomyGetWalletMethod>( SW_DELEGATE_LAMBDA( OnlineReplyDelegate<EconomyWalletReply>, []( const OnlineResult<EconomyWalletReply>& ) {} ) );
     }
 
-    void StorePurchaseFlow::notifyReport( const StorePurchaseReport& finished )
+    void StorePurchaseFlow::notifyReport( const Report& finished )
     {
         if ( _onReport.isBound() )
             _onReport( finished );

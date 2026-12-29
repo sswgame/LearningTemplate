@@ -199,16 +199,6 @@ namespace sw
      */
     using GPUBatchInfo = shadermath::BatchData;
 
-    /// @brief 머티리얼 그룹의 GPU 버퍼입니다. RT 가 소유하며, 셰이더 경로를 키로 스냅샷을 넘어 재사용합니다.
-    struct GPUMaterialGroupBuffer
-    {
-        RHIStructuredBuffer _slot;
-        /** @brief 마지막으로 올린 바이트입니다(버퍼의 CPU 거울). 원소가 바뀌면 그 원소 칸만 고치고 그 구간만 올립니다. */
-        vector<uint8> _lastBytes;
-        /** @brief 원소마다 마지막으로 올린 사본입니다(`_lastBytes` 와 같은 번호). 사본은 바뀌면 새 객체라(`MaterialRenderBinding`) 포인터가 같으면 바이트도 같다 — 붙들어 두어 주소가 다시 쓰이지 않는다. */
-        vector<shared_ptr<const MaterialRenderSnapshot>> _listUploadedData;
-    };
-
     /**
      * @class GPUScene
      * @brief 렌더 스레드가 영속적으로 소유하는 씬 GPU 상태입니다. 매 프레임 패킷의 스냅샷을 받아(`applyCPUSnapshot`) 올립니다(`upload`).
@@ -492,6 +482,16 @@ namespace sw
         }
 
     private:
+        /// @brief 머티리얼 그룹의 GPU 버퍼입니다. RT 가 소유하며, 셰이더 경로를 키로 스냅샷을 넘어 재사용합니다.
+        struct MaterialGroupBuffer
+        {
+            RHIStructuredBuffer _slot;
+            /** @brief 마지막으로 올린 바이트입니다(버퍼의 CPU 거울). 원소가 바뀌면 그 원소 칸만 고치고 그 구간만 올립니다. */
+            vector<uint8> _lastBytes;
+            /** @brief 원소마다 마지막으로 올린 사본입니다(`_lastBytes` 와 같은 번호). 사본은 바뀌면 새 객체라(`MaterialRenderBinding`) 포인터가 같으면 바이트도 같다 — 붙들어 두어 주소가 다시 쓰이지 않는다. */
+            vector<shared_ptr<const MaterialRenderSnapshot>> _listUploadedData;
+        };
+
         /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
         struct ResolvedGroup
         {
@@ -629,10 +629,10 @@ namespace sw
          */
         vector<GPUMeshBatchBinding> _listBatchBinding;
         /// @brief 그룹 버퍼 열쇠(`GPUMaterialGroup::_bufferKey`)에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
-        unordered_map<uint64, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
-        vector<uint8>                                 _listMaterialScratch;
-        vector<RHIBufferCopyRegion>                   _listMaterialRegionScratch;
-        vector<ResolvedGroup>                         _listResolvedGroupScratch;
+        unordered_map<uint64, MaterialGroupBuffer> _mapMaterialGroupBuffer;
+        vector<uint8>                              _listMaterialScratch;
+        vector<RHIBufferCopyRegion>                _listMaterialRegionScratch;
+        vector<ResolvedGroup>                      _listResolvedGroupScratch;
         /// @brief 마지막으로 올린 머티리얼 그룹 목록입니다(공유 참조). 이번 스냅샷의 목록과 같은 객체면 올릴 것이 없다. GPU 버퍼를 놓으면 비운다.
         shared_ptr<const vector<GPUMaterialGroup>> _pListUploadedMaterialGroup;
         vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCommand;

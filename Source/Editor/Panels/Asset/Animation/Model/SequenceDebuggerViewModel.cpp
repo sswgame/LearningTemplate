@@ -52,7 +52,7 @@ namespace sw::editor
     {
     }
 
-    void SequenceDebuggerViewModel::gather( SequenceDebuggerViewState& outState )
+    void SequenceDebuggerViewModel::gather( State& outState )
     {
         using Internal = SequenceDebuggerViewModelInternal;
         outState._listPlayer.clear();
@@ -72,11 +72,11 @@ namespace sw::editor
         uint32 watchedIndex = 0;
         for ( uint32 index = 0; index < static_cast<uint32>( listPlayer.size() ); ++index )
         {
-            const GameObject&          owner = listPlayer[index]->getOwner();
-            SequenceDebuggerPlayerRow& row   = outState._listPlayer.emplace_back();
-            row._name                        = owner.getName().c_str();
-            row._handle                      = owner.getHandle();
-            row._objectID                    = static_cast<uint32>( owner.getObjectID() );
+            const GameObject& owner = listPlayer[index]->getOwner();
+            State::PlayerRow& row   = outState._listPlayer.emplace_back();
+            row._name               = owner.getName().c_str();
+            row._handle             = owner.getHandle();
+            row._objectID           = static_cast<uint32>( owner.getObjectID() );
             if ( row._handle == _watched )
                 watchedIndex = index;
         }
@@ -112,7 +112,7 @@ namespace sw::editor
         GameObjectManager* const pManager = editor::EditorSceneUtil::getActiveObjectManager(); // 플레이어를 모은 매니저다(여기 왔으면 있다)
         for ( const SequenceBinding& binding : asset._listBinding )
         {
-            SequenceDebuggerBindingRow& row = outState._listBinding.emplace_back();
+            State::BindingRow& row          = outState._listBinding.emplace_back();
             row._id                         = binding._id;
             row._name                       = binding._name.c_str();
             const auto              itBound = _mapBoundHandle.find( binding._id );
@@ -132,11 +132,11 @@ namespace sw::editor
         const SequencePlaybackHistory& history = player.getHistory();
         for ( uint32 index = history.getCount(); index > 0; --index )
         {
-            const SequenceHistoryEntry& entry = history.getEntry( index - 1 );
-            SequenceDebuggerHistoryRow& row   = outState._listHistory.emplace_back();
-            row._frame                        = entry._frame;
-            row._pTypeLabel                   = LocalizedText::findEnum( entry._type );
-            row._what                         = entry._name.c_str();
+            const SequencePlaybackHistory::HistoryEntry& entry = history.getEntry( index - 1 );
+            State::HistoryRow&                           row   = outState._listHistory.emplace_back();
+            row._frame                                         = entry._frame;
+            row._pTypeLabel                                    = LocalizedText::findEnum( entry._type );
+            row._what                                          = entry._name.c_str();
             if ( entry._type == SequenceHistoryType::CameraSignal )
             {
                 row._what += " - ";
@@ -152,9 +152,9 @@ namespace sw::editor
             text.clear();
             if ( pProvider->_pDescribe( player, text ) == false )
                 continue;
-            SequenceDebuggerProviderRow& row = outState._listProvider.emplace_back();
-            row._name                        = pProvider->_pName;
-            row._text                        = text;
+            State::ProviderRow& row = outState._listProvider.emplace_back();
+            row._name               = pProvider->_pName;
+            row._text               = text;
         }
     }
 } // namespace sw::editor

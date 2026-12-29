@@ -28,22 +28,6 @@ namespace sw
     class Scene;
     class Texture2D;
 
-    /** @brief 읽어 온 이미지 한 장입니다. 행 사이에 빈틈이 있을 수 있다(`_layout._rowBytes`). */
-    struct SceneCaptureResult
-    {
-        vector<uint8>     _bytes;
-        RHITextureMipSpan _layout{};
-        RHIFormat         _format{ RHIFormat::R8G8B8A8_UNORM };
-    };
-
-    /** @brief 캡처 한 번의 요청입니다. */
-    struct SceneCaptureRequest
-    {
-        RenderSceneViewDesc _view{};                               ///< 시점과 크기(출력 타깃은 이 객체가 정한다)
-        float4              _clearColor{ 0.0f, 0.0f, 0.0f, 1.0f }; ///< 출력 타깃을 여는 색
-        string              _attachmentName{};                     ///< 비면 출력(Present 결과, RGBA8)을, 아니면 그 이름의 첨부(예: 디퍼드의 `LitColor`)를 읽는다
-    };
-
     /**
      * @class SceneCapture
      * @brief 캡처 요청 실행기입니다. 게임 스레드에서 부릅니다.
@@ -51,6 +35,22 @@ namespace sw
     class SW_API SceneCapture
     {
     public:
+        /** @brief 읽어 온 이미지 한 장입니다. 행 사이에 빈틈이 있을 수 있다(`_layout._rowBytes`). */
+        struct Result
+        {
+            vector<uint8>     _bytes;
+            RHITextureMipSpan _layout{};
+            RHIFormat         _format{ RHIFormat::R8G8B8A8_UNORM };
+        };
+
+        /** @brief 캡처 한 번의 요청입니다. */
+        struct Request
+        {
+            RenderSceneViewDesc _view{};                               ///< 시점과 크기(출력 타깃은 이 객체가 정한다)
+            float4              _clearColor{ 0.0f, 0.0f, 0.0f, 1.0f }; ///< 출력 타깃을 여는 색
+            string              _attachmentName{};                     ///< 비면 출력(Present 결과, RGBA8)을, 아니면 그 이름의 첨부(예: 디퍼드의 `LitColor`)를 읽는다
+        };
+
         SceneCapture();
         ~SceneCapture();
 
@@ -73,19 +73,19 @@ namespace sw
          *          다 그려졌는지는 주 화면 캡처와 같은 판정이다(`CaptureReadiness` — 씬 쪽 남은 일, 하위 렌더러가 PSO 때문에 빠뜨린 배치). 장 수를 어림하지 않는다.
          *          시한(`CaptureReadiness::kReadyWait`)을 넘기거나, PSO 를 만들지 못해 그리지 못한 배치가 있으면 실패다.
          */
-        [[nodiscard]] bool capture( Scene& scene, const SceneCaptureRequest& request, SceneCaptureResult& outResult );
+        [[nodiscard]] bool capture( Scene& scene, const Request& request, Result& outResult );
 
     private:
         /** @brief 렌더 스레드로 넘기는 일감입니다. 게임 스레드가 채우고, 끝날 때까지 기다리는 명령 안에서 렌더 스레드가 읽고 결과를 적는다. */
         struct RenderJob
         {
-            RenderFramePacket   _packet;
-            SceneCaptureRequest _request;
-            SceneCaptureResult* _pResult{ nullptr }; ///< 읽어 담을 곳. `capture` 내내 가리키고 끝나면 nullptr 이다(읽을 장은 `_bReadNow` 가 정한다)
-            bool                _bSucceeded{ false };
-            bool                _bReadNow{ false };      ///< 이 장을 다 그렸으면 읽는다(씬 쪽 남은 일이 0 이다 — 렌더 쪽은 렌더 스레드가 그린 뒤 본다)
-            uint32              _pendingPSOBatches{ 0 }; ///< (렌더 스레드가 적는다) 이 장에서 PSO 를 만드는 중이라 건너뛴 묶음 수 — 0 보다 크면 셰이더가 컴파일되는 중이다
-            bool                _bRead{ false };         ///< 읽었다
+            RenderFramePacket _packet;
+            Request           _request;
+            Result*           _pResult{ nullptr }; ///< 읽어 담을 곳. `capture` 내내 가리키고 끝나면 nullptr 이다(읽을 장은 `_bReadNow` 가 정한다)
+            bool              _bSucceeded{ false };
+            bool              _bReadNow{ false };      ///< 이 장을 다 그렸으면 읽는다(씬 쪽 남은 일이 0 이다 — 렌더 쪽은 렌더 스레드가 그린 뒤 본다)
+            uint32            _pendingPSOBatches{ 0 }; ///< (렌더 스레드가 적는다) 이 장에서 PSO 를 만드는 중이라 건너뛴 묶음 수 — 0 보다 크면 셰이더가 컴파일되는 중이다
+            bool              _bRead{ false };         ///< 읽었다
         };
 
         /** @brief (렌더 스레드) 일감의 패킷을 출력 타깃에 한 장 그리고, 읽을 곳이 있으면 읽습니다. */

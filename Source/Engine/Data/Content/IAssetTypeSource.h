@@ -13,14 +13,6 @@
 
 namespace sw
 {
-    /** @brief 에셋 하나를 선언한 팩 매니페스트의 줄입니다. */
-    struct AssetTypeDeclaration
-    {
-        string _packRoot; ///< 선언한 팩 루트(`game`)
-        string _owner;    ///< 묶음 전용 줄이면 그 소유(미니게임), 팩 공용이면 빈 글
-        string _type;     ///< 종류 이름(`SW_ASSET_TYPE` 의 이름)
-    };
-
     /**
      * @class IAssetTypeSource
      * @brief 팩 매니페스트가 선언한 종류를 답하는 칸입니다. 파일 머리말 참고.
@@ -28,10 +20,18 @@ namespace sw
     class SW_API IAssetTypeSource
     {
     public:
+        /** @brief 에셋 하나를 선언한 팩 매니페스트의 줄입니다. */
+        struct Declaration
+        {
+            string _packRoot; ///< 선언한 팩 루트(`game`)
+            string _owner;    ///< 묶음 전용 줄이면 그 소유(미니게임), 팩 공용이면 빈 글
+            string _type;     ///< 종류 이름(`SW_ASSET_TYPE` 의 이름)
+        };
+
         virtual ~IAssetTypeSource() = default;
 
         /** @brief 에셋 @p assetID 를 선언한 줄을 @p outDeclaration 에 넣습니다. 어느 매니페스트도 적지 않았으면 false 입니다. */
-        [[nodiscard]] virtual bool tryGetDeclaration( string_view assetID, AssetTypeDeclaration& outDeclaration ) const = 0;
+        [[nodiscard]] virtual bool tryGetDeclaration( string_view assetID, Declaration& outDeclaration ) const = 0;
         /** @brief 팩 @p packRoot 가 싣는 팩 목록(그 팩 + `<Depends>` 로 닿는 팩)의 종류 @p type(소유 @p owner 줄이 먼저)를 에셋 id 로 풉니다. 줄이 없거나 모호하면 그 이유입니다. */
         [[nodiscard]] virtual expected<string> resolveType( string_view packRoot, string_view type, string_view owner ) const = 0;
         /**

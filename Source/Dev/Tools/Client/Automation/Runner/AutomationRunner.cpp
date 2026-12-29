@@ -760,7 +760,7 @@ namespace sw
         const bool       bSlow  = _wallProfile.isAmongSlowestFrames( frameTime );
         AutomationLogGap logGap = _evaluator.takeLongestLogGap( bSlow );
         if ( bSlow )
-            _wallProfile.recordSlowFrame( AutomationSlowFrame{ type, _run._currentStepType, _run._currentStepNumber, _run._frameIndex, frameTime, std::move( logGap ) } );
+            _wallProfile.recordSlowFrame( AutomationTimeline::SlowFrame{ type, _run._currentStepType, _run._currentStepNumber, _run._frameIndex, frameTime, std::move( logGap ) } );
         _run._lastFrameEnd = now;
     }
 

@@ -55,7 +55,7 @@ namespace sw
                 {
                 }
 
-                bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, RigGroundHit& outHit ) const override
+                bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, IRigGroundQuery::Hit& outHit ) const override
                 {
                     PhysicsQueryFilter filter{ _layerMask }; // 걸을 수 있는 세계만 — 지나가는 캐릭터 · 래그돌 · 파편에 발이 올라타지 않는다
                     filter._ignoreUserData               = _ownerObjectID;
@@ -110,23 +110,23 @@ namespace sw
         _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
-    PoseModifierCurveSource::PoseModifierCurveSource( const PoseModifierComponent& owner )
+    PoseModifierComponent::CurveSource::CurveSource( const PoseModifierComponent& owner )
         : _owner{ owner }
     {
     }
 
-    float32 PoseModifierCurveSource::getCurveValue( const hashed_string& curveName ) const
+    float32 PoseModifierComponent::CurveSource::getCurveValue( const hashed_string& curveName ) const
     {
         // 같은 유닛의 애니메이터다. 시간 단계(같은 유닛, 앞 단계)가 이번 프레임 커브를 기록했다.
         return ( _owner._pFrameAnimator != nullptr ) ? _owner._pFrameAnimator->getCurveValue( curveName ) : 0.0f;
     }
 
-    PoseModifierSocketResolver::PoseModifierSocketResolver( const PoseModifierComponent& owner )
+    PoseModifierComponent::SocketResolver::SocketResolver( const PoseModifierComponent& owner )
         : _owner{ owner }
     {
     }
 
-    RigSocketLookup PoseModifierSocketResolver::findSocket( const hashed_string& socketName, hashed_string& outParentBone, BoneTransform& outLocal ) const
+    RigSocketLookup PoseModifierComponent::SocketResolver::findSocket( const hashed_string& socketName, hashed_string& outParentBone, BoneTransform& outLocal ) const
     {
         const SocketDef* pDef = ( _owner._ownSockets != nullptr ) ? _owner._ownSockets->findSocket( socketName ) : nullptr;
         if ( pDef == nullptr )
@@ -504,7 +504,7 @@ namespace sw
             if ( _instance.isTargetExternal( targetIndex ) == false )
                 continue;
             // 지난 연결의 값을 비운다 — 연결이 풀린 대상(무기를 내려놓음)은 프레임 준비가 값을 넣지 않으므로 옛 값이 남는다.
-            _instance.setExternalTarget( targetIndex, RigTargetValue{} );
+            _instance.setExternalTarget( targetIndex, RigInstance::TargetValue{} );
             const RigTargetDef& def      = _instance.getTargetDef( targetIndex );
             ExternalTarget&     external = _listExternal[targetIndex];
             external._socketLocal        = def._offset;
@@ -656,7 +656,7 @@ namespace sw
                 const float32 blendSpeed = _instance.getTargetDef( targetIndex )._trace._blendSpeed;
                 const float32 goal       = external._bPointActive == SW_TRUE ? 1.0f : 0.0f;
                 external._pointWeight    = blendSpeed > 0.0f ? MathUtil::moveToward( external._pointWeight, goal, blendSpeed * MathUtil::max( context._deltaSeconds, 0.0f ) ) : goal;
-                RigTargetValue value{};
+                RigInstance::TargetValue value{};
                 if ( external._pointWeight > 0.0f )
                 {
                     BoneTransform point{};
@@ -677,7 +677,7 @@ namespace sw
                 const SceneComponent* pScene  = ( pObject != nullptr ) ? pObject->getPrimarySceneComponent() : pManager->resolveComponent( external._frame );
                 if ( pScene == nullptr )
                 {
-                    _instance.setExternalTarget( targetIndex, RigTargetValue{} );
+                    _instance.setExternalTarget( targetIndex, RigInstance::TargetValue{} );
                     continue;
                 }
                 targetInModel = external._socketLocal.toMatrix() * pScene->getWorldMatrix() * modelFromWorld;
@@ -688,7 +688,7 @@ namespace sw
                 external._pFrameUnit                     = pTargetUnit;
                 if ( pTargetUnit == nullptr )
                 {
-                    _instance.setExternalTarget( targetIndex, RigTargetValue{} );
+                    _instance.setExternalTarget( targetIndex, RigInstance::TargetValue{} );
                     continue;
                 }
                 external._skeletalMeshToModel = pTargetUnit->getWorldMatrix() * modelFromWorld;
@@ -697,7 +697,7 @@ namespace sw
                 targetInModel = external.computeUnitTargetInModel( *pTargetUnit );
             }
 
-            RigTargetValue value{};
+            RigInstance::TargetValue value{};
             value._bValid = SW_TRUE;
             value._pose   = RigidTransform::fromMatrix( targetInModel );
             if ( external._spaceBone.has_value() && *external._spaceBone < listOwnModel.size() )
@@ -756,7 +756,7 @@ namespace sw
             const SkeletalMeshComponent* pTargetUnit = external._pFrameUnit;
             if ( external._bLive == SW_FALSE || pTargetUnit == nullptr )
                 continue;
-            RigTargetValue value{};
+            RigInstance::TargetValue value{};
             value._bValid = SW_TRUE;
             value._pose   = RigidTransform::fromMatrix( external.computeUnitTargetInModel( *pTargetUnit ) );
             _instance.setExternalTarget( targetIndex, value );

@@ -91,7 +91,7 @@ namespace sw
         };
     } // namespace
 
-    bool CookPassResult::claimOutput( string_view outputID, string_view sourceID )
+    bool CookCache::PassResult::claimOutput( string_view outputID, string_view sourceID )
     {
         if ( _uniqueOutputID.insert( StringUtil::toLower( outputID ) ).second )
             return true;
@@ -100,7 +100,7 @@ namespace sw
         return false;
     }
 
-    uint32 CookPassResult::report( string_view cookerName, const AbsolutePath& sourceRoot, uint32& inoutFailedCount ) const
+    uint32 CookCache::PassResult::report( string_view cookerName, const AbsolutePath& sourceRoot, uint32& inoutFailedCount ) const
     {
         inoutFailedCount += _failedCount;
         switch ( _status )
@@ -269,7 +269,7 @@ namespace sw
         return nullopt;
     }
 
-    CookResult CookCache::finishStreamedCook( const CookJob& job, const CookStreamedResult& streamed, string_view outputID, const AbsolutePath& outputPath ) const
+    CookResult CookCache::finishStreamedCook( const CookJob& job, const StreamedResult& streamed, string_view outputID, const AbsolutePath& outputPath ) const
     {
         const optional<CookResult> finished = validateFinishedJob( job, streamed._outputResult, outputID );
         if ( finished.has_value() )

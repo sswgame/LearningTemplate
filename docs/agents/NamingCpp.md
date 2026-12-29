@@ -149,8 +149,8 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 꼬리 | 데이터의 쓰임 |
 | --- | --- |
 | `Def` | 저작 데이터 정의(파일에서 오고 공유되고 불변). 카탈로그의 하위 구조체도 `Def`. 코드 상수 표에는 쓰지 않는다 |
-| `Desc` | `create*` · `initialize` · 등록에 넘기는 생성 서술(`NetEndpointDesc`), 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageBodyDesc`, `GBufferAttachmentDesc`) |
-| `Info` | 실행 중 읽는 정적 사실 표(`TypeInfo` · `EnumInfo`, 처리기가 선언하는 매개변수 목록 `ZoneParamInfo`) |
+| `Desc` | `create*` · `initialize` · 등록에 넘기는 생성 서술(`NetEndpointDesc`), 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageBodyDesc`, `GBufferLayout::AttachmentDesc`) |
+| `Info` | 실행 중 읽는 정적 사실 표(`TypeInfo` · `EnumInfo`, 처리기가 선언하는 매개변수 목록 `IZoneBehavior::ParamInfo`) |
 | `Spec` | GAS 뜻만: `Def` 에서 펼친 실행 값(`AbilitySpec`). 고르는 값(`FontDesc`) · 굽기 입력(`OutfitAtlasDef`) · 캐시 키(`VulkanRenderPassKey`)에는 쓰지 않는다 |
 | `Config` | 설정 파일 하나의 뿌리 형식(`IConfig` 파생 · `EngineConfig`), 배포마다 바뀌는 서버 · 키트 구성(`ChatKitConfig`), 임포트 프리셋 파일(`TextureImportConfig`). 코드가 지어 `initialize` · `create` 에 넘기는 값은 `Desc` |
 | `Settings` | 실행 중 바꾸는 사용자 · 게임 설정, 프로젝트 전역 엔진 표(`PhysicsSettings`), 프로젝트 설정 파일 안의 섹션(`RenderSettings`), 컴포넌트 하나의 연출 · 물성 값 묶음(`FogSettings` — 언리얼 `FPostProcessSettings`) |
@@ -208,7 +208,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | Def 여러 개를 담은 파일은 `<X>Catalog`. `Table` 은 가중 추첨 · 구간 표와 StringTable 만, `Set` 은 GAS 이름과 이름 → 항목 묶음만, 코드 등록 표는 `Registry` |
 | 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` |
 | 형식 끝말: 리플렉션으로 읽는 칸 묶음 `Params`(`Fields` 는 칸 자체를 다루는 도구만), 비동기 일 하나 `Job`, 결과 `Result`, 테스트 조립 `Fixture`(`Rig` 은 애니메이션 리그만) |
-| `Reply` 는 키트 응답 본문, `OnlineResponse` 는 전송 봉투. `Since` 는 시간을 세는 칸만 |
+| `Reply` 는 키트 응답 본문, `OnlineServiceClient::Response` 는 전송 봉투. `Since` 는 시간을 세는 칸만 |
 | 저작 정의는 `Def` 하나. 값의 갈래(무엇인가)를 고르는 열거형과 그 값을 든 멤버 · 인자 · 지역 · 데이터 속성은 `…Type`(`LightType` · `_type` · `getType` · `type=`), 동작 방식(어떻게 하는가)은 `…Mode`(`PackPatchMode`)다 — 언리얼 `ELightComponentType` · `EBlendMode`, 유니티 `LightType` · `ForceMode`, Godot `Variant::Type`. `Kind` 는 쓰지 않는다(강제: `_scopedWords` 의 `kind`. Source · Test 에 이어 Scripts · cmake · Tools 의 식별자까지 막는다 — 사용자 결정 2026-12-30, 린트를 넓히는 일은 NEXT 2 절. 문자열은 넣지 않는다: VS Code API · clang AST 의 철자가 있다). `Type` 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 `…Category`(`ContainerCategory` 옆에 형식 이름 `_containerType` 이 있다). 바깥 API 철자(libclang `CXCursorKind` 와 필드 `kind`, 그것을 든 지역 `cursorKind` · `typeKind`)와 포커 족보(`FourOfAKind`)만 남긴다 |
 | 읽기 · 쓰기 동사는 원본 종류를 넣고 짝을 맞춘다: `loadFromAsset` · `loadFromFile`/`saveToFile` · `loadFromDetachedText`(에셋 id 없는 글 — 되돌리기 · 붙여넣기 · 미리 보기)/`saveToString`. `read*`/`write*` 는 바이트 스트림 · Archive, `parse*` 는 글 → 스칼라만. `createGameObject` ↔ `destroyGameObject` |
 | 에디터 창 하나의 상태 · 명령은 `<창>ViewModel`(폴더 `Model/`), 문서 사본과 편집 연산은 `<문서>EditModel`([EditorUI](EditorUI.md)). 뷰포트 기즈모 · 핸들 · 브러시의 상태 · 명령도 `…ViewModel` 이고 `…Edit` 끝말은 쓰지 않는다. `Document` 는 메모리에 든 파일 내용만 |
@@ -219,7 +219,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectRegistry` 이고 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다 |
 | 흐름 동사: 게임 흐름 `start` / `finish`(정상 끝) / `stop`(중도), `begin`/`end` 는 짝 범위, `open`/`close` 는 자원, `enter`/`exit` 는 상태 기계, `complete` 는 비동기 응답 |
 | 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 |
-| `Window` 는 OS · UI 창만, 시간 구간은 `Interval` · `Span`. 예외는 업계가 window 라 부르는 판정 구간(`TimingWindow` · `MotionWarpWindow` · `MoveCancelWindow` · `RhythmJudgeWindow` · 알림 `HitWindow`)이다. 순번 · 흐름 제어 창(재전송 방지 · 송신 · 샘플 버퍼), 서버 사이 요청 한도의 셈(`SharedWindowCounter`), 게임 속 창문은 시간 구간이 아니라 `Window` 그대로다. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` |
+| `Window` 는 OS · UI 창만, 시간 구간은 `Interval` · `Span`. 예외는 업계가 window 라 부르는 판정 구간(`TimingWindow` · `MotionWarpingComponent::WarpWindow` · `MoveCancelWindow` · `RhythmJudgeWindow` · 알림 `HitWindow`)이다. 순번 · 흐름 제어 창(재전송 방지 · 송신 · 샘플 버퍼), 서버 사이 요청 한도의 셈(`SharedWindowCounter`), 게임 속 창문은 시간 구간이 아니라 `Window` 그대로다. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` |
 | 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(글 표기는 소문자 16진 32 자). 금지어와 고른 낱말은 `_bannedTerms` |
 | 에디터 뿌리 이름에 Engine 낱말을 쓰지 않고, `EditorContext` 는 이름 전에 구조부터 본다 |
 | 모든 낱말을 업계 용어와 대조한다(형식 이름은 기전을 말하고 장르 어휘를 쓰지 않는다). 갈래마다 합치기 전에 `new-api-names` 로 새 이름을 판정한다(에이전트 `integrator`) |

@@ -23,21 +23,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 타임라인 표의 한 행입니다. */
-    struct ScheduleTimelineRow
-    {
-        string _time{};              ///< "08:00-12:00"
-        string _travel{};            ///< "07:40 -> 07:55"(이동이 없으면 빈 글)
-        string _place{};             ///< 지역 이름, 없으면 좌표
-        string _activity{};          ///< 활동 이름
-        string _source{};            ///< "Routine 'work'"
-        int32  _segmentIndex{};      ///< 일정 구간 번호(줄을 만들 때 채운다)
-        int32  _startMinute{};       ///< 칸 시작(그날의 분). 시간축 트랙의 구간 왼쪽 끝
-        int32  _endMinute{};         ///< 칸 끝(그날의 분, 끝 제외)
-        bool   _bActive{ SW_FALSE }; ///< 미리 보는 시각을 덮는 칸
-        bool   _bPast{ false };      ///< 계획을 세운 시각보다 앞에 끝난 칸
-    };
-
     /**
      * @struct ScheduleTimelineRows
      * @brief 계획 → 표 행 변환입니다.
@@ -50,33 +35,8 @@ namespace sw::editor
 
         /** @brief 그날의 분을 "HH:MM" 으로 씁니다. 하루를 넘는 값은 하루로 접습니다. 눈금 · 행마다 부르므로 힙을 쓰지 않는다. */
         static ClockText formatClock( int32 minuteOfDay );
-        /** @brief 눈금 글을 "HH:MM" 으로 씁니다(시간축 위젯의 눈금 서식 함수 꼴 — `EditorTimelineScale::FormatFunction`). */
+        /** @brief 눈금 글을 "HH:MM" 으로 씁니다(시간축 위젯의 눈금 서식 함수 꼴 — `EditorTimeline::Scale::FormatFunction`). */
         static void formatClockTick( float64 minute, utf8* pOut, size_t capacity );
-    };
-
-    /** @brief 자동화 감시 값이 읽는 값입니다. 창이 그릴 때마다 게시합니다(게임 스레드). 창이 닫히면 마지막 값이 남습니다. 값은 패널 인스턴스의 것이라 에디터마다 따로입니다. */
-    struct ScheduleDebugWatchValues
-    {
-        uint32 _npcCount{ 0 };         ///< 고른 일정 시스템의 NPC 수
-        uint32 _timelineRowCount{ 0 }; ///< 고른 NPC 의 오늘 타임라인 줄 수(고른 NPC 가 없으면 0)
-    };
-
-    /** @brief 창이 한 프레임 그릴 값입니다(`ScheduleDebugViewModel::gather`). 값만 담는다 — 일정 시스템 포인터를 들지 않는다. */
-    struct ScheduleDebugViewState
-    {
-        vector<string>              _listNPC;            ///< 고른 시스템의 NPC id(시스템 안 번호 순서)
-        vector<ScheduleTimelineRow> _listRow;            ///< 고른 NPC 의 오늘 타임라인(미리 볼 시각 기준)
-        string                      _explanation;        ///< "지금 왜 이 행동인가"(접는 머리가 열려 있을 때만 채운다)
-        string                      _rawTimeline;        ///< 날 것 타임라인 글(접는 머리가 열려 있을 때만 채운다)
-        int32                       _systemCount{ 0 };   ///< NPC 가 있는 살아 있는 일정 시스템 수
-        int32                       _systemIndex{ 0 };   ///< 고른 시스템 번호
-        optional<int32>             _selectedNPC{};      ///< 고른 NPC 의 `_listNPC` 번호. 없으면 비어 있다
-        int32                       _previewMinute{ 0 }; ///< 미리 볼 시각(그날의 분)
-        int32                       _nowMinute{ 0 };     ///< 게임 시각(그날의 분)
-        int32                       _day{ 0 };           ///< 게임 날짜
-        uint8                       _bHasSystem{ SW_FALSE };
-        uint8                       _bPlayStopped{ SW_FALSE }; ///< 에디터 플레이가 멈춰 있다(빈 상태의 "플레이" 단추)
-        uint8                       _bFollowClock{ SW_FALSE };
     };
 
     /**
@@ -87,10 +47,50 @@ namespace sw::editor
     class ScheduleDebugViewModel
     {
     public:
+        /** @brief 자동화 감시 값이 읽는 값입니다. 창이 그릴 때마다 게시합니다(게임 스레드). 창이 닫히면 마지막 값이 남습니다. 값은 패널 인스턴스의 것이라 에디터마다 따로입니다. */
+        struct WatchValues
+        {
+            uint32 _npcCount{ 0 };         ///< 고른 일정 시스템의 NPC 수
+            uint32 _timelineRowCount{ 0 }; ///< 고른 NPC 의 오늘 타임라인 줄 수(고른 NPC 가 없으면 0)
+        };
+
+        /** @brief 창이 한 프레임 그릴 값입니다(`ScheduleDebugViewModel::gather`). 값만 담는다 — 일정 시스템 포인터를 들지 않는다. */
+        struct State
+        {
+            /** @brief 타임라인 표의 한 행입니다. */
+            struct TimelineRow
+            {
+                string _time{};              ///< "08:00-12:00"
+                string _travel{};            ///< "07:40 -> 07:55"(이동이 없으면 빈 글)
+                string _place{};             ///< 지역 이름, 없으면 좌표
+                string _activity{};          ///< 활동 이름
+                string _source{};            ///< "Routine 'work'"
+                int32  _segmentIndex{};      ///< 일정 구간 번호(줄을 만들 때 채운다)
+                int32  _startMinute{};       ///< 칸 시작(그날의 분). 시간축 트랙의 구간 왼쪽 끝
+                int32  _endMinute{};         ///< 칸 끝(그날의 분, 끝 제외)
+                bool   _bActive{ SW_FALSE }; ///< 미리 보는 시각을 덮는 칸
+                bool   _bPast{ false };      ///< 계획을 세운 시각보다 앞에 끝난 칸
+            };
+
+            vector<string>      _listNPC;            ///< 고른 시스템의 NPC id(시스템 안 번호 순서)
+            vector<TimelineRow> _listRow;            ///< 고른 NPC 의 오늘 타임라인(미리 볼 시각 기준)
+            string              _explanation;        ///< "지금 왜 이 행동인가"(접는 머리가 열려 있을 때만 채운다)
+            string              _rawTimeline;        ///< 날 것 타임라인 글(접는 머리가 열려 있을 때만 채운다)
+            int32               _systemCount{ 0 };   ///< NPC 가 있는 살아 있는 일정 시스템 수
+            int32               _systemIndex{ 0 };   ///< 고른 시스템 번호
+            optional<int32>     _selectedNPC{};      ///< 고른 NPC 의 `_listNPC` 번호. 없으면 비어 있다
+            int32               _previewMinute{ 0 }; ///< 미리 볼 시각(그날의 분)
+            int32               _nowMinute{ 0 };     ///< 게임 시각(그날의 분)
+            int32               _day{ 0 };           ///< 게임 날짜
+            uint8               _bHasSystem{ SW_FALSE };
+            uint8               _bPlayStopped{ SW_FALSE }; ///< 에디터 플레이가 멈춰 있다(빈 상태의 "플레이" 단추)
+            uint8               _bFollowClock{ SW_FALSE };
+        };
+
         ScheduleDebugViewModel();
 
         /** @brief 살아 있는 일정 시스템을 다시 모아 이번 프레임 값을 @p outState 에 채우고 감시 값을 게시합니다. 창이 그리기 맨 앞에서 한 번 부릅니다. */
-        void gather( ScheduleDebugViewState& outState );
+        void gather( State& outState );
 
         /** @brief 시스템 @p systemIndex 를 고릅니다(범위 밖이면 다음 `gather` 가 첫 시스템으로 둔다). */
         void selectSystem( int32 systemIndex ) { _systemIndex = systemIndex; }
@@ -103,7 +103,7 @@ namespace sw::editor
         /** @brief 설명 · 날 것 타임라인 글을 보이는지 알립니다(보기 상태 — 기록하지 않는다). 다음 `gather` 부터 보이는 글만 짓는다. */
         void setTextShown( bool bExplanation, bool bRawTimeline );
 
-        const ScheduleDebugWatchValues& getPublished() const { return _published; }
+        const WatchValues& getPublished() const { return _published; }
 
     private:
         vector<const ScheduleSimulation*> _listActiveSystem; ///< NPC 가 있는 살아 있는 시스템. `gather` 안에서만 쓴다
@@ -113,6 +113,6 @@ namespace sw::editor
         uint8                             _bFollowClock      : 1;
         uint8                             _bExplanationShown : 1;
         uint8                             _bRawTimelineShown : 1;
-        ScheduleDebugWatchValues          _published; ///< 감시 값이 읽는 게시 값
+        WatchValues                       _published; ///< 감시 값이 읽는 게시 값
     };
 } // namespace sw::editor

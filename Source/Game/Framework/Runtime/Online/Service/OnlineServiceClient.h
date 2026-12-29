@@ -43,32 +43,12 @@ namespace sw
     class OnlineProtocolEntry;
     class OnlineServiceClient;
 
-    /** @brief 받은 응답입니다. 몸은 콜백 동안만 유효합니다. */
-    struct OnlineResponse
-    {
-        const uint8*     _pBody{ nullptr }; ///< Ok 면 서비스 몸, ApplicationError 면 오류 코드 뒤의 자세한 몸
-        int32            _bodySize{ 0 };
-        uint64           _requestID{ 0 }; ///< `sendRequest` 가 돌려준 id
-        uint16           _errorCode{ 0 }; ///< `OnlineError::kOk` 이거나 공통 코드, 키트 코드. 전송 실패(끊김, 시한)는 `kUnavailable`
-        NetRequestStatus _status{ NetRequestStatus::Ok };
-
-        bool isOk() const { return _status == NetRequestStatus::Ok; }
-    };
-
-    using OnlineResponseDelegate = Delegate<void( const OnlineResponse& )>;
-
     /** @brief 요청이 세션(로그인한 주체)을 요구하는지입니다. 세션 요청 보류(`OnlineServiceClient::holdSessionRequests`) 동안 세션 요청만 모읍니다. */
     ENUM()
     enum class OnlineRequestType : uint8
     {
         Session = 0, ///< 로그인한 주체가 필요하다(기본값)
         Anonymous,   ///< 로그인 없이 부른다(로그인 · 재접속). 보류 중에도 바로 간다
-    };
-
-    /** @brief 서비스 요청의 옵션입니다. 전송 옵션에 요청 종류를 더합니다. 키트 클라이언트(`OnlineProtocolClient::call`)가 표의 메서드 줄의 `kAnonymous` 로 채웁니다. */
-    struct OnlineRequestParams : NetRequestParams
-    {
-        OnlineRequestType _type{ OnlineRequestType::Session };
     };
 
     /**
@@ -163,34 +143,34 @@ namespace sw
         }
     };
 
-    /**
-     * @brief 서버가 "다시 하라" 고 답한 요청의 재시도 정책입니다. 기본값이 없어 연결을 세우는 쪽이 반드시 고릅니다(`OnlineServiceClientDesc` 생성자).
-     * @details - 다시 보내는 범주: `kBusy`(저장소 대기 상한 · 버전 충돌 — 적용하지 않았다), `kRateLimited`(받기 전에 거절), `kUnavailable` 은 멱등 키가 있는 요청만(커밋이 적용됐는지 모른다).
-     *          - 대기는 지터를 섞은 지수 백오프(`ExponentialBackoff`, 상한 `_maxBackoff`)이고, 요청 시한 안에서만 다시 한다. 같은 요청 id · 멱등 키로 보내며 콜백은 마지막 답으로 한 번 불린다.
-     *          - `kRateLimited` 는 서버가 답에 실은 기다릴 시간(창이 닫힐 때까지)을 백오프에 더한다. 그보다 일찍 보내면 재시도를 다 써도 거절된다(HTTP 429 `Retry-After`).
-     *          - 지터가 없으면 과부하로 거절된 클라이언트가 한꺼번에 돌아와 같은 폭주를 되풀이한다(AWS SDK · gRPC 재시도 정책의 지터 백오프 · 최대 시도 수).
-     */
-    struct SW_GAME_API OnlineRetryPolicy
-    {
-        int32 _maxRetryCount{ 0 }; ///< 처음 보낸 뒤 다시 보내는 최대 횟수이다. 0 이면 다시 보내지 않는다
-
-        /** @brief 다시 보내지 않습니다 — 부하 봇(거절 비율을 재야 한다) · 운영 도구(사람이 오류를 본다)가 고른다. */
-        static OnlineRetryPolicy none() { return OnlineRetryPolicy{ 0 }; }
-        /** @brief 최대 @p maxRetryCount 번 다시 보냅니다. 값은 설정(게임 설정 `_onlineRequestRetryLimit`)에서 온다. */
-        static OnlineRetryPolicy make( int32 maxRetryCount ) { return OnlineRetryPolicy{ maxRetryCount }; }
-    };
-
     struct OnlineServiceClientDesc
     {
+        /**
+         * @brief 서버가 "다시 하라" 고 답한 요청의 재시도 정책입니다. 기본값이 없어 연결을 세우는 쪽이 반드시 고릅니다(`OnlineServiceClientDesc` 생성자).
+         * @details - 다시 보내는 범주: `kBusy`(저장소 대기 상한 · 버전 충돌 — 적용하지 않았다), `kRateLimited`(받기 전에 거절), `kUnavailable` 은 멱등 키가 있는 요청만(커밋이 적용됐는지 모른다).
+         *          - 대기는 지터를 섞은 지수 백오프(`ExponentialBackoff`, 상한 `_maxBackoff`)이고, 요청 시한 안에서만 다시 한다. 같은 요청 id · 멱등 키로 보내며 콜백은 마지막 답으로 한 번 불린다.
+         *          - `kRateLimited` 는 서버가 답에 실은 기다릴 시간(창이 닫힐 때까지)을 백오프에 더한다. 그보다 일찍 보내면 재시도를 다 써도 거절된다(HTTP 429 `Retry-After`).
+         *          - 지터가 없으면 과부하로 거절된 클라이언트가 한꺼번에 돌아와 같은 폭주를 되풀이한다(AWS SDK · gRPC 재시도 정책의 지터 백오프 · 최대 시도 수).
+         */
+        struct SW_GAME_API RetryPolicy
+        {
+            int32 _maxRetryCount{ 0 }; ///< 처음 보낸 뒤 다시 보내는 최대 횟수이다. 0 이면 다시 보내지 않는다
+
+            /** @brief 다시 보내지 않습니다 — 부하 봇(거절 비율을 재야 한다) · 운영 도구(사람이 오류를 본다)가 고른다. */
+            static RetryPolicy none() { return RetryPolicy{ 0 }; }
+            /** @brief 최대 @p maxRetryCount 번 다시 보냅니다. 값은 설정(게임 설정 `_onlineRequestRetryLimit`)에서 온다. */
+            static RetryPolicy make( int32 maxRetryCount ) { return RetryPolicy{ maxRetryCount }; }
+        };
+
         OnlineClientSecurity _security;
-        OnlineRetryPolicy    _retryPolicy;
+        RetryPolicy          _retryPolicy;
         StreamTransportDesc  _transportSettings{}; ///< 자기 엔드포인트 모드. `_ioThreadCount == 0` 이면 `update` 가 전송을 처리한다
         StreamEndpointDesc   _endpointSettings{};
         NetAddress           _serverAddress{};
         string               _gameBuild{}; ///< Hello 에 싣는 게임 빌드 글(64 B 이하)
         Duration             _maxBackoff{ Duration::fromSeconds( 5 ) };
         uint8                _platform{ 0 };
-        OnlineServiceClientDesc( OnlineClientSecurity security, OnlineRetryPolicy retryPolicy )
+        OnlineServiceClientDesc( OnlineClientSecurity security, RetryPolicy retryPolicy )
             : _security{ security }
             , _retryPolicy{ retryPolicy }
         {
@@ -199,7 +179,7 @@ namespace sw
         /** @brief 개발 · 운영 도구(GM 도구 · 티켓 받기)의 연결 설정입니다. 사람이 실패를 보고 다시 하므로 재시도가 없고, 부르는 쪽의 `update` 가 전송을 돌린다(전송 스레드 없음). */
         static OnlineServiceClientDesc makeTool( OnlineClientSecurity security, const NetAddress& serverAddress, string_view gameBuild )
         {
-            OnlineServiceClientDesc settings{ security, OnlineRetryPolicy::none() };
+            OnlineServiceClientDesc settings{ security, RetryPolicy::none() };
             settings._transportSettings._ioThreadCount = 0;
             settings._serverAddress                    = serverAddress;
             settings._gameBuild                        = string( gameBuild );
@@ -215,6 +195,26 @@ namespace sw
     class SW_GAME_API OnlineServiceClient final : public IStreamEndpointListener
     {
     public:
+        /** @brief 받은 응답입니다. 몸은 콜백 동안만 유효합니다. */
+        struct Response
+        {
+            const uint8*     _pBody{ nullptr }; ///< Ok 면 서비스 몸, ApplicationError 면 오류 코드 뒤의 자세한 몸
+            int32            _bodySize{ 0 };
+            uint64           _requestID{ 0 }; ///< `sendRequest` 가 돌려준 id
+            uint16           _errorCode{ 0 }; ///< `OnlineError::kOk` 이거나 공통 코드, 키트 코드. 전송 실패(끊김, 시한)는 `kUnavailable`
+            NetRequestStatus _status{ NetRequestStatus::Ok };
+
+            bool isOk() const { return _status == NetRequestStatus::Ok; }
+        };
+
+        using ResponseDelegate = Delegate<void( const Response& )>;
+
+        /** @brief 서비스 요청의 옵션입니다. 전송 옵션에 요청 종류를 더합니다. 키트 클라이언트(`OnlineProtocolClient::call`)가 표의 메서드 줄의 `kAnonymous` 로 채웁니다. */
+        struct RequestParams : NetRequestParams
+        {
+            OnlineRequestType _type{ OnlineRequestType::Session };
+        };
+
         REFLECT_BODY( DevReflect );
         OnlineServiceClient();
         ~OnlineServiceClient() override;
@@ -246,7 +246,7 @@ namespace sw
         void update( MonotonicMilliseconds now );
 
         /** @brief 요청을 보내고 id 를 반환합니다. Hello 전이거나 세션 요청을 보류 중이면(세션 요청만) 모아 둡니다. id 는 콜백의 `_requestID` 와 같으며, 콜백은 정확히 한 번 불립니다. */
-        uint64 sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& params, const OnlineResponseDelegate& onResponse );
+        uint64 sendRequest( uint16 method, const BitWriter& body, const RequestParams& params, const ResponseDelegate& onResponse );
         /**
          * @brief 세션 요청을 보류합니다(재접속 게이트). 해제(`releaseSessionRequests`)까지 모든 키트의 세션 요청을 모으고, 익명 요청(로그인 · 재접속)은 바로 보냅니다.
          * @details 다시 연결한 뒤 재접속 응답이 오기 전에 세션 요청이 서버에 닿으면 "로그인 안 됨" 으로 끝난다. 계정 키트가 재접속을 보내기 전에 보류하고 응답에서 해제한다.
@@ -276,17 +276,17 @@ namespace sw
     private:
         struct QueuedCall
         {
-            SecretBuffer           _bodyBytes{}; ///< 보낸 그대로의 몸(로그인 비밀번호 · 티켓이 실린다). 요청은 옮기기만 한다
-            NetRequestParams       _params{};
-            OnlineResponseDelegate _onResponse{};
-            uint64                 _requestID{ 0 };
-            MonotonicMilliseconds  _deadline{ 0 };
-            MonotonicMilliseconds  _retryAtMs{ 0 };                      ///< 재시도 대기열(`_listRetryCall`)에서 다시 보낼 시각이다
-            ExponentialBackoff     _retryBackoff{ Duration::zero(), 1 }; ///< 첫 재시도에 씨앗을 운영체제 난수로 바꾼다
-            int32                  _retryCount{ 0 };
-            uint16                 _method{ 0 };
-            OnlineRequestType      _type{ OnlineRequestType::Session };
-            uint8                  _bCancelled{ SW_FALSE }; ///< 꺼내 처리하던 중 `cancelRequests` 가 취소 표시했다. 부르지도 보내지도 않는다
+            SecretBuffer          _bodyBytes{}; ///< 보낸 그대로의 몸(로그인 비밀번호 · 티켓이 실린다). 요청은 옮기기만 한다
+            NetRequestParams      _params{};
+            ResponseDelegate      _onResponse{};
+            uint64                _requestID{ 0 };
+            MonotonicMilliseconds _deadline{ 0 };
+            MonotonicMilliseconds _retryAtMs{ 0 };                      ///< 재시도 대기열(`_listRetryCall`)에서 다시 보낼 시각이다
+            ExponentialBackoff    _retryBackoff{ Duration::zero(), 1 }; ///< 첫 재시도에 씨앗을 운영체제 난수로 바꾼다
+            int32                 _retryCount{ 0 };
+            uint16                _method{ 0 };
+            OnlineRequestType     _type{ OnlineRequestType::Session };
+            uint8                 _bCancelled{ SW_FALSE }; ///< 꺼내 처리하던 중 `cancelRequests` 가 취소 표시했다. 부르지도 보내지도 않는다
         };
 
         /** @brief 서버 답 @p response 가 다시 보낼 범주이고 정책 · 시한 안이면 @p inoutCall 을 재시도 대기열에 넣고 true 입니다. */
@@ -307,9 +307,9 @@ namespace sw
         void        beginConnect();
         void        onHelloResponse( const NetResponse& response );
         void        onNetResponse( const NetResponse& response );
-        static void deliver( const OnlineResponseDelegate& onResponse, uint64 requestID, const NetResponse& response );
+        static void deliver( const ResponseDelegate& onResponse, uint64 requestID, const NetResponse& response );
         /** @brief 보내지 않은 요청 하나를 @p status · @p errorCode 응답으로 끝냅니다(초기화 전, 멈춤, 끊김, 재접속 실패). */
-        static void deliverFailure( const OnlineResponseDelegate& onResponse, uint64 requestID, NetRequestStatus status, uint16 errorCode );
+        static void deliverFailure( const ResponseDelegate& onResponse, uint64 requestID, NetRequestStatus status, uint16 errorCode );
         void        dispatchPush( const uint8* pBody, int32 bodySize );
         void        notifyServices( void ( OnlineClientService::*pNotify )( OnlineServiceClient& ) );
         /**

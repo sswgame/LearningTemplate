@@ -192,62 +192,6 @@ namespace sw
         Type            _type{ Type::Fired };
     };
 
-    /** @brief 조종사 하나의 상태입니다. 월드가 가지고 있고, 읽기 전용으로 내줍니다. */
-    struct SW_KIT_API MechPilot
-    {
-        HealthStateMachine          _healthStateMachine{};
-        RegenGauge                  _boost{};
-        LockOnSelector              _lockOn{};
-        MoveTimeline                _melee{};
-        vector<const MechDef*>      _listDeckMech{};
-        vector<int32>               _listParticipant{}; ///< 덱 슬롯마다의 `MatchState` 참가자
-        vector<const MechSkillDef*> _listSkill{};
-        vector<Countdown>           _listSkillRemaining{}; ///< 켜져 있는 스킬의 남은 시간(0이면 꺼짐)
-        vector<Countdown>           _listSkillCooldown{};
-        vector<uint8>               _listSkillSpent{};  ///< 이번 목숨에 이미 켰다(HealthBelow)
-        vector<WeaponState>         _listWeaponState{}; ///< 기체의 모든 형태와 슬롯의 무기 상태(형태마다 탄창이 따로 있다)
-        vector<Countdown>           _listSpecialCooldown{};
-        MechInput                   _input{};
-        MechInput                   _previousInput{};
-        float3                      _position{};
-        float3                      _velocity{};
-        float3                      _forward{ 0.0f, 0.0f, 1.0f };
-        float3                      _dashDirection{};
-        float3                      _spawnPosition{};
-        Countdown                   _dashRemaining{};
-        Countdown                   _staggerRemaining{};
-        Countdown                   _transformCooldown{};
-        int32                       _team{ 0 };
-        int32                       _deckIndex{ 0 };     ///< 지금 장착한 덱 슬롯. 격추된 동안은 격추된 슬롯이다(무기 상태가 이 기체의 것이고 그 참가자의 부활을 기다린다)
-        int32                       _nextDeckIndex{ 0 }; ///< 다음 출격에 탈 덱 슬롯(`requestMechSwap`). 출격할 때 `_deckIndex` 가 된다
-        int32                       _mode{ 0 };
-        int32                       _comboStage{ constant::InvalidIndex::kInt32 }; ///< 근접 콤보의 지금 단(−1이면 근접 중이 아님)
-        int32                       _meleeSlot{ constant::InvalidIndex::kInt32 };
-        int32                       _kills{ 0 };
-        int32                       _deaths{ 0 };
-        MechPilotState              _state{ MechPilotState::Waiting };
-        uint8                       _bGrounded{ SW_TRUE };
-        uint8                       _bMeleeHit{ SW_FALSE };    ///< 이 단에서 이미 맞혔다
-        uint8                       _bMeleeQueued{ SW_FALSE }; ///< 다음 단을 눌러 두었다(캔슬 창이 열리면 나간다)
-        uint8                       _bWasOverheated{ SW_FALSE };
-
-        const MechDef*     getMech() const { return _listDeckMech.empty() ? nullptr : _listDeckMech[static_cast<size_t>( _deckIndex )]; }
-        const MechModeDef* getMode() const;
-        /** @brief 메카 전체 번호(`MechArenaSimulation::findSlot` 가 주는 번호)의 슬롯 정의입니다. 번호는 이 기체의 슬롯에서 왔어야 합니다. */
-        const MechWeaponSlotDef& getSlot( int32 slotIndex ) const;
-        /** @brief 지금 장착한 덱 슬롯의 `MatchState` 참가자입니다. 출격 전(참가자 없음)은 `constant::InvalidIndex::kInt32` 입니다. */
-        int32 getParticipant() const { return _listParticipant.empty() ? constant::InvalidIndex::kInt32 : _listParticipant[static_cast<size_t>( _deckIndex )]; }
-        bool  canAct() const { return _state == MechPilotState::Active && _staggerRemaining.isActive() == false; }
-        /** @brief 근접을 끊습니다. 콤보 단과 슬롯을 한 곳에서 함께 비워 짝이 어긋나지 않게 한다(읽을 때 `isMeleeStateValid` 가 같은 짝을 본다). */
-        void cancelMelee()
-        {
-            _melee.cancel();
-            _comboStage   = constant::InvalidIndex::kInt32;
-            _meleeSlot    = constant::InvalidIndex::kInt32;
-            _bMeleeQueued = SW_FALSE;
-        }
-    };
-
     class MechArenaProjectileQuery;
 
     /**
@@ -269,6 +213,62 @@ namespace sw
         friend class MechArenaProjectileQuery;
 
     public:
+        /** @brief 조종사 하나의 상태입니다. 월드가 가지고 있고, 읽기 전용으로 내줍니다. */
+        struct SW_KIT_API Pilot
+        {
+            HealthStateMachine          _healthStateMachine{};
+            RegenGauge                  _boost{};
+            LockOnSelector              _lockOn{};
+            MoveTimeline                _melee{};
+            vector<const MechDef*>      _listDeckMech{};
+            vector<int32>               _listParticipant{}; ///< 덱 슬롯마다의 `MatchState` 참가자
+            vector<const MechSkillDef*> _listSkill{};
+            vector<Countdown>           _listSkillRemaining{}; ///< 켜져 있는 스킬의 남은 시간(0이면 꺼짐)
+            vector<Countdown>           _listSkillCooldown{};
+            vector<uint8>               _listSkillSpent{};  ///< 이번 목숨에 이미 켰다(HealthBelow)
+            vector<WeaponState>         _listWeaponState{}; ///< 기체의 모든 형태와 슬롯의 무기 상태(형태마다 탄창이 따로 있다)
+            vector<Countdown>           _listSpecialCooldown{};
+            MechInput                   _input{};
+            MechInput                   _previousInput{};
+            float3                      _position{};
+            float3                      _velocity{};
+            float3                      _forward{ 0.0f, 0.0f, 1.0f };
+            float3                      _dashDirection{};
+            float3                      _spawnPosition{};
+            Countdown                   _dashRemaining{};
+            Countdown                   _staggerRemaining{};
+            Countdown                   _transformCooldown{};
+            int32                       _team{ 0 };
+            int32                       _deckIndex{ 0 };     ///< 지금 장착한 덱 슬롯. 격추된 동안은 격추된 슬롯이다(무기 상태가 이 기체의 것이고 그 참가자의 부활을 기다린다)
+            int32                       _nextDeckIndex{ 0 }; ///< 다음 출격에 탈 덱 슬롯(`requestMechSwap`). 출격할 때 `_deckIndex` 가 된다
+            int32                       _mode{ 0 };
+            int32                       _comboStage{ constant::InvalidIndex::kInt32 }; ///< 근접 콤보의 지금 단(−1이면 근접 중이 아님)
+            int32                       _meleeSlot{ constant::InvalidIndex::kInt32 };
+            int32                       _kills{ 0 };
+            int32                       _deaths{ 0 };
+            MechPilotState              _state{ MechPilotState::Waiting };
+            uint8                       _bGrounded{ SW_TRUE };
+            uint8                       _bMeleeHit{ SW_FALSE };    ///< 이 단에서 이미 맞혔다
+            uint8                       _bMeleeQueued{ SW_FALSE }; ///< 다음 단을 눌러 두었다(캔슬 창이 열리면 나간다)
+            uint8                       _bWasOverheated{ SW_FALSE };
+
+            const MechDef*     getMech() const { return _listDeckMech.empty() ? nullptr : _listDeckMech[static_cast<size_t>( _deckIndex )]; }
+            const MechModeDef* getMode() const;
+            /** @brief 메카 전체 번호(`MechArenaSimulation::findSlot` 가 주는 번호)의 슬롯 정의입니다. 번호는 이 기체의 슬롯에서 왔어야 합니다. */
+            const MechWeaponSlotDef& getSlot( int32 slotIndex ) const;
+            /** @brief 지금 장착한 덱 슬롯의 `MatchState` 참가자입니다. 출격 전(참가자 없음)은 `constant::InvalidIndex::kInt32` 입니다. */
+            int32 getParticipant() const { return _listParticipant.empty() ? constant::InvalidIndex::kInt32 : _listParticipant[static_cast<size_t>( _deckIndex )]; }
+            bool  canAct() const { return _state == MechPilotState::Active && _staggerRemaining.isActive() == false; }
+            /** @brief 근접을 끊습니다. 콤보 단과 슬롯을 한 곳에서 함께 비워 짝이 어긋나지 않게 한다(읽을 때 `isMeleeStateValid` 가 같은 짝을 본다). */
+            void cancelMelee()
+            {
+                _melee.cancel();
+                _comboStage   = constant::InvalidIndex::kInt32;
+                _meleeSlot    = constant::InvalidIndex::kInt32;
+                _bMeleeQueued = SW_FALSE;
+            }
+        };
+
         REFLECT_BODY();
 
         static constexpr uint32 kSlotStride     = 256; ///< 탄의 반응 번호에서 기체 번호와 슬롯을 가르는 폭(한 기체의 슬롯 수 상한)
@@ -310,7 +310,7 @@ namespace sw
         /** @brief 모든 주무기에서 지난번 부른 뒤 난 소리(무기 표)를 2D 로 쌓습니다(`WeaponState::queueSound`). */
         void queueWeaponSound( GameSoundQueue& inoutQueue );
 
-        const MechPilot* findPilot( int32 pilot ) const;
+        const Pilot* findPilot( int32 pilot ) const;
         /** @brief 조종사 @p pilot 이 록온한 조종사의 번호입니다. 록온이 없거나 없는 번호면 비어 있습니다. */
         optional<int32>                findLockedPilot( int32 pilot ) const;
         int32                          getPilotCount() const { return static_cast<int32>( _listPilot.size() ); }
@@ -319,8 +319,8 @@ namespace sw
         /** @brief 팀의 남은 전력 게이지입니다. 비용을 무시하는 팀은 `kUnlimitedGauge` 입니다. */
         int32 getTeamGauge( int32 team ) const;
         bool  isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
-        /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호, `MechPilot::_listWeaponState` 의 자리)입니다. 없으면 비어 있습니다. */
-        optional<int32> findSlot( const MechPilot& pilot, MechWeaponType type ) const;
+        /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호, `Pilot::_listWeaponState` 의 자리)입니다. 없으면 비어 있습니다. */
+        optional<int32> findSlot( const Pilot& pilot, MechWeaponType type ) const;
         /** @brief @p other 가 @p team 의 적이고 지금 맞힐 수 있는지 반환합니다(근접, 광선, 탄, 록온 후보, 게임 모드의 봇이 같은 판정을 씁니다). */
         bool isEnemyTarget( int32 team, int32 other ) const;
 
@@ -345,7 +345,7 @@ namespace sw
          */
         void launch( int32 pilot, int32 slotIndex, const float3& direction, const optional<int32>& lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot );
         /** @brief 쏘는 방향입니다. 록온 대상이 있으면 그 가운데 쪽, 없으면 조종사의 앞입니다. */
-        float3 computeAimDirection( const MechPilot& pilot, optional<int32> lockTarget ) const;
+        float3 computeAimDirection( const Pilot& pilot, optional<int32> lockTarget ) const;
         /** @brief 탄의 반응 번호가 가리키는 슬롯입니다. 번호가 틀리면 nullptr 입니다. */
         const MechWeaponSlotDef* findProjectileSlot( uint32 payload ) const;
         void                     resolveHit( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 knockback, Duration staggerTime, bool bKnockdown,
@@ -353,20 +353,20 @@ namespace sw
         void                     activateSkill( int32 pilot, int32 skillIndex );
         void                     triggerSkills( int32 pilot, MechSkillTrigger trigger );
         /** @brief 지금 장착한 기체로 체력, 부스트, 록온, 무기를 다시 짭니다. 기체의 체력 설정이 범위 밖이라 거절되면 false 입니다. */
-        [[nodiscard]] bool equipMech( MechPilot& pilot, int32 pilotIndex );
+        [[nodiscard]] bool equipMech( Pilot& pilot, int32 pilotIndex );
         /** @brief 기체의 모든 슬롯이 가리키는 무기와 근접 기술이 카탈로그에 있는지 봅니다. 없으면 오류를 남기고 false 입니다(쏘려 해도 말없이 아무 일도 없는 슬롯을 만들지 않는다). */
         [[nodiscard]] bool isMechDataComplete( const MechDef& mech ) const;
         /** @brief 조종사를 판에서 내립니다(판이 끝났거나 팀이 졌다). */
-        static void retirePilot( MechPilot& pilot );
+        static void retirePilot( Pilot& pilot );
         /** @brief `start` 가 판에 주는 설정입니다(복원할 때 같은 설정으로 판을 다시 엽니다). */
         MatchRules makeMatchRules() const;
         /** @brief 조종사 하나를 놓습니다. 읽을 때는 덱과 스킬을 카탈로그에서 찾고, 탄 기체를 장착한 뒤 상태를 덮어씁니다. */
-        void   serializePilot( StateIO& io, int32 pilotIndex, MechPilot& pilot );
+        void   serializePilot( StateIO& io, int32 pilotIndex, Pilot& pilot );
         void   collectCandidates( int32 pilot, vector<LockOnCandidate>& outListCandidate ) const;
-        float3 computeCenter( const MechPilot& pilot ) const;
+        float3 computeCenter( const Pilot& pilot ) const;
         /** @brief 록온 대상(없으면 앞쪽의 가장 좋은 대상을 잡는다)입니다. 맞힐 대상이 없으면 비어 있습니다. */
         optional<int32> selectLockOnTarget( int32 pilot );
-        int32           countActiveSkills( const MechPilot& pilot ) const;
+        int32           countActiveSkills( const Pilot& pilot ) const;
         bool            isTargetable( int32 pilot ) const;
         void            pushEvent( MechArenaEvent::Type type, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
         /** @brief 켜진 스킬들의 배율 곱입니다("attack", "defense", "speed", "boostRegen", "downResist"). */
@@ -377,7 +377,7 @@ namespace sw
         PROPERTY( CustomSave )
         MechArenaRules _settings; ///< 규칙은 열 때 데이터에서 받고, 상태 본문은 그 가운데 씨앗만 싣는다
         PROPERTY( CustomSave )
-        vector<MechPilot> _listPilot; ///< 덱 · 스킬 정의 포인터 ↔ id 와 Runtime 형식(체력 기계 · 무기 상태)이 들어 손 본문이 싣는다
+        vector<Pilot> _listPilot; ///< 덱 · 스킬 정의 포인터 ↔ id 와 Runtime 형식(체력 기계 · 무기 상태)이 들어 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<hashed_string> _listTeamName{};
         PROPERTY( NoSave )

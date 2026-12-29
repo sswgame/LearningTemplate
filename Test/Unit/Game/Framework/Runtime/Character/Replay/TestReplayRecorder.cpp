@@ -72,7 +72,7 @@ namespace
             ReplayFileTestAccess::write( source, bytes );
             ReplayFile file;
             if ( file.read( bytes.data(), bytes.size(), kBuildID, "test" ) == false )
-                return sw::unexpected( Error{ ErrorType::InvalidArgument, "the recorded bytes are not a replay file" } );
+                return sw::unexpected( Error{ Error::Type::InvalidArgument, "the recorded bytes are not a replay file" } );
             return outHistory.readChunks( file, "test" );
         }
     };
@@ -93,7 +93,7 @@ SW_TEST_CASE( ReplayRecorderTest, IntentsRoundTripAndNamesAreWrittenOnce )
 
     ReplayFile file{ kBuildID };
     SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
-    const vector<ReplayChunk>& listChunk = file.getChunks();
+    const vector<ReplayFile::Chunk>& listChunk = file.getChunks();
     SW_REQUIRE_EQUAL( size_t{ 3 }, listChunk.size() );
     const uint64 arrExpectedNewNameCount[] = { 1, 1, 0 };
     for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
@@ -245,7 +245,7 @@ SW_TEST_CASE( ReplayRecorderTest, StartKeyAndScalarTracksHoldTheirValues )
     ReplayRecorderTestAccess::recordRestore( recorder, 1 );
     recorder.recordStateHash( 0x1122'3344'5566'7788ull );
 
-    const vector<ReplayChunk>& listChunk = recorder.getFile().getChunks();
+    const vector<ReplayFile::Chunk>& listChunk = recorder.getFile().getChunks();
     SW_REQUIRE_EQUAL( size_t{ 6 }, listChunk.size() );
     const uint32 arrExpectedTick[] = { 0, 1, 1, 2, 3, 3 };
     for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )

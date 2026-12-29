@@ -19,7 +19,7 @@ namespace sw
             static expected<unique_ptr<ILocalStoreBackend>> createFileStorage( const LocalStoreLocation& location, string_view gameName )
             {
                 if ( location.getType() == LocalStoreLocation::Type::Memory )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the file local store backend needs a disk location (user data or absolute), not memory" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the file local store backend needs a disk location (user data or absolute), not memory" } );
                 return unique_ptr<ILocalStoreBackend>( sw::make_unique<FileLocalStoreBackend>( location.resolveDiskPath( gameName ) ) );
             }
 
@@ -27,7 +27,7 @@ namespace sw
             static expected<unique_ptr<ILocalStoreBackend>> createMemoryStorage( const LocalStoreLocation& location, string_view /*gameName*/ )
             {
                 if ( location.getType() != LocalStoreLocation::Type::Memory )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the memory local store backend takes only a memory location" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the memory local store backend takes only a memory location" } );
                 return unique_ptr<ILocalStoreBackend>( sw::make_unique<MemoryLocalStoreBackend>() );
             }
         };
@@ -39,7 +39,7 @@ namespace sw
     static const LocalStoreFactoryRegistration s_fileBackendRegistration{ LocalStoreBackendDesc::kFileBackendName, LocalStoreBackendDescInternal::createFileStorage };
     static const LocalStoreFactoryRegistration s_memoryBackendRegistration{ LocalStoreBackendDesc::kMemoryBackendName, LocalStoreBackendDescInternal::createMemoryStorage };
 
-    expected<unique_ptr<ILocalStore>> LocalStoreBackendDesc::createLocalStore( string_view gameName, const LocalStoreDesc& settings, const LocalSealContext& sealContext )
+    expected<unique_ptr<ILocalStore>> LocalStoreBackendDesc::createLocalStore( string_view gameName, const Desc& settings, const LocalSealContext& sealContext )
     {
         const LocalStoreBackendCreateFunction createFunction = getEntries().withLock( [&settings]( const RegistrationList<const LocalStoreBackendDesc>& list ) -> LocalStoreBackendCreateFunction
         {
@@ -47,7 +47,7 @@ namespace sw
             return pBackend == nullptr ? nullptr : pBackend->_createFunction;
         } );
         if ( createFunction == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "the local store backend is not registered (file, memory, or a loaded kit's backend)", settings._backend } );
+            return unexpected( Error{ Error::Type::NotFound, "the local store backend is not registered (file, memory, or a loaded kit's backend)", settings._backend } );
         expected<unique_ptr<ILocalStoreBackend>> storage = createFunction( settings._location, gameName );
         if ( storage.has_value() == false )
             return unexpected( storage.error() );

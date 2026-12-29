@@ -499,7 +499,7 @@ namespace sw
                  * @brief 컴포넌트 핸들을 파일 형태로 적는가입니다. 저장 id 표가 있거나(씬 파일), 프리팹(바깥 참조를 적지 않음)이거나, 세이브이면 그렇고,
                  *        아니면 런타임 id 를 그대로 적습니다(같은 실행의 스냅샷 · 되돌리기 · 복제).
                  * @details 파일 형태는 `{대상 오브젝트의 저장 id, 컴포넌트 안정 키}` 다. 파일 상태에는 컴포넌트 자신의 id 가 없고, 런타임 컴포넌트 id 는 읽는 실행에서
-                 *          우연히 같은 값을 받은 다른 컴포넌트를 가리킨다. 부착(`SceneAttachReference`)과 같은 방식이다. 세이브는 다른 실행에서 읽을 수 있어 늘 파일 형태이고,
+                 *          우연히 같은 값을 받은 다른 컴포넌트를 가리킨다. 부착(`SceneComponent::AttachReference`)과 같은 방식이다. 세이브는 다른 실행에서 읽을 수 있어 늘 파일 형태이고,
                  *          같은 실행에서 복원해도 읽는 쪽이 키 해시의 표지 비트로 형태를 알아본다(`isComponentKeyHash`).
                  */
                 bool writesFileForm() const
@@ -699,13 +699,13 @@ namespace sw
     expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveParams& params )
     {
         if ( pGameObject == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "no game object to save" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "no game object to save" } );
 
         ObjectStateSerializerInternal::syncAttachProperties( *pGameObject, params );
 
         const TypeInfo* pTypeInfo = pGameObject->getTypeInfo();
         if ( pTypeInfo == nullptr )
-            return unexpected( Error{ ErrorType::Unsupported, "game object has no reflected type", pGameObject->getName().c_str() } );
+            return unexpected( Error{ Error::Type::Unsupported, "game object has no reflected type", pGameObject->getName().c_str() } );
 
         // 텍스트로 저장하는 경로(씬과 프리팹 저작)는 쓰기 전에 검증한다. 결과만 남기고 저장은 그대로 한다. 바이너리(플레이, 되돌리기 스냅샷)는 검증하지 않는다.
         // 빈 필수 이름 칸도 여기서 경고로 남는다(다음 로드는 그 글을 RequiredMissing 으로 거절한다). 기본값 견본은 검증하지 않는다(`_bSkipValidation`).
@@ -716,7 +716,7 @@ namespace sw
         // XML · JSON 모두 실패를 까닭으로 돌려준다 — 빈 글을 실패로 읽던 호출처가 없다(로그는 무엇을 저장하던 중인지 아는 호출처가 남긴다).
         expected<string> text = TSerializer::serialize( pGameObject, *pTypeInfo, SerializeWriteParams::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() );
         if ( text.has_value() && text->empty() ) // XML 은 문서를 글로 못 쓰면 빈 글이다
-            text = unexpected( Error{ ErrorType::ExternalFailure, "the document could not be written", pTypeInfo->_name.c_str() } );
+            text = unexpected( Error{ Error::Type::ExternalFailure, "the document could not be written", pTypeInfo->_name.c_str() } );
         if ( text.has_value() == false )
             text.error().prependDetail( ": " ).prependDetail( pGameObject->getName().c_str() );
         return text;
@@ -852,7 +852,7 @@ namespace sw
             return saveToText<TSerializer>( pGameObject, params );
         }, []() -> expected<string>
         {
-            return unexpected( Error{ ErrorType::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
         } );
     }
 
@@ -1315,8 +1315,8 @@ namespace sw
             const bool bSkipNonSceneChild = pComp == nullptr || pComp->isPendingDestroy() || pComp->isSceneComponent() == false;
             if ( bSkipNonSceneChild )
                 continue;
-            SceneComponent*      pScene    = static_cast<SceneComponent*>( pComp );
-            SceneAttachReference reference = pScene->getLoadedAttachReference();
+            SceneComponent*                 pScene    = static_cast<SceneComponent*>( pComp );
+            SceneComponent::AttachReference reference = pScene->getLoadedAttachReference();
             if ( reference._componentKey.empty() )
                 continue; // 루트
             if ( ComponentStableKey::parseKey( reference._componentKey.view() ).has_value() == false )

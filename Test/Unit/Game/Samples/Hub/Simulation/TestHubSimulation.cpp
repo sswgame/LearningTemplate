@@ -24,7 +24,7 @@ namespace
     {
         static constexpr const utf8* kFindPlacement = "findPlacement";
 
-        static const HubPlacementState* findPlacement( const HubSimulation& self, uint32 placementID ) { return test::ReflectedMethod<const HubPlacementState*( uint32 )>::call( self, kFindPlacement, placementID ); }
+        static const HubSimulation::PlacementState* findPlacement( const HubSimulation& self, uint32 placementID ) { return test::ReflectedMethod<const HubSimulation::PlacementState*( uint32 )>::call( self, kFindPlacement, placementID ); }
     };
 } // namespace
 
@@ -85,7 +85,7 @@ SW_TEST_CASE( HubSimulationTest, StrikesFellACreatureAndRewardTheStriker )
     SW_REQUIRE_TRUE( world.initialize( makeHubTestRules() ) );
     const uint32 avatarID = world.addAvatar( 1, HubProfile{} );
     attackUntilDefeated( world, avatarID, kNearCreatureID );
-    const HubAvatar* pAvatar = world.findAvatar( avatarID );
+    const HubSimulation::Avatar* pAvatar = world.findAvatar( avatarID );
     SW_REQUIRE_NOT_NULL( pAvatar );
     SW_EXPECT_EQUAL( 60, pAvatar->_profile._experience );
     SW_EXPECT_EQUAL( 5, pAvatar->_profile._coins );

@@ -300,16 +300,16 @@ namespace sw
     expected<unique_ptr<ISQLConnection>> SQLiteDriver::openConnection( string_view connection, string_view /*secret*/ )
     {
         if ( connection.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "sqlite connection needs a database file path" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "sqlite connection needs a database file path" } );
         const string path( connection );
         // SQLite 가 경로를 스스로 열어 만들고 쓴다 — `FileUtil` 의 쓰기 입구를 지나지 않으므로 게이트를 직접 묻는다(메모리 DB 는 파일이 아니다). 판정 뒤 링크를 바꾸는 경합은 남는다.
         if ( string_view( path ) != kMemoryDatabase && FileWriteTarget::open( FileUtil::toDiskPath( path ) ).has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the sqlite open was refused by the file write gate", path } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the sqlite open was refused by the file write gate", path } );
         sqlite3*    pDatabase = nullptr;
         const int32 flags     = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX; // 연결은 한 스레드만 쓴다
         if ( sqlite3_open_v2( path.c_str(), &pDatabase, flags, nullptr ) != SQLITE_OK )
         {
-            Error error{ ErrorType::ExternalFailure, "sqlite open failed", path };
+            Error error{ Error::Type::ExternalFailure, "sqlite open failed", path };
             error.appendDetail( ": " ).appendDetail( pDatabase != nullptr ? sqlite3_errmsg( pDatabase ) : "out of memory" );
             sqlite3_close_v2( pDatabase );
             return unexpected( error );
@@ -322,7 +322,7 @@ namespace sw
         // https://www.sqlite.org/c3ref/c_dbconfig_defensive.html
         if ( sqlite3_db_config( pDatabase, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr ) != SQLITE_OK )
         {
-            Error error{ ErrorType::ExternalFailure, "sqlite defensive mode could not be enabled", path };
+            Error error{ Error::Type::ExternalFailure, "sqlite defensive mode could not be enabled", path };
             sqlite3_close_v2( pDatabase );
             return unexpected( error );
         }
@@ -330,7 +330,7 @@ namespace sw
         const int32 code   = sqlite3_exec( pDatabase, kSetupSQL, nullptr, nullptr, &pError );
         if ( code != SQLITE_OK )
         {
-            Error error{ ErrorType::ExternalFailure, "sqlite setup failed", path };
+            Error error{ Error::Type::ExternalFailure, "sqlite setup failed", path };
             error.appendDetail( ": " ).appendDetail( pError != nullptr ? pError : sqlite3_errmsg( pDatabase ) );
             sqlite3_free( pError );
             sqlite3_close_v2( pDatabase );

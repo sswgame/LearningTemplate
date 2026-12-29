@@ -337,7 +337,7 @@ namespace sw
              * @brief 프리팹의 중첩 인스턴스를 부품으로 다시 스폰합니다. 중첩 인스턴스는 씬 파일에 없다 — 원본에서 부품으로 다시 스폰한다(원본을 고치면 퍼진다).
              * @details 씬 오브젝트를 모두 만든 뒤에 스폰한다. 부품이 먼저 이름을 가져가면 같은 이름의 씬 오브젝트가 로드마다 번호 붙은 이름으로 바뀐다. 프리팹은 앞에서 이미 읽어 캐시에 있다.
              *          씬에서 부품을 고친 것은 씬 오브젝트의 덮어쓴 것 안 `<Part>` 로 실려 스폰하는 부품에 얹는다(유니티 nested override).
-             * @return 어느 인스턴스든 부품을 건너뛰었으면 프리팹 스폰과 같은 규칙(`NestedSpawnResult::validateComplete`)으로 알리고 false 입니다. 모든 인스턴스를 돌아 빠진 것을 한 번에 알린다.
+             * @return 어느 인스턴스든 부품을 건너뛰었으면 프리팹 스폰과 같은 규칙(`PrefabCache::NestedSpawnResult::validateComplete`)으로 알리고 false 입니다. 모든 인스턴스를 돌아 빠진 것을 한 번에 알린다.
              */
             [[nodiscard]] static bool spawnNestedInstances( AssetManager& assetManager, const ObjectStateBatch& batch, const vector<PrefabGameObject>& listPrefabGameObject )
             {
@@ -359,8 +359,8 @@ namespace sw
                         if ( PrefabOverrides::collectPartOverrides( overrideXML, listLayerPart ) )
                             listPartOverride.insert( listPartOverride.end(), listLayerPart.begin(), listLayerPart.end() );
                     }
-                    const NestedSpawnResult nested = prefabs.spawnNestedInstances( prefabGameObject._pObject, *pPrefab, listPartOverride, &batch, gameObjectNode._idScope );
-                    bComplete                      = nested.validateComplete( prefabGameObject._pObject->getName().c_str() ) && bComplete;
+                    const PrefabCache::NestedSpawnResult nested = prefabs.spawnNestedInstances( prefabGameObject._pObject, *pPrefab, listPartOverride, &batch, gameObjectNode._idScope );
+                    bComplete                                   = nested.validateComplete( prefabGameObject._pObject->getName().c_str() ) && bComplete;
                 }
                 return bComplete;
             }
@@ -1670,7 +1670,7 @@ namespace sw
         }
     }
 
-    void SceneFileIDTable::set( uint64 objectID, uint64 fileID )
+    void Scene::FileIDTable::set( uint64 objectID, uint64 fileID )
     {
         SW_ASSERT( objectID != 0 && fileID != 0 );
         erase( objectID );
@@ -1686,29 +1686,29 @@ namespace sw
         recordUsed( fileID );
     }
 
-    void SceneFileIDTable::recordUsed( uint64 fileID )
+    void Scene::FileIDTable::recordUsed( uint64 fileID )
     {
         if ( fileID > _maxUsedFileID && SceneInternal::hasFileIDMark( _mapFileIDMark, fileID, SceneFileIDMark::Wide ) == false )
             _maxUsedFileID = fileID;
     }
 
-    void SceneFileIDTable::recordWide( uint64 fileID )
+    void Scene::FileIDTable::recordWide( uint64 fileID )
     {
         _mapFileIDMark[fileID] |= SceneFileIDMark::Wide;
     }
 
-    void SceneFileIDTable::recordHeld( uint64 fileID )
+    void Scene::FileIDTable::recordHeld( uint64 fileID )
     {
         if ( fileID != 0 )
             _mapFileIDMark[fileID] |= SceneFileIDMark::Held;
     }
 
-    bool SceneFileIDTable::isHeld( uint64 fileID ) const
+    bool Scene::FileIDTable::isHeld( uint64 fileID ) const
     {
         return fileID != 0 && SceneInternal::hasFileIDMark( _mapFileIDMark, fileID, SceneFileIDMark::Held );
     }
 
-    void SceneFileIDTable::erase( uint64 objectID )
+    void Scene::FileIDTable::erase( uint64 objectID )
     {
         const auto fileIter = _mapObjectIDToFileID.find( objectID );
         if ( fileIter == _mapObjectIDToFileID.end() )
@@ -1719,7 +1719,7 @@ namespace sw
         _mapObjectIDToFileID.erase( fileIter );
     }
 
-    void SceneFileIDTable::clear()
+    void Scene::FileIDTable::clear()
     {
         _mapObjectIDToFileID.clear();
         _mapFileIDToObjectID.clear();
@@ -1727,13 +1727,13 @@ namespace sw
         _maxUsedFileID = 0;
     }
 
-    uint64 SceneFileIDTable::findFileID( uint64 objectID ) const
+    uint64 Scene::FileIDTable::findFileID( uint64 objectID ) const
     {
         const auto fileIter = _mapObjectIDToFileID.find( objectID );
         return fileIter != _mapObjectIDToFileID.end() ? fileIter->second : 0;
     }
 
-    uint64 SceneFileIDTable::findObjectID( uint64 fileID ) const
+    uint64 Scene::FileIDTable::findObjectID( uint64 fileID ) const
     {
         const auto objectIter = _mapFileIDToObjectID.find( fileID );
         return objectIter != _mapFileIDToObjectID.end() ? objectIter->second : 0;

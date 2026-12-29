@@ -34,28 +34,6 @@ namespace sw
     class UIScreen;
     class UISubsystem;
 
-    /** @brief 자막 한 줄입니다. */
-    struct SW_API UISubtitleLine
-    {
-        string         _speaker{};                 ///< 화자 이름입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다, 비면 이름 줄을 접습니다).
-        string         _text{};                    ///< 줄의 글입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다).
-        Duration       _duration{};                ///< 보이는 시간
-        RealCountdown  _remaining{};               ///< 남은 시간입니다(보이기 시작한 뒤부터 줄어듭니다).
-        SoundPlayingID _voicePlayingID{};          ///< 이 줄을 낸 음성의 재생 id 입니다. 비었으면 음성이 없는 줄입니다.
-        uint32         _id{ 0 };                   ///< `post` 가 돌려준 번호
-        bool           _bVoicePlaying{ false };    ///< 음성이 아직 나는 중입니다(`refreshVoiceState`). 나는 동안은 시간이 다 돼도 내리지 않는다
-        bool           _bRunsInGamePause{ false }; ///< 게임이 멈춘 동안에도 시간이 흐른다 — 멈추지 않는 버스의 음성이 낸 줄이다. 그 밖의 줄은 소리 · 시퀀스와 같이 선다
-    };
-
-    /** @brief 지금 보이는 자막 줄의 배치 결과입니다(감시 값 · 진단). 마지막 UI 배치 기준입니다. */
-    struct UISubtitleLayoutReport
-    {
-        string  _newestTextFontFamily{};     ///< 가장 최근 줄의 본문을 그리는 글꼴 패밀리(테마 시트가 정한 것). 화면이 없거나 카탈로그 기본 패밀리면 빈 글
-        float32 _newestTextFontSize{ 0.0f }; ///< 가장 최근 줄의 본문 글 크기(크기 설정을 곱한 값). 화면이 없으면 0
-        uint32  _maxWrappedLineCount{ 0 };   ///< 보이는 줄 가운데 가장 많이 접힌 본문의 줄 수
-        bool    _bOverflow{ false };         ///< 본문이 잘렸거나(`TextLayoutResult::_bTruncated`) 자기 칸 · 화면 폭을 넘었다
-    };
-
     /**
      * @class UISubtitleSubsystem
      * @brief 자막 줄을 받아 오버레이 레이어의 자막 화면(`engine/ui/screens/subtitles.ui.xml`)에 보여 줍니다. 엔진 범위 서브시스템 `UISubtitles` 입니다.
@@ -72,6 +50,28 @@ namespace sw
     class SW_API UISubtitleSubsystem final : public Subsystem
     {
     public:
+        /** @brief 자막 한 줄입니다. */
+        struct SW_API Line
+        {
+            string         _speaker{};                 ///< 화자 이름입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다, 비면 이름 줄을 접습니다).
+            string         _text{};                    ///< 줄의 글입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다).
+            Duration       _duration{};                ///< 보이는 시간
+            RealCountdown  _remaining{};               ///< 남은 시간입니다(보이기 시작한 뒤부터 줄어듭니다).
+            SoundPlayingID _voicePlayingID{};          ///< 이 줄을 낸 음성의 재생 id 입니다. 비었으면 음성이 없는 줄입니다.
+            uint32         _id{ 0 };                   ///< `post` 가 돌려준 번호
+            bool           _bVoicePlaying{ false };    ///< 음성이 아직 나는 중입니다(`refreshVoiceState`). 나는 동안은 시간이 다 돼도 내리지 않는다
+            bool           _bRunsInGamePause{ false }; ///< 게임이 멈춘 동안에도 시간이 흐른다 — 멈추지 않는 버스의 음성이 낸 줄이다. 그 밖의 줄은 소리 · 시퀀스와 같이 선다
+        };
+
+        /** @brief 지금 보이는 자막 줄의 배치 결과입니다(감시 값 · 진단). 마지막 UI 배치 기준입니다. */
+        struct LayoutReport
+        {
+            string  _newestTextFontFamily{};     ///< 가장 최근 줄의 본문을 그리는 글꼴 패밀리(테마 시트가 정한 것). 화면이 없거나 카탈로그 기본 패밀리면 빈 글
+            float32 _newestTextFontSize{ 0.0f }; ///< 가장 최근 줄의 본문 글 크기(크기 설정을 곱한 값). 화면이 없으면 0
+            uint32  _maxWrappedLineCount{ 0 };   ///< 보이는 줄 가운데 가장 많이 접힌 본문의 줄 수
+            bool    _bOverflow{ false };         ///< 본문이 잘렸거나(`TextLayoutResult::_bTruncated`) 자기 칸 · 화면 폭을 넘었다
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::EngineScopeUtil::getSubsystem<UISubtitleSubsystem>()`, 게임은 `GameInstanceSubsystem::getSubsystem<UISubtitleSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
@@ -106,17 +106,17 @@ namespace sw
         /** @brief 지금 보이는(시간이 흐르는) 줄 수입니다. 설정이 꺼져 있어도 셉니다. */
         uint32 getActiveLineCount() const { return static_cast<uint32>( _listActive.size() ); }
         /** @brief 지금 보이는 줄 @p index(0 = 가장 오래된 것)입니다. */
-        const UISubtitleLine& getActiveLine( uint32 index ) const { return _listActive[index]; }
+        const Line& getActiveLine( uint32 index ) const { return _listActive[index]; }
         /** @brief 자막 화면입니다(열려 있지 않으면 무효 핸들). */
         UIScreenHandle getScreen() const { return _screen.getHandle(); }
         /** @brief 보이는 줄의 마지막 배치 결과(글 크기 · 접힌 줄 수 · 넘침)입니다. 화면이 없으면 빈 결과입니다. */
-        UISubtitleLayoutReport makeLayoutReport() const;
+        LayoutReport makeLayoutReport() const;
 
     private:
         /** @brief 떠 있는 자막 화면입니다. 새로 열면 줄 슬롯을 확인하고 문서의 크기 · 바탕을 읽습니다. 열지 못했거나 슬롯이 모자라면 오류를 한 번 남기고 다시 시도하지 않으며 nullptr 입니다. */
         UIScreen* getOrCreateScreen();
         /** @brief 줄 슬롯 @p slot 을 줄 @p pLine 으로 맞춥니다(nullptr 이면 접습니다). 바뀐 필드만 씁니다. */
-        void applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity );
+        void applySlot( UIScreen& screen, uint32 slot, const Line* pLine, float32 sizeScale, float32 backgroundOpacity );
         /** @brief 줄 @p lineID 를 지금 내립니다(보이는 중이든 기다리는 중이든). 없는 번호면 아무 일도 하지 않습니다. */
         void remove( uint32 lineID );
         /**
@@ -174,15 +174,15 @@ namespace sw
         vector<hashed_string>     _listSlotName;       ///< 줄 슬롯마다 `Line<n>` · `Speaker<n>` · `Text<n>` 이름입니다(`configure` 가 만든다 — 프레임마다 이름을 짓고 해시하지 않는다).
         UISubsystem*              _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
         Subscription              _updateSubscription; ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
-        vector<UISubtitleLine>    _listActive;         ///< 보이는 줄입니다(오래된 것이 앞).
+        vector<Line>              _listActive;         ///< 보이는 줄입니다(오래된 것이 앞).
         PROPERTY( NoSave )
-        vector<UISubtitleLine> _listQueued;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
-        UIBrush                _authoredBackground;      ///< 문서에 적힌 줄 바탕입니다(알파는 설정이 바꿉니다).
-        float32                _authoredTextFontSize;    ///< 문서에 적힌 텍스트 크기입니다(크기 설정이 곱합니다).
-        float32                _authoredSpeakerFontSize; ///< 문서에 적힌 화자 이름 크기입니다.
-        UIOverlayScreen        _screen;                  ///< 자막 화면(열지 못했거나 슬롯이 모자라면 다시 열지 않는다)
-        IDAllocator<uint32>    _lineIDAllocator;
-        uint8                  _bGamePaused : 1; ///< 게임이 멈췄다(`setGamePaused`)
+        vector<Line>        _listQueued;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
+        UIBrush             _authoredBackground;      ///< 문서에 적힌 줄 바탕입니다(알파는 설정이 바꿉니다).
+        float32             _authoredTextFontSize;    ///< 문서에 적힌 텍스트 크기입니다(크기 설정이 곱합니다).
+        float32             _authoredSpeakerFontSize; ///< 문서에 적힌 화자 이름 크기입니다.
+        UIOverlayScreen     _screen;                  ///< 자막 화면(열지 못했거나 슬롯이 모자라면 다시 열지 않는다)
+        IDAllocator<uint32> _lineIDAllocator;
+        uint8               _bGamePaused : 1; ///< 게임이 멈췄다(`setGamePaused`)
 
         SW_SUBSYSTEM_SLOT( UISubtitleSubsystem, Required, GameVisible );
     };

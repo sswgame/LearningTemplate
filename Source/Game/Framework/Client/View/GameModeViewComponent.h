@@ -213,30 +213,6 @@ namespace sw
     };
 
     /**
-     * @struct GameModeViewBatch
-     * @brief 뷰에 스스로 등록한 모습 묶음(`PrefabViewPool` · `PrefabViewPoolSet`) 하나입니다. 베이스가 형식을 모른 채 비우기 · 끄기 · 지우기를 부른다.
-     */
-    struct GameModeViewBatch
-    {
-        void* _pBatch;
-        void ( *_pBegin )( void* );
-        void ( *_pEnd )( void*, GameObjectManager& );
-        void ( *_pDestroy )( void*, GameObjectManager& );
-
-        /** @brief `begin()` · `end( manager )` · `destroyAll( manager )` 를 가진 묶음 @p batch 의 줄입니다. 묶음은 뷰의 멤버라 뷰보다 먼저 사라지지 않는다. */
-        template <typename TBatch>
-        static GameModeViewBatch of( TBatch& batch )
-        {
-            return GameModeViewBatch{ &batch, []( void* pBatch )
-            { static_cast<TBatch*>( pBatch )->begin(); },
-                                      []( void* pBatch, GameObjectManager& manager )
-            { static_cast<TBatch*>( pBatch )->end( manager ); },
-                                      []( void* pBatch, GameObjectManager& manager )
-            { static_cast<TBatch*>( pBatch )->destroyAll( manager ); } };
-        }
-    };
-
-    /**
      * @class GameModeViewComponent
      * @brief 디렉터 하나를 보이는 클라이언트 컴포넌트의 공통 몫입니다 — 디렉터 찾기 · 열린 판에서만 갱신 · 틱 뒤 게임 스레드 · 입력 거르기를 맡습니다.
      * @details 디렉터는 같은 오브젝트에 먼저 붙인다. 등록에서 찾아 핸들로 들고, 없으면 플레이가 시작될 때 오류 하나를 남긴다(편집 중에는 컴포넌트를 하나씩 더하는 동안 비어 있다).
@@ -248,6 +224,30 @@ namespace sw
     class SW_GAME_API GameModeViewComponent : public Component
     {
     public:
+        /**
+         * @struct Batch
+         * @brief 뷰에 스스로 등록한 모습 묶음(`PrefabViewPool` · `PrefabViewPoolSet`) 하나입니다. 베이스가 형식을 모른 채 비우기 · 끄기 · 지우기를 부른다.
+         */
+        struct Batch
+        {
+            void* _pBatch;
+            void ( *_pBegin )( void* );
+            void ( *_pEnd )( void*, GameObjectManager& );
+            void ( *_pDestroy )( void*, GameObjectManager& );
+
+            /** @brief `begin()` · `end( manager )` · `destroyAll( manager )` 를 가진 묶음 @p batch 의 줄입니다. 묶음은 뷰의 멤버라 뷰보다 먼저 사라지지 않는다. */
+            template <typename TBatch>
+            static Batch of( TBatch& batch )
+            {
+                return Batch{ &batch, []( void* pBatch )
+                { static_cast<TBatch*>( pBatch )->begin(); },
+                              []( void* pBatch, GameObjectManager& manager )
+                { static_cast<TBatch*>( pBatch )->end( manager ); },
+                              []( void* pBatch, GameObjectManager& manager )
+                { static_cast<TBatch*>( pBatch )->destroyAll( manager ); } };
+            }
+        };
+
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
@@ -270,7 +270,7 @@ namespace sw
          * @brief 모습 묶음을 이 뷰에 등록합니다. 뷰를 받는 묶음 생성자(`PrefabViewPool{ *this }`)가 부르므로 파생은 부르지 않는다.
          * @details 등록한 묶음은 플레이가 끝날 때 베이스가 지우고, 묶음 목록 없는 `drawFrame` 이 프레임마다 비우고 끈다 — 묶음 하나를 더할 때 멤버 선언 밖에 적을 곳이 없다.
          */
-        void registerViewBatch( const GameModeViewBatch& batch ) { _listViewBatch.push_back( batch ); }
+        void registerViewBatch( const Batch& batch ) { _listViewBatch.push_back( batch ); }
 
     protected:
         explicit GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding );
@@ -367,7 +367,7 @@ namespace sw
         PROPERTY( NoSave )
         TComponentHandle<GameModeComponent> _gameMode;
         PROPERTY( NoSave )
-        vector<GameModeViewBatch> _listViewBatch; ///< 스스로 등록한 모습 묶음(멤버의 주소 — 생성자에서 채워지고 바뀌지 않는다)
+        vector<Batch> _listViewBatch; ///< 스스로 등록한 모습 묶음(멤버의 주소 — 생성자에서 채워지고 바뀌지 않는다)
         PROPERTY( NoSave )
         unique_ptr<UIViewModel> _hudViewModel; ///< HUD 가 보는 값(`ensureHUDViewModel` 이 만들고 `onEndPlay` 가 지운다. HUD 는 빌려 쓴다)
         PROPERTY( NoSave )

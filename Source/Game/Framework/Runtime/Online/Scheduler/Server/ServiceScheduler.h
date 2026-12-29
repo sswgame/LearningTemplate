@@ -63,19 +63,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 작업 하나의 일정입니다. */
-    struct ScheduleDef
-    {
-        string           _jobID{}; ///< `[0-9a-z_.]`
-        UnixMilliseconds _windowStart{};
-        UnixMilliseconds _windowEnd{};
-        Duration         _lease{ Duration::fromSeconds( 10 * constant::time::kSecondsPerMinute ) };
-        int32            _minuteOfDay{ 0 }; ///< UTC 0..1439
-        int32            _dayOfWeek{ 0 };   ///< Weekly 에서 쓴다. 0 은 월요일(ISO)
-        Duration         _interval{};       ///< Interval — 1 분 이상
-        ScheduleType     _type{ ScheduleType::Daily };
-    };
-
     /** @brief 차지한 회차 하나입니다. */
     struct ScheduledRun
     {
@@ -95,6 +82,19 @@ namespace sw
     class SW_GAME_API ServiceScheduler
     {
     public:
+        /** @brief 작업 하나의 일정입니다. */
+        struct ScheduleDef
+        {
+            string           _jobID{}; ///< `[0-9a-z_.]`
+            UnixMilliseconds _windowStart{};
+            UnixMilliseconds _windowEnd{};
+            Duration         _lease{ Duration::fromSeconds( 10 * constant::time::kSecondsPerMinute ) };
+            int32            _minuteOfDay{ 0 }; ///< UTC 0..1439
+            int32            _dayOfWeek{ 0 };   ///< Weekly 에서 쓴다. 0 은 월요일(ISO)
+            Duration         _interval{};       ///< Interval — 1 분 이상
+            ScheduleType     _type{ ScheduleType::Daily };
+        };
+
         REFLECT_BODY( DevReflect );
 
         ServiceScheduler();

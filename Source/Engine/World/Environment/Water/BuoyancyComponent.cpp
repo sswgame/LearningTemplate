@@ -40,16 +40,16 @@ namespace sw
     float32 BuoyancyPontoon::computeBuoyantForce( float32 submergedFraction, float32 waterDensity, float32 gravityMagnitude ) const
     {
         const float32 radius       = _radius;
-        const float32 sphereVolume = PhysicsShapeVolumeSamples::kSphereVolumeFactor * radius * radius * radius;
+        const float32 sphereVolume = PhysicsShapeDesc3D::VolumeSamples::kSphereVolumeFactor * radius * radius * radius;
         return waterDensity * gravityMagnitude * sphereVolume * submergedFraction;
     }
 
-    uint32 BuoyancyPontoon::makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outArrPontoon )[PhysicsShapeVolumeSamples::kMaxCount] )
+    uint32 BuoyancyPontoon::makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outArrPontoon )[PhysicsShapeDesc3D::VolumeSamples::kMaxCount] )
     {
-        const PhysicsShapeVolumeSamples samples = shape.makeVolumeSamples();
+        const PhysicsShapeDesc3D::VolumeSamples samples = shape.makeVolumeSamples();
         if ( samples._volume <= 0.0f || samples._count == 0 )
             return 0;
-        const float32  radius     = MathUtil::pow( samples._volume / ( PhysicsShapeVolumeSamples::kSphereVolumeFactor * static_cast<float32>( samples._count ) ), 1.0f / 3 );
+        const float32  radius     = MathUtil::pow( samples._volume / ( PhysicsShapeDesc3D::VolumeSamples::kSphereVolumeFactor * static_cast<float32>( samples._count ) ), 1.0f / 3 );
         const float4x4 shapeLocal = float4x4::makeTrs( shape._localPosition, shape._localRotation, float3{ 1, 1, 1 } );
         for ( uint32 index = 0; index < samples._count; ++index )
         {

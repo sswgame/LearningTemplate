@@ -15,8 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 #include <limits>
 
@@ -45,8 +45,8 @@ namespace
     { return sw::test::ReflectedFieldRead::read<bool>( room, "_bCleared" ); }
 
     /** @brief 룸이 쓰는 배치입니다. `_layout` 은 `PROPERTY( NoSave )` 칸이다. */
-    const sw::ActionCombatRoomLayout& getLayout( const sw::ActionCombatRoom& room )
-    { return sw::test::ReflectedFieldRead::readReference<sw::ActionCombatRoomLayout>( room, "_layout" ); }
+    const sw::ActionCombatRoom::Layout& getLayout( const sw::ActionCombatRoom& room )
+    { return sw::test::ReflectedFieldRead::readReference<sw::ActionCombatRoom::Layout>( room, "_layout" ); }
 
     // 시간은 0.25 초 스텝이라 float 오차가 없다. 공격 피해 34, 공격 상자는 앞 0.85 중심 반지름 0.45, 몸은 반지름 0.28 이다.
     constexpr const utf8* kRoomMonsterXML = R"(<MonsterCatalog>
@@ -147,7 +147,7 @@ namespace
         /** @brief 적 하나를 세운 보스 룸을 시작합니다. 보스 룸은 `getBossHPFill` 로 체력이 보인다. */
         static void startBossWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
         {
-            sw::ActionCombatRoomLayout   layout;
+            sw::ActionCombatRoom::Layout layout;
             sw::MonsterSpawnDef          spawn;
             spawn._monsterID = monsterID;
             spawn._position  = position;
@@ -158,7 +158,7 @@ namespace
 
         static void startHallWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
         {
-            sw::ActionCombatRoomLayout   layout;
+            sw::ActionCombatRoom::Layout layout;
             sw::MonsterSpawnDef          spawn;
             spawn._monsterID = monsterID;
             spawn._position  = position;
@@ -726,7 +726,7 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
         lastReturn = event._returnMapPath;
     } );
 
-    sw::ActionCombatRoomSite site;
+    sw::ActionCombatRoom::Site site;
     site._mapPath       = "map/boss";
     site._zoneID        = "zone1";
     site._returnMapPath = "map/field";
@@ -842,15 +842,15 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     };
     const float32 nan      = std::numeric_limits<float32>::quiet_NaN();
     const float32 infinity = std::numeric_limits<float32>::infinity();
-    expectRejected( typeAt, static_cast<int64>( 9 ) );                               // 종류
-    expectRejected( clearedAt, static_cast<uint8>( 2 ) );                            // 클리어 표시
-    expectRejected( kCombatantAt, nan );                                             // 위치
-    expectRejected( kCombatantAt + 4, infinity );                                    // 위치
-    expectRejected( kCombatantAt + 8, nan );                                         // 체력
-    expectRejected( kCombatantAt + 8, -1.0f );                                       // 체력
-    expectRejected( kCombatantAt + 8, 11.0f );                                       // 최대 10 초과
-    expectRejected( kCombatantAt + 24, static_cast<uint16>( 1 ) );                   // 종 인덱스 범위 밖
-    expectRejected( kCombatantAt + 26, static_cast<uint8>( 4 ) );                    // 생존 · 휴면 깃발의 없는 비트
+    expectRejected( typeAt, static_cast<int64>( 9 ) );                                          // 종류
+    expectRejected( clearedAt, static_cast<uint8>( 2 ) );                                       // 클리어 표시
+    expectRejected( kCombatantAt, nan );                                                        // 위치
+    expectRejected( kCombatantAt + 4, infinity );                                               // 위치
+    expectRejected( kCombatantAt + 8, nan );                                                    // 체력
+    expectRejected( kCombatantAt + 8, -1.0f );                                                  // 체력
+    expectRejected( kCombatantAt + 8, 11.0f );                                                  // 최대 10 초과
+    expectRejected( kCombatantAt + 24, static_cast<uint16>( 1 ) );                              // 종 인덱스 범위 밖
+    expectRejected( kCombatantAt + 26, static_cast<uint8>( 4 ) );                               // 생존 · 휴면 깃발의 없는 비트
     expectRejected( projectileEnd - ProjectileAt::kStateOffsetPosition, nan );                  // 탄 위치
     expectRejected( projectileEnd - ProjectileAt::kStateOffsetPosition + 8, 1.0f );             // 탄 위치 Z(룸 평면 밖)
     expectRejected( projectileEnd - ProjectileAt::kStateOffsetVelocity, infinity );             // 탄 속도
@@ -900,7 +900,7 @@ SW_TEST_CASE( ActionCombatRoomTest, RoomDeterminism )
 
     const auto setup = []( sw::ActionCombatRoom& room )
     {
-        sw::ActionCombatRoomLayout layout;
+        sw::ActionCombatRoom::Layout layout;
         for ( const sw::MonsterSpawnDef& spawn : {
                   sw::MonsterSpawnDef{    kWalker,  sw::float2{ 3.0f, 1.0f }},
                   sw::MonsterSpawnDef{    kGunner, sw::float2{ -2.0f, 2.0f }},
@@ -931,7 +931,7 @@ SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
     sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom         room;
-    sw::ActionCombatRoomLayout   layout;
+    sw::ActionCombatRoom::Layout layout;
     sw::MonsterSpawnDef          nearSpawn;
     nearSpawn._monsterID = kGrunt;
     nearSpawn._position  = sw::float2{ 1.0f, 0.0f };
@@ -1005,7 +1005,7 @@ SW_TEST_CASE( ActionCombatRoomTest, HeldAndDormantEnemiesStandAndStrikesKill )
     sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    sw::ActionCombatRoomLayout layout;
+    sw::ActionCombatRoom::Layout layout;
     layout._listHallSpawn = {
         sw::MonsterSpawnDef{kWalker,  sw::float2{ 5.0f, 0.0f }},
         sw::MonsterSpawnDef{kWalker, sw::float2{ -5.0f, 0.0f }}

@@ -310,8 +310,8 @@ namespace sw
         placeBody( manager, _playerBody, bAlive, director.getMotor().getPosition(), float3( halfExtents._x * 2.0f, halfExtents._y * 2.0f, halfExtents._x * 2.0f ) );
         const DeathDrop& corpse = director.getRespawnState().getCorpse();
         placeBody( manager, _corpseBody, corpse._bActive == SW_TRUE, corpse._position, _markerSize );
-        const vector<MetroidvaniaEnemy>& listEnemy  = director.getEnemies();
-        bool                             bRushShown = false;
+        const vector<MetroidvaniaGameModeComponent::Enemy>& listEnemy  = director.getEnemies();
+        bool                                                bRushShown = false;
         for ( size_t index = 0; index < listEnemy.size(); ++index )
         {
             const bool             bRush       = listEnemy[index]._bRush == SW_TRUE;

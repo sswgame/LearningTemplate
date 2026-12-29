@@ -32,42 +32,6 @@ namespace sw
     SW_DECLARE_DELEGATE( bool, DLCEntitlementDelegate, uint32 );
 
     /**
-     * @struct MountedPack
-     * @brief VFS 에 마운트된 팩 하나와 그 우선순위입니다.
-     */
-    struct MountedPack
-    {
-        string                 _domainName{};          ///< 팩이 적은 마운트 도메인(`engine` · `common` · `game`). 패치 팩은 빈 글이다(항목이 전체 경로)
-        int32                  _priority{ 0 };         ///< 높을수록 우선 탐색
-        shared_ptr<PackReader> _pReader;               ///< 읽는 쪽이 잠금 밖에서 쓰는 동안 언마운트돼도 살아 있게 함께 든다
-        vector<uint64>         _listRemovedPathHash{}; ///< 패치 팩이 지운 전체 경로의 해시(정렬). 이 팩보다 낮은 우선순위의 같은 경로를 가린다(`mountPatchPack`)
-    };
-
-    /**
-     * @struct PackFolderScan
-     * @brief 팩 폴더 하나를 훑어 읽은 값입니다. `readFolder` 가 바이너리 목록 파일을 읽어 채우고, `PackManager::mountPackFolder` 가 받아 마운트합니다.
-     */
-    struct SW_API PackFolderScan
-    {
-        AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
-        vector<DiskPath>          _listDomainFile{};     ///< 도메인 폴더(`PackFolderLayout::findDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
-        vector<PackPatchManifest> _listPatchManifest{};  ///< 팩 폴더 바로 아래의 패치 목록(`*.packpatch`)
-        optional<PackBuildRecord> _installedBuild{};     ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
-        vector<string>            _listRequiredDomain{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
-
-        /**
-         * @brief 팩 폴더 @p packsFolder 의 도메인 폴더 파일을 모으고 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
-         * @details 파일은 콘텐츠 소스 @p source 로 읽는다. 디스크 경로로 열리지 않는 팩(APK 안의 팩)도 같은 길이다.
-         *          빌드 기록 파일이 없으면 비워 두고 true 다. 기본 팩을 마운트한 뒤 패치를 얹을 때 마운트가 오류로 멈춘다.
-         *          청크 목록은 도메인 팩 안의 항목이라 마운트가 읽는다(`PackManager::mountPackFolder`). 패치 목록의 서명도 마운트가 본다.
-         *          언리얼도 pak 마운트(`FPakPlatformFile`)와 청크 · 패치 목록 읽기(ChunkDownloader 매니페스트)를 나눈다 — 이 값이 그 경계다.
-         * @return 폴더가 없거나 도메인 폴더의 파일이 없거나, 목록을 다 훑지 못했거나, 패치 목록 · 기록 하나라도 읽지 못하면 false 입니다(이유는 로그로 남긴다).
-         *         그러면 팩을 하나도 마운트하지 않는다.
-         */
-        [[nodiscard]] static bool readFolder( const IContentFileSource& source, const AbsolutePath& packsFolder, PackFolderScan& outScan );
-    };
-
-    /**
      * @class PackManager
      * @brief 여러 .pack 파일을 우선순위 스택으로 마운트하고 O(1) VFS 읽기를 제공하는 매니저입니다.
      */
@@ -75,6 +39,42 @@ namespace sw
     class SW_API PackManager
     {
     public:
+        /**
+         * @struct MountedPack
+         * @brief VFS 에 마운트된 팩 하나와 그 우선순위입니다.
+         */
+        struct MountedPack
+        {
+            string                 _domainName{};          ///< 팩이 적은 마운트 도메인(`engine` · `common` · `game`). 패치 팩은 빈 글이다(항목이 전체 경로)
+            int32                  _priority{ 0 };         ///< 높을수록 우선 탐색
+            shared_ptr<PackReader> _pReader;               ///< 읽는 쪽이 잠금 밖에서 쓰는 동안 언마운트돼도 살아 있게 함께 든다
+            vector<uint64>         _listRemovedPathHash{}; ///< 패치 팩이 지운 전체 경로의 해시(정렬). 이 팩보다 낮은 우선순위의 같은 경로를 가린다(`mountPatchPack`)
+        };
+
+        /**
+         * @struct FolderScan
+         * @brief 팩 폴더 하나를 훑어 읽은 값입니다. `readFolder` 가 바이너리 목록 파일을 읽어 채우고, `PackManager::mountPackFolder` 가 받아 마운트합니다.
+         */
+        struct SW_API FolderScan
+        {
+            AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
+            vector<DiskPath>          _listDomainFile{};     ///< 도메인 폴더(`PackFolderLayout::findDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
+            vector<PackPatchManifest> _listPatchManifest{};  ///< 팩 폴더 바로 아래의 패치 목록(`*.packpatch`)
+            optional<PackBuildRecord> _installedBuild{};     ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
+            vector<string>            _listRequiredDomain{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
+
+            /**
+             * @brief 팩 폴더 @p packsFolder 의 도메인 폴더 파일을 모으고 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
+             * @details 파일은 콘텐츠 소스 @p source 로 읽는다. 디스크 경로로 열리지 않는 팩(APK 안의 팩)도 같은 길이다.
+             *          빌드 기록 파일이 없으면 비워 두고 true 다. 기본 팩을 마운트한 뒤 패치를 얹을 때 마운트가 오류로 멈춘다.
+             *          청크 목록은 도메인 팩 안의 항목이라 마운트가 읽는다(`PackManager::mountPackFolder`). 패치 목록의 서명도 마운트가 본다.
+             *          언리얼도 pak 마운트(`FPakPlatformFile`)와 청크 · 패치 목록 읽기(ChunkDownloader 매니페스트)를 나눈다 — 이 값이 그 경계다.
+             * @return 폴더가 없거나 도메인 폴더의 파일이 없거나, 목록을 다 훑지 못했거나, 패치 목록 · 기록 하나라도 읽지 못하면 false 입니다(이유는 로그로 남긴다).
+             *         그러면 팩을 하나도 마운트하지 않는다.
+             */
+            [[nodiscard]] static bool readFolder( const IContentFileSource& source, const AbsolutePath& packsFolder, FolderScan& outScan );
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief @p fileSource 로 팩 파일을 엽니다. 관리자보다 오래 살아야 하므로 임시 객체는 받지 않는다. */
         explicit PackManager( const IContentFileSource& fileSource );
@@ -99,7 +99,7 @@ namespace sw
         [[nodiscard]] bool mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust = nullptr );
         /**
          * @brief 청크 목록(`getChunkManifest`)에 든 미룬 청크 팩 @p packFileName(파일 이름)을 팩 폴더의 `chunks/` 에서 마운트합니다. 씬을 열 때 `PackChunkLoader` 가 부른다.
-         * @details 서명 채널(`setPatchTrust`)이면 목록의 색인 요약(`PackChunkPackFile::_indexSHA256`)으로 연다. 목록은 읽을 때 서명을 확인했으므로(`PackFolderScan::readFolder`)
+         * @details 서명 채널(`setPatchTrust`)이면 목록의 색인 요약(`PackChunkPackFile::_indexSHA256`)으로 연다. 목록은 읽을 때 서명을 확인했으므로(`FolderScan::readFolder`)
          *          디스크에 있던 청크도 받은 청크도 서명한 바이트만 붙는다. 신뢰 설정이 없는 채널은 `mountPack` 과 같다.
          * @return 목록에 없는 팩이거나, 신뢰의 제공자가 내려갔거나, 마운트가 지면 이유를 남기고 false 입니다.
          */
@@ -194,14 +194,14 @@ namespace sw
         [[nodiscard]] bool collectPatchPackTexts( string_view fileName, vector<string>& outListText, vector<string>& outListSource ) const;
 
         /**
-         * @brief 훑은 팩 폴더 @p scan(`PackFolderScan::readFolder`)의 .pack 파일을 표준 우선순위로 마운트하고, 패치 목록이 있으면 그 패치를 사슬 순서로 적용합니다.
-         * @return 붙은 팩이 없으면, 필수 도메인(`PackFolderScan::_listRequiredDomain`)이 하나라도 빠지면(대상에 빠진 도메인 이름), 청크 목록을 읽지 못하거나 서명 채널에서
+         * @brief 훑은 팩 폴더 @p scan(`FolderScan::readFolder`)의 .pack 파일을 표준 우선순위로 마운트하고, 패치 목록이 있으면 그 패치를 사슬 순서로 적용합니다.
+         * @return 붙은 팩이 없으면, 필수 도메인(`FolderScan::_listRequiredDomain`)이 하나라도 빠지면(대상에 빠진 도메인 이름), 청크 목록을 읽지 못하거나 서명 채널에서
          *         서명이 없거나 틀리면, 패치를 다 적용하지 못하면 오류입니다. 오류면 이 호출이 마운트한 팩을 모두 내리고 팩 폴더 · 청크 목록도 받지 않는다.
          * @details 도메인 폴더의 팩만 마운트한다. `chunks/` 의 팩(씬 청크 · 공유 청크)은 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          *          패치 목록이 가리키는 팩은 기본 팩으로 마운트하지 않는다. 설치된 빌드는 `_installedBuild` 가 밝히고, 거기서 이어지는 패치를
          *          모두 적용한다(`mountPatchChain`). 빌드 기록이 없거나 사슬이 끊기거나 갈리거나 패치 팩이 없으면 실패다.
          */
-        [[nodiscard]] expected<void> mountPackFolder( const PackFolderScan& scan );
+        [[nodiscard]] expected<void> mountPackFolder( const FolderScan& scan );
         /**
          * @brief `mountPackFolder` 가 받은 청크 목록(도메인 기본 팩마다의 `chunks.packchunks` 항목을 모두 합친 것)입니다. 항목이 없으면 빈 목록이다(미루는 청크가 없다).
          * @details 목록에 든 팩은 기동 때 마운트하지 않았다 — 씬을 열 때 `PackChunkLoader` 가 마운트한다.
@@ -249,7 +249,7 @@ namespace sw
          * @brief @p scan 의 설치된 빌드부터 이어지는 순서로 그 패치 목록의 패치를 높은 우선순위에 마운트합니다.
          * @param listMountedPath 마운트한 패치 팩 경로를 뒤에 덧붙입니다(실패했을 때 호출자가 내린다).
          */
-        [[nodiscard]] bool mountPatchChain( const PackFolderScan& scan, vector<DiskPath>& listMountedPath );
+        [[nodiscard]] bool mountPatchChain( const FolderScan& scan, vector<DiskPath>& listMountedPath );
         /**
          * @brief @p listMountedPath 의 팩이 든 청크 목록 항목(`PackChunkManifest::kEntryName`)을 모두 합쳐 @p outManifest 에 담습니다.
          * @details 신뢰 설정이 있으면 항목 바이트를 같은 팩의 분리 서명 항목(`kSignatureEntryName`)으로 확인한 뒤에야 읽는다. 기본 팩은 서명하지 않으므로

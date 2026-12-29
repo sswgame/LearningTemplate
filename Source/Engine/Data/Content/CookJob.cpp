@@ -84,7 +84,7 @@ namespace sw
                 vector<AbsolutePath> listFile;
                 // 도중에 멈춘 목록의 해시는 믿을 수 없다(경로는 `FileUtil::collectFiles` 가 알린다). 부르는 쪽은 오류를 "바뀌었다" 로 다뤄 다시 굽는다.
                 if ( FileUtil::collectFiles( folderPath, extension, listFile, ScanDepth::Recursive ) == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "the cook input folder could not be listed", folderPath.str() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "the cook input folder could not be listed", folderPath.str() } );
                 return optional<uint64>{ computeListingHash( folderPath, listFile ) };
             }
 
@@ -200,7 +200,7 @@ namespace sw
                 break;
             }
         }
-        return unexpected( Error{ ErrorType::InvalidArgument, "unknown cook input type" } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "unknown cook input type" } );
     }
 
     void CookInput::write( ByteWriter& writer ) const

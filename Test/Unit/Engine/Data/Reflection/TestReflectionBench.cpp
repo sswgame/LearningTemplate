@@ -140,8 +140,8 @@ SW_TEST_CASE( ReflectionBenchTest, CallWithTextCost, ._pTags = "bench", ._pDisab
     static constexpr int32 kCallCount = 200000;
     const TypeInfo* const  pType      = InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const FunctionInfo* const pHeal     = pType->findMethod( hashed_string( "heal" ), TypeScope::Own );
-    const FunctionInfo* const pDescribe = pType->findMethod( hashed_string( "describe" ), TypeScope::Own );
+    const FunctionInfo* const pHeal     = pType->findMethod( hashed_string( "heal" ), TypeInfo::Scope::Own );
+    const FunctionInfo* const pDescribe = pType->findMethod( hashed_string( "describe" ), TypeInfo::Scope::Own );
     SW_REQUIRE_NOT_NULL( pHeal );
     SW_REQUIRE_NOT_NULL( pDescribe );
 

@@ -102,16 +102,6 @@ namespace sw::test
     /** @brief 매개변수 케이스 원소의 안정 이름입니다(`_pTestName` 칸). 없으면 nullptr 이고 이름은 번호다. */
     using TestParamNameFunction = const utf8* (*)( size_t index );
 
-    /** @brief 원소 형식 @p TParam 에 `_pTestName` 칸이 있는지입니다. */
-    template <typename TParam, typename = void>
-    struct HasTestName : std::false_type
-    {
-    };
-    template <typename TParam>
-    struct HasTestName<TParam, std::void_t<decltype( std::declval<const TParam&>()._pTestName )>> : std::true_type
-    {
-    };
-
     /**
      * @brief `SW_TEST_CASE_EACH` 가 두는 정적 등록자입니다 — 원소마다 이름(`<기본 이름>/<안정 이름 또는 번호>`)과 등록 줄을 만들어 올린다.
      * @details 안정 이름이 비었거나 겹치면 등록표가 거절하고 알린다(같은 이름의 케이스 둘은 거르개 · 보고가 가르지 못한다).
@@ -120,6 +110,16 @@ namespace sw::test
      */
     struct SW_API TestCaseEachAutoRegister
     {
+        /** @brief 원소 형식 @p TParam 에 `_pTestName` 칸이 있는지입니다. */
+        template <typename TParam, typename = void>
+        struct HasTestName : std::false_type
+        {
+        };
+        template <typename TParam>
+        struct HasTestName<TParam, std::void_t<decltype( std::declval<const TParam&>()._pTestName )>> : std::true_type
+        {
+        };
+
         TestCaseEachAutoRegister( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, source_location location,
                                const TestCaseParams& params ) noexcept;
         ~TestCaseEachAutoRegister();

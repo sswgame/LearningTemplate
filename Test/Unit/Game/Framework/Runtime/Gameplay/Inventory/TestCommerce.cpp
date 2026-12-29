@@ -111,8 +111,8 @@ SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
     SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) );
     SW_EXPECT_EQUAL( 0, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
 
-    int64                              paid = 0;
-    const sw::vector<sw::ItemStack>    listPotion{
+    int64                           paid = 0;
+    const sw::vector<sw::ItemStack> listPotion{
         { CommerceFixture::name( "potion" ), 2 }
     };
     SW_EXPECT_TRUE( shop.buyCart( barter, listPotion, fixture._wallet, bag, &paid ) == sw::ShopResult::Ok );
@@ -142,9 +142,9 @@ SW_TEST_CASE( CommerceTest, StatDeltaComparesWornAndOfferedItem )
 
 SW_TEST_CASE( CommerceTest, NPCGuildRanksUpByCommissionAndKeepsItemsWhenShort )
 {
-    CommerceFixture   fixture;
-    sw::Inventory     bag{ fixture._items, 4 };
-    sw::NPCGuildRules rules{};
+    CommerceFixture     fixture;
+    sw::Inventory       bag{ fixture._items, 4 };
+    sw::NPCGuild::Rules rules{};
     rules._currency             = CommerceFixture::gold();
     rules._commissionItem       = CommerceFixture::name( "potion" );
     rules._joinFee              = 10;
@@ -171,7 +171,7 @@ SW_TEST_CASE( CommerceTest, NPCGuildRanksUpByCommissionAndKeepsItemsWhenShort )
 
 SW_TEST_CASE( CommerceTest, NPCGuildStateRefusesCorruptMemberFlag )
 {
-    sw::NPCGuild guild{ sw::NPCGuildRules{} };
+    sw::NPCGuild guild{ sw::NPCGuild::Rules{} };
     sw::Archive  written;
     guild.writeState( written );
 
@@ -290,12 +290,12 @@ SW_TEST_CASE( CommerceTest, UnpaidBasketSurvivesState )
 
 SW_TEST_CASE( CommerceTest, BoundItemStaysOutOfParcelAndStall )
 {
-    CommerceFixture   fixture;
-    sw::DeliveryRules rates{};
+    CommerceFixture                  fixture;
+    sw::ParcelTracker::DeliveryRules rates{};
     rates._currency = CommerceFixture::gold();
     rates._baseFee  = 5;
-    sw::ParcelTracker board{ rates };
-    sw::StallRules    desc{};
+    sw::ParcelTracker      board{ rates };
+    sw::PlayerStall::Rules desc{};
     desc._currency = CommerceFixture::gold();
     sw::PlayerStall stall{ fixture._items, desc };
     sw::Inventory   bag{ fixture._items, 4 };
@@ -311,10 +311,10 @@ SW_TEST_CASE( CommerceTest, BoundItemStaysOutOfParcelAndStall )
 
 SW_TEST_CASE( CommerceTest, DebtDoesNotBlockFreeClaimOrBarter )
 {
-    CommerceFixture      fixture;
-    sw::ShopManager      shop{ fixture._shops, fixture._items };
-    sw::DeliveryRules    rates{};
-    sw::StorageVaultDesc vaultDesc{};
+    CommerceFixture                  fixture;
+    sw::ShopManager                  shop{ fixture._shops, fixture._items };
+    sw::ParcelTracker::DeliveryRules rates{};
+    sw::StorageVault::Desc           vaultDesc{};
     rates._currency        = CommerceFixture::gold();
     vaultDesc._slotsPerTab = 2;
     sw::ParcelTracker board{ rates };
@@ -341,8 +341,8 @@ SW_TEST_CASE( CommerceTest, DebtDoesNotBlockFreeClaimOrBarter )
 
 SW_TEST_CASE( CommerceTest, VaultDepositWithdrawExpandAndState )
 {
-    CommerceFixture      fixture;
-    sw::StorageVaultDesc desc{};
+    CommerceFixture        fixture;
+    sw::StorageVault::Desc desc{};
     desc._currency    = CommerceFixture::gold();
     desc._tabPrice    = 60;
     desc._slotsPerTab = 1;
@@ -372,8 +372,8 @@ SW_TEST_CASE( CommerceTest, VaultDepositWithdrawExpandAndState )
 
 SW_TEST_CASE( CommerceTest, BankInterestLoanLimitAndRepay )
 {
-    CommerceFixture fixture;
-    sw::BankRules   terms{};
+    CommerceFixture        fixture;
+    sw::BankAccount::Rules terms{};
     terms._currency    = CommerceFixture::gold();
     terms._loanLimit   = 100;
     terms._depositRate = 1000;
@@ -396,14 +396,14 @@ SW_TEST_CASE( CommerceTest, BankInterestLoanLimitAndRepay )
 
 SW_TEST_CASE( CommerceTest, ParcelFeeTravelAndReturn )
 {
-    CommerceFixture   fixture;
-    sw::DeliveryRules rates{};
+    CommerceFixture                  fixture;
+    sw::ParcelTracker::DeliveryRules rates{};
     rates._currency       = CommerceFixture::gold();
     rates._baseFee        = 5;
     rates._feePerDistance = 1;
     rates._holdDays       = 1;
-    sw::ParcelTracker    board{ rates };
-    sw::StorageVaultDesc desc{};
+    sw::ParcelTracker      board{ rates };
+    sw::StorageVault::Desc desc{};
     desc._slotsPerTab = 2;
     sw::StorageVault vault{ fixture._items, desc };
     sw::Inventory    bag{ fixture._items, 4 };
@@ -438,8 +438,8 @@ SW_TEST_CASE( CommerceTest, ParcelFeeTravelAndReturn )
 
 SW_TEST_CASE( CommerceTest, JobPaysByCargoConditionAndExpires )
 {
-    CommerceFixture    fixture;
-    sw::DeliveryJobDef job{};
+    CommerceFixture              fixture;
+    sw::DeliveryContract::JobDef job{};
     job._destination = CommerceFixture::name( "Harbor" );
     job._currency    = CommerceFixture::gold();
     job._reward      = 20;
@@ -464,8 +464,8 @@ SW_TEST_CASE( CommerceTest, JobPaysByCargoConditionAndExpires )
 
 SW_TEST_CASE( CommerceTest, JobCargoTravelsAndRunningDamagesIt )
 {
-    CommerceFixture    fixture;
-    sw::DeliveryJobDef job{};
+    CommerceFixture              fixture;
+    sw::DeliveryContract::JobDef job{};
     job._destination = CommerceFixture::name( "Harbor" );
     job._currency    = CommerceFixture::gold();
     job._reward      = 20;
@@ -499,8 +499,8 @@ SW_TEST_CASE( CommerceTest, JobCargoTravelsAndRunningDamagesIt )
 
 SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
 {
-    CommerceFixture fixture;
-    sw::StallRules  desc{};
+    CommerceFixture        fixture;
+    sw::PlayerStall::Rules desc{};
     desc._currency          = CommerceFixture::gold();
     desc._maxListings       = 2;
     desc._commissionPercent = 10;
@@ -529,8 +529,8 @@ SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
 
 SW_TEST_CASE( CommerceTest, AuctionEscrowsBidsAndSettlesByMail )
 {
-    CommerceFixture  fixture;
-    sw::AuctionRules rules{};
+    CommerceFixture         fixture;
+    sw::AuctionHouse::Rules rules{};
     rules._currency             = CommerceFixture::gold();
     rules._maxListingsPerSeller = 2;
     rules._durationDays         = 2;

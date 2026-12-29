@@ -76,7 +76,7 @@ namespace sw
                 const string       gameName = gameConfig._gameName;
                 const AbsolutePath folder   = pUserSettings->getUserFilePath().getParent().join( kPlatformFolderName ).join( gameName );
                 // 플랫폼 상태는 세이브와 다른 자리에 둔다(스토어 계정의 몫, 스팀 클라우드 자리). 봉인 없는 슬롯만 써서 암호 인터페이스를 받지 않는다.
-                const LocalStoreDesc              config{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( folder ) };
+                const LocalStoreBackendDesc::Desc config{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( folder ) };
                 expected<unique_ptr<ILocalStore>> store = LocalStoreBackendDesc::createLocalStore( gameName, config, LocalSealContext{} );
                 if ( store.has_value() == false )
                 {

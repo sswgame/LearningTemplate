@@ -393,7 +393,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, ResetAllPanelsRestoresTheStartVisibi
     panels.registerDefaultPanels();
     SW_REQUIRE_FALSE( panels.getPanels().empty() );
     bool bToolStartsOpen{ false };
-    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    for ( const EditorPanelCollectionSubsystem::Entry& entry : panels.getPanels() )
     {
         SW_REQUIRE_NOT_NULL( entry._pInstance.get() );
         bToolStartsOpen = bToolStartsOpen || ( entry._category != EditorPanelCategory::Core && entry._bOpenByDefault );
@@ -402,13 +402,13 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, ResetAllPanelsRestoresTheStartVisibi
     SW_EXPECT_TRUE( bToolStartsOpen ); // Prefab Overrides — 없어지면 아래 비교가 이 경우를 보지 못한다
 
     (void)panels.resetAllPanels();
-    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    for ( const EditorPanelCollectionSubsystem::Entry& entry : panels.getPanels() )
     {
         SW_EXPECT_EQUAL( entry._bOpenByDefault, entry._pInstance->isOpen() );
     }
 
     (void)panels.resetOptionalPanels();
-    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    for ( const EditorPanelCollectionSubsystem::Entry& entry : panels.getPanels() )
     {
         SW_EXPECT_EQUAL( entry._category == EditorPanelCategory::Core && entry._bOpenByDefault, entry._pInstance->isOpen() );
     }

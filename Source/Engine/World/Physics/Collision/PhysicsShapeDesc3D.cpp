@@ -20,7 +20,7 @@ namespace sw
         {
             optional<float3> ( *_pFindPrimitiveHalfExtents )( const PhysicsShapeDesc3D& shape );
             optional<float32> ( *_pFindCoreHalfLength )( const PhysicsShapeDesc3D& shape );
-            PhysicsShapeVolumeSamples ( *_pMakeVolumeSamples )( const PhysicsShapeDesc3D& shape );
+            PhysicsShapeDesc3D::VolumeSamples ( *_pMakeVolumeSamples )( const PhysicsShapeDesc3D& shape );
             void ( *_pDrawWireframe )( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color );
             bool _bTriangleSurface;
             bool _bUniformRadius;
@@ -44,14 +44,14 @@ namespace sw
             static optional<float32> findCapsuleCoreHalfLength( const PhysicsShapeDesc3D& shape ) { return shape._halfHeight; }
 
             /** @brief 가장 짧은 축을 뺀 두 축의 1/2 자리 넷 — 눕거나 기운 판자가 바로 서는 회전이 생긴다. */
-            static PhysicsShapeVolumeSamples makeBroadFaceSamples( const float3& halfExtents, float32 volume )
+            static PhysicsShapeDesc3D::VolumeSamples makeBroadFaceSamples( const float3& halfExtents, float32 volume )
             {
-                PhysicsShapeVolumeSamples samples;
+                PhysicsShapeDesc3D::VolumeSamples samples;
                 samples._volume    = volume;
-                samples._count     = PhysicsShapeVolumeSamples::kMaxCount;
+                samples._count     = PhysicsShapeDesc3D::VolumeSamples::kMaxCount;
                 const bool bShortX = halfExtents._x < halfExtents._y && halfExtents._x < halfExtents._z;
                 const bool bShortZ = bShortX == false && halfExtents._z < halfExtents._y;
-                for ( uint32 index = 0; index < PhysicsShapeVolumeSamples::kMaxCount; ++index )
+                for ( uint32 index = 0; index < PhysicsShapeDesc3D::VolumeSamples::kMaxCount; ++index )
                 {
                     const float32 signA = ( index & 1u ) != 0 ? kHalf : -kHalf;
                     const float32 signB = ( index & 2u ) != 0 ? kHalf : -kHalf;
@@ -65,13 +65,13 @@ namespace sw
                 return samples;
             }
 
-            static PhysicsShapeVolumeSamples makeBoxSamples( const PhysicsShapeDesc3D& shape )
+            static PhysicsShapeDesc3D::VolumeSamples makeBoxSamples( const PhysicsShapeDesc3D& shape )
             {
                 const float3& half = shape._halfExtents;
                 return makeBroadFaceSamples( half, 2 * half._x * ( 2 * half._y ) * ( 2 * half._z ) );
             }
 
-            static PhysicsShapeVolumeSamples makeHullSamples( const PhysicsShapeDesc3D& shape )
+            static PhysicsShapeDesc3D::VolumeSamples makeHullSamples( const PhysicsShapeDesc3D& shape )
             {
                 // shortcut: 껍질 부피 대신 점 상자의 절반으로 본다. 껍질 뜨기가 어긋나면 백엔드의 질량 속성(부피)을 읽는다.
                 float3 low{};
@@ -86,19 +86,19 @@ namespace sw
                 return makeBroadFaceSamples( size * kHalf, size._x * size._y * size._z / 2 );
             }
 
-            static PhysicsShapeVolumeSamples makeSphereSamples( const PhysicsShapeDesc3D& shape )
+            static PhysicsShapeDesc3D::VolumeSamples makeSphereSamples( const PhysicsShapeDesc3D& shape )
             {
-                PhysicsShapeVolumeSamples samples;
-                samples._volume = PhysicsShapeVolumeSamples::kSphereVolumeFactor * shape._radius * shape._radius * shape._radius;
+                PhysicsShapeDesc3D::VolumeSamples samples;
+                samples._volume = PhysicsShapeDesc3D::VolumeSamples::kSphereVolumeFactor * shape._radius * shape._radius * shape._radius;
                 samples._count  = 1;
                 return samples;
             }
 
-            static PhysicsShapeVolumeSamples makeCapsuleSamples( const PhysicsShapeDesc3D& shape )
+            static PhysicsShapeDesc3D::VolumeSamples makeCapsuleSamples( const PhysicsShapeDesc3D& shape )
             {
-                const float32             radius = shape._radius;
-                PhysicsShapeVolumeSamples samples;
-                samples._volume       = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + PhysicsShapeVolumeSamples::kSphereVolumeFactor * radius );
+                const float32                     radius = shape._radius;
+                PhysicsShapeDesc3D::VolumeSamples samples;
+                samples._volume       = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + PhysicsShapeDesc3D::VolumeSamples::kSphereVolumeFactor * radius );
                 samples._count        = 2;
                 samples._arrOffset[0] = float3{ 0.0f, kHalf * shape._halfHeight, 0.0f };
                 samples._arrOffset[1] = -samples._arrOffset[0];
@@ -143,8 +143,8 @@ namespace sw
             static void drawHullWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
             {
                 // 껍질의 면은 백엔드가 만든다. 점 사이의 별 모양(중심에서 각 점)으로 부피만 보이게 한다.
-                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
-                float3                     center{};
+                const PhysicsMeshShapeCache::ShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
+                float3                                     center{};
                 for ( const float3& point : geometry._listPoint )
                 {
                     center += point;
@@ -159,8 +159,8 @@ namespace sw
 
             static void drawMeshWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
             {
-                const PhysicsShapeGeometry geometry   = PhysicsMeshShapeCache::loadGeometry( shape );
-                const size_t               pointCount = geometry._listPoint.size();
+                const PhysicsMeshShapeCache::ShapeGeometry geometry   = PhysicsMeshShapeCache::loadGeometry( shape );
+                const size_t                               pointCount = geometry._listPoint.size();
                 for ( size_t index = 0; index + 2 < geometry._listIndex.size(); index += 3 )
                 {
                     const uint32 indexA           = geometry._listIndex[index];
@@ -210,7 +210,7 @@ namespace sw
         return row._pFindCoreHalfLength( *this );
     }
 
-    PhysicsShapeVolumeSamples PhysicsShapeDesc3D::makeVolumeSamples() const
+    PhysicsShapeDesc3D::VolumeSamples PhysicsShapeDesc3D::makeVolumeSamples() const
     {
         const PhysicsShapeTypeRow3D& row = PhysicsShapeDesc3DInternal::getRow( _type );
         if ( row._pMakeVolumeSamples == nullptr )

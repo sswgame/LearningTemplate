@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Online/HTTP/BlockingHTTPClient.h"
-
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Time/IClock.h"
+
+#include "Game/Framework/Runtime/Online/HTTP/TelemetryUploadSubsystem.h"
 
 namespace sw
 {
@@ -13,39 +13,39 @@ namespace sw
         constexpr Duration kMaxProgressWait = Duration::fromSeconds( 1 ); ///< 사건(응답 · 해석 끝 · 요청 시한)이 없을 때 한 번 잠드는 상한 — 깨우는 것은 사건이다
     } // namespace
 
-    BlockingHTTPClient::BlockingHTTPClient()
+    TelemetryUploadSubsystem::BlockingHTTPClient::BlockingHTTPClient()
         : _sendMutex{}
         , _client{ ClockReference::realTime(), HTTPProtocolMode::Negotiated }
     {
     }
 
-    BlockingHTTPClient::~BlockingHTTPClient()
+    TelemetryUploadSubsystem::BlockingHTTPClient::~BlockingHTTPClient()
     {
         shutdown();
     }
 
-    bool BlockingHTTPClient::initialize()
+    bool TelemetryUploadSubsystem::BlockingHTTPClient::initialize()
     {
         const ScopedDeferredLog deferredLog;
         scoped_lock<mutex>      lock{ _sendMutex };
         return _client.initialize( HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ); // 올리기 끝점이 `h2` 를 고를 때의 상한. 게임 클라이언트 프로세스라 온라인 서버 설정이 없다
     }
 
-    void BlockingHTTPClient::shutdown()
+    void TelemetryUploadSubsystem::BlockingHTTPClient::shutdown()
     {
         const ScopedDeferredLog deferredLog;
         scoped_lock<mutex>      lock{ _sendMutex };
         _client.shutdown();
     }
 
-    expected<void> BlockingHTTPClient::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
+    expected<void> TelemetryUploadSubsystem::BlockingHTTPClient::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
     {
         const ScopedDeferredLog deferredLog;
         scoped_lock<mutex>      lock{ _sendMutex };
         return _client.registerHostTLS( url, trustFile, trustOption );
     }
 
-    HTTPClientResponse BlockingHTTPClient::send( const HTTPClientRequest& request )
+    HTTPClientResponse TelemetryUploadSubsystem::BlockingHTTPClient::send( const HTTPClientRequest& request )
     {
         const ScopedDeferredLog    deferredLog;
         scoped_lock<mutex>         lock{ _sendMutex };

@@ -72,15 +72,4 @@ namespace sw
                 T::operator delete( pObject );
         }
     };
-
-    /** @brief 엔진 레이어와 Jolt 레이어 사이의 변환입니다. */
-    struct JoltLayerUtil
-    {
-        static constexpr JPH::uint kBroadPhaseLayerCount = 2;
-        static constexpr JPH::uint kObjectLayerCount     = CollisionLayers::kLayerCount * 2;
-
-        static JPH::ObjectLayer makeObjectLayer( uint8 layer, bool bMoving ) { return static_cast<JPH::ObjectLayer>( layer * 2u + ( bMoving ? 1u : 0u ) ); }
-        static uint8            getLayer( JPH::ObjectLayer objectLayer ) { return static_cast<uint8>( objectLayer / 2u ); }
-        static bool             isMoving( JPH::ObjectLayer objectLayer ) { return ( objectLayer & 1u ) != 0; }
-    };
 } // namespace sw

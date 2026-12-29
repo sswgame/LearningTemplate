@@ -259,7 +259,7 @@ namespace sw
             return false;
 
         // 확장 값은 KB 단위이고, 다른 프로세스가 쓰는 양까지 포함한 디바이스 전체 값이다. 그래서 추적기를 빼 "엔진 밖"을 내지 않는다(Scope Device).
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return false;
         if ( _bNvxMemoryInfo == SW_TRUE )
@@ -953,7 +953,7 @@ namespace sw
         // GL 자원을 지우기 전에 컨텍스트를 되찾는다 (플랫폼이 필요 없으면 아무것도 하지 않는다).
         if ( _platformContext != nullptr )
             _platformContext->rebindForFrame();
-        for ( const unique_ptr<OpenGLRHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
+        for ( const unique_ptr<SwapChain>& pWindow : _windowSwapChains.getOwnedList() )
         {
             if ( _platformContext != nullptr )
                 _platformContext->destroyWindowSurface( pWindow->getSurface() );
@@ -1182,7 +1182,7 @@ namespace sw
 
     bool OpenGLRHIDevice::bindGraphicsContext()
     {
-        // 렌더 워커 · 자원 생성 가드(ScopedOpenGLContext)는 프레임 끝 · 생성 끝에 놓는다. 한 번만 시도하면 그 짧은 사이에 진 쪽이 [Error] 를 남기고
+        // 렌더 워커 · 자원 생성 가드(ScopedContext)는 프레임 끝 · 생성 끝에 놓는다. 한 번만 시도하면 그 짧은 사이에 진 쪽이 [Error] 를 남기고
         // 그 프레임의 GL 호출을 모두 잃는다 — 기다리는 쪽과 같은 시한으로 기다린다.
         return bindGraphicsContextBlocking( kContextAcquireTimeout );
     }
@@ -1337,17 +1337,17 @@ namespace sw
         void* const pSurface = _platformContext != nullptr ? _platformContext->createWindowSurface( desc ) : nullptr;
         if ( pSurface == nullptr )
             return nullptr;
-        return _windowSwapChains.add( make_unique<OpenGLRHISwapChain>( pSurface, desc._extent ) );
+        return _windowSwapChains.add( make_unique<SwapChain>( pSurface, desc._extent ) );
     }
 
     void OpenGLRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        static_cast<OpenGLRHISwapChain&>( swapChain ).setRotation( RHISurfaceRotation{ RHISurfaceTransform::Identity, extent } ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
+        static_cast<SwapChain&>( swapChain ).setRotation( RHISurfaceRotation{ RHISurfaceTransform::Identity, extent } ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
     }
 
     void OpenGLRHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
     {
-        OpenGLRHISwapChain& window = static_cast<OpenGLRHISwapChain&>( swapChain );
+        SwapChain& window = static_cast<SwapChain&>( swapChain );
         // 걸린 표면을 걸린 채 놓지 않는다 — 놓기 전에 메인 창으로 옮긴다(종료 길 `shutdownInternal` 과 같은 순서). 문맥을 쥔 스레드만 건다(GLX 는 남의 문맥에 걸면 BadAccess).
         const bool bCurrentHere = _pCurrentSwapChain == &window && _contextOwnerThread.load( std::memory_order_acquire ) == ThreadUtil::getCurrentThreadID();
         if ( bCurrentHere )
@@ -1359,9 +1359,9 @@ namespace sw
         _windowSwapChains.remove( window );
     }
 
-    OpenGLRHISwapChain* OpenGLRHIDevice::useSwapChain( IRHISwapChain* pSwapChain )
+    OpenGLRHIDevice::SwapChain* OpenGLRHIDevice::useSwapChain( IRHISwapChain* pSwapChain )
     {
-        OpenGLRHISwapChain* const pTarget = pSwapChain != nullptr ? static_cast<OpenGLRHISwapChain*>( pSwapChain ) : &_swapChain;
+        SwapChain* const pTarget = pSwapChain != nullptr ? static_cast<SwapChain*>( pSwapChain ) : &_swapChain;
         if ( bindSwapChain( *pTarget ) == false )
             return nullptr;
         if ( pTarget != &_swapChain )
@@ -1369,7 +1369,7 @@ namespace sw
         return pTarget;
     }
 
-    bool OpenGLRHIDevice::bindSwapChain( OpenGLRHISwapChain& swapChain )
+    bool OpenGLRHIDevice::bindSwapChain( SwapChain& swapChain )
     {
         if ( &swapChain == _pCurrentSwapChain )
             return true;
@@ -1416,7 +1416,7 @@ namespace sw
         (void)_timestampRing.closeFrame( _frameFenceRing.getRecordingSlot() );
 
         // 이 프레임에 그린 다른 창을 먼저 내보내고 메인 창으로 돌아간다(아래 present 가 메인 창을 다시 건다).
-        for ( OpenGLRHISwapChain* pWindow : _windowSwapChains.getFrameList() )
+        for ( SwapChain* pWindow : _windowSwapChains.getFrameList() )
         {
             if ( bPresent && bindSwapChain( *pWindow ) )
                 _platformContext->presentWindowSurface( pWindow->getSurface() );
@@ -1451,7 +1451,7 @@ namespace sw
 
         bool bIdle = false;
         {
-            const ScopedOpenGLContext contextScope( this );
+            const ScopedContext contextScope( this );
             if ( contextScope.isHeld() == false )
                 return false; // 펜스를 못 달아 GPU 가 쉬는지 모른다. 낸 프레임 펜스도 그대로 둔다
             // glFinish 는 시한을 받지 않는다. 펜스는 앞선 모든 명령 뒤에 신호하므로 그 펜스를 공통 GPU 대기로 기다리면 같은 지점이다.
@@ -1553,8 +1553,8 @@ namespace sw
     RHISubmitResult OpenGLRHIDevice::attachDedicatedBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller )
     {
         // 버퍼를 만드는 동안만 컨텍스트를 빌린다. 바이트 복사(업로드)는 돌아간 뒤 컨텍스트 밖에서 한다.
-        const ScopedOpenGLContext contextScope( this );
-        const uint64              sizeBytes = span.getSizeBytes();
+        const ScopedContext contextScope( this );
+        const uint64        sizeBytes = span.getSizeBytes();
         if ( contextScope.isHeld() == false )
         {
             ring._allocator.free( std::move( span ) );
@@ -1608,7 +1608,7 @@ namespace sw
 
     void OpenGLRHIDevice::retireFrameOnGPU()
     {
-        const ScopedOpenGLContext contextScope( this );
+        const ScopedContext contextScope( this );
         if ( contextScope.isHeld() == false )
         {
             // 펜스를 달 수 없으면 이 프레임이 끝났는지 알 길이 없다. 끝난 것으로 치지 않고 장치 손실로 둔다(endTransfer 의 펜스 없음과 같다).

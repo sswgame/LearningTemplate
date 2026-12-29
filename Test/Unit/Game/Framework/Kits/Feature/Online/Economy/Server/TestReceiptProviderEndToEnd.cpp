@@ -85,7 +85,7 @@ namespace
             _tlsContext = std::move( context ).value();
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerDesc serverSettings;
+            HTTPServer::Desc serverSettings;
             serverSettings._pTLSContext    = _tlsContext.get();
             serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeStoreEndpoint::onRequest, this ) ) );

@@ -94,7 +94,7 @@ namespace
         }
 
         /** @brief 축 방향 여섯(면마다 제 방향을 보고 한 색)의 면입니다. 면 행렬은 단위 행렬이고, 면이 한 색이라 어느 픽셀을 읽어도 같습니다. */
-        static void makeFaces( ReflectionProbeFace ( &outArrFace )[ReflectionProbeAsset::kFaceCount], const float3 ( &arrColor )[ReflectionProbeAsset::kFaceCount] )
+        static void makeFaces( ReflectionProbeAsset::Face ( &outArrFace )[ReflectionProbeAsset::kFaceCount], const float3 ( &arrColor )[ReflectionProbeAsset::kFaceCount] )
         {
             const float3 arrForward[ReflectionProbeAsset::kFaceCount] = {
                 float3{ 1.0f,  0.0f,  0.0f},
@@ -106,7 +106,7 @@ namespace
             };
             for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
             {
-                ReflectionProbeFace& face = outArrFace[faceIndex];
+                ReflectionProbeAsset::Face& face = outArrFace[faceIndex];
                 face._size                = 2;
                 face._forward             = arrForward[faceIndex];
                 face._listPixel.assign( 4, arrColor[faceIndex] );
@@ -463,7 +463,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, SaveToFileCreatesTheFolder )
 /** @brief [ReflectionProbeAssetTest] 필터는 틀린 입력을 이유와 함께 거절하고 비운다 — 범위 밖 크기는 텍셀을 잡기 전에 거른다(잡으면 이 테스트가 메모리에서 멈춘다) */
 SW_TEST_CASE( ReflectionProbeAssetTest, FilterRejectsBadInput )
 {
-    ReflectionProbeFace arrFace[ReflectionProbeAsset::kFaceCount];
+    ReflectionProbeAsset::Face arrFace[ReflectionProbeAsset::kFaceCount];
     const float3        arrColor[ReflectionProbeAsset::kFaceCount]{};
     Util::makeFaces( arrFace, arrColor );
 
@@ -500,7 +500,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilterRejectsBadInput )
 SW_TEST_CASE( ReflectionProbeAssetTest, FilterKeepsAUniformEnvironment )
 {
     const float3        color{ 0.25f, 0.5f, 2.0f };
-    ReflectionProbeFace arrFace[ReflectionProbeAsset::kFaceCount];
+    ReflectionProbeAsset::Face arrFace[ReflectionProbeAsset::kFaceCount];
     const float3        arrColor[ReflectionProbeAsset::kFaceCount] = { color, color, color, color, color, color };
     Util::makeFaces( arrFace, arrColor );
 
@@ -554,7 +554,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilterRoughnessLevelsFromAFilledBaseLeve
 /** @brief [ReflectionProbeAssetTest] 단계 0 의 각 방향은 그쪽을 보는 면의 빛이다 */
 SW_TEST_CASE( ReflectionProbeAssetTest, FilterFoldsEachDirectionFromItsFace )
 {
-    ReflectionProbeFace arrFace[ReflectionProbeAsset::kFaceCount];
+    ReflectionProbeAsset::Face arrFace[ReflectionProbeAsset::kFaceCount];
     const float3        arrColor[ReflectionProbeAsset::kFaceCount] = {
         float3{1.0f, 0.0f, 0.0f},
         float3{2.0f, 0.0f, 0.0f},
@@ -578,7 +578,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilterFoldsEachDirectionFromItsFace )
 /** @brief [ReflectionProbeAssetTest] 거칠수록 빛이 번진다 — 위만 밝은 둘레에서 마지막 단계의 위쪽은 1 보다 어둡고 0 보다 밝다 */
 SW_TEST_CASE( ReflectionProbeAssetTest, RougherLevelsBlurTheLight )
 {
-    ReflectionProbeFace arrFace[ReflectionProbeAsset::kFaceCount];
+    ReflectionProbeAsset::Face arrFace[ReflectionProbeAsset::kFaceCount];
     const float3        arrColor[ReflectionProbeAsset::kFaceCount] = {
         float3{},
         float3{},

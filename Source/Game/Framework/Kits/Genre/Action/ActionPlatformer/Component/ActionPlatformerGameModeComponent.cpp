@@ -456,7 +456,7 @@ namespace sw
     {
         if ( isAcceptingInput() == false )
             return;
-        for ( ActionPlatformerEnemy& enemy : _listEnemy )
+        for ( Enemy& enemy : _listEnemy )
         {
             if ( enemy._bAlive == SW_TRUE )
                 hurtEnemy( enemy, enemy._health );
@@ -511,7 +511,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownPattern", "Action platformer game mode: enemy pattern '%#' is not in the catalog or has no start state - the stage does not open", placement._patternID.c_str() );
                 return false;
             }
-            ActionPlatformerEnemy enemy{ brain };
+            Enemy enemy{ brain };
             enemy._patternID = placement._patternID;
             enemy._position  = placement._position;
             enemy._health    = placement._health;
@@ -526,7 +526,7 @@ namespace sw
         if ( _run.has_value() == false )
             return nullopt;
         int32 count = 0;
-        for ( const ActionPlatformerEnemy& enemy : _listEnemy )
+        for ( const Enemy& enemy : _listEnemy )
         {
             if ( enemy._bAlive == SW_TRUE )
                 ++count;
@@ -573,7 +573,7 @@ namespace sw
         }
         if ( position._x < _goalX || run.clearStage() == false )
             return;
-        const ActionStageResult result = run.computeResult();
+        const ActionStageRun::Result result = run.computeResult();
         SW_LOG_INFO_ID( "ActionPlatformer.Cleared", "[ActionPlatformer] cleared in %# s - score %#, grade '%#', secrets %#/%#, deaths %#", result._clearTime, result._score,
                         result._grade.empty() ? "-" : result._grade.c_str(), result._secretFound, result._secretTotal, result._deathCount );
         finishMatch( MatchResult::Win );
@@ -639,11 +639,11 @@ namespace sw
     {
         const ActionPlatformerRespawnWorld world( _map, _pCatalog->getMotorSettings()._halfExtents );
         RespawnContext                     context;
-        context._pCheckpoints                 = &requireRun().getCheckpoints();
-        context._pListSpawnPoint              = &_listSpawnPoint;
-        context._pWorld                       = &world;
-        const float3                  death   = _respawn.getDeathPosition();
-        const optional<RespawnResult> respawn = _respawn.update( frameTime, context );
+        context._pCheckpoints                       = &requireRun().getCheckpoints();
+        context._pListSpawnPoint                    = &_listSpawnPoint;
+        context._pWorld                             = &world;
+        const float3                        death   = _respawn.getDeathPosition();
+        const optional<RespawnFlow::Result> respawn = _respawn.update( frameTime, context );
         if ( respawn.has_value() == false )
             return;
         placeBody( float2{ respawn->_position._x, respawn->_position._y } );
@@ -748,7 +748,7 @@ namespace sw
         SW_LOG_INFO_ID( "ActionPlatformer.PlayerHit", "[ActionPlatformer] the player was hit - %# hits", requireRun().computeResult()._hitCount );
     }
 
-    void ActionPlatformerGameModeComponent::hurtEnemy( ActionPlatformerEnemy& enemy, int32 damage )
+    void ActionPlatformerGameModeComponent::hurtEnemy( Enemy& enemy, int32 damage )
     {
         (void)DepletionUtil::take( enemy._health, damage );
         if ( enemy._health > 0 )
@@ -778,7 +778,7 @@ namespace sw
         const float2                playerPosition = _body.getPosition();
         const float2                aim            = computeAim();
         const ActionRogueDef* const pRogue         = isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
-        for ( ActionPlatformerEnemy& enemy : _listEnemy )
+        for ( Enemy& enemy : _listEnemy )
         {
             const float2 local    = ActionGrapplingHook::toAimSpace( enemy._position - playerPosition, aim );
             const bool   bInReach = 0.0f <= local._x && local._x <= _meleeReach;
@@ -799,7 +799,7 @@ namespace sw
         const float2                      playerPosition = _body.getPosition();
         for ( size_t enemyIndex = 0; enemyIndex < _listEnemy.size(); ++enemyIndex )
         {
-            ActionPlatformerEnemy& enemy = _listEnemy[enemyIndex];
+            Enemy& enemy = _listEnemy[enemyIndex];
             if ( enemy._bAlive == SW_FALSE )
                 continue;
             if ( enemy._throwSpeed != 0.0f )
@@ -812,10 +812,10 @@ namespace sw
                 continue; // 끌려오는 적은 두뇌를 쉰다
             // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다).
             enemy._brain.setFacing( playerPosition._x < enemy._position._x ? kFacingLeft : kFacingRight );
-            const float32         distance = float2::getDistance( enemy._position, playerPosition );
-            const AIPatternAction action   = enemy._brain.advanceFrame( distance );
-            const float32         delta    = enemy._brain.computeWalkDelta( action, _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime, playerPosition._x - enemy._position._x );
-            enemy._position._x             = _map.computeWalkX( enemy._position, delta, _enemyRadius );
+            const float32                distance = float2::getDistance( enemy._position, playerPosition );
+            const AIPatternBrain::Action action   = enemy._brain.advanceFrame( distance );
+            const float32                delta    = enemy._brain.computeWalkDelta( action, _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime, playerPosition._x - enemy._position._x );
+            enemy._position._x                    = _map.computeWalkX( enemy._position, delta, _enemyRadius );
             if ( action._bFire == SW_TRUE )
             {
                 const float2 velocity{ static_cast<float32>( enemy._brain.getFacing() ) * action._fireSpeed, 0.0f };
@@ -863,7 +863,7 @@ namespace sw
         (void)_hook.pull( player, _playerFacing, def, deltaTime );
         if ( _hook.getTarget() == ActionGrapplingHookTarget::Enemy )
         {
-            ActionPlatformerEnemy& enemy = _listEnemy[static_cast<size_t>( _hook.getEnemyIndex() )];
+            Enemy& enemy = _listEnemy[static_cast<size_t>( _hook.getEnemyIndex() )];
             if ( enemy._bAlive == SW_FALSE )
             {
                 _hook.release();
@@ -884,12 +884,12 @@ namespace sw
             throwHooked();
     }
 
-    void ActionPlatformerGameModeComponent::gatherAliveEnemies( const ActionPlatformerEnemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const
+    void ActionPlatformerGameModeComponent::gatherAliveEnemies( const Enemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const
     {
         for ( size_t index = 0; index < _listEnemy.size(); ++index )
         {
-            const ActionPlatformerEnemy& enemy    = _listEnemy[index];
-            const bool                   bSkipped = enemy._bAlive == SW_FALSE || &enemy == pExclude;
+            const Enemy& enemy    = _listEnemy[index];
+            const bool   bSkipped = enemy._bAlive == SW_FALSE || &enemy == pExclude;
             if ( bSkipped )
                 continue;
             outListPosition.push_back( enemy._position );
@@ -923,9 +923,9 @@ namespace sw
         const float32                 velocity = static_cast<float32>( _playerFacing ) * def._throwSpeed;
         if ( _hook.getTarget() == ActionGrapplingHookTarget::Enemy )
         {
-            ActionPlatformerEnemy& enemy = _listEnemy[static_cast<size_t>( _hook.getEnemyIndex() )];
-            enemy._throwSpeed            = velocity;
-            enemy._throwLeft             = def._throwRange;
+            Enemy& enemy      = _listEnemy[static_cast<size_t>( _hook.getEnemyIndex() )];
+            enemy._throwSpeed = velocity;
+            enemy._throwLeft  = def._throwRange;
         }
         else
         {
@@ -936,15 +936,15 @@ namespace sw
         _hook.release();
     }
 
-    void ActionPlatformerGameModeComponent::stepThrownEnemy( ActionPlatformerEnemy& enemy )
+    void ActionPlatformerGameModeComponent::stepThrownEnemy( Enemy& enemy )
     {
         const ActionGrapplingHookDef& def  = _pCatalog->getHookSettings();
         const float32                 step = enemy._throwSpeed * ActionPlatformerCombatSimulation::kFrameTime;
         vector<float2>                listOther;
         vector<size_t>                listOtherIndex;
         gatherAliveEnemies( &enemy, listOther, listOtherIndex );
-        const ActionThrowStep flight = ActionGrapplingHook::stepThrow( enemy._position, step, enemy._throwLeft, _enemyRadius, listOther, _map );
-        enemy._position              = flight._position;
+        const ActionGrapplingHook::ThrowStep flight = ActionGrapplingHook::stepThrow( enemy._position, step, enemy._throwLeft, _enemyRadius, listOther, _map );
+        enemy._position                             = flight._position;
         enemy._throwLeft -= MathUtil::abs( step );
         if ( flight._bEnded == false )
             return;
@@ -983,7 +983,7 @@ namespace sw
             return;
         stepMelee();
         vector<ProjectileState> listHit;
-        for ( ActionPlatformerEnemy& enemy : _listEnemy )
+        for ( Enemy& enemy : _listEnemy )
         {
             if ( enemy._bAlive == SW_FALSE )
                 continue;
@@ -1087,7 +1087,7 @@ namespace sw
             if ( io.isReading() && io.validate( populateAreaEnemies() ) == false )
                 return;
             io.expect( static_cast<uint32>( _listEnemy.size() ) );
-            for ( ActionPlatformerEnemy& enemy : _listEnemy )
+            for ( Enemy& enemy : _listEnemy )
             {
                 io.value( enemy._brain );
                 io.value( enemy._position );

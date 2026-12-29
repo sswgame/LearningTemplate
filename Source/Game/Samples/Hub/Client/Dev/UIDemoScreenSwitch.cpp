@@ -49,7 +49,7 @@ namespace sw
                 if ( screen == kInvalidUIScreenHandle )
                     return kInvalidUIScreenHandle;
                 // 알림과 액션 글리프도 함께 보인다(오버레이 레이어, 스크린샷 확인용).
-                UINotificationDef hint{};
+                UINotificationSubsystem::Def hint{};
                 hint._text     = "[action=UI.Accept] Select";
                 hint._duration = kHintDuration;
                 hint._type     = UINotificationType::Hint;

@@ -139,7 +139,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ViewOfReleasingMeshIsEmptyEvenBeforeUpload )
     const shared_ptr<Mesh>          mesh = MeshCache::load( path, MeshCPUAccess::ReleaseAfterUpload );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_EXPECT_LOG( "Mesh.CPUVerticesReleased" );
-    const MeshCPUView view = mesh->getCPUView();
+    const Mesh::CPUView view = mesh->getCPUView();
     SW_EXPECT_FALSE( view.isAvailable() );
     SW_EXPECT_TRUE( view.getVertices().empty() );
     // 아직 놓지 않았으면 쥐기 요청은 읽지 않고 바로 된다.
@@ -156,7 +156,7 @@ SW_TEST_CASE( MeshCPUAccessTest, MorphMeshKeepsItsVertices )
     MeshAssetData                   data = makeData();
     MeshMorphTarget                 target{};
     target._name = hashed_string( "Smile" );
-    MeshMorphDelta delta{};
+    MeshMorphTarget::Delta delta{};
     delta._position = float3{ 0.5f, 0.0f, 0.0f };
     target._listDelta.push_back( delta );
     data._listMorphTarget.push_back( std::move( target ) );

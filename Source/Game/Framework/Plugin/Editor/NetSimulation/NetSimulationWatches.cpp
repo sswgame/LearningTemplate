@@ -135,7 +135,7 @@ namespace sw::editor
                 int32 clientCount = 0;
                 if ( StringUtil::parseInt( listArgument.front(), clientCount ) == false )
                     return DevCommandFailure::invalidArguments();
-                EditorNetSimulationDesc settings;
+                NetSimulationEditorSubsystem::Desc settings;
                 settings._clientCount                 = clientCount;
                 settings._gameName                    = StringUtil::join( span<const string>( listArgument ).subspan( 1 ), " " );
                 NetSimulationEditorSubsystem& session = editor::EditorSubsystem::getSubsystem<NetSimulationEditorSubsystem>();

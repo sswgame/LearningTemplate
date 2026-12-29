@@ -151,13 +151,13 @@ namespace sw
                 Internal::approach( command, position, stage._listGate[static_cast<size_t>( *gate )], range, bIdle );
             return command;
         }
-        const AsymmetricHorrorGenerator* pNearest = nullptr;
-        float32                          best     = MathUtil::kMaxFloat;
+        const AsymmetricHorrorMatch::GeneratorState* pNearest = nullptr;
+        float32                                      best     = MathUtil::kMaxFloat;
         for ( int32 index = 0; index < match.getGeneratorCount(); ++index )
         {
-            const AsymmetricHorrorGenerator& generator  = *match.findGenerator( index );
-            const bool                       bCanRepair = generator._progress.isCompleted() == false && generator._bBlocked == SW_FALSE;
-            const float32                    distance   = float3::getHorizontalDistance( position, generator._position );
+            const AsymmetricHorrorMatch::GeneratorState& generator  = *match.findGenerator( index );
+            const bool                                   bCanRepair = generator._progress.isCompleted() == false && generator._bBlocked == SW_FALSE;
+            const float32                                distance   = float3::getHorizontalDistance( position, generator._position );
             if ( bCanRepair == false || distance >= best )
                 continue;
             best     = distance;
@@ -264,8 +264,8 @@ namespace sw
         }
         if ( generatorCount == 0 )
             return;
-        const uint32                     turn   = inoutMatch.getTick() / static_cast<uint32>( _settings._patrolSteps );
-        const AsymmetricHorrorGenerator& target = *inoutMatch.findGenerator( static_cast<int32>( turn % static_cast<uint32>( generatorCount ) ) );
+        const uint32                                 turn   = inoutMatch.getTick() / static_cast<uint32>( _settings._patrolSteps );
+        const AsymmetricHorrorMatch::GeneratorState& target = *inoutMatch.findGenerator( static_cast<int32>( turn % static_cast<uint32>( generatorCount ) ) );
         if ( float3::getHorizontalDistance( inoutMatch.getKiller()._position, target._position ) > inoutMatch.getInteractRange() )
             AsymmetricHorrorBotInternal::moveKillerTo( inoutMatch, stage, target._position, deltaTime );
     }

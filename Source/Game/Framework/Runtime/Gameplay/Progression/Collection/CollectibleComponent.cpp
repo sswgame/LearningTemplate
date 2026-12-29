@@ -35,7 +35,7 @@ namespace sw
         for ( const CollectibleComponent* pCollectible : manager.getComponentRegistry().getAll<CollectibleComponent>() )
         {
             if ( pCollectible->_regionStatID == regionStatID )
-                outTome._listEntry.push_back( CodexEntry{ pCollectible->_statID, pCollectible->_displayName } );
+                outTome._listEntry.push_back( CollectionCodex::Entry{ pCollectible->_statID, pCollectible->_displayName } );
         }
     }
 

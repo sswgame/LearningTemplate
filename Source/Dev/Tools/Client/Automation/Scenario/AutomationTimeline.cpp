@@ -41,7 +41,7 @@ namespace sw
 
     void AutomationTimeline::recordFrame( AutomationFrameType type, Duration frameTime )
     {
-        AutomationTimelineSlice& slice = _arrSlice[static_cast<uint32>( type )];
+        Slice& slice = _arrSlice[static_cast<uint32>( type )];
         ++slice._frameCount;
         slice._time += frameTime;
         const bool bWaiting = type == AutomationFrameType::ScheduledWait || type == AutomationFrameType::ConditionHold || type == AutomationFrameType::SimulationOnly;
@@ -64,13 +64,13 @@ namespace sw
         const bool bFull = _listSlowestWait.size() >= kSlowestWaitKeep;
         if ( bFull && waited <= _listSlowestWait.back()._waited )
             return;
-        AutomationSlowWait wait;
+        SlowWait wait;
         wait._stepType         = stepType;
         wait._stepNumber       = stepNumber;
         wait._frameIndex       = frameIndex;
         wait._waitedFrameCount = waitedFrameCount;
         wait._waited           = waited;
-        insertSlowest( _listSlowestWait, std::move( wait ), &AutomationSlowWait::_waited, kSlowestWaitKeep );
+        insertSlowest( _listSlowestWait, std::move( wait ), &SlowWait::_waited, kSlowestWaitKeep );
     }
 
     void AutomationLogGapTracker::recordLine( const string& logID, MonotonicNanoseconds now )
@@ -108,15 +108,15 @@ namespace sw
         return _listSlowestFrame.size() < kSlowestFrameKeep || frameTime > _listSlowestFrame.back()._time;
     }
 
-    void AutomationTimeline::recordSlowFrame( AutomationSlowFrame frame )
+    void AutomationTimeline::recordSlowFrame( SlowFrame frame )
     {
         if ( isAmongSlowestFrames( frame._time ) )
-            insertSlowest( _listSlowestFrame, std::move( frame ), &AutomationSlowFrame::_time, kSlowestFrameKeep );
+            insertSlowest( _listSlowestFrame, std::move( frame ), &SlowFrame::_time, kSlowestFrameKeep );
     }
 
     void AutomationTimeline::recordStepFrame( const string& stepType, Duration frameTime )
     {
-        for ( AutomationStepTypeCost& cost : _listStepTypeCost )
+        for ( StepTypeCost& cost : _listStepTypeCost )
         {
             if ( cost._stepType == stepType )
             {
@@ -125,7 +125,7 @@ namespace sw
                 return;
             }
         }
-        _listStepTypeCost.push_back( AutomationStepTypeCost{ stepType, 1, frameTime } );
+        _listStepTypeCost.push_back( StepTypeCost{ stepType, 1, frameTime } );
     }
 
     string AutomationTimeline::describe() const
@@ -137,12 +137,12 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> line;
         for ( uint32 typeIndex = 0; typeIndex < kFrameTypeCount; ++typeIndex )
         {
-            const AutomationTimelineSlice& slice = _arrSlice[typeIndex];
+            const Slice& slice = _arrSlice[typeIndex];
             line.appendFormat( "%#%# %#ms/%#f", line.size() == 0 ? "" : ", ", getTypeKey( static_cast<AutomationFrameType>( typeIndex ) ), toMilliseconds( slice._time ),
                                slice._frameCount );
         }
-        vector<AutomationStepTypeCost> listCost = _listStepTypeCost;
-        VectorUtil::sort( listCost, []( const AutomationStepTypeCost& left, const AutomationStepTypeCost& right )
+        vector<StepTypeCost> listCost = _listStepTypeCost;
+        VectorUtil::sort( listCost, []( const StepTypeCost& left, const StepTypeCost& right )
         { return left._time > right._time; } );
         line.append( "; steps" );
         for ( size_t index = 0; index < listCost.size() && index < kStepTypeKeep; ++index )
@@ -151,12 +151,12 @@ namespace sw
         }
         if ( _listSlowestWait.empty() == false )
         {
-            const AutomationSlowWait& wait = _listSlowestWait.front();
+            const SlowWait& wait = _listSlowestWait.front();
             line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._waited ), wait._waitedFrameCount, wait._stepType, wait._stepNumber );
         }
         if ( _listSlowestFrame.empty() == false )
         {
-            const AutomationSlowFrame& frame = _listSlowestFrame.front();
+            const SlowFrame& frame = _listSlowestFrame.front();
             line.appendFormat( "; slowest frame %#ms %# %# #%# (no log for %#ms after '%#' before '%#')", toMilliseconds( frame._time ), getTypeKey( frame._type ), frame._stepType,
                                frame._stepNumber, toMilliseconds( frame._logGap._time ), frame._logGap._afterLogID, frame._logGap._beforeLogID );
         }

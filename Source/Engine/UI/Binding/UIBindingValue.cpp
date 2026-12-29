@@ -269,18 +269,18 @@ namespace sw
             if ( pType == nullptr )
             {
                 outPath = UIPropertyPath{};
-                return unexpected( Error{ ErrorType::InvalidArgument, "the path goes through a field that is not a reflected struct", path } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the path goes through a field that is not a reflected struct", path } );
             }
             const PropertyInfo* pProperty = pType->findProperty( hashed_string( segment ) );
             if ( pProperty == nullptr )
             {
                 outPath = UIPropertyPath{};
-                return unexpected( Error{ ErrorType::NotFound, "the type has no property of that name", pType->_name.c_str() }.appendDetail( "." ).appendDetail( segment ) );
+                return unexpected( Error{ Error::Type::NotFound, "the type has no property of that name", pType->_name.c_str() }.appendDetail( "." ).appendDetail( segment ) );
             }
             if ( pProperty->_bIsContainer == SW_TRUE && bIsLast == false )
             {
                 outPath = UIPropertyPath{};
-                return unexpected( Error{ ErrorType::Unsupported, "the path goes through a container", path } );
+                return unexpected( Error{ Error::Type::Unsupported, "the path goes through a container", path } );
             }
             outPath._listProperty.push_back( PropertyHandle::of( *pType, *pProperty ) );
             if ( bIsLast == false )
@@ -303,7 +303,7 @@ namespace sw
         if ( Widget::isIdentityProperty( outPath.getRootProperty() ) )
         {
             outPath = UIPropertyPath{};
-            return unexpected( Error{ ErrorType::Unsupported, "a widget's name identifies it in the tree and cannot be bound or animated", path } );
+            return unexpected( Error{ Error::Type::Unsupported, "a widget's name identifies it in the tree and cannot be bound or animated", path } );
         }
         return {};
     }

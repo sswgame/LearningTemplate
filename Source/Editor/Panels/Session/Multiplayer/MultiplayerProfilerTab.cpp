@@ -35,8 +35,8 @@ namespace sw::editor
     public:
         MultiplayerProfilerTab();
 
-        void drawTab( const MultiplayerTabContext& context ) override;
-        void updateWhileHidden( const MultiplayerTabContext& context ) override;
+        void drawTab( const IMultiplayerTab::Context& context ) override;
+        void updateWhileHidden( const IMultiplayerTab::Context& context ) override;
 
     private:
         /** @brief 대상의 시계열을 칸마다 한 장씩 그립니다. */
@@ -47,11 +47,11 @@ namespace sw::editor
         void drawReplicaRates();
 
     private:
-        MultiplayerProfilerViewModel _viewModel;
-        MultiplayerProfilerViewState _viewState;
-        uint8                        _bAllProcessTypes; ///< 비중을 대상 대신 모든 프로세스의 합으로 본다
-        uint8                        _bSentTypes;       ///< 비중을 받은 메시지 대신 보낸 메시지(큐에 넣은 것)로 본다
-        uint8                        _bRecordHidden;    ///< 다른 탭을 보는 동안에도 `net.stats` 를 묻는다(기본 꺼짐 — 자식 로그에 2 Hz 줄이 쌓인다)
+        MultiplayerProfilerViewModel        _viewModel;
+        MultiplayerProfilerViewModel::State _viewState;
+        uint8                               _bAllProcessTypes; ///< 비중을 대상 대신 모든 프로세스의 합으로 본다
+        uint8                               _bSentTypes;       ///< 비중을 받은 메시지 대신 보낸 메시지(큐에 넣은 것)로 본다
+        uint8                               _bRecordHidden;    ///< 다른 탭을 보는 동안에도 `net.stats` 를 묻는다(기본 꺼짐 — 자식 로그에 2 Hz 줄이 쌓인다)
     };
 
     MultiplayerProfilerTab::MultiplayerProfilerTab()
@@ -63,7 +63,7 @@ namespace sw::editor
     {
     }
 
-    void MultiplayerProfilerTab::updateWhileHidden( const MultiplayerTabContext& /*context*/ )
+    void MultiplayerProfilerTab::updateWhileHidden( const IMultiplayerTab::Context& /*context*/ )
     {
         if ( _bRecordHidden == SW_FALSE )
             return;
@@ -75,8 +75,8 @@ namespace sw::editor
         const float32 height = ImGui::GetTextLineHeight() * kGraphHeightInLines;
         for ( const EditorNetProfilerChannel channel : EnumRange<EditorNetProfilerChannel>{} )
         {
-            const MultiplayerProfilerGraph&        graph = _viewState._arrGraph[channel];
-            fixed_string<constant::buffer::kMax64> overlay;
+            const MultiplayerProfilerViewModel::State::Graph& graph = _viewState._arrGraph[channel];
+            fixed_string<constant::buffer::kMax64>            overlay;
             formatstring( overlay, "%.1f %# (peak %.1f)", graph._latest, EnumNameCache::getEnumeratorEditorMetadata( channel )._unit.c_str(),
                           graph._peak );
             ImGui::TextUnformatted( LocalizedText::findEnum( channel ) );
@@ -135,7 +135,7 @@ namespace sw::editor
         }
     }
 
-    void MultiplayerProfilerTab::drawTab( const MultiplayerTabContext& context )
+    void MultiplayerProfilerTab::drawTab( const IMultiplayerTab::Context& context )
     {
         const MultiplayerSessionViewState& session = *context._pState;
         _viewModel.update();
@@ -155,7 +155,7 @@ namespace sw::editor
         const string& label       = session._listProcess[static_cast<size_t>( targetIndex )]._label;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectionsSamples", TextArgumentList().addText( "label", label.c_str() ).addInteger( "connectionCount", static_cast<int64>( _viewState._connectionCount ) ).addInteger( "seriesCount", static_cast<int64>( _viewState._sampleCount ) ) ).c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerSource" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )
         {
             _viewModel.clear();
             return;

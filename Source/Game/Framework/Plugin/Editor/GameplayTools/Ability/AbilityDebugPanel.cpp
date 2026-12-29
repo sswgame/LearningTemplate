@@ -61,17 +61,17 @@ namespace sw::editor
         static void drawSource( const string& source );
 
     private:
-        AbilityDebugViewModel         _viewModel;
-        AbilityDebugViewState         _state;         ///< 이번 프레임 값(`_viewModel.gather`) — 멤버라 벡터 자리를 다시 쓴다
-        vector<AbilityDebugCandidate> _listCandidate; ///< 대상 고르기 목록(펼친 프레임에만 채운다)
+        AbilityDebugViewModel                    _viewModel;
+        AbilityDebugViewModel::State             _state;         ///< 이번 프레임 값(`_viewModel.gather`) — 멤버라 벡터 자리를 다시 쓴다
+        vector<AbilityDebugViewModel::Candidate> _listCandidate; ///< 대상 고르기 목록(펼친 프레임에만 채운다)
     };
 
     void AbilityDebugPanel::drawTargetPicker()
     {
         if ( _state._bHasScene == SW_FALSE )
             return;
-        const utf8*            pPreview = _state._targetName.empty() == false ? _state._targetName.c_str() : SW_LOCKEY( "EdAbilityDebug", "PickTarget" );
-        const ScopedEditorMenu combo    = EditorWidgets::beginCombo( "##AbilityTarget", pPreview );
+        const utf8*                     pPreview = _state._targetName.empty() == false ? _state._targetName.c_str() : SW_LOCKEY( "EdAbilityDebug", "PickTarget" );
+        const EditorWidgets::ScopedMenu combo    = EditorWidgets::beginCombo( "##AbilityTarget", pPreview );
         EditorAutomationTags::record( "abilityDebug.target" );
         if ( combo.isOpen() == false )
             return;
@@ -79,7 +79,7 @@ namespace sw::editor
         _viewModel.gatherCandidates( _listCandidate ); // 펼칠 때만 씬을 훑는다
         if ( _listCandidate.empty() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdAbilityDebug", "NoComponentsInScene" ) );
-        for ( const AbilityDebugCandidate& candidate : _listCandidate )
+        for ( const AbilityDebugViewModel::Candidate& candidate : _listCandidate )
         {
             {
                 const ScopedEditorID idScope( static_cast<int32>( candidate._objectID ) );
@@ -122,7 +122,7 @@ namespace sw::editor
                                                                                   { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnBase" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCurrent" ) } },
                                                                                   kTableFlags ) )
             {
-                for ( const AbilityDebugAttributeRow& row : _state._snapshot._listAttribute )
+                for ( const AbilityDebugSnapshot::AttributeRow& row : _state._snapshot._listAttribute )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -144,7 +144,7 @@ namespace sw::editor
                                                                                     { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
                                                                                   kTableFlags ) )
             {
-                for ( const AbilityDebugEffectRow& row : _state._snapshot._listEffect )
+                for ( const AbilityDebugSnapshot::EffectRow& row : _state._snapshot._listEffect )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -166,7 +166,7 @@ namespace sw::editor
         {
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Tags", { { SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) } }, kTableFlags ) )
             {
-                for ( const AbilityDebugTagRow& row : _state._snapshot._listTag )
+                for ( const AbilityDebugSnapshot::TagRow& row : _state._snapshot._listTag )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -183,7 +183,7 @@ namespace sw::editor
                                                                                   { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) } },
                                                                                   kTableFlags ) )
             {
-                for ( const AbilityDebugAbilityRow& row : _state._snapshot._listAbility )
+                for ( const AbilityDebugSnapshot::AbilityRow& row : _state._snapshot._listAbility )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -214,7 +214,7 @@ namespace sw::editor
                                                                                          { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
                                                                                        kTableFlags ) )
             {
-                for ( const AbilityDebugLogRow& row : _state._snapshot._listLog )
+                for ( const AbilityDebugSnapshot::LogRow& row : _state._snapshot._listLog )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();

@@ -28,19 +28,6 @@ namespace sw
     class LocalizationSubsystem;
     class UISubsystem;
 
-    /** @struct UIOffscreenScreen @brief 화면 스택 밖의 화면 하나입니다. 렌더 텍스처 경로, 뷰포트, 그리기 목록을 가집니다(에디터 미리보기). */
-    struct UIOffscreenScreen
-    {
-        unique_ptr<UIScreen> _screen{};
-        hashed_string        _targetPath{};
-        UIViewport           _viewport{};
-        UICanvasOutput       _output{}; ///< 그리기 목록과 내용 번호(바뀐 프레임만 번호가 오른다)
-        float32              _textScale{ 1.0f };
-        /// 이 화면의 글을 해석하는 문화권입니다(소유하지 않는다 — 부르는 쪽이 화면보다 오래 둡니다). nullptr 이면 게임 UI 와 같은 문화권입니다.
-        const LocalizationSubsystem* _pLocalization{ nullptr };
-        bool                         _bNavigationMode{ SW_FALSE }; ///< 탐색 방식이면 포커스 테두리(`:focus-visible`)를 보입니다(미리보기의 탐색 흉내).
-    };
-
     /**
      * @class UIOffscreenScreensSubsystem
      * @brief 오프스크린 화면 목록입니다(엔진 범위 서브시스템 `UIOffscreenScreensSubsystem`, 에디터는 `editor::EditorSubsystem::findSubsystem<UIOffscreenScreensSubsystem>()`). 입력과 포커스가 없고,
@@ -55,6 +42,19 @@ namespace sw
     class SW_API UIOffscreenScreensSubsystem final : public Subsystem
     {
     public:
+        /** @struct Screen @brief 화면 스택 밖의 화면 하나입니다. 렌더 텍스처 경로, 뷰포트, 그리기 목록을 가집니다(에디터 미리보기). */
+        struct Screen
+        {
+            unique_ptr<UIScreen> _screen{};
+            hashed_string        _targetPath{};
+            UIViewport           _viewport{};
+            UICanvasOutput       _output{}; ///< 그리기 목록과 내용 번호(바뀐 프레임만 번호가 오른다)
+            float32              _textScale{ 1.0f };
+            /// 이 화면의 글을 해석하는 문화권입니다(소유하지 않는다 — 부르는 쪽이 화면보다 오래 둡니다). nullptr 이면 게임 UI 와 같은 문화권입니다.
+            const LocalizationSubsystem* _pLocalization{ nullptr };
+            bool                         _bNavigationMode{ SW_FALSE }; ///< 탐색 방식이면 포커스 테두리(`:focus-visible`)를 보입니다(미리보기의 탐색 흉내).
+        };
+
         UIOffscreenScreensSubsystem();
         ~UIOffscreenScreensSubsystem() override;
 
@@ -107,9 +107,9 @@ namespace sw
         void paintScreens( const UILayoutContext& baseLayout, const UIPaintContext& basePaint );
 
     private:
-        vector<UIOffscreenScreen> _listOffscreen;
-        UISubsystem*              _pUI;                ///< 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트, 기동이 찾는다)
-        Subscription              _updateSubscription; ///< UI 갱신의 레이아웃 뒤 칸(`UISubsystem::onUpdateAfterLayout`) 구독
+        vector<Screen> _listOffscreen;
+        UISubsystem*   _pUI;                ///< 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트, 기동이 찾는다)
+        Subscription   _updateSubscription; ///< UI 갱신의 레이아웃 뒤 칸(`UISubsystem::onUpdateAfterLayout`) 구독
 
         SW_SUBSYSTEM_SLOT( UIOffscreenScreensSubsystem, Required, HostOnly );
     };

@@ -544,7 +544,7 @@ namespace sw
         _mapEntryIndex.clear();
         _stats       = DestructionReplicationStats{};
         _pWorldClock = &worldClock;
-        NetRenderClockDesc clockSettings;
+        NetRenderClock::Desc clockSettings;
         clockSettings._interpolationDelay = settings._interpolationDelay; // 표본 간격은 등록하는 오브젝트의 자세 간격으로 키운다(registerObject)
         _renderClock.initialize( clockSettings );
     }

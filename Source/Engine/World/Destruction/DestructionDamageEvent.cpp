@@ -17,7 +17,7 @@ namespace sw
     }
 
     void DestructionDamageEvent::computeLeafStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> listLeafGroup,
-                                                    vector<DestructionLeafStrain>& outListStrain )
+                                                    vector<LeafStrain>& outListStrain )
     {
         outListStrain.clear();
         if ( event._strain <= 0.0f || graph._leafCount == 0 )
@@ -44,7 +44,7 @@ namespace sw
                 }
             }
             if ( best < MathUtil::kMaxFloat || bHint )
-                outListStrain.push_back( DestructionLeafStrain{ target, event._strain } );
+                outListStrain.push_back( LeafStrain{ target, event._strain } );
             return;
         }
         for ( uint32 leaf = 0; leaf < graph._leafCount; ++leaf )
@@ -63,7 +63,7 @@ namespace sw
                     strain = event._strain * ( 1.0f - distance / event._radius );
             }
             if ( strain > 0.0f )
-                outListStrain.push_back( DestructionLeafStrain{ leaf, strain } );
+                outListStrain.push_back( LeafStrain{ leaf, strain } );
         }
     }
 

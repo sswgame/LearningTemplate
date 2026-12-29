@@ -253,7 +253,7 @@ namespace sw::editor
                     {
                         if ( pComponent == nullptr || pComponent->isPendingDestroy() )
                             continue;
-                        ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [pComponent, relativePath, &notified]( const AssetPathValue& value )
+                        ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( ComponentAssetPathUtil::Visitor, [pComponent, relativePath, &notified]( const ComponentAssetPathUtil::Value& value )
                         {
                             const string_view path = value.getPath();
                             if ( path.empty() || PathUtil::isSameAssetID( path, relativePath ) == false )
@@ -950,7 +950,7 @@ namespace sw::editor
             uint32                previewUsers  = 0;
             if ( pSceneManager != nullptr )
             {
-                for ( const PreviewSceneEntry& preview : pSceneManager->getPreviewScenes() )
+                for ( const SceneSubsystem::PreviewEntry& preview : pSceneManager->getPreviewScenes() )
                 {
                     GameObjectManager* const pPreviewObjects = preview._scene->getObjectManager();
                     if ( pPreviewObjects != nullptr )

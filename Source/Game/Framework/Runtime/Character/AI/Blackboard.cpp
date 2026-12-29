@@ -16,55 +16,55 @@ namespace sw
         /** @brief 값 종류 하나의 비교 수치 · 디버거 글 · 저장 칸 · 값 있음 · 수 쓰기입니다. */
         struct BlackboardValueRow
         {
-            float32 ( *_pComputeNumeric )( const BlackboardValue& value );
-            void ( *_pFormat )( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText );
-            void ( *_pSerialize )( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& origin );
-            bool ( *_pIsSet )( const BlackboardValue& value );
+            float32 ( *_pComputeNumeric )( const Blackboard::Value& value );
+            void ( *_pFormat )( const Blackboard::Value& value, fixed_string<constant::buffer::kMax128>& outText );
+            void ( *_pSerialize )( StateIO& io, Blackboard::Value& inoutValue, const WorldOrigin& origin );
+            bool ( *_pIsSet )( const Blackboard::Value& value );
             /** @brief 수를 값 칸에 넣습니다. 칸 형식을 넘는 수면 값을 두고 false. 수 키가 아닌 종류는 nullptr. */
-            bool ( *_pTryAssignNumber )( BlackboardValue& inoutValue, float32 number );
+            bool ( *_pTryAssignNumber )( Blackboard::Value& inoutValue, float32 number );
         };
 
         struct BlackboardValueOps
         {
-            static float32 computeNone( const BlackboardValue& ) { return 0.0f; }
-            static float32 computeFloat( const BlackboardValue& value ) { return value._float; }
-            static float32 computeInt( const BlackboardValue& value ) { return static_cast<float32>( value._int ); }
-            static float32 computeVector( const BlackboardValue& value ) { return value._vector.getLength(); }
-            static float32 computeObject( const BlackboardValue& value ) { return value._object != 0 ? 1.0f : 0.0f; }
+            static float32 computeNone( const Blackboard::Value& ) { return 0.0f; }
+            static float32 computeFloat( const Blackboard::Value& value ) { return value._float; }
+            static float32 computeInt( const Blackboard::Value& value ) { return static_cast<float32>( value._int ); }
+            static float32 computeVector( const Blackboard::Value& value ) { return value._vector.getLength(); }
+            static float32 computeObject( const Blackboard::Value& value ) { return value._object != 0 ? 1.0f : 0.0f; }
 
-            static void formatNone( const BlackboardValue&, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "-" ); }
-            static void formatFloat( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._float ); }
-            static void formatInt( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._int ); }
-            static void formatBool( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._int != 0 ? "true" : "false" ); }
-            static void formatVector( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText )
+            static void formatNone( const Blackboard::Value&, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "-" ); }
+            static void formatFloat( const Blackboard::Value& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._float ); }
+            static void formatInt( const Blackboard::Value& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._int ); }
+            static void formatBool( const Blackboard::Value& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._int != 0 ? "true" : "false" ); }
+            static void formatVector( const Blackboard::Value& value, fixed_string<constant::buffer::kMax128>& outText )
             {
                 formatstring( outText, "(%#, %#, %#)", value._vector._x, value._vector._y, value._vector._z );
             }
-            static void formatObject( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "#%#", value._object ); }
+            static void formatObject( const Blackboard::Value& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "#%#", value._object ); }
 
-            static void serializeNone( StateIO&, BlackboardValue&, const WorldOrigin& ) {}
-            static void serializeFloat( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& ) { io.value( inoutValue._float ); }
-            static void serializeInt( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& ) { io.value( inoutValue._int ); }
-            static void serializeVector( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& origin )
+            static void serializeNone( StateIO&, Blackboard::Value&, const WorldOrigin& ) {}
+            static void serializeFloat( StateIO& io, Blackboard::Value& inoutValue, const WorldOrigin& ) { io.value( inoutValue._float ); }
+            static void serializeInt( StateIO& io, Blackboard::Value& inoutValue, const WorldOrigin& ) { io.value( inoutValue._int ); }
+            static void serializeVector( StateIO& io, Blackboard::Value& inoutValue, const WorldOrigin& origin )
             {
                 float3 position = origin.toAbsolute( inoutValue._vector );
                 io.value( position );
                 if ( io.isReading() )
                     inoutValue._vector = origin.toLocal( position );
             }
-            static void serializeObject( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& ) { io.objectID( inoutValue._object ); }
+            static void serializeObject( StateIO& io, Blackboard::Value& inoutValue, const WorldOrigin& ) { io.objectID( inoutValue._object ); }
 
-            static bool isNeverSet( const BlackboardValue& ) { return false; }
-            static bool isAlwaysSet( const BlackboardValue& ) { return true; }
-            static bool isBoolSet( const BlackboardValue& value ) { return value._int != 0; }
-            static bool isObjectSet( const BlackboardValue& value ) { return value._object != 0; }
+            static bool isNeverSet( const Blackboard::Value& ) { return false; }
+            static bool isAlwaysSet( const Blackboard::Value& ) { return true; }
+            static bool isBoolSet( const Blackboard::Value& value ) { return value._int != 0; }
+            static bool isObjectSet( const Blackboard::Value& value ) { return value._object != 0; }
 
-            static bool tryAssignFloat( BlackboardValue& inoutValue, float32 number )
+            static bool tryAssignFloat( Blackboard::Value& inoutValue, float32 number )
             {
                 inoutValue._float = number;
                 return true;
             }
-            static bool tryAssignInt( BlackboardValue& inoutValue, float32 number )
+            static bool tryAssignInt( Blackboard::Value& inoutValue, float32 number )
             {
                 // int32 밖의 값을 정수로 바꾸는 것은 정의되지 않은 동작이다(트리의 `AddBlackboard` 가 쌓아 넘길 수 있다).
                 constexpr float32 kInt32Bound = 2147483648.0f;
@@ -73,7 +73,7 @@ namespace sw
                 inoutValue._int = static_cast<int32>( number );
                 return true;
             }
-            static bool tryAssignBool( BlackboardValue& inoutValue, float32 number )
+            static bool tryAssignBool( Blackboard::Value& inoutValue, float32 number )
             {
                 inoutValue._int = number != 0.0f ? 1 : 0;
                 return true;
@@ -91,19 +91,19 @@ namespace sw
         } );
     } // namespace
 
-    float32 BlackboardValue::computeNumeric() const
+    float32 Blackboard::Value::computeNumeric() const
     {
         return kArrBlackboardValueRow[_type]._pComputeNumeric( *this );
     }
 
-    fixed_string<constant::buffer::kMax128> BlackboardValue::formatText() const
+    fixed_string<constant::buffer::kMax128> Blackboard::Value::formatText() const
     {
         fixed_string<constant::buffer::kMax128> text;
         kArrBlackboardValueRow[_type]._pFormat( *this, text );
         return text;
     }
 
-    bool BlackboardValue::isNumberType( BlackboardValueType type )
+    bool Blackboard::Value::isNumberType( BlackboardValueType type )
     {
         return kArrBlackboardValueRow[type]._pTryAssignNumber != nullptr;
     }
@@ -155,13 +155,13 @@ namespace sw
         return index;
     }
 
-    const BlackboardValue* Blackboard::findDeclared( NameHash hash, const utf8* pName ) const
+    const Blackboard::Value* Blackboard::findDeclared( NameHash hash, const utf8* pName ) const
     {
         const optional<uint32> index = requireIndex( hash, pName );
         return index.has_value() ? &_listEntry[*index]._value : nullptr;
     }
 
-    BlackboardValue* Blackboard::prepareValueForWrite( NameHash hash, const utf8* pName )
+    Blackboard::Value* Blackboard::prepareValueForWrite( NameHash hash, const utf8* pName )
     {
         const optional<uint32> index = requireIndex( hash, pName );
         if ( index.has_value() == false )
@@ -175,13 +175,13 @@ namespace sw
     {
         if ( index.has_value() == false )
             return;
-        BlackboardValue& value = _listEntry[*index]._value;
+        Value& value = _listEntry[*index]._value;
         if ( value._type == BlackboardValueType::None )
             return;
-        value = BlackboardValue{};
+        value = Value{};
     }
 
-    bool BlackboardValue::isSet() const
+    bool Blackboard::Value::isSet() const
     {
         return kArrBlackboardValueRow[_type]._pIsSet( *this );
     }
@@ -190,7 +190,7 @@ namespace sw
     {
         for ( Entry& entry : _listEntry )
         {
-            entry._value = BlackboardValue{};
+            entry._value = Value{};
         }
     }
 
@@ -207,8 +207,8 @@ namespace sw
     {
         struct SavedValue
         {
-            hashed_string   _key{};
-            BlackboardValue _value{};
+            hashed_string _key{};
+            Value         _value{};
         };
         vector<SavedValue> listSaved;
         if ( io.isWriting() )
@@ -222,7 +222,7 @@ namespace sw
         }
         io.list( listSaved, sizeof( uint32 ) + sizeof( uint8 ), [&io, &origin]( SavedValue& saved )
         {
-            BlackboardValue& value = saved._value;
+            Value& value = saved._value;
             io.value( saved._key );
             io.enumValue( value._type );
             kArrBlackboardValueRow[value._type]._pSerialize( io, value, origin );
@@ -238,7 +238,7 @@ namespace sw
             return;
         for ( Entry& entry : _listEntry )
         {
-            entry._value = BlackboardValue{};
+            entry._value = Value{};
         }
         for ( const SavedValue& saved : listSaved )
         {
@@ -251,7 +251,7 @@ namespace sw
         return VectorUtil::findIndexBy<&Entry::_name, uint32>( _listEntry, name );
     }
 
-    const BlackboardValue* Blackboard::findValue( const hashed_string& name ) const
+    const Blackboard::Value* Blackboard::findValue( const hashed_string& name ) const
     {
         const optional<uint32> index = findIndexByName( name );
         return index.has_value() ? &_listEntry[*index]._value : nullptr;
@@ -271,7 +271,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Blackboard.NotPositionKey", "blackboard key '%#' is not a declared position key", name.c_str() );
             return nullopt;
         }
-        const BlackboardValue& value = _listEntry[*index]._value;
+        const Value& value = _listEntry[*index]._value;
         return value._type == BlackboardValueType::Vector ? optional<float3>{ value._vector } : nullopt;
     }
 
@@ -279,7 +279,7 @@ namespace sw
     {
         const optional<uint32> index      = findIndexByName( name );
         Entry*                 pEntry     = index.has_value() ? &_listEntry[*index] : nullptr;
-        const bool             bNumberKey = pEntry != nullptr && BlackboardValue::isNumberType( pEntry->_type );
+        const bool             bNumberKey = pEntry != nullptr && Value::isNumberType( pEntry->_type );
         if ( bNumberKey == false )
         {
             SW_LOG_ERROR_ID( "Blackboard.NotNumberKey", "blackboard key '%#' is not a declared number key", name.c_str() );
@@ -306,7 +306,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Blackboard.CopyTypeMismatch", "blackboard copy '%#' -> '%#' needs two declared keys of the same type", from.c_str(), to.c_str() );
             return false;
         }
-        const BlackboardValue& source = _listEntry[*fromIndex]._value;
+        const Value& source = _listEntry[*fromIndex]._value;
         if ( source._type == BlackboardValueType::None )
             return false;
         _listEntry[*toIndex]._value = source;

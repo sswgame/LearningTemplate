@@ -99,22 +99,6 @@ namespace sw
         }
     };
 
-    /** @struct AutomationGoldenMeta @brief 골든 옆 `*.golden.json` 한 편의 내용입니다 — 언제(커밋) · 어디서(백엔드) · 왜 · 그때 무엇을 쟀는지. */
-    struct AutomationGoldenMeta
-    {
-        string                    _scenarioID{}; ///< 골든을 쓴 시나리오의 에셋 id(`dev/game/automation/outdoor/fog.scenario.xml`). 스크립트는 파일 이름 대신 이 칸으로 시나리오를 고른다
-        string                    _backendTag{}; ///< `dx12` …(쿠킹 표의 명령줄 이름)
-        string                    _platform{};   ///< `windows` · `linux`
-        string                    _commit{};     ///< 기록한 작업 트리의 커밋(`git describe --always --dirty`, 고친 채면 `-dirty`)
-        int64                     _recordedUnixMs{ 0 };
-        string                    _reason{};           ///< `missing` · `size-changed` · `near-limit` · `failed`
-        bool                      _bMeasured{ false }; ///< 앞 골든과 견줬다(`_difference` 가 뜻이 있다)
-        AutomationImageDifference _difference{};       ///< 쓰기 전 골든과 지금 그림의 차이
-        AutomationGoldenLimits    _limits{};           ///< 그때의 상한(덮은 값 포함)
-        uint32                    _width{ 0 };
-        uint32                    _height{ 0 };
-    };
-
     /**
      * @struct AutomationGoldenSample
      * @brief 골든 비교 한 번의 측정값과 그때의 상한입니다. 기록 모드가 아닌 실행이 보고 `goldenSamples[]` 에 남기고,
@@ -132,6 +116,22 @@ namespace sw
     struct SW_DEV_TOOLS_API AutomationGoldenUtil
     {
         REFLECT_BODY( DevReflect );
+        /** @struct Meta @brief 골든 옆 `*.golden.json` 한 편의 내용입니다 — 언제(커밋) · 어디서(백엔드) · 왜 · 그때 무엇을 쟀는지. */
+        struct Meta
+        {
+            string                    _scenarioID{}; ///< 골든을 쓴 시나리오의 에셋 id(`dev/game/automation/outdoor/fog.scenario.xml`). 스크립트는 파일 이름 대신 이 칸으로 시나리오를 고른다
+            string                    _backendTag{}; ///< `dx12` …(쿠킹 표의 명령줄 이름)
+            string                    _platform{};   ///< `windows` · `linux`
+            string                    _commit{};     ///< 기록한 작업 트리의 커밋(`git describe --always --dirty`, 고친 채면 `-dirty`)
+            int64                     _recordedUnixMs{ 0 };
+            string                    _reason{};           ///< `missing` · `size-changed` · `near-limit` · `failed`
+            bool                      _bMeasured{ false }; ///< 앞 골든과 견줬다(`_difference` 가 뜻이 있다)
+            AutomationImageDifference _difference{};       ///< 쓰기 전 골든과 지금 그림의 차이
+            AutomationGoldenLimits    _limits{};           ///< 그때의 상한(덮은 값 포함)
+            uint32                    _width{ 0 };
+            uint32                    _height{ 0 };
+        };
+
         /** @brief 판정입니다 — 한 축이라도 상한을 넘으면 `Fail`, 한 축이라도 상한 × @p nearLimitRatio 를 넘으면 `PassNearLimit`, 아니면 `Pass`. */
         [[nodiscard]] static GoldenResult evaluate( const AutomationImageDifference& difference, const AutomationGoldenLimits& limits, float64 nearLimitRatio );
         /** @brief 판정 뒤 할 일입니다. `All` 은 읽은 골든 가운데 `Pass` 가 아닌 것과 없는 골든을 쓴다(근접도 쓴다). `Missing` 은 없는 골든만 쓴다. 읽지 못한 골든은 쓰지 않는다. */
@@ -160,7 +160,7 @@ namespace sw
         /** @brief 골든 id 의 메타 id(`.ppm` → `.golden.json`)입니다. */
         [[nodiscard]] static string makeMetaID( string_view goldenID );
         /** @brief 메타 JSON 글입니다. */
-        [[nodiscard]] static string makeMetaText( const AutomationGoldenMeta& meta );
+        [[nodiscard]] static string makeMetaText( const Meta& meta );
         /** @brief 측정값 세 칸을 열린 객체에 씁니다(키는 `AutomationReportKey` — 메타 파일과 시나리오 보고가 같은 이름을 쓴다). */
         static void writeDifference( JSONWriter& writer, const AutomationImageDifference& difference );
         /** @brief 상한 세 칸을 열린 객체에 씁니다(키는 `AutomationReportKey`). */

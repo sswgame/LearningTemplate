@@ -105,19 +105,19 @@ namespace sw
                 return pInfo != nullptr && pInfo->_type == GlobalVariableType::Secret;
             }
 
-            static unexpected<DevConsoleFailure> fail( DevConsoleResult result, string reason )
+            static unexpected<DevConsole::Failure> fail( DevConsoleResult result, string reason )
             {
-                return unexpected<DevConsoleFailure>( DevConsoleFailure{ result, std::move( reason ) } );
+                return unexpected<DevConsole::Failure>( DevConsole::Failure{ result, std::move( reason ) } );
             }
 
-            static DevConsoleReply failUnknownVariable( string_view name )
+            static DevConsole::Reply failUnknownVariable( string_view name )
             {
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "unknown variable: %#", name );
                 return fail( DevConsoleResult::Failed, reply.toString() );
             }
 
-            static DevConsoleReply readVariable( GlobalVariableManager* pVariables, string_view name )
+            static DevConsole::Reply readVariable( GlobalVariableManager* pVariables, string_view name )
             {
                 GlobalVariableInfo* pInfo = findVariable( pVariables, name );
                 if ( pInfo == nullptr )
@@ -127,7 +127,7 @@ namespace sw
                 return reply.toString();
             }
 
-            static DevConsoleReply writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value )
+            static DevConsole::Reply writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value )
             {
                 GlobalVariableInfo* pInfo = findVariable( pVariables, name );
                 if ( pInfo == nullptr )
@@ -143,10 +143,10 @@ namespace sw
             }
 
             /** @brief @p first 부터의 낱말을 이은 값을 변수에 쓰고, 이은 사본을 지웁니다(비밀 값 변수에 쓰는 줄). */
-            static DevConsoleReply writeJoinedVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& listToken, size_t first )
+            static DevConsole::Reply writeJoinedVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& listToken, size_t first )
             {
-                string          value = joinFrom( listToken, first );
-                DevConsoleReply reply = writeVariable( pVariables, name, value );
+                string            value = joinFrom( listToken, first );
+                DevConsole::Reply reply = writeVariable( pVariables, name, value );
                 StringUtil::wipeSecret( value );
                 return reply;
             }
@@ -200,7 +200,7 @@ namespace sw
         return engine::EngineScopeUtil::findSubsystem<GlobalVariableManager>();
     }
 
-    DevConsoleReply DevConsole::execute( string_view line ) const
+    DevConsole::Reply DevConsole::execute( string_view line ) const
     {
         vector<string> listToken;
         listToken = StringUtil::splitQuotedTokens( line );
@@ -277,7 +277,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> echo;
         echo.appendFormat( "> %#", maskedLine );
         appendOutput( echo.view(), false );
-        DevConsoleReply        executed = execute( trimmed );
+        Reply                  executed = execute( trimmed );
         const bool             bError   = executed.has_value() == false;
         const DevConsoleResult result   = bError ? executed.error()._result : DevConsoleResult::Ok;
         const string           reply    = bError ? std::move( executed.error()._reason ) : std::move( *executed );

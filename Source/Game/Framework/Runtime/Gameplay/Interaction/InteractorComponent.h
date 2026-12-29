@@ -23,20 +23,6 @@
 
 namespace sw
 {
-    /** @brief UI 가 그리는 안내 데이터 한 벌입니다. 문구 키, 입력 방식, 진행량, 단계가 들어 있습니다. */
-    struct InteractionPrompt
-    {
-        hashed_string        _prompt{};
-        GameObjectHandle     _target{};
-        float32              _progress{ 0.0f };
-        int32                _stepIndex{ 0 };
-        int32                _stepCount{ 0 };
-        InteractionInputMode _mode{ InteractionInputMode::Press };
-        uint8                _bVisible{ SW_FALSE };      ///< 고른 대상이 있다
-        uint8                _bInteracting{ SW_FALSE };  ///< 진행 중이다
-        uint8                _bReactionOpen{ SW_FALSE }; ///< 반응 단계가 열렸다 — 지금 누른다(느낌표 · 입질 표시)
-    };
-
     class InteractableComponent;
 
     /**
@@ -54,6 +40,20 @@ namespace sw
     class SW_GAME_API InteractorComponent : public Component
     {
     public:
+        /** @brief UI 가 그리는 안내 데이터 한 벌입니다. 문구 키, 입력 방식, 진행량, 단계가 들어 있습니다. */
+        struct InteractionPrompt
+        {
+            hashed_string        _prompt{};
+            GameObjectHandle     _target{};
+            float32              _progress{ 0.0f };
+            int32                _stepIndex{ 0 };
+            int32                _stepCount{ 0 };
+            InteractionInputMode _mode{ InteractionInputMode::Press };
+            uint8                _bVisible{ SW_FALSE };      ///< 고른 대상이 있다
+            uint8                _bInteracting{ SW_FALSE };  ///< 진행 중이다
+            uint8                _bReactionOpen{ SW_FALSE }; ///< 반응 단계가 열렸다 — 지금 누른다(느낌표 · 입질 표시)
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( InteractorComponent );
 

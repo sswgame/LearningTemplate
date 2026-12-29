@@ -120,8 +120,8 @@ namespace sw
         const WesternSurvivalDef& survival  = _pCatalog->getSurvival();
         if ( gameHours > 0.0f )
         {
-            const float32   felt = computeFeltTemperature( airTemperature );
-            NeedEnvironment environment{};
+            const float32        felt = computeFeltTemperature( airTemperature );
+            NeedSet::Environment environment{};
             environment.set( getColdName(), MathUtil::max( 0.0f, survival._comfortMin - felt ) );
             environment.set( getHeatName(), MathUtil::max( 0.0f, felt - survival._comfortMax ) );
             _needs.advance( _coreNeeds, gameHours, environment );

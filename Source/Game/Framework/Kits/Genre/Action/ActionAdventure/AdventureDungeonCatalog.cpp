@@ -70,7 +70,7 @@ namespace sw
         const auto readDoor    = [&]( const XMLNode& node, LockDef& outDoor )
         {
             const bool bDoorRead = outDoor.load( node, context );
-            // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonProgress`)라 다른 아이템은 열 수단이 없다.
+            // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonState::Progress`)라 다른 아이템은 열 수단이 없다.
             const AdventureDungeonCatalogInternal::Names& names       = AdventureDungeonCatalogInternal::Names::get();
             const bool                                    bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == names._smallKey || outDoor._keyItem == names._bossKey;
             if ( bDungeonKey == false )
@@ -196,7 +196,7 @@ namespace sw
         if ( pDoor->isConditionMet( flags ) == false )
             return AdventureDoorResult::ConditionNotMet;
         // 읽기(`loadDungeon`)가 열쇠를 SmallKey · BossKey 로 묶었다.
-        AdventureDungeonProgress&                     progress = pRuntime->_progress;
+        Progress&                                     progress = pRuntime->_progress;
         const AdventureDungeonCatalogInternal::Names& names    = AdventureDungeonCatalogInternal::Names::get();
         if ( pDoor->_keyItem == names._smallKey )
         {
@@ -229,7 +229,7 @@ namespace sw
         if ( bTreasureUnavailable )
             return false;
         flags.setFlag( pTreasure->_flag, 1 );
-        AdventureDungeonProgress&                     progress = pRuntime->_progress;
+        Progress&                                     progress = pRuntime->_progress;
         const hashed_string&                          item     = pTreasure->_item;
         const AdventureDungeonCatalogInternal::Names& names    = AdventureDungeonCatalogInternal::Names::get();
         if ( item == names._smallKey )
@@ -303,9 +303,9 @@ namespace sw
         return pCircuit != nullptr;
     }
 
-    AdventureDeviceUse AdventureDungeonState::useDevice( const hashed_string& dungeonID, const float2& position, float32 reach, const GameFlags& flags )
+    AdventureDungeonState::DeviceUse AdventureDungeonState::useDevice( const hashed_string& dungeonID, const float2& position, float32 reach, const GameFlags& flags )
     {
-        AdventureDeviceUse         use;
+        DeviceUse                  use;
         const AdventureDungeonDef* pDungeon = nullptr;
         if ( findRuntime( dungeonID, &pDungeon ) == nullptr )
             return use;
@@ -353,7 +353,7 @@ namespace sw
         _eventBuffer.takeAll( outListEvent );
     }
 
-    const AdventureDungeonProgress* AdventureDungeonState::findProgress( const hashed_string& dungeonID ) const
+    const AdventureDungeonState::Progress* AdventureDungeonState::findProgress( const hashed_string& dungeonID ) const
     {
         const DungeonState* pRuntime = findRuntime( dungeonID, nullptr );
         return pRuntime != nullptr ? &pRuntime->_progress : nullptr;
@@ -389,7 +389,7 @@ namespace sw
             // 저장되지 않은 던전은 생성 직후의 새 상태로 남는다
             for ( DungeonState& runtime : _listRuntime )
             {
-                runtime._progress = AdventureDungeonProgress{};
+                runtime._progress = Progress{};
                 runtime._circuit.resetToInitial();
             }
             _eventBuffer.clear();
@@ -401,8 +401,8 @@ namespace sw
             const optional<int32> dungeonIndex = io.isReading() ? _pCatalog->findIndex( dungeonID ) : optional<int32>{ static_cast<int32>( entry ) };
             if ( io.validate( dungeonIndex.has_value() && static_cast<size_t>( *dungeonIndex ) < _listRuntime.size() ) == false )
                 return;
-            DungeonState&             runtime  = _listRuntime[static_cast<size_t>( *dungeonIndex )];
-            AdventureDungeonProgress& progress = runtime._progress;
+            DungeonState& runtime  = _listRuntime[static_cast<size_t>( *dungeonIndex )];
+            Progress&     progress = runtime._progress;
             io.value( progress._smallKeyCount );
             io.value( progress._smallKeyUsedCount );
             io.flag( progress._bBossKey );

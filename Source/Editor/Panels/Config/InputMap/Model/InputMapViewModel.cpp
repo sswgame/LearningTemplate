@@ -134,7 +134,7 @@ namespace sw::editor
 
         const int2 vectorMouseDelta1 = input.getMouseDelta();
 
-        InputMapPlotSample sample;
+        PlotSample sample;
         sample._leftStickX  = leftStickX;
         sample._leftStickY  = leftStickY;
         sample._mouseDeltaX = static_cast<float32>( vectorMouseDelta1._x );
@@ -517,7 +517,7 @@ namespace sw::editor
         _pendingCaptureModifier = Key::Unknown;
     }
 
-    void InputMapViewModel::advanceKeyCapture( const InputMapCaptureFrame& frame )
+    void InputMapViewModel::advanceKeyCapture( const CaptureFrame& frame )
     {
         if ( _bCapturingKey == SW_FALSE )
             return;
@@ -578,7 +578,7 @@ namespace sw::editor
     {
         // 겹침 규칙은 충돌 칸과 한 벌이다. 그대로 두는 것은 덮어쓰기를 원할 수 있어서이고, 충돌 칸이 다시 잡기 · 지우기를 준다.
         refreshConflicts();
-        if ( InputMapConflict::hasConflict( _listConflict, action, bindIndex ) )
+        if ( Conflict::hasConflict( _listConflict, action, bindIndex ) )
             SW_LOG_WARNING_ID( "InputMapViewModel.BindingConflictsSameLayer", "Binding %# of '%#' now fires together with another action on the same layer - see Conflicts", bindIndex, action.c_str() );
         return recordEdit( true );
     }
@@ -675,7 +675,7 @@ namespace sw::editor
         const uint32 revision = _pInputMap->getBindingRevision();
         if ( _bConflictsFresh == SW_TRUE && _conflictRevision == revision )
             return;
-        InputMapConflict::collect( *_pInputMap, _listConflict );
+        Conflict::collect( *_pInputMap, _listConflict );
         _conflictRevision = revision;
         _bConflictsFresh  = SW_TRUE;
     }
@@ -879,7 +879,7 @@ namespace sw::editor
         };
     } // namespace
 
-    void InputMapConflict::collect( const InputMap& inputMap, vector<InputMapConflict>& outListConflict )
+    void InputMapViewModel::Conflict::collect( const InputMap& inputMap, vector<Conflict>& outListConflict )
     {
         outListConflict.clear();
         const vector<hashed_string>& listAction = inputMap.getActionNames();
@@ -903,7 +903,7 @@ namespace sw::editor
                                                                  InputMapViewModelInternal::overlaps( *pBindingA, *pBindingB, &slot ) == false;
                         if ( bNoBindingOverlap )
                             continue;
-                        InputMapConflict conflict;
+                        Conflict conflict;
                         conflict._actionA    = actionA;
                         conflict._actionB    = actionB;
                         conflict._layer      = layerA;
@@ -917,22 +917,22 @@ namespace sw::editor
         }
     }
 
-    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action )
+    bool InputMapViewModel::Conflict::hasConflict( const vector<Conflict>& listConflict, const hashed_string& action )
     {
-        return ContainerUtil::containsIf( listConflict, [&]( const InputMapConflict& conflict )
+        return ContainerUtil::containsIf( listConflict, [&]( const Conflict& conflict )
         { return conflict._actionA == action || conflict._actionB == action; } );
     }
 
-    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex )
+    bool InputMapViewModel::Conflict::hasConflict( const vector<Conflict>& listConflict, const hashed_string& action, uint32 bindIndex )
     {
-        return ContainerUtil::containsIf( listConflict, [&]( const InputMapConflict& conflict )
+        return ContainerUtil::containsIf( listConflict, [&]( const Conflict& conflict )
         { return ( conflict._actionA == action && conflict._bindIndexA == bindIndex ) || ( conflict._actionB == action && conflict._bindIndexB == bindIndex ); } );
     }
 
-    void InputMapConflict::collectForAction( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView )
+    void InputMapViewModel::Conflict::collectForAction( const vector<Conflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView )
     {
         outListView.clear();
-        for ( const InputMapConflict& conflict : listConflict )
+        for ( const Conflict& conflict : listConflict )
         {
             const bool bIsA = conflict._actionA == action;
             if ( bIsA == false && conflict._actionB != action )

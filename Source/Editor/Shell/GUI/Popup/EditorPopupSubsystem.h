@@ -16,14 +16,6 @@ namespace sw::editor
 {
     struct EditorPopupRegistration;
 
-    /** @brief 등록된 팝업 항목 메타데이터 */
-    struct EditorPopupEntry
-    {
-        string                         _id;
-        unique_ptr<EditorPopup>        _pInstance;
-        const EditorPopupRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 줄(팝업은 등록 줄로만 만든다)
-    };
-
     /**
      * @struct EditorPopupRegistration
      * @brief 팝업 한 종류의 등록 줄입니다. 팝업의 .cpp 가 `SW_EDITOR_POPUP` 으로 둡니다. id 는 팝업의 `kPopupID` 입니다.
@@ -73,14 +65,22 @@ namespace sw::editor
         void syncWithRegistry();
 
     private:
+        /** @brief 등록된 팝업 항목 메타데이터 */
+        struct Entry
+        {
+            string                         _id;
+            unique_ptr<EditorPopup>        _pInstance;
+            const EditorPopupRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 줄(팝업은 등록 줄로만 만든다)
+        };
+
         EditorPopup* findPopup( string_view id );
         /** @brief `SW_EDITOR_POPUP` 으로 등록된 팝업을 순서대로 만들어 둡니다. 두 번째 부름부터는 등록 목록과 맞추기만 합니다. */
         void registerDefaultPopups();
         void clear();
 
     private:
-        vector<EditorPopupEntry> _listPopup;
-        uint32                   _syncedGeneration{ constant::InvalidIndex::kUint32 }; ///< 마지막으로 맞춘 등록 세대(맞춘 적이 없으면 kUint32)
+        vector<Entry> _listPopup;
+        uint32        _syncedGeneration{ constant::InvalidIndex::kUint32 }; ///< 마지막으로 맞춘 등록 세대(맞춘 적이 없으면 kUint32)
     };
 } // namespace sw::editor
 

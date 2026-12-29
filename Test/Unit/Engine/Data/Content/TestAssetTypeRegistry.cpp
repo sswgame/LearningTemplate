@@ -33,7 +33,7 @@ namespace
     struct AssetTypeRegistryTestUtil
     {
         /** @brief 규칙을 그대로 잇는 대표 경로입니다. 규칙이 맞는 가장 짧은 id 입니다. */
-        static string makeSampleID( const AssetPathRule& rule )
+        static string makeSampleID( const AssetTypeDesc::PathRule& rule )
         {
             string sample{ rule._prefix };
             sample += rule._contains;
@@ -48,14 +48,14 @@ namespace
  */
 SW_TEST_CASE( AssetTypeRegistryTest, PathRuleMatchesAllWrittenParts )
 {
-    const AssetPathRule rule{ "game/", "/data/", ".xml" };
+    const AssetTypeDesc::PathRule rule{ "game/", "/data/", ".xml" };
     SW_EXPECT_TRUE( rule.matches( "game/x/data/items.xml" ) );
     SW_EXPECT_TRUE( rule.matches( "GAME/x/DATA/items.XML" ) );
     SW_EXPECT_FALSE( rule.matches( "common/x/data/items.xml" ) );
     SW_EXPECT_FALSE( rule.matches( "game/x/items.xml" ) );
     SW_EXPECT_FALSE( rule.matches( "game/x/data/items.json" ) );
 
-    const AssetPathRule noRule{};
+    const AssetTypeDesc::PathRule noRule{};
     SW_EXPECT_TRUE( noRule.isEmpty() );
     SW_EXPECT_FALSE( noRule.matches( "game/x/data/items.xml" ) );
 }
@@ -67,7 +67,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, AutoRegisterCarriesRuleAndLoader )
 {
     AssetTypeTestAsset::s_loadCount = 0;
     {
-        const AssetTypeAutoRegister autoRegister{ AssetTypeDesc::makeDataFile( "assettypetest", AssetPathRule{ {}, {}, ".assettypetest.xml" }, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) };
+        const AssetTypeAutoRegister autoRegister{ AssetTypeDesc::makeDataFile( "assettypetest", AssetTypeDesc::PathRule{ {}, {}, ".assettypetest.xml" }, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) };
 
         const AssetTypeDesc* pType = AssetTypeRegistry::findType( "AssetTypeTest" ); // 이름은 대소문자를 가리지 않는다
         SW_REQUIRE_TRUE( pType != nullptr );
@@ -286,7 +286,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, AutoRegisterBuiltWhileAModuleImageLoadsWait
     RegistrationChain<ModuleObjectAutoRegister>&           chain = ModuleObjectAutoRegister::getChain();
     const test::ScopedChainHead<ModuleObjectAutoRegister> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
     (void)chain.takeAll();
-    const AssetPathRule rule{ {}, {}, ".reloadtypetest.xml" };
+    const AssetTypeDesc::PathRule rule{ {}, {}, ".reloadtypetest.xml" };
     {
         unique_ptr<AssetTypeAutoRegister> pOldAutoRegister = make_unique<AssetTypeAutoRegister>( AssetTypeDesc::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) );
         optional<AssetTypeAutoRegister>   newAutoRegister;

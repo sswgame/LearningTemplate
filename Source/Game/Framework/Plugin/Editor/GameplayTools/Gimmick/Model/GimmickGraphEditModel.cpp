@@ -140,7 +140,7 @@ namespace sw::editor
                 _listOrphanWire.push_back( desc ); // 끝을 못 찾은 배선은 버리지 않고 고아로 들고 있다가 그대로 내보낸다
                 continue;
             }
-            GimmickGraphWire wire;
+            Wire wire;
             wire._fromNode = _listNode[fromIter->second]._graphID;
             wire._fromPort = fromPort.c_str();
             wire._toNode   = _listNode[toIter->second]._graphID;
@@ -153,7 +153,7 @@ namespace sw::editor
             autoLayout();
     }
 
-    void GimmickGraphEditModel::findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const
+    void GimmickGraphEditModel::findWireEnds( const Wire& wire, uint32& outFromIndex, uint32& outToIndex ) const
     {
         outFromIndex = findNodeIndex( wire._fromNode ).value();
         outToIndex   = findNodeIndex( wire._toNode ).value();
@@ -183,7 +183,7 @@ namespace sw::editor
             outListNode.push_back( std::move( desc ) );
             outListTarget.push_back( node._target );
         }
-        for ( const GimmickGraphWire& wire : _listWire )
+        for ( const Wire& wire : _listWire )
         {
             uint32 fromIndex = 0;
             uint32 toIndex   = 0;
@@ -278,7 +278,7 @@ namespace sw::editor
     expected<uint32> GimmickGraphEditModel::addNode( const hashed_string& type )
     {
         if ( _pRegistry->findType( type ) == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "unknown gimmick node type", type.c_str() } );
+            return unexpected( Error{ Error::Type::NotFound, "unknown gimmick node type", type.c_str() } );
         GimmickGraphNode node;
         node._id      = makeUniqueID( type, collectNodeIDs() );
         node._type    = type;
@@ -317,10 +317,10 @@ namespace sw::editor
             const auto toIter   = mapCopy.find( _listWire[wireIndex]._toNode );
             if ( fromIter == mapCopy.end() || toIter == mapCopy.end() )
                 continue;
-            GimmickGraphWire copy = _listWire[wireIndex];
-            copy._fromNode        = fromIter->second;
-            copy._toNode          = toIter->second;
-            copy._graphID         = _nextWireGraphID++;
+            Wire copy      = _listWire[wireIndex];
+            copy._fromNode = fromIter->second;
+            copy._toNode   = toIter->second;
+            copy._graphID  = _nextWireGraphID++;
             _listWire.push_back( std::move( copy ) );
         }
         return listNew;
@@ -332,7 +332,7 @@ namespace sw::editor
         if ( index.has_value() == false )
             return false;
         VectorUtil::removeAt( _listNode, *index );
-        VectorUtil::removeIf( _listWire, [graphID]( const GimmickGraphWire& wire )
+        VectorUtil::removeIf( _listWire, [graphID]( const Wire& wire )
         { return wire._fromNode == graphID || wire._toNode == graphID; } );
         return true;
     }
@@ -341,12 +341,12 @@ namespace sw::editor
     {
         const optional<uint32> index = findNodeIndex( graphID );
         if ( index.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "No such node" } );
+            return unexpected( Error{ Error::Type::NotFound, "No such node" } );
         if ( newID.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Node id is empty" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "Node id is empty" } );
         const optional<uint32> other = findNodeIndexByID( newID );
         if ( other.has_value() && *other != *index )
-            return unexpected( Error{ ErrorType::AlreadyExists, "Node id is already used by another node", newID.view() } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "Node id is already used by another node", newID.view() } );
         _listNode[*index]._id = newID;
         return {};
     }
@@ -399,25 +399,25 @@ namespace sw::editor
         const optional<uint32> foundFrom = findNodeIndex( fromNode );
         const optional<uint32> foundTo   = findNodeIndex( toNode );
         if ( foundFrom.has_value() == false || foundTo.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "No such node" } );
+            return unexpected( Error{ Error::Type::NotFound, "No such node" } );
         const uint32           fromIndex = *foundFrom;
         const uint32           toIndex   = *foundTo;
         const GimmickNodeType* pFromType = findType( _listNode[fromIndex] );
         const GimmickNodeType* pToType   = findType( _listNode[toIndex] );
         if ( pFromType == nullptr || pToType == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "The node type is unknown" } );
+            return unexpected( Error{ Error::Type::NotFound, "The node type is unknown" } );
         if ( pFromType->findOutput( hashed_string( fromPort ) ).has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The first end is not an output port of its node", fromPort } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "The first end is not an output port of its node", fromPort } );
         if ( pToType->findInput( hashed_string( toPort ) ).has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The second end is not an input port of its node", toPort } );
-        for ( const GimmickGraphWire& wire : _listWire )
+            return unexpected( Error{ Error::Type::InvalidArgument, "The second end is not an input port of its node", toPort } );
+        for ( const Wire& wire : _listWire )
         {
             const bool bWireExists = wire._fromNode == fromNode && wire._toNode == toNode && StringUtil::equals( wire._fromPort, fromPort, TextCase::IgnoreCase ) &&
                                      StringUtil::equals( wire._toPort, toPort, TextCase::IgnoreCase );
             if ( bWireExists )
-                return unexpected( Error{ ErrorType::AlreadyExists, "The wire already exists" } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "The wire already exists" } );
         }
-        GimmickGraphWire wire;
+        Wire wire;
         wire._fromNode       = fromNode;
         wire._fromPort       = string( fromPort );
         wire._toNode         = toNode;
@@ -529,7 +529,7 @@ namespace sw::editor
                 GimmickGraphEditModelInternal::addIssue( context, node._graphID, message.view() );
             }
         }
-        for ( const GimmickGraphWire& wire : _listWire )
+        for ( const Wire& wire : _listWire )
         {
             uint32 fromIndex = 0;
             uint32 toIndex   = 0;

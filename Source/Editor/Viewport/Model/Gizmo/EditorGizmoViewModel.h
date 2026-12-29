@@ -116,7 +116,7 @@ namespace sw::editor
         [[nodiscard]] static bool gatherPreview( const EditorSelectionSubsystem& selection, Scene* pScene, EditorGizmoViewState& outState );
         /**
          * @brief 미리보기 창 선택 @p selection 의 씬에서 @p ray 가 처음 맞는 오브젝트를 그 선택에 @p mode 로 놓습니다. 빈 곳이면 `Replace` 만 선택을 비운다.
-         * @details 메인 뷰포트의 피킹(`EditorViewportPicker`)은 메인 선택에 놓는다. 창은 자기 씬 · 자기 선택에만 놓는다(언리얼 애셋 에디터 뷰포트는 툴킷의 선택에 놓는다).
+         * @details 메인 뷰포트의 피킹(`EditorViewportClient::Picker`)은 메인 선택에 놓는다. 창은 자기 씬 · 자기 선택에만 놓는다(언리얼 애셋 에디터 뷰포트는 툴킷의 선택에 놓는다).
          */
         static void pickIntoPreviewSelection( EditorSelectionSubsystem& selection, const Ray& ray, SelectionMode mode );
         /**

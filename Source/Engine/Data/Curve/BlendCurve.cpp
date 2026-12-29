@@ -269,9 +269,9 @@ namespace sw
         return MathUtil::saturate( elapsed / _duration.toSecondsFloat32() );
     }
 
-    TweenSample TweenTiming::sample( float32 elapsedSeconds ) const
+    TweenTiming::Sample TweenTiming::sample( float32 elapsedSeconds ) const
     {
-        TweenSample   result{};
+        Sample        result{};
         const float32 local = elapsedSeconds - _delay.toSecondsFloat32();
         if ( local < 0.0f )
             return result;

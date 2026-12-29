@@ -22,25 +22,25 @@ namespace sw
         Skipped ENUMERATOR( Text = "SKIPPED" ),
     };
 
-    /** @brief 케이스 하나의 결과입니다. `--test_repeat` 실행은 반복마다 한 줄입니다. */
-    struct SW_DEV_TOOLS_API TestRunCaseResult
-    {
-        string           _name;              ///< `Suite.Case`
-        float32          _milliseconds{ 0 }; ///< 끝 줄의 걸린 시간(없으면 0)
-        uint32           _iteration{ 1 };    ///< `--test_repeat` 의 반복 번호(1 부터)
-        TestRunCaseState _state{ TestRunCaseState::Running };
-
-        /** @brief 통과로 칠하는지입니다(건너뛴 케이스도 진 것이 아니다). */
-        bool isPassed() const { return _state == TestRunCaseState::Passed || _state == TestRunCaseState::Skipped; }
-        /** @brief 결과 칸에 적는 글입니다. 끝 줄 없이 남은 케이스(프로세스가 그 케이스에서 죽었다)는 "DID NOT FINISH" 입니다. */
-        const utf8* getStateText() const;
-    };
-
     /** @brief 테스트 실행 파일의 출력 읽기입니다. */
     struct SW_DEV_TOOLS_API TestRunOutputParser
     {
+        /** @brief 케이스 하나의 결과입니다. `--test_repeat` 실행은 반복마다 한 줄입니다. */
+        struct SW_DEV_TOOLS_API CaseResult
+        {
+            string           _name;              ///< `Suite.Case`
+            float32          _milliseconds{ 0 }; ///< 끝 줄의 걸린 시간(없으면 0)
+            uint32           _iteration{ 1 };    ///< `--test_repeat` 의 반복 번호(1 부터)
+            TestRunCaseState _state{ TestRunCaseState::Running };
+
+            /** @brief 통과로 칠하는지입니다(건너뛴 케이스도 진 것이 아니다). */
+            bool isPassed() const { return _state == TestRunCaseState::Passed || _state == TestRunCaseState::Skipped; }
+            /** @brief 결과 칸에 적는 글입니다. 끝 줄 없이 남은 케이스(프로세스가 그 케이스에서 죽었다)는 "DID NOT FINISH" 입니다. */
+            const utf8* getStateText() const;
+        };
+
         /** @brief 실행 출력을 케이스 결과로 바꿉니다. 반복 줄(`Repeating all tests (iteration k / n)`)이 반복 번호를 정합니다. */
-        static void collectResults( const vector<string>& listLine, vector<TestRunCaseResult>& outListResult );
+        static void collectResults( const vector<string>& listLine, vector<CaseResult>& outListResult );
         /** @brief `Suite.Case` 의 스위트 부분입니다(점이 없으면 전체). */
         static string_view findSuiteName( string_view caseName );
         /**

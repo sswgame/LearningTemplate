@@ -243,7 +243,7 @@ namespace sw
                 else
                     _drawPile.shuffle( _random );
                 _discardPile.push( top );
-                _eventBuffer.push( SheddingCardEvent{ nullopt, _drawPile.getCount(), Card::kNoCard, SheddingCardEvent::Type::Reshuffled } );
+                _eventBuffer.push( Event{ nullopt, _drawPile.getCount(), Card::kNoCard, Event::Type::Reshuffled } );
             }
             Card card;
             if ( _drawPile.draw( card ) == false )
@@ -276,21 +276,21 @@ namespace sw
         _lastCardTarget = constant::InvalidIndex::kInt32; // 앞사람을 잡을 기회는 다음 행동에서 닫힌다
         (void)hand.removeAt( index );                     // 뺀 카드는 위에서 읽어 둔 card 이다
         _discardPile.push( card );
-        _eventBuffer.push( SheddingCardEvent{ player, 0, card._id, SheddingCardEvent::Type::Played } );
+        _eventBuffer.push( Event{ player, 0, card._id, Event::Type::Played } );
         _color = bWild ? chosenColor : static_cast<SheddingCardColor>( card._suit );
         if ( bWild )
-            _eventBuffer.push( SheddingCardEvent{ player, static_cast<int32>( _color ), card._id, SheddingCardEvent::Type::ColorChosen } );
+            _eventBuffer.push( Event{ player, static_cast<int32>( _color ), card._id, Event::Type::ColorChosen } );
         if ( hand.getCount() == 1 )
         {
             if ( bDeclareLastCard )
-                _eventBuffer.push( SheddingCardEvent{ player, 0, Card::kNoCard, SheddingCardEvent::Type::LastCardDeclared } );
+                _eventBuffer.push( Event{ player, 0, Card::kNoCard, Event::Type::LastCardDeclared } );
             else
                 _lastCardTarget = player;
         }
         if ( hand.isEmpty() )
         {
             _winner = player;
-            _eventBuffer.push( SheddingCardEvent{ player, 0, Card::kNoCard, SheddingCardEvent::Type::Won } );
+            _eventBuffer.push( Event{ player, 0, Card::kNoCard, Event::Type::Won } );
             return true;
         }
 
@@ -298,14 +298,14 @@ namespace sw
         {
             case SheddingCardValue::Skip:
             {
-                _eventBuffer.push( SheddingCardEvent{ findNextPlayer( player, 1 ), 0, Card::kNoCard, SheddingCardEvent::Type::Skipped } );
+                _eventBuffer.push( Event{ findNextPlayer( player, 1 ), 0, Card::kNoCard, Event::Type::Skipped } );
                 _currentPlayer = findNextPlayer( player, 2 );
                 break;
             }
             case SheddingCardValue::Reverse:
             {
                 _direction = -_direction;
-                _eventBuffer.push( SheddingCardEvent{ player, _direction, Card::kNoCard, SheddingCardEvent::Type::Reversed } );
+                _eventBuffer.push( Event{ player, _direction, Card::kNoCard, Event::Type::Reversed } );
                 // 둘이면 리버스는 스킵이 되어 다시 내 차례이다.
                 _currentPlayer = getPlayerCount() == 2 ? player : findNextPlayer( player, 1 );
                 break;
@@ -324,8 +324,8 @@ namespace sw
                 const int32 victim = findNextPlayer( player, 1 );
                 const int32 drawn  = drawInto( victim, amount + _pendingDraw );
                 _pendingDraw       = 0;
-                _eventBuffer.push( SheddingCardEvent{ victim, drawn, Card::kNoCard, SheddingCardEvent::Type::Drew } );
-                _eventBuffer.push( SheddingCardEvent{ victim, 0, Card::kNoCard, SheddingCardEvent::Type::Skipped } );
+                _eventBuffer.push( Event{ victim, drawn, Card::kNoCard, Event::Type::Drew } );
+                _eventBuffer.push( Event{ victim, 0, Card::kNoCard, Event::Type::Skipped } );
                 _currentPlayer = findNextPlayer( player, 2 );
                 break;
             }
@@ -346,7 +346,7 @@ namespace sw
         const int32 count = _pendingDraw > 0 ? _pendingDraw : 1;
         const int32 drawn = drawInto( player, count );
         _pendingDraw      = 0;
-        _eventBuffer.push( SheddingCardEvent{ player, drawn, Card::kNoCard, SheddingCardEvent::Type::Drew } );
+        _eventBuffer.push( Event{ player, drawn, Card::kNoCard, Event::Type::Drew } );
         _currentPlayer = findNextPlayer( player, 1 );
         return true;
     }
@@ -362,11 +362,11 @@ namespace sw
             return false;
         if ( caller == target )
         {
-            _eventBuffer.push( SheddingCardEvent{ target, 0, Card::kNoCard, SheddingCardEvent::Type::LastCardDeclared } );
+            _eventBuffer.push( Event{ target, 0, Card::kNoCard, Event::Type::LastCardDeclared } );
             return true;
         }
         const int32 drawn = drawInto( target, _settings._lastCardPenalty );
-        _eventBuffer.push( SheddingCardEvent{ target, drawn, Card::kNoCard, SheddingCardEvent::Type::LastCardPenalty } );
+        _eventBuffer.push( Event{ target, drawn, Card::kNoCard, Event::Type::LastCardPenalty } );
         return true;
     }
 

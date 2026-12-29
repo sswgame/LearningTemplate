@@ -24,21 +24,6 @@
 
 namespace sw::editor
 {
-    /** @brief 비교할 이력 하나입니다. */
-    struct EditorStateHashSource
-    {
-        string                  _label;      ///< 어디서 읽었는가(주소 · 파일 경로) — 탭에 보인다
-        vector<StateHashSample> _listSample; ///< 틱 오름차순
-    };
-
-    /** @brief 두 이력을 비교한 결과입니다. */
-    struct EditorStateHashComparison
-    {
-        uint64 _firstDivergentTick{ 0 }; ///< `_bDiverged` 일 때 처음 어긋난 틱
-        uint32 _commonTickCount{ 0 };    ///< 두 이력에 모두 있는 틱 수 — 0 이면 비교할 것이 없었다
-        bool   _bDiverged{ false };
-    };
-
     /**
      * @class EditorStateHashComparer
      * @brief 이력 슬롯 두 개(A · B)과 그 비교입니다. 게임(UI) 스레드에서만 부릅니다. 채널 읽기는 답이 올 때까지 부른 스레드를 붙잡습니다.
@@ -47,6 +32,21 @@ namespace sw::editor
     class SW_EDITOR_API EditorStateHashComparer
     {
     public:
+        /** @brief 비교할 이력 하나입니다. */
+        struct Source
+        {
+            string                  _label;      ///< 어디서 읽었는가(주소 · 파일 경로) — 탭에 보인다
+            vector<StateHashSample> _listSample; ///< 틱 오름차순
+        };
+
+        /** @brief 두 이력을 비교한 결과입니다. */
+        struct Comparison
+        {
+            uint64 _firstDivergentTick{ 0 }; ///< `_bDiverged` 일 때 처음 어긋난 틱
+            uint32 _commonTickCount{ 0 };    ///< 두 이력에 모두 있는 틱 수 — 0 이면 비교할 것이 없었다
+            bool   _bDiverged{ false };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 이력 슬롯 수입니다(A · B). */
         static constexpr int32 kSourceCount = EditorNetPlayParams::kSyncSourceCount;
@@ -106,8 +106,8 @@ namespace sw::editor
         /** @brief 두 칸을 비교합니다. 한 칸이라도 비어 있으면 false 이고 결과는 그대로입니다. */
         [[nodiscard]] bool compare();
 
-        const EditorStateHashSource&     getSource( int32 sourceIndex ) const;
-        const EditorStateHashComparison& getComparison() const { return _comparison; }
+        const Source&     getSource( int32 sourceIndex ) const;
+        const Comparison& getComparison() const { return _comparison; }
         /** @brief 마지막으로 비교한 뒤 칸이 바뀌지 않았으면 true 입니다(탭이 낡은 결과를 가리는 데 쓴다). */
         bool          isComparisonCurrent() const { return _bComparisonCurrent; }
         const string& getLastError() const { return _lastError; }
@@ -127,11 +127,11 @@ namespace sw::editor
         [[nodiscard]] bool requestOnce( const NetAddress& remote, string_view token, string_view commandLine, string& outBody );
 
     private:
-        EditorStateHashSource _arrSource[kSourceCount];
+        Source _arrSource[kSourceCount];
         PROPERTY( NoSave )
         array<ChannelOrigin, kSourceCount> _arrChannel;
         int32                              _arrClientProcess[kSourceCount];
-        EditorStateHashComparison          _comparison;
+        Comparison                         _comparison;
         vector<string>                     _listDifferingObject;
         string                             _lastError;
         string                             _hashChannel; ///< 이력을 읽을 줄(`setHashChannel`)

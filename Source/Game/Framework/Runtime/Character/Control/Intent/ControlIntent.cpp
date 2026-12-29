@@ -177,7 +177,7 @@ namespace sw
 
     float3 ControlIntent::computeWorldMove() const
     {
-        // 요 0 이면 앞 +Z · 오른쪽 +X, 요 90° 면 앞 +X · 오른쪽 −Z(`FirstPersonLook` 과 같다).
+        // 요 0 이면 앞 +Z · 오른쪽 +X, 요 90° 면 앞 +X · 오른쪽 −Z(`FirstPersonCameraComponent::Look` 과 같다).
         return OrientationUtil::rotateByYaw( float3{ _move._x, _moveUp, _move._y }, _controlYaw );
     }
 

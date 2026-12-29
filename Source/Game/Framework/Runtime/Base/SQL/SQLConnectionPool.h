@@ -29,28 +29,6 @@ namespace sw
     class ISQLConnection;
     class ISQLDriver;
 
-    /**
-     * @class ISQLJob
-     * @brief 풀의 작업 하나입니다. `run` 은 워커에서, `complete` 는 완료를 회수하는 스레드에서 실행합니다.
-     */
-    class ISQLJob
-    {
-    public:
-        ISQLJob()          = default;
-        virtual ~ISQLJob() = default;
-
-        ISQLJob( const ISQLJob& )            = delete;
-        ISQLJob& operator=( const ISQLJob& ) = delete;
-
-        virtual void run( ISQLConnection& connection ) = 0;
-        virtual void complete()                        = 0;
-        /**
-         * @brief 풀이 종료 중이라 이 작업을 닫힌 연결로 끝내려 할 때 `run` 앞에서 부릅니다. 작업이 취소와 연결 고장을 가르고 싶을 때 겹쳐 씁니다.
-         * @details 기본은 아무것도 하지 않는다(풀 자체 테스트의 작업처럼 가르지 않는 작업).
-         */
-        virtual void cancel() {}
-    };
-
     /** @brief 풀 설정입니다. */
     struct SQLConnectionPoolDesc
     {
@@ -67,6 +45,28 @@ namespace sw
     class SW_GAME_API SQLConnectionPool
     {
     public:
+        /**
+         * @class ISQLJob
+         * @brief 풀의 작업 하나입니다. `run` 은 워커에서, `complete` 는 완료를 회수하는 스레드에서 실행합니다.
+         */
+        class ISQLJob
+        {
+        public:
+            ISQLJob()          = default;
+            virtual ~ISQLJob() = default;
+
+            ISQLJob( const ISQLJob& )            = delete;
+            ISQLJob& operator=( const ISQLJob& ) = delete;
+
+            virtual void run( ISQLConnection& connection ) = 0;
+            virtual void complete()                        = 0;
+            /**
+             * @brief 풀이 종료 중이라 이 작업을 닫힌 연결로 끝내려 할 때 `run` 앞에서 부릅니다. 작업이 취소와 연결 고장을 가르고 싶을 때 겹쳐 씁니다.
+             * @details 기본은 아무것도 하지 않는다(풀 자체 테스트의 작업처럼 가르지 않는 작업).
+             */
+            virtual void cancel() {}
+        };
+
         REFLECT_BODY( DevReflect );
         SQLConnectionPool();
         ~SQLConnectionPool();

@@ -152,7 +152,7 @@ namespace sw::editor
             return _document.tryMakeDifferenceText();
         string text = _tableDocument.makeText();
         if ( text.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the table has no text (not open, or a value cannot be written)", _entry._absolutePath.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the table has no text (not open, or a value cannot be written)", _entry._absolutePath.c_str() } );
         return text;
     }
 

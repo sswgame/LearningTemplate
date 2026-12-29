@@ -108,7 +108,7 @@ namespace sw
         return computeBinaryFileName( desc._source.getStemLower(), desc._stage, desc._entryPoint, computeDefineHash( desc._listDefine ), getExtensionForFormat( desc._targetFormat ) );
     }
 
-    vector<ShaderBinaryNameCollision> ShaderCooker::findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest )
+    vector<ShaderCooker::BinaryNameCollision> ShaderCooker::findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest )
     {
         // 키 = (소문자 셰이더 경로, 확장자 없는 바이너리 이름). 같은 키에 정본 define 이 다르면 한 파일을 두 변형이 덮는다.
         struct Claim
@@ -116,8 +116,8 @@ namespace sw
             size_t         _requestIndex;
             vector<string> _listCanonical;
         };
-        unordered_map<string, Claim>      mapClaim;
-        vector<ShaderBinaryNameCollision> listCollision;
+        unordered_map<string, Claim> mapClaim;
+        vector<BinaryNameCollision>  listCollision;
         for ( size_t index = 0; index < listRequest.size(); ++index )
         {
             const ShaderCookRequest&                 request  = listRequest[index];
@@ -133,7 +133,7 @@ namespace sw
                 continue;
             }
             if ( ( foundIt->second._listCanonical == listCanonical ) == false )
-                listCollision.push_back( ShaderBinaryNameCollision{ foundIt->second._requestIndex, index, fileName } );
+                listCollision.push_back( BinaryNameCollision{ foundIt->second._requestIndex, index, fileName } );
         }
         return listCollision;
     }
@@ -149,7 +149,7 @@ namespace sw
 
     string_view ShaderCooker::getExtensionForFormat( RHIBackend format )
     {
-        const ShaderTargetFormatInfo* const pInfo = ShaderTargetFormatTable::find( format );
+        const ShaderTargetFormatTable::Info* const pInfo = ShaderTargetFormatTable::find( format );
         if ( pInfo != nullptr )
             return pInfo->_pExtension;
         FatalFormat::reportFatalError( "ShaderCooker::getExtensionForFormat: unknown shader target format %#", static_cast<uint32>( format ) );

@@ -244,7 +244,7 @@ namespace sw::editor
         },
                                                                         ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
-            for ( const InspectorImportRow& row : importParams.getRows() )
+            for ( const InspectorImportEditModel::Row& row : importParams.getRows() )
             {
                 const ScopedEditorID idScope( row._key.c_str() );
                 ImGui::TableNextRow();
@@ -408,7 +408,7 @@ namespace sw::editor
         if ( _state._listDataLayer.empty() == false )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "DataLayers" ) );
-            for ( const InspectorDataLayerRow& layer : _state._listDataLayer )
+            for ( const InspectorViewState::DataLayerRow& layer : _state._listDataLayer )
             {
                 const ScopedEditorID idScope( layer._name.c_str() );
                 bool                 bOnLayer = layer._bOn == SW_TRUE;
@@ -517,13 +517,13 @@ namespace sw::editor
 
     void InspectorPanel::drawAddComponentButton()
     {
-        static constexpr const utf8* kPopupID          = "InspectorAddComponent";
-        static constexpr const utf8* kMarkPrefix       = "inspector.addComponent";
-        const EditorIconLabel        label             = EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "AddComponent" ), "Add Component" ); // 자기 버퍼를 든 값이라 그리는 동안 붙잡아 둔다
-        constexpr float32            kMaxButtonColumns = 31.0f;                                                                                                                ///< 글자 칸 수
-        const float32                buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, EditorChrome::measureColumns( kMaxButtonColumns ) );
+        static constexpr const utf8*     kPopupID          = "InspectorAddComponent";
+        static constexpr const utf8*     kMarkPrefix       = "inspector.addComponent";
+        const EditorThemeUtil::IconLabel label             = EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "AddComponent" ), "Add Component" ); // 자기 버퍼를 든 값이라 그리는 동안 붙잡아 둔다
+        constexpr float32                kMaxButtonColumns = 31.0f;                                                                                                                ///< 글자 칸 수
+        const float32                    buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, EditorChrome::measureColumns( kMaxButtonColumns ) );
         ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
-        const bool bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, EditorSize{ EditorWidth::measured( buttonWidth ), EditorHeight::inherit() } ) );
+        const bool bOpen = EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( label, EditorSize{ EditorWidth::measured( buttonWidth ), EditorHeight::inherit() } ) );
         EditorAutomationTags::record( kMarkPrefix );
         if ( bOpen )
         {
@@ -547,7 +547,7 @@ namespace sw::editor
     void InspectorPanel::drawComponentContextMenu( uint64 componentID )
     {
         // 계층 창의 컴포넌트 행 · 미리보기 카드와 같은 메뉴다(`scene.component.*` 와 프리셋 하위 메뉴). 선택은 오브젝트 단위라 컴포넌트 선택을 바꾸지 않는다.
-        EditorContextMenuSubject subject{};
+        EditorInputGUI::ContextMenuSubject subject{};
         subject._pPopupID  = "CompCardCtx";
         subject._type      = EditorCommandTargetType::Component;
         subject._hoveredID = componentID;
@@ -600,7 +600,7 @@ namespace sw::editor
         if ( _state._bHasParent == SW_TRUE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Parent", TextArgumentList().addText( "parent", _state._parentName.c_str() ) ).c_str() );
-            const bool bUnparent = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) );
+            const bool bUnparent = EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) );
             EditorAutomationTags::record( "inspector.unparent" );
             if ( bUnparent )
                 _viewModel.detachObjectFromParent( _state._objectID );

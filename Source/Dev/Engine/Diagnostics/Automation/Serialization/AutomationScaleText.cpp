@@ -30,18 +30,18 @@ namespace sw
                 while ( position != string_view::npos )
                 {
                     if ( scale == 0 )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "{scale} needs <Load scales=\"...\"/>", text } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "{scale} needs <Load scales=\"...\"/>", text } );
                     const size_t end = rest.find( '}', position );
                     if ( end == string_view::npos )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "{scale has no closing brace", text } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "{scale has no closing brace", text } );
                     const string_view factorText  = rest.substr( position + tokenHead.size(), end - position - tokenHead.size() );
                     uint64            factor      = 1;
                     const bool        bFactorFits = factorText.empty() || ( factorText.front() == '*' && StringUtil::parseDecimalDigits( factorText.substr( 1 ), factor, MathUtil::kMaxInt32 ) && factor > 0 );
                     if ( bFactorFits == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "write the scale as {scale} or {scale*K} with a positive whole number K", text } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "write the scale as {scale} or {scale*K} with a positive whole number K", text } );
                     const uint64 value = static_cast<uint64>( scale ) * factor;
                     if ( value > static_cast<uint64>( MathUtil::kMaxInt32 ) )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "the scaled value does not fit in int32", text } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "the scaled value does not fit in int32", text } );
                     expanded.append( rest.substr( 0, position ) );
                     expanded.append( value );
                     rest     = rest.substr( end + 1 );
@@ -55,7 +55,7 @@ namespace sw
 
     expected<void> AutomationScaleText::expandAttributes( const XMLNode& node, uint32 scale )
     {
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             const string_view value{ attribute.getValue() };
             if ( StringUtil::contains( value, kAutomationScaleTokenHead ) == false )

@@ -82,8 +82,8 @@ namespace sw::editor
                     text.clear();
                     bEdited = true;
                 }
-                EditorDropResult drop{};
-                if ( pExpectedExt != nullptr && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, pExpectedExt }, drop ) )
+                EditorInputGUI::DropResult drop{};
+                if ( pExpectedExt != nullptr && EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, pExpectedExt }, drop ) )
                 {
                     text    = drop._name;
                     bEdited = true;
@@ -95,7 +95,7 @@ namespace sw::editor
             }
 
             /** @brief 섞임 길이 칸입니다(0..@p maxFrames). 끌기를 놓거나 친 값을 확정할 때 true 입니다(끌기 한 번이 되돌리기 한 단계). */
-            [[nodiscard]] static bool drawEaseField( EditorWidgetID id, const utf8* pLabel, int32& frames, int32 maxFrames, const utf8* pTooltip, const utf8* pMark )
+            [[nodiscard]] static bool drawEaseField( EditorWidgets::WidgetID id, const utf8* pLabel, int32& frames, int32 maxFrames, const utf8* pTooltip, const utf8* pMark )
             {
                 EditorWidgets::drawInlineLabel( pLabel, pTooltip );
                 (void)EditorWidgets::dragInt( id, &frames, kEaseDragSpeed, 0, maxFrames );
@@ -134,7 +134,7 @@ namespace sw::editor
             }
         }
 
-        void onRowPressed( int32 /*row*/, const EditorTimelinePress& press ) override
+        void onRowPressed( int32 /*row*/, const IEditorTimelineTrackSource::Press& press ) override
         {
             // 누른 프레임을 덮는 컷을 고른다(언리얼 컷 트랙의 섹션 고르기). 그 프레임으로 가는 것은 위젯이 한다.
             if ( press._sectionIndex >= 0 )
@@ -189,7 +189,7 @@ namespace sw::editor
             }
         }
 
-        void onRowPressed( int32 row, const EditorTimelinePress& press ) override
+        void onRowPressed( int32 row, const IEditorTimelineTrackSource::Press& press ) override
         {
             // 누른 자리에 키가 있으면 수정 키의 모드로 고르고 위젯이 끌기를 시작한다. 없으면 그 트랙을 고르고 위젯이 그 프레임으로 간다.
             SequenceEditModel& document = _panel._document;
@@ -240,7 +240,7 @@ namespace sw::editor
             outListSection.emplace_back( static_cast<float64>( item._start ), static_cast<float64>( item._end + 1 ), item._color, nullptr, row == document.getSelectedItem() );
         }
 
-        void onRowPressed( int32 row, const EditorTimelinePress& /*press*/ ) override { _panel._document.selectItem( row ); }
+        void onRowPressed( int32 row, const IEditorTimelineTrackSource::Press& /*press*/ ) override { _panel._document.selectItem( row ); }
 
         bool allowsSectionDrag( int32 /*row*/ ) const override { return true; }
 
@@ -304,14 +304,14 @@ namespace sw::editor
                 reloadDocument();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "LoadTip" ) );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "sequencer", SW_LOCKEY( "EditorSequencer", "SaveTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EditorSequencer", "PlayTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EditorSequencer", "PlayTip" ) ) ) )
                 playPreview( PlayDirection::Forward );
             EditorAutomationTags::record( "sequencer.play" );
             // 거꾸로 재생 — 언리얼 Sequencer 의 Play Reverse 단추 자리(재생 단추 곁).
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "PlayReverse" ), SW_LOCKEY( "EditorSequencer", "PlayReverseTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "PlayReverse" ), SW_LOCKEY( "EditorSequencer", "PlayReverseTip" ) ) ) )
                 playPreview( PlayDirection::Reverse );
             EditorAutomationTags::record( "sequencer.playReverse" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Pause" ), SW_LOCKEY( "EditorSequencer", "PauseTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Pause" ), SW_LOCKEY( "EditorSequencer", "PauseTip" ) ) ) )
                 _previewPlayer->pause();
             EditorAutomationTags::record( "sequencer.pause" );
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
@@ -367,7 +367,7 @@ namespace sw::editor
         const utf8* const pPasteItem = SW_LOCKEY( "EditorSequencer", "PasteItem" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.hasCopiedItem() == false );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pPasteItem, SW_LOCKEY( "EditorSequencer", "PasteItemTip" ) ) ) && _document.pasteItem( _currentFrame ).has_value() )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pPasteItem, SW_LOCKEY( "EditorSequencer", "PasteItemTip" ) ) ) && _document.pasteItem( _currentFrame ).has_value() )
                 previewCurrentFrame();
         }
         EditorAutomationTags::record( "sequencer.pasteItem" );
@@ -462,7 +462,7 @@ namespace sw::editor
         const utf8* const pBind = SW_LOCKEY( "EditorSequencer", "BindSelection" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bHasContext == false || bHasSelection == false || _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pBind, SW_LOCKEY( "EditorSequencer", "BindSelectionTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pBind, SW_LOCKEY( "EditorSequencer", "BindSelectionTip" ) ) ) )
                 bindSelectionTo( _document.getSelectedBinding() );
         }
         EditorAutomationTags::record( "sequencer.bindSelection" );
@@ -471,7 +471,7 @@ namespace sw::editor
         const bool        bUsed   = _document._asset.countBindingUses( _document.getSelectedBinding() ) > 0;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr || bUsed );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pDelete, SW_LOCKEY( "EditorSequencer", "DeleteBindingTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pDelete, SW_LOCKEY( "EditorSequencer", "DeleteBindingTip" ) ) ) )
                 (void)_document.removeBinding( _document.getSelectedBinding() ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
 
@@ -526,7 +526,7 @@ namespace sw::editor
         const utf8* const pDelete = SW_LOCKEY( "EditorSequencer", "DeleteCut" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCutSelected == false );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pDelete, SW_LOCKEY( "EditorSequencer", "DeleteCutTip" ) ) ) && _document.removeCameraCut( _document.getSelectedItem() ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pDelete, SW_LOCKEY( "EditorSequencer", "DeleteCutTip" ) ) ) && _document.removeCameraCut( _document.getSelectedItem() ) )
             {
                 bCutsEdited = true;
                 previewCurrentFrame();
@@ -537,7 +537,7 @@ namespace sw::editor
         const utf8* const pCamera = SW_LOCKEY( "EditorSequencer", "CutCamera" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCutSelected == false || cutBinding == _document.getSelectedBinding() || _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pCamera, SW_LOCKEY( "EditorSequencer", "CutCameraTip" ) ) ) && _document.setCutCamera( _document.getSelectedItem(), _document.getSelectedBinding() ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pCamera, SW_LOCKEY( "EditorSequencer", "CutCameraTip" ) ) ) && _document.setCutCamera( _document.getSelectedItem(), _document.getSelectedBinding() ) )
                 previewCurrentFrame();
         }
         EditorAutomationTags::record( "sequencer.cutCamera" );
@@ -601,11 +601,11 @@ namespace sw::editor
         const utf8* const pZoomOut = SW_LOCKEY( "EditorSequencer", "ZoomOut" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.isViewFitted() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pZoomOut, SW_LOCKEY( "EditorSequencer", "ZoomOutTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pZoomOut, SW_LOCKEY( "EditorSequencer", "ZoomOutTip" ) ) ) )
                 _document.zoomView( 1.0f / kZoomStep, _document.computeRatioAtFrame( static_cast<float32>( _currentFrame ) ) );
             EditorAutomationTags::record( "sequencer.zoomOut" );
             const utf8* const pFit = SW_LOCKEY( "EditorSequencer", "ZoomFit" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pFit, SW_LOCKEY( "EditorSequencer", "ZoomFitTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pFit, SW_LOCKEY( "EditorSequencer", "ZoomFitTip" ) ) ) )
                 _document.fitView();
             EditorAutomationTags::record( "sequencer.zoomFit" );
         }
@@ -659,7 +659,7 @@ namespace sw::editor
         bool        bEdited   = false;
         const bool  bRequired = typeInfo.needsField( SequenceItemField::Binding );
         const utf8* pPreview  = edit._binding == kSequenceNoBinding ? SW_LOCKEY( "EditorSequencer", "NoBindingChoice" ) : findBindingName( edit._binding );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "BindingLabel" ), "Binding" ), pPreview ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "BindingLabel" ), "Binding" ), pPreview ) )
         {
             if ( bRequired == false && EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSequencer", "NoBindingChoice" ), edit._binding == kSequenceNoBinding } ) )
             {
@@ -685,7 +685,7 @@ namespace sw::editor
     {
         constexpr float32 kClipFieldRowCount = 7.0f; // 이름 · 바인딩 · 종류의 칸 · 섞임 둘 · 섞임 미리보기 · 안내(초안이면 만들기 단추)
         // 고른 항목의 편집 필드는 늘 같은 높이의 구역에 그린다 — 고를 때만 필드가 생기면 그만큼 타임라인이 밀려 내려간다.
-        EditorSectionDesc clipDesc{};
+        EditorChrome::SectionDesc clipDesc{};
         clipDesc._pID                = "##sequence_clip";
         clipDesc._childSize          = EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetFrameHeightWithSpacing() * kClipFieldRowCount ) };
         const ScopedEditorChild clip = EditorChrome::beginSection( clipDesc );
@@ -761,7 +761,7 @@ namespace sw::editor
         EditorAutomationTags::record( "sequencer.item.create" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "CreateItemTip" ) );
         const utf8* const pCancel = SW_LOCKEY( "EdVerb", "Cancel" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pCancel, SW_LOCKEY( "EditorSequencer", "CancelItemTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pCancel, SW_LOCKEY( "EditorSequencer", "CancelItemTip" ) ) ) )
             _document.cancelItemDraft();
         EditorAutomationTags::record( "sequencer.item.cancel" );
         if ( _document.isDraftingItem() )
@@ -780,7 +780,7 @@ namespace sw::editor
         // 더하기는 종류를 고른다(언리얼 Sequencer 의 + Track 메뉴). 필수 칸이 빈 종류는 항목 대신 초안을 연다.
         const utf8* const pAdd = SW_LOCKEY( "EdText", "Add" );
         EditorWidth::measured( ImGui::CalcTextSize( pAdd ).x + ImGui::GetFrameHeight() * 2.0f ).applyToNextItem();
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##addItem", pAdd ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##addItem", pAdd ) )
         {
             for ( const SequenceItemType type : EnumRange<SequenceItemType>{} )
             {
@@ -830,14 +830,14 @@ namespace sw::editor
             // 종류 표를 돈다 — 새 트랙 종류는 엔진 표(`SequenceAsset::findTrackTypeInfo`)의 한 줄이고 여기를 고치지 않는다.
             for ( int32 typeIndex = 0; typeIndex < static_cast<int32>( SequenceTrackType::Count ); ++typeIndex )
             {
-                const SequenceTrackType      type  = static_cast<SequenceTrackType>( typeIndex );
-                const SequenceTrackTypeInfo* pInfo = SequenceAsset::findTrackTypeInfo( type );
+                const SequenceTrackType             type  = static_cast<SequenceTrackType>( typeIndex );
+                const SequenceAsset::TrackTypeInfo* pInfo = SequenceAsset::findTrackTypeInfo( type );
                 if ( pInfo == nullptr )
                     continue;
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label, "+ %# Track", pInfo->_pNamePrefix );
-                const EditorButtonDesc addDesc{ EditorButtonType::Text, label.c_str() };
-                const bool             bAdd = typeIndex > 0 ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
+                const EditorWidgets::ButtonDesc addDesc{ EditorButtonType::Text, label.c_str() };
+                const bool                      bAdd = typeIndex > 0 ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
                 if ( bAdd )
                     addKeyTrack( type );
                 EditorAutomationTags::recordFormat( "sequencer.addTrack.%#", EnumNameCache::getEnumName( type ) );
@@ -847,7 +847,7 @@ namespace sw::editor
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.getSelectedTrack() < 0 );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "DeleteTrack" ), SW_LOCKEY( "EditorSequencer", "DeleteTrackTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "DeleteTrack" ), SW_LOCKEY( "EditorSequencer", "DeleteTrackTip" ) ) ) )
                 (void)_document.removeSelectedTrack(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         // 순서는 파일의 트랙 순서다(재생 결과는 같다 — 트랙은 서로 다른 값을 몬다). 언리얼 Sequencer 는 트리 줄을 끌어 바꾼다.
@@ -855,35 +855,35 @@ namespace sw::editor
         const utf8* const pMoveUp    = SW_LOCKEY( "EditorSequencer", "MoveTrackUp" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.getSelectedTrack() <= 0 || _document.getSelectedTrack() >= trackCount );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pMoveUp, SW_LOCKEY( "EditorSequencer", "MoveTrackUpTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pMoveUp, SW_LOCKEY( "EditorSequencer", "MoveTrackUpTip" ) ) ) )
                 (void)_document.moveTrack( _document.getSelectedTrack(), _document.getSelectedTrack() - 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         EditorAutomationTags::record( "sequencer.moveTrackUp" );
         const utf8* const pMoveDown = SW_LOCKEY( "EditorSequencer", "MoveTrackDown" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.getSelectedTrack() < 0 || _document.getSelectedTrack() + 1 >= trackCount );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pMoveDown, SW_LOCKEY( "EditorSequencer", "MoveTrackDownTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pMoveDown, SW_LOCKEY( "EditorSequencer", "MoveTrackDownTip" ) ) ) )
                 (void)_document.moveTrack( _document.getSelectedTrack(), _document.getSelectedTrack() + 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         EditorAutomationTags::record( "sequencer.moveTrackDown" );
         const utf8* const pCopyKeys = SW_LOCKEY( "EditorSequencer", "CopyKeys" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.getSelectedKeys().empty() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pCopyKeys, SW_LOCKEY( "EditorSequencer", "CopyKeysTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pCopyKeys, SW_LOCKEY( "EditorSequencer", "CopyKeysTip" ) ) ) )
                 (void)_document.copySelectedKeys(); // 클립보드만 바뀐다 — 문서 편집이 아니다
         }
         EditorAutomationTags::record( "sequencer.copyKeys" );
         const utf8* const pPasteKeys = SW_LOCKEY( "EditorSequencer", "PasteKeys" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.hasCopiedKeys() == false || _document.getSelectedTrack() < 0 );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pPasteKeys, SW_LOCKEY( "EditorSequencer", "PasteKeysTip" ) ) ) && _document.pasteKeys( _currentFrame ) > 0 )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pPasteKeys, SW_LOCKEY( "EditorSequencer", "PasteKeysTip" ) ) ) && _document.pasteKeys( _currentFrame ) > 0 )
                 previewCurrentFrame();
         }
         EditorAutomationTags::record( "sequencer.pasteKeys" );
         const utf8* const pDeleteKeys = SW_LOCKEY( "EditorSequencer", "DeleteSelectedKeys" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.getSelectedKeys().empty() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pDeleteKeys, SW_LOCKEY( "EditorSequencer", "DeleteSelectedKeysTip" ) ) ) && _document.removeSelectedKeys() > 0 )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pDeleteKeys, SW_LOCKEY( "EditorSequencer", "DeleteSelectedKeysTip" ) ) ) && _document.removeSelectedKeys() > 0 )
                 previewCurrentFrame();
         }
         EditorAutomationTags::record( "sequencer.deleteSelectedKeys" );
@@ -974,11 +974,11 @@ namespace sw::editor
         const utf8* const pDeleteKey = SW_LOCKEY( "EditorSequencer", "DeleteKeyButton" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( track.hasKeyAt( frame ) == false );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pDeleteKey, SW_LOCKEY( "EditorSequencer", "DeleteKeyTip" ) ) ) && _document.removeKeysAt( track, frame ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pDeleteKey, SW_LOCKEY( "EditorSequencer", "DeleteKeyTip" ) ) ) && _document.removeKeysAt( track, frame ) )
                 previewCurrentFrame();
         }
         track.collectKeyFrames( _listKeyFrame );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##previousKey", ImGuiDir_Left ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##previousKey", ImGuiDir_Left ) ) )
         {
             const optional<int32> previousFrame = _document.findPreviousKeyFrame( _listKeyFrame, _currentFrame );
             if ( previousFrame.has_value() )
@@ -988,7 +988,7 @@ namespace sw::editor
             }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PreviousKeyTip" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##nextKey", ImGuiDir_Right ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##nextKey", ImGuiDir_Right ) ) )
         {
             const optional<int32> nextFrame = _document.findNextKeyFrame( _listKeyFrame, _currentFrame );
             if ( nextFrame.has_value() )

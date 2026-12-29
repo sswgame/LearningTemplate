@@ -26,6 +26,116 @@
 
 namespace sw
 {
+    /** @brief `<vector2d>` 입니다. 네 방향 키로 2D 값을 합성한다. */
+    REFLECT()
+    struct InputMapVector2DParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        Key _up{ Key::Unknown };
+        PROPERTY( Required )
+        Key _down{ Key::Unknown };
+        PROPERTY( Required )
+        Key _left{ Key::Unknown };
+        PROPERTY( Required )
+        Key _right{ Key::Unknown };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _deadzone{ 0.0f };
+        PROPERTY()
+        hashed_string _layer{};
+    };
+
+    /** @brief `<stick>` 입니다. 패드 스틱의 2D 값(또는 `axis` 로 한 성분). */
+    REFLECT()
+    struct InputMapStickParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        GamepadStick _stick{ GamepadStick::Left };
+        PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
+        int32 _pad{ 0 };
+        /** @brief 안쪽 데드존입니다. 적지 않으면 엔진 입력 설정 `_stickDeadzone` 을 따르고, 그 바인딩만 다른 값이 필요할 때 적는다(UI 내비게이션 스틱). */
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        optional<float32> _deadzone{};
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _outerDeadzone{ 1.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _responseExponent{ 1.0f };
+        PROPERTY()
+        float32 _scaleX{ 1.0f };
+        PROPERTY()
+        float32 _scaleY{ 1.0f };
+        PROPERTY()
+        bool _bScaleByDelta{ SW_FALSE };
+        PROPERTY()
+        GamepadStickAxis _axis{ GamepadStickAxis::Both };
+        PROPERTY()
+        hashed_string _layer{};
+    };
+
+    /** @brief `<mouseDelta>` · `<mouseWheel>` 입니다. `scale` 은 감도 배율(1 = 픽셀 · 한 칸 그대로)이다. */
+    REFLECT()
+    struct InputMapMouseAxisParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _scale{ 1.0f };
+        PROPERTY()
+        hashed_string _layer{};
+    };
+
+    /** @brief `<gyro>` 입니다. 패드 자이로가 돈 각(도)에 `scale` 을 곱해 2D 이동량을 냅니다. */
+    REFLECT()
+    struct InputMapGyroParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _scale{ 1.0f };
+        /** @brief 이 각속도(도/초)보다 느린 움직임은 버립니다. */
+        PROPERTY( Min = 0.0 )
+        float32 _deadzone{ 1.0f };
+        /** @brief 조준 중을 판정할 액션입니다. 그 액션이 눌린(토글이면 켜진) 동안만 읽습니다. 적지 않으면 늘 읽습니다. */
+        PROPERTY()
+        hashed_string _hold{};
+        PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
+        int32 _pad{ 0 };
+        PROPERTY()
+        hashed_string _layer{};
+    };
+
+    /** @brief `<virtualJoystick>` 입니다. 마우스 버튼을 누른 채 끌면 가상 스틱이 된다(온스크린 스틱 프로토타이핑). */
+    REFLECT()
+    struct InputMapVirtualJoystickParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        MouseButton _button{ MouseButton::Left };
+        /** @brief 끌기 반경(픽셀)입니다. 화면 크기 · 손가락 크기에 따라 게임이 정하는 값이라 적어야 한다. */
+        PROPERTY( Required, Min = 1.0 )
+        float32 _radius{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _deadzone{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _outerDeadzone{ 1.0f };
+        PROPERTY()
+        hashed_string _layer{};
+    };
+
+    /** @brief `<anyKey>` 입니다("아무 키나 누르세요"). */
+    REFLECT()
+    struct InputMapAnyKeyParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _layer{};
+    };
+
     /** @brief `<action>` 하나를 읽는 동안의 문맥입니다. */
     struct InputMapBindingReadContext
     {
@@ -156,7 +266,7 @@ namespace sw
                                      BindingTypes::toName( binding._type ), slotIndex, InputKey::toText( binding._arrSlot[slotIndex] ).c_str() );
                     return false;
                 }
-                const BindingTypeInfo* pInfo = BindingTypes::find( binding._type );
+                const BindingTypes::TypeInfo* pInfo = BindingTypes::find( binding._type );
                 if ( pInfo != nullptr && pInfo->_pWriteXML( actionNode, binding ) )
                     return true;
                 SW_LOG_ERROR_ID( "InputMapXML.BindingNotWritable", "Action '%#' has a %# binding the input map format cannot name (two devices or an unnamed device) - not saved", action.c_str(),
@@ -586,3 +696,5 @@ namespace sw
         return bAllWritten;
     }
 } // namespace sw
+
+#include "InputRemapSerializer.cpp.gen.inl"

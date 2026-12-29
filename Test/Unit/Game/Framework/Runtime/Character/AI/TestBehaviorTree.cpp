@@ -516,14 +516,14 @@ SW_TEST_CASE( BehaviorTreeTest, StateRoundTripContinuesTheRunningBranch )
         (void)source.tick( 0.1f ); // 대기 도중(0.4 초)에 뜬다
     }
 
-    BehaviorTreeRunnerState captured;
+    BehaviorTreeRunner::State captured;
     source._runner.captureState( captured );
     Archive written;
     {
         StateIO io( written );
         captured.serializeState( io );
     }
-    BehaviorTreeRunnerState read;
+    BehaviorTreeRunner::State read;
     Archive                 reading( written.getData(), written.getSize() );
     StateIO                 io( reading );
     read.serializeState( io );
@@ -565,16 +565,16 @@ SW_TEST_CASE( BehaviorTreeTest, StateCapturedBeforeTheFirstTickRestoresAsFresh )
     }
 
     BehaviorTreeRunner      unstarted;
-    BehaviorTreeRunnerState captured;
+    BehaviorTreeRunner::State captured;
     unstarted.captureState( captured );
     SW_REQUIRE_FALSE( captured.isStarted() );
     SW_REQUIRE_TRUE( target._runner.restoreState( captured ) );
-    BehaviorTreeRunnerState beforeBuild;
+    BehaviorTreeRunner::State beforeBuild;
     target._runner.captureState( beforeBuild );
     SW_EXPECT_FALSE( beforeBuild.isStarted() ); // 트리를 받은 실행기도 되돌리면 받기 전 바이트로 다시 뜬다(키 · 리플레이 상태 해시가 같다)
     target.populate();                            // 주인이 첫 판단에서 트리를 다시 준다
-    BehaviorTreeRunnerState restored;
-    BehaviorTreeRunnerState expected;
+    BehaviorTreeRunner::State restored;
+    BehaviorTreeRunner::State expected;
     target._runner.captureState( restored );
     fresh._runner.captureState( expected );
     SW_EXPECT_TRUE( restored._listCursor == expected._listCursor );
@@ -589,7 +589,7 @@ SW_TEST_CASE( BehaviorTreeTest, StateCapturedBeforeTheFirstTickRestoresAsFresh )
 
     BehaviorTreeRunner restoredUnstarted;
     SW_REQUIRE_TRUE( restoredUnstarted.restoreState( captured ) );
-    BehaviorTreeRunnerState again;
+    BehaviorTreeRunner::State again;
     restoredUnstarted.captureState( again );
     SW_EXPECT_FALSE( again.isStarted() ); // 트리를 받기 전이면 다시 떠도 같은 빈 상태다(키 복원 뒤 다시 뜬 바이트가 같다)
 }

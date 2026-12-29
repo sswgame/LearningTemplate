@@ -71,13 +71,6 @@ namespace sw::editor
         string                                                  _keyScratch; ///< 조회 키를 짓는 자리다. 트리가 보이는 노드마다 프레임마다 묻는다 — 용량을 다시 써 물을 때마다 글을 잡지 않는다
     };
 
-    /** @brief 폴더 이동 이력의 항목 하나입니다. 돌아갈 때 브레드크럼도 그때 형태 그대로 복원합니다. */
-    struct ContentBrowserHistoryEntry
-    {
-        AbsolutePath                     _folderPathAbs;
-        vector<ContentBrowserBreadcrumb> _listBreadcrumb;
-    };
-
     /**
      * @class ContentBrowserHistory
      * @brief 콘텐츠 브라우저의 뒤로 가기 · 앞으로 가기 이력입니다. 웹 브라우저와 같은 규칙입니다.
@@ -88,6 +81,13 @@ namespace sw::editor
     class ContentBrowserHistory
     {
     public:
+        /** @brief 폴더 이동 이력의 항목 하나입니다. 돌아갈 때 브레드크럼도 그때 형태 그대로 복원합니다. */
+        struct Entry
+        {
+            AbsolutePath                     _folderPathAbs;
+            vector<ContentBrowserBreadcrumb> _listBreadcrumb;
+        };
+
         /** @brief 기억하는 최대 폴더 수입니다. */
         static constexpr size_t kMaxEntryCount = 64;
 
@@ -107,12 +107,12 @@ namespace sw::editor
          * @brief 이전 항목으로 옮기고 그 항목을 반환합니다. 돌아갈 곳이 없으면 nullptr 이고 위치는 그대로입니다.
          * @warning 반환한 포인터는 다음 `record` 전까지만 유효합니다.
          */
-        const ContentBrowserHistoryEntry* stepBack();
+        const Entry* stepBack();
         /** @brief 다음 항목으로 옮기고 그 항목을 반환합니다. 나아갈 곳이 없으면 nullptr 입니다. 유효 기간은 `stepBack` 과 같습니다. */
-        const ContentBrowserHistoryEntry* stepForward();
+        const Entry* stepForward();
 
     private:
-        vector<ContentBrowserHistoryEntry> _listEntry;
-        int32                              _currentIndex;
+        vector<Entry> _listEntry;
+        int32         _currentIndex;
     };
 } // namespace sw::editor

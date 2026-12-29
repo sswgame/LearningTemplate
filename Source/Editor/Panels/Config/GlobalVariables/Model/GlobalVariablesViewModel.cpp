@@ -102,7 +102,7 @@ namespace sw::editor
             const string_view         moduleName = info._moduleName.empty() ? string_view{ "Global / Core" } : string_view{ info._moduleName };
             const bool                bNewRange  = _listModuleRange.empty() || string_view{ _listModuleRange.back()._name } != moduleName;
             if ( bNewRange )
-                _listModuleRange.push_back( GlobalVariableModuleRange{ string{ moduleName }, index, index } );
+                _listModuleRange.push_back( VariableModuleRange{ string{ moduleName }, index, index } );
             _listModuleRange.back()._end = index + 1;
         }
         return _listFilteredVariable;
@@ -232,7 +232,7 @@ namespace sw::editor
 
     void GlobalVariablesViewModel::selectEdit( const vector<string>& listName )
     {
-        EditorStateTextSource source;
+        EditorStateTextHistory::Source source;
         // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
         source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [pListName = sw::make_shared<const vector<string>>( listName )]()
         { return EditorGlobalVariableCommands::captureValues( *pListName ); } );

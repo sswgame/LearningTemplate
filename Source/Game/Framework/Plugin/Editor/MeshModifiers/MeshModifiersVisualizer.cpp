@@ -115,10 +115,10 @@ namespace sw::editor
             }
 
             /** @brief 범위 도형을 그립니다. */
-            static void drawRanges( const EditorViewportVisualizerArgs& args, const vector<MeshModifierRangeShape>& listRange )
+            static void drawRanges( const EditorViewportVisualizerArgs& args, const vector<MeshModifierHandleCommand::ViewState::RangeShape>& listRange )
             {
                 const ImU32 color = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierRange" ) );
-                for ( const MeshModifierRangeShape& shape : listRange )
+                for ( const MeshModifierHandleCommand::ViewState::RangeShape& shape : listRange )
                 {
                     switch ( shape._type )
                     {
@@ -172,7 +172,7 @@ namespace sw::editor
             }
 
             /** @brief 격자 선과 제어점을 그립니다(고른 점 · 호버 점은 강조). */
-            static void drawPoints( const EditorViewportVisualizerArgs& args, const MeshModifierHandleViewState& state, int32 selectedPoint, const optional<int32>& hoveredPoint )
+            static void drawPoints( const EditorViewportVisualizerArgs& args, const MeshModifierHandleCommand::ViewState& state, int32 selectedPoint, const optional<int32>& hoveredPoint )
             {
                 const vector<float3>& listWorld = state._listPoint;
                 const ImU32           lineColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "LatticeLine" ) );
@@ -214,8 +214,8 @@ namespace sw::editor
             /** @brief 모으기 → 끄는 중의 명령 → 적용 → 집기 · 누름 명령 → 적용 → 범위 · 손잡이 · 제어점 그리기(`meshmodifiers.preview` 의 화면 도구). */
             static void process( const EditorViewportVisualizerArgs& args )
             {
-                MeshModifierHandleViewState state;
-                MeshModifierHandleViewState::gather( state );
+                MeshModifierHandleCommand::ViewState state;
+                MeshModifierHandleCommand::ViewState::gather( state );
                 vector<MeshModifierHandleCommand> listCommand; // 잡기 · 끄는 중에만 찬다(빈 벡터는 할당하지 않는다)
 
                 const ImVec2 mouse        = ImGui::GetMousePos();

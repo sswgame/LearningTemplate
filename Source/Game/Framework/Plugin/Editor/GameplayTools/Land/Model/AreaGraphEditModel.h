@@ -18,30 +18,6 @@
 
 namespace sw::editor
 {
-    /** @brief 방 하나입니다. */
-    struct AreaRow
-    {
-        string _id{};
-        string _name{};   ///< 원문의 `name`. 적지 않았으면 빈 글이다(런타임은 id 를 쓴다)
-        string _region{}; ///< 원문의 `region`
-        float2 _min{};    ///< 왼쪽 아래 모서리
-        float2 _max{};    ///< 오른쪽 위 모서리
-        int32  _element{ 0 };
-
-        float2 getCenter() const { return float2{ ( _min._x + _max._x ) * 0.5f, ( _min._y + _max._y ) * 0.5f }; }
-    };
-
-    /** @brief 방 사이 연결 하나입니다. */
-    struct AreaLinkRow
-    {
-        string _type{};
-        string _requires{}; ///< 원문의 조건 글. 비면 늘 열려 있다
-        uint32 _from{ 0 };  ///< `getAreaRows()` 의 번호
-        uint32 _to{ 0 };
-        int32  _element{ 0 };
-        bool   _bOneWay{ false };
-    };
-
     /**
      * @class AreaGraphEditModel
      * @brief 파일 머리말 참고.
@@ -49,15 +25,39 @@ namespace sw::editor
     class AreaGraphEditModel final : public CatalogRuntimeEditModel<AreaGraph>
     {
     public:
+        /** @brief 방 하나입니다. */
+        struct Row
+        {
+            string _id{};
+            string _name{};   ///< 원문의 `name`. 적지 않았으면 빈 글이다(런타임은 id 를 쓴다)
+            string _region{}; ///< 원문의 `region`
+            float2 _min{};    ///< 왼쪽 아래 모서리
+            float2 _max{};    ///< 오른쪽 위 모서리
+            int32  _element{ 0 };
+
+            float2 getCenter() const { return float2{ ( _min._x + _max._x ) * 0.5f, ( _min._y + _max._y ) * 0.5f }; }
+        };
+
+        /** @brief 방 사이 연결 하나입니다. */
+        struct LinkRow
+        {
+            string _type{};
+            string _requires{}; ///< 원문의 조건 글. 비면 늘 열려 있다
+            uint32 _from{ 0 };  ///< `getAreaRows()` 의 번호
+            uint32 _to{ 0 };
+            int32  _element{ 0 };
+            bool   _bOneWay{ false };
+        };
+
         /** @brief 방의 네 변이 놓이는 걸음(m)입니다. 방 사각형 걷기(`AreaGraph::walk`)는 변을 맞댄 방만 넘어가므로 이웃한 변이 같은 값에 서야 한다. */
         static constexpr float32 kSnapStep = 1.0f;
 
         explicit AreaGraphEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        const vector<AreaRow>&     getAreaRows() const { return _listArea; }
-        const vector<AreaLinkRow>& getLinkRows() const { return _listLink; }
+        const vector<Row>&     getAreaRows() const { return _listArea; }
+        const vector<LinkRow>& getLinkRows() const { return _listLink; }
         /** @brief 연결 @p link 의 두 방이 변을 맞댔거나 겹치면 true 입니다. 아니면 사각형 걷기로는 지날 수 없는 연결이다(환풍구 · 순간 이동은 게임이 옮긴다). */
-        [[nodiscard]] bool isTouching( const AreaLinkRow& link ) const;
+        [[nodiscard]] bool isTouching( const LinkRow& link ) const;
 
         /** @brief 방의 왼쪽 아래 모서리를 @p corner 로 옮깁니다(크기는 그대로, 걸음에 맞춘다). 바뀐 것이 없으면 false 입니다. */
         [[nodiscard]] bool moveArea( uint32 area, const float2& corner );
@@ -87,7 +87,7 @@ namespace sw::editor
         [[nodiscard]] optional<uint32> findArea( string_view id ) const;
 
     private:
-        vector<AreaRow>     _listArea; ///< 방(문서 순서)
-        vector<AreaLinkRow> _listLink; ///< 연결(문서 순서)
+        vector<Row>     _listArea; ///< 방(문서 순서)
+        vector<LinkRow> _listLink; ///< 연결(문서 순서)
     };
 } // namespace sw::editor

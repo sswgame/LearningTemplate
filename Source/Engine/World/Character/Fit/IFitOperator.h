@@ -29,18 +29,18 @@ namespace sw
         Validate,   ///< 고치지 않고 보고한다(단단한 부품끼리의 관통).
     };
 
-    /** @brief 연산 한 번이 받는 쌍입니다. 안쪽 부품과 바깥 부품(입력 순서 번호), 그리고 그 항목을 담습니다. */
-    struct FitPairContext
-    {
-        const FitInteractionDef* _pInteraction{ nullptr };
-        uint32                   _innerPart{ 0 };
-        uint32                   _outerPart{ 0 };
-    };
-
     /** @brief 피팅 연산 하나입니다. 상태가 없어야 합니다(같은 인스턴스를 여러 짝에 부릅니다). */
     class IFitOperator
     {
     public:
+        /** @brief 연산 한 번이 받는 쌍입니다. 안쪽 부품과 바깥 부품(입력 순서 번호), 그리고 그 항목을 담습니다. */
+        struct PairContext
+        {
+            const FitInteractionDef* _pInteraction{ nullptr };
+            uint32                   _innerPart{ 0 };
+            uint32                   _outerPart{ 0 };
+        };
+
         IFitOperator()                                 = default;
         virtual ~IFitOperator()                        = default;
         IFitOperator( const IFitOperator& )            = delete;
@@ -53,7 +53,7 @@ namespace sw
         /** @brief 이 인자 이름을 아는지 반환합니다. 테이블을 로드할 때 호출합니다(모르는 인자는 오류입니다). */
         virtual bool canAcceptArgument( const hashed_string& name ) const = 0;
         /** @brief 짝 하나에 연산을 겁니다. */
-        virtual void execute( FitSolveState& state, const FitPairContext& pair ) const = 0;
+        virtual void execute( FitSolveState& state, const PairContext& pair ) const = 0;
     };
 
     /** @brief 이름 → 연산 레지스트리입니다. */

@@ -60,12 +60,12 @@ namespace
         }
 
         /** @brief 엔진 기록부의 가장 최근 줄입니다. 줄이 없으면 빈 줄입니다. */
-        static MaterialChangeRecord takeLatest( MaterialChangeHistorySubsystem& history )
+        static MaterialChangeHistorySubsystem::Record takeLatest( MaterialChangeHistorySubsystem& history )
         {
-            vector<MaterialChangeRecord> listRecord;
+            vector<MaterialChangeHistorySubsystem::Record> listRecord;
             history.copyRecords( listRecord );
             history.clear();
-            return listRecord.empty() ? MaterialChangeRecord{} : listRecord.front();
+            return listRecord.empty() ? MaterialChangeHistorySubsystem::Record{} : listRecord.front();
         }
     };
 
@@ -115,7 +115,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, RepeatedChangesFromOnePlaceShareARecord
     firstAssignment._type          = MaterialChangeType::Material;
     history.getMaterialChangeListener().recordMaterialChange( firstAssignment );
 
-    vector<MaterialChangeRecord> listRecord;
+    vector<MaterialChangeHistorySubsystem::Record> listRecord;
     history.copyRecords( listRecord );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRecord.size() );
     SW_EXPECT_TRUE( listRecord[0]._pOwner == &arrOwner[1] ); // 최근 것이 앞이다
@@ -134,7 +134,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, FullHistoryDropsTheOldestRecord )
     {
         history.getMaterialChangeListener().recordMaterialChange( Util::makeChange( &owner, "1", "0" ) );
     }
-    vector<MaterialChangeRecord> listRecord;
+    vector<MaterialChangeHistorySubsystem::Record> listRecord;
     history.copyRecords( listRecord );
     SW_REQUIRE_EQUAL( static_cast<size_t>( MaterialChangeHistorySubsystem::kCapacity ), listRecord.size() );
     SW_EXPECT_TRUE( listRecord.front()._pOwner == &listOwner.back() );
@@ -172,7 +172,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, SettersReportPreviousAndNewValue )
 
     const ScopedMaterialRecording recording{ *pHistory };
     instance->setScalarParameter( roughness, 0.5f );
-    MaterialChangeRecord record = Util::takeLatest( *pHistory );
+    MaterialChangeHistorySubsystem::Record record = Util::takeLatest( *pHistory );
     SW_EXPECT_TRUE( record._type == MaterialChangeType::Parameter );
     SW_EXPECT_EQUAL( string( "Tracked" ), record._ownerName );
     SW_EXPECT_EQUAL( string( "1" ), record._previous ); // 덮기 전에는 부모 값이다

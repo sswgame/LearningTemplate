@@ -91,7 +91,7 @@ namespace sw
             }
 
             /** @brief 파일이 적은 주인 @p owner 의 판입니다. 파일에 없는 주인은 저장할 때 없던 스키마라 올릴 값도 없다 — 지금 판이다. */
-            static uint32 getOwnerVersion( const UserSettingsFileVersions& versions, const UserSettingsSchemaOwner& owner )
+            static uint32 getOwnerVersion( const UserSettingsFileVersions& versions, const UserSettingsSchema::Owner& owner )
             {
                 for ( const UserSettingsFileOwnerVersion& written : versions._listOwner )
                 {
@@ -102,7 +102,7 @@ namespace sw
             }
 
             /** @brief 주인 @p owner 의 판 @p fromVersion 단계를 적힌 순서대로 목록에 적용합니다. */
-            static void applyUpgradeSteps( const UserSettingsSchemaOwner& owner, uint32 fromVersion, vector<UserSettingsFileEntry>& inoutListEntry,
+            static void applyUpgradeSteps( const UserSettingsSchema::Owner& owner, uint32 fromVersion, vector<UserSettingsFileEntry>& inoutListEntry,
                                            [[maybe_unused]] string_view sourceName )
             {
                 for ( const UserSettingsUpgradeStep& step : owner._listUpgradeStep )
@@ -167,9 +167,9 @@ namespace sw
         }
 
         // 주인마다 판을 먼저 다 본다 — 한 주인이라도 이 빌드보다 새면 내용을 하나도 쓰지 않는다.
-        const vector<UserSettingsSchemaOwner>& listOwner = schema.getOwners();
-        vector<uint32>                         listFileVersion;
-        for ( const UserSettingsSchemaOwner& owner : listOwner )
+        const vector<UserSettingsSchema::Owner>& listOwner = schema.getOwners();
+        vector<uint32>                           listFileVersion;
+        for ( const UserSettingsSchema::Owner& owner : listOwner )
         {
             const uint32 fileVersion = Internal::getOwnerVersion( file._versions, owner );
             if ( fileVersion > owner._version )
@@ -199,7 +199,7 @@ namespace sw
         return UserSettingsFileReadResult::Read;
     }
 
-    expected<string> UserSettingsFileEntry::makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsWriteEntry>& listEntry,
+    expected<string> UserSettingsFileEntry::makeJSON( const UserSettingsSchema& schema, const vector<WriteEntry>& listEntry,
                                                       const UserSettingsFileContent& carried )
     {
         JSONDocument    doc;
@@ -208,7 +208,7 @@ namespace sw
         const UserSettingsFile layout{};
         const JSONValue        versions = root.set( XMLFields::getFieldAttributeName( layout, layout._versions ) );
         versions.setObject();
-        for ( const UserSettingsSchemaOwner& owner : schema.getOwners() )
+        for ( const UserSettingsSchema::Owner& owner : schema.getOwners() )
         {
             versions.set( owner._owner.c_str() ).setUint( owner._version );
         }
@@ -227,7 +227,7 @@ namespace sw
                 field.setString( entry._value );
         }
 
-        for ( const UserSettingsWriteEntry& entry : listEntry )
+        for ( const WriteEntry& entry : listEntry )
         {
             const JSONValue          field     = values.set( entry._def._id.c_str() );
             const ReflectBuiltinType valueType = UserSettingsSchema::getTypeTraits( entry._def._type )._valueType;

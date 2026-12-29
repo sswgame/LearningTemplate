@@ -84,7 +84,7 @@ namespace
         {
             EconomyWorkshopJob input;
             input._request._assetID = LedgerAssetID::parseOrEmpty( assetID );
-            input._request._action    = action;
+            input._request._action  = action;
             input._idempotencyKey   = NetIdempotencyKey{ 7, keyLow };
             input._journalKey       = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kSmith ), 7, keyLow );
             input._accountID        = kSmith;
@@ -103,14 +103,14 @@ namespace
         EconomyServiceResult wear( string_view assetID, float32 amount, uint64 keyLow )
         {
             EconomyWorkshopJob input = makeInput( EconomyWorkshopAction::Wear, assetID, keyLow );
-            input._request._wear       = amount;
+            input._request._wear     = amount;
             return run( input );
         }
 
         EconomyServiceResult evolve( string_view assetID, string_view targetID, uint64 keyLow, uint64 roll = 1 )
         {
             EconomyWorkshopJob input = makeInput( EconomyWorkshopAction::Evolve, assetID, keyLow, roll );
-            input._request._targetID   = LedgerAssetID::parseOrEmpty( targetID );
+            input._request._targetID = LedgerAssetID::parseOrEmpty( targetID );
             return run( input );
         }
 
@@ -179,7 +179,7 @@ SW_TEST_CASE( EconomyWorkshopTest, ForgedRequestsChangeNothing )
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, "cur.gold", 4 ) ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Count, kCap, 5 ) ).hasError( OnlineError::kInvalidRequest ) );
     EconomyWorkshopJob noKey = WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 6 );
-    noKey._idempotencyKey      = NetIdempotencyKey{};
+    noKey._idempotencyKey    = NetIdempotencyKey{};
     SW_EXPECT_TRUE( fixture.run( noKey ).hasError( OnlineError::kInvalidRequest ) );
 
     for ( const float32 wear : { 0.0f, -5.0f, 20.5f, std::numeric_limits<float32>::infinity(), std::numeric_limits<float32>::quiet_NaN() } )
@@ -191,7 +191,7 @@ SW_TEST_CASE( EconomyWorkshopTest, ForgedRequestsChangeNothing )
     SW_EXPECT_TRUE( fixture.evolve( kCap, "cur.gold", 10 ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Devolve, kCap, 11 ) ) == EconomyResult::ActionNotAllowed );
     EconomyWorkshopJob noRandom = WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 12 );
-    noRandom._bRandomReady        = SW_FALSE;
+    noRandom._bRandomReady      = SW_FALSE;
     SW_EXPECT_TRUE( fixture.run( noRandom ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 }
@@ -237,7 +237,7 @@ SW_TEST_CASE( EconomyWorkshopTest, WearLowersAndRepairIsPaid )
 /** @brief [EconomyWorkshopTest] 부서진 장비는 소각되고 끼운 것은 돌아온다. 재시도는 같은 답이고 새 키로는 더 할 장비가 없다 */
 SW_TEST_CASE( EconomyWorkshopTest, DestroyedItemIsBurnedOnce )
 {
-    WorkshopFixture             fixture;
+    WorkshopFixture fixture;
     LedgerItemState state;
     state._listSocketed = { LedgerAssetID::parseOrEmpty( "item.gem" ) };
     fixture.mint( kGlass, state );
@@ -259,7 +259,7 @@ SW_TEST_CASE( EconomyWorkshopTest, DestroyedItemIsBurnedOnce )
  */
 SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
 {
-    WorkshopFixture             fixture;
+    WorkshopFixture fixture;
     LedgerItemState state = WorkshopFixture::makeState( 12.0f );
     state._enhanceLevel   = 1;
     state._transferLeft   = 3;
@@ -276,8 +276,8 @@ SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
     SW_EXPECT_EQUAL( int32( 1 ), evolved._transferLeft );
     SW_EXPECT_TRUE( evolved._bBound == SW_TRUE );
     SW_EXPECT_NEAR( 60.0f, evolved._durability, 1.0e-6f );
-    const LedgerAssetID cap = LedgerAssetID::parseOrEmpty( kCap );
-    LedgerItemTrace     trace;
+    const LedgerAssetID    cap = LedgerAssetID::parseOrEmpty( kCap );
+    LedgerStore::ItemTrace trace;
     SW_REQUIRE_TRUE( LedgerStore::readItemTrace( fixture._database, cap, trace ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( evolvedID, trace._currentID.getText() );
     SW_EXPECT_TRUE( trace._bModified == SW_TRUE );
@@ -303,7 +303,7 @@ SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
 /** @brief [EconomyWorkshopTest] 개체 상태 쓰기는 이전 규칙(귀속 · 남은 횟수)을 저장된 값으로 지키고, 마지막 주인이 아닌 계정과 없는 개체는 거절한다 */
 SW_TEST_CASE( EconomyWorkshopTest, ItemStateWriteKeepsTransferRules )
 {
-    WorkshopFixture             fixture;
+    WorkshopFixture fixture;
     LedgerItemState state;
     state._transferLeft = 2;
     state._bBound       = SW_TRUE;

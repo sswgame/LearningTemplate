@@ -75,7 +75,7 @@ namespace sw::editor
             static bool writeMetaText( string_view assetID, string_view expectedText, string_view text )
             {
                 const DiskPath         metaPath = findMetaPath( assetID );
-                const AssetWriteResult written  = metaPath.empty() ? AssetWriteResult::Failed : AssetWriter::replaceText( metaPath, AssetFileExpectation::existingText( expectedText ), text );
+                const AssetWriteResult written  = metaPath.empty() ? AssetWriteResult::Failed : AssetWriter::replaceText( metaPath, AssetWriter::FileExpectation::existingText( expectedText ), text );
                 if ( written == AssetWriteResult::Refused )
                     return false; // 문이 이미 알렸다
                 if ( written == AssetWriteResult::Failed )
@@ -182,7 +182,7 @@ namespace sw::editor
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         for ( const PropertyInfo& prop : ruleType.getProperties() )
         {
-            InspectorImportRow row;
+            Row row;
             row._key = XMLFields::getAttributeName( prop );
             if ( AssetImportPathFilter::isSelectorKey( row._key ) )
                 continue; // 규칙을 고르는 칸은 예외로 쓸 수 없어 표에도 보이지 않는다(임포터와 같은 판정)
@@ -192,10 +192,10 @@ namespace sw::editor
         // 예외 칸은 서술의 글 그대로 보인다(고칠 때 같은 꼴로 친다). 규칙 구조체에 칸이 없는 예외(틀린 키)는 줄을 더한다.
         for ( const AssetImportOverride& entry : listOverride )
         {
-            InspectorImportRow* pRow = VectorUtil::findBy<&InspectorImportRow::_key>( _listRow, entry._key );
+            Row* pRow = VectorUtil::findBy<&Row::_key>( _listRow, entry._key );
             if ( pRow == nullptr )
             {
-                _listRow.push_back( InspectorImportRow{ entry._key, string{}, 0 } );
+                _listRow.push_back( Row{ entry._key, string{}, 0 } );
                 pRow = &_listRow.back();
             }
             pRow->_valueText = entry._value;

@@ -828,7 +828,7 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
     system.detachReplayRecorder();
     fixture.update();
     uint32 arrCount[kEnumCount<ReplayTrack>] = {};
-    for ( const ReplayChunk& chunk : recorder.getFile().getChunks() )
+    for ( const ReplayFile::Chunk& chunk : recorder.getFile().getChunks() )
     {
         SW_EXPECT_TRUE( chunk._tick < 2 );
         ++arrCount[static_cast<size_t>( chunk._track )];
@@ -891,7 +891,7 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
     system.detachReplayRecorder();
 
     uint32 deltaCount = 0;
-    for ( const ReplayChunk& chunk : recorder.getFile().getChunks() )
+    for ( const ReplayFile::Chunk& chunk : recorder.getFile().getChunks() )
     {
         if ( chunk._track != ReplayTrack::FrameDelta )
             continue;

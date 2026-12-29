@@ -36,7 +36,7 @@ namespace sw
         , _attachTotal{ 0 }
         , _bEngineRunning{ SW_FALSE }
         , _registration{ "DevFeatureRegistrySubsystem", RegistrationOrder::Insertion, TextCase::IgnoreCase,
-                         SW_DELEGATE_METHOD( RegistrationList<const DevFeatureRegistration>::ReleaseFunction, &DevFeatureRegistrySubsystem::releaseEntry, this ) }
+                         SW_DELEGATE_METHOD( RegistrationList<const Registration>::ReleaseFunction, &DevFeatureRegistrySubsystem::releaseEntry, this ) }
     {
     }
 
@@ -54,11 +54,11 @@ namespace sw
         reconcile();
     }
 
-    Subscription DevFeatureRegistrySubsystem::subscribeEntry( const DevFeatureRegistration* pRegistration )
+    Subscription DevFeatureRegistrySubsystem::subscribeEntry( const Registration* pRegistration )
     {
-        const auto getName = []( const DevFeatureRegistration& registration )
+        const auto getName = []( const Registration& registration )
         { return registration._pName; };
-        const auto hasAttach = []( const DevFeatureRegistration& registration )
+        const auto hasAttach = []( const Registration& registration )
         { return registration._pAttach != nullptr; };
         if ( RegistrationUtil::validate( pRegistration, "Dev feature", getName, hasAttach ) == false )
             return {};
@@ -73,7 +73,7 @@ namespace sw
         return subscription;
     }
 
-    void DevFeatureRegistrySubsystem::releaseEntry( const DevFeatureRegistration* pRegistration )
+    void DevFeatureRegistrySubsystem::releaseEntry( const Registration* pRegistration )
     {
         {
             scoped_lock<mutex> lock{ _mutex };
@@ -86,7 +86,7 @@ namespace sw
     void DevFeatureRegistrySubsystem::reconcile()
     {
         vector<unique_ptr<DevFeatureCleanupList>> listReleased;
-        vector<const DevFeatureRegistration*>     listToAttach;
+        vector<const Registration*>               listToAttach;
         {
             scoped_lock<mutex> lock{ _mutex };
             const bool         bRunning = _bEngineRunning == SW_TRUE;
@@ -99,7 +99,7 @@ namespace sw
                 listReleased.push_back( std::move( attached._pCleanupList ) );
                 VectorUtil::removeAt( _listAttached, index - 1 );
             }
-            for ( const DevFeatureRegistration* const pRegistration : _registration.getItems() )
+            for ( const Registration* const pRegistration : _registration.getItems() )
             {
                 const bool bTracked = ContainerUtil::containsIf( _listAttached, [pRegistration]( const Attached& attached )
                 { return attached._pRegistration == pRegistration; } );
@@ -113,7 +113,7 @@ namespace sw
         {
             pCleanupList->release();
         }
-        for ( const DevFeatureRegistration* const pRegistration : listToAttach )
+        for ( const Registration* const pRegistration : listToAttach )
         {
             unique_ptr<DevFeatureCleanupList> pCleanupList = make_unique<DevFeatureCleanupList>();
             const bool                        bSucceeded   = pRegistration->_pAttach( *pCleanupList );

@@ -349,7 +349,7 @@ namespace sw
             static bool readOptionValue( BitReader& reader, const CustomizationParamDef* pParam, CustomizationValue& outValue )
             {
                 const uint32 optionHash = reader.readUint32();
-                outValue._option        = pParam != nullptr ? CustomizationSchemaDef::findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_listChoice )
+                outValue._option        = pParam != nullptr ? CustomizationSchemaDef::findByHash<&CustomizationParamDef::OptionDef::_name>( optionHash, pParam->_listChoice )
                                                             : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
                 return reader.hasFailed() == false;
             }
@@ -398,8 +398,8 @@ namespace sw
 
             static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source, const hashed_string& schemaID )
             {
-                CustomizationOptionParams params = GameDataXML::readLeafDef<CustomizationOptionParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
-                CustomizationOptionDef    option;
+                CustomizationOptionParams        params = GameDataXML::readLeafDef<CustomizationOptionParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
+                CustomizationParamDef::OptionDef option;
                 option._name               = params._name;
                 option._visual             = params._visual;
                 option._variant            = params._variant;
@@ -426,8 +426,8 @@ namespace sw
 
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source )
             {
-                const CustomizationConditionParams params = GameDataXML::readLeafDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
-                CustomizationConditionDef          condition;
+                const CustomizationConditionParams  params = GameDataXML::readLeafDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
+                CustomizationParamDef::ConditionDef condition;
                 condition._parameter  = params._parameter;
                 condition._listChoice = params._listChoice;
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
@@ -588,16 +588,16 @@ namespace sw
             /** @brief 판 올림 단계 묶음의 단계 원소를 읽는 쪽입니다. 이름 없는 단계는 오류가 남았으므로 더하지 않는다. */
             struct MigrationReader
             {
-                const CustomizationSchemaDef& _schema;
-                CustomizationMigrationDef&    _migration;
-                const XMLSourceText&          _source;
+                const CustomizationSchemaDef&         _schema;
+                CustomizationSchemaDef::MigrationDef& _migration;
+                const XMLSourceText&                  _source;
 
                 bool readRename( const XMLNode& node, ValidationContext& context ) { return readMove( node, CustomizationMigrationType::Rename, context ); }
                 bool readSplit( const XMLNode& node, ValidationContext& context ) { return readMove( node, CustomizationMigrationType::Split, context ); }
                 bool readMove( const XMLNode& node, CustomizationMigrationType type, ValidationContext& context )
                 {
-                    const CustomizationMigrationMoveParams params = GameDataXML::readDef<CustomizationMigrationMoveParams>( node, _source, context )._value;
-                    CustomizationMigrationOp               op;
+                    const CustomizationMigrationMoveParams   params = GameDataXML::readDef<CustomizationMigrationMoveParams>( node, _source, context )._value;
+                    CustomizationSchemaDef::MigrationDef::Op op;
                     op._type              = type;
                     op._from              = params._from;
                     op._listTo            = params._listTo;
@@ -613,7 +613,7 @@ namespace sw
                 bool readPaletteIndexToColor( const XMLNode& node, ValidationContext& context )
                 {
                     const CustomizationMigrationPaletteParams params = GameDataXML::readDef<CustomizationMigrationPaletteParams>( node, _source, context )._value;
-                    CustomizationMigrationOp                  op;
+                    CustomizationSchemaDef::MigrationDef::Op  op;
                     op._type    = CustomizationMigrationType::PaletteIndexToColor;
                     op._from    = params._parameter;
                     op._palette = params._palette;
@@ -621,12 +621,12 @@ namespace sw
                 }
                 bool readRemove( const XMLNode& node, ValidationContext& context )
                 {
-                    CustomizationMigrationOp op;
+                    CustomizationSchemaDef::MigrationDef::Op op;
                     op._type = CustomizationMigrationType::Remove;
                     op._from = GameDataXML::readDef<CustomizationMigrationRemoveParams>( node, _source, context )._value._parameter;
                     return add( op );
                 }
-                bool add( const CustomizationMigrationOp& op )
+                bool add( const CustomizationSchemaDef::MigrationDef::Op& op )
                 {
                     if ( op._from.empty() == false )
                         _migration._listOp.push_back( op );
@@ -640,9 +640,9 @@ namespace sw
              */
             static void readMigration( const XMLNode& node, CustomizationSchemaDef& inoutSchema, ValidationContext& context, const XMLSourceText& source )
             {
-                CustomizationMigrationDef migration;
-                const int32               expectedVersion = static_cast<int32>( inoutSchema._listMigration.size() + CustomizationMigrationDef::kFirstVersion );
-                const int32               toVersion       = GameDataXML::readDef<CustomizationMigrationParams>( node, source, context )._value._toVersion;
+                CustomizationSchemaDef::MigrationDef migration;
+                const int32                          expectedVersion = static_cast<int32>( inoutSchema._listMigration.size() + CustomizationSchemaDef::MigrationDef::kFirstVersion );
+                const int32                          toVersion       = GameDataXML::readDef<CustomizationMigrationParams>( node, source, context )._value._toVersion;
                 if ( toVersion != expectedVersion || toVersion > inoutSchema._version )
                 {
                     context.addError( "Appearance.MigrationOrder", "%#: schema '%#' <Migration> needs toVersion=%# (steps go 1, 2, ... up to the schema version %# with no gap)", source._path, inoutSchema._id.c_str(),
@@ -663,7 +663,7 @@ namespace sw
             }
 
             /** @brief 단계 하나를 값 목록에 겁니다. 옮길 수 없는 값(견본 번호가 묶음 밖 · 수가 아님)은 그 값만 빼고 @p inoutListDropped 에 이름을 담습니다. */
-            static void applyMigrationOp( const CustomizationMigrationOp& op, vector<CustomizationValue>& inoutListValue, vector<hashed_string>& inoutListDropped )
+            static void applyMigrationOp( const CustomizationSchemaDef::MigrationDef::Op& op, vector<CustomizationValue>& inoutListValue, vector<hashed_string>& inoutListDropped )
             {
                 const auto isFrom = [&op]( const CustomizationValue& value )
                 { return CustomizationSchemaDef::matchesStoredName( value._parameter, op._from ); };
@@ -773,9 +773,9 @@ namespace sw
         return CustomizationSchemaDefInternal::dequantizeColorChannel( reader.readBits( CustomizationSchemaDefInternal::kColorBits ) );
     }
 
-    const CustomizationOptionDef* CustomizationParamDef::findOption( const hashed_string& option ) const
+    const CustomizationParamDef::OptionDef* CustomizationParamDef::findOption( const hashed_string& option ) const
     {
-        return VectorUtil::findBy<&CustomizationOptionDef::_name>( _listChoice, option );
+        return VectorUtil::findBy<&OptionDef::_name>( _listChoice, option );
     }
 
     CustomizationValue CustomizationParamDef::makeDefaultValue() const
@@ -832,7 +832,7 @@ namespace sw
                     }
                 }
                 // 판 n 의 값은 판 n+1 .. 지금 판의 단계를 모두 지나야 한다 — 빠진 판이 있으면 그 판의 세이브를 올릴 수 없다.
-                if ( schema._listMigration.size() + CustomizationMigrationDef::kFirstVersion != static_cast<size_t>( schema._version ) + 1 )
+                if ( schema._listMigration.size() + CustomizationSchemaDef::MigrationDef::kFirstVersion != static_cast<size_t>( schema._version ) + 1 )
                 {
                     context.addError( "Appearance.MigrationMissing", "%#: schema '%#' is version %# but has %# <Migration> step(s) - versions 1..%# each need one", _source._path, schema._id.c_str(), schema._version,
                                       schema._listMigration.size(), schema._version );
@@ -871,9 +871,9 @@ namespace sw
         };
         for ( CustomizationSchemaDef& schema : listSchema )
         {
-            for ( CustomizationMigrationDef& migration : schema._listMigration )
+            for ( CustomizationSchemaDef::MigrationDef& migration : schema._listMigration )
             {
-                for ( CustomizationMigrationOp& op : migration._listOp )
+                for ( CustomizationSchemaDef::MigrationDef::Op& op : migration._listOp )
                 {
                     const bool bUnknownPalette = op._type == CustomizationMigrationType::PaletteIndexToColor && linkPalette( op._palette, op._listSwatch ) == false;
                     if ( bUnknownPalette )
@@ -973,15 +973,15 @@ namespace sw
         const uint32 current = getVersion();
         const uint32 stored  = values.getSchemaVersion().value_or( current ); // 판을 찍지 않은 값은 지금 판의 값이다
         if ( stored > current )
-            return unexpected( Error{ ErrorType::Unsupported, "customization values are from a newer schema version than this content", _id.view() } );
+            return unexpected( Error{ Error::Type::Unsupported, "customization values are from a newer schema version than this content", _id.view() } );
         vector<CustomizationValue> listValue = values.getValues();
         vector<hashed_string>      listDropped;
         for ( uint32 version = stored + 1; version <= current; ++version )
         {
-            const size_t stepIndex = static_cast<size_t>( version - CustomizationMigrationDef::kFirstVersion );
+            const size_t stepIndex = static_cast<size_t>( version - MigrationDef::kFirstVersion );
             if ( stepIndex >= _listMigration.size() )
-                return unexpected( Error{ ErrorType::NotFound, "the schema has no migration step to this version", _id.view() } ); // 읽기가 이미 오류로 알린 스키마
-            for ( const CustomizationMigrationOp& op : _listMigration[stepIndex]._listOp )
+                return unexpected( Error{ Error::Type::NotFound, "the schema has no migration step to this version", _id.view() } ); // 읽기가 이미 오류로 알린 스키마
+            for ( const MigrationDef::Op& op : _listMigration[stepIndex]._listOp )
             {
                 CustomizationSchemaDefInternal::applyMigrationOp( op, listValue, listDropped );
             }
@@ -1031,7 +1031,7 @@ namespace sw
 
     bool CustomizationParamDef::isActive( const CustomizationSchemaDef& schema, const CustomizationValueSet& normalizedValues ) const
     {
-        for ( const CustomizationConditionDef& condition : _listCondition )
+        for ( const ConditionDef& condition : _listCondition )
         {
             const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
             const CustomizationValue*    pValue  = normalizedValues.findValue( condition._parameter );

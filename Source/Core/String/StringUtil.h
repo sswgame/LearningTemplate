@@ -88,18 +88,18 @@ namespace sw
         string_view _bracketPairs{};        ///< 여는 · 닫는 글자를 쌍으로 이어 적은 글(`"<>()"`). 열린 괄호 안의 구분자에서는 가르지 않는다(종류를 가리지 않고 깊이 하나로 센다)
     };
 
-    /** @brief `StringUtil::utf8ToUTF16Units` 가 기본 다국어 평면 밖 글자를 어떻게 담을지입니다. */
-    enum class UTF16Plane : uint8
-    {
-        SurrogatePair,  ///< 서로게이트 쌍 두 단위(UTF-16)
-        BasicPlaneOnly, ///< U+FFFD 한 단위(UCS-2)
-    };
-
     // ------------------------------------------------------------------------------
     // 2) StringUtil — UTF 변환 · 해시 · 분할 · 트림(모두 static)
     // ------------------------------------------------------------------------------
     struct SW_API StringUtil
     {
+        /** @brief `StringUtil::utf8ToUTF16Units` 가 기본 다국어 평면 밖 글자를 어떻게 담을지입니다. */
+        enum class UTF16Plane : uint8
+        {
+            SurrogatePair,  ///< 서로게이트 쌍 두 단위(UTF-16)
+            BasicPlaneOnly, ///< U+FFFD 한 단위(UCS-2)
+        };
+
         static constexpr int32  kDecimalBase            = 10; ///< 수를 읽고 쓰는 기본 진법
         static constexpr int32  kHexBase                = 16;
         static constexpr int32  kMaxNumberBase          = 36;    ///< 숫자 열과 영문자 스물여섯으로 적을 수 있는 가장 큰 진법

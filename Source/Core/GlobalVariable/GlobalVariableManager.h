@@ -403,23 +403,6 @@ namespace sw
         const GlobalVariableRange _range;
     };
 
-    /**
-     * @brief 정의 매크로의 첫 인자(@p T)로 선언할 C++ 형식입니다. 글 형식(`GlobalString` 계열)은 그대로, 나머지는 `GlobalValue<T>` 다.
-     * @details 매크로 첫 인자는 `bool` · enum 이름 그대로 둔다. `#type` 이 enum 이름이 되고, 스크립트(`launch-args` · 배포 검사)가 그 글을 읽는다.
-     */
-    template <typename T, typename = void>
-    struct GlobalVariableStorageOf
-    {
-        using Type = GlobalValue<T>;
-    };
-    template <typename T>
-    struct GlobalVariableStorageOf<T, std::enable_if_t<std::is_base_of_v<GlobalString, T>>>
-    {
-        using Type = T;
-    };
-    template <typename T>
-    using GlobalVariableStorage = typename GlobalVariableStorageOf<T>::Type;
-
     /** @brief 전역 변수 저장소 형식(값 · 원자 값 · 범위 값)에서 등록에 쓸 주소와 범위를 꺼냅니다. */
     struct GlobalVariableUtil
     {
@@ -643,6 +626,24 @@ namespace sw
     class SW_API GlobalVariableManager
     {
     public:
+        /**
+         * @brief 정의 매크로의 첫 인자(@p T)로 선언할 C++ 형식입니다. 글 형식(`GlobalString` 계열)은 그대로, 나머지는 `GlobalValue<T>` 다.
+         * @details 매크로 첫 인자는 `bool` · enum 이름 그대로 둔다. `#type` 이 enum 이름이 되고, 스크립트(`launch-args` · 배포 검사)가 그 글을 읽는다.
+         */
+        template <typename T, typename = void>
+        struct StorageOf
+        {
+            using Type = GlobalValue<T>;
+        };
+        template <typename T>
+        struct StorageOf<T, std::enable_if_t<std::is_base_of_v<GlobalString, T>>>
+        {
+            using Type = T;
+        };
+
+        template <typename T>
+        using GlobalVariableStorage = typename StorageOf<T>::Type;
+
         /** @brief 빈 맵으로 둡니다. */
         GlobalVariableManager() = default;
         /** @brief 맵만 해제합니다. 변수가 가리키는 사용자 데이터는 건드리지 않습니다. */
@@ -847,7 +848,7 @@ namespace sw
 //     SW_EXTERN_GLOBAL_VARIABLE( int32, gv_viewMode );
 //
 // 타입은 `bool`, `int32`, `float32`, `GlobalString`(글 — `get` 사본으로만 읽는다), `GlobalDiskPath`, enum 이다(`GlobalVariableTraits`). 에셋 참조는 `GlobalAssetPath`(Engine, 읽기는 `getPath`)다. 글이 아닌 타입은 `GlobalValue<type>`(원자 칸)으로
-// 선언된다(`GlobalVariableStorage`) — 다른 스레드가 쓰는 맨 변수가 생기지 않는다. enum 은 리플렉션에 등록된 이름 그대로 적는다
+// 선언된다(`GlobalVariableManager::GlobalVariableStorage`) — 다른 스레드가 쓰는 맨 변수가 생기지 않는다. enum 은 리플렉션에 등록된 이름 그대로 적는다
 // (`#type` 이 그 문자열이 된다. `sw::RHIBackend` 처럼 한정하면 찾지 못한다). 기본값은 변수 초기화에만 쓰고, 등록자는 그 변수에서 읽는다.
 // 종류 · 모드를 고르는 설정은 숫자 코드(`int32` 0 · 1 · 2)로 두지 않고 enum 으로 둔다: 명령줄은 열거자 이름(`-gv_rhiBackend=Vulkan`)만 받고 숫자는 오류다.
 // 테스트용 변수는 바꿀 길이 없는 구성에서 `const` 상수다 — 등록만 빼고 보통 변수로 두면 그 변수를 읽는 개발 분기(프로파일 · 디버그 보기 · 흉내 · 스트레스 장면)가
@@ -861,10 +862,10 @@ namespace sw
 // `name` 은 선언자 이름이면서 `#name`(문자열화)과 `sw_reg_##name`(토큰 붙이기)으로도 쓰이고, `type` 은 선언 타입이면서 `#type` 이다.
 
 // 일반 · 테스트용 정의가 함께 펼치는 몸통이다. 등록자의 테스트용 표시(`bTestOnly`)만 다르다.
-#define SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, bTestOnly ) \
-    extern ::sw::GlobalVariableStorage<type> name;                               \
-    ::sw::GlobalVariableStorage<type>        name = ( defaultValue );            \
-    static ::sw::GlobalVariableAutoRegister  sw_reg_##name( #name, name, #type, desc, SW_GAME_AUTO_REGISTER_MODULE, bTestOnly )
+#define SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, bTestOnly )             \
+    extern ::sw::GlobalVariableManager::GlobalVariableStorage<type> name;                    \
+    ::sw::GlobalVariableManager::GlobalVariableStorage<type>        name = ( defaultValue ); \
+    static ::sw::GlobalVariableAutoRegister                         sw_reg_##name( #name, name, #type, desc, SW_GAME_AUTO_REGISTER_MODULE, bTestOnly )
 
 // 일반 정의는 `Dev/` 소스(`SourcePathUtil::isDevFolderSourcePath`)에 두지 않는다. 배포가 짓지 않는 개발 도구의 스위치는 테스트용이다(에디터 전역 변수 창 · 프리셋에서 빠진다).
 #define SW_GLOBAL_VARIABLE_PATH_CHECK( pMacroName ) \
@@ -923,7 +924,7 @@ namespace sw
         SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, true )
     #define SW_EXTERN_TEST_GLOBAL_VARIABLE( type, name )                    \
         SW_DEV_REGISTRATION_PATH_CHECK( "SW_EXTERN_TEST_GLOBAL_VARIABLE" ); \
-        extern ::sw::GlobalVariableStorage<type> name
+        extern ::sw::GlobalVariableManager::GlobalVariableStorage<type> name
     /** @brief 범위가 있는 테스트용 전역 변수입니다: `( type, name, defaultValue, desc, minValue, maxValue )`. Shipping 에서는 기본값 상수다(기본값이 범위 안인지는 컴파일이 본다). */
     #define SW_TEST_GLOBAL_VARIABLE_RANGE( type, name, defaultValue, desc, minValue, maxValue ) \
         SW_DEV_REGISTRATION_PATH_CHECK( "SW_TEST_GLOBAL_VARIABLE_RANGE" );                      \
@@ -942,7 +943,7 @@ namespace sw
 #define SW_GLOBAL_VARIABLE_NAME( variable ) ::sw::GlobalVariableUtil::getName<decltype( variable )>( #variable )
 
 /** @brief 다른 TU 에서 일반 전역 변수(`SW_GLOBAL_VARIABLE`)를 참조합니다: `( type, name )`. 테스트용 변수는 `SW_EXTERN_TEST_GLOBAL_VARIABLE` 로 참조합니다. */
-#define SW_EXTERN_GLOBAL_VARIABLE( type, name ) extern ::sw::GlobalVariableStorage<type> name
+#define SW_EXTERN_GLOBAL_VARIABLE( type, name ) extern ::sw::GlobalVariableManager::GlobalVariableStorage<type> name
 /**
  * @brief 다른 TU 에서 범위가 있는 전역 변수(`SW_GLOBAL_VARIABLE_RANGE`)를 참조합니다: `( type, name )`. 정의와 형식(`GlobalRangedValue`)이 같아야 한다.
  * @details 일반 참조로 적으면 MSVC 는 링크에서 멈추지만(변수 이름에 형식이 든다) Itanium ABI(Linux · Android)는 이름에 형식이 없어 조용히 어긋난다. 정의 TU 가 같은 헤더를 보면 컴파일이 잡는다.

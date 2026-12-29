@@ -26,31 +26,31 @@ namespace sw
 {
     class LocalizationProject;
 
-    /** @brief 수집 뒤 문화권 하나의 번역 상태별 개수입니다. */
-    struct LocalizationCultureReport
-    {
-        string                              _culture;
-        EnumArray<TranslationState, uint32> _arrStateCount{};      ///< 원문 키의 번역 상태별 수
-        uint32                              _orphanCount{ 0 };     ///< 원문 테이블에 없는 키의 번역이다. 번역 테이블에서 뺀다
-        uint32                              _prefilledExact{ 0 };  ///< 번역 메모리의 같은 원문으로 채웠다
-        uint32                              _prefilledFuzzy{ 0 };  ///< 번역 메모리의 비슷한 원문으로 채웠다(검토 표시)
-        bool                                _bChanged{ SW_FALSE }; ///< 번역 테이블이나 번역 메모리를 고쳤다
-        bool                                _bStaged{ false };     ///< 프로젝트의 `stagedCultures` 에 있다 — 출시하는 문화권이라 확인 모드에서 빠지거나 낡은 번역을 허용하지 않는다
-
-        /** @brief 빠졌거나 낡았거나 검토가 남은 번역 수입니다. */
-        uint32 countIncomplete() const { return _arrStateCount[TranslationState::Stale] + _arrStateCount[TranslationState::Review] + _arrStateCount[TranslationState::Missing]; }
-    };
-
     /** @brief 프로젝트 하나의 수집 결과입니다. */
     struct LocalizationGatherResult
     {
-        string                            _projectName;
-        DiskPath                          _gatherTablePath;
-        TextGatherReport                  _report;
-        vector<LocalizationCultureReport> _listCulture;
-        uint32                            _fileCount{ 0 };
-        bool                              _bOutOfDate{ false }; ///< 디스크의 테이블이 수집 결과와 다르다. 확인 모드의 실패 이유다
-        bool                              _bWritten{ false };
+        /** @brief 수집 뒤 문화권 하나의 번역 상태별 개수입니다. */
+        struct CultureReport
+        {
+            string                              _culture;
+            EnumArray<TranslationState, uint32> _arrStateCount{};      ///< 원문 키의 번역 상태별 수
+            uint32                              _orphanCount{ 0 };     ///< 원문 테이블에 없는 키의 번역이다. 번역 테이블에서 뺀다
+            uint32                              _prefilledExact{ 0 };  ///< 번역 메모리의 같은 원문으로 채웠다
+            uint32                              _prefilledFuzzy{ 0 };  ///< 번역 메모리의 비슷한 원문으로 채웠다(검토 표시)
+            bool                                _bChanged{ SW_FALSE }; ///< 번역 테이블이나 번역 메모리를 고쳤다
+            bool                                _bStaged{ false };     ///< 프로젝트의 `stagedCultures` 에 있다 — 출시하는 문화권이라 확인 모드에서 빠지거나 낡은 번역을 허용하지 않는다
+
+            /** @brief 빠졌거나 낡았거나 검토가 남은 번역 수입니다. */
+            uint32 countIncomplete() const { return _arrStateCount[TranslationState::Stale] + _arrStateCount[TranslationState::Review] + _arrStateCount[TranslationState::Missing]; }
+        };
+
+        string                _projectName;
+        DiskPath              _gatherTablePath;
+        TextGatherReport      _report;
+        vector<CultureReport> _listCulture;
+        uint32                _fileCount{ 0 };
+        bool                  _bOutOfDate{ false }; ///< 디스크의 테이블이 수집 결과와 다르다. 확인 모드의 실패 이유다
+        bool                  _bWritten{ false };
     };
 
     /** @brief PO 내보내기나 가져오기 한 번의 결과입니다. */

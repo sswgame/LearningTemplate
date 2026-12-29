@@ -133,7 +133,7 @@ SW_TEST_CASE( RemoteConfigTest, RolloutIsDeterministicPerAccount )
 
 SW_TEST_CASE( RemoteConfigTest, ExperimentValuesFollowTheVariantRules )
 {
-    vector<RemoteConfigVariant> listVariant;
+    vector<RemoteConfig::Variant> listVariant;
     SW_EXPECT_TRUE( RemoteConfig::parseVariants( "control:5000;cheap_gems:5000", listVariant ) );
     SW_EXPECT_EQUAL( listVariant.size(), size_t( 2 ) );
     SW_EXPECT_FALSE( RemoteConfig::parseVariants( "control:5000;b:4000", listVariant ) ); // 합이 10000 이 아니다

@@ -187,7 +187,7 @@ namespace sw
     expected<ObjectSnapshot> ObjectSnapshot::captureSnapshot( const GameObject* pObject )
     {
         if ( pObject == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "no object to snapshot" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "no object to snapshot" } );
         const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );
         if ( state.has_value() == false )
         {

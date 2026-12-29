@@ -53,7 +53,7 @@ namespace sw
 
         struct MailboxStoreLogicInternal
         {
-            static MailView makeView( const ServiceMailRecord& record )
+            static MailView makeView( const ServiceMailStore::Record& record )
             {
                 MailView view;
                 view._mailKey        = record._mailKey;
@@ -74,7 +74,7 @@ namespace sw
             static bool isInTransit( const ServiceMailMessage& message, UnixMilliseconds now ) { return message._available > now; }
 
             /** @brief 우편 하나를 읽어 해독합니다. 받는 계정 확인도 포함합니다. */
-            static MailboxServiceResult readMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, ServiceMailRecord& outRecord )
+            static MailboxServiceResult readMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, ServiceMailStore::Record& outRecord )
             {
                 uint64 recipient = 0;
                 if ( ServiceMailStore::parseRecipient( mailKey, recipient ) == false || recipient != accountID )
@@ -152,7 +152,7 @@ namespace sw
                 return result == LedgerResult::JournalKeyReused && request._listMintItem.empty() == false;
             }
 
-            static MailboxServiceResult claimCampaign( IServiceStoreConnection& connection, uint64 campaignID, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy,
+            static MailboxServiceResult claimCampaign( IServiceStoreConnection& connection, uint64 campaignID, const MailboxStoreLogic::ClaimInput& input, const ILedgerPolicy& ledgerPolicy,
                                                        MailboxClaimReply& outReply )
             {
                 const ServiceMailCampaignClaimKey claimKey{ campaignID, input._accountID };
@@ -205,13 +205,13 @@ namespace sw
             static void claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, uint64 issueSeed,
                                   const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
             {
-                ServiceMailRecord mail;
+                ServiceMailStore::Record mail;
                 // 착불은 모두 받기로 받지 않는다. 요금을 내는 데 동의를 따로 받는다
                 const bool bClaimable = ServiceMailStore::decodeRecord( record, mail ) && mail._state != ServiceMailState::Claimed && mail._message._listAttachment.empty() == false &&
                                         isExpired( mail._message, now ) == false && isInTransit( mail._message, now ) == false && mail._message._feeDue._amount == 0;
                 if ( bClaimable == false )
                     return;
-                MailboxClaimInput input;
+                MailboxStoreLogic::ClaimInput input;
                 input._mailKey                           = record._key;
                 input._accountID                         = accountID;
                 input._now                               = now;
@@ -234,7 +234,7 @@ namespace sw
                 const ServiceStoreResult read = connection.readRecord( ServiceMailStore::getMailTable(), mailKey, record );
                 if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                     return false;
-                ServiceMailRecord mail;
+                ServiceMailStore::Record mail;
                 if ( read == ServiceStoreResult::NotFound || ServiceMailStore::decodeRecord( record, mail ) == false )
                     return true; // 없는 우편이므로 인덱스만 지운다
                 if ( mail._state == ServiceMailState::Claimed )
@@ -259,7 +259,7 @@ namespace sw
              * @brief 맡긴 첨부를 보낸 계정에 돌려주거나(@p inoutbReturn) 소각하는 분개를 붙입니다. 만료와 돌려보내기가 같은 분개 키를 써 한 번만 움직입니다.
              * @details 돌려줄 계정이 탈퇴로 지워졌으면 소각하고 @p inoutbReturn 을 끕니다.
              */
-            [[nodiscard]] static bool stageEscrowRelease( IServiceStoreConnection& connection, const ServiceMailRecord& mail, string_view mailKey, bool& inoutbReturn, UnixMilliseconds now,
+            [[nodiscard]] static bool stageEscrowRelease( IServiceStoreConnection& connection, const ServiceMailStore::Record& mail, string_view mailKey, bool& inoutbReturn, UnixMilliseconds now,
                                                           ServiceTransaction& inoutTransaction, vector<LedgerBalanceChange>& outListChange )
             {
                 const LedgerHolder                  escrow = ServiceMailStore::makeEscrowHolder( mailKey );
@@ -290,7 +290,7 @@ namespace sw
             [[nodiscard]] static bool stageMailRemoval( IServiceStoreConnection& connection, const ServiceRecord& record, UnixMilliseconds now, ServiceTransaction& inoutTransaction )
             {
                 inoutTransaction.erase( ServiceMailStore::getMailTable(), record._key, record._version );
-                ServiceMailRecord mail;
+                ServiceMailStore::Record mail;
                 if ( ServiceMailStore::decodeRecord( record, mail ) == false )
                 {
                     SW_LOG_WARNING_ID( "MailboxStoreLogic.ErasedMailUnreadable", "The mail '%#' of a deleted account is unreadable - it is erased without its indexes", record._key.c_str() );
@@ -353,7 +353,7 @@ namespace sw
             return MailboxServiceResult::fail( OnlineError::kUnavailable );
         for ( const ServiceRecord& record : listRecord )
         {
-            ServiceMailRecord mail;
+            ServiceMailStore::Record mail;
             if ( ServiceMailStore::decodeRecord( record, mail ) == false )
             {
                 SW_LOG_ERROR_ID( "MailboxStoreLogic.MailUnreadable", "Mail '%#' is unreadable", record._key );
@@ -370,7 +370,7 @@ namespace sw
 
     MailboxServiceResult MailboxStoreLogic::markRead( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey )
     {
-        ServiceMailRecord          mail;
+        ServiceMailStore::Record   mail;
         const MailboxServiceResult read = MailboxStoreLogicInternal::readMail( connection, accountID, mailKey, mail );
         if ( read != MailboxResult::Ok || mail._state != ServiceMailState::Unread )
             return read;
@@ -383,7 +383,7 @@ namespace sw
         return committed == ServiceStoreResult::Ok ? MailboxServiceResult{ MailboxResult::Ok } : MailboxServiceResult::fail( OnlineError::kUnavailable );
     }
 
-    MailboxServiceResult MailboxStoreLogic::claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply )
+    MailboxServiceResult MailboxStoreLogic::claim( IServiceStoreConnection& connection, const ClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply )
     {
         const string_view mailKey = input._mailKey;
         if ( input._type == MailboxMailType::Campaign )
@@ -395,7 +395,7 @@ namespace sw
         }
         return ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.Claim", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
         {
-            ServiceMailRecord          mail;
+            ServiceMailStore::Record   mail;
             const MailboxServiceResult read = MailboxStoreLogicInternal::readMail( attempt, input._accountID, mailKey, mail );
             if ( read != MailboxResult::Ok )
                 return read;
@@ -517,7 +517,7 @@ namespace sw
     {
         return ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.Delete", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
         {
-            ServiceMailRecord          mail;
+            ServiceMailStore::Record   mail;
             const MailboxServiceResult read = MailboxStoreLogicInternal::readMail( attempt, accountID, mailKey, mail );
             if ( read != MailboxResult::Ok )
                 return read;
@@ -537,7 +537,7 @@ namespace sw
         return s_table;
     }
 
-    MailboxServiceResult MailboxStoreLogic::sendParcel( IServiceStoreConnection& connection, const MailboxParcelRequest& request, const MailboxParcelInput& input,
+    MailboxServiceResult MailboxStoreLogic::sendParcel( IServiceStoreConnection& connection, const MailboxParcelRequest& request, const ParcelInput& input,
                                                         const ILedgerPolicy& ledgerPolicy, MailboxParcelReply& outReply )
     {
         static constexpr int64 kMillisecondsPerDay = 24ll * 60 * 60 * 1000;
@@ -717,7 +717,7 @@ namespace sw
         const MailboxServiceResult  result = ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.ReturnParcel", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
         {
             listChange.clear();
-            ServiceMailRecord          mail;
+            ServiceMailStore::Record   mail;
             const MailboxServiceResult read = MailboxStoreLogicInternal::readMail( attempt, accountID, mailKey, mail );
             if ( read != MailboxResult::Ok )
                 return read;

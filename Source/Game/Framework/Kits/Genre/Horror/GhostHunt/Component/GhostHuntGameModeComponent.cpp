@@ -152,8 +152,8 @@ namespace sw
 
     void GhostHuntGameModeComponent::movePlayer( const float2& delta )
     {
-        const AreaWalkResult walk = _graph.walk( requireMansion().getCurrentRoom(), _playerPosition, delta, _flags );
-        _playerPosition           = walk._position;
+        const AreaGraph::WalkResult walk = _graph.walk( requireMansion().getCurrentRoom(), _playerPosition, delta, _flags );
+        _playerPosition                  = walk._position;
         if ( walk._pBlocked != nullptr )
         {
             const GhostDoorResult door = requireMansion().unlockDoor( walk._pBlocked->_type ); // 연결의 종류가 문 id 다
@@ -188,7 +188,7 @@ namespace sw
         }
         if ( isSucking() )
         {
-            const GhostSuctionResult suction = encounter.updateSuction( float3::fromHorizontal( command._move ), frameTime );
+            const GhostEncounter::SuctionResult suction = encounter.updateSuction( float3::fromHorizontal( command._move ), frameTime );
             movePlayer( float2{ suction._drag._x, suction._drag._z } );
             return;
         }
@@ -421,7 +421,7 @@ namespace sw
         io.value( _flags );
         io.value( *_bag ); // 저택이 있으면 가방도 있다(`initializeMansion`)
         io.value( _wallet );
-        AreaGraphProgress progress = _graph.captureProgress();
+        AreaGraph::Progress progress = _graph.captureProgress();
         progress.serializeLists( io );
         io.value( *_mansion ); // 자리 · 체력 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         io.validate( io.isWriting() || _graph.findArea( requireMansion().getCurrentRoom() ) != nullptr );

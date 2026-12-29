@@ -41,13 +41,13 @@ namespace sw
             }
 
             /** @brief 상자 @p box 를 축 @p axis 에 투영한 반 길이입니다. */
-            static float32 projectRadius( const BoxCollider2DShape& box, const float2& axis )
+            static float32 projectRadius( const BoxCollider2DComponent::Shape& box, const float2& axis )
             {
                 return MathUtil::abs( box._axisX.dot( axis ) ) * box._halfExtents._x + MathUtil::abs( box._axisY.dot( axis ) ) * box._halfExtents._y;
             }
 
             /** @brief 상자 둘의 분리축 넷입니다(각 상자의 두 축). */
-            static void collectAxes( const BoxCollider2DShape& a, const BoxCollider2DShape& b, float2 ( &outArrAxis )[4] )
+            static void collectAxes( const BoxCollider2DComponent::Shape& a, const BoxCollider2DComponent::Shape& b, float2 ( &outArrAxis )[4] )
             {
                 outArrAxis[0] = a._axisX;
                 outArrAxis[1] = a._axisY;
@@ -64,9 +64,9 @@ namespace sw
             }
 
             /** @brief 축이 월드 축인 상자 [@p minB, @p maxB] 입니다. */
-            static BoxCollider2DShape makeAxisAligned( const float2& minB, const float2& maxB )
+            static BoxCollider2DComponent::Shape makeAxisAligned( const float2& minB, const float2& maxB )
             {
-                BoxCollider2DShape shape;
+                BoxCollider2DComponent::Shape shape;
                 shape._center      = float2{ ( minB._x + maxB._x ) * 0.5f, ( minB._y + maxB._y ) * 0.5f };
                 shape._halfExtents = float2{ ( maxB._x - minB._x ) * 0.5f, ( maxB._y - minB._y ) * 0.5f };
                 return shape;
@@ -74,12 +74,12 @@ namespace sw
         };
     } // namespace
 
-    float32 BoxCollider2DShape::getAngle() const
+    float32 BoxCollider2DComponent::Shape::getAngle() const
     {
         return MathUtil::atan2( _axisX._y, _axisX._x );
     }
 
-    void BoxCollider2DShape::computeBounds( float2& outMin, float2& outMax ) const
+    void BoxCollider2DComponent::Shape::computeBounds( float2& outMin, float2& outMax ) const
     {
         // 축마다 두 축 성분의 절댓값으로 반 크기를 모은다(언리얼 `FBox::TransformBy`).
         const float32 extentX = MathUtil::abs( _axisX._x ) * _halfExtents._x + MathUtil::abs( _axisY._x ) * _halfExtents._y;
@@ -88,13 +88,13 @@ namespace sw
         outMax                = float2{ _center._x + extentX, _center._y + extentY };
     }
 
-    bool BoxCollider2DShape::containsPoint( const float2& point ) const
+    bool BoxCollider2DComponent::Shape::containsPoint( const float2& point ) const
     {
         const float2 offset = point - _center;
         return MathUtil::abs( offset.dot( _axisX ) ) <= _halfExtents._x && MathUtil::abs( offset.dot( _axisY ) ) <= _halfExtents._y;
     }
 
-    bool BoxCollider2DShape::overlaps( const BoxCollider2DShape& other ) const
+    bool BoxCollider2DComponent::Shape::overlaps( const Shape& other ) const
     {
         using Internal = BoxCollider2DComponentInternal;
         float2 arrAxis[4];
@@ -108,7 +108,7 @@ namespace sw
         return true;
     }
 
-    bool BoxCollider2DShape::sweep( const float2& delta, const BoxCollider2DShape& other, float32& outFraction ) const
+    bool BoxCollider2DComponent::Shape::sweep( const float2& delta, const Shape& other, float32& outFraction ) const
     {
         // 축마다 겹치는 시점 구간 [들어감, 나감] 을 구해 모두의 교집합을 본다 — 들어감의 가장 늦은 때가 처음 닿는 때다.
         using Internal = BoxCollider2DComponentInternal;
@@ -179,16 +179,16 @@ namespace sw
         PhysicsComponent::onUnregister( manager );
     }
 
-    BoxCollider2DShape BoxCollider2DComponent::getWorldShape() const
+    BoxCollider2DComponent::Shape BoxCollider2DComponent::getWorldShape() const
     {
         // 상자(오프셋 · 반 크기)는 콜라이더의 로컬 공간에 있다 — 월드 행렬의 회전 · 배율을 받는다(유니티 `BoxCollider2D.size` · 언리얼 `BoxExtent`).
         // 행렬 행의 XY 가 로컬 X · Y 의 월드 방향 × 배율이다 — 방향은 축, 길이는 반 크기에 곱한다.
-        using Internal            = BoxCollider2DComponentInternal;
-        const float4x4     world  = getWorldMatrix();
-        const float3       center = float3::transform( float3::fromPlanar( _offsetPosition ), world );
-        float32            scaleX = 0.0f;
-        float32            scaleY = 0.0f;
-        BoxCollider2DShape shape;
+        using Internal        = BoxCollider2DComponentInternal;
+        const float4x4 world  = getWorldMatrix();
+        const float3   center = float3::transform( float3::fromPlanar( _offsetPosition ), world );
+        float32        scaleX = 0.0f;
+        float32        scaleY = 0.0f;
+        Shape          shape;
         shape._center      = float2{ center._x, center._y };
         shape._axisX       = Internal::normalizeAxis( world._11, world._12, float2{ 1.0f, 0.0f }, scaleX );
         shape._axisY       = Internal::normalizeAxis( world._21, world._22, float2{ -shape._axisX._y, shape._axisX._x }, scaleY );
@@ -203,9 +203,9 @@ namespace sw
 
     bool BoxCollider2DComponent::tryGetWorldBounds( float3& outCenter, float32& outRadius ) const
     {
-        const BoxCollider2DShape shape = getWorldShape();
-        outCenter                      = float3{ shape._center._x, shape._center._y, getWorldPosition()._z };
-        outRadius                      = shape._halfExtents.getLength(); // 반 대각선
+        const Shape shape = getWorldShape();
+        outCenter         = float3{ shape._center._x, shape._center._y, getWorldPosition()._z };
+        outRadius         = shape._halfExtents.getLength(); // 반 대각선
         return true;
     }
 
@@ -239,7 +239,7 @@ namespace sw
         return getWorldShape().overlaps( BoxCollider2DComponentInternal::makeAxisAligned( minB, maxB ) );
     }
 
-    void BoxCollider2DComponent::createBody( ScenePhysicsSubsystem& physics, const BoxCollider2DShape& shape )
+    void BoxCollider2DComponent::createBody( ScenePhysicsSubsystem& physics, const Shape& shape )
     {
         IPhysicsScene2D* pScene = physics.findScene2D();
         if ( pScene == nullptr )
@@ -299,7 +299,7 @@ namespace sw
             return;
         }
 
-        BoxCollider2DShape shape   = getWorldShape();
+        Shape shape                = getWorldShape();
         _bodyOffsetPosition        = _offsetPosition;
         _bodyHalfExtents           = _halfExtents;
         shape._halfExtents         = float2{ MathUtil::max( shape._halfExtents._x, BoxCollider2DComponentInternal::kMinHalfExtent ),
@@ -353,9 +353,9 @@ namespace sw
         _bSweepOriginValid = true;
     }
 
-    BoxCollider2DShape BoxCollider2DComponent::makeBodyShape( const float2& center ) const
+    BoxCollider2DComponent::Shape BoxCollider2DComponent::makeBodyShape( const float2& center ) const
     {
-        BoxCollider2DShape shape;
+        Shape shape;
         shape._center      = center;
         shape._axisX       = _bodyAxisX;
         shape._axisY       = float2{ -_bodyAxisX._y, _bodyAxisX._x };
@@ -391,8 +391,8 @@ namespace sw
         filter._ignoreBody       = _body;
         filter._bIncludeTriggers = SW_TRUE;
 
-        SweepScratch2D&         scratch   = physics.getSweepScratch2D();
-        vector<SweptOverlap2D>& listSwept = scratch._listSwept;
+        ScenePhysicsSubsystem::SweepScratch2D& scratch   = physics.getSweepScratch2D();
+        vector<SweptOverlap2D>&                listSwept = scratch._listSwept;
         listSwept.clear();
 
         // 1) 가만히 있던 바디 — 이번 자리 그대로 Box2D 로 쓴다. 움직인 콜라이더의 바디는 2) 가 측정한다(이번 자리에 선 채로 측정하면 틀린다).
@@ -419,9 +419,9 @@ namespace sw
 
         // 2) 이번 프레임에 움직인 콜라이더 — 둘 다 출발점에서, 이 이동에서 상대의 이동을 뺀 만큼 쓴다(Box2D 총알 TOI · 유니티 Continuous Dynamic).
         //    함께 움직인 상대(나란히 나는 산탄)는 차이가 없어 제자리 겹침이 전부다.
-        //    상자는 바디의 회전 그대로다(분리축 쓸기 — `BoxCollider2DShape::sweep`).
-        const BoxCollider2DShape fromShape = makeBodyShape( _frameFromCenter );
-        const BoxCollider2DShape toShape   = makeBodyShape( _bodyCenter );
+        //    상자는 바디의 회전 그대로다(분리축 쓸기 — `Shape::sweep`).
+        const Shape fromShape = makeBodyShape( _frameFromCenter );
+        const Shape toShape   = makeBodyShape( _bodyCenter );
         for ( const BoxCollider2DComponent* pOther : listMoved )
         {
             const bool bSkipOther = pOther == this || layers.shouldCollide( _bodyLayer, pOther->_bodyLayer ) == false;

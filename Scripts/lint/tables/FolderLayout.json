@@ -131,7 +131,7 @@
         "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": "활성 씬 찾기 `ActiveSceneUtil` 과 서브시스템 찾기를 둔 헤더다 — 주 형식이 없다",
         "Test/Unit/Engine/Data/Reflection/ReflectionTestSamples.h": "반사 테스트 여러 파일이 함께 쓰는 표본 형식 묶음이다",
         "Test/Unit/Engine/Text/ShapingTestFontBytes.h": "셰이핑 테스트가 쓰는 글꼴 바이트 배열이다 — 형식을 선언하지 않는다",
-        "Source/Engine/World/Object/GeneratedCodeIncludes.h": "생성 코드(.gen.cpp)의 공통 머리라 주 형식이 없다",
+        "Source/Engine/Data/Serialization/Layout/GeneratedCodeIncludes.h": "생성 코드(.gen.cpp)의 공통 머리라 주 형식이 없다",
         "Source/Foundation/Reflection/GeneratedCodeFoundationIncludes.h": "생성 코드 공통 머리의 Foundation 몫이라 주 형식이 없다"
     },
     "_registrationFileSuffixes": [

@@ -62,7 +62,7 @@ namespace sw::editor
 
     void EditorSearchItem::appendPanels( vector<EditorSearchItem>& inoutListItem )
     {
-        for ( const EditorPanelEntry& panel : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
+        for ( const EditorPanelCollectionSubsystem::Entry& panel : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::Panel;

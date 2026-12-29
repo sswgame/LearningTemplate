@@ -98,7 +98,7 @@ namespace sw
             for ( const string& topic : listTopic )
             {
                 // 토픽 이름은 키 규칙 밖의 글자(대문자)를 가질 수 있어 키에는 해시를 쓴다.
-                const PushTopicClaimKey claimKey{ start._eventID, start._windowEnd, Hash::compute( topic.data(), topic.size(), TextCase::Exact ) };
+                const PushNotificationDispatcher::TopicClaimKey claimKey{ start._eventID, start._windowEnd, Hash::compute( topic.data(), topic.size(), TextCase::Exact ) };
                 _pDispatcher->notifyTopicOnce( claimKey, topic, start._message, now );
             }
         }

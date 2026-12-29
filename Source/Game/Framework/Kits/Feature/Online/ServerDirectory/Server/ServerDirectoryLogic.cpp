@@ -114,7 +114,7 @@ namespace sw
         }
     };
 
-    MaintenanceConnectAdmission::MaintenanceConnectAdmission()
+    ServerDirectoryLogic::MaintenanceConnectAdmission::MaintenanceConnectAdmission()
         : _mutex{}
         , _listWindow{}
         , _type{}
@@ -123,7 +123,7 @@ namespace sw
     {
     }
 
-    void MaintenanceConnectAdmission::replaceSpans( const vector<MaintenanceSpan>& listSpan )
+    void ServerDirectoryLogic::MaintenanceConnectAdmission::replaceSpans( const vector<MaintenanceSpan>& listSpan )
     {
         vector<MaintenanceSpan> listApplicable;
         for ( const MaintenanceSpan& window : listSpan )
@@ -136,7 +136,7 @@ namespace sw
         _bLoaded    = SW_TRUE;
     }
 
-    bool MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
+    bool ServerDirectoryLogic::MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
     {
         const UnixMilliseconds now = _now.load( std::memory_order_relaxed );
         scoped_lock<mutex>     lock{ _mutex };
@@ -146,7 +146,7 @@ namespace sw
         { return window.isBlocking( _type, accountID, now ); } ) == false;
     }
 
-    bool MaintenanceConnectAdmission::isLoaded() const
+    bool ServerDirectoryLogic::MaintenanceConnectAdmission::isLoaded() const
     {
         scoped_lock<mutex> lock{ _mutex };
         return _bLoaded == SW_TRUE;
@@ -173,7 +173,7 @@ namespace sw
         shutdown();
     }
 
-    void ServerDirectoryLogic::initialize( const ServerDirectoryDependencies& dependencies, const ServerDirectoryLogicDesc& settings )
+    void ServerDirectoryLogic::initialize( const Dependencies& dependencies, const Desc& settings )
     {
         SW_ASSERT( dependencies._pStore != nullptr && dependencies._pRouter != nullptr );
         _dependencies = dependencies;
@@ -338,7 +338,7 @@ namespace sw
         const bool bAllowedDuringMaintenance = ContainerUtil::containsIf( _listMaintenance, [&request, now]( const MaintenanceSpan& active )
         { return active.isActive( now ) && active.isApplicableTo( request._type ); } );
 
-        ServerSelectionQuery query;
+        ServerDirectoryReader::SelectionQuery query;
         query._type                = request._type;
         query._region              = request._region;
         query._buildVersion        = request._buildVersion;

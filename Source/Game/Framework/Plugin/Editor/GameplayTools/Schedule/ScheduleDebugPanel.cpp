@@ -3,7 +3,7 @@
  * @brief NPC 하루 일정 디버그 창입니다. 살아 있는 `ScheduleSimulation` 의 NPC 를 골라 오늘 타임라인 표와 "지금 왜 이 행동인가"(`ScheduleDebugText::describeNPC`) 글을 보입니다.
  * @details 언리얼 Mass/StateTree 디버거 · 유니티 Timeline 디버그 창의 자리다. 일정 시스템을 바꾸지 않는다 — 읽기 질의(`getPlan` · `getNPCView`)와 GameFrameworkDev 의 설명 글(`ScheduleDebugText`)만 쓴다.
  *          하루 시간축(`EditorTimeline` 눈금자 · 계획 트랙)은 시뮬레이션을 돌리지 않고 오늘 계획에서 그 시각을 덮는 칸을 짚어 보일 뿐이다. 시스템은 매 프레임 `ScheduleSimulation::collectLiveSystems` 로 다시 찾는다(포인터를 프레임 너머로 들고 있지 않는다).
- *          고름 · 미리 볼 시각 · 행 · 설명 글 · 게시 값은 `ScheduleDebugViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그 값(`ScheduleDebugViewState`)만 그리고 의도를 명령으로 넘긴다.
+ *          고름 · 미리 볼 시각 · 행 · 설명 글 · 게시 값은 `ScheduleDebugViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그 값(`ScheduleDebugViewModel::State`)만 그리고 의도를 명령으로 넘긴다.
  */
 #include "pch.h"
 
@@ -47,7 +47,7 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "NPC Schedule"; }
 
         /** @brief 자동화 감시 값이 읽는 값입니다(모델이 그리기마다 게시한다). */
-        const ScheduleDebugWatchValues& getPublished() const { return _model.getPublished(); }
+        const ScheduleDebugViewModel::WatchValues& getPublished() const { return _model.getPublished(); }
 
     protected:
         void drawContent() override;
@@ -58,9 +58,9 @@ namespace sw::editor
         void drawExplanation();
 
     private:
-        ScheduleDebugViewModel _model;
-        ScheduleDebugViewState _state;         ///< 이번 프레임 값(`_model.gather`) — 멤버라 벡터 자리를 다시 쓴다
-        EditorTimelineState    _timelineState; ///< 하루 시간축(눈금자 · 계획 트랙)의 입력 칸 · 구간 상태
+        ScheduleDebugViewModel        _model;
+        ScheduleDebugViewModel::State _state;         ///< 이번 프레임 값(`_model.gather`) — 멤버라 벡터 자리를 다시 쓴다
+        EditorTimelineState           _timelineState; ///< 하루 시간축(눈금자 · 계획 트랙)의 입력 칸 · 구간 상태
     };
 
     namespace
@@ -75,9 +75,9 @@ namespace sw::editor
         /** @brief 고른 NPC 의 오늘 계획을 한 행의 구간으로 줍니다(언리얼 Sequencer 섹션 트랙 꼴). 누른 시각으로 가는 것은 위젯이 한다. */
         struct SchedulePlanTrack final : IEditorTimelineTrackSource
         {
-            const vector<ScheduleTimelineRow>& _listRow;
+            const vector<ScheduleDebugViewModel::State::TimelineRow>& _listRow;
 
-            explicit SchedulePlanTrack( const vector<ScheduleTimelineRow>& listRow )
+            explicit SchedulePlanTrack( const vector<ScheduleDebugViewModel::State::TimelineRow>& listRow )
                 : _listRow{ listRow }
             {
             }
@@ -90,14 +90,14 @@ namespace sw::editor
             {
                 const uint32 color     = ImGui::GetColorU32( ImGuiCol_Header );
                 const uint32 pastColor = ImGui::GetColorU32( ImGuiCol_Header, kPastSectionAlpha );
-                for ( const ScheduleTimelineRow& row : _listRow )
+                for ( const ScheduleDebugViewModel::State::TimelineRow& row : _listRow )
                 {
                     outListSection.emplace_back( static_cast<float64>( row._startMinute ), static_cast<float64>( row._endMinute ), row._bPast ? pastColor : color, row._activity.c_str(),
                                                  row._bActive );
                 }
             }
 
-            void        onRowPressed( int32 /*row*/, const EditorTimelinePress& /*press*/ ) override {}
+            void        onRowPressed( int32 /*row*/, const IEditorTimelineTrackSource::Press& /*press*/ ) override {}
             void        recordRowMark( int32 /*row*/ ) const override { EditorAutomationTags::record( "schedule.planTrack" ); }
             const utf8* findRowEmptyHint( int32 /*row*/ ) const override { return SW_LOCKEY( "EdSchedule", "EmptyPlan" ); }
         };
@@ -176,9 +176,9 @@ namespace sw::editor
         ImGui::TextDisabled( "%s %s (day %d)", SW_LOCKEY( "EdSchedule", "GameTime" ), ScheduleTimelineRows::formatClock( _state._nowMinute ).c_str(), _state._day );
 
         // 하루 시간축: 눈금자와 계획 트랙. 누르거나 끌면 미리 볼 시각이 그리로 가고 시계 따라가기가 꺼진다. 보이는 범위는 하루로 고정한다.
-        static constexpr EditorTimelineScale kClockScale{ &ScheduleTimelineRows::formatClockTick, ScheduleTimelineRows::kArrClockTickStep,
-                                                          static_cast<uint32>( SW_COUNT_OF( ScheduleTimelineRows::kArrClockTickStep ) ) };
-        EditorTimeline                       timeline;
+        static constexpr EditorTimeline::Scale kClockScale{ &ScheduleTimelineRows::formatClockTick, ScheduleTimelineRows::kArrClockTickStep,
+                                                            static_cast<uint32>( SW_COUNT_OF( ScheduleTimelineRows::kArrClockTickStep ) ) };
+        EditorTimeline                         timeline;
         timeline._pID      = "##scheduleDay";
         timeline._viewEnd  = static_cast<float64>( constant::time::kMinutesPerDay );
         timeline._rangeEnd = static_cast<float64>( constant::time::kMinutesPerDay - 1 );
@@ -193,8 +193,8 @@ namespace sw::editor
         if ( result._bTimeChanged != SW_FALSE )
             _model.setPreviewMinute( MathUtil::roundToInt<int32>( result._time ) );
 
-        const vector<ScheduleTimelineRow>& listRow = _state._listRow;
-        const ImGuiTableFlags              flags   = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
+        const vector<ScheduleDebugViewModel::State::TimelineRow>& listRow = _state._listRow;
+        const ImGuiTableFlags                                     flags   = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ScheduleTimeline",
                                                                               { { SW_LOCKEY( "EdSchedule", "ColumnTime" ) },
                                                                                 { SW_LOCKEY( "EdSchedule", "ColumnTravel" ) },
@@ -203,14 +203,14 @@ namespace sw::editor
                                                                                 { SW_LOCKEY( "EdSchedule", "ColumnSource" ) } },
                                                                               flags, EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kPlanTableLines ) } ) )
         {
-            for ( const ScheduleTimelineRow& row : listRow )
+            for ( const ScheduleDebugViewModel::State::TimelineRow& row : listRow )
             {
                 ImGui::TableNextRow();
                 if ( row._bActive )
                     ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32( ImGuiCol_Header ) );
                 ScopedEditorStyle textColor;
                 if ( row._bPast )
-                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+                    textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
                 ImGui::TableSetColumnIndex( 0 );
                 ImGui::TextUnformatted( row._time.c_str() );
                 ImGui::TableSetColumnIndex( 1 );
@@ -248,7 +248,7 @@ namespace sw::editor
     SW_EDITOR_PANEL( ScheduleDebugPanel, ScheduleDebugPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorNPCScheduleCount, "Editor.NPCScheduleCount", "NPCs of the schedule system the NPC Schedule window shows",
-                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugWatchValues::_npcCount, Simulation );
+                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugViewModel::WatchValues::_npcCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorScheduleTimelineRowCount, "Editor.ScheduleTimelineRowCount", "Rows of today's timeline for the NPC picked in the NPC Schedule window",
-                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugWatchValues::_timelineRowCount, Simulation );
+                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugViewModel::WatchValues::_timelineRowCount, Simulation );
 } // namespace sw::editor

@@ -27,7 +27,7 @@ namespace sw
 {
     // 짓는 일은 파괴를 처리한 뒤(`DestroyPost`)다 — 스트리밍 셀 · 데이터 레이어와 같은 자리다. 만든 오브젝트는 다음 프레임 병합에서 틱에 든다.
     // 앵커를 세울 때 자리 · 회전을 놓으므로(`beginBuild`) Transform 도 쓰기다.
-    SW_SCENE_SUBSYSTEM( SceneSubLevelSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
+    SW_SCENE_SUBSYSTEM( SceneSubLevelSubsystem, DestroyPost, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
 
     SceneSubLevelSubsystem::SceneSubLevelSubsystem( GameObjectManager& manager )
         : _pScene{ nullptr }
@@ -786,7 +786,7 @@ namespace sw
         {
             if ( pSubLevel->_state != SubLevelState::Loaded )
                 continue;
-            state._listSubLevel.push_back( SubLevelSnapshotEntry{ pSubLevel->_name, pSubLevel->_scenePath, pSubLevel->_placement, pSubLevel->_anchorObjectID, pSubLevel->_listObjectID } );
+            state._listSubLevel.push_back( SubLevelSnapshot::Entry{ pSubLevel->_name, pSubLevel->_scenePath, pSubLevel->_placement, pSubLevel->_anchorObjectID, pSubLevel->_listObjectID } );
         }
         return state;
     }
@@ -799,7 +799,7 @@ namespace sw
         _listSubLevel.clear();
         _listHeldSubLevel.clear(); // 캡처가 싣지 않는다 — 플레이 중에 생긴 것이 다음 플레이로 넘어가지 않는다
         _pScene = state._listSubLevel.empty() ? nullptr : &scene;
-        for ( SubLevelSnapshotEntry& captured : state._listSubLevel )
+        for ( SubLevelSnapshot::Entry& captured : state._listSubLevel )
         {
             SubLevel& subLevel       = addSubLevel( captured._name, captured._scenePath, captured._placement, {} );
             subLevel._anchorObjectID = captured._anchorObjectID;

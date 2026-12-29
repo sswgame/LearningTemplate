@@ -99,7 +99,7 @@ namespace sw::editor
 
         if ( canNavigateForward() )
             _listEntry.erase( _listEntry.begin() + ( _currentIndex + 1 ), _listEntry.end() );
-        ContentBrowserHistoryEntry newEntry;
+        Entry newEntry;
         newEntry._folderPathAbs  = folderAbs;
         newEntry._listBreadcrumb = listBreadcrumb;
         _listEntry.push_back( std::move( newEntry ) );
@@ -112,7 +112,7 @@ namespace sw::editor
         _currentIndex = static_cast<int32>( _listEntry.size() ) - 1;
     }
 
-    const ContentBrowserHistoryEntry* ContentBrowserHistory::stepBack()
+    const ContentBrowserHistory::Entry* ContentBrowserHistory::stepBack()
     {
         if ( canNavigateBack() == false )
             return nullptr;
@@ -120,7 +120,7 @@ namespace sw::editor
         return &_listEntry[static_cast<size_t>( _currentIndex )];
     }
 
-    const ContentBrowserHistoryEntry* ContentBrowserHistory::stepForward()
+    const ContentBrowserHistory::Entry* ContentBrowserHistory::stepForward()
     {
         if ( canNavigateForward() == false )
             return nullptr;

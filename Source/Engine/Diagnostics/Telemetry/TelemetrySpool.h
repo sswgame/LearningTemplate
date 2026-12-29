@@ -1,7 +1,7 @@
 /**
  * @file TelemetrySpool.h
  * @brief 텔레메트리 디스크 스풀입니다. 전용 스레드 하나가 줄을 JSON lines 파일에 덧붙이고, 크기 상한으로 회전하고, 닫힌 파일을 업로더로 올립니다.
- * @details `TelemetrySubsystem` 은 게임 쪽(스키마 대조 · 표본 · 묶음 · 빵부스러기)만 맡고, 묶음을 일(`TelemetrySpoolJob`)로 만들어 여기에 넘긴다.
+ * @details `TelemetrySubsystem` 은 게임 쪽(스키마 대조 · 표본 · 묶음 · 빵부스러기)만 맡고, 묶음을 일(`TelemetrySpool::Job`)로 만들어 여기에 넘긴다.
  *          스풀은 게임 쪽 상태를 읽지 않는다. 필요한 값은 일에 담겨 오거나 `begin` 이 한 번 받는다.
  *          언리얼 분석 공급자의 파일 큐(`FAnalyticsProviderET` 의 배치 플러시) · 유니티 Analytics 오프라인 큐와 같은 자리다.
  */
@@ -41,29 +41,11 @@ namespace sw
         RemoveAll, ///< 동의를 거뒀다 — 스풀 파일을 모두 지운다
     };
 
-    /** @brief 게임 쪽이 잠금 아래에서 만들어 스풀 워커에 넘기는 일 하나입니다(워커는 게임 쪽 상태를 읽지 않는다 — 필요한 값을 담아 간다). */
-    struct TelemetrySpoolJob
-    {
-        vector<string>            _listLine{};
-        TelemetryPipelineSettings _settings{};
-        float64                   _nowSeconds{ 0.0 }; ///< 세션 시계 — 올리기 물러서기의 기준
-        uint64                    _jobID{ 0 };
-        int32                     _schemaVersion{ 0 };
-        TelemetrySpoolJobType     _type{ TelemetrySpoolJobType::Write };
-    };
-
     /** @brief 스풀(`TelemetrySpool`)이 세는 계수입니다. */
     struct TelemetrySpoolStats
     {
         uint32 _uploadedFiles{ 0 };
         uint32 _removedFiles{ 0 }; ///< 동의를 거둬 지운 파일
-    };
-
-    /** @brief 파이프라인 계수입니다. `_recorded` 는 게임 쪽(`TelemetrySubsystem`)이 세고, 스풀 쪽은 `_spool` 이다. */
-    struct TelemetryStats
-    {
-        uint32              _recorded{ 0 };
-        TelemetrySpoolStats _spool{};
     };
 
     /**
@@ -78,6 +60,17 @@ namespace sw
     class SW_API TelemetrySpool
     {
     public:
+        /** @brief 게임 쪽이 잠금 아래에서 만들어 스풀 워커에 넘기는 일 하나입니다(워커는 게임 쪽 상태를 읽지 않는다 — 필요한 값을 담아 간다). */
+        struct Job
+        {
+            vector<string>            _listLine{};
+            TelemetryPipelineSettings _settings{};
+            float64                   _nowSeconds{ 0.0 }; ///< 세션 시계 — 올리기 물러서기의 기준
+            uint64                    _jobID{ 0 };
+            int32                     _schemaVersion{ 0 };
+            TelemetrySpoolJobType     _type{ TelemetrySpoolJobType::Write };
+        };
+
         static constexpr const utf8* kFilePrefix = "telemetry_";
         static constexpr const utf8* kExtension  = ".jsonl";
 
@@ -95,7 +88,7 @@ namespace sw
          */
         void begin( const AbsolutePath& folder, const TelemetryContext& context );
         /** @brief 일을 넘깁니다. 받으면 @p job 을 옮겨 가고 true 입니다. 워커가 멈춘 뒤(소멸 중)면 false 이고 @p job 은 그대로다. */
-        [[nodiscard]] bool submit( TelemetrySpoolJob& job );
+        [[nodiscard]] bool submit( Job& job );
         /**
          * @brief 워커가 @p jobID 까지 마칠 때까지 기다립니다. @p pReleasedUploader 가 있으면 그것으로 보내는 중인 것도 끝나길 기다려, 같은 잠금 안에서
          *        기본 업로더로 되돌립니다(다음 올리기는 기본 업로더를 본다).
@@ -117,15 +110,15 @@ namespace sw
         [[nodiscard]] TelemetrySpoolStats readStats() const;
 
     private:
-        void         processJob( TelemetrySpoolJob& job, bool bStopping );
-        void         writeLinesLocked( const TelemetrySpoolJob& job ) SW_REQUIRES_LOCK( _mutex );
+        void         processJob( Job& job, bool bStopping );
+        void         writeLinesLocked( const Job& job ) SW_REQUIRES_LOCK( _mutex );
         string       makeContextLineLocked( int32 schemaVersion ) const SW_REQUIRES_LOCK( _mutex );
         AbsolutePath makeFilePathLocked( uint32 fileIndex ) const SW_REQUIRES_LOCK( _mutex );
         void         closeCurrentFileLocked() SW_REQUIRES_LOCK( _mutex );
         void         enforceLimitsLocked( const TelemetryPipelineSettings& settings ) SW_REQUIRES_LOCK( _mutex );
         void         removeFilesLocked() SW_REQUIRES_LOCK( _mutex );
         /** @brief 닫힌 파일을 오래된 것부터 올립니다. 파일 읽기 · 보내기 동안은 잠금을 놓는다. */
-        void uploadClosedFiles( const TelemetrySpoolJob& job ) SW_EXCLUDES_LOCK( _mutex );
+        void uploadClosedFiles( const Job& job ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
         mutable mutex                        _mutex;
@@ -146,6 +139,6 @@ namespace sw
         uint32 _currentFileEvents            SW_GUARDED_BY( _mutex );
         uint8 _bUploadConsent                SW_GUARDED_BY( _mutex ); ///< 게임 쪽 동의의 사본. 워커가 보내기 직전에 본다
         string _buildID                      SW_GUARDED_BY( _mutex ); ///< 문맥 줄의 빌드 id(`setBuildID`)
-        DedicatedWorker<TelemetrySpoolJob>   _worker;                 ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
+        DedicatedWorker<Job>                 _worker;                 ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
     };
 } // namespace sw

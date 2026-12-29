@@ -61,9 +61,9 @@ namespace sw::editor
             {
                 const AbsolutePath metaPath = AssetMeta::makePath( sourcePath );
                 if ( FileUtil::readTextFile( metaPath, outText ).has_value() == false )
-                    return unexpected( Error{ ErrorType::NotFound, "the model source has no readable .meta to record the material remap in", metaPath.str() } );
+                    return unexpected( Error{ Error::Type::NotFound, "the model source has no readable .meta to record the material remap in", metaPath.str() } );
                 if ( outMeta.parseXML( outText, metaPath.str() ).has_value() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the .meta of the model source cannot be read", metaPath.str() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the .meta of the model source cannot be read", metaPath.str() } );
                 return {};
             }
 
@@ -73,10 +73,10 @@ namespace sw::editor
                 string      text;
                 XMLDocument document;
                 if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
-                    return unexpected( Error{ ErrorType::NotFound, "the generated material of a slot cannot be read - reimport the model first", slotPath.str() } );
+                    return unexpected( Error{ Error::Type::NotFound, "the generated material of a slot cannot be read - reimport the model first", slotPath.str() } );
                 const XMLNode root = document.getRoot( "MaterialDef" );
                 if ( root.isValid() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the generated material of a slot is not a MaterialDef", slotPath.str() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the generated material of a slot is not a MaterialDef", slotPath.str() } );
                 MaterialXML::writeName( root, name );
                 return document.saveToString();
             }
@@ -89,15 +89,15 @@ namespace sw::editor
         const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sourcePath );
         const AbsolutePath           sideFolder  = contentRoot.has_value() ? Internal::findSideFolder( *contentRoot, sourcePath ) : AbsolutePath{};
         if ( sideFolder.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not a model source (no models/ folder under a source root)", sourcePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not a model source (no models/ folder under a source root)", sourcePath.str() } );
         AssetMeta meta;
         if ( AssetImportPathFilter::readSourceMeta( sourcePath, meta ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the .meta of the model source cannot be read", sourcePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the .meta of the model source cannot be read", sourcePath.str() } );
 
         const AbsolutePath   slotFolder = ModelImporter::makeImportedFormatFolder( sideFolder, ".material" );
         vector<AbsolutePath> listSlotPath;
         if ( FileUtil::isFolder( slotFolder ) && EditorContentScan::collectFiles( slotFolder, ".material", listSlotPath, ScanDepth::TopOnly ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the material folder of the model could not be listed", slotFolder.str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the material folder of the model could not be listed", slotFolder.str() } );
         vector<ModelMaterialSlot> listSlot;
         for ( const AbsolutePath& slotPath : listSlotPath )
         {
@@ -155,11 +155,11 @@ namespace sw::editor
             pending._slot = slot._slot;
             pending._path = makeExtractPath( sourcePath, slot._slot );
             if ( pending._path.empty() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the model source has no owner folder for extracted materials", sourcePath.str() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the model source has no owner folder for extracted materials", sourcePath.str() } );
             const bool bTaken = FileUtil::exists( pending._path ) || ContainerUtil::containsIf( listPending, [&pending]( const Internal::PendingMaterial& other )
             { return other._path == pending._path; } );
             if ( bTaken )
-                return unexpected( Error{ ErrorType::AlreadyExists, "an extracted material is already there - move or rename it first", pending._path.str() } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "an extracted material is already there - move or rename it first", pending._path.str() } );
             const string_view      name = PathUtil::removeExtension( PathUtil::getFileNamePart( pending._path.str() ) );
             const expected<string> text = Internal::makeExtractedText( ModelImportMaterial::makeSlotPath( sideFolder, slot._slot ), name );
             if ( text.has_value() == false )
@@ -173,7 +173,7 @@ namespace sw::editor
         // 새 파일과 서술을 한 저널로 묶는다 — 도중에 지면(새 머티리얼 · `.meta` 쓰기 · 서술 비교 쓰기) 만든 파일을 지우고 서술을 되돌린다. 프로세스가 죽으면 다음 기동이 되돌린다.
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "extract materials" };
         if ( transaction.begin() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the file journal for extracting materials could not be opened", sourcePath.str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the file journal for extracting materials could not be opened", sourcePath.str() } );
         const AssetIdentityRules& rules    = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
         bool                      bWritten = true;
         for ( size_t index = 0; bWritten && index < listPending.size(); ++index )
@@ -193,11 +193,11 @@ namespace sw::editor
             }
         }
         const AbsolutePath metaPath = AssetMeta::makePath( sourcePath );
-        bWritten                    = bWritten && transaction.prepareOverwrite( metaPath ) && AssetWriter::replaceText( metaPath, AssetFileExpectation::existingText( metaText ), meta.toXML() ) == AssetWriteResult::Written;
+        bWritten                    = bWritten && transaction.prepareOverwrite( metaPath ) && AssetWriter::replaceText( metaPath, AssetWriter::FileExpectation::existingText( metaText ), meta.toXML() ) == AssetWriteResult::Written;
         if ( bWritten && transaction.commit() )
             return static_cast<uint32>( listPending.size() );
         if ( transaction.isOpen() )
             (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남는다
-        return unexpected( Error{ ErrorType::ExternalFailure, "extracting the materials failed and was rolled back (see the log)", sourcePath.str() } );
+        return unexpected( Error{ Error::Type::ExternalFailure, "extracting the materials failed and was rolled back (see the log)", sourcePath.str() } );
     }
 } // namespace sw::editor

@@ -15,7 +15,7 @@ namespace sw::editor
         : EditorBackgroundJob{}
         , _thread{}
         , _pProcess{}
-        , _pLiveOutput{ sw::make_shared<EditorExternalToolLiveOutput>() }
+        , _pLiveOutput{ sw::make_shared<LiveOutput>() }
     {
     }
 
@@ -36,7 +36,7 @@ namespace sw::editor
         input._workingFolder    = string{ workingFolder };
         const uint32 generation = beginRequest( std::move( input ) );
         _pProcess               = sw::make_shared<Process>();
-        _pLiveOutput            = sw::make_shared<EditorExternalToolLiveOutput>();
+        _pLiveOutput            = sw::make_shared<LiveOutput>();
         _thread                 = sw::thread( EditorThreadAccess::getKey(), "ExternalToolJob", &EditorExternalToolJob::runJob, _pState, _pProcess, _pLiveOutput, generation );
         return true;
     }
@@ -62,7 +62,7 @@ namespace sw::editor
         _pLiveOutput->_listLine.clear();
     }
 
-    void EditorExternalToolJob::runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation,
+    void EditorExternalToolJob::runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<LiveOutput>& pLiveOutput, uint32 generation,
                                         const StopToken& cancelToken )
     {
         EditorExternalToolInput input;

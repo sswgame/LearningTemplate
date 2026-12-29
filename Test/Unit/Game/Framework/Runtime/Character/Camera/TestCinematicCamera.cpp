@@ -117,7 +117,7 @@ SW_TEST_CASE( CinematicCameraTest, PlaybackEndReleasesThePendingView )
     SW_EXPECT_FALSE( CameraManagerComponentTestAccess::hasPendingView( *pCameraManager ) );
 
     CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
-    CameraPendingView other;
+    CameraManagerComponent::PendingView other;
     other._camera                   = pPlayer->getHandle();
     const Subscription otherPending = pCameraManager->setPendingView( other );
     CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
@@ -141,7 +141,7 @@ SW_TEST_CASE( CinematicCameraTest, OtherPlayerKeepsThePendingLODView )
     pFirstCamera->setDrawnAspect( 1.5f );
     pSecondCamera->setDrawnAspect( 1.5f );
 
-    CameraPendingView view;
+    CameraManagerComponent::PendingView view;
     view._camera                 = pCut->getHandle();
     Subscription      pending    = pFirstManager->setPendingView( view );
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();

@@ -22,7 +22,7 @@ namespace sw
             /** @brief 실력 색인의 순서입니다. 실력이 같으면 티켓 번호(곧 오래 기다린 순) 순이다. */
             struct RatingOrder
             {
-                const vector<MatchQueuedTicket>* _pListTicket{ nullptr };
+                const vector<Matchmaker::QueuedTicket>* _pListTicket{ nullptr };
 
                 bool operator()( int32 left, int32 right ) const
                 {
@@ -41,7 +41,7 @@ namespace sw
             class RatingWalk
             {
             public:
-                RatingWalk( const vector<MatchQueuedTicket>& listTicket, const vector<int32>& listByRating, int32 anchorRating )
+                RatingWalk( const vector<Matchmaker::QueuedTicket>& listTicket, const vector<int32>& listByRating, int32 anchorRating )
                     : _pListTicket{ &listTicket }
                     , _pListByRating{ &listByRating }
                     , _anchorRating{ anchorRating }
@@ -87,7 +87,7 @@ namespace sw
             private:
                 int32 ratingAt( size_t position ) const { return ( *_pListTicket )[static_cast<size_t>( ( *_pListByRating )[position] )]._averageRating; }
 
-                static size_t findFirstAtOrAbove( const vector<MatchQueuedTicket>& listTicket, const vector<int32>& listByRating, int32 rating )
+                static size_t findFirstAtOrAbove( const vector<Matchmaker::QueuedTicket>& listTicket, const vector<int32>& listByRating, int32 rating )
                 {
                     const auto foundIt = std::partition_point( listByRating.begin(), listByRating.end(), [&listTicket, rating]( int32 ticketIndex )
                     { return listTicket[static_cast<size_t>( ticketIndex )]._averageRating < rating; } );
@@ -95,19 +95,19 @@ namespace sw
                 }
 
             private:
-                const vector<MatchQueuedTicket>* _pListTicket;
-                const vector<int32>*             _pListByRating; ///< (실력, 티켓 번호) 오름차순의 티켓 번호
-                int32                            _anchorRating;
-                size_t                           _right;          ///< 오른쪽에서 다음에 낼 자리
-                size_t                           _leftGroupBegin; ///< 왼쪽에서 지금 내는 같은 실력 묶음 [begin, end)
-                size_t                           _leftGroupEnd;
-                size_t                           _left; ///< 그 묶음에서 다음에 낼 자리
+                const vector<Matchmaker::QueuedTicket>* _pListTicket;
+                const vector<int32>*                    _pListByRating; ///< (실력, 티켓 번호) 오름차순의 티켓 번호
+                int32                                   _anchorRating;
+                size_t                                  _right;          ///< 오른쪽에서 다음에 낼 자리
+                size_t                                  _leftGroupBegin; ///< 왼쪽에서 지금 내는 같은 실력 묶음 [begin, end)
+                size_t                                  _leftGroupEnd;
+                size_t                                  _left; ///< 그 묶음에서 다음에 낼 자리
             };
 
             /** @brief 오래 기다린 순, 같으면 티켓 id 순으로 정렬합니다. */
             struct AgeOrder
             {
-                bool operator()( const MatchQueuedTicket& left, const MatchQueuedTicket& right ) const
+                bool operator()( const Matchmaker::QueuedTicket& left, const Matchmaker::QueuedTicket& right ) const
                 {
                     if ( left._ticket._enqueued != right._ticket._enqueued )
                         return left._ticket._enqueued < right._ticket._enqueued;
@@ -118,7 +118,7 @@ namespace sw
             /** @brief 인원이 많은 티켓부터 정렬합니다. stable_sort 와 함께 쓰므로 같은 인원은 후보 순서를 그대로 유지합니다. */
             struct TicketSizeOrder
             {
-                const vector<MatchQueuedTicket>* _pListTicket{ nullptr };
+                const vector<Matchmaker::QueuedTicket>* _pListTicket{ nullptr };
 
                 bool operator()( int32 left, int32 right ) const
                 {
@@ -269,7 +269,7 @@ namespace sw
         if ( hasTicket( ticket._ticketID ) )
             return MatchmakingResult::AlreadyQueued;
         // 오래 기다린 순을 넣을 때 지킨다 — 버스 티켓은 순서가 섞여 오고, 처리마다 다시 정렬하지 않는다. 보통은 끝에 붙는다.
-        MatchQueuedTicket queued;
+        QueuedTicket queued;
         queued._ticket        = ticket;
         queued._averageRating = ticket.computeAverageRating();
         const auto insertIt   = std::upper_bound( _listTicket.begin(), _listTicket.end(), queued, MatchmakerInternal::AgeOrder{} );
@@ -284,7 +284,7 @@ namespace sw
     {
         if ( _uniqueTicketID.erase( ticketID ) == 0 )
             return false; // 다른 모드 · 다른 서버의 티켓도 묻는다(`MatchQueueLogic::cancelTicket`). 없는 티켓은 목록을 훑지 않는다
-        VectorUtil::removeIf( _listTicket, [ticketID]( const MatchQueuedTicket& queued )
+        VectorUtil::removeIf( _listTicket, [ticketID]( const QueuedTicket& queued )
         { return queued._ticket._ticketID == ticketID; } ); // 오래 기다린 순을 지킨다
         onTicketsRemoved();
         return true;
@@ -298,7 +298,7 @@ namespace sw
     void Matchmaker::onTicketsRemoved()
     {
         _bRatingOrderDirty = SW_TRUE;
-        for ( MatchQueuedTicket& queued : _listTicket )
+        for ( QueuedTicket& queued : _listTicket )
         {
             if ( queued._bRetryOnRemoval == SW_FALSE )
                 continue;
@@ -338,7 +338,7 @@ namespace sw
 
     void Matchmaker::applyNewTickets()
     {
-        for ( MatchQueuedTicket& added : _listTicket )
+        for ( QueuedTicket& added : _listTicket )
         {
             if ( added._bNew == SW_FALSE )
                 continue;
@@ -348,8 +348,8 @@ namespace sw
             int64                          distance = 0;
             while ( walk.next( index, distance ) && distance <= _definition._maxRatingWindow )
             {
-                MatchQueuedTicket& other = _listTicket[static_cast<size_t>( index )];
-                other._nextAttempt       = MathUtil::min( other._nextAttempt, computePairTime( added._ticket, other._ticket, distance ) ); // 자기 자신은 아직 `min` 이라 그대로다
+                QueuedTicket& other = _listTicket[static_cast<size_t>( index )];
+                other._nextAttempt  = MathUtil::min( other._nextAttempt, computePairTime( added._ticket, other._ticket, distance ) ); // 자기 자신은 아직 `min` 이라 그대로다
             }
         }
     }
@@ -361,9 +361,9 @@ namespace sw
         // 1) 시한을 넘긴 티켓을 넣은 순서대로 돌려준다. 오래 기다린 순이라 가장 앞이 먼저 넘긴다.
         if ( now - _listTicket.front()._ticket._enqueued > _definition._maxWait )
         {
-            vector<MatchQueuedTicket> listTimedOut = VectorUtil::extractIf( _listTicket, [this, now]( const MatchQueuedTicket& queued )
+            vector<QueuedTicket> listTimedOut = VectorUtil::extractIf( _listTicket, [this, now]( const QueuedTicket& queued )
             { return now - queued._ticket._enqueued > _definition._maxWait; } );
-            for ( MatchQueuedTicket& queued : listTimedOut )
+            for ( QueuedTicket& queued : listTimedOut )
             {
                 _uniqueTicketID.erase( queued._ticket._ticketID );
                 outListTimedOut.push_back( std::move( queued._ticket ) );
@@ -391,7 +391,7 @@ namespace sw
         // 3) 경기에 쓴 티켓을 빼고 다음에 볼 시각을 잡는다
         removeMarkedTickets( _listUsed );
         _nextAttempt = UnixMilliseconds::max();
-        for ( const MatchQueuedTicket& queued : _listTicket )
+        for ( const QueuedTicket& queued : _listTicket )
         {
             _nextAttempt = MathUtil::min( _nextAttempt, queued._nextAttempt );
         }
@@ -400,7 +400,7 @@ namespace sw
     bool Matchmaker::tryFormMatch( int32 anchorIndex, UnixMilliseconds now, MatchFormed& outMatch )
     {
         _anchorAttemptCount.add();
-        MatchQueuedTicket& queuedAnchor = _listTicket[static_cast<size_t>( anchorIndex )];
+        QueuedTicket&      queuedAnchor = _listTicket[static_cast<size_t>( anchorIndex )];
         const MatchTicket& anchor       = queuedAnchor._ticket;
         const int32        totalSlots   = _definition.computeMatchCapacity();
         const int64        maxWindow    = _definition._maxRatingWindow; // 어느 티켓의 창도 상한을 넘지 않는다 — 이보다 먼 티켓은 후보가 될 수 없다

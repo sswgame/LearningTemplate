@@ -129,7 +129,7 @@ namespace sw
         return MathUtil::max( 1, static_cast<int32>( attack ) );
     }
 
-    VoxelMining VoxelSurvivalState::evaluateMining( const VoxelBlockDef& block ) const
+    VoxelSurvivalState::Mining VoxelSurvivalState::evaluateMining( const VoxelBlockDef& block ) const
     {
         const ItemDef* const pHeld      = findHeldDef();
         const bool           bRightTool = block._tool.empty() == false && pHeld != nullptr && pHeld->_category == block._tool;
@@ -146,7 +146,7 @@ namespace sw
             speed = MathUtil::max( 1.0f, speed );
             tier  = pHeld->_stats.getValue( hashed_string( VoxelSurvivalState::kTierStat ) );
         }
-        VoxelMining mining;
+        Mining mining;
         mining._bDrops          = block._toolTier <= 0 || ( bRightTool && tier >= static_cast<float32>( block._toolTier ) );
         mining._bUsesDurability = bRightTool && pHeld->_maxDurability > 0.0f;
         const float32 slow      = mining._bDrops ? 1.0f : kWrongToolPenalty;
@@ -154,7 +154,7 @@ namespace sw
         return mining;
     }
 
-    void VoxelSurvivalState::applyMining( const VoxelMining& mining, const hashed_string& dropID )
+    void VoxelSurvivalState::applyMining( const Mining& mining, const hashed_string& dropID )
     {
         if ( _bag.has_value() == false )
             return;
@@ -247,7 +247,7 @@ namespace sw
     void VoxelSurvivalState::advanceNeeds( float32 deltaTime )
     {
         if ( _pNeeds != nullptr )
-            _needs.advance( *_pNeeds, deltaTime, NeedEnvironment{} );
+            _needs.advance( *_pNeeds, deltaTime, NeedSet::Environment{} );
     }
 
     bool VoxelSurvivalState::eatSelected()

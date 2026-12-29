@@ -106,7 +106,7 @@ namespace sw
     GridPathResult NavAgent::planPath( const NavGrid& grid, GridPathfinder& pathfinder, const float3& from, const float3& target, vector<float3>& outListPoint )
     {
         outListPoint.clear();
-        GridPathQuery query;
+        GridPathfinder::PathQuery query;
         query._start = grid.computeCell( from );
         query._goal  = grid.computeCell( target );
         vector<int2>         listCell;

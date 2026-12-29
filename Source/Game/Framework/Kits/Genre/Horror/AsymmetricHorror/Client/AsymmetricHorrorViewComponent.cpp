@@ -163,14 +163,14 @@ namespace sw
         const AsymmetricHorrorMapLayout& stage = director.getStage();
         for ( int32 index = 0; index < match.getGeneratorCount(); ++index )
         {
-            const AsymmetricHorrorGenerator& generator = *match.findGenerator( index );
+            const AsymmetricHorrorMatch::GeneratorState& generator = *match.findGenerator( index );
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( generator._position ), kGeneratorSize,
                                    generator._progress.isCompleted() ? _doneGeneratorColor : _idleGeneratorColor );
         }
         for ( int32 index = 0; index < match.getGateCount(); ++index )
         {
-            const AsymmetricHorrorGate& gate   = *match.findGate( index );
-            const SRGBColor&            closed = match.isEveryGatePowered() ? _poweredGateColor : _closedGateColor;
+            const AsymmetricHorrorMatch::Gate& gate   = *match.findGate( index );
+            const SRGBColor&                   closed = match.isEveryGatePowered() ? _poweredGateColor : _closedGateColor;
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( gate._position ), kGateSize, gate._progress.isCompleted() ? _openGateColor : closed );
         }
         for ( const float3& hook : stage._listHook )

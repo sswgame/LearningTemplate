@@ -46,7 +46,7 @@ namespace sw
         // 지금 파일을 한 세대 남긴다(언리얼 SaveGame 백업 슬롯 자리). 못 남기면 쓰지 않는다 — 다음 쓰기가 덮어 둘 다 잃는 일을 막는다.
         if ( FileUtil::isRegularFile( path ) && FileUtil::copyFile( path, path.appendSuffix( kPreviousGenerationSuffix ) ).has_value() == false )
             return LocalStoreResult::IOError;
-        return FileUtil::writeFile( path, envelopeBytes, FileWriteParams{ FileSyncMode::Durable } ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
+        return FileUtil::writeFile( path, envelopeBytes, FileUtil::WriteParams{ FileUtil::WriteParams::SyncMode::Durable } ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }
 
     LocalStoreResult FileLocalStoreBackend::readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
@@ -72,7 +72,7 @@ namespace sw
         const size_t            rootSize     = _rootFolder.str().size() + 1;
         const string            extension    = kSlotExtension;
         vector<LocalSlotEntry>& listSlotInfo = outListSlotInfo;
-        const bool              bListed      = FileUtil::forEachFolderEntry( _rootFolder, ScanDepth::Recursive, [&]( const FolderEntry& entry )
+        const bool              bListed      = FileUtil::forEachFolderEntry( _rootFolder, ScanDepth::Recursive, [&]( const FileUtil::FolderEntry& entry )
         {
             const bool bSlotFile = entry._bFolder == false && entry._path.size() > rootSize + extension.size() &&
                                    entry._path.substr( entry._path.size() - extension.size() ) == extension;

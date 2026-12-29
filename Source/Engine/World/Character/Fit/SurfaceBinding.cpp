@@ -35,7 +35,7 @@ namespace sw
         vector<SlotHandle> listScratch;
         for ( size_t pointIndex = 0; pointIndex < listPoint.size(); ++pointIndex )
         {
-            const optional<GeometryClosestPoint> closest = sourceBVH.findClosestPoint( listPoint[pointIndex], maxDistance, listScratch );
+            const optional<SurfaceBVH::ClosestPoint> closest = sourceBVH.findClosestPoint( listPoint[pointIndex], maxDistance, listScratch );
             if ( closest.has_value() == false )
                 continue;
             SurfaceBinding& binding = outListBinding[pointIndex];
@@ -54,9 +54,9 @@ namespace sw
     void SurfaceBinding::transferMorphs( const AppearanceGeometry& source, vector_reference<const SurfaceBinding> listBinding, AppearanceGeometry& inoutTarget )
     {
         const uint32 targetVertexCount = inoutTarget.getVertexCount();
-        for ( const GeometryMorphTarget& sourceMorph : source._listMorph )
+        for ( const AppearanceGeometry::MorphTarget& sourceMorph : source._listMorph )
         {
-            GeometryMorphTarget transferred;
+            AppearanceGeometry::MorphTarget transferred;
             transferred._name = sourceMorph._name;
             transferred._listPositionDelta.assign( targetVertexCount, float3::Zero );
             const bool bHasNormalDelta = sourceMorph._listNormalDelta.size() == source._listPosition.size();
@@ -78,7 +78,7 @@ namespace sw
                         sourceMorph._listNormalDelta[indexA], sourceMorph._listNormalDelta[indexB], sourceMorph._listNormalDelta[indexC], binding._baryU, binding._baryV );
                 }
             }
-            GeometryMorphTarget* pExisting = VectorUtil::findBy<&GeometryMorphTarget::_name>( inoutTarget._listMorph, transferred._name );
+            AppearanceGeometry::MorphTarget* pExisting = VectorUtil::findBy<&AppearanceGeometry::MorphTarget::_name>( inoutTarget._listMorph, transferred._name );
             if ( pExisting != nullptr )
                 *pExisting = std::move( transferred );
             else

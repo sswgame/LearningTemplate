@@ -49,7 +49,7 @@ SW_TEST_CASE( TestRunOutputParserTest, CollectsResultStates )
 {
     const vector<string>      listLine{ "[==========] 3 of 3 registered case(s), seed 1", "[ RUN      ] A.pass", "[       OK ] A.pass (1.5 ms)", "[ RUN      ] A.fail",
                                    "[  FAILED  ] A.fail (2 ms)", "[ RUN      ] A.crash", "[  FAILED  ] 1 tests, listed below:" };
-    vector<TestRunCaseResult> listResult;
+    vector<TestRunOutputParser::CaseResult> listResult;
     TestRunOutputParser::collectResults( listLine, listResult );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listResult.size() ) );
     SW_EXPECT_TRUE( listResult[0]._name == "A.pass" );
@@ -65,7 +65,7 @@ SW_TEST_CASE( TestRunOutputParserTest, CollectsResultStates )
 SW_TEST_CASE( TestRunOutputParserTest, ParameterizedCaseKeepsItsResult )
 {
     const vector<string>      listLine{ "[ RUN      ] A.param/3", "[  FAILED  ] A.param/3 (2 ms)" };
-    vector<TestRunCaseResult> listResult;
+    vector<TestRunOutputParser::CaseResult> listResult;
     TestRunOutputParser::collectResults( listLine, listResult );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listResult.size() ) );
     SW_EXPECT_TRUE( listResult[0]._name == "A.param/3" );

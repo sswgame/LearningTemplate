@@ -56,12 +56,12 @@ namespace sw
 
     TrafficLaneSpot TrafficLaneSpot::pickNear( const vector<const GameObject*>& listLane, const float3& center, float32 radius, DeterministicRandom32& random )
     {
-        const GameObject&  lane    = *listLane[static_cast<size_t>( random.nextInt( 0, static_cast<int32>( listLane.size() ) - 1 ) )];
-        const SplinePath&  path    = *TrafficLaneComponent::findPath( &lane );
-        const float32      nearest = path.findClosest( center )._distance;
-        const float32      from    = MathUtil::max( nearest - radius, 0.0f );
-        const float32      to      = MathUtil::min( nearest + radius, path.getLength() );
-        const SplineSample sample  = path.sampleAtDistance( random.nextRange( from, to ) );
+        const GameObject&        lane    = *listLane[static_cast<size_t>( random.nextInt( 0, static_cast<int32>( listLane.size() ) - 1 ) )];
+        const SplinePath&        path    = *TrafficLaneComponent::findPath( &lane );
+        const float32            nearest = path.findClosest( center )._distance;
+        const float32            from    = MathUtil::max( nearest - radius, 0.0f );
+        const float32            to      = MathUtil::min( nearest + radius, path.getLength() );
+        const SplinePath::Sample sample  = path.sampleAtDistance( random.nextRange( from, to ) );
         return TrafficLaneSpot{ lane.getHandle(), sample._distance, sample._position };
     }
 

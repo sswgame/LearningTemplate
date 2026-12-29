@@ -15,17 +15,6 @@ namespace sw
 {
     struct WeaponDef;
 
-    /** @brief 이번 걸음의 조작입니다. */
-    struct WeaponHandlingInput
-    {
-        bool _bAim{ false };        ///< 정조준 버튼
-        bool _bHoldBreath{ false }; ///< 숨 참기 버튼
-        bool _bMoving{ false };     ///< 걷고 있다(흔들림이 커진다)
-        bool _bRested{ false };     ///< 총을 엄폐물이나 땅에 받쳤다(거치)
-        bool _bLeanLeft{ false };   ///< 왼쪽 기울이기 버튼
-        bool _bLeanRight{ false };  ///< 오른쪽 기울이기 버튼
-    };
-
     /**
      * @class WeaponHandling
      * @brief 정조준 섞임 · 숨 · 흔들림의 상태입니다. 시간은 `update` 로만 흐르고 난수가 없어 같은 입력이면 같은 흔들림입니다.
@@ -34,10 +23,21 @@ namespace sw
     class SW_GAME_API WeaponHandling
     {
     public:
+        /** @brief 이번 걸음의 조작입니다. */
+        struct Input
+        {
+            bool _bAim{ false };        ///< 정조준 버튼
+            bool _bHoldBreath{ false }; ///< 숨 참기 버튼
+            bool _bMoving{ false };     ///< 걷고 있다(흔들림이 커진다)
+            bool _bRested{ false };     ///< 총을 엄폐물이나 땅에 받쳤다(거치)
+            bool _bLeanLeft{ false };   ///< 왼쪽 기울이기 버튼
+            bool _bLeanRight{ false };  ///< 오른쪽 기울이기 버튼
+        };
+
         REFLECT_BODY();
 
         /** @brief 시간을 흘립니다. 숨은 참는 동안 4 초에 다 쓰고 5 초에 다 찬다. 다 쓰면 절반이 찰 때까지 헐떡인다. */
-        void update( GameSeconds frameTime, const WeaponDef& weapon, const WeaponHandlingInput& input );
+        void update( GameSeconds frameTime, const WeaponDef& weapon, const Input& input );
 
         float32 getAimBlend() const { return _aimBlend; }
         float32 getBreath() const { return _breath; }

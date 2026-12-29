@@ -74,21 +74,6 @@ namespace sw::editor
         float32 getWeight( size_t vertexIndex ) const { return hasWeight() ? _listWeight[vertexIndex] : 1.0f; }
     };
 
-    /** @brief 모디파이어가 놓이는 자리(중심 · 회전 · 주축)입니다. 기준 공간은 메시 로컬 또는 월드입니다(`MeshModifier::isWorldSpace`). */
-    struct MeshModifierGizmo
-    {
-        float3 _center{ 0.0f, 0.0f, 0.0f };
-        float3 _rotationDegree{ 0.0f, 0.0f, 0.0f }; ///< X → Y → Z 순서로 거는 오일러 각(도)
-        uint32 _axisIndex{ 1 };                     ///< 주축 성분 번호(0 = X, 1 = Y, 2 = Z)
-
-        /** @brief 기준 공간 점을 모디파이어 공간으로 옮깁니다. */
-        float3 toModifierSpace( const float3& point ) const;
-        /** @brief 기준 공간 방향을 모디파이어 공간으로 옮깁니다(평행 이동 없음). */
-        float3 toModifierDirection( const float3& direction ) const;
-        /** @brief 모디파이어 공간 방향을 기준 공간으로 돌려놓습니다. */
-        float3 toBaseDirection( const float3& modifierDirection ) const;
-    };
-
     /** @brief 매개변수 값의 종류입니다. 패널 입력칸과 저장 문서의 모양을 정합니다. */
     ENUM()
     enum class MeshModifierParamType : uint8
@@ -368,6 +353,21 @@ namespace sw::editor
     class MeshModifier
     {
     public:
+        /** @brief 모디파이어가 놓이는 자리(중심 · 회전 · 주축)입니다. 기준 공간은 메시 로컬 또는 월드입니다(`MeshModifier::isWorldSpace`). */
+        struct Gizmo
+        {
+            float3 _center{ 0.0f, 0.0f, 0.0f };
+            float3 _rotationDegree{ 0.0f, 0.0f, 0.0f }; ///< X → Y → Z 순서로 거는 오일러 각(도)
+            uint32 _axisIndex{ 1 };                     ///< 주축 성분 번호(0 = X, 1 = Y, 2 = Z)
+
+            /** @brief 기준 공간 점을 모디파이어 공간으로 옮깁니다. */
+            float3 toModifierSpace( const float3& point ) const;
+            /** @brief 기준 공간 방향을 모디파이어 공간으로 옮깁니다(평행 이동 없음). */
+            float3 toModifierDirection( const float3& direction ) const;
+            /** @brief 모디파이어 공간 방향을 기준 공간으로 돌려놓습니다. */
+            float3 toBaseDirection( const float3& modifierDirection ) const;
+        };
+
         MeshModifier();
         virtual ~MeshModifier() = default;
 
@@ -517,11 +517,11 @@ namespace sw::editor
          * @details 되돌리기 · 다시 읽기는 스택을 새 인스턴스로 다시 짓고 지운 자리는 같은 주소에 새 모디파이어가 올 수 있다 — 프레임을 넘어 "그 모디파이어" 를
          *          기억하는 쪽(패널의 곡선 팝업 · 하위 스택 경로)은 주소가 아니라 이 토큰으로 비교한다(프로세스 번호 발급기를 두지 않는다).
          */
-        const IdentityToken&     getInstanceID() const { return _instanceID; }
-        bool                     isEnabled() const { return _bEnabled; }
-        void                     setEnabled( bool bEnabled ) { _bEnabled = bEnabled; }
-        MeshModifierGizmo&       getGizmo() { return _gizmo; }
-        const MeshModifierGizmo& getGizmo() const { return _gizmo; }
+        const IdentityToken& getInstanceID() const { return _instanceID; }
+        bool                 isEnabled() const { return _bEnabled; }
+        void                 setEnabled( bool bEnabled ) { _bEnabled = bEnabled; }
+        Gizmo&               getGizmo() { return _gizmo; }
+        const Gizmo&         getGizmo() const { return _gizmo; }
         /** @brief 참이면 기즈모가 메시 로컬이 아니라 월드(기준 오브젝트가 있으면 그 월드 변환) 기준입니다 — 여러 메시에 같은 워프를 거는 자리. */
         bool          isWorldSpace() const { return _bWorldSpace; }
         void          setWorldSpace( bool bWorldSpace ) { _bWorldSpace = bWorldSpace; }
@@ -586,7 +586,7 @@ namespace sw::editor
         string                         _name;
         optional<uint32>               _gpuType;        ///< `getGPUType`
         string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
-        MeshModifierGizmo              _gizmo;
+        Gizmo                          _gizmo;
         IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다
         uint8                          _bEnabled    : 1;
         uint8                          _bWorldSpace : 1;

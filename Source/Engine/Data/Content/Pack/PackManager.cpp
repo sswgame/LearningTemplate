@@ -34,15 +34,15 @@ namespace sw
              * @brief 팩 @p mounted 가 도메인 팩이고 @p relativePath 가 그 마운트 도메인 아래(`<도메인>/…`)면 도메인을 뗀 나머지, 아니면 빈 글입니다.
              * @details 도메인은 팩이 적은 마운트 도메인 그대로 맞춘다(이름 목록이 필요 없다).
              */
-            [[nodiscard]] static string_view findPathInDomainPack( const MountedPack& mounted, string_view relativePath )
+            [[nodiscard]] static string_view findPathInDomainPack( const PackManager::MountedPack& mounted, string_view relativePath )
             {
                 return mounted._domainName.empty() ? string_view{} : AssetPaths::findUnderDomain( relativePath, mounted._domainName );
             }
 
             /** @brief @p relativePath 를 전체 키 그대로 찾아야 하면 true 입니다 — 마운트된 도메인 팩 아래의 키다. */
-            [[nodiscard]] static bool isFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath )
+            [[nodiscard]] static bool isFullKey( const vector<PackManager::MountedPack>& listMountedPack, string_view relativePath )
             {
-                return ContainerUtil::containsIf( listMountedPack, [relativePath]( const MountedPack& mounted )
+                return ContainerUtil::containsIf( listMountedPack, [relativePath]( const PackManager::MountedPack& mounted )
                 { return findPathInDomainPack( mounted, relativePath ).empty() == false; } );
             }
 
@@ -50,21 +50,21 @@ namespace sw
              * @brief 전체 경로 해시 @p pathHash 를 지운 패치 팩 중 가장 우선순위가 높은 것의 인덱스입니다. 지운 팩이 없으면 비어 있습니다.
              * @details 그 인덱스보다 앞(우선순위가 높은) 팩만 그 경로를 줄 수 있다 — 패치보다 아래 팩의 같은 경로는 없는 것이다.
              */
-            [[nodiscard]] static optional<size_t> findRemovingPackIndex( const vector<MountedPack>& listMountedPack, uint64 pathHash )
+            [[nodiscard]] static optional<size_t> findRemovingPackIndex( const vector<PackManager::MountedPack>& listMountedPack, uint64 pathHash )
             {
-                return VectorUtil::findIndexIf( listMountedPack, [pathHash]( const MountedPack& pack )
+                return VectorUtil::findIndexIf( listMountedPack, [pathHash]( const PackManager::MountedPack& pack )
                 { return std::binary_search( pack._listRemovedPathHash.begin(), pack._listRemovedPathHash.end(), pathHash ); } );
             }
 
             /** @brief @p pathHash 를 줄 수 있는 팩의 끝(그 앞 팩만 줄 수 있다)입니다. 지운 패치가 없으면 모든 팩이 줄 수 있다. */
-            static size_t computeProvidingPackLimit( const vector<MountedPack>& listMountedPack, uint64 pathHash )
+            static size_t computeProvidingPackLimit( const vector<PackManager::MountedPack>& listMountedPack, uint64 pathHash )
             {
                 const optional<size_t> removingIndex = findRemovingPackIndex( listMountedPack, pathHash );
                 return removingIndex.has_value() ? *removingIndex : listMountedPack.size();
             }
 
             /** @brief @p packIndex 번째 팩의 @p pathHash 를 더 높은 패치가 지우지 않았으면 true 입니다. */
-            static bool isPathVisibleInPack( const vector<MountedPack>& listMountedPack, uint64 pathHash, size_t packIndex )
+            static bool isPathVisibleInPack( const vector<PackManager::MountedPack>& listMountedPack, uint64 pathHash, size_t packIndex )
             {
                 return packIndex < computeProvidingPackLimit( listMountedPack, pathHash );
             }
@@ -74,14 +74,14 @@ namespace sw
              * @details 더 높은 패치가 지운 경로는 그 아래에서 찾지 않습니다. 방문자가 true 를 반환하면 멈추고 true 입니다. 잠금은 부르는 쪽이 쥡니다.
              */
             template <typename FAcceptPack, typename VisitFn>
-            static bool visitFullKeyEntries( const vector<MountedPack>& listMountedPack, string_view relativePath, const FAcceptPack& acceptPack, VisitFn&& visit )
+            static bool visitFullKeyEntries( const vector<PackManager::MountedPack>& listMountedPack, string_view relativePath, const FAcceptPack& acceptPack, VisitFn&& visit )
             {
                 const uint64 pathHash  = PackReader::makePathHash( relativePath );
                 const size_t packLimit = computeProvidingPackLimit( listMountedPack, pathHash );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
-                    const MountedPack& mounted  = listMountedPack[packIndex];
-                    const bool         bHasFile = mounted._pReader != nullptr && acceptPack( mounted ) && mounted._pReader->hasFile( pathHash );
+                    const PackManager::MountedPack& mounted  = listMountedPack[packIndex];
+                    const bool                      bHasFile = mounted._pReader != nullptr && acceptPack( mounted ) && mounted._pReader->hasFile( pathHash );
                     if ( bHasFile && visit( mounted, pathHash, relativePath ) )
                         return true;
                 }
@@ -95,17 +95,17 @@ namespace sw
              * @return 방문자가 true 를 반환한 적이 있으면 true 입니다.
              */
             template <typename VisitFn>
-            static bool visitPacksWithFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
+            static bool visitPacksWithFullKey( const vector<PackManager::MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
             {
-                if ( visitFullKeyEntries( listMountedPack, relativePath, []( const MountedPack& )
+                if ( visitFullKeyEntries( listMountedPack, relativePath, []( const PackManager::MountedPack& )
                 { return true; }, visit ) )
                     return true;
 
                 const size_t packLimit = computeProvidingPackLimit( listMountedPack, PackReader::makePathHash( relativePath ) );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
-                    const MountedPack& mounted = listMountedPack[packIndex];
-                    const string_view  subPath = findPathInDomainPack( mounted, relativePath );
+                    const PackManager::MountedPack& mounted = listMountedPack[packIndex];
+                    const string_view               subPath = findPathInDomainPack( mounted, relativePath );
                     if ( mounted._pReader == nullptr || subPath.empty() )
                         continue;
                     const uint64 subHash = PackReader::makePathHash( subPath );
@@ -116,10 +116,10 @@ namespace sw
             }
 
             /** @brief 도메인 없는 팩(패치 팩)의 수입니다. 잠금은 부르는 쪽이 쥡니다. */
-            static uint32 countPatchPacks( const vector<MountedPack>& listMountedPack )
+            static uint32 countPatchPacks( const vector<PackManager::MountedPack>& listMountedPack )
             {
                 uint32 count = 0;
-                for ( const MountedPack& mounted : listMountedPack )
+                for ( const PackManager::MountedPack& mounted : listMountedPack )
                 {
                     if ( mounted._domainName.empty() && mounted._pReader != nullptr )
                         ++count;
@@ -131,9 +131,9 @@ namespace sw
              * @brief 패치 팩(도메인 없음)만 전체 경로 @p relativePath 로 찾아 `visit` 을 부릅니다. 더 높은 패치가 지운 경로는 그 아래에서 찾지 않습니다. 잠금은 부르는 쪽이 쥡니다.
              */
             template <typename VisitFn>
-            static bool visitPatchPacksWithFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
+            static bool visitPatchPacksWithFullKey( const vector<PackManager::MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
             {
-                return visitFullKeyEntries( listMountedPack, relativePath, []( const MountedPack& mounted )
+                return visitFullKeyEntries( listMountedPack, relativePath, []( const PackManager::MountedPack& mounted )
                 { return mounted._domainName.empty(); }, visit );
             }
 
@@ -154,7 +154,7 @@ namespace sw
              *          방문자가 받는 `pathInPack` 은 이 호출 안에서만 유효하다(만든 키를 가리킬 수 있다).
              */
             template <typename VisitFn>
-            static bool visitPacksWithFile( const vector<MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
+            static bool visitPacksWithFile( const vector<PackManager::MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
             {
                 if ( isFullKey( listMountedPack, relativePath ) )
                     return visitPacksWithFullKey( listMountedPack, relativePath, visit );
@@ -171,7 +171,7 @@ namespace sw
                     const bool    bDomainPack = domain.empty() == false && it->_pReader != nullptr;
                     if ( bDomainPack == false )
                         continue; // 패치 팩(도메인 없음)은 전체 키 찾기에서 본다
-                    const bool bTried = std::any_of( listMountedPack.begin(), it, [&domain]( const MountedPack& earlier )
+                    const bool bTried = std::any_of( listMountedPack.begin(), it, [&domain]( const PackManager::MountedPack& earlier )
                     { return earlier._pReader != nullptr && earlier._domainName == domain; } );
                     if ( bTried )
                         continue;
@@ -184,9 +184,9 @@ namespace sw
         };
     } // namespace
 
-    bool PackFolderScan::readFolder( const IContentFileSource& source, const AbsolutePath& packsFolder, PackFolderScan& outScan )
+    bool PackManager::FolderScan::readFolder( const IContentFileSource& source, const AbsolutePath& packsFolder, FolderScan& outScan )
     {
-        outScan = PackFolderScan{};
+        outScan = FolderScan{};
         if ( packsFolder.empty() || source.isFolder( packsFolder ) == false )
             return false;
 
@@ -409,7 +409,7 @@ namespace sw
             if ( tryGetSiblingOverlapLocked( packFilePath, mountDomain, listPathHash, overlapSiblingPath, overlapPathHash ) )
             {
                 lock.unlock();
-                PackFileEntry entry;
+                PackReader::FileEntry entry;
                 (void)pReader->tryGetFileEntry( overlapPathHash, entry );
                 SW_LOG_ERROR_ID( "PackManager.SiblingPacksOverlap", "Pack %# and %# both hold '%#' in domain '%#' - sibling packs of a domain must not overlap (cook the packs again)",
                                  packFilePath.str(), overlapSiblingPath.str(), entry._relativePath, mountDomain );
@@ -693,7 +693,7 @@ namespace sw
         _patchPackCount.store( PackManagerInternal::countPatchPacks( _listMountedPack ), std::memory_order_release );
     }
 
-    expected<void> PackManager::mountPackFolder( const PackFolderScan& scan )
+    expected<void> PackManager::mountPackFolder( const FolderScan& scan )
     {
         // 도메인 폴더의 팩만 마운트한다. `chunks/` 의 팩은 씬을 열 때(`PackChunkLoader`), 팩 폴더 바로 아래의 패치 팩은 지움 목록과 함께 사슬 순서로 마운트한다.
         const vector<PackPatchManifest>& listManifest = scan._listPatchManifest;
@@ -707,7 +707,7 @@ namespace sw
                 listMountedPath.push_back( candidatePath );
         }
         if ( listMountedPath.empty() )
-            return unexpected( Error{ ErrorType::NotFound, "no pack in the folder mounted", scan._packsFolder.str().c_str() } );
+            return unexpected( Error{ Error::Type::NotFound, "no pack in the folder mounted", scan._packsFolder.str().c_str() } );
 
         // 필수 도메인이 빠지거나 패치를 적용하지 못하면 이 호출이 마운트한 팩을 모두 내리고 실패한다. 엔진 · 게임 팩이 빠진 채, 또는 절반만 패치된 채 돌지 않는다(언리얼도 필수 pak 이 없으면 기동하지 않는다).
         // DLC 처럼 필수가 아닌 팩은 소유권 거절로 빠져도 된다.
@@ -731,9 +731,9 @@ namespace sw
                 (void)unmountPack( mountedPath );
             }
             if ( missingDomains.empty() == false )
-                return unexpected( Error{ ErrorType::NotFound, "a required pack domain did not mount", missingDomains.c_str() } );
+                return unexpected( Error{ Error::Type::NotFound, "a required pack domain did not mount", missingDomains.c_str() } );
             const utf8* pReason = bManifestRead ? "the pack patch chain could not be applied" : "the pack chunk manifest could not be read";
-            return unexpected( Error{ ErrorType::InvalidArgument, pReason, scan._packsFolder.str().c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, pReason, scan._packsFolder.str().c_str() } );
         }
         // 폴더 · 청크 목록은 성공한 뒤에만 받는다. 실패한 폴더의 목록으로 청크를 받으러 가지 않게.
         _packsFolder   = scan._packsFolder;
@@ -879,7 +879,7 @@ namespace sw
         return true;
     }
 
-    bool PackManager::mountPatchChain( const PackFolderScan& scan, vector<DiskPath>& listMountedPath )
+    bool PackManager::mountPatchChain( const FolderScan& scan, vector<DiskPath>& listMountedPath )
     {
         if ( scan._installedBuild.has_value() == false )
         {

@@ -88,9 +88,9 @@ namespace sw
         }
     }
 
-    optional<NetTrackPose> NetPoseTrack::findPose( size_t slot ) const
+    optional<NetPoseTrack::TrackPose> NetPoseTrack::findPose( size_t slot ) const
     {
-        using Sample = InterpolationBuffer<NetTrackPose>::Sample;
+        using Sample = InterpolationBuffer<TrackPose>::Sample;
         if ( slot >= _listSlot.size() )
             return nullopt;
         const Sample*  pFrom = nullptr;
@@ -100,9 +100,9 @@ namespace sw
         if ( _listSlot[slot]._buffer.findBracket( _renderClock.getRenderTick(), pFrom, pTo, ratio ) == InterpolationBracketType::Empty )
             return nullopt;
         ratio.breakAt( pFrom->_value._jumpCount, pTo->_value._jumpCount );
-        NetTrackPose pose = pFrom->_value;
-        pose._position    = ratio.interpolate( pFrom->_value._position, pTo->_value._position );
-        pose._yaw         = ratio.interpolateAngle( pFrom->_value._yaw, pTo->_value._yaw );
-        return optional<NetTrackPose>{ pose };
+        TrackPose pose = pFrom->_value;
+        pose._position = ratio.interpolate( pFrom->_value._position, pTo->_value._position );
+        pose._yaw      = ratio.interpolateAngle( pFrom->_value._yaw, pTo->_value._yaw );
+        return optional<TrackPose>{ pose };
     }
 } // namespace sw

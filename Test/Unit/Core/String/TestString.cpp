@@ -87,7 +87,7 @@ SW_TEST_CASE( StringTest, SnakeCaseSplitsPascalWords )
  */
 SW_TEST_CASE( StringTest, ClearedInternTableIsRebuiltNotLeftEmpty )
 {
-    const uint32 predefinedCount = static_cast<uint32>( sw::PredefinedNameType::Count );
+    const uint32 predefinedCount = static_cast<uint32>( sw::hashed_string::PredefinedNameType::Count );
 
     sw::HashedStringPoolStorage info;
     SW_EXPECT_EQUAL( predefinedCount, info._entryCount.load() );
@@ -197,9 +197,9 @@ SW_TEST_CASE( StringTest, HashedString )
 SW_TEST_CASE( StringTest, ErrorFormatsAsMessageAndDetail )
 {
     sw::fixed_string<sw::constant::buffer::kMax64> text;
-    formatstring( text, "[%#]", sw::Error{ sw::ErrorType::NotFound, "no such file", "a/b.xml" } );
+    formatstring( text, "[%#]", sw::Error{ sw::Error::Type::NotFound, "no such file", "a/b.xml" } );
     SW_EXPECT_EQUAL( sw::string_view( "[no such file: a/b.xml]" ), text.view() );
-    formatstring( text, "[%#]", sw::Error{ sw::ErrorType::InvalidArgument, "not a boolean" } );
+    formatstring( text, "[%#]", sw::Error{ sw::Error::Type::InvalidArgument, "not a boolean" } );
     SW_EXPECT_EQUAL( sw::string_view( "[not a boolean]" ), text.view() );
 }
 

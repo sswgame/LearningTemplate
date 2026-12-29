@@ -129,19 +129,19 @@ namespace sw
         [[nodiscard]] static DataInheritanceSchema makeFromType( const TypeInfo& typeInfo );
     };
 
-    /** @brief 부모 사슬의 파일 하나입니다(`DataInheritance::collectChain`). */
-    struct DataInheritanceLayer
-    {
-        string _id;   ///< 에셋 id(맨 아래 층은 넘긴 이름)
-        string _text; ///< 파일의 글
-    };
-
     /**
      * @struct DataInheritance
      * @brief 펼치기와 차이 만들기입니다.
      */
     struct SW_API DataInheritance
     {
+        /** @brief 부모 사슬의 파일 하나입니다(`DataInheritance::collectChain`). */
+        struct Layer
+        {
+            string _id;   ///< 에셋 id(맨 아래 층은 넘긴 이름)
+            string _text; ///< 파일의 글
+        };
+
         static constexpr const utf8* kBaseAttribute   = "_base";   ///< 루트: 부모의 참조(`guid:<32자>` — `resolveBaseText`)
         static constexpr const utf8* kOpAttribute     = "_op";     ///< 목록 원소: 비면 합치거나 더한다
         static constexpr const utf8* kBeforeAttribute = "_before"; ///< 목록 원소: 이 열쇠 앞으로
@@ -187,7 +187,7 @@ namespace sw
          * @brief @p text 의 부모 사슬을 위(부모가 없는 문서)부터 @p text 까지 모읍니다. 칸을 합치지 않습니다.
          * @details 층마다의 차이가 덮어쓰기가 아니라 쌓임이어서 칸으로 합칠 수 없는 형식의 합치기 함수(`SW_DATA_INHERITANCE_MERGE`)가 쓴다. 순환 · 깊이 초과 · 없는 부모는 `flatten` 과 같은 오류입니다. 형식은 부르는 쪽이 층마다 봅니다.
          */
-        [[nodiscard]] static bool collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<DataInheritanceLayer>& outListLayer );
+        [[nodiscard]] static bool collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<Layer>& outListLayer );
 
         /** @brief 규칙을 돌려주는 함수입니다. Engine 의 손 XML 형식이 `SW_DATA_INHERITANCE_SCHEMA` 로 올립니다. */
         using MakeSchemaFunction = DataInheritanceSchema ( * )();

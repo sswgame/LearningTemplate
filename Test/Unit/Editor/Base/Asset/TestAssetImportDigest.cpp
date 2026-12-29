@@ -50,8 +50,8 @@ namespace
 
         static constexpr const utf8* kImportSources = "importSources";
 
-        static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache ) { return test::ReflectedMethod<AssetImportSummary( const AbsolutePath&, const IAssetSourceImporter&, WriteMode, TaskSubsystem*, const DerivedDataCache& )>::callStatic<AssetImportPipeline>( kImportAllWithCache, contentRoot, importer, mode, pTaskManager, derivedDataCache ); }
-        static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr ) { return test::ReflectedMethod<AssetImportSummary( const AbsolutePath&, const IAssetSourceImporter&, const vector<string>&, TaskSubsystem*, const DerivedDataCache&, const AssetImportControl* )>::callStatic<AssetImportPipeline>( kImportSources, contentRoot, importer, listAssetPath, pTaskManager, derivedDataCache, pControl ); }
+        static AssetImportSummary importAll( const AbsolutePath& contentRoot, const AssetImportPipeline::ISourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache ) { return test::ReflectedMethod<AssetImportSummary( const AbsolutePath&, const AssetImportPipeline::ISourceImporter&, WriteMode, TaskSubsystem*, const DerivedDataCache& )>::callStatic<AssetImportPipeline>( kImportAllWithCache, contentRoot, importer, mode, pTaskManager, derivedDataCache ); }
+        static AssetImportSummary importSources( const AbsolutePath& contentRoot, const AssetImportPipeline::ISourceImporter& importer, const vector<string>& listAssetPath, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr ) { return test::ReflectedMethod<AssetImportSummary( const AbsolutePath&, const AssetImportPipeline::ISourceImporter&, const vector<string>&, TaskSubsystem*, const DerivedDataCache&, const AssetImportControl* )>::callStatic<AssetImportPipeline>( kImportSources, contentRoot, importer, listAssetPath, pTaskManager, derivedDataCache, pControl ); }
     };
 
     /** @brief 부모 폴더를 만들고 글을 씁니다. */
@@ -72,7 +72,7 @@ namespace
     { return AssetPaths::joinContentPath( contentRoot, assetID ); }
 
     /** @brief 원본 `raw/<x>/things/<y>.src` 를 `<x>/things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다(정체성 규칙에 없는 폴더라 원본 도메인이다). */
-    class FakeThingImporter : public IAssetSourceImporter
+    class FakeThingImporter : public AssetImportPipeline::ISourceImporter
     {
     public:
         explicit FakeThingImporter( string params = "default" )

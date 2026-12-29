@@ -85,7 +85,7 @@ namespace sw::editor
             }
 
             /** @brief 노트 @p note 가 박 @p beat 를 차지하면 true 입니다(롱노트는 끝 박까지 — 로더가 끝 박에서 시작하는 노트를 겹친다고 본다). */
-            static bool isCovering( const RhythmNoteRow& note, float32 beat ) { return note._beat - kBeatTolerance <= beat && beat <= note._endBeat + kBeatTolerance; }
+            static bool isCovering( const RhythmChartEditModel::NoteRow& note, float32 beat ) { return note._beat - kBeatTolerance <= beat && beat <= note._endBeat + kBeatTolerance; }
         };
     } // namespace
 
@@ -133,7 +133,7 @@ namespace sw::editor
             {
                 const optional<float32> beat = findNumber( parsed.getElement( element ), beatName );
                 if ( beat.has_value() )
-                    _listTiming.push_back( RhythmTimingRow{ *beat, element, typeRow._type } ); // 로더가 읽은 문서라 `beat` 는 있다(Required)
+                    _listTiming.push_back( TimingRow{ *beat, element, typeRow._type } ); // 로더가 읽은 문서라 `beat` 는 있다(Required)
             }
         }
         collectChildren( parsed.getRootIndex(), Internal::kNoteElement, listElement );
@@ -149,7 +149,7 @@ namespace sw::editor
             if ( lane.has_value() == false || beat.has_value() == false )
                 continue; // 로더가 읽은 문서라 두 칸은 있다(둘 다 Required) — 없으면 그 원소를 행으로 보이지 않는다
             const optional<float32> endBeat = findNumber( note, endBeatName );
-            RhythmNoteRow           row;
+            NoteRow                 row;
             row._beat    = *beat;
             row._endBeat = endBeat.has_value() ? *endBeat : *beat;
             row._lane    = MathUtil::roundToInt<int32>( *lane );
@@ -162,7 +162,7 @@ namespace sw::editor
     uint32 RhythmChartEditModel::getLongNoteCount() const
     {
         uint32 count = 0;
-        for ( const RhythmNoteRow& note : _listNote )
+        for ( const NoteRow& note : _listNote )
         {
             if ( note._bLong )
                 ++count;
@@ -173,7 +173,7 @@ namespace sw::editor
     float32 RhythmChartEditModel::getEndBeat() const
     {
         float32 endBeat = 0.0f;
-        for ( const RhythmNoteRow& note : _listNote )
+        for ( const NoteRow& note : _listNote )
         {
             endBeat = MathUtil::max( endBeat, note._endBeat );
         }
@@ -212,9 +212,9 @@ namespace sw::editor
     {
         if ( note >= _listNote.size() )
             return false;
-        const RhythmNoteRow& row     = _listNote[note];
-        float32              beat    = row._beat;
-        float32              endBeat = row._endBeat;
+        const NoteRow& row     = _listNote[note];
+        float32        beat    = row._beat;
+        float32        endBeat = row._endBeat;
         // 탭 노트는 통째로만 옮긴다(가장자리가 없다). 채보에는 끝이 없다
         const bool bEdge = target == EditorTimelineDragTarget::SectionBegin || target == EditorTimelineDragTarget::SectionEnd;
         if ( row._bLong || bEdge == false )
@@ -234,8 +234,8 @@ namespace sw::editor
     {
         if ( note >= _listNote.size() || _listNote[note]._bLong == bLong )
             return false;
-        const RhythmNoteRow& row         = _listNote[note];
-        const string         endBeatName = XMLFields::getFieldAttributeName( &RhythmNoteDef::_endBeat );
+        const NoteRow& row         = _listNote[note];
+        const string   endBeatName = XMLFields::getFieldAttributeName( &RhythmNoteDef::_endBeat );
         if ( bLong )
             return setAttributes( row._element, { makeNumber( endBeatName, row._beat + kNewLongNoteBeats ) } );
         return removeAttribute( row._element, endBeatName );
@@ -282,7 +282,7 @@ namespace sw::editor
     {
         if ( timing >= _listTiming.size() )
             return false;
-        const RhythmTimingRow&                                   row      = _listTiming[timing];
+        const TimingRow&                                         row      = _listTiming[timing];
         const RhythmChartEditModelInternal::TimingTypeRow* const pTypeRow = RhythmChartEditModelInternal::findTimingTypeRow( row._type );
         const float32                                            beat     = MathUtil::max( 0.0f, row._beat + deltaBeat );
         return pTypeRow != nullptr && beat != row._beat && setAttributes( row._element, { makeNumber( pTypeRow->_pFindBeatAttribute(), beat ) } );

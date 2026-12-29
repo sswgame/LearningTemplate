@@ -22,17 +22,6 @@
 
 namespace sw
 {
-    /** @brief 백엔드 하나의 기술자입니다. 테이블(`RHIBackendInfoTable`)의 항목 하나입니다. */
-    struct RHIBackendInfo
-    {
-        RHIBackend      _backend{};
-        const utf8*     _pName{};            ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
-        const utf8*     _pModuleName{};      ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
-        const utf8*     _pCommandLineName{}; ///< 명령줄 플래그 철자(`dx12` · `vk` · `wgpu`, 앞의 `-` 없이). 기동 · 쿠커 인자, 골든 꼬리 · 재현 명령이 모두 이것을 읽는다
-        const utf8*     _pShaderFolder{};    ///< 쿠킹한 셰이더 바이너리의 하위 폴더 이름
-        RHICapabilities _capabilities;       ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
-    };
-
     /**
      * @brief 백엔드마다의 정적 능력 테이블을 만듭니다. 기술자 테이블(`RHIBackendInfoTable`)의 능력 항목입니다.
      * @details 테이블과 다른 구조체에 두는 이유는, 클래스 안 정적 상수의 초기화에서는 같은 클래스의 constexpr 함수를 아직 부를 수 없기 때문입니다(클래스가 덜 정의됐습니다).
@@ -215,6 +204,17 @@ namespace sw
         }
     };
 
+    /** @brief 백엔드 하나의 기술자입니다. 테이블(`RHIBackendInfoTable`)의 항목 하나입니다. */
+    struct RHIBackendInfo
+    {
+        RHIBackend      _backend{};
+        const utf8*     _pName{};            ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
+        const utf8*     _pModuleName{};      ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
+        const utf8*     _pCommandLineName{}; ///< 명령줄 플래그 철자(`dx12` · `vk` · `wgpu`, 앞의 `-` 없이). 기동 · 쿠커 인자, 골든 꼬리 · 재현 명령이 모두 이것을 읽는다
+        const utf8*     _pShaderFolder{};    ///< 쿠킹한 셰이더 바이너리의 하위 폴더 이름
+        RHICapabilities _capabilities;       ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
+    };
+
     /**
      * @brief 백엔드 기술자 테이블입니다. 항목 순서는 RHIBackend 열거값과 같습니다.
      * @details 쿠킹 표의 열을 쓰는 C++ 쪽은 `SW_RHI_BACKEND_TABLE` 을 저마다 펼치지 않고 이 표를 돈다. 쓰는 곳마다 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
@@ -291,33 +291,6 @@ namespace sw
     // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다. 표를 돌아 새 백엔드도 자동으로 검사한다.
     static_assert( RHIBackendInfoTable::isEveryLimitAboveFloor(), "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
 
-    /**
-     * @brief 플랫폼마다의 쿠킹 표 줄(`platform_rhi_backends`)입니다. 줄 순서는 `build::Platform` 과 같고 `RHIAvailability` 가 이 빌드의 줄(`build::kPlatform`)을 읽습니다.
-     * @details 내보내는 형식(`RHIAvailability`) 밖에 두는 까닭: 가져오는 모듈에서는 내보낸 형식의 정적 배열 주소가 상수식이 아니다.
-     */
-    struct RHIPlatformBackendTable
-    {
-        struct Row
-        {
-            RHIBackend             _default{};
-            span<const RHIBackend> _listOrder{};
-            span<const RHIBackend> _listScenario{};
-        };
-
-// 쿠킹 표가 플랫폼마다 낸 매크로(`SW_RHI_BACKEND_ORDER_<플랫폼>` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>` · `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`)를 플랫폼 목록(`SW_BUILD_PLATFORM_LIST`) 차례로 편다.
-// 플랫폼을 `#elif` 로 다시 나열하지 않는다 — 플랫폼을 더하면 쿠킹 표에 줄 하나이고, 줄이 없으면 그 플랫폼의 매크로가 없어 모든 플랫폼의 컴파일이 멈춘다.
-#define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
-#define SW_RHI_PLATFORM_BACKEND_ARRAYS( id, text, macro )                                                            \
-    static constexpr RHIBackend kArrOrder##id[]    = { SW_RHI_BACKEND_ORDER_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) }; \
-    static constexpr RHIBackend kArrScenario##id[] = { SW_RHI_SCENARIO_BACKENDS_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#define SW_RHI_PLATFORM_ROW( id, text, macro ) { RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_##id, kArrOrder##id, kArrScenario##id },
-        SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_BACKEND_ARRAYS )
-        static constexpr Row kArrRow[] = { SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_ROW ) };
-#undef SW_RHI_PLATFORM_ROW
-#undef SW_RHI_PLATFORM_BACKEND_ARRAYS
-#undef SW_RHI_BACKEND_ENUMERATOR_ROW
-    };
-
     /** @brief 이 OS와 빌드의 백엔드 가용성과 정적 능력 테이블 조회입니다. 둘 다 `RHIBackendInfoTable` 을 읽습니다. */
     struct SW_API RHIAvailability
     {
@@ -360,8 +333,35 @@ namespace sw
         }
 
     private:
+        /**
+         * @brief 플랫폼마다의 쿠킹 표 줄(`platform_rhi_backends`)입니다. 줄 순서는 `build::Platform` 과 같고 `RHIAvailability` 가 이 빌드의 줄(`build::kPlatform`)을 읽습니다.
+         * @details 내보내는 형식(`RHIAvailability`) 밖에 두는 까닭: 가져오는 모듈에서는 내보낸 형식의 정적 배열 주소가 상수식이 아니다.
+         */
+        struct PlatformBackendTable
+        {
+            struct Row
+            {
+                RHIBackend             _default{};
+                span<const RHIBackend> _listOrder{};
+                span<const RHIBackend> _listScenario{};
+            };
+
+// 쿠킹 표가 플랫폼마다 낸 매크로(`SW_RHI_BACKEND_ORDER_<플랫폼>` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>` · `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`)를 플랫폼 목록(`SW_BUILD_PLATFORM_LIST`) 차례로 편다.
+// 플랫폼을 `#elif` 로 다시 나열하지 않는다 — 플랫폼을 더하면 쿠킹 표에 줄 하나이고, 줄이 없으면 그 플랫폼의 매크로가 없어 모든 플랫폼의 컴파일이 멈춘다.
+#define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
+#define SW_RHI_PLATFORM_BACKEND_ARRAYS( id, text, macro )                                                            \
+    static constexpr RHIBackend kArrOrder##id[]    = { SW_RHI_BACKEND_ORDER_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) }; \
+    static constexpr RHIBackend kArrScenario##id[] = { SW_RHI_SCENARIO_BACKENDS_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+#define SW_RHI_PLATFORM_ROW( id, text, macro ) { RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_##id, kArrOrder##id, kArrScenario##id },
+            SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_BACKEND_ARRAYS )
+            static constexpr Row kArrRow[] = { SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_ROW ) };
+#undef SW_RHI_PLATFORM_ROW
+#undef SW_RHI_PLATFORM_BACKEND_ARRAYS
+#undef SW_RHI_BACKEND_ENUMERATOR_ROW
+        };
+
         /** @brief 이 빌드의 플랫폼 줄입니다. */
-        static constexpr const RHIPlatformBackendTable::Row& getPlatformRow() noexcept { return RHIPlatformBackendTable::kArrRow[static_cast<size_t>( build::kPlatform )]; }
+        static constexpr const PlatformBackendTable::Row& getPlatformRow() noexcept { return PlatformBackendTable::kArrRow[static_cast<size_t>( build::kPlatform )]; }
         /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
         static span<const RHIBackend> getPlatformBackendOrder() noexcept { return getPlatformRow()._listOrder; }
     };

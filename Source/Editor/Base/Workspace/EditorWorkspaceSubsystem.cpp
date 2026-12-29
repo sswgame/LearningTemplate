@@ -254,7 +254,7 @@ namespace sw::editor
         // 옛 id → 새 id 를 한 번 색인하고 받는 쪽마다 찾기만 한다(옮긴 수 × 받는 쪽 칸 수로 훑지 않는다 — 언리얼 리다이렉터 고치기도 옛 경로 → 새 경로 맵이다).
         unordered_map<string, string> mapOldToNew;
         mapOldToNew.reserve( event._listMove.size() );
-        for ( const EditorAssetIDMove& move : event._listMove )
+        for ( const EditorAssetMoveEvent::IDMove& move : event._listMove )
         {
             mapOldToNew.insert_or_assign( move._oldID, move._newID );
         }
@@ -278,7 +278,7 @@ namespace sw::editor
         SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager != nullptr )
         {
-            for ( const PreviewSceneEntry& preview : pSceneManager->getPreviewScenes() )
+            for ( const SceneSubsystem::PreviewEntry& preview : pSceneManager->getPreviewScenes() )
             {
                 (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *preview._scene, mapOldToNew );
             }
@@ -325,20 +325,20 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::requestLoadScene( string_view path )
     {
-        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestType::Open, string{ path } } );
+        _sceneFileRequestQueue.push( SceneFileRequest{ EditorSceneFileRequestType::Open, string{ path } } );
     }
 
     void EditorWorkspaceSubsystem::requestSaveSceneAs( string_view absPath )
     {
-        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestType::SaveAs, string{ absPath } } );
+        _sceneFileRequestQueue.push( SceneFileRequest{ EditorSceneFileRequestType::SaveAs, string{ absPath } } );
     }
 
     void EditorWorkspaceSubsystem::requestUnsavedSceneChoice( EditorUnsavedChoice choice )
     {
-        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestType::UnsavedChoice, string{}, choice } );
+        _sceneFileRequestQueue.push( SceneFileRequest{ EditorSceneFileRequestType::UnsavedChoice, string{}, choice } );
     }
 
-    bool EditorWorkspaceSubsystem::takeSceneFileRequests( vector<EditorSceneFileRequest>& outListRequest )
+    bool EditorWorkspaceSubsystem::takeSceneFileRequests( vector<SceneFileRequest>& outListRequest )
     {
         return _sceneFileRequestQueue.takeAll( outListRequest );
     }
@@ -498,7 +498,7 @@ namespace sw::editor
             return 0;
         uint32 changedCount{ 0 };
         // 순회는 핫 리로드 · 프리로드와 같은 도우미 하나다 — 상속 칸 · 시퀀스 원소 · 중첩 구조체 안의 경로까지 내려간다.
-        ComponentAssetPathUtil::forEachAssetPath( component, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&mapOldToNew, &outListChanged, &changedCount]( const AssetPathValue& value )
+        ComponentAssetPathUtil::forEachAssetPath( component, SW_DELEGATE_LAMBDA( ComponentAssetPathUtil::Visitor, [&mapOldToNew, &outListChanged, &changedCount]( const ComponentAssetPathUtil::Value& value )
         {
             const string_view path = value.getPath();
             const auto        it   = path.empty() ? mapOldToNew.end() : ContainerUtil::find( mapOldToNew, path );

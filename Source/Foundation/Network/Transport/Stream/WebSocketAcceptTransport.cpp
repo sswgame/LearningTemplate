@@ -242,7 +242,7 @@ namespace sw
     void WebSocketAcceptTransport::receiveFrames( StreamConnectionHandle handle, Connection& connection, const uint8* pData, int32 size )
     {
         connection._decoder.append( pData, size );
-        WebSocketFrameView frame;
+        WebSocketFrameDecoder::View frame;
         while ( true )
         {
             const StreamParseResult result = connection._decoder.next( frame );

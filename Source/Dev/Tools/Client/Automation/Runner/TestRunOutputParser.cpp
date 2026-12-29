@@ -56,13 +56,13 @@ namespace sw
             }
 
             /** @brief 같은 반복의 같은 이름 줄을 찾고 없으면 더합니다. */
-            static TestRunCaseResult& getOrCreateResult( vector<TestRunCaseResult>& inoutListResult, unordered_map<string, size_t>& inoutMapIndex, const string& name, uint32 iteration )
+            static TestRunOutputParser::CaseResult& getOrCreateResult( vector<TestRunOutputParser::CaseResult>& inoutListResult, unordered_map<string, size_t>& inoutMapIndex, const string& name, uint32 iteration )
             {
                 // 전체 단위 테스트 출력은 케이스가 수천이라 줄마다 결과 목록을 선형으로 찾으면 케이스 수의 제곱이다 — 반복마다 이름 → 자리 표로 찾는다.
                 const auto [itIndex, bAdded] = inoutMapIndex.try_emplace( name, inoutListResult.size() );
                 if ( bAdded == false )
                     return inoutListResult[itIndex->second];
-                TestRunCaseResult result;
+                TestRunOutputParser::CaseResult result;
                 result._name      = name;
                 result._iteration = iteration;
                 inoutListResult.push_back( std::move( result ) );
@@ -71,12 +71,12 @@ namespace sw
         };
     } // namespace
 
-    const utf8* TestRunCaseResult::getStateText() const
+    const utf8* TestRunOutputParser::CaseResult::getStateText() const
     {
         return EnumNameCache::getEnumText( _state );
     }
 
-    void TestRunOutputParser::collectResults( const vector<string>& listLine, vector<TestRunCaseResult>& outListResult )
+    void TestRunOutputParser::collectResults( const vector<string>& listLine, vector<CaseResult>& outListResult )
     {
         outListResult.clear();
         uint32 iteration = 1;
@@ -127,7 +127,7 @@ namespace sw
             // 요약 블록의 FAILED 줄("[  FAILED  ] 3 tests, listed below:")은 케이스 이름이 아니다.
             if ( TestRunOutputParserInternal::isCaseName( name ) == false )
                 continue;
-            TestRunCaseResult& result = TestRunOutputParserInternal::getOrCreateResult( outListResult, mapIndexByIteration[iteration], name, iteration );
+            CaseResult& result = TestRunOutputParserInternal::getOrCreateResult( outListResult, mapIndexByIteration[iteration], name, iteration );
             // 실패가 한 번 적힌 케이스는 뒤의 요약 줄이 OK 로 덮지 않는다(같은 반복 안에서는 끝 줄이 하나다).
             if ( result._state != TestRunCaseState::Failed )
                 result._state = state;

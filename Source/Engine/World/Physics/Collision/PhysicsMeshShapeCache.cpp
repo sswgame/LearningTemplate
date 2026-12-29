@@ -43,7 +43,7 @@ namespace sw
         IMeshDerivedCache& getMeshDerivedCache() { return _meshDerivedCache; }
 
         /** @brief `PhysicsMeshShapeCache::load` 의 본문입니다. */
-        shared_ptr<const PhysicsMeshShapeData> load( string_view path, const hashed_string& section ) SW_EXCLUDES_LOCK( _mutex );
+        shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData> load( string_view path, const hashed_string& section ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
         /** @brief 표와 실패 기억을 비웁니다. 다음 요청은 파일을 새로 읽습니다(이미 만든 바디는 옛 기하 그대로). */
@@ -69,10 +69,10 @@ namespace sw
         };
 
     private:
-        MeshDerivedCache                                                             _meshDerivedCache{ *this };
-        mutex                                                                        _mutex;
-        unordered_map<string, shared_ptr<const PhysicsMeshShapeData>> _mapPathToData SW_GUARDED_BY( _mutex );
-        unordered_map<string, uint64> _mapFailedPathToEpoch                          SW_GUARDED_BY( _mutex ); ///< 읽지 못한 경로 → 그때의 만든 횟수
+        MeshDerivedCache                                                                                       _meshDerivedCache{ *this };
+        mutex                                                                                                  _mutex;
+        unordered_map<string, shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData>> _mapPathToData SW_GUARDED_BY( _mutex );
+        unordered_map<string, uint64> _mapFailedPathToEpoch                                                    SW_GUARDED_BY( _mutex ); ///< 읽지 못한 경로 → 그때의 만든 횟수
 
         SW_SUBSYSTEM_SLOT( PhysicsMeshShapeCacheSubsystem, Optional, HostOnly );
     };
@@ -137,7 +137,7 @@ namespace sw
              * @brief 경로의 기하를 나눠 받습니다. @p section 이 있으면 그 구간의 삼각형만입니다. 처음이면 읽어 합치고, 읽을 수 없거나 구간이 없으면 nullptr 입니다(경로 · 구간마다 오류 한 번).
              * @details 표는 강한 참조라 `clear` 전까지 남는다(셰이프는 메시가 바뀔 때까지 같은 기하를 쓴다). 둘이 같은 경로를 동시에 읽으면 먼저 넣은 쪽이 남는다.
              */
-            static shared_ptr<const PhysicsMeshShapeData> load( string_view path, const hashed_string& section )
+            static shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData> load( string_view path, const hashed_string& section )
             {
                 if ( path.empty() )
                     return nullptr;
@@ -149,7 +149,7 @@ namespace sw
             }
 
             /** @brief 메시 정점 위치(@p listPosition)와 인덱스(셋씩)에서 허용 오차 안 위치를 합쳐(`PositionWelder`) 점과 인덱스로 만듭니다. 셋으로 나누어떨어지지 않는 끝 · 퇴화 삼각형은 버립니다. */
-            static void makeShapeData( span<const float3> listPosition, span<const uint32> listIndex, PhysicsMeshShapeData& outData )
+            static void makeShapeData( span<const float3> listPosition, span<const uint32> listIndex, PhysicsMeshShapeCache::ShapeGeometry::MeshData& outData )
             {
                 outData._listPoint.clear();
                 outData._listIndex.clear();
@@ -183,16 +183,16 @@ namespace sw
         };
     } // namespace
 
-    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCacheSubsystem::load( string_view path, const hashed_string& section )
+    shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData> PhysicsMeshShapeCacheSubsystem::load( string_view path, const hashed_string& section )
     {
-        shared_ptr<const PhysicsMeshShapeData> result;
-        const string                           key = PhysicsMeshShapeCacheInternal::makeKey( path, section );
+        shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData> result;
+        const string                                                     key = PhysicsMeshShapeCacheInternal::makeKey( path, section );
         // 만든 횟수는 읽기 전에 잡는다 — 읽는 동안 파일이 만들어졌으면 이 결과로 남기는 "읽지 못함" 은 다음 조회에서 낡은 것으로 버려진다.
         const uint64            creationEpoch = FileUtil::getCreationEpoch();
         const CacheStatsHandle& stats         = PhysicsMeshShapeCacheInternal::getStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
         {
-            scoped_lock<mutex>                                                                  lock{ _mutex };
-            const unordered_map<string, shared_ptr<const PhysicsMeshShapeData>>::const_iterator found = _mapPathToData.find( key );
+            scoped_lock<mutex>                                                                                            lock{ _mutex };
+            const unordered_map<string, shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData>>::const_iterator found = _mapPathToData.find( key );
             if ( found != _mapPathToData.end() )
             {
                 stats.recordHit();
@@ -227,12 +227,12 @@ namespace sw
             return result;
         }
 
-        shared_ptr<PhysicsMeshShapeData> loaded = make_shared<PhysicsMeshShapeData>();
+        shared_ptr<PhysicsMeshShapeCache::ShapeGeometry::MeshData> loaded = make_shared<PhysicsMeshShapeCache::ShapeGeometry::MeshData>();
         PhysicsMeshShapeCacheInternal::makeShapeData( span<const float3>{ listPosition.data(), listPosition.size() }, span<const uint32>{ listIndex.data(), listIndex.size() }, *loaded );
 
         scoped_lock<mutex> lock{ _mutex };
         (void)_mapFailedPathToEpoch.erase( key ); // 이제 읽혔다 — 앞서 못 읽은 기억은 버린다
-        shared_ptr<const PhysicsMeshShapeData>& slot = _mapPathToData[key];
+        shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData>& slot = _mapPathToData[key];
         if ( slot == nullptr )
         {
             slot = std::move( loaded );
@@ -242,10 +242,10 @@ namespace sw
         return result;
     }
 
-    PhysicsShapeGeometry PhysicsMeshShapeCache::loadGeometry( const PhysicsShapeDesc3D& shape )
+    PhysicsMeshShapeCache::ShapeGeometry PhysicsMeshShapeCache::loadGeometry( const PhysicsShapeDesc3D& shape )
     {
-        PhysicsShapeGeometry geometry;
-        const bool           bFromMesh = shape._meshPath.empty() == false && shape._listPoint.empty();
+        ShapeGeometry geometry;
+        const bool    bFromMesh = shape._meshPath.empty() == false && shape._listPoint.empty();
         if ( bFromMesh == false )
         {
             geometry._listPoint = span<const float3>{ shape._listPoint.data(), shape._listPoint.size() };
@@ -274,7 +274,7 @@ namespace sw
         const CacheStatsHandle& stats = PhysicsMeshShapeCacheInternal::getStats();
         scoped_lock<mutex>      lock{ _mutex };
         stats.addItemCount( -static_cast<int64>( _mapPathToData.size() ) );
-        _mapPathToData        = unordered_map<string, shared_ptr<const PhysicsMeshShapeData>>{};
+        _mapPathToData        = unordered_map<string, shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData>>{};
         _mapFailedPathToEpoch = unordered_map<string, uint64>{};
         stats.recordClear();
     }

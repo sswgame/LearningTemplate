@@ -32,12 +32,12 @@ namespace
         static bool tryMakeValue( const ServerStatus& status, CacheValue& outValue ) { return test::ReflectedMethod<bool( const ServerStatus&, CacheValue& )>::callStatic<ServerRegistration>( kTryMakeValue, status, outValue ); }
     };
 
-    /** @struct ServerSelectionQueryTestAccess @brief `ServerSelectionQuery` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct ServerSelectionQueryTestAccess @brief `ServerDirectoryReader::SelectionQuery` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ServerSelectionQueryTestAccess
     {
         static constexpr const utf8* kIsCandidate = "isCandidate";
 
-        static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now ) { return test::ReflectedMethod<bool( const ServerStatus&, const ServerSelectionQuery&, UnixMilliseconds )>::callStatic<ServerSelectionQuery>( kIsCandidate, status, query, now ); }
+        static bool isCandidate( const ServerStatus& status, const ServerDirectoryReader::SelectionQuery& query, UnixMilliseconds now ) { return test::ReflectedMethod<bool( const ServerStatus&, const ServerDirectoryReader::SelectionQuery&, UnixMilliseconds )>::callStatic<ServerDirectoryReader::SelectionQuery>( kIsCandidate, status, query, now ); }
     };
 } // namespace
 
@@ -67,9 +67,9 @@ namespace
         return status;
     }
 
-    sw::ServerSelectionQuery makeQuery( sw::string_view region )
+    sw::ServerDirectoryReader::SelectionQuery makeQuery( sw::string_view region )
     {
-        sw::ServerSelectionQuery query;
+        sw::ServerDirectoryReader::SelectionQuery query;
         query._type   = "game";
         query._region = sw::string( region );
         return query;
@@ -215,7 +215,7 @@ SW_TEST_CASE( ServerDirectoryTest, PortShardIsStablePerAccountAndInRange )
  */
 SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenTypeBuildFreshAndSeats )
 {
-    const sw::ServerSelectionQuery query = makeQuery( "kr" );
+    const sw::ServerDirectoryReader::SelectionQuery query = makeQuery( "kr" );
     SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow ) );
 
     sw::ServerStatus draining = makeStatus( 1, "kr", 0, 10 );
@@ -228,7 +228,7 @@ SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenTypeBuildFreshAndSeats )
     sw::ServerStatus maintenance = makeStatus( 1, "kr", 0, 10 );
     maintenance._state           = sw::ServerState::Maintenance;
     SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( maintenance, query, kNow ) );
-    sw::ServerSelectionQuery allowedQuery = query;
+    sw::ServerDirectoryReader::SelectionQuery allowedQuery = query;
     allowedQuery._bIncludeMaintenance     = SW_TRUE;
     SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( maintenance, allowedQuery, kNow ) );
 
@@ -236,7 +236,7 @@ SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenTypeBuildFreshAndSeats )
     chat._descriptor._type = "chat";
     SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( chat, query, kNow ) );
 
-    sw::ServerSelectionQuery buildQuery = query;
+    sw::ServerDirectoryReader::SelectionQuery buildQuery = query;
     buildQuery._buildVersion            = 8;
     SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNow ) );
     buildQuery._buildVersion = 7;
@@ -245,7 +245,7 @@ SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenTypeBuildFreshAndSeats )
     SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._stale ) );
     SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._stale + sw::Duration::fromMilliseconds( 1 ) ) );
 
-    sw::ServerSelectionQuery partyQuery = query;
+    sw::ServerDirectoryReader::SelectionQuery partyQuery = query;
     partyQuery._seatCount               = 3;
     SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 7, 10 ), partyQuery, kNow ) );
     SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 8, 10 ), partyQuery, kNow ) );
@@ -264,22 +264,22 @@ SW_TEST_CASE( ServerDirectoryTest, PickPrefersSameRegionThenFillThenServerID )
     listStatus.push_back( makeStatus( 40, "kr", 90, 100 ) ); // 3: 같은 지역, 거의 찼다
 
     int32 index = -1;
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNow, index ) );
+    SW_REQUIRE_TRUE( sw::ServerDirectoryReader::SelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNow, index ) );
     SW_EXPECT_EQUAL( 2, index );
 
     listStatus[2]._load = 26; // 이제 2 가 조금 더 찼다
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNow, index ) );
+    SW_REQUIRE_TRUE( sw::ServerDirectoryReader::SelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNow, index ) );
     SW_EXPECT_EQUAL( 1, index );
 
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "us" ), kNow, index ) );
+    SW_REQUIRE_TRUE( sw::ServerDirectoryReader::SelectionQuery::pickServer( listStatus, makeQuery( "us" ), kNow, index ) );
     SW_EXPECT_EQUAL( 0, index ); // 같은 지역이 없다 — 전체에서 가장 빈 것
 
-    sw::ServerSelectionQuery localOnly = makeQuery( "us" );
+    sw::ServerDirectoryReader::SelectionQuery localOnly = makeQuery( "us" );
     localOnly._bAllowOtherRegion       = SW_FALSE;
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( listStatus, localOnly, kNow, index ) );
+    SW_EXPECT_FALSE( sw::ServerDirectoryReader::SelectionQuery::pickServer( listStatus, localOnly, kNow, index ) );
     SW_EXPECT_EQUAL( -1, index );
 
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( {}, makeQuery( "kr" ), kNow, index ) );
+    SW_EXPECT_FALSE( sw::ServerDirectoryReader::SelectionQuery::pickServer( {}, makeQuery( "kr" ), kNow, index ) );
     SW_EXPECT_EQUAL( -1, index );
 }
 
@@ -531,7 +531,7 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
     readerB.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
     readerA.update( now );
     fixture.pollAll();
-    sw::ServerSelectionQuery query = makeQuery( "kr" );
+    sw::ServerDirectoryReader::SelectionQuery query = makeQuery( "kr" );
     query._seatCount               = 2;
     sw::ServerStatus picked;
     SW_REQUIRE_TRUE( readerA.pickServer( query, now, picked ) ); // 정원 2 를 모두 잡았다
@@ -600,7 +600,7 @@ SW_TEST_CASE( ServerDirectoryTest, ConfirmWithoutReservationDoesNotSwallowLaterR
     readerB.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
     readerA.update( now );
     fixture.pollAll();
-    sw::ServerSelectionQuery query = makeQuery( "kr" );
+    sw::ServerDirectoryReader::SelectionQuery query = makeQuery( "kr" );
     query._seatCount               = 1;
     sw::ServerStatus picked;
     SW_REQUIRE_TRUE( readerA.pickServer( query, now, picked ) ); // 남은 한 자리를 잡았다

@@ -79,48 +79,7 @@ namespace sw
     SW_DECLARE_DELEGATE( void, UserSettingEventListener, const UserSettingEvent& );
     SW_DECLARE_MULTI_CAST_DELEGATE( void, UserSettingEventDelegate, const UserSettingEvent& );
 
-    /** @brief `applyPending` 의 결과입니다. */
-    struct UserSettingsApplyResult
-    {
-        uint32 _appliedCount{ 0 };         ///< 대상에 넣은 개수입니다.
-        uint32 _failedCount{ 0 };          ///< 핸들러가 거절한 개수입니다.
-        bool   _bNeedsRestart{ false };    ///< 다음 실행에 반영되는 값이 있는지 나타냅니다.
-        bool   _bAwaitingConfirm{ false }; ///< 확인 대기(카운트다운)가 시작됐는지 나타냅니다.
-        bool   _bSaved{ false };           ///< 사용자 파일에 썼는지 나타냅니다.
-    };
-
     class UserSettingsSubsystem;
-
-    /**
-     * @brief 형식이 정해진 설정 값을 읽는 핸들입니다. `UserSettingsSubsystem::resolveKey` 만 만들고, 그때 id 가 스키마에 있고 타입이 @p T 와 맞는지 확인합니다.
-     * @details 글 id 로 바로 읽으면 모르는 id 와 타입이 틀린 설정이 조용히 false · 0 이 된다. 읽기 API 가 이 핸들만 받으므로 그 확인은 핸들을 푸는 한 곳에서 오류로 끝난다.
-     *          핸들은 그것을 푼 관리자의 스키마가 살아 있는 동안만 쓴다(`shutdown` 이 스키마를 비우면 다시 푼다).
-     */
-    template <typename T>
-    class UserSettingKey
-    {
-        static_assert( std::is_same_v<T, bool> || std::is_same_v<T, int32> || std::is_same_v<T, float32>, "UserSettingKey reads bool, int32 or float32" );
-
-    private:
-        friend class UserSettingsSubsystem;
-
-        UserSettingKey( const hashed_string& settingID, uint32 settingIndex )
-            : _settingID{ settingID }
-            , _settingIndex{ settingIndex }
-        {
-        }
-
-    private:
-        hashed_string _settingID;
-        uint32        _settingIndex;
-    };
-
-    /** @brief 키 바인딩 겹침 하나입니다. `_settingID` 가 비면 스키마 밖의 액션(`_action`)과 겹친 것입니다. */
-    struct UserSettingBindingConflict
-    {
-        hashed_string _settingID{};
-        hashed_string _action{};
-    };
 
     /**
      * @class UserSettingsSubsystem
@@ -132,6 +91,47 @@ namespace sw
     class SW_API UserSettingsSubsystem : public Subsystem
     {
     public:
+        /** @brief `applyPending` 의 결과입니다. */
+        struct ApplyResult
+        {
+            uint32 _appliedCount{ 0 };         ///< 대상에 넣은 개수입니다.
+            uint32 _failedCount{ 0 };          ///< 핸들러가 거절한 개수입니다.
+            bool   _bNeedsRestart{ false };    ///< 다음 실행에 반영되는 값이 있는지 나타냅니다.
+            bool   _bAwaitingConfirm{ false }; ///< 확인 대기(카운트다운)가 시작됐는지 나타냅니다.
+            bool   _bSaved{ false };           ///< 사용자 파일에 썼는지 나타냅니다.
+        };
+
+        /**
+         * @brief 형식이 정해진 설정 값을 읽는 핸들입니다. `UserSettingsSubsystem::resolveKey` 만 만들고, 그때 id 가 스키마에 있고 타입이 @p T 와 맞는지 확인합니다.
+         * @details 글 id 로 바로 읽으면 모르는 id 와 타입이 틀린 설정이 조용히 false · 0 이 된다. 읽기 API 가 이 핸들만 받으므로 그 확인은 핸들을 푸는 한 곳에서 오류로 끝난다.
+         *          핸들은 그것을 푼 관리자의 스키마가 살아 있는 동안만 쓴다(`shutdown` 이 스키마를 비우면 다시 푼다).
+         */
+        template <typename T>
+        class SettingKey
+        {
+            static_assert( std::is_same_v<T, bool> || std::is_same_v<T, int32> || std::is_same_v<T, float32>, "UserSettingKey reads bool, int32 or float32" );
+
+        private:
+            friend class UserSettingsSubsystem;
+
+            SettingKey( const hashed_string& settingID, uint32 settingIndex )
+                : _settingID{ settingID }
+                , _settingIndex{ settingIndex }
+            {
+            }
+
+        private:
+            hashed_string _settingID;
+            uint32        _settingIndex;
+        };
+
+        /** @brief 키 바인딩 겹침 하나입니다. `_settingID` 가 비면 스키마 밖의 액션(`_action`)과 겹친 것입니다. */
+        struct SettingBindingConflict
+        {
+            hashed_string _settingID{};
+            hashed_string _action{};
+        };
+
         REFLECT_BODY( DevReflect );
         UserSettingsSubsystem();
         ~UserSettingsSubsystem() override;
@@ -199,11 +199,11 @@ namespace sw
          * @details bool 은 `Bool`, int32 는 `Int`, float32 는 `Float` 설정만 받는다. 열거형 · 키 바인딩 · 글은 `getValue` 로 읽는다.
          */
         template <typename T>
-        [[nodiscard]] optional<UserSettingKey<T>> resolveKey( const hashed_string& settingID ) const;
+        [[nodiscard]] optional<SettingKey<T>> resolveKey( const hashed_string& settingID ) const;
         /** @brief 메뉴가 보일 값(보류 값이 있으면 그것)입니다. 값은 정규화를 거쳐 들어오므로 해석은 실패하지 않습니다. */
-        bool    getBoolValue( const UserSettingKey<bool>& key ) const;
-        int32   getIntValue( const UserSettingKey<int32>& key ) const;
-        float32 getFloatValue( const UserSettingKey<float32>& key ) const;
+        bool    getBoolValue( const SettingKey<bool>& key ) const;
+        int32   getIntValue( const SettingKey<int32>& key ) const;
+        float32 getFloatValue( const SettingKey<float32>& key ) const;
         /** @brief 열거형의 선택지입니다(공급자 설정은 지금 공급자가 주는 것). */
         void collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outListChoice ) const;
 
@@ -228,7 +228,7 @@ namespace sw
         // 5) 적용, 되돌리기, 기본값, 확인 카운트다운
         // ------------------------------------------------------------------------------
         /** @brief 보류 값을 모두 확정하고 대상에 넣고 저장합니다. 바뀐 값에 `confirm` 가 있으면 확인 대기를 시작합니다. */
-        UserSettingsApplyResult applyPending();
+        ApplyResult applyPending();
         /** @brief 보류 값을 모두 버립니다. 미리 적용한 `Immediate` 값은 확정 값으로 되돌립니다. */
         void revertPending();
         /** @brief 카테고리의 설정을 기본값으로 보류합니다(`applyPending` 으로 확정). */
@@ -258,7 +258,7 @@ namespace sw
         // 6) 키 바인딩과 글리프
         // ------------------------------------------------------------------------------
         /** @brief @p slotText 를 이 설정에 줄 때 겹치는 것을 찾습니다. 같은 범위(`context` 와 입력 맵 레이어)의 다른 키 바인딩 설정을 먼저 보고, 그다음 스키마 밖 액션을 봅니다. */
-        [[nodiscard]] bool tryGetBindingConflict( const hashed_string& settingID, string_view slotText, UserSettingBindingConflict& outConflict ) const;
+        [[nodiscard]] bool tryGetBindingConflict( const hashed_string& settingID, string_view slotText, SettingBindingConflict& outConflict ) const;
         /** @brief 키를 보류합니다. 겹치면 @p policy 대로 거절하거나 맞바꿉니다(겹친 설정에 이 설정의 지금 키). */
         UserSettingSetResult setPendingBinding( const hashed_string& settingID, string_view slotText, UserSettingBindingPolicy policy );
         /** @brief 메뉴가 보일 키 표기(보류 값 기준, 빈 값이면 입력 맵의 기본 키)입니다. 모르면 `[ ? ]` 입니다. */
@@ -402,12 +402,12 @@ namespace sw
     };
 
     template <typename T>
-    optional<UserSettingKey<T>> UserSettingsSubsystem::resolveKey( const hashed_string& settingID ) const
+    optional<UserSettingsSubsystem::SettingKey<T>> UserSettingsSubsystem::resolveKey( const hashed_string& settingID ) const
     {
         constexpr UserSettingType kExpectedType = std::is_same_v<T, bool> ? UserSettingType::Bool : ( std::is_same_v<T, int32> ? UserSettingType::Int : UserSettingType::Float );
         const optional<uint32>    settingIndex  = resolveKeyIndex( settingID, kExpectedType );
         if ( settingIndex.has_value() == false )
             return nullopt;
-        return UserSettingKey<T>( settingID, *settingIndex );
+        return SettingKey<T>( settingID, *settingIndex );
     }
 } // namespace sw

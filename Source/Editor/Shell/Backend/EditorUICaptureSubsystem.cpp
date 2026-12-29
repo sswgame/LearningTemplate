@@ -143,12 +143,12 @@ namespace sw::editor
              */
             static void runWriteJob( const TaskArgs& args )
             {
-                const shared_ptr<EditorUICaptureWrite> pWrite    = args.get<shared_ptr<EditorUICaptureWrite>>( 0 );
-                const shared_ptr<atomic<uint32>>       pInFlight = args.get<shared_ptr<atomic<uint32>>>( 1 );
-                const EditorUICaptureWrite&            write     = *pWrite;
-                const AbsolutePath&                    path      = write._job._path;
-                vector<uint8>                          rgbaBytes;
-                bool                                   bWritten = false;
+                const shared_ptr<EditorUICaptureSubsystem::Write> pWrite    = args.get<shared_ptr<EditorUICaptureSubsystem::Write>>( 0 );
+                const shared_ptr<atomic<uint32>>                  pInFlight = args.get<shared_ptr<atomic<uint32>>>( 1 );
+                const EditorUICaptureSubsystem::Write&            write     = *pWrite;
+                const AbsolutePath&                               path      = write._job._path;
+                vector<uint8>                                     rgbaBytes;
+                bool                                              bWritten = false;
                 if ( RenderTargetImageFile::unpackRGBA8( write._bytes, write._layout, write._format, rgbaBytes ) )
                 {
                     const float64 magentaFraction = computeMagentaFraction( rgbaBytes );
@@ -193,7 +193,7 @@ namespace sw::editor
 
     void EditorUICaptureSubsystem::dispatchWrites()
     {
-        vector<EditorUICaptureWrite> listWrite;
+        vector<Write> listWrite;
         {
             const scoped_lock<mutex> lock{ _resultMutex };
             listWrite.swap( _listWriteReady );
@@ -202,7 +202,7 @@ namespace sw::editor
         // 끝난 쓰기는 기다릴 것이 없다 — 표가 찍은 파일 수만큼 자라지 않게 뺀다.
         ContainerUtil::removeIf( _mapLastWriteByPath, []( const auto& entry )
         { return entry.second.isCompleted(); } );
-        for ( EditorUICaptureWrite& write : listWrite )
+        for ( Write& write : listWrite )
         {
             // 시작 인자 건의 끝 알림은 워커가 다 쓴 뒤 한다 - 장부는 서브시스템이라 여기(UI 스레드)서 찾아 넘긴다. 에디터 범위 종료가 에디터 잡 단계를 기다리므로 장부(엔진 기동 범위)보다 먼저 끝난다.
             if ( write._job._bFromStartupArgument )
@@ -210,7 +210,7 @@ namespace sw::editor
             // 같은 파일의 쓰기는 낸 차례대로 잇는다. 워커가 여럿이라 나란히 돌면 먼저 찍은 장이 나중에 끝나 새 장을 덮거나, 두 쓰기가 한 파일에 섞인다.
             TaskHandle& lastWrite = _mapLastWriteByPath[string( write._job._path.c_str() )];
             lastWrite             = EditorBackgroundJobSubsystem::submitAfter( "EditorUICaptureWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorUICaptureSubsystemInternal::runWriteJob ),
-                                                                               TaskArgs::make( make_shared<EditorUICaptureWrite>( std::move( write ) ), _pWritesInFlight ), lastWrite );
+                                                                               TaskArgs::make( make_shared<Write>( std::move( write ) ), _pWritesInFlight ), lastWrite );
         }
     }
 
@@ -248,10 +248,10 @@ namespace sw::editor
             _listExcludedTexture.push_back( id );
     }
 
-    bool EditorUICaptureSubsystem::tryGetResult( uint32 ticket, EditorUICaptureResult& outResult ) const
+    bool EditorUICaptureSubsystem::tryGetResult( uint32 ticket, Result& outResult ) const
     {
         const scoped_lock<mutex> lock{ _resultMutex };
-        for ( const EditorUICaptureResult& result : _listResult )
+        for ( const Result& result : _listResult )
         {
             if ( result._job._ticket == ticket )
             {
@@ -272,7 +272,7 @@ namespace sw::editor
             ensureTexture( device, width, height );
         if ( bUsable == false || _texture.isValid() == false )
         {
-            EditorUICaptureResult failed{};
+            Result failed{};
             failed._job = job;
             addResult( failed );
             return;
@@ -297,14 +297,14 @@ namespace sw::editor
             return;
         _bRendered = SW_FALSE;
 
-        EditorUICaptureResult result{};
+        Result result{};
         result._job    = std::move( _renderedJob );
         result._width  = _texture._desc._width;
         result._height = _texture._desc._height;
 
         // GPU 읽기만 이 스레드(디바이스 스레드)에서 한다. 풀기 · 뒤집기 · 마젠타 비율 · 쓰기는 워커의 일이다(`runWriteJob`).
-        EditorUICaptureWrite write{};
-        const bool           bRead = RHITransferUtil::readbackTexture2DAndWait( device, _texture._texture, 0, 0, write._bytes, write._layout );
+        Write      write{};
+        const bool bRead = RHITransferUtil::readbackTexture2DAndWait( device, _texture._texture, 0, 0, write._bytes, write._layout );
         if ( bRead )
         {
             write._layout._pData     = nullptr; // `_bytes` 를 옮기면 가리킬 곳이 바뀔 수 있다 - 워커는 `_bytes` 로 읽는다
@@ -341,7 +341,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.EditorUICaptureTexture", "Editor UI capture texture (%#x%#) could not be created", clampedWidth, clampedHeight );
     }
 
-    void EditorUICaptureSubsystem::addResult( const EditorUICaptureResult& result )
+    void EditorUICaptureSubsystem::addResult( const Result& result )
     {
         // 읽지 못한 시작 인자 건은 여기가 끝이다 — `-gv_screenshotQuit` 이 이 알림으로 앱을 끝낸다(렌더 스레드 안에서 부른다). 읽은 건은 워커가 파일을 쓴 뒤 알린다.
         if ( result._job._bFromStartupArgument && result._bCaptured == SW_FALSE )

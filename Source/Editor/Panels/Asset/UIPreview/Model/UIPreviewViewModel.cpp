@@ -154,7 +154,7 @@ namespace sw::editor
     {
         closePreview();
         _pLocalization.reset(); // 화면을 닫은 뒤에 놓는다(화면이 관리자를 가리킨다)
-        _watchValues = UIPreviewWatchValues{};
+        _watchValues = WatchValues{};
     }
 
     bool UIPreviewViewModel::isUIRunning()
@@ -321,7 +321,7 @@ namespace sw::editor
         const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _openedDocument );
         // 미리보기 사본은 기기 견본의 태그로 합친 변형이다 — 그 태그로 원본의 조건(`_when`)을 되돌려 쓴다(FileUtil 로 바로 쓰면 푼 변형이 파일에 박힌다).
         const AssetWriteResult saved = path.has_value() ? writer.save( *path, [&]( const AbsolutePath& writable )
-        { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( *text, *completeText ), &pScreen->getAssetTagOverride() ); } )
+        { return AssetComposer::saveText( writable, AssetComposer::SaveText::makeWithComplete( *text, *completeText ), &pScreen->getAssetTagOverride() ); } )
                                                         : AssetWriteResult::Failed;
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다
@@ -771,7 +771,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::feedPointer( UIScreen& screen, const UIPreviewPointerInput& input )
     {
-        const UIPreviewPointerPlan plan = _pointerTracker.step( input );
+        const UIPreviewPointerTracker::Plan plan = _pointerTracker.step( input );
         if ( plan._bMoved && _bNavigationMode )
             setNavigationMode( false ); // 마우스를 움직이면 포인터 방식으로 돌아간다(포커스 테두리를 숨긴다)
         WidgetTree& tree = screen.getTree();
@@ -801,7 +801,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::updateWatchValues( const UIScreen* pScreen, bool bDirty, bool bTextureReady )
     {
-        _watchValues = UIPreviewWatchValues{};
+        _watchValues = WatchValues{};
         if ( pScreen == nullptr )
             return;
         const WidgetTree& tree           = pScreen->getTree();

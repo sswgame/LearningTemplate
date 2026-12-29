@@ -1,20 +1,20 @@
 // ServerAdminChannel — 토큰 없이는 서지 않고, 틀린 토큰은 아무것도 실행하지 못하며, 허용 목록 명령이 상태 · 점검 모드 · 정상 종료로 이어진다(실제 루프백 소켓).
 #include "pch.h"
 
-#include "Core/Time/Duration.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Process/Process.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 #include "Engine/Network/Server/ServerAdminChannel.h"
 #include "Engine/Network/Server/ServiceHealthRegistry.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/Stream/IStreamTransport.h"
-#include "Engine/Network/Server/ShutdownSignal.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Network/Server/ShutdownSignalTestAccess.h"
@@ -29,10 +29,10 @@ namespace
     class AdminChannelFixture
     {
     public:
-        ServiceHealthRegistry _health;
-        ServerConfig          _config;
-        ServerAdminStatus     _status;
-        ServerAdminChannel    _channel;
+        ServiceHealthRegistry      _health;
+        ServerConfig               _config;
+        ServerAdminChannel::Status _status;
+        ServerAdminChannel         _channel;
 
         static constexpr const utf8* kTokenEnvironment = "SW_TEST_ADMIN_CHANNEL_TOKEN_7F3D";
         static constexpr const utf8* kToken            = "admin-channel-test";
@@ -57,7 +57,7 @@ namespace
 
         [[nodiscard]] bool start()
         {
-            return _channel.start( _config, _health, SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [this]()
+            return _channel.start( _config, _health, SW_DELEGATE_LAMBDA( ServerAdminChannel::StatusDelegate, [this]()
             { return _status; } ) );
         }
 
@@ -69,8 +69,8 @@ namespace
         /** @brief 한 줄을 보내고 답을 받습니다. 답은 `poll` 이 돌아야 오므로 기다리는 동안 다른 스레드가 돌립니다. */
         [[nodiscard]] DebugChannelReply request( DebugChannelClient& client, string_view line )
         {
-            atomic<bool> bDone{ false };
-            thread       server( ThreadTestAccess::getKey(), "TestWorker", [this, &bDone]()
+            atomic<bool>      bDone{ false };
+            thread            server( ThreadTestAccess::getKey(), "TestWorker", [this, &bDone]()
             {
                 while ( bDone.load( std::memory_order_acquire ) == false )
                 {
@@ -97,7 +97,6 @@ namespace
             transport->shutdown();
             return port;
         }
-
     };
 } // namespace
 
@@ -153,7 +152,7 @@ SW_TEST_CASE( ServerAdminChannelTest, StatusAndMaintenanceFollowTheServer )
     SW_EXPECT_TRUE( fixture.request( client, "maintenance on" ).has_value() );
     SW_EXPECT_FALSE( fixture.isReady() );
 
-    fixture._status = ServerAdminStatus{ 43, 1, true };
+    fixture._status = ServerAdminChannel::Status{ 43, 1, true };
     SW_EXPECT_FALSE( fixture.request( client, "maintenance off" ).has_value() );
     const DebugChannelReply draining = fixture.request( client, "status" );
     SW_REQUIRE_TRUE( draining.has_value() );

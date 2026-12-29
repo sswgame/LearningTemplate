@@ -89,11 +89,11 @@ namespace
         }
 
         /** @brief 묶음 하나뿐일 때 그 요약입니다. */
-        [[nodiscard]] CrashReportSummary readOnlyReport() const
+        [[nodiscard]] CrashReportSubsystem::Summary readOnlyReport() const
         {
-            vector<CrashReportSummary> listReport;
+            vector<CrashReportSubsystem::Summary> listReport;
             _service.collectReports( listReport );
-            return listReport.size() == 1 ? listReport[0] : CrashReportSummary{};
+            return listReport.size() == 1 ? listReport[0] : CrashReportSubsystem::Summary{};
         }
     };
 
@@ -169,7 +169,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, CollectMovesCrashFilesAndSkipsTheCurre
     SW_REQUIRE_TRUE( FileUtil::readTextFile( makeReportFile( "old", "last.log" ), log ).has_value() );
     SW_EXPECT_EQUAL( log, string( "session log" ) );
 
-    const CrashReportSummary report = readOnlyReport();
+    const CrashReportSubsystem::Summary report = readOnlyReport();
     SW_EXPECT_EQUAL( report._sessionID, string( "old" ) );
     SW_EXPECT_EQUAL( report._reason, string( "boom" ) );
     SW_EXPECT_EQUAL( report._buildID, string( "b1" ) );
@@ -379,7 +379,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportCapRemovesTheExtraReports )
 
     SW_EXPECT_EQUAL( _service.collectNewCrashes(), count );
 
-    vector<CrashReportSummary> listReport;
+    vector<CrashReportSubsystem::Summary> listReport;
     _service.collectReports( listReport );
     SW_EXPECT_EQUAL( static_cast<uint32>( listReport.size() ), CrashReportSubsystem::kMaxReports );
 }
@@ -389,7 +389,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportThatVanishedIsNotAnError )
 {
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( _reportsFolder.join( "crash_gone" ) ).has_value() );
 
-    vector<CrashReportSummary> listReport;
+    vector<CrashReportSubsystem::Summary> listReport;
     _service.collectReports( listReport );
     SW_EXPECT_TRUE( listReport.empty() );
     SW_EXPECT_FALSE( CrashReportSubsystemTestAccess::decide( _service, "gone", true ) );
@@ -470,7 +470,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, BrokenManifestIsReportedAndSkipped )
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( _reportsFolder.join( "crash_broken" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( makeReportFile( "broken", CrashReportSubsystem::kManifestFileName ), R"({ "session": "broken", "state": "queued" })" ).has_value() );
-    vector<CrashReportSummary> listReport;
+    vector<CrashReportSubsystem::Summary> listReport;
     _service.collectReports( listReport );
     SW_EXPECT_TRUE( listReport.empty() );
 }

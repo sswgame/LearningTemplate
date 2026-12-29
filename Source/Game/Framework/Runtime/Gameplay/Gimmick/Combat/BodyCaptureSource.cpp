@@ -42,13 +42,13 @@ namespace sw
                 (void)VectorUtil::removeSingle( _listReleasedID, objectID );
                 continue;
             }
-            const bool bHeld = ContainerUtil::containsIf( _listRecord, [objectID]( const CaptureBodyRecord& record )
+            const bool bHeld = ContainerUtil::containsIf( _listRecord, [objectID]( const Record& record )
             { return record._objectID == objectID; } );
             const bool bSkip = bHeld || VectorUtil::contains( _listReleasedID, objectID ) || takenCount >= maxCount;
             if ( bSkip || pBody->getBodyType() != PhysicsBodyType::Dynamic )
                 continue;
             outListTaken.push_back( CapturedObject{ position, pBody->getLinearVelocity(), objectID } );
-            _listRecord.push_back( CaptureBodyRecord{ objectID, pBody->getBodyType() } );
+            _listRecord.push_back( Record{ objectID, pBody->getBodyType() } );
             pBody->setBodyType( PhysicsBodyType::Kinematic );
             ++takenCount;
         }
@@ -66,7 +66,7 @@ namespace sw
     void BodyCaptureSource::release( GameObjectManager& manager, uint64 key, const float3& /*position*/, const float3& velocity )
     {
         RigidBodyComponent* const pBody = BodyCaptureSourceInternal::findBody( manager, key );
-        for ( const CaptureBodyRecord& record : _listRecord )
+        for ( const Record& record : _listRecord )
         {
             if ( record._objectID != key || pBody == nullptr )
                 continue;
@@ -74,7 +74,7 @@ namespace sw
             pBody->setLinearVelocity( velocity );
             _listReleasedID.push_back( key );
         }
-        (void)VectorUtil::removeIf( _listRecord, [key]( const CaptureBodyRecord& record )
+        (void)VectorUtil::removeIf( _listRecord, [key]( const Record& record )
         { return record._objectID == key; } );
     }
 } // namespace sw

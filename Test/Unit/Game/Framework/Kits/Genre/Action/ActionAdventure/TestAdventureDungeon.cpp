@@ -658,7 +658,7 @@ SW_TEST_CASE( AdventureDungeonTest, DevicesNeedTheirToolAndFeedTheCircuit )
     SW_EXPECT_NULL( state.useDevice( dungeonID, sw::float2{ 7.0f, 0.0f }, 1.5f, flags )._pDevice ); // 둘 다 손이 닿지 않는다
     SW_EXPECT_NULL( state.useDevice( kNowhere, sw::float2{ 4.0f, 0.0f }, 1.5f, flags )._pDevice );
 
-    const sw::AdventureDeviceUse bareHanded = state.useDevice( dungeonID, sw::float2{ 4.5f, 0.0f }, 1.5f, flags );
+    const sw::AdventureDungeonState::DeviceUse bareHanded = state.useDevice( dungeonID, sw::float2{ 4.5f, 0.0f }, 1.5f, flags );
     SW_REQUIRE_NOT_NULL( bareHanded._pDevice );
     SW_EXPECT_EQUAL( sw::hashed_string( "wheel" ), bareHanded._pDevice->_id );
     SW_EXPECT_FALSE( bareHanded._bUsed ); // 도구가 없다
@@ -666,7 +666,7 @@ SW_TEST_CASE( AdventureDungeonTest, DevicesNeedTheirToolAndFeedTheCircuit )
     SW_EXPECT_FALSE( flags.hasFlag( drainedFlag ) );
 
     flags.setFlag( toolFlag, 1 );
-    const sw::AdventureDeviceUse nearest = state.useDevice( dungeonID, sw::float2{ 5.0f, 0.0f }, 10.0f, flags ); // 둘 다 닿지만 바퀴가 가깝다
+    const sw::AdventureDungeonState::DeviceUse nearest = state.useDevice( dungeonID, sw::float2{ 5.0f, 0.0f }, 10.0f, flags ); // 둘 다 닿지만 바퀴가 가깝다
     SW_REQUIRE_NOT_NULL( nearest._pDevice );
     SW_EXPECT_EQUAL( sw::hashed_string( "wheel" ), nearest._pDevice->_id );
     SW_EXPECT_TRUE( nearest._bUsed );

@@ -110,18 +110,6 @@ namespace sw
     };
 
     /**
-     * @struct StreamingCellObjectRecord
-     * @brief 셀을 넘는 참조 검사에 넣는 오브젝트 한 줄입니다.
-     */
-    struct StreamingCellObjectRecord
-    {
-        uint64              _objectID{ 0 };
-        StreamingCellCoord  _cell{};
-        StreamingCellBounds _bounds{};               ///< 그 씬 오브젝트(다른 씬 오브젝트가 아닌 자식까지)의 경계 — 크기가 없으면 빈 경계다
-        bool                _bAlwaysLoaded{ false }; ///< 공간 로드를 하지 않는 오브젝트(항상 올라 있다)
-    };
-
-    /**
      * @struct StreamingCellReference
      * @brief 오브젝트 사이의 참조 한 줄입니다(`_fromObjectID` 가 `_toObjectID` 를 가리킨다).
      */
@@ -138,6 +126,18 @@ namespace sw
     class SW_API StreamingCellGrid
     {
     public:
+        /**
+         * @struct ObjectRecord
+         * @brief 셀을 넘는 참조 검사에 넣는 오브젝트 한 줄입니다.
+         */
+        struct ObjectRecord
+        {
+            uint64              _objectID{ 0 };
+            StreamingCellCoord  _cell{};
+            StreamingCellBounds _bounds{};               ///< 그 씬 오브젝트(다른 씬 오브젝트가 아닌 자식까지)의 경계 — 크기가 없으면 빈 경계다
+            bool                _bAlwaysLoaded{ false }; ///< 공간 로드를 하지 않는 오브젝트(항상 올라 있다)
+        };
+
         /**
          * @brief 설정으로 격자를 만듭니다.
          * @return 셀 크기가 0 이하이거나 로딩 반경이 음수이면 false 이고 outGrid 는 그대로입니다(오류 로그를 남깁니다).
@@ -169,7 +169,7 @@ namespace sw
          * @details 오브젝트 목록에 없는 대상도 위반으로 셉니다(어느 셀에 있을지 모른다). 쿠킹이 이 결과가 비어 있지 않으면 멈춥니다.
          * @param outListViolation 비우고 위반 참조를 넣은 순서대로 채웁니다.
          */
-        static void findCrossCellReferences( const vector<StreamingCellObjectRecord>& listObject, const vector<StreamingCellReference>& listReference,
+        static void findCrossCellReferences( const vector<ObjectRecord>& listObject, const vector<StreamingCellReference>& listReference,
                                              vector<StreamingCellReference>& outListViolation );
 
         /**

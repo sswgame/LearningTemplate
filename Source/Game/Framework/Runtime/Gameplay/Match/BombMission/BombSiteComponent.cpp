@@ -67,7 +67,7 @@ namespace sw
             return;
         }
 
-        BombRoundRules times;
+        BombRoundState::Rules times;
         times._round = _roundTime.toSecondsFloat32();
         times._fuse  = _fuseTime.toSecondsFloat32();
 

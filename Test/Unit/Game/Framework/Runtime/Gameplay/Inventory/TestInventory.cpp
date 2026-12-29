@@ -650,7 +650,7 @@ SW_TEST_CASE( InventoryTest, ServerInstanceWearIsCollectedAndNeverRemovesTheSlot
     SW_EXPECT_EQUAL( 1, inventory.getSlot( 0 )._count );
     SW_EXPECT_NEAR( 0.0f, inventory.getSlot( 0 )._durability, 0.0001f );
 
-    const sw::vector<sw::InventoryServerWear> listWear = inventory.takeServerWear();
+    const sw::vector<sw::Inventory::ServerWear> listWear = inventory.takeServerWear();
     SW_REQUIRE_EQUAL( size_t{ 1 }, listWear.size() );
     SW_EXPECT_EQUAL( uint64( 0xab ), listWear[0]._instanceID );
     SW_EXPECT_NEAR( 10.0f, listWear[0]._wear, 0.0001f );
@@ -982,11 +982,11 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_EXPECT_TRUE( missingLimit.isEmpty() );
 
     SW_REQUIRE_TRUE( shop.buyBack( kSmith, 0, wallet, inventory ) == sw::ShopResult::Ok );
-    sw::vector<sw::ShopEvent> listEvent;
+    sw::vector<sw::ShopManager::Event> listEvent;
     shop.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::ShopEvent::Type::Sold );
-    SW_EXPECT_TRUE( listEvent[1]._type == sw::ShopEvent::Type::BoughtBack );
+    SW_EXPECT_TRUE( listEvent[0]._type == sw::ShopManager::Event::Type::Sold );
+    SW_EXPECT_TRUE( listEvent[1]._type == sw::ShopManager::Event::Type::BoughtBack );
 }
 
 /**
@@ -1231,7 +1231,7 @@ SW_TEST_CASE( ItemCatalogTest, KeepsFragmentOfUnloadedKitAsOpaque )
     SW_REQUIRE_TRUE( pHelm != nullptr );
     SW_EXPECT_TRUE( pHelm->findFragment<sw::ItemGridShape>() != nullptr ); // 등록된 조각은 그대로 읽힌다
     SW_REQUIRE_EQUAL( size_t{ 1 }, pHelm->_listOpaqueFragment.size() );
-    const sw::ItemOpaqueFragment& opaque = pHelm->_listOpaqueFragment[0];
+    const sw::ItemDef::OpaqueFragment& opaque = pHelm->_listOpaqueFragment[0];
     SW_EXPECT_EQUAL( sw::string( "TestUnloadedKitFragment" ), opaque._elementName );
 
     sw::XMLDocument reread;

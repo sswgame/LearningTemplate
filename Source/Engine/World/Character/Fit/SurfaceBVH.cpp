@@ -17,13 +17,13 @@ namespace sw
 
             struct HitDistanceLess
             {
-                bool operator()( const GeometryRayHit& lhs, const GeometryRayHit& rhs ) const { return lhs._distance < rhs._distance; }
+                bool operator()( const SurfaceBVH::RayHit& lhs, const SurfaceBVH::RayHit& rhs ) const { return lhs._distance < rhs._distance; }
             };
 
             /** @brief 삼각형 @p a @p b @p c 와의 광선 맞음 @p triangleHit 을 부품 @p part 의 삼각형 @p triangle 결과로 옮깁니다. */
-            static GeometryRayHit makeRayHit( const RayTriangleHit& triangleHit, const float3& a, const float3& b, const float3& c, uint32 triangle, uint16 part )
+            static SurfaceBVH::RayHit makeRayHit( const Ray::TriangleHit& triangleHit, const float3& a, const float3& b, const float3& c, uint32 triangle, uint16 part )
             {
-                GeometryRayHit hit;
+                SurfaceBVH::RayHit hit;
                 hit._distance   = triangleHit._distance;
                 hit._baryU      = triangleHit._baryU;
                 hit._baryV      = triangleHit._baryV;
@@ -83,7 +83,7 @@ namespace sw
         }
         _listTriangleSurface.reserve( totalTriangleCount );
         _listTriangleLocal.reserve( totalTriangleCount );
-        vector<BVHBuildItem> listItem;
+        vector<BVHTree3D::BuildItem> listItem;
         listItem.reserve( totalTriangleCount );
         const float3 padding( SurfaceBVHInternal::kBoundsPadding );
         for ( uint32 surfaceIndex = 0; surfaceIndex < _listSurface.size(); ++surfaceIndex )
@@ -101,7 +101,7 @@ namespace sw
                 AABB bounds;
                 bounds._min = float3::min( float3::min( a, b ), c ) - padding;
                 bounds._max = float3::max( float3::max( a, b ), c ) + padding;
-                listItem.push_back( BVHBuildItem{ SlotHandle::make( globalTriangle, 1 ), bounds } );
+                listItem.push_back( BVHTree3D::BuildItem{ SlotHandle::make( globalTriangle, 1 ), bounds } );
             }
         }
         _tree.build( std::move( listItem ) );
@@ -134,16 +134,16 @@ namespace sw
         return true;
     }
 
-    optional<GeometryRayHit> SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
-                                                         uint16 partFilter ) const
+    optional<SurfaceBVH::RayHit> SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
+                                                             uint16 partFilter ) const
     {
         const float3 unitDirection = CharacterGeometryUtil::makeUnitOr( direction, float3::Zero );
         if ( unitDirection == float3::Zero )
             return nullopt;
         _tree.queryRay( origin, unitDirection, maxDistance, inoutListScratch );
-        bool           bFound       = false;
-        float32        bestDistance = maxDistance;
-        GeometryRayHit best{};
+        bool    bFound       = false;
+        float32 bestDistance = maxDistance;
+        RayHit  best{};
         for ( const SlotHandle handle : inoutListScratch )
         {
             const uint32   globalTriangle = handle.index();
@@ -154,7 +154,7 @@ namespace sw
             float3 b;
             float3 c;
             getTriangle( globalTriangle, a, b, c );
-            RayTriangleHit triangleHit{};
+            Ray::TriangleHit triangleHit{};
             if ( Ray::intersectTriangle( Ray{ origin, unitDirection }, a, b, c, bestDistance, triangleHit ) == false )
                 continue;
             bestDistance = triangleHit._distance;
@@ -166,7 +166,7 @@ namespace sw
         return best;
     }
 
-    void SurfaceBVH::collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<GeometryRayHit>& outListHit,
+    void SurfaceBVH::collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<RayHit>& outListHit,
                                   uint16 partFilter ) const
     {
         outListHit.clear();
@@ -184,7 +184,7 @@ namespace sw
             float3 b;
             float3 c;
             getTriangle( globalTriangle, a, b, c );
-            RayTriangleHit triangleHit{};
+            Ray::TriangleHit triangleHit{};
             if ( Ray::intersectTriangle( Ray{ origin, unitDirection }, a, b, c, maxDistance, triangleHit ) == false )
                 continue;
             outListHit.push_back( SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part ) );
@@ -192,12 +192,12 @@ namespace sw
         VectorUtil::sort( outListHit, SurfaceBVHInternal::HitDistanceLess{} );
     }
 
-    optional<GeometryClosestPoint> SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch, uint16 partFilter ) const
+    optional<SurfaceBVH::ClosestPoint> SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch, uint16 partFilter ) const
     {
         _tree.querySphere( point, maxDistance, inoutListScratch );
-        bool                 bFound              = false;
-        float32              bestDistanceSquared = maxDistance * maxDistance;
-        GeometryClosestPoint best{};
+        bool         bFound              = false;
+        float32      bestDistanceSquared = maxDistance * maxDistance;
+        ClosestPoint best{};
         for ( const SlotHandle handle : inoutListScratch )
         {
             const uint32   globalTriangle = handle.index();

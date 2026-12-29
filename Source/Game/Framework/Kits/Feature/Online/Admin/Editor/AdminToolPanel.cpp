@@ -112,7 +112,7 @@ namespace sw::editor
             FakeAdminProvider&  fake       = session.getFakeProvider();
             constexpr AdminRole kArrRole[] = { AdminRole::Viewer, AdminRole::Support, AdminRole::Operator, AdminRole::Super };
             EditorChrome::setNextItemWidthColumns( kNarrowFieldColumns );
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), AdminProtocol::toString( fake.getActingRole() ) ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), AdminProtocol::toString( fake.getActingRole() ) ) )
             {
                 for ( const AdminRole role : kArrRole )
                 {
@@ -264,7 +264,7 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Sanction" ) );
 
         EditorChrome::setNextItemWidthColumns( kNumberFieldColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Type" ), "Type" ), EnumNameCache::getEnumName( _sanctionType ) ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Type" ), "Type" ), EnumNameCache::getEnumName( _sanctionType ) ) )
         {
             for ( const ServiceSanctionType type : EnumRange<ServiceSanctionType>{} )
             {
@@ -282,7 +282,7 @@ namespace sw::editor
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SanctionScope" ), "SanctionScope" ), _sanctionScopeText,
                                       EditorWidth::columns( kShortFieldColumns ) );
         EditorChrome::setNextItemWidthColumns( kNumberFieldColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopedType" ), "ScopedType" ), EnumNameCache::getEnumName( _scopedType ) ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopedType" ), "ScopedType" ), EnumNameCache::getEnumName( _scopedType ) ) )
         {
             for ( const ServiceScopedSanctionType type : EnumRange<ServiceScopedSanctionType>{} )
             {

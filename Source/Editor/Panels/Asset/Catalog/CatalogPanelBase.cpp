@@ -33,7 +33,7 @@ namespace sw::editor
         drawResult();
         ImGui::Separator();
 
-        EditorSectionDesc listDesc{};
+        EditorChrome::SectionDesc listDesc{};
         listDesc._pID       = "##CatalogList";
         listDesc._childSize = EditorSize{ _listWidth, EditorHeight::inherit() };
         listDesc._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;

@@ -216,9 +216,9 @@ namespace sw
              * @brief 인스턴스를 메시마다 셀마다 묶습니다. 메시를 얻지 못한 인스턴스는 뺀다.
              * @details 키 순서로 돌므로 새 셀을 등록하는 차례가 결정적이다. 셀 번호가 int32 를 넘는 자리면 오류다.
              */
-            static expected<map<FoliageCellKey, vector<uint32>>> groupByCell( const vector<PlacementInstance>& listInstance, const vector<shared_ptr<Mesh>>& listMesh, float32 cellSize )
+            static expected<map<FoliageComponent::CellKey, vector<uint32>>> groupByCell( const vector<PlacementInstance>& listInstance, const vector<shared_ptr<Mesh>>& listMesh, float32 cellSize )
             {
-                map<FoliageCellKey, vector<uint32>> mapCellToInstance;
+                map<FoliageComponent::CellKey, vector<uint32>> mapCellToInstance;
                 for ( uint32 instanceIndex = 0; instanceIndex < listInstance.size(); ++instanceIndex )
                 {
                     const PlacementInstance& instance            = listInstance[instanceIndex];
@@ -228,8 +228,8 @@ namespace sw
                     const optional<int32> cellX = toCellIndex( MathUtil::floor( instance._planePosition._x / cellSize ) );
                     const optional<int32> cellZ = toCellIndex( MathUtil::floor( instance._planePosition._y / cellSize ) );
                     if ( cellX.has_value() == false || cellZ.has_value() == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "an instance lies outside the int32 cell range" } );
-                    mapCellToInstance[FoliageCellKey{ static_cast<uint32>( instance._entryIndex ), *cellX, *cellZ }].push_back( instanceIndex );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "an instance lies outside the int32 cell range" } );
+                    mapCellToInstance[FoliageComponent::CellKey{ static_cast<uint32>( instance._entryIndex ), *cellX, *cellZ }].push_back( instanceIndex );
                 }
                 return mapCellToInstance;
             }
@@ -459,31 +459,31 @@ namespace sw
             if ( listMeshSection.empty() )
                 return {};
             formatstring( arrCount, constant::buffer::kMax64, "%# sections", static_cast<uint32>( listMeshSection.size() ) );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh has sections - list each one with its material (_listSection)", arrCount } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the mesh has sections - list each one with its material (_listSection)", arrCount } );
         }
         if ( listMeshSection.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "section materials are listed but the mesh has no sections - use the layer material" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "section materials are listed but the mesh has no sections - use the layer material" } );
         for ( size_t index = 0; index < foliageMesh._listSection.size(); ++index )
         {
             const MeshSectionMaterial& section = foliageMesh._listSection[index];
             if ( section._sectionName.empty() || section._materialPath.empty() )
             {
                 formatstring( arrCount, constant::buffer::kMax64, "section %#", static_cast<uint32>( index ) );
-                return unexpected( Error{ ErrorType::InvalidArgument, "a section needs both a name and a material", arrCount } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a section needs both a name and a material", arrCount } );
             }
             for ( size_t earlier = 0; earlier < index; ++earlier )
             {
                 if ( foliageMesh._listSection[earlier]._sectionName == section._sectionName )
-                    return unexpected( Error{ ErrorType::AlreadyExists, "a section is listed twice", section._sectionName.c_str() } );
+                    return unexpected( Error{ Error::Type::AlreadyExists, "a section is listed twice", section._sectionName.c_str() } );
             }
             if ( mesh.findSectionIndex( hashed_string( section._sectionName.c_str() ) ).has_value() == false )
-                return unexpected( Error{ ErrorType::NotFound, "the mesh has no section of that name", section._sectionName.c_str() } );
+                return unexpected( Error{ Error::Type::NotFound, "the mesh has no section of that name", section._sectionName.c_str() } );
         }
         // 이름이 모두 메시에 있고 겹치지 않으니 수가 같으면 모든 구간을 적은 것이다.
         if ( foliageMesh._listSection.size() != listMeshSection.size() )
         {
             formatstring( arrCount, constant::buffer::kMax64, "%# of %# sections", static_cast<uint32>( foliageMesh._listSection.size() ), static_cast<uint32>( listMeshSection.size() ) );
-            return unexpected( Error{ ErrorType::InvalidArgument, "not every mesh section is listed - list every section", arrCount } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not every mesh section is listed - list every section", arrCount } );
         }
         return {};
     }
@@ -844,16 +844,16 @@ namespace sw
                     materials._listMeshImpostor[meshIndex] = Internal::createImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
             }
         }
-        const expected<map<FoliageCellKey, vector<uint32>>> mapCell = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, FoliageComponentInternal::kMinCellSize ) );
+        const expected<map<CellKey, vector<uint32>>> mapCell = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, FoliageComponentInternal::kMinCellSize ) );
         if ( mapCell.has_value() == false )
         {
             SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - %#", layer._name.c_str(), mapCell.error() );
             return;
         }
-        const map<FoliageCellKey, vector<uint32>>& mapCellToInstance = *mapCell;
+        const map<CellKey, vector<uint32>>& mapCellToInstance = *mapCell;
 
         // 이 레이어의 지금 셀을 키로 찾는다. 내용 해시가 같은 셀은 그대로 두고(레지스트리도 그대로), 다른 셀만 새 배치로 바꾼다.
-        map<FoliageCellKey, uint32> mapKeyToCell;
+        map<CellKey, uint32> mapKeyToCell;
         for ( uint32 cellIndex = 0; cellIndex < _listCell.size(); ++cellIndex )
         {
             if ( _listCell[cellIndex]._layerIndex == layerIndex )
@@ -1035,7 +1035,7 @@ namespace sw
         updateCutInstanceCount();
     }
 
-    FoliageComponent::Cell FoliageComponent::makeCell( uint32 layerIndex, const FoliageCellKey& key, uint64 contentHash, const vector<PlacementInstance>& listInstance,
+    FoliageComponent::Cell FoliageComponent::makeCell( uint32 layerIndex, const CellKey& key, uint64 contentHash, const vector<PlacementInstance>& listInstance,
                                                        const vector<uint32>& listIndex, const shared_ptr<Mesh>& mesh, float32 meshRadius )
     {
         const uint32        meshIndex   = key._meshIndex;

@@ -103,8 +103,8 @@ namespace sw
         argument._pSpelling      = option._pSpelling;
         argument._minValue       = option._minValue;
         argument._maxValue       = option._maxValue;
-        argument._bUnattendedRun = option._runMode == CommandLineRunMode::Unattended ? SW_TRUE : SW_FALSE;
-        argument._bNonEmptyText  = option._textRule == CommandLineTextRule::NonEmpty ? SW_TRUE : SW_FALSE;
+        argument._bUnattendedRun = option._runMode == CommandLineOption::RunMode::Unattended ? SW_TRUE : SW_FALSE;
+        argument._bNonEmptyText  = option._textRule == CommandLineOption::TextRule::NonEmpty ? SW_TRUE : SW_FALSE;
     }
 
     CommandLineOptionAutoRegister::CommandLineOptionAutoRegister( const CommandLineOption& option, CommandLineValue valueSample ) noexcept
@@ -375,7 +375,7 @@ namespace sw
         return bConsumedNext;
     }
 
-    const CommandLine::ArgumentRecord* CommandLine::findArgument( const CommandLineKey& key ) const
+    const CommandLine::ArgumentRecord* CommandLine::findArgument( const Key& key ) const
     {
         const optional<CommandLineArgument>& argument = key.findArgument();
         if ( argument.has_value() )
@@ -394,7 +394,7 @@ namespace sw
         return iter == _mapArgument.end() ? nullptr : &_listArgument[iter->second];
     }
 
-    bool CommandLine::isArgumentProvided( const CommandLineKey& key ) const
+    bool CommandLine::isArgumentProvided( const Key& key ) const
     {
         const ArgumentRecord* pArgument = findArgument( key );
         return pArgument != nullptr && pArgument->_bParsed != SW_FALSE;
@@ -451,7 +451,7 @@ namespace sw
         {
             bool bParsed = false;
             if ( StringUtil::tryParseBool( newValue, bParsed ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "not a boolean", newValue } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "not a boolean", newValue } );
             argument._value = bParsed;
             return {};
         }
@@ -459,12 +459,12 @@ namespace sw
         {
             int32 parsedValue{ 0 };
             if ( StringUtil::parseInt( newValue, parsedValue ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "not an integer", newValue } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "not an integer", newValue } );
             if ( parsedValue < argument._minValue || parsedValue > argument._maxValue )
             {
                 StringBuilder<constant::buffer::kMax128> rangeText;
                 rangeText.appendFormat( "%# is not in %# to %#", parsedValue, argument._minValue, argument._maxValue );
-                return unexpected( Error{ ErrorType::InvalidArgument, "out of range", rangeText.view() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "out of range", rangeText.view() } );
             }
             argument._value = parsedValue;
             return {};
@@ -473,7 +473,7 @@ namespace sw
         {
             float32 parsedValue{ 0.0f };
             if ( StringUtil::parseFloat( newValue, parsedValue ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "not a real number", newValue } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "not a real number", newValue } );
             argument._value = parsedValue;
             return {};
         }
@@ -482,14 +482,14 @@ namespace sw
         if ( bPath || bPathList )
         {
             if ( newValue.empty() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the path is empty" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the path is empty" } );
             // 받는 자리에서 한 번 절대화한다(R5) - 기준은 기동 때 넘긴 폴더이고, 이름만 받은 출력은 `<폴더>` 다.
             const CommandLineDiskPath*   pSample     = std::get_if<CommandLineDiskPath>( &argument._valueSample );
             const bool                   bBareOutput = pSample != nullptr && pSample->_pOutputFolder != nullptr && outputFolder.empty() == false && newValue != "." && newValue != ".." &&
                                                        newValue.find_first_of( "/\\:" ) == string_view::npos;
             const optional<AbsolutePath> resolved    = AbsolutePath::tryResolve( newValue, bBareOutput ? outputFolder.join( pSample->_pOutputFolder ) : baseFolder );
             if ( resolved.has_value() == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "neither absolute nor relative (drive-relative or rootless)", newValue } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "neither absolute nor relative (drive-relative or rootless)", newValue } );
             CommandLineDiskPath diskPath;
             diskPath._path = *resolved;
             if ( bPath )
@@ -510,7 +510,7 @@ namespace sw
             return {};
         }
         if ( argument._bNonEmptyText == SW_TRUE && newValue.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the text is empty" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the text is empty" } );
         argument._value = string( newValue );
         return {};
     }

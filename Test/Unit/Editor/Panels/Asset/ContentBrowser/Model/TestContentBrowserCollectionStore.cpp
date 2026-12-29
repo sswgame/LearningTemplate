@@ -37,8 +37,8 @@ namespace
 SW_TEST_CASE( ContentBrowserCollectionStoreTest, RoundTripKeepsScopes )
 {
     ContentBrowserCollectionStore source;
-    SW_EXPECT_TRUE( source.saveSearch( ContentBrowserSavedSearch{ "Crates", "Mesh", "crate", false } ) );
-    SW_EXPECT_TRUE( source.saveSearch( ContentBrowserSavedSearch{ "Team Materials", "Material", "stone", true } ) );
+    SW_EXPECT_TRUE( source.saveSearch( ContentBrowserCollectionStore::SavedSearch{ "Crates", "Mesh", "crate", false } ) );
+    SW_EXPECT_TRUE( source.saveSearch( ContentBrowserCollectionStore::SavedSearch{ "Team Materials", "Material", "stone", true } ) );
     SW_EXPECT_TRUE( source.createCollection( "Level Kit", false ) );
     SW_EXPECT_TRUE( source.addToCollection( "Level Kit", false, "game/models/hub/crate_medium.mesh" ) );
     SW_EXPECT_FALSE( source.addToCollection( "Level Kit", false, "game/models/hub/crate_medium.mesh" ) ); // 같은 에셋은 한 번
@@ -71,8 +71,8 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, RoundTripKeepsScopes )
 SW_TEST_CASE( ContentBrowserCollectionStoreTest, OverwriteRemoveAndSanitize )
 {
     ContentBrowserCollectionStore collections;
-    SW_EXPECT_TRUE( collections.saveSearch( ContentBrowserSavedSearch{ "Rocks", "", "rock", false } ) );
-    SW_EXPECT_TRUE( collections.saveSearch( ContentBrowserSavedSearch{ "Rocks", "Mesh", "rock\tbig", false } ) );
+    SW_EXPECT_TRUE( collections.saveSearch( ContentBrowserCollectionStore::SavedSearch{ "Rocks", "", "rock", false } ) );
+    SW_EXPECT_TRUE( collections.saveSearch( ContentBrowserCollectionStore::SavedSearch{ "Rocks", "Mesh", "rock\tbig", false } ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), collections.getSavedSearches().size() );
     SW_EXPECT_EQUAL( string( "Mesh" ), collections.getSavedSearches()[0]._typeFilterLabel );
 
@@ -83,7 +83,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OverwriteRemoveAndSanitize )
 
     SW_EXPECT_TRUE( ContentBrowserCollectionStoreTestAccess::removeSearch( collections, "Rocks", false ) );
     SW_EXPECT_FALSE( ContentBrowserCollectionStoreTestAccess::removeSearch( collections, "Rocks", false ) );
-    SW_EXPECT_FALSE( collections.saveSearch( ContentBrowserSavedSearch{ "", "", "x", false } ) );
+    SW_EXPECT_FALSE( collections.saveSearch( ContentBrowserCollectionStore::SavedSearch{ "", "", "x", false } ) );
 
     // 이름의 탭도 같은 규칙으로 다듬어, 만든 이름 그대로 다시 부른다
     SW_EXPECT_TRUE( collections.createCollection( "Tab\tKit", false ) );

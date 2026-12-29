@@ -20,7 +20,7 @@ namespace sw
     {
         if constexpr ( build::kShipping == false )
         {
-            SequenceHistoryEntry entry;
+            HistoryEntry entry;
             entry._name.assignTruncated( name ); // 진단 표시 글이라 글자 경계에서 자르고 표지를 붙인다
             entry._binding = bindingID;
             entry._frame   = frame;
@@ -31,7 +31,7 @@ namespace sw
         }
     }
 
-    const SequenceHistoryEntry& SequencePlaybackHistory::getEntry( uint32 index ) const
+    const SequencePlaybackHistory::HistoryEntry& SequencePlaybackHistory::getEntry( uint32 index ) const
     {
         // 링의 첨자 검사는 배포에서 빠진다. 감시 값 · 디버거가 범위 밖을 물으면 모든 빌드에서 멈춘다.
         if ( index >= _listEntry.size() )
@@ -42,7 +42,7 @@ namespace sw
     uint32 SequencePlaybackHistory::countOfType( SequenceHistoryType type ) const
     {
         uint32 typeCount = 0;
-        for ( const SequenceHistoryEntry& entry : _listEntry )
+        for ( const HistoryEntry& entry : _listEntry )
         {
             typeCount += entry._type == type ? 1u : 0u;
         }

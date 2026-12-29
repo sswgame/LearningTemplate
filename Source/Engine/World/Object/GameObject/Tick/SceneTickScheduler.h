@@ -29,20 +29,20 @@ namespace sw
     class StructuralChangeBuffer;
     class ScopedStructuralFreeze;
 
-    /** @struct TickDispatchContext @brief 디스패치 하나의 틱 문맥입니다. 잡 · 태스크가 함께 들고, 도는 스레드의 틱 상태에 넣는다(`SceneTickScheduler.cpp` 의 `ScopedTickThread`). */
-    struct TickDispatchContext
-    {
-        SceneTransformHierarchy*  _pHierarchy{ nullptr };
-        uint32                    _dispatchOrdinal{ 0 }; ///< `TickThreadState::_dispatchOrdinal`
-        TickFrameTime             _time{};
-        uint8                     _group{ 0 };      ///< 병렬이면 그 틱 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
-        span<const TickFrameTime> _listClockTime{}; ///< 시계별 시간(`SceneTimeClocks::getFrameTimes`) — 컴포넌트는 소유 오브젝트의 시계를 읽는다
-    };
-
     /** @class SceneTickScheduler @brief 씬 하나의 컴포넌트 틱 디스패치입니다. 파일 머리말 참고. */
     class SW_API SceneTickScheduler
     {
     public:
+        /** @struct DispatchContext @brief 디스패치 하나의 틱 문맥입니다. 잡 · 태스크가 함께 들고, 도는 스레드의 틱 상태에 넣는다(`SceneTickScheduler.cpp` 의 `ScopedTickThread`). */
+        struct DispatchContext
+        {
+            SceneTransformHierarchy*  _pHierarchy{ nullptr };
+            uint32                    _dispatchOrdinal{ 0 }; ///< `TickThreadState::_dispatchOrdinal`
+            TickFrameTime             _time{};
+            uint8                     _group{ 0 };      ///< 병렬이면 그 틱 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
+            span<const TickFrameTime> _listClockTime{}; ///< 시계별 시간(`SceneTimeClocks::getFrameTimes`) — 컴포넌트는 소유 오브젝트의 시계를 읽는다
+        };
+
         /**
          * @brief 매니저의 다른 단위를 받아 만듭니다. 받은 참조는 매니저가 함께 소유하므로 이 타입보다 오래 삽니다.
          * @param manager 레지스트리가 오브젝트 id 를 풀 매니저
@@ -93,7 +93,7 @@ namespace sw
         struct EntryTask
         {
             const TickObjectEntry* _pEntry{ nullptr };
-            TickDispatchContext    _dispatch{};
+            DispatchContext        _dispatch{};
 
             void run() const;
             void tickRange( uint32 start, uint32 end ) const;
@@ -103,15 +103,15 @@ namespace sw
         struct StageItemTask
         {
             const TickBatchList* _pBatchList{ nullptr };
-            TickDispatchContext  _dispatch{};
+            DispatchContext      _dispatch{};
 
             void run();
         };
 
         /** @brief 이번 프레임 · 이 씬의 디스패치 문맥입니다. */
-        TickDispatchContext makeDispatch( uint32 dispatchOrdinal, uint8 group ) const
+        DispatchContext makeDispatch( uint32 dispatchOrdinal, uint8 group ) const
         {
-            return TickDispatchContext{ _pHierarchy, dispatchOrdinal, _frameTime, group, _listClockTime };
+            return DispatchContext{ _pHierarchy, dispatchOrdinal, _frameTime, group, _listClockTime };
         }
 
         /** @brief 레지스트리의 오브젝트를 그룹 순으로 틱합니다(그룹마다 모드 → 그 그룹의 선행 조건 스테이지). */

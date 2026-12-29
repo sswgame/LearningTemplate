@@ -18,7 +18,7 @@ namespace sw::editor
     {
         struct EditorScreenshotCommandsInternal
         {
-            static EditorScreenshotState& getState() { return editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getScreenshotState(); }
+            static EditorRenderViewSubsystem::ScreenshotState& getState() { return editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getScreenshotState(); }
 
             static void request( string_view path, RHITextureHandle sourceTexture )
             {
@@ -26,7 +26,7 @@ namespace sw::editor
                 if ( absolutePath.has_value() == false )
                     return; // 이름을 잡지 못했다(빈 값) — 이유는 `reserveUniquePath` 가 남겼다
                 // 제 표의 결과만 읽는다 — 같은 실행의 다른 요청(시작 인자 사진 · 미리보기 창)과 섞이지 않는다.
-                EditorPendingScreenshot pending;
+                EditorRenderViewSubsystem::ScreenshotState::PendingScreenshot pending;
                 pending._path   = absolutePath->str();
                 pending._ticket = ScreenshotRequestQueueSubsystem::requestScreenshot( *absolutePath, sourceTexture, RHIFormat::R8G8B8A8_UNORM );
                 if ( pending._ticket != 0 )
@@ -81,7 +81,7 @@ namespace sw::editor
     void EditorScreenshotCommands::update()
     {
         using Internal = EditorScreenshotCommandsInternal;
-        VectorUtil::removeIf( Internal::getState()._listPending, []( const EditorPendingScreenshot& pending )
+        VectorUtil::removeIf( Internal::getState()._listPending, []( const EditorRenderViewSubsystem::ScreenshotState::PendingScreenshot& pending )
         {
             const ScreenshotTicketState state = ScreenshotRequestQueueSubsystem::findScreenshotResult( pending._ticket );
             if ( state == ScreenshotTicketState::Pending )

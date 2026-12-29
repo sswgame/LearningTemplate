@@ -37,6 +37,28 @@
 
 namespace sw
 {
+    /** @brief 겹침 줄(`<Unique>`)의 칸입니다. `<Reference>` 와 달리 owner · attribute 만 받는다. */
+    REFLECT()
+    struct DataCatalogUniqueRow
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _owner;
+        PROPERTY( Required )
+        string _attribute;
+    };
+
+    /** @brief 루트 이름 한 칸을 받는 줄입니다(`<Catalog root>` · `<Cooked root>`). */
+    REFLECT()
+    struct DataCatalogRootRow
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _root;
+    };
+
     namespace
     {
         struct DataCatalogReferenceRulesInternal
@@ -615,3 +637,5 @@ namespace sw
 
 // 표는 코드가 이름으로 읽는다 — 배포 런타임의 카탈로그 읽기도 같은 검사를 하므로 엔진 팩에 담는다.
 SW_ASSET_COOK_ROOT( DataCatalogReferenceTable, ::sw::DataCatalogReferenceRules::kTableAssetID );
+
+#include "DataCatalogReferenceRules.cpp.gen.inl"

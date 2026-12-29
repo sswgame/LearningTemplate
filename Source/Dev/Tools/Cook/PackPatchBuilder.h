@@ -51,22 +51,22 @@ namespace sw
         SecretText            _privateKeyPEM;
     };
 
-    /** @struct PackPatchBuildParams @brief 패치 하나를 만드는 입력입니다. `_signer` 만 선택이고 나머지는 필수입니다. */
-    struct PackPatchBuildParams
-    {
-        optional<PackPatchSigner> _signer{};             ///< 선택. 있으면 패치 목록에 팩 해시와 서명을 적는다. 없으면 서명 없는 패치(스토어가 무결성을 맡는 채널)
-        AbsolutePath              _packsFolder{};        ///< 새 빌드의 기본 팩 폴더(`App --cook-packs` 가 쓴 `-pack-dir`)
-        AbsolutePath              _previousRecordPath{}; ///< 이전 빌드의 내용 목록 파일(`*.packbuild`)
-        string                    _newBuild{};           ///< 새 빌드 번호. 파일 이름에 들어가므로 글자 · 숫자 · `.` · `_` · `-` 만 쓴다
-        AbsolutePath              _outputFolder{};       ///< 패치 팩 · 패치 목록 · 새 빌드의 내용 목록을 쓸 폴더
-        PackWriterDesc            _writerDesc{};         ///< 패치 팩의 압축(팩 쿠킹 설정과 같은 값을 쓴다)
-    };
-
     /** @brief 패치 만들기입니다. 상태가 없습니다. */
     REFLECT( DevReflect )
     struct PackPatchBuilder
     {
         REFLECT_BODY( DevReflect );
+        /** @struct BuildParams @brief 패치 하나를 만드는 입력입니다. `_signer` 만 선택이고 나머지는 필수입니다. */
+        struct BuildParams
+        {
+            optional<PackPatchSigner> _signer{};             ///< 선택. 있으면 패치 목록에 팩 해시와 서명을 적는다. 없으면 서명 없는 패치(스토어가 무결성을 맡는 채널)
+            AbsolutePath              _packsFolder{};        ///< 새 빌드의 기본 팩 폴더(`App --cook-packs` 가 쓴 `-pack-dir`)
+            AbsolutePath              _previousRecordPath{}; ///< 이전 빌드의 내용 목록 파일(`*.packbuild`)
+            string                    _newBuild{};           ///< 새 빌드 번호. 파일 이름에 들어가므로 글자 · 숫자 · `.` · `_` · `-` 만 쓴다
+            AbsolutePath              _outputFolder{};       ///< 패치 팩 · 패치 목록 · 새 빌드의 내용 목록을 쓸 폴더
+            PackWriterDesc            _writerDesc{};         ///< 패치 팩의 압축(팩 쿠킹 설정과 같은 값을 쓴다)
+        };
+
         /** @brief 빌드 번호로 쓸 수 있는 글인지 봅니다(비어 있지 않고 글자 · 숫자 · `.` · `_` · `-` 만). */
         static bool isValidBuildName( string_view build );
 
@@ -79,7 +79,7 @@ namespace sw
          * @brief 이전 빌드 기록과 새 팩의 차이로 패치 팩 · 패치 목록 · 새 빌드의 내용 목록을 `_outputFolder` 에 씁니다.
          * @details 바뀐 파일이 없고 지운 파일도 없으면 거절한다(빈 패치는 배포할 이유가 없다). 새 빌드 번호가 이전과 같아도 거절한다.
          */
-        [[nodiscard]] static bool makePatch( const PackPatchBuildParams& params );
+        [[nodiscard]] static bool makePatch( const BuildParams& params );
 
     private:
         /** @brief 패치 팩 파일 이름입니다(`patch_<빌드>.pack`). 기본 팩 우선순위 규칙의 `patch_` 접두사와 같다. */

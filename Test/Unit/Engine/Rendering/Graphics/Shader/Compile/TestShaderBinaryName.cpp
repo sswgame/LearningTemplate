@@ -79,7 +79,7 @@ SW_TEST_CASE( ShaderBinaryNameTest, CollisionIsADifferentDefineSetUnderTheSameNa
         makeRequest( 0x1111u, { "C=2" } ),        // 해시가 겹친 다른 집합 — 충돌
         makeRequest( 0x2222u, { "C=2" } ),
     };
-    const vector<ShaderBinaryNameCollision> listCollision = ShaderCooker::findBinaryNameCollisions( listRequest );
+    const vector<ShaderCooker::BinaryNameCollision> listCollision = ShaderCooker::findBinaryNameCollisions( listRequest );
     SW_REQUIRE_EQUAL( listCollision.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), listCollision[0]._firstIndex );
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listCollision[0]._secondIndex );

@@ -107,7 +107,7 @@ namespace
         {
             _router.initialize( _cache );
             _scheduler.initialize( _store, 1 );
-            LeaderboardLogicDependencies dependencies;
+            LeaderboardLogic::Dependencies dependencies;
             dependencies._pStore     = &_store;
             dependencies._pRouter    = &_router;
             dependencies._pScheduler = &_scheduler;
@@ -303,7 +303,7 @@ SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWind
     SW_EXPECT_EQUAL( 4, world._database.countRecords( LeaderboardLogic::getScoreExpiryTable() ) );
 
     ServiceTTLRule        scoreRule = LeaderboardLogic::makeScoreTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, kSeasonEnd + kDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount ); // 정산 창 안이다 - 정산이 읽을 점수를 지우지 않는다
     SW_EXPECT_EQUAL( 1, fixture.settle( "season", 1 )._succeededCount );
@@ -355,7 +355,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     ServiceTTLRule scoreRule   = LeaderboardLogic::makeScoreTTLRule( sw::Duration::fromSeconds( 1 ) );
     scoreRule._pBackfillSource = LeaderboardLogic::makeScoreBackfillSource( listBoard );
     scoreRule._backfillVersion = 0;
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, kNow + 2 * kDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._backfilledCount ); // 일간 · 시즌 점수 - 초기화 없는 보드의 점수는 줄이 없다
     SW_EXPECT_EQUAL( 2, report._deletedCount );

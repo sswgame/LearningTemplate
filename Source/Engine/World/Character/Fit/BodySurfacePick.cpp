@@ -29,7 +29,7 @@ namespace sw
                 const float32 weight = listMorphWeight[target];
                 if ( weight == 0.0f )
                     continue;
-                for ( const MeshMorphDelta& delta : listMorphTarget[target]._listDelta )
+                for ( const MeshMorphTarget::Delta& delta : listMorphTarget[target]._listDelta )
                 {
                     if ( delta._vertexIndex < outSurface._listPosition.size() )
                         outSurface._listPosition[delta._vertexIndex] += delta._position * weight;
@@ -97,13 +97,13 @@ namespace sw
                 const bool   bInRange = a < listPosition.size() && b < listPosition.size() && c < listPosition.size();
                 if ( bInRange == false )
                     continue;
-                RayTriangleHit triangleHit{};
+                Ray::TriangleHit triangleHit{};
                 if ( Ray::intersectTriangle( Ray{ origin, direction }, listPosition[a], listPosition[b], listPosition[c], MathUtil::kMaxFloat, triangleHit ) == false )
                     continue;
                 const float32 distance = triangleHit._distance;
                 if ( bHit && distance >= outHit._distance )
                     continue;
-                // u 는 둘째, v 는 셋째 꼭짓점의 무게다(`RayTriangleHit`).
+                // u 는 둘째, v 는 셋째 꼭짓점의 무게다(`Ray::TriangleHit`).
                 const float32 u   = triangleHit._baryU;
                 const float32 v   = triangleHit._baryV;
                 const float32 w   = 1.0f - u - v;

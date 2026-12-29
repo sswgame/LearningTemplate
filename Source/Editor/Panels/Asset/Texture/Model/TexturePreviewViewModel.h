@@ -36,41 +36,6 @@ namespace sw::editor
         uint64                         _contentSerial{ 0 }; ///< 해시를 잰 때의 감시 변경 번호
     };
 
-    /** @brief 창이 그리는 값입니다. */
-    struct TexturePreviewViewState
-    {
-        string              _importedPath;
-        string              _formatName;            ///< DXGI 형식 이름(`DDSFormatRow::_pName`)
-        void*               _pTextureID{ nullptr }; ///< 보일 이미지. 풀기 전이거나 풀 수 없으면 nullptr
-        uint64              _dataBytes{ 0 };        ///< 픽셀 바이트 전체(층 · 밉 모두)
-        uint32              _format{ 0 };           ///< DXGI 형식 번호
-        uint32              _width{ 0 };
-        uint32              _height{ 0 };
-        uint32              _depth{ 1 };
-        uint32              _layerCount{ 1 }; ///< 배열 원소 × 큐브 면. 보이는 것은 첫 층이다
-        uint32              _mipCount{ 0 };   ///< 0 이면 읽은 텍스처가 없다
-        uint32              _mip{ 0 };        ///< 고른 밉
-        uint32              _mipWidth{ 0 };
-        uint32              _mipHeight{ 0 };
-        uint32              _imageWidth{ 0 };                      ///< 다 만든 이미지의 폭. 푸는 동안과 풀 수 없으면 0 이다
-        RenderTargetChannel _channel{ RenderTargetChannel::RGBA }; ///< 고른 채널
-        uint8               _bUndecodable{ SW_FALSE };             ///< CPU 가 풀 수 없는 형식이다(ASTC · ETC2)
-    };
-
-    /** @brief 밉 풀기 잡의 입력입니다. */
-    struct TexturePreviewDecodeInput
-    {
-        shared_ptr<const DDSImageData> _pImage;
-        uint32                         _mip{ 0 };
-    };
-
-    /** @brief 밉 풀기 잡의 결과입니다. */
-    struct TexturePreviewDecodeResult
-    {
-        DecodedTextureMip _mip;
-        bool              _bDecoded{ false };
-    };
-
     /**
      * @class TexturePreviewViewModel
      * @brief 텍스처 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -80,13 +45,34 @@ namespace sw::editor
     class TexturePreviewViewModel final : public EditorDocumentModel<TexturePreviewDocument>
     {
     public:
+        /** @brief 창이 그리는 값입니다. */
+        struct State
+        {
+            string              _importedPath;
+            string              _formatName;            ///< DXGI 형식 이름(`DDSFormatRow::_pName`)
+            void*               _pTextureID{ nullptr }; ///< 보일 이미지. 풀기 전이거나 풀 수 없으면 nullptr
+            uint64              _dataBytes{ 0 };        ///< 픽셀 바이트 전체(층 · 밉 모두)
+            uint32              _format{ 0 };           ///< DXGI 형식 번호
+            uint32              _width{ 0 };
+            uint32              _height{ 0 };
+            uint32              _depth{ 1 };
+            uint32              _layerCount{ 1 }; ///< 배열 원소 × 큐브 면. 보이는 것은 첫 층이다
+            uint32              _mipCount{ 0 };   ///< 0 이면 읽은 텍스처가 없다
+            uint32              _mip{ 0 };        ///< 고른 밉
+            uint32              _mipWidth{ 0 };
+            uint32              _mipHeight{ 0 };
+            uint32              _imageWidth{ 0 };                      ///< 다 만든 이미지의 폭. 푸는 동안과 풀 수 없으면 0 이다
+            RenderTargetChannel _channel{ RenderTargetChannel::RGBA }; ///< 고른 채널
+            uint8               _bUndecodable{ SW_FALSE };             ///< CPU 가 풀 수 없는 형식이다(ASTC · ETC2)
+        };
+
         TexturePreviewViewModel();
 
         /** @brief @p assetPath 가 이 창이 여는 텍스처면 true 입니다 — DDS 자신이거나 임포트하는 자리가 있는 원본 이미지다. */
         [[nodiscard]] static bool isTextureDocument( string_view assetPath );
 
         /** @brief 바뀐 파일을 다시 읽고 이미지를 맞춘 뒤 @p outState 를 채웁니다(그리기 앞에 프레임마다 한 번). */
-        void gather( TexturePreviewViewState& outState );
+        void gather( State& outState );
         /** @brief 보일 채널을 고릅니다. */
         void setChannel( RenderTargetChannel channel );
         /** @brief 볼 밉을 고릅니다. 마지막 밉을 넘으면 마지막 밉입니다. */
@@ -95,6 +81,20 @@ namespace sw::editor
         void releaseTexture();
 
     private:
+        /** @brief 밉 풀기 잡의 입력입니다. */
+        struct DecodeInput
+        {
+            shared_ptr<const DDSImageData> _pImage;
+            uint32                         _mip{ 0 };
+        };
+
+        /** @brief 밉 풀기 잡의 결과입니다. */
+        struct DecodeResult
+        {
+            DecodedTextureMip _mip;
+            bool              _bDecoded{ false };
+        };
+
         expected<ReadResult, string> readDocument( string_view path, TexturePreviewDocument& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, TexturePreviewDocument&& staged, ReadResult result ) noexcept override;
 
@@ -107,10 +107,10 @@ namespace sw::editor
         /** @brief 고를 수 있는 마지막 밉입니다. 읽은 텍스처가 없으면 0 입니다. */
         uint32 getLastMip() const;
         /** @brief 밉을 푸는 워커 본문입니다. */
-        static optional<TexturePreviewDecodeResult> decodeMip( const TexturePreviewDecodeInput& input, const StopToken& stopToken );
+        static optional<DecodeResult> decodeMip( const DecodeInput& input, const StopToken& stopToken );
 
     private:
-        using DecodeJob = EditorBackgroundJob<TexturePreviewDecodeInput, TexturePreviewDecodeResult>;
+        using DecodeJob = EditorBackgroundJob<DecodeInput, DecodeResult>;
 
         TexturePreviewDocument _document;
         string                 _documentPath; ///< 연 문서의 에셋 id(원본일 수 있다)

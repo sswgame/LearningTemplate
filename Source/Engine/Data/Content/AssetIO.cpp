@@ -274,7 +274,7 @@ namespace sw
 
     Error AssetIO::makeUnreadableBinaryError( const AssetID& id, const utf8* pWhat )
     {
-        Error error{ ErrorType::NotFound, "바이너리 에셋을 읽지 못했다" };
+        Error error{ Error::Type::NotFound, "바이너리 에셋을 읽지 못했다" };
         if ( pWhat != nullptr )
             error.appendDetail( pWhat ).appendDetail( " " );
         error.appendDetail( id.view() );

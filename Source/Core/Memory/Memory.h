@@ -17,17 +17,6 @@
 namespace sw
 {
     /**
-     * @struct MemoryAllocationHook
-     * @brief 할당 · 해제 알림을 받는 함수 한 쌍입니다(`Memory::registerAllocationObserver`). 할당한 스레드에서 바로 불립니다.
-     * @details 함수 포인터로 둡니다 — Core 는 받는 쪽(Engine 의 프로파일러 출력)을 모릅니다. 받는 쪽은 할당하지 않아야 합니다(되부름).
-     */
-    struct MemoryAllocationHook
-    {
-        void ( *_pOnAllocate )( const void* pPointer, size_t size, MemoryTag tag ); ///< 사용자 블록 주소 · 요청 크기 · 용도 태그
-        void ( *_pOnFree )( const void* pPointer, MemoryTag tag );                  ///< 관찰 중에 할당된 블록이 풀릴 때만
-    };
-
-    /**
      * @brief `AllocationTracker::recordAllocation` 의 결과입니다. 할당기는 이 값을 블록 헤더에 적고, 해제 때 세었던 블록만 기록기에 돌려줍니다.
      * @details 기록기는 추적을 끈 동안 · 자기 안에서 잡힌 블록을 세지 않습니다. "세었는가" 를 할당 때 정해 블록에 남겨야 해제가
      *          세지 않은 블록을 빼지 않습니다(추적을 켜기 전에 잡은 블록을 켠 뒤에 풀면 태그 바이트가 음수 쪽으로 어긋났다).
@@ -38,7 +27,7 @@ namespace sw
         bool   _bCounted{ false };  ///< 기록기가 이 블록을 세었으면 true. 그때만 해제를 기록기에 알린다
         /**
          * @brief 기록기가 이 블록에 붙인 스탬프입니다(0 이면 없음). 할당기는 뜻을 모르고 블록 헤더에 적어 두었다가 해제 때 그대로 돌려줍니다.
-         * @details 기록기는 이것으로 "측정 창 안에서 태어난 블록인가" 를 가립니다(`MemoryLeakSpan::open`). 창 밖에서 태어난 오래된 블록의
+         * @details 기록기는 이것으로 "측정 창 안에서 태어난 블록인가" 를 가립니다(`MemoryProfiler::LeakSpan::open`). 창 밖에서 태어난 오래된 블록의
          *          해제가 창 안의 증가를 상쇄하지 않게 하는 근거입니다.
          */
         uint32 _windowRound{ 0 };
@@ -84,6 +73,17 @@ namespace sw
     /** @brief 플랫폼 정렬 할당과 바이트 복사 · 채우기 · 비교입니다. */
     struct SW_API Memory
     {
+        /**
+         * @struct AllocationHook
+         * @brief 할당 · 해제 알림을 받는 함수 한 쌍입니다(`Memory::registerAllocationObserver`). 할당한 스레드에서 바로 불립니다.
+         * @details 함수 포인터로 둡니다 — Core 는 받는 쪽(Engine 의 프로파일러 출력)을 모릅니다. 받는 쪽은 할당하지 않아야 합니다(되부름).
+         */
+        struct AllocationHook
+        {
+            void ( *_pOnAllocate )( const void* pPointer, size_t size, MemoryTag tag ); ///< 사용자 블록 주소 · 요청 크기 · 용도 태그
+            void ( *_pOnFree )( const void* pPointer, MemoryTag tag );                  ///< 관찰 중에 할당된 블록이 풀릴 때만
+        };
+
         /**
          * @brief 정렬된 메모리 블록을 할당합니다.
          * @param size 할당할 바이트 수
@@ -209,7 +209,7 @@ namespace sw
         static bool isInCRTHeap();
 
         /** @brief 할당 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
-        using AllocationObserverSubscription = ObserverSlot<const MemoryAllocationHook>::Subscription;
+        using AllocationObserverSubscription = ObserverSlot<const AllocationHook>::Subscription;
         /** @brief 할당 기록기 등록 토큰입니다. 토큰이 사라지면 기록기를 뗍니다. */
         using AllocationTrackerSubscription = ObserverSlot<AllocationTracker>::Subscription;
 
@@ -219,7 +219,7 @@ namespace sw
          *          알리면 받는 쪽(Tracy)은 짝 없는 해제로 기록을 멈춥니다. 관찰자는 하나이고 이미 걸려 있으면 이중 등록 단언입니다(덮어쓰지 않는다).
          *          @p pObserver 는 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static AllocationObserverSubscription registerAllocationObserver( const MemoryAllocationHook* pObserver );
+        [[nodiscard]] static AllocationObserverSubscription registerAllocationObserver( const AllocationHook* pObserver );
 
         /**
          * @brief 할당 기록기를 겁니다. 먼저 건 기록기가 주인이라 이미 걸려 있으면 빈 토큰입니다(`isActive()` 가 false — 엔진 기록기가 걸린 뒤 테스트의 지역 기록기).

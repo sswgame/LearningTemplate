@@ -35,15 +35,6 @@ namespace sw
         bool _bBreaksCombo{ false };
     };
 
-    /** @brief 판정 결과입니다. */
-    struct TimingResult
-    {
-        const TimingWindow* _pWindow{ nullptr }; ///< 없으면 창 밖(누름을 무시하거나 놓침으로)
-        float32             _offset{ 0.0f };     ///< 누른 시각 - 목표 시각. 음수면 이르다
-
-        bool isHit() const { return _pWindow != nullptr; }
-    };
-
     /**
      * @class TimingJudge
      * @brief 창은 좁은 것부터 봅니다. 이른 쪽과 늦은 쪽 폭을 따로 둘 수 있습니다. 입력 지연을 보정하려고 늦게 누르는 쪽을 너그럽게 둘 때 씁니다.
@@ -52,6 +43,15 @@ namespace sw
     class SW_GAME_API TimingJudge
     {
     public:
+        /** @brief 판정 결과입니다. */
+        struct Result
+        {
+            const TimingWindow* _pWindow{ nullptr }; ///< 없으면 창 밖(누름을 무시하거나 놓침으로)
+            float32             _offset{ 0.0f };     ///< 누른 시각 - 목표 시각. 음수면 이르다
+
+            bool isHit() const { return _pWindow != nullptr; }
+        };
+
         void setWindows( const vector<TimingWindow>& listWindow );
         /**
          * @brief `<Window>` 자식들을 읽습니다. 깨진 값 · 음수 폭이 있으면 오류를 남기고 창 표를 바꾸지 않은 채 false 입니다.
@@ -59,7 +59,7 @@ namespace sw
          */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context, bool ( *pfnOtherSchema )( const utf8* pName ) = nullptr );
 
-        TimingResult judge( float32 targetTime, float32 pressTime ) const;
+        Result judge( float32 targetTime, float32 pressTime ) const;
         /** @brief 목표 @p targetTime 의 모든 창의 늦은 쪽이 닫히는 시각입니다. 놓침은 이 시각에 일어난 일이라, 여러 일을 시각 순으로 줄 세울 때 이 값을 키로 쓴다(갱신을 쪼갠 정도에 순서가 달라지지 않는다). */
         float32 computeExpiryTime( float32 targetTime ) const;
         /** @brief 목표가 지나 모든 창의 늦은 쪽이 닫혔는가입니다(놓침 처리). */

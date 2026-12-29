@@ -152,7 +152,7 @@ namespace sw::editor
              * @return 줄을 눌렀으면 true 입니다(그 줄을 고른다).
              */
             template <typename TMakeLayout, typename TDrawRow>
-            static bool drawResultList( const EditorSectionDesc& resultsDesc, const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, ListSelection& inoutSelection,
+            static bool drawResultList( const EditorChrome::SectionDesc& resultsDesc, const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, ListSelection& inoutSelection,
                                         EditorListScrollFollow& inoutScrollFollow, TMakeLayout&& makeLayout, TDrawRow&& drawRow )
             {
                 bool bClicked = false;
@@ -319,7 +319,7 @@ namespace sw::editor
     bool QuickSearchPopup::drawResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding )
     {
         using Internal = QuickSearchPopupInternal;
-        editor::EditorSectionDesc resultsDesc{};
+        editor::EditorChrome::SectionDesc resultsDesc{};
         resultsDesc._pID = "##qlResults";
         return Internal::drawResultList(
             resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
@@ -335,7 +335,7 @@ namespace sw::editor
 
     bool QuickSearchPopup::drawPaletteResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth )
     {
-        editor::EditorSectionDesc resultsDesc{};
+        editor::EditorChrome::SectionDesc resultsDesc{};
         resultsDesc._pID   = "##PaletteResults";
         resultsDesc._flags = editor::EditorSectionFlags::Border;
         return QuickSearchPopupInternal::drawResultList(
@@ -384,8 +384,8 @@ namespace sw::editor
         pollFileIndex();
 
         // 입구마다 겉모양(크기 · 안내 글 · 결과 줄)이 갈린다. 검색 · 선택 · 색인 · 실행은 하나다.
-        const bool                      bQuickOpen = _mode == QuickSearchMode::QuickOpen;
-        editor::EditorSearchOverlayDesc overlayDesc{};
+        const bool                              bQuickOpen = _mode == QuickSearchMode::QuickOpen;
+        editor::EditorChrome::SearchOverlayDesc overlayDesc{};
         overlayDesc._pID          = bQuickOpen ? "##QuickSearchOverlay" : "##CommandPalette";
         overlayDesc._pOpen        = &inoutbKeepOpen;
         overlayDesc._size         = bQuickOpen ? EditorTextExtent::ofText( QuickSearchPopupInternal::kQuickOpenColumns, QuickSearchPopupInternal::kQuickOpenRows )

@@ -141,10 +141,10 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
 SW_TEST_CASE( MeshImpostorTest, BakeWritesAlbedoNormalDepthIntoFrame )
 {
     const MeshAssetData         quad = MeshImpostorTestInternal::makeQuad();
-    vector<MeshImpostorSurface> listSurface( 1 );
+    vector<MeshImpostor::Surface> listSurface( 1 );
     listSurface[0]._baseColor = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
     MeshImpostor      impostor{};
-    MeshImpostorAtlas atlas{};
+    MeshImpostor::Atlas atlas{};
     SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, listSurface, 4, 16, impostor, atlas ) );
     SW_EXPECT_EQUAL( 64u, atlas._size );
     SW_EXPECT_NEAR( MathUtil::sqrt( 0.5f ), impostor._radius, 1.0e-5f );
@@ -178,9 +178,9 @@ SW_TEST_CASE( MeshImpostorTest, BakedDepthDecodesToSurfaceHeight )
     MeshAssetData     data{};
     MeshImpostorTestInternal::appendQuad( data, 0.25f, kPlaneOffset );
     MeshImpostorTestInternal::appendQuad( data, 0.5f, -kPlaneOffset );
-    vector<MeshImpostorSurface> listSurface( 1 );
+    vector<MeshImpostor::Surface> listSurface( 1 );
     MeshImpostor                impostor{};
-    MeshImpostorAtlas           atlas{};
+    MeshImpostor::Atlas           atlas{};
     SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), data, listSurface, 4, 16, impostor, atlas ) );
 
     const MeshImpostor::FrameBlend front = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
@@ -203,9 +203,9 @@ SW_TEST_CASE( MeshImpostorTest, BakeFlipsBackFaceNormalByWinding )
 {
     MeshAssetData quad = MeshImpostorTestInternal::makeQuad();
     quad._listIndex    = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
-    vector<MeshImpostorSurface> listSurface( 1 );
+    vector<MeshImpostor::Surface> listSurface( 1 );
     MeshImpostor                impostor{};
-    MeshImpostorAtlas           atlas{};
+    MeshImpostor::Atlas           atlas{};
     SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, listSurface, 4, 16, impostor, atlas ) );
     const MeshImpostor::FrameBlend front  = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
     const size_t                   center = ( ( static_cast<size_t>( front._arrFrameY[0] ) * 16u + 8u ) * atlas._size + static_cast<size_t>( front._arrFrameX[0] ) * 16u + 8u ) * 4u;
@@ -219,12 +219,12 @@ SW_TEST_CASE( MeshImpostorTest, BakeRefusesOutOfRangeSettings )
     SW_EXPECT_LOG( "MeshImpostor.BakeSettings" );
     SW_EXPECT_LOG( "MeshImpostor.BakeInput" );
     const MeshAssetData         quad = MeshImpostorTestInternal::makeQuad();
-    vector<MeshImpostorSurface> listSurface( 1 );
+    vector<MeshImpostor::Surface> listSurface( 1 );
     MeshImpostor                impostor{};
-    MeshImpostorAtlas           atlas{};
+    MeshImpostor::Atlas           atlas{};
     SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, listSurface, 5, 16, impostor, atlas ) );
     SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, listSurface, 4, 24, impostor, atlas ) );
-    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, vector<MeshImpostorSurface>( 2 ), 4, 16, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, vector<MeshImpostor::Surface>( 2 ), 4, 16, impostor, atlas ) );
     SW_EXPECT_FALSE( impostor.isValid() );
 }
 

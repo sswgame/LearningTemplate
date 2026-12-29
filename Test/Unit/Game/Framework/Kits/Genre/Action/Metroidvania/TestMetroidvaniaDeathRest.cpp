@@ -508,7 +508,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._defense._type == sw::DefenseType::Hit );
     duelist.pressGuard();
     duelist.update( sw::GameSeconds{ 0.25f } );
-    sw::MetroidvaniaHitResult result = duelist.receiveAttack( 10.0f, 5.0f );
+    sw::MetroidvaniaCombatant::HitResult result = duelist.receiveAttack( 10.0f, 5.0f );
     SW_EXPECT_TRUE( result._defense._type == sw::DefenseType::Parried );
     SW_EXPECT_EQUAL( sw::hashed_string( "Perfect" ), result._defense._grade );
     SW_EXPECT_NEAR( 0.0f, result._healthDamage, kDuelTolerance );
@@ -540,7 +540,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
     sw::MetroidvaniaCombatant& duelist = fixture.get();
 
     duelist.setDamageTakenScale( 2.0f );
-    sw::MetroidvaniaHitResult result = duelist.receiveAttack( 5.0f, 4.0f );
+    sw::MetroidvaniaCombatant::HitResult result = duelist.receiveAttack( 5.0f, 4.0f );
     SW_EXPECT_TRUE( result._defense._type == sw::DefenseType::Hit );
     SW_EXPECT_NEAR( 10.0f, result._healthDamage, kDuelTolerance );
     SW_EXPECT_NEAR( 26.0f, duelist.getHealthStateMachine().getPoise(), kDuelTolerance );
@@ -586,7 +586,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
     const float32 arrDamage[] = { -50.0f, std::numeric_limits<float32>::quiet_NaN() };
     for ( const float32 damage : arrDamage )
     {
-        const sw::MetroidvaniaHitResult result = duelist.receiveAttack( damage, damage );
+        const sw::MetroidvaniaCombatant::HitResult result = duelist.receiveAttack( damage, damage );
         SW_EXPECT_TRUE( result._defense._type == sw::DefenseType::Blocked );
         SW_EXPECT_NEAR( 0.0f, result._healthDamage, kDuelTolerance );
         SW_EXPECT_NEAR( 100.0f, duelist.getStamina().getValue(), kDuelTolerance );
@@ -647,7 +647,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
     SW_EXPECT_FALSE( isRiposteReady( attacker ) );
     SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 
-    const sw::MetroidvaniaHitResult staggered = target.receiveAttack( 1.0f, 30.0f );
+    const sw::MetroidvaniaCombatant::HitResult staggered = target.receiveAttack( 1.0f, 30.0f );
     SW_EXPECT_TRUE( staggered._bStaggered == SW_TRUE );
     SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
     SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance ); // 무너진 동안은 계속이다

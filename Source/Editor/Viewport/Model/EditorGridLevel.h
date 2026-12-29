@@ -11,11 +11,16 @@
 
 namespace sw::editor
 {
-    struct EditorGridLineStyle;
-
     /** @brief 이번 프레임의 격자 간격 단계입니다. */
     struct EditorGridLevel
     {
+        /** @brief 선 하나의 표시 속성입니다. */
+        struct LineStyle
+        {
+            float32 _visibility{ 1.0f };  ///< 0..1 범위다. 단계가 바뀌는 동안 사라지는 가는 선은 0 이 된다
+            float32 _majorWeight{ 0.0f }; ///< 0..1 범위다. 1 이면 굵은 선의 색과 두께를 쓴다
+        };
+
         float32 _step{ 1.0f };        ///< 가는 선 간격(월드 m). 1, 10, 100 중 하나다
         float32 _coarseBlend{ 0.0f }; ///< 0..1 범위다. 1 에 가까울수록 가는 선이 사라지고 굵은 선 판정이 다음 단계(간격 × 10)로 넘어간다
         float32 _radius{ 20.0f };     ///< 격자를 그리는 반지름(월드 m). 가장자리로 갈수록 흐려진다
@@ -48,17 +53,10 @@ namespace sw::editor
          * @details 다음 간격의 배수가 아닌 선은 `_coarseBlend` 만큼 흐려지고, 굵은 선의 가중치는 이번 단계(`kMajorEvery` 배수)와 다음 단계
          *          (`kMajorEvery × kLevelRatio` 배수) 사이를 섞는다. 그래서 단계 경계 양쪽에서 같은 월드 선이 같은 모양이다.
          */
-        [[nodiscard]] static EditorGridLineStyle evaluateLine( int64 worldIndex, const EditorGridLevel& level );
+        [[nodiscard]] static LineStyle evaluateLine( int64 worldIndex, const EditorGridLevel& level );
 
         /** @brief 격자 중심에서 @p distance 떨어진 점의 가장자리 흐림을 구합니다. 1 이 또렷하고 0 이 안 보임입니다. */
         [[nodiscard]] static float32 computeEdgeFade( float32 distance, float32 radius );
-    };
-
-    /** @brief 선 하나의 표시 속성입니다. */
-    struct EditorGridLineStyle
-    {
-        float32 _visibility{ 1.0f };  ///< 0..1 범위다. 단계가 바뀌는 동안 사라지는 가는 선은 0 이 된다
-        float32 _majorWeight{ 0.0f }; ///< 0..1 범위다. 1 이면 굵은 선의 색과 두께를 쓴다
     };
 
     /**

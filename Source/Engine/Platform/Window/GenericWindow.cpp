@@ -25,7 +25,7 @@ namespace sw
         /** @brief 현재 플랫폼에 맞는 GenericWindow 인스턴스를 만들어 반환합니다. */
         unique_ptr<GenericWindow> createPlatformWindow()
         {
-            const WindowPlatformFactory* const pFactory = WindowPlatform::find();
+            const WindowPlatform::Factory* const pFactory = WindowPlatform::find();
             return pFactory != nullptr ? pFactory->_pfnCreateWindow() : nullptr;
         }
     } // namespace

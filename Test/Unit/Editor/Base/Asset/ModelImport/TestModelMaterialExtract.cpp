@@ -161,7 +161,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, RemappedSlotsAreSkippedAndTakenTargetsRe
     SW_REQUIRE_TRUE( FileUtil::writeFile( taken, "hand" ).has_value() );
     const expected<uint32> refused = ModelMaterialExtract::extract( model._sourcePath );
     SW_REQUIRE_FALSE( refused.has_value() );
-    SW_EXPECT_TRUE( refused.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( refused.error().type() == Error::Type::AlreadyExists );
     SW_EXPECT_FALSE( FileUtil::exists( ModelMaterialExtractTestAccess::makeExtractPath( model._sourcePath, "metal" ) ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, model.readMeta()._listMaterialRemap.size() );
     string handText;

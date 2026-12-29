@@ -380,7 +380,7 @@ namespace sw
     {
         Process proc;
         if ( proc.launch( command, params ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "could not launch the command", command.toCommandLine() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "could not launch the command", command.toCommandLine() } );
 
         string line;
         while ( proc.readOutputLine( line ) )

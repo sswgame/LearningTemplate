@@ -44,22 +44,6 @@ namespace sw
         int32 _maxRecordCount{ 0 };
     };
 
-    /** @brief 명단에서 읽은 계정 하나의 자리입니다. 나가면 이 자리를 채워 달라고 맡긴다(`MatchBackfillSink::submitPlayerLeft`). */
-    struct MatchPlayerSlot
-    {
-        string               _modeID{};
-        uint64               _matchID{ 0 };
-        uint64               _ticketID{ 0 };                ///< 이 자리를 준 티켓이다(로비 경기는 0). 같은 경기에 백필로 다시 들어온 사람은 티켓이 다르다
-        AccountID            _ownerID{ kInvalidAccountID }; ///< 이 자리를 준 명단의 방장이다(`MatchFormed::_ownerID`)
-        UnixMilliseconds     _expires{};
-        UnixMilliseconds     _placed{}; ///< 이 자리를 준 명단의 배정 시각(`MatchFormed::_placed`)이다. 버스와 기록은 순서 없이 온다 — 더 오래된 명단은 자리를 바꾸지 않는다
-        int32                _team{ 0 };
-        int32                _teamCount{ 0 };
-        int32                _averageRating{ 0 };
-        uint8                _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
-        vector<LobbySetting> _listSetting{};      ///< 로비 경기의 방 설정이다. 설정 없는 백필 명단은 같은 경기의 값을 두고 간다
-    };
-
     struct CacheReply;
 
     class CacheStoreRouter;
@@ -74,6 +58,22 @@ namespace sw
     class SW_KIT_SERVER_API MatchServerRoster final : public IConnectAdmission
     {
     public:
+        /** @brief 명단에서 읽은 계정 하나의 자리입니다. 나가면 이 자리를 채워 달라고 맡긴다(`MatchBackfillSink::submitPlayerLeft`). */
+        struct PlayerSlot
+        {
+            string               _modeID{};
+            uint64               _matchID{ 0 };
+            uint64               _ticketID{ 0 };                ///< 이 자리를 준 티켓이다(로비 경기는 0). 같은 경기에 백필로 다시 들어온 사람은 티켓이 다르다
+            AccountID            _ownerID{ kInvalidAccountID }; ///< 이 자리를 준 명단의 방장이다(`MatchFormed::_ownerID`)
+            UnixMilliseconds     _expires{};
+            UnixMilliseconds     _placed{}; ///< 이 자리를 준 명단의 배정 시각(`MatchFormed::_placed`)이다. 버스와 기록은 순서 없이 온다 — 더 오래된 명단은 자리를 바꾸지 않는다
+            int32                _team{ 0 };
+            int32                _teamCount{ 0 };
+            int32                _averageRating{ 0 };
+            uint8                _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
+            vector<LobbySetting> _listSetting{};      ///< 로비 경기의 방 설정이다. 설정 없는 백필 명단은 같은 경기의 값을 두고 간다
+        };
+
         REFLECT_BODY( DevReflect );
         MatchServerRoster();
         ~MatchServerRoster() override;
@@ -102,11 +102,11 @@ namespace sw
         /** @brief 경기 @p matchID 에 남은(꺼내지 않은) 자리 수입니다. 서버 루프에서 부릅니다. */
         int32 getSeatCount( uint64 matchID ) const;
         /** @brief 계정 @p accountID 의 자리를 꺼냅니다(한 번만 — 같은 사람이 두 번 나가도 자리 하나). 꺼낸 뒤에는 그 계정을 받지 않습니다. 명단에 없거나 이미 꺼냈으면 false 입니다. 서버 루프에서 부릅니다. */
-        [[nodiscard]] bool takeSeat( AccountID accountID, MatchPlayerSlot& outSeat );
+        [[nodiscard]] bool takeSeat( AccountID accountID, PlayerSlot& outSeat );
         /** @brief @p callerID 가 @p targetID 와 같은 경기에 앉아 있고 그 경기의 방장이면 true 입니다. 다른 경기의 사람 · 자리를 내놓은 방장은 false 입니다. 서버 루프에서 부릅니다. */
         bool isMatchOwner( AccountID callerID, AccountID targetID ) const;
         /** @brief 계정 @p accountID 의 자리입니다. 명단에 없으면 nullptr 입니다. 서버 루프에서 부릅니다. */
-        const MatchPlayerSlot* findSeat( AccountID accountID ) const;
+        const PlayerSlot* findSeat( AccountID accountID ) const;
 
     private:
         void onListReply( const CacheReply& reply );
@@ -123,7 +123,7 @@ namespace sw
         unordered_map<AccountID, UnixMilliseconds> _mapAccountToExpires SW_GUARDED_BY( _mutex ); ///< 접속 예정자와 받는 시한이다
         mutable uint8 _bReadRequested                                   SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
         unordered_map<string, UnixMilliseconds>                         _mapRecordToExpires;     ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다
-        unordered_map<AccountID, MatchPlayerSlot>                       _mapAccountToSeat;       ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
+        unordered_map<AccountID, PlayerSlot>                            _mapAccountToSeat;       ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
         CacheStoreRouter*                                               _pRouter;
         Subscription                                                    _replyOwner; ///< 라우터 답의 주인 몫(`startReading` 이 열고 `shutdown` 이 놓는다)
         uint64                                                          _serverID;

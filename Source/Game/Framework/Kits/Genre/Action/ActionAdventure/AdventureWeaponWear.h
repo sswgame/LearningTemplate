@@ -32,16 +32,6 @@ namespace sw
         float32 _warningRatio{ 0.0f }; ///< 남은 내구도가 최대값의 이 비율 아래면 경고한다(무기 아이콘이 깜빡인다)
     };
 
-    /** @brief 한 번 친 결과입니다. */
-    struct AdventureStrikeResult
-    {
-        hashed_string _itemID{};
-        float32       _damage{ 0.0f };
-        float32       _durabilityLeft{ 0.0f };
-        uint8         _bBroke{ SW_FALSE };
-        uint8         _bWarning{ SW_FALSE }; ///< 이번에 경고 구간에 들어섰다(한 번만 true 가 된다)
-    };
-
     /**
      * @class AdventureWeaponWear
      * @brief 규칙만 가지고 상태는 없습니다. 무기는 인벤토리 슬롯 하나입니다.
@@ -49,6 +39,16 @@ namespace sw
     class SW_KIT_API AdventureWeaponWear
     {
     public:
+        /** @brief 한 번 친 결과입니다. */
+        struct StrikeResult
+        {
+            hashed_string _itemID{};
+            float32       _damage{ 0.0f };
+            float32       _durabilityLeft{ 0.0f };
+            uint8         _bBroke{ SW_FALSE };
+            uint8         _bWarning{ SW_FALSE }; ///< 이번에 경고 구간에 들어섰다(한 번만 true 가 된다)
+        };
+
         AdventureWeaponWear();
 
         void setSettings( const AdventureWeaponWearRules& settings ) { _settings = settings; }
@@ -57,7 +57,7 @@ namespace sw
          * @brief @p slot 의 무기로 칩니다. 빈 슬롯이면 피해가 0입니다.
          * @param bThrown 던지기이면 `_wearPerThrow` 만큼 닳는다
          */
-        AdventureStrikeResult strike( Inventory& inventory, int32 slot, float32 baseDamage, bool bThrown = false ) const;
+        StrikeResult strike( Inventory& inventory, int32 slot, float32 baseDamage, bool bThrown = false ) const;
 
     private:
         AdventureWeaponWearRules _settings;

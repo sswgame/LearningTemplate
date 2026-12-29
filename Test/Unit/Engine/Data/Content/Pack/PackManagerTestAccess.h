@@ -26,7 +26,7 @@ namespace sw
         static size_t getMountedPackCount( const PackManager& self )
         {
             scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kVfsMutexField ) ) };
-            return test::ReflectedFieldRead::readReference<vector<MountedPack>>( self, kListMountedPackField ).size();
+            return test::ReflectedFieldRead::readReference<vector<PackManager::MountedPack>>( self, kListMountedPackField ).size();
         }
         static bool mountPack( PackManager& self, const DiskPath& packFilePath, int32 priority = 0 ) { return test::ReflectedMethod<bool( const DiskPath&, int32 )>::call( self, kMountPack, packFilePath, priority ); }
     };

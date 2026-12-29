@@ -24,9 +24,9 @@ namespace sw
             static constexpr float32 kMinSegmentLength = MathUtil::kLooseEpsilon;
 
             /** @brief 중심선 꺾은선 투영을 트랙 투영(옆 비킴 포함)으로 바꿉니다. */
-            static KartTrackProjection toTrackProjection( const SplineProjection& hit, const float3& position )
+            static KartTrack::Projection toTrackProjection( const SplinePath::Projection& hit, const float3& position )
             {
-                KartTrackProjection result;
+                KartTrack::Projection result;
                 result._position = hit._position;
                 result._tangent  = hit._flatTangent;
                 result._distance = hit._distance;
@@ -124,7 +124,7 @@ namespace sw
         }
         for ( const KartBoostPadDef& pad : _def._listBoostPad )
         {
-            KartBoostPad boostPad;
+            BoostPad boostPad;
             boostPad._def      = pad;
             boostPad._distance = wrapDistance( pad._at * getLength() );
             _listBoostPad.push_back( boostPad );
@@ -132,29 +132,29 @@ namespace sw
         return true;
     }
 
-    KartTrackProjection KartTrack::project( const float3& position ) const
+    KartTrack::Projection KartTrack::project( const float3& position ) const
     {
         if ( isValid() == false )
-            return KartTrackProjection{};
+            return Projection{};
         return KartTrackInternal::toTrackProjection( _spline.projectFlatOnTable( position ), position );
     }
 
-    KartTrackProjection KartTrack::project( const float3& position, float32 hintDistance, float32 searchRange ) const
+    KartTrack::Projection KartTrack::project( const float3& position, float32 hintDistance, float32 searchRange ) const
     {
         if ( isValid() == false )
-            return KartTrackProjection{};
+            return Projection{};
         return KartTrackInternal::toTrackProjection( _spline.projectFlatOnTable( position, hintDistance, searchRange ), position );
     }
 
-    KartTrackFrame KartTrack::sample( float32 distance ) const
+    KartTrack::Frame KartTrack::sample( float32 distance ) const
     {
-        KartTrackFrame frame;
+        Frame frame;
         if ( isValid() == false )
             return frame;
-        const SplineProjection hit = _spline.sampleOnTable( distance );
-        frame._position            = hit._position;
-        frame._tangent             = hit._flatTangent;
-        frame._right               = hit.getFlatRight();
+        const SplinePath::Projection hit = _spline.sampleOnTable( distance );
+        frame._position                  = hit._position;
+        frame._tangent                   = hit._flatTangent;
+        frame._right                     = hit.getFlatRight();
         return frame;
     }
 
@@ -180,15 +180,15 @@ namespace sw
 
     int32 KartTrack::computeGateCrossing( int32 gateIndex, const float3& from, const float3& to ) const
     {
-        const KartTrackGate* const pGate = VectorUtil::findAt( _listGate, gateIndex );
+        const Gate* const pGate = VectorUtil::findAt( _listGate, gateIndex );
         if ( pGate == nullptr )
             return 0;
-        const KartTrackGate& gate  = *pGate;
-        const float32        moveX = to._x - from._x;
-        const float32        moveZ = to._z - from._z;
-        const float32        gateX = gate._right._x - gate._left._x;
-        const float32        gateZ = gate._right._z - gate._left._z;
-        const float32        denom = KartTrackInternal::computeFlatCross( moveX, moveZ, gateX, gateZ );
+        const Gate&   gate  = *pGate;
+        const float32 moveX = to._x - from._x;
+        const float32 moveZ = to._z - from._z;
+        const float32 gateX = gate._right._x - gate._left._x;
+        const float32 gateZ = gate._right._z - gate._left._z;
+        const float32 denom = KartTrackInternal::computeFlatCross( moveX, moveZ, gateX, gateZ );
         if ( MathUtil::abs( denom ) < KartTrackInternal::kMinSegmentLength )
             return 0;
         // from + move*s = left + gate*u, s ∈ (0, 1], u ∈ [0, 1] 이다. 엔드포인트에서 시작한 이동은 이미 지난 것이므로 0 은 뺀다.
@@ -206,12 +206,12 @@ namespace sw
     {
         if ( _listBoostPad.empty() )
             return nullopt;
-        const KartTrackProjection projection = project( position );
+        const Projection projection = project( position );
         for ( size_t padIndex = 0; padIndex < _listBoostPad.size(); ++padIndex )
         {
-            const KartBoostPad& pad   = _listBoostPad[padIndex];
-            const float32       along = MathUtil::abs( computeSignedGap( pad._distance, projection._distance ) );
-            const float32       side  = MathUtil::abs( projection._offset - pad._def._offset );
+            const BoostPad& pad   = _listBoostPad[padIndex];
+            const float32   along = MathUtil::abs( computeSignedGap( pad._distance, projection._distance ) );
+            const float32   side  = MathUtil::abs( projection._offset - pad._def._offset );
             if ( along <= pad._def._length * 0.5f && side <= pad._def._width * 0.5f )
                 return static_cast<int32>( padIndex );
         }
@@ -223,7 +223,7 @@ namespace sw
         const optional<int32> pad  = motor.isAirborne() ? nullopt : findBoostPadAt( motor.getPosition() );
         const bool            bNew = pad.has_value() && *pad != inoutLastPad;
         if ( motor.isAirborne() == false )
-            inoutLastPad = pad.value_or( constant::InvalidIndex::kInt32 ); // 저장 상태 칸(`KartRacer::_lastBoostPad`)의 "패드 밖"
+            inoutLastPad = pad.value_or( constant::InvalidIndex::kInt32 ); // 저장 상태 칸(`KartRace::Racer::_lastBoostPad`)의 "패드 밖"
         if ( bNew == false )
             return false;
         const KartBoostPadDef& def = _listBoostPad[static_cast<size_t>( *pad )]._def;
@@ -265,8 +265,8 @@ namespace sw
         VehicleSurface surface;
         if ( isValid() == false )
             return surface;
-        const KartTrackProjection projection = project( float3{ x, 0.0f, z } );
-        surface._rollingResistance           = _def._rollingResistance;
+        const Projection projection = project( float3{ x, 0.0f, z } );
+        surface._rollingResistance  = _def._rollingResistance;
         if ( MathUtil::abs( projection._offset ) > _def._width * 0.5f )
             surface._speedScale = _def._offroadScale;
         for ( const KartSurfaceZoneDef& zone : _def._listSurfaceZone )
@@ -282,7 +282,7 @@ namespace sw
         return surface;
     }
 
-    bool KartTrack::isInZone( const KartSurfaceZoneDef& zone, const KartTrackProjection& projection ) const
+    bool KartTrack::isInZone( const KartSurfaceZoneDef& zone, const Projection& projection ) const
     {
         const bool bAlong = isWithinSpan( projection._distance, zone._from * getLength(), zone._to * getLength() );
         return bAlong && zone._minOffset <= projection._offset && projection._offset <= zone._maxOffset;
@@ -292,7 +292,7 @@ namespace sw
     {
         if ( isValid() == false )
             return nullptr;
-        const KartTrackProjection projection = project( position );
+        const Projection projection = project( position );
         for ( const KartSurfaceZoneDef& zone : _def._listSurfaceZone )
         {
             if ( zone._type == type && isInZone( zone, projection ) )
@@ -301,11 +301,11 @@ namespace sw
         return nullptr;
     }
 
-    KartTrackGate KartTrack::makeGate( float32 distance ) const
+    KartTrack::Gate KartTrack::makeGate( float32 distance ) const
     {
-        const KartTrackFrame frame     = sample( distance );
-        const float32        halfWidth = _def._width * 0.5f + MathUtil::max( 0.0f, _def._gateMargin );
-        KartTrackGate        gate;
+        const Frame   frame     = sample( distance );
+        const float32 halfWidth = _def._width * 0.5f + MathUtil::max( 0.0f, _def._gateMargin );
+        Gate          gate;
         gate._distance = wrapDistance( distance );
         gate._forward  = frame._tangent;
         gate._left     = frame.makePoint( -halfWidth );

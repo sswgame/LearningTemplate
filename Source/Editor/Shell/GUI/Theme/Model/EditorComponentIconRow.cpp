@@ -23,15 +23,15 @@ namespace sw::editor
     {
         struct EditorComponentIconRowInternal
         {
-            static EditorComponentIconName makeRow( string_view iconName, string_view colorName, bool bBillboard )
+            static EditorWidgetStateSubsystem::ComponentIconCache::Name makeRow( string_view iconName, string_view colorName, bool bBillboard )
             {
-                return EditorComponentIconName{ hashed_string{ iconName }, hashed_string{ string_view{ EditorComponentIconTable::makeColorKey( colorName ) } }, bBillboard };
+                return EditorWidgetStateSubsystem::ComponentIconCache::Name{ hashed_string{ iconName }, hashed_string{ string_view{ EditorComponentIconTable::makeColorKey( colorName ) } }, bBillboard };
             }
 
-            static EditorComponentIconName findRowUncached( const TypeInfo* pType )
+            static EditorWidgetStateSubsystem::ComponentIconCache::Name findRowUncached( const TypeInfo* pType )
             {
                 const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
-                for ( const TypeInfo* pCurrent : pType != nullptr ? pType->getTypeChain() : TypeChain{} )
+                for ( const TypeInfo* pCurrent : pType != nullptr ? pType->getTypeChain() : TypeInfo::Chain{} )
                 {
                     const string* pIcon = pCurrent->findCustomMeta( "Icon" );
                     if ( pIcon == nullptr )
@@ -48,10 +48,10 @@ namespace sw::editor
             }
 
             /** @brief 지금 타입 테이블 세대의 캐시입니다. 모듈 언로드 · 리로드면 같은 주소에 다른 타입이 올 수 있다 — 세대가 바뀌면 비운다. */
-            static EditorComponentIconCache& getValidCache()
+            static EditorWidgetStateSubsystem::ComponentIconCache& getValidCache()
             {
-                EditorComponentIconCache& cache      = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getComponentIconCache();
-                const uint32              generation = editor::EditorSubsystem::getSubsystem<TypeRegistry>().getGeneration();
+                EditorWidgetStateSubsystem::ComponentIconCache& cache      = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getComponentIconCache();
+                const uint32                                    generation = editor::EditorSubsystem::getSubsystem<TypeRegistry>().getGeneration();
                 if ( cache._generation != generation )
                 {
                     if ( cache._generation != constant::InvalidIndex::kUint32 ) // 처음은 기동이 봤다(`ImGuiEditor::initializeEditorScope`)
@@ -76,7 +76,7 @@ namespace sw::editor
                 return bIcon && bColor;
             }
 
-            static EditorComponentIconRow resolve( const EditorComponentIconName& row )
+            static EditorComponentIconRow resolve( const EditorWidgetStateSubsystem::ComponentIconCache::Name& row )
             {
                 return EditorComponentIconRow{ EditorIconGlyphTable::findPublishedGlyph( row._iconName ), EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().findColor( row._colorKey ), row._bBillboard };
             }
@@ -110,8 +110,8 @@ namespace sw::editor
     {
         if ( pType == nullptr )
             return EditorComponentIconRowInternal::resolve( EditorComponentIconRowInternal::findRowUncached( pType ) );
-        EditorComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
-        auto                      iter  = cache._mapRow.find( pType );
+        EditorWidgetStateSubsystem::ComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
+        auto                                            iter  = cache._mapRow.find( pType );
         if ( iter == cache._mapRow.end() )
             iter = cache._mapRow.emplace( pType, EditorComponentIconRowInternal::findRowUncached( pType ) ).first;
         return EditorComponentIconRowInternal::resolve( iter->second );
@@ -127,7 +127,7 @@ namespace sw::editor
             if ( row._bBillboard )
                 return row;
         }
-        EditorComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
+        EditorWidgetStateSubsystem::ComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
         if ( cache._bObjectRow == false )
         {
             const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();

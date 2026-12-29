@@ -104,7 +104,7 @@ namespace
             return true;
         }
 
-        const TrampolinePlayer& body( int32 player ) const { return *_arena.findPlayer( player ); }
+        const TrampolineArena::Player& body( int32 player ) const { return *_arena.findPlayer( player ); }
 
         void step( int32 stepCount = 1 )
         {
@@ -804,7 +804,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
     SW_EXPECT_NEAR( 0.5f, PartyArenaTestUtil::readSpawnTimer( spawner ), kPartyTolerance );
     spawner.update( GameSeconds{ 0.5f } );
     SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getInstances().size() );
-    const PartyItemInstance& first = spawner.getInstances()[0];
+    const PartyItemSpawnState::Instance& first = spawner.getInstances()[0];
     SW_EXPECT_EQUAL( 1u, first._spawnID );
     SW_EXPECT_NEAR( 1.5f, first._position._y, kPartyTolerance );
     SW_EXPECT_TRUE( first._position._x * first._position._x + first._position._z * first._position._z <= kPartySpawnRadius * kPartySpawnRadius + kPartyTolerance );
@@ -847,7 +847,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeights )
         weighted.update( GameSeconds{ 1.0f } );
     }
     SW_EXPECT_EQUAL( size_t( 10 ), weighted.getInstances().size() );
-    for ( const PartyItemInstance& instance : weighted.getInstances() )
+    for ( const PartyItemSpawnState::Instance& instance : weighted.getInstances() )
     {
         SW_EXPECT_TRUE( instance._itemID == hashed_string( "some" ) );
     }
@@ -866,7 +866,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
     SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getInstances().size() );
     const float3 second = spawner.getInstances()[1]._position;
 
-    PartyItemInstance item;
+    PartyItemSpawnState::Instance item;
     SW_EXPECT_FALSE( spawner.tryPickUp( second + float3{ 100.0f, 0.0f, 0.0f }, 1.0f, item ) );
     SW_REQUIRE_TRUE( spawner.tryPickUp( second, 0.5f, item ) );
     SW_EXPECT_EQUAL( 2u, item._spawnID );

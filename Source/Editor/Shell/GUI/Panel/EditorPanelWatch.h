@@ -121,7 +121,7 @@ namespace sw::editor
 /**
  * @brief 열린 @p TPanel 이 게시한 값 묶음의 칸 하나를 읽는 감시 값을 등록합니다. @p pValues 는 묶음 게터(참조나 포인터), @p pField 는 칸 멤버 포인터입니다.
  * @code
- *     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "…", UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bDirty, Simulation );
+ *     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "…", UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bDirty, Simulation );
  * @endcode
  */
 #define SW_AUTOMATION_PANEL_FIELD_WATCH( id, pName, pTooltip, TPanel, pValues, pField, source ) \

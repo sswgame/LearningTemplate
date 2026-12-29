@@ -16,19 +16,19 @@
 
 namespace sw
 {
-    /** @brief 거점 하나의 점령 상태입니다. */
-    struct CaptureProgress
-    {
-        int32   _owner{ kNoTeam };     ///< 가진 편(0 · 1). 처음에는 없다
-        int32   _capturing{ kNoTeam }; ///< 게이지를 채우고 있는 편
-        float32 _progress{ 0.0f };     ///< 0..1
-    };
-
     /** @struct ObjectiveUtil */
     REFLECT( DevReflect )
     struct ObjectiveUtil
     {
         REFLECT_BODY( DevReflect );
+        /** @brief 거점 하나의 점령 상태입니다. */
+        struct CaptureProgress
+        {
+            int32   _owner{ kNoTeam };     ///< 가진 편(0 · 1). 처음에는 없다
+            int32   _capturing{ kNoTeam }; ///< 게이지를 채우고 있는 편
+            float32 _progress{ 0.0f };     ///< 0..1
+        };
+
         static constexpr int32    kMaxPusherCount   = 3;     ///< 이 수를 넘는 사람은 더 빠르게 하지 않는다
         static constexpr float32  kExtraPusherSpeed = 0.25f; ///< 두 번째부터 한 사람이 더하는 배율
         static constexpr Duration kRollbackDelay    = Duration::fromSeconds( 10 );

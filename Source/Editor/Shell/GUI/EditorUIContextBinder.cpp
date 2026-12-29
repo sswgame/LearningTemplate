@@ -25,10 +25,10 @@ namespace sw::editor
 {
     void EditorUIContextBinder::publish( const EditorUIContextBinder& state )
     {
-        using BinderRegistry = NamedEntryRegistry<EditorUIBinderRegistration>;
+        using BinderRegistry = NamedEntryRegistry<Registration>;
         for ( uint32 index = 0; index < BinderRegistry::getCount(); ++index )
         {
-            const EditorUIBinderRegistration& registration = BinderRegistry::getAt( index );
+            const Registration& registration = BinderRegistry::getAt( index );
             if ( registration._pfnBind != nullptr )
                 registration._pfnBind( state );
         }
@@ -254,5 +254,5 @@ namespace sw::editor
                     &EditorUIContextBinderInternal::runLayoutReset );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorUIBinderRegistration )
+    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorUIContextBinder::Registration )
 } // namespace sw::editor

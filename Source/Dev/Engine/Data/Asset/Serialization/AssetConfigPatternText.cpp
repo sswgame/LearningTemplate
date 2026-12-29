@@ -77,11 +77,11 @@ namespace sw
         return AssetConfigPatternText{ std::move( document ) };
     }
 
-    vector<AssetConfigPatternValues> AssetConfigPatternText::collectPatterns( string_view keyPath, string_view withinKey ) const
+    vector<AssetConfigPatternText::Values> AssetConfigPatternText::collectPatterns( string_view keyPath, string_view withinKey ) const
     {
         using Internal = AssetConfigPatternTextInternal;
-        vector<AssetConfigPatternValues> listValues;
-        vector<string_view>              listKey = StringUtil::split( keyPath, ".", StringUtil::kSplitDropEmpty );
+        vector<Values>      listValues;
+        vector<string_view> listKey = StringUtil::split( keyPath, ".", StringUtil::kSplitDropEmpty );
         if ( listKey.empty() )
             return listValues; // 빈 키 길은 규칙 읽기의 검사(`AssetReferenceFieldsConfig::validate`)가 거절했다
         const string_view key = listKey.back();
@@ -90,8 +90,8 @@ namespace sw
         Internal::collectObjects( _document->getRoot(), listKey, 0, listObject );
         for ( const JSONValue& object : listObject )
         {
-            AssetConfigPatternValues& values = listValues.emplace_back();
-            values._listPattern              = Internal::readTexts( object.get( key ) );
+            Values& values      = listValues.emplace_back();
+            values._listPattern = Internal::readTexts( object.get( key ) );
             if ( withinKey.empty() == false )
                 values._listWithin = Internal::readTexts( object.get( withinKey ) );
         }

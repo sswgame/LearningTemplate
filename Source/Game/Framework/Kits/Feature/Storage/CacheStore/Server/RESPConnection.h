@@ -31,21 +31,6 @@ namespace sw
     class ITLSContext;
     struct NetAddress;
 
-    /** @brief 답이 누구의 것인지 나타냅니다. 맡은 요청 id 와 그 요청의 몇 번째 명령인지를 가집니다. */
-    struct RESPCommandTag
-    {
-        uint64 _requestID{ 0 };
-        uint32 _step{ 0 };
-    };
-
-    /** @brief 짝지은 답 하나입니다. `_bFailed` 가 true 이면 답을 받지 못한 것이며, 연결이 끊겼거나 시한을 넘겼거나 AUTH 가 실패한 경우입니다. */
-    struct RESPReplyRecord
-    {
-        RESPValue      _value{};
-        RESPCommandTag _tag{};
-        uint8          _bFailed{ SW_FALSE };
-    };
-
     /**
      * @class RESPConnection
      * @brief RESP 연결 하나입니다. 명령 연결과 구독 연결이 같은 타입입니다.
@@ -53,6 +38,21 @@ namespace sw
     class SW_KIT_SERVER_API RESPConnection
     {
     public:
+        /** @brief 답이 누구의 것인지 나타냅니다. 맡은 요청 id 와 그 요청의 몇 번째 명령인지를 가집니다. */
+        struct CommandTag
+        {
+            uint64 _requestID{ 0 };
+            uint32 _step{ 0 };
+        };
+
+        /** @brief 짝지은 답 하나입니다. `_bFailed` 가 true 이면 답을 받지 못한 것이며, 연결이 끊겼거나 시한을 넘겼거나 AUTH 가 실패한 경우입니다. */
+        struct ReplyRecord
+        {
+            RESPValue  _value{};
+            CommandTag _tag{};
+            uint8      _bFailed{ SW_FALSE };
+        };
+
         /** @brief AUTH 답에 다는 단계 번호입니다. 요청의 단계 번호와 겹치지 않습니다. */
         static constexpr uint32 kAuthStep = 0xFFFFFFFFu;
 
@@ -72,7 +72,7 @@ namespace sw
         /** @brief 닫혀 있고 물러섬이 지났으면 true 입니다. AUTH 가 거절된 연결은 다시 잇지 않습니다(같은 비밀로는 또 거절되고, 시도마다 서버 쪽 인증 실패가 쌓인다). */
         [[nodiscard]] bool canConnect() const { return _bAuthRejected == SW_FALSE && _state == NetConnectionState::Disconnected && _clock.now() >= _nextConnectTime; }
         /** @brief 명령 하나를 보내고 답 태그를 큐에 넣습니다. 열리기 전이면 모아 둡니다. 닫힌 연결이면 false 를 반환합니다. */
-        bool sendCommand( IStreamTransport& transport, const RESPCommand& command, const RESPCommandTag& tag );
+        bool sendCommand( IStreamTransport& transport, const RESPCommand& command, const CommandTag& tag );
         /** @brief 바로 끊고(RST) 기다리던 태그를 모두 실패로 처리합니다. 이 핸들의 늦은 콜백은 버립니다. */
         void abort( IStreamTransport& transport, const utf8* pReason );
         /** @brief 저장소를 내릴 때 끊습니다. `abort` 와 같지만 예상된 종료라 경고를 남기지 않습니다. */
@@ -84,7 +84,7 @@ namespace sw
         bool handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
 
         /** @brief 명령 연결은 짝지은 답을, 구독 연결은 받은 메시지(`message` 배열)를 꺼냅니다. */
-        void takeReplyRecords( vector<RESPReplyRecord>& outListRecord );
+        void takeReplyRecords( vector<ReplyRecord>& outListRecord );
         void takePushValues( vector<RESPValue>& outListValue );
 
         NetConnectionState getState() const { return _state; }
@@ -99,21 +99,21 @@ namespace sw
         StreamConnectionHandle getHandle() const { return _peer != nullptr ? _peer->getHandle() : StreamConnectionHandle{}; }
 
     private:
-        ClockReference               _clock;
-        RESPParser                   _parser;
-        deque<RESPCommandTag>        _listAwaitTag;
-        EventBuffer<RESPReplyRecord> _replyRecordBuffer;
-        EventBuffer<RESPValue>       _pushValueBuffer;
-        SecretBuffer                 _pendingSendBytes;   ///< 연결이 열리기 전에 모은 평문이다(첫 명령이 `AUTH` 다)
-        SecretBuffer                 _plainBytes;         ///< 보낼 명령. 보낸 뒤 지운다
-        SecretBuffer                 _receivedPlainBytes; ///< 피어가 푼 답(`StreamPeer::readReceived` 는 지우는 버퍼에만 꺼낸다)
-        unique_ptr<StreamPeer>       _peer;               ///< 연결을 건 자리에서 연다(`beginConnect`). 닫힌 연결이면 비어 있고, 연결 핸들은 피어만 든다
-        ExponentialBackoff           _backoff;
-        MonotonicNanoseconds         _nextConnectTime;
-        Duration                     _maxBackoff;
-        NetConnectionState           _state;
-        uint8                        _bAnswered; ///< 이 연결에서 보낸 명령의 답(오류가 아닌 것)이나 메시지를 온전히 받았다. 다시 잇기의 물러섬을 푼다
-        uint8                        _bPushMode;
-        uint8                        _bAuthRejected; ///< 한 번 서면 내려가지 않는다(`canConnect`)
+        ClockReference           _clock;
+        RESPParser               _parser;
+        deque<CommandTag>        _listAwaitTag;
+        EventBuffer<ReplyRecord> _replyRecordBuffer;
+        EventBuffer<RESPValue>   _pushValueBuffer;
+        SecretBuffer             _pendingSendBytes;   ///< 연결이 열리기 전에 모은 평문이다(첫 명령이 `AUTH` 다)
+        SecretBuffer             _plainBytes;         ///< 보낼 명령. 보낸 뒤 지운다
+        SecretBuffer             _receivedPlainBytes; ///< 피어가 푼 답(`StreamPeer::readReceived` 는 지우는 버퍼에만 꺼낸다)
+        unique_ptr<StreamPeer>   _peer;               ///< 연결을 건 자리에서 연다(`beginConnect`). 닫힌 연결이면 비어 있고, 연결 핸들은 피어만 든다
+        ExponentialBackoff       _backoff;
+        MonotonicNanoseconds     _nextConnectTime;
+        Duration                 _maxBackoff;
+        NetConnectionState       _state;
+        uint8                    _bAnswered; ///< 이 연결에서 보낸 명령의 답(오류가 아닌 것)이나 메시지를 온전히 받았다. 다시 잇기의 물러섬을 푼다
+        uint8                    _bPushMode;
+        uint8                    _bAuthRejected; ///< 한 번 서면 내려가지 않는다(`canConnect`)
     };
 } // namespace sw

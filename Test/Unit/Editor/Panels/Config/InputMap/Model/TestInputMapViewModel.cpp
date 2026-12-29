@@ -214,14 +214,14 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     Util::addKeyBinding( document, "Save", Key::S, ctrl );
 
     document.beginKeyCapture( 0 );
-    InputMapCaptureFrame ctrlDown{};
+    InputMapViewModel::CaptureFrame ctrlDown{};
     ctrlDown._pressedKey           = Key::LeftControl;
     ctrlDown._bPendingModifierDown = false;
     document.advanceKeyCapture( ctrlDown ); // 수식 키를 누른 프레임에는 끝나지 않는다
     SW_EXPECT_TRUE( document.isCapturingKey() );
     SW_EXPECT_TRUE( document.getPendingCaptureModifier() == Key::LeftControl );
 
-    InputMapCaptureFrame chord{};
+    InputMapViewModel::CaptureFrame chord{};
     chord._chordKey     = Key::D;
     chord._modifierMask = ctrl;
     document.advanceKeyCapture( chord );
@@ -234,7 +234,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
 
     // 수식 키 없이 잡으면 단일 키가 된다 — 수식 키가 남으면 Ctrl+D 로 읽힌다.
     document.beginKeyCapture( 0 );
-    InputMapCaptureFrame single{};
+    InputMapViewModel::CaptureFrame single{};
     single._chordKey = Key::F;
     document.advanceKeyCapture( single );
     pBinding = document.getInputMap().getBinding( action, 0 );
@@ -251,14 +251,14 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesAModifierAloneWhenReleased )
     Util::addKeyBinding( document, "Run", Key::A );
 
     document.beginKeyCapture( 0 );
-    InputMapCaptureFrame pressed{};
+    InputMapViewModel::CaptureFrame pressed{};
     pressed._pressedKey = Key::LeftShift;
     document.advanceKeyCapture( pressed );
-    InputMapCaptureFrame held{};
+    InputMapViewModel::CaptureFrame held{};
     held._bPendingModifierDown = true;
     document.advanceKeyCapture( held );
     SW_EXPECT_TRUE( document.isCapturingKey() );
-    InputMapCaptureFrame released{};
+    InputMapViewModel::CaptureFrame released{};
     document.advanceKeyCapture( released );
     SW_EXPECT_FALSE( document.isCapturingKey() );
     SW_EXPECT_TRUE( document.getInputMap().getBinding( hashed_string( "Run" ), 0 )->_arrSlot[0] == InputKey::fromKey( Key::LeftShift ) );
@@ -273,7 +273,7 @@ SW_TEST_CASE( InputMapViewModelTest, EscapeCancelsTheCapture )
     document.selectNewBindingLayer( hashed_string( "Gameplay" ) );
     document.beginNewBindingCapture();
     SW_REQUIRE_TRUE( document.isCapturingKey() );
-    InputMapCaptureFrame escape{};
+    InputMapViewModel::CaptureFrame escape{};
     escape._chordKey = Key::Escape;
     document.advanceKeyCapture( escape );
     SW_EXPECT_FALSE( document.isCapturingKey() );
@@ -367,14 +367,14 @@ SW_TEST_CASE( InputMapViewModelTest, FilterLooksAtNameAndKey )
 SW_TEST_CASE( InputMapConflictsTest, SameKeyWithDifferentTriggersIsNotAConflict )
 {
     InputMap                 map;
-    vector<InputMapConflict> listConflict;
+    vector<InputMapViewModel::Conflict> listConflict;
     map.bind( hashed_string( "Dodge" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Charge" ), Key::Space, ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
+    InputMapViewModel::Conflict::collect( map, listConflict );
     SW_EXPECT_TRUE( listConflict.empty() );
 
     map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
+    InputMapViewModel::Conflict::collect( map, listConflict );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
     SW_EXPECT_TRUE( listConflict[0]._actionA == hashed_string( "Dodge" ) );
     SW_EXPECT_TRUE( listConflict[0]._actionB == hashed_string( "Jump" ) );
@@ -384,10 +384,10 @@ SW_TEST_CASE( InputMapConflictsTest, SameKeyWithDifferentTriggersIsNotAConflict 
 SW_TEST_CASE( InputMapConflictsTest, CompositeOverlapsAnySharedKey )
 {
     InputMap                 map;
-    vector<InputMapConflict> listConflict;
+    vector<InputMapViewModel::Conflict> listConflict;
     map.bindAxis1DComposite( hashed_string( "Move" ), InputKey::fromKey( Key::A ), InputKey::fromKey( Key::D ), hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Dash" ), Key::D, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
+    InputMapViewModel::Conflict::collect( map, listConflict );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
     SW_EXPECT_TRUE( listConflict[0]._slot == InputKey::fromKey( Key::D ) );
 }
@@ -396,16 +396,16 @@ SW_TEST_CASE( InputMapConflictsTest, CompositeOverlapsAnySharedKey )
 SW_TEST_CASE( InputMapConflictsTest, CombinationsAndLayers )
 {
     InputMap                 map;
-    vector<InputMapConflict> listConflict;
+    vector<InputMapViewModel::Conflict> listConflict;
     const ModifierKey        ctrl = ModifierKey::Ctrl;
     map.bindShortcut( hashed_string( "Save" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Back" ), Key::S, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "Other" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Menu" ) );
-    InputMapConflict::collect( map, listConflict );
+    InputMapViewModel::Conflict::collect( map, listConflict );
     SW_EXPECT_TRUE( listConflict.empty() );
 
     map.bindShortcut( hashed_string( "SaveAgain" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
+    InputMapViewModel::Conflict::collect( map, listConflict );
     SW_EXPECT_EQUAL( size_t{ 1 }, listConflict.size() );
 }
 
@@ -413,18 +413,18 @@ SW_TEST_CASE( InputMapConflictsTest, CombinationsAndLayers )
 SW_TEST_CASE( InputMapConflictsTest, ViewIsSeenFromTheAction )
 {
     InputMap                 map;
-    vector<InputMapConflict> listConflict;
+    vector<InputMapViewModel::Conflict> listConflict;
     map.bind( hashed_string( "A" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "A" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "B" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "C" ), Key::X, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
-    SW_EXPECT_TRUE( InputMapConflict::hasConflict( listConflict, hashed_string( "A" ), 1 ) );
-    SW_EXPECT_FALSE( InputMapConflict::hasConflict( listConflict, hashed_string( "A" ), 0 ) );
-    SW_EXPECT_FALSE( InputMapConflict::hasConflict( listConflict, hashed_string( "C" ) ) );
+    InputMapViewModel::Conflict::collect( map, listConflict );
+    SW_EXPECT_TRUE( InputMapViewModel::Conflict::hasConflict( listConflict, hashed_string( "A" ), 1 ) );
+    SW_EXPECT_FALSE( InputMapViewModel::Conflict::hasConflict( listConflict, hashed_string( "A" ), 0 ) );
+    SW_EXPECT_FALSE( InputMapViewModel::Conflict::hasConflict( listConflict, hashed_string( "C" ) ) );
 
     vector<InputMapConflictView> listView;
-    InputMapConflict::collectForAction( listConflict, hashed_string( "B" ), listView );
+    InputMapViewModel::Conflict::collectForAction( listConflict, hashed_string( "B" ), listView );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listView.size() );
     SW_EXPECT_TRUE( listView[0]._otherAction == hashed_string( "A" ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, listView[0]._bindIndex );

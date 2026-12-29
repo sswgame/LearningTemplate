@@ -77,7 +77,7 @@ namespace sw
         getLineAndColumn( line, column );
         StringBuilder<constant::buffer::kMax64> locationBuilder;
         locationBuilder.appendFormat( "line %#, column %#", line, column );
-        return Error{ ErrorType::InvalidArgument, pMessage, locationBuilder.view() };
+        return Error{ Error::Type::InvalidArgument, pMessage, locationBuilder.view() };
     }
 
     string TextCursor::formatError( string_view reason ) const

@@ -47,9 +47,9 @@ namespace sw::editor
             }
 
             /** @brief 훑은 파일들을 항목으로 더합니다. 멈춤 요청이면 그만 더한다. */
-            static void appendListedFiles( vector<EditorFolderListingEntry>& outList, const vector<EditorContentFile>& listFile, const AssetPaths& assetPaths, const StopToken& stopToken )
+            static void appendListedFiles( vector<EditorFolderListingEntry>& outList, const vector<EditorContentScan::File>& listFile, const AssetPaths& assetPaths, const StopToken& stopToken )
             {
-                for ( const EditorContentFile& file : listFile )
+                for ( const EditorContentScan::File& file : listFile )
                 {
                     if ( stopToken.isStopRequested() )
                         return;
@@ -85,7 +85,7 @@ namespace sw::editor
                 }
                 const bool bMirror = FileUtil::isFolder( mirrorAbs ); // 클립만 내는 원본의 폴더는 짝 폴더 없이 형식 폴더에만 산출물이 있다
 
-                vector<EditorContentFile> listOutput;
+                vector<EditorContentScan::File> listOutput;
                 if ( bMirror )
                     (void)EditorContentScan::collectListedFiles( mirrorAbs, fileDepth, listOutput, stopToken ); // 표시용 — 멈춘 목록은 collect 가 알린다
                 if ( fileDepth == ScanDepth::Recursive )
@@ -137,8 +137,8 @@ namespace sw::editor
             return;
 
         // 워커(`EditorFolderListingInput::collect`)에서 돈다 — 경로 상태는 부른 쪽이 넘긴 @p assetPaths 다(읽기만 한다).
-        vector<AbsolutePath>      listFolder;
-        vector<EditorContentFile> listFile;
+        vector<AbsolutePath>            listFolder;
+        vector<EditorContentScan::File> listFile;
         // 표시용 목록이다(폴더는 위에서 확인했다) — 도중에 멈춘 목록은 collect 가 경로와 함께 알리고, 모은 데까지 보인다.
         (void)EditorContentScan::collectFolders( folderAbs, listFolder, ScanDepth::TopOnly );
         (void)EditorContentScan::collectListedFiles( folderAbs, fileDepth, listFile, stopToken );

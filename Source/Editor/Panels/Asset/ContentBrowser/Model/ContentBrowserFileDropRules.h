@@ -27,14 +27,6 @@ namespace sw::editor
         TooMany          ENUMERATOR( Text = "over the per-drop file count limit" ), ///< 한 번에 받는 개수 한도(`_fileDropMaxCount`)를 넘은 뒤의 파일이다
     };
 
-    /** @brief 놓은 파일 하나의 디스크 정보입니다(`collectDroppedFiles` 가 채운다 — 테스트는 손으로 채운다). */
-    struct ContentBrowserDroppedFile
-    {
-        string _path{};                ///< 구분자를 `/` 로 맞춘 경로
-        uint64 _byteSize{ 0 };         ///< 일반 파일의 크기
-        bool   _bRegularFile{ false }; ///< 있는 일반 파일이다
-    };
-
     /** @brief 받는 규칙입니다. 값은 설정(`EditorToolDefaults`)과 임포트 종류 표에서 온다 — 대신 쓰는 기본값은 없다. */
     struct ContentBrowserFileDropRules
     {
@@ -43,28 +35,36 @@ namespace sw::editor
         uint32         _maxCount{ 0 };   ///< 한 번에 받는 최대 파일 수
     };
 
-    /** @brief 거른 파일 하나입니다. */
-    struct ContentBrowserRejectedFile
-    {
-        string                          _path{};
-        ContentBrowserFileDropRejection _reason{ ContentBrowserFileDropRejection::NotRegularFile };
-    };
-
     /**
      * @struct ContentBrowserFileDropPlan
      * @brief 놓기 한 번의 판정 결과입니다 — 임포트할 경로와 거른 경로.
      */
     struct ContentBrowserFileDropPlan
     {
-        vector<AbsolutePath>               _listImport{};
-        vector<ContentBrowserRejectedFile> _listRejected{};
+        /** @brief 놓은 파일 하나의 디스크 정보입니다(`collectDroppedFiles` 가 채운다 — 테스트는 손으로 채운다). */
+        struct DroppedFile
+        {
+            string _path{};                ///< 구분자를 `/` 로 맞춘 경로
+            uint64 _byteSize{ 0 };         ///< 일반 파일의 크기
+            bool   _bRegularFile{ false }; ///< 있는 일반 파일이다
+        };
+
+        /** @brief 거른 파일 하나입니다. */
+        struct RejectedFile
+        {
+            string                          _path{};
+            ContentBrowserFileDropRejection _reason{ ContentBrowserFileDropRejection::NotRegularFile };
+        };
+
+        vector<AbsolutePath> _listImport{};
+        vector<RejectedFile> _listRejected{};
 
         /**
          * @brief @p listFile 을 @p rules 로 판정해 @p outPlan 을 채웁니다(비우고 채운다). 디스크를 보지 않는다.
          * @details 검사 순서: 절대 경로 → `..` 성분 → 일반 파일 → 확장자 → 크기 → 개수(받은 수가 한도에 닿으면 뒤는 `TooMany`). 같은 경로가 두 번 오면 한 번만 받는다.
          */
-        static void make( const vector<ContentBrowserDroppedFile>& listFile, const ContentBrowserFileDropRules& rules, ContentBrowserFileDropPlan& outPlan );
+        static void make( const vector<DroppedFile>& listFile, const ContentBrowserFileDropRules& rules, ContentBrowserFileDropPlan& outPlan );
         /** @brief 경로들의 디스크 정보를 모읍니다(구분자를 `/` 로 맞추고 일반 파일인지 · 크기를 읽는다). 판정은 `make` 가 한다. */
-        static void collectDroppedFiles( const vector<string>& listPath, vector<ContentBrowserDroppedFile>& outListFile );
+        static void collectDroppedFiles( const vector<string>& listPath, vector<DroppedFile>& outListFile );
     };
 } // namespace sw::editor

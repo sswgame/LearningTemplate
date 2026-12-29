@@ -176,24 +176,24 @@ namespace sw
         SecretBytes _expected{};
     };
 
-    /** @brief 정렬 집합의 멤버 하나입니다. */
-    struct CacheScoredMember
-    {
-        string _member{};
-        int64  _score{ 0 };
-    };
-
     /** @brief 답 하나입니다. */
     REFLECT( DevReflect )
     struct CacheReply
     {
         REFLECT_BODY( DevReflect );
-        vector<CacheScoredMember> _listMember{};
-        uint64                    _requestID{ 0 };
-        int64                     _integer{ 0 };
-        int64                     _score{ 0 };
-        ServiceStoreResult        _result{ ServiceStoreResult::Ok };
-        CacheOperation            _operation{ CacheOperation::Get };
+        /** @brief 정렬 집합의 멤버 하나입니다. */
+        struct ScoredMember
+        {
+            string _member{};
+            int64  _score{ 0 };
+        };
+
+        vector<ScoredMember> _listMember{};
+        uint64               _requestID{ 0 };
+        int64                _integer{ 0 };
+        int64                _score{ 0 };
+        ServiceStoreResult   _result{ ServiceStoreResult::Ok };
+        CacheOperation       _operation{ CacheOperation::Get };
 
         /** @brief 앞에 닿지 못한 답입니다(라우터가 내려갔거나 맡기지 못했다). */
         static CacheReply makeUnavailable()

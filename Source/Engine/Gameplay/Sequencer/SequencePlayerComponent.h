@@ -38,8 +38,6 @@ namespace sw
         Blocked  = 1, /**< 이동 · 시선 · 게임 동작 입력을 막는다(컷씬 레이어가 아래 레이어를 막는다). */
         Confined = 2, /**< 움직일 수 있되 `_confineTarget` 을 `_confineCenter` 둘레 `_confineRadius` 안에 둔다(넘으면 경계로 되돌린다). */
     };
-    /** @brief 이벤트 항목 하나를 지났을 때 부르는 델리게이트입니다. 항목은 알림 동안만 유효한 사본이고 대상은 그 바인딩의 오브젝트입니다. */
-    SW_DECLARE_DELEGATE( void, OnSequenceEventDelegate, const SequenceFiredEvent& event );
     /** @brief 카메라 신호(컷 바뀜, 시네마틱 시작 · 끝, 대기 뷰, 흔들림) 하나를 냈을 때 부르는 델리게이트입니다. */
     SW_DECLARE_DELEGATE( void, OnSequenceCameraSignalDelegate, const SequenceCameraSignal& signal );
     /** @brief 재생이 정상으로 끝났을 때(끝 프레임 · `skipToEnd`) 부르는 델리게이트입니다(언리얼 `OnFinished`). `stop` 은 부르지 않는다. */
@@ -57,6 +55,15 @@ namespace sw
     class SW_API SequencePlayerComponent : public Component
     {
     public:
+        /** @brief 지난 이벤트 항목 하나입니다(`SequencePlayerComponent::registerSequenceEvent`). 항목은 알림 동안만 유효한 사본이고, 대상은 바인딩이 묶인 오브젝트입니다(없으면 무효). */
+        struct FiredEvent
+        {
+            SequenceTrackItem _item{};
+            GameObjectHandle  _target{};
+        };
+        /** @brief 이벤트 항목 하나를 지났을 때 부르는 델리게이트입니다. 항목은 알림 동안만 유효한 사본이고 대상은 그 바인딩의 오브젝트입니다. */
+        SW_DECLARE_DELEGATE( void, OnSequenceEventDelegate, const FiredEvent& event );
+
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
@@ -275,7 +282,7 @@ namespace sw
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         /** @brief 이벤트 항목 구독자들입니다. 저장하지 않습니다. 코드가 등록하는 것이기 때문입니다. */
-        MulticastDelegate<void( const SequenceFiredEvent& )> _sequenceEventMulticast;
+        MulticastDelegate<void( const FiredEvent& )> _sequenceEventMulticast;
         /** @brief 카메라 신호 구독자들입니다. 저장하지 않습니다. */
         MulticastDelegate<void( const SequenceCameraSignal& )> _cameraSignalMulticast;
         /** @brief 정상 끝 구독자들입니다. 저장하지 않습니다. */

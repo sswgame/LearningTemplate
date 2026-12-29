@@ -33,7 +33,7 @@ namespace sw::editor
                 const AttributeData* pData = pSet->findAttribute( name );
                 if ( pData == nullptr )
                     continue;
-                AbilityDebugAttributeRow row;
+                AttributeRow row;
                 row._name         = name.c_str();
                 row._baseValue    = pData->_baseValue;
                 row._currentValue = pData->_currentValue;
@@ -45,7 +45,7 @@ namespace sw::editor
         {
             if ( pEffect == nullptr || pEffect->_bPendingRemove != SW_FALSE )
                 continue;
-            AbilityDebugEffectRow row;
+            EffectRow row;
             row._name          = pEffect->_spec._pDef != nullptr ? pEffect->_spec._pDef->_id.c_str() : "(no definition)";
             row._bInfinite     = pEffect->_duration <= Duration::zero();
             row._remainingTime = row._bInfinite ? 0.0f : pEffect->_remaining.getRemaining();
@@ -56,10 +56,10 @@ namespace sw::editor
 
         for ( const TagID& tag : abilitySystem.getOwnedTagCounts().getTags().getTags() )
         {
-            AbilityDebugTagRow row;
-            const utf8*        pName = tag.getString();
-            row._tag                 = pName != nullptr ? pName : "(unnamed)";
-            row._count               = abilitySystem.getOwnedTagCounts().getCount( tag );
+            TagRow      row;
+            const utf8* pName = tag.getString();
+            row._tag          = pName != nullptr ? pName : "(unnamed)";
+            row._count        = abilitySystem.getOwnedTagCounts().getCount( tag );
             outSnapshot._listTag.push_back( std::move( row ) );
         }
 
@@ -70,19 +70,19 @@ namespace sw::editor
             const Ability* pAbility = abilitySystem.findAbility( handle );
             if ( pAbility == nullptr )
                 continue;
-            AbilityDebugAbilityRow row;
-            const hashed_string&   id = pAbility->getDef()._id;
-            row._name                 = id.empty() ? "(unnamed)" : id.c_str();
-            row._bActive              = pAbility->isActive();
-            row._cooldownRemaining    = pAbility->getCooldownRemaining();
+            AbilityRow           row;
+            const hashed_string& id = pAbility->getDef()._id;
+            row._name               = id.empty() ? "(unnamed)" : id.c_str();
+            row._bActive            = pAbility->isActive();
+            row._cooldownRemaining  = pAbility->getCooldownRemaining();
             outSnapshot._listAbility.push_back( std::move( row ) );
         }
 
-        vector<AbilityEffectLogEntry> listLog;
+        vector<AbilitySystemComponent::EffectLogEntry> listLog;
         abilitySystem.collectEffectLog( listLog );
         for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
         {
-            AbilityDebugLogRow row;
+            LogRow row;
             row._event     = EnumNameCache::getEnumName( it->_type );
             row._effect    = it->_effectID.c_str();
             row._source    = it->_sourceName.c_str();

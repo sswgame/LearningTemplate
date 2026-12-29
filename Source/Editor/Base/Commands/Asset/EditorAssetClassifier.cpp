@@ -27,11 +27,11 @@ namespace sw::editor
                 const AbsolutePath& contentFolder = assetPaths.getRootFolderPath();
                 if ( contentFolder.empty() )
                     return;
-                vector<EditorContentFile> listFile;
+                vector<EditorContentScan::File> listFile;
                 // 검색용 목록이다 — 도중에 멈춘 목록은 훑기가 경로와 함께 알리고, 모은 데까지 쓴다(다음 색인이 다시 훑는다). 옛 작업 도메인 자리의 찌꺼기는 빠진다.
                 (void)EditorContentScan::collectTreeFiles( contentFolder, {}, listFile, stopToken );
                 outListID.reserve( listFile.size() );
-                for ( const EditorContentFile& file : listFile )
+                for ( const EditorContentScan::File& file : listFile )
                 {
                     string displayID = AssetPaths::toContentAssetID( contentFolder, file._path );
                     if ( displayID.empty() == false )
@@ -50,7 +50,7 @@ namespace sw::editor
                 {
                     const EditorAssetTypeRegistration& registration = EditorAssetTypeRegistry::getTypeAt( index );
                     mapTypeRow.emplace( string{ registration.getType().getID() }, index );
-                    outCounts._listTypeCount.push_back( EditorAssetTypeCount{ registration.getType(), registration._pBrowserLabel, 0 } );
+                    outCounts._listTypeCount.push_back( EditorAssetTypeCounts::Count{ registration.getType(), registration._pBrowserLabel, 0 } );
                 }
 
                 for ( const string& assetID : listAssetID )

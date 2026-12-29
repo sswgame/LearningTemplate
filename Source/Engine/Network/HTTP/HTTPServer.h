@@ -43,17 +43,6 @@ namespace sw
         OnReceive,    ///< 받은 I/O 스레드에서 바로 부른다(운영 탐침 — 서비스 스레드가 멈춰도 답해야 하고, 처리기는 원자 값 · 자기 잠금만 읽는다)
     };
 
-    /** @brief HTTP 서버 설정입니다. */
-    struct HTTPServerDesc
-    {
-        NetAddress         _listenAddress{ NetAddress::makeLoopback( 0 ) }; ///< 포트 0 = 아무 포트(`getListenPort`)
-        ITLSContext*       _pTLSContext{ nullptr };                         ///< 있으면 HTTPS(빌려 쓴다)
-        int32              _maxRequestHeadBytes{ 8 * 1024 };                ///< 요청 줄 + 머리 상한(넘으면 431)
-        int32              _maxRequestBodyBytes{ 64 * 1024 };               ///< 몸 상한(넘으면 413). 0 이면 몸을 받지 않는다
-        Duration           _requestTimeout{};                               ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
-        HTTPServerDispatch _dispatch{ HTTPServerDispatch::OnUpdate };
-    };
-
     /**
      * @class HTTPServer
      * @brief HTTP 서버 하나입니다.
@@ -61,6 +50,17 @@ namespace sw
     class SW_API HTTPServer final : public IStreamHandler
     {
     public:
+        /** @brief HTTP 서버 설정입니다. */
+        struct Desc
+        {
+            NetAddress         _listenAddress{ NetAddress::makeLoopback( 0 ) }; ///< 포트 0 = 아무 포트(`getListenPort`)
+            ITLSContext*       _pTLSContext{ nullptr };                         ///< 있으면 HTTPS(빌려 쓴다)
+            int32              _maxRequestHeadBytes{ 8 * 1024 };                ///< 요청 줄 + 머리 상한(넘으면 431)
+            int32              _maxRequestBodyBytes{ 64 * 1024 };               ///< 몸 상한(넘으면 413). 0 이면 몸을 받지 않는다
+            Duration           _requestTimeout{};                               ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
+            HTTPServerDispatch _dispatch{ HTTPServerDispatch::OnUpdate };
+        };
+
         /** @param clock 요청 마감을 재는 시계입니다(실제 소켓을 기다리므로 운영은 `ClockReference::realTime`, 테스트는 `ManualClock`). 빌린 시계는 서버보다 오래 살아야 한다. */
         explicit HTTPServer( ClockReference clock );
         ~HTTPServer() override;
@@ -69,7 +69,7 @@ namespace sw
         HTTPServer& operator=( const HTTPServer& ) = delete;
 
         /** @brief 전송(넘겨받는다)을 띄우고 듣습니다. 요청마다 @p onRequest 를 부른다. */
-        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPServerDesc& settings,
+        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const Desc& settings,
                                        const HTTPRequestFunction& onRequest );
         void               shutdown();
         /** @brief 전송을 돌리고(I/O 스레드가 없을 때) 마감이 지난 요청에는 408 로, 모인 요청에는 처리기로 답합니다. `OnReceive` 서버도 마감을 보려면 주기적으로 부른다. */
@@ -110,7 +110,7 @@ namespace sw
         unordered_map<uint64, unique_ptr<Peer>> _mapPeer SW_GUARDED_BY( _mutex );
         vector<ReadyRequest> _listReady                  SW_GUARDED_BY( _mutex );
         OnceInit<unique_ptr<IStreamTransport>>           _transport;
-        OnceInit<HTTPServerDesc>                         _settings;
+        OnceInit<Desc>                                   _settings;
         OnceInit<HTTPRequestFunction>                    _onRequest;
         int32                                            _ioThreadCount;
         atomic<bool>                                     _bInitialized; ///< 시작했는가 — 소유 스레드가 쓰고 update 가 읽는다(원자값)

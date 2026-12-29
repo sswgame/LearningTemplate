@@ -135,7 +135,7 @@ namespace sw
                 arrCell[4] = '.';
                 for ( uint32 neighbor = 0; neighbor < 8; ++neighbor )
                 {
-                    arrCell[kArrCellOfNeighbor[neighbor]] = TileRule::getPatternCharacter( arrNeighbor[neighbor] );
+                    arrCell[kArrCellOfNeighbor[neighbor]] = TileBrush::Rule::getPatternCharacter( arrNeighbor[neighbor] );
                 }
                 const utf8 arrText[kMaskTextSize] = { arrCell[0], arrCell[1], arrCell[2], ' ', arrCell[3], arrCell[4], arrCell[5], ' ', arrCell[6], arrCell[7], arrCell[8] };
                 return string( arrText, kMaskTextSize );
@@ -234,7 +234,7 @@ namespace sw
                 auto [ruleProperties, bRulePropertiesRead] = XMLFields::readProperties<TileRuleParams>( ruleNode, context );
                 if ( bRulePropertiesRead == false )
                     return false;
-                TileRule rule{};
+                TileBrush::Rule rule{};
                 if ( parsePattern( ruleProperties._pattern, rule._arrNeighbor ) == false )
                 {
                     context.addError( "TileSet.Invalid", "rule pattern '%#' of '%#' must be nine of . o x", ruleProperties._pattern.c_str(), inoutBrush._name.view() );
@@ -307,7 +307,7 @@ namespace sw
         };
     } // namespace
 
-    utf8 TileRule::getPatternCharacter( TileNeighborRule rule )
+    utf8 TileBrush::Rule::getPatternCharacter( TileNeighborRule rule )
     {
         return TileSetAssetInternal::kPatternCharacters[static_cast<size_t>( rule )];
     }
@@ -414,7 +414,7 @@ namespace sw
             brushParams._outside = brush._bOutsideIsSame == SW_TRUE ? "same" : "";
             XMLFields::writeProperties( node, brushParams );
             Internal::writeVisual( node, brush._defaultVisual );
-            for ( const TileRule& rule : brush._listRule )
+            for ( const TileBrush::Rule& rule : brush._listRule )
             {
                 const XMLNode  ruleNode = node.appendChild( "Rule" );
                 TileRuleParams ruleParams;
@@ -512,7 +512,7 @@ namespace sw
             const optional<size_t> neighborIndex = grid.findOffset( x + kNeighborOffset[neighbor][0], y + kNeighborOffset[neighbor][1] );
             arrSame[neighbor]                    = neighborIndex.has_value() ? listBrushIndex[*neighborIndex] == brushValue : brush._bOutsideIsSame != SW_FALSE;
         }
-        for ( const TileRule& rule : brush._listRule )
+        for ( const TileBrush::Rule& rule : brush._listRule )
         {
             bool bMatch = true;
             for ( uint32 neighbor = 0; neighbor < 8 && bMatch; ++neighbor )

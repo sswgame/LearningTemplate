@@ -143,13 +143,6 @@ namespace sw
         float32 _chance{ 1.0f }; ///< 적지 않으면 늘 맞는다
     };
 
-    /** @brief 조건의 절 하나입니다. */
-    struct ScheduleConditionClauseExpr
-    {
-        ConditionExpr           _expr{};
-        ScheduleConditionClause _clause{ ScheduleConditionClause::Weekday };
-    };
-
     /**
      * @struct ScheduleCondition
      * @brief 일정 조건 하나입니다. 모든 절이 참이어야 참이고, 적지 않은 절은 늘 참입니다.
@@ -162,7 +155,14 @@ namespace sw
      */
     struct SW_GAME_API ScheduleCondition
     {
-        vector<ScheduleConditionClauseExpr> _listClause{}; ///< 적은 절만 든다. 비면 늘 참이다
+        /** @brief 조건의 절 하나입니다. */
+        struct ClauseExpr
+        {
+            ConditionExpr           _expr{};
+            ScheduleConditionClause _clause{ ScheduleConditionClause::Weekday };
+        };
+
+        vector<ClauseExpr> _listClause{}; ///< 적은 절만 든다. 비면 늘 참이다
 
         /**
          * @brief 조건 속성(`ScheduleConditionParams`)을 모두 읽습니다. 다른 속성은 원소의 칸 구조체를 읽는 쪽이 검사한다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).

@@ -18,66 +18,66 @@
 
 namespace sw
 {
-    /**
-     * @brief WGSL 이 선언한 그룹 0 바인딩 하나입니다(번호와 선언 형식). WebGPU 백엔드가 명시 바인드 그룹 레이아웃 항목으로 옮긴다.
-     * @details 레이아웃은 장치가 검증하는 WGSL 선언과 맞아야 해서 이 글에서 읽는다. 엔진 리플렉션(SPIR-V)은 텍스처 차원 · 표본 형식 · 저장 텍셀 형식을 내지 않는다.
-     *          장치 없이 테스트하도록 WebGPU 형식(webgpu.h)을 쓰지 않는다.
-     */
-    struct WebGPUShaderBinding
-    {
-        /** @brief 선언의 종류입니다. */
-        ENUM()
-        enum class Type : uint8
-        {
-            UniformBuffer,         ///< `var<uniform>`
-            StorageBuffer,         ///< `var<storage, read_write>`
-            ReadOnlyStorageBuffer, ///< `var<storage, read>` · `var<storage>`
-            Sampler,               ///< `sampler`
-            ComparisonSampler,     ///< `sampler_comparison`
-            Texture,               ///< `texture_1d<T>` … `texture_multisampled_2d<T>`
-            DepthTexture,          ///< `texture_depth_*`
-            StorageTexture,        ///< `texture_storage_*<format, access>`
-        };
-        /** @brief 텍스처 표본의 스칼라 형식(`T`)입니다. */
-        ENUM()
-        enum class SampleType : uint8
-        {
-            Float,       ///< f32
-            SignedInt,   ///< i32
-            UnsignedInt, ///< u32
-        };
-        /** @brief 텍스처 뷰 차원입니다. */
-        ENUM()
-        enum class Dimension : uint8
-        {
-            D1,
-            D2,
-            D2Array,
-            Cube,
-            CubeArray,
-            D3,
-        };
-        /** @brief 저장 텍스처 접근입니다. */
-        ENUM()
-        enum class Access : uint8
-        {
-            Read,
-            Write,
-            ReadWrite,
-        };
-
-        uint32      _binding{ 0 };
-        Type        _type{ Type::UniformBuffer };
-        SampleType  _sampleType{ SampleType::Float };
-        Dimension   _dimension{ Dimension::D2 };
-        Access      _access{ Access::Read };
-        uint8       _bMultisample{ SW_FALSE };
-        string_view _texelFormat{}; ///< 저장 텍스처의 텍셀 형식 이름(`rgba16float`). 읽은 WGSL 글을 가리킨다 — 그 글이 살아 있는 동안만 쓴다
-    };
-
     /** @brief WebGPU 셰이더 꾸러미를 짓고 읽습니다. 쿠커(ShaderCompiler)와 WebGPU 백엔드 · 리플렉션이 함께 씁니다. */
     struct SW_API WebGPUShaderContainer
     {
+        /**
+         * @brief WGSL 이 선언한 그룹 0 바인딩 하나입니다(번호와 선언 형식). WebGPU 백엔드가 명시 바인드 그룹 레이아웃 항목으로 옮긴다.
+         * @details 레이아웃은 장치가 검증하는 WGSL 선언과 맞아야 해서 이 글에서 읽는다. 엔진 리플렉션(SPIR-V)은 텍스처 차원 · 표본 형식 · 저장 텍셀 형식을 내지 않는다.
+         *          장치 없이 테스트하도록 WebGPU 형식(webgpu.h)을 쓰지 않는다.
+         */
+        struct Binding
+        {
+            /** @brief 선언의 종류입니다. */
+            ENUM()
+            enum class Type : uint8
+            {
+                UniformBuffer,         ///< `var<uniform>`
+                StorageBuffer,         ///< `var<storage, read_write>`
+                ReadOnlyStorageBuffer, ///< `var<storage, read>` · `var<storage>`
+                Sampler,               ///< `sampler`
+                ComparisonSampler,     ///< `sampler_comparison`
+                Texture,               ///< `texture_1d<T>` … `texture_multisampled_2d<T>`
+                DepthTexture,          ///< `texture_depth_*`
+                StorageTexture,        ///< `texture_storage_*<format, access>`
+            };
+            /** @brief 텍스처 표본의 스칼라 형식(`T`)입니다. */
+            ENUM()
+            enum class SampleType : uint8
+            {
+                Float,       ///< f32
+                SignedInt,   ///< i32
+                UnsignedInt, ///< u32
+            };
+            /** @brief 텍스처 뷰 차원입니다. */
+            ENUM()
+            enum class Dimension : uint8
+            {
+                D1,
+                D2,
+                D2Array,
+                Cube,
+                CubeArray,
+                D3,
+            };
+            /** @brief 저장 텍스처 접근입니다. */
+            ENUM()
+            enum class Access : uint8
+            {
+                Read,
+                Write,
+                ReadWrite,
+            };
+
+            uint32      _binding{ 0 };
+            Type        _type{ Type::UniformBuffer };
+            SampleType  _sampleType{ SampleType::Float };
+            Dimension   _dimension{ Dimension::D2 };
+            Access      _access{ Access::Read };
+            uint8       _bMultisample{ SW_FALSE };
+            string_view _texelFormat{}; ///< 저장 텍스처의 텍셀 형식 이름(`rgba16float`). 읽은 WGSL 글을 가리킨다 — 그 글이 살아 있는 동안만 쓴다
+        };
+
         /** @brief 배치가 바뀌면 판을 올린다(쿠킹 지문이 바이트를 섞어 옛 꾸러미는 다시 굽는다). */
         static constexpr FormatDesc kFormat{ "SWGS" };
 
@@ -92,6 +92,6 @@ namespace sw
          * @details 셰이더가 실제로 쓰는 바인딩만 그룹에 든다. 바인드 그룹은 그 번호마다 정확히 한 항목이어야 하고, Tint 는 쓰지 않는 자원을 내보내지 않으므로
          *          이 목록이 곧 레이아웃의 항목이다. 번호 뒤의 선언을 읽지 못하면(모르는 형식) 오류다. 레이아웃을 짐작해 짓지 않는다.
          */
-        [[nodiscard]] static expected<void> collectBindings( string_view wgsl, vector<WebGPUShaderBinding>& outListBinding );
+        [[nodiscard]] static expected<void> collectBindings( string_view wgsl, vector<Binding>& outListBinding );
     };
 } // namespace sw

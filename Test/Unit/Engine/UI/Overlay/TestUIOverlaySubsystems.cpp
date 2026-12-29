@@ -49,7 +49,7 @@ namespace
         static constexpr const utf8* kComputeReadingSeconds = "computeReadingSeconds";
         static constexpr const utf8* kComputeSizeScale = "computeSizeScale";
 
-        static uint32   getQueuedLineCount( const UISubtitleSubsystem& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<UISubtitleLine>>( self, kListQueuedField ).size() ); }
+        static uint32   getQueuedLineCount( const UISubtitleSubsystem& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<UISubtitleSubsystem::Line>>( self, kListQueuedField ).size() ); }
         static bool     configure( UISubtitleSubsystem& self, const SubtitleSettings& config ) { return test::ReflectedMethod<bool( const SubtitleSettings& )>::call( self, kConfigure, config ); }
         static uint32   post( UISubtitleSubsystem& self, string_view speaker, string_view text, Duration durationSeconds = Duration::zero() ) { return test::ReflectedMethod<uint32( string_view, string_view, Duration )>::call( self, kPost, speaker, text, durationSeconds ); }
         static void     clear( UISubtitleSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kClear ); }

@@ -51,22 +51,6 @@ namespace sw::editor
         Component,      ///< 씬 컴포넌트가 아닌 컴포넌트(id 는 컴포넌트 id, 잎)
     };
 
-    /**
-     * @struct HierarchyTreeRow
-     * @brief 편 행 하나입니다(모델 안의 캐시). 포인터 없이 id 만 든다 — 다시 짓기를 미룬 사이(`HierarchyRowTree::refresh`)에 오브젝트가 지워져도 읽을 낡은 주소가 없고, 읽는 쪽이 id 로 찾아 없으면 건너뛴다.
-     */
-    struct HierarchyTreeRow
-    {
-        uint64           _id{ 0 };               ///< 오브젝트 행은 오브젝트 id, 컴포넌트 행은 컴포넌트 id
-        uint64           _objectID{ 0 };         ///< 행의 오브젝트(주인) id
-        uint32           _parentRow{ 0 };        ///< 부모 행 번호. 루트면 `kNoRow`
-        uint32           _objectRowsBefore{ 0 }; ///< 이 행 위의 오브젝트 행 수(행의 높이 위치를 계산한다 — 나머지는 컴포넌트 행)
-        uint16           _depth{ 0 };            ///< 트리 깊이(루트 0)
-        HierarchyRowType _type{ HierarchyRowType::Object };
-        uint8            _bExpanded{ SW_FALSE }; ///< 펼쳐져 자식 행이 뒤따른다
-        uint8            _bLeaf{ SW_FALSE };     ///< 펼칠 것이 없다(화살표 없음)
-    };
-
     /** @brief 행의 높이입니다(창이 스타일에서 정한다). 오브젝트 행과 컴포넌트 행의 간격을 포함한 높이다. */
     struct HierarchyRowMetrics
     {
@@ -85,6 +69,22 @@ namespace sw::editor
     class HierarchyRowTree
     {
     public:
+        /**
+         * @struct TreeRow
+         * @brief 편 행 하나입니다(모델 안의 캐시). 포인터 없이 id 만 든다 — 다시 짓기를 미룬 사이(`HierarchyRowTree::refresh`)에 오브젝트가 지워져도 읽을 낡은 주소가 없고, 읽는 쪽이 id 로 찾아 없으면 건너뛴다.
+         */
+        struct TreeRow
+        {
+            uint64           _id{ 0 };               ///< 오브젝트 행은 오브젝트 id, 컴포넌트 행은 컴포넌트 id
+            uint64           _objectID{ 0 };         ///< 행의 오브젝트(주인) id
+            uint32           _parentRow{ 0 };        ///< 부모 행 번호. 루트면 `kNoRow`
+            uint32           _objectRowsBefore{ 0 }; ///< 이 행 위의 오브젝트 행 수(행의 높이 위치를 계산한다 — 나머지는 컴포넌트 행)
+            uint16           _depth{ 0 };            ///< 트리 깊이(루트 0)
+            HierarchyRowType _type{ HierarchyRowType::Object };
+            uint8            _bExpanded{ SW_FALSE }; ///< 펼쳐져 자식 행이 뒤따른다
+            uint8            _bLeaf{ SW_FALSE };     ///< 펼칠 것이 없다(화살표 없음)
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 부모가 없는 행의 `_parentRow` 입니다. */
         static constexpr uint32 kNoRow = 0xFFFFFFFFu;
@@ -102,7 +102,7 @@ namespace sw::editor
          */
         void refresh( GameObjectManager& manager, string_view filterText, uint64 hiddenRootID, FrameTimeBudget& rebuildBudget );
         /** @brief 편 행입니다(위에서 아래 순서). */
-        const vector<HierarchyTreeRow>& getRows() const { return _listRow; }
+        const vector<TreeRow>& getRows() const { return _listRow; }
         /** @brief 필터를 지난 루트 수입니다(숨길 루트 제외). */
         uint32 getVisibleRootCount() const { return _visibleRootCount; }
         /** @brief 필터가 켜져 있으면 true 입니다(지을 때의 글). */
@@ -140,7 +140,7 @@ namespace sw::editor
         /** @brief 씬 컴포넌트 행과, 펼쳤으면 같은 오브젝트의 자식 씬 컴포넌트 행을 더합니다. */
         void appendSceneComponentRows( GameObject* pObject, Component* pSceneComponent, uint32 parentRow, uint16 depth );
         /** @brief 행 하나를 더하고 그 번호를 돌려줍니다. */
-        uint32 addRow( HierarchyTreeRow row );
+        uint32 addRow( TreeRow row );
         /** @brief 필터가 꺼져 있거나, 이 오브젝트나 후손이 필터에 걸렸으면 true 입니다. */
         bool isRowVisible( const GameObject* pObject ) const;
         /** @brief @p row 행의 위쪽 높이 위치입니다(트리 맨 위부터, @p row 가 행 수면 마지막 행의 아래 끝). */
@@ -159,12 +159,12 @@ namespace sw::editor
         uint32                                  _rebuildCount; ///< 다시 지은 횟수(감시 값 `Editor.HierarchyRowRebuildCount`)
 
         // 펼침 · 편 행
-        unordered_set<uint64>    _uniqueExpandedObjectID;    ///< 펼친 오브젝트 id
-        unordered_set<uint64>    _uniqueExpandedComponentID; ///< 펼친 씬 컴포넌트 id
-        vector<HierarchyTreeRow> _listRow;                   ///< 편 행(위에서 아래)
-        uint32                   _objectRowCount;            ///< 편 행 중 오브젝트 행 수
-        uint32                   _visibleRootCount;          ///< 필터를 지난 루트 수
-        uint8                    _bFilterActive : 1;
-        uint8                    _bRowsDirty    : 1; ///< 펼침이 바뀌어 행을 다시 펴야 한다
+        unordered_set<uint64> _uniqueExpandedObjectID;    ///< 펼친 오브젝트 id
+        unordered_set<uint64> _uniqueExpandedComponentID; ///< 펼친 씬 컴포넌트 id
+        vector<TreeRow>       _listRow;                   ///< 편 행(위에서 아래)
+        uint32                _objectRowCount;            ///< 편 행 중 오브젝트 행 수
+        uint32                _visibleRootCount;          ///< 필터를 지난 루트 수
+        uint8                 _bFilterActive : 1;
+        uint8                 _bRowsDirty    : 1; ///< 펼침이 바뀌어 행을 다시 펴야 한다
     };
 } // namespace sw::editor

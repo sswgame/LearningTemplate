@@ -98,7 +98,7 @@ namespace sw::editor
         _listTrack.resize( listTrack.size() );
         for ( size_t index = 0; index < listTrack.size(); ++index )
         {
-            KartTrackRow&       row = _listTrack[index];
+            Row&                row = _listTrack[index];
             const KartTrackDef& def = _runtime.getAt( index );
             row._element            = listTrack[index];
             collectChildren( row._element, Internal::kPointElement, row._listPoint );
@@ -114,7 +114,7 @@ namespace sw::editor
         }
     }
 
-    void KartTrackEditModel::collectMarkers( int32 trackElement, KartTrackRow& outRow ) const
+    void KartTrackEditModel::collectMarkers( int32 trackElement, Row& outRow ) const
     {
         using Internal = KartTrackEditModelInternal;
         outRow._listMarker.clear();
@@ -134,7 +134,7 @@ namespace sw::editor
                 const optional<float32>  at      = findNumber( marker, atName );
                 if ( at.has_value() == false )
                     continue; // 로더가 읽은 문서라 `at` 은 있다(Required) — 없으면 그 원소를 행으로 보이지 않는다
-                KartMarkerRow row;
+                Row::MarkerRow row;
                 row._at      = *at;
                 row._offset  = offsetName.empty() ? 0.0f : findNumber( marker, offsetName ).value_or( 0.0f );
                 row._element = element;
@@ -153,24 +153,24 @@ namespace sw::editor
             const optional<float32>  to      = findNumber( surface, toName );
             const bool               bSpan   = from.has_value() && to.has_value() && *from < *to;
             if ( bSpan )
-                outRow._listSurface.push_back( KartSurfaceRow{ *from, *to, listElement[zone], zone } );
+                outRow._listSurface.push_back( Row::SurfaceRow{ *from, *to, listElement[zone], zone } );
         }
     }
 
-    const KartTrackRow* KartTrackEditModel::findTrack( uint32 track ) const
+    const KartTrackEditModel::Row* KartTrackEditModel::findTrack( uint32 track ) const
     {
         return track < _listTrack.size() ? &_listTrack[track] : nullptr;
     }
 
     float32 KartTrackEditModel::getTrackLength( uint32 track ) const
     {
-        const KartTrackRow* pTrack = findTrack( track );
+        const Row* pTrack = findTrack( track );
         return pTrack != nullptr && pTrack->_path.isValid() ? pTrack->_path.getLength() : 0.0f;
     }
 
     bool KartTrackEditModel::setPointPosition( uint32 track, uint32 point, float32 x, float32 z )
     {
-        const KartTrackRow* pTrack = findTrack( track );
+        const Row* pTrack = findTrack( track );
         if ( pTrack == nullptr || point >= pTrack->_listPoint.size() )
             return false;
         return setAttributes( pTrack->_listPoint[point], { makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_x ), x ),
@@ -179,8 +179,8 @@ namespace sw::editor
 
     bool KartTrackEditModel::addPoint( uint32 track )
     {
-        using Internal             = KartTrackEditModelInternal;
-        const KartTrackRow* pTrack = findTrack( track );
+        using Internal    = KartTrackEditModelInternal;
+        const Row* pTrack = findTrack( track );
         if ( pTrack == nullptr || pTrack->_listPoint.size() < kMinPointCount )
             return false;
         // 새 `<Point>` 는 트랙의 마지막 자식이라 조절점 순서의 끝이다 — 마지막 점과 첫 점을 잇는 닫는 구간의 가운데에 놓는다.
@@ -196,15 +196,15 @@ namespace sw::editor
 
     bool KartTrackEditModel::removePoint( uint32 track, uint32 point )
     {
-        const KartTrackRow* pTrack     = findTrack( track );
-        const bool          bRemovable = pTrack != nullptr && point < pTrack->_listPoint.size() && pTrack->_listPoint.size() > kMinPointCount;
+        const Row* pTrack     = findTrack( track );
+        const bool bRemovable = pTrack != nullptr && point < pTrack->_listPoint.size() && pTrack->_listPoint.size() > kMinPointCount;
         return bRemovable && removeElement( pTrack->_listPoint[point] );
     }
 
     optional<uint32> KartTrackEditModel::addMarker( uint32 track, KartMarkerType type, float32 at )
     {
-        using Internal             = KartTrackEditModelInternal;
-        const KartTrackRow* pTrack = findTrack( track );
+        using Internal    = KartTrackEditModelInternal;
+        const Row* pTrack = findTrack( track );
         if ( pTrack == nullptr )
             return nullopt;
         const float32 margin = Internal::getMargin( type );
@@ -212,7 +212,7 @@ namespace sw::editor
         if ( addElement( pTrack->_element, EnumNameCache::getEnumName( type ), { makeNumber( atName, MathUtil::clamp( Internal::roundAt( at ), margin, 1.0f - margin ) ) } ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 표지는 그 종류의 마지막 원소다
-        const KartTrackRow* pRebuilt = findTrack( track );
+        const Row* pRebuilt = findTrack( track );
         if ( pRebuilt == nullptr )
             return nullopt;
         for ( uint32 marker = static_cast<uint32>( pRebuilt->_listMarker.size() ); marker > 0; --marker )
@@ -225,29 +225,29 @@ namespace sw::editor
 
     bool KartTrackEditModel::moveMarker( uint32 track, uint32 marker, float32 deltaAt )
     {
-        using Internal             = KartTrackEditModelInternal;
-        const KartTrackRow* pTrack = findTrack( track );
+        using Internal    = KartTrackEditModelInternal;
+        const Row* pTrack = findTrack( track );
         if ( pTrack == nullptr || marker >= pTrack->_listMarker.size() )
             return false;
-        const KartMarkerRow& row    = pTrack->_listMarker[marker];
-        const float32        margin = Internal::getMargin( row._type );
-        const float32        at     = Internal::dragAt( row._at, deltaAt, margin, 1.0f - margin );
+        const Row::MarkerRow& row    = pTrack->_listMarker[marker];
+        const float32         margin = Internal::getMargin( row._type );
+        const float32         at     = Internal::dragAt( row._at, deltaAt, margin, 1.0f - margin );
         return at != row._at && setAttributes( row._element, { makeNumber( Internal::getMarkerTypeRow( row._type )._pFindAtAttribute(), at ) } );
     }
 
     bool KartTrackEditModel::removeMarker( uint32 track, uint32 marker )
     {
-        const KartTrackRow* pTrack = findTrack( track );
+        const Row* pTrack = findTrack( track );
         return pTrack != nullptr && marker < pTrack->_listMarker.size() && removeElement( pTrack->_listMarker[marker]._element );
     }
 
     optional<CatalogFieldSource> KartTrackEditModel::findMarkerParams( uint32 track, uint32 marker ) const
     {
-        using Internal             = KartTrackEditModelInternal;
-        const KartTrackRow* pTrack = findTrack( track );
+        using Internal    = KartTrackEditModelInternal;
+        const Row* pTrack = findTrack( track );
         if ( pTrack == nullptr || marker >= pTrack->_listMarker.size() )
             return nullopt;
-        const KartMarkerRow& row = pTrack->_listMarker[marker];
+        const Row::MarkerRow& row = pTrack->_listMarker[marker];
         for ( const Internal::MarkerTypeRow& typeRow : Internal::getMarkerTypeRows() )
         {
             if ( typeRow._type != row._type || typeRow._pFindType == nullptr )
@@ -262,10 +262,10 @@ namespace sw::editor
 
     optional<CatalogFieldSource> KartTrackEditModel::findSurfaceParams( uint32 track, uint32 surface ) const
     {
-        const KartTrackRow* pTrack = findTrack( track );
+        const Row* pTrack = findTrack( track );
         if ( pTrack == nullptr || surface >= pTrack->_listSurface.size() )
             return nullopt;
-        const KartSurfaceRow&     row   = pTrack->_listSurface[surface];
+        const Row::SurfaceRow&    row   = pTrack->_listSurface[surface];
         const KartSurfaceZoneDef* pZone = VectorUtil::findAt( _runtime.getAt( track )._listSurfaceZone, static_cast<int32>( row._zone ) );
         if ( pZone == nullptr )
             return nullopt;
@@ -274,9 +274,9 @@ namespace sw::editor
 
     optional<uint32> KartTrackEditModel::addSurface( uint32 track, float32 at, float32 length )
     {
-        using Internal             = KartTrackEditModelInternal;
-        const KartTrackRow* pTrack = findTrack( track );
-        const bool          bSpan  = 0.0f < length && length <= 1.0f;
+        using Internal    = KartTrackEditModelInternal;
+        const Row* pTrack = findTrack( track );
+        const bool bSpan  = 0.0f < length && length <= 1.0f;
         if ( pTrack == nullptr || bSpan == false )
             return nullopt;
         const float32 from = Internal::roundAt( MathUtil::clamp( at, 0.0f, 1.0f - length ) );
@@ -285,7 +285,7 @@ namespace sw::editor
                          { makeNumber( XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_from ), from ), makeNumber( XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_to ), to ) } ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 구간은 트랙의 마지막 `<Surface>` 이고 행도 문서 순서다
-        const KartTrackRow* pRebuilt = findTrack( track );
+        const Row* pRebuilt = findTrack( track );
         if ( pRebuilt == nullptr || pRebuilt->_listSurface.empty() )
             return nullopt;
         return static_cast<uint32>( pRebuilt->_listSurface.size() ) - 1;
@@ -293,19 +293,19 @@ namespace sw::editor
 
     bool KartTrackEditModel::removeSurface( uint32 track, uint32 surface )
     {
-        const KartTrackRow* pTrack = findTrack( track );
+        const Row* pTrack = findTrack( track );
         return pTrack != nullptr && surface < pTrack->_listSurface.size() && removeElement( pTrack->_listSurface[surface]._element );
     }
 
     bool KartTrackEditModel::moveSurfaceEdge( uint32 track, uint32 surface, EditorTimelineDragTarget target, float32 deltaAt, float32 minLength )
     {
-        using Internal             = KartTrackEditModelInternal;
-        const KartTrackRow* pTrack = findTrack( track );
+        using Internal    = KartTrackEditModelInternal;
+        const Row* pTrack = findTrack( track );
         if ( pTrack == nullptr || surface >= pTrack->_listSurface.size() )
             return false;
-        const KartSurfaceRow& row  = pTrack->_listSurface[surface];
-        float32               from = row._from;
-        float32               to   = row._to;
+        const Row::SurfaceRow& row  = pTrack->_listSurface[surface];
+        float32                from = row._from;
+        float32                to   = row._to;
         dragSpan( from, to, target, deltaAt, 0.0f, 1.0f, minLength );
         // 움직인 끝만 적는 단위에 맞춘다(긴 소수로 적힌 값을 맞추다 반대로 옮기지 않는다)
         if ( from != row._from )

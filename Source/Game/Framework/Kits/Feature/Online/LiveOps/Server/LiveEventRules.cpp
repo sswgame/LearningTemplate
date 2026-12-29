@@ -16,9 +16,9 @@ namespace sw
     namespace
     {
         /** @brief 반복 일정의 회차 계산용 값입니다. 작업 id(`_jobID`)는 비운다 — 회차 계산은 읽지 않고, 열린 창을 매 틱 · 요청마다 찾으므로 이벤트 id 를 복사하지 않는다. */
-        ScheduleDef makeSchedule( const LiveEventDef& definition )
+        ServiceScheduler::ScheduleDef makeSchedule( const LiveEventDef& definition )
         {
-            ScheduleDef schedule;
+            ServiceScheduler::ScheduleDef schedule;
             schedule._type        = definition._recurrence == ResetPeriod::Daily ? ScheduleType::Daily : ScheduleType::Weekly;
             schedule._minuteOfDay = definition._activeMinuteOfDay;
             schedule._dayOfWeek   = definition._activeDayOfWeek;
@@ -26,10 +26,10 @@ namespace sw
         }
 
         /** @brief 검사용입니다. 작업 id 규칙(`ServiceScheduler::isValidDefinition`)도 이벤트 id 에 적용되도록 id 를 채운다. */
-        ScheduleDef makeNamedSchedule( const LiveEventDef& definition )
+        ServiceScheduler::ScheduleDef makeNamedSchedule( const LiveEventDef& definition )
         {
-            ScheduleDef schedule = makeSchedule( definition );
-            schedule._jobID      = definition._eventID;
+            ServiceScheduler::ScheduleDef schedule = makeSchedule( definition );
+            schedule._jobID                        = definition._eventID;
             return schedule;
         }
     } // namespace

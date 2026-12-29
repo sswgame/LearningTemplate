@@ -23,13 +23,6 @@ namespace sw
 {
     class ILocalStoreBackend;
 
-    /** @brief 로컬 저장 설정(게임 데이터)입니다. */
-    struct LocalStoreDesc
-    {
-        string             _backend;  ///< "file", "memory", 등록된 이름("sqlite")
-        LocalStoreLocation _location; ///< 슬롯을 두는 자리 - 기본값을 두지 않는다(어디에 쓸지는 부르는 쪽이 고른다)
-    };
-
     /**
      * @brief 백엔드를 만드는 함수입니다. 디스크 자리면 @p location 을 `resolveDiskPath( gameName )` 으로 풉니다.
      *        열 수 없는 종류(파일 바닥에 메모리 자리)거나 실패하면 그 까닭입니다.
@@ -40,6 +33,13 @@ namespace sw
     /** @brief 백엔드 하나입니다. 이름은 설정 `_backend` 에 쓰고(정적 문자열), 만들기 함수는 비어 있을 수 없습니다(등록 객체가 함수 참조로만 받습니다). */
     struct SW_GAME_API LocalStoreBackendDesc
     {
+        /** @brief 로컬 저장 설정(게임 데이터)입니다. */
+        struct Desc
+        {
+            string             _backend;  ///< "file", "memory", 등록된 이름("sqlite")
+            LocalStoreLocation _location; ///< 슬롯을 두는 자리 - 기본값을 두지 않는다(어디에 쓸지는 부르는 쪽이 고른다)
+        };
+
         const utf8*                     _pName;
         LocalStoreBackendCreateFunction _createFunction;
 
@@ -48,7 +48,7 @@ namespace sw
         static constexpr const utf8* kMemoryBackendName = "memory";
 
         /** @brief 프런트를 만듭니다. 봉인 인터페이스(@p sealContext)는 빌려 쓰므로 프런트보다 오래 살아야 합니다. */
-        [[nodiscard]] static expected<unique_ptr<ILocalStore>> createLocalStore( string_view gameName, const LocalStoreDesc& settings, const LocalSealContext& sealContext );
+        [[nodiscard]] static expected<unique_ptr<ILocalStore>> createLocalStore( string_view gameName, const Desc& settings, const LocalSealContext& sealContext );
 
         static constexpr const utf8* kEntryType = "Local store backend";
 

@@ -7,7 +7,7 @@
  *          - 채우기: 후보를 앵커에 가까운 실력 순(같으면 오래 기다린 순)으로 넣어 슬롯(팀 수 × 팀 인원)을 정확히 채운다.
  *            파티는 쪼개지 않는다. 큰 티켓부터 슬롯이 남은 팀 중 실력 합이 가장 낮은 팀에 넣는 그리디 방식이며, 나눌 수 없으면 이번 처리에서는 그 앵커를 건너뛴다.
  *          - 시한: `_maxWait` 를 넘긴 티켓은 빼서 돌려준다.
- *          - 다시 보기: 경기를 만들지 못한 앵커는 결과가 달라질 수 있는 시각(`MatchQueuedTicket::_nextAttempt` — 거절한 후보의 실력 · 지역이 풀리는 가장 이른 시각)까지 건너뛴다.
+ *          - 다시 보기: 경기를 만들지 못한 앵커는 결과가 달라질 수 있는 시각(`Matchmaker::QueuedTicket::_nextAttempt` — 거절한 후보의 실력 · 지역이 풀리는 가장 이른 시각)까지 건너뛴다.
  *            그 시각은 티켓을 넣은 시각과 규칙에서 바로 나오므로 틱마다 앵커 전부를 다시 훑던 것과 같은 경기를 만든다. 티켓이 들어오면 닿는 앵커의 시각만 당긴다.
  *          - 백필: 새 경기를 만들기 전에 경기 중 빈 슬롯(`MatchBackfillRequest`)를 오래된 요청부터 채운다. 티켓은 오래 기다린 순으로 보고,
  *            파티를 쪼개지 않고 한 팀의 빈 슬롯에 다 들어가야 하며, 평균 실력 차가 티켓의 허용 범위 안이고 지역이 같거나 완화돼야 한다.
@@ -26,16 +26,6 @@
 
 namespace sw
 {
-    /** @brief 대기열에 든 티켓 하나와 매처가 티켓마다 한 번만 재는 값입니다(`Matchmaker` 가 든다). */
-    struct MatchQueuedTicket
-    {
-        MatchTicket      _ticket{};
-        UnixMilliseconds _nextAttempt{ UnixMilliseconds::min() }; ///< 앵커로 다시 볼 시각이다. 이 전에는 후보가 늘지 않아 결과가 같다
-        int32            _averageRating{ 0 };                     ///< 넣을 때 잰 평균 실력이다
-        uint8            _bNew{ SW_TRUE };                        ///< 넣은 뒤 아직 `process` 를 지나지 않았다. 다른 앵커의 시각을 당겨야 한다
-        uint8            _bRetryOnRemoval{ SW_FALSE };            ///< 인원이 넘치거나 팀을 나누지 못해 졌다. 티켓이 빠지면 고르는 후보가 바뀌어 될 수 있다
-    };
-
     /**
      * @class Matchmaker
      * @brief 모드 하나의 대기열입니다.
@@ -44,6 +34,16 @@ namespace sw
     class SW_KIT_SERVER_API Matchmaker
     {
     public:
+        /** @brief 대기열에 든 티켓 하나와 매처가 티켓마다 한 번만 재는 값입니다(`Matchmaker` 가 든다). */
+        struct QueuedTicket
+        {
+            MatchTicket      _ticket{};
+            UnixMilliseconds _nextAttempt{ UnixMilliseconds::min() }; ///< 앵커로 다시 볼 시각이다. 이 전에는 후보가 늘지 않아 결과가 같다
+            int32            _averageRating{ 0 };                     ///< 넣을 때 잰 평균 실력이다
+            uint8            _bNew{ SW_TRUE };                        ///< 넣은 뒤 아직 `process` 를 지나지 않았다. 다른 앵커의 시각을 당겨야 한다
+            uint8            _bRetryOnRemoval{ SW_FALSE };            ///< 인원이 넘치거나 팀을 나누지 못해 졌다. 티켓이 빠지면 고르는 후보가 바뀌어 될 수 있다
+        };
+
         REFLECT_BODY( DevReflect );
 
         Matchmaker();
@@ -99,10 +99,10 @@ namespace sw
         int32 computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds now ) const;
 
     private:
-        vector<MatchQueuedTicket> _listTicket;      ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다
-        vector<int32>             _listRatingOrder; ///< (실력, 티켓 번호) 오름차순의 티켓 번호다. `_bRatingOrderDirty` 면 낡았다
-        vector<uint8>             _listUsed;        ///< `process` 가 경기에 쓴 티켓 표시다. 용량을 이어 쓴다
-        unordered_set<uint64>     _uniqueTicketID;  ///< `_listTicket` 의 id 다. 같은 id 를 다시 넣는지 목록을 훑지 않고 본다
+        vector<QueuedTicket>  _listTicket;      ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다
+        vector<int32>         _listRatingOrder; ///< (실력, 티켓 번호) 오름차순의 티켓 번호다. `_bRatingOrderDirty` 면 낡았다
+        vector<uint8>         _listUsed;        ///< `process` 가 경기에 쓴 티켓 표시다. 용량을 이어 쓴다
+        unordered_set<uint64> _uniqueTicketID;  ///< `_listTicket` 의 id 다. 같은 id 를 다시 넣는지 목록을 훑지 않고 본다
         PROPERTY( NoSave )
         vector<MatchBackfillRequest> _listBackfill; ///< 들어온 순서(오래된 것 먼저)이다
         PROPERTY( NoSave )

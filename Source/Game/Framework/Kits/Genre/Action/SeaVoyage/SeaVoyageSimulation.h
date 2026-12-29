@@ -3,7 +3,7 @@
  * @brief 항해 한 판의 규칙입니다 — 선체 칸 피해 · 침수 · 침몰, 선원의 일 배정, 현측 함포, 승선 전투, 갑판 걷기, 해도 · 정박, 잠수.
  * @details 배를 움직이지 않는다. 자세(위치 · 선수 방향 · 속력)는 물리 배(`BoatComponent`)에서 받고, 침수는 칸 번호 = 폰툰 번호로 돌려준다.
  *          갑판 위의 사람은 **배 로컬 좌표**(x 우현 +, y 선수 +)로만 둔다 — 배가 돌고 흔들려도 같은 자리고, 저장 · 복제도 이 좌표를 싣는다
- *          (언리얼 `MovementBase` 상대 좌표 복제 자리). 월드 자리는 그리는 쪽이 `SeaShipFrame::toWorld` 로 낸다. 난수를 쓰지 않는다.
+ *          (언리얼 `MovementBase` 상대 좌표 복제 자리). 월드 자리는 그리는 쪽이 `SeaVoyageGameModeComponent::ShipFrame::toWorld` 로 낸다. 난수를 쓰지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

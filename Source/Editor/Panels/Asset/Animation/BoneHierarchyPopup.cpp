@@ -49,8 +49,8 @@ namespace sw::editor
     private:
         static constexpr float32 kRootIndent = 0.001f; ///< 들여쓰기 0 은 ImGui 가 기본 폭으로 읽어 깊이 0 에도 주는 값
 
-        BoneHierarchyViewModel _viewModel;
-        BoneHierarchyViewState _viewState; ///< 프레임마다 `gather` 가 채운다
+        BoneHierarchyViewModel        _viewModel;
+        BoneHierarchyViewModel::State _viewState; ///< 프레임마다 `gather` 가 채운다
     };
 
     SW_EDITOR_POPUP( BoneHierarchyPopup, 300 );
@@ -105,9 +105,9 @@ namespace sw::editor
                 const ScopedEditorChrome indentScope = EditorChrome::beginIndent( EditorPx{ indentWidth * static_cast<float32>( row._depth ) + kRootIndent } );
 
                 // 컴포넌트 id 와 오브젝트 id 는 겹칠 수 있어 노드 id 글을 나눈다
-                const ScopedEditorID idScope( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
-                const bool           bComponent = row._bComponent != SW_FALSE;
-                EditorTreeNodeDesc   desc{ EditorTreeNodeType::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen, bComponent ? "##component" : "##object" };
+                const ScopedEditorID        idScope( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
+                const bool                  bComponent = row._bComponent != SW_FALSE;
+                EditorWidgets::TreeNodeDesc desc{ EditorTreeNodeType::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen, bComponent ? "##component" : "##object" };
                 desc._bLeaf = bComponent || row._bHasChildren == SW_FALSE;
                 if ( desc._bLeaf == false )
                 {

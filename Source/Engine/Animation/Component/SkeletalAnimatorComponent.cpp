@@ -150,18 +150,18 @@ namespace sw
         inoutState._rootMotionRotation    = _rootMotionDelta._rotation;
     }
 
-    SkeletalAnimatorClipSource::SkeletalAnimatorClipSource( const SkeletalAnimatorComponent& owner, const vector<unique_ptr<SkeletalBlendSpaceState>>* pListBlendSpace,
-                                                            const AnimationPoseNodeSet* pPoseNodes )
+    SkeletalAnimatorComponent::ClipSource::ClipSource( const SkeletalAnimatorComponent& owner, const vector<unique_ptr<BlendSpaceState>>* pListBlendSpace,
+                                                       const AnimationPoseNodeSet* pPoseNodes )
         : _owner{ owner }
         , _pListBlendSpace{ pListBlendSpace }
         , _pPoseNodes{ pPoseNodes }
     {
     }
 
-    const IAnimationPlayable* SkeletalAnimatorClipSource::findPlayable( const hashed_string& name ) const
+    const IAnimationPlayable* SkeletalAnimatorComponent::ClipSource::findPlayable( const hashed_string& name ) const
     {
         // 블렌드 스페이스 노드는 그 상태를, 포즈 노드는 그 노드를, 보통 노드(또는 그래프 밖 이름)는 같은 이름의 클립을 낸다.
-        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _pListBlendSpace != nullptr ? *_pListBlendSpace : _owner._listBlendSpace )
+        for ( const unique_ptr<BlendSpaceState>& state : _pListBlendSpace != nullptr ? *_pListBlendSpace : _owner._listBlendSpace )
         {
             if ( state->getStateName() == name )
                 return state.get();
@@ -216,7 +216,7 @@ namespace sw
         _pOwner->accumulatePlayableCurves( playable, time, weight );
     }
 
-    SkeletalBlendSpaceState::SkeletalBlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, optional<int32> maxLODGrade )
+    SkeletalAnimatorComponent::BlendSpaceState::BlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, optional<int32> maxLODGrade )
         : _stateName{ stateName }
         , _pDef{ &def }
         , _listClip{ std::move( listClip ) }
@@ -234,7 +234,7 @@ namespace sw
         _listWeight.assign( _listClip.size(), 0.0f );
     }
 
-    void SkeletalBlendSpaceState::updateWeights( const AnimationParameterSet& parameters )
+    void SkeletalAnimatorComponent::BlendSpaceState::updateWeights( const AnimationParameterSet& parameters )
     {
         const float2 parameter{ parameters.getValueByName( _pDef->_parameterX ), _pDef->_parameterY.empty() ? 0.0f : parameters.getValueByName( _pDef->_parameterY ) };
         _pDef->_space.computeSampleWeights( parameter, _listWeight );
@@ -242,7 +242,7 @@ namespace sw
         _playLength = BlendSpace::computeBlendedLength( _listLength, _listWeight );
     }
 
-    uint32 SkeletalBlendSpaceState::countActiveSamples() const
+    uint32 SkeletalAnimatorComponent::BlendSpaceState::countActiveSamples() const
     {
         uint32 active = 0;
         forEachActiveSample( [&active]( uint32, float32 )
@@ -253,23 +253,23 @@ namespace sw
     uint32 SkeletalAnimatorComponent::countActiveBlendSpaceSamples() const
     {
         // 재생 중인 슬롯(현재 · 페이드로 들어오는 다음)의 블렌드 스페이스만 센다 — 그래프의 다른 블렌드 스페이스 상태도 가중치를 늘 다시 구하지만 샘플하지 않는다.
-        const AnimationPlayer&         player   = _graphPlayer.getPlayer();
-        const SkeletalBlendSpaceState* pCurrent = findBlendSpaceState( player.getCurrentPlayable() );
-        const SkeletalBlendSpaceState* pNext    = player.isCrossfading() ? findBlendSpaceState( player.getNextPlayable() ) : nullptr;
-        uint32                         active   = pCurrent != nullptr ? pCurrent->countActiveSamples() : 0u;
+        const AnimationPlayer& player   = _graphPlayer.getPlayer();
+        const BlendSpaceState* pCurrent = findBlendSpaceState( player.getCurrentPlayable() );
+        const BlendSpaceState* pNext    = player.isCrossfading() ? findBlendSpaceState( player.getNextPlayable() ) : nullptr;
+        uint32                 active   = pCurrent != nullptr ? pCurrent->countActiveSamples() : 0u;
         if ( pNext != nullptr && pNext != pCurrent )
             active += pNext->countActiveSamples();
         return active;
     }
 
-    float32 SkeletalBlendSpaceState::computeSampleTime( uint32 sampleIndex, float32 time ) const
+    float32 SkeletalAnimatorComponent::BlendSpaceState::computeSampleTime( uint32 sampleIndex, float32 time ) const
     {
         if ( _playLength <= 0.0f )
             return 0.0f;
         return time / _playLength * _listLength[sampleIndex];
     }
 
-    AnimationTimeStep SkeletalBlendSpaceState::computeSampleStep( uint32 sampleIndex, const AnimationTimeStep& step ) const
+    AnimationTimeStep SkeletalAnimatorComponent::BlendSpaceState::computeSampleStep( uint32 sampleIndex, const AnimationTimeStep& step ) const
     {
         // 표본 클립은 같은 위상으로 돈다. 걸음의 양 끝을 그 클립의 시각으로 옮기면 감긴 횟수는 그대로다.
         AnimationTimeStep sampleStep = step;
@@ -278,7 +278,7 @@ namespace sw
         return sampleStep;
     }
 
-    bool SkeletalBlendSpaceState::isNotifySample( uint32 sampleIndex ) const
+    bool SkeletalAnimatorComponent::BlendSpaceState::isNotifySample( uint32 sampleIndex ) const
     {
         // 가중치 0 인 표본은 포즈에 없으므로 알림도 내지 않는다(언리얼의 알림 가중치 임계값과 같다).
         const float32 weight = _listWeight[sampleIndex];
@@ -294,7 +294,7 @@ namespace sw
         return false;
     }
 
-    void SkeletalBlendSpaceState::collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outListFired ) const
+    void SkeletalAnimatorComponent::BlendSpaceState::collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outListFired ) const
     {
         for ( uint32 sampleIndex = 0; sampleIndex < getSampleCount(); ++sampleIndex )
         {
@@ -303,7 +303,7 @@ namespace sw
         }
     }
 
-    void SkeletalBlendSpaceState::appendNotifySources( vector<const IAnimationPlayable*>& inoutListPlayable ) const
+    void SkeletalAnimatorComponent::BlendSpaceState::appendNotifySources( vector<const IAnimationPlayable*>& inoutListPlayable ) const
     {
         for ( uint32 sampleIndex = 0; sampleIndex < getSampleCount(); ++sampleIndex )
         {
@@ -752,7 +752,7 @@ namespace sw
                 requestClipLoad( hashed_string( node._name ) );
                 continue;
             }
-            for ( const BlendSpaceSample& sample : node._blendSpace._space.getSamples() )
+            for ( const BlendSpace::Sample& sample : node._blendSpace._space.getSamples() )
             {
                 requestClipLoad( sample._clipName );
             }
@@ -946,7 +946,7 @@ namespace sw
         return rebuildGraphLayers() && bPlayable;
     }
 
-    bool SkeletalAnimatorComponent::rebuildNodePlayables( const AnimationGraphAsset& graph, string_view graphPath, vector<unique_ptr<SkeletalBlendSpaceState>>& outListBlendSpace,
+    bool SkeletalAnimatorComponent::rebuildNodePlayables( const AnimationGraphAsset& graph, string_view graphPath, vector<unique_ptr<BlendSpaceState>>& outListBlendSpace,
                                                           AnimationPoseNodeSet& outPoseNodes, const IAnimationPlayableSource& source )
     {
         bool bPlayable = true;
@@ -967,7 +967,7 @@ namespace sw
                 continue;
             }
             vector<const AnimationClip*> listClip;
-            for ( const BlendSpaceSample& sample : node._blendSpace._space.getSamples() )
+            for ( const BlendSpace::Sample& sample : node._blendSpace._space.getSamples() )
             {
                 const bool bLoaded = preloadClip( sample._clipName );
                 if ( bLoaded == false )
@@ -980,7 +980,7 @@ namespace sw
                 bPlayable = false;
                 continue;
             }
-            unique_ptr<SkeletalBlendSpaceState> state = sw::make_unique<SkeletalBlendSpaceState>( hashed_string( node._name ), node._blendSpace, std::move( listClip ), node._maxLODGrade );
+            unique_ptr<BlendSpaceState> state = sw::make_unique<BlendSpaceState>( hashed_string( node._name ), node._blendSpace, std::move( listClip ), node._maxLODGrade );
             state->updateWeights( _parameters );
             outListBlendSpace.push_back( std::move( state ) );
         }
@@ -1273,12 +1273,12 @@ namespace sw
         if ( desc._loopMode == LoopMode::PingPong )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerPingPong", "Animation layer '%#' cannot ping-pong; use Once or Loop", desc._clipName.c_str() );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the animation layer loop mode must be Once or Loop", desc._clipName.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the animation layer loop mode must be Once or Loop", desc._clipName.c_str() } );
         }
         if ( preloadClip( desc._clipName ) == false )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerClipNot", "Animation layer clip '%#' was not found in '%#'", desc._clipName.c_str(), _animationSetPath.c_str() );
-            return unexpected( Error{ ErrorType::NotFound, "the animation layer clip was not found", desc._clipName.c_str() } );
+            return unexpected( Error{ Error::Type::NotFound, "the animation layer clip was not found", desc._clipName.c_str() } );
         }
         LayerState layer{};
         layer._desc         = desc;
@@ -1386,7 +1386,7 @@ namespace sw
                 continue;
             inoutListPlayable.push_back( pPlayable );
             // 블렌드 스페이스 상태의 알림은 표본 클립이 출처다 — 그 클립이 빠지면 받는 쪽이 열린 구간 알림을 닫는다.
-            const SkeletalBlendSpaceState* pState = findBlendSpaceState( pPlayable );
+            const BlendSpaceState* pState = findBlendSpaceState( pPlayable );
             if ( pState != nullptr )
                 pState->appendNotifySources( inoutListPlayable );
         }
@@ -1439,7 +1439,7 @@ namespace sw
         const AnimationPlayer&    player   = _graphPlayer.getPlayer();
         const AnimationTimeStep&  step     = player.getCurrentStep();
         const IAnimationPlayable* pPlaying = player.getCurrentPlayable();
-        // 포즈 노드 · 블렌드 스페이스 상태가 아니면 클립이다(`SkeletalAnimatorClipSource::findPlayable`). 그 둘은 걸음 시각이 클립 시각이 아니라 싣지 않는다.
+        // 포즈 노드 · 블렌드 스페이스 상태가 아니면 클립이다(`ClipSource::findPlayable`). 그 둘은 걸음 시각이 클립 시각이 아니라 싣지 않는다.
         const bool      bPlayingClip = pPlaying != nullptr && pPlaying->findPoseNode() == nullptr && findBlendSpaceState( pPlaying ) == nullptr;
         RootMotionFrame frame{};
         frame._worldTranslation = float3::transformVector( _rootMotionDelta._translation, pRoot->getWorldMatrix() );
@@ -1580,13 +1580,13 @@ namespace sw
         {
             layer._lodFade.update( lodState.isNodeOn( layer._pGraphLayer->_maxLODGrade ), deltaSeconds, lodState._nodeFade );
         }
-        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _listBlendSpace )
+        for ( const unique_ptr<BlendSpaceState>& state : _listBlendSpace )
         {
             state->updateLODFade( lodState, deltaSeconds );
         }
         for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
         {
-            for ( const unique_ptr<SkeletalBlendSpaceState>& state : linked->_listBlendSpace )
+            for ( const unique_ptr<BlendSpaceState>& state : linked->_listBlendSpace )
             {
                 state->updateLODFade( lodState, deltaSeconds );
             }
@@ -1667,9 +1667,9 @@ namespace sw
             sampleClipIntoPose( *layer._clip, 0.0f, skeleton, layer._additiveReference );
     }
 
-    void SkeletalAnimatorComponent::updateBlendSpaceWeights( const vector<unique_ptr<SkeletalBlendSpaceState>>& listBlendSpace, AnimationPlayer& player )
+    void SkeletalAnimatorComponent::updateBlendSpaceWeights( const vector<unique_ptr<BlendSpaceState>>& listBlendSpace, AnimationPlayer& player )
     {
-        for ( const unique_ptr<SkeletalBlendSpaceState>& state : listBlendSpace )
+        for ( const unique_ptr<BlendSpaceState>& state : listBlendSpace )
         {
             const float32 previousLength = state->getPlayLength();
             state->updateWeights( _parameters );
@@ -1681,16 +1681,16 @@ namespace sw
         }
     }
 
-    const SkeletalBlendSpaceState* SkeletalAnimatorComponent::findBlendSpaceState( const IAnimationPlayable* pPlayable ) const
+    const SkeletalAnimatorComponent::BlendSpaceState* SkeletalAnimatorComponent::findBlendSpaceState( const IAnimationPlayable* pPlayable ) const
     {
-        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _listBlendSpace )
+        for ( const unique_ptr<BlendSpaceState>& state : _listBlendSpace )
         {
             if ( state.get() == pPlayable )
                 return state.get();
         }
         for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
         {
-            for ( const unique_ptr<SkeletalBlendSpaceState>& state : linked->_listBlendSpace )
+            for ( const unique_ptr<BlendSpaceState>& state : linked->_listBlendSpace )
             {
                 if ( state.get() == pPlayable )
                     return state.get();
@@ -1727,10 +1727,10 @@ namespace sw
             (void)pPoseNode->evaluatePose( params, time, inoutPose ); // 못 하면 노드가 오류를 남겼고 포즈는 들어온 그대로다
             return;
         }
-        const SkeletalBlendSpaceState* pState = findBlendSpaceState( &playable );
+        const BlendSpaceState* pState = findBlendSpaceState( &playable );
         if ( pState == nullptr )
         {
-            // 이 애니메이터가 상태 기계에 주는 재생할 것은 포즈 노드 · 블렌드 스페이스 상태가 아니면 클립뿐이다(`SkeletalAnimatorClipSource::findPlayable`).
+            // 이 애니메이터가 상태 기계에 주는 재생할 것은 포즈 노드 · 블렌드 스페이스 상태가 아니면 클립뿐이다(`ClipSource::findPlayable`).
             sampleClipIntoPose( static_cast<const AnimationClip&>( playable ), time, skeleton, inoutPose, pBoneMask );
             return;
         }
@@ -1759,7 +1759,7 @@ namespace sw
         const IAnimationPoseNode* pPoseNode = playable.findPoseNode();
         if ( pPoseNode != nullptr )
             return pPoseNode->computeRootMotion( _parameters, step, PoseNodeRootMotionSource( *this ) );
-        const SkeletalBlendSpaceState* pState = findBlendSpaceState( &playable );
+        const BlendSpaceState* pState = findBlendSpaceState( &playable );
         if ( pState == nullptr )
             return static_cast<const AnimationClip&>( playable ).computeRootMotionDelta( step );
         // 표본마다 같은 위상 구간의 움직임을 구해 가중치로 섞는다(누적 평균: 앞의 합과 새 값을 새 가중치의 몫만큼).
@@ -1784,7 +1784,7 @@ namespace sw
             pPoseNode->accumulateCurves( _parameters, time, weight, sink );
             return;
         }
-        const SkeletalBlendSpaceState* pState = findBlendSpaceState( &playable );
+        const BlendSpaceState* pState = findBlendSpaceState( &playable );
         if ( pState == nullptr )
         {
             accumulateClipCurves( static_cast<const AnimationClip&>( playable ), time, weight );

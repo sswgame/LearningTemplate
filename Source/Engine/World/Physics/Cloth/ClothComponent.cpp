@@ -189,9 +189,9 @@ namespace sw
         // 가중 0 은 넣지 않는다 — Jolt 는 처음 만난 가중 0 을 목록의 끝으로 읽는다.
         outSkinned._weightCount = 0;
         if ( highShare < 1.0f )
-            outSkinned._arrWeight[outSkinned._weightCount++] = PhysicsSoftBodySkinWeight{ lowBone, 1.0f - highShare };
+            outSkinned._arrWeight[outSkinned._weightCount++] = PhysicsSoftBodySkinnedVertex::SkinWeight{ lowBone, 1.0f - highShare };
         if ( highShare > 0.0f )
-            outSkinned._arrWeight[outSkinned._weightCount++] = PhysicsSoftBodySkinWeight{ lowBone + 1, highShare };
+            outSkinned._arrWeight[outSkinned._weightCount++] = PhysicsSoftBodySkinnedVertex::SkinWeight{ lowBone + 1, highShare };
     }
 
     PhysicsSoftBodyDesc ClothComponent::makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const

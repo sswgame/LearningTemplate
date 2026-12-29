@@ -90,15 +90,6 @@ namespace sw::editor
         }
     };
 
-    /** @brief 창이 gather 에 넘기는 트리 영역의 모양입니다(이번 프레임의 스크롤 — 세부를 채울 행 범위를 정한다). */
-    struct HierarchyRowVisibleRange
-    {
-        HierarchyRowMetrics _stride{};                      ///< 행 높이(스타일)
-        float32             _scrollY{ 0.0f };               ///< 트리 영역의 스크롤 위치
-        float32             _viewHeight{ 0.0f };            ///< 트리 영역의 보이는 높이
-        uint8               _bSkipOffscreenRows{ SW_TRUE }; ///< 화면 밖의 행을 묶음으로 넘긴다(끄면 모든 행에 세부를 채운다 — 자체 테스트가 위치가 같은지 본다)
-    };
-
     /** @brief 계층 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct HierarchyViewState
     {
@@ -113,21 +104,6 @@ namespace sw::editor
         uint8                     _bFilterActive{ SW_FALSE };         ///< 검색어가 걸려 있다
         uint8                     _bEmptyScene{ SW_FALSE };           ///< 씬에 사람이 놓은 것이 없다(에디터 카메라와 씬이 세운 기본 게임 카메라뿐)
         uint8                     _bRenameStarted{ SW_FALSE };        ///< 이름 바꾸기 요청이 이번 프레임에 그 행의 입력 칸을 연다
-    };
-
-    /** @brief "모두 선택" 하위 메뉴의 항목 하나입니다. 고를 기준(종류 이름 또는 태그)을 값으로 들어, 메뉴를 그린 뒤 컴포넌트가 바뀌어도 다른 것을 고르지 않는다. */
-    struct HierarchySelectSameItem
-    {
-        string        _label{};
-        hashed_string _typeName{}; ///< 컴포넌트 종류 항목이면 그 형식 이름, 태그 항목이면 빈 이름
-        TagID         _tag{};      ///< 태그 항목의 태그
-    };
-
-    /** @brief "모두 선택" 하위 메뉴(이 오브젝트의 컴포넌트 종류 · 태그를 가진 오브젝트 모두)입니다. 앞 `_typeCount` 개가 종류, 나머지가 태그입니다. */
-    struct HierarchySelectSameMenu
-    {
-        vector<HierarchySelectSameItem> _listItem{};
-        uint32                          _typeCount{ 0 };
     };
 
     /**
@@ -153,6 +129,30 @@ namespace sw::editor
     class HierarchyViewModel
     {
     public:
+        /** @brief 창이 gather 에 넘기는 트리 영역의 모양입니다(이번 프레임의 스크롤 — 세부를 채울 행 범위를 정한다). */
+        struct RowVisibleRange
+        {
+            HierarchyRowMetrics _stride{};                      ///< 행 높이(스타일)
+            float32             _scrollY{ 0.0f };               ///< 트리 영역의 스크롤 위치
+            float32             _viewHeight{ 0.0f };            ///< 트리 영역의 보이는 높이
+            uint8               _bSkipOffscreenRows{ SW_TRUE }; ///< 화면 밖의 행을 묶음으로 넘긴다(끄면 모든 행에 세부를 채운다 — 자체 테스트가 위치가 같은지 본다)
+        };
+
+        /** @brief "모두 선택" 하위 메뉴의 항목 하나입니다. 고를 기준(종류 이름 또는 태그)을 값으로 들어, 메뉴를 그린 뒤 컴포넌트가 바뀌어도 다른 것을 고르지 않는다. */
+        struct SelectSameItem
+        {
+            string        _label{};
+            hashed_string _typeName{}; ///< 컴포넌트 종류 항목이면 그 형식 이름, 태그 항목이면 빈 이름
+            TagID         _tag{};      ///< 태그 항목의 태그
+        };
+
+        /** @brief "모두 선택" 하위 메뉴(이 오브젝트의 컴포넌트 종류 · 태그를 가진 오브젝트 모두)입니다. 앞 `_typeCount` 개가 종류, 나머지가 태그입니다. */
+        struct SelectSameMenu
+        {
+            vector<SelectSameItem> _listItem{};
+            uint32                 _typeCount{ 0 };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 행 위쪽 몇 분의 일이 Before, 아래쪽 몇 분의 일이 After 인지입니다. 가운데는 Onto 입니다. */
         static constexpr float32 kDropEdgeFraction = 0.3f;
@@ -171,7 +171,7 @@ namespace sw::editor
          *          구조만 바뀐 행 다시 짓기는 창 예산(`EditorRefreshBudget`)이 찬 동안 미뤄 행이 한 박자 늦을 수 있다 — 그 사이 지워진 행은 높이만 둔 빈 줄로 넘기고, 새 오브젝트는
          *          다음 다시 짓기에 든다. 이름 바꾸기 요청 · 선택 따라가기는 그 행이 이번 프레임에 있어야 하므로 예산 없이 바로 짓는다.
          */
-        void gather( string_view filterText, const HierarchyRowVisibleRange& window, HierarchyViewState& outState );
+        void gather( string_view filterText, const RowVisibleRange& window, HierarchyViewState& outState );
 
         // ------------------------------------------------------------------------------
         // 보기만 바꾸는 명령 — 되돌리기 · 씬 dirty 에 남지 않는다
@@ -224,7 +224,7 @@ namespace sw::editor
         /** @brief @p objectID 오브젝트에 @p typeName 컴포넌트를 더합니다("Add Component" 하위 메뉴). */
         void addComponent( uint64 objectID, const hashed_string& typeName );
         /** @brief "모두 선택" 하위 메뉴의 항목 @p item 의 종류 · 태그를 가진 오브젝트를 모두 고릅니다. */
-        static void selectAllWith( const HierarchySelectSameItem& item );
+        static void selectAllWith( const SelectSameItem& item );
 
         // ------------------------------------------------------------------------------
         // 메뉴가 열렸을 때만 묻는 값 — 씬 전체를 훑으므로 프레임마다 모으지 않는다
@@ -232,7 +232,7 @@ namespace sw::editor
         /** @brief 형식 필터 목록(씬에 있는 컴포넌트 종류)입니다. */
         void collectTypeFilterNames( vector<string>& outListName ) const;
         /** @brief "모두 선택" 하위 메뉴의 항목입니다(오브젝트의 컴포넌트 종류, 그다음 태그). 오브젝트가 없으면 비어 있다. */
-        static void collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu );
+        static void collectSelectSameMenu( uint64 objectID, SelectSameMenu& outMenu );
 
         // ------------------------------------------------------------------------------
         // 감시 값
@@ -246,7 +246,7 @@ namespace sw::editor
         /** @brief 주 선택이 밖에서 바뀌었으면 그 조상을 펼치고 따라갈 행으로 둡니다. */
         void revealExternalSelection();
         /** @brief 세부를 채울 행 번호를 모읍니다(보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상, 정렬 · 겹침 없이). */
-        void collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outListRow ) const;
+        void collectDetailRows( const RowVisibleRange& window, vector<uint32>& outListRow ) const;
         /**
          * @brief @p row 행의 세부를 @p outEntry 에 채웁니다. 매니저 · 서비스 · 선택 · 씬은 행마다 찾지 않고 `gather` 가 한 번 찾은 것을 받습니다.
          * @return 행의 오브젝트 · 컴포넌트가 사라졌으면 false 입니다(다시 짓기를 미룬 사이에 지워졌다 — @p outEntry 는 그대로다).

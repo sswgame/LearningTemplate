@@ -61,7 +61,7 @@ namespace sw::editor
         for ( size_t index = 0; index < listTable.size(); ++index )
         {
             const LootTableDef& def = _runtime.getAt( index );
-            LootTableRow&       row = _listTable[index];
+            Row&                row = _listTable[index];
             row._element            = listTable[index];
             collectChildren( row._element, Internal::kEntryElement, listEntry );
             collectChildren( row._element, Internal::kAlwaysElement, listAlways );
@@ -84,7 +84,7 @@ namespace sw::editor
             for ( size_t entry = 0; entry < listEntry.size(); ++entry )
             {
                 const LootEntry& item = def._listEntry[entry];
-                LootEntryRow     entryRow;
+                Row::EntryRow    entryRow;
                 entryRow._label      = Internal::makeLabel( item );
                 entryRow._value      = item._weight;
                 entryRow._share      = total > 0.0f ? item._weight / total : 0.0f;
@@ -95,7 +95,7 @@ namespace sw::editor
             for ( size_t entry = 0; entry < listAlways.size(); ++entry )
             {
                 const LootEntry& item = def._listAlways[entry];
-                LootEntryRow     entryRow;
+                Row::EntryRow    entryRow;
                 entryRow._label      = Internal::makeLabel( item );
                 entryRow._value      = item._chance;
                 entryRow._share      = item._chance;
@@ -112,8 +112,8 @@ namespace sw::editor
         const bool bFound = table < _listTable.size() && entry < _listTable[table]._listEntry.size();
         if ( bFound == false )
             return false;
-        const LootEntryRow& row  = _listTable[table]._listEntry[entry];
-        const string        name = row._bAlways ? XMLFields::getFieldAttributeName( &LootEntryParams::_chance ) : XMLFields::getFieldAttributeName( &LootEntryParams::_weight );
+        const Row::EntryRow& row  = _listTable[table]._listEntry[entry];
+        const string         name = row._bAlways ? XMLFields::getFieldAttributeName( &LootEntryParams::_chance ) : XMLFields::getFieldAttributeName( &LootEntryParams::_weight );
         return value != row._value && setAttributes( row._element, { makeNumber( name, value ) } );
     }
 

@@ -80,12 +80,12 @@ namespace sw
     SW_ENGINE_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RigNodeRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 
-    bool RigNodeRegistrySubsystem::registerNodes( span<const RigNodeType> listType )
+    bool RigNodeRegistrySubsystem::registerNodes( span<const Type> listType )
     {
         bool bAllAdded = true;
-        for ( const RigNodeType& type : listType )
+        for ( const Type& type : listType )
         {
-            if ( _registry.addOwnedLogged( make_unique<RigNodeType>( type ), "Rig node type", type._name ) != RegistrationResult::Added )
+            if ( _registry.addOwnedLogged( make_unique<Type>( type ), "Rig node type", type._name ) != RegistrationResult::Added )
                 bAllAdded = false;
         }
         return bAllAdded;
@@ -103,7 +103,7 @@ namespace sw
         return node;
     }
 
-    const RigNodeType* RigNodeRegistrySubsystem::findType( const hashed_string& typeName ) const
+    const RigNodeRegistrySubsystem::Type* RigNodeRegistrySubsystem::findType( const hashed_string& typeName ) const
     {
         return _registry.findByName( typeName.view() );
     }

@@ -813,8 +813,8 @@ namespace sw
         ShardMetrics metrics;
         if ( _pMetricRegistry == nullptr )
             return metrics;
-        const vector<MetricLabel> listShardLabel{
-            MetricLabel{ "shard", to_string( shardIndex ) }
+        const vector<MetricRegistry::Label> listShardLabel{
+            MetricRegistry::Label{ "shard", to_string( shardIndex ) }
         };
         metrics._pConnectionGauge = _pMetricRegistry->registerGauge( "net_connections", "Game UDP connections per port shard", listShardLabel );
         metrics._pRejectedCounter =
@@ -827,8 +827,8 @@ namespace sw
         {
             if ( reason == NetDisconnectReason::None )
                 continue;
-            const vector<MetricLabel> listLabel{
-                listShardLabel.front(), MetricLabel{ "reason", EnumNameCache::getEnumName( reason ) }
+            const vector<MetricRegistry::Label> listLabel{
+                listShardLabel.front(), MetricRegistry::Label{ "reason", EnumNameCache::getEnumName( reason ) }
             };
             metrics._arrDisconnectCounter[reason] = _pMetricRegistry->registerCounter( "net_disconnects_total", "Game UDP connections closed, by reason", listLabel );
         }
@@ -1012,10 +1012,10 @@ namespace sw
                 sendAssetDigest( _state._digestServerConnection );
             return;
         }
-        vector<AssetDigestMismatch> listMismatch;
-        const float32               graceSeconds = gv_netAssetDigestGraceSeconds;
+        vector<AssetDigestComparer::Mismatch> listMismatch;
+        const float32                         graceSeconds = gv_netAssetDigestGraceSeconds;
         _digestComparer.update( DeterministicRunUtil::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
-        for ( const AssetDigestMismatch& mismatch : listMismatch )
+        for ( const AssetDigestComparer::Mismatch& mismatch : listMismatch )
         {
             // 게임플레이 값이 클라이언트마다 다르면 판정이 어긋난다 — 받지 않는다(`docs/agents/DataInheritance.md` 조건 절의 네트워크).
             SW_LOG_ERROR_ID( "Net.AssetDigestMismatch", "Net session client %# composed '%#' differently from the server (load-axis conditions or asset layers differ) - disconnecting it",

@@ -45,9 +45,9 @@ namespace sw
         return true;
     }
 
-    TimingResult TimingJudge::judge( float32 targetTime, float32 pressTime ) const
+    TimingJudge::Result TimingJudge::judge( float32 targetTime, float32 pressTime ) const
     {
-        TimingResult result;
+        Result result;
         result._offset = pressTime - targetTime;
         for ( const TimingWindow& window : _listWindow )
         {

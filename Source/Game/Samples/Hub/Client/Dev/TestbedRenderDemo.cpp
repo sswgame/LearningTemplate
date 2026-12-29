@@ -21,7 +21,7 @@ namespace sw
         {
         public:
             void setElements( const vector<ExtensionDrawElement>& listElement ) { _listElement = listElement; }
-            void collectDrawElements( ExtensionDrawCollector& outValue, const ExtensionFrameContext& frame ) const override;
+            void collectDrawElements( ExtensionDrawCollector& outValue, const IExtensionSceneProxy::FrameContext& frame ) const override;
 
         private:
             vector<ExtensionDrawElement> _listElement;
@@ -46,7 +46,7 @@ namespace sw
         }
     } // namespace
 
-    void TestbedDrawDemoProxy::collectDrawElements( ExtensionDrawCollector& outValue, [[maybe_unused]] const ExtensionFrameContext& frame ) const
+    void TestbedDrawDemoProxy::collectDrawElements( ExtensionDrawCollector& outValue, [[maybe_unused]] const IExtensionSceneProxy::FrameContext& frame ) const
     {
         for ( const ExtensionDrawElement& element : _listElement )
         {
@@ -54,7 +54,7 @@ namespace sw
         }
     }
 
-    void TestbedRenderExtension::declarePasses( ExtensionPassBuilder& builder )
+    void TestbedRenderDemo::Extension::declarePasses( ExtensionPassBuilder& builder )
     {
         // 큐브 — 장면 색 · 깊이 위에 깊이 테스트로 그린다. 후처리(피사계 심도) 앞이라 뒤 효과가 큐브에도 걸린다.
         ExtensionPassParams drawParams;
@@ -84,7 +84,7 @@ namespace sw
         } ) );
     }
 
-    TestbedRenderExtension::TestbedRenderExtension( string_view tintShader, string_view drawShader )
+    TestbedRenderDemo::Extension::Extension( string_view tintShader, string_view drawShader )
         : _tintShader{ tintShader }
         , _drawShader{ drawShader }
     {

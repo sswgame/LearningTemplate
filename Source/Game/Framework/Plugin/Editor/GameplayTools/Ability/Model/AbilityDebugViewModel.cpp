@@ -21,7 +21,7 @@ namespace sw::editor
         { return object.getComponent<AbilitySystemComponent>() != nullptr; } );
     }
 
-    void AbilityDebugViewModel::gather( AbilityDebugViewState& outState )
+    void AbilityDebugViewModel::gather( State& outState )
     {
         outState._targetName.clear();
         outState._bHasSnapshot = SW_FALSE;
@@ -43,7 +43,7 @@ namespace sw::editor
         outState._bHasSnapshot = SW_TRUE;
     }
 
-    void AbilityDebugViewModel::gatherCandidates( vector<AbilityDebugCandidate>& outListCandidate ) const
+    void AbilityDebugViewModel::gatherCandidates( vector<Candidate>& outListCandidate ) const
     {
         outListCandidate.clear();
         GameObjectManager* pObjects = EditorSceneUtil::getActiveObjectManager();
@@ -54,7 +54,7 @@ namespace sw::editor
         {
             if ( pObject == nullptr || pObject->getComponent<AbilitySystemComponent>() == nullptr )
                 return;
-            AbilityDebugCandidate candidate;
+            Candidate candidate;
             candidate._name     = pObject->getName().c_str();
             candidate._handle   = pObject->getHandle();
             candidate._objectID = static_cast<uint32>( pObject->getObjectID() );

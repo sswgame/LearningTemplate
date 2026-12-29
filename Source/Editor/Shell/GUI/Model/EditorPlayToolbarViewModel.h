@@ -1,7 +1,7 @@
 /**
  * @file EditorPlayToolbarViewModel.h
  * @brief 에디터 상단 툴바(`EditorPlayToolbar`)의 ViewModel — 플레이 세션 · 멀티 프로세스 재생 · 시간 배율의 값을 모으고, 단추의 의도를 명령으로 받습니다. ImGui 를 모릅니다.
- * @details 툴바 View 는 이 값(`EditorPlayToolbarViewState`)만 그리고 명령을 부른다(`docs/agents/EditorUI.md` MVVM). 플레이 세션 · 작업 공간 · 카메라는 이 파일의 `.cpp` 만 본다.
+ * @details 툴바 View 는 이 값(`EditorPlayToolbarViewModel::State`)만 그리고 명령을 부른다(`docs/agents/EditorUI.md` MVVM). 플레이 세션 · 작업 공간 · 카메라는 이 파일의 `.cpp` 만 본다.
  *          툴바가 프레임 사이에 기억하는 보기 값(Step N 칸 · 확인 모달 · 넘침 폭)은 `EditorPlayToolbarUIState` 로 이 모델이 들고, 모델은 `EditorMainFrameSubsystem` 이 든다.
  */
 #pragma once
@@ -38,22 +38,6 @@ namespace sw::editor
         EnumArray<EditorPlayToolbarSection, float32> _arrSectionWidth{};                             ///< 묶음마다 마지막으로 그린 폭(넘침 판정)
     };
 
-    /** @brief 툴바가 한 프레임 그릴 값입니다(`EditorPlayToolbarViewModel::gather`). */
-    struct EditorPlayToolbarViewState
-    {
-        EditorNetPlayParams _netPlayParams{}; ///< 다음 멀티 프로세스 재생의 구성(사본 — 바꾸면 `setNetPlayParams`)
-        int32               _netConnectedClients{ 0 };
-        int32               _netProcessCount{ 0 };
-        float32             _timeScale{ 1.0f };
-        uint8               _bNetRunning{ SW_FALSE };
-        uint8               _bNetStopping{ SW_FALSE }; ///< 앞 세션을 거두는 중이다(`start` 가 거절한다)
-        uint8               _bStopped{ SW_FALSE };     ///< 에디터 안 재생이 멈춰 있다
-        uint8               _bPlayQueued{ SW_FALSE };  ///< 씬 로드가 끝나면 시작한다
-        uint8               _bPlaying{ SW_FALSE };     ///< 플레이어가 조종하는 재생이 돈다
-        uint8               _bSimulating{ SW_FALSE };  ///< 월드만 도는 재생(Simulate)이 돈다
-        uint8               _bPaused{ SW_FALSE };
-    };
-
     /**
      * @class EditorPlayToolbarViewModel
      * @brief 툴바의 상태와 명령입니다. 에디터 범위마다 하나(`EditorMainFrameSubsystem::getPlayToolbar`)이고 그리는 쪽은 참조로 받는다.
@@ -62,11 +46,27 @@ namespace sw::editor
     class SW_EDITOR_API EditorPlayToolbarViewModel
     {
     public:
+        /** @brief 툴바가 한 프레임 그릴 값입니다(`EditorPlayToolbarViewModel::gather`). */
+        struct State
+        {
+            EditorNetPlayParams _netPlayParams{}; ///< 다음 멀티 프로세스 재생의 구성(사본 — 바꾸면 `setNetPlayParams`)
+            int32               _netConnectedClients{ 0 };
+            int32               _netProcessCount{ 0 };
+            float32             _timeScale{ 1.0f };
+            uint8               _bNetRunning{ SW_FALSE };
+            uint8               _bNetStopping{ SW_FALSE }; ///< 앞 세션을 거두는 중이다(`start` 가 거절한다)
+            uint8               _bStopped{ SW_FALSE };     ///< 에디터 안 재생이 멈춰 있다
+            uint8               _bPlayQueued{ SW_FALSE };  ///< 씬 로드가 끝나면 시작한다
+            uint8               _bPlaying{ SW_FALSE };     ///< 플레이어가 조종하는 재생이 돈다
+            uint8               _bSimulating{ SW_FALSE };  ///< 월드만 도는 재생(Simulate)이 돈다
+            uint8               _bPaused{ SW_FALSE };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 멀티 프로세스 재생의 로그 · 종료 알림을 모읍니다(Multiplayer 창을 닫아도 툴바가 프레임마다 부른다). */
         void updateNetPlay();
         /** @brief 이번 프레임 값을 채워 돌려줍니다. 상태는 이 모델이 들어 프레임 사이에 칸(구성 글)을 다시 쓴다 — 다음 `gather` 까지 유효하다. */
-        [[nodiscard]] const EditorPlayToolbarViewState& gather();
+        [[nodiscard]] const State& gather();
 
         /** @brief 미저장 씬이고 멈춰 있으면 확인 모달을 열게 하고, 아니면 바로 시작합니다. */
         void requestSession( EditorPlaySessionMode session );
@@ -93,7 +93,7 @@ namespace sw::editor
 
     private:
         PROPERTY( NoSave )
-        EditorPlayToolbarUIState   _uiState{};
-        EditorPlayToolbarViewState _viewState{};
+        EditorPlayToolbarUIState _uiState{};
+        State                    _viewState{};
     };
 } // namespace sw::editor

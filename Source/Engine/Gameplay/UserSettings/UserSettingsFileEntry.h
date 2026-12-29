@@ -14,7 +14,6 @@
 
 namespace sw
 {
-    struct UserSettingsWriteEntry;
     struct UserSettingDef;
     struct UserSettingsFileContent;
 
@@ -29,9 +28,32 @@ namespace sw
         NewerThanBuild, ///< 어느 주인의 판이 이 빌드보다 새 파일입니다. 내용을 쓰지 않는다(옛 번호로 다시 쓰면 새 빌드가 올림을 또 돌린다).
     };
 
+    /** @brief 파일에 적힌 판 번호의 주인 하나와 그 판입니다(`versions` 의 `"<주인>": N`). */
+    REFLECT()
+    struct UserSettingsFileOwnerVersion
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _owner;
+        PROPERTY( Required )
+        uint32 _version{ 0 };
+    };
+
     /** @brief 사용자 파일에서 읽은 키와 값 한 줄입니다. 키는 플레이어 파일의 글이라 스키마에 없을 수 있다(관리자가 원문 그대로 보관해 다시 쓴다). */
     struct SW_API UserSettingsFileEntry
     {
+        /**
+         * @brief 사용자 파일에 쓸 값 한 줄입니다. 키는 스키마의 설정 정의 자체라 모르는 키를 만들 수 없습니다.
+         * @details 읽기는 플레이어 데이터(모르는 키는 경고 후 버림)이고 쓰기는 프로그램이 만든 목록이다 — 쓰기의 모르는 키는 결함이므로 글 키 대신 정의를 받아
+         *          그 경우를 형식에서 없앴다(글 키를 받던 때는 String 타입으로 보고 그대로 썼다).
+         */
+        struct WriteEntry
+        {
+            const UserSettingDef& _def;
+            string                _value;
+        };
+
         string _key;
         string _value;
         string _rawJSON; ///< 파일에 적힌 값의 JSON 원문입니다. 올림 단계가 값을 바꾸면 비운다(그때는 `_value` 가 정본).
@@ -52,20 +74,8 @@ namespace sw
          * @param carried 읽은 파일에서 이 빌드가 모르는 키 · 주인입니다. 원문 그대로 다시 쓴다(다른 구성 · 다른 판의 빌드가 쓴 값을 지우지 않는다).
          * @return 값에 잘못된 UTF-8 이 있으면 오류입니다(`JSONDocument::dump`) — 부르는 쪽은 있던 파일을 덮지 않는다.
          */
-        [[nodiscard]] static expected<string> makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsWriteEntry>& listEntry,
+        [[nodiscard]] static expected<string> makeJSON( const UserSettingsSchema& schema, const vector<WriteEntry>& listEntry,
                                                         const UserSettingsFileContent& carried );
-    };
-
-    /** @brief 파일에 적힌 판 번호의 주인 하나와 그 판입니다(`versions` 의 `"<주인>": N`). */
-    REFLECT()
-    struct UserSettingsFileOwnerVersion
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _owner;
-        PROPERTY( Required )
-        uint32 _version{ 0 };
     };
 
     /** @brief 사용자 파일 하나의 내용입니다. 읽기 결과이자, 다시 쓸 때 원문 그대로 보관할 몫(모르는 키 · 주인)입니다. */
@@ -73,16 +83,5 @@ namespace sw
     {
         vector<UserSettingsFileEntry>        _listEntry;
         vector<UserSettingsFileOwnerVersion> _listForeignOwner; ///< 이 빌드의 스키마에 없는 주인의 판입니다(예: Shipping 이 읽은 Dev 의 `debughud`).
-    };
-
-    /**
-     * @brief 사용자 파일에 쓸 값 한 줄입니다. 키는 스키마의 설정 정의 자체라 모르는 키를 만들 수 없습니다.
-     * @details 읽기는 플레이어 데이터(모르는 키는 경고 후 버림)이고 쓰기는 프로그램이 만든 목록이다 — 쓰기의 모르는 키는 결함이므로 글 키 대신 정의를 받아
-     *          그 경우를 형식에서 없앴다(글 키를 받던 때는 String 타입으로 보고 그대로 썼다).
-     */
-    struct UserSettingsWriteEntry
-    {
-        const UserSettingDef& _def;
-        string                _value;
     };
 } // namespace sw

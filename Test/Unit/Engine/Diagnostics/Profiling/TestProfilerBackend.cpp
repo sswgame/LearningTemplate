@@ -46,7 +46,7 @@ SW_TEST_CASE( ProfilerBackendTest, TaskHookOpensNoZoneWithoutAnActiveBackend )
     SW_REQUIRE_TRUE( pHook->_pBeginZone != nullptr && pHook->_pEndZone != nullptr );
 
     SW_REQUIRE_TRUE( ProfilerBackend::getActiveBackend() == nullptr );
-    const TaskProfileZone zone = pHook->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileZoneType::Execute );
+    const TaskProfileHook::Zone zone = pHook->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileHook::ZoneType::Execute );
     SW_EXPECT_TRUE( zone._pContext == nullptr );
 }
 

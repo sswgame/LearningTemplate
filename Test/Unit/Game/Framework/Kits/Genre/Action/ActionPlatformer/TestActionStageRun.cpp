@@ -119,7 +119,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoreAveragesThreePartsAndGradeHasNoFallback )
     run.recordHit();
     SW_EXPECT_EQUAL( kCheckpoint1, run.die() ); // 피격 1 + 죽음 1 = 2, 허용 4 → 피격 점수 0.5
 
-    sw::ActionStageResult result = run.computeResult();
+    sw::ActionStageRun::Result result = run.computeResult();
     SW_EXPECT_NEAR( 0.5f, result._timeScore, kStageTolerance );
     SW_EXPECT_NEAR( 0.5f, result._hitScore, kStageTolerance );
     SW_EXPECT_NEAR( 0.5f, result._collectScore, kStageTolerance );
@@ -152,7 +152,7 @@ SW_TEST_CASE( ActionStageRunTest, ClearCommitsPendingSecretsAndFreezesTheRun )
     SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::Finished );
     SW_EXPECT_TRUE( run.getResult() == sw::MatchResult::Win );
     SW_EXPECT_EQUAL( 0, run.getSecretPendingCount() );
-    const sw::ActionStageResult result = run.computeResult();
+    const sw::ActionStageRun::Result result = run.computeResult();
     SW_EXPECT_EQUAL( 2, result._secretFound );
     SW_EXPECT_NEAR( 100.0f, result._score, kStageTolerance );
     SW_EXPECT_EQUAL( kGradeS, result._grade );
@@ -180,7 +180,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoresStayInsideTheirRange )
     run.recordHit();
     run.recordHit();
     run.recordHit();
-    const sw::ActionStageResult result = run.computeResult();
+    const sw::ActionStageRun::Result result = run.computeResult();
     SW_EXPECT_NEAR( 0.0f, result._hitScore, kStageTolerance );
     SW_EXPECT_NEAR( 1.0f, result._collectScore, kStageTolerance );
     SW_EXPECT_EQUAL( 0, result._secretTotal );

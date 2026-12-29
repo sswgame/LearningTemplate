@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/Container/SecretBuffer.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
@@ -157,9 +157,9 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
     for ( int32 frame = 0; frame < 60 * 20 && listReceived.size() < 200; ++frame )
     {
         pair.run( 1.0 / 60.0 );
-        int32          connectionID = -1;
-        NetChannelType channel      = NetChannelType::Unreliable;
-        SecretBuffer   buffer;
+        int32                  connectionID = -1;
+        NetChannelType         channel      = NetChannelType::Unreliable;
+        SecretBuffer           buffer;
         test::NetInboundReader serverReader{ pair.getServer() };
         while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
         {
@@ -182,9 +182,9 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
     NetConnectionStats stats;
     SW_REQUIRE_TRUE( pair.getClient( 0 ).tryGetConnectionStats( 0, stats ) );
     SW_EXPECT_TRUE( pair.getServer().getCounters()._rejectedPacketCount > 0 ); // 깨진 패킷을 체크섬이 걸렀다
-    SW_EXPECT_TRUE( 0.12f < stats._rtt && stats._rtt < 0.3f );                // 지연 80 ms 왕복 + 흔들림
-    SW_EXPECT_TRUE( 0.12f < stats._packetLoss && stats._packetLoss < 0.45f ); // 보낸 쪽 손실 20 % + 깨짐 5 %
-    SW_EXPECT_EQUAL( 1, pair.getServer().getConnectedCount() );               // 나쁜 망에서도 끊기지 않았다
+    SW_EXPECT_TRUE( 0.12f < stats._rtt && stats._rtt < 0.3f );                 // 지연 80 ms 왕복 + 흔들림
+    SW_EXPECT_TRUE( 0.12f < stats._packetLoss && stats._packetLoss < 0.45f );  // 보낸 쪽 손실 20 % + 깨짐 5 %
+    SW_EXPECT_EQUAL( 1, pair.getServer().getConnectedCount() );                // 나쁜 망에서도 끊기지 않았다
 
     // 서버 → 클라이언트 방송.
     pair.setConditions( NetEmulationConditions{} );
@@ -256,9 +256,9 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
     {
         pair.run( 1.0 / 60.0 );
         NetTestUtil::pollServerMessages( pair, listServerReceived );
-        int32          connectionID = -1;
-        NetChannelType channel      = NetChannelType::Unreliable;
-        SecretBuffer   buffer;
+        int32                  connectionID = -1;
+        NetChannelType         channel      = NetChannelType::Unreliable;
+        SecretBuffer           buffer;
         test::NetInboundReader clientReader{ pair.getClient( 0 ) };
         while ( clientReader.tryReadMessage( connectionID, channel, buffer ) )
         {
@@ -767,10 +767,10 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
         SW_REQUIRE_TRUE( arrClient[index].send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, NetTestUtil::makeMessage( index ) ) );
     }
     runAll( 0.2 );
-    int32          connectionID = -1;
-    NetChannelType channel      = NetChannelType::Unreliable;
-    SecretBuffer   buffer;
-    int32          receivedCount = 0;
+    int32                  connectionID = -1;
+    NetChannelType         channel      = NetChannelType::Unreliable;
+    SecretBuffer           buffer;
+    int32                  receivedCount = 0;
     test::NetInboundReader serverReader{ server };
     while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
     {
@@ -899,7 +899,7 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
         SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
         NetConnectionStats clientStats;
         SW_REQUIRE_TRUE( cluster.getClient( 0 ).tryGetConnectionStats( 0, clientStats ) );
-        SW_EXPECT_TRUE( clientStats._sentBandwidth <20000.0f * 8.0f / 1000.0f * 1.2f ); // 최근 1 초(킬로비트) — 상한 안
+        SW_EXPECT_TRUE( clientStats._sentBandwidth < 20000.0f * 8.0f / 1000.0f * 1.2f ); // 최근 1 초(킬로비트) — 상한 안
     }
 }
 
@@ -1127,15 +1127,15 @@ SW_TEST_CASE( NetEndpointTest, UnconfirmedAddressNeverGetsMoreThanItSent )
 {
     using PacketType = NetEndpoint::PacketType;
     SW_EXPECT_LOG( "Net.ConnectionRefused" ); // 다른 판 · 다른 게임의 요청을 서버가 이유와 함께 거절한다
-    NetEndpointDesc          settings;
-    LoopbackNetwork          network;
-    test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
-    LoopbackTransport*       pRequest   = network.createEndpoint( 6000 );
-    LoopbackTransport*       pForeign   = network.createEndpoint( 6001 );
-    LoopbackTransport*       pTruncated = network.createEndpoint( 6002 );
-    LoopbackTransport*       pInvalid   = network.createEndpoint( 6003 );
-    LoopbackTransport*       pPadded    = network.createEndpoint( 6004 );
-    NetEndpoint              server;
+    NetEndpointDesc             settings;
+    LoopbackNetwork             network;
+    test::RecordingTransport    serverTransport( network.createEndpoint( 4000 ) );
+    LoopbackNetwork::Transport* pRequest   = network.createEndpoint( 6000 );
+    LoopbackNetwork::Transport* pForeign   = network.createEndpoint( 6001 );
+    LoopbackNetwork::Transport* pTruncated = network.createEndpoint( 6002 );
+    LoopbackNetwork::Transport* pInvalid   = network.createEndpoint( 6003 );
+    LoopbackNetwork::Transport* pPadded    = network.createEndpoint( 6004 );
+    NetEndpoint                 server;
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     const uint32        protocolID = NetProtocol::makeProtocolID( settings._gameID, settings._wireVersion );
@@ -1154,7 +1154,7 @@ SW_TEST_CASE( NetEndpointTest, UnconfirmedAddressNeverGetsMoreThanItSent )
     {
         server.update( kStart + kFrame * frame );
     }
-    for ( const LoopbackTransport* pPeer : { pRequest, pForeign, pTruncated, pInvalid, pPadded } )
+    for ( const LoopbackNetwork::Transport* pPeer : { pRequest, pForeign, pTruncated, pInvalid, pPadded } )
     {
         const test::RecordingTransport::Traffic& traffic = serverTransport.getTraffic( pPeer->getLocalAddress() );
         SW_EXPECT_TRUE( traffic._receivedBytes > 0 );
@@ -1177,13 +1177,13 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
     NetEndpointDesc settings;
     settings._maxConnections = 1;
     settings._debugHold      = NetDebugHold::Off;
-    LoopbackNetwork          network;
-    test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
-    LoopbackTransport*       pClient = network.createEndpoint( 5000 );
-    LoopbackTransport*       pLate   = network.createEndpoint( 6000 );
-    test::RecordingTransport clientTransport( pClient );
-    NetEndpoint              server;
-    NetEndpoint              client;
+    LoopbackNetwork             network;
+    test::RecordingTransport    serverTransport( network.createEndpoint( 4000 ) );
+    LoopbackNetwork::Transport* pClient = network.createEndpoint( 5000 );
+    LoopbackNetwork::Transport* pLate   = network.createEndpoint( 6000 );
+    test::RecordingTransport    clientTransport( pClient );
+    NetEndpoint                 server;
+    NetEndpoint                 client;
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
@@ -1369,12 +1369,12 @@ SW_TEST_CASE( NetEndpointTest, ReplayedChallengeResponseNeitherKeepsNorReopensAS
     using PacketType = NetEndpoint::PacketType;
     NetEndpointDesc settings;
     settings._debugHold = NetDebugHold::Off;
-    LoopbackNetwork          network;
-    test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
-    LoopbackTransport*       pClient = network.createEndpoint( 5000 );
-    test::RecordingTransport clientTransport( pClient );
-    NetEndpoint              server;
-    NetEndpoint              client;
+    LoopbackNetwork             network;
+    test::RecordingTransport    serverTransport( network.createEndpoint( 4000 ) );
+    LoopbackNetwork::Transport* pClient = network.createEndpoint( 5000 );
+    test::RecordingTransport    clientTransport( pClient );
+    NetEndpoint                 server;
+    NetEndpoint                 client;
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );

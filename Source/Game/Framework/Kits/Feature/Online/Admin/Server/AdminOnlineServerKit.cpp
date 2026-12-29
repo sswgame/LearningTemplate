@@ -77,7 +77,7 @@ namespace sw
                 for ( const AdminSeedEntry& seed : kitConfig._listSeedAdmin )
                 {
                     if ( seed._role == AdminRole::None || seed._role == AdminRole::Count )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
                 }
                 _listSeed                                  = std::move( kitConfig._listSeedAdmin );
                 _roleLimit                                 = kitConfig._roleLimit;
@@ -101,7 +101,7 @@ namespace sw
                 settings._pContentModeration   = interfaces.find<const IUserContentModeration>(); // 신고된 콘텐츠 내리기
                 settings._roleLimit            = _roleLimit;
                 if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), settings, context._metricRegistry ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the admin service needs the per-role limits" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the admin service needs the per-role limits" } );
                 for ( const AdminSeedEntry& seed : _listSeed )
                 {
                     _service.seedRole( static_cast<AccountID>( seed._accountID ), seed._role, context._now );

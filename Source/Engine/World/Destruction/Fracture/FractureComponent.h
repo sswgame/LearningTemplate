@@ -22,27 +22,6 @@ namespace sw
     struct FractureAsset;
     class FractureComponent;
 
-    /**
-     * @class FractureNavGeometrySource
-     * @brief 파괴 오브젝트의 내비메시 베이크 기하입니다. 온전하면 기본 규칙(메시, 강체)으로 모으게 두고, 쪼갠 뒤에는 붙어 있는 조각의 삼각형만 냅니다.
-     *        떨어진 덩어리와 파편은 움직이므로 포함하지 않습니다. 붙은 조각이 바뀌면 컴포넌트가 그 경계의 타일을 다시 베이크하게 합니다.
-     */
-    class SW_API FractureNavGeometrySource final : public INavGeometrySource
-    {
-    public:
-        explicit FractureNavGeometrySource( FractureComponent& fracture )
-            : _fracture{ fracture }
-        {
-        }
-
-        const GameObject* getNavGeometryOwner() const override;
-        bool              shouldOverrideOwnerGeometry() const override;
-        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override;
-
-    private:
-        FractureComponent& _fracture;
-    };
-
     REFLECT( Category = "Physics", DisplayName = "Fracture", Tooltip = "Pre-fractured destructible mesh (.fracture): breaks into physics pieces under damage", Meta = "Icon=Fracture" )
     class SW_API FractureComponent : public FractureBaseComponent
     {
@@ -61,6 +40,27 @@ namespace sw
         void                            onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /**
+         * @class NavGeometrySource
+         * @brief 파괴 오브젝트의 내비메시 베이크 기하입니다. 온전하면 기본 규칙(메시, 강체)으로 모으게 두고, 쪼갠 뒤에는 붙어 있는 조각의 삼각형만 냅니다.
+         *        떨어진 덩어리와 파편은 움직이므로 포함하지 않습니다. 붙은 조각이 바뀌면 컴포넌트가 그 경계의 타일을 다시 베이크하게 합니다.
+         */
+        class SW_API NavGeometrySource final : public INavGeometrySource
+        {
+        public:
+            explicit NavGeometrySource( FractureComponent& fracture )
+                : _fracture{ fracture }
+            {
+            }
+
+            const GameObject* getNavGeometryOwner() const override;
+            bool              shouldOverrideOwnerGeometry() const override;
+            void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override;
+
+        private:
+            FractureComponent& _fracture;
+        };
+
         /** @brief 현재 쓰는(또는 쓸) 경로를 반환합니다. 비었으면 오브젝트 메시 옆 경로입니다. 없으면 빈 문자열입니다. */
         string resolveFracturePath() const;
 
@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Category = "Fracture", DisplayName = "Fracture Asset", Tooltip = "The .fracture asset; empty uses the one beside the object's .mesh" )
         AssetRef<FractureAsset> _fracturePath;
         PROPERTY( NoSave )
-        FractureNavGeometrySource _navGeometrySource;
+        NavGeometrySource         _navGeometrySource;
         SceneNavigationSubsystem* _pSceneNavigation; ///< 기하 소스를 등록한 씬의 내비게이션이다(등록하는 동안만 유효하다).
         PROPERTY( NoSave )
         AssetReloadWatch<FractureAsset> _fractureReload;          ///< 받았을 때의 `SharedAssetCache<FractureAsset>::getReloadCount` 다(핫 리로드 판정에 쓴다).

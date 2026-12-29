@@ -38,21 +38,21 @@ SW_TEST_CASE( RenderGraphLayoutTest, NodesMatchPassesAndColumnsMatchLevels )
 {
     const RenderGraphSnapshot snapshot = makeThreePassSnapshot();
     SW_REQUIRE_EQUAL( size_t{ 3 }, snapshot._listPass.size() );
-    const RenderGraphLayout layout = RenderGraphLayout::make( snapshot );
+    const RenderDebuggerState::GraphLayout layout = RenderDebuggerState::GraphLayout::make( snapshot );
     SW_EXPECT_EQUAL( snapshot._listPass.size(), layout._listNode.size() );
     SW_EXPECT_EQUAL( snapshot._levelCount, layout._columnCount );
     SW_EXPECT_EQUAL( 0u, layout._listNode[0]._column );
     SW_EXPECT_EQUAL( 1u, layout._listNode[1]._column );
     SW_EXPECT_EQUAL( 1u, layout._listNode[2]._row ); // B 와 C 는 같은 레벨의 두 행
-    SW_EXPECT_NEAR( RenderGraphLayout::kColumnSpacing, layout._listNode[1]._position._x, 1.0e-4f );
+    SW_EXPECT_NEAR( RenderDebuggerState::GraphLayout::kColumnSpacing, layout._listNode[1]._position._x, 1.0e-4f );
     // 쓴 A → 읽은 B · C, 두 링크
     SW_REQUIRE_EQUAL( size_t{ 2 }, layout._listLink.size() );
     SW_EXPECT_EQUAL( 0u, layout._listLink[0]._fromPass );
     SW_EXPECT_EQUAL( 1u, layout._listLink[0]._toPass );
     SW_EXPECT_EQUAL( 2u, layout._listLink[1]._toPass );
     // id 는 노드 · 핀 · 링크가 겹치지 않는다
-    SW_EXPECT_TRUE( RenderGraphLayout::makeOutputPinID( 0 ) != RenderGraphLayout::makeInputPinID( 1 ) );
-    SW_EXPECT_TRUE( RenderGraphLayout::makeLinkID( 1 ) < RenderGraphLayout::getNodeID( 0 ) );
+    SW_EXPECT_TRUE( RenderDebuggerState::GraphLayout::makeOutputPinID( 0 ) != RenderDebuggerState::GraphLayout::makeInputPinID( 1 ) );
+    SW_EXPECT_TRUE( RenderDebuggerState::GraphLayout::makeLinkID( 1 ) < RenderDebuggerState::GraphLayout::getNodeID( 0 ) );
 }
 
 SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )
@@ -62,7 +62,7 @@ SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )
     vector<uint8> bytes( sizeof( arrValue ) );
     Memory::copy( bytes.data(), arrValue, sizeof( arrValue ) );
 
-    BufferViewLayout layout = BufferViewLayout::make( 8, BufferViewScalar::Float );
+    RenderDebuggerState::BufferViewLayout layout = RenderDebuggerState::BufferViewLayout::make( 8, BufferViewScalar::Float );
     SW_EXPECT_EQUAL( 2u, layout._columnCount );
     SW_EXPECT_EQUAL( 2u, layout.getRowCount( bytes.size() ) );
     vector<string> listCell;
@@ -72,11 +72,11 @@ SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )
     SW_EXPECT_EQUAL( string( "0.75" ), listCell[1] );
     SW_EXPECT_FALSE( layout.formatRow( bytes, 2, listCell ) ); // 바이트 밖
 
-    layout = BufferViewLayout::make( 8, BufferViewScalar::Hex );
+    layout = RenderDebuggerState::BufferViewLayout::make( 8, BufferViewScalar::Hex );
     SW_REQUIRE_TRUE( layout.formatRow( bytes, 0, listCell ) );
     SW_EXPECT_EQUAL( string( "0x3F800000" ), listCell[1] ); // 1.0f
-    SW_EXPECT_EQUAL( 0u, BufferViewLayout::make( 0, BufferViewScalar::Uint ).getRowCount( bytes.size() ) );
-    SW_EXPECT_EQUAL( BufferViewLayout::kMaxColumnCount, BufferViewLayout::make( 256, BufferViewScalar::Uint )._columnCount );
+    SW_EXPECT_EQUAL( 0u, RenderDebuggerState::BufferViewLayout::make( 0, BufferViewScalar::Uint ).getRowCount( bytes.size() ) );
+    SW_EXPECT_EQUAL( RenderDebuggerState::BufferViewLayout::kMaxColumnCount, RenderDebuggerState::BufferViewLayout::make( 256, BufferViewScalar::Uint )._columnCount );
 }
 
 SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
@@ -85,7 +85,7 @@ SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
         RenderBufferEntry::Member{"_center", ShaderScalarType::Float,  0, 12},
         RenderBufferEntry::Member{ "_count",  ShaderScalarType::Uint, 12,  4},
     };
-    const BufferViewLayout layout = BufferViewLayout::make( 20, BufferViewScalar::Shader, listMember );
+    const RenderDebuggerState::BufferViewLayout layout = RenderDebuggerState::BufferViewLayout::make( 20, BufferViewScalar::Shader, listMember );
     SW_REQUIRE_EQUAL( size_t{ 5 }, layout._listColumnName.size() );
     SW_EXPECT_EQUAL( string( "_center[1]" ), layout._listColumnName[1] );
     SW_EXPECT_EQUAL( string( "_count" ), layout._listColumnName[3] );
@@ -107,11 +107,11 @@ SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
 SW_TEST_CASE( BufferViewLayoutTest, ShaderScalarTypePicksTheColumnScalar )
 {
     const vector<RenderBufferEntry::Member> listMember{
-        RenderBufferEntry::Member{   "_offset",     ShaderScalarType::Int, 0, 4},
-        RenderBufferEntry::Member{  "_visible",    ShaderScalarType::Bool, 4, 4},
-        RenderBufferEntry::Member{   "_weight", ShaderScalarType::Unknown, 8, 8},
+        RenderBufferEntry::Member{ "_offset",     ShaderScalarType::Int, 0, 4},
+        RenderBufferEntry::Member{"_visible",    ShaderScalarType::Bool, 4, 4},
+        RenderBufferEntry::Member{ "_weight", ShaderScalarType::Unknown, 8, 8},
     };
-    const BufferViewLayout layout = BufferViewLayout::make( 16, BufferViewScalar::Shader, listMember );
+    const RenderDebuggerState::BufferViewLayout layout = RenderDebuggerState::BufferViewLayout::make( 16, BufferViewScalar::Shader, listMember );
     SW_REQUIRE_EQUAL( size_t{ 4 }, layout._listColumnScalar.size() );
     SW_EXPECT_TRUE( layout._listColumnScalar[0] == BufferViewScalar::Int );
     SW_EXPECT_TRUE( layout._listColumnScalar[1] == BufferViewScalar::Uint );
@@ -121,9 +121,9 @@ SW_TEST_CASE( BufferViewLayoutTest, ShaderScalarTypePicksTheColumnScalar )
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraws )
 {
-    RenderDebugRegistrySubsystem registry;
-    RenderDebuggerViewModel      viewModel;
-    RenderDebuggerSources        sources{};
+    RenderDebugRegistrySubsystem     registry;
+    RenderDebuggerViewModel          viewModel;
+    RenderDebuggerViewModel::Sources sources{};
     sources._pRegistry = &registry;
     (void)viewModel.gather( sources );
 
@@ -168,9 +168,9 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraw
 // 창이 닫히거나 다른 탭 뒤로 가려지면 켜 둔 프레임 디버거를 끈다. 보이지 않는 창이 멈춤 지점을 쥐면 게임 뷰의 씬 드로우가 계속 빠진다.
 SW_TEST_CASE( RenderDebuggerViewModelTest, HidingTheViewTurnsTheFrameDebuggerOff )
 {
-    RenderDebugRegistrySubsystem registry;
-    RenderDebuggerViewModel      viewModel;
-    RenderDebuggerSources        sources{};
+    RenderDebugRegistrySubsystem     registry;
+    RenderDebuggerViewModel          viewModel;
+    RenderDebuggerViewModel::Sources sources{};
     sources._pRegistry = &registry;
     (void)viewModel.gather( sources );
 
@@ -185,9 +185,9 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, HidingTheViewTurnsTheFrameDebuggerOff
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabReadsTheSelectedBuffer )
 {
-    RenderDebugRegistrySubsystem registry;
-    RenderDebuggerViewModel      viewModel;
-    RenderDebuggerSources        sources{};
+    RenderDebugRegistrySubsystem     registry;
+    RenderDebuggerViewModel          viewModel;
+    RenderDebuggerViewModel::Sources sources{};
     sources._pRegistry = &registry;
     (void)viewModel.gather( sources );
 
@@ -230,9 +230,9 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
 // 보이는 메시 · 머티리얼은 그 탭을 보는 동안만 렌더러에 세 달라고 한다. 변이: 탭을 가리지 않고 요청하면 첫 단언이 진다.
 SW_TEST_CASE( RenderDebuggerViewModelTest, VisibleTabRequestsStatsOnlyWhileShown )
 {
-    RenderDebugRegistrySubsystem registry;
-    RenderDebuggerViewModel      viewModel;
-    RenderDebuggerSources        sources{};
+    RenderDebugRegistrySubsystem     registry;
+    RenderDebuggerViewModel          viewModel;
+    RenderDebuggerViewModel::Sources sources{};
     sources._pRegistry = &registry;
     sources._listCullView.push_back( RenderViewCullStats{ RenderCullViewType::SunCascade, 2, 7, 4, 0 } );
     const RenderDebuggerState& state = viewModel.gather( sources );
@@ -260,9 +260,9 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, VisibleTabRequestsStatsOnlyWhileShown
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, MaterialChangesTabListsTheRecordedValues )
 {
-    MaterialChangeHistorySubsystem history;
-    RenderDebuggerViewModel        viewModel;
-    RenderDebuggerSources          sources{};
+    MaterialChangeHistorySubsystem   history;
+    RenderDebuggerViewModel          viewModel;
+    RenderDebuggerViewModel::Sources sources{};
     sources._pMaterialChange = &history;
     (void)viewModel.gather( sources );
     viewModel.setMaterialRecording( true );

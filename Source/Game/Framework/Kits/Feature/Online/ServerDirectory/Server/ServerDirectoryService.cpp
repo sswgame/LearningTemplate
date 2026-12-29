@@ -38,11 +38,11 @@ namespace sw
                 uint8         _bFailed{ SW_FALSE };
             };
 
-            static EntryBans readBans( IServiceStoreConnection& connection, const vector<ChannelSeat>& listSeat, uint64 serverID, UnixMilliseconds now )
+            static EntryBans readBans( IServiceStoreConnection& connection, const vector<ChannelLogic::Seat>& listSeat, uint64 serverID, UnixMilliseconds now )
             {
                 const ServiceKey<kServiceServerScopeFormat> serverScope{ serverID };
                 EntryBans                                   bans;
-                for ( const ChannelSeat& seat : listSeat )
+                for ( const ChannelLogic::Seat& seat : listSeat )
                 {
                     ServiceSanctionState state;
                     if ( ServiceSanctionStore::readState( connection, seat._accountID, state ) != ServiceStoreResult::Ok )
@@ -83,7 +83,7 @@ namespace sw
     expected<void> ServerDirectoryService::initializeChannels( const ChannelSettings& policy, const ChannelDependencies& dependencies )
     {
         if ( policy._listChannel.empty() == false && dependencies._pStore == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "game channels need a store for sanctions, operators and audit" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "game channels need a store for sanctions, operators and audit" } );
         _channelDependencies = dependencies;
         _store.linkStore( dependencies._pStore );
         _listMaintenanceScope.clear();
@@ -198,10 +198,10 @@ namespace sw
 
     void ServerDirectoryService::submitEnter( const PendingEnter& pending, vector<AccountID> listMember )
     {
-        vector<ChannelSeat> listSeat;
+        vector<ChannelLogic::Seat> listSeat;
         for ( const AccountID memberID : listMember )
         {
-            listSeat.push_back( ChannelSeat{ memberID, pending._number } );
+            listSeat.push_back( ChannelLogic::Seat{ memberID, pending._number } );
         }
         const uint64           serverID = _channelDependencies._serverID;
         const UnixMilliseconds now      = _now;
@@ -335,7 +335,7 @@ namespace sw
     {
         if ( _bRecheckPending == SW_TRUE )
             return;
-        vector<ChannelSeat> listSeat;
+        vector<ChannelLogic::Seat> listSeat;
         _channels.takeRecheckSeats( now, ServerDirectoryServiceInternal::kRecheckBatchSize, listSeat );
         if ( listSeat.empty() )
             return;
@@ -347,7 +347,7 @@ namespace sw
         {
             _bRecheckPending = SW_FALSE;
             // 못 읽으면 앉은 사람은 두고 다음 주기에 다시 읽는다(새 입장은 입장 때 거절된다)
-            for ( const ChannelSeat& seat : listSeat )
+            for ( const ChannelLogic::Seat& seat : listSeat )
             {
                 if ( VectorUtil::contains( bans._listBanned, seat._accountID ) )
                     _channels.leaveSeat( seat );

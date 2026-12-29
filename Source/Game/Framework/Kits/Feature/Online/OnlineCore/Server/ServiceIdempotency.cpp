@@ -27,7 +27,7 @@ namespace sw
             static constexpr size_t kHeaderSize = kHashSize + kTimeSize;
             static constexpr int32  kRemovePage = ServiceTransaction::kMaxWriteCount / 2; ///< 기록 하나에 지우기 둘(기록 · 색인 줄)
 
-            static ServiceIdempotencyKey makeKey( const ServiceIdempotentRequest& request )
+            static ServiceIdempotencyKey makeKey( const ServiceIdempotency::IdempotentRequest& request )
             {
                 return ServiceIdempotencyKey{ request._ownerID, request._scope, request._key.getHigh(), request._key.getLow() };
             }
@@ -59,7 +59,7 @@ namespace sw
         return s_table;
     }
 
-    ServiceStoreResult ServiceIdempotency::findReply( IServiceStoreConnection& connection, const ServiceIdempotentRequest& request, vector<uint8>& outReplyBytes )
+    ServiceStoreResult ServiceIdempotency::findReply( IServiceStoreConnection& connection, const IdempotentRequest& request, vector<uint8>& outReplyBytes )
     {
         using Internal = ServiceIdempotencyInternal;
         ServiceRecord            record;
@@ -77,7 +77,7 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    ServiceStoreResult ServiceIdempotency::commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const ServiceIdempotentRequest& request, UnixMilliseconds now,
+    ServiceStoreResult ServiceIdempotency::commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const IdempotentRequest& request, UnixMilliseconds now,
                                                    vector<uint8> replyBytes )
     {
         vector<uint8> storedBytes;

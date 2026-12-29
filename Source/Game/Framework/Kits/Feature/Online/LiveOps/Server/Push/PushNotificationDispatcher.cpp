@@ -55,12 +55,12 @@ namespace sw
                 return ServiceStoreResult::Ok;
             }
 
-            /** @brief 토픽 알림 표 키(`PushTopicClaimKey`)에서 창 끝을 읽습니다(보존 쓸기). 모양이 다르면 false 이고 지우지 않습니다. */
+            /** @brief 토픽 알림 표 키(`PushNotificationDispatcher::TopicClaimKey`)에서 창 끝을 읽습니다(보존 쓸기). 모양이 다르면 false 이고 지우지 않습니다. */
             [[nodiscard]] static bool readClaimWindowEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 string_view eventID;
                 uint64      topicHash = 0;
-                return PushTopicClaimKey::tryParse( record._key, eventID, outTime, topicHash );
+                return PushNotificationDispatcher::TopicClaimKey::tryParse( record._key, eventID, outTime, topicHash );
             }
 
             /** @brief 계정의 기기 레코드를 모두 읽습니다. 한도보다 하나 더 읽어서 넘친 것도 보이게 합니다. */
@@ -344,7 +344,7 @@ namespace sw
         return handedCount;
     }
 
-    void PushNotificationDispatcher::notifyTopicOnce( const PushTopicClaimKey& claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
+    void PushNotificationDispatcher::notifyTopicOnce( const TopicClaimKey& claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         if ( _store.hasStore() == false || ServiceTransaction::isValidKey( claimKey.view() ) == false ) // 이벤트 id 는 운영 데이터라 키 규칙 밖 글자가 들 수 있다
         {

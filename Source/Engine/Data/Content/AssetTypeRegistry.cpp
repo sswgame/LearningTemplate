@@ -130,7 +130,7 @@ namespace sw
                 } );
                 if ( bAnyDeclared == false )
                     return;
-                AssetTypeDeclaration declaration;
+                IAssetTypeSource::Declaration declaration;
                 if ( engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) == false )
                     return;
                 getTypes().withLock( [&]( const TypeList& types, const TypeList& )
@@ -159,7 +159,7 @@ namespace sw
         };
     } // namespace
 
-    bool AssetPathRule::matches( string_view assetID ) const
+    bool AssetTypeDesc::PathRule::matches( string_view assetID ) const
     {
         if ( isEmpty() )
             return false;
@@ -197,7 +197,7 @@ namespace sw
 
     bool AssetTypeRegistry::isDeclaredAs( string_view assetID, const AssetTypeDesc& def )
     {
-        AssetTypeDeclaration declaration;
+        IAssetTypeSource::Declaration declaration;
         return def._bPackDeclared && engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) &&
                StringUtil::equals( def._name, declaration._type, TextCase::IgnoreCase );
     }
@@ -244,17 +244,17 @@ namespace sw
         return builder.toString();
     }
 
-    AssetSuffixMatch AssetTypeRegistry::findSuffix( string_view path )
+    AssetTypeRegistry::SuffixMatch AssetTypeRegistry::findSuffix( string_view path )
     {
         return AssetTypeRegistryInternal::getTypes().withLock( [path]( const AssetTypeRegistryInternal::TypeList& types, const AssetTypeRegistryInternal::TypeList& )
         {
-            AssetSuffixMatch best{};
+            SuffixMatch best{};
             for ( const AssetTypeDesc* pType : types.getItems() )
             {
                 const AssetSuffix* const pSuffix = pType->findSuffix( path );
                 const bool               bLonger = pSuffix != nullptr && ( best.isMatched() == false || best._pSuffix->_text.size() < pSuffix->_text.size() ); // 같으면 먼저 올린 것
                 if ( bLonger )
-                    best = AssetSuffixMatch{ pType, pSuffix };
+                    best = SuffixMatch{ pType, pSuffix };
             }
             return best;
         } );
@@ -262,13 +262,13 @@ namespace sw
 
     bool AssetTypeRegistry::isPathOfType( string_view path, const AssetTypeDesc& def )
     {
-        const AssetSuffixMatch match = findSuffix( path );
+        const SuffixMatch match = findSuffix( path );
         return match.isMatched() && match._pType->_name == def._name;
     }
 
     string_view AssetTypeRegistry::findExcludeGroup( string_view path )
     {
-        const AssetSuffixMatch match = findSuffix( path );
+        const SuffixMatch match = findSuffix( path );
         return match.isMatched() ? match._pType->_excludeGroup : string_view{};
     }
 

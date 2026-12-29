@@ -31,7 +31,7 @@ namespace
     {
         static constexpr const utf8* kIsHouseServed = "isHouseServed";
 
-        static bool isHouseServed( const CitySimulation& self, const CityBuilding& house, int32 serviceIndex ) { return test::ReflectedMethod<bool( const CityBuilding&, int32 )>::call( self, kIsHouseServed, house, serviceIndex ); }
+        static bool isHouseServed( const CitySimulation& self, const CitySimulation::Building& house, int32 serviceIndex ) { return test::ReflectedMethod<bool( const CitySimulation::Building&, int32 )>::call( self, kIsHouseServed, house, serviceIndex ); }
     };
 } // namespace
 
@@ -64,8 +64,8 @@ namespace
     struct CityFixture
     {
         const sw::CityCatalog*       _pCatalog{ nullptr };
-        sw::vector<sw::CityTile>     _listTile{};
-        sw::vector<sw::CityBuilding> _listBuilding{};
+        sw::vector<sw::CitySimulation::Tile>     _listTile{};
+        sw::vector<sw::CitySimulation::Building> _listBuilding{};
         sw::vector<sw::CityWalker>   _listWalker{};
         uint64                       _stepTicks{ 20 };
         sw::optional<uint64>         _waterServedTicks{}; ///< 첫 서비스 행(Water)을 받은 걸음
@@ -81,14 +81,14 @@ namespace
             : _pCatalog{ &catalog }
             , _listTile{}
         {
-            _listTile.resize( static_cast<size_t>( kCitySize * kCitySize ), sw::CityTile{} );
+            _listTile.resize( static_cast<size_t>( kCitySize * kCitySize ), sw::CitySimulation::Tile{} );
             _listTile[toIndex( 0, 0 )]._bRoad         = SW_TRUE;
             _listTile[toIndex( 0, 0 )]._roadComponent = 0;
             _listTile[toIndex( 1, 0 )]._bRoad         = SW_TRUE;
             _listTile[toIndex( 1, 0 )]._roadComponent = 0;
             _listTile[toIndex( 1, 1 )]._buildingIndex = 0;
 
-            sw::CityBuilding hut;
+            sw::CitySimulation::Building hut;
             hut._pDef       = catalog.findBuilding( "hut" );
             hut._origin     = sw::int2{ 1, 1 };
             hut._accessTile = sw::int2{ 1, 0 };
@@ -131,7 +131,7 @@ namespace
             writeRows( written, _pCatalog->getTerrainRows() );
             writeRows( written, _pCatalog->getServiceRows() );
             writeRows( written, _pCatalog->getZones() );
-            for ( const sw::CityTile& tile : _listTile )
+            for ( const sw::CitySimulation::Tile& tile : _listTile )
             {
                 written << tile._buildingIndex;
                 written << tile._roadComponent;
@@ -141,7 +141,7 @@ namespace
                 written << tile._zone;
             }
             written << static_cast<uint32>( _listBuilding.size() );
-            for ( const sw::CityBuilding& building : _listBuilding )
+            for ( const sw::CitySimulation::Building& building : _listBuilding )
             {
                 sw::StateIO::writeName( written, building._pDef != nullptr ? building._pDef->_id : sw::hashed_string{} );
                 building._stock.writeState( written );
@@ -368,7 +368,7 @@ SW_TEST_CASE( CitySimulationTest, NeighbourTradeMovesGoodsAndMoney )
 
     SW_REQUIRE_TRUE( city.stepTrade() ); // 수입만 연다
     city.settleMonth( false );
-    const sw::CityBuilding* pStorage = city.findBuildingAt( 0, 0 );
+    const sw::CitySimulation::Building* pStorage = city.findBuildingAt( 0, 0 );
     SW_REQUIRE_TRUE( pStorage != nullptr );
     SW_EXPECT_EQUAL( 6, pStorage->_stock.getItemCount( sw::hashed_string( "grain" ) ) );
     SW_EXPECT_EQUAL( 6, city.getTradeUnitCount() );
@@ -424,7 +424,7 @@ SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
     {
         (void)city.update( sw::GameSeconds{ 0.25f }, 1.0f );
     }
-    const sw::CityBuilding* pStorage = city.findBuildingAt( 3, 1 );
+    const sw::CitySimulation::Building* pStorage = city.findBuildingAt( 3, 1 );
     SW_REQUIRE_TRUE( pStorage != nullptr );
     SW_EXPECT_TRUE( pStorage->_stock.getItemCount( sw::hashed_string( "grain" ) ) > 0 );
 }
@@ -493,7 +493,7 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
     SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture indexOutside( _catalog );
-    indexOutside._listTile[0]                                           = sw::CityTile{};
+    indexOutside._listTile[0]                                           = sw::CitySimulation::Tile{};
     indexOutside._listTile[CityFixture::toIndex( 2, 2 )]._buildingIndex = 1;
     SW_EXPECT_FALSE( indexOutside.readInto( *_city ) );
 
@@ -628,7 +628,7 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesBrokenWalkers )
     SW_EXPECT_FALSE( homeOutside.readInto( *_city ) );
 
     CityFixture      homeDead( _catalog );
-    sw::CityBuilding dead;
+    sw::CitySimulation::Building dead;
     dead._bAlive = SW_FALSE;
     homeDead._listBuilding.push_back( dead );
     homeDead._listWalker[0]._homeBuilding = 1;
@@ -827,7 +827,7 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( restored.findTile( 5, 5 )->_terrain ) );
     SW_EXPECT_EQUAL( 2, static_cast<int32>( restored.findTile( 4, 4 )->_terrain ) );
-    const sw::CityBuilding* pHouse = restored.findBuildingAt( 0, 1 );
+    const sw::CitySimulation::Building* pHouse = restored.findBuildingAt( 0, 1 );
     SW_REQUIRE_TRUE( pHouse != nullptr );
     SW_EXPECT_TRUE( CitySimulationTestAccess::isHouseServed( restored, *pHouse, *sw::VectorUtil::findIndexBy<&sw::CityServiceDef::_id, int32>( moved.getServiceRows(), sw::hashed_string( "Shade" ) ) ) );
     SW_EXPECT_FALSE( CitySimulationTestAccess::isHouseServed( restored, *pHouse, *sw::VectorUtil::findIndexBy<&sw::CityServiceDef::_id, int32>( moved.getServiceRows(), sw::hashed_string( "Water" ) ) ) );

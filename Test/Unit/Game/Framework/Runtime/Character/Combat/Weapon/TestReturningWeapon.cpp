@@ -13,10 +13,13 @@ namespace
     constexpr float32 kFrame = 1.0f / 60.0f;
 
     /** @brief 손(원점) 앞 4 m 와 8 m 에 대상 둘을 두고 @p frames 걸음을 돌립니다. */
-    vector<ReturningWeaponHit> run( ReturningWeapon& weapon, const ReturningWeaponRules& rules, int32 frames )
+    vector<ReturningWeapon::Hit> run( ReturningWeapon& weapon, const ReturningWeaponRules& rules, int32 frames )
     {
-        const vector<ReturningWeaponTarget> listTarget{ { float3{ 4.0f, 0.0f, 0.0f }, 0.5f, 1 }, { float3{ 8.0f, 0.0f, 0.0f }, 0.5f, 2 } };
-        vector<ReturningWeaponHit>          listHit;
+        const vector<ReturningWeapon::Target> listTarget{
+            {float3{ 4.0f, 0.0f, 0.0f }, 0.5f, 1},
+            {float3{ 8.0f, 0.0f, 0.0f }, 0.5f, 2}
+        };
+        vector<ReturningWeapon::Hit> listHit;
         for ( int32 frame = 0; frame < frames; ++frame )
         {
             weapon.step( rules, GameSeconds{ kFrame }, float3{}, listTarget, listHit );
@@ -30,13 +33,13 @@ SW_TEST_CASE( ReturningWeaponTest, SticksInFirstTargetAndHitsEachOnceOnTheWayBac
     const ReturningWeaponRules rules{};
     ReturningWeapon            weapon;
     SW_EXPECT_TRUE( weapon.throwFrom( float3{}, float3{ 1.0f, 0.0f, 0.0f } ) );
-    const vector<ReturningWeaponHit> listOut = run( weapon, rules, 60 );
+    const vector<ReturningWeapon::Hit> listOut = run( weapon, rules, 60 );
     SW_EXPECT_EQUAL( size_t{ 1 }, listOut.size() );
     SW_EXPECT_TRUE( weapon.getPhase() == ReturningWeaponPhase::Stuck );
     SW_EXPECT_FALSE( weapon.throwFrom( float3{}, float3{ 1.0f, 0.0f, 0.0f } ) );
 
     SW_EXPECT_TRUE( weapon.recall( rules, float3{} ) );
-    const vector<ReturningWeaponHit> listBack = run( weapon, rules, 60 );
+    const vector<ReturningWeapon::Hit> listBack = run( weapon, rules, 60 );
     SW_EXPECT_EQUAL( size_t{ 1 }, listBack.size() );
     SW_EXPECT_TRUE( listBack[0]._bReturning );
     SW_EXPECT_NEAR( rules._returnDamage, listBack[0]._damage, 0.001f );
@@ -60,7 +63,7 @@ SW_TEST_CASE( ReturningWeaponTest, PerfectCatchChargesTheNextThrow )
     (void)run( weapon, rules, 30 );
     SW_EXPECT_TRUE( weapon.isCharged() );
     SW_EXPECT_TRUE( weapon.throwFrom( float3{}, float3{ 1.0f, 0.0f, 0.0f } ) );
-    const vector<ReturningWeaponHit> listHit = run( weapon, rules, 30 );
+    const vector<ReturningWeapon::Hit> listHit = run( weapon, rules, 30 );
     SW_EXPECT_EQUAL( size_t{ 1 }, listHit.size() );
     SW_EXPECT_NEAR( rules._throwDamage * rules._perfectCatchScale, listHit[0]._damage, 0.001f );
 }

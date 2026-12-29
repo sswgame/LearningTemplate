@@ -15,17 +15,17 @@ using namespace sw;
 SW_TEST_CASE( AutomationScenarioSnapshotTest, NamesNewStatesAndGrownCounts )
 {
     AutomationScenarioSnapshot baseline;
-    baseline._listEntry.push_back( AutomationScenarioSnapshotEntry{ "Localization", "missing localization keys", nullopt } );
-    baseline._listEntry.push_back( AutomationScenarioSnapshotEntry{ "EventDispatcherSubsystem subscribers", {}, uint64{ 12 } } );
-    baseline._listEntry.push_back( AutomationScenarioSnapshotEntry{ "SceneSubsystem loaded scenes", {}, uint64{ 1 } } );
+    baseline._listEntry.push_back( AutomationScenarioSnapshot::Entry{ "Localization", "missing localization keys", nullopt } );
+    baseline._listEntry.push_back( AutomationScenarioSnapshot::Entry{ "EventDispatcherSubsystem subscribers", {}, uint64{ 12 } } );
+    baseline._listEntry.push_back( AutomationScenarioSnapshot::Entry{ "SceneSubsystem loaded scenes", {}, uint64{ 1 } } );
     SW_EXPECT_TRUE( AutomationScenarioSnapshot::describeLeaks( baseline, baseline ).empty() );
 
     AutomationScenarioSnapshot current;
-    current._listEntry.push_back( AutomationScenarioSnapshotEntry{ "UISubtitles", "subtitles", nullopt } );
-    current._listEntry.push_back( AutomationScenarioSnapshotEntry{ "Localization", "missing localization keys", nullopt } );
-    current._listEntry.push_back( AutomationScenarioSnapshotEntry{ "EventDispatcherSubsystem subscribers", {}, uint64{ 13 } } );
-    current._listEntry.push_back( AutomationScenarioSnapshotEntry{ "SceneSubsystem loaded scenes", {}, uint64{ 0 } } );
-    current._listEntry.push_back( AutomationScenarioSnapshotEntry{ "SceneSubsystem preview scenes", {}, uint64{ 4 } } ); // 처음 센 값이다
+    current._listEntry.push_back( AutomationScenarioSnapshot::Entry{ "UISubtitles", "subtitles", nullopt } );
+    current._listEntry.push_back( AutomationScenarioSnapshot::Entry{ "Localization", "missing localization keys", nullopt } );
+    current._listEntry.push_back( AutomationScenarioSnapshot::Entry{ "EventDispatcherSubsystem subscribers", {}, uint64{ 13 } } );
+    current._listEntry.push_back( AutomationScenarioSnapshot::Entry{ "SceneSubsystem loaded scenes", {}, uint64{ 0 } } );
+    current._listEntry.push_back( AutomationScenarioSnapshot::Entry{ "SceneSubsystem preview scenes", {}, uint64{ 4 } } ); // 처음 센 값이다
     const vector<string> listLeak = AutomationScenarioSnapshot::describeLeaks( baseline, current );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listLeak.size() );
     SW_EXPECT_EQUAL( string( "UISubtitles: subtitles" ), listLeak[0] );

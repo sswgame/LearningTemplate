@@ -247,7 +247,7 @@ namespace sw
         static const hashed_string      s_footstep( "Footstep" );
         for ( size_t actionIndex = 0; pNotify != nullptr && actionIndex < pNotify->getActions().size(); ++actionIndex )
         {
-            const AnimationNotifyAction& action = pNotify->getActions()[actionIndex];
+            const AnimationNotifyComponent::Action& action = pNotify->getActions()[actionIndex];
             if ( action._handler == s_footstep )
             {
                 ++_footstepCount;

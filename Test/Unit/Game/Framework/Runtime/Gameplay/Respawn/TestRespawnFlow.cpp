@@ -272,7 +272,7 @@ SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
     SW_EXPECT_NEAR( 0.5f, sw::test::ReflectedFieldRead::readReference<sw::Countdown>( flow, "_delay" ).getRemaining(), kRespawnTolerance ); // `PROPERTY( RuntimeState )` 칸
 
     // 체크포인트가 없어 다음 정책 — 내 팀 · 모든 팀 지점 가운데 가장 가까운 것(남의 팀 지점은 더 가까워도 고르지 않는다)
-    const sw::optional<sw::RespawnResult> first = flow.update( sw::GameSeconds{ 0.5f }, context );
+    const sw::optional<sw::RespawnFlow::Result> first = flow.update( sw::GameSeconds{ 0.5f }, context );
     SW_REQUIRE_TRUE( first.has_value() );
     SW_EXPECT_TRUE( first->_policy == sw::RespawnPolicyType::NearestSpawnPoint );
     SW_EXPECT_EQUAL( sw::hashed_string( "near" ), first->_pointID );
@@ -283,7 +283,7 @@ SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
     (void)checkpoints.activate( RespawnFlowTestUtil::makeDef( "cp1", 0, false ), sw::float3{ 3.0f, 1.0f, 0.0f }, 1.0f );
     health.kill();
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 20.0f, 0.0f, 0.0f }, 0.0f ) );
-    const sw::optional<sw::RespawnResult> second = flow.update( sw::GameSeconds{ 1.0f }, context );
+    const sw::optional<sw::RespawnFlow::Result> second = flow.update( sw::GameSeconds{ 1.0f }, context );
     SW_REQUIRE_TRUE( second.has_value() );
     SW_EXPECT_TRUE( second->_policy == sw::RespawnPolicyType::LastCheckpoint );
     SW_EXPECT_EQUAL( sw::hashed_string( "cp1" ), second->_pointID );
@@ -317,7 +317,7 @@ SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
 
     // 땅 위에서 죽었다 — 그 자리 그대로
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 5.0f, 1.0f, 0.0f }, 0.75f ) );
-    const sw::optional<sw::RespawnResult> onGround = flow.update( sw::GameSeconds{ 0.016f }, context );
+    const sw::optional<sw::RespawnFlow::Result> onGround = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( onGround.has_value() );
     SW_EXPECT_TRUE( onGround->_policy == sw::RespawnPolicyType::InPlace );
     SW_EXPECT_TRUE( onGround->_pointID.empty() );
@@ -327,7 +327,7 @@ SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
 
     // 낭떠러지(구덩이 x 10..14) 바닥에 떨어져 죽었다 — 가까운 땅 가장자리(x 11 → 10)
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 11.0f, -1.0f, 0.0f }, 0.0f ) );
-    const sw::optional<sw::RespawnResult> fromPit = flow.update( sw::GameSeconds{ 0.016f }, context );
+    const sw::optional<sw::RespawnFlow::Result> fromPit = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( fromPit.has_value() );
     SW_EXPECT_TRUE( fromPit->_policy == sw::RespawnPolicyType::InPlace );
     SW_EXPECT_NEAR( 10.0f, fromPit->_position._x, kRespawnTolerance );
@@ -336,7 +336,7 @@ SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
 
     // 횟수가 끝났다 — 땅 위여도 팀 거점
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 20.0f, 1.0f, 0.0f }, 0.0f ) );
-    const sw::optional<sw::RespawnResult> exhausted = flow.update( sw::GameSeconds{ 0.016f }, context );
+    const sw::optional<sw::RespawnFlow::Result> exhausted = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( exhausted.has_value() );
     SW_EXPECT_TRUE( exhausted->_policy == sw::RespawnPolicyType::TeamBase );
     SW_EXPECT_EQUAL( sw::hashed_string( "base" ), exhausted->_pointID );
@@ -345,13 +345,13 @@ SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
     sw::RespawnFlow fresh;
     SW_REQUIRE_TRUE( fresh.initialize( rules ) );
     SW_REQUIRE_TRUE( fresh.notifyDied( sw::float3{ 12.0f, -20.0f, 0.0f }, 0.0f ) );
-    const sw::optional<sw::RespawnResult> tooDeep = fresh.update( sw::GameSeconds{ 0.016f }, context );
+    const sw::optional<sw::RespawnFlow::Result> tooDeep = fresh.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( tooDeep.has_value() );
     SW_EXPECT_TRUE( tooDeep->_policy == sw::RespawnPolicyType::TeamBase );
     sw::RespawnContext noWorld = context;
     noWorld._pWorld            = nullptr;
     SW_REQUIRE_TRUE( fresh.notifyDied( sw::float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );
-    const sw::optional<sw::RespawnResult> blind = fresh.update( sw::GameSeconds{ 0.016f }, noWorld );
+    const sw::optional<sw::RespawnFlow::Result> blind = fresh.update( sw::GameSeconds{ 0.016f }, noWorld );
     SW_REQUIRE_TRUE( blind.has_value() );
     SW_EXPECT_TRUE( blind->_policy == sw::RespawnPolicyType::TeamBase );
 }
@@ -386,7 +386,7 @@ SW_TEST_CASE( RespawnFlowTest, WaitsForALocationAndForItToBeReady )
     SW_EXPECT_FALSE( flow.update( sw::GameSeconds{ 0.1f }, context ).has_value() ); // 자리는 골랐지만 셀이 오르지 않았다
     SW_EXPECT_TRUE( flow.isDead() );
     world._bReady                                = SW_TRUE;
-    const sw::optional<sw::RespawnResult> spawned = flow.update( sw::GameSeconds{ 0.1f }, context );
+    const sw::optional<sw::RespawnFlow::Result> spawned = flow.update( sw::GameSeconds{ 0.1f }, context );
     SW_REQUIRE_TRUE( spawned.has_value() );
     SW_EXPECT_EQUAL( sw::hashed_string( "home" ), spawned->_pointID );
 }
@@ -420,7 +420,7 @@ SW_TEST_CASE( RespawnFlowTest, SpawnRestoresHealthGrantsInvulnerabilityAndPenali
 
     health.kill();
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{}, 0.0f ) );
-    const sw::optional<sw::RespawnResult> spawned = flow.update( sw::GameSeconds{ 0.016f }, context );
+    const sw::optional<sw::RespawnFlow::Result> spawned = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( spawned.has_value() );
     SW_EXPECT_TRUE( health.isAlive() );
     SW_EXPECT_NEAR( health.getSettings()._maxHealth, health.getHealth(), kRespawnTolerance );
@@ -437,7 +437,7 @@ SW_TEST_CASE( RespawnFlowTest, SpawnRestoresHealthGrantsInvulnerabilityAndPenali
     wallet.setBalance( kGold, 3 );
     health.kill();
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{}, 0.0f ) );
-    const sw::optional<sw::RespawnResult> poor = flow.update( sw::GameSeconds{ 0.016f }, context );
+    const sw::optional<sw::RespawnFlow::Result> poor = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( poor.has_value() );
     SW_EXPECT_EQUAL( int64( 3 ), poor->_currencyPenalty );
     SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( kGold ) );
@@ -469,14 +469,14 @@ SW_TEST_CASE( RespawnFlowTest, CostIsChargedOnlyWhenAffordable )
     context._pWallet      = &wallet;
 
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );
-    const sw::optional<sw::RespawnResult> paid = flow.update( sw::GameSeconds{ 0.016f }, context );
+    const sw::optional<sw::RespawnFlow::Result> paid = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( paid.has_value() );
     SW_EXPECT_TRUE( paid->_policy == sw::RespawnPolicyType::InPlace );
     SW_EXPECT_EQUAL( int64( 50 ), paid->_costCharged );
     SW_EXPECT_EQUAL( int64( 20 ), wallet.getBalance( kGold ) );
 
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );
-    const sw::optional<sw::RespawnResult> broke = flow.update( sw::GameSeconds{ 0.016f }, context );
+    const sw::optional<sw::RespawnFlow::Result> broke = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( broke.has_value() );
     SW_EXPECT_TRUE( broke->_policy == sw::RespawnPolicyType::NearestSpawnPoint );
     SW_EXPECT_EQUAL( int64( 20 ), wallet.getBalance( kGold ) );
@@ -515,7 +515,7 @@ SW_TEST_CASE( RespawnFlowTest, PlayerChoiceTimesOutToTheNextPolicy )
 
     SW_EXPECT_FALSE( flow.update( sw::GameSeconds{ 4.0f }, context ).has_value() );
     SW_EXPECT_NEAR( 1.0f, flow.getChoiceRemaining(), 1.0e-3f );
-    const sw::optional<sw::RespawnResult> timedOut = flow.update( sw::GameSeconds{ 1.0f }, context );
+    const sw::optional<sw::RespawnFlow::Result> timedOut = flow.update( sw::GameSeconds{ 1.0f }, context );
     SW_REQUIRE_TRUE( timedOut.has_value() );
     SW_EXPECT_TRUE( timedOut->_policy == sw::RespawnPolicyType::NearestSpawnPoint );
     SW_EXPECT_EQUAL( 0, flow.getPolicyUses( sw::RespawnPolicyType::InPlace ) );

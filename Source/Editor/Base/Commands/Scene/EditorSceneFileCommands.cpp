@@ -129,10 +129,10 @@ namespace sw::editor
             /** @brief 게임 단계 — UI(메뉴 · 대화상자 · 콘텐츠 브라우저 · 미저장 확인 창)가 남긴 씬 열기 · 다른 이름 저장 · 확인 선택 요청을 요청한 순서대로 합니다. 씬을 읽고 쓰는 일(`SceneSubsystem`)은 게임 스레드가 한다. */
             static void run( const EditorPlaySessionWriteKey& key )
             {
-                vector<EditorSceneFileRequest> listRequest;
+                vector<EditorWorkspaceSubsystem::SceneFileRequest> listRequest;
                 if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().takeSceneFileRequests( listRequest ) == false )
                     return;
-                for ( const EditorSceneFileRequest& request : listRequest )
+                for ( const EditorWorkspaceSubsystem::SceneFileRequest& request : listRequest )
                 {
                     switch ( request._type )
                     {

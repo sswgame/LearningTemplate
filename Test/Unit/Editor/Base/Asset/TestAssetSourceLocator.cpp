@@ -67,7 +67,7 @@ SW_TEST_CASE( AssetSourceLocatorTest, BesideFileThenStoreThenError )
     Util::write( AssetMeta::makePath( stored ), Util::makeStoredMeta( "stored.glb" ) );
     const expected<DiskPath> notFetched = AssetSourceLocatorTestAccess::resolveInStore( stored, storeRoot );
     SW_REQUIRE_FALSE( notFetched.has_value() );
-    SW_EXPECT_TRUE( notFetched.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( notFetched.error().type() == Error::Type::NotFound );
 
     const AbsolutePath storeFile = storeRoot.join( "01" ).join( "23" ).join( Util::kHash );
     Util::write( storeFile, "stored" );

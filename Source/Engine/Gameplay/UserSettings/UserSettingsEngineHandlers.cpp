@@ -203,49 +203,49 @@ namespace sw
 
     bool UserSettingsEngineHandlers::applyMouseSensitivity( const UserSettingApplyParams& context ) const
     {
-        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 sensitivity )
+        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputMap::AccessibilitySettings& settings, float32 sensitivity )
         { settings._mouseSensitivity = float2{ sensitivity, sensitivity }; } );
     }
 
     bool UserSettingsEngineHandlers::applyGamepadSensitivity( const UserSettingApplyParams& context ) const
     {
-        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 sensitivity )
+        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputMap::AccessibilitySettings& settings, float32 sensitivity )
         { settings._gamepadSensitivity = float2{ sensitivity, sensitivity }; } );
     }
 
     bool UserSettingsEngineHandlers::applyGyroAim( const UserSettingApplyParams& context ) const
     {
-        return UserSettingsEngineHandlersInternal::applyAccessibility<GyroAimMode>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, GyroAimMode mode )
+        return UserSettingsEngineHandlersInternal::applyAccessibility<GyroAimMode>( _targets._pInputMap, context._value, []( InputMap::AccessibilitySettings& settings, GyroAimMode mode )
         { settings._gyroMode = mode; } );
     }
 
     bool UserSettingsEngineHandlers::applyGyroSensitivity( const UserSettingApplyParams& context ) const
     {
-        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 sensitivity )
+        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputMap::AccessibilitySettings& settings, float32 sensitivity )
         { settings._gyroSensitivity = sensitivity; } );
     }
 
     bool UserSettingsEngineHandlers::applyInvertX( const UserSettingApplyParams& context ) const
     {
-        return UserSettingsEngineHandlersInternal::applyAccessibility<bool>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, bool bInvert )
+        return UserSettingsEngineHandlersInternal::applyAccessibility<bool>( _targets._pInputMap, context._value, []( InputMap::AccessibilitySettings& settings, bool bInvert )
         { settings._bInvertX = bInvert; } );
     }
 
     bool UserSettingsEngineHandlers::applyInvertY( const UserSettingApplyParams& context ) const
     {
-        return UserSettingsEngineHandlersInternal::applyAccessibility<bool>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, bool bInvert )
+        return UserSettingsEngineHandlersInternal::applyAccessibility<bool>( _targets._pInputMap, context._value, []( InputMap::AccessibilitySettings& settings, bool bInvert )
         { settings._bInvertY = bInvert; } );
     }
 
     bool UserSettingsEngineHandlers::applyStickDeadzone( const UserSettingApplyParams& context ) const
     {
-        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 deadzone )
+        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputMap::AccessibilitySettings& settings, float32 deadzone )
         { settings._stickDeadzoneOverride = deadzone; } );
     }
 
     bool UserSettingsEngineHandlers::applyToggleMode( const UserSettingApplyParams& context ) const
     {
-        // 토글 목록은 맵 정의와 따로 남으므로(`InputAccessibilitySettings`) 액션이 아직 없어도 적어 둔다 — 게임이 맵을 만들면 그대로 평가된다.
+        // 토글 목록은 맵 정의와 따로 남으므로(`InputMap::AccessibilitySettings`) 액션이 아직 없어도 적어 둔다 — 게임이 맵을 만들면 그대로 평가된다.
         if ( _targets._pInputMap == nullptr )
             return true;
         _targets._pInputMap->getMutableAccessibilitySettings().setToggleAction( hashed_string( context._param ),

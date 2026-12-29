@@ -204,7 +204,7 @@ namespace sw
 
         for ( const Builtins::TypeRow& row : Builtins::kArrTypeRow )
         {
-            BuiltinTypeTraits traits;
+            TypeNameMap::BuiltinTraits traits;
             traits._layout     = row._layout;
             traits._roles      = row._roles;
             traits._bPacked    = Builtins::isSame( row._pTextConv, Builtins::kTextConvPacked ) ? SW_TRUE : SW_FALSE;
@@ -214,7 +214,7 @@ namespace sw
         }
         for ( const Builtins::ContainerRow& row : Builtins::kArrContainerRow )
         {
-            ContainerTypeRule rule;
+            ContainerTypeMap::Rule rule;
             rule._match    = row._pMatch;
             rule._type     = row._pWrapperStem;
             rule._category = row._category;
@@ -229,7 +229,7 @@ namespace sw
                          static_cast<uint32>( SW_COUNT_OF( Builtins::kArrContainerRow ) ) );
     }
 
-    vector<BuiltinTypeRegistration> ParserSession::collectBuiltinTypeRegistrations()
+    vector<ParserSession::BuiltinTypeRegistration> ParserSession::collectBuiltinTypeRegistrations()
     {
         vector<BuiltinTypeRegistration> listRegistration;
         listRegistration.reserve( SW_COUNT_OF( Builtins::kArrTypeRow ) );

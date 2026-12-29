@@ -1,7 +1,7 @@
 /**
  * @file GrabberComponent.h
  * @brief 집기, 던지기, 붙이기입니다. 물리 백엔드를 모르는 인터페이스(`IGrabPhysics`)와 그것을 쓰는 컴포넌트를 담습니다.
- * @details 게임이 `IGrabPhysics` 를 게임 서비스로 등록하면 그것을 쓰고, 없으면 강체 백엔드(`RigidBodyGrabPhysics`)를 쓴다. 이 백엔드는 대상을 쥔 쪽 씬 컴포넌트에 붙이고 강체를 키네마틱으로 손에 묶으며,
+ * @details 게임이 `IGrabPhysics` 를 게임 서비스로 등록하면 그것을 쓰고, 없으면 강체 백엔드(`GrabberComponent::RigidBodyGrabPhysics`)를 쓴다. 이 백엔드는 대상을 쥔 쪽 씬 컴포넌트에 붙이고 강체를 키네마틱으로 손에 묶으며,
  *          놓을 때 분리해 집기 전의 종류로 되돌리고 동적이면 속도를 준다. 강체가 없는 대상은 속도를 받을 몸이 없어 놓은 자리에 남는다.
  */
 #pragma once
@@ -42,21 +42,9 @@ namespace sw
     };
 
     /**
-     * @class RigidBodyGrabPhysics
-     * @brief 대상을 쥔 쪽 씬 컴포넌트에 월드 위치를 유지한 채 붙이고, 강체는 키네마틱으로 둡니다(트랜스폼을 따르며, 밀린 것이 속도를 받음). 놓을 때 분리하고 집기 전의 종류로 되돌리며(유니티 XRI `wasKinematic` 자리)
-     *        동적이면 속도를 줍니다. 3D 강체와 2D 강체를 모두 지원하고, 강체가 없는 대상은 놓은 자리에 남습니다. 서비스가 없을 때 `GrabberComponent` 가 쓰는 기본 백엔드입니다.
-     */
-    class SW_GAME_API RigidBodyGrabPhysics final : public IGrabPhysics
-    {
-    public:
-        [[nodiscard]] bool attach( GameObject& holder, GameObject& target, const float3& localOffset ) override;
-        void               release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType ) override;
-    };
-
-    /**
      * @class GrabberComponent
      * @brief 하나를 집어 들고(`grab`) 던지거나(`throwHeld`) 내려놓습니다(`dropHeld`). 소켓에 붙이기(무기를 등에 메기)는 `grab` 에 그 소켓의 위치를 오프셋으로 줍니다.
-     * @details 쥔 대상은 핸들로 저장한다(`_held`). 백엔드는 게임 서비스 `IGrabPhysics` 를 쓰고, 없으면 `RigidBodyGrabPhysics` 를 쓴다.
+     * @details 쥔 대상은 핸들로 저장한다(`_held`). 백엔드는 게임 서비스 `IGrabPhysics` 를 쓰고, 없으면 `GrabberComponent::RigidBodyGrabPhysics` 를 쓴다.
      *          입력: 같은 오브젝트가 폰이면 의도 버튼 `_grabButton` 이 발동할 때 집기 · 놓기를 번갈아 한다(`MountInteractionComponent` 와 같은 길 — 입력 맵은 읽지 않고
      *          폰의 의도만, 일은 틱 뒤). 집을 것은 태그 `_grabbableTags` 를 가진 것 중 `_reach` 안의 가장 가까운 것이고, 놓을 때는 앞(+Z)으로 `_throwSpeed` 만큼 던진다(0 이면 내려놓기).
      *          하프라이프 2 · 유니티 Starter Assets 의 "한 키로 들고 다시 눌러 놓기" 와 같다. 버튼이 비면 입력을 듣지 않는다(코드 · 개발 명령만).
@@ -102,6 +90,18 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /**
+         * @class RigidBodyGrabPhysics
+         * @brief 대상을 쥔 쪽 씬 컴포넌트에 월드 위치를 유지한 채 붙이고, 강체는 키네마틱으로 둡니다(트랜스폼을 따르며, 밀린 것이 속도를 받음). 놓을 때 분리하고 집기 전의 종류로 되돌리며(유니티 XRI `wasKinematic` 자리)
+         *        동적이면 속도를 줍니다. 3D 강체와 2D 강체를 모두 지원하고, 강체가 없는 대상은 놓은 자리에 남습니다. 서비스가 없을 때 `GrabberComponent` 가 쓰는 기본 백엔드입니다.
+         */
+        class SW_GAME_API RigidBodyGrabPhysics final : public IGrabPhysics
+        {
+        public:
+            [[nodiscard]] bool attach( GameObject& holder, GameObject& target, const float3& localOffset ) override;
+            void               release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType ) override;
+        };
+
         IGrabPhysics& getBackend();
         /** @brief 쥔 칸(`_held`)을 바꾸는 유일한 길입니다. 쥔 것 쪽 역색인(`OccupantIndex` 의 `Hold`)을 함께 고칩니다. */
         void setHeld( GameObjectHandle held );

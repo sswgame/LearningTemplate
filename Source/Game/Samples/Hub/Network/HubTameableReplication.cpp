@@ -71,7 +71,7 @@ namespace sw
             const size_t slotIndex = static_cast<size_t>( netObjectID ) - kHubNetIDRanges._tameables._first;
             if ( kHubNetIDRanges._tameables.contains( netObjectID ) == false || slotIndex >= listCreature.size() )
                 continue;
-            const optional<NetStateSample<HubTameableState>> sample = client.sampleState<HubTameableState>( netObjectID, HubNetTypeTable::get<HubTameableNetType>() );
+            const optional<ReplicationClient::NetStateSample<HubTameableState>> sample = client.sampleState<HubTameableState>( netObjectID, HubNetTypeTable::get<HubTameableNetType>() );
             if ( sample.has_value() == false )
                 continue;
             const HubTameableState shown    = sample->_ratio.choose( sample->_from, sample->_to );

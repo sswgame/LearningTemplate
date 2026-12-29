@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SceneVFXProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SceneVFXProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SceneVFXProviderSubsystem::SceneVFXProviderSubsystem( GameObjectManager& manager )
         : _manager{ manager }
@@ -56,7 +56,7 @@ namespace sw
                         sink.addGPUMeshEmitter( *pRequest, *pBatch, world, pVFX->getEmitterMeshRadius( emitterIndex ) );
                     continue;
                 }
-                SceneParticleBatchDesc desc{};
+                ISceneParticleSink::BatchDesc desc{};
                 desc._world        = world;
                 desc._sortPosition = position;
                 desc._texturePath  = pVFX->getEmitterTexturePath( emitterIndex );

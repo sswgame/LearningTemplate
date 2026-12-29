@@ -156,16 +156,16 @@ namespace
         mutable int64 _nowNanos;
     };
 
-    /** @brief 프로파일 훅으로 열린 구간 종류의 표지입니다(비트 = `TaskProfileZoneType`) — 훅은 함수 포인터라 캡처가 없어 파일 정적 칸으로 받는다. */
+    /** @brief 프로파일 훅으로 열린 구간 종류의 표지입니다(비트 = `TaskProfileHook::ZoneType`) — 훅은 함수 포인터라 캡처가 없어 파일 정적 칸으로 받는다. */
     sw::atomic<uint32> s_startedZoneTypeMask{ 0 };
 
-    sw::TaskProfileZone markZoneStarted( const utf8*, sw::TaskProfileZoneType type )
+    sw::TaskProfileHook::Zone markZoneStarted( const utf8*, sw::TaskProfileHook::ZoneType type )
     {
         s_startedZoneTypeMask.fetch_or( 1u << static_cast<uint32>( type ), std::memory_order_acq_rel );
         return {}; // 구간을 열지 않는다 — 닫는 쪽이 불리지 않는다
     }
 
-    void ignoreZoneEnd( const sw::TaskProfileZone& )
+    void ignoreZoneEnd( const sw::TaskProfileHook::Zone& )
     {
     }
 
@@ -173,13 +173,13 @@ namespace
     const sw::TaskProfileHook kZoneStartProbe{ &markZoneStarted, &ignoreZoneEnd };
 
     /** @brief @p type 구간이 한 번이라도 열렸으면 true 입니다. */
-    bool isZoneStarted( sw::TaskProfileZoneType type )
+    bool isZoneStarted( sw::TaskProfileHook::ZoneType type )
     {
         return ( s_startedZoneTypeMask.load( std::memory_order_acquire ) & ( 1u << static_cast<uint32>( type ) ) ) != 0;
     }
 
     /** @brief @p type 구간이 열릴 때까지 이 스레드를 붙듭니다. 시한은 멈춘 실행을 잡는 그물일 뿐이고, 판정은 부르는 쪽이 `isZoneStarted` 로 한다. */
-    void waitUntilZoneStarted( sw::TaskProfileZoneType type )
+    void waitUntilZoneStarted( sw::TaskProfileHook::ZoneType type )
     {
         (void)sw::test::TestRunner::waitUntil( [type]() { return isZoneStarted( type ); }, kWaitTimeout );
     }
@@ -1011,7 +1011,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
         // 메인이 태스크 그룹 대기에 들어간 뒤에(사건 — 대기 구간 훅) 메인 작업을 만든다. 예전에는 20 ms 를 자며 메인이 이미 기다린다고 가정해, 부하에서 메인이
         // 늦으면 대기 전에 넣은 쉬운 길만 돌았다. 대기에 든 뒤 스핀(수 us)을 지나 잠들었는지는 사건으로 볼 수 없어 짧은 잠을 더한다 — 옳은 구현은 잠의 길이와
         // 무관하게 통과하고, 잠은 잠든 길을 덮을 확률만 높인다.
-        waitUntilZoneStarted( sw::TaskProfileZoneType::WaitTaskGroup );
+        waitUntilZoneStarted( sw::TaskProfileHook::ZoneType::WaitTaskGroup );
         sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 5 ) );
         sw::TaskHandle mainTask = manager.emplaceTask( "LateMain",
                                                        SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &bMainTaskRan, &bMainTaskRanOnMain]()
@@ -1028,7 +1028,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
 
     manager.waitTaskGroup( taskGroup, "TaskManagerTest" );
 
-    SW_EXPECT_TRUE( isZoneStarted( sw::TaskProfileZoneType::WaitTaskGroup ) );
+    SW_EXPECT_TRUE( isZoneStarted( sw::TaskProfileHook::ZoneType::WaitTaskGroup ) );
     SW_EXPECT_TRUE( bMainTaskRan.load( std::memory_order_acquire ) );
     SW_EXPECT_TRUE( bMainTaskRanOnMain.load( std::memory_order_acquire ) );
 
@@ -1129,7 +1129,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
                     low.submit();
                 }
                 // 호출 스레드가 합류 대기에 들 때까지(사건 — 대기 구간 훅) 이 청크를 붙든다. 그 뒤 잠은 대기 중인 호출 스레드 앞에 Low 일을 놓아 두는 창이다.
-                waitUntilZoneStarted( sw::TaskProfileZoneType::WaitJoin );
+                waitUntilZoneStarted( sw::TaskProfileHook::ZoneType::WaitJoin );
             }
             sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 10 ) );
         } ) );
@@ -2449,7 +2449,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
         {
             // 첫 워커 청크는 호출 스레드가 합류 대기에 들어갈 때까지 붙든다.
             if ( workerChunkCount.fetch_add( 1, std::memory_order_acq_rel ) == 0 )
-                waitUntilZoneStarted( sw::TaskProfileZoneType::WaitJoin );
+                waitUntilZoneStarted( sw::TaskProfileHook::ZoneType::WaitJoin );
             return;
         }
         // 호출 스레드 청크는 워커가 청크 하나를 잡을 때까지 붙든다 — 호출 스레드가 모든 청크를 혼자 돌면 기다릴 남의 청크가 없다.
@@ -2458,7 +2458,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
 
     const sw::TaskSubsystem::WaitStats stats = manager.takeWaitStats();
     SW_EXPECT_TRUE( workerChunkCount.load() > 0 );
-    SW_EXPECT_TRUE( isZoneStarted( sw::TaskProfileZoneType::WaitJoin ) );
+    SW_EXPECT_TRUE( isZoneStarted( sw::TaskProfileHook::ZoneType::WaitJoin ) );
     SW_EXPECT_EQUAL( uint64{ 1 }, stats._joinWaitCount );
     // 대기 시간의 크기는 단언하지 않는다 — 표지가 켜진 뒤 워커가 곧 끝나면 대기가 시계 한 눈금보다 짧을 수 있다(사건으로 보장할 수 없는 값). 읽으면 0 으로 돌아가는지만 본다.
     const sw::TaskSubsystem::WaitStats statsAfterTake = manager.takeWaitStats();

@@ -33,25 +33,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 값 하나입니다. 종류에 맞는 필드만 씁니다. */
-    struct SW_GAME_API BlackboardValue
-    {
-        float3              _vector{};
-        uint64              _object{ 0 };
-        float32             _float{ 0.0f };
-        int32               _int{ 0 };
-        BlackboardValueType _type{ BlackboardValueType::None };
-
-        /** @brief 비교에 쓰는 수치입니다. 참거짓과 오브젝트는 0 이 아니면 1 입니다. */
-        float32 computeNumeric() const;
-        /** @brief 값이 있으면 true 입니다. 오브젝트는 0(없음)이면, 참거짓은 false 면 없는 것으로 본다(언리얼 Is Set). */
-        bool isSet() const;
-        /** @brief 디버거가 보이는 글입니다(종류에 맞는 값 — `1.5` · `true` · `(1, 2, 3)` · `#id`). */
-        fixed_string<constant::buffer::kMax128> formatText() const;
-        /** @brief 수로 읽고 쓰는 종류(실수 · 정수 · 참거짓)이면 true 입니다(`Blackboard::setNumberByName` · 트리의 수 키 검사). */
-        static bool isNumberType( BlackboardValueType type );
-    };
-
     /** @brief 데이터(장면 · 프리팹의 조종자 칸)가 선언하는 키 하나입니다. 언리얼 `UBlackboardData` 의 키 항목(`FBlackboardEntry`) 자리다. */
     REFLECT()
     struct SW_GAME_API BlackboardKeyDeclaration
@@ -136,6 +117,25 @@ namespace sw
     class SW_GAME_API Blackboard
     {
     public:
+        /** @brief 값 하나입니다. 종류에 맞는 필드만 씁니다. */
+        struct SW_GAME_API Value
+        {
+            float3              _vector{};
+            uint64              _object{ 0 };
+            float32             _float{ 0.0f };
+            int32               _int{ 0 };
+            BlackboardValueType _type{ BlackboardValueType::None };
+
+            /** @brief 비교에 쓰는 수치입니다. 참거짓과 오브젝트는 0 이 아니면 1 입니다. */
+            float32 computeNumeric() const;
+            /** @brief 값이 있으면 true 입니다. 오브젝트는 0(없음)이면, 참거짓은 false 면 없는 것으로 본다(언리얼 Is Set). */
+            bool isSet() const;
+            /** @brief 디버거가 보이는 글입니다(종류에 맞는 값 — `1.5` · `true` · `(1, 2, 3)` · `#id`). */
+            fixed_string<constant::buffer::kMax128> formatText() const;
+            /** @brief 수로 읽고 쓰는 종류(실수 · 정수 · 참거짓)이면 true 입니다(`Blackboard::setNumberByName` · 트리의 수 키 검사). */
+            static bool isNumberType( BlackboardValueType type );
+        };
+
         Blackboard();
 
         /** @brief 키를 선언합니다. 같은 이름을 같은 종류로 다시 선언하면 그대로이고, 다른 종류면 어설트입니다. */
@@ -153,7 +153,7 @@ namespace sw
         template <typename T>
         void set( const BlackboardKey<T>& key, const typename BlackboardKey<T>::ValueType& value )
         {
-            BlackboardValue* pValue = prepareValueForWrite( key._hash, key._pName );
+            Value* pValue = prepareValueForWrite( key._hash, key._pName );
             if ( pValue != nullptr )
                 storeValue( *pValue, value );
         }
@@ -161,7 +161,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] optional<T> get( const BlackboardKey<T>& key ) const
         {
-            const BlackboardValue* pValue = findDeclared( key._hash, key._pName );
+            const Value* pValue = findDeclared( key._hash, key._pName );
             if ( pValue == nullptr || pValue->_type == BlackboardValueType::None )
                 return nullopt;
             return loadValue( *pValue, static_cast<const T*>( nullptr ) );
@@ -170,7 +170,7 @@ namespace sw
         template <typename T>
         bool isSet( const BlackboardKey<T>& key ) const
         {
-            const BlackboardValue* pValue = findDeclared( key._hash, key._pName );
+            const Value* pValue = findDeclared( key._hash, key._pName );
             return pValue != nullptr && pValue->isSet();
         }
         /** @brief 값을 지웁니다. 지운 뒤에는 `isSet` 이 false 입니다. */
@@ -191,7 +191,7 @@ namespace sw
 
         // 아래는 데이터가 이름으로 부르는 키다. 이름은 트리를 붙일 때 `BehaviorTree::validateBlackboard` 가 선언과 대조했다.
         /** @brief 선언한 키 @p name 의 값입니다. 선언에 없으면 nullptr, 두지 않았으면 종류가 `None` 입니다. 디버거 · 감시 값 · 데이터 조건이 읽는다. */
-        const BlackboardValue* findValue( const hashed_string& name ) const;
+        const Value* findValue( const hashed_string& name ) const;
         /** @brief 선언한 키 @p name 의 종류입니다. 선언에 없으면 `None` 입니다. */
         BlackboardValueType getDeclaredType( const hashed_string& name ) const;
         /** @brief 위치 키 @p name 의 값입니다. 선언에 없거나 위치 키가 아니면 오류를 남기고 비어 있습니다. 두지 않았어도 비어 있습니다. */
@@ -213,28 +213,28 @@ namespace sw
             hashed_string       _name{};
             NameHash            _hash{ 0 };
             BlackboardValueType _type{ BlackboardValueType::None };
-            BlackboardValue     _value{};
+            Value               _value{};
         };
 
         void             declareKey( const hashed_string& name, NameHash hash, BlackboardValueType type );
         optional<uint32> findIndex( NameHash hash ) const;
         optional<uint32> findIndexByName( const hashed_string& name ) const;
         /** @brief 코드 키의 칸 번호입니다. 선언하지 않은 키면 오류 로그와 어설트이고 비어 있습니다(선언을 빠뜨린 코드다). */
-        optional<uint32>       requireIndex( NameHash hash, const utf8* pName ) const;
-        const BlackboardValue* findDeclared( NameHash hash, const utf8* pName ) const;
-        BlackboardValue*       prepareValueForWrite( NameHash hash, const utf8* pName );
-        void                   clearAt( const optional<uint32>& index );
+        optional<uint32> requireIndex( NameHash hash, const utf8* pName ) const;
+        const Value*     findDeclared( NameHash hash, const utf8* pName ) const;
+        Value*           prepareValueForWrite( NameHash hash, const utf8* pName );
+        void             clearAt( const optional<uint32>& index );
 
-        static void    storeValue( BlackboardValue& value, float32 number ) { value._float = number; }
-        static void    storeValue( BlackboardValue& value, int32 number ) { value._int = number; }
-        static void    storeValue( BlackboardValue& value, bool bValue ) { value._int = bValue ? 1 : 0; }
-        static void    storeValue( BlackboardValue& value, const float3& position ) { value._vector = position; }
-        static void    storeValue( BlackboardValue& value, uint64 objectID ) { value._object = objectID; }
-        static float32 loadValue( const BlackboardValue& value, const float32* ) { return value._float; }
-        static int32   loadValue( const BlackboardValue& value, const int32* ) { return value._int; }
-        static bool    loadValue( const BlackboardValue& value, const bool* ) { return value._int != 0; }
-        static float3  loadValue( const BlackboardValue& value, const float3* ) { return value._vector; }
-        static uint64  loadValue( const BlackboardValue& value, const uint64* ) { return value._object; }
+        static void    storeValue( Value& value, float32 number ) { value._float = number; }
+        static void    storeValue( Value& value, int32 number ) { value._int = number; }
+        static void    storeValue( Value& value, bool bValue ) { value._int = bValue ? 1 : 0; }
+        static void    storeValue( Value& value, const float3& position ) { value._vector = position; }
+        static void    storeValue( Value& value, uint64 objectID ) { value._object = objectID; }
+        static float32 loadValue( const Value& value, const float32* ) { return value._float; }
+        static int32   loadValue( const Value& value, const int32* ) { return value._int; }
+        static bool    loadValue( const Value& value, const bool* ) { return value._int != 0; }
+        static float3  loadValue( const Value& value, const float3* ) { return value._vector; }
+        static uint64  loadValue( const Value& value, const uint64* ) { return value._object; }
 
     private:
         vector<Entry> _listEntry; ///< 선언 차례. 키가 수십 개 이하라 해시 비교로 훑는 쪽이 해시 표보다 싸고, 값을 두고 지울 때 할당이 없다

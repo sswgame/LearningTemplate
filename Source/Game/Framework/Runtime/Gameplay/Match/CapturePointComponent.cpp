@@ -32,7 +32,7 @@ namespace sw
         TagProximityUtil::collectWithin( manager, _secondTeamTags, getOwner(), _radius, _listTagged );
         _secondCount = static_cast<int32>( _listTagged.size() );
 
-        CaptureProgress state{};
+        ObjectiveUtil::CaptureProgress state{};
         state._owner     = _ownerTeam;
         state._capturing = _capturingTeam;
         state._progress  = _progress;

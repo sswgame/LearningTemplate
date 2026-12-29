@@ -92,7 +92,7 @@ namespace sw
         SW_API static const FormatDesc kBinFormat;
         /**
          * @brief 씬 오브젝트(인스턴스 멤버 제외)의 파일 id 상한입니다. 새 id 는 가장 큰 id + 1 이라 파일 값이 상한 안이어야 0 으로 감기지 않는다.
-         * @details 멤버의 평평한 id 는 앵커 범위와 XOR 한 넓은 값이라 상한을 보지 않는다(`SceneFileIDTable::recordWide`). 2^62 는 하나씩 세어서는 닿지 않는 값이다.
+         * @details 멤버의 평평한 id 는 앵커 범위와 XOR 한 넓은 값이라 상한을 보지 않는다(`Scene::FileIDTable::recordWide`). 2^62 는 하나씩 세어서는 닿지 않는 값이다.
          */
         static constexpr uint64 kMaxLocalFileID = uint64{ 1 } << 62;
 

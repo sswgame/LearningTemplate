@@ -14,7 +14,7 @@ namespace sw
             ++_stepsSinceEncounter;
     }
 
-    bool StepEncounterCounter::roll( const StepEncounterRule& rule, DeterministicRandom32* pRandom ) const
+    bool StepEncounterCounter::roll( const Rule& rule, DeterministicRandom32* pRandom ) const
     {
         if ( _stepsSinceEncounter <= rule._graceSteps )
             return false;

@@ -60,7 +60,7 @@ namespace sw
 
 #if !defined( SW_SHIPPING )
         /** @brief 걸린 할당 관찰자입니다. 할당마다 acquire 읽기 하나입니다. */
-        ObserverSlot<const MemoryAllocationHook> s_allocationObserverSlot{};
+        ObserverSlot<const Memory::AllocationHook> s_allocationObserverSlot{};
         /** @brief 이 스레드의 sw 할당 횟수입니다(`Memory::getThreadAllocationCount`). 헤더를 쓰는 길에서 스레드 지역 증가 하나입니다. */
         thread_local uint64 t_allocationCount{ 0 };
         /** @brief 이 스레드가 태그마다 잡은 바이트 − 놓은 바이트입니다(`Memory::getThreadLiveBytes`). */
@@ -99,7 +99,7 @@ namespace sw
                     }
                 }
 
-                const MemoryAllocationHook* pObserver = s_allocationObserverSlot.get();
+                const Memory::AllocationHook* pObserver = s_allocationObserverSlot.get();
                 if ( pObserver != nullptr )
                 {
                     pHeader->_bObserved = SW_TRUE;
@@ -151,7 +151,7 @@ namespace sw
                 // 관찰 중에 할당된 블록만 알린다. 관찰자가 그 사이 떨어졌으면 알릴 곳이 없다.
                 if ( pHeader->_bObserved == SW_TRUE )
                 {
-                    const MemoryAllocationHook* pObserver = s_allocationObserverSlot.get();
+                    const Memory::AllocationHook* pObserver = s_allocationObserverSlot.get();
                     if ( pObserver != nullptr )
                         pObserver->_pOnFree( pUserPtr, pHeader->_tag );
                 }
@@ -303,7 +303,7 @@ namespace sw
         return MemoryBackend::isInCRTHeap();
     }
 
-    Memory::AllocationObserverSubscription Memory::registerAllocationObserver( [[maybe_unused]] const MemoryAllocationHook* pObserver )
+    Memory::AllocationObserverSubscription Memory::registerAllocationObserver( [[maybe_unused]] const AllocationHook* pObserver )
     {
 #if defined( SW_SHIPPING )
         return {}; // 배포본은 블록 헤더가 없어 알릴 길이 없다

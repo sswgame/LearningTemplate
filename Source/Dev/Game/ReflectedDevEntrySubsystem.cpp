@@ -309,7 +309,7 @@ namespace sw
                 entry->_usage           = ReflectedDevEntrySubsystemInternal::makeUsage( entry->_name, function, bComponent );
                 outListEntry.push_back( std::move( entry ) );
             }
-        }, TypeScope::Own );
+        }, TypeInfo::Scope::Own );
         type.forEachProperty( [&type, bComponent, &outListEntry]( const PropertyInfo& property )
         {
             const PropertyEditorMetadata& editor = property._metadata->getEditor();
@@ -325,7 +325,7 @@ namespace sw
             entry->_bProperty       = SW_TRUE;
             entry->_usage           = entry->_name;
             outListEntry.push_back( std::move( entry ) );
-        }, TypeScope::Own );
+        }, TypeInfo::Scope::Own );
     }
 
     SubsystemInitResult ReflectedDevEntrySubsystem::initializeSubsystem()

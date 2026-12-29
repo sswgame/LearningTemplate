@@ -17,8 +17,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     struct DataInheritanceSchema;
@@ -30,28 +28,6 @@ namespace sw
     {
         Catalog,  ///< `<Catalog root>`: 한 파일에 항목이 여럿인 카탈로그
         Document, ///< `<Document root>`: 문서 하나가 항목 하나인 게임 · 키트 형식
-    };
-
-    /** @brief 규칙 표의 줄(`<Catalog root>` · `<Document root>`)의 속성 스키마입니다. */
-    REFLECT()
-    struct DataInheritanceRuleRowDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _root; ///< 규칙을 받는 문서의 루트 이름
-    };
-
-    /** @brief 규칙 표의 항목 종류 · 칸(`<Entry name key>` · `<Field name key>`)의 속성 스키마입니다. */
-    REFLECT()
-    struct DataInheritanceRuleFieldDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name; ///< 원소 이름
-        PROPERTY()
-        string _key; ///< 목록 원소의 열쇠 속성. `<Entry>` 는 꼭 적는다
     };
 
     /**

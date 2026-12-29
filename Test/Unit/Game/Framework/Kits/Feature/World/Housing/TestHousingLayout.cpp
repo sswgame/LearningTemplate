@@ -555,7 +555,7 @@ SW_TEST_CASE( HousingLayoutTest, WallsCloseARoomAndFurnitureNamesIt )
         }
     }
     SW_REQUIRE_TRUE( fixture.place( "bed", 2.0f, 2.0f ) == HousingPlaceResult::Ok );
-    vector<HousingRoom> listRoom;
+    vector<HousingLayout::Room> listRoom;
     fixture._layout.computeRooms( listRoom );
     SW_REQUIRE_TRUE( listRoom.size() == 1 );
     SW_EXPECT_EQUAL( 4, listRoom[0]._cellCount );

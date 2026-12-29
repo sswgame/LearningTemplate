@@ -44,7 +44,7 @@ namespace sw
         {
             if ( bRequireHTTP2 == false )
                 return {}; // 평문은 개발 빌드의 루프백 주소뿐이다(`SecureURL::parseDevelopmentLoopback`). ALPN 이 없어 HTTP/1.1 로 간다
-            Error error{ ErrorType::InvalidArgument, "the protocol negotiates ALPN and needs an https URL", url.str() };
+            Error error{ Error::Type::InvalidArgument, "the protocol negotiates ALPN and needs an https URL", url.str() };
             error.appendDetail( " - ALPN " ).appendDetail( HTTPClient::kHTTP2ProtocolID );
             return unexpected( error );
         }
@@ -52,7 +52,7 @@ namespace sw
             return {};
         if ( trustFile.empty() )
         {
-            Error error{ ErrorType::InvalidArgument, "an https URL needs a CA bundle PEM that verifies the provider", trustOption };
+            Error error{ Error::Type::InvalidArgument, "an https URL needs a CA bundle PEM that verifies the provider", trustOption };
             error.appendDetail( " for " ).appendDetail( url.str() );
             return unexpected( error );
         }

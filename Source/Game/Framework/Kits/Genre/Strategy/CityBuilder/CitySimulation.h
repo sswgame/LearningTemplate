@@ -53,45 +53,9 @@ namespace sw
         Count,
     };
 
-    /** @brief 타일 하나입니다. */
-    struct CityTile
-    {
-        int32 _buildingIndex{ constant::InvalidIndex::kInt32 };
-        int32 _roadComponent{ constant::InvalidIndex::kInt32 }; ///< 이어진 도로끼리 같은 번호를 가진다(도로가 아니면 -1)
-        int16 _desirability{ 0 };
-        uint8 _terrain{ 0 }; ///< 땅의 행 번호(`CityCatalog::getTerrainRows`)
-        uint8 _bRoad{ SW_FALSE };
-        uint8 _zone{ 0 }; ///< 0 은 구역 없음, 그 밖은 `CityCatalog::getZones` 의 행 번호 + 1
-    };
-
     struct CityStepTag;
     /** @brief 도시 시뮬레이션의 고정 걸음 수입니다. */
     using CityStepCount = StepCount<CityStepTag>;
-
-    /** @brief 지은 건물 하나입니다(집 포함). */
-    struct CityBuilding
-    {
-        ItemStackList                   _stock{};
-        const CityBuildingDef*          _pDef{ nullptr };
-        int2                            _origin{};
-        int2                            _accessTile{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
-        float32                         _efficiency{ 0.0f };                                                           ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
-        Countdown                       _walkerTimer{};                                                                ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
-        float32                         _productionProgress{ 0.0f };
-        vector<optional<CityStepCount>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
-        float32                         _evolveTimer{ 0.0f };
-        float32                         _devolveTimer{ 0.0f };
-        Countdown                       _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
-        int32                           _assignedWorkers{ 0 };
-        int32                           _activeWalkerCount{ 0 };
-        int32                           _level{ 0 }; ///< 집 단계
-        int32                           _population{ 0 };
-        int32                           _incomingCargo{ 0 }; ///< 이 창고로 오는 수레의 짐 합. 수레에서 나오는 값이라 적지 않는다(`restoreDerivedCounts`)
-        uint8                           _bAlive{ SW_TRUE };
-
-        bool hasRoadAccess() const { return _accessTile._x >= 0; }
-        bool isHouse() const { return _pDef != nullptr && _pDef->_type == CityBuildingType::House; }
-    };
 
     /** @brief 일꾼 하나입니다. 화면에 그리는 위치는 `_tile` 에서 `_nextTile` 사이의 `_progress` 지점입니다. */
     struct CityWalker
@@ -150,6 +114,42 @@ namespace sw
     class SW_KIT_API CitySimulation
     {
     public:
+        /** @brief 타일 하나입니다. */
+        struct Tile
+        {
+            int32 _buildingIndex{ constant::InvalidIndex::kInt32 };
+            int32 _roadComponent{ constant::InvalidIndex::kInt32 }; ///< 이어진 도로끼리 같은 번호를 가진다(도로가 아니면 -1)
+            int16 _desirability{ 0 };
+            uint8 _terrain{ 0 }; ///< 땅의 행 번호(`CityCatalog::getTerrainRows`)
+            uint8 _bRoad{ SW_FALSE };
+            uint8 _zone{ 0 }; ///< 0 은 구역 없음, 그 밖은 `CityCatalog::getZones` 의 행 번호 + 1
+        };
+
+        /** @brief 지은 건물 하나입니다(집 포함). */
+        struct Building
+        {
+            ItemStackList                   _stock{};
+            const CityBuildingDef*          _pDef{ nullptr };
+            int2                            _origin{};
+            int2                            _accessTile{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
+            float32                         _efficiency{ 0.0f };                                                           ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
+            Countdown                       _walkerTimer{};                                                                ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
+            float32                         _productionProgress{ 0.0f };
+            vector<optional<CityStepCount>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
+            float32                         _evolveTimer{ 0.0f };
+            float32                         _devolveTimer{ 0.0f };
+            Countdown                       _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
+            int32                           _assignedWorkers{ 0 };
+            int32                           _activeWalkerCount{ 0 };
+            int32                           _level{ 0 }; ///< 집 단계
+            int32                           _population{ 0 };
+            int32                           _incomingCargo{ 0 }; ///< 이 창고로 오는 수레의 짐 합. 수레에서 나오는 값이라 적지 않는다(`restoreDerivedCounts`)
+            uint8                           _bAlive{ SW_TRUE };
+
+            bool hasRoadAccess() const { return _accessTile._x >= 0; }
+            bool isHouse() const { return _pDef != nullptr && _pDef->_type == CityBuildingType::House; }
+        };
+
         REFLECT_BODY();
 
         static constexpr StateFormatDesc kStateFormat{ "CITY" };
@@ -214,10 +214,10 @@ namespace sw
         /** @brief 쌓인 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
         NotificationPoller<CityEvent> makeEventPoller() { return NotificationPoller<CityEvent>{ _eventBuffer }; }
 
-        const CityTile*             findTile( int32 x, int32 y ) const;
-        const vector<CityBuilding>& getBuildings() const { return _listBuilding; }
-        const vector<CityWalker>&   getWalkers() const { return _listWalker; }
-        const CityBuilding*         findBuildingAt( int32 x, int32 y ) const;
+        const Tile*               findTile( int32 x, int32 y ) const;
+        const vector<Building>&   getBuildings() const { return _listBuilding; }
+        const vector<CityWalker>& getWalkers() const { return _listWalker; }
+        const Building*           findBuildingAt( int32 x, int32 y ) const;
         /** @brief 일꾼을 그릴 위치를 셀 단위 실수로 반환합니다. 셀 가운데가 .5 입니다. */
         static float2 computeWalkerPosition( const CityWalker& walker );
 
@@ -263,7 +263,7 @@ namespace sw
         void  updateHouses( float32 deltaTime );
         void  computeRoadComponents();
         void  computeDesirability();
-        void  refreshAccess( CityBuilding& building ) const;
+        void  refreshAccess( Building& building ) const;
 
         void spawnRoamer( int32 buildingIndex, CityWalkerType type );
         void spawnCart( int32 buildingIndex );
@@ -275,24 +275,24 @@ namespace sw
         [[nodiscard]] bool tryGetRoadPath( const int2& from, const int2& to, vector<int2>& outListPath ) const;
         /** @brief 그 물건을 @p amount 만큼 받을 수 있고 같은 도로망에 있는 가장 가까운 창고입니다. 없으면 비어 있습니다. */
         optional<int32> findStorageFor( const hashed_string& goodID, int32 roadComponent, const int2& from, int32 amount ) const;
-        static int32    computeStorageFree( const CityBuilding& storage );
+        static int32    computeStorageFree( const Building& storage );
         /** @brief 읽은 타일 · 일꾼에서 도로 조각 수와 창고로 오는 짐을 다시 셉니다. */
         void  restoreDerivedCounts();
-        bool  hasReachedHouseLevel( const CityBuilding& house, int32 level ) const;
-        bool  isTerrainBlocked( const CityTile& tile ) const;
+        bool  hasReachedHouseLevel( const Building& house, int32 level ) const;
+        bool  isTerrainBlocked( const Tile& tile ) const;
         bool  isRoad( int32 x, int32 y ) const;
         int32 getRoadComponent( const int2& tile ) const;
         /** @brief 그 집의 도로망이 공급망 @p utilityIndex 를 받고 있는지 반환합니다. */
-        bool isHouseSupplied( const CityBuilding& house, int32 utilityIndex ) const;
+        bool isHouseSupplied( const Building& house, int32 utilityIndex ) const;
         /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
         FUNCTION( TestCallable )
-        bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
+        bool isHouseServed( const Building& house, int32 serviceIndex ) const;
 
     private:
         PROPERTY( CustomSave )
-        vector<CityTile> _listTile;
+        vector<Tile> _listTile;
         PROPERTY( CustomSave )
-        vector<CityBuilding> _listBuilding;
+        vector<Building> _listBuilding;
         PROPERTY( CustomSave )
         vector<CityWalker> _listWalker;
         PROPERTY( NoSave )

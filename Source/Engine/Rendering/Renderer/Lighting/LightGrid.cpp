@@ -22,9 +22,9 @@ namespace sw
         };
     } // namespace
 
-    bool LightGrid::tryComputeSlicing( const float4x4& viewProj, LightGridSlicing& outSlicing )
+    bool LightGrid::tryComputeSlicing( const float4x4& viewProj, Slicing& outSlicing )
     {
-        outSlicing               = LightGridSlicing{};
+        outSlicing               = Slicing{};
         outSlicing._bPerspective = ( MathUtil::abs( viewProj._14 ) + MathUtil::abs( viewProj._24 ) + MathUtil::abs( viewProj._34 ) ) > MathUtil::kEpsilon ? SW_TRUE : SW_FALSE;
         outSlicing._nearDepth    = 1.0f;
         outSlicing._sliceScale   = static_cast<float32>( shaderslot::lightgrid::kDimZ );

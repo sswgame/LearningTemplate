@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
-
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -10,6 +8,7 @@
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 namespace sw
@@ -37,7 +36,7 @@ namespace sw
         };
     } // namespace
 
-    ServiceMetrics::ServiceMetrics()
+    OnlineServerCallTable::ServiceMetrics::ServiceMetrics()
         : _listRequestCounter{}
         , _listLatency{}
         , _pPending{ nullptr }
@@ -49,7 +48,7 @@ namespace sw
     {
     }
 
-    void ServiceMetrics::observeError( int32 methodIndex, uint16 errorCode, MonotonicNanoseconds received )
+    void OnlineServerCallTable::ServiceMetrics::observeError( int32 methodIndex, uint16 errorCode, MonotonicNanoseconds received )
     {
         const int32 labelCount = static_cast<int32>( SW_COUNT_OF( kArrServiceMetricsErrorCode ) );
         int32       labelIndex = labelCount - 1; // 표에 없는 코드는 `error_internal` 이다
@@ -64,7 +63,7 @@ namespace sw
         observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::InvalidIndex::kInt32, received );
     }
 
-    void ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName )
+    void OnlineServerCallTable::ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName )
     {
         vector<string> listResultLabel;
         for ( const string& resultName : listResultName )
@@ -80,29 +79,29 @@ namespace sw
         }
         _listRequestCounter.clear();
         _listLatency.clear();
-        _pendingPeakCount               = 0;
-        _methodCount                    = static_cast<int32>( listMethodName.size() );
-        _resultCount                    = static_cast<int32>( listResultLabel.size() );
-        const vector<float64> listBound = MetricRegistry::makeLatencyBounds();
-        vector<MetricLabel>   listLabel( 1 );
-        listLabel[0]  = MetricLabel{ "service", pServiceName };
+        _pendingPeakCount                       = 0;
+        _methodCount                            = static_cast<int32>( listMethodName.size() );
+        _resultCount                            = static_cast<int32>( listResultLabel.size() );
+        const vector<float64>         listBound = MetricRegistry::makeLatencyBounds();
+        vector<MetricRegistry::Label> listLabel( 1 );
+        listLabel[0]  = MetricRegistry::Label{ "service", pServiceName };
         _pPending     = registry.registerGauge( "service_store_pending", "Store works submitted and not yet completed", listLabel );
         _pPendingPeak = registry.registerGauge( "service_store_pending_peak", "Most store works pending at once since start", listLabel );
         for ( const string& methodName : listMethodName )
         {
             listLabel.resize( 2 );
-            listLabel[1] = MetricLabel{ "method", StringUtil::toSnakeCase( methodName, false ) };
+            listLabel[1] = MetricRegistry::Label{ "method", StringUtil::toSnakeCase( methodName, false ) };
             _listLatency.push_back( registry.registerHistogram( "service_request_seconds", "Service request latency from receive to reply", listBound, listLabel ) );
             listLabel.resize( 3 );
             for ( const string& resultLabel : listResultLabel )
             {
-                listLabel[2] = MetricLabel{ "result", resultLabel };
+                listLabel[2] = MetricRegistry::Label{ "result", resultLabel };
                 _listRequestCounter.push_back( registry.registerCounter( "service_requests_total", "Service requests by method and result", listLabel ) );
             }
         }
     }
 
-    void ServiceMetrics::observeRequest( int32 methodIndex, int32 resultIndex, MonotonicNanoseconds received )
+    void OnlineServerCallTable::ServiceMetrics::observeRequest( int32 methodIndex, int32 resultIndex, MonotonicNanoseconds received )
     {
         if ( methodIndex < 0 || methodIndex >= _methodCount )
             return;
@@ -117,7 +116,7 @@ namespace sw
             pLatency->observe( ( ClockReference::realTime().now() - received ).toSeconds() );
     }
 
-    void ServiceMetrics::setPendingCallCount( int32 pendingCount )
+    void OnlineServerCallTable::ServiceMetrics::setPendingCallCount( int32 pendingCount )
     {
         if ( _pPending != nullptr )
             _pPending->set( static_cast<float64>( pendingCount ) );

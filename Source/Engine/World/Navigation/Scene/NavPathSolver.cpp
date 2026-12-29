@@ -9,9 +9,9 @@
 
 namespace sw
 {
-    void NavPathSolver::prepareBatch( vector<NavPathJob>& inoutListJob, uint32 /*chunkCount*/ ) const
+    void NavPathSolver::prepareBatch( vector<Job>& inoutListJob, uint32 /*chunkCount*/ ) const
     {
-        for ( NavPathJob& job : inoutListJob )
+        for ( Job& job : inoutListJob )
         {
             const NavMeshState* pRuntime = _pNavigation->findRuntime( job._agentType );
             if ( pRuntime == nullptr || pRuntime->_pNavMesh == nullptr )
@@ -26,7 +26,7 @@ namespace sw
         }
     }
 
-    void NavPathSolver::solve( NavPathJob& inoutJob, uint32 /*chunkIndex*/ ) const
+    void NavPathSolver::solve( Job& inoutJob, uint32 /*chunkIndex*/ ) const
     {
         if ( inoutJob._pRuntime == nullptr )
         {

@@ -22,13 +22,13 @@ namespace sw::editor
         _ringFrameTime.initialize( kHistoryCount );
     }
 
-    ProfilerFrameTimeStats ProfilerPerformanceViewModel::sampleFrame()
+    ProfilerPerformanceViewModel::FrameTimeStats ProfilerPerformanceViewModel::sampleFrame()
     {
         const MonotonicNanoseconds now     = _clock.now();
         const Duration             elapsed = now - _lastSampleTime;
         _lastSampleTime                    = now;
 
-        ProfilerFrameTimeStats stats;
+        FrameTimeStats stats;
         // 탭을 그리지 않은 동안의 경과(다른 탭을 보다 돌아옴 · 창을 접음)는 프레임 하나가 아니다. 표본으로 넣으면 몇 분이 최대 · 평균 · 그래프를 덮었다.
         if ( elapsed <= kMaxSampleGap )
         {

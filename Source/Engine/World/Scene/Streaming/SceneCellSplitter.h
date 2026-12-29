@@ -19,19 +19,19 @@ namespace sw
     class Scene;
     class XMLNode;
 
-    /** @brief 셀 하나의 미리보기 — 쿠킹이 그 셀에 실을 씬 오브젝트(열린 씬의 오브젝트 id)입니다. */
-    struct StreamingCellPreviewCell
-    {
-        StreamingCellCoord _cell{};
-        vector<uint64>     _listObjectID;
-    };
-
     /** @brief 열린 씬을 쿠커처럼 셀로 나눠 본 결과입니다. id 는 모두 미리 본 씬의 런타임 오브젝트 id 입니다. */
     struct StreamingCellPreview
     {
-        vector<StreamingCellPreviewCell> _listCell;           ///< z, x 오름차순(쿠킹본과 같다)
-        vector<uint64>                   _listAlwaysLoadedID; ///< 기본 목록(늘 올라 있거나 자리가 없는 씬 오브젝트)
-        vector<StreamingCellReference>   _listViolation;      ///< 셀을 넘는 참조. 비어 있지 않으면 쿠킹이 실패한다. 씬에 없는 쪽(되돌릴 수 없는 파일 id)은 0 이다
+        /** @brief 셀 하나의 미리보기 — 쿠킹이 그 셀에 실을 씬 오브젝트(열린 씬의 오브젝트 id)입니다. */
+        struct Cell
+        {
+            StreamingCellCoord _cell{};
+            vector<uint64>     _listObjectID;
+        };
+
+        vector<Cell>                   _listCell;           ///< z, x 오름차순(쿠킹본과 같다)
+        vector<uint64>                 _listAlwaysLoadedID; ///< 기본 목록(늘 올라 있거나 자리가 없는 씬 오브젝트)
+        vector<StreamingCellReference> _listViolation;      ///< 셀을 넘는 참조. 비어 있지 않으면 쿠킹이 실패한다. 씬에 없는 쪽(되돌릴 수 없는 파일 id)은 0 이다
 
         /**
          * @brief 열린 씬 @p scene 을 쿠커처럼 셀로 나눠 본 결과를 그 씬의 오브젝트 id 로 채웁니다(에디터 Streaming Cells 창 · 개발 명령 `world.cells`).

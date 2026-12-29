@@ -42,9 +42,9 @@ namespace sw::editor
         const TextureAssetTypeActions s_textureActions{};
 
         // 저작 원본 이미지 — 엔진은 원본을 읽지 않으므로 엔진 정의에 없다. 임포트하는 것이 리로드다.
-        const EditorAssetMatchRule kArrTextureRule[] = {
-            EditorAssetMatchRule::importSource( TextureImporter::kImportFolder, EditorAssetMatchPriority::Suffix, { "Texture", nullptr, &TextureImporter::importChangedSources } ),
-            EditorAssetMatchRule::engineType( Texture2D::kAssetType, { "Texture" } ),
+        const EditorAssetTypeRegistration::MatchRule kArrTextureRule[] = {
+            EditorAssetTypeRegistration::MatchRule::importSource( TextureImporter::kImportFolder, EditorAssetMatchPriority::Suffix, { "Texture", nullptr, &TextureImporter::importChangedSources } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( Texture2D::kAssetType, { "Texture" } ),
         };
     } // namespace
 

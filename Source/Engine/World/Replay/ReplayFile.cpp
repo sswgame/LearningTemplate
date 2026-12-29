@@ -52,7 +52,7 @@ namespace sw
     {
         SW_CHECK_INDEX( static_cast<size_t>( track ), kEnumCount<ReplayTrack> );
         SW_ASSERT( bytes.size() <= std::numeric_limits<uint32>::max() ); // 바이트 수 칸이 uint32 다
-        _listChunk.push_back( ReplayChunk{ std::move( bytes ), tick, track } );
+        _listChunk.push_back( Chunk{ std::move( bytes ), tick, track } );
     }
 
     void ReplayFile::write( vector<uint8>& outBytes ) const
@@ -61,7 +61,7 @@ namespace sw
         kFormat.write( outBytes );
         ByteOrderCodec::appendUint64( outBytes, _buildID );
         ReplayFileInternal::appendCRC( outBytes, 0 );
-        for ( const ReplayChunk& chunk : _listChunk )
+        for ( const Chunk& chunk : _listChunk )
         {
             const size_t recordStart = outBytes.size();
             ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( chunk._track ) );
@@ -101,7 +101,7 @@ namespace sw
         vector<uint8> bytes;
         write( bytes );
         if ( bytes.size() > kMaxFileBytes )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the replay is over the file size limit and could not be read back", path.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the replay is over the file size limit and could not be read back", path.c_str() } );
         return FileUtil::writeFile( path, bytes );
     }
 
@@ -123,7 +123,7 @@ namespace sw
             return false;
         }
 
-        vector<ReplayChunk> listChunk;
+        vector<Chunk> listChunk;
         while ( true )
         {
             const size_t recordStart = reader.getOffset();
@@ -150,7 +150,7 @@ namespace sw
                 return ReplayFileInternal::rejectTruncated( sourceName, "a chunk is cut or its CRC does not match" );
             if ( first >= static_cast<uint32>( ReplayTrack::Count ) )
                 return ReplayFileInternal::rejectTruncated( sourceName, "a chunk names an unknown track" );
-            listChunk.push_back( ReplayChunk{ vector<uint8>( pChunkData, pChunkData + dataBytes ), tick, static_cast<ReplayTrack>( first ) } );
+            listChunk.push_back( Chunk{ vector<uint8>( pChunkData, pChunkData + dataBytes ), tick, static_cast<ReplayTrack>( first ) } );
         }
 
         _listChunk = std::move( listChunk );

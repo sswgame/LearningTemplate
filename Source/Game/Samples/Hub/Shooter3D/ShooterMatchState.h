@@ -36,14 +36,4 @@ namespace sw
         /** @brief 바이트를 읽습니다. 형식 판이 다르거나, 자리 수가 @p maxSeatCount 를 넘거나, 잘렸거나, 유한하지 않은 수가 있으면 false 이고 비웁니다. */
         [[nodiscard]] bool decode( const vector<uint8>& bytes, uint32 maxSeatCount );
     };
-
-    /** @brief 서버 넷 폰이 드는 저장 · 복구의 진행 상태입니다. */
-    struct ShooterMatchSaveState
-    {
-        ShooterMatchState _pending{};              ///< 읽었고 아직 다시 들어오지 않은 사람들
-        Subscription      _withdrawSubscription{}; ///< 서버 키트가 내려가기 직전의 마지막 저장
-        uint32            _lastSaveTick{ 0 };
-        uint8             _bLoaded{ SW_FALSE };        ///< 지난 상태를 읽었다
-        uint8             _bSaveRequested{ SW_FALSE }; ///< 주기를 기다리지 않고 저장한다(점수 제출)
-    };
 } // namespace sw

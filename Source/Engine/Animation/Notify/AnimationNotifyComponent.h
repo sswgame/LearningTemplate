@@ -27,36 +27,6 @@ namespace sw
     class AnimationNotifyComponent;
 
     /**
-     * @struct AnimationNotifyAction
-     * @brief 처리기가 한 일 하나의 기록입니다(진단, 테스트, 디버그 표시용이며 이번 디스패치의 것만 남습니다).
-     */
-    struct AnimationNotifyAction
-    {
-        hashed_string        _notify{};
-        hashed_string        _handler{};
-        hashed_string        _detail{}; ///< 처리기마다 다르다. 발소리는 바닥 재질, 소리는 경로, 판정은 맞은 히트 존이다.
-        float3               _position{};
-        uint64               _targetObjectID{ 0 }; ///< 맞힌 오브젝트(판정)이거나 스폰한 오브젝트다.
-        AnimationNotifyPhase _phase{ AnimationNotifyPhase::Instant };
-    };
-
-    /**
-     * @class AnimationNotifyListenerAdapter
-     * @brief 컴포넌트가 애니메이터에 노출하는 어댑터입니다(리플렉션 컴포넌트는 기반 클래스 하나만 둘 수 있으며, `SkeletalAnimatorClipSource` 와 같은 방식입니다).
-     */
-    class SW_API AnimationNotifyListenerAdapter final : public IAnimationNotifyListener
-    {
-    public:
-        explicit AnimationNotifyListenerAdapter( AnimationNotifyComponent& owner );
-        void onAnimationNotifiesFired( const AnimationNotifyFrame& frame ) override;
-        bool hasNotify( const hashed_string& notify ) const override;
-        bool processExternalNotify( const AnimationFiredNotify& fired ) override;
-
-    private:
-        AnimationNotifyComponent& _owner;
-    };
-
-    /**
      * @class AnimationNotifyComponent
      * @brief 같은 오브젝트의 애니메이터에 받는 쪽으로 붙어 알림을 처리기로 보냅니다(언리얼 AnimationNotify, AnimationNotifyState 의 디스패치와 유니티 Animation Event 의 수신자에 해당합니다).
      * @details - 한 번씩: 알림은 트랙의 의미(지나간 것을 정확히 한 번, 반복 경계 포함)대로 온다. 구간 알림은 시작, 프레임마다 틱, 끝 순서이고,
@@ -69,9 +39,22 @@ namespace sw
     REFLECT( Category = "Animation", DisplayName = "Animation Notify", Tooltip = "Dispatches animation notifies to handlers named in a notify table (*.notifies.xml)" )
     class SW_API AnimationNotifyComponent : public Component
     {
-        friend class AnimationNotifyListenerAdapter;
 
     public:
+        /**
+         * @struct Action
+         * @brief 처리기가 한 일 하나의 기록입니다(진단, 테스트, 디버그 표시용이며 이번 디스패치의 것만 남습니다).
+         */
+        struct Action
+        {
+            hashed_string        _notify{};
+            hashed_string        _handler{};
+            hashed_string        _detail{}; ///< 처리기마다 다르다. 발소리는 바닥 재질, 소리는 경로, 판정은 맞은 히트 존이다.
+            float3               _position{};
+            uint64               _targetObjectID{ 0 }; ///< 맞힌 오브젝트(판정)이거나 스폰한 오브젝트다.
+            AnimationNotifyPhase _phase{ AnimationNotifyPhase::Instant };
+        };
+
         REFLECT_BODY();
 
         explicit AnimationNotifyComponent( GameObject& owner );
@@ -97,7 +80,7 @@ namespace sw
          */
         bool processExternalNotify( const AnimationFiredNotify& fired );
         /** @brief 마지막 처리에서 처리기가 한 일을 반환합니다(진단과 테스트용). */
-        const vector<AnimationNotifyAction>& getActions() const { return _listAction; }
+        const vector<Action>& getActions() const { return _listAction; }
 
         // --- 처리기가 쓰는 함수 ---
         /** @brief 2D 물리 씬에 묻는지 반환합니다(같은 오브젝트에 스켈레탈 유닛이 없는 경우). */
@@ -109,9 +92,25 @@ namespace sw
         /** @brief 테이블이 적은 소켓 @p socketName 이 이 오브젝트(소켓 테이블 · 스켈레톤)에 없다고 알립니다(이름마다 한 번). 빈 이름은 루트를 뜻하므로 알리지 않습니다. */
         void reportMissingSocket( const hashed_string& socketName ) const;
         /** @brief 처리기가 한 일을 기록합니다. */
-        void recordAction( const AnimationNotifyAction& action ) { _listAction.push_back( action ); }
+        void recordAction( const Action& action ) { _listAction.push_back( action ); }
 
     private:
+        /**
+         * @class ListenerAdapter
+         * @brief 컴포넌트가 애니메이터에 노출하는 어댑터입니다(리플렉션 컴포넌트는 기반 클래스 하나만 둘 수 있으며, `SkeletalAnimatorComponent::ClipSource` 와 같은 방식입니다).
+         */
+        class SW_API ListenerAdapter final : public IAnimationNotifyListener
+        {
+        public:
+            explicit ListenerAdapter( AnimationNotifyComponent& owner );
+            void onAnimationNotifiesFired( const AnimationNotifyFrame& frame ) override;
+            bool hasNotify( const hashed_string& notify ) const override;
+            bool processExternalNotify( const AnimationFiredNotify& fired ) override;
+
+        private:
+            AnimationNotifyComponent& _owner;
+        };
+
         /** @brief 열린 구간 하나입니다. 테이블 항목은 복사해서 보관합니다(테이블이 제자리에서 다시 읽혀도 끝을 낼 수 있게 하려는 것입니다). */
         struct ActiveState
         {
@@ -154,12 +153,12 @@ namespace sw
         AssetRef<AnimationNotifyCatalog> _notifyTablePath;
 
         PROPERTY( NoSave )
-        AnimationNotifyListenerAdapter         _binding;
+        ListenerAdapter                        _binding;
         SharedAssetRef<AnimationNotifyCatalog> _table;
         PROPERTY( NoSave )
         vector<ActiveState> _listActiveState;
         PROPERTY( NoSave )
-        vector<AnimationNotifyAction> _listAction;
+        vector<Action> _listAction;
         PROPERTY( NoSave )
         vector<AnimationFiredNotify> _listPendingFired; ///< 2D 에서 워커가 복사한 이번 틱의 알림이다.
         PROPERTY( NoSave )

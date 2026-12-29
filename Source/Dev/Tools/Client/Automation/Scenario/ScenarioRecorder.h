@@ -22,46 +22,6 @@ namespace sw
     class InputMap;
 
     /**
-     * @struct ScenarioRecordCheckpoint
-     * @brief 녹화를 멈출 때 읽은 감시 값 값 하나입니다. 시나리오 끝에 `<Expect>` 로 실려 녹화가 스스로를 검증합니다(같은 입력이면 같은 값 — 결정적 재생).
-     */
-    struct ScenarioRecordCheckpoint
-    {
-        string _watch{};
-        string _target{};
-        string _key{};
-        string _value{}; ///< 읽은 값(수는 끝의 0 을 정리한 글)
-        bool   _bText{ false };
-    };
-
-    /** @struct ScenarioRecordParams @brief 녹화를 시나리오 글로 바꿀 때 쓰는 값입니다. */
-    struct ScenarioRecordParams
-    {
-        /**
-         * @brief 단추 단계를 액션 단계로 쓸 때 거꾸로 찾는 입력 맵입니다. nullptr 이면 키 · 단추 단계(`Press` · `Release`)만 씁니다.
-         * @details `ScenarioRecorder::stop` 이 녹화한 입력 관리자의 맵으로 채운다. `toScenarioXML` 을 직접 부르는 쪽(테스트)은 직접 넣는다.
-         */
-        const InputMap*                  _pInputMap{ nullptr };
-        vector<ScenarioRecordCheckpoint> _listCheckpoint{};   ///< 끝 프레임에 `<Expect>` 로 쓸 값입니다(수는 `near`, 글은 `is`).
-        string                           _name{ "recorded" }; ///< 루트 `name` 속성입니다.
-        float32                          _fixedDelta{ constant::time::kDefaultFixedStepSeconds };
-        float32                          _checkpointTolerance{ 1.0e-3f }; ///< 수 검사점의 `tolerance` 입니다.
-        uint32                           _clientWidth{ 0 };               ///< 마우스 위치를 비율로 바꿀 창 클라이언트 크기입니다. 0 이면 `MousePosition` 을 쓰지 않습니다.
-        uint32                           _clientHeight{ 0 };
-        uint32                           _firstFrame{ 1 };                 ///< 녹화 프레임 0 이 놓일 시나리오 프레임입니다.
-        bool                             _bIncludeSynthetic{ false };      ///< 가상 입력(시나리오 재생이 낸 것)도 씁니다. 시나리오로 돌린 플레이를 다시 녹화해 왕복을 확인할 때 켭니다.
-        bool                             _bStartWhenScenePlaying{ false }; ///< 루트를 `startAfter="ScenePlaying"` 로 씁니다(녹화를 씬 플레이 첫 프레임에 시작했을 때). 거짓이면 `Immediately` 입니다.
-    };
-
-    /** @struct ScenarioRecordOutput @brief 변환 결과입니다. */
-    struct ScenarioRecordOutput
-    {
-        string _xmlText;
-        uint32 _writtenStepCount{ 0 };
-        uint32 _skippedEventCount{ 0 }; ///< 시나리오 단계로 나타낼 수 없어 건너뛴 원시 이벤트 수입니다(조합 중 글자 · 포커스 · 포인터 출입 · 패드 연결 등).
-    };
-
-    /**
      * @class ScenarioRecorder
      * @brief `ReplayRawInputTrack` 로 프레임별 원시 입력을 녹화하고, 멈출 때 시나리오 입력 단계(`Press` · `Release` · `MousePosition` · `MouseDelta` · `GamepadAxis` · `Text`)로 씁니다.
      * @details 눌린 단추가 입력 맵의 어떤 액션이 재생 때 누를 단추(그 장치의 첫 단추 바인딩)와 같으면 액션 단계(`ActionPress` · `ActionRelease`)로 쓴다.
@@ -75,6 +35,46 @@ namespace sw
     class SW_DEV_TOOLS_API ScenarioRecorder
     {
     public:
+        /**
+         * @struct RecordCheckpoint
+         * @brief 녹화를 멈출 때 읽은 감시 값 값 하나입니다. 시나리오 끝에 `<Expect>` 로 실려 녹화가 스스로를 검증합니다(같은 입력이면 같은 값 — 결정적 재생).
+         */
+        struct RecordCheckpoint
+        {
+            string _watch{};
+            string _target{};
+            string _key{};
+            string _value{}; ///< 읽은 값(수는 끝의 0 을 정리한 글)
+            bool   _bText{ false };
+        };
+
+        /** @struct RecordParams @brief 녹화를 시나리오 글로 바꿀 때 쓰는 값입니다. */
+        struct RecordParams
+        {
+            /**
+             * @brief 단추 단계를 액션 단계로 쓸 때 거꾸로 찾는 입력 맵입니다. nullptr 이면 키 · 단추 단계(`Press` · `Release`)만 씁니다.
+             * @details `ScenarioRecorder::stop` 이 녹화한 입력 관리자의 맵으로 채운다. `toScenarioXML` 을 직접 부르는 쪽(테스트)은 직접 넣는다.
+             */
+            const InputMap*          _pInputMap{ nullptr };
+            vector<RecordCheckpoint> _listCheckpoint{};   ///< 끝 프레임에 `<Expect>` 로 쓸 값입니다(수는 `near`, 글은 `is`).
+            string                   _name{ "recorded" }; ///< 루트 `name` 속성입니다.
+            float32                  _fixedDelta{ constant::time::kDefaultFixedStepSeconds };
+            float32                  _checkpointTolerance{ 1.0e-3f }; ///< 수 검사점의 `tolerance` 입니다.
+            uint32                   _clientWidth{ 0 };               ///< 마우스 위치를 비율로 바꿀 창 클라이언트 크기입니다. 0 이면 `MousePosition` 을 쓰지 않습니다.
+            uint32                   _clientHeight{ 0 };
+            uint32                   _firstFrame{ 1 };                 ///< 녹화 프레임 0 이 놓일 시나리오 프레임입니다.
+            bool                     _bIncludeSynthetic{ false };      ///< 가상 입력(시나리오 재생이 낸 것)도 씁니다. 시나리오로 돌린 플레이를 다시 녹화해 왕복을 확인할 때 켭니다.
+            bool                     _bStartWhenScenePlaying{ false }; ///< 루트를 `startAfter="ScenePlaying"` 로 씁니다(녹화를 씬 플레이 첫 프레임에 시작했을 때). 거짓이면 `Immediately` 입니다.
+        };
+
+        /** @struct RecordOutput @brief 변환 결과입니다. */
+        struct RecordOutput
+        {
+            string _xmlText;
+            uint32 _writtenStepCount{ 0 };
+            uint32 _skippedEventCount{ 0 }; ///< 시나리오 단계로 나타낼 수 없어 건너뛴 원시 이벤트 수입니다(조합 중 글자 · 포커스 · 포인터 출입 · 패드 연결 등).
+        };
+
         REFLECT_BODY( DevReflect );
         ScenarioRecorder();
 
@@ -83,7 +83,7 @@ namespace sw
         /** @brief 입력 프레임마다 한 번 부릅니다. 같은 입력 프레임에 두 번 불러도 한 번만 기록합니다. */
         void update( const InputSubsystem& input, RealSeconds deltaTime );
         /** @brief 녹화를 멈추고 시나리오 글로 바꿉니다. 녹화 중이 아니면 빈 결과입니다. */
-        ScenarioRecordOutput stop( const ScenarioRecordParams& settings );
+        RecordOutput stop( const RecordParams& settings );
 
         bool isRecording() const { return _replay.isRecording(); }
 
@@ -103,12 +103,12 @@ namespace sw
          * @brief 검사점 하나(`감시 값`, `감시 값@대상`, `감시 값@대상@키`)를 지금 값으로 읽습니다. 모르는 감시 값이거나 값이 없으면 그 이유입니다.
          * @details 녹화를 멈출 때 부른다. 그 프레임의 씬 틱 뒤 값이라 재생에서도 같은 프레임 끝에 같은 값이 나와야 한다.
          */
-        [[nodiscard]] static expected<ScenarioRecordCheckpoint> readCheckpoint( string_view checkpointText, const GameObjectManager* pManager );
+        [[nodiscard]] static expected<RecordCheckpoint> readCheckpoint( string_view checkpointText, const GameObjectManager* pManager );
 
     private:
         /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
         FUNCTION( TestCallable )
-        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings );
+        static RecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const RecordParams& settings );
 
     private:
         ReplayRawInputTrack _replay;

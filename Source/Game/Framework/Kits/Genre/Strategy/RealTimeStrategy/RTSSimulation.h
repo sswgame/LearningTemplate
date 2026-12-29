@@ -1,6 +1,6 @@
 /**
  * @file RTSSimulation.h
- * @brief RTS 한 판의 규칙을 담습니다. 플레이어, 유닛, 명령 대기열, 채취, 건설, 생산, 테크, 전투, 전장의 안개, 승패와 유닛 이웃 탐색 버킷(`RTSUnitSpatialGrid`)을 다룹니다.
+ * @brief RTS 한 판의 규칙을 담습니다. 플레이어, 유닛, 명령 대기열, 채취, 건설, 생산, 테크, 전투, 전장의 안개, 승패와 유닛 이웃 탐색 버킷(`RTSSimulation::UnitSpatialGrid`)을 다룹니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -36,72 +36,6 @@
 
 namespace sw
 {
-    /**
-     * @class RTSUnitSpatialGrid
-     * @brief 버킷마다 첫 슬롯(`_listHead`)과 슬롯마다 다음 슬롯(`_listNext`)을 듭니다. 할당 없이 걸음마다 다시 짓습니다(`rebuild`).
-     * @details 유닛 슬롯 번호만 알고 유닛 모양은 모른다 — 위치를 주는 쪽(`RTSSimulation`)이 넣고 거른다. 훑는 순서는 버킷 행 · 열, 버킷 안은 나중에 넣은 슬롯부터다
-     *          (결정적 시뮬레이션이라 순서가 결과에 들어간다). 해시 격자(`SpatialHashGrid2D`)는 맵 크기가 정해진 판에 비해 무겁고 결과를 정렬해 순서가 달라진다.
-     */
-    class SW_KIT_API RTSUnitSpatialGrid
-    {
-    public:
-        /** @brief 격자 크기와 버킷 한 변(셀 수)으로 비웁니다. */
-        void initialize( int32 gridWidth, int32 gridHeight, int32 bucketSize )
-        {
-            _bucketSize = bucketSize;
-            _topology   = GridTopology{ ( gridWidth + bucketSize - 1 ) / bucketSize, ( gridHeight + bucketSize - 1 ) / bucketSize };
-            _listHead.assign( static_cast<size_t>( _topology.getCellCount() ), constant::InvalidIndex::kInt32 );
-            _listNext.clear();
-        }
-
-        /** @brief 비우고 슬롯 @p slotCount 개를 받을 준비를 합니다. 이어서 살아 있는 슬롯마다 `insert` 를 부릅니다. */
-        void beginRebuild( size_t slotCount )
-        {
-            std::fill( _listHead.begin(), _listHead.end(), constant::InvalidIndex::kInt32 );
-            _listNext.assign( slotCount, constant::InvalidIndex::kInt32 );
-        }
-        /** @brief 슬롯 @p slot 을 @p cell(격자 셀)이 속한 버킷에 넣습니다. 격자 밖 셀은 가장자리 버킷에 넣습니다. */
-        void insert( int32 slot, const int2& cell )
-        {
-            const int32  bucketX                   = MathUtil::clamp( cell._x / _bucketSize, 0, _topology._width - 1 );
-            const int32  bucketY                   = MathUtil::clamp( cell._y / _bucketSize, 0, _topology._height - 1 );
-            const size_t bucket                    = static_cast<size_t>( _topology.toIndex( bucketX, bucketY ) );
-            _listNext[static_cast<size_t>( slot )] = _listHead[bucket];
-            _listHead[bucket]                      = slot;
-        }
-
-        /** @brief @p center 둘레 @p reach(월드 거리) 사각형에 걸린 버킷의 슬롯마다 @p function( slot ) 을 부릅니다. 걸러 내기는 부르는 쪽이 합니다. */
-        template <typename TFunction>
-        void forEachSlotNear( const NavGrid& grid, const float3& center, float32 reach, TFunction&& function ) const
-        {
-            if ( _listHead.empty() )
-                return;
-            const float32 bucketLength = grid.getCellSize() * static_cast<float32>( _bucketSize );
-            const int32   lastBucketX  = _topology._width - 1;
-            const int32   lastBucketY  = _topology._height - 1;
-            const int32   minBucketX   = MathUtil::clamp( static_cast<int32>( ( center._x - reach - grid.getOrigin()._x ) / bucketLength ), 0, lastBucketX );
-            const int32   maxBucketX   = MathUtil::clamp( static_cast<int32>( ( center._x + reach - grid.getOrigin()._x ) / bucketLength ), 0, lastBucketX );
-            const int32   minBucketY   = MathUtil::clamp( static_cast<int32>( ( center._z - reach - grid.getOrigin()._z ) / bucketLength ), 0, lastBucketY );
-            const int32   maxBucketY   = MathUtil::clamp( static_cast<int32>( ( center._z + reach - grid.getOrigin()._z ) / bucketLength ), 0, lastBucketY );
-            for ( int32 bucketY = minBucketY; bucketY <= maxBucketY; ++bucketY )
-            {
-                for ( int32 bucketX = minBucketX; bucketX <= maxBucketX; ++bucketX )
-                {
-                    for ( int32 slot = _listHead[static_cast<size_t>( _topology.toIndex( bucketX, bucketY ) )]; slot >= 0; slot = _listNext[static_cast<size_t>( slot )] )
-                    {
-                        function( slot );
-                    }
-                }
-            }
-        }
-
-    private:
-        vector<int32> _listHead;        ///< 버킷마다 첫 슬롯(-1 이면 끝)
-        vector<int32> _listNext;        ///< 슬롯마다 다음 슬롯
-        GridTopology  _topology{};      ///< 버킷 격자
-        int32         _bucketSize{ 1 }; ///< 버킷 한 변의 셀 수
-    };
-
     struct RTSCommand;
 
     class Archive;
@@ -171,19 +105,19 @@ namespace sw
         Count,
     };
 
-    /** @brief 유닛 하나에 듣는 연구 · 진영 보너스의 합입니다(`RTSUnitDef` 의 Research 칸). */
-    struct RTSResearchBonus
-    {
-        float32 _damage{ 0.0f };
-        float32 _armor{ 0.0f };
-        float32 _range{ 0.0f };
-        float32 _sight{ 0.0f };
-        float32 _speed{ 0.0f }; ///< 이동 속도에 더하는 비율
-    };
-
     /** @brief 유닛, 건물, 자원 하나입니다. */
     struct RTSUnit
     {
+        /** @brief 유닛 하나에 듣는 연구 · 진영 보너스의 합입니다(`RTSUnitDef` 의 Research 칸). */
+        struct ResearchBonus
+        {
+            float32 _damage{ 0.0f };
+            float32 _armor{ 0.0f };
+            float32 _range{ 0.0f };
+            float32 _sight{ 0.0f };
+            float32 _speed{ 0.0f }; ///< 이동 속도에 더하는 비율
+        };
+
         NavAgent                                 _agent{};
         deque<RTSOrder>                          _listOrder{};      ///< 맨 앞이 현재 명령이다(쉬프트 입력은 뒤에 붙인다)
         deque<hashed_string>                     _listProduction{}; ///< 생산 대기열이다(비용은 넣을 때 낸다)
@@ -220,7 +154,7 @@ namespace sw
         RTSUnitID                                _container{};       ///< 타고 있는 건물 · 수송. 있으면 판 위에 없다(고를 수 · 맞을 수 · 볼 수 없다)
         uint8                                    _bOpen{ SW_FALSE }; ///< 성문이 열려 있다
         // 아래 둘은 저장하지 않는 캐시다(`restoreUnits` 가 다시 만든다).
-        RTSResearchBonus  _bonus{};         ///< 주인의 연구가 바뀌거나 주인이 바뀔 때만 다시 더한다(`applyResearch`)
+        ResearchBonus     _bonus{};         ///< 주인의 연구가 바뀌거나 주인이 바뀔 때만 다시 더한다(`applyResearch`)
         vector<RTSUnitID> _listPassenger{}; ///< 태우고 있는 유닛(슬롯 순서). `_container` 의 반대쪽이고 `setContainer` 만 바꾼다
 
         bool isContained() const { return _container.isValid(); }
@@ -238,26 +172,6 @@ namespace sw
     struct RTSStepTag;
     /** @brief RTS 월드의 고정 걸음 수입니다. */
     using RTSStepCount = StepCount<RTSStepTag>;
-
-    /** @brief 플레이어 하나입니다. */
-    struct RTSPlayer
-    {
-        float3                 _startPosition{};
-        Wallet*                _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
-        int32                  _supplyUsed{ 0 };
-        int32                  _supplyCap{ 0 };
-        int32                  _powerProduced{ 0 }; ///< 걸음 시작에 `computeSupply` 가 다시 센다(저장하지 않는다)
-        int32                  _powerUsed{ 0 };     ///< 위와 같다
-        int32                  _team{ 0 };
-        optional<RTSStepCount> _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
-        vector<RTSUnitID>      _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
-        vector<RTSUnitID>      _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
-        vector<hashed_string>  _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
-        hashed_string          _faction{};              ///< 진영 id(비면 진영 없음)
-        Countdown              _blackout{};             ///< 첩보원이 끊은 전력이 돌아오기까지
-        uint8                  _bDefeated{ SW_FALSE };
-        uint8                  _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
-    };
 
     /** @brief 게임에 알리는 이벤트입니다. */
     struct RTSEvent
@@ -308,6 +222,26 @@ namespace sw
     class SW_KIT_API RTSSimulation
     {
     public:
+        /** @brief 플레이어 하나입니다. */
+        struct Player
+        {
+            float3                 _startPosition{};
+            Wallet*                _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
+            int32                  _supplyUsed{ 0 };
+            int32                  _supplyCap{ 0 };
+            int32                  _powerProduced{ 0 }; ///< 걸음 시작에 `computeSupply` 가 다시 센다(저장하지 않는다)
+            int32                  _powerUsed{ 0 };     ///< 위와 같다
+            int32                  _team{ 0 };
+            optional<RTSStepCount> _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
+            vector<RTSUnitID>      _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
+            vector<RTSUnitID>      _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
+            vector<hashed_string>  _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
+            hashed_string          _faction{};              ///< 진영 id(비면 진영 없음)
+            Countdown              _blackout{};             ///< 첩보원이 끊은 전력이 돌아오기까지
+            uint8                  _bDefeated{ SW_FALSE };
+            uint8                  _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
+        };
+
         REFLECT_BODY( DevReflect );
 
         static constexpr int32 kNoOwner = constant::InvalidIndex::kInt32;
@@ -412,9 +346,9 @@ namespace sw
         NotificationPoller<RTSEvent> makeEventPoller() { return NotificationPoller<RTSEvent>{ _eventBuffer }; }
 
         // 조회
-        const RTSUnit*   findUnit( RTSUnitID unitID ) const;
-        const RTSPlayer* findPlayer( int32 player ) const;
-        int32            getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
+        const RTSUnit* findUnit( RTSUnitID unitID ) const;
+        const Player*  findPlayer( int32 player ) const;
+        int32          getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 그 플레이어 지갑의 광물과 가스를 반환합니다. 지갑이 없으면 0 입니다. */
         int64 getBalance( int32 player, const hashed_string& resource ) const;
         /** @brief 살아 있는 유닛마다 @p function 을 호출합니다. */
@@ -479,6 +413,72 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
+        /**
+         * @class UnitSpatialGrid
+         * @brief 버킷마다 첫 슬롯(`_listHead`)과 슬롯마다 다음 슬롯(`_listNext`)을 듭니다. 할당 없이 걸음마다 다시 짓습니다(`rebuild`).
+         * @details 유닛 슬롯 번호만 알고 유닛 모양은 모른다 — 위치를 주는 쪽(`RTSSimulation`)이 넣고 거른다. 훑는 순서는 버킷 행 · 열, 버킷 안은 나중에 넣은 슬롯부터다
+         *          (결정적 시뮬레이션이라 순서가 결과에 들어간다). 해시 격자(`SpatialHashGrid2D`)는 맵 크기가 정해진 판에 비해 무겁고 결과를 정렬해 순서가 달라진다.
+         */
+        class SW_KIT_API UnitSpatialGrid
+        {
+        public:
+            /** @brief 격자 크기와 버킷 한 변(셀 수)으로 비웁니다. */
+            void initialize( int32 gridWidth, int32 gridHeight, int32 bucketSize )
+            {
+                _bucketSize = bucketSize;
+                _topology   = GridTopology{ ( gridWidth + bucketSize - 1 ) / bucketSize, ( gridHeight + bucketSize - 1 ) / bucketSize };
+                _listHead.assign( static_cast<size_t>( _topology.getCellCount() ), constant::InvalidIndex::kInt32 );
+                _listNext.clear();
+            }
+
+            /** @brief 비우고 슬롯 @p slotCount 개를 받을 준비를 합니다. 이어서 살아 있는 슬롯마다 `insert` 를 부릅니다. */
+            void beginRebuild( size_t slotCount )
+            {
+                std::fill( _listHead.begin(), _listHead.end(), constant::InvalidIndex::kInt32 );
+                _listNext.assign( slotCount, constant::InvalidIndex::kInt32 );
+            }
+            /** @brief 슬롯 @p slot 을 @p cell(격자 셀)이 속한 버킷에 넣습니다. 격자 밖 셀은 가장자리 버킷에 넣습니다. */
+            void insert( int32 slot, const int2& cell )
+            {
+                const int32  bucketX                   = MathUtil::clamp( cell._x / _bucketSize, 0, _topology._width - 1 );
+                const int32  bucketY                   = MathUtil::clamp( cell._y / _bucketSize, 0, _topology._height - 1 );
+                const size_t bucket                    = static_cast<size_t>( _topology.toIndex( bucketX, bucketY ) );
+                _listNext[static_cast<size_t>( slot )] = _listHead[bucket];
+                _listHead[bucket]                      = slot;
+            }
+
+            /** @brief @p center 둘레 @p reach(월드 거리) 사각형에 걸린 버킷의 슬롯마다 @p function( slot ) 을 부릅니다. 걸러 내기는 부르는 쪽이 합니다. */
+            template <typename TFunction>
+            void forEachSlotNear( const NavGrid& grid, const float3& center, float32 reach, TFunction&& function ) const
+            {
+                if ( _listHead.empty() )
+                    return;
+                const float32 bucketLength = grid.getCellSize() * static_cast<float32>( _bucketSize );
+                const int32   lastBucketX  = _topology._width - 1;
+                const int32   lastBucketY  = _topology._height - 1;
+                const int32   minBucketX   = MathUtil::clamp( static_cast<int32>( ( center._x - reach - grid.getOrigin()._x ) / bucketLength ), 0, lastBucketX );
+                const int32   maxBucketX   = MathUtil::clamp( static_cast<int32>( ( center._x + reach - grid.getOrigin()._x ) / bucketLength ), 0, lastBucketX );
+                const int32   minBucketY   = MathUtil::clamp( static_cast<int32>( ( center._z - reach - grid.getOrigin()._z ) / bucketLength ), 0, lastBucketY );
+                const int32   maxBucketY   = MathUtil::clamp( static_cast<int32>( ( center._z + reach - grid.getOrigin()._z ) / bucketLength ), 0, lastBucketY );
+                for ( int32 bucketY = minBucketY; bucketY <= maxBucketY; ++bucketY )
+                {
+                    for ( int32 bucketX = minBucketX; bucketX <= maxBucketX; ++bucketX )
+                    {
+                        for ( int32 slot = _listHead[static_cast<size_t>( _topology.toIndex( bucketX, bucketY ) )]; slot >= 0; slot = _listNext[static_cast<size_t>( slot )] )
+                        {
+                            function( slot );
+                        }
+                    }
+                }
+            }
+
+        private:
+            vector<int32> _listHead;        ///< 버킷마다 첫 슬롯(-1 이면 끝)
+            vector<int32> _listNext;        ///< 슬롯마다 다음 슬롯
+            GridTopology  _topology{};      ///< 버킷 격자
+            int32         _bucketSize{ 1 }; ///< 버킷 한 변의 셀 수
+        };
+
         RTSUnit* findUnitMutable( RTSUnitID unitID );
         void     freeDeadUnits();
         void     beginOrder( RTSUnit& unit );
@@ -567,8 +567,8 @@ namespace sw
         /** @brief 열린 성문과 겹치는 자리인지 봅니다. 그 칸은 걸을 수 있지만 건물은 놓지 못합니다. */
         bool             overlapsOpenGate( const int2& cell, int32 footprint ) const;
         RTSCommandResult evaluateCost( int32 player, const RTSUnitDef& def ) const;
-        void             payCost( RTSPlayer& player, const RTSUnitDef& def ) const;
-        void             refundCost( RTSPlayer& player, const RTSUnitDef& def ) const;
+        void             payCost( Player& player, const RTSUnitDef& def ) const;
+        void             refundCost( Player& player, const RTSUnitDef& def ) const;
         void             pushEvent( RTSEvent::Type type, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value = 0, RTSUnitID otherID = RTSUnitID{} );
         /** @brief 선행 조건(`requires`)이 끝났는지입니다 — 끝낸 연구이거나 다 지은 건물입니다. */
         bool hasRequirement( int32 player, const hashed_string& requiredID ) const;
@@ -647,12 +647,12 @@ namespace sw
         PagedArray<RTSUnit, PagedArraySequence> _listUnit;        ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
         vector<uint32>                          _listGeneration;  ///< 슬롯마다의 세대
         IDAllocator<uint32, IDPolicy::Reuse>    _freeSlot;
-        vector<RTSPlayer>                       _listPlayer;
+        vector<Player>                          _listPlayer;
         NotificationBuffer<RTSEvent>            _eventBuffer;
         vector<uint8>                           _listTerrainBlocked;
         vector<uint8>                           _listWater; ///< 칸마다 물이면 SW_TRUE
         FogOfWar                                _vision;    ///< 팀 시야(안개)와 다시 칠하기 타이머
-        RTSUnitSpatialGrid                      _buckets;   ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
+        UnitSpatialGrid                         _buckets;   ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
         vector<float3>                          _listNeighborScratch;
         vector<RTSUnitID>                       _listQueryScratch;
         vector<int32>                           _listBuildingCountScratch; ///< `updateDefeat` 가 걸음마다 쓰는 플레이어별 건물 수

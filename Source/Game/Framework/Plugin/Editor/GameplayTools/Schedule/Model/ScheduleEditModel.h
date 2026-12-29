@@ -28,50 +28,6 @@ namespace sw::editor
         Event,     ///< `<Event id>` — 축제 · 행사. 칸이 루틴 없이 바로 달린다
     };
 
-    /** @brief 시간축에 놓이는 칸 하나입니다(`<Block start end>`). 시각을 적지 않은 칸(약속 시간을 따르는 `Meet`)은 행이 아니다. */
-    struct ScheduleBlockRow
-    {
-        string _activity{};
-        string _place{};
-        int32  _element{ 0 };        ///< `<Block>` 원소 번호
-        int32  _startMinute{ 0 };    ///< 그날의 분(0..1440)
-        int32  _endMinute{ 0 };      ///< 자정을 넘는 칸이면 시작보다 이르다(다음 날 새벽의 분)
-        bool   _bOvernight{ false }; ///< `overnight="true"` 이고 끝이 시작보다 이른 칸
-    };
-
-    /** @brief 루틴 하나의 칸들입니다. 행사는 루틴이 없어 행사 자신이 한 줄이다. */
-    struct ScheduleRoutineRow
-    {
-        string                   _id{};
-        vector<ScheduleBlockRow> _listBlock{};
-        int32                    _element{ 0 }; ///< 칸을 담는 원소(`<Routine>` · `<Event>`)
-    };
-
-    /** @brief 칸을 가진 주인 하나입니다. */
-    struct ScheduleOwnerRow
-    {
-        string                     _id{};
-        vector<ScheduleRoutineRow> _listRoutine{};
-        ScheduleOwnerType          _type{ ScheduleOwnerType::NPC };
-    };
-
-    /** @brief 장소 하나입니다. 값은 런타임 카탈로그가 읽은 것이다. */
-    struct SchedulePlaceRow
-    {
-        string  _id{};
-        float3  _position{};
-        float32 _radius{ 0.0f };
-        int32   _element{ 0 }; ///< `<Place>` 원소 번호
-    };
-
-    /** @brief 칸 하나를 가리키는 번호 셋입니다(`getOwnerRows()` → 루틴 → 칸). */
-    struct ScheduleBlockRef
-    {
-        uint32 _owner{ 0 };
-        uint32 _routine{ 0 };
-        uint32 _block{ 0 };
-    };
-
     /**
      * @class ScheduleEditModel
      * @brief 파일 머리말 참고.
@@ -79,28 +35,72 @@ namespace sw::editor
     class ScheduleEditModel final : public CatalogRuntimeEditModel<ScheduleCatalog>
     {
     public:
+        /** @brief 시간축에 놓이는 칸 하나입니다(`<Block start end>`). 시각을 적지 않은 칸(약속 시간을 따르는 `Meet`)은 행이 아니다. */
+        struct BlockRow
+        {
+            string _activity{};
+            string _place{};
+            int32  _element{ 0 };        ///< `<Block>` 원소 번호
+            int32  _startMinute{ 0 };    ///< 그날의 분(0..1440)
+            int32  _endMinute{ 0 };      ///< 자정을 넘는 칸이면 시작보다 이르다(다음 날 새벽의 분)
+            bool   _bOvernight{ false }; ///< `overnight="true"` 이고 끝이 시작보다 이른 칸
+        };
+
+        /** @brief 칸을 가진 주인 하나입니다. */
+        struct OwnerRow
+        {
+            /** @brief 루틴 하나의 칸들입니다. 행사는 루틴이 없어 행사 자신이 한 줄이다. */
+            struct RoutineRow
+            {
+                string           _id{};
+                vector<BlockRow> _listBlock{};
+                int32            _element{ 0 }; ///< 칸을 담는 원소(`<Routine>` · `<Event>`)
+            };
+
+            string             _id{};
+            vector<RoutineRow> _listRoutine{};
+            ScheduleOwnerType  _type{ ScheduleOwnerType::NPC };
+        };
+
+        /** @brief 장소 하나입니다. 값은 런타임 카탈로그가 읽은 것이다. */
+        struct PlaceRow
+        {
+            string  _id{};
+            float3  _position{};
+            float32 _radius{ 0.0f };
+            int32   _element{ 0 }; ///< `<Place>` 원소 번호
+        };
+
+        /** @brief 칸 하나를 가리키는 번호 셋입니다(`getOwnerRows()` → 루틴 → 칸). */
+        struct BlockRef
+        {
+            uint32 _owner{ 0 };
+            uint32 _routine{ 0 };
+            uint32 _block{ 0 };
+        };
+
         /** @brief 칸의 가장 짧은 길이이자 끌기 맞춤 걸음(분)입니다. 시간축 위젯도 이 걸음으로 맞춘다. */
         static constexpr int32 kSnapMinutes = 15;
 
         explicit ScheduleEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        const vector<ScheduleOwnerRow>& getOwnerRows() const { return _listOwner; }
-        const vector<SchedulePlaceRow>& getPlaceRows() const { return _listPlace; }
+        const vector<OwnerRow>& getOwnerRows() const { return _listOwner; }
+        const vector<PlaceRow>& getPlaceRows() const { return _listPlace; }
         /** @brief 칸 @p block 입니다. 번호가 틀리면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
-        const ScheduleBlockRow* findBlock( const ScheduleBlockRef& block ) const;
+        const BlockRow* findBlock( const BlockRef& block ) const;
 
         /**
          * @brief 칸의 @p edge 를 @p deltaMinutes 만큼 끕니다. 하루(0:00..24:00) 안에서, 가장 짧은 길이를 지키는 데까지만 움직인다.
          * @details 자정을 넘는 칸은 두 끝만 끈다(통째로는 옮기지 않는다). 다른 칸과 겹치게 되면 로더가 경고해 넣지 않는다. 바뀐 것이 없으면 false 입니다.
          */
-        [[nodiscard]] bool moveBlockEdge( const ScheduleBlockRef& block, EditorTimelineDragTarget target, int32 deltaMinutes );
+        [[nodiscard]] bool moveBlockEdge( const BlockRef& block, EditorTimelineDragTarget target, int32 deltaMinutes );
         /** @brief 칸의 활동 이름(`ScheduleActivityRegistry` 의 이름)을 적습니다. 모르는 이름은 로더가 거절한다. */
-        [[nodiscard]] bool setBlockActivity( const ScheduleBlockRef& block, string_view activity );
+        [[nodiscard]] bool setBlockActivity( const BlockRef& block, string_view activity );
         /** @brief 칸의 장소 id 를 적습니다. 빈 글이면 장소 칸을 뺀다. */
-        [[nodiscard]] bool setBlockPlace( const ScheduleBlockRef& block, string_view placeID );
+        [[nodiscard]] bool setBlockPlace( const BlockRef& block, string_view placeID );
         /** @brief 루틴의 첫 빈 시간에 한 시간짜리 집 활동 칸을 더합니다. 빈 시간이 없으면 false 입니다. */
         [[nodiscard]] bool addBlock( uint32 owner, uint32 routine );
-        [[nodiscard]] bool removeBlock( const ScheduleBlockRef& block );
+        [[nodiscard]] bool removeBlock( const BlockRef& block );
         /** @brief 장소의 지면 좌표(월드 X · Z)를 적습니다. 높이(Y)는 그대로다. */
         [[nodiscard]] bool setPlacePosition( uint32 place, float32 x, float32 z );
         /** @brief 장소의 반경(돌아다니기 범위의 기본값)을 적습니다. 0 아래로는 가지 않는다. */
@@ -109,10 +109,10 @@ namespace sw::editor
     private:
         void rebuildRows() override;
         /** @brief @p parent 의 `<Block>` 자식 가운데 시각을 적은 것을 @p outListBlock 에 담습니다(먼저 비운다). */
-        void collectBlocks( int32 parent, vector<ScheduleBlockRow>& outListBlock ) const;
+        void collectBlocks( int32 parent, vector<BlockRow>& outListBlock ) const;
 
     private:
-        vector<ScheduleOwnerRow> _listOwner; ///< NPC · 아키타입 · 행사(문서 순서)
-        vector<SchedulePlaceRow> _listPlace; ///< 장소(문서 순서)
+        vector<OwnerRow> _listOwner; ///< NPC · 아키타입 · 행사(문서 순서)
+        vector<PlaceRow> _listPlace; ///< 장소(문서 순서)
     };
 } // namespace sw::editor

@@ -127,7 +127,7 @@ namespace sw
 
             struct CrashTimeLess
             {
-                bool operator()( const CrashReportSummary& lhs, const CrashReportSummary& rhs ) const { return lhs._crashTime < rhs._crashTime; }
+                bool operator()( const CrashReportSubsystem::Summary& lhs, const CrashReportSubsystem::Summary& rhs ) const { return lhs._crashTime < rhs._crashTime; }
             };
 
             /**
@@ -371,7 +371,7 @@ namespace sw
         manifest._session   = string( sessionID );
         manifest._bundledBy = _currentSessionID;
         FileStat contextStat{};
-        if ( FileUtil::tryGetFileStat( contextPath, contextStat, FileStatTarget::FileOrFolder ) )
+        if ( FileUtil::tryGetFileStat( contextPath, contextStat, FileUtil::StatTarget::FileOrFolder ) )
             manifest._crashTime = contextStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
         else
             SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead", "Crash report: cannot read the time of %# - the bundle carries crashTime 0", contextPath.str() );
@@ -525,7 +525,7 @@ namespace sw
         (void)engine::PathRemovalUtil::removePaths( listClaimed, engine::PathRemovalType::Folder, listRemoved );
     }
 
-    void CrashReportSubsystem::collectReports( vector<CrashReportSummary>& outListReport ) const
+    void CrashReportSubsystem::collectReports( vector<Summary>& outListReport ) const
     {
         using Internal = CrashReportSubsystemInternal;
         outListReport.clear();
@@ -536,7 +536,7 @@ namespace sw
             const optional<CrashReportManifest> manifest = Internal::loadManifest( folder );
             if ( manifest.has_value() == false )
                 continue; // 사라졌거나 깨진 매니페스트다. 깨진 것은 읽기가 키와 함께 알렸다
-            CrashReportSummary summary;
+            Summary summary;
             summary._sessionID = manifest->_session;
             summary._folder    = folder.str();
             summary._reason    = manifest->_reason;
@@ -562,10 +562,10 @@ namespace sw
 
     uint32 CrashReportSubsystem::countPendingUploads() const
     {
-        vector<CrashReportSummary> listReport;
+        vector<Summary> listReport;
         collectReports( listReport );
         uint32 count = 0;
-        for ( const CrashReportSummary& report : listReport )
+        for ( const Summary& report : listReport )
         {
             count += report._state == CrashReportState::Queued && report._attempts < kMaxAttempts ? 1u : 0u;
         }

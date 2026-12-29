@@ -309,8 +309,8 @@ namespace sw
         {
             _startup.setParentScope( &_sharedScope );
             // 전용 서버 역할은 창 · RHI · 렌더러를 두지 않는다(그 구성은 렌더러를 짓지도 않는다) — 호스트 마스크(`hostMask`)와 겹치지 않는 등록은 목록이 공장을 부르지 않는다.
-            engine::EngineStartupContext          startupContext{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( EngineDevArguments::kScenario ) };
-            engine::EngineSubsystemFactoryContext startupBuild{ hostMask };
+            engine::EngineSubsystemFactoryContext::StartupContext startupContext{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( EngineDevArguments::kScenario ) };
+            engine::EngineSubsystemFactoryContext                 startupBuild{ hostMask };
             startupBuild._pStartupContext = &startupContext;
             _registrationList->createSubsystems( engine::EngineSubsystemPhase::Startup, _startup, startupBuild );
             // 호스트가 건 확장(개발 도구 `DevTools` 의 셰이더 · 설정 리로드 · 디버그 HUD)이 같은 범위에 더한다 — 엔진은 무엇인지 모른다.

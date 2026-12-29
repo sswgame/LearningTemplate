@@ -1,7 +1,7 @@
 /**
  * @file EditorPlacementDrag.h
  * @brief 씬 뷰 애셋 놓기의 Model 쪽입니다 — 끄는 동안 표면을 찾아 고스트 값(`EditorPlacementGhost`)을 내고, 놓으면 표면 위에 만들거나 놓을 수 없는 종류는 엽니다. ImGui 를 모릅니다.
- * @details View(`EditorViewportAssetPlacement`)는 끌기 페이로드 · 회전 키 · 고스트 그리기만 한다. 표면 찾기 · 스냅 계산은 `EditorAssetPlacement`.
+ * @details View(`EditorViewportClient::AssetPlacement`)는 끌기 페이로드 · 회전 키 · 고스트 그리기만 한다. 표면 찾기 · 스냅 계산은 `EditorAssetPlacement`.
  *          놓기는 명령 하나(`EditorAssetCommands::placeInViewport`)라 되돌리기 하나로 남는다.
  */
 #pragma once

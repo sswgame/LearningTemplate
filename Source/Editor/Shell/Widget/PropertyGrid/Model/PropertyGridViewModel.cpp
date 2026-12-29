@@ -164,7 +164,7 @@ namespace sw::editor
              * @brief 씬 대상 편집 하나를 적용합니다(게임 단계) — 대상을 id 로 다시 찾고, 경로를 풀어 쓰고, 모델의 쓰기 길대로 알린다(깊이 0 프로퍼티로).
              * @details 다중 선택은 깊이 0 프로퍼티를 통째로 나머지에 입힌다(되돌리기 구간도 그 단위다). 그 사이 사라진 대상은 조용히 건너뛰고,
              *          풀리지 않는 경로는 오류, 나머지 대상에 입히지 못한 것은 요청마다 경고 한 번으로 남긴다.
-             *          길은 `routeSceneEdit` 가 고른다. 기록은 편집 구간(`PropertyEditTransaction::commit`)이 `Record` 일 때만 남기므로, 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
+             *          길은 `routeSceneEdit` 가 고른다. 기록은 편집 구간(`PropertyEditTransactionSet::Transaction::commit`)이 `Record` 일 때만 남기므로, 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
              */
             static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<SceneKey>& sceneKey, const vector<PropertyEditTarget>& listOther,
                                         const PropertyEditRequest& request )
@@ -1317,7 +1317,7 @@ namespace sw::editor
                 current = pBinding->_parentRowID; // 원소가 곧 키인 시퀀스의 원소 행 — 값 자리가 부모(컨테이너 행)와 같다
                 continue;
             }
-            PropertyPathNode node{};
+            PropertyEditPath::Node node{};
             node._step = *pBinding->_child;
             switch ( *pBinding->_child )
             {
@@ -1409,7 +1409,7 @@ namespace sw::editor
         if ( _editSpans.isHeld( pRoot->_key ) )
             return; // 끄는 중 — 연 때 찍은 값이 이 구간의 "편집 전" 이다
         const string undoLabel = label.empty() ? PropertyGridLayout::makeUndoLabel( PropertyGridLayout::getPropertyLabel( rootProp ).c_str() ) : string{ label };
-        _editSpans.open( pRoot->_key, PropertyEditTransaction::captureProperty( *_pObject, _pComponent, rootProp, _collectEditTargets, undoLabel ) );
+        _editSpans.open( pRoot->_key, PropertyEditTransactionSet::Transaction::captureProperty( *_pObject, _pComponent, rootProp, _collectEditTargets, undoLabel ) );
     }
 
     void PropertyGridViewModel::touchRow( uint32 rowID )
@@ -1437,21 +1437,21 @@ namespace sw::editor
         if ( pComponent == nullptr )
             return;
         const string undoLabel = PropertyGridLayout::makeUndoLabel( string{ label }.c_str() );
-        _editSpans.open( key, PropertyEditTransaction::captureComponent( *pComponent, undoLabel ) );
+        _editSpans.open( key, PropertyEditTransactionSet::Transaction::captureComponent( *pComponent, undoLabel ) );
         _editSpans.touch( key );
     }
 
     void PropertyGridViewModel::endFrame()
     {
-        vector<PropertyEditTransaction> listClosed;
+        vector<PropertyEditTransactionSet::Transaction> listClosed;
         _editSpans.collectClosed( listClosed );
         if ( listClosed.empty() )
             return;
         // 마감도 게임 단계다 — 이번 프레임의 쓰기 요청 뒤에 서서(요청 순서) 쓰기가 적용된 다음 지금 값과 견준다. 끌기 한 번이 되돌리기 한 단계다.
         EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [listClosed = std::move( listClosed )]( EditorTransaction& transaction )
         {
-            vector<PropertyEditTransaction> listSpan = listClosed;
-            PropertyEditTransaction::commit( transaction, listSpan );
+            vector<PropertyEditTransactionSet::Transaction> listSpan = listClosed;
+            PropertyEditTransactionSet::Transaction::commit( transaction, listSpan );
         } );
     }
 
@@ -1571,7 +1571,7 @@ namespace sw::editor
         if ( pEnumInfo == nullptr )
             return;
         // 선언 순서로 보이고 `Count` 표식은 선택지가 아니다(`EnumInfo::_listEnumerator`). `ENUMERATOR( Hidden )` 은 숨기고 표시 이름은 현지화한 글이다.
-        for ( const EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator )
+        for ( const EnumInfo::EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator )
         {
             const EnumeratorEditorMetadata& display = pEnumInfo->findEnumeratorEditorMetadata( enumerator._name );
             if ( display._bHidden != SW_FALSE )

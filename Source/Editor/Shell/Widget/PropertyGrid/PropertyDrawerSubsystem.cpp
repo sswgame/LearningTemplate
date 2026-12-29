@@ -73,7 +73,7 @@ namespace sw::editor
         constexpr float32 kAssetPickerLines   = 14.0f;
 
         /** @brief 속성 값 칸의 숨은 id 입니다. 이름표는 행 앞 열(`drawPropertyRowLabel`)에 있다. */
-        constexpr EditorWidgetID kValueWidgetID = SW_WIDGET_ID( "##value" );
+        constexpr EditorWidgets::WidgetID kValueWidgetID = SW_WIDGET_ID( "##value" );
 
         /** @brief 애셋 경로 필드에서 이번 프레임에 일어난 일을 나타냅니다. */
         ENUM()
@@ -181,10 +181,10 @@ namespace sw::editor
                     inputItem = ImGui::GetCurrentContext()->LastItemData;
 
                     // 받는 종류(모델의 `canAcceptAssetPath`)가 아니면 놓을 자리를 열지 않는다 — 강조하지 않고 끄는 쪽이 금지 표시를 한다(R11).
-                    string           draggedPath;
-                    EditorDropResult drop{};
-                    const bool       bRefused = EditorWidgets::peekAssetDrag( draggedPath ) && model.canAcceptAssetPath( row._rowID, draggedPath ) == false;
-                    if ( bRefused == false && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
+                    string                     draggedPath;
+                    EditorInputGUI::DropResult drop{};
+                    const bool                 bRefused = EditorWidgets::peekAssetDrag( draggedPath ) && model.canAcceptAssetPath( row._rowID, draggedPath ) == false;
+                    if ( bRefused == false && EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
                     {
                         outDroppedPath = drop._name;
                         action         = AssetFieldAction::Dropped;
@@ -192,7 +192,7 @@ namespace sw::editor
 
                     // 선택 팝업이다(언리얼의 에셋 피커, 유니티의 Object Picker). 그 칸이 받는 종류만 모델이 모아 주고(`collectAssetEntries`), 여기서는 검색으로 거른다.
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
+                    if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                     {
                         _assetPicker._search.clear();
                         model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
@@ -240,13 +240,13 @@ namespace sw::editor
                     EditorChrome::sameLineIfFits( kButtonWidth );
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( currentPath.empty() );
-                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
+                        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                             (void)EditorCommandSubsystem::executeOnAsset( EditorCommandIDs::kAssetBrowseTo, currentPath ); // 창은 그 명령이 연다(이 그리드는 패널을 모른다). 디스크에 없는 에셋이면 명령이 꺼져 있다
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( EditorThemeUtil::makeStableLabel( SW_EDITOR_ICON( "Close" ), "clear" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
+                    if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( EditorThemeUtil::makeStableLabel( SW_EDITOR_ICON( "Close" ), "clear" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                         action = AssetFieldAction::Cleared;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearAssetReference" ) );
                 }
@@ -348,7 +348,7 @@ namespace sw::editor
         }
 
         /** @brief Enter 로 확정하는 입력란입니다. 키 입력마다 인턴하지 않으려는 용도입니다. 확정했으면 true 입니다. */
-        bool drawNameInput( EditorWidgetID id, hashed_string& value, string& scratch )
+        bool drawNameInput( EditorWidgets::WidgetID id, hashed_string& value, string& scratch )
         {
             scratch = value.c_str(); // 프레임마다 쓰는 칸은 저장 공간을 다시 쓰는 글을 넘긴다
             if ( EditorWidgets::inputText( id, scratch, ImGuiInputTextFlags_EnterReturnsTrue ) == false )
@@ -361,7 +361,7 @@ namespace sw::editor
 
         /** @brief 행렬: 행 네 개를 한 그룹으로 둡니다. 되돌리기 추적이 마지막 항목(그룹)을 봅니다. */
         template <typename T>
-        bool drawMatrixWidget( EditorWidgetID id, T& value )
+        bool drawMatrixWidget( EditorWidgets::WidgetID id, T& value )
         {
             bool bChanged = false;
             {
@@ -380,7 +380,7 @@ namespace sw::editor
 
         /** @brief 회전: 오일러 각(도)으로 편집하고 바뀐 프레임에만 쿼터니언으로 되씁니다. */
         template <typename T>
-        bool drawRotationWidget( EditorWidgetID id, T& value )
+        bool drawRotationWidget( EditorWidgets::WidgetID id, T& value )
         {
             float3 degrees = value.getEulerAngles() * MathUtil::kRadianToDegree;
             if ( EditorWidgets::dragFloat3( id, degrees.data(), 0.5f, 0.0f, 0.0f, "%.1f deg" ) == false )
@@ -391,7 +391,7 @@ namespace sw::editor
 
         /** @brief 핸들(오브젝트 · 컴포넌트 · 슬롯): 핸들 종류마다 담긴 숫자를 그대로 입력란으로 보입니다. */
         template <typename T>
-        bool drawHandleWidget( EditorWidgetID id, T& value )
+        bool drawHandleWidget( EditorWidgets::WidgetID id, T& value )
         {
             if constexpr ( std::is_same_v<T, GameObjectHandle> )
             {
@@ -425,7 +425,7 @@ namespace sw::editor
          * @details 범위(`kRangeMin` · `kRangeMax`)로 제한하므로 위젯이 `fromFloats` 의 자르기 · 무한대에 닿지 않는다.
          */
         template <typename T>
-        bool drawPackedWidget( EditorWidgetID id, T& value )
+        bool drawPackedWidget( EditorWidgets::WidgetID id, T& value )
         {
             using Traits        = PackedValueTraits<T>;
             PackedFloats floats = Traits::toFloats( value );
@@ -438,7 +438,7 @@ namespace sw::editor
 
         /** @brief 방향: 저장된 좌표 (u, v) 가 아니라 방향으로 편집합니다. 영벡터를 만들면 +z 로 갑니다(`OctahedralNormal::fromNormal`). */
         template <typename T>
-        bool drawDirectionWidget( EditorWidgetID id, T& value )
+        bool drawDirectionWidget( EditorWidgets::WidgetID id, T& value )
         {
             float3 direction = value.toNormal();
             if ( EditorWidgets::dragFloat3( id, direction.data(), EditorWidgets::kFineDragSpeed ) == false )
@@ -449,7 +449,7 @@ namespace sw::editor
 
         /** @brief 시각: 틱 수 정수로 드래그합니다. 단위는 형식이 든다(`UnixMilliseconds` 면 밀리초). */
         template <typename T>
-        bool drawTimePointWidget( EditorWidgetID id, T& value )
+        bool drawTimePointWidget( EditorWidgets::WidgetID id, T& value )
         {
             int64 count = value.count();
             if ( EditorWidgets::dragScalar( id, getNumberDataType<int64>(), &count, 1.0f, nullptr, nullptr, getNumberFormat<int64>() ) == false )
@@ -463,7 +463,7 @@ namespace sw::editor
          * @details 글로 치는 길을 두면 표에 없는 이름을 넣어 볼 수 있다. 콤보는 상태(목록 · 검색 글)가 있어 상태 없는 이 위젯 표에 두지 않는다.
          */
         template <typename T>
-        bool drawTagWidget( EditorWidgetID /*id*/, T& value )
+        bool drawTagWidget( EditorWidgets::WidgetID /*id*/, T& value )
         {
             ImGui::TextUnformatted( value.isValid() ? value.getString() : SW_LOCKEY( "EdCommon", "NoneChoice" ) );
             return false;
@@ -476,7 +476,7 @@ namespace sw::editor
          * @return 값이 바뀌었으면 true 입니다.
          */
         template <typename T>
-        bool drawValueWidget( EditorWidgetID id, T& value )
+        bool drawValueWidget( EditorWidgets::WidgetID id, T& value )
         {
             constexpr PropertyGridValueWidget kWidget = PropertyGridWidgetFor<T>::kWidget;
             if constexpr ( kWidget == PropertyGridValueWidget::Number )
@@ -556,7 +556,7 @@ namespace sw::editor
 
         /** @brief CallInEditor 인자 입력란 하나를 그 C++ 타입의 위젯으로 그립니다. `ReflectBuiltins.xxx` 항목마다 하나씩 있습니다. */
         template <typename T>
-        bool drawMethodArgument( EditorWidgetID id, TaskValue& value )
+        bool drawMethodArgument( EditorWidgets::WidgetID id, TaskValue& value )
         {
             T edited = value.getValue<T>();
             if ( drawValueWidget( id, edited ) == false )
@@ -565,7 +565,7 @@ namespace sw::editor
             return true;
         }
 
-        using DrawMethodArgumentFunction = bool ( * )( EditorWidgetID id, TaskValue& value );
+        using DrawMethodArgumentFunction = bool ( * )( EditorWidgets::WidgetID id, TaskValue& value );
 
         /** @brief 인자 위젯 테이블입니다. 순서는 `PropertyGridBuiltinValue` 테이블과 같습니다. 같은 파일을 같은 순서로 include 합니다. */
         const DrawMethodArgumentFunction kArrDrawMethodArgument[] = {
@@ -712,8 +712,8 @@ namespace sw::editor
                 const EditorPayloadTypeSet types{ EditorPayloadType::GameObject };
                 EditorDragPayload          dragged{};
                 ComponentHandle            handle{};
-                EditorDropResult           drop{};
-                const bool                 bDropped = EditorInputGUI::peekPayload( types, dragged ) && model.tryGetObjectComponent( row._handleTargetTypeName, dragged._id, handle ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ types }, drop );
+                EditorInputGUI::DropResult drop{};
+                const bool                 bDropped = EditorInputGUI::peekPayload( types, dragged ) && model.tryGetObjectComponent( row._handleTargetTypeName, dragged._id, handle ) && EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ types }, drop );
                 if ( bDropped == false )
                     return false;
                 if ( handle == current )
@@ -730,9 +730,9 @@ namespace sw::editor
             static bool drawPicker( const utf8* pLabel, const string& preview, PropertyGridHandleState state, ComponentHandle current, const PropertyGridViewModel& model,
                                     const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& inoutListChoice, ComponentHandle& outPicked )
             {
-                const bool             bColored  = state == PropertyGridHandleState::Missing || state == PropertyGridHandleState::WrongType;
-                const Color&           warnColor = state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" );
-                const ScopedEditorMenu combo     = EditorWidgets::beginCombo( pLabel, preview.c_str(), 0, bColored ? &warnColor : nullptr );
+                const bool                      bColored  = state == PropertyGridHandleState::Missing || state == PropertyGridHandleState::WrongType;
+                const Color&                    warnColor = state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" );
+                const EditorWidgets::ScopedMenu combo     = EditorWidgets::beginCombo( pLabel, preview.c_str(), 0, bColored ? &warnColor : nullptr );
                 if ( combo.isOpen() == false )
                     return false;
                 // 콤보가 열리는 프레임에만 모은다(씬의 컴포넌트를 모두 훑는다). 열린 동안 프레임마다 다시 모으지 않는다.
@@ -809,7 +809,7 @@ namespace sw::editor
              * @details 지금 값이 목록에 없으면(지운 프로필 · 오타) 맨 끝 항목으로 남겨 보인다 — 조용히 첫 이름으로 바꾸지 않는다(검증이 오류를 낸다).
              *          모르는 출처면 @p outbUnknownSource 를 세우고 그리지 않는다(부르는 쪽이 글 칸을 그린다).
              */
-            bool drawNameChoice( EditorWidgetID id, const hashed_string& source, hashed_string& value, bool& outbUnknownSource )
+            bool drawNameChoice( EditorWidgets::WidgetID id, const hashed_string& source, hashed_string& value, bool& outbUnknownSource )
             {
                 outbUnknownSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() ) == nullptr;
                 if ( outbUnknownSource )
@@ -820,7 +820,7 @@ namespace sw::editor
                     return false;
                 }
                 // 닫힌 칸은 지금 값만 그린다. 이름 목록은 콤보가 열리는 프레임에만 모은다(`drawPicker` 와 같다).
-                const ScopedEditorMenu combo = EditorWidgets::beginCombo( id.c_str(), value.c_str() );
+                const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( id.c_str(), value.c_str() );
                 if ( combo.isOpen() == false )
                     return false;
                 if ( ImGui::IsWindowAppearing() )
@@ -901,7 +901,7 @@ namespace sw::editor
                     return true;
                 }
                 {
-                    const ScopedEditorMenu combo = EditorWidgets::beginCombo( _pLabel, row._valueText.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : row._valueText.c_str() );
+                    const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( _pLabel, row._valueText.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : row._valueText.c_str() );
                     if ( combo.isOpen() == false && _openRowID == row._rowID )
                         _openRowID = constant::InvalidIndex::kUint32;
                     if ( combo.isOpen() )

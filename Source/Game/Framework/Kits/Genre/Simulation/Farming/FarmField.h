@@ -76,7 +76,7 @@ namespace sw
         BagFull,        ///< 거둔 것을 다 담을 자리가 가방에 없다(거두기)
     };
 
-    /** @brief 흙 모습입니다. 밭 뷰 둘(`FarmFieldViewComponent` · `FarmPlotViewComponent`)이 같은 판정(`FarmTile::getSoilState`)을 쓴다. */
+    /** @brief 흙 모습입니다. 밭 뷰 둘(`FarmFieldViewComponent` · `FarmPlotViewComponent`)이 같은 판정(`FarmField::Tile::getSoilState`)을 쓴다. */
     ENUM()
     enum class FarmSoilState : uint8
     {
@@ -84,37 +84,6 @@ namespace sw
         Tilled,    ///< 갈았다
         Watered,   ///< 갈고 오늘 물을 받았다
         Count,
-    };
-
-    /** @brief 밭 타일 하나입니다. */
-    struct FarmTile
-    {
-        hashed_string _cropID{};    ///< 비어 있으면 작물이 없다
-        int32         _growth{ 0 }; ///< 물을 받고 지난 날 수
-        uint8         _bTilled{ SW_FALSE };
-        uint8         _bWatered{ SW_FALSE };  ///< 오늘 물을 받았다(비 포함)
-        uint8         _bReady{ SW_FALSE };    ///< 거둘 수 있다
-        uint8         _bWithered{ SW_FALSE }; ///< 계절이 지나 시들었다(거두면 치워진다)
-        uint8         _dryDays{ 0 };          ///< 자라는 동안 물을 받지 못하고 넘긴 날 수(`CropCatalog::findHarvestQuality`). `kMaxDryDays` 에서 멈춘다
-
-        static constexpr uint8 kMaxDryDays = 0xFF;
-
-        bool          hasCrop() const { return _cropID.empty() == false; }
-        FarmSoilState getSoilState() const
-        {
-            if ( _bTilled == SW_FALSE )
-                return FarmSoilState::Grass;
-            return _bWatered != SW_FALSE ? FarmSoilState::Watered : FarmSoilState::Tilled;
-        }
-        /** @brief 작물을 치웁니다(갈아 둔 흙 · 물은 그대로). */
-        void clearCrop()
-        {
-            _cropID    = hashed_string{};
-            _growth    = 0;
-            _bReady    = SW_FALSE;
-            _bWithered = SW_FALSE;
-            _dryDays   = 0;
-        }
     };
 
     /**
@@ -129,6 +98,37 @@ namespace sw
     class SW_KIT_API FarmField
     {
     public:
+        /** @brief 밭 타일 하나입니다. */
+        struct Tile
+        {
+            hashed_string _cropID{};    ///< 비어 있으면 작물이 없다
+            int32         _growth{ 0 }; ///< 물을 받고 지난 날 수
+            uint8         _bTilled{ SW_FALSE };
+            uint8         _bWatered{ SW_FALSE };  ///< 오늘 물을 받았다(비 포함)
+            uint8         _bReady{ SW_FALSE };    ///< 거둘 수 있다
+            uint8         _bWithered{ SW_FALSE }; ///< 계절이 지나 시들었다(거두면 치워진다)
+            uint8         _dryDays{ 0 };          ///< 자라는 동안 물을 받지 못하고 넘긴 날 수(`CropCatalog::findHarvestQuality`). `kMaxDryDays` 에서 멈춘다
+
+            static constexpr uint8 kMaxDryDays = 0xFF;
+
+            bool          hasCrop() const { return _cropID.empty() == false; }
+            FarmSoilState getSoilState() const
+            {
+                if ( _bTilled == SW_FALSE )
+                    return FarmSoilState::Grass;
+                return _bWatered != SW_FALSE ? FarmSoilState::Watered : FarmSoilState::Tilled;
+            }
+            /** @brief 작물을 치웁니다(갈아 둔 흙 · 물은 그대로). */
+            void clearCrop()
+            {
+                _cropID    = hashed_string{};
+                _growth    = 0;
+                _bReady    = SW_FALSE;
+                _bWithered = SW_FALSE;
+                _dryDays   = 0;
+            }
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "FFLD" };
 
         /** @brief 크기를 정하고 모든 타일을 갈지 않은 빈 땅으로 둡니다(음수 크기는 타일 0 개). */
@@ -157,9 +157,9 @@ namespace sw
         void advanceDay( const hashed_string& newSeason, bool bRain );
 
         /** @brief 타일을 반환합니다. 밖이면 nullptr 입니다. */
-        const FarmTile* findTile( int32 x, int32 y ) const;
-        int32           getWidth() const { return _topology._width; }
-        int32           getHeight() const { return _topology._height; }
+        const Tile* findTile( int32 x, int32 y ) const;
+        int32       getWidth() const { return _topology._width; }
+        int32       getHeight() const { return _topology._height; }
         /** @brief 밭의 타일 격자를 반환합니다. 타일 번호와 좌표는 이것으로 바꾸고 `index % 너비` 를 손으로 적지 않습니다. */
         const GridTopology& getTopology() const { return _topology; }
         /** @brief 간 타일 수를 반환합니다. */
@@ -186,15 +186,15 @@ namespace sw
 
     private:
         static constexpr uint32 kTileStateMinBytes = 10; ///< 칸 하나의 상태 최소 바이트 — 이름(4) + 자람(4) + 깃발(1) + 거른 날(1)
-        FarmTile*               findTileMutable( int32 x, int32 y );
+        Tile*                   findTileMutable( int32 x, int32 y );
         /** @brief 읽은 타일이 규칙으로 나올 수 있는 타일인지 반환합니다. 작물은 카탈로그에 있고, 자람은 다 자란 날을 넘지 않습니다. */
-        [[nodiscard]] bool isTileValid( const FarmTile& tile ) const;
+        [[nodiscard]] bool isTileValid( const Tile& tile ) const;
         /** @brief 칸 하나(작물 · 자람 · 깃발)를 쓰고 읽습니다. 읽으면 `isTileValid` 로 거릅니다. */
-        void           serializeTile( StateIO& io, FarmTile& tile ) const;
-        const CropDef* findCropDef( const FarmTile& tile ) const;
+        void           serializeTile( StateIO& io, Tile& tile ) const;
+        const CropDef* findCropDef( const Tile& tile ) const;
 
     private:
-        vector<FarmTile>   _listTile; ///< 타일마다의 상태이다(`_topology` 의 타일 번호)
+        vector<Tile>       _listTile; ///< 타일마다의 상태이다(`_topology` 의 타일 번호)
         const CropCatalog* _pCatalog;
         GridTopology       _topology;
         LandBinding        _land; ///< 빌린 공유 땅(없으면 단독 동작)

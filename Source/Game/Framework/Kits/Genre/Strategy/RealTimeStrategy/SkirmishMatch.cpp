@@ -259,8 +259,8 @@ namespace sw
 
     void SkirmishMatch::sendWorkersToMinerals( int32 player )
     {
-        const RTSPlayer* const pPlayer = getWorld().findPlayer( player );
-        vector<RTSUnitID>      listWorker;
+        const RTSSimulation::Player* const pPlayer = getWorld().findPlayer( player );
+        vector<RTSUnitID>                  listWorker;
         getWorld().collectUnits( [player]( const RTSUnit& unit )
         { return unit._owner == player && unit._pDef->_bWorker != SW_FALSE; }, listWorker );
         const RTSUnitID mineralID = getWorld().findNearestResource( pPlayer->_startPosition, getWorld().getSettings()._listResource.front(), _settings._startMineralRadius ); // 일꾼마다 같은 물음이다
@@ -316,18 +316,18 @@ namespace sw
     {
         if ( isReplaying() )
             return 0;
-        _listReplay.push_back( SkirmishReplayEntry{ _stepIndex, player, command } );
+        _listReplay.push_back( ReplayEntry{ _stepIndex, player, command } );
         return getWorld().applyCommand( player, command );
     }
 
-    void SkirmishMatch::playReplay( vector<SkirmishReplayEntry>&& listEntry )
+    void SkirmishMatch::playReplay( vector<ReplayEntry>&& listEntry )
     {
         _listReplay   = std::move( listEntry );
         _replayCursor = 0;
         _bReplaying   = SW_TRUE;
     }
 
-    void SkirmishMatch::restoreReplayLog( vector<SkirmishReplayEntry>&& listEntry )
+    void SkirmishMatch::restoreReplayLog( vector<ReplayEntry>&& listEntry )
     {
         _listReplay   = std::move( listEntry );
         _replayCursor = 0;
@@ -338,7 +338,7 @@ namespace sw
     {
         for ( ; _replayCursor < _listReplay.size() && _listReplay[_replayCursor]._step <= _stepIndex; ++_replayCursor )
         {
-            const SkirmishReplayEntry& entry = _listReplay[_replayCursor];
+            const ReplayEntry& entry = _listReplay[_replayCursor];
             (void)getWorld().applyCommand( entry._player, entry._command ); // 받은 수는 쓰지 않는다
         }
     }
@@ -429,7 +429,7 @@ namespace sw
 
     void SkirmishMatch::huntRemaining( int32 player, int32 enemy )
     {
-        const RTSPlayer* pEnemy = getWorld().findPlayer( enemy );
+        const RTSSimulation::Player* pEnemy = getWorld().findPlayer( enemy );
         if ( pEnemy == nullptr || pEnemy->_bDefeated != SW_FALSE )
             return;
         vector<RTSUnitID> listArrived;
@@ -468,9 +468,9 @@ namespace sw
         return static_cast<uint32>( builder.finish() ); // 잠금 걸음 체크섬 와이어(`LockstepSession::reportChecksum`)가 32 비트다
     }
 
-    SkirmishPlayerSummary SkirmishMatch::makeSummary( int32 player ) const
+    SkirmishMatch::PlayerSummary SkirmishMatch::makeSummary( int32 player ) const
     {
-        SkirmishPlayerSummary summary;
+        PlayerSummary summary;
         getWorld().forEachUnit( [&]( const RTSUnit& unit )
         {
             if ( unit._owner != player )
@@ -482,7 +482,7 @@ namespace sw
             else if ( unit.isBuilding() )
                 ++summary._buildings;
         } );
-        const RTSPlayer* pPlayer = getWorld().findPlayer( player );
+        const RTSSimulation::Player* pPlayer = getWorld().findPlayer( player );
         if ( pPlayer != nullptr )
         {
             summary._primaryBalance = static_cast<int32>( getWorld().getBalance( player, getWorld().getSettings()._listResource.front() ) );
@@ -497,7 +497,7 @@ namespace sw
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO ) // 요약은 유닛을 훑으므로 로그가 빠진 구성에서는 만들지 않는다
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
-            const SkirmishPlayerSummary summary = makeSummary( player );
+            const PlayerSummary summary = makeSummary( player );
             SW_LOG_INFO_ID( "SkirmishMatch.PlayerStatus", "[Skirmish] t=%#s p%# workers %# army %# buildings %# minerals %# supply %#/%#", static_cast<int32>( getWorld().getElapsed().count() ), player, summary._workers,
                             summary._army, summary._buildings, summary._primaryBalance, summary._supplyUsed, summary._supplyCap );
         }

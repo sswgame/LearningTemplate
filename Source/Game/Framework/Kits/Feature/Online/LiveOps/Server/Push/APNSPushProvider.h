@@ -32,20 +32,6 @@ namespace sw
     class HTTPClient;
     class INetSecurityProvider;
 
-    /** @brief APNs 제공자의 설정입니다. */
-    struct SW_KIT_SERVER_API APNSPushSettings
-    {
-        static constexpr const utf8* kDefaultBaseURL = "https://api.push.apple.com"; ///< 개발 환경은 `https://api.sandbox.push.apple.com`(설정이 덮어쓴다)
-
-        SecretText _privateKeyPEM{};                                        ///< 인증 키(.p8, PKCS#8 PEM). 환경 변수에서 읽고 사라질 때 지워진다
-        string     _keyID{};                                                ///< 인증 키 id(JWT 헤더 `kid`)
-        string     _teamID{};                                               ///< 팀 id(JWT `iss`)
-        string     _topic{};                                                ///< 번들 id(`apns-topic`)
-        SecureURL  _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< https 만이다(HTTP/2 는 ALPN 이 있어야 한다)
-        Duration   _requestTimeout{ HTTPConstant::kDefaultTimeout };
-        Duration   _tokenRefreshMin{}; ///< 필수 — 403 뒤 다시 서명하기까지의 최소 간격(제공자 파일 `tokenRefreshMin`). 0 이면 생성자가 멈춘다
-    };
-
     /**
      * @class APNSPushProvider
      * @brief id 가 `kProviderID` 인 APNs 제공자입니다. 서비스 스레드 하나에서 씁니다.
@@ -54,12 +40,26 @@ namespace sw
     class SW_KIT_SERVER_API APNSPushProvider final : public IPushNotificationProvider
     {
     public:
+        /** @brief APNs 제공자의 설정입니다. */
+        struct SW_KIT_SERVER_API Settings
+        {
+            static constexpr const utf8* kDefaultBaseURL = "https://api.push.apple.com"; ///< 개발 환경은 `https://api.sandbox.push.apple.com`(설정이 덮어쓴다)
+
+            SecretText _privateKeyPEM{};                                        ///< 인증 키(.p8, PKCS#8 PEM). 환경 변수에서 읽고 사라질 때 지워진다
+            string     _keyID{};                                                ///< 인증 키 id(JWT 헤더 `kid`)
+            string     _teamID{};                                               ///< 팀 id(JWT `iss`)
+            string     _topic{};                                                ///< 번들 id(`apns-topic`)
+            SecureURL  _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< https 만이다(HTTP/2 는 ALPN 이 있어야 한다)
+            Duration   _requestTimeout{ HTTPConstant::kDefaultTimeout };
+            Duration   _tokenRefreshMin{}; ///< 필수 — 403 뒤 다시 서명하기까지의 최소 간격(제공자 파일 `tokenRefreshMin`). 0 이면 생성자가 멈춘다
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr const utf8* kProviderID   = "apns";                                                          ///< 제공자 id 이자 제공자 파일의 `type` 값
         static constexpr Duration    kTokenRefresh = Duration::fromSeconds( 40 * constant::time::kSecondsPerMinute ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 요청은 모두 `HTTPProtocolMode::RequireHTTP2` 로 맡긴다. @p pSecurity 는 JWT 서명에 씁니다. */
-        APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
+        APNSPushProvider( Settings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
         ~APNSPushProvider() override;
 
         string_view getProviderID() const override { return kProviderID; }
@@ -87,7 +87,7 @@ namespace sw
         static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now );
 
     private:
-        APNSPushSettings      _settings;
+        Settings              _settings;
         string                _providerToken;
         string                _deviceURLPrefix; ///< `<기준 주소>/3/device/`
         INetSecurityProvider* _pSecurity;

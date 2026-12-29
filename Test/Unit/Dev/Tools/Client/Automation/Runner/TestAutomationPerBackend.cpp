@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/Time/Duration.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
@@ -44,14 +44,20 @@ SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendValue )
 {
-    const sw::vector<sw::AutomationRecord> listSame{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "120" } };
+    const sw::vector<sw::AutomationRecord> listSame{
+        {300, "Nile.Month",   "3"},
+        {300, "Nile.Money", "120"}
+    };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
                                                                         {"dx11", listSame},
                                                                         {  "vk", listSame}
     } )
                         .empty() );
 
-    const sw::vector<sw::AutomationRecord> listDifferent{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "118" } };
+    const sw::vector<sw::AutomationRecord> listDifferent{
+        {300, "Nile.Month",   "3"},
+        {300, "Nile.Money", "118"}
+    };
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
             {"dx11",      listSame},
@@ -76,7 +82,7 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
             {"dx11", { { 1, "A", "1" }, { 2, "B", "2" } }},
-            {  "gl",                     { { 1, "C", "1" } }}
+            {  "gl",                  { { 1, "C", "1" } }}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() );
     if ( listMismatch.size() == 2 )
@@ -91,7 +97,8 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
 {
-    const auto measured = []( const char* pValue ) { return sw::AutomationRecord{ 60, "Save.CaptureMs", pValue, true }; };
+    const auto measured = []( const char* pValue )
+    { return sw::AutomationRecord{ 60, "Save.CaptureMs", pValue, true }; };
     const sw::AutomationRecord month{ 60, "Nile.Month", "3" };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
                                                                         {"dx11", { measured( "1.25" ), month }},
@@ -101,7 +108,7 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
 
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
-            {"dx11", { measured( "1.25" ), month }},
+            {"dx11",                     { measured( "1.25" ), month }},
             {  "vk", { measured( "0.75" ), { 60, "Nile.Month", "4" } }},
             {  "gl",                                         { month }}
     } );

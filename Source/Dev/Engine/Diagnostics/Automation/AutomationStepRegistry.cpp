@@ -16,7 +16,7 @@ namespace sw
     SW_DEFINE_REGISTRATION_LIST( AutomationBlocker::getEntries, const AutomationBlocker, "AutomationBlocker", RegistrationOrder::Insertion )
     SW_DEFINE_REGISTRATION_LIST( AutomationScenarioResetRegistration::getEntries, const AutomationScenarioResetRegistration, "AutomationScenarioResetRegistry", RegistrationOrder::Insertion )
 
-    AutomationWaitingCondition AutomationBlocker::findWaiting( AutomationBlockScope scope )
+    AutomationBlocker::WaitingCondition AutomationBlocker::findWaiting( AutomationBlockScope scope )
     {
         // `Finish` · `RenderStable` 은 넓은 범위에 들지 않는다(enum 순서가 그 아래다) — 같은 범위만 본다.
         const bool bExactScope = scope == AutomationBlockScope::Finish || scope == AutomationBlockScope::RenderStable;
@@ -27,9 +27,9 @@ namespace sw
                 continue;
             const AutomationReadiness readiness = pBlocker->_pReadiness();
             if ( readiness.isWaiting() )
-                return AutomationWaitingCondition{ pBlocker->_pName, readiness.getWhat(), readiness.getProgress() };
+                return WaitingCondition{ pBlocker->_pName, readiness.getWhat(), readiness.getProgress() };
         }
-        return AutomationWaitingCondition{};
+        return WaitingCondition{};
     }
 
     string AutomationBlocker::describeActiveBlockers()
@@ -57,7 +57,7 @@ namespace sw
                 continue;
             const auto thresholdIt = mapThreshold.find( string_view( pBlocker->_pName ) );
             if ( thresholdIt == mapThreshold.end() )
-                return unexpected( Error{ ErrorType::NotFound, "Config/Dev/DevConfig.json:_scenarioRun _mapConditionThreshold needs an entry for the registered condition", pBlocker->_pName } );
+                return unexpected( Error{ Error::Type::NotFound, "Config/Dev/DevConfig.json:_scenarioRun _mapConditionThreshold needs an entry for the registered condition", pBlocker->_pName } );
             expected<void> configured = pBlocker->_pConfigure( thresholdIt->second );
             if ( configured.has_value() == false )
                 return configured;

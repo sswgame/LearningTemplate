@@ -46,25 +46,25 @@ namespace sw::editor
                 outRow._glyph.clear();
                 // 채우는 칸은 설정 성질 표(`getTypeTraits`)가 고른다. View(`drawUserSettingsRow`)도 같은 표로 가른다.
                 // 아래 세 칸의 핸들은 스키마에서 꺼낸 정의로 풀어 언제나 풀린다. 못 풀면 `resolveKey` 가 오류를 남기고 View 는 칸을 그리지 않는다.
-                const UserSettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( def._type );
+                const UserSettingsSchema::SettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( def._type );
                 if ( traits._valueType == ReflectBuiltinType::Bool )
                 {
-                    const optional<UserSettingKey<bool>> key = userSettings.resolveKey<bool>( def._id );
-                    outRow._bTypedValue                      = key.has_value();
+                    const optional<UserSettingsSubsystem::SettingKey<bool>> key = userSettings.resolveKey<bool>( def._id );
+                    outRow._bTypedValue                                         = key.has_value();
                     if ( key.has_value() )
                         outRow._bBoolValue = userSettings.getBoolValue( *key );
                 }
                 else if ( traits._valueType == ReflectBuiltinType::Number && traits._bInteger )
                 {
-                    const optional<UserSettingKey<int32>> key = userSettings.resolveKey<int32>( def._id );
-                    outRow._bTypedValue                       = key.has_value();
+                    const optional<UserSettingsSubsystem::SettingKey<int32>> key = userSettings.resolveKey<int32>( def._id );
+                    outRow._bTypedValue                                          = key.has_value();
                     if ( key.has_value() )
                         outRow._intValue = userSettings.getIntValue( *key );
                 }
                 else if ( traits._valueType == ReflectBuiltinType::Number )
                 {
-                    const optional<UserSettingKey<float32>> key = userSettings.resolveKey<float32>( def._id );
-                    outRow._bTypedValue                         = key.has_value();
+                    const optional<UserSettingsSubsystem::SettingKey<float32>> key = userSettings.resolveKey<float32>( def._id );
+                    outRow._bTypedValue                                            = key.has_value();
                     if ( key.has_value() )
                         outRow._floatValue = userSettings.getFloatValue( *key );
                 }
@@ -114,10 +114,10 @@ namespace sw::editor
         outState._listCategory.resize( listCategory.size() ); // 줄 · 글의 저장 공간을 프레임마다 다시 쓴다
         for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( listCategory.size() ); ++categoryIndex )
         {
-            const UserSettingCategoryDef& category = listCategory[categoryIndex];
-            UserSettingsCategoryRow&      row      = outState._listCategory[categoryIndex];
-            row._id                                = category._id;
-            row._label                             = getCategoryLabel( category );
+            const UserSettingCategoryDef&       category = listCategory[categoryIndex];
+            UserSettingsViewState::CategoryRow& row      = outState._listCategory[categoryIndex];
+            row._id                                      = category._id;
+            row._label                                   = getCategoryLabel( category );
             userSettings.collectSettings( category._id, _listDef );
             row._listRow.resize( _listDef.size() );
             for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listDef.size() ); ++rowIndex )
@@ -172,7 +172,7 @@ namespace sw::editor
     void UserSettingsViewModel::applyPending()
     {
         // 저장 실패 · 거절된 설정 이름은 매니저가 경고로 남긴다. 창은 몇 개인지만 보인다.
-        const UserSettingsApplyResult result = getUserSettings().applyPending();
+        const UserSettingsSubsystem::ApplyResult result = getUserSettings().applyPending();
         _status.clear();
         if ( result._failedCount > 0 )
         {

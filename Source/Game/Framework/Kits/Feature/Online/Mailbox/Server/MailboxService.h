@@ -45,22 +45,22 @@ namespace sw
     class MetricRegistry;
     class ServiceScheduler;
 
-    /** @brief 우편함 서비스 설정입니다. 키트 설정 그대로에 서버 조립이 잇는 포인터를 더합니다. 포인터는 빌려 씁니다. */
-    struct MailboxServiceDesc : MailboxKitConfig
-    {
-        ServiceScheduler*        _pScheduler{ nullptr };           ///< 필수. 서버 조립의 예약 테이블이다. 없으면 기동 실패다
-        AccountPresence*         _pPresence{ nullptr };            ///< 다른 서버에 붙은 계정을 찾고 알림을 넘긴다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
-        IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 수령 · 만료 반환으로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이다
-        IOfflinePushSink*        _pOfflinePush{ nullptr };         ///< 접속하지 않은 계정의 기기 푸시이다(라이브 운영 키트). 없으면 오프라인 계정에는 알리지 않는다
-        const IAccountNameIndex* _pNameIndex{ nullptr };           ///< 소포를 받는 사람을 이름으로 찾는다(계정 키트). 없으면 소포 보내기는 kUnavailable 이다
-        const IAccountBlockList* _pBlockList{ nullptr };           ///< 받는 사람이 보낸 사람을 막았는지 본다(친구 키트). 그 키트가 없으면 차단도 없다
-    };
-
     /** @class MailboxService @brief 우편함 요청 처리기입니다. 서비스 스레드에서 씁니다. */
     REFLECT( DevReflect )
     class SW_KIT_SERVER_API MailboxService final : public OnlineProtocolService<MailboxService, MailboxProtocol>
     {
     public:
+        /** @brief 우편함 서비스 설정입니다. 키트 설정 그대로에 서버 조립이 잇는 포인터를 더합니다. 포인터는 빌려 씁니다. */
+        struct Desc : MailboxKitConfig
+        {
+            ServiceScheduler*        _pScheduler{ nullptr };           ///< 필수. 서버 조립의 예약 테이블이다. 없으면 기동 실패다
+            AccountPresence*         _pPresence{ nullptr };            ///< 다른 서버에 붙은 계정을 찾고 알림을 넘긴다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
+            IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 수령 · 만료 반환으로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이다
+            IOfflinePushSink*        _pOfflinePush{ nullptr };         ///< 접속하지 않은 계정의 기기 푸시이다(라이브 운영 키트). 없으면 오프라인 계정에는 알리지 않는다
+            const IAccountNameIndex* _pNameIndex{ nullptr };           ///< 소포를 받는 사람을 이름으로 찾는다(계정 키트). 없으면 소포 보내기는 kUnavailable 이다
+            const IAccountBlockList* _pBlockList{ nullptr };           ///< 받는 사람이 보낸 사람을 막았는지 본다(친구 키트). 그 키트가 없으면 차단도 없다
+        };
+
         REFLECT_BODY( DevReflect );
 
         static constexpr const utf8* kSweepJobID = "mail.sweep";
@@ -75,7 +75,7 @@ namespace sw
          * @brief 설정 값이 범위 밖이면 false 를 반환합니다. 첫 `tick` 이 캠페인 읽기를 맡깁니다.
          * @param ledgerPolicy 수령이 볼 계정 상한과 이전 가능 여부다(화폐 카탈로그, 빌려 쓴다). 참조로 받는다. 정책 없이 서면 다른 계정이 맡긴 유료 재화도 받는다.
          */
-        [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings, MetricRegistry& metricRegistry );
+        [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const Desc& settings, MetricRegistry& metricRegistry );
         /** @brief 맡긴 작업(요청, 만료 정리, 캠페인)이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
@@ -108,7 +108,7 @@ namespace sw
 
     private:
         vector<ServiceMailCampaign> _listCampaign;
-        MailboxServiceDesc          _settings;
+        Desc                        _settings;
         const ILedgerPolicy*        _pLedgerPolicy;        ///< `initialize` 의 원장 정책이다. 그 전에만 null 이다
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed

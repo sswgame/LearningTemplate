@@ -132,15 +132,15 @@ namespace sw::editor
     {
         gatherViewState( _viewModel, _viewState );
         syncTabs();
-        MultiplayerTabContext context;
+        IMultiplayerTab::Context context;
         context._pSession           = &_viewModel;
         context._pState             = &_viewState;
         context._targetProcessIndex = drawTargetPicker();
-        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##MultiplayerTabs" ) )
+        if ( const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "##MultiplayerTabs" ) )
         {
             for ( TabEntry& entry : _listTab )
             {
-                const ScopedEditorTab tab = EditorWidgets::beginTabItem( entry._pRegistration->_pLabel );
+                const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( entry._pRegistration->_pLabel );
                 EditorAutomationTags::recordFormat( "multiplayer.tab.%#", entry._pRegistration->_pID ); // 자동화가 탭 제목을 눌러 탭을 고른다
                 if ( tab )
                     entry._pTab->drawTab( context );

@@ -34,7 +34,7 @@ namespace sw
             }
 
             /** @brief 넘기지 못한 결과 하나입니다. */
-            static void serializeResult( StateIO& io, MinigamePendingResult& inoutPending )
+            static void serializeResult( StateIO& io, MinigameStack::PendingResult& inoutPending )
             {
                 serializeScene( io, inoutPending._scenePath );
                 io.value( inoutPending._result._minigame );
@@ -141,11 +141,11 @@ namespace sw
             _saveBlock = saveBlockList.block( hashed_string( kSaveBlockReason ) );
     }
 
-    void MinigameSavedState::serializeState( StateIO& io )
+    void MinigameStack::SavedState::serializeState( StateIO& io )
     {
         io.list( _listFrame, MinigameStackInternal::kMinBytesPerFrame, [&io]( MinigameSavedFrame& frame )
         { MinigameStackInternal::serializeFrame( io, frame ); } );
-        io.list( _listResult, MinigameStackInternal::kMinBytesPerResult, [&io]( MinigamePendingResult& pending )
+        io.list( _listResult, MinigameStackInternal::kMinBytesPerResult, [&io]( MinigameStack::PendingResult& pending )
         { MinigameStackInternal::serializeResult( io, pending ); } );
         io.end();
     }
@@ -155,7 +155,7 @@ namespace sw
         outBytes.clear();
         if ( _listFrame.empty() && _listResult.empty() )
             return true;
-        MinigameSavedState state;
+        SavedState state;
         state._listFrame.reserve( _listFrame.size() );
         for ( const MinigameFrame& frame : _listFrame )
         {
@@ -165,9 +165,9 @@ namespace sw
         return StateIO::writeBytes( state, outBytes );
     }
 
-    bool MinigameStack::readSaveState( const vector<uint8>& bytes, MinigameSavedState& outState )
+    bool MinigameStack::readSaveState( const vector<uint8>& bytes, SavedState& outState )
     {
-        MinigameSavedState state;
+        SavedState state;
         if ( bytes.empty() == false )
         {
             Archive    arch( bytes.data(), bytes.size() );
@@ -216,18 +216,18 @@ namespace sw
 
     void MinigameStack::pushResult( const string& scenePath, MinigameResult result )
     {
-        _listResult.push_back( MinigamePendingResult{ scenePath, std::move( result ) } );
+        _listResult.push_back( MinigameStack::PendingResult{ scenePath, std::move( result ) } );
     }
 
     vector<MinigameResult> MinigameStack::takeResults( const string& scenePath )
     {
         vector<MinigameResult> listTaken;
-        for ( MinigamePendingResult& pending : _listResult )
+        for ( MinigameStack::PendingResult& pending : _listResult )
         {
             if ( pending._scenePath == scenePath )
                 listTaken.push_back( std::move( pending._result ) );
         }
-        VectorUtil::removeIf( _listResult, [&scenePath]( const MinigamePendingResult& pending )
+        VectorUtil::removeIf( _listResult, [&scenePath]( const MinigameStack::PendingResult& pending )
         { return pending._scenePath == scenePath; } );
         return listTaken;
     }

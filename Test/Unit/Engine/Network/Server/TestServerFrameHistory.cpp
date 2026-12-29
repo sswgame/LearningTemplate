@@ -20,16 +20,16 @@ namespace
         static constexpr const utf8* kRingField = "_ring";
         static constexpr const utf8* kTryGetSample = "tryGetSample";
 
-        static bool tryGetLatest( const ServerFrameHistory& self, ServerFrameSample& outSample )
+        static bool tryGetLatest( const ServerFrameHistory& self, ServerFrameHistory::Sample& outSample )
         {
-            return test::ReflectedFieldRead::readReference<RingBuffer<ServerFrameSample, kRingDynamicCapacity>>( self, kRingField ).empty() == false && test::ReflectedMethod<bool( uint32, ServerFrameSample& )>::call( self, kTryGetSample, test::ReflectedFieldRead::readReference<RingBuffer<ServerFrameSample, kRingDynamicCapacity>>( self, kRingField ).size() - 1, outSample );
+            return test::ReflectedFieldRead::readReference<RingBuffer<ServerFrameHistory::Sample, kRingDynamicCapacity>>( self, kRingField ).empty() == false && test::ReflectedMethod<bool( uint32, ServerFrameHistory::Sample& )>::call( self, kTryGetSample, test::ReflectedFieldRead::readReference<RingBuffer<ServerFrameHistory::Sample, kRingDynamicCapacity>>( self, kRingField ).size() - 1, outSample );
         }
-        static bool tryGetSample( const ServerFrameHistory& self, uint32 index, ServerFrameSample& outSample ) { return test::ReflectedMethod<bool( uint32, ServerFrameSample& )>::call( self, kTryGetSample, index, outSample ); }
+        static bool tryGetSample( const ServerFrameHistory& self, uint32 index, ServerFrameHistory::Sample& outSample ) { return test::ReflectedMethod<bool( uint32, ServerFrameHistory::Sample& )>::call( self, kTryGetSample, index, outSample ); }
     };
 
-    ServerFrameSample makeSample( uint64 tick, int64 bodyMicroseconds )
+    ServerFrameHistory::Sample makeSample( uint64 tick, int64 bodyMicroseconds )
     {
-        ServerFrameSample sample;
+        ServerFrameHistory::Sample sample;
         sample._tick             = tick;
         sample._bodyMicroseconds = bodyMicroseconds;
         sample._connectionCount  = 3;
@@ -48,7 +48,7 @@ SW_TEST_CASE( ServerFrameHistoryTest, KeepsTheNewestSamplesInOrder )
     history.record( makeSample( 3, 30 ) );
     history.record( makeSample( 4, 40 ) ); // 1 번 틱을 덮는다
     SW_REQUIRE_EQUAL( history.getCount(), 3u );
-    ServerFrameSample sample;
+    ServerFrameHistory::Sample sample;
     SW_REQUIRE_TRUE( ServerFrameHistoryTestAccess::tryGetSample( history, 0, sample ) );
     SW_EXPECT_EQUAL( sample._tick, uint64( 2 ) );
     SW_REQUIRE_TRUE( ServerFrameHistoryTestAccess::tryGetSample( history, 2, sample ) );
@@ -64,7 +64,7 @@ SW_TEST_CASE( ServerFrameHistoryTest, ZeroCapacityKeepsNothing )
     history.initialize( 0 );
     history.record( makeSample( 1, 10 ) );
     SW_EXPECT_EQUAL( history.getCount(), 0u );
-    ServerFrameSample sample;
+    ServerFrameHistory::Sample sample;
     SW_EXPECT_FALSE( ServerFrameHistoryTestAccess::tryGetLatest( history, sample ) );
 }
 

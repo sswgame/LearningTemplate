@@ -12,7 +12,7 @@ namespace sw
     {
     }
 
-    void UIClipboardSubsystem::setAPI( const UIClipboardAPI& api )
+    void UIClipboardSubsystem::setAPI( const API& api )
     {
         _api = api;
     }

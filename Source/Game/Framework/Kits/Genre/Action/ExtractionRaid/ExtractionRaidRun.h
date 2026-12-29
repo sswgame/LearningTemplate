@@ -64,13 +64,6 @@ namespace sw
         Quest    ///< 의뢰를 받거나 납품한다
     };
 
-    /** @brief 창구의 거래 하나입니다(`ExtractionRaidRun::make` 가 데이터에서 편다). */
-    struct ExtractionRaidOffer
-    {
-        hashed_string           _id{}; ///< 아이템 · 제작법 · 의뢰 id
-        ExtractionRaidOfferType _type{ ExtractionRaidOfferType::Buy };
-    };
-
     /** @brief 이번 걸음의 명령입니다. 누름(`_b...`)은 한 걸음에만 씁니다. */
     struct ExtractionRaidCommand
     {
@@ -133,6 +126,13 @@ namespace sw
     class SW_KIT_API ExtractionRaidRun
     {
     public:
+        /** @brief 창구의 거래 하나입니다(`ExtractionRaidRun::make` 가 데이터에서 편다). */
+        struct Offer
+        {
+            hashed_string           _id{}; ///< 아이템 · 제작법 · 의뢰 id
+            ExtractionRaidOfferType _type{ ExtractionRaidOfferType::Buy };
+        };
+
         REFLECT_BODY();
 
         /**
@@ -192,7 +192,7 @@ namespace sw
         const ItemDef* findLoadedAmmo() const;
 
         /** @brief 커서가 가리키는 거래입니다. 보관함 칸이면 nullptr 입니다. */
-        const ExtractionRaidOffer* findSelectedOffer() const;
+        const Offer* findSelectedOffer() const;
         /** @brief 창구의 가게입니다. 없으면 nullptr 입니다. */
         const ShopManager* findShops() const { return _shops.has_value() ? &*_shops : nullptr; }
         /** @brief 창구가 쓰는 가게 id(`<Rules shop>`)입니다. */
@@ -218,7 +218,7 @@ namespace sw
         void moveCursor();
         void storeLastBagSlot();
         /** @brief 창구의 거래 @p offer 를 합니다. 할 수 없으면 그대로입니다. */
-        void trade( const ExtractionRaidOffer& offer );
+        void trade( const Offer& offer );
         void deploy();
         void settle( ExtractionRaidResult result );
         bool tryFire();
@@ -257,7 +257,7 @@ namespace sw
         PROPERTY( NoSave )
         ExtractionRaidCounter _counter{};
         PROPERTY( NoSave )
-        vector<ExtractionRaidOffer> _listOffer{}; ///< 데이터에서 편 거래(진열 · 제작법 · 의뢰 차례). 상태가 아니다
+        vector<Offer> _listOffer{}; ///< 데이터에서 편 거래(진열 · 제작법 · 의뢰 차례). 상태가 아니다
         PROPERTY( RuntimeState )
         ExtractionRaidBody _player{};
         PROPERTY( RuntimeState )

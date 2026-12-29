@@ -42,23 +42,23 @@ namespace sw::editor
         Layers,            ///< 줄이 있다
     };
 
-    /** @brief 데이터 레이어 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct DataLayersViewState
-    {
-        DataLayersContent    _content{ DataLayersContent::NoActiveScene };
-        vector<DataLayerRow> _listRow{};
-    };
-
     /** @brief 데이터 레이어 창의 ViewModel 입니다. */
     REFLECT( DevReflect )
     class DataLayersViewModel
     {
     public:
+        /** @brief 데이터 레이어 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            DataLayersContent    _content{ DataLayersContent::NoActiveScene };
+            vector<DataLayerRow> _listRow{};
+        };
+
         REFLECT_BODY( DevReflect );
         DataLayersViewModel();
 
         /** @brief 활성 씬에서 창이 그릴 값을 모읍니다(@p outState 를 비우고 채운다). 활성 씬이 바뀌었으면 숨긴 레이어 기록을 버립니다(다른 씬의 이름이다). */
-        void gather( DataLayersViewState& outState );
+        void gather( State& outState );
         /** @brief 레이어를 보이거나 감춥니다(파일 머리말의 규칙). 활성 씬이 없으면 아무것도 하지 않습니다. */
         void setLayerShown( const string& name, bool bShown );
         /** @brief 씬이 열릴 때 레이어가 켜질지 정합니다. 되돌리기 한 단계와 씬 dirty 를 남깁니다(`EditorSceneSettingsCommands::apply`). */

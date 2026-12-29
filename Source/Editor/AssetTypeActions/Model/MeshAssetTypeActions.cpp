@@ -42,10 +42,10 @@ namespace sw::editor
          * @brief 아틀라스 정의 규칙입니다. 정의도 메시를 내는 원본이다(유니티 ScriptedImporter 의 주 에셋이 메시인 자리).
          * @details `Path` 라 `.xml` 데이터(`Catchall`)보다 먼저 가져가므로 원본 폴더 아래의 정의만 받는다. 폴더 밖 `*.outfitatlas.xml` 은 데이터로 남는다.
          */
-        EditorAssetMatchRule makeOutfitAtlasRule()
+        EditorAssetTypeRegistration::MatchRule makeOutfitAtlasRule()
         {
-            EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( OutfitAtlasDef::kImportFolder, EditorAssetMatchPriority::Path, { "Mesh", nullptr, &OutfitAtlasDef::importChangedSources } );
-            rule._pfnAcceptPath       = &OutfitAtlasDef::isRawDefPath;
+            EditorAssetTypeRegistration::MatchRule rule = EditorAssetTypeRegistration::MatchRule::importSource( OutfitAtlasDef::kImportFolder, EditorAssetMatchPriority::Path, { "Mesh", nullptr, &OutfitAtlasDef::importChangedSources } );
+            rule._pfnAcceptPath                         = &OutfitAtlasDef::isRawDefPath;
             return rule;
         }
 
@@ -54,17 +54,17 @@ namespace sw::editor
          * @details 스프라이트 클립 창이 텍스처를 시트로 여는 것과 같은 꼴이다(`BuiltinAssetTypeActions.cpp` 의 `makeSheetTextureRule`). 그룸 전용 창을 두지 않는다 — 보는 것이 가닥 수 · 굵기뿐이라
          *          미리보기 씬 · 카메라 · 다시 읽기를 메시 미리보기와 나눠 쓴다. 핫 리로드 길은 그룸 종류의 규칙이 정한다(여기는 비운다).
          */
-        EditorAssetMatchRule makeGroomPreviewRule()
+        EditorAssetTypeRegistration::MatchRule makeGroomPreviewRule()
         {
-            EditorAssetMatchRule rule = EditorAssetMatchRule::engineType( StrandGroomAsset::kAssetType );
-            rule._priority            = EditorAssetMatchPriority::Fallback;
+            EditorAssetTypeRegistration::MatchRule rule = EditorAssetTypeRegistration::MatchRule::engineType( StrandGroomAsset::kAssetType );
+            rule._priority                              = EditorAssetMatchPriority::Fallback;
             return rule;
         }
 
         // 모델 원본은 임포트하는 것이 리로드다.
-        const EditorAssetMatchRule kArrMeshRule[] = {
-            EditorAssetMatchRule::engineType( MeshAssetFormat::kAssetType, { "Mesh" } ),
-            EditorAssetMatchRule::importSource( ModelImporter::kImportFolder, EditorAssetMatchPriority::Suffix, { "Mesh", nullptr, &ModelImporter::importChangedSources } ),
+        const EditorAssetTypeRegistration::MatchRule kArrMeshRule[] = {
+            EditorAssetTypeRegistration::MatchRule::engineType( MeshAssetFormat::kAssetType, { "Mesh" } ),
+            EditorAssetTypeRegistration::MatchRule::importSource( ModelImporter::kImportFolder, EditorAssetMatchPriority::Suffix, { "Mesh", nullptr, &ModelImporter::importChangedSources } ),
             makeOutfitAtlasRule(),
             makeGroomPreviewRule(),
         };

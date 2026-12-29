@@ -231,10 +231,10 @@ namespace sw
         /** @brief 이번 프레임에 그려질 씬(@p listDrawnSceneKey) 가운데 매니저가 틱하는 것을 틱합니다. */
         void update( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey );
         /** @brief @p pScene 의 칸입니다. 미리보기 씬이 아니거나 nullptr 이면 nullptr 입니다. */
-        const PreviewSceneEntry* findEntry( const Scene* pScene ) const;
+        const SceneSubsystem::PreviewEntry* findEntry( const Scene* pScene ) const;
         /** @brief 키로 찾습니다. 없거나 활성 씬 키면 nullptr 입니다. */
-        Scene*                           findScene( SceneKey key ) const;
-        const vector<PreviewSceneEntry>& getEntries() const { return _listEntry; }
+        Scene*                                      findScene( SceneKey key ) const;
+        const vector<SceneSubsystem::PreviewEntry>& getEntries() const { return _listEntry; }
 
     private:
         /** @brief 정책을 씬에 적용합니다(오디오 · 물리). 틱 방식은 `update` 가 읽는다. */
@@ -243,8 +243,8 @@ namespace sw
         static void syncPlay( Scene& scene, bool bPlay );
 
     private:
-        vector<PreviewSceneEntry> _listEntry;    ///< 만든 순서
-        IDAllocator<uint32>       _keyAllocator; ///< 미리보기 씬 키(다시 쓰지 않는다)
+        vector<SceneSubsystem::PreviewEntry> _listEntry;    ///< 만든 순서
+        IDAllocator<uint32>                  _keyAllocator; ///< 미리보기 씬 키(다시 쓰지 않는다)
     };
 
     ScenePreloadSet::ScenePreloadSet()
@@ -324,17 +324,17 @@ namespace sw
             pObjects->endPlay();
     }
 
-    const PreviewSceneEntry* PreviewSceneCollection::findEntry( const Scene* pScene ) const
+    const SceneSubsystem::PreviewEntry* PreviewSceneCollection::findEntry( const Scene* pScene ) const
     {
         if ( pScene == nullptr )
             return nullptr;
-        return VectorUtil::findIf( _listEntry, [pScene]( const PreviewSceneEntry& entry )
+        return VectorUtil::findIf( _listEntry, [pScene]( const SceneSubsystem::PreviewEntry& entry )
         { return entry._scene.get() == pScene; } );
     }
 
     void PreviewSceneCollection::add( unique_ptr<Scene> scene )
     {
-        _listEntry.push_back( PreviewSceneEntry{ _keyAllocator.allocate(), std::move( scene ), ScenePreviewPolicy{} } );
+        _listEntry.push_back( SceneSubsystem::PreviewEntry{ _keyAllocator.allocate(), std::move( scene ), ScenePreviewPolicy{} } );
     }
 
     SceneSubsystem::SceneSubsystem()
@@ -1273,7 +1273,7 @@ namespace sw
 
     bool PreviewSceneCollection::remove( Scene* pScene )
     {
-        const PreviewSceneEntry* const pEntry = findEntry( pScene );
+        const SceneSubsystem::PreviewEntry* const pEntry = findEntry( pScene );
         if ( pEntry == nullptr )
             return false;
         const size_t index = static_cast<size_t>( pEntry - _listEntry.data() );
@@ -1283,14 +1283,14 @@ namespace sw
         return true;
     }
 
-    const vector<PreviewSceneEntry>& SceneSubsystem::getPreviewScenes() const
+    const vector<SceneSubsystem::PreviewEntry>& SceneSubsystem::getPreviewScenes() const
     {
         return _pPreviews->getEntries();
     }
 
     optional<SceneKey> SceneSubsystem::getPreviewSceneKey( const Scene* pScene ) const
     {
-        const PreviewSceneEntry* const pEntry = _pPreviews->findEntry( pScene );
+        const PreviewEntry* const pEntry = _pPreviews->findEntry( pScene );
         if ( pEntry == nullptr )
             return nullopt;
         return SceneKey::makePreview( pEntry->_key );
@@ -1300,7 +1300,7 @@ namespace sw
     {
         if ( pManager == nullptr )
             return nullopt;
-        for ( const PreviewSceneEntry& entry : _pPreviews->getEntries() )
+        for ( const PreviewEntry& entry : _pPreviews->getEntries() )
         {
             if ( entry._scene->getObjectManager() == pManager )
                 return SceneKey::makePreview( entry._key );
@@ -1324,7 +1324,7 @@ namespace sw
             if ( scene != nullptr )
                 outListScene.push_back( scene.get() );
         }
-        for ( const PreviewSceneEntry& entry : _pPreviews->getEntries() )
+        for ( const PreviewEntry& entry : _pPreviews->getEntries() )
         {
             if ( entry._scene != nullptr )
                 outListScene.push_back( entry._scene.get() );
@@ -1340,13 +1340,13 @@ namespace sw
     {
         if ( key.isActive() )
             return nullptr;
-        const PreviewSceneEntry* const pEntry = VectorUtil::findBy<&PreviewSceneEntry::_key>( _listEntry, key.getPreviewKey() );
+        const SceneSubsystem::PreviewEntry* const pEntry = VectorUtil::findBy<&SceneSubsystem::PreviewEntry::_key>( _listEntry, key.getPreviewKey() );
         return pEntry != nullptr ? pEntry->_scene.get() : nullptr;
     }
 
     bool PreviewSceneCollection::setPolicy( Scene* pScene, const ScenePreviewPolicy& policy )
     {
-        const PreviewSceneEntry* const pEntry = findEntry( pScene );
+        const SceneSubsystem::PreviewEntry* const pEntry = findEntry( pScene );
         if ( pEntry == nullptr )
             return false;
         _listEntry[static_cast<size_t>( pEntry - _listEntry.data() )]._policy = policy;
@@ -1357,7 +1357,7 @@ namespace sw
 
     const ScenePreviewPolicy* SceneSubsystem::findPreviewPolicy( const Scene* pScene ) const
     {
-        const PreviewSceneEntry* const pEntry = _pPreviews->findEntry( pScene );
+        const PreviewEntry* const pEntry = _pPreviews->findEntry( pScene );
         return pEntry != nullptr ? &pEntry->_policy : nullptr;
     }
 
@@ -1369,7 +1369,7 @@ namespace sw
 
     void PreviewSceneCollection::update( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey )
     {
-        for ( PreviewSceneEntry& entry : _listEntry )
+        for ( SceneSubsystem::PreviewEntry& entry : _listEntry )
         {
             const bool bManagerTicks = entry._policy._tick == ScenePreviewTick::WhenDrawn;
             if ( bManagerTicks == false || VectorUtil::contains( listDrawnSceneKey, SceneKey::makePreview( entry._key ) ) == false )
@@ -1389,7 +1389,7 @@ namespace sw
             if ( scene != nullptr && scene->getHandleSerial() == handle._serial )
                 return scene.get();
         }
-        for ( const PreviewSceneEntry& entry : _pPreviews->getEntries() )
+        for ( const PreviewEntry& entry : _pPreviews->getEntries() )
         {
             if ( entry._scene != nullptr && entry._scene->getHandleSerial() == handle._serial )
                 return entry._scene.get();
