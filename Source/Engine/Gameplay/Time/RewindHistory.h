@@ -3,11 +3,11 @@
  * @brief 되감기 기록입니다: 최신 프레임 하나를 통째로 두고, 앞 프레임은 바로 뒤 프레임과 다른 바이트만 둡니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

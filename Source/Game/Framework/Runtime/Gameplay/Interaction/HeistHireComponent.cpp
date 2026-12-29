@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/Text/Localization/LocalizedText.h"

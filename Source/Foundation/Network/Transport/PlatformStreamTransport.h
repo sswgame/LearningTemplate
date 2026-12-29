@@ -5,12 +5,12 @@
  *          전송 클래스는 `PlatformStreamTransport<그 상태>` 를 상속해 표 조회 · 통계 · 리슨 포트를 따로 적지 않는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/StreamConnectionTable.h"

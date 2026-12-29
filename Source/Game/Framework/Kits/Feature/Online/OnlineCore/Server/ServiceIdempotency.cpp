@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"

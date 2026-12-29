@@ -5,7 +5,6 @@
  *          소유는 렌더러가 하고 패스 실행은 참조로 받는다. 언리얼 `FSceneRenderer` 가 `FViewInfo` 목록과 장면 데이터를 들고, 패스(RDG 람다)가 그것을 잡아 읽는 나눔과 같다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -13,6 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"

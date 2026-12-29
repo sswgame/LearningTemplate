@@ -4,12 +4,12 @@
  * @details 버튼 하나로 끝나는 제작(`Crafter::craft`)과 달리 결과 품질이 손놀림에 달렸습니다(킹덤 컴의 손 연금 · 단조 · 숫돌). 결과를 내는 조합법 · 수리량도 조각의 데이터입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

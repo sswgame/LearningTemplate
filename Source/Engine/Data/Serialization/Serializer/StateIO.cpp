@@ -2,7 +2,6 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
@@ -19,7 +18,9 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/RateAccumulator.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/FormatDesc.h"

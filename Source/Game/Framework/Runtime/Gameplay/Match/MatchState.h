@@ -5,7 +5,6 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -13,6 +12,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 

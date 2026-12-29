@@ -3,7 +3,6 @@
  * @brief GameObject 에 붙는 컴포넌트의 기반 클래스와 TickGroup, TickPhase 정의입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -13,6 +12,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/PhysicsHandle.h"

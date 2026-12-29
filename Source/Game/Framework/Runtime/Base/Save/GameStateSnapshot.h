@@ -7,7 +7,6 @@
  *          스레드: 게임 스레드에서만 쓴다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -16,6 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"

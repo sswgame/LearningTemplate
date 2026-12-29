@@ -3,6 +3,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Log/Logger.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 

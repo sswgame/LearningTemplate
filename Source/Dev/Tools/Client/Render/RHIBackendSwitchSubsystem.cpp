@@ -15,7 +15,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
@@ -442,7 +441,7 @@ namespace sw
             return;
         SW_LOG_WARNING_ID( "RHIBackendSwitchSubsystem.HoldingRenderThreadMs", "Holding the render thread %# ms before removing the device (rhi.removeDevice <ms>) - the driver wait a real TDR spends before the first device-lost result",
                            waitMilliseconds );
-        SystemMonotonicClock::sleep( Duration::fromMilliseconds( waitMilliseconds ) );
+        MonotonicClock::sleep( Duration::fromMilliseconds( waitMilliseconds ) );
         if ( device.debugRemoveDevice() == false )
             SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.RemoveDeviceMsBackend", "rhi.removeDevice <ms>: this backend cannot remove its device; only the wait ran" );
     }

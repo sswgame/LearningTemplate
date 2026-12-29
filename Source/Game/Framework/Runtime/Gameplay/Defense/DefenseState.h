@@ -7,7 +7,6 @@
  *          서버가 있는 게임은 누름 · 자세를 입력 명령으로 받아 서버의 시뮬레이션에서 판정합니다(이 형식은 클라이언트 시각을 받지 않습니다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -15,6 +14,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"

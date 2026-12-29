@@ -5,10 +5,10 @@
  *          물리(캐릭터 · 강체) · 애니메이션 · 이펙트 · 소리가 같은 시계를 읽습니다(Godot 노드 서브트리 설정 자리).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"

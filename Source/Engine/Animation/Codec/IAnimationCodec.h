@@ -5,12 +5,12 @@
  *          언리얼의 `UAnimBoneCompressionCodec`, Godot 의 PhysicsServer 처럼 구현을 교체할 수 있게 하는 경계다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Skeletal/Pose.h"
 

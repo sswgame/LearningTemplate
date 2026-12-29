@@ -693,8 +693,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     float32 CitySimulation::update( GameSeconds frameTime, float32 timeScale )
     {
-        constexpr int32      kMaxStepsPerFrame = 1024; // 한 프레임 상한이 5 초라 빨리 감기는 수백 걸음을 낸다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 그보다 넉넉히 자른다
-        const FixedStepRange stepRange         = _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
+        constexpr int32                 kMaxStepsPerFrame = 1024; // 한 프레임 상한이 5 초라 빨리 감기는 수백 걸음을 낸다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 그보다 넉넉히 자른다
+        const FixedStepTimer::StepRange stepRange         = _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
         for ( const StepSeconds stepTime : stepRange )
         {
             stepFixed( stepTime );

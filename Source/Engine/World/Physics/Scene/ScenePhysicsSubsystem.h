@@ -16,7 +16,6 @@
  *          만든 바디도 사용자 값에 오브젝트 id 를 실으면 그 오브젝트가 이벤트를 받습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
@@ -24,6 +23,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 

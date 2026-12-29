@@ -5,11 +5,11 @@
  *          (몬스터 헌터 와일즈도 퀘스트 · 휴식 뒤에 환경이 바뀝니다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

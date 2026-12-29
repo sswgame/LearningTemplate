@@ -10,11 +10,11 @@
  *          스켈레탈 애니메이터의 그래프 전이(`AnimationBlendMode::Inertialization`)가 쓰고, 레이어 경로도 같은 객체 하나를 레이어마다 두면 된다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

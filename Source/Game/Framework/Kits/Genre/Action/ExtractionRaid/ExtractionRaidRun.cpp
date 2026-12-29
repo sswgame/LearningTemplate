@@ -3,10 +3,10 @@
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidRun.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"

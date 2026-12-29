@@ -18,13 +18,13 @@
  *          `<Pattern>` 은 적 · 우두머리의 패턴(`AIPatternDef`)이고 `<Monster pattern>` 이 가리킨다. 패턴이 있는 종은 액션 룸이 걷기 · 쏘기 · 닿은 피해를 패턴으로 돌린다(`ActionCombatRoom`).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"

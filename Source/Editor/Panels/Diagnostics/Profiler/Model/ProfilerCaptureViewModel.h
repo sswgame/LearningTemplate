@@ -5,11 +5,11 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/IClock.h"
 
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerScopeHistory.h"

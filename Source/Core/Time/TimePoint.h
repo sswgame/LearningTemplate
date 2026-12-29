@@ -7,9 +7,9 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/CalendarDate.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include <limits>
@@ -50,6 +50,13 @@ namespace sw
         constexpr int64 toSeconds() const noexcept
         {
             return MathUtil::floorDivide( _count, constant::time::kMillisecondsPerSecond );
+        }
+
+        /** @brief 밀리초로 자른 단조 시각입니다. 나노초 단조 시각(`MonotonicNanoseconds`)에만 있다. */
+        template <typename TTag = TClockTag, std::enable_if_t<std::is_same_v<TTag, MonotonicClockTag> && kTickNanoseconds == 1, int> = 0>
+        constexpr MonotonicMilliseconds toMilliseconds() const noexcept
+        {
+            return MonotonicMilliseconds{ _count / constant::time::kNanosecondsPerMillisecond };
         }
 
         /** @brief 이 시각이 기간 [@p start, @p end) 안이면 true 입니다. @p end 가 기준점(0)이면 끝이 열려 있다(판매 · 점검 · 공지 기간의 데이터 규약). 유닉스 시각에만 있다. */

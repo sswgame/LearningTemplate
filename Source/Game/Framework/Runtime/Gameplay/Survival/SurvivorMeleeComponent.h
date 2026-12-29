@@ -3,11 +3,11 @@
  * @brief 생존자의 근접 공격입니다. 폰 버튼으로 손이 닿는 가장 가까운 감염체를 때리거나 다리를 걷어찹니다(Project Zomboid 의 무기 휘두르기 · 밀치기).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

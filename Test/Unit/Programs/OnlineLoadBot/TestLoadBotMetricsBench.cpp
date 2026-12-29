@@ -67,7 +67,7 @@ namespace
             ManualClock       clock{ MonotonicMilliseconds{ 0 } };
             LoadBotRunnerDesc settings;
             settings._serverAddress = NetAddress::makeLoopback( 1 );
-            settings._pClock        = &clock;
+            settings._clock         = clock;
             LoopbackStreamNetwork        network;
             unique_ptr<IStreamTransport> transport = network.createTransport();
             LoadBotRunner                runner;

@@ -3,7 +3,6 @@
  * @brief 던전과 보스 룸용 실시간 클리어 게이트 전투입니다(던그리드 스타일의 아이디어).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -14,6 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

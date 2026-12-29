@@ -4,11 +4,11 @@
  * @details 활성 프리셋, 모드 상태, 블렌드 스택, 감쇠, 흔들림을 시간으로 굴린다. 컴포넌트와 씬은 모른다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 

@@ -3,11 +3,11 @@
  * @brief 항구 심부름꾼 미니게임의 도보 총격입니다. 심부름꾼과 밀수꾼이 같은 컴포넌트를 쓰고, 발사 버튼이 있으면 사람이, 없으면 스스로 쏩니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"

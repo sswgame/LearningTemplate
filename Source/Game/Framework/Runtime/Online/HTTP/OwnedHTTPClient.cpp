@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 
-#include "Core/Time/IClock.h"
-
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -13,7 +11,7 @@
 
 namespace sw
 {
-    OwnedHTTPClient::OwnedHTTPClient( const IClock& clock, HTTPProtocolMode protocolMode )
+    OwnedHTTPClient::OwnedHTTPClient( ClockReference clock, HTTPProtocolMode protocolMode )
         : _listTLSContext{}
         , _client{ clock }
         , _protocolMode{ protocolMode }

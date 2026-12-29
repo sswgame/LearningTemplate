@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/RateAccumulator.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"

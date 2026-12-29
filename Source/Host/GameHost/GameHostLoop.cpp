@@ -7,6 +7,7 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/Module/IDevToolsModule.h"

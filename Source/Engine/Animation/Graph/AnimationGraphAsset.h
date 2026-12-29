@@ -4,7 +4,6 @@
  * @details 원소마다 받는 칸은 스키마(`AnimationGraphParams.h`)의 `PROPERTY` 가 정본이고 `XMLFields::readProperties` · `writeProperties` 가 읽고 쓴다. 여기 코드는 칸 사이의 의미만 본다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -14,6 +13,7 @@
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"

@@ -4,7 +4,6 @@
 
 #include "Core/Base/atomic.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -51,7 +50,7 @@ namespace sw
         const int32 milliseconds = _pendingStallMilliseconds.exchange( 0, std::memory_order_relaxed );
         if ( milliseconds <= 0 )
             return;
-        SystemMonotonicClock::sleep( Duration::fromMilliseconds( milliseconds ) );
+        MonotonicClock::sleep( Duration::fromMilliseconds( milliseconds ) );
     }
 
     SW_DEV_COMMAND( ProfileStall, "profile.stall", "profile.stall <ms>", "Hold the next game thread frame for that many milliseconds (profiler spike checks)",

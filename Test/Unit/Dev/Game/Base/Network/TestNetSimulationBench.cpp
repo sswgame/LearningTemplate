@@ -72,9 +72,9 @@ namespace
             if ( NetSimulationHarnessTestAccess::stepUntil( harness, &isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() == false )
                 return false;
 
-            const MonotonicNanoseconds start = SystemMonotonicClock{}.now(); // 게임 층은 OS 시계 헤더(`Stopwatch`)를 보지 않는다 — 측정은 운영 시계를 이름으로 고른다
+            const MonotonicNanoseconds start = ClockReference::realTime().now(); // 게임 층은 OS 시계 헤더(`Stopwatch`)를 보지 않는다 — 측정은 실제 시계를 이름으로 고른다
             harness.stepTicks( kStepCount );
-            const int64 totalMicros = ( SystemMonotonicClock{}.now() - start ).toMicroseconds();
+            const int64 totalMicros = ( ClockReference::realTime().now() - start ).toMicroseconds();
             SW_LOG_INFO_ID( "NetSimulationBenchTest.StepCost", "%# client world(s): %# steps %# us (%# us per step)", clientCount, kStepCount, totalMicros, totalMicros / kStepCount );
             return harness.getClientCount() == static_cast<int32>( clientCount ) && NetSimulationHarnessTestAccess::isEveryClientConnected( harness );
         }

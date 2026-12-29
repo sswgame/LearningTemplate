@@ -1,7 +1,7 @@
 // SpellbookTest — 재료를 조합한 주문의 비용 · 초안 · 새기기 · 쓰기(마나 차감 · 시간 덮기 · 모자라면 아무것도 안 쓰기).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"

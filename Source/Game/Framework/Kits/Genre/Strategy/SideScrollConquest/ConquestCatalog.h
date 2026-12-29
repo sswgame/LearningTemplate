@@ -5,11 +5,11 @@
  * @details 자원 이름(나무, 철, 금 등)은 코드가 정하지 않는다. 비용과 수입은 `StatBlock`(`<Cost wood="20" gold="5"/>`)으로 읽는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

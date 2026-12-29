@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFenceWait.h"

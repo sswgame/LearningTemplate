@@ -2,9 +2,9 @@
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"

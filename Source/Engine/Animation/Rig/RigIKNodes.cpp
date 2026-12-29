@@ -3,7 +3,6 @@
 #include "Engine/Animation/Rig/RigIKNodes.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/StructRows.h"
 #include "Core/Log/LogOnce.h"
@@ -11,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigIKSolver.h"

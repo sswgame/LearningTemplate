@@ -8,11 +8,11 @@
  *          시나리오: `dev/game/automation/card_game/card_game.scenario.xml`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"

@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Base/FoundationThreadAccess.h"
 
@@ -131,7 +132,7 @@ namespace sw
         while ( _stop.isStopRequested() == false )
         {
             (void)flushDue();
-            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) ); // 1 ms 해상도 — 측정 도구라 바쁘게 돌지 않는다
+            MonotonicClock::sleep( Duration::fromMilliseconds( 1 ) ); // 1 ms 해상도 — 측정 도구라 바쁘게 돌지 않는다
         }
     }
 } // namespace sw

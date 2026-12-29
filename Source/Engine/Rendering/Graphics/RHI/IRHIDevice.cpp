@@ -13,6 +13,7 @@
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Diagnostics/BusyTimeAccumulator.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/ShutdownPhaseLog.h"
 #include "Core/Log/LogOnce.h"
@@ -21,7 +22,6 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/BusyTimeAccumulator.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

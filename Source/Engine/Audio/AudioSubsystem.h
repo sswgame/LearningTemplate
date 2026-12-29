@@ -10,6 +10,7 @@
  *       정하고(`tryResolveLayout`) 엔진을 그 레이아웃으로 만든 뒤 장치가 엔진을 당기기 시작합니다(`startOutput`). 장치가 그만큼의 채널을 갖지 않는 명시 모드는 오류로 멈춥니다.
  */
 #pragma once
+#include "Core/Algorithm/ExponentialBackoff.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -20,7 +21,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Subsystem/ToolState.h"
-#include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"

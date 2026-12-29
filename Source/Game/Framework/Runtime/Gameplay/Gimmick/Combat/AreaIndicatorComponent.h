@@ -6,13 +6,13 @@
  *          바탕(옅게)과 차오름(진하게) 띠는 임시 오브젝트 둘의 동적 메시이고 색은 인스턴스 값이다. 피해는 고정 스텝으로 센 시간이 차면 한 번이다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"

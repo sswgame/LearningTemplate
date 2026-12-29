@@ -7,13 +7,13 @@
  *          바꾸고, 그 위치에서 스팅어를 낸다. 클립은 구간 길이(마디 × 박자 × 박 길이)에 맞춰 만든다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Audio/Spatial/AudioSpatializer.h"

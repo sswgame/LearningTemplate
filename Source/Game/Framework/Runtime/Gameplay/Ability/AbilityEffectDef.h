@@ -3,7 +3,6 @@
  * @brief 게임플레이 이펙트입니다. 정의(데이터), 스펙(적용 한 번의 인스턴스), 실행 계산을 담습니다(언리얼의 `UGameplayEffect`, `FGameplayEffectSpec` 에 해당).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -14,6 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"

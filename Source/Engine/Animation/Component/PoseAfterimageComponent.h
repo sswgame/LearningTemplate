@@ -8,12 +8,12 @@
  *          비용 상한: 사본 수 × 그리기 호출 1 · 스킨 팔레트 1. 캡처는 간격마다 한 번(포즈 사본 + 팔레트 계산). 사본은 그림자를 내지 않게 머티리얼이 반투명이다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Curve/FloatCurve.h"

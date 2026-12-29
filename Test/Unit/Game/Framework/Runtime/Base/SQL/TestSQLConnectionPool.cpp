@@ -4,6 +4,7 @@
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/PagedArray.h"
+#include "Core/Time/Deadline.h"
 
 #include "Game/Framework/Runtime/Base/SQL/SQLConnectionPool.h"
 

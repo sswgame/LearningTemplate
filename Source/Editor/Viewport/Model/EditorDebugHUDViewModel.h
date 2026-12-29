@@ -4,11 +4,11 @@
  * @details 그리기는 `EditorDebugHUDView`(View)가 이 값(섹션마다 적힌 줄 · 그래프)만 읽어 한다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

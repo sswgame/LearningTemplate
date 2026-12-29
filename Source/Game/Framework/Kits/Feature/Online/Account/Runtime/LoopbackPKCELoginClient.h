@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    class IClock;
+    class ClockReference;
     class INetSecurityProvider;
     class IStreamTransport;
     struct StreamTransportDesc;
@@ -50,8 +50,8 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
 
-        /** @param clock 토큰 요청(HTTP)의 시한을 재는 단조 시계입니다. 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        explicit LoopbackPKCELoginClient( const IClock& clock );
+        /** @param clock 토큰 요청(HTTP)의 시한을 재는 단조 시계입니다. 빌린 시계는 이 객체보다 오래 살아야 합니다. */
+        explicit LoopbackPKCELoginClient( ClockReference clock );
         ~LoopbackPKCELoginClient() override;
 
         /**

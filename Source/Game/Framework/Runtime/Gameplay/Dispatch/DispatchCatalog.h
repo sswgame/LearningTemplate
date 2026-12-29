@@ -3,12 +3,12 @@
  * @brief 출동 서비스(구급 · 경찰 …)와 심각도마다 보내는 인원 · 봉쇄 차 · 무전 대사입니다(`*.dispatch.xml`).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"

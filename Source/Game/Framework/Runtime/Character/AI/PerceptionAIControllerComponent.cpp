@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

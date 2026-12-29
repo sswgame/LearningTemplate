@@ -3,7 +3,6 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/thread.h"
@@ -16,6 +15,8 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Deadline.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"

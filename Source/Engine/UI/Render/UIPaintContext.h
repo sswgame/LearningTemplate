@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 
@@ -20,7 +21,6 @@ namespace sw
 
     class CanvasPainter;
     class GlyphCache;
-    class IClock;
     class LocalizationSubsystem;
     class TextLayoutEngine;
     class Widget;
@@ -37,7 +37,7 @@ namespace sw
         vector<vector<uint32>>  _listPaintOrderByDepth; ///< 깊이마다의 그리기 순서(자식 인덱스)
         uint32                  _paintOrderDepth;       ///< 지금 칠하는 z 순서 패널의 깊이
         unique_ptr<UIPaintPass> _pPass;                 ///< 순회가 모은 목록과 스레드 칸마다의 배치기 · 칠하기 도구입니다(처음 쓸 때 만든다).
-        const IClock*           _pScheduleClock;        ///< 병렬로 나눌지 재는 시계(`ParallelSchedule::byCost`). nullptr 은 운영 시계이고 테스트가 제 시계를 넣는다.
+        ClockReference          _scheduleClock;         ///< 병렬로 나눌지 재는 시계(`ParallelSchedule::byCost`)입니다. 테스트가 제 시계를 넣는다.
 
         UIPaintScratch();
         ~UIPaintScratch();

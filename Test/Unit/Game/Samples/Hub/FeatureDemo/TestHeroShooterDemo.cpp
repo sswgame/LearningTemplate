@@ -1,7 +1,7 @@
 // HeroShooterDemoTest — 히어로 슈터 시연의 체간 일격(표식 둘) · 회생 표식 · 동료 부활과, 그것들이 올리고 식히는 전투 강도 단계(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

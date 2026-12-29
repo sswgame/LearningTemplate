@@ -4,11 +4,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"

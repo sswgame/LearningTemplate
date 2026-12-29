@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Time/Countdown.h"
-#include "Core/Time/PlaybackSegment.h"
+#include "Core/Time/RateAccumulator.h"
 
+#include "Engine/Animation/Core/PlaybackSegment.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 

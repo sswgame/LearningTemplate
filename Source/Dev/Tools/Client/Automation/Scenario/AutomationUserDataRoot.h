@@ -21,7 +21,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Deadline.h"
 
 namespace sw
 {

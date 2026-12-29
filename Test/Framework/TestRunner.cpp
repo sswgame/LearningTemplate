@@ -27,6 +27,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -450,7 +451,7 @@ namespace sw::test
                 Watchdog& watchdog = getWatchdog();
                 while ( stopToken.isStopRequested() == false )
                 {
-                    SystemMonotonicClock::sleep( Duration::fromMilliseconds( 100 ) );
+                    MonotonicClock::sleep( Duration::fromMilliseconds( 100 ) );
                     const int64 deadline = watchdog._deadlineNanoseconds.load( std::memory_order_acquire );
                     if ( deadline == 0 || MonotonicClock::now() < MonotonicNanoseconds{ deadline } )
                         continue;
@@ -553,6 +554,11 @@ namespace sw::test
     void TestRunner::reportFailure( string_view message, source_location location )
     {
         TestRunnerInternal::reportFailureOfType( location, message, &TestFailureTypes::_pAssertion );
+    }
+
+    void TestRunner::sleepBeforeRetry()
+    {
+        MonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
     }
 
     void TestRunner::countAssertion()
@@ -782,7 +788,7 @@ namespace sw::test
                     (void)process.terminate( 1 );
                     return;
                 }
-                SystemMonotonicClock::sleep( Duration::fromMilliseconds( 20 ) );
+                MonotonicClock::sleep( Duration::fromMilliseconds( 20 ) );
             }
         } );
         string         line;

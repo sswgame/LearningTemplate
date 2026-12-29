@@ -9,7 +9,6 @@
  *          장르 완결 루프 시나리오: `dev/game/automation/kit_demos/kit_demo_action_platformer.scenario.xml`, 부활: `dev/game/automation/kit_demos/kit_demo_respawn.scenario.xml`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -18,6 +17,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 

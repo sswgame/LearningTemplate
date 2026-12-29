@@ -1,7 +1,7 @@
 // NetSessionTicketLinkTest — 씬 넷 링크의 `_bTicketRequired` · `_bLocalPlayer` 는 세션을 연 인자에서 온다(nogpu, 루프백 포트 0).
 #include "pch.h"
 
-#include "Core/Concurrency/thread.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
@@ -321,7 +321,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening
     {
         server.update();
         client.update();
-        ThreadUtil::sleep( Duration::fromSeconds( 0.005 ) );
+        MonotonicClock::sleep( Duration::fromSeconds( 0.005 ) );
     }
     SW_EXPECT_EQUAL( 0, server.getConnectedCount() ); // 서버는 아직 아무것도 읽지 않았다
     SW_EXPECT_FALSE( client.getLostReason().has_value() );

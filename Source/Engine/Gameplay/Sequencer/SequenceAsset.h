@@ -7,7 +7,6 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -15,6 +14,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"

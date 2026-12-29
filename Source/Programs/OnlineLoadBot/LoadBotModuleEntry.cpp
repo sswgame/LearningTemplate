@@ -7,7 +7,7 @@
  *          - 부하 값(봇 수 · 늘리는 시간 · 길이)과 단계 나무는 시나리오 JSON 한 파일에서 온다(`_load` · `_listStep`).
  *          - `--clients=N` 은 시나리오의 봇 수를 N 으로 바꾼다(도착률 실행기는 도착률도 같은 비율로 — `LoadBotScenario::scaleToBotCount`). 부하 ctest(`OnlineLoadBot.load.<시나리오>.x<N>`)가 규모마다 준다.
  *          - `--local-server` 는 같은 프로세스에 서버 조립(`LoadBotLocalServer` — 전용 서버와 같은 `OnlineServerRuntime`)을 띄우고 루프백 TCP(플랫폼 전송, 평문)로 붙는다.
- *            키트 목록 · 옵션은 `--online-config`(`LoadBot.online.json`)를 전용 서버와 같은 로더로 읽는다. 포트 0 이면 OS 가 고른다. 서버 시각은 UTC 벽시계, 봇 지연은 주입한 `SystemMonotonicClock`.
+ *            키트 목록 · 옵션은 `--online-config`(`LoadBot.online.json`)를 전용 서버와 같은 로더로 읽는다. 포트 0 이면 OS 가 고른다. 서버 시각은 UTC 벽시계, 봇 지연은 실제 단조 시계(`LoadBotRunnerDesc::_clock`).
  *            시나리오에 `game_connect` 가 있으면 같은 서버가 루프백 게임 UDP 포트도 연다(평문, `--game` 계열 인자는 받지 않는다).
  *          - `--server` 는 전용 서버(`Server` 의 온라인 서비스)에 붙는다. 그 서비스 포트는 TLS 1.3 이므로 `--tls=<신뢰 PEM>` 을 함께 준다(값이 없으면 오류 - 개발용 인증서로 대신하지 않는다).
  *          - `--game` 은 그 전용 서버의 게임 UDP 포트다. 봇마다 로그인 뒤 접속 티켓을 받아 암호화로 붙는다. `--game-server-id` 는 티켓이 가리킬 서버(온라인 설정 `gameConnect._serverName`),
@@ -30,7 +30,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -255,9 +255,7 @@ namespace sw
                     return ProcessExitCode::UsageError;
                 }
 
-                SystemMonotonicClock clock; // 실행기가 빌린다. 먼저 선언한다
-                LoadBotRunnerDesc    runnerSettings;
-                runnerSettings._pClock = &clock;
+                LoadBotRunnerDesc  runnerSettings;
                 ServerConfig       storeConfig; // 로컬 서버가 빌린다(`--store-config`). 서버보다 먼저 선언한다
                 LoadBotLocalServer localServer;
                 int64              residentStartBytes = 0;
@@ -342,7 +340,7 @@ namespace sw
                 {
                     localServer.update( WallClock::nowUnixMilliseconds() );
                     bRunning = runner.update();
-                    SystemMonotonicClock::sleep( kIdleSleep );
+                    MonotonicClock::sleep( kIdleSleep );
                 }
 
                 const Duration elapsed = runner.getElapsed();

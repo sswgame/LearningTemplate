@@ -6,13 +6,13 @@
  *          입력 · 그리기 · 카메라는 `VelmoraHeroViewComponent` 다. 시나리오: `dev/game/automation/velmora/velmora_hero.scenario.xml`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"

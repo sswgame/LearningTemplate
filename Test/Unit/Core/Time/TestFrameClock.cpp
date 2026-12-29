@@ -46,9 +46,9 @@ namespace
     }
 
     /** @brief 만들 때 넘기는 정책(엔진에서는 `EngineConfig.json` 의 값)이다. 몫이 6 이 되게 둔다. */
-    FrameClockParams makeTimestepDefaults()
+    FrameClock::Params makeTimestepDefaults()
     {
-        return FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 };
+        return FrameClock::Params{ 0.1f, 1.0f / 60.0f, 6, 8 };
     }
 
     /** @brief 게임 걸음을 모두 돌리며 모은 합입니다. */
@@ -84,7 +84,7 @@ SW_TEST_CASE( FrameClockTest, VariableDeltaIsClampedAndSplitIntoFixedSteps )
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
     // 2의 거듭제곱 분수로 준다 — 몫이 부동소수 오차 없이 딱 떨어진다(0.25 / 0.0625 = 4).
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8, 8 } );
+    timeline.configure( FrameClock::Params{ 0.25f, 0.0625f, 8, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
@@ -106,7 +106,7 @@ SW_TEST_CASE( FrameClockTest, StepCountIsCappedAndTheOverflowIsDropped )
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
     // 0.25초가 쌓이면 4스텝이 필요하지만 상한은 2 — 0.125초가 남는다.
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 2, 8 } );
+    timeline.configure( FrameClock::Params{ 0.25f, 0.0625f, 2, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
@@ -125,7 +125,7 @@ SW_TEST_CASE( FrameClockTest, TimeScaleShrinksTheStepOrAddsSteps )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 16, 8 } );
+    timeline.configure( FrameClock::Params{ 0.25f, 0.0625f, 16, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
@@ -326,7 +326,7 @@ SW_TEST_CASE( FrameClockTest, UnconfiguredTimelineWaitsForTheConfiguredPolicy )
     // 정책만 본다 — 경과는 덮어쓴 프레임 시간으로 준다(벽시계를 재우지 않는다).
     const FrameTime frame = timeline.advance( 1.0f, RealSeconds{ kLongerThanAnyClamp.toSecondsFloat32() } );
 
-    const FrameClockParams policy = makeTimestepDefaults();
+    const FrameClock::Params policy = makeTimestepDefaults();
     SW_EXPECT_NEAR( policy._maxFrameDeltaTime, frame._deltaTime.count(), 0.0001f );
     SW_EXPECT_NEAR( policy._fixedDeltaTime, frame._fixedDeltaTime.count(), 0.0001f );
     SW_EXPECT_TRUE_MSG( frame._fixedStepCount <= policy._maxFixedStepPerFrame, "상한을 넘겨 스텝을 돌렸다" );
@@ -345,7 +345,7 @@ SW_TEST_CASE( FrameClockTest, StartRewindsTheTimerBeforeTheFirstFrame )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8, 8 } );
+    timeline.configure( FrameClock::Params{ 0.25f, 0.0625f, 8, 8 } );
 
     // 만든 시점과 루프 진입 사이에 시간이 흐른다.
     clock.advance( kLongerThanAnyClamp );
@@ -366,7 +366,7 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 } );
+    timeline.configure( FrameClock::Params{ 0.1f, 1.0f / 60.0f, 6, 8 } );
     timeline.start();
 
     for ( const float32 overrideSeconds : { 1.0f / 60.0f, 0.0166667f } )
@@ -390,7 +390,7 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
 SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
 {
     FrameClock timeline{ makeTimestepDefaults() };
-    timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 } );
+    timeline.configure( FrameClock::Params{ 0.1f, 1.0f / 60.0f, 6, 8 } );
     timeline.start();
     const FrameTime paused = timeline.advance( 0.0f, RealSeconds{ 0.02f } );
     SW_EXPECT_NEAR( 0.0f, paused._deltaTime.count(), 1e-6f );
@@ -408,7 +408,7 @@ SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
 SW_TEST_CHILD_ROLE( FrameClockTest, ZeroPolicyChild )
 {
     FrameClock timeline;
-    timeline.configure( FrameClockParams{ 0.1f, 0.0f, 6, 8 } );
+    timeline.configure( FrameClock::Params{ 0.1f, 0.0f, 6, 8 } );
     SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
 }
 

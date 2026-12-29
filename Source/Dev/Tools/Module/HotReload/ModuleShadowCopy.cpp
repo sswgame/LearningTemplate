@@ -3,7 +3,6 @@
 #include "Dev/Tools/Module/HotReload/ModuleShadowCopy.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -11,6 +10,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Module/HotReload/ModuleLibraryPatch.h"
 
@@ -133,7 +133,7 @@ namespace sw
         {
             if ( FileUtil::readFile( path, outBytes ).has_value() )
                 return true;
-            ThreadUtil::sleep( Duration::fromMilliseconds( ModuleShadowCopyInternal::kCopyRetryDelayMilliseconds ) ); // 재시도 간격: 링커 · 백신이 막 쓴 모듈 파일을 잠깐 쥔다(잠금이 풀렸다는 OS 알림이 없다)
+            MonotonicClock::sleep( Duration::fromMilliseconds( ModuleShadowCopyInternal::kCopyRetryDelayMilliseconds ) ); // 재시도 간격: 링커 · 백신이 막 쓴 모듈 파일을 잠깐 쥔다(잠금이 풀렸다는 OS 알림이 없다)
         }
         return false;
     }

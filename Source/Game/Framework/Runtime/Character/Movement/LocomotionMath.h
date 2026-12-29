@@ -4,10 +4,10 @@
  * @details 3인칭 슈터처럼 몸이 시점을 따라 돌고 다리는 이동 방향을 따르는 캐릭터(옆걸음 · 뒷걸음)가 씁니다. 좌표는 엔진과 같습니다(+Y 위, +Z 앞, 요는 +Z 에서 +X 쪽).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

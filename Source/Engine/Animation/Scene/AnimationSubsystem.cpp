@@ -3,11 +3,11 @@
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Animation/AnimationPlayer.h"

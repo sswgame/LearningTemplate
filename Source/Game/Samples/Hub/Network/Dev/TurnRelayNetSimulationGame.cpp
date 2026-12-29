@@ -9,12 +9,12 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"

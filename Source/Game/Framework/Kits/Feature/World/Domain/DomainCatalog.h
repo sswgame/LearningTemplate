@@ -3,13 +3,13 @@
  * @brief 영역 선포의 정의입니다(`*.domain.xml`). 참가자를 새 세계(하위 레벨)로 옮기는지, 제자리에 볼륨만 세우는지와 반경 · 시간 · 우선순위를 데이터로 정합니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

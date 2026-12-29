@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Time/RateAccumulator.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

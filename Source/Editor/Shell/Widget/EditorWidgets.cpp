@@ -3,7 +3,6 @@
 
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -17,6 +16,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"

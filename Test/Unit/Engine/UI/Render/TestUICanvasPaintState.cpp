@@ -367,7 +367,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, ParallelRepaintMatchesSerialPaint )
         layout._viewportSize = viewport;
         (void)UILayoutPass::update( tree, layout );
         UIPaintScratch scratch{};
-        scratch._pScheduleClock = &clock;
+        scratch._scheduleClock = clock;
         UIPaintContext context{};
         context._pScratch        = &scratch;
         context._pTextLayout     = &textLayout;

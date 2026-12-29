@@ -115,8 +115,7 @@ namespace
     {
         LoopbackStreamNetwork  _network{ 9u };
         MemoryServiceDatabase  _database{};
-        SystemMonotonicClock   _cacheClock{};
-        MemoryCacheDatabase    _cacheDatabase{ _cacheClock };
+        MemoryCacheDatabase    _cacheDatabase{ ClockReference::realTime() };
         LocalServerBusBroker      _broker{};
         test::OnlineTestServer _serverA{ _network, &_database, &_cacheDatabase, &_broker, kServer };
         test::OnlineTestServer _serverB{ _network, &_database, &_cacheDatabase, &_broker, kOther };

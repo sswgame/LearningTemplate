@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/Countdown.h"
+#include "Core/Time/RateAccumulator.h"
 
 #include "Engine/Base/WorldOrigin.h"
 

@@ -4,12 +4,12 @@
  * @details 입력은 `SurvivalCommand` 하나뿐이고 판이 검사합니다(서버 정본). 같은 씨앗 · 같은 기록을 다시 흘리면 같은 판이 됩니다(리플레이 · 상태 저장).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"

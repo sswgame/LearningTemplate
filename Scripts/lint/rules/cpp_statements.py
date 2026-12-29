@@ -300,7 +300,7 @@ BANNED_FACILITY = {
     # 규칙 26
     "optional": ("std::optional", "sw::optional"),
     # 규칙 23 — 자체 것과 섞이던 표준 이름(사용자 지시 2026-12-26)
-    "thread": ("std::thread · std::this_thread", "sw::thread · thread::id · ThreadUtil(getCurrentThreadID · yield · sleep) · Process::getUsableProcessorCount"),
+    "thread": ("std::thread · std::this_thread", "sw::thread · thread::id · ThreadUtil(getCurrentThreadID · yield) · MonotonicClock::sleep · Process::getUsableProcessorCount"),
     "condition": ("std:: 조건 변수", "sw::condition_variable"),
     "once": ("std::call_once", "함수 지역 static const"),
     "view": ("std::string_view", "sw::string_view · sw::wstring_view"),

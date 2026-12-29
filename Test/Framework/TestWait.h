@@ -8,7 +8,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/thread.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 
 #include "Framework/TestRunner.h"
@@ -27,7 +27,7 @@ namespace sw::test
         {
             if ( deadline.isExpired() )
                 return false;
-            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
+            sleepBeforeRetry();
         }
         return true;
     }

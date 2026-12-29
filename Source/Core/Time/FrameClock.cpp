@@ -19,12 +19,12 @@ namespace sw
     {
     }
 
-    FrameClock::FrameClock( const FrameClockParams& params )
+    FrameClock::FrameClock( const Params& params )
         : FrameClock{ params, ClockReference::realTime() }
     {
     }
 
-    FrameClock::FrameClock( const FrameClockParams& params, ClockReference clock )
+    FrameClock::FrameClock( const Params& params, ClockReference clock )
         : _clock{ clock }
         , _previousTime{ 0 }
         , _params{}
@@ -38,7 +38,7 @@ namespace sw
         configure( params );
     }
 
-    void FrameClock::configure( const FrameClockParams& params )
+    void FrameClock::configure( const Params& params )
     {
         // 설정 로드가 범위(Min)를 이미 본다. 틀린 값은 모든 구성에서 멈춘다. 단언만 두면 단언 없는 구성이 앞 정책(처음이면 0)을 남겨 델타 0 으로 시간이 멈춘다.
         // 시계 층(층 2)은 로그 아래라 아래 층 치명 오류를 쓴다(`FixedStepTimer::requireValidPolicy` 와 같다).

@@ -13,9 +13,9 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 

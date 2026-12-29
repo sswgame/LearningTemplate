@@ -6,7 +6,6 @@
  *          메트로배니아, 액션 플랫포머, 2D 소울라이크가 같은 몸을 씁니다. 셀레스테와 할로우 나이트의 조작감을 내는 규칙들입니다. 좌표는 +X 오른쪽, +Y 위, 단위는 타일이 아니라 월드 단위입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IdentityToken.h"
@@ -14,6 +13,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

@@ -94,12 +94,12 @@ namespace sw
             return fail( tlsContext.error() );
         _tlsContext = std::move( *tlsContext );
         // `begin` 은 이전 연결만 닫고 위에서 만든 전송 · TLS 는 남긴다.
-        const expected<void> begun = begin( std::move( request ), *_pTransport, OnlineClientSecurity::tls( *_tlsContext ), SystemMonotonicClock{}.nowMilliseconds() );
+        const expected<void> begun = begin( std::move( request ), *_pTransport, OnlineClientSecurity::tls( *_tlsContext ), ClockReference::realTime().nowMilliseconds() );
         if ( begun.has_value() == false )
             return fail( begun.error() );
         for ( ;; )
         {
-            const expected<AccountTicketStep> step = poll( SystemMonotonicClock{}.nowMilliseconds(), outCredentials );
+            const expected<AccountTicketStep> step = poll( ClockReference::realTime().nowMilliseconds(), outCredentials );
             if ( step.has_value() == false )
                 return unexpected( step.error() );
             if ( *step == AccountTicketStep::Received )

@@ -10,7 +10,6 @@
  *          장르 완결 루프 시나리오: `dev/game/automation/monster_hunt_rpg/monster_hunt_rpg_slice.scenario.xml`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -18,6 +17,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
+#include "Core/Time/RateAccumulator.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"

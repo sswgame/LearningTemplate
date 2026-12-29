@@ -73,7 +73,6 @@
   - (5) `OverlapInfo` · `CollisionInfo` · `HitInfo` · `AnimationNotifyInfo` 를 `GameObjectEvents.h` 로 모은다.
   - (6) 프레임 시스템의 수명 함수를 `acquireFrameSystem` · `releaseFrameSystem` 만 남긴다. 마지막 컴포넌트를 떼면 시스템이 떨어지는지 테스트한다.
   - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다. 서브시스템 틀 갈래와 겹치지 않게 한다.
-- `Core/Time` 의 형식을 정리한다(`w-time` 이 하는 중).
 - `Foundation/Network` 의 구조를 개편한다(사용자 지시 2026-12-30, 설계 끝). (1) ~ (4) 는 차례대로 하고, (5) ~ (7) 은 (3) 뒤에 따로 할 수 있다. `StreamFrameType::Cancel` 은 와이어에서 빼지 않는다.
   - (1) 같은 일을 하는 다른 함수가 있는 것(`receiveMessage` 둘 · `pollEvents` · `handleMessage`)과 껍데기 형식 둘 · 틀린 주석 여섯을 지운다. 테스트 도우미(`getProtocolID` · `peekPacketType` · `appendIpv4`)는 `Test/` 로 옮긴다. 게임이 쓸 기능은 남긴다: 요청 취소(`NetRequestClient::cancel` · `NetRequestServer::isCancelled` · `handleCancelFrame`), 핑 표시(`StreamMessageEndpoint::getRoundTripSeconds`). `isMessageTypeHandled` 는 부르는 곳을 보고 게임이 물을 값이면 남긴다(사용자 지적 2026-12-30).
   - (2) `Connection` 이 `Message` 를 include 하는 것을 끊고 `DevOnlineExtension` 을 `Core/Registry` 로 옮긴다.

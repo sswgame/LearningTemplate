@@ -3,10 +3,10 @@
  * @brief 숨바꼭질 한 라운드의 규칙입니다(MECCHA CHAMELEON · 프롭 헌트). 잡힌 사람은 술래 편이 되고, 잘못 찍으면 남은 시간이 줄며, 라운드마다 첫 술래가 바뀝니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"

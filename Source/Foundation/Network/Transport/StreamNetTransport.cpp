@@ -2,8 +2,8 @@
 
 #include "Foundation/Network/Transport/StreamNetTransport.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Concurrency/scoped_lock.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/StreamParseResult.h"

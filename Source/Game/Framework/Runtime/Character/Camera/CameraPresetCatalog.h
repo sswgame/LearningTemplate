@@ -9,7 +9,6 @@
  *          Cinemachine 의 가상 카메라(Body, Aim, Lens, Noise, Confiner, Deoccluder, Composer)와 Custom Blends, 언리얼의 카메라 모드와 SpringArm 을 참고했다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -18,6 +17,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"

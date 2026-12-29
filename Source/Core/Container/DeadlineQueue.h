@@ -12,11 +12,11 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include <algorithm>

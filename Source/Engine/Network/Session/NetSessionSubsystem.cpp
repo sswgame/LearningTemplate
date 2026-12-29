@@ -79,9 +79,6 @@ namespace sw
     {
         struct NetSessionSubsystemInternal
         {
-            /** @brief 라우터 보류 시한의 시계(`NetMessageRouter::ClockFunction`) — 프레임 장벽으로 도는 동안은 엔진 시계다. */
-            static MonotonicNanoseconds readRunClock() { return DeterministicRunUtil::getRunPolicy().getClock().now(); }
-
             /**
              * @brief 샤드 배치가 열 수 있는 모양인가입니다. 틀리면 오류 로그와 false 입니다(다른 배치로 대신 열지 않는다).
              * @details 클라이언트는 샤드 하나에 포트 나누기 · 스트림 포트가 없다. 서버 배치 규칙은 서버 설정 읽기와 같은 `ServerConfig::validateShardLayout` 하나가 본다.
@@ -744,7 +741,7 @@ namespace sw
         if ( policy.getFrameBarrier() == nullptr )
             return;
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        _router.setClock( &NetSessionSubsystemInternal::readRunClock );
+        _router.setClock( DeterministicRunUtil::getRunClock() );
         const MonotonicNanoseconds now = policy.getClock().now();
         for ( const unique_ptr<Shard>& shard : _listShard )
         {

@@ -3,10 +3,10 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"

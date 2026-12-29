@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 

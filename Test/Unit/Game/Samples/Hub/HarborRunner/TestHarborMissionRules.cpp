@@ -1,7 +1,7 @@
 // HarborMissionRulesTest — 항구 심부름꾼의 심부름 받기 · 심부름 셋(배달 · 미행 · 도주) 판정 · 벌금(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Samples/Hub/HarborRunner/HarborMissionRules.h"
 

@@ -2,8 +2,8 @@
 
 #include "Game/Samples/Hub/Shooter3D/ShooterWardRules.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

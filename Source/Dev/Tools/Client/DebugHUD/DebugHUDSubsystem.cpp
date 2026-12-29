@@ -3,7 +3,6 @@
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -13,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"

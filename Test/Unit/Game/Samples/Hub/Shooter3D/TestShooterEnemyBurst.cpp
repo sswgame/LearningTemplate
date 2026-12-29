@@ -1,7 +1,7 @@
 // ShooterEnemyBurstTest — 사격장 보스의 전용 공격 연사의 두 규칙: 어느 거리에서 휘두르기 대신 연사인가(서버의 시작 판단과 복제 모습의 클립 고르기가 같이 쓴다), 연사를 시작한 뒤 언제 몇 발이 나가는가. nogpu · 씬 없음.
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"

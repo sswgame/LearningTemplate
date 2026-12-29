@@ -86,50 +86,6 @@ namespace sw
     };
 
     /**
-     * @class FixedStepRange
-     * @brief 이번 프레임에 낼 스텝들입니다(`FixedStepTimer::consume`). 범위 `for` 가 스텝마다 길이를 주고, 수만 쓰면 `getCount()` 입니다.
-     */
-    class FixedStepRange
-    {
-    public:
-        class Iterator
-        {
-        public:
-            constexpr Iterator( StepSeconds step, int32 index )
-                : _step{ step }
-                , _index{ index }
-            {
-            }
-
-            constexpr StepSeconds operator*() const { return _step; }
-            constexpr Iterator&   operator++()
-            {
-                ++_index;
-                return *this;
-            }
-            constexpr bool operator!=( const Iterator& other ) const { return _index != other._index; }
-
-        private:
-            StepSeconds _step;
-            int32       _index;
-        };
-
-        constexpr FixedStepRange( StepSeconds step, int32 count )
-            : _step{ step }
-            , _count{ count }
-        {
-        }
-
-        constexpr Iterator begin() const { return Iterator( _step, 0 ); }
-        constexpr Iterator end() const { return Iterator( _step, _count ); }
-        constexpr int32    getCount() const { return _count; }
-
-    private:
-        StepSeconds _step;
-        int32       _count;
-    };
-
-    /**
      * @struct FixedStepTimer
      * @brief 프레임 시간을 쌓아 한 스텝이 찰 때마다 한 스텝을 냅니다. 한 프레임에 받는 시간은 한 프레임 상한에서 잘라, 디버거 정지 · 로딩 히치가 수천
      *        스텝이 되거나 따라잡느라 다음 프레임이 더 길어지는 악순환을 막습니다(그 순간은 느리게 흐른다).
@@ -143,6 +99,50 @@ namespace sw
     struct FixedStepTimer
     {
         static constexpr float32 kStepToleranceRatio = 1.0e-5f; ///< 누적 오차로 한 걸음이 밀리지 않게 보는 여유(걸음 길이 대비)
+
+        /**
+         * @class StepRange
+         * @brief 이번 프레임에 낼 스텝들입니다(`consume`). 범위 `for` 가 스텝마다 길이를 주고, 수만 쓰면 `getCount()` 입니다.
+         */
+        class StepRange
+        {
+        public:
+            class Iterator
+            {
+            public:
+                constexpr Iterator( StepSeconds step, int32 index )
+                    : _step{ step }
+                    , _index{ index }
+                {
+                }
+
+                constexpr StepSeconds operator*() const { return _step; }
+                constexpr Iterator&   operator++()
+                {
+                    ++_index;
+                    return *this;
+                }
+                constexpr bool operator!=( const Iterator& other ) const { return _index != other._index; }
+
+            private:
+                StepSeconds _step;
+                int32       _index;
+            };
+
+            constexpr StepRange( StepSeconds step, int32 count )
+                : _step{ step }
+                , _count{ count }
+            {
+            }
+
+            constexpr Iterator begin() const { return Iterator( _step, 0 ); }
+            constexpr Iterator end() const { return Iterator( _step, _count ); }
+            constexpr int32    getCount() const { return _count; }
+
+        private:
+            StepSeconds _step;
+            int32       _count;
+        };
 
         constexpr FixedStepTimer() = default;
         constexpr FixedStepTimer( float32 step, float32 maxFrameTime )
@@ -166,7 +166,7 @@ namespace sw
          * @details 스텝의 10 만분의 1 은 봐 줍니다 — 1/60 초 프레임을 1/180 초 스텝 셋으로 나눌 때 float 반올림으로 한 스텝이 다음 프레임으로 밀려
          *          2 · 4 스텝이 번갈아 나오지 않게 합니다. 걸음 수는 한 프레임 상한 ÷ 스텝으로 묶인다(쌓인 시간은 되돌릴 때도 그 상한까지만 받는다).
          */
-        constexpr FixedStepRange consume( GameSeconds deltaTime ) { return accumulate( deltaTime.count(), 1.0f, std::numeric_limits<int32>::max() ); }
+        constexpr StepRange consume( GameSeconds deltaTime ) { return accumulate( deltaTime.count(), 1.0f, std::numeric_limits<int32>::max() ); }
 
         /**
          * @brief 배속 @p timeScale 을 걸음 수로 냅니다. 한 프레임 상한은 실제 프레임 시간에 걸고 배속은 그 뒤에 곱한다. 한 번에 내는 걸음은 @p maxStepCount 까지다.
@@ -175,7 +175,7 @@ namespace sw
          *          배속에는 위 끝이 없어 걸음 상한을 따로 받는다. 상한에 닿으면 남은 밀림은 버려 멈춘 프레임 뒤에 쏟아지지 않는다(`Countdown::updateRepeatCount` 와 같은 규칙,
          *          언리얼 물리 서브스텝의 `MaxSubsteps` 자리).
          */
-        constexpr FixedStepRange consumeScaled( GameSeconds frameTime, float32 timeScale, int32 maxStepCount ) { return accumulate( frameTime.count(), timeScale, maxStepCount ); }
+        constexpr StepRange consumeScaled( GameSeconds frameTime, float32 timeScale, int32 maxStepCount ) { return accumulate( frameTime.count(), timeScale, maxStepCount ); }
 
         constexpr void reset() { _accumulator = 0.0f; }
         /** @brief 한 스텝의 길이입니다 — 스텝 안에서 흘리는 시간은 이 형식이라 프레임 시간(`GameSeconds`)과 섞이지 않습니다. */
@@ -215,11 +215,11 @@ namespace sw
                 FixedStepTimer::reportInvalidPolicy( step, maxFrameTime );
         }
 
-        constexpr FixedStepRange accumulate( float32 deltaTime, float32 timeScale, int32 maxStepCount )
+        constexpr StepRange accumulate( float32 deltaTime, float32 timeScale, int32 maxStepCount )
         {
             const bool bPositive = deltaTime > 0.0f && timeScale > 0.0f; // NaN 배속은 비교가 모두 거짓이라 여기서 걸러진다
             if ( bPositive == false )
-                return FixedStepRange( getStep(), 0 );
+                return StepRange( getStep(), 0 );
             _accumulator += MathUtil::min( deltaTime, _maxFrameTime ) * timeScale;
             const float32 tolerance = _step * kStepToleranceRatio;
             int32         stepCount = 0;
@@ -230,7 +230,7 @@ namespace sw
             }
             if ( _accumulator < 0.0f || _accumulator + tolerance >= _step )
                 _accumulator = 0.0f; // 걸음 상한에 닿아 남은 밀림은 버린다
-            return FixedStepRange( getStep(), stepCount );
+            return StepRange( getStep(), stepCount );
         }
 
     private:

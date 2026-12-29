@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 
 #include "Core/Concurrency/thread.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
@@ -58,7 +59,7 @@ namespace sw
         if ( iteration < kYieldCountBeforeSleep )
             ThreadUtil::yield();
         else
-            ThreadUtil::sleep( kSleep );
+            MonotonicClock::sleep( kSleep );
     }
 
     void RHITransferUtil::assertBlockingAllowed()

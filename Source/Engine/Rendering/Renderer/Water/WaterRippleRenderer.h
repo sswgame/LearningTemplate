@@ -11,13 +11,13 @@
  *          프레임 차례: `beginFrame`(걸음 · 창 정하기 — 엔진 상수 시드 앞) → `prepareFrame`(버퍼 · 원천 올리기 — 기록 전) → `simulate`(디스패치 — 프레임 시작).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"

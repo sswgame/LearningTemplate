@@ -3,7 +3,6 @@
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/MemoryBlock.h"
@@ -12,6 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskArgs.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 

@@ -18,6 +18,7 @@
  *          - 모든 콜백은 `update`(공유 모드는 `handleFrame`, `handleClosed`)를 부른 스레드에서 불린다.
  */
 #pragma once
+#include "Core/Algorithm/ExponentialBackoff.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
@@ -28,7 +29,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"

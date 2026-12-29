@@ -1,7 +1,7 @@
 // EXPECT-ERROR: 'waitMs'
 // EXPECT-ERROR: 'Ms'
 #pragma once
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

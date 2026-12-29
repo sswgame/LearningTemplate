@@ -3,7 +3,6 @@
  * @brief 복셀 월드의 1인칭 몸과 손(폰 쪽)입니다. 걷기, 점프, 헤엄(몸 충돌), 바라보는 블록 부수기(단단할수록 오래 걸립니다), 블록 놓기, 가방 · 제작 · 허기(`VoxelSurvivalState`)를 맡습니다. 같은 오브젝트에 있는 폰의 의도만 읽습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -14,6 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"

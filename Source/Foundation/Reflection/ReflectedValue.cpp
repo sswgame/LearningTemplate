@@ -3,7 +3,6 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/Color.h"
@@ -16,6 +15,7 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Base/ComponentHandle.h"

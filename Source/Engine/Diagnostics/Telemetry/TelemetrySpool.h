@@ -6,6 +6,7 @@
  *          언리얼 분석 공급자의 파일 큐(`FAnalyticsProviderET` 의 배치 플러시) · 유니티 Analytics 오프라인 큐와 같은 자리다.
  */
 #pragma once
+#include "Core/Algorithm/ExponentialBackoff.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/condition_variable.h"
@@ -14,7 +15,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/DedicatedWorker.h"
-#include "Core/Time/ExponentialBackoff.h"
 
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"

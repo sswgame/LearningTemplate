@@ -3,11 +3,11 @@
  * @brief 가방의 강화복을 입고 벗습니다. 동력 코어를 쓰며 물기를 막고, 동력이 다하면 무거운 껍데기가 됩니다(Fallout 의 Power Armor).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Component/Component.h"

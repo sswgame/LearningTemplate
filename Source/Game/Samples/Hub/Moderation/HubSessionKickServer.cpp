@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"

@@ -1,7 +1,7 @@
 // EXPECT-ERROR: Units = ns | us | ms | s | min | h
 // EXPECT-ERROR: '_delay'
 #pragma once
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

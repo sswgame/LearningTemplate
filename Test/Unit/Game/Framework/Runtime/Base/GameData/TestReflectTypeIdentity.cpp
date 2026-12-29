@@ -2,7 +2,7 @@
 // 표가 Game 층의 `BoundAssetRef` 까지 담으므로 그 헤더 옆에 둔다.
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/ThreadRole.h"

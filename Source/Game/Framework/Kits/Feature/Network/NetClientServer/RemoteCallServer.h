@@ -34,7 +34,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Time/TokenBucket.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
@@ -45,6 +45,7 @@
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/TokenBucket.h"
 #include "Foundation/Reflection/ReflectMetadataBox.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -231,16 +232,13 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
 
-        /** @brief 호출률 버킷이 읽는 단조 시계입니다. */
-        using ClockFunction = MonotonicNanoseconds ( * )();
-
         RemoteCallServer();
 
         /**
          * @brief 호출률 버킷의 시계를 바꿉니다(기본은 엔진 시계 `DeterministicRunUtil::getRunClock`). 테스트는 고정 시계를 넣어 실행 속도(ASan · 부하)가 버킷 판정을 바꾸지 않게 한다.
-         *        nullptr 은 받지 않는다(`SW_ASSERT`).
+         *        빌린 시계는 이 서버보다 오래 살아야 합니다.
          */
-        void setClock( ClockFunction pClock );
+        void setClock( ClockReference clock ) { _clock = clock; }
 
         /** @brief 보낼 창구 · 월드 세대를 묻는 라우터(필수, 직접 전달하는 테스트도 빈 라우터를 준다) · 호출률 상한을 받습니다. 상한이 0 이하이거나 함수별 상한이 `Server` 함수를 가리키지 않으면 오류를 남기고 false 입니다(기본값으로 대신하지 않는다). */
         [[nodiscard]] bool initialize( INetPeers* pPeers, const NetMessageRouter& router, const RemoteCallServerDesc& config );
@@ -305,7 +303,7 @@ namespace sw
         NetMessageWriter        _messageWriter;
         INetPeers*              _pPeers;
         const NetMessageRouter* _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
-        ClockFunction           _pClock;
+        ClockReference          _clock;
         SubscriptionList<>      _sessionSubscriptions; ///< 세션 대상의 구독
         SubscriptionList<>      _targetSubscriptions;  ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };

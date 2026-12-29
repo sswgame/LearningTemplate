@@ -5,13 +5,13 @@
  *          shortcut: 상태 바이트를 되읽으면 `WeaponState` 의 무기 · 탄 정의는 다시 묶어야 한다. 저장 · 복제하는 분대전이 생기면 `rebind` 를 둔다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"

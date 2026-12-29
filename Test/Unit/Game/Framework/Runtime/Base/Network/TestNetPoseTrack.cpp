@@ -1,7 +1,7 @@
 // NetPoseTrackTest — 호스트가 간격을 두고 보낸 여러 몸의 자세를 서버 시계 위에서 잇는 규칙(nogpu).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"

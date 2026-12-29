@@ -3,13 +3,13 @@
  * @brief 디퍼드 데칼(길 · 손상 · 때)입니다 — 상자 모양 투영으로 G버퍼의 알베도 · 노멀 · 머티리얼 칸을 마스크대로 덮습니다(언리얼 Deferred Decal · 유니티 HDRP Decal Projector).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

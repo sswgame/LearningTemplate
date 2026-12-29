@@ -6,10 +6,10 @@
  *          변수가 없으면(터미널 · 컨테이너 · Windows) 모든 알림이 하는 일이 없다. Windows 서비스의 상태 알림은 `WindowsServiceHost` 가 맡는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

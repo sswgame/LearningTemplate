@@ -5,10 +5,10 @@
  *          지점은 트리거의 진입 동작 `survival.checkpoint` 가 옮기고, 낙사 같은 즉사 구역은 `survival.die` 를 부릅니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"

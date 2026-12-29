@@ -1,6 +1,6 @@
 // EXPECT-ERROR: a Duration field takes its range only from another Duration field
 #pragma once
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

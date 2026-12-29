@@ -18,8 +18,7 @@ namespace sw
 
     BlockingHTTPClient::BlockingHTTPClient()
         : _sendMutex{}
-        , _clock{}
-        , _client{ _clock, HTTPProtocolMode::Negotiated }
+        , _client{ ClockReference::realTime(), HTTPProtocolMode::Negotiated }
     {
     }
 

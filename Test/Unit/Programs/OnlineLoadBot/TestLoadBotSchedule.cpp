@@ -275,7 +275,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerLaunchesAtTheRate )
     ManualClock           clock{ MonotonicMilliseconds{ 0 } };
     LoadBotRunnerDesc settings;
     settings._serverAddress = NetAddress::makeLoopback( 1 );
-    settings._pClock        = &clock;
+    settings._clock         = clock;
     LoopbackStreamNetwork        network;
     unique_ptr<IStreamTransport> transport = network.createTransport();
     LoadBotRunner                runner;
@@ -308,7 +308,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerRefusesRampUp )
     ManualClock           clock{ MonotonicMilliseconds{ 0 } };
     LoadBotRunnerDesc settings;
     settings._serverAddress = NetAddress::makeLoopback( 1 );
-    settings._pClock        = &clock;
+    settings._clock         = clock;
     LoopbackStreamNetwork        network;
     unique_ptr<IStreamTransport> transport = network.createTransport();
     LoadBotRunner                runner;
@@ -342,7 +342,7 @@ SW_TEST_CASE( LoadBotScheduleTest, RunLimitCountsUnfinishedBotsAsErrors )
     ManualClock       clock{ MonotonicMilliseconds{ 0 } };
     LoadBotRunnerDesc settings;
     settings._serverAddress = NetAddress::makeLoopback( silentTransport->getListenPort() );
-    settings._pClock        = &clock;
+    settings._clock         = clock;
     LoadBotRunner runner;
     SW_REQUIRE_TRUE( runner.initialize( botTransport.get(), *scenario, settings ).has_value() );
     SW_EXPECT_TRUE( runner.update() );
@@ -378,7 +378,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ServerCloseMidScenarioIsAnError )
     ManualClock       clock{ MonotonicMilliseconds{ 0 } };
     LoadBotRunnerDesc settings;
     settings._serverAddress = NetAddress::makeLoopback( silentTransport->getListenPort() );
-    settings._pClock        = &clock;
+    settings._clock         = clock;
     LoadBotRunner runner;
     SW_REQUIRE_TRUE( runner.initialize( botTransport.get(), *scenario, settings ).has_value() );
     SW_EXPECT_TRUE( runner.update() ); // 연결을 건다
@@ -417,7 +417,7 @@ SW_TEST_CASE( LoadBotScheduleTest, OnlyUnfinishedBotsCountTheCloseAsAnError )
         ManualClock       clock{ MonotonicMilliseconds{ 0 } };
         LoadBotRunnerDesc settings;
         settings._serverAddress = NetAddress::makeLoopback( bListening ? silentTransport->getListenPort() : uint16{ 1 } );
-        settings._pClock        = &clock;
+        settings._clock         = clock;
         LoadBotRunner runner;
         SW_REQUIRE_TRUE( runner.initialize( botTransport.get(), *scenario, settings ).has_value() );
         for ( int32 tick = 0; tick < 4; ++tick )

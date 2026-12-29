@@ -12,7 +12,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Time/TokenBucket.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
@@ -24,6 +23,7 @@
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/TokenBucket.h"
 #include "Foundation/Reflection/ReflectMetadataBox.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

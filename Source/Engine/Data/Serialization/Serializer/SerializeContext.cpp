@@ -2,7 +2,6 @@
 
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/DynamicBitset.h"
@@ -19,6 +18,7 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

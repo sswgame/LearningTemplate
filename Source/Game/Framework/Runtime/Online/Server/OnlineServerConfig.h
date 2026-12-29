@@ -11,7 +11,6 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
@@ -19,6 +18,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/System/Config/IConfig.h"
 

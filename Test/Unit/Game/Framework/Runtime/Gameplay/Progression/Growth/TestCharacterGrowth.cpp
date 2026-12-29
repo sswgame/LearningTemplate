@@ -1,7 +1,7 @@
 // AbilityLevelTest · CharacterGrowthTest — 걸려 있는 이펙트의 레벨 다시 계산, 배운 어빌리티의 저장 · 되돌리기, 성장 컴포넌트의 레벨 · 스탯 점수 · 스킬 랭크 · 숙련.
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"

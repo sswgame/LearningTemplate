@@ -1,7 +1,7 @@
 // ServerDrain — 오케스트레이터의 종료 신호만 접속이 비기를 기다리고, 기한이 되면 접속이 남아도 내려간다. 시각은 넘겨받아 기다리지 않는다.
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/Server/ServerDrain.h"

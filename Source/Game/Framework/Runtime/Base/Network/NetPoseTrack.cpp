@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

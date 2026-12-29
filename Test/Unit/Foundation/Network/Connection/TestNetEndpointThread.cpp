@@ -173,7 +173,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
                 // 신뢰 창이 차면 거절된다 — 잠깐 쉬었다가 다시(보내는 속도를 줄이는 쪽은 게임이다).
                 while ( client.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, message, NetSendMode::failOnFull() ) == 0 )
                 {
-                    ThreadUtil::sleep( Duration::fromMicroseconds( 200 ) );
+                    MonotonicClock::sleep( Duration::fromMicroseconds( 200 ) );
                 }
             }
         } );
@@ -200,7 +200,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
             {
                 if ( server.receiveMessage( connectionID, channel, buffer ) == false )
                 {
-                    ThreadUtil::sleep( Duration::fromMicroseconds( 100 ) );
+                    MonotonicClock::sleep( Duration::fromMicroseconds( 100 ) );
                     continue;
                 }
                 const int32 sender         = NetEndpointThreadTestInternal::readInt( buffer, 0 );
@@ -281,7 +281,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
             const vector<uint8> message = NetEndpointThreadTestInternal::makeTaggedMessage( -1, sequence );
             (void)server.send( NetSendTarget::all(), NetChannelType::Unreliable, message.data(), static_cast<int32>( message.size() ) );
             ++sequence;
-            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) ); // 클라이언트는 꺼내지 않는다 — 받은 큐 상한(1 MiB)에 닿지 않을 만큼만
+            MonotonicClock::sleep( Duration::fromMilliseconds( 1 ) ); // 클라이언트는 꺼내지 않는다 — 받은 큐 상한(1 MiB)에 닿지 않을 만큼만
         }
     } );
     // 꺼내는 스레드 — 끊김 사건을 꺼내 슬롯을 놓는다(`pollInbound`).
@@ -296,7 +296,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
             {
                 disconnectedCount.fetch_add( event._type == NetEndpointEvent::Type::Disconnected ? 1 : 0 );
             }
-            ThreadUtil::sleep( Duration::fromMicroseconds( 100 ) );
+            MonotonicClock::sleep( Duration::fromMicroseconds( 100 ) );
         }
     } );
 

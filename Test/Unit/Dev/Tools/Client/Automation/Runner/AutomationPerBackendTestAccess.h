@@ -3,7 +3,7 @@
  * @brief 테스트가 `AutomationPerBackend` 의 비공개 함수와 값을 보는 곳입니다. 테스트(`Test/`)만 include 한다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 

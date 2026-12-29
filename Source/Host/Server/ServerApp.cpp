@@ -38,7 +38,6 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/FrameClock.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Frame/EngineFrameHooks.h"
@@ -675,7 +674,7 @@ namespace sw
             return GameStepFlow::Continue;
         // 일시정지에서는 게임 틱만 멈춘다. 서버는 살아 있으므로 상태 확인 박동은 계속 보내(감시자가 재시작하지 않게 한다). 재개할 때 밀린 틱을 몰아서 돌지 않게 마감을 지금으로 바꾼다.
         _server._observability.markAlive( MonotonicClock::now() );
-        SystemMonotonicClock::sleep( _server._tickInterval );
+        MonotonicClock::sleep( _server._tickInterval );
         _deadline = MonotonicClock::now();
         return GameStepFlow::EndFrame;
     }

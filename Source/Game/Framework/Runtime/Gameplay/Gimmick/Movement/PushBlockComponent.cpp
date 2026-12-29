@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/Component.h"

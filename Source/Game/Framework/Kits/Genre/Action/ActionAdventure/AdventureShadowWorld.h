@@ -7,12 +7,12 @@
  *          돌아갈 틈을 남긴다, 막힌 자리로는 넘어가지 못한다. 메트로이드 프라임 2 — 어둠의 공기는 등불 밖에서 체력을 깎는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
 

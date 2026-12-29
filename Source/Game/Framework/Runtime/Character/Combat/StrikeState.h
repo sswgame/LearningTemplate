@@ -6,12 +6,12 @@
  *          빌린 것: 세키로의 처치 표시(여러 번 처치), 몬스터 헌터의 부위 절단 · 상처, 33 원정대의 "브레이크는 강타만", 로스트아크의 카운터 · 백 어택.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

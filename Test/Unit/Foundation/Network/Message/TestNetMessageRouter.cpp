@@ -2,6 +2,7 @@
 
 #include "Core/Delegate/Subscription.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/IClock.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
@@ -208,32 +209,21 @@ namespace
         }
     };
 
-    /** @brief 테스트가 정하는 시계입니다 — 보류 시한이 실행 속도와 무관하다. */
-    struct HoldTestClock
-    {
-        static MonotonicNanoseconds& getNow()
-        {
-            static MonotonicNanoseconds s_now{}; // NOLINT(sw-mutable-static): 시계 함수 포인터가 읽는 테스트 값이다
-            return s_now;
-        }
-        static MonotonicNanoseconds readNow() { return getNow(); }
-    };
-
     /** @brief 서버 · 클라이언트 라우터 짝입니다. */
     struct HoldTestFixture
     {
         test::LoopbackCluster _pair{ 83u };
+        ManualClock           _holdClock{ MonotonicMilliseconds{ 0 } }; ///< 보류 시한의 시계 — 실행 속도와 무관하다
         NetMessageRouter      _serverRouter{};
         NetMessageRouter      _clientRouter{};
 
         HoldTestFixture()
         {
-            HoldTestClock::getNow() = MonotonicNanoseconds{};
             NetTestUtil::addServerAndClient( _pair, NetEndpointDesc{} );
             SW_REQUIRE_TRUE( _pair.getServer().listen() );
             SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-            _serverRouter.setClock( &HoldTestClock::readNow );
-            _clientRouter.setClock( &HoldTestClock::readNow );
+            _serverRouter.setClock( _holdClock );
+            _clientRouter.setClock( _holdClock );
             pollAll();
         }
 
@@ -986,7 +976,7 @@ SW_TEST_CASE( NetMessageRouterTest, FailedHeldMessagesAreReportedToTheSender )
     fixture.send( 7, 1 );
     fixture.pollAll();
     SW_EXPECT_EQUAL( 1, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
-    HoldTestClock::getNow() = MonotonicNanoseconds{} + Duration::fromMilliseconds( 1001 );
+    fixture._holdClock.advance( Duration::fromMilliseconds( 1001 ) );
     SW_EXPECT_LOG( "Net.RouterDeliveryFailed" );
     fixture.pollAll();
     SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );

@@ -2,7 +2,6 @@
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -10,6 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"

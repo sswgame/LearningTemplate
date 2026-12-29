@@ -12,7 +12,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -303,6 +303,8 @@ namespace sw::test
         /** @brief @p predicate 가 참이 될 때까지 기다립니다. @p timeout 이 지나면 false 입니다(`TestWait.h`). */
         template <typename FPredicate>
         [[nodiscard]] static bool waitUntil( FPredicate&& predicate, Duration timeout = kDefaultWaitTimeout );
+        /** @brief `waitUntil` 이 조건을 다시 보기 전에 1 ms 잡니다. 게임 층 테스트는 OS 시계 헤더를 볼 수 없어 몸통이 TestRunner.cpp 에 있다. */
+        SW_API static void sleepBeforeRetry();
         /** @brief 테스트용 깃발을 선언합니다. 수명을 적지 않으면 `FlagLifetime::Permanent` 입니다(`TestFlags.h`). */
         static FlagName declareTestFlag( const utf8* pName, FlagLifetime lifetime );
         /** @brief 테스트용 깃발 여럿을 선언합니다(`TestFlags.h`). */

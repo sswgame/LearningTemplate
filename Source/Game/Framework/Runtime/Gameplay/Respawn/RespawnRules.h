@@ -7,13 +7,13 @@
  *          동료 부활은 정책이 아니다 — 기절 · 부활 진행은 `HealthStateMachine` 이 갖고, 부활 흐름은 죽음에서만 시작한다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -2,7 +2,6 @@
 
 #include "Foundation/Reflection/PropertyInfo.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryBlock.h"
@@ -10,6 +9,7 @@
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"

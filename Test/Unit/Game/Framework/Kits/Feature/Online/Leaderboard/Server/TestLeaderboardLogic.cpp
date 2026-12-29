@@ -3,7 +3,7 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePointFwd.h"

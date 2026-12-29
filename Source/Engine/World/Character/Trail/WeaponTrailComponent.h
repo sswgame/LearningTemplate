@@ -6,12 +6,12 @@
  *          나이가 든 표본은 밑동이 끝으로 모여 가늘어진다(머티리얼의 정점 알파에 기대지 않는다). 색은 인스턴스 값(`setCustomData` 0 번)이다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"

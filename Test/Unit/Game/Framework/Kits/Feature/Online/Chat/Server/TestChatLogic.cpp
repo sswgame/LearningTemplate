@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"

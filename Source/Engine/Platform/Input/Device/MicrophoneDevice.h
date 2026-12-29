@@ -8,11 +8,11 @@
  *          Android 는 허락 전에 `open` 이 false 이고, 웹은 권한 대화가 비동기라 `open` 이 true 여도 허락 전에는 표본이 없다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

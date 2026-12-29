@@ -15,7 +15,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTP/IHTTPClient.h"
 
@@ -48,7 +47,6 @@ namespace sw
 
     private:
         mutex                   _sendMutex; ///< `send` 를 한 번에 하나로 묶는다
-        SystemMonotonicClock    _clock;     ///< 시한을 재는 시계. `_client` 가 빌리므로 먼저 선언한다
         OwnedHTTPClient _client SW_GUARDED_BY( _sendMutex );
     };
 } // namespace sw

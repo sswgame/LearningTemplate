@@ -11,8 +11,8 @@
 
 namespace sw
 {
-    OnlineProviderClients::OnlineProviderClients( const IClock& clock, const HTTP2ConnectionDesc& http2Settings )
-        : _pClock{ &clock }
+    OnlineProviderClients::OnlineProviderClients( ClockReference clock, const HTTP2ConnectionDesc& http2Settings )
+        : _clock{ clock }
         , _http2Settings{ http2Settings }
         , _listHTTPClient{}
     {
@@ -24,7 +24,7 @@ namespace sw
     }
 
     OnlineProviderClients::OnlineProviderClients( OnlineProviderClients&& other ) noexcept
-        : _pClock{ other._pClock }
+        : _clock{ other._clock }
         , _http2Settings{ other._http2Settings }
         , _listHTTPClient{ std::move( other._listHTTPClient ) }
     {
@@ -32,7 +32,7 @@ namespace sw
 
     expected<OwnedHTTPClient*> OnlineProviderClients::startHTTPClient( HTTPProtocolMode protocolMode )
     {
-        unique_ptr<OwnedHTTPClient>& client = _listHTTPClient.emplace_back( make_unique<OwnedHTTPClient>( *_pClock, protocolMode ) );
+        unique_ptr<OwnedHTTPClient>& client = _listHTTPClient.emplace_back( make_unique<OwnedHTTPClient>( _clock, protocolMode ) );
         HTTPClientDesc               settings; // 응답 본문 상한은 프로토콜과 무관한 기본값이다. HTTP/2 만 받는 제공자는 한 연결에 다중화하므로 동시 요청만 넓힌다
         if ( protocolMode == HTTPProtocolMode::RequireHTTP2 )
             settings._maxConcurrentRequests = HTTPConstant::kHTTP2MaxConcurrentRequests;

@@ -1,5 +1,5 @@
 #pragma once
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Time/TimePointFwd.h"
 

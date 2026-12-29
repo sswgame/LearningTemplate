@@ -4,11 +4,11 @@
  *        `LawState` 와 `CustodyState` 가 읽습니다. 자기 파일(`*.law.xml`)로 읽거나, 게임 키트의 카탈로그가 품고 자기 원소 읽기를 넘깁니다(`WesternCatalog`).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

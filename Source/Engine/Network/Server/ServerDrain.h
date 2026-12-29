@@ -4,9 +4,9 @@
  * @details 시각과 남은 수를 받기만 하는 값 형식이다. 접속을 세고 알리는 일은 서버 루프(`ServerApp`)가 한다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/Server/ShutdownSignal.h"

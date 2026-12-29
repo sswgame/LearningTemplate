@@ -4,12 +4,12 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

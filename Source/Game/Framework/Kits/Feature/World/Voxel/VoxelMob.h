@@ -3,13 +3,13 @@
  * @brief 어두운 땅에서 생겨 플레이어를 쫓는 밤의 몹입니다. 생성 시점 · 상한은 공용 `SpawnDirector`, 밝기는 `VoxelLight`, 걸음은 `VoxelBody` 를 씁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

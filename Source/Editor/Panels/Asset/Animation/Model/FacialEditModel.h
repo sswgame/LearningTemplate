@@ -8,7 +8,6 @@
  *          패널(`FacialPanel`)은 미리보기 씬 · 뷰포트를 쥐고 표 · 슬라이더 · 눈금자를 그리기만 한다. 씬은 패널이 넘긴다(모델은 씬을 갖지 않는다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -16,6 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"

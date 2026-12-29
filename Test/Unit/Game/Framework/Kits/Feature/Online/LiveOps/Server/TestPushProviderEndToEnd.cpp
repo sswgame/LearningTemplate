@@ -251,8 +251,7 @@ namespace
     /** @brief 가짜 FCM(토큰 주소와 보내기 주소)입니다. 평문 루프백이라 개발 빌드의 설정 읽기(`SecureURL::parseFromConfig`)만 받는다 - TLS 길은 APNs 와 영수증 끝단이 지난다. */
     struct FakeFCMEndpoint
     {
-        SystemMonotonicClock _clock{}; ///< 실제 소켓을 기다린다. `_server` 가 빌리므로 먼저 선언한다
-        HTTPServer           _server{ _clock };
+        HTTPServer           _server{ ClockReference::realTime() }; ///< 실제 소켓을 기다린다
         vector<string> _listAuthorization{};
         vector<string> _listSendBody{};
         int32          _tokenRequestCount{ 0 };
@@ -299,10 +298,9 @@ namespace
         FakeFCMEndpoint                             _fcm{};
         unique_ptr<test::ScopedEnvironmentVariable> _fcmEnv{};
         unique_ptr<test::ScopedEnvironmentVariable> _apnsEnv{};
-        SystemMonotonicClock                        _clock{};
         MemoryServiceDatabase                       _database{};
         MemoryServiceStore                          _store{ &_database };
-        MemoryCacheDatabase                         _cacheDatabase{ _clock };
+        MemoryCacheDatabase                         _cacheDatabase{ ClockReference::realTime() };
         MemoryCacheStore                            _cacheStore{ &_cacheDatabase };
         CacheStoreRouter                            _router{}; ///< 계정마다 알림 한도를 센다. 발송기보다 먼저 만들어 나중에 내려간다
         OnlineProviderGroup<PushProviderConfig>     _providers{};
@@ -346,7 +344,7 @@ namespace
             const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _apns.getTrustFile() );
             HTTP2ConnectionDesc          http2Settings;
             http2Settings._maxControlRepliesPerSecond = 32; // 온라인 서버 설정 파일의 값
-            expected<void> providers                  = OnlineProviderGroupTestAccess::initialize( _providers, providersFile, trustFile, _clock, http2Settings );
+            expected<void> providers                  = OnlineProviderGroupTestAccess::initialize( _providers, providersFile, trustFile, ClockReference::realTime(), http2Settings );
             if ( providers.has_value() == false )
                 return providers;
             LiveOpsKitConfig dispatcherConfig;
@@ -406,8 +404,7 @@ namespace
     /** @brief 가짜 APNs 에 @p protocolMode 묶음의 클라이언트로 요청 하나를 보내고 응답을 받습니다. 제공자와 같은 길(`OwnedHTTPClient` · 플랫폼 전송 · 신뢰 파일)이다. */
     HTTPClientResponse sendToFakeAPNS( FakeAPNSServer& server, HTTPProtocolMode protocolMode )
     {
-        const SystemMonotonicClock clock{};
-        OwnedHTTPClient            client{ clock, protocolMode };
+        OwnedHTTPClient            client{ ClockReference::realTime(), protocolMode };
         SW_EXPECT_TRUE( client.initialize( HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
         StringBuilder<constant::buffer::kMax64> url;
         url.appendFormat( "https://localhost:%#/3/device/%#", static_cast<int32>( server.getPort() ), kAPNSToken );

@@ -6,11 +6,11 @@
  *          지붕 광선은 데칼마다 매 프레임 쏘지 않는다 — 시간을 쌓아 `kWashIntervalSeconds` 마다 한 번 넣는다(피 · 흙이 씻기는 빠르기는 초 단위다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 

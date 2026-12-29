@@ -4,7 +4,6 @@
  * @details 토벌(갈무리 뒤) · 포획이면 `Win`, 쓰러짐이 한도를 넘으면 `Lose` 로 끝냅니다. 시나리오: `dev/game/automation/beast_hunt/`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -12,6 +11,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"

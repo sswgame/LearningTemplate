@@ -4,11 +4,11 @@
  * @details 진행(점수표 · 라운드 번호 · 이벤트)은 이 카탈로그를 빌려 읽는 `PartySeriesState` 가 가진다. 공유 카탈로그는 읽기 전용이라 판마다 정의를 옮겨 적지 않는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

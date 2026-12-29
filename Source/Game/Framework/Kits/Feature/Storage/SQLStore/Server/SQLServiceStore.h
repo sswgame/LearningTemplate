@@ -16,6 +16,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Base/SQL/SQLConnectionPool.h"

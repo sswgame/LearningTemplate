@@ -3,9 +3,9 @@
  * @brief 플레이어가 놓는 지뢰 · 인계철선입니다. 발밑에 놓고, 적이 감지 범위에 들면 터집니다. 곁에 적의 시체가 있으면 그 시체에 겁니다(부비트랩).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"

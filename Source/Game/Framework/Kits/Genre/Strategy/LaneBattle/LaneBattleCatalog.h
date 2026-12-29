@@ -3,11 +3,11 @@
  * @brief 공격로 대전(MOBA) 한 판의 데이터(`*.lanebattle.xml`)입니다. 챔피언 · 어빌리티 · 아이템 조합 · 유닛 수치와 맵 배치(공격로 · 건물 · 정글 · 수풀)를 읽습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

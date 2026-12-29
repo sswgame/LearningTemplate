@@ -4,11 +4,11 @@
  * @details shortcut: 채널은 이 프로세스가 가진 것뿐이다. 채널이 프로세스를 넘게 되면 좌석을 캐시 저장소로 옮긴다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 

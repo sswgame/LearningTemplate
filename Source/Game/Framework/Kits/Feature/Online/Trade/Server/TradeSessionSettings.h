@@ -3,8 +3,8 @@
  * @brief 거래 한 건의 시한 설정입니다. 키트 설정(`_mapKit` 의 `trade` 객체, `TradeOnlineServerKit.cpp`)이 담습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeTypes.h"
 

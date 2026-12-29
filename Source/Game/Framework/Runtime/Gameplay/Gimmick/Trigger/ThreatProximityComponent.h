@@ -3,11 +3,11 @@
  * @brief 적이 가까울수록 잡음이 커지는 라디오입니다(사일런트 힐). 세기(0..1)를 내고, 같은 오브젝트에 빛이 있으면 그 세기로 켜고, 잡음 소리를 세기만큼 잦게 냅니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"

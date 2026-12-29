@@ -3,9 +3,9 @@
  * @brief 같은 오브젝트의 `InteractorComponent` 를 사람 대신 누르는 봇 입력입니다(폭파 지점의 상대 편).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

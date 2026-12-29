@@ -7,11 +7,11 @@
  *          언리얼은 정적 조명 · 반사 캡처를 같은 빌드 틀(`FEditorBuildUtils::EditorBuild`)에서 돌리고, 유니티는 `Lightmapping.BakeAsync` 하나가 프로브 · 반사를 함께 굽는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

@@ -3,7 +3,6 @@
  * @brief 밤마다 생존자가 보지 못하는 자리에서 감염체 무리를 세워 거점으로 보냅니다(7 Days to Die 의 습격, 레프트 4 데드의 AI 디렉터 스폰 자리).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -13,6 +12,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"

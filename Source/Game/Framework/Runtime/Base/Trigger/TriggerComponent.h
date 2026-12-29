@@ -3,7 +3,6 @@
  * @brief 활성자가 들어오면 일을 하는 볼륨입니다(진입 동작 · 시퀀스). 트리거 콜라이더의 겹침과, 물리 몸이 없는 활성자를 위한 거리 판정을 한 벌로 둡니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -13,6 +12,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"

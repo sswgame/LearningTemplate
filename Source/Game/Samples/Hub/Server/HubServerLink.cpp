@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/Deadline.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"

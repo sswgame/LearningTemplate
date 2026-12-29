@@ -3,10 +3,10 @@
  * @brief 난입 — 처치 수가 차면 판 도중에 상대 저격수가 들어와 먼 자리에서 조준선을 비추다 쏩니다. 쓰러뜨리면 끝납니다(스나이퍼 엘리트의 Invasion 을 혼자 하는 판에 옮긴 것).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 

@@ -5,10 +5,10 @@
  *          있으면 멈추고, 아무도 없이 `kRollbackDelay` 가 지나면 마지막 확보 지점까지 뒤로 흐른다)를 따른다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 

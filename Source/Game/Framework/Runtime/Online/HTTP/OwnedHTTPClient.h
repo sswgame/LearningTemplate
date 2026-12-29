@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    class IClock;
+    class ClockReference;
     class ITLSContext;
 
     /**
@@ -27,10 +27,10 @@ namespace sw
     {
     public:
         /**
-         * @param clock 요청 시한을 재는 단조 시계입니다. 빌려 쓰므로 이 객체보다 오래 살아야 합니다.
+         * @param clock 요청 시한을 재는 단조 시계입니다. 빌린 시계는 이 객체보다 오래 살아야 합니다.
          * @param protocolMode 이 묶음의 호스트가 받는 프로토콜입니다. `RequireHTTP2` 인 묶음의 제공자는 요청에도 같은 값을 적는다(`HTTPClientRequest::_protocolMode`).
          */
-        OwnedHTTPClient( const IClock& clock, HTTPProtocolMode protocolMode );
+        OwnedHTTPClient( ClockReference clock, HTTPProtocolMode protocolMode );
         ~OwnedHTTPClient(); // `ITLSContext` 는 앞 선언이라 지우기는 .cpp 에서 한다
 
         OwnedHTTPClient( const OwnedHTTPClient& )            = delete;

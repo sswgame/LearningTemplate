@@ -205,10 +205,9 @@ namespace sw::editor
                 viewModel.gather( std::forward<TArgs>( args )... );
                 return;
             }
-            // 운영 시계는 PCH 의 IClock.h 에 있다. OS 시계 헤더(MonotonicClock.h)를 이 헤더의 include 상한 밖에서 더 끌어오지 않는다.
-            const MonotonicNanoseconds start = SystemMonotonicClock{}.now();
+            const MonotonicNanoseconds start = ClockReference::realTime().now();
             viewModel.gather( std::forward<TArgs>( args )... );
-            _gatherNanoseconds += static_cast<uint64>( ( SystemMonotonicClock{}.now() - start ).toNanoseconds() );
+            _gatherNanoseconds += static_cast<uint64>( ( ClockReference::realTime().now() - start ).toNanoseconds() );
         }
 
         /**

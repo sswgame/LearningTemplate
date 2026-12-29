@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Runtime/Character/Control/SeatPawnReplicationClient.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

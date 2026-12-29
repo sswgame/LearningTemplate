@@ -2,10 +2,11 @@
 
 #include "Editor/Shell/Backend/DrawSnapshotHandoff.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
+#include "Core/Time/Deadline.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/IClock.h"
 
 namespace sw::editor

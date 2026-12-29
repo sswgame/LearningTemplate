@@ -5,12 +5,12 @@
  *          같은 판이 됩니다(결정적 시뮬레이션 · 리플레이 · 상태 저장). 화면과 몸은 게임이 맡습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/StrategyBase/FogOfWar.h"

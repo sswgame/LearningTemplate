@@ -3,11 +3,11 @@
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

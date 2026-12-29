@@ -9,7 +9,6 @@
  *          좌표는 시뮬레이션 공간이고, 커브의 시간은 입자 수명의 비율(0..1)이다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -17,6 +16,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Asset/AssetRef.h"

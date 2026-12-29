@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

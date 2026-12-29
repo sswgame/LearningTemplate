@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"

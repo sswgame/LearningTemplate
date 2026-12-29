@@ -4,6 +4,7 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
+#include "Core/Diagnostics/BusyTimeAccumulator.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathUtil.h"
@@ -13,7 +14,6 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/BusyTimeAccumulator.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 

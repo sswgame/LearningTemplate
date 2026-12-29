@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/StrategyBase/FogOfWar.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

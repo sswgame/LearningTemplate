@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/Futex.h"
+#include "Core/Diagnostics/BusyTimeAccumulator.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -12,8 +13,6 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Time/BusyTimeAccumulator.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
@@ -55,7 +54,7 @@ namespace sw
                 int32 seconds = 0;
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( TimeLimitConfig::kMaxHangCommandSeconds ), seconds ) == false )
                     return DevCommandFailure::makeFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds ); // 성공 답이면 행 감시 시나리오가 멈추지 않은 실행을 멈춘 것으로 읽는다
-                SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
+                MonotonicClock::sleep( Duration::fromSeconds( seconds ) );
                 return DevCommandReply::okFormat( "the game thread was held for %# s", seconds );
             }
 

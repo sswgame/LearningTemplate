@@ -2,10 +2,10 @@
 
 #include "Game/Framework/Runtime/Character/Camera/CinematicCameraComponent.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"

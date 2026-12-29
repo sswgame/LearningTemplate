@@ -5,13 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/IClock.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
-    HTTPClient::HTTPClient( const IClock& clock )
+    HTTPClient::HTTPClient( ClockReference clock )
         : _clock{ clock }
         , _mutex{}
         , _mapSession{}

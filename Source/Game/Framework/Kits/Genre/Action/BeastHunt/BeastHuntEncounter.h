@@ -6,7 +6,6 @@
  *          평면은 XZ 이고 `float2` 의 y 가 z 입니다. 괴물이 보는 쪽 앞은 머리(`Front`), 뒤는 꼬리(`Back`), 점프 공격은 위(`High`)입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -15,6 +14,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"

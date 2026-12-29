@@ -4,7 +4,6 @@
  *        ImGui 를 모른다. 패널은 이것을 가지고 그리기만 한다(언리얼 에셋 편집기의 툴킷 · 뷰 분리, 유니티 UI Builder 의 문서 모델과 같은 선).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -13,6 +12,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 

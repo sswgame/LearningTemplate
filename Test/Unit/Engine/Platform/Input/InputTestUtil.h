@@ -4,7 +4,7 @@
  * @details 값은 테스트가 기대하는 숫자라 여기에 적는다. 엔진 설정 파일(`Config/Engine/EngineConfig.json` 의 `_input`)을 읽지 않으므로 그 파일을 고쳐도 단위 테스트의 판정은 그대로다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/System/Config/InputSettings.h"
 
