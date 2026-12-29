@@ -31,8 +31,8 @@ namespace sw
      *          공유 모드는 쓰기 우선이다: 기다리는 독점이 있으면 새 공유는 그 뒤에 선다(읽기가 이어져도 쓰기가 굶지 않는다).
      *          그래서 공유로 쥔 채 다시 공유로 잡으면 멈출 수 있고, 검사 구성은 그 재잠금을 늘 멈춘다.
      *          잠금 계약 분석(`SW_GUARDED_BY( _spinLock )`)이 보는 잠금이다 — 가드는 `scoped_lock<spin_lock>` · `shared_lock<spin_lock>`(`scoped_lock.h`).
-     *          검사 구성은 독점이면 주인 스레드 값 하나를 적어 두고, 공유면 `mutex` 의 쥔 잠금 목록에 넣는다(주인이 여럿이라 값 하나로 못 적는다). 독점은 쥔 잠금 수에
-     *          들지 않는다(다툼 없는 경로가 원자 연산 하나라 목록 비용이 구간보다 크다). 교착 검출기는 두 방식 모두 본다(`mutex::enableLockTracking`).
+     *          검사 구성은 두 방식 모두 `mutex` 의 쥔 잠금 목록에 넣는다 — 쥔 채 로그 · 쥐지 않은 스레드의 풀기 · 같은 스레드의 재잠금이 그 목록 하나로 걸린다.
+     *          교착 검출기도 두 방식 모두 본다(`mutex::enableLockTracking`). 배포 구성에는 목록이 없다.
      *          상수 초기화된다(정적 객체 소멸자 안에서도 쓸 수 있다).
      */
     class SW_CAPABILITY( "spin_lock" ) spin_lock
@@ -79,9 +79,7 @@ namespace sw
         void unlock() SW_RELEASE_LOCK() SW_NO_THREAD_SAFETY_ANALYSIS
         {
 #if defined( SW_DO_CHECKS )
-            _pOwnerToken.store( nullptr, std::memory_order_relaxed );
-            if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-                notifyReleased( LockMode::Exclusive );
+            recordReleased( LockMode::Exclusive );
 #endif
             const uint32 previous = _state.exchange( kStateFree, std::memory_order_release );
             if ( ( previous & kSleeperMask ) != 0 )
@@ -125,7 +123,7 @@ namespace sw
         void unlock_shared() SW_RELEASE_SHARED_LOCK() SW_NO_THREAD_SAFETY_ANALYSIS
         {
 #if defined( SW_DO_CHECKS )
-            recordSharedReleased();
+            recordReleased( LockMode::Shared );
 #endif
             // 마지막 하나는 잠든 깃발까지 한 번에 지운다. 수를 빼고 나서 깃발을 따로 지우면 그 사이 다른 스레드가 잠금을 얻고 풀고 지울 수 있다(지운 메모리를 만진다).
             uint32 state = _state.load( std::memory_order_relaxed );
@@ -162,18 +160,14 @@ namespace sw
         SW_API void wakeSleepers( uint32 previous );
 
 #if defined( SW_DO_CHECKS )
-        /** @brief 주인으로 적는 이 스레드의 값입니다. 산 스레드마다 다르다(Engine 이미지의 `spin_lock.cpp` 하나에 있다 — 헤더 `thread_local` 은 DLL 마다 따로 생긴다). */
-        [[nodiscard]] static const void* getOwnerToken() noexcept;
         /** @brief 이 스레드가 어느 방식으로든 쥐었는지입니다. */
         [[nodiscard]] SW_API bool isHeldByThisThread() const;
         /** @brief 이 스레드가 이미 쥐었으면 이유를 남기고 멈춥니다. 기다리기 앞에서 부릅니다(뒤면 검사 전에 제 자신을 기다린다). */
         SW_API void stopIfHeldByThisThread( LockMode requested ) const;
-        /** @brief 얻은 뒤 주인(독점) · 쥔 목록(공유)에 적고 교착 검출기에 알립니다. */
+        /** @brief 얻은 뒤 쥔 목록에 넣고 교착 검출기에 알립니다. */
         SW_API void recordAcquired( LockMode mode );
-        /** @brief 공유를 풀기 앞에서 쥔 목록에서 빼고 교착 검출기에 알립니다. 쥐지 않은 것을 풀면 멈춥니다. */
-        SW_API void recordSharedReleased();
-        /** @brief 풀기를 교착 검출기에 알립니다. 추적을 켠 실행에서만 부릅니다. */
-        SW_API void notifyReleased( LockMode mode );
+        /** @brief 풀기 앞에서 쥔 목록에서 빼고 교착 검출기에 알립니다. 쥐지 않았거나 다른 방식으로 쥔 것을 풀면 멈춥니다. */
+        SW_API void recordReleased( LockMode mode );
 #else
         void recordAcquired( LockMode /*mode*/ ) {}
 #endif
@@ -193,8 +187,7 @@ namespace sw
 
         atomic<uint32> _state{ kStateFree }; ///< 상태이자 `Futex` 가 잠드는 워드
 #if defined( SW_DO_CHECKS )
-        atomic<uint32>      _sleepingWaiterCount{ 0 }; ///< `Futex` 대기에 들어간 대기자 수(`_pOwnerToken` 앞 4 바이트 채움 자리라 크기는 늘지 않는다)
-        atomic<const void*> _pOwnerToken{ nullptr };   ///< 독점으로 쥔 스레드의 `getOwnerToken`(아니면 nullptr). 재잠금 검사만 읽는다
+        atomic<uint32> _sleepingWaiterCount{ 0 }; ///< `Futex` 대기에 들어간 대기자 수
 #endif
     };
 

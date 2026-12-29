@@ -44,8 +44,8 @@ namespace sw
             uint32                     _unregisterCount{ 0 };
             Delegate<void()>           _onNextTextureCreate;       ///< 다음 텍스처를 만드는 도중에 한 번 부른다(업로드와 겹친 다른 요청을 흉내 낸다)
             uint32                     _reserveCount{ 0 };         ///< 번호 예약 수
-            uint32                     _reserveHeldLockDepth{ 0 }; ///< 예약하는 동안 이 스레드가 쥔 `mutex` 수의 최대(검사 구성만 센다). 장치 호출은 잠금 밖이라 0 이어야 한다
-            Delegate<void()>           _onReserve;                 ///< 번호를 예약하는 동안 부른다(`spin_lock` 독점은 쥔 수에 들지 않아, 테스트가 여기서 그 잠금을 잡아 본다)
+            uint32                     _reserveHeldLockDepth{ 0 }; ///< 예약하는 동안 이 스레드가 쥔 `mutex` · `spin_lock` 수의 최대(검사 구성만 센다). 장치 호출은 잠금 밖이라 0 이어야 한다
+            Delegate<void()>           _onReserve;                 ///< 번호를 예약하는 동안 부른다(테스트가 여기서 캐시를 다시 읽는다 — 캐시 잠금을 쥐었으면 재잠금 검사가 멈춘다)
 
             /** @brief 번호 @p index 가 가리키는 텍스처입니다(산 칸이 아니면 0). */
             RHITextureHandle findTexture( RHITextureSRVIndex index ) const

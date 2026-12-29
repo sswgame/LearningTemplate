@@ -9,55 +9,36 @@
 namespace sw
 {
 #if defined( SW_DO_CHECKS )
-    namespace
-    {
-        /** @brief `spin_lock` 이 주인 스레드를 적는 값입니다(`spin_lock::getOwnerToken`). 주소만 쓴다(산 스레드마다 다르다). */
-        thread_local uint8 t_spinLockOwnerToken{ 0 };
-    } // namespace
-
     atomic<bool> spin_lock::_s_bLockTracking{ false };
-
-    const void* spin_lock::getOwnerToken() noexcept
-    {
-        return &t_spinLockOwnerToken;
-    }
 
     bool spin_lock::isHeldByThisThread() const
     {
-        return _pOwnerToken.load( std::memory_order_relaxed ) == getOwnerToken() || mutex::isHeldByThisThread( this );
+        return mutex::findHeldMode( this ) != nullptr;
     }
 
     void spin_lock::stopIfHeldByThisThread( LockMode requested ) const
     {
-        if ( isHeldByThisThread() == false )
+        const LockMode* const pHeldMode = mutex::findHeldMode( this );
+        if ( pHeldMode == nullptr )
             return;
-        const bool                    bHeldExclusive = _pOwnerToken.load( std::memory_order_relaxed ) == getOwnerToken();
         const ScopedLeafLockExemption exemption;
         SW_LOW_LEVEL_FATAL( "lock %p is locked again by the thread that holds it (held %s, requested %s) - sw::mutex and sw::spin_lock are not recursive, "
                             "so this thread would wait for itself forever. Release it before calling code that takes it again, or split out a *Locked function",
-                            static_cast<const void*>( this ), bHeldExclusive ? "exclusive" : "shared", requested == LockMode::Shared ? "shared" : "exclusive" );
+                            static_cast<const void*>( this ), *pHeldMode == LockMode::Shared ? "shared" : "exclusive", requested == LockMode::Shared ? "shared" : "exclusive" );
     }
 
     void spin_lock::recordAcquired( LockMode mode )
     {
-        if ( mode == LockMode::Exclusive )
-            _pOwnerToken.store( getOwnerToken(), std::memory_order_relaxed );
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
             mutex::notifyLockObserver( &LockHook::_pRecordAcquired, this, mode );
-        if ( mode == LockMode::Shared )
-            mutex::recordHeld( this, mode );
+        mutex::recordHeld( this, mode );
     }
 
-    void spin_lock::recordSharedReleased()
+    void spin_lock::recordReleased( LockMode mode )
     {
-        mutex::recordReleased( this, LockMode::Shared );
+        mutex::recordReleased( this, mode );
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyReleased( LockMode::Shared );
-    }
-
-    void spin_lock::notifyReleased( LockMode mode )
-    {
-        mutex::notifyLockObserver( &LockHook::_pRecordReleased, this, mode );
+            mutex::notifyLockObserver( &LockHook::_pRecordReleased, this, mode );
     }
 #endif
 

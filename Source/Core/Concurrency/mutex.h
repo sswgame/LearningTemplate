@@ -47,8 +47,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief `std::mutex` 와 모양(`lock` · `try_lock` · `unlock`, 상수 초기화)이 같은 독점 잠금입니다. 검사 구성에서 이 스레드가 쥔 잠금 목록에 듭니다.
-     * @details 잠그는 일은 `spin_lock` 하나가 한다(배포 4 바이트, 다툼 없으면 원자 연산 하나). `spin_lock` 과 다른 것은 진단이다: 쥔 수를 세어 "쥔 채 로그" 를 단언하고
-     *          (`getHeldLockDepth`), 쥐지 않은 스레드의 풀기를 멈추고, 실시간 구간의 잠금을 센다(`ScopedRealtimeSection`). 구간 안에서 다른 형식을 부르는 잠금은 이것을 쓴다.
+     * @details 잠그는 일과 진단(쥔 잠금 목록 · 재잠금 · 관찰자)은 `spin_lock` 하나가 한다(배포 4 바이트, 다툼 없으면 원자 연산 하나). `spin_lock` 과 다른 것은 공유 모드가 없고
+     *          `std::mutex` 모양이라는 점이다. 구간 안에서 다른 형식을 부르는 잠금은 이것을 쓴다.
      *          Abseil `absl::Mutex` 의 디버그 교착 검사도 스레드마다 쥔 잠금 목록으로 같은 스레드의 재잠금을 잡는다.
      */
     class SW_API SW_CAPABILITY( "mutex" ) mutex
@@ -103,25 +103,22 @@ namespace sw
         static void enableLockTracking();
 
         /**
-         * @brief 이 스레드가 지금 쥔 `mutex` 와 `spin_lock` 공유 잠금의 수입니다(`spin_lock` 독점은 세지 않는다). 검사 구성만 세고 배포 구성은 늘 0 입니다.
+         * @brief 이 스레드가 지금 쥔 `mutex` 와 `spin_lock`(독점 · 공유)의 수입니다. 검사 구성만 세고 배포 구성은 늘 0 입니다.
          * @details 관찰자(교착 검출기)의 훅 안에서는 0 입니다 — 검출기의 보고는 잠금 진단 자체라 잎 규칙 밖이다. 로거가 0 을 단언합니다.
          */
         static uint32 getHeldLockDepth();
 
     private:
-        friend class spin_lock; ///< 공유로 쥔 것을 이 목록에 넣고 뺀다
+        friend class spin_lock; ///< 쥔 것을 이 목록에 넣고 뺀다
 
         // 쥔 잠금 목록은 Engine 이미지의 TU 하나(`mutex.cpp`)에 있다 — 헤더에 두면 모듈 DLL 마다 따로 생겨 다른 모듈이 잡은 잠금을 못 본다.
 #if defined( SW_DO_CHECKS )
-        /** @brief @p pLock 이 이 스레드의 목록에 있는지입니다(어느 방식이든). */
-        static bool isHeldByThisThread( const void* pLock );
+        /** @brief 이 스레드의 목록에 있는 @p pLock 의 쥔 방식입니다. 쥐지 않았으면 nullptr 입니다. */
+        static const LockMode* findHeldMode( const void* pLock );
         /** @brief 얻은 @p pLock 을 이 스레드의 목록에 넣습니다. 목록이 차면 멈춥니다. */
         static void recordHeld( const void* pLock, LockMode access );
         /** @brief 푸는 @p pLock 을 목록에서 뺍니다. 쥐지 않았거나 다른 방식으로 쥔 것을 풀면 멈춥니다. */
         static void recordReleased( const void* pLock, LockMode access );
-#else
-        static void recordHeld( const void* /*pLock*/, LockMode /*access*/ ) {}
-        static void recordReleased( const void* /*pLock*/, LockMode /*access*/ ) {}
 #endif
 
         spin_lock _lock; ///< 첫 멤버다 — 주소가 `mutex` 와 같아 교착 검출기 · 쥔 목록의 키가 하나다
@@ -177,24 +174,19 @@ namespace sw
 
 #endif
 
-    // 재잠금 검사와 관찰자 알림은 `_lock` 이 한다. 여기서는 얻은 뒤 목록에 넣고 풀기 앞에서 뺀다. 주석 있는 `_lock` 을 부르지만 선언한 능력은 이 객체라 분석하지 않는다.
+    // 진단(쥔 목록 · 재잠금 · 관찰자)은 `_lock` 이 한다. 주석 있는 `_lock` 을 부르지만 선언한 능력은 이 객체라 분석하지 않는다.
     SW_NO_THREAD_SAFETY_ANALYSIS inline void mutex::lock()
     {
         _lock.lock();
-        recordHeld( this, LockMode::Exclusive );
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool mutex::try_lock()
     {
-        if ( _lock.try_lock() == false )
-            return false;
-        recordHeld( this, LockMode::Exclusive );
-        return true;
+        return _lock.try_lock();
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void mutex::unlock()
     {
-        recordReleased( this, LockMode::Exclusive );
         _lock.unlock();
     }
 } // namespace sw

@@ -576,7 +576,7 @@ namespace sw
         if ( bLoggedUnderLock )
         {
             ++t_reentryDepth.heldLockReport;
-            SW_LOW_LEVEL_ASSERT( bLoggedUnderLock == false, "Logged while holding a sw::mutex (%u held) - locks are leaf locks, log after releasing: %s",
+            SW_LOW_LEVEL_ASSERT( bLoggedUnderLock == false, "Logged while holding a sw::mutex or sw::spin_lock (%u held) - locks are leaf locks, log after releasing: %s",
                                  mutex::getHeldLockDepth(), event._pMessage != nullptr ? event._pMessage : "" );
             --t_reentryDepth.heldLockReport;
         }

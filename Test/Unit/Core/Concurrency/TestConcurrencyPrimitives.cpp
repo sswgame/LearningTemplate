@@ -375,7 +375,7 @@ SW_TEST_CASE( ScopedLockTest, HoldsOneLockAndSeveralOfMixedTypes )
     SW_EXPECT_FALSE( third.isLocked() );
     {
         scoped_lock guard{ first, second, third };
-        SW_EXPECT_EQUAL( base + kOne * 2, mutex::getHeldLockDepth() ); // spin_lock 독점은 쥔 수에 들지 않는다
+        SW_EXPECT_EQUAL( base + kOne * 3, mutex::getHeldLockDepth() );
         SW_EXPECT_TRUE( third.isLocked() );
     }
     SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
@@ -412,7 +412,7 @@ SW_TEST_CASE( ScopedLockTest, OppositeOrdersDoNotDeadlock )
     SW_EXPECT_EQUAL( kRepeatCount * 2, counter );
 }
 
-// 쥔 잠금 수는 검사 구성만 센다. 로거가 0 을 단언하는 잎 잠금 규칙의 근거다. spin_lock 은 공유만 센다.
+// 쥔 잠금 수는 검사 구성만 센다. 로거가 0 을 단언하는 잎 잠금 규칙의 근거다. spin_lock 은 독점 · 공유를 모두 센다.
 SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryTypeOfLock )
 {
     mutex            plain;
@@ -434,7 +434,7 @@ SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryTypeOfLock )
     }
     {
         scoped_lock<spin_lock> exclusive{ shared };
-        SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( base + kOne, mutex::getHeldLockDepth() );
     }
     SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
 }
@@ -500,6 +500,10 @@ namespace
             {
                 plain.unlock();
             }
+            else if ( scenario == "exclusive-unlock-not-held" )
+            {
+                shared.unlock();
+            }
         }
     };
 } // namespace
@@ -519,6 +523,7 @@ SW_TEST_CASE( MutexTest, TryLockByTheHolderFailsWithoutStopping )
         scoped_lock<spin_lock> guard{ shared };
         SW_EXPECT_FALSE( SpinLockTestUtil::tryLock( shared ) );
         SW_EXPECT_FALSE( SpinLockTestUtil::tryLockShared( shared ) );
+        SW_EXPECT_EQUAL( base + 1u, mutex::getHeldLockDepth() );
     }
     {
         shared_lock<spin_lock> guard{ shared };
@@ -575,6 +580,7 @@ SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._pTags = "slow", ._timeou
         {   "shared-exclusive",    "is locked again by the thread that holds it (held shared, requested exclusive)"},
         {      "shared-shared",       "is locked again by the thread that holds it (held shared, requested shared)"},
         {    "unlock-not-held",                         "by a thread that does not hold it that way (held nothing)"},
+        {"exclusive-unlock-not-held",                   "by a thread that does not hold it that way (held nothing)"},
     };
     for ( const Expectation& expectation : kArrExpectation )
     {
