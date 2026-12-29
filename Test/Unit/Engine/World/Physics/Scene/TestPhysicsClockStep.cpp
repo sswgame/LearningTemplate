@@ -591,7 +591,7 @@ SW_TEST_CASE( PhysicsClockStepTest, PartialSteps2DKeepStandingBodiesAndAdvanceSt
     SW_EXPECT_NEAR( expectedPosition._y, position._y, kTolerance );
 }
 
-/** @brief [PhysicsClockStepTest] 시계 누적기 하나가 틀린 리플레이 키는 거절하고 세계 누적기 · 스텝 수도 바꾸지 않는다 */
+/** @brief [PhysicsClockStepTest] 시계 누적기 하나나 컴포넌트 목록이 틀린 리플레이 키는 거절하고 세계 누적기 · 스텝 수도 바꾸지 않는다 */
 SW_TEST_CASE( PhysicsClockStepTest, RejectedRestoreLeavesTheClockUnchanged )
 {
     GameObjectManager      manager;
@@ -622,6 +622,15 @@ SW_TEST_CASE( PhysicsClockStepTest, RejectedRestoreLeavesTheClockUnchanged )
     vector<uint8> valid;
     SW_REQUIRE_TRUE( StateIO::writeBytes( layout, valid ) );
     SW_EXPECT_TRUE( physics.restoreSimulationState( span<const uint8>{ valid.data(), valid.size() }, context ) );
+    SW_REQUIRE_TRUE( physics.writeSimulationState( after ) );
+    SW_EXPECT_TRUE( after == valid );
+
+    // 시계는 맞고 컴포넌트 목록만 깨진 키도 시계를 바꾸지 않는다.
+    layout._stepCount       = 9;
+    layout._componentInputs = { 0xFF };
+    SW_REQUIRE_TRUE( StateIO::writeBytes( layout, broken ) );
+    SW_EXPECT_LOG( "ScenePhysicsSubsystem.SimulationStateUnread" );
+    SW_EXPECT_FALSE( physics.restoreSimulationState( span<const uint8>{ broken.data(), broken.size() }, context ) );
     SW_REQUIRE_TRUE( physics.writeSimulationState( after ) );
     SW_EXPECT_TRUE( after == valid );
 }

@@ -1062,7 +1062,12 @@ namespace sw
     {
         PhysicsSimulationState state;
         Archive                arch( bytes.data(), bytes.size() );
-        bool                   bRead = state.readState( arch ) && _stepClock.restore( state._clock );
+        // 컴포넌트 목록까지 모두 읽히는지 먼저 본다 — 거절한 키는 시계도 바꾸지 않는다.
+        PhysicsComponentStates steps;
+        PhysicsComponentStates inputs;
+        bool                   bRead = state.readState( arch ) && StateIO::readBytes( state._componentSteps.data(), state._componentSteps.size(), steps );
+        bRead                        = bRead && StateIO::readBytes( state._componentInputs.data(), state._componentInputs.size(), inputs );
+        bRead                        = bRead && _stepClock.restore( state._clock );
         // 컴포넌트의 스텝 상태는 여기서 한 번 입힌다 — 첫 물리 프레임 앞의 틱과 상태 해시가 마지막 걸음의 결과(캐릭터 속도)를 읽는다. 바디가 다시 선 뒤 한 번 더 입힌다(`applyPendingSimulationState`).
         // 입력 상태는 여기서만 입힌다 — 이 뒤의 틱이 쌓는 입력을 덮지 않는다.
         bRead = bRead && restoreComponentStates( false, span<const uint8>{ state._componentSteps.data(), state._componentSteps.size() }, context._mapObjectID, false );
