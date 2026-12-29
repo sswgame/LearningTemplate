@@ -418,7 +418,7 @@ SW_TEST_CASE( TradeServiceTest, MalformedBodiesAreRefused )
     TradeIDRequest idRequest;
     idRequest._tradeID = tradeID;
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.send( kBobSlot, TradeProtocol::Table::getIDOf<TradeRespondMethod>(), idRequest )._errorCode ); // 수락 칸이 없는 다른 메시지
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( kBobSlot, static_cast<uint16>( OnlineMethodRange::kTrade + 0x70 ), BitWriter{} )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( kBobSlot, static_cast<uint16>( TradeProtocol::kMethodRange + 0x70 ), BitWriter{} )._errorCode );
 
     SW_EXPECT_TRUE( fixture._arrSink[kAliceSlot]._listType.empty() );
     SW_EXPECT_TRUE( fixture.respond( kBobSlot, tradeID )._snapshot._state == TradeState::Open ); // 앞의 어느 요청도 초대를 건드리지 않았다

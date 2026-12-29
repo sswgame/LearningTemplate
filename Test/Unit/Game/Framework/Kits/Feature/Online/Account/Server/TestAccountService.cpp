@@ -326,7 +326,7 @@ SW_TEST_CASE( AccountServiceTest, SessionMethodsCheckTheirBodies )
     }
     (void)fixture.getAccount( client ).issueGameTicket( "" );
     SW_EXPECT_TRUE( fixture.take( client )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, static_cast<uint16>( OnlineMethodRange::kAccount + 0x70 ), BitWriter{} )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, static_cast<uint16>( AccountProtocol::kMethodRange + 0x70 ), BitWriter{} )._errorCode );
     SW_EXPECT_NOT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
 }
 
@@ -339,7 +339,7 @@ SW_TEST_CASE( AccountServiceTest, SessionMethodsNeedALogin )
     const AccountClientReply reply = fixture.take( client );
     SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, reply._errorCode );
     SW_EXPECT_TRUE( reply._result.isFailed() && reply._result._errorCode == OnlineError::kUnauthenticated );
-    SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, fixture.sendRaw( client, static_cast<uint16>( OnlineMethodRange::kAccount + 0x70 ), BitWriter{} )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, fixture.sendRaw( client, static_cast<uint16>( AccountProtocol::kMethodRange + 0x70 ), BitWriter{} )._errorCode );
 }
 
 /** @brief [AccountServiceTest] 호스트에 묶였어도 이 바인딩의 세션이 없는 연결(테스트 로그인)은 세션 메서드가 kUnauthenticated, 로그인 메서드가 kInvalidRequest 다 */

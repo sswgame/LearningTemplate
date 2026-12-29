@@ -1,9 +1,10 @@
 /**
  * @file OnlineMethodDesc.h
- * @brief 온라인 서비스의 와이어 테이블입니다. 키트마다의 메서드 영역, 호스트 메서드, 공통 오류 코드, 기반 프로토콜 버전을 둡니다.
+ * @brief 온라인 서비스의 와이어 테이블입니다. 메서드 영역 규칙, 호스트 메서드, 공통 오류 코드, 기반 프로토콜 버전을 둡니다.
  * @details - 메서드(uint16) = 영역 + 0x00..0x7F, 알림 종류(Message 프레임 `[종류 u16][몸]`) = 영역 + 0x80..0xFF. 키트 오류 = 영역 + n(공통 0..255 는 `OnlineError`).
  *          - 영역 값은 와이어 형식이다. 바꾸면 `OnlineProtocolConstant::kBaseVersion` 을 올린다. 키트의 메서드와 알림 번호는 프로토콜 표(`OnlineProtocolTable`)의 줄 순서에서 나오고,
  *            그 이름 순서가 온라인 스키마 해시에 섞인다(`OnlineProtocolRegistry.h`). 이 파일은 그 표의 줄 형식(`OnlineMethodDesc` · `OnlinePushDesc`)까지 둔다.
+ *          - 키트의 영역 값은 그 키트의 `<이름>Protocol::kMethodRange` 다(0x0100 배수, 0x0100..0x7F00).
  *          - 영역이 겹치는 키트 둘을 한 호스트에 올리면 `OnlineServiceHost::registerServerService` 가 거절한다(조립 실수를 기동에서 잡는다).
  */
 #pragma once
@@ -25,29 +26,17 @@ namespace sw
 {
     /**
      * @struct OnlineMethodRange
-     * @brief 온라인 기능 키트마다의 요청 메서드 번호 첫 값입니다(키트마다 256 개).
+     * @brief 요청 메서드 번호의 영역 규칙입니다(프로토콜마다 256 개). 키트의 첫 값은 키트의 프로토콜 구조체가 정한다.
      */
     struct SW_GAME_API OnlineMethodRange
     {
         static constexpr uint32 kRangeMask  = 0xFF00u; ///< 메서드 번호의 위 바이트가 범위다
         static constexpr uint32 kMethodMask = 0x00FFu;
 
-        static constexpr uint16 kSize            = 0x0100;
-        static constexpr uint16 kMethodCount     = 0x0080; ///< 영역 + 0x00..0x7F 가 메서드, 나머지는 알림 종류
-        static constexpr uint16 kHost            = 0x0000; ///< Hello · 핑(호스트 자신)
-        static constexpr uint16 kAccount         = 0x0100;
-        static constexpr uint16 kServerDirectory = 0x0200;
-        static constexpr uint16 kTrade           = 0x0300;
-        static constexpr uint16 kEconomy         = 0x0400;
-        static constexpr uint16 kMailbox         = 0x0500;
-        static constexpr uint16 kAdmin           = 0x0600;
-        static constexpr uint16 kChat            = 0x0700;
-        static constexpr uint16 kSocial          = 0x0800;
-        static constexpr uint16 kLeaderboard     = 0x0900;
-        static constexpr uint16 kMatchmaking     = 0x0A00;
-        static constexpr uint16 kLiveOps         = 0x0B00;
-        static constexpr uint16 kUserContent     = 0x0C00;
-        static constexpr uint16 kGame            = 0x8000; ///< 게임용으로 예약한 영역(0x8000..0xFFFF, 영역 128 개)
+        static constexpr uint16 kSize        = 0x0100;
+        static constexpr uint16 kMethodCount = 0x0080; ///< 영역 + 0x00..0x7F 가 메서드, 나머지는 알림 종류
+        static constexpr uint16 kHost        = 0x0000; ///< Hello · 핑(호스트 자신)
+        static constexpr uint16 kGame        = 0x8000; ///< 게임용으로 예약한 영역(0x8000..0xFFFF, 영역 128 개)
 
         static constexpr bool   isInRange( uint16 value, uint16 rangeBase ) { return rangeBase <= value && value < rangeBase + kSize; }
         static constexpr uint16 getRangeBase( uint16 value ) { return static_cast<uint16>( value & kRangeMask ); }

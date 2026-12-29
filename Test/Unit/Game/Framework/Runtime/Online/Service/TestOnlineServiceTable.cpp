@@ -16,7 +16,9 @@ namespace
 {
     struct TestProtocol
     {
-        using Table = sw::OnlineProtocolTable<TestProtocol, sw::OnlineMethodRange::kAccount,
+        static constexpr uint16 kMethodRange = 0x0100;
+
+        using Table = sw::OnlineProtocolTable<TestProtocol, kMethodRange,
                                               sw::OnlineMethodList<sw::OnlineMethodDesc<struct TestLoginMethod, sw::OnlineNoBody, sw::OnlineNoBody, sw::OnlineMethodFlag::IdempotentIssue>,
                                                                    sw::OnlineMethodDesc<struct TestLogoutMethod, sw::OnlineNoBody, sw::OnlineNoBody, sw::OnlineMethodFlag::IdempotentRemove>,
                                                                    sw::OnlineMethodDesc<struct TestRefreshMethod, sw::OnlineNoBody, sw::OnlineNoBody, sw::OnlineMethodFlag::ReadOnly>>,
@@ -37,11 +39,11 @@ namespace
  */
 SW_TEST_CASE( OnlineServiceTableTest, MethodRangeSplitsMethodAndPushHalves )
 {
-    SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( 0x0100, sw::OnlineMethodRange::kAccount ) );
-    SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( 0x01FF, sw::OnlineMethodRange::kAccount ) );
-    SW_EXPECT_FALSE( sw::OnlineMethodRange::isInRange( 0x0200, sw::OnlineMethodRange::kAccount ) );
-    SW_EXPECT_FALSE( sw::OnlineMethodRange::isInRange( 0x00FF, sw::OnlineMethodRange::kAccount ) );
-    SW_EXPECT_EQUAL( sw::OnlineMethodRange::kChat, sw::OnlineMethodRange::getRangeBase( 0x07AB ) );
+    SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( 0x0100, TestProtocol::kMethodRange ) );
+    SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( 0x01FF, TestProtocol::kMethodRange ) );
+    SW_EXPECT_FALSE( sw::OnlineMethodRange::isInRange( 0x0200, TestProtocol::kMethodRange ) );
+    SW_EXPECT_FALSE( sw::OnlineMethodRange::isInRange( 0x00FF, TestProtocol::kMethodRange ) );
+    SW_EXPECT_EQUAL( uint16( 0x0700 ), sw::OnlineMethodRange::getRangeBase( 0x07AB ) );
     SW_EXPECT_EQUAL( sw::OnlineMethodRange::kGame, sw::OnlineMethodRange::getRangeBase( 0x8001 ) );
     SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( 0x017F ) );
     SW_EXPECT_FALSE( sw::OnlineMethodRange::isMethod( 0x0180 ) );

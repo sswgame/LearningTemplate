@@ -149,7 +149,9 @@ namespace sw
      */
     struct SW_KIT_API UserContentProtocol
     {
-        using Table        = OnlineProtocolTable<UserContentProtocol, OnlineMethodRange::kUserContent,
+        static constexpr uint16 kMethodRange = 0x0C00; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<UserContentProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      OnlineMethodDesc<struct UserContentUploadMethod, UserContentUploadRequest, UserContentUploadReply, OnlineMethodFlag::RequiresIdempotencyKey>,
                                                      OnlineMethodDesc<struct UserContentListMethod, UserContentListRequest, UserContentListReply, OnlineMethodFlag::ReadOnly>,

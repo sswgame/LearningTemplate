@@ -1,6 +1,6 @@
 /**
  * @file TradeProtocol.h
- * @brief 거래 키트의 와이어 형식입니다. 메서드와 알림 번호(영역 `OnlineMethodRange::kTrade`), 요청과 응답 본문, 메시지 타입 목록을 정의합니다.
+ * @brief 거래 키트의 와이어 형식입니다. 메서드와 알림 번호(영역 `TradeProtocol::kMethodRange`), 요청과 응답 본문, 메시지 타입 목록을 정의합니다.
  * @details 요청과 응답은 `REFLECT` 구조체 하나씩이고 본문은 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *          응답 본문(`TradeReply`)은 결과와 스냅샷이고, 정산이면 요청한 계정의 이동 뒤 잔액(`LedgerBalance` 의 자산 id 와 양)이 함께 온다. 게임이 이 잔액을 지갑과 인벤토리 미러에 넣는다.
  *          알림 본문(`TradeNotification`)도 스냅샷이며 정산이면 그 계정의 잔액이 함께 온다. 기능 플래그 `feature.trade_enabled` 가 꺼져 있으면 모든 요청이 `kFeatureDisabled` 로 끝난다.
@@ -108,7 +108,9 @@ namespace sw
      */
     struct SW_KIT_API TradeProtocol
     {
-        using Table        = OnlineProtocolTable<TradeProtocol, OnlineMethodRange::kTrade,
+        static constexpr uint16 kMethodRange = 0x0300; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<TradeProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      // 상대의 표시 이름을 받는다
                                                      OnlineMethodDesc<struct TradeInviteMethod, TradeInviteRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>,

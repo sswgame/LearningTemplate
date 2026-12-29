@@ -186,7 +186,9 @@ namespace sw
      */
     struct SW_KIT_API MailboxProtocol
     {
-        using Table        = OnlineProtocolTable<MailboxProtocol, OnlineMethodRange::kMailbox,
+        static constexpr uint16 kMethodRange = 0x0500; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<MailboxProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      OnlineMethodDesc<struct MailboxListMethod, MailboxListRequest, MailboxListReply, OnlineMethodFlag::ReadOnly>,
                                                      OnlineMethodDesc<struct MailboxMarkReadMethod, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentSet>,

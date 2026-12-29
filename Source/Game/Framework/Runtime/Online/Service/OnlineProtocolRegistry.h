@@ -97,7 +97,8 @@ namespace sw
      * @code
      *     struct SW_KIT_API MailboxProtocol
      *     {
-     *         using Table = OnlineProtocolTable<MailboxProtocol, OnlineMethodRange::kMailbox,
+     *         static constexpr uint16 kMethodRange = 0x0500;
+     *         using Table = OnlineProtocolTable<MailboxProtocol, kMethodRange,
      *                                           OnlineMethodList<OnlineMethodDesc<struct MailboxClaimMethod, MailboxMailRequest, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
      *                                           OnlinePushList<OnlinePushDesc<struct MailboxNewMailPush, MailboxNewMail>>>;
      *     };

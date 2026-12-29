@@ -28,14 +28,16 @@ from common.script_command import Command, ScriptContext
 # 폴더 틀(서버 온라인 조사 P11): `Source/Game/Framework/Kits/Feature/Online/<이름>/`
 #   Runtime/  공유 모듈 `Game_<이름>`(대상 Client · Server) — 메서드 · 요청/응답 형식(`<이름>Protocol`) · 클라이언트(`<이름>Client`)
 #   Server/   서버 모듈 `Game_Server_<이름>`(대상 Server, `Game_Server_OnlineCore` 위) — 서비스(`<이름>Service`) · 서버 조립 · 테스트
-# 중앙 표 두 곳에 한 줄씩 더한다: 메서드 영역(`OnlineMethodRange::k<이름>`, 다음 빈 0x100 칸)과 서버 키트 이름(`OnlineServerKitName::k<이름>`).
+# 중앙 표는 서버 키트 이름(`OnlineServerKitName::k<이름>`) 한 곳에 한 줄을 더한다. 메서드 영역은 새 키트의 `<이름>Protocol::kMethodRange` 가 갖고,
+# 값은 기존 키트의 `*Protocol.h` 를 훑은 다음 빈 0x100 칸이다.
 # 뼈대의 메서드는 `Echo` 하나다(요청 글을 그대로 돌려준다) — 실제 메서드로 바꾸고 결과 열거형에 도메인 값을 더한다(공통 범주는 `OnlineError` 다).
 # ------------------------------------------------------------------------------
 KITS_ROOT = "Source/Game/Framework/Kits"
 GROUP = "Feature/Online"   # `create-kit --group` 값
 ONLINE_KIT_ROOT = f"{KITS_ROOT}/{GROUP}"
-RANGE_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 KIT_NAME_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
+METHOD_RANGE_PATTERN = re.compile(r"static constexpr uint16 kMethodRange\s*=\s*0x([0-9A-Fa-f]{4});")
+GAME_METHOD_RANGE = 0x8000   # `OnlineMethodRange::kGame` — 여기부터는 게임 몫이다
 
 
 def _make_lower_camel(name: str) -> str:
@@ -52,7 +54,7 @@ def _make_manifest(name: str, category: str, description: str, dependencies: lis
             f'    "_listDependency": [\n{dependency_rows}\n    ],\n' + make_list("_listConfiguration", configurations) + ",\n" + make_list("_listTarget", targets) + "\n}\n")
 
 
-def make_online_files(name: str) -> dict[str, str]:
+def make_online_files(name: str, method_range: int) -> dict[str, str]:
     files: dict[str, str] = {}
     files[f"Runtime/Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
                                                             ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
@@ -107,8 +109,10 @@ namespace sw
     /** @brief {name} 키트의 프로토콜 표, 메시지 목록, 등록 항목입니다. */
     struct SW_KIT_API {name}Protocol
     {{
+        static constexpr uint16 kMethodRange = 0x{method_range:04X}; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
         // 메서드를 더할 때 고치는 곳은 이 표의 끝 줄 하나다. 번호는 줄 순서이고, 호출 종류를 꼭 하나 적는다(읽기 · 키 필수 · 본래 멱등)
-        using Table        = OnlineProtocolTable<{name}Protocol, OnlineMethodRange::k{name},
+        using Table        = OnlineProtocolTable<{name}Protocol, kMethodRange,
                                                  OnlineMethodList<OnlineMethodDesc<struct {name}EchoMethod, {name}EchoRequest, {name}EchoReply, OnlineMethodFlag::ReadOnly>>,
                                                  OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
@@ -272,7 +276,7 @@ SW_TEST_FILE_BEGIN( Test{name}Service )
  */
 SW_TEST_CASE( {name}ProtocolTest, EchoIsInsideTheKitRange )
 {{
-    SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( sw::{name}Protocol::Table::getIDOf<sw::{name}EchoMethod>(), sw::OnlineMethodRange::k{name} ) );
+    SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( sw::{name}Protocol::Table::getIDOf<sw::{name}EchoMethod>(), sw::{name}Protocol::kMethodRange ) );
 }}
 
 SW_TEST_FILE_END()
@@ -280,18 +284,13 @@ SW_TEST_FILE_END()
     return files
 
 
-def add_method_range(text: str, name: str) -> str:
-    """메서드 영역 표 글에 다음 빈 칸을 더한다. 이미 있으면 그대로 돌려준다."""
-    if re.search(rf"\bk{name}\s*=", text):
-        return text
-    anchor = re.search(r"\n(\s*)static constexpr uint16 kGame\s*=", text)
-    if anchor is None:
-        raise RuntimeError("kGame anchor not found in " + RANGE_HEADER)
-    list_base = [int(value, 16) for value in re.findall(r"static constexpr uint16 k\w+\s*=\s*0x([0-9A-Fa-f]{4});", text)]
-    next_base = max(value for value in list_base if value < 0x8000) + 0x0100
-    if next_base >= 0x8000:
-        raise RuntimeError("no free online method range below kGame")
-    return text[: anchor.start()] + f"\n{anchor.group(1)}static constexpr uint16 k{name} = 0x{next_base:04X};" + text[anchor.start():]
+def find_free_method_range(root: Path) -> int:
+    """키트들이 쓰는 메서드 영역 다음의 빈 0x100 칸입니다. 칸을 하나도 못 읽거나 게임 영역 아래가 다 찼으면 RuntimeError."""
+    list_base = [int(value, 16) for path in (root / KITS_ROOT).rglob("*Protocol.h") for value in METHOD_RANGE_PATTERN.findall(path.read_text(encoding="utf-8"))]
+    next_base = max((value for value in list_base if value < GAME_METHOD_RANGE), default=0) + 0x0100
+    if next_base == 0x0100 or next_base >= GAME_METHOD_RANGE:
+        raise RuntimeError(f"no free online method range: {len(list_base)} kMethodRange declarations under {KITS_ROOT}")
+    return next_base
 
 
 def add_kit_name(text: str, name: str) -> str:
@@ -307,7 +306,7 @@ def add_kit_name(text: str, name: str) -> str:
 #: 키트를 놓은 뒤 사람이 할 일(`create-kit` 이 찍는다).
 NEXT_STEP = f"add the kit to the online config `{ScriptMember.OnlineServerConfig._mapKit}` (and Programs/OnlineLoadBot to run its tests)"
 #: 키트마다 한 줄씩 더하는 중앙 표 — (저장소 기준 경로, 줄을 더하는 함수).
-LIST_TABLE = ((RANGE_HEADER, add_method_range), (KIT_NAME_HEADER, add_kit_name))
+LIST_TABLE = ((KIT_NAME_HEADER, add_kit_name),)
 
 
 # ------------------------------------------------------------------------------
@@ -782,7 +781,7 @@ class KitPlan:
 def make_plan(root: Path, name: str, group: str) -> KitPlan:
     """키트 @p name 의 계획입니다. 온라인 묶음(`Feature/Online`)은 Runtime · Server 로 나뉜 온라인 뼈대다. 중앙 표의 자리가 없으면 RuntimeError(파일을 쓰기 전)."""
     if group == ONLINE_GROUP:
-        kit_path, map_relative, list_table = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name), LIST_TABLE
+        kit_path, map_relative, list_table = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name, find_free_method_range(root)), LIST_TABLE
         next_step = NEXT_STEP
     else:
         kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((FILE_CATALOG_REFERENCE_TABLE, add_reference_rows),)
@@ -826,7 +825,7 @@ class NewKitCommand(Command):
     중앙 표 한 곳에 두 줄을 더한다: 카탈로그 키(`engine/settings/data_catalog_references.xml` 의 `<CatalogKey>` · `<Field>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
     게임 의존 · 이진 쿠킹 루트 · 데이터 파일 자리는 적지 않는다(매니페스트는 그대로 게임 의존이고, 쿠킹 루트는 `kXMLRootName` 선언에서, 자리는 `definitions/` 기본에서 온다).
     장르 키트(`--group Genre/<장르>`)는 제 장르 바탕 키트 폴더(`<장르>Base`)가 있으면 매니페스트 의존에 `Game_<장르>Base` 를 넣는다.
-    온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 두 곳(메서드 영역 · 서버 키트 이름)에 한 줄씩 더한다.
+    온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 한 곳(서버 키트 이름)에 한 줄을 더한다(메서드 영역은 키트의 프로토콜이 갖는다).
     """
 
     name = "create-kit"

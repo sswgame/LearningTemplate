@@ -231,7 +231,7 @@ SW_TEST_CASE( MailboxServiceTest, EntryRules )
     BitWriter brokenBody;
     brokenBody.writeVarUint( 7u );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxProtocol::Table::getIDOf<MailboxListMethod>(), brokenBody ) );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( static_cast<uint16>( OnlineMethodRange::kMailbox + 0x7F ), BitWriter{} ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( static_cast<uint16>( MailboxProtocol::kMethodRange + 0x7F ), BitWriter{} ) );
 }
 
 /** @brief [MailboxServiceTest] 흐름: 목록이 캐시를 채우고, 읽음 · 수령 · 지우기가 그 우편을 바로 고치며, 수령하면 잔액이 오르고 답에 잔액이 실린다 */
