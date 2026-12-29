@@ -182,7 +182,7 @@ export function activate(context: vscode.ExtensionContext): Api {
     const symbolCache = new VersionCache<DocumentSymbol[] | null>();
     context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(document => symbolCache.delete(document.uri.toString())));
     const lights = COMMANDS.flatMap(command => (command.light ? [{ command, ...command.light }] : []));
-    const kinds = [...new Set(lights.map(l => l.kind))].map(kind => vscode.CodeActionKind.Empty.append(kind));
+    const actionTypes = [...new Set(lights.map(l => l.actionType))].map(actionType => vscode.CodeActionKind.Empty.append(actionType));
     context.subscriptions.push(vscode.languages.registerCodeActionsProvider(['cpp', 'c'], {
         provideCodeActions: async (document, range) => {
             const uri = document.uri.toString();
@@ -190,12 +190,12 @@ export function activate(context: vscode.ExtensionContext): Api {
             const symbols = await symbolCache.get(uri, document.version, async () => (await clangdHost())
                 .request<DocumentSymbol[] | null>('textDocument/documentSymbol', { textDocument: { uri } })).catch(() => null);
             const cursor = cursorAt(symbols ?? [], range.start, document.lineAt(range.start.line).text, !range.isEmpty);
-            return lights.filter(l => l.when(cursor)).map(({ command, kind }) => {
-                const item = new vscode.CodeAction(command.title, vscode.CodeActionKind.Empty.append(kind));
+            return lights.filter(l => l.when(cursor)).map(({ command, actionType }) => {
+                const item = new vscode.CodeAction(command.title, vscode.CodeActionKind.Empty.append(actionType));
                 item.command = { command: commandId(command), title: command.title };
                 return item;
             });
         },
-    }, { providedCodeActionKinds: kinds }));
+    }, { providedCodeActionKinds: actionTypes }));
     return { pins: uri => highlights.board(uri).all };
 }

@@ -17,17 +17,17 @@ async function siteAt(session: Session, uri: string, position: Position): Promis
     if (!node) return undefined;
     const masked = maskCode(document.text);
     const simple = (node.node.detail ?? '').replace(/^~/, '');
-    const pattern = node.kind === 'CXXDestructor' ? /~\s*\w+\s*(<[^>]*>)?\s*\(/g
+    const pattern = node.nodeType === 'CXXDestructor' ? /~\s*\w+\s*(<[^>]*>)?\s*\(/g
         : simple.startsWith('operator') ? /\boperator\b/g
-            : new RegExp(`\\b${simple || ancestor(node, t => t.kind === 'CXXRecord')?.node.detail || '\\w+'}\\s*\\(`, 'g');
+            : new RegExp(`\\b${simple || ancestor(node, t => t.nodeType === 'CXXRecord')?.node.detail || '\\w+'}\\s*\\(`, 'g');
     pattern.lastIndex = node.start;
     const found = pattern.exec(masked);
     const declarator = found && found.index < node.end ? parseDeclarator(document.text, found.index) : undefined;
     if (!declarator) return undefined;
     return {
         document, node, nameAt: declarator.nameStart, close: declarator.close,
-        body: node.children.find(c => c.kind === 'Compound'),
-        inClass: node.parent?.kind === 'CXXRecord',
+        body: node.children.find(c => c.nodeType === 'Compound'),
+        inClass: node.parent?.nodeType === 'CXXRecord',
     };
 }
 
@@ -51,25 +51,25 @@ export async function addSpecifier(host: Host, uri: string, position: Position, 
     const masked = maskCode(document.text);
     const edits = new Edits();
     const refuse = (reason: string): FeatureResult => emptyResult(reason);
-    if (!declaration.inClass && declaration.node.kind !== 'Function') return refuse('클래스 안의 선언을 찾지 못했습니다');
+    if (!declaration.inClass && declaration.node.nodeType !== 'Function') return refuse('클래스 안의 선언을 찾지 못했습니다');
     const tail = masked.slice(close + 1, node.end);
     if (/=\s*(default|delete|0)\b/.test(tail)) return refuse('이미 `= default` · `= delete` · `= 0` 이 있습니다');
 
-    const record = ancestor(node, t => t.kind === 'CXXRecord')?.node.detail ?? '';
+    const record = ancestor(node, t => t.nodeType === 'CXXRecord')?.node.detail ?? '';
     const params = parseDeclarator(document.text, declaration.nameAt)!.params;
     const self = (type: string): boolean => new RegExp(`^(const\\s+)?${record}(<.*>)?\\s*&&?$`).test(type.trim());
     if (specifier === 'default') {
-        const special = node.kind === 'CXXConstructor' && (params.length === 0 || params.length === 1 && self(params[0].type))
-            || node.kind === 'CXXDestructor' || node.node.detail === 'operator=' && params.length === 1 && self(params[0].type);
+        const special = node.nodeType === 'CXXConstructor' && (params.length === 0 || params.length === 1 && self(params[0].type))
+            || node.nodeType === 'CXXDestructor' || node.node.detail === 'operator=' && params.length === 1 && self(params[0].type);
         if (!special) return refuse('`= default` 는 기본 · 복사 · 이동 생성자, 소멸자, 복사 · 이동 대입에만 붙입니다(C++17)');
     }
     if (specifier === 'pure') {
-        if (node.kind === 'CXXConstructor' || !/ virtual\b|Overrides:/.test(node.node.arcana ?? '') && !/\b(override|final)\b/.test(tail)) {
+        if (node.nodeType === 'CXXConstructor' || !/ virtual\b|Overrides:/.test(node.node.arcana ?? '') && !/\b(override|final)\b/.test(tail)) {
             return refuse('`= 0` 은 가상 함수에만 붙입니다');
         }
     }
 
-    if (specifier === 'pure' && node.kind === 'CXXDestructor' && (!definition || definition.node === node)) {
+    if (specifier === 'pure' && node.nodeType === 'CXXDestructor' && (!definition || definition.node === node)) {
         return refuse('순수 가상 소멸자는 클래스 밖 정의가 있어야 링크됩니다');
     }
 
@@ -77,14 +77,14 @@ export async function addSpecifier(host: Host, uri: string, position: Position, 
         const braces = /^\{\s*(return\s*\*\s*this\s*;\s*)?\}$/.test(masked === '' ? '' : maskCode(site.document.text).slice(site.body!.start, site.body!.end).trim());
         const comment = /\/[/*]/.test(site.document.text.slice(site.body!.start, site.body!.end));
         if (!braces || comment) return false;
-        if (site.node.kind !== 'CXXConstructor') return true;
+        if (site.node.nodeType !== 'CXXConstructor') return true;
         return parseConstructor(site.document.text, site.nameAt)?.entries.length === 0;
     };
     /** 선언자 뒤부터 본문 끝까지를 newText 로 */
     const replaceBody = (site: Site, newText: string): void => {
         const code = maskCode(site.document.text);
         let from = site.body!.start;
-        if (site.node.kind === 'CXXConstructor') from = parseConstructor(site.document.text, site.nameAt)!.headEnd;
+        if (site.node.nodeType === 'CXXConstructor') from = parseConstructor(site.document.text, site.nameAt)!.headEnd;
         while (/\s/.test(code[from - 1])) from--;
         const end = site.body!.end + (/^[ \t]*;/.exec(site.document.text.slice(site.body!.end))?.[0].length ?? 0);
         edits.replace(site.document, from, end, newText);

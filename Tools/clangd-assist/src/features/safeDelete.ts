@@ -21,12 +21,12 @@ export async function safeDelete(host: Host, uri: string, position: Position): P
         let node = nodeAt(await treeOf(session, where), start, start + name.length,
             t => t.node.role === 'declaration' && (t.node.detail === name || t.node.detail === '~' + name));
         if (!node) return emptyResult(`'${name}' 의 선언을 읽지 못했습니다(지역 인자 · 매크로)`);
-        if (node.kind === 'ParmVar') return emptyResult('인자는 시그니처 변경으로 지우세요');
-        if ((node.kind === 'Var' || node.kind === 'Field') && node.children.some(c => isExpression(c) && hasSideEffects(c))) {
+        if (node.nodeType === 'ParmVar') return emptyResult('인자는 시그니처 변경으로 지우세요');
+        if ((node.nodeType === 'Var' || node.nodeType === 'Field') && node.children.some(c => isExpression(c) && hasSideEffects(c))) {
             return emptyResult(`'${name}' 의 초기값은 실행되면 효과가 있을 수 있어(잠금 · 호출) 지우지 않았습니다`);
         }
-        if (node.parent && /Template$/.test(node.parent.kind)) node = node.parent;
-        if (node.parent?.kind === 'Decl') {
+        if (node.parent && /Template$/.test(node.parent.nodeType)) node = node.parent;
+        if (node.parent?.nodeType === 'Decl') {
             if (node.parent.children.length > 1) return emptyResult('한 문장에 선언이 여럿입니다. 나눈 뒤에 지우세요');
             node = node.parent;
         }
@@ -52,7 +52,7 @@ export async function safeDelete(host: Host, uri: string, position: Position): P
         const end = site.node.end + (/^\s*;/.exec(text.slice(site.node.end))?.[0].length ?? 0);
         const cut = removal(text, withLeadingComments(text, site.node.start), end);
         edits.replace(site.document, cut.start, cut.end, '');
-        if (/Overrides:/.test(site.node.node.arcana ?? '') && ancestor(site.node, t => t.kind === 'CXXRecord')) {
+        if (/Overrides:/.test(site.node.node.arcana ?? '') && ancestor(site.node, t => t.nodeType === 'CXXRecord')) {
             edits.report(site.document, cut.start, '재정의를 지웠습니다. 이제 기반 클래스의 구현이 불립니다');
         }
     }

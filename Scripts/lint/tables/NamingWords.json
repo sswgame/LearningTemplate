@@ -8449,24 +8449,33 @@
     "kind": {
       "exceptPaths": [
         "Source",
-        "Test"
+        "Test",
+        "Scripts",
+        "cmake",
+        "Tools"
       ],
-      "hint": "값의 갈래는 Type(무엇인가) · Mode(어떻게 하는가)다 — 게임 엔진 관례(언리얼 ELightComponentType · EBlendMode, 유니티 LightType · ForceMode, Godot Variant::Type). Type 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 Category(ContainerCategory). 바깥 API 철자(libclang CXCursorKind 를 든 cursorKind · typeKind)와 포커 족보(FourOfAKind)만 keepCompounds",
+      "identifiers": true,
+      "hint": "값의 갈래는 Type(무엇인가) · Mode(어떻게 하는가)다 — 게임 엔진 관례(언리얼 ELightComponentType · EBlendMode, 유니티 LightType · ForceMode, Godot Variant::Type). Type 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 Category(ContainerCategory). 바깥 API 철자(libclang CXCursorKind 를 든 cursorKind · typeKind, LSP SymbolKind)와 포커 족보(FourOfAKind)만 keepCompounds. 스크립트 · 도구에서 남의 칸 접근(`x.kind`)과 JS 속성 이름(`{ kind: … }` — VS Code · LSP · clang AST)은 보지 않는다",
       "keepCompounds": [
         "CursorKind",
         "cursorKind",
         "TypeKind",
         "typeKind",
         "TokenKind",
+        "SymbolKind",
         "OfAKind"
       ]
     },
     "kinds": {
       "exceptPaths": [
         "Source",
-        "Test"
+        "Test",
+        "Scripts",
+        "cmake",
+        "Tools"
       ],
-      "hint": "값의 갈래는 Type(무엇인가) · Mode(어떻게 하는가)다 — 게임 엔진 관례(언리얼 ELightComponentType · EBlendMode, 유니티 LightType · ForceMode, Godot Variant::Type). Type 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 Category(ContainerCategory). 바깥 API 철자(libclang CXCursorKind 를 든 cursorKind · typeKind)와 포커 족보(FourOfAKind)만 keepCompounds",
+      "identifiers": true,
+      "hint": "값의 갈래는 Type(무엇인가) · Mode(어떻게 하는가)다 — 게임 엔진 관례(언리얼 ELightComponentType · EBlendMode, 유니티 LightType · ForceMode, Godot Variant::Type). Type 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 Category(ContainerCategory). 바깥 API 철자(libclang CXCursorKind 를 든 cursorKind · typeKind, LSP SymbolKind)와 포커 족보(FourOfAKind)만 keepCompounds. 스크립트 · 도구에서 남의 칸 접근(`x.kind`)과 JS 속성 이름(`{ kind: … }` — VS Code · LSP · clang AST)은 보지 않는다",
       "keepCompounds": [
         "CursorKind",
         "cursorKind",

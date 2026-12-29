@@ -17,8 +17,8 @@ from common.project_constants import ENGINE_CPP_SUFFIXES, SHADER_SOURCE_EXTENSIO
 from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, is_under, list_files_with_text, list_repo_files, open_facts, read_parent_texts, read_staged_renames, read_text
 from lint.lint_rule import BANNED_NAMES_END_KEY, Baseline, ExceptionTable, LintRule, SourceFile, get_banned_new_name, get_table_path
-from lint.source_facts import (CMAKE_FUNCTION_SHAPE, FunctionDeclaration, PYTHON_SHAPES, collect_container_declarations, collect_declarations,
-                               collect_functions, collect_path_names, collect_script_declarations, declares_names, is_cmake_path, is_external_name, list_file_names, list_path_names,
+from lint.source_facts import (CMAKE_FUNCTION_SHAPE, FunctionDeclaration, PYTHON_SHAPES, TOOL_SOURCE_SUFFIXES, collect_container_declarations, collect_declarations,
+                               collect_functions, collect_identifiers, collect_path_names, collect_script_declarations, declares_names, is_cmake_path, is_external_name, list_file_names, list_path_names,
                                split_lower_words, split_words)
 
 
@@ -422,13 +422,31 @@ class NameTable:
             if word not in self.scoped:
                 return (f"{path}: '{name}' 의 낱말 '{word}' 가 낱말 표에 없다 — 언리얼 · 유니티 · Godot · 일반 용어와 대조한 뒤 {CONFIG_PATH} 의 "
                         f"_words(a 업계 · b 게임)에 올리거나 업계 낱말로 바꾼다"), ""
-            scope = self.scoped[word]
-            list_scope_path = (path, to_source_form(path))   # 단위 테스트는 제 자리 줄과 비춘 모듈 폴더의 낱말 범위를 함께 따른다
-            if "paths" in scope and not any(is_under(scope_path, scope["paths"]) for scope_path in list_scope_path):
-                return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['paths'])} 에서만 쓴다 — {scope['hint']}", word
-            if any(is_under(scope_path, scope.get("exceptPaths", ())) for scope_path in list_scope_path) and not any(compound in name for compound in scope.get("keepCompounds", ())):
-                return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['exceptPaths'])} 에서 쓰지 않는다 — {scope['hint']}", word
+            if (problem := self.find_scoped_problem(word, name, path)) is not None:
+                return problem, word
         return None
+
+    def find_scoped_problem(self, word: str, name: str, path: str) -> str | None:
+        """범위 낱말 @p word 를 든 이름 @p name 을 @p path 에서 쓸 수 없으면 그 안내입니다."""
+        scope = self.scoped[word]
+        list_scope_path = (path, to_source_form(path))   # 단위 테스트는 제 자리 줄과 비춘 모듈 폴더의 낱말 범위를 함께 따른다
+        if "paths" in scope and not any(is_under(scope_path, scope["paths"]) for scope_path in list_scope_path):
+            return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['paths'])} 에서만 쓴다 — {scope['hint']}"
+        if any(is_under(scope_path, scope.get("exceptPaths", ())) for scope_path in list_scope_path) and not any(compound in name for compound in scope.get("keepCompounds", ())):
+            return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['exceptPaths'])} 에서 쓰지 않는다 — {scope['hint']}"
+        return None
+
+    def classify_identifiers(self, path: str, text: str) -> list[Row]:
+        """`identifiers` 를 단 범위 낱말(`kind`)은 스크립트 · 도구의 모든 식별자에서 본다 — 선언 이름만 보면 지역 · 매개변수 · 도구의 TS 로 되살아난다."""
+        set_word = {word for word, scope in self.scoped.items() if scope.get("identifiers") and is_under(path, scope.get("exceptPaths", ()))}
+        if not set_word or is_under(path, self.external_paths):
+            return []
+        list_row: list[Row] = []
+        for name in collect_identifiers(path, text):
+            for word in split_lower_words(name, "variable"):
+                if word in set_word and (problem := self.find_scoped_problem(word, name, path)) is not None and not self.keeps(name):
+                    list_row.append(Row("word", name, problem, path, word))
+        return list_row
 
     def find_unknown_words(self, category: str, name: str) -> tuple[str, ...]:
         """@p name 의 낱말 가운데 낱말 표에 없는 것(차례대로). 표준 합성어(`_keepTerms`)는 먼저 지운다."""
@@ -562,7 +580,8 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 #   (`_words` 의 a 업계 · b 게임)에 있어야 한다. 앞 규칙들은 함수 첫 단어 · 형식 끝 단어만 허용 표로 봐서, 멤버 · 파일 이름 · 이름 가운데의 조어
 #   (`SceneWalkKey` · `aimAtMark` · `parkHistory`)가 들어왔다(2026-11-13). 함수 첫 단어 · 형식 끝 단어 허용 표(함수 첫 단어 1100 · 형식 끝 단어 1240)는
 #   2026-11-18 지웠다 — 본 낱말을 모두 올린 허용 목록(`two` · `from` · `days`)이 되어 동사 · 접미 규율을 더는 지키지 못했고, 선언의 첫 · 끝 낱말은 이 규칙이 본다. 문맥에 따라 맞기도 틀리기도 한 낱말은 `_scopedWords` 가 쓸 경로(`paths`)나
-#   쓰지 않을 경로(`exceptPaths`, 그 안에서도 받는 합성어 `keepCompounds`)를 정한다(게임의 walk 는 맞고 엔진의 walk 는 순회다). 바깥 철자(`PFN_` · `VK_` · ImGui 깃발)는 `_externalPatterns`, 받아 온 스킬은 `_externalPaths` 가 뺀다.
+#   쓰지 않을 경로(`exceptPaths`, 그 안에서도 받는 합성어 `keepCompounds`)를 정한다(게임의 walk 는 맞고 엔진의 walk 는 순회다). `identifiers` 를 단 낱말(`kind`)은
+#   그 경로의 스크립트 · `Tools/` 의 JS · TS 에서 선언 이름뿐 아니라 모든 식별자를 본다(남의 칸 접근 · JS 속성 이름은 뺀다). 바깥 철자(`PFN_` · `VK_` · ImGui 깃발)는 `_externalPatterns`, 받아 온 스킬은 `_externalPaths` 가 뺀다.
 #   파이썬 이름의 PEP 8 꼴(모듈 · 함수 snake_case, 클래스 PascalCase, 상수 UPPER_CASE — docs/agents/NamingCpp.md)도 여기서 막는다.
 #   CMake 함수는 `sw_snake_case` 꼴만 받는다(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test). CMake 함수 꼴은 cmake 밖
 #   (Source · Test · ThirdParty 감싸기 · 뿌리 CMakeLists, vcpkg 포트 제외)의 정의도 본다. 전수 집계는 `py -3 -m Scripts naming-census`.
@@ -647,6 +666,10 @@ def _compare_rows(rows: Sequence[Row], baseline: Baseline, list_path: Iterable[s
     return [row for row in rows if (row.path, row.category) in set_over], list_lowered
 
 
+def _is_tool_source(path: str) -> bool:
+    return path.startswith("Tools/") and path.endswith(TOOL_SOURCE_SUFFIXES)
+
+
 def _is_shader(path: str) -> bool:
     return path.startswith(("Content/", SOURCE_ROOT)) and path.endswith(tuple(SHADER_SOURCE_EXTENSIONS))
 
@@ -669,7 +692,7 @@ class NamingWordsRule(LintRule):
         return NameTable({**self.word_table, "_bannedNames": self.read_table("BannedNames")["_bannedNames"]})
 
     def selects(self, path: str) -> bool:
-        return declares_names(path) or _is_shader(path) or (is_test_path(path) and path.endswith(ENGINE_CPP_SUFFIXES))
+        return declares_names(path) or _is_shader(path) or _is_tool_source(path) or (is_test_path(path) and path.endswith(ENGINE_CPP_SUFFIXES))
 
     def find_table_reach(self, table: str) -> list[str] | None:
         """
@@ -693,11 +716,14 @@ class NamingWordsRule(LintRule):
         if _is_shader(file.path):   # 셰이더는 선언 이름의 낱말과 약어 표기를 본다 — include 가드의 낱말은 파일 이름이고 꼴은 `shaders` 린트가 본다
             list_name = [(category, name) for category, name in collect_declarations(file.code_with_macros) if not name.endswith("_HLSLI")]
             return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_acronyms(file.path, file.code_with_macros))
+        if _is_tool_source(file.path):
+            return self.with_kept(file.path, self.names.classify_identifiers(file.path, file.text))
         if file.path.endswith(ENGINE_CPP_SUFFIXES) and not file.path.startswith(CODE_ROOTS):   # 통합 테스트 드라이버 · 픽스처는 일부러 규칙을 어기지만 옛 API 이름은 빌드를 깬다
             return self.names.classify_banned(file.path, file.code_with_macros)
         if not file.path.startswith(CODE_ROOTS) or not file.path.endswith(ENGINE_CPP_SUFFIXES):
             list_name = list_file_names(file.path, file.text)
-            return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name))
+            return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name)
+                                  + self.names.classify_identifiers(file.path, file.text))
         code = file.code_with_macros
         compact = _collapse_blank_runs(code)
         list_name = list_file_names(file.path, compact)
@@ -830,6 +856,17 @@ class NamingWordsRule(LintRule):
         found = find_word_problems([("function", "sw_scene_key", "cmake/a.cmake"), ("function", "sw_sceneKey", "cmake/a.cmake"), ("function", "scene_key", "Source/CMakeLists.txt")],
                                table_words | {"_words": {"a": ["sw", "scene", "key"], "b": []}})
         assert set(found) == {"sw_sceneKey", "scene_key"} and all("sw_snake_case" in hint for hint in found.values()), found   # CMake 함수 꼴
+
+        # identifiers — 스크립트 · 도구의 모든 식별자(지역 · 매개변수 · TS). 남의 칸 접근 · JS 속성 이름 · 주석 · 문자열은 뺀다
+        assert self.selects("Tools/a/b.ts") and self.names.classify_identifiers("Tools/a/b.ts", "let lookKind = 1;"), "tool sources are checked"
+        scoped = NameTable({"_banned": {}, "_keep": {}, "_scopedWords": {"kind": {"exceptPaths": ["Scripts", "cmake", "Tools"], "identifiers": True, "keepCompounds": ["SymbolKind"], "hint": "h"}}})
+        for path, text, expected in (
+                ("Scripts/a.py", 'shapeKind = node.kind\nself.lookKind = other.moveKind\ntext = "textKind"  # noteKind\n', ["shapeKind", "lookKind"]),
+                ("Tools/a.ts", "const a = (lookKind: number) => ({ kind: x.kind, label: 'textKind' }); // noteKind\nconst b = SymbolKind.Class; const c = /reKind/;", ["lookKind"]),
+                ("cmake/a.cmake", 'set(node_kind 1) # noteKind\nmessage("textKind")', ["node_kind"]),
+                ("Source/a.py", "shapeKind = 1\n", [])):
+            found = [row.name for row in scoped.classify_identifiers(path, text)]
+            assert found == expected, (path, found)
 
         # suffix 의 선언 모양 — RAII …Scope, 게임 쪽 …Stage, 함수 형식 별칭 꼬리
         shape_table = dict(table, _suffixRules={"Scope": {"raiiPrefix": "Scoped", "hint": "h"}, "Stage": {"bannedUnder": ["Source/Game"], "keepCompounds": ["TickStage"], "hint": "h"},

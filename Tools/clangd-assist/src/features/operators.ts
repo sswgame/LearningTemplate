@@ -11,7 +11,7 @@ export type OperatorType = 'equality' | 'relational' | 'stream' | 'hash' | 'swap
 
 const isArray = (member: Member): boolean => member.typeCategory === 'ConstantArray';
 
-export async function generateOperators(host: Host, uri: string, position: Position, kind: OperatorType, indentUnit: string): Promise<FeatureResult> {
+export async function generateOperators(host: Host, uri: string, position: Position, operatorType: OperatorType, indentUnit: string): Promise<FeatureResult> {
     const session = new Session(host);
     const model = await classAt(session, uri, position);
     if (!model) return emptyResult('커서 위치에서 클래스를 찾지 못했습니다');
@@ -23,9 +23,9 @@ export async function generateOperators(host: Host, uri: string, position: Posit
     const edits = new Edits();
     const eol = eolOf(document.text);
     const report = (reason: string): void => edits.report(document, document.lines.offsetAt(model.symbol.selectionRange.start), reason);
-    const skipped = members.filter(m => isArray(m) && (kind === 'relational' || kind === 'stream'));
-    if (kind === 'relational' && skipped.length) return emptyResult(`배열 멤버(${skipped[0].name})의 순서 비교는 직접 정하세요`);
-    if (kind === 'swap' && members.some(m => /^const\b|\bconst$/.test(m.type) || m.typeCategory.endsWith('Reference'))) {
+    const skipped = members.filter(m => isArray(m) && (operatorType === 'relational' || operatorType === 'stream'));
+    if (operatorType === 'relational' && skipped.length) return emptyResult(`배열 멤버(${skipped[0].name})의 순서 비교는 직접 정하세요`);
+    if (operatorType === 'swap' && members.some(m => /^const\b|\bconst$/.test(m.type) || m.typeCategory.endsWith('Reference'))) {
         return emptyResult('const · 참조 멤버는 바꿀 수 없습니다');
     }
     const info = await session.symbolInfo(document.uri, model.symbol.selectionRange.start);
@@ -35,7 +35,7 @@ export async function generateOperators(host: Host, uri: string, position: Posit
     const functionText = (head: string, lines: string[]): string[] => [head, '{', ...lines.map(l => one + l), '}'];
     let inClass: string[] = [];
 
-    if (kind === 'equality') {
+    if (operatorType === 'equality') {
         const terms = [
             ...model.bases.map(b => `static_cast<const ${b}&>( a ) == static_cast<const ${b}&>( b )`),
             ...members.map(m => isArray(m)
@@ -49,7 +49,7 @@ export async function generateOperators(host: Host, uri: string, position: Posit
             ...functionText(`friend bool operator!=( const ${name}& a, const ${name}& b )`, ['return !( a == b );']),
         ];
         if (!terms.length) inClass[0] = `friend bool operator==( const ${name}&, const ${name}& )`;
-    } else if (kind === 'relational') {
+    } else if (operatorType === 'relational') {
         if (model.bases.length) report('기반 클래스는 순서 비교에 넣지 않았습니다');
         if (!members.length) return emptyResult('비교할 멤버가 없습니다');
         // std::tie 는 비트 필드를 묶지 못해 멤버를 차례로 본다
@@ -58,14 +58,14 @@ export async function generateOperators(host: Host, uri: string, position: Posit
         for (const [op, expression] of [['>', 'b < a'], ['<=', '!( b < a )'], ['>=', '!( a < b )']]) {
             inClass.push('', ...functionText(`friend bool operator${op}( const ${name}& a, const ${name}& b )`, [`return ${expression};`]));
         }
-    } else if (kind === 'stream') {
+    } else if (operatorType === 'stream') {
         includes.push('ostream');
         if (skipped.length) report(`배열 멤버는 출력에서 뺐습니다: ${skipped.map(m => m.name).join(', ')}`);
         const printed = members.filter(m => !isArray(m));
         const parts = printed.map((m, i) => `<< "${i ? ', ' : ' '}${m.name}=" << value.${m.name}`);
         inClass = functionText(`friend std::ostream& operator<<( std::ostream& out, const ${name}&${printed.length ? ' value' : ''} )`,
             [`return out << "${name}{"${eol}${one}${one}${[...parts, '<< " }";'].join(`${eol}${one}${one}`)}`]);
-    } else if (kind === 'swap') {
+    } else if (operatorType === 'swap') {
         includes.push('utility');
         if (model.bases.length) report('기반 클래스의 상태는 바꾸지 않습니다');
         const body = members.flatMap(m => m.isBitField
@@ -84,7 +84,7 @@ export async function generateOperators(host: Host, uri: string, position: Posit
     const block = inClass.join(eol).split(eol).map(l => (l ? indent + l : l)).join(eol);
     edits.insert(document, publicEdit(model, `${eol}${block}${eol}`));
 
-    if (kind === 'hash') {
+    if (operatorType === 'hash') {
         const lines = members.filter(m => !isArray(m)).map(m =>
             `seed ^= std::hash<std::decay_t<decltype( value.${m.name} )>>{}( value.${m.name} ) + 0x9e3779b9 + ( seed << 6 ) + ( seed >> 2 );`);
         includes.push('type_traits');

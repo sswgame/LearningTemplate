@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { DocumentSymbol, SymbolKind } from '../../src/features/host';
 import { containingDeclaration, neighborMember } from '../../src/features/navigate';
 
-const symbol = (name: string, kind: number, from: number, to: number, children: DocumentSymbol[] = []): DocumentSymbol => ({
-    name, kind, children,
+const symbol = (name: string, symbolType: number, from: number, to: number, children: DocumentSymbol[] = []): DocumentSymbol => ({
+    name, kind: symbolType, children,
     range: { start: { line: from, character: 0 }, end: { line: to, character: 80 } },
     selectionRange: { start: { line: from, character: 8 }, end: { line: from, character: 8 + name.length } },
 });

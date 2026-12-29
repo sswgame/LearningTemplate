@@ -14,12 +14,12 @@ const ifHead = (context: Context, condition: string): string => `if${context.gap
 
 const textOf = (context: Context, tree: Tree): string => context.document.text.slice(tree.start, tree.end);
 
-const isLogical = (tree: Tree): boolean => tree.kind === 'BinaryOperator' && (tree.node.detail === '&&' || tree.node.detail === '||');
+const isLogical = (tree: Tree): boolean => tree.nodeType === 'BinaryOperator' && (tree.node.detail === '&&' || tree.node.detail === '||');
 
 /** 괄호를 벗긴 식 */
 function core(tree: Tree): Tree {
     let t = written(tree);
-    while (t.kind === 'Paren' && t.children.length === 1) t = written(t.children[0]);
+    while (t.nodeType === 'Paren' && t.children.length === 1) t = written(t.children[0]);
     return t;
 }
 
@@ -29,8 +29,8 @@ const OPPOSITE: Record<string, string> = { '==': '!=', '!=': '==', '<': '>=', '>
 function negate(context: Context, tree: Tree): string {
     const t = core(tree);
     const detail = t.node.detail ?? '';
-    if (t.kind === 'UnaryOperator' && detail === '!') return textOf(context, core(t.children[0]));
-    if (t.kind === 'BinaryOperator' && OPPOSITE[detail]) {
+    if (t.nodeType === 'UnaryOperator' && detail === '!') return textOf(context, core(t.children[0]));
+    if (t.nodeType === 'BinaryOperator' && OPPOSITE[detail]) {
         const [left, right] = t.children;
         const ordered = detail !== '==' && detail !== '!=';
         const floating = [left, right].some(c => /float|double/.test(canonicalTypeOf(c)));
@@ -52,7 +52,7 @@ function joinLogical(context: Context, t: Tree, operator: string, part: (child: 
     }).join(` ${operator} `);
 }
 
-const statementsOf = (tree: Tree): Tree[] => (tree.kind === 'Compound' ? tree.children : [tree]);
+const statementsOf = (tree: Tree): Tree[] => (tree.nodeType === 'Compound' ? tree.children : [tree]);
 
 function ifParts(tree: Tree): { condition: Tree; then: Tree; other: Tree | undefined; plain: boolean } {
     const hasElse = /\bhas_else\b/.test(tree.node.arcana ?? '');
@@ -70,19 +70,19 @@ function block(context: Context, indent: string, body: string): string {
 }
 
 function toIf(context: Context): string | undefined {
-    const conditional = nodeAt(context.root, context.offset, context.offset, t => t.kind === 'ConditionalOperator');
+    const conditional = nodeAt(context.root, context.offset, context.offset, t => t.nodeType === 'ConditionalOperator');
     if (!conditional) return '`?:` 식에 커서를 두세요';
     let statement: Tree = conditional;
-    while (outerParent(statement) && !['Compound', 'If', 'For', 'While'].includes(statement.parent!.kind)) statement = statement.parent!;
-    if (statement.parent?.kind !== 'Compound') return '중괄호 블록 바로 아래의 문장에서만 바꿉니다';
+    while (outerParent(statement) && !['Compound', 'If', 'For', 'While'].includes(statement.parent!.nodeType)) statement = statement.parent!;
+    if (statement.parent?.nodeType !== 'Compound') return '중괄호 블록 바로 아래의 문장에서만 바꿉니다';
     const [condition, a, b] = conditional.children;
     let target: string;
     let declaration = '';
     const top = written(statement);
-    if (top.kind === 'Return' && written(top.children[0]) === conditional) target = 'return ';
-    else if (top.kind === 'BinaryOperator' && top.node.detail === '=' && written(top.children[1]) === conditional) {
+    if (top.nodeType === 'Return' && written(top.children[0]) === conditional) target = 'return ';
+    else if (top.nodeType === 'BinaryOperator' && top.node.detail === '=' && written(top.children[1]) === conditional) {
         target = `${textOf(context, top.children[0])} = `;
-    } else if (top.kind === 'Decl' && top.children.length === 1) {
+    } else if (top.nodeType === 'Decl' && top.children.length === 1) {
         const variable = top.children[0];
         const type = typeOf(variable);
         const source = variable.children.find(isExpression);
@@ -104,7 +104,7 @@ function toIf(context: Context): string | undefined {
     return undefined;
 }
 
-const ifAt = (context: Context): Tree | undefined => nodeAt(context.root, context.offset, context.offset, t => t.kind === 'If');
+const ifAt = (context: Context): Tree | undefined => nodeAt(context.root, context.offset, context.offset, t => t.nodeType === 'If');
 
 function toConditional(context: Context): string | undefined {
     const statement = ifAt(context);
@@ -116,10 +116,10 @@ function toConditional(context: Context): string | undefined {
     const [a, b] = [first[0], second[0]];
     let head: string;
     let values: Tree[];
-    if (a.kind === 'Return' && b.kind === 'Return' && a.children.length && b.children.length) {
+    if (a.nodeType === 'Return' && b.nodeType === 'Return' && a.children.length && b.children.length) {
         head = 'return ';
         values = [a.children[0], b.children[0]];
-    } else if (a.node.detail === '=' && b.node.detail === '=' && a.kind === 'BinaryOperator' && b.kind === 'BinaryOperator'
+    } else if (a.node.detail === '=' && b.node.detail === '=' && a.nodeType === 'BinaryOperator' && b.nodeType === 'BinaryOperator'
         && textOf(context, a.children[0]) === textOf(context, b.children[0]) && !hasSideEffects(a.children[0])) {
         head = `${textOf(context, a.children[0])} = `;
         values = [a.children[1], b.children[1]];
@@ -128,7 +128,7 @@ function toConditional(context: Context): string | undefined {
     if (bareTypeName(canonicalTypeOf(x)) !== bareTypeName(canonicalTypeOf(y))) return '두 값의 형식이 달라 `?:` 의 형식 변환이 생깁니다';
     if (/\/[/*]/.test(textOf(context, statement))) return '주석이 있어 바꾸지 않았습니다';
     const test = core(condition);
-    const conditionText = isAtomic(test) || isLogical(test) || test.kind === 'BinaryOperator' && OPPOSITE[test.node.detail ?? '']
+    const conditionText = isAtomic(test) || isLogical(test) || test.nodeType === 'BinaryOperator' && OPPOSITE[test.node.detail ?? '']
         ? textOf(context, test) : group(context, textOf(context, test));
     context.edits.replace(context.document, statement.start, statementEnd(context, statement.children[statement.children.length - 1]),
         `${head}${conditionText} ? ${textOf(context, x)} : ${textOf(context, y)};`);
@@ -138,10 +138,10 @@ function toConditional(context: Context): string | undefined {
 function mergeIf(context: Context): string | undefined {
     const at = ifAt(context);
     if (!at) return '`if` 에 커서를 두세요';
-    const outerIf = at.parent?.kind === 'If' ? at.parent : at.parent?.parent?.kind === 'If' && at.parent.kind === 'Compound' ? at.parent.parent : at;
+    const outerIf = at.parent?.nodeType === 'If' ? at.parent : at.parent?.parent?.nodeType === 'If' && at.parent.nodeType === 'Compound' ? at.parent.parent : at;
     const inner = statementsOf(ifParts(outerIf).then);
     const outer = ifParts(outerIf);
-    if (inner.length !== 1 || inner[0].kind !== 'If') return '안에 `if` 하나만 있을 때 합칩니다';
+    if (inner.length !== 1 || inner[0].nodeType !== 'If') return '안에 `if` 하나만 있을 때 합칩니다';
     const nested = ifParts(inner[0]);
     if (outer.other || nested.other) return 'else 가 있으면 합치지 않습니다';
     if (!outer.plain || !nested.plain) return '초기화 문장 · 조건 변수 · if constexpr 은 합치지 않습니다';
@@ -168,7 +168,7 @@ function invertIf(context: Context): string | undefined {
     if (!other || !plain) return 'else 가 있고 초기화 문장이 없는 if 만 뒤집습니다';
     const thenText = context.document.text.slice(then.start, statementEnd(context, then));
     const otherText = context.document.text.slice(other.start, statementEnd(context, other));
-    const nestedElse = other.kind === 'If';
+    const nestedElse = other.nodeType === 'If';
     const indent = context.document.lines.indentAt(statement.start);
     context.edits.replace(context.document, condition.start, condition.end, negate(context, condition));
     context.edits.replace(context.document, then.start, statementEnd(context, then), nestedElse ? block(context, indent, otherText) : otherText);
@@ -181,8 +181,8 @@ function deMorgan(context: Context): string | undefined {
     if (!logical) return '`&&` · `||` 식에 커서를 두세요';
     const operator = logical.node.detail === '&&' ? '||' : '&&';
     let outer: Tree = logical;
-    while (outer.parent && (outer.parent.kind === 'Paren' || outer.parent.kind === 'ImplicitCast')) outer = outer.parent;
-    const not = outer.parent?.kind === 'UnaryOperator' && outer.parent.node.detail === '!' ? outer.parent : undefined;
+    while (outer.parent && (outer.parent.nodeType === 'Paren' || outer.parent.nodeType === 'ImplicitCast')) outer = outer.parent;
+    const not = outer.parent?.nodeType === 'UnaryOperator' && outer.parent.node.detail === '!' ? outer.parent : undefined;
     const inner = joinLogical(context, logical, operator, c => negate(context, c));
     if (not) {
         const parent = outerParent(not);
@@ -193,10 +193,10 @@ function deMorgan(context: Context): string | undefined {
 }
 
 function splitDeclaration(context: Context): string | undefined {
-    const variable = nodeAt(context.root, context.offset, context.offset, t => t.kind === 'Var');
+    const variable = nodeAt(context.root, context.offset, context.offset, t => t.nodeType === 'Var');
     const statement = variable?.parent;
     const source = variable?.children.find(isExpression);
-    if (!variable || !source || statement?.kind !== 'Decl' || statement.children.length > 1 || statement.parent?.kind !== 'Compound') {
+    if (!variable || !source || statement?.nodeType !== 'Decl' || statement.children.length > 1 || statement.parent?.nodeType !== 'Compound') {
         return '블록 안에 초기값과 함께 선언 하나로 적은 지역 변수에 커서를 두세요';
     }
     const type = typeOf(variable);
@@ -211,18 +211,18 @@ function splitDeclaration(context: Context): string | undefined {
 }
 
 function joinDeclaration(context: Context): string | undefined {
-    const statement = nodeAt(context.root, context.offset, context.offset, t => t.kind === 'Decl');
-    if (!statement || statement.children.length !== 1 || statement.parent?.kind !== 'Compound') return '초기값 없는 지역 변수 선언에 커서를 두세요';
+    const statement = nodeAt(context.root, context.offset, context.offset, t => t.nodeType === 'Decl');
+    if (!statement || statement.children.length !== 1 || statement.parent?.nodeType !== 'Compound') return '초기값 없는 지역 변수 선언에 커서를 두세요';
     const variable = statement.children[0];
     const siblings = statement.parent.children;
     const next = siblings[siblings.indexOf(statement) + 1];
     const assignment = next && written(next);
-    if (variable.kind !== 'Var' || variable.children.some(isExpression)) return '초기값 없는 지역 변수 선언에 커서를 두세요';
-    if (assignment?.kind !== 'BinaryOperator' || assignment.node.detail !== '=' || textOf(context, assignment.children[0]) !== variable.node.detail) {
+    if (variable.nodeType !== 'Var' || variable.children.some(isExpression)) return '초기값 없는 지역 변수 선언에 커서를 두세요';
+    if (assignment?.nodeType !== 'BinaryOperator' || assignment.node.detail !== '=' || textOf(context, assignment.children[0]) !== variable.node.detail) {
         return '바로 다음 문장이 그 변수의 대입일 때만 합칩니다';
     }
     const value = assignment.children[1];
-    if ([...walk(value)].some(t => t.kind === 'DeclRef' && t.node.detail === variable.node.detail)) return '대입하는 식이 그 변수를 읽습니다';
+    if ([...walk(value)].some(t => t.nodeType === 'DeclRef' && t.node.detail === variable.node.detail)) return '대입하는 식이 그 변수를 읽습니다';
     if (/\/[/*]/.test(context.document.text.slice(statement.end, next.start))) return '사이에 주석이 있어 합치지 않았습니다';
     const declaration = textOf(context, variable);
     context.edits.replace(context.document, statement.start, statementEnd(context, next), `${declaration} = ${textOf(context, written(value))};`);
@@ -232,7 +232,7 @@ function joinDeclaration(context: Context): string | undefined {
 const REWRITES: Record<Rewrite, (context: Context) => string | undefined> =
     { toIf, toConditional, mergeIf, invertIf, deMorgan, splitDeclaration, joinDeclaration };
 
-export async function rewrite(host: Host, uri: string, position: Position, kind: Rewrite, indentUnit: string): Promise<FeatureResult> {
+export async function rewrite(host: Host, uri: string, position: Position, rewriteType: Rewrite, indentUnit: string): Promise<FeatureResult> {
     const session = new Session(host);
     const document = await session.document(uri);
     const style = /\bif\b([ \t]*)\(([ \t]*)/.exec(maskCode(document.text));
@@ -241,6 +241,6 @@ export async function rewrite(host: Host, uri: string, position: Position, kind:
         document, root: await treeOf(session, document), offset: document.lines.offsetAt(position),
         indentUnit, eol: eolOf(document.text), edits: new Edits(),
     };
-    const refused = REWRITES[kind](context);
+    const refused = REWRITES[rewriteType](context);
     return refused ? emptyResult(refused) : context.edits.finish();
 }

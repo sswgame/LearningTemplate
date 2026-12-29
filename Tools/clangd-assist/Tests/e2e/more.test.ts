@@ -98,10 +98,10 @@ namespace game
         hash: 'size_t f( game::Score a ) { return std::hash<game::Score>{}( a ); }',
         swap: 'void f( game::Score a, game::Score b ) { swap( a, b ); }',
     };
-    for (const kind of Object.keys(use) as OperatorType[]) {
-        await withProject({ 'score.h': header, 'score.cpp': source + use[kind] + '\n' }, async ({ host, uri, read, check }) => {
-            write(await generateOperators(host, uri('score.h'), at(header, 'class Score', 7), kind, '    '));
-            assert.notEqual(read('score.h'), header, kind);
+    for (const operatorType of Object.keys(use) as OperatorType[]) {
+        await withProject({ 'score.h': header, 'score.cpp': source + use[operatorType] + '\n' }, async ({ host, uri, read, check }) => {
+            write(await generateOperators(host, uri('score.h'), at(header, 'class Score', 7), operatorType, '    '));
+            assert.notEqual(read('score.h'), header, operatorType);
             await check(['score.cpp']);
         });
     }
@@ -141,10 +141,10 @@ test('식 · 문장 다시 쓰기', options, async () => {
         ['joinDeclaration', 'int later;', 'int later = big + 1;\n    int now'],
         ['splitDeclaration', 'now =', 'int now;\n    now = later * 2;'],
     ];
-    for (const [kind, needle, expected] of cases) {
+    for (const [rewriteType, needle, expected] of cases) {
         await withProject({ 'a.cpp': code }, async ({ host, uri, read, check }) => {
-            const result = write(await rewrite(host, uri('a.cpp'), at(code, needle), kind, '    '));
-            assert.ok(read('a.cpp').includes(expected), `${kind} ${result.message}\n${read('a.cpp')}`);
+            const result = write(await rewrite(host, uri('a.cpp'), at(code, needle), rewriteType, '    '));
+            assert.ok(read('a.cpp').includes(expected), `${rewriteType} ${result.message}\n${read('a.cpp')}`);
             await check(['a.cpp']);
         });
     }

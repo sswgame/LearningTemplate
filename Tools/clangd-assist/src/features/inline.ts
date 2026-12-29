@@ -84,10 +84,10 @@ export async function inlineAt(host: Host, uri: string, position: Position): Pro
     const { session, document, offset, name } = declared;
     const root = await treeOf(session, document);
     const node = nodeAt(root, offset, offset + name.length,
-        t => t.node.role === 'declaration' && (t.node.detail === name || t.kind === 'Typedef' || t.kind === 'TypeAlias'));
-    if (node?.kind === 'Var') return inlineVariable(declared, root, node);
-    if (node && ['Function', 'CXXMethod'].includes(node.kind)) return inlineFunction(declared, node);
-    if (node && (node.kind === 'Typedef' || node.kind === 'TypeAlias')) return inlineAlias(declared, node);
+        t => t.node.role === 'declaration' && (t.node.detail === name || t.nodeType === 'Typedef' || t.nodeType === 'TypeAlias'));
+    if (node?.nodeType === 'Var') return inlineVariable(declared, root, node);
+    if (node && ['Function', 'CXXMethod'].includes(node.nodeType)) return inlineFunction(declared, node);
+    if (node && (node.nodeType === 'Typedef' || node.nodeType === 'TypeAlias')) return inlineAlias(declared, node);
     return emptyResult('지역 · 전역 변수, 함수, 형식 별칭에서만 인라인합니다');
 }
 
@@ -106,20 +106,20 @@ async function inlineVariable(declared: Declared, root: Tree, variable: Tree): P
     if (/&|\[/.test(type)) return refuse('참조 · 배열 변수입니다');
     const source = written(initializer);
     if (hasSideEffects(initializer)) return refuse('초기값에 함수 호출 · 대입처럼 부작용이 있을 수 있는 식이 있습니다');
-    if (source.start < 0 || source.kind === 'InitList' || source.kind === 'CXXConstruct' && source.children.length !== 1) return refuse('초기값을 식 하나로 옮길 수 없습니다');
+    if (source.start < 0 || source.nodeType === 'InitList' || source.nodeType === 'CXXConstruct' && source.children.length !== 1) return refuse('초기값을 식 하나로 옮길 수 없습니다');
 
-    const statement = variable.parent?.kind === 'Decl' ? variable.parent : undefined;
+    const statement = variable.parent?.nodeType === 'Decl' ? variable.parent : undefined;
     if (statement && statement.children.length > 1) return refuse('한 문장에 선언이 여럿입니다');
-    if (statement && statement.parent?.kind !== 'Compound') return refuse('`if` · `for` 같은 문장 안의 선언입니다');
+    if (statement && statement.parent?.nodeType !== 'Compound') return refuse('`if` · `for` 같은 문장 안의 선언입니다');
     const { uses, complete } = await usesOf(declared, edits);
     if (uses.length === 0 && complete) return refuse('사용하는 곳이 없습니다(안전 삭제를 쓰세요)');
 
     const constant = /^const\b|\bconst$/.test(type) || /\bconstexpr\b/.test(head);
     for (const use of uses) {
-        const inLambda = ancestor(use.tree, t => t.kind === 'Lambda');
+        const inLambda = ancestor(use.tree, t => t.nodeType === 'Lambda');
         if (inLambda && (use.document !== document || inLambda.start > declared.offset)) return refuse('람다가 캡처합니다');
         const parent = outerParent(use.tree);
-        if (parent?.kind === 'UnaryOperator' && parent.node.detail === '&') return refuse('주소를 씁니다');
+        if (parent?.nodeType === 'UnaryOperator' && parent.node.detail === '&') return refuse('주소를 씁니다');
         if (!constant && !isRead(use.tree)) return refuse('값을 바꾸거나 참조로 넘기는 곳이 있습니다');
         const captured = capturedName(source, ancestor(use.tree, isFunctionNode));
         if (captured) return refuse(`쓰는 곳의 함수에 '${captured}' 이라는 다른 이름이 있어 초기값이 그것을 가리키게 됩니다`);
@@ -150,22 +150,22 @@ function changedOperand(root: Tree, variable: Tree, source: Tree, uses: Use[]): 
     const scope = ancestor(variable, isFunctionNode) ?? root;
     let last = Math.max(variable.end, ...uses.map(u => u.offset));
     for (const use of uses) {
-        const loop = ancestor(use.tree, t => ['For', 'While', 'Do', 'CXXForRange'].includes(t.kind) && t.start > variable.end);
+        const loop = ancestor(use.tree, t => ['For', 'While', 'Do', 'CXXForRange'].includes(t.nodeType) && t.start > variable.end);
         if (loop) last = Math.max(last, loop.end);
     }
     const between = [...walk(scope)].filter(t => t.start >= variable.end && t.start < last);
     const writes = between.some(t => hasSideEffects(t));
     for (const operand of walk(source)) {
-        const shared = operand.kind === 'Member' || operand.kind === 'ArraySubscript' || operand.kind === 'UnaryOperator' && operand.node.detail === '*';
+        const shared = operand.nodeType === 'Member' || operand.nodeType === 'ArraySubscript' || operand.nodeType === 'UnaryOperator' && operand.node.detail === '*';
         const id = / (?:Var|ParmVar) (0x\w+)/.exec(operand.node.arcana ?? '')?.[1];
         if (shared && writes) return '초기값이 읽는 멤버 · 포인터 대상이 사이에서 바뀔 수 있습니다';
-        if (operand.kind !== 'DeclRef' || !id || /^const\b/.test(typeOf(operand))) continue;
+        if (operand.nodeType !== 'DeclRef' || !id || /^const\b/.test(typeOf(operand))) continue;
         const local = [...walk(scope)].some(t => t.node.arcana?.startsWith(`VarDecl ${id}`) || t.node.arcana?.startsWith(`ParmVarDecl ${id}`));
         if (!local && writes) return `'${operand.node.detail}' 이 사이에서 바뀔 수 있습니다`;
         for (const other of walk(scope)) {
-            if (other === operand || other.kind !== 'DeclRef' || !other.node.arcana?.includes(` ${id} `) || isRead(other)) continue;
+            if (other === operand || other.nodeType !== 'DeclRef' || !other.node.arcana?.includes(` ${id} `) || isRead(other)) continue;
             const parent = other.parent;
-            const assigned = parent?.kind === 'CompoundAssignOperator' || parent?.node.detail === '=' && parent.children[0] === other
+            const assigned = parent?.nodeType === 'CompoundAssignOperator' || parent?.node.detail === '=' && parent.children[0] === other
                 || parent?.node.detail === '++' || parent?.node.detail === '--';
             if (other.start > variable.start) return `'${operand.node.detail}' 을 선언 뒤에서 바꾸거나 참조로 넘깁니다`;
             if (!assigned && writes) return `'${operand.node.detail}' 의 주소 · 참조를 넘겨 둔 곳이 있습니다`;
@@ -182,13 +182,13 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
     const refuse = (reason: string): FeatureResult => emptyResult(`'${name}' 을 인라인하지 않았습니다: ${reason}`);
     const arcana = fn.node.arcana ?? '';
     if (/ virtual\b|Overrides:/.test(arcana)) return refuse('가상 함수입니다');
-    if (fn.parent?.kind === 'FunctionTemplate' || ancestor(fn, t => t.kind === 'ClassTemplate')) return refuse('템플릿입니다');
+    if (fn.parent?.nodeType === 'FunctionTemplate' || ancestor(fn, t => t.nodeType === 'ClassTemplate')) return refuse('템플릿입니다');
     if (name === 'operator' || name === 'main') return refuse('연산자 · main 은 인라인하지 않습니다');
-    const body = fn.children.find(c => c.kind === 'Compound');
+    const body = fn.children.find(c => c.nodeType === 'Compound');
     if (!body) return refuse('정의(본문)를 찾지 못했습니다');
     if (body.children.length !== 1) return refuse('본문이 `return 식;` 이나 식 하나인 함수만 인라인합니다');
     const [statement] = body.children;
-    const returns = statement.kind === 'Return';
+    const returns = statement.nodeType === 'Return';
     const result = returns ? statement.children[0] : statement;
     if (!result || !isExpression(result)) return refuse('본문이 식이 아닙니다');
     const expression = written(result);
@@ -196,15 +196,15 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
 
     const declarator = parseDeclarator(document.text, declared.offset);
     if (!declarator) return refuse('선언자를 읽지 못했습니다');
-    const parameters = fn.children.filter(c => c.kind === 'FunctionProto').flatMap(c => c.children.filter(p => p.kind === 'ParmVar'));
+    const parameters = fn.children.filter(c => c.nodeType === 'FunctionProto').flatMap(c => c.children.filter(p => p.nodeType === 'ParmVar'));
     if (parameters.length !== declarator.params.length) return refuse('인자를 읽지 못했습니다');
     const names = declarator.params.map(p => p.name);
     const parameterUses = new Map<string, Tree[]>(names.map(n => [n, []]));
     const members: Tree[] = [];
     for (const t of walk(expression)) {
-        if (t.kind === 'CXXThis' && !/\bimplicit\b/.test(t.node.arcana ?? '')) return refuse('`this` 를 씁니다');
-        if (t.kind === 'Member' && t.children.some(c => written(c).kind === 'CXXThis' && /\bimplicit\b/.test(written(c).node.arcana ?? ''))) members.push(t);
-        if (t.kind !== 'DeclRef') continue;
+        if (t.nodeType === 'CXXThis' && !/\bimplicit\b/.test(t.node.arcana ?? '')) return refuse('`this` 를 씁니다');
+        if (t.nodeType === 'Member' && t.children.some(c => written(c).nodeType === 'CXXThis' && /\bimplicit\b/.test(written(c).node.arcana ?? ''))) members.push(t);
+        if (t.nodeType !== 'DeclRef') continue;
         if (t.node.detail === name && /Function|CXXMethod/.test(t.node.arcana ?? '')) return refuse('재귀 함수입니다');
         if (/ ParmVar /.test(t.node.arcana ?? '')) {
             const value = /^(?!.*&)/.test(parameters[names.indexOf(t.node.detail ?? '')] ? typeOf(parameters[names.indexOf(t.node.detail!)]) : '');
@@ -225,7 +225,7 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
             edits.report(use.document, use.offset, reason);
             replaced = false;
         };
-        const call = ancestor(use.tree, t => t.kind === 'Call' || t.kind === 'CXXMemberCall');
+        const call = ancestor(use.tree, t => t.nodeType === 'Call' || t.nodeType === 'CXXMemberCall');
         const masked = maskCode(use.document.text);
         const open = skipSpace(masked, use.offset + name.length);
         if (!call || masked[open] !== '(' || written(call.children[0]).end < use.offset) {
@@ -238,13 +238,13 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
             keep('기본 인자를 쓰거나 인자 수가 다른 호출');
             continue;
         }
-        if (!returns && call.parent?.kind !== 'Compound' && outerParent(call)?.kind !== 'Compound') {
+        if (!returns && call.parent?.nodeType !== 'Compound' && outerParent(call)?.nodeType !== 'Compound') {
             keep('값을 쓰는 자리의 void 호출');
             continue;
         }
         const callee = written(call.children[0]);
         let object = '';
-        if (callee.kind === 'Member' && callee.start < use.offset) {
+        if (callee.nodeType === 'Member' && callee.start < use.offset) {
             const receiver = callee.children[0];
             if (hasSideEffects(receiver)) {
                 keep('부작용이 있을 수 있는 객체 식');
@@ -267,11 +267,11 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
         const effects = args.filter(hasSideEffects).length;
         const bodyEffects = hasSideEffects(expression);
         // 부작용 있는 인자는 호출 전에 끝나던 것이라, 본문이 그것에 바뀔 수 있는 상태를 읽지 않아야 한다
-        const bodyShared = [...walk(expression)].some(t => t.kind === 'Member'
-            || t.kind === 'DeclRef' && / Var /.test(t.node.arcana ?? '') && !/^const\b/.test(typeOf(t)));
+        const bodyShared = [...walk(expression)].some(t => t.nodeType === 'Member'
+            || t.nodeType === 'DeclRef' && / Var /.test(t.node.arcana ?? '') && !/^const\b/.test(typeOf(t)));
         const unsafe = names.findIndex((n, i) => {
             const arg = args[i];
-            const simple = !hasSideEffects(arg) && (!bodyEffects || written(arg).kind.endsWith('Literal') || written(arg).kind === 'DeclRef');
+            const simple = !hasSideEffects(arg) && (!bodyEffects || written(arg).nodeType.endsWith('Literal') || written(arg).nodeType === 'DeclRef');
             return !simple && !(effects === 1 && !bodyEffects && !bodyShared && parameterUses.get(n)!.length === 1
                 && !conditionallyEvaluated(parameterUses.get(n)![0], result));
         });
@@ -300,7 +300,7 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
         let text = await qualified(session, document, expression.start, expression.end, namespace, changes);
         if (converts) text = `static_cast<${returnType}>( ${text} )`;
         else if (returns) text = substituted(expression, text, call);
-        const start = callee.kind === 'Member' && callee.start < use.offset ? callee.start : qualifierStart(masked, use.offset);
+        const start = callee.nodeType === 'Member' && callee.start < use.offset ? callee.start : qualifierStart(masked, use.offset);
         edits.replace(use.document, start, close + 1, text);
         if (use.document !== document) edits.report(use.document, use.offset, '다른 파일에 펼쳤습니다. 본문이 쓰는 선언의 #include 를 확인하세요');
     }
@@ -325,7 +325,7 @@ async function memberAccess(declared: Declared, fn: Tree, members: Tree[]): Prom
         if (!found) return { public: false, sameClass: () => false };
         const owner = await session.document(found.uri);
         const at = owner.lines.offsetAt(found.range.start);
-        const record = nodeAt(await treeOf(session, owner), at, at, t => t.kind === 'CXXRecord');
+        const record = nodeAt(await treeOf(session, owner), at, at, t => t.nodeType === 'CXXRecord');
         if (!record) return { public: false, sameClass: () => false };
         const masked = maskCode(owner.text).slice(record.start, at);
         const labels = [...masked.matchAll(/\b(public|protected|private)\s*:(?!:)/g)];
@@ -336,7 +336,7 @@ async function memberAccess(declared: Declared, fn: Tree, members: Tree[]): Prom
         public: allPublic,
         sameClass: (caller, at) => {
             const written = maskCode(at.text).slice(caller.start, caller.end);
-            const owner = ancestor(caller, t => t.kind === 'CXXRecord')?.node.detail;
+            const owner = ancestor(caller, t => t.nodeType === 'CXXRecord')?.node.detail;
             const simple = container.replace(/::$/, '').split('::').pop();
             return !!simple && (owner === simple || new RegExp(`\\b${simple}\\s*::\\s*~?\\w+\\s*\\(`).test(written));
         },
@@ -367,12 +367,12 @@ async function inlineAlias(declared: Declared, alias: Tree): Promise<FeatureResu
     const { session, document, name } = declared;
     const edits = new Edits();
     const refuse = (reason: string): FeatureResult => emptyResult(`'${name}' 을 인라인하지 않았습니다: ${reason}`);
-    if (alias.parent?.kind === 'TypeAliasTemplate') return refuse('템플릿 별칭입니다');
+    if (alias.parent?.nodeType === 'TypeAliasTemplate') return refuse('템플릿 별칭입니다');
     const code = maskCode(document.text);
     const afterName = declared.offset + name.length;
     let from: number;
     let to: number;
-    if (alias.kind === 'TypeAlias') {
+    if (alias.nodeType === 'TypeAlias') {
         const equals = code.indexOf('=', afterName);
         from = skipSpace(code, equals + 1);
         to = alias.end;

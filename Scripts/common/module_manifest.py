@@ -38,7 +38,7 @@ FOLLOWER_TYPES = ("EditorExtension", "DevFeature")
 # 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 _collect_unused_kits)이 이 규칙을 쓴다.
 KIT_SHARED_MODULE = re.compile(r"Game_(?!(?:Server|Client|EditorPlugin)_)(.+)")
 # 키트 · 게임 폴더 이름 규칙 — 모듈 폴더 이름이 모듈 이름과 대상을 정한다(언리얼 플러그인 모듈 Type: Runtime · ClientOnly · ServerOnly · Editor).
-# 키트는 `Kits/<성격>/<묶음>/<키트>/` 이고 그 아래 모듈 폴더는 `KIT_FOLDER_KINDS` 의 하위 폴더뿐이다. 키트의 개발 몫은 `Source/Dev/Features/` 의 개발 기능 DLL(`DevFeature_<X>`)이다.
+# 키트는 `Kits/<성격>/<묶음>/<키트>/` 이고 그 아래 모듈 폴더는 `KIT_FOLDER_TYPES` 의 하위 폴더뿐이다. 키트의 개발 몫은 `Source/Dev/Features/` 의 개발 기능 DLL(`DevFeature_<X>`)이다.
 # 키트 모듈의 이름 · 종류 · 구성 · 대상과 늘 있는 의존은 폴더가 정하므로 매니페스트에 적지 않는다(적으면 `ConfigError`). 읽는 곳이 `fill_kit_manifest` 와 `add_default_dependencies` 로 채운다.
 # 철자가 다른 폴더(`Shared/` · `ClientSide/`)나 폴더와 다른 파일 이름은 configure(`resolve-modules`)가 멈춘다.
 KIT_ROOT = "Game/Framework/Kits"
@@ -48,7 +48,7 @@ GAME_ROOT = "Game/Samples"
 
 
 @dataclass(frozen=True)
-class KitFolderKind:
+class KitFolderType:
     """키트의 모듈 폴더 하나가 정하는 값."""
     name_prefix: str
     category: str
@@ -57,28 +57,28 @@ class KitFolderKind:
     base_dependency: str   # 늘 있는 의존
 
 
-_SHARED_KIT = KitFolderKind("Game_", "Kit", CONFIGURATION_NAMES, ("Client", "Server"), "GameFramework")
-KIT_FOLDER_KINDS = {
+_SHARED_KIT = KitFolderType("Game_", "Kit", CONFIGURATION_NAMES, ("Client", "Server"), "GameFramework")
+KIT_FOLDER_TYPES = {
     "": _SHARED_KIT,
     "Runtime": _SHARED_KIT,
-    "Client": KitFolderKind("Game_Client_", "Kit", CONFIGURATION_NAMES, ("Client",), "GameFramework"),
-    "Server": KitFolderKind("Game_Server_", "Kit", CONFIGURATION_NAMES, ("Server",), "GameFramework"),
-    "Editor": KitFolderKind("Game_EditorPlugin_", "EditorExtension", ("Dev",), ("Client",), "EditorModule"),
+    "Client": KitFolderType("Game_Client_", "Kit", CONFIGURATION_NAMES, ("Client",), "GameFramework"),
+    "Server": KitFolderType("Game_Server_", "Kit", CONFIGURATION_NAMES, ("Server",), "GameFramework"),
+    "Editor": KitFolderType("Game_EditorPlugin_", "EditorExtension", ("Dev",), ("Client",), "EditorModule"),
 }
-EDITOR_PLUGIN_PREFIX = KIT_FOLDER_KINDS["Editor"].name_prefix
+EDITOR_PLUGIN_PREFIX = KIT_FOLDER_TYPES["Editor"].name_prefix
 KIT_FILLED_KEYS = ("_name", "_type", "_listConfiguration", "_listTarget")   # 키트 매니페스트에 적지 않는 키
-KIT_LAYOUT_PROBLEM = f"키트 모듈 폴더는 {KIT_ROOT}/<성격>/<묶음>/<키트>/ 나 그 아래 {' · '.join(key for key in KIT_FOLDER_KINDS if key)}/ 다"
+KIT_LAYOUT_PROBLEM = f"키트 모듈 폴더는 {KIT_ROOT}/<성격>/<묶음>/<키트>/ 나 그 아래 {' · '.join(key for key in KIT_FOLDER_TYPES if key)}/ 다"
 
 
-def _find_kit_folder(folder: str) -> tuple[str, KitFolderKind] | None:
+def _find_kit_folder(folder: str) -> tuple[str, KitFolderType] | None:
     """키트 모듈 폴더(`Source/` 기준)의 (키트 이름, 정하는 값). 키트 폴더가 아니거나 자리가 틀리면 None."""
     if not folder.startswith(f"{KIT_ROOT}/"):
         return None
     relative = folder.removeprefix(f"{KIT_ROOT}/").split("/")
     subfolder = relative[3] if len(relative) == 4 else ""
-    if len(relative) not in (3, 4) or subfolder not in KIT_FOLDER_KINDS:
+    if len(relative) not in (3, 4) or subfolder not in KIT_FOLDER_TYPES:
         return None
-    return relative[2], KIT_FOLDER_KINDS[subfolder]
+    return relative[2], KIT_FOLDER_TYPES[subfolder]
 
 
 def _find_shared_kit_name(folder: str) -> str | None:
@@ -95,11 +95,11 @@ def fill_kit_manifest(data: dict, folder: str) -> dict:
     found = _find_kit_folder(folder)
     if found is None:
         return data
-    kit, kind = found
+    kit, folder_type = found
     list_written = data.get("_listDependency", [])
-    has_base = any(isinstance(entry, dict) and entry.get("_name") == kind.base_dependency for entry in list_written)
-    return data | {"_name": f"{kind.name_prefix}{kit}", "_type": kind.category, "_listConfiguration": list(kind.list_configuration), "_listTarget": list(kind.list_target),
-                   "_listDependency": list_written if has_base else [{"_name": kind.base_dependency}, *list_written]}
+    has_base = any(isinstance(entry, dict) and entry.get("_name") == folder_type.base_dependency for entry in list_written)
+    return data | {"_name": f"{folder_type.name_prefix}{kit}", "_type": folder_type.category, "_listConfiguration": list(folder_type.list_configuration), "_listTarget": list(folder_type.list_target),
+                   "_listDependency": list_written if has_base else [{"_name": folder_type.base_dependency}, *list_written]}
 
 
 def find_kit_manifest_problem(data: dict, folder: str) -> str | None:
@@ -142,7 +142,7 @@ def find_genre_dependency_problem(name: str, folder: str, list_dependency: Itera
     if not folder.startswith(f"{GENRE_KIT_ROOT}/"):
         return None
     genre, kit, *subfolder = folder.removeprefix(f"{GENRE_KIT_ROOT}/").split("/")
-    set_prefix = {_SHARED_KIT.name_prefix, KIT_FOLDER_KINDS[subfolder[0] if subfolder else ""].name_prefix}
+    set_prefix = {_SHARED_KIT.name_prefix, KIT_FOLDER_TYPES[subfolder[0] if subfolder else ""].name_prefix}
     set_allowed = {f"{prefix}{owner}" for prefix in set_prefix for owner in (kit, f"{genre}Base")} - {name}
     list_outside = [dependency for dependency in list_dependency if dependency.startswith(_SHARED_KIT.name_prefix) and dependency not in set_allowed]
     return f"장르 키트는 {' · '.join(sorted(set_allowed))} 밖의 키트에 의존하지 않는다(받은 값 {', '.join(list_outside)}) — 함께 쓰는 코드를 바탕 키트로 옮긴다" if list_outside else None
@@ -342,7 +342,7 @@ def _find_kit_target_pairs(name: str, map_by_name: dict[str, ModuleManifest]) ->
     match = KIT_SHARED_MODULE.fullmatch(name)
     if match is None:
         return []
-    return [pair for pair in (f"{KIT_FOLDER_KINDS[subfolder].name_prefix}{match.group(1)}" for subfolder in ("Server", "Client")) if pair in map_by_name]
+    return [pair for pair in (f"{KIT_FOLDER_TYPES[subfolder].name_prefix}{match.group(1)}" for subfolder in ("Server", "Client")) if pair in map_by_name]
 
 
 def collect_dependency_closure(list_start: Iterable[str], map_by_name: dict[str, ModuleManifest], include_kit_pairs: bool,
