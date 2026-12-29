@@ -5,11 +5,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Delegate/DecoratorChain.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/System/Config/RHIBackend.h"
 
@@ -122,20 +120,9 @@ namespace sw
         /** @brief 마지막 `initialize` 의 결과입니다. App 이 "이 기계에서 그 백엔드를 못 돌린다" 를 종료 코드로 알릴 때 읽습니다(`Engine::getRHIInitResult`). */
         RHIInitResult getInitResult() const { return _initResult; }
 
-        // ------------------------------------------------------------------------------
-        // 4) 개발 기능이 감싸는 칸
-        // ------------------------------------------------------------------------------
-        /**
-         * @brief 바인드 시점 bindless 검사 칸입니다. 개발 기능이 검사 데코레이터를 더하고, 백엔드를 바꿔도 칸이 남아 다시 붙지 않아도 된다. 게임 스레드에서만 더하고 뺀다.
-         * @details 데코레이터를 빼면 칸이 바로 사슬을 허문다. 병렬 기록이 사슬을 읽으므로 빼는 쪽이 먼저 렌더 스레드를 비운다(`IRHIDevice::flushRenderThread`).
-         */
-        DecoratorChain<IBindlessIndexValidator>& getBindlessIndexValidatorSlot() { return _bindlessIndexValidator; }
-        /** @brief 검사 칸에 더하고 뺀 것을 사슬에 들입니다. 바뀐 것이 있으면 렌더 스레드를 비운 뒤 다시 짓는다(기록 워커가 사슬을 읽는다). 렌더러가 게임 스레드에서 패킷을 짓기 전에 부른다(`EngineRenderer::submitFrame`). */
-        void applyBindlessIndexValidatorChanges();
-
     private:
         /**
-         * @brief @p backend 의 장치를 만들어 표면 · VSync · bindless 검사 칸을 붙이고 초기화합니다. `initialize` 와 `recreateDevice` 가 함께 쓴다.
+         * @brief @p backend 의 장치를 만들어 표면 · VSync 를 붙이고 초기화합니다. `initialize` 와 `recreateDevice` 가 함께 쓴다.
          * @return 성공이면 Succeeded, 만들지 못했으면 Failed, 초기화가 졌으면 장치가 알린 결과이고 그때 `_device` 는 비었다.
          */
         RHIInitResult initializeDevice( RHIBackend backend );
@@ -147,10 +134,8 @@ namespace sw
         static bool recreateSurfaceForSwap( IRenderSurface* pSurface, RHIBackend previousBackend, RHIBackend nextBackend );
 
     private:
-        BindlessIndexValidatorBase              _bindlessIndexValidatorBase;
-        DecoratorChain<IBindlessIndexValidator> _bindlessIndexValidator; ///< `_bindlessIndexValidatorBase` 를 감싼다. 디바이스보다 오래 산다(`_device` 보다 먼저 선언)
-        unique_ptr<IRHIDevice>                  _device;
-        IRenderSurface*                         _pSurface;
+        unique_ptr<IRHIDevice> _device;
+        IRenderSurface*        _pSurface;
 
         RHIBackend             _pendingRHIBackend;
         RHIBackend             _committedRHIBackend;

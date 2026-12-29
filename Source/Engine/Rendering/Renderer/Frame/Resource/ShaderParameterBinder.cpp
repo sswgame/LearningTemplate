@@ -10,8 +10,8 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/IShaderResourceSink.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
@@ -152,23 +152,25 @@ namespace sw
     {
         /**
          * @brief `bindGraphics` 의 단계들입니다. 드로우마다 불리므로 이름 intern · 힙 할당을 하지 않습니다(레이아웃이 미리 계산해 둔 키만 읽는다).
-         * @details bindless 인덱스 검사(`BindlessIndexValidator`)는 배포 구성에서 사라진다 — `validateIndex` 하나가 그 분기를 가진다.
+         * @details 넘기는 bindless 번호는 `reportIndex` 로 알린다(`IShaderResourceSink`, 배포 구성은 접힌다).
          */
         struct ShaderParameterBinderInternal
         {
             static constexpr uint32 kEngineConstantAlignment = 16u;
 
-            /** @brief 이번 바인딩에서 bindless 인덱스를 검사하는지입니다. 검사 데코레이터가 붙지 않았으면(배포 · 개발 기능 꺼짐) false 다. */
-            static bool isIndexCheckOn( const BindlessIndexCheckSite* pIndexCheck ) { return pIndexCheck != nullptr && pIndexCheck->isEnabled(); }
-
-            /** @brief 넘기는 bindless 인덱스가 살아 있는 슬롯인지 봅니다. 죽은 번호는 DX12 · Vulkan 에서 디바이스 손실로 끝나므로 검사가 로그로 남긴다. */
-            template <typename Index>
-            static void validateIndex( const BindlessIndexCheckSite* pIndexCheck, bool bCheck, Index index,
-                                       const hashed_string& name, uint32 elementIndex = 0 )
+            /** @brief 셰이더에 넘기는 텍스처 번호를 알립니다. @p pDevice 가 nullptr 이면 알리지 않는다(공유 버퍼를 채우는 길). */
+            static void reportIndex( const IRHIDevice* pDevice, const hashed_string& passName, RHITextureSRVIndex index, const hashed_string& fieldName, uint32 element = 0 )
             {
-                if ( bCheck == false )
-                    return;
-                (void)pIndexCheck->validate( index, name, elementIndex ); // 죽은 번호는 검사가 로그로 남긴다
+                IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get();
+                if ( pSink != nullptr && pDevice != nullptr )
+                    pSink->onShaderTextureIndex( *pDevice, index, passName, fieldName, element );
+            }
+            /** @brief 버퍼 번호를 알립니다(텍스처 쪽과 같다). */
+            static void reportIndex( const IRHIDevice* pDevice, const hashed_string& passName, RHIBufferSRVIndex index, const hashed_string& fieldName, uint32 element = 0 )
+            {
+                IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get();
+                if ( pSink != nullptr && pDevice != nullptr )
+                    pSink->onShaderBufferIndex( *pDevice, index, passName, fieldName, element );
             }
 
             /**
@@ -178,7 +180,7 @@ namespace sw
              *          채운다 — 0 으로 두면 셰이더가 힙 0번을 잘못 읽는다(InstanceData::loadWorld / Bindless::sampleIndex 는 kInvalidIndex 비교로 폴백).
              */
             static bool fillEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
-                                                  const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineConstantRing::SlotBytes& outBytes,
+                                                  const IRHIDevice* pReportDevice, const hashed_string& passName, EngineConstantRing::SlotBytes& outBytes,
                                                   optional<EngineTextureRole> skipAutoIndexTexture = nullopt )
             {
                 SW_PROFILE_SCOPE( "RT.Bind.fillEngineCB" ); // 슬롯 0 채움 + 멤버마다 이름 조회(PassCB 해시 · 올리기 둘 다 여기를 지난다)
@@ -206,13 +208,13 @@ namespace sw
                                 continue; // 셰이더가 이 칸을 읽지 않는다(부르는 쪽이 루트 상수로 싣는다) — 비교용 바이트에서 뺀다
 
                             const RHITextureSRVIndex textureIndex = registry.getTexture( *member._autoIndexTexture )._srv; // 등록하지 않은 역할은 무효 번호다
-                            validateIndex( pIndexCheck, bCheckIndex, textureIndex, member._valueKey );
+                            reportIndex( pReportDevice, passName, textureIndex, member._valueKey );
                             autoIndex = textureIndex;
                         }
                         else
                         {
                             const RHIBufferSRVIndex bufferIndex = registry.getBuffer( *member._autoIndexBuffer )._index;
-                            validateIndex( pIndexCheck, bCheckIndex, bufferIndex, member._valueKey );
+                            reportIndex( pReportDevice, passName, bufferIndex, member._valueKey );
                             autoIndex = bufferIndex;
                         }
                         pValue    = reinterpret_cast<const uint8*>( &autoIndex );
@@ -264,7 +266,7 @@ namespace sw
              *          덮어쓰거나 어느 슬롯에도 안 걸리는데, 같은 UNIFORM_BUFFER 라 검증 에러도 안 난다. 텍스처 · 구조버퍼는 3) 의 표가 맡는다.
              */
             static void bindReservedConstantBuffers( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const EngineConstantBufferSlots& engineBuffers,
-                                                     RHIBufferSRVIndex materialCb, const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
+                                                     RHIBufferSRVIndex materialCb, const IRHIDevice& device, const hashed_string& passName )
             {
                 // 이 함수는 드로우마다 불린다. 리터럴이라도 hashed_string 을 여기서 만들면 드로우마다
                 // 전역 레지스트리 intern(FNV + 샤드 뮤텍스)이 붙는다. 함수 지역 static 으로 한 번만 만든다.
@@ -273,7 +275,7 @@ namespace sw
                 static const EnumArray<EngineConstantBuffer, hashed_string> s_arrEngineCbName = makeEngineCbNames();
                 auto                                                        bindReserved      = [&]( const ShaderBindingSlot& slot, RHIBufferSRVIndex index, uint32 registerSlot )
                 {
-                    validateIndex( pIndexCheck, bCheckIndex, index, slot._name );
+                    reportIndex( &device, passName, index, slot._name );
                     if ( index != kInvalidDescriptorIndex )
                         cmd.bindConstantBuffer( index, registerSlot );
                 };
@@ -295,19 +297,19 @@ namespace sw
             }
 
             /**
-             * @brief 머티리얼 텍스처 인덱스를 검사하고, 에뮬 백엔드(DX11 · GL)면 t16..t31 에 서수대로 겁니다.
-             * @details 네이티브 bindless 백엔드는 인덱스가 이미 MaterialCB 에 있어 걸 필요가 없지만, 같은 번호가 머티리얼 데이터에 들어가 있어 검사는 네 백엔드 모두 한다.
-             *          씬 배치는 네이티브에서 칸이 비어 있어 nullptr 을 넘기고, 검사는 사본을 배치에 얹는 자리(`GPUScene::upload`)가 한다.
+             * @brief 머티리얼 텍스처 인덱스를 알리고, 에뮬 백엔드(DX11 · GL)면 t16..t31 에 서수대로 겁니다.
+             * @details 네이티브 bindless 백엔드는 인덱스가 이미 MaterialCB 에 있어 걸 필요가 없지만, 같은 번호가 머티리얼 데이터에 들어가 있어 네 백엔드 모두 알린다.
+             *          씬 배치는 네이티브에서 칸이 비어 있어 nullptr 을 넘기고, 사본을 배치에 얹는 자리(`GPUScene::upload`)가 알린다.
              */
-            static void bindMaterialTextures( IRHIPassCommandList& cmd, bool bNativeBindless, const RHITextureSRVIndex* pMaterialTextureSRV,
-                                              const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
+            static void bindMaterialTextures( IRHIPassCommandList& cmd, bool bNativeBindless, const RHITextureSRVIndex* pMaterialTextureSRV, const IRHIDevice& device,
+                                              const hashed_string& passName )
             {
                 if ( pMaterialTextureSRV == nullptr )
                     return;
                 static const hashed_string s_materialTextureName{ "MaterialTexture" };
                 for ( uint32 textureIndex = 0; textureIndex < shaderslot::kMaterialTextureCount; ++textureIndex )
                 {
-                    validateIndex( pIndexCheck, bCheckIndex, pMaterialTextureSRV[textureIndex], s_materialTextureName, textureIndex );
+                    reportIndex( &device, passName, pMaterialTextureSRV[textureIndex], s_materialTextureName, textureIndex );
                 }
                 if ( bNativeBindless )
                     return;
@@ -325,16 +327,16 @@ namespace sw
              *          텍스처는 목록에 없다. 네이티브는 번호가 CB 에 있고, 에뮬 칸은 `FrameRecorder::bindEngineTextures` · `bindMaterialTextures` 가 건다.
              */
             static void bindRegisteredResources( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const FrameResourceRegistry& registry,
-                                                 const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
+                                                 const IRHIDevice& device, const hashed_string& passName )
             {
                 for ( const ShaderResourceBindOp& bind : layout.getResourceBindOps() )
                 {
                     const RegisteredBuffer& buffer = registry.getBuffer( bind._buffer );
                     if ( buffer._index != kInvalidDescriptorIndex )
                     {
-                        validateIndex( pIndexCheck, bCheckIndex, buffer._index, bind._lookupKey );
-                        if ( bCheckIndex )
-                            (void)pIndexCheck->validateStride( bind._lookupKey, bind._elementStride, buffer._index ); // 어긋남은 검사가 로그로 남긴다
+                        reportIndex( &device, passName, buffer._index, bind._lookupKey );
+                        if ( IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get() )
+                            pSink->onShaderElementSize( device, buffer._index, bind._elementStride, passName, bind._lookupKey );
                         cmd.bindStructuredBuffer( buffer._index, bind._registerIndex );
                     }
                 }
@@ -360,7 +362,7 @@ namespace sw
                 return uploaded->_index;
         }
         EngineConstantRing::SlotBytes bytes;
-        if ( Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes ) == false )
+        if ( Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, passName, bytes ) == false )
             return kInvalidDescriptorIndex;
         const uint64 bytesHash = Hash::compute( bytes._arrByte, bytes._size );
 
@@ -405,12 +407,11 @@ namespace sw
     }
 
     uint64 ShaderParameterBinder::hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
-                                                          optional<EngineTextureRole> skipAutoIndexTexture, const BindlessIndexCheckSite* pIndexCheck,
+                                                          optional<EngineTextureRole> skipAutoIndexTexture, const IRHIDevice& device, const hashed_string& passName,
                                                           EngineConstantRing::SlotBytes& outBytes )
     {
-        using Internal         = ShaderParameterBinderInternal;
-        const bool bCheckIndex = Internal::isIndexCheckOn( pIndexCheck );
-        if ( plan.isEmpty() || Internal::fillEngineConstantBuffer( plan, registry, values, pIndexCheck, bCheckIndex, outBytes, skipAutoIndexTexture ) == false )
+        using Internal = ShaderParameterBinderInternal;
+        if ( plan.isEmpty() || Internal::fillEngineConstantBuffer( plan, registry, values, &device, passName, outBytes, skipAutoIndexTexture ) == false )
             return plan._layoutHash; // 읽는 칸이 없거나 올리지 못하는 배치다 — 배치만 같으면 같은 칸이다
         // 뺀 칸이 있는 셈과 없는 셈이 같은 해시로 겹치지 않게 뺀 역할도 섞는다(뺀 자리는 0 이라 번호 0 과 구별되지 않는다).
         const uint64 skipKey = skipAutoIndexTexture.has_value() ? static_cast<uint64>( *skipAutoIndexTexture ) + 1u : 0u;
@@ -423,15 +424,15 @@ namespace sw
                                               const EngineConstantBufferSlots&     engineBuffers,
                                               RHIBufferSRVIndex                    materialCb,
                                               bool                                 bNativeBindless,
+                                              const IRHIDevice&                    device,
+                                              const hashed_string&                 passName,
                                               const RHITextureSRVIndex*            pMaterialTextureSRV,
                                               const EngineConstantRing::SlotBytes* pPassBytes,
-                                              bool                                 bResourcesUpToDate,
-                                              const BindlessIndexCheckSite*        pIndexCheck )
+                                              bool                                 bResourcesUpToDate )
     {
         using Internal = ShaderParameterBinderInternal;
         if ( layout.isEmpty() )
             return;
-        const bool bCheckIndex = Internal::isIndexCheckOn( pIndexCheck );
 
         // 1) PassCB 는 부르는 쪽이 바이트를 줄 때만 올린다. 배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는
         //    늘 바이트 없이 온다. ViewCB · FrameCB 는 이미 올라갔다.
@@ -441,14 +442,14 @@ namespace sw
             Internal::recordConstantBufferUpload( EngineConstantBuffer::Pass, pPassBytes->_size );
             cmd.updateConstantBufferSlice( engineBuffers._passSlice, pPassBytes->_arrByte, pPassBytes->_size );
         }
-        Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, pIndexCheck, bCheckIndex );
-        Internal::bindMaterialTextures( cmd, bNativeBindless, pMaterialTextureSRV, pIndexCheck, bCheckIndex );
+        Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, device, passName );
+        Internal::bindMaterialTextures( cmd, bNativeBindless, pMaterialTextureSRV, device, passName );
 
         // 3) 등록 내용이 그대로면 이미 걸린 것과 같은 자원을 다시 거는 셈이라 건너뛴다(같은 패스 안의 두 번째
         //    드로우부터가 대부분 그렇다). 백엔드도 값이 같으면 더럽힘 표시를 안 하지만, 여기서 끊으면
         //    레지스트리 조회 자체가 사라진다. PSO 가 바뀌면 백엔드가 슬롯 상태를 비우므로 그때는 다시 건다.
         if ( bResourcesUpToDate )
             return;
-        Internal::bindRegisteredResources( cmd, layout, registry, pIndexCheck, bCheckIndex );
+        Internal::bindRegisteredResources( cmd, layout, registry, device, passName );
     }
 } // namespace sw

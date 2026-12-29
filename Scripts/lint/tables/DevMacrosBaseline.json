@@ -31,7 +31,6 @@
     "Source/Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h": {"if-shipping": 1},
     "Source/Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h": {"if-shipping": 1},
     "Source/Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIDevice.cpp": {"k-shipping": 1},
-    "Source/Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h": {"k-shipping": 1},
     "Source/Engine/Rendering/Graphics/RHI/Diagnostics/RHIContractValidator.h": {"k-shipping": 1},
     "Source/Engine/Rendering/Graphics/RHI/GL/IOpenGLPlatformContext.h": {"k-shipping": 1},
     "Source/Engine/Rendering/Graphics/RHI/IRHIDevice.cpp": {"if-shipping": 1},

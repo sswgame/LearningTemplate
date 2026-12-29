@@ -16,8 +16,8 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshletSet.h"
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/IShaderResourceSink.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
@@ -54,11 +54,8 @@ namespace sw
             {
                 SW_ASSERT( listBatch.size() == inoutListBinding.size() );
                 const bool bNativeBindless = pDevice->supportsNativeBindlessSampling();
-                // 네이티브 bindless 는 텍스처 번호를 배치 칸에 담지 않으므로 그리기 때 바인더가 보던 생존 검사를 여기서 한다(개발 진단, 배포는 접힌다).
-                static const hashed_string   s_siteName{ "GPUScene.bindMaterials" };
-                static const hashed_string   s_fieldName{ "MaterialTexture" };
-                const BindlessIndexCheckSite indexCheck{ pDevice, s_siteName };
-                const bool                   bCheckIndex = bNativeBindless && indexCheck.isEnabled();
+                // 네이티브 bindless 는 텍스처 번호를 배치 칸에 담지 않아 그리기 때 바인더가 알리지 못한다 — 여기서 알린다.
+                IShaderResourceSink* const pSink = bNativeBindless ? IShaderResourceSink::getSlot().get() : nullptr;
                 for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
                 {
                     const GPUMeshBatch& batch       = listBatch[batchIndex];
@@ -73,11 +70,13 @@ namespace sw
                         gpu._materialCb = binding._proxy->sync( pDevice, binding._data );
                     // 에뮬 백엔드(DX11 · GL · WebGPU)만 배치마다 텍스처 칸을 건다. 인스턴스가 덮어쓴 텍스처는 사본이 이미 얹었다.
                     gpu._emulatedMaterialTextures = EmulatedMaterialTextureSlots::make( binding._data->_arrTextureSRV, bNativeBindless );
-                    if ( bCheckIndex == false )
+                    if ( pSink == nullptr )
                         continue;
+                    static const hashed_string s_siteName{ "GPUScene.bindMaterials" };
+                    static const hashed_string s_fieldName{ "MaterialTexture" };
                     for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
                     {
-                        (void)indexCheck.validate( binding._data->_arrTextureSRV[slot], s_fieldName, slot ); // 죽은 번호는 검사가 로그로 남긴다
+                        pSink->onShaderTextureIndex( *pDevice, binding._data->_arrTextureSRV[slot], s_siteName, s_fieldName, slot );
                     }
                 }
             }

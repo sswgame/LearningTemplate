@@ -26,7 +26,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
   - 남기는 것이라도 같은 일을 하는 구현이 둘이면 하나로 합친다(사용자 결정).
   - 키트의 규칙 코드(`WesternHorse` · `LawState` 류)는 지우지 않고 게임 모드 · 콘텐츠 · 허브 월드 미니게임에 이어 운영 호출처를 만든다(지우면 다시 짜야 하고, 키트는 허브 미니게임으로 시험한다. 사용자 결정). 이어 만든 접근자 · 래퍼에는 이 항목이 그대로 적용된다.
 - bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
-- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(인터페이스 데코레이터 · `ObserverSlot` · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
+- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(`ObserverSlot` · 등록 목록 · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
 - 값을 읽기만 하는 감시 값과 함수 하나를 부르는 개발 명령은 Dev 파일 대신 런타임 형식의 `FUNCTION( Watch = "…" )` · `FUNCTION( DevCommand = "…" )` 로 적는다(언리얼 `UFUNCTION(Exec)`).
   - 필드 하나를 돌려주는 감시 값은 getter 없이 그 필드에 `PROPERTY( Watch = "…" )`(수 · bool, 저장하지 않는 칸은 `NoSave, ReadOnly` 와 함께). 코드가 이름으로 private PROPERTY 를 읽는 도구는 `TypeInfo::requireCodeProperty` 를 쓴다.
   - Dev 는 형식 이름으로 찾아 부르고 그 헤더를 include 하지 않는다(`ReflectedDevEntrySubsystem`). 서브시스템은 `kSubsystemName` 이 형식 이름과 같아야 하고(생성 코드가 본다), 반사 호출은 기반을 `void*` 로 넘기므로 기반은 하나다(`SubsystemCollection::add` · `GameObject::addComponent` 가 멈춘다).

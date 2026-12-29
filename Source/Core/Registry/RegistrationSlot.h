@@ -7,6 +7,7 @@
  *          언리얼은 이런 창구를 모듈 인터페이스(`IModularFeatures`)의 이름 표로 두지만, 하나만 받는 자리는 칸 하나로 충분하다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -86,6 +87,19 @@ namespace sw
         RegistrationList<T> _list;       ///< 걸린 항목 · 이름(게임 스레드에서만 만진다)
         atomic<T*>          _pItem;      ///< 걸린 항목의 원자 사본(`get`)
         atomic<uint32>      _generation; ///< `getGeneration`
+    };
+
+    /** @brief 배포에 없는 개발 창구(`RegistrationSlot<build::PresentInDev<T>>`)입니다. 저장이 없고 `get` 은 컴파일 때 nullptr 이다(`build::AbsentInShipping`). */
+    template <typename T>
+    class RegistrationSlot<build::AbsentInShipping<T>> final
+    {
+    public:
+        explicit RegistrationSlot( const utf8* ) noexcept {}
+
+        [[nodiscard]] Subscription            bind( T*, const utf8* ) { return {}; }
+        [[nodiscard]] static constexpr T*     get() noexcept { return nullptr; }
+        [[nodiscard]] static constexpr T*     getDevRequired() noexcept { return nullptr; }
+        [[nodiscard]] static constexpr uint32 getGeneration() noexcept { return 0; }
     };
 } // namespace sw
 

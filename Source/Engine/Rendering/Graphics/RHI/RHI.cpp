@@ -315,9 +315,7 @@ namespace sw
     }
 
     RHI::RHI()
-        : _bindlessIndexValidatorBase{}
-        , _bindlessIndexValidator{ _bindlessIndexValidatorBase }
-        , _device{ nullptr }
+        : _device{ nullptr }
         , _pSurface{ nullptr }
         , _pendingRHIBackend{ RHIBackend::SW_RHI_BACKEND_DEFAULT }
         , _committedRHIBackend{ RHIBackend::SW_RHI_BACKEND_DEFAULT }
@@ -421,7 +419,6 @@ namespace sw
 
         _device->setRenderSurface( _pSurface );
         _device->setVSync( _bVSync == SW_TRUE );
-        _device->setBindlessIndexValidatorSlot( &_bindlessIndexValidator ); // 렌더 스레드가 서기 전 — 붙은 검사는 백엔드를 바꿔도 그대로다
 
         if ( _device->initialize() == false )
         {
@@ -466,15 +463,6 @@ namespace sw
         _committedRHIBackend = backend;
         _pendingRHIBackend   = backend;
         return true;
-    }
-
-    void RHI::applyBindlessIndexValidatorChanges()
-    {
-        if ( _bindlessIndexValidator.isDirty() == false )
-            return;
-        if ( _device != nullptr )
-            _device->flushRenderThread(); // 병렬 기록이 지금 사슬을 읽는다 — 비운 뒤에 바꾼다
-        (void)_bindlessIndexValidator.applyAtFrameBoundary();
     }
 
     void RHI::schedulePendingBackendChange( RHIBackend requested )
