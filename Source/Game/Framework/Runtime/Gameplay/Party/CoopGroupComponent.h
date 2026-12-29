@@ -27,6 +27,7 @@ namespace sw
     class GameObjectManager;
     class PartyComponent;
     class PawnComponent;
+    class RaisingComponent;
     class RemoteControllerComponent;
     struct PartyCommand;
 
@@ -167,6 +168,8 @@ namespace sw
         const AssetRef<PrefabAsset>& getPawnPrefab() const { return _pawnPrefab; }
         /** @brief 자리 @p seat 의 편성입니다. 자리 · 오브젝트 · 컴포넌트가 없으면 nullptr 입니다. */
         [[nodiscard]] PartyComponent* findParty( uint32 seat ) const;
+        /** @brief 자리 @p seat 의 플레이어가 키우는 대상입니다. 자리 · 오브젝트 · 컴포넌트가 없으면 nullptr 입니다. */
+        [[nodiscard]] RaisingComponent* findRaising( uint32 seat ) const;
         /** @brief 연결 @p connectionID 가 자기 자리의 편성에 낸 요청입니다. 자리가 없으면 거절합니다. */
         [[nodiscard]] bool executeFrom( int32 connectionID, const PartyCommand& command ) const;
 
@@ -225,7 +228,7 @@ namespace sw
         void preparePlayer( GameObjectManager& manager, uint32 seat, int32 connectionID );
         /** @brief 사람이 둘 이상이면 `_listSharedQuest` 를 앉은 자리의 일지마다 받게 합니다. 한 자리에 진행이 있으면 그 퀘스트의 진행만 가져옵니다. */
         void shareQuests( const GameObjectManager& manager ) const;
-        /** @brief 접속이 세운 플레이어 오브젝트의 일지 · 가방을 먼저 열린 자리의 것과 같은 정의로 엽니다. 새것은 비어 있고, 세이브에서 되살린 것은 보관하던 진행 · 내용이 적용된다. */
+        /** @brief 접속이 세운 플레이어 오브젝트의 일지 · 가방 · 평판 · 육성을 먼저 열린 자리의 것과 같은 정의로 엽니다. 새것은 비어 있고, 세이브에서 되살린 것은 보관하던 진행 · 내용이 적용된다. */
         void openPlayerState( const GameObjectManager& manager, const GameObject& player ) const;
         /** @brief 자리의 조종자가 폰이 없고 AI 도 쥔 폰이 없으면 `_pawnPrefab` 을 세워 쥐게 합니다. */
         void ensurePawn( GameObjectManager& manager, uint32 seat );

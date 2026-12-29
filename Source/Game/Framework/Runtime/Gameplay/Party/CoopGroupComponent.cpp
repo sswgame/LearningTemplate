@@ -30,6 +30,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -381,6 +383,13 @@ namespace sw
         return pPlayer != nullptr ? pPlayer->getComponent<PartyComponent>() : nullptr;
     }
 
+    RaisingComponent* CoopGroupComponent::findRaising( uint32 seat ) const
+    {
+        const GameObjectManager* const pManager = findManager();
+        const GameObject* const        pPlayer  = pManager != nullptr ? pManager->resolveGameObject( findPlayerHandle( seat ) ) : nullptr;
+        return pPlayer != nullptr ? pPlayer->getComponent<RaisingComponent>() : nullptr;
+    }
+
     bool CoopGroupComponent::executeFrom( int32 connectionID, const PartyCommand& command ) const
     {
         const optional<uint32> seat   = findSeatOf( connectionID );
@@ -460,8 +469,10 @@ namespace sw
 
     void CoopGroupComponent::openPlayerState( const GameObjectManager& manager, const GameObject& player ) const
     {
-        QuestLogComponent* const  pQuestLog = player.getComponent<QuestLogComponent>();
-        InventoryComponent* const pBag      = player.getComponent<InventoryComponent>();
+        QuestLogComponent* const   pQuestLog   = player.getComponent<QuestLogComponent>();
+        InventoryComponent* const  pBag        = player.getComponent<InventoryComponent>();
+        ReputationComponent* const pReputation = player.getComponent<ReputationComponent>();
+        RaisingComponent* const    pRaising    = player.getComponent<RaisingComponent>();
         for ( uint32 seat = 0; seat < getSeatCount(); ++seat )
         {
             const GameObject* const pOther = manager.resolveGameObject( findPlayerHandle( seat ) );
@@ -477,6 +488,15 @@ namespace sw
                 (void)pQuestLog->initializeLike( *pOtherLog );
             if ( bBagWaits && bBagSource )
                 (void)pBag->initializeLike( *pOtherBag );
+            const ReputationComponent* const pOtherReputation  = pOther->getComponent<ReputationComponent>();
+            const RaisingComponent* const    pOtherRaising     = pOther->getComponent<RaisingComponent>();
+            const bool                       bReputationWaits  = pReputation != nullptr && pReputation->isOpen() == false;
+            const bool                       bReputationSource = pOtherReputation != nullptr && pOtherReputation->isOpen();
+            const bool                       bRaisingWaits     = pRaising != nullptr && pRaising->getActivities().empty();
+            if ( bReputationWaits && bReputationSource )
+                (void)pReputation->initializeLike( *pOtherReputation );
+            if ( bRaisingWaits && pOtherRaising != nullptr )
+                pRaising->initializeLike( *pOtherRaising );
         }
         const bool bLogClosed = pQuestLog != nullptr && pQuestLog->isOpen() == false;
         const bool bBagClosed = pBag != nullptr && pBag->isOpen() == false;

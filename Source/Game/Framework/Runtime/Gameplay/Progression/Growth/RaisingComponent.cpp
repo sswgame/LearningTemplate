@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -52,6 +53,14 @@ namespace sw
         SW_CONDITION( raisingStat, ConditionNameParams, &RaisingComponentInternal::readStat );
     } // namespace
 
+    bool RaisingNetState::operator==( const RaisingNetState& other ) const
+    {
+        const bool bSameShape    = _listStat == other._listStat && _formName == other._formName && _generation == other._generation;
+        const bool bSameSchedule = _fatigue == other._fatigue && _mood == other._mood && _usedSlots == other._usedSlots && _restDays == other._restDays;
+        const bool bSameBond     = _bBond == other._bBond && _bond == other._bond;
+        return bSameShape && bSameSchedule && bSameBond;
+    }
+
     RaisingComponent::RaisingComponent( GameObject& owner )
         : Component{ owner }
     {
@@ -60,6 +69,11 @@ namespace sw
     void RaisingComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        compileRules();
+    }
+
+    void RaisingComponent::compileRules()
+    {
         const ConditionNameResolver names = GameFlags::makeNameResolver();
         _listActivityRule.clear();
         _listActivityValid.clear();
@@ -82,7 +96,7 @@ namespace sw
     void RaisingComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GameStateComponent* pWorld = GameStateComponent::findOpen( findManager() );
+        const GameStateComponent* pWorld = hasAuthority() ? GameStateComponent::findOpen( findManager() ) : nullptr;
         if ( pWorld == nullptr )
             return;
         for ( const WorldClockEvent& clockEvent : pWorld->getClockEvents() )
@@ -164,6 +178,109 @@ namespace sw
         return RaisingResult::Done;
     }
 
+    bool RaisingComponent::hasAuthority() const
+    {
+        const GameObjectManager* const pManager = findManager();
+        return pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
+    }
+
+    bool RaisingComponent::submitActivity( const hashed_string& activityID )
+    {
+        if ( hasAuthority() )
+            return perform( activityID ) == RaisingResult::Done;
+        if ( _listOutgoing.size() >= kMaxOutgoingRequest )
+            return false;
+        _listOutgoing.push_back( RaisingNetRequest{ string( activityID.view() ), false } );
+        return true;
+    }
+
+    bool RaisingComponent::submitInherit()
+    {
+        if ( hasAuthority() )
+            return inheritByName( _inheritPartner );
+        if ( _listOutgoing.size() >= kMaxOutgoingRequest )
+            return false;
+        _listOutgoing.push_back( RaisingNetRequest{ string{}, true } );
+        return true;
+    }
+
+    bool RaisingComponent::executeRequest( const RaisingNetRequest& request )
+    {
+        if ( request._bInherit )
+            return inheritByName( _inheritPartner ); // 상대는 서버의 씬 데이터가 정한다
+        const RaisingActivityDef* const pActivity = VectorUtil::findIf( _listActivity, [&request]( const RaisingActivityDef& activity )
+        { return activity._id.view() == request._activityName; } );
+        return pActivity != nullptr && perform( pActivity->_id ) == RaisingResult::Done;
+    }
+
+    void RaisingComponent::takeOutgoing( vector<RaisingNetRequest>& outListRequest )
+    {
+        outListRequest.insert( outListRequest.end(), _listOutgoing.begin(), _listOutgoing.end() );
+        _listOutgoing.clear();
+    }
+
+    RaisingNetState RaisingComponent::makeNetState() const
+    {
+        RaisingNetState state;
+        for ( const RaisingStatValue& stat : _listStat )
+        {
+            if ( state._listStat.size() >= RaisingNetLimit::kMaxStat )
+                break;
+            state._listStat.push_back( RaisingNetStat{ string( stat._statID.view() ), stat._value } );
+        }
+        state._formName                              = string( _form.view() );
+        state._fatigue                               = _fatigue;
+        state._mood                                  = _mood;
+        state._usedSlots                             = _usedSlots;
+        state._restDays                              = _restDays;
+        state._generation                            = _generation;
+        const ReputationComponent* const pReputation = getOwner().getComponent<ReputationComponent>();
+        state._bBond                                 = pReputation != nullptr && pReputation->isOpen() && _bondID.empty() == false;
+        state._bond                                  = state._bBond ? pReputation->requireReputation().getValue( _bondID ) : 0;
+        return state;
+    }
+
+    void RaisingComponent::applyNetState( const RaisingNetState& state )
+    {
+        vector<RaisingStatValue> listStat;
+        for ( const RaisingNetStat& stat : state._listStat )
+        {
+            const hashed_string statID{ stat._statName };
+            applyToAttribute( statID, stat._value - findStat( statID ) );
+            listStat.push_back( RaisingStatValue{ statID, stat._value } );
+        }
+        const RaisingFormDef* const pForm = VectorUtil::findIf( _listForm, [&state]( const RaisingFormDef& formDef )
+        { return formDef._form.view() == state._formName; } );
+        const hashed_string         form  = pForm != nullptr ? pForm->_form : hashed_string{};
+        if ( pForm != nullptr && form != _form )
+            markForm( *pForm );
+        _listStat                              = std::move( listStat );
+        _form                                  = form;
+        _fatigue                               = state._fatigue;
+        _mood                                  = state._mood;
+        _usedSlots                             = state._usedSlots;
+        _restDays                              = state._restDays;
+        _generation                            = state._generation;
+        ReputationComponent* const pReputation = getOwner().getComponent<ReputationComponent>();
+        const bool                 bOpen       = pReputation != nullptr && pReputation->isOpen();
+        if ( state._bBond && bOpen )
+            pReputation->requireReputation().setValue( _bondID, state._bond );
+    }
+
+    void RaisingComponent::initializeLike( const RaisingComponent& leader )
+    {
+        _listActivity   = leader._listActivity;
+        _listForm       = leader._listForm;
+        _bondID         = leader._bondID;
+        _slotsPerDay    = leader._slotsPerDay;
+        _recoveryPerDay = leader._recoveryPerDay;
+        _inheritPercent = leader._inheritPercent;
+        _inheritSpread  = leader._inheritSpread;
+        _seed           = leader._seed;
+        _inheritPartner = leader._inheritPartner;
+        compileRules();
+    }
+
     void RaisingComponent::advanceDay()
     {
         ++_day;
@@ -243,17 +360,21 @@ namespace sw
                 continue;
             _form = formDef._form;
             SW_LOG_INFO_ID( "Raising.FormReached", "'%#' became '%#'", getOwner().getName().c_str(), _form.c_str() );
-            if ( formDef._flag.isValid() )
-            {
-                GameStateComponent*   pWorld = GameStateComponent::findOpen( findManager() );
-                PlayerStateComponent* pState = getOwner().getComponent<PlayerStateComponent>();
-                if ( pWorld != nullptr )
-                    pWorld->getFlags().setFlag( formDef._flag );
-                else if ( pState != nullptr )
-                    pState->getProgressFlags().setFlag( formDef._flag );
-            }
+            markForm( formDef );
             return;
         }
+    }
+
+    void RaisingComponent::markForm( const RaisingFormDef& formDef )
+    {
+        if ( formDef._flag.isValid() == false )
+            return;
+        GameStateComponent*   pWorld = GameStateComponent::findOpen( findManager() );
+        PlayerStateComponent* pState = getOwner().getComponent<PlayerStateComponent>();
+        if ( pWorld != nullptr )
+            pWorld->getFlags().setFlag( formDef._flag );
+        else if ( pState != nullptr )
+            pState->getProgressFlags().setFlag( formDef._flag );
     }
 
     int32 RaisingComponent::rollNext( int32 bound )

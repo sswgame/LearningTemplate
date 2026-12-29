@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyNetSessionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
@@ -170,6 +171,21 @@ namespace
             }
         }
 
+        /** @brief @p player 에 "run"(힘 +5) 하나를 하는 육성 대상을 답니다. 정의는 접속이 세운 플레이어처럼 다른 대상에서 옮긴다. */
+        static RaisingComponent* addRaising( GameObjectManager& manager, GameObject& player )
+        {
+            RaisingActivityDef run;
+            run._id = hashed_string( "run" );
+            run._listGain.push_back( RaisingGain{ hashed_string( "stamina" ), 5 } );
+            RaisingComponent* const pLeader = manager.createGameObject( hashed_string( "Leader" ) )->addComponent<RaisingComponent>();
+            test::ReflectedFieldRead::edit<vector<RaisingActivityDef>>( *pLeader, "_listActivity" ).push_back( run );
+            test::ReflectedFieldRead::write( *pLeader, "_inheritPartner", hashed_string( "Leader" ) );
+            RaisingComponent* const pRaising = player.addComponent<RaisingComponent>();
+            manager.mergePendingAdds();
+            pRaising->initializeLike( *pLeader );
+            return pRaising;
+        }
+
         void submitRecruit( const utf8* pMemberName )
         {
             PartyCommand command;
@@ -280,6 +296,45 @@ SW_TEST_CASE( CoopGroupComponentTest, ReplicatesOwnSeatToClient )
     SW_EXPECT_TRUE( fixture._clientSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
 }
 
+/** @brief [CoopGroupComponentTest] 클라이언트의 육성 요청은 서버가 그 연결의 자리에서 판정하고, 상태는 그 자리의 연결에만 바뀔 때 간다. 정의에 없는 활동은 아무것도 바꾸지 않는다 */
+SW_TEST_CASE( CoopGroupComponentTest, RaisingIsJudgedOnTheSeatOfTheRequest )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    const hashed_string stamina( "stamina" );
+    CoopNetFixture      fixture;
+    fixture._clientID = 2;
+    RaisingComponent* const pFirst  = CoopNetFixture::addRaising( fixture._serverManager, *fixture._serverSeats._arrPlayer[0] );
+    RaisingComponent* const pSecond = CoopNetFixture::addRaising( fixture._serverManager, *fixture._serverSeats._arrPlayer[1] );
+    RaisingComponent* const pLocal  = CoopNetFixture::addRaising( fixture._clientManager, *fixture._clientSeats._arrPlayer[0] );
+    fixture.enter( 1, 100 );
+    fixture.enter( 2, 200 );
+    (void)fixture.updateServer();
+    SW_EXPECT_TRUE( fixture.updateServer().empty() ); // 바뀐 것이 없다
+
+    SW_REQUIRE_TRUE( pLocal->submitActivity( hashed_string( "run" ) ) );
+    SW_EXPECT_EQUAL( 0, pLocal->findStat( stamina ) ); // 클라이언트는 스스로 판정하지 않는다
+    fixture._client.update( *fixture._clientSeats._pGroup );
+    fixture.deliverCommands( 2 );
+    const vector<int32> listTarget = fixture.updateServer();
+    SW_EXPECT_TRUE( listTarget.size() == 1 && listTarget[0] == 2 );
+    SW_EXPECT_EQUAL( 0, pFirst->findStat( stamina ) );
+    SW_EXPECT_EQUAL( 5, pSecond->findStat( stamina ) );
+    SW_EXPECT_EQUAL( 5, pLocal->findStat( stamina ) );
+    SW_EXPECT_EQUAL( 1, pLocal->getSlotsLeft() );
+
+    SW_REQUIRE_TRUE( pLocal->submitActivity( hashed_string( "ghost" ) ) );
+    fixture._client.update( *fixture._clientSeats._pGroup );
+    fixture.deliverCommands( 2 );
+    SW_EXPECT_TRUE( fixture.updateServer().empty() );
+
+    SW_REQUIRE_TRUE( pLocal->submitInherit() ); // 상대는 서버의 정의가 정한다: 기르지 않은 대상이라 5 의 25% 와 흩어짐만 남는다
+    fixture._client.update( *fixture._clientSeats._pGroup );
+    fixture.deliverCommands( 2 );
+    SW_EXPECT_TRUE( fixture.updateServer().size() == 1 );
+    SW_EXPECT_EQUAL( 1, pLocal->getGeneration() );
+    SW_EXPECT_EQUAL( pSecond->findStat( stamina ), pLocal->findStat( stamina ) );
+}
+
 /** @brief [CoopGroupComponentTest] 도중에 들어온 연결은 바뀐 것이 없어도 상태를 받는다. 자리 없는 연결의 요청과 정의에 없는 이름은 버린다 */
 SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected )
 {
@@ -329,6 +384,22 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( command );
     command._memberName.push_back( 'a' );
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( command );
+
+    RaisingNetState raising;
+    raising._listStat.resize( RaisingNetLimit::kMaxStat );
+    raising._fatigue = RaisingComponent::kMaxFatigue;
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetRaisingStateMessage>>( raising );
+    raising._fatigue = RaisingComponent::kMaxFatigue + 1;
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetRaisingStateMessage>>( raising );
+    raising._fatigue = 0;
+    raising._listStat.emplace_back();
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetRaisingStateMessage>>( raising );
+
+    RaisingNetRequest request;
+    request._activityName.assign( RaisingNetLimit::kMaxNameLength, 'a' );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetRaisingRequestMessage>>( request );
+    request._activityName.push_back( 'a' );
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetRaisingRequestMessage>>( request );
 
     PartyStateBody farSeat;
     farSeat._ownSeat = CoopGroupComponent::kMaxSeat;

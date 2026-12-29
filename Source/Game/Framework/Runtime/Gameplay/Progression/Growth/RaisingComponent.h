@@ -103,11 +103,73 @@ namespace sw
         int32 _value{ 0 };
     };
 
+    /** @brief 넷 본문의 상한입니다. */
+    struct RaisingNetLimit
+    {
+        static constexpr uint32 kMaxStat       = 32;
+        static constexpr uint32 kMaxNameLength = 64; ///< 활동 · 능력치 · 형태 id 글의 바이트
+    };
+
+    /** @brief 클라이언트가 서버에 내는 육성 요청입니다. 서버는 받은 글을 제 정의와 견줘 쓰고 `hashed_string` 으로 새로 만들지 않습니다. */
+    REFLECT()
+    struct SW_GAME_API RaisingNetRequest
+    {
+        REFLECT_BODY();
+
+        PROPERTY( MaxCount = RaisingNetLimit::kMaxNameLength )
+        string _activityName{}; ///< 계승 요청이면 비었다
+        PROPERTY()
+        bool _bInherit{ false };
+    };
+
+    /** @brief 선 위의 능력치 하나입니다. */
+    REFLECT()
+    struct SW_GAME_API RaisingNetStat
+    {
+        REFLECT_BODY();
+
+        PROPERTY( MaxCount = RaisingNetLimit::kMaxNameLength )
+        string _statName{};
+        PROPERTY()
+        int32 _value{ 0 };
+
+        bool operator==( const RaisingNetStat& other ) const { return _value == other._value && _statName == other._statName; }
+    };
+
+    /** @brief 서버가 그 자리의 클라이언트에 보내는 육성 상태입니다. */
+    REFLECT()
+    struct SW_GAME_API RaisingNetState
+    {
+        REFLECT_BODY();
+
+        PROPERTY( MaxCount = RaisingNetLimit::kMaxStat )
+        vector<RaisingNetStat> _listStat{};
+        PROPERTY( MaxCount = RaisingNetLimit::kMaxNameLength )
+        string _formName{};
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _fatigue{ 0 };
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _mood{ 0 };
+        PROPERTY()
+        int32 _usedSlots{ 0 };
+        PROPERTY()
+        int32 _restDays{ 0 };
+        PROPERTY()
+        int32 _generation{ 0 };
+        PROPERTY()
+        int32 _bond{ 0 }; ///< 평판의 유대 값. `_bBond` 가 거짓이면 쓰지 않는다
+        PROPERTY()
+        bool _bBond{ false }; ///< 서버의 플레이어에 열린 평판이 있다
+
+        bool operator==( const RaisingNetState& other ) const;
+    };
+
     /**
      * @class RaisingComponent
      * @brief 육성 대상 하나의 상태와 규칙입니다. 유대 · 조건의 평판은 같은 오브젝트의 `ReputationComponent` 를, 경험치는 `CharacterGrowthComponent` 를 씁니다.
      * @details 실패 확률(%)은 피로가 `kSafeFatigue` 를 넘은 만큼과 기분이 `kLowMood` 에 모자란 만큼의 합입니다(프린세스 메이커 · 우마무스메의 컨디션).
      *          주사위는 씨앗과 굴린 횟수로 정해 세이브를 다시 읽어도 같은 결과입니다(세이브 스컴 방지).
+     *          넷 월드에서는 서버만 판정한다. 클라이언트의 `submitActivity` · `submitInherit` 는 요청을 쌓고, 협동 자리의 복제(`PartyNetSessionComponent`)가 서버에 보내고 상태를 돌려준다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Raising", Tooltip = "Raise one character, companion, pet or creature over game days" )
     class SW_GAME_API RaisingComponent : public Component
@@ -116,23 +178,24 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( RaisingComponent );
 
-        static constexpr bool      kStateBytesRoot = true;
-        static constexpr TickGroup kTickGroup      = TickGroup::PostPhysics;
-        static constexpr int32     kMaxFatigue     = 100;
-        static constexpr int32     kSafeFatigue    = 50;
-        static constexpr int32     kMaxMood        = 100;
-        static constexpr int32     kLowMood        = 30;
-        static constexpr int32     kStartMood      = 50;
-        static constexpr int32     kParentCount    = 2;
-        static constexpr int32     kFailureMood    = 10; ///< 실패하면 떨어지는 기분
-        static constexpr int32     kInjuryDays     = 2;  ///< 피로가 끝까지 찬 채 실패하면 쉬는 날
+        static constexpr bool      kStateBytesRoot     = true;
+        static constexpr TickGroup kTickGroup          = TickGroup::PostPhysics;
+        static constexpr int32     kMaxFatigue         = 100;
+        static constexpr int32     kSafeFatigue        = 50;
+        static constexpr int32     kMaxMood            = 100;
+        static constexpr int32     kLowMood            = 30;
+        static constexpr int32     kStartMood          = 50;
+        static constexpr int32     kParentCount        = 2;
+        static constexpr int32     kFailureMood        = 10; ///< 실패하면 떨어지는 기분
+        static constexpr int32     kInjuryDays         = 2;  ///< 피로가 끝까지 찬 채 실패하면 쉬는 날
+        static constexpr uint32    kMaxOutgoingRequest = 16; ///< 보내지 못하고 쌓아 두는 요청 수
 
         explicit RaisingComponent( GameObject& owner );
         ~RaisingComponent() override = default;
 
         /** @brief 조건 글을 컴파일합니다. 틀린 글은 오류 로그를 남기고 그 활동 · 형태는 쓸 수 없습니다. */
         void onBeginPlay() override;
-        /** @brief 날이 바뀌면 `advanceDay` 를 합니다. */
+        /** @brief 날이 바뀌면 `advanceDay` 를 합니다. 넷 클라이언트는 서버가 보낸 상태를 쓰므로 하지 않습니다. */
         void onTick( TickContext& context ) override;
 
         /** @brief 일정(부상 · 남은 칸)이 @p activity 를 허락하면 `Done`, 아니면 `Resting` · `NoSlot` 입니다. 조건 · 재료는 `perform` 이 봅니다. */
@@ -140,9 +203,22 @@ namespace sw
         /** @brief 일정 칸 하나를 써 활동합니다. 게임 스레드에서 부릅니다. */
         RaisingResult perform( const hashed_string& activityID );
 
-        /** @brief 개발 명령 `raise.perform <object> <activity>` — 성공했으면 true. */
+        /** @brief 활동 @p activityID 를 청합니다. 서버(혼자 하는 판 포함)는 바로 하고 성공했으면 true, 넷 클라이언트는 요청을 쌓고 true 입니다(결과는 돌아온 상태로 보인다). */
         FUNCTION( DevCommand = "raise.perform", Tooltip = "Spend a schedule slot on an activity" )
-        bool performByName( const hashed_string& activityID ) { return perform( activityID ) == RaisingResult::Done; }
+        bool submitActivity( const hashed_string& activityID );
+        /** @brief 씬 데이터의 상대(`_inheritPartner`)와 계승을 청합니다. 판정하는 곳은 `submitActivity` 와 같습니다. */
+        bool submitInherit();
+        /** @brief 서버: 자리의 연결이 보낸 요청을 합니다. 정의에 없는 활동이면 false 입니다. */
+        bool executeRequest( const RaisingNetRequest& request );
+        /** @brief 클라이언트: 쌓인 요청을 @p outListRequest 뒤에 옮깁니다. */
+        void takeOutgoing( vector<RaisingNetRequest>& outListRequest );
+        /** @brief 서버: 클라이언트에 보낼 지금 상태입니다. */
+        RaisingNetState makeNetState() const;
+        /** @brief 클라이언트: 서버의 상태로 바꿉니다. 어트리뷰트 · 형태 깃발 · 유대도 맞춥니다. */
+        void applyNetState( const RaisingNetState& state );
+        /** @brief @p leader 와 같은 정의(활동 · 형태 · 규칙 값)로 엽니다. 기른 상태는 옮기지 않습니다. 접속이 세운 플레이어의 것을 열 때 씁니다. */
+        void initializeLike( const RaisingComponent& leader );
+
         /** @brief 개발 명령 `raise.inherit <object> <partner object>` — 다음 세대로 바꿉니다. 상대에 육성 컴포넌트가 없으면 false. */
         FUNCTION( DevCommand = "raise.inherit", Tooltip = "Start the next generation from this subject and a partner" )
         bool inheritByName( const hashed_string& partnerObjectName );
@@ -170,6 +246,11 @@ namespace sw
     private:
         friend struct RaisingComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
 
+        bool hasAuthority() const;
+        /** @brief 활동 · 형태의 조건 글을 컴파일합니다. */
+        void compileRules();
+        /** @brief 형태 @p formDef 에 이른 진행 깃발을 세웁니다. */
+        void markForm( const RaisingFormDef& formDef );
         /** @brief 지금 상태로 @p expr 를 평가합니다. */
         bool evaluateRule( const ConditionExpr& expr ) const;
         /** @brief 지금 형태에서 갈라지는 첫 번째 참인 형태로 바꿉니다. 한 번에 한 단계입니다. */
@@ -204,6 +285,8 @@ namespace sw
         int32 _inheritSpread{ 2 };
         PROPERTY( Category = "Raising", DisplayName = "Seed" )
         uint32 _seed{ 1 };
+        PROPERTY( Category = "Raising", DisplayName = "Inherit Partner", Tooltip = "Object whose raising subject is the other parent of the next generation; empty is none" )
+        hashed_string _inheritPartner{};
 
         PROPERTY( RuntimeState )
         vector<RaisingStatValue> _listStat{};
@@ -232,5 +315,7 @@ namespace sw
         vector<uint8> _listActivityValid{};
         PROPERTY( NoSave )
         vector<uint8> _listFormValid{};
+        PROPERTY( NoSave )
+        vector<RaisingNetRequest> _listOutgoing{}; ///< 넷 클라이언트가 서버에 보낼 요청
     };
 } // namespace sw

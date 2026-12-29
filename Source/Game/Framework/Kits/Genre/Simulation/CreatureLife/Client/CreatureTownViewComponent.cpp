@@ -179,10 +179,8 @@ namespace sw
         vector<CreatureCareInput> _listRaisingInput{};
         PROPERTY( Category = "Input", DisplayName = "Invite Action", Tooltip = "InputMap action that invites the next party member whose conditions hold; empty is none" )
         hashed_string _inviteAction{};
-        PROPERTY( Category = "Input", DisplayName = "Inherit Action", Tooltip = "InputMap action that starts the next generation with the partner; empty is none" )
+        PROPERTY( Category = "Input", DisplayName = "Inherit Action", Tooltip = "InputMap action that starts the next generation with the subject's Inherit Partner; empty is none" )
         hashed_string _inheritAction{};
-        PROPERTY( Category = "Input", DisplayName = "Inherit Partner", Tooltip = "Object whose raising subject is the other parent" )
-        hashed_string _inheritPartner{};
 
         PROPERTY( NoSave )
         SimulationViewSync<hashed_string> _objectViews; ///< 타일 번호(y × 너비 + x) → 오브젝트 id(빈 셀이면 빈 id)
@@ -257,11 +255,11 @@ namespace sw
         for ( const CreatureCareInput& raisingInput : _listRaisingInput )
         {
             if ( pRaising != nullptr && input.wasActionTriggered( raisingInput._action ) )
-                (void)pRaising->perform( raisingInput._activity ); // 거절은 상태로 보인다(칸 · 부상)
+                (void)pRaising->submitActivity( raisingInput._activity ); // 거절은 상태로 보인다(칸 · 부상)
         }
         const bool bInherit = input.wasActionTriggered( _inheritAction );
         if ( pRaising != nullptr && bInherit )
-            (void)pRaising->inheritByName( _inheritPartner ); // 상대가 없으면 아무 일도 없다
+            (void)pRaising->submitInherit(); // 상대가 없으면 아무 일도 없다
         PartyComponent* const pParty  = pPlayer->getComponent<PartyComponent>();
         const bool            bInvite = input.wasActionTriggered( _inviteAction );
         if ( pParty != nullptr && bInvite )
