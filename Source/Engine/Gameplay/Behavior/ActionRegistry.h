@@ -5,6 +5,7 @@
  *          어빌리티 이펙트(복제 · 예측), 기믹 노드(스텝 상태), `EditorCommandSubsystem` · `DevCommandRegistrySubsystem`(게임플레이가 아니다)는 여기에 합치지 않는다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -57,6 +58,7 @@ namespace sw
     {
     public:
         virtual ~IActionCallListener() = default;
+        using DevService               = build::PresentInDev<IActionCallListener>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
 
         /** @brief 호출 하나가 @p result 로 끝났습니다. 부른 스레드에서 불린다. */
         virtual void onActionCalled( const ActionEntry& entry, const ActionContext& context, ActionResult result ) = 0;

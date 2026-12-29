@@ -52,7 +52,11 @@ namespace sw
         auto* EngineScopeUtil::findSubsystem()
         {
             using Slot = SubsystemSlotOf<std::remove_const_t<T>>;
-            if constexpr ( Slot::kRegistered )
+            if constexpr ( kIsAbsentSubsystem<T> )
+            {
+                return static_cast<T*>( nullptr ); // 개발 도구만 거는 창구 — 배포는 조회도 없다
+            }
+            else if constexpr ( Slot::kRegistered )
             {
                 const SubsystemSlot& slot = Slot::getSlot();
                 SubsystemCollection::recordSlotLookup( slot._pOwner );
