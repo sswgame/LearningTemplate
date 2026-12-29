@@ -76,11 +76,11 @@ namespace sw
      * @class OnlineServerRuntime
      * @brief 온라인 서비스 서버 하나입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API OnlineServerRuntime
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kHealthCheckName = "online_services";
 
         OnlineServerRuntime();
@@ -126,7 +126,7 @@ namespace sw
 
     private:
         /** @brief 붙은 키트 이름입니다(시작 순서). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void collectKitNames( vector<string>& outListName ) const;
 
     private:

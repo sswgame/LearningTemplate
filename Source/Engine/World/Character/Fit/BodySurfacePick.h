@@ -33,10 +33,10 @@ namespace sw
      * @details 보는 칸은 메시가 가진 목록이다. `refresh` 로 지은 표면은 메시 내용 토큰 · 월드 · 팔레트 · 모프 가중치 · 정점 마스크가 그대로면 다시 스키닝하지 않고 두고 쓴다.
      *          CPU 정점을 놓은 메시에서 `Keep` 으로 다시 읽은 메시는 `_pKeptMesh` 가 쥐어, 보는 칸이 표면보다 먼저 사라지지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API BodySurfacePick
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         vector<float3>                      _listPosition{}; ///< 정점마다 지금 포즈의 월드 자리(`_listVertex` 와 같은 순서)
         vector_reference<const MeshVertex>  _listVertex{};   ///< 메시 정점(UV 를 읽는다)
         vector_reference<const uint32>      _listIndex{};
@@ -68,17 +68,17 @@ namespace sw
          * @param world 오브젝트의 월드 행렬입니다(스킨 결과는 유닛 모델 공간이다).
          * @param listVertexMask 비면 모든 정점을, 아니면 0 이 아닌 정점만 월드로 옮깁니다(나머지 `_listPosition` 은 쓰지 않는다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight,
                            vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface,
                            vector_reference<const uint8> listVertexMask = {} );
     };
 
     /** @brief 표면 집기의 결과입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API BodySurfaceHit
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         float3           _position{};       ///< 맞은 월드 자리
         float2           _uv{};             ///< 맞은 자리의 UV(무게중심 보간)
         float32          _distance{ 0.0f }; ///< 광선 시작에서의 거리
@@ -91,7 +91,7 @@ namespace sw
 
     private:
         /** @brief 삼각형 @p triangle(인덱스 칸 triangle × 3)이 든 구간 번호입니다. 없으면 비어 있습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static optional<uint32> findSection( vector_reference<const MeshSection> listSection, uint32 triangle );
     };
 } // namespace sw

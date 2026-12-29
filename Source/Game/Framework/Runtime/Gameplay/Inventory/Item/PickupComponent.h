@@ -111,13 +111,13 @@ namespace sw
          */
         DestroyUndoResult undoPickUp( GameObjectManager& manager, const ObjectRemovalKey& key );
         /** @brief 든 조각을 정합니다. 시작 전에 부릅니다(`spawn` · 테스트). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setItem( const InventorySlot& item );
         /**
          * @brief @p target 이 받을 가방(`IItemCollector::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
          * @details 게임 스레드(틱 밖)에서 부른다 — 가방은 다른 오브젝트의 상태다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool giveTo( const GameObject& target );
 
     private:

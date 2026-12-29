@@ -257,7 +257,7 @@ namespace sw
         void               removeDeadEnemies( const SurvivorsRules& rules );
         /** @brief 판을 끝낼 때 처치 · 열기 · 탐욕으로 번 금화를 더하고 지닌 장신구의 인연을 올립니다. */
         void settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getGemCount() const { return static_cast<int32>( _listGem.size() ); }
 
     private:

@@ -69,10 +69,10 @@ namespace sw
      * @details 이동은 [0,1], 크기는 [kMinScale, kMaxScale], 회전은 [−180, 180] 을 16 비트 격자로, 색 · 표면 값은 8 비트로 담는다 — 외형의 전송 정밀도(`SkinLayerValue::quantize`)와 같아
      *          보낸 쪽 · 받은 쪽 굽기가 같다. 텍스처 칸(0..3)은 그리는 쪽이 채운다(백엔드마다 전역 번호 또는 서수).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API TextureLayerBakeConstants
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 루트 상수 칸입니다. 열거자 순서가 셰이더의 칸 순서이고, 앞의 넷은 텍스처 칸이다. */
         ENUM()
         enum class RootDword : uint8
@@ -122,7 +122,7 @@ namespace sw
         static uint32 encodeUnorm16( float32 value, float32 minValue, float32 maxValue );
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32& at( RootDword dword ) { return _arrDword[static_cast<uint32>( dword )]; }
     };
 } // namespace sw

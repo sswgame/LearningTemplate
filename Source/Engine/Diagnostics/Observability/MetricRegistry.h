@@ -55,11 +55,11 @@ namespace sw
     };
 
     /** @class MetricHistogram @brief 분포 — 칸 경계(오름차순, 마지막 `+Inf` 는 저절로)마다 개수, 그리고 합 · 개수입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MetricHistogram
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         explicit MetricHistogram( const vector<float64>& listUpperBound );
 
         /** @brief 값 하나를 넣습니다 — 경계와 같으면 그 칸이다(Prometheus `le`). */
@@ -83,11 +83,11 @@ namespace sw
      * @class MetricRegistry
      * @brief 지표 모음입니다. 돌려준 포인터는 레지스트리가 사는 동안 유효합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MetricRegistry
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         MetricRegistry();
         ~MetricRegistry();
 

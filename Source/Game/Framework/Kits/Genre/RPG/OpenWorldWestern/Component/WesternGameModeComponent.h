@@ -212,7 +212,7 @@ namespace sw
         /** @brief 수배 중이면 보안관이 기수를 보는지 법에 알립니다. 틱 뒤에 돕니다. */
         void updateLawSight();
         /** @brief 자동 플레이: 기수를 가장 가까운 빈 좌석에 태웁니다. 접속한 클라이언트의 월드에서는 태우지 않습니다. 틱 뒤에 돕니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void mountNearestHorse();
         /** @brief 법 · 명예의 알림을 소리와 로그로 알립니다. */
         void reportEvents();

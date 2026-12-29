@@ -240,11 +240,11 @@ namespace sw
      *          바이너리도 키의 지역 id 를 해시 뒤에 실어, 어느 형식 · 어느 실행을 지나도 같은 글로 쓰인다. 대상이 있는데 대상 타입이 아니면 로드 오류다(`finish` 가 false).
      *          `Live` 면 런타임 id 를 그대로 두되 같은 타입 확인을 한다. 타입 없는 `ComponentHandle` 은 PROPERTY 에 둘 수 없다(리플렉션 파서 생성 오류).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ObjectStateBatch
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 읽은 컴포넌트 핸들의 키 글(`타입#n`)을 그 해시(`componentID` 자리 값)로 찾는 표입니다. */
         using ComponentKeyTextMap = unordered_map<uint64, string>;
 
@@ -338,7 +338,7 @@ namespace sw
                                                    bool& outbInvalid ) const;
 
         /** @brief 저장된 이름으로 이 배치의 오브젝트를 찾습니다(id 가 없는 데이터용). 같은 이름이 여럿이면 먼저 기록된 것이고, 없으면 해석기에 묻습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         GameObject* findBySavedName( const hashed_string& savedName ) const;
 
     private:

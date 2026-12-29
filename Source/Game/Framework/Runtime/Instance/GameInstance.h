@@ -53,11 +53,11 @@ namespace sw
      *          덮는다. 호스트는 옛 인스턴스를 내린 뒤 새 것을 세우고(리로드 · 재시작), 이미 하나가 돌 때 `initialize` 는 아무것도 걸지 않고 거절한다(언리얼 `UGameInstance` 하나와 같은 자리).
      *          여러 월드 · 병렬 게임 테스트가 실제로 필요해지면 그때 게임 컨텍스트를 호출 경계로 넘기도록 바꾼다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API GameInstance : public IGame
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 세이브 찍기(`captureSnapshot( SaveGame )`)의 프로파일러 구간 이름입니다. 감시 값 `Save.CaptureMs` · `Save.CapturePeakMs`(GameFrameworkDev)가 같은 이름으로 읽는다. */
         static constexpr const utf8* kSaveCaptureScopeName = "GT.Save.capture";
 
@@ -275,24 +275,24 @@ namespace sw
         /** @brief 활성 씬이 서버의 월드이면(클라이언트로 붙어 있거나 붙어 있던 씬) true 입니다. */
         [[nodiscard]] bool isInServerWorld() const;
         /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         IGameStateHost& getStateHost();
         /**
          * @brief Shipping/Gameplay: 현재 씬과 게임 상태를 인메모리 버퍼에 캡처합니다(체크포인트 · 타임 리와인드는 `Snapshot`, 세이브 파일은 `SaveGame`).
          * @details 같은 봉투(씬 오브젝트, 커스텀 상태, 컴포넌트 상태)를 두 목적이 함께 쓰므로 목적은 부르는 쪽이 정한다. 읽는 쪽(`restoreSnapshot`)도 같은 목적이어야 한다.
          *          봉투는 한 번 직렬화해 @p outBytes 에 담는다. C-ABI 의 `serializeState` 도 이 함수를 한 번 부른다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes );
         /**
          * @brief Shipping/Gameplay: `captureSnapshot` 과 같은 목적으로 찍은 버퍼로부터 씬과 게임 상태를 즉시 복원합니다.
          * @details 검증에서 진 버퍼는 씬을 건드리지 않는다. 교체 중에 졌으면(씬이 일부만 섰다) 세이브 막기를 걸고, 다음 성공한 복원이 푼다(`readStateEnvelope`).
          * @param pOutMapObjectID 있으면 성공 때 찍을 때 오브젝트 id → 지금 id 표를 담는다(`GameStateSnapshot::readEnvelope`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
         /** @brief 세이브 막기 문입니다 — 씬 전환 · 연출 · 깨진 복원이 범위형 막기를 들고, 들린 동안 세이브 목적 캡처가 거절된다. 게임 범위에도 걸려 있다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SaveBlockList& getSaveBlockList() { return _saveBlockList; }
 
     private:

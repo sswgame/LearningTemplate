@@ -33,11 +33,11 @@ namespace sw
      * @details 표 키(`getHash`)는 글을 문맥 해시로 시드해 훑은 64 비트 값이고, 칸을 찾은 뒤 글 · 문맥 해시가 같은지 `TextMeasureCache` 가 확인합니다.
      *          글은 보기만 들므로 키보다 글이 오래 살아야 합니다(조회 · 넣기 호출 동안만).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class TextMeasureKey
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @param text       측정하는 글입니다(키가 쓰이는 동안 살아 있어야 합니다).
          * @param contextHash 글 밖에서 결과를 정하는 입력(스타일 · 너비 · 면 연쇄 · 리치 구간)을 섞은 해시입니다.
@@ -65,11 +65,11 @@ namespace sw
      * @class TextMeasureCache
      * @brief 해시 키 → 측정 크기 LRU 표입니다(파일 머리말). 적중 · 실패 · 비우기 · 항목 수를 `CacheStats` 의 칸에 셉니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class TextMeasureCache
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 칸(글 사본 · 크기)을 세는 용도입니다. 넣기가 이 태그 구간에서 돈다 — 같은 글을 처음 잰 쪽(게임 HUD · 에디터 미리보기)의 용도로 잡히지 않는다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
 
@@ -136,7 +136,7 @@ namespace sw
     private:
         static bool isSameKey( const Entry& entry, const TextMeasureKey& key ) { return entry._contextHash == key.getContextHash() && string_view{ entry._text } == key.getText(); }
         /** @brief 든 항목 수입니다. 언제나 `getCapacity` 이하입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         size_t getCount() const { return _map.size(); }
 
     private:

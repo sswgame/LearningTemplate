@@ -60,11 +60,11 @@ namespace sw
      *     session.reportChecksum( tick, hashOfState );
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API LockstepSession : public NetTableHandler<LockstepSession, NetLockstepMessage::Table, NetMessageDirection::Both>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 틱 하나에 받은 입력입니다. 플레이어 순서로 보관합니다(테스트가 `_listTickInput` 칸의 형식으로 쓴다). */
         struct TickInput
@@ -138,7 +138,7 @@ namespace sw
         bool isPresentAt( int32 player, uint32 tick ) const { return tick < _listLeaveTick[static_cast<size_t>( player )]; }
         bool hasLeft( int32 player ) const { return _listLeaveTick[static_cast<size_t>( player )] != kNoLeaveTick; }
         /** @brief `initialize` 가 성공했는가입니다. 거절된 세션은 입력을 예약하지 않고 틱을 넘기지 않습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isStarted() const { return _playerCount > 0; }
 
     private:

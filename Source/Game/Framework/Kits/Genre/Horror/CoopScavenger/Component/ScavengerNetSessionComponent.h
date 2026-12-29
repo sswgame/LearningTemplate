@@ -43,7 +43,7 @@ namespace sw
          * @param areaSteps 말한 이의 곳에서 듣는 이의 곳까지의 걸음 수입니다. 길이 없으면 음수입니다.
          * @param neighborGain 이웃한 곳(한 걸음)에서 들리는 세기입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeTalkGain( bool bSpeakerDead, bool bListenerDead, bool bRadio, int32 areaSteps, float32 neighborGain );
 
     private:

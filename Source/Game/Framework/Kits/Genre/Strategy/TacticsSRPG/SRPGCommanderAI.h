@@ -50,11 +50,11 @@ namespace sw
      * @details 점수 = 명중 x min( 피해, 표적 HP ) / 100 + 격파 가능이면 명중 x 격파 보너스 / 100 - 반격 명중 x min( 반격 피해, 내 HP ) / 100 x 위험 / 100 이다.
      *          피해는 크리티컬을 넣지 않은 일반 피해이다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API SRPGCommanderAI
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SRPGCommanderAI();
 
         void setSettings( const SRPGCommanderAIRules& settings ) { _settings = settings; }
@@ -67,10 +67,10 @@ namespace sw
 
     private:
         /** @brief 계획을 세웁니다. 움직일 수 없는 유닛이면 false 를 반환합니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool tryMakePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const;
         /** @brief 계획대로 움직이고 공격한 뒤 행동을 끝냅니다. @p pOutResult 가 있으면 전투 결과를 담습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool runUnit( SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult = nullptr ) const;
 
     private:

@@ -47,10 +47,10 @@ namespace sw
 
     private:
         /** @brief @p day 에 남은 물자입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 computeSupply( int32 stored, int32 storedDay, int32 day, int32 dailyUse );
         /** @brief 남은 물자 @p supply 의 사기입니다. @p goodDays 일치 이상이면 좋음입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static CampMorale computeMorale( int32 supply, int32 dailyUse, int32 goodDays );
 
     private:

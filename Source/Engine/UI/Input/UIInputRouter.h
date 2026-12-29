@@ -55,11 +55,11 @@ namespace sw
      *          UI 가 사용한 액션의 물리 입력은 뗄 때까지 소비된 입력이다. 텍스트 입력 위젯이 포커스를 가지면 키보드 포커스 `UI` 를 잡고, 그동안 UI 액션은 Back 과 Tab 만 받는다.
      *          글자 콜백을 자기 주소로 등록하므로 옮기거나 복사하지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UIInputRouter
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         UIInputRouter();
         ~UIInputRouter();
         UIInputRouter( const UIInputRouter& )            = delete;
@@ -155,7 +155,7 @@ namespace sw
         /** @brief @p inputMap 의 액션 @p action 이 지금 쓰는 물리 입력을 소비합니다. */
         void consumeAction( const InputMap& inputMap, const hashed_string& action );
         /** @brief 원시 이벤트 하나가 가리키는 입력 방식입니다. 입력 방식과 무관한 이벤트(@p settings 의 `_uiNavigationAxisMagnitude` 아래인 스틱 떨림 포함)면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode );
 
     private:

@@ -128,11 +128,11 @@ namespace sw
      *          동의를 바꾸면 이미 있는 묶음에도 적용합니다: `local` 로 바꾸면 기다리던 · 보낼 줄의 묶음이 기계 안으로 돌아오고(철회), `send` 로 바꾸면
      *          답을 기다리던 묶음이 보낼 줄에 섭니다(이미 `local` 로 모인 묶음은 소급해 보내지 않는다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API CrashReportSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
         SW_SUBSYSTEM_NAME( "CrashReport", MemoryTag::EngineMisc );
 
@@ -195,10 +195,10 @@ namespace sw
         void               applyConsentToExisting();
         void               enforceReportCap();
         /** @brief 답을 기다리던 묶음에 답합니다(보낸다 → 보낼 줄, 아니다 → Declined). 그 상태가 아니면 false 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool decide( string_view sessionID, bool bSend );
         /** @brief 보낼 줄에 있고 시도가 남은 묶음 수입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 countPendingUploads() const;
 
     private:
@@ -221,11 +221,11 @@ namespace sw
      *          의존은 동의 설정(`UserSettingsSubsystem`) 하나다. 크래시 서비스 · 크래시 핸들러는 서비스 범위라 먼저 서고 늦게 사라진다.
      *          전용 서버는 운영 설정의 동의로 따로 세운다(`ServerApp::collectPreviousCrashes`). 언리얼도 크래시 보고 클라이언트를 분석(`FEngineAnalytics`)과 따로 띄운다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API CrashReportStartupSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "CrashReportStartup", MemoryTag::EngineMisc );
 
         SubsystemInitResult     initializeSubsystem() override;
@@ -240,7 +240,7 @@ namespace sw
          *        지난 크래시를 묶고, 보낼 것이 있으면 @p reporterExecutable 로 보고 프로세스를 띄웁니다(비면 띄우지 않는다).
          * @return 새로 묶은 수입니다. @p crashFolder 가 비면(크래시 파일을 쓰지 않는 실행) 아무것도 하지 않고 0 이다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 start( CrashReportSubsystem& crashReports, UserSettingsSubsystem& settings, const AbsolutePath& crashFolder, const AbsolutePath& reporterExecutable );
     };
 } // namespace sw

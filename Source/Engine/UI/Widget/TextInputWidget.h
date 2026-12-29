@@ -97,7 +97,7 @@ namespace sw
         /**
          * @brief 커서를 @p byte 로 옮깁니다(코드 포인트 경계로 맞추고 글 길이로 자릅니다). @p bExtendSelection 이 true 이면 기준점은 두고 선택을 넓힙니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setCaretByte( uint32 byte, bool bExtendSelection = false );
 
     private:

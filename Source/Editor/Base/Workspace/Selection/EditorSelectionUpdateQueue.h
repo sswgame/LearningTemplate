@@ -22,11 +22,11 @@ namespace sw::editor
      * @class EditorSelectionUpdateQueue
      * @brief 선택에 입힐 오브젝트 편집 알림의 줄입니다(값만). 서비스를 모른다 — 테스트가 그대로 몬다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorSelectionUpdateQueue
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 기록 쪽: 알림 @p event 를 줄에 넣습니다. 선택에 할 일이 없는 알림(`Modified`)은 넣지 않는다. */
         void push( const CommandStack::ObjectEditEvent& event );
         /**

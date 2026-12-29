@@ -77,7 +77,7 @@ namespace sw
 
     private:
         bool isValidSlot( int32 group, int32 slot ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isGroupOpen( int32 group ) const;
 
     private:

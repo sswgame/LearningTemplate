@@ -19,10 +19,10 @@ namespace sw
     class TypeRegistry;
 
     /** @brief 역할 플래그를 읽는 쪽(네트워크 · 세이브 · 시퀀서)의 공통 도우미입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API PropertyRoleUtil
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         // ------------------------------------------------------------------------------
         // 1) 네트워크 — Replicated · RepNotify
         // ------------------------------------------------------------------------------
@@ -64,7 +64,7 @@ namespace sw
          * @details 섞을 수 없는 칸은 건드리지 않는다 — 부르는 쪽이 @p out 을 먼저 채운다(`blendValues` 는 절반에서 바꾼다). 칸을 손으로 나열해 섞으면 새 칸이 블렌드에서 빠진다.
          *          언리얼 PostProcessSettings 블렌드가 칸마다 손으로 쓴 것(생성 코드)과 달리 리플렉션 한 길이다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void blendProperties( const TypeInfo& type, ObjectAddress from, ObjectAddress to, float32 alpha, MutableObjectAddress out, const TypeRegistry& registry );
     };
 } // namespace sw

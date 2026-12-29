@@ -92,7 +92,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isSiteActive( const hashed_string& siteID ) const;
 
     private:

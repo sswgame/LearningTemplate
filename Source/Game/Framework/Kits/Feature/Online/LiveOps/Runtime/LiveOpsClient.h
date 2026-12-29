@@ -23,11 +23,11 @@ namespace sw
      * @class LiveOpsClient
      * @brief 연결 하나의 라이브 운영 클라이언트입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API LiveOpsClient final : public OnlineProtocolClient<LiveOpsClient, LiveOpsProtocol>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         LiveOpsClient();
 

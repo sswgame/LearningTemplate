@@ -38,7 +38,7 @@ namespace sw
         /** @brief 부모가 내는 로프의 두 끝입니다. 로프가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetEnds( float3& outFrom, float3& outTo ) const;
         /** @brief 길이 1(Z 축) · 굵기 1 인 메시를 @p from 에서 @p to 까지 @p thickness 굵기로 놓는 월드 변환입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float4x4 makeLineTransform( const float3& from, const float3& to, float32 thickness );
 
     private:

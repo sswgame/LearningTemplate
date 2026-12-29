@@ -104,7 +104,7 @@ namespace sw
         CustodyRecord*       findRecordMutable( uint64 prisonerID );
         const CustodyRecord* findRecord( uint64 prisonerID ) const;
         /** @brief 남은 형기의 보석금입니다. 보석이 없으면 0 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 computeBail( uint64 prisonerID ) const;
 
     private:

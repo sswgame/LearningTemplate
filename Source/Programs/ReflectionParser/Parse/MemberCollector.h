@@ -27,8 +27,8 @@ namespace sw
 
         [[nodiscard]] bool hasError() const noexcept { return _bHasError == SW_TRUE; }
         [[nodiscard]] bool isBodyFound() const noexcept { return _bBodyFound == SW_TRUE; }
-        /** @brief 몸통이 `REFLECT_BODY( DevOnly )` 입니다. */
-        [[nodiscard]] bool isBodyDevOnly() const noexcept { return _bBodyDevOnly == SW_TRUE; }
+        /** @brief 몸통이 `REFLECT_BODY( DevReflect )` 입니다. */
+        [[nodiscard]] bool isBodyDevReflect() const noexcept { return _bBodyDevReflect == SW_TRUE; }
 
         static bool isDerivedFromComponent( CXCursor cursor, const ParserConfig& config );
 
@@ -69,7 +69,7 @@ namespace sw
         /** @brief FUNCTION 이 붙은 메서드를 수집합니다. */
         void collectMethod( CXCursor cursor, const string& functionSpelling );
         /**
-         * @brief `FUNCTION( DevOnly )` 메서드를 개발 구성 목록(`ParsedTypeInfo::_listDevMethod`)에 모읍니다. 인자 · 반환 형식은 읽지 않는다(반사하지 않는다).
+         * @brief `FUNCTION( TestCallable )` 메서드를 개발 구성 목록(`ParsedTypeInfo::_listDevMethod`)에 모읍니다. 인자 · 반환 형식은 읽지 않는다(반사하지 않는다).
          * @details 비공개여도 된다 — 생성 코드는 `REFLECT_BODY()` 가 연 `DescProvider` 안에서 `&Self::이름` 으로 서명을 읽고 부른다.
          */
         void collectDevMethod( CXCursor cursor );
@@ -148,7 +148,7 @@ namespace sw
         uint8                         _bHasError         : 1;
         uint8                         _bBusBody          : 1; ///< `kBusVersion` 멤버가 있다(서버 버스 본문 타입)
         uint8                         _bExported         : 1; ///< 레코드에 dllexport · dllimport · visibility 속성이 있다(모듈 내보내기 매크로)
-        uint8                         _bBodyDevOnly      : 1; ///< 몸통 지정자가 `DevOnly` 다
+        uint8                         _bBodyDevReflect   : 1; ///< 몸통 지정자가 `DevReflect` 다
         [[maybe_unused]] uint8        _reserved          : 2;
     };
 } // namespace sw

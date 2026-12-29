@@ -57,11 +57,11 @@ namespace sw
      * @class HubServerLink
      * @brief 서버 쪽입니다. 허브 규칙 · 원격 호출 · MMO 복제 · 진행 저장을 묶습니다. 라우터에는 사건만 받는 처리기로 달린다(게임 영역, 마스크 0).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class HubServerLink final : public IHubServer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         HubServerLink();
         ~HubServerLink() override;
 
@@ -191,10 +191,10 @@ namespace sw
          * @brief 연결을 계정 @p accountID 로 들입니다 — 진행 읽기를 맡기고, 읽히면 아바타를 세운다. 계정이 0 이면 받지 않고 끊습니다.
          * @details 연결 열림(`onConnectionOpened`)이 주체로 부른다. 테스트는 주체 없는 루프백 연결에 계정을 직접 넘긴다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void acceptConnection( int32 connectionID, uint64 accountID );
         /** @brief 연결이 닫혔습니다 — 읽는 중이면 버리고, 들인 아바타는 진행 쓰기를 맡기고 내보냅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason );
 
     private:

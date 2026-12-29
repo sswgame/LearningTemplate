@@ -58,10 +58,10 @@ namespace sw
      * @struct DataCatalogInheritance
      * @brief 카탈로그 문서의 펼치기입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API DataCatalogInheritance
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kTableAssetID  = "engine/settings/data_catalog_inheritance.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
         static constexpr utf8        kFileSeparator = '#';                                            ///< `_base` 에서 파일과 항목 id 를 가른다
         static constexpr const utf8* kOpClear       = "Clear";                                        ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
@@ -99,7 +99,7 @@ namespace sw
          * @param outbListed 표에 있으면 true 입니다. 없으면 @p outSchema 는 그대로입니다.
          * @return 표가 깨졌으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
     };
 } // namespace sw

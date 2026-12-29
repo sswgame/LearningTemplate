@@ -11,15 +11,15 @@
 - 벤치는 문턱 없이 값만 로그로 남긴다. 문턱은 통합이 정한다(`--test-run-disabled`, Release 5 번 중앙값).
 - 에디터 ViewModel 명령은 헤드리스 테스트로 확인한다([EditorUI](EditorUI.md) MVVM).
 - 테스트 .cpp 는 유니티 빌드로 묶인다(최상위 폴더마다 `SW_UNITY_BATCH_SIZE` 개). `#include` 뒤 본문을 `SW_TEST_FILE_BEGIN( 파일 줄기 )` … `SW_TEST_FILE_END()` 로 감싸고(케이스 등록 매크로는 밖에서 컴파일되지 않는다), `::sw` 에 있어야 하는 선언(리플렉션 형식 · friend 창구 · 특수화)만 감싸개 밖에 둔다. 도움 이름은 `namespace sw { namespace { … } }` 가 아니라 감싸개 안에 둔다.
-- 테스트는 비공개 값 · 함수에 friend 없이 아래 길로 닿는다. 표지(`PROPERTY( NoSave )` · `REFLECT( DevOnly )` · `FUNCTION( DevOnly )`)를 다는 조건과 칸이 생기는 멤버는 [CppStyle](CppStyle.md) "Reflection" 이 정하고, 여기에는 테스트 쪽 쓰는 법만 둔다(사용자 결정 2026-12-20).
+- 테스트는 비공개 값 · 함수에 friend 없이 아래 길로 닿는다. 표지(`PROPERTY( NoSave )` · `REFLECT( DevReflect )` · `FUNCTION( TestCallable )`)를 다는 조건과 칸이 생기는 멤버는 [CppStyle](CppStyle.md) "Reflection" 이 정하고, 여기에는 테스트 쪽 쓰는 법만 둔다(사용자 결정 2026-12-20).
   - 공개 API: 같은 일을 공개 API 가 이미 하면 그것을 쓴다(비공개 `putBytes` 대신 `put( ServiceOpaqueTable … )`).
   - 칸: 리플렉션 칸이 있는 `PROPERTY` 는 `TypeInfo::requireCodeProperty` 로 접근한다. 키가 `NoSave` · `CustomSave` 하나뿐인 멤버도 된다(개발 구성에만 칸이 생기고 테스트는 배포 구성에서 돌지 않는다).
   - 읽기: 평범한 값은 `test::ReflectedFieldRead::read`, 포인터 · `unique_ptr` · `DevCounter` · 원자 · 반사 안 된 구조체는 `readReference<선언 형식>`.
   - 쓰기: `ReflectedFieldRead::write`(평범한 값 · 깃발) · `edit`(자리만 든 칸의 참조). `mutex` 도 칸이라 `edit` · `readReference` 로 참조를 받고 도우미가 잠근다.
-  - 칸이 없는 멤버: 이미 반사된 형식은 멤버에 `PROPERTY( NoSave )` 만 단다(배포 비용이 없다). 반사 안 된 클래스는 `REFLECT( DevOnly )` · `REFLECT_BODY( DevOnly );` 를 달고 멤버에 `PROPERTY( NoSave )` 를 적는다(컴포넌트는 파서 오류라 멤버에 `PROPERTY( NoSave )` 만). 테스트 하나가 읽자고 배포 칸이 생기는 `PROPERTY`(`Inspector` 같은 키를 더한 것) · `REFLECT`(DevOnly 가 아닌 것)를 더하지 않는다(Shipping 메타데이터 비용).
+  - 칸이 없는 멤버: 이미 반사된 형식은 멤버에 `PROPERTY( NoSave )` 만 단다(배포 비용이 없다). 반사 안 된 클래스는 `REFLECT( DevReflect )` · `REFLECT_BODY( DevReflect );` 를 달고 멤버에 `PROPERTY( NoSave )` 를 적는다(컴포넌트는 파서 오류라 멤버에 `PROPERTY( NoSave )` 만). 테스트 하나가 읽자고 배포 칸이 생기는 `PROPERTY`(`Inspector` 같은 키를 더한 것) · `REFLECT`(DevReflect 가 아닌 것)를 더하지 않는다(Shipping 메타데이터 비용).
   - 칸이 못 되는 꼴: `readReference<T>` 의 `T` 로 써야 하는 중첩 형식은 접근자 없이 public 으로 올리고, C 배열 멤버는 `array`(`Core/Container/array.h`)로 바꿔 칸을 만든다.
   - 칸 이름: 테스트 도우미 한 곳에 상수로 둔다(이름이 바뀌면 컴파일 오류가 아니라 치명 오류가 된다). `XxxTestAccess` 는 칸 이름 상수와 읽기 한 줄만 든 도우미 구조체이고 friend 가 아니니 파일 감싸개 안 무명 이름공간에 둔다.
-  - 함수: `FUNCTION( DevOnly )` 를 단 비공개 · 보호 함수는 `test::ReflectedMethod<R( P... )>::call( 객체, "이름", 인자… )`(정적은 `callStatic<형식>`)로 부른다(`Unit/Foundation/Reflection/ReflectedMethod.h`). 호출 람다는 잠금 분석을 끄므로 `SW_REQUIRES_LOCK` 함수도 부를 수 있고, 잠금은 테스트 도우미가 쥔다. 반환 · 인자 형식이 비공개 별칭이면 별칭 이름만 공개로 올린다.
+  - 함수: `FUNCTION( TestCallable )` 를 단 비공개 · 보호 함수는 `test::ReflectedMethod<R( P... )>::call( 객체, "이름", 인자… )`(정적은 `callStatic<형식>`)로 부른다(`Unit/Foundation/Reflection/ReflectedMethod.h`). 호출 람다는 잠금 분석을 끄므로 `SW_REQUIRES_LOCK` 함수도 부를 수 있고, 잠금은 테스트 도우미가 쥔다. 반환 · 인자 형식이 비공개 별칭이면 별칭 이름만 공개로 올린다.
   - 생성자: friend 대신 열쇠(`PassKey`)를 받고 테스트는 `PassKeyAccess<열쇠>` 를 물려받아 연다(`RHIUploadPhaseKey`).
   - Core: 반사를 못 쓰므로 늘 friend 다.
 - 신뢰 경계 파서의 퍼저 크래시 입력은 테스트 옆 `Snapshots/` + 단위 케이스로 남긴다(경로는 [FolderLayout](FolderLayout.md) 3 절).

@@ -281,10 +281,10 @@ namespace sw
      *          Android 는 `AMOTION_EVENT_AXIS_HAT_X/Y`(D패드를 축으로 주는 패드 — -1 · 0 · 1)를 쓴다. 엔진 스틱은 XInput 과 같이 위가 + 다(`XInputGamepadBackend`).
      *          언리얼 · 유니티도 브라우저 패드는 standard 배치만 고정 표로 옮긴다(기억). 배치가 다른 패드는 연결하지 않는다(`WebGamepadBackend`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API PlatformGamepadLayout
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr uint32  kStandardButtonCount  = 17;   ///< W3C standard 배치의 버튼 수(16 은 가운데 홈 — 엔진 버튼이 없다)
         static constexpr uint32  kStandardAxisCount    = 4;    ///< 왼 스틱 X · Y, 오른 스틱 X · Y
         static constexpr uint32  kStandardLeftTrigger  = 6;    ///< 아날로그 방아쇠(버튼 값 0 ~ 1 — 축 4 로 넣는다)
@@ -306,7 +306,7 @@ namespace sw
 
     private:
         /** @brief standard 배치의 버튼 번호 @p index 의 엔진 버튼입니다. 엔진 버튼이 없는 번호(방아쇠 6 · 7, 홈 16, 범위 밖)는 비어 있습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<GamepadButton> mapStandardButton( uint32 index );
     };
 } // namespace sw

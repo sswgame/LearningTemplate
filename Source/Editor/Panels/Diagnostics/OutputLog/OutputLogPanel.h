@@ -29,11 +29,11 @@ namespace sw
 namespace sw::editor
 {
     /** @brief Logger 출력을 그대로 보여 주는 콘솔 창입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class OutputLogPanel : public EditorPanel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "console";
 

@@ -56,12 +56,12 @@ namespace sw
      *          채널을 섞는 이펙트(리버브)는 LFE 를 입력에 넣지 않고 젖은 소리도 내지 않습니다. 컴프레서 · 리미터는 모든 채널을 한 검출기로 묶습니다(링크).
      * @details 파라미터가 바뀌면 `onParameterChanged` 가 계수를 다시 셉니다(오디오 스레드, 블록 경계).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AudioEffect
     {
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         AudioEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout );
         virtual ~AudioEffect() = default;
 

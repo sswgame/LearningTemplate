@@ -27,10 +27,10 @@ namespace sw
      *          수평각 대칭은 LM-63 의 규약대로 마지막 수평각이 정한다: 하나면 축 대칭, 90° 면 사분면 대칭, 180° 면 좌우 대칭, 360° 면 대칭 없음, 90°~270° 는 2019 판의 좌우 대칭이다.
      *          `TILT=<파일>` 은 다른 파일을 읽어야 해 받지 않는다(Unsupported). `TILT=INCLUDE` 의 기울기 표는 읽고 버린다(언리얼도 쓰지 않는다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API IESProfile
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 구운 표의 수직각 칸 수(0° ~ 180°, 양 끝 포함)와 수평각 칸 수(0° ~ 360°, 끝은 처음과 같아 뺀다)입니다. 셰이더와 같은 값이다(binding_slots.hlsli 8 절). */
         static constexpr uint32 kBakedVerticalCount   = shaderslot::kLightProfileVerticalCount;
         static constexpr uint32 kBakedHorizontalCount = shaderslot::kLightProfileHorizontalCount;
@@ -57,19 +57,19 @@ namespace sw
         /** @brief 수평각 @p horizontalDegrees 를 이 표의 대칭으로 접어 표 범위 안의 각으로 돌려줍니다. */
         [[nodiscard]] float32 foldHorizontal( float32 horizontalDegrees ) const;
         /** @brief LM-63 글 @p text 를 읽고 표를 굽습니다. 숫자가 모자라거나 각이 오름차순이 아니거나 Type C 가 아니면 실패입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<IESProfile> parse( string_view text );
         /** @brief 가장 큰 광도(cd)입니다. 구운 표는 이 값으로 나눠 0 ~ 1 이다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         float32 findMaxCandela() const;
         /** @brief 수직각 @p verticalDegrees · 수평각 @p horizontalDegrees 의 광도(cd)입니다. 대칭을 접고 두 각 모두 선형 보간합니다. 표의 수직 범위 밖은 0 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         float32 sampleCandela( float32 verticalDegrees, float32 horizontalDegrees ) const;
         /**
          * @brief 셰이더가 읽는 표(`kBakedVerticalCount` × `kBakedHorizontalCount`, 수평 줄 차례, 가장 큰 광도로 나눔)를 @p outListValue 에 씁니다.
          * @details 언리얼은 IES 를 1D/2D 텍스처로 굽는다. 여기는 텍스처 칸을 늘리지 않으려고 LTC 표처럼 프로브 버퍼(t13)에 붙일 값으로 굽는다(binding_slots.hlsli 8 절).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void bakeTable( vector<float32>& outListValue ) const;
     };
 

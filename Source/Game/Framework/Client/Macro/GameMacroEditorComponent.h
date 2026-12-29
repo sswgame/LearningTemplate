@@ -87,7 +87,7 @@ namespace sw
         /** @brief 고른 매크로를 빈 퀵슬롯(지금 쪽)에 올립니다. */
         [[nodiscard]] bool assignToQuickSlot( const hashed_string& name );
         /** @brief 지금 줄 목록을 만듭니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void populateRows( vector<PanelRow>& outListRow );
 
     private:

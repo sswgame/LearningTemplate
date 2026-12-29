@@ -393,13 +393,13 @@ namespace sw
      *          `<Learn level="1" move="scratch"/><Evolve to="charmeleon" level="16"/></Species>`
      *          `<Encounter id="route1_night" area="route1" time="Night"><Slot species="hoothoot" min="2" max="4" weight="30"/></Encounter>`
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API MonsterCollectorCatalog : public XMLCatalog<MonsterCollectorCatalog>
     {
         friend class XMLCatalog<MonsterCollectorCatalog>;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monstercollector.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         SW_PACK_CATALOG_TYPE( monstercollector );

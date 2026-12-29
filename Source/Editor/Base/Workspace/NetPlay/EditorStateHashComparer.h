@@ -43,11 +43,11 @@ namespace sw::editor
      * @class EditorStateHashComparer
      * @brief 이력 슬롯 두 개(A · B)과 그 비교입니다. 게임(UI) 스레드에서만 부릅니다. 채널 읽기는 답이 올 때까지 부른 스레드를 붙잡습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorStateHashComparer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 이력 슬롯 수입니다(A · B). */
         static constexpr int32 kSourceCount = EditorNetPlayParams::kSyncSourceCount;
         /** @brief 채널에서 한 번에 묻는 틱 수의 상한입니다 — 서버 이력 용량보다 크면 가진 만큼만 온다. */

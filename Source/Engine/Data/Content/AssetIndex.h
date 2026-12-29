@@ -56,11 +56,11 @@ namespace sw
      * @class AssetIndex
      * @brief 합친 GUID ↔ 에셋 id 색인입니다(값 형식). 프로세스 표는 `install` 로 걸고 `resolve` 로 묻는다 — 읽기는 로드 워커 · IO 스레드에서도 온다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AssetIndex
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 참조 글 표기의 머리입니다 — `guid:` 뒤에 `AssetGUID` 글 표기(소문자 16진 32 자). Godot 4 `uid://` 자리다. */
         static constexpr string_view kReferencePrefix = "guid:";
 
@@ -153,10 +153,10 @@ namespace sw
         /** @brief @p previous 의 편집 기록을 같은 차례로 이 색인에 다시 적고 그 기록을 넘겨받습니다(`installRebuilt`). */
         void replayRecords( AssetIndex& previous );
         /** @brief @p index 를 프로세스 표로 걸고 있던 표를 돌려줍니다 — 테스트가 잠시 바꾼 표를 되돌린다. 비우려면 빈 색인(`AssetIndex{}`)을 건다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static AssetIndex install( AssetIndex index );
         /** @brief 한 줄을 적습니다 — 같은 GUID 의 옛 자리와 같은 자리의 다른 GUID 를 비운다(`merge` · `record` · `move` 가 함께 쓴다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void assign( const AssetGUID& guid, string_view assetID );
 
     private:

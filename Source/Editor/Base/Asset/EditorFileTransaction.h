@@ -31,11 +31,11 @@ namespace sw::editor
      *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::writeFile` 의 `FileWriteMode::Append` · `FileSyncMode::Durable`),
      *          백업은 원본을 바꾸기 전에 내린다. 저널을 지우기(커밋 · 되돌리기 끝) 전에는 단계가 바꾼 파일과 폴더 항목을 모두 내린다(`FileUtil::flushToStorage`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorFileTransaction final
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 단계 하나입니다(저널 한 줄). */
         ENUM()
         enum class StepType : uint8

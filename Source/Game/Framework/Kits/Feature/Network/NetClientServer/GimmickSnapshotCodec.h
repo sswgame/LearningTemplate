@@ -29,10 +29,10 @@ namespace sw
      * @struct GimmickSnapshotCodec
      * @brief 묶음 ↔ 스냅샷 복제 객체 변환입니다. 상태가 없습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_KIT_API GimmickSnapshotCodec
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kMaxChunksPerCircuit = 16;
         static constexpr uint32 kChunkHeaderBytes    = 10; ///< ownerKey(8) + chunkIndex(1) + chunkCount(1)
         static constexpr uint32 kChunkPayloadBytes   = static_cast<uint32>( NetSnapshot::kMaxNetObjectBytes ) - kChunkHeaderBytes;
@@ -55,13 +55,13 @@ namespace sw
          * @param typeID 복제 객체의 종류 번호입니다(클라이언트가 이 복제 객체를 회로 상태로 알아보는 표시).
          * @return 싣지 못한 회로 수입니다: 상태의 바이트가 `kMaxCircuitBytes` 를 넘거나, 선언한 범위 밖 값이 있어 쓰지 못했거나, 회로가 `kMaxCircuitCount` 를 넘는 것.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID );
         /**
          * @brief 스냅샷의 범위 안 조각 복제 객체(종류 번호가 @p typeID 인 것)를 모아 묶음을 만듭니다. 조각이 빠졌거나 어긋났거나 읽지 못한(다른 빌드, 잘림, 범위 밖) 회로는 건너뜁니다.
          * @return 건너뛴 회로 수입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState );
     };
 } // namespace sw

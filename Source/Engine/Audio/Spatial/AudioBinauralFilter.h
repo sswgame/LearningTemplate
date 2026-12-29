@@ -23,10 +23,10 @@ namespace sw
      * @struct AudioBinauralFilter
      * @brief 보이스 하나의 바이노럴 상태(입력 지연선, 귀마다 지연과 머리 그림자 필터)입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API AudioBinauralFilter
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 입력 지연선 길이(프레임, 2 의 거듭제곱)입니다. 가장 큰 ITD(약 32 프레임) + 보간 여유보다 깁니다. */
         static constexpr uint32 kDelayLineLength = 64;
 
@@ -64,7 +64,7 @@ namespace sw
 
     private:
         /** @brief 귀 축과 소리 방향 사이 각(라디안, 0 ~ π)의 지연(프레임)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeDelayFrames( float32 incidenceRadians );
     };
 } // namespace sw

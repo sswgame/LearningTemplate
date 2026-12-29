@@ -10,8 +10,8 @@
 
 #include "Dev/Tools/Maintenance/OutputCleanupSubsystem.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/FileSessionTestAccess.h"
@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    /** @brief 서브시스템의 private 정적 함수를 개발 메서드(`FUNCTION( DevOnly )`)로 부르는 테스트 도우미입니다(friend 가 아니다, `Settings` 는 public 중첩 형식의 짧은 이름). */
+    /** @brief 서브시스템의 private 정적 함수를 개발 메서드(`FUNCTION( TestCallable )`)로 부르는 테스트 도우미입니다(friend 가 아니다, `Settings` 는 public 중첩 형식의 짧은 이름). */
     struct OutputCleanupTestAccess
     {
         using Settings = OutputCleanupSubsystem::RetentionSettings;
@@ -143,10 +143,10 @@ SW_TEST_CASE( OutputCleanupSettingsTest, FoldersOutsideOutputAndNegativeAgeAreRe
  */
 SW_TEST_CASE( OutputCleanupTrashTest, EndedSessionTrashIsRemovedOnlyByTheClaimHolder )
 {
-    using Access                        = OutputCleanupTestAccess;
-    const AbsolutePath trash            = test::TestRunner::makeScratchPath( ".Trash" );
-    const AbsolutePath sessionsRoot     = test::TestRunner::makeScratchPath( "Sessions" );
-    const AbsolutePath outsidePile      = test::TestRunner::makeScratchPath( "Outside/pile" );
+    using Access                    = OutputCleanupTestAccess;
+    const AbsolutePath trash        = test::TestRunner::makeScratchPath( ".Trash" );
+    const AbsolutePath sessionsRoot = test::TestRunner::makeScratchPath( "Sessions" );
+    const AbsolutePath outsidePile  = test::TestRunner::makeScratchPath( "Outside/pile" );
     FileSession        live;
     FileSession        ended;
     SW_REQUIRE_TRUE( live.open( sessionsRoot ).has_value() );

@@ -56,7 +56,7 @@ namespace sw
         RaisingComponent* findSubject() const;
         void              handleUsed( const GameObject& user );
         /** @brief 지금 줄 목록을 만듭니다. 상태 줄, 능력치 줄, 활동 줄(데이터 차례) 순서입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void populateRows( vector<PanelRow>& outListRow );
 
     private:

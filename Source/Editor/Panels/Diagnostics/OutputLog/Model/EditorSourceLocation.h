@@ -19,10 +19,10 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 파일 경로와 줄 번호입니다. 줄 번호는 1 부터 시작합니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct EditorSourceLocation
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         string _file{};
         uint32 _line{ 0 };
 
@@ -49,7 +49,7 @@ namespace sw::editor
          * @details 나누기를 먼저 하므로 파일 경로의 공백 · 따옴표가 인자를 늘리거나 명령을 바꾸지 못한다(`StringUtil::splitQuotedTokens`).
          *          `%` 는 인용으로 막지 못한다. cmd 가 따옴표 안에서도 환경 변수를 펼쳐 로그 본문이 명령 줄을 바꾼다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<ProcessCommand> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location );
     };
 

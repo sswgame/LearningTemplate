@@ -92,11 +92,11 @@ namespace sw
      * @class ShaderBindingLayout
      * @brief PSO 하나(VS+PS 혹은 CS)의 합쳐진 바인딩 레이아웃입니다. 이름과 레지스터로 조회합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ShaderBindingLayout
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 스테이지별 리플렉션 데이터를 합쳐 레이아웃을 만듭니다. */
         static ShaderBindingLayout make( const vector<pair<ShaderStage, const ShaderReflectionData*>>& listStageReflection );
 

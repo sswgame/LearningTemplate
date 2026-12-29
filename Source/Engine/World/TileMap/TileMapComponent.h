@@ -134,10 +134,10 @@ namespace sw
         /** @brief 청크마다의 스프라이트 배치를 (다시) 만들고 모든 칸 · 바디 · 외곽선을 맞춥니다. 바디는 그리기 배치와 따로 짓습니다. 읽지 않았거나 그리기 배치를 못 만들면 false 입니다. */
         bool rebuild();
         /** @brief 이미 읽은 데이터로 맵을 쓰게 합니다(테스트 · 절차 생성). @p pTileSet 이 nullptr 이면 맵을 쓰지 않습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setTileMapData( const TileMapData& map, shared_ptr<const TileSetAsset> pTileSet );
         /** @brief 칸에 브러시를 칠합니다(빈 이름은 지우기). 그 칸과 이웃의 모습 · 바디 · 외곽선을 다시 맞춥니다. 모르는 브러시 · 맵 밖은 false 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool setTileBrush( int32 x, int32 y, string_view brushName );
 
     private:

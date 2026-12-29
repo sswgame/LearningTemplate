@@ -43,7 +43,7 @@ namespace sw
     private:
         bool apply( float32 sign );
         /** @brief 원뿔(@p forward, 반각 코사인 @p cosHalf, 거리 @p range) 안의 @p target 이 바깥으로 밀려나는 속도입니다. 밖이면 nullopt 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static optional<float3> computePushVelocity( const float3& origin, const float3& forward, const float3& target, float32 range, float32 cosHalf, float32 speed );
 
     private:

@@ -114,10 +114,10 @@ namespace sw
      * @struct AssetComposer
      * @brief 합치기의 입구입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API AssetComposer
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief @p text 에 얹을 차이가 있으면 합쳐 @p outText 에 쓰고 @p outbComposed 를 true 로 둡니다. 없으면 글 검색 한 번으로 끝나고 @p outbComposed 는 false 입니다(읽는 쪽은 @p text 를 그대로 읽는다).
          * @param id 오류에 적는 이름입니다(대개 에셋 id).
@@ -173,7 +173,7 @@ namespace sw
          *          - 원소 짝: 같은 이름 안에서 같은 값의 속성이 가장 많은 것이다. 짝이 없는 조건 든 원소는 목록 원소면 지운 것으로 보고, 차이 저장(`_base`)이나 구조체 칸이면 남긴다(부모 · 기본값과 같아 저장이 뺀 것일 수 있다).
          * @return 원본의 조건이 틀렸거나 두 글의 루트가 다르면 오류를 남기고 false 입니다(저장하지 않는다). 원본에 조건이 없으면 @p savedText 그대로입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool restoreConditions( const AssetSaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText );
     };
 } // namespace sw

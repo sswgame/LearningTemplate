@@ -62,13 +62,13 @@ namespace sw
      *          루트 모션 트랙(-1 = 없음), 코덱 번호, 블롭 크기와 블롭, 알림(이름, 시각, 구간), 커브(이름, 키)다. 문자열은 길이(uint32)와 바이트로 쓴다.
      *          읽기는 현재 형식만 받는다(버전이 다르면 원본에서 다시 임포트한다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AnimationClip final : public IAnimationPlayable
     {
         friend struct AssetTypeLoader;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 클립 에셋 확장자입니다. */
         static constexpr string_view kExtension = ".animclip";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */

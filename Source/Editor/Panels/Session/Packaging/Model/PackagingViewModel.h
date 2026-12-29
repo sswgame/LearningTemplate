@@ -44,11 +44,11 @@ namespace sw::editor
      * @class PackagingViewModel
      * @brief 패키징 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class PackagingViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 로그가 보이는 최대 줄 수입니다. */
         static constexpr size_t kVisibleLineCount = 400;
 
@@ -106,7 +106,7 @@ namespace sw::editor
 
     private:
         /** @brief 지금 설정으로 진입점 명령을 만듭니다(작업 폴더는 저장소 루트). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         ProcessCommand makeCommand() const;
 
     private:

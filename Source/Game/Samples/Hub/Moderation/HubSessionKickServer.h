@@ -72,11 +72,11 @@ namespace sw
      * @class HubSessionKickServer
      * @brief 세션 하나의 멤버 · 표 · 차단을 듭니다. 게임 스레드에서 씁니다. 연결을 들이고 내보내는 쪽(서버)이 `accept` · `leave` 를 부릅니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class HubSessionKickServer final : public NetTableHandler<HubSessionKickServer, HubKickMessage::Table, NetMessageDirection::ToServer>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         HubSessionKickServer();
 
         // 라우터 구독이 이 객체의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
@@ -113,7 +113,7 @@ namespace sw
         void          kick( int32 connectionID, AccountID accountID, KickReason reason );
         void          sendKicked( int32 connectionID, KickReason reason );
         void          sendRoster();
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
 
     private:

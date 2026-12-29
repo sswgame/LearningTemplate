@@ -54,7 +54,7 @@ namespace sw
          * @brief 손이 닿는 가장 가까운 감염체를 한 번 때립니다(게임 스레드, 틱 밖). @p bKick 이면 다리를 걷어찹니다.
          * @return 때릴 대상이 없거나 다음 공격까지의 시간이 남았으면 false 입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool strike( GameObjectManager& manager, bool bKick );
 
     private:

@@ -33,10 +33,10 @@ namespace sw
     };
 
     /** @struct TextureFormatFamily @brief 푼 형식 묶음 하나입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API TextureFormatFamily
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         string    _name;
         string    _suffix;
         RHIFormat _color{ RHIFormat::Unknown };
@@ -66,23 +66,23 @@ namespace sw
          * @brief 표에서 대상 @p targetName 의 묶음을 우선순위대로 @p outListFamily 에 풉니다.
          * @return 모르는 대상 · 묶음 · 형식 이름이 있으면 오류를 남기고 false 입니다(반쯤 푼 목록을 남기지 않는다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily );
         /**
          * @brief 빌드 플랫폼 @p platformName(`build::kPlatformName`)이 쓰는 대상의 이름입니다. 실행은 이 대상의 묶음에서 고른다.
          * @return 그 플랫폼을 적은 대상이 없거나 둘 이상이면 오류를 남기고 빈 글입니다(데스크톱 대상으로 대신 고르지 않는다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static string findPlatformTarget( const TextureFormatSettings& settings, string_view platformName );
         /**
          * @brief 쿠킹이 굽는 묶음 — 모든 대상이 적은 묶음 가운데 접미사가 있는 것(임포트한 DDS 가 아닌 것)을 처음 나온 순서로 겹치지 않게 @p outListFamily 에 풉니다.
          * @details 쿠킹은 대상마다 따로 하지 않는다 — 한 번 구운 팩이 모든 배포 대상(데스크톱 · Android · 웹)에 같고, 실행이 장치에 맞는 곁 변형을 고른다(Godot 의 형식별 파일과 같은 모양).
          * @return 모르는 묶음 · 형식 이름이 있으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outListFamily );
         /** @brief @p listFamily 가운데 @p device 가 네 용도를 모두 지원하는 첫 묶음입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static const TextureFormatFamily* selectFamily( const vector<TextureFormatFamily>& listFamily, const IRHIDevice& device );
     };
 

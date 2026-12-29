@@ -203,10 +203,10 @@ namespace sw
         void pushUnlockedTechniques( int32 memberIndex, const JRPGSkillBookDef& manual, int32 before, int32 after );
         void pushEvent( JRPGPartyEvent::Type type, optional<int32> memberIndex, int32 value, const hashed_string& id = hashed_string{} );
         /** @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 직업 성장치를 더하고 그 레벨의 주문을 배웁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 addXP( int32 memberIndex, int64 amount );
         /** @brief 비급을 익힙니다(숙련 0). 첫 단계가 0이면 그 초식이 열립니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void learnSkillBook( int32 memberIndex, const hashed_string& manualID );
 
     private:

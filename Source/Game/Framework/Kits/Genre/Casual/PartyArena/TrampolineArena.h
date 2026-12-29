@@ -296,9 +296,9 @@ namespace sw
         void               applyItem( int32 player, const ItemDef& def, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Type type, int32 player, optional<int32> other, int32 value );
         /** @brief 콤보 @p combo 일 때 튀는 높이를 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeBounceHeight( int32 combo ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void step();
 
     private:

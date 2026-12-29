@@ -50,10 +50,10 @@ namespace sw
     };
 
     /** @brief `.fracture` 하나의 내용입니다. 파일 머리말을 참고하세요. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API FractureAsset
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         friend struct AssetTypeLoader;
 
         /** @brief 현재 형식의 버전입니다. 레이아웃을 바꾸면 올리고 모델을 다시 임포트해야 합니다. */
@@ -101,10 +101,10 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<FractureAsset>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 바이트로 만듭니다(리틀 엔디언). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void makeBytes( vector<uint8>& outBytes ) const;
         /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 구조가 틀리면 false 를 반환하고 내용은 부르기 전 그대로입니다(새 값에 읽어 다 읽었을 때만 옮긴다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool readFromBytes( const uint8* pData, size_t size );
     };
 

@@ -52,10 +52,10 @@ namespace sw
      * @details 선택 필드는 비어 있으면 없는 것이다. 스킨(`_listSkin`, 비면 강체 부품), 칠한 정점 그룹(`_listVertexGroup` 이 `_listGroupName` 의
      *          번호를 가리킨다), 삼각형마다 부품 번호(`_listTrianglePart`, 병합 결과가 채운다), 모프 대상이 있다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API AppearanceGeometry
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         vector<float3>              _listPosition{};
         vector<float3>              _listNormal{};
         vector<float2>              _listUV{};
@@ -108,14 +108,14 @@ namespace sw
          * @brief @p listTriangleSelected 가 0 이 아닌 삼각형만 담은 형상을 만듭니다. 그 삼각형들이 쓰는 정점만 남기고 번호를 다시 매깁니다.
          * @param pOutListVertexRemap 있으면 원본 정점 → 새 정점 번호(없으면 0xFFFFFFFF)를 채웁니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSelected, AppearanceGeometry& outGeometry,
                                       vector<uint32>* pOutListVertexRemap = nullptr );
 
         /**
          * @brief 열린 경계(삼각형 하나만 쓰는 모서리)를 고리로 잇습니다. 고리마다 정점 번호가 감긴 방향(삼각형 감음 순서)으로 나옵니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outListLoop );
     };
 

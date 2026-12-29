@@ -177,7 +177,7 @@ namespace sw
         float32 getSurgeGauge() const { return requireMansion().getEncounter().getSurgeGauge(); }
         int32   getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
         int32   countCaughtHidingGhosts() const { return requireMansion().countCaughtHidingGhosts(); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
 
     private:

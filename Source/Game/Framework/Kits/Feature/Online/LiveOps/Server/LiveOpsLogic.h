@@ -96,11 +96,11 @@ namespace sw
      * @class LiveOpsLogic
      * @brief 라이브 운영 로직입니다. 서비스 스레드 하나에서 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API LiveOpsLogic final : public ILiveEventControl
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         LiveOpsLogic();
         ~LiveOpsLogic() override;
 
@@ -156,9 +156,9 @@ namespace sw
         /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
         void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );
         /** @brief 매개변수 값을 반환합니다. 원격 설정까지 해석한 값이며 이벤트나 키가 없으면 false 를 반환합니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool tryGetParameter( string_view eventID, string_view key, string& outValue ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
 
     private:

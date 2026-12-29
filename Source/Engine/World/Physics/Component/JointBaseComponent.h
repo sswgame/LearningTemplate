@@ -55,7 +55,7 @@ namespace sw
 
         PhysicsJointType getJointType() const { return _jointType; }
         /** @brief 관절 핸들입니다(아직 없으면 무효). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         PhysicsJointHandle getJointHandle() const { return _joint; }
 
     private:

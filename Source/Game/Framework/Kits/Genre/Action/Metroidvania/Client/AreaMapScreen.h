@@ -55,10 +55,10 @@ namespace sw
     };
 
     /** @brief 지도 한 장입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_KIT_CLIENT_API AreaMapDesc
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         vector<AreaMapRoom>   _listRoom{};
         vector<AreaMapMarker> _listMarker{};
 
@@ -67,7 +67,7 @@ namespace sw
 
     private:
         /** @brief 패널 @p map 의 자식을 이 지도로 다시 짓습니다. 발견한 방이 없으면 비웁니다. 패널 크기가 고정되지 않았으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool populateMap( PanelWidget& map ) const;
     };
 

@@ -57,7 +57,7 @@ namespace sw
 
     private:
         /** @brief 이 버튼 위에서 눌렀고 아직 떼지 않았으면 true 입니다(포인터를 잡았다 — `hasPointerCapture`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isPressed() const { return hasPointerCapture(); }
 
     private:

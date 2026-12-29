@@ -40,11 +40,11 @@ namespace sw
      * @class Matchmaker
      * @brief 모드 하나의 대기열입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API Matchmaker
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         Matchmaker();
 
@@ -92,10 +92,10 @@ namespace sw
         void removeMarkedTickets( const vector<uint8>& listMarked );
         /** @brief 티켓이 빠진 뒤입니다. 빠지면 결과가 달라질 수 있는 앵커를 다시 보게 합니다. */
         void onTicketsRemoved();
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool hasTicket( uint64 ticketID ) const;
         /** @brief 티켓의 현재 실력 허용 범위입니다. 테스트와 클라이언트의 "넓히는 중" 표시에 씁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds now ) const;
 
     private:

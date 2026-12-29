@@ -44,11 +44,11 @@ namespace sw
      *        "지금 값" 은 읽은 답(`of`)에서 그대로 가져온다(옛 빌드가 쓴 바이트도 같은 바이트로 견준다).
      * @details 서비스가 바이트를 손으로 짜고 읽으면 판 · 범위 · 깨진 값 처리가 값마다 달랐다(저장소 레코드 표 `ServiceRecordTable` 과 같은 까닭).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API CacheValue
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         CacheValue() = default;
 
         /** @brief 답이 든 값입니다(비교 후 쓰기의 기대 값으로 쓴다). */
@@ -126,10 +126,10 @@ namespace sw
 #undef SW_CACHE_OPERATION_ENUMERATOR
 
     /** @brief 요청 하나입니다. `make*` 로 만듭니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_GAME_API CacheRequest
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         string         _key{};
         string         _member{};
         Duration       _ttl{};
@@ -184,10 +184,10 @@ namespace sw
     };
 
     /** @brief 답 하나입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct CacheReply
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         vector<CacheScoredMember> _listMember{};
         uint64                    _requestID{ 0 };
         int64                     _integer{ 0 };
@@ -215,10 +215,10 @@ namespace sw
     };
 
     /** @brief 구독한 채널에 온 메시지입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct CacheMessage
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         string _channel{};
 
     private:

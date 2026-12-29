@@ -24,11 +24,11 @@ namespace sw
      *          반환형으로 즉시 파괴 길을 막는다(Godot `queue_free` · 유니티 UI Toolkit 의 디스패치 중 제거 미루기와 같은 뜻).
      *          다시 붙이거나 오래 맡길 때는 `release` 로 꺼낸다 — 이 값은 떼어 낸 트리보다 오래 살면 안 된다(트리 포인터를 든다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API DetachedWidget
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         DetachedWidget();
         DetachedWidget( unique_ptr<Widget> widget, WidgetTree* pRetireTree );
         ~DetachedWidget();
@@ -110,7 +110,7 @@ namespace sw
         void arrangeChild( const UILayoutContext& context, Widget& child, const float2& localPosition, const float2& size );
         /** @brief 오른쪽에서 왼쪽일 때 자식 사각형을 거울로 배치할지 반환합니다. 기본은 true 이며, 스크롤 패널은 내용 위치가 스크롤 오프셋이라 false 입니다. */
         virtual bool shouldMirrorChildrenInRightToLeft() const { return true; }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setClipChildren( bool bClip );
 
     private:

@@ -123,10 +123,10 @@ namespace sw
 
     private:
         /** @brief (@p x, @p y, @p z) 가 동굴 굴 안이면 true 입니다. 지면 `kCaveDepth` 칸 아래와 y = 1 위에서만 팝니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings );
         /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outListBlock(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
     };
 

@@ -60,11 +60,11 @@ namespace sw
      *          언리얼의 `FSavedMove` 목록과 유니티 Netcode 의 `ICommandData` 버퍼에 해당하며, 입력 층 녹화(`ReplayRawInputTrack`)와 달리 키 바인딩과 무관하다.
      *          게임 스레드에서만 써야 한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ControlIntentHistory
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kDefaultCapacityTicks = 3600; ///< 폰마다 기본 링 버퍼 크기. 60 Hz 로 1 분이다
         static constexpr int32 kMaxTrackCount        = 4096; ///< 파일 하나의 폰 수 상한(깨진 덩이를 큰 할당으로 읽지 않게)
         static constexpr int32 kMaxNameBytes         = 256;  ///< 폰 이름 바이트 상한

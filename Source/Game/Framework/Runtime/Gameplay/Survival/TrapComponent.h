@@ -54,7 +54,7 @@ namespace sw
         void handleUsed( const GameObject& user ) { (void)setOrRearm( user ); }
         bool isSet() const { return _bStartsAsSite == SW_FALSE || _bSet == SW_TRUE; }
         /** @brief @p worker 가 설치하거나(빈 자리) 쓴 횟수를 다시 채웁니다. 가득 차 있거나 가방의 재료가 모자라면 false 를 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool setOrRearm( const GameObject& worker );
 
     private:

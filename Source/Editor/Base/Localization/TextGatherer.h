@@ -70,11 +70,11 @@ namespace sw
      * @class TextGatherer
      * @brief 텍스트를 모으고 원문 테이블에 합칩니다. 파일 시스템을 훑는 일은 부르는 쪽(`LocalizationTools`)이 하고, 여기서는 텍스트와 파일 하나를 받습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API TextGatherer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 코드에서 이 이름의 매크로 호출을 모읍니다. 앞의 둘은 (네임스페이스, 키, 원문) 세 리터럴, 뒤의 둘은 (네임스페이스, 키) 두 리터럴이다. */
         static constexpr const utf8* kArrCodeMacro[] = { "SW_LOCTEXT", "SW_LOCFORMAT", "SW_LOCKEY", "SW_LOCKEYFORMAT", "SW_LOCKEYREF", "SW_LOCALIZED_MESSAGE" };
         /** @brief 리플렉션 프로퍼티의 커스텀 메타입니다. 번역할 텍스트(`Localizable`), 사람이 읽는 텍스트가 아님(`NotLocalizable`), 최대 길이(`MaxLength=N`),

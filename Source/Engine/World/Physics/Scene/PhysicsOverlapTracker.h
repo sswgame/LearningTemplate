@@ -38,11 +38,11 @@ namespace sw
     };
 
     /** @class PhysicsOverlapTracker @brief 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class PhysicsOverlapTracker
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         PhysicsOverlapTracker()
             : _mapPair{}
             , _listTouched{}

@@ -41,11 +41,11 @@ namespace sw
      *          두 표본이 이어지지 않으면(순간 이동 · 다시 태어남, `breakAt`) 잇는 칸도 이산 칸처럼 바뀌고 속도는 0 이다. 유니티 Netcode `SmoothingAction`(Interpolate · Clamp) ·
      *          `[GhostField]` 최대 보간 거리, Valve 랙 보정의 `LC_ALIVE` · 순간 이동 중단과 같은 자리.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class NetSampleRatio
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 앞뒤 표본 틱 사이에서 @p tick 의 자리입니다(양 끝으로 자른다). 뒤가 앞보다 크지 않으면 앞 표본 그대로입니다. */
         static NetSampleRatio make( uint32 fromTick, uint32 toTick, float64 tick )
         {
@@ -103,7 +103,7 @@ namespace sw
         {
         }
 
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 getBlend() const { return _bContinuous == SW_TRUE ? _ratio : choose( 0.0f, 1.0f ); }
 
     private:

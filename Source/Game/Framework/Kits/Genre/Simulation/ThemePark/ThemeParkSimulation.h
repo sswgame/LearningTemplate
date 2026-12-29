@@ -521,7 +521,7 @@ namespace sw
         /** @brief 줄 선 손님을 줄에서 내보내 다른 것을 고르게 합니다. */
         void scatterQueue( ParkRide& inoutRide );
         /** @brief 손님 하나를 정문에 바로 들입니다(테스트와 이벤트용). 입장료를 받으며, 정원이 찼으면 false 를 반환합니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool admitGuest( int32 cash, float32 minIntensity, float32 maxIntensity, float32 nauseaTolerance );
 
     private:

@@ -60,7 +60,7 @@ namespace sw
          */
         bool                  selectByUser( uint32 index );
         const vector<string>& getChoices() const { return _listChoice; }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 getSelectedIndex() const { return _selectedIndex; }
 
     private:

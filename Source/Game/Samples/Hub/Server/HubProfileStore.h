@@ -43,11 +43,11 @@ namespace sw
      * @class HubProfileStore
      * @brief 저장소에 계정 진행 읽기 · 쓰기를 맡기고 끝난 것을 꺼냅니다. 게임 스레드(서버 루프)에서 씁니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class HubProfileStore final
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 진행 레코드의 표 이름입니다. 저장된 계정 진행의 열쇠라 바꾸지 않는다 — 흡수한 게임 LanternVale 이 쓴 진행을 허브가 이어 읽는다. */
         static constexpr const utf8* kTableName = "vale_profile";
 

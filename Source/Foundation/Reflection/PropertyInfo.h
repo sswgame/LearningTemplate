@@ -96,10 +96,10 @@ namespace sw
     class TypeRegistry;
 
     /// @brief 프로퍼티 하나의 리플렉션 정보입니다. 오프셋, 타입, 별칭, 컨테이너 래퍼를 담습니다.
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API PropertyInfo
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 컨테이너 모양의 맨 바깥 단계입니다(종류 · 원소 · 키 형식 이름 · 래퍼 · 원소 · 키 묶음). 안쪽 단계는 `_pElementNested` 가 `_pListNestedLevel` 를 가리킨다.
          * @details 래퍼(`_pWrapper`)는 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)라 프로퍼티마다 힙에 짓지 않는다. 함수 포인터(`_pRepNotify` 등)와 같이
@@ -440,7 +440,7 @@ namespace sw
          * @param pSetBit   그 비트만 세우는 함수
          * @return 바이트 하나의 비트 하나를 찾았으면 true 입니다. 못 찾으면 오류를 남기고 마스크를 0 으로 둡니다. 서술자로 만드는 생성자는 그때 멈춥니다(조용히 빠지는 칸을 남기지 않는다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit );
 
     private:

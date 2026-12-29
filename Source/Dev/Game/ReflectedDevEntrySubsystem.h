@@ -33,11 +33,11 @@ namespace sw
      * @class ReflectedDevEntrySubsystem
      * @brief 파일 머리말 참고. 개발 기반 모듈(GameFrameworkDev)의 프로세스 범위 모듈 서브시스템이다. 모듈을 올리고 내리는 스레드 · 게임 스레드에서만 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ReflectedDevEntrySubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "ReflectedDevEntrySubsystem", MemoryTag::Reflection );
 
         /** @brief 반사 함수나 필드 하나에서 지은 개발 명령 또는 감시 값 한 줄입니다. 등록 줄의 글은 이 객체가 든다(주소가 바뀌지 않게 힙에 둔다). */
@@ -74,7 +74,7 @@ namespace sw
          * @brief 형식 @p type 이 선언한 메서드 · 필드에서 줄을 짓습니다(기반의 것은 기반 형식의 몫이다). @p bComponent 면 대상은 오브젝트의 컴포넌트입니다.
          * @details 레지스트리에 올리지 않는다. 테스트가 짓는 규칙만 본다. 설명(`Tooltip`)이 없거나 수가 아닌 감시 값은 생성 코드가 이미 컴파일에서 막는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<Entry>>& outListEntry );
 
     private:

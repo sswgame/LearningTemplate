@@ -143,11 +143,11 @@ namespace sw
      * @class ExtensionSceneProxyRegistration
      * @brief 프록시 등록 하나의 수명입니다. 만들 때 프록시를 올리고(소유권을 넘긴다) 소멸할 때 flush 하고 프록시를 소멸시킵니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ExtensionSceneProxyRegistration
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ExtensionSceneProxyRegistration( RenderExtensionRegistrySubsystem& registry, unique_ptr<IExtensionSceneProxy> pProxy );
         ~ExtensionSceneProxyRegistration();
 

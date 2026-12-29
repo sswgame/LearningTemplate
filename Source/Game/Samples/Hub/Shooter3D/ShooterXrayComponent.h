@@ -63,7 +63,7 @@ namespace sw
         void hide( GameObjectManager& manager );
 
         /** @brief 탄이 지난 길(@p entry → @p exit)에서 @p radius 안의 뼈(두 점 @p from · @p to)가 부서진 것으로 보이는지입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isBroken( const float3& entry, const float3& exit, const float3& from, const float3& to, float32 radius )
         {
             return float3::getDistanceSquaredBetweenSegments( entry, exit, from, to ) <= radius * radius;

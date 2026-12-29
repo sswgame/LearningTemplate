@@ -38,10 +38,10 @@ namespace sw
      * @struct SonyPadProtocol
      * @brief 패드 하나의 보고 해석기입니다. 연결 방식(USB · 블루투스)과 패드마다 다른 자이로 보정값을 듭니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API SonyPadProtocol
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr uint16 kVendorID                     = 0x054C;
         static constexpr uint16 kDualSenseProductID           = 0x0CE6;
         static constexpr uint16 kDualSenseEdgeProductID       = 0x0DF2;
@@ -128,13 +128,13 @@ namespace sw
     private:
         /** @brief 적응형 방아쇠가 있는 모델입니다(DualSense · DualSense Edge). */
         bool supportsTriggerEffect() const { return _model == SonyPadModel::DualSense; }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint8 getInputReportID() const;
         /**
          * @brief 블루투스 입력 보고의 CRC32 입니다. HIDP 머리 바이트 0xA1 과 보고 앞 74 바이트를 잇고, 그 뒤 4 바이트(리틀 엔디언)와 견줍니다.
          * @details @p pReport 는 `kBluetoothReportSize` 바이트 이상입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 computeInputChecksum( const uint8* pReport );
     };
 } // namespace sw

@@ -104,7 +104,7 @@ namespace sw
          * @brief 조준 미리보기 모양을 어빌리티 데이터에서 냅니다. 탄(`projectile`)이 있으면 탄의 사거리 · 지름 직선, `range` 만 있으면 그 반지름 원입니다.
          * @details 둘 다 없거나 탄 정의를 못 찾으면 false — 그릴 것이 없는 어빌리티다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool tryMakeAimShape( const Ability& ability, const ProjectileCatalog* pProjectiles, AreaShape& outShape );
 
     private:

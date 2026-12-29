@@ -242,10 +242,10 @@ namespace sw
         float2 findWaypoint( const float2& goal ) const;
         /** @brief @p eye 에서 @p facing 으로 선 눈의 원뿔 · 기척 반지름 안에 @p target 이 있으면 true 입니다(공용 시야 판정을 수평면 자리로 부른다). 벽은 부르는 쪽이 본다. */
         static bool isInSight( const float2& eye, const float2& facing, const float2& target, float32 range, Radians halfAngle, float32 nearRadius );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isInBase() const;
         /** @brief 총 칸에 낀 총입니다. 낀 것이 없으면 nullptr(`<Rules>` 의 총)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const ExtractionRaidWeaponFragment* findWornWeapon() const;
 
     private:

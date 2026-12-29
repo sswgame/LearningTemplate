@@ -35,11 +35,11 @@ namespace sw::editor
      * @class SpriteLibraryEditModel
      * @brief 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API SpriteLibraryEditModel final : public CatalogRuntimeEditModel<SpriteLibrary>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         explicit SpriteLibraryEditModel( CommandStack& stack );
 
         /** @brief 런타임 로더가 부모까지 합쳐 읽은 라이브러리입니다. 읽지 못한 문서면 비어 있다. */
@@ -74,10 +74,10 @@ namespace sw::editor
         /** @brief 프레임 사각형을 문서에 적는 글(`u,v,폭,높이`)입니다. */
         [[nodiscard]] static string makeRectText( const float4& uvRect );
         /** @brief 분류 @p category 의 라벨 @p label 의 행 번호입니다. 없으면 비어 있습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         optional<uint32> findRow( string_view category, string_view label ) const;
         /** @brief 행 @p row 의 프레임을 @p uvRect(u, v, 폭, 높이)로 정합니다. 물려받은 행이면 덮어쓴 라벨을 이 파일에 적는다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool setLabelRect( uint32 row, const float4& uvRect );
 
     private:

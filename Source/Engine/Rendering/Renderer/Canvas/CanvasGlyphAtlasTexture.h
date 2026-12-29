@@ -24,11 +24,11 @@ namespace sw
      * @brief 글리프 아틀라스 페이지의 CPU 미러와 그 GPU 텍스처 · SRV 입니다. 기록 전(`CanvasRenderer::prepareFrame`)에 반영 · 업로드하고, 기록 중에는 SRV 만 읽힙니다.
      * @details 디바이스를 다시 만들거나 백엔드를 바꿔도 게임 스레드에 묻지 않고 미러에서 페이지를 다시 업로드합니다(`release` 는 GPU 자원만 놓고 미러는 남깁니다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API CanvasGlyphAtlasTexture
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 페이지 하나에서 이 수를 넘는 구간 업로드는 그 경계 상자 하나로 합칩니다. 업로드 비용은 바이트가 아니라 호출 수가 지배합니다(DX12 호출당 ~3 us). */
         static constexpr uint32 kMaxRegionUploadPerPage = 8;
 
@@ -100,7 +100,7 @@ namespace sw
          * @brief 한 페이지의 구간 목록이 @p maxRegionCount 를 넘으면 그 경계 상자 하나로 바꿉니다(순수 함수이며 테스트가 직접 부릅니다).
          * @details 구간이 적으면 그대로 둡니다. 작은 구간 여럿을 따로 업로드하는 것이 경계 상자 하나를 업로드하는 것보다 바이트가 적고, 넘으면 호출 수가 더 비쌉니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount );
 
     private:

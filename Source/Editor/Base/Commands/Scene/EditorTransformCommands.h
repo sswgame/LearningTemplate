@@ -37,11 +37,11 @@ namespace sw::editor
      * @class EditorTransformCommands
      * @brief 워크스페이스 클립보드의 컴포넌트 값(XML — 프리셋 파일과 같은 형식 하나)을 붙여 넣고 정렬을 수행합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class EditorTransformCommands
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 컴포넌트 프리셋 파일의 접미사입니다. 저장 · 이름 풀기 · 파일 창 거름 · 인스펙터 프리셋 목록이 같이 쓴다. */
         static constexpr string_view kComponentPresetSuffix = ".preset.xml";
 
@@ -76,7 +76,7 @@ namespace sw::editor
          * @details 저장하는 쪽과 목록을 읽는 쪽이 이 함수 하나를 쓴다. 이름이 파일 이름 한 마디가 아니면(`PathUtil::isPlainFileName` — 구분자 · `:` · `..`) 빈 글이다.
          *          이름은 사용자가 친 글이라 그대로 이으면 "../x" 가 프리셋 폴더 밖에 쓴다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string makeComponentPresetFileName( const Component* pComp, string_view presetName );
     };
 } // namespace sw::editor

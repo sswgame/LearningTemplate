@@ -188,11 +188,11 @@ namespace sw::editor
      * @class EditorRenderViewSubsystem
      * @brief 뷰 렌더 타깃 · RHI 디바이스 · ImGui 렌더러 백엔드 · 게임 뷰 입력 상태입니다(`editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>()`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorRenderViewSubsystem final : public EditorSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "EditorRenderViewSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
         /** @brief 남은 뷰 렌더 타깃을 놓고 디바이스 · 백엔드를 잊습니다. */
@@ -331,7 +331,7 @@ namespace sw::editor
         /** @brief 미리보기 타깃을 찾습니다(고칠 수 있게). 없으면 nullptr 입니다. */
         EditorPreviewViewTarget* findPreviewTargetMutable( uint32 id );
         /** @brief 게임 스레드 쪽 — 미리보기 타깃을 찾습니다. 없으면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const EditorPreviewViewTarget* findPreviewTarget( uint32 id ) const;
 
     private:

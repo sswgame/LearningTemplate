@@ -56,10 +56,10 @@ namespace sw::editor
      * @struct EditorStatusViewModel
      * @brief 상태줄 항목 · 알림이 보일 값과 명령입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct EditorStatusViewModel
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 임포트가 돌고 있으면 그 수를 @p outStatus 에 담고 true 입니다. */
         [[nodiscard]] static bool gatherAssetImport( EditorAssetImportStatus& outStatus );
         /** @brief 핫 리로드 임포트가 덮을지 묻는 파일 줄입니다(언리얼 임포트의 덮어쓰기 확인). 묻는 것이 없으면 비어 있다. 질문 목록이 바뀔 때까지 같은 목록을 돌려준다. */
@@ -91,7 +91,7 @@ namespace sw::editor
          * @brief 컴파일러 글 @p errorMessage 를 토스트에 실을 길이(`kMaxToastErrorBytes`)로 자릅니다. 글자 한가운데에서 자르지 않는다(UTF-8 경계).
          * @details 바이트에서 바로 자르면 한글 경로 · 메시지의 마지막 글자가 깨진 바이트로 남아 토스트가 두부 글자를 그렸다. 전체 글은 로그에 있다(`ShaderRecompiler.ShaderReloadFailedEntry`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static string_view clipToastError( string_view errorMessage );
     };
 } // namespace sw::editor

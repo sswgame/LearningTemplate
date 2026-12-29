@@ -37,11 +37,11 @@ namespace sw
      * @brief 한 단계가 제자리에서 고치는 데이터입니다. 자리마다 만드는 함수가 하나라 자리와 데이터가 어긋난 조합(바이트 없는 리플렉션 본문)을 만들 수 없습니다.
      * @details `FormatUpgradeStep::upgrade` 는 자리를 이 값에서 읽어 그 자리의 단계만 부른다. 그래서 단계 안의 `getRoot` · `getBytes` 는 늘 제 자리의 데이터다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class FormatUpgradePayload
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         [[nodiscard]] static FormatUpgradePayload forAssetXML( const XMLNode& root ) { return FormatUpgradePayload{ FormatUpgradeDomain::AssetXML, root, nullptr }; }
         [[nodiscard]] static FormatUpgradePayload forReflectedType( vector<uint8>& bytes ) { return FormatUpgradePayload{ FormatUpgradeDomain::ReflectedType, XMLNode{}, &bytes }; }
 

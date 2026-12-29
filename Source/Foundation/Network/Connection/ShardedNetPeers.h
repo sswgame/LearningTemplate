@@ -32,11 +32,11 @@ namespace sw
      *     (void)shardedPeers.send( NetSendTarget::connection( connectionID ), ... ); // ID 가 샤드를 고른다
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ShardedNetPeers final : public INetPeers
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ShardedNetPeers();
         ~ShardedNetPeers() override;
 
@@ -78,7 +78,7 @@ namespace sw
         template <typename TResult, typename TMethod, typename... TArgs>
         TResult callShard( int32 connectionID, TResult fallback, TMethod pMethod, TArgs&&... args ) const;
 
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getShardCount() const { return static_cast<int32>( _listShard.size() ); }
 
     private:

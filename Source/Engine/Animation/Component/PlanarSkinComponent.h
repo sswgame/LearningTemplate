@@ -62,16 +62,16 @@ namespace sw
 
     private:
         /** @brief 원점에서 +Y 로 @p height 를 @p boneCount 마디로 나눈 본 사슬입니다. 지을 수 없으면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static shared_ptr<Skeleton> makeSkeleton( float32 height, uint32 boneCount );
         /** @brief 밑변 가운데가 원점인 XY 평면 격자(앞면은 -Z)를 짓고 정점을 높이에 따라 이웃 두 본에 묶습니다. 지을 수 없으면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static shared_ptr<Mesh> makeMesh( const float2& size, uint32 boneCount, uint32 segmentsPerBone );
         /** @brief 키를 30 Hz 로 뽑아 클립을 짓습니다. 본마다 @p boneDelay 씩 늦게 따라온다. 키가 둘보다 적거나 길이가 0 이면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static shared_ptr<AnimationClip> makeClip( const Skeleton& skeleton, const vector<PlanarSkinKey>& listKey, Duration boneDelay );
         /** @brief @p time 의 각(도)입니다. 시각은 마지막 키 시각으로 감습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 sampleSway( const vector<PlanarSkinKey>& listKey, float32 time );
 
     private:

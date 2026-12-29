@@ -83,11 +83,11 @@ namespace sw::editor
      * @class ProfilerTimelineViewModel
      * @brief 타임라인과 호출 트리가 보는 녹화 사건, 보이는 범위, 불러온 트레이스를 가집니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ProfilerTimelineViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 탭에서 고를 수 있는 최근 프레임 수입니다. */
         static constexpr uint32 kArrFrameChoice[] = { 1, 4, 16 };
         /** @brief 불러온 트레이스 구간의 슬롯 번호가 시작하는 값입니다. 살아 있는 프로파일러 슬롯(`FrameProfilerSubsystem::kMaxScope` 미만)과 겹치지 않습니다. */
@@ -199,16 +199,16 @@ namespace sw::editor
          * @brief 녹화를 켜거나 끕니다. 켤 때 @p view 의 지난 기록을 비우고 수집도 켭니다 — 녹화는 계측이 켜져 있어야 쌓인다(스코프가 시계를 읽어야 한다).
          * @details 끌 때 수집은 그대로 둔다 — 수집은 다른 탭도 쓴다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void toggleRecordingWith( FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view );
         /** @brief 호출 트리 녹화를 새로 시작합니다. 지난 사건과 합친 트리를 비웁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void beginCallTreeRecording( ProfilerTimeline& timeline );
         /**
          * @brief 끝난 마지막 프레임을 호출 트리에 더하고, 정렬 주기가 되었으면 순서를 다시 짓습니다. Freeze 면 프레임 수만 맞춥니다.
          * @param now 지금 시각. 정렬 주기를 잰다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void updateCallTreeFrom( const ProfilerTimeline& timeline, MonotonicNanoseconds now );
 
     private:

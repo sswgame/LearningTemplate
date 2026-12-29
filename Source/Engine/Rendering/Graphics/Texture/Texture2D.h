@@ -66,11 +66,11 @@ namespace sw
      * @details 셰이더는 SRV 인덱스만 받습니다(MaterialCB 의 uint 슬롯). 머티리얼이 Texture2D 프로퍼티의 assetPath 로
      *          이 에셋을 얻어 인덱스를 패킹합니다. 소유권은 TextureCache 가 갖습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API Texture2D final : public RHIRenderResource
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 텍스처 에셋 종류입니다 — 정의는 RHI 없이 읽히는 `Texture2DAssetType.h` 한 곳이다(등록은 `Texture2D.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr const AssetTypeDesc& kAssetType = Texture2DAssetType::kAssetType;
 
@@ -309,7 +309,7 @@ namespace sw
         /** @brief `releaseRHI` 와 같지만 지키던 번호는 남깁니다(올리다 실패 — 부르는 쪽이 그 번호를 누락 체커로 다시 묶는다). 산 번호는 놓는다. */
         void releaseRHIKeepingSRV( IRHIDevice* pDevice );
         /** @brief CPU 픽셀 원본을 GPU 에 업로드합니다(렌더 스레드). 이미 업로드되어 있으면 true 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool loadFromCPUBytes( IRHIDevice* pDevice );
         /**
          * @brief 세 채널 실수(`R32G32B32_FLOAT`) 이미지를 네 채널(`R32G32B32A32_FLOAT`, 알파 1)로 폅니다. 밉 · 층의 바이트가 이어져 있어 텍셀마다 한 번이면 된다.
@@ -317,14 +317,14 @@ namespace sw
          *          언리얼도 `PF_R32G32B32F` 를 플랫폼이 못 쓰면 `PF_A32B32G32R32F` 로 올린다(기억).
          * @return 원본이 세 채널 실수가 아니거나 바이트가 텍셀 크기의 배수가 아니면 false 이고 @p outImage 는 건드리지 않습니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool expandToFourChannels( const DDSImageData& image, DDSImageData& outImage );
         /**
          * @brief 텍스처 품질(`-gv_textureMipDrop`)로 버릴 위쪽 밉을 고릅니다. 밉 사슬이 있는 텍스처만 줄이고, 남은 밉 0 은 `kMinMipDropExtent` 이상이고
          *        블록 크기의 배수여야 합니다(BC 는 4 의 배수 — 아니면 백엔드가 만들지 못한다). 마지막 밉 하나는 늘 남깁니다.
          * @details 밉이 하나뿐인 텍스처(UI 아이콘 · 글꼴 아틀라스 · 룩업 표)는 줄이지 않는다. 화면에 1:1 로 그리는 것이라 밉을 만들지 않기 때문이다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static Texture2DMipDrop computeMipDrop( RHIFormat format, uint32 width, uint32 height, uint32 mipCount, int32 requestedDrop );
 
         /** @brief 제출했고 끝나지 않은 위쪽 밉 업로드입니다(`beginUploadMips`). 새 텍스처는 `finishStreamIn` 가 등록해 바꿔 끼운다. */

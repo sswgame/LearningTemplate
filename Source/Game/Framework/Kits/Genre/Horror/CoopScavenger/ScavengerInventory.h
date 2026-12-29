@@ -67,9 +67,9 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeWeight() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isHoldingTwoHanded() const;
 
     private:

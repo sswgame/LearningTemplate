@@ -38,7 +38,7 @@ namespace sw
         bool isOpen() const { return _bOpen == SW_TRUE; }
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void stepOnce();
 
     private:

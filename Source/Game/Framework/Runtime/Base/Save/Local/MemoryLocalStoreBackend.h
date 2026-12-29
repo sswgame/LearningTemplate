@@ -21,11 +21,11 @@ namespace sw
      * @class MemoryLocalStoreBackend
      * @brief 슬롯별 봉투 바이트입니다. 잠금 하나로 직렬화합니다(프런트 여럿이 같이 쓴다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API MemoryLocalStoreBackend final : public ILocalStoreBackend
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         MemoryLocalStoreBackend();
 
         LocalStoreResult readSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) override;

@@ -286,7 +286,7 @@ namespace sw
         /** @brief 그 집의 도로망이 공급망 @p utilityIndex 를 받고 있는지 반환합니다. */
         bool isHouseSupplied( const CityBuilding& house, int32 utilityIndex ) const;
         /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
 
     private:

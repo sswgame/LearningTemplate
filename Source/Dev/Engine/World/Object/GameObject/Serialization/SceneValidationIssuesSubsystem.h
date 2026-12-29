@@ -28,11 +28,11 @@ namespace sw
      *          씬을 비우면(`GameObjectManager::clear`) 표도 비고, 오브젝트 파괴는 `GameObject` 소멸자가 자기 출처를 지운다(`ObjectValidation::removeGameObjectIssues`).
      *          여러 스레드(로드 워커)에서 쓸 수 있습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_ENGINE_API SceneValidationIssuesSubsystem final : public ISceneSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 검사 결과는 에디터 · 진단만 읽는다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();

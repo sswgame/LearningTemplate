@@ -56,10 +56,10 @@ namespace sw::editor
      * @struct EditorThemeTokens
      * @brief 토큰 파일을 찾고, 읽고, 실행 값(`EditorThemeConfig`)으로 해석합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_EDITOR_API EditorThemeTokens
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kFolderName = "theme";        ///< 에디터 팩(`editor`) 아래 폴더
         static constexpr const utf8* kExtension  = ".tokens.json"; ///< 토큰 파일 접미사
 
@@ -76,7 +76,7 @@ namespace sw::editor
 
     private:
         /** @brief 파일 하나를 바탕(`_base`) 사슬까지 합쳐 읽어 해석합니다(테스트 · 핫 리로드). `_name` 이 파일 이름과 다르면 오류입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath );
     };
 } // namespace sw::editor

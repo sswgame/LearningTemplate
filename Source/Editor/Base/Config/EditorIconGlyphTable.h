@@ -75,7 +75,7 @@ namespace sw::editor
 
     private:
         /** @brief `U+XXXX` 를 코드포인트로 읽습니다. 형식이 틀리거나 기본 다국어 평면 밖이면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool parseCodepoint( string_view text, uint16& outCodepoint );
 
     private:

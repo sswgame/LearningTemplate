@@ -33,11 +33,11 @@ namespace sw
      *
      *          팩(`PackReader` · `PackStreamWriter`)도 헤더의 `CompressionCodecType` 그대로 이 레지스트리에서 코덱을 찾습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API CompressionCodecRegistrySubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         CompressionCodecRegistrySubsystem();
         /** @brief 슬롯에 건 토큰(`bindActive`)은 이 레지스트리보다 먼저 풀려야 합니다(아니면 단언). */
         ~CompressionCodecRegistrySubsystem() override;
@@ -84,13 +84,13 @@ namespace sw
          * @note 슬롯의 실체는 `Engine.dll`(Core · Foundation 오브젝트가 들어갑니다)에 하나뿐이라, 로드되는 모듈들도 같은 슬롯을 봅니다.
          * @details 슬롯은 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(예전 setter 는 앞 값을 말없이 덮고 nullptr 로 되돌리는 짝을 부르는 쪽이 맞췄다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static ActiveSubscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
         /**
          * @brief 코덱을 찾습니다. 없으면 nullptr 입니다.
          * @details 공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         shared_ptr<ICompressionCodec> getCodec( CompressionCodecType type ) const;
 
     private:

@@ -242,11 +242,11 @@ namespace sw
      * @details 스테이지 그래프는 이 클래스만 들고 다른 TU 에 보이지 않는다(`TickStageGraph.h` 를 읽는 TU 를 늘리지 않게 소유 포인터로 든다).
      * @note 락 순서: 이 클래스의 락(`_dirtyLock`)은 가장 안쪽입니다. `markObjectDirty` 는 워커에서 불려도 됩니다(원자 플래그와 짧은 잠금을 씁니다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API TickRegistry
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief `TickGroup` 의 수입니다. */
         static constexpr uint32 kGroupCount = 4;
         /** @brief 목록에 없다는 표시입니다. */
@@ -324,10 +324,10 @@ namespace sw
          * @brief 일괄 경로(파도 · 모드)를 켜고 끕니다. 끄면 모든 오브젝트가 오브젝트 칸(한 오브젝트 = 한 스레드)으로 갑니다 — 동등성 테스트의 기준 길입니다.
          * @details 바뀌면 다음 `refresh` 가 모두 다시 훑고 스테이지도 다시 짓는다(자리 키가 바뀐다 — `TickStageItem`). 게임 코드는 부르지 않는다(측정 · 테스트).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setBatchPathEnabled( bool bEnabled );
         /** @brief 스테이지가 처리하는 항목 수입니다(선행 조건을 가진 켜진 항목). 나머지는 모두 기본 경로입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 getStageItemCount() const;
 
     private:

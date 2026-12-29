@@ -136,10 +136,10 @@ namespace sw
          * @brief @p propertyName 이 이 형식이 밝힌 칸이면 true 입니다. 그 칸들(메시 · 머티리얼 · 구간 · 인스턴스 · 렌더 플래그 · 합칠 부품)이 배치를 정한다.
          * @details 리플렉션 등록으로 가른다. 칸을 더해도 목록을 따로 고치지 않는다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool isBatchProperty( PropertyName propertyName ) const;
         /** @brief 인스턴스 자리 @p transform 의 컴포넌트 공간 행렬입니다(스케일 → 회전 → 이동, 행 벡터). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static float4x4 makeLocalMatrix( const InstancedMeshTransform& transform );
 
     private:

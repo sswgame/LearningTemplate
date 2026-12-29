@@ -26,11 +26,11 @@ namespace sw
     class ServerBusReadLog;
 
     /** @brief 버스 메시지 하나입니다. 본문 바이트는 주제 정의만 읽습니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ServerBusMessage
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ServerBusMessage()
             : _bytes{}
             , _topic{}

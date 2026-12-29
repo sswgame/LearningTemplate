@@ -108,10 +108,10 @@ namespace sw
     };
 
     /** @brief 트랜잭션의 쓰기 하나입니다. 조건일 수도 있습니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct ServiceWrite
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ENUM()
         enum class Type : uint8
         {
@@ -460,11 +460,11 @@ namespace sw
      *          저장소는 `submit` 을 부른 스레드의 로그 컨텍스트(요청 추적 id 와 주체)를 저장해 두었다가 `run` 과 `complete` 동안 다시 설정한다.
      *          그래서 저장소 스레드의 로그 줄에도 같은 요청 꼬리표가 붙는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ServiceStoreJob
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ServiceStoreJob() = default;
         explicit ServiceStoreJob( ServiceStoreJobMode mode )
             : _mode{ mode }
@@ -501,7 +501,7 @@ namespace sw
         /** @brief 서비스의 완료 함수에 넘기는 끝 상태입니다. `complete` 에서 부릅니다. */
         ServiceStoreCompletion getCompletion() const { return ServiceStoreCompletion{ _bCancelled }; }
         /** @brief 종료 중이라 취소됐는지입니다. `complete` 에서 읽습니다(저장소 스레드의 표시는 완료 큐의 락을 거쳐 보인다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isCancelled() const { return _bCancelled; }
 
     private:

@@ -59,11 +59,11 @@ namespace sw
      *          지우기마다 섞이지만 칸은 수명 내내 그대로라, 메시 방출기의 인스턴스 배치 항목이 입자를 따라간다(언리얼 Niagara GPU 의 free ID 목록,
      *          유니티 VFX Graph 의 dead list 와 같은 모양). 죽은 칸만 숨기고 산 칸은 제 자리에서 고치므로 빌더는 바뀐 칸만 다시 모은다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API VFXCPUSimulation
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief @p pDef 로 시뮬레이션을 만듭니다. @p pDef 는 `VFXEffectDef::validate` 를 통과한 방출기여야 합니다. @p seed 가 방출기의 씨앗입니다. */
         VFXCPUSimulation( shared_ptr<const VFXEmitterDef> pDef, uint64 seed, float32 spawnScale );
 
@@ -142,7 +142,7 @@ namespace sw
         /** @brief 바람 · 힘장을 이 입자의 속도에 먹입니다(vfx_simulate.hlsl `applyForceEnvironment` 와 같은 차례 · 식). */
         void applyForceEnvironment( Particle& particle, float32 stepSeconds ) const;
         /** @brief 단계 하나: 생성, 적분(충돌), 수명 제거. @p stepSeconds 는 0 보다 커야 합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void step( float32 stepSeconds, const IVFXCollisionScene* pCollision );
 
     private:

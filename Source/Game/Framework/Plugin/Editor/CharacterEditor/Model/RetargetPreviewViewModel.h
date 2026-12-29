@@ -22,11 +22,11 @@ namespace sw
 namespace sw::editor
 {
     /** @class RetargetPreviewViewModel @brief 파일 머리말을 참고하세요. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class RetargetPreviewViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 카메라가 담는 구의 여유 배율입니다. */
         static constexpr float32 kFramePadding = 1.15f;
         /** @brief 카메라가 담는 구의 최소 반지름(m)입니다. */
@@ -61,7 +61,7 @@ namespace sw::editor
 
     private:
         /** @brief 읽어 둔 스켈레톤을 들이고 세 자세를 다시 만듭니다. 없는 쪽은 nullptr 입니다. 다음 그리기에서 카메라를 맞춥니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applySkeletons( const RetargetProfile& profile, const Skeleton* pSource, const Skeleton* pTarget );
 
     private:

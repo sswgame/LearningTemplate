@@ -48,11 +48,11 @@ namespace sw::editor
      * @details 트리를 그릴 때마다 보이는 노드마다 하위 폴더를 디스크에서 읽으면 트리가 펼쳐질수록 프레임이 느려진다(Debug 에서 16.8 ms).
      *          디스크가 바뀌면(Refresh 나 파일 감시의 변경 번호) 호출하는 쪽이 `clear` 한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ContentBrowserFolderCache
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 디스크를 읽는 함수를 받습니다. 테스트는 호출 횟수를 세는 함수를 넘깁니다. */
         explicit ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan );
 

@@ -61,11 +61,11 @@ namespace sw
      * @brief 메모리에 든 파일들입니다. 테스트가 경로로 열리지 않는 소스(APK)를 흉내 낼 때 씁니다.
      * @details 채우기(`addFile`)는 소스를 걸기 전에 끝낸다 — 건 뒤에는 읽기만 하므로 잠금이 없다. 경로는 형식 경로(구분자 `/`)이고 대소문자는 가린다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MemoryContentFileSource final : public IContentFileSource
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         MemoryContentFileSource();
 
         AsyncFileHandle open( const DiskPath& path ) const override;

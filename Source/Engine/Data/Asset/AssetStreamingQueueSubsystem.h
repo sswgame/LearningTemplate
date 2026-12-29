@@ -38,11 +38,11 @@ namespace sw
      *          바이트를 읽는 요청(`requestAssetData`)은 워커가 찾고(낱개 파일 존재 확인은 느리다) 비동기 IO(`AssetIO::readBinaryAssetAsync` → `AsyncFileIOSubsystem`)로 읽어 워커를 막지 않고,
      *          팩 항목의 압축 해제와 CRC 는 완료를 받은 태스크 워커가 한다. 여러 요청의 해제가 나란히 돈다. 완료 콜백은 `update` 를 부른 스레드에서 실행된다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AssetStreamingQueueSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         AssetStreamingQueueSubsystem();
         ~AssetStreamingQueueSubsystem() override;
 
@@ -137,7 +137,7 @@ namespace sw
         void retainDetachedIOLocked( const AsyncReadHandle& handle ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 경로 하나의 요청을 통째로 거둡니다 — 남은 요청자 모두 실패, 걸린 읽기 멈춤, 세대 올림. 멈출 읽기 핸들을 @p outIOHandle 에 줍니다. */
         void cancelPathLocked( PathState& state, AsyncReadHandle& outIOHandle ) SW_REQUIRES_LOCK( _mutex );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void shutdown();
 
     private:

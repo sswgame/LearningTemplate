@@ -35,11 +35,11 @@ namespace sw
      *          스레드: `initialize` · `shutdown` 은 게임 스레드의 병렬 틱 밖(`onBeginPlay` · `onEndPlay`)에서, 항목 세터는 이 배치를 가진 컴포넌트의
      *          틱에서 불러도 됩니다(더티 표시는 원자 비트이고 항목은 이 배치의 것뿐입니다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SpriteInstanceBatch
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SpriteInstanceBatch();
         /** @brief 잡아 둔 것이 있으면 놓습니다(`shutdown`). */
         ~SpriteInstanceBatch();

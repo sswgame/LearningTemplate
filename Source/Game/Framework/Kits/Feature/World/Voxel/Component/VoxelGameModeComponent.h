@@ -180,13 +180,13 @@ namespace sw
         void onIslandWritten( const LocalStoreCompletion& completion );
         void onIslandRead( const LocalStoreCompletion& completion );
         /** @brief 다음 저장 칸입니다(0 → 1 → 2 → 0). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 computeNextIslandSlot( int32 slot ) { return ( slot + 1 ) % kIslandSlotCount; }
         /** @brief 섬 바이트(시드 + 월드 상태)를 @p outBytes 에 씁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes );
         /** @brief 섬 바이트를 읽습니다. 시드가 다르거나 바이트가 맞지 않으면 false 이고 월드는 그대로입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld );
 
     private:

@@ -192,11 +192,11 @@ namespace sw
      * @class AsyncFileIOSubsystem
      * @brief 비동기 파일 읽기 매니저입니다. 엔진은 하나를 서비스로 들고(`engine::EngineScopeUtil::getSubsystem<AsyncFileIOSubsystem>()`), 테스트는 따로 만들어 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AsyncFileIOSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 필드가 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "FileIO", MemoryTag::Asset );
 
@@ -240,24 +240,24 @@ namespace sw
         /** @brief 요청을 큐에 넣고 핸들을 돌려줍니다. 시작 전 · 내리는 중이면 `ShutDown` 으로 바로 끝냅니다. */
         AsyncReadHandle submit( const shared_ptr<AsyncReadRequest>& pRequest );
         /** @brief 시작했고 요청을 받으면 true 입니다(내렸거나 백엔드가 죽었으면 false). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isInitialized() const;
         /** @brief 실제로 고른 백엔드입니다(`Auto` 가 무엇이 됐는지). 시작 전이면 `Auto`, 내린 뒤에는 쓰던 백엔드입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         AsyncIOBackendType getBackendType() const;
         /**
          * @brief 백엔드를 골라 IO 스레드를 띄웁니다. 다른 스레드가 요청하기 전에, 인스턴스마다 한 번 부릅니다.
          * @return 시작했으면 true. 명시한 백엔드(`Iocp` · `IOUring`)를 이 플랫폼 · 커널에서 쓸 수 없으면 폴백하지 않고 false 입니다.
          *         두 번째 호출은 설정과 상관없이(내린 뒤 포함) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool initialize( const AsyncFileIODesc& settings );
         /**
          * @brief 큐에 남은 요청을 `Canceled` 로 끝내고, OS 에 걸린 요청과 완료 콜백이 모두 끝나기를 기다린 뒤 IO 스레드를 내립니다.
          * @details 큐는 소멸자까지 남아 그 뒤 요청을 `ShutDown` 으로 끝낸다. 다른 스레드가 내리는 동안 요청해도 된다.
          * @note 완료 콜백을 태스크로 싣는 설정이면 그 `TaskSubsystem` 가 아직 돌고 있어야 합니다(엔진 공장이 태스크 매니저를 받아 의존이 적히므로 Task 가 FileIO 보다 늦게 내려간다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void shutdown();
 
     private:

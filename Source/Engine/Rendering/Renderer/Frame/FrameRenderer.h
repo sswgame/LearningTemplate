@@ -165,11 +165,11 @@ namespace sw
      *          모듈 확장 받아들이기(`FrameExtensionPasses`), 뷰 GPU 자원 수명(`FrameViewResources`), 캡처(`IFrameCapture`, 개발 도구가 건다).
      *          협력 객체는 지금 그리는 뷰를 인자로 받고 렌더러의 `_pDevice` 변수를 참조한다. 언리얼 `FSceneRenderer` 의 셋업(InitViews)과 패스 기록(RDG 패스 실행)을 나눈 것과 같다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API FrameRenderer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 파이프라인 XML, 핫패스 서비스

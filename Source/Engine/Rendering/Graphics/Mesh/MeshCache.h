@@ -68,11 +68,11 @@ namespace sw
      *
      *          메시를 다시 읽거나 비우면 엔진 범위의 `IMeshDerivedCache` 를 불러, 메시에서 기하를 만든 위 층 캐시(물리 셰이프)도 비우게 합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MeshCache final : public AssetCacheBase
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 표(`AssetLoadTable<MeshLoadPolicy>`) · 경고 기록 · 붙은 디바이스입니다(정의는 MeshCache.cpp). */
         struct State;
 
@@ -142,7 +142,7 @@ namespace sw
          *          `Mesh::setVertices` 가 내용 번호를 바꾸므로 정점 풀과 업로드 큐가 다시 업로드합니다.
          * @return 사용 중이었고 다시 읽었으면 true. 아무도 쓰지 않거나 읽을 수 없으면(옛 정점 그대로) false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool reloadShared( string_view path );
 
     private:

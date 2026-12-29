@@ -649,11 +649,11 @@ namespace sw
      *          (4) 게임 스레드에서 `finishAnimationFrame` 을 부른다. 쉬는 유닛(할 일 없음, 포즈 깨끗함)은 (1) 에서 빠지므로 비용이 없다.
      *          "상태를 가진 시스템 타입, `EngineThreadAccess::parallelFor`, 매니저 tick 의 단계 한 줄"이라는 구조를 따른다(`SceneTransformHierarchy` 와 같다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AnimationSubsystem final : public ISceneSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();

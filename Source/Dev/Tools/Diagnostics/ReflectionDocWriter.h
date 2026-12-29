@@ -20,10 +20,10 @@ namespace sw
     class TypeRegistry;
 
     /** @brief 리플렉션 → Markdown 입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct ReflectionDocWriter
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief @p registry 의 살아 있는 타입 · 열거형을 @p outputDir 에 씁니다(폴더가 없으면 만든다).
          * @return 쓴 파일 수. 한 파일이라도 쓰지 못했으면 0 이다(목록이 없는 쪽을 가리킨다)
@@ -32,7 +32,7 @@ namespace sw
 
     private:
         /** @brief 모듈 이름을 파일 이름으로 씁니다(`Engine` → `Engine.md`, 이름이 없으면 `Unknown.md`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string makeModuleFileName( const hashed_string& moduleName );
     };
 } // namespace sw

@@ -358,7 +358,7 @@ namespace sw
         /** @brief 지금 위치 · 방향의 오르막 사인입니다(+ 오르막). 땅의 앞뒤 높이 차로 잽니다. */
         float32 computeSlopeSin() const;
         int32   getDriftTier() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 getLateralSpeed() const;
 
     private:

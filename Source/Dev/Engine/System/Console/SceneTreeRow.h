@@ -17,10 +17,10 @@
 namespace sw
 {
     /** @struct SceneTreeRow @brief `scene.tree` 답의 오브젝트 한 줄입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_DEV_ENGINE_API SceneTreeRow
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         string _name{};        ///< 이름(비면 이름 없는 오브젝트 — `object.dump` 로 읽을 수 없다)
         string _parentName{};  ///< 부모 이름(비면 부모가 없거나 부모에 이름이 없다)
         string _components{};  ///< 쉼표로 이은 컴포넌트 형식 이름
@@ -38,7 +38,7 @@ namespace sw
 
     private:
         /** @brief 오브젝트 줄 하나를 읽습니다. 형식이 틀리면 없음입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<SceneTreeRow> tryParseLine( string_view line );
     };
 } // namespace sw

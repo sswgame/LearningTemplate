@@ -49,11 +49,11 @@ namespace sw
      *          칸은 프리팹과 같은 공용 강한 참조 표(`AssetLoadTable`, `AssetRetention::Strong`)에 든다. 찾을 때마다 잡는 표의 잠금은 다툼 없는 잠금 하나이고,
      *          찾기마다 짓는 열쇠 문자열(`toCacheKey` · `makeKey`)보다 싸다. 읽기 · 파싱은 동기라 진행 중 로드는 없다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UITextAssetCache final : public AssetCacheBase
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 파싱한 에셋과 표를 세는 용도입니다. 읽기 · 다시 읽기가 이 태그 구간에서 돈다 — 문서를 처음 연 쪽(게임 · 에디터 미리보기)의 용도로 잡히지 않는다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
 

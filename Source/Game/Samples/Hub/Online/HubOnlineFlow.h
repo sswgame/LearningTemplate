@@ -64,11 +64,11 @@ namespace sw
      * @class HubOnlineFlow
      * @brief 온라인 흐름 하나입니다. 게임이 멤버로 들고 게임 범위에 겁니다. 게임 스레드에서 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class HubOnlineFlow final : public IMinigameMatchmaking
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kResultDisconnected = "disconnected"; ///< 판 도중 서버를 잃고 나온 결과 이름
 
         HubOnlineFlow();
@@ -265,7 +265,7 @@ namespace sw
          * @brief 잃은 허브에 다시 붙을지입니다 — 시간 초과 · 줄 넘침(회선 · 서버가 죽음, 앱이 멈춘 동안 밀림)과 서버 재시작이면 붙고, 점검 · 운영자 종료 · 추방이면 붙지 않습니다.
          * @details 까닭 없이 서버가 닫은 것(`Remote`)은 추방이나 같은 계정의 다른 접속일 수 있다 — 저절로 다시 붙으면 두 쪽이 서로 밀어낸다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification );
 
     private:

@@ -77,7 +77,7 @@ namespace sw
      * @class CanvasPainter
      * @brief 그리기 목록 하나에 칠합니다(게임 스레드의 위젯 그리기 단계). 목록을 소유하지 않습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API CanvasPainter
     {
     private:
@@ -90,7 +90,7 @@ namespace sw
         };
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 사각형에 닿는 지금 상태(스택 맨 위의 변환 · 자르기, 배율, 앵커)입니다. 다른 칠하기 도구가 `restoreState` 로 이어받으면 같은 사각형을 냅니다. */
         struct State
         {
@@ -193,7 +193,7 @@ namespace sw
          * @brief 이미지를 칠합니다. 여백(`_nineSliceMargin`)이 있으면 조각 아홉 개(가운데 조각은 늘려 그립니다)로 그리고, 사각형이 여백 합보다 작으면 여백을 비율대로 줄입니다.
          * @details 줄이는 규칙은 `SlicedSpriteDef` 의 월드 9-슬라이스와 같다. 크기가 0이 된 조각은 내지 않는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void drawImage( const float2& position, const float2& size, const CanvasBrush& brush );
 
     private:

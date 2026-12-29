@@ -25,11 +25,11 @@ namespace sw
      * @class FriendList
      * @brief 친구 목록 한 벌과 그 상태입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API FriendList
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         FriendList();
         FriendList( const FriendList& )            = delete; // 응답 델리게이트가 this 를 가리킨다
         FriendList& operator=( const FriendList& ) = delete;
@@ -59,14 +59,14 @@ namespace sw
         bool applyPresence( const SocialPresence& presence );
         void sortEntries();
         // 클라이언트의 응답과 알림이 들어오는 길입니다. 테스트도 같은 길로 값을 넣습니다.
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void onLinksReply( const OnlineResult<SocialLinksReply>& reply );
         /** @brief 관계 목록 응답에서 친구 줄(접속 상태는 아직 `Offline`)과 받은 신청 수를 만듭니다. 상태는 바꾸지 않는다 — 접속 상태 응답이 와야 `Loaded` 다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyLinks( const SocialLinksReply& reply );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void onPresenceReply( const OnlineResult<SocialPresenceReply>& reply );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyNotification( const SocialNotification& notification );
 
     private:

@@ -31,11 +31,11 @@ namespace sw::editor
      * @class GameViewModel
      * @brief Game 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class GameViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         GameViewModel();
 
         EditorGameViewAspect getAspect() const { return _aspect; }

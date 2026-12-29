@@ -50,11 +50,11 @@ namespace sw
      * @class APNSPushProvider
      * @brief id 가 `kProviderID` 인 APNs 제공자입니다. 서비스 스레드 하나에서 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API APNSPushProvider final : public IPushNotificationProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kProviderID   = "apns";                                                          ///< 제공자 id 이자 제공자 파일의 `type` 값
         static constexpr Duration    kTokenRefresh = Duration::fromSeconds( 40 * constant::time::kSecondsPerMinute ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
 
@@ -74,16 +74,16 @@ namespace sw
         [[nodiscard]] Duration ensureProviderToken( UnixMilliseconds now );
         void                   finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now );
         /** @brief 알림 본문(JSON)입니다. 문구가 없으면(`PushNotificationMessage::hasAlert` 가 false — `apns-push-type` 이 `background`) 조용한 알림(`content-available`)입니다. 테스트가 봅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string makePayloadJSON( const PushNotificationMessage& message );
         /** @brief 기기 토큰 규칙(16진 글자 1..200 자)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isValidDeviceToken( string_view token );
         /** @brief 응답을 배달 결과로 바꿉니다(`Retry-After` 는 따로 읽는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static PushDeliveryStatus mapStatus( const HTTPClientResponse& response );
         /** @brief 다시 보내기 전에 기다릴 시간입니다. `retry-after`(초)를 따르고, 없는데 5xx 면 애플 문서가 정한 15 분입니다. 그 밖에는 0(발송기의 백오프)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now );
 
     private:

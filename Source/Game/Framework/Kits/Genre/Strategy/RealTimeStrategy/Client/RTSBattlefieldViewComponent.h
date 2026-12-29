@@ -96,7 +96,7 @@ namespace sw
         /** @brief 모습 종류(플레이어 · 중립 · 광물 · 가스)의 색입니다. 선택하면 흰색 쪽으로 절반 섞습니다. */
         SRGBColor computeCategoryTint( int32 category, bool bSelected ) const;
         /** @brief 플레이어 @p playerCount 명마다 색이 있는지입니다. 모자라면 오류를 남기고 false 이고 뷰는 아무것도 그리지 않습니다(색 없는 플레이어를 중립 색으로 그리지 않는다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool hasColorForEveryPlayer( int32 playerCount ) const;
 
     private:

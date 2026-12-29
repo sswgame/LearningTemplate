@@ -43,11 +43,11 @@ namespace sw
      * @class GPUFrameTimer
      * @brief 렌더 스레드가 프레임 시작 · 끝 타임스탬프를 쓰고 끝난 프레임을 읽으며, 게임 스레드가 원자값 하나로 최신 표본을 읽습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GPUFrameTimer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /// @brief 켠 뒤 슬롯이 열리기를 기다리는 프레임 수입니다. 백엔드는 켠 다음 프레임에 자원을 만들고(프레임 링 ≤ 3), 그보다 넉넉히 기다린 뒤 "없음" 으로 정한다.
         static constexpr uint32 kSlotOpenWaitFrames = 8;
 
@@ -92,7 +92,7 @@ namespace sw
     private:
         void setState( GPUFrameTimerState state );
         /** @brief 이미 읽은 프레임에서 표본을 냅니다. 시작 · 끝 슬롯이 기록되지 않았으면(음수 · 거꾸로) 표본을 내지 않고 false 입니다. GPU 없이 테스트합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool publishFrame( const RHITimestampFrame& frame );
 
     private:

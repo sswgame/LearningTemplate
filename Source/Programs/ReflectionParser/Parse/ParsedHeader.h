@@ -364,7 +364,7 @@ namespace sw
         uint8                        _bReturnsExpected     : 1; ///< optional 이 아닌 `expected<T, E>` 를 돌려준다
         uint8                        _bReturnsExpectedVoid : 1; ///< 그 가운데 `expected<void>` 다(개발 명령이 실패 까닭을 싣는 꼴)
         uint8                        _bReturnsVoid         : 1; ///< 돌려주는 값이 없다(clang 정규 형식이 `void` · 생성자). 반환 형식 철자로 가르지 않는다
-        uint8                        _bDevOnly             : 1; ///< `FUNCTION( DevOnly )` — 개발 구성 메서드(`ParsedTypeInfo::_listDevMethod`). 인자 · 반환 형식을 반사하지 않고 선언 서명으로 부른다
+        uint8                        _bTestCallable        : 1; ///< `FUNCTION( TestCallable )` — 개발 구성 메서드(`ParsedTypeInfo::_listDevMethod`). 인자 · 반환 형식을 반사하지 않고 선언 서명으로 부른다
         [[maybe_unused]] uint8       _reservedReturn       : 4;
         [[maybe_unused]] uint8       _padding;
 
@@ -426,7 +426,7 @@ namespace sw
          */
         vector<ParsedPropertyInfo> _listDevProperty;
         vector<ParsedFunctionInfo> _listMethod;
-        /** @brief `FUNCTION( DevOnly )` 메서드입니다(`MemberCollector::collectMethod`). 생성 코드가 개발 구성에만 표(`kArrDevMethod` · `withDevMethods`)를 낸다. `_listMethod` 와 따로라 그 목록을 읽는 검사 · 목록 산출물이 바뀌지 않는다. */
+        /** @brief `FUNCTION( TestCallable )` 메서드입니다(`MemberCollector::collectMethod`). 생성 코드가 개발 구성에만 표(`kArrDevMethod` · `withDevMethods`)를 낸다. `_listMethod` 와 따로라 그 목록을 읽는 검사 · 목록 산출물이 바뀌지 않는다. */
         vector<ParsedFunctionInfo>    _listDevMethod;
         vector<ParsedEventInfo>       _listEvent;
         vector<ParsedInterfaceExport> _listInterfaceExport; ///< `PROPERTY( Interface = I )` 포트들(선언 차례)
@@ -448,8 +448,8 @@ namespace sw
         uint8 _bHidden : 1;
         /** @brief `REFLECT( Interface )` — 상태 없는 계약. 데이터 멤버 · 기반이 있으면 생성 오류, 생성 코드는 `static_assert` 로 크기(vptr 하나)를 지킨다. */
         uint8 _bInterface : 1;
-        /** @brief `REFLECT( DevOnly )` — 등록기 · 형식 정보를 개발 구성에서만 낸다(`CodeGenerator::emitTypeAutoRegister` 가 `#if !defined( SW_SHIPPING )` 로 감싼다). 배포 구성은 이 형식을 모른다. */
-        uint8                  _bDevOnly       : 1;
+        /** @brief `REFLECT( DevReflect )` — 등록기 · 형식 정보를 개발 구성에서만 낸다(`CodeGenerator::emitTypeAutoRegister` 가 `#if !defined( SW_SHIPPING )` 로 감싼다). 배포 구성은 이 형식을 모른다. */
+        uint8                  _bDevReflect    : 1;
         [[maybe_unused]] uint8 _reservedTraits : 2;
 
         ParsedTypeInfo() noexcept;

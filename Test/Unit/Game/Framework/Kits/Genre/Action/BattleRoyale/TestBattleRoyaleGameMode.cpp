@@ -5,11 +5,11 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Component/BattleRoyaleGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -151,7 +151,7 @@ namespace
   <_listWeaponID><item>first</item><item>missing</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
 
-    /** @brief 테스트가 직접 부르는 비공개 함수의 이름입니다(`FUNCTION( DevOnly )`). */
+    /** @brief 테스트가 직접 부르는 비공개 함수의 이름입니다(`FUNCTION( TestCallable )`). */
     constexpr const utf8* kFindWantedItem = "findWantedItem";
 
     constexpr float32 kBattleRoyaleGameModeFrame      = 1.0f / 60.0f;
@@ -173,8 +173,8 @@ namespace
         {
             const bool bLoaded = _catalog.loadFromDetachedText( pCatalogXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromDetachedText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
                                  _projectiles.loadFromDetachedText( kBattleRoyaleDirectorProjectileXML, "BattleRoyaleGameModeTest" ) && _items.loadFromDetachedText( kBattleRoyaleDirectorItemXML, "BattleRoyaleGameModeTest" );
-            const bool bBound = bLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const BattleRoyaleCatalog>( &_catalog ) && _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) &&
-                                _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
+            const bool bBound  = bLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const BattleRoyaleCatalog>( &_catalog ) && _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) &&
+                                 _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
             if ( bBound == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
@@ -824,7 +824,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, BotSkipsAmmoItHasNoRoomFor )
 
     constexpr float32 kLootRange = 40.0f;
     SW_EXPECT_FALSE( test::ReflectedMethod<optional<float2>( int32, float32 )>::call( *test._pGameMode, kFindWantedItem, 1, kLootRange ).has_value() );
-    listItem.front()._quality = 0; // 보통 탄은 든 칸에 쌓인다
+    listItem.front()._quality     = 0; // 보통 탄은 든 칸에 쌓인다
     const optional<float2> wanted = test::ReflectedMethod<optional<float2>( int32, float32 )>::call( *test._pGameMode, kFindWantedItem, 1, kLootRange );
     SW_REQUIRE_TRUE( wanted.has_value() );
     SW_EXPECT_NEAR( 30.0f, wanted->_x, 1.0e-3f );

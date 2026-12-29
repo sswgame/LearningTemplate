@@ -49,11 +49,11 @@ namespace sw
      *          읽어야 해서 그림에만 있다 — 경계 몇 뼘의 차이라 표면 질의 · 배치 필터가 보는 가장 무거운 레이어는 거의 같다.
      *          스레드: 질의는 읽기만 한다(병렬 틱과 배치 계산이 동시에 읽는다). 쓰기(`write*`, `replaceSamples`, `setSplat`, `initialize`)는 읽는 쪽이 없는 때(틱 밖)에만 부른다 — 락이 없다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API TerrainHeightfield
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         TerrainHeightfield();
 
         /**
@@ -169,7 +169,7 @@ namespace sw
         /** @brief 스플랫 텍셀 (x, z) 의 첫 레이어 바이트 위치입니다. 텍셀은 스플랫 안이어야 합니다. */
         size_t toSplatByteOffset( uint32 texelX, uint32 texelZ ) const { return _splatGrid.toOffset( static_cast<int32>( texelX ), static_cast<int32>( texelZ ) ) * SurfaceLayerWeights::kLayerCount; }
         /** @brief 지형의 정규 좌표 (u, v) ∈ [0, 1]² 의 칠한 가중치(합 1, 자동 규칙 없음 — 브러시가 고치는 값)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SurfaceLayerWeights computeLayerWeightsAtUV( float32 terrainU, float32 terrainV ) const;
 
     private:

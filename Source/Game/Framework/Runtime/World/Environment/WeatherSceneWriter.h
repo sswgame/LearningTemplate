@@ -27,11 +27,11 @@ namespace sw
     enum class WeatherSceneTarget : uint8;
 
     /** @class WeatherSceneWriter @brief 판 상태의 날씨를 카탈로그의 바인딩대로 씬 값과 소리에 씁니다(파일 머리말 참고). 게임 스레드, 틱 밖에서만 씁니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API WeatherSceneWriter
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         WeatherSceneWriter();
 
         WeatherSceneWriter( const WeatherSceneWriter& )            = delete;
@@ -69,7 +69,7 @@ namespace sw
         /** @brief 소리 바인딩마다 내기 · 멈추기 · 파라미터를 맞춥니다. */
         void updateAudio( GameObjectManager& manager, const WeatherState& weather );
         /** @brief 날씨 @p weather 에서 대상 @p target 의 배율입니다 — 그 대상의 바인딩을 모두 곱한 것(없으면 1)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target );
 
     private:
@@ -94,11 +94,11 @@ namespace sw
      *          묶음은 프로세스에 한 벌이라(에셋 캐시) 닫을 때 쓴 칸을 연 때의 값으로 되돌린다 — 다음 씬 · 다음 시나리오가 비 온 땅을 물려받지 않는다.
      *          열기 · 쓰기 · 닫기는 게임 스레드에서 한다(묶음은 게임 스레드만 고친다 — `MaterialParameterCollection`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API WeatherMaterialWriter
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         WeatherMaterialWriter();
         ~WeatherMaterialWriter();
 
@@ -119,7 +119,7 @@ namespace sw
 
     private:
         /** @brief 칸 @p binding 의 새 값입니다 — 이름이 적힌 채널은 날씨 @p pWeather 의 그 값(날씨가 없으면 0)이고 빈 채널은 @p fileValue 의 그 채널입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float4 computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherState* pWeather );
 
     private:

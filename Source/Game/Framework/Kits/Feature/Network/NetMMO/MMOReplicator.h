@@ -230,11 +230,11 @@ namespace sw
      * @details 받는 메시지는 없다. 갱신(`NetMMOUpdateMessage`)의 전달 판정을 라우터에서 받는다(`getNotifiedTypeMask` · `onDeliveryNotification`).
      *          라우터에 등록하면 연결이 닫힐 때 그 관찰자를 스스로 지운다(`onConnectionClosed`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API MMOReplicator : public INetMessageHandler
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         MMOReplicator();
 
@@ -358,7 +358,7 @@ namespace sw
          * @brief 관찰자마다 스트리밍 소스(조종하는 복제 객체 위치 · 관찰자 반경 · 우선순위)를 채웁니다. 활성이고 복제 객체가 있는 관찰자만 연결 번호 순으로 담습니다.
          * @param outListSource 비우고 채웁니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void collectStreamingSources( vector<StreamingSource>& outListSource ) const;
 
     private:
@@ -460,11 +460,11 @@ namespace sw
      * @brief 클라이언트 쪽에서 보이는 복제 객체의 마지막 상태입니다.
      * @details 새로 보임의 타입 번호는 만들 때 받은 모음(@p acceptedTypes)에 든 것만 받는다. 없는 번호는 오류 로그와 함께 그 메시지를 깨진 것으로 버린다(언리얼이 모르는 NetGUID 묶음을 버리는 자리).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API MMOClientView : public NetTableHandler<MMOClientView, NetMMOMessage::Table, NetMessageDirection::ToClient>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         explicit MMOClientView( const NetObjectTypeSet& acceptedTypes )
             : _acceptedTypes{ acceptedTypes }

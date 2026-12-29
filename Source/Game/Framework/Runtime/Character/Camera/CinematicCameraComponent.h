@@ -73,10 +73,10 @@ namespace sw
         /** @brief 시네마틱 블렌드 곡선(`_cinematicBlendCurve`)에 시간을 붙입니다. @p duration 은 0 보다 커야 한다(호출부가 0 이하를 먼저 거른다). */
         BlendCurveDef makeCinematicBlend( Duration duration ) const;
         /** @brief 신호 하나를 처리합니다. 시퀀스 플레이어가 부르고, 테스트는 직접 부릅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void handleCameraSignal( const SequenceCameraSignal& signal );
         /** @brief 컷이 화면을 덮고 있으면 true 입니다(시네마틱 시작과 끝 사이). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isCinematicActive() const { return _currentCutCamera.isValid(); }
 
     private:

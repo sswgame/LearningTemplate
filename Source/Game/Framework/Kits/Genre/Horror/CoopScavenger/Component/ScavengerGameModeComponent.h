@@ -272,14 +272,14 @@ namespace sw
         float32 getPlayerHealth() const;
         int32   getAliveCrew() const { return requireExpedition().countAlive(); }
         float32 getPlayerSpeedScale() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isHuman( int32 player ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         ScavengerPhase getPhase() const { return requireExpedition().getPhase(); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
         /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isPlayerInShip() const;
 
     private:

@@ -74,7 +74,7 @@ namespace sw
 
     private:
         /** @brief `Period` 의 판정입니다. @p stepCount 는 1 부터 센 걸음입니다. 0 이하는 언제나 false, 1 이상은 언제나 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isPeriodicEncounter( float32 rate, uint32 stepCount );
 
     private:

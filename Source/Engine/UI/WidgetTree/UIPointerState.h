@@ -34,11 +34,11 @@ namespace sw
      *          (3) 이벤트를 경로로 보내고 잡기와 놓기를 적용한다.
      *          호버 · 잡기 트리에는 이 상태의 자리를 적어 두고, 트리 소멸자가 `removeTree` 로 끊는다(포커스 관리자와 같은 길). 상태가 먼저 지워지면 제 자리를 뺀다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UIPointerState
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         UIPointerState();
         ~UIPointerState();
         /** @brief 복사본은 빈 상태로 시작합니다. 트리에 적힌 자리는 원본의 것이라 함께 옮기지 않는다(월드 위젯 컴포넌트 복제). */

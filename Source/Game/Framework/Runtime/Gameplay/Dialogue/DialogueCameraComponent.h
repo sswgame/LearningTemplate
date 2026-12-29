@@ -45,7 +45,7 @@ namespace sw
          * @brief 샷 하나를 셈합니다. 두 머리가 수평으로 겹치면 false 입니다.
          * @param inoutSide 카메라가 머무는 쪽(수평)입니다. 이번 샷의 오른쪽 벡터로 바꿔 돌려준다 — 화자와 상대가 바뀌어도 선을 넘지 않는다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool tryComputeShot( const float3& speakerHead, const float3& listenerHead, float3& inoutSide, CameraViewOverride& outShot ) const;
 
     private:

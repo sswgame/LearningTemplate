@@ -71,11 +71,11 @@ namespace sw
      * @class PackManager
      * @brief 여러 .pack 파일을 우선순위 스택으로 마운트하고 O(1) VFS 읽기를 제공하는 매니저입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API PackManager
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief @p fileSource 로 팩 파일을 엽니다. 관리자보다 오래 살아야 하므로 임시 객체는 받지 않는다. */
         explicit PackManager( const IContentFileSource& fileSource );
         explicit PackManager( const IContentFileSource&& fileSource ) = delete;
@@ -282,7 +282,7 @@ namespace sw
          * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 설정의 검색 차례로 적는다 — `AssetSearchOrder`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
          * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
 
     private:

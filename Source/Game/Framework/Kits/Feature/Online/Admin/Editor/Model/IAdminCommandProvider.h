@@ -66,11 +66,11 @@ namespace sw::editor
      * @class FakeAdminProvider
      * @brief 서버 없이 도는 메모리 제공자입니다. 조회, 지급과 회수, 제재, 감사 열람만 처리하고 나머지 명령은 `Unavailable` 입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class FakeAdminProvider final : public IAdminCommandProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 처음 들어 있는 계정입니다(`kSeedPlayerID` 의 "Player One" 은 cur.gold 100). */
         static constexpr AccountID kSeedPlayerID = 0x100;
@@ -106,7 +106,7 @@ namespace sw::editor
         AdminServiceResult executeListAudit( const AdminRequest& request, AdminReply& outReply ) const;
         void               appendAudit( const utf8* pAction, const AdminRequest& request, string_view before, string_view after );
         FakeAdminAccount*  findMutableAccount( AccountID accountID );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const FakeAdminAccount* findAccount( AccountID accountID ) const;
 
     private:

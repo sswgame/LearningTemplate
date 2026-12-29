@@ -24,11 +24,11 @@ namespace sw
      * @brief 표 읽기의 결과입니다. 엔진 읽기는 `isClean`, 항목이 있어야 하는 카탈로그 루트 읽기는 `isLoaded` 로 판정하고, 문맥의 오류로 판정하는 읽기는 `relayTo` 로 넘깁니다.
      * @details 표로 적을 수 없는 손 읽기(원소 이름이 노드 종류인 재귀 트리)만 `makeCounted` 로 두 수를 함께 싣는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class [[nodiscard]] SW_API XMLElementReadResult
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 표를 읽기 전에 멈춘 읽기(루트 속성 · 필수 데이터가 틀림)의 결과입니다. 까닭은 부른 쪽이 문맥에 적는다. */
         [[nodiscard]] static constexpr XMLElementReadResult makeFailed() { return XMLElementReadResult{ 0, 1, 0 }; }
         /** @brief 표로 적을 수 없는 손 읽기의 결과입니다. 읽은 수만으로는 성공을 만들 수 없게 틀린 원소 수를 함께 받는다. */

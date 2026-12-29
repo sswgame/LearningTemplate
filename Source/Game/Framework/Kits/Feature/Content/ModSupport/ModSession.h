@@ -59,11 +59,11 @@ namespace sw
      * @class ModSession
      * @brief 세션의 모드 마운트를 소유합니다. 소멸하면 뗀다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API ModSession final : public IContentConfiguration
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         explicit ModSession( AssetManager& assets );
         ~ModSession() override;
 
@@ -121,13 +121,13 @@ namespace sw
          * @return 어느 하나라도 실패하면 이유를 오류로 남기고, 이 호출이 올린 것을 모두 내린 뒤 false 입니다. 세션마다 한 번만 부른다(두 번째는 오류).
          * @details 게임 스레드, 틱 밖(게임 시작)에서 부른다 — 캐시의 제자리 다시 읽기가 틱 밖에서만 된다. @p token 은 준비 단계의 증표다(`applyForGame` 과 같다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool apply( const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings );
         /** @brief 이 프로세스의 모드 설치 폴더(`getInstallFolder( ProcessRoots::get() )`)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static AbsolutePath getInstallFolder();
         /** @brief @p roots 의 모드 설치 폴더입니다. 소스 트리(`ProcessRoots::_bSourceTree`)면 `<프로젝트>/Test/Mods`(시연 모드), 아니면(패키지 · Android) `<바이너리>/Mods` 다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static AbsolutePath makeInstallFolder( const ProcessRoots& roots );
 
     private:

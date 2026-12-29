@@ -160,7 +160,7 @@ namespace sw
         /** @brief 결과를 적고, 성공(길들임 · 먹임)이면 true 입니다. */
         bool finish( TamingResult result );
         /** @brief 기록을 다시 세운 생물에 입힙니다(시작 전에 불러도 된다). 체력 비율 · 경험치는 다음 틱 뒤에 적용합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void restoreTamed( const GameObjectHandle& owner, const TamedCreatureRecord& record );
 
     private:

@@ -104,7 +104,7 @@ namespace sw
 
     private:
         /** @brief 전환 상태를 초기화합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void reset();
 
     private:

@@ -254,7 +254,7 @@ namespace sw
         optional<uint32>         findIndex( NameHash hash, AnimationParameterType type ) const;
         AnimationParameterEntry* findEntryByName( const hashed_string& name );
         void                     store( NameHash hash, const utf8* pName, AnimationParameterType type, float32 value );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 load( NameHash hash, const utf8* pName, AnimationParameterType type ) const;
 
     private:

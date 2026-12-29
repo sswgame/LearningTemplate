@@ -91,11 +91,11 @@ namespace sw
      * @class HotReloadTrackerSubsystem
      * @brief 리로드 결과 집계입니다(개발 도구 서브시스템). 적기는 어느 스레드에서도 되고(잠금 하나), 읽기는 복사본을 돌려준다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API HotReloadTrackerSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "HotReloadTrackerSubsystem", MemoryTag::Asset );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 에셋 리로드가 결과를 적는다(`AssetHotReloadSubsystem`)
         /** @brief 기억하는 경로 수의 상한입니다(고정 용량 — 체크아웃 한 번에 수천 파일이 바뀌어도 이 이상 쌓지 않는다). */
@@ -149,10 +149,10 @@ namespace sw
 
     private:
         /** @brief 경로마다 마지막 상태의 복사본입니다(마지막 차례가 늦은 것부터). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         vector<HotReloadTrackerEntry> copyEntries() const;
         /** @brief 그 길의 그 경로가 지금 이전 값으로 돌고 있으면 true 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool isStale( HotReloadType source, string_view path ) const;
 
     private:

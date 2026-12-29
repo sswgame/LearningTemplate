@@ -253,7 +253,7 @@ namespace sw
         /** @brief 이벤트를 로그로 내고 승패를 정합니다. */
         void settle();
         /** @brief MAP 병기가 아군도 치는가입니다. 콘텐츠 규칙 `friendly_fire` 를 선언한 씬은 그 값, 아니면 카탈로그의 `mapFriendlyFire` 다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules );
 
     private:

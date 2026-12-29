@@ -28,11 +28,11 @@ namespace sw
     class RecastTileCache;
 
     /** @class RecastNavMesh @brief 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class RecastNavMesh final : public INavMesh
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         RecastNavMesh();
         ~RecastNavMesh() override;
 

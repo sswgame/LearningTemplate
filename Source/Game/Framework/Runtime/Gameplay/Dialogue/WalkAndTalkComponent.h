@@ -44,7 +44,7 @@ namespace sw
         /** @brief `_path` 오브젝트의 굳힌 월드 곡선입니다. 오브젝트 · 스플라인이 없거나 곡선이 비었으면 nullptr 입니다. 지금 호출 안에서만 씁니다. */
         const SplinePath* findWorldPath() const;
         /** @brief 한 걸음 뒤의 이동 거리입니다. 듣는 이가 @p waitDistance(0 이면 늘 걷는다)보다 멀면 그대로고, @p length 를 넘지 않습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeNextDistance( float32 distance, float32 speed, float32 stepSeconds, float32 listenerDistance, float32 waitDistance, float32 length );
 
     private:

@@ -295,9 +295,9 @@ namespace sw
         const MonsterHuntBestiary&      getBestiary() const { return requireRun()._bestiary; }
         const MonsterHuntAlchemy&       getAlchemy() const { return requireRun()._alchemy; }
         /** @brief 사냥하는 괴물의 도감 지식 단계입니다. 열린 판에서만 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getKnowledge() const { return getBestiary().getKnowledge( _monster.key() ); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const MonsterHuntMutagens& getMutagens() const { return requireRun()._mutagens; }
 
     private:

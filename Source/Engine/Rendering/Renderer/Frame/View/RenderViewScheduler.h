@@ -39,11 +39,11 @@ namespace sw
      *          그린 뷰만 시각을 새로 적습니다. 이번 후보에 없는 뷰는 잊습니다(카메라가 사라졌습니다).
      *          언리얼 SceneCapture 의 bCaptureEveryFrame/CaptureRate, 유니티에서 카메라를 손으로 Render() 하는 갱신 주기, HDRP 반사 프로브의 타임 슬라이싱에 해당합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RenderViewScheduler
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 뷰 후보 하나입니다. */
         struct Candidate

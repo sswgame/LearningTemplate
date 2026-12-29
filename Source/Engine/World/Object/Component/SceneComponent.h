@@ -280,7 +280,7 @@ namespace sw
         /** @brief 슬롯에 렌더 프리미티브 번호를 기록합니다(`PrimitiveRegistry` 가 준 번호이며, 없으면 `SceneTransformPage::kNoPrimitive`). */
         void setTransformPrimitiveIndex( uint32 primitiveIndex );
         /** @brief 월드 원점 이동으로 좌표만 바뀐 횟수입니다(감긴다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint16 getOriginShiftSerial() const { return _originShiftSerial.load( std::memory_order_relaxed ); }
 
     private:
@@ -358,7 +358,7 @@ namespace sw
          * @brief 계층의 로컬 배율 곱입니다(언리얼 `GetComponentScale`, 거울 부호 포함). 월드 행렬의 축 길이(`float4x4::getAxisLengths`)는 회전하면 몇 ulp 흔들리지만 이 값은 흔들리지 않는다.
          * @details 회전한 자식과 고르지 않은 부모 배율이 만든 기울임은 나타내지 못한다. 그 경우까지 맞는 값은 `decomposeWorldMatrix` 가 준다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float3 getWorldScale() const;
 
     private:

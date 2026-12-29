@@ -31,10 +31,10 @@ namespace sw
     };
 
     /** @brief 업그레이드 요청 · 응답과 서버 프레임 쓰기입니다(전부 static). */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API WebSocketProtocol
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32       kMaxHandshakeBytes = 8 * 1024; ///< 업그레이드 요청 머리의 상한 — 넘으면 닫는다(머리가 끝나지 않는 연결이 메모리를 잡지 않게)
         static constexpr int32       kMaxControlPayload = 125;      ///< 제어 프레임(Close · Ping · Pong) 몸의 상한(RFC 6455 5.5)
         static constexpr uint16      kCloseCodeNormal   = 1000;
@@ -57,7 +57,7 @@ namespace sw
 
     private:
         /** @brief `Sec-WebSocket-Accept` 값 — base64( SHA-1( 키 + RFC 6455 GUID ) )입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string makeAcceptKey( string_view clientKey );
     };
 

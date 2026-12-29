@@ -340,12 +340,12 @@ namespace sw
         /** @brief 맨 앞 멤버의 부스트 점수입니다. 열린 판에서만 부른다. */
         int32 getLeaderBoostPoint() const { return getBattle().getBoostPoint( 0 ); }
         /** @brief 열린 판에서만 부른다. 열기 전에도 읽는 곳은 `findBattleRound` 다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getBattleRound() const { return getBattle().getRound(); }
         /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getLeaderHP() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getLeaderXP() const;
 
     private:

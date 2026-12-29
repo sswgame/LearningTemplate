@@ -200,11 +200,11 @@ namespace sw
      * @details 관통하면 같은 걸음의 남은 선분을 다시 `sweep` 해 한 걸음에 지나는 대상을 모두 가까운 순서로 맞힌다(사건도 그 순서다). 튕기면 방향이 바뀌므로 그 걸음은 거기서 끝나고
      *          남은 길은 다음 걸음에 간다. 다시 묻는 선분은 맞은 자리에서 시작하고 `hasHit` 이 이미 꿰뚫은 대상을 모두 건너뛰게 한다(겹친 대상도 하나씩 한 번).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ProjectileSimulation
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 상태 바이트(`serializeState`)에서 탄 한 줄의 칸 자리입니다. 줄 끝(깃발 다음)에서 잰 거리이고, 정의 이름은 길이(4) 뒤 글자라 줄 앞에 놓인다.
          * @details 깨진 바이트를 만드는 테스트가 손으로 세지 않고 이 값을 쓴다 — 칸을 더하면 여기 한 곳만 고친다(손으로 센 세 테스트가 G-10 뒤 함께 낡았다).

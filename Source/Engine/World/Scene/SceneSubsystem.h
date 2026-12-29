@@ -124,11 +124,11 @@ namespace sw
      * @class SceneSubsystem
      * @brief 로드된 씬들을 관리하고 활성 씬을 추적합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SceneSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 활성 씬은 스냅숏 복원이 다시 세운다
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Scene", MemoryTag::Scene );
@@ -439,7 +439,7 @@ namespace sw
         /** @brief 미리보기 씬의 정책을 바꿉니다. 미리보기 씬이 아니면 false 입니다. 오디오 · 물리 · 플레이 설정은 바로 적용됩니다. */
         bool setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy );
         /** @brief 씬 전환 너머로 가져갈 오브젝트로 표시되어 있으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isPersistent( const GameObject* pObject ) const;
 
     private:

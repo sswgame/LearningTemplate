@@ -44,11 +44,11 @@ namespace sw
      *     host.disconnectAll();
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetEndpointThread
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         NetEndpointThread();
         ~NetEndpointThread();
 

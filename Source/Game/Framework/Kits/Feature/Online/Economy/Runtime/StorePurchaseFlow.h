@@ -91,11 +91,11 @@ namespace sw
      * @class StorePurchaseFlow
      * @brief 스토어 결제 흐름입니다. 다리와 경제 클라이언트는 빌려 쓰며 이 객체보다 오래 살아야 합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API StorePurchaseFlow
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         using ReportDelegate = Delegate<void( const StorePurchaseReport& )>;
 
         /** @param offers 결제 상품의 금액(`payAmount`)을 읽는 카탈로그입니다. 이 객체보다 오래 살아야 합니다. */
@@ -124,7 +124,7 @@ namespace sw
         void onRedeemReply( const EconomyRedeemRequest& request, const OnlineResult<EconomyRedeemReply>& reply );
         void notifyReport( const StorePurchaseReport& finished );
         /** @brief 이번 달 결제 금액 @p monthPaid 에 @p payAmount 를 더해도 한도 @p limit 안이면 true 입니다. 한도가 없으면 언제나, 한도가 있는데 금액을 모르면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isWithinMonthlyLimit( const optional<int64>& monthPaid, int64 payAmount, const optional<int32>& limit );
 
     private:

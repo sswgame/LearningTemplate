@@ -142,11 +142,11 @@ namespace sw
      * @class LoadBot
      * @brief 봇 하나입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class LoadBot
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         LoadBot( LoadBotRunner* pRunner, int32 botIndex );
         ~LoadBot();
 

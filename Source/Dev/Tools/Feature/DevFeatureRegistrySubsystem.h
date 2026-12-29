@@ -46,11 +46,11 @@ namespace sw
      * @class DevFeatureRegistrySubsystem
      * @brief 올라온 개발 기능의 목록과 붙은 기능마다의 해제 토큰 묶음입니다(프로세스 범위 — DevTools 의 모듈 서브시스템).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API DevFeatureRegistrySubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "DevFeatureRegistrySubsystem", MemoryTag::EngineMisc );
 
         DevFeatureRegistrySubsystem();

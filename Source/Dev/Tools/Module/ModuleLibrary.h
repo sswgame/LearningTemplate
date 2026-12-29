@@ -22,11 +22,11 @@ namespace sw
      * @class ModuleLibrary
      * @brief 올린 모듈 라이브러리 하나입니다. 이동 전용이고 소멸 · `unload` 가 타입 등록을 걷은 뒤 라이브러리를 내린다. 빈 값은 아무것도 하지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API ModuleLibrary final
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ModuleLibrary() noexcept;
         /** @brief 이미 올린 이미지 @p library 와 그것이 단 등록자 머리 @p heads 를 넘겨받습니다(`open` 의 끝 걸음). 타입은 아직 올리지 않은 상태다. */
         ModuleLibrary( string_view moduleName, DynamicLibrary library, const engine::ModuleAutoRegisterHeads& heads );

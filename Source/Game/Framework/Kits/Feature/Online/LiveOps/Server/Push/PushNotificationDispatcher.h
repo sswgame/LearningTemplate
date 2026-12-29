@@ -77,11 +77,11 @@ namespace sw
      * @class PushNotificationDispatcher
      * @brief 푸시 발송기입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API PushNotificationDispatcher
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 보낸 배달 하나입니다(테스트가 `_mapDelivery` 칸의 형식으로 쓴다). */
         struct Delivery
@@ -170,10 +170,10 @@ namespace sw
          * @details 0 이면 토픽을 보낼 제공자가 없다는 뜻이다(호출하는 쪽이 알 수 있게 숫자로 돌려준다). 같은 알림을 서버 여럿이 보내지 않게 하는 일은 호출하는 쪽의 몫이다.
          *          재시도는 기기 배달과 같다. 계정 도배 제한은 적용하지 않는다(계정이 없다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionHook`). 저장소 스레드에서 부릅니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
     private:

@@ -36,11 +36,11 @@ namespace sw
      * @class CacheStoreRouter
      * @brief 캐시 프런트의 답과 메시지를 요청 id 와 채널로 나눠 줍니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API CacheStoreRouter
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         using MessageDelegate = Delegate<void( const CacheMessage& )>;
 
         CacheStoreRouter();

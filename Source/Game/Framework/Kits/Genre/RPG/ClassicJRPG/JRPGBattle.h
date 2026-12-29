@@ -33,11 +33,11 @@ namespace sw
      * @brief 걸음을 세어 조우를 정합니다. 시드와 걸음이 같으면 같은 걸음에서 같은 무리를 만납니다.
      * @details 지역이 `stepsMax` 를 적었으면 걸은 거리로 정하고(`StepEncounterMode::Range`), 아니면 걸음마다 `rate` 확률이다(`Chance`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API JRPGRandomEncounter
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static constexpr int32 kNoEncounterYet = StepEncounterCounter::kNoEncounterYet;
 
@@ -385,13 +385,13 @@ namespace sw
         optional<int32> findLivingEnemy( int32 preferred ) const;
         void            finishIfDecided();
         /** @brief 멤버의 궁극기 게이지입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getGauge( int32 memberIndex ) const;
         /** @brief DQ 식 물리 피해를 계산합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, DeterministicRandom32& random );
         /** @brief 지금 도망칠 확률을 반환합니다(0.05..0.95이며, 보스가 있으면 0입니다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeFleeChance() const;
 
     private:

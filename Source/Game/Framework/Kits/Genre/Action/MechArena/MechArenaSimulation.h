@@ -370,7 +370,7 @@ namespace sw
         bool            isTargetable( int32 pilot ) const;
         void            pushEvent( MechArenaEvent::Type type, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
         /** @brief 켜진 스킬들의 배율 곱입니다("attack", "defense", "speed", "boostRegen", "downResist"). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeModifier( int32 pilot, const hashed_string& name ) const;
 
     private:

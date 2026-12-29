@@ -94,11 +94,11 @@ namespace sw
      *          시스템 패밀리를 찾지 못하면 처음 한 번 경고하고 건너뛴다. 그 문자는 두부(글리프 0)로 그려진다.
      *          엔진에서는 서브시스템 `Fonts`(Client 대상)입니다 — 엔진 데이터의 글꼴 카탈로그로 서고, 쿠킹(Headless)이면 열지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API FontSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         // Subsystem — 기동 단계 `Fonts`. 기본 가족(저장소 글꼴)을 못 열면 글자를 그릴 수 없으므로 기동 오류다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Fonts", MemoryTag::UI );
@@ -158,13 +158,13 @@ namespace sw
         /** @brief 연 면, 연쇄, 경고 기록을 모두 해제합니다. 다시 `initialize` 할 수 있습니다. */
         void shutdown();
         /** @brief 카탈로그 파일을 읽고 기본 패밀리를 엽니다. 기본 패밀리를 열지 못하면 false 입니다(글자를 그릴 수 없으므로 기동 오류입니다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool initialize( const AssetID& assetID );
         /** @brief 이미 읽은 카탈로그로 시작합니다(테스트와 도구). 검사와 기본 패밀리 열기는 `initialize` 와 같습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool initializeFromCatalog( FontCatalogDef catalog );
         /** @brief 지금 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다. 문화권 잠금을 잡으므로 배치는 이것 대신 사슬에 실린 값(`FontFallbackChain::_language`)을 읽습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         string getCurrentLanguage() const;
 
     private:

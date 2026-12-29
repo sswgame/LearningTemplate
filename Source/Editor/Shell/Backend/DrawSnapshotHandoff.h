@@ -41,11 +41,11 @@ namespace sw::editor
      *
      *          기다림은 `ThreadUtil::yield` 로 돈다. 렌더 스레드가 한 프레임 안에 끝내는 짧은 기다림이기 때문이다. 상한(60 초)을 넘으면 렌더 스레드가 멈춘 것으로 보고 멈춘다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class DrawSnapshotHandoff
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 렌더 슬롯이 없음을 뜻하는 값입니다. */
         static constexpr uint32 kInvalidSlot = constant::invalid_index::kUint32;
         // 슬롯 수는 인플라이트 프레임 수와 같은 개념이므로 constant::render::kMaxFrameCountInFlight 를 직접 쓴다. 별칭을 두지 않는다.
@@ -93,7 +93,7 @@ namespace sw::editor
 
     private:
         /** @brief 렌더 슬롯도 게시 대기도 없으면 true 입니다. 미리 집어 둔 슬롯은 아직 그리지 않은 스냅샷이라 유휴가 아닙니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isIdle() const;
 
     private:

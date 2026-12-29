@@ -19,10 +19,10 @@
 namespace sw
 {
     /** @struct StrandGroomAsset @brief `.groom` 하나의 내용입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API StrandGroomAsset
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         friend struct AssetTypeLoader;
 
         static constexpr FormatDesc  kFormat{ "SWGR" };
@@ -50,7 +50,7 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 파일 바이트를 읽습니다. 형식 · 개수 · 값이 틀리면 false 이고 내용은 부르기 전 그대로입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
     };
 

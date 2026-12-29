@@ -144,7 +144,7 @@ namespace sw
         /** @brief 든 핸들이 하나 이상이고 모두 살아 있는 오브젝트로 풀리면 true 입니다. */
         bool isEverySpawnedPropAlive() const;
         /** @brief 지금 PROPERTY 값으로 계산 입력을 만듭니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         PropScatterParams makeParams() const;
 
     private:

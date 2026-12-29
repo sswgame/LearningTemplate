@@ -51,11 +51,11 @@ namespace sw::editor
      *          연쇄 리로드: 바뀐 에셋을 로드할 때 펼쳐 넣은 에셋(표의 칸 `AssetReloadRoute::_referenceUse`)이 로드돼 있으면 같은 프레임에 의존 순서로 다시 읽는다
      *          (`EditorAssetIndex::planDependents`). 누가 무엇을 쓰는지는 에디터 전역의 참조 역색인(`AssetReferenceTracker`, 이 서브시스템이 소유)이 답한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class AssetHotReloadSubsystem : public EditorSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "AssetHotReloadSubsystem", MemoryTag::Editor );
 
@@ -234,16 +234,16 @@ namespace sw::editor
         /** @brief 트리 표기 @p relativePath 의 바뀐 파일을 처리합니다(`onAssetFileChanged` · 앞선 인스턴스가 맡긴 파일의 공통 입구). */
         void routeChangedFile( string relativePath );
         /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 미룬 연쇄 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void shutdown();
         /**
          * @brief 아직 반영하지 못한 바뀐 파일(@p listPath)을 호스트의 맡김 칸에 맡깁니다. 빈 목록이면 맡기지 않습니다.
          * @details 감시 사건은 한 번만 온다 — 에디터 모듈 리로드 · 백엔드 교체가 줄에 선 원본 임포트를 버리면, 그 원본이 다시 바뀔 때까지 낡은 결과로 돈다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void storePendingPaths( IModuleStateTable& store, const vector<string>& listPath );
         /** @brief 앞선 인스턴스가 맡긴 바뀐 파일을 꺼냅니다(한 번). 맡긴 것이 없거나 읽을 수 없으면 빈 목록입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void takePendingPaths( IModuleStateTable& store, vector<string>& outListPath );
         /**
          * @brief 원본 하나의 임포트를 잡에 올립니다. 에디터 스레드에서만 부릅니다(감시 이벤트가 부르며, 테스트가 직접 넣는다).
@@ -251,13 +251,13 @@ namespace sw::editor
          *          한 번에 잡 하나만 돌고 다음 잡은 `update` 가 시작한다.
          * @param pfnImport 워커에서 부를 임포터입니다(`AssetReloadRoute::_pfnImportBatch`). nullptr 이면 원본이 아닌 바뀐 입력이고, 잡은 그 파일을 입력으로 적은 원본만 찾아 돌려준다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunction pfnImport );
         /**
          * @brief 다음 인스턴스에 맡길 원본 목록 @p inoutListPath 에 답을 기다리는 덮어쓰기 질문의 원본을 더합니다(겹치면 하나).
          * @details 질문은 이 인스턴스의 값이라 모듈 리로드와 함께 사라진다. 원본을 맡기면 다음 인스턴스가 다시 임포트하고, 임포트가 다시 거절해 다시 묻는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath );
 
     private:

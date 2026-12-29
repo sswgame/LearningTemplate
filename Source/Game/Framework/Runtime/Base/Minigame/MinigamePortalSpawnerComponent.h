@@ -49,7 +49,7 @@ namespace sw
 
     private:
         /** @brief 자리 @p slot 의 월드 위치입니다(0 부터). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float3 computeSlotPosition( int32 slot ) const;
 
     private:

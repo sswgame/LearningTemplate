@@ -78,7 +78,7 @@ namespace sw
 
     private:
         /** @brief 이름(대소문자 무시)으로 프리셋을 찾습니다. 없으면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const NetEmulationPresetDef* findPreset( string_view name ) const;
     };
 } // namespace sw

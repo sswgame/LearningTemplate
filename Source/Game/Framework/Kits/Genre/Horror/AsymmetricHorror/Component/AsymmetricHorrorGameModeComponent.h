@@ -144,20 +144,20 @@ namespace sw
         float32                         getCollapseLeft() const { return requireMatch().getCollapseLeft(); }
         bool                            isKillerStunned() const { return requireMatch().getKiller()._stunRemaining.isActive(); }
         /** @brief 사람이 잡은 생존자이면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isHuman( int32 survivor ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getCompletedGenerators() const { return requireMatch().getCompletedGeneratorCount(); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 countOpenGates() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 countEscaped() const { return countState( SurvivorState::Escaped ); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 countSacrificed() const { return countState( SurvivorState::Sacrificed ); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isEveryGatePowered() const { return requireMatch().isEveryGatePowered(); }
         /** @brief 생존자 0 이 하고 있는 일(`SurvivorActivity`)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SurvivorActivity getPlayerActivity() const;
 
     private:

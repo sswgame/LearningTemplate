@@ -71,11 +71,11 @@ namespace sw
      * @details 값은 리플렉션 스키마(`readProperties`)로만 읽는다 — 속성을 손으로 읽는 입구는 없다. 오류는 이 읽개의 문맥(`getIssues`)에 쌓이고,
      *          하나라도 있으면 `finish` 가 실패해 로드가 멈춘다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API CharacterDataReader
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         explicit CharacterDataReader( string_view sourceName );
 
         /**
@@ -190,7 +190,7 @@ namespace sw
          * @brief 문서를 텍스트에서 파싱하고 루트 원소를 찾습니다. 실패하면 오류를 남기고 false 입니다.
          * @param pRootName 루트 원소 이름입니다(대소문자 무시).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool parseRoot( XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot );
 
     private:

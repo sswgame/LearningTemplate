@@ -40,11 +40,11 @@ namespace sw::editor
      * @class ImGuiRenderer
      * @brief ImGui 그리기 목록 · 텍스처 · 보조 창을 RHI 로 다룹니다. `ImGuiEditor` 가 하나를 갖습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ImGuiRenderer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ImGuiRenderer();
         ~ImGuiRenderer();
         ImGuiRenderer( const ImGuiRenderer& )            = delete;
@@ -112,7 +112,7 @@ namespace sw::editor
          * @details `prepareFrame` 이 버퍼의 업로드 메모리에 바로 쓰는 본문이다 — 받는 메모리는 쓰기 결합일 수 있어 읽지 않는다. 홀수 인덱스의 남는 반 칸은 0 이다. nullptr 항목은 건너뛴다.
          * @param pDestination 모든 목록의 칸 수 합(정점 수 × 5 + 올림(인덱스 수 / 2))만큼 쓸 수 있는 자리
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void writeDrawLists( const vector<ImDrawData*>& listDrawData, uint32* pDestination );
 
     private:

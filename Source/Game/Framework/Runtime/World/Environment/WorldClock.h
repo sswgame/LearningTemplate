@@ -138,7 +138,7 @@ namespace sw
          * @brief 그 날 그 시각으로 옮깁니다. 알림은 없으며 로드에 씁니다.
          * @details 날이 음수이거나 시각이 [0, 24) 밖이면 오류를 남기고 false 입니다(맞추지 않습니다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool setTime( int32 day, float32 hour );
 
     private:

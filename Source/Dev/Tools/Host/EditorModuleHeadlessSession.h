@@ -87,10 +87,10 @@ namespace sw
      * @brief 에디터 모듈 작업 표의 한 줄입니다 — 청하는 인자 · 도는 호스트 · 실행. 새 작업은 인자를 `DevToolsArgumentList.xxx` 에 더하고 표(`EditorModuleHeadlessSession.cpp`)에 한 줄을 더합니다.
      * @details 종료 코드 규칙: 청해진 줄을 표 순서대로 모두 돌리고(실패해도 뒤의 줄을 돌린다) 하나라도 실패했으면 실패다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct EditorModuleCommandlet
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 작업 본문입니다. @p editorModule 은 실행 한 번에 에디터 모듈을 한 번만 올리는 세션이다. 성공이면 true 입니다. */
         using RunFunction = bool ( * )( const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule );
 
@@ -103,7 +103,7 @@ namespace sw
 
     private:
         /** @brief @p listTask 에서 청해진 작업을 차례로 돌립니다. 표와 떼어 둔 것은 규칙(청해진 줄만, 실패해도 계속)을 모듈 없이 테스트하기 위해서입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool runTable( span<const EditorModuleCommandlet> listTask, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule );
     };
 } // namespace sw

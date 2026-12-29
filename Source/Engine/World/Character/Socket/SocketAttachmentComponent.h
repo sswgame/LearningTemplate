@@ -121,16 +121,16 @@ namespace sw
         void                endPhysicsIfRunning();
         void                enterState( SocketBindingState state );
         /** @brief 현재 위치에서 기억해 둔 소켓으로 블렌드하며 돌아갑니다(`_returnBlend`). 길이가 0 이면 바로 붙습니다. holder 가 없으면 false 를 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool returnToSocket();
         /**
          * @brief 물리 바디를 정합니다. @p pBodyComponent 는 그 인터페이스를 구현한 같은 단위의 컴포넌트이고, 핸들로 들어 살아 있을 때만 씁니다.
          * @details 강체 컴포넌트가 붙을 때 자기를 넘깁니다(이 컴포넌트는 강체 타입을 모른다). 널이면 지웁니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setPhysicsBody( Component* pBodyComponent, ISocketPhysicsBody* pBody );
         /** @brief 되돌아가기 진행(0..1)입니다. 되돌아가는 중이 아니면 0 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 getReturnProgress() const;
 
     private:

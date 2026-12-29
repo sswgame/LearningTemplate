@@ -128,11 +128,11 @@ namespace sw
      * @details 게임 스레드 전용이다. 대상 적용은 게임 스레드에서 일어나고, 창과 스왑체인 변경은 화면 요청으로 미뤄 호스트가 프레임 맨 앞에서
      *          처리한다(`consumeDisplayRequest`). 모듈이 등록한 통보와 핸들러는 모듈을 언로드하기 전에 제거한다(언로드 처리기).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UserSettingsSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         UserSettingsSubsystem();
         ~UserSettingsSubsystem() override;
         UserSettingsSubsystem( const UserSettingsSubsystem& )            = delete;
@@ -292,7 +292,7 @@ namespace sw
         };
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool appendSchema( bool bLoaded );
         /**
          * @brief 설정의 지금 선택지를 모읍니다. 공급자가 있으면 공급자 것, 비었으면 고정 `<Option>` 이 대체합니다.
@@ -300,7 +300,7 @@ namespace sw
          */
         void collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outListChoice ) const;
         /** @brief 설정의 순번입니다. 스키마에 없거나 상태가 아직 없으면 비어 있습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         optional<uint32> findIndex( const hashed_string& settingID ) const;
         /**
          * @brief 프리셋 @p preset 의 값마다 묶인 설정의 순번과 정규화한 값으로 @p func( memberIndex, normalized ) 를 부릅니다. @p func 가 false 를 돌려주면 그 값은 맞지 않은 것이다.
@@ -356,26 +356,26 @@ namespace sw
         [[nodiscard]] bool         applyAutoDetectedPreset( const HardwareDetectionResult& probe );
         const UserSettingsTargets& getTargets() const { return _engineHandlers.getTargets(); }
         /** @brief 대상을 정하고 엔진 핸들러를 올립니다. 스키마는 비어 있습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void initialize( const UserSettingsTargets& targets );
         /** @brief 값, 스키마, 통보, 핸들러를 모두 비웁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void shutdown();
         /**
          * @brief 팩 설정의 기본값 덮어쓰기(`PackEngineSettings::_mapUserSettingDefault`)를 등록합니다. 아직 바꾸지 않은 값(기본값)도 따라 바뀝니다.
          * @return 모르는 설정이거나 받을 수 없는 값이면 오류를 알리고 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool setGameDefault( const hashed_string& settingID, string_view value );
         /** @brief 위와 같되 JSON 글에서 읽습니다. `Read` 가 아니면 상태를 바꾸지 않습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         UserSettingsFileReadResult loadUserFromDetachedText( string_view jsonText, string_view sourceName );
         /**
          * @brief 자동화 단계 경계의 기준으로 지금 확정 값을 기억합니다. 무인 실행의 기동이 적용(`reapplyAll`)을 마친 뒤 한 번 부릅니다.
          * @details 시나리오 체인은 단계마다 새 프로세스처럼 시작해야 한다. 세션은 전역 변수만 되돌리므로(`AutomationSessionSubsystem::startStage`) 핸들러 대상(언어 · 키 바인딩 · 화질 묶음)과
          *          확정 값 자체는 이 기준이 되돌린다 — 예전에는 시나리오마다 끝에서 손으로 되돌렸고, 지면 다음 단계로 샜다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void captureScenarioBaseline();
 
     private:

@@ -279,7 +279,7 @@ namespace sw
          * @details 언리얼 CombineLUTs 의 무게 붙은 LUT 목록과 같은 셈을 두 장으로 한다 — 셋째 LUT 가 들어오면 무게가 가장 작은 것을 버리고 둘을 다시 정규화한다.
          *          @p target 이 이미 짝을 가졌으면(포즈 블렌드의 반대편이 볼륨 사이) 그 첫 LUT 만 본다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void blendColorGradingLUT( PostProcessSettings& inoutValues, const DataPath& target, float32 alpha );
     };
 

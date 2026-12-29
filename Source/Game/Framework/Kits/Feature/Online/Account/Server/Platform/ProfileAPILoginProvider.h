@@ -41,11 +41,11 @@ namespace sw
      * @class ProfileAPILoginProvider
      * @brief 프로필 · 티켓 확인 API 제공자입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API ProfileAPILoginProvider final : public IPlatformLoginProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 설정의 방식대로 만듭니다. `TicketQuery` 는 비밀 키를 환경 변수에서 읽으며, 읽지 못하거나 키가 쿼리에 실을 수 없는 글이면 오류를 남기고 nullptr 입니다. */
         static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient );
         /** @brief @p pHTTPClient 는 빌려 쓰며 그 응답은 이 객체만 회수합니다. @p key 는 `TicketQuery` 의 서버 비밀 키입니다(키를 이미 가진 테스트가 넘긴다) — `AccessTokenProfile` 은 비웁니다. */
@@ -66,7 +66,7 @@ namespace sw
         /** @brief 응답 하나를 확인 결과로 바꿉니다. `TicketQuery` 는 결과 경로의 글이 성공 값이어야 주체를 읽습니다. */
         void readVerification( const HTTPClientResponse& response, PlatformLoginVerification& outVerification ) const;
         /** @brief `TicketQuery` 의 확인 요청 주소입니다(설정 주소에 키 · 티켓 · 서비스 이름 인자를 덧붙인다). 테스트가 봅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         string makeRequestURL( string_view ticket ) const;
 
     private:

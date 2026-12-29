@@ -93,11 +93,11 @@ namespace sw
          *          한계: 다른 스레드가 쥔 티켓과 `PendingReadback` 에 넣지 않은 날 티켓은 세지 못한다(그 수는 백엔드의 표에 있어 이 헬퍼가 볼 수 없다).
          *          장치보다 오래 살면 안 된다. 백엔드를 바꾸기 전에 비운다(옛 티켓은 장치 세대 때문에 새 장치에서 `Failed` 이지만, 장치 포인터는 지켜 주지 못한다).
          */
-        REFLECT( DevOnly )
+        REFLECT( DevReflect )
         class SW_API PendingReadback
         {
         public:
-            REFLECT_BODY( DevOnly );
+            REFLECT_BODY( DevReflect );
             /** @brief 비어 있는 소유자입니다. */
             PendingReadback() noexcept
                 : _pDevice{ nullptr }
@@ -177,7 +177,7 @@ namespace sw
             }
 
             /** @brief 티켓을 들고 있으면 true 입니다. */
-            [[nodiscard]] FUNCTION( DevOnly )
+            [[nodiscard]] FUNCTION( TestCallable )
             bool isValid() const noexcept { return _pDevice != nullptr && _ticket.isValid(); }
 
         private:

@@ -253,10 +253,10 @@ namespace sw
         /** @brief 위협 예산 배율(위성 위험도 x 날씨)을 반환합니다. */
         float32 computeThreatScale() const;
         /** @brief 든 것을 지금 방 바닥에 내려놓습니다(우주선 안이면 우주선에 싣습니다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         ScavengerActionResult dropItem( int32 player, uint32 uid );
         /** @brief 지금 팔면 받는 값을 계산합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 computeSellValue() const;
 
     private:

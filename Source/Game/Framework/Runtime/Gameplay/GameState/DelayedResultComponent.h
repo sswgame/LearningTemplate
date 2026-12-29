@@ -62,7 +62,7 @@ namespace sw
 
     private:
         /** @brief 선택 플래그 값 @p trigger 와 일정 플래그 값 @p state 로 @p day 에 할 일을 정합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static ResultStep decide( int32 trigger, int32 state, int32 day );
 
     private:

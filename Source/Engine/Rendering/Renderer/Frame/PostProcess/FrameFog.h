@@ -53,11 +53,11 @@ namespace sw
      * @class FrameFog
      * @brief 프레임 안개 상태와 볼륨 안개의 상수입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API FrameFog
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         FrameFog()                             = default;
         FrameFog( const FrameFog& )            = delete;
         FrameFog& operator=( const FrameFog& ) = delete;
@@ -103,7 +103,7 @@ namespace sw
 
     private:
         /** @brief 이번 프레임에 froxel 패스가 돌 이유가 있으면 true 입니다(안개가 있고 볼륨을 켰고 물속이 아니다). 패스 고르기(`ViewPassSceneState::_bVolumetricFog`)가 읽는다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool needsVolume() const { return _bHasFrameFog == SW_TRUE && _frameFog._bVolumetric == SW_TRUE; }
 
     private:

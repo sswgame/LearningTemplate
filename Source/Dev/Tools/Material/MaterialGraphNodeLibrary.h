@@ -77,11 +77,11 @@ namespace sw
      * @brief 읽은 팩 노드 종류를 가진 동안 등록표에 올려 둡니다. 사라지면 내립니다. 그래프를 컴파일하는 쪽(셰이더 쿠킹 전 생성 · 편집기 창)이 그동안 하나를 든다.
      * @details 같은 파일의 같은 이름이 이미 올라 있으면(다른 소유자가 먼저 읽었다) 다시 올리지 않고 그것을 쓴다. 엔진이나 다른 파일과 겹치면 공용 겹침 오류로 거절한다(`DuplicateNamePolicy::Reject`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API MaterialGraphNodeLibrary
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         MaterialGraphNodeLibrary();
         ~MaterialGraphNodeLibrary();
         MaterialGraphNodeLibrary( const MaterialGraphNodeLibrary& )            = delete;
@@ -92,10 +92,10 @@ namespace sw
 
     private:
         /** @brief 선언 파일 하나(@p assetID)를 읽어 올립니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool loadFile( string_view assetID );
         /** @brief 읽은 선언 @p def 를 올립니다. @p sourceID 는 문제 글과 겹침 판정에 쓰는 파일 id 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool addTypes( const MaterialGraphNodeLibraryDef& def, string_view sourceID );
 
     public:

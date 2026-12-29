@@ -39,11 +39,11 @@ namespace sw
         int32        _size{ 0 };
     };
 
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API StreamSendQueue
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kChunkBytes = 64 * 1024;
 
         StreamSendQueue();
@@ -149,11 +149,11 @@ namespace sw
      * @class StreamConnectionState
      * @brief 연결 슬롯 하나의 플랫폼 공통 상태입니다. 플랫폼 연결 형식이 이것을 상속해 소켓 칸과 입출력 제출을 더한다. 슬롯 객체는 지워지지 않고 세대 번호로 다시 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class StreamConnectionState
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 한 번의 보내기 제출이 모으는 조각 수 상한입니다. */
         static constexpr int32 kMaxSendSpans = 16;
         /** @brief 한 번의 보내기 호출이 모으는 바이트 상한입니다. 쓴 만큼 바로 돌아오는 `sendmsg` 의 값이고, 다 가져가야 끝나는 IOCP 는 더 작게 건다. */
@@ -346,7 +346,7 @@ namespace sw
         bool canSendLocked() const SW_REQUIRES_LOCK( _mutex ) { return _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing; }
 
         /** @brief 닫혔고(플랫폼이 더 기다릴 것이 없다) 닫힘을 낼 차례면 정리 상태로 바꾸고 핸들 · 사유를 담아 true 입니다. 부르는 쪽이 잠금을 푼 뒤 알리고 `freeLocked` 한다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) SW_REQUIRES_LOCK( _mutex )
         {
             if ( _phase != StreamConnectionPhase::Closed )
@@ -368,7 +368,7 @@ namespace sw
         /**
          * @brief 받기 쉼 · 보내기 멈춤 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         optional<StreamCloseReason> findExpiredCloseLocked( MonotonicNanoseconds now, Duration idleTimeout ) const SW_REQUIRES_LOCK( _mutex )
         {
             switch ( _phase )

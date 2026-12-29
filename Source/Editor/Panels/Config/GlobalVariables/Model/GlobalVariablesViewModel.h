@@ -43,11 +43,11 @@ namespace sw::editor
      * @class GlobalVariablesViewModel
      * @brief 전역 변수 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class GlobalVariablesViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 편집 단계를 @p history(패널의 상태 글 기록 — `EditorStateDocumentPanel::getStateHistory`)로 올립니다. 기록은 모델보다 오래 산다. */
         explicit GlobalVariablesViewModel( EditorStateTextHistory& history );
         ~GlobalVariablesViewModel();
@@ -124,13 +124,13 @@ namespace sw::editor
          * @brief 등록 세대나 검색 글 @p filterText 가 지은 때와 다르면 보일 변수 목록을 다시 짓습니다. 패널이 그리기마다 부릅니다.
          * @return 보일 변수(모듈 · 이름 순)입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const vector<GlobalVariableInfo*>& refreshVariableListFrom( const GlobalVariableManager& gvm, string_view filterText );
         /** @brief `pollPresetFiles` 와 같되 훑을 폴더 @p presetFolder 를 받습니다(프리셋 폴더는 에디터 상태 폴더 아래라 테스트는 빈 폴더를 넘긴다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool pollPresetFilesIn( const DiskPath& presetFolder );
         /** @brief 다음 `pollPresetFiles` 가 목록을 다시 훑게 합니다. 지금 훑는 중이면 그 결과를 받은 뒤 한 번 더 훑는다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void markPresetListStale() { _presetFiles.markStale(); }
 
     private:

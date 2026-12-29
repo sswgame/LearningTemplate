@@ -241,7 +241,7 @@ namespace sw
         /** @brief 저장된 목록으로 정의를 만듭니다. 매개변수 문자열이 깨졌으면 그 이유를 @p context 에 적습니다. */
         void makeDef( GimmickDef& outDef, ValidationContext& context ) const;
         /** @brief 정의를 다시 검증하고 회로를 만든 뒤 오류를 로그로 냅니다. 회로를 만들었으면 true 입니다. 회로 상태는 처음으로 돌아갑니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool rebuild();
 
     private:

@@ -33,11 +33,11 @@ namespace sw
      * @class VoxelFluid
      * @brief 흐르는 유체의 상태입니다. 월드는 인자로 받고 들지 않습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API VoxelFluid
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "VXFL" };
         static constexpr uint8           kWaterReach      = 7;    ///< 원천에서 옆으로 번지는 칸 수
         static constexpr uint8           kLavaReach       = 3;    ///< 용암이 옆으로 번지는 칸 수
@@ -69,7 +69,7 @@ namespace sw
         /** @brief 블록과 단계를 씁니다(단계 0 은 원천 · 유체 아님). */
         uint32 write( VoxelWorld& world, const VoxelCoord& coord, VoxelBlockIndex block, uint8 level );
         /** @brief 원천에서의 거리입니다. 원천이거나 유체가 아니면 0 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint8 getLevel( const VoxelCoord& coord ) const;
 
     private:

@@ -612,7 +612,7 @@ namespace sw
          */
         bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
         /** @brief 시작 때 요청한 클립을 그 자리에서 기다려(같은 로드 블록, 이 스레드가 돕는다) 마무리합니다. 테스트 · 에디터 미리보기처럼 이번 프레임에 포즈가 필요할 때 부릅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void waitForAnimationAssets();
 
     private:

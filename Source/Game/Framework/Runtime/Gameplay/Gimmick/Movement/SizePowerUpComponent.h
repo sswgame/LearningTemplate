@@ -50,7 +50,7 @@ namespace sw
         /** @brief 같은 오브젝트의 캐릭터 이동에 활강을 켜고 끕니다. 캐릭터 이동이 없으면 false 입니다. */
         bool applyGlide( bool bGlide );
         void stepOnce();
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isGrown() const { return _growCount > _shrinkCount; }
 
     private:

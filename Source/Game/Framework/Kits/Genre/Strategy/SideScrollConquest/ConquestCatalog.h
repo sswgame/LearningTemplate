@@ -206,13 +206,13 @@ namespace sw
      *        <Site id="home" x="0" type="Village" owner="0" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
      *        <Site id="keep" x="60" type="Fortress" owner="1" gate="200" wall="300"><Garrison unitID="spearman" count="3"/></Site></ConquestCatalog>` 를 읽습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API ConquestCatalog : public XMLCatalog<ConquestCatalog>
     {
         friend class XMLCatalog<ConquestCatalog>;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.conquest.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         SW_PACK_CATALOG_TYPE( conquest );

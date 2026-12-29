@@ -77,7 +77,7 @@ namespace sw
         SkeletalMeshComponent* findGhostMesh( Ghost& ghost );
         SkeletalMeshComponent* findSourceMesh() const;
         /** @brief 수명 비율 @p ageRatio(0..1)의 투명도입니다 — 곡선 × @p baseAlpha, 0..1 로 자른다. 곡선에 키가 없으면 0 입니다(읽기가 막는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeOpacity( const FloatCurve& opacityOverLife, float32 ageRatio, float32 baseAlpha );
 
     private:

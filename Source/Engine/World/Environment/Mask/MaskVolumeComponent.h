@@ -84,7 +84,7 @@ namespace sw
         /** @brief 라이트 버퍼 꼬리 원소로 씁니다(배치는 binding_slots.hlsli 10 절). 모양이 비면 false 이고 @p outElement 는 그대로입니다. */
         [[nodiscard]] bool writeGPUElement( GPULight& outElement ) const;
         /** @brief 월드 점 @p worldPosition 이 모양 안(경계 포함)이면 true 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool containsPoint( const float3& worldPosition ) const;
 
     private:

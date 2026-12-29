@@ -48,7 +48,7 @@ namespace sw
 
     private:
         /** @brief 보내기 결과를 상태 글로 바꿉니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static string makeStatusText( const ChatServiceResult& result, Duration retryAfter );
 
     private:

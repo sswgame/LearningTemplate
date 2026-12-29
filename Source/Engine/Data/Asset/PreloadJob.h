@@ -26,11 +26,11 @@ namespace sw
      *          혼자 예산보다 큰 것은 붙들지 않는다(false — 나머지를 모두 밀어내지 않게). 한 스레드(게임 스레드)에서만 씁니다.
      *          항목은 쓴 순서를 함께 드는 맵(`LRUCache`)에 둔다 — 넣기 · 쓰기 · 놓기가 해시 조회 하나다(언리얼 텍스처 스트리밍 풀 · 유니티 Addressables 의 캐시도 키 조회 + LRU 목록).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AssetPinSet
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @param budgetBytes 붙든 비용의 합의 상한입니다. */
         explicit AssetPinSet( uint64 budgetBytes );
         ~AssetPinSet();
@@ -80,11 +80,11 @@ namespace sw
      *          언리얼 `FStreamableHandle` 이 로드한 객체를 핸들이 쥔다). 고정의 비용은 파일 바이트 수(`AssetIO::findAssetSize`)이고,
      *          예산을 넘으면 오래 안 쓴 것부터 놓는다(`AssetPinSet`). 고정하는 캐시가 없는 종류(텍스처 · 오디오)는 큐로 읽기만 한다 — 텍스처는 그것을 쓰는 머티리얼의 고정이 붙든다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API PreloadJob
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @param maxInFlight 한 번에 걸어 둘 요청의 상한(1 이상)입니다 — 한 프레임에 IO 를 몰지 않는 예산이다.
          */

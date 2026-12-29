@@ -37,11 +37,11 @@ namespace sw
      * @class AndroidInputConnectionState
      * @brief 조합 중 글 하나를 들고 `InputConnection` 호출을 동작 목록으로 옮깁니다. 한 스레드(Java UI 스레드의 JNI 호출)에서만 부른다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AndroidInputConnectionState
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 지우기 하나가 낼 수 있는 키 수의 상한입니다 — 입력기 값을 믿지 않는다(커서 앞 글 전체를 지우라는 큰 수가 온다). */
         static constexpr uint32 kMaxDeleteKeys = 64;
 

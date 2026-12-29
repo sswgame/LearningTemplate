@@ -52,7 +52,7 @@ namespace sw
         bool releaseHook();
         bool throwHook( const GameObjectManager& manager );
         /** @brief 지금 로프 길이(m, 양쪽의 합)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 getRopeLength() const { return _startLength + _paidOut; }
 
     private:

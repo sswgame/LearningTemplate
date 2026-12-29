@@ -30,10 +30,10 @@ namespace sw::editor
     class MeshModifierStack;
 
     /** @brief 모디파이어 스택 → GPU 변형 프로그램 변환입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct MeshModifierGPUProgram
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 머리 float4 수입니다(x = 모디파이어 수, y = 시간, z = UV 표 시작 float4 번호 · 없으면 0, w = UV 표의 정점 수). */
         static constexpr uint32 kHeaderFloat4Count = 1;
 
@@ -55,7 +55,7 @@ namespace sw::editor
 
     private:
         /** @brief 셰이더 종류 번호의 수입니다. 번호는 `MeshModifier::getGPUType`(등록이 정한다)가 0 부터 이어 하나씩 쓴다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 getTypeCount();
     };
 } // namespace sw::editor

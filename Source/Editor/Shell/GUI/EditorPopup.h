@@ -14,11 +14,11 @@ namespace sw::editor
      * @class EditorPopup
      * @brief 모달 · 플로팅 팝업 창의 추상 기반 인터페이스입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class EditorPopup
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         virtual ~EditorPopup() = default;
 
         /** @brief 팝업의 고유 식별자(ID)를 반환합니다. */
@@ -64,7 +64,7 @@ namespace sw::editor
         virtual void onOpen() {}
 
         /** @brief 팝업을 엽니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void open()
         {
             if ( _bOpen == SW_FALSE )

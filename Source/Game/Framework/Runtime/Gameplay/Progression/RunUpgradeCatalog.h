@@ -208,10 +208,10 @@ namespace sw
          */
         bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
         /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getCurseRooms( const hashed_string& id ) const;
         /** @brief 태그 @p tag 를 단 고른 선택지 수에 고른 선택지의 덧수(`tagBonus`)를 더한 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const;
     };
 } // namespace sw

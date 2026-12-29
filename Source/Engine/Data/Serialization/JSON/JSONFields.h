@@ -32,10 +32,10 @@ namespace sw
      * @struct JSONFields
      * @brief 리플렉션 스키마로 JSON 객체를 읽는 함수 묶음입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API JSONFields
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`XMLFields::readProperties<TDef>` 와 같은 꼴, `PropertyReadResult`).
          * @param pfnOtherSchema 다른 읽기가 맡는 키를 답한다(`XMLFields::readProperties` 와 같은 꼴, 예: `&XMLFields::isFieldName<THead>`).
@@ -181,7 +181,7 @@ namespace sw
          *          @p pOutListIgnoredKey 가 nullptr 이면 모르는 키가 오류이고(설정 파일), 아니면 그 목록에 모읍니다(바깥 문서).
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
                               std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey = nullptr,
                               XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
@@ -211,7 +211,7 @@ namespace sw
          * @brief `readProperties` 와 같되 적지 않은 칸은 @p pInstance 의 지금 값을 그대로 둡니다.
          * @details 지금 값이 계약인 곳만 쓴다: 부모 프리셋을 물려받은 규칙, 고른 규칙 위에 얹는 에셋별 덮어쓰기. 새 값을 읽는 곳은 `readProperties` 다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool overlayPropertiesOfType( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
                                              XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
     };

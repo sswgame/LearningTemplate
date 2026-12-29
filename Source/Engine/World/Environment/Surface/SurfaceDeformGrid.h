@@ -32,11 +32,11 @@ namespace sw
      * @class SurfaceDeformGrid
      * @brief 표면 변형 층의 CPU 높이 격자입니다(파일 머리말 참고).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SurfaceDeformGrid
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 칸 사각형(시작 포함, 끝 제외)입니다. */
         struct TexelRect
         {

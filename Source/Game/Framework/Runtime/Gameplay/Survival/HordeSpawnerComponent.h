@@ -58,20 +58,20 @@ namespace sw
 
     private:
         /** @brief 밤이 아니면 센 수를 지우고, 밤이면 간격마다 한 묶음을 세우고 물결을 넘깁니다(게임 스레드, 틱 밖). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void update( GameObjectManager& manager );
         /** @brief `_downNeed` 가 0 이 된 생존자가 있으면 판을 처음으로 되돌리고 true 를 반환합니다. */
         bool restartIfDown( GameObjectManager& manager );
         /** @brief `_pacing` 을 받아 감독을 엽니다(한 번). */
         void bindPacing();
         /** @brief 거점 둘레에서 깨어 있는 감염체 수를 긴장도 신호 `enemiesNear` 로 넣고 감독을 `_frameTime` 만큼 흘립니다. 프로필이 없으면 아무것도 하지 않습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void advancePacing( const GameObjectManager& manager );
         /** @brief 이번 간격에 세울 수입니다. 프로필이 있으면 `_batch` 에 지금 단계의 스폰 배율을 곱해 올림합니다(쉬는 단계는 0). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 computeBatch() const;
         /** @brief 고리에서 @p index 번째 후보부터 찾은, 어느 생존자도 보지 못하는 자리입니다. 모두 보이면 없습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         optional<float3> findSpawnPoint( const GameObjectManager& manager, int32 index ) const;
 
     private:

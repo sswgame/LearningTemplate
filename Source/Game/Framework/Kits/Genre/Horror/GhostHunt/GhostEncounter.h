@@ -153,7 +153,7 @@ namespace sw
         void           applySuctionDamage( GhostInstance& ghost, float32 damage );
         void           pushEvent( GhostEventType type, uint32 ghostID, float32 amount = 0.0f, int32 coins = 0 );
         /** @brief 이 위치가 손전등(@p bStrobe 이면 스트로브) 원뿔 안에 있는지 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isInCone( const float3& eye, const float3& forward, const float3& position, bool bStrobe ) const;
 
     private:

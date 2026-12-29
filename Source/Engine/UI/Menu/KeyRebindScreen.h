@@ -72,7 +72,7 @@ namespace sw
         /** @brief 겹침을 묻는 상태로 바꿉니다. 상대 이름, 바꾸기 버튼(상대가 설정일 때만), 포커스를 맞춥니다. */
         void showConflict( const hashed_string& otherSettingID, const hashed_string& otherAction );
         /** @brief 이 창이 찾는 위젯이 문서에 모두 있으면 true 입니다. 빠진 위젯마다 오류를 남깁니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool validateWidgets() const;
 
     private:

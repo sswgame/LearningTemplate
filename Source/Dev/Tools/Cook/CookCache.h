@@ -136,11 +136,11 @@ namespace sw
      * @class CookCache
      * @brief 기록 폴더와 DDC 한 쌍입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class CookCache
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache );
 
         /** @brief 로컬 저장소입니다. 기록은 `<프로젝트>/build/Cache/CookRecord`, DDC 는 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록입니다. 설정을 못 읽으면 오류입니다. */
@@ -268,7 +268,7 @@ namespace sw
         /** @brief 결과 하나를 세고, 요청받은 출력 id 로 적어 둡니다(`Skipped` 는 요청이 아니다). `cookFile` 의 모든 반환이 이것을 지난다 — 한 갈래가 빠지면 멀쩡한 출력이 지워진다. */
         CookResult record( string_view outputID, CookResult result ) const;
         /** @brief 출력 @p outputID 의 표지 기록 파일 경로입니다(파일 머리말 — 재사용 판정은 DDC 의 동작 기록을 본다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         AbsolutePath makeRecordPath( string_view outputID ) const;
 
     private:

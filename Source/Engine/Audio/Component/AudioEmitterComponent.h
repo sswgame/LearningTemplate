@@ -83,7 +83,7 @@ namespace sw
          */
         void onOwnerActiveInHierarchyChanged() override;
         /** @brief 레이캐스트 가림을 켜고 끕니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setOcclusion( bool bOcclusion ) { _bOcclusion = bOcclusion; }
 
     private:

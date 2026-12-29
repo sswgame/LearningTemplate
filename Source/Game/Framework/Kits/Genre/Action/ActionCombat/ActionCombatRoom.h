@@ -340,7 +340,7 @@ namespace sw
 
     private:
         /** @brief 이번 걸음(@p frameTime)의 쿨다운이 흐른 뒤 공격 입력이 먹으면 true 입니다(`update` 가 쿨다운을 먼저 흘린다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isAttackReadyAfter( GameSeconds frameTime ) const { return _attackCooldown.getRemaining() <= frameTime.count(); }
 
     private:

@@ -38,11 +38,11 @@ namespace sw
      * @class LightGrid
      * @brief 뷰 하나의 라이트 그리드입니다. 렌더 스레드가 프레임마다 `populate` 로 다시 채우고, `GPULightBuffer` 가 그리드 버퍼(t12)에 이어 붙여 올립니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API LightGrid
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 이 뷰-투영의 깊이 조각 상수를 구합니다. CPU 생산자(`populate`)와 GPU 생산자의 뷰 정보가 같은 값을 씁니다.
          * @return 원근 투영의 가까운 면 · 먼 면을 구하지 못하면(무한 · 뒤집힌 깊이) 거짓입니다. 그 뷰는 그리드를 만들지 않습니다.
@@ -78,7 +78,7 @@ namespace sw
         /** @brief 점광 · 스폿의 경계 구가 덮는 클러스터 범위를 구합니다. 화면 밖이거나 깊이 범위 밖이면 거짓입니다. 컴퓨트 light_grid.hlsl `tryComputeLightRange` 와 같은 식입니다. */
         bool tryComputeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const;
         /** @brief 이 월드 위치가 든 클러스터 번호입니다. 셰이더 `LightGrid::computeCluster` 와 같은 식입니다. 그리드가 비었으면 0 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 computeClusterIndex( const float3& worldPosition ) const;
 
     private:

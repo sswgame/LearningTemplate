@@ -32,11 +32,11 @@ namespace sw
     class INetSecurityProvider;
     class SecretBuffer;
 
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetReplayWindow
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr uint64 kWindowSize = 1024;
 
         NetReplayWindow();

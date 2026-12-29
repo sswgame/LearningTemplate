@@ -34,11 +34,11 @@ namespace sw
      * @class PrefabViewPool
      * @brief 프리팹 하나의 인스턴스 묶음입니다. 게임 스레드(틱 뒤)에서만 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API PrefabViewPool
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         PrefabViewPool();
         /** @brief 뷰 @p view 의 묶음으로 만듭니다 — 뷰에 등록해(`GameModeViewComponent::registerViewBatch`) 플레이가 끝날 때 베이스가 지우고, 묶음 목록 없는 `drawFrame` 이 프레임마다 비우고 끈다. */
         explicit PrefabViewPool( GameModeViewComponent& view );

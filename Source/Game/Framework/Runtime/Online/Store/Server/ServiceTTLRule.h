@@ -92,10 +92,10 @@ namespace sw
     };
 
     /** @brief 테이블 하나의 TTL 규칙입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_GAME_API ServiceTTLRule
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         hashed_string                               _table{};
         ServiceIndexTable                           _ttlIndexTable{}; ///< 비우면 `_table` 을 커서로 훑는다. 값이 있으면 이 TTL 색인을 시각 순으로 범위 읽기한다
         string                                      _keyPrefix{};     ///< 비우면 테이블 전체. 값이 있으면 이 접두어의 레코드만 훑는다(색인 규칙은 백필이 훑을 범위다)
@@ -170,7 +170,7 @@ namespace sw
         /** @brief 규칙이 쓸 수 있는 모양인지입니다. 기간이 양수이고, 커서 규칙이면 시각 읽기가 있어야 합니다. */
         bool isValid() const;
         /** @brief 백필 진행 표("service_ttl_backfill")입니다. 키는 `<표>/<접두어>` 이다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable();
     };
 

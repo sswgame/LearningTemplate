@@ -70,11 +70,11 @@ namespace sw
      * @class MatchServerRoster
      * @brief 게임 서버 쪽에서 배정을 받는 객체입니다. `isAccepted` 외에는 서버 루프 스레드 하나에서 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API MatchServerRoster final : public IConnectAdmission
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         MatchServerRoster();
         ~MatchServerRoster() override;
 

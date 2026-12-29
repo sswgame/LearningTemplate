@@ -22,10 +22,10 @@ namespace sw
      * @struct VulkanPhysicalDeviceCapabilities
      * @brief 물리 장치 하나의 한도 · 서브그룹 · 드라이버 값입니다(`VulkanRHIDevice::pickPhysicalDevice` · `createLogicalDevice` 가 채운다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct VulkanPhysicalDeviceCapabilities
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kShaderStageCompute     = 0x00000020;  ///< VK_SHADER_STAGE_COMPUTE_BIT
         static constexpr uint32 kSubgroupBasic          = 0x00000001;  ///< VK_SUBGROUP_FEATURE_BASIC_BIT
         static constexpr uint32 kSubgroupBallot         = 0x00000008;  ///< VK_SUBGROUP_FEATURE_BALLOT_BIT
@@ -145,7 +145,7 @@ namespace sw
          * @details 동적 오프셋은 minUniformBufferOffsetAlignment 의 배수여야 한다(VUID-vkCmdBindDescriptorSets-pDynamicOffsets-01971). 명세가 그 값을 256 이하의 2 의 거듭제곱으로 묶지만
          *          엔진 정렬이 그것을 나누는지는 장치 값으로 본다(GL 의 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 검사와 같은 자리).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool isConstantBufferAlignmentAccepted() const
         {
             return _minUniformBufferOffsetAlignment != 0 && constant::render::kConstantBufferAlignment % _minUniformBufferOffsetAlignment == 0;

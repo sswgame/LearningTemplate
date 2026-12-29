@@ -91,7 +91,7 @@ namespace sw
          * @brief 확인 창이 보인 상품 @p confirmed 를 지금 목록 @p listOffer 에서 찾습니다. 같은 id 가 없거나 단가 · 재화가 바뀌었으면 nullptr 입니다.
          * @details 확인 창이 떠 있는 동안 목록이 다시 만들어질 수 있다(잠금 풀림 · 재고 · 서버 목록). 줄 번호로 찾으면 사용자가 확인하지 않은 상품이나 값으로 산다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static const ShopOffer* findConfirmedOffer( const vector<ShopOffer>& listOffer, const ShopOffer& confirmed );
 
     private:

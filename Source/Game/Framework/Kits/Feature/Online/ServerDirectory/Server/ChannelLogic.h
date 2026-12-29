@@ -46,11 +46,11 @@ namespace sw
      * @class ChannelLogic
      * @brief 채널 로직입니다. 서비스 스레드 하나에서 씁니다. 이동은 `takeMoves`, 대기의 바뀜은 `takeQueueChanges` 로 거둡니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API ChannelLogic final
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ChannelLogic();
 
         /** @brief 설정을 검사해 받습니다. 번호 중복 · 빠진 값은 오류입니다(채널이 없으면 꺼진 채 성공). */
@@ -162,7 +162,7 @@ namespace sw
         void  move( AccountID accountID, uint32 to );
         bool  hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
         /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 getQueuedChannel( AccountID accountID ) const;
 
     private:

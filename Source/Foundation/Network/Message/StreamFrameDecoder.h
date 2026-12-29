@@ -78,11 +78,11 @@ namespace sw
      * @brief 받은 바이트를 붙여 프레임을 하나씩 꺼냅니다(연결마다 하나, I/O 스레드).
      * @details 서비스 메시지(로그인 비밀번호 · 티켓 · 세션 토큰)가 이 버퍼를 지나므로 지우며 늘고 주는 `SecretReceiveBuffer` 에 든다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API StreamFrameDecoder
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         explicit StreamFrameDecoder( int32 maxBodySize = StreamFrameView::kDefaultMaxFrameSize );
 
         void                            append( const uint8* pData, int32 size );

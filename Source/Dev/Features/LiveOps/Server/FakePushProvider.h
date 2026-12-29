@@ -17,11 +17,11 @@ namespace sw
      * @class FakePushProvider
      * @brief id 가 "fake" 인 가짜 제공자입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class FakePushProvider final : public IPushNotificationProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         struct SentRecord
         {
             PushNotificationMessage _message{};

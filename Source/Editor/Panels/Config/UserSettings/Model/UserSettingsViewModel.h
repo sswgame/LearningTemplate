@@ -68,11 +68,11 @@ namespace sw::editor
     };
 
     /** @brief 사용자 설정 창의 ViewModel 입니다. 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class UserSettingsViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         UserSettingsViewModel();
 
         /**
@@ -105,7 +105,7 @@ namespace sw::editor
         /** @brief 보류 결과가 실패면 상태 줄에 적고, 받았으면 상태 줄을 비웁니다. */
         void reportSetResult( const hashed_string& id, UserSettingSetResult result );
         /** @brief 범주 탭에 보일 이름입니다(스키마 `text` 현지화 키, 없으면 id). 자체 테스트가 탭을 이 이름으로 찾는다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static const utf8* getCategoryLabel( const UserSettingCategoryDef& category );
 
     private:

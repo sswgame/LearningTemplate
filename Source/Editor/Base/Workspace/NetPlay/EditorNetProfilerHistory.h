@@ -61,11 +61,11 @@ namespace sw::editor
      * @brief 멀티 프로세스 재생 세션의 프로세스마다 시계열을 듭니다. 게임(UI) 스레드에서만 씁니다.
      * @details 세션이 새로 서면(세션 번호가 바뀌면) 지운다. 세션이 멈추면 마지막 시계열을 그대로 둔다(멈춘 뒤에도 본다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class EditorNetProfilerHistory
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         EditorNetProfilerHistory();
 
         /** @brief 간격이 지났으면 돌고 있는 프로세스마다 `net.stats` 를 묻고, 세션에 새로 온 보고를 표본으로 넣습니다. */
@@ -83,10 +83,10 @@ namespace sw::editor
 
     private:
         /** @brief 세션 번호(`EditorNetPlaySessionSubsystem::getSessionSerial`)가 맞춰 둔 것과 다르면 시계열을 지우고 그 세션에 맞춥니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void followSession( uint32 sessionSerial );
         /** @brief 프로세스 @p processIndex 의 보고 하나를 표본으로 넣습니다. 그 프로세스의 슬롯이 없으면 늘립니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void ingest( int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time );
 
     private:

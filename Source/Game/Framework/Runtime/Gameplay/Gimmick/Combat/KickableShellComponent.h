@@ -63,12 +63,12 @@ namespace sw
         void move();
         void scanTouches();
         /** @brief 상태 @p state 의 껍질에 닿은 결과입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static KickShellTouch computeTouch( KickShellState state, bool bFromAbove );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void stepOnce();
         /** @brief @p other 가 껍질에 닿았습니다(고정 스텝이 새로 닿은 것마다 부른다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void touch( GameObject& other );
 
     private:

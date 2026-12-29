@@ -76,10 +76,10 @@ namespace sw
      * @struct DDSFormat
      * @brief DDS 명세의 머리 상수입니다(Microsoft DDS_HEADER · DDS_PIXELFORMAT).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API DDSFormat
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 파일 앞 네 바이트 "DDS " 입니다. */
         static constexpr uint32 kMagic = ByteOrderCodec::makeFourCC( "DDS " );
         /** @brief DX10 확장 머리가 뒤따른다는 픽셀 형식 FourCC 입니다. */
@@ -169,7 +169,7 @@ namespace sw
          *          (`DDSLoaderTest.FormatSizeTableCoversTheLegacyTables` · `Texture2DMipLayoutTest.DDSRowBlocksMatchTheirFormat` · `EditorTexturePipelineTest.ImportFormatsAreInTheLoaderTable` ·
          *          `EditorTexturePipelineTest.SRGBNumbersLoadAsTheFormatPair`). 맵이라 컴파일 때 볼 수 없다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static const map<uint32, DDSFormatRow>& getFormatTable()
         {
             static const map<uint32, DDSFormatRow> s_mapFormatRow{

@@ -22,11 +22,11 @@ namespace sw
      * @class MouseDevice
      * @brief 마우스 버튼, 좌표, 센서 델타, 커서 상태를 맡는 IInputDevice 구현입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MouseDevice : public IInputDevice
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 스무딩과 가속 설정값이 기준으로 삼는 시간(60 Hz 한 프레임)입니다.
          * @details 설정값의 뜻은 "이 시간 동안 남기는 비율" 입니다. 프레임이 길든 짧든 같은 시간이 지나면 같은 만큼 따라옵니다.
@@ -119,7 +119,7 @@ namespace sw
         /** @brief 이번 프레임에 쌓인 원시 이동 · 휠을 지웁니다(프레임 시작 · 끝, 리셋, 순간 값 숨기기). */
         void clearFrameMotion();
         /** @brief 등록 뒤 원시 이동 보고가 왔으면 true 입니다. 이 동안 원시 델타만 이동으로 쓴다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isRawMotionConfirmed() const { return _bRawMotionSource == SW_TRUE && _bRawMotionConfirmed == SW_TRUE; }
 
     private:

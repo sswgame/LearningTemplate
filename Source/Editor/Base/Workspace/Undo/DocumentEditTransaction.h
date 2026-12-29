@@ -40,11 +40,11 @@ namespace sw::editor
      * @details 연속 편집은 구간 끝에서 한 단계로 기록한다. 호출자가 구간 열림 여부를 전달하므로 ImGui 에 의존하지 않는다.
      *          언리얼 `FScopedTransaction`, 유니티 `Undo.CollapseUndoOperations`, Godot `MERGE_ENDS` 와 같은 역할이다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API DocumentEditTransaction final
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         DocumentEditTransaction();
 
         /** @brief 기준 글을 @p text 로 맞춥니다(로드 · 저장 · 되돌리기 뒤). 쥔 구간은 버린다 — 그 기준선이 없어졌다. */

@@ -26,11 +26,11 @@ namespace sw
      * @class PlainHTTPClient
      * @brief 평문 HTTP/1.1 GET 하나를 막고 보내는 `IHTTPClient` 입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_ENGINE_API PlainHTTPClient final : public IHTTPClient
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @param settings 응답 한도 · 시한(복사해 둔다). */
         explicit PlainHTTPClient( const FileServeSettings& settings );
 
@@ -47,13 +47,13 @@ namespace sw
          * @param maxHeaderBytes 상태 줄 + 헤더(빈 줄까지) 상한이고 트레일러 합에도 같은 상한이다(청크 크기 줄은 파서의 고정 상한).
          * @param maxBodyBytes 본문 상한이다. 원시 바이트(머리말 + chunked 틀 포함)는 `maxHeaderBytes + 2 × maxBodyBytes` 까지다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static StreamParseResult parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse );
         /**
          * @brief URL 을 연결 대상(`호스트[:포트]`)과 요청 대상(`/경로?질의`)으로 나눕니다.
          * @return `http://` 가 아니거나, 출력 가능한 ASCII(0x21 ~ 0x7E) 밖 글자 · 사용자 정보(`@`) · 조각(`#`)이 있거나 호스트가 비면 false 입니다 — 요청 줄에 CR · LF · 공백이 들어가지 않는다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool splitURL( string_view url, string& outHostAndPort, string& outTarget );
 
     private:

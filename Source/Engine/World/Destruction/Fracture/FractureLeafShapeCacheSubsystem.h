@@ -79,11 +79,11 @@ namespace sw
      * @class FractureLeafShapeCacheSubsystem
      * @brief 씬 하나의 잎 셰이프 묶음 표입니다. 규칙은 파일 머리말을 보세요.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API FractureLeafShapeCacheSubsystem final : public ISceneSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 파편 셰이프 캐시라 쓸 때 다시 짓는다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();

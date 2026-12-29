@@ -132,7 +132,7 @@ namespace sw
          * @return 모든 보상을 주었으면 true 입니다. 어느 표에도 없는 이름, 없는 받는 쪽(어빌리티 시스템 · 지갑 · 열린 평판 · 열린 일지), 카탈로그에 없는 이펙트 · 대상 태그에 막힌 이펙트 · 0 이하의 통화가 있으면
          *         그것마다 오류를 남기고 false 다(다른 보상은 그대로 준다 — 하나의 오류가 다른 보상을 지우지 않는다). 쌓인 합으로 온 값은 더 줄 것이 없으면 건너뛰고, 하나도 주지 못했으면 다음 결과에서 다시 준다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool applyResult( const MinigameResult& result );
 
     private:

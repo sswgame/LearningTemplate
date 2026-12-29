@@ -150,11 +150,11 @@ namespace sw::editor
      * @class PropertyShapeHandleViewModel
      * @brief 손잡이 끌기의 적용과 기록입니다(메인 씬 — 메인 선택의 오브젝트).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API PropertyShapeHandleViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         PropertyShapeHandleViewModel();
         ~PropertyShapeHandleViewModel();
         PropertyShapeHandleViewModel( const PropertyShapeHandleViewModel& )            = delete;
@@ -184,14 +184,14 @@ namespace sw::editor
          * @brief 컴포넌트 @p component 에 손잡이 @p handle 을 레이 @p ray 로 끈 값을 편집 요청으로 씁니다(허용 범위로 자르고 `onPropertyChanged` 로 알린다).
          * @return 값이 바뀌었으면 true 입니다(같은 값 · 풀리지 않는 프로퍼티는 false — 쓰지 않는다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry );
         /**
          * @brief 끌기를 마칠 때 할 일을 고릅니다. @p bCommit 은 놓기 명령의 커밋, @p bChanged 는 잡은 뒤 값이 바뀌었는지, @p bSnapshot 은 시작 전 스냅샷이 있는지,
          *        @p route 는 지금 씬 편집이 갈 길(`EditorPlaySessionSubsystem::routeSceneEdit`), @p bObjectAlive 는 대상이 살아 있는지다.
          * @details 기록은 `Record` 길에서만 한다. 손잡이는 정지 상태에서만 나오므로(`gather`) 끝에서 `PlayCopy` 면 끄는 중에 플레이가 시작돼 편집 씬의 바뀐 값이 스냅샷에 들어갔다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static PropertyShapeDragResult computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
 
     private:

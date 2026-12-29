@@ -53,10 +53,10 @@ namespace sw
      * @struct SQLMigrationRunner
      * @brief 마이그레이션을 읽고 적용합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_KIT_API SQLMigrationRunner
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 마이그레이션 폴더의 목록 파일 이름입니다. */
         static constexpr const utf8* kListFileName = "migrations.xml";
 
@@ -81,12 +81,12 @@ namespace sw
 
     private:
         /** @brief 아직 적용하지 않은 마이그레이션을 적용하고, 적용된 것은 체크섬을 확인합니다. 이 목록에 없는 번호가 적용돼 있으면(더 새 빌드의 스키마) 그중 Breaking 이 있을 때 거절하고, 모두 Backward 면 경고 뒤 돕니다. 실패하면 아무것도 적용하지 않고 false 를 반환합니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<void> apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds now );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string substituteTokens( string_view sql, const SQLDialect& dialect );
         /** @brief FNV-1a 64비트 해시를 16진 문자열로 반환합니다. 대소문자를 구분합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string computeChecksum( string_view sql );
     };
 } // namespace sw

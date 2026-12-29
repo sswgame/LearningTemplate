@@ -33,11 +33,11 @@ namespace sw
      *          로우패스는 패닝 전에 소스 채널(1 · 2)에 건다. 그래서 필터 비용이 출력 채널 수와 상관없다.
      *          바이노럴 레이아웃의 3D 모노 소리는 패너 게인 대신 HRTF(`AudioBinauralFilter`)가 두 귀 신호를 만들고, 볼륨만 두 채널에 같게 곱한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AudioVoice
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         AudioVoice();
 
         /**
@@ -105,7 +105,7 @@ namespace sw
         /** @brief 클립 길이를 넘은 위치를 감거나(루프) 끝냅니다(한 번). `setPosition` · `advancePosition` 이 같이 쓴다. 클립이 있어야 한다. */
         void wrapPosition();
         /** @brief 클립이 있고 끝나지 않았는지입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isActive() const { return _pClip != nullptr && _bFinished == SW_FALSE; }
 
     private:

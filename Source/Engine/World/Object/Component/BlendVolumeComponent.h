@@ -66,7 +66,7 @@ namespace sw
         /** @brief 우선순위 오름차순으로 안정 정렬합니다. */
         static void sortByPriority( ContributionList& inoutList );
         /** @brief @p position 에서의 무게(0..1)입니다. 모양 안 1, 블렌드 반경 동안 1 → 0, 그 밖 0 에 블렌드 무게를 곱한다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeWeight( const float3& position ) const;
 
     private:

@@ -58,11 +58,11 @@ namespace sw::editor
      * @class MultiplayerConditionsViewModel
      * @brief Conditions 탭의 ViewModel 입니다. 파일 머리말 참고. 명령의 @p bApplyToAll 이 참이면 대상 대신 모든 프로세스에 보냅니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class MultiplayerConditionsViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 프로세스 하나의 패널 값입니다. 값 구조체뿐이라 공개하고, 테스트가 `findLink` 의 반환 형식을 이름으로 쓴다. */
         struct ProcessLink
@@ -92,10 +92,10 @@ namespace sw::editor
         /** @brief 대상(또는 모두)에 명령 한 줄을 보냅니다. 끝난 프로세스는 경고로 알립니다. */
         void sendToTargets( int32 targetIndex, bool bApplyToAll, const string& command );
         /** @brief 모든 프로세스의 @p direction 쪽 패널 값을 @p params 로 둡니다(모두에 보낼 때). 테스트는 개발 메서드로 세션 없이 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params );
         /** @brief 대상의 패널 값입니다. 번호가 없으면 nullptr 입니다(gather 가 세션 프로세스 수로 맞춘다). 테스트는 개발 메서드로 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         ProcessLink* findLink( int32 targetIndex );
 
     private:

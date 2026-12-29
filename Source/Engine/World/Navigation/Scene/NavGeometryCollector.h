@@ -32,11 +32,11 @@ namespace sw
     };
 
     /** @class NavGeometryCollector @brief 파일 머리말 참고. 상태가 없는 정적 함수 묶음입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NavGeometryCollector
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 씬의 베이크 기하를 모읍니다 — 표면의 규칙(파일 `NavMeshSurfaceComponent.h` 머리말). 표면이 없으면 기본 규칙(메시 + Static 강체)입니다.
          * @details 기하를 대신 내는 소스가 오브젝트를 맡으면 그것만 씁니다. 여럿이 맡으면 @p listSource 의 첫 소스입니다(등록 순서).
@@ -51,7 +51,7 @@ namespace sw
 
     private:
         /** @brief 기하 경계를 표면 상자로 자릅니다. 둘이 겹치지 않으면 표면 상자입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static AABB clipToSurfaceBox( const AABB& geometryBounds, const AABB& surfaceBox );
     };
 } // namespace sw

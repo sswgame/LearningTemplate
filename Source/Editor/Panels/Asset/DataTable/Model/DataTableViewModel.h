@@ -68,11 +68,11 @@ namespace sw::editor
      * @details 두 문서(로컬라이즈 · 게임 데이터)를 한 창이 들기 때문에 dirty 비트가 둘이다. 어느 게임 데이터 파일을 여는지는 패널의 문서 기반(`EditorDocumentPanel`)이 정하고,
      *          모델은 받은 경로의 글만 든다(기반의 `loadDocument`). 콘텐츠 브라우저 · 시나리오가 표를 여는 길도 이 하나다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class DataTableViewModel final : public EditorDocumentModel<DataTableGameDataFile>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 게임 데이터 표를 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13).
          * @param stack 현지화 레코드 단계가 쌓일 스택입니다(문서 패널의 스택). 한 번의 저장이 두 표를 함께 쓰므로 문서 하나 · 스택 하나다. 모델보다 오래 산다.
@@ -207,20 +207,20 @@ namespace sw::editor
         /** @brief 원문 @p text 를 열린 파일의 저장된 내용으로 두고 문서를 다시 엽니다(깨진 원문도 글 상자로 고치게 열린다). */
         void openGameDataText( string&& text );
         /** @brief 프로젝트 목록을 바꿉니다. 고른 번호가 목록 밖이면 0 번으로 돌아갑니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setLocalizationProjects( vector<string> listProject );
         /**
          * @brief 백그라운드 읽기의 결과 @p sheet 를 받습니다. 받았으면 true 입니다.
          * @param requestedProjectIndex 그 읽기를 건 때의 프로젝트 번호입니다. 그 사이 다른 프로젝트를 골랐으면 버린다 — 받으면 콤보는 새 프로젝트인데 표는 앞 프로젝트이고, 저장도 앞 프로젝트로 간다.
          *        고친 것이 남았어도 버린다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool acceptLoadedSheet( int32 requestedProjectIndex, LocalizationSheet&& sheet );
         /** @brief 도구 @p tool 이 끝났을 때 할 일입니다. @p bDirty 는 그때 화면 표에 저장하지 않은 편집이 있는지입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static LocalizationReloadResult computeReloadResult( LocalizationTool tool, bool bDirty );
         /** @brief 파일 목록을 바꿉니다. 열린 파일과 고친 글은 그대로입니다(경로로 연 파일이라 목록 순서와 무관하다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setGameDataFiles( vector<GameDataFileEntry> listFile );
 
     private:

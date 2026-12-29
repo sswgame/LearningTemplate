@@ -78,11 +78,11 @@ namespace sw
      * @class RemoteConfig
      * @brief 원격 설정의 사본 하나(서버 · 클라이언트)입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API RemoteConfig
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         RemoteConfig();
         ~RemoteConfig();
@@ -133,7 +133,7 @@ namespace sw
         static ServiceStoreRead<uint64> writeValue( IServiceStoreConnection& connection, const string& key, const RemoteConfigValue& value, const ServiceAuditEntry& audit,
                                                     uint64 expectedVersion );
 
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isValidKey( string_view key );
 
     private:

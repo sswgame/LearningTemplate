@@ -28,10 +28,10 @@ namespace sw
      *          (3) 없고 범위 규칙이 Wrap 이면 반대쪽 끝에서 고른다. 반대 방향으로 가장 먼 후보이며 수직 틈이 0 인 것이 먼저다.
      *          (4) Next 와 Previous 는 범위 안에서 받을 수 있는 위젯을 문서 순서로 늘어놓고 다음 또는 앞의 것을 고른다. 끝이면 처음으로 돌아간다(탭은 항상 돈다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API UINavigationSolver
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 포커스를 받을 수 있으면 true 입니다. `supportsFocus` 이고, 자기와 조상이 모두 켜져 있고 보여야 합니다(Collapsed 나 Hidden 이 아님). */
         static bool canReceiveFocus( const Widget& widget );
         /** @brief @p from 에서 @p direction 으로 옮길 위젯을 반환합니다. 없으면 무효 번호이며 그 자리에 남습니다. */
@@ -47,7 +47,7 @@ namespace sw
 
     private:
         /** @brief @p scope 아래(자기 포함)에서 문서 순서로 처음 받을 수 있는 위젯을 반환합니다. 없으면 무효 번호입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static WidgetID findFirstFocusable( const Widget& scope );
     };
 } // namespace sw

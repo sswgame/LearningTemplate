@@ -115,11 +115,11 @@ namespace sw
      * @class MatchQueueLogic
      * @brief 매칭 대기열 서비스입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API MatchQueueLogic
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         MatchQueueLogic();
         ~MatchQueueLogic();
 
@@ -446,7 +446,7 @@ namespace sw
         void       notifyLocalTicket( uint64 ticketID, const MatchAssignment& assignment );
         void       removeFromQueue( const string& modeID, uint64 ticketID );
         ModeState* editModeState( string_view modeID );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const ModeState* findModeState( string_view modeID ) const;
         /** @brief 등록한 모드의 정의입니다. 정본은 그 모드 매처가 든 것 하나다. 모르는 모드는 null 입니다. */
         const MatchModeDef* findMode( string_view modeID ) const;
@@ -455,9 +455,9 @@ namespace sw
         static void        fillTeam( const MatchFormed& match, AccountID accountID, MatchAssignment& inoutAssignment );
         /** @brief 고른 게임 서버 @p server 를 배정에 옮깁니다. 포트는 @p shardAccountID(티켓의 대표 계정)가 정하는 샤드의 것이라 파티는 한 샤드에 함께 간다. */
         static void assignServer( const ServerDescriptor& server, AccountID shardAccountID, MatchAssignment& inoutAssignment );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isAuthority( string_view modeID ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool hasMode( string_view modeID ) const;
 
     private:

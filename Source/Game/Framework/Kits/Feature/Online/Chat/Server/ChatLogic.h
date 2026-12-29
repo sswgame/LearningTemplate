@@ -116,11 +116,11 @@ namespace sw
      * @class ChatLogic
      * @brief 채팅 로직 서비스입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API ChatLogic
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static const ServiceRecordTable<ChatMessage>& getHistoryTable();                 ///< "chat_history" 이다
         static const ServiceIndexTable&               getHistoryIndexTable();            ///< "chat_history_expiry" 이다
@@ -258,13 +258,13 @@ namespace sw
          * @details 참여자 색인 백필이 끝나기 전이면 아무것도 지우지 않고 Conflict 다(대기열 · 다시 돌기가 다음 회차에 다시 부른다). 색인 없는 옛 채널을 놓치지 않기 위해서다.
          *          신고 레코드(`ServiceReportStore`)에 옮겨 적은 문맥은 운영 증거라 신고 보존 기간까지 남는다. 저장소 스레드에서 부릅니다. 멱등이다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         /**
          * @brief 참여자 색인보다 먼저 쓴 귓속말 채널에 색인 줄을 넣습니다(판 있는 백필 `ServiceBackfillRecord`, 한 호출에 채널 한 쪽). 줄의 날짜는 채널의 마지막 기록 날짜다.
          * @param outReport 쪽 하나의 결과다(`ServiceBackfillRecord::runPage`). 저장소 스레드에서 부른다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
     private:

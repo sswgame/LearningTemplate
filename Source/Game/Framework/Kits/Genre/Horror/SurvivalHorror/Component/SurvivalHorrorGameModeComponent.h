@@ -148,9 +148,9 @@ namespace sw
 
     private:
         float32 getBattery() const { return requireSession().getBattery().getValue(); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 getHealth() const { return requireSession().getHealth(); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 getSanity() const { return requireSession().getSanity(); }
 
     private:

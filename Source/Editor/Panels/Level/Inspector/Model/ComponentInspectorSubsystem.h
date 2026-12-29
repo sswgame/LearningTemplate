@@ -47,11 +47,11 @@ namespace sw::editor
     };
 
     /** @brief 컴포넌트 타입별 인스펙터 UI 를 관리합니다. 에디터 범위가 소유합니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API ComponentInspectorSubsystem : public EditorSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "ComponentInspectorSubsystem", MemoryTag::Editor );
         ComponentInspectorSubsystem();
@@ -81,7 +81,7 @@ namespace sw::editor
     private:
         IComponentInspector* find( string_view typeName ) const;
         /** @brief `SW_EDITOR_INSPECTOR` 로 등록된 확장을 모두 만들어 둡니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void registerDefaults();
 
     private:

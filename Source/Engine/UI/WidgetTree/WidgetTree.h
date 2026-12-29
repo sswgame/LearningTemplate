@@ -34,11 +34,11 @@ namespace sw
      *          트리를 가리키는 상태(포커스 관리자, 호버 · 잡기를 든 `UIPointerState`)는 트리에 제 자리를 적고, 트리 소멸자가 모두 끊는다.
      *          화면 밖 트리(월드 위젯 · 에디터 미리보기)도 같은 길을 타므로 지우기 전에 부를 함수가 없다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API WidgetTree
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         WidgetTree();
         ~WidgetTree();
         WidgetTree( const WidgetTree& )            = delete;
@@ -129,7 +129,7 @@ namespace sw
          * @brief 모든 무효화를 처리한 것으로 표시합니다. 위젯의 더티 비트와 세 목록을 비웁니다.
          * @details 순회하는 쪽(레이아웃, 스타일, 그리기)이 할 일을 마친 뒤 부른다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void clearAllDirty();
 
     private:

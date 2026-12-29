@@ -62,9 +62,9 @@ namespace sw
 
     private:
         /** @brief 주기 @p cycleIndex(0부터)를 채운 뒤의 늘어나는 양을 계산합니다. 무작위 값 r 은 호출하는 쪽이 넘깁니다(테스트와 화면 예고용). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 computeIncrease( int32 cycleIndex, float32 randomValue ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isMet() const { return _fulfilled >= _quota; }
 
     private:

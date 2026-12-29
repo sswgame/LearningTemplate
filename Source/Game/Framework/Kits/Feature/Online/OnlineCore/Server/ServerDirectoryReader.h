@@ -28,10 +28,10 @@
 namespace sw
 {
     /** @brief 고르기 질의입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_ONLINE_CORE_SERVER_API ServerSelectionQuery
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         string   _type{};
         string   _region{};
         Duration _stale{ Duration::fromMilliseconds( 15000 ) }; ///< 하트비트가 이보다 오래되면 죽은 것으로 본다
@@ -46,7 +46,7 @@ namespace sw
 
     private:
         /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now );
     };
 
@@ -58,11 +58,11 @@ namespace sw
      * @class ServerDirectoryReader
      * @brief 종류 하나의 서버 목록 읽기 캐시입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_ONLINE_CORE_SERVER_API ServerDirectoryReader
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static constexpr int32 kMaxServerCount = 1024;
 

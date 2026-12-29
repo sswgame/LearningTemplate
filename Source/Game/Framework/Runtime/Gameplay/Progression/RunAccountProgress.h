@@ -23,10 +23,10 @@ namespace sw
     class GameModeComponent;
 
     /** @brief 계정 진행 한 벌입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_GAME_API RunAccountProgress
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         RunBuild      _permanent{};  ///< 영구 강화
         RunBuild      _conditions{}; ///< 건 난이도 조건
         RunBuild      _bondBuild{};  ///< 인연 장신구마다 쌓은 랭크
@@ -51,7 +51,7 @@ namespace sw
 
     private:
         /** @brief 랭크 · 장신구가 @p catalog 로 닿을 수 있는 값이면 true 입니다. 읽은 파일은 이것을 거쳐야 쓴다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool isAllowed( const RunUpgradeCatalog& catalog ) const;
     };
 } // namespace sw

@@ -38,11 +38,11 @@ namespace sw::editor
     };
 
     /** @class CollisionResponseEditModel @brief 파일 머리말 참고. 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없으면 `Missing`(빈 표), 물리 설정으로 틀리면 `Invalid`(열린 표 그대로)이다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class CollisionResponseEditModel final : public EditorDocumentModel<CollisionResponseDocument>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         CollisionResponseEditModel();
 
         /** @brief 원문을 디스크 파일 @p diskPath 에 씁니다. 실패하면 상태 줄에 까닭을 두고 false 입니다. */

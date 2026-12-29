@@ -281,10 +281,10 @@ namespace sw
         HitZone findZone( const float2& point ) const;
         /** @brief @p type 동작입니다. 연속 동작은 지금 마디입니다. 무기에 없으면 nullptr 입니다. */
         const BeastHuntMoveDef* findMove( BeastHuntMoveType type ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getMembers() const { return static_cast<int32>( _listAlly.size() ) + 1; }
         /** @brief 지금 남은 예리도의 단계 번호(0 이 가장 날카롭다)입니다. 원거리 무기면 0 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 findSharpnessLevel() const;
 
     private:

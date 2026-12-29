@@ -53,7 +53,7 @@ namespace sw
          * @param viewerEye   보는 눈(같은 좌표계)
          * @return 눈이 거울 평면에 붙었거나 거울 크기가 0 이면 값이 없다
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static optional<CameraWindowView> computeView( const float4x4& mirrorWorld, const float3& viewerEye );
 
     private:

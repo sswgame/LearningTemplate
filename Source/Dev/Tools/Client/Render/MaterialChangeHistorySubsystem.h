@@ -41,11 +41,11 @@ namespace sw
      * @class MaterialChangeHistorySubsystem
      * @brief 머티리얼 변경 기록부입니다. 엔진 서비스이고 스레드 안전합니다(세터는 씬 로드 워커 · 병렬 틱에서도 불린다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API MaterialChangeHistorySubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kCapacity = 256; ///< 줄 수의 상한. 넘으면 가장 오래전에 바뀐 줄이 밀린다
         SW_SUBSYSTEM_NAME( "MaterialChangeHistorySubsystem", MemoryTag::RenderCPU );
 
@@ -85,7 +85,7 @@ namespace sw
 
         void record( const MaterialChange& change );
         /** @brief 심볼로 푼 스택 글 @p stackText 에서 머티리얼 세터 밖의 첫 프레임을 골라 줄 번호 표시를 뗀 글입니다. 없으면 빈 글입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static string_view findCallerLine( string_view stackText );
 
     private:

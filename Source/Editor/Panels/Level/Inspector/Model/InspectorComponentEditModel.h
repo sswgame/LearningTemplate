@@ -50,10 +50,10 @@ namespace sw::editor
     };
 
     /** @brief 기본 컴포넌트 인스펙터 확장의 edit model 입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_EDITOR_API InspectorComponentEditModel
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 등록용 형 정보입니다(`SW_EDITOR_INSPECTOR`). */
         static const TypeInfo* getCameraComponentType();
         static const TypeInfo* getSceneComponentType();
@@ -98,17 +98,17 @@ namespace sw::editor
 
     private:
         /** @brief 카메라 컴포넌트 @p component 의 투영 값을 모읍니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void gatherComponentCamera( const Component& component, CameraSectionValues& outValues );
         /** @brief 고친 투영 값을 넣습니다(직교 높이는 직교일 때만 넣는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void applyComponentCamera( Component& component, const CameraSectionValues& values );
         /** @brief 씬 컴포넌트 @p component 의 트랜스폼 값을 모읍니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void gatherComponentTransform( const Component& component, TransformSectionValues& outValues );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void setComponentLocalPosition( Component& component, const float3& position );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void setComponentLocalRotationDegrees( Component& component, const float3& rotationDegrees );
     };
 } // namespace sw::editor

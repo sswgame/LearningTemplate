@@ -32,7 +32,7 @@ namespace sw
 
     private:
         /** @brief @p incoming 속도로 내려온 몸이 튕겨 나갈 속도입니다. 내려오는 중이 아니면 밟기가 아니라 비어 있습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<float3> computeBounce( const float3& incoming, float32 bounceSpeed );
 
     private:

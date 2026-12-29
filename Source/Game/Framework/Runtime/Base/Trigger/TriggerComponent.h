@@ -155,7 +155,7 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         void onOwnerActiveInHierarchyChanged() override;
         /** @brief 처음 한 번만 할지(참) 들어올 때마다 할지(거짓)를 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setOnce( bool bOnce ) { _bOnce = bOnce; }
 
     private:

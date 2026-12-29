@@ -117,10 +117,10 @@ namespace sw
 
         [[nodiscard]] OnlineClientService* findByType( uint64 typeHash ) const;
         /** @brief 전송과 보안을 직접 골라 연결합니다(테스트 · `startLocalServer`). @p pTransport 는 빌려 쓰고 세션보다 오래 삽니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<void> connectTo( IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address );
         /** @brief 서비스 연결(전송 · 요청 시한 · 다시 연결)과 안에 세운 서버를 돌립니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void updateAt( MonotonicMilliseconds now );
 
     private:

@@ -492,7 +492,7 @@ namespace sw
         /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. 저장소(`GameObjectRegistry::beginPlay`)가 부른다. */
         void beginPlay();
         /** @brief 게임플레이가 끝날 때 정리합니다(스냅샷 복원 전). 저장소(`GameObjectRegistry::endPlay`)가 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void endPlay();
         /** @brief 소유 컴포넌트를 모두 해제합니다(직렬화 복원용). 컴포넌트 틱 중이면 `removeComponent` 처럼 틱 뒤로 미룹니다. */
         void clearComponents();

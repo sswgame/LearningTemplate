@@ -136,10 +136,10 @@ namespace sw
     };
 
     /** @brief 우편 넣기와 레코드 형식 함수 모음입니다. 저장소 스레드에서 부릅니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_GAME_API ServiceMailStore
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static const ServiceRecordTable<ServiceMailStoreRecord>&        getMailTable();
         static const ServiceRecordTable<ServiceMailSentRecord>&         getSentTable();
         static const ServiceIndexTable&                                 getExpiryTable();
@@ -196,13 +196,13 @@ namespace sw
     private:
         static const ServiceIndexTable& getSentExpiryTable(); ///< "mail_sent_expiry" — 보낸 기록의 TTL 색인(`<만든 시각>/<보낸 키>`)
         /** @brief 재원에 맞는 기본 만료 처리를 반환합니다. 계정이 낸 첨부(플레이어 우편)는 반환하고, 그 밖(운영, 보상, 거래 반환)은 버립니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static ServiceMailExpiryAction getDefaultExpiryAction( const LedgerHolder& fundingHolder );
         /** @brief 보낸 기록(`mail_sent`)의 값인 우편 키에서 보낸 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 이고 그 기록은 지우지 않습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
         /** @brief 보낼 수 있는 우편이면 true 입니다. 글자, 개수, 길이, 재원 규칙을 봅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isValidMessage( const ServiceMailMessage& message );
     };
 } // namespace sw

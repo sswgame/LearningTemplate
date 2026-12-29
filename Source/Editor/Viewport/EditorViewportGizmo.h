@@ -22,11 +22,11 @@ namespace sw::editor
      * @details `EditorViewportClient` 와 미리보기 기즈모(`EditorPreviewGizmo`)가 값 멤버로 들고, 모으기(`EditorGizmoViewModel::gather`) → `draw` → 적용(`EditorGizmoViewModel::apply( getCommands() )`) 순으로 부른다.
      *          헤더는 ImGuizmo 를 include 하지 않습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class EditorViewportGizmo
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         EditorViewportGizmo();
 
         /**

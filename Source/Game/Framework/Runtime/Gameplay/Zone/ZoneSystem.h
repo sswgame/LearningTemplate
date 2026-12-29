@@ -37,11 +37,11 @@ namespace sw
      * @class ZoneSystem
      * @brief 매니저 하나에 하나씩 붙는 지역 컴포넌트의 프레임 일입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ZoneSystem final : public ISceneMainFrameSystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "ZoneSystem";
 
@@ -87,7 +87,7 @@ namespace sw
          * @brief 이번 프레임의 지역 일을 등록 순서로 합니다 — 볼륨(`updateZone`) → 접촉(`updateContacts`) → 점프 탈출(`updateRemoveStacksOnJump`) → 화면(`updateScreen`). 게임 스레드, 틱 밖(테스트도 부른다).
          * @details 볼륨과 접촉은 흐른 시간이 없으면(일시정지) 돌지 않는다 — 예전 틱이 `deltaTime <= 0` 에서 미루지 않던 규칙이다. 점프 탈출 · 화면은 시간과 무관하게 돈다(화면은 흐른 시간만큼 가중치를 옮긴다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void runFramePass( GameObjectManager& manager, GameSeconds deltaTime );
 
     private:

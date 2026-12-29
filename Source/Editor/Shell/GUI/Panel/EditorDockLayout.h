@@ -31,11 +31,11 @@ namespace sw::editor
     };
 
     /** @brief 메인 도크 레이아웃과 패널 가시성을 저장합니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class EditorDockLayout
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         EditorDockLayout();
 
         /** @brief State/Editor 아래의 imgui.ini 와 windows.json 경로를 정합니다. */
@@ -103,7 +103,7 @@ namespace sw::editor
          * @brief 도크스페이스 크기 @p dockspaceSize(화면 픽셀)를 기본 배치로 나눌 비율입니다. 글자 칸 @p textCellSize(숫자 "0" 의 폭 · 줄 높이)가 도크의 최소 폭 · 아래 도크 높이를 정한다.
          * @details 최소화한 창처럼 나눌 수 없게 작은 영역은 없음이다 — 0 으로 나누면 NaN 비율이 도크 트리에 굳고 첫 적용이 끝난 것으로 남았다. 부르는 쪽은 적용을 다음 프레임으로 미룬다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<EditorDefaultDockSplit> computeDefaultDockSplit( const float2& dockspaceSize, const float2& textCellSize );
 
     private:

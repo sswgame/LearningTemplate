@@ -68,11 +68,11 @@ namespace sw::editor
      *          지우기 요청 모으기 · 주석 더하기와 지우기 · 프레임 끝처럼 모든 그래프 패널에 같은 일은 이 클래스가 맡고(`collectRemovals` · `addRequestedComment` · `removeComments` · `finishCanvas`), 패널은 노드 그리기 · 링크 열거 · 모델 반영만 답한다.
      *          문서 틀이 다른 패널(미리보기 · 씬 컴포넌트 편집)도 멤버로 쓰므로 상속이 아니라 포함으로 나눈다. 언리얼 `FMaterialEditor` 가 미리보기 뷰포트와 `SGraphEditor` 를 함께 드는 것과 같다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorNodeGraph
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 부르는 모듈의 imgui-node-editor 사본에 현재 편집기를 거는 함수입니다. 캔버스를 가진 패널 .cpp 의 `&ax::NodeEditor::SetCurrentEditor` 다(그 주소가 곧 그 모듈의 사본). */
         using ModuleBindFunction = void ( * )( ax::NodeEditor::EditorContext* pContext );
 
@@ -323,7 +323,7 @@ namespace sw::editor
          * @brief 캔버스에 자리를 넣은 주석 id @p inoutUniqueSeeded 에서 @p listComment 에 없는 id 를 뺍니다. `drawComments` 가 그리기 전에 부른다.
          * @details 지운 상자(지우기 · 되돌리기)의 id 가 남으면 가장 큰 id 를 지운 뒤 더한 새 상자가 같은 id 를 받아 "이미 넣었다" 로 보이고, 지운 상자의 캔버스 자리에 그려졌다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment );
 
     private:

@@ -49,11 +49,11 @@ namespace sw
      * @class TerrainHeightLayerStack
      * @brief 지형 하나의 높이 레이어들(덮는 순서)입니다. 지형이 덮개로 들고(`TerrainComponent::setHeightOverlay`), 정적 함수가 지형을 받아 고친다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_ENGINE_API TerrainHeightLayerStack final : public TerrainHeightOverlay
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         TerrainHeightLayerStack();
 
         const vector<float32>& compose( const vector<float32>& listBase, uint32 resolution, const TerrainSampleRect& rect ) override;
@@ -73,11 +73,11 @@ namespace sw
 
     private:
         /** @brief @p terrain 에서 @p pSource 의 레이어를 빼고 그 자리를 다시 합칩니다. 마지막 레이어면 덮개도 뺀다. 없으면 false 입니다. 틱 밖에서만 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool removeLayer( TerrainComponent& terrain, const void* pSource );
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static TerrainHeightLayerStack* findMutable( const TerrainComponent& terrain );
 
         PROPERTY( NoSave )

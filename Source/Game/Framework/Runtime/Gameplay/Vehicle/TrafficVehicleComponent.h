@@ -70,7 +70,7 @@ namespace sw
         /** @brief 다음 차로를 고릅니다(없으면 빈 핸들). */
         void pickNextLane( const TrafficLaneComponent& lane );
         /** @brief 누가 운전석에 앉아 통행을 떠난 차인지 돌려줍니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isTaken() const { return _bTaken == SW_TRUE; }
 
     private:

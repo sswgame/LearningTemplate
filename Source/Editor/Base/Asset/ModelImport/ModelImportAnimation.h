@@ -33,10 +33,10 @@ namespace sw::editor
      * @struct ModelImportAnimation
      * @brief 스켈레톤 노드, 애니메이션 채널 읽기 · 평가, 균일 리샘플, 모프 가중치 곡선, 클립 부가 데이터(`<y>.clips.json`)를 읽습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct ModelImportAnimation
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 애니메이션 채널 하나를 통째로 읽은 것입니다. 키 시각, 값, 보간 방식을 담습니다. */
         struct ChannelData
         {
@@ -123,10 +123,10 @@ namespace sw::editor
          * @brief 길이 × 표본율 @p sampleSpan 을 올림한 구간 수입니다(1 이상).
          * @return 유한하지 않거나 `kMaxSampleIntervalCount` 를 넘으면 빈 값입니다(NaN 이 정수 변환 단언에 닿거나 큰 값이 거대한 할당이 되지 않게 한다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<uint32> tryCountSampleIntervals( float32 sampleSpan );
         /** @brief 채널 하나의 키 시각과 값을 접근자 단위로 통째로 읽습니다. 접근자를 읽지 못하거나 키 시각이 `isValidNextKeyTime` 을 어기면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ChannelData& outChannel );
     };
 } // namespace sw::editor

@@ -321,7 +321,7 @@ namespace sw
         void applyReplayEntries();
         /** @brief 월드 걸음 하나(@p worldDelta) 뒤의 AI · 알림 · 승패 로그 · 사냥 · 상태 타이머입니다. */
         void updateAfterWorldStep( GameSeconds worldDelta );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isMatchEnded() const { return getWorld().isMatchEnded(); }
 
     private:

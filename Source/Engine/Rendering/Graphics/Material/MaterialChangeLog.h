@@ -61,11 +61,11 @@ namespace sw
      *          주인이 사라질 때 `untrack` 해야 한다. 묻기(콜백)는 잠금 밖에서 한다(잎 잠금 규칙). 대신 `untrack` 는 그 주인을 묻는 중이면 끝날 때까지 기다려,
      *          묻는 동안 주인이 사라지지 않는다. 그래서 콜백 안에서 같은 주인을 `untrack` 하면 교착이다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MaterialPendingLoadTracker
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 주인의 늦은 일이 끝났는지입니다. */
         ENUM()
         enum class PollResult : uint8

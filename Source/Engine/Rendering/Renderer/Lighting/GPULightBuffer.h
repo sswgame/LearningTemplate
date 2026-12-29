@@ -95,11 +95,11 @@ namespace sw
      *          예전에는 바뀐 것이 없어도 프레임마다 펼치고(게임 스레드) · 베끼고(렌더 스레드) · 올렸다(상한이면 프로브 하나에 프레임당 8.4 MB).
      *          자리 번호(볼륨의 첫 프로브 · 반사 프로브의 첫 텍셀)는 펼치기 전에 정해진다 — 라이트 원소는 프레임마다 만들고 원소 묶음만 다시 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API LightProbeElementBuilder
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 이번 수집을 시작합니다(열쇠와 원본 목록을 비운다. 지난 묶음은 남는다). */
         void begin();
         /**
@@ -177,7 +177,7 @@ namespace sw
         /** @brief 원본 목록을 펼쳐 새 묶음을 만듭니다. */
         void rebuildElements();
         /** @brief 실시간 볼륨 하나가 프로브 버퍼에서 차지하는 원소 수(float4)입니다 — SH9 원소와 모먼트 묶음(`kLightProbeFloat4Count` 의 배수로 올림)의 합. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static uint32 computeRealtimeElementCount( uint32 probeCount );
 
     private:
@@ -199,11 +199,11 @@ namespace sw
      * @class GPULightBuffer
      * @brief 프레임 라이트 목록을 구조 버퍼에 업로드하고 SRV 를 보관합니다. 뷰마다의 라이트 그리드 버퍼(t12)도 함께 소유합니다. 렌더 스레드가 소유합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GPULightBuffer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief GPU 구간(`getGPULightBase` 부터 `getGPULightCount` 개)의 상한입니다 — 프레임 라이트 상한의 4분의 1입니다.
          * @details 라이트 버퍼는 [CPU 라이트][GPU 구간][그림자 타일] 순서입니다. GPU 구간은 컴퓨트(vfx_simulate.hlsl)가 파티클 라이트를 쓰는 자리이고, CPU 라이트 바로 뒤라서
@@ -364,7 +364,7 @@ namespace sw
          * @param inoutScratch 임시 목록(호출 사이에 쥐어 용량을 다시 쓴다)
          * @return 남은 원소 수
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outListSourceToKept, LightCullScratch& inoutScratch );
 
     private:

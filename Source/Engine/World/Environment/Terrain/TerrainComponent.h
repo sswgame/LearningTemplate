@@ -357,7 +357,7 @@ namespace sw
         /** @brief 낡은 청크 메시를 엔진 설정(`EngineConfig::_terrain`)의 프레임 한도만큼 다시 만듭니다. 설정 없는 씬이면 오류를 남기고 그대로 둡니다. */
         void rebuildStaleChunkMeshes();
         /** @brief 청크 (x, z) 의 지금 LOD 입니다. 범위 밖이면 0 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 getChunkLOD( uint32 chunkX, uint32 chunkZ ) const;
         /**
          * @brief 높이장과 스플랫을 다시 읽고 청크를 다시 만듭니다. 등록 전이면 데이터만 읽습니다.
@@ -365,7 +365,7 @@ namespace sw
          *          `reloadTerrainKeepingEdits` 를 쓴다.
          * @return 높이장과(정했으면) 레이어 가중치를 읽었으면 true 를 반환합니다(경로가 비었거나 읽지 못하면 false 이며, 그리지 않습니다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool reloadTerrain();
 
     private:

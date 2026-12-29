@@ -333,10 +333,10 @@ namespace sw
     };
 
     /** @brief 시나리오 하나입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct LoadBotScenario
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kMaxBotCount = 10000; ///< 한 프로세스가 띄울 봇 수의 상한(봇마다 연결 · 버퍼를 미리 잡는다) — 시나리오의 `_clients` 와 명령줄 `--clients` 가 함께 쓴다
 
         /** @brief 시나리오 · 보고서의 철자입니다(열거자 옆 글 `ENUMERATOR( Text )`). 읽기와 쓰기가 같은 글을 쓴다. */
@@ -368,7 +368,7 @@ namespace sw
         [[nodiscard]] bool hasAction( LoadBotAction action ) const;
 
     private:
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<LoadBotScenario> loadFromDetachedText( string_view jsonText );
     };
 } // namespace sw

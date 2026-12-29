@@ -28,11 +28,11 @@ namespace sw
      * @class GPUPassTimeline
      * @brief 지난 프레임의 GPU 타임스탬프 한 벌과 그것을 보고할 프로파일러 슬롯입니다. 렌더 스레드만 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GPUPassTimeline
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         GPUPassTimeline();
 
         GPUPassTimeline( const GPUPassTimeline& )            = delete;
@@ -67,7 +67,7 @@ namespace sw
          *          `GPU.Frame` 은 프레임의 첫 명령부터 마지막 패스 끝까지이고, 패스 합과의 차이가 프레임 그래프, 업로드, 배리어입니다.
          *          비동기 컴퓨트 큐가 적은 프레임 패스는 `GPU.<패스> (graphics overlap)` 구간을 더 냅니다 — 그 패스 시간 가운데 그래픽스 큐 패스와 겹친 몫입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void reportFrame( const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& listPass, const vector<RenderGraphPassDesc>& listFramePass );
 
     private:

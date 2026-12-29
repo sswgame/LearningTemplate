@@ -45,11 +45,11 @@ namespace sw
      *     client.pollRejections( listNotification ); // sequence 가 있으면 서버가 받지 않았다
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API RemoteCallClient : public NetTableHandler<RemoteCallClient, NetRemoteCallMessage::Table, NetMessageDirection::ToClient>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         RemoteCallClient();
 

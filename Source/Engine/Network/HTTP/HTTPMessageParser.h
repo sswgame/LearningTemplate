@@ -119,10 +119,10 @@ namespace sw
     };
 
     /** @brief 받은 응답 하나입니다. 전송이 실패하면(연결, TLS, 시한, 상한) 갈래가 `TransportFailed` 이고 상태 코드는 0 입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API HTTPClientResponse
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         vector<HTTPHeader> _listHeader{};
         SecretBuffer       _bodyBytes{}; ///< 토큰 응답(OAuth 액세스 토큰 · 서비스 계정 토큰)이 실린다. 응답이 사라질 때 지워지고 복사되지 않는다
         uint64             _requestID{ 0 };
@@ -162,7 +162,7 @@ namespace sw
     private:
         const HTTPHeader* findHeader( string_view name ) const;
         /** @brief HTTP 날짜(IMF-fixdate, `Sun, 06 Nov 1994 08:49:37 GMT`)를 유닉스 시각(밀리초)으로 읽습니다. 꼴이 다르면 비어 있습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<int64> parseDate( string_view text );
 
     private:

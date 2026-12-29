@@ -26,11 +26,11 @@ namespace sw
      * @class EngineDefaultAssetsSubsystem
      * @brief 엔진 데이터와 엔진 문화권 · 문자열, 엔진 기본 설정 표를 올리는 서브시스템입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API EngineDefaultAssetsSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "EngineDefaultAssets", MemoryTag::Asset );
 

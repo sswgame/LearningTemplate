@@ -331,7 +331,7 @@ namespace sw
          *          이미 합친 몸을 다시 조립하는 동안은 지난 합친 메시(LOD 있음)를 그대로 그린다. 조립이 합치지 못하고 끝나면(오류) 기다림이 풀려 원본 몸이 나타난다.
          *          언리얼 Mutable 은 생성 전 자리 메시(참조 메시 · 없음)를 고르게 하는데, 여기는 "없음" 하나다 — 원본 몸은 부품 없는 맨몸이라 자리 메시로 쓸 수 없다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isMergedMeshAwaited( bool bHasMergedParts, bool bMeshMerged, bool bAssemblyInFlight )
         {
             return bHasMergedParts && bMeshMerged == false && bAssemblyInFlight;
@@ -342,10 +342,10 @@ namespace sw
          * @details 피팅 전의 옷은 몸을 뚫고 나온다. 보임을 정하는 자리(`applyVisibility`)가 함께 묻는다 — 조립을 거는 자리에서만 숨기면 기다리는 동안 보임을
          *          바꾼 쪽(1인칭 · 슬롯 숨김)이 피팅 전의 옷을 드러낸다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isFitAwaited( bool bFittedPart, bool bBaked, bool bAssemblyInFlight ) { return bFittedPart && bBaked == false && bAssemblyInFlight; }
         /** @brief 살을 그리는 머티리얼(산란 엽, 눈 · 그물 아래층 제외)이면 true 입니다. 스타킹은 살 위의 옷이다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isSkinMaterial( const Material& material );
 
     private:

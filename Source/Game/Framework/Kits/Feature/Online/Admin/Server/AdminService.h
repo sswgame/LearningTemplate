@@ -61,11 +61,11 @@ namespace sw
     };
 
     /** @class AdminService @brief GM 명령 처리기입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API AdminService final : public OnlineProtocolService<AdminService, AdminProtocol>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         using LocalCallTable = OnlineLocalCallTable<OnlineResult<AdminReply>>; ///< 같은 프로세스의 호출도 원격과 같은 모양(공통 범주는 `_errorCode`)으로 받는다
         using ReplyDelegate  = LocalCallTable::ReplyDelegate;
 
@@ -119,9 +119,9 @@ namespace sw
         void completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply );
         void completeSeed( AdminServiceResult result, ServiceStoreCompletion completion );
         /** @brief 넘긴 키트의 완료를 거두고 대기 호출 수 지표를 냅니다. 서비스 틱이 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void update();
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
 
     private:

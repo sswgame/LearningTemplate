@@ -63,11 +63,11 @@ namespace sw
      * @brief 받은 스냅샷을 틱 순서로 보관하고, `sampleState` 로 화면 시각의 복제 객체 표본을 돌려줍니다.
      * @details 위치와 회전을 섞는 일은 게임이 한다(`NetSampleRatio` 의 규칙으로).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API ReplicationClient : public NetTableHandler<ReplicationClient, NetClientServerMessage::Table, NetMessageDirection::ToClient>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 스냅샷에서 받을 타입 번호 @p acceptedTypes 를 받습니다. 모음에 없는 번호가 오면 그 스냅샷은 깨진 메시지다(`NetSnapshot::readDelta`). */
         explicit ReplicationClient( const NetObjectTypeSet& acceptedTypes );
@@ -148,10 +148,10 @@ namespace sw
          * @details 못 실은 새 입력은 다음 메시지가 싣는다.
          *          입력이 `NetClientServerMessage::kMaxInputBytes` 를 넘으면 넣지도 보내지도 않고 false 를 반환한다. 같은 틱을 다시 내면 처음 값이 남는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool sendInput( uint32 tick, span<const uint8> listInput );
         /** @brief 그리는 서버 틱입니다. 보간 지연만큼 과거이며 소수이고, 프레임 안에서 바뀌지 않습니다. 스냅샷을 받기 전에는 0 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float64 getRenderTick() const { return _renderClock.hasSample() ? _renderClock.getRenderTick() : 0.0; }
 
     private:

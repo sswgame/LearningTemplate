@@ -166,11 +166,11 @@ namespace sw
     };
 
     /** @class SceneNavigationSubsystem @brief 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SceneNavigationSubsystem : public ISceneSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 레지스트리에 없는 자리입니다. */
         static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
@@ -408,22 +408,22 @@ namespace sw
         /** @brief 경로 — 거름을 줍니다. */
         NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter, NavPath& outPath ) const;
         /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         INavCrowd* findCrowd( const hashed_string& agentType ) const;
         /** @brief 쿠킹본에서 읽었으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isLoadedFromCooked( const hashed_string& agentType ) const;
         /** @brief 베이크하는 중이거나 줄에 선 타일 수입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 getPendingTileCount() const;
         /** @brief 씬 소스 경로 — 쿠킹본(`<씬>.navmesh`)을 찾는 데 씁니다(`Scene::instantiate`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setSourcePath( string_view path ) { _sourcePath = string{ path }; }
         /**
          * @brief 에이전트 종류의 내비메시를 지금 마련합니다(쿠킹본 또는 베이크). 게임 스레드에서만 부릅니다. 모르는 종류 · 기하 없음이면 nullptr 입니다.
          * @details 갱신이 플레이 시작에 부르는 것과 같습니다 — 테스트 · 도구가 갱신을 기다리지 않을 때 씁니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const INavMesh* ensureNavMesh( const hashed_string& agentType );
 
     private:

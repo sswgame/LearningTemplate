@@ -59,11 +59,11 @@ namespace sw
     };
 
     /** @brief 이번 프레임 렌즈 플레어 스프라이트의 버퍼 소유자입니다(렌더 스레드). */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API LensFlareSpriteBuffer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 요청들을 스프라이트로 펼칩니다(빛마다 원소 수만큼, 화면 밖 · 카메라 뒤 · 감쇠 0 인 빛은 뺀다).
          * @param aspect 주 시점의 가로 / 세로 — 크기(화면 높이 비율)를 NDC 로 옮긴다
@@ -89,13 +89,13 @@ namespace sw
          * @brief 빛을 뷰-투영으로 투영합니다. 결과는 NDC xy 와 장치 깊이(방향광 1)입니다.
          * @return 카메라 뒤이거나 화면(NDC [-1, 1]²) 밖 · 깊이 범위 밖이면 false — 그 빛은 플레어가 없다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool projectLight( const LensFlareRequest& request, const float4x4& viewProj, float3& outNdcDepth );
         /** @brief 가장자리 감쇠입니다 — 화면 끝까지의 거리(1 - max(|x|, |y|))를 폭 @p edgeFade 로 나눠 [0, 1] 로. 폭이 0 이면 화면 안은 1 이다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static float32 computeEdgeFade( const float2& ndc, float32 edgeFade );
         /** @brief 원소의 NDC 가운데입니다 — 빛(0)에서 화면 가운데(1)를 지나는 축 위의 자리. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static float2 computeElementCenter( const float2& lightNdc, float32 axisPosition );
 
     private:

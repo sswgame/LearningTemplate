@@ -70,11 +70,11 @@ namespace sw
      * @class ChatWordFilter
      * @brief 금칙어 필터입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API ChatWordFilter
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ChatWordFilter();
 
         /**
@@ -99,7 +99,7 @@ namespace sw
         optional<int32> findChild( int32 nodeIndex, uint32 codepoint ) const;
         void            computeFailLinks();
         /** @brief 낱말 목록으로 자동자를 만들고 들어간 낱말 수를 반환합니다. 빈 낱말, 건너뛸 글자만 있는 낱말, 잘못된 UTF-8 낱말은 버립니다. 정규화는 @p normalizer 를 복사해 둔다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 initialize( const vector<string>& listWord, ChatFilterMode mode, const ChatTextNormalizer& normalizer );
 
     private:

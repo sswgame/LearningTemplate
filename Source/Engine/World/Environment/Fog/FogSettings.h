@@ -66,7 +66,7 @@ namespace sw
          * @brief 눈 @p eye 에서 점 @p point 까지 시선 위의 광학 두께(밀도의 선적분)입니다. 안개 셰이더와 같은 파일(fog_height_math.hlsli)의 식을 부른다.
          * @details 시작 거리 안쪽은 뺀다. 높이 감쇠가 0 이거나 시선이 수평에 가까우면(지수 인자가 0 에 가까우면) 길이 × 밀도다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         float32 computeOpticalDepth( const float3& eye, const float3& point ) const;
     };
 } // namespace sw

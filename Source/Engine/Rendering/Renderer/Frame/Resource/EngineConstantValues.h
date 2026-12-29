@@ -23,11 +23,11 @@ namespace sw
      * @details 조회는 이름 번호의 표라 값의 수와 무관하다 — 상수 버퍼를 올릴 때 셰이더 멤버마다, 패스를 시작할 때 값마다 부르므로 차례로 찾으면 상수 수의 제곱으로 는다
      *          (유니티 프로퍼티 시트의 이름 id → 칸 표 자리).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API EngineConstantValues
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kMaxValueBytes = 64; ///< float4x4 하나 크기
 
         /**

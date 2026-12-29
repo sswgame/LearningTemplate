@@ -38,11 +38,11 @@ namespace sw
      *          파일에는 프레임마다 덩이 하나(틱 = 프레임 번호, 바이트 = `dt f32 · 이벤트 수 u32 · RawInputEvent` 그대로)를 쓴다. 배치가 다른 빌드의 녹화는 `ReplayFile` 의 빌드 id 가 거절한다.
      *          언리얼에는 같은 자리가 없다(Gauntlet 은 자동화 스크립트, DemoNetDriver 는 패킷). 유니티 Input System 의 `InputEventTrace` 가 같은 일을 한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_ENGINE_API ReplayRawInputTrack final : public IVirtualInputSource
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ReplayRawInputTrack();
         ~ReplayRawInputTrack() override = default;
 
@@ -96,10 +96,10 @@ namespace sw
 
     private:
         /** @brief 프레임마다 `RawInput` 덩이 하나를 @p outFile 에 더합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void writeChunks( ReplayFile& outFile ) const;
         /** @brief @p file 의 `RawInput` 덩이를 프레임 순서로 읽습니다(다른 트랙은 건너뜁니다). 덩이가 깨졌으면 로그를 남기고 false 이며 이 트랙은 그대로입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool readChunks( const ReplayFile& file, string_view sourceName );
 
     private:

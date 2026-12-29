@@ -197,7 +197,7 @@ namespace sw
          *          단계는 게임 입력만으로 정해져(`SignificanceSubsystem`) 서버 · 클라이언트 · 리플레이가 같은 프레임에 놓고 세운다. `SignificanceComponent` 가 없는 오브젝트는 늘 쥔다.
          *          언리얼 Mass 가 먼 개체를 액터 대신 충돌 없는 인스턴스 표현으로 내리는 자리다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isHitZoneActive() const;
 
     private:

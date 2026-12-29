@@ -32,10 +32,10 @@ namespace sw::editor
      * @struct ModelImportMaterial
      * @brief VRM 툰 머티리얼을 읽고, 합친 메시를 (머티리얼, 1인칭 가시성) 구간으로 나누고, 구간 텍스처 원본과 머티리얼 파일을 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct ModelImportMaterial
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief VRM 이면 glTF 머티리얼마다 툰 머티리얼 값을 읽습니다(0.x 는 `extensions.VRM.materialProperties`, 1.0 은 `VRMC_materials_mtoon`).
          * @param outListToon glTF 머티리얼 순서의 툰 머티리얼입니다. VRM 이 아니면 비어 있습니다.
@@ -122,10 +122,10 @@ namespace sw::editor
          * @details 두 글은 같은 견본을 읽어 고친 것이라 안 고친 속성의 글자가 같다. 칸 형식은 적지 않는다 — 셰이더 리플렉션이 정한다.
          * @return 글을 읽지 못하면 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool tryMakeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText );
         /** @brief 리맵한 슬롯의 글입니다 — 손 머티리얼 @p materialReference(GUID 참조)를 부모로 가리키고 차이가 없다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static string makeRemapMaterialText( string_view fileStem, string_view materialReference );
     };
 } // namespace sw::editor

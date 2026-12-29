@@ -16,11 +16,11 @@ namespace sw
      * @class AutomationReadiness
      * @brief 조건 하나의 지금 상태입니다 — 준비됨 · 해당 없음 · 진행 중(진척 수와 무엇을 기다리는지 한 줄). 기본 생성자가 없어 셋 중 하나를 골라야 한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class AutomationReadiness
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ENUM()
         enum class State : uint8
         {

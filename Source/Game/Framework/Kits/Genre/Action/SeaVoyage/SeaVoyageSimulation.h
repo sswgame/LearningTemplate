@@ -259,10 +259,10 @@ namespace sw
         /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
         int32 findSiteAround( float32 radiusScale ) const;
         /** @brief 조타 AI — 멀면 다가가고 사거리 안이면 현측을 돌립니다. @p outRudder 는 -1..1(+ 오른쪽)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle );
         /** @brief 선원 @p crew 명에게 일을 나눕니다 — 구멍 막기, 물 푸기, 나머지는 포(승선 중이면 모두 싸운다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding );
 
     private:

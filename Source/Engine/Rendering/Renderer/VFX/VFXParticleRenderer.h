@@ -45,11 +45,11 @@ namespace sw
     class FramePSOManager;
     struct RHIPipelineStateDesc;
 
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API VFXParticleRenderer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 입자 PSO 의 서술입니다 — 투명 패스 PSO 의 렌더 상태(@p transparentDesc)를 물려받고 셰이더만 입자 셰이더 @p shaderPath 로 바꾼다(미리 곱한 알파 · 깊이 쓰기 없음 · 양면). */
         [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath );
 
@@ -101,7 +101,7 @@ namespace sw
          * @brief CPU 방출기 하나의 그리기 인스턴스 수입니다. 띠는 이웃 입자 둘이 한 마디라 입자 수보다 하나 적고, 입자가 둘 못 되면 0 이다(그리지 않는다).
          * @details 빌더가 둘 이상만 싣는다는 약속에 기대면 0 개 띠의 `count - 1` 이 2^32 - 1 인스턴스가 된다. 그래서 여기서 막는다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static uint32 computeCPUInstanceCount( bool bRibbon, uint32 particleCount ) { return bRibbon ? ( particleCount >= 2u ? particleCount - 1u : 0u ) : particleCount; }
         /**
          * @brief CPU 방출기마다의 입자를 @p pDestination 의 그 방출기 시작 칸에 씁니다(GPU 방출기는 건너뛴다).
@@ -110,7 +110,7 @@ namespace sw
          * @param listBatchBase 방출기마다의 시작 칸(@p listBatch 와 같은 길이, GPU 방출기 칸은 읽지 않는다)
          * @param pDestination 모든 CPU 방출기의 구간이 드는 만큼 쓸 수 있는 자리
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void copyCPUParticles( const vector<GPUParticleBatch>& listBatch, const vector<uint32>& listBatchBase, GPUParticle* pDestination );
 
     private:

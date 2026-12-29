@@ -12,7 +12,7 @@
  *   - 직접 만든 컨테이너: 타입에 REFLECT_CONTAINER(...) 한 번 → 필드는 PROPERTY() 만
  *   - StaticType 필요: REFLECT_BODY()
  *   - 기반이 virtual getTypeInfo() 를 둔 파생(위젯 · 화면 · 뷰모델 · 어빌리티): REFLECT_BODY( Override )
- *   - `REFLECT( DevOnly )` 형식의 몸통: REFLECT_BODY( DevOnly ). 옵션은 새 매크로가 아니라 괄호 안 지정자다
+ *   - `REFLECT( DevReflect )` 형식의 몸통: REFLECT_BODY( DevReflect ). 옵션은 새 매크로가 아니라 괄호 안 지정자다
  *   - 인터페이스 내보내기: `PROPERTY( Interface = I ) XxxPort<주인> _port{ *this };`
  *   - std:: / int32 등: ReflectBuiltins.xxx (TypeInfo 는 ReflectBuiltins.gen.cpp)
  *   - 엔진 컴포넌트: REFLECT_BODY() (Component 를 상속하면 팩토리가 자동 등록됩니다)
@@ -190,8 +190,8 @@ namespace sw::generated
         static const ::sw::TypeInfo* StaticType();                                                                                      \
         const void*                  swReflectSelf() const
 
-    #define SW_REFLECT_BODY_()        SW_REFLECT_BODY_MARK( "" )
-    #define SW_REFLECT_BODY_DevOnly() SW_REFLECT_BODY_MARK( "DevOnly" )
+    #define SW_REFLECT_BODY_()           SW_REFLECT_BODY_MARK( "" )
+    #define SW_REFLECT_BODY_DevReflect() SW_REFLECT_BODY_MARK( "DevReflect" )
     /** @brief 파서 모드의 `StaticType()` · `getTypeInfo` 는 선언만 둡니다(`.cpp` 입력이 `T::StaticType` 을 부른다). */
     #define SW_REFLECT_BODY_Override()                      \
         const ::sw::TypeInfo* getTypeInfo() const override; \
@@ -233,10 +233,10 @@ namespace sw::generated
         auto                                      swReflectSelf() const -> decltype( this )
 
     /**
-     * @brief `REFLECT( DevOnly )` 형식의 몸통(`REFLECT_BODY( DevOnly )`)입니다. 개발 구성에서는 `REFLECT_BODY()` 와 같고, 배포 구성에서는 아무것도 내지 않는다(`StaticType()` · 캐시 칸 · friend 가 없다).
+     * @brief `REFLECT( DevReflect )` 형식의 몸통(`REFLECT_BODY( DevReflect )`)입니다. 개발 구성에서는 `REFLECT_BODY()` 와 같고, 배포 구성에서는 아무것도 내지 않는다(`StaticType()` · 캐시 칸 · friend 가 없다).
      * @details 배포에서 `StaticType()` 이 없으니 그 형식의 `StaticType()` 을 부르는 코드는 개발 구성 코드(테스트 · 개발 도구)뿐이어야 한다. 언리얼 `WITH_EDITOR` 감싼 `UPROPERTY` 가 있는 자리다.
      */
-    #define SW_REFLECT_BODY_DevOnly() SW_DEV_ONLY_DECL( SW_REFLECT_BODY_() )
+    #define SW_REFLECT_BODY_DevReflect() SW_DEV_ONLY_DECL( SW_REFLECT_BODY_() )
 
     /**
      * @brief 기반이 `virtual getTypeInfo()` 를 둔 리플렉트 형식(위젯 · 화면 · 뷰모델 · 어빌리티)의 몸통(`REFLECT_BODY( Override )`)입니다. 자기 `StaticType()` 을 답한다.
@@ -251,7 +251,7 @@ namespace sw::generated
         SW_REFLECT_BODY_()
 #endif
 
-/** @brief 리플렉트 형식의 몸통 첫 줄입니다. 지정자는 없음 · `DevOnly` · `Override` 가운데 하나입니다(위의 `SW_REFLECT_BODY_*`). */
+/** @brief 리플렉트 형식의 몸통 첫 줄입니다. 지정자는 없음 · `DevReflect` · `Override` 가운데 하나입니다(위의 `SW_REFLECT_BODY_*`). */
 #define REFLECT_BODY( ... ) SW_REFLECT_BODY_##__VA_ARGS__()
 
 // 편집기에서만 인자 키 완성 · 오타 오류를 준다 — clangd(.clangd 가 SW_REFLECT_INTELLISENSE 를 정의)만 읽는다. 빌드와 생성기는 읽지 않는다.

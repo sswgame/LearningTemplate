@@ -25,13 +25,13 @@
 
 namespace sw
 {
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API StreamNetTransport final : public INetTransport
     {
         friend class StreamHandlerRelay<StreamNetTransport>;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @param pStream 나를 스트림 전송(소유권을 받는다). `listen` · `connect` 가 초기화한다. */
         explicit StreamNetTransport( unique_ptr<IStreamTransport> pStream );
         ~StreamNetTransport() override;
@@ -74,7 +74,7 @@ namespace sw
         /** @brief 클라이언트 — 걸려 있는 연결이 없으면 하나 겁니다. */
         void startConnect();
         /** @brief 연결을 모두 닫습니다. 기다리는 스레드를 멈춘 뒤에 부릅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void close();
 
     private:

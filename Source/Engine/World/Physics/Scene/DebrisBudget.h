@@ -23,11 +23,11 @@ namespace sw
     };
 
     /** @class DebrisBudget @brief 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API DebrisBudget
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 새 주인 번호를 냅니다. */
         [[nodiscard]] DebrisOwnerID addOwner();
         /** @brief 주인의 바디와 넘긴 몫을 모두 지웁니다(주인이 바디를 모두 놓을 때). */
@@ -63,7 +63,7 @@ namespace sw
         /** @brief 주인 @p owner 의 몫 `[first, end)` 자리입니다. */
         pair<size_t, size_t> findOwnerRange( DebrisOwnerID owner ) const;
         /** @brief 올라 있는 바디 수입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 getBodyCount() const { return static_cast<uint32>( _listRecord.size() ); }
 
     private:

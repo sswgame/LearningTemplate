@@ -66,10 +66,10 @@ namespace sw
      *          Windows 는 복사본마다 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)를 쓰고, 리눅스는 파일 하나(`<모듈>_<번호>.so`)입니다.
      *          복사본 이름의 일련번호와 세대 번호는 프로세스 하나에 하나씩 오릅니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct ModuleShadowCopy
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /**
          * @brief 이 프로세스의 섀도 복사본 폴더 `<실행 뿌리>/ModuleShadow/<pid>` 입니다. 쓰는 쪽이 처음 쓸 때 만듭니다.
@@ -127,7 +127,7 @@ namespace sw
 
     private:
         /** @brief 확장자 없는 복사본 이름을 만듭니다(예: `SWGame_3`). 경로를 짧게 두려고 원본 시각 같은 칸은 넣지 않는다 — Windows 복사본 경로가 실행 뿌리 아래라 길다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string makeCopyName( string_view moduleName, uint32 serial );
         /**
          * @brief 모듈 라이브러리 바이트 @p bytes 에 지연 import 가 있으면 원인을 남기고 true 를 반환합니다 — 그런 라이브러리는 올리지 않습니다.
@@ -135,7 +135,7 @@ namespace sw
          *          `__delayLoadHelper2` 호출의 홈 공간에 저장해, 첫 호출이 묶으면 그 호출의 float 인자가 망가진다.
          *          빌드는 `/DELAYLOAD` 를 쓰지 않는다. 산출물을 보는 테스트는 없어(옛 `ArchitectureTest` 검사는 사라졌다) 이것이 그 규칙을 어긴 라이브러리를 올리기 전에 거절하는 유일한 그물이다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool shouldRejectDelayImports( string_view moduleName, string_view modulePath, const vector<uint8>& bytes );
     };
 } // namespace sw

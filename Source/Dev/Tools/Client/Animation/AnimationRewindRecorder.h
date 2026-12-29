@@ -81,11 +81,11 @@ namespace sw
      * @class AnimationRewindRecorder
      * @brief `AnimationSubsystem` 하나에 하나입니다. 게임 스레드에서만 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API AnimationRewindRecorder
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         AnimationRewindRecorder();
 
         /** @brief @p system 에 붙은 기록기입니다. 관찰자 등록이 없으면 nullptr 입니다. */
@@ -145,13 +145,13 @@ namespace sw
         /** @brief 기록을 비웁니다. */
         void clear();
         /** @brief 기록을 켜고 끕니다. 끄면 기록을 비웁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setEnabled( bool bEnabled );
         /** @brief 남길 시간(초)입니다. 줄이면 오래된 것부터 버립니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setWindowSeconds( Duration seconds );
         /** @brief 포즈를 압축합니다(테스트가 오차를 측정한다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame );
 
     private:

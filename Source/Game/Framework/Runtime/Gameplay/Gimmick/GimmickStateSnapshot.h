@@ -80,7 +80,7 @@ namespace sw
          * @brief 오브젝트 이름의 키입니다(대소문자를 가리지 않는 64 비트 해시).
          * @details 롤백 · 넷 스냅샷에 실리는 키라 32 비트 이름 해시(`hashed_string::getHash`)면 오브젝트 수만 개에서 충돌이 흔하다. 칸은 처음부터 uint64 였다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint64 makeOwnerKey( const hashed_string& objectName ) { return Hash::compute( objectName.view(), TextCase::IgnoreCase ); }
     };
 } // namespace sw

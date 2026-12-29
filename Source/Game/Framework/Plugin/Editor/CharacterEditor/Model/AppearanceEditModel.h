@@ -34,11 +34,11 @@ namespace sw::editor
      * @class AppearanceEditModel
      * @brief 외형 선택 하나와 그 편집 기록입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class AppearanceEditModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         using InteractionDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::InteractionDelegate;
 
         /**
@@ -119,10 +119,10 @@ namespace sw::editor
 
         bool setColor( const hashed_string& parameter, const float4& color );
         /** @brief 선택을 통째로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다(문서를 열 때). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setSelection( const AppearanceSelection& selection );
         /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
 
     private:

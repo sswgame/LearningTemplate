@@ -79,13 +79,13 @@ namespace sw
      *          화면 크기는 경계 구의 지름이 화면 높이에서 차지하는 비율이다(`LODView::computeScreenSize`). 빠진 본은 레퍼런스 포즈로 부모를 따라가며, 스키닝에는 그대로 쓰인다.
      *          모르는 키, 스켈레톤에 없는 본 이름, 핵심 본(과 그 부모 사슬)을 빼는 단계는 오류다(`tryComputeMasks` · `tryComputeRequiredMask`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SkeletonBoneLOD
     {
         friend struct AssetTypeLoader;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 본 LOD 파일의 확장자입니다. */
         static constexpr string_view kExtension = ".bonelod.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -137,7 +137,7 @@ namespace sw
         /** @brief 펼친 글을 읽습니다. */
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
         /** @brief XML 을 읽습니다. `_base` 의 부모는 @p source 에서 읽습니다(테스트 · 쿠커). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source );
 
     private:

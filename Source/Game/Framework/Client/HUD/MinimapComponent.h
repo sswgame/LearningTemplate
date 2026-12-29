@@ -72,7 +72,7 @@ namespace sw
         /** @brief 캡처 카메라를 이 오브젝트 위에서 내려다보게 놓습니다(높이는 카메라의 것). */
         void placeCaptureCamera( GameObjectManager& manager ) const;
         /** @brief 표시 @p target(월드)이 놓일 자리(패널 반 크기의 비율)입니다. @p yaw 는 위로 둘 방향(라디안, 0 = +Z)입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static MinimapPlacement computePlacement( const float3& center, float32 yaw, float32 range, const float3& target );
 
     private:

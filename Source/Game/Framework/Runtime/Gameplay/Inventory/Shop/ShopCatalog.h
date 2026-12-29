@@ -230,11 +230,11 @@ namespace sw
      *          한 개를 팔 때마다 시세가 `saturation` 만큼 떨어진다(하한은 `minSellFactor`). `advanceDay` 가 시세를 되돌리고 `restockDays` 마다 재입고한다.
      *          사기와 팔기는 전부 성공하거나 아무것도 바뀌지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ShopManager
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "SHOP" };
 
         /**
@@ -317,7 +317,7 @@ namespace sw
         /** @brief 그 아이템의 매입 시세입니다. 1 이면 보통입니다. */
         float32 getSellFactor( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief @p count 개를 지금 팔면 받는 돈입니다. 시세 하락을 반영합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int64 computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const;
 
     private:

@@ -331,7 +331,7 @@ namespace sw
          * @brief @p definition 이 지금 인스턴스에서 들어갈 수 있는 방식인지 봅니다 — 넷 세션이 열렸으면(@p bNetSessionActive) 씬 전환은 거절한다(폴백 없음). 씬이 서기 전 첫 진입은 세션을 가르지 않아 열린 것으로 치지 않는다.
          * @return 거절이면 알리고 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive );
 
     private:

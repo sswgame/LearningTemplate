@@ -478,7 +478,7 @@ namespace sw
         float2          findSitePosition( const hashed_string& siteID ) const;
         void            settle();
         /** @brief 얻은 능력 수입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다). 열기 전에도 읽는 곳은 `findAbilityCount` 다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getAbilityCount() const { return static_cast<int32>( requireRun()._abilities.getAbilities().size() ); }
 
     private:

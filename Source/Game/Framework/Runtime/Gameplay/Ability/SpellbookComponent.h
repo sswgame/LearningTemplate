@@ -143,16 +143,16 @@ namespace sw
         AbilitySystemComponent* findNearestOther() const;
         int32                   countWords( const hashed_string& shoutID ) const;
         /** @brief 효과 하나의 마나 비용입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration );
         /** @brief 새긴 주문을 씁니다. 주문이 없거나 마나가 모자라거나 맞힐 상대가 없으면 false 이고 마나를 쓰지 않습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool cast();
         /** @brief 재사용 대기를 흘립니다(틱). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void advanceShoutCooldown( GameSeconds deltaTime ) { (void)_shoutCooldown.update( deltaTime ); }
         /** @brief 고른 외침을 배운 단어 수만큼 외칩니다. 배운 것이 없거나 재사용 대기 중이거나 맞힐 상대가 없으면 false 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool shout();
 
     private:

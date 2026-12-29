@@ -62,11 +62,11 @@ namespace sw
      * @class ReplayFile
      * @brief 머리의 빌드 id 와 더한 순서의 덩이 목록입니다. 게임 스레드 하나에서 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ReplayFile
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kFormat{ "SWRP" };
         /** @brief 머리 바이트 수입니다(표 · 판 · 빌드 id · CRC). */
         static constexpr size_t kHeadBytes = FormatDesc::kHeadBytes + sizeof( uint64 ) + sizeof( uint32 );
@@ -106,7 +106,7 @@ namespace sw
          * @brief 머리 · 덩이 · 끝 표시를 @p outBytes 에 씁니다(덮어씀).
          * @details 디스크에 두는 일은 이 형식이 하지 않는다(언리얼 `INetworkReplayStreamer` 가 그릇을 고르는 자리). 시나리오 단계 `ReplayStopRecording` · 명령줄 `-replayRecord` 는 경로 파일로, 플레이어 리플레이는 `ILocalStore` 슬롯으로 둔다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void write( vector<uint8>& outBytes ) const;
 
     private:

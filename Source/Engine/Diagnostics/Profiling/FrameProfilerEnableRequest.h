@@ -38,11 +38,11 @@ namespace sw
      * @details 앞 단계 명령이 켠 계측이 뒤 단계에 남으면 체인에서만 지는 결함이 된다. 옛 켜기 칸(`ToolState<bool>`)이 되돌리던 몫을 요청으로 옮기면서 되돌리기도 함께 걸었다.
      *          창 · 세션처럼 제 수명이 있는 쪽은 `FrameProfilerEnableRequest` 를 쥐고 그만둘 때 놓는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class FrameProfilerToolEnableRequest final : public ToolStateSlot
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief @p profiler 의 도구 상태 목록에 겁니다. 이 머리에서는 프로파일러 형식이 덜 정의돼 바탕 형식(`Subsystem`)으로 바꾸는 몸통은 .cpp 에 둔다. */
         SW_API explicit FrameProfilerToolEnableRequest( FrameProfilerSubsystem& profiler );
 

@@ -38,11 +38,11 @@ namespace sw::editor
      *          게임이 만든 컴포넌트)는 기본 반지름으로 검사한다. 주 컴포넌트(`getPrimarySceneComponent()`)만 보면 게임이 만든 컴포넌트를 클릭으로 집을 수 없다.
      *          ImGui 를 쓰지 않으므로 단위 테스트(`Test/Unit/`) 가 실제 씬으로 검증한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class EditorViewportRayPick
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 기본 반지름입니다. 경계를 선언하지 않은 컴포넌트만 이 크기로 집습니다(선언한 컴포넌트에 쓰면 피벗 둘레 빈 곳이 집힌다). */
         static constexpr float32 kFallbackRadius = 0.35f;
 
@@ -72,7 +72,7 @@ namespace sw::editor
          */
         static bool rayHitsAxisPlane( const Ray& ray, uint32 axisIndex, float3& outPoint );
         /** @brief 보기 차원 @p dimension 의 바닥 축입니다 — 2D 는 Z(XY 평면), 3D 는 Y(XZ 평면)다. 자 · 애셋 드롭 · 맥락 메뉴 자리가 같은 바닥을 쓴다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 getGroundAxis( ViewDimension dimension ) { return dimension == ViewDimension::Flat2D ? 2u : 1u; }
     };
 } // namespace sw::editor

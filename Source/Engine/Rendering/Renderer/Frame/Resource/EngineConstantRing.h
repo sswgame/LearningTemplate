@@ -118,11 +118,11 @@ namespace sw
      * @class EngineConstantRing
      * @brief 패스와 드로우 상수 버퍼 슬롯의 소유자입니다. 만들고(initialize, ensureCapacity), 나눠 주고(allocate), 놓습니다(release).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API EngineConstantRing
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 슬롯 하나입니다. 덩어리 버퍼의 구간(쓰기 · `IRHIPassCommandList::updateConstantBufferSlice`)과 그 구간 디스크립터(바인딩 · 칸 가르기)다. */
         struct Slot
         {
@@ -211,7 +211,7 @@ namespace sw
          * @details 버퍼 생성과 bindless 등록은 레지스트리를 바꾸므로 병렬 기록 중에는 할 수 없습니다
          *          (IRHIDevice::setParallelRecording). 묶음이 여럿이면 모두 같은 수로 키운다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void ensureCapacity( IRHIDevice* pDevice, uint32 needed );
 
     private:

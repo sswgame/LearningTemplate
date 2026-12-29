@@ -319,11 +319,11 @@ namespace sw
      * @class GuildLogic
      * @brief 길드 로직입니다. 서비스 스레드에서 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API GuildLogic
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static const ServiceRecordTable<GuildStoreRecord>&                getGuildTable();              ///< "social_guild" 이다
         static const ServiceRecordTable<GuildMemberStoreRecord>&          getMemberTable();             ///< "social_guild_member" 이다
         static const ServiceLinkTable&                                    getAccountGuildTable();       ///< "social_account_guild" 이다
@@ -386,7 +386,7 @@ namespace sw
         void applyServiceResult( const GuildRequest& request, uint64 requestTag, GuildResult&& result );
         void raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Type type, UnixMilliseconds now );
         /** @brief 경험치에 맞는 레벨입니다(1 부터). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 computeLevel( int64 experience ) const;
 
     private:

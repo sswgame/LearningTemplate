@@ -64,11 +64,11 @@ namespace sw
     };
 
     /** @class DestructionState @brief 파일 머리말을 참고하세요. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API DestructionState
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 무너짐 계산을 반복하는 상한입니다. 연결이 한 번 끊기면 하중이 다시 흐르기 때문입니다. */
         static constexpr uint32 kMaxSupportPass = 8;
@@ -172,7 +172,7 @@ namespace sw
         /** @brief 그룹 번호의 인덱스를 반환합니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findGroupIndex( uint32 groupID ) const;
         /** @brief 처음 상태로 되돌립니다(같은 그래프, 테이블, 앵커). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void reset();
 
     private:

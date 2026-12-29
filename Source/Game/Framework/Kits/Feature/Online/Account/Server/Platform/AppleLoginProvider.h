@@ -40,11 +40,11 @@ namespace sw
      * @class AppleLoginProvider
      * @brief 애플 로그인 제공자입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API AppleLoginProvider final : public IPlatformLoginProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kAudience         = "https://appleid.apple.com";
         static constexpr const utf8* kDefaultTokenURL  = "https://appleid.apple.com/auth/token";
         static constexpr const utf8* kDefaultRevokeURL = "https://appleid.apple.com/auth/revoke";
@@ -85,7 +85,7 @@ namespace sw
         /** @brief 교환 · 철회 · client secret 이 쓰는 client id 입니다(`clientIDs` 의 첫 값). 설정 검사(`isValidSettings`)가 빈 목록을 막는다. */
         const string& getClientID() const;
         /** @brief 지금 쓸 client secret(JWT)을 반환합니다. 서명하지 못하면 빈 값입니다. 테스트가 봅니다. @p now 는 `iat` · `exp` 의 유닉스 시각입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SecretText makeClientSecret( UnixMilliseconds now );
 
     private:

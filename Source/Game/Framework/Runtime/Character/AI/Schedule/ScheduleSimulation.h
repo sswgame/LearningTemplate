@@ -170,11 +170,11 @@ namespace sw
      *     const NPCScheduleView view = schedules.getNPCView( npcIndex ); // 위치, 활동, 애니메이션
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ScheduleSimulation
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief NPC 에게 쌓인 끼어들기 하나입니다(`pushInterruption`). */
         struct Interruption
         {
@@ -375,9 +375,9 @@ namespace sw
         void updateNearRoutes();
         void popExpiredInterruptions( int32 npcIndex, int32 minute );
         void resumeNPC( int32 npcIndex );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void shutdown();
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isAppointmentMet( const hashed_string& appointmentID ) const;
 
     private:

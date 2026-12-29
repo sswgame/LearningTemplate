@@ -29,10 +29,10 @@
 namespace sw
 {
     /** @brief PROXY protocol v2 머리 하나입니다. 해석(`parse`)과 쓰기(`appendIpv4`)가 이 형식의 일입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API ProxyProtocolHeader
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kSignatureSize   = 12;
         static constexpr int32 kFixedSize       = 16;  ///< 서명 + 판/명령 + 주소족 + 길이
         static constexpr int32 kMaxHeaderSize   = 536; ///< 고정부 + 명세의 최대 주소(UNIX 216 B) + TLV 여유 — 이보다 긴 머리는 거절한다
@@ -47,7 +47,7 @@ namespace sw
 
     private:
         /** @brief TCP over IPv4 PROXY 머리를 @p outBytes 뒤에 씁니다(테스트 · 프록시 흉내). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void appendIpv4( vector<uint8>& outBytes, const NetAddress& source, const NetAddress& destination );
     };
 

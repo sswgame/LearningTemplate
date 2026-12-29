@@ -309,7 +309,7 @@ namespace sw
 
     private:
         /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool hasField( SequenceItemField field ) const;
     };
 

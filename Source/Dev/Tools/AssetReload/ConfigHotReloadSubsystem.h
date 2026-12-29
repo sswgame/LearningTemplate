@@ -33,11 +33,11 @@ namespace sw
     using ConfigFileReloadDelegate = Delegate<ReloadResult( string_view fullPath )>;
 
     /** @class ConfigHotReloadSubsystem @brief `Config/` 감시와 설정 파일 리로드입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API ConfigHotReloadSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "ConfigReload", MemoryTag::EngineMisc );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 도구 시드 · 프로젝트 설정 창이 리로드를 건다
 
@@ -85,7 +85,7 @@ namespace sw
          * @details 지운 사건은 건너뛴다. 저장한 쪽이 이미 반영한 그대로인 파일(`reloadChangedFile`)도 건너뛴다 — 저장 한 번에 설정을 두 번 읽고 두 번 알리지 않는다.
          *          바깥 도구의 저장은 내용이 같아도 다시 읽는다 — 쓰기 시각이 다르다. 다른 파일(덮어쓰기 · 품질 표)을 고친 뒤 같은 내용으로 다시 저장하면 앞선 실패가 풀린다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void onConfigFileChanged( const vector<FileChangeEvent>& listEvent );
 
     private:

@@ -55,11 +55,11 @@ namespace sw
      *     session.shutdown();
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API DestructionNetSession : public IStateHashProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static constexpr size_t kMaxHashRecordCount = 4096; ///< 해시 기록 상한. 넘으면 오래된 절반을 버린다 — 서버가 오래 돌아도 사건마다 쌓이기만 하지 않는다
 
@@ -100,7 +100,7 @@ namespace sw
         /** @brief 지워진 파괴 오브젝트의 항목을 뺍니다. 복제기(`_server` · `_client`)는 자기 `update` 에서 뺀다. */
         void removeDestroyedObjects();
         /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint64 computeStateHash() const;
 
     private:

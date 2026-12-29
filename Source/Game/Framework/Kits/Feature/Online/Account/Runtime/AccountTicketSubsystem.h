@@ -55,11 +55,11 @@ namespace sw
      *          티켓이 계정 세션에 묶여 로그인 연결을 쥐어야 하므로 연결의 수명은 엔진 기동 단계와 같고, 키트가 내려가면 자식 범위째 닫힌다(함수 정적 객체가 DLL 소멸까지 쥐지 않는다).
      *          언리얼 `UGameInstanceSubsystem` 의 온라인 세션 도우미와 같은 자리지만 게임을 다시 세워도 로그인이 남게 엔진 범위다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API AccountTicketSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "AccountTicketSubsystem", MemoryTag::Game );
 
         AccountTicketSubsystem();
@@ -94,7 +94,7 @@ namespace sw
          * @brief 연결을 한 번 돌리고 진행을 봅니다. 받았으면 @p outCredentials 를 채우고 `Received` 입니다.
          * @details 시한이 지났거나 서버가 거절했거나 시작하지 않았으면 오류이고, 실패하면 연결을 닫는다(같은 요청을 다시 하려면 `begin` 부터).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<AccountTicketStep> poll( MonotonicMilliseconds now, NetConnectCredentials& outCredentials );
 
     private:

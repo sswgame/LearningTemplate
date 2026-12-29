@@ -35,11 +35,11 @@ namespace sw::editor
      *          커맨드를 직접 보관하지 않는다. 열릴 때마다 `EditorCommandSubsystem` 와 패널 목록과 활성 씬을 읽고, 에셋은 워커가 색인한다.
      *          팔레트에 커맨드를 더하려면 등록 줄(`SW_EDITOR_COMMAND`) 하나를 넣는다. 메뉴와 단축키에도 같이 나타난다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class QuickSearchPopup : public EditorPopup
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 팝업 매니저에서 이 팝업을 찾는 id 입니다. */
         static constexpr const utf8* kPopupID = "QuickSearch";
 
@@ -82,7 +82,7 @@ namespace sw::editor
          * @brief 결과 줄의 종류 표시(`[Material]`) 열 폭입니다. 두 목록의 배지와 에셋 종류 등록 표 전부의 가장 넓은 폭이다(지금 글꼴, ImGui 프레임 안에서).
          * @details 파일 색인은 일 스레드에서 늦게 와서 온 에셋만 재면 첫 글자를 칠 즈음 이름 열이 한 번 밀린다. 색인과 무관하게 같은 값이어야 한다(자체 테스트 `quickOpen.columnIgnoresTheIndex`).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 measureBadgeColumn( const vector<EditorSearchItem>& listItem, const vector<EditorSearchItem>& listTailItem );
 
     private:

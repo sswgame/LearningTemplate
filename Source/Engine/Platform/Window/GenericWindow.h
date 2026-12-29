@@ -113,11 +113,11 @@ namespace sw
      *          `IRenderSurface` 를 구현하므로 RHI 는 창을 표면으로만 봅니다. `Graphics` 가 `Window` 를
      *          include 하지 않는 이유입니다(Engine/Platform/Window/IRenderSurface.h).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GenericWindow : public IRenderSurface
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 빈 창 인터페이스로 만듭니다. */
         GenericWindow();
         /** @brief 가상 소멸자입니다. 활성 창이면 전역 포인터도 끊습니다. */
@@ -407,7 +407,7 @@ namespace sw
          * @details 칸 간격은 클라이언트 크기 + 틀 양쪽 두께라 이웃 창의 틀이 겹치지 않는다. 작업 영역이 모자라면 창 크기를 줄이지 않고(시나리오 그림 해상도다)
          *          가로 간격을 열 수에 맞게 좁혀 겹침을 고르게 나누고, 아래로 넘치는 행은 작업 영역 아래끝에 붙인다 — 모든 창이 작업 영역 안에 보인다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void computeTilePosition( const WindowTileSlot& slot, uint32 clientWidth, uint32 clientHeight, const WindowFrameExtents& extents, const WindowMonitorRect& workArea, int32& outX,
                                          int32& outY );
 

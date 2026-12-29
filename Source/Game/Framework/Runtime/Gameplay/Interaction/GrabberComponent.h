@@ -112,13 +112,13 @@ namespace sw
         /** @brief 쥔 쪽과 쥔 것 가운데 한쪽만 셀 · 레이어와 함께 내려갑니다 — 상태를 뜨기 전에 놓습니다(`GameObjectEvents::_unloading`). */
         void handleUnloading( const GameObjectUnloadInfo& info );
         /** @brief 입력 한 번입니다. 들고 있으면 앞으로 `_throwSpeed` 로 놓고, 아니면 `_reach` 안의 가장 가까운 `_grabbableTags` 대상을 집습니다. 무엇을 했으면 true 입니다. 게임 스레드, 틱 밖. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool toggleGrab();
         /** @brief `_reach` 안에서 `_grabbableTags` 를 가진 가장 가까운 오브젝트입니다(자기 자신 제외). 없으면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         GameObject* findNearestGrabbable();
         /** @brief @p object 를 쥔 집는 쪽입니다. 아무도 쥐지 않았으면 nullptr 입니다(집는 쪽 목록 — 씬을 훑지 않는다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static const GrabberComponent* findHolderOf( const GameObject& object );
 
     private:

@@ -117,7 +117,7 @@ namespace sw
         /** @brief 같은 오브젝트의 절단 컴포넌트로 몸 영역 @p region 을 떨어뜨립니다. 빈 이름이면 아무것도 하지 않습니다. */
         void severRegion( const hashed_string& region );
         /** @brief 다리가 부서져 기어 오는 중이면 true 입니다(`_legHealth` 가 0 인 종류는 다리가 부서지지 않는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isCrawling() const { return _legHealth > 0.0f && _legDamageTaken >= _legHealth; }
 
     private:

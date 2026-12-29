@@ -97,7 +97,7 @@ namespace sw
 
     private:
         /** @brief 이번 단계의 갱신 주기(프레임)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 getFramePeriod() const { return _framePeriod; }
 
     private:

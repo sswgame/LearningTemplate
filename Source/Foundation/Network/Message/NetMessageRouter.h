@@ -61,11 +61,11 @@ namespace sw
      *     router.poll( host, &listUnhandled );                                    // 매 틱 host.update 뒤
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetMessageRouter
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kTypeCount = NetMessageTypeStatsTable::kTypeCount;
         /** @brief 연결 하나가 보류 줄에 둘 수 있는 메시지 수 · 바이트입니다. 넘는 것은 전하지 못한 것이다(상대가 줄을 끝없이 늘리지 못한다). */
         static constexpr int32 kMaxHeldMessages = 64;
@@ -171,7 +171,7 @@ namespace sw
         /** @brief 상대 @p connectionID 의 판 알림을 읽어 들고 이 쪽과 견줍니다. 깨졌거나 다르면 연결을 끊습니다. */
         void receiveWireVersions( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size );
         /** @brief 연결 사건 하나를 모든 처리기에 등록 순서대로 알립니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void dispatchEvent( const NetEndpointEvent& event );
         /** @brief 메시지의 월드가 이쪽 월드의 앞 · 같음 · 뒤 가운데 어디인지입니다. */
         ENUM()

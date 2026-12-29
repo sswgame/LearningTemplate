@@ -19,7 +19,7 @@
 namespace sw
 {
     /**
-     * @brief `FUNCTION( DevOnly )` 메서드 한 줄의 서술자입니다(생성 코드의 상수 표 `kArrDevMethod`, 배포 구성에는 없다). 호출 함수는 캡처 없는 람다의 포인터라 표가 상수 초기화된다.
+     * @brief `FUNCTION( TestCallable )` 메서드 한 줄의 서술자입니다(생성 코드의 상수 표 `kArrDevMethod`, 배포 구성에는 없다). 호출 함수는 캡처 없는 람다의 포인터라 표가 상수 초기화된다.
      * @details 비공개 메서드를 테스트 · 개발 코드가 부르게 하는 길이다(언리얼 `UFUNCTION` 이 비공개여도 `ProcessEvent` 로 불리는 자리). 일반 메서드(`FunctionDesc`)와 달리 인자를 `TaskArgs` 로
      *          복사하지 않고 인자 주소 배열을 선언 형식 그대로 넘기므로 반사되지 않은 형식 · 참조 · 이동 전용 형식도 된다. 호출 틀과 서명 키는 `DevMethodSignature.h`.
      */
@@ -330,7 +330,7 @@ namespace sw
             return copy;
         }
         /**
-         * @brief `FUNCTION( DevOnly )` 메서드(비공개 포함)의 개발 구성 표입니다. `TypeInfo::requireDevMethod` 만 찾고 `findMethod` · 콘솔 · 이벤트 묶기 · 원격 호출은 보지 않는다.
+         * @brief `FUNCTION( TestCallable )` 메서드(비공개 포함)의 개발 구성 표입니다. `TypeInfo::requireDevMethod` 만 찾고 `findMethod` · 콘솔 · 이벤트 묶기 · 원격 호출은 보지 않는다.
          * @details 생성 코드가 `#if !defined( SW_SHIPPING )` 안에서만 부르므로 배포에서는 표가 없다.
          */
         template <size_t N>

@@ -183,11 +183,11 @@ namespace sw
      * @class RHIMemoryTracker
      * @brief 디바이스 하나의 GPU 자원 크기를 키별로 기억하고 종류별로 합합니다. 여러 스레드(게임, 렌더, 로더)에서 불러도 됩니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RHIMemoryTracker
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 서술로 텍스처의 논리 바이트를 계산합니다(밉 전부 × 면 수). 할당 크기를 물을 수 없는 백엔드(DX11, GL)가 씁니다.
          * @return 포맷의 크기를 모르면 `kRHIMemoryUnknownBytes` 입니다.
@@ -270,10 +270,10 @@ namespace sw
          * @brief 텍스처 서술이 어느 항목에 속하는지 정합니다. 다섯 백엔드가 이 판정 하나를 씁니다.
          * @details 트랜지언트 풀이 만든 것(`_bIsTransient`)이 먼저이고, 렌더 타깃, 깊이, UAV 면 RenderTarget, 나머지는 Texture 다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static RHIMemoryType classifyTexture( const RHITextureDesc& desc );
         /** @brief 할당기 통계 JSON @p pStatsJSON(nullptr 이면 빈 것)의 할당 이름을 나온 차례로 모읍니다(이름 없는 할당은 들지 않는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static vector<string> collectAllocatorStatsNames( const utf8* pStatsJSON );
 
     private:

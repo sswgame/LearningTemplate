@@ -39,10 +39,10 @@ namespace sw
     /**
      * @struct PackSceneChunkPlan
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct PackSceneChunkPlan
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 둘 이상의 씬이 쓰는 에셋의 청크 이름입니다. */
         static constexpr const utf8* kSharedChunk = "shared";
 
@@ -73,7 +73,7 @@ namespace sw
 
     private:
         /** @brief 씬 id 의 청크 이름입니다(`scene_` + 게임 팩 · 폴더 · 줄기, 글자 · 숫자 · `_` 만 — 팩 파일 이름의 한 마디). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string makeSceneChunkName( string_view sceneID );
     };
 } // namespace sw

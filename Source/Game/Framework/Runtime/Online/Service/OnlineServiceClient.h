@@ -211,11 +211,11 @@ namespace sw
      * @class OnlineServiceClient
      * @brief 서비스 틀 클라이언트입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API OnlineServiceClient final : public IStreamEndpointListener
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         OnlineServiceClient();
         ~OnlineServiceClient() override;
 
@@ -316,7 +316,7 @@ namespace sw
          * @brief 영역 @p methodRange 의 대기 요청과 보낸 요청에서 응답 델리게이트를 부르지 않고 버립니다.
          * @details 델리게이트 주인(키트 클라이언트)이 먼저 사라질 때 쓴다. 보낸 요청의 응답이 나중에 와도 버려진다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void cancelRequests( uint16 methodRange );
 
     private:

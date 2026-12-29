@@ -233,11 +233,11 @@ namespace sw
      * @class KartTrack
      * @brief 중심선(`SplinePath`)과 정의로 거리, 투영, 문 통과를 계산합니다. 차의 땅(`IVehicleGround`)이기도 합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API KartTrack final : public IVehicleGround
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         KartTrack();
 
         /** @brief 정의의 조절점으로 닫힌 Catmull-Rom 중심선을 만듭니다. 조절점이 3개보다 적거나 폭이 0 이하이거나 길이가 0 이면 false 를 반환하고 비어 있는 상태가 됩니다. */
@@ -299,13 +299,13 @@ namespace sw
         bool isWithinSpan( float32 distance, float32 fromDistance, float32 toDistance ) const;
         bool isInZone( const KartSurfaceZoneDef& zone, const KartTrackProjection& projection ) const;
         /** @brief 거리를 [0, 길이) 로 감습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 wrapDistance( float32 distance ) const;
         /** @brief @p fromDistance 에서 @p toDistance 로 앞으로 간 거리를 (-길이/2, 길이/2] 범위로 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeSignedGap( float32 fromDistance, float32 toDistance ) const;
         /** @brief 그 위치의 부스트 패드 번호를 반환합니다. 없으면 비어 있습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         optional<int32> findBoostPadAt( const float3& position ) const;
 
     private:

@@ -53,11 +53,11 @@ namespace sw
      * @class HTTPClient
      * @brief HTTP 클라이언트 하나입니다. `submitRequest`, `pollResponses`, `update`, `waitForProgress` 는 한 스레드(주인)에서 부른다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API HTTPClient final : public IStreamHandler
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static constexpr const utf8* kHTTP2ProtocolID = "h2";       ///< HTTP/2 의 ALPN 프로토콜 식별자(RFC 9113 3.1)
         static constexpr const utf8* kHTTP1ProtocolID = "http/1.1"; ///< HTTP/1.1 의 ALPN 프로토콜 식별자(RFC 7301 6)
@@ -195,7 +195,7 @@ namespace sw
         void     addDoneLocked( HTTPClientResponse&& response ) SW_REQUIRES_LOCK( _mutex );
         Session* findByHandleLocked( StreamConnectionHandle handle ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 끝나지 않은 요청 수(기다리는 것 + 날아가는 것)입니다. 동시 상한(`_maxConcurrentRequests`)이 쓰고, 테스트는 개발 메서드로 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 countPendingLocked() const SW_REQUIRES_LOCK( _mutex );
 
     private:

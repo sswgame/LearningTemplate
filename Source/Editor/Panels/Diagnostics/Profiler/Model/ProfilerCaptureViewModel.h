@@ -24,11 +24,11 @@ namespace sw::editor
      * @class ProfilerCaptureViewModel
      * @brief 최근 N 프레임의 구간 기록(`ProfilerScopeHistory`)과 그것을 다루는 명령을 가집니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ProfilerCaptureViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 기록하는 동안 테이블 통계를 다시 짓는 간격입니다(4 Hz — 언리얼 stat · 유니티 Profiler 처럼 수치 표는 프레임보다 느리게 갱신한다). */
         static constexpr Duration kRowRefreshInterval = Duration::fromMilliseconds( 250 );
 
@@ -89,10 +89,10 @@ namespace sw::editor
         /** @brief 새로 수집한 프레임의 GT.Frame 이 임계값을 넘었으면 수집을 멈추고 플레이를 일시정지합니다(Pause on spike). */
         void pauseOnSpike();
         /** @brief 패널이 열려 있는 프레임마다 부릅니다. 수집이 켜져 있으면 엔진 프로파일러에 켜 둘 요청을 걸고, 멈추지 않았으면 한 칸 담은 뒤 스파이크를 봅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void updateFrom( FrameProfilerSubsystem& profiler );
         /** @brief 건 켜 둘 요청을 놓습니다(창을 닫을 때). 수집 설정은 그대로라 다시 열면 `update` 가 다시 건다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void releaseProfilerWith( FrameProfilerSubsystem& profiler );
 
     private:

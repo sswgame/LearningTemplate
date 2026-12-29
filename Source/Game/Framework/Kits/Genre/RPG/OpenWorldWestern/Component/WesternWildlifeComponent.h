@@ -82,10 +82,10 @@ namespace sw
         /** @brief @p animal 을 잡는 자리 가운데 아직 잡을 수 있는 수입니다. */
         int32 countLiving( const hashed_string& animal ) const;
         /** @brief 지난 날 @p elapsedDays 동안 돌아오는 마릿수입니다. 다음 마리까지 쌓인 날은 @p inoutProgress 에 남깁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 computeReturns( int32 living, int32 used, int32 minLiving, int32 regrowDays, int32 elapsedDays, int32& inoutProgress );
         /** @brief 무리의 생태를 @p elapsedDays 일 돌립니다. 하루씩 계산하므로 한 번에 건너뛰어도 결과가 같습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void computeDays( const vector<WesternHabitat>& listHabitat, const WesternHerdRules& rules, bool bPredators, int32 elapsedDays, WesternHerdState& inoutState );
 
     private:

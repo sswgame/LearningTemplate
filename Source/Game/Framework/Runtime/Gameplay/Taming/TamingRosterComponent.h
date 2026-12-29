@@ -62,7 +62,7 @@ namespace sw
         /** @brief 보관으로 지운 생물을 되감기가 되살릴 때 @p record 를 도로 빼는 일입니다. */
         [[nodiscard]] DestroyUndo makeStoreUndo( const TamedCreatureRecord& record ) const;
         /** @brief 보관으로 지운 생물을 되감기가 되살릴 때 그 기록을 뺍니다. 소환했거나 다른 종으로 진화시켰으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool takeBackStored( uint64 receipt, const hashed_string& speciesID );
 
     private:

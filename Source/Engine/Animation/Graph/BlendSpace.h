@@ -47,11 +47,11 @@ namespace sw
      *            그래서 걷기와 달리기를 섞어도 발이 엇갈리지 않는다.
      *          - 표본 수 상한(`kMaxSampleCount`): 삼각분할 굽기가 O(n³) 이라 에셋이 표본을 수백 개 적으면 그래프 읽기가 멈춘다. 언리얼 · 유니티의 이동 블렌드 스페이스는 수십 개다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API BlendSpace
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 표본 수 상한입니다. 넘으면 `assign` 이 거절하고 그래프 로드가 오류로 멈춥니다. */
         static constexpr uint32 kMaxSampleCount = 128;
 

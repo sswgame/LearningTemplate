@@ -16,10 +16,10 @@
 namespace sw
 {
     /** @brief 한 라운드의 시간과 끝 판정입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct HideSeekState
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kSeekerTeam = 0;
         static constexpr int32 kHiderTeam  = 1;
 
@@ -73,7 +73,7 @@ namespace sw
         }
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isOver() const { return _winner != kNoTeam; }
     };
 } // namespace sw

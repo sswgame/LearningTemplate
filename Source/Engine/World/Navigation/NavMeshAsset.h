@@ -58,11 +58,11 @@ namespace sw
     struct NavMeshBakeStats;
 
     /** @class NavMeshAsset @brief 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NavMeshAsset
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         // 내비메시 하나를 통째로 베이크하거나 쿠킹본에서 채우는 도우미입니다.
         /**
          * @brief 타일 격자의 모든 타일을 워커로 나눠 베이크하고(`EngineThreadAccess::parallelFor`) 끼웁니다. @p geometry 의 색인은 여기서 짓습니다.
@@ -118,10 +118,10 @@ namespace sw
          */
         [[nodiscard]] bool readHead( const uint8* pHead, size_t headSize, uint64 contentSize, const uint8* pContent, string_view sourceLabel );
         /** @brief 바이트로 씁니다. 머리만 읽은 쿠킹본(`hasTileBytes` 가 false)은 타일 바이트가 없어 오류를 남기고 false 이며 @p outBytes 는 빈다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool writeBytes( vector<uint8>& outBytes ) const;
         /** @brief 바이트를 읽습니다. 매직, 형식 버전, 백엔드가 다르거나 잘렸으면 오류를 남기고 false 를 반환하며 내용을 비웁니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool readBytes( const uint8* pData, size_t size, string_view sourceLabel );
 
     private:

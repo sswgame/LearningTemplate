@@ -79,11 +79,11 @@ namespace sw
      * @class VisualLoggerSubsystem
      * @brief 엔진 서브시스템 하나가 프레임별 기록을 쥡니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API VisualLoggerSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 기록
         SW_SUBSYSTEM_NAME( "VisualLoggerSubsystem", MemoryTag::RenderCPU );
         /** @brief 용량(기록 수)입니다. 프레임마다 수십 개를 적는 AI 몇 마리를 몇 분 동안 담는 크기다. */
@@ -168,23 +168,23 @@ namespace sw
         void logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} );
         void logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} );
         /** @brief 파일의 기록으로 바꿉니다(프레임 번호도 파일의 `frame` 칸, 곧 저장할 때 다음에 적을 프레임으로 맞춘다). 읽지 못하면 오류를 남기고 false 이며 지금 기록은 그대로입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool loadFromFile( const AbsolutePath& diskPath );
         /** @brief 프레임 번호를 하나 올립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void endFrame();
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void logSphere( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note = {} );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note = {} );
         /**
          * @brief 프레임 [@p firstFrame, @p lastFrame] 의 기록을 @p outListEntry 에 채웁니다(먼저 비운다).
          * @param objectID 0 이 아니면 그 오브젝트의 기록만
          * @param category 비어 있지 않으면 그 분류만
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outListEntry ) const;
 
     private:

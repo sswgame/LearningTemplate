@@ -154,11 +154,11 @@ namespace sw::editor
      * @class ModelImportConfig
      * @brief ModelImportConfig.json 의 `rules` 배열을 읽습니다. 한 원본에는 규칙이 하나만 맞아야 하고(순서는 뜻이 없다), 둘 이상 맞으면 오류입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ModelImportConfig
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ModelImportConfig();
         ~ModelImportConfig() = default;
 
@@ -182,13 +182,13 @@ namespace sw::editor
 
     private:
         /** @brief 글에서 설정을 읽습니다. 글은 JSON 입니다. 모르는 키 · 값, 숫자 세 개가 아닌 `translation`, 객체가 아닌 규칙도 오류입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool load( string_view text );
         /**
          * @brief 원본 id(예: "raw/game/x/models/a.glb")에 맞는 규칙을 반환합니다. 맞는 규칙이 없으면 기본 규칙(`_bMatched` 거짓)입니다.
          * @details 규칙 둘 이상이 맞으면 순서로 고르지 않고 `_error` 를 채웁니다. 호출부는 오류를 전해야 합니다(`[[nodiscard]]`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         ModelImportRuleMatch findMatchingRule( string_view relativePath ) const;
 
     private:

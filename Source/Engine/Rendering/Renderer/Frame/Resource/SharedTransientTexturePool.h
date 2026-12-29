@@ -23,11 +23,11 @@ namespace sw
      * @class SharedTransientTexturePool
      * @brief 텍스처와 빌린 쪽들입니다. 마지막으로 빌린 쪽이 돌려주면 텍스처를 놓습니다(백엔드의 해제 큐가 앞 프레임들이 끝난 뒤에 지운다). 렌더 스레드에서만 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SharedTransientTexturePool
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SharedTransientTexturePool()                                               = default;
         SharedTransientTexturePool( const SharedTransientTexturePool& )            = delete;
         SharedTransientTexturePool& operator=( const SharedTransientTexturePool& ) = delete;

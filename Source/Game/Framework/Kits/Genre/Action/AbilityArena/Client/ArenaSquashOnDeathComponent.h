@@ -35,7 +35,7 @@ namespace sw
 
     private:
         /** @brief 메시 높이를 처음 크기의 @p remainRatio 배로 줄입니다(`_minSquashRatio` 아래로는 줄이지 않는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void squash( float32 remainRatio );
 
     private:

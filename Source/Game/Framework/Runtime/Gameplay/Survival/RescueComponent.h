@@ -44,11 +44,11 @@ namespace sw
         /** @brief 상호작용을 끝낸 쪽이 `rescue` 합니다. */
         void handleUsed( const GameObject& user ) { (void)rescue( user ); }
         /** @brief 지금 폰을 쥔 따라가기 조종자의 주인을 `_rescuer` 로 맞춥니다. 조종자가 없으면 false 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool followRescuer( const GameObjectManager& manager );
 
         /** @brief @p rescuer 를 따르게 합니다. 감염체가 가깝거나 따라갈 조종자가 없으면 false 를 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool rescue( const GameObject& rescuer );
 
     private:

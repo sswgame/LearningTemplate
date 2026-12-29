@@ -104,7 +104,7 @@ namespace sw
         void                      onLoaded( const LocalStoreCompletion& completion );
         void                      onSaved( const LocalStoreCompletion& completion );
         /** @brief @p inoutText 안의 @p listWord 를 글자(코드 포인트)마다 `*` 로 바꿉니다. ASCII 낱말은 낱말 경계에서만 맞습니다. 바꿨으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool maskWords( string& inoutText, const vector<ContentProfanityWord>& listWord );
 
     private:

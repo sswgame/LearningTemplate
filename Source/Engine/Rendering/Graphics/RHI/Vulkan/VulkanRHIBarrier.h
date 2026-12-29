@@ -26,10 +26,10 @@
 namespace sw
 {
     /** @brief Vulkan 배리어의 단계 · 접근 표와 단계 쌍 묶음입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct VulkanRHIBarrier
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 한 쓰임이 자원을 만지는 단계와 접근입니다. 뒤 쪽(dst)은 둘 다, 앞 쪽(src)은 단계와 그중 쓰기 접근만 쓴다. */
         struct Use
         {
@@ -368,7 +368,7 @@ namespace sw
         }
 
         /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 nullptr 이다(부르는 쪽이 멈춘다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static const Use* findImageUse( uint32 layout )
         {
             for ( const ImageUseRow& row : kArrImageUse )

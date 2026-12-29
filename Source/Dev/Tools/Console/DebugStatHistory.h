@@ -19,11 +19,11 @@ namespace sw
     struct CSVTable;
 
     /** @class DebugStatHistory @brief 파일 머리말 참고. 게임 스레드에서 씁니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API DebugStatHistory
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 담는 표본 수입니다(4 Hz 로 60 초). 넘으면 가장 오래된 것을 버립니다. */
         static constexpr uint32 kMaxSamples = 240;
 

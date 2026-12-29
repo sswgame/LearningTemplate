@@ -155,11 +155,11 @@ namespace sw
      *          파이썬 쪽 같은 규칙은 `Scripts/assets/pack_files.py` 의 `_read_pack_list` 이고, 두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
      *          언리얼 Game Feature 플러그인이 `.uplugin` 의 `Plugins` 의존을 따라 함께 켜지는 것과 같은 자리다(기억에 의존한 비교).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ContentPackList
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 게임 팩 @p gamePackRoot 의 목록을 콘텐츠 입구(`ContentPackManifest::load`)로 읽습니다.
          * @details 게임 팩(`constant::path::kGamePack`)이면 지금 읽는 콘텐츠의 DLC(쿠킹본은 붙은 팩, 소스는 폴더가 있는 것 전부)도 담는다. 공용 팩 하나의 목록에는 DLC 가 없다.
@@ -225,7 +225,7 @@ namespace sw
          */
         [[nodiscard]] expected<void> finishLoad( const vector<PackLoadState>& listState );
         /** @brief 게임 팩(목록의 맨 앞)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const string& getGamePackRoot() const { return _listPack.front()._packRoot; }
 
     private:

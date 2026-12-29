@@ -104,9 +104,9 @@ namespace sw
         int32 getDrawPileCount() const { return requireBattle().getDrawPile().getCount(); }
         int32 getExhaustPileCount() const { return requireBattle().getExhaustPile().getCount(); }
         /** @brief 판이 열렸고 내 턴이며 사람이 하면 true 입니다(자동 플레이면 false). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isAwaitingCommand() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getEnemyHP() const { return requireBattle().getEnemy()._hp; }
 
     private:

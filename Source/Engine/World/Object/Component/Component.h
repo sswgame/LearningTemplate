@@ -602,11 +602,11 @@ namespace sw
          *          @p thread 가 `SubTickThread::GameThread` 면 디스패치가 `onSubTick` 을 부르지 않고 그 호출을 틱 뒤 큐에 넣는다(`TickBatchUtil::tickOnGameThread`).
          *          그룹 · 단계 · 선행 조건 · 주기는 그대로 차례를 정하고(큐의 순서 키가 디스패치 순번이다), 돌 때는 틱 밖이라 `findMutableManager` 로 남을 바꾸고 지울 수 있다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SubTickHandle registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase = TickPhase::Normal, uint8 priority = 0, Duration interval = Duration::zero(),
                                        SubTickThread thread = SubTickThread::AnyThread );
         /** @brief 서브틱 하나의 등록을 해제합니다. 있었으면 true 입니다. 틱 중이면 마스크만 바로 내리고 목록은 틱 직후로 미루며, 이때도 true(접수됨)를 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool unregisterSubTick( uint32 subTickID );
 
         /** @brief `setActive` 가 `onPropertyChanged` 로 알리는 프로퍼티 이름(`_bActive`)입니다. 파생 컴포넌트가 "켜고 끄기만 바뀌었다" 를 가를 때 이것과 견줍니다. */
@@ -623,16 +623,16 @@ namespace sw
          *          주 틱의 선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
          *          등록하지 않은 서브틱과 `_objectID` 가 0 인 핸들은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return addPrerequisite( tickID, prerequisiteHandle, type ); }
         /** @brief 틱 @p tickID 의 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool removeTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( tickID, prerequisiteHandle ); }
         /**
          * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 선행 조건(`addTickPrerequisite`)으로 등록할 때 씁니다.
          * @details 오브젝트에 붙은 뒤에 얻어야 한다(소유 오브젝트 id 가 핸들에 들어간다). 그 컴포넌트가 틱하지 않거나 꺼져 있으면 순서를 만들지 않는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SubTickHandle getTickHandle() const { return makeTickHandle( kMainTickID ); }
 
     private:
@@ -687,13 +687,13 @@ namespace sw
          */
         bool isStaged() const { return _bStaged == SW_TRUE; }
         /** @brief 틱에 참여할 일이 있으면 true 입니다. 주 틱이 켜졌거나 서브틱이 하나라도 등록되어 있을 때이며, 소유 오브젝트의 틱 항목을 다시 만들지 정하는 기준입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool hasTickJobs() const { return canEverTick() || _listSubTick.size() > getMainTickSlotCount(); }
         /**
          * @brief 틱 하나(@p subTickID, 0 이면 주 틱)의 선행 조건 목록입니다. 그 틱이 없거나 주 틱에 선행 조건을 건 적이 없으면 nullptr 입니다.
          * @details 틱 레지스트리가 항목의 선행 조건을 찾을 때 쓴다. 틱 중에는 목록 모양이 얼어 있다(구조 변경은 미룬다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const vector<SubTickPrerequisite>* findTickPrerequisites( uint32 subTickID ) const;
         /** @brief 등록된 서브틱마다 @p func( const SubTickRecord& ) 를 부릅니다. 주 틱 선행 조건 칸(id 0)은 틱 항목이 아니라서 건너뜁니다. */
         template <typename TFunc>

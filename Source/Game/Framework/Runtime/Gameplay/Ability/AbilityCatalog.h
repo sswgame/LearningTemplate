@@ -310,11 +310,11 @@ namespace sw
      *          언리얼 GAS 도 어빌리티 클래스(코드)와 데이터 에셋을 나눈다(기억에 의존). 등록한 팩토리는 게임 모듈의 코드이므로 레지스트리의 수명은 게임 모듈과 같다.
      *          기본 등록: 어트리뷰트 세트는 "Generic"(`AttributeSet`, 어트리뷰트를 데이터가 정함)과 "Combat"(`CombatAttributeSet`), 어빌리티는 "ApplyEffects"(`ApplyEffectsAbility`)이다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API AbilityClassRegistry
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         AbilityClassRegistry();
         ~AbilityClassRegistry();
 
@@ -353,7 +353,7 @@ namespace sw
          * @brief 어빌리티 클래스를 올리고 그 등록을 소유하는 구독을 돌려줍니다 — 풀리면 내립니다(이미 만든 어빌리티는 그대로 돈다).
          * @return 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.EmptyName` · `Registration.DuplicateName`) 빈 구독입니다 — 뒤에 올린 것이 앞의 것을 소리 없이 바꾸지 않게.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         Subscription registerAbilityFactory( const hashed_string& className, AbilityFactoryFunction factory );
 
     private:
@@ -374,13 +374,13 @@ namespace sw
      *          읽을 때마다 새 카탈로그에 읽어 통째로 바꾼다(`StagedRead`). 앞 글과 합치지 않는다. 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 그 글은 읽히지 않는다(`GameDataXML.DuplicateID`).
      *          연결(비용 · 쿨다운 이펙트, 부여 어빌리티, 세트의 어빌리티 · 이펙트)은 참조 표(`engine/settings/data_catalog_references.xml`)가 보고 없으면 로드 실패다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API AbilityCatalog : public XMLCatalog<AbilityCatalog>
     {
         friend class XMLCatalog<AbilityCatalog>;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 데이터 종류 이름입니다(캐시 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataType = "abilities";
         /** @brief 이 데이터 종류입니다(등록은 `AbilityCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
@@ -428,19 +428,19 @@ namespace sw
         /** @brief `<AbilityCue>` 하나를 읽습니다. */
         [[nodiscard]] static bool readCue( const XMLNode& node, ValidationContext& context, AbilityCueDef& outDef );
         /** @brief 이펙트 정의를 추가하고 그 정의를 돌려줍니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<shared_ptr<const AbilityEffectDef>> addEffect( const AbilityEffectDef& def );
         /** @brief 어빌리티 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<int32> addAbility( const AbilityDef& def ) { return _abilities.tryAdd( def ); }
         /**
          * @brief 어빌리티 세트를 추가하고 그 번호(읽은 순서)를 돌려줍니다. 세트의 어트리뷰트 이름을 어트리뷰트 선언 표(`AttributeRegistry`)에 올린다.
          * @details 데이터가 어트리뷰트를 정하므로 이름을 읽는 쪽(지역 식의 `AttributeName` 칸)은 이 선언과 대조한다. 같은 이름이 다른 철자로 이미 있으면 오류다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<int32> addAbilitySet( const AbilitySetDef& def );
         /** @brief 큐 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. id 는 큐 태그다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<int32> addCue( const AbilityCueDef& def ) { return _cues.tryAdd( def ); }
 
     private:

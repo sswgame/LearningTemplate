@@ -26,11 +26,11 @@ namespace sw
     };
 
     /** @class ServerFrameHistory @brief 최근 틱 기록의 링 버퍼입니다. 용량 0 이면 아무것도 남기지 않습니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ServerFrameHistory
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ServerFrameHistory();
 
         /** @brief 용량을 정하고 비웁니다. 0 이면 끕니다. */
@@ -58,7 +58,7 @@ namespace sw
 
     private:
         /** @brief 가장 오래된 것부터 센 @p index 번째 칸을 돌려줍니다. 범위 밖이면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool tryGetSample( uint32 index, ServerFrameSample& outSample ) const;
 
     private:

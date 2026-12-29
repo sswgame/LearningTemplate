@@ -67,13 +67,13 @@ namespace sw
         /** @brief 프로필 경로(`*.retarget.xml`)를 바꾸고 읽습니다. */
         void setProfilePath( string_view path );
         /** @brief 원본 유닛을 정합니다(의존이 됩니다). nullptr 이면 뗍니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setSource( SkeletalMeshComponent* pSource );
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         /** @brief 워커 단계가 남긴 묶기 실패를 게임 스레드에서 프로필 꺼짐으로 옮깁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
 
     private:

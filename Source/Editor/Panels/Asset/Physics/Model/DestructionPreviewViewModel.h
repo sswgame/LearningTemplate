@@ -81,11 +81,11 @@ namespace sw::editor
      * @class DestructionPreviewViewModel
      * @brief 파괴 미리보기 창의 상태와 명령입니다. 파일 머리말 참고. 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다(없는 파일은 빈 프로필로 시작한다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class DestructionPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /// @brief 충격의 처음 값입니다 — 변형(기본 프로필의 깊이별 임계값 60 · 90 · 40 을 모두 넘는다) · 반경(m) · 충격량(N*s).
         static constexpr float32 kDefaultImpactStrain  = 200.0f;
         static constexpr float32 kDefaultImpactRadius  = 1.0f;
@@ -187,7 +187,7 @@ namespace sw::editor
          * @param poses 잎마다의 본 로컬 변환입니다(`FractureBaseComponent::getPiecePoses` — 조각이 날아간 자리). 비면(상태를 시작하기 전) 쪼개기 전 자리다. 사라진 조각(배율 0)은 그리지 않는다.
          * @param pState 구조 상태입니다. 시작한 상태면 끊긴 연결을 뺀다. nullptr 이면 모든 연결을 그린다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
                                         vector<DestructionPreviewLine>& inoutListLine );
 
@@ -195,7 +195,7 @@ namespace sw::editor
          * @brief 쪼개기 설정 @p base 의 조각 수 · 시드를 바꾼 값을 임포트 예외의 글(JSON 객체)로 만듭니다. 모든 칸을 적는다 — 예외는 규칙 값 위에 겹쳐 읽혀 기본값과 같은 칸을 빼면 규칙 값이 남는다.
          * @return 조각 수 · 시드가 1 보다 작거나 설정의 상한(`FractureSettings::isWithinLimits`)을 넘으면 그 이유입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed );
 
     private:

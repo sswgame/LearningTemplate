@@ -88,10 +88,10 @@ namespace sw
      *          읽기는 지금 형식만 받습니다. 버전이나 정점 크기가 다르거나 파일 길이가 헤더 및 청크와 맞지 않으면 거절합니다. 이전 형식 리더는 두지 않고,
      *          형식을 바꾸면 원본에서 다시 임포트합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API MeshAssetFormat
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 지금 판입니다(머리는 .cpp 의 `FormatDesc` — 임포트 스탬프가 섞는다). 레이아웃을 바꾸면 올리고 모델 원본을 다시 임포트합니다. */
         static constexpr uint32 kVersion = 0;
         /** @brief 헤더의 바이트 수입니다(고정 필드 28 + UV 경계 float32 4 개). */
@@ -140,13 +140,13 @@ namespace sw
 
     private:
         /** @brief 내용을 `.mesh` 바이트로 만듭니다. 경계 반지름과 탄젠트는 정점에서 구합니다(받은 탄젠트는 쓰지 않습니다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void makeBytes( const MeshAssetData& data, vector<uint8>& outBytes );
         /**
          * @brief `.mesh` 바이트를 읽습니다. 형식이 맞지 않으면(본 번호가 본 수를 넘는 것, 길이 1 이 아니거나 부호가 ±1 이 아닌 탄젠트 포함) false 이고 @p outData 는 비웁니다.
          * @details 머리의 경계 반지름은 검사만 하고 내주지 않는다. 메시는 정점으로 상자 중심 기준 반지름을 다시 구한다(`Mesh::getBoundingRadius`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool readFromBytes( const uint8* pData, size_t size, MeshAssetData& outData );
     };
 } // namespace sw

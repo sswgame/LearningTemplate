@@ -36,7 +36,7 @@ namespace sw
     private:
         void handleUsed( const GameObject& user );
         /** @brief @p target 의 욕구에 `_action` 을 겁니다. 욕구가 없거나 거절되면 false 입니다(게임 스레드, 틱 밖). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool applyTo( GameObject& target );
 
     private:

@@ -25,10 +25,10 @@ namespace sw
     };
 
     /** @struct ObjectiveUtil */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct ObjectiveUtil
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32    kMaxPusherCount   = 3;     ///< 이 수를 넘는 사람은 더 빠르게 하지 않는다
         static constexpr float32  kExtraPusherSpeed = 0.25f; ///< 두 번째부터 한 사람이 더하는 배율
         static constexpr Duration kRollbackDelay    = Duration::fromSeconds( 10 );
@@ -85,7 +85,7 @@ namespace sw
 
     private:
         /** @brief 사람 수 @p count 의 속도 배율입니다(0 명이면 0). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeCrowdScale( int32 count )
         {
             if ( count <= 0 )

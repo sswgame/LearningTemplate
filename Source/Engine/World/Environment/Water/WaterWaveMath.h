@@ -42,10 +42,10 @@ namespace sw
      * @details @p gravity 는 깊은 물 분산의 중력 크기(m/s²)다. 물은 설정된 물리 중력(`PhysicsSubsystem::getConfiguredGravityMagnitude`)을 넘기고
      *          같은 값을 머티리얼(`waveParams.x`)로 셰이더에 싣는다. 값을 따로 적지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API WaterWaveMath
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 파도 칸 수입니다. 정본은 binding_slots.hlsli 의 SW_GERSTNER_WAVE_COUNT(셰이더 머티리얼 칸 `_wave0..3` 과 gerstner.hlsli 가 같은 값을 본다). */
         static constexpr uint32 kMaxWaveCount = SW_GERSTNER_WAVE_COUNT;
 
@@ -60,7 +60,7 @@ namespace sw
 
     private:
         /** @brief 수평 원점 (x, z) 의 점이 시간 @p time 에 옮겨 가는 변위(x, y, z)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float3 computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] );
     };
 } // namespace sw

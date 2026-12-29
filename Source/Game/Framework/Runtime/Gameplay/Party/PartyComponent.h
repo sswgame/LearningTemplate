@@ -252,13 +252,13 @@ namespace sw
         int32 countActiveType( PartyMemberType type ) const;
         bool  hasAuthority() const;
         /** @brief @p id 를 내보냅니다. 일원이 아니면 false. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool dismiss( const hashed_string& id );
         /** @brief @p id 를 편성에 넣거나 뺍니다. 일원이 아니거나 칸이 차 넣지 못하면 false. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool setMemberActive( const hashed_string& id, bool bActive );
         /** @brief 이탈 조건이 참인 일원을 내보냅니다. 내보낸 수를 돌려줍니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 evaluateLeave();
 
     private:

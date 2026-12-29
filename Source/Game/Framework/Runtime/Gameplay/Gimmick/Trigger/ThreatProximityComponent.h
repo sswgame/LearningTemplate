@@ -39,7 +39,7 @@ namespace sw
     private:
         void refresh( const GameObjectManager& manager );
         /** @brief 거리 @p distance 의 잡음 세기입니다. @p range 밖은 0, 겹치면 1 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeStrength( float32 distance, float32 range );
 
     private:

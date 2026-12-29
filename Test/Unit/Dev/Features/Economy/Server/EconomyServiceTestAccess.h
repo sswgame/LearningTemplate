@@ -1,6 +1,6 @@
 /**
  * @file EconomyServiceTestAccess.h
- * @brief 경제 서비스의 비공개 보존 검사를 개발 메서드(`FUNCTION( DevOnly )`)로 부르는 테스트 도우미입니다. friend 가 아니다.
+ * @brief 경제 서비스의 비공개 보존 검사를 개발 메서드(`FUNCTION( TestCallable )`)로 부르는 테스트 도우미입니다. friend 가 아니다.
  */
 #pragma once
 #include "Core/Time/TimePointFwd.h"

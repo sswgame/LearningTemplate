@@ -136,11 +136,11 @@ namespace sw::editor
      * @details 한 대상을 그리는 차례: `beginTarget` → `gather`(행 표를 다시 짓고 값 행을 채운다) → View 가 행을 그리며 행 번호로 명령을 부른다 → `endTarget`.
      *          행 번호는 그 `gather` 의 행 표 자리라 다음 `gather` · `endTarget` 뒤에는 쓰지 않는다(없는 번호는 명령이 무시한다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API PropertyGridViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         PropertyGridViewModel();
         ~PropertyGridViewModel();
         PropertyGridViewModel( const PropertyGridViewModel& )            = delete;
@@ -400,14 +400,14 @@ namespace sw::editor
         /** @brief 컨테이너 행 @p rowID 의 편집 하나(종류 @p type, 자리 @p ordinal, 글 @p text)를 냅니다. 컨테이너 행이 아니면 아무것도 하지 않습니다. */
         void submitContainerEdit( uint32 rowID, PropertyEditType type, uint32 ordinal, string_view text, string_view undoLabel );
         /** @brief @p pInstance 가 묶은 대상 자신(컴포넌트나 오브젝트)이면 true 입니다. 중첩 구조체 필드는 false 입니다(즐겨찾기 키가 대상 타입이 아니다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isTargetInstance( const void* pInstance ) const;
         /**
          * @brief 묶은 대상의 주인 오브젝트가 사는 씬의 오브젝트 관리자입니다. 없으면 nullptr 입니다.
          * @details 타입 핸들 선택기가 편집 대상의 씬을 얻는 길이다. 전역의 활성 씬에서 찾으면 플레이 세션 · 프리팹 편집처럼 그리드 대상과
          *          활성 씬이 다를 때 다른 씬의 컴포넌트가 목록에 섞인다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const GameObjectManager* findEditOwnerManager() const;
 
     private:

@@ -55,11 +55,11 @@ namespace sw
     };
 
     /** @class MeshLODSubsystem @brief 씬 하나의 메시 LOD 고르기입니다. 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MeshLODSubsystem final : public ISceneSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 메시 LOD 는 그리기 전용이다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -180,14 +180,14 @@ namespace sw
          * @details 월드 허용(`LODView::computeAllowedError`)을 월드 최대 축 스케일로 나눈다. 뷰가 있는데 어느 뷰의 절두체에도 없으면 `MathUtil::kMaxFloat`(가장 거친 단계)입니다.
          *          뷰가 없으면(`hasViews` 거짓 — 빈 뷰 목록) 값이 없다. 그때 무한으로 답하면 부르는 쪽이 가장 거친 단계를 고른다(지난 단계를 둬야 한다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         optional<float32> computeAllowedError( const MeshComponent& component ) const;
         /**
          * @brief 허용 오차 @p allowedError(`computeAllowedError`)에서 지금 단계 @p currentLOD 다음에 그릴 단계입니다. 거친 쪽은 바로, 고운 쪽은 여유 @p refineHysteresis(`MeshLODSettings::_refineHysteresis`.
          *        문턱에서 카메라가 흔들려 단계가 프레임마다 오가지 않게)를 두고 바꾼다.
          * @details 메시 하나의 판정이라 테스트가 뷰 없이 직접 부른다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis );
         /**
          * @brief 후보들의 스킨 결과 정점 합(`GPUDeformPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.
@@ -197,7 +197,7 @@ namespace sw
          *          단계는 배율을 곱한 허용으로 `selectNextLOD` 를 다시 돌려 정한다. 예산 때문에 내려간 캐릭터도 배율 × 허용이 여유(@p refineHysteresis)만큼 줄어야 고운 쪽으로 돌아온다.
          *          예산이 남으면 아무것도 바꾸지 않는다. 메시와 수만 보므로 테스트가 뷰 없이 부른다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint64 fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis );
 
     private:

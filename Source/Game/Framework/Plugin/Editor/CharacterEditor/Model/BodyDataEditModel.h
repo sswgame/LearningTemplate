@@ -38,11 +38,11 @@ namespace sw::editor
     };
 
     /** @class BodyDataEditModel @brief 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class BodyDataEditModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         using InteractionDelegate = EditorDocumentState<string>::InteractionDelegate;
 
         /**
@@ -89,13 +89,13 @@ namespace sw::editor
         /** @brief 글 @p text 로 문서를 다시 읽습니다(되돌리기 · 다시 하기). */
         [[nodiscard]] bool reparse( const string& text );
         /** @brief 글 @p text 를 문서로 엽니다(기록을 비우고 "저장된 상태" 로 맞춘다). 읽지 못하면 false 이고 이유는 `getError` 입니다. @p diskPath 는 저장할 곳(비면 저장하지 않는다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool openText( string_view text, const DiskPath& diskPath );
         /**
          * @brief 글이 낡았으면 문서를 글로 굳히고 지금 문서의 글을 돌려줍니다. 스냅숏 · 저장도 이것을 부른다.
          * @details 끄는 구간(슬라이더)은 프레임마다 고치지만 글은 단계를 올릴 때 한 번만 있으면 된다. 편집마다 굳히면 끄는 동안 프레임마다 파일 전체를 쓴다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const string& syncText();
 
     private:

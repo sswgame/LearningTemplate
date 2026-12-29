@@ -54,7 +54,7 @@ namespace sw
          * @brief 카메라가 @p cameraYaw 쪽을 볼 때 @p facingYaw 쪽을 보는 몸이 화면에서 향하는 방향입니다.
          * @details 카메라를 마주 보면 `Down`, 등지면 `Up`, 화면 오른쪽을 보면 `Right` 다. 대각선은 좌우가 이긴다(`FacingDirectionInfo::fromOffset`).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static FacingDirection pickDirection( float32 facingYaw, float32 cameraYaw );
 
     private:

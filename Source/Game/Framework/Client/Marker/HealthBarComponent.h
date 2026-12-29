@@ -99,13 +99,13 @@ namespace sw
          *          게임 스레드(틱 밖이나 틱 직후 큐)에서 불러야 한다. 다른 오브젝트의 병렬 틱에서 부르면 이 컴포넌트의 틱과 같은 필드를 쓰게 된다.
          *          데미지는 `deferPostTick` 으로 오므로 보통은 문제가 없다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setTargetRatio( float32 ratio );
         /** @brief 참, 채움, 흔적 셋을 한꺼번에 @p ratio 로 둡니다. 흔적 없이 바로 그 길이가 되며, 스폰과 부활에 씁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void resetRatio( float32 ratio );
         /** @brief 바를 보이거나 숨깁니다. 보통 처음 맞을 때 켭니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setVisible( bool bVisible );
 
     private:

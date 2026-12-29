@@ -33,11 +33,11 @@ namespace sw
      *          타일 속성은 Engine 레이어 테이블(`kArrTileFlagLayerInfo`)의 레이어로 조회합니다(`isFlagSet`).
      *          조우가 일어나는 타일은 `TileFlagLayer::Encounter` 이고, 무엇을 만나는지는 장르 키트의 지역 테이블이 정합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API TileMap
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         TileMap();
 
         /**
@@ -112,7 +112,7 @@ namespace sw
          */
         GridTopology getTopology() const { return GridTopology{ _data._width, _data._height }; }
         /** @brief 워프를 추가하거나 갱신합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setOrUpdateWarp( const TileWarp& warp );
         /** @brief 맵 데이터를 비웁니다. */
         void clear();

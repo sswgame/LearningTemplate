@@ -50,10 +50,10 @@ namespace sw::editor
      *          한 단계로 묶입니다. 순서는 계층 창이 그리는 순서이고 틱이나 렌더 순서와는 무관합니다.
      *          폴더는 `Editor.Folder` 태그가 붙은 빈 오브젝트입니다. 트랜스폼이 있어 자식이 따라 움직이며, 유니티의 빈 오브젝트와 같습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct EditorSiblingOrder
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @struct SiblingOrderEdit @brief 옮기기 한 번이 정한 키 하나입니다(`planKeys`). */
         struct SiblingOrderEdit
         {
@@ -92,7 +92,7 @@ namespace sw::editor
          * @brief 표시 순서 목록 @p listSibling 의 @p movedPosition 자리에 옮겨 넣은 오브젝트가 그 자리에 서도록 바꿀 키를 정합니다(먼저 비운다). 키는 아직 쓰지 않는다.
          * @details 이미 앞 · 뒤 키 사이에 있으면 비고, 사이에 틈이 있으면 옮긴 오브젝트 하나, 틈이 없으면(옛 씬의 같은 키 · 다 찬 틈) 형제 전체를 고르게 편 키 중 바뀐 것들이다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void planKeys( const vector<GameObject*>& listSibling, size_t movedPosition, vector<SiblingOrderEdit>& outListEdit );
     };
 } // namespace sw::editor

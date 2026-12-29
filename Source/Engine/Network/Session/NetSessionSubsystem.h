@@ -263,11 +263,11 @@ namespace sw
      *     session.shutdown();
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetSessionSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 네트워크 연결이다. 재생은 기록한 의도로 돈다
         SW_SUBSYSTEM_NAME( "NetSessionSubsystem", MemoryTag::EngineMisc );
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
@@ -468,17 +468,17 @@ namespace sw
          * @details 언리얼이 콘텐츠 해시를 넷 버전에 섞는 자리(`FNetworkVersion::GetLocalNetworkVersionOverride`)와 같다(기억에 의존). 섞는 규칙은 이 함수 하나다.
          *          모드 구성 해시는 게임 인스턴스가 `IContentConfiguration::getContentConfigHash` 로 받아 `_contentConfigHash` 칸에 싣는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 combineWireContent( uint32 wireVersion, const NetSessionWireContent& wireContent );
         /**
          * @brief 전용 서버 설정에서 서버 세션 인자를 만듭니다. `_listenAddress` 가 `127.0.0.1` 이면 루프백만, `0.0.0.0` 이면 모든 인터페이스입니다.
          * @details 다른 주소, 포트 범위 밖, 샤드 여럿에 포트 0, 샤드 여럿의 마지막 포트가 범위 밖, 리눅스가 아닌데 `_bGamePortReuse` 는 오류 로그와 false 입니다 —
          *          다른 값으로 대신 열지 않는다. 이 인자로 연 세션은 소켓만 묶고, 접속은 호스트가 `startListening` 을 부른 뒤에 받는다(`_bDeferListen`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool tryMakeServerParams( const ServerConfig& config, NetSessionParams& outParams );
         /** @brief 가장 새 서버 틱 번호입니다. 전용 서버는 끝낸 틱(`finishServerTick`), 클라이언트는 받은 틱입니다. 아직 모르면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool tryGetServerTick( uint64& outTick ) const;
 
     private:

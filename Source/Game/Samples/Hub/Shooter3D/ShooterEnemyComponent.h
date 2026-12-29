@@ -211,10 +211,10 @@ namespace sw
          * @brief 거리 @p distance 의 플레이어를 연사로 쏘는 띠 안이면 true 입니다 — 손 닿는 거리 @p reach 이상, 사거리 @p burstRange 이하. 사거리 0 은 연사가 없는 적입니다.
          * @details 서버의 시작 판단과 복제 모습의 클립 고르기가 같이 쓴다(공격 종류를 따로 복제하지 않는다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return burstRange > 0.0f && reach <= distance && distance <= burstRange; }
         /** @brief 연사를 시작한 지 @p elapsed 에 나갔어야 할 발 수입니다(0 .. @p shotCount). 예고 @p windup 이 지나면 첫 발, 그 뒤 @p shotInterval 마다 한 발입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount );
 
     private:

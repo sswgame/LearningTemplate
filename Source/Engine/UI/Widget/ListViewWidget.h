@@ -73,7 +73,7 @@ namespace sw
         /** @brief 목록의 스크롤 축(항목 수 × 줄 높이, 보이는 높이)입니다. */
         UIScrollRange getScrollRange() const;
         /** @brief 오프셋을 바꿉니다([0, 항목 × 줄 높이 − 보이는 높이]). 바뀌면 Arrange 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setScrollOffset( float32 scrollOffset );
 
     private:

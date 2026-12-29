@@ -286,10 +286,10 @@ namespace sw::editor
      * @struct AssetImportPipeline
      * @brief 원본 폴더를 스캔해 스탬프와 대조하고 어긋난 것을 임포트합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct AssetImportPipeline
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 위와 같되 DDC 는 임포트 칸(`DerivedDataBucket::Import`)을 엽니다. 설정을 읽지 못하면 "DDC config: …" 문제 하나인 실패 요약입니다. */
         [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager );
 
@@ -383,7 +383,7 @@ namespace sw::editor
          * @param pTaskManager 사슬을 나눠 돌 작업 시스템(빌림, nullptr 이면 이 스레드가 직렬로). 부르는 쪽이 찾아 넘긴다 — 워커에서 불릴 수 있어 여기서는 에디터 서비스 범위(`findEditorScope`)를 읽지 않는다.
          * @param derivedDataCache 결과를 찾고 넣는 DDC(보통 `DerivedDataCache::open` — 부르는 쪽이 읽어 넘긴다, 테스트는 임시 폴더 층)
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static AssetImportSummary importAllWithCache( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
                                                       const DerivedDataCache& derivedDataCache );
 
@@ -397,7 +397,7 @@ namespace sw::editor
          *          DDC(@p derivedDataCache)는 `importAll` 과 같이 쓴다. 원본 `.meta` 의 산출물 표도 `importAll` 과 같이 대기 줄로 모은다.
          * @param pControl 취소 · 진행(빌림). nullptr 이면 끝까지 돈다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath,
                                                  TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr );
     };

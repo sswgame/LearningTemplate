@@ -115,9 +115,9 @@ namespace sw
         /** @brief 마실 수 있는지 반환합니다(물약, 변이 혼합물). */
         MonsterHuntUseResult evaluateDrink( const hashed_string& itemID, const Inventory& inventory ) const;
         float32              getMaxToxicity() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getCharges( const hashed_string& itemID ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         hashed_string getOilElement() const;
 
     private:

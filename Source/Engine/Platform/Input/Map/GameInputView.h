@@ -51,11 +51,11 @@ namespace sw
      *          (언리얼의 입력 소비, 유니티의 `EventSystem.IsPointerOverGameObject` 에 해당). 질의가 없으면(하네스) 입력 맵을 그대로 읽는다.
      *          값 복사가 싸고 프레임을 넘겨 들지 않는다 — 입력 맵과 질의 포인터만 든다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GameInputView
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @param pCapture 먼저 가져간 입력을 알려 줄 질의입니다(nullptr 이면 거르지 않습니다). */
         GameInputView( const InputMap& inputMap, const IInputCaptureQuery* pCapture );
 
@@ -67,7 +67,7 @@ namespace sw
 
     private:
         /** @brief 이 액션을 먼저 가져갔거나 게임 입력이 막혀 있으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isActionBlocked( const hashed_string& action ) const;
 
     private:

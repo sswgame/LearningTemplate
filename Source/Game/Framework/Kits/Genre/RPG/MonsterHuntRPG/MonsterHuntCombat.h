@@ -96,7 +96,7 @@ namespace sw
 
     private:
         MonsterHuntCombat( const MonsterHuntCatalog& catalog, const RegenGauge& stamina, uint32 seed );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 getActionCost( MonsterHuntAction action ) const;
 
     private:

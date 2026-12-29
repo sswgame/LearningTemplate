@@ -86,11 +86,11 @@ namespace sw::editor
      * @brief 붓질 · 크기 바꾸기 · 저장의 적용과 기록입니다(메인 씬, 메인 스레드). `EditorViewportToolSubsystem` 이 하나 소유한다(`getTerrainBrush`).
      * @details 상태(붓질 사본 · 되돌리기 자료)는 모델 형식이라 pimpl 로 숨긴다 — ViewModel 헤더는 모델 헤더를 include 하지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API TerrainBrushViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 레이 원 하나를 이루는 선분 수입니다. */
         static constexpr uint32 kCircleSegment = 48;
 
@@ -131,7 +131,7 @@ namespace sw::editor
          *        둘 중 하나라도 쓰지 못하면 둘 다 되돌린다(`EditorFileTransaction`).
          * @return 모두 썼으면 true 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain );
 
     private:

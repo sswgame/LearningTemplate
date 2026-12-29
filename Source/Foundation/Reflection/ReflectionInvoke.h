@@ -99,10 +99,10 @@ namespace sw
      * @details 같은 규칙 하나: 인자 자리마다 `FunctionParameterInfo::_pType->_pConvert` 가 값을 바꿉니다(같은 타입은 그대로 · 숫자끼리 ·
      *          글 → 값 · 열거형 이름). 인자가 모자라면 기본 인자를, 기본 인자도 없으면 `MissingArgument` 입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API ReflectionInvoke
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 함수를 부릅니다.
          * @param pInstance 정적 함수면 nullptr 이어도 됩니다
@@ -132,13 +132,13 @@ namespace sw
 
     private:
         /** @brief 이벤트에 받는 쪽을 붙이고 그 구독을 돌려줍니다(구독이 사라지면 뗀다. 이벤트를 가진 객체가 먼저 사라지면 무효). 표가 없으면 빈 구독입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static Subscription registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler );
         /**
          * @brief 이벤트 인자를 함수 인자로 넘길 수 있는지 봅니다 — 함수의 인자마다 같은 자리의 이벤트 인자가 있고 바꿀 수 있거나, 기본 인자가 있다.
          * @details 함수가 이벤트 인자 뒤쪽을 덜 받는 것은 됩니다(앞쪽부터 넘긴다). 타입 판정은 이름이 같거나, 둘 다 숫자 · bool 이거나, 받는 쪽이 글입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool canBindEventToFunction( const EventInfo& event, const FunctionInfo& function );
     };
 } // namespace sw

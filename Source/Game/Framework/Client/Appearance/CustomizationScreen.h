@@ -64,7 +64,7 @@ namespace sw
          * @brief 지금 선택을 취소가 돌아갈 기준으로 잡고 줄을 짓습니다. `open` 이 올리기 전에 부릅니다.
          * @return 외형이 없거나 아직 조립 전이거나 스키마 · `Rows` 패널이 없으면 false 입니다(이유는 로그).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool bind( WardrobeComponent& wardrobe, GameObjectHandle user );
 
     private:

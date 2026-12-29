@@ -50,11 +50,11 @@ namespace sw
      * @details RHI 그리기와 Present 를 워커(start)에서, 또는 submit() 안에서 바로 실행합니다.
      *          패킷을 실행하는 스레드에서 bindGraphicsContext 를 부릅니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RenderThread
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 렌더 스레드의 할당 태그입니다(스레드 첫 줄이 건다 — 어느 태그 아래에서 렌더 스레드를 띄우든 같은 용도다). */
         static constexpr MemoryTag kMemoryTag = MemoryTag::RenderCPU;
 
@@ -207,13 +207,13 @@ namespace sw
          */
         [[nodiscard]] bool linkInline( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
         /** @brief 호출한 스레드에서 패킷 하나를 처리합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void executeInline( RenderFramePacket& packet );
         /**
          * @brief 전용 워커를 띄웁니다. bindGraphicsContext 는 그 스레드에서 실행됩니다.
          * @details 장치가 만든 스레드 밖에서 쓸 수 없으면(`RHICapabilities::_bDedicatedRenderThread` 거짓, WebGPU) 오류를 남기고 false 입니다. 붙은 상태는 바꾸지 않는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool start( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
 
     private:

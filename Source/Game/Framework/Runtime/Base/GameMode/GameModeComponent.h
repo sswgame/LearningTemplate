@@ -311,7 +311,7 @@ namespace sw
          */
         [[nodiscard]] bool tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽(봇 · 적)을 세워 두었으면 true 입니다. 규칙을 도는 디렉터가 걸음마다 읽어 컴퓨터 쪽의 판단 · 공격을 건너뛴다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isBotHeld() const { return _bBotsHeld == SW_TRUE; }
 
     private:

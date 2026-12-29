@@ -25,11 +25,11 @@ namespace sw
      * @brief 호스트가 값 멤버로 들고 루프마다 `poll` 합니다. 시작하지 않았으면 `poll` 은 아무것도 하지 않습니다.
      * @details 부모 프로세스(에디터의 멀티 프로세스 재생, 서버 운영 도구)가 창 닫기나 종료 신호 없이 호스트를 정상 종료하고 명령을 보내는 채널입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API StandardInputCommands
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         StandardInputCommands();
         ~StandardInputCommands();
 
@@ -57,7 +57,7 @@ namespace sw
          * @details 그 밖의 비지 않은 줄은 @p onCommand 로 넘긴다. 한 번에 `kMaxLinesPerPoll` 줄까지, 쌓인 줄은 `kMaxPendingLines` 까지만 두고 긴 줄(`kMaxLineBytes` 초과)은 버린다.
          *          `poll` 의 본체이고, 테스트는 읽기 스레드 없이 이것을 부른다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool dispatchLines( vector<string>& inoutListLine, const StandardInputCommandDelegate& onCommand );
 
     private:

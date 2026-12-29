@@ -54,11 +54,11 @@ namespace sw
      *          모두 그리고, 고운 레벨은 프레임마다 `kFinePagesPerFrame` 개까지다. 가장 거친 레벨의 요청이 모두 풀에 있을 때만 `isActive` 다(그때만 캐스케이드가
      *          움직이는 메시만 그려도 정적 그림자가 빠지지 않는다). 셰이더의 읽는 쪽은 lighting.hlsli 의 `Shadow::sampleVirtualPages` 다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API VirtualShadowClipmap
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kLevelCount        = 4;
         static constexpr uint32 kWindowPages       = 16;
         static constexpr uint32 kPageTexels        = 256;
@@ -114,7 +114,7 @@ namespace sw
             int32   _originY{ 0 };
         };
 
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint64 makeKey( uint32 level, int32 pageX, int32 pageY );
         /** @brief 빛 축 · 깊이 구간을 맞춥니다. 달라졌으면 캐시를 버립니다. 축을 얻지 못하면 false 입니다. */
         [[nodiscard]] bool updateLightSpace( const VirtualShadowInput& input );
@@ -132,7 +132,7 @@ namespace sw
          * @details 내릴 때는 한 단계 고운 쪽의 합이 풀의 3/4 이하일 때만 한 단계씩이다 — 경계에서 오르내리지 않는다. 가장 거친 레벨은 빼지 않습니다.
          * @param arrRequestCount 레벨(0 = 가장 고움)마다 이번 프레임이 원하는 페이지 수
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static uint32 computeResolutionBias( const array<uint32, kLevelCount>& arrRequestCount, uint32 previousBias );
 
     private:

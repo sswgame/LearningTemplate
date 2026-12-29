@@ -128,11 +128,11 @@ namespace sw
      * @class ModuleCatalog
      * @brief 모듈 표 하나입니다. 읽고(`parseTable`) 호스트의 몫을 고릅니다(`select`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ModuleCatalog
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 빌드가 실행 파일에 넣은 모듈 표 글입니다(`resolve-modules`). 정적 모듈 구성은 비어 있습니다. */
         static string getBuildTableText();
 

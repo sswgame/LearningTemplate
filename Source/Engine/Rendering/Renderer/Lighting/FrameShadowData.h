@@ -194,10 +194,10 @@ namespace sw
      * @brief 한 프레임에 모든 뷰가 같이 쓰는 그림자 값입니다. 아틀라스 배치, 주 시점의 방향광 그림자, 점광과 스폿 타일을 담습니다.
      * @details 패킷이 통째로 싣고 렌더러가 맞바꾸기로 받습니다(저장소가 돌아 다음 프레임에 다시 쓰입니다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API FrameShadowData
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /// @brief 접촉 그림자 채널 수입니다(마스크 첨부 RGBA 한 장 — 한 프레임에 접촉 그림자를 받는 빛의 상한).
         static constexpr uint32 kContactShadowChannelCount = 4;
 
@@ -286,7 +286,7 @@ namespace sw
          *          언리얼은 빛마다 그 빛의 조명 셰이더 안에서 걷는다 — 여기서는 패스 하나가 빛 넷을 한 번에 걸어 포워드 · 디퍼드가 같은 마스크를 읽는다.
          *          받지 못한 빛의 `_extra.z` 는 0 이다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame );
     };
 } // namespace sw

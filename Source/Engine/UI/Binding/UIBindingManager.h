@@ -89,11 +89,11 @@ namespace sw
      *          거절된 값은 위젯이 설정 값으로 돌아간다). 다른 곳의 변경(되돌리기, 기본값, 확인 카운트다운의 자동 되돌림)은 변경 통보로 받고, 리스너는
      *          이 집합(곧 화면)이 지워질 때 해제한다. 게임 스레드에서만 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UIBindingManager final : public IUIViewModelListener
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         explicit UIBindingManager( UIScreen& screen );
         ~UIBindingManager() override;
         UIBindingManager( const UIBindingManager& )            = delete;

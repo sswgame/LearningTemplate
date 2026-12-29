@@ -25,7 +25,7 @@ namespace
     {
     }
 
-    /** @brief 종류마다 푼 실행 원형을 보는 테스트 창구입니다(`findPassExecutor` 의 `FUNCTION( DevOnly )` 를 부른다). */
+    /** @brief 종류마다 푼 실행 원형을 보는 테스트 창구입니다(`findPassExecutor` 의 `FUNCTION( TestCallable )` 를 부른다). */
     struct PassTypeExecutorTestAccess
     {
         static constexpr const utf8* kFindPassExecutor = "findPassExecutor";

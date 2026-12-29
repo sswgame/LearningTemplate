@@ -66,11 +66,11 @@ namespace sw
      *          월드는 누가 그렸는지 모른다 — 뷰가 지은 때의 번호를 들고 견준다(전용 서버는 뷰가 없다).
      *          카탈로그는 빌려 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API VoxelWorld
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "VXWL" };
 
         VoxelWorld();
@@ -221,12 +221,12 @@ namespace sw
          * @brief 청크 하나를 올립니다. 저장본이 있으면 풀고, 없으면 생성 훅으로 채웁니다. 이웃 여덟 청크의 판 번호도 올립니다(경계 면 · 꼭짓점 그늘).
          * @return 이미 올라왔으면 true. 월드 밖이거나 저장본 · 생성 훅이 둘 다 없으면 false(뒤의 것은 오류를 남긴다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool loadChunk( int32 chunkX, int32 chunkZ );
         /** @brief 청크 하나를 내립니다. 바뀐 청크이면 저장본에 적습니다. 올라오지 않았으면 아무것도 하지 않습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void unloadChunk( int32 chunkX, int32 chunkZ );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isChunkResident( int32 chunkX, int32 chunkZ ) const { return findChunk( chunkX, chunkZ ) != nullptr; }
         /** @brief 블록을 씁니다. 월드 밖이거나 청크가 올라오지 않았으면 false 를 반환합니다. 같은 값이면 판 번호를 올리지 않고 true 를 반환합니다. */
         [[nodiscard]] bool setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block );

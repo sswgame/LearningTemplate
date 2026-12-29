@@ -62,10 +62,10 @@ namespace sw
      * @brief 중첩 부품 스폰(`PrefabCache::spawnNestedInstances`)의 결과입니다.
      * @details 건너뛴 노드(원본을 못 읽음 · 상태나 덮어쓴 것을 못 얹음 · 순환 · 부모를 건너뜀)를 센다. 노드마다 경고만 하면 부르는 쪽 · 서버는 부품이 빠진 것을 알 수 없다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct [[nodiscard]] NestedSpawnResult
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         uint32 _createdCount = 0; ///< 만든 부품 수
         uint32 _skippedCount = 0; ///< 건너뛴 노드 수
 
@@ -84,7 +84,7 @@ namespace sw
 
     private:
         /** @brief 건너뛴 노드가 없으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isComplete() const { return _skippedCount == 0; }
     };
 
@@ -92,11 +92,11 @@ namespace sw
      * @brief 프리팹을 로드하고 스폰하는 캐시입니다.
      * @details 캐시는 프리팹을 `shared_ptr` 로 나눠 준다. 원시 포인터를 내주면 다시 읽기(`reload`)가 항목을 버리는 순간 쥔 쪽이 해제된 메모리를 본다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API PrefabCache final : public AssetCacheBase
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 캐시 진입점(읽기 · 스폰 · 중첩 인스턴스)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
         /** @brief 레지스트리의 종류 이름입니다(프리팹 종류 정의의 이름). `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
@@ -247,7 +247,7 @@ namespace sw
          * @param componentKey 컴포넌트 지역 id 키(`#<16진>`)입니다. 비면 오브젝트 자기 칸입니다.
          * @return 그 칸을 마지막으로 적은 프리팹 경로입니다(변형이 아니거나 어느 변형도 적지 않았으면 사슬 맨 위 프리팹). 읽지 못하면 빈 글입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         string loadFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName );
 
     private:

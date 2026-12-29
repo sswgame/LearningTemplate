@@ -107,7 +107,7 @@ namespace sw
         /**
          * @brief 격자 점(`kPointCount` 개, 행 우선)으로 앞 @p rowCount 행을 삼각형 목록(양면, `kRowCount * kVerticesPerRow` 개)으로 만듭니다. 남는 행은 첫 점에 접습니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void rebuildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex );
 
     private:

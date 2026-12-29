@@ -281,7 +281,7 @@ namespace sw
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;
         void                          pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32>& unitID = nullopt );
         /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 computeWaveSize() const;
 
     private:

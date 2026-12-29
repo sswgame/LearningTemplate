@@ -127,11 +127,11 @@ namespace sw
      *     // 틱: _requestClient.update();                    // 시한
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetRequestClient
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kDefaultMaxPendingRequests = 1024;
 
         /** @brief 요청 시한을 실제 단조 시계로 잽니다. */

@@ -303,7 +303,7 @@ namespace sw
          */
         void stopMovementImmediately();
         /** @brief 지금 몸의 위 방향(월드 단위 벡터)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float3 getUpDirection() const { return float3::transform( float3{ 0.0f, 1.0f, 0.0f }, _gravityFrame ); }
 
     private:

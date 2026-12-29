@@ -98,7 +98,7 @@ namespace sw
          * @brief 지금 줄 목록을 만듭니다. 규칙 하나가 한 줄이고 선언 순서이며, 뒤에 연령 확인 · 보호자 줄이 붙습니다. 숫자를 받는 동안에는 숫자판입니다.
          * @details 숫자판은 머리 줄 0, 숫자 d 가 줄 1+d, 지우기 11, 확인 12, 취소 13 이다. 연령 확인은 중립이다 — 미리 고른 값 · 기준 나이 안내를 두지 않는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void populateRows( vector<PanelRow>& outListRow );
 
     private:

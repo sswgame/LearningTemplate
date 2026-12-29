@@ -78,11 +78,11 @@ namespace sw::editor
      * @class RTSMapViewModel
      * @brief `SkirmishMap` 의 배치 · 시작 지점을 칸 단위로 고칩니다. 지형은 타일맵의 `cliff` · `water` 층이라 Tile Map 창이 칠한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class RTSMapViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         RTSMapViewModel();
         ~RTSMapViewModel();
 
@@ -104,7 +104,7 @@ namespace sw::editor
         void               watchTileMapFolder();
         void               onTileMapFolderChanged() { _bTileMapStale = SW_TRUE; }
         /** @brief 지금 붓을 @p cell 에 적용합니다. 바꾸지 않았으면 `Ok` 가 아닌 까닭입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         RTSMapEditResult apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const;
 
     private:

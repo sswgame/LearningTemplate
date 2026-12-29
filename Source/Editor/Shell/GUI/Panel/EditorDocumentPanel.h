@@ -59,11 +59,11 @@ namespace sw::editor
      *          자체 열기 길을 둔 패널(카탈로그 · 입력 맵 · 오디오 이벤트 · UI Preview · 어빌리티 카탈로그 · 데이터 테이블)은 시나리오가 사본을 가리킬 수 없어 이 기반으로 옮겼다.
      *          연 문서 경로가 없는 문서 패널(전역 변수 · 프로젝트 설정 · 메시 모디파이어)은 `EditorStateDocumentPanel` 이고, `EditorDocumentPanelBase` 은 이 둘만 상속할 수 있다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorDocumentPanel : public EditorDocumentPanelBase
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 쌓여 있는 되돌리기 항목이 사라진 패널을 부르지 않게 표지를 비우고, 포커스가 이 문서의 스택을 겨누고 있으면 풉니다.
          * @details 기반(`EditorPanel` · `EditorDocumentPanelBase`)과 같이 공개 가상이다 — 패널은 `EditorPanel` 포인터로 지운다. 직접 만들기는 protected 생성자와 순수 가상이 막는다.
@@ -317,25 +317,25 @@ namespace sw::editor
         }
 
         /** @brief 최근 문서 목록 맨 앞에 @p assetPath 를 둡니다. 중복은 빼고 @p maxCount 개까지 남깁니다. 빈 경로는 무시합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount );
         /** @brief 포커스(@p focused, 이 패널이 받는 경로 또는 빈 글)가 지금 문서(@p loaded)와 다른 새 문서이면 true 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isNewFocus( string_view focused, string_view loaded );
         /** @brief 받아들일 문서입니다. 미저장 확인을 기다린 경로(@p pending)가 지금 포커스보다 앞섭니다. 확인하는 동안 포커스가 바뀌어도 사용자가 답한 문서를 연다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static string_view chooseDocumentToAccept( string_view pending, string_view focused );
         /**
          * @brief 문서 교체를 취소한 뒤 포커스를 지금 문서(@p loaded)로 되돌립니다. 열린 문서가 없으면 포커스를 비웁니다.
          * @details 포커스를 그대로 두면 다음 그리기가 또 새 문서로 보고 같은 확인 창을 띄워, 취소가 듣지 않는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void restoreWorkspaceFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded );
         /**
          * @brief 에셋 옮김 @p event 로 연 문서 경로 @p inoutLoaded 와 최근 목록 @p inoutListRecent 를 새 id 로 고칩니다(감사 P0-4).
          * @return 고친 뒤의 연 문서가 글을 고친 참조 파일이면 true 입니다 — 패널은 깨끗하면 디스크에서 다시 읽는다(미저장 참조자는 계획이 거절했다, `findDirtyReferrerDocument`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent );
 
     private:

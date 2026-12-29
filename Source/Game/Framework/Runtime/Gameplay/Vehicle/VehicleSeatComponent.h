@@ -197,10 +197,10 @@ namespace sw
         const float3&        getSeatOffset() const { return _seatOffset; }
         const hashed_string& getRiderPoseParameter() const { return _riderPoseParameter; }
         float32              getEnterDistance() const { return _enterDistance; }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool allowsRider( const GameObjectHandle& rider ) const { return _reservedRider.has_value() == false || *_reservedRider == rider; }
         /** @brief 탈것 월드 변환 @p vehicleWorld 에서 앉은 사람의 손 · 발이 닿을 점입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         TraversalContacts computeLimbContacts( const float4x4& vehicleWorld ) const;
 
     private:

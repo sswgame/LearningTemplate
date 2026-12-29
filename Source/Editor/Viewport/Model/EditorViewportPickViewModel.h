@@ -47,10 +47,10 @@ namespace sw::editor
      * @struct EditorViewportPickViewModel
      * @brief 피킹 판정과 선택 적용입니다(상태 없음, 메인 스레드).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_EDITOR_API EditorViewportPickViewModel
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 마우스 아래 오브젝트를 찾습니다. 배지를 먼저 보고(메시가 없어 레이로 집히지 않는다 — 언리얼 빌보드 · 유니티 Gizmo 아이콘 클릭) 레이 피킹(`EditorViewportRayPick`)을 한다.
          * @details 잠근 오브젝트의 배지가 맞으면 그 자리는 빈 곳이다(뒤의 레이 피킹으로 넘기지 않는다). 잠그거나 숨긴 오브젝트는 빈 곳으로 처리한다.
@@ -73,7 +73,7 @@ namespace sw::editor
 
     private:
         /** @brief 화면 점 @p point 에서 배지 반지름 안의 가장 가까운 배지 위치입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static uint32 findBillboardAt( const vector<EditorVisualizerScreenBillboard>& listBillboard, const float2& point );
     };
 } // namespace sw::editor

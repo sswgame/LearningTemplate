@@ -41,7 +41,7 @@ namespace sw
 
     private:
         /** @brief 다이얼의 다음 칸입니다. 0(끔) → 1 … @p stationCount → 0 으로 돕니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 computeNextStation( int32 station, int32 stationCount ) { return ( station + 1 ) % ( stationCount + 1 ); }
 
     private:

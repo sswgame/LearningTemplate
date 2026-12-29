@@ -275,7 +275,7 @@ namespace sw
          * @brief 적 몸 @p abilities 에 어빌리티 세트 @p setID 를 주되 체력 · 공격력 · 이동 속도는 몬스터 표 @p pMonsters 의 @p monster 행이 정합니다(`MonsterStatsDef::applyTo`).
          * @details 표가 없거나 행이 없거나 세트가 줄 수 없으면 이유를 남기고 false 입니다. 적 수치의 정본은 몬스터 표 하나이고 세트(`*.abilities.xml`)는 어빌리티 · 마나 · 방어만 적는다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool giveEnemySet( AbilitySystemComponent& abilities, const hashed_string& setID, const MonsterCatalog* pMonsters, const CatalogKey<MonsterDef>& monster );
 
     private:

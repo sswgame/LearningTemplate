@@ -68,11 +68,11 @@ namespace sw
      * @class AssetComposition
      * @brief 로드 단계 합성의 기록과 덮어쓰기 층 목록입니다. 로드 워커와 게임 스레드가 함께 부르므로 잠금으로 지킵니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AssetComposition
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         AssetComposition();
         ~AssetComposition();
         AssetComposition( const AssetComposition& )            = delete;
@@ -151,10 +151,10 @@ namespace sw
 
     private:
         /** @brief 기록을 모두 지웁니다(테스트). 층 목록 · 깊이 상한 · 정체성 규칙은 그대로다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void clear();
         /** @brief 층 목록이 바뀌었습니다. 층을 얹었던 에셋과 새 층에 파일이 있는 에셋을 다시 읽을 목록에 올립니다(`AssetLayers`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void notifyLayersChanged( const vector<string>& listRoot );
 
     private:

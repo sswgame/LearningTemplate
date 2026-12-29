@@ -27,11 +27,11 @@ namespace sw
      *          `-gv_devConsoleExec` 의 명령은 시작 씬이 열린 뒤 이 콘솔로 돌립니다(에디터가 있어도). `-gv_standardInputCommands=1` 이면 표준 입력의 줄도
      *          이 콘솔로 보냅니다 — 부모 프로세스(에디터의 멀티 프로세스 재생)가 클라이언트를 제어하는 채널입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class DevConsoleHost
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         DevConsoleHost();
         ~DevConsoleHost();
 
@@ -58,7 +58,7 @@ namespace sw
         /** @brief 표준 입력의 종료 아닌 줄을 개발 콘솔에 넘깁니다. */
         void submitStandardInputCommand( string_view command );
         /** @brief `-gv_devConsoleExec` 글을 `;` 로 명령마다 나눕니다. `"…"` 안의 `;` 는 나누지 않는다(따옴표는 명령에 남아 콘솔 낱말 나누기가 뗀다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         SW_DEV_TOOLS_API static vector<string_view> splitStartupCommands( string_view commandText );
 
     private:

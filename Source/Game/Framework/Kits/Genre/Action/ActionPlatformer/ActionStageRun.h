@@ -135,7 +135,7 @@ namespace sw
     private:
         void commitSecrets();
         /** @brief 처음부터 다시 시작합니다. 목숨, 시간, 수집, 피격을 모두 되돌립니다(게임 오버 뒤 이어하기). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void restartStage();
 
     private:

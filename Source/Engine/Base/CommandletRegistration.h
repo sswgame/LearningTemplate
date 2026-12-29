@@ -133,10 +133,10 @@ namespace sw
      * @brief 등록 줄 하나와 그 레지스트리입니다(파일 머리말). 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다.
      *        정적 초기화와 기동 단계(게임 스레드)에서만 씁니다. 모듈을 내리면 그 모듈의 줄도 빠집니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API CommandletRegistration
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         const utf8*       _pName;    ///< 로그 · 중복 검사 이름
         int32             _priority; ///< 여럿이 청해졌을 때 작을수록 먼저 고른다(`CommandletPriority`)
         SubsystemHostMask _host;     ///< 도는 호스트 마스크 — 이 프로세스의 호스트와 겹치지 않는 호스트에 청해지면 기동이 실패한다
@@ -171,13 +171,13 @@ namespace sw
          * @brief @p listRegistration 가운데 청해진 작업을 고릅니다 — 이 호스트에서 돌지 않는 것이 청해졌으면 거절, 아니면 우선순위가 가장 앞선 하나를 돌립니다.
          * @details 등록 목록과 떼어 둔 것은 테스트가 자기 줄로 고르는 규칙을 보게 하려는 것이다. 목록은 우선순위 순이어야 한다(`runRequested` 가 그 순서로 넘긴다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline );
         /**
          * @brief @p listRegistration 가운데 청해진 작업이 하나라도 소스를 읽으면 `Source`, 아니면 `Any` 입니다.
          * @details 고른 하나만이 아니라 청해진 모두를 본다. 에디터 모듈 작업은 고른 작업과 따로 엔진이 선 뒤에 돈다(`EditorModuleCommandlet::runRequested`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static CommandletContent findRequiredContentIn( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine );
     };
 

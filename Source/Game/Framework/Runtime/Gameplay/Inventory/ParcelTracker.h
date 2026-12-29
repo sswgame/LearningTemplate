@@ -71,11 +71,11 @@ namespace sw
      * @class ParcelTracker
      * @brief 부친 소포의 목록입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ParcelTracker
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "DLVB" };
 
         explicit ParcelTracker( const DeliveryRules& rates );
@@ -97,7 +97,7 @@ namespace sw
 
     private:
         /** @brief 요금입니다. 음수 거리면 값이 없습니다. int64 끝에서 멈춥니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         optional<int64> computeFee( int32 distance, bool bLinked ) const;
 
     private:

@@ -20,11 +20,11 @@ namespace sw
      * @details 스켈레탈 클립과 다른 것은 "샘플이 무엇을 내는가"뿐이다(프레임 번호와 트랜스폼 키 시각, 본 포즈). 시간 흐름, 반복, 끝, 다음 상태는
      *          `AnimationPlayer` 와 `AnimationGraphPlayer` 가 두 쪽에 똑같이 처리한다. 클립이 없으면 길이가 대체 시간인 프레임 하나가 된다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SpriteClipPlayable final : public IAnimationPlayable
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SpriteClipPlayable();
 
         /**
@@ -48,7 +48,7 @@ namespace sw
         /** @brief 구간 안 프레임 하나가 머무는 시간(초)입니다. */
         float32 getFrameDuration( int32 frameInRange ) const;
         /** @brief 구간 안 프레임이 시작하는 재생 시각(초)입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeFrameStart( int32 frameInRange ) const;
 
     private:

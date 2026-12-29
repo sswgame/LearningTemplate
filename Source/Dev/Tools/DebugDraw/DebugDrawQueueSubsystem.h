@@ -70,11 +70,11 @@ namespace sw
      *            큐가 그 자리에서 옮긴다(절대 자리는 `float3` 로 바뀌지 않으므로 원점을 빼는 것을 잊을 수 없다). 남은 도형은 원점이 옮겨질 때 함께 옮긴다(`applyWorldOffset`).
      *          - 2D 는 Z 가 같은 평면의 도형입니다. 반 크기 중 0 인 축이 있는 상자는 사각형 하나(선 넷)로 펼칩니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API DebugDrawQueueSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 그리기
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
         SW_SUBSYSTEM_NAME( "DebugDraw", MemoryTag::RenderCPU );
@@ -183,22 +183,22 @@ namespace sw
          * @brief 이번 프레임에 넣은 것과 아직 남은 것을 보이는 목록으로 확정하고, 시간을 흘려 끝난 것을 뺍니다. 프레임마다 한 번 부릅니다.
          * @param deltaTime 씬이 흘린 게임 시간. 0 이면(일시정지) 시간이 흐르지 않아 남은 것을 빼지 않습니다. 다만 이번 프레임에 한 프레임짜리를 다시 넣은 카테고리는 앞 프레임의 한 프레임짜리를 바꿔 낀다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void endFrame( GameSeconds deltaTime );
         /** @brief 선을 예약합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void drawLocalLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
 
         /** @brief 회전한 상자를 예약합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void drawLocalOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds = Duration::zero(),
                                    const hashed_string& category = {} );
 
         /** @brief 남은 도형과 보이는 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). 지속 시간이 긴 도형이 옛 자리에 남지 않게 한다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyWorldOffset( const float3& delta );
         /** @brief 남은 것과 보이는 것을 모두 비웁니다(카테고리 켜짐은 그대로). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void clear();
 
     private:

@@ -104,9 +104,9 @@ namespace sw
 
     private:
         WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& slowAim );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeFeltTemperature( float32 airTemperature ) const { return airTemperature + computeWarmth(); }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         RegenGauge& getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
 
     private:

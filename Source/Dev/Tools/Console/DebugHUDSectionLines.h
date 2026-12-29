@@ -43,10 +43,10 @@ namespace sw
     };
 
     /** @struct DebugHUDSectionLines @brief 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API DebugHUDSectionLines
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief @p section 의 줄 본문을 부르고 감시 값 묶음을 뒤에 적습니다(@p writer 는 부르는 쪽이 비운다). 게임 스레드에서 부릅니다. */
         static void write( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );
         /** @brief 줄 이름에 @p filter 가 들어 있으면(대소문자 무시, 빈 거르기는 모두) true 입니다. */
@@ -71,10 +71,10 @@ namespace sw
     private:
         static void writeWatches( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );
         /** @brief 폴더 구분자 · 드라이브 · 앞 점이 없는 파일 이름이면 true 입니다(`hud.csv` 가 `DebugStats/` 밖에 쓰지 않게). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isPlainFileName( string_view fileName );
         /** @brief @p policy 의 예산을 @p registry 에 겁니다(있던 것은 덮는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy );
     };
 } // namespace sw

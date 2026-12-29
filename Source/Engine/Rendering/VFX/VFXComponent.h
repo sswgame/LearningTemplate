@@ -40,11 +40,11 @@ namespace sw
      *          숨김 토글은 그 칸 하나의 일이라 빌더가 부분 수집으로 그 칸만 고친다(불투명은 배치 구성원만, `GPUSceneBuilder::patchBatchMembership`).
      *          한 번에 드는 일은 지난번 · 이번 칸 수에 비례한다(배치 크기와 무관).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API VFXMeshSlotVisibility
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief @p batch 의 칸을 모두 숨기고 표를 비웁니다. 배치를 새로 만든 뒤 등록 전에 부릅니다. */
         void reset( MeshInstanceBatch& batch );
         /**
@@ -224,7 +224,7 @@ namespace sw
         /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
         [[nodiscard]] bool isLooping() const;
         /** @brief 패스 · 레이어 값을 바꿉니다. 메시 입자 배치에는 바로 싣고, 빌보드 · 띠는 다음 수집(`SceneVFXProviderSubsystem::contributeParticles`)이 읽는다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setRenderFlags( const PrimitiveRenderFlags& renderFlags );
 
     private:

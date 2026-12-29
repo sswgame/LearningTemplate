@@ -89,15 +89,15 @@ namespace sw
 
         /** @brief 부적 조각입니다. 그 아이템에 조각이 없으면 nullptr 입니다. */
         const MetroidvaniaCharmFragment* findCharm( const hashed_string& charmID ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         MetroidvaniaCharmResult unequip( const hashed_string& charmID );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 computeUsedNotches() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isOvercharmed() const { return computeUsedNotches() > _notchCount; }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isOwned( const hashed_string& charmID ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isEquipped( const hashed_string& charmID ) const;
 
     private:

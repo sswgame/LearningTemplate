@@ -46,7 +46,7 @@ namespace sw
          * @brief 팝업이 열려 있으면 그 화면 핸들입니다(없거나 닫는 중이면 무효).
          * @details 팝업은 밖 클릭 · `UI.Back` 으로 스스로 닫혀 이 위젯이 모르므로 화면 스택에서 그때그때 판정한다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         UIScreenHandle getPopupScreen() const;
 
     private:

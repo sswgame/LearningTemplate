@@ -66,11 +66,11 @@ namespace sw
      *          Godot `ThemeDB` 처럼 화면과 따로 선다). 테마가 바뀌면 `onThemeChanged` 로 알리고, 화면을 도는 일(모든 화면에 다시 적용)은 화면 목록을 가진 쪽이 한다.
      *          기동이 테마 목록(팩 설정 `_uiThemes` 가 가리키는 파일)을 읽는다 — 못 읽으면 데이터 오류라 기동 실패다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UIThemeSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         UIThemeSubsystem();
         ~UIThemeSubsystem() override;
 
@@ -114,7 +114,7 @@ namespace sw
          * @brief 테마 목록을 바꿉니다. 사용자 설정 `gv_uiTheme`(accessibility.uiTheme)의 테마가 목록에 있으면 그 테마로, 없으면 목록의 기본 테마로 바꿉니다.
          * @details 그 뒤 설정이 바뀌면 `syncSetting` 이 따라간다(모르는 이름이면 경고하고 지금 테마를 유지한다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setCatalog( const UIThemeCatalog& catalog );
 
     private:

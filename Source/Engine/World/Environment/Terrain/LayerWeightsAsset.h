@@ -33,10 +33,10 @@ namespace sw
      * @struct LayerWeightsAsset
      * @brief 레이어 가중치 맵 한 장의 원시 값입니다. 읽기와 쓰기만 하고 월드 좌표는 모릅니다(`TerrainHeightfield` 가 압니다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API LayerWeightsAsset
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr FormatDesc  kFormat{ "SWLW" };
         static constexpr string_view kExtension = ".layerweights";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -65,7 +65,7 @@ namespace sw
 
     private:
         /** @brief 바이트 배열에서 읽습니다. 형식이 틀리면 이유를 남기고 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool loadFromMemory( const vector<uint8>& bytes, string_view sourceName );
     };
 } // namespace sw

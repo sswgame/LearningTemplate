@@ -427,11 +427,11 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
         void               makeNoise( int32 survivor, float32 radius, const float3& position );
         void               pushEvent( AsymmetricHorrorEvent::Type type, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeSurvivorSpeed( int32 survivor ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float32 computeKillerSpeed() const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 countStandingSurvivors() const;
 
     private:

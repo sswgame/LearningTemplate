@@ -68,11 +68,11 @@ namespace sw::editor
      * @brief 기즈모 View 가 내는 명령의 순서(잡기 → 끌기들 → 놓기)를 정합니다. ImGuizmo 의 누름 · 사용 상태만 받아 ImGui · 씬 없이 테스트한다.
      * @details 끄는 중에 대상이 바뀌면(선택이 바뀌었거나 그룹에서 하나로) 앞 드래그를 놓기로 닫고 새 대상을 잡는다 — 앞 스냅샷이 새 대상에 커밋되거나 새 대상의 끌기가 기록 없이 남지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorGizmoDragTracker
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 대상 하나의 프레임입니다. @p bPressed 는 기즈모 위를 이번 프레임에 눌렀는지, @p bUsing 은 ImGuizmo 가 끄는 중인지, @p pMovedWorld 는 이번 프레임에 바뀐 월드 행렬(없으면 nullptr)이다.
          */

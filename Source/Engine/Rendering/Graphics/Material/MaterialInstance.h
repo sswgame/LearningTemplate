@@ -33,11 +33,11 @@ namespace sw
      * @details 게임 스레드 객체다(`Material` 과 같은 규칙). 덮어쓴 텍스처 요청과 바이트 패킹도 게임 스레드가 하고, 렌더 스레드는 `updateRenderBinding` 의
      *          불변 사본과 프록시만 받는다. 예전에는 렌더 스레드의 `updateRHI` 가 이 객체를 잠금 아래에서 함께 고쳤다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MaterialInstance final
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 생성 키입니다. create() 만 만들 수 있습니다.
          * @details 생성자가 이 키를 요구하므로 `make_shared<MaterialInstance>()` 도 스택의 `MaterialInstance x;` 도 컴파일되지 않는다.
@@ -197,7 +197,7 @@ namespace sw
         /** @brief float 덮어쓰기를 씁니다. 같은 모양의 같은 값(비트)이면 사본을 낡게 하지 않는다 — 틱마다 값을 쓰는 물 · 식생이 값이 그대로일 때 사본을 다시 만들지 않는다. */
         void assignFloats( const hashed_string& name, ValueType type, const float32* pValue, uint32 count );
         /** @brief 덮어쓰기가 바뀌었다 — 다음 `updateRenderBinding` 이 사본을 다시 만들고, 렌더 값의 전역 번호가 오른다(`MaterialRenderVersion`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void markRenderDirty() { _overrideRevision.bump( this ); }
         /** @brief 부모 바이트에 모든 덮어쓰기를 패킹하고 텍스처 슬롯을 채운 새 사본을 만듭니다(`updateRenderBinding` — 부모 값 · 배치 · 텍스처 · 덮어쓰기 목록이 바뀌었을 때). */
         void rebuildRenderData( IRHIDevice* pDevice );
@@ -231,7 +231,7 @@ namespace sw
         /** @brief `enableKeyword` · `disableKeyword` 의 본문입니다. */
         [[nodiscard]] bool setRuntimeSwitch( const hashed_string& keyword, bool bEnabled );
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         string_view getParentName() const;
         /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedMaterialChange` 가 기록 중일 때만 부른다. */
         [[nodiscard]] string describeValue( MaterialChangeType type, const hashed_string& name ) const;

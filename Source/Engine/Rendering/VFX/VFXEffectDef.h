@@ -482,7 +482,7 @@ namespace sw
 
     private:
         /** @brief 모듈 표에 @p fieldName 칸의 줄이 있으면 true 입니다(테스트가 리플렉션 칸 목록과 맞춘다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool hasModuleRow( string_view fieldName );
     };
 

@@ -84,7 +84,7 @@ namespace sw
         bool hasWorldAuthority() const;
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void mirrorFlags();
 
         /** @brief 마이크(`content.microphone`)를 써도 되는 연령인지입니다. 녹음이라 선언하지 않은 게임은 안 됩니다. 플레이어 동의(`MicrophoneDevice::hasConsent`)는 따로 봅니다. */

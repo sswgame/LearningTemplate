@@ -60,7 +60,7 @@ namespace sw
 
     private:
         /** @brief 지금 값입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SkyGradient makeGradient() const;
 
     private:

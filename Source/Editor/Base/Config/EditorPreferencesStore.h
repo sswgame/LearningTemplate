@@ -100,10 +100,10 @@ namespace sw::editor
      * @details 값은 프로퍼티의 텍스트 형식(`PropertySerializer::formatPropertyText`)이다. 모르는 섹션과 키는 경고하고 건너뛴다. 사용자 파일이므로 기동을 막지 않는다.
      *          사람이 커밋하는 설정 파일처럼 엄격하게 읽지 않는 이유는, 확장 모듈을 끄면 그 섹션이 사라지기 때문이다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_EDITOR_API EditorPreferencesStore
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 등록된 섹션마다 파일의 값을 적용합니다. 없는 값은 그대로 둡니다. 적용한 섹션의 `_pfnOnChanged` 를 호출합니다.
          * @return 파일이 없으면 `Missing`(처음 실행). 깨졌으면 `.corrupt` 로 치우고 오류를 남긴 뒤 새 파일을 쓰고 `Recovered`(`EditorUserFile`).
@@ -133,10 +133,10 @@ namespace sw::editor
 
     private:
         /** @brief @p pCurrent 가 @p pDefault 와 다른 프로퍼티만 담은 JSON 오브젝트 문자열을 만듭니다. 글로 못 쓰면(잘못된 UTF-8) 오류입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<string> makeDifferenceJSON( const TypeInfo& type, const void* pCurrent, const void* pDefault );
         /** @brief JSON 오브젝트 문자열을 인스턴스에 적용합니다. 없는 키는 그대로 둡니다. 모르는 키는 @p outListUnknownKey 에 담습니다. 형식이 틀리면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool applyJSON( const TypeInfo& type, void* pInstance, string_view jsonText, vector<string>& outListUnknownKey );
     };
 

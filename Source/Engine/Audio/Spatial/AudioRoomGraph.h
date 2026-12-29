@@ -26,11 +26,11 @@ namespace sw
      * @class AudioRoomGraph
      * @brief 방 · 포털 그래프와 그 위의 가림 질의입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AudioRoomGraph final : public IAudioOcclusionQuery
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 포털의 한쪽이 "어떤 방도 아닌 바깥"일 때 쓰는 방 번호입니다. */
         static constexpr uint32 kOutside = constant::invalid_index::kUint32;
 
@@ -76,7 +76,7 @@ namespace sw
         /** @brief 두 노드 사이 투과율이 가장 큰 길의 값입니다(0 = 길 없음). */
         float32 computeBestTransmittance( uint32 fromNode, uint32 targetNode ) const;
         /** @brief 점이 속한 방 번호입니다. 어느 방에도 없으면 `kOutside` 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 findRoom( const float3& point ) const;
 
     private:

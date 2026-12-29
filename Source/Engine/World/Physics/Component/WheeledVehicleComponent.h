@@ -91,7 +91,7 @@ namespace sw
 
     private:
         /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 
     private:

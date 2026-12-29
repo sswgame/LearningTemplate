@@ -83,11 +83,11 @@ namespace sw
      *          버전 머리는 바이너리에서 본문 앞 uint32, JSON 에서 첫 키 `_schemaVersion`, XML 에서 루트 속성 `_schemaVersion` 이다.
      *          모르는 칸 다시 싣기 · 압축은 바이너리만, 들여쓰기는 JSON 만, 기본값 빼기는 XML 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸 · 압축을 주면 쓰지 않고 오류다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SerializeWriteParams
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         constexpr SerializeWriteParams()
             : _bVersionHeader{ 0 }, _bOmitDefaults{ 0 } {}
 
@@ -292,10 +292,10 @@ namespace sw
     using PayloadSoftReadFunction = Delegate<SerializeReadResult( MutableObjectAddress, const TypeInfo&, vector<SchemaOrphanValue>&, uint32& )>;
 
     /** @brief 세 포맷(XML · JSON · 바이너리)이 함께 쓰는 버전 읽기 · 강제 변환 · 스크래치 인스턴스입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API SchemaReadUtil
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         // ------------------------------------------------------------------------------
         // 3) 강제 변환: 바이너리와 텍스트 강제 변환
@@ -350,10 +350,10 @@ namespace sw
          *          없으면 0 으로 채운 버퍼에서 멤버별로 만든다. 컨테이너, string, hashed_string, reflected_atomic<bool>, TagID 와
          *          `$ctor` 가 있는 중첩 REFLECT 타입만 생성하고 파괴하며, 나머지는 0 인 채로 둔다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void* createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage );
         /** @brief 스크래치 인스턴스를 파괴합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void destroyScratchInstance( void* pInstance, const TypeInfo& typeInfo );
 
         /**
@@ -361,7 +361,7 @@ namespace sw
          * @details 비트필드는 값 주소가 없어(`PropertyInfo::getRawPointer`) 임시 bool 에 읽은 뒤 그 비트만 씁니다.
          * @return 읽지 못하거나 값 주소가 없으면 false 이고 값은 그대로입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valueString,
                                               const SerializeContext& context );
 
@@ -373,7 +373,7 @@ namespace sw
          *          버려진 것이므로, 타입 이름과 필드 이름을 담아 로드마다 한 번 경고한다. JSON 과 XML 의 Ignore 정책도 여기서 알린다
          *          (숫자 필드의 "abc" 가 말없이 기본값으로 남지 않게 하려는 것이다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan,
                                          SchemaOrphanPolicy orphanPolicy );
 
@@ -383,7 +383,7 @@ namespace sw
          *          부르는 쪽은 그 실패 뒤에 제 타입으로 다시 읽으면 안 된다. 크기가 같은 스칼라는 비트가 그대로 재해석되고, enum 의 이름 해시는 수로 읽힌다.
          * @param wireTypeName 기록 타입. 비어 있으면(모름) false 입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isValueOnlyCoercion( const hashed_string& targetTypeName, const hashed_string& wireTypeName );
 
         /**
@@ -401,7 +401,7 @@ namespace sw
          *         다른 방법을 더 해 보지 않고 `ObjectRejected` 입니다(`ValueSerializer::deserializeValueBinary`).
          * @warning 비트필드 프로퍼티의 값 주소(그 바이트)를 넘기면 bool 이 같은 바이트의 다른 플래그까지 덮습니다. 프로퍼티는 `SchemaReadUtil::tryCoercePropertyBinary` 로 옮깁니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, const hashed_string& targetTypeName,
                                                        const uint8* pPayload, size_t payloadSize,
                                                        const SerializeContext& context,

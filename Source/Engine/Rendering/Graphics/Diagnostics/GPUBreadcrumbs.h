@@ -40,11 +40,11 @@ namespace sw
      * @details 상태(이름 표 · CPU 가 마지막으로 기록한 패스 · 소실 보고 여부)는 서비스 범위의 서브시스템 `GPUBreadcrumbLogSubsystem` 가 갖고, 이 창구는 서비스 표의 칸으로 찾는다
      *          (`engine::EngineScopeUtil::findSubsystem<GPUBreadcrumbLogSubsystem>()`). 칸이 비면(엔진 없는 도구 · 테스트) 표지를 남기지 않고 소실 보고는 이름 없이 로그만 남긴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GPUBreadcrumbs
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /// @brief 표가 담는 이름의 수입니다. 패스 이름은 유한하다 — 넘으면 새 이름은 표지를 쓰지 않는다(오류를 한 번 남긴다).
         static constexpr uint32 kMaxName = 512;
         /// @brief 이름 하나의 최대 길이입니다(넘으면 잘린다).
@@ -98,7 +98,7 @@ namespace sw
          * @brief 백엔드가 돌려준 표지 값(`IRHIDevice::readLastBreadcrumbs` — DX12 는 [시작 칸, 끝 칸], Vulkan 은 파이프라인 단계마다 하나)을 풉니다. GPU 없이 테스트한다.
          * @details 끝 표지가 여럿이면 앞의 것을 마지막으로 끝난 패스로 본다(Vulkan 은 늦은 단계가 앞이 아니라 단계 순서라 같은 값이 겹친다). 시작 표지는 끝 표지와 id 가 같으면 끝난 것이다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static Report parse( const uint32* pMarker, uint32 markerCount );
     };
 

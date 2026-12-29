@@ -42,11 +42,11 @@ namespace sw::editor
     };
 
     /** @class CatalogFileList @brief 파일 머리말을 참고하세요. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class CatalogFileList
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         CatalogFileList();
 
         /** @brief 목록을 통째로 바꿉니다. 종류 · 에셋 id 순으로 세웁니다. */
@@ -88,11 +88,11 @@ namespace sw::editor
      * @brief 파일 머리말을 참고하세요. 카탈로그 창 틀(`CatalogPanelBase`)이 여는 파일의 상태는 모두 이것 하나다 — 카탈로그 창은 직접, 도메인 창 · 어빌리티 창은 편집 모델
      *        (`CatalogDomainEditModel` · `AbilityCatalogEditModel`)이 든다. 확장 모듈이 쓰도록 내보낸다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API CatalogFileSession final : public EditorDocumentModel<CatalogFileText>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 마지막 검증의 결과입니다(`CatalogValidationState`). */
         using ValidationState = CatalogValidationState;
 
@@ -154,7 +154,7 @@ namespace sw::editor
         /** @brief 검증을 시작할 때 앞 결과를 비웁니다. */
         void clearValidation();
         /** @brief 쓰기에 성공한 뒤 부릅니다. 저장 직전 디스크의 글 @p replacedText 를 "이전 파일" 로 남깁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void onSaved( string replacedText );
 
     private:

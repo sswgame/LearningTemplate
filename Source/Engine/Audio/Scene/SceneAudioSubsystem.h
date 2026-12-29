@@ -41,11 +41,11 @@ namespace sw
     class Subscription;
 
     /** @class SceneAudioSubsystem @brief 씬 하나의 오디오 묶기입니다. 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SceneAudioSubsystem final : public ISceneSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 소리는 다음 틱의 시뮬레이션 상태에 닿지 않는다.
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "SceneAudioSubsystem", MemoryTag::Audio );
@@ -153,7 +153,7 @@ namespace sw
          * @param pScene3D 가림 레이캐스트를 쏠 3D 물리 씬입니다.
          * @param pScene2D 3D 물리 씬이 없을 때 가림 레이캐스트를 쏠 2D 물리 씬입니다(월드 XY 평면). 둘 다 nullptr 이면 가림을 측정하지 않습니다 — 0 으로 둡니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void updateScene( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D = nullptr );
 
     private:

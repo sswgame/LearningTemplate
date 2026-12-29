@@ -24,11 +24,11 @@
 namespace sw
 {
     /** @class NetPrioritizer @brief 복제 객체마다 우선도를 누적합니다. 자세한 규칙은 파일 머리말을 참고하세요. 스레드 안전하지 않으며 관찰자마다 하나를 두고 한 번에 한 스레드만 씁니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetPrioritizer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         NetPrioritizer();
 
         /** @brief 이번 틱의 누적을 시작합니다. 그 뒤 `accumulate` 되지 않은 복제 객체는 `removeUntouched` 가 지웁니다. */
@@ -67,7 +67,7 @@ namespace sw
         /** @brief @p netObjectID 이상인 첫 위치를 반환합니다(ID 오름차순 이분 탐색). */
         size_t findLowerIndex( uint32 netObjectID ) const;
         Entry* editEntry( uint32 netObjectID );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const Entry* findEntry( uint32 netObjectID ) const;
 
     private:

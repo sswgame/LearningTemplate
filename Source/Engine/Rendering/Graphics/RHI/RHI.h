@@ -30,11 +30,11 @@ namespace sw
      * @class RHI
      * @brief 플랫폼과 백엔드에 맞는 IRHIDevice 를 만드는 팩토리입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RHI
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         // 백엔드 선택에 관한 질문 중
         /**
          * @brief 커맨드라인이 백엔드를 명시했는지, 명시했다면 무엇인지 반환합니다.
@@ -143,7 +143,7 @@ namespace sw
          * @brief 두 백엔드 중 하나라도 창 재생성을 요구하면(WGL 픽셀 포맷은 창에 한 번만 붙습니다) 표면을 다시 만듭니다.
          * @return 필요 없었거나 다시 만들었으면 true 입니다. 필요했는데 실패했으면 false 이며, 그 창에 새 디바이스를 만들면 안 됩니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool recreateSurfaceForSwap( IRenderSurface* pSurface, RHIBackend previousBackend, RHIBackend nextBackend );
 
     private:

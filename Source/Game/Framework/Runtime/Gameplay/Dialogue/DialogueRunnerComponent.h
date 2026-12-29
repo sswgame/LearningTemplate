@@ -329,7 +329,7 @@ namespace sw
         /**
          * @brief 타자 출력 · 선택 제한 시간 · 자동/빨리 넘기기를 @p deltaTime 만큼 진행합니다. `onTick` 이 틱 뒤에 부릅니다(알림 · 소리 · 동작은 게임 스레드에서만).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void update( GameSeconds deltaTime );
 
         /** @brief `getRevealedText` 가 마지막으로 푼 글과 그 입력입니다. */

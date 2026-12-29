@@ -49,10 +49,10 @@ namespace sw
      * @brief 스냅숏 하나를 모을 원천과, 그 원천에서 스냅숏을 짓는 함수들입니다. 없는 원천(nullptr · 빈 목록)의 시트는 빈다. 포인터는 `collect` 가 도는 동안만 쓴다.
      * @details 시트마다 함수 하나다(시트를 더하면 함수 하나가 는다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API MemorySnapshotSources
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         const MemoryProfiler*            _pProfiler{ nullptr };     ///< 태그 · 할당 사이트
         uint32                           _allocationSiteLimit{ 0 }; ///< 할당 사이트 줄 상한(`Config/Dev/DevConfig.json:_memorySnapshot`)
         vector<const AssetCacheBase*>    _listAssetCache{};         ///< 에셋 캐시
@@ -81,7 +81,7 @@ namespace sw
         void   collectTypes( MemorySheet& outSheet ) const;
         void   collectCaches( MemorySheet& outSheet ) const;
         /** @brief 이 원천에서 스냅숏을 짓습니다. @p label · @p source 는 머리 글입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         MemorySnapshot collect( string_view label, string_view source ) const;
     };
 

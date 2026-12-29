@@ -274,9 +274,9 @@ namespace sw
         /** @brief 빌린 시계의 날을 반환합니다. */
         int32 getDay() const;
         /** @brief 셀에 오브젝트를 놓고(빈 id 는 비우기) 서식지를 다시 맞춥니다. 밖이거나 그 셀의 공유 땅이 남의 것이면 false 를 반환하고 상태는 그대로입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool setObject( int32 x, int32 y, const hashed_string& object );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const TownCreature* findCreature( const hashed_string& speciesID ) const;
 
     private:

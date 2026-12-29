@@ -40,10 +40,10 @@ namespace sw
     using AutomationStepDependency = const utf8* AutomationStepDependencies::*;
 
     /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. 검사는 `AutomationStepRegistry::find( type )->_schema.validate( step )` 이다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API AutomationStepValidation
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /**
          * @brief 데스크톱 전역 상태를 쓰는 단계(`AutomationStepRegistration::_bUsesDesktop`)나 루트 `requireForeground="true"` 가 혼합 입력(`input="mixed"`)이 아닌 시나리오에 있으면 그 이유입니다(대상은 그 단계 위치).
@@ -79,7 +79,7 @@ namespace sw
          * @details 이름을 묻는 검사 함수는 `validateWatchReference` · `parseSlotStep`(`AutomationRunnerSteps.cpp`)과 `validateDevCommand`(`AutomationEnvironmentSteps.cpp`)다.
          *          그 검사에 이름을 묻는 곳이 늘면 여기에도 더한다 — 빠뜨리면 실행기 없는 검사가 "틀렸다" 로 드러나 알려 준다(조용히 통과하지 않는다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static AutomationStepDependency findUnresolvedDependency( const AutomationStep& step, string& outName );
     };
 } // namespace sw

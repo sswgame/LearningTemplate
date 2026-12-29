@@ -64,11 +64,11 @@ namespace sw
      * @class RigidBodyReactionResolver
      * @brief 접촉 사건을 반응 일로 바꾸는 상태 있는 해석기입니다(파일 머리말). 짝마다 지난 충돌 시각과 잡은 반복 소리를 기억한다. 게임 스레드에서만 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RigidBodyReactionResolver
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         explicit RigidBodyReactionResolver( const RigidBodyReactionSettings& config );
 
         /**
@@ -135,11 +135,11 @@ namespace sw
      * @class SurfaceReactionSubsystem
      * @brief 씬마다 하나 있는 표면 반응 내기입니다(파일 머리말). 강체 접촉의 반응과, 다른 쪽(탄 맞음)이 부르는 반응 데칼을 냅니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SurfaceReactionSubsystem final : public ISceneSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 접촉을 소리 · 효과 · 데칼로 바꾼다. 다음 틱 상태에 닿지 않는다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -192,7 +192,7 @@ namespace sw
          * @brief 데칼 @p decal 을 @p inoutListDecal(오래된 것부터) 끝에 넣습니다. 스스로 사라진(수명 · 비) 핸들을 먼저 빼고, @p maxCount 에 닿아 있으면 가장 오래된 것부터 지운다.
          * @details 상한 규칙의 한 곳이다. 씬 상태 없이 목록과 상한만 받아 테스트가 바로 본다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount );
 
     private:

@@ -50,7 +50,7 @@ namespace sw
          * @brief 맞은 점 @p point 의 면(@p normal, 단위)에 놓을 자리와 오일러 회전(+Z 가 면 바깥)입니다.
          * @details 바닥 · 천장은 요가 정해지지 않으므로 쏜 방향 @p aimDirection 의 수평 성분을 포털의 위로 둔다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void computePlacement( const float3& point, const float3& normal, float32 offset, const float3& aimDirection, float3& outPosition, float3& outRotation );
 
     private:

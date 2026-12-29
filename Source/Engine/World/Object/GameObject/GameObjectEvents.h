@@ -26,10 +26,10 @@ namespace sw
     class TagContainer;
 
     /** @brief 씬의 일부(스트리밍 셀 · 데이터 레이어 묶음)가 상태를 남기고 내려가며 함께 내려가는 오브젝트들입니다. 알림 동안만 삽니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct GameObjectUnloadInfo
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         vector_reference<const uint64> _listObjectID; ///< 함께 내려가는 오브젝트 id
 
         /** @brief @p objectID 와 @p partnerID 중 한쪽만 내려가면 true 입니다. 관계(탑승 · 쥠)를 지금 풀어야 하는 경우다. 둘 다 내려가거나 둘 다 남으면 관계를 떠 둔 채 함께 돌아온다. */
@@ -37,7 +37,7 @@ namespace sw
 
     private:
         /** @brief @p objectID 도 함께 내려가면 true 입니다 — 다시 오를 때 함께 돌아온다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool contains( uint64 objectID ) const
         {
             return VectorUtil::contains( _listObjectID, objectID );

@@ -126,7 +126,7 @@ namespace sw
         /** @brief 걸음새의 조향 속도입니다(rad/s). */
         float32 computeGaitTurnRate( MountGait gait ) const;
         /** @brief 이동 크기(0..1)와 질주 버튼을 걸음새로 바꿉니다. 상한과 질주 허용은 아직 적용하지 않은 값입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static MountGait computeRequestedGait( float32 moveAmount, bool bSprint );
 
     private:

@@ -28,11 +28,11 @@ namespace sw
      * @class ShaderBindingLayoutCache
      * @brief PSO 변형별 ShaderBindingLayout 캐시입니다. 스레드 안전합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ShaderBindingLayoutCache
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 레이아웃을 짓는 동안의 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Shader;
         /** @brief 빈 캐시로 만듭니다. */
@@ -73,7 +73,7 @@ namespace sw
 
     private:
         /** @brief 캐시 키입니다(셰이더 경로 · 진입점 · 형식 · 정렬한 define 을 경로 · 식별자에 올 수 없는 줄바꿈으로 잇는다). 상태를 읽지 않는다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static hashed_string makeCacheKey( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
     private:

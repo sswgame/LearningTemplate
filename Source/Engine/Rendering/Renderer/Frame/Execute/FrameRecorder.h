@@ -98,11 +98,11 @@ namespace sw
      *          이 객체가 기억한다(`_pActiveView` — 프레임 밖에서는 늘 주 시점). 뷰를 바꾸는 곳은 `renderExtraView` 하나다.
      *          셋업이 쓰는 뷰 상수(`applyViewEngineConstants` · `applyViewProjection`)는 뷰를 인자로 받는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API FrameRecorder
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 개발 검사 셋입니다(렌더 타깃 목록 공개 · 렌더 스레드 프레임 끝). 개발 도구가 없는 구성은 nullptr 입니다. */
         [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _pDebugChecks.get(); }
 
@@ -342,7 +342,7 @@ namespace sw
          * @brief 패스의 강조 방식 비트(@p passHighlightStyles, `RenderPassTypeInfo::getHighlightStyleMask`)가 이 배치를 그리게 하면 true 입니다. 0 이면 강조 패스가 아니라 늘 그린다.
          * @details 그 방식의 인스턴스가 없는 배치는 간접 인자를 내지 않는다(`GPUMeshBatch::_highlightStyleMask`). GPU 컬링 길과 CPU 개수 길이 같은 드로우 루프라 둘 다 이 판정으로 거른다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool shouldDrawHighlightBatch( uint8 passHighlightStyles, const GPUMeshBatch& batch );
         /**
          * @brief 뷰의 머티리얼 텍스처 밉 바이어스 log2( @p renderHeight / @p outputHeight ) 입니다 — 같으면 0(골든 그대로), 줄여 그리면 음수다. 어느 쪽이 0 이면 0 입니다(테스트가 불러 공개).
@@ -350,14 +350,14 @@ namespace sw
          *          (TSR · DLSS 가 log2(렌더 / 출력) 를 더한다), AMD FSR 1 의 권장(음수 밉 바이어스 log2(렌더 / 출력))과 같은 식이다. 셰이더는 픽셀 단계 머티리얼 샘플에만 더한다
          *          (`MaterialTexture::sampleIndexTexture`, PassCB `g_TextureMipBias.x`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static float32 computeTextureMipBias( uint32 renderHeight, uint32 outputHeight );
         /**
          * @brief 역할 칸 @p role 에 @p width × @p height 첨부를 걸 때 따라 채우는 텍셀 값(1/w, 1/h, w, h)입니다. PassCB 칸(`g_SourceTexel`)은 원본 역할에만 있다(테스트가 불러 공개).
          * @details 값은 첨부 이름이 아니라 걸린 역할을 따른다. 그래서 `_listInputRole` 로 원본에 건 입력(블룸 둘째 다운 단계의 BloomBright)도 칸을 더하지 않고 받는다.
          *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<float4> computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height );
 
     public:
@@ -369,7 +369,7 @@ namespace sw
          * @brief 종류 @p type 의 실행 원형입니다. 줄이 적은 이름(`_executor`)을 등록부에서 찾고, 이름을 적지 않은 일반 풀스크린 종류는 `ViewPassExecuteContext::kGenericFullscreenExecutor` 를 받는다.
          * @return 뷰 패스 종류가 아니거나 줄이 적은 이름이 등록부에 없으면 nullptr 입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static PassExecutor findPassExecutor( const hashed_string& type );
         /** @brief 첨부의 이번 프레임 첫 사용이면 Clear, 아니면 Load 입니다(`markAttachmentCleared`). */
         RHIRenderPassLoadOp claimColorLoad( const hashed_string& name );

@@ -179,7 +179,7 @@ namespace sw
          * @brief @p component 와 같은 오브젝트의 판 상태를 찾아 엽니다. 디렉터의 `startGame` 이 부릅니다. 판 상태가 없거나 설정이 거절되면 오류를 남기고 nullptr 입니다.
          * @param outResult 새 판의 시작값을 넣을 첫 디렉터인지 볼 때 쓰며(`Fresh`), 실패하면 `Refused` 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static GameStateComponent* openOnOwnerWithResult( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult );
 
     private:

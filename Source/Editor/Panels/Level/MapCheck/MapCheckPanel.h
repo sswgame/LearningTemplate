@@ -16,11 +16,11 @@
 namespace sw::editor
 {
     /** @brief 로드 · 저장 · 편집 때 모인 검증 결과를 보이고 그 오브젝트로 가는 도구 창입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class MapCheckPanel : public EditorPanel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-gv_editorOpenPanel`, 상태줄 단추가 연다). */
         static constexpr const utf8* kPanelID = "map_check";
 

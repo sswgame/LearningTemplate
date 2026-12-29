@@ -103,11 +103,11 @@ namespace sw::editor
      * @class TileMapViewModel
      * @brief 타일맵 페인터의 상태와 명령입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class TileMapViewModel final : public EditorDocumentModel<TileMapData>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 작업 공간이 포커스한 에셋 경로입니다(비면 없음). 창이 작업 공간 헤더를 보지 않게 여기서 읽는다(MVVM 계약). 에디터가 서 있을 때만 부른다. */
         static const string& getFocusedAssetPath();
         /** @brief @p path(에셋 경로 또는 디스크 경로)에 도구 문서 파일이 있으면 true 입니다 — 읽기(`EditorToolAssetCommands::loadToolDocument`)와 같은 해석이다. */
@@ -256,14 +256,14 @@ namespace sw::editor
         /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
         const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
         /** @brief @p cornerA 와 @p cornerB 를 마주 보는 모서리로 한 사각형(두 끝 포함)의 셀 가운데 맵 안의 것을 행 우선으로 채웁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outListCell );
         /**
          * @brief @p start 와 값이 같고 상하좌우로 연결된 셀을 모두 채웁니다(채우기 도구 — 유니티 Tile Palette 의 Fill).
          * @param listCellValue 셀마다 비교할 값(행 우선, 크기 = width x height). 레이어마다 무엇을 같다고 볼지는 부르는 쪽이 정한다
          * @details @p start 가 맵 밖이면 비웁니다. 재귀하지 않으므로 큰 맵에서도 스택이 넘치지 않는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void collectFloodFillCells( const vector<uint64>& listCellValue, int32 width, int32 height, const int2& start, vector<int2>& outListCell );
 
     private:

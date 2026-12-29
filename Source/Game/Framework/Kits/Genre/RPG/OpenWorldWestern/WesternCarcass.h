@@ -63,10 +63,10 @@ namespace sw
          * @brief 잡은 순간의 가죽 등급(0..3)을 반환합니다. 모르는 동물이면 0 을 반환하고, 모르는 부위와 `WesternHuntWeapon` 조각이 없는 무기는 벌점이 없는 것으로 봅니다.
          * @param items 무기 조각(`WesternHuntWeaponFragment`)을 찾는 공통 아이템 카탈로그
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill );
         /** @brief 썩은 정도를 반영한 사체의 지금 등급을 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 computeCarcassStars( const WesternCatalog& catalog, const WesternCarcass& carcass );
     };
 

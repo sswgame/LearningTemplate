@@ -48,11 +48,11 @@ namespace sw::editor
      * @class ModulesViewModel
      * @brief 모듈 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ModulesViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 표에 보이는 종류 순서입니다. */
         static constexpr ModuleType kArrTypeOrder[] = { ModuleType::GameFramework, ModuleType::Kit, ModuleType::EditorExtension, ModuleType::DevFeature, ModuleType::RHI, ModuleType::Editor, ModuleType::Game };
 
@@ -116,16 +116,16 @@ namespace sw::editor
     private:
         [[nodiscard]] bool writeProjectOverride( const AbsolutePath& path );
         /** @brief 해석에서 꺼진 까닭입니다. 켜져 있으면 비어 있습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         string findInactiveReason( const string& name ) const;
         /** @brief 켜짐 @p bActive 가 켜짐 필터에 맞으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool matchesStateFilter( bool bActive ) const;
         /** @brief 바꾼 뒤의 카탈로그 @p after 와 지금 해석을 견줘 미리보기를 엽니다(`requestToggle` 이 생성기 출력으로 부른다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void showPreview( const string& moduleName, bool bEnabled, const ModuleCatalog& after );
         /** @brief `applyPending` 과 같되 프로젝트 매니페스트 경로 @p path 를 받습니다(테스트가 소스 트리의 매니페스트를 고치지 않게 한다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyPendingTo( const AbsolutePath& path );
 
     private:

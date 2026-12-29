@@ -37,10 +37,10 @@ namespace sw::editor
      * @struct AnimationGraphEditModel
      * @brief 애니메이션 그래프 문서 명령 묶음입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct AnimationGraphEditModel
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 새 상태의 이름입니다(유니티 Animator 의 New State 자리). 상태 이름이 곧 클립이라 실제 클립 이름을 지어내지 않고, 인스펙터에서 고쳐 쓴다. */
         static constexpr const utf8* kNewStateName = "State";
 
@@ -119,7 +119,7 @@ namespace sw::editor
 
     private:
         /** @brief 이름 @p name 을 쓰는 칸 수입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name );
     };
 } // namespace sw::editor

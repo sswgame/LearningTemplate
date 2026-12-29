@@ -68,11 +68,11 @@ namespace sw::editor
      *          새 항목 · 키 트랙 · 컷의 대상은 고른 바인딩(`_selectedBinding`)이다 — 이름을 적는 칸은 없다.
      *          문서 읽기는 기반의 `loadDocument( path )` 다. 없는 파일은 빈 시퀀스(새 문서)이고, 읽지 못하면 애셋 · 메모 · 고름이 그대로다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SequenceEditModel final : public EditorDocumentModel<SequenceAsset>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 보이는 폭의 하한(프레임)입니다. 키 띠에서 이웃 키가 겹치지 않을 만큼이다. */
         static constexpr int32 kMinViewFrameSpan = 4;
 
@@ -282,10 +282,10 @@ namespace sw::editor
         /** @brief 고른 구간 항목이 있는 항목을 가리키면 true 입니다. */
         [[nodiscard]] bool hasSelectedItem() const;
         /** @brief 새로 연 문서의 선택입니다 — 항목은 없음, 트랙 · 바인딩은 첫 것, 커브 편집기와 초안은 닫힘, 키 선택은 비움입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void resetSelection();
         /** @brief 값 칸의 값(회전은 도)을 @p frame 의 키로 찍습니다(자동 키). 범위 밖 채널이면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue );
 
     private:

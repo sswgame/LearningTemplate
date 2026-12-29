@@ -129,10 +129,10 @@ namespace sw
     };
 
     /** @brief 머티리얼 XML 의 필드 · 프로퍼티 · 블렌드 모드 · 품질 · 퍼뮤테이션 노드를 읽고 씁니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API MaterialXML
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 루트의 이름 칸을 @p name 으로 씁니다(문서를 고쳐 쓰는 임포트가 쓴다). */
         static void writeName( XMLNode root, string_view name );
 
@@ -173,7 +173,7 @@ namespace sw
 
     private:
         /** @brief 프로퍼티 한 줄(`<item name type …>`)을 칸 읽기로 읽어 `makeProperty` 로 옮깁니다. 읽지 못한 칸이 있으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool parsePropertyNode( const XMLNode& item, MaterialProperty& outProp );
     };
 } // namespace sw

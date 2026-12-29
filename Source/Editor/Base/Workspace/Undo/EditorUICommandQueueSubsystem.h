@@ -79,11 +79,11 @@ namespace sw::editor
      * @class EditorUICommandQueueSubsystem
      * @brief UI → 게임 스레드 명령 큐입니다(`editor::EditorSubsystem::getSubsystem<EditorUICommandQueueSubsystem>()`). 넣기는 어느 스레드에서나, 꺼내기(`takeDue`)는 게임 스레드 하나만 한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorUICommandQueueSubsystem final : public EditorSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "EditorUICommandQueueSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
         /** @brief 적용하지 않은 명령을 버립니다(모듈 리로드 · 종료 — 적용할 엔진 상태가 내려간다). */
@@ -98,19 +98,19 @@ namespace sw::editor
 
     private:
         /** @brief 명령을 지금 모으는 프레임(`getCollectingFrame`)에 넣습니다 — 다음 `takeDue` 가 꺼냅니다. 큐가 차면 오류를 남기고 false 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool post( const EditorUICommand& command );
         /** @brief 명령을 프레임 @p frame 에 적용하도록 넣습니다. 그 번호의 `takeDue`(이미 지났으면 다음 `takeDue`)가 넣은 순서대로 꺼냅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool postAt( const EditorUICommand& command, uint32 frame );
         /** @brief 지금 명령을 모으는 프레임 번호입니다(1 부터). 다음 `takeDue` 가 이 번호까지를 꺼내고 하나 올린다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint32 getCollectingFrame() const { return _collectingFrame.load( std::memory_order_acquire ); }
         /**
          * @brief 게임 틱 시작 — 지금 프레임 번호까지의 명령을 넣은 순서대로 @p outList 에 담고(비운 뒤) 번호를 하나 올립니다. 뒤 번호 칸은 남깁니다.
          * @details 번호를 먼저 올린다 — 올리기 전에 번호를 읽고 꺼낸 뒤에 넣은 명령은 지난 번호라 다음 `takeDue` 가 꺼낸다(잃지 않는다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void takeDue( vector<EditorUICommand>& outList );
 
     private:

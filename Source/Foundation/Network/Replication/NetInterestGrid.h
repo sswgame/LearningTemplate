@@ -25,11 +25,11 @@ namespace sw
      * @class NetInterestGrid
      * @brief 복제 객체 id 로 점을 넣고 빼며, 관찰자 중심에서 새로 보일 후보와 보이지 않게 될 판정을 줍니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetInterestGrid
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         NetInterestGrid();
 
         /**

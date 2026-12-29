@@ -48,13 +48,13 @@ namespace sw
         void openBoxBelow( GameObjectManager& manager );
         void stepOnce();
         /** @brief 땅을 떠났습니다. 위로 떠났으면 점프로 셉니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void handleLeaveGround( float32 verticalSpeed );
         /** @brief 땅에 닿았습니다. 점프의 착지면 다음 점프를 올리고, 찍기의 착지면 연속 점프를 처음으로 돌립니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void handleLanding();
         /** @brief 공중에서 내리찍기를 시작합니다. 캐릭터 컨트롤러가 있으면 아래로 쏩니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void startPound();
 
     private:

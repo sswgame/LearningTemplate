@@ -78,11 +78,11 @@ namespace sw
      *          의사 문화권(`qps_ploc`, `qps_plocm`, 문화권 테이블의 `pseudo`)은 원문을 변환해 만든 테이블이고 Dev 빌드에서만 고를 수 있습니다.
      *          조회가 돌려주는 `const utf8*` 는 이 관리자가 든 추가 전용 저장소(`LocalizedTextArena`)에 있어 다시 읽기와 언어 변경 뒤에도 유효합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API LocalizationSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 서브시스템 이름입니다. 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)은 컬렉션이 정한다. */
         SW_SUBSYSTEM_NAME( "Localization", MemoryTag::EngineMisc );
@@ -258,7 +258,7 @@ namespace sw
         /** @brief 쿠킹본 구성의 읽기입니다 — 프로젝트 파일만 읽고 쿠킹된 문화권을 적는다. 이진 표는 `syncCookedTables` 가 사슬을 보고 읽는다. */
         [[nodiscard]] static bool readCookedProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
         /** @brief 읽은 프로젝트들을 한 번에 올립니다 — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 오류를 남기고 하나도 올리지 않는다. */
         [[nodiscard]] bool mountReadProjects( vector<MountedProject> listIncoming );
@@ -294,19 +294,19 @@ namespace sw
         /** @brief `syncModuleProjects` 의 몸통입니다(등록 목록과 탑재를 맞춥니다). */
         [[nodiscard]] bool syncModuleProjectsInternal();
         /** @brief 폴백 언어를 설정합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setFallbackLanguage( string_view languageCode );
         /** @brief 폴백 언어 코드를 값으로 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         string getFallbackLanguage() const;
         /** @brief 게임 기본 언어를 적습니다. `initialize` 가 고른 언어로 부르고, 프로젝트 없이 언어 표만 올린 테스트가 직접 부릅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setStartupLanguage( string_view languageCode );
         /** @brief 조회 사슬에서 키를 찾습니다. 없으면 nullptr 이고 빠진 키로 알리지 않습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         const utf8* findString( const hashed_string& key ) const;
         /** @brief 빠진 키 기록을 비웁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void clearMissingKeys();
 
     private:

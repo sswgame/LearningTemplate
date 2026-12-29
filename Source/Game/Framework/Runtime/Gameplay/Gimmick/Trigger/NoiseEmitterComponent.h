@@ -45,10 +45,10 @@ namespace sw
     private:
         /** @brief 0.5 초마다 움직인 거리로 빠르기를 재어 발소리를 냅니다. */
         void stepStride();
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void stepOnce();
         /** @brief 반경 @p radius 의 소리를 냅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void emit( float32 radius );
 
     private:

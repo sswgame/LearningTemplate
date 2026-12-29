@@ -142,11 +142,11 @@ namespace sw
     };
 
     /** @brief 피팅 관리자입니다. 연산 레지스트리를 가지고(기본 연산 넷이 등록되어 있습니다), 테이블과 입력을 받아 결과를 냅니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API FitSolver
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         FitSolver();
 
         /** @brief 연산 레지스트리입니다(읽기). */

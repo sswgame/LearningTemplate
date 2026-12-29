@@ -46,11 +46,11 @@ namespace sw
      * @brief 동작 하나의 호출입니다. 등록 줄과 해석한 칸을 들고 있어 부를 때 글을 보지 않습니다. 복사해도 칸은 나눠 듭니다.
      * @details 글 형식은 `flag.set(hasKey, 1)` 또는 `flag.set(name=hasKey, value=1)` 이고 인자가 없으면 괄호를 생략합니다. XML 형식은 속성이 곧 칸입니다(`<Action task="shop.open" shop="…"/>`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GameActionCall
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         GameActionCall();
 
         /** @brief 글을 읽습니다. 모르는 이름 · 틀린 칸이면 오류 로그(`GameAction.Invalid`)를 남기고 false 이며 호출은 비어 있습니다. */
@@ -81,7 +81,7 @@ namespace sw
 
     private:
         /** @brief 로그를 남기지 않는 `compileText` 입니다. 틀리면 그 까닭입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<void> tryCompileText( string_view text, GameActionCall& outCall );
 
     private:

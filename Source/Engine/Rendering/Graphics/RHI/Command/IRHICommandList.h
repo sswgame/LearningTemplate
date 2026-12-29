@@ -32,11 +32,11 @@ namespace sw
      *          쓸 수 없게 한다. wgpu 의 `RenderPassEncoder` 가 전이 · 복사를 받지 않고 언리얼 RDG 패스가 전이를 선언에서 받는 것과 같은 자리다.
      *          전이까지 하는 전체 리스트는 이것을 넓힌 `IRHICommandList` 다(그래프 · 프레임 단위 일 · 백엔드).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API IRHIPassCommandList
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 복사 금지
@@ -277,7 +277,7 @@ namespace sw
         friend class ComputeShaderBindings;
 
         /** @brief 컴퓨트 스테이지의 u# 에 쓰기 버퍼 · RW 텍스처를 겁니다(UAV 레지스트리의 인덱스). 네이티브 bindless 의 RW 텍스처 칸(u4..u6)은 배열 번호로 읽어 무시된다. 테스트는 개발 메서드로 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         virtual void bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) = 0;
         /**
          * @brief 컴퓨트 스테이지에 상수 버퍼를 지정한 레지스터 슬롯(bN)에 바인딩합니다.
@@ -285,14 +285,14 @@ namespace sw
          * @param constantBufferIndex bindless 디스크립터 인덱스입니다.
          * @param slot                HLSL `register(bN)` 의 N 입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         virtual void bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) = 0;
         /**
          * @brief 컴퓨트 스테이지에 읽기 전용 구조화 SRV 버퍼를 지정한 레지스터 슬롯(tN)에 바인딩합니다.
          * @param index bindless 디스크립터 인덱스입니다.
          * @param slot  HLSL `register(tN)` 의 N 입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         virtual void bindComputeStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) = 0;
     };
 

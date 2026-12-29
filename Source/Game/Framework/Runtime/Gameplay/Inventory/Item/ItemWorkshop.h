@@ -53,10 +53,10 @@ namespace sw
      * @struct ItemWorkshop
      * @brief 장비 개체 상태(끼운 것 · 강화 단계)를 바꾸는 연산입니다. 실패하면 아무것도 바뀌지 않습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_GAME_API ItemWorkshop
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 대상 장비입니다. @p equipSlot 이 있으면 그 칸에 낀 것, 없으면 가방 칸 @p bagSlot 입니다. 비었거나 서버 개체(`InventorySlot::_instanceID`)면 nullptr 입니다. */
         static const InventorySlot* findTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
 
@@ -110,7 +110,7 @@ namespace sw
          * @brief 대상을 @p targetID 아이템으로 바꿀 수 있는지입니다. 조건(강화 단계 · 아이템 · 재료)이 안 맞으면 `NotUsable`,
          *        새 아이템이 지금 상태(칸 종류 · 끼운 것 · 강화 단계 · 장착 조건)를 받지 못하면 `Refused` 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static InventoryCommandResult evaluateEvolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID );
     };
 } // namespace sw

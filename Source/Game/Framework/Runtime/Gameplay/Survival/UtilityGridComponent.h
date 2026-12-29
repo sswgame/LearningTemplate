@@ -62,7 +62,7 @@ namespace sw
 
     private:
         /** @brief [`_minDay`, `_maxDay`] 안에서 씨앗 @p seed 와 줄 번호 @p index 가 정하는 끊는 날입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static int32 computeShutoffDay( uint32 seed, uint32 index, const UtilityDef& def );
 
     private:

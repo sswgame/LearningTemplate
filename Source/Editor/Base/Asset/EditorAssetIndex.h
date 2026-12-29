@@ -133,11 +133,11 @@ namespace sw::editor
      *          대상을 옮겨도 참조자는 그대로다(옮기기가 글을 고칠 필요가 없다).
      *          정체성은 곁 `.meta` 에서 읽는다(런타임 `AssetIndex` 의 줄은 파일 감시가 따로 고친다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorAssetIndex
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         EditorAssetIndex();
 
         /**
@@ -204,16 +204,16 @@ namespace sw::editor
         /** @brief 파일 @p displayPath 를 디스크에서 읽어 바뀐 줄을 더합니다. @p pKnown 의 도장 · 표기와 같으면 열지 않는다(nullptr 이면 늘 읽는다). 없으면 사라진 줄이다. */
         static void readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outListChange );
         /** @brief 파일 하나의 글을 디스크 없이 넣습니다(테스트 · 저장 직후의 글). 정체성은 색인에 있던 값을 지킨다. @p assetID 는 디스크 표기 그대로 받는다. @p text 는 텍스트 에셋일 때만 읽는다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyText( string_view assetID, string_view text, const FileStat& fileStat = {} );
         /** @brief @p guid 를 든 파일의 에셋 id 입니다(복사). 없으면 없음입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         optional<string> findPath( const AssetGUID& guid ) const;
         /** @brief 에셋 id @p assetID 의 GUID 입니다. 정체성이 없으면 없음입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         optional<AssetGUID> findGUID( string_view assetID ) const;
         /** @brief 트리의 파일로 아는 에셋 id 이면 그 줄, 아니면 nullptr 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         const EditorAssetEntry* find( string_view assetID ) const;
 
     private:

@@ -216,7 +216,7 @@ namespace sw
         void            pushEvent( const AIDirectorEvent& event );
         uint32          computeChanceKey( int32 poolIndex, int32 encounterIndex ) const;
         /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlockReason` 비트)입니다. `None` 이면 고를 수 있다는 뜻입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         AIDirectorBlockReason computeBlockMask( int32 poolIndex, int32 encounterIndex ) const;
 
     private:

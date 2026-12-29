@@ -109,7 +109,7 @@ namespace sw
          * @param boostIndex 폰 스키마의 부스트 버튼 인덱스입니다. 없으면 비어 있습니다.
          * @param jumpIndex 폰 스키마의 점프 버튼 인덱스입니다. 없으면 비어 있습니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static KinematicVehicleInput toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex );
 
     private:

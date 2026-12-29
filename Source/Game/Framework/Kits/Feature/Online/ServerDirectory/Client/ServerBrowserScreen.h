@@ -54,10 +54,10 @@ namespace sw
 
     private:
         /** @brief 줄 위젯(글 하나를 든 단추, 명령 `Pick`)을 만듭니다. 목록이 보이는 줄 수만큼 부릅니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static unique_ptr<Widget> makeRow();
         /** @brief 줄 위젯 @p row 가 서버 @p server 를 보이게 합니다. 받지 않는 서버의 단추는 끕니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void bindRow( Widget& row, const ServerListEntry& server );
 
     private:

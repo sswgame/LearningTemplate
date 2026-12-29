@@ -107,10 +107,10 @@ namespace sw
      * @struct DDSLoader
      * @brief 외부 라이브러리 없이 표준 DDS 헤더와 바이너리 데이터를 직접 파싱하는 가벼운 로더입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API DDSLoader
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief VFS 에셋 상대 경로(예: "textures/splash.dds")에서 DDS 텍스처를 로드합니다(.pack 아카이브와 낱개 파일 모두 같은 방식으로).
          */
@@ -131,10 +131,10 @@ namespace sw
 
     private:
         /** @brief 로더가 아는 옛 머리 FourCC 표입니다(읽기가 쓰는 표 그대로). 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있어야 한다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static span<const DDSLegacyFourCC> getLegacyFourCCTable();
         /** @brief 로더가 아는 옛 머리 RGB 마스크 표입니다(읽기가 쓰는 표 그대로). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static span<const DDSLegacyRGBMask> getLegacyRGBMaskTable();
     };
 } // namespace sw

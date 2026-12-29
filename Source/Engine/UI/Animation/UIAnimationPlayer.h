@@ -32,11 +32,11 @@ namespace sw
      *          `gv_uiReduceMotion`(사용자 설정 `accessibility.reduceMotion`)이 켜져 있으면 애니메이션과 트윈의 길이는 0 이다. 끝 값을 바로 쓰고 이벤트를 모두 보낸다.
      *          시간은 게임 시간 배율과 무관한 실제 프레임 시간이다(정지 메뉴도 움직인다). 게임 스레드에서만 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UIAnimationPlayer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         explicit UIAnimationPlayer( WidgetTree& tree );
         ~UIAnimationPlayer();
         UIAnimationPlayer( const UIAnimationPlayer& )            = delete;

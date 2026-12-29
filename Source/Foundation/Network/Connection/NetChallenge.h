@@ -25,11 +25,11 @@ namespace sw
      * @class NetChallenge
      * @brief 챌린지 값의 비밀 키와 솔트 수열을 쥡니다. 서버는 챌린지 값을, 클라이언트는 자기 솔트를 여기서 받습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetChallenge
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr Duration kTimeStep = Duration::fromSeconds( 5 ); ///< 챌린지 값의 시간 윈도우. 값을 만든 윈도우와 그다음 윈도우 동안 유효하다.
 
         NetChallenge();
@@ -50,7 +50,7 @@ namespace sw
     private:
         uint64 makeTokenForTimeStep( const NetAddress& address, uint64 clientSalt, int64 timeStep ) const;
         /** @brief @p now 가 속한 윈도우 번호입니다(`kTimeStep` 로 내림 나눗셈). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int64 computeTimeStep( MonotonicNanoseconds now );
 
     private:

@@ -24,11 +24,11 @@ namespace sw
      * @class AudioSnapshotMixer
      * @brief 켜 둔 스냅샷의 세기와 버스 이름별 사용자 상태를 들고, 블록마다 그래프에 적용합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AudioSnapshotMixer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 켠 스냅샷과 풀어 둔 센드 · 이펙트 슬롯을 모두 지웁니다(엔진 종료 — 슬롯의 이펙트 포인터는 그래프와 함께 사라진다). 버스 사용자 상태는 설정 메뉴의 값이라 남깁니다. */
         void clearSnapshots()
         {

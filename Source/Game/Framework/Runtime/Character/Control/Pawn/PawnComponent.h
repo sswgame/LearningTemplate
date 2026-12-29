@@ -227,7 +227,7 @@ namespace sw
         /** @brief 뜬 조종 상태를 되돌립니다. */
         void restoreControlState( const PawnControlState& state );
         /** @brief 지금 조종 상태를 뜹니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         PawnControlState captureControlState() const;
 
     private:

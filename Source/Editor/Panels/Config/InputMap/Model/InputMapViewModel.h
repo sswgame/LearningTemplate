@@ -133,11 +133,11 @@ namespace sw::editor
      * @class InputMapViewModel
      * @brief Input Map Editor 의 상태와 명령입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class InputMapViewModel final : public EditorDocumentModel<unique_ptr<InputMap>>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 처음 여는 맵은 디버그 키 맵(*.defaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다.
          * @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 맵을 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13).
@@ -352,13 +352,13 @@ namespace sw::editor
         /** @brief 잡기로 바뀐 바인딩의 겹침을 알리고 저장하지 않은 표시를 켭니다. */
         bool recordCapturedBinding( const hashed_string& action, uint32 bindIndex );
         /** @brief 묶음의 되돌리기 글(`captureText`)을 파일마다 나눕니다. 틀이 깨졌거나 비었으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource );
         /** @brief @p input 의 장치 값을 @p outState 에 담습니다(위의 몸 — 테스트가 지역 입력 매니저로 부른다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void gatherDeviceStateFrom( const InputSubsystem& input, InputMapDeviceState& outState );
         /** @brief 잡은 슬롯(패드 버튼)으로 끝냅니다. 단일 바인딩과 새 바인딩만 받습니다. 받지 않으면 잡기를 이어 가고 false 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool finishSlotCapture( const InputKey& slot );
 
     private:

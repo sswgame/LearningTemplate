@@ -19,11 +19,11 @@ namespace sw
      * @class WindowsFileDialog
      * @brief Win32 API 로 구현한 Windows 파일 선택기입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API WindowsFileDialog final
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 인스턴스를 만들지 않습니다. open 만 부르십시오. */
         WindowsFileDialog() = delete;
         /** @brief 네이티브 다이얼로그를 열고, 고른 경로를 outListPath 에 담습니다. */
@@ -35,7 +35,7 @@ namespace sw
          * @details 널이 구분자인 다중 문자열이라 반환값의 `size()` 가 널까지 셉니다. 확장자는 `.png` · `png` 둘 다 `*.png` 가 되고,
          *          빈 확장자는 건너뛰며, 남는 것이 없으면 `*.*` 입니다. 설명이 비면 `All Files` 입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static wstring makeFilterText( const FileDialogParams& params );
     };
 } // namespace sw

@@ -202,10 +202,10 @@ namespace sw
     };
 
     /** @brief 피부 한 픽셀의 표면 값(알베도 · 거칠기 · 금속)입니다. 층 합치기의 CPU 기준 구현을 든다(`skin_layer_composite.hlsli` 와 같은 식 — 테스트 · 섬네일). */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_GAME_API SkinSurfaceSample
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         float3  _albedo{};
         float32 _roughness{ 0.5f };
         float32 _metallic{ 0.0f };
@@ -215,7 +215,7 @@ namespace sw
 
     private:
         /** @brief 섞기 한 번입니다. 결과 = lerp(아래, 섞은 색, 덮임). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float3 blend( const float3& below, const float3& layer, float32 coverage, SkinLayerBlend mode );
     };
 

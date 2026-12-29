@@ -464,9 +464,9 @@ namespace sw
         /** @brief 읽은 타임라인에 기술 정의를 다시 붙이고 이벤트를 비웁니다. `validateState` 를 통과한 상태에만 부릅니다. */
         void completeLoad();
         /** @brief 몸이 벽에서 `_wallNearDistance` 안에 있는지 반환합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isNearWall( int32 player ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static InputFrame decodeInput( uint8 byte );
 
     private:

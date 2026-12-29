@@ -247,7 +247,7 @@ namespace sw
         , _bReturnsExpected{ SW_FALSE }
         , _bReturnsExpectedVoid{ SW_FALSE }
         , _bReturnsVoid{ SW_FALSE }
-        , _bDevOnly{ SW_FALSE }
+        , _bTestCallable{ SW_FALSE }
         , _reservedReturn{ 0 }
         , _padding{ 0 }
     {
@@ -286,7 +286,7 @@ namespace sw
         , _bComponent{ SW_FALSE }
         , _bHidden{ SW_FALSE }
         , _bInterface{ SW_FALSE }
-        , _bDevOnly{ SW_FALSE }
+        , _bDevReflect{ SW_FALSE }
         , _reservedTraits{ 0 }
     {
     }

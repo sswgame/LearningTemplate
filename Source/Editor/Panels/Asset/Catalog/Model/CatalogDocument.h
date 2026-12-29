@@ -27,11 +27,11 @@ namespace sw::editor
      * @class CatalogDocument
      * @brief 테이블 편집기가 고치는 카탈로그 파일 하나입니다. 도메인 편집기(어빌리티 카탈로그 창 — GameplayTools 확장)도 같은 원문 편집을 쓰려고 내보낸다(주석 · 들여쓰기를 지키는 편집은 한 벌).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API CatalogDocument
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 같은 이름의 원소(루트의 자식)를 한 테이블로 묶은 것입니다. */
         struct Group
         {
@@ -176,7 +176,7 @@ namespace sw::editor
         /** @brief 원문 고치기(`CatalogXMLText` 의 편집 함수)의 결과를 받습니다. 고치기가 실패했으면 그 이유를 상태 글로 남기고 false 입니다. */
         [[nodiscard]] bool applyEdit( const expected<string>& edited );
         /** @brief 문서 루트 원소의 이름입니다. 훑지 못했으면 빈 문자열입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         string getRootName() const;
 
     private:

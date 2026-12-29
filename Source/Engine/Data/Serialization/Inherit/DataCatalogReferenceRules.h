@@ -210,11 +210,11 @@ namespace sw
      * @class DataCatalogReferenceRules
      * @brief 참조 규칙 표 한 벌입니다. 읽은 뒤에는 바꾸지 않는다(`validateDocument` 는 const — 쿠킹 작업이 나란히 불러도 된다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API DataCatalogReferenceRules
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kTableAssetID = "engine/settings/data_catalog_references.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
 
         DataCatalogReferenceRules();
@@ -267,16 +267,16 @@ namespace sw
 
     private:
         /** @brief 루트 @p rootName 의 규칙이 있으면 true 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool hasRulesFor( string_view rootName ) const;
         /** @brief 표 글을 읽습니다(테스트). 줄마다 `owner` · `attribute` · `target` 이 필수이고, 모르는 속성 · 원소는 오류입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool loadFromDetachedText( string_view tableText, string_view sourceName );
         /** @brief 형식 @p type 의 물려받음 줄입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         const DataCatalogKeyDerived* findKeyDerived( string_view type ) const;
         /** @brief 칸 줄 @p field 가 카탈로그 원소에서 쓰는 속성 이름입니다(`_attribute`, 비면 칸 이름에서 `_` 를 뗀 것). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static string findElementAttribute( const DataCatalogKeyField& field );
 
     private:

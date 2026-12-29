@@ -50,11 +50,11 @@ namespace sw
      *         (void)_messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 서술자의 채널
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetMessageWriter
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         NetMessageWriter();
 
         /** @brief 비우고 표 밖 종류 바이트를 씁니다(라우터 판 알림 · 채널 등록 메시지 · 테스트). 채널을 받는 `sendRaw` 로만 보냅니다. 표 메시지는 `writeMessage` 입니다. */

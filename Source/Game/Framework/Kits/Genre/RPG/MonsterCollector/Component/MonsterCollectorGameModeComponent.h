@@ -281,10 +281,10 @@ namespace sw
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
         void finishGame( MatchResult result );
         /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
         /** @brief 파티 맨 앞 개체의 총 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getLeaderXP() const;
 
     private:

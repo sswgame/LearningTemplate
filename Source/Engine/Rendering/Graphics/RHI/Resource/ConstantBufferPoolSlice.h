@@ -30,11 +30,11 @@ namespace sw
      * @details 칸이 무효이고 구간 버퍼가 있으면 등급보다 커서 받은 전용 버퍼다. 디바이스가 이미 사라졌으면(`RHIRenderResource::clearRHI`) `detach` 으로 핸들만 잊는다 —
      *          든 쪽이 (디바이스, 구간) 짝을 따로 들지 않게 한 형식이다(언리얼 `TRefCountPtr<FRHIUniformBuffer>` 의 소유 자리).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ConstantBufferPoolSlice
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ConstantBufferPoolSlice() = default;
         ~ConstantBufferPoolSlice();
         ConstantBufferPoolSlice( ConstantBufferPoolSlice&& other ) noexcept;

@@ -43,11 +43,11 @@ namespace sw::editor
      * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 클립은 몸의 애니메이터가 읽으므로 읽기 단계는 늘 넘겨받고(새 값은 쓰지 않는다),
      *          다음 `syncBody` 가 몸에 다시 건다. 읽기 실패는 상태 줄이 알린다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class AnimationClipPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         AnimationClipPreviewViewModel();
 
         /** @brief 새 미리보기 씬에는 몸이 없다 — 놓은 몸과 재생한 클립을 잊습니다. */
@@ -88,7 +88,7 @@ namespace sw::editor
         /** @brief @p pScene 에 놓은 몸의 애니메이터입니다. 몸이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] SkeletalAnimatorComponent* findAnimator( Scene* pScene ) const;
         /** @brief 애니메이터의 상태 시간 @p stateTime 을 클립 안 시각으로 접습니다. `Once` 는 [0, @p length] 로 자르고 반복은 [0, @p length) 로 감습니다. @p length 는 0 보다 크다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static float32 wrapPlayTime( float32 stateTime, float32 length, LoopMode loopMode );
 
     private:

@@ -36,11 +36,11 @@ namespace sw::editor
      * @class SocketEditModel
      * @brief 소켓 표 하나와 그 편집 기록입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SocketEditModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         using InteractionDelegate = EditorDocumentState<SocketSet>::InteractionDelegate;
 
         /**
@@ -143,7 +143,7 @@ namespace sw::editor
         bool isParentAllowed( const hashed_string& parent ) const;
         bool isTypeAllowed( const hashed_string& type ) const;
         /** @brief XML 텍스트에서 읽어 현재 내용을 바꿉니다. 실패하면 현재 내용을 그대로 두고 false 입니다. 성공하면 기록을 지우고 "저장된 상태" 로 맞춥니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:

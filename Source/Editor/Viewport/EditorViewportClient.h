@@ -26,11 +26,11 @@ namespace sw::editor
      *          `EditorViewportGuides`, 애셋 배치(고스트 · 표면 · 스냅)는 `EditorViewportAssetPlacement` 입니다. 모두 비가상으로 직접 부릅니다.
      *          그리는 순서(격자 → 시각화 → 자 → 피킹 · 호버 → 기즈모 → HUD · 방향 큐브 → 드롭)는 ImGui 의 "마지막 항목" 과 ImGuizmo 상태에 기대므로 `draw` 한곳에 둡니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class EditorViewportClient
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         EditorViewportClient();
         ~EditorViewportClient() = default;
 

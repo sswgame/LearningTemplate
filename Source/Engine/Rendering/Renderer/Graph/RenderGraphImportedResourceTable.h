@@ -27,11 +27,11 @@ namespace sw
      * @class RenderGraphImportedResourceTable
      * @brief 프레임 그래프 자원의 RHI 핸들 표입니다. 파일 머리말 참고. 렌더 스레드에서만 쓴다(레벨 콜백 · 패스 몸통은 등록이 끝난 뒤 읽기만 한다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RenderGraphImportedResourceTable
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 등록 하나입니다. 핸들은 `_viewable` 에 따라 버퍼 또는 텍스처의 packed 값이다 — 읽을 때는 종류별 접근자(`getBuffer` · `getTexture`)로만 꺼낸다. */
         struct Entry
         {
@@ -92,7 +92,7 @@ namespace sw
         void registerEntry( const Entry& entry );
         void registerBufferEntry( Entry entry, const RHIStructuredBuffer& buffer );
         /** @brief 이름 @p name 칸 @p slot 의 등록입니다. 없으면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const Entry* findEntryBySlot( const hashed_string& name, uint32 slot ) const;
 
     private:

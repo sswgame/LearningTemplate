@@ -42,11 +42,11 @@ namespace sw
     enum class TickPhase : uint8;
 
     /** @class FixedStepTickList @brief 고정 스텝 그룹의 구성원 · 일괄 구간입니다. 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API FixedStepTickList
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 단계 버킷 수입니다(`TickPhase` 의 64 간격 칸). */
         static constexpr uint32 kPhaseBucketCount = 4;
         /** @brief 단계 버킷 하나의 너비입니다(`TickPhase` 는 64 간격 — 그 사이는 서브틱 우선순위 자리). */

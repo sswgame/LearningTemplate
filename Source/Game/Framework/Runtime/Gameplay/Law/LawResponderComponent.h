@@ -39,7 +39,7 @@ namespace sw
 
     private:
         /** @brief 높이를 두고 @p from 에서 @p goal 쪽으로 최대 @p maxDistance 옮긴 자리입니다. @p standOff 안이면 그대로입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float3 computeStep( const float3& from, const float3& goal, float32 maxDistance, float32 standOff );
 
     private:

@@ -50,10 +50,10 @@ namespace sw::editor
      * @struct AssetSourceLocator
      * @brief 원본 자리를 푸는 창구입니다. 상태가 없어 워커에서 불러도 된다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct AssetSourceLocator
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 원본 @p sourcePath(디스크 경로)의 바이트가 있는 파일입니다 — 그 자리에 있으면 그 파일(설정을 읽지 않는다), 없고 서술이 저장소 주소를 적었으면 설정한 저장소의 파일.
          * @return 원본도 저장소 주소도 없거나, 저장소 설정이 틀렸거나, 로컬 저장소에 그 내용이 없으면 까닭입니다.
@@ -73,10 +73,10 @@ namespace sw::editor
 
     private:
         /** @brief `resolve` 를 저장소 뿌리 @p storeRoot 로 합니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<DiskPath> resolveInStore( const DiskPath& sourcePath, const AbsolutePath& storeRoot );
         /** @brief 설정(`AssetSourceStoreConfig`)의 저장소 뿌리입니다. 설정이 없거나 틀렸거나 환경 변수가 비었으면 까닭입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static expected<AbsolutePath> loadStoreRoot();
     };
 } // namespace sw::editor

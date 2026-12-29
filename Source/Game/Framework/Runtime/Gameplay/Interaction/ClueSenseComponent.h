@@ -42,7 +42,7 @@ namespace sw
 
     private:
         /** @brief 감각을 켜거나 끕니다(게임 스레드, 틱 밖). 켤 때 반경 안의 대상을 한 번 잡고, 끌 때 잡은 것을 놓습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setSenseActive( GameObjectManager& manager, bool bActive );
 
     private:

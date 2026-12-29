@@ -51,7 +51,7 @@ namespace sw
 
     private:
         /** @brief 같은 오브젝트의 메시 컴포넌트마다 `makeHighlight` 를 겁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyToMeshes();
 
     private:

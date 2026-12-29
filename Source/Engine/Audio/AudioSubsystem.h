@@ -112,11 +112,11 @@ namespace sw
      * @details 오디오 밖(엔진 루프 · 애니메이션 · 시퀀서 · 게임 코드)은 이 클래스를 모르고 창구로 부른다 — 프레임은 `IEngineAudio`, 소리는 `ISoundPlayer`(멤버 `AudioSoundPlayer`),
      *          볼륨 · 음소거 · 스피커 모드는 사용자 설정 핸들러 묶음(`SW_USER_SETTINGS_HANDLER_SET( Audio, … )`). 전용 서버는 오디오 폴더를 짓지 않아 칸이 모두 빈다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AudioSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 소리
 
         /** @brief @p pCreateDevice 로 출력 장치를 만들어 듭니다. nullptr 이면 장치 없이 선다(`update` 가 오프라인으로 렌더한다). */
@@ -280,17 +280,17 @@ namespace sw
          *          @p config 는 장치를 잃었거나 없이 시작했을 때 다시 열어 보는 간격과 클립 캐시 예산이다(`EngineConfig::_audio`).
          *          상한이 첫 간격보다 작거나 캐시 예산이 0 이면 실패입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool initialize( const AudioSettings& config );
         /**
          * @brief 스피커 모드와 장치로 출력 레이아웃을 정합니다.
          * @details `Auto` 는 장치 마스크가 7.1 을 다 가지면 7.1, 5.1(뒤 또는 옆 서라운드)을 가지면 5.1, 아니면 스테레오다(장치 없음도 스테레오).
          *          명시값은 장치가 없으면 그 레이아웃(오프라인 렌더), 장치가 있으면 채널 수가 모자랄 때 false 다(몰래 낮추지 않는다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout );
         /** @brief 프레임마다 부릅니다(`IEngineAudio`). 장치가 없으면 흐른 시간만큼 엔진을 렌더해 재생을 진행합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void update( float32 deltaSeconds );
 
     private:

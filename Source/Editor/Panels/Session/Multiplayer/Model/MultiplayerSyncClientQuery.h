@@ -18,11 +18,11 @@ namespace sw::editor
     class IEditorNetPlayProcesses;
 
     /** @class MultiplayerSyncClientQuery @brief 파일 머리말을 참고하세요. 세션과 비교는 부를 때마다 받습니다(비교는 창을 닫아도 남는 에디터 상태이고, 세션은 에디터 범위의 것입니다). */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class MultiplayerSyncClientQuery
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 클라이언트에게 묻는 최근 틱 수입니다. 답은 로그 한 줄이라 한 줄 상한에 드는 수까지만 묻는다(더 많이 물으면 클라이언트가 오류로 답한다). */
         static constexpr int32 kClientHistoryTicks = static_cast<int32>( StateHashHistorySubsystem::kMaxReportLineSamples );
 

@@ -111,10 +111,10 @@ namespace sw
      *          확인 비용이 색인 크기에만 비례하고 팩 크기 한도(예전 2 GiB)가 없다. 서명이 없는 목록은 시작 마운트가 신뢰 설정을 받았을 때만 거절한다.
      *          목록 판: 서명 글 머리 `SWPackPatch2`(예전 `packSHA256` 의 팩 전체 요약 목록은 서명이 맞지 않아 거절된다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API PackPatchManifest
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         string         _fromBuild{};       ///< 이 패치를 얹을 수 있는 빌드
         string         _toBuild{};         ///< 얹은 뒤의 빌드
         string         _packFileName{};    ///< 패치 팩 파일 이름(목록 파일과 같은 폴더)
@@ -158,7 +158,7 @@ namespace sw
          * @brief 색인 요약과 서명 글의 꼴을 봅니다. 둘이 함께 있거나 함께 없어야 하고, 있으면 소문자 16 진 64 자 · 128 자여야 합니다. 목록을 읽을 때(`readFromBytes`) 부른다.
          * @param sourceName 오류에 적을 이름(파일 경로)입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool validateSignatureText( string_view sourceName ) const;
     };
 

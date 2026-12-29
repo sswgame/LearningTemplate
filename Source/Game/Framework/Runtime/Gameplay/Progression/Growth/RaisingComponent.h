@@ -178,13 +178,13 @@ namespace sw
         /** @brief 같은 오브젝트에 이름이 @p statID 인 어트리뷰트가 있으면 base 값에 @p delta 를 더합니다. */
         void applyToAttribute( const hashed_string& statID, int32 delta );
         /** @brief 하루를 넘깁니다. 칸이 비고 피로가 줄며 부상 일수가 하나 줍니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void advanceDay();
         /**
          * @brief 이 대상과 @p partner 의 능력치를 물려받은 다음 세대로 바꿉니다(몬스터 랜처 · 우마무스메의 계승).
          * @details 능력치는 두 부모 평균의 `_inheritPercent` % 에 0 ~ `_inheritSpread` 를 더한 값이고, 형태 · 피로 · 일정은 처음으로 돌아갑니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void inheritFrom( const RaisingComponent& partner );
 
     private:

@@ -85,12 +85,12 @@ namespace sw
         void hideBody( GameObject& owner, const GameObject& opener );
         /** @brief 쓰러진 정도(0 = 서 있음, 1 = 누움)를 트랜스폼에 씁니다. */
         void applyFall( float32 amount );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void stepOnce();
         /** @brief @p velocity 로 움직이는 몸이 아래에서 두들긴 것인지입니다(올라가는 중). 속도를 모르는 것은 아니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isBumpFromBelow( const optional<float3>& velocity ) { return velocity.has_value() && velocity->_y > 0.0f; }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isAvailable() const { return _respawnStepsLeft <= 0 && ( _maxOpenCount <= 0 || _openCount < _maxOpenCount ); }
 
     private:

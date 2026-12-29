@@ -19,10 +19,10 @@ namespace sw
      * @brief 리플렉트 값을 (typeFullyQualifiedName + BinarySerializer 페이로드)로 저장합니다.
      * @details C# dynamic이 아니라 구체 TypeInfo만 허용합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API ReflectedAny
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         hashed_string _typeFullyQualifiedName;
         vector<uint8> _bytes;
 
@@ -34,10 +34,10 @@ namespace sw
 
     private:
         /** @brief TypeInfo와 값 포인터로 ReflectAny를 만듭니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static ReflectedAny makeFrom( const TypeInfo& info, const void* pValue );
         /** @brief 저장된 값을 대상 TypeInfo로 꺼냅니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool tryGetFrom( const TypeInfo& info, void* pOut ) const;
     };
 } // namespace sw

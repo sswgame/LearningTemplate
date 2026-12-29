@@ -224,7 +224,7 @@ namespace sw
          * @brief 게임을 끈 동안의 방치 수련입니다. @p away 를 상한(`_offlineCap`)까지 진행해 끝난 과정의 보상을 주고, 반복이면 비용 · 피로가 되는 동안 다시 시작합니다.
          * @details 시험 과정은 표적 기록이 있어야 해 진행하지 않습니다. 남은 시간은 쉬며 피로를 뺍니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void advanceOffline( Duration away );
 
     private:

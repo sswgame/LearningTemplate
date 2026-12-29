@@ -59,11 +59,11 @@ namespace sw
      * @class TranslationMemory
      * @brief 문화권 하나의 원문 → 번역 쌍입니다. `<TranslationMemory culture="ko"><entries><entry source="…" text="…" /></entries></TranslationMemory>`
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API TranslationMemory
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kExtension = ".tm.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -90,10 +90,10 @@ namespace sw
 
     private:
         /** @brief 0..1 유사도입니다. 1 - 편집 거리 / 긴 쪽 글자 수(UTF-8 글자 단위)로 계산합니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeSimilarity( string_view lhs, string_view rhs );
         /** @brief 글을 읽습니다. 틀리면 그 까닭이고 내용은 그대로입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     public:

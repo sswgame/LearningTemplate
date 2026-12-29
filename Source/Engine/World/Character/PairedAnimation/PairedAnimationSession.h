@@ -82,11 +82,11 @@ namespace sw
      * @class PairedAnimationSession
      * @brief 세션 하나입니다. 파일 머리말 참고.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API PairedAnimationSession
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief `Warp` 창이 닫힐 때 목표에 닿았다고 보는 거리(m)입니다. 넘으면 오류 로그(루트 모션을 뽑지 않는 애니메이터 등)입니다. */
         static constexpr float32 kWarpReachToleranceMeters = 1.0e-2f;
 

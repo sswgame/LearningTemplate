@@ -28,11 +28,11 @@ namespace sw
      *          게임 쪽은 `isActionConsumed` 로 묻는다. 그 액션을 지금 누르고 있는 물리 입력이 모두 소비된 것이면 true 이다(같은 액션의 다른 키를 함께 누르면 보인다).
      *          입력 맵이 여럿이어도(UI 맵, 게임 맵) 슬롯으로 비교하므로 같은 집합을 공유한다. 게임 스레드에서만 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UIInputConsumption
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         // 스틱을 소비하고 놓은 것으로 보는 기울기는 엔진 입력 설정 `InputSettings::_uiStickReleaseMagnitude` 다(`input` 의 판정 규칙에서 읽는다).
         UIInputConsumption();
 
@@ -60,10 +60,10 @@ namespace sw
          */
         bool isSlotOrCursorConsumed( const InputKey& slot, const InputSubsystem& input ) const;
         /** @brief 슬롯 @p slot 이 소비된 입력이면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isSlotConsumed( const InputKey& slot ) const;
         /** @brief 소비된 입력이 하나라도 있으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool hasConsumedInput() const { return _listConsumedSlot.empty() == false || _consumedStickMask != 0; }
 
     private:

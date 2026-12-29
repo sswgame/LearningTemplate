@@ -250,13 +250,13 @@ namespace sw
      *          기본은 꺼진 칸: 캐릭터의 `airJumps` · `airDashes`(+ `airDash` 커맨드 · `airDashFrames` · `airDashDistance`), 기술의 `shield` · `projectileSpeed` · `projectileFrames` · `meterCost` · `meterGain`.
      *          투사체 기술은 판정 상자가 하나 이상이고 발생이 2 프레임 이상이며 잡기가 아니어야 한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API FighterCatalog : public GameCatalog<FighterDef, XMLCatalog<FighterCatalog>>
     {
         friend class XMLCatalog<FighterCatalog>;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.fighters.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         SW_PACK_CATALOG_TYPE( fighters );
 
@@ -269,7 +269,7 @@ namespace sw
 
     private:
         /** @brief 캐릭터를 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(`GameCatalog::tryAdd`). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<int32> addFighter( const FighterDef& fighter );
 
     private:

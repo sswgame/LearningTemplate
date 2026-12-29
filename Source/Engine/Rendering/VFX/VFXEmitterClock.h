@@ -31,11 +31,11 @@ namespace sw
      *          생성률은 방출 시간(0.._duration) 안에서만 쌓고, 반복 방출기는 시간을 되감아 버스트를 다시 켠다. 끝을 넘은 단계의 남는 몫은 다음 바퀴의 시간이다 —
      *          그 몫에 든 버스트(0 초 버스트 포함)와 생성률을 같은 단계에 센다(몫을 버리면 바퀴마다 생성이 모자라고 0 초 버스트가 한 단계 늦는다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API VFXEmitterClock
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief `takeDueSteps` 한 번이 돌려줄 수 있는 단계의 상한입니다. 넘는 몫은 버립니다(긴 프레임 뒤 폭주 방지). */
         static constexpr uint32 kMaxStepsPerUpdate = 8;
 
@@ -88,7 +88,7 @@ namespace sw
         /**
          * @brief 입자 수명 창(단계 수)입니다 — 지금부터 이만큼 앞선 단계에 태어난 입자는 모두 죽었다(모듈은 수명을 `_lifetimeMax` 보다 늘리지 않는다).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds );
 
     private:

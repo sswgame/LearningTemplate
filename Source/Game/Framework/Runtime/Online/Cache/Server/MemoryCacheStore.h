@@ -35,11 +35,11 @@ namespace sw
      * @details 값 · 정렬 집합은 데이터 잠금(`_mutex`) 하나로, 채널 구독자 · 메시지 큐는 브로커(`_messageBroker`)의 잎 잠금으로 직렬화한다.
      *          발행은 데이터 잠금을 쥔 채 브로커 잠금을 잡는다(이 순서 하나뿐이다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API MemoryCacheDatabase
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static constexpr size_t kMinSweepThreshold = 4096; ///< 만료 청소를 시작하는 가장 작은 키 수. 청소 뒤 문턱은 max(이 값, 남은 키 수 × 2) 라 상각 O(1) 이다
 

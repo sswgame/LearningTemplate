@@ -77,11 +77,11 @@ namespace sw
     };
 
     /// @brief 프리팹 에셋입니다(루트 GameObject 상태 템플릿과 그 안에 놓인 중첩 프리팹 인스턴스).
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API PrefabAsset
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 프리팹 에셋 종류입니다 — 정의는 한 곳(`PrefabAssetType.h`). */
         static constexpr const AssetTypeDesc& kAssetType = PrefabAssetType::kAssetType;
         /**
@@ -230,7 +230,7 @@ namespace sw
         /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일(XML · JSON)로 쓸 수 없습니다. */
         bool hasResolvedNestedInstances() const;
         /** @brief @p path 의 파일 형식입니다(접미사 칸). 프리팹 접미사가 아니면 비어 있습니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<SerializeFormat> findFileFormat( string_view path );
 
     private:

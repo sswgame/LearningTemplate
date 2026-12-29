@@ -21,11 +21,11 @@ namespace sw::editor
      *          소유자가 한 프레임 동안 `acquire` 를 다시 부르지 않으면(끄는 중에 시각화 토글을 끈 경우처럼 그리기 함수가 안 불린다) 다음 `beginFrame` 이 소유권을 회수한다.
      *          그래서 `release` 가 빠져도 마우스가 영영 잠기지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorViewportMouseCapture
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         EditorViewportMouseCapture();
 
         /** @brief 새 프레임이 시작됐음을 알립니다. 같은 프레임 번호로 여러 번 불러도(뷰포트가 여럿) 한 번만 셉니다. 지난 프레임에 `acquire` 가 없던 소유자는 잃습니다. */

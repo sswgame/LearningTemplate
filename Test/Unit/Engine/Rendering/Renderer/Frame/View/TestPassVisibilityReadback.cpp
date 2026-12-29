@@ -1,11 +1,10 @@
 // PassVisibilityReadbackTest — 되읽은 값은 그 요청 때 적은 값(배치 목록 · 프레임 · 뺀 종류)으로 읽는다. 덮인 메타를 거르는 일은 `AsyncBufferReadbackWithMeta` 테스트가 본다.
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Frame/View/PassVisibilityReadback.h"
-
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Renderer/Frame/View/PassVisibilityReadback.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -14,7 +13,7 @@ SW_TEST_FILE_BEGIN( TestPassVisibilityReadback )
 
 using namespace sw;
 
-/** @brief 되읽은 값 적용을 장치 없이 부르는 테스트 창구입니다(`applyReadback` 의 `FUNCTION( DevOnly )` 를 부른다). */
+/** @brief 되읽은 값 적용을 장치 없이 부르는 테스트 창구입니다(`applyReadback` 의 `FUNCTION( TestCallable )` 를 부른다). */
 struct PassVisibilityReadbackTestAccess
 {
     static constexpr const utf8* kApplyReadback = "applyReadback";
@@ -90,10 +89,10 @@ SW_TEST_CASE( PassVisibilityReadbackTest, VisibleTrianglesFollowTheDrawnInstance
  */
 SW_TEST_CASE( PassVisibilityReadbackTest, EveryCulledViewReportsItsOwnCounts )
 {
-    using Access                            = PassVisibilityReadbackTestAccess;
-    static constexpr uint32 kArgsPerSlot    = 3;
-    static constexpr uint32 kCascadeSlot    = 2;
-    const auto              makeInstances   = []( uint32 count )
+    using Access                          = PassVisibilityReadbackTestAccess;
+    static constexpr uint32 kArgsPerSlot  = 3;
+    static constexpr uint32 kCascadeSlot  = 2;
+    const auto              makeInstances = []( uint32 count )
     {
         RHIDrawIndexedIndirectCommand command{};
         command._instanceCount = count;
@@ -107,12 +106,12 @@ SW_TEST_CASE( PassVisibilityReadbackTest, EveryCulledViewReportsItsOwnCounts )
         return command;
     };
     vector<RHIDrawIndexedIndirectCommand> listCommand( kArgsPerSlot * ( kCascadeSlot + 1 ) );
-    listCommand[0]                                   = makeInstances( 5 );
-    listCommand[1]                                   = makeInstances( 1 );
-    listCommand[2]                                   = makeCulled( 3, 2 );
-    listCommand[kCascadeSlot * kArgsPerSlot]         = makeInstances( 7 );
-    listCommand[kCascadeSlot * kArgsPerSlot + 1]     = makeInstances( 0 );
-    listCommand[kCascadeSlot * kArgsPerSlot + 2]     = makeCulled( 4, 0 );
+    listCommand[0]                               = makeInstances( 5 );
+    listCommand[1]                               = makeInstances( 1 );
+    listCommand[2]                               = makeCulled( 3, 2 );
+    listCommand[kCascadeSlot * kArgsPerSlot]     = makeInstances( 7 );
+    listCommand[kCascadeSlot * kArgsPerSlot + 1] = makeInstances( 0 );
+    listCommand[kCascadeSlot * kArgsPerSlot + 2] = makeCulled( 4, 0 );
     vector<uint8> bytes( listCommand.size() * sizeof( RHIDrawIndexedIndirectCommand ) );
     Memory::copy( bytes.data(), listCommand.data(), bytes.size() );
 

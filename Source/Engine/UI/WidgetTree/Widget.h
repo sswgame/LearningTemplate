@@ -309,13 +309,13 @@ namespace sw
          */
         WidgetStyle computeEffectiveStyle() const;
         /** @brief 지금 포커스를 가지고 있으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool hasFocus() const;
         /**
          * @brief 이 위젯이 포인터를 잡고 있으면 true 입니다(누름 · 끌기 상태). 포인터 상태(`UIPointerState`)가 잡기와 함께 적고 지우며, 바뀌면 스타일 · 그리기를 무효화합니다.
          * @details 누름 · 끌기를 위젯 멤버로 따로 들지 않는다 — 잡기를 잃는 길(뗌 · 취소 · 마우스 잠금)마다 그 멤버를 지워야 해서 빠뜨린 위젯이 버튼 없이 커서를 따라갔다(슬레이트 `HasMouseCapture` 와 같은 자리).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool hasPointerCapture() const { return _bPointerCaptured; }
 
     private:

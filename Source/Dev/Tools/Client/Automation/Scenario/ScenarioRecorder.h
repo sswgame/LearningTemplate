@@ -71,11 +71,11 @@ namespace sw
      *          가상 입력(`_bSynthetic`)은 시나리오 재생이 낸 것이라 기본으로 쓰지 않는다(`_bIncludeSynthetic` 이면 쓴다 — 왕복 확인).
      *          검사점(`_listCheckpoint`)이 있으면 마지막 녹화 프레임에 `<Expect>` 로, 그다음 프레임에 `<Pass/>` 를 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API ScenarioRecorder
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         ScenarioRecorder();
 
         /** @brief 녹화를 시작합니다. 있던 녹화는 버립니다. */
@@ -107,7 +107,7 @@ namespace sw
 
     private:
         /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings );
 
     private:

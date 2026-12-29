@@ -87,7 +87,7 @@ namespace sw
         /** @brief 막대를 닫힌 상태로 둡니다(닫기 단추 · 뒤로 가기 · `close` 가 함께 쓴다). 막대로 건 일시정지를 풉니다. */
         void markClosed();
         /** @brief 배속 버튼이 고를 다음 단계입니다. 2 의 거듭제곱으로 올라가고 상한을 넘으면 1 로 돌아갑니다(0 · 단계 사이 값은 그 위 단계). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint32 findNextTicksPerFrame( uint32 ticksPerFrame );
 
     private:

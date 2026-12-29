@@ -93,10 +93,10 @@ namespace sw
          * @brief 사람의 명령을 기다리는 중이면 true 입니다 — 도는 판이고 자동 플레이가 아니다.
          * @details 자동 플레이가 사람의 입력을 대신 내는 디렉터는 명령 입구와 `isAcceptingInput` 재정의에서 이것을 쓴다(키트마다 같은 세 조건을 다시 적지 않는다).
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isAwaitingPlayerCommand() const { return isMatchInProgress() && isAutoPlayOn() == false; }
         /** @brief 끝난 판의 이긴 팀 @p winningTeam 을 @p localTeam 쪽 결과로 옮깁니다. 이긴 팀이 없으면 `Draw` 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static MatchResult computeTeamResult( const optional<int32>& winningTeam, int32 localTeam );
 
     private:

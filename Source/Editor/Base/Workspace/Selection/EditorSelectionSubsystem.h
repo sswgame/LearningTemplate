@@ -42,11 +42,11 @@ namespace sw::editor
      *          선택이며, 메인 선택이 바뀌거나 메인 씬 창이 포커스를 얻으면 메인으로 돌아온다. 타입 조회로는 얻지 못한다(`kAccessorOnly`).
      *          `EditorSubsystems.h` 의 세 접근자 중 하나를 골라 호출부에 어느 선택인지 적는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorSelectionSubsystem : public EditorSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         EditorSelectionSubsystem()                                             = default;
         EditorSelectionSubsystem( const EditorSelectionSubsystem& )            = delete;
         EditorSelectionSubsystem& operator=( const EditorSelectionSubsystem& ) = delete;
@@ -211,7 +211,7 @@ namespace sw::editor
             vector<GameObjectHandle> _listHandle{};
         };
 
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void notifyChanged();
         /** @brief @p hasParts 를 지나는 선택 핸들입니다. 선택 차례나 구조 세대가 바뀌었으면 다시 거릅니다. */
         const vector<GameObjectHandle>& updateCandidates( StructureFilter hasParts ) const;

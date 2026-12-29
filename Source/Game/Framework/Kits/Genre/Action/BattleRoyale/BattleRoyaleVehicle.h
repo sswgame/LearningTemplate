@@ -58,7 +58,7 @@ namespace sw
         int32 countBrokenTires( const BattleRoyaleVehicleDef& def ) const;
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 countOccupants() const { return static_cast<int32>( _listPassenger.size() ) + ( _driver >= 0 ? 1 : 0 ); }
     };
 } // namespace sw

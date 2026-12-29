@@ -49,7 +49,7 @@ namespace sw
         const string& getWorldName() const { return _worldName; }
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setWorldName( string_view worldName ) { _worldName = string( worldName ); }
 
     private:

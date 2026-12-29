@@ -96,10 +96,10 @@ namespace sw
      * @struct ShaderCooker
      * @brief HLSL 소스를 타깃 백엔드(DXIL, SPIR-V, DXBC) 바이너리로 미리 컴파일(쿠킹)하고 산출물 이름을 짓는 엔진 유틸리티입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API ShaderCooker
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 쿠킹한 셰이더 산출물의 접미사입니다(형식 표 `ShaderTargetFormatTable` 의 바이너리 확장자 전부, 리플렉션 매니페스트). 쿠킹 스테이징에만 있다 — 소스 트리에 있으면 낡은 잔재라 팩에 넣지 않는다.
          * @details 형식 표에 확장자를 더하면 여기에도 있어야 한다(`hasEveryTargetExtension` 이 컴파일에서 본다).
@@ -180,13 +180,13 @@ namespace sw
 
     private:
         /** @brief 매크로 퍼뮤테이션(ShaderMacroDefine 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint64 computeDefineHash( const vector<ShaderMacroDefine>& listDefine );
         /** @brief 퍼뮤테이션 글 목록을 컴파일러에 넘길 매크로로 풉니다(`ShaderMacroDefine::parse`, 빈 줄은 뺀다). 쿠킹 요청 · 해시 · 정본이 모두 이것을 거친다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static vector<ShaderMacroDefine> makeCompileDefines( const vector<string>& listPermutation );
         /** @brief 글 목록 판 정본입니다(쿠킹 요청의 `_listPermutation`). `makeCompileDefines` 로 푼 뒤 define 판과 같다(`FOO` · `FOO=` 는 `FOO=1`). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static vector<string> makeCanonicalPermutation( const vector<string>& listPermutation );
     };
     static_assert( ShaderCooker::hasEveryTargetExtension(), "ShaderCooker::kArrAssetSuffix needs every ShaderTargetFormatTable extension" );

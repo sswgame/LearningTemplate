@@ -135,11 +135,11 @@ namespace sw::editor
      */
     class EditorCommandInfoSet;
 
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorCommandSubsystem : public EditorSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         EditorCommandSubsystem()                                           = default;
         EditorCommandSubsystem( const EditorCommandSubsystem& )            = delete;
         EditorCommandSubsystem& operator=( const EditorCommandSubsystem& ) = delete;
@@ -342,7 +342,7 @@ namespace sw::editor
         }
 
         /** @brief 커맨드 여럿을 등록하고 메뉴를 한 번만 다시 만듭니다(등록 줄 전체를 올리는 길). 하나씩 올리면 메뉴 정렬이 명령 수만큼 돈다. id 가 빈 것은 건너뜁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void registerCommands( vector<EditorCommandDesc> listDesc );
 
     private:

@@ -81,11 +81,11 @@ namespace sw::editor
      *          손으로 맞춘 한 줄 객체도 고친 값 밖은 바이트까지 그대로다(`ProjectSettingsJSONDocumentTest.EveryConfigFileRoundTrips` · `HandLayoutIsKeptOnEdit`).
      *          새로 더한 컨테이너만 파일의 들여쓰기(첫 들여쓴 줄의 칸 수, 없으면 한 줄)로 쓴다. 도구가 만든 파일(루트에 `_generated` 칸)은 읽기 전용이다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class ProjectSettingsJSONDocument
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 루트 노드 번호입니다(열려 있을 때만 뜻이 있다). */
         static constexpr uint32 kRootNode = 0;
 
@@ -167,7 +167,7 @@ namespace sw::editor
         /** @brief 범위가 없는 노드 @p node 를 파일 들여쓰기로 씁니다. */
         [[nodiscard]] bool appendSerializedText( uint32 node, string_view lineIndent, string& inoutText ) const;
         /** @brief 글 @p text 를 파일 @p absolutePath 의 내용으로 열어 트리를 만듭니다(`open` 의 본체 — 테스트가 디스크 없이 부른다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<void> openText( const DiskPath& absolutePath, string_view text );
 
     private:

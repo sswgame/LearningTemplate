@@ -32,11 +32,11 @@ namespace sw::editor
      *          그린 프레임은 모두 그 프레임보다 앞에 기록되었으므로 그 프레임의 GPU 완료가 곧 마지막 사용의 완료다.
      *          게임 뷰 렌더 타깃도 같다. 그것을 그리는 패킷은 모두 그 스냅샷보다 먼저 제출되었다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class EditorDrawReleaseQueue
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         // ------------------------------------------------------------------------------
         // 1) 수명
         // ------------------------------------------------------------------------------

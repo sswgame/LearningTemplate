@@ -171,7 +171,7 @@ namespace sw
          */
         void applyHighlightToMeshes();
         /** @brief 요청이 있으면 정의의 강조 방식이고, 없으면 None 입니다. 렌더러와 UI 가 읽습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         InstanceHighlightStyle getHighlightRequest() const;
 
     private:

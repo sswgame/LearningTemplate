@@ -75,11 +75,11 @@ namespace sw
      * @details 적응형 음악은 `AudioMusicPlayer`, 스냅샷 · 버스 사용자 상태는 `AudioSnapshotMixer` 가 맡는다. 엔진은 명령 큐 · 이벤트 라이브러리 · 보이스 · 에미터를 들고,
      *          음악 플레이어에게는 보이스 풀의 창 다섯 일(시작 · 페이드 · 놓기 · 레이어 게인 · 시각)만 `friend` 로 내준다 — 플레이어는 보이스 슬롯의 생김새를 모른다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AudioEngine
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 리스너 슬롯 수입니다. 분할 화면 4개를 지원합니다. */
         static constexpr uint32 kMaxListenerCount = 4;
         /** @brief 음악 레이어 보이스의 우선순위입니다. 박을 지키려고 풀이 차도 다른 소리에 뺏기지 않게 높다(`AudioVoicePool::allocate`). */

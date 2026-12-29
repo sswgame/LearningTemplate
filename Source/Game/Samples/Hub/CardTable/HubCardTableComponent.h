@@ -88,11 +88,11 @@ namespace sw
     };
 
     /** @class HubCardTurnPolicy @brief 카드 탁자의 차례 규칙입니다(서버) — 방의 행동을 다시 돌려 판정하므로 비밀 키 말고는 상태가 없습니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class HubCardTurnPolicy final : public ITurnGame
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32  kSeatCount    = 2;
         static constexpr int32  kDrawSeat     = kSeatCount; ///< `HubCardSeatView::_winner` 가 승자 없이 끝난 판을 가리키는 값
         static constexpr uint32 kRoomsPerType = 16;
@@ -129,7 +129,7 @@ namespace sw
 
     private:
         /** @brief 방 번호가 속한 종류입니다. 번호는 `kFirstRoomID` ~ `kMaxRoomID` 안이어야 한다(`canCreateRoom` 이 그 밖의 방을 만들지 못하게 한다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return static_cast<HubCardGameType>( ( roomID - kFirstRoomID ) / kRoomsPerType ); }
 
     private:

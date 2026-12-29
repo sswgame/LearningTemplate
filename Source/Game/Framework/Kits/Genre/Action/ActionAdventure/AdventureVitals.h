@@ -163,7 +163,7 @@ namespace sw
         void finishStateRead();
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         int32 getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
 
     private:

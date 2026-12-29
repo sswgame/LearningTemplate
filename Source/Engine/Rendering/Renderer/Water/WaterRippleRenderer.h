@@ -39,11 +39,11 @@ namespace sw
      * @class WaterRippleRenderer
      * @brief 물 잔물결 층의 GPU 상태 · 시뮬레이션입니다(파일 머리말 참고).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API WaterRippleRenderer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /// @brief 창 한 변(m)입니다. 텍셀 하나는 이것 / `SW_WATER_RIPPLE_SIZE`(0.25 m)다.
         static constexpr float32 kWindowExtent = 64.0f;
         static constexpr float32 kTexelSize    = kWindowExtent / static_cast<float32>( SW_WATER_RIPPLE_SIZE );
@@ -108,13 +108,13 @@ namespace sw
         /** @brief 지난 상태 · 원천 자리를 잇지 않게 합니다. 다음 걸음은 빈 물에서 시작한다. */
         void discardState();
         /** @brief 시점 좌표 @p viewCoordinate 가 창 가운데에 오는 창의 첫 텍셀 번호(월드 격자)입니다. 텍셀 단위로만 옮겨 잔물결이 물 위에서 미끄러지지 않는다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 computeOriginCell( float32 viewCoordinate );
         /**
          * @brief 원천 @p draw 가 @p lastPosition 에서 @p deltaTime 초 동안 움직인 속력의 세기(0..1)입니다. `_fullSpeed` 이상이면 1 이다.
          * @details 멈춘 프레임(@p deltaTime 0)과 순간이동(`kTeleportRadiusScale`)은 0 이다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 computeSourceStrength( const WaterWakeDrawData& draw, const float3& lastPosition, float32 deltaTime );
 
     private:

@@ -46,7 +46,7 @@ namespace sw
         void queueStep() { ++_pendingStepCount; }
         void advance( GameObjectManager& manager );
         /** @brief 보임 정도(0..1)를 목표 쪽으로 @p step 만큼 옮깁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float32 advanceReveal( float32 reveal, bool bShow, float32 step );
 
     private:

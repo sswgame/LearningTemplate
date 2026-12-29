@@ -37,11 +37,11 @@ namespace sw
     };
 
     /** @class HPACKDecoder @brief 헤더 블록 바이트를 읽습니다. 동적 표를 연결 하나 동안 들고 있으므로 연결마다 하나를 둡니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API HPACKDecoder
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static constexpr uint32 kDefaultTableSize       = 4096;      ///< SETTINGS_HEADER_TABLE_SIZE 의 처음 값
         static constexpr uint32 kDefaultHeaderListBytes = 64 * 1024; ///< 블록 하나를 푼 헤더 목록의 상한(RFC 9113 6.5.2 의 셈 — 이름 + 값 + 32)

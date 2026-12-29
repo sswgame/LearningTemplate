@@ -50,11 +50,11 @@ namespace sw
      * @class AccountService
      * @brief 계정 서비스 바인딩입니다. 호스트 `tick` 스레드에서 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API AccountService final : public OnlineProtocolService<AccountService, AccountProtocol>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief @p metricRegistry 는 빌려 씁니다(이 객체보다 오래 산다). 지표 기록은 만들 때부터 있어 `initialize` 전 상태를 따로 가리지 않는다. */
         explicit AccountService( MetricRegistry& metricRegistry );
 
@@ -160,7 +160,7 @@ namespace sw
         /** @brief 계정의 세션을 모두 끊습니다. @p reasonCode 는 끊김 알림에 싣습니다. `getSessionControl` 이 이 함수로 넘깁니다. */
         void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now );
         /** @brief 이 연결 계정의 현재 세션 id 입니다. 테스트와 진단에 씁니다. 없으면 0입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         uint64 findSessionID( AccountID accountID ) const;
 
     private:

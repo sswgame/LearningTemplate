@@ -25,11 +25,11 @@ namespace sw
      * @class ServerRegistration
      * @brief 서버 하나의 등록입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ServerRegistration
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr Duration kHeartbeatPeriod = Duration::fromSeconds( 5 );
         static constexpr Duration kRecordTTL       = Duration::fromSeconds( 15 ); ///< 하트비트 셋을 놓치면 사라진다
 
@@ -66,7 +66,7 @@ namespace sw
         void writeRecord( UnixMilliseconds now );
         // 서버 기록 값을 짓고 읽는다. 휘발 저장소(`Cache/Server/`)가 서버 전용이라 공용 `ServerRecord` 가 아닌 여기 둔다(클라이언트는 `Server/` 를 짓지 않는다).
         /** @brief 서버 기록의 휘발 값입니다(`CacheRecordTable<ServerStatus>`). 선언 범위 밖이면 오류 로그를 남기고 false 입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool tryMakeValue( const ServerStatus& status, CacheValue& outValue );
 
     private:

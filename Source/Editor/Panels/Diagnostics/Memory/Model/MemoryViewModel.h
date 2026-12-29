@@ -111,11 +111,11 @@ namespace sw::editor
      * @class MemoryViewModel
      * @brief Memory 창의 ViewModel 입니다. 파일 머리말 참고. 게임(UI) 스레드에서만 부릅니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class MemoryViewModel
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 들고 있는 스냅숏 상한입니다. 넘으면 가장 오래된 것부터 버린다(스냅숏 하나가 에셋 수천 줄이라 늘 쌓아 두지 않는다). */
         static constexpr uint32 kMaxSnapshotCount = 16;
 
@@ -164,24 +164,24 @@ namespace sw::editor
         /** @brief 내보내기 폴더를 잡습니다. 못 잡으면 이유를 상태 줄에 두고 빈 글입니다. */
         AbsolutePath reserveExportFolder();
         /** @brief 스냅숏 @p snapshot 을 더하고 보는 스냅숏으로 둡니다(찍기 · 원격 · 테스트가 같은 길). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void addSnapshot( MemorySnapshot snapshot );
 
         /**
          * @brief 스냅숏 @p snapshot 의 시트 @p sheet 를 정렬 · 거르기한 표로 짓습니다(비교가 아닌 표 — 단위 테스트가 부른다).
          * @param filterText 형식 거르기 값(비면 모두)
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                         vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
 
         /** @brief 비교 @p diff 를 정렬 · 거르기한 표로 짓습니다(키 칸 · Before · After · Delta · Status). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                        vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
 
         /** @brief 힙 통계를 그릴 줄로 옮깁니다(단위 테스트가 부른다). 예산을 모르는 힙은 "-" 다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void populateHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow );
 
     private:

@@ -37,11 +37,11 @@ namespace sw
      * @class CharacterSurfaceBinding
      * @brief 표면 상태를 머티리얼 인스턴스에 올리고, 마스크 CPU 텍스처를 쥐고 있다가 놓습니다. 외형 컴포넌트 하나가 하나 가집니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API CharacterSurfaceBinding
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         CharacterSurfaceBinding() = default;
         /** @brief 쥔 마스크 텍스처를 놓습니다. */
         ~CharacterSurfaceBinding();
@@ -82,7 +82,7 @@ namespace sw
         void populateParameterNames( const vector<SurfaceChannelDef>& listChannel, uint32 regionCount, uint32 chunkCount );
 
         /** @brief 사각형 [@p rectMin, @p rectMax) 의 칸마다 값(도장과 바닥 가운데 큰 것, 최댓값 → 255)을 둔 RGBA8 픽셀을 만듭니다(비우고 채움, 행 우선). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void makeMaskPixels( const MaskSlot ( &arrSlot )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
                                     vector<uint8>& outListPixel );
 

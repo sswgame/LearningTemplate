@@ -132,11 +132,11 @@ namespace sw
      *     (void)endpoint.sendMessage( handle, writer.getBytes().data(), writer.getByteCount() );
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API StreamMessageEndpoint final : public IStreamHandler
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         StreamMessageEndpoint();
         ~StreamMessageEndpoint() override;
 
@@ -167,7 +167,7 @@ namespace sw
 
     private:
         /** @brief 연결의 RTT(핑으로 측정한 마지막 값, 초)를 반환합니다. 모르면 -1 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         float64 getRoundTripSeconds( StreamConnectionHandle handle ) const;
 
     private:

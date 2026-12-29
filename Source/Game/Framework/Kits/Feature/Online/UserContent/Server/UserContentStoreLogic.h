@@ -89,10 +89,10 @@ namespace sw
     };
 
     /** @brief 사용자 제작 콘텐츠 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_KIT_SERVER_API UserContentStoreLogic
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static const ServiceRecordTable<UserContentRecord>&         getContentTable();  ///< "usercontent_item"
         static const ServiceOpaqueTable&                            getBytesTable();    ///< "usercontent_bytes"
         static const ServiceRecordTable<UserContentUploadRecord>&   getUploadTable();   ///< "usercontent_upload"
@@ -128,7 +128,7 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static const ServiceIndexTable& getReportedExpiryTable(); ///< "usercontent_reported_expiry" — 신고한 표식의 TTL 색인(`<신고한 시각>/<표식 키>`)
     };
 } // namespace sw

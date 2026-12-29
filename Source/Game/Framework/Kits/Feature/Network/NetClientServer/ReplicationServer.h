@@ -132,11 +132,11 @@ namespace sw
      *     // 시뮬레이션: server.popNextIntent( connectionID, intent, pawnNetObjectID, listClaim ); ... (void)server.setOwnerState( connectionID, tick, pawnStateBytes );
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API ReplicationServer : public NetTableHandler<ReplicationServer, NetClientServerMessage::Table, NetMessageDirection::ToServer>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 한 연결이 보낸 깨진 의도가 이만큼이면 끊습니다. 한 번은 경고만 한다(전송 중 손상 · 판 어긋남을 바로 끊지 않는다). */
         static constexpr uint32 kMaxMalformedIntentCount = 3;
@@ -247,14 +247,14 @@ namespace sw
          * @brief 이 연결에서 받아 둔 가장 오래된 입력 틱입니다. 없으면 비어 있습니다.
          * @details 클라이언트는 접속 전에도 틱을 세므로 첫 입력의 틱을 서버가 미리 알 수 없다. 조종을 맡을 때 여기서 시작한다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         optional<uint32> findOldestInputTick( int32 connectionID ) const;
         /**
          * @brief `popInput` 의 바이트를 의도와 근접 맞음 주장으로 읽습니다. 클라이언트의 `ReplicationClient::sendIntent` 와 짝입니다.
          * @details 되풀이한 입력(@p outbExact 가 false)이면 발동 비트 · 발동 순간의 시선 · 주장을 지웁니다 — 한 번 누름 · 한 번 맞음이 두 번 되지 않게. 받은 입력이 없거나 깨졌으면 false 이고
          *          @p outIntent 는 그대로입니다. @p outListClaim 은 늘 비우고 시작합니다. 주장의 `_frame` 은 입력 틱입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& outbExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID = nullptr );
 
     private:

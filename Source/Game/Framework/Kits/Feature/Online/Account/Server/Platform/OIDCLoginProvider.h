@@ -31,11 +31,11 @@ namespace sw
      * @class OIDCLoginProvider
      * @brief OIDC ID 토큰 제공자입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API OIDCLoginProvider final : public IPlatformLoginProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 티켓 `ID 토큰[|nonce[|인가 코드]]` 의 조각입니다. 원본 티켓 글을 가리키므로 그 수명 안에서만 씁니다. */
         struct TicketParts

@@ -105,11 +105,11 @@ namespace sw
      * @details 재생은 앞으로 가므로 창 뒤쪽 읽기가 대부분이고, 되감기는 루프를 한 바퀴 돌 때와 위치를 옮길 때만 일어난다. 창은 지나간 프레임을 버리되 마지막 몇 프레임(`kRetainFrames`)은 남긴다 —
      *          보간이 같은 프레임을 다시 읽는다. 재사용하는 버퍼라 정상 상태에서는 할당하지 않는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AudioStreamWindow
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 한 번에 푸는 프레임 수입니다(48 kHz 에서 약 43 ms). */
         static constexpr uint32 kChunkFrames = 2048;
         /** @brief 창을 이어 붙일 때 남기는 마지막 프레임 수입니다. */
@@ -136,7 +136,7 @@ namespace sw
         /** @brief 창 뒤에 한 덩어리를 더 풉니다. @p retainFrames 만큼은 창 앞에서 남겨 옮깁니다. 하나도 못 풀면 false 입니다. */
         bool refill( uint32 retainFrames );
         /** @brief 디코더를 놓고 창을 비웁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void close();
 
     private:

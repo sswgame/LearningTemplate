@@ -51,11 +51,11 @@ namespace sw
      * @class SequencePlaybackHistory
      * @brief 최근 기록 `kCapacity` 줄의 고리 버퍼입니다. 넘치면 가장 오래된 줄을 덮는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API SequencePlaybackHistory
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 담는 줄 수입니다. 디버거 화면 한 장과 시나리오 판정에 넉넉한 길이다. */
         static constexpr uint32 kCapacity = 32;
 

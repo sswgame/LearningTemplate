@@ -40,11 +40,11 @@ namespace sw
      *          무효인 타일이 있으면 캐시 층 전체를 다시 그린다 — 키가 그대로인 모든 타일이 Rebuild 다(층을 통째로 지우므로 칸 하나만 다시 그리지 않는다).
      *          (4) 그 밖에는 Reuse 다. 빛이 멈추면 다음 프레임에 한 번 Rebuild 하고 그 뒤로 Reuse 다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ShadowCache
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 캐시 층 첨부의 이름입니다(캐시가 가진 풀 안의 이름 — 파이프라인 첨부가 아니다). */
         static constexpr const utf8* kCacheLayerName = "ShadowCacheLayer";
 
@@ -94,7 +94,7 @@ namespace sw
         /** @brief 캐시를 버립니다(다음 `update` 가 모두 다시 그린다). 장치 교체 · 텍스처를 놓을 때 부른다. */
         void invalidate();
         /** @brief 두 타일의 내용(뷰-투영 비트 · 아틀라스 칸)이 같은지입니다. 정체(`_key`)는 짝을 찾을 때 이미 같다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isSameTile( const ShadowTileDraw& first, const ShadowTileDraw& second );
 
     private:

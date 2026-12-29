@@ -48,11 +48,11 @@ namespace sw
     };
 
     /** @brief 타일 지형입니다. (0,0) 타일의 왼쪽 아래가 `_origin` 입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_BASE_API PlatformTileMap
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         void setTile( int32 x, int32 y, PlatformTile tile );
         /** @brief 칸 여럿을 한 번에 칠합니다. 바뀐 칸이 있으면 토큰을 한 번만 새로 받는다(칸마다 `setTile` 이면 칸 수만큼 할당). */
         void setTiles( const vector<int2>& listCell, PlatformTile tile );
@@ -82,7 +82,7 @@ namespace sw
         /** @brief 칸만 쓰고 토큰은 건드리지 않습니다. 칸이 바뀌었으면 true 입니다. */
         bool writeTile( int32 x, int32 y, PlatformTile tile );
         /** @brief 타일 크기가 0 이하 · 유한하지 않거나, 칸 수가 음수 · 셀 수가 int32 를 넘거나, 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool initialize( int32 width, int32 height, float32 tileSize, const float2& origin );
 
     private:

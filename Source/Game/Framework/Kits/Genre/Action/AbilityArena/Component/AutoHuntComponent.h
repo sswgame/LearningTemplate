@@ -73,7 +73,7 @@ namespace sw
         /** @brief 켜져 있으면 까닭 @p reason 으로 멈춥니다. */
         void stop( AutoHuntStopReason reason );
         /** @brief 켜거나 끕니다. 끄면 까닭은 `Manual` 입니다. 권한 없는 월드(접속한 클라이언트)에서는 켜지 않습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void setOn( bool bOn );
 
     private:

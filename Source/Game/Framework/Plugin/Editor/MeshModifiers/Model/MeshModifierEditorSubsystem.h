@@ -45,11 +45,11 @@ namespace sw::editor
      * @class MeshModifierEditorSubsystem
      * @brief 대상 하나의 모디파이어 편집 상태입니다. 바깥 입력(스플라인 · 다른 메시 · 오브젝트 변환)도 이 세션이 씬에서 읽어 줍니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class MeshModifierEditorSubsystem final : public EditorSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "MeshModifierEditorSubsystem", MemoryTag::Editor );
 
         /** @brief 미리보기 선을 그릴 최대 삼각형 수입니다. 넘으면 고르게 건너뜁니다. */
@@ -244,7 +244,7 @@ namespace sw::editor
         [[nodiscard]] optional<MeshModifierCurve> findCurve( string_view reference ) const;
         [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const;
         /** @brief 되돌리기 명령이 쌓이는 스택입니다(`getDocument`). 되돌리기 · 다시 하기는 이 스택에만 있다(패널은 `undoDocument`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         CommandStack& getUndoStack();
         /**
          * @brief 대상을 바꿉니다. 메시 컴포넌트의 `.mesh` 를 읽고, 사이드카가 있으면 스택을 읽습니다.
@@ -252,15 +252,15 @@ namespace sw::editor
          *          편집을 조용히 지운다(감사 G-12, 언리얼 에셋 에디터가 닫기 전에 저장을 묻는 자리를 세션이 쥔다). 읽지 못하면 다른 오류이고 대상은 비운다.
          *          내장 도형("Cube" 등)은 `.mesh` 가 아니라 대상이 될 수 없다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<void> setTarget( GameObject* pObject );
         /**
          * @brief 이미 읽은 메시 데이터 @p sourceData 로 대상을 바꿉니다(`setTarget` 의 읽은 뒤 몫). 절차 메시로 세션을 시험할 때도 쓴다.
          * @details 저장하지 않은 스택이 있으면 `setTarget` 과 같이 거절한다. @p meshPath 곁의 사이드카가 있으면 스택을 읽고, 읽지 못하면 대상을 비우고 오류다(`loadSidecar`).
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         expected<void> setTargetData( GameObjectHandle target, string_view meshPath, MeshAssetData sourceData );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void clearTarget();
 
     private:

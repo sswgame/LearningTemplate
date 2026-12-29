@@ -33,11 +33,11 @@ namespace sw
      * @class MemoryServiceDatabase
      * @brief 테이블마다 정렬 맵(키별 바이트와 버전)입니다. 잠금 하나로 모든 호출을 직렬화합니다(프런트 여럿이 같이 쓴다). 그 자체가 동기 연결입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API MemoryServiceDatabase final : public IServiceStoreConnection
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         MemoryServiceDatabase();
 
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;

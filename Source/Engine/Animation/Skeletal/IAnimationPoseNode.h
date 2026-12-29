@@ -186,11 +186,11 @@ namespace sw
      *          분기 파라미터는 섹션 끝에 닿는 순간에 읽는다. 다음 섹션이 없으면 그 섹션 끝에서 멈춘다.
      *          길이는 첫 섹션에서 `next` 만 따라간 길이의 합이고, 그 길이 순환하면(반복 섹션) 끝이 없어 `kEndlessLength` 다 — "끝나면 다음" 전이는 분기가 끝 섹션으로 보낼 때만 탄다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API MontagePoseNode final : public IAnimationPoseNode
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 반복 섹션이 있는 몽타주의 길이입니다. */
         static constexpr float32 kEndlessLength = 3.0e38f;
         /** @brief 다음 섹션이 없음(멈춤)입니다. */
@@ -319,11 +319,11 @@ namespace sw
      * @details 포즈 노드가 있는 상태 이름은 그 노드를, 나머지 이름은 클립 풀이(@p clipSource)를 돌려준다. 노드의 입력 이름은 같은 길로 푼다 — 입력이 다른 포즈 노드면 적은 차례와 무관하게 그것을 먼저 짓는다.
      *          그래프 플레이어에는 클립 풀이 대신 이 표를 건다(`AnimationGraphPlayer::setPlayableSource`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API AnimationPoseNodeSet final : public IAnimationPlayableSource
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         AnimationPoseNodeSet();
         // 노드를 소유하고(unique_ptr) 노드가 다른 노드의 주소를 빌리므로 복사하지 않는다. SW_API 클래스는 복사 생성자도 내보내므로 명시해 지운다.
         AnimationPoseNodeSet( const AnimationPoseNodeSet& )            = delete;

@@ -297,7 +297,7 @@ namespace sw
         hashed_string     activateNextPreset();
         const CameraPose& getPose() const { return _director.getPose(); }
         /** @brief 시간을 흘려 포즈를 구하고 같은 오브젝트의 카메라에 씁니다. 틱 안이면 카메라 시스템(`CameraSystem`)이 늦은 틱 뒤에 한 번 쓰고, 틱 밖이면 바로 보입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void updateCamera( float32 deltaTime );
 
     private:

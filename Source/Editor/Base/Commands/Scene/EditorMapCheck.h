@@ -52,10 +52,10 @@ namespace sw::editor
     };
 
     /** @brief 등록된 맵 검사를 돌립니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_EDITOR_API EditorMapCheck
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 검사를 모두 돌려 @p manager 의 결과 표에서 검사마다의 결과를 바꿉니다. 적힌 결과 수를 돌려줍니다. */
         static uint32 runAll( GameObjectManager& manager );
         /** @brief 출처 @p sourceID 가 오브젝트가 아니라 등록된 검사면 true 입니다. */
@@ -67,10 +67,10 @@ namespace sw::editor
          * @details 자동화 폴더(`EditorContentScan::isAutomationAsset`)는 뺀다 — 게임이 싣지 않고, 실패를 보려고 일부러 깨 둔 파일이 있다.
          *          언리얼의 데이터 검증도 콘텐츠를 폴더 이름이 아니라 에셋 종류로 고른다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static vector<string> collectPackAssets( const vector<string>& listPackRoot );
         /** @brief 검사 @p registrationID 의 결과 출처 번호입니다(오브젝트 id 와 겹치지 않게 맨 위 비트를 켠다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint64 makeSourceID( string_view registrationID );
     };
 } // namespace sw::editor

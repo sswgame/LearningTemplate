@@ -14,11 +14,11 @@
 namespace sw
 {
     /** @class FakeReceiptValidator @brief 가짜 영수증 검증 제공자입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class FakeReceiptValidator final : public IReceiptValidator
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kStoreName = "fake"; ///< 스토어 이름이자 제공자 파일의 `type`(`EconomyDevExtension::_fake`)
 
         FakeReceiptValidator();

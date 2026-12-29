@@ -141,7 +141,7 @@ namespace sw
         /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */
         SweptOverlap2D makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const;
         /** @brief 판정 상자(`getWorldShape`)를 덮는 축 정렬 상자입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void getBounds( float2& outMin, float2& outMax ) const;
 
     private:

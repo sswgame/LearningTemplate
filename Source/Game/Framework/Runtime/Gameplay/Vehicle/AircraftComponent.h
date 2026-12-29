@@ -46,7 +46,7 @@ namespace sw
         /** @brief 폰의 입력 목록에서 아날로그 @p name 의 첨자를 찾습니다. 빈 이름은 nullopt, 없는 이름은 오류를 남깁니다. */
         optional<int32> findAnalogIndex( const hashed_string& name ) const;
         /** @brief 의도를 조종으로 바꿉니다. 카메라 요와 무관하게 막대를 그대로 읽습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static AircraftInput toAircraftInput( const ControlIntent& intent, const optional<int32>& rudderIndex );
 
     private:

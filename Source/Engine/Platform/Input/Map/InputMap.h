@@ -181,11 +181,11 @@ namespace sw
      * @class InputMap
      * @brief 액션, 레이어, 바인딩을 보관하고 매 프레임 평가하는 통합 액션 맵입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API InputMap
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         using ActionCallbackDelegate = Delegate<void()>;
 
         /** @brief 입력 맵 파일의 접미사입니다. 쿠킹하지 않고 팩에 그대로 담는다. */
@@ -807,7 +807,7 @@ namespace sw
         LayerDef*       findLayer( const hashed_string& name );
         const LayerDef* findLayer( const hashed_string& name ) const;
         ActionEntry*    editAction( const hashed_string& action );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const ActionEntry* findAction( const hashed_string& action ) const;
         /** @brief 토글 액션(`InputAccessibilitySettings::setToggleAction`)이 지금 켜져 있는지입니다. 누를 때마다 뒤집히고, 토글에서 빠지면 꺼집니다. */
         bool        isActionToggled( const hashed_string& action ) const;
@@ -818,9 +818,9 @@ namespace sw
         float2      getVector2D( ActionHandle handle ) const;
         ActionPhase getActionPhase( ActionHandle handle ) const;
         /** @brief 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)입니다. 없으면 nullptr 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         const ActionBinding* getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const;
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isActionHandleDown( ActionHandle handle ) const;
 
     private:

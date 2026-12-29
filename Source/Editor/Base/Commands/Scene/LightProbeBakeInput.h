@@ -36,10 +36,10 @@ namespace sw
      * @struct LightProbeBakeInput
      * @brief 베이크 한 번의 입력입니다. 씬에서 모으는 것은 `LightProbeBakeInput::collectInput` 이 합니다(테스트는 직접 채운다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct LightProbeBakeInput
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         const IPhysicsScene3D* _pPhysics{ nullptr };  ///< 레이를 쏠 물리 씬(필수)
         SkyGradient            _sky{};                ///< 빈 방향의 하늘(`SkyComponent::tryGetSky`). 스카이가 없으면 세기 0 이라 하늘은 0 이다
         vector<GPULight>       _listLight;            ///< 씬 라이트(`GPULightBuffer::collectSceneLights` 와 같은 원소)
@@ -68,7 +68,7 @@ namespace sw
          *          두 식은 셰이더와 C++ 가 함께 읽는 `ShadingMath::computeRadiusFalloff` · `computeSpotConeFalloff`(shading_math.hlsli) 하나다.
          * @param outDistance 라이트까지의 거리(방향광은 음수 — 끝이 없다)
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool tryComputeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance );
     };
 
@@ -79,11 +79,11 @@ namespace sw
      *          입력(라이트 · 하늘 · 레이 수 · 반사율)은 `begin` 때 복사해 두지만 가림 씬은 빌린다 — 부르는 쪽이 베이크하는 동안 살려 둔다(`LightProbeBakeInput::collectInput`).
      *          에디터는 베이크하는 동안 씬 편집을 막는다(`EditorPlaySessionSubsystem::lockSceneEdits` — 베이크하는 볼륨과 결과를 쓸 오브젝트가 그대로여야 한다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class LightProbeBakeJob
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         LightProbeBakeJob();
 
         /**
@@ -102,7 +102,7 @@ namespace sw
 
     private:
         /** @brief 모든 프로브를 구웠으면 true 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isDone() const { return _bBegun && _nextProbeIndex >= getProbeCount(); }
 
     private:

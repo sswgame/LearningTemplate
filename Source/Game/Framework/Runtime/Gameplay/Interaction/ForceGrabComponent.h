@@ -45,7 +45,7 @@ namespace sw
         bool useDirection( const float3& direction );
         bool hasPullTarget() const { return _pullTarget.isValid(); }
         /** @brief @p from 의 것을 @p to 로 @p speed 로 끄는 속도입니다. 다음 걸음에 지나치지 않게 거리에 맞춰 줄입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static float3 computePullVelocity( const float3& from, const float3& to, float32 speed, float32 stepSeconds );
 
     private:

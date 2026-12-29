@@ -111,11 +111,11 @@ namespace sw
      * @class ServerDirectoryLogic
      * @brief 서버 디렉터리 로직 서비스입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API ServerDirectoryLogic final : public IServerDirectoryControl
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static const ServiceRecordTable<MaintenanceSpan>&     getMaintenanceTable();  ///< "sd_maintenance" 이다
         static const ServiceRecordTable<ServiceAnnouncement>& getAnnouncementTable(); ///< "sd_notice" 이다
@@ -175,9 +175,9 @@ namespace sw
         uint64                 computeVisibleHash( UnixMilliseconds now ) const;
         ServerDirectoryReader* findReader( string_view type ) const;
         void                   submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
 
     private:

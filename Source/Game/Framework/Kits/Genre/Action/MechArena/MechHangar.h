@@ -30,11 +30,11 @@ namespace sw
      * @brief 개발 트리 하나의 상태입니다. 트리의 스킬 id 가 기체 id, `requires` 가 선행 기체, `cost` 가 개발 점수이고 랭크 1 이 보유입니다.
      * @details 트리에 없는 기체는 처음부터 보유합니다. 트리 정의는 소유하지 않습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API MechHangar
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "MHGR" };
 
         /** @brief 진행 파일의 바이트(개발 점수 · 보유 기체 id · 기체마다 고른 도색)입니다. 트리로 닿을 수 없는 배치는 거절하고 상태는 그대로입니다. */
@@ -57,7 +57,7 @@ namespace sw
         [[nodiscard]] optional<hashed_string> unlockNextMech();
 
     private:
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SkillResult unlockMech( const hashed_string& mechID ) { return _state.rankUp( mechID, 0 ); }
 
     private:

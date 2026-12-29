@@ -102,11 +102,11 @@ namespace sw
      * @brief 컴파일 결과 디스크 캐시 매니저입니다.
      * @details 엔진에서는 서브시스템 `ShaderCacheSubsystem`(모든 호스트)입니다. 서버는 빈 캐시만 만듭니다(씬 쿠킹의 Headless 가 의존합니다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ShaderCacheSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킵니다). */
         SW_SUBSYSTEM_NAME( "ShaderCacheSubsystem", MemoryTag::Shader );
@@ -224,7 +224,7 @@ namespace sw
          * @brief 공급자 @p pProvider 를 걸고 캐시를 초기화합니다. `initialize` 가 정책으로 고른 공급자를 이것으로 겁니다.
          * @details 테스트가 디스크 · 팩 없이 공급자 규칙(쿠킹본의 상수 지문 등)만 시험할 때 바로 부른다. 비어 있으면 오류로 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         bool initializeWithProvider( unique_ptr<IShaderBytecodeProvider>&& pProvider );
 
     private:
@@ -259,7 +259,7 @@ namespace sw
         /** @brief 기동 때 고른 공급자입니다. 초기화 전에 부르면 멈춘다. */
         const IShaderBytecodeProvider& getProvider() const;
         /** @brief 진행 중인 로드를 모두 기다립니다(종료 — 워커의 로드가 사라진 캐시에 쓰지 않게). 테스트가 공급자를 바꾸기 전에 개발 메서드로 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void waitForLoadsInFlight();
         /** @brief 설정 다시 읽기 알림입니다(게임 스레드). 엔진 설정이면 요청에 실을 사본을 다시 뜬다. */
         void onConfigReloaded( const hashed_string& configTypeName );

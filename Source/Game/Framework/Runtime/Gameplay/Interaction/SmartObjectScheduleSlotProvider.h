@@ -34,11 +34,11 @@ namespace sw
      * @brief 씬의 스마트 오브젝트 슬롯을 일정의 슬롯으로 나눠 주는 제공자입니다. 게임 스레드에서만 부릅니다.
      * @details 일정의 자리(카탈로그 · 요청 · 돌려주는 위치)는 절대라, 로컬인 슬롯 자리를 월드 원점으로 옮겨 견주고 돌려줍니다(`WorldOrigin`).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API SmartObjectScheduleSlotProvider final : public IScheduleSlotProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 슬롯을 찾고 예약한 오브젝트의 정체를 물을 씬 @p scene 입니다(빌린다 — 이 어댑터보다 오래 산다). 씬 없이는 만들 수 없다. */
         explicit SmartObjectScheduleSlotProvider( Scene& scene );
 

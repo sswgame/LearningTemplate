@@ -355,9 +355,9 @@ namespace sw
         [[nodiscard]] bool resizeGrid( int32 level );
         /** @brief 읽거나 받은 배치 목록을 봅니다 — id 순서 · 다음 id, 카탈로그(지운 부품은 이어받은 부품으로 바꾼다), 판, 그리고 칸 규칙(`rebuildOccupancy`). */
         [[nodiscard]] bool validatePlacements();
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool canUndo() const { return _editCursor > 0; }
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool canRedo() const { return _editCursor < _listEdit.size(); }
 
     private:

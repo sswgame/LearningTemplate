@@ -41,10 +41,10 @@ namespace sw
      *          화면 사각형 뷰는 사본이 없어 가려짐을 보지 않습니다. 그릴지는 `RenderViewScheduler`(갱신 주기, `RenderViewBudget`)가 정합니다.
      *          쉬는 뷰도 목록에 실어 렌더러가 그 뷰의 자원을 유지하게 합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct SW_API RenderViewCollector
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /// 자동 렌더 배율을 쓰지 않는 경로(캡처: 초상화 · 반사 프로브 굽기)가 넘기는 값입니다. 프레임 시계가 없고 출력이 결정적이어야 해 배율을 곱하지 않는다.
         static constexpr float32 kCaptureAutoScale = 1.0f;
 
@@ -82,7 +82,7 @@ namespace sw
 
     private:
         /** @brief @p count 가 추가 뷰 자리 수로 쓸 수 있는 값인지(1 ~ `kExtraRenderViewCapacity`) 봅니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static bool isValidMaxExtraViewCount( uint32 count ) { return 1 <= count && count <= kExtraRenderViewCapacity; }
     };
 } // namespace sw

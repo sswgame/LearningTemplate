@@ -136,10 +136,10 @@ namespace sw
          */
         [[nodiscard]] optional<SceneLinkPath> findPath( const float3& from, const float3& target ) const;
         /** @brief `isCrossing` 의 링크 로컬 판정입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool isCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
         /** @brief 경계를 넘는 선분이면 넘는 자리의 비율(0 = @p previous, 1 = @p current)입니다. */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static optional<float32> findCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
 
     private:

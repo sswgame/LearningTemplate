@@ -136,14 +136,14 @@ namespace sw
         void fireAt( GameObject& owner, const GameObject& victim, const float3& origin, const float3& direction );
         /** @brief 날아가는 탄 한 발을 @p direction 으로 띄웁니다. */
         void launchShot( const float3& origin, const float3& direction );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void stepOnce();
 
         /**
          * @brief 대상을 맞힐 겨눌 곳과 발사 방향을 구합니다. @p projectileSpeed 가 0 이면(히트스캔) 대상 그 자리, 아니면 앞을 겨눈 자리이고, @p gravityScale 이 0 보다 크면 낮은 포물선입니다.
          * @return 맞힐 수 있으면 true 입니다. 따라잡지 못하거나 포물선이 닿지 않으면 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool tryComputeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
                                    float3& outAimPoint, float3& outDirection );
 

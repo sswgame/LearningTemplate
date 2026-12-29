@@ -35,10 +35,10 @@ namespace sw
     };
 
     /** @brief 공격로 대전의 명령 본문 · 자리 · 봇 · 로그입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct LaneBattleNetTraits
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         using Command = LaneCommand;
         using Body    = LaneCommandBody;
         using Catalog = LaneBattleCatalog;
@@ -63,7 +63,7 @@ namespace sw
 
     private:
         /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 챔피언 번호입니다. 자리가 없으면 `kNoLaneIndex` 입니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static int32 findSeatChampion( int32 order, int32 teamSize );
     };
 

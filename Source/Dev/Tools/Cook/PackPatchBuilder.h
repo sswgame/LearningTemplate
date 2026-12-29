@@ -63,10 +63,10 @@ namespace sw
     };
 
     /** @brief 패치 만들기입니다. 상태가 없습니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct PackPatchBuilder
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 빌드 번호로 쓸 수 있는 글인지 봅니다(비어 있지 않고 글자 · 숫자 · `.` · `_` · `-` 만). */
         static bool isValidBuildName( string_view build );
 
@@ -83,16 +83,16 @@ namespace sw
 
     private:
         /** @brief 패치 팩 파일 이름입니다(`patch_<빌드>.pack`). 기본 팩 우선순위 규칙의 `patch_` 접두사와 같다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string makePatchPackFileName( string_view build );
         /** @brief 패치 목록 파일 이름입니다(`patch_<빌드>.packpatch`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static string makeManifestFileName( string_view build );
         /**
          * @brief @p packsFolder 의 모든 기본 팩이 담은 파일의 전체 가상 경로와 내용 해시를 모읍니다(경로 사전순).
          * @return 폴더에 패치 목록이 있거나, 팩을 열지 못했거나, 같은 전체 경로가 두 팩에 있으면 이유를 남기고 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         static bool collectBuildEntries( const AbsolutePath& packsFolder, vector<PackContentEntry>& outListEntry );
     };
 } // namespace sw

@@ -131,7 +131,7 @@ namespace sw
 
         void addRoad( const int2& from, const int2& to, int32 minPopulation );
         void addBuilding( const utf8* pBuildingID, int32 x, int32 y, int32 minPopulation );
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isFinished() const { return _nextStep >= static_cast<int32>( _listStep.size() ); }
 
     private:

@@ -1,6 +1,6 @@
 /**
  * @file DevMethodSignature.h
- * @brief `FUNCTION( DevOnly )` 메서드의 서명 키와 호출 틀입니다(서술자 `DevMethodDesc` 는 `TypeDesc.h`). 생성 코드(`kArrDevMethod`)와 테스트 도우미(`test::ReflectedMethod`)만 include 한다.
+ * @brief `FUNCTION( TestCallable )` 메서드의 서명 키와 호출 틀입니다(서술자 `DevMethodDesc` 는 `TypeDesc.h`). 생성 코드(`kArrDevMethod`)와 테스트 도우미(`test::ReflectedMethod`)만 include 한다.
  * @details 호출 틀은 인자 주소 배열을 `P...` 로 되돌려 부른다. 부르는 쪽이 적은 서명의 키가 선언과 다르면 `TypeInfo::requireDevMethod` 가 치명 오류로 멈춘다.
  *          생성 코드가 개발 구성(`#if !defined( SW_SHIPPING )`)에서만 이 틀을 쓰므로 배포에는 호출 함수 · 이름 · 키가 없다.
  */

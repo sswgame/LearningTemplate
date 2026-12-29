@@ -41,11 +41,11 @@ namespace sw
      * @class GPUSkinPaletteCollector
      * @brief 스킨 팔레트를 스냅샷으로 옮기는 클래스입니다. 게임 스레드 전용입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GPUSkinPaletteCollector
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /**
          * @brief 애니메이션 유닛의 스킨 팔레트를 스냅샷으로 옮깁니다. 프리미티브 더티와 무관하게 매 프레임 실행합니다.
@@ -79,7 +79,7 @@ namespace sw
          *          @p inoutListSource 는 가져가고 빈 목록을 돌려준다. 앞 채우기가 남았으면 먼저 `finishPublish` 한다.
          *          @p inoutSnapshot 의 팔레트 항목 · 행 · 가중치는 `finishPublish` 까지 살아 있어야 한다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void publish( vector<PaletteSource>& inoutListSource, GPUSceneSnapshot& inoutSnapshot );
         /** @brief `publish` 가 넘긴 계산입니다(워커). 원본 [@p begin, @p end) 의 행 · 가중치를 제 자리에 씁니다. */
         void fillPublishedRange( uint32 begin, uint32 end );
@@ -129,13 +129,13 @@ namespace sw
      * @class GPUSceneBuilder
      * @brief 씬에서 스냅샷을 만드는 클래스입니다. 게임 스레드 전용이며 GPU 를 알지 못합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GPUSceneBuilder
     {
         friend struct GPUSceneBuilderParticleSink;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 프리미티브가 이 수 이상이면 전체 수집의 채우기를 잡으로 나눕니다.
          * @details 채우기는 프리미티브당 약 12ns 라 8000개가 직렬로 100µs 다. 잡 디스패치 바닥(약 50µs)과 같은
@@ -694,7 +694,7 @@ namespace sw
         /** @brief 레지스트리 칸 @p slot 의 후보가 실렸는지 반환합니다(후보 번호 = 칸 번호, 실리지 않은 칸은 구멍). */
         bool isCandidateIncluded( uint32 slot ) const { return slot < _listPrimitiveToCandidate.size() && _listPrimitiveToCandidate[slot] != kInvalidCandidateIndex; }
         /** @brief 키 @p key 의 머티리얼 · 메시 · 인스턴스 중 지난 나누기에서 순위가 차례를 가른 주소가 있으면 true 입니다(`_uniqueRankTieAddress`). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool isRankTieKey( const SortKey& key ) const
         {
             return _uniqueRankTieAddress.empty() == false && ( isRankTieAddress( key._pMaterial ) || isRankTieAddress( key._pMesh ) || isRankTieAddress( key._pInstance ) );
@@ -710,13 +710,13 @@ namespace sw
         /** @brief 레지스트리 칸 @p slot 에 들어온 차례입니다(메시 칸은 `PrimitiveRegistry::getPrimitiveSerials`, 인스턴스 항목은 `PrimitiveInstanceEntry::_serial`). */
         static uint32 readSlotSerial( const MeshCollectInput& input, uint32 slot );
         /** @brief 후보의 raw 페이로드를 채우고(@p bOnlyDirtySlots 면 더티 슬롯만), @p bSkipPartition 이 아니면 분할 테이블을 다시 짓습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void fillPayloadsAndPartition( bool bOnlyDirtySlots, bool bSkipPartition );
         /**
          * @brief 투명을 정렬하고 배치를 제자리 갱신하거나(키 그대로) 구성원만 고치거나(@p bTryMembershipPatch) 다시 지은 뒤 쓰지 않는 머티리얼 원소를 놓습니다.
          * @details 다시 지을 때 분할 테이블이 낡았으면(구성원 고치기 뒤) 먼저 다시 짓는다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void rebuildBatches( const float3& cameraPosition, bool bBatchKeysSame, bool bPartialCollect, bool bTryMembershipPatch );
         /**
          * @brief 부분 수집에서 불투명 후보가 기존 배치에 드나들기만 했으면 다시 나누지 않고 그 배치의 구성원만 고칩니다(언리얼 FScene 의 프리미티브 더하기 · 빼기, 유니티 GPU Resident Drawer 의 배치 인스턴스 목록).
@@ -762,7 +762,7 @@ namespace sw
          */
         void sortTransparent( const float3& cameraPosition );
         /** @brief 불투명 인덱스 테이블과 투명 인덱스 테이블을 후보에서 다시 만듭니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void rebuildPartitionTables();
         /**
          * @brief 씬 서브시스템이 낸 입자(`ISceneParticleSink`, VFX 는 `SceneVFXProviderSubsystem`)로 방출기마다 그리기 하나(`GPUParticleBatch`)를 채우고 주 시점에서 먼 것부터 놓습니다.
@@ -837,7 +837,7 @@ namespace sw
          * @details 메시만 바뀌므로 머티리얼이 다른 이웃과의 차례는 그대로다. 같은 머티리얼 이웃과는 값(`SortKey::compareDrawOrder`)으로 엄격히 갈려야 한다.
          *          옛 메시 · 새 메시가 순위로 갈린 주소(`_uniqueRankTieAddress`)면 순위가 바뀔 수 있어 false 다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         bool canSwapMeshInPlace( uint32 entryIndex ) const;
         /** @brief 재구축 판단 캐시를 무효로 만듭니다. */
         void invalidateBuildCache();
@@ -871,7 +871,7 @@ namespace sw
          */
         [[nodiscard]] bool collectPermutationDirtySlots( uint64 sinceGeneration, uint64 untilGeneration );
         /** @brief 후보에서 GPU 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)를 채웁니다. 배치와 머티리얼 인덱스는 건드리지 않습니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance );
         /** @brief 후보 @p candidateIndex 의 raw 를 채웁니다(`fillPayload` + 칸에 들어온 차례). 전체 · 더티 칸 갈래가 같이 쓴다. */
         void fillScratchRaw( uint32 candidateIndex );
@@ -887,7 +887,7 @@ namespace sw
          *        있었으면(`_listStaticPrimitive`) 올린다. `consumeDirty` 바로 뒤에 부른다.
          * @details 등록 · 해제 · 정적 바꾸기는 그 칸을 더티로 올리므로 더티 칸만 본다. 칸 영역이 늘거나 레지스트리가 바뀐 때(배치 세대)만 모든 칸을 견준다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void updateStaticShadowGeneration( const PrimitiveRegistry& primitives );
         /**
          * @brief 지난 빌드 뒤 텍스처가 도착했고(`TextureCache::getLoadedCount`) 그림자의 모양을 텍스처가 정하는 머티리얼이 있으면 정적 그림자 세대를 올립니다.
@@ -930,7 +930,7 @@ namespace sw
         /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::allocateWriteSlot`). */
         vector<GPUInstance>& allocateInstanceWriteSlot() { return _instanceRing.allocateWriteSlot(); }
         /** @brief 쓰기 슬롯을 발행합니다. 이번 빌드의 더티 구간을 이력으로 남깁니다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void publishInstances();
         /** @brief 부분 갱신 전에 쓰기 슬롯을 마지막 발행본에 맞춥니다(`GPUInstanceRing::syncWriteFromPublished`). */
         void syncWriteSlotFromPublished() { _instanceRing.syncWriteFromPublished(); }
@@ -941,7 +941,7 @@ namespace sw
          * @param outListMask   배치마다의 비트입니다(길이 = 배치 수).
          * @return 모든 배치 비트의 합(`GPUSceneSnapshot::_highlightStyleMask`)입니다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<uint32>& listOrderSlot, const vector<GPUInstance>& listInstance,
                                                  vector<uint8>& outListMask );
 
