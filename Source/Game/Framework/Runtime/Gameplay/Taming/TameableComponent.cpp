@@ -34,9 +34,9 @@ namespace sw
 {
     namespace
     {
-        constexpr int32   kMaxPoints            = 100;         ///< 호감 · 충성도의 위 끝(`TamedCreatureRecord` 의 복제 범위와 같다)
+        constexpr int32   kMaxPoints            = 100;         ///< 호감 · 충성도의 위 끝(`TamedCreatureState` 의 복제 범위와 같다)
         constexpr uint32  kSeedSalt             = 0x54414D45u; ///< "TAME" — 같은 씨앗을 쓰는 다른 규칙과 수열을 가른다
-        constexpr float32 kHealthRatioTolerance = 0.01f;       ///< 받은 체력 비율의 간격(`TamedCreatureRecord::_healthRatio` 의 Step)
+        constexpr float32 kHealthRatioTolerance = 0.01f;       ///< 받은 체력 비율의 간격(`TamedCreatureState::_healthRatio` 의 Step)
     } // namespace
 
     TameableComponent::TameableComponent( GameObject& owner )
@@ -206,19 +206,19 @@ namespace sw
         _evolution          = record._evolution;
     }
 
-    void TameableComponent::applyReplicated( const GameObjectHandle& tamer, const TamedCreatureRecord& record, bool bTamed )
+    void TameableComponent::applyReplicated( const GameObjectHandle& tamer, const TamedCreatureState& state, bool bTamed )
     {
         SW_ASSERT( hasAuthority() == false );
-        _order    = record._order;
+        _order    = state._order;
         _bTamed   = bTamed ? SW_TRUE : SW_FALSE;
         _tamer    = tamer;
-        _affinity = record._affinity;
-        _loyalty  = record._loyalty;
-        queueExperience( record._experience - makeRecord( record._healthRatio )._experience );
+        _affinity = state._affinity;
+        _loyalty  = state._loyalty;
+        queueExperience( state._experience - makeRecord( state._healthRatio )._experience );
         const optional<float32> shown = findHealthRatio();
-        if ( shown.has_value() && MathUtil::abs( *shown - record._healthRatio ) <= kHealthRatioTolerance )
+        if ( shown.has_value() && MathUtil::abs( *shown - state._healthRatio ) <= kHealthRatioTolerance )
             return;
-        _pendingHealthRatio = record._healthRatio;
+        _pendingHealthRatio = state._healthRatio;
         _bPendingHealth     = SW_TRUE;
     }
 

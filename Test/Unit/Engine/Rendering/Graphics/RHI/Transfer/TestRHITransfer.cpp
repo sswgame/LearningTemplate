@@ -653,11 +653,10 @@ SW_TEST_CASE( RHITransferTest, AndWaitHelpersRetryBusyAndPairTakeOrDiscard )
 }
 
 /**
- * @brief [RHITransferTest] PendingReadback: 가져가지 않고 사라지면 소멸자가 버리고, 가져가면 버리지 않으며, 이동하면 소유가 옮겨 가고, 시간 초과 뒤에도 소멸자가 버린다
+ * @brief [RHITransferTest] PendingReadback: 가져가지 않고 사라지면 소멸자가 버리고, 가져가면 버리지 않으며, 이동하면 소유가 옮겨 가고, 끝나기 전에 놓아도 소멸자가 버린다
  */
 SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
 {
-    SW_EXPECT_LOG( "RHI.TransferTimedOut" );
     FakeTransferFactory factory;
     {
         RHITransferUtil::PendingReadback pending{

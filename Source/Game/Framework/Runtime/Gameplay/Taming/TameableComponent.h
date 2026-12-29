@@ -37,26 +37,37 @@ namespace sw
     struct float3;
 
     /**
-     * @brief 길든 생물 하나를 다시 세울 값입니다(보관 · 진화). 오브젝트 핸들이 아니라 값이라 세이브에 그대로 실린다.
-     * @details `Replicated` 칸은 접속한 클라이언트의 사본에 보이는 상태다(`TameableComponent::applyReplicated`). 레벨은 싣지 않는다. 같은 프리팹의 성장 곡선이 경험치에서 같은 레벨을 낸다.
+     * @brief 접속한 클라이언트의 사본에 보이는 길든 상태입니다(`TameableComponent::applyReplicated`).
+     * @details 복제 상태에 통째로 실린다. 레벨은 싣지 않는다. 같은 프리팹의 성장 곡선이 경험치에서 같은 레벨을 낸다.
      */
     REFLECT()
-    struct SW_GAME_API TamedCreatureRecord
+    struct SW_GAME_API TamedCreatureState
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Max = 1.0, Step = 0.01 )
+        float32 _healthRatio{ 1.0f };
+        PROPERTY( Min = 0 )
+        int64 _experience{ 0 }; ///< 누적 경험치
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _affinity{ 0 };
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _loyalty{ 0 };
+        PROPERTY()
+        PartyOrder _order{ PartyOrder::Attack };
+    };
+
+    /**
+     * @brief 길든 생물 하나를 다시 세울 값입니다(보관 · 진화). 오브젝트 핸들이 아니라 값이라 세이브에 그대로 실린다.
+     * @details 보이는 상태와 나눈 것은 복제 상태에 든 구조체는 모든 칸이 실리기 때문이다(종 이름은 실을 수 없다).
+     */
+    REFLECT()
+    struct SW_GAME_API TamedCreatureRecord : public TamedCreatureState
     {
         REFLECT_BODY();
 
         PROPERTY()
         hashed_string _speciesID{};
-        PROPERTY( Replicated, Min = 0.0, Max = 1.0, Step = 0.01 )
-        float32 _healthRatio{ 1.0f };
-        PROPERTY( Replicated, Min = 0 )
-        int64 _experience{ 0 }; ///< 누적 경험치
-        PROPERTY( Replicated, Min = 0, Max = 100 )
-        int32 _affinity{ 0 };
-        PROPERTY( Replicated, Min = 0, Max = 100 )
-        int32 _loyalty{ 0 };
-        PROPERTY( Replicated )
-        PartyOrder _order{ PartyOrder::Attack };
         PROPERTY( Min = 0 )
         int32 _level{ 0 }; ///< 담을 때의 성장 레벨(성장이 없으면 0). 보관함의 진화 조건이 본다
         PROPERTY()
@@ -104,7 +115,7 @@ namespace sw
          * @details 사본은 조종자를 세우지 않고 판정하지 않는다(언리얼 시뮬레이티드 프록시의 `OnRep_` 자리). 경험치는 늘어난 만큼만 더하므로, 경험치가 줄어드는 다른 개체는 부르는 쪽이 사본을 새로 세운다.
          * @param tamer 이 월드에서 주인의 모습입니다. 주인이 보이지 않으면 빈 핸들입니다.
          */
-        void applyReplicated( const GameObjectHandle& tamer, const TamedCreatureRecord& record, bool bTamed );
+        void applyReplicated( const GameObjectHandle& tamer, const TamedCreatureState& state, bool bTamed );
         FUNCTION( Watch = "Taming.Order", Tooltip = "PartyOrder of the tamed creature on target" )
         PartyOrder getOrder() const { return _order; }
         /** @brief 이 생물을 기록(보관)이나 새 몸(진화)으로 넘긴 뒤 조종자와 함께 지웁니다. @p undo 는 되감기가 넘긴 것을 거두는 일입니다. */

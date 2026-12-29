@@ -49,10 +49,6 @@ namespace sw::editor
                     EditorTransaction::markActiveSceneUnsaved();
                     return;
                 }
-                // 선택 조회: 처리기 주인은 에디터 범위의 서브시스템이다 — 범위에 없으면(서비스를 일부만 건 테스트) 알림 없이 기록만 한다.
-                EditorObjectEditBindingSubsystem* const pBindings = editor::EditorSubsystem::findSubsystem<EditorObjectEditBindingSubsystem>();
-                if ( pBindings != nullptr )
-                    pBindings->ensureBound( *pStack );
                 pStack->push( std::move( cmd ) );
                 EditorWorkspaceSubsystem* const pWorkspace = findStoppedWorkspace();
                 if ( pWorkspace != nullptr )

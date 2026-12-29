@@ -160,6 +160,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, OneHandlerHoldsTheRange )
     RaidSession first;
     RaidSession second;
     SW_REQUIRE_TRUE( first.open() );
+    SW_EXPECT_LOG( "Net.RouterTypeClaimed" );
     SW_EXPECT_LOG( "NetMatchLink.HandlerTaken" );
     SW_EXPECT_FALSE( second.open() );
     first.close();

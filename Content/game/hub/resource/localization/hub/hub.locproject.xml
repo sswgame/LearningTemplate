@@ -343,6 +343,12 @@
 				<item>Action</item>
 			</elements>
 		</rule>
+		<rule files=".ruintrial.xml" attribute="attacks" type="NotText">
+			<elements>
+				<item>Foe</item>
+				<item>Boss</item>
+			</elements>
+		</rule>
 		<rule files=".weapons.xml" attribute="fits" type="NotText">
 			<elements>
 				<item>Attachment</item>

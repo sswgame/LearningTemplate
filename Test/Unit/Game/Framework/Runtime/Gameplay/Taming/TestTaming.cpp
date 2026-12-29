@@ -238,6 +238,7 @@ SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
 /** @brief [TamingTest] 접속한 클라이언트의 사본은 서버가 보낸 길든 상태 · 성장을 그대로 보이고, 같은 상태를 거듭 받아도 경험치가 늘지 않으며 조종자를 세우지 않는다 */
 SW_TEST_CASE( TamingTest, ReplicatedCopyShowsTheServerState )
 {
+    SW_EXPECT_LOG( "CharacterGrowthComponent.NoAbilitySystem" ); // 레벨 · 경험치만 본다(성장이 거는 능력은 없다)
     GameObjectManager               manager;
     const GameObjectHandle          owner     = manager.createGameObject( hashed_string( "Owner" ) )->getHandle();
     GameObject* const               pCreature = manager.createGameObject( hashed_string( "Creature" ) );

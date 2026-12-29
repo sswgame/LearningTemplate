@@ -124,8 +124,8 @@ namespace sw::editor
      * @class EditorObjectEditBindingSubsystem
      * @brief 데이터 명령의 알림(`CommandStack::ObjectEditEvent`)을 이 모듈이 받게 거는 주인입니다 — 선택에 입힐 일을 줄에 남기고(`EditorSelectionUpdateQueue`) 씬을 dirty 로 표시합니다.
      *        선택은 바로 고치지 않는다 — 선택은 되돌리기 기록 밖이고 UI 가 줄을 입힌다(`applySelectionUpdates`).
-     * @details 스택의 알림 칸은 주인이 하나다. 전역 스택 하나에만 겁니다(에디터가 설 때와 오브젝트 편집을 기록할 때). 이 서브시스템(에디터 범위)이 내려갈 때 뗀다 —
-     *          범위의 모든 서브시스템은 어느 것이 지워지기 전에 내려가므로 스택은 아직 있다. 에디터 범위 없이 도는 테스트는 커맨드 스택 서비스와 함께 이것을 범위에 둔다.
+     * @details 스택의 알림 칸은 주인이 하나다. 전역 스택 하나에만 에디터가 설 때 겁니다(`ImGuiEditor`). 기록할 때 걸지 않는다 — 다른 범위의 스택에 기록하는 테스트가 그 스택을 남긴다. 이 서브시스템(에디터 범위)이 내려갈 때 뗀다 —
+     *          범위의 모든 서브시스템은 어느 것이 지워지기 전에 내려가므로 스택은 아직 있다.
      */
     class SW_EDITOR_API EditorObjectEditBindingSubsystem final : public EditorSubsystem
     {

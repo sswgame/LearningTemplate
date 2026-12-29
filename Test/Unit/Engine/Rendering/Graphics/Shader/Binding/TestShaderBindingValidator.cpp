@@ -259,7 +259,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTextureLocationNeedsTableName 
     const uint32 engineSlot   = RHITextureParameter( EngineTextureRole::SceneDepth ).getEmulatedRegister();
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::DirectX11, shaderslot::emulated::kMaterialTextureNames[MaterialTextureSlot::Slot3], "Texture", 0, materialSlot ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_SwMatTex3", "Texture", 0, materialSlot ) );
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_SwEngineTextureSceneDepth", "Texture", 0, engineSlot ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_SwEngineSceneDepth", "Texture", 0, engineSlot ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwSamplerLinearWrap", "Sampler", 0, static_cast<uint32>( StaticSampler::LinearWrap ) ) );
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::DirectX12, shaderslot::kStaticSamplerNames[StaticSampler::LinearWrap], "Sampler", 0, 0 ) );
     // 예약 자리가 아니면 이름을 묻지 않는다(셰이더 고유 텍스처)

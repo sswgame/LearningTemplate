@@ -29,6 +29,7 @@ namespace
 /** @brief [RaisingScreenTest] 활동 줄을 누르면 대상이 칸을 쓰고, 칸이 없으면 활동 줄이 꺼진다 */
 SW_TEST_CASE( RaisingScreenTest, RowsSpendSlotsOfTheSubject )
 {
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 문서 에셋 없이 줄과 누름만 본다
     GameObjectManager       manager;
     RaisingComponent* const pSubject = manager.createGameObject( hashed_string( "Pupil" ) )->addComponent<RaisingComponent>();
     RaisingActivityDef      lift;

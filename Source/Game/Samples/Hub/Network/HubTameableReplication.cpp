@@ -51,7 +51,7 @@ namespace sw
             HubTameableState state;
             state._position      = origin.toAbsolute( pRoot->getWorldPosition() );
             state._yaw           = MathUtil::wrapAngle( pMovement->getFacingYaw() );
-            state._record        = pTameable->makeRecord( pTameable->findHealthRatio().value_or( 1.0f ) ); // 어트리뷰트가 열리기 전의 야생은 온전하다
+            state._tamed         = pTameable->makeRecord( pTameable->findHealthRatio().value_or( 1.0f ) ); // 어트리뷰트가 열리기 전의 야생은 온전하다
             state._ownerAvatarID = pOwner != nullptr ? pOwner->_avatarID : 0;
             state._teleportCount = slot._teleportCount;
             if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) == false )
@@ -93,7 +93,7 @@ namespace sw
             pObject->getPrimarySceneComponent()->setWorldPosition( position );
             pObject->getComponent<CharacterMovementComponent>()->setFacingYaw( sample->_ratio.interpolateAngle( sample->_from._yaw, sample->_to._yaw ) );
             const HubAvatarBody* const pOwner = VectorUtil::findBy<&HubAvatarBody::_avatarID>( listBody, shown._ownerAvatarID );
-            pObject->getComponent<TameableComponent>()->applyReplicated( pOwner != nullptr ? pOwner->_object : GameObjectHandle{}, shown._record, shown._ownerAvatarID != 0 );
+            pObject->getComponent<TameableComponent>()->applyReplicated( pOwner != nullptr ? pOwner->_object : GameObjectHandle{}, shown._tamed, shown._ownerAvatarID != 0 );
         }
     }
 

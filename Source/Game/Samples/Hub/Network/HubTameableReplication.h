@@ -58,7 +58,7 @@ namespace sw
         float32 _yaw{ 0.0f }; ///< 라디안, [-π, π] 로 감은 값
 
         PROPERTY( Replicated )
-        TamedCreatureRecord _record{};
+        TamedCreatureState _tamed{};
 
         PROPERTY( Replicated )
         uint32 _ownerAvatarID{ 0 }; ///< 0 이면 야생이다
