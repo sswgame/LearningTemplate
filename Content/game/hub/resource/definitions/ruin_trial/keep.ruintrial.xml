@@ -2,7 +2,7 @@
 <!--
   폐허 시련(3D 소울라이크) 데이터 — RuinTrial 키트. 규칙 값 · 장비 무게별 구르기 · 자세 · 적 · 거인 · 술법 · 소환 · 메시지 문구.
 -->
-<RuinTrialCatalog playerHealth="100" playerSpeed="5" capacity="60" arenaRadius="45" stakeX="0" stakeZ="0" maxDeaths="3"
+<RuinTrialCatalog playerHealth="100" playerSpeed="5" jumpTime="0.5" jumpHeight="1.2" jumpStamina="8" capacity="60" arenaRadius="45" stakeX="0" stakeZ="0" maxDeaths="3"
                   revives="1" reviveRatio="0.5" flasks="3" flaskHeal="50" criticalScale="2" guardCounterWindow="0.7" guardCounterScale="1.8"
                   mountSpeed="9" mountDamageScale="1.2" chargeScale="1.5" mountThrowDamage="20" climbDamageScale="2.5" climbStamina="8"
                   shakeInterval="3" shakeDamage="25" focusMax="100" focusPerHit="10" terrifyRadius="8" terrifyDuration="3"
@@ -22,13 +22,14 @@
 	<Stance id="moon" name="Moon" strongAgainst="brute" damageScale="1.1" poiseScale="1.8"/>
 
 	<Foe id="ronin" name="Ronin" type="sword" x="0" z="14" health="80" poise="30" damage="30" reach="2.2" aggroRange="5" duelist="true" ash="80"/>
-	<Foe id="spearman" name="Spearman" type="spear" x="0" z="17" health="60" poise="30" damage="15" reach="3" aggroRange="5" ash="40"/>
+	<Foe id="spearman" name="Spearman" type="spear" x="0" z="17" health="60" poise="30" damage="15" reach="3" aggroRange="5" attacks="None StepIn" ash="40"/>
 	<Foe id="swordsman" name="Swordsman" type="sword" x="16" z="-3" health="60" poise="30" damage="12" aggroRange="7" ash="40"/>
 	<Foe id="shieldman" name="Shieldbearer" type="shield" x="17" z="3" health="90" poise="50" damage="12" aggroRange="7" ash="50"/>
 	<Foe id="captain" name="Chieftain" type="brute" x="19" z="0" health="120" poise="60" damage="20" aggroRange="7" leader="true" ash="120"/>
 	<Foe id="intruder" name="Intruder" type="sword" x="24" z="-8" health="90" poise="40" damage="18" speed="4" aggroRange="30" invader="true" ash="200"/>
 
-	<Boss name="Giant of the Ruins" type="brute" x="32" z="0" damage="30" reach="4" speed="2" aggroRange="10" windup="1.1" interval="2" ash="800" invasionRatio="0.5">
+	<Boss name="Giant of the Ruins" type="brute" x="32" z="0" damage="30" reach="4" speed="2" aggroRange="10" windup="1.1" interval="2" ash="800" invasionRatio="0.5"
+	      attacks="None None None StepIn Jump">
 		<Health maxHealth="900" poiseMax="200" poiseRegenRate="10" poiseBreakDuration="4"/>
 	</Boss>
 
@@ -44,7 +45,7 @@
 	<Word id="ambush" text="ambush"/>
 	<Word id="treasure" text="treasure"/>
 
-	<Defense guardArc="360" guardChip="0.2" guardPoise="0.5" riposteMultiplier="2" riposteTime="1">
+	<Defense guardArc="360" guardChip="0.2" guardPoise="0.5" riposteMultiplier="2" riposteTime="1" counterPoise="80">
 		<Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry>
 	</Defense>
 	<Stamina max="100" regenRate="30" regenDelay="0.8"/>

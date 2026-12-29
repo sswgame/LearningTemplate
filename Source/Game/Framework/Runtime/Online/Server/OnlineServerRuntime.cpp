@@ -491,6 +491,8 @@ namespace sw
         // 전용 서버의 게임 모듈도 같은 저장소를 쓴다 — 키트 범위에 걸어 호스트 칸(`IServerKitLocator` · `ServerKitDependencies<ServerKitRequired<ServiceStore>, …>`)으로 찾게 한다(키트 인터페이스와 같은 길).
         if ( parts._kitScope.registerBorrowed<ServiceStore>( parts._store.get() ) == false )
             return unexpected( Error{ ErrorType::AlreadyExists, "the service store is already in the kit scope" } );
+        if ( parts._kitScope.registerBorrowed<ServerBus>( parts._busFront.get() ) == false )
+            return unexpected( Error{ ErrorType::AlreadyExists, "the server bus is already in the kit scope" } );
         context._pCache              = parts._cache.get();
         context._pBus                = parts._busFront.get();
         context._pScheduler          = &parts._scheduler;

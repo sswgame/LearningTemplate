@@ -112,7 +112,15 @@ namespace sw
 
     DefenseResult DefenseState::resolve( const DefenseRules& rules, const DefenseAttack& attack, RegenGauge* pGuardGauge )
     {
-        DefenseResult      result;
+        DefenseResult result;
+        if ( attack.isCountered() )
+        {
+            _riposteSpan.start( rules._riposteTime );
+            result._type        = DefenseType::Countered;
+            result._damageScale = 0.0f;
+            result._poiseScale  = 0.0f;
+            return result;
+        }
         const AttackHeight height      = attack._height;
         const bool         bOverCrouch = _stance == DefenseStance::Crouching && ( height == AttackHeight::High || height == AttackHeight::Throw );
         if ( bOverCrouch )

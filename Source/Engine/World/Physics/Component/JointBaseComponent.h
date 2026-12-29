@@ -64,7 +64,7 @@ namespace sw
         const TBody* findConnectedBody() const;
 
     private:
-        PROPERTY( Category = "Joint", Tooltip = "Fixed, Hinge, Cone (swing-twist, 3D only), Distance, Slider or Pulley (3D only, loads are children)" )
+        PROPERTY( Category = "Joint", Tooltip = "Fixed, Hinge, Cone (swing-twist, 3D only), Distance, Slider or Pulley (loads are children)" )
         PhysicsJointType _jointType{ PhysicsJointType::Hinge };
         PROPERTY( Category = "Joint", Tooltip = "Hinge angle (-pi..0) / slider distance / distance length / cone twist lower limit (-pi..pi)" )
         float32 _minLimit{ 0.0f };

@@ -1,6 +1,6 @@
 /**
  * @file SceneMeasureDevCommands.cpp
- * @brief 씬 안의 거리 · 각 재기(`debug.measure`), 대상 보기 카메라(`debug.goto` 와 HUD 섹션 `debugcamera` 의 숫자패드 조작), 화면 가운데 · 마우스 자리 오브젝트 고르기(`debug.pick`), 대상만 보기 · 숨기기(`debug.isolate` · `debug.hide`)입니다.
+ * @brief 씬 안의 거리 · 각 재기(`debug.measure`), 대상 보기 카메라(`debug.goto` 와 HUD 섹션 `debugcamera` 의 숫자패드 조작), 화면 가운데 · 마우스 자리 오브젝트 고르기(`debug.pick` 과 HUD 섹션 `pick` 의 왼쪽 단추), 대상만 보기 · 숨기기(`debug.isolate` · `debug.hide`)입니다.
  */
 #include "pch.h"
 
@@ -15,11 +15,13 @@
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Commands/SceneMeasure.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
@@ -45,6 +47,7 @@ namespace sw
             static constexpr float32     kFlySpeed           = 8.0f;  ///< 디버그 카메라 이동(m/s)
             static constexpr float32     kTurnSpeed          = 1.5f;  ///< 디버그 카메라 요 회전(rad/s)
             static constexpr int32       kCameraSectionOrder = 47;
+            static constexpr int32       kPickSectionOrder   = 224; ///< 대상을 보이는 `labels` 바로 앞
 
             static CameraComponent* findDebugCamera( const GameObjectManager& manager )
             {
@@ -139,22 +142,45 @@ namespace sw
                 return reply;
             }
 
-            /** @brief 마우스 자리를 지나는 광선의 방향입니다. 게임 화면이 없으면 비어 있습니다. */
+            /** @brief 마우스 자리를 지나는 광선의 방향입니다. 게임 화면이 없거나 마우스가 그 밖이면 비어 있습니다. */
             static optional<float3> findCursorDirection( const CameraComponent& camera )
             {
                 const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
                 if ( pInput == nullptr || pInput->getGameViewRect().isEmpty() )
                     return nullopt;
+                const float2 cursor   = pInput->getMousePositionNormalized();
+                const bool   bInsideX = 0.0f <= cursor._x && cursor._x <= 1.0f;
+                const bool   bInsideY = 0.0f <= cursor._y && cursor._y <= 1.0f;
+                if ( bInsideX == false || bInsideY == false )
+                    return nullopt;
                 const float32        aspect = static_cast<float32>( pInput->getGameViewRect()._size._x ) / static_cast<float32>( pInput->getGameViewRect()._size._y );
                 const SceneViewQuery query  = SceneViewQuery::make( camera.getViewProjectionMatrix( aspect ), camera.getCameraPosition() );
                 Ray                  ray;
-                if ( query.screenToWorldRay( pInput->getMousePositionNormalized(), float2{ 1.0f, 1.0f }, ray ) == false )
+                if ( query.screenToWorldRay( cursor, float2{ 1.0f, 1.0f }, ray ) == false )
                     return nullopt;
                 return ray._direction;
             }
 
-            /** @brief 지금 게임 카메라가 보는 방향(`cursor` 면 마우스 자리)에 가장 가까운 오브젝트를 디버그 대상으로 잡습니다. */
             static DevCommandResult runPick( const SceneIterationKey& key, const vector<string>& listArgument )
+            {
+                if ( listArgument.empty() == false && listArgument[0] != "cursor" )
+                    return DevCommandFailure::invalidArguments();
+                return pickTarget( key, listArgument.empty() == false );
+            }
+
+            static void writePick( DebugHUDSectionWriter& writer ) { writer.addLine( "click", "left mouse button picks the debug target" ); }
+
+            /** @brief 섹션이 켜진 동안 왼쪽 단추를 누른 프레임에 마우스 자리 오브젝트를 고릅니다. 게임도 그 누름을 받는다 — 그래서 `labels` 와 따로 켠다. */
+            static void pickOnClick( const DebugHUDSectionDraw& /*draw*/ )
+            {
+                const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
+                const MouseDevice* const    pMouse = pInput != nullptr ? pInput->getMouse() : nullptr;
+                if ( pMouse != nullptr && pMouse->wasButtonPressed( MouseButton::Left ) )
+                    (void)pickTarget( DevSceneIterationAccess::getKey(), true ); // 가까운 것이 없으면 앞 대상을 그대로 둔다
+            }
+
+            /** @brief 지금 게임 카메라가 보는 방향(@p bCursor 면 마우스 자리)에 가장 가까운 오브젝트를 디버그 대상으로 잡습니다. */
+            static DevCommandResult pickTarget( const SceneIterationKey& key, bool bCursor )
             {
                 const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
@@ -167,11 +193,11 @@ namespace sw
 
                 const float3 eye     = pCamera->getCameraPosition();
                 float3       forward = pCamera->getCameraForward();
-                if ( listArgument.empty() == false )
+                if ( bCursor )
                 {
                     const optional<float3> cursor = findCursorDirection( *pCamera );
-                    if ( listArgument[0] != "cursor" || cursor.has_value() == false )
-                        return DevCommandFailure::make( "debug.pick: [cursor] needs a game view" );
+                    if ( cursor.has_value() == false )
+                        return DevCommandFailure::make( "debug.pick: [cursor] needs the mouse over a game view" );
                     forward = *cursor;
                 }
                 const GameObject* pBest     = nullptr;
@@ -326,4 +352,6 @@ namespace sw
                           &SceneMeasureDevCommandsInternal::runSelect );
     SW_DEBUG_HUD_CATEGORY( debugcamera, "debugcamera", "Debug camera (numpad fly)", SceneMeasureDevCommandsInternal::kCameraSectionOrder, DebugHUDSectionFlag::DrawsWhileHidden,
                            &SceneMeasureDevCommandsInternal::writeCamera, &SceneMeasureDevCommandsInternal::flyCamera, nullptr );
+    SW_DEBUG_HUD_CATEGORY( pick, "pick", "Click to pick the debug target", SceneMeasureDevCommandsInternal::kPickSectionOrder, DebugHUDSectionFlag::None, &SceneMeasureDevCommandsInternal::writePick,
+                           &SceneMeasureDevCommandsInternal::pickOnClick, nullptr );
 } // namespace sw

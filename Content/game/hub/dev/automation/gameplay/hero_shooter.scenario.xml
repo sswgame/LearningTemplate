@@ -2,7 +2,7 @@
 <!--
   히어로 슈터 시연 — 무대 maps/gameplay/hero_shooter. 값으로 판정한다(골든 없음).
   ① 영웅 고르기 · 역할 상한 ② 궁극기와 교체 · 타격이 올리는 전투 강도 ③ 공동 이벤트 · 겹 음악 · 시즌 보상 ④ 전술 일시정지 ⑤ 낯선 플레이어 동행
-  ⑥ 레이드 보스의 체간 일격(세키로의 인살 — 표식 둘) ⑦ 쓰러진 영웅의 회생 · 동료 부활.
+  ⑥ 레이드 보스의 체간 일격(세키로의 인살 — 표식 둘) ⑦ 쓰러진 영웅의 회생 · 동료 부활 ⑧ 역할 상성(상대 팀 영웅끼리의 피해).
   음악의 강도(_musicIntensity)는 둠의 겹 음악 갈래 네 단계다: 0 탐색 · 1 산발 · 2 중간 · 3 격전.
   실행: App -scenario=dev/game/automation/gameplay/hero_shooter.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
@@ -92,6 +92,15 @@
 	<WaitUntil watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._lifeText" is="alive:0 alive:0" timeoutFrames="120"/>
 	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._heroText" is="bastion:100 medic:25"/>
 	<WaitUntil watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="0" timeoutFrames="120"/>
+
+	<!-- ⑧ 역할 상성: 탱커 → 지원 1.5 배, 지원 → 탱커 0.5 배. 상대 자리(2)는 내 팀(0 · 1) 뒤에 온다 -->
+	<DevCommand line="hero.shooter HeroDemo pick 2 medic 1"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._opponentText" is="medic:alive:100"/>
+	<DevCommand line="hero.shooter HeroDemo duel 0 2 20"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._opponentText" is="medic:alive:70"/>
+	<DevCommand line="hero.shooter HeroDemo pick 2 anvil 1"/>
+	<DevCommand line="hero.shooter HeroDemo duel 1 2 20"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._opponentText" is="anvil:alive:60"/>
 
 	<Pass/>
 </Scenario>

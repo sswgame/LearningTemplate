@@ -1485,6 +1485,16 @@ msgid "Now!"
 msgstr "지금!"
 
 #: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.PerilSweep"
+msgid "Danger: a sweep - jump over it"
+msgstr "위험: 쓸기 - 뛰어넘는다"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.PerilThrust"
+msgid "Danger: a thrust - roll into it"
+msgstr "위험: 찌르기 - 파고들어 구른다"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
 msgctxt "RuinTrial.PrepareGear"
 msgid "Gear {gear}  Roll {load}"
 msgstr "장비 {gear}  구르기 {load}"

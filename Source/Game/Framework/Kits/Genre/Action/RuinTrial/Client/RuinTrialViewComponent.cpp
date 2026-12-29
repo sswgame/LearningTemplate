@@ -28,7 +28,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 지금 큐에 맞는 안내 글의 현지화 키입니다. 큐가 없으면 거인의 예고만 알리고, 그것도 없으면 빈 글입니다. */
+        /** @brief 지금 큐에 맞는 안내 글의 현지화 키입니다. 큐가 없으면 위험 공격과 거인의 예고를 알리고, 그것도 없으면 빈 글입니다. */
         const utf8* findCueText( const RuinTrialEncounter& encounter )
         {
             switch ( encounter.getCue() )
@@ -40,6 +40,15 @@ namespace sw
                 case RuinTrialCue::Strike:
                     return SW_LOCKEYREF( "RuinTrial", "CueStrike" );
                 case RuinTrialCue::None:
+                    break;
+            }
+            switch ( encounter.findCounterMove() )
+            {
+                case CounterMove::StepIn:
+                    return SW_LOCKEYREF( "RuinTrial", "PerilThrust" );
+                case CounterMove::Jump:
+                    return SW_LOCKEYREF( "RuinTrial", "PerilSweep" );
+                case CounterMove::None:
                     break;
             }
             return encounter.isBossWindingUp() ? SW_LOCKEYREF( "RuinTrial", "BossWindUp" ) : "";
@@ -88,6 +97,8 @@ namespace sw
         hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Roll Action" )
         hashed_string _rollAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "Jump over a sweep" )
+        hashed_string _jumpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Guard Action", Tooltip = "Press to parry, hold to guard or hang on while climbing" )
         hashed_string _guardAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Mount Action" )
@@ -206,6 +217,7 @@ namespace sw
         command._move        = input.getVector2D( _moveAction ).clampedToLength( 1.0f );
         command._bAttack     = input.wasActionTriggered( _attackAction );
         command._bRoll       = input.wasActionTriggered( _rollAction );
+        command._bJump       = input.wasActionTriggered( _jumpAction );
         command._bGuardPress = input.wasActionPressed( _guardAction );
         command._bGuardHeld  = input.isActionDown( _guardAction );
         command._bMount      = input.wasActionTriggered( _mountAction );
@@ -238,7 +250,7 @@ namespace sw
         const auto showBlock = [&]( const float2& point, float32 height, const float3& scale, const SRGBColor& color )
         { (void)_blockViews.show( manager, _blockPrefab, place( point, height ), scale, 0.0f, color ); };
 
-        const float32 lift = encounter.isClimbing() ? kClimbLift : ( encounter.isMounted() ? kMountLift : 0.0f );
+        const float32 lift = encounter.isClimbing() ? kClimbLift : ( encounter.isMounted() ? kMountLift : encounter.getJumpHeight() );
         showFighter( encounter.getPosition(), lift, encounter.isTransformed() ? kBossScale * 0.5f : 1.0f, _playerColor );
         if ( encounter.isMounted() )
             showBlock( encounter.getPosition(), 0.0f, float3{ 1.0f, kMountLift, 2.0f }, _playerColor );

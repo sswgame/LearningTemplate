@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -14,6 +15,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
+#include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -55,11 +57,12 @@ namespace sw
         struct InfectedComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "THRT" };
-            static constexpr float32         kLandingMargin   = 0.2f; ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
-            static constexpr float32         kPoolPulsePeriod = 1.0f; ///< 웅덩이가 행동을 거는 간격(초)
-            static constexpr uint32          kPoolEffectCount = 4;    ///< 한꺼번에 트는 웅덩이 효과 수
-            static constexpr float32         kSeverImpulse    = 2.0f; ///< 떨어지는 부위를 위로 튕기는 충격(N s)
-            static constexpr size_t          kInlineLampCount = 16;   ///< 눈 둘레의 켜진 등(넘치면 힙으로 간다)
+            static constexpr float32         kLandingMargin   = 0.2f;  ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
+            static constexpr float32         kPoolPulsePeriod = 1.0f;  ///< 웅덩이가 행동을 거는 간격(초)
+            static constexpr uint32          kPoolEffectCount = 4;     ///< 한꺼번에 트는 웅덩이 효과 수
+            static constexpr float32         kSeverImpulse    = 2.0f;  ///< 떨어지는 부위를 위로 튕기는 충격(N s)
+            static constexpr size_t          kInlineLampCount = 16;    ///< 눈 둘레의 켜진 등(넘치면 힙으로 간다)
+            static constexpr float32         kGoalSlack       = 0.25f; ///< 쫓는 자리가 이보다 적게 움직이면 길을 다시 찾지 않는다(m)
 
             /** @brief 눈 둘레의 켜진 등 하나입니다. */
             struct LampCandidate
@@ -169,6 +172,8 @@ namespace sw
     void InfectedComponent::showState()
     {
         MeshComponent::setVisibleOnObject( getOwner(), isDead() == false );
+        if ( NavMeshAgentComponent* pAgent = getOwner().getComponent<NavMeshAgentComponent>() )
+            pAgent->setActive( isDead() == false );
     }
 
     void InfectedComponent::damage( GameObjectManager& manager, float32 amount, float32 legAmount )
@@ -222,19 +227,28 @@ namespace sw
 
     void InfectedComponent::update( GameObjectManager& manager )
     {
-        SceneComponent* pScene = getOwner().getPrimarySceneComponent();
-        if ( pScene == nullptr || _frameTime <= 0.0f )
+        if ( getOwner().getPrimarySceneComponent() == nullptr || _frameTime <= 0.0f )
             return;
         updatePool( manager );
-        if ( isDead() || updateTurn() == false )
+        if ( advance( manager ) )
             return;
+        NavMeshAgentComponent* pAgent = getOwner().getComponent<NavMeshAgentComponent>();
+        if ( pAgent != nullptr && pAgent->hasDestination() )
+            pAgent->stop();
+    }
+
+    bool InfectedComponent::advance( GameObjectManager& manager )
+    {
+        SceneComponent* pScene = getOwner().getPrimarySceneComponent();
+        if ( isDead() || updateTurn() == false )
+            return false;
         if ( BodyPartAimComponent::isAnyAiming( manager ) )
-            return; // 겨누는 동안은 멈춘다(움직이지도 물지도 않고, 대기 시간도 흐르지 않는다)
+            return false; // 겨누는 동안은 멈춘다(움직이지도 물지도 않고, 대기 시간도 흐르지 않는다)
         const float3 eye     = pScene->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
         _cooldownLeft        = MathUtil::max( 0.0f, _cooldownLeft - _frameTime );
         if ( updateClimb( *pScene ) )
-            return;
+            return false;
 
         _perception.setSettings( _senses );
         _perception.sense( manager, _team, eye, forward, nullptr, _frameTime );
@@ -244,45 +258,81 @@ namespace sw
         const bool bWatched = _bFreezeWhenWatched == SW_TRUE && isWatched( manager, eye );
         _bFrozen            = bLit || bWatched ? SW_TRUE : SW_FALSE;
         if ( _bFrozen == SW_TRUE )
-            return;
+            return false;
 
         if ( pVictim != nullptr )
         {
             if ( _cooldownLeft <= 0.0f )
                 bite( *pVictim );
-            return;
+            return false;
         }
         if ( trySpit( manager, *pScene, eye ) )
-            return;
+            return false;
         float3 goal = _goal;
         if ( _bHasGoal == SW_FALSE )
         {
             const optional<float3> light = findLight( manager, eye ); // 기억하지 않는다 — 끄면 그 자리에 선다
             if ( light.has_value() == false )
-                return;
+                return false;
             goal = *light;
         }
         const float3  toGoal{ goal._x - eye._x, 0.0f, goal._z - eye._z };
         const float32 distance = toGoal.getLength();
-        if ( distance <= _attackRange )
+        // 돌아갈 줄 아는 몸은 벽 너머의 자리에 닿은 것으로 치지 않는다.
+        const bool bBehindWall = getOwner().getComponent<NavMeshAgentComponent>() != nullptr &&
+                                 ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, goal, getOwner().getObjectID(), 0 ) == false;
+        if ( distance <= _attackRange && bBehindWall == false )
         {
             _bHasGoal = SW_FALSE; // 소리 난 자리에 와 봤으니 다음 자극을 기다린다
-            return;
+            return false;
         }
         if ( _moveSpeed <= 0.0f )
-            return;
-        // shortcut: 직선으로 간다. 벽을 돌아가야 하는 무대가 생기면 NavAgent 로 옮긴다.
+            return false;
         float32 speed = _moveSpeed;
         if ( isCrawling() )
             speed *= _crawlSpeedRatio;
         else if ( distance <= _chargeRange )
             speed *= _chargeSpeedScale;
-        const float3 next = applySpacing( manager, eye + toGoal * ( MathUtil::min( distance, speed * _frameTime ) / distance ) );
-        pScene->setLocalRotation( float3{ 0.0f, OrientationUtil::computeYaw( toGoal ), 0.0f } );
+        const float3 step = updateStep( eye, goal, speed );
+        if ( step.getLength() <= MathUtil::kLooseEpsilon )
+            return true; // 길을 찾는 중이거나 갈 수 없는 자리다
+        const float3 next = applySpacing( manager, eye + step );
+        pScene->setLocalRotation( float3{ 0.0f, OrientationUtil::computeYaw( step ), 0.0f } );
+        // shortcut: 바리케이드는 내비메시의 장애물이 아니다 — 무리는 길을 막은 것을 돌아가지 않고 부순다. 돌아갈 길이 있을 때 고르게 하려면 영역 비용으로 넣는다.
         if ( attackBarrier( manager, eye, next ) )
-            return;
+            return true;
         pScene->setWorldPosition( next );
         stepOnTrap( manager, eye, next );
+        return true;
+    }
+
+    float3 InfectedComponent::updateStep( const float3& eye, const float3& goal, float32 speed )
+    {
+        NavMeshAgentComponent* pAgent = getOwner().getComponent<NavMeshAgentComponent>();
+        if ( pAgent == nullptr )
+        {
+            const float3 toGoal{ goal._x - eye._x, 0.0f, goal._z - eye._z };
+            return toGoal.clampedToLength( speed * _frameTime );
+        }
+        if ( pAgent->getDriveMode() != NavAgentDriveMode::SteerOnly )
+        {
+            SW_LOG_ERROR_ONCE_ID( "Threat.AgentDrivesItself", "'%#': the navmesh agent of a threat must be SteerOnly - it does not move", getOwnerName().c_str() );
+            return float3{};
+        }
+        if ( pAgent->getMaxSpeed() != speed )
+            pAgent->setMaxSpeed( speed );
+        const bool bSameGoal = pAgent->hasDestination() && float3::getHorizontalDistance( pAgent->getDestination(), goal ) <= InfectedComponentInternal::kGoalSlack;
+        if ( bSameGoal == false )
+        {
+            pAgent->setDestination( goal ); // 걷던 중이면 새 길이 나올 때까지 지금 속도로 잇는다
+        }
+        else if ( pAgent->getMoveStatus() != NavMoveStatus::Moving )
+        {
+            _bHasGoal = SW_FALSE; // 갈 수 있는 데까지 갔다 — 아직 느끼면 다음 걸음이 다시 정한다
+            return float3{};
+        }
+        const float3 velocity = pAgent->getVelocity();
+        return float3{ velocity._x, 0.0f, velocity._z } * _frameTime;
     }
 
     GameObject* InfectedComponent::pickSmell( GameObjectManager& manager, const float3& eye )

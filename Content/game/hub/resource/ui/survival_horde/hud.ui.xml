@@ -35,6 +35,18 @@
 			<TextWidget _name="Controls" _text="E: gather, build, set traps, treat, rescue - J: swing - K: kick" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,240" _offsetMax="1200,276" />
 			</TextWidget>
+			<TextWidget _name="Hunger" _text="Hunger" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-218" _offsetMax="268,-182" />
+			</TextWidget>
+			<ProgressBarWidget _name="HungerBar" _percent="{bind:_hungerRatio}" _visibility="HitTestInvisible" _fillColor="0.8,0.5,0.25,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="276,-210" _offsetMax="596,-190" />
+			</ProgressBarWidget>
+			<TextWidget _name="Thirst" _text="Thirst" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-182" _offsetMax="268,-146" />
+			</TextWidget>
+			<ProgressBarWidget _name="ThirstBar" _percent="{bind:_waterRatio}" _visibility="HitTestInvisible" _fillColor="0.3,0.6,0.95,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="276,-174" _offsetMax="596,-154" />
+			</ProgressBarWidget>
 			<TextWidget _name="Health" _text="Health" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-146" _offsetMax="268,-110" />
 			</TextWidget>

@@ -142,7 +142,8 @@
 					<!-- 새싹이 육성 — 하루 두 칸. 놀아 주면 유대(평판 play)가 오르고, 달리기로 체력이 차면 지킴이가 된다 -->
 					<RaisingComponent _localID="8125503917662048173" _componentName="RaisingComponent" _bActive="true"
 					                  _bondID="creature.sprout"
-					                  _inheritSpread="0">
+					                  _inheritSpread="0"
+					                  _inheritPartner="VillageState">
 						<_listActivity>
 							<RaisingActivityDef _id="run" _fatigue="30" _mood="-5">
 								<_listGain>
@@ -273,8 +274,7 @@
 						                           _houseY="3"
 						                           _houseCapacity="2"
 						                           _inviteAction="CreatureTown.Invite"
-						                           _inheritAction="CreatureTown.Inherit"
-						                           _inheritPartner="VillageState">
+						                           _inheritAction="CreatureTown.Inherit">
 						<_listRaisingInput>
 							<CreatureCareInput _action="CreatureTown.Train" _activity="run" />
 							<CreatureCareInput _action="CreatureTown.Play" _activity="play" />

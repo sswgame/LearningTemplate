@@ -1,0 +1,23 @@
+<!-- 허브 평원의 길들일 수 있는 늑대 — 서버가 세우고 움직이며, 클라이언트는 같은 프리팹을 복제된 모습으로 세운다(HubTameableReplication). 모습은 가라앉은 사원의 황혼 늑대와 같다. -->
+<Prefab formatVersion="0" name="PlainsWolf">
+	<GameObject _schemaVersion="0" _name="PlainsWolf" _bActive="true">
+		<_listComponent>
+			<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.2" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="40" _layer="Character" />
+			<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.15,0.15,0.15" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="guid:ff33c92ec9314d20a0d45921e68cc713" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _bVisible="true" _skeletonPath="guid:944390f70dd54e73b33e43979222fa16" />
+			<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:e4b2c8d17a9f4c3bb5e06a1d2f8c9b34" _animationSetPath="guid:87956771c22c4413917706969fbae2de" _bPlayOnBegin="true" />
+			<!-- 몸은 이동기가 돌린다. 여기서는 걸음 값만 넣는다. -->
+			<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" _turnRate="0" />
+			<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="AI" _bLockMouse="false">
+				<_listButton>
+					<item>Attack</item>
+				</_listButton>
+				<_listAnalog />
+			</PawnComponent>
+			<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
+			<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="HubResident" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
+			<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+			<CharacterGrowthComponent _localID="7315546122093884403" />
+			<TameableComponent _localID="7315546122093884401" _catalogPath="guid:91e79cc089fc466eac58bf5d6f42cc41" _speciesID="plains_wolf" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -325,6 +325,7 @@
 		<entry key="Diary" text="일기" sourceHash="878d4efff55e28ec" />
 		<entry key="Difficulty" text="난이도" sourceHash="c43eabc5a66b8450" />
 		<entry key="Dirt" text="흙" sourceHash="f4cea57358fc1740" />
+		<entry key="Dirty Water" text="더러운 물" sourceHash="1bbf3811b531286c" />
 		<entry key="Dismemberment" text="신체 훼손" sourceHash="188d2bbb527997ed" />
 		<entry key="Dispatch" text="상황실" sourceHash="45dc77b630b99d0b" />
 		<entry key="Dispatch: stay inside until the power is back."
@@ -667,7 +668,7 @@
 		<entry key="HubKiosk.ChannelQueueTimedOut"
 		       text="대기 시간이 지나 채널 대기열에서 빠졌습니다"
 		       sourceHash="44f09a170042a82e" />
-		<entry key="HubKiosk.ChannelQueued" text="(대기 중)" sourceHash="a882e656a46153a9" />
+		<entry key="HubKiosk.ChannelQueued" text="(대기 {position}번째)" sourceHash="5d8b7f2804092917" />
 		<entry key="HubKiosk.ChannelRefused"
 		       text="채널 요청이 거절됐습니다: {result}"
 		       sourceHash="3cee2075a9c416e0" />
@@ -759,6 +760,7 @@
 		<entry key="HubShop.StopTryOn" text="입어 보기 끝내기" sourceHash="dc4b8aa6c76b1821" />
 		<entry key="HubShop.TakeBack" text="회수 {item} x{amount}   {price} {currency}" sourceHash="fcd2e24d16bd9894" />
 		<entry key="HubShop.TryOn" text="{item} 입어 보기" sourceHash="5c82f9112608c868" />
+		<entry key="Hunger" text="허기" sourceHash="d5a8183b7188ce3e" />
 		<entry key="Hunting Rifle" text="사냥용 소총" sourceHash="315e66589691b962" />
 		<entry key="Husk Charm" text="껍질 부적" sourceHash="aa0e2570a0daa367" />
 		<entry key="Husk Soldier" text="껍데기 병사" sourceHash="1ba66eb1fd75b32e" />
@@ -1482,6 +1484,7 @@
 		       sourceHash="b499c6b93b7e9744" />
 		<entry key="There they are!" text="저기 있다!" sourceHash="5f8b3d3338a9b69e" />
 		<entry key="There!" text="거기!" sourceHash="ce3b0b69104c0014" />
+		<entry key="Thirst" text="갈증" sourceHash="8c22e48c3ecdd3a9" />
 		<entry key="Thorn Burst" text="가시 폭발" sourceHash="80c15e802f700dd4" />
 		<entry key="Thorn Form" text="가시 자세" sourceHash="9609a9415f10caf0" />
 		<entry key="Thorn Run" text="가시 통로" sourceHash="4f58432ae844e97f" />

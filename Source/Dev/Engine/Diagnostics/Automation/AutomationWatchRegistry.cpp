@@ -19,10 +19,15 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -118,6 +123,27 @@ namespace sw
             if ( bInGroup && bPlainRead )
                 outListWatch.push_back( pRegistration );
         }
+    }
+
+    void AutomationWatchRegistry::collectObjectWatches( const GameObject& object, vector<const AutomationWatchRegistration*>& outListWatch )
+    {
+        outListWatch.clear();
+        const auto addWatch = [&outListWatch]( const string& name )
+        {
+            const AutomationWatchRegistration* const pWatch = name.empty() ? nullptr : find( name );
+            if ( pWatch == nullptr || pWatch->_pBoundFunction == nullptr )
+                return;
+            if ( pWatch->_bNeedsKey == false && pWatch->_bWallClock == false )
+                VectorUtil::addUnique( outListWatch, pWatch ); // 같은 형식의 컴포넌트가 둘이면 첫째만 읽힌다(`ReflectedDevEntrySubsystem` 의 `findTarget`)
+        };
+        object.forEachComponent( [&addWatch]( const Component* pComponent )
+        {
+            const TypeInfo& type = *pComponent->getTypeInfo();
+            type.forEachProperty( [&addWatch]( const PropertyInfo& property )
+            { addWatch( property._metadata->getEditor()._watch ); } );
+            type.forEachMethod( [&addWatch]( const FunctionInfo& function )
+            { addWatch( function._metadata->getEditor()._watch ); } );
+        } );
     }
 
     const AutomationWatchRegistration* AutomationWatchRegistry::findRegistrationForStep( const AutomationStep& step )
@@ -239,6 +265,16 @@ namespace sw
             query._targetLookup  = AutomationWatchRegistryInternal::classifyLookupError( found.error() );
             query._targetProblem = StringUtil::toString( found.error() );
         }
+        return query;
+    }
+
+    AutomationWatchQuery AutomationWatchQuery::makeForObject( const GameObjectManager& manager, const GameObject& object )
+    {
+        AutomationWatchQuery query;
+        query._pManager      = &manager;
+        query._target        = object.getName().c_str(); // 이름 표의 글이라 질의보다 오래 산다
+        query._pTargetObject = &object;
+        query._targetLookup  = AutomationTargetLookup::Found;
         return query;
     }
 } // namespace sw

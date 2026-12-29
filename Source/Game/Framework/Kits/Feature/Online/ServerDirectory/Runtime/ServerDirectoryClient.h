@@ -51,6 +51,8 @@ namespace sw
         uint32 getChannelNumber() const { return _channelNumber; }
         /** @brief 대기열에 서서 기다리는 채널입니다(0 이면 대기가 아니다). */
         uint32 getQueuedChannelNumber() const { return _queuedNumber; }
+        /** @brief 대기 순번(1 부터)입니다. 대기가 아니면 0 입니다. 앞사람이 빠지면 서버가 주기마다 다시 알린다. */
+        int32 getQueuePosition() const { return _queuePosition; }
         /** @brief 서버가 대기열에서 뺀 까닭(`QueueTimedOut` · `Closed`)입니다. 다음 이동 요청의 답이나 채널 알림이 지웁니다. */
         const optional<ChannelResult>& getQueueDropReason() const { return _queueDropReason; }
         /** @brief 채널 목록 · 지금 채널 · 대기가 바뀔 때마다 달라지는 수입니다(채널 고르기 화면이 다시 그린다). */
@@ -69,6 +71,7 @@ namespace sw
             _channels         = ChannelListReply{};
             _channelNumber    = 0;
             _queuedNumber     = 0;
+            _queuePosition    = 0;
             _queueDropReason  = nullopt;
             _channelResult    = ChannelResult::UnknownChannel;
             _moderationResult = ChannelResult::UnknownChannel;
@@ -87,6 +90,7 @@ namespace sw
         {
             _channelNumber = state._number;
             _queuedNumber  = state._queuedNumber;
+            _queuePosition = state._queuePosition;
             ++_channelRevision;
         }
 
@@ -96,6 +100,7 @@ namespace sw
         uint64                  _channelRevision{ 0 };
         uint32                  _channelNumber{ 0 };
         uint32                  _queuedNumber{ 0 };
+        int32                   _queuePosition{ 0 };
         optional<ChannelResult> _queueDropReason{};
         ChannelResult           _channelResult{ ChannelResult::UnknownChannel };
         ChannelResult           _moderationResult{ ChannelResult::UnknownChannel };

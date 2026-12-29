@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -43,6 +44,20 @@ namespace sw
         int32 _max{ 1 };
     };
 
+    /** @brief 역할 상성 한 줄입니다 — `_role` 영웅이 `_targetRole` 영웅에게 주는 피해의 배율. 적지 않은 짝은 1 입니다. */
+    REFLECT()
+    struct SW_GAME_API HeroRoleDamage
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _role{};
+        PROPERTY( Required )
+        hashed_string _targetRole{};
+        PROPERTY( Required, Min = 0.0 )
+        float32 _damageScale{ 1.0f };
+    };
+
     /** @brief 로스터 규칙입니다. */
     REFLECT()
     struct SW_GAME_API HeroRosterRules
@@ -53,6 +68,8 @@ namespace sw
         vector<HeroDef> _listHero{};
         PROPERTY()
         vector<HeroRoleLimit> _listRoleLimit{};
+        PROPERTY( Tooltip = "Damage scale between hero roles; pairs left out deal plain damage" )
+        vector<HeroRoleDamage> _listRoleDamage{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _ultimateKeptOnSwap{ 0.3f };
         PROPERTY( Tooltip = "One of each hero per team" )
@@ -109,6 +126,8 @@ namespace sw
         const HeroSeat* findSeat( int32 seatIndex ) const;
         /** @brief 게이지 채움(0..1)입니다. 자리 · 영웅이 없으면 0 입니다. */
         float32 getUltimateFill( const HeroRosterRules& rules, int32 seatIndex ) const;
+        /** @brief @p attackerSeat 의 영웅이 @p targetSeat 의 영웅에게 주는 피해의 상성 배율입니다. 같은 팀이거나 어느 쪽이든 영웅이 없으면 빈 값입니다(때릴 수 없다). */
+        optional<float32> findDamageScale( const HeroRosterRules& rules, int32 attackerSeat, int32 targetSeat ) const;
 
     private:
         bool isValidSeat( int32 seatIndex ) const { return 0 <= seatIndex && seatIndex < getSeatCount(); }

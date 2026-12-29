@@ -12,6 +12,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -202,6 +203,24 @@ namespace sw
             return;
         pRoot->setLocalScale( scale );
         pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( center ) );
+    }
+
+    bool GameModeViewComponent::playEffect( GameObjectManager& manager, const GameObjectHandle& object, const AbsolutePosition& center )
+    {
+        GameObject* const   pObject = object.isValid() ? manager.resolveGameObject( object ) : nullptr;
+        VFXComponent* const pEffect = pObject != nullptr ? pObject->getComponent<VFXComponent>() : nullptr;
+        if ( pEffect == nullptr )
+            return false;
+        placeRoot( manager, object, center, float3{ 1.0f, 1.0f, 1.0f } );
+        pEffect->play();
+        return true;
+    }
+
+    bool GameModeViewComponent::playEffectOnStart( GameObjectManager& manager, const GameObjectHandle& object, const AbsolutePosition& center, bool bActive, uint8& bShown )
+    {
+        const bool bStarted = bActive && bShown == SW_FALSE;
+        bShown              = bActive ? SW_TRUE : SW_FALSE;
+        return bStarted && playEffect( manager, object, center );
     }
 
     void GameModeViewComponent::hideBody( GameObjectManager& manager, const GameObjectHandle& body )

@@ -206,5 +206,69 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<!-- 내비메시 에이전트를 단 감염체 — 벽 너머의 소리에 벽을 뚫지 않고 동쪽 끝(x 484)을 돌아간다 -->
+		<node id="21" name="RoomFloor">
+			<GameObject _schemaVersion="0" _name="RoomFloor" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="480,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="8,0.25,8" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="16,0.5,16" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="22" name="RoomWall">
+			<GameObject _schemaVersion="0" _name="RoomWall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="478,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="6,1,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="12,2,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="23" name="RoomNavigation">
+			<GameObject _schemaVersion="0" _name="RoomNavigation" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="480,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<NavMeshSurfaceComponent _localID="4521272121032625094" _geometrySource="PhysicsColliders" _boundsHalfExtents="9,4,9">
+						<_listAgentType>
+							<item>Humanoid</item>
+						</_listAgentType>
+						<_listExcludeTag />
+					</NavMeshSurfaceComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="24" name="Roamer">
+			<GameObject _schemaVersion="0" _name="Roamer" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="480,0,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<NavMeshAgentComponent _localID="1184447121065519204" _agentType="Humanoid" _driveMode="SteerOnly" _bUpdateRotation="false" />
+					<InfectedComponent _localID="8802144070180013105" _moveSpeed="4">
+						<_senses _sightRange="0" _loseSightRange="0" _peripheralRange="0" />
+					</InfectedComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="25" name="Siren">
+			<GameObject _schemaVersion="0" _name="Siren" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="480,0,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
 	</gameObjects>
 </Scene>

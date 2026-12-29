@@ -35,6 +35,7 @@ namespace
         void            collectAvatars( vector<HubAvatarSession>& outListSession ) const override { outListSession.clear(); }
         HubActionResult moveAvatar( uint32, const AbsolutePosition&, StepSeconds, bool ) override { return HubActionResult::Ok; }
         Subscription    registerEquipment( uint32, int32, CharacterEquipmentComponent& ) override { return Subscription{}; }
+        void            updateGroundItems() override {}
 
     private:
         int32& _shutdownCount;
@@ -46,7 +47,7 @@ namespace
         int32 _createCount{ 0 };
         int32 _shutdownCount{ 0 };
 
-        unique_ptr<IHubServer> createServer( INetPeers&, NetMessageRouter&, const HubRules&, const StreamingCellGridDef& ) override
+        unique_ptr<IHubServer> createServer( INetPeers&, NetMessageRouter&, const HubRules&, const StreamingCellGridDef&, GameObjectManager& ) override
         {
             ++_createCount;
             return make_unique<FakeHubServer>( _shutdownCount );

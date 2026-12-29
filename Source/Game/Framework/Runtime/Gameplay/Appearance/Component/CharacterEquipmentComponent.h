@@ -212,7 +212,7 @@ namespace sw
         string describeWornItem( const hashed_string& slot ) const;
         /** @brief 가방에 든 아이템 @p itemID 개수의 합입니다. */
         FUNCTION( Watch = "Equipment.ItemCount", Tooltip = "How many of the item key the equipment bag holds" )
-        int32 countBagItem( const hashed_string& itemID ) const { return _bag.has_value() ? _bag->getItemCount( itemID ) : 0; }
+        int32 countItem( const hashed_string& itemID ) const { return _bag.has_value() ? _bag->getItemCount( itemID ) : 0; }
         /** @brief 낀 장비 능력치 @p stat(예: armor)의 합입니다(숨김 칸 제외, `Equipment::computeStats`). */
         FUNCTION( Watch = "Equipment.Stat", Tooltip = "Sum of the stat key over the worn equipment (suppressed slots excluded)" )
         float32 computeEquippedStat( const hashed_string& stat ) const;
@@ -266,6 +266,8 @@ namespace sw
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( findStartedBag(), stack ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 받은(주운) @p stack 과 내용이 같은 것을 가방에서 도로 뺍니다. 걸쳤으면 가방에 없어 false 입니다. */
         [[nodiscard]] bool removeStack( const InventorySlot& stack );
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 가방에서 @p item 을 @p count 개 씁니다. 가방이 열리기 전이거나 모자라면 아무것도 쓰지 않고 false 입니다. */
+        [[nodiscard]] bool consumeItem( const hashed_string& item, int32 count );
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 기록된 이름의 명령 함수를 부른다. 읽지 못하면 알리고 건너뛴다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */

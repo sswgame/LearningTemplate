@@ -217,6 +217,17 @@ namespace sw
             /** @brief 위치로 물을 찾는 색인 층입니다. 물 하나가 항목 하나이자 사용자 하나다 — 8 개보다 적으면 목록을 도는 편이 싸다(`TerrainComponent` 의 층과 같은 규칙). */
             static constexpr SpatialGridLayerDesc kSpatialLayer{ "WaterBody", WorldPlane::XZ, 8u };
 
+            /** @brief 장애물 거리 @p ratio(0 = 면, 1 = 영향 끝)의 램프와 그 기울기입니다. 양 끝에서 1 · 2 차 미분이 이어진다(Bridson 2007). */
+            static void computeFlowRamp( float32 ratio, float32& outRamp, float32& outSlope )
+            {
+                const float32 square = ratio * ratio;
+                outRamp              = ratio * ( kRampLinear - square * ( kRampCubic - square * kRampFifth ) );
+                outSlope             = kRampLinear * ( 1.0f - square ) * ( 1.0f - square );
+            }
+            static constexpr float32 kRampLinear = 15.0f / 8.0f;
+            static constexpr float32 kRampCubic  = 10.0f / 8.0f;
+            static constexpr float32 kRampFifth  = 3.0f / 8.0f;
+
             /** @brief 등록된 창구입니다. 개발 전용 소스가 없으면(배포) nullptr 입니다. */
             static const IWaterSurfacePreview* find()
             {
@@ -413,6 +424,36 @@ namespace sw
         _flowSpeed     = speed;
         _flowDirection = Radians::fromRadians( direction );
         writeMaterialValues(); // 틱이 멈춘 동안(일시 정지 · 에디터)에도 화면이 질의(부력)와 같은 흐름을 그린다
+    }
+
+    float2 WaterBodyComponent::deflectFlow( const float2& localPosition, const float2& velocity ) const
+    {
+        float2 redirected = velocity;
+        for ( const WaterFlowObstacle& obstacle : _listFlowObstacle )
+        {
+            const float2  axis      = obstacle._end - obstacle._start;
+            const float2  closest   = obstacle._start + axis * float2::getClosestRatioOnSegment( localPosition, obstacle._start, obstacle._end );
+            const float2  offset    = localPosition - closest;
+            const float32 distance  = offset.getLength();
+            const float32 clearance = distance - obstacle._radius;
+            if ( clearance <= 0.0f )
+                return float2{};
+            const float32 influence = 0.5f * axis.getLength() + obstacle._radius;
+            if ( clearance >= influence )
+                continue;
+            // 흐름 함수의 0 선이 지나는 점에서 물이 갈린다 — 보통 가운데, 한쪽 끝이 물 밖이면(둑에 붙은 벽) 그 끝이라 물이 모두 열린 쪽으로 돈다.
+            const bool    bStartInWater = containsPosition( _surfaceOrigin._x + obstacle._start._x, _surfaceOrigin._z + obstacle._start._y );
+            const bool    bEndInWater   = containsPosition( _surfaceOrigin._x + obstacle._end._x, _surfaceOrigin._z + obstacle._end._y );
+            const float32 splitRatio    = bStartInWater == bEndInWater ? 0.5f : ( bStartInWater ? 1.0f : 0.0f );
+            const float2  fromSplit     = localPosition - ( obstacle._start + axis * splitRatio );
+            const float32 stream        = redirected._x * fromSplit._y - redirected._y * fromSplit._x;
+            float32       ramp{ 0.0f };
+            float32       slope{ 0.0f };
+            WaterBodyComponentInternal::computeFlowRamp( clearance / influence, ramp, slope );
+            const float32 turn = stream * slope / ( influence * distance );
+            redirected         = redirected * ramp + float2{ offset._y, -offset._x } * turn;
+        }
+        return redirected;
     }
 
     void WaterBodyComponent::setShoreCircle( const vector<float4>& listCircle )
@@ -741,17 +782,23 @@ namespace sw
 
     bool WaterBodyComponent::tryGetFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const
     {
+        const float2 local{ worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z };
         if ( _shape == WaterBodyShape::River )
         {
-            if ( tryGetRiverFlow( worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z, outSample ) == false )
+            if ( tryGetRiverFlow( local._x, local._y, outSample ) == false )
                 return false;
             outSample._baseHeight += _surfaceOrigin._y;
-            return true;
         }
-        if ( tryGetBaseHeight( worldX, worldZ, outSample._baseHeight ) == false )
-            return false;
-        outSample._velocity   = computeLakeFlowVelocity();
-        outSample._turbulence = 0.0f;
+        else
+        {
+            if ( tryGetBaseHeight( worldX, worldZ, outSample._baseHeight ) == false )
+                return false;
+            outSample._velocity   = computeLakeFlowVelocity();
+            outSample._turbulence = 0.0f;
+        }
+        const float2 flow      = deflectFlow( local, float2{ outSample._velocity._x, outSample._velocity._z } );
+        outSample._velocity._x = flow._x;
+        outSample._velocity._z = flow._y;
         return true;
     }
 

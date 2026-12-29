@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 
 namespace sw
@@ -25,6 +26,11 @@ namespace sw
         if ( pNeeds == nullptr )
         {
             SW_LOG_WARNING_ID( "NeedStation.NoNeeds", "'%#' 는 욕구가 없어 '%#' 를 쓸 수 없다", target.getName().c_str(), getOwnerName().c_str() );
+            return false;
+        }
+        if ( InventoryComponent::payFromUser( target, _material, _materialCount ) == false )
+        {
+            SW_LOG_WARNING_ID( "NeedStation.NoMaterial", "'%#' cannot use '%#': it needs %# x%# in its bag", target.getName().c_str(), getOwnerName().c_str(), _material.c_str(), _materialCount );
             return false;
         }
         return pNeeds->applyAction( _action );

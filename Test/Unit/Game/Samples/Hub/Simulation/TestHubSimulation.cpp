@@ -92,6 +92,10 @@ SW_TEST_CASE( HubSimulationTest, StrikesFellACreatureAndRewardTheStriker )
     SW_EXPECT_EQUAL( 1, pAvatar->_profile._defeatCount );
     SW_EXPECT_EQUAL( 1, pAvatar->_profile._level );
     SW_EXPECT_TRUE( world.attackCreature( avatarID, kNearCreatureID ) == HubActionResult::TargetGone );
+    const vector<HubHarvest> listHarvest = world.takeHarvests(); // 전리품은 쓰러질 때 한 번만 준다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listHarvest.size() );
+    SW_EXPECT_EQUAL( avatarID, listHarvest[0]._avatarID );
+    SW_EXPECT_TRUE( world.takeHarvests().empty() );
     world.update( 3.1f );
     SW_EXPECT_EQUAL( 30, HubSimulationTestAccess::findPlacement( world, kNearCreatureID )->_health );
     SW_EXPECT_TRUE( HubSimulationTestAccess::findPlacement( world, kNearCreatureID )->_bPresent != SW_FALSE );

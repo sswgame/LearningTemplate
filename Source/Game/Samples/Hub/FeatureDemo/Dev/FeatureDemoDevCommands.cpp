@@ -104,6 +104,8 @@ namespace sw
                     return DevCommandReply::okFormat( "claim %#, %#", target.claimSeasonReward() ? 1 : 0, target.getSeasonText() );
                 else if ( verb == "strike" && bThree )
                     target.strikeBoss( first, static_cast<float32>( third ), static_cast<float32>( fourth ) );
+                else if ( verb == "duel" && bThree )
+                    return DevCommandReply::okFormat( "duel %#, %#", target.strikeHero( first, third, static_cast<float32>( fourth ) ) ? 1 : 0, target.getOpponentText() );
                 else if ( verb == "execute" && bFirst )
                     return DevCommandReply::okFormat( "execute %#, %#", target.executeBoss( first ) ? 1 : 0, target.getBossText() );
                 else if ( verb == "down" && bFirst )
@@ -464,7 +466,7 @@ namespace sw
     SW_DEV_COMMAND( SurvivalRepair, "survival.repair", "survival.repair <object> <amount>", "Repair a barricade", &FeatureDemoDevCommandsInternal::runRepair );
     SW_DEV_COMMAND( SurvivalDamage, "survival.damage", "survival.damage <object> <amount>", "Damage a barricade", &FeatureDemoDevCommandsInternal::runDamage );
     SW_DEV_COMMAND( SurvivalHit, "survival.hit", "survival.hit <object> <damage> <legDamage>", "Damage a threat and its legs", &FeatureDemoDevCommandsInternal::runHit );
-    SW_DEV_COMMAND( HeroShooter, "hero.shooter", "hero.shooter <demo object> <verb> [args...]", "Drive the hero shooter demo (pick, hit, ultimate, event, contribute, bonus, pause, order, stranger, ping, dash, claim, strike, execute, down, revive)", &FeatureDemoDevCommandsInternal::run );
+    SW_DEV_COMMAND( HeroShooter, "hero.shooter", "hero.shooter <demo object> <verb> [args...]", "Drive the hero shooter demo (pick, hit, ultimate, event, contribute, bonus, pause, order, stranger, ping, dash, claim, strike, duel, execute, down, revive)", &FeatureDemoDevCommandsInternal::run );
     SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &FeatureDemoDevCommandsInternal::runNext );
     SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &FeatureDemoDevCommandsInternal::runDelay );
     SW_DEV_COMMAND( TurnPriority, "turn.priority", "turn.priority <demo object> <actor> <priority>", "Set an actor's priority and restart the round of a turn order demo", &FeatureDemoDevCommandsInternal::runPriority );

@@ -184,6 +184,10 @@ SW_TEST_CASE( PlayerStateComponentsTest, NoBagMeansNoInventoryComponent )
     SW_EXPECT_TRUE( pReceiver->receiveItem( gem, 1 ) == ItemGrantResult::Granted );
     SW_EXPECT_EQUAL( 1, pBag->requireInventory().getItemCount( gem ) );
     SW_EXPECT_TRUE( pReceiver->receiveItem( hashed_string( "Ore" ), 1 ) == ItemGrantResult::NoRoom ); // 슬롯 하나가 찼다 — 아무것도 넣지 않는다
+    SW_EXPECT_EQUAL( 1, pReceiver->countItem( gem ) );
+    SW_EXPECT_FALSE( pReceiver->consumeItem( gem, 2 ) ); // 모자라면 아무것도 쓰지 않는다
+    SW_EXPECT_TRUE( pReceiver->consumeItem( gem, 1 ) );
+    SW_EXPECT_EQUAL( 0, pReceiver->countItem( gem ) );
 }
 
 /** @brief [PlayerStateComponentsTest] 플레이어 상태는 폰을 쥔 조종자 오브젝트에서 찾힌다(형제 `PlayerStateComponent` 와 같은 길) */

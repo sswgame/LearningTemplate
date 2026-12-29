@@ -181,6 +181,9 @@ namespace sw
         /** @brief @p zone 에서 상처가 열려 있는 첫 부위입니다. */
         optional<int32> findWoundedPart( const StrikeRules& rules, HitZone zone ) const;
 
+        /** @brief @p zone 에 부서졌거나 잘린 부위가 있으면 true 입니다(부위의 모습이 읽는다). */
+        bool isZoneBroken( const StrikeRules& rules, HitZone zone ) const;
+
         /** @brief 갈무리할 수 있는 첫 부위(잘렸거나 @p bDead, 횟수가 남음)입니다. */
         optional<int32> findCarvePart( const StrikeRules& rules, bool bDead ) const;
         /** @brief @p partIndex 의 갈무리 횟수 하나를 씁니다. 표(`BodyPartDef::_carveTable`)를 굴리는 것은 부르는 쪽입니다(전리품은 위층 `Gameplay` 다). */

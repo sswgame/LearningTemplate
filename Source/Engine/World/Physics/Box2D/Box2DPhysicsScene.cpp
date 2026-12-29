@@ -174,7 +174,14 @@ namespace sw
                 b2JointId         _jointID{};
                 PhysicsBodyHandle _bodyA{};
                 PhysicsBodyHandle _bodyB{};
+                b2Vec2            _wheelA{}; ///< Pulley 의 A 쪽 바퀴 점이다(지면 바디의 지역 자리 — 원점을 옮기면 지면 바디와 함께 간다). 아래 셋과 함께 짐이 둘인 도르래만 쓴다.
+                b2Vec2            _wheelB{};
+                float32           _minRopeLength{ 0.0f };
+                float32           _maxRopeLength{ 0.0f };
                 PhysicsJointType  _type{ PhysicsJointType::Fixed };
+
+                /** @brief 짐이 둘인 도르래입니다(제약을 `applyPulleyForces` 가 푼다). 짐이 하나면 바퀴 점까지의 거리 관절이라 Box2D 가 푼다. */
+                bool isTwoLoadPulley() const { return _type == PhysicsJointType::Pulley && _bodyB.isValid(); }
             };
 
             struct CharacterRecord
@@ -208,6 +215,24 @@ namespace sw
                 float32     _gravityScale{ 1.0f };
                 bool        _bAwake{ false };
             };
+            /** @brief 도르래 로프의 한쪽입니다 — 짐에 묶인 점, 바퀴에서 그 점으로 가는 방향(길이의 기울기), 길이. */
+            struct RopeSide
+            {
+                b2Vec2  _anchor{};
+                b2Vec2  _direction{};
+                float32 _length{ 0.0f };
+            };
+            /** @brief 짐이 둘인 도르래 @p record 의 A · B 쪽 로프를 지금 자세에서 셉니다. */
+            void computeRopeSides( const JointRecord& record, RopeSide& outSideA, RopeSide& outSideB ) const;
+            /** @brief 짐이 둘인 도르래 @p record 의 두 로프의 합입니다. */
+            float32 computeRopeLength( const JointRecord& record ) const;
+            /**
+             * @brief 짐이 둘인 도르래마다 두 로프의 합을 한계 안에 두는 장력을 이번 스텝의 힘으로 겁니다. `b2World_Step` 바로 앞에서 부른다.
+             * @details Box2D 3.2 에는 도르래 관절이 없다(2.x 의 `b2PulleyJoint` 는 3.0 에서 빠졌다). 스텝 끝의 속도(중력 · 감쇠 포함)를 내다보고 순차 충격량으로 풀어,
+             *          충격량이 아니라 힘으로 건다 — 서브 스텝마다 중력과 함께 적분돼 매달린 짐이 스텝 안에서 출렁이지 않는다.
+             * @see https://github.com/erincatto/box2d/blob/v3.2.0/src/solver.c (`b2IntegrateVelocitiesTask` — 힘은 서브 스텝마다 h 만큼 더한다)
+             */
+            void applyPulleyForces( float32 fixedDeltaTime );
             /** @brief 일부만 흐르는 걸음에서 두 바디의 유지가 나는가입니다. 온전한 걸음이면 늘 참입니다. */
             bool isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
             /** @brief 셰이프 하나를 바디에 붙입니다. 셰이프 id(체인이면 선분들)를 기록에 더합니다. */
@@ -301,6 +326,64 @@ namespace sw
             /** @brief 위치 모터(관절 스프링)의 세기입니다. 목표에 1/5 초 안팎으로 붙습니다. */
             static constexpr float32 kPositionMotorHertz        = 5.0f;
             static constexpr float32 kPositionMotorDampingRatio = 0.7f;
+            /** @brief 거리 관절의 길이 하한(m)입니다 — Box2D 는 0 이하를 거절한다. 힘을 내지 않는 도르래의 묶음 관절도 이 검사를 지난다. */
+            static constexpr float32 kMinJointLength = 0.005f;
+            /** @brief 한 스텝에 되돌리는 로프 오차의 몫입니다. 짐 위에 얹힌 바디의 무게는 이 몫으로 버틴다 — 같은 무게를 얹으면 60 Hz 에서 약 5 mm 늘어난다. */
+            static constexpr float32 kRopeCorrection = 0.5f;
+            /** @brief 도르래 장력의 반복 수입니다. 도르래 둘이 한 짐을 나눠 들 때만 두 번째부터가 뜻이 있다. */
+            static constexpr uint32 kRopeIterationCount = 8;
+
+            /** @brief 도르래에 매달린 바디 하나의 스텝 끝 예상 속도와 역질량입니다. */
+            struct RopeLoad
+            {
+                b2BodyId _bodyID{};
+                b2Vec2   _center{};
+                b2Vec2   _linearVelocity{};
+                float32  _angularVelocity{ 0.0f };
+                float32  _inverseMass{ 0.0f };
+                float32  _inverseInertia{ 0.0f };
+
+                void applyImpulse( const b2Vec2& impulse, const b2Vec2& point )
+                {
+                    _linearVelocity = b2MulAdd( _linearVelocity, _inverseMass, impulse );
+                    _angularVelocity += _inverseInertia * b2Cross( b2Sub( point, _center ), impulse );
+                }
+                b2Vec2 computePointVelocity( const b2Vec2& point ) const { return b2Add( _linearVelocity, b2CrossSV( _angularVelocity, b2Sub( point, _center ) ) ); }
+                /** @brief @p point 를 @p direction 으로 미는 단위 충격량이 그 점을 그 방향으로 얼마나 빠르게 하는지입니다. */
+                float32 computeResponse( const b2Vec2& point, const b2Vec2& direction ) const
+                {
+                    const float32 lever = b2Cross( b2Sub( point, _center ), direction );
+                    return _inverseMass * b2Dot( direction, direction ) + _inverseInertia * lever * lever;
+                }
+            };
+
+            /** @brief @p bodyID 의 칸을 찾고, 없으면 지금 상태와 이번 스텝의 중력 · 감쇠로 채워 더합니다. 칸 번호를 돌려준다. */
+            static size_t getOrCreateRopeLoad( vector<RopeLoad>& listLoad, b2BodyId bodyID, const b2Vec2& gravity, float32 deltaTime )
+            {
+                for ( size_t index = 0; index < listLoad.size(); ++index )
+                {
+                    if ( B2_ID_EQUALS( listLoad[index]._bodyID, bodyID ) )
+                        return index;
+                }
+                RopeLoad load;
+                load._bodyID           = bodyID;
+                load._center           = b2Body_GetWorldCenter( bodyID );
+                load._linearVelocity   = b2Body_GetLinearVelocity( bodyID );
+                load._angularVelocity  = b2Body_GetAngularVelocity( bodyID );
+                const float32 mass     = b2Body_GetMass( bodyID );
+                const float32 inertia  = b2Body_GetRotationalInertia( bodyID );
+                const bool    bDynamic = b2Body_GetType( bodyID ) == b2_dynamicBody && mass > 0.0f; // 일부만 흐르는 걸음에 세운 바디는 질량이 0 이다
+                if ( bDynamic )
+                {
+                    load._inverseMass    = 1.0f / mass;
+                    load._inverseInertia = inertia > 0.0f && b2Body_GetMotionLocks( bodyID ).angularZ == false ? 1.0f / inertia : 0.0f;
+                    load._linearVelocity = b2MulSV( 1.0f / ( 1.0f + deltaTime * b2Body_GetLinearDamping( bodyID ) ), load._linearVelocity );
+                    load._linearVelocity = b2MulAdd( load._linearVelocity, deltaTime * b2Body_GetGravityScale( bodyID ), gravity );
+                    load._angularVelocity /= 1.0f + deltaTime * b2Body_GetAngularDamping( bodyID );
+                }
+                listLoad.push_back( load );
+                return listLoad.size() - 1;
+            }
             /** @brief 무버 반복 수와 "더 움직이지 않는다" 로 볼 거리입니다(Box2D 무버 예제의 값). */
             static constexpr int32   kMoverIterationCount = 5;
             static constexpr float32 kMoverTolerance      = 0.01f;
@@ -495,6 +578,15 @@ namespace sw
                 outBase.collideConnected = desc._bCollideConnectedBodies;
             }
 
+            /** @brief 도르래 로프의 최소 길이입니다. 한계를 끄면 0 이다(당기기만 한다 — Jolt 씬과 같다). */
+            static float32 computeMinRopeLength( const PhysicsJointDesc2D& desc ) { return desc._bLimitsEnabled ? desc._minLimit : 0.0f; }
+
+            /** @brief 도르래 로프의 최대 길이입니다. 한계를 끄면 지을 때 길이다. */
+            static float32 computeMaxRopeLength( const PhysicsJointDesc2D& desc )
+            {
+                return desc._bLimitsEnabled ? desc._maxLimit : ( desc._anchor - desc._fixedPointA ).getLength() + ( desc._anchorB - desc._fixedPointB ).getLength();
+            }
+
             /** @brief 관절 종류에 맞는 Box2D 관절을 만듭니다. 만들지 못하는 종류(Cone)면 널 관절입니다. */
             static b2JointId createJointOfType( b2WorldId worldID, const PhysicsJointDesc2D& desc, b2BodyId bodyIDA, b2BodyId bodyIDB, const b2Vec2& anchor )
             {
@@ -520,9 +612,28 @@ namespace sw
                         break;
                     }
                     case PhysicsJointType::Cone:
-                    case PhysicsJointType::Pulley:
                     {
                         break; // createJoint 첫머리의 supportsJoint 가 이미 걸렀다
+                    }
+                    case PhysicsJointType::Pulley:
+                    {
+                        // 짐이 하나면(윈치) 바퀴 점까지의 최대 거리와 같은 식이라 거리 관절이 그대로 로프다. 짐이 둘이면 장력은 `applyPulleyForces` 가 걸고,
+                        // 이 관절은 힘 없이(스프링 0 Hz · 한계 없음) 두 짐을 한 섬으로 묶고(함께 자고 깬다) 충돌 여부를 든다.
+                        const bool         bSingleLoad = desc._bodyB.isValid() == false;
+                        const b2Vec2       anchorB     = Box2DUtil::toBox2D( bSingleLoad ? desc._fixedPointA : desc._anchorB );
+                        b2DistanceJointDef jointDef    = b2DefaultDistanceJointDef();
+                        setJointBase( jointDef.base, desc, bodyIDA, bodyIDB, anchor, anchorB, b2Rot_identity );
+                        jointDef.length       = b2MaxFloat( b2Distance( anchor, anchorB ), kMinJointLength );
+                        jointDef.enableSpring = true;
+                        jointDef.hertz        = 0.0f;
+                        jointDef.enableLimit  = bSingleLoad;
+                        if ( bSingleLoad )
+                        {
+                            jointDef.minLength = computeMinRopeLength( desc );
+                            jointDef.maxLength = computeMaxRopeLength( desc );
+                        }
+                        jointID = b2CreateDistanceJoint( worldID, &jointDef );
+                        break;
                     }
                     case PhysicsJointType::Distance:
                     {
@@ -622,6 +733,7 @@ namespace sw
         _listMovedBody.clear();
         if ( fixedDeltaTime > 0.0f )
         {
+            applyPulleyForces( fixedDeltaTime );
             b2World_Step( _worldID, fixedDeltaTime, static_cast<int32>( _settings._subStepCount2D ) );
             // 이동 이벤트는 이 스텝에 풀린 바디마다 하나다 — 이 스텝에 잠든 바디(`fellAsleep`)도 든다. 바닥 바디처럼 사용자 값이 없으면 무효 핸들이다.
             const b2BodyEvents events = b2World_GetBodyEvents( _worldID );
@@ -639,6 +751,95 @@ namespace sw
             VectorUtil::sortUnique( _listMovedBody ); // 이벤트 순서는 일꾼 수를 따를 수 있다 — 핸들 순으로 고정한다
         }
         flushEvents();
+    }
+
+    void Box2DPhysicsScene::computeRopeSides( const JointRecord& record, RopeSide& outSideA, RopeSide& outSideB ) const
+    {
+        const auto makeSide = [this]( b2BodyId bodyID, const b2Transform& localFrame, const b2Vec2& wheel )
+        {
+            RopeSide side;
+            side._anchor    = b2Body_GetWorldPoint( bodyID, localFrame.p );
+            side._direction = b2GetLengthAndNormalize( &side._length, b2Sub( side._anchor, b2Body_GetWorldPoint( _groundBodyID, wheel ) ) );
+            return side;
+        };
+        outSideA = makeSide( b2Joint_GetBodyA( record._jointID ), b2Joint_GetLocalFrameA( record._jointID ), record._wheelA );
+        outSideB = makeSide( b2Joint_GetBodyB( record._jointID ), b2Joint_GetLocalFrameB( record._jointID ), record._wheelB );
+    }
+
+    float32 Box2DPhysicsScene::computeRopeLength( const JointRecord& record ) const
+    {
+        RopeSide sideA{};
+        RopeSide sideB{};
+        computeRopeSides( record, sideA, sideB );
+        return sideA._length + sideB._length;
+    }
+
+    void Box2DPhysicsScene::applyPulleyForces( float32 fixedDeltaTime )
+    {
+        using Internal = Box2DPhysicsSceneInternal;
+        /** @brief 도르래 하나의 풀이 값이다. 장력 하나가 두 짐을 저마다의 바퀴 쪽으로 당긴다. */
+        struct RopeRow
+        {
+            RopeSide _sideA{};
+            RopeSide _sideB{};
+            size_t   _loadA{ 0 };
+            size_t   _loadB{ 0 };
+            float32  _response{ 0.0f }; ///< 단위 장력 충격량이 로프 합의 변화 속도를 줄이는 양
+            float32  _maxSpeed{ 0.0f }; ///< 최대 길이를 지키는 로프 합의 변화 속도 상한
+            float32  _minSpeed{ 0.0f }; ///< 최소 길이를 지키는 하한
+            float32  _pullImpulse{ 0.0f };
+            float32  _pushImpulse{ 0.0f }; ///< 최소 길이가 있는 로프(막대처럼 버틴다)만 0 이 아니다
+        };
+        vector<Internal::RopeLoad> listLoad;
+        vector<RopeRow>            listRow;
+        const b2Vec2               gravity = b2World_GetGravity( _worldID );
+        _joints.forEach( [&]( const JointRecord& record )
+        {
+            if ( record.isTwoLoadPulley() == false )
+                return;
+            const b2BodyId bodyIDA      = b2Joint_GetBodyA( record._jointID );
+            const b2BodyId bodyIDB      = b2Joint_GetBodyB( record._jointID );
+            const bool     bAwake       = b2Body_IsAwake( bodyIDA ) || b2Body_IsAwake( bodyIDB );
+            const bool     bBothEnabled = b2Body_IsEnabled( bodyIDA ) && b2Body_IsEnabled( bodyIDB );
+            if ( bAwake == false || bBothEnabled == false )
+                return;
+            RopeRow row;
+            computeRopeSides( record, row._sideA, row._sideB );
+            row._loadA           = Internal::getOrCreateRopeLoad( listLoad, bodyIDA, gravity, fixedDeltaTime );
+            row._loadB           = Internal::getOrCreateRopeLoad( listLoad, bodyIDB, gravity, fixedDeltaTime );
+            row._response        = listLoad[row._loadA].computeResponse( row._sideA._anchor, row._sideA._direction ) + listLoad[row._loadB].computeResponse( row._sideB._anchor, row._sideB._direction );
+            const float32 length = row._sideA._length + row._sideB._length;
+            // 넘친 길이는 몫만큼 되돌리고, 남은 길이는 이번 스텝에 다 써도 된다(Box2D 거리 한계의 speculative 와 같다).
+            const float32 slack = record._maxRopeLength - length;
+            const float32 spare = length - record._minRopeLength;
+            row._maxSpeed       = ( slack < 0.0f ? slack * Internal::kRopeCorrection : slack ) / fixedDeltaTime;
+            row._minSpeed       = -( spare < 0.0f ? spare * Internal::kRopeCorrection : spare ) / fixedDeltaTime;
+            if ( row._response > 0.0f )
+                listRow.push_back( row );
+        } );
+        for ( uint32 iteration = 0; iteration < Internal::kRopeIterationCount; ++iteration )
+        {
+            for ( RopeRow& row : listRow )
+            {
+                Internal::RopeLoad& loadA      = listLoad[row._loadA];
+                Internal::RopeLoad& loadB      = listLoad[row._loadB];
+                const float32       oldTension = row._pullImpulse - row._pushImpulse;
+                const float32       ropeSpeed  = b2Dot( loadA.computePointVelocity( row._sideA._anchor ), row._sideA._direction ) + b2Dot( loadB.computePointVelocity( row._sideB._anchor ), row._sideB._direction );
+                row._pullImpulse               = b2MaxFloat( row._pullImpulse + ( ropeSpeed - row._maxSpeed ) / row._response, 0.0f );
+                row._pushImpulse               = b2MaxFloat( row._pushImpulse + ( row._minSpeed - ropeSpeed ) / row._response, 0.0f );
+                const float32 tensionDelta     = row._pullImpulse - row._pushImpulse - oldTension;
+                loadA.applyImpulse( b2MulSV( -tensionDelta, row._sideA._direction ), row._sideA._anchor );
+                loadB.applyImpulse( b2MulSV( -tensionDelta, row._sideB._direction ), row._sideB._anchor );
+            }
+        }
+        for ( const RopeRow& row : listRow )
+        {
+            const float32 tension = ( row._pullImpulse - row._pushImpulse ) / fixedDeltaTime;
+            if ( tension == 0.0f )
+                continue;
+            b2Body_ApplyForce( listLoad[row._loadA]._bodyID, b2MulSV( -tension, row._sideA._direction ), row._sideA._anchor, true );
+            b2Body_ApplyForce( listLoad[row._loadB]._bodyID, b2MulSV( -tension, row._sideB._direction ), row._sideB._anchor, true );
+        }
     }
 
     // shortcut: Box2D v3.1 에는 상태를 뜨는 API 가 없어 선 섬은 재워 충격량을 지키고, 흐르는 바디와 같은 섬의 선 바디는 자세 · 속도만 되돌린다.
@@ -1544,10 +1745,17 @@ namespace sw
         if ( B2_IS_NULL( jointID ) )
             return PhysicsJointHandle{};
         JointRecord record;
-        record._jointID                 = jointID;
-        record._bodyA                   = desc._bodyA;
-        record._bodyB                   = desc._bodyB;
-        record._type                    = desc._type;
+        record._jointID = jointID;
+        record._bodyA   = desc._bodyA;
+        record._bodyB   = desc._bodyB;
+        record._type    = desc._type;
+        if ( record.isTwoLoadPulley() )
+        {
+            record._wheelA        = b2Body_GetLocalPoint( _groundBodyID, Box2DUtil::toBox2D( desc._fixedPointA ) );
+            record._wheelB        = b2Body_GetLocalPoint( _groundBodyID, Box2DUtil::toBox2D( desc._fixedPointB ) );
+            record._minRopeLength = Box2DPhysicsSceneInternal::computeMinRopeLength( desc );
+            record._maxRopeLength = Box2DPhysicsSceneInternal::computeMaxRopeLength( desc );
+        }
         const PhysicsJointHandle handle = PhysicsJointHandle::fromSlot( _joints.insert( record ) );
         setJointMotor( handle, desc._motor );
         return handle;
@@ -1641,9 +1849,10 @@ namespace sw
                 return b2PrismaticJoint_GetCurrentTranslation( pRecord->_jointID );
             case PhysicsJointType::Distance:
                 return b2DistanceJoint_GetCurrentLength( pRecord->_jointID );
+            case PhysicsJointType::Pulley:
+                return pRecord->isTwoLoadPulley() ? computeRopeLength( *pRecord ) : b2DistanceJoint_GetCurrentLength( pRecord->_jointID );
             case PhysicsJointType::Fixed:
             case PhysicsJointType::Cone:
-            case PhysicsJointType::Pulley:
                 return 0.0f;
         }
         return 0.0f;

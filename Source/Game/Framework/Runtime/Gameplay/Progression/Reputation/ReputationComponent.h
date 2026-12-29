@@ -53,6 +53,8 @@ namespace sw
          * @return 새 판, 복원, 이미 열림 중 하나입니다.
          */
         [[nodiscard]] GameStateInitResult initialize( const ReputationCatalog& catalog );
+        /** @brief @p leader 와 같은 카탈로그로 엽니다. 카탈로그 없이 연 것이면 거절합니다. */
+        [[nodiscard]] GameStateInitResult initializeLike( const ReputationComponent& leader );
 
         /** @brief `_bOpenAtBeginPlay` 면 `_catalogPath` 의 호감 데이터로(비었으면 카탈로그 없이) 엽니다. 데이터를 못 읽으면 열지 않습니다. */
         void onBeginPlay() override;

@@ -1520,6 +1520,12 @@ msgctxt "Dirt"
 msgid "Dirt"
 msgstr "흙"
 
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Dirty Water"
+msgid "Dirty Water"
+msgstr "더러운 물"
+
 #. Context: Content rule name
 #: game/definitions/hub/rating.contentrules.xml
 msgctxt "Dismemberment"
@@ -3141,8 +3147,8 @@ msgstr "대기 시간이 지나 채널 대기열에서 빠졌습니다"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.ChannelQueued"
-msgid "(waiting in queue)"
-msgstr "(대기 중)"
+msgid "(waiting in queue: no. {position})"
+msgstr "(대기 {position}번째)"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.ChannelRefused"
@@ -3509,6 +3515,12 @@ msgstr "회수 {item} x{amount}   {price} {currency}"
 msgctxt "HubShop.TryOn"
 msgid "Try on {item}"
 msgstr "{item} 입어 보기"
+
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Hunger"
+msgid "Hunger"
+msgstr "허기"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -6994,6 +7006,12 @@ msgstr "저기 있다!"
 msgctxt "There!"
 msgid "There!"
 msgstr "거기!"
+
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Thirst"
+msgid "Thirst"
+msgstr "갈증"
 
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml

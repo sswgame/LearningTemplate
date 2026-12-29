@@ -18,6 +18,8 @@ namespace sw
 {
     class DebugHUDRegistrySubsystem;
     class DebugHUDSectionWriter;
+    class GameObject;
+    class GameObjectManager;
 
     struct CSVTable;
     struct DebugHUDBudgetPolicy;
@@ -49,6 +51,8 @@ namespace sw
         REFLECT_BODY( DevReflect );
         /** @brief @p section 의 줄 본문을 부르고 감시 값 묶음을 뒤에 적습니다(@p writer 는 부르는 쪽이 비운다). 게임 스레드에서 부릅니다. */
         static void write( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );
+        /** @brief @p object 의 컴포넌트가 적은 감시 값을 줄로 적습니다(값이 없으면 `-`). 대상 섹션 · 대상 위 글이 함께 씁니다. */
+        static void writeObjectWatches( const GameObjectManager& manager, const GameObject& object, DebugHUDSectionWriter& writer );
         /** @brief 줄 이름에 @p filter 가 들어 있으면(대소문자 무시, 빈 거르기는 모두) true 입니다. */
         static bool matchesFilter( string_view label, string_view filter );
         /** @brief @p writer 의 줄을 CSV 표(Section · Line · Value · Warning)로 바꿉니다. */

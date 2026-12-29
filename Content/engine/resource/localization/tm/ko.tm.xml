@@ -190,6 +190,8 @@
 		<entry source="Customization values" text="꾸미기 값" />
 		<entry source="Customize (release a slider to refit)" text="꾸미기(슬라이더를 놓으면 다시 맞춘다)" />
 		<entry source="DAY {day}  {hour}:00" text="{day}일차  {hour}:00" />
+		<entry source="Danger: a sweep - jump over it" text="위험: 쓸기 - 뛰어넘는다" />
+		<entry source="Danger: a thrust - roll into it" text="위험: 찌르기 - 파고들어 구른다" />
 		<entry source="Data preset (scene use)" text="데이터 프리셋(씬에서 씀)" />
 		<entry source="Debug" text="디버그" />
 		<entry source="Debug HUD" text="디버그 HUD" />

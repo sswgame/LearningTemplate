@@ -67,6 +67,7 @@ namespace sw
         , _listSent{}
         , _listJoining{}
         , _listSentMark{}
+        , _listSentRaising{}
         , _writer{}
         , _pPeers{ nullptr }
     {
@@ -79,6 +80,7 @@ namespace sw
         _listSent.clear();
         _listJoining.clear();
         _listSentMark.clear();
+        _listSentRaising.clear();
     }
 
     NetHandleResult PartyReplicationServer::receive( NetMessageKey<PartyNetMarkRequestMessage>, const NetMessageContext& context, const PartyNetMark& body )
@@ -103,6 +105,17 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
+    NetHandleResult PartyReplicationServer::receive( NetMessageKey<PartyNetRaisingRequestMessage>, const NetMessageContext& context, const RaisingNetRequest& body )
+    {
+        Event event;
+        event._raising      = body;
+        event._connectionID = context._connectionID;
+        event._type         = EventType::Raising;
+        if ( _listEvent.size() < kMaxQueuedCommand )
+            _listEvent.push_back( std::move( event ) );
+        return NetHandleResult::Handled;
+    }
+
     void PartyReplicationServer::onPeerEnteredWorld( int32 connectionID )
     {
         Event event;
@@ -121,6 +134,8 @@ namespace sw
 
     void PartyReplicationServer::apply( CoopGroupComponent& group, const Event& event )
     {
+        if ( event._type == EventType::Entered || event._type == EventType::Left )
+            (void)VectorUtil::removeSingleBy<&SentRaising::_connectionID>( _listSentRaising, event._connectionID ); // 다시 들어온 연결은 처음부터 받는다
         if ( event._type == EventType::Entered )
         {
             if ( group.join( event._connectionID, _pPeers->getConnectionPrincipal( event._connectionID ) ).has_value() == false )
@@ -151,7 +166,14 @@ namespace sw
             (void)group.placePing( event._connectionID, event._mark._type, pManager->getWorldOrigin().toLocal( event._mark._position ), target );
             return;
         }
-        const optional<uint32>      seat   = group.findSeatOf( event._connectionID );
+        const optional<uint32> seat = group.findSeatOf( event._connectionID );
+        if ( event._type == EventType::Raising )
+        {
+            RaisingComponent* const pRaising = seat.has_value() ? group.findRaising( *seat ) : nullptr;
+            if ( pRaising != nullptr )
+                (void)pRaising->executeRequest( event._raising ); // 거절은 바뀌지 않은 상태로 보인다
+            return;
+        }
         const PartyComponent* const pParty = seat.has_value() ? group.findParty( *seat ) : nullptr;
         if ( pParty == nullptr )
             return;
@@ -179,6 +201,7 @@ namespace sw
             apply( group, event );
         }
         _listEvent.clear();
+        sendRaising( group );
         // 팀 표식은 자리에 앉은 연결에만 보낸다. 새로 들어온 연결 때문에 `_listJoining` 을 보므로 편성 보내기보다 먼저 돈다.
         vector<CoopPing> listMark = group.collectMarks();
         if ( listMark.size() > PartyNetLimit::kMaxMark )
@@ -226,11 +249,37 @@ namespace sw
         _listJoining.clear();
     }
 
+    void PartyReplicationServer::sendRaising( const CoopGroupComponent& group )
+    {
+        vector<int32> listTarget;
+        _pPeers->collectInWorld( listTarget );
+        for ( const int32 connectionID : listTarget )
+        {
+            const optional<uint32>        seat     = group.findSeatOf( connectionID );
+            const RaisingComponent* const pRaising = seat.has_value() ? group.findRaising( *seat ) : nullptr;
+            if ( pRaising == nullptr )
+                continue;
+            RaisingNetState    state = pRaising->makeNetState();
+            SentRaising* const pSent = VectorUtil::findBy<&SentRaising::_connectionID>( _listSentRaising, connectionID );
+            if ( pSent != nullptr && pSent->_state == state )
+                continue;
+            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetRaisingStateMessage>( state ) == false )
+                continue;
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) ); // 끊겼으면 보낼 곳이 없다
+            if ( pSent != nullptr )
+                pSent->_state = std::move( state );
+            else
+                _listSentRaising.push_back( SentRaising{ std::move( state ), connectionID } );
+        }
+    }
+
     PartyReplicationClient::PartyReplicationClient()
         : _listSeat{}
         , _listCommand{}
         , _listMark{}
         , _listOutgoingMark{}
+        , _listOutgoingRaising{}
+        , _raising{}
         , _writer{}
         , _pPeers{ nullptr }
         , _ownSeat{ 0 }
@@ -253,6 +302,13 @@ namespace sw
         _bFresh     = SW_FALSE;
         _bFreshMark = SW_FALSE;
         _listMark.clear();
+        _raising.reset();
+    }
+
+    NetHandleResult PartyReplicationClient::receive( NetMessageKey<PartyNetRaisingStateMessage>, const NetMessageContext& /*context*/, const RaisingNetState& body )
+    {
+        _raising = body;
+        return NetHandleResult::Handled;
     }
 
     NetHandleResult PartyReplicationClient::receive( NetMessageKey<PartyNetStateMessage>, const NetMessageContext& /*context*/, const PartyStateBody& body )
@@ -271,6 +327,23 @@ namespace sw
         _bFresh = SW_FALSE;
         _listMark.clear();
         _bFreshMark = SW_FALSE;
+        _raising.reset();
+    }
+
+    void PartyReplicationClient::updateRaising( const CoopGroupComponent& group )
+    {
+        RaisingComponent* const pRaising = group.findRaising( 0 );
+        if ( pRaising == nullptr )
+            return;
+        if ( _raising.has_value() )
+            pRaising->applyNetState( *_raising );
+        _listOutgoingRaising.clear();
+        pRaising->takeOutgoing( _listOutgoingRaising );
+        for ( const RaisingNetRequest& request : _listOutgoingRaising )
+        {
+            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetRaisingRequestMessage>( request ) )
+                (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다
+        }
     }
 
     void PartyReplicationClient::update( CoopGroupComponent& group )
@@ -278,6 +351,7 @@ namespace sw
         GameObjectManager* const pManager = group.findMutableManager();
         if ( _pPeers == nullptr || pManager == nullptr )
             return;
+        updateRaising( group );
         _listCommand.clear();
         for ( uint32 seat = 0; seat < group.getSeatCount(); ++seat )
         {

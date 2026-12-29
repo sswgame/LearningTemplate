@@ -20,6 +20,10 @@
 	<Expect watch="Coop.HumanCount" target="VillageState" equals="2"/>
 	<Expect watch="QuestLog.Status" target="PlayerController" key="meadow_forage" is="Active"/>
 	<Expect watch="QuestLog.Status" target="CoopPlayer1" key="meadow_forage" is="Active"/>
+	<!-- 접속이 세운 둘째 플레이어의 육성 · 평판은 첫 자리와 같은 정의로 열린다 -->
+	<DevCommand line="raise.perform CoopPlayer1 run"/>
+	<Expect watch="Raising.Stat" target="CoopPlayer1" key="stamina" equals="5"/>
+	<Expect watch="Raising.Stat" target="PlayerController" key="stamina" equals="0"/>
 	<Expect watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="0"/>
 	<DevCommand line="coop.use VillageState 2 HerbBundleA"/>
 	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="1" timeoutFrames="10"/> <!-- 첫 차례는 첫 자리 -->
@@ -56,5 +60,7 @@
 	<DevCommand line="coop.join VillageState 2"/>
 	<Expect watch="Inventory.ItemCount" target="CoopPlayer1" key="herb_wild" equals="1"/>
 	<Expect watch="QuestLog.Status" target="CoopPlayer1" key="meadow_forage" is="Completed"/>
+	<Expect watch="Raising.Stat" target="CoopPlayer1" key="stamina" equals="5"/>
+	<DevCommand line="raise.perform CoopPlayer1 play"/> <!-- 정의도 되살린 뒤 다시 이어받았다 -->
 	<Pass/>
 </Scenario>

@@ -61,7 +61,10 @@ namespace sw
          */
         static void collectNear( const GameObjectManager& manager, const float3& center, float32 radius, vector<Component*>& outListKey );
 
-        /** @brief 감지 · 이동 · 공격 한 걸음입니다. 게임 스레드, 틱 밖(프레임 시스템 · 테스트). */
+        /**
+         * @brief 감지 · 이동 · 공격 한 걸음입니다. 게임 스레드, 틱 밖(프레임 시스템 · 테스트).
+         * @details 같은 오브젝트에 내비메시 에이전트(`NavMeshAgentComponent`, `SteerOnly`)가 있으면 벽을 돌아가고, 없으면 곧장 간다.
+         */
         void update( GameObjectManager& manager );
 
         /**
@@ -87,6 +90,13 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
+        /** @brief `update` 의 감지 · 이동 · 공격입니다. 쫓아가는 중이면 true 이고, 아니면 `update` 가 내비메시 에이전트를 세웁니다. */
+        bool advance( GameObjectManager& manager );
+        /**
+         * @brief 이번 걸음에 @p speed 로 @p goal 쪽으로 옮길 만큼입니다. 에이전트가 있으면 그 속도를, 없으면 곧은 방향을 씁니다.
+         * @details 에이전트가 닿을 수 없는 자리면 그 자리를 잊고 0 입니다.
+         */
+        float3 updateStep( const float3& eye, const float3& goal, float32 speed );
         /** @brief 감각 기억에서 쫓을 자리를 고르고, 공격 거리 안에서 보이는 가장 가까운 대상을 돌려줍니다(없으면 nullptr). */
         GameObject* pickGoal( GameObjectManager& manager, const float3& eye );
         /** @brief 감지한 대상 가운데 나를 보고 있는 것이 있으면 true 입니다. */
@@ -112,7 +122,7 @@ namespace sw
         GameObject* pickSmell( GameObjectManager& manager, const float3& eye );
         /** @brief @p from 에서 @p to 로 걸어 새로 밟은 함정의 피해를 받습니다. */
         void stepOnTrap( GameObjectManager& manager, const float3& from, const float3& to );
-        /** @brief 살아 있는지에 맞춰 메시를 보이거나 숨깁니다. */
+        /** @brief 살아 있는지에 맞춰 메시를 보이거나 숨기고, 죽은 몸을 군중에서 뺍니다(보이지 않는 몸을 산 무리가 돌아가지 않게). */
         void showState();
         /** @brief 같은 오브젝트의 절단 컴포넌트로 몸 영역 @p region 을 떨어뜨립니다. 빈 이름이면 아무것도 하지 않습니다. */
         void severRegion( const hashed_string& region );

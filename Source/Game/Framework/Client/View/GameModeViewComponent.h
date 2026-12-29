@@ -340,6 +340,10 @@ namespace sw
         static MeshComponent* placeBody( GameObjectManager& manager, const GameObjectHandle& body, const AbsolutePosition& center, const float3& scale );
         /** @brief 씬에 둔 오브젝트 @p object 의 뿌리 장면 컴포넌트를 크기 @p scale · 가운데 @p center(절대 자리)로 둡니다. 보이기는 건드리지 않는다. 오브젝트나 뿌리가 없으면 아무 일도 하지 않습니다. */
         static void placeRoot( GameObjectManager& manager, const GameObjectHandle& object, const AbsolutePosition& center, const float3& scale );
+        /** @brief 씬에 둔 오브젝트 @p object 를 @p center(절대 자리)로 옮기고 그 VFX 를 처음부터 틉니다. 오브젝트나 VFX 가 없으면 false 입니다. */
+        static bool playEffect( GameObjectManager& manager, const GameObjectHandle& object, const AbsolutePosition& center );
+        /** @brief 상태 @p bActive 가 켜지는 순간에만 `playEffect` 합니다. @p bShown 은 지난 프레임의 상태이고 여기서 고친다. 새로 틀었으면 true 입니다. */
+        static bool playEffectOnStart( GameObjectManager& manager, const GameObjectHandle& object, const AbsolutePosition& center, bool bActive, uint8& bShown );
         /** @brief 씬에 둔 몸 @p body 의 메시를 숨깁니다. 몸이 없으면 아무 일도 하지 않습니다. */
         static void hideBody( GameObjectManager& manager, const GameObjectHandle& body );
         void        onRegister( GameObjectManager& manager ) override;

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  길드 협동 보스의 서버 판정 2 인(리슨 호스트) — `py -3 -m Scripts squad-guild-session run` 이 `squad_guild_client` 와 함께 띄운다. 무대 maps/gameplay/squad_battle.
+  호스트는 쏘지 않고 한 판을 끝낸다(나머지 분대원만 쏜다). 혼자면 1 위이고, 계속 쏜 클라이언트의 판을 서버가 다시 돌려 더 큰 피해를 내면 2 위로 밀린다.
+  클라이언트가 다 보고 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 판을 이어 준다.
+-->
+<Scenario name="game.testbed.netpair.squad_guild_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Intent pawn="Player" buttons="Squad.Mode" frames="2"/>
+	<WaitUntil watch="Squad.Mode" target="Player" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="4"/>
+	<Intent pawn="Player" buttons="Squad.Mode" frames="2"/>
+	<WaitUntil watch="Squad.Mode" target="Player" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="4"/>
+	<Intent pawn="Player" buttons="Squad.Mode" frames="2"/>
+	<WaitUntil watch="Squad.Mode" target="Player" equals="3" timeoutFrames="30"/>
+	<Intent pawn="Player" buttons="Squad.Start" frames="2"/>
+	<WaitUntil watch="Squad.Running" target="Player" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Squad.Running" target="Player" equals="0" timeoutFrames="300"/>
+	<WaitUntil watch="Squad.GuildBest" target="Player" atLeast="1" timeoutFrames="30"/>
+	<WaitUntil watch="Squad.GuildRank" target="Player" equals="2" timeout="180"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="120"/>
+	<Pass/>
+</Scenario>

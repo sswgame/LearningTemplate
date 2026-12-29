@@ -7,6 +7,7 @@
  *          - 자리: 아바타의 자리는 서버가 움직인 폰의 자리다(`HubPawnReplicationComponent` — 클라이언트는 조종 의도만 보낸다). 규칙은 그 자리가 허브 경계 안이고 걸음 · 탑승의
  *            속도 한도(`_moveSpeed` · `_rideSpeed`)로 갈 수 있는 거리인지 다시 본다 — 순간이동 · 발사처럼 이동기 밖에서 옮긴 자리를 규칙이 받지 않는다(심층 방어).
  *          - 보상: 짐승을 쓰러뜨리면 경험을 나눔 거리 안의 파티원에게 똑같이(올림) 나누고 동전은 마지막으로 친 사람이 갖는다. 경험이 단계표(`_listLevelExperience`)를 넘으면 레벨이 오른다.
+ *          - 전리품: 쓰러지거나 캐인 것은 `takeHarvests` 가 내주고, 아이템은 서버 링크가 그 줄의 표(`HubPlacement::_lootTable`)를 굴려 준다. 짐승의 것은 바닥에 떨어지고 버섯은 캔 사람의 가방에 든다.
  *          - 파티: 초대 → 수락. 초대한 쪽이 파티가 없으면 새로 만들고 이끈다. 이끄는 사람이 떠나면 남은 첫 사람이 이끈다. 한 사람만 남으면 파티가 풀린다.
  *          - 상용 MMO 의 이름 · 내용을 따르지 않는다 — 장르의 접속 → 전투/생활 → 보상 · 성장 → 저장 후 재접속 루프만 보인다.
  */
@@ -21,7 +22,11 @@
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
+
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallFunctionRate.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
@@ -68,6 +73,15 @@ namespace sw
         HubPlacementType _type{ HubPlacementType::Creature };
         PROPERTY()
         float3 _position{};
+        PROPERTY( Tooltip = "Loot table of the rules' loot catalog rolled when it is felled or gathered (None: no items)" )
+        hashed_string _lootTable{};
+    };
+
+    /** @brief 쓰러지거나 캐인 것 하나와 그렇게 한 아바타입니다. */
+    struct HubHarvest
+    {
+        HubPlacement _def{};
+        uint32       _avatarID{ 0 };
     };
 
     /**
@@ -77,6 +91,8 @@ namespace sw
     struct HubRules
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxGroundItem = static_cast<int32>( kHubNetIDRanges._pickups.getCount() ); ///< 바닥에 함께 놓일 수 있는 수. 복제 칸 수와 같다
 
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a strike lands" )
         float32 _attackRange{ 3.0f };
@@ -119,6 +135,14 @@ namespace sw
         float32 _partyShareRange{ 30.0f };
         PROPERTY( Min = 1.0, Tooltip = "How often the server writes the profiles of everyone online", Units = s )
         Duration _autosave{ Duration::fromSeconds( 30 ) };
+        PROPERTY( Min = 1.0, Tooltip = "How long an item stays on the ground before the server removes it", Units = s )
+        Duration _groundItemLifetime{ Duration::fromSeconds( 1800 ) };
+        PROPERTY( Min = 1, Max = kMaxGroundItem, Tooltip = "Most items lying on the ground at once - the oldest is removed first" )
+        int32 _groundItemCapacity{ 128 };
+        PROPERTY( Tooltip = "Loot catalog holding the tables the placements name" )
+        AssetRef<LootCatalog> _loot{};
+        PROPERTY( Tooltip = "Prefab that shows an item lying on the ground (PickupComponent)" )
+        AssetRef<PrefabAsset> _lootPrefab{};
         /** @brief 새 계정이 서는 시작 자리입니다(차례가 앞선 빈 자리부터 — `HubSimulation::chooseAvatarStart`). */
         PROPERTY( Required )
         vector<RespawnSpawnPoint> _listAvatarStart{};
@@ -236,6 +260,9 @@ namespace sw
         HubActionResult acceptPartyInvite( uint32 avatarID, uint32 leaderAvatarID );
         HubActionResult leaveParty( uint32 avatarID );
 
+        /** @brief 지난번 뒤로 쓰러지거나 캐인 것을 내주고 비웁니다. 아이템을 주는 쪽(서버 링크)이 부릅니다. */
+        vector<HubHarvest> takeHarvests();
+
         /** @brief 재사용 대기와 다시 나기를 흘립니다. */
         void update( float32 deltaSeconds );
 
@@ -283,6 +310,7 @@ namespace sw
         unordered_map<uint32, HubAvatar> _mapAvatar;
         unordered_map<uint32, HubParty>  _mapParty;
         vector<HubPlacementState>        _listPlacement;
+        vector<HubHarvest>               _listHarvest; ///< 아직 내주지 않은 것
         IDAllocator<uint32>              _avatarIDAllocator;
         IDAllocator<uint32>              _partyIDAllocator;
     };

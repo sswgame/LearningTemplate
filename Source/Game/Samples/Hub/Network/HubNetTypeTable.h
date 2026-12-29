@@ -24,7 +24,8 @@ namespace sw
         NetObjectIDRange _placements{ 100000, 100000 + 1024 };
         NetObjectIDRange _mounts{ 200000, 200000 + 8 };
         NetObjectIDRange _gimmicks{ 300000, 300000 + kGimmickNetObjectSpan };
-        NetObjectIDRange _pickups{ 400000, 400000 + 256 }; ///< 바닥에 함께 놓여 보일 수 있는 수
+        NetObjectIDRange _pickups{ 400000, 400000 + 256 };  ///< 바닥에 함께 놓여 보일 수 있는 수
+        NetObjectIDRange _tameables{ 500000, 500000 + 64 }; ///< 씬에 둘 수 있는 길들일 수 있는 생물 수
     };
     inline constexpr HubNetIDRanges kHubNetIDRanges{};
     static_assert( NetObjectIDRange::isDisjoint( StructRows<HubNetIDRanges, NetObjectIDRange>::copy( kHubNetIDRanges )._arrRow ), "허브 복제 오브젝트 id 범위가 겹친다" );
@@ -59,6 +60,7 @@ namespace sw
         NetReplicatedTypeDesc<struct HubMountNetType, 6, struct HubPawnPose, HubNetReceiver::HubSnapshot>,
         NetReplicatedTypeDesc<struct HubGimmickNetType, 7, void, HubNetReceiver::HubSnapshot>, // 조각마다 스키마 해시를 싣는다(`GimmickSnapshotCodec`)
         NetReplicatedTypeDesc<struct HubPickupNetType, 8, struct HubPickupState, HubNetReceiver::HubSnapshot>,
+        NetReplicatedTypeDesc<struct HubTameableNetType, 9, struct HubTameableState, HubNetReceiver::HubSnapshot>,
         NetReplicatedTypeDesc<struct ShooterPawnNetType, 16, struct ShooterPawnNetState, HubNetReceiver::ShooterSnapshot>,
         NetReplicatedTypeDesc<struct ShooterEnemyNetType, 17, struct ShooterEnemyNetState, HubNetReceiver::ShooterSnapshot>,
         NetReplicatedTypeDesc<struct ShooterOwnerNetType, 18, struct ShooterOwnerNetState, HubNetReceiver::OwnerState>,

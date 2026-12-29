@@ -22,7 +22,7 @@
 		<node id="3" name="HeroDemo">
 			<GameObject _schemaVersion="0" _name="HeroDemo" _bActive="true">
 				<_listComponent>
-					<HeroShooterDemoComponent _localID="5093817264100117001" _seasonDay="5" _seatCount="2" _music="guid:6f437449e89f41918fdb9f6b90c298a7" _executionUltimateHits="2" _reviveUltimateHits="1" _maxReviveCharges="1">
+					<HeroShooterDemoComponent _localID="5093817264100117001" _seasonDay="5" _seatCount="2" _opponentSeatCount="1" _music="guid:6f437449e89f41918fdb9f6b90c298a7" _executionUltimateHits="2" _reviveUltimateHits="1" _maxReviveCharges="1">
 						<_rosterRules _ultimateKeptOnSwap="0.3" _bUniqueHero="true">
 							<_listHero>
 								<HeroDef _id="anvil" _role="tank">
@@ -38,6 +38,11 @@
 							<_listRoleLimit>
 								<HeroRoleLimit _role="tank" _max="1" />
 							</_listRoleLimit>
+							<!-- 역할 상성: 탱커는 지원을 몰아치고 지원은 탱커를 뚫지 못한다 -->
+							<_listRoleDamage>
+								<HeroRoleDamage _role="tank" _targetRole="support" _damageScale="1.5" />
+								<HeroRoleDamage _role="support" _targetRole="tank" _damageScale="0.5" />
+							</_listRoleDamage>
 						</_rosterRules>
 						<_eventRules _duration="600" _goal="10" _bonusGoal="2">
 							<_listTierContribution>

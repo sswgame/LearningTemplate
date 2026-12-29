@@ -76,6 +76,12 @@
 			                             _bagSlotCount="16"
 			                             _pickupPrefab="guid:77fdfc50f84147fdabbf189c6c4f647c"
 			                             _pickupReach="3" />
+			<!-- 서버 폰의 의도로 곁의 생물을 길들이고 먹이고 명령한다. 먹이는 위 가방에서 나간다. -->
+			<TamerComponent _localID="7316402985517324471" _componentName="TamerComponent"
+			                _bActive="true"
+			                _tameButton="Taming.Tame"
+			                _feedButton="Taming.Feed"
+			                _orderButton="Hub.CreatureOrder" />
 			<!-- 벽 · 기둥에 가린 몸만 반투명 단색으로 비친다(렌더러 실루엣 패스). 남의 폰(동료)도 같은 프리팹이라 함께 보인다. -->
 			<OcclusionSilhouetteComponent _localID="7301845190553412000" _componentName="OcclusionSilhouetteComponent"
 			                              _bActive="true"

@@ -80,7 +80,7 @@ namespace sw
     bool RaisingScreenComponent::performActivity( const hashed_string& id, int32 /*argument*/ )
     {
         RaisingComponent* const pSubject = findSubject();
-        return pSubject != nullptr && pSubject->perform( id ) == RaisingResult::Done; // 거절은 다시 만든 줄(칸 · 휴식)로 보인다
+        return pSubject != nullptr && pSubject->submitActivity( id ); // 거절은 다시 만든 줄(칸 · 휴식)로 보인다
     }
 
     RaisingComponent* RaisingScreenComponent::findSubject() const

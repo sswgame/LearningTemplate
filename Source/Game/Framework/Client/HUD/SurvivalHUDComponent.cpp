@@ -59,6 +59,10 @@ namespace sw
         hashed_string _woundNeed{ "wound" };
         PROPERTY( DefaultName, Category = "HUD", DisplayName = "Infection Need", Tooltip = "Need of the survivor shown as the infection bar" )
         hashed_string _infectionNeed{ "infection" };
+        PROPERTY( DefaultName, Category = "HUD", DisplayName = "Hunger Need", Tooltip = "Need of the survivor shown as the hunger bar" )
+        hashed_string _hungerNeed{ "hunger" };
+        PROPERTY( DefaultName, Category = "HUD", DisplayName = "Water Need", Tooltip = "Need of the survivor shown as the thirst bar" )
+        hashed_string _waterNeed{ "thirst" };
 
         PROPERTY( NoSave )
         unique_ptr<SurvivalHUDViewModel> _viewModel;
@@ -116,6 +120,8 @@ namespace sw
         hud.setRatio( hud._healthRatio, pNeeds != nullptr ? pNeeds->getRatio( _healthNeed ) : 1.0f );
         hud.setRatio( hud._woundRatio, pNeeds != nullptr ? pNeeds->getRatio( _woundNeed ) : 1.0f );
         hud.setRatio( hud._infectionRatio, pNeeds != nullptr ? pNeeds->getRatio( _infectionNeed ) : 1.0f );
+        hud.setRatio( hud._hungerRatio, pNeeds != nullptr ? pNeeds->getRatio( _hungerNeed ) : 1.0f );
+        hud.setRatio( hud._waterRatio, pNeeds != nullptr ? pNeeds->getRatio( _waterNeed ) : 1.0f );
     }
 } // namespace sw
 

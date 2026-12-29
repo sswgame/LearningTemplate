@@ -6,17 +6,22 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/SecureRandom.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/Deadline.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+#include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -31,6 +36,7 @@ namespace sw
          *        보이는 움직임은 폰 복제(`HubPawnReplicationComponent`)가 틱마다 싣는다.
          */
         constexpr float32  kAvatarInterestStep = 1.0f;
+        constexpr uint32   kLootSeedSalt       = 0x4C6F6F74u;                ///< 전리품 난수를 같은 씨앗의 다른 난수와 가른다
         constexpr Duration kReplacedFlush      = Duration::fromSeconds( 2 ); ///< 같은 계정이 다시 붙어 닫는 앞 연결에 남은 신뢰 메시지(행동 결과)를 비울 시간
 
         AbsolutePosition makeInterestPosition( const float3& position )
@@ -58,6 +64,10 @@ namespace sw
         , _listLoadScratch{}
         , _listStateScratch{}
         , _bagWriter{}
+        , _groundItems{}
+        , _pLoot{}
+        , _lootRandom{ DeterministicRandom32::deriveSeed( static_cast<uint32>( SecureRandom::nextUint64() ), kLootSeedSalt ) }
+        , _loadedGround{}
         , _mapPublished{}
         , _listSubscription{}
         , _stats{}
@@ -68,6 +78,8 @@ namespace sw
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
         , _autosaveTimer{}
+        , _bGroundReady{ SW_FALSE }
+        , _bGroundLoadDue{ SW_FALSE }
     {
     }
 
@@ -76,9 +88,11 @@ namespace sw
         shutdown();
     }
 
-    bool HubServerLink::initialize( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef, HubServiceStoreSource storeSource )
+    bool HubServerLink::initialize( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef, HubServiceStoreSource storeSource, GameObjectManager& manager )
     {
         if ( storeSource.isBound() == false || _world.initialize( rules ) == false )
+            return false;
+        if ( loadLoot() == false )
             return false;
         if ( StreamingCellGrid::tryCreate( gridDef, _grid ) == false )
         {
@@ -105,6 +119,8 @@ namespace sw
         if ( _sessionKick.open( peers, router, _minSessionKickVote, _maxSessionKickBan ) == false )
             return false;
         _profiles.linkStoreSource( std::move( storeSource ) );
+        _groundItems.linkScene( manager );
+        reloadGround();
         _pPeers  = &peers;
         _pRouter = &router;
         _autosaveTimer.start( rules._autosave );
@@ -148,6 +164,88 @@ namespace sw
         {
             completeAdmission( load );
         }
+        HubGroundUpdate ground = _profiles.takeGroundUpdate();
+        if ( ground._loadedRecord.has_value() )
+            _loadedGround = std::move( ground._loadedRecord );
+        if ( ground._bLost == SW_FALSE )
+            return;
+        // 저장소의 바닥 · 진행이 정본이다. 바닥은 다시 읽어 세우고, 버리거나 주운 사람은 다시 접속해 저장된 가방을 읽는다
+        reloadGround();
+        for ( const uint64 accountID : ground._listFailedAccount )
+        {
+            const int32 connectionID = findConnection( accountID );
+            if ( connectionID >= 0 )
+                disconnectPlayer( connectionID, NetLinger::none() );
+        }
+    }
+
+    void HubServerLink::reloadGround()
+    {
+        _bGroundReady   = SW_FALSE;
+        _bGroundLoadDue = SW_TRUE;
+        _loadedGround.reset();
+        _groundItems.removeAll();
+    }
+
+    bool HubServerLink::loadLoot()
+    {
+        const HubRules& rules = _world.getRules();
+        _pLoot.reset();
+        for ( const HubPlacement& placement : rules._listPlacement )
+        {
+            if ( placement._lootTable.empty() )
+                continue;
+            if ( _pLoot == nullptr )
+                _pLoot = rules._loot.load();
+            const bool bTable = _pLoot != nullptr && _pLoot->find( placement._lootTable ) != nullptr;
+            if ( bTable && rules._lootPrefab.empty() == false )
+                continue;
+            SW_LOG_ERROR_ID( "Hub.LootMissing", "[Hub] 전리품 표 '%#' 가 카탈로그 '%#' 에 없거나 바닥에 놓을 프리팹(_lootPrefab)이 없다", placement._lootTable.c_str(), rules._loot.path().c_str() );
+            return false;
+        }
+        return true;
+    }
+
+    CharacterEquipmentComponent* HubServerLink::findBag( uint32 avatarID ) const
+    {
+        for ( const auto& entry : _mapAgent )
+        {
+            CharacterEquipmentComponent* const pBag = entry.second._bag._equipment.get();
+            if ( entry.second._pAgent->_avatarID == avatarID && pBag != nullptr )
+                return pBag->isStarted() ? pBag : nullptr;
+        }
+        return nullptr;
+    }
+
+    void HubServerLink::giveLoot()
+    {
+        const string& prefabPath = _world.getRules()._lootPrefab.path();
+        for ( const HubHarvest& harvest : _world.takeHarvests() )
+        {
+            ItemStackList items;
+            if ( harvest._def._lootTable.empty() || _pLoot->roll( harvest._def._lootTable, _lootRandom, items ) == false )
+                continue;
+            CharacterEquipmentComponent* const pBag = harvest._def._type == HubPlacementType::Herb ? findBag( harvest._avatarID ) : nullptr;
+            for ( const ItemStack& stack : items.getItems() )
+            {
+                if ( pBag == nullptr || pBag->receiveItem( stack._itemID, stack._count ) != ItemGrantResult::Granted )
+                    _groundItems.drop( prefabPath, stack, AbsolutePosition{ harvest._def._position } );
+            }
+        }
+    }
+
+    void HubServerLink::updateGroundItems()
+    {
+        if ( _loadedGround.has_value() )
+        {
+            _groundItems.spawnAll( *_loadedGround );
+            _loadedGround.reset();
+            _bGroundReady = SW_TRUE;
+        }
+        if ( _bGroundReady == SW_FALSE )
+            return;
+        giveLoot(); // 바닥이 선 뒤에 준다. 그 전에 놓으면 저장된 바닥을 세울 때 거두어진다
+        _groundItems.removeExpired( DeterministicRunUtil::nowUnixMilliseconds(), _world.getRules()._groundItemLifetime, _world.getRules()._groundItemCapacity );
     }
 
     void HubServerLink::flushProfiles()
@@ -172,14 +270,30 @@ namespace sw
             return;
         _world.update( deltaSeconds );
         pollProfiles();
+        if ( _bGroundLoadDue == SW_TRUE && _profiles.requestGroundLoad() )
+            _bGroundLoadDue = SW_FALSE;
         for ( const auto& entry : _mapAgent )
         {
             if ( _world.consumeDirtyFlag( entry.second._pAgent->_avatarID ) )
                 sendProgress( *entry.second._pAgent );
         }
         syncBags();
+        vector<int32> listUnreadable; // 끊기는 `_mapAgent` 을 바꾼다 — 다 돈 뒤에 한다
+        for ( const auto& entry : _mapAgent )
+        {
+            if ( entry.second._bag._bUnreadable == SW_TRUE )
+                listUnreadable.push_back( entry.first );
+        }
+        for ( const int32 connectionID : listUnreadable )
+        {
+            disconnectPlayer( connectionID, NetLinger::none() );
+        }
         if ( _autosaveTimer.updateRepeat( GameSeconds{ deltaSeconds }, _world.getRules()._autosave, true ) )
+        {
             saveAll();
+            if ( _bGroundReady == SW_FALSE && _loadedGround.has_value() == false )
+                _bGroundLoadDue = SW_TRUE; // 읽지 못한 바닥을 다시 읽는다
+        }
         publishNetObjects();
         _replicator.update( deltaSeconds );
     }
@@ -208,7 +322,7 @@ namespace sw
         if ( target.isActive() == false )
             return target;
         AdmittedPlayer& player = iter->second;
-        (void)syncBag( connectionID, player ); // 폰을 다시 세웠으면 앞 폰의 마지막 가방을 먼저 적는다. 읽지 못한 가방은 새 폰에서 다시 판정한다
+        syncBag( connectionID, player ); // 폰을 다시 세웠으면 앞 폰의 마지막 가방을 먼저 적는다. 읽지 못한 가방은 새 폰에서 다시 판정한다
         player._bag            = PlayerBag{};
         player._bag._equipment = WeakRef<CharacterEquipmentComponent>{ equipment };
         vector<uint8> bagBytes = _world.findAvatar( avatarID )->_profile._bag; // 들인 접속에는 아바타가 있다
@@ -217,14 +331,14 @@ namespace sw
         return target;
     }
 
-    bool HubServerLink::syncBag( int32 connectionID, AdmittedPlayer& player )
+    void HubServerLink::syncBag( int32 connectionID, AdmittedPlayer& player )
     {
         PlayerBag&                         bag        = player._bag;
         CharacterEquipmentComponent* const pEquipment = bag._equipment.get();
         const HubAvatar* const             pAvatar    = _world.findAvatar( player._pAgent->_avatarID );
         const bool                         bStarted   = pEquipment != nullptr && pEquipment->isStarted();
         if ( bStarted == false || pAvatar == nullptr )
-            return true;
+            return;
         const bool bFirst    = bag._bOpened == SW_FALSE;
         const bool bRestored = pAvatar->_profile._bag.empty() || pEquipment->getDeferredStateRestore().isFreshGame() == false;
         if ( bFirst && bRestored == false )
@@ -232,7 +346,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Hub.BagUnreadable", "[Hub] 계정 %# 의 저장된 가방(%# 바이트)을 읽지 못했다 - 빈 가방으로 덮지 않고 접속을 끊는다", pAvatar->_accountID,
                              static_cast<uint32>( pAvatar->_profile._bag.size() ) );
             bag._equipment.reset();
-            return false;
+            bag._bUnreadable = SW_TRUE;
+            return;
         }
         const InventoryCommandReport& report            = pEquipment->getLastReport();
         const uint32                  bagRevision       = pEquipment->requireBag().getRevision();
@@ -251,6 +366,8 @@ namespace sw
             bag._sentReportCount = report._count;
         if ( bItemsChanged )
             bag._bStatePending = SW_TRUE;
+        if ( bItemsChanged && bFirst == false )
+            player._bBagChanged = SW_TRUE;
         bag._bOpened           = SW_TRUE;
         bag._bagRevision       = bagRevision;
         bag._equipmentRevision = equipmentRevision;
@@ -258,7 +375,7 @@ namespace sw
 
         const bool bNothingToSend = bag._bStatePending == SW_FALSE && report._count == bag._sentReportCount;
         if ( bNothingToSend || _pPeers->isInWorld( connectionID ) == false )
-            return true; // 월드에 들어오면 `markBagPending` 가 처음부터 보내게 한다
+            return; // 월드에 들어오면 `markBagPending` 가 처음부터 보내게 한다
         HubBagBody body;
         if ( bag._bStatePending == SW_TRUE )
         {
@@ -274,23 +391,46 @@ namespace sw
             bag._bStatePending   = SW_FALSE;
             bag._sentReportCount = report._count;
         }
-        return true;
     }
 
     void HubServerLink::syncBags()
     {
-        vector<int32> listUnreadable; // 끊기는 `_mapAgent` 을 바꾼다 — 다 돈 뒤에 한다
         for ( auto& entry : _mapAgent )
         {
-            if ( syncBag( entry.first, entry.second ) == false )
-                listUnreadable.push_back( entry.first );
+            syncBag( entry.first, entry.second );
         }
-        for ( const int32 connectionID : listUnreadable )
+        if ( _bGroundReady == SW_FALSE )
+            return; // 읽는 사이 놓인 것은 바닥이 선 뒤 첫 맞춤이 싣는다
+        const bool                 bGroundChanged = _groundItems.collectChanges( DeterministicRunUtil::nowUnixMilliseconds() );
+        vector<HubExchangeProfile> listProfile;
+        for ( auto& entry : _mapAgent )
         {
-            releaseAgent( connectionID );
-            _sessionKick.leave( connectionID );
-            _pPeers->disconnect( connectionID, NetLinger::none() );
+            const HubAvatar* const pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
+            const bool             bJoins  = bGroundChanged && entry.second._bBagChanged == SW_TRUE;
+            entry.second._bBagChanged      = SW_FALSE;
+            if ( bJoins && pAvatar != nullptr )
+                listProfile.push_back( HubExchangeProfile{ pAvatar->_profile, pAvatar->_accountID } );
         }
+        if ( bGroundChanged )
+            _profiles.requestExchange( _groundItems.makeRecord(), listProfile );
+    }
+
+    int32 HubServerLink::findConnection( uint64 accountID ) const
+    {
+        for ( const auto& entry : _mapAgent )
+        {
+            const HubAvatar* const pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
+            if ( pAvatar != nullptr && pAvatar->_accountID == accountID )
+                return entry.first;
+        }
+        return constant::InvalidIndex::kInt32;
+    }
+
+    void HubServerLink::disconnectPlayer( int32 connectionID, NetLinger linger )
+    {
+        releaseAgent( connectionID );
+        _sessionKick.leave( connectionID );
+        _pPeers->disconnect( connectionID, linger );
     }
 
     void HubServerLink::markBagPending( int32 connectionID )
@@ -325,21 +465,14 @@ namespace sw
         }
         // 같은 계정이 이미 들어와 있거나 읽는 중이면 앞 연결을 저장하고 끊는다 — 저장이 읽기보다 먼저 맡겨지므로 새 연결은 그 진행을 읽는다.
         int32 previousConnectionID = findPendingConnection( accountID );
-        for ( const auto& entry : _mapAgent )
-        {
-            const HubAvatar* pAvatar      = _world.findAvatar( entry.second._pAgent->_avatarID );
-            const bool       bSameAccount = pAvatar != nullptr && pAvatar->_accountID == accountID;
-            if ( previousConnectionID < 0 && bSameAccount )
-                previousConnectionID = entry.first;
-        }
+        if ( previousConnectionID < 0 )
+            previousConnectionID = findConnection( accountID );
         if ( previousConnectionID >= 0 && previousConnectionID != connectionID )
         {
             ++_stats._replacedCount;
             SW_LOG_INFO_ID( "Hub.SessionReplaced", "[Hub] account %# connected again on %# - the session on %# is saved and closed", accountID, connectionID, previousConnectionID );
-            releaseAgent( previousConnectionID );
-            _sessionKick.leave( previousConnectionID );
             _mapPendingAccount.erase( previousConnectionID );
-            _pPeers->disconnect( previousConnectionID, NetLinger::waitUpTo( kReplacedFlush ) );
+            disconnectPlayer( previousConnectionID, NetLinger::waitUpTo( kReplacedFlush ) );
         }
         _mapPendingAccount[connectionID] = accountID;
         _profiles.requestLoad( accountID );
@@ -442,7 +575,7 @@ namespace sw
         const auto iter = _mapAgent.find( connectionID );
         if ( iter == _mapAgent.end() )
             return;
-        (void)syncBag( connectionID, iter->second ); // 마지막 맞춤 뒤의 명령까지 적는다. 읽지 못한 가방은 진행에 그대로 남는다
+        syncBags(); // 마지막 맞춤 뒤의 명령까지 적는다. 읽지 못한 가방은 진행에 그대로 남는다
         iter->second._sessionTarget.reset();
         _replicator.removeObserver( connectionID );
         const uint32     avatarID = iter->second._pAgent->_avatarID;
@@ -530,8 +663,8 @@ namespace sw
     // HubServerFactory — 씬 오브젝트는 이 창구(`IHubServerFactory`)로만 닿고 이름으로 부르는 곳이 없어 헤더를 두지 않는다.
     // 진행 저장소는 전용 서버의 온라인 조립 저장소다 — 서버를 세울 때 확인하고(없으면 세우지 않는다) 맡길 때마다 조립에서 받는다(조립은 리로드 · 종료마다 다시 선다).
     // ------------------------------------------------------------------------------
-    /** @brief 허브 서버가 받는 서버 키트 인터페이스 형식 목록입니다. 진행 저장소는 필수다(조립이 섰는데 없으면 서버를 세우지 않는다). */
-    using HubServerKits = ServerKitDependencies<ServerKitRequired<ServiceStore>, ServerKitOptional<>>;
+    /** @brief 허브 서버가 받는 서버 키트 인터페이스 형식 목록입니다. 진행 저장소와 서버 id 는 필수다(조립이 섰는데 없으면 서버를 세우지 않는다). */
+    using HubServerKits = ServerKitDependencies<ServerKitRequired<ServiceStore, ServerBus>, ServerKitOptional<>>;
 
     /** @class HubServerFactory @brief 서버 링크를 만드는 모듈 창구입니다(`SW_MODULE_PROVIDER`). 이름 해시가 함수 서명 글이라 `sw` 에 둔다. */
     class HubServerFactory final : public IHubServerFactory
@@ -539,7 +672,7 @@ namespace sw
     public:
         static constexpr const utf8* kModuleProviderName = "HubServerFactory";
 
-        unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef ) override
+        unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef, GameObjectManager& manager ) override
         {
             const expected<void> verified = HubServerKits::validateRequiredKits( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
             if ( verified.has_value() == false )
@@ -550,12 +683,12 @@ namespace sw
             unique_ptr<HubServerLink> pServer = make_unique<HubServerLink>();
             if ( const GameSettings* const pSettings = GameInstanceSubsystem::findSubsystem<GameSettings>() )
                 pServer->setSessionKickPolicy( pSettings->_minSessionKickVote, pSettings->_maxSessionKickBan );
-            const HubServiceStoreSource source = SW_DELEGATE_LAMBDA( HubServiceStoreSource, []() -> ServiceStore*
+            const HubServiceStoreSource source = SW_DELEGATE_LAMBDA( HubServiceStoreSource, []() -> HubServiceStorage
             {
                 const optional<HubServerKits> kits = HubServerKits::resolve( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
-                return kits.has_value() ? &kits->get<ServiceStore>() : nullptr;
+                return kits.has_value() ? HubServiceStorage{ &kits->get<ServiceStore>(), kits->get<ServerBus>().getServerID() } : HubServiceStorage{};
             } );
-            if ( pServer->initialize( peers, router, rules, gridDef, source ) == false )
+            if ( pServer->initialize( peers, router, rules, gridDef, source, manager ) == false )
                 return {};
             if ( IServerKitLocator* const pLocator = GameInstanceSubsystem::findSubsystem<IServerKitLocator>() )
                 pServer->holdBeforeWithdraw( pLocator->subscribeBeforeWithdraw( SW_DELEGATE_METHOD( Delegate<void()>, &HubServerLink::flushProfiles, pServer.get() ) ) );

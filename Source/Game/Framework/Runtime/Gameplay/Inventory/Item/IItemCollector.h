@@ -25,7 +25,7 @@ namespace sw
 
     /**
      * @class IItemCollector
-     * @brief 가방(`Inventory`) 하나에 아이템을 넣는 계약입니다. 가방 주인(조종자의 `InventoryComponent` · 캐릭터의 `CharacterEquipmentComponent`)이 포트 멤버로 내보내고(`PROPERTY( Interface = IItemCollector )`), 주는 쪽은
+     * @brief 가방(`Inventory`) 하나에 아이템을 넣고 쓰는 계약입니다. 가방 주인(조종자의 `InventoryComponent` · 캐릭터의 `CharacterEquipmentComponent`)이 포트 멤버로 내보내고(`PROPERTY( Interface = IItemCollector )`), 주는 쪽은
      *        `findForTarget` 으로 찾는다. 지갑 · 퀘스트 같은 다른 상태는 이 계약에 넣지 않는다.
      * @details 언리얼 Lyra 의 `ULyraInventoryManagerComponent::AddItemDefinition` 을 픽업이 부르는 자리이고, 찾기는 유니티 `GetComponent<IItemCollector>()` 와 같다.
      *          모두 넣거나 하나도 넣지 않으므로 주는 쪽은 거절이면 아이템을 소비하지 않는다(상자는 닫힌 채, 채집 횟수는 그대로).
@@ -46,6 +46,10 @@ namespace sw
          * @details id 만 보고 빼면 닳은 정도 · 강화가 다른 개체가 나간다. 넣은 뒤 닳았거나 걸친 것은 이미 쓴 것이라 거절한다.
          */
         [[nodiscard]] virtual bool removeStack( const InventorySlot& stack ) = 0;
+        /** @brief 가방에 든 아이템 @p item 의 수입니다. 가방이 열리기 전이면 0 입니다. 값을 치르게 하는 쪽(길들이기의 도구 · 먹이)이 가방 주인의 형식을 모르고 묻는다. */
+        [[nodiscard]] virtual int32 countItem( const hashed_string& item ) const = 0;
+        /** @brief 가방에서 @p item × @p count 를 씁니다. 모자라면 아무것도 쓰지 않고 false 입니다. */
+        [[nodiscard]] virtual bool consumeItem( const hashed_string& item, int32 count ) = 0;
 
         /**
          * @brief @p target 이 받을 가방의 주인 오브젝트입니다. @p target 자신이 계약을 내보내면 그것, 아니면 @p target 의 폰을 쥔 조종자 오브젝트입니다(가방은 조종자 쪽 — 언리얼 PlayerState 자리).
@@ -62,7 +66,7 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `receiveItem` · `receiveStack` · `removeStack` 으로 아이템 받기 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IItemCollector )` 를 붙인
+     * @brief 주인 @p TOwner 의 같은 이름 공개 함수로 아이템 받기 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IItemCollector )` 를 붙인
      *        `ItemReceiverPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다). 주인의 앞 두 함수는 `addItemToBag` · `addStackToBag` 로 가방에 넣는다.
      */
     template <typename TOwner>
@@ -76,6 +80,8 @@ namespace sw
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override { return _owner->receiveItem( item, count ); }
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) override { return _owner->receiveStack( stack ); }
         [[nodiscard]] bool            removeStack( const InventorySlot& stack ) override { return _owner->removeStack( stack ); }
+        [[nodiscard]] int32           countItem( const hashed_string& item ) const override { return _owner->countItem( item ); }
+        [[nodiscard]] bool            consumeItem( const hashed_string& item, int32 count ) override { return _owner->consumeItem( item, count ); }
 
     private:
         InterfacePortOwner<TOwner> _owner;

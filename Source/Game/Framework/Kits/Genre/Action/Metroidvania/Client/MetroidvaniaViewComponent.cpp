@@ -115,8 +115,13 @@ namespace sw
         void openMap( const MetroidvaniaGameModeComponent& director );
         void destroyViews( GameObjectManager& manager ) override;
         void updateScene( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director ) const;
-        /** @brief 새 먹물을 터뜨리고 지금 지역의 날씨만 돌립니다. */
+        /** @brief 새 먹물 · 적의 예고 · 처치를 터뜨리고 지금 지역의 날씨만 돌립니다. */
         void updateEffects( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director );
+        /**
+         * @brief @p burst 의 횟수가 @p shownCount 보다 늘었으면 그 자리에서 효과를 다시 틉니다. 새로 튼 효과가 있으면 true 입니다.
+         * @details shortcut: 한 프레임에 여럿이 나면 마지막 자리 하나만 튼다. 겹친 적이 한꺼번에 예고하는 판이 생기면 효과 오브젝트를 목록으로 둔다.
+         */
+        static bool playBurst( GameObjectManager& manager, GameObjectHandle body, const MetroidvaniaBurst& burst, int32& shownCount );
         /** @brief 오브젝트의 VFX 컴포넌트입니다. 없으면 nullptr 입니다. */
         static VFXComponent* findEffect( GameObjectManager& manager, GameObjectHandle body );
         /** @brief 오브젝트 하나를 보이거나 숨기고, 보이면 평면 자리 @p position 을 가운데로 @p size 로 둡니다. */
@@ -170,12 +175,24 @@ namespace sw
         vector<GameObjectHandle> _listToolBody{};
         PROPERTY( Category = "Scene", DisplayName = "Ink Effect", Tooltip = "Object with the VFX component of the ink burst" )
         GameObjectHandle _inkBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Enemy Cue Effect", Tooltip = "Object with the VFX component that flashes on an enemy when it starts winding up an attack" )
+        GameObjectHandle _enemyCueBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Execution Effect", Tooltip = "Object with the VFX component of the finishing blow on a posture-broken enemy" )
+        GameObjectHandle _executionBody{};
         PROPERTY( Category = "Scene", DisplayName = "Area Effects", Tooltip = "Weather effect per area; only the one of the current area plays" )
         vector<MetroidvaniaAreaEffect> _listAreaEffect{};
         PROPERTY( Category = "Look", DisplayName = "Tool Size", Units = m )
         float3 _toolSize{ 0.3f, 0.15f, 0.15f };
         PROPERTY( NoSave )
         int32 _shownInk{ 0 };
+        PROPERTY( NoSave )
+        int32 _shownEnemyCue{ 0 };
+        PROPERTY( NoSave )
+        int32 _shownExecution{ 0 };
+        PROPERTY( Watch = "Metroidvania.EnemyCueEffects", Tooltip = "Enemy cue effects played", NoSave, ReadOnly )
+        int32 _playedEnemyCues{ 0 };
+        PROPERTY( Watch = "Metroidvania.ExecutionEffects", Tooltip = "Finishing blow effects played", NoSave, ReadOnly )
+        int32 _playedExecutions{ 0 };
         PROPERTY( Watch = "Metroidvania.AreaEffects", Tooltip = "Area effects playing now", NoSave, ReadOnly )
         int32 _playingAreaEffects{ 0 };
         PROPERTY( Category = "Look", DisplayName = "Enemy Size", Units = m )
@@ -325,17 +342,18 @@ namespace sw
         return pObject != nullptr ? pObject->getComponent<VFXComponent>() : nullptr;
     }
 
+    bool MetroidvaniaViewComponent::playBurst( GameObjectManager& manager, GameObjectHandle body, const MetroidvaniaBurst& burst, int32& shownCount )
+    {
+        const bool bNew = burst._count > shownCount;
+        shownCount      = burst._count;
+        return bNew && playEffect( manager, body, MetroidvaniaGameModeComponent::toAbsolute( burst._position ) );
+    }
+
     void MetroidvaniaViewComponent::updateEffects( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director )
     {
-        const bool bNewInk = director.getInkCount() > _shownInk;
-        _shownInk          = director.getInkCount();
-        if ( bNewInk )
-        {
-            placeRoot( manager, _inkBody, MetroidvaniaGameModeComponent::toAbsolute( director.getInkPosition() ), float3( 1.0f, 1.0f, 1.0f ) );
-            VFXComponent* const pInk = findEffect( manager, _inkBody );
-            if ( pInk != nullptr )
-                pInk->play();
-        }
+        (void)playBurst( manager, _inkBody, director.getInk(), _shownInk );
+        _playedEnemyCues += playBurst( manager, _enemyCueBody, director.getEnemyCue(), _shownEnemyCue ) ? 1 : 0;
+        _playedExecutions += playBurst( manager, _executionBody, director.getExecution(), _shownExecution ) ? 1 : 0;
         _playingAreaEffects = 0;
         for ( const MetroidvaniaAreaEffect& areaEffect : _listAreaEffect )
         {

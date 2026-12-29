@@ -316,21 +316,23 @@ _HIDE_SEEK_CLIENT_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hide_seek_client.scenario.
 _HIDE_SEEK_ITEM = CtestItem(("hide-seek-session", "run"), 600, (_HIDE_SEEK_HOST_SCENARIO, _HIDE_SEEK_CLIENT_SCENARIO))
 
 
-def _run_hide_seek(preset: str) -> int:
-    with MultiProcessSession("hide-seek-session", preset, "HideSeekPairRun", budget_seconds=_HIDE_SEEK_ITEM.session_seconds, frame_barrier=True) as group:
+def _run_scene_pair(command: str, preset: str, session_name: str, item: CtestItem, scene: str, success: str) -> int:
+    """씬 하나를 리슨 호스트와 클라이언트로 띄운다. 항목의 시나리오는 호스트 · 클라이언트 차례다."""
+    host_scenario, client_scenario = item.scenarios
+    with MultiProcessSession(command, preset, session_name, budget_seconds=item.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
-        common = {"gv_firstScene": "dev/game/maps/gameplay/hide_seek.scene.xml"}
-        host, client = group.start_together(group.make_scenario_launch("host", list_exe[0], _HIDE_SEEK_HOST_SCENARIO, {**common, "gv_netListenPort": port}),
-                                            group.make_scenario_launch("client", list_exe[0], _HIDE_SEEK_CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"}))
+        common = {"gv_firstScene": scene}
+        host, client = group.start_together(group.make_scenario_launch("host", list_exe[0], host_scenario, {**common, "gv_netListenPort": port}),
+                                            group.make_scenario_launch("client", list_exe[0], client_scenario, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(SESSION_SCENARIO_SECONDS)
     problems = []
     for process in (host, client):
         problems += process.scenario_problems() + problem_lines(process.name, process.text())
-    return report("hide-seek-session", problems, [host.log, client.log], "the client moved and painted its own body on the server and saw the host body move")
+    return report(command, problems, [host.log, client.log], success)
 
 
 class HideSeekSessionCommand(Command):
@@ -351,7 +353,38 @@ class HideSeekSessionCommand(Command):
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        return _run_hide_seek(args.preset)
+        return _run_scene_pair(self.name, args.preset, "HideSeekPairRun", _HIDE_SEEK_ITEM, "dev/game/maps/gameplay/hide_seek.scene.xml",
+                               "the client moved and painted its own body on the server and saw the host body move")
+
+
+# ------------------------------------------------------------------------------
+# 길드 협동 보스의 서버 판정 2 인 실행(`SquadGuildSessionCommand`)
+# ------------------------------------------------------------------------------
+_SQUAD_GUILD_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/squad_guild_host.scenario.xml"
+_SQUAD_GUILD_CLIENT_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/squad_guild_client.scenario.xml"
+
+_SQUAD_GUILD_ITEM = CtestItem(("squad-guild-session", "run"), 600, (_SQUAD_GUILD_HOST_SCENARIO, _SQUAD_GUILD_CLIENT_SCENARIO))
+
+
+class SquadGuildSessionCommand(Command):
+    """
+    길드 협동 보스의 서버 판정 2 인 실행(ctest `Net.squadGuild.run`) — `dev/game/maps/gameplay/squad_battle` 을 리슨 호스트와 클라이언트 두 프로세스로 띄워,
+    서버가 클라이언트의 버튼 기록으로 판을 다시 돌려 피해 · 순위 · 남은 입장을 정하는지 본다.
+
+      py -3 -m Scripts squad-guild-session run --preset Ninja-Release
+
+    값(순위 · 가장 좋은 피해 · 남은 입장)은 두 시나리오(`net_pair/squad_guild_host` · `squad_guild_client`)가 감시 값으로 판정하고, 여기는 두 프로세스의 종료 코드와 로그에 Error · Warning 이 없는지 본다.
+    """
+
+    name = "squad-guild-session"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("mode", choices=("run",), help="호스트와 클라이언트를 띄워 판정한다")
+        parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 App 을 쓴다)")
+
+    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        return _run_scene_pair(self.name, args.preset, "SquadGuildPairRun", _SQUAD_GUILD_ITEM, "dev/game/maps/gameplay/squad_battle.scene.xml",
+                               "the server replayed the client's buttons and ranked its guild boss damage")
 
 
 # ------------------------------------------------------------------------------
@@ -875,5 +908,5 @@ class TelemetrySessionCommand(Command):
         return _run_telemetry(args)
 
 
-CTEST_ITEMS = (_DESTRUCTION_ITEM, _LATE_JOIN_ITEM, _PAIRED_ANIMATION_ITEM, _HIDE_SEEK_ITEM, *tuple(_ITEM_OF.values()), _LOCKSTEP_ITEM, _GHOST_ITEM, _REPLAY_ITEM,
+CTEST_ITEMS = (_DESTRUCTION_ITEM, _LATE_JOIN_ITEM, _PAIRED_ANIMATION_ITEM, _HIDE_SEEK_ITEM, _SQUAD_GUILD_ITEM, *tuple(_ITEM_OF.values()), _LOCKSTEP_ITEM, _GHOST_ITEM, _REPLAY_ITEM,
                _TELEMETRY_ITEM)

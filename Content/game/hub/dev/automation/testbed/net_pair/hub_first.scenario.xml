@@ -2,10 +2,11 @@
 <!--
   허브 서버 두 프로세스 — 첫 접속(클라이언트). `py -3 -m Scripts login-connect-session mmo` 가 전용 서버(-game=Hub — 시작 맵 maps/hub, 게임 접속 티켓 · 실행마다 빈 사용자 데이터 폴더 SW_USER_DATA_ROOT)를 띄운 뒤 이 시나리오로 클라이언트를 돌린다.
   로그인 → 티켓 → 암호화 UDP 접속 → 서버가 계정 진행(새 계정)을 읽어 아바타를 세움 → 짐승 둘을 세 번씩 쳐 쓰러뜨림(경험 60 씩, 동전 5 씩) → 레벨 2 → 버섯 채집(경험 15)
+  → 짐승의 전리품이 바닥에 보이고 버섯은 가방에 든다 → L 로 둘을 줍고, I 로 가방을 열어 버섯을 버린다(서버의 가방이 정본이고 이 가방은 답이 와야 바뀐다)
   → 사거리 밖 짐승은 서버가 OutOfRange(2) 로 거절 → 서버가 들어간 하위 레벨 미니게임을 이 클라이언트도 세우고 내림. 행동은 모두 반사 함수 호출(`HubPlayerController` 의 Server 함수)이고 판정 · 보상은 서버가 한다.
   끝나면 앱이 나가고 서버가 연결 끝에 진행을 저장한다. 이어 `hub_return.scenario.xml` 이 같은 계정으로 다시 붙어 같은 진행을 읽는지 본다.
 -->
-<Scenario name="game.testbed.netpair.hub_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.hub_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Expect watch="Hub.RulesValid" equals="1"/>
 	<Expect watch="Hub.NetRole" is="None"/>
 	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_netpair hub_netpair_pw_1 hub_server {gv_gameServerAddress}"/>
@@ -58,6 +59,36 @@
 	<Expect watch="Hub.LastResult" is="Ok"/>
 	<WaitUntil watch="Hub.Herbs" equals="1" timeout="10"/>
 	<Expect watch="Hub.Experience" equals="135"/>
+	<!-- 전리품: 버섯은 캔 사람의 가방에 들고, 짐승 둘의 고기는 쓰러진 자리에 떨어져 이 클라이언트에도 보인다(HubRemotePickup). L 은 가장 가까운 것을 서버에 줍겠다고 청한다 -->
+	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="fen_mushroom" equals="1" timeout="10"/>
+	<WaitUntil watch="Object.Exists" target="HubRemotePickup" equals="1" timeout="10"/>
+	<Expect watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="0"/>
+	<Tap slot="Key.L" hold="2"/>
+	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="1" timeout="10"/>
+	<AdvanceSimulation frames="30"/> <!-- 주운 것의 모습이 거둬진 뒤에 다음 것을 고른다 -->
+	<Tap slot="Key.L" hold="2"/>
+	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="2" timeout="10"/>
+	<WaitUntil watch="Object.Exists" target="HubRemotePickup" equals="0" timeout="10"/>
+	<!-- 가방 화면: 첫 칸의 버섯을 버린다(하나뿐이라 수량을 묻지 않는다). 동작 메뉴의 차례는 Use · Equip · Split · Drop -->
+	<Tap slot="Key.I" hold="2"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeout="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeout="5"/>
+	<Expect watch="Equipment.BagItem" target="HubServer" key="0" is="fen_mushroom"/>
+	<Tap slot="Gamepad.X" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActUse" timeout="5"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActEquip" timeout="5"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActSplit" timeout="5"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActDrop" timeout="5"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="fen_mushroom" equals="0" timeout="10"/>
+	<WaitUntil watch="Object.Exists" target="HubRemotePickup" equals="1" timeout="10"/>
+	<Expect watch="Inventory.LastResult" is="Ok"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeout="10"/>
 	<!-- 서버 권위 거절: 멀리 있는 짐승(100003)은 사거리 밖 -->
 	<WaitUntil watch="Hub.AttackReady" equals="1" timeout="10"/>
 	<DevCommand line="hub.attack 100003"/>

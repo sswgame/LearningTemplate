@@ -14,7 +14,9 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
+#include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Console/DebugLevelMapData.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -320,18 +322,13 @@ namespace sw
                 }
             }
 
-            static const GameObject* findTarget()
-            {
-                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
-                return pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
-            }
-
             static void writeLabels( DebugHUDSectionWriter& writer )
             {
-                const GameObject* const pTarget = findTarget();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
+                const GameObject* const        pTarget  = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
                 if ( pTarget == nullptr )
                 {
-                    writer.addLine( "target", "none (debug.target, debug.pick)" );
+                    writer.addLine( "target", "none (debug.target, debug.pick, hud pick on)" );
                     return;
                 }
                 writer.addLine( "target", pTarget->getName().c_str() );
@@ -342,11 +339,14 @@ namespace sw
                     const float3 position = pRoot->getWorldPosition();
                     writer.addLineFormat( "position", "%.2f %.2f %.2f", position._x, position._y, position._z );
                 }
+                DebugHUDSectionLines::writeObjectWatches( *pManager, *pTarget, writer );
             }
 
+            /** @brief 대상 위에 이름 · 컴포넌트 형식 · 컴포넌트의 감시 값을 띄웁니다. */
             static void drawLabels( const DebugHUDSectionDraw& draw )
             {
-                const GameObject* const     pTarget = findTarget();
+                const GameObjectManager&    manager = *draw._scene.getObjectManager(); // 부르는 쪽이 매니저가 있는 씬만 넘긴다(`DebugHUDSubsystem::drawSections`)
+                const GameObject* const     pTarget = GameplayDebugTarget::findTargetObject( manager );
                 const SceneComponent* const pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
                 if ( pRoot == nullptr )
                     return;
@@ -356,6 +356,17 @@ namespace sw
                     text += "\n";
                     text += pComponent->getTypeInfo()->_name.c_str();
                 } );
+                DebugHUDSectionWriter writer{ DevSceneIterationAccess::getKey() };
+                writer.showAllLines();
+                DebugHUDSectionLines::writeObjectWatches( manager, *pTarget, writer );
+                for ( uint32 index = 0; index < writer.getLineCount(); ++index )
+                {
+                    const DebugHUDLine& line = writer.getLineAt( index );
+                    text += "\n";
+                    text += line._label;
+                    text += ": ";
+                    text += line._value;
+                }
                 const float3 position = pRoot->getWorldPosition() + float3( 0.0f, kLabelHeight, 0.0f );
                 draw._queue.drawText( position, text, float4( 1.0f, 1.0f, kLabelBlue, 1.0f ), Duration::zero(), {} );
             }

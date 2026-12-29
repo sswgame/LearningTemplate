@@ -146,6 +146,8 @@ namespace sw
         bool _bLeader{ false };
         PROPERTY()
         bool _bInvader{ false };
+        PROPERTY( Name = "attacks" )
+        vector<CounterMove> _listAttack{}; ///< 공격 차례(끝나면 처음부터). `None` 은 평범한 공격, 움직임을 적으면 막을 수 없고 그 움직임으로 되받는 위험 공격이다. 비면 모두 평범하다
     };
 
     /** @brief 거인 한 마리입니다. 강인도가 무너졌거나 등 뒤면 올라탈 수 있습니다. */
@@ -178,6 +180,8 @@ namespace sw
         int32 _ash{ 500 };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _invasionRatio{ 0.5f }; ///< 거인 체력이 이 비율 아래면 침입자가 들어온다
+        PROPERTY( Name = "attacks" )
+        vector<CounterMove> _listAttack{}; ///< 공격 차례(끝나면 처음부터). `None` 은 평범한 공격, 움직임을 적으면 막을 수 없고 그 움직임으로 되받는 위험 공격이다. 비면 모두 평범하다
 
         HealthRules _health{};
     };
@@ -246,6 +250,12 @@ namespace sw
         float32 _playerHealth{ 100.0f };
         PROPERTY( Min = 0.1 )
         float32 _playerSpeed{ 5.0f };
+        PROPERTY( Min = 0.05, Units = s )
+        Duration _jumpTime{ Duration::fromMilliseconds( 500 ) }; ///< 뛰어올라 떠 있는 시간
+        PROPERTY( Min = 0.0 )
+        float32 _jumpHeight{ 1.2f };
+        PROPERTY( Min = 0.0 )
+        float32 _jumpStamina{ 8.0f };
         PROPERTY( Min = 1.0 )
         float32 _capacity{ 60.0f }; ///< 장비 적재 한도
         PROPERTY( Min = 1.0 )

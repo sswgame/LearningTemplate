@@ -1,206 +1,29 @@
-/**
- * @file SquadBattleDemoComponent.cpp
- * @brief 수집형 분대전(`SquadBattle`)의 게임 연결입니다. 폰의 버튼으로 교체 · 엄폐 사격 · 조준 · 버스트를 하고, 탑 · 반복 던전(축복) · 길드 협동 보스 순위 · 일러스트 터치 대화를 돌립니다.
- * @details 시나리오: `dev/game/automation/gameplay/squad_battle.scenario.xml`(무대 maps/gameplay/squad_battle). 폰이 있는 오브젝트에 붙인다.
- */
 #include "pch.h"
 
+#include "Game/Samples/Hub/FeatureDemo/SquadBattleDemoComponent.h"
+
 #include "Core/Base/Constants.h"
-#include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/VectorMath.h"
-#include "Core/String/Name/hashed_string.h"
-#include "Core/Time/Duration.h"
-#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Animation/Component/PlanarSkinComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
-#include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
-#include "Game/Framework/Runtime/Character/Combat/SquadBattle.h"
-#include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Game/Samples/Hub/FeatureDemo/SquadGuildJudge.h"
+#include "Game/Samples/Hub/FeatureDemo/SquadGuildNetSessionComponent.h"
 
 namespace sw
 {
-    /** @brief 분대전을 여는 방식입니다. */
-    ENUM()
-    enum class SquadMode : uint8
-    {
-        Boss = 0, ///< 부위 파괴 보스 한 판
-        Tower,    ///< 이길 때마다 한 층 오른다(층마다 보스 HP 배율이 다르다)
-        Dungeon,  ///< 이길 때마다 축복 셋 중 하나를 고르고 다음 방으로 간다. 지면 축복을 잃는다
-        GuildBoss ///< 하루 입장 제한 · 시간 제한의 협동 보스. 준 피해로 순위를 낸다
-    };
-
-    REFLECT( Category = "FeatureDemo", DisplayName = "Squad Battle Demo", Tooltip = "Squad battle driven by the pawn buttons: swap, cover, aim, bursts, tower, blessing dungeon, guild boss and an illustration talk" )
-    class SquadBattleDemoComponent : public GameModeComponent
-    {
-    public:
-        REFLECT_BODY();
-
-        explicit SquadBattleDemoComponent( GameObject& owner );
-        ~SquadBattleDemoComponent() override;
-
-        FUNCTION( DevCommand = "squad.day", Tooltip = "Advance the guild boss daily reset to a day number" )
-        void advanceDay( int32 day ) { _guild.advanceDay( _guildRules, day ); }
-
-        FUNCTION( Watch = "Squad.Mode", Tooltip = "Mode number: 0 boss, 1 tower, 2 dungeon, 3 guild boss" )
-        int32 getMode() const { return static_cast<int32>( _mode ); }
-        FUNCTION( Watch = "Squad.Running", Tooltip = "1 while a round is being fought" )
-        int32 getRunning() const { return _bRunning ? 1 : 0; }
-        FUNCTION( Watch = "Squad.Result", Tooltip = "0 ongoing, 1 win, 2 lose" )
-        int32 getResult() const { return static_cast<int32>( _battle.getResult() ); }
-        FUNCTION( Watch = "Squad.Controlled", Tooltip = "Index of the controlled member" )
-        int32 getControlled() const { return _battle.getControlled(); }
-        FUNCTION( Watch = "Squad.ManualAim", Tooltip = "1 while aiming by hand" )
-        int32 getManualAim() const { return _battle.isManualAim() ? 1 : 0; }
-        FUNCTION( Watch = "Squad.AimedPart", Tooltip = "Index of the part a shot would hit" )
-        int32 getAimedPart() const;
-        FUNCTION( Watch = "Squad.PartHP", Tooltip = "Hit points of a boss part" )
-        int32 getPartHP( const hashed_string& partID ) const;
-        FUNCTION( Watch = "Squad.BrokenParts", Tooltip = "Boss parts broken in this round" )
-        int32 getBrokenParts() const { return _battle.countBrokenParts(); }
-        FUNCTION( Watch = "Squad.BossAttack", Tooltip = "Damage of the next boss attack; broken parts lower it" )
-        int32 getBossAttack() const { return _battle.computeBossAttack( _setup ); }
-        FUNCTION( Watch = "Squad.Damage", Tooltip = "Damage dealt to the boss in this round" )
-        int32 getDamage() const { return _battle.getTotalDamage(); }
-        FUNCTION( Watch = "Squad.Reactions", Tooltip = "Element reactions triggered in this round" )
-        int32 getReactions() const { return _battle.getReactionCount(); }
-        FUNCTION( Watch = "Squad.BurstStage", Tooltip = "Current burst stage" )
-        int32 getBurstPhase() const { return _battle.getBurstPhase(); }
-        FUNCTION( Watch = "Squad.FullBurst", Tooltip = "1 while full burst is on" )
-        int32 getFullBurst() const { return _battle.isFullBurst() ? 1 : 0; }
-        FUNCTION( Watch = "Squad.Ammo", Tooltip = "Magazine of the controlled member" )
-        int32 getAmmo() const;
-        FUNCTION( Watch = "Squad.Posture", Tooltip = "1 while the controlled member is out of cover" )
-        int32 getPosture() const;
-        FUNCTION( Watch = "Squad.Sway", Tooltip = "Largest spring offset of the models in millimetres" )
-        int32 getSway() const;
-        FUNCTION( Watch = "Squad.Choices", Tooltip = "Blessings offered and not yet picked" )
-        int32 getChoiceCount() const { return static_cast<int32>( _listChoice.size() ); }
-        FUNCTION( Watch = "Squad.GuildTries", Tooltip = "Guild boss entries left today" )
-        int32 getGuildTries() const;
-        FUNCTION( Watch = "Squad.GuildRank", Tooltip = "Rank of the best guild boss damage, 0 before the first run" )
-        int32 getGuildRank() const;
-
-    protected:
-        void               serializeGameState( StateIO& io ) override;
-        [[nodiscard]] bool startGame() override;
-        void               updateGame( GameSeconds frameTime ) override;
-
-    private:
-        void startRound();
-        /** @brief 낀 장비의 부옵션(`squadDamage` · `squadCover` · `squadBurst`, 백분율)을 이번 판의 배율에 곱합니다. */
-        void applyGear( SquadModifiers& inoutModifiers );
-        void finishRound();
-        void changeMode();
-        void pick( int32 index );
-        void touchPortrait();
-        void updateViews( GameSeconds frameTime );
-
-    private:
-        PROPERTY( Category = "Squad", DisplayName = "Setup" )
-        SquadBattleDef _setup{};
-        PROPERTY( Category = "Squad", DisplayName = "Weapons" )
-        AssetRef<WeaponCatalog> _weaponPath{};
-        PROPERTY( Category = "Squad", DisplayName = "Projectiles" )
-        AssetRef<ProjectileCatalog> _projectilePath{};
-        PROPERTY( Category = "Squad", DisplayName = "Element Chart" )
-        AssetRef<ElementChart> _elementPath{};
-        PROPERTY( Category = "Squad", DisplayName = "Blessings" )
-        AssetRef<RunUpgradeCatalog> _boonPath{};
-        PROPERTY( Category = "Squad", DisplayName = "Tower Boss HP Scales", Tooltip = "Boss HP scale of each floor; the last one repeats" )
-        vector<float32> _listTowerScale{};
-        PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its Guild Allowance entry limits the entries" )
-        PeriodicProgressRules _guildRules{};
-        PROPERTY( DefaultName, Category = "Squad", DisplayName = "Guild Allowance", Tooltip = "Allowance of the guild rules one guild boss entry spends" )
-        hashed_string _guildAllowance{ "GuildBoss" };
-        PROPERTY( Category = "Squad", DisplayName = "Guild Time Limit", Units = s, Min = 0.01 )
-        Duration _guildTimeLimit{ Duration::fromSeconds( 30 ) };
-        PROPERTY( Category = "Squad", DisplayName = "Guild Boss HP Scale", Min = 0.01 )
-        float32 _guildBossScale{ 10.0f };
-        PROPERTY( Category = "Squad", DisplayName = "Guild Damage", Tooltip = "Best damage of the other guild members (client damage is not submitted to a server, so the ranking is local)" )
-        vector<int32> _listGuildDamage{};
-        PROPERTY( Category = "Squad", DisplayName = "Seed", Min = 1 )
-        uint32 _seed{ 7 };
-        PROPERTY( Category = "Squad", DisplayName = "Member Models", Tooltip = "One model per member, in setup order" )
-        vector<GameObjectHandle> _listMemberObject{};
-        PROPERTY( Category = "Squad", DisplayName = "Illustration", Tooltip = "Object with the 2D skin and the dialogue runner" )
-        GameObjectHandle _portraitObject{};
-
-        BoundAssetRef<WeaponCatalog>     _pWeapons{};
-        BoundAssetRef<ProjectileCatalog> _pProjectiles{};
-        BoundAssetRef<ElementChart>      _pElements{};
-        BoundAssetRef<RunUpgradeCatalog> _pBoons{};
-
-        // 판 안의 상태는 저장하지 않는다. 복원하면 `startGame` 이 새 판을 연다(`WeaponState` 의 정의를 다시 묶지 않는다).
-        PROPERTY( NoSave )
-        SquadBattle _battle{};
-        PROPERTY( NoSave )
-        float32 _elapsed{ 0.0f };
-        PROPERTY( NoSave )
-        bool _bRunning{ false }; // NOLINT(sw-bool-flag): 저장하지 않는 판 상태다
-        PROPERTY( NoSave, ReadOnly, Watch = "Squad.GearDamage", Tooltip = "Damage bonus percent the worn gear gave the current round" )
-        int32 _gearDamagePercent{ 0 };
-        PROPERTY( NoSave )
-        vector<float3> _listBasePosition{}; ///< 분대원 모형 자리, 마지막은 일러스트
-        PROPERTY( NoSave )
-        vector<float3> _listBaseScale{};
-        PROPERTY( NoSave )
-        vector<float32> _listSpringOffset{}; ///< `_listBasePosition` 과 같은 차례의 가로 변위(m)
-        PROPERTY( NoSave )
-        vector<float32> _listSpringSpeed{};
-        PROPERTY( NoSave )
-        vector<int32> _listLastAmmo{};
-
-        PROPERTY( RuntimeState )
-        SquadMode _mode{ SquadMode::Boss };
-        PROPERTY( RuntimeState, Min = 1, Watch = "Squad.Floor", Tooltip = "Tower floor being fought" )
-        int32 _floor{ 1 };
-        PROPERTY( RuntimeState, Min = 0, Watch = "Squad.HighestFloor", Tooltip = "Highest tower floor cleared" )
-        int32 _highestFloor{ 0 };
-        PROPERTY( RuntimeState, Min = 1, Watch = "Squad.Room", Tooltip = "Dungeon room being fought" )
-        int32 _room{ 1 };
-        PROPERTY( RuntimeState, Min = 0, Watch = "Squad.Boons", Tooltip = "Blessings held in this dungeon run" )
-        int32 _boonCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _guildBest{ 0 };
-        PROPERTY( RuntimeState, Min = 0, Watch = "Squad.Touches", Tooltip = "Conversations opened by touching the illustration" )
-        int32 _touches{ 0 };
-        PROPERTY( RuntimeState )
-        bool _bCleared{ false }; // NOLINT(sw-bool-flag): 상태 칸이다
-        PROPERTY( RuntimeState )
-        RunBuild _build{};
-        PROPERTY( RuntimeState )
-        vector<hashed_string> _listChoice{};
-        PROPERTY( RuntimeState )
-        PeriodicProgress _guild{};
-        PROPERTY( RuntimeState )
-        DeterministicRandom32 _boonRandom{};
-    };
-
     namespace
     {
         struct SquadBattleDemoComponentInternal
@@ -269,7 +92,7 @@ namespace sw
         _listSpringOffset.assign( _listBasePosition.size(), 0.0f );
         _listSpringSpeed.assign( _listBasePosition.size(), 0.0f );
         _listLastAmmo.assign( _listMemberObject.size(), 0 );
-        _bRunning = false; // 판은 Start 버튼이 연다(입장 횟수를 쓰지 않고 판이 열리는 길이 없다)
+        _trial.stop(); // 판은 Start 버튼이 연다(입장 횟수를 쓰지 않고 판이 열리는 길이 없다)
         return true;
     }
 
@@ -284,12 +107,12 @@ namespace sw
         static const hashed_string s_pick2Button{ CommonInputActions::kSquadPick2 };
         static const hashed_string s_pick3Button{ CommonInputActions::kSquadPick3 };
         static const hashed_string s_touchButton{ CommonInputActions::kSquadTouch };
+        static const hashed_string s_fireButton{ CommonInputActions::kSquadFire };
         static const hashed_string s_switchButton{ CommonInputActions::kSquadSwitch };
         static const hashed_string s_aimModeButton{ CommonInputActions::kSquadAimMode };
         static const hashed_string s_aimNextButton{ CommonInputActions::kSquadAimNext };
         static const hashed_string s_burstButton{ CommonInputActions::kSquadBurst };
         static const hashed_string s_reloadButton{ CommonInputActions::kSquadReload };
-        static const hashed_string s_fireButton{ CommonInputActions::kSquadFire };
 
         if ( pPawn->wasNamedButtonTriggered( s_modeButton ) )
             changeMode();
@@ -304,24 +127,30 @@ namespace sw
         if ( pPawn->wasNamedButtonTriggered( s_touchButton ) )
             touchPortrait();
 
-        if ( _bRunning )
+        if ( _trial.isRunning() )
         {
-            if ( pPawn->wasNamedButtonTriggered( s_switchButton ) )
-                _battle.switchControlled();
-            if ( pPawn->wasNamedButtonTriggered( s_aimModeButton ) )
-                _battle.toggleAimMode();
-            if ( pPawn->wasNamedButtonTriggered( s_aimNextButton ) )
-                _battle.cycleAim( _setup );
-            if ( pPawn->wasNamedButtonTriggered( s_burstButton ) )
-                (void)_battle.burst( _setup ); // 맡은 분대원이 없으면 아무 일도 없다
-            if ( pPawn->wasNamedButtonTriggered( s_reloadButton ) )
-                _battle.reload();
-
-            const bool bFire = pPawn->isNamedButtonDown( s_fireButton );
-            _battle.update( _setup, _pElements.get(), bFire, frameTime );
-            _elapsed += frameTime.count();
-            const bool bTimeOver = _mode == SquadMode::GuildBoss && _elapsed >= _guildTimeLimit.toSecondsFloat32();
-            if ( _battle.getResult() != MatchResult::Ongoing || bTimeOver )
+            const auto addTriggered = [this, pPawn]( const hashed_string& name, SquadButton button )
+            {
+                if ( pPawn->wasNamedButtonTriggered( name ) )
+                    _pendingButtonMask |= SquadInputRun::makeMask( button );
+            };
+            addTriggered( s_switchButton, SquadButton::Switch );
+            addTriggered( s_aimModeButton, SquadButton::AimMode );
+            addTriggered( s_aimNextButton, SquadButton::AimNext );
+            addTriggered( s_burstButton, SquadButton::Burst );
+            addTriggered( s_reloadButton, SquadButton::Reload );
+            const uint32                         heldMask  = pPawn->isNamedButtonDown( s_fireButton ) ? SquadInputRun::makeMask( SquadButton::Fire ) : 0;
+            SquadGuildNetSessionComponent* const pGuildNet = _mode == SquadMode::GuildBoss ? findGuildSession() : nullptr;
+            const int32                          stepCount = _stepTimer.consume( frameTime ).getCount();
+            for ( int32 step = 0; step < stepCount && _trial.isRunning(); ++step )
+            {
+                const uint32 buttonMask = heldMask | _pendingButtonMask;
+                _pendingButtonMask      = 0;
+                _trial.step( _setup, _pElements.get(), buttonMask );
+                if ( pGuildNet != nullptr )
+                    pGuildNet->recordStep( buttonMask );
+            }
+            if ( _trial.isRunning() == false )
                 finishRound();
         }
         updateViews( frameTime );
@@ -329,12 +158,17 @@ namespace sw
 
     void SquadBattleDemoComponent::startRound()
     {
-        if ( _bRunning || _listChoice.empty() == false ) // 축복을 고르기 전에는 다음 방이 없다
+        if ( _trial.isRunning() || _listChoice.empty() == false ) // 축복을 고르기 전에는 다음 방이 없다
             return;
+        SquadGuildNetSessionComponent* const pGuildNet = _mode == SquadMode::GuildBoss ? findGuildSession() : nullptr;
+        if ( pGuildNet != nullptr && pGuildNet->isReplica() )
+        {
+            pGuildNet->submitStart(); // 남은 횟수는 서버가 본다. 받아들이면 `startAcceptedGuildRound` 가 판을 연다
+            return;
+        }
         if ( _mode == SquadMode::GuildBoss )
         {
-            // 상용 서비스처럼 벽시계의 하루 경계(`_resetHour`)에서 입장 횟수가 다시 찬다
-            _guild.advanceDay( _guildRules, PeriodicProgress::computeDay( DeterministicRunUtil::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
+            _guild.advanceDay( _guildRules, computeGuildDay() );
             if ( _guild.trySpend( _guildRules, _guildAllowance, 1 ) == false )
                 return;
         }
@@ -361,21 +195,61 @@ namespace sw
         {
             modifiers._bossHPScale = _guildBossScale;
         }
-        applyGear( modifiers );
+        if ( pGuildNet == nullptr )
+            applyGear( modifiers ); // 여럿이 겨루는 판은 서버가 아는 배율만 쓴다(`findGuildRules`)
+        startTrial( modifiers, _mode == SquadMode::GuildBoss ? _guildTimeLimit : Duration::zero() );
+    }
 
-        _bCleared = false;
-        _elapsed  = 0.0f;
-        _bRunning = _battle.start( _setup, *_pWeapons, *_pProjectiles, modifiers, _seed );
-        if ( _bRunning == false )
+    void SquadBattleDemoComponent::startTrial( const SquadModifiers& modifiers, Duration timeLimit )
+    {
+        _bCleared          = false;
+        _pendingButtonMask = 0;
+        _stepTimer.reset();
+        if ( _trial.start( _setup, *_pWeapons, *_pProjectiles, modifiers, _seed, timeLimit ) == false )
         {
             SW_LOG_ERROR_ID( "SquadBattleDemo.StartFailed", "분대전을 열지 못했다. 분대 · 부위 · 무기 표를 확인한다" );
             return;
         }
         for ( size_t member = 0; member < _listLastAmmo.size(); ++member )
         {
-            const SquadMemberState* const pState = _battle.findMember( static_cast<int32>( member ) );
+            const SquadMemberState* const pState = _trial.getBattle().findMember( static_cast<int32>( member ) );
             _listLastAmmo[member]                = pState != nullptr ? pState->_weapon.getMagazineAmmo() : 0;
         }
+    }
+
+    optional<SquadGuildRules> SquadBattleDemoComponent::findGuildRules() const
+    {
+        if ( isStarted() == false )
+            return nullopt;
+        SquadGuildRules rules;
+        rules._pSetup                 = &_setup;
+        rules._pWeapons               = _pWeapons.get();
+        rules._pProjectiles           = _pProjectiles.get();
+        rules._pElements              = _pElements.get();
+        rules._pProgressRules         = &_guildRules;
+        rules._allowanceID            = _guildAllowance;
+        rules._modifiers._bossHPScale = _guildBossScale;
+        rules._timeLimit              = _guildTimeLimit;
+        rules._seed                   = _seed;
+        return rules;
+    }
+
+    int64 SquadBattleDemoComponent::computeGuildDay() const
+    {
+        return PeriodicProgress::computeDay( DeterministicRunUtil::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour );
+    }
+
+    void SquadBattleDemoComponent::startAcceptedGuildRound()
+    {
+        const optional<SquadGuildRules> rules = findGuildRules();
+        if ( rules.has_value() && _mode == SquadMode::GuildBoss )
+            startTrial( rules->_modifiers, rules->_timeLimit );
+    }
+
+    SquadGuildNetSessionComponent* SquadBattleDemoComponent::findGuildSession() const
+    {
+        SquadGuildNetSessionComponent* const pSession = getOwner().getComponent<SquadGuildNetSessionComponent>();
+        return pSession != nullptr && pSession->isStarted() ? pSession : nullptr;
     }
 
     void SquadBattleDemoComponent::applyGear( SquadModifiers& inoutModifiers )
@@ -394,8 +268,7 @@ namespace sw
 
     void SquadBattleDemoComponent::finishRound()
     {
-        _bRunning       = false;
-        const bool bWin = _battle.getResult() == MatchResult::Win;
+        const bool bWin = _trial.getBattle().getResult() == MatchResult::Win;
         _bCleared       = bWin;
         if ( _mode == SquadMode::Tower && bWin )
         {
@@ -413,15 +286,19 @@ namespace sw
         }
         else if ( _mode == SquadMode::GuildBoss )
         {
-            _guildBest = MathUtil::max( _guildBest, _battle.getTotalDamage() );
+            SquadGuildNetSessionComponent* const pGuildNet = findGuildSession();
+            if ( pGuildNet != nullptr )
+                pGuildNet->finishRound( getDamage() );
+            else
+                _guildBest = MathUtil::max( _guildBest, getDamage() );
         }
     }
 
     void SquadBattleDemoComponent::changeMode()
     {
         _mode     = _mode == SquadMode::GuildBoss ? SquadMode::Boss : static_cast<SquadMode>( static_cast<uint8>( _mode ) + 1 );
-        _bRunning = false;
         _bCleared = false;
+        _trial.stop();
         _listChoice.clear();
     }
 
@@ -474,7 +351,7 @@ namespace sw
         for ( size_t member = 0; member < _listMemberObject.size(); ++member )
         {
             MeshComponent* const          pMesh  = findOn<MeshComponent>( _listMemberObject[member] );
-            const SquadMemberState* const pState = _battle.findMember( static_cast<int32>( member ) );
+            const SquadMemberState* const pState = _trial.getBattle().findMember( static_cast<int32>( member ) );
             if ( pMesh == nullptr || pState == nullptr )
                 continue;
             const int32 ammo = pState->_weapon.getMagazineAmmo();
@@ -505,26 +382,26 @@ namespace sw
         for ( size_t part = 0; part < _setup._listPart.size(); ++part )
         {
             if ( _setup._listPart[part]._id == partID )
-                return _battle.getPartHP( static_cast<int32>( part ) );
+                return _trial.getBattle().getPartHP( static_cast<int32>( part ) );
         }
         return SquadBattleDemoComponentInternal::kNoPart;
     }
 
     int32 SquadBattleDemoComponent::getAimedPart() const
     {
-        const optional<int32> part = _battle.findAimedPart( _setup );
+        const optional<int32> part = _trial.getBattle().findAimedPart( _setup );
         return part.has_value() ? *part : SquadBattleDemoComponentInternal::kNoPart;
     }
 
     int32 SquadBattleDemoComponent::getAmmo() const
     {
-        const SquadMemberState* const pState = _battle.findMember( _battle.getControlled() );
+        const SquadMemberState* const pState = _trial.getBattle().findMember( getControlled() );
         return pState != nullptr ? pState->_weapon.getMagazineAmmo() : 0;
     }
 
     int32 SquadBattleDemoComponent::getPosture() const
     {
-        const SquadMemberState* const pState = _battle.findMember( _battle.getControlled() );
+        const SquadMemberState* const pState = _trial.getBattle().findMember( getControlled() );
         return pState != nullptr && pState->_cover._bFiring ? 1 : 0;
     }
 
@@ -540,11 +417,21 @@ namespace sw
 
     int32 SquadBattleDemoComponent::getGuildTries() const
     {
-        return _guild.getRemaining( _guildRules, _guildAllowance );
+        const SquadGuildNetSessionComponent* const pGuildNet = findGuildSession();
+        return pGuildNet != nullptr && pGuildNet->isReplica() ? pGuildNet->getTryCount() : _guild.getRemaining( _guildRules, _guildAllowance );
+    }
+
+    int32 SquadBattleDemoComponent::getGuildBest() const
+    {
+        const SquadGuildNetSessionComponent* const pGuildNet = findGuildSession();
+        return pGuildNet != nullptr ? pGuildNet->getBestDamage() : _guildBest;
     }
 
     int32 SquadBattleDemoComponent::getGuildRank() const
     {
+        const SquadGuildNetSessionComponent* const pGuildNet = findGuildSession();
+        if ( pGuildNet != nullptr )
+            return pGuildNet->getRank();
         if ( _guildBest <= 0 )
             return 0;
         int32 rank = 1;
@@ -561,5 +448,3 @@ namespace sw
         io.header( SquadBattleDemoComponentInternal::kStateFormat ); // 진행은 상태 칸이라 `reflectedAs` 가 싣는다
     }
 } // namespace sw
-
-#include "SquadBattleDemoComponent.cpp.gen.inl"

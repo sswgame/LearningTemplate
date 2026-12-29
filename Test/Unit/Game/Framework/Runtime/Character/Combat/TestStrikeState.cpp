@@ -82,9 +82,12 @@ SW_TEST_CASE( StrikeStateTest, PartsWoundBreakSeverAndCarve )
     const StrikeAttack head = makeAttack( 20.0f, HitZone::High );
     StrikeResult       hit  = state.plan( rules, health, head );
     SW_EXPECT_NEAR( 30.0f, hit._damage, 0.001f );
+    SW_EXPECT_FALSE( state.isZoneBroken( rules, HitZone::High ) );
     const StrikePartEvent first = state.record( rules, hit, head, hit._damage );
     SW_EXPECT_TRUE( first._bBroken == SW_TRUE );
     SW_EXPECT_TRUE( first._bWounded == SW_TRUE );
+    SW_EXPECT_TRUE( state.isZoneBroken( rules, HitZone::High ) ); // 부서진 것도 잘린 것도 모습이 바뀐다
+    SW_EXPECT_FALSE( state.isZoneBroken( rules, HitZone::Back ) );
 
     StrikeAttack heavy = head;
     heavy._bHeavy      = SW_TRUE;
@@ -101,6 +104,7 @@ SW_TEST_CASE( StrikeStateTest, PartsWoundBreakSeverAndCarve )
     const StrikeAttack cut = makeAttack( 30.0f, HitZone::Back );
     hit                    = state.plan( rules, health, cut );
     SW_EXPECT_TRUE( state.record( rules, hit, cut, hit._damage )._bSevered == SW_TRUE );
+    SW_EXPECT_TRUE( state.isZoneBroken( rules, HitZone::Back ) );
     SW_EXPECT_FALSE( state.plan( rules, health, cut )._partIndex.has_value() ); // 잘린 부위는 다시 맞지 않는다
 
     const optional<int32> carve = state.findCarvePart( rules, false );

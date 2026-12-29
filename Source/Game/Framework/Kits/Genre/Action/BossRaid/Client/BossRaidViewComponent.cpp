@@ -25,6 +25,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -44,6 +45,7 @@ namespace sw
         static constexpr float32 kBossScale     = 2.4f;
         static constexpr float32 kMarkerScale   = 0.5f;
         static constexpr float32 kPillarScale   = 1.0f;
+        static constexpr float32 kBrokenHeight  = 0.4f; ///< 부서진 부위의 높이 비율
         static constexpr float32 kMvpLift       = 1.5f; ///< 끝난 판의 최우수 선수를 들어 올리는 높이(m)
         static constexpr int32   kTileCapacity  = 1100;
 
@@ -109,6 +111,17 @@ namespace sw
         SRGBColor _blueColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Green Color" )
         SRGBColor _greenColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Broken Color", Tooltip = "Boss parts that are broken" )
+        SRGBColor _brokenColor{};
+        PROPERTY( Category = "View", DisplayName = "Part Break Effect", Tooltip = "Object with the VFX component that bursts where a part breaks or is cut off" )
+        GameObjectHandle _partBreakBody{};
+
+        PROPERTY( NoSave )
+        uint8 _bHeadShownBroken{ SW_FALSE };
+        PROPERTY( NoSave )
+        uint8 _bTailShownBroken{ SW_FALSE };
+        PROPERTY( Watch = "BossRaid.PartBreakEffects", Tooltip = "Part break effects played", NoSave, ReadOnly )
+        int32 _partBreakEffects{ 0 };
 
         PROPERTY( NoSave )
         PrefabViewPool _partyViews;
@@ -205,18 +218,22 @@ namespace sw
                                     float3{ 1.0f, 1.0f, 1.0f }, 0.0f, color );
         }
 
-        // 보스: 몸 + 머리(보는 쪽) + 꼬리(반대쪽). 카운터 창이면 몸이 빛난다.
-        const float2  boss   = director.computeShownBossPosition();
-        const float2  facing = director.computeShownBossFacing();
-        const float32 reach  = BossRaidEncounter::kBossRadius;
-        const float2  head   = boss + facing * reach;
-        const float2  tail   = boss - facing * reach;
+        // 보스: 몸 + 머리(보는 쪽) + 꼬리(반대쪽). 카운터 창이면 몸이 빛나고, 부서진 부위는 주저앉아 색이 바랜다.
+        const float2  boss        = director.computeShownBossPosition();
+        const float2  facing      = director.computeShownBossFacing();
+        const float32 reach       = BossRaidEncounter::kBossRadius;
+        const float2  head        = boss + facing * reach;
+        const float2  tail        = boss - facing * reach;
+        const bool    bHeadBroken = encounter.isBossZoneBroken( HitZone::High );
+        const bool    bTailBroken = encounter.isBossZoneBroken( HitZone::Back );
         (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( boss ) },
                                 float3{ kBossScale, kBossScale, kBossScale }, 0.0f, encounter.isCounterWindow() ? _counterColor : _bossColor );
         (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( head ) },
-                                float3{ kMarkerScale, kBossScale, kMarkerScale }, 0.0f, _counterColor );
+                                float3{ kMarkerScale, bHeadBroken ? kBossScale * kBrokenHeight : kBossScale, kMarkerScale }, 0.0f, bHeadBroken ? _brokenColor : _counterColor );
         (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( tail ) },
-                                float3{ kMarkerScale, kMarkerScale, kMarkerScale }, 0.0f, _bossColor );
+                                float3{ kMarkerScale, bTailBroken ? kMarkerScale * kBrokenHeight : kMarkerScale, kMarkerScale }, 0.0f, bTailBroken ? _brokenColor : _bossColor );
+        _partBreakEffects += playEffectOnStart( manager, _partBreakBody, AbsolutePosition{ float3::fromHorizontal( head ) }, bHeadBroken, _bHeadShownBroken ) ? 1 : 0;
+        _partBreakEffects += playEffectOnStart( manager, _partBreakBody, AbsolutePosition{ float3::fromHorizontal( tail ) }, bTailBroken, _bTailShownBroken ) ? 1 : 0;
 
         if ( pGimmick == nullptr )
             return;

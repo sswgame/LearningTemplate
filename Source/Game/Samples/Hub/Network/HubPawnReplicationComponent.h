@@ -41,6 +41,7 @@
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 #include "Game/Samples/Hub/Network/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Network/HubPickupReplication.h"
+#include "Game/Samples/Hub/Network/HubTameableReplication.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
@@ -213,6 +214,8 @@ namespace sw
         void         updateRemotePawnList( GameObjectManager& manager );
 
         // 공용
+        /** @brief 지금 보이는 아바타의 몸을 `_listAvatarBody` 에 모읍니다(서버의 폰 · 클라이언트의 자기 폰과 남의 모습). */
+        void collectAvatarBodies();
         /**
          * @brief 한 틱의 다음 상태입니다(절대 → 절대) — 서버 · 예측 · 다시 돌리기가 이 한 함수다(끝 자리는 허브 경계 안으로 자른다).
          * @param fromFloorTick 바닥을 실어 오는 앞 명령의 바닥 틱입니다(서버). 없으면 이 명령의 바닥 틱 − 1 입니다.
@@ -255,6 +258,8 @@ namespace sw
         vector<GameObjectHandle> _listMount{};
         PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick (at most 16), in an order the server and the clients share" )
         vector<GameObjectHandle> _listFloor;
+        PROPERTY( Category = "Network", DisplayName = "Wild Creatures", Tooltip = "Tameable creatures the server keeps in this scene (at most 64), in an order the server and the clients share" )
+        vector<HubWildCreatureDef> _listWildCreature{};
         PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance" )
         float32 _spawnSearchRadius{ 3.0f };
         PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
@@ -271,6 +276,10 @@ namespace sw
         RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 폰
         PROPERTY( NoSave )
         HubPickupReplication _pickups; ///< 바닥에 놓인 것의 복제(서버 · 클라이언트)
+        PROPERTY( NoSave )
+        HubTameableReplication _tameables; ///< 길들일 수 있는 생물의 복제(서버 · 클라이언트)
+        PROPERTY( NoSave )
+        vector<HubAvatarBody> _listAvatarBody; ///< 이번 프레임의 아바타와 몸(다시 쓴다)
         PROPERTY( NoSave )
         vector<HubAvatarSession> _listSession; ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
         PROPERTY( NoSave )

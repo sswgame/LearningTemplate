@@ -28,7 +28,7 @@ namespace sw
     };
 
     /**
-     * @brief 관절 종류입니다. 2D 는 Cone · Pulley 를 지원하지 않습니다(평면에는 스윙이 없고 Box2D 3 에는 도르래가 없어 만들면 오류입니다).
+     * @brief 관절 종류입니다. 2D 는 Cone 을 지원하지 않습니다(평면에는 스윙이 없어 만들면 오류입니다).
      * @details Fixed(용접), Hinge(한 축 회전, 2D 의 revolute), Cone(스윙 원뿔과 비틀림. 래그돌의 어깨와 목, Jolt SwingTwist),
      *          Distance(두 점 사이 거리 범위), Slider(한 축 이동, 2D 의 prismatic), Pulley(고정 점 둘을 지난 로프 하나를 두 바디가 나눠 갖는다, Jolt PulleyConstraint)가 있다.
      */

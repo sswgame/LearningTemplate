@@ -3,6 +3,7 @@
  * @brief 욕구 수치를 가진 캐릭터(주민 · 손님 · 생존자)의 컴포넌트입니다. 시간 · 환경을 흘리고, 단계의 `AbilityEffect` 를 걸고 풀며, 자율 행동을 고릅니다.
  * @details 정의는 `NeedCatalog`(`*.needs.xml`), 값은 상태 칸 `NeedSet` 이다. 단계 효과는 같은 오브젝트의 `AbilitySystemComponent` 에 걸고, 값에서 바로 다시 맞추므로
  *          세이브를 읽은 뒤에도 겹쳐 걸리지 않는다. 그래서 단계 효과는 지속(Infinite) 이펙트이고 욕구 단계만 쓰는 id 여야 한다.
+ *          자율 행동은 같은 오브젝트에 내비메시 에이전트(`NavMeshAgentComponent`)가 있으면 그 행동의 자리까지 걸어가서 한다(심즈). 에이전트를 부리는 다른 조종자(AI)와 함께 두지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -24,6 +25,7 @@
 namespace sw
 {
     class AbilityCatalog;
+    class GameObjectManager;
 
     /**
      * @class NeedsComponent
@@ -70,7 +72,11 @@ namespace sw
     private:
         const NeedCatalog* findUsableCatalog() const;
         /** @brief 하던 행동의 남은 시간을 흘리고, 한가하면 자율 행동을 고릅니다. */
-        void updateAutonomy( const NeedCatalog& catalog, float32 units );
+        void updateAutonomy( const NeedCatalog& catalog, float32 units, TickContext& context );
+        /** @brief 고른 행동의 자리로 걸어가는 동안을 봅니다. 닿으면 행동을 시작하고, 닿을 수 없으면 그만둡니다. */
+        void updateWalk( TickContext& context );
+        /** @brief 고른 행동을 하는 가장 가까운 자리(`NeedStationComponent`)를 목적지로 겁니다. 그런 자리가 씬에 없으면 선 자리에서 합니다. */
+        void walkToStation( const GameObjectManager& manager );
         /** @brief 지금 켜진 단계의 이펙트만 걸려 있게 맞춥니다. */
         void refreshStageEffects( const NeedCatalog& catalog );
         /** @brief 표의 `<BodyChannel>` 값을 같은 오브젝트의 `CharacterAppearanceComponent` 에 넘깁니다(없으면 아무것도 하지 않는다). */
@@ -87,6 +93,8 @@ namespace sw
         uint8 _bAutonomy{ SW_FALSE };
         PROPERTY( Category = "Needs", Min = 0.0, Max = 1.0, Tooltip = "Autonomy acts while the lowest need ratio is below this", Units = ratio )
         float32 _autonomyThreshold{ 0.35f };
+        PROPERTY( Category = "Needs", Min = 0.1, Units = m, Tooltip = "With a navmesh agent on the same object autonomy walks to the nearest Need Station of the action and does it this close" )
+        float32 _stationReach{ 1.5f };
         PROPERTY( Category = "Needs", Tooltip = "Needs keep flowing while the object is streamed out (applied when it comes back)" )
         uint8 _bCatchUp{ SW_FALSE };
         PROPERTY( Interface = ITimeCatchUp )
@@ -103,6 +111,8 @@ namespace sw
         hashed_string _busyAction{}; ///< 자율 행동이 하는 중인 행동(비었으면 한가하다)
         PROPERTY( RuntimeState )
         float32 _busyUnits{ 0.0f }; ///< 그 행동이 끝날 때까지 남은 시간 단위
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bWalking{ SW_FALSE }; ///< 그 행동을 할 자리로 걸어가는 중(남은 시간은 닿은 뒤에 흐른다)
 
         SharedAssetRef<NeedCatalog> _pCatalog;                   ///< `_catalog` 을 읽은 판
         const AbilityCatalog*       _pCheckedEffects{ nullptr }; ///< 단계 이펙트를 검사한 어빌리티 표

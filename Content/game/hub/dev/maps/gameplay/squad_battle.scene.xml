@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Scene formatVersion="0" name="SquadBattle">
-	<!-- 분대전 시연(시나리오 automation/gameplay/squad_battle). Player 가 디렉터 · 폰 · 호감도를 갖고, Vela · Koru · Mirel · Tabi 는 분대원 모형(뒷모습 시점), Iris 는 터치하는 2D 골격 일러스트다. -->
+	<!-- 분대전 시연(시나리오 automation/gameplay/squad_battle). Player 가 디렉터 · 폰 · 호감도를 갖고, Vela · Koru · Mirel · Tabi 는 분대원 모형(뒷모습 시점), Iris 는 터치하는 2D 골격 일러스트다. 넷으로 열면(시나리오 net_pair/squad_guild_host · client) 길드 보스는 SquadGuildNetSessionComponent 로 서버가 판정한다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -86,6 +86,7 @@
 							<item>10</item>
 						</_listMemberObject>
 					</SquadBattleDemoComponent>
+					<SquadGuildNetSessionComponent _localID="7315546122093884603" _seatCount="8" _inputGrace="5" _boardID="squad_guild_boss" />
 				</_listComponent>
 			</GameObject>
 		</node>

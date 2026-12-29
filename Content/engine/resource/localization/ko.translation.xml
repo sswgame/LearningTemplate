@@ -386,6 +386,8 @@
 		<entry key="RuinTrial.CueFeint" text="헛동작" sourceHash="0f96cc46d74b844d" />
 		<entry key="RuinTrial.CueReady" text="칼을 거두고 기다려라" sourceHash="f079d2a359901a56" />
 		<entry key="RuinTrial.CueStrike" text="지금!" sourceHash="668350c6d2c596a2" />
+		<entry key="RuinTrial.PerilSweep" text="위험: 쓸기 - 뛰어넘는다" sourceHash="bbe83e4ab1f4f27b" />
+		<entry key="RuinTrial.PerilThrust" text="위험: 찌르기 - 파고들어 구른다" sourceHash="5475fd624309b1f4" />
 		<entry key="RuinTrial.PrepareGear" text="장비 {gear}  구르기 {load}" sourceHash="ebee9d30e8261d44" />
 		<entry key="RuinTrial.PrepareTitle" text="시련 준비" sourceHash="c8dc219ced13390a" />
 		<entry key="RuinTrial.Status"

@@ -28,6 +28,7 @@
 	<AdvanceSimulation frames="40"/> <!-- 첫 마디가 끝나는 시간(시간이 내용) -->
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.Severed" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="BeastHunt.PartBreakEffects" equals="1" timeoutFrames="5"/>
 	<AdvanceSimulation frames="30"/> <!-- 뒷동작(시간이 내용) -->
 	<Action name="BeastHunt.Carve"/>
 	<WaitUntil watch="BeastHunt.Carves" equals="1" timeoutFrames="30"/>
@@ -38,6 +39,7 @@
 	<AdvanceSimulation frames="60"/> <!-- 강타(시간이 내용) -->
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.Broken" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="BeastHunt.PartBreakEffects" equals="2" timeoutFrames="5"/>
 	<AdvanceSimulation frames="30"/> <!-- 뒷동작(시간이 내용) -->
 	<Action name="BeastHunt.Attack"/>
 	<AdvanceSimulation frames="40"/> <!-- 둘째 마디(시간이 내용) -->

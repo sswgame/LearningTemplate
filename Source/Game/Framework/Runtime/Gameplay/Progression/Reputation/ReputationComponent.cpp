@@ -43,6 +43,12 @@ namespace sw
         return _restore.open( *this );
     }
 
+    GameStateInitResult ReputationComponent::initializeLike( const ReputationComponent& leader )
+    {
+        const ReputationCatalog* const pCatalog = leader._catalog.findBound();
+        return pCatalog != nullptr ? initialize( *pCatalog ) : GameStateInitResult::Refused;
+    }
+
     void ReputationComponent::relinkCatalog()
     {
         _restore.relinkCatalog( *this, _catalog, [this]( const ReputationCatalog& catalog )

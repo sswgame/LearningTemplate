@@ -22,6 +22,7 @@ namespace sw
     {
         static constexpr const utf8* kBakedSurfaceField = "_bakedSurface";
         static constexpr const utf8* kBakedSectionField = "_bakedSection";
+        static constexpr const utf8* kFlowObstacleField = "_listFlowObstacle";
         static constexpr const utf8* kRebuildSurface = "rebuildSurface";
         static constexpr const utf8* kTryComputeSurfaceHeight = "tryComputeSurfaceHeight";
         static constexpr const utf8* kIsUnderwater = "isUnderwater";
@@ -31,6 +32,7 @@ namespace sw
 
         static const AssetRef<MeshAssetFormat>& getBakedSurface( const WaterBodyComponent& self ) { return test::ReflectedFieldRead::readReference<AssetRef<MeshAssetFormat>>( self, kBakedSurfaceField ); }
         static const hashed_string&             getBakedSection( const WaterBodyComponent& self ) { return test::ReflectedFieldRead::readReference<hashed_string>( self, kBakedSectionField ); }
+        static void setFlowObstacle( WaterBodyComponent& self, const WaterFlowObstacle& obstacle ) { test::ReflectedFieldRead::edit<vector<WaterFlowObstacle>>( self, kFlowObstacleField ) = { obstacle }; }
         static void                             rebuildSurface( WaterBodyComponent& self ) { test::ReflectedMethod<void()>::call( self, kRebuildSurface ); }
         static bool                             tryComputeSurfaceHeight( const WaterBodyComponent& self, float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) { return test::ReflectedMethod<bool( float32, float32, float32&, float32 )>::call( self, kTryComputeSurfaceHeight, worldX, worldZ, outHeight, time ); }
         static bool                             isUnderwater( const WaterBodyComponent& self, const float3& worldPosition, float32& outDepth ) { return test::ReflectedMethod<bool( const float3&, float32& )>::call( self, kIsUnderwater, worldPosition, outDepth ); }

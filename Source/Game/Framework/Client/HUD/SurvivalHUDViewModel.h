@@ -38,5 +38,9 @@ namespace sw
         float32 _woundRatio{ 1.0f };
         PROPERTY( DisplayName = "Infection Ratio", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _infectionRatio{ 1.0f };
+        PROPERTY( DisplayName = "Hunger Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _hungerRatio{ 1.0f };
+        PROPERTY( DisplayName = "Water Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _waterRatio{ 1.0f };
     };
 } // namespace sw

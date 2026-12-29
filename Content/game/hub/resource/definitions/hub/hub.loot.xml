@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 허브 서버의 전리품. 그림자 짐승의 것은 바닥에 떨어지고, 빛버섯은 캔 사람의 가방에 든다(hub.scene.xml 의 HubPlacement 가 표를 적는다). -->
+<LootCatalog>
+	<!-- 나는 자리 곁의 짐승 -->
+	<Table id="shadow_beast" rolls="1">
+		<Entry item="salvage_meat" weight="1"/>
+	</Table>
+	<!-- 걸어가야 닿는 짐승 -->
+	<Table id="shadow_beast_wild" rolls="1" none="3">
+		<Always item="salvage_meat"/>
+		<Entry item="potion_health" weight="1"/>
+	</Table>
+	<Table id="glow_mushroom" rolls="1">
+		<Entry item="fen_mushroom" weight="1"/>
+	</Table>
+</LootCatalog>

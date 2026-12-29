@@ -1,4 +1,5 @@
 // HubPickupStateTest — 바닥에 놓인 것의 복제 상태는 가장 긴 이름 · 경로도 복제 객체 하나에 들고, NaN · 긴 이름은 쓰지 않는다(nogpu).
+// HubTameableStateTest — 길들일 수 있는 생물의 복제 상태는 길든 값 · 주인 · 자리가 왕복하고 복제 객체 하나에 든다(nogpu).
 // HubPawnStateTest — 허브 폰의 소유자 상태는 칸 선언이 바이트를 정한다: 왕복이 비트까지 같고, NaN · 잘린 바이트는 거절하며, 재조정 판정은 몸(걷기 · 말)과 자리를 본다(nogpu).
 #include "pch.h"
 
@@ -174,6 +175,39 @@ SW_TEST_CASE( HubPickupStateTest, OutOfRangePositionClampsAndBrokenStatesAreRefu
     HubPickupState longName;
     longName._name = string( size_t{ 65 }, 'n' );
     SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( longName, bytes ) );
+}
+
+/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치가 왕복하고 복제 객체 하나에 든다. 종 id 와 레벨은 싣지 않는다 */
+SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
+{
+    HubTameableState sent;
+    sent._position             = float3{ -9.0f, 0.1f, 5.5f };
+    sent._yaw                  = -3.1f;
+    sent._record._speciesID    = hashed_string( "plains_wolf" );
+    sent._record._healthRatio  = 0.42f;
+    sent._record._experience   = int64{ 1 } << 40;
+    sent._record._affinity     = 100;
+    sent._record._loyalty      = 60;
+    sent._record._order        = PartyOrder::Wait;
+    sent._record._level        = 7;
+    sent._ownerAvatarID        = 99999;
+    sent._teleportCount        = 255;
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
+    HubTameableState received;
+    SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
+    SW_EXPECT_TRUE( float3::getDistance( received._position, sent._position ) < 0.02f );
+    SW_EXPECT_NEAR( sent._yaw, received._yaw, 0.002f );
+    SW_EXPECT_NEAR( sent._record._healthRatio, received._record._healthRatio, 0.01f );
+    SW_EXPECT_TRUE( received._record._experience == sent._record._experience );
+    SW_EXPECT_EQUAL( 100, received._record._affinity );
+    SW_EXPECT_EQUAL( 60, received._record._loyalty );
+    SW_EXPECT_TRUE( received._record._order == PartyOrder::Wait );
+    SW_EXPECT_EQUAL( uint32{ 99999 }, received._ownerAvatarID );
+    SW_EXPECT_EQUAL( uint8{ 255 }, received._teleportCount );
+    SW_EXPECT_TRUE( received._record._speciesID.empty() );
+    SW_EXPECT_EQUAL( 0, received._record._level );
 }
 
 SW_TEST_FILE_END()

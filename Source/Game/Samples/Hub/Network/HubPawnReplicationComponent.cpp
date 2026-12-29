@@ -83,6 +83,8 @@ namespace sw
         , _listServerPawn{}
         , _remotePawnTable{}
         , _pickups{}
+        , _tameables{}
+        , _listAvatarBody{}
         , _listSession{}
         , _listClaimScratch{}
         , _listNetObjectScratch{}
@@ -110,6 +112,7 @@ namespace sw
         _listServerPawn.clear();
         _remotePawnTable.clear( []( const RemotePawn& ) {} );
         _pickups.clear();
+        _tameables.clear();
         _localAvatarID = 0;
         _bStartTried   = SW_FALSE;
         Component::onEndPlay();
@@ -164,11 +167,12 @@ namespace sw
             return;
         }
         _stride              = *stride;
-        const bool bListsFit = _listMount.size() <= kMaxMount && _listFloor.size() <= kMaxFloor;
+        const bool bRidesFit = _listMount.size() <= kMaxMount && _listFloor.size() <= kMaxFloor;
+        const bool bListsFit = bRidesFit && _listWildCreature.size() <= kHubNetIDRanges._tameables.getCount();
         if ( bListsFit == false || _predictedPawn.initialize( _net._netTickInterval, _net.makeSmoothing() ) == false )
         {
-            SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (%# mounts of at most %#, smoothing half life %# s, snap %# m) - pawns stay local",
-                             static_cast<uint32>( _listMount.size() ), kMaxMount, _net._smoothingHalfLife.toSecondsFloat32(), _net._smoothingSnapDistance );
+            SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (%# mounts of at most %#, %# creatures, smoothing half life %# s, snap %# m) - pawns stay local",
+                             static_cast<uint32>( _listMount.size() ), kMaxMount, static_cast<uint32>( _listWildCreature.size() ), _net._smoothingHalfLife.toSecondsFloat32(), _net._smoothingSnapDistance );
             return;
         }
         if ( _session.start( link, _net ) == false )
@@ -209,6 +213,7 @@ namespace sw
         _remotePawnTable.clear( [&manager]( const RemotePawn& remote )
         { manager.destroyGameObject( remote._object ); } );
         _pickups.stop( manager );
+        _tameables.stop( manager );
         GameObject* pLocal = manager.resolveGameObject( _localPawn );
         _localBodySuspension.reset();
         if ( pLocal != nullptr && _localAvatarID != 0 )
@@ -235,6 +240,8 @@ namespace sw
         if ( hub.findServer() == nullptr )
             return;
         syncServerPawnList( manager, hub );
+        collectAvatarBodies();
+        hub.findServer()->updateGroundItems();
         syncServerMountList( manager );
         _session.getServer().accumulateInputBudget( seconds );
         // 월드의 서버 시계가 지난 이 컴포넌트의 틱을 차례로 돈다 — 번호를 따로 세지 않는다. 바닥의 자세도 같은 시계다.
@@ -249,6 +256,7 @@ namespace sw
             }
             publishPoses( manager );
             _pickups.publish( manager, _session );
+            _tameables.publish( manager, _session, _listWildCreature, _listAvatarBody );
             GimmickSnapshotCodec::encodeScene( _session.getServer(), manager, kGimmickNetObjectIDBase, HubNetTypeTable::get<HubGimmickNetType>() ); // 문 · 엘리베이터는 서버가 정한다(언리얼 액터 복제 자리)
             _session.getServer().endTick();
             _session.getInterest().updateRelevancy();
@@ -475,6 +483,8 @@ namespace sw
         applyDisplay( manager, *pPawnObject );
         updateRemotePawnList( manager );
         _pickups.applyVisible( manager, _session.getClient(), _listNetObjectScratch ); // 앞 줄이 모은 보이는 것 목록을 같이 쓴다
+        collectAvatarBodies();
+        _tameables.applyVisible( manager, _session.getClient(), _listWildCreature, _listAvatarBody, _listNetObjectScratch );
         // 이번 프레임에 그린 시각이다 — 다음 프레임의 입력은 이 화면을 보고 낸 것이다.
         ControlSystem* const pControl = ControlSystem::find( manager );
         if ( pControl != nullptr )
@@ -714,6 +724,21 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 공용
     // ------------------------------------------------------------------------------
+    void HubPawnReplicationComponent::collectAvatarBodies()
+    {
+        _listAvatarBody.clear();
+        for ( const ServerPawn& pawn : _listServerPawn )
+        {
+            _listAvatarBody.push_back( HubAvatarBody{ pawn._object, pawn._avatarID } );
+        }
+        if ( _localAvatarID != 0 )
+            _listAvatarBody.push_back( HubAvatarBody{ _localPawn, _localAvatarID } );
+        for ( const RemotePawn& remote : _remotePawnTable.getEntries() )
+        {
+            _listAvatarBody.push_back( HubAvatarBody{ remote._object, remote._netObjectID } );
+        }
+    }
+
     HubPawnState HubPawnReplicationComponent::simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const HubPawnInput& input,
                                                             uint32 avatarID, CharacterMotionPass pass, const optional<int64>& fromFloorTick ) const
     {

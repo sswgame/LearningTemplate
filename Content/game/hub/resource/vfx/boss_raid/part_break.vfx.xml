@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 큰 상대의 부위 파괴 — 부서진 뿔 · 잘린 꼬리의 자리에서 조각이 흩어지고 섬광이 한 번 난다(레이드 · 수렵 뷰의 _partBreakBody). 텍스처는 Kenney 파티클 팩(CC0). -->
+<VFXEffectDef>
+	<_listEmitter>
+		<VFXEmitterDef _name="Shards" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _loopMode="Once"
+		               _maxParticles="26" _duration="0.1" _spawnRate="0" _lifetimeMin="0.5" _lifetimeMax="1.0"
+		               _velocityMin="-4, 2, -4" _velocityMax="4, 7, 4" _gravity="0, -14, 0">
+			<_listBurst><VFXBurstDef _time="0" _count="26"/></_listBurst>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.3" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.12" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="0.55" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.48" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.36" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+		</VFXEmitterDef>
+		<VFXEmitterDef _name="Flash" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Additive" _loopMode="Once"
+		               _maxParticles="1" _duration="0.1" _spawnRate="0" _lifetimeMin="0.16" _lifetimeMax="0.16"
+		               _velocityMin="0, 0, 0" _velocityMax="0, 0, 0" _gravity="0, 0, 0">
+			<_listBurst><VFXBurstDef _time="0" _count="1"/></_listBurst>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="1.0" _interpolation="Linear"/><FloatCurveKey _time="1" _value="3.4" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.85" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.55" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+		</VFXEmitterDef>
+	</_listEmitter>
+</VFXEffectDef>

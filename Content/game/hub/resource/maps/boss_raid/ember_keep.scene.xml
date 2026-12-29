@@ -79,11 +79,20 @@
 					                       _safeColor="1,0.95,0.6,1"
 					                       _redColor="0.9,0.2,0.15,1"
 					                       _blueColor="0.2,0.35,0.95,1"
-					                       _greenColor="0.2,0.8,0.3,1" />
+					                       _greenColor="0.2,0.8,0.3,1"
+					                       _brokenColor="0.35,0.3,0.28,1"
+					                       _partBreakBody="4" />
 					<HUDControllerComponent _localID="7723095164480219557" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 					<InstancedMeshComponent _localID="5609113782046627318" _componentName="Telegraph" _bActive="true"
 					                        _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="PartBreak">
+			<GameObject _schemaVersion="0" _name="PartBreak" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:1d601e2f4c584c4e9bd5e447eae97b6f" _seed="11" _bPlayOnBegin="false" />
 				</_listComponent>
 			</GameObject>
 		</node>

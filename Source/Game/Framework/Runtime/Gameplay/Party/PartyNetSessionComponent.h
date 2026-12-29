@@ -1,9 +1,9 @@
 /**
  * @file PartyNetSessionComponent.h
- * @brief 협동 파티의 넷 복제입니다. 서버가 편성의 정본이고, 클라이언트는 요청(`PartyCommand`)만 보냅니다. 씬에 `CoopGroupComponent` 와 함께 둡니다.
+ * @brief 협동 파티의 넷 복제입니다. 서버가 편성 · 육성의 정본이고, 클라이언트는 요청(`PartyCommand` · `RaisingNetRequest`)만 보냅니다. 씬에 `CoopGroupComponent` 와 함께 둡니다.
  * @details 서버는 월드에 들어온 연결을 자리에 앉히고(인증 주체로 앞 자리를 되찾는다) 나간 연결의 자리를 AI 에게 넘긴다. 요청은 보낸 연결의 자리에만 적용한다.
  *          메시지에는 누구의 편성인지 싣지 않는다. 일원 id 는 받은 글을 정의와 견줘 쓰고 `hashed_string` 으로 새로 만들지 않는다.
- *          상태는 자리마다 일원 목록이고, 바뀌면 모두에게, 새로 들어온 연결에는 늘 보냅니다.
+ *          상태는 자리마다 일원 목록이고, 바뀌면 모두에게, 새로 들어온 연결에는 늘 보냅니다. 육성 상태는 그 자리의 연결에만 보냅니다(남의 것을 보이는 화면이 없다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
@@ -136,7 +137,10 @@ namespace sw
                                            NetMessageBodyDesc<struct PartyNetStateMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyStateBody>,
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetMarkRequestMessage, 2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetMark>, NetRequestLimit::kCommand>,
                                            // 자리에 앉은 연결에만 보낸다(팀만 본다)
-                                           NetMessageBodyDesc<struct PartyNetMarkStateMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyMarkStateBody>>;
+                                           NetMessageBodyDesc<struct PartyNetMarkStateMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyMarkStateBody>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetRaisingRequestMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, RaisingNetRequest>, NetRequestLimit::kCommand>,
+                                           // 그 자리의 연결에만 보낸다
+                                           NetMessageBodyDesc<struct PartyNetRaisingStateMessage, 5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RaisingNetState>>;
     };
 
     /** @brief 서버 쪽 — 들어오고 나간 연결과 요청을 쌓고, `update` 가 협동 파티에 적용하고 상태를 보냅니다. */
@@ -153,6 +157,7 @@ namespace sw
 
         NetHandleResult receive( NetMessageKey<PartyNetCommandMessage>, const NetMessageContext& context, const PartyNetCommand& body );
         NetHandleResult receive( NetMessageKey<PartyNetMarkRequestMessage>, const NetMessageContext& context, const PartyNetMark& body );
+        NetHandleResult receive( NetMessageKey<PartyNetRaisingRequestMessage>, const NetMessageContext& context, const RaisingNetRequest& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -164,23 +169,35 @@ namespace sw
             Left,
             Command,
             Mark,
+            Raising,
         };
 
         struct Event
         {
-            PartyNetMark    _mark{};
-            PartyNetCommand _command{};
+            PartyNetMark      _mark{};
+            PartyNetCommand   _command{};
+            RaisingNetRequest _raising{};
+            int32             _connectionID{ 0 };
+            EventType         _type{ EventType::Command };
+        };
+
+        /** @brief 연결 하나에 마지막으로 보낸 육성 상태입니다. */
+        struct SentRaising
+        {
+            RaisingNetState _state{};
             int32           _connectionID{ 0 };
-            EventType       _type{ EventType::Command };
         };
 
         void apply( CoopGroupComponent& group, const Event& event );
+        /** @brief 자리에 앉은 연결마다 그 자리의 육성 상태가 바뀌었으면 보냅니다. */
+        void sendRaising( const CoopGroupComponent& group );
 
     private:
         vector<Event>        _listEvent;
         vector<PartyNetSeat> _listSent; ///< 마지막으로 보낸 상태
         vector<int32>        _listJoining;
         vector<CoopPing>     _listSentMark;
+        vector<SentRaising>  _listSentRaising;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
     };
@@ -197,18 +214,25 @@ namespace sw
 
         NetHandleResult receive( NetMessageKey<PartyNetStateMessage>, const NetMessageContext& context, const PartyStateBody& body );
         NetHandleResult receive( NetMessageKey<PartyNetMarkStateMessage>, const NetMessageContext& context, const PartyMarkStateBody& body );
+        NetHandleResult receive( NetMessageKey<PartyNetRaisingStateMessage>, const NetMessageContext& context, const RaisingNetState& body );
         void            onWorldOpened( uint32 generation ) override;
 
     private:
-        vector<PartyNetSeat> _listSeat;
-        vector<PartyCommand> _listCommand;
-        vector<PartyNetMark> _listMark;
-        vector<CoopPing>     _listOutgoingMark;
-        NetMessageWriter     _writer;
-        INetPeers*           _pPeers;
-        uint32               _ownSeat;
-        uint8                _bFresh;
-        uint8                _bFreshMark;
+        /** @brief 받은 육성 상태를 이 기계의 플레이어(자리 0)에 입히고, 쌓인 요청을 보냅니다. */
+        void updateRaising( const CoopGroupComponent& group );
+
+    private:
+        vector<PartyNetSeat>      _listSeat;
+        vector<PartyCommand>      _listCommand;
+        vector<PartyNetMark>      _listMark;
+        vector<CoopPing>          _listOutgoingMark;
+        vector<RaisingNetRequest> _listOutgoingRaising;
+        optional<RaisingNetState> _raising; ///< 서버의 마지막 육성 상태(받기 전에는 없음). 이 월드의 시계가 유대를 식혀도 다음 갱신에 되돌아온다
+        NetMessageWriter          _writer;
+        INetPeers*                _pPeers;
+        uint32                    _ownSeat;
+        uint8                     _bFresh;
+        uint8                     _bFreshMark;
     };
 
     /**

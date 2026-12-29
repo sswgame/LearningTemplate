@@ -48,6 +48,23 @@ namespace sw
         Ocean,    ///< 끝없는 바다다. 어디든 덮고(호수 · 강이 겹치면 그쪽이 이긴다), 그리는 LOD 격자가 시점을 따라간다. `_size` 는 그리는 폭이다.
     };
 
+    /**
+     * @brief 흐름을 가르는 장애물 하나입니다(기둥 · 바위 · 벽 · 둑). 두 점을 이은 선분을 반지름만큼 두껍게 한 모양이고, 두 점이 같으면 원기둥입니다.
+     * @details 막는 충돌은 따로 둔 강체가 맡는다 — 이 값은 물살만 바꾼다. 강 점과 같은 오너 기준 좌표(x, z)다.
+     */
+    REFLECT()
+    struct SW_API WaterFlowObstacle
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "One end of the obstacle's center line (x, z), relative to the owner", Units = m )
+        float2 _start{};
+        PROPERTY( Tooltip = "Other end (x, z); same as the start for a round pillar", Units = m )
+        float2 _end{};
+        PROPERTY( Min = 0.01, Tooltip = "Half thickness around the center line", Units = m )
+        float32 _radius{ 0.5f };
+    };
+
     /** @brief 물 한 자리의 흐름입니다(강 · 호수의 질의, 수면 메시 굽기). */
     struct WaterFlowSample
     {
@@ -139,6 +156,7 @@ namespace sw
         /**
          * @brief 강 경로 좌표(@p localX, @p localZ — 오너 위치 기준)의 흐름입니다. 띠 밖이거나 강이 아니면 false 입니다. 기준 높이도 오너 기준입니다.
          * @details 경로가 가파를수록 빠르고(45° 이상에서 `_rapidSpeedScale` 배) 거칠다. 높이가 크게 떨어지는 구간의 발치에서 폭 안은 낙수가 아래로 누르며 밀어낸다.
+         *          장애물(`deflectFlow`)은 아직 더하지 않은 값이다.
          *          수면 메시 굽기(`WaterSurfaceBuilder`)도 이 값을 정점에 싣는다.
          */
         [[nodiscard]] bool tryGetRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const;
@@ -186,7 +204,13 @@ namespace sw
         void setWaves( const vector<GerstnerWave>& listWave ) { _listWave = listWave; }
         /** @brief 흐름을 정하고 머티리얼에 바로 싣습니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
         void setFlow( float32 speed, float32 direction );
-        void setRiverPath( const vector<float3>& listPoint, float32 width );
+        /**
+         * @brief 장애물이 없을 때의 흐름 @p velocity(x, z)를 장애물(`_listFlowObstacle`) 둘레로 돌립니다. @p localPosition 은 오너 기준 (x, z) 입니다.
+         * @details 흐름 함수를 장애물 거리로 눌러 그 회전을 취한다 — 면을 뚫지 않고(면에서는 접선만 남는다) 물이 모이거나 사라지지 않는다. 저장된 모양에서 바로 셈하므로 흐름 지도를 굽지 않는다.
+         * @see R. Bridson 외, Curl-Noise for Procedural Fluid Flow, SIGGRAPH 2007(식 4 의 램프)
+         */
+        float2 deflectFlow( const float2& localPosition, const float2& velocity ) const;
+        void   setRiverPath( const vector<float3>& listPoint, float32 width );
         /**
          * @brief 지형 없이 놓인 물가(섬 · 암초)를 원으로 알립니다. 항목은 (월드 x, 월드 z, 반지름, 물가에서 1 m 멀어질 때의 깊이)이고 `kMaxShoreCircleCount` 를 넘는 항목은 오류를 남기고 버립니다.
          * @details 그리기만 바꾼다(얕은 색 · 물가 거품). 깊이는 원 밖 거리 × 기울기와 정점에 구운 지형 깊이 중 작은 값이다. 저장하지 않는 값이라 쓰는 쪽이 판을 열 때마다 넣는다.
@@ -301,6 +325,8 @@ namespace sw
         float32 _rapidSpeedScale{ 3.0f };
         PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
         Radians _flowDirection{};
+        PROPERTY( Category = "Flow", DisplayName = "Obstacles", Tooltip = "Pillars, rocks and walls the current goes around (the drawn ripples of a river follow too). A wall end outside the water is a bank: all water passes the other end" )
+        vector<WaterFlowObstacle> _listFlowObstacle{};
         PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Alpha = opacity at the shore" )
         SRGBColor _shallowColor{ 0.349f, 0.701f, 0.701f, 0.35f };
         PROPERTY( Category = "Shading", DisplayName = "Deep Color", Tooltip = "Alpha = opacity in deep water" )

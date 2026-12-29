@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  씬 통계 디버그 섹션(levels · components · labels) · HUD 예산 · CSV 내보내기 · 거리 재기 · 화면 가운데 고르기를 값으로 판정한다.
+  씬 통계 디버그 섹션(levels · components · labels) · HUD 예산 · CSV 내보내기 · 거리 재기 · 화면 가운데 고르기 · 마우스 누름으로 고르기를 값으로 판정한다.
   무대 maps/gameplay/gimmick_showcase 에 하위 레벨 Shop 을 더해 레벨별 수를 본다. TorchA(-2,0,-3)와 RotatingPlatform(0,0.5,5) 사이는 8.26 m 다.
   실행: App -scenario=dev/game/automation/gameplay/debug_stats.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
@@ -20,6 +20,26 @@
 	<AdvanceSimulation frames="1"/> <!-- 새 카메라가 선택에 드는 한 프레임(시간이 내용) -->
 	<DevCommand line="debug.pick"/>
 	<ExpectLog id="DebugPick.Result" contains="debug.pick: TorchA " atLeast="1"/>
+	<!-- 마우스 누름으로 고르기: `pick` 섹션이 켜져 있으면 왼쪽 단추가 마우스 자리(화면 가운데 = TorchA)를 대상으로 잡고, 대상 위 글에 그 감시 값이 뜬다 -->
+	<DevCommand line="debug.target clear"/>
+	<DevCommand line="hud.print pick"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[pick] click: " atLeast="1"/>
+	<MousePosition x="0.5" y="0.5"/>
+	<DevCommand line="hud pick on"/>
+	<DevCommand line="hud labels on"/>
+	<DevCommand line="hud on"/>
+	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="1" timeoutFrames="60"/>
+	<Tap slot="Mouse.Left"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름이 들어가고 대상 위 글이 그려지는 프레임(프레임 경계) -->
+	<ExpectLog id="DebugPick.Result" contains="debug.pick: TorchA " atLeast="2"/>
+	<DevCommand line="hud.print labels"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[labels] target: TorchA" atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[labels] Gimmick.OccupantWeight: " atLeast="1"/>
+	<!-- HUD 상태는 사용자 설정이라 파일에 남는다 — 기본값으로 되돌린다 -->
+	<DevCommand line="hud pick off"/>
+	<DevCommand line="hud labels off"/>
+	<DevCommand line="hud off"/>
+	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>
 	<!-- 숫자패드로 디버그 카메라를 올리면 TorchA(-2,0,-3) 뒤 위 자리에서 벗어난다 -->
 	<DevCommand line="hud.print debugcamera"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[debugcamera] position: -2.00 3.00 -9.00" count="1"/>
@@ -160,7 +180,7 @@
 
 	<DevCommand line="debug.target TorchA"/>
 	<DevCommand line="hud.print labels"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[labels] target: TorchA" atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[labels] target: TorchA" atLeast="2"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[labels] position: -2.00 0.00 -3.00" atLeast="1"/>
 	<DevCommand line="debug.target clear"/>
 
