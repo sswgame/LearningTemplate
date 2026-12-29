@@ -35,10 +35,10 @@ namespace sw::editor
     class LootTablePanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize  = EditorPanelSize::ofText( 120.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns  = 28.0f;                                    ///< 테이블 목록 폭(글자 칸 수)
-        static constexpr float32         kValueColumns = 10.0f;                                    ///< 가중치 · 확률 칸의 폭(글자 칸 수)
-        static constexpr int32           kDecimalCount = 3;                                        ///< 가중치 · 확률 칸이 보이는 소수 자리(칸의 `%.3f`)
+        static constexpr EditorTextExtent kInitialSize  = EditorTextExtent::ofText( 120.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns  = 28.0f;                                     ///< 테이블 목록 폭(글자 칸 수)
+        static constexpr float32          kValueColumns = 10.0f;                                     ///< 가중치 · 확률 칸의 폭(글자 칸 수)
+        static constexpr int32            kDecimalCount = 3;                                         ///< 가중치 · 확률 칸이 보이는 소수 자리(칸의 `%.3f`)
 
         /** @brief 이번 프레임에 확정한 값입니다. 줄을 다 그린 뒤 명령으로 넘긴다(그리는 중에 행을 다시 짓지 않는다). */
         struct ValueEdit

@@ -13,6 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/File/ByteRange.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -80,7 +81,7 @@ namespace sw
         using Read = AsyncLoadResult<vector<uint8>>;
         int32                _tileX{ 0 };
         int32                _tileZ{ 0 };
-        NavTileRange         _range{};
+        ByteRange            _range{ 0, 0 };
         const vector<uint8>* _pMemoryBytes{ nullptr }; ///< 메모리 쿠킹본(테스트 · 도구 — `SceneNavigationSubsystem::setCookedAsset`)의 바이트. 있으면 읽지 않고 끼운다
         uint64               _cookedInputHash{ 0 };    ///< 쿠킹 때 이 타일 영역의 입력 해시(0 이면 모른다)
         uint64               _geometryHash{ 0 };       ///< 지금 이 타일이 바탕으로 삼은 입력의 영역 해시(`NavMeshGeometry::computeRegionHash`). 셀이 오르내리면 다시 잰다

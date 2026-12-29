@@ -63,9 +63,9 @@ namespace sw::editor
             static constexpr Duration kTestComboWindow       = Duration::fromSeconds( 0.8 );
             static constexpr Duration kTestVibrationDuration = Duration::fromSeconds( 0.3 );
 
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr EditorPx        kStickRadius{ 50.0f };
-            static constexpr EditorPx        kStickDotRadius{ 6.0f };
+            static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr EditorPx         kStickRadius{ 50.0f };
+            static constexpr EditorPx         kStickDotRadius{ 6.0f };
             /** @brief 마우스 모니터 두 줄이 같이 쓰는 둘째 · 셋째 열의 시작(글자 칸 수)입니다. */
             static constexpr float32 kMouseSecondColumn = 28.0f;
             static constexpr float32 kMouseThirdColumn  = 50.0f;

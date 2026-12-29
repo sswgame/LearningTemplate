@@ -24,9 +24,9 @@ namespace sw::editor
     /** @brief 카탈로그 창 하나의 틀 설정입니다. */
     struct CatalogPanelDesc
     {
-        EditorPanelSize _initialSize{};                               ///< 떠 있는 창으로 처음 열 때의 크기
-        const utf8*     _pMarkPrefix = nullptr;                       ///< 툴바 단추 표식의 앞말(`<앞말>.save` · `.revert` · `.undo`)
-        EditorWidth     _listWidth   = EditorWidth::columns( 43.0f ); ///< 왼쪽 목록의 처음 폭(글자 칸 수)
+        EditorTextExtent _initialSize;                                 ///< 떠 있는 창으로 처음 열 때의 크기
+        const utf8*      _pMarkPrefix = nullptr;                       ///< 툴바 단추 표식의 앞말(`<앞말>.save` · `.revert` · `.undo`)
+        EditorWidth      _listWidth   = EditorWidth::columns( 43.0f ); ///< 왼쪽 목록의 처음 폭(글자 칸 수)
     };
 
     /**

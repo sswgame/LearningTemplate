@@ -108,8 +108,8 @@ namespace sw::editor
 
         struct CatalogPanelInternal
         {
-            static constexpr EditorPanelSize kInitialSize     = EditorPanelSize::ofText( 133.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr float32         kFileListColumns = 43.0f;                                    ///< 파일 목록 폭(글자 칸 수)
+            static constexpr EditorTextExtent kInitialSize     = EditorTextExtent::ofText( 133.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32          kFileListColumns = 43.0f;                                     ///< 파일 목록 폭(글자 칸 수)
         };
     } // namespace
 

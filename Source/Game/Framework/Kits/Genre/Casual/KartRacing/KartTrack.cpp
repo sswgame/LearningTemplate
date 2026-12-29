@@ -114,11 +114,11 @@ namespace sw
         }
 
         // 아이템 상자와 부스트 패드를 거리로 바꾼다.
-        for ( const KartItemBoxDef& box : _def._listItemBox )
+        for ( const KartTrackSpotDef& box : _def._listItemBox )
         {
             _listItemBoxPosition.push_back( sample( box._at * getLength() ).makePoint( box._offset ) );
         }
-        for ( const KartCoinDef& coin : _def._listCoin )
+        for ( const KartTrackSpotDef& coin : _def._listCoin )
         {
             _listCoinPosition.push_back( sample( coin._at * getLength() ).makePoint( coin._offset ) );
         }
@@ -375,13 +375,13 @@ namespace sw
             }
             else if ( node.isNamed( "ItemBox" ) )
             {
-                auto [box, bBoxRead] = XMLFields::readProperties<KartItemBoxDef>( node, context );
+                auto [box, bBoxRead] = XMLFields::readProperties<KartTrackSpotDef>( node, context );
                 bValid               = bBoxRead && bValid;
                 def._listItemBox.push_back( box );
             }
             else if ( node.isNamed( "Coin" ) )
             {
-                auto [coin, bCoinRead] = XMLFields::readProperties<KartCoinDef>( node, context );
+                auto [coin, bCoinRead] = XMLFields::readProperties<KartTrackSpotDef>( node, context );
                 bValid                 = bCoinRead && bValid;
                 def._listCoin.push_back( coin );
             }

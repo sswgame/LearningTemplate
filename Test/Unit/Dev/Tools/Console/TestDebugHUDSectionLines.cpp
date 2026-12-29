@@ -8,7 +8,7 @@
 
 #include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Tools/Console/DebugHUDBudgetPolicy.h"
+#include "Dev/Engine/System/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Console/DebugLevelMapData.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"

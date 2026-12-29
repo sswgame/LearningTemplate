@@ -33,20 +33,20 @@ namespace sw::editor
     {
         struct PairedAnimationPanelInternal
         {
-            static constexpr float32         kTimeFieldColumns   = 16.0f; ///< 글자 칸 수
-            static constexpr float32         kBlendFieldColumns  = 27.0f;
-            static constexpr float32         kOffsetFieldColumns = 32.0f;
-            static constexpr float32         kYawFieldColumns    = 13.0f;
-            static constexpr float32         kNotifyTimeColumns  = 27.0f;
-            static constexpr float32         kRoleComboColumns   = 19.0f;
-            static constexpr float32         kNotifyNameColumns  = 21.0f;
-            static constexpr Duration        kMinDuration        = Duration::fromMilliseconds( 10 ); ///< 길이 · 블렌드 · 워프 끝 칸의 범위
-            static constexpr Duration        kMaxDuration        = Duration::fromSeconds( 60 );
-            static constexpr Duration        kMaxBlend           = Duration::fromSeconds( 5 );
-            static constexpr Duration        kMaxWarpEnd         = Duration::fromSeconds( 10 );
-            static constexpr float32         kMaxOffsetMeters    = 10.0f; ///< 역할 오프셋 칸의 범위(±)
-            static constexpr float32         kMaxYawDegrees      = 180.0f;
-            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32          kTimeFieldColumns   = 16.0f; ///< 글자 칸 수
+            static constexpr float32          kBlendFieldColumns  = 27.0f;
+            static constexpr float32          kOffsetFieldColumns = 32.0f;
+            static constexpr float32          kYawFieldColumns    = 13.0f;
+            static constexpr float32          kNotifyTimeColumns  = 27.0f;
+            static constexpr float32          kRoleComboColumns   = 19.0f;
+            static constexpr float32          kNotifyNameColumns  = 21.0f;
+            static constexpr Duration         kMinDuration        = Duration::fromMilliseconds( 10 ); ///< 길이 · 블렌드 · 워프 끝 칸의 범위
+            static constexpr Duration         kMaxDuration        = Duration::fromSeconds( 60 );
+            static constexpr Duration         kMaxBlend           = Duration::fromSeconds( 5 );
+            static constexpr Duration         kMaxWarpEnd         = Duration::fromSeconds( 10 );
+            static constexpr float32          kMaxOffsetMeters    = 10.0f; ///< 역할 오프셋 칸의 범위(±)
+            static constexpr float32          kMaxYawDegrees      = 180.0f;
+            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 화면에 담을 반지름(미터)입니다 — 두 사람이 1 ~ 2 m 떨어져 선다.
             static constexpr float32 kFrameRadius       = 2.5f;
             static constexpr float32 kTrackLabelColumns = 14.0f; ///< 역할 트랙 이름 열 폭(글자 칸)

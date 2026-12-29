@@ -186,7 +186,7 @@ namespace sw
         const EstateWorkerDef* const pDef  = catalog.findWorker( worker );
         if ( pHire == nullptr || pDef == nullptr )
             return EstateResult::Unknown;
-        for ( const EstateFoodDef& def : catalog.getFoods() )
+        for ( const ItemStaminaDef& def : catalog.getFoods() )
         {
             if ( def._item.key() != food )
                 continue;

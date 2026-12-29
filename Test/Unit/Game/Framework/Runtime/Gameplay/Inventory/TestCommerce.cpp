@@ -82,13 +82,13 @@ SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
     const auto      barter = CommerceFixture::name( "barter" );
 
     // 재료가 없으면 장바구니의 다른 줄도 사지 않는다
-    const sw::vector<sw::ShopCartLine> listNoMaterial{
+    const sw::vector<sw::ItemStack> listNoMaterial{
         { CommerceFixture::name( "sword" ), 1 }
     };
     SW_EXPECT_TRUE( shop.buyCart( barter, listNoMaterial, fixture._wallet, bag ) == sw::ShopResult::MissingMaterial );
     SW_EXPECT_EQUAL( 2, shop.getStockCount( barter, CommerceFixture::name( "sword" ) ) );
 
-    const sw::vector<sw::ShopCartLine> listTooMany{
+    const sw::vector<sw::ItemStack> listTooMany{
         {CommerceFixture::name( "potion" ), 2},
         {CommerceFixture::name( "potion" ), 2}
     };
@@ -97,7 +97,7 @@ SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
     SW_EXPECT_EQUAL( 0, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
 
     int64                              paid = 0;
-    const sw::vector<sw::ShopCartLine> listPotion{
+    const sw::vector<sw::ItemStack> listPotion{
         { CommerceFixture::name( "potion" ), 2 }
     };
     SW_EXPECT_TRUE( shop.buyCart( barter, listPotion, fixture._wallet, bag, &paid ) == sw::ShopResult::Ok );
@@ -316,7 +316,7 @@ SW_TEST_CASE( CommerceTest, DebtDoesNotBlockFreeClaimOrBarter )
     SW_EXPECT_FALSE( fixture._wallet.canAfford( CommerceFixture::gold(), 1 ) );
     SW_EXPECT_TRUE( sw::Wallet::isCovered( -50, 0 ) ); // 상점 화면도 이 판정이다
     SW_EXPECT_TRUE( board.claim( parcelID, CommerceFixture::name( "Harbor" ), vault, fixture._wallet ) == sw::DeliveryResult::Ok );
-    const sw::vector<sw::ShopCartLine> listBarter{
+    const sw::vector<sw::ItemStack> listBarter{
         { CommerceFixture::name( "sword" ), 1 }
     };
     SW_EXPECT_TRUE( shop.buyCart( CommerceFixture::name( "barter" ), listBarter, fixture._wallet, bag ) == sw::ShopResult::Ok );

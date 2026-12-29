@@ -16,7 +16,7 @@ namespace sw
 {
     /** @struct DebugHUDBudgetEntry @brief 섹션 `_section` 의 줄 `_label` 값의 첫 수가 `_maxValue` 를 넘으면 경고입니다. */
     REFLECT()
-    struct SW_DEV_TOOLS_API DebugHUDBudgetEntry
+    struct SW_DEV_ENGINE_API DebugHUDBudgetEntry
     {
         REFLECT_BODY();
 
@@ -30,7 +30,7 @@ namespace sw
 
     /** @struct DebugHUDBudgetPolicy @brief 파일 머리말 참고. */
     REFLECT()
-    struct SW_DEV_TOOLS_API DebugHUDBudgetPolicy
+    struct SW_DEV_ENGINE_API DebugHUDBudgetPolicy
     {
         REFLECT_BODY();
 

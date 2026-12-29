@@ -16,36 +16,32 @@
 namespace sw
 {
     RaisingScreenComponent::RaisingScreenComponent( GameObject& owner )
-        : Component{ owner }
-        , _screen{}
+        : RowPanelComponent{ owner }
         , _usedSubscription{}
     {
-        setCanEverTick( false );
     }
 
     RaisingScreenComponent::~RaisingScreenComponent() = default;
 
     void RaisingScreenComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        RowPanelComponent::onBeginPlay();
         _usedSubscription = InteractableComponent::registerCompleted<&RaisingScreenComponent::handleUsed>( *this );
     }
 
     void RaisingScreenComponent::onEndPlay()
     {
         _usedSubscription.reset();
-        _screen.reset();
-        Component::onEndPlay();
+        RowPanelComponent::onEndPlay();
     }
 
     bool RaisingScreenComponent::openScreen()
     {
         UISubsystem* const pUI    = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bReady = pUI != nullptr && findSubject() != nullptr;
-        if ( bReady == false || _screen.find() != nullptr )
+        if ( bReady == false || hasOpenScreen() )
             return false;
-        _screen = RowPanelScreen::openOwned<&RaisingScreenComponent::populateRows>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&RaisingScreenComponent::populateRows>( *pUI, *this );
     }
 
     bool RaisingScreenComponent::pickRow( int32 row )

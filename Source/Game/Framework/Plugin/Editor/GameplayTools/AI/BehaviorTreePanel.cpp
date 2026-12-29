@@ -133,14 +133,14 @@ namespace sw::editor
 
         struct BehaviorTreePanelInternal
         {
-            static constexpr int32           kMoveUp             = -1;                                       ///< 자식 목록에서 한 칸 위로
-            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr const utf8*     kCanvasID           = "BehaviorTreeCanvas";
-            static constexpr string_view     kClipboardType      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
-            static constexpr const utf8*     kCanvasSettingsFile = "BehaviorTreeCanvas.json";
-            static constexpr float32         kSidePanelColumns   = 49.0f;  ///< 글자 칸 수
-            static constexpr float32         kColumnSpacing      = 260.0f; ///< 깊이마다 오른쪽으로 벌리는 간격(캔버스 좌표)
-            static constexpr float32         kRowSpacing         = 110.0f; ///< 잎 하나마다 아래로 벌리는 간격(캔버스 좌표)
+            static constexpr int32            kMoveUp             = -1;                                        ///< 자식 목록에서 한 칸 위로
+            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr const utf8*      kCanvasID           = "BehaviorTreeCanvas";
+            static constexpr string_view      kClipboardType      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
+            static constexpr const utf8*      kCanvasSettingsFile = "BehaviorTreeCanvas.json";
+            static constexpr float32          kSidePanelColumns   = 49.0f;  ///< 글자 칸 수
+            static constexpr float32          kColumnSpacing      = 260.0f; ///< 깊이마다 오른쪽으로 벌리는 간격(캔버스 좌표)
+            static constexpr float32          kRowSpacing         = 110.0f; ///< 잎 하나마다 아래로 벌리는 간격(캔버스 좌표)
 
             // 핀 번호 = 노드 번호 × 2 + (나가는 핀이면 1). 노드 하나에 들어오는 핀(부모 쪽)과 나가는 핀(자식 쪽)이 하나씩이다.
             static uint32 makeInputPin( uint32 nodeID ) { return nodeID * 2; }

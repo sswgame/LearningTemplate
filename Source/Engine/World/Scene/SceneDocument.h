@@ -94,10 +94,10 @@ namespace sw
          */
         static constexpr uint64 kMaxLocalFileID = uint64{ 1 } << 62;
 
-        /** @brief 떠 둔 컴포넌트 상태가 가리키는 오브젝트 하나입니다(`GameObjectNode::_listStateReference`). */
+        /** @brief 런타임 오브젝트 id 와 파일 id 의 짝입니다(떠 둔 컴포넌트 상태의 참조 `GameObjectNode::_listStateReference` · 세이브 복원 `Scene::rebindRestoredFileIDs`). */
         struct StateReference
         {
-            uint64 _objectID{ 0 }; ///< 상태 바이트에 실린, 뜬 때의 오브젝트 id
+            uint64 _objectID{ 0 }; ///< 그 짝을 적은 실행의 오브젝트 id
             uint64 _fileID{ 0 };
         };
 

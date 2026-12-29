@@ -50,13 +50,13 @@ namespace sw::editor
             static span<const MarkerTypeRow> getMarkerTypeRows()
             {
                 static constexpr MarkerTypeRow kArrMarkerType[] = {
-                    {KartMarkerType::Checkpoint,                      nullptr,                                      nullptr, &XMLFields::getMemberAttributeName<&KartCheckpointDef::_at>,nullptr                                                                          },
-                    {      KartMarkerType::Coin,     &KartCoinDef::StaticType,     &findListValue<&KartTrackDef::_listCoin>,       &XMLFields::getMemberAttributeName<&KartCoinDef::_at>,
-                     &XMLFields::getMemberAttributeName<&KartCoinDef::_offset>    },
-                    {   KartMarkerType::ItemBox,  &KartItemBoxDef::StaticType,  &findListValue<&KartTrackDef::_listItemBox>,    &XMLFields::getMemberAttributeName<&KartItemBoxDef::_at>,
-                     &XMLFields::getMemberAttributeName<&KartItemBoxDef::_offset> },
-                    {  KartMarkerType::BoostPad, &KartBoostPadDef::StaticType, &findListValue<&KartTrackDef::_listBoostPad>,   &XMLFields::getMemberAttributeName<&KartBoostPadDef::_at>,
-                     &XMLFields::getMemberAttributeName<&KartBoostPadDef::_offset>},
+                    {KartMarkerType::Checkpoint,                       nullptr,                                      nullptr, &XMLFields::getMemberAttributeName<&KartCheckpointDef::_at>,nullptr                                                                           },
+                    {      KartMarkerType::Coin, &KartTrackSpotDef::StaticType,     &findListValue<&KartTrackDef::_listCoin>,  &XMLFields::getMemberAttributeName<&KartTrackSpotDef::_at>,
+                     &XMLFields::getMemberAttributeName<&KartTrackSpotDef::_offset>},
+                    {   KartMarkerType::ItemBox, &KartTrackSpotDef::StaticType,  &findListValue<&KartTrackDef::_listItemBox>,  &XMLFields::getMemberAttributeName<&KartTrackSpotDef::_at>,
+                     &XMLFields::getMemberAttributeName<&KartTrackSpotDef::_offset>},
+                    {  KartMarkerType::BoostPad,  &KartBoostPadDef::StaticType, &findListValue<&KartTrackDef::_listBoostPad>,   &XMLFields::getMemberAttributeName<&KartBoostPadDef::_at>,
+                     &XMLFields::getMemberAttributeName<&KartBoostPadDef::_offset> },
                 };
                 return span<const MarkerTypeRow>( kArrMarkerType );
             }

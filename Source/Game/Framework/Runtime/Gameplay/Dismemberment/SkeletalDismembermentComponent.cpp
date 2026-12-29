@@ -46,7 +46,7 @@ namespace sw
                 {
                     inoutListVertex.push_back( MeshVertex::make( geometry._listPosition[index], geometry._listNormal[index], geometry._listUV[index] ) );
                     if ( pInOutListSkin != nullptr )
-                        pInOutListSkin->push_back( geometry.isSkinned() ? CharacterMeshUtil::toMeshSkin( geometry._listSkin[index] ) : MeshSkinVertex{} );
+                        pInOutListSkin->push_back( geometry.isSkinned() ? geometry._listSkin[index] : MeshSkinVertex{} );
                 }
             }
 

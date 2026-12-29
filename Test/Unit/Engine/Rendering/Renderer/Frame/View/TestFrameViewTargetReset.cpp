@@ -22,7 +22,7 @@ SW_TEST_CASE( FrameViewTargetResetTest, ResetStateKeepsPoolAndAddress )
     view._bHistoryReset     = SW_FALSE;
     view._viewID            = 7;
     view._stillFrameCount   = 30;
-    view._rect              = RenderViewRect{ 4, 4 };
+    view._rect              = RHILogicalExtent{ 4, 4 };
     view._previousRectScale = float2{ 0.5f, 0.5f };
     view._listPassDisabled.push_back( SW_TRUE );
     const FrameViewTarget* const pBefore = &view;

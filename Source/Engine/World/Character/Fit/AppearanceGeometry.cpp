@@ -75,21 +75,6 @@ namespace sw
         };
     } // namespace
 
-    optional<uint32> SkinInfluence::findDominantJoint() const
-    {
-        optional<uint32> bestJoint;
-        float32          bestWeight = 0.0f;
-        for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
-        {
-            if ( _arrWeight[slot] > bestWeight )
-            {
-                bestWeight = _arrWeight[slot];
-                bestJoint  = static_cast<uint32>( _arrJoint[slot] );
-            }
-        }
-        return bestJoint;
-    }
-
     bool AppearanceGeometry::isValid() const
     {
         const size_t vertexCount = _listPosition.size();
@@ -306,13 +291,13 @@ namespace sw
         }
     }
 
-    void AppearanceGeometry::applyMorphs( vector_reference<const BodyMorphWeight> listMorphWeight )
+    void AppearanceGeometry::applyMorphs( vector_reference<const RigNamedWeight> listMorphWeight )
     {
         const uint32 vertexCount     = getVertexCount();
         bool         bNormalsChanged = false;
-        for ( const BodyMorphWeight& morphWeight : listMorphWeight )
+        for ( const RigNamedWeight& morphWeight : listMorphWeight )
         {
-            const GeometryMorphTarget* pMorph     = findMorph( morphWeight._morph );
+            const GeometryMorphTarget* pMorph     = findMorph( morphWeight._name );
             const bool                 bSkipMorph = pMorph == nullptr || pMorph->_listPositionDelta.size() != vertexCount || morphWeight._weight == 0.0f;
             if ( bSkipMorph )
                 continue;
@@ -350,11 +335,11 @@ namespace sw
         const bool bHasNormal = _listNormal.size() == _listPosition.size();
         for ( uint32 vertex = 0; vertex < getVertexCount(); ++vertex )
         {
-            const SkinInfluence& influence = _listSkin[vertex];
-            float3               position  = float3::Zero;
-            float3               normal    = float3::Zero;
-            float32              total     = 0.0f;
-            for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
+            const MeshSkinVertex& influence = _listSkin[vertex];
+            float3                position  = float3::Zero;
+            float3                normal    = float3::Zero;
+            float32               total     = 0.0f;
+            for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
             {
                 const float32 weight = influence._arrWeight[slot];
                 const uint16  joint  = influence._arrJoint[slot];
@@ -480,7 +465,7 @@ namespace sw
         if ( bAnyUV )
             inoutTarget._listUV.resize( baseVertex, float2::Zero );
         if ( bAnySkin )
-            inoutTarget._listSkin.resize( baseVertex, SkinInfluence{} );
+            inoutTarget._listSkin.resize( baseVertex, MeshSkinVertex::makeZeroWeight() );
         if ( bAnyGroup )
             inoutTarget._listVertexGroup.resize( baseVertex, CharacterGeometryConstant::kNoGroup );
         const bool bAnyPart = inoutTarget._listTrianglePart.empty() == false || source._listTrianglePart.empty() == false ||
@@ -496,7 +481,7 @@ namespace sw
             if ( bAnyUV )
                 inoutTarget._listUV.push_back( source._listUV.size() == sourceVertexCount ? source._listUV[vertex] : float2::Zero );
             if ( bAnySkin )
-                inoutTarget._listSkin.push_back( source._listSkin.size() == sourceVertexCount ? source._listSkin[vertex] : SkinInfluence{} );
+                inoutTarget._listSkin.push_back( source._listSkin.size() == sourceVertexCount ? source._listSkin[vertex] : MeshSkinVertex::makeZeroWeight() );
             if ( bAnyGroup )
             {
                 uint16 group = CharacterGeometryConstant::kNoGroup;

@@ -96,7 +96,7 @@ namespace sw
         using Internal = AdventureCampaignInternal;
         flags.setFlag( region._clearedFlag );
         (void)quests.notify( Internal::Names::get()._clear, region._id );
-        for ( const AdventureSpawnDef& boss : region._listBossSpawn )
+        for ( const MonsterSpawnDef& boss : region._listBossSpawn )
         {
             (void)quests.notify( Internal::Names::get()._defeat, boss._monsterID );
         }

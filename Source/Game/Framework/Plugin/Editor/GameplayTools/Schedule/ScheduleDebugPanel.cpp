@@ -67,12 +67,12 @@ namespace sw::editor
     {
         struct ScheduleDebugPanelInternal
         {
-            static constexpr float32         kSystemIndexColumns = 16.0f; ///< 글자 칸 · 줄 수
-            static constexpr float32         kNPCListColumns     = 27.0f;
-            static constexpr float32         kPlanTableLines     = 14.0f;
-            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr float32         kPlanRowLines       = 1.5f;                                     ///< 계획 트랙 행 높이(글자 줄)
-            static constexpr float32         kPastSectionAlpha   = 0.4f;                                     ///< 계획을 세우기 전에 끝난 칸의 불투명도(표의 흐린 글과 같다)
+            static constexpr float32          kSystemIndexColumns = 16.0f; ///< 글자 칸 · 줄 수
+            static constexpr float32          kNPCListColumns     = 27.0f;
+            static constexpr float32          kPlanTableLines     = 14.0f;
+            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32          kPlanRowLines       = 1.5f;                                      ///< 계획 트랙 행 높이(글자 줄)
+            static constexpr float32          kPastSectionAlpha   = 0.4f;                                      ///< 계획을 세우기 전에 끝난 칸의 불투명도(표의 흐린 글과 같다)
         };
 
         /** @brief 고른 NPC 의 오늘 계획을 한 행의 구간으로 줍니다(언리얼 Sequencer 섹션 트랙 꼴). 누른 시각으로 가는 것은 위젯이 한다. */

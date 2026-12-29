@@ -41,7 +41,7 @@ namespace sw::editor
         {
             static constexpr float32 kInvertedWireThickness = 3.0f;
 
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다.
             static constexpr string_view kClipboardType      = "GimmickGraph";
             static constexpr const utf8* kCanvasID           = "GimmickGraphCanvas";

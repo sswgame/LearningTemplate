@@ -149,8 +149,8 @@ namespace sw::editor
                 } );
             }
 
-            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr float32         kPreviewFrameRadius = 1.4f;                                     ///< 미리보기 카메라가 담는 반지름(m) — 사람 키 하나
+            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32          kPreviewFrameRadius = 1.4f;                                      ///< 미리보기 카메라가 담는 반지름(m) — 사람 키 하나
 
             /** @brief 열린 Character Editor 가 요청한 썸네일 캡처를 아직 거두지 않았으면 진행 중입니다(캡처 뒤 저장소 쓰기는 `LocalStoreRequests` 가 본다). */
             [[nodiscard]] static AutomationReadiness readThumbnailCapture()

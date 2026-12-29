@@ -5,6 +5,9 @@
     "_listDependency": [
         {
             "_name": "GameFramework"
+        },
+        {
+            "_name": "Game_ActionBase"
         }
     ],
     "_listConfiguration": [

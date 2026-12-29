@@ -720,7 +720,7 @@ namespace sw
     using UnorderedMapWrapper = MapWrapper<TContainer>;
 
     /**
-     * @brief 래퍼 타입마다 하나인 정적 `const` 객체입니다. 생성 코드의 서술자 표(`PropertyContainerDesc::_pWrapper`)가 이 주소를 싣는다.
+     * @brief 래퍼 타입마다 하나인 정적 `const` 객체입니다. 생성 코드의 서술자 표(`NestedContainerDesc::_pWrapper`)가 이 주소를 싣는다.
      * @details 래퍼는 상태가 없어 프로퍼티마다 `make_shared` 로 짓던 것을 공유한다(언리얼 `FArrayProperty` 가 내부 프로퍼티를 정적 서술자로 드는 자리). `constexpr` 라 상태 · 소멸자를
      *          더하면 컴파일이 멈춘다 — 형식마다 정적 초기화 · 종료 등록이 붙지 않는다.
      *          모듈(DLL)마다 하나씩 생기고 그 모듈의 수명이다 — 등록한 타입의 함수 포인터와 같다.

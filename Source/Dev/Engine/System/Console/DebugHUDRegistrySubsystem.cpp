@@ -255,7 +255,7 @@ namespace sw
     void DebugHUDRegistrySubsystem::setBudget( string_view section, string_view label, float32 maxValue )
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( Budget& budget : _listBudget )
+        for ( DebugHUDBudgetEntry& budget : _listBudget )
         {
             if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
             {
@@ -263,7 +263,7 @@ namespace sw
                 return;
             }
         }
-        _listBudget.push_back( Budget{ string( section ), string( label ), maxValue } );
+        _listBudget.push_back( DebugHUDBudgetEntry{ string( section ), string( label ), maxValue } );
     }
 
     void DebugHUDRegistrySubsystem::clearBudgets()
@@ -286,7 +286,7 @@ namespace sw
         if ( number.has_value() == false )
             return false;
         ScopedLock<mutex> lock{ _mutex };
-        for ( const Budget& budget : _listBudget )
+        for ( const DebugHUDBudgetEntry& budget : _listBudget )
         {
             if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
                 return *number > budget._maxValue;

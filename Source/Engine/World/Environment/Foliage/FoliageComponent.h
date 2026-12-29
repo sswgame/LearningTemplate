@@ -51,10 +51,11 @@ namespace sw
     };
 
     /**
-     * @brief 식생 레이어가 고르는 메시 하나입니다. `_meshID` 는 `.mesh` 경로이거나 내장 도형 이름(`GrassClump` 포함)입니다.
-     * @details 구간이 없는 메시는 메시 전체를 레이어 머티리얼로 그린다. 구간이 있는 메시(나무의 줄기 · 잎)는 `_listSection` 에 구간마다 머티리얼을 적고, 구간마다
+     * @brief 식생 레이어(`FoliageLayer`)와 소품 흩뿌리기(`PropScatterComponent`)가 비중으로 고르는 메시 하나입니다. `_meshID` 는 `.mesh` 경로이거나 내장 도형 이름(`GrassClump` 포함)입니다.
+     * @details 구간이 없는 메시는 메시 전체를 레이어 · 컴포넌트의 머티리얼 하나로 그린다. 구간이 있는 메시(나무의 줄기 · 잎)는 `_listSection` 에 구간마다 머티리얼을 적고, 구간마다
      *          인스턴스 배치 하나로 그린다 — 언리얼 Foliage(HISM)가 메시의 머티리얼 슬롯마다 그리는 것과 같다. 구간을 빠뜨리거나 메시에 없는 구간을 적으면
-     *          그 메시는 그리지 않고 오류다(`FoliageComponent::validateMeshSections`).
+     *          그 메시는 그리지 않고 오류다(`FoliageComponent::validateMeshSections`, 흩뿌리기는 `PropScatterPlacement::validateModels`).
+     *          흩뿌리기는 첫 구간을 주 메시 컴포넌트가, 나머지를 `MeshSectionComponent` 가 같은 메시를 빌려 그린다.
      */
     REFLECT()
     struct SW_API FoliageMesh
@@ -65,7 +66,7 @@ namespace sw
         AssetRef<MeshAssetFormat> _meshID;
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
-        PROPERTY( Tooltip = "Section materials of a multi-material mesh (every mesh section once); empty draws a section-less mesh with the layer material" )
+        PROPERTY( Tooltip = "Section materials of a multi-material mesh (every mesh section once); empty draws a section-less mesh with the layer or component material" )
         vector<MeshSectionMaterial> _listSection{};
     };
 

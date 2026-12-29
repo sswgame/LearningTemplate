@@ -21,6 +21,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternBrain.h"
 #include "Game/Framework/Kits/Genre/Action/ActionBase/MonsterCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/MonsterSpawnDef.h"
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -160,27 +161,15 @@ namespace sw
         float32 _attackRadius{ 0.0f };
     };
 
-    /** @brief 룸에 스폰할 적 하나입니다. 종 id(`MonsterCatalog`)와 위치(m)입니다. 게임 모드 컴포넌트가 씬 PROPERTY 로 듭니다. */
-    REFLECT()
-    struct ActionCombatRoomSpawnDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Monster id (MonsterCatalog)" )
-        hashed_string _monsterID;
-        PROPERTY( Units = m, Tooltip = "Room-plane position" )
-        float2 _position{ 0.0f, 0.0f };
-    };
-
     /**
      * @brief 룸 종류마다 어느 종을 어디에 세울지입니다. 게임이 `setLayout` 으로 넘깁니다(언리얼의 레벨에 놓인 스폰 지점 자리).
      * @details 코드에 내장 배치가 없습니다. 비어 있는 종류로 싸움을 시작하면 오류를 남기고 적 없이 시작합니다.
      */
     struct ActionCombatRoomLayout
     {
-        vector<ActionCombatRoomSpawnDef> _listEntranceSpawn;
-        vector<ActionCombatRoomSpawnDef> _listHallSpawn;
-        vector<ActionCombatRoomSpawnDef> _listBossSpawn;
+        vector<MonsterSpawnDef> _listEntranceSpawn;
+        vector<MonsterSpawnDef> _listHallSpawn;
+        vector<MonsterSpawnDef> _listBossSpawn;
     };
 
     /** @brief 룸의 적 하나를 읽은 값입니다. 번호는 `collectLockCandidates` 와 같은 순번이고 싸움이 끝날 때까지 바뀌지 않는다. */
@@ -349,7 +338,7 @@ namespace sw
         /** @brief 종 @p monsterID 의 적 하나를 @p position 에 스폰합니다. 정의가 없으면 스폰하지 않습니다(`getOrCreateMonsterDef` 가 오류를 남깁니다). */
         void spawnMonster( const hashed_string& monsterID, const float2& position );
         /** @brief 싸움을 시작합니다. 룸을 비우고 종류를 정해 게이트가 닫혔음을 알린 뒤 @p listSpawn 의 적을 세웁니다. 배치가 비어 있으면 오류를 남깁니다(@p pTypeName 은 로그용 이름). */
-        void startFight( ActionCombatRoomType type, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pTypeName );
+        void startFight( ActionCombatRoomType type, const vector<MonsterSpawnDef>& listSpawn, const utf8* pTypeName );
         /**
          * @brief 이번 싸움의 정의 목록에서 @p monsterID 의 인덱스를 찾습니다. 없으면 카탈로그 서비스에서 찾아 목록에 추가하고 사격 줄의 탄을 풉니다(`_listMonsterShot`).
          * @return 정의 인덱스입니다. 카탈로그가 없거나 그 id 가 없거나, 쏘는 종인데 탄 카탈로그가 없거나 탄이 없거나 수명 · 사거리가 둘 다 없는 탄이면 -1 이고 오류를 남깁니다.

@@ -57,9 +57,9 @@ namespace sw
         float32 _at{ 0.0f };
     };
 
-    /** @brief 아이템 상자의 위치입니다. `_at` 은 한 바퀴에 대한 비율(0..1)입니다. */
+    /** @brief 트랙 위 자리 하나(아이템 상자 · 코인)입니다. `_at` 은 한 바퀴에 대한 비율(0..1)입니다. */
     REFLECT()
-    struct KartItemBoxDef
+    struct KartTrackSpotDef
     {
         REFLECT_BODY();
 
@@ -134,18 +134,6 @@ namespace sw
         Duration _spinBoost{ Duration::zero() };
     };
 
-    /** @brief 코인 하나입니다. 중심선 비율 `_at`, 옆 거리 `_offset` 에 놓입니다. */
-    REFLECT()
-    struct KartCoinDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 0.0, Max = 1.0 )
-        float32 _at{ 0.0f };
-        PROPERTY()
-        float32 _offset{ 0.0f };
-    };
-
     /** @brief 트랙 정의 하나입니다(XML 의 `<Track>` 하나에 해당합니다). */
     REFLECT()
     struct KartTrackDef
@@ -155,12 +143,12 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string                  _name{};
-        vector<float3>          _listControlPoint{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
-        vector<float32>         _listCheckpoint{};   ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
-        vector<KartItemBoxDef>  _listItemBox{};
-        vector<KartBoostPadDef> _listBoostPad{};
-        vector<KartCoinDef>     _listCoin{};
+        string                   _name{};
+        vector<float3>           _listControlPoint{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
+        vector<float32>          _listCheckpoint{};   ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
+        vector<KartTrackSpotDef> _listItemBox{};
+        vector<KartBoostPadDef>  _listBoostPad{};
+        vector<KartTrackSpotDef> _listCoin{};
         PROPERTY( Min = 0.0, Tooltip = "Reach of a coin (m)" )
         float32 _coinReach{ 1.5f };
         PROPERTY( Min = 0.0, Tooltip = "Top speed added by each coin, as a fraction" )

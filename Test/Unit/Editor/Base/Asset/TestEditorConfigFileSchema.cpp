@@ -11,7 +11,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
 #include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
-#include "Dev/Tools/Console/DebugHUDBudgetPolicy.h"
+#include "Dev/Engine/System/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"

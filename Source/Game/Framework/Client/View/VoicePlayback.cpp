@@ -47,7 +47,7 @@ namespace sw
         release();
     }
 
-    void VoicePlayback::push( const SeatVoiceBlock& block )
+    void VoicePlayback::push( const SeatHeardBody& block )
     {
         Stream* pStream = VectorUtil::findBy<&Stream::_seat>( _listStream, block._seat );
         if ( pStream == nullptr )

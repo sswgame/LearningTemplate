@@ -30,36 +30,6 @@ namespace sw
             /** @brief 프로필의 자세 간격입니다. */
             static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( kMinPoseRate, component.getProfile()._network._poseRate ) ); }
 
-            static_assert( static_cast<uint8>( DestructionDamageType::Count ) == 3, "DestructionEventPayload::_type 의 Max 를 열거의 끝 값과 맞춘다" );
-
-            static DestructionEventPayload makePayload( const DestructionDamageEvent& event )
-            {
-                DestructionEventPayload payload;
-                payload._type      = static_cast<uint8>( event._type );
-                payload._leafHint  = event._leafHint;
-                payload._groupID   = event._groupID;
-                payload._position  = event._position;
-                payload._direction = event._direction;
-                payload._strain    = event._strain;
-                payload._radius    = event._radius;
-                payload._impulse   = event._impulse;
-                return payload;
-            }
-
-            static DestructionDamageEvent makeEvent( const DestructionEventPayload& payload )
-            {
-                DestructionDamageEvent event;
-                event._type      = static_cast<DestructionDamageType>( payload._type );
-                event._leafHint  = payload._leafHint;
-                event._groupID   = payload._groupID;
-                event._position  = payload._position;
-                event._direction = payload._direction;
-                event._strain    = payload._strain;
-                event._radius    = payload._radius;
-                event._impulse   = payload._impulse;
-                return event;
-            }
-
             /** @brief 비트 그대로 실은 회전이 단위인지 봅니다 — 정규화로 덮지 않고 거절한다(스냅샷 읽기 `FractureNetworkSync::readSnapshot` 과 같은 허용치). */
             static bool isUnitPose( const DestructionExactPoseNetState& pose ) { return pose._rotation.isNormalized( MathUtil::kCoarseEpsilon ); }
 
@@ -352,7 +322,7 @@ namespace sw
         {
             const uint32 index = eventIndex - firstEvent;
             body._eventIndex   = eventIndex;
-            body._event        = DestructionReplicationServerInternal::makePayload( listEvent[index] );
+            body._event        = listEvent[index];
             // 떨어진 덩어리를 맞힌 이벤트이면 맞기 직전의 그 덩어리 자세를 비트 그대로 싣는다. 신뢰 채널이 밀려 자세가 늦어도 받는 쪽이 그 위치에서 덩어리를 가를 수 있다.
             body._listGroupPose.clear();
             if ( index < listGroupPose.size() && listGroupPose[index].has_value() )
@@ -635,7 +605,7 @@ namespace sw
     {
         BufferedEvent buffered;
         buffered._index = body._eventIndex;
-        buffered._event = DestructionReplicationServerInternal::makeEvent( body._event );
+        buffered._event = body._event;
         if ( body._listGroupPose.empty() == false )
         {
             const DestructionExactPoseNetState& pose = body._listGroupPose.front();

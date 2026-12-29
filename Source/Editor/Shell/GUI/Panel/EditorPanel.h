@@ -40,7 +40,6 @@ namespace sw::editor
     class EditorDocumentPanelBase;
     // 창 틀 값의 정의는 View 헤더(EditorChrome.h)에 있다. 나눈 패널의 Model 반쪽이 이 헤더를 거쳐 View 를 받지 않게 앞 선언만 둔다(언리얼 SDockTab 인자 · 유니티 EditorStyles 자리).
     enum class EditorPanelFlags : uint8;
-    struct EditorTextExtent;
 
     /**
      * @brief 기본 도킹 배치(`EditorDockLayout::applyDefaultDockLayout`)에서 패널이 붙는 영역입니다. 패널이 스스로 밝힙니다.
@@ -59,28 +58,35 @@ namespace sw::editor
         BottomFront, ///< 아래 영역의 앞 탭(Output Log). 한 패널만 쓴다 - 정하지 않으면 직전에 포커스를 받은 탭이 남아 배치 초기화가 새 프로세스와 달랐다
     };
 
+    /**
+     * @struct EditorTextExtent
+     * @brief 글자 너비(숫자 "0" 의 폭)의 배수와 글자 줄 높이(`GetTextLineHeightWithSpacing`)의 배수로 적은 창 크기입니다.
+     * @details 픽셀 값으로는 만들 수 없다(생성자가 `ofText` 뿐이다). 픽셀 리터럴로 정한 창은 글꼴 크기 · UI 배율이 바뀌면 내용과 어긋나고
+     *          창 높이와도 무관해서 낮은 창에서 본문이 한두 줄만 남았다. 픽셀로 바꾸는 곳은 `EditorChrome::resolveTextExtent` 하나이고,
+     *          거기서 주 뷰포트 작업 영역의 일정 비율로 자른다. 칸 또는 줄이 0 이하이면 그 축은 정하지 않는다(내용 크기를 따른다).
+     */
+    struct SW_EDITOR_API EditorTextExtent
+    {
+        /** @brief 글자 칸 수 @p columns 와 줄 수 @p lines 로 크기를 적습니다. */
+        [[nodiscard]] static constexpr EditorTextExtent ofText( float32 columns, float32 lines ) { return EditorTextExtent{ columns, lines }; }
+
+        float32 _columns;
+        float32 _lines;
+
+    private:
+        constexpr EditorTextExtent( float32 columns, float32 lines )
+            : _columns{ columns }
+            , _lines{ lines }
+        {
+        }
+    };
+
     /** @brief 패널을 만든 직후의 열림 상태입니다. 필요할 때 여는 도구는 `Closed` 입니다. */
     ENUM()
     enum class EditorPanelOpenState : uint8
     {
         Open,
         Closed,
-    };
-
-    /**
-     * @struct EditorPanelSize
-     * @brief 떠 있는 창으로 처음 열 때의 크기입니다. 글자 칸 수 · 줄 수로 적으며(`EditorTextExtent` 와 같은 뜻, 픽셀 값은 만들 수 없다) 작업 영역의 90 % 까지로 잘립니다.
-     * @details 기본값이 있어야 한다. 크기를 정하지 않은 도구 창은 내용 크기로 열려서, Data Table 은 높이가 100 px 라 테이블이 보이지 않고 User Settings 는 값 입력란의 폭이 0 이 된다.
-     *          도킹된 창에는 적용되지 않는다. 패널이 생성자에 넘기며(언리얼 `SDockTab` 의 초기 크기 · 유니티 `EditorWindow.position` 자리), 패널마다 재정의하던 가상 함수와 크기 상수 쌍을 이것 하나로 둔다.
-     *          `EditorTextExtent` 는 뷰 헤더(`EditorChrome.h`)에 있어 이 헤더가 끌지 않는다 - 칸 · 줄 수만 들고 그릴 때 바꾼다.
-     */
-    struct EditorPanelSize
-    {
-        /** @brief 글자 칸 수 @p columns 와 줄 수 @p lines 로 크기를 적습니다. */
-        [[nodiscard]] static constexpr EditorPanelSize ofText( float32 columns, float32 lines ) { return EditorPanelSize{ columns, lines }; }
-
-        float32 _columns{ 85.0f }; ///< 크기를 정하지 않은 도구 창이 내용 크기(폭 0)로 열리지 않게 하는 기본값
-        float32 _lines{ 22.0f };
     };
 
     /**
@@ -221,8 +227,14 @@ namespace sw::editor
             _gatherNanoseconds += static_cast<uint64>( ( SystemMonotonicClock{}.now() - start ).toNanoseconds() );
         }
 
+        /**
+         * @brief 떠 있는 창으로 처음 열 때의 기본 크기입니다. 크기를 정하지 않은 도구 창이 내용 크기로 열리면 표의 높이나 값 입력란의 폭이 0 에 가까워진다.
+         * @details 도킹된 창에는 적용되지 않는다. 다른 크기는 패널이 생성자에 넘긴다(언리얼 `SDockTab` 의 초기 크기 · 유니티 `EditorWindow.position` 자리).
+         */
+        static constexpr EditorTextExtent kDefaultSize = EditorTextExtent::ofText( 85.0f, 22.0f );
+
         /** @brief 에디터 패널을 만듭니다. 기본은 열린 채, 크기를 정하지 않은 기본 창 크기입니다. */
-        explicit EditorPanel( EditorPanelOpenState openState = EditorPanelOpenState::Open, EditorPanelSize initialSize = EditorPanelSize{} )
+        explicit EditorPanel( EditorPanelOpenState openState = EditorPanelOpenState::Open, EditorTextExtent initialSize = kDefaultSize )
             : _initialSize{ initialSize }
             , _bOpen{ openState == EditorPanelOpenState::Open ? SW_TRUE : SW_FALSE }
             , _bWindowFocused{ SW_FALSE }
@@ -286,20 +298,20 @@ namespace sw::editor
         }
 
     private:
-        EditorPanelSize _initialSize; ///< 떠 있는 창으로 처음 열 때의 크기(`draw` 가 `EditorChrome::setNextPanelSize` 로 넘긴다)
-        uint8           _bOpen                  : 1;
-        uint8           _bWindowFocused         : 1;
-        uint8           _bContentDrawn          : 1; ///< 마지막 draw 에서 내용을 그렸다(접히거나 가려지지 않았다)
-        uint8           _bOpenedNotified        : 1; ///< 이번 열림에 `onPanelOpened` 를 불렀다(`closeNow` 가 내린다)
-        uint8           _bDrawing               : 1; ///< `draw()` 안이다 — 여기서 닫히면 `onPanelClosed` 를 그 끝으로 미룬다
-        uint8           _bClosedWhileDrawing    : 1; ///< 이번 `draw()` 안에서 닫혔다
-        uint8           _bGatherTimed           : 1; ///< 이번 `draw()` 의 `gatherViewState` 시간을 잰다(`setGatherTimed`)
-        uint8           _bGatherGenerationValid : 1; ///< `_lastGatherGeneration` 이 한 번 이상 채워졌다
-        uint64          _gatherNanoseconds;          ///< `gatherViewState` 로 잰 시간(ns, `takeGatherNanoseconds` 가 비운다)
-        uint64          _lastGatherGeneration;       ///< 지난 모으기의 건너뛰기 세대
-        uint64          _skippedGatherCount;         ///< 세대가 같아 건너뛴 모으기 수
-        float32         _contentLineCount;           ///< 마지막으로 그린 draw 의 내용 영역 높이 / 글자 줄 높이
-        float32         _contentColumnCount;         ///< 마지막으로 그린 draw 의 내용 영역 폭 / 숫자 "0" 너비
-        uint32          _windowID;                   ///< 이 패널 창의 ImGui 창 id(`getWindowID`)
+        EditorTextExtent _initialSize; ///< 떠 있는 창으로 처음 열 때의 크기(`draw` 가 `EditorChrome::setNextPanelSize` 로 넘긴다)
+        uint8            _bOpen                  : 1;
+        uint8            _bWindowFocused         : 1;
+        uint8            _bContentDrawn          : 1; ///< 마지막 draw 에서 내용을 그렸다(접히거나 가려지지 않았다)
+        uint8            _bOpenedNotified        : 1; ///< 이번 열림에 `onPanelOpened` 를 불렀다(`closeNow` 가 내린다)
+        uint8            _bDrawing               : 1; ///< `draw()` 안이다 — 여기서 닫히면 `onPanelClosed` 를 그 끝으로 미룬다
+        uint8            _bClosedWhileDrawing    : 1; ///< 이번 `draw()` 안에서 닫혔다
+        uint8            _bGatherTimed           : 1; ///< 이번 `draw()` 의 `gatherViewState` 시간을 잰다(`setGatherTimed`)
+        uint8            _bGatherGenerationValid : 1; ///< `_lastGatherGeneration` 이 한 번 이상 채워졌다
+        uint64           _gatherNanoseconds;          ///< `gatherViewState` 로 잰 시간(ns, `takeGatherNanoseconds` 가 비운다)
+        uint64           _lastGatherGeneration;       ///< 지난 모으기의 건너뛰기 세대
+        uint64           _skippedGatherCount;         ///< 세대가 같아 건너뛴 모으기 수
+        float32          _contentLineCount;           ///< 마지막으로 그린 draw 의 내용 영역 높이 / 글자 줄 높이
+        float32          _contentColumnCount;         ///< 마지막으로 그린 draw 의 내용 영역 폭 / 숫자 "0" 너비
+        uint32           _windowID;                   ///< 이 패널 창의 ImGui 창 id(`getWindowID`)
     };
 } // namespace sw::editor

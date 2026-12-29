@@ -11,7 +11,6 @@
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -57,16 +56,6 @@ namespace sw
         ICharacterMoveListener& getCharacterMoveListener() { return _characterMoveListener; }
 
     private:
-        /** @brief 캐릭터 하나의 열쇠입니다(컴포넌트 핸들의 두 id — 해시는 버킷만 고르고 같은지는 두 값이 가린다). */
-        struct CharacterKey
-        {
-            uint64 _objectID{ 0 };
-            uint64 _componentID{ 0 };
-
-            [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _objectID, _componentID ); }
-            [[nodiscard]] bool   operator==( const CharacterKey& other ) const { return _objectID == other._objectID && _componentID == other._componentID; }
-        };
-
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
         class CharacterMoveListener final : public ICharacterMoveListener
         {
@@ -87,12 +76,9 @@ namespace sw
             CharacterMoveHistorySubsystem& _owner;
         };
 
-        static CharacterKey makeKey( const CharacterControllerComponent& character );
-
-    private:
-        mutable mutex                                                                _mutex;
-        unordered_map<CharacterKey, RingBuffer<MoveRecord, kCapacity>> _mapKeyToRing SW_GUARDED_BY( _mutex ); ///< 캐릭터마다 최근 스텝 고리
-        CharacterMoveListener                                                        _characterMoveListener;
+        mutable mutex                                                                      _mutex;
+        unordered_map<ComponentHandle, RingBuffer<MoveRecord, kCapacity>> _mapHandleToRing SW_GUARDED_BY( _mutex ); ///< 캐릭터마다 최근 스텝 고리
+        CharacterMoveListener                                                              _characterMoveListener;
 
         SW_SUBSYSTEM_SLOT( CharacterMoveHistorySubsystem, Required, GameVisible );
     };

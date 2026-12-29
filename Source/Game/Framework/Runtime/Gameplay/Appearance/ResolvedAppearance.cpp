@@ -520,13 +520,13 @@ namespace sw
             /** @brief 상태가 바꾼 부품 배치입니다. 상태가 없거나 그 부품의 배치가 없으면 부품의 기본 배치입니다. */
             static AppearancePlacement findPartPlacement( const AppearanceStateDef* pState, const AppearancePartDef& part )
             {
-                AppearancePlacement placement = part.makePlacement();
+                AppearancePlacement placement = static_cast<const AppearancePlacement&>( part );
                 if ( pState == nullptr )
                     return placement;
                 for ( const AppearanceStatePlacementDef& statePlacement : pState->_listPlacement )
                 {
                     if ( statePlacement._part == part._name )
-                        placement = statePlacement.makePlacement();
+                        placement = static_cast<const AppearancePlacement&>( statePlacement );
                 }
                 return placement;
             }

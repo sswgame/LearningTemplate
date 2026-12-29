@@ -248,7 +248,7 @@ SW_TEST_CASE_EACH( ModelImportAnimationTest, MalformedClipDataIsAnError, kArrMal
 {
     const AbsolutePath sourcePath = test::TestRunner::makeScratchPath( "ModelImportClipData" ).join( "hero.glb" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( ModelImporter::makeClipDataPath( sourcePath ), string_view{ param._pText } ).has_value() );
-    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+    unordered_map<string, ClipTrackContent> mapExtra;
     SW_EXPECT_LOG( param._pLogID );
     SW_EXPECT_FALSE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
@@ -266,7 +266,7 @@ SW_TEST_CASE( ModelImportAnimationTest, ClipDataIsRead )
         "curves": { "foot": { "keys": [ { "time": 0, "value": 1 }, { "time": 0.5, "value": 0.25 } ] } }
     } } })" } )
                          .has_value() );
-    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+    unordered_map<string, ClipTrackContent> mapExtra;
     SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
     const auto it = mapExtra.find( string( "walk" ) );
     SW_REQUIRE_TRUE( it != mapExtra.end() );

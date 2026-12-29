@@ -604,7 +604,7 @@ namespace sw
         PROPERTY( NoSave )
         BoneProportion _bodyProportion; ///< 체형 축이 정한 본 비율(`applyBodyShapes`)
         PROPERTY( NoSave )
-        vector<BodyMorphWeight>      _listShapeMorph; ///< 체형 축이 정한 몸 모프 가중치 — 구울 때 해석의 모프에 더한다
+        vector<RigNamedWeight>       _listShapeMorph; ///< 체형 축이 정한 몸 모프 가중치 — 구울 때 해석의 모프에 더한다
         SharedAssetRef<BodyShapeSet> _bodyShapeSet;   ///< 쥐고 있는 체형 축 데이터(핫 리로드 판정)
         PROPERTY( NoSave )
         float32 _footLift; ///< 발 들림 축 값(m, `applyBodyShapes`)

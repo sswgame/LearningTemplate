@@ -31,6 +31,22 @@ namespace sw
                 return innerOrder < outerOrder || ( innerOrder == outerOrder && inner < outer );
             }
 
+            /** @brief 가중치가 가장 큰 본입니다. 가중치가 모두 0 이면 비어 있습니다. */
+            static optional<uint32> findDominantJoint( const MeshSkinVertex& skin )
+            {
+                optional<uint32> bestJoint;
+                float32          bestWeight = 0.0f;
+                for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
+                {
+                    if ( skin._arrWeight[slot] > bestWeight )
+                    {
+                        bestWeight = skin._arrWeight[slot];
+                        bestJoint  = static_cast<uint32>( skin._arrJoint[slot] );
+                    }
+                }
+                return bestJoint;
+            }
+
             /** @brief 정점마다 감쇠 축을 구합니다. 주 본에서 첫 자식(없으면 부모에서 그 본)으로 가는 방향입니다. 스킨이 없으면 0 입니다. */
             static void computeFalloffAxes( const AppearanceGeometry& geometry, const CharacterBoneArray* pBones, vector<float3>& outListAxis )
             {
@@ -55,7 +71,7 @@ namespace sw
                 }
                 for ( uint32 vertex = 0; vertex < geometry.getVertexCount(); ++vertex )
                 {
-                    const optional<uint32> joint = geometry._listSkin[vertex].findDominantJoint();
+                    const optional<uint32> joint = findDominantJoint( geometry._listSkin[vertex] );
                     if ( joint.has_value() && *joint < boneCount )
                         outListAxis[vertex] = listBoneAxis[*joint];
                 }
@@ -65,7 +81,7 @@ namespace sw
             {
                 if ( morph.empty() )
                     return 1.0f;
-                const BodyMorphWeight* pMorphWeight = VectorUtil::findBy<&BodyMorphWeight::_morph>( input._listMorphWeight, morph );
+                const RigNamedWeight* pMorphWeight = VectorUtil::findBy<&RigNamedWeight::_name>( input._listMorphWeight, morph );
                 return pMorphWeight != nullptr ? pMorphWeight->_weight : 0.0f;
             }
 

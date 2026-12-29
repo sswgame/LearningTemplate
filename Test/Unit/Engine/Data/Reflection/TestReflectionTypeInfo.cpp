@@ -277,8 +277,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, NestedContainerDescOwnsItsLevels )
 {
     static constexpr sw::NestedContainerDesc   kInner{ sw::ContainerCategory::Sequence, "vector", "int32", "", nullptr, nullptr };
     static constexpr sw::NestedContainerDesc   kOuter{ sw::ContainerCategory::Sequence, "vector", "vector<int32>", "", nullptr, &kInner };
-    static constexpr sw::PropertyContainerDesc kContainer{ sw::ContainerCategory::Sequence, "vector<int32>", nullptr, nullptr, &kOuter };
-    static constexpr sw::PropertyDesc          kDesc{ "_grid", "vector<vector<int32>>", 0u, nullptr, &kContainer };
+    static constexpr sw::PropertyDesc          kDesc{ "_grid", "vector<vector<int32>>", 0u, nullptr, &kOuter };
 
     sw::PropertyInfo copy;
     {

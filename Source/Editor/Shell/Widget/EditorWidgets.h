@@ -453,6 +453,14 @@ namespace sw::editor
 
     struct EditorStyleTextWrap;
 
+    /** @brief 정수 칸 줄 하나입니다(`EditorWidgets::drawIntegerRows`). 이름표는 데이터 철자(XML 칸 이름)라 번역하지 않습니다. */
+    struct EditorIntegerRow
+    {
+        string      _label{};
+        int32       _value{ 0 };
+        const utf8* _pMark{ nullptr }; ///< 시나리오가 누를 표식. 없으면 nullptr
+    };
+
     /** @brief 에디터 창이 함께 쓰는 위젯 입구입니다. 색 타입은 Core 의 `Color` 이고, 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)입니다. */
     class SW_EDITOR_API EditorWidgets
     {
@@ -604,6 +612,12 @@ namespace sw::editor
          * @param pTooltip 라벨에 호버하면 보일 설명입니다. 라벨은 짧게, 긴 설명은 여기에 둔다(유니티 Inspector 의 `[Tooltip]`). nullptr 이면 없다.
          */
         static void drawPropertyRowLabel( const utf8* pLabel, const utf8* pTooltip = nullptr );
+        /**
+         * @brief 줄마다 이름표와 정수 칸을 그립니다. Enter 로 값을 바꾼 줄이 있으면 새 값을 @p outValue 에 담아 그 줄을 돌려주고 남은 줄은 그리지 않습니다. 없으면 nullptr 입니다.
+         * @details 바꾼 값을 받은 명령이 데이터를 다시 읽으면 남은 줄의 값이 낡는다 — 다음 프레임에 그린다.
+         * @param widthColumns 정수 칸의 폭(글자 칸 수)입니다. 0 이하이면 남은 폭을 모두 씁니다.
+         */
+        [[nodiscard]] static const EditorIntegerRow* drawIntegerRows( span<const EditorIntegerRow> listRow, float32 widthColumns, int32& outValue );
         /**
          * @brief 도구줄 칸의 이름표를 칸 앞(왼쪽)에 붙입니다. 다음 항목의 폭은 건드리지 않습니다(도구줄은 칸마다 폭을 정한다).
          * @details ImGui 입력 위젯에 보이는 이름표를 주면 칸 오른쪽에 붙어 도구줄이 읽기 어렵다 — 이름표는 앞, 위젯 이름은 `##id` 로.

@@ -20,19 +20,16 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
@@ -57,7 +54,7 @@ namespace sw
      * @brief `_type` 가 `Shop` 이면 캐시 상점, `Market` 이면 거래소 화면을 엽니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Hub Cash Shop", Tooltip = "Cash shop or player market counter", TickMode = Main )
-    class HubCashShopComponent : public Component
+    class HubCashShopComponent : public RowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -133,8 +130,6 @@ namespace sw
         CharacterAppearanceComponent* findPreviewAppearance() const;
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screen (needs the Input text field)" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Shop or Market" )
         hashed_string _type{};
         PROPERTY( Category = "Counter", DisplayName = "Preview Object", Tooltip = "Object whose Character Appearance shows the tried-on item" )
@@ -143,8 +138,6 @@ namespace sw
         vector<PanelRow> _listRow; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
         PROPERTY( NoSave )
         vector<string> _listShownID; ///< 줄의 `_argument` 가 가리키는 상품 · 등록 · 내역 키 · 자산 id
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
         PROPERTY( NoSave )
         shared_ptr<const OfferCatalog> _offers;
         PROPERTY( NoSave )
@@ -219,10 +212,9 @@ namespace sw
     } // namespace
 
     HubCashShopComponent::HubCashShopComponent( GameObject& owner )
-        : Component{ owner }
+        : RowPanelComponent{ owner }
         , _listRow{}
         , _listShownID{}
-        , _screen{}
         , _offers{}
         , _replyState{ make_shared<HubReplyState>() }
         , _baseline{}
@@ -234,14 +226,13 @@ namespace sw
         , _bPreviewActive{ SW_FALSE }
         , _bMineOnly{ SW_FALSE }
     {
-        setCanEverTick( false );
     }
 
     HubCashShopComponent::~HubCashShopComponent() = default;
 
     void HubCashShopComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        RowPanelComponent::onBeginPlay();
         _usedSubscription     = InteractableComponent::registerCompleted<&HubCashShopComponent::handleUsed>( *this );
         const bool bKnownType = isMarket() || _type == hashed_string( HubCashShopComponentInternal::kShopType );
         if ( bKnownType == false )
@@ -252,13 +243,12 @@ namespace sw
     {
         endPreview();
         _usedSubscription.reset();
-        _screen.reset();
-        Component::onEndPlay();
+        RowPanelComponent::onEndPlay();
     }
 
     void HubCashShopComponent::onTick( TickContext& context )
     {
-        if ( _screen.find() != nullptr )
+        if ( hasOpenScreen() )
             return;
         // 마네킹은 남의 오브젝트라 틱 뒤에 되돌린다
         context.deferPostTickOnComponent( *this, []( HubCashShopComponent& shop, GameObjectManager& )
@@ -295,9 +285,7 @@ namespace sw
         _replyState->_lastResult.clear();
         requestRefresh( *pEconomy );
         const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &HubCashShopComponent::computeRevision, this );
-        _screen.reset(); // 앞 화면을 닫고 연다
-        _screen = RowPanelScreen::openOwned<&HubCashShopComponent::populateRows, &HubCashShopComponent::handleRow>( *pUI, _panelDocument.path(), *this, revision );
-        return _screen.isHeld();
+        return openPanelScreen<&HubCashShopComponent::populateRows, &HubCashShopComponent::handleRow>( *pUI, *this, revision );
     }
 
     void HubCashShopComponent::requestRefresh( EconomyClient& economy ) const
@@ -316,13 +304,13 @@ namespace sw
 
     bool HubCashShopComponent::typeText( const string& text )
     {
-        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() ); // 이 컴포넌트는 `RowPanelScreen` 만 연다
+        RowPanelScreen* const pScreen = findPanelScreen();
         return pScreen != nullptr && pScreen->setInputText( text );
     }
 
     string HubCashShopComponent::getTypedText() const
     {
-        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() );
+        RowPanelScreen* const pScreen = findPanelScreen();
         return pScreen != nullptr ? pScreen->getInputText() : string{};
     }
 

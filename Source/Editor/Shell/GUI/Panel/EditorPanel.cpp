@@ -24,7 +24,7 @@ namespace sw::editor
             _bOpenedNotified = SW_TRUE;
             onPanelOpened();
         }
-        EditorChrome::setNextPanelSize( EditorTextExtent::ofText( _initialSize._columns, _initialSize._lines ) );
+        EditorChrome::setNextPanelSize( _initialSize );
         EditorDocumentPanelBase* const pDocument = asDocumentPanel();
         if ( pDocument != nullptr )
             pDocument->syncDocumentDirty();

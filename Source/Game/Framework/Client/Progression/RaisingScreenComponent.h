@@ -10,11 +10,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/World/Object/Component/Component.h"
-
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -28,7 +24,7 @@ namespace sw
      * @brief 육성 대상 하나의 줄 화면입니다.
      */
     REFLECT( Category = "UI", DisplayName = "Raising Screen", Tooltip = "Shows the stats and activities of one raised subject" )
-    class SW_GAME_API RaisingScreenComponent : public Component
+    class SW_GAME_API RaisingScreenComponent : public RowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -59,12 +55,8 @@ namespace sw
         void              handleUsed( const GameObject& user );
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Raising", DisplayName = "Subject", Tooltip = "Name of the raised object (empty: this object)" )
         hashed_string _subject{};
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
     };
 } // namespace sw

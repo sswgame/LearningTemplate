@@ -53,9 +53,7 @@ namespace sw::editor
     } // namespace
 
     CollisionResponseEditModel::CollisionResponseEditModel()
-        : _text{}
-        , _physicsSettings{}
-        , _layers{}
+        : _document{}
     {
     }
 
@@ -79,9 +77,7 @@ namespace sw::editor
 
     void CollisionResponseEditModel::applyDocument( string_view /*path*/, CollisionResponseDocument&& staged, ReadResult /*result*/ ) noexcept
     {
-        _text            = std::move( staged._text );
-        _physicsSettings = std::move( staged._physicsSettings );
-        _layers          = staged._layers;
+        _document = std::move( staged );
     }
 
     expected<CollisionResponseDocument> CollisionResponseEditModel::parseText( string text )
@@ -96,7 +92,7 @@ namespace sw::editor
 
     bool CollisionResponseEditModel::saveDocument( AssetWriter& writer, const DiskPath& diskPath )
     {
-        const AssetWriteResult written = writer.writeText( diskPath, _text );
+        const AssetWriteResult written = writer.writeText( diskPath, _document._text );
         _status                        = EditorToolAssetCommands::describeWriteResult( written );
         return written == AssetWriteResult::Written;
     }
@@ -112,17 +108,17 @@ namespace sw::editor
 
     CollisionResponse CollisionResponseEditModel::getResponse( uint32 profileIndex, uint32 channelIndex ) const
     {
-        if ( profileIndex >= _physicsSettings._listProfile.size() || channelIndex >= _physicsSettings._listChannel.size() )
+        if ( profileIndex >= _document._physicsSettings._listProfile.size() || channelIndex >= _document._physicsSettings._listChannel.size() )
             return CollisionResponse::Ignore;
-        return _physicsSettings.getProfileResponse( _physicsSettings._listProfile[profileIndex], _physicsSettings._listChannel[channelIndex]._name );
+        return _document._physicsSettings.getProfileResponse( _document._physicsSettings._listProfile[profileIndex], _document._physicsSettings._listChannel[channelIndex]._name );
     }
 
     bool CollisionResponseEditModel::isDefaultResponse( uint32 profileIndex, uint32 channelIndex ) const
     {
-        if ( profileIndex >= _physicsSettings._listProfile.size() || channelIndex >= _physicsSettings._listChannel.size() )
+        if ( profileIndex >= _document._physicsSettings._listProfile.size() || channelIndex >= _document._physicsSettings._listChannel.size() )
             return true;
-        const hashed_string& channel = _physicsSettings._listChannel[channelIndex]._name;
-        for ( const CollisionResponseDef& response : _physicsSettings._listProfile[profileIndex]._listResponse )
+        const hashed_string& channel = _document._physicsSettings._listChannel[channelIndex]._name;
+        for ( const CollisionResponseDef& response : _document._physicsSettings._listProfile[profileIndex]._listResponse )
         {
             if ( response._channel == channel )
                 return false;
@@ -133,11 +129,11 @@ namespace sw::editor
     bool CollisionResponseEditModel::setResponse( uint32 profileIndex, uint32 channelIndex, CollisionResponse response )
     {
         using Internal      = CollisionResponseEditModelInternal;
-        const bool bInRange = profileIndex < _physicsSettings._listProfile.size() && channelIndex < _physicsSettings._listChannel.size();
+        const bool bInRange = profileIndex < _document._physicsSettings._listProfile.size() && channelIndex < _document._physicsSettings._listChannel.size();
         if ( bInRange == false )
             return false;
-        const CollisionProfileDef& profile  = _physicsSettings._listProfile[profileIndex];
-        const CollisionChannelDef& channel  = _physicsSettings._listChannel[channelIndex];
+        const CollisionProfileDef& profile  = _document._physicsSettings._listProfile[profileIndex];
+        const CollisionChannelDef& channel  = _document._physicsSettings._listChannel[channelIndex];
         const bool                 bWritten = response != channel._defaultResponse; // 기본과 같은 값은 줄을 두지 않는다
         // 값이 같아도 기본값을 적은 줄이 파일에 남아 있으면 지운다(`resetResponse`).
         const bool bStaleLine = bWritten == false && isDefaultResponse( profileIndex, channelIndex ) == false;
@@ -145,7 +141,7 @@ namespace sw::editor
             return false;
 
         CatalogXMLText xml;
-        if ( xml.parse( _text ).has_value() == false )
+        if ( xml.parse( _document._text ).has_value() == false )
         {
             _status = SW_LOCKEY( "EdStatus", "FileNotWellFormedXML" );
             return false;
@@ -162,11 +158,11 @@ namespace sw::editor
         const string     value       = string( EnumNameCache::getEnumName( response ) ); // 파일에 적는 철자는 반사 열거 이름이다
         if ( lineElement.has_value() )
         {
-            edited = bWritten ? CatalogXMLText::setAttributeValue( _text, xml.getElement( *lineElement ), Internal::kResponseValue, value ) : CatalogXMLText::removeElement( _text, xml.getElement( *lineElement ) );
+            edited = bWritten ? CatalogXMLText::setAttributeValue( _document._text, xml.getElement( *lineElement ), Internal::kResponseValue, value ) : CatalogXMLText::removeElement( _document._text, xml.getElement( *lineElement ) );
         }
         else
         {
-            string text = _text;
+            string text = _document._text;
             if ( listElement.has_value() == false )
             {
                 const expected<string> withList = CatalogXMLText::appendChildElement( text, xml.getElement( *profileElement ), xml.getElements(), Internal::kResponseList, {} );
@@ -222,7 +218,7 @@ namespace sw::editor
     {
         if ( isDefaultResponse( profileIndex, channelIndex ) ) // 범위 밖도 기본으로 답한다
             return false;
-        return setResponse( profileIndex, channelIndex, _physicsSettings._listChannel[channelIndex]._defaultResponse );
+        return setResponse( profileIndex, channelIndex, _document._physicsSettings._listChannel[channelIndex]._defaultResponse );
     }
 
     bool CollisionResponseEditModel::acceptText( string text )

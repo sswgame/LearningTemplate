@@ -1706,7 +1706,7 @@ SW_TEST_CASE_F( KartRaceTest, LeaderShellChasesLeaderStillRacing )
  */
 SW_TEST_CASE_F( KartRaceTest, ItemBoxesRespawn )
 {
-    sw::KartItemBoxDef box;
+    sw::KartTrackSpotDef box;
     box._at              = 0.25f;
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
     def._listItemBox.push_back( box );
@@ -1946,7 +1946,7 @@ SW_TEST_CASE_F( KartRaceTest, RaceDeterminism )
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
     for ( const float32 at : { 0.02f, 0.05f, 0.1f, 0.15f } )
     {
-        sw::KartItemBoxDef box;
+        sw::KartTrackSpotDef box;
         box._at = at;
         def._listItemBox.push_back( box );
     }
@@ -2088,7 +2088,7 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysStartBoostAndSlipstream )
 SW_TEST_CASE_F( KartRaceTest, CoinsRaiseTopSpeedAndTheGhostReplaysThem )
 {
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    sw::KartCoinDef  coin;
+    sw::KartTrackSpotDef  coin;
     coin._at = 0.02f;
     def._listCoin.push_back( coin );
     def._coinReach = 30.0f;

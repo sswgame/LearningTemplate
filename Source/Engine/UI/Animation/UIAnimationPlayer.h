@@ -124,13 +124,6 @@ namespace sw
             bool               _bFinished{ SW_FALSE }; ///< `update` 가 이번 갱신에서 끝났다고 표시합니다. 같은 갱신의 `VectorUtil::removeIf` 가 한 번에 지웁니다.
         };
 
-        /** @brief 보낼 이벤트 하나입니다(진행이 끝난 뒤 보냅니다). */
-        struct PendingEvent
-        {
-            hashed_string _command{};
-            float32       _time{ 0.0f };
-        };
-
         /** @brief `findAnimation` 과 같되 그 이름이 없으면 경고합니다(재생 · 시각 옮기기). */
         const UIAnimation* findAnimationOrWarn( const hashed_string& name ) const;
         /** @brief 애니메이션 @p animation 의 재생 상태를 만듭니다(트랙을 해석한다). 시작 시각은 방향의 처음입니다. */
@@ -153,10 +146,10 @@ namespace sw
         static UIAnimatedValue evaluateTrack( const ResolvedTrack& track, float32 time );
 
     private:
-        vector<UIAnimation>     _listAnimation;
-        vector<ActiveAnimation> _listActive;
-        vector<ActiveTween>     _listTween;
-        vector<PendingEvent>    _listPendingEvent;
-        WidgetTree*             _pTree;
+        vector<UIAnimation>      _listAnimation;
+        vector<ActiveAnimation>  _listActive;
+        vector<ActiveTween>      _listTween;
+        vector<UIAnimationEvent> _listPendingEvent;
+        WidgetTree*              _pTree;
     };
 } // namespace sw

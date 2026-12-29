@@ -169,9 +169,9 @@ namespace sw
             {
                 if ( outListVertexRegion[vertex] != CharacterGeometryConstant::kNoGroup )
                     continue;
-                const SkinInfluence& influence = geometry._listSkin[vertex];
-                float32              weight    = 0.0f;
-                for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
+                const MeshSkinVertex& influence = geometry._listSkin[vertex];
+                float32               weight    = 0.0f;
+                for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
                 {
                     const uint32 joint    = static_cast<uint32>( influence._arrJoint[slot] );
                     const uint32 useCount = joint < listBoneUseCount.size() ? listBoneUseCount[joint] : 0u;

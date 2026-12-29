@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
+#include "Engine/Rendering/Graphics/Core/RHISurfaceExtent.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIGeometryBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
@@ -32,15 +33,6 @@ namespace sw
     class Texture2D;
     struct FrameSkyState;
     class Duration;
-
-    /** @brief 첨부 풀 안에서 뷰가 그리는 구간입니다(원점 0,0, 픽셀). 언리얼 `FViewInfo::ViewRect` 자리다. */
-    struct RenderViewRect
-    {
-        uint32 _width{ 0 };
-        uint32 _height{ 0 };
-
-        constexpr bool operator==( const RenderViewRect& other ) const { return _width == other._width && _height == other._height; }
-    };
 
     /**
      * @struct FrameAttachmentHistory
@@ -157,11 +149,11 @@ namespace sw
          * @details 깊이 히스토리와 수명이 같고 풀(텍스처) 크기의 배치로 만든다(`FrameViewResources::ensureHZB`). 한 프레임에 여러 번 덮어 짓는다(`HZBOcclusion` 머리말) —
          *          `_hzbLayout` · `_hzbViewProj` 는 지금 버퍼의 것(지은 깊이 사각형 · 그 깊이를 그린 뷰-투영)이고, `_bHZBValid` 는 이번 프레임에 지어 읽을 수 있는지다.
          */
-        RHIStructuredBuffer                     _hzb;
-        HZBLayout                               _hzbLayout{};
-        float4x4                                _hzbViewProj{};
-        uint8                                   _bHZBValid{ SW_FALSE };
-        RHIRejectedRequestCache<RenderViewRect> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
+        RHIStructuredBuffer                       _hzb;
+        HZBLayout                                 _hzbLayout{};
+        float4x4                                  _hzbViewProj{};
+        uint8                                     _bHZBValid{ SW_FALSE };
+        RHIRejectedRequestCache<RHILogicalExtent> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
         /**
          * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이를 타일 격자(`FrameRendererUtil::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float, SRV + UAV)입니다.
          * @details 주 시점의 것을 게임 스레드가 몇 프레임 늦게 되읽는다(`HZBOcclusion::requestReadback`). HZB 와 수명이 같다. `_bOcclusionTilesThisFrame` 은 이번 프레임 처음 짓기에서 타일을 썼는지다.
@@ -273,14 +265,14 @@ namespace sw
         uint8 _bTonemapToOutput{ SW_FALSE };  ///< 이번 프레임은 Tonemap 패스가 주 출력에 바로 그리고 Present 는 복사하지 않는다(`FrameRecorder::canDrawTonemapToOutput`)
         /// @brief 자동 렌더 배율이 줄이는 사각형 배율의 하한입니다. 카메라 풀 배율(`CameraRenderOutput::kMinResolutionScale`)과는 따로 정하는 값이다.
         static constexpr float32 kMinRectScale = 0.1f;
-        /// @brief 이번 프레임 그리는 사각형입니다(`updateViewRect`) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.
-        RenderViewRect _rect{};
+        /// @brief 이번 프레임 첨부 풀 안에서 그리는 사각형의 크기입니다(원점 0,0, `updateViewRect`, 언리얼 `FViewInfo::ViewRect` 자리) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.
+        RHILogicalExtent _rect{};
         /// @brief 출력 공간(TAA 뒤 후처리 · Present 원본)에서 이번 프레임 그리는 사각형입니다. 렌더 사각형과 같은 배율이라 두 공간의 UV 변환이 같다. 시간 업스케일이 없으면 `_rect` 와 같다.
-        RenderViewRect _outputRect{};
+        RHILogicalExtent _outputRect{};
         /// @brief 지난 프레임의 사각형 / 풀 배율입니다 — TAA 히스토리처럼 지난 프레임 첨부를 읽는 셰이더가 쓴다.
         float2 _previousRectScale{ 1.0f, 1.0f };
         /// @brief 지난 프레임에 실제로 그린 사각형(픽셀)입니다 — 깊이 히스토리를 읽는 쪽이 그대로 쓴다(`scaleToPreviousRect`).
-        RenderViewRect _previousRect{};
+        RHILogicalExtent _previousRect{};
     };
 
     /**
@@ -435,10 +427,10 @@ namespace sw
          */
         uint32 scaleToRect( uint32 attachmentExtent, bool bViewSized, RenderResolutionSpace space, bool bHorizontal ) const
         {
-            const RenderViewRect& spaceRect  = space == RenderResolutionSpace::Output ? _outputRect : _rect;
-            const uint32          pool       = _transientPool.getExtent( space, bHorizontal );
-            const uint32          rect       = bHorizontal ? spaceRect._width : spaceRect._height;
-            const bool            bWholePool = pool == 0 || rect == 0 || rect >= pool;
+            const RHILogicalExtent& spaceRect  = space == RenderResolutionSpace::Output ? _outputRect : _rect;
+            const uint32            pool       = _transientPool.getExtent( space, bHorizontal );
+            const uint32            rect       = bHorizontal ? spaceRect._width : spaceRect._height;
+            const bool              bWholePool = pool == 0 || rect == 0 || rect >= pool;
             if ( bViewSized == false || bWholePool )
                 return attachmentExtent;
             const uint64 scaled = MathUtil::divideAndRoundUp<uint64>( static_cast<uint64>( attachmentExtent ) * rect, pool );

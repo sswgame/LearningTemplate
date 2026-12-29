@@ -20,6 +20,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRelicState.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/MonsterSpawnDef.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
@@ -42,18 +43,6 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
 
         bool isSet() const { return _id.empty() == false; }
-    };
-
-    /** @brief 지역 전투에 세울 적 하나입니다(`<Hall monster at/>` · `<Boss monster at/>`). 종 id 와 평면 위 자리(m)입니다. */
-    REFLECT()
-    struct AdventureSpawnDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "monster" )
-        hashed_string _monsterID{};
-        PROPERTY( Required, Name = "at" )
-        float2 _position{ 0.0f, 0.0f };
     };
 
     /** @brief 도구로 여는 막힌 길 하나입니다(`<Barrier id min max flag needs/>`). `needs` 플래그(얻은 도구)가 있는 채로 닿으면 `flag` 를 켜고 열린다. */
@@ -106,8 +95,8 @@ namespace sw
 
         AdventureSiteDef            _camp{};   ///< 쉬면 체력을 채우고 체크포인트로 저장한다
         AdventureSiteDef            _beacon{}; ///< 불을 켜면 지도에 드러난다(퀘스트 목표 `Light`)
-        vector<AdventureSpawnDef>   _listHallSpawn{};
-        vector<AdventureSpawnDef>   _listBossSpawn{};
+        vector<MonsterSpawnDef>     _listHallSpawn{};
+        vector<MonsterSpawnDef>     _listBossSpawn{};
         vector<AdventurePropDef>    _listProp{};    ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
         vector<AdventurePuzzleDef>  _listPlate{};   ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
         vector<AdventureCellDef>    _listCell{};    ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸

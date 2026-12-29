@@ -1,6 +1,6 @@
 /**
  * @file MeshVertex.h
- * @brief CPU 쪽 메시 정점(`MeshVertex` — 임포트 · 지형 · 파괴 · 천 · 물이 짓는 기하)입니다. RHI 형식을 모르는 값 헤더라 게임이 보는 메시 · 파괴 · 물 헤더가 RHI 헤더 없이 쓴다.
+ * @brief CPU 쪽 메시 정점(`MeshVertex` · 스킨 영향 `MeshSkinVertex` — 임포트 · 지형 · 파괴 · 천 · 물이 짓는 기하)입니다. RHI 형식을 모르는 값 헤더라 게임이 보는 메시 · 파괴 · 물 헤더가 RHI 헤더 없이 쓴다.
  * @details GPU 정점 스트림으로 옮기고 거는 일은 `RHIMeshVertexStreams` 다(언리얼 `FStaticMeshBuildVertex` 와 정점 버퍼 선언이 나뉜 자리).
  */
 #pragma once
@@ -123,6 +123,28 @@ namespace sw
         {
             const float32 magnitude = _arrTangent[3] < 0.0f ? -_arrTangent[3] : _arrTangent[3];
             return isOnSeam() ? MathUtil::roundToInt<uint32>( magnitude * kSeamCodeScale ) - 1u : 0u;
+        }
+    };
+
+    /**
+     * @struct MeshSkinVertex
+     * @brief 스킨드 메시 정점 하나의 본 영향(본 번호 4개와 가중치 4개)입니다. 가중치 합은 1이고, 쓰지 않는 슬롯의 가중치는 0입니다.
+     * @details 본 번호는 메시가 따르는 스켈레톤의 본 순서다(`Skeleton`). `Mesh` 가 정점과 같은 순서, 같은 길이로 가지고 있다.
+     */
+    struct MeshSkinVertex
+    {
+        /** @brief 정점 하나가 따르는 본 수의 상한입니다. */
+        static constexpr uint32 kMaxInfluence = 4;
+
+        uint16  _arrJoint[kMaxInfluence]{ 0, 0, 0, 0 };
+        float32 _arrWeight[kMaxInfluence]{ 1.0f, 0.0f, 0.0f, 0.0f };
+
+        /** @brief 어느 본도 따르지 않는 영향(가중치 모두 0)입니다. 스킨이 없는 정점을 스킨 있는 형상에 섞을 때 씁니다. */
+        [[nodiscard]] static MeshSkinVertex makeZeroWeight()
+        {
+            MeshSkinVertex skin;
+            skin._arrWeight[0] = 0.0f;
+            return skin;
         }
     };
 

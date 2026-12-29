@@ -169,7 +169,7 @@ namespace sw
 
     /** @brief 부품 하나입니다. 기반의 배치 칸은 소켓 부착과 스프라이트의 기본 배치입니다. */
     REFLECT()
-    struct SW_GAME_API AppearancePartDef : public AppearancePlacementParams
+    struct SW_GAME_API AppearancePartDef : public AppearancePlacement
     {
         REFLECT_BODY();
 
@@ -241,7 +241,7 @@ namespace sw
 
     /** @brief 상태가 부품 하나를 옮기는 배치(`<Place part socket offset rotation>`)입니다. */
     REFLECT()
-    struct SW_GAME_API AppearanceStatePlacementDef : public AppearancePlacementParams
+    struct SW_GAME_API AppearanceStatePlacementDef : public AppearancePlacement
     {
         REFLECT_BODY();
 

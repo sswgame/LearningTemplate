@@ -302,7 +302,7 @@ namespace sw
 
     optional<int32> FarmLifeState::eat( const FarmLifeCatalog& catalog, const hashed_string& item, Inventory& bag )
     {
-        for ( const FarmFoodDef& food : catalog.getFoods() )
+        for ( const ItemStaminaDef& food : catalog.getFoods() )
         {
             if ( food._item.key() != item )
                 continue;

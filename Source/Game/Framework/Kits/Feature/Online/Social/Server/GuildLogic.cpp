@@ -31,23 +31,14 @@
 namespace sw
 {
     /** @brief 작업 하나가 정한 결과입니다. 서비스가 완료, 알림, 이벤트로 나눕니다. */
-    struct GuildResult
+    struct GuildResult : GuildReplyContent
     {
-        GuildInfo                   _info{};
-        vector<GuildStorageItem>    _listStorage{};
-        vector<GuildApplication>    _listApplication{};
-        vector<GuildStorageGrant>   _listGrant{};
-        vector<AccountID>           _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
-        GuildStorageCursor          _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
-        GuildActivityInfo           _activity{};
-        GuildBrowseInfo             _browse{};
-        vector<LedgerBalanceChange> _listBalanceChange{};
-        AccountID                   _invitedID{ kInvalidAccountID };
-        AccountID                   _joinedID{ kInvalidAccountID };
-        AccountID                   _leftID{ kInvalidAccountID };
-        AccountID                   _attachedID{ kInvalidAccountID };
-        uint64                      _guildID{ 0 };
-        SocialServiceResult         _result{ SocialResult::Ok };
+        vector<AccountID> _listNotifyMember{}; ///< GuildChanged 를 받을 멤버이다
+        AccountID         _invitedID{ kInvalidAccountID };
+        AccountID         _joinedID{ kInvalidAccountID };
+        AccountID         _leftID{ kInvalidAccountID };
+        AccountID         _attachedID{ kInvalidAccountID };
+        uint64            _guildID{ 0 };
     };
 
     namespace
@@ -2121,24 +2112,16 @@ namespace sw
     void GuildLogic::applyServiceResult( const GuildRequest& request, uint64 requestTag, GuildResult&& serviceResult )
     {
         const bool bServerOperation = request._operation == GuildOperation::Attach || request._operation == GuildOperation::AddExperience;
+        const bool bSucceeded       = serviceResult._result == SocialResult::Ok;
         if ( bServerOperation == false )
         {
             GuildCompletion completion;
-            completion._requestTag        = requestTag;
-            completion._result            = serviceResult._result;
-            const int32 level             = computeLevel( serviceResult._info._experience );
-            completion._info              = std::move( serviceResult._info ); // 멤버 목록(최대 `kMaxMember`)을 요청마다 복사하지 않는다 — 아래는 `_info` 를 읽지 않는다
-            completion._info._level       = level;
-            completion._listStorage       = std::move( serviceResult._listStorage );
-            completion._storageNextCursor = std::move( serviceResult._storageNextCursor );
-            completion._listApplication   = std::move( serviceResult._listApplication );
-            completion._listGrant         = std::move( serviceResult._listGrant );
-            completion._activity          = std::move( serviceResult._activity );
-            completion._browse            = std::move( serviceResult._browse );
-            completion._listBalanceChange = std::move( serviceResult._listBalanceChange );
+            completion._requestTag                        = requestTag;
+            static_cast<GuildReplyContent&>( completion ) = std::move( static_cast<GuildReplyContent&>( serviceResult ) ); // 아래는 이 묶음을 읽지 않는다
+            completion._info._level                       = computeLevel( completion._info._experience );
             _completionBuffer.push( std::move( completion ) );
         }
-        if ( serviceResult._result != SocialResult::Ok )
+        if ( bSucceeded == false )
             return;
         if ( serviceResult._attachedID != kInvalidAccountID )
             raiseEvent( serviceResult._attachedID, serviceResult._guildID, GuildEvent::Type::MemberAttached, request._now );

@@ -275,7 +275,7 @@ namespace sw
                 vector<uint8> listUsed( boneCount, SW_FALSE );
                 for ( const MeshSkinVertex& skin : listSkin )
                 {
-                    for ( uint32 slot = 0; slot < 4u; ++slot )
+                    for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
                     {
                         if ( skin._arrWeight[slot] > 0.0f )
                             listUsed[skin._arrJoint[slot]] = SW_TRUE;
@@ -1408,7 +1408,7 @@ namespace sw
         float3       movedPosition{};
         float3       movedNormal{};
         float32      weightSum = 0.0f;
-        for ( uint32 influence = 0; influence < 4; ++influence )
+        for ( uint32 influence = 0; influence < MeshSkinVertex::kMaxInfluence; ++influence )
         {
             const float32 weight = skin._arrWeight[influence];
             if ( weight <= 0.0f || skin._arrJoint[influence] >= listMatrix.size() )
@@ -1445,7 +1445,7 @@ namespace sw
         vector<uint8> listChecked( _listInverseBind.size(), SW_FALSE );
         for ( const MeshSkinVertex& skin : listSkin )
         {
-            for ( uint32 influence = 0; influence < 4; ++influence )
+            for ( uint32 influence = 0; influence < MeshSkinVertex::kMaxInfluence; ++influence )
             {
                 const size_t boneIndex    = skin._arrJoint[influence];
                 const bool   bBoneSkipped = boneIndex >= listChecked.size() || listChecked[boneIndex] != SW_FALSE;

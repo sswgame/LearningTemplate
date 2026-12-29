@@ -79,7 +79,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetDocumentIsWatchAsset( float64& outValue ) const;
 
     protected:
-        EditorPreviewPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize = EditorPanelSize{} );
+        EditorPreviewPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorTextExtent initialSize = kDefaultSize );
 
         /** @brief 씬의 틱 정책입니다. 기본은 틱만 돌리고 물리, 오디오, 플레이는 끕니다. */
         virtual ScenePreviewPolicy getPreviewPolicy() const;

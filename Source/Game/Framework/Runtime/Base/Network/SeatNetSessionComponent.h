@@ -41,7 +41,7 @@ namespace sw
         /** @brief 내 마이크의 Opus 패킷 하나를 내보냅니다. */
         void submitVoice( const vector<uint8>& packet );
         /** @brief 지난 호출 뒤에 나에게 들린 블록입니다. 재생하는 쪽이 가져갑니다. */
-        vector<SeatVoiceBlock> takeHeard();
+        vector<SeatHeardBody> takeHeard();
 
         /** @brief 마이크 없이 자리 @p speakerSeat 에서 시험음 한 블록을 말하게 합니다(시나리오). 클라이언트는 자기 자리로만 말하고, 그 블록은 마이크와 같은 길로 서버에 갑니다. */
         [[nodiscard]] FUNCTION( DevCommand = "seat.voicetone", Tooltip = "Speak one test tone block from a seat without a microphone" )
@@ -65,8 +65,8 @@ namespace sw
         virtual void onVoiceReceived( GameObjectManager& /*manager*/, int32 /*speaker*/ ) {}
 
     private:
-        void routeVoice( GameObjectManager& manager, const SeatVoiceBlock& block );
-        void pushHeard( SeatVoiceBlock&& block );
+        void routeVoice( GameObjectManager& manager, const SeatHeardBody& block );
+        void pushHeard( SeatHeardBody&& block );
 
     private:
         PROPERTY( NoSave )
@@ -74,7 +74,7 @@ namespace sw
         PROPERTY( NoSave )
         SeatSessionClient _client{};
         PROPERTY( NoSave )
-        vector<SeatVoiceBlock> _listHeard{};
+        vector<SeatHeardBody> _listHeard{};
         PROPERTY( NoSave )
         MonotonicNanoseconds _lastUpdateTime{};
         PROPERTY( NoSave )

@@ -144,7 +144,7 @@ namespace sw::editor
         friend class EditorStateDocumentPanel; // 연 문서 경로가 없는 상태 · 설정 묶음
 
         /** @brief 닫힌 채 문서 패널을 만듭니다(문서는 열 때 읽는다). 두 기반(`EditorDocumentPanel` · `EditorStateDocumentPanel`)만 부른다. */
-        explicit EditorDocumentPanelBase( EditorPanelSize initialSize );
+        explicit EditorDocumentPanelBase( EditorTextExtent initialSize );
 
     protected:
         /**

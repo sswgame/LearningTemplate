@@ -1,6 +1,6 @@
 // EXPECT-TYPE: sw::fixture::FixtureAssetUser
 // EXPECT-GEN: "_single"
-// EXPECT-GEN: kContainer1{ sw::ContainerCategory::Sequence, "AssetRef", nullptr,
+// EXPECT-GEN: kNested1_0{ sw::ContainerCategory::Sequence, "vector", "AssetRef", "",
 // EXPECT-ASSET-FIELD: _single FixtureAsset read
 // EXPECT-ASSET-FIELD: _listMany FixtureAsset read
 // EXPECT-ASSET-FIELD: single FixtureAsset read

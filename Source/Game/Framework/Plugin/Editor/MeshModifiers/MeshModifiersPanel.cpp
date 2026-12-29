@@ -38,16 +38,16 @@ namespace sw::editor
     {
         struct MeshModifiersPanelInternal
         {
-            static constexpr float32         kEnterRowButtonWidth = 115.0f; ///< 스택 줄 오른쪽 단추들의 폭(논리 px) — 하위 스택으로 들어가는 단추가 있으면 더 넓다
-            static constexpr float32         kRowButtonWidth      = 90.0f;
-            static constexpr float32         kRangeDragSpeedRatio = 0.001f;  ///< 끌기 속도는 매개변수 범위의 이 비이고
-            static constexpr float32         kMinDragSpeed        = 0.0001f; ///< 이보다 느려지지 않는다
-            static constexpr float32         kPointDragSpeed      = 0.005f;
-            static constexpr float32         kCurvePopupColumns   = 75.0f; ///< 글자 칸 · 줄 수
-            static constexpr float32         kCurvePopupLines     = 17.0f;
-            static constexpr float32         kAxisComboColumns    = 8.0f;
-            static constexpr float32         kWideColumnWeight    = 3.0f;                                    ///< 벡터 열은 수 열의 세 배 폭
-            static constexpr EditorPanelSize kInitialSize         = EditorPanelSize::ofText( 75.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32          kEnterRowButtonWidth = 115.0f; ///< 스택 줄 오른쪽 단추들의 폭(논리 px) — 하위 스택으로 들어가는 단추가 있으면 더 넓다
+            static constexpr float32          kRowButtonWidth      = 90.0f;
+            static constexpr float32          kRangeDragSpeedRatio = 0.001f;  ///< 끌기 속도는 매개변수 범위의 이 비이고
+            static constexpr float32          kMinDragSpeed        = 0.0001f; ///< 이보다 느려지지 않는다
+            static constexpr float32          kPointDragSpeed      = 0.005f;
+            static constexpr float32          kCurvePopupColumns   = 75.0f; ///< 글자 칸 · 줄 수
+            static constexpr float32          kCurvePopupLines     = 17.0f;
+            static constexpr float32          kAxisComboColumns    = 8.0f;
+            static constexpr float32          kWideColumnWeight    = 3.0f;                                     ///< 벡터 열은 수 열의 세 배 폭
+            static constexpr EditorTextExtent kInitialSize         = EditorTextExtent::ofText( 75.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
             /** @brief 축 번호(0 · 1 · 2, 수정자 칸이 번호로 저장한다)를 `CoordinateAxis` 콤보로 고릅니다. 골랐으면 true 이고 @p inoutAxisIndex 가 바뀝니다. */
             static bool drawAxisCombo( EditorWidgetID id, uint32& inoutAxisIndex )

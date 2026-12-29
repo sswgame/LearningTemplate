@@ -182,7 +182,7 @@ SW_TEST_CASE( FrameViewResourcesTest, PreviousRectIsRecordedNotRecomputed )
     FrameViewTarget view;
     view._transientPool.setSize( 999, 555, 999, 555 );
     view.updateViewRect( 0.37f );
-    const RenderViewRect drawn = view._rect;
+    const RHILogicalExtent drawn = view._rect;
     view.updateViewRect( 0.9f );
     SW_EXPECT_EQUAL( view._previousRect._width, drawn._width );
     SW_EXPECT_EQUAL( view._previousRect._height, drawn._height );

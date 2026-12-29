@@ -251,17 +251,11 @@ namespace sw
         [[nodiscard]] uint64 getOrAssignFileID( uint64 objectID );
         /** @brief 오브젝트에 이미 준 파일 id 입니다. 주지 않았으면 0 입니다(`getOrAssignFileID` 와 달리 새로 주지 않는다 — 참조가 있는지 묻는 쪽이 씁니다). */
         [[nodiscard]] uint64 findFileID( uint64 objectID ) const;
-        /** @brief 세이브 복원이 다시 만든 오브젝트 하나의 파일 id 입니다(`rebindRestoredFileIDs`). */
-        struct SavedFileID
-        {
-            uint64 _objectID{ 0 }; ///< 다시 만든(이 실행의) 오브젝트 id
-            uint64 _fileID{ 0 };
-        };
         /**
-         * @brief 세이브 복원이 매니저를 비우고 오브젝트를 다시 만든 뒤 부릅니다(`GameStateSnapshot::readEnvelope`). 사라진 오브젝트의 기록(파일 id · 프리팹 · 인스턴스 · 레이어)을 버리고 @p listFileID 의 파일 id 를 다시 붙입니다.
+         * @brief 세이브 복원이 매니저를 비우고 오브젝트를 다시 만든 뒤 부릅니다(`GameStateSnapshot::readEnvelope`). 사라진 오브젝트의 기록(파일 id · 프리팹 · 인스턴스 · 레이어)을 버리고 @p listFileID(`_objectID` 는 다시 만든, 이 실행의 id)의 파일 id 를 다시 붙입니다.
          * @details 다른 실행의 세이브는 오브젝트가 새 id 를 받는다 — 다시 붙이지 않으면 스트리밍 셀이 늘 올라 있는 오브젝트를 파일 id 로 찾지 못한다(셀의 참조가 빈다).
          */
-        void rebindRestoredFileIDs( const vector<SavedFileID>& listFileID );
+        void rebindRestoredFileIDs( const vector<SceneDocument::StateReference>& listFileID );
         /**
          * @brief 오브젝트 @p objectID 에 바깥이 정한 파일 id @p fileID 를 붙입니다(런타임 하위 레벨의 앵커 — `SceneSubLevelSubsystem`, 이름에서 정한 넓은 id).
          * @return id 가 0 이거나 다른 살아 있는 오브젝트가 그 id 를 쓰면 false 입니다(붙이지 않는다). 막 만든(병합 전) 오브젝트에도 붙일 수 있다.

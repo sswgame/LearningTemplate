@@ -51,21 +51,13 @@ namespace sw
     } // namespace
 
     GameMacroEditorComponent::GameMacroEditorComponent( GameObject& owner )
-        : Component{ owner }
-        , _screen{}
+        : RowPanelComponent{ owner }
         , _macroName{}
         , _selectedStep{ 0 }
     {
-        setCanEverTick( false );
     }
 
     GameMacroEditorComponent::~GameMacroEditorComponent() = default;
-
-    void GameMacroEditorComponent::onEndPlay()
-    {
-        _screen.reset();
-        Component::onEndPlay();
-    }
 
     bool GameMacroEditorComponent::openGameMacroEditor()
     {
@@ -73,8 +65,7 @@ namespace sw
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<GameMacroComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;
-        _screen = RowPanelScreen::openOwned<&GameMacroEditorComponent::populateRows>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&GameMacroEditorComponent::populateRows>( *pUI, *this );
     }
 
     const GameMacro* GameMacroEditorComponent::selectCurrent( const GameMacroComponent& macros )

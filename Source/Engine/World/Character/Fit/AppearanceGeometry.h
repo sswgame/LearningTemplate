@@ -14,24 +14,15 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
+
 namespace sw
 {
     /** @brief 캐릭터 형상의 공통 상수입니다. */
     struct CharacterGeometryConstant
     {
-        static constexpr uint32 kMaxSkinInfluence = 4;      ///< 정점 하나가 따르는 본 수의 상한이다.
-        static constexpr uint16 kNoGroup          = 0xFFFF; ///< 정점 그룹이나 몸 영역이 없음을 나타낸다.
-        static constexpr uint16 kNoPart           = 0xFFFF; ///< 삼각형의 부품 번호가 없음을 나타낸다.
-    };
-
-    /** @brief 정점 하나의 스킨 가중치입니다. 가중치 합은 1 이고, 쓰지 않는 슬롯은 가중치가 0 입니다. */
-    struct SW_API SkinInfluence
-    {
-        uint16  _arrJoint[CharacterGeometryConstant::kMaxSkinInfluence]{ 0, 0, 0, 0 };
-        float32 _arrWeight[CharacterGeometryConstant::kMaxSkinInfluence]{ 0.0f, 0.0f, 0.0f, 0.0f };
-
-        /** @brief 가중치가 가장 큰 본입니다. 가중치가 모두 0 이면 비어 있습니다. */
-        optional<uint32> findDominantJoint() const;
+        static constexpr uint16 kNoGroup = 0xFFFF; ///< 정점 그룹이나 몸 영역이 없음을 나타낸다.
+        static constexpr uint16 kNoPart  = 0xFFFF; ///< 삼각형의 부품 번호가 없음을 나타낸다.
     };
 
     /** @brief 모프 대상 하나입니다. 이름과 정점마다의 위치와 법선 델타를 담습니다(형상의 정점 수와 같은 길이입니다). */
@@ -42,8 +33,8 @@ namespace sw
         vector<float3> _listNormalDelta{};
     };
 
-    struct BodyMorphWeight;
     struct CharacterBoneArray;
+    struct RigNamedWeight;
 
     /**
      * @brief 외형 계산의 형상입니다. 바인드 공간(유닛 루트 기준)의 위치, 법선, UV, 삼각형 인덱스와 선택 필드들을 담습니다.
@@ -56,7 +47,7 @@ namespace sw
         vector<float3>              _listNormal{};
         vector<float2>              _listUV{};
         vector<uint32>              _listIndex{};
-        vector<SkinInfluence>       _listSkin{};
+        vector<MeshSkinVertex>      _listSkin{}; ///< 스킨 없는 정점은 `MeshSkinVertex::makeZeroWeight` 다
         vector<uint16>              _listVertexGroup{};
         vector<hashed_string>       _listGroupName{};
         vector<uint16>              _listTrianglePart{};
@@ -81,7 +72,7 @@ namespace sw
         /** @brief 위치에서 면적 가중 정점 법선을 다시 계산합니다. */
         void computeVertexNormals();
         /** @brief 체형의 모프 가중치를 위치(와 법선)에 겁니다. 형상에 없는 모프는 건너뜁니다. GPU 모프 풀과 같은 일을 CPU 에서 해 피팅 · 소켓 보정이 체형을 본다. */
-        void applyMorphs( vector_reference<const BodyMorphWeight> listMorphWeight );
+        void applyMorphs( vector_reference<const RigNamedWeight> listMorphWeight );
         /**
          * @brief 이 바인드 형상을 다른 포즈(본 비율을 적용한 레퍼런스 포즈나 애니메이션 포즈)로 선형 블렌드 스키닝해 @p outGeometry 에 씁니다.
          * @details 스킨 행렬 = 바인드 모델의 역 × 포즈 모델(행 벡터)이다. 스킨이 없는 형상은 그대로 복사한다. 법선도 같은 행렬로 돌린다.

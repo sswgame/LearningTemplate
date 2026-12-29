@@ -8,11 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/World/Object/Component/Component.h"
-
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -27,7 +23,7 @@ namespace sw
      * @brief 매크로 하나를 골라 방식 · 반복 · 단계(순서 · 지연 · 삭제 · 추가)를 고치고 퀵슬롯에 올립니다.
      */
     REFLECT( Category = "UI", DisplayName = "Macro Editor", Tooltip = "Opens the skill macro editor screen of the character on this object" )
-    class SW_GAME_API GameMacroEditorComponent : public Component
+    class SW_GAME_API GameMacroEditorComponent : public RowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -35,8 +31,6 @@ namespace sw
 
         explicit GameMacroEditorComponent( GameObject& owner );
         ~GameMacroEditorComponent() override;
-
-        void onEndPlay() override;
 
         /** @brief 매크로 편집 화면을 엽니다. 이미 열렸거나 매크로 컴포넌트가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
@@ -48,7 +42,7 @@ namespace sw
         void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "GameMacroEditor.Open", Tooltip = "Whether the macro editor screen of the target is open" )
-        bool isScreenOpen() const { return _screen.find() != nullptr; }
+        bool isScreenOpen() const { return hasOpenScreen(); }
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
         // 고른 매크로 · 고른 단계에 한다. @p argument 는 단계 번호(`selectStep`) · 퀵슬롯 번호(`newMacro` · `addStep`)다. 규칙이 거절하면 false 다.
@@ -90,10 +84,6 @@ namespace sw
         [[nodiscard]] bool assignToQuickSlot( const hashed_string& name );
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
         PROPERTY( NoSave )
         hashed_string _macroName;
         PROPERTY( NoSave )

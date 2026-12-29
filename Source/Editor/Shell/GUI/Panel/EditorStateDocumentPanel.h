@@ -44,7 +44,7 @@ namespace sw::editor
         }
 
     protected:
-        explicit EditorStateDocumentPanel( EditorPanelSize initialSize = EditorPanelSize{} );
+        explicit EditorStateDocumentPanel( EditorTextExtent initialSize = kDefaultSize );
 
         /** @brief 상태 글 되돌리기 기록입니다(단계는 문서 스택에 오른다). 처음 부를 때 만든다 — 문서를 세션이 드는 패널(`getEditorDocument` 재정의)도 그 스택을 쓴다. 모델에 넘긴다. */
         EditorStateTextHistory& getStateHistory();

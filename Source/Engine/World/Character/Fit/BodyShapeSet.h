@@ -33,6 +33,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Animation/Rig/RigNamedWeight.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -161,13 +162,6 @@ namespace sw
         float32       _value{ 0.0f };
     };
 
-    /** @brief 모프 대상 하나의 가중치입니다. */
-    struct BodyMorphWeight
-    {
-        hashed_string _morph{};
-        float32       _weight{ 0.0f };
-    };
-
     /** @brief 체형 축 데이터 에셋입니다. */
     class SW_API BodyShapeSet
     {
@@ -203,7 +197,7 @@ namespace sw
          * @brief 축 값들을 모프 가중치와 본 비율로 풉니다. 적지 않은 축은 기본값, 범위 밖은 범위로 묶습니다.
          * @return 모르는 축 이름이 있으면 @p outIssues 에 문제를 더하고 false 입니다(아는 축은 그래도 풉니다).
          */
-        bool evaluate( vector_reference<const BodyShapeValue> listValue, vector<BodyMorphWeight>& outListMorphWeight, BoneProportion& outProportion,
+        bool evaluate( vector_reference<const BodyShapeValue> listValue, vector<RigNamedWeight>& outListMorphWeight, BoneProportion& outProportion,
                        ValidationContext& outIssues ) const;
 
     private:

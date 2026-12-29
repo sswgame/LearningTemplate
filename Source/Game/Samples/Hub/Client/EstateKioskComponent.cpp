@@ -10,17 +10,12 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Kits/Feature/World/Estate/Component/EstateGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -40,17 +35,13 @@ namespace sw
      * @brief 거점 · 일꾼 · 창고 · 작업 · 대화를 줄 목록으로 보이고 고르게 합니다.
      */
     REFLECT( Category = "UI", DisplayName = "Estate Counter", Tooltip = "Opens the estate management screen of the farm" )
-    class EstateKioskComponent : public Component
+    class EstateKioskComponent : public ButtonRowPanelComponent
     {
     public:
         REFLECT_BODY();
 
         explicit EstateKioskComponent( GameObject& owner );
         ~EstateKioskComponent() override;
-
-        void onBeginPlay() override;
-        void onEndPlay() override;
-        void onTick( TickContext& context ) override;
 
         /** @brief 거점 화면을 엽니다. 이미 열렸거나 거점 디렉터가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
@@ -62,7 +53,7 @@ namespace sw
         void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "EstateScreen.Open", Tooltip = "Whether the estate screen of the target is open" )
-        bool isScreenOpen() const { return _screen.find() != nullptr; }
+        bool isScreenOpen() const { return hasOpenScreen(); }
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
         // @p id 는 거점 · 일꾼 · 물건 · 작업 · 사람 · 화제 id, @p argument 는 거점 · 고용 번호다. 규칙이 거절하면 false 다.
@@ -92,17 +83,12 @@ namespace sw
         bool pickTopic( const hashed_string& id, int32 argument );
 
     private:
+        void                     openFromButton() override { (void)openEstate(); }
         EstateGameModeComponent* findDirector() const;
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Category = "Input", DisplayName = "Open Button", Tooltip = "Pawn button that opens the screen (empty: none)" )
-        hashed_string _openButton{};
         PROPERTY( Category = "Scene", DisplayName = "Game Mode", Tooltip = "Object with the EstateGameModeComponent" )
         GameObjectHandle _gameMode{};
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
     };
 
     namespace
@@ -129,36 +115,11 @@ namespace sw
     } // namespace
 
     EstateKioskComponent::EstateKioskComponent( GameObject& owner )
-        : Component{ owner }
-        , _screen{}
+        : ButtonRowPanelComponent{ owner }
     {
-        setCanEverTick( true );
     }
 
     EstateKioskComponent::~EstateKioskComponent() = default;
-
-    void EstateKioskComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        setCanEverTick( PawnComponent::findOwnerButton( *this, _openButton ).has_value() );
-    }
-
-    void EstateKioskComponent::onEndPlay()
-    {
-        _screen.reset();
-        Component::onEndPlay();
-    }
-
-    void EstateKioskComponent::onTick( TickContext& context )
-    {
-        Component::onTick( context );
-        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _openButton ) == false )
-            return;
-        // 화면을 여는 일은 병렬 틱 밖(틱 뒤)에서 한다.
-        context.deferPostTickOnComponent( *this, []( EstateKioskComponent& component, GameObjectManager& )
-        { (void)component.openEstate(); } );
-    }
 
     bool EstateKioskComponent::openEstate()
     {
@@ -166,8 +127,7 @@ namespace sw
         const bool         bReady = pUI != nullptr && findDirector() != nullptr;
         if ( bReady == false || isScreenOpen() )
             return false;
-        _screen = RowPanelScreen::openOwned<&EstateKioskComponent::populateRows>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&EstateKioskComponent::populateRows>( *pUI, *this );
     }
 
     void EstateKioskComponent::populateRows( vector<PanelRow>& outListRow )
@@ -206,7 +166,7 @@ namespace sw
         for ( const EstateHiredWorker& hired : state._listHire )
         {
             addRow( SW_LOCALIZED_MESSAGE( "Estate", "Worker" ).addText( "worker", hired._worker.c_str() ).addText( "node", hired._node.c_str() ).addInteger( "stamina", hired._stamina ), nullptr, hired._worker, 0 );
-            for ( const EstateFoodDef& food : pCatalog->getFoods() )
+            for ( const ItemStaminaDef& food : pCatalog->getFoods() )
             {
                 addRow( SW_LOCALIZED_MESSAGE( "Estate", "Feed" ).addText( "food", food._item.c_str() ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, feedWorker ), food._item.key(), static_cast<int32>( &hired - state._listHire.data() ) );
             }

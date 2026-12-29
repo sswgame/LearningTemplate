@@ -23,10 +23,10 @@ namespace sw
             static constexpr int32 kVisibleBitsPerWord = 32;
 
             /** @brief 베이크하는 가중치(0 이 아닌 것)를 받은 타깃이면 true 입니다. */
-            static bool isBaked( const hashed_string& name, vector_reference<const BodyMorphWeight> listMorphWeight )
+            static bool isBaked( const hashed_string& name, vector_reference<const RigNamedWeight> listMorphWeight )
             {
-                return ContainerUtil::containsIf( listMorphWeight, [&name]( const BodyMorphWeight& weight )
-                { return weight._morph == name && weight._weight != 0.0f; } );
+                return ContainerUtil::containsIf( listMorphWeight, [&name]( const RigNamedWeight& weight )
+                { return weight._name == name && weight._weight != 0.0f; } );
             }
 
             /** @brief 부품 하나가 병합에 들어갈 수 있는지 봅니다. 못 들어가면 그 까닭(대상은 부품 이름)입니다. */
@@ -53,13 +53,13 @@ namespace sw
             }
 
             /** @brief 모서리(정점)마다 구울 모프 오프셋(위치 · 노멀)을 채웁니다. 가중치가 0 이거나 없는 타깃은 건너뜁니다. */
-            static void accumulateMorphOffsets( const Mesh& source, vector_reference<const BodyMorphWeight> listMorphWeight, vector<float3>& outListPositionOffset,
+            static void accumulateMorphOffsets( const Mesh& source, vector_reference<const RigNamedWeight> listMorphWeight, vector<float3>& outListPositionOffset,
                                                 vector<float3>& outListNormalOffset )
             {
                 const uint32 vertexCount = source.getVertexCount();
-                for ( const BodyMorphWeight& weight : listMorphWeight )
+                for ( const RigNamedWeight& weight : listMorphWeight )
                 {
-                    const optional<uint32> targetIndex = source.findMorphTargetIndex( weight._morph );
+                    const optional<uint32> targetIndex = source.findMorphTargetIndex( weight._name );
                     if ( targetIndex.has_value() == false || weight._weight == 0.0f )
                         continue;
                     for ( const MeshMorphDelta& delta : source.getMorphTargets()[*targetIndex]._listDelta )
@@ -152,7 +152,7 @@ namespace sw
             }
 
             /** @brief 베이크하지 않은 모프 타깃을 남은 정점 번호로 옮깁니다. */
-            static vector<MeshMorphTarget> remapKeptMorphTargets( const Mesh& source, vector_reference<const BodyMorphWeight> listMorphWeight, const vector<uint32>& listNewIndex )
+            static vector<MeshMorphTarget> remapKeptMorphTargets( const Mesh& source, vector_reference<const RigNamedWeight> listMorphWeight, const vector<uint32>& listNewIndex )
             {
                 const uint32            vertexCount = source.getVertexCount();
                 vector<MeshMorphTarget> listMorphTarget;
@@ -352,7 +352,7 @@ namespace sw
              * @brief `makeWeldedGeometry` 의 몸입니다. @p pOnlyWeighted 가 있으면 그 가중치가 0 이 아닌 이름의 모프 타깃만 펴고, 없으면 모든 타깃을 폅니다.
              * @details 타깃 하나는 형상 정점 수만큼 위치 · 노멀 델타를 편 배열이다. 몸처럼 타깃이 많은 메시에서 걸지 않을 타깃까지 펴면 그것이 용접 비용의 대부분이다.
              */
-            static void weldMesh( const Mesh& mesh, const vector_reference<const BodyMorphWeight>* pOnlyWeighted, AppearanceGeometry& outGeometry )
+            static void weldMesh( const Mesh& mesh, const vector_reference<const RigNamedWeight>* pOnlyWeighted, AppearanceGeometry& outGeometry )
             {
                 outGeometry.clear();
                 const vector<MeshVertex>&     listVertex = mesh.getCPUView().getVertices();
@@ -373,7 +373,7 @@ namespace sw
                     outGeometry._listNormal.push_back( vertex.getNormal() );
                     outGeometry._listUV.push_back( vertex.getUV() );
                     if ( bSkinned )
-                        outGeometry._listSkin.push_back( CharacterMeshUtil::toSkinInfluence( listSkin[vertexIndex] ) );
+                        outGeometry._listSkin.push_back( listSkin[vertexIndex] );
                 }
                 // 삼각형은 메시의 삼각형 순서 그대로다(삼각형 i 가 메시의 삼각형 i — 피팅 가시성 · 절단이 그 번호로 읽는다).
                 outGeometry._listIndex.reserve( mesh.getIndexCount() );
@@ -411,40 +411,18 @@ namespace sw
         };
     } // namespace
 
-    SkinInfluence CharacterMeshUtil::toSkinInfluence( const MeshSkinVertex& skin )
-    {
-        SkinInfluence influence;
-        for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
-        {
-            influence._arrJoint[slot]  = skin._arrJoint[slot];
-            influence._arrWeight[slot] = skin._arrWeight[slot];
-        }
-        return influence;
-    }
-
-    MeshSkinVertex CharacterMeshUtil::toMeshSkin( const SkinInfluence& influence )
-    {
-        MeshSkinVertex skin;
-        for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
-        {
-            skin._arrJoint[slot]  = influence._arrJoint[slot];
-            skin._arrWeight[slot] = influence._arrWeight[slot];
-        }
-        return skin;
-    }
-
     void CharacterMeshUtil::makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry )
     {
         CharacterMeshUtilInternal::weldMesh( mesh, nullptr, outGeometry );
     }
 
-    void CharacterMeshUtil::makeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const BodyMorphWeight> listMorphWeight, AppearanceGeometry& outGeometry )
+    void CharacterMeshUtil::makeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const RigNamedWeight> listMorphWeight, AppearanceGeometry& outGeometry )
     {
         CharacterMeshUtilInternal::weldMesh( mesh, &listMorphWeight, outGeometry );
         outGeometry.applyMorphs( listMorphWeight );
     }
 
-    shared_ptr<Mesh> CharacterMeshUtil::createBakedMesh( const Mesh& source, vector_reference<const BodyMorphWeight> listMorphWeight, const AppearanceGeometry* pWelded,
+    shared_ptr<Mesh> CharacterMeshUtil::createBakedMesh( const Mesh& source, vector_reference<const RigNamedWeight> listMorphWeight, const AppearanceGeometry* pWelded,
                                                          const FitPartResult* pFit )
     {
         using Internal           = CharacterMeshUtilInternal;
@@ -517,7 +495,7 @@ namespace sw
         for ( uint32 vertex = 0; vertex < garmentVertexCount && vertex < garment._listSkin.size(); ++vertex )
         {
             if ( listBinding[vertex]._bBound == SW_TRUE )
-                listSkin[vertex] = CharacterMeshUtil::toMeshSkin( garment._listSkin[vertex] );
+                listSkin[vertex] = garment._listSkin[vertex];
         }
         // 모프 — 장비에만 있는 타깃은 그대로, 몸에서 온 이름은 옮긴 것으로(움직이는 정점만 담는다).
         vector<MeshMorphTarget> listTarget;
@@ -686,7 +664,7 @@ namespace sw
         if ( listIndex.empty() )
             return unexpected( Error{ ErrorType::NotFound, "the part has no triangles in the merged mesh", partName.c_str() } );
 
-        vector<MeshMorphTarget> listTarget = Internal::remapKeptMorphTargets( *_mesh, vector_reference<const BodyMorphWeight>{}, listNewIndex );
+        vector<MeshMorphTarget> listTarget = Internal::remapKeptMorphTargets( *_mesh, vector_reference<const RigNamedWeight>{}, listNewIndex );
         for ( MeshMorphTarget& target : listTarget )
         {
             for ( MeshMorphDelta& delta : target._listDelta )

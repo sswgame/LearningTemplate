@@ -10,14 +10,11 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
@@ -32,7 +29,7 @@ namespace sw
      * @brief 창구 화면을 여는 클라이언트 컴포넌트입니다. 같은 오브젝트에 `InteractableComponent` 가 있고 `_type` 를 적으면 상호작용이 그 화면을 엽니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Commerce Counter", Tooltip = "Counter screens of the commerce demo on the same object" )
-    class CommerceKioskComponent : public Component
+    class CommerceKioskComponent : public RowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -48,7 +45,7 @@ namespace sw
         bool openPanel( const hashed_string& type );
 
         FUNCTION( Watch = "Commerce.PanelOpen", Tooltip = "Whether a commerce panel screen is open" )
-        bool isPanelOpen() const { return _screen.find() != nullptr; }
+        bool isPanelOpen() const { return hasOpenScreen(); }
 
     private:
         /** @brief `_demoName` 오브젝트의 시연 컴포넌트입니다. 없으면 nullptr 입니다. */
@@ -58,8 +55,6 @@ namespace sw
         void                                 handleRow( int32 row );
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screens" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Counter", DisplayName = "Demo Object", Tooltip = "Object holding the CommerceDemoComponent" )
         hashed_string _demoName{};
         PROPERTY( Category = "Counter", DisplayName = "Place", Tooltip = "Where this counter stands (parcels are claimed and jobs handed in here)" )
@@ -67,22 +62,18 @@ namespace sw
         PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Panel opened when a character uses this object (empty: dev command only)" )
         hashed_string _type{};
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
     };
 
     CommerceKioskComponent::CommerceKioskComponent( GameObject& owner )
-        : Component{ owner }
-        , _screen{}
+        : RowPanelComponent{ owner }
     {
-        setCanEverTick( false );
     }
 
     CommerceKioskComponent::~CommerceKioskComponent() = default;
 
     void CommerceKioskComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        RowPanelComponent::onBeginPlay();
         if ( _type.empty() )
             return; // 개발 명령으로만 여는 창구다
         _usedSubscription = InteractableComponent::registerCompleted<&CommerceKioskComponent::handleUsed>( *this );
@@ -93,8 +84,7 @@ namespace sw
     void CommerceKioskComponent::onEndPlay()
     {
         _usedSubscription.reset();
-        _screen.reset();
-        Component::onEndPlay();
+        RowPanelComponent::onEndPlay();
     }
 
     bool CommerceKioskComponent::openPanel( const hashed_string& type )
@@ -104,9 +94,7 @@ namespace sw
         const bool                   bReady = pUI != nullptr && pDemo != nullptr;
         if ( bReady == false || pDemo->selectKiosk( type, _place ) == false )
             return false;
-        _screen.reset(); // 앞 창구의 화면을 닫고 연다
-        _screen = RowPanelScreen::openOwned<&CommerceKioskComponent::populateRows, &CommerceKioskComponent::handleRow>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&CommerceKioskComponent::populateRows, &CommerceKioskComponent::handleRow>( *pUI, *this );
     }
 
     CommerceDemoComponent* CommerceKioskComponent::findDemo() const

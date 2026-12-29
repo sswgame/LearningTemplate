@@ -442,12 +442,12 @@ namespace sw::editor
             /** @brief 클립 하나를 다시 표본하고 압축하는 일의 입력과 결과입니다(`readClips`). */
             struct ClipTask
             {
-                const cgltf_animation*          _pAnimation{ nullptr };
-                string                          _name;
-                ModelImportAnimation::ClipExtra _extra{};
-                ModelImportClip                 _imported{};
-                bool                            _bChannelsRead{ false };
-                bool                            _bCompressed{ false };
+                const cgltf_animation* _pAnimation{ nullptr };
+                string                 _name;
+                ClipTrackContent       _extra{};
+                ModelImportClip        _imported{};
+                bool                   _bChannelsRead{ false };
+                bool                   _bCompressed{ false };
             };
 
             /** @brief 애니메이션마다 클립 하나를 만들어 규칙의 코덱으로 압축합니다(@p pTaskManager 가 있으면 클립끼리 나눠 돈다 — 결과는 같다). 규칙의 클립 목록에 원본에 없는 이름이 있으면 false 입니다. */
@@ -462,7 +462,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFUnknownAnimationCodec", "glTF '%#': unknown animation codec '%#'", sourcePath.str(), rule._animationCodec.c_str() );
                     return false;
                 }
-                unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+                unordered_map<string, ClipTrackContent> mapExtra;
                 if ( ModelImportAnimation::readClipData( sourcePath, mapExtra ) == false )
                     return false;
 
@@ -570,7 +570,7 @@ namespace sw::editor
             }
 
             /** @brief 클립 부가 데이터(루프 덮어쓰기 · 알림 · 커브)를 가져온 클립에 얹습니다. */
-            static void applyClipExtra( const ModelImportAnimation::ClipExtra& extra, ModelImportClip& inoutImported )
+            static void applyClipExtra( const ClipTrackContent& extra, ModelImportClip& inoutImported )
             {
                 if ( extra._loopMode.has_value() )
                     inoutImported._clip.setDefaultLoopMode( *extra._loopMode );
@@ -589,7 +589,7 @@ namespace sw::editor
              * @details 부가 데이터에 남은 이름은 원본(또는 규칙이 고른 클립)에 없는 클립입니다. 철자가 틀린 알림이 조용히 사라지지 않도록 오류로 처리합니다.
              */
             [[nodiscard]] static bool validateClipNamesMatched( const ModelImportRule& rule, const vector<uint8>& listRequestedFound,
-                                                                const unordered_map<string, ModelImportAnimation::ClipExtra>& mapLeftoverExtra, string_view sourcePath )
+                                                                const unordered_map<string, ClipTrackContent>& mapLeftoverExtra, string_view sourcePath )
             {
                 bool bValid = true;
                 for ( size_t requestIndex = 0; requestIndex < rule._listClipName.size(); ++requestIndex )

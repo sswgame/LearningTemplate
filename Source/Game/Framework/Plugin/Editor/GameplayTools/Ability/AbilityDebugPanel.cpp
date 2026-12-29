@@ -40,7 +40,7 @@ namespace sw::editor
         /** @brief 패널 id — 등록(`SW_EDITOR_PANEL`)과 조회가 같은 상수를 쓴다. */
         static constexpr const utf8* kPanelID = "ability_debugger";
         /** @brief 처음 열 때의 크기(글자 칸 · 줄)입니다. */
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 69.0f, 34.0f );
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 69.0f, 34.0f );
 
         AbilityDebugPanel()
             : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다

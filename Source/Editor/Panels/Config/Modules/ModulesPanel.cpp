@@ -27,10 +27,10 @@ namespace sw::editor
     {
         struct ModulesPanelInternal
         {
-            static constexpr float32         kListHeightRatio    = 0.6f;  ///< 상세가 있을 때 표가 쓰는 높이의 비
-            static constexpr float32         kEnabledColumnWidth = 32.0f; ///< 논리 px
-            static constexpr float32         kVersionColumnWidth = 64.0f;
-            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 96.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32          kListHeightRatio    = 0.6f;  ///< 상세가 있을 때 표가 쓰는 높이의 비
+            static constexpr float32          kEnabledColumnWidth = 32.0f; ///< 논리 px
+            static constexpr float32          kVersionColumnWidth = 64.0f;
+            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 96.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
         };
     } // namespace
 

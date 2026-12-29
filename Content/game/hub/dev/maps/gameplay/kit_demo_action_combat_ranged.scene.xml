@@ -34,10 +34,10 @@
 						                               _returnMapPath="hub">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
 						<_listHallSpawn>
-							<ActionCombatRoomSpawnDef _monsterID="ranged_shooter" _position="6,0" />
+							<MonsterSpawnDef monster="ranged_shooter" at="6,0" />
 						</_listHallSpawn>
 						<_listBossSpawn>
-							<ActionCombatRoomSpawnDef _monsterID="ranged_shooter" _position="6,0" />
+							<MonsterSpawnDef monster="ranged_shooter" at="6,0" />
 						</_listBossSpawn>
 					</ActionCombatGameModeComponent>
 					<ActionCombatViewComponent _localID="3483284895620819820" _componentName="ActionCombatViewComponent"

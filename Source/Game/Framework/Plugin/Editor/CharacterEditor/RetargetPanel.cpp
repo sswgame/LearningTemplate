@@ -89,7 +89,7 @@ namespace sw::editor
     class RetargetPanel final : public EditorPreviewPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
         /** @brief 글 칸 오른쪽에 붙는 이름의 너비(96 DPI 픽셀)입니다 — 원본 · 대상 두 칸을 가른다. */
         static constexpr float32 kLabelColumns = 21.0f;
         /** @brief 미리보기 뷰포트 높이(96 DPI 픽셀)입니다. */

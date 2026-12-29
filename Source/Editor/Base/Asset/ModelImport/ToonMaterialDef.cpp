@@ -796,13 +796,13 @@ namespace sw::editor
         if ( editor._bMissingProperty )
             return {};
 
-        const MaterialRootParams         rootShape{};
-        const MaterialPermutationParams& permutationShape = rootShape._permutations;
-        const MaterialStaticSwitch       switchShape{};
-        const string                     nameAttribute          = XMLFields::getFieldAttributeName( switchShape, switchShape._name );
-        const string                     enabledAttribute       = XMLFields::getFieldAttributeName( switchShape, switchShape._bEnabled );
-        const string                     shaderFeatureAttribute = XMLFields::getFieldAttributeName( switchShape, switchShape._bShaderFeature );
-        const XMLNode                    permutations           = XMLFields::findFieldChild( root, rootShape, permutationShape );
+        const MaterialRootParams      rootShape{};
+        const MaterialPermutationDef& permutationShape = rootShape._permutations;
+        const MaterialStaticSwitch    switchShape{};
+        const string                  nameAttribute          = XMLFields::getFieldAttributeName( switchShape, switchShape._name );
+        const string                  enabledAttribute       = XMLFields::getFieldAttributeName( switchShape, switchShape._bEnabled );
+        const string                  shaderFeatureAttribute = XMLFields::getFieldAttributeName( switchShape, switchShape._bShaderFeature );
+        const XMLNode                 permutations           = XMLFields::findFieldChild( root, rootShape, permutationShape );
         for ( const XMLNode item : XMLFields::findFieldChild( permutations, permutationShape, permutationShape._listStaticSwitch ).children( kXMLItemTag ) )
         {
             const string_view name     = item.getAttributeText( nameAttribute.c_str() );

@@ -256,7 +256,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
     pOther->addComponent<SmartObjectComponent>()->setDefinition( Util::makeDefinition( "Bench" ) );
     SmartObjectComponent* pSecondBench = Util::makeObject( manager, "Bench", float3{ 10.0f, 0.0f, 0.0f } );
     second.rebindRestoredFileIDs( {
-        Scene::SavedFileID{ pSecondBench->getOwner().getObjectID(), listSaved[0]._object._fileID }
+        SceneDocument::StateReference{ pSecondBench->getOwner().getObjectID(), listSaved[0]._object._fileID }
     } );
 
     SmartObjectScheduleSlotProvider restored{ second };
@@ -322,7 +322,7 @@ SW_TEST_CASE( SmartObjectTest, ReservationOutlivesAnUnloadedObject )
     // 셀이 다시 오른다 — 같은 파일 id 의 새 오브젝트(새 런타임 id)다.
     SmartObjectComponent* pReloaded = Util::makeObject( manager, "Bench", float3{ 10.0f, 0.0f, 0.0f } );
     scene.rebindRestoredFileIDs( {
-        Scene::SavedFileID{ pReloaded->getOwner().getObjectID(), fileID }
+        SceneDocument::StateReference{ pReloaded->getOwner().getObjectID(), fileID }
     } );
     ScheduleLocation liveSpot;
     uint32           liveID = 0;

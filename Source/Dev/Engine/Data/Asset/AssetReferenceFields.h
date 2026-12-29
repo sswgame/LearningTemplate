@@ -219,11 +219,11 @@ namespace sw
          */
         bool isTextAsset( string_view assetID ) const;
         /** @brief 글 에셋 확장자(`_listTextExtension`, `.xml` 꼴)입니다. 글 에셋을 확장자로 훑는 쪽(셰이더 쿠킹 목록)이 쓴다. */
-        const vector<string>& getTextExtensions() const { return _listTextExtension; }
+        const vector<string>& getTextExtensions() const { return _config._listTextExtension; }
         /** @brief 있는지 검사하는 도메인의 경로면 true 입니다(`scratch/` 같은 실행마다의 사본은 아니다). */
         bool isChecked( string_view path ) const;
         /** @brief 참조를 훑는 CMake 파일(프로젝트 루트 기준)입니다. */
-        const vector<string>& getCMakeFiles() const { return _listCMakeFile; }
+        const vector<string>& getCMakeFiles() const { return _config._listCMakeFile; }
         /** @brief @p projectRelativePath(프로젝트 루트 기준, `/`)가 경로 칸을 훑는 설정 파일(`_listConfigFile`)이면 true 입니다. */
         bool isConfigReferrer( string_view projectRelativePath ) const;
         /** @brief @p projectRelativePath 가 패턴 칸을 선언한 설정 파일(`_listConfigPattern` 의 `_filePattern`)이면 true 입니다. */
@@ -281,16 +281,10 @@ namespace sw
         void extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
 
     private:
-        vector<string>                      _listDomain;
-        vector<string>                      _listUncheckedDomain;
-        vector<string>                      _listTextExtension;
-        unordered_set<string>               _uniqueField;
-        AssetIdentityRules                  _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
-        vector<string>                      _listCMakeFile;
-        vector<string>                      _listCMakeArgument;
-        vector<string>                      _listTagAttribute;
-        vector<string>                      _listConfigFile;
-        vector<AssetReferenceConfigPattern> _listConfigPattern;
-        vector<string>                      _listWriteTargetProperty;
+        AssetReferenceFieldsConfig _config; ///< 칸 목록 파일의 값. 검사하지 않는 도메인에는 작업 도메인이 더 든다(`loadFresh`)
+        vector<string>             _listDomain;
+        unordered_set<string>      _uniqueField;
+        AssetIdentityRules         _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
+        vector<string>             _listWriteTargetProperty;
     };
 } // namespace sw

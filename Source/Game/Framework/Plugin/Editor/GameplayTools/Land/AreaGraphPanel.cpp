@@ -37,13 +37,13 @@ namespace sw::editor
     class AreaGraphPanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize   = EditorPanelSize::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns   = 28.0f;                                    ///< 방 목록 폭(글자 칸 수)
-        static constexpr float32         kMapLines      = 16.0f;                                    ///< 지도 높이(줄 수)
-        static constexpr float32         kMapPadRatio   = 0.15f;                                    ///< 지도 가장자리 여유(담는 범위의 긴 변 비)
-        static constexpr float32         kMapMinExtent  = 20.0f;                                    ///< 방이 없거나 작아도 보이는 범위의 최소 폭(m)
-        static constexpr float32         kTextColumns   = 32.0f;                                    ///< 이름 · 지역 · 조건 칸의 폭(글자 칸 수)
-        static constexpr float32         kLinkThickness = 2.0f;                                     ///< 연결 선 굵기(픽셀)
+        static constexpr EditorTextExtent kInitialSize   = EditorTextExtent::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns   = 28.0f;                                     ///< 방 목록 폭(글자 칸 수)
+        static constexpr float32          kMapLines      = 16.0f;                                     ///< 지도 높이(줄 수)
+        static constexpr float32          kMapPadRatio   = 0.15f;                                     ///< 지도 가장자리 여유(담는 범위의 긴 변 비)
+        static constexpr float32          kMapMinExtent  = 20.0f;                                     ///< 방이 없거나 작아도 보이는 범위의 최소 폭(m)
+        static constexpr float32          kTextColumns   = 32.0f;                                     ///< 이름 · 지역 · 조건 칸의 폭(글자 칸 수)
+        static constexpr float32          kLinkThickness = 2.0f;                                      ///< 연결 선 굵기(픽셀)
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */

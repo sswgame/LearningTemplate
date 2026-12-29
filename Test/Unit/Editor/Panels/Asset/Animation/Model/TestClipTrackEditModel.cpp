@@ -162,7 +162,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     SW_REQUIRE_TRUE( model.save( writer ).has_value() );
     SW_EXPECT_FALSE( model.isUnsaved() );
 
-    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+    unordered_map<string, ClipTrackContent> mapExtra;
     SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, mapExtra.size() );
     const auto itOther  = mapExtra.find( string( "run" ) );
@@ -173,7 +173,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     SW_REQUIRE_TRUE( itOther->second._loopMode.has_value() );
     SW_EXPECT_TRUE( *itOther->second._loopMode == LoopMode::Loop );
 
-    const ModelImportAnimation::ClipExtra& edited = itEdited->second;
+    const ClipTrackContent& edited = itEdited->second;
     SW_REQUIRE_TRUE( edited._loopMode.has_value() );
     SW_EXPECT_TRUE( *edited._loopMode == LoopMode::Once );
     SW_REQUIRE_EQUAL( size_t{ 2 }, edited._listNotify.size() );
@@ -291,7 +291,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, NearbyKeyTimesSurviveTheSave )
     SW_REQUIRE_TRUE( model.addCurveKey( 0, 0.333333f, 1.0f ).has_value() );
     SW_REQUIRE_TRUE( model.save( writer ).has_value() );
 
-    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+    unordered_map<string, ClipTrackContent> mapExtra;
     SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
     const auto itEdited = mapExtra.find( string( "walk" ) );
     const auto itOther  = mapExtra.find( string( "run" ) );

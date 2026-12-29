@@ -66,7 +66,7 @@ namespace sw
         if ( isServer() == false )
         {
             updateClientGame( manager, _client );
-            for ( SeatVoiceBlock& block : _client.takeHeard() )
+            for ( SeatHeardBody& block : _client.takeHeard() )
             {
                 pushHeard( std::move( block ) );
             }
@@ -74,7 +74,7 @@ namespace sw
         }
         _server.flush( dt );
         updateServerGame( manager, _server );
-        for ( const SeatVoiceBlock& block : _server.takeVoice() )
+        for ( const SeatHeardBody& block : _server.takeVoice() )
         {
             routeVoice( manager, block );
         }
@@ -106,12 +106,12 @@ namespace sw
         }
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            routeVoice( *pManager, SeatVoiceBlock{ packet, 1.0f, kHostSeat, 0, ++_hostVoiceSequence } );
+            routeVoice( *pManager, SeatHeardBody{ kHostSeat, 0, ++_hostVoiceSequence, 1.0f, packet } );
     }
 
-    vector<SeatVoiceBlock> SeatNetSessionComponent::takeHeard()
+    vector<SeatHeardBody> SeatNetSessionComponent::takeHeard()
     {
-        vector<SeatVoiceBlock> listHeard = std::move( _listHeard );
+        vector<SeatHeardBody> listHeard = std::move( _listHeard );
         _listHeard.clear();
         return listHeard;
     }
@@ -127,7 +127,7 @@ namespace sw
             return false;
         using Internal                = SeatNetSessionComponentInternal;
         const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( Internal::kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
-        SeatVoiceBlock      block;
+        SeatHeardBody       block;
         block._seat  = seat;
         block._epoch = Internal::kToneEpoch;
         if ( _toneEncoder.encode( listFrame.data(), block._bytes ) == false )
@@ -140,7 +140,7 @@ namespace sw
         return true;
     }
 
-    void SeatNetSessionComponent::routeVoice( GameObjectManager& manager, const SeatVoiceBlock& block )
+    void SeatNetSessionComponent::routeVoice( GameObjectManager& manager, const SeatHeardBody& block )
     {
         const int32 speaker = block._seat;
         onVoiceReceived( manager, speaker );
@@ -153,8 +153,8 @@ namespace sw
             const float32 gain = computeVoiceGain( speaker, listener );
             if ( gain <= 0.0f )
                 continue;
-            SeatVoiceBlock heard = block;
-            heard._gain          = gain;
+            SeatHeardBody heard = block;
+            heard._gain         = gain;
             if ( listener == kHostSeat )
                 pushHeard( std::move( heard ) );
             else
@@ -162,7 +162,7 @@ namespace sw
         }
     }
 
-    void SeatNetSessionComponent::pushHeard( SeatVoiceBlock&& block )
+    void SeatNetSessionComponent::pushHeard( SeatHeardBody&& block )
     {
         ++_heardCount;
         VectorUtil::pushKeepingLast( _listHeard, std::move( block ), SeatSessionMessage::kMaxQueuedVoice ); // 재생하는 쪽이 없으면(전용 서버) 낡은 것부터 버린다

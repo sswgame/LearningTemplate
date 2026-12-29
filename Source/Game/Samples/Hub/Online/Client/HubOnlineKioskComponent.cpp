@@ -17,14 +17,11 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
@@ -49,7 +46,7 @@ namespace sw
      * @brief `_type` 가 `Post` 면 소포 받기 · 반송 · 보내기, `Stash` 면 계정 공유 창고, `Guild` 면 길드(찾기 · 가입 · 멤버 · 창고 · 퀘스트 · 버프 · 거점), `Channel` 이면 게임 채널 고르기, `Lobby` 면 다른 사람의 방 목록 · 만들기 · 참가 화면을 엽니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Hub Online Counter", Tooltip = "Online mail, account stash or guild counter" )
-    class HubOnlineKioskComponent : public Component
+    class HubOnlineKioskComponent : public RowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -74,7 +71,7 @@ namespace sw
         bool typeText( const string& text );
 
         FUNCTION( Watch = "Hub.OnlinePanelOpen", Tooltip = "Whether the online counter screen is open" )
-        bool isPanelOpen() const { return _screen.find() != nullptr; }
+        bool isPanelOpen() const { return hasOpenScreen(); }
         FUNCTION( Watch = "Hub.OnlinePanelRows", Tooltip = "Rows of the online counter as last built" )
         int32 countPanelRows() const { return static_cast<int32>( _listRow.size() ); }
 
@@ -177,8 +174,6 @@ namespace sw
         [[nodiscard]] bool isLobbyKiosk() const;
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screen" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Post, Stash, Guild, Channel or Lobby" )
         hashed_string _type{};
         PROPERTY( Category = "Counter", DisplayName = "Guild Name", Tooltip = "Name of the guild the Guild counter creates" )
@@ -207,8 +202,6 @@ namespace sw
         vector<uint64> _listShownID; ///< 길드 · 방 줄의 `_argument` 가 가리키는 길드 · 계정 · 로비
         PROPERTY( NoSave )
         vector<string> _listShownName; ///< 길드 줄의 `_argument` 가 가리키는 버프 · 거점 · 자산 id
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
         PROPERTY( NoSave )
         shared_ptr<HubReplyState> _replyState;       ///< 채널 요청의 답이 약한 참조로 잡는다
         Subscription              _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
@@ -269,24 +262,22 @@ namespace sw
     } // namespace
 
     HubOnlineKioskComponent::HubOnlineKioskComponent( GameObject& owner )
-        : Component{ owner }
+        : RowPanelComponent{ owner }
         , _listRow{}
         , _listShownParcel{}
         , _listShownRecipient{}
         , _listShownID{}
         , _listShownName{}
-        , _screen{}
         , _replyState{ make_shared<HubReplyState>() }
         , _usedSubscription{}
     {
-        setCanEverTick( false );
     }
 
     HubOnlineKioskComponent::~HubOnlineKioskComponent() = default;
 
     void HubOnlineKioskComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        RowPanelComponent::onBeginPlay();
         _usedSubscription       = InteractableComponent::registerCompleted<&HubOnlineKioskComponent::handleUsed>( *this );
         const bool bAccountType = _type == hashed_string( HubOnlineKioskComponentInternal::kStashType ) || isGuildKiosk();
         const bool bSingleType  = isPost() || isChannelKiosk() || isLobbyKiosk();
@@ -297,8 +288,7 @@ namespace sw
     void HubOnlineKioskComponent::onEndPlay()
     {
         _usedSubscription.reset();
-        _screen.reset();
-        Component::onEndPlay();
+        RowPanelComponent::onEndPlay();
     }
 
     bool HubOnlineKioskComponent::isPost() const
@@ -332,9 +322,7 @@ namespace sw
         _replyState->_lastResult.clear();
         requestRefresh( *pSession, *pFlow );
         const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &HubOnlineKioskComponent::computeRevision, this );
-        _screen.reset(); // 앞 화면을 닫고 연다
-        _screen = RowPanelScreen::openOwned<&HubOnlineKioskComponent::populateRows, &HubOnlineKioskComponent::handleRow>( *pUI, _panelDocument.path(), *this, revision );
-        return _screen.isHeld();
+        return openPanelScreen<&HubOnlineKioskComponent::populateRows, &HubOnlineKioskComponent::handleRow>( *pUI, *this, revision );
     }
 
     void HubOnlineKioskComponent::requestRefresh( OnlineSessionSubsystem& session, HubOnlineFlow& flow ) const
@@ -366,13 +354,13 @@ namespace sw
 
     bool HubOnlineKioskComponent::typeText( const string& text )
     {
-        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() ); // 이 컴포넌트는 `RowPanelScreen` 만 연다
+        RowPanelScreen* const pScreen = findPanelScreen();
         return pScreen != nullptr && pScreen->setInputText( text );
     }
 
     string HubOnlineKioskComponent::getTypedText() const
     {
-        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() );
+        RowPanelScreen* const pScreen = findPanelScreen();
         return pScreen != nullptr ? pScreen->getInputText() : string{};
     }
 

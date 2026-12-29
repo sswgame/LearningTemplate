@@ -1640,7 +1640,7 @@ namespace sw
         }
     }
 
-    void Scene::rebindRestoredFileIDs( const vector<SavedFileID>& listFileID )
+    void Scene::rebindRestoredFileIDs( const vector<SceneDocument::StateReference>& listFileID )
     {
         // 매니저를 비우고 다시 만든 오브젝트다 — 사라진 id 의 기록은 버린다(남기면 `findObjectIDByFileID` 가 같은 파일 id 의 옛 오브젝트를 먼저 찾는다).
         const auto dropGoneFrom = [this]( const auto& mapByObjectID, auto& inoutTable )
@@ -1663,7 +1663,7 @@ namespace sw
         dropGone( _mapSceneInstance );
         dropGone( _mapInstanceMember );
         dropGone( _objectDataLayerTable ); // 보관 원문(`_mapStateHeldNode`)은 파일 id 로 들어 다시 만든 오브젝트에 그대로 붙는다
-        for ( const SavedFileID& entry : listFileID )
+        for ( const SceneDocument::StateReference& entry : listFileID )
         {
             if ( entry._fileID != 0 && _objectManager->findGameObjectByID( entry._objectID ) != nullptr )
                 _fileIDTable.set( entry._objectID, entry._fileID );

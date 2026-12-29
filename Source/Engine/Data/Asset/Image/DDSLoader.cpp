@@ -157,15 +157,7 @@ namespace sw
         const DDSHeaderInfo& info       = header.value();
         const size_t         dataOffset = info._dataOffset;
         DDSImageData         image;
-        image._width       = info._width;
-        image._height      = info._height;
-        image._depth       = info._depth;
-        image._mipCount    = info._mipCount;
-        image._layerCount  = info._layerCount;
-        image._dxgiFormat  = info._dxgiFormat;
-        image._dataOffset  = info._dataOffset;
-        image._bIsBgra     = info._bIsBgra;
-        image._bCompressed = info._bCompressed;
+        static_cast<DDSHeaderInfo&>( image ) = info;
 
         // 머리만 있고 픽셀이 없으면 실패다 — 성공은 곧 `isValid()` 여야 한다(빈 바이트로 텍스처를 만들지 않게).
         if ( bufferSize <= dataOffset )

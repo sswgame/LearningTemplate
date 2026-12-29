@@ -114,13 +114,11 @@ namespace sw
         /** @brief 타일의 정체(`ShadowTileDraw::_key`) — 빛의 정체와 면 번호(0~5)입니다. */
         static uint64 makeTileKey( uint64 lightID, uint32 faceIndex ) { return ( lightID << 3u ) | static_cast<uint64>( faceIndex ); }
 
-        /** @brief 칸을 나눠 줄 차례 하나 — 우선순위와 빛 원소 번호입니다. */
+        /** @brief 칸을 나눠 줄 차례 하나 — 빛과 우선순위입니다. */
         struct PriorityEntry
         {
-            float32 _priority{ 0.0f };
-            uint32  _lightIndex{ 0 };
-            uint64  _lightID{ 0 };
-            uint32  _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< `LocalShadowLight::_lightingChannels`
+            LocalShadowLight _light{};
+            float32          _priority{ 0.0f };
         };
         /** @brief `FrameShadowData::populateLocalShadows` 의 임시 목록입니다. 아틀라스가 프레임을 넘어 들고 있어 프레임마다 다시 잡지 않는다(내용은 호출마다 비운다). */
         struct PlanScratch

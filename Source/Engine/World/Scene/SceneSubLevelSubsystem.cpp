@@ -190,7 +190,11 @@ namespace sw
 
     void SceneSubLevelSubsystem::stashState( SubLevel& subLevel )
     {
-        HeldSubLevel held{ subLevel._name, subLevel._scenePath, subLevel._placement, {}, {}, subLevel._timeScale, {}, false };
+        HeldSubLevel held{};
+        held._name      = subLevel._name;
+        held._scenePath = subLevel._scenePath;
+        held._placement = subLevel._placement;
+        held._timeScale = subLevel._timeScale;
         held._bHasCells = subLevel._listCell.empty() == false || subLevel._cellState._listCell.empty() == false || subLevel._bKeepNodes;
         if ( held._bHasCells && captureCells( subLevel, held._cells ) == false )
             held._cells = {}; // 까닭은 뜨는 쪽이 남겼다 — 셀은 문서 상태로 다시 선다
@@ -708,16 +712,10 @@ namespace sw
         }
         for ( const HeldSubLevel& held : _listHeldSubLevel )
         {
-            SavedSubLevel& saved = state._listSubLevel.emplace_back();
-            saved._name          = held._name;
-            saved._scenePath     = held._scenePath;
-            saved._placement     = held._placement;
-            saved._listNode      = held._listNode;
-            saved._bRead         = true;
-            saved._bHeld         = true;
-            saved._timeScale     = held._timeScale;
-            saved._cells         = held._cells;
-            saved._bHasCells     = held._bHasCells;
+            SavedSubLevel& saved                   = state._listSubLevel.emplace_back();
+            static_cast<SubLevelContent&>( saved ) = held;
+            saved._bRead                           = true;
+            saved._bHeld                           = true;
             if ( _pScene != nullptr )
                 saved._awayTime = _pScene->getWorldTime() - held._heldSince;
         }
@@ -760,7 +758,7 @@ namespace sw
                 scene.recordWideFileID( computeAnchorFileID( saved._name ) );
                 scene.recordHeldFileIDs( saved._listNode );
                 const Duration heldSince = scene.getWorldTime() - saved._awayTime;
-                _listHeldSubLevel.push_back( HeldSubLevel{ saved._name, saved._scenePath, saved._placement, std::move( saved._listNode ), heldSince, saved._timeScale, std::move( saved._cells ), saved._bHasCells } );
+                _listHeldSubLevel.push_back( HeldSubLevel{ std::move( saved ), heldSince } );
                 continue;
             }
             if ( findSubLevel( saved._name ) != nullptr )

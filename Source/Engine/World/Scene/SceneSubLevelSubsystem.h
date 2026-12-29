@@ -154,19 +154,27 @@ namespace sw
         /** @brief 노드 목록을 그 자리에서 멤버로 옮깁니다(`makeMemberNodes` · 셀 내용이 같은 규칙). */
         static void rebaseMembers( vector<SceneDocument::GameObjectNode>& inoutListNode, string_view name, uint64 anchorFileID );
 
-        /** @brief 세이브에 싣는 하위 레벨 하나입니다. */
-        struct SW_API SavedSubLevel
+        /** @brief 씬에서 떼어 낸 하위 레벨의 내용입니다(세이브 `SavedSubLevel` · 내려가 상태만 남은 것 `HeldSubLevel` 의 공통 칸). */
+        struct SubLevelContent
         {
-            string                                _name;
-            string                                _scenePath; ///< 바이트에는 GUID 참조로 놓인다. 읽을 때 콘텐츠에 없는 씬이면 비운다(`readSaveState` 가 그 하위 레벨만 뺀다)
+            string                                _name{};
+            string                                _scenePath{};
             Placement                             _placement{};
-            vector<SceneDocument::GameObjectNode> _listNode;          ///< 지을 씬 오브젝트 — 다 지었으면 떠 둔 상태(앵커 포함, `Snapshot`), 아니면 멤버 내용(앵커는 세울 때 만든다)
-            bool                                  _bRead{ false };    ///< 지을 씬 오브젝트가 있다 — 읽는 중에 저장했으면 false 이고 복원이 문서를 다시 읽는다
-            bool                                  _bHeld{ false };    ///< 내려가 상태만 들고 있다 — 복원이 짓지 않고 떠 둔 목록에 넣는다
-            Duration                              _awayTime{};        ///< 찍을 때 상태를 뜬 채 내려가 있던 세계 시간
+            vector<SceneDocument::GameObjectNode> _listNode{};
             float32                               _timeScale{ 1.0f }; ///< 내려가 있는 동안의 배속
-            SceneStreamingSubsystem::SaveState    _cells;             ///< 셀 격자의 달라진 상태
+            SceneStreamingSubsystem::SaveState    _cells{};           ///< 셀 격자의 달라진 상태
             bool                                  _bHasCells{ false };
+        };
+        /**
+         * @brief 세이브에 싣는 하위 레벨 하나입니다.
+         * @details `_scenePath` 는 바이트에는 GUID 참조로 놓인다. 읽을 때 콘텐츠에 없는 씬이면 비운다(`readSaveState` 가 그 하위 레벨만 뺀다).
+         *          `_listNode` 는 다 지었으면 떠 둔 상태(앵커 포함, `Snapshot`), 아니면 멤버 내용이다(앵커는 세울 때 만든다).
+         */
+        struct SW_API SavedSubLevel : SubLevelContent
+        {
+            bool     _bRead{ false }; ///< 지을 씬 오브젝트가 있다 — 읽는 중에 저장했으면 false 이고 복원이 문서를 다시 읽는다
+            bool     _bHeld{ false }; ///< 내려가 상태만 들고 있다 — 복원이 짓지 않고 떠 둔 목록에 넣는다
+            Duration _awayTime{};     ///< 찍을 때 상태를 뜬 채 내려가 있던 세계 시간
 
             void serializeState( StateIO& io );
         };
@@ -235,16 +243,9 @@ namespace sw
         };
 
         /** @brief 내려가 상태만 남은 하위 레벨입니다. */
-        struct HeldSubLevel
+        struct HeldSubLevel : SubLevelContent
         {
-            string                                _name;
-            string                                _scenePath;
-            Placement                             _placement{};
-            vector<SceneDocument::GameObjectNode> _listNode;
-            Duration                              _heldSince{};
-            float32                               _timeScale{ 1.0f };
-            SceneStreamingSubsystem::SaveState    _cells;
-            bool                                  _bHasCells{ false };
+            Duration _heldSince{};
         };
 
         /** @brief 빼는 하위 레벨의 상태를 `_listHeldSubLevel` 에 남깁니다(내리기 전에 부른다). */

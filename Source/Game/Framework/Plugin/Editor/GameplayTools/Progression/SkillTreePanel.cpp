@@ -36,9 +36,9 @@ namespace sw::editor
     class SkillTreePanel final : public CatalogGraphPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 140.0f, 44.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns = 28.0f;                                    ///< 스킬 목록 폭(글자 칸 수)
-        static constexpr float32         kTextColumns = 32.0f;                                    ///< 글 · 수 칸의 폭(글자 칸 수)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 140.0f, 44.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns = 28.0f;                                     ///< 스킬 목록 폭(글자 칸 수)
+        static constexpr float32          kTextColumns = 32.0f;                                     ///< 글 · 수 칸의 폭(글자 칸 수)
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
@@ -203,32 +203,18 @@ namespace sw::editor
                 return false;
             }
         }
-        struct IntegerField
-        {
-            string      _attribute;
-            const utf8* _pMark; ///< 시나리오가 누를 표식. 없으면 nullptr
-            int32       _value;
+        const EditorIntegerRow arrInteger[] = {
+            {      XMLFields::getFieldAttributeName( &SkillDef::_maxRank ),       row._maxRank, "skillTree.maxRank"},
+            {         XMLFields::getFieldAttributeName( &SkillDef::_cost ),          row._cost,             nullptr},
+            {XMLFields::getFieldAttributeName( &SkillDef::_requiredLevel ), row._requiredLevel,             nullptr},
+            {XMLFields::getFieldAttributeName( &SkillDef::_requiredSpent ), row._requiredSpent,             nullptr},
         };
-        const IntegerField arrInteger[] = {
-            {      XMLFields::getFieldAttributeName( &SkillDef::_maxRank ), "skillTree.maxRank",       row._maxRank},
-            {         XMLFields::getFieldAttributeName( &SkillDef::_cost ),             nullptr,          row._cost},
-            {XMLFields::getFieldAttributeName( &SkillDef::_requiredLevel ),             nullptr, row._requiredLevel},
-            {XMLFields::getFieldAttributeName( &SkillDef::_requiredSpent ),             nullptr, row._requiredSpent},
-        };
-        for ( const IntegerField& field : arrInteger )
-        {
-            const ScopedEditorID idScope( field._attribute.c_str() );
-            int32                value = field._value;
-            EditorWidgets::drawPropertyRowLabel( field._attribute.c_str() );
-            EditorChrome::setNextItemWidthColumns( kTextColumns );
-            const bool bEntered = EditorWidgets::inputInt( SW_WIDGET_ID( "##skillInteger" ), &value, 1, EditorWidgets::kImGuiDefaultIntStepFast, ImGuiInputTextFlags_EnterReturnsTrue, field._pMark );
-            if ( bEntered && value != field._value )
-            {
-                reportEdit( _model.setSkillInteger( tree, skill, field._attribute, value ) );
-                return false;
-            }
-        }
-        return true;
+        int32                         value   = 0;
+        const EditorIntegerRow* const pEdited = EditorWidgets::drawIntegerRows( arrInteger, kTextColumns, value );
+        if ( pEdited == nullptr )
+            return true;
+        reportEdit( _model.setSkillInteger( tree, skill, pEdited->_label, value ) );
+        return false;
     }
 
     void SkillTreePanel::drawRequirements( uint32 tree, uint32 skill )

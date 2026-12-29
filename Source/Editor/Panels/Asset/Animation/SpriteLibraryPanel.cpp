@@ -37,14 +37,14 @@ namespace sw::editor
     class SpriteLibraryPanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns = 36.0f;                                    ///< 라벨 목록의 처음 폭(글자 칸 수)
-        static constexpr EditorPx        kAtlasSide{ 256.0f };                                    ///< 아틀라스 그림의 한 변
-        static constexpr EditorPx        kLabelSide{ 96.0f };                                     ///< 고른 라벨 그림의 한 변
-        static constexpr float32         kStepperColumns = 4.0f;                                  ///< 열 · 행 수 칸의 폭(글자 칸 수)
-        static constexpr float32         kFrameThickness = 2.0f;                                  ///< 고른 라벨의 프레임 테두리 두께
-        static constexpr int32           kMaxSliceCount  = 64;                                    ///< 아틀라스를 나눌 열 · 행 수의 상한
-        static constexpr int32           kInitialSlice   = 4;                                     ///< 처음 열 · 행 수
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 120.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns = 36.0f;                                     ///< 라벨 목록의 처음 폭(글자 칸 수)
+        static constexpr EditorPx         kAtlasSide{ 256.0f };                                     ///< 아틀라스 그림의 한 변
+        static constexpr EditorPx         kLabelSide{ 96.0f };                                      ///< 고른 라벨 그림의 한 변
+        static constexpr float32          kStepperColumns = 4.0f;                                   ///< 열 · 행 수 칸의 폭(글자 칸 수)
+        static constexpr float32          kFrameThickness = 2.0f;                                   ///< 고른 라벨의 프레임 테두리 두께
+        static constexpr int32            kMaxSliceCount  = 64;                                     ///< 아틀라스를 나눌 열 · 행 수의 상한
+        static constexpr int32            kInitialSlice   = 4;                                      ///< 처음 열 · 행 수
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */

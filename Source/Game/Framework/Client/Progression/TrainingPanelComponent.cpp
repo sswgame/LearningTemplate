@@ -9,15 +9,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h"
@@ -35,7 +32,7 @@ namespace sw
      *        시작할 수 없는 과정은 까닭(`TrainingResult`)을 적고 끕니다.
      */
     REFLECT( Category = "UI", DisplayName = "Training Panel", Tooltip = "Opens the training screen of the character on this object" )
-    class TrainingPanelComponent : public Component
+    class TrainingPanelComponent : public RowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -43,8 +40,6 @@ namespace sw
 
         explicit TrainingPanelComponent( GameObject& owner );
         ~TrainingPanelComponent() override;
-
-        void onEndPlay() override;
 
         /** @brief 수련 화면을 엽니다. 이미 열렸거나 수련 컴포넌트가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
@@ -56,7 +51,7 @@ namespace sw
         void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "Training.Open", Tooltip = "Whether the training screen of the target is open" )
-        bool isScreenOpen() const { return _screen.find() != nullptr; }
+        bool isScreenOpen() const { return hasOpenScreen(); }
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
         // @p id 는 훈련 id 다. 규칙이 거절하면 false 다.
@@ -68,26 +63,14 @@ namespace sw
         bool cancelDrill( const hashed_string& id, int32 argument );
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
     };
 
     TrainingPanelComponent::TrainingPanelComponent( GameObject& owner )
-        : Component{ owner }
-        , _screen{}
+        : RowPanelComponent{ owner }
     {
-        setCanEverTick( false );
     }
 
     TrainingPanelComponent::~TrainingPanelComponent() = default;
-
-    void TrainingPanelComponent::onEndPlay()
-    {
-        _screen.reset();
-        Component::onEndPlay();
-    }
 
     bool TrainingPanelComponent::openTraining()
     {
@@ -95,8 +78,7 @@ namespace sw
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<TrainingComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;
-        _screen = RowPanelScreen::openOwned<&TrainingPanelComponent::populateRows>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&TrainingPanelComponent::populateRows>( *pUI, *this );
     }
 
     void TrainingPanelComponent::populateRows( vector<PanelRow>& outListRow )

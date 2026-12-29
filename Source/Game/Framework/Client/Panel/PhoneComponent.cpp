@@ -6,30 +6,25 @@
 
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 namespace sw
 {
     PhoneComponent::PhoneComponent( GameObject& owner )
-        : Component{ owner }
+        : ButtonRowPanelComponent{ owner }
         , _listCall{}
-        , _screen{}
     {
-        setCanEverTick( false );
     }
 
     PhoneComponent::~PhoneComponent() = default;
 
     void PhoneComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        ButtonRowPanelComponent::onBeginPlay();
         _listCall.clear();
         _listCall.resize( _listContact.size() );
         StringBuilder<constant::buffer::kMax256> sourceName;
@@ -38,33 +33,14 @@ namespace sw
         {
             PlayerConditions::compileCalls( _listContact[index]._actions, sourceName.view(), _listCall[index] );
         }
-        setCanEverTick( PawnComponent::findOwnerButton( *this, _openButton ).has_value() );
-    }
-
-    void PhoneComponent::onTick( TickContext& context )
-    {
-        Component::onTick( context );
-        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _openButton ) == false )
-            return;
-        // 화면을 여는 일은 병렬 틱 밖(틱 뒤)에서 한다.
-        context.deferPostTickOnComponent( *this, []( PhoneComponent& self, GameObjectManager& )
-        { (void)self.openPhone(); } ); // 이미 열려 있으면 아무 일도 없다
-    }
-
-    void PhoneComponent::onEndPlay()
-    {
-        _screen.reset();
-        Component::onEndPlay();
     }
 
     bool PhoneComponent::openPhone()
     {
         UISubsystem* const pUI = GameInstanceSubsystem::findSubsystem<UISubsystem>();
-        if ( pUI == nullptr || _screen.find() != nullptr )
+        if ( pUI == nullptr || hasOpenScreen() )
             return false;
-        _screen = RowPanelScreen::openOwned<&PhoneComponent::populateRows, &PhoneComponent::handleRow>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&PhoneComponent::populateRows, &PhoneComponent::handleRow>( *pUI, *this );
     }
 
     bool PhoneComponent::isAvailable( const PhoneContact& contact ) const

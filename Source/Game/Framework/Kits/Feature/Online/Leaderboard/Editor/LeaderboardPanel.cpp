@@ -46,8 +46,8 @@ namespace sw::editor
     class LeaderboardPanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns = 32.0f;                                    ///< 보드 · 업적 목록의 처음 폭(글자 칸 수)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns = 32.0f;                                     ///< 보드 · 업적 목록의 처음 폭(글자 칸 수)
 
         /** @brief 목록에서 고른 항목의 갈래입니다. */
         ENUM()

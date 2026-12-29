@@ -404,21 +404,19 @@ namespace sw
             desc._pMetadata->applyTo( _metadata.edit() );
         if ( desc._pContainer != nullptr )
         {
-            const PropertyContainerDesc& container = *desc._pContainer;
-            _container._category                   = container._category;
-            _bIsContainer                          = container._category != ContainerCategory::None ? SW_TRUE : SW_FALSE;
-            _container._pWrapper                   = container._pWrapper;
+            const NestedContainerDesc& container = *desc._pContainer;
+            _container._category                 = container._category;
+            _bIsContainer                        = container._category != ContainerCategory::None ? SW_TRUE : SW_FALSE;
+            _container._pWrapper                 = container._pWrapper;
             if ( container._pElementTypeName != nullptr )
                 _container._elementTypeName = hashed_string( container._pElementTypeName );
             if ( container._pKeyTypeName != nullptr )
                 _container._keyTypeName = hashed_string( container._pKeyTypeName );
-            // 단계 표의 맨 바깥 줄은 위 칸과 같은 종류 · 이름 · 래퍼다(생성기가 같은 값으로 낸다). 그 줄에서는 컨테이너 형식 이름만 받고, 안쪽 단계만 목록으로 짓는다.
-            if ( container._pNested != nullptr )
-            {
-                _container._typeName       = hashed_string( container._pNested->_pTypeName );
-                _pListNestedLevel          = makeNestedLevels( container._pNested->_pElementNested );
-                _container._pElementNested = _pListNestedLevel != nullptr ? _pListNestedLevel->data() : nullptr;
-            }
+            if ( container._pTypeName != nullptr )
+                _container._typeName = hashed_string( container._pTypeName );
+            // 맨 바깥 단계는 위 칸이 받았다. 안쪽 단계만 목록으로 짓는다.
+            _pListNestedLevel          = makeNestedLevels( container._pElementNested );
+            _container._pElementNested = _pListNestedLevel != nullptr ? _pListNestedLevel->data() : nullptr;
         }
         if ( desc._pBinding == nullptr )
             return;

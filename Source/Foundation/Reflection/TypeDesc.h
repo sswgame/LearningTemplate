@@ -78,25 +78,17 @@ namespace sw
         SW_API void applyTo( PropertyMetadata& outMetadata ) const;
     };
 
-    /** @brief 중첩 컨테이너의 한 단계입니다(`NestedContainerInfo` 로 짓는다). 안쪽 단계의 표를 가리킨다. */
+    /**
+     * @brief 컨테이너의 한 단계입니다. 컨테이너 프로퍼티(`PropertyDesc::_pContainer`)는 맨 바깥 단계를, 단계는 안쪽 단계의 표를 가리킨다(`NestedContainerInfo` 로 짓는다).
+     */
     struct NestedContainerDesc
     {
         ContainerCategory          _category;
-        const utf8*                _pTypeName;
-        const utf8*                _pElementTypeName;
-        const utf8*                _pKeyTypeName;
-        const IContainerWrapper*   _pWrapper;
-        const NestedContainerDesc* _pElementNested;
-    };
-
-    /** @brief 컨테이너 프로퍼티의 모양입니다. 컨테이너가 아니면 표가 없다. */
-    struct PropertyContainerDesc
-    {
-        ContainerCategory          _category;
-        const utf8*                _pElementTypeName; ///< 없으면 nullptr
-        const utf8*                _pKeyTypeName;     ///< 없으면 nullptr
+        const utf8*                _pTypeName;        ///< 없으면 nullptr(프로퍼티의 형식 이름 그대로)
+        const utf8*                _pElementTypeName; ///< 없으면 nullptr 이나 ""
+        const utf8*                _pKeyTypeName;     ///< 없으면 nullptr 이나 ""
         const IContainerWrapper*   _pWrapper;         ///< `ContainerWrapperOf` 의 정적 객체다(상태가 없다 — 모듈의 수명)
-        const NestedContainerDesc* _pNested;          ///< 원소 형식 이름을 가진 단계 표. 없으면 nullptr
+        const NestedContainerDesc* _pElementNested;   ///< 원소가 컨테이너가 아니면 nullptr
     };
 
     /** @brief 값 주소 · 알림 · 비트필드 · 옛 이름처럼 드문 칸입니다. 하나도 없으면 표가 없다. */
@@ -120,12 +112,12 @@ namespace sw
      */
     struct PropertyDesc
     {
-        const utf8*                  _pName{};
-        const utf8*                  _pTypeName{};
-        size_t                       _offset{}; ///< 비트필드 · 접근자 프로퍼티는 0
-        const PropertyMetadataDesc*  _pMetadata{ nullptr };
-        const PropertyContainerDesc* _pContainer{ nullptr };
-        const PropertyBindingDesc*   _pBinding{ nullptr };
+        const utf8*                 _pName{};
+        const utf8*                 _pTypeName{};
+        size_t                      _offset{}; ///< 비트필드 · 접근자 프로퍼티는 0
+        const PropertyMetadataDesc* _pMetadata{ nullptr };
+        const NestedContainerDesc*  _pContainer{ nullptr }; ///< 맨 바깥 단계. 컨테이너가 아니면 nullptr
+        const PropertyBindingDesc*  _pBinding{ nullptr };
     };
 
     // ------------------------------------------------------------------------------

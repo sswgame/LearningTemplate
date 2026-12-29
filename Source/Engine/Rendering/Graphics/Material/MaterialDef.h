@@ -173,23 +173,35 @@ namespace sw
         bool usesShaderKeyword() const { return ( _type == MaterialPropertyType::Bool || _type == MaterialPropertyType::Keyword ) && _shaderKeyword.empty() == false; }
     };
 
-    /// @brief 스위치, 멀티 컴파일, 품질을 합친 퍼뮤테이션입니다. 품질 열거 값을 쓰므로 MaterialPermutation.h(패스 · 프레임 헤더가 끈다)가 아니라 여기 둔다.
-    struct MaterialPermutationDef
+    /**
+     * @brief 스위치, 멀티 컴파일, 품질을 합친 퍼뮤테이션입니다. 품질 열거 값을 쓰므로 MaterialPermutation.h(패스 · 프레임 헤더가 끈다)가 아니라 여기 둔다.
+     * @details PROPERTY 가 `.material` 의 `<_permutations quality shaderLOD usage>` 칸이다. 목록은 감싼 자식 원소(`<_alwaysDefines><item>…</item></_alwaysDefines>`)다.
+     */
+    REFLECT()
+    struct SW_API MaterialPermutationDef
     {
+        REFLECT_BODY();
+
         /** @brief 쿠킹 · 미리 만들기가 모든 조합을 다루는 런타임 스위치(`bShaderFeature="0"`) 수의 상한입니다. 조합이 2^n 이라 넘으면 에셋 상태만 쿠킹하고 오류로 알린다. */
         static constexpr uint32 kMaxRuntimeStaticSwitchCount = 4;
 
-        MaterialQualityLevel         _quality   = MaterialQualityLevel::High;
-        uint32                       _shaderLOD = 300; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderSettings::_maxShaderLOD` 중 낮은 쪽이다
-        MaterialUsageFlags           _usage     = MaterialUsageFlags::StaticMesh;
-        vector<string>               _listAlwaysDefine;
-        vector<MaterialStaticSwitch> _listStaticSwitch;
-        vector<MaterialMultiCompile> _listMultiCompile;
+        PROPERTY()
+        MaterialQualityLevel _quality{ MaterialQualityLevel::High };
+        PROPERTY()
+        uint32 _shaderLOD{ 300 }; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderSettings::_maxShaderLOD` 중 낮은 쪽이다
+        PROPERTY()
+        MaterialUsageFlags _usage{ MaterialUsageFlags::StaticMesh };
+        PROPERTY( ChildElement, Name = "_alwaysDefines" )
+        vector<string> _listAlwaysDefine{};
+        PROPERTY( Name = "_staticSwitches" )
+        vector<MaterialStaticSwitch> _listStaticSwitch{};
+        PROPERTY( Name = "_multiCompiles" )
+        vector<MaterialMultiCompile> _listMultiCompile{};
 
         /** @brief 늘 켜는 define 에 @p define 이 있으면 true 입니다. */
-        [[nodiscard]] SW_API bool hasAlwaysDefine( string_view define ) const;
+        [[nodiscard]] bool hasAlwaysDefine( string_view define ) const;
         /** @brief 정적 스위치를 이름으로 찾습니다. @p bMatchKeyword 면 켬 키워드도 이름으로 받습니다(`Material::setStaticSwitch` · 인스턴스 `enableKeyword`). 없으면 nullptr 입니다. */
-        [[nodiscard]] SW_API const MaterialStaticSwitch* findSwitch( const hashed_string& name, bool bMatchKeyword ) const;
+        [[nodiscard]] const MaterialStaticSwitch* findSwitch( const hashed_string& name, bool bMatchKeyword ) const;
         /** @brief `findSwitch` 의 고칠 수 있는 판입니다. */
         [[nodiscard]] MaterialStaticSwitch* findSwitch( const hashed_string& name, bool bMatchKeyword )
         {

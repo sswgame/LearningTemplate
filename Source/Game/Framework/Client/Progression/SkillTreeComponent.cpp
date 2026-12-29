@@ -11,19 +11,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -39,7 +33,7 @@ namespace sw
      * @details 진화 분기 · 되돌리기 줄은 프리셋 줄 뒤에 붙습니다. 분기를 고르는 것이 확인이고 화면을 닫으면 취소입니다.
      */
     REFLECT( Category = "UI", DisplayName = "Skill Tree", Tooltip = "Opens the skill tree screen of the character on this object" )
-    class SkillTreeComponent : public Component
+    class SkillTreeComponent : public ButtonRowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -49,10 +43,6 @@ namespace sw
 
         explicit SkillTreeComponent( GameObject& owner );
         ~SkillTreeComponent() override;
-
-        void onBeginPlay() override;
-        void onTick( TickContext& context ) override;
-        void onEndPlay() override;
 
         /** @brief 스킬 트리 화면을 엽니다. 이미 열렸거나 성장 컴포넌트가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
@@ -64,7 +54,7 @@ namespace sw
         void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "SkillTree.Open", Tooltip = "Whether the skill tree screen of the target is open" )
-        bool isScreenOpen() const { return _screen.find() != nullptr; }
+        bool isScreenOpen() const { return hasOpenScreen(); }
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
         // @p id 는 스킬 id, @p argument 는 트리 · 프리셋 칸 · 진화 갈래 번호다. 규칙이 거절하면 false 다.
@@ -84,12 +74,7 @@ namespace sw
         bool devolve( const hashed_string& id, int32 argument );
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Category = "UI", DisplayName = "Open Button", Tooltip = "Pawn button that opens the skill tree (empty: opened by code only)" )
-        hashed_string _openButton{};
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
+        void openFromButton() override { (void)openSkillTree(); }
     };
 
     namespace
@@ -128,36 +113,11 @@ namespace sw
     } // namespace
 
     SkillTreeComponent::SkillTreeComponent( GameObject& owner )
-        : Component{ owner }
-        , _screen{}
+        : ButtonRowPanelComponent{ owner }
     {
-        setCanEverTick( false );
     }
 
     SkillTreeComponent::~SkillTreeComponent() = default;
-
-    void SkillTreeComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        setCanEverTick( PawnComponent::findOwnerButton( *this, _openButton ).has_value() );
-    }
-
-    void SkillTreeComponent::onTick( TickContext& context )
-    {
-        Component::onTick( context );
-        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _openButton ) == false )
-            return;
-        // 화면을 여는 일은 병렬 틱 밖(틱 뒤)에서 한다.
-        context.deferPostTickOnComponent( *this, []( SkillTreeComponent& self, GameObjectManager& )
-        { (void)self.openSkillTree(); } ); // 이미 열려 있으면 아무 일도 없다
-    }
-
-    void SkillTreeComponent::onEndPlay()
-    {
-        _screen.reset();
-        Component::onEndPlay();
-    }
 
     bool SkillTreeComponent::openSkillTree()
     {
@@ -165,8 +125,7 @@ namespace sw
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<CharacterGrowthComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;
-        _screen = RowPanelScreen::openOwned<&SkillTreeComponent::populateRows>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&SkillTreeComponent::populateRows>( *pUI, *this );
     }
 
     void SkillTreeComponent::populateRows( vector<PanelRow>& outListRow )

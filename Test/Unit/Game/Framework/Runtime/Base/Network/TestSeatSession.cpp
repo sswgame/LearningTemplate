@@ -187,7 +187,7 @@ SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
         fixture._client.sendVoice( packet );
     }
     fixture.deliverToServer( 0 );
-    const vector<SeatVoiceBlock> listVoice = fixture._server.takeVoice();
+    const vector<SeatHeardBody> listVoice = fixture._server.takeVoice();
     SW_REQUIRE_EQUAL( static_cast<size_t>( SeatSessionMessage::kVoiceBurstBlocks ), listVoice.size() );
     SW_EXPECT_EQUAL( 1, listVoice.front()._seat );
     SW_EXPECT_EQUAL( uint32{ 1 }, listVoice.front()._sequence );
@@ -209,7 +209,7 @@ SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected
     SW_EXPECT_TRUE( fixture._server.handleMessage( 0, listSent[0]._bytes ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._server.takeVoice().size() );
 
-    SeatVoiceBlock block;
+    SeatHeardBody block;
     block._bytes    = packet;
     block._gain     = 1.0f;
     block._seat     = 0;
@@ -222,7 +222,7 @@ SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected
     truncated.resize( truncated.size() / 2 );
     SW_EXPECT_TRUE( fixture._client.handleMessage( 0, truncated ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( fixture._client.handleMessage( 0, listHeardSent[0]._bytes ) == NetHandleResult::Handled );
-    const vector<SeatVoiceBlock> listHeard = fixture._client.takeHeard();
+    const vector<SeatHeardBody> listHeard = fixture._client.takeHeard();
     SW_REQUIRE_EQUAL( size_t( 1 ), listHeard.size() );
     SW_EXPECT_EQUAL( uint32{ 3 }, listHeard[0]._epoch );
     SW_EXPECT_EQUAL( uint32{ 9 }, listHeard[0]._sequence );
