@@ -8,6 +8,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
@@ -32,7 +33,6 @@
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpointThread.h"
-#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"

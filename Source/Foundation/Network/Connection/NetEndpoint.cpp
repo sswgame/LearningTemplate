@@ -16,12 +16,12 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
-#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"

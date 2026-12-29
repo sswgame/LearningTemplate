@@ -88,8 +88,6 @@
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Foundation/Network/Connection/NetSendThrottle.h"
 #include "Foundation/Network/Connection/NetSlotTable.h"
-#include "Foundation/Network/Message/INetMessageHandler.h"
-#include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
@@ -218,6 +216,47 @@ namespace sw
             _listDeliveryNotification.clear();
             _bytes.secureZero();
         }
+    };
+
+    /** @brief 메시지 종류 하나 몫 누적 셈입니다(받은 쪽은 라우터, 보낸 쪽은 엔드포인트가 센다). 개발 명령 `net.stats` 의 메시지 종류별 비중이 이 값입니다. */
+    struct NetMessageTypeStats
+    {
+        uint64 _messageCount{ 0 };
+        uint64 _byteCount{ 0 }; ///< 종류 바이트를 포함한 메시지 크기의 합(패킷 헤더 · 확인 응답은 빠진다)
+    };
+
+    /**
+     * @class NetMessageTypeStatsTable
+     * @brief 메시지 종류(첫 바이트) 256 개의 누적 셈 표입니다. 받은 쪽(`NetMessageRouter::poll`)과 보낸 쪽(`NetEndpoint::send`)이 같은 표를 써서
+     *        `NetStatsReport` 가 두 방향을 같은 규칙으로 싣습니다. 스레드 보호는 들고 있는 쪽이 합니다.
+     */
+    class NetMessageTypeStatsTable
+    {
+    public:
+        static constexpr int32 kTypeCount = 256;
+
+        /** @brief 메시지 하나를 셉니다. 빈 메시지(종류가 없다)는 세지 않습니다. */
+        void add( const uint8* pData, int32 size )
+        {
+            if ( size <= 0 )
+                return;
+            NetMessageTypeStats& stats = _arrStats[pData[0]];
+            ++stats._messageCount;
+            stats._byteCount += static_cast<uint64>( size );
+        }
+        /** @brief 다른 표의 셈을 종류마다 더합니다(포트 샤드마다의 보낸 쪽 셈을 하나로 모을 때). */
+        void addTable( const NetMessageTypeStatsTable& other )
+        {
+            for ( int32 type = 0; type < kTypeCount; ++type )
+            {
+                _arrStats[type]._messageCount += other._arrStats[type]._messageCount;
+                _arrStats[type]._byteCount += other._arrStats[type]._byteCount;
+            }
+        }
+        const NetMessageTypeStats& get( uint8 type ) const { return _arrStats[type]; }
+
+    private:
+        NetMessageTypeStats _arrStats[kTypeCount]{};
     };
 
     /**

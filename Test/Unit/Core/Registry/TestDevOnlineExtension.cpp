@@ -1,7 +1,7 @@
 // DevOnlineExtension — 개발 대체물 칸이 비었을 때의 오류(대상 이름) · 걸린 동안의 값과 가짜 종류 찾기 · 구독을 놓은 뒤 다시 비는지.
 #include "pch.h"
 
-#include "Foundation/Network/DevOnlineExtension.h"
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestDevOnlineExtension )

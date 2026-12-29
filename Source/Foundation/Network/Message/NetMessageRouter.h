@@ -20,7 +20,6 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
-#include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Replication/NetClock.h"

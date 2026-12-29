@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Account/Server/AccountDevExtension.h"
+#include "Core/Registry/DevOnlineExtension.h"
 
-#include "Foundation/Network/DevOnlineExtension.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/AccountDevExtension.h"
 
 namespace sw
 {

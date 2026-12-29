@@ -2,11 +2,10 @@
 
 #include "Dev/Features/Economy/Server/FakeReceiptValidator.h"
 
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
-
-#include "Foundation/Network/DevOnlineExtension.h"
 
 namespace sw
 {
