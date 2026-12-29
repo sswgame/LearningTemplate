@@ -2,12 +2,13 @@
 
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Registry/RegistrationSlot.h"
+#include "Core/Registry/RegistrationUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -44,7 +45,7 @@ namespace sw
         struct WaterBodyComponentInternal
         {
             /** @brief 걸린 미리보기입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_REGISTRATION_SLOT( getPreviewSlot, build::PresentInDev<IWaterSurfacePreview>, "WaterSurfacePreview" )
+            static SW_DEFINE_SUBSCRIPTION_TARGET( getPreviewTarget, build::PresentInDev<IWaterSurfacePreview>, "WaterSurfacePreview" )
 
                 /** @brief 틱마다 쓰는 머티리얼 값 이름입니다. 틱은 워커라 프레임마다 intern 하면 샤드 뮤텍스를 지난다. */
                 struct MaterialNames
@@ -231,14 +232,14 @@ namespace sw
             /** @brief 등록된 창구입니다. 개발 전용 소스가 없으면(배포) nullptr 입니다. */
             static const IWaterSurfacePreview* find()
             {
-                return WaterBodyComponentInternal::getPreviewSlot().get();
+                return WaterBodyComponentInternal::getPreviewTarget().get();
             }
         };
     } // namespace
 
     Subscription IWaterSurfacePreview::subscribe( IWaterSurfacePreview* pPreview )
     {
-        return WaterBodyComponentInternal::getPreviewSlot().bind( pPreview, "Water surface preview" );
+        return RegistrationUtil::bindOrLogError( WaterBodyComponentInternal::getPreviewTarget(), pPreview, "Water surface preview" );
     }
 
     WaterBodyComponent::WaterBodyComponent( GameObject& owner )

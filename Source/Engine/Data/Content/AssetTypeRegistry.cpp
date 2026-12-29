@@ -2,6 +2,8 @@
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Core/Concurrency/mutex.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
@@ -20,36 +22,75 @@ namespace sw
             using TypeList = RegistrationList<const AssetTypeDesc>;
 
             /**
-             * @brief 올린 종류 목록(이름 · 대소문자 무시)과 받지 못한 등록의 거절 목록입니다. 두 목록은 `withLock` 안에서만 만진다.
-             * @details 공용 `RegistrationList` 다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙인다). 접미사 찾기는 본 목록을 그대로
-             *          훑는다(종류는 백 개 안팎이라 따로 색인을 두지 않는다). 거절 목록(겹친 이름 · 접미사, 점 없는 접미사, JSON 으로 그대로 읽는 접미사)은 까닭 문장을 들지 않고
-             *          `collectProblems` 가 본 목록과 견줘 다시 낸다. 내리기가 거절 목록을 다시 올리므로 두 목록을 한 객체에 두어 함께 죽게 한다.
-             *          등록은 등록자가 든 구독이 소유하고, 풀리면 `releaseType` 이 뺀다.
+             * @class TypeTable
+             * @brief 올린 종류 목록(이름 · 대소문자 무시)과, 그 목록이 받지 못한 등록의 거절 목록을 한 잠금 · 한 객체에 든 정적 등록 표입니다.
+             * @details 접미사 찾기는 본 목록을 그대로 훑는다(종류는 백 개 안팎이라 따로 색인을 두지 않는다). 거절 목록(겹친 이름 · 접미사, 점 없는 접미사, JSON 으로 그대로 읽는
+             *          접미사)은 까닭 문장을 들지 않고 `collectProblems` 가 본 목록과 견줘 다시 낸다. 내리기가 거절 목록의 항목을 본 목록에 다시 올리므로 두 목록의 수명이 엮인다 —
+             *          따로 함수 정적으로 두면 먼저 선 쪽이 늦게 죽어 프로세스 끝에 죽은 거절 목록을 훑는다(ASan heap-use-after-free). 두 목록은 `withLock` 안에서만 만진다.
              */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getTypes, const AssetTypeDesc,
-                                                                     SW_DELEGATE_FUNCTION( LockedRegistrationListWithRejected<const AssetTypeDesc>::ReleaseFunction, &AssetTypeRegistryInternal::releaseType ),
-                                                                     "AssetTypeRejected", "AssetTypeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase )
+            class TypeTable final
+            {
+            public:
+                /**
+                 * @brief 종류를 올리고(막히면 거절 목록에) 그 등록을 소유하는 구독을 돌려줍니다.
+                 * @details 거절 목록에 든 항목도 구독을 받는다. 막은 쪽이 내려가면 다시 올라가므로, 풀릴 때 두 목록 어디서든 빼야 한다.
+                 *          null 이거나 이미 두 목록 가운데 하나에 있으면 빈 구독이다. 먼저 받은 구독이 쥐어, 둘째가 놓아도 그 등록이 남는다.
+                 */
+                [[nodiscard]] Subscription subscribe( const AssetTypeDesc* pDef )
+                {
+                    {
+                        scoped_lock<mutex> lock{ _mutex };
+                        const bool         bAlreadyHeld = pDef == nullptr || _types.contains( pDef ) || _rejected.contains( pDef );
+                        if ( bAlreadyHeld )
+                            return {};
+                        if ( tryAdd( _types, *pDef ) == false )
+                            (void)_rejected.add( pDef ); // 까닭은 `collectProblems` 가 지금 목록과 견줘 낸다 — 막은 쪽이 내려가면 `releaseType` 이 다시 올린다
+                    }
+                    return _subscriptionTarget.makeSubscription( pDef ); // 잠금 밖이다 — 해제 함수가 잠금을 잡는다
+                }
 
+                /** @brief 잠금을 잡고 @p function( const 본 목록, const 거절 목록 ) 을 부릅니다. 그 반환값을 돌려줍니다. */
+                template <typename TFunction>
+                decltype( auto ) withLock( TFunction&& function ) const
+                {
+                    scoped_lock<mutex> lock{ _mutex };
+                    return function( _types, _rejected );
+                }
+
+            private:
                 /**
                  * @brief 등록자의 구독이 풀렸습니다. 종류를 내리고(모듈 해제), 이 종류가 막았던 등록(같은 접미사 · 같은 이름)을 다시 올린다.
                  * @details 다시 올리지 않으면 그 종류가 표 밖에서 조용히 없고, 문제 보고는 막은 쪽을 찾지 못해 까닭을 틀리게 적는다.
                  */
-                static void releaseType( const AssetTypeDesc* pDef )
-            {
-                getTypes().withLock( [pDef]( TypeList& types, TypeList& rejected )
+                void releaseType( const AssetTypeDesc* pDef )
                 {
-                    if ( types.remove( pDef ) == false )
+                    scoped_lock<mutex> lock{ _mutex };
+                    if ( _types.remove( pDef ) == false )
                     {
-                        (void)rejected.remove( pDef );
+                        (void)_rejected.remove( pDef );
                         return;
                     }
-                    const vector<const AssetTypeDesc*> listRetry = rejected.getItems(); // 올리면서 거절 목록에서 빼므로 사본을 훑는다
+                    const vector<const AssetTypeDesc*> listRetry = _rejected.getItems(); // 올리면서 거절 목록에서 빼므로 사본을 훑는다
                     for ( const AssetTypeDesc* pRejected : listRetry )
                     {
-                        if ( tryAdd( types, *pRejected ) )
-                            (void)rejected.remove( pRejected );
+                        if ( tryAdd( _types, *pRejected ) )
+                            (void)_rejected.remove( pRejected );
                     }
-                } );
+                }
+
+            private:
+                mutable mutex _mutex;
+                TypeList      _types{ "AssetTypeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase };
+                TypeList      _rejected{ "AssetTypeRejected" };
+                /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
+                Subscription::Target<const AssetTypeDesc> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<const AssetTypeDesc>::ReleaseFunction, &TypeTable::releaseType, this ) };
+            };
+
+            /** @brief 표 하나입니다. 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 서 있고 등록자보다 늦게 사라진다. */
+            static TypeTable& getTypes()
+            {
+                static TypeTable s_types;
+                return s_types;
             }
 
             /** @brief @p def 의 접미사 중 점으로 시작하지 않거나 그대로 읽는데 JSON 인 것입니다. 없으면 nullptr 입니다. */
@@ -172,7 +213,8 @@ namespace sw
 
     const AssetTypeDesc* AssetTypeRegistry::findType( string_view name )
     {
-        return AssetTypeRegistryInternal::getTypes().findByName( name );
+        return AssetTypeRegistryInternal::getTypes().withLock( [name]( const AssetTypeRegistryInternal::TypeList& types, const AssetTypeRegistryInternal::TypeList& )
+        { return types.findByName( name ); } );
     }
 
     void AssetTypeRegistry::collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outListType )
@@ -304,11 +346,6 @@ namespace sw
 
     Subscription AssetTypeAutoRegister::subscribeType( const AssetTypeDesc* pDef )
     {
-        using Internal = AssetTypeRegistryInternal;
-        return Internal::getTypes().subscribe( pDef, [pDef]( Internal::TypeList& types, Internal::TypeList& rejected )
-        {
-            if ( Internal::tryAdd( types, *pDef ) == false )
-                (void)rejected.add( pDef ); // 까닭은 `collectProblems` 가 지금 목록과 견줘 낸다 — 막은 쪽이 내려가면 `releaseType` 이 다시 올린다
-        } );
+        return AssetTypeRegistryInternal::getTypes().subscribe( pDef );
     }
 } // namespace sw

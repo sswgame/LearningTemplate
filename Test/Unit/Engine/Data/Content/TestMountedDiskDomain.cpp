@@ -105,7 +105,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
     PackManager*              pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
     SW_REQUIRE_NOT_NULL( pPacks );
     const test::ScopedContentSource contentSource{ *pPacks, pPacks->getContentSource() }; // 고르는 것은 아래 고리가 한다
-    AssetPaths&               paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
+    AssetPaths&                     paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
 
     const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps/world/editor_test.scene.xml" );
     const AbsolutePath outsideRoot = domain.makeDiskPath( "outside.txt" );
@@ -245,15 +245,15 @@ SW_TEST_CASE( MountedDiskDomainTest, BareDomainIDResolvesToTheMountedFolder )
 /** @brief [AssetPathsTest] 건 콘텐츠 소스가 읽기 소스이고, 구독이 사라지면 칸이 비어 다른 소스를 걸 수 있다 */
 SW_TEST_CASE( AssetPathsTest, FileSourceBindingIsReleasedWithTheSubscription )
 {
-    AssetPaths                    paths;
+    AssetPaths                          paths;
     const test::MemoryContentFileSource first;
     const test::MemoryContentFileSource second;
     {
-        const AssetPaths::FileSourceSubscription binding = paths.setFileSource( &first );
+        const Subscription binding = paths.setFileSource( &first );
         SW_REQUIRE_TRUE( binding.isActive() );
         SW_EXPECT_TRUE( &paths.getFileSource() == &first );
     }
-    const AssetPaths::FileSourceSubscription binding = paths.setFileSource( &second );
+    const Subscription binding = paths.setFileSource( &second );
     SW_REQUIRE_TRUE( binding.isActive() );
     SW_EXPECT_TRUE( &paths.getFileSource() == &second );
 }

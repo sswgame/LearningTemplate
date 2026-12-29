@@ -19,7 +19,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
@@ -134,7 +134,7 @@ namespace sw
         uint32               _mergedGeneration{ 0 }; ///< `_mergedDeclaration` 을 합친 때의 `_declarationGeneration`
         LogOnce::KeySet      _failureLogged;         ///< 실패를 알린 키(`recordFailureOnce`)
         /** @brief `subscribeExtension` 이 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
-        SubscriptionList<IRenderExtension*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IRenderExtension*>::ReleaseFunction, &RenderExtensionRegistrySubsystem::releaseExtension, this ) };
+        Subscription::Target<IRenderExtension> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<IRenderExtension>::ReleaseFunction, &RenderExtensionRegistrySubsystem::releaseExtension, this ) };
 
         SW_SUBSYSTEM_SLOT( RenderExtensionRegistrySubsystem, Optional, GameVisible );
     };

@@ -3,6 +3,7 @@
 
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
@@ -22,8 +23,8 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 namespace sw
@@ -270,7 +271,7 @@ SW_TEST_CASE( CombatAttributeSetTest, NonPositiveDamageIsIgnored )
  */
 SW_TEST_CASE( CombatAttributeSetTest, LethalDamageReportsActualLossThenDies )
 {
-    CombatFixture                  fixture;
+    CombatFixture                 fixture;
     unique_ptr<CombatTestAbility> pAbility = make_unique<CombatTestAbility>();
     CombatTestAbility&            ability  = *pAbility;
     const AbilitySpecHandle       handle   = AbilitySystemComponentTestAccess::giveAbility( *fixture._pAbilities, std::move( pAbility ) );
@@ -418,7 +419,7 @@ SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
 SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
 {
     CombatFixture      fixture;
-    GameObject& owner = fixture._pAbilities->getOwner();
+    GameObject&        owner      = fixture._pAbilities->getOwner();
     uint32             hitCount   = 0;
     uint32             fatalCount = 0;
     float3             fatalDirection{};
@@ -459,10 +460,10 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
-    CombatFixture           fixture;
-    GameObject& owner = fixture._pAbilities->getOwner();
-    GameObject*             pAttacker = fixture._manager.createGameObject( hashed_string( "Attacker" ) );
-    TickTestComponent* pTickTestComponent    = owner.addComponent<TickTestComponent>();
+    CombatFixture      fixture;
+    GameObject&        owner              = fixture._pAbilities->getOwner();
+    GameObject*        pAttacker          = fixture._manager.createGameObject( hashed_string( "Attacker" ) );
+    TickTestComponent* pTickTestComponent = owner.addComponent<TickTestComponent>();
     SW_REQUIRE_NOT_NULL( pTickTestComponent );
     fixture._manager.beginPlay();
 
@@ -474,7 +475,8 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         ++fatalCount;
         pFatalInstigator = received._pInstigator;
     } );
-    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( GameEventUtil::getChannel(), [&damageEventCount]( const DamageAppliedEvent& ) { ++damageEventCount; } );
+    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( GameEventUtil::getChannel(), [&damageEventCount]( const DamageAppliedEvent& )
+    { ++damageEventCount; } );
 
     uint32 fatalCountInTick  = 99;
     uint32 damageCountInTick = 99;
@@ -488,7 +490,8 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         fatalCountInTick  = fatalCount;
         damageCountInTick = damageEventCount;
     };
-    pTickTestComponent->_onTick = SW_DELEGATE_LAMBDA( Delegate<void()>, [&tick]() { tick(); } );
+    pTickTestComponent->_onTick = SW_DELEGATE_LAMBDA( Delegate<void()>, [&tick]()
+    { tick(); } );
     fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_EQUAL( 0u, fatalCountInTick );
@@ -503,14 +506,14 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
 /** @brief [CombatAttributeSetTest] 남의 틱에서 보낸 게임플레이 이벤트는 쓰기 가능한 매니저를 꺼내지 않고 틱 뒤에 대상에 닿는다 */
 SW_TEST_CASE( CombatAttributeSetTest, GameplayEventSentDuringAnotherTickArrivesAfterTheTick )
 {
-    CombatFixture           fixture;
+    CombatFixture      fixture;
     TickTestComponent* pTickTestComponent = fixture._manager.createGameObject( hashed_string( "Sender" ) )->addComponent<TickTestComponent>();
     SW_REQUIRE_NOT_NULL( pTickTestComponent );
     fixture._manager.beginPlay();
 
-    size_t eventCountInTick = 99;
-    pTickTestComponent->_onTick         = SW_DELEGATE_LAMBDA( Delegate<void()>, [&fixture, &eventCountInTick]()
-            {
+    size_t eventCountInTick     = 99;
+    pTickTestComponent->_onTick = SW_DELEGATE_LAMBDA( Delegate<void()>, [&fixture, &eventCountInTick]()
+    {
         AbilityEventData payload;
         payload._eventTag = CombatAttributeSetTestAccess::getHitEventTag();
         AbilitySystemComponent::sendGameplayEventToTarget( fixture._pAbilities, payload._eventTag, payload );

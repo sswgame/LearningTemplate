@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventBuffer.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
@@ -86,8 +86,8 @@ namespace sw
         INetPeers*                                 _pPeers;
         const NetMessageRouter*                    _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
         PROPERTY( NoSave )
-        uint64              _invokedCount;
-        IDAllocator<uint32> _sequenceAllocator;
-        SubscriptionList<>  _targetSubscriptions; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        uint64                       _invokedCount;
+        IDAllocator<uint32>          _sequenceAllocator;
+        Subscription::Target<uint64> _subscriptionTarget; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

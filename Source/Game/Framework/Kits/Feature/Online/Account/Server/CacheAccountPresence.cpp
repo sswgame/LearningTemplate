@@ -184,7 +184,7 @@ namespace sw
 
     uint64 CacheAccountPresence::openLookup( const AccountPresenceDelegate& onFound, const Subscription& owner )
     {
-        const uint64 ownerID = _subscriptions.findIssued( owner );
+        const uint64 ownerID = _subscriptionTarget.findKey( owner );
         if ( ownerID == 0 )
         {
             SW_LOG_ERROR_ID( "CacheAccountPresence.CacheAccountPresenceFindWithoutLive", "CacheAccountPresence: find without a live find owner of this presence - nothing is submitted" );

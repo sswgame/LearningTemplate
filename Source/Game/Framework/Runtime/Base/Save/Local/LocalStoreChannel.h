@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
@@ -93,7 +93,7 @@ namespace sw
         LocalSealContext                   _sealContext; ///< 저장소가 빌려 쓴다
         unique_ptr<ILocalStore>            _store;
         vector<PendingRequest>             _listPendingRequest;
-        SubscriptionList<>                 _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &LocalStoreChannel::releaseRequest, this ) };
+        Subscription::Target<uint64>       _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &LocalStoreChannel::releaseRequest, this ) };
         LocalStoreChannelList*             _pLiveList{ nullptr };     ///< 건 살아 있는 채널 목록(만들 때 찾는다 — 없으면 걸지 않았다)
         LocalStoreChannel*                 _pPreviousLive{ nullptr }; ///< 살아 있는 채널 목록의 앞(`isAnyChannelBusy`)
         LocalStoreChannel*                 _pNextLive{ nullptr };     ///< 살아 있는 채널 목록의 뒤

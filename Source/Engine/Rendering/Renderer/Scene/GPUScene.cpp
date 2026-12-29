@@ -55,7 +55,7 @@ namespace sw
                 SW_ASSERT( listBatch.size() == inoutListBinding.size() );
                 const bool bNativeBindless = pDevice->supportsNativeBindlessSampling();
                 // 네이티브 bindless 는 텍스처 번호를 배치 칸에 담지 않아 그리기 때 바인더가 알리지 못한다 — 여기서 알린다.
-                IShaderResourceSink* const pSink = bNativeBindless ? IShaderResourceSink::getSlot().get() : nullptr;
+                IShaderResourceSink* const pSink = bNativeBindless ? IShaderResourceSink::getTarget().get() : nullptr;
                 for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
                 {
                     const GPUMeshBatch& batch       = listBatch[batchIndex];

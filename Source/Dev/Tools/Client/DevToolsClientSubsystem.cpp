@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Base/ObserverSlot.h"
+#include "Core/Base/LowLevelObserverUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/CommandLine/CommandLine.h"
@@ -234,7 +234,7 @@ namespace sw
 
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
         /** @brief 건 대화상자의 등록입니다. 프로세스 끝까지 쥔다(대화형 실행 한 번에 한 번 건다). 상수 초기화된다. */
-        internal::AssertDialogSubscription s_assertDialogRegistration{};
+        Subscription s_assertDialogRegistration{};
 #endif
 
         /**
@@ -370,10 +370,10 @@ namespace sw
             }
 
             /**
-             * @brief 사람이 지켜보는 에디터 실행(단언 창과 같은 판정)이면 셰이더 컴파일 실패의 다시 컴파일 창을 @p pShaderCache 에 겁니다. 아니면 빈 토큰입니다.
+             * @brief 사람이 지켜보는 에디터 실행(단언 창과 같은 판정)이면 셰이더 컴파일 실패의 다시 컴파일 창을 @p pShaderCache 에 겁니다. 아니면 빈 구독입니다.
              * @details 기동 단계를 세우는 자리에서 건다 — 첫 셰이더 컴파일(렌더러 기동)보다 먼저다. Linux 는 단언 창도 없어 Windows 만 건다.
              */
-            static ShaderCompileRetrySubscription registerShaderCompileRetryDialog( const CommandLine* pCommandLine, ShaderCacheSubsystem* pShaderCache )
+            static Subscription registerShaderCompileRetryDialog( const CommandLine* pCommandLine, ShaderCacheSubsystem* pShaderCache )
             {
                 const bool bInteractive = pCommandLine != nullptr && isInteractiveEditorRun( *pCommandLine );
                 if ( bInteractive == false || pShaderCache == nullptr )

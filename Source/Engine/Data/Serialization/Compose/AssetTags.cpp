@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -317,7 +317,7 @@ namespace sw
         , _listContribution{}
         , _tags{}
         , _contributionIDAllocator{}
-        , _pSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &AssetTags::releaseContribution, this ) ) }
+        , _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &AssetTags::releaseContribution, this ) }
     {
     }
 
@@ -425,7 +425,7 @@ namespace sw
             _listContribution.push_back( std::move( contribution ) );
             listChanged = rebuildTags();
         }
-        Subscription subscription = _pSubscriptions->issue( id );
+        Subscription subscription = _subscriptionTarget.makeSubscription( id );
         if ( listChanged.empty() == false )
             _composition.notifyTagsChanged( listChanged );
         return subscription;

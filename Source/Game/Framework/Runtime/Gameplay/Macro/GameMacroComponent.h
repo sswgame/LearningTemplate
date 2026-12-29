@@ -7,7 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/WeakRef.h"
+#include "Core/Delegate/Subscription.h"
+#include "Core/Memory/WeakRef.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -98,7 +99,7 @@ namespace sw
         bool cycleStepAttribute( const hashed_string& name, int32 index );
 
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
-        WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+        Subscription::Target<>& getSubscriptionTarget() { return _subscriptionTarget; }
 
         FUNCTION( Watch = "Macro.Running", Tooltip = "Name of the running macro on target" )
         string describeRunning() const;
@@ -127,6 +128,6 @@ namespace sw
         PROPERTY( NoSave )
         float32 _pendingSeconds;
         PROPERTY( NoSave )
-        WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫힌다
+        Subscription::Target<> _subscriptionTarget; ///< 맨 끝 멤버 — 먼저 닫힌다
     };
 } // namespace sw

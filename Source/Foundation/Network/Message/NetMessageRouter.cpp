@@ -413,12 +413,12 @@ namespace sw
         if ( _handlerTable.tryAdd( *pHandler ) == false )
             return Subscription{};
         _bWireVersionsChanged = SW_TRUE;
-        return _subscriptions.issue( pHandler );
+        return _subscriptionTarget.makeSubscription( pHandler );
     }
 
     void NetMessageRouter::closeSession()
     {
-        _subscriptions.detachAll();
+        _subscriptionTarget.detachAll();
         _handlerTable.clear();
         _peerTable.clear();
         _listRejectedConnection.clear();

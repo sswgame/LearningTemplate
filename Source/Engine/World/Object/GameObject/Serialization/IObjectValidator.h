@@ -26,7 +26,7 @@ namespace sw
         virtual uint32 reportEmptyRequired( const Component& component ) const                          = 0;
         virtual void   removeGameObjectIssues( GameObjectManager* pManager, uint64 objectID ) const     = 0;
 
-        /** @brief 걸린 창구입니다. 배포는 EngineDev 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`RegistrationSlot::getDevRequired`). */
+        /** @brief 걸린 창구입니다. 배포는 EngineDev 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`RegistrationUtil::getDevRequired`). */
         [[nodiscard]] static const IObjectValidator* find();
 
         /** @struct AutoRegister @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */

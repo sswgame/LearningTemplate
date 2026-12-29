@@ -39,7 +39,7 @@ namespace
     Subscription subscribeWithNestedAutoRegister( const DuplicateTestItem* pItem )
     {
         {
-            const DuplicateTestItem                         inner{ "nestedInner" };
+            const DuplicateTestItem                            inner{ "nestedInner" };
             const StaticAutoRegister<const DuplicateTestItem*> innerAutoRegister{ &inner, &DuplicateTestRegistry::subscribe, source_location::current() };
         }
         const optional<source_location> site = StaticAutoRegisterSite::findActiveRegistrationSite();
@@ -53,7 +53,7 @@ namespace
 /** @brief [StaticRegistrationTest] 등록 함수 안에서 다른 정적 등록자가 오르내려도 바깥 등록의 "올리는 중" 자리가 남고, 바깥이 끝나면 비운다 */
 SW_TEST_CASE( StaticRegistrationTest, NestedRegistrationKeepsTheOuterSite )
 {
-    const source_location outerSite = source_location::current();
+    const source_location   outerSite = source_location::current();
     const DuplicateTestItem outer{ "nestedOuter", outerSite.line() };
     {
         const StaticAutoRegister<const DuplicateTestItem*> outerAutoRegister{ &outer, &subscribeWithNestedAutoRegister, outerSite };
@@ -70,13 +70,13 @@ SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateAutoRegisterChild )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_TRUE( RegistrationListBase::collectRejectedStaticRegistrations().empty() ); // 이 실행 파일의 기동에는 겹친 정적 등록이 없다(있으면 `App --test` 가 시작하지 않았다)
-    const DuplicateTestItem                         first{ "probe" };
-    const DuplicateTestItem                         second{ "probe" };
-    const source_location firstSite  = source_location::current();
-    const source_location secondSite = source_location::current();
+    const DuplicateTestItem                            first{ "probe" };
+    const DuplicateTestItem                            second{ "probe" };
+    const source_location                              firstSite  = source_location::current();
+    const source_location                              secondSite = source_location::current();
     const StaticAutoRegister<const DuplicateTestItem*> firstAutoRegister{ &first, &DuplicateTestRegistry::subscribe, firstSite };
     const StaticAutoRegister<const DuplicateTestItem*> secondAutoRegister{ &second, &DuplicateTestRegistry::subscribe, secondSite };
-    const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
+    const vector<string>                               listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listRejected.size() ) );
     SW_EXPECT_TRUE( DuplicateTestRegistry::getList().findByName( "probe" ) == &first ); // 먼저 것을 둔다
     for ( const source_location& site : { firstSite, secondSite } )
@@ -115,7 +115,7 @@ SW_TEST_CASE( StaticRegistrationTest, AutoRegisterBuiltWhileAModuleImageLoadsWai
     };
     const NoSubsystems scope;
 
-    RegistrationChain<ModuleObjectAutoRegister>&           chain = ModuleObjectAutoRegister::getChain();
+    RegistrationChain<ModuleObjectAutoRegister>&          chain = ModuleObjectAutoRegister::getChain();
     const test::ScopedChainHead<ModuleObjectAutoRegister> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
     (void)chain.takeAll();
     const DuplicateTestItem immediate{ "immediate" };
@@ -133,7 +133,7 @@ SW_TEST_CASE( StaticRegistrationTest, AutoRegisterBuiltWhileAModuleImageLoadsWai
         SW_EXPECT_FALSE( ScopedModuleLibraryLoad::isActive() );
         ModuleObjectAutoRegister* const pTaken = chain.takeAll();
         SW_EXPECT_TRUE( pTaken == &*deferredAutoRegister );
-        SW_EXPECT_TRUE( deferredAutoRegister->getAttachStage() == ModuleObjectAttachStage::BeforeTypes );
+        SW_EXPECT_TRUE( deferredAutoRegister->getAttachStage() == ModuleObjectAutoRegister::AttachStage::BeforeTypes );
         SW_EXPECT_NULL( DuplicateTestRegistry::getList().findByName( "deferred" ) );
 
         deferredAutoRegister->attach( scope );
@@ -151,8 +151,8 @@ SW_TEST_CASE( StaticRegistrationTest, AutoRegisterBuiltWhileAModuleImageLoadsWai
 /** @brief [StaticRegistrationTest] `SW_DEFINE_STATIC_AUTO_REGISTER` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */
 SW_TEST_CASE( StaticRegistrationTest, DefinedAutoRegisterRecordsTheLineThatBuiltIt )
 {
-    const DuplicateTestItem          testItem{ "sited" };
-    const uint32                  builtLine = source_location::current().line() + 1;
+    const DuplicateTestItem         testItem{ "sited" };
+    const uint32                    builtLine = source_location::current().line() + 1;
     const DuplicateTestAutoRegister autoRegister{ &testItem };
     const optional<source_location> site = StaticAutoRegisterSite::findSiteOf( &testItem );
     SW_REQUIRE_TRUE( site.has_value() );
@@ -164,10 +164,10 @@ SW_TEST_CASE( StaticRegistrationTest, DefinedAutoRegisterRecordsTheLineThatBuilt
 SW_TEST_CASE( StaticRegistrationTest, RuntimeDuplicateIsNotCountedAsStatic )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    const size_t         before = RegistrationListBase::collectRejectedStaticRegistrations().size();
+    const size_t            before = RegistrationListBase::collectRejectedStaticRegistrations().size();
     const DuplicateTestItem first{ "runtime" };
     const DuplicateTestItem second{ "runtime" };
-    const Subscription   firstBinding = DuplicateTestRegistry::subscribe( &first );
+    const Subscription      firstBinding = DuplicateTestRegistry::subscribe( &first );
     SW_EXPECT_TRUE( firstBinding.isActive() );
     SW_EXPECT_FALSE( DuplicateTestRegistry::subscribe( &second ).isActive() );
     SW_EXPECT_EQUAL( before, RegistrationListBase::collectRejectedStaticRegistrations().size() );

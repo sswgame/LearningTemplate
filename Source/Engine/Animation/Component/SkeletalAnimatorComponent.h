@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Duration.h"
 
@@ -177,7 +177,7 @@ namespace sw
         };
 
         /** @brief @p onReleased 는 자리의 구독이 풀릴 때 불립니다. 받는 쪽이 `close` 를 부르고 자기 포즈를 다시 만들게 합니다. */
-        explicit SequencerOverrideStack( SubscriptionList<>::ReleaseFunction onReleased );
+        explicit SequencerOverrideStack( Subscription::Target<uint64>::ReleaseFunction onReleased );
 
         [[nodiscard]] Subscription open( uint64& outOverrideID );
         void                       close( uint64 overrideID );
@@ -188,9 +188,9 @@ namespace sw
         const vector<Entry>& getEntries() const { return _listEntry; }
 
     private:
-        vector<Entry>       _listEntry;
-        SubscriptionList<>  _subscriptions;
-        IDAllocator<uint64> _overrideIDAllocator;
+        vector<Entry>                _listEntry;
+        Subscription::Target<uint64> _subscriptionTarget;
+        IDAllocator<uint64>          _overrideIDAllocator;
     };
 
     /**
@@ -731,8 +731,8 @@ namespace sw
         PROPERTY( NoSave )
         vector<const IAnimationPlayable*> _listActivePlayable; ///< 받는 쪽에 넘길 재생 중인 항목이다(재사용)
         PROPERTY( NoSave )
-        vector<IRootMotionModifier*>           _listRootMotionModifier;
-        SubscriptionList<IRootMotionModifier*> _rootMotionModifierSubscriptions; ///< `_listRootMotionModifier` 의 등록 구독을 내준다(풀리면 `releaseRootMotionModifier`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        vector<IRootMotionModifier*>              _listRootMotionModifier;
+        Subscription::Target<IRootMotionModifier> _rootMotionModifierSubscriptionTarget; ///< `_listRootMotionModifier` 의 등록 구독을 내준다(풀리면 `releaseRootMotionModifier`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         PROPERTY( NoSave )
         CurveAccumulator _curves; ///< 이번 프레임 커브(이름 → 값)
         PROPERTY( NoSave )

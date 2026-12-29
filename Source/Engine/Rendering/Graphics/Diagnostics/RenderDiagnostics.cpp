@@ -3,7 +3,8 @@
 #include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 
 #include "Core/Concurrency/SeqlockCell.h"
-#include "Core/Registry/RegistrationSlot.h"
+#include "Core/Delegate/Subscription.h"
+#include "Core/Registry/RegistrationUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -13,7 +14,7 @@ namespace sw
     namespace
     {
         /** @brief 붙은 채우는 함수입니다(이미지에 하나 — 둘째는 거절). 걸기 · 떼기는 정적 초기화 · 종료 때, 부르기는 게임 스레드(`publish`)만. Engine 이미지의 함수 정적이라 등록한 이미지(개발 도구)보다 오래 산다. */
-        SW_DEFINE_REGISTRATION_SLOT( getProviderSlot, build::PresentInDev<void( RenderDiagnosticsPolicy& )>, "RenderDiagnosticsProvider" )
+        SW_DEFINE_SUBSCRIPTION_TARGET( getProviderTarget, build::PresentInDev<void( RenderDiagnosticsPolicy& )>, "RenderDiagnosticsProvider" )
 
         using PublishedPolicy = SeqlockCell<RenderDiagnosticsPolicy, SeqlockWriters::Multiple>;
 
@@ -41,7 +42,7 @@ namespace sw
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
             engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().ensureMainThread();
         RenderDiagnosticsPolicy         policy{};
-        const RenderDiagnosticsProvider provider = getProviderSlot().get();
+        const RenderDiagnosticsProvider provider = getProviderTarget().get();
         if ( provider != nullptr )
             provider( policy );
         getPublishedPolicy().writeRetrying( policy );
@@ -49,7 +50,7 @@ namespace sw
 
     Subscription RenderDiagnostics::subscribeProvider( RenderDiagnosticsProvider provider )
     {
-        Subscription binding = getProviderSlot().bind( provider, "Render diagnostics provider" );
+        Subscription binding = RegistrationUtil::bindOrLogError( getProviderTarget(), provider, "Render diagnostics provider" );
         if ( binding.isActive() )
             publish(); // 기동 전 읽기가 채우는 쪽의 값을 보게 한다(명령줄 값은 엔진이 기동에서 다시 내보낸다)
         return binding;

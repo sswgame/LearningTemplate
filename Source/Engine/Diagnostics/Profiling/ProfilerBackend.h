@@ -11,8 +11,8 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/Subscription.h"
 
 #include "Engine/Diagnostics/Profiling/IProfilerBackend.h"
 #include "Engine/Diagnostics/Profiling/ProfileScopeID.h" // `SW_PROFILER_BACKEND_COMPILED` 의 정의

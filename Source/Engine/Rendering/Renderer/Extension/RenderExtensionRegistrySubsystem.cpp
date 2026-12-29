@@ -22,7 +22,7 @@ namespace sw
             if ( VectorUtil::addUniqueBy<&ExtensionEntry::_pExtension>( _listExtension, std::move( entry ) ) )
             {
                 ++_declarationGeneration;
-                return _subscriptions.issue( pExtension );
+                return _subscriptionTarget.makeSubscription( pExtension );
             }
         }
         // 같은 확장 객체의 둘째 등록이다. 풀기는 첫 구독이 쥐므로 둘째는 빈 구독이고, 놓아도 첫 등록을 풀지 않는다.

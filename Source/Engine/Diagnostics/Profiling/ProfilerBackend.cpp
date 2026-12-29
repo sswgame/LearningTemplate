@@ -30,7 +30,7 @@ namespace sw
         struct ProfilerBackendInternal
         {
             /** @brief 활성 출력 칸입니다(`startBackend` 가 걸고 `shutdown` 이 토큰을 놓는다). 계측 지점마다 acquire 읽기 하나입니다. */
-            static ObserverSlot<build::PresentInDev<IProfilerBackend>> s_activeSlot;
+            static Subscription::Target<build::PresentInDev<IProfilerBackend>, Subscription::Capacity::Single> s_activeTarget;
             /** @brief 지점 등록 · 이름 복사를 지킵니다. 지점마다 한 번뿐이라 잠금이 비용이 되지 않습니다. */
             static mutex           s_siteMutex;
             static ProfileZoneSite s_arrSite[ProfilerBackend::kMaxZoneSite];
@@ -42,14 +42,14 @@ namespace sw
             /** @brief Core 할당 관찰 → 활성 출력. 받는 쪽은 할당하지 않는다(Tracy 는 자기 할당기를 쓴다). */
             static void onAllocateObserved( const void* pPointer, size_t size, MemoryTag tag )
             {
-                IProfilerBackend* pBackend = s_activeSlot.get();
+                IProfilerBackend* pBackend = s_activeTarget.get();
                 if ( pBackend != nullptr )
                     pBackend->onAllocate( pPointer, size, Memory::getMemoryTagName( tag ) );
             }
 
             static void onFreeObserved( const void* pPointer, MemoryTag tag )
             {
-                IProfilerBackend* pBackend = s_activeSlot.get();
+                IProfilerBackend* pBackend = s_activeTarget.get();
                 if ( pBackend != nullptr )
                     pBackend->onFree( pPointer, Memory::getMemoryTagName( tag ) );
             }
@@ -95,7 +95,7 @@ namespace sw
             /** @brief 활성 출력에 태스크 · 스테이지 구간을 엽니다. 출력이 없거나 지점 저장소가 찼으면 열지 않습니다. */
             static TaskProfileHook::Zone beginTaskZone( const utf8* pName, TaskProfileHook::ZoneType type )
             {
-                IProfilerBackend* pBackend = s_activeSlot.get();
+                IProfilerBackend* pBackend = s_activeTarget.get();
                 if ( pBackend == nullptr )
                     return {};
                 const ProfileZoneSite* pSite = findTaskZoneSite( pName, type );
@@ -112,19 +112,19 @@ namespace sw
 
             static constexpr TaskProfileHook kTaskProfileHook{ &beginTaskZone, &endTaskZone };
             /** @brief 외부 출력이 켜진 동안 태스크 훅을 쥡니다(`shutdown` 이 풉니다). */
-            static inline TaskProfileHook::Binding s_taskProfileHookBinding{};
+            static inline Subscription s_taskProfileHookBinding{};
             /** @brief 외부 출력이 할당을 관찰하는 동안 쥔 관찰자 등록입니다(`shutdown` 이 풉니다). */
-            static inline Memory::AllocationObserverSubscription s_allocationObserverRegistration{};
+            static inline Subscription s_allocationObserverRegistration{};
             /** @brief 외부 출력이 켜진 동안 쥔 활성 출력 등록입니다(`shutdown` 이 풉니다). */
-            static inline ObserverSlot<build::PresentInDev<IProfilerBackend>>::Subscription s_activeBackendRegistration{};
+            static inline Subscription s_activeBackendRegistration{};
 #endif
         };
 
-        ObserverSlot<build::PresentInDev<IProfilerBackend>> ProfilerBackendInternal::s_activeSlot{};
-        mutex                                               ProfilerBackendInternal::s_siteMutex{};
-        ProfileZoneSite                                     ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
-        uint32                                              ProfilerBackendInternal::s_siteCount{ 0 };
-        ProfileNameArena<ProfilerBackend::kNameArenaBytes>  ProfilerBackendInternal::s_nameArena{};
+        Subscription::Target<build::PresentInDev<IProfilerBackend>, Subscription::Capacity::Single> ProfilerBackendInternal::s_activeTarget{};
+        mutex                                                                                       ProfilerBackendInternal::s_siteMutex{};
+        ProfileZoneSite                                                                             ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
+        uint32                                                                                      ProfilerBackendInternal::s_siteCount{ 0 };
+        ProfileNameArena<ProfilerBackend::kNameArenaBytes>                                          ProfilerBackendInternal::s_nameArena{};
     } // namespace
 
     void ProfilerBackend::shutdown()
@@ -143,7 +143,7 @@ namespace sw
         if ( getActiveBackend() == &backend )
             return true;
         // 출력은 하나다 — 다른 출력이 걸려 있으면 이중 등록 단언이고 덮지 않는다(말없이 바꾸면 그 출력으로 열린 구간이 다른 출력으로 닫힌다).
-        ProfilerBackendInternal::s_activeBackendRegistration = ProfilerBackendInternal::s_activeSlot.bind( &backend );
+        ProfilerBackendInternal::s_activeBackendRegistration = ProfilerBackendInternal::s_activeTarget.bind( &backend );
         if ( ProfilerBackendInternal::s_activeBackendRegistration.isActive() == false )
             return false;
         // 태스크 · 스테이지 이름이 구간이 된다(Core 는 프로파일러를 모르므로 여기서 꽂는다).
@@ -170,7 +170,7 @@ namespace sw
 
     IProfilerBackend* ProfilerBackend::getActiveBackend()
     {
-        return ProfilerBackendInternal::s_activeSlot.get();
+        return ProfilerBackendInternal::s_activeTarget.get();
     }
 
     const ProfileZoneSite* ProfilerBackend::registerZoneSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )

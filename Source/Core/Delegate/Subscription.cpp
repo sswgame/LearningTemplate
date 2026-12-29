@@ -1,6 +1,6 @@
 /**
  * @file Subscription.cpp
- * @brief 구독의 제어 블록 — 잠금 · 목록 · 출처 포인터가 출처보다 오래 살고, 출처의 닫기가 진행 중인 해제를 기다립니다(감사 C-20).
+ * @brief 구독의 제어 블록 — 잠금 · 목록 · 대상 포인터가 대상보다 오래 살고, 대상의 닫기가 진행 중인 해제를 기다립니다(감사 C-20).
  * @details 함수 몸통이 여기 있는 까닭: 해제 중 표시(스레드 지역 변수)가 프로세스에 하나여야 한다 — 헤더 인라인이면 모듈(DLL)마다 따로 생겨
  *          한 스레드가 게임 모듈에서 풀고 엔진에서 닫을 때 자기 해제를 못 알아보고 영영 기다린다.
  */
@@ -11,122 +11,144 @@
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/spin_lock.h"
-#include "Core/Memory/Memory.h"
+#include "Core/Memory/MemoryBackend.h"
 
 namespace sw
 {
     /**
-     * @class SubscriptionControl
-     * @brief 출처 하나의 구독 목록과 그 잠금을 든 제어 블록입니다. 출처가 첫 구독을 낼 때 한 번 할당합니다(구독 없는 출처는 할당 0).
-     * @details 참조 수 = 출처 1 + 블록을 가리키는 구독 수. 마지막 참조가 블록을 지운다. 칸은 `Subscription` · `SubscriptionSource` 만 만진다.
-     *          정의는 이 파일에만 둔다. 구독 · 출처는 포인터만 들어 헤더가 spin_lock 을 끌어오지 않는다.
+     * @class Subscription::Control
+     * @brief 대상 하나의 구독 목록과 그 잠금을 든 제어 블록입니다. 구독이 하나도 없던 대상은 할당이 없습니다.
+     * @details 참조 수 = 대상 1 + 블록을 가리키는 구독 수. 마지막 참조가 블록을 지운다. 정의는 이 파일에만 둔다(헤더가 spin_lock 을 끌어오지 않는다).
+     *          블록은 `Memory` 를 지나지 않고 `MemoryBackend` 에서 바로 잡는다. 할당 관찰자를 거는 일이 할당으로 그 관찰자를 부르지 않고, 프로세스 끝까지 걸린 등록
+     *          (종료 누수 보고를 받는 쪽 자신)이 태그별 누수 검사에 새는 블록으로 잡히지 않는다.
      */
-    class SubscriptionControl final
+    class Subscription::Control final
     {
     public:
-        SubscriptionControl() noexcept = default;
+        /** @brief 이 스레드가 지금 안에 든 해제 함수 한 겹입니다(스택에 둔다). */
+        struct ReleaseFrame
+        {
+            Control*            _pControl;
+            const ReleaseFrame* _pOuter;
+        };
 
-        SubscriptionControl( const SubscriptionControl& )            = delete;
-        SubscriptionControl& operator=( const SubscriptionControl& ) = delete;
-        SubscriptionControl( SubscriptionControl&& )                 = delete;
-        SubscriptionControl& operator=( SubscriptionControl&& )      = delete;
+        /** @brief `_releasingCount` 의 맨 위 비트 — 닫는 쪽이 기다리고 있다. 해제는 이 비트가 서 있을 때만 깨운다(평소 해제에 시스템 콜이 없다). */
+        static constexpr uint32 kCloseWaiterBit = 1u << 31;
 
-    private:
-        friend class Subscription;
-        friend class SubscriptionSource;
+        static thread_local const ReleaseFrame*                t_pCurrentRelease;   ///< 이 스레드가 지금 안에 든 가장 안쪽 해제
+        static thread_local const TargetBase::ScopedBroadcast* t_pCurrentBroadcast; ///< 이 스레드가 지금 안에 든 가장 안쪽 방송
+
+        spin_lock                   _lock;                ///< 아래 `_pTarget` · 목록과 구독의 `_link` · `_key` 를 지킨다
+        TargetBase*                 _pTarget{ nullptr };  ///< 구독을 낸 대상. 끊기면 nullptr
+        IntrusiveList<Subscription> _listSubscription;    ///< 살아 있는 구독의 침입형 목록
+        atomic<uint32>              _refCount{ 1 };       ///< 대상 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
+        atomic<uint32>              _activeCount{ 0 };    ///< 목록의 구독 수. 잠금 없이 묻는 쪽(`Target::hasSubscription`)이 읽는다
+        atomic<uint32>              _releasingCount{ 0 }; ///< 해제 함수 안에 있는 구독 수. 맨 위 비트는 `kCloseWaiterBit`
+
+        /** @brief @p pTarget 의 블록을 만듭니다. 참조 하나(대상의 것)를 든 채 돌려줍니다. */
+        [[nodiscard]] static Control* create( TargetBase* pTarget ) noexcept;
+        /**
+         * @brief 닫힌 대상의 블록 칸 값입니다. 할당된 블록의 주소일 수 없다(정렬이 맞지 않는다) — LLVM `DenseMap` 의 tombstone 키와 같은 자리.
+         * @details 닫힘을 따로 깃발로 두면 대상마다 8 B 가 는다.
+         */
+        [[nodiscard]] static Control* getClosed() noexcept { return reinterpret_cast<Control*>( uintptr_t{ 1 } ); }
+        /** @brief 블록이 있고 대상이 닫히지 않았으면 true 입니다. */
+        [[nodiscard]] static bool isOpen( const Control* pControl ) noexcept { return pControl != nullptr && pControl != getClosed(); }
 
         /** @brief 참조 하나를 놓습니다. 마지막 참조면 블록을 지웁니다. */
         void releaseReference() noexcept;
+        /** @brief 열쇠 @p key 의 구독을 만들어 목록에 올립니다. */
+        [[nodiscard]] Subscription makeLinkedSubscription( uint64 key ) noexcept;
         /** @brief @p subscription 이 목록에 올라 있으면 true 입니다. 잠금을 쥐고 부릅니다. */
-        bool isLinkedLocked( const Subscription& subscription ) const noexcept SW_REQUIRES_LOCK( _lock );
-        /** @brief @p subscription 을 목록에서 빼고 id 를 지웁니다. 잠금을 쥐고 부릅니다. */
+        [[nodiscard]] bool isLinkedLocked( const Subscription& subscription ) const noexcept SW_REQUIRES_LOCK( _lock );
+        /** @brief @p subscription 을 목록에서 빼고 열쇠를 지웁니다. 잠금을 쥐고 부릅니다. */
         void unlinkLocked( Subscription& subscription ) noexcept SW_REQUIRES_LOCK( _lock );
-        /** @brief 목록의 구독을 모두 무효화합니다(해제는 부르지 않는다). 잠금을 쥐고 부릅니다. */
+        /** @brief 목록의 구독을 모두 무효화합니다(해제 함수는 부르지 않는다). 잠금을 쥐고 부릅니다. */
         void unlinkAllLocked() noexcept SW_REQUIRES_LOCK( _lock );
-        /** @brief 이 블록의 해제가 다른 스레드에서 끝날 때까지 기다립니다. 이 스레드가 안에 든 해제 @p ownReleaseCount 개는 기다리지 않습니다. */
-        void waitForReleases( uint32 ownReleaseCount ) noexcept;
-
-    private:
-        spin_lock                   _lock;                ///< 아래 칸과 구독의 `_link` · `_id` 를 지킨다
-        SubscriptionSource*         _pSource{ nullptr };  ///< 구독을 낸 출처. 닫히면 nullptr
-        IntrusiveList<Subscription> _listSubscription;    ///< 살아 있는 구독의 침입형 목록
-        atomic<uint32>              _refCount{ 1 };       ///< 출처 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
-        atomic<uint32>              _releasingCount{ 0 }; ///< 잠금 밖 `releaseSubscription` 안에 있는 구독 수. 맨 위 비트는 닫는 쪽이 기다린다는 표시(서 있을 때만 해제가 깨운다)
+        /** @brief 대상과 끊습니다 — 구독을 모두 무효화하고, 이 뒤로 어느 구독도 해제를 시작하지 않습니다. */
+        void disconnect() noexcept;
+        /** @brief 이 블록의 해제가 다른 스레드에서 끝날 때까지 기다립니다. 이 스레드가 안에 든 해제는 기다리지 않습니다(자기를 기다리게 된다). */
+        void waitForReleases() noexcept;
     };
 
-    namespace
+    thread_local const Subscription::Control::ReleaseFrame*       Subscription::Control::t_pCurrentRelease{ nullptr };
+    thread_local const Subscription::TargetBase::ScopedBroadcast* Subscription::Control::t_pCurrentBroadcast{ nullptr };
+
+    // ------------------------------------------------------------------------------
+    // Subscription::Control
+    // ------------------------------------------------------------------------------
+    Subscription::Control* Subscription::Control::create( TargetBase* pTarget ) noexcept
     {
-        /** @brief `_releasingCount` 의 맨 위 비트 — 닫는 쪽이 기다리고 있다. 해제는 이 비트가 서 있을 때만 깨운다(평소 해제에 시스템 콜이 없다). */
-        constexpr uint32 kCloseWaiterBit = 1u << 31;
+        static_assert( alignof( Control ) <= __STDCPP_DEFAULT_NEW_ALIGNMENT__ );
+        void* const pBlock = MemoryBackend::allocate( sizeof( Control ) );
+        if ( pBlock == nullptr )
+            SW_LOW_LEVEL_FATAL( "out of memory while making a subscription" );
+        Control* const pControl = ::new ( pBlock ) Control;
+        pControl->_pTarget      = pTarget;
+        return pControl;
+    }
 
-        /**
-         * @brief 닫힌 출처의 블록 칸 값입니다. 할당된 블록의 주소일 수 없다(정렬이 맞지 않는다) — LLVM `DenseMap` 의 tombstone 키와 같은 자리.
-         * @details 닫힘을 따로 깃발로 두면 출처마다 8 B 가 는다.
-         */
-        SubscriptionControl* getClosedControl() noexcept
-        {
-            return reinterpret_cast<SubscriptionControl*>( uintptr_t{ 1 } );
-        }
-
-        /** @brief 이 스레드가 지금 안에 든 `releaseSubscription` 한 겹입니다(스택에 둔다). */
-        struct ReleaseFrame
-        {
-            const SubscriptionControl* _pControl;
-            const ReleaseFrame*        _pOuter;
-        };
-
-        /** @brief 이 스레드가 지금 안에 든 가장 안쪽 해제입니다. 자기 해제 안에서 출처를 닫는 스레드가 자기를 기다리지 않게 센다(`LockedMulticastDelegate` 의 방송 깊이와 같은 규칙). */
-        thread_local const ReleaseFrame* t_pCurrentRelease{ nullptr };
-
-        /** @brief 이 스레드가 지금 안에 든 가장 안쪽 방송입니다(`SubscriptionSource::ScopedBroadcast`). */
-        thread_local const SubscriptionSource::ScopedBroadcast* t_pCurrentBroadcast{ nullptr };
-
-        /** @brief 이 스레드가 안에 든 @p pControl 의 해제 수입니다. */
-        uint32 countOwnReleases( const SubscriptionControl* pControl ) noexcept
-        {
-            uint32 ownReleaseCount = 0;
-            for ( const ReleaseFrame* pFrame = t_pCurrentRelease; pFrame != nullptr; pFrame = pFrame->_pOuter )
-            {
-                if ( pFrame->_pControl == pControl )
-                    ++ownReleaseCount;
-            }
-            return ownReleaseCount;
-        }
-    } // namespace
-
-    // ------------------------------------------------------------------------------
-    // SubscriptionControl
-    // ------------------------------------------------------------------------------
-    void SubscriptionControl::releaseReference() noexcept
+    void Subscription::Control::releaseReference() noexcept
     {
         if ( _refCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
-        const unique_ptr<SubscriptionControl> pOwned{ this }; // `issueSubscription` 의 `make_unique` 와 짝
+        this->~Control();
+        MemoryBackend::free( this );
     }
 
-    bool SubscriptionControl::isLinkedLocked( const Subscription& subscription ) const noexcept
+    Subscription Subscription::Control::makeLinkedSubscription( uint64 key ) noexcept
+    {
+        _refCount.fetch_add( 1, std::memory_order_relaxed );
+        Subscription subscription;
+        subscription._pControl = this;
+        subscription._key      = key;
+        {
+            scoped_lock<spin_lock> lock{ _lock };
+            _listSubscription.pushFront( subscription._link );
+            _activeCount.fetch_add( 1, std::memory_order_release );
+        }
+        // 반환이 옮기면(NRVO 가 아니면) 이동 생성자가 목록 자리를 새 객체로 고친다.
+        return subscription;
+    }
+
+    bool Subscription::Control::isLinkedLocked( const Subscription& subscription ) const noexcept
     {
         return _listSubscription.contains( subscription._link );
     }
 
-    void SubscriptionControl::unlinkLocked( Subscription& subscription ) noexcept
+    void Subscription::Control::unlinkLocked( Subscription& subscription ) noexcept
     {
         _listSubscription.remove( subscription._link );
-        subscription._id = 0;
+        subscription._key = 0;
+        _activeCount.fetch_sub( 1, std::memory_order_release );
     }
 
-    void SubscriptionControl::unlinkAllLocked() noexcept
+    void Subscription::Control::unlinkAllLocked() noexcept
     {
         _listSubscription.forEach( []( Subscription& subscription )
-        { subscription._id = 0; } );
+        { subscription._key = 0; } );
         _listSubscription.clear();
+        _activeCount.store( 0, std::memory_order_release );
     }
 
-    void SubscriptionControl::waitForReleases( uint32 ownReleaseCount ) noexcept
+    void Subscription::Control::disconnect() noexcept
     {
+        scoped_lock<spin_lock> lock{ _lock };
+        _pTarget = nullptr;
+        unlinkAllLocked();
+    }
+
+    void Subscription::Control::waitForReleases() noexcept
+    {
+        uint32 ownReleaseCount = 0;
+        for ( const ReleaseFrame* pFrame = t_pCurrentRelease; pFrame != nullptr; pFrame = pFrame->_pOuter )
+        {
+            if ( pFrame->_pControl == this )
+                ++ownReleaseCount;
+        }
         if ( ( _releasingCount.load( std::memory_order_acquire ) & ~kCloseWaiterBit ) <= ownReleaseCount )
             return;
-        // 끝까지 기다린다 — 포기하면 해제가 소멸된 파생을 만진다. 표시를 먼저 세우고 수를 다시 보므로 깨움을 놓치지 않는다(Futex 는 값이 그대로일 때만 잔다).
+        // 끝까지 기다린다 — 포기하면 해제가 소멸된 주인을 만진다. 표시를 먼저 세우고 수를 다시 보므로 깨움을 놓치지 않는다(Futex 는 값이 그대로일 때만 잔다).
         (void)_releasingCount.fetch_or( kCloseWaiterBit, std::memory_order_acq_rel );
         for ( ;; )
         {
@@ -142,33 +164,36 @@ namespace sw
     // ------------------------------------------------------------------------------
     void Subscription::reset() noexcept
     {
-        SubscriptionControl* const pControl = _pControl;
+        Control* const pControl = _pControl;
         if ( pControl == nullptr )
             return;
         _pControl = nullptr;
 
-        SubscriptionSource* pSource{ nullptr };
-        uint64              id{ 0 };
+        void*                          pOwner{ nullptr };
+        TargetBase::RawReleaseFunction pfnRelease{ nullptr };
+        uint64                         key{ 0 };
         {
             scoped_lock<spin_lock> lock{ pControl->_lock };
             if ( pControl->isLinkedLocked( *this ) )
             {
-                id      = _id;
-                pSource = pControl->_pSource; // 목록에 있으면 출처는 열려 있다(닫기가 목록을 비운다)
+                key        = _key;
+                pOwner     = pControl->_pTarget->_pOwner; // 목록에 있으면 대상은 열려 있다(닫기가 목록을 비운다)
+                pfnRelease = pControl->_pTarget->_pfnRelease;
                 pControl->unlinkLocked( *this );
                 // 잠금 안에서 올린다 — 뒤에 잠금을 잡는 닫기가 이 수를 반드시 본다
-                pControl->_releasingCount.fetch_add( 1, std::memory_order_relaxed );
+                if ( pfnRelease != nullptr )
+                    pControl->_releasingCount.fetch_add( 1, std::memory_order_relaxed );
             }
         }
-        if ( pSource != nullptr )
+        if ( pfnRelease != nullptr )
         {
-            const ReleaseFrame frame{ pControl, t_pCurrentRelease };
-            t_pCurrentRelease = &frame;
-            pSource->releaseSubscription( id );
-            t_pCurrentRelease = frame._pOuter;
-            // 해제가 끝났다 — 이 뒤로 출처를 만지지 않는다. 블록은 이 구독의 참조가 살려 둔다.
+            const Control::ReleaseFrame frame{ pControl, Control::t_pCurrentRelease };
+            Control::t_pCurrentRelease = &frame;
+            pfnRelease( pOwner, key );
+            Control::t_pCurrentRelease = frame._pOuter;
+            // 해제가 끝났다 — 이 뒤로 대상을 만지지 않는다. 블록은 이 구독의 참조가 살려 둔다.
             const uint32 previousCount = pControl->_releasingCount.fetch_sub( 1, std::memory_order_acq_rel );
-            if ( ( previousCount & kCloseWaiterBit ) != 0 )
+            if ( ( previousCount & Control::kCloseWaiterBit ) != 0 )
                 Futex::wakeAll( pControl->_releasingCount );
         }
         pControl->releaseReference();
@@ -176,7 +201,7 @@ namespace sw
 
     bool Subscription::isActive() const noexcept
     {
-        SubscriptionControl* const pControl = _pControl;
+        Control* const pControl = _pControl;
         if ( pControl == nullptr )
             return false;
         scoped_lock<spin_lock> lock{ pControl->_lock };
@@ -185,7 +210,7 @@ namespace sw
 
     void Subscription::takeFrom( Subscription& other ) noexcept
     {
-        SubscriptionControl* const pControl = other._pControl;
+        Control* const pControl = other._pControl;
         if ( pControl == nullptr )
             return;
         scoped_lock<spin_lock> lock{ pControl->_lock };
@@ -193,146 +218,175 @@ namespace sw
         other._pControl = nullptr;
         if ( pControl->isLinkedLocked( other ) )
         {
-            _id = other._id;
+            _key = other._key;
             pControl->_listSubscription.replace( other._link, _link );
         }
-        other._id = 0;
+        other._key = 0;
     }
 
     // ------------------------------------------------------------------------------
-    // SubscriptionSource
+    // Subscription::TargetBase
     // ------------------------------------------------------------------------------
-    SubscriptionSource::ScopedBroadcast::ScopedBroadcast( const SubscriptionSource& source ) noexcept
-        : _pSource{ &source }
-        , _pOuter{ t_pCurrentBroadcast }
+    Subscription::TargetBase::ScopedBroadcast::ScopedBroadcast( const TargetBase& target ) noexcept
+        : _pTarget{ &target }
+        , _pOuter{ Control::t_pCurrentBroadcast }
     {
-        t_pCurrentBroadcast = this;
+        Control::t_pCurrentBroadcast = this;
     }
 
-    SubscriptionSource::ScopedBroadcast::~ScopedBroadcast()
+    Subscription::TargetBase::ScopedBroadcast::~ScopedBroadcast()
     {
-        t_pCurrentBroadcast = _pOuter;
+        Control::t_pCurrentBroadcast = _pOuter;
     }
 
-    MemoryTag SubscriptionSource::resolveSubscriberMemoryTag( MemoryTag subscriberTag ) noexcept
+    bool Subscription::TargetBase::isInBroadcastOnThisThread() const noexcept
     {
-        return subscriberTag != MemoryTag::Unknown ? subscriberTag : Memory::getCurrentMemoryTag();
-    }
-
-    bool SubscriptionSource::isInBroadcastOnThisThread() const noexcept
-    {
-        for ( const ScopedBroadcast* pScope = t_pCurrentBroadcast; pScope != nullptr; pScope = pScope->_pOuter )
+        for ( const ScopedBroadcast* pScope = Control::t_pCurrentBroadcast; pScope != nullptr; pScope = pScope->_pOuter )
         {
-            if ( pScope->_pSource == this )
+            if ( pScope->_pTarget == this )
                 return true;
         }
         return false;
     }
 
-    Subscription SubscriptionSource::issueSubscription( uint64 id ) noexcept
+    // ---- 여럿을 받는 대상 ----
+    Subscription Subscription::TargetBase::makeSubscriptionOf( uint64 key ) noexcept
     {
-        SubscriptionControl* pControl = _pControl.load( std::memory_order_acquire );
-        SW_LOW_LEVEL_ASSERT( pControl != getClosedControl(), "issueSubscription on a closed SubscriptionSource" );
+        Control* pControl = _pControl.load( std::memory_order_acquire );
         if ( pControl == nullptr )
         {
-            // 여러 스레드 출처(로그 리스너)는 첫 구독을 동시에 낼 수 있다 — 먼저 건 블록이 이기고 진 쪽은 제 블록을 지운다.
-            unique_ptr<SubscriptionControl> pCreated = make_unique<SubscriptionControl>();
-            pCreated->_pSource                       = this;
-            if ( _pControl.compare_exchange_strong( pControl, pCreated.get(), std::memory_order_acq_rel, std::memory_order_acquire ) )
-                pControl = pCreated.release();
+            // 여러 스레드 대상(로그 리스너)은 첫 구독을 동시에 낼 수 있다 — 먼저 건 블록이 이기고 진 쪽은 제 블록을 지운다.
+            Control* const pCreated = Control::create( this );
+            if ( _pControl.compare_exchange_strong( pControl, pCreated, std::memory_order_acq_rel, std::memory_order_acquire ) )
+                pControl = pCreated;
+            else
+                pCreated->releaseReference();
         }
-        pControl->_refCount.fetch_add( 1, std::memory_order_relaxed );
-
-        Subscription subscription;
-        subscription._pControl = pControl;
-        subscription._id       = id;
-        {
-            scoped_lock<spin_lock> lock{ pControl->_lock };
-            pControl->_listSubscription.pushFront( subscription._link );
-        }
-        // 반환이 옮기면(NRVO 가 아니면) 이동 생성자가 목록 자리를 새 객체로 고친다.
-        return subscription;
+        SW_LOW_LEVEL_ASSERT( pControl != Control::getClosed(), "makeSubscription on a closed Subscription::Target" );
+        return pControl->makeLinkedSubscription( key );
     }
 
-    uint64 SubscriptionSource::findIssuedID( const Subscription& subscription ) const noexcept
+    uint64 Subscription::TargetBase::findKeyOf( const Subscription& subscription ) const noexcept
     {
-        SubscriptionControl* const pControl = _pControl.load( std::memory_order_acquire );
-        const bool                 bOpen    = pControl != nullptr && pControl != getClosedControl();
-        if ( bOpen == false || subscription._pControl != pControl )
+        Control* const pControl = _pControl.load( std::memory_order_acquire );
+        if ( Control::isOpen( pControl ) == false || subscription._pControl != pControl )
             return 0;
         scoped_lock<spin_lock> lock{ pControl->_lock };
-        return pControl->isLinkedLocked( subscription ) ? subscription._id : 0;
+        return pControl->isLinkedLocked( subscription ) ? subscription._key : 0;
     }
 
-    void SubscriptionSource::detachSubscription( uint64 id ) noexcept
+    bool Subscription::TargetBase::hasActiveSubscriptions() const noexcept
     {
-        SubscriptionControl* const pControl = _pControl.load( std::memory_order_acquire );
-        if ( pControl == nullptr || pControl == getClosedControl() )
+        const Control* const pControl = _pControl.load( std::memory_order_acquire );
+        return Control::isOpen( pControl ) && pControl->_activeCount.load( std::memory_order_acquire ) != 0;
+    }
+
+    void Subscription::TargetBase::detachKey( uint64 key ) noexcept
+    {
+        Control* const pControl = _pControl.load( std::memory_order_acquire );
+        if ( Control::isOpen( pControl ) == false )
             return;
         scoped_lock<spin_lock> lock{ pControl->_lock };
-        Subscription* const    pFound = pControl->_listSubscription.findIf( [id]( const Subscription& subscription )
-        { return subscription._id == id; } );
+        Subscription* const    pFound = pControl->_listSubscription.findIf( [key]( const Subscription& subscription )
+        { return subscription._key == key; } );
         if ( pFound != nullptr )
             pControl->unlinkLocked( *pFound );
     }
 
-    void SubscriptionSource::detachAllSubscriptions() noexcept
+    void Subscription::TargetBase::detachAllKeys() noexcept
     {
-        SubscriptionControl* const pControl = _pControl.load( std::memory_order_acquire );
-        if ( pControl == nullptr || pControl == getClosedControl() )
+        Control* const pControl = _pControl.load( std::memory_order_acquire );
+        if ( Control::isOpen( pControl ) == false )
             return;
         scoped_lock<spin_lock> lock{ pControl->_lock };
         pControl->unlinkAllLocked();
     }
 
-    void SubscriptionSource::closeSubscriptions() noexcept
+    void Subscription::TargetBase::takeControlFrom( TargetBase& other ) noexcept
     {
-        SubscriptionControl* const pControl = _pControl.exchange( getClosedControl(), std::memory_order_acq_rel );
-        if ( pControl == nullptr || pControl == getClosedControl() )
-            return;
+        SW_LOW_LEVEL_ASSERT( this != &other, "Subscription::Target cannot take its own subscriptions" );
+        // 옮기는 대상은 한 스레드 형식뿐이라 두 칸을 다투는 쪽이 없다
+        Control* const pTaken = other._pControl.exchange( nullptr, std::memory_order_acq_rel );
+        Control* const pOld   = _pControl.exchange( pTaken, std::memory_order_acq_rel );
+        if ( pTaken != nullptr )
         {
-            scoped_lock<spin_lock> lock{ pControl->_lock };
-            pControl->_pSource = nullptr; // 이 뒤로 어느 구독도 해제를 시작하지 않는다
-            pControl->unlinkAllLocked();
+            scoped_lock<spin_lock> lock{ pTaken->_lock };
+            pTaken->_pTarget = this;
         }
-        pControl->waitForReleases( countOwnReleases( pControl ) );
-        pControl->releaseReference();
+        if ( pOld != nullptr )
+        {
+            pOld->disconnect();
+            pOld->releaseReference();
+        }
     }
 
-    void SubscriptionSource::takeSubscriptionsFrom( SubscriptionSource& other ) noexcept
+    // ---- 하나만 받는 대상 ----
+    Subscription Subscription::TargetBase::tryOccupy( uint64 key ) noexcept
     {
-        SubscriptionControl* const pControl = other._pControl.exchange( nullptr, std::memory_order_acq_rel );
-        if ( pControl == nullptr )
-            return;
-        if ( pControl == getClosedControl() )
+        if ( _pControl.load( std::memory_order_acquire ) != nullptr )
+            return {};
+        // 구독을 목록에 올린 뒤에 내건다 — 내건 순간부터 다른 스레드가 갈아 끼우거나 닫으며 그 구독을 무효화할 수 있어야 한다.
+        Control* const pCreated     = Control::create( this );
+        Subscription   subscription = pCreated->makeLinkedSubscription( key );
+        Control*       pExpected{ nullptr };
+        if ( _pControl.compare_exchange_strong( pExpected, pCreated, std::memory_order_acq_rel, std::memory_order_acquire ) == false )
         {
-            other._pControl.store( pControl, std::memory_order_release ); // 닫힌 출처는 닫힌 채로 둔다 — 데려올 구독이 없다
-            return;
+            pCreated->disconnect();
+            pCreated->releaseReference();
         }
+        return subscription;
+    }
+
+    Subscription Subscription::TargetBase::occupy( uint64 key ) noexcept
+    {
+        Control* const pCreated     = Control::create( this );
+        Subscription   subscription = pCreated->makeLinkedSubscription( key );
+        Control* const pOld         = _pControl.exchange( pCreated, std::memory_order_acq_rel );
+        SW_LOW_LEVEL_ASSERT( pOld != Control::getClosed(), "rebind on a closed Subscription::Target" );
+        if ( pOld != nullptr )
         {
-            scoped_lock<spin_lock> lock{ pControl->_lock };
-            pControl->_pSource = this;
+            // 앞 구독의 해제가 다른 스레드에서 돌고 있으면 끝나기를 기다린다 — 같은 항목을 다시 걸 때 그 해제가 새로 건 항목을 비우지 않는다.
+            pOld->disconnect();
+            pOld->waitForReleases();
+            pOld->releaseReference();
+        }
+        return subscription;
+    }
+
+    void Subscription::TargetBase::releaseOccupant() noexcept
+    {
+        Control* const pReleasing = Control::t_pCurrentRelease->_pControl;
+        Control*       pExpected  = pReleasing;
+        if ( _pControl.compare_exchange_strong( pExpected, nullptr, std::memory_order_acq_rel, std::memory_order_relaxed ) )
+            pReleasing->releaseReference(); // 대상의 참조. 블록은 풀리는 구독의 참조가 살려 둔다
+    }
+
+    Subscription::Control* Subscription::TargetBase::suspendOccupant() noexcept
+    {
+        return _pControl.exchange( nullptr, std::memory_order_acq_rel );
+    }
+
+    bool Subscription::TargetBase::resumeOccupant( Control* pControl ) noexcept
+    {
+        SW_LOW_LEVEL_ASSERT( _pControl.load( std::memory_order_acquire ) == nullptr, "release the test's own subscription before the suspended item is restored" );
+        if ( pControl == nullptr )
+            return false;
+        if ( pControl->_activeCount.load( std::memory_order_acquire ) == 0 )
+        {
+            pControl->releaseReference();
+            return false;
         }
         _pControl.store( pControl, std::memory_order_release );
+        return true;
     }
 
-    void SubscriptionSource::dropControl() noexcept
+    void Subscription::TargetBase::close() noexcept
     {
-        SubscriptionControl* const pControl = _pControl.load( std::memory_order_acquire );
-        if ( pControl == nullptr || pControl == getClosedControl() )
+        Control* const pControl = _pControl.exchange( Control::getClosed(), std::memory_order_acq_rel );
+        if ( Control::isOpen( pControl ) == false )
             return;
-        _pControl.store( nullptr, std::memory_order_release ); // 옮기는 출처는 한 스레드 형식뿐이라 이 칸을 다투는 쪽이 없다
-        {
-            scoped_lock<spin_lock> lock{ pControl->_lock };
-            pControl->_pSource = nullptr;
-            pControl->unlinkAllLocked();
-        }
+        pControl->disconnect();
+        pControl->waitForReleases();
         pControl->releaseReference();
-    }
-
-    void SubscriptionSource::assertClosed() const noexcept
-    {
-        if ( _pControl.load( std::memory_order_acquire ) != getClosedControl() )
-            SW_LOW_LEVEL_FATAL( "SubscriptionSource destroyed without closeSubscriptions - name the type through SubscriptionSourceOf<Impl> and keep the Impl destructor protected" );
     }
 } // namespace sw

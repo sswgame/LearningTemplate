@@ -17,8 +17,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/StaticAutoRegister.h"
@@ -37,6 +37,20 @@ namespace sw
     class SW_API RegistrationListBase
     {
     public:
+        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
+        template <typename T>
+        struct ListTypeSelector
+        {
+            using Type = RegistrationList<T>;
+        };
+        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
+        struct ListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
+        {
+            using Type = RegistrationList<T, kDuplicatePolicy>;
+        };
+        template <typename T>
+        using ListTypeOf = typename ListTypeSelector<T>::Type;
+
         RegistrationListBase( const RegistrationListBase& )            = delete;
         RegistrationListBase& operator=( const RegistrationListBase& ) = delete;
 
@@ -55,9 +69,6 @@ namespace sw
          */
         static bool setStorageKeptOnGrowth( bool bKeep );
 
-        /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
-        [[noreturn]] static void reportDevRegistrationMissing( const utf8* pSlotName );
-
         /**
          * @brief 지금까지 겹친 이름으로 거절된 정적 등록의 줄입니다(두 자리 포함, 앞의 몇 줄만 — 나머지는 수만 `(+N more)` 줄로). 비면 겹친 정적 등록이 없다.
          * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSessionSubsystem::begin`).
@@ -65,6 +76,87 @@ namespace sw
         [[nodiscard]] static vector<string> collectRejectedStaticRegistrations();
 
     protected:
+        /** @brief `RegistrationList` 이름 색인의 찾기 키입니다. 비교자에 상태가 없어 목록의 대소문자 규칙을 키에 싣는다. */
+        struct NameQuery
+        {
+            string_view _name;
+            TextCase    _textCase;
+        };
+        /**
+         * @brief 이름 색인의 해시입니다. 대소문자를 늘 접어 해시해서 두 규칙 모두 같은 이름이면 같은 해시다.
+         * @details 열쇠 옆 해시 구조체를 두는 까닭: 열쇠가 `string` 이라 `computeHash` 를 둘 자리가 없고, 늘 대소문자를 접는 `hashed_string` 열쇠로 바꾸면
+         *          대소문자를 가리는 목록이 철자만 다른 두 이름을 한 칸으로 본다(`NameEqual` 이 넣기 · 빼기는 철자 그대로 견준다).
+         */
+        struct NameHash
+        {
+            using is_transparent = void;
+            size_t operator()( string_view name ) const noexcept { return static_cast<size_t>( Hash::compute( name, TextCase::IgnoreCase ) ); }
+            size_t operator()( const string& name ) const noexcept { return operator()( string_view{ name } ); }
+            size_t operator()( const NameQuery& query ) const noexcept { return operator()( query._name ); }
+        };
+        /** @brief 이름 색인의 비교자입니다. 넣기 · 빼기는 올릴 때 복사한 이름 그대로 비교하고, 찾기는 목록의 대소문자 규칙으로 비교한다. */
+        struct NameEqual
+        {
+            using is_transparent = void;
+            bool operator()( const string& lhs, const string& rhs ) const noexcept { return lhs == rhs; }
+            bool operator()( const string& lhs, const NameQuery& rhs ) const noexcept { return StringUtil::equals( string_view{ lhs }, rhs._name, rhs._textCase ); }
+        };
+        /**
+         * @brief `RegistrationList` 가 소유한 항목 하나입니다. 지우는 함수를 소유를 넘겨받을 때(`keepOwned`) 정해 둔다.
+         * @details 목록 형식에 `unique_ptr<T>` 를 박으면 소유를 쓰지 않는 목록까지 T 가 완전한 객체 형식이어야 한다(불완전 형식 · `void` · 함수 형식 목록이 깨진다).
+         */
+        class OwnedItem
+        {
+        public:
+            using DestroyFunction = void ( * )( void* );
+
+            OwnedItem( void* pItem, DestroyFunction pDestroy )
+                : _pItem{ pItem }
+                , _pDestroy{ pDestroy }
+            {
+            }
+            OwnedItem( OwnedItem&& other ) noexcept
+                : _pItem{ other._pItem }
+                , _pDestroy{ other._pDestroy }
+            {
+                other._pItem = nullptr;
+            }
+            OwnedItem& operator=( OwnedItem&& other ) noexcept
+            {
+                if ( this != &other )
+                {
+                    destroy();
+                    _pItem       = other._pItem;
+                    _pDestroy    = other._pDestroy;
+                    other._pItem = nullptr;
+                }
+                return *this;
+            }
+            OwnedItem( const OwnedItem& )            = delete;
+            OwnedItem& operator=( const OwnedItem& ) = delete;
+            ~OwnedItem() { destroy(); }
+
+            const void* get() const { return _pItem; }
+
+        private:
+            void destroy()
+            {
+                if ( _pItem != nullptr )
+                    _pDestroy( _pItem );
+                _pItem = nullptr;
+            }
+
+        private:
+            void*           _pItem;
+            DestroyFunction _pDestroy;
+        };
+        /** @brief `RegistrationList` 항목 하나의 이름 · 정렬 값입니다. 항목 포인터는 훑기용 목록에 따로 둔다(`getItems` 가 포인터만 이어 읽는다). */
+        struct EntryKey
+        {
+            string _name;
+            int32  _order;
+        };
+
         /** @brief 전역 연결 목록에 오릅니다. */
         explicit RegistrationListBase( const utf8* pListName );
         ~RegistrationListBase();
@@ -94,114 +186,6 @@ namespace sw
         ByOrderThenName, ///< (순서 값, 이름) 사전순 — 정적 초기화 순서가 번역 단위마다 다른 등록자(에디터 확장)를 위해
     };
 
-    namespace internal
-    {
-        /** @brief `RegistrationList` 이름 색인의 찾기 키입니다. 비교자에 상태가 없어 목록의 대소문자 규칙을 키에 싣는다. */
-        struct RegistrationNameQuery
-        {
-            string_view _name;
-            TextCase    _textCase;
-        };
-        /**
-         * @brief 이름 색인의 해시입니다. 대소문자를 늘 접어 해시해서 두 규칙 모두 같은 이름이면 같은 해시다.
-         * @details 열쇠 옆 해시 구조체를 두는 까닭: 열쇠가 `string` 이라 `computeHash` 를 둘 자리가 없고, 늘 대소문자를 접는 `hashed_string` 열쇠로 바꾸면
-         *          대소문자를 가리는 목록이 철자만 다른 두 이름을 한 칸으로 본다(`RegistrationNameEqual` 이 넣기 · 빼기는 철자 그대로 견준다).
-         */
-        struct RegistrationNameHash
-        {
-            using is_transparent = void;
-            size_t operator()( string_view name ) const noexcept { return static_cast<size_t>( Hash::compute( name, TextCase::IgnoreCase ) ); }
-            size_t operator()( const string& name ) const noexcept { return operator()( string_view{ name } ); }
-            size_t operator()( const RegistrationNameQuery& query ) const noexcept { return operator()( query._name ); }
-        };
-        /** @brief 이름 색인의 비교자입니다. 넣기 · 빼기는 올릴 때 복사한 이름 그대로 비교하고, 찾기는 목록의 대소문자 규칙으로 비교한다. */
-        struct RegistrationNameEqual
-        {
-            using is_transparent = void;
-            bool operator()( const string& lhs, const string& rhs ) const noexcept { return lhs == rhs; }
-            bool operator()( const string& lhs, const RegistrationNameQuery& rhs ) const noexcept { return StringUtil::equals( string_view{ lhs }, rhs._name, rhs._textCase ); }
-        };
-        /**
-         * @brief `RegistrationList` 가 소유한 항목 하나입니다. 지우는 함수를 소유를 넘겨받을 때(`keepOwned`) 정해 둔다.
-         * @details 목록 형식에 `unique_ptr<T>` 를 박으면 소유를 쓰지 않는 목록까지 T 가 완전한 객체 형식이어야 한다(불완전 형식 · `void` · 함수 형식 목록이 깨진다).
-         */
-        class RegistrationOwnedItem
-        {
-        public:
-            using DestroyFunction = void ( * )( void* );
-
-            RegistrationOwnedItem( void* pItem, DestroyFunction pDestroy )
-                : _pItem{ pItem }
-                , _pDestroy{ pDestroy }
-            {
-            }
-            RegistrationOwnedItem( RegistrationOwnedItem&& other ) noexcept
-                : _pItem{ other._pItem }
-                , _pDestroy{ other._pDestroy }
-            {
-                other._pItem = nullptr;
-            }
-            RegistrationOwnedItem& operator=( RegistrationOwnedItem&& other ) noexcept
-            {
-                if ( this != &other )
-                {
-                    destroy();
-                    _pItem       = other._pItem;
-                    _pDestroy    = other._pDestroy;
-                    other._pItem = nullptr;
-                }
-                return *this;
-            }
-            RegistrationOwnedItem( const RegistrationOwnedItem& )            = delete;
-            RegistrationOwnedItem& operator=( const RegistrationOwnedItem& ) = delete;
-            ~RegistrationOwnedItem() { destroy(); }
-
-            const void* get() const { return _pItem; }
-
-        private:
-            void destroy();
-
-        private:
-            void*           _pItem;
-            DestroyFunction _pDestroy;
-        };
-
-        inline void RegistrationOwnedItem::destroy()
-        {
-            if ( _pItem != nullptr )
-                _pDestroy( _pItem );
-            _pItem = nullptr;
-        }
-
-        /** @brief `RegistrationList` 항목 하나의 이름 · 정렬 값입니다. 항목 포인터는 훑기용 목록에 따로 둔다(`getItems` 가 포인터만 이어 읽는다). */
-        struct RegistrationEntryKey
-        {
-            string _name;
-            int32  _order;
-        };
-        /** @brief 교체 등록(`addOverride`)에 이름을 내주고 보관된 옛 항목 하나입니다. */
-        template <typename T>
-        struct RegistrationShadowEntry
-        {
-            T*                   _pItem;
-            RegistrationEntryKey _key;
-        };
-
-        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
-        template <typename T>
-        struct RegistrationListTypeSelector
-        {
-            using Type = RegistrationList<T>;
-        };
-        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
-        struct RegistrationListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
-        {
-            using Type = RegistrationList<T, kDuplicatePolicy>;
-        };
-        template <typename T>
-        using RegistrationListTypeOf = typename RegistrationListTypeSelector<T>::Type;
-    } // namespace internal
-
     /**
      * @class RegistrationList
      * @brief 엔진 · 에디터 레지스트리가 같은 구조로 보관하는 목록입니다. 항목은 소유하지 않습니다(수명은 등록한 쪽).
@@ -225,11 +209,11 @@ namespace sw
      *          잠금은 들지 않습니다. 여러 스레드가 만지는 레지스트리(카메라 · 빛 · 모듈 언로드 리스너)는 자기 잠금 안에서 부릅니다 — 그 잠금이
      *          "가장 안쪽" 이라는 각자의 규칙을 그대로 지키게 하려는 것입니다.
      *
-     *          구독으로 올리기(`subscribe`): 등록을 소유하는 구독을 목록이 낸다(안에 든 `SubscriptionList<T*>`). 구독이 풀리면 생성자로 받은 해제 함수가
+     *          구독으로 올리기(`subscribe`): 등록을 소유하는 구독을 목록이 낸다(안에 든 `Subscription::Target<T>`). 구독이 풀리면 생성자로 받은 해제 함수가
      *          그 항목으로 불린다 — 목록은 잠금이 없으므로 빼기(`remove`)와 뒷정리(카메라 일련번호 · 컷 카메라, 리로드 함수 표)는 주인이 자기 잠금 안에서 한다.
      *          주인마다 두던 "구독 id → 주소" 되돌리기 · 목록 여럿의 id 를 한 해제 함수로 가르기를 대신한다(언리얼 `FDelegateHandle` 짝 대신 소유 구독 하나).
      *          목록이 사라지거나 비워지면(`clear`) 남은 구독은 무효가 된다. 항목 수가 많고 슬롯 인덱스로 O(1) 빼기를 하는 레지스트리(프리미티브 ·
-     *          틱 · 콜라이더)는 이 구조가 아닙니다 — 그 주인은 `SubscriptionList<T*>` 를 직접 든다.
+     *          틱 · 콜라이더)는 이 구조가 아닙니다 — 그 주인은 `Subscription::Target<T>` 를 직접 든다.
      * @tparam kDuplicatePolicy 겹친 이름을 `addOrLogError` · `subscribe` 가 어떻게 다루는지입니다. `add` 는 늘 `DuplicateName` 을 돌려준다(부른 쪽이 직접 다룬다).
      */
     template <typename T, DuplicateNamePolicy kDuplicatePolicy>
@@ -239,7 +223,7 @@ namespace sw
         /** @brief 목록 저장소의 할당 태그입니다 — 올리는 쪽(모듈 · 기능)의 태그가 아니라 엔진 서비스의 몫이다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
         /** @brief `subscribe` 의 구독이 풀렸을 때 부르는 주인의 함수입니다. 주인이 자기 잠금 안에서 `remove` 하고 뒷정리한다. */
-        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
+        using ReleaseFunction = typename Subscription::Target<T>::ReleaseFunction;
 
         /**
          * @brief 등록 순서 · 이름 선택인 빈 목록입니다.
@@ -274,8 +258,8 @@ namespace sw
         }
 
         /**
-         * @brief 이름이 곧 id 이고 자기 해제 함수를 주는 빈 목록입니다(`RegistrationSlot`).
-         * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다. 비었으면 목록이 그 항목을 뺀다.
+         * @brief 이름이 곧 id 이고 구독으로 올리는(`subscribe`) 빈 목록입니다.
+         * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다(주인이 `remove` 하고 뒷정리한다).
          */
         RegistrationList( const utf8* pListName, RegistrationOrder order, TextCase nameCase, const ReleaseFunction& onRelease )
             : RegistrationList( pListName, order, true, nameCase, onRelease )
@@ -299,7 +283,7 @@ namespace sw
             , _removalGeneration{ 0 }
             , _bRequireName{ bRequireName }
             , _listOwned{}
-            , _subscriptions{ onRelease.isBound() ? onRelease : SW_DELEGATE_METHOD( ReleaseFunction, &RegistrationList::removeReleased, this ) }
+            , _subscriptionTarget{ onRelease.isBound() ? onRelease : SW_DELEGATE_METHOD( ReleaseFunction, &RegistrationList::removeReleased, this ) }
         {
         }
 
@@ -331,7 +315,7 @@ namespace sw
             T* const pRaw = pItem.get();
             if ( addOwnedLogged( std::move( pItem ), pWhat, name, order ) != RegistrationResult::Added )
                 return {};
-            return _subscriptions.issue( pRaw );
+            return _subscriptionTarget.makeSubscription( pRaw );
         }
 
         /**
@@ -348,7 +332,7 @@ namespace sw
             if ( result != RegistrationResult::Added )
                 return {};
             keepOwned( std::move( pItem ) );
-            return _subscriptions.issue( pRaw );
+            return _subscriptionTarget.makeSubscription( pRaw );
         }
 
     private:
@@ -380,7 +364,7 @@ namespace sw
         }
 
         /** @brief 목록의 순서(`_order`)대로 제자리에 넣고 이름 색인에 적습니다. 새로 올리기와 그림자 되돌리기가 함께 쓴다. */
-        void insertInOrder( T* pItem, internal::RegistrationEntryKey key )
+        void insertInOrder( T* pItem, EntryKey key )
         {
             size_t insertIndex = _listItem.size();
             if ( _order == RegistrationOrder::ByOrderThenName )
@@ -412,7 +396,7 @@ namespace sw
         {
             if constexpr ( std::is_object_v<T> )
             {
-                const bool bRemoved = VectorUtil::removeSingleBy<&internal::RegistrationOwnedItem::get>( _listOwned, static_cast<const void*>( pItem ) ) != 0;
+                const bool bRemoved = VectorUtil::removeSingleBy<&OwnedItem::get>( _listOwned, static_cast<const void*>( pItem ) ) != 0;
                 if ( bRemoved && _listOwned.empty() )
                     _listOwned.shrink_to_fit();
             }
@@ -486,14 +470,14 @@ namespace sw
         {
             if ( addOrLogError( pItem, pWhat, name, order ) != RegistrationResult::Added )
                 return {};
-            return _subscriptions.issue( pItem );
+            return _subscriptionTarget.makeSubscription( pItem );
         }
 
         /** @brief 모두 제거합니다(그림자도). 저장소와 소유한 항목도 해제합니다. `subscribe` 의 구독은 무효가 됩니다(해제 함수는 부르지 않는다). */
         void clear()
         {
-            _subscriptions.detachAll();
-            _listOwned         = vector<internal::RegistrationOwnedItem>{};
+            _subscriptionTarget.detachAll();
+            _listOwned         = vector<OwnedItem>{};
             _listItem          = vector<T*>{};
             _listKey           = vector<EntryKey>{};
             _listKeptItem      = vector<T*>{};
@@ -704,7 +688,7 @@ namespace sw
             }
         }
 
-        internal::RegistrationNameQuery makeNameQuery( string_view name ) const { return { name, _nameCase }; }
+        NameQuery makeNameQuery( string_view name ) const { return { name, _nameCase }; }
 
         /**
          * @brief 이름 @p name 이 @p pItem 을 가리키게 색인에 적습니다. 빈 이름은 적지 않습니다.
@@ -742,7 +726,7 @@ namespace sw
         }
 
         /** @brief @p lhs 가 @p rhs 보다 앞이면 true 입니다(정렬 값, 같으면 이름). */
-        static bool isBefore( const internal::RegistrationEntryKey& lhs, const internal::RegistrationEntryKey& rhs )
+        static bool isBefore( const EntryKey& lhs, const EntryKey& rhs )
         {
             if ( lhs._order != rhs._order )
                 return lhs._order < rhs._order;
@@ -750,25 +734,29 @@ namespace sw
         }
 
     private:
-        using NameIndex   = unordered_map<string, T*, internal::RegistrationNameHash, internal::RegistrationNameEqual>;
-        using EntryKey    = internal::RegistrationEntryKey;
-        using ShadowEntry = internal::RegistrationShadowEntry<T>;
+        /** @brief 교체 등록(`addOverride`)에 이름을 내주고 보관된 옛 항목 하나입니다. */
+        struct ShadowEntry
+        {
+            T*       _pItem;
+            EntryKey _key;
+        };
+        using NameIndex = unordered_map<string, T*, NameHash, NameEqual>;
 
-        vector<T*>                              _listItem;          ///< 항목(순서대로). 훑기(`getItems`)가 포인터만 이어 읽도록 이름 · 정렬 값과 따로 둔다
-        vector<EntryKey>                        _listKey;           ///< 항목마다 올릴 때 복사한 이름 · 정렬 값(같은 인덱스)
-        vector<T*>                              _listKeptItem;      ///< 키우기 전 저장소(`keepStorageBeforeGrowth`). 보관 중이 아니면 비고 용량도 없다
-        vector<EntryKey>                        _listKeptKey;       ///< 키우기 전 저장소의 이름 · 정렬 값
-        vector<ShadowEntry>                     _listShadow;        ///< 리로드의 교체 등록에 이름을 내준 옛 항목(옛 이미지가 내려갈 때까지 보관)
-        NameIndex                               _mapNameToItem;     ///< 이름 → 항목(빈 이름은 없다). `findByName` 이 한 번 찾는다
-        NameIndex                               _mapKeptNameToItem; ///< 키우기 전 저장소의 이름 색인(`_listKeptItem` 과 같은 때 보관한다)
-        RegistrationOrder                       _order;             ///< 늘어놓는 순서
-        TextCase                                _nameCase;          ///< 이름 비교가 대소문자를 보는지
-        uint32                                  _generation;        ///< `getGeneration`
-        atomic<uint32>                          _removalGeneration; ///< `getRemovalGeneration`
-        uint8                                   _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
-        vector<internal::RegistrationOwnedItem> _listOwned;         ///< 목록이 소유한 항목(`addOwnedLogged` · `addOverride`). 순서 없음
+        vector<T*>          _listItem;          ///< 항목(순서대로). 훑기(`getItems`)가 포인터만 이어 읽도록 이름 · 정렬 값과 따로 둔다
+        vector<EntryKey>    _listKey;           ///< 항목마다 올릴 때 복사한 이름 · 정렬 값(같은 인덱스)
+        vector<T*>          _listKeptItem;      ///< 키우기 전 저장소(`keepStorageBeforeGrowth`). 보관 중이 아니면 비고 용량도 없다
+        vector<EntryKey>    _listKeptKey;       ///< 키우기 전 저장소의 이름 · 정렬 값
+        vector<ShadowEntry> _listShadow;        ///< 리로드의 교체 등록에 이름을 내준 옛 항목(옛 이미지가 내려갈 때까지 보관)
+        NameIndex           _mapNameToItem;     ///< 이름 → 항목(빈 이름은 없다). `findByName` 이 한 번 찾는다
+        NameIndex           _mapKeptNameToItem; ///< 키우기 전 저장소의 이름 색인(`_listKeptItem` 과 같은 때 보관한다)
+        RegistrationOrder   _order;             ///< 늘어놓는 순서
+        TextCase            _nameCase;          ///< 이름 비교가 대소문자를 보는지
+        uint32              _generation;        ///< `getGeneration`
+        atomic<uint32>      _removalGeneration; ///< `getRemovalGeneration`
+        uint8               _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
+        vector<OwnedItem>   _listOwned;         ///< 목록이 소유한 항목(`addOwnedLogged` · `addOverride`). 순서 없음
         /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<T*> _subscriptions;
+        Subscription::Target<T> _subscriptionTarget;
     };
 
     /** @brief 배포에 없는 개발 목록(`RegistrationList<build::PresentInDev<T>>`)입니다. 저장 · 전역 열거가 없고 늘 비었다(`build::AbsentInShipping`). */
@@ -784,26 +772,6 @@ namespace sw
     };
 
     /**
-     * @class LockedRegistrationListBase
-     * @brief 항목 형식을 모르고 "그 항목이 아직 올라 있는가" 를 묻는 면입니다 — 항목이 만든 값을 쥔 쪽(`RegisteredParams`)이 항목 형식마다의 함수 표 없이 묻는다.
-     */
-    class LockedRegistrationListBase
-    {
-    public:
-        LockedRegistrationListBase( const LockedRegistrationListBase& )            = delete;
-        LockedRegistrationListBase& operator=( const LockedRegistrationListBase& ) = delete;
-
-        /** @brief 항목이 빠질 때만 오르는 번호입니다(잠금 없이 읽는다). */
-        virtual uint32 getRemovalGeneration() const = 0;
-        /** @brief 그 주소의 항목이 지금 올라 있는지입니다(잠금 · 훑기 — 번호가 바뀐 뒤에만 부른다). */
-        virtual bool containsAddress( const void* pItem ) const = 0;
-
-    protected:
-        LockedRegistrationListBase()  = default;
-        ~LockedRegistrationListBase() = default;
-    };
-
-    /**
      * @class LockedRegistrationList
      * @brief 자기 잠금을 든 `RegistrationList` 입니다. 모듈 로더 스레드의 정적 등록자와 런타임 조회가 겹치는 정적 등록 표(로컬 저장 바닥 · SQL 드라이버)가 쓴다.
      * @details 표마다 "잠금 + 목록 + 함수 정적 홀더" 를 손으로 짜던 것을 한 벌로 둔다 — 잠금이 목록 옆에 있어야 둘이 함께 정적 초기화 순서를 타지 않는다.
@@ -811,19 +779,18 @@ namespace sw
      * @tparam kDuplicatePolicy 안의 `RegistrationList` 의 겹침 정책입니다.
      */
     template <typename T, DuplicateNamePolicy kDuplicatePolicy>
-    class LockedRegistrationList final : public LockedRegistrationListBase
+    class LockedRegistrationList final
     {
     public:
         /** @brief `subscribe` 의 구독이 풀렸을 때 부르는 함수입니다(이 목록이 잠금을 잡고 뺀다). */
-        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
+        using ReleaseFunction = typename Subscription::Target<T>::ReleaseFunction;
 
         /** @brief 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자)입니다. */
         template <typename... TArgs>
         explicit LockedRegistrationList( TArgs&&... args )
-            : LockedRegistrationListBase{}
-            , _mutex{}
+            : _mutex{}
             , _list{ std::forward<TArgs>( args )... }
-            , _subscriptions{ SW_DELEGATE_METHOD( ReleaseFunction, &LockedRegistrationList::removeReleased, this ) }
+            , _subscriptionTarget{ SW_DELEGATE_METHOD( ReleaseFunction, &LockedRegistrationList::removeReleased, this ) }
         {
         }
 
@@ -860,7 +827,7 @@ namespace sw
         {
             if ( addOrLogError( pItem, pWhat, name, order ) != RegistrationResult::Added )
                 return {};
-            return _subscriptions.issue( pItem ); // 잠금 밖이다 — 그 사이 다른 스레드가 뺐으면 이 구독의 빼기는 할 일이 없다
+            return _subscriptionTarget.makeSubscription( pItem ); // 잠금 밖이다 — 그 사이 다른 스레드가 뺐으면 이 구독의 빼기는 할 일이 없다
         }
         /** @brief 잠금을 잡고 `RegistrationList::contains` 를 봅니다. */
         bool contains( const T* pItem ) const
@@ -887,8 +854,7 @@ namespace sw
             return _list.joinNames( separator );
         }
         /** @brief `RegistrationList::getRemovalGeneration` 입니다. 잠금 없이 읽는다 — 빠질 때만 오른다. */
-        uint32 getRemovalGeneration() const override { return _list.getRemovalGeneration(); }
-        bool   containsAddress( const void* pItem ) const override { return contains( static_cast<const T*>( pItem ) ); }
+        uint32 getRemovalGeneration() const { return _list.getRemovalGeneration(); }
 
     private:
         /** @brief 잠금을 잡고 `RegistrationList::add` 하고, 거절 로그는 놓은 뒤에 남깁니다(`RegistrationList::addOrLogError` 와 같은 글). */
@@ -917,102 +883,22 @@ namespace sw
         mutable mutex                         _mutex;
         RegistrationList<T, kDuplicatePolicy> _list;
         /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
-        SubscriptionList<T*> _subscriptions;
-    };
-
-    /**
-     * @class LockedRegistrationListWithRejected
-     * @brief 본 목록과, 본 목록이 받지 못한 항목을 담는 거절 목록을 한 잠금 · 한 객체에 든 정적 등록 표입니다(`AssetTypeRegistry`).
-     * @details 등록자를 내리면 거절 목록의 항목을 본 목록에 다시 올리므로 두 목록의 수명이 엮인다. 두 목록을 따로 함수 정적으로 두면 먼저 선 쪽이 늦게 죽어서,
-     *          거절 목록이 나중에 서면 프로세스 끝에 등록자가 죽은 거절 목록을 훑는다(ASan heap-use-after-free). 한 객체의 멤버로 두면 함께 서고 함께 죽는다.
-     *          두 목록은 `withLock` 안에서만 만진다. 올리기는 `subscribe` 이고 그 구독이 등록(본 목록이든 거절 목록이든)을 소유한다.
-     */
-    template <typename T>
-    class LockedRegistrationListWithRejected final
-    {
-    public:
-        /** @brief `subscribe` 의 구독이 풀렸을 때 그 항목으로 부르는 주인의 함수입니다. 잠금은 풀려 있어 주인이 `withLock` 으로 빼고 거절 목록을 다시 올린다. */
-        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
-
-        /**
-         * @param onRelease 구독이 풀리면 부르는 주인의 함수입니다.
-         * @param pRejectedListName 거절 목록이 전역 열거에 나오는 이름입니다. 문자열 리터럴이어야 합니다.
-         * @param args 본 목록의 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자)입니다.
-         */
-        template <typename... TArgs>
-        LockedRegistrationListWithRejected( const ReleaseFunction& onRelease, const utf8* pRejectedListName, TArgs&&... args )
-            : _mutex{}
-            , _list{ std::forward<TArgs>( args )... }
-            , _listRejected{ pRejectedListName }
-            , _subscriptions{ onRelease }
-        {
-        }
-
-        /**
-         * @brief 잠금을 잡고 @p add( 본 목록, 거절 목록 ) 으로 @p pItem 을 두 목록 가운데 하나에 넣은 뒤, 그 등록을 소유하는 구독을 돌려줍니다.
-         * @details 거절 목록에 든 항목도 구독을 받는다. 막은 쪽이 내려가면 다시 올라가므로, 풀릴 때 두 목록 어디서든 빼야 한다.
-         *          null 이거나 이미 두 목록 가운데 하나에 있으면 @p add 를 부르지 않고 빈 구독이다. 먼저 받은 구독이 쥐어, 둘째가 놓아도 그 등록이 남는다.
-         */
-        template <typename TFunction>
-        [[nodiscard]] Subscription subscribe( T* pItem, TFunction&& add )
-        {
-            {
-                scoped_lock<mutex> lock{ _mutex };
-                const bool         bAlreadyHeld = pItem == nullptr || _list.contains( pItem ) || _listRejected.contains( pItem );
-                if ( bAlreadyHeld )
-                    return {};
-                add( _list, _listRejected );
-            }
-            return _subscriptions.issue( pItem ); // 잠금 밖이다 — 해제 함수가 잠금을 잡는다
-        }
-
-        LockedRegistrationListWithRejected( const LockedRegistrationListWithRejected& )            = delete;
-        LockedRegistrationListWithRejected& operator=( const LockedRegistrationListWithRejected& ) = delete;
-
-        /** @brief 잠금을 잡고 @p function( 본 목록, 거절 목록 ) 을 부릅니다. 그 반환값을 돌려줍니다. */
-        template <typename TFunction>
-        decltype( auto ) withLock( TFunction&& function )
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            return function( _list, _listRejected );
-        }
-
-        /** @brief 잠금을 잡고 @p function( const 본 목록, const 거절 목록 ) 을 부릅니다. */
-        template <typename TFunction>
-        decltype( auto ) withLock( TFunction&& function ) const
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            return function( static_cast<const RegistrationList<T>&>( _list ), static_cast<const RegistrationList<T>&>( _listRejected ) );
-        }
-
-        /** @brief 잠금을 잡고 본 목록에서 `RegistrationList::findByName` 합니다. */
-        T* findByName( string_view name ) const
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            return _list.findByName( name );
-        }
-
-    private:
-        mutable mutex       _mutex;
-        RegistrationList<T> _list;
-        RegistrationList<T> _listRejected;
-        /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
-        SubscriptionList<T*> _subscriptions;
+        Subscription::Target<T> _subscriptionTarget;
     };
 } // namespace sw
 
 /**
  * @brief 정적 등록 목록을 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서 — 이미지마다 하나라 헤더에 두지 않는다).
  * @details 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 서고, 등록자보다 늦게 사라진다. 함수 정적 가변 변수는 이 매크로와
- *          `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_REGISTRATION_SLOT` · `SW_DEFINE_REGISTRATION_CHAIN`(할당 없는 침입형 사슬) 으로만 둔다(린트 `code-patterns` 의 mutableStatics) — 나머지 런타임 상태 · 정책 · 신호는 엔진 · 에디터 서브시스템이 든다.
+ *          `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_SUBSCRIPTION_TARGET`(하나만 받는 대상) · `SW_DEFINE_REGISTRATION_CHAIN`(할당 없는 침입형 사슬) 으로만 둔다(린트 `code-patterns` 의 mutableStatics) — 나머지 런타임 상태 · 정책 · 신호는 엔진 · 에디터 서브시스템이 든다.
  *          클래스 안에서는 앞에 `static` 을 붙인다(`static SW_DEFINE_REGISTRATION_LIST( getList, ... )`).
  * @param T 항목 형식, 또는 겹침 정책을 고른 목록 형식의 별칭(`using FatalList = RegistrationList<Item, DuplicateNamePolicy::Fatal>;`). 매크로 인자에는 쉼표를 둘 수 없어 별칭으로 받는다.
  *          나머지 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자 · 해제 함수)입니다.
  */
 #define SW_DEFINE_REGISTRATION_LIST( getName, T, ... )                          \
-    ::sw::internal::RegistrationListTypeOf<T>& getName()                        \
+    ::sw::RegistrationListBase::ListTypeOf<T>& getName()                        \
     {                                                                           \
-        static ::sw::internal::RegistrationListTypeOf<T> s_list{ __VA_ARGS__ }; \
+        static ::sw::RegistrationListBase::ListTypeOf<T> s_list{ __VA_ARGS__ }; \
         return s_list;                                                          \
     }
 
@@ -1025,15 +911,4 @@ namespace sw
     {                                                                 \
         static ::sw::LockedRegistrationList<T> s_list{ __VA_ARGS__ }; \
         return s_list;                                                \
-    }
-
-/**
- * @brief 본 목록과 거절 목록을 한 객체에 든 정적 표(`LockedRegistrationListWithRejected`)를 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서).
- * @details 나머지 인자는 구독 해제 함수 · 거절 목록 이름, 그 뒤로 본 목록의 생성자 인자입니다.
- */
-#define SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getName, T, ... )       \
-    ::sw::LockedRegistrationListWithRejected<T>& getName()                        \
-    {                                                                             \
-        static ::sw::LockedRegistrationListWithRejected<T> s_list{ __VA_ARGS__ }; \
-        return s_list;                                                            \
     }

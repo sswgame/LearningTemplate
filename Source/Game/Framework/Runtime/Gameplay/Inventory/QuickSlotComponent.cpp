@@ -26,7 +26,7 @@ namespace sw
     QuickSlotComponent::QuickSlotComponent( GameObject& owner )
         : Component{ owner }
         , _lastResult{ QuickSlotResult::None }
-        , _weakRefSource{}
+        , _subscriptionTarget{}
     {
         setCanEverTick( false );
     }

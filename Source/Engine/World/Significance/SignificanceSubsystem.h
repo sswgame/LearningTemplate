@@ -12,7 +12,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -84,13 +84,13 @@ namespace sw
         void          releasePolicy( uint64 id );
 
     private:
-        GameObjectManager&   _manager;
-        vector<Registration> _listPolicy;
-        vector<float3>       _listSource;      ///< 프레임 안에서만 쓰는 작업 목록
-        vector<float3>       _listFrameSource; ///< `addFrameSource` 로 받아 다음 갱신이 가져간다
-        vector<Entry>        _listEntry;
-        vector<uint32>       _listTierCount;
-        uint64               _nextPolicyID;
-        SubscriptionList<>   _subscriptions; ///< 맨 끝에 둔다 — 먼저 닫혀 해제 함수가 산 멤버만 본다
+        GameObjectManager&           _manager;
+        vector<Registration>         _listPolicy;
+        vector<float3>               _listSource;      ///< 프레임 안에서만 쓰는 작업 목록
+        vector<float3>               _listFrameSource; ///< `addFrameSource` 로 받아 다음 갱신이 가져간다
+        vector<Entry>                _listEntry;
+        vector<uint32>               _listTierCount;
+        uint64                       _nextPolicyID;
+        Subscription::Target<uint64> _subscriptionTarget; ///< 맨 끝에 둔다 — 먼저 닫혀 해제 함수가 산 멤버만 본다
     };
 } // namespace sw

@@ -8,7 +8,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -151,8 +151,8 @@ namespace sw
          * @brief 멈춰 둡니다 — 구독이 하나라도 살아 있는 동안 의도를 버리고 제자리(수평 속도 0)입니다. 자기 오브젝트의 틱이나 틱 밖 게임 스레드에서 부릅니다.
          * @details 멈추는 까닭(적의 단계 · 입력 초점 …)이 여럿이어도 저마다 자기 구독만 풀어, 남이 멈춘 것을 풀지 않는다(`CharacterControllerComponent::suspend` 와 같은 모양).
          */
-        [[nodiscard]] Subscription suspend() { return _suspensionCounter.issue(); }
-        bool                       isSuspended() const { return _suspensionCounter.hasLiveSubscription(); }
+        [[nodiscard]] Subscription suspend() { return _suspensionTarget.makeSubscription(); }
+        bool                       isSuspended() const { return _suspensionTarget.hasSubscription(); }
 
         /** @brief 발 자리입니다. */
         AbsolutePosition getFeetPosition() const { return AbsolutePosition{ _position }; }
@@ -201,6 +201,6 @@ namespace sw
         uint8                  _bNetDriven : 1;
         [[maybe_unused]] uint8 _reserved   : 6;
         PROPERTY( NoSave )
-        SubscriptionCounter _suspensionCounter; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        Subscription::Target<> _suspensionTarget; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };
 } // namespace sw

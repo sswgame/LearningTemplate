@@ -50,7 +50,7 @@ namespace sw
             if ( pAutoRegister->_pIsNeeded != nullptr && pAutoRegister->_pIsNeeded() == false )
                 continue; // 이 프로세스가 쓰지 않는 값이다. 칸이 비어 있어 부르면 멈춘다
             shared_ptr<const void> pValue  = pAutoRegister->_pLoad( *_defaultAssets );
-            Subscription           binding = pValue != nullptr ? pAutoRegister->_slot.bind( pValue.get(), "Engine default settings" ) : Subscription{};
+            Subscription           binding = pValue != nullptr ? RegistrationUtil::bindOrLogError( pAutoRegister->_target, pValue.get(), "Engine default settings" ) : Subscription{};
             if ( binding.isActive() == false )
             {
                 SW_LOG_ERROR_ID( "EngineDefaultAssets.DefaultSettingsCould", "Engine startup settings of '%#' could not be loaded (the reason is logged above)", moduleName );

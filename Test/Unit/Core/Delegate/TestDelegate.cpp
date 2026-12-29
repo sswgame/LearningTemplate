@@ -1,13 +1,14 @@
 #include "pch.h"
 
-#include "Core/Concurrency/Futex.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/Futex.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/LockedMulticastDelegate.h"
-#include "Core/Delegate/SubscriptionList.h"
-#include "Core/Delegate/WeakRef.h"
+#include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/WeakRef.h"
 #include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -16,8 +17,8 @@
 
 namespace sw
 {
-    /** @struct MulticastDelegateImplTestAccess @brief `MulticastDelegateImpl` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MulticastDelegateImplTestAccess
+    /** @struct MulticastDelegateTestAccess @brief `MulticastDelegate` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MulticastDelegateTestAccess
     {
         template <typename Object, typename... Args>
         static decltype( auto ) broadcastSnapshot( Object& self, Args&&... args )
@@ -108,113 +109,76 @@ namespace
         }
     };
 
-    /** @brief 구독을 내고 풀린 수를 세는 출처입니다(여러 스레드가 동시에 만들고 푸는 목록 잠금 확인용). */
-    class CountingSubscriptionSourceImpl : public sw::SubscriptionSource
+    /** @brief 구독을 내고 풀린 수를 세는 주인입니다(여러 스레드가 동시에 만들고 푸는 목록 잠금 확인용). */
+    class CountingSubscriptionOwner
     {
     public:
-        CountingSubscriptionSourceImpl()                                                   = default;
-        CountingSubscriptionSourceImpl( const CountingSubscriptionSourceImpl& )            = delete;
-        CountingSubscriptionSourceImpl& operator=( const CountingSubscriptionSourceImpl& ) = delete;
-
-        sw::Subscription issue() { return issueSubscription( _nextID.fetch_add( 1 ) + 1 ); }
-        void             detach( uint64 id ) { detachSubscription( id ); }
+        sw::Subscription subscribe() { return _subscriptionTarget.makeSubscription( _nextID.fetch_add( 1 ) + 1 ); }
+        void             detach( uint64 id ) { _subscriptionTarget.detach( id ); }
         uint32           getReleasedCount() const { return _releasedCount.load(); }
 
-    protected:
-        ~CountingSubscriptionSourceImpl() = default;
-
-    protected:
-        void releaseSubscription( uint64 id ) override
-        {
-            (void)id;
-            _releasedCount.fetch_add( 1 );
-        }
+    private:
+        void releaseSubscription( uint64 ) { _releasedCount.fetch_add( 1 ); }
 
     private:
-        sw::atomic<uint64> _nextID{ 0 };
-        sw::atomic<uint32> _releasedCount{ 0 };
+        sw::atomic<uint64>               _nextID{ 0 };
+        sw::atomic<uint32>               _releasedCount{ 0 };
+        sw::Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( sw::Subscription::Target<uint64>::ReleaseFunction, &CountingSubscriptionOwner::releaseSubscription, this ) };
     };
-    using CountingSubscriptionSource = sw::SubscriptionSourceOf<CountingSubscriptionSourceImpl>;
 
-    class TestSubscriptionSourceImpl;
-    using TestSubscriptionSource = sw::SubscriptionSourceOf<TestSubscriptionSourceImpl>;
+    class TestSubscriptionOwner;
 
-    /** @brief 출처 밖에서 해제를 지켜보는 상태입니다 — 출처가 사라진 뒤에도 테스트가 읽는다. */
+    /** @brief 주인 밖에서 해제를 지켜보는 상태입니다 — 주인이 사라진 뒤에도 테스트가 읽는다. */
     struct ReleaseTestState
     {
-        sw::atomic<uint32>                       _releasedCount{ 0 };
-        sw::atomic<bool>                         _bEntered{ false };           ///< 해제가 `releaseSubscription` 에 들어왔다
-        sw::atomic<bool>                         _bReleaseHeld{ false };       ///< 서 있으면 해제가 안에서 기다린다(진행 중인 해제를 붙잡아 둔다)
-        sw::unique_ptr<TestSubscriptionSource>* _pSourceToDestroy{ nullptr }; ///< 주면 해제 안에서 이 출처를 지운다(자기 해제 안에서 닫기)
+        sw::atomic<uint32>                     _releasedCount{ 0 };
+        sw::atomic<bool>                       _bEntered{ false };          ///< 해제가 `releaseSubscription` 에 들어왔다
+        sw::atomic<bool>                       _bReleaseHeld{ false };      ///< 서 있으면 해제가 안에서 기다린다(진행 중인 해제를 붙잡아 둔다)
+        sw::unique_ptr<TestSubscriptionOwner>* _pOwnerToDestroy{ nullptr }; ///< 주면 해제 안에서 이 주인을 지운다(자기 해제 안에서 닫기)
     };
 
-    /** @brief 해제가 파생 멤버를 만지고, 붙잡기(`ReleaseTestState::_bReleaseHeld`)가 서 있으면 해제 안에서 기다리는 출처입니다. 래퍼(`SubscriptionSourceOf`)가 멤버보다 먼저 닫는다. */
-    class TestSubscriptionSourceImpl : public sw::SubscriptionSource
+    /** @brief 해제가 주인의 멤버를 만지고, 붙잡기(`ReleaseTestState::_bReleaseHeld`)가 서 있으면 해제 안에서 기다리는 주인입니다. 맨 끝 멤버인 대상이 다른 멤버보다 먼저 닫힌다. */
+    class TestSubscriptionOwner
     {
     public:
-        explicit TestSubscriptionSourceImpl( ReleaseTestState& testState )
+        explicit TestSubscriptionOwner( ReleaseTestState& testState )
             : _testState{ testState }
         {
         }
-        TestSubscriptionSourceImpl( const TestSubscriptionSourceImpl& )            = delete;
-        TestSubscriptionSourceImpl& operator=( const TestSubscriptionSourceImpl& ) = delete;
 
-        sw::Subscription issue() { return issueSubscription( ++_nextID ); }
+        sw::Subscription subscribe() { return _subscriptionTarget.makeSubscription( ++_nextID ); }
 
-    protected:
-        ~TestSubscriptionSourceImpl() = default;
-
-    protected:
-        void releaseSubscription( uint64 id ) override
+    private:
+        void releaseSubscription( uint64 )
         {
-            (void)id;
             ReleaseTestState& testState = _testState;
-            _releasedHere.fetch_add( 1 ); // 파생 멤버 — 출처가 소멸한 뒤라면 ASan 이 해제 뒤 사용으로 잡는다
+            _releasedHere.fetch_add( 1 ); // 주인의 멤버 — 주인이 소멸한 뒤라면 ASan 이 해제 뒤 사용으로 잡는다
             testState._bEntered.store( true );
             while ( testState._bReleaseHeld.load() )
             {
                 sw::ThreadUtil::yield();
             }
             testState._releasedCount.fetch_add( 1 );
-            if ( testState._pSourceToDestroy != nullptr )
-                testState._pSourceToDestroy->reset(); // 이 객체를 지운다 — 아래로 멤버를 만지지 않는다
+            if ( testState._pOwnerToDestroy != nullptr )
+                testState._pOwnerToDestroy->reset(); // 이 객체를 지운다 — 아래로 멤버를 만지지 않는다
         }
 
     private:
-        ReleaseTestState&      _testState;
-        uint64             _nextID{ 0 };
-        sw::atomic<uint32> _releasedHere{ 0 };
+        ReleaseTestState&                _testState;
+        uint64                           _nextID{ 0 };
+        sw::atomic<uint32>               _releasedHere{ 0 };
+        sw::Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( sw::Subscription::Target<uint64>::ReleaseFunction, &TestSubscriptionOwner::releaseSubscription, this ) };
     };
 
-    /** @brief 래퍼(`SubscriptionSourceOf`) 없이 공개 소멸자를 둔 파생입니다. 닫기는 private 이라 부를 수 없다(자식 역할 `OpenSourceChild` 만 쓴다 — 기반 소멸자가 멈춰야 한다). */
-    class OpenSubscriptionSource final : public sw::SubscriptionSource
-    {
-    public:
-        sw::Subscription issue() { return issueSubscription( 1 ); }
-
-    protected:
-        void releaseSubscription( uint64 id ) override { (void)id; }
-
-    };
-
-    /** @brief 닫기를 빠뜨린 출처의 자식 시한(초) — Debug 의 자식 App 기동(몇 초)을 덮는다. */
-    constexpr sw::Duration kOpenSourceChildTimeout = sw::Duration::fromSeconds( 120 );
-
-    // 출처 구현은 래퍼만 지운다 — 구현을 바로 만들어 지우는 코드는 컴파일되지 않는다(닫기를 빠뜨릴 길이 없다).
-    static_assert( std::is_destructible_v<sw::MulticastDelegateImpl<void()>> == false );
-    static_assert( std::is_destructible_v<sw::LockedMulticastDelegateImpl<void()>> == false );
-    static_assert( std::is_destructible_v<sw::SubscriptionListImpl<uint64>> == false );
-    static_assert( std::is_destructible_v<CountingSubscriptionSourceImpl> == false );
-    static_assert( std::is_destructible_v<sw::MulticastDelegate<void()>> && std::is_nothrow_move_constructible_v<sw::MulticastDelegate<void()>> );
-    static_assert( std::is_destructible_v<sw::SubscriptionList<>> );
+    static_assert( std::is_nothrow_move_constructible_v<sw::MulticastDelegate<void()>> );
 
     /** @brief 약한 참조의 대상입니다(화면이 빌리는 모델 자리). */
     struct WeakRefTarget
     {
-        int32             _value{ 7 };
-        sw::WeakRefSource _weakRefSource;
+        int32                      _value{ 7 };
+        sw::Subscription::Target<> _subscriptionTarget;
 
-        sw::WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+        sw::Subscription::Target<>& getSubscriptionTarget() { return _subscriptionTarget; }
     };
 } // namespace
 
@@ -403,8 +367,8 @@ SW_TEST_CASE( DelegateTest, SubscriberDestroyedFirstRemovesTheEntry )
 }
 
 /**
- * @brief [DelegateTest] 출처가 먼저 사라지면 구독이 무효가 되고, 그 뒤 구독의 소멸 · `reset` 은 아무것도 하지 않는다
- * @details 출처의 침입형 목록이 소멸 때 살아 있는 구독의 출처 칸을 비운다. 비우지 않으면 구독의 소멸이 사라진 출처를 부른다(UAF).
+ * @brief [DelegateTest] 대상이 먼저 사라지면 구독이 무효가 되고, 그 뒤 구독의 소멸 · `reset` 은 아무것도 하지 않는다
+ * @details 대상의 침입형 목록이 소멸 때 살아 있는 구독의 대상 칸을 비운다. 비우지 않으면 구독의 소멸이 사라진 대상을 부른다(UAF).
  */
 SW_TEST_CASE( DelegateTest, SourceDestroyedFirstInvalidatesTheSubscription )
 {
@@ -419,13 +383,13 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedFirstInvalidatesTheSubscription )
     }
     SW_EXPECT_FALSE( first.isActive() );
     SW_EXPECT_FALSE( second.isActive() );
-    first.reset(); // 사라진 출처를 부르지 않아야 한다(ASan · Debug 힙 검사가 잡는다)
+    first.reset(); // 사라진 대상을 부르지 않아야 한다(ASan · Debug 힙 검사가 잡는다)
 }
 
 /**
  * @brief [DelegateTest] 구독을 옮기면 등록이 따라가고, 옮긴 원본의 소멸은 아무것도 풀지 않는다
- * @details 이동은 출처 목록의 자리를 새 객체로 고친다. 고치지 않으면 출처가 사라질 때 옮긴 원본(이미 사라진 지역)의 칸을 쓴다.
- *          `vector<Subscription>` 이 재할당하며 옮기는 경우와 출처 자체를 옮기는 경우도 같이 본다.
+ * @details 이동은 대상 목록의 자리를 새 객체로 고친다. 고치지 않으면 대상이 사라질 때 옮긴 원본(이미 사라진 지역)의 칸을 쓴다.
+ *          `vector<Subscription>` 이 재할당하며 옮기는 경우와 대상 자체를 옮기는 경우도 같이 본다.
  */
 SW_TEST_CASE( DelegateTest, MovingSubscriptionKeepsTheRegistration )
 {
@@ -450,7 +414,7 @@ SW_TEST_CASE( DelegateTest, MovingSubscriptionKeepsTheRegistration )
     multiDel.broadcast();
     SW_EXPECT_EQUAL( 8, callCount );
 
-    // 출처를 옮기면 구독이 새 출처를 가리킨다 — 새 출처에서 풀린다
+    // 대상을 옮기면 구독이 새 대상을 가리킨다 — 새 대상에서 풀린다
     sw::MulticastDelegate<void()> movedSource{ std::move( multiDel ) };
     moved.reset();
     callCount = 0;
@@ -462,23 +426,23 @@ SW_TEST_CASE( DelegateTest, MovingSubscriptionKeepsTheRegistration )
 }
 
 /**
- * @brief [DelegateTest] 여러 스레드가 한 출처의 구독을 동시에 만들고 옮기고 풀어도 목록이 깨지지 않는다(출처의 목록 잠금)
- * @details 로그 리스너처럼 등록 · 해제가 아무 스레드에서나 오는 출처가 쓴다. 목록이 깨지면 풀린 수가 맞지 않거나 출처 소멸이 사라진 구독을 쓴다.
+ * @brief [DelegateTest] 여러 스레드가 한 대상의 구독을 동시에 만들고 옮기고 풀어도 목록이 깨지지 않는다(대상의 목록 잠금)
+ * @details 로그 리스너처럼 등록 · 해제가 아무 스레드에서나 오는 대상이 쓴다. 목록이 깨지면 풀린 수가 맞지 않거나 대상 소멸이 사라진 구독을 쓴다.
  */
 SW_TEST_CASE( DelegateTest, SubscriptionsFromManyThreadsKeepTheListConsistent )
 {
-    constexpr int32            kThreadCount     = 4;
-    constexpr int32            kRoundsPerThread = 500;
-    CountingSubscriptionSource source;
+    constexpr int32           kThreadCount     = 4;
+    constexpr int32           kRoundsPerThread = 500;
+    CountingSubscriptionOwner owner;
     sw::vector<sw::thread>    listWorker;
     for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&source]()
+        listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&owner]()
         {
             for ( int32 round = 0; round < kRoundsPerThread; ++round )
             {
-                sw::Subscription first  = source.issue();
-                sw::Subscription second = source.issue();
+                sw::Subscription first  = owner.subscribe();
+                sw::Subscription second = owner.subscribe();
                 sw::Subscription moved  = std::move( first ); // 옮기기도 이웃을 고친다
                 second.reset();
             }
@@ -488,28 +452,28 @@ SW_TEST_CASE( DelegateTest, SubscriptionsFromManyThreadsKeepTheListConsistent )
     {
         worker.join();
     }
-    SW_EXPECT_EQUAL( static_cast<uint32>( kThreadCount * kRoundsPerThread * 2 ), source.getReleasedCount() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( kThreadCount * kRoundsPerThread * 2 ), owner.getReleasedCount() );
 
-    // 스레드가 끝난 뒤에도 출처는 새 구독을 낸다(목록이 빈 채로 남았다)
-    const sw::Subscription leftover = source.issue();
+    // 스레드가 끝난 뒤에도 대상은 새 구독을 낸다(목록이 빈 채로 남았다)
+    const sw::Subscription leftover = owner.subscribe();
     SW_EXPECT_TRUE( leftover.isActive() );
 }
 
 /**
- * @brief [DelegateTest] 출처가 구독 하나만 무효화하면(한 번 쓰고 끝난 등록) 그 구독만 꺼지고, 그 뒤 풀어도 해제를 부르지 않으며 이웃 구독은 그대로다
+ * @brief [DelegateTest] 대상이 구독 하나만 무효화하면(한 번 쓰고 끝난 등록) 그 구독만 꺼지고, 그 뒤 풀어도 해제를 부르지 않으며 이웃 구독은 그대로다
  */
 SW_TEST_CASE( DelegateTest, DetachingOneSubscriptionLeavesTheOthers )
 {
-    CountingSubscriptionSource source;
-    sw::Subscription           first  = source.issue(); // id 1
-    sw::Subscription           second = source.issue(); // id 2
-    source.detach( 1 );
+    CountingSubscriptionOwner owner;
+    sw::Subscription          first  = owner.subscribe(); // id 1
+    sw::Subscription          second = owner.subscribe(); // id 2
+    owner.detach( 1 );
     SW_EXPECT_FALSE( first.isActive() );
     SW_EXPECT_TRUE( second.isActive() );
     first.reset();
-    SW_EXPECT_EQUAL( 0u, source.getReleasedCount() );
+    SW_EXPECT_EQUAL( 0u, owner.getReleasedCount() );
     second.reset();
-    SW_EXPECT_EQUAL( 1u, source.getReleasedCount() );
+    SW_EXPECT_EQUAL( 1u, owner.getReleasedCount() );
 }
 
 struct ConstListener
@@ -790,8 +754,8 @@ SW_TEST_CASE( DelegateTest, ThirtyTwoByteCallableStaysInline )
     static_assert( sizeof( FourPointerCallable ) == 32 );
     static_assert( sw::Delegate<void()>::kStoresInline<FourPointerCallable> );
 
-    sw::Delegate<void()> source = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, FourPointerCallable{} );
-    sw::Delegate<void()> moved  = std::move( source );
+    sw::Delegate<void()> source        = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, FourPointerCallable{} );
+    sw::Delegate<void()> moved         = std::move( source );
     FourPointerCallable::s_pCalledFrom = nullptr;
     moved();
     const uint8* pBegin  = reinterpret_cast<const uint8*>( &moved );
@@ -810,7 +774,7 @@ SW_TEST_CASE( DelegateTest, FivePointerCallableStaysInlineWithinOneCacheLine )
     static_assert( sizeof( FivePointerCallable ) == 5 * sizeof( void* ) );
     static_assert( sw::Delegate<void()>::kStoresInline<FivePointerCallable> );
 
-    const sw::Delegate<void()> source = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, FivePointerCallable{} );
+    const sw::Delegate<void()> source  = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, FivePointerCallable{} );
     FivePointerCallable::s_pCalledFrom = nullptr;
     source();
     const uint8* pBegin  = reinterpret_cast<const uint8*>( &source );
@@ -840,13 +804,13 @@ SW_TEST_CASE( DelegateTest, BoundStateStructReplacesLargeCapture )
 }
 
 /**
- * @brief [DelegateTest] LockedMulticastDelegate 는 등록 순서대로 부르고, 방송 안에서 자기 구독을 풀어도 멈추지 않으며(자기를 기다리지 않는다) 다음 방송에서 빠진다
+ * @brief [DelegateTest] MulticastDelegate<…, mutex> 는 등록 순서대로 부르고, 방송 안에서 자기 구독을 풀어도 멈추지 않으며(자기를 기다리지 않는다) 다음 방송에서 빠진다
  */
 SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideBroadcastDoesNotWaitForItself )
 {
-    sw::LockedMulticastDelegate<void( int32 )> multiDel;
-    sw::vector<int32>                          listCalled;
-    sw::Subscription                           subscriptionA;
+    sw::MulticastDelegate<void( int32 ), sw::mutex> multiDel;
+    sw::vector<int32>                               listCalled;
+    sw::Subscription                                subscriptionA;
     subscriptionA                  = multiDel.add( sw::Delegate<void( int32 )>::create( [&]( int32 value )
     {
         listCalled.push_back( value );
@@ -894,16 +858,16 @@ SW_TEST_CASE( DelegateTest, MulticastCallsSubscribersUnderTheirMemoryTag )
         outPlain = source.add( sw::Delegate<void()>::create( recordTag ) );
     };
 
-    sw::MulticastDelegate<void()>       multiDel;
-    sw::LockedMulticastDelegate<void()> lockedDel;
-    sw::Subscription                    arrSubscription[4];
+    sw::MulticastDelegate<void()>            multiDel;
+    sw::MulticastDelegate<void(), sw::mutex> lockedDel;
+    sw::Subscription                         arrSubscription[4];
     subscribeBoth( multiDel, arrSubscription[0], arrSubscription[1] );
     subscribeBoth( lockedDel, arrSubscription[2], arrSubscription[3] );
 
     const ScopedMemoryTag callerTag{ MemoryTag::Scene };
     multiDel.broadcast();
     expectTags();
-    sw::MulticastDelegateImplTestAccess::broadcastSnapshot( multiDel );
+    sw::MulticastDelegateTestAccess::broadcastSnapshot( multiDel );
     expectTags();
     lockedDel.broadcast();
     expectTags();
@@ -911,20 +875,20 @@ SW_TEST_CASE( DelegateTest, MulticastCallsSubscribersUnderTheirMemoryTag )
 }
 
 /**
- * @brief [DelegateTest] LockedMulticastDelegate 의 해제 둘이 한 방송과 겹쳐도 그 방송이 풀린 리스너를 부르지 않는다. 실행 중이 아닌 리스너의 해제는 방송이 끝나기를 기다리지 않는다
+ * @brief [DelegateTest] MulticastDelegate<…, mutex> 의 해제 둘이 한 방송과 겹쳐도 그 방송이 풀린 리스너를 부르지 않는다. 실행 중이 아닌 리스너의 해제는 방송이 끝나기를 기다리지 않는다
  * @details 방송 X 가 첫 리스너에서 멈춘 사이 다른 스레드가 L1 · L2 를 차례로 풀고 주인이 리스너를 파괴한다. X 가 이어 가도 L1 · L2 는 사본에 남은 채 건너뛴다(풀림 표시).
- *          방송 전체를 기다리던 때는 두 해제가 X 가 끝나야 돌아왔고, 그 기다림이 두 출처 사이에서 서로 물렸다(감사 F).
+ *          방송 전체를 기다리던 때는 두 해제가 X 가 끝나야 돌아왔고, 그 기다림이 두 대상 사이에서 서로 물렸다(감사 F).
  */
 SW_TEST_CASE( DelegateTest, LockedMulticastReleasedListenersAreSkippedByAnEarlierBroadcast )
 {
-    sw::LockedMulticastDelegate<void( int32 )> multiDel;
-    sw::atomic<uint32>                         latch{ 0 }; // 1 이 되면 멈춘 방송이 이어 간다
-    sw::atomic<bool>                           bBlocked{ false };
-    sw::atomic<bool>                           bFirstAlive{ true };
-    sw::atomic<bool>                           bSecondAlive{ true };
-    sw::atomic<uint32>                         firstCallCount{ 0 };
-    sw::atomic<uint32>                         calledAfterDestroy{ 0 };
-    sw::Subscription                           blockingSubscription = multiDel.add( sw::Delegate<void( int32 )>::create( [&]( int32 value )
+    sw::MulticastDelegate<void( int32 ), sw::mutex> multiDel;
+    sw::atomic<uint32>                              latch{ 0 }; // 1 이 되면 멈춘 방송이 이어 간다
+    sw::atomic<bool>                                bBlocked{ false };
+    sw::atomic<bool>                                bFirstAlive{ true };
+    sw::atomic<bool>                                bSecondAlive{ true };
+    sw::atomic<uint32>                              firstCallCount{ 0 };
+    sw::atomic<uint32>                              calledAfterDestroy{ 0 };
+    sw::Subscription                                blockingSubscription = multiDel.add( sw::Delegate<void( int32 )>::create( [&]( int32 value )
     {
         if ( value != 1 )
             return;
@@ -934,7 +898,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleasedListenersAreSkippedByAnEarlie
             sw::Futex::wait( latch, 0u );
         }
     } ) );
-    const auto                                 makeListener         = [&calledAfterDestroy]( sw::atomic<bool>& bAlive, sw::atomic<uint32>* pCallCount )
+    const auto                                      makeListener         = [&calledAfterDestroy]( sw::atomic<bool>& bAlive, sw::atomic<uint32>* pCallCount )
     {
         return sw::Delegate<void( int32 )>::create( [&bAlive, pCallCount, &calledAfterDestroy]( int32 )
         {
@@ -960,7 +924,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleasedListenersAreSkippedByAnEarlie
         bSecondAlive.store( false );
     } };
     // L1 · L2 는 실행 중이 아니다 — 두 해제는 X 가 멈춰 있는 동안 돌아온다
-    const bool  bReleasedWhileBlocked = sw::test::TestRunner::waitUntil( [&bSecondAlive]()
+    const bool bReleasedWhileBlocked = sw::test::TestRunner::waitUntil( [&bSecondAlive]()
     { return bSecondAlive.load() == false; } );
     SW_EXPECT_TRUE( bReleasedWhileBlocked );
     SW_EXPECT_EQUAL( 0u, firstCallCount.load() );
@@ -983,12 +947,12 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleasedListenersAreSkippedByAnEarlie
  */
 SW_TEST_CASE( DelegateTest, LockedMulticastReleaseDuringRemoveAllWaitsForTheRunningListener )
 {
-    constexpr sw::Duration                     kReturnedEarly = sw::Duration::fromMilliseconds( 200 );
-    sw::LockedMulticastDelegate<void( int32 )> multiDel;
-    sw::atomic<uint32>                         latch{ 0 }; // 1 이 되면 멈춘 리스너가 이어 간다
-    sw::atomic<bool>                           bBlocked{ false };
-    sw::atomic<uint32>                         returnedCount{ 0 };
-    sw::Subscription                           subscription = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&bBlocked, &latch]( int32 )
+    constexpr sw::Duration                          kReturnedEarly = sw::Duration::fromMilliseconds( 200 );
+    sw::MulticastDelegate<void( int32 ), sw::mutex> multiDel;
+    sw::atomic<uint32>                              latch{ 0 }; // 1 이 되면 멈춘 리스너가 이어 간다
+    sw::atomic<bool>                                bBlocked{ false };
+    sw::atomic<uint32>                              returnedCount{ 0 };
+    sw::Subscription                                subscription = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&bBlocked, &latch]( int32 )
     {
         bBlocked.store( true );
         while ( latch.load() == 0 )
@@ -996,7 +960,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseDuringRemoveAllWaitsForTheRunn
             sw::Futex::wait( latch, 0u );
         }
     } ) );
-    sw::thread broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&multiDel]()
+    sw::thread                                      broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&multiDel]()
     { multiDel.broadcast( 1 ); } };
     SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bBlocked]()
     { return bBlocked.load(); } ) );
@@ -1040,21 +1004,21 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseDuringRemoveAllWaitsForTheRunn
 }
 
 /**
- * @brief [DelegateTest] 한 LockedMulticastDelegate 의 방송 안에서 다른 출처의 구독을 풀 때, 다른 스레드가 그 리스너를 부르는 중이면 돌아올 때까지 기다린다
- * @details 방송 중 표시가 시그니처마다 하나면 다른 출처의 해제도 기다리지 않아, 해제가 돌아온 뒤에도 리스너가 파괴된 주인 안에서 돈다.
+ * @brief [DelegateTest] 한 MulticastDelegate<…, mutex> 의 방송 안에서 다른 대상의 구독을 풀 때, 다른 스레드가 그 리스너를 부르는 중이면 돌아올 때까지 기다린다
+ * @details 방송 중 표시가 시그니처마다 하나면 다른 대상의 해제도 기다리지 않아, 해제가 돌아온 뒤에도 리스너가 파괴된 주인 안에서 돈다.
  *          "기다렸다" 는 짧은 시한 뒤에 리스너를 풀어 본다(느린 기계에서 결함을 놓칠 수는 있어도 옳은 구현이 지지는 않는다).
  */
 SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsWhileThatListenerRuns )
 {
-    constexpr sw::Duration                     kReleaseReturnedEarly = sw::Duration::fromMilliseconds( 200 );
-    sw::LockedMulticastDelegate<void( int32 )> outer;
-    sw::LockedMulticastDelegate<void( int32 )> other;
-    sw::atomic<uint32>                         latch{ 0 }; // 1 이 되면 멈춘 리스너가 이어 간다
-    sw::atomic<bool>                           bBlocked{ false };
-    sw::atomic<bool>                           bListenerAlive{ true };
-    sw::atomic<bool>                           bReleaseReturned{ false };
-    sw::atomic<uint32>                         calledAfterDestroy{ 0 };
-    sw::Subscription                           listenerSubscription = other.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&bBlocked, &latch, &bListenerAlive, &calledAfterDestroy]( int32 )
+    constexpr sw::Duration                          kReleaseReturnedEarly = sw::Duration::fromMilliseconds( 200 );
+    sw::MulticastDelegate<void( int32 ), sw::mutex> outer;
+    sw::MulticastDelegate<void( int32 ), sw::mutex> other;
+    sw::atomic<uint32>                              latch{ 0 }; // 1 이 되면 멈춘 리스너가 이어 간다
+    sw::atomic<bool>                                bBlocked{ false };
+    sw::atomic<bool>                                bListenerAlive{ true };
+    sw::atomic<bool>                                bReleaseReturned{ false };
+    sw::atomic<uint32>                              calledAfterDestroy{ 0 };
+    sw::Subscription                                listenerSubscription = other.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&bBlocked, &latch, &bListenerAlive, &calledAfterDestroy]( int32 )
     {
         bBlocked.store( true );
         while ( latch.load() == 0 )
@@ -1064,12 +1028,12 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsWhi
         if ( bListenerAlive.load() == false ) // 해제가 먼저 돌아왔다면 파괴된 주인 안이다
             calledAfterDestroy.fetch_add( 1 );
     } ) );
-    sw::thread                                broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&other]()
+    sw::thread                                      broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&other]()
     { other.broadcast( 1 ); } };
     SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bBlocked]()
     { return bBlocked.load(); } ) );
 
-    sw::thread            unblockWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
+    sw::thread             unblockWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         (void)sw::test::TestRunner::waitUntil( [&bReleaseReturned]()
         { return bReleaseReturned.load(); }, kReleaseReturnedEarly );
@@ -1092,8 +1056,8 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsWhi
 }
 
 /**
- * @brief [DelegateTest] 두 스레드가 서로의 방송 안에서 상대 출처의 다른 구독을 풀어도 멈추지 않는다(감사 F)
- * @details 스레드 A 는 A 출처를 방송하는 리스너 안에서 B 출처의 구독을, 스레드 B 는 B 출처를 방송하는 리스너 안에서 A 출처의 구독을 푼다. 둘은 서로 리스너 안에
+ * @brief [DelegateTest] 두 스레드가 서로의 방송 안에서 상대 대상의 다른 구독을 풀어도 멈추지 않는다(감사 F)
+ * @details 스레드 A 는 A 대상을 방송하는 리스너 안에서 B 대상의 구독을, 스레드 B 는 B 대상을 방송하는 리스너 안에서 A 대상의 구독을 푼다. 둘은 서로 리스너 안에
  *          들어온 것을 본 뒤에 푼다. 방송 전체를 기다리던 때는 서로의 방송이 끝나기를 끝없이 기다렸다. 풀린 리스너는 뒤 방송이 부르지 않는다.
  *          지면 두 스레드가 멈춘 채 남으므로 상태를 공유 소유로 두고 스레드를 떼어 낸다(케이스는 시한 안에 실패로 끝난다).
  */
@@ -1101,12 +1065,12 @@ SW_TEST_CASE( DelegateTest, LockedMulticastMutualReleaseInsideEachOthersBroadcas
 {
     struct Side
     {
-        sw::LockedMulticastDelegate<void( int32 )> _delegate;
-        sw::Subscription                           _releasingSubscription; ///< 먼저 불리는 리스너 — 상대 출처의 `_victimSubscription` 을 푼다
-        sw::Subscription                           _victimSubscription;    ///< 뒤에 불리는 리스너 — 상대가 푼다
-        sw::atomic<uint32>                         _victimCallCount{ 0 };
-        sw::atomic<bool>                           _bInsideListener{ false };
-        sw::atomic<bool>                           _bDone{ false };
+        sw::MulticastDelegate<void( int32 ), sw::mutex> _delegate;
+        sw::Subscription                                _releasingSubscription; ///< 먼저 불리는 리스너 — 상대 대상의 `_victimSubscription` 을 푼다
+        sw::Subscription                                _victimSubscription;    ///< 뒤에 불리는 리스너 — 상대가 푼다
+        sw::atomic<uint32>                              _victimCallCount{ 0 };
+        sw::atomic<bool>                                _bInsideListener{ false };
+        sw::atomic<bool>                                _bDone{ false };
     };
     struct MutualState
     {
@@ -1139,7 +1103,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastMutualReleaseInsideEachOthersBroadcas
         pState->_sideB._delegate.broadcast( 1 );
         pState->_sideB._bDone.store( true );
     } };
-    const bool  bFinished = sw::test::TestRunner::waitUntil( [&pState]()
+    const bool bFinished = sw::test::TestRunner::waitUntil( [&pState]()
     { return pState->_sideA._bDone.load() && pState->_sideB._bDone.load(); }, sw::Duration::fromSeconds( 5 ) );
     SW_EXPECT_TRUE_MSG( bFinished, "두 방송이 서로의 구독 해제를 기다리며 멈췄다" );
     if ( bFinished == false )
@@ -1164,22 +1128,22 @@ SW_TEST_CASE( DelegateTest, LockedMulticastMutualReleaseInsideEachOthersBroadcas
 }
 
 /**
- * @brief [DelegateTest] LockedMulticastDelegate 의 방송 사본은 등록을 함께 들 뿐 델리게이트를 복사하지 않고, 해제가 돌아오면 붙잡은 값이 지워져 있다
+ * @brief [DelegateTest] MulticastDelegate<…, mutex> 의 방송 사본은 등록을 함께 들 뿐 델리게이트를 복사하지 않고, 해제가 돌아오면 붙잡은 값이 지워져 있다
  * @details 걸기 · 풀기마다 목록을 통째로 복사하던 때는 사본마다 붙잡은 값의 사본이 하나씩 더 살았다(감사 E). 모듈이 내려간 뒤 붙잡은 값이 남으면 그 소멸자가 사라진 코드를 부른다.
  */
 SW_TEST_CASE( DelegateTest, LockedMulticastKeepsOneCaptureAndDestroysItOnRelease )
 {
     DelegateLiveCapture::s_liveCount = 0;
     {
-        sw::LockedMulticastDelegate<void()> multiDel;
-        DelegateLiveCapture                 capture;
-        int32                               callCount    = 0;
-        sw::Subscription                    subscription = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [capture, &callCount]()
+        sw::MulticastDelegate<void(), sw::mutex> multiDel;
+        DelegateLiveCapture                      capture;
+        int32                                    callCount    = 0;
+        sw::Subscription                         subscription = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [capture, &callCount]()
         {
             (void)capture;
             ++callCount;
         } ) );
-        const sw::Subscription              other        = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() {} ) ); // 목록이 바뀌어 사본을 다시 짓게 한다
+        const sw::Subscription                   other        = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() {} ) ); // 목록이 바뀌어 사본을 다시 짓게 한다
         multiDel.broadcast();
         multiDel.broadcast();
         SW_EXPECT_EQUAL( 2, callCount );
@@ -1194,22 +1158,22 @@ SW_TEST_CASE( DelegateTest, LockedMulticastKeepsOneCaptureAndDestroysItOnRelease
 }
 
 // ------------------------------------------------------------------------------
-// 2) 구독의 제어 블록 — 출처보다 오래 사는 잠금과 해제 중 대기(감사 C-20)
+// 2) 구독의 제어 블록 — 대상보다 오래 사는 잠금과 해제 중 대기(감사 C-20)
 // ------------------------------------------------------------------------------
 /**
- * @brief [DelegateTest] 한 스레드가 구독을 풀고 다른 스레드가 같은 출처를 지우기를 1 만 번 겹쳐도 해제된 메모리를 만지지 않는다
- * @details 구독이 잡는 잠금이 출처 안에 있으면 그 사이 출처가 사라져 해제된 메모리의 잠금을 잡고, 잠금 밖 `releaseSubscription` 이 소멸된 파생을 부른다.
+ * @brief [DelegateTest] 한 스레드가 구독을 풀고 다른 스레드가 같은 대상을 지우기를 1 만 번 겹쳐도 해제된 메모리를 만지지 않는다
+ * @details 구독이 잡는 잠금이 대상 안에 있으면 그 사이 대상이 사라져 해제된 메모리의 잠금을 잡고, 잠금 밖 `releaseSubscription` 이 소멸된 주인을 부른다.
  *          판정은 ASan(`linux-verify` 의 sanitize) — 보통 구성에서는 깨진 힙이 늦게 드러날 수 있다.
  */
 SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsReset )
 {
-    constexpr uint32                        kRoundCount = 10000;
-    ReleaseTestState                            testState;
-    sw::unique_ptr<TestSubscriptionSource> pSource;
-    sw::Subscription                        subscription;
-    sw::atomic<uint32>                      startedRound{ 0 };  // 본 스레드가 출처와 구독을 준비한 회차
-    sw::atomic<uint32>                      finishedCount{ 0 }; // 두 일꾼이 끝낸 일의 수(회차마다 둘)
-    const auto                              runWorker = [&]( const bool bResetsSource )
+    constexpr uint32                      kRoundCount = 10000;
+    ReleaseTestState                      testState;
+    sw::unique_ptr<TestSubscriptionOwner> pOwner;
+    sw::Subscription                      subscription;
+    sw::atomic<uint32>                    startedRound{ 0 };  // 본 스레드가 대상과 구독을 준비한 회차
+    sw::atomic<uint32>                    finishedCount{ 0 }; // 두 일꾼이 끝낸 일의 수(회차마다 둘)
+    const auto                            runWorker = [&]( const bool bResetsOwner )
     {
         for ( uint32 round = 1; round <= kRoundCount; ++round )
         {
@@ -1218,8 +1182,8 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
             {
                 sw::Futex::wait( startedRound, observed );
             }
-            if ( bResetsSource )
-                pSource.reset();
+            if ( bResetsOwner )
+                pOwner.reset();
             else
                 subscription.reset();
             finishedCount.fetch_add( 1 );
@@ -1230,8 +1194,8 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
     sw::thread destroyWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", runWorker, true };
     for ( uint32 round = 1; round <= kRoundCount; ++round )
     {
-        pSource      = sw::make_unique<TestSubscriptionSource>( testState );
-        subscription = pSource->issue();
+        pOwner       = sw::make_unique<TestSubscriptionOwner>( testState );
+        subscription = pOwner->subscribe();
         startedRound.store( round );
         sw::Futex::wakeAll( startedRound );
         for ( uint32 observed = finishedCount.load(); observed != round * 2; observed = finishedCount.load() )
@@ -1241,22 +1205,22 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
     }
     resetWorker.join();
     destroyWorker.join();
-    SW_EXPECT_TRUE( pSource == nullptr );
+    SW_EXPECT_TRUE( pOwner == nullptr );
     SW_EXPECT_FALSE( subscription.isActive() );
-    SW_EXPECT_TRUE( testState._releasedCount.load() <= kRoundCount ); // 출처가 먼저 닫힌 회차는 해제를 부르지 않는다
+    SW_EXPECT_TRUE( testState._releasedCount.load() <= kRoundCount ); // 대상이 먼저 닫힌 회차는 해제를 부르지 않는다
 }
 
 /**
- * @brief [DelegateTest] 출처를 닫는 소멸은 다른 스레드에서 진행 중인 해제가 끝날 때까지 돌아오지 않는다
- * @details 해제를 안에서 붙잡아 두고 다른 스레드가 출처를 지운다. 닫기가 기다리지 않으면 소멸이 먼저 끝나고, 해제는 소멸된 파생 안에서 이어진다.
+ * @brief [DelegateTest] 대상을 닫는 소멸은 다른 스레드에서 진행 중인 해제가 끝날 때까지 돌아오지 않는다
+ * @details 해제를 안에서 붙잡아 두고 다른 스레드가 대상을 지운다. 닫기가 기다리지 않으면 소멸이 먼저 끝나고, 해제는 소멸된 주인 안에서 이어진다.
  *          "아직 끝나지 않았다" 는 짧은 시한으로만 볼 수 있다 — 기계가 느리면 결함을 놓칠 수는 있어도 옳은 구현이 지지는 않는다.
  */
 SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 {
-    constexpr sw::Duration                  kCloseFinishedEarly = sw::Duration::fromMilliseconds( 200 );
-    ReleaseTestState                            testState;
-    sw::unique_ptr<TestSubscriptionSource> pSource      = sw::make_unique<TestSubscriptionSource>( testState );
-    sw::Subscription                        subscription = pSource->issue();
+    constexpr sw::Duration                kCloseFinishedEarly = sw::Duration::fromMilliseconds( 200 );
+    ReleaseTestState                      testState;
+    sw::unique_ptr<TestSubscriptionOwner> pOwner       = sw::make_unique<TestSubscriptionOwner>( testState );
+    sw::Subscription                      subscription = pOwner->subscribe();
     testState._bReleaseHeld.store( true );
 
     sw::thread resetWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&subscription]()
@@ -1266,10 +1230,10 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 
     sw::atomic<bool> bCloseStarted{ false };
     sw::atomic<bool> bCloseFinished{ false };
-    sw::thread      destroyWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
+    sw::thread       destroyWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         bCloseStarted.store( true );
-        pSource.reset();
+        pOwner.reset();
         bCloseFinished.store( true );
     } };
     SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&bCloseStarted]()
@@ -1286,41 +1250,18 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 }
 
 /**
- * @brief [DelegateTest] 자기 해제 안에서 그 출처를 닫는 스레드는 기다리지 않는다(자기를 기다리면 영영 멈춘다)
+ * @brief [DelegateTest] 자기 해제 안에서 그 대상을 닫는 스레드는 기다리지 않는다(자기를 기다리면 영영 멈춘다)
  */
 SW_TEST_CASE( DelegateTest, SourceClosedInsideItsOwnReleaseDoesNotWait )
 {
-    ReleaseTestState                            testState;
-    sw::unique_ptr<TestSubscriptionSource> pSource = sw::make_unique<TestSubscriptionSource>( testState );
-    testState._pSourceToDestroy                         = &pSource;
-    sw::Subscription subscription                   = pSource->issue();
+    ReleaseTestState                      testState;
+    sw::unique_ptr<TestSubscriptionOwner> pOwner = sw::make_unique<TestSubscriptionOwner>( testState );
+    testState._pOwnerToDestroy                   = &pOwner;
+    sw::Subscription subscription                = pOwner->subscribe();
     subscription.reset();
-    SW_EXPECT_TRUE( pSource == nullptr );
+    SW_EXPECT_TRUE( pOwner == nullptr );
     SW_EXPECT_EQUAL( 1u, testState._releasedCount.load() );
     SW_EXPECT_FALSE( subscription.isActive() );
-}
-
-/**
- * @brief [DelegateTest] 자식 역할: 닫기(`closeSubscriptions`)를 빠뜨린 출처를 지운다 — 기반 소멸자가 멈춰야 한다.
- */
-SW_TEST_CHILD_ROLE( DelegateTest, OpenSourceChild )
-{
-    sw::Subscription subscription;
-    {
-        OpenSubscriptionSource source;
-        subscription = source.issue();
-    }
-    SW_EXPECT_FALSE( subscription.isActive() ); // 여기까지 오면 멈추지 않은 것이다 — 부모가 표지 글이 없어 진다
-}
-
-/**
- * @brief [DelegateTest] 래퍼를 거치지 않고 지운 출처는 기반 소멸자가 멈춘다(래퍼 없이 공개 소멸자를 둔 파생은 그 형식을 지우는 첫 테스트에서 드러난다)
- */
-SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
-{
-    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "DelegateTest.OpenSourceChild", {}, kOpenSourceChildTimeout );
-    SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
-    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SubscriptionSource destroyed without closeSubscriptions" ), child.getOutputTail() );
 }
 
 /**
@@ -1347,7 +1288,7 @@ SW_TEST_CASE( DelegateTest, WeakRefEmptiesWhenTheTargetIsDestroyed )
         SW_EXPECT_TRUE( reference.get() == &target );
     }
     SW_EXPECT_NULL( reference.get() );
-    reference.reset(); // 사라진 출처를 부르지 않아야 한다(ASan 이 잡는다)
+    reference.reset(); // 사라진 대상을 부르지 않아야 한다(ASan 이 잡는다)
 }
 
 SW_TEST_FILE_END()

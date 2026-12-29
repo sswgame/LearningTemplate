@@ -473,7 +473,7 @@ namespace sw
     {
         if ( pClient == nullptr || _lodClientList.add( pClient ) == false )
             return {}; // 이미 있으면 먼저 받은 구독이 쥔다
-        return _lodClientSubscriptions.issue( pClient );
+        return _lodClientSubscriptionTarget.makeSubscription( pClient );
     }
 
     void AnimationSubsystem::releaseLODClient( IAnimationLODClient* pClient )

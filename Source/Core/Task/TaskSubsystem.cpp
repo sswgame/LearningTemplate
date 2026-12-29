@@ -77,7 +77,7 @@ namespace sw
         thread_local TaskNode*                         t_pCurrentRunningTask = nullptr; ///< 현재 스레드에서 실행 중인 태스크 노드
 #if !defined( SW_SHIPPING )
         /// @brief 태스크 · 태스크 그룹 대기 구간을 내보낼 곳입니다(`TaskProfileHook::bind`). 없으면 nullptr.
-        ObserverSlot<const TaskProfileHook> s_profileHookSlot; // 상수 초기화라 정적 초기화 순서를 타지 않는다
+        Subscription::Target<const TaskProfileHook, Subscription::Capacity::Single> s_profileHookTarget; // 상수 초기화라 정적 초기화 순서를 타지 않는다
 #endif
 
         /// @brief 대기 함수(waitTaskGroup/waitAll/parallelFor)가 잠들기 전에 도는 `pauseCPU` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
@@ -1038,14 +1038,14 @@ namespace sw
     // 5) 태스크 그룹
     // ------------------------------------------------------------------------------
 #if !defined( SW_SHIPPING )
-    TaskProfileHook::Binding TaskProfileHook::bind( const TaskProfileHook* pHook )
+    Subscription TaskProfileHook::bind( const TaskProfileHook* pHook )
     {
-        return s_profileHookSlot.rebind( pHook );
+        return s_profileHookTarget.rebind( pHook );
     }
 
     TaskProfileHook::Zone TaskProfileHook::beginZone( const utf8* pName, ZoneType type )
     {
-        const TaskProfileHook* pHook = s_profileHookSlot.get();
+        const TaskProfileHook* pHook = s_profileHookTarget.get();
         if ( pHook == nullptr || pName[0] == '\0' )
             return {};
         Zone zone   = pHook->_pBeginZone( pName, type );

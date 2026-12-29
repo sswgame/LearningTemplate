@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
@@ -14,6 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
@@ -361,20 +361,16 @@ namespace sw
          *          (켜면 `FullStacks` — 종료 보고가 줄마다 첫 프레임을 적는다). 예전에는 수준을 부르는 쪽이 골라 헤드리스 작업(`--test` 등)이 그 옵션을 무시했다.
          */
         static void captureMemoryLeakBaseline( MemoryProfiler* pProfiler );
-        /** @brief 누수 기준선 질의의 등록 토큰입니다. 토큰이 사라지면 질의를 걷고 기본 `TagTotals` 로 돌아갑니다. */
-        using LeakBaselineDetailQuerySubscription = ObserverSlot<build::PresentInDev<LeakBaselineDetailQuerySignature>>::Subscription;
         /**
-         * @brief 기준선 창의 기록 수준을 묻는 함수를 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 토큰입니다(앞 주인의 질의를 덮지 않는다).
+         * @brief 기준선 창의 기록 수준을 묻는 함수를 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 구독입니다(앞 주인의 질의를 덮지 않는다).
          * @details 스택 전수 캡처는 누수 출처를 찾는 개발 진단이라 그 스위치는 개발 도구가 든다 — 메모리 계층은 이 창구만 안다.
          */
-        [[nodiscard]] static LeakBaselineDetailQuerySubscription registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query );
-        /** @brief 종료 보고를 받을 칸의 등록 토큰입니다. */
-        using ShutdownLeakSubscription = ObserverSlot<build::PresentInDev<optional<uint64>>>::Subscription;
+        [[nodiscard]] static Subscription registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query );
         /**
-         * @brief 종료 보고(`reportShutdownLeaks`)가 남은 바이트를 적을 칸을 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 토큰입니다.
+         * @brief 종료 보고(`reportShutdownLeaks`)가 남은 바이트를 적을 칸을 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 구독입니다.
          * @details 보고는 로거 · 서비스 범위가 다 내려간 뒤라 이벤트로 받을 수 없다 — 시나리오의 종료 감시가 제 값을 걸어 두고 엔진이 내려간 뒤 읽는다.
          */
-        [[nodiscard]] static ShutdownLeakSubscription registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes );
+        [[nodiscard]] static Subscription registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes );
         /** @brief 종료 후 플랫폼 누수를 보고합니다. 힙이 늘었으면 0 이 아닌 값을 반환합니다. */
         static int32 reportMemoryLeaks( const utf8* pPhaseTag = "shutdown" );
         /** @brief 추적 플래그와 태그 통계를 0 으로 둡니다. */
@@ -478,7 +474,7 @@ namespace sw
 
         LeakSpan _leakSpan; ///< 누수 측정 창. 태그 합계는 위 `_shard` 칸에 둔다(그래서 `_shard` 뒤에 선언한다)
 
-        Memory::AllocationTrackerSubscription _trackerRegistration; ///< 할당기에 건 등록. 엔진 기록기가 먼저 걸린 뒤의 지역 프로파일러(테스트)는 빈 토큰이다
+        Subscription _trackerRegistration; ///< 할당기에 건 등록. 엔진 기록기가 먼저 걸린 뒤의 지역 프로파일러(테스트)는 빈 구독이다
 
         // 콜 스택 세부 추적용 — 할당 때 `_bDetailedTrackingEnabled` 가 true 였던 블록만 올라간다(해제는 블록 헤더의 해시로 내린다). 키는 스택과 태그를 함께 섞은 값이다
         mutable mutex                                                      _stackMapMutex;

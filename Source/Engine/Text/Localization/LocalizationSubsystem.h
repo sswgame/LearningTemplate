@@ -17,7 +17,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -223,7 +222,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 텍스트가 바뀔 때(언어 변경, 같은 언어의 다시 읽기이며 이때는 두 인자가 같습니다) 부를 콜백을 등록하고 그 구독을 돌려줍니다.
-         * @details 구독이 사라지면 뗍니다 — 뗀 뒤에는 다른 스레드의 알림도 그 콜백을 부르지 않습니다(`LockedMulticastDelegate`). 어느 스레드에서나 부를 수 있습니다.
+         * @details 구독이 사라지면 뗍니다 — 뗀 뒤에는 다른 스레드의 알림도 그 콜백을 부르지 않습니다(`MulticastDelegate<…, mutex>`). 어느 스레드에서나 부를 수 있습니다.
          *          등록 순서대로 부릅니다. 빈 콜백은 오류 없이 빈 구독입니다.
          */
         [[nodiscard]] Subscription registerLanguageChangedCallback( const LanguageChangedCallback& callback );
@@ -343,7 +342,7 @@ namespace sw
         uint8                  _bModuleProjectsComplete : 1; ///< 그 맞추기에서 올리지 못한 등록이 없었다(같은 번호로 다시 부르면 이 결과를 돌려준다 — 오류 로그가 프레임마다 나지 않게)
         [[maybe_unused]] uint8 _reserved                : 5;
         /** @brief 텍스트 바뀜 콜백입니다(`registerLanguageChangedCallback`). 자기 잠금을 가진 스레드 안전 멀티캐스트라 `_mutex` 밖에서 부른다. */
-        LockedMulticastDelegate<void( string_view, string_view )> _onLanguageChanged;
+        MulticastDelegate<void( string_view, string_view ), mutex> _onLanguageChanged;
 
         SW_SUBSYSTEM_SLOT( LocalizationSubsystem, Required, GameVisible );
     };

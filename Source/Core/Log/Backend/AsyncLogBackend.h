@@ -15,7 +15,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
@@ -63,7 +62,7 @@ namespace sw
 
         /** @brief 사건을 포맷해 리스너와 출력 장치에 넘깁니다(큐에 넣거나 바로 쓴다). */
         void writeEvent( const LogEvent& event ) override;
-        /** @brief 한 줄이 쓰일 때 호출할 리스너를 붙이고 그 구독을 돌려줍니다. 어느 스레드에서나 부를 수 있습니다(`LockedMulticastDelegate`). */
+        /** @brief 한 줄이 쓰일 때 호출할 리스너를 붙이고 그 구독을 돌려줍니다. 어느 스레드에서나 부를 수 있습니다(`MulticastDelegate<…, mutex>`). */
         Subscription registerLogWrittenListener( const LogWrittenDelegate& listener ) override;
 
         /** @brief 로그 파일이 있는 폴더의 경로입니다. 파일 출력 장치에 물어 답합니다. */
@@ -207,12 +206,12 @@ namespace sw
          * @brief 메모리 리스너(에디터 콘솔 UI · 테스트 캡처)입니다. 방송은 잠금 밖에서 불변 사본을 부르고, 해제는 그 전에 시작한 방송이 끝나기를 기다린다
          *        (콘솔 패널 파괴 · 모듈 언로드 뒤에 그 코드로 들어가지 않게). 자기 잎 잠금을 가진다.
          */
-        LockedMulticastDelegate<void( const LogEntry& )> _onLogWritten;
-        LogOnceClaims                                    _onceClaims; ///< `LogOnce` 의 상태 — 전역 백엔드일 때만 읽힌다
-        OutputSet                                        _outputSet;
-        FileLogOutput*                                   _pFileOutput;               ///< `_outputSet` 이 소유한다. getLogFolderPath 용 비소유 포인터
-        Writer                                           _writer;                    ///< `_outputSet` 뒤에 둔다 — 먼저 파괴돼 스레드가 선 뒤에 장치가 사라진다
-        atomic<bool>                                     _bJSONLinesEnabled;         ///< `enableJSONLinesOutput` 이 이미 장치를 달았다
-        Logger::GlobalBackendSubscription                _globalBackendSubscription; ///< `initialize` 때 비어 있던 전역 칸에 건 등록(이미 다른 백엔드가 있으면 빈 토큰)
+        MulticastDelegate<void( const LogEntry& ), mutex> _onLogWritten;
+        LogOnceClaims                                     _onceClaims; ///< `LogOnce` 의 상태 — 전역 백엔드일 때만 읽힌다
+        OutputSet                                         _outputSet;
+        FileLogOutput*                                    _pFileOutput;               ///< `_outputSet` 이 소유한다. getLogFolderPath 용 비소유 포인터
+        Writer                                            _writer;                    ///< `_outputSet` 뒤에 둔다 — 먼저 파괴돼 스레드가 선 뒤에 장치가 사라진다
+        atomic<bool>                                      _bJSONLinesEnabled;         ///< `enableJSONLinesOutput` 이 이미 장치를 달았다
+        Subscription                                      _globalBackendSubscription; ///< `initialize` 때 비어 있던 전역 칸에 건 등록(이미 다른 백엔드가 있으면 빈 구독)
     };
 } // namespace sw

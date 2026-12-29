@@ -161,14 +161,14 @@ namespace sw
             /** @brief 셰이더에 넘기는 텍스처 번호를 알립니다. @p pDevice 가 nullptr 이면 알리지 않는다(공유 버퍼를 채우는 길). */
             static void reportIndex( const IRHIDevice* pDevice, const hashed_string& passName, RHITextureSRVIndex index, const hashed_string& fieldName, uint32 element = 0 )
             {
-                IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get();
+                IShaderResourceSink* const pSink = IShaderResourceSink::getTarget().get();
                 if ( pSink != nullptr && pDevice != nullptr )
                     pSink->onShaderTextureIndex( *pDevice, index, passName, fieldName, element );
             }
             /** @brief 버퍼 번호를 알립니다(텍스처 쪽과 같다). */
             static void reportIndex( const IRHIDevice* pDevice, const hashed_string& passName, RHIBufferSRVIndex index, const hashed_string& fieldName, uint32 element = 0 )
             {
-                IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get();
+                IShaderResourceSink* const pSink = IShaderResourceSink::getTarget().get();
                 if ( pSink != nullptr && pDevice != nullptr )
                     pSink->onShaderBufferIndex( *pDevice, index, passName, fieldName, element );
             }
@@ -335,7 +335,7 @@ namespace sw
                     if ( buffer._index != kInvalidDescriptorIndex )
                     {
                         reportIndex( &device, passName, buffer._index, bind._lookupKey );
-                        if ( IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get() )
+                        if ( IShaderResourceSink* const pSink = IShaderResourceSink::getTarget().get() )
                             pSink->onShaderElementSize( device, buffer._index, bind._elementStride, passName, bind._lookupKey );
                         cmd.bindStructuredBuffer( buffer._index, bind._registerIndex );
                     }

@@ -8,9 +8,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/WeakRef.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/WeakRef.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -271,7 +271,7 @@ namespace sw
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 기록된 이름의 명령 함수를 부른다. 읽지 못하면 알리고 건너뛴다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
-        WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+        Subscription::Target<>& getSubscriptionTarget() { return _subscriptionTarget; }
         /** @brief 이 컴포넌트를 원격 대상으로 올린 등록(`RemoteCallServer::registerTarget`)을 맡습니다. 플레이가 끝나면 내려, 서버가 사라진 컴포넌트를 부르지 않습니다. 빈 구독이면 지금 내립니다. */
         void holdRemoteTarget( Subscription registration ) { _remoteTarget = std::move( registration ); }
         /**
@@ -391,6 +391,6 @@ namespace sw
         GameCommandReceiverPort<CharacterEquipmentComponent> _commandReceiverPort{ *this };
         // 컴포넌트 핸들(`TComponentHandle`)은 오브젝트 관리자마다의 id 공간이라 관리자가 새로 서면 같은 id 가 다른 컴포넌트를 가리킬 수 있다 — 관리자보다 오래 사는 빌림은 약한 참조다.
         PROPERTY( NoSave )
-        WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 컴포넌트를 돌려받지 않는다
+        Subscription::Target<> _subscriptionTarget; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 컴포넌트를 돌려받지 않는다
     };
 } // namespace sw

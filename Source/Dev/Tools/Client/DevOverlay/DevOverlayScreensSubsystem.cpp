@@ -52,7 +52,7 @@ namespace sw
         , _listScreen{}
         , _updateSubscription{}
         , _listTickScratch{}
-        , _screenReleases{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &DevOverlayScreensSubsystem::releaseScreen, this ) }
+        , _screenSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &DevOverlayScreensSubsystem::releaseScreen, this ) }
     {
     }
 
@@ -72,8 +72,8 @@ namespace sw
         {
             _pUI->getScreenDocuments().unregisterExternalScreen( *screen );
         }
-        _screenReleases.detachAll(); // 소유 값이 서브시스템보다 오래 살 수 있다 — 구독을 무효로 만들어 이후 `find` 가 nullptr 이고 소멸이 아무것도 하지 않게 한다
-        _listScreen.clear();         // 종료 누수 보고는 이 서브시스템의 소멸보다 먼저다 — 화면 트리를 지금 놓는다
+        _screenSubscriptionTarget.detachAll(); // 소유 값이 서브시스템보다 오래 살 수 있다 — 구독을 무효로 만들어 이후 `find` 가 nullptr 이고 소멸이 아무것도 하지 않게 한다
+        _listScreen.clear();                   // 종료 누수 보고는 이 서브시스템의 소멸보다 먼저다 — 화면 트리를 지금 놓는다
         _pUI = nullptr;
     }
 
@@ -93,7 +93,7 @@ namespace sw
         documents.registerExternalScreen( *screen );           // 테마 · 시트 바뀜을 스택 화면과 같은 길로 받는다. 핸들이 없는 화면에는 핸들도 낸다
         const uint64 key = screen->getHandle().getValue();
         _listScreen.push_back( std::move( screen ) );
-        return DevOverlayOwnedScreen{ *this, _screenReleases.issue( key ), key };
+        return DevOverlayOwnedScreen{ *this, _screenSubscriptionTarget.makeSubscription( key ), key };
     }
 
     void DevOverlayScreensSubsystem::paint( CanvasOverlayTarget& target ) const

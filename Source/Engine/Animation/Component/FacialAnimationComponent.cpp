@@ -151,7 +151,7 @@ namespace sw
         , _listLiveInput{}
         , _liveInputGeneration{ 0 }
         , _pLiveSource{ nullptr }
-        , _liveSourceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const LiveLinkFaceSource*>::ReleaseFunction, &FacialAnimationComponent::unregisterLiveSource, this ) }
+        , _liveSourceSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<const LiveLinkFaceSource>::ReleaseFunction, &FacialAnimationComponent::unregisterLiveSource, this ) }
         , _listExpressionTarget{}
         , _listVisemeTarget{}
         , _listBlinkTarget{}
@@ -291,7 +291,7 @@ namespace sw
         _bLiveInputReady = SW_FALSE;
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
-        return _liveSourceSubscriptions.issue( pSource );
+        return _liveSourceSubscriptionTarget.makeSubscription( pSource );
     }
 
     void FacialAnimationComponent::unregisterLiveSource( const LiveLinkFaceSource* pSource )

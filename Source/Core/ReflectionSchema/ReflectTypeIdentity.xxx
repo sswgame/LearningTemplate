@@ -9,8 +9,8 @@
  *
  *          include 하기 전에 두 매크로를 정의하십시오.
  *          REGISTER_TYPE_IDENTITY( ID, Type )         이름공간 바로 아래의 클래스 · 클래스 템플릿(기본 템플릿 이름)
- *          REGISTER_TYPE_IDENTITY_NESTED( ID, Type )  다른 형식 안의 클래스
- *          별칭 템플릿(`optional` · `MulticastDelegate`)은 clang 이 벗기므로 벗긴 뒤의 형식을 적는다.
+ *          REGISTER_TYPE_IDENTITY_NESTED( ID, Type )  다른 형식 안의 클래스 · 클래스 템플릿
+ *          별칭 템플릿(`optional`)은 clang 이 벗기므로 벗긴 뒤의 형식을 적는다.
  */
 
 // ── 데이터를 가리키는 칸 ─────────────────────────────────────────────
@@ -47,11 +47,9 @@ REGISTER_TYPE_IDENTITY( Absent, sw::Absent )
 
 // ── 호출 대상 · 구독 ─────────────────────────────────────────────────
 REGISTER_TYPE_IDENTITY( Delegate, sw::Delegate )
-REGISTER_TYPE_IDENTITY( MulticastDelegate, sw::MulticastDelegateImpl )
+REGISTER_TYPE_IDENTITY( MulticastDelegate, sw::MulticastDelegate )
 REGISTER_TYPE_IDENTITY( Subscription, sw::Subscription )
-REGISTER_TYPE_IDENTITY( SubscriptionList, sw::SubscriptionListImpl )
-// 구독 출처의 닫기 래퍼 — 정체는 그 템플릿 인자(구현)로 읽는다(`CursorReader::getTypeIdentity`)
-REGISTER_TYPE_IDENTITY( SubscriptionSourceWrapper, sw::SubscriptionSourceOf )
+REGISTER_TYPE_IDENTITY_NESTED( SubscriptionTarget, sw::Subscription::Target )
 
 // ── 공유 에셋 · 연결 · 잠금(싣고 되살릴 값이 없다) ───────────────────
 REGISTER_TYPE_IDENTITY( SharedPointer, sw::shared_ptr )

@@ -41,8 +41,8 @@ SW_TEST_CASE( DiagnosticsSubsystemTest, ShutdownReportsBytesLeftSinceTheBaseline
 {
     if ( build::kDiagnosticArguments == false )
         return;
-    optional<uint64>                               leakedBytes{ nullopt };
-    const MemoryProfiler::ShutdownLeakSubscription subscription = MemoryProfiler::registerShutdownLeakReceiver( &leakedBytes );
+    optional<uint64>   leakedBytes{ nullopt };
+    const Subscription subscription = MemoryProfiler::registerShutdownLeakReceiver( &leakedBytes );
     SW_REQUIRE_TRUE( subscription.isActive() );
     {
         DiagnosticsSubsystem tracked{ false, false, true };

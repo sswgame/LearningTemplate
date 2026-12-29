@@ -72,7 +72,7 @@ namespace sw
          */
         struct ReplayOtherBuildDevExtension
         {
-            static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const ReplayOtherBuildDevExtension );
+            static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const ReplayOtherBuildDevExtension );
         };
 
         constexpr ReplayOtherBuildDevExtension kReplayOtherBuildDevExtension{};

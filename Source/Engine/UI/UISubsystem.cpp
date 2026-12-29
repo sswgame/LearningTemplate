@@ -7,7 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -175,8 +175,8 @@ namespace sw
         , _bOnScreenSuppressed{ SW_FALSE }
         , _bScreenTagInputKnown{ SW_FALSE }
         , _pauseRequest{}
-        , _screenCloseSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseOwnedScreen, this ) ) }
-        , _layerHideSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseLayerHideRequest, this ) ) }
+        , _screenCloseSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &UISubsystem::releaseOwnedScreen, this ) }
+        , _layerHideSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &UISubsystem::releaseLayerHideRequest, this ) }
     {
     }
 
@@ -418,7 +418,7 @@ namespace sw
 
     Subscription UISubsystem::ownScreen( UIScreenHandle handle )
     {
-        return _screenCloseSubscriptions->issue( handle.getValue() );
+        return _screenCloseSubscriptionTarget.makeSubscription( handle.getValue() );
     }
 
     void UISubsystem::releaseOwnedScreen( uint64 handle )
@@ -825,7 +825,7 @@ namespace sw
             return Subscription{};
         _paintState.addLayerHideRequest( layers );
         refreshHiddenLayers();
-        return _layerHideSubscriptions->issue( static_cast<uint64>( layers ) );
+        return _layerHideSubscriptionTarget.makeSubscription( static_cast<uint64>( layers ) );
     }
 
     void UISubsystem::releaseLayerHideRequest( uint64 layers )

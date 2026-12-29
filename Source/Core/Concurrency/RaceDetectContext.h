@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/atomic.h"
+#include "Core/Delegate/Subscription.h"
 
 namespace sw
 {
@@ -37,16 +37,14 @@ namespace sw
         /** @brief 따로 정리할 것이 없습니다. */
         ~RaceDetectContext() = default;
 
-        /** @brief 보고 함수 등록 토큰입니다. 토큰이 사라지면 보고 함수를 뗍니다(그 뒤 경합은 멈추기만 한다). */
-        using ReportFunctionSubscription = ObserverSlot<DataRaceReportSignature>::Subscription;
         /** @brief 걸린 보고 함수를 범위 동안 떼어 두는 범위입니다(테스트가 자기 보고 함수를 걸 때). */
-        using ReportFunctionSuspension = ObserverSlot<DataRaceReportSignature>::Suspension;
+        using ReportFunctionSuspension = Subscription::Target<DataRaceReportSignature, Subscription::Capacity::Single>::Suspension;
 
         /**
-         * @brief 경합을 찾았을 때 부를 보고 함수를 겁니다. 보고기는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다.
+         * @brief 경합을 찾았을 때 부를 보고 함수를 겁니다. 보고기는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 구독입니다.
          *        걸린 것이 없으면 멈추기만 합니다. 모든 구성에 있지만 검사 구성에서만 불립니다.
          */
-        [[nodiscard]] static ReportFunctionSubscription registerReportFunction( DataRaceReportFunction pFunction );
+        [[nodiscard]] static Subscription registerReportFunction( DataRaceReportFunction pFunction );
 
 #if defined( SW_DO_CHECKS )
         // 복사 · 이동은 허용한다. 컨테이너를 복사해도 컨텍스트는 0 인 초기 상태로 복사된다.

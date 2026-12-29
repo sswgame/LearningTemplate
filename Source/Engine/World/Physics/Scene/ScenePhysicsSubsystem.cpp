@@ -6,7 +6,7 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/RingBuffer.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -798,7 +798,7 @@ namespace sw
         , _fixedStepOverride{}
         , _bConfigured{ SW_FALSE }
         , _bStreamingHolds{ SW_FALSE }
-        , _stayListenerSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) ) }
+        , _stayListenerSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) }
     {
     }
 
@@ -1272,7 +1272,7 @@ namespace sw
             return Subscription{};
         if ( bFirst )
             applyContactStayListener( objectID, true );
-        return _stayListenerSubscriptions->issue( *listenerID );
+        return _stayListenerSubscriptionTarget.makeSubscription( *listenerID );
     }
 
     void ScenePhysicsSubsystem::releaseContactStayListener( uint64 listenerID )

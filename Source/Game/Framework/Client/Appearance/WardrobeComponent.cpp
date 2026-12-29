@@ -20,7 +20,7 @@ namespace sw
         : Component{ owner }
         , _usedSubscription{}
         , _screen{}
-        , _weakRefSource{}
+        , _subscriptionTarget{}
     {
         setCanEverTick( false );
     }

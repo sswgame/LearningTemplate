@@ -33,7 +33,7 @@ namespace sw
         /** @brief 이름 칸 @p prop 의 값(@p pInstance 안)이 출처의 표에 있는지 보고, 없으면 @p context 에 적습니다. 출처 표는 @p inoutCache 에서 찾고 없으면 모아 둡니다. */
         virtual void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context, PropertyNameListCache& inoutCache ) const = 0;
 
-        /** @brief 걸린 창구입니다. 배포는 EngineDev 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`RegistrationSlot::getDevRequired`). */
+        /** @brief 걸린 창구입니다. 배포는 EngineDev 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`RegistrationUtil::getDevRequired`). */
         [[nodiscard]] static const IPropertyNameValidator* find();
 
         /** @struct AutoRegister @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */

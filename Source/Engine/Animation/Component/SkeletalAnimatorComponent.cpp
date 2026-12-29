@@ -390,9 +390,9 @@ namespace sw
         return bPending;
     }
 
-    SequencerOverrideStack::SequencerOverrideStack( SubscriptionList<>::ReleaseFunction onReleased )
+    SequencerOverrideStack::SequencerOverrideStack( Subscription::Target<uint64>::ReleaseFunction onReleased )
         : _listEntry{}
-        , _subscriptions{ std::move( onReleased ) }
+        , _subscriptionTarget{ std::move( onReleased ) }
         , _overrideIDAllocator{}
     {
     }
@@ -403,7 +403,7 @@ namespace sw
         Entry entry;
         entry._overrideID = outOverrideID;
         _listEntry.push_back( std::move( entry ) );
-        return _subscriptions.issue( outOverrideID );
+        return _subscriptionTarget.makeSubscription( outOverrideID );
     }
 
     void SequencerOverrideStack::close( uint64 overrideID )
@@ -455,7 +455,7 @@ namespace sw
         , _notifyDispatch{}
         , _listActivePlayable{}
         , _listRootMotionModifier{}
-        , _rootMotionModifierSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IRootMotionModifier*>::ReleaseFunction, &SkeletalAnimatorComponent::releaseRootMotionModifier, this ) }
+        , _rootMotionModifierSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<IRootMotionModifier>::ReleaseFunction, &SkeletalAnimatorComponent::releaseRootMotionModifier, this ) }
         , _curves{}
         , _scratchPose{}
         , _scratchTrackPose{}
@@ -467,7 +467,7 @@ namespace sw
         , _baseHistory{}
         , _carryOverPose{}
         , _inertializer{}
-        , _sequencerOverrides{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
+        , _sequencerOverrides{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
         , _rootMotionDelta{}
         , _phaseTaskLink{}
         , _lastDeltaSeconds{ 0.0f }
@@ -1424,7 +1424,7 @@ namespace sw
         if ( pModifier == nullptr )
             return {};
         _listRootMotionModifier.push_back( pModifier );
-        return _rootMotionModifierSubscriptions.issue( pModifier );
+        return _rootMotionModifierSubscriptionTarget.makeSubscription( pModifier );
     }
 
     void SkeletalAnimatorComponent::applyRootMotion( SkeletalMeshComponent& skeletalMesh )

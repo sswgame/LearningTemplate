@@ -357,8 +357,7 @@ namespace sw
         , _netLink{}
         , _leakCheck{}
         , _heldPlaySnapshot{}
-        , _activeUpdateHolds{ SW_DELEGATE_LAMBDA( SubscriptionList<>::ReleaseFunction, [this]( uint64 )
-    { --_activeUpdateHoldCount; } ) }
+        , _activeUpdateSuspensionTarget{}
     {
     }
 
@@ -1242,7 +1241,7 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _leakCheck.isRunning() )
             _leakCheck.update( *this ); // 활성 씬이 없는 프레임에도 진행한다(로드 사이)
-        if ( _pActiveScene == nullptr || _activeUpdateHoldCount > 0 )
+        if ( _pActiveScene == nullptr || _activeUpdateSuspensionTarget.hasSubscription() )
             return;
 
         _pActiveScene->update( deltaTime );
@@ -1250,8 +1249,7 @@ namespace sw
 
     Subscription SceneSubsystem::suspendActiveSceneUpdate()
     {
-        ++_activeUpdateHoldCount;
-        return _activeUpdateHolds.issue( 0 );
+        return _activeUpdateSuspensionTarget.makeSubscription();
     }
 
     Scene* SceneSubsystem::createPreviewScene( string_view name, const ScenePreviewPolicy& policy )

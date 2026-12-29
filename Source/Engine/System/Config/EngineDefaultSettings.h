@@ -6,10 +6,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/CoreFwd.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationChain.h"
-#include "Core/Registry/RegistrationSlot.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
@@ -29,17 +29,19 @@ namespace sw
      */
     struct SW_API EngineDefaultSettingsAutoRegister
     {
+        /** @brief 설정 형식 하나의 값을 거는 대상입니다. */
+        using Target = Subscription::Target<const void, Subscription::Capacity::Single>;
         /** @brief 값을 읽어 그 소유를 돌려줍니다. 못 읽으면(까닭은 읽기가 남긴다) nullptr 입니다. */
         using LoadFunction = shared_ptr<const void> ( * )( const EngineDefaultAssets& defaultAssets );
         /** @brief 이 프로세스가 그 값을 쓰면 true 입니다. 쓰지 않는 프로세스는 읽지 않고 칸을 비워 두므로, 거기서 값을 부르면 멈춘다. */
         using NeededFunction = bool ( * )();
 
-        RegistrationSlot<const void>&            _slot; ///< 형식의 칸(`EngineSettingsSlot::requireValue` 가 읽는다)
+        Target&                                  _target; ///< 형식의 칸(`EngineSettingsSlot::requireValue` 가 읽는다)
         LoadFunction                             _pLoad;
         NeededFunction                           _pIsNeeded; ///< nullptr 이면 모든 프로세스가 읽는다
         const EngineDefaultSettingsAutoRegister* _pNext;
 
-        EngineDefaultSettingsAutoRegister( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept; // 사슬에 다는 일뿐이다(정적 초기화 계약)
+        EngineDefaultSettingsAutoRegister( Target& target, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept; // 사슬에 다는 일뿐이다(정적 초기화 계약)
         EngineDefaultSettingsAutoRegister( const EngineDefaultSettingsAutoRegister& )            = delete;
         EngineDefaultSettingsAutoRegister& operator=( const EngineDefaultSettingsAutoRegister& ) = delete;
 
@@ -50,10 +52,10 @@ namespace sw
         /** @brief 소스 트리에서 도는 프로세스면 true 입니다. 개발 정책 파일(`Config/Dev`)은 소스 트리에만 있어 그 밖에서는 읽지 않는다. */
         static bool isSourceTree();
         /**
-         * @brief @p slot 에 걸린 값입니다. 비었으면(기동이 읽기 전 · 읽지 않는 프로세스) 배포에서도 멈춥니다. @p pReader 는 멈춤 글에 남길 부른 쪽입니다.
+         * @brief @p target 에 걸린 값입니다. 비었으면(기동이 읽기 전 · 읽지 않는 프로세스) 배포에서도 멈춥니다. @p pReader 는 멈춤 글에 남길 부른 쪽입니다.
          * @details 모든 칸의 읽기가 이 한 곳을 지난다. 따로 두면 한쪽이 단언(배포에서는 로그뿐)으로 남아 널을 역참조한다.
          */
-        [[nodiscard]] static const void* requireLoaded( const RegistrationSlot<const void>& slot, const utf8* pReader );
+        [[nodiscard]] static const void* requireLoaded( const Target& target, const utf8* pReader );
 
         /** @brief 아직 아무도 걷지 않은 등록자 사슬입니다(Engine 이미지가 가진다). 걷은 쪽이 비운다. */
         static RegistrationChain<const EngineDefaultSettingsAutoRegister>& getChain();
@@ -83,16 +85,16 @@ namespace sw
         static const T& requireValue()
         {
             // 등록자를 런타임에 읽는다. 템플릿 정적 멤버는 쓰는 곳이 없으면 생기지 않고, 링커가 쓰지 않는 것을 버린다.
-            return *static_cast<const T*>( EngineDefaultSettingsAutoRegister::requireLoaded( _s_autoRegister._slot, SW_FUNCTION_SIGNATURE ) );
+            return *static_cast<const T*>( EngineDefaultSettingsAutoRegister::requireLoaded( _s_autoRegister._target, SW_FUNCTION_SIGNATURE ) );
         }
 
-        static SW_DEFINE_REGISTRATION_SLOT( getSlot, const void, "EngineSettingsSlot" )
+        static SW_DEFINE_SUBSCRIPTION_TARGET( getTarget, const void, "EngineSettingsSlot" )
 
             static const EngineDefaultSettingsAutoRegister _s_autoRegister;
     };
 
     template <typename T, shared_ptr<const void> ( *kLoad )( const EngineDefaultAssets& ), bool ( *kIsNeeded )()>
-    const EngineDefaultSettingsAutoRegister EngineSettingsSlot<T, kLoad, kIsNeeded>::_s_autoRegister{ getSlot(), kLoad, kIsNeeded };
+    const EngineDefaultSettingsAutoRegister EngineSettingsSlot<T, kLoad, kIsNeeded>::_s_autoRegister{ getTarget(), kLoad, kIsNeeded };
 
     /** @brief `EngineDefaultSettings` 의 읽기 함수입니다 — 엔진 기본 에셋의 칸 @p kPath 가 가리키는 파일을 `T::loadFromAsset` 으로 읽는다. */
     template <typename T, DataPath EngineDefaultAssets::* kPath>

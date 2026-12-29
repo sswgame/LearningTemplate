@@ -14,19 +14,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Registry/RegistrationUtil.h"
 
 namespace sw
 {
-    namespace internal
-    {
-        /** @brief `RegistrationChain` 의 멈춤 글입니다 — 형식 인자와 상관없어 본문을 .cpp 하나에 둔다(사슬을 쓰는 TU 가 서식 헤더를 끌지 않는다). */
-        struct SW_API RegistrationChainFailure
-        {
-            /** @brief 한 빌드에 하나만 올라야 하는 등록자(@p pTypes 는 복수형 이름, 예: "audio device backends")가 둘 올랐다고 두 이름과 함께 적고 멈춥니다(`RegistrationChain::findSingle`). */
-            [[noreturn]] static void reportDuplicate( const utf8* pTypes, const utf8* pFirstName, const utf8* pSecondName );
-        };
-    } // namespace internal
-
     /**
      * @class RegistrationChain
      * @brief 등록자 @p T 의 사슬 머리입니다. 등록자는 생성자에서 `_pNext{ chain.pushFront( this ) }` 로 붙는다(나중에 만든 것이 앞).
@@ -62,7 +53,7 @@ namespace sw
         T* findSingle( const utf8* pTypes ) const
         {
             if ( _pHead != nullptr && _pHead->_pNext != nullptr )
-                internal::RegistrationChainFailure::reportDuplicate( pTypes, _pHead->_pName, _pHead->_pNext->_pName );
+                RegistrationUtil::reportSecondSingle( pTypes, _pHead->_pName, _pHead->_pNext->_pName );
             return _pHead;
         }
 

@@ -19,7 +19,7 @@ namespace sw
     SceneTimeClocks::SceneTimeClocks()
         : _listClock{}
         , _listFrameTime{}
-        , _pauseSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SceneTimeClocks::releasePauseRequest, this ) }
+        , _pauseSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &SceneTimeClocks::releasePauseRequest, this ) }
         , _hostDelta{}
         , _extraStepTotal{ 0 }
         , _worldStepCount{ 1 }
@@ -63,7 +63,7 @@ namespace sw
     {
         SW_ASSERT( isUsed( clock ) );
         ++_listClock[clock]._pauseCount;
-        return _pauseSubscriptions.issue( ( static_cast<uint64>( _listClock[clock]._generation ) << 32 ) | clock );
+        return _pauseSubscriptionTarget.makeSubscription( ( static_cast<uint64>( _listClock[clock]._generation ) << 32 ) | clock );
     }
 
     void SceneTimeClocks::releasePauseRequest( uint64 token )

@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -91,7 +92,7 @@ namespace sw
         : _arrClaimCount{}
         , _onChanged{ std::move( onChanged ) }
         , _focus{ InputKeyboardFocus::Game }
-        , _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &KeyboardFocusClaims::release, this ) }
+        , _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &KeyboardFocusClaims::release, this ) }
     {
     }
 
@@ -102,12 +103,12 @@ namespace sw
             return Subscription{};
         ++_arrClaimCount[static_cast<size_t>( owner )];
         refresh();
-        return _subscriptions.issue( static_cast<uint64>( owner ) );
+        return _subscriptionTarget.makeSubscription( static_cast<uint64>( owner ) );
     }
 
     void KeyboardFocusClaims::clear()
     {
-        _subscriptions.detachAll();
+        _subscriptionTarget.detachAll();
         for ( uint32& claimCount : _arrClaimCount )
         {
             claimCount = 0;
@@ -135,10 +136,10 @@ namespace sw
         _onChanged();
     }
 
-    VirtualInputStack::VirtualInputStack( SubscriptionList<>::ReleaseFunction onReleased )
+    VirtualInputStack::VirtualInputStack( Subscription::Target<uint64>::ReleaseFunction onReleased )
         : _listAttachment{}
         , _lastID{ 0 }
-        , _subscriptions{ std::move( onReleased ) }
+        , _subscriptionTarget{ std::move( onReleased ) }
     {
     }
 
@@ -153,7 +154,7 @@ namespace sw
     Subscription VirtualInputStack::issueTop()
     {
         SW_ASSERT( _listAttachment.empty() == false );
-        return _subscriptions.issue( _listAttachment.back()._id );
+        return _subscriptionTarget.makeSubscription( _listAttachment.back()._id );
     }
 
     uint32 VirtualInputStack::popFrom( size_t index )
@@ -161,7 +162,7 @@ namespace sw
         const uint32 frameCount = _listAttachment[index]._frameIndex;
         while ( _listAttachment.size() > index )
         {
-            _subscriptions.detach( _listAttachment.back()._id ); // 함께 떨어지는 위 붙임의 구독을 무효화한다(이미 풀린 자신의 구독은 목록에 없다)
+            _subscriptionTarget.detach( _listAttachment.back()._id ); // 함께 떨어지는 위 붙임의 구독을 무효화한다(이미 풀린 자신의 구독은 목록에 없다)
             _listAttachment.pop_back();
         }
         return frameCount;
@@ -169,7 +170,7 @@ namespace sw
 
     void VirtualInputStack::clear()
     {
-        _subscriptions.detachAll();
+        _subscriptionTarget.detachAll();
         _listAttachment.clear();
     }
 
@@ -281,7 +282,7 @@ namespace sw
         , _triggerEffects{ SW_DELEGATE_METHOD( Delegate<void()>, &InputSubsystem::syncTriggerEffects, this ) }
         , _sharedLayers{ Delegate<void()>{} } // 맵마다의 구독이 값과 함께 풀린다
         , _keyboardFocus{ SW_DELEGATE_METHOD( Delegate<void()>, &InputSubsystem::onKeyboardFocusChanged, this ) }
-        , _virtualInputs{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseVirtualInput, this ) }
+        , _virtualInputs{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &InputSubsystem::releaseVirtualInput, this ) }
     {
     }
 

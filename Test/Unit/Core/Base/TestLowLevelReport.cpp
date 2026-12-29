@@ -3,8 +3,8 @@
 // 케이스 동안 로그의 보고자를 떼므로 일부러 낸 경고 · 오류가 로그 게이트에 닿지 않는다(끝에 되돌린다).
 #include "pch.h"
 
+#include "Core/Base/LowLevelObserverUtil.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Container/string.h"
 #include "Core/String/StringUtil.h"
 
@@ -136,7 +136,7 @@ namespace
             LowLevelReportTestInternal::s_received = {};
             LowLevelReportTestInternal::s_bHandled = bHandled;
 
-            const string capturePath                = test::TestRunner::makeScratchPath( "stderr.txt" ).str();
+            const string capturePath               = test::TestRunner::makeScratchPath( "stderr.txt" ).str();
             LowLevelReportTestInternal::s_pCapture = std::fopen( capturePath.c_str(), "w+b" );
             if ( LowLevelReportTestInternal::s_pCapture == nullptr )
                 return;
@@ -187,9 +187,9 @@ namespace
         }
 
     private:
-        int32                                  _savedStderr;
-        internal::LowLevelReporterSuspension   _suspension;
-        internal::LowLevelReporterSubscription _registration;
+        int32                                _savedStderr;
+        internal::LowLevelReporterSuspension _suspension;
+        Subscription                         _registration;
     };
 } // namespace
 
@@ -373,15 +373,15 @@ SW_TEST_CASE( LowLevelReportTest, RequireNonNullReturnsTheReferenceWithoutReport
  */
 SW_TEST_CASE( LowLevelReportTest, SecondReporterBindAsserts )
 {
-    const internal::LowLevelReporterSuspension   hostSuspension = sw::internal::LowLevelObserverUtilTestAccess::suspendLowLevelReporter();
-    const internal::LowLevelReporterSubscription first          = internal::LowLevelObserverUtil::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
+    const internal::LowLevelReporterSuspension hostSuspension = sw::internal::LowLevelObserverUtilTestAccess::suspendLowLevelReporter();
+    const Subscription                         first          = internal::LowLevelObserverUtil::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
     SW_EXPECT_TRUE( first.isActive() );
     LowLevelReportTestInternal::s_received = {};
     LowLevelReportTestInternal::s_bHandled = true;
     {
         test::ScopedAssertCapture capture;
         // 이중 등록 단언은 보고 통로로도 나가 첫 보고자가 받는다(로그에는 닿지 않는다 — 로그 보고자는 떼어 두었다)
-        const internal::LowLevelReporterSubscription second = internal::LowLevelObserverUtil::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
+        const Subscription second = internal::LowLevelObserverUtil::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
         SW_EXPECT_FALSE( second.isActive() );
         if ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );

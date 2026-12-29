@@ -7,7 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
@@ -124,13 +124,13 @@ namespace sw
         void prepareSteps( GameSeconds hostDeltaTime, bool bSplit );
 
     private:
-        vector<Clock>         _listClock;
-        vector<TickFrameTime> _listFrameTime;
-        SubscriptionList<>    _pauseSubscriptions;
-        GameSeconds           _hostDelta;      ///< 이번 프레임의 게임 시간
-        uint64                _extraStepTotal; ///< 지금까지 돈 추가 걸음 수
-        uint32                _worldStepCount; ///< 이번 프레임의 세계 걸음 수
-        uint32                _totalStepCount; ///< 이번 프레임의 걸음 수(세계 걸음 + 추가 걸음)
-        uint8                 _bExtraStep;
+        vector<Clock>                _listClock;
+        vector<TickFrameTime>        _listFrameTime;
+        Subscription::Target<uint64> _pauseSubscriptionTarget;
+        GameSeconds                  _hostDelta;      ///< 이번 프레임의 게임 시간
+        uint64                       _extraStepTotal; ///< 지금까지 돈 추가 걸음 수
+        uint32                       _worldStepCount; ///< 이번 프레임의 세계 걸음 수
+        uint32                       _totalStepCount; ///< 이번 프레임의 걸음 수(세계 걸음 + 추가 걸음)
+        uint8                        _bExtraStep;
     };
 } // namespace sw

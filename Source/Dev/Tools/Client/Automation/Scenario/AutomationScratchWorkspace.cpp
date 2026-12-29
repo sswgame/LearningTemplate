@@ -278,7 +278,7 @@ namespace sw
         return result;
     }
 
-    FileWritePolicy::WriteFilterSubscription AutomationScratchWorkspace::registerWriteFilter()
+    Subscription AutomationScratchWorkspace::registerWriteFilter()
     {
         // 지킬 폴더의 실제 자리는 문을 세울 때 한 번 푼다 — 쓰기마다 폴더 여섯을 열어 읽지 않는다. 게이트를 걸기 전에 둔다(건 순간부터 다른 스레드의 쓰기가 묻는다).
         if ( AutomationScratchSubsystem* const pOwner = engine::EngineScopeUtil::findSubsystem<AutomationScratchSubsystem>() )

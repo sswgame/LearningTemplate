@@ -67,7 +67,8 @@ namespace
     uint32 countEntries( const CrashContextTable& store )
     {
         uint32 count = 0;
-        store.forEach( [&count]( const CrashContextTable::Entry& ) { ++count; } );
+        store.forEach( [&count]( const CrashContextTable::Entry& )
+        { ++count; } );
         return count;
     }
 } // namespace
@@ -107,8 +108,8 @@ SW_TEST_CASE_F( CrashReportTest, ExtraTextWriterAppendsAndALaterOneReplacesIt )
     const CrashExtraTextSource first{ &writeExtraTextForTest, arrFirst };
     const CrashExtraTextSource second{ &writeExtraTextForTest, arrSecond };
 
-    CrashHandler::ExtraTextSubscription firstSubscription  = _handler.registerExtraTextWriter( &first );
-    CrashHandler::ExtraTextSubscription secondSubscription = _handler.registerExtraTextWriter( &second );
+    Subscription firstSubscription  = _handler.registerExtraTextWriter( &first );
+    Subscription secondSubscription = _handler.registerExtraTextWriter( &second );
     firstSubscription.reset(); // 이미 바뀐 구독이라 뒤 묶음을 지우지 않는다
 
     string text;
@@ -178,7 +179,8 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreKeepsEveryKeyWhenTwoThreadsWrite )
     };
 
     uint32 mixedPairCount = 0;
-    thread writer( ThreadTestAccess::getKey(), "TestWorker", [&writeKeys]() { writeKeys( 0 ); } );
+    thread writer( ThreadTestAccess::getKey(), "TestWorker", [&writeKeys]()
+    { writeKeys( 0 ); } );
     writeKeys( 1 );
     writer.join();
 

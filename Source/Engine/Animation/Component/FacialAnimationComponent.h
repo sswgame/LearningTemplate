@@ -9,7 +9,7 @@
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -180,9 +180,9 @@ namespace sw
         PROPERTY( NoSave )
         vector<optional<uint32>> _listLiveInput; ///< 리그 표정 순서 → 실시간 입력 번호(입력이 안 내는 표정은 없음). 리그 · 입력 · 입력의 세대가 바뀔 때만 다시 짓는다
         PROPERTY( NoSave )
-        uint32                                      _liveInputGeneration;     ///< `_listLiveInput` 을 지을 때의 `LiveLinkFaceSource::getGeneration`
-        const LiveLinkFaceSource*                   _pLiveSource;             ///< 실시간 얼굴 입력(빌림, `registerLiveSource`)
-        SubscriptionList<const LiveLinkFaceSource*> _liveSourceSubscriptions; ///< `_pLiveSource` 의 등록 구독을 내준다(풀리면 `unregisterLiveSource`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        uint32                                         _liveInputGeneration;          ///< `_listLiveInput` 을 지을 때의 `LiveLinkFaceSource::getGeneration`
+        const LiveLinkFaceSource*                      _pLiveSource;                  ///< 실시간 얼굴 입력(빌림, `registerLiveSource`)
+        Subscription::Target<const LiveLinkFaceSource> _liveSourceSubscriptionTarget; ///< `_pLiveSource` 의 등록 구독을 내준다(풀리면 `unregisterLiveSource`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         PROPERTY( NoSave )
         vector<vector<optional<uint32>>> _listExpressionTarget; ///< 표정마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
         PROPERTY( NoSave )

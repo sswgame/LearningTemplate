@@ -15,7 +15,8 @@
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -214,7 +215,7 @@ namespace sw
         vector<GameObjectHash> _listGameObject; ///< `recordActiveScene` 이 틱마다 다시 쓰는 목록(이름 버퍼를 틱마다 다시 잡지 않는다)
         uint32                 _capacity{ 0 };
         /** @brief 제공자 등록의 구독입니다. 풀리면 `releaseProvider` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<const IStateHashProvider*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const IStateHashProvider*>::ReleaseFunction, &StateHashHistorySubsystem::releaseProvider, this ) };
+        Subscription::Target<const IStateHashProvider> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<const IStateHashProvider>::ReleaseFunction, &StateHashHistorySubsystem::releaseProvider, this ) };
 
         SW_SUBSYSTEM_SLOT( StateHashHistorySubsystem, Optional, GameVisible );
     };

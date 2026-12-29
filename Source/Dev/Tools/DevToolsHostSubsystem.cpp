@@ -4,12 +4,13 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Registry/RegistrationSlot.h"
+#include "Core/Registry/RegistrationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -139,13 +140,13 @@ namespace sw
             }
 
             /** @brief 클라이언트 전용 소스가 건 창구의 칸입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_REGISTRATION_SLOT( getClientSlot, IDevToolsClientSubsystem, "DevToolsClientSubsystem" )
+            static SW_DEFINE_SUBSCRIPTION_TARGET( getClientTarget, IDevToolsClientSubsystem, "DevToolsClientSubsystem" )
         };
     } // namespace
 
     Subscription IDevToolsClientSubsystem::subscribe( IDevToolsClientSubsystem* pPart )
     {
-        return DevToolsHostSubsystemInternal::getClientSlot().bind( pPart, "Dev tools client part" );
+        return RegistrationUtil::bindOrLogError( DevToolsHostSubsystemInternal::getClientTarget(), pPart, "Dev tools client part" );
     }
 
     DevToolsHostSubsystem::DevToolsHostSubsystem( FileChangeWatcher& fileWatch )
@@ -220,7 +221,7 @@ namespace sw
 
     IDevToolsClientSubsystem* DevToolsHostSubsystem::findClientSubsystem() const
     {
-        return DevToolsHostSubsystemInternal::getClientSlot().get();
+        return DevToolsHostSubsystemInternal::getClientTarget().get();
     }
 
     void DevToolsHostSubsystem::startConsole( HostType hostType )

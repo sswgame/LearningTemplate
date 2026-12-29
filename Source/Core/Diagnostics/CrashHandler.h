@@ -6,12 +6,12 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CrashContextTable.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -114,13 +114,11 @@ namespace sw
         void addBreadcrumb( string_view text );
         /** @brief 다른 스레드가 빵부스러기를 쓰는 중이면 기다리지 않고 넣지 않습니다(false). 멈춘 스레드를 대신 보고하는 행 감시가 씁니다. */
         bool addBreadcrumbWithoutWaiting( string_view text );
-        /** @brief 덧붙일 글 구독입니다. 사라지면 칸이 아직 그 묶음일 때만 비운다. */
-        using ExtraTextSubscription = ObserverSlot<const CrashExtraTextSource>::Subscription;
         /**
          * @brief 문맥 파일 끝에 글을 붙일 함수 묶음을 걸고 그 구독을 돌려줍니다(칸은 하나 — 다시 걸면 바꾸고 옛 구독은 아무것도 풀지 않는다).
          * @details 소유자는 @p pSource 와 그 `_pUser` 와 같은 수명으로 구독을 든다. 구독이 사라지면 풀리므로 지운 버퍼를 크래시 경로가 읽을 수 없다.
          */
-        [[nodiscard]] ExtraTextSubscription registerExtraTextWriter( const CrashExtraTextSource* pSource );
+        [[nodiscard]] Subscription registerExtraTextWriter( const CrashExtraTextSource* pSource );
 
         /**
          * @brief 멈춘 프로세스를 보고합니다 — 컨텍스트 · 빵부스러기 파일과, Windows 는 프로세스 스냅샷 미니덤프(모든 스레드의 스택)를 씁니다. 프로세스는 끝내지 않습니다.
@@ -208,15 +206,15 @@ namespace sw
 
         using ReportFolderText = fixed_string<constant::buffer::kMax1024>;
         /** @brief 보고 폴더입니다. 아무 스레드가 정하고 크래시 경로가 잠그지 않고 읽어 seqlock 칸이다. 쓰기는 `_reportFolderWriterLock` 으로 한 줄로 세운다. */
-        SeqlockCell<ReportFolderText, SeqlockWriters::Multiple> _reportFolder;
-        spin_lock                                               _reportFolderWriterLock;
-        CrashContextTable                                       _contextStore;
-        CrashBreadcrumbRing                                     _breadcrumbRing;
-        atomic<uint32>                                          _reportDeadlineSeconds;
-        atomic<uint32>                                          _reportProgress;
-        ObserverSlot<const CrashExtraTextSource>                _extraText; ///< 덧붙일 글 묶음. 크래시 경로가 잠그지 않고 포인터 하나를 읽는다
-        CrashHandler*                                           _pOuter;    ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
-        uint8                                                   _bInstalled : 1;
+        SeqlockCell<ReportFolderText, SeqlockWriters::Multiple>                          _reportFolder;
+        spin_lock                                                                        _reportFolderWriterLock;
+        CrashContextTable                                                                _contextStore;
+        CrashBreadcrumbRing                                                              _breadcrumbRing;
+        atomic<uint32>                                                                   _reportDeadlineSeconds;
+        atomic<uint32>                                                                   _reportProgress;
+        Subscription::Target<const CrashExtraTextSource, Subscription::Capacity::Single> _extraText; ///< 덧붙일 글 묶음. 크래시 경로가 잠그지 않고 포인터 하나를 읽는다
+        CrashHandler*                                                                    _pOuter;    ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
+        uint8                                                                            _bInstalled : 1;
 
         SW_SUBSYSTEM_SLOT( CrashHandler, Required, GameVisible );
     };

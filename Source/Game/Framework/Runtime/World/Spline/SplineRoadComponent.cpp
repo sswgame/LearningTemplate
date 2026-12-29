@@ -3,8 +3,9 @@
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
-#include "Core/Registry/RegistrationSlot.h"
+#include "Core/Registry/RegistrationUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
@@ -20,18 +21,18 @@ namespace sw
         struct SplineRoadComponentInternal
         {
             /** @brief 걸린 미리보기입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_REGISTRATION_SLOT( getPreviewSlot, ISplineRoadPreview, "SplineRoadPreview" )
+            static SW_DEFINE_SUBSCRIPTION_TARGET( getPreviewTarget, ISplineRoadPreview, "SplineRoadPreview" )
         };
     } // namespace
 
     ISplineRoadPreview* ISplineRoadPreview::find()
     {
-        return SplineRoadComponentInternal::getPreviewSlot().get();
+        return SplineRoadComponentInternal::getPreviewTarget().get();
     }
 
     Subscription ISplineRoadPreview::subscribe( ISplineRoadPreview* pPreview )
     {
-        return SplineRoadComponentInternal::getPreviewSlot().bind( pPreview, "Spline road preview" );
+        return RegistrationUtil::bindOrLogError( SplineRoadComponentInternal::getPreviewTarget(), pPreview, "Spline road preview" );
     }
 
     const SplineRoadSection* SplineRoadShape::findSection( const hashed_string& id ) const

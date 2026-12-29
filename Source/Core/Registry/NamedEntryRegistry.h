@@ -24,24 +24,6 @@
 
 namespace sw
 {
-    /** @brief `NamedEntryRegistry` 가 항목의 고를 멤버(`getEntryOrder` · `isEntryValid`)를 찾는 형식 특성입니다. */
-    template <typename TEntry, typename = void>
-    struct HasEntryOrder : std::false_type
-    {
-    };
-    template <typename TEntry>
-    struct HasEntryOrder<TEntry, std::void_t<decltype( std::declval<const TEntry&>().getEntryOrder() )>> : std::true_type
-    {
-    };
-    template <typename TEntry, typename = void>
-    struct HasEntryValidity : std::false_type
-    {
-    };
-    template <typename TEntry>
-    struct HasEntryValidity<TEntry, std::void_t<decltype( std::declval<const TEntry&>().isEntryValid() )>> : std::true_type
-    {
-    };
-
     /** @struct NamedEntryRegistry @brief 파일 머리말 참고. */
     template <typename TEntry>
     struct NamedEntryRegistry
@@ -78,6 +60,24 @@ namespace sw
         static string joinNames() { return TEntry::getEntries().joinNames(); }
 
     private:
+        /** @brief 항목이 고를 멤버(`getEntryOrder` · `isEntryValid`)를 두었는지입니다. */
+        template <typename T, typename = void>
+        struct HasEntryOrder : std::false_type
+        {
+        };
+        template <typename T>
+        struct HasEntryOrder<T, std::void_t<decltype( std::declval<const T&>().getEntryOrder() )>> : std::true_type
+        {
+        };
+        template <typename T, typename = void>
+        struct HasEntryValidity : std::false_type
+        {
+        };
+        template <typename T>
+        struct HasEntryValidity<T, std::void_t<decltype( std::declval<const T&>().isEntryValid() )>> : std::true_type
+        {
+        };
+
         /** @brief null · 빈 이름 · 빈 필수 칸(`isEntryValid`)이면 공용 오류 로그를 남기고 false 입니다. */
         [[nodiscard]] static bool isEntryAccepted( const TEntry* pEntry )
         {

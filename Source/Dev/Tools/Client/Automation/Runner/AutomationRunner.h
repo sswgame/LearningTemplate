@@ -528,21 +528,21 @@ namespace sw
         [[nodiscard]] bool hasPendingScreenshot() const { return _run.hasPendingScreenshot(); }
 
     private:
-        AutomationScenario                       _scenario;
-        VirtualInputScript                       _inputScript;
-        Subscription                             _startPause;        ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
-        Subscription                             _renderStablePause; ///< 렌더 정착을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilRenderStable`)
-        Subscription                             _assetWaitPause;    ///< 에셋 일 0 을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilAssetsReady`)
-        Subscription                             _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
-        AutomationEvaluator                      _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
-        AutomationStepTimeline                   _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
-        AbsolutePath                             _reportPath;        ///< JSON 보고를 쓸 경로(`AutomationReportParams::write`). 비면 쓰지 않는다 — 행 감시도 같은 자리에 쓴다
-        AutomationTimeline                       _wallProfile;       ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
-        AbsolutePath                             _outputFolder;
-        FileWritePolicy::WriteFilterSubscription _writeFilterRegistration; ///< 쥔 쓰기 입구 게이트(`AutomationScratchWorkspace::registerWriteFilter` — `endRun` 이나 소멸자가 놓는다)
-        uint8                                    _bStarted        : 1;
-        uint8                                    _bEnded          : 1;
-        uint8                                    _bHangWatchArmed : 1; ///< `armHangWatchdog` 를 불렀다(실제 프로세스를 끝낼 수 있는 감시라 세션만 켠다)
+        AutomationScenario     _scenario;
+        VirtualInputScript     _inputScript;
+        Subscription           _startPause;        ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
+        Subscription           _renderStablePause; ///< 렌더 정착을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilRenderStable`)
+        Subscription           _assetWaitPause;    ///< 에셋 일 0 을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilAssetsReady`)
+        Subscription           _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
+        AutomationEvaluator    _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
+        AutomationStepTimeline _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
+        AbsolutePath           _reportPath;        ///< JSON 보고를 쓸 경로(`AutomationReportParams::write`). 비면 쓰지 않는다 — 행 감시도 같은 자리에 쓴다
+        AutomationTimeline     _wallProfile;       ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
+        AbsolutePath           _outputFolder;
+        Subscription           _writeFilterRegistration; ///< 쥔 쓰기 입구 게이트(`AutomationScratchWorkspace::registerWriteFilter` — `endRun` 이나 소멸자가 놓는다)
+        uint8                  _bStarted        : 1;
+        uint8                  _bEnded          : 1;
+        uint8                  _bHangWatchArmed : 1; ///< `armHangWatchdog` 를 불렀다(실제 프로세스를 끝낼 수 있는 감시라 세션만 켠다)
         /// 시나리오의 입력이 끝까지 쥔 채 남기는 컨트롤이 있다(`VirtualInputScript::hasHeldControlAtEnd`, `prepare` 가 정한다) — 배속을 걸지 않는다
         uint8                         _bInputHoldsControl : 1;
         uint8                         _bLoadCheckStarted  : 1; ///< 재지 않는 부하 실행이 창을 열었다(`<BeginLoadWindow/>`)

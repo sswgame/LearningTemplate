@@ -14,26 +14,26 @@ namespace sw
     namespace
     {
         /**
-         * @brief 활성 레지스트리 슬롯입니다. 인스턴스가 아니라 포인터이며, 소유자는 Engine 또는 테스트 호스트입니다.
+         * @brief 활성 레지스트리를 거는 대상입니다. 인스턴스가 아니라 포인터이며, 소유자는 Engine 또는 테스트 호스트입니다.
          * @details 렌더 스레드와 잡 스레드가 압축 경로를 동시에 지나가므로 원자적으로 읽고 씁니다.
          */
-        ObserverSlot<CompressionCodecRegistrySubsystem> s_activeRegistrySlot{};
+        Subscription::Target<CompressionCodecRegistrySubsystem, Subscription::Capacity::Single> s_activeRegistryTarget{};
     } // namespace
 
-    CompressionCodecRegistrySubsystem::ActiveSubscription CompressionCodecRegistrySubsystem::bindActive( CompressionCodecRegistrySubsystem* pRegistry )
+    Subscription CompressionCodecRegistrySubsystem::bindActive( CompressionCodecRegistrySubsystem* pRegistry )
     {
-        return s_activeRegistrySlot.bind( pRegistry );
+        return s_activeRegistryTarget.bind( pRegistry );
     }
 
-    ObserverSlot<CompressionCodecRegistrySubsystem>& CompressionCodecRegistrySubsystem::getActiveSlot()
+    Subscription::Target<CompressionCodecRegistrySubsystem, Subscription::Capacity::Single>& CompressionCodecRegistrySubsystem::getActiveTarget()
     {
-        return s_activeRegistrySlot;
+        return s_activeRegistryTarget;
     }
 
     shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::findCodec( CompressionCodecType type, const CompressionCodecRegistrySubsystem* pRegistry )
     {
         if ( pRegistry == nullptr )
-            pRegistry = s_activeRegistrySlot.get();
+            pRegistry = s_activeRegistryTarget.get();
         if ( pRegistry == nullptr )
         {
             SW_LOG_ERROR_ID( "Compression.NoRegistry", "No codec registry is bound - codec %# cannot be looked up", static_cast<uint32>( type ) );
@@ -64,7 +64,7 @@ namespace sw
     {
         // 슬롯 등록을 먼저 걷는다 — 소유자가 사라진 뒤의 압축 경로(`CompressionStream`)는 해제된 레지스트리를 읽지 않고 실패한다. 다른 쪽이 건 토큰은 그쪽이 먼저 놓는다.
         _activeSubscription.reset();
-        SW_ASSERT( s_activeRegistrySlot.get() != this && "CompressionCodecRegistrySubsystem destroyed while still bound as the active registry - release the bindActive token first" );
+        SW_ASSERT( s_activeRegistryTarget.get() != this && "CompressionCodecRegistrySubsystem destroyed while still bound as the active registry - release the bindActive token first" );
     }
 
     Subscription CompressionCodecRegistrySubsystem::registerCodec( unique_ptr<ICompressionCodec> codec )
@@ -81,7 +81,7 @@ namespace sw
             id              = _ownerIDAllocator.allocate();
             _mapCodec[type] = CodecEntry{ shared_ptr<ICompressionCodec>( std::move( codec ) ), id }; // 교체 — 옛 구독은 이제 아무것도 거두지 않는다
         }
-        return _subscriptions.issue( id );
+        return _subscriptionTarget.makeSubscription( id );
     }
 
     void CompressionCodecRegistrySubsystem::releaseSubscription( uint64 id )

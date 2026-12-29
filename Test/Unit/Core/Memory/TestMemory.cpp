@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Int32MemoryCallbacks.h"
@@ -383,11 +383,11 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
 {
     sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 64 };
 
-    constexpr uint32        kThreadCount     = 4;
-    constexpr uint32        kBlocksPerThread = 200;
+    constexpr uint32       kThreadCount     = 4;
+    constexpr uint32       kBlocksPerThread = 200;
     sw::vector<sw::thread> listWorker;
-    sw::mutex               collectMutex;
-    sw::vector<void*>       listAll;
+    sw::mutex              collectMutex;
+    sw::vector<void*>      listAll;
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
@@ -433,11 +433,11 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolSurvivesInterleavedAllocateAndFree )
 {
     sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 16 };
 
-    constexpr uint32        kThreadCount = 4;
-    constexpr uint32        kRoundCount  = 2000;
-    constexpr uint32        kHeldCount   = 8;
+    constexpr uint32       kThreadCount = 4;
+    constexpr uint32       kRoundCount  = 2000;
+    constexpr uint32       kHeldCount   = 8;
     sw::vector<sw::thread> listWorker;
-    sw::atomic<uint32>      failureCount{ 0 };
+    sw::atomic<uint32>     failureCount{ 0 };
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
@@ -786,7 +786,7 @@ SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached
     void* pBefore = sw::Memory::allocate( Record::kProbeSize );
     SW_REQUIRE_NOT_NULL( pBefore );
 
-    sw::Memory::AllocationObserverSubscription registration = sw::Memory::registerAllocationObserver( &kObserver );
+    sw::Subscription registration = sw::Memory::registerAllocationObserver( &kObserver );
     Record::s_pWatchedFree.store( pBefore );
     sw::Memory::free( pBefore );
     [[maybe_unused]] const uint32 freeOfUnobserved = Record::s_freeCount.load();
@@ -823,12 +823,12 @@ SW_TEST_CASE( MemoryTest, MemoryBlockMovesOwnershipAndFreesEachBlockOnce )
 {
     using Record = MemoryTestInternal;
     static constexpr sw::Memory::AllocationHook kObserver{ &Record::onAllocate, &Record::onFree };
-    static constexpr size_t                   kAlignment = 64;
+    static constexpr size_t                     kAlignment = 64;
     Record::s_allocateCount.store( 0 );
     Record::s_freeCount.store( 0 );
     Record::s_pLastAllocated.store( nullptr );
     Record::s_pWatchedFree.store( nullptr );
-    sw::Memory::AllocationObserverSubscription registration = sw::Memory::registerAllocationObserver( &kObserver );
+    sw::Subscription registration = sw::Memory::registerAllocationObserver( &kObserver );
     {
         sw::MemoryBlock block = sw::MemoryBlock::allocateAligned( Record::kProbeSize, kAlignment );
         SW_REQUIRE_TRUE( block.isValid() );
@@ -847,9 +847,9 @@ SW_TEST_CASE( MemoryTest, MemoryBlockMovesOwnershipAndFreesEachBlockOnce )
     // 이동 대입: 받는 쪽이 쥐고 있던 블록을 먼저 푼다.
     sw::MemoryBlock target = sw::MemoryBlock::allocate( Record::kProbeSize );
     Record::s_pWatchedFree.store( target.get() );
-    sw::MemoryBlock   source  = sw::MemoryBlock::allocateAligned( Record::kProbeSize, kAlignment );
-    void* const       pSource = source.get();
-    target                    = std::move( source );
+    sw::MemoryBlock source  = sw::MemoryBlock::allocateAligned( Record::kProbeSize, kAlignment );
+    void* const     pSource = source.get();
+    target                  = std::move( source );
     SW_EXPECT_EQUAL( 2u, Record::s_freeCount.load() );
     SW_EXPECT_TRUE( target.get() == pSource );
     SW_EXPECT_FALSE( source.isValid() );
@@ -903,17 +903,17 @@ SW_TEST_CASE( MemoryTest, AllocationMeterCountsRetainedBytesOfItsTag )
  */
 SW_TEST_CASE( MemoryTest, SharedAndWeakCountsExpireAndSurviveSelfAssignment )
 {
-    sw::atomic<uint32>               destroyCount{ 0 };
+    sw::atomic<uint32>           destroyCount{ 0 };
     sw::weak_ptr<DestroyCounter> weak;
     {
         sw::shared_ptr<DestroyCounter> first  = sw::make_shared<DestroyCounter>( &destroyCount );
         sw::shared_ptr<DestroyCounter> second = first;
-        weak                                      = first;
+        weak                                  = first;
         SW_EXPECT_EQUAL( 2, static_cast<int32>( first.use_count() ) ); // 약한 참조는 세지 않는다
 
         sw::shared_ptr<DestroyCounter>& self = first;
-        first                                    = self;
-        first                                    = std::move( self );
+        first                                = self;
+        first                                = std::move( self );
         SW_REQUIRE_TRUE( first != nullptr );
         SW_EXPECT_EQUAL( 2, static_cast<int32>( first.use_count() ) );
 
@@ -940,7 +940,7 @@ SW_TEST_CASE( MemoryTest, UniqueOwnershipDeletersAndSharedFromThis )
     {
         sw::unique_ptr<DestroyCounter>  owner = sw::make_unique<DestroyCounter>( &destroyCount );
         sw::unique_ptr<DestroyCounter>& self  = owner;
-        owner                                     = std::move( self );
+        owner                                 = std::move( self );
         SW_REQUIRE_TRUE( owner != nullptr );
 
         const sw::shared_ptr<DestroyCounter> shared = std::move( owner );
@@ -996,7 +996,7 @@ SW_TEST_CASE( MemoryTest, SharedPointerReleasesOnceAcrossThreads )
     {
         sw::shared_ptr<DestroyCounter>     object = sw::make_shared<DestroyCounter>( &destroyCount );
         const sw::weak_ptr<DestroyCounter> weak   = object;
-        sw::vector<sw::thread>                listWorker;
+        sw::vector<sw::thread>             listWorker;
         for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
             listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [pHeld = object, weak]() mutable

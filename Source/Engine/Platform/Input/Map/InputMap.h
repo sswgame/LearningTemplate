@@ -21,7 +21,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -919,7 +919,7 @@ namespace sw
         uint8                              _bReadsToolKeyboard         : 1; /**< 도구 포커스 동안에도 키를 읽습니다(에디터 맵). */
         uint8                              _bReadsToolShortcut         : 1; /**< 도구 포커스 동안에도 Ctrl · Alt 단축키는 읽습니다(셸 디버그 키 맵). */
         [[maybe_unused]] uint8             _reservedFlags              : 4;
-        SubscriptionList<>                 _layerSubscriptions;  ///< 칸 · 켜기 요청의 구독입니다
-        vector<PendingDispatch>            _listPendingDispatch; ///< `update` 만 쓰는 자리. 프레임마다 할당하지 않으려고 용량을 남겨 둔다
+        Subscription::Target<uint64>       _layerSubscriptionTarget; ///< 칸 · 켜기 요청의 구독입니다
+        vector<PendingDispatch>            _listPendingDispatch;     ///< `update` 만 쓰는 자리. 프레임마다 할당하지 않으려고 용량을 남겨 둔다
     };
 } // namespace sw

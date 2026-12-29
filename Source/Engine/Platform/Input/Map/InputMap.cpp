@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
 
@@ -220,7 +221,7 @@ namespace sw
         , _bReadsToolKeyboard{ SW_FALSE }
         , _bReadsToolShortcut{ SW_FALSE }
         , _reservedFlags{ 0 }
-        , _layerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputMap::releaseLayer, this ) }
+        , _layerSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &InputMap::releaseLayer, this ) }
         , _listPendingDispatch{}
     {
     }
@@ -437,13 +438,13 @@ namespace sw
             }
         }
         _listLayerStack.insert( _listLayerStack.begin() + static_cast<ptrdiff_t>( at ), LayerStackEntry{ layer, ++_lastLayerRequestID, bBlockLower } );
-        return _layerSubscriptions.issue( _lastLayerRequestID );
+        return _layerSubscriptionTarget.makeSubscription( _lastLayerRequestID );
     }
 
     Subscription InputMap::enableLayer( const hashed_string& layer )
     {
         _listLayerEnable.push_back( LayerEnableRequest{ layer, ++_lastLayerRequestID } );
-        return _layerSubscriptions.issue( _lastLayerRequestID );
+        return _layerSubscriptionTarget.makeSubscription( _lastLayerRequestID );
     }
 
     void InputMap::releaseLayer( uint64 id )

@@ -3,6 +3,7 @@
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -28,7 +29,7 @@ namespace sw
         , _listEntry{}
         , _listTierCount{}
         , _nextPolicyID{ 0 }
-        , _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SignificanceSubsystem::releasePolicy, this ) }
+        , _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &SignificanceSubsystem::releasePolicy, this ) }
     {
     }
 
@@ -40,7 +41,7 @@ namespace sw
             return Subscription{};
         }
         _listPolicy.push_back( Registration{ policy, ++_nextPolicyID } );
-        return _subscriptions.issue( _nextPolicyID );
+        return _subscriptionTarget.makeSubscription( _nextPolicyID );
     }
 
     const SignificanceSubsystem::Policy* SignificanceSubsystem::findPolicy( const hashed_string& tag ) const

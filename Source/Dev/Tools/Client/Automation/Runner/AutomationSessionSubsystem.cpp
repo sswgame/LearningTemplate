@@ -110,11 +110,11 @@ namespace sw
             }
 
         private:
-            uint64                                   _errorCountAtStart; ///< 내리기 시작할 때의 Error 줄 수 — 시나리오 구간의 오류는 실행기의 로그 게이트가 이미 판정했다
-            optional<uint64>                         _maxLeakedBytes;    ///< 남아도 되는 바이트. 빈 값이면 보지 않는다
-            optional<uint64>                         _leakedBytes;       ///< 메모리 프로파일러의 종료 보고가 적는다. 오지 않았으면 빈 값
-            MemoryProfiler::ShutdownLeakSubscription _leakSubscription;  ///< 위 칸을 건 구독
-            AutomationHangWatchdog                   _watchdog;          ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
+            uint64                 _errorCountAtStart; ///< 내리기 시작할 때의 Error 줄 수 — 시나리오 구간의 오류는 실행기의 로그 게이트가 이미 판정했다
+            optional<uint64>       _maxLeakedBytes;    ///< 남아도 되는 바이트. 빈 값이면 보지 않는다
+            optional<uint64>       _leakedBytes;       ///< 메모리 프로파일러의 종료 보고가 적는다. 오지 않았으면 빈 값
+            Subscription           _leakSubscription;  ///< 위 칸을 건 구독
+            AutomationHangWatchdog _watchdog;          ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
         };
 
         /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수의 이름입니다. 체인의 단계는 이 씬을 새로 열고 시작한다. */

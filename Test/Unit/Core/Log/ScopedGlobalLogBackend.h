@@ -23,7 +23,7 @@ namespace sw::test
         ScopedGlobalLogBackend& operator=( const ScopedGlobalLogBackend& ) = delete;
 
     private:
-        Logger::GlobalBackendSuspension   _suspension;   ///< 호스트 백엔드를 떼어 둔다(소멸할 때 되돌린다)
-        Logger::GlobalBackendSubscription _subscription; ///< 떼어 둔 동안 건 백엔드(먼저 풀린다)
+        Logger::GlobalBackendSuspension _suspension;   ///< 호스트 백엔드를 떼어 둔다(소멸할 때 되돌린다)
+        Subscription                    _subscription; ///< 떼어 둔 동안 건 백엔드(먼저 풀린다)
     };
 } // namespace sw::test

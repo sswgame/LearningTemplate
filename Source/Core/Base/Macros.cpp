@@ -4,8 +4,9 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Base/ObserverSlot.h"
+#include "Core/Base/LowLevelObserverUtil.h"
 #include "Core/Base/atomic.h"
+#include "Core/Delegate/Subscription.h"
 
 #include <array>
 #include <cstdarg>
@@ -19,7 +20,7 @@ namespace sw::internal
     namespace
     {
         /** @brief 로그가 건 보고자입니다(`registerLowLevelReporter` — 하나, 둘째 등록은 단언). 상수 초기화라 정적 초기화 순서를 타지 않습니다. */
-        ObserverSlot<LowLevelReporterSignature> s_lowLevelReporterSlot{};
+        Subscription::Target<LowLevelReporterSignature, Subscription::Capacity::Single> s_lowLevelReporterTarget{};
         /**
          * @brief 단언 대화상자의 사용자 설정입니다(에디터 환경설정 Editor/Diagnostics). 대화상자는 검사 구성(SW_DO_CHECKS)에만 있지만 설정은 모든 구성에 둔다 —
          *        에디터가 구성마다 다른 길 없이 입히고 읽게 한다. 설정을 읽기 전의 초기화 구간은 이 기본값(띄움 · 기억함)으로 돈다.
@@ -77,10 +78,10 @@ namespace sw::internal
         {
             static constexpr uint32 kMaxIgnoredSiteCount = 256;
 
-            std::mutex                          _mutex;
-            IgnoredAssertSite                   _arrIgnoredSite[kMaxIgnoredSiteCount]{}; ///< Base 층이라 위 층 Core/Container 의 sw::array 를 쓸 수 없다
-            uint32                              _ignoredSiteCount{ 0 };
-            ObserverSlot<AssertDialogSignature> _dialogSlot{}; ///< 대화상자 하나(`registerAssertDialog`) — 둘째 등록은 단언
+            std::mutex                                                                  _mutex;
+            IgnoredAssertSite                                                           _arrIgnoredSite[kMaxIgnoredSiteCount]{}; ///< Base 층이라 위 층 Core/Container 의 sw::array 를 쓸 수 없다
+            uint32                                                                      _ignoredSiteCount{ 0 };
+            Subscription::Target<AssertDialogSignature, Subscription::Capacity::Single> _dialogTarget{}; ///< 대화상자 하나(`registerAssertDialog`) — 둘째 등록은 단언
 
             /** @brief 칸에 남은 자리 수입니다. 넘친 뒤에는 칸 수다(`_ignoredSiteCount` 는 덮어쓴 횟수까지 센다). 잠금을 쥐고 부른다. */
             uint32 getStoredSiteCount() const { return _ignoredSiteCount < kMaxIgnoredSiteCount ? _ignoredSiteCount : kMaxIgnoredSiteCount; }
@@ -88,7 +89,7 @@ namespace sw::internal
 
         /**
          * @brief 단언 대화상자의 설치 칸과 "항상 무시" 자리입니다. 프로세스에 하나이고 `registerAssertDialog` 가 겁니다(토큰이 사라지면 뗀다).
-         * @details 단언은 서비스 범위보다 아래 층이라 범위에 맡길 수 없고, 단언 안에서 할당하면 안 되어 지연 생성도 못 한다. 그래서 위의 `s_lowLevelReporterSlot` 와
+         * @details 단언은 서비스 범위보다 아래 층이라 범위에 맡길 수 없고, 단언 안에서 할당하면 안 되어 지연 생성도 못 한다. 그래서 위의 `s_lowLevelReporterTarget` 와
          *          같은 모양 — 이름공간의 이 한 변수(상수 초기화라 정적 초기화 순서를 타지 않는다)가 소유자이고, 접근자 함수를 두지 않는다.
          */
         AssertDialogState s_dialogState;
@@ -136,7 +137,7 @@ namespace sw::internal
         if ( bWarning == false )
             MacrosInternal::writeReportLine( LowLevelReportLevel::Error, location, pMessage, pID ); // Fatal 도 stderr 에는 Error 로 쓴다
 
-        const LowLevelReporterFunction pfnReporter = s_lowLevelReporterSlot.get();
+        const LowLevelReporterFunction pfnReporter = s_lowLevelReporterTarget.get();
         const bool                     bReported   = pfnReporter != nullptr && pfnReporter( level, location, pMessage, pID );
         // 로거가 서기 전이거나 로거가 없는 도구이거나 백엔드가 없다 — 경고를 잃지 않게 stderr 에 남긴다(Error · Fatal 은 위에서 이미 썼다).
         if ( bReported == false && bWarning )
@@ -173,14 +174,14 @@ namespace sw::internal
         std::abort();
     }
 
-    LowLevelReporterSubscription LowLevelObserverUtil::registerLowLevelReporter( LowLevelReporterFunction pfnReporter ) noexcept
+    Subscription LowLevelObserverUtil::registerLowLevelReporter( LowLevelReporterFunction pfnReporter ) noexcept
     {
-        return s_lowLevelReporterSlot.bind( pfnReporter );
+        return s_lowLevelReporterTarget.bind( pfnReporter );
     }
 
     LowLevelReporterSuspension LowLevelObserverUtil::suspendLowLevelReporter() noexcept
     {
-        return LowLevelReporterSuspension{ s_lowLevelReporterSlot };
+        return LowLevelReporterSuspension{ s_lowLevelReporterTarget };
     }
 
     void AssertUtil::setAssertDialogParams( bool bShowDialog, bool bRememberIgnoredSites ) noexcept
@@ -228,11 +229,11 @@ namespace sw::internal
         return s_capturedAssertCount.load( std::memory_order_acquire );
     }
 
-    AssertDialogSubscription LowLevelObserverUtil::registerAssertDialog( AssertDialogFunction pfnDialog ) noexcept
+    Subscription LowLevelObserverUtil::registerAssertDialog( AssertDialogFunction pfnDialog ) noexcept
     {
         // 잠금 밖에서 건다 — 이중 등록 단언이 `shouldBreakOnAssert` 를 지나며 같은 잠금을 잡는다.
-        AssertDialogState&       state        = s_dialogState;
-        AssertDialogSubscription registration = state._dialogSlot.bind( pfnDialog );
+        AssertDialogState& state        = s_dialogState;
+        Subscription       registration = state._dialogTarget.bind( pfnDialog );
         if ( registration.isActive() )
         {
             const std::scoped_lock<std::mutex> lock{ state._mutex };
@@ -243,7 +244,7 @@ namespace sw::internal
 
     bool AssertUtil::hasAssertDialog() noexcept
     {
-        return s_dialogState._dialogSlot.get() != nullptr;
+        return s_dialogState._dialogTarget.get() != nullptr;
     }
 
     uint32 AssertUtil::getIgnoredAssertSiteCount() noexcept
@@ -269,7 +270,7 @@ namespace sw::internal
 
         AssertDialogState&                 state = s_dialogState;
         const std::scoped_lock<std::mutex> lock{ state._mutex };
-        const AssertDialogFunction         pfnDialog = state._dialogSlot.get();
+        const AssertDialogFunction         pfnDialog = state._dialogTarget.get();
         if ( pfnDialog == nullptr )
             return true;
         const uint32 storedCount = state.getStoredSiteCount();

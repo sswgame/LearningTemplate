@@ -12,11 +12,11 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/FatalFormat.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/String/FormatString.h"
@@ -103,15 +103,13 @@ namespace sw
 
         /** @brief 전역 백엔드의 `flushForCrash` 입니다. 크래시 핸들러가 리포트를 쓴 뒤 부릅니다. */
         static void flushGlobalForCrash();
-        /** @brief 전역 백엔드 등록 토큰입니다. 토큰이 사라질 때 칸이 아직 그 백엔드면 걷습니다. */
-        using GlobalBackendSubscription = ObserverSlot<ILogBackend>::Subscription;
         /** @brief 걸린 전역 백엔드를 범위 동안 떼어 두는 값입니다. */
-        using GlobalBackendSuspension = ObserverSlot<ILogBackend>::Suspension;
+        using GlobalBackendSuspension = Subscription::Target<ILogBackend, Subscription::Capacity::Single>::Suspension;
         /**
          * @brief 전역 백엔드가 비어 있으면 @p pBackend 를 겁니다. 백엔드가 서기 전에 쌓인 줄을 먼저 넘긴다(기본 백엔드가 장치를 연 뒤 `initialize` 에서 부릅니다 — 열기 전이면 파일 장치가 넘긴 줄을 버린다).
-         * @details 이미 걸려 있으면 빈 토큰이다 — 먼저 선 백엔드가 주인이다(기본 백엔드가 둘 만들어져도 첫 것이 받는다). 예전 setter 는 앞 백엔드를 말없이 덮었다.
+         * @details 이미 걸려 있으면 빈 구독이다 — 먼저 선 백엔드가 주인이다(기본 백엔드가 둘 만들어져도 첫 것이 받는다). 예전 setter 는 앞 백엔드를 말없이 덮었다.
          */
-        [[nodiscard]] static GlobalBackendSubscription registerGlobalBackend( ILogBackend* pBackend );
+        [[nodiscard]] static Subscription registerGlobalBackend( ILogBackend* pBackend );
         /**
          * @brief 전역 백엔드로 한 줄을 남깁니다. 백엔드가 없으면 줄을 버리지 않고 stderr 에 쓰고 비웁니다(기동이 이르거나 로거가 없는 도구에서도 줄이 남는다).
          * @details 미룬 줄(`ScopedDeferredLog`)도 이 길로 온다. 사건의 시각 · 순번은 만든 순간의 것 그대로입니다.

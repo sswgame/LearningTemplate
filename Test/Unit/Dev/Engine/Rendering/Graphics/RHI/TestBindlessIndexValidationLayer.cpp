@@ -33,8 +33,8 @@ namespace
     /** @struct BindlessIndexValidationLayerTestAccess @brief `BindlessIndexValidationLayer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct BindlessIndexValidationLayerTestAccess
     {
-        static constexpr const utf8* kGetReportCount = "getReportCount";
-        static constexpr const utf8* kGetAbsentNoteCount = "getAbsentNoteCount";
+        static constexpr const utf8* kGetReportCount       = "getReportCount";
+        static constexpr const utf8* kGetAbsentNoteCount   = "getAbsentNoteCount";
         static constexpr const utf8* kGetStrideReportCount = "getStrideReportCount";
 
         static uint32 getReportCount( const BindlessIndexValidationLayer& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetReportCount ); }
@@ -217,11 +217,11 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ConcurrentReportsLogOnce )
 SW_TEST_CASE_F( BindlessIndexValidationLayerTest, BoundToTheWindowAtStartup )
 {
     SW_EXPECT_LOG( "RHI.StructuredStrideMismatch" );
-    SW_EXPECT_TRUE( IShaderResourceSink::getSlot().get() == &BindlessIndexValidationLayer::get() );
+    SW_EXPECT_TRUE( IShaderResourceSink::getTarget().get() == &BindlessIndexValidationLayer::get() );
 
-    const IShaderResourceSink::Slot::Suspension    suspension{ IShaderResourceSink::getSlot() };
-    const IShaderResourceSink::Slot::Subscription  subscription = IShaderResourceSink::getSlot().bind( &_layer );
-    test::FakeRHIDevice                            device;
+    const IShaderResourceSink::Target::Suspension suspension{ IShaderResourceSink::getTarget() };
+    const Subscription                            subscription = IShaderResourceSink::getTarget().bind( &_layer );
+    test::FakeRHIDevice                           device;
     device._bufferSRV = RHIBufferSRVIndex{ 11 };
     RHIStructuredBuffer buffer;
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, 48, 4, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );

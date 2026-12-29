@@ -586,16 +586,16 @@ namespace sw
         vector<PhysicsCharacterMove3D>     _listCharacterMove3D;                                                   ///< 이번 스텝의 캐릭터 이동(`queueCharacterMove`, 재사용)
         vector<SceneTransformWrite>        _listTransformWrite;                                                    ///< 그 가운데 부모 없는 것의 일괄 쓰기(`applyPoseWrites` 가 채운다, 재사용)
         PROPERTY( NoSave )
-        PhysicsContactEvents                                           _contacts; ///< 접촉 · 겹침 이벤트와 유지 듣는 쪽
-        PhysicsStepClock                                               _stepClock;
-        vector<uint8>                                                  _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
-        vector<uint8>                                                  _pendingComponentSteps;    ///< 바디가 다시 선 뒤 한 번 더 입힐 컴포넌트 스텝 상태(`restoreComponentStates`)
-        unordered_map<uint64, uint64>                                  _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
-        unique_ptr<FloorTracking>                                      _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
-        DebrisBudget                                                   _debrisBudget;
-        Duration                                                       _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)
-        uint8                                                          _bConfigured     : 1;
-        uint8                                                          _bStreamingHolds : 1;       ///< 스트리밍하는 씬이라 바닥을 묻는 중이다(`updateStreamingHolds` — 스트리밍이 끝나면 한 번 모두 푼다)
-        unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _stayListenerSubscriptions; ///< 유지 듣는 쪽(`_contacts`)의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        PhysicsContactEvents          _contacts; ///< 접촉 · 겹침 이벤트와 유지 듣는 쪽
+        PhysicsStepClock              _stepClock;
+        vector<uint8>                 _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
+        vector<uint8>                 _pendingComponentSteps;    ///< 바디가 다시 선 뒤 한 번 더 입힐 컴포넌트 스텝 상태(`restoreComponentStates`)
+        unordered_map<uint64, uint64> _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
+        unique_ptr<FloorTracking>     _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
+        DebrisBudget                  _debrisBudget;
+        Duration                      _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)
+        uint8                         _bConfigured     : 1;
+        uint8                         _bStreamingHolds : 1;            ///< 스트리밍하는 씬이라 바닥을 묻는 중이다(`updateStreamingHolds` — 스트리밍이 끝나면 한 번 모두 푼다)
+        Subscription::Target<uint64>  _stayListenerSubscriptionTarget; ///< 유지 듣는 쪽(`_contacts`)의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

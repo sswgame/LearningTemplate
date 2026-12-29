@@ -28,7 +28,7 @@ namespace sw::test
         ScopedRefusedWrite& operator=( const ScopedRefusedWrite& ) = delete;
 
     private:
-        static FileWritePolicy::WriteFilterSubscription bind( string refusedPath )
+        static Subscription bind( string refusedPath )
         {
             _s_refusedPath = std::move( refusedPath ); // 게이트를 걸기 전에 둔다 — 건 순간부터 다른 스레드의 쓰기가 묻는다
             return FileWritePolicy::registerWriteFilter( &reject );
@@ -43,7 +43,7 @@ namespace sw::test
         }
 
     private:
-        static inline string                     _s_refusedPath{};
-        FileWritePolicy::WriteFilterSubscription _subscription;
+        static inline string _s_refusedPath{};
+        Subscription         _subscription;
     };
 } // namespace sw::test

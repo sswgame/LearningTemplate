@@ -21,7 +21,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -35,6 +34,7 @@
 
 namespace sw
 {
+    class Subscription;
     class IContentFileSource;
     enum class BuildTarget : uint8; // Core/Base/BuildTarget.h — 생성 쿠킹 표 헤더를 이 헤더의 모든 사용처에 끌어오지 않는다
 
@@ -290,14 +290,12 @@ namespace sw
          * @details 경로를 푸는 객체가 그 경로를 읽는 소스도 든다(언리얼 `IPlatformFile` 사슬이 마운트와 읽기를 함께 갖는 자리).
          */
         const IContentFileSource& getFileSource() const;
-        /** @brief 콘텐츠 소스를 거는 구독입니다. 구독이 사라지면 플랫폼 기본으로 돌아갑니다. 이 객체보다 먼저 놓아야 한다. */
-        using FileSourceSubscription = ObserverSlot<const IContentFileSource>::Subscription;
         /**
          * @brief @p pSource 를 콘텐츠 소스로 겁니다. 이미 걸려 있으면 이중 등록 단언이고 빈 구독입니다(덮어쓰지 않는다). 읽기 스레드가 돌기 전(기동)이나 테스트에서만 부릅니다.
          * @details `AssetManager` 의 팩은 만들 때의 소스를 계속 쓴다 — 뒤에 건 소스는 낱개 파일 읽기(`AssetIO`)만 바꾼다.
          * @param pSource 호출자가 소유한다. 구독보다 오래 살아야 한다.
          */
-        [[nodiscard]] FileSourceSubscription setFileSource( const IContentFileSource* pSource );
+        [[nodiscard]] Subscription setFileSource( const IContentFileSource* pSource );
 
         /**
          * @brief 콘텐츠 루트 밖의 디스크 폴더 하나를 도메인 이름으로 붙입니다. 그 도메인의 id(`<domainName>/<key>`)는 그 폴더의 파일로 풀립니다.
