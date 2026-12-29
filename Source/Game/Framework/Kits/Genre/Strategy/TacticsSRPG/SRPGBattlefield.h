@@ -128,8 +128,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 크기 · 기본 지형 · 시드로 전장을 엽니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). */
-        SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed );
+        /** @brief 크기 · 기본 지형(@p catalog 의 것) · 시드로 전장을 엽니다. 모르는 지형은 부르는 쪽이 찾을 때 거절합니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). */
+        SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const SRPGTerrainDef& defaultTerrain, uint32 seed );
 
         /** @brief 사각형(양 끝 포함)을 한 지형으로 칠하고, 칠한 셀 수를 반환합니다. */
         int32 fillTerrain( const int2& fromCell, const int2& toCell, const hashed_string& terrainID );

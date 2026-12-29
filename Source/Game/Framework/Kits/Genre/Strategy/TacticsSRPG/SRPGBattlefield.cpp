@@ -232,7 +232,7 @@ namespace sw
         };
     } // namespace
 
-    SRPGBattlefield::SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed )
+    SRPGBattlefield::SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const SRPGTerrainDef& defaultTerrain, uint32 seed )
         : _listTerrain{}
         , _listUnit{}
         , _eventBuffer{}
@@ -247,10 +247,7 @@ namespace sw
         const ElementRuleCatalog* pElementRules = catalog.findElementRules();
         if ( pElementRules != nullptr && _topology.getCellCount() > 0 )
             _surfaces = ElementGrid::make( _topology._width, _topology._height, *pElementRules );
-        const SRPGTerrainDef* pTerrain = catalog.findTerrain( defaultTerrain );
-        if ( pTerrain == nullptr )
-            SW_LOG_ERROR_ID( "SRPGBattlefield.UnknownDefaultTerrainCells", "unknown default terrain '%#' - cells are impassable until painted", defaultTerrain.c_str() );
-        _listTerrain.assign( static_cast<size_t>( _topology.getCellCount() ), pTerrain );
+        _listTerrain.assign( static_cast<size_t>( _topology.getCellCount() ), &defaultTerrain );
     }
 
     bool SRPGBattlefield::setTerrain( const int2& cell, const hashed_string& terrainID )

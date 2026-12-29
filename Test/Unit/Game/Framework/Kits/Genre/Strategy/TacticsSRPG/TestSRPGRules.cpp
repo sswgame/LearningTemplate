@@ -171,7 +171,7 @@ namespace
             sw::unique_ptr<sw::SRPGCatalog> pCatalog = sw::make_unique<sw::SRPGCatalog>();
             SW_EXPECT_TRUE( pCatalog->loadFromDetachedText( makeCatalogXML( makeRulesXML( settings ) ).c_str(), "SRPGTest" ) );
             _listRuleCatalog.push_back( std::move( pCatalog ) );
-            return sw::SRPGBattlefield( *_listRuleCatalog.back(), width, height, defaultTerrain, seed );
+            return sw::SRPGBattlefield( *_listRuleCatalog.back(), width, height, *_listRuleCatalog.back()->findTerrain( defaultTerrain ), seed );
         }
 
         sw::expected<int32> place( const sw::hashed_string& unitID, int32 team, const sw::int2& cell ) { return _field->addUnit( unitID, "rookie", team, cell ); }
@@ -716,12 +716,11 @@ SW_TEST_CASE_F( SRPGRulesTest, CombatIsDeterministic )
 }
 
 /**
- * @brief [SRPGRulesTest] 유닛 놓기: 모르는 id · 격자 밖 · 겹침 · 못 들어가는 지형을 거절한다. 지형 칠하기는 격자 안만 센다. 모르는 기본 지형은 알리고 칸은 막힌다
+ * @brief [SRPGRulesTest] 유닛 놓기: 모르는 id · 격자 밖 · 겹침 · 못 들어가는 지형을 거절한다. 지형 칠하기는 격자 안만 센다
  */
 SW_TEST_CASE_F( SRPGRulesTest, PlacingAndTerrain )
 {
     SW_EXPECT_LOG( "SRPGBattlefield.CannotPlaceUnitPilot" );
-    SW_EXPECT_LOG( "SRPGBattlefield.UnknownDefaultTerrainCells" );
     open( 4, 4 );
     SW_EXPECT_FALSE( _field->addUnit( "nothing", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } ).has_value() );
     SW_EXPECT_FALSE( _field->addUnit( "gm", "nobody", sw::kPlayerTeam, sw::int2{ 0, 0 } ).has_value() );
@@ -744,10 +743,7 @@ SW_TEST_CASE_F( SRPGRulesTest, PlacingAndTerrain )
     unit( first )._bAlive = SW_FALSE;
     SW_EXPECT_TRUE( place( "gm", sw::kEnemyTeam, sw::int2{ 0, 0 } ).has_value() ); // 격파된 유닛의 셀은 비었다
 
-    sw::SRPGBattlefield noGround = makeField( 2, 2, "nothing", _settings, 7 );
-    SW_EXPECT_FALSE( noGround.addUnit( "gm", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } ).has_value() );
-    SW_EXPECT_TRUE( sw::SRPGBattlefieldTestAccess::findTerrainAt( noGround, sw::int2{ 0, 0 } ) == nullptr );
-    SW_EXPECT_EQUAL( 0, sw::SRPGBattlefieldTestAccess::computeAptitude( noGround, *_field->findUnit( first ), sw::int2{ 0, 0 } ) );
+    SW_EXPECT_EQUAL( 0, sw::SRPGBattlefieldTestAccess::computeAptitude( *_field, *_field->findUnit( first ), sw::int2{ 9, 9 } ) ); // 격자 밖은 지형이 없다
 }
 
 /**
@@ -2119,7 +2115,7 @@ SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
 </SRPGCatalog>)" );
     sw::SRPGCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( xml.c_str(), "SRPGSurface" ) );
-    sw::SRPGBattlefield field{ catalog, 4, 1, "plain", 7 };
+    sw::SRPGBattlefield field{ catalog, 4, 1, *catalog.findTerrain( "plain" ), 7 };
     SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( field, sw::int2{ 1, 0 }, "ledge" ) );
     SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( field, sw::int2{ 2, 0 }, "grass" ) );
     const sw::expected<int32> hero = field.addUnit( "man", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } );
@@ -2142,7 +2138,7 @@ SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
 
     sw::Archive written;
     field.writeState( written );
-    sw::SRPGBattlefield restored{ catalog, 4, 1, "plain", 1 };
+    sw::SRPGBattlefield restored{ catalog, 4, 1, *catalog.findTerrain( "plain" ), 1 };
     SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( 1, restored.countBurningCells() );
 
@@ -2152,7 +2148,7 @@ SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
     SW_EXPECT_TRUE( field.isBattleDecided() );
 
     // 막힌 곳(격자 끝 · 더 높은 칸)으로는 밀리지 않고 보조 행동도 남는다
-    sw::SRPGBattlefield wall{ catalog, 3, 1, "plain", 7 };
+    sw::SRPGBattlefield wall{ catalog, 3, 1, *catalog.findTerrain( "plain" ), 7 };
     SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( wall, sw::int2{ 2, 0 }, "tower" ) );
     const sw::expected<int32> pusher = wall.addUnit( "man", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } );
     const sw::expected<int32> target = wall.addUnit( "man", "rookie", sw::kEnemyTeam, sw::int2{ 1, 0 } );
