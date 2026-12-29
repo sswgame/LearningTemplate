@@ -62,7 +62,7 @@
         "Source/Core/Concurrency/thread.h|thread": "sw::thread · ThreadUtil 자신이다(std::thread 를 감싸 이름 · 정지 요청 · 합류를 붙이고, 스레드 id · 양보 · 잠들기의 창구다)",
         "Source/Core/Container/is_bitwise_relocatable.h|smartptr": "std 스마트 포인터가 바이트째 옮길 수 있는 형식인지 정하는 형질 특수화다",
         "Source/Core/Container/map.h|pair": "std::map 의 할당자 형식 인자가 std::pair 다(std 구성의 별칭)",
-        "Source/Core/Container/pair.h|pair": "sw::pair 자신이다. std::pair 와 양쪽으로 바뀌는 생성자 · 대입 · 변환 연산자를 둔다",
+        "Source/Core/Container/pair.h|pair": "sw::pair 자신이다. std::pair 와 양쪽으로 바뀌는 생성자 · 대입 · 변환 연산자를 두고, std 구성에서는 std::pair 의 형식 별칭이다",
         "Source/Core/Container/unordered_map.h|pair": "std::unordered_map 의 할당자 형식 인자가 std::pair 다(std 구성의 별칭)",
         "Source/Core/Container/vector.h|bytes": "원소 옮기기의 뜨거운 길이다. 개수를 앞에서 봤으므로 널 · 0 검사가 있는 Memory::copy 를 거치지 않는다",
         "Source/Core/Hash/Hash.h|trig": "Hash 층은 그 위인 Math 층의 MathUtil::isNan 을 쓸 수 없다",

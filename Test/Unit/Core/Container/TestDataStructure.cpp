@@ -47,6 +47,19 @@ namespace
         bool operator()( int32 a, int32 b ) const noexcept { return a == b; }
     };
 
+    /** @brief 생성자가 있어 레이아웃상 POD 가 아니고 꼬리 패딩 7 바이트가 있는 값입니다. */
+    struct PairPaddedTestValue
+    {
+        int64 _wide;
+        uint8 _narrow;
+
+        PairPaddedTestValue()
+            : _wide{ 0 }
+            , _narrow{ 0 }
+        {
+        }
+    };
+
     /**
      * @brief 모든 키를 같은 버킷으로 보내는 해시입니다.
      * @details 충돌 체인을 손으로 만들기 위한 것이다 — 실제 해시로는 어떤 체인이 생길지가
@@ -730,11 +743,13 @@ SW_TEST_CASE( DataStructureTest, PairBasicAndStructuredBinding )
 }
 
 /**
- * @brief [DataStructureTest] pair 는 빈 형식이 들어가도 늘 데이터 멤버 first · second 를 두고(구조적 바인딩 포함), 빈 함수 객체 압축은 CompressedPair 가 한다
+ * @brief [DataStructureTest] pair 는 빈 형식이 들어가도 늘 데이터 멤버 first · second 를 두고(구조적 바인딩 포함) 빈 형식은 0 바이트로 담는다. 빈 형식이 없는 쌍의 배치는 그대로다
  */
-SW_TEST_CASE( DataStructureTest, PairAlwaysHasMembersAndCompressedPairPacksEmpty )
+SW_TEST_CASE( DataStructureTest, PairKeepsMembersAndPacksEmpty )
 {
     static_assert( sizeof( sw::pair<int32, int32> ) == 8, "pair<int, int> must be 8 bytes" );
+    // 생성자가 있고 꼬리 패딩이 있는 첫 칸 — 속성이 붙으면 Itanium ABI 가 둘째 칸을 패딩에 넣어 16 바이트가 된다
+    static_assert( sizeof( sw::pair<PairPaddedTestValue, uint8> ) == 3 * sizeof( int64 ), "non-empty pair must not reuse tail padding" );
 
     sw::pair<EmptyTestHasher, int32> pEmptyFirst{ EmptyTestHasher{}, 1234 };
     SW_EXPECT_EQUAL( 1234, pEmptyFirst.second );
@@ -744,12 +759,19 @@ SW_TEST_CASE( DataStructureTest, PairAlwaysHasMembersAndCompressedPairPacksEmpty
     SW_EXPECT_EQUAL( 1234, value );
     SW_EXPECT_EQUAL( static_cast<size_t>( 10 * 2654435761u ), hasher( 10 ) );
 
-    // 압축은 CompressedPair 의 몫 — 접근자가 늘 함수라 원소가 비었는지에 흔들리지 않는다.
-    static_assert( sizeof( sw::CompressedPair<EmptyTestHasher, int32*> ) == sizeof( int32* ), "Empty + pointer must be pointer size (EBO)" );
-    static_assert( sizeof( sw::CompressedPair<EmptyTestHasher, EmptyTestEqual> ) == 1, "Empty + Empty must be 1 byte (EBO)" );
-    sw::CompressedPair<EmptyTestHasher, EmptyTestEqual> both{};
-    SW_EXPECT_TRUE( both.second()( 5, 5 ) );
-    SW_EXPECT_FALSE( both.second()( 10, 20 ) );
+#if !defined( SW_ENABLE_STL_CONTAINER ) // std 구성은 std::pair 그대로라 압축하지 않는다
+    static_assert( sizeof( sw::pair<EmptyTestHasher, int32*> ) == sizeof( int32* ), "Empty + pointer must be pointer size" );
+    static_assert( sizeof( sw::pair<int32*, EmptyTestHasher> ) == sizeof( int32* ), "pointer + Empty must be pointer size" );
+    static_assert( sizeof( sw::pair<EmptyTestHasher, EmptyTestEqual> ) == 1, "Empty + Empty must be 1 byte" );
+    static_assert( sizeof( sw::pair<EmptyTestHasher, EmptyTestHasher> ) == 2, "same Empty twice needs two addresses" );
+#endif
+    sw::pair<EmptyTestHasher, EmptyTestEqual> both{};
+    SW_EXPECT_TRUE( both.second( 5, 5 ) );
+    SW_EXPECT_FALSE( both.second( 10, 20 ) );
+
+    // 조각 생성(map::try_emplace 가 가는 길)은 std::pair 와 같이 괄호 초기화다 — 중괄호면 { 3, 7 } 두 원소가 된다
+    const sw::pair<int32, sw::vector<int32>> built{ std::piecewise_construct, std::forward_as_tuple( 1 ), std::forward_as_tuple( size_t{ 3 }, 7 ) };
+    SW_EXPECT_EQUAL( size_t{ 3 }, built.second.size() );
 }
 
 /**

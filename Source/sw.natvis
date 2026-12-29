@@ -2,7 +2,7 @@
 <AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
 
   <!--
-    컨테이너 항목은 자체 구현의 배치를 읽는다. `SW_ENABLE_STL_CONTAINER` 구성에서 array · vector(small_vector) · string · deque · map · set · unordered_map · unordered_set 은
+    컨테이너 항목은 자체 구현의 배치를 읽는다. `SW_ENABLE_STL_CONTAINER` 구성에서 pair · array · vector(small_vector) · string · deque · map · set · unordered_map · unordered_set 은
     std 형식 별칭이라 sw:: 이름이 맞지 않고 표준 라이브러리의 natvis 가 보인다.
   -->
 
