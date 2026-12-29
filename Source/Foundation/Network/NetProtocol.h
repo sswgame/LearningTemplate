@@ -25,7 +25,7 @@ namespace sw
      */
     struct NetWireVersion
     {
-        static constexpr uint32 kCore = 2;
+        static constexpr uint32 kCore = 3;
 
         /** @brief 계층별 버전을 `Hasher` 로 접은 값의 아래 32 비트입니다. 순서도 결과에 반영됩니다. */
         static constexpr uint32 combine( std::initializer_list<uint32> listVersion )
@@ -121,6 +121,20 @@ namespace sw
     };
 
     /**
+     * @brief 라우터(`NetMessageRouter`)가 스스로 읽는 메시지 종류입니다. 엔진 영역의 끝 여섯 칸(0x0A..0x0F)이 라우터의 것이라 처리기 · 메시지 표는 맡지 못한다(`NetMessageRange::isRouterType`).
+     * @details 값은 와이어 형식이다. 새 종류는 빈 칸(0x0E)이나 `Presence` 바로 앞에 맨 앞 열거자로 더한다.
+     */
+    ENUM()
+    enum class NetRouterMessage : uint8
+    {
+        Presence = 0x0A,    ///< 클라이언트 → 서버. 서버의 월드에 들어왔다(세대) · 나갔다(0)(`NetMessageRouter::setLocalScene`). 몸: 세대 8 비트
+        Clock,              ///< 서버 → 클라이언트, 비신뢰. 월드의 서버 시계(`NetMessageRouter::advanceWorldClock`). 몸: 세대 8 비트 · 서버 틱(varuint)
+        DeliveryFailed,     ///< 양방향. 보류한 메시지를 끝내 전하지 못했다고 보낸 쪽에 알린다. 몸: 종류 8 비트 · 까닭 2 비트 · 보류 열쇠(varuint)
+        World,              ///< 서버 → 클라이언트. 서버의 월드 세대(`NetMessageRouter::openWorld`). 몸: 세대 8 비트 · 씬 번호(varuint)
+        WireVersion = 0x0F, ///< 양방향. 영역마다 쓰는 메시지 표의 와이어 판(`INetMessageHandler::getWireVersion`)을 맞춰 본다. 몸: 수(varuint) · (영역 8 비트, 판 32 비트) 들
+    };
+
+    /**
      * @brief 메시지 첫 바이트(종류)의 영역입니다. 네트워크 키트끼리, 그리고 게임 메시지와 섞이지 않게 나눕니다. 한 게임이 키트 둘을 함께 써도 됩니다.
      *        영역마다 맡은 처리기(`INetMessageHandler::getMessageRangeBase`)에게만 라우터(`NetMessageRouter`)가 넘깁니다.
      */
@@ -141,25 +155,8 @@ namespace sw
             static_assert( Slot < kGameRangeCount, "game message ranges end at 0xFF" );
             return static_cast<uint8>( kGame + Slot * kSize );
         }
-        /**
-         * @brief 라우터(`NetMessageRouter`)가 쓰는 종류 하나(엔진 영역의 마지막 0x0F) — 처리기는 맡지 못한다.
-         * @details 영역마다 쓰는 메시지 표의 와이어 판(`INetMessageHandler::getWireVersion`)을 상대와 맞춰 보는 알림이다. 몸: 수(varuint) · (영역 8 비트, 판 32 비트) 들.
-         */
-        static constexpr uint8 kRouterWireVersionType = kEngine + kSize - 1;
-        /** @brief 라우터가 쓰는 또 한 종류(엔진 영역 0x0D, 서버 → 클라이언트) — 서버의 월드 세대 알림이다(`NetMessageRouter::openWorld`). 몸: 세대 8 비트 · 씬 번호(varuint). 처리기는 맡지 못한다. */
-        static constexpr uint8 kRouterWorldType = kEngine + kSize - 3;
-
-        /** @brief 라우터가 쓰는 또 한 종류(엔진 영역 0x0C, 양방향) — 보류한 메시지를 끝내 전하지 못했다고 보낸 쪽에 알린다. 몸: 종류 8 비트 · 까닭 2 비트 · 보류 열쇠(varuint). */
-        static constexpr uint8 kRouterDeliveryFailedType = kEngine + kSize - 4;
-
-        /** @brief 라우터가 쓰는 또 한 종류(엔진 영역 0x0B, 서버 → 클라이언트, 비신뢰) — 월드의 서버 시계 알림이다(`NetMessageRouter::advanceWorldClock`). 몸: 세대 8 비트 · 서버 틱(varuint). */
-        static constexpr uint8 kRouterClockType = kEngine + kSize - 5;
-
-        /** @brief 라우터가 쓰는 또 한 종류(엔진 영역 0x0A, 클라이언트 → 서버) — 클라이언트가 서버의 월드에 들어왔다(세대) · 나갔다(0)(`NetMessageRouter::setLocalScene`). 몸: 세대 8 비트. */
-        static constexpr uint8 kRouterPresenceType = kEngine + kSize - 6;
-
-        /** @brief 라우터가 스스로 읽는 종류면 true 입니다. 처리기 · 메시지 표가 쓰지 못한다. */
-        static constexpr bool isRouterType( int32 type ) { return type == kRouterWireVersionType || type == kRouterWorldType || type == kRouterDeliveryFailedType || type == kRouterClockType || type == kRouterPresenceType; }
+        /** @brief 라우터가 스스로 읽는 종류(`NetRouterMessage` 와 그 사이 빈 칸)면 true 입니다. 처리기 · 메시지 표가 쓰지 못한다. */
+        static constexpr bool isRouterType( int32 type ) { return static_cast<int32>( NetRouterMessage::Presence ) <= type && type < kEngine + kSize; }
 
         static constexpr bool isInRange( uint8 type, uint8 rangeBase ) { return rangeBase <= type && type < rangeBase + kSize; }
     };
