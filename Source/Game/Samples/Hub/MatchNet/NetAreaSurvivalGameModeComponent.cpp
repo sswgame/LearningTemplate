@@ -5,7 +5,6 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -64,33 +63,19 @@ namespace sw
 
     int32 NetAreaSurvivalGameModeComponent::getLocalPlayer() const
     {
-        if ( _session.isClient() == false )
-            return AreaSurvivalGameModeComponent::getLocalPlayer();
-        const int32 seat = _session.getSeatSlot();
-        if ( seat != constant::invalid_index::kInt32 )
-            return seat;
-        // 자리를 받기 전에는 첫 원격 자리를 보여 준다(명령은 `submitPlayerCommand` 가 막는다).
-        const AreaSurvivalCatalog* const pCatalog = getMatch().getCatalog();
-        return pCatalog != nullptr ? AreaSurvivalNetTraits::findSeat( *pCatalog, 0 ) : kPlayer;
+        return _session.isClient() ? _session.getLocalSlot() : AreaSurvivalGameModeComponent::getLocalPlayer();
     }
 
     bool NetAreaSurvivalGameModeComponent::submitPlayerCommand( SurvivalCommand command )
     {
         if ( _session.isClient() == false )
             return AreaSurvivalGameModeComponent::submitPlayerCommand( command );
-        const bool bSeated = _session.getSeatSlot() != constant::invalid_index::kInt32;
-        return bSeated && isAcceptingInput() && _session.sendCommand( getMatch(), command ); // 판에는 서버가 받아들인 뒤에 들어온다
+        return isAcceptingInput() && _session.sendCommand( getMatch(), command ); // 판에는 서버가 받아들인 뒤에 들어온다
     }
 
     int32 NetAreaSurvivalGameModeComponent::countRemoteCommands() const
     {
-        int32 count = 0;
-        for ( const SurvivalCommand& command : getMatch().getCommandLog() )
-        {
-            // 0 번은 호스트다. 봇은 명령을 내지 않으므로 남은 생존자의 명령은 원격의 것이다.
-            count += command._survivor != kPlayer && command._type != SurvivalCommandType::SetBot ? 1 : 0;
-        }
-        return count;
+        return AreaSurvivalNetSession::countRemoteCommands( getMatch() );
     }
 
     bool NetAreaSurvivalGameModeComponent::startGame()
@@ -105,15 +90,11 @@ namespace sw
 
     void NetAreaSurvivalGameModeComponent::advanceMatch( GameSeconds frameTime )
     {
-        if ( _session.isClient() )
-        {
-            _session.advanceClient( getMutableMatch(), frameTime.count() );
+        if ( _session.advanceClient( getMutableMatch(), frameTime.count() ) )
             return;
-        }
-        if ( _session.isServer() )
-            _session.applyRequests( getMutableMatch() );
+        _session.applyRequests( getMutableMatch() );
         AreaSurvivalGameModeComponent::advanceMatch( frameTime );
-        _session.sendProgress( getMatch().getCommandLog(), getMatch().getStepCount() );
+        _session.sendProgress( getMatch() );
     }
 } // namespace sw
 

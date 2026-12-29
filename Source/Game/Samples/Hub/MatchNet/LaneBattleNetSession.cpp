@@ -107,11 +107,6 @@ namespace sw
         return command;
     }
 
-    void LaneBattleNetTraits::reportHandlerTaken()
-    {
-        SW_LOG_ERROR_ID( "LaneBattleNet.HandlerTaken", "[LaneBattleNet] the command log message range is taken by another handler - the network match cannot start" );
-    }
-
     void LaneBattleNetTraits::reportSeated( int32 connectionID, int32 champion )
     {
         SW_LOG_INFO_ID( "LaneBattleNet.PeerJoined", "[LaneBattleNet] connection %# took the remote seat of champion %#", connectionID, champion );

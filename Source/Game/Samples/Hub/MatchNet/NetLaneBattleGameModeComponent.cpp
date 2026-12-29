@@ -5,9 +5,7 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Log/Logger.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/Component/LaneBattleGameModeComponent.h"
@@ -45,9 +43,6 @@ namespace sw
         void               advanceMatch( GameSeconds frameTime ) override;
 
     private:
-        void advanceServer( GameSeconds frameTime );
-
-    private:
         PROPERTY( NoSave )
         LaneBattleNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
@@ -68,32 +63,19 @@ namespace sw
 
     int32 NetLaneBattleGameModeComponent::getLocalPlayer() const
     {
-        if ( _session.isClient() == false )
-            return LaneBattleGameModeComponent::getLocalPlayer();
-        const int32 seat = _session.getSeatSlot();
-        if ( seat != constant::invalid_index::kInt32 )
-            return seat;
-        // 자리를 받기 전에는 첫 원격 자리를 보여 준다(명령은 `submitPlayerCommand` 가 막는다).
-        const LaneBattleCatalog* const pCatalog = getMatch().getCatalog();
-        return pCatalog != nullptr ? LaneBattleNetTraits::findSeat( *pCatalog, 0 ) : 0;
+        return _session.isClient() ? _session.getLocalSlot() : LaneBattleGameModeComponent::getLocalPlayer();
     }
 
     bool NetLaneBattleGameModeComponent::submitPlayerCommand( LaneCommand command )
     {
         if ( _session.isClient() == false )
             return LaneBattleGameModeComponent::submitPlayerCommand( command );
-        const bool bSeated = _session.getSeatSlot() != constant::invalid_index::kInt32;
-        return bSeated && isAcceptingInput() && _session.sendCommand( getMatch(), command ); // 판에는 서버가 받아들인 뒤에 들어온다
+        return isAcceptingInput() && _session.sendCommand( getMatch(), command ); // 판에는 서버가 받아들인 뒤에 들어온다
     }
 
     int32 NetLaneBattleGameModeComponent::countRemoteCommands() const
     {
-        int32 count = 0;
-        for ( const LaneCommand& command : getMatch().getCommandLog() )
-        {
-            count += command._champion != 0 && command._type != LaneCommandType::SetBot ? 1 : 0;
-        }
-        return count;
+        return LaneBattleNetSession::countRemoteCommands( getMatch() );
     }
 
     bool NetLaneBattleGameModeComponent::startGame()
@@ -108,18 +90,11 @@ namespace sw
 
     void NetLaneBattleGameModeComponent::advanceMatch( GameSeconds frameTime )
     {
-        if ( _session.isClient() )
-            _session.advanceClient( getMutableMatch(), frameTime.count() );
-        else
-            advanceServer( frameTime );
-    }
-
-    void NetLaneBattleGameModeComponent::advanceServer( GameSeconds frameTime )
-    {
-        if ( _session.isServer() )
-            _session.applyRequests( getMutableMatch() );
+        if ( _session.advanceClient( getMutableMatch(), frameTime.count() ) )
+            return;
+        _session.applyRequests( getMutableMatch() );
         LaneBattleGameModeComponent::advanceMatch( frameTime );
-        _session.sendProgress( getMatch().getCommandLog(), getMatch().getStepCount() );
+        _session.sendProgress( getMatch() );
     }
 } // namespace sw
 
