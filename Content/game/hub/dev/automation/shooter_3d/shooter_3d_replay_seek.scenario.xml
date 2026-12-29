@@ -3,7 +3,7 @@
   리플레이 탐색 — 활성 장면을 30 틱 기록한 파일을 장면에 틀어 0.25 초로 탐색한 뒤 끝까지 기록과 같아야 하고(ReplayStartPlayback · ExpectReplayFinished), 같은 파일끼리 견주면 갈라진 틱이 없다(ExpectReplayHashes).
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_replay_seek.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_replay_seek" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_replay_seek" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<AdvanceSimulation frames="60"/>

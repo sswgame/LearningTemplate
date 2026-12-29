@@ -1,10 +1,10 @@
 /**
  * @file ContentPackManifest.h
- * @brief 콘텐츠 팩 하나의 선언 파일(`<팩 루트>/<팩 이름>.pack.xml`)입니다. 팩이 가진 데이터를 종류(type)마다 에셋 GUID 로 적고, 읽어도 되는 다른 팩을 의존으로 적는다.
+ * @brief 콘텐츠 팩 하나의 선언 파일(`<팩 루트>/<팩 이름>.pack.xml`)입니다. 팩이 가진 데이터를 에셋 GUID 로 적고, 읽어도 되는 다른 팩을 의존으로 적는다.
  * @details 런타임이 "이 팩의 아이템 카탈로그" 를 찾을 때 경로 규칙(`<팩>/definitions/<이름>.xml`)으로 자리를 짓지 않고 이 선언을 푼다. 파일을 옮겨도 GUID 는 그대로라 찾기가 바뀌지 않는다.
  *          언리얼 Game Feature 플러그인의 `.uplugin` 과 Primary Asset 규칙, 유니티 Addressables 그룹과 같은 자리다(기억에 의존한 비교). 선언이 없으면 오류이고 경로로 대신 찾지 않는다.
- *          - 항목 `<Data type owner? asset|folder/>`: `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 팩 공용 줄이 있는 종류를 묶음 전용으로도 적으면 그 묶음에서만 전용 줄이 대신한다. `asset` 은 그 팩 안의 에셋만 된다(`makeEntryID`).
- *          - 폴더 종류(외형 `appearance`)는 파일 묶음이라 GUID 가 없어 팩 루트 기준 폴더(`folder`)를 적는다.
+ *          - 항목 `<Data owner? asset/>`: 종류(type)는 그 파일의 접미사다(`a.monsters.xml` → `monsters`, `makeAssetType`). `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 팩 공용 줄이 있는 종류를 묶음 전용으로도 적으면 그 묶음에서만 전용 줄이 대신한다. `asset` 은 그 팩 안의 에셋만 된다(`makeEntryID`).
+ *          - 폴더 종류(외형 `appearance`)는 파일 묶음이라 GUID · 접미사가 없어 `<Data type owner? folder/>` 로 종류와 팩 루트 기준 폴더를 적는다.
  *          - 의존 `<Depends pack/>`: 게임이 싣는 팩은 게임 팩과 의존을 따라 닿는 팩이다(`ContentPackList`). 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData type pack>`)은 그 팩이 목록에 있어야 한다.
  *          - 머리 `<ContentPack automationOnly="true">`: 자동화 · 편집기만 읽는 팩이다. 자동화 실행기가 없는 쿠킹(배포 · 전용 서버)과 배포 패키징이 그 팩을 뺀다.
  *          - 머리 `<ContentPack dlcAppID="…">`: 스토어가 파는 DLC 의 AppID 다. DLC 팩(`dlc/<이름>`)은 꼭 적고 다른 팩은 적지 못한다(`validateForPack`). 쿠커가 팩 헤더에 옮겨 적고 마운트가 소유를 묻는다(`PackManager`).
@@ -16,6 +16,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Content/AssetGUID.h"
@@ -36,13 +37,13 @@ namespace sw
         uint32 _dlcAppID{ 0 }; ///< 스토어의 DLC AppID. 0 이면 DLC 가 아니다
     };
 
-    /** @brief 매니페스트의 데이터 한 줄(`<Data type owner asset folder/>`)입니다. `asset` 과 `folder` 가운데 하나만 적는다. */
+    /** @brief 매니페스트의 데이터 한 줄(`<Data owner asset/>` 또는 `<Data type owner folder/>`)입니다. 종류는 폴더 줄만 적는다. */
     REFLECT()
     struct SW_API ContentPackDataParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY()
         string _type{};
         PROPERTY()
         string _owner{};
@@ -64,13 +65,13 @@ namespace sw
         bool _bAutomationOnly{ SW_FALSE }; ///< 자동화 전용 팩(머리 `automationOnly`)에 기대는 줄이다 — 그 팩을 싣지 않은 구성(배포)에는 없어도 된다
     };
 
-    /** @brief 읽은 데이터 한 줄입니다. GUID 와 폴더 가운데 하나만 있다. */
+    /** @brief 읽은 데이터 한 줄입니다. GUID 와 폴더 가운데 하나만 있다. 종류는 `ContentPackManifest::makeEntryType` 으로 읽는다. */
     struct ContentPackEntry
     {
-        string              _type;
-        string              _owner;  ///< 비면 팩 공용
-        optional<AssetGUID> _guid;   ///< 파일 종류의 에셋
-        string              _folder; ///< 폴더 종류의 팩 루트 기준 폴더
+        string              _folderType; ///< 폴더 종류의 이름
+        string              _owner;      ///< 비면 팩 공용
+        optional<AssetGUID> _guid;       ///< 파일 종류의 에셋
+        string              _folder;     ///< 폴더 종류의 팩 루트 기준 폴더
     };
 
     /**
@@ -89,7 +90,7 @@ namespace sw
         [[nodiscard]] static bool collectContentPackRoots( vector<string>& outListPackRoot );
         /** @brief 팩 @p packRoot(`game`)의 매니페스트 에셋 id(`game/game.pack.xml`)입니다. */
         [[nodiscard]] static string makeAssetID( string_view packRoot );
-        /** @brief 매니페스트 글을 읽습니다. 모르는 원소 · 속성, `asset` 과 `folder` 를 둘 다 적거나 하나도 적지 않은 줄, 같은 (종류, 소유) 두 줄, 같은 의존 두 줄은 오류입니다. */
+        /** @brief 매니페스트 글을 읽습니다. 모르는 원소 · 속성, `asset` 과 `folder` 를 둘 다 적거나 하나도 적지 않은 줄, 종류를 적은 파일 줄 · 적지 않은 폴더 줄, 같은 의존 두 줄은 오류입니다. */
         [[nodiscard]] static expected<ContentPackManifest> parseText( string_view xmlText, string_view sourceName );
         /** @brief 팩 @p packRoot 의 매니페스트를 콘텐츠 입구(`AssetIO`)로 읽습니다. 없거나 틀리면 그 이유입니다. */
         [[nodiscard]] static expected<ContentPackManifest> load( string_view packRoot );
@@ -110,8 +111,13 @@ namespace sw
          * @details GUID 가 팩 밖의 에셋이면 오류다. 데이터 줄은 그 팩의 에셋만 적는다(언리얼 GameFeature 플러그인이 제 Content 만 등록하는 자리). 런타임 풀기 · 선언 표 · 쿠커가 모두 이 함수를 지난다.
          */
         [[nodiscard]] static expected<string> makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID );
-        /** @brief (종류, 소유)가 정확히 같은 줄입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const ContentPackEntry* findEntry( string_view type, string_view owner ) const;
+        /** @brief 에셋 @p assetID 의 데이터 종류 이름입니다 — 확장자 앞의 접미사(`a.monsters.xml` → `monsters`)이고, 접미사가 없으면 줄기다(`flags.xml` → `flags`). */
+        [[nodiscard]] static string makeAssetType( string_view assetID );
+        /**
+         * @brief 줄 @p entry 의 종류입니다. 폴더 줄은 적은 이름이고, GUID 줄은 부르는 쪽이 푼 @p guidAssetID 의 접미사다(`makeAssetType`).
+         * @return GUID 줄인데 @p guidAssetID 가 없으면 빈 글입니다. 쿠킹본의 공용 팩은 게임이 쓰지 않는 줄의 에셋을 싣지 않아 그런 줄이 있다.
+         */
+        [[nodiscard]] static string makeEntryType( const ContentPackEntry& entry, const optional<string>& guidAssetID );
         /** @brief 머리에 `automationOnly="true"` 를 적었으면 true 입니다. */
         [[nodiscard]] bool isAutomationOnly() const { return _bAutomationOnly; }
         /** @brief 머리의 `dlcAppID` 입니다. DLC 가 아니면 0 입니다. */
@@ -158,6 +164,9 @@ namespace sw
     class SW_API ContentPackList
     {
     public:
+        /** @brief GUID → 에셋 id 풀기입니다. 런타임은 `AssetIndex::resolve`, 쿠커는 쿠킹 입력이다. 못 풀면 없음이다. */
+        using ResolveAssetDelegate = Delegate<optional<string>( const AssetGUID& )>;
+
         /**
          * @brief 게임 팩 @p gamePackRoot 의 목록을 콘텐츠 입구(`ContentPackManifest::load`)로 읽습니다.
          * @details 게임 팩(`constant::path::kGamePack`)이면 지금 읽는 콘텐츠의 DLC(쿠킹본은 붙은 팩, 소스는 폴더가 있는 것 전부)도 담는다. 공용 팩 하나의 목록에는 DLC 가 없다.
@@ -182,9 +191,10 @@ namespace sw
         /**
          * @brief 목록 전체에서 종류 @p type 의 줄을 고릅니다.
          * @details @p owner 가 비지 않았으면 그 묶음 전용 줄을 먼저 보고, 없으면 팩 공용 줄이다.
-         *          같은 (종류, 소유) 줄을 두 팩이 적어도 오류다(어느 팩 것인지 정할 수 없다). GUID 를 다른 색인으로 푸는 쪽(쿠커)은 이 줄을 받아 `ContentPackManifest::makeEntryID` 를 부른다.
+         *          같은 (종류, 소유) 줄이 둘이면(한 팩 안이든 두 팩이든) 오류다(어느 것인지 정할 수 없다). GUID 줄의 종류는 @p resolveAsset 가 푼 에셋의 접미사라 묻는 때마다 푼다 —
+         *          목록을 든 채 색인을 다시 지어도 종류가 낡지 않는다. GUID 를 다른 색인으로 푸는 쪽(쿠커)은 이 줄을 받아 `ContentPackManifest::makeEntryID` 를 부른다.
          */
-        [[nodiscard]] expected<ContentPackTypeMatch> findType( string_view type, string_view owner ) const;
+        [[nodiscard]] expected<ContentPackTypeMatch> findType( string_view type, string_view owner, const ResolveAssetDelegate& resolveAsset ) const;
         /** @brief `findType` 로 고른 줄의 에셋 id 입니다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. */
         [[nodiscard]] expected<string> resolveType( string_view type, string_view owner ) const;
         /**

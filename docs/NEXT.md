@@ -5,13 +5,13 @@
 ## 000. 차례
 
 - 새 작업은 사용자 승인을 받고 시작한다(사용자 결정 2026-12-29). 승인한 줄은 preflight 와 같이 돌린다 — 작업자는 워크트리에서 커밋만 한다.
-- 남은 갈래를 모두 합친다 → `w-integ` 를 빌드 · 검증 · push 한다(사용자 지시 2026-12-28). 이 문서의 나머지 줄은 사용자가 승인한 것만 시작한다. 승인받을 차례: 테스트 틀 개편(5 절, 전체 검증 20 분 — 남은 몫은 5 절의 20 분 줄) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → code-simplifier 의 남은 몫(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
+- 남은 갈래를 모두 합친다 → `w-integ` 를 빌드 · 검증 · push 한다(사용자 지시 2026-12-28). 3 게임 · 5 렌더 · 검증 · 도구 · 2 개명 · 구조 정리 절을 함께 진행한다(사용자 승인 2026-12-29). 그 절에서도 "사용자 승인 필요" 나 보류라고 적은 줄은 그대로 기다린다. 나머지 절의 줄은 사용자가 승인한 것만 시작한다: 1 ms 성능(0 절)은 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 고치고, push 뒤 다시 잰다.
 - GameFramework 층에서 두기로 한 여섯 건은 소비자가 바뀔 때만 다시 본다(까닭과 형식 이름은 `reports/w-layer4.md` 「남긴 것」): `Runtime` 의 Arcana · Taming · Population · Dispatch(사용자 지시) · 한 장르만 쓰는 `Runtime` · `Client` 헤더 14 개(장르 뜻이 없는 부품) · Feature 키트만 쓰는 온라인 · SQL 형식 8 개와 `GameModuleExports`(엔진 서비스 경계) · `ActionCombatRoom`(쓰는 키트가 하나) · 사본에 읽고 갈아 끼우는 상태 읽기 20 줄(서로 빌리는 데이터라 필요하다) · 배우기 표와 지역 조우 표와 물약 충전(공통 몫이 한두 칸이다).
 - 성능 작업(부하 측정 · load 예산 초과 119 건 · 0 절)은 사용자가 성능 최적화를 지시할 때만 한다. 묶음 검증의 load 단계 · 주기 검증의 부하 · `load-budget fill` 도 그때만 돈다(사용자 결정 2026-12-28).
 
 ## 00. 진행 중인 물결
 
-- 이 세션만 작업자 상한 8(병합 · 검증 담당 포함, 사용자 지시 2026-12-29). 세션이 끝나면 이 줄을 지운다.
+- 이 세션만 작업자 상한 12(병합 · 검증 담당 포함, 사용자 지시 2026-12-29). 세션이 끝나면 이 줄을 지운다.
 - 병합할 때 갈래 커밋 본문 · 보고의 남긴 것은 고치거나 이 문서의 줄로 옮긴다.
 - WGSL 표본을 굽는 단계를 둔다(`reports/w-left10.md` 남긴 것 7).
 - 쿠킹본(씬 · 프리팹) 바이트 골든 해시 테스트를 둔다(커밋 남긴 일 59): 고정 XML 입력을 `writeBinary` · `writeCookedBinary` 로 쓴 해시를 한 번 실행해 얻어 적는다. 같은 줄의 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
@@ -52,7 +52,7 @@
 - 한 클래스에만 딸린 형식은 그 클래스의 내부 형식으로 바꾼다(사용자 지시 2026-12-29, 조사 표 `LT-wt/notes/w-nested.md`, 형식 정리와 함께). 예외: 헤더에 include 문제(앞 선언 불가 · 순환 · 층)가 생기는 것. `.cpp` 만 달라지는 것은 예외가 아니다. 자기 `.h`/`.cpp` 를 가진 클래스 117 개도 넣는다: 주인 헤더에는 앞 선언만 두고 정의는 따로 둔 헤더와 .cpp 로 나눈다(형식마다 파일을 만들지 않고 주인마다 한 쌍으로 묶는다. 작으면 주인 파일에 그대로 둔다 — 사용자 지시 2026-12-29)(사용자 지적 2026-12-29). include 때문에 뺀 것은 주인만 쓰면 `unique_ptr` 과 앞 선언으로 푼다(값 형식 · 매 프레임 많은 것은 CppStyle pimpl 기준대로 둔다).
 - **일이 많은 클래스는 책임별 내부 형식으로 쪼갠다**(사용자 지시 2026-12-29, 예: GameObject). 함께 바뀌는 상태 · 불변식 단위로 옮기고(줄 수 기준 아님), GameObject 는 컴포넌트 저장 · 틱 관리를 내부 클래스로 옮기되 기존 공개 함수는 넘겨주는 래퍼로 남겨도 된다. 호출처는 바꾸지 않는다(사용자 결정 2026-12-29). 바깥이 알 필요 없는 상태 · 함수는 내부 클래스만 갖고, friend 도 주인 전체가 아니라 해당 내부 클래스에만 연다. 바깥 코드가 실제로 부르는 것만 주인에 남긴다(사용자 지적 2026-12-29). 내부 클래스는 바깥 클래스를 가급적 friend 로 선언하지 않는다. 바깥은 내부 클래스의 public 만 쓰고, 내부도 바깥의 private 을 뒤지지 않고 필요한 값을 인자로 받는다. 피할 수 없는 자리는 이유를 적는다(사용자 결정 2026-12-29). 조사 `LT-wt/notes/w-split.md` 뒤에 위 내부 형식 줄과 같은 파일 규칙으로 옮긴다. GameObject 첫 후보: 틱 장부(`_listTickItem` · `_arrTickIndex` · `_tickPrerequisiteCount` · `_bTickDirty` 와 `ReflectAccess<GameObjectTickAccessTag>`), 컴포넌트 저장소(목록 · 풀 슬롯 · `ScopedComponentIDRestore`). 저장 목록(`_listComponent`)까지 옮긴다 — 저장소를 `REFLECT_CONTAINER` 형식으로 만들고 멤버 이름 `_components` 를 지키면 XML 이 그대로일 수 있다 — 먼저 확인하고, 안 되면 데이터 · `kComponentListKey` 코드 · 세이브를 함께 바꾼다(사용자 의견 2026-12-29). 조사 결과 쪼갤 클래스 24.
 - 설계 1: 카탈로그 참조 표를 C++ `CatalogKey<Tag>` 선언에서 생성한다. `file` · `defaultAttribute` 삭제 줄 뒤(사용자 승인 2026-12-29, 상세 `LT-wt/notes/w-design.md` 의 같은 번호).
-- 설계 2 · 6: 미니게임 등록의 되풀이(`type` 칸 → `hub_portals` → 입력 맵)를 없애고, 시나리오 체인 소속을 시나리오 파일이 적게 한다. 빠진 시나리오 약 11 개가 의도인지 먼저 확인한다(사용자 승인 2026-12-29, 상세 `LT-wt/notes/w-design.md` 의 같은 번호).
+- 미니게임 등록에서 남은 것(`reports/w-minigame.md`): (1) 입력 맵 줄은 설정 파일에 남았다. 미니게임 줄로 옮기려면 쿠커 · 편집기 입력 맵 패널이 읽는 목록을 엔진이 등록받는 구조가 먼저 필요하다. (2) `shooter_3d/` 바로 아래 시나리오 8 개는 `chain` 없이 게임 체인에서 돈다: leaking_pane · lens_blood · lens_water 는 게임 체인의 시한에 닿는지 본 뒤 정하고, aim_assist · device_gyro · dressing_mirror · gyro_aim · swap_cancel 은 `shooter3d` 에 넣을지 정한다.
 - 설계 4 · 7 은 이름 규칙 방식을 쓰지 않는다(사용자 결정 2026-12-29). 둘 다 보류한다(사용자 결정 2026-12-29). 4 의 검토한 대안: `findSubsystem<T>` 의 `static_assert` 로 View TU 를 컴파일에서 거절(unity 묶음 분리 필요).
 - 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevOnly )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - 값을 하나 더할 때 두 곳 이상을 고치는 열거 19 종이 남았다(자리와 까닭은 `reports/w-switch7.md` 「남긴 것」, 판정은 합칠 때 코드를 읽고 정했다). 외부 API 값 대응은 예외다.
@@ -72,6 +72,7 @@
   - `CommandMoveDef`(ActionCombat · Medieval 데모)는 기술 하나를 더할 때 커맨드와 프레임 두 곳에 적는다. `FighterMove` 처럼 `MoveFrameData` 를 물려받게 한다.
   - 데이터 참조 표(`DataCatalogReferenceRules`)의 `file` · `defaultAttribute` 기능은 쓰는 데이터가 없어져 단위 테스트만 쓴다. 지운다.
 - 항구 심부름꾼 씬의 `CurbCar` 가 통행 차 프리팹(`prefabs/city/traffic_car.prefab.xml`)의 노드를 베껴 적은 사본이다. 프리팹 인스턴스와 덮어쓰기로 바꾼다. 먼저 노드 id 핸들이 덮어쓰기에서 풀리는지 확인한다.
+- Core 밖의 테스트용 friend 31 건이 남았다(클래스 · 멤버 템플릿 21, 상태 코덱 형식 4, `SocketSet` 1, `#if` 안 멤버 2, 결과를 옮길 수 없는 함수 3). 자리는 `reports/w-devonly.md`.
 
 ## 3. 게임
 
@@ -243,7 +244,7 @@
 
 ## 사용자에게 받을 것
 
-- Core 밖의 테스트용 friend 31 건이 남았다(클래스 · 멤버 템플릿 21, 상태 코덱 형식 4, `SocketSet` 1, `#if` 안 멤버 2, 결과를 옮길 수 없는 함수 3). 자리는 `reports/w-devonly.md`.- 가면 릴레이 한국어 번역 21 줄을 훑어본다(`hub/ko.translation.xml`).
+- 가면 릴레이 한국어 번역 21 줄을 훑어본다(`hub/ko.translation.xml`).
 - 손으로 받을 에셋: KayKit itch 전용, 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle(`asset_sources.md`).
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 키, 인코더 라이선스, 공유 DDC, Git LFS · 이력 다시 쓰기, 원본 저장소, 외부 CI, 서버 호스팅.
 - 연령 정보를 서버에 모을지 정한다(확률 상품 검사).

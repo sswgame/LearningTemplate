@@ -4,7 +4,7 @@
   자동 플레이를 켜면 디렉터가 ShooterAutoPlay 오브젝트의 자동 조준 조종자를 플레이어 폰에 빙의시킨다. 첫 적은 시작 즈음 이미 일어나 있어 바로 겨눈다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_auto_aim.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_auto_aim" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_auto_aim" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<!-- 스위치가 바뀐 틱 뒤 플러시가 빙의를 옮긴다 -->

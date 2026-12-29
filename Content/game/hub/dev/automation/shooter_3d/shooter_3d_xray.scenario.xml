@@ -5,7 +5,7 @@
   ③ 잔혹 표현을 끄면(gv_gore 0) 같은 발을 다시 틀어도 X선은 없다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_xray.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_xray" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_xray" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Shooter.PlayerControllerType" is="AI" timeoutFrames="30"/>

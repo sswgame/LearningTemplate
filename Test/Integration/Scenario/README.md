@@ -105,6 +105,7 @@
 
 - 리로드: `<RebuildModule name="SWGame" variant="probe-next"/>`(판 표 `Config/Dev/DevConfig.json:_moduleRebuildVariants` 으로 모듈을 다시 지어 갈아 끼운다 — 끝은 `Module.ReloadPending`), `<OverwriteConfig configFile="Editor/…json" from="…"/>`, `<RestoreOverwrites/>`. 바꾼 파일은 시나리오 끝에 늘 되돌린다. 결과 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.StaleCount` · `Reload.LastMs.<길>`(Config · Asset · Shader · Module), `Shader.RecompilePassCount`.
 - 씬 · 연출: `<LoadScene path="…" timeoutFrames="600"/>`, `<Expect watch="Scene.ActivePath" isAsset="guid:…"/>`, `<PlaySequence object="이름"/>` · `<WaitSequence object="이름"/>`.
+- 미니게임 입구: `<VisitMinigamePortals startX="-24" startZ="32" spacing="7" columns="8" except="…"/>` 하나가 미니게임 정의의 허브 입구를 모두 드나들며 자리 · 맵 · 에셋 정착 · 복원을 본다(`hub/hub_portals`). 입구를 더해도 시나리오를 고치지 않는다.
 - 벤치마크: `<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>` 사이 벽시계 프레임 시간(평균 · p95 · p99 · fps), 가장 긴 프레임들(`worstMs`), 가장 긴 프레임의 스코프 표(`worstFrameScopes` — 프로파일러가 켜진 프레임일 때만 찬다)를 산출물 폴더에 쓴다. 예: 부하 시나리오 `game.testbed.load.benchmark`.
 - 리플레이(`.swreplay`): 시작과 끝을 짝으로 쓰고 사이는 조건으로 기다린다. `<ReplayStartRecording keyIntervalTicks="120"/>` 로 활성 장면 기록을 시작하고, 틱 수로 끊을 때는 `<WaitUntil watch="Replay.RecordedTicks" atLeast="30"/>`, 조건으로 끊을 때는 그 조건을 기다린 뒤 `<ReplayStopRecording file="a.swreplay"/>` 로 산출물 폴더에 쓴다. `<ReplayStartPlayback file="a.swreplay" seek="0.25" ticksPerFrame="4"/>` 로 틀기 시작하고 `<ExpectReplayFinished timeoutFrames="600"/>` 이 끝까지 기다려 기록과 같았어야 통과다(사이에 `replay.speed` · `replay.seek` · `replay.freecam` 으로 조작할 수 있다). `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>` 는 두 기록의 틱 상태 해시가 같아야 통과다. 의도만 다른 폰에 틀 때는 `<Intent>` · 개발 명령 `intent.play`.
 
@@ -114,7 +115,7 @@
 |---|---|
 | `Scenario.<게임>` | 도메인마다 `automation/<묶음>/*.scenario.xml` 모두와 `automation/engine/` · `automation/engine/render/` 체인. `<게임>` 은 게임 이름의 소문자(`Scenario.hub`) |
 | `Scenario.<게임>.onebackend` · `Scenario.editor.onebackend` | 게임 · 편집기 체인과 같은 목록에서 백엔드 하나씩 돌아가며 도는 시나리오만 도는 항목(Windows). 자식을 `_oneBackendSlots`(`Config/Verify/ScenarioChains.json`)개씩 띄워 슬롯도 그만큼만 쥔다. 로그는 `Testing/Logs/Scenario.<체인>.onebackend.<백엔드>.log` |
-| `Scenario.<게임>.<묶음>` | `Config/Verify/ScenarioChains.json` 의 `_sequentialChains` — 게임 체인에서 떼어 백엔드를 차례로 돈다 |
+| `Scenario.<게임>.<묶음>` | 머리에 `chain="<묶음>"` 을 적은 시나리오 — 게임 체인에서 떼어 백엔드를 차례로 돈다 |
 | `Scenario.engine.rhiswap.<이름>` | `rhiswap/` — 네 백엔드가 있는 Windows |
 | `Scenario.engine.negative.capturewindowminimized` | 일부러 지는 판정을 보는 음성 시나리오(Windows) |
 | `Net.<세션>.<하위 명령>` | `net_pair/`(라벨 `net`) — 실행기(`Scripts/network_sessions`)의 `CTEST_ITEMS` |
@@ -128,7 +129,7 @@
 | `Scenario.<팩>.load.<이름>.soak` | `Config/Verify/ScenarioChains.json` 의 `_soak` 에 적은 부하 시나리오를 `_soakFrames` 프레임 돈다. 라벨 `soak`, 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다 |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Verify/ManualScenarios.json` 에 적는다.
-- 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오, 체인 맨 뒤에 둘 시나리오(모듈 리로드), 겹쳐 돌 혼자 도는 시나리오(`_overlap` — 전경 · 커서 · OS 입력 · 빌드 트리 · 장치 제거 · 벽시계 판정에 닿지 않는 것)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
+- 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오는 제 머리에 `chain="shooter3d"` 처럼 적는다(다른 목록에 적지 않는다). 체인 맨 뒤에 둘 시나리오(모듈 리로드), 겹쳐 돌 혼자 도는 시나리오(`_overlap` — 전경 · 커서 · OS 입력 · 빌드 트리 · 장치 제거 · 벽시계 판정에 닿지 않는 것)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
 - 항목은 프로세스 인자가 다를 때만 나눈다. 단계마다 다시 걸 수 있는 값(전역 변수 · 첫 씬 · 부하 규모)은 `<Launch>` · `<Load>` 에 적고 같은 체인에 둔다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/<체인 이름>.<백엔드>.log` 의 `chain stage i/n`.
 - 게임 · 편집기 체인은 `independent` 나누기로 돈다: 판정이 백엔드에 달린 시나리오만 모든 백엔드에서 돌고 나머지는 날마다 돌아가며 하나에서 돈다(전부 × 모든 백엔드는 주기 검증). 달린 것은 `<ExpectImage>` · `<ExpectImagesDiffer>` · `<Record>` · `<SimulateAppSuspend>`(표면을 놓고 다시 짓는다), `everyBackend="true"`, 렌더 감시 값(`Render` 로 등록한 값과 `RHI.*` · `GPU.*` · `Render.*` · `RenderView.*` · `VFX.*` · `Texture.*` · `Display.*` · `Shader.*` · `Window.*`)을 읽는 단계다. `<WaitUntil watch="Assets.Pending">` 은 준비라 세지 않는다(`AutomationPerBackend::assignScenarios`).

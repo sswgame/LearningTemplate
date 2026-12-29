@@ -71,6 +71,15 @@ namespace sw
          */
         virtual AutomationStepReadiness waitUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) = 0;
         /**
+         * @brief `waitUntilReady` 의 벽시계판입니다 — 붙잡기를 시작한 뒤 @p wallTimeout(컴파일을 뺀 시계 · 기계 배율)이 지나면 Run 입니다. 게임 시간과 무관한 바깥 일(씬 로드 · 파일)을 기다릴 때 씁니다.
+         */
+        virtual AutomationStepReadiness waitUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor ) = 0;
+        /**
+         * @brief 활성 씬의 에셋 일이 0 이 될 때까지 붙잡습니다 — `<WaitUntil watch="Assets.Pending" equals="0" timeoutWall>` 과 같다(붙잡는 동안 게임 시간을 멈추고, 멎거나 @p wallTimeout 을 넘기면 시나리오를 끝낸다).
+         * @return 붙잡았으면 Wait, 0 이면 Run, 포기했으면 Skip 입니다.
+         */
+        [[nodiscard]] virtual AutomationStepReadiness waitUntilAssetsReady( const AutomationStep& step, InputSubsystem& input, Duration wallTimeout ) = 0;
+        /**
          * @brief 이번 프레임에 `waitUntilReady` 의 @p waitingFor 글을 지어 넘길 차례이면 true 입니다(붙잡기를 시작하는 프레임과 그 뒤 일정 간격).
          * @details 그 밖의 프레임은 빈 글을 넘기면 앞 글이 남는다. 붙잡기가 놓이거나 시한이 나 실패 문구가 글을 쓰는 길은 그때 짓는다(대기 보고는 이만큼 묵은 글을 본다).
          */

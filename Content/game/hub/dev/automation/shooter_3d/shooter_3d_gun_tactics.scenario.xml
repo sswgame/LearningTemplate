@@ -3,7 +3,7 @@
   사격장 총기 전술 — 기울이기 · 심박 · 거리 측정기 · 반동 · 탄착 · 총성 반경(소음기) · 섬광탄 · 연막 프리팹을 감시 값으로 확인한다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_gun_tactics.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_gun_tactics" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_gun_tactics" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>

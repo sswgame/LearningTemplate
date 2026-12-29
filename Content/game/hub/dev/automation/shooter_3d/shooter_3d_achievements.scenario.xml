@@ -5,7 +5,7 @@
   체인에서 앞 단계가 같은 프로세스로 통계를 올렸을 수 있어 수는 atLeast 로 본다. 그림 판정은 없다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_achievements.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_achievements" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_achievements" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Stats.Value" key="enemies_killed" atLeast="1" timeout="90"/>

@@ -134,7 +134,8 @@ namespace sw
                     const auto found = _mapGUID.find( *guid );
                     if ( found != _mapGUID.end() )
                     {
-                        outDeclaration = found->second;
+                        outDeclaration       = found->second;
+                        outDeclaration._type = ContentPackManifest::makeAssetType( assetID );
                         return true;
                     }
                 }
@@ -229,7 +230,7 @@ namespace sw
                     }
                     for ( const ContentPackEntry& entry : manifest->getEntries() )
                     {
-                        AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._type };
+                        AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._folderType }; // 파일 줄의 종류는 묻는 에셋의 접미사다(`tryGetDeclaration`)
                         if ( entry._guid.has_value() == false )
                         {
                             _listFolder.emplace_back( PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
@@ -239,7 +240,7 @@ namespace sw
                         const optional<string> assetID = AssetIndex::resolve( *entry._guid );
                         if ( assetID.has_value() && ContentPackManifestInternal::isInPack( packRoot, *assetID ) == false )
                         {
-                            SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' (type '%#') that lies outside the pack - the line is ignored", packRoot, *assetID, entry._type );
+                            SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' that lies outside the pack - the line is ignored", packRoot, *assetID );
                             continue;
                         }
                         if ( _mapGUID.emplace( *entry._guid, std::move( declaration ) ).second == false )
@@ -308,19 +309,14 @@ namespace sw
             if ( child.isNamed( Internal::kDataName ) == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "the pack manifest has an element other than <Depends> and <Data>", child.getName() } );
 
-            auto [line, bRead] = XMLFields::readPropertiesAndReport<ContentPackDataParams>( child, sourceName );
-            const bool bNoType = bRead == false || line._type.empty();
-            if ( bNoType || line._asset.empty() == line._folder.empty() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest needs type=\"...\" and exactly one of asset=\"<guid>\" or folder=\"...\"", line._type } );
-            if ( manifest.findEntry( line._type, line._owner ) != nullptr )
-            {
-                Error error{ ErrorType::AlreadyExists, "the pack manifest lists one type twice for the same owner (type, owner)", line._type };
-                error.appendDetail( ", " ).appendDetail( line._owner );
-                return unexpected( error );
-            }
+            auto [line, bRead]     = XMLFields::readPropertiesAndReport<ContentPackDataParams>( child, sourceName );
+            const bool bAssetLine  = line._asset.empty() == false && line._type.empty() && line._folder.empty();
+            const bool bFolderLine = line._asset.empty() && line._type.empty() == false && line._folder.empty() == false;
+            if ( bRead == false || bAssetLine == bFolderLine )
+                return unexpected( Error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest is either asset=\"<guid>\" alone (its type is the suffix of that file) or type=\"...\" with folder=\"...\"", line._type } );
             ContentPackEntry entry;
-            entry._type  = std::move( line._type );
-            entry._owner = std::move( line._owner );
+            entry._folderType = std::move( line._type );
+            entry._owner      = std::move( line._owner );
             if ( line._asset.empty() == false )
             {
                 entry._guid = AssetGUID::tryParse( line._asset );
@@ -375,27 +371,31 @@ namespace sw
             return PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder );
         if ( guidAssetID.has_value() == false )
         {
-            Error error{ ErrorType::NotFound, "the asset of the pack manifest is not in the asset index (pack, type, guid)", packRoot };
-            error.appendDetail( ", " ).appendDetail( entry._type ).appendDetail( ", " ).appendDetail( entry._guid->toString() );
+            Error error{ ErrorType::NotFound, "the asset of the pack manifest is not in the asset index (pack, owner, guid)", packRoot };
+            error.appendDetail( ", " ).appendDetail( entry._owner ).appendDetail( ", " ).appendDetail( entry._guid->toString() );
             return unexpected( error );
         }
         if ( ContentPackManifestInternal::isInPack( packRoot, *guidAssetID ) == false )
         {
-            Error error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest names an asset outside its pack - move the asset into the pack or the line to its pack (pack, type, asset)", packRoot };
-            error.appendDetail( ", " ).appendDetail( entry._type ).appendDetail( ", " ).appendDetail( *guidAssetID );
+            Error error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest names an asset outside its pack - move the asset into the pack or the line to its pack (pack, owner, asset)", packRoot };
+            error.appendDetail( ", " ).appendDetail( entry._owner ).appendDetail( ", " ).appendDetail( *guidAssetID );
             return unexpected( error );
         }
         return std::move( *guidAssetID );
     }
 
-    const ContentPackEntry* ContentPackManifest::findEntry( string_view type, string_view owner ) const
+    string ContentPackManifest::makeAssetType( string_view assetID )
     {
-        for ( const ContentPackEntry& entry : _listEntry )
-        {
-            if ( entry._type == type && entry._owner == owner )
-                return &entry;
-        }
-        return nullptr;
+        const string_view stem   = PathUtil::removeExtension( PathUtil::getFileNamePart( assetID ) );
+        const string_view suffix = PathUtil::getExtension( stem );
+        return string{ suffix.empty() ? stem : suffix.substr( 1 ) };
+    }
+
+    string ContentPackManifest::makeEntryType( const ContentPackEntry& entry, const optional<string>& guidAssetID )
+    {
+        if ( entry._guid.has_value() == false )
+            return entry._folderType;
+        return guidAssetID.has_value() ? makeAssetType( *guidAssetID ) : string{};
     }
 
     bool ContentPackManifest::hasDependency( string_view packRoot ) const
@@ -522,7 +522,7 @@ namespace sw
         { return ContentPackManifestInternal::isSamePackRoot( pack._packRoot, packRoot ); } );
     }
 
-    expected<ContentPackTypeMatch> ContentPackList::findType( string_view type, string_view owner ) const
+    expected<ContentPackTypeMatch> ContentPackList::findType( string_view type, string_view owner, const ResolveAssetDelegate& resolveAsset ) const
     {
         const auto makeError = [&]( ErrorType errorType, const utf8* pMessage )
         {
@@ -532,29 +532,35 @@ namespace sw
         };
         optional<ContentPackTypeMatch> shared;
         optional<ContentPackTypeMatch> owned;
+        bool                           bTypeUnknown = false;
         for ( const ContentPackListEntry& pack : _listPack )
         {
-            const ContentPackEntry* const pShared      = pack._manifest.findEntry( type, {} );
-            const ContentPackEntry* const pOwned       = owner.empty() ? nullptr : pack._manifest.findEntry( type, owner );
-            const bool                    bSharedTwice = pShared != nullptr && shared.has_value();
-            const bool                    bOwnedTwice  = pOwned != nullptr && owned.has_value();
-            if ( bSharedTwice || bOwnedTwice )
-                return makeError( ErrorType::AlreadyExists, "two packs of the game list the same type for the same owner - keep one (game pack, type, owner)" );
-            if ( pShared != nullptr )
-                (void)shared.emplace( ContentPackTypeMatch{ &pack._packRoot, pShared } );
-            if ( pOwned != nullptr )
-                (void)owned.emplace( ContentPackTypeMatch{ &pack._packRoot, pOwned } );
+            for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
+            {
+                if ( entry._owner.empty() == false && entry._owner != owner )
+                    continue;
+                const string entryType = ContentPackManifest::makeEntryType( entry, entry._guid.has_value() ? resolveAsset( *entry._guid ) : optional<string>{} );
+                bTypeUnknown           = bTypeUnknown || entryType.empty();
+                if ( entryType != type )
+                    continue;
+                optional<ContentPackTypeMatch>& match = entry._owner.empty() ? shared : owned;
+                if ( match.has_value() )
+                    return makeError( ErrorType::AlreadyExists, "the packs of the game list the same type twice for the same owner - keep one (game pack, type, owner)" );
+                (void)match.emplace( ContentPackTypeMatch{ &pack._packRoot, &entry } );
+            }
         }
         if ( owned.has_value() ) // 묶음 전용 줄이 공용 줄을 대신한다 — 미니게임 하나를 더할 때 공용 줄을 쓰던 다른 미니게임의 줄을 고치지 않는다
             return *owned;
         if ( shared.has_value() )
             return *shared;
+        if ( bTypeUnknown )
+            return makeError( ErrorType::NotFound, "no pack manifest of the game lists the type, and a line names an asset that is not in the asset index - its type is unknown (game pack, type, owner)" );
         return makeError( ErrorType::NotFound, "no pack manifest of the game lists the type (game pack, type, owner)" );
     }
 
     expected<string> ContentPackList::resolveType( string_view type, string_view owner ) const
     {
-        const expected<ContentPackTypeMatch> match = findType( type, owner );
+        const expected<ContentPackTypeMatch> match = findType( type, owner, SW_DELEGATE_FUNCTION( ResolveAssetDelegate, &AssetIndex::resolve ) );
         if ( match.has_value() == false )
             return unexpected( match.error() );
         return ContentPackManifestInternal::resolveEntry( *match->_pPackRoot, *match->_pEntry );
@@ -567,15 +573,19 @@ namespace sw
         {
             for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
             {
-                if ( entry._type != type )
+                const optional<string> guidAssetID = entry._guid.and_then( AssetIndex::resolve );
+                const string           entryType   = ContentPackManifest::makeEntryType( entry, guidAssetID );
+                // 소스 콘텐츠의 색인에는 모든 에셋이 있다 — 없는 GUID 는 끊어진 줄이고, 건너뛰면 그 팩의 파일이 조용히 빠진다. 쿠킹본의 끊어진 줄은 쿠커가 막았다.
+                const bool bBroken = entryType.empty() && AssetIO::getContentSource() == ContentSource::Source;
+                if ( bBroken == false && entryType != type )
                     continue;
-                if ( entry._owner.empty() == false )
+                if ( bBroken == false && entry._owner.empty() == false )
                 {
                     Error error{ ErrorType::InvalidArgument, "the type is one file per pack - its <Data> line takes no owner (pack, type, owner)", pack._packRoot };
                     error.appendDetail( ", " ).appendDetail( type ).appendDetail( ", " ).appendDetail( entry._owner );
                     return unexpected( error );
                 }
-                expected<string> assetID = ContentPackManifestInternal::resolveEntry( pack._packRoot, entry );
+                expected<string> assetID = ContentPackManifest::makeEntryID( pack._packRoot, entry, guidAssetID );
                 if ( assetID.has_value() == false )
                     return unexpected( assetID.error() );
                 listAssetID.push_back( std::move( *assetID ) );

@@ -68,6 +68,8 @@ namespace
     public:
         void                    recordFailure( const AutomationStep& /*step*/, string_view message ) override { _listFailure.emplace_back( message ); }
         AutomationStepReadiness waitUntilReady( const AutomationStep&, InputSubsystem&, bool, uint32, string_view ) override { return AutomationStepReadiness::Run; }
+        AutomationStepReadiness waitUntilReadyWithin( const AutomationStep&, InputSubsystem&, bool, Duration, string_view ) override { return AutomationStepReadiness::Run; }
+        AutomationStepReadiness waitUntilAssetsReady( const AutomationStep&, InputSubsystem&, Duration ) override { return AutomationStepReadiness::Run; }
         bool                    isWaitingForDue() const override { return false; }
         IAutomationStepState*   findHeldStepState( const AutomationStep& ) const override { return _pHeldState.get(); }
         IAutomationStepState&   setHeldStepState( const AutomationStep&, unique_ptr<IAutomationStepState> state ) override

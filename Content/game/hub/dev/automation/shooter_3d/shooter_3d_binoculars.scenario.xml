@@ -3,7 +3,7 @@
   사격장 쌍안경 표시(스나이퍼 엘리트) — Spot 버튼을 누르고 있으면 4 배로 보고, 시선에 든 적에 적 표식을 단다(`MarkComponent`). 같은 적은 다시 달지 않고, 놓으면 내린다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_binoculars.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_binoculars" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_binoculars" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<DevCommand line="cheat.shooter.god"/>
 	<Expect watch="Mark.Count" target="Player" equals="0"/>

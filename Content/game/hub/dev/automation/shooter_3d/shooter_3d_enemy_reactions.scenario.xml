@@ -7,7 +7,7 @@
   ④ 정예: 정예 종류가 정예로 세어지고 쓰러지면 빠진다. 탄 · 체력 보상은 정예 처치가 아니라 감독의 쉼 단계가 준다(shooter_3d_resupply).
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_enemy_reactions.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_enemy_reactions" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_enemy_reactions" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<Launch variable="gv_shooterNoEnemies" value="1"/>

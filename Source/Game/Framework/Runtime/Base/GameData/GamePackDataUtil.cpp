@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
@@ -29,7 +30,7 @@ namespace sw
         const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( packRoot );
         if ( packs.has_value() == false )
             return unexpected( packs.error() );
-        const expected<ContentPackTypeMatch> match = ( *packs )->findType( typeLabel, owner );
+        const expected<ContentPackTypeMatch> match = ( *packs )->findType( typeLabel, owner, SW_DELEGATE_FUNCTION( ContentPackList::ResolveAssetDelegate, &AssetIndex::resolve ) );
         if ( match.has_value() == false )
             return unexpected( match.error() );
         // 쿠커는 공용 팩에서 게임 설정의 <RequiredData> 줄만 굽는다(PackDependencySet::addRequiredDataRoots). <Depends> 로 닿은 공용 팩의 종류를 여기서 풀면 에디터에서만 읽히고 배포본에는 그 파일이 없다.

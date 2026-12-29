@@ -295,7 +295,9 @@ namespace sw
          * @details 바깥 일(자식 프로세스 종료 · 파일 · GPU)은 게임 시간과 무관하다. 게임 초(`timeout`)로 기다리면 고정 델타로 프레임 수가 되어, 무인 실행처럼 프레임이
          *          빨리 돌면 20 초가 0.8 초가 되어 넷플레이 종료 대기가 졌다(editor.net_sync_objects).
          */
-        AutomationStepReadiness waitUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor );
+        AutomationStepReadiness waitUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor ) override;
+        /** @brief 활성 씬의 에셋 일이 0 이 될 때까지 붙잡습니다(`IAutomationStepContext::waitUntilAssetsReady`). 디더 끝내기 · 게임 시간 정지 · 정지 시한은 `Assets.Pending` 의 `<WaitUntil>` 과 같은 함수를 쓴다. */
+        [[nodiscard]] AutomationStepReadiness waitUntilAssetsReady( const AutomationStep& step, InputSubsystem& input, Duration wallTimeout ) override;
         /** @brief @p scenario 의 `wallTimeout` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallBudget`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */
         [[nodiscard]] static Duration computeWallLimit( const AutomationScenario& scenario );
         /**
