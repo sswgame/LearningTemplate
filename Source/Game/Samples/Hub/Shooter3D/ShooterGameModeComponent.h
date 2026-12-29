@@ -58,7 +58,6 @@ namespace sw
     class GameObjectManager;
     class MaterialInstance;
     class ExplosiveBarrelComponent;
-    class MeshComponent;
     class ShooterPlayerComponent;
     struct LockOnCandidate;
 
@@ -333,9 +332,7 @@ namespace sw
         /** @brief 보스 종류를 정한 씬이면 보스를 부릅니다. 이미 서 있으면 부르지 않습니다. 감독 밖이라 적 없는 판(`gv_shooterNoEnemies`)에도 온다. */
         void requestBoss();
         void spawnEffectPools( GameObjectManager& manager );
-        /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */
-        MeshComponent* spawnPooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
-        void           spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
+        void spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
         /** @brief 종류 @p typeIndex 의 적을 @p position(절대)에 세워 기록에 더합니다. 세우지 못하면 예산 슬롯(@p spawnID)을 돌려주고 빈 핸들입니다. */
         GameObjectHandle standEnemy( GameObjectManager& manager, uint8 typeIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID );
         /** @brief 스폰 자리 @p index 의 위치(절대)입니다. */

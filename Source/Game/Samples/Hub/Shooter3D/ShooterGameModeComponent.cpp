@@ -421,7 +421,7 @@ namespace sw
     void ShooterGameModeComponent::spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds )
     {
         GameObjectManager* pManager = findMutableManager();
-        MeshComponent*     pMesh    = pManager != nullptr ? spawnPooledMesh( *pManager, _effectPool, _effectPoolSize, "ShotEffect", lifetimeSeconds ) : nullptr;
+        MeshComponent*     pMesh    = pManager != nullptr ? ShooterEffectComponent::spawnFromPool( *pManager, _effectPool, static_cast<uint32>( _effectPoolSize ), "ShotEffect", lifetimeSeconds ) : nullptr;
         if ( pMesh == nullptr )
             return;
         pMesh->setLocalPosition( position );
@@ -433,21 +433,11 @@ namespace sw
 
     void ShooterGameModeComponent::spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds )
     {
-        const float3  span   = to - from;
-        const float32 length = span.getLength();
-        if ( length < MathUtil::kCoarseEpsilon )
-            return;
         GameObjectManager* pManager = findMutableManager();
-        MeshComponent*     pMesh    = pManager != nullptr ? spawnPooledMesh( *pManager, _tracerPool, _tracerPoolSize, "Tracer", lifetimeSeconds ) : nullptr;
-        if ( pMesh == nullptr )
+        MeshComponent*     pMesh    = pManager != nullptr ? ShooterEffectComponent::spawnFromPool( *pManager, _tracerPool, static_cast<uint32>( _tracerPoolSize ), "Tracer", lifetimeSeconds ) : nullptr;
+        // 길이가 없는 선분이면 꺼낸 것은 보이지 않은 채 수명이 다해 돌아온다.
+        if ( pMesh == nullptr || ShooterEffectComponent::placeSegment( *pMesh, from, to, width ) == false )
             return;
-        // 단위 상자를 선분 가운데에 두고 진행 방향(요 · 피치)으로 돌려 Z 로 늘린다.
-        const float3  direction = span * ( 1.0f / length );
-        const float32 yaw       = OrientationUtil::computeYaw( direction );
-        const float32 pitch     = -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) );
-        pMesh->setLocalPosition( from + span * 0.5f );
-        pMesh->setLocalRotation( float3{ pitch, yaw, 0.0f } );
-        pMesh->setLocalScale( float3{ width, width, length } );
         (void)_tintCache.applyLinear( *pMesh, linearColor ); // 풀에서 꺼낼 때마다 다시 칠한다
         pMesh->setVisible( true );
     }
@@ -878,23 +868,6 @@ namespace sw
         _tracerPool = PrefabPool( _tracerPrefab.path(), static_cast<uint32>( _tracerPoolSize ), SpawnLifetime::Derived );
         (void)_effectPool.prewarm( manager, static_cast<uint32>( _effectPoolSize ), "ShotEffect" );
         (void)_tracerPool.prewarm( manager, static_cast<uint32>( _tracerPoolSize ), "Tracer" );
-    }
-
-    MeshComponent* ShooterGameModeComponent::spawnPooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds )
-    {
-        // 수명이 다해 스스로 숨은 것을 돌려받고 꺼낸다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 쓴다 — 연사가 풀보다 빨라도 새 탄도선이 보인다.
-        inoutPool.releaseIf( manager, []( const GameObject& object )
-        {
-            const ShooterEffectComponent* pEffect = object.getComponent<ShooterEffectComponent>();
-            return pEffect != nullptr && pEffect->isIdle();
-        } );
-        GameObject*             pObject = inoutPool.acquireRecycling( manager, static_cast<uint32>( poolSize ), pName );
-        ShooterEffectComponent* pEffect = pObject != nullptr ? pObject->getComponent<ShooterEffectComponent>() : nullptr;
-        MeshComponent*          pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
-        if ( pEffect == nullptr || pMesh == nullptr )
-            return nullptr;
-        pEffect->activate( lifetimeSeconds );
-        return pMesh;
     }
 
     void ShooterGameModeComponent::spawnEnemy( GameObjectManager& manager, const EnemyRequest& request )

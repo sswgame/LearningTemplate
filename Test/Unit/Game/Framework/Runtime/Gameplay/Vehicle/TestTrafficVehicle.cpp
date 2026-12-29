@@ -1,11 +1,16 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneSpot.h"
@@ -14,6 +19,8 @@
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -166,15 +173,78 @@ SW_TEST_CASE( TrafficVehicleTest, CarWithADriverLeavesTheLane )
     SW_EXPECT_FALSE( TrafficVehicleTestUtil::readLane( *pTaken ).isValid() );
 
     test::ReflectedFieldRead::write( *pSeat, "_occupant", GameObjectHandle{} );
+    pTaken->getOwner().getPrimarySceneComponent()->setWorldPosition( float3{ takenX, 0.0f, 10.0f } ); // 차로를 비켜 세웠다
     for ( int32 frame = 0; frame < 300; ++frame )
     {
         manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
     }
     SW_EXPECT_NEAR( takenX, pTaken->getOwner().getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
-    SW_EXPECT_TRUE( TrafficVehicleTestUtil::readDistance( *pNext ) > 60.0f ); // 떠난 차의 옛 거리에 막히지 않는다
+    SW_EXPECT_TRUE( TrafficVehicleTestUtil::readDistance( *pNext ) > 60.0f ); // 비켜난 차와 떠난 차의 옛 거리에 막히지 않는다
 
     SW_REQUIRE_TRUE( pTaken->placeOnLane( TrafficLaneSpot{ pRoad->getHandle(), 100.0f, float3{} }, 1 ) );
     SW_EXPECT_FALSE( TrafficVehicleComponentTestAccess::isTaken( *pTaken ) );
+}
+
+/** @brief [TrafficVehicleTest] 차로에 걸쳐 버려진 차 뒤에는 선다 — 같은 차로에서도, 다음 차로에 있어도 */
+SW_TEST_CASE( TrafficVehicleTest, FollowerStopsBehindATakenCarLeftInTheLane )
+{
+    GameObjectManager manager;
+    const GameObject* pFar   = TrafficVehicleTestUtil::addLane( manager, "Far", float3{ 60.0f, 0.0f, 0.0f }, float3{ 200.0f, 0.0f, 0.0f }, nullptr );
+    const GameObject* pRoad  = TrafficVehicleTestUtil::addLane( manager, "Road", float3{}, float3{ 60.0f, 0.0f, 0.0f }, pFar );
+    const GameObject* pThief = manager.createGameObject( hashed_string( "Thief" ) );
+
+    TrafficVehicleComponent* pTaken    = TrafficVehicleTestUtil::addCar( manager, "Taken", *pRoad, float3{ 40.0f, 0.0f, 0.5f }, 40.0f, 10.0f );
+    TrafficVehicleComponent* pFollower = TrafficVehicleTestUtil::addCar( manager, "Follower", *pRoad, float3{}, 0.0f, 10.0f );
+    VehicleSeatComponent*    pSeat     = pTaken->getOwner().addComponent<VehicleSeatComponent>();
+    pSeat->setDriverSeat( true );
+    test::ReflectedFieldRead::write( *pSeat, "_occupant", pThief->getHandle() );
+    manager.beginPlay();
+
+    SceneComponent* const pTakenRoot    = pTaken->getOwner().getPrimarySceneComponent();
+    SceneComponent* const pFollowerRoot = pFollower->getOwner().getPrimarySceneComponent();
+    for ( int32 frame = 0; frame < 450; ++frame )
+    {
+        manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
+    }
+    SW_REQUIRE_TRUE( TrafficVehicleComponentTestAccess::isTaken( *pTaken ) );
+    SW_EXPECT_TRUE( pFollowerRoot->getWorldPosition()._x > 30.0f );
+    SW_EXPECT_TRUE( pFollowerRoot->getWorldPosition()._x < 40.0f - TrafficVehicleTestUtil::kCarLength );
+
+    pTakenRoot->setWorldPosition( float3{ 90.0f, 0.0f, 0.5f } ); // 다음 차로로 옮겨 두고 내렸다
+    for ( int32 frame = 0; frame < 450; ++frame )
+    {
+        manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
+    }
+    SW_EXPECT_TRUE( pFollowerRoot->getWorldPosition()._x > 80.0f );
+    SW_EXPECT_TRUE( pFollowerRoot->getWorldPosition()._x < 90.0f - TrafficVehicleTestUtil::kCarLength );
+}
+
+/** @brief [TrafficVehicleTest] 프리팹 인스턴스의 덮어쓰기가 적은 차로 노드 id 는 그 노드의 핸들로 풀린다(항구의 `CurbCar`) */
+SW_TEST_CASE( TrafficVehicleTest, PrefabOverrideLaneNodeIDResolvesToTheLane )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    prefab( "<Prefab formatVersion=\"0\" name=\"Car\"><GameObject _schemaVersion=\"0\" _name=\"Car\" _bActive=\"true\"><_listComponent>"
+                                            "<SceneComponent _localID=\"1\" /><TrafficVehicleComponent _localID=\"2\" /></_listComponent></GameObject></Prefab>" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "car.prefab.xml" ), prefab ).has_value() );
+    const string lane( "<node id=\"64\" name=\"Lane\"><GameObject _schemaVersion=\"0\" _name=\"Lane\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></node>" );
+    StringBuilder<constant::buffer::kMax1024> car;
+    car.appendFormat( "<node id=\"65\" name=\"CurbCar\" prefab=\"%#\"><PrefabOverrides><Override key=\"#0000000000000002\"><TrafficVehicleComponent _lane=\"64\" _distance=\"3\" /></Override></PrefabOverrides></node>",
+                      test::ScopedScratchDomain::makeID( "car.prefab.xml" ).str() );
+    const string scene = test::SceneXMLTestUtil::makeGameObjectsXML( "Curb", { lane, car.view() } );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "curb.scene.xml" ), scene ).has_value() );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "curb.scene.xml" ) ) );
+    Scene instance{ "Curb" };
+    SW_REQUIRE_TRUE( instance.instantiate( doc ) );
+    GameObjectManager& manager = *instance.getObjectManager();
+    const GameObject*  pLane   = manager.findGameObjectByName( hashed_string( "Lane" ) );
+    const GameObject*  pCar    = manager.findGameObjectByName( hashed_string( "CurbCar" ) );
+    SW_REQUIRE_TRUE( pLane != nullptr && pCar != nullptr );
+    const TrafficVehicleComponent* pVehicle = pCar->getComponent<TrafficVehicleComponent>();
+    SW_REQUIRE_NOT_NULL( pVehicle );
+    SW_EXPECT_TRUE( TrafficVehicleTestUtil::readLane( *pVehicle ) == pLane->getHandle() );
+    SW_EXPECT_NEAR( 3.0f, TrafficVehicleTestUtil::readDistance( *pVehicle ), 0.001f );
 }
 
 /** @brief [TrafficVehicleTest] 차를 올릴 자리는 가까운 차로에서만 고르고, 앞 자리는 다음 차로로 이어지며, 차가 선 자리는 비지 않았다 */

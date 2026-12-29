@@ -12353,7 +12353,7 @@
     "acquireBoundCatalog": "followBoundCatalog — release 짝이 없어 acquire 가 아니다 — 하는 일의 낱말로 적는다",
     "acquireLockOnTarget": "selectLockOnTarget — release 짝이 없어 acquire 가 아니다 — 하는 일의 낱말로 적는다",
     "acquireSkillTreeIndex": "resolveSkillTreeIndex — release 짝이 없어 acquire 가 아니다 — 하는 일의 낱말로 적는다",
-    "acquirePooledMesh": "spawnPooledMesh — release 짝이 없어 acquire 가 아니다 — 하는 일의 낱말로 적는다",
+    "acquirePooledMesh": "spawnFromPool — release 짝이 없어 acquire 가 아니다 — 하는 일의 낱말로 적는다",
     "takeAcquireWait": "takeImageWait — release 짝이 없어 acquire 가 아니다 — 하는 일의 낱말로 적는다",
     "recycleCommandListEntryDeferred": "releaseCommandListEntryDeferred — 돌려주는 짝은 acquire/release 다",
     "pushOutOfPlacedBars": "moveOutOfPlacedBars — push 는 스택 · 큐에 넣는 일이다 — 하는 일의 낱말로 적는다",

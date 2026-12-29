@@ -54,7 +54,6 @@
   - 프레임 데이터 창(`MoveCatalogPanel`)이 `.moves.xml` 만 연다. 격투 기술은 `.fighters.xml` 로 옮겨져 일반 카탈로그 편집기로 고쳐야 하니 창이 그 파일도 열게 한다.
   - `belfry_run` · `platformer_combat` · `mask_relay` · `mech_arena` · `action_combat` · `medieval` · 에디터 `duel` 의 데이터에서 기술 이름을 적은 `<Cancel moves>` 17 줄을 묶음(`<Cancel groups>`)으로 바꾼다.
   - `CommandMoveDef`(ActionCombat · Medieval 데모)는 기술 하나를 더할 때 커맨드와 프레임 두 곳에 적는다. `FighterMove` 처럼 `MoveFrameData` 를 물려받게 한다.
-- 항구 심부름꾼 씬의 `CurbCar` 가 통행 차 프리팹(`prefabs/city/traffic_car.prefab.xml`)의 노드를 베껴 적은 사본이다. 프리팹 인스턴스와 덮어쓰기로 바꾼다. 먼저 노드 id 핸들이 덮어쓰기에서 풀리는지 확인한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
 - `Component` · `SceneComponent` · `GameObjectManager` 가 아직 연 `friend class GameObject` 3 곳을 `GameObject::ComponentStore` 로 좁힌다. 지금은 `Component.h` 가 `GameObject.h` 를 include 해야 해 순환이 된다(`reports/w-gosplit.md`).
 - Core 밖의 테스트용 friend 31 건이 남았다(클래스 · 멤버 템플릿 21, 상태 코덱 형식 4, `SocketSet` 1, `#if` 안 멤버 2, 결과를 옮길 수 없는 함수 3). 자리는 `reports/w-devonly.md`.
@@ -63,7 +62,6 @@
 
 - 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
-- 항구 심부름꾼(`harborrunner`)에 남은 것(`reports/w-harbor.md`): 빼앗겨 차로를 떠난 차를 뒤차가 앞차로 세지 않고 지나간다. 쓰러짐이 동작 없이 몸만 눕힌다. 총구 화염 · 탄도선이 없다. `HarborGunnerComponent` 의 단위 테스트가 없다.
 - 미니게임 열하나(지하 등불 · 종루 · 철갑 전선 · 골짜기 · 가라앉은 사원 · 가면 릴레이 · 별길 순례 · 마지막 야영지 · 고철 원정 · 달빛 결투 · 항구 심부름꾼)에 전용 모델 · 그림을 넣는다(메인 폴더의 임포트 작업. 음악은 이었다).
 - 사격장 보스에 전용 몸(모델)을 준다(전용 공격은 끝났다. 메인 폴더에서 임포트한다 — 미니게임 전용 모델 줄과 함께).
 - 허브의 서버 가방에 남은 몫을 채운다(`reports/w-bagclient.md` 남긴 것 1 ~ 4):

@@ -1,8 +1,10 @@
 <!-- 마을 사람(Quaternius 기본 캐릭터 · UAL 클립) — 실제로 움직인 수평 속도(Speed, m/s — MoveAnimationComponent 가 넣는다)로 서기 · 걷기 · 달리기를 섞는다.
-     표본 자리는 농장 배율(몸 0.6 배 — 1.1 m 키)에서 클립의 발 속도에 맞춘 값이다: 걷기 1.4 m/s · 달리기 3.5 m/s 의 0.6 배. 클립은 프리팹의 _animationSetPath(UAL1)에서 찾는다. -->
+     표본 자리는 농장 배율(몸 0.6 배 — 1.1 m 키)에서 클립의 발 속도에 맞춘 값이다: 걷기 1.4 m/s · 달리기 3.5 m/s 의 0.6 배. 클립은 프리팹의 _animationSetPath(UAL1)에서 찾는다.
+     Dead 가 켜지면 쓰러지고(death01 한 번) 꺼지면 다시 선다(HarborGunnerComponent 가 쓰러짐 태그를 옮긴다). -->
 <AnimationGraphAsset entry="Locomotion">
 	<parameters>
 		<parameter name="Speed" type="Float" />
+		<parameter name="Dead" type="Bool" />
 	</parameters>
 	<nodes>
 		<node id="1" name="Locomotion" x="40.0" y="40.0" loopMode="Loop">
@@ -14,7 +16,14 @@
 				</samples>
 			</blend_space>
 		</node>
+		<node id="2" name="death01" x="260.0" y="40.0" loopMode="Once" />
 	</nodes>
 	<links>
+		<link id="1" from="1" to="2" blend="0.15">
+			<condition param="Dead" op="GreaterEqual" value="0.5" />
+		</link>
+		<link id="2" from="2" to="1" blend="0.3">
+			<condition param="Dead" op="Less" value="0.5" />
+		</link>
 	</links>
 </AnimationGraphAsset>
