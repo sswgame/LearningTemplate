@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystemTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCookerTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Reflection/SPIRVTestBuilder.h"
@@ -499,6 +500,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
  */
 SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
 {
+    const test::ScopedDeterministicRunPolicy deterministic{ true }; // 렌더 패킷에서 셰이더를 기다리는 것은 결정적 실행뿐이다(`runOnLoadThread` 의 단언)
     ShaderCacheSubsystem            cache;
     unique_ptr<RecordingBytecodeProvider> pOwnedProvider = make_unique<RecordingBytecodeProvider>();
     RecordingBytecodeProvider* const      pProvider      = pOwnedProvider.get();
