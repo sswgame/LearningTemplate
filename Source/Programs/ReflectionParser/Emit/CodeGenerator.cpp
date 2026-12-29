@@ -23,9 +23,9 @@ namespace sw
     {
         struct CodeGeneratorInternal
         {
-            // 생성 코드의 공통 머리다. Foundation 몫은 늘, Engine 몫(Component · GameObject · 고정 배치)은 Engine 이상에서 짓는 산출물만 넣는다.
+            // 생성 코드의 공통 머리다. Foundation 몫은 늘, Engine 몫(고정 배치 · 서술자 바탕)은 Engine 이상에서 짓는 산출물만 넣는다. 월드의 헤더는 컴포넌트가 있는 산출물만 넣는다.
             static constexpr const utf8* kFoundationIncludeLine = "#include \"Foundation/Reflection/GeneratedCodeFoundationIncludes.h\"\n";
-            static constexpr const utf8* kEngineIncludeLine     = "#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n";
+            static constexpr const utf8* kEngineIncludeLine     = "#include \"Engine/Data/Serialization/Layout/GeneratedCodeIncludes.h\"\n";
 
             /** @brief 인자 타입의 변환 표(`ReflectTypeOpsOf<T>::kOps`) 주소 식입니다. 인자 · 반환 타입이 같은 철자를 씁니다(호출기의 `args.get<T>` 와도). */
             static string makeTypeOpsExpr( const string& normalizedType )
@@ -149,7 +149,7 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief 에디터 메타데이터 한 묶음을 개발 전용 단위의 줄(`EditorMetadataRow`)들로 더합니다. @p nameExpr 은 대상의 이름 글(타입 · 열거형 자신이면 `nullptr`)입니다. */
+            /** @brief 에디터 메타데이터 한 묶음을 개발 전용 단위의 줄(`EditorMetadataRowTable::Row`)들로 더합니다. @p nameExpr 은 대상의 이름 글(타입 · 열거형 자신이면 `nullptr`)입니다. */
             static void appendEditorRows( vector<string>& outListRow, const utf8* pTarget, const string& nameExpr, const AnnotationOutput& output )
             {
                 const auto append = [&outListRow]( const string_view row )
@@ -212,8 +212,8 @@ namespace sw
              */
             static const ParsedPropertyInfo* findOwnRangeField( const ParsedTypeInfo& typeInfo, const string& text, bool& outbNegate )
             {
-                const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( text );
-                if ( listTerm.size() != 1 || listTerm.front()._type != RangeTermType::Field )
+                const vector<ParsedPropertyInfo::RangeExpr::Term> listTerm = ParsedPropertyInfo::RangeExpr::splitTerms( text );
+                if ( listTerm.size() != 1 || listTerm.front()._type != ParsedPropertyInfo::RangeExpr::Term::Type::Field )
                     return nullptr;
                 const ParsedPropertyInfo* pField = typeInfo.findProperty( listTerm.front()._name );
                 if ( pField != nullptr )
@@ -356,6 +356,11 @@ namespace sw
 
     void CodeGenerator::emitRegistrationBody( CodeEmitBuffer& buffer ) const
     {
+        // 컴포넌트 생성 함수(`GameObject::addComponentForReflection`)가 있는 산출물만 월드의 헤더를 넣는다 — 아래 층 .cpp 의 형식은 컴포넌트일 수 없어 층 가드에 걸리지 않는다.
+        const bool bComponentFactory = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
+        { return typeInfo.needsComponentFactory(); } );
+        if ( bComponentFactory )
+            buffer.append( "#include \"Engine/World/Object/GameObject/GameObject.h\"\n\n" );
         // 타입 핸들 인자의 확인(`ComponentHandleArgument`)은 씬 매니저를 보므로, 그런 인자가 있는 산출물만 그 헤더를 넣는다(모든 .gen.cpp 가 매니저를 끌어오지 않는다).
         if ( hasHandleArgument() )
             buffer.append( "#include \"Engine/World/Object/GameObject/ComponentHandleArgument.h\"\n\n" );
@@ -611,7 +616,7 @@ namespace sw
         emit.push();
         for ( size_t eventIndex = 0; eventIndex < typeInfo._listEvent.size(); ++eventIndex )
         {
-            const ParsedEventInfo& event = typeInfo._listEvent[eventIndex];
+            const ParsedTypeInfo::EventInfo& event = typeInfo._listEvent[eventIndex];
             // 묶기 · 부르기 · 인자 변환 표는 필드 타입(`MulticastDelegate<void( Args... )>`)에서 템플릿이 만든다. 이벤트가 받는 애노테이션은 표시 메타뿐이라(개발 전용 단위) 런타임 칸이 없다.
             emit.linef( "{ %#, offsetof( Self, %# ), %#, %#u, &::sw::ReflectEventOpsOf<decltype( Self::%# )>::kOps },", CodeEmit::quoted( event._annotation._name ), event._memberName,
                         listParamTable[eventIndex], static_cast<uint32>( event._listParameter.size() ), event._memberName );
@@ -730,7 +735,7 @@ namespace sw
         // 내보낸 인터페이스 한 줄 = 표 한 칸(이름, 포트 오프셋). 포트가 그 인터페이스를 잇는지는 컴파일러가 본다 — 오프셋으로 되돌리는 캐스트의 전제다.
         if ( typeInfo._listInterfaceExport.empty() == false )
         {
-            for ( const ParsedInterfaceExport& entry : typeInfo._listInterfaceExport )
+            for ( const ParsedTypeInfo::InterfaceExport& entry : typeInfo._listInterfaceExport )
             {
                 emit.linef( "static_assert( std::is_base_of_v<::%#, decltype( Self::%# )>, \"port %# must derive from %#\" );", entry._interfaceFullyQualifiedName, entry._portMember,
                             entry._portMember, entry._interfaceSpelling );
@@ -738,7 +743,7 @@ namespace sw
             emit.line( "static constexpr TypeInterfaceDesc kArrInterface[] =" );
             emit.line( "{" );
             emit.push();
-            for ( const ParsedInterfaceExport& entry : typeInfo._listInterfaceExport )
+            for ( const ParsedTypeInfo::InterfaceExport& entry : typeInfo._listInterfaceExport )
             {
                 emit.linef( "{ %#, static_cast<::uint32>( offsetof( Self, %# ) ) },", CodeEmit::quoted( entry._interfaceFullyQualifiedName ), entry._portMember );
             }
@@ -966,7 +971,7 @@ namespace sw
             }
         }
 
-        // 비트 연산자는 enum 마다 만들지 않고 `Core/Base/EnumUtil.h` 의 `sw::IsBitFlagEnum<E>` 특수화 한 줄로 켠다(우산 `FlagOps.gen.h` 가 낸다).
+        // 비트 연산자는 enum 마다 만들지 않고 `Core/Base/EnumUtil.h` 의 `sw::EnumUtil::IsBitFlagEnum<E>` 특수화 한 줄로 켠다(우산 `FlagOps.gen.h` 가 낸다).
         for ( const ParsedEnumInfo& enumInfo : _header._listEnum )
         {
             if ( enumInfo._bIsBitFlag == SW_FALSE )
@@ -1056,8 +1061,8 @@ namespace sw
 
     string CodeGenerator::makeReflectBuiltinsText( const string_view moduleName )
     {
-        const vector<BuiltinTypeRegistration> listRegistration = ParserSession::collectBuiltinTypeRegistrations();
-        CodeEmitBuffer                        out;
+        const vector<ParserSession::BuiltinTypeRegistration> listRegistration = ParserSession::collectBuiltinTypeRegistrations();
+        CodeEmitBuffer                                       out;
         out.appendFormat( "%#\n// Source: %#\n\n", sw::config::kTextReflectionBanner, sw::config::kFileReflectBuiltins );
         out.append( "#include \"pch.h\"\n"
                     "#include \"Core/Base/Duration.h\"\n"
@@ -1069,7 +1074,7 @@ namespace sw
         out.append( CodeGeneratorInternal::kEngineIncludeLine );
         out.append( "\nnamespace sw::generated\n"
                     "{\n" );
-        for ( const BuiltinTypeRegistration& registration : listRegistration )
+        for ( const ParserSession::BuiltinTypeRegistration& registration : listRegistration )
         {
             const string_view                         canonical = registration._canonical;
             StringBuilder<constant::buffer::kMax1024> aliasTable;
@@ -1167,7 +1172,7 @@ namespace sw
         {
             appendProperty( prop, "Property" );
         }
-        for ( const ParsedEventInfo& event : typeInfo._listEvent )
+        for ( const ParsedTypeInfo::EventInfo& event : typeInfo._listEvent )
         {
             appendProperty( event._annotation, "Event" );
         }
@@ -1233,7 +1238,7 @@ namespace sw
             editCondition = b.toString();
         }
 
-        // 칸 차례는 엔진 `PropertyMetadataDesc` 와 같다. 슬라이더 범위는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`collectTypeEditorRows`).
+        // 칸 차례는 엔진 `PropertyDesc::MetadataDesc` 와 같다. 슬라이더 범위는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`collectTypeEditorRows`).
         // 숫자가 아닌 경계 중 이 타입의 필드 하나를 가리키는 것은 인스턴스에서 읽는 함수다(인스펙터와 읽기 공통 끝이 그 값으로 막는다).
         const string cells = CodeEmit::cellList( {
             { CodeEmit::flagExpr( output._listFlag, "PropertyMetadataFlag" ), "PropertyMetadataFlag::None" },
@@ -1276,13 +1281,13 @@ namespace sw
             return b.toString();
         };
         emit.linef( "using NestC%#_0 = %#;", propIndex, CodeGeneratorInternal::makePropertyDeclType( prop ) );
-        const ParsedContainerNode& root        = prop._container;
-        const string               wrapperType = makeWrapperType( root._containerType, 0 );
-        vector<Level>              listLevel;
+        const ParsedPropertyInfo::ContainerNode& root        = prop._container;
+        const string                             wrapperType = makeWrapperType( root._containerType, 0 );
+        vector<Level>                            listLevel;
         listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ), _session._typeNameMap.normalize( root._keyTypeName ), {} } );
-        const ParsedContainerNode* pNode            = root._elementNested.get();
-        ContainerCategory          previousCategory = root._containerCategory;
-        int32                      depth            = 1;
+        const ParsedPropertyInfo::ContainerNode* pNode            = root._elementNested.get();
+        ContainerCategory                        previousCategory = root._containerCategory;
+        int32                                    depth            = 1;
         // 깊이 한도는 두지 않는다 — 단계마다 앞 단계의 원소 형식 별칭(`NestC<프로퍼티>_<깊이>`)을 잇는 반복이라 몇 겹이든 같다. 예전 한도(3)는 넘는 단계를 조용히 잘랐다.
         while ( pNode != nullptr && pNode->_bIsContainer )
         {
@@ -1300,7 +1305,7 @@ namespace sw
         // 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 종류 · 역할이 래퍼 형식과 같은지 컴파일이 본다 — 어긋나면 이 칸의 생성 코드가 멈춘다.
         // 표 밖 컨테이너(`REFLECT_CONTAINER( Type, Stem )`)는 역할 칸이 없어 종류만 본다.
         StringBuilder<constant::buffer::kMax512> wrapper;
-        const ContainerTypeRule*                 pRule = _session._containerTypeMap.findByWrapperStem( root._containerType );
+        const ContainerTypeMap::Rule*            pRule = _session._containerTypeMap.findByWrapperStem( root._containerType );
         if ( pRule != nullptr )
         {
             wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, CodeGeneratorInternal::makeContainerCategoryExpr( pRule->_category ), pRule->_bState == SW_TRUE ? "true" : "false",
@@ -1383,7 +1388,7 @@ namespace sw
             stateValue = b.toString();
         }
 
-        // 칸 차례는 엔진 `PropertyBindingDesc` 와 같다.
+        // 칸 차례는 엔진 `PropertyDesc::BindingDesc` 와 같다.
         const string cells = CodeEmit::cellList( {
             {                      CodeEmit::quotedOrNull( prop._handleTargetTypeName ), "nullptr"},
             {                                                                aliasTable, "nullptr"},
@@ -1450,7 +1455,7 @@ namespace sw
         const string metadata  = emitPropertyMetadata( emit, typeInfo, prop, propIndex );
         const string container = emitPropertyContainer( emit, prop, propIndex );
         const string binding   = emitPropertyBinding( emit, prop, propIndex );
-        // 비트필드는 `offsetof` 를 쓸 수 없다. 자리는 `resolveBitField` 가 이 구성의 실제 레이아웃에서 찾는다(`PropertyBindingDesc::_pSetBit`).
+        // 비트필드는 `offsetof` 를 쓸 수 없다. 자리는 `resolveBitField` 가 이 구성의 실제 레이아웃에서 찾는다(`PropertyDesc::BindingDesc::_pSetBit`).
         StringBuilder<constant::buffer::kMax256> offset;
         if ( prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
             offset.append( "0u" );

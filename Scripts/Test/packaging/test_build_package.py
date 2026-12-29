@@ -425,8 +425,8 @@ class AndroidApkTest(unittest.TestCase):
             read_preset_android(list_preset + [{"name": "Android-Loop", "inherits": "Android-Loop"}], "Android-Loop")
 
     def test_window_java_class_has_source(self) -> None:
-        """C++ 창이 클래스 로더로 찾는 이름(`AndroidInputView::kJavaClassName`)의 소스가 dex 에 담길 뿌리 아래 있다 — 이름 · 경로가 어긋나면 기기에서 창이 서지 않는다."""
-        header = (PROJECT_ROOT / "Source/Engine/Platform/Window/Android/AndroidInputView.h").read_text(encoding="utf-8")
+        """C++ 창이 클래스 로더로 찾는 이름(`AndroidWindow::InputView::kJavaClassName`)의 소스가 dex 에 담길 뿌리 아래 있다 — 이름 · 경로가 어긋나면 기기에서 창이 서지 않는다."""
+        header = (PROJECT_ROOT / "Source/Engine/Platform/Window/Android/AndroidWindow.h").read_text(encoding="utf-8")
         match = re.search(r'kJavaClassName = "([A-Za-z0-9_.]+)"', header)
         self.assertIsNotNone(match)
         source = PROJECT_ROOT / JAVA_SOURCE_ROOT / (match.group(1).replace(".", "/") + ".java")

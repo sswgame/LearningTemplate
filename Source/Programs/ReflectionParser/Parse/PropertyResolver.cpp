@@ -64,9 +64,9 @@ namespace sw
              */
             static CXType getFlatKeyedValueType( const ParsedPropertyInfo& prop, const CXType valueType )
             {
-                const ParsedContainerNode& tree  = prop._container;
-                const bool                 bMap  = tree._bIsContainer != SW_FALSE && tree._containerCategory == ContainerCategory::Map;
-                const bool                 bFlat = tree._elementNested == nullptr;
+                const ParsedPropertyInfo::ContainerNode& tree  = prop._container;
+                const bool                               bMap  = tree._bIsContainer != SW_FALSE && tree._containerCategory == ContainerCategory::Map;
+                const bool                               bFlat = tree._elementNested == nullptr;
                 if ( bMap == false || bFlat == false )
                     return CXType{};
                 return clang_Type_getTemplateArgumentAsType( valueType, 1 );
@@ -203,9 +203,9 @@ namespace sw
             {
                 struct Side
                 {
-                    ParsedRangeExpr* _pExpr;
-                    bool             _bMax;
-                    string_view      _label;
+                    ParsedPropertyInfo::RangeExpr* _pExpr;
+                    bool                           _bMax;
+                    string_view                    _label;
                 };
                 const Side arrListSide[] = {
                     {&prop._minRangeExpr, false, "Min"},
@@ -215,11 +215,11 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> resolved;
                     bool                                     bChanged = false;
-                    for ( const ParsedRangeTerm& term : ParsedRangeExpr::splitTerms( side._pExpr->_text ) )
+                    for ( const ParsedPropertyInfo::RangeExpr::Term& term : ParsedPropertyInfo::RangeExpr::splitTerms( side._pExpr->_text ) )
                     {
                         if ( resolved.size() > 0 )
                             resolved.append( ", " );
-                        if ( term._type != RangeTermType::Constant )
+                        if ( term._type != ParsedPropertyInfo::RangeExpr::Term::Type::Constant )
                         {
                             resolved.append( term._text );
                             continue;
@@ -292,21 +292,21 @@ namespace sw
             }
 
             /** @brief 노드를 그 종류 · 래퍼의 컨테이너로 표시합니다. */
-            static void markContainer( ParsedContainerNode& node, const ContainerCategory category, const string& wrapperStem, const ParserSession& session )
+            static void markContainer( ParsedPropertyInfo::ContainerNode& node, const ContainerCategory category, const string& wrapperStem, const ParserSession& session )
             {
                 node._bIsContainer      = SW_TRUE;
                 node._containerCategory = category;
                 node._containerType     = wrapperStem;
                 // 제자리 쓰기 시퀀스인지는 래퍼 줄기의 표 역할(State)이다 — 같은 줄기의 줄은 역할이 같고, 생성 코드가 래퍼 형식과 컴파일 때 대조한다(`matchesTable`).
-                const ContainerTypeRule* pRule = session._containerTypeMap.findByWrapperStem( wrapperStem );
-                node._bInPlaceElementWrite     = pRule != nullptr && pRule->_bState == SW_TRUE ? SW_TRUE : SW_FALSE;
+                const ContainerTypeMap::Rule* pRule = session._containerTypeMap.findByWrapperStem( wrapperStem );
+                node._bInPlaceElementWrite          = pRule != nullptr && pRule->_bState == SW_TRUE ? SW_TRUE : SW_FALSE;
             }
 
             /** @brief 원소 · 값 인자 형식이 컨테이너면 그 중첩 노드, 아니면 nullptr 입니다(인자를 읽지 못한 노드는 그대로 돌려 오류가 트리에 남는다). */
-            static shared_ptr<ParsedContainerNode> makeNestedContainer( const CXType argumentType, const ParserSession& session )
+            static shared_ptr<ParsedPropertyInfo::ContainerNode> makeNestedContainer( const CXType argumentType, const ParserSession& session )
             {
                 // 원소 · 값 형식도 사용자 별칭을 벗긴 뒤 본다 — `vector<ScoreList>` 의 원소 이름은 벗겨 쓰면서 중첩은 놓치면 이름과 트리가 어긋난다.
-                shared_ptr<ParsedContainerNode> nested = makeContainerFromType( PropertyResolver::resolvePropertyAlias( argumentType, session ), session );
+                shared_ptr<ParsedPropertyInfo::ContainerNode> nested = makeContainerFromType( PropertyResolver::resolvePropertyAlias( argumentType, session ), session );
                 if ( nested->_bIsContainer == SW_FALSE && nested->_bInvalid == SW_FALSE )
                     nested.reset();
                 return nested;
@@ -325,7 +325,7 @@ namespace sw
             }
 
             /** @brief 맵 · 시퀀스의 키 · 원소 · 중첩 노드를 clang 형식 인자로 채웁니다. 인자를 읽지 못하면 알리고 노드를 무효로 둡니다. */
-            static void fillContainerArgs( ParsedContainerNode& node, const CXType type, const ParserSession& session )
+            static void fillContainerArgs( ParsedPropertyInfo::ContainerNode& node, const CXType type, const ParserSession& session )
             {
                 // 인자는 clang 형식에서만 읽는다 — 형식 철자를 쪼개 읽던 폴백은 인자를 못 얻은 자리를 조용히 다른 길로 넘겼다.
                 const uint32 requiredCount      = node._containerCategory == ContainerCategory::Map ? 2u : 1u;
@@ -354,7 +354,7 @@ namespace sw
             }
 
             /** @brief 트리 어디에도 무효 노드가 없으면 true 입니다. */
-            static bool isTreeValid( const ParsedContainerNode& node )
+            static bool isTreeValid( const ParsedPropertyInfo::ContainerNode& node )
             {
                 if ( node._bInvalid == SW_TRUE )
                     return false;
@@ -365,9 +365,9 @@ namespace sw
              * @brief clang 타입으로 컨테이너 트리를 만듭니다.
              * @details 타입 선언의 `REFLECT_CONTAINER` 가 이기고, 없으면 ReflectBuiltins 의 표기 규칙을 봅니다.
              */
-            static shared_ptr<ParsedContainerNode> makeContainerFromType( const CXType type, const ParserSession& session )
+            static shared_ptr<ParsedPropertyInfo::ContainerNode> makeContainerFromType( const CXType type, const ParserSession& session )
             {
-                shared_ptr<ParsedContainerNode> node = make_shared<ParsedContainerNode>();
+                shared_ptr<ParsedPropertyInfo::ContainerNode> node = make_shared<ParsedPropertyInfo::ContainerNode>();
                 if ( type.kind == CXType_Invalid )
                     return node;
 
@@ -376,7 +376,7 @@ namespace sw
                 {
                     const CXType elementType = clang_getArrayElementType( type );
                     // 표의 `array` 줄이 래퍼를 정한다 — 로더가 그 줄이 고정 시퀀스로 있는지 시작할 때 봤다.
-                    const ContainerTypeRule& fixedArray = *session._containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
+                    const ContainerTypeMap::Rule& fixedArray = *session._containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
                     markContainer( *node, fixedArray._category, fixedArray._type, session );
                     node->_typeName = fixedArray._match;
                     // 원소는 템플릿 인자와 같은 길로 읽는다(별칭을 벗기고, 읽지 못한 중첩은 무효 노드로 남겨 오류가 트리에 남는다).
@@ -386,8 +386,8 @@ namespace sw
                     return node;
                 }
 
-                const string             spelling = CursorReader::takeString( clang_getTypeSpelling( type ) );
-                const ContainerTypeRule* pRule    = session._containerTypeMap.match( spelling, session._typeNameMap );
+                const string                  spelling = CursorReader::takeString( clang_getTypeSpelling( type ) );
+                const ContainerTypeMap::Rule* pRule    = session._containerTypeMap.match( spelling, session._typeNameMap );
 
                 ContainerCategory category = ContainerCategory::None;
                 string            wrapperStem;

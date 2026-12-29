@@ -81,7 +81,7 @@ namespace sw
                 }, [&result]( ServiceStoreResult committed )
                 { result = committed; } );
                 if ( result != ServiceStoreResult::Ok )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "the load mail campaign could not be written to the store" } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "the load mail campaign could not be written to the store" } );
                 return {};
             }
 
@@ -117,7 +117,7 @@ namespace sw
             if ( opened.has_value() == false )
                 return opened;
         }
-        OnlineServerRuntimeDesc runtimeSettings;
+        OnlineServerRuntime::Desc runtimeSettings;
         runtimeSettings._config = settings._config;
         Internal::applyLoad( settings, runtimeSettings._config );
         runtimeSettings._listenAddress   = NetAddress::makeLoopback( settings._port );
@@ -139,7 +139,7 @@ namespace sw
         const UnixMilliseconds startMs = settings._startMs != UnixMilliseconds{ 0 } ? settings._startMs : WallClock::nowUnixMilliseconds();
         const expected<void>   started = _runtime->initialize( std::move( runtimeSettings ), startMs );
         if ( started.has_value() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the online server runtime did not start", started.error() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the online server runtime did not start", started.error() } );
         // 우편함이 첫 틱에 캠페인을 읽는다 — 그 전에 넣는다
         return Internal::seedCampaign( *_runtime->getContext()._pStore, startMs );
     }
@@ -148,13 +148,13 @@ namespace sw
     {
         NetSessionSubsystem& session = engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>();
         if ( session.isActive() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "엔진 네트워크 세션이 이미 열려 있어 부하 서버의 게임 포트를 열 수 없다" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "엔진 네트워크 세션이 이미 열려 있어 부하 서버의 게임 포트를 열 수 없다" } );
         session.setRunWireContent( NetSessionWireContent{} ); // 게임 인스턴스가 없어 섞을 복제 스키마 · 콘텐츠 구성이 없다 — 봇(`LoadBotGameSession`)의 기본 버전과 같다
         NetSessionParams params;                              // 포트 0 · 루프백만이 기본값이다
         params._role                         = NetSessionRole::Server;
         params._hostSettings._maxConnections = maxConnections;
         if ( session.initialize( params ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "부하 서버의 게임 UDP 포트를 열지 못했다(이유는 세션 로그)" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "부하 서버의 게임 UDP 포트를 열지 못했다(이유는 세션 로그)" } );
         _gamePort = session.getListenPort();
         return {};
     }
@@ -185,7 +185,7 @@ namespace sw
     {
         ServiceStore* const pStore = _runtime->isInitialized() ? _runtime->getContext()._pStore : nullptr;
         if ( pStore == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the local server is not running - nothing to audit" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the local server is not running - nothing to audit" } );
         return runLedgerAudit( *pStore );
     }
 
@@ -210,7 +210,7 @@ namespace sw
         }, [&audit]( ServiceStoreRead<LedgerAuditReport>& read )
         { audit = std::move( read ); } );
         if ( audit.isOk() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the ledger audit could not read the store" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the ledger audit could not read the store" } );
         return std::move( audit._value );
     }
 
@@ -225,7 +225,7 @@ namespace sw
         serverStats._journalCount          = report._journalCount;
         serverStats._negativeEscrowCount   = report._negativeEscrowCount;
         serverStats._unreadableRecordCount = report._unreadableRecordCount;
-        for ( const LedgerAssetAudit& asset : report._listAsset )
+        for ( const LedgerAuditReport::AssetAudit& asset : report._listAsset )
         {
             serverStats._mismatchedAssetCount += asset.isBalanced() ? 0 : 1;
         }

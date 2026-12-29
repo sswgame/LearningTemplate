@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 본 마스크 계층 칠하기(AnimationGraphLayerEditor 의 Skeleton view): 테스트 그래프(anim_graph_mask_paint/mask_paint.animgraph.xml, 마스크 Upper = spine 자손 1 · 스켈레톤에 없는 tail)의
+  에디터 시나리오 — 본 마스크 계층 칠하기(AnimationGraphPanel::LayerEditor 의 Skeleton view): 테스트 그래프(anim_graph_mask_paint/mask_paint.animgraph.xml, 마스크 Upper = spine 자손 1 · 스켈레톤에 없는 tail)의
   새 사본(scratch/animgraphmaskpaint)을 열고, 레이어 탭에서 마스크를 고른 뒤 검증 스켈레톤(mask_paint.skeleton.xml, 본 다섯)을 친다.
   계층 보기가 본 다섯 줄을 펼치고(Editor.AnimationGraphMaskBoneRowCount = 5) 없는 본 tail 을 빨간 줄로 알린다(그림 maskpaint/hierarchy.png).
   arm 을 골라 "이 본만" 칠하면 항목이 하나 늘고(2 → 3), 초기화하면 줄어든다(3 → 2). 다시 칠해 저장한 뒤 Load 가 항목 셋을 되읽는다 — 칠하기가 그래프 파일에 남는다.

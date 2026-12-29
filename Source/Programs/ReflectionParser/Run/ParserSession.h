@@ -14,20 +14,20 @@
 
 namespace sw
 {
-    /** @brief 내장 표 TYPE 줄 하나의 런타임 등록 이름입니다(`ReflectBuiltins.gen.cpp` 의 primitive TypeAutoRegister 한 개). */
-    struct BuiltinTypeRegistration
-    {
-        string         _canonical;
-        string         _cppType;
-        vector<string> _listAlias; ///< 런타임 레지스트리에 올릴 별칭(한정 이름 포함, 정규 이름 제외)
-    };
-
     /**
      * @struct ParserSession
      * @brief 파서 실행 한 번 동안 살아 있는 표들입니다. 시작할 때 채우고 그 뒤로는 읽기만 합니다.
      */
     struct ParserSession
     {
+        /** @brief 내장 표 TYPE 줄 하나의 런타임 등록 이름입니다(`ReflectBuiltins.gen.cpp` 의 primitive TypeAutoRegister 한 개). */
+        struct BuiltinTypeRegistration
+        {
+            string         _canonical;
+            string         _cppType;
+            vector<string> _listAlias; ///< 런타임 레지스트리에 올릴 별칭(한정 이름 포함, 정규 이름 제외)
+        };
+
         ParserConfig     _config;                ///< ParserConfig.json 에서 읽은 설정(clang 인자 · 코드젠 표식 · 규칙)
         TypeNameMap      _typeNameMap;           ///< clang 표기 → canonical
         ContainerTypeMap _containerTypeMap;      ///< 컨테이너 판별 규칙

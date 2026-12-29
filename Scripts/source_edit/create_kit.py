@@ -703,7 +703,7 @@ namespace sw::editor
                 return false;
             }}
 
-            static void validateEntries( const GameObjectManager& manager, EditorMapCheckReport& outReport )
+            static void validateEntries( const GameObjectManager& manager, EditorMapCheckRegistration::Report& outReport )
             {{
                 vector<shared_ptr<const {name}Catalog>> listCatalog;
                 vector<const AssetTypeDesc*>             listType;

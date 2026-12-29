@@ -464,7 +464,7 @@ namespace sw
                             out.append( "  [bit field - located at runtime]" );
                         else if ( prop._bIsAccessor == SW_TRUE )
                             out.appendFormat( "  [accessor %#()]", prop._memberName );
-                        const ParsedContainerNode& container = prop._container;
+                        const ParsedPropertyInfo::ContainerNode& container = prop._container;
                         if ( container._bIsContainer == SW_TRUE )
                         {
                             out.appendFormat( "  [container %#", container._containerType );
@@ -527,7 +527,7 @@ namespace sw
                             out.append( "  [constructor]" );
                         out.append( "\n" );
                     }
-                    for ( const ParsedEventInfo& event : type._listEvent )
+                    for ( const ParsedTypeInfo::EventInfo& event : type._listEvent )
                     {
                         out.appendFormat( "  EVENT %#(", event._annotation._name );
                         appendParameterList( out, event._listParameter );

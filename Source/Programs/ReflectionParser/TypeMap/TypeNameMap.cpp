@@ -9,12 +9,12 @@
 
 namespace sw
 {
-    void TypeNameMap::registerTraits( const string& canonical, const BuiltinTypeTraits& traits )
+    void TypeNameMap::registerTraits( const string& canonical, const BuiltinTraits& traits )
     {
         _mapTraits.insert_or_assign( canonical, traits );
     }
 
-    const BuiltinTypeTraits* TypeNameMap::findTraits( const string& canonical ) const
+    const TypeNameMap::BuiltinTraits* TypeNameMap::findTraits( const string& canonical ) const
     {
         const auto it = _mapTraits.find( canonical );
         return it != _mapTraits.end() ? &it->second : nullptr;
@@ -150,22 +150,22 @@ namespace sw
         return result;
     }
 
-    void ContainerTypeMap::registerRule( const ContainerTypeRule& rule )
+    void ContainerTypeMap::registerRule( const Rule& rule )
     {
         _listRule.push_back( rule );
     }
 
-    const ContainerTypeRule* ContainerTypeMap::findByMatch( const string_view match ) const
+    const ContainerTypeMap::Rule* ContainerTypeMap::findByMatch( const string_view match ) const
     {
-        return VectorUtil::findBy<&ContainerTypeRule::_match>( _listRule, match );
+        return VectorUtil::findBy<&Rule::_match>( _listRule, match );
     }
 
-    const ContainerTypeRule* ContainerTypeMap::findByWrapperStem( const string_view wrapperStem ) const
+    const ContainerTypeMap::Rule* ContainerTypeMap::findByWrapperStem( const string_view wrapperStem ) const
     {
-        return VectorUtil::findBy<&ContainerTypeRule::_type>( _listRule, wrapperStem );
+        return VectorUtil::findBy<&Rule::_type>( _listRule, wrapperStem );
     }
 
-    const ContainerTypeRule* ContainerTypeMap::match( const string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const
+    const ContainerTypeMap::Rule* ContainerTypeMap::match( const string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const
     {
         // 바깥 템플릿 이름(`sw::unordered_map<K, V>` → "unordered_map")이 규칙과 같아야 맞는다. 표기 어디에든 규칙 이름이 들어 있으면 맞다고 보면
         // `TextureAsset` · `Offset2D` 에 set, `Bitmap` 에 map, `Playlist` 에 list 가 들어 있어 그 프로퍼티가 `SetWrapper` · `MapWrapper` 로 나가
@@ -178,7 +178,7 @@ namespace sw
         return templateName.empty() ? nullptr : findByMatch( templateName );
     }
 
-    BuiltinTypeTraits::BuiltinTypeTraits()
+    TypeNameMap::BuiltinTraits::BuiltinTraits()
         : _listMember{}
         , _layout{ ReflectBuiltinLayout::None }
         , _roles{ ReflectBuiltinRole::None }

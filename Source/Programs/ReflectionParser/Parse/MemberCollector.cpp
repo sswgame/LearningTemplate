@@ -45,13 +45,13 @@ namespace sw
     {
         /**
          * @struct LayoutTypeAnalyzer
-         * @brief 레이아웃 스키마용으로 필드 타입을 인코딩 종류(`LayoutValueType`)에 맞춰 분류합니다.
+         * @brief 레이아웃 스키마용으로 필드 타입을 인코딩 종류(`ParsedPropertyInfo::LayoutType::ValueType`)에 맞춰 분류합니다.
          * @details 선언(clang 타입)에서 읽습니다. 다른 헤더의 열거형 · 구조체도 이 번역 단위 안에 선언이 있으므로 같은 길로 읽습니다.
          *          표 밖의 타입은 오류가 아닙니다. 그 타입의 스키마가 없을 뿐이고, 스키마가 필요한 등록 API 가 이유와 함께 멈춥니다.
          */
         struct LayoutTypeAnalyzer
         {
-            static shared_ptr<ParsedLayoutType> makeIneligibleLayoutType( shared_ptr<ParsedLayoutType> type, string_view reason );
+            static shared_ptr<ParsedPropertyInfo::LayoutType> makeIneligibleLayoutType( shared_ptr<ParsedPropertyInfo::LayoutType> type, string_view reason );
 
             /**
              * @brief 레이아웃 스키마가 쓰는 선언 사실(줄 · 공개 여부 · 인코딩 분류)을 채웁니다.
@@ -82,14 +82,14 @@ namespace sw
              * @brief 필드(또는 원소) 타입 하나를 분류합니다. 컨테이너는 원소를 재귀로 분류합니다.
              * @param type 사용자 별칭을 벗긴 선언 타입
              */
-            static shared_ptr<ParsedLayoutType> classifyLayoutType( CXType type, const ParserSession& session, uint32 depth );
+            static shared_ptr<ParsedPropertyInfo::LayoutType> classifyLayoutType( CXType type, const ParserSession& session, uint32 depth );
             /** @brief 인코딩 표 밖의 형식으로 적격이 아니라고 표시합니다(이유 글이 한 곳). */
-            static shared_ptr<ParsedLayoutType> makeOutsideTableType( shared_ptr<ParsedLayoutType> type );
+            static shared_ptr<ParsedPropertyInfo::LayoutType> makeOutsideTableType( shared_ptr<ParsedPropertyInfo::LayoutType> type );
         };
 
-        shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::makeIneligibleLayoutType( shared_ptr<ParsedLayoutType> type, const string_view reason )
+        shared_ptr<ParsedPropertyInfo::LayoutType> LayoutTypeAnalyzer::makeIneligibleLayoutType( shared_ptr<ParsedPropertyInfo::LayoutType> type, const string_view reason )
         {
-            type->_type   = LayoutValueType::Ineligible;
+            type->_type   = ParsedPropertyInfo::LayoutType::ValueType::Ineligible;
             type->_reason = string( reason );
             return type;
         }
@@ -127,39 +127,39 @@ namespace sw
             return result;
         }
 
-        shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::classifyLayoutType( const CXType type, const ParserSession& session, const uint32 depth )
+        shared_ptr<ParsedPropertyInfo::LayoutType> LayoutTypeAnalyzer::classifyLayoutType( const CXType type, const ParserSession& session, const uint32 depth )
         {
-            shared_ptr<ParsedLayoutType> result    = make_shared<ParsedLayoutType>();
-            const CXType                 canonical = clang_getCanonicalType( type );
-            result->_typeName                      = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( type ) ) );
+            shared_ptr<ParsedPropertyInfo::LayoutType> result    = make_shared<ParsedPropertyInfo::LayoutType>();
+            const CXType                               canonical = clang_getCanonicalType( type );
+            result->_typeName                                    = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( type ) ) );
             if ( kLayoutTypeLimits.allowsDepth( depth ) == false )
                 return makeIneligibleLayoutType( result, "containers nested too deeply" );
 
             const CXTypeKind typeKind = canonical.kind;
             if ( typeKind == CXType_Bool )
             {
-                result->_type = LayoutValueType::Bool;
+                result->_type = ParsedPropertyInfo::LayoutType::ValueType::Bool;
                 return result;
             }
             if ( isLayoutIntegerType( typeKind ) )
             {
-                result->_type = LayoutValueType::Integer;
+                result->_type = ParsedPropertyInfo::LayoutType::ValueType::Integer;
                 return result;
             }
             if ( typeKind == CXType_Float || typeKind == CXType_Double )
             {
-                result->_type = ( typeKind == CXType_Float ) ? LayoutValueType::Float32 : LayoutValueType::Float64;
+                result->_type = ( typeKind == CXType_Float ) ? ParsedPropertyInfo::LayoutType::ValueType::Float32 : ParsedPropertyInfo::LayoutType::ValueType::Float64;
                 return result;
             }
             if ( typeKind == CXType_Enum )
             {
-                result->_type = LayoutValueType::Enum;
+                result->_type = ParsedPropertyInfo::LayoutType::ValueType::Enum;
                 result->_enum = collectLayoutEnum( CursorReader::getTypeDefinition( canonical ), session );
                 return result;
             }
             if ( typeKind == CXType_ConstantArray )
             {
-                result->_type    = LayoutValueType::StaticArray;
+                result->_type    = ParsedPropertyInfo::LayoutType::ValueType::StaticArray;
                 result->_element = classifyLayoutType( clang_getArrayElementType( canonical ), session, depth + 1 );
                 return result;
             }
@@ -173,41 +173,41 @@ namespace sw
             // 글은 문자 원소가 `char` 인 문자열 템플릿이다 — 넓은 문자(`wchar_t` · `char16_t`) 문자열은 인코딩 표 밖이다.
             if ( CursorReader::isTextStringType( canonical ) )
             {
-                result->_type = LayoutValueType::String;
+                result->_type = ParsedPropertyInfo::LayoutType::ValueType::String;
                 return result;
             }
             if ( identity == typeidentity::kDynamicBitset )
             {
-                result->_type = LayoutValueType::Bitset;
+                result->_type = ParsedPropertyInfo::LayoutType::ValueType::Bitset;
                 return result;
             }
             // 시각은 메모리가 int64 틱 하나다 — int64 칸과 같은 정수 칸으로 싣는다. 원소 자리(`vector<UnixMilliseconds>`)는 별칭 이름이 없어 정체로 가른다.
             if ( identity == typeidentity::kTimePoint )
             {
-                result->_type = LayoutValueType::Integer;
+                result->_type = ParsedPropertyInfo::LayoutType::ValueType::Integer;
                 return result;
             }
             // 남은 시간은 메모리가 float32 초 하나라(`Countdown.h` 의 static_assert) 칸 자리의 float32 칸으로 싣는다. 형식 등록의 범위 검사가 Countdown 을 읽지 못해 Min · Max 를 적으면 등록에서 멈춘다.
             if ( identity == typeidentity::kCountdown )
             {
-                result->_type = LayoutValueType::Float32;
+                result->_type = ParsedPropertyInfo::LayoutType::ValueType::Float32;
                 return result;
             }
             // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`LayoutFieldDesc::getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 `PROPERTY( Units = … )` 의 단위로 적혀 생성기가 나노초로 바꾼다.
             if ( identity == typeidentity::kDuration )
             {
-                result->_type      = LayoutValueType::Integer;
+                result->_type      = ParsedPropertyInfo::LayoutType::ValueType::Integer;
                 result->_bDuration = SW_TRUE;
                 return result;
             }
             // 성분 규칙은 `ReflectBuiltins.xxx` 의 Layout 칸이 정본이다 — 핸들처럼 모양이 같아도 뜻이 다른 타입은 Layout 이 none 이라 섞이지 않는다.
             // `int2` 는 `packed` 줄이지만 메모리는 int32 둘이라(Layout i32) 압축 타입 판정보다 먼저 잡혀 정수 칸 둘로 실린다(언리얼 `FIntPoint` 복제와 같은 꼴).
-            const BuiltinTypeTraits* pTraits = session._typeNameMap.findTraits( result->_typeName );
+            const TypeNameMap::BuiltinTraits* pTraits = session._typeNameMap.findTraits( result->_typeName );
             if ( pTraits != nullptr )
             {
                 if ( ReflectBuiltinTraits::hasMemberComponents( pTraits->_layout ) )
                 {
-                    result->_type           = LayoutValueType::Math;
+                    result->_type           = ParsedPropertyInfo::LayoutType::ValueType::Math;
                     result->_listMathMember = pTraits->_listMember;
                     result->_bIntegerMath   = pTraits->_layout == ReflectBuiltinLayout::Int32 ? SW_TRUE : SW_FALSE;
                     return result;
@@ -215,7 +215,7 @@ namespace sw
                 // 각은 메모리가 라디안 float32 하나다 — 압축 타입 표시보다 먼저 float32 칸으로 분류한다(경계 변환은 `LayoutSchemaGeneratorInternal::emitProperty`).
                 if ( pTraits->_layout == ReflectBuiltinLayout::Angle )
                 {
-                    result->_type   = LayoutValueType::Float32;
+                    result->_type   = ParsedPropertyInfo::LayoutType::ValueType::Float32;
                     result->_bAngle = SW_TRUE;
                     return result;
                 }
@@ -235,28 +235,28 @@ namespace sw
             const bool bArray      = VectorUtil::contains( typeidentity::kArrArrayTemplate, identity );
             if ( bVector || bArray )
             {
-                result->_type    = bVector ? LayoutValueType::Vector : LayoutValueType::StaticArray;
+                result->_type    = bVector ? ParsedPropertyInfo::LayoutType::ValueType::Vector : ParsedPropertyInfo::LayoutType::ValueType::StaticArray;
                 result->_element = classifyLayoutType( clang_Type_getTemplateArgumentAsType( canonical, 0 ), session, depth + 1 );
                 return result;
             }
             // `EnumArray<E, T>` 의 본문은 `T[열거자 수]` 와 같다(개수 없이 원소 N 개). 스키마 해시는 칸 철자를 섞어 C 배열과 다르다. 원소는 두 번째 인자다.
             if ( identity == typeidentity::kEnumArray )
             {
-                result->_type    = LayoutValueType::StaticArray;
+                result->_type    = ParsedPropertyInfo::LayoutType::ValueType::StaticArray;
                 result->_element = classifyLayoutType( clang_Type_getTemplateArgumentAsType( canonical, 1 ), session, depth + 1 );
                 return result;
             }
             const CXCursor declaration = clang_getTypeDeclaration( canonical );
             if ( CursorReader::isReflectedRecord( declaration ) )
             {
-                result->_type               = LayoutValueType::Reflect;
+                result->_type               = ParsedPropertyInfo::LayoutType::ValueType::Reflect;
                 result->_fullyQualifiedName = CursorReader::makeFullyQualifiedName( declaration );
                 return result;
             }
             return makeOutsideTableType( result );
         }
 
-        shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::makeOutsideTableType( shared_ptr<ParsedLayoutType> type )
+        shared_ptr<ParsedPropertyInfo::LayoutType> LayoutTypeAnalyzer::makeOutsideTableType( shared_ptr<ParsedPropertyInfo::LayoutType> type )
         {
             StringBuilder<constant::buffer::kMax512> reason;
             reason.appendFormat( "type '%#' is outside the layout encoding table", type->_typeName );
@@ -272,9 +272,9 @@ namespace sw
             prop._layoutType = classifyLayoutType( fieldType, session, 0 );
             if ( prop._bIsBitField == SW_FALSE )
                 return;
-            const LayoutValueType type = prop._layoutType->_type;
-            if ( type == LayoutValueType::Bool || type == LayoutValueType::Integer )
-                prop._layoutType->_type = LayoutValueType::Bool;
+            const ParsedPropertyInfo::LayoutType::ValueType type = prop._layoutType->_type;
+            if ( type == ParsedPropertyInfo::LayoutType::ValueType::Bool || type == ParsedPropertyInfo::LayoutType::ValueType::Integer )
+                prop._layoutType->_type = ParsedPropertyInfo::LayoutType::ValueType::Bool;
             else
                 prop._layoutType = makeIneligibleLayoutType( prop._layoutType, "bit field of a non-integer type" );
         }
@@ -304,7 +304,7 @@ namespace sw
                 return isDevPropertyValue( PropertyResolver::resolvePropertyAlias( element, session ), session, true );
             }
             // 이름이 표에 있어야 칸의 형식 이름이 런타임 형식으로 풀린다(`size_t` · `char` 처럼 표 밖 철자는 뺀다).
-            const BuiltinTypeTraits* pTraits = session._typeNameMap.findTraits( session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( type ) ) ) );
+            const TypeNameMap::BuiltinTraits* pTraits = session._typeNameMap.findTraits( session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( type ) ) ) );
             if ( pTraits == nullptr )
                 return false;
             const ReflectBuiltinLayout layout = pTraits->_layout;
@@ -638,7 +638,7 @@ namespace sw
                     _bHasError = SW_TRUE;
                     break;
                 }
-                ParsedInterfaceExport entry;
+                ParsedTypeInfo::InterfaceExport entry;
                 entry._interfaceSpelling = string( interfaceName );
                 entry._portMember        = field._name;
                 _pType->_listInterfaceExport.push_back( std::move( entry ) );
@@ -706,8 +706,8 @@ namespace sw
 
     void MemberCollector::collectEvent( const CXCursor cursor, const string& spelling, const CXType fieldType )
     {
-        const ParserSession& session = *_pSession;
-        ParsedEventInfo      event;
+        const ParserSession&      session = *_pSession;
+        ParsedTypeInfo::EventInfo event;
         event._memberName             = CursorReader::getCursorSpelling( cursor );
         event._annotation._memberName = event._memberName;
         event._annotation._name       = event._memberName;
@@ -832,7 +832,7 @@ namespace sw
         }
         LayoutTypeAnalyzer::fillLayoutSchemaFacts( cursor, fieldType, prop, session );
         // 끝 표식(`Count`)은 값이 아니라 칸 수라 글 · 바이너리 읽기가 받지 않는다(`EnumInfo::isEndMarker`). 초기값으로 두면 그 칸은 쓴 값을 되읽지 못한다.
-        const bool bEnumWithMarker = prop._layoutType->_type == LayoutValueType::Enum && prop._layoutType->_enum != nullptr && prop._layoutType->_enum->_countEnumerator.empty() == false;
+        const bool bEnumWithMarker = prop._layoutType->_type == ParsedPropertyInfo::LayoutType::ValueType::Enum && prop._layoutType->_enum != nullptr && prop._layoutType->_enum->_countEnumerator.empty() == false;
         if ( bEnumWithMarker )
         {
             const string& marker = prop._layoutType->_enum->_countEnumerator;
@@ -899,7 +899,7 @@ namespace sw
             return;
         }
         // 값이 객체 밖에 있어 레이아웃 스키마가 필드처럼 읽고 쓸 수 없습니다.
-        prop._layoutType = LayoutTypeAnalyzer::makeIneligibleLayoutType( make_shared<ParsedLayoutType>(), "accessor property (the value lives outside the object)" );
+        prop._layoutType = LayoutTypeAnalyzer::makeIneligibleLayoutType( make_shared<ParsedPropertyInfo::LayoutType>(), "accessor property (the value lives outside the object)" );
         _pType->_listProperty.push_back( std::move( prop ) );
     }
 
@@ -1275,7 +1275,7 @@ namespace sw
         }
         for ( size_t index = 0; index < _pType->_listInterfaceExport.size(); ++index )
         {
-            ParsedInterfaceExport& entry = _pType->_listInterfaceExport[index];
+            ParsedTypeInfo::InterfaceExport& entry = _pType->_listInterfaceExport[index];
             for ( size_t earlier = 0; earlier < index; ++earlier )
             {
                 if ( _pType->_listInterfaceExport[earlier]._interfaceSpelling == entry._interfaceSpelling )

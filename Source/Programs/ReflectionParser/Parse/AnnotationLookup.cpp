@@ -21,8 +21,8 @@ namespace sw
         enum class AnnotationEmit : uint8
         {
             Display, ///< Editor 와 같은 자리에 쓰는 표시 메타 — 어느 멤버(이벤트 포함)에나 붙는다
-            Editor,  ///< 개발 전용 단위(`<이름>.gen.meta.cpp`)의 에디터 메타데이터 줄(엔진 `EditorMetadataField`)
-            Runtime, ///< 등록 단위(.gen.cpp)의 런타임 메타데이터 칸(엔진 `PropertyMetadataFlag` · `PropertyMetadataText` · `FunctionMetadataFlag`)
+            Editor,  ///< 개발 전용 단위(`<이름>.gen.meta.cpp`)의 에디터 메타데이터 줄(엔진 `EditorMetadataRowTable::Row::Field`)
+            Runtime, ///< 등록 단위(.gen.cpp)의 런타임 메타데이터 칸(엔진 `PropertyMetadataFlag` · `PropertyDesc::MetadataDesc::Text` · `FunctionMetadataFlag`)
             Manual,  ///< CodeGenerator 가 직접 쓴다(템플릿 변수 · 별칭 등록 · 범위처럼 메타데이터 멤버가 아닌 자리)
         };
 
@@ -34,7 +34,7 @@ namespace sw
             OptionalString, ///< optional<string> ← flag(빈 글) · string
             Float,          ///< float32 ← float
             NetRole,        ///< FunctionNetRole ← netrole
-            Range,          ///< ParsedRangeExpr ← float. 숫자 하나, 또는 숫자 · 필드 이름(`-_halfSize`)을 쉼표로 나눈 목록입니다
+            Range,          ///< ParsedPropertyInfo::RangeExpr ← float. 숫자 하나, 또는 숫자 · 필드 이름(`-_halfSize`)을 쉼표로 나눈 목록입니다
             Count,          ///< uint32 ← count. 1 이상의 정수입니다
         };
 
@@ -89,7 +89,7 @@ namespace sw
                     return AnnotationValue::Float;
                 else if constexpr ( std::is_same_v<TMember, FunctionNetRole> )
                     return AnnotationValue::NetRole;
-                else if constexpr ( std::is_same_v<TMember, ParsedRangeExpr> )
+                else if constexpr ( std::is_same_v<TMember, ParsedPropertyInfo::RangeExpr> )
                     return AnnotationValue::Range;
                 else if constexpr ( std::is_same_v<TMember, uint32> )
                     return AnnotationValue::Count;
@@ -460,10 +460,10 @@ namespace sw
              */
             static bool isRangeExpression( const string_view value )
             {
-                const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( value );
-                for ( const ParsedRangeTerm& term : listTerm )
+                const vector<ParsedPropertyInfo::RangeExpr::Term> listTerm = ParsedPropertyInfo::RangeExpr::splitTerms( value );
+                for ( const ParsedPropertyInfo::RangeExpr::Term& term : listTerm )
                 {
-                    if ( term._type == RangeTermType::Invalid )
+                    if ( term._type == ParsedPropertyInfo::RangeExpr::Term::Type::Invalid )
                         return false;
                 }
                 return listTerm.empty() == false;
@@ -649,7 +649,7 @@ namespace sw
         }
         for ( auto& [name, text] : output._listText )
         {
-            name = AnnotationLookupInternal::makeOutputName( name, "_" ); // 에디터 줄은 멤버 포인터가 아니라 `EditorMetadataField` 로 칸을 고른다
+            name = AnnotationLookupInternal::makeOutputName( name, "_" ); // 에디터 줄은 멤버 포인터가 아니라 `EditorMetadataRowTable::Row::Field` 로 칸을 고른다
         }
         return output;
     }

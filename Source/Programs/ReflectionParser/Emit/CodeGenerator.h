@@ -94,7 +94,7 @@ namespace sw
         string emitPropertyContainer( CodeEmit& emit, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
         /** @brief 드문 칸 표(`kBinding<색인>` — 옛 이름 · 접근자 · 알림 · 검증 · 비트필드)를 출력하고 그 주소 식을 돌려줍니다. 하나도 없으면 `nullptr` 입니다. */
         string emitPropertyBinding( CodeEmit& emit, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
-        /** @brief 타입 하나의 에디터 메타데이터 줄(`EditorMetadataRow`)들을 모읍니다. 적은 것이 없으면 비어 있습니다. */
+        /** @brief 타입 하나의 에디터 메타데이터 줄(`EditorMetadataRowTable::Row`)들을 모읍니다. 적은 것이 없으면 비어 있습니다. */
         void collectTypeEditorRows( const ParsedTypeInfo& typeInfo, vector<string>& outListRow ) const;
         /** @brief 이벤트(멀티캐스트 델리게이트 PROPERTY) 목록을 출력합니다. */
         void emitEventList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;

@@ -201,7 +201,7 @@ PURE_INTERFACE = """namespace sw
         IServerService( const IServerService& )            = delete;
         IServerService& operator=( const IServerService& ) = delete;
 
-        [[nodiscard]] virtual expected<void> startService( const ServerServiceContext& context ) = 0;
+        [[nodiscard]] virtual expected<void> startService( const IServerService::Context& context ) = 0;
         virtual int32 getConnectionCount() const = 0;
     };
 }

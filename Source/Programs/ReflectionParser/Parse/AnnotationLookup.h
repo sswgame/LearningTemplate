@@ -20,7 +20,7 @@ namespace sw
     struct AnnotationOutput
     {
         vector<string>               _listFlag; ///< 켜진 플래그의 이름
-        vector<pair<string, string>> _listText; ///< 글 칸 → 글. 칸은 Runtime 이면 `PropertyMetadata` 의 멤버 이름(`_x`), Editor 면 `EditorMetadataField` 의 이름(X)
+        vector<pair<string, string>> _listText; ///< 글 칸 → 글. 칸은 Runtime 이면 `PropertyMetadata` 의 멤버 이름(`_x`), Editor 면 `EditorMetadataRowTable::Row::Field` 의 이름(X)
         vector<pair<string, string>> _listCustomMeta;
         FunctionNetRole              _netRole{ FunctionNetRole::Local };
 

@@ -64,7 +64,7 @@ from assets.pack_files import (BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, COOK_R
 #: 패키징 값 파일과 매니페스트 틀(저장소 기준).
 PACKAGE_CONFIG_PATH = Path("Config") / "Environment" / "AndroidPackage.json"
 MANIFEST_TEMPLATE_PATH = Path("cmake/Templates/AndroidManifest.xml")   # 한 글로 적는다 — 조각으로 쪼개면 경로 옮기기(move-source)가 찾지 못한다
-#: 앱 dex 에 담는 Java 소스 뿌리(패키지 폴더가 그 아래) — 엔진의 Android 창이 액티비티 클래스 로더로 찾는 클래스(`AndroidInputView::kJavaClassName`)다.
+#: 앱 dex 에 담는 Java 소스 뿌리(패키지 폴더가 그 아래) — 엔진의 Android 창이 액티비티 클래스 로더로 찾는 클래스(`AndroidWindow::InputView::kJavaClassName`)다.
 JAVA_SOURCE_ROOT = Path("Source/Engine/Platform/Window/Android/Java")
 #: javac 가 내는 바이트코드 판 — d8 이 받는 판이고, android.jar 를 부트 클래스 경로로 쓰려면 9 아래여야 한다(`--release` 는 JDK 의 java.* 를 쓴다).
 JAVA_LANGUAGE_LEVEL = "8"
@@ -834,7 +834,7 @@ class PackageCommand(Command):
 
     에디터의 Packaging 창과 사람이 같은 진입점을 쓴다(언리얼 Package Project, 유니티 Build Settings 의 Build). 단계마다
     `[package] step k/4 <단계>` 한 줄을 찍고, 끝나면 `[package] done <폴더> <바이트>` 또는 `[package] FAILED <단계> <이유>` 와 종료 코드(0 · 1)다.
-    창은 이 줄을 읽어 진행과 결과를 보인다(`PackagingProgress::parseLine`).
+    창은 이 줄을 읽어 진행과 결과를 보인다(`PackagingViewModel::Progress::parseLine`).
 
     | 타깃 | 프리셋 | 실행 파일 | 쿠킹에서 빠지는 것 |
     | --- | --- | --- | --- |

@@ -202,7 +202,7 @@ namespace sw
     expected<void> LoadBotScenarioInternal::readStepList( const vector<LoadBotStepHeader>& listHeader, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted )
     {
         if ( listHeader.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_listStep must be a non-empty array" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "_listStep must be a non-empty array" } );
         for ( const LoadBotStepHeader& header : listHeader )
         {
             const expected<void> step = readStep( header, outListStep.emplace_back(), depth, bWeighted );
@@ -215,7 +215,7 @@ namespace sw
     expected<void> LoadBotScenarioInternal::readStep( const LoadBotStepHeader& header, LoadBotStep& outStep, uint32 depth, bool bWeighted )
     {
         if ( kRepeatLimits.allowsDepth( depth ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "repeat and pick nest too deep" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "repeat and pick nest too deep" } );
         const string& actionName = header._action;
         bool          bFound     = false;
         for ( const LoadBotAction action : EnumRange<LoadBotAction>{} )
@@ -227,15 +227,15 @@ namespace sw
             }
         }
         if ( bFound == false )
-            return unexpected( Error{ ErrorType::NotFound, "unknown action", actionName } );
+            return unexpected( Error{ Error::Type::NotFound, "unknown action", actionName } );
 
         // 비율은 `pick` 의 자식에만 있고 거기서는 필수다 — 비율을 코드 기본값으로 두지 않는다
         if ( header._weight.has_value() != bWeighted )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_weight is required on every child of pick and allowed nowhere else", actionName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "_weight is required on every child of pick and allowed nowhere else", actionName } );
         if ( bWeighted )
         {
             if ( *header._weight <= 0 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "_weight must be a positive integer", actionName } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "_weight must be a positive integer", actionName } );
             outStep._weight = *header._weight;
         }
 
@@ -256,22 +256,22 @@ namespace sw
         }
         // 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 칸 읽기가 키 이름과 함께 로그에 남긴다. 칸 없는 동작은 머리 키만 받는다.
         if ( row._pReadParams != nullptr && row._pReadParams( listParam, actionName, outStep ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
         if ( row._pReadParams == nullptr && listParam.empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the action takes no key but one is written", actionName }.appendDetail( " / " ).appendDetail( listParam.front()._name ) );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the action takes no key but one is written", actionName }.appendDetail( " / " ).appendDetail( listParam.front()._name ) );
         // 음수 시간은 칸의 `Min = 0` 이 막는다. 두 칸에 걸린 규칙만 여기서 본다.
         const LoadBotWaitParams* pWait = std::get_if<LoadBotWaitParams>( &outStep._params );
         if ( pWait != nullptr && pWait->getEffectiveMaxWait() < pWait->_minWait )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_maxWait 가 _minWait 보다 작다", actionName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "_maxWait 가 _minWait 보다 작다", actionName } );
         const string_view checkedText = findCheckedText( outStep._params );
         if ( isAllowedText( row, checkedText ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the action has an unknown value", actionName }.appendDetail( " / " ).appendDetail( checkedText ) );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the action has an unknown value", actionName }.appendDetail( " / " ).appendDetail( checkedText ) );
         if ( bParent == false )
             return {};
         // 품은 단계 목록은 배열 글이다 — 같은 머리 형식으로 다시 읽는다. 없거나 배열이 아니면 빈 목록이라 아래에서 멈춘다.
         vector<LoadBotStepHeader> listChild;
         if ( pChildList != nullptr && JSONFields::readListText( pChildList->_value, childListKey, listChild ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_listStep has an unknown, missing or unreadable key (the log names it)", actionName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "_listStep has an unknown, missing or unreadable key (the log names it)", actionName } );
         return readStepList( listChild, outStep._listStep, depth + 1, bPick );
     }
 
@@ -279,20 +279,20 @@ namespace sw
     {
         const optional<LoadBotExecutor> executor = EnumNameCache::tryParseEnumText<LoadBotExecutor>( root._executor );
         if ( executor.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
         inoutScenario._executor = *executor;
         const bool bArrival     = inoutScenario._executor == LoadBotExecutor::ConstantArrivalRate;
         const bool bRateGiven   = root._arrivalRatePerSecond.has_value() || root._gracefulStop.has_value();
         if ( bArrival == false )
         {
             if ( bRateGiven )
-                return unexpected( Error{ ErrorType::InvalidArgument, "_arrivalRatePerSecond and _gracefulStop belong to constant_arrival_rate", root._executor } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "_arrivalRatePerSecond and _gracefulStop belong to constant_arrival_rate", root._executor } );
             return {};
         }
         const bool bRead       = root._arrivalRatePerSecond.has_value() && root._gracefulStop.has_value();
         const bool bOutOfRange = bRead && ( *root._arrivalRatePerSecond <= 0 || *root._gracefulStop < Duration::zero() );
         if ( bRead == false || bOutOfRange )
-            return unexpected( Error{ ErrorType::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStop >= 0", root._executor } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStop >= 0", root._executor } );
         inoutScenario._arrivalRatePerSecond = *root._arrivalRatePerSecond;
         inoutScenario._gracefulStop         = *root._gracefulStop;
         return {};
@@ -302,7 +302,7 @@ namespace sw
     {
         string text;
         if ( FileUtil::readTextFile( path, text ).has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "cannot read the scenario", path.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "cannot read the scenario", path.str() } );
         expected<LoadBotScenario> scenario = loadFromDetachedText( text );
         if ( scenario.has_value() )
         {
@@ -319,7 +319,7 @@ namespace sw
         // 구문 오류 · 객체가 아닌 뿌리 · 모르는 키 · 읽지 못한 값은 칸 읽기가 키 이름과 함께 로그에 남긴다. 적지 않은 칸은 구조체의 초기값이다.
         const PropertyReadResult<LoadBotScenarioRoot> rootRead = JSONFields::readText<LoadBotScenarioRoot>( jsonText, "scenario" );
         if ( rootRead._bValid == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "scenario is not valid JSON or has an unknown or unreadable key (the log names it)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "scenario is not valid JSON or has an unknown or unreadable key (the log names it)" } );
         const LoadBotScenarioRoot& head = rootRead._value;
         LoadBotScenario            scenario;
         scenario._botCount = head._load._clients;
@@ -330,7 +330,7 @@ namespace sw
         // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
         const optional<LoadBotPacing> pacing = EnumNameCache::tryParseEnumText<LoadBotPacing>( head._pacing );
         if ( pacing.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_pacing must be \"closed\" or \"open\"", head._pacing } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "_pacing must be \"closed\" or \"open\"", head._pacing } );
         scenario._pacing              = *pacing;
         const expected<void> executor = LoadBotScenarioInternal::readExecutor( head, scenario );
         if ( executor.has_value() == false )
@@ -346,14 +346,14 @@ namespace sw
         SW_ASSERT( _botCount > 0 && "읽은 시나리오만 규모를 바꾼다" );
         const bool bInRange = 1 <= botCount && botCount <= kMaxBotCount;
         if ( bInRange == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "봇 수가 범위(1..kMaxBotCount) 밖이다", to_string( botCount ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "봇 수가 범위(1..kMaxBotCount) 밖이다", to_string( botCount ) } );
         if ( _executor == LoadBotExecutor::ConstantArrivalRate )
         {
             const int64 scaledRate   = static_cast<int64>( _arrivalRatePerSecond ) * botCount; // int32 끼리 곱하면 넘친다
             const int64 rate         = scaledRate / _botCount;
             const bool  bWholeNumber = scaledRate % _botCount == 0;
             if ( bWholeNumber == false || rate > std::numeric_limits<int32>::max() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "이 봇 수로 바꾸면 도착률(_arrivalRatePerSecond × 봇 수 / _clients)이 정수 범위에 들지 않는다", to_string( botCount ) } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "이 봇 수로 바꾸면 도착률(_arrivalRatePerSecond × 봇 수 / _clients)이 정수 범위에 들지 않는다", to_string( botCount ) } );
             _arrivalRatePerSecond = static_cast<int32>( rate );
         }
         _botCount = botCount;
