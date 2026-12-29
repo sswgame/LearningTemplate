@@ -192,23 +192,23 @@ namespace sw
             /** @brief 자식 하나의 상태입니다. 출력 파이프는 스레드 하나가 끝까지 비운다 — 비우지 않으면 파이프가 찬 자식이 멈춘다. */
             struct Child
             {
-                string          _backend{};
-                AbsolutePath    _logPath{};
-                AbsolutePath    _reportPath{};
-                AbsolutePath    _runRoot{};     ///< 자식의 실행 뿌리(`<부모 실행 뿌리>/<백엔드>`) — 죽이기 전 덤프도 여기 쓴다
-                ProcessCommand  _command{};     ///< 띄울 명령(슬롯이 비면 띄운다)
-                ProcessParams   _params{};      ///< 자식의 환경(실행 뿌리 · 사용자 데이터 뿌리)
-                Duration        _killTimeout{}; ///< 이 자식이 맡은 단계로 잰 프로세스 시한(`computeProcessKillTimeout`)
-                Process         _process{};
-                thread          _flushThread{};
-                Deadline        _killDeadline  = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
-                Deadline        _stallDeadline = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
-                uint64          _observedLogBytes{ 0 };                                                                          ///< 정지 감시가 마지막으로 본 자식 로그 크기
-                optional<int32> _exitCode{};                                                                                     ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
-                int64           _startedAtUnixMs{ 0 };                                                                           ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
-                int64           _finishedAtUnixMs{ 0 };                                                                          ///< 거둔 시각(부모 보고 항목의 `milliseconds`). 거두기 전에는 0
-                bool            _bLaunched{ false };
-                bool            _bPending{ false }; ///< 아직 띄우지 않았다(맡은 시나리오가 있다)
+                string           _backend{};
+                AbsolutePath     _logPath{};
+                AbsolutePath     _reportPath{};
+                AbsolutePath     _runRoot{};     ///< 자식의 실행 뿌리(`<부모 실행 뿌리>/<백엔드>`) — 죽이기 전 덤프도 여기 쓴다
+                Process::Command _command{};     ///< 띄울 명령(슬롯이 비면 띄운다)
+                Process::Params  _params{};      ///< 자식의 환경(실행 뿌리 · 사용자 데이터 뿌리)
+                Duration         _killTimeout{}; ///< 이 자식이 맡은 단계로 잰 프로세스 시한(`computeProcessKillTimeout`)
+                Process          _process{};
+                thread           _flushThread{};
+                Deadline         _killDeadline  = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
+                Deadline         _stallDeadline = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
+                uint64           _observedLogBytes{ 0 };                                                                          ///< 정지 감시가 마지막으로 본 자식 로그 크기
+                optional<int32>  _exitCode{};                                                                                     ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
+                int64            _startedAtUnixMs{ 0 };                                                                           ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
+                int64            _finishedAtUnixMs{ 0 };                                                                          ///< 거둔 시각(부모 보고 항목의 `milliseconds`). 거두기 전에는 0
+                bool             _bLaunched{ false };
+                bool             _bPending{ false }; ///< 아직 띄우지 않았다(맡은 시나리오가 있다)
             };
 
             /** @brief 자식 로그가 자랐으면 정지 시한을 다시 정합니다 — 일하는 자식(빈 셰이더 캐시의 컴파일)은 죽이지 않고, 아무것도 남기지 않는 자식만 멈춘 것으로 본다. */
@@ -769,17 +769,17 @@ namespace sw
                 listArgument.push_back( std::move( launchArgument ) );
             }
 
-            pChild->_command     = params._executablePath.empty() ? ProcessCommand{} : ProcessCommand::at( params._executablePath, std::move( listArgument ) );
+            pChild->_command     = params._executablePath.empty() ? Process::Command{} : Process::Command::at( params._executablePath, std::move( listArgument ) );
             pChild->_killTimeout = computeProcessKillTimeout( scenarioList, scenarioTable );
             // 자식마다 제 실행 뿌리(`<이 실행 뿌리>/<백엔드>`)를 준다. 사용자 데이터 · 에디터 상태 · 시나리오 사본이 그 아래라 자식끼리 한 폴더를 다투지 않는다
             // (한 폴더를 나눠 쓰면 한 자식이 다른 자식의 쓰는 중인 세이브 임시 파일을 잔재로 지운다). 그 폴더의 주인은 이 부모라 띄우기 전에 비운다.
             const AbsolutePath childRunRoot = ProcessRoots::get()._run.join( backend );
             (void)FileUtil::removeFolder( childRunRoot ); // 못 지우면 FileUtil 이 경고를 남긴다
             pChild->_runRoot = childRunRoot;
-            pChild->_params._listEnvironment.push_back( ProcessEnvironmentEntry{ kRunRootVariable, childRunRoot.str() } );
+            pChild->_params._listEnvironment.push_back( Process::EnvironmentEntry{ kRunRootVariable, childRunRoot.str() } );
             // 이 부모가 건 사용자 데이터 뿌리는 환경으로 물려 가므로 자식마다 덮는다. 비면(사람이 OS 폴더를 고름) 환경을 그대로 물려준다.
             if ( params._userDataRoot.empty() == false )
-                pChild->_params._listEnvironment.push_back( ProcessEnvironmentEntry{ kUserDataRootVariable, AutomationUserDataRoot::makeRunUserDataRoot( childRunRoot ).str() } );
+                pChild->_params._listEnvironment.push_back( Process::EnvironmentEntry{ kUserDataRootVariable, AutomationUserDataRoot::makeRunUserDataRoot( childRunRoot ).str() } );
             pChild->_bPending = true;
             listChild.push_back( std::move( pChild ) );
         }

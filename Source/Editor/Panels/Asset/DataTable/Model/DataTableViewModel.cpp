@@ -224,7 +224,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax1024> project;
         project.appendFormat( "-loc-project=%#", _localizationSheet._projectPath.str() );
         listArgument.push_back( project.toString() );
-        ProcessCommand command = ProcessCommand::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), std::move( listArgument ) );
+        Process::Command command = Process::Command::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), std::move( listArgument ) );
         if ( _pLocalizationToolJob->request( std::move( command ), ProcessRoots::get()._project.str() ) == false )
             return false;
         _runningTool            = tool;

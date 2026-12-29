@@ -940,7 +940,7 @@
     "UTF8Util": "StringUtil — UTF-8 판정 · 물러나기(getUTF8SequenceLength · isUTF8Continuation · floorToUTF8Boundary)는 UTF 변환과 한 형식",
     "UUID": "GUID — 128 비트 고유 값은 낱말 하나(sw::GUID, 언리얼 FGuid). 글 표기는 소문자 16진 32 자(하이픈 없음), 난수만 쓰던 곳은 SecureRandom 을 바로 부른다",
     "JSONStringUtil": "StringUtil::escapeJSON · appendJSONEscaped — 글 이스케이프는 StringUtil(Godot String::json_escape)",
-    "EngineChildProcess": "ProcessCommand::forEngineChild — 엔진 자식 명령은 ProcessCommand 의 만드는 함수(at · fromSearchPath 곁)",
+    "EngineChildProcess": "Process::Command::forEngineChild — 엔진 자식 명령은 Process::Command 의 만드는 함수(at · fromSearchPath 곁)",
     "GameTimer": "지움 — 경과는 Stopwatch(getElapsed · lap 이 Duration 을 돌려준다), 프레임 시간은 FrameClock",
     "FixedTimestep": "FrameClock — 프레임 시계(실제 시간 재기 + 시간 정책). 고정 스텝 누적기 FixedStepTimer 와 헷갈렸다",
     "FixedTimestepParams": "FrameClockParams",
@@ -12895,6 +12895,12 @@
     "SpinLock": "spin_lock — std 모양 잠금(mutex · shared_mutex)과 같은 snake_case 이름",
     "DeclaredNameAccess": "Access — DeclaredName<TName, TRegistry> 의 내부 형식(이름 형식을 거쳐 TagID::Access). reapply 하지 않는다(꼴이 바뀐다)",
     "DeclaredNameResult": "DeclareResult — DeclaredName<TName, TRegistry> 의 내부 형식(DeclaredNameResult<TagID> → TagID::DeclareResult). reapply 하지 않는다(꼴이 바뀐다)",
+    "ProcessCommand": "Process::Command — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
+    "ProcessParams": "Process::Params — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
+    "ProcessOutputDelegate": "Process::OutputDelegate — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
+    "ProcessEnvironmentEntry": "Process::EnvironmentEntry — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
+    "ProcessReleaseMode": "Process::ReleaseMode — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
+    "DetachedProcessID": "Process::DetachedID — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

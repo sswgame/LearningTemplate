@@ -75,7 +75,6 @@
   - (5) TLS 처리를 `StreamPeer` 하나로 모은다. (6) `NetEndpoint` 를 내부 클래스 여섯으로 나눈다. (7) `NetMessageRouter` 를 내부 클래스 넷으로 나누고 `NetRouterMessage` 열거를 둔다.
 - 줄임말 `matgraph` 를 푼다: 생성 셰이더의 폴더 · 파일과 `.matgraph.xml` 에셋 형식 이름, 69 파일 149 곳이다. 에셋 형식 이름이 바뀌므로 데이터와 함께 옮긴다(`reports/w-naming.md`).
 - 낱말 린트가 셰이더의 파일 · 폴더 이름과 매크로 매개변수 이름을 보지 않는다. 매개변수 204 개는 지금 걸릴 것이 없고, 파일 · 폴더 이름은 `matgraph` 밖에 `cctv` · `ssgi` · `vsm` · `painterly` 를 표에 올려야 한다(`reports/w-naming.md`).
-- `Core/Process` 의 형식을 `Process` 의 내부 클래스나 `.cpp` 의 Internal 로 정리한다(사용자 결정 2026-12-30, `w-proctypes` 가 하는 중).
 - 파이썬 스크립트에 글자로 적힌 폴더 이름 `"Source"` · `"Test"` 50 곳을 `project_paths.py` 의 이름(`Config/Build/DevFolders.json` 의 `_folderNames`)으로 옮긴다. 경로 중간의 `Test/Unit` 도 테스트로 읽는 판정(`Source/…/Test/Unit/…`)을 뿌리에서만 읽게 할지 함께 정한다.
 - 상수 하나를 들려고 만든 형식을 없애고 관련된 형식의 `static constexpr` 로 옮긴다(사용자 결정 2026-12-30, 예: `Core/Path/PathKey.h` 의 `LowercaseFold` · `DiskCaseFold`. `w-constholder` 가 하는 중). 규칙은 CppStyle 「Constants」 에 적었다.
 - `w-splitengine` 이 고친 결함 셋에 회귀 테스트를 더한다(`reports/w-splitengine.md`): 클립을 기다리다 풀로 돌아간 애니메이터가 빈 상태 이름을 틀던 것, 물리 시계를 되돌릴 때 지면 누적기만 바뀌던 것, DX12 에서 놓인 텍스처의 전송 시리얼 칸이 남던 것.

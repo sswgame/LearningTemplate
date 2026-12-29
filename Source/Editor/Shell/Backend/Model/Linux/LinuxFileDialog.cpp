@@ -68,7 +68,7 @@ namespace sw
                     return {};
 
                 // 프로세스 띄우기와 같은 PATH 찾기다. 빈 · 상대 항목(작업 폴더 기준)은 건너뛰어 작업 폴더에 놓인 `zenity` 하나가 대화상자 대신 실행되지 않는다.
-                return ProcessCommand::findInSearchPath( pName, pathEnvString, []( const string& path )
+                return Process::Command::findInSearchPath( pName, pathEnvString, []( const string& path )
                 { return isExecutableFile( path ); } );
             }
 
@@ -149,7 +149,7 @@ namespace sw
                 commandWithoutStderr.append( " 2>/dev/null" );
                 Process process;
                 // `2>/dev/null` 리디렉션이 셸 문법이라 셸을 실행 파일로 쓴다. 호출자가 인자를 shellQuote 로 이미 인용했다.
-                if ( process.launch( ProcessCommand::fromSearchPath( "sh", { "-c", commandWithoutStderr } ) ) == false )
+                if ( process.launch( Process::Command::fromSearchPath( "sh", { "-c", commandWithoutStderr } ) ) == false )
                     return nullopt;
 
                 string output;

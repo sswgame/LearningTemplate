@@ -279,7 +279,7 @@ namespace sw::editor
         void stopAndWait();
         /** @brief 거둔 프로세스의 남은 줄 · 종료 코드를 로그로 남기고 합친 경로를 받아 멈춤을 끝냅니다. */
         void finishStop( const AbsolutePath& mergedTracePath );
-        /** @brief 프로세스 하나를 인자 목록 @p listArgument 로 띄우고 읽기 스레드를 붙입니다(셸을 거치지 않는다 — `ProcessCommand`). */
+        /** @brief 프로세스 하나를 인자 목록 @p listArgument 로 띄우고 읽기 스레드를 붙입니다(셸을 거치지 않는다 — `Process::Command`). */
         [[nodiscard]] bool launchChild( const string& label, const AbsolutePath& executablePath, vector<string> listArgument, const AbsolutePath& tracePath );
         /** @brief 트레이스 폴더 안의 `<이름>.trace.json` 경로를 만듭니다. 트레이스가 꺼져 있으면 빈 문자열입니다. */
         AbsolutePath makeTracePath( const string& fileStem ) const;

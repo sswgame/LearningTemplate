@@ -9,14 +9,14 @@
 
 namespace sw::editor
 {
-    ProcessCommand GitLfsSourceControlProvider::makeProbeCommand()
+    Process::Command GitLfsSourceControlProvider::makeProbeCommand()
     {
-        return ProcessCommand::fromSearchPath( "git", { "lfs", "version" } );
+        return Process::Command::fromSearchPath( "git", { "lfs", "version" } );
     }
 
-    ProcessCommand GitLfsSourceControlProvider::makeRefreshCommand() const
+    Process::Command GitLfsSourceControlProvider::makeRefreshCommand() const
     {
-        return ProcessCommand::fromSearchPath( "git", { "lfs", "locks", "--json" } );
+        return Process::Command::fromSearchPath( "git", { "lfs", "locks", "--json" } );
     }
 
     bool GitLfsSourceControlProvider::parseRefreshOutput( const vector<string>& listLine, vector<SourceControlLock>& outListLock ) const
@@ -58,26 +58,26 @@ namespace sw::editor
         return true;
     }
 
-    ProcessCommand GitLfsSourceControlProvider::makeLockCommand( string_view repositoryPath ) const
+    Process::Command GitLfsSourceControlProvider::makeLockCommand( string_view repositoryPath ) const
     {
         // `--` 뒤는 옵션으로 읽지 않는다 — `-` 로 시작하는 파일 이름이 `--force` · `--id` 같은 옵션이 되지 않게(git-lfs 는 cobra · pflag 라 `--` 에서 옵션 읽기를 멈춘다).
-        return ProcessCommand::fromSearchPath( "git", { "lfs", "lock", "--", string( repositoryPath ) } );
+        return Process::Command::fromSearchPath( "git", { "lfs", "lock", "--", string( repositoryPath ) } );
     }
 
-    ProcessCommand GitLfsSourceControlProvider::makeUnlockCommand( string_view repositoryPath ) const
+    Process::Command GitLfsSourceControlProvider::makeUnlockCommand( string_view repositoryPath ) const
     {
-        return ProcessCommand::fromSearchPath( "git", { "lfs", "unlock", "--", string( repositoryPath ) } );
+        return Process::Command::fromSearchPath( "git", { "lfs", "unlock", "--", string( repositoryPath ) } );
     }
 
-    ProcessCommand GitChangeCommands::makeProbeCommand()
+    Process::Command GitChangeCommands::makeProbeCommand()
     {
-        return ProcessCommand::fromSearchPath( "git", { "--version" } );
+        return Process::Command::fromSearchPath( "git", { "--version" } );
     }
 
-    ProcessCommand GitChangeCommands::makeStatusCommand()
+    Process::Command GitChangeCommands::makeStatusCommand()
     {
         // 경로를 따옴표로 감싸지 않게 한다(한글 파일 이름) — 그래도 감싼 경로는 아래에서 벗긴다
-        return ProcessCommand::fromSearchPath( "git", { "-c", "core.quotepath=false", "status", "--porcelain=v1", "--untracked-files=all" } );
+        return Process::Command::fromSearchPath( "git", { "-c", "core.quotepath=false", "status", "--porcelain=v1", "--untracked-files=all" } );
     }
 
     bool GitChangeCommands::parseStatusOutput( const vector<string>& listLine, vector<SourceControlChange>& outListChange )
@@ -90,7 +90,7 @@ namespace sw::editor
                 path = path.substr( 1, path.size() - 2 );
             return string( path );
         };
-        // porcelain v1 의 상태 글자(`git status --help` "Short Format")다. 프로세스 출력은 stderr 를 합쳐 받으므로(`ProcessOutputDelegate`)
+        // porcelain v1 의 상태 글자(`git status --help` "Short Format")다. 프로세스 출력은 stderr 를 합쳐 받으므로(`Process::OutputDelegate`)
         // 이 꼴이 아닌 줄(`warning: …` · `hint: …`)은 git 의 알림이라 건너뛴다 — 하나 때문에 목록 전체를 버리면 창이 비었다. 실패는 종료 코드가 가른다.
         constexpr string_view kStatusLetters = " MTADRCU?";
         for ( const string& line : listLine )
@@ -150,19 +150,19 @@ namespace sw::editor
         return true;
     }
 
-    ProcessCommand GitChangeCommands::makeDiffCommand( string_view repositoryPath )
+    Process::Command GitChangeCommands::makeDiffCommand( string_view repositoryPath )
     {
-        return ProcessCommand::fromSearchPath( "git", { "--no-pager", "diff", "--no-color", "HEAD", "--", string( repositoryPath ) } );
+        return Process::Command::fromSearchPath( "git", { "--no-pager", "diff", "--no-color", "HEAD", "--", string( repositoryPath ) } );
     }
 
-    ProcessCommand GitChangeCommands::makeHistoryCommand( string_view repositoryPath )
+    Process::Command GitChangeCommands::makeHistoryCommand( string_view repositoryPath )
     {
-        return ProcessCommand::fromSearchPath( "git", { "--no-pager", "log", "--no-color", "--date=short", "--pretty=format:%h %ad %an  %s", "-n", to_string( kHistoryCount ), "--", string( repositoryPath ) } );
+        return Process::Command::fromSearchPath( "git", { "--no-pager", "log", "--no-color", "--date=short", "--pretty=format:%h %ad %an  %s", "-n", to_string( kHistoryCount ), "--", string( repositoryPath ) } );
     }
 
-    ProcessCommand GitChangeCommands::makeRevertCommand( string_view repositoryPath )
+    Process::Command GitChangeCommands::makeRevertCommand( string_view repositoryPath )
     {
-        return ProcessCommand::fromSearchPath( "git", { "restore", "--source=HEAD", "--staged", "--worktree", "--", string( repositoryPath ) } );
+        return Process::Command::fromSearchPath( "git", { "restore", "--source=HEAD", "--staged", "--worktree", "--", string( repositoryPath ) } );
     }
 
     bool GitChangeCommands::canRevert( const SourceControlChange& change )

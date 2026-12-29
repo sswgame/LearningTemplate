@@ -87,7 +87,7 @@ def read_available_commit_bytes() -> int:
 
 def limit_process_memory(limit_bytes: int) -> None:
     """
-    이 프로세스와 앞으로 띄울 자식마다의 커밋 한도를 @p limit_bytes 로 묶는다(되돌리지 못한다). 넘는 할당은 실패한다. 엔진은 이 한도를 기기 메모리로 읽는다(C++ `JobObjectLimit::readMemoryLimit`).
+    이 프로세스와 앞으로 띄울 자식마다의 커밋 한도를 @p limit_bytes 로 묶는다(되돌리지 못한다). 넘는 할당은 실패한다. 엔진은 이 한도를 기기 메모리로 읽는다(C++ `Process::readMemoryLimit`).
     자식을 띄운 뒤 넣으면 그 사이의 할당이 새므로, 이 프로세스가 먼저 들어가 물려준다.
     출처: https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information (JOB_OBJECT_LIMIT_PROCESS_MEMORY 는 확장 구조체가 필요하다)
     """

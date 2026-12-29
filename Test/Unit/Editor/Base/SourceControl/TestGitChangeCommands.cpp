@@ -76,7 +76,7 @@ SW_TEST_CASE( GitChangeCommandsTest, RevertOnlyTrackedChanges )
     SW_EXPECT_TRUE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Added, true } ) );
     SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Untracked, false } ) );
     SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Conflicted, false } ) );
-    const ProcessCommand revert = GitChangeCommands::makeRevertCommand( "Content/a.material" );
+    const Process::Command revert = GitChangeCommands::makeRevertCommand( "Content/a.material" );
     SW_EXPECT_EQUAL( string( "Content/a.material" ), revert._listArgument.back() );
 }
 
@@ -87,7 +87,7 @@ SW_TEST_CASE( GitChangeCommandsTest, PathArgumentsFollowTheOptionTerminator )
 {
     const GitLfsSourceControlProvider lfs{};
     const string_view                 path = "--force";
-    for ( const ProcessCommand& command : { lfs.makeLockCommand( path ), lfs.makeUnlockCommand( path ), GitChangeCommands::makeDiffCommand( path ),
+    for ( const Process::Command& command : { lfs.makeLockCommand( path ), lfs.makeUnlockCommand( path ), GitChangeCommands::makeDiffCommand( path ),
                                             GitChangeCommands::makeHistoryCommand( path ), GitChangeCommands::makeRevertCommand( path ) } )
     {
         SW_REQUIRE_TRUE( command._listArgument.size() >= 2 );

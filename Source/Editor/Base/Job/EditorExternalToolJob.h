@@ -20,8 +20,8 @@ namespace sw::editor
     /** @brief 띄울 명령(실행 파일과 인자)과 작업 폴더입니다. */
     struct EditorExternalToolInput
     {
-        ProcessCommand _command;
-        string         _workingFolder;
+        Process::Command _command;
+        string           _workingFolder;
     };
 
     /** @brief 외부 도구 한 번의 결과입니다(표준 에러는 표준 출력에 합쳐져 들어옵니다). */
@@ -62,7 +62,7 @@ namespace sw::editor
         EditorExternalToolJob& operator=( const EditorExternalToolJob& ) = delete;
 
         /** @brief 명령을 띄웁니다. 앞 실행이 아직 돌면 아무것도 하지 않고 false 입니다. */
-        [[nodiscard]] bool request( ProcessCommand command, string_view workingFolder );
+        [[nodiscard]] bool request( Process::Command command, string_view workingFolder );
 
         /** @brief 도는 자식이 있으면 끝내고 스레드를 기다립니다. */
         void cancelAndWait();
@@ -77,12 +77,12 @@ namespace sw::editor
          * @details 작업 폴더는 저장소 루트여야 한다(`request` 의 두 번째 인자). 파일 경로로 부르지 않는다 — 스크립트 폴더 안의 같은 이름 파일(`Scripts/packaging/build_package.py`)이 패키지 이름을 가려 가져오기가 깨진다.
          *          실행기는 저장소 스크립트가 쓰는 것과 같다(Windows 는 런처 `py -3`, 그 밖은 `python3`).
          */
-        static ProcessCommand makeScriptsCommand( string commandName )
+        static Process::Command makeScriptsCommand( string commandName )
         {
 #if defined( SW_PLATFORM_WINDOWS )
-            return ProcessCommand::fromSearchPath( "py", { "-3", "-m", "Scripts", std::move( commandName ) } );
+            return Process::Command::fromSearchPath( "py", { "-3", "-m", "Scripts", std::move( commandName ) } );
 #else
-            return ProcessCommand::fromSearchPath( "python3", { "-m", "Scripts", std::move( commandName ) } );
+            return Process::Command::fromSearchPath( "python3", { "-m", "Scripts", std::move( commandName ) } );
 #endif
         }
 

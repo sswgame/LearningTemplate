@@ -40,7 +40,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 #    `XMLDocument::parseAssetText` · `XMLReadUtil::parseAssetRoot` · `loadAsset…`)을 지나거나, 읽은 id 변수를 그대로 다음 함수에 넘겨야 한다.
 #    예전에는 이름 둘(`loadFromAsset` · `loadFromFile( const AssetID& )`)만 보아 다른 이름의 입구(타일맵 `load`)가 빠졌다. 입구는 이름이 아니라 "load 로 시작하고 에셋 글을 읽는다" 로 고른다.
 #    형식으로 못 막는 까닭: 읽은 글과 id 가 같은 함수 안에서 이어지는지(자료 흐름)다.
-# 6. 엔진 자식 손 명령: `ProcessCommand::at(` 은 `ProcessCommand::forEngineChild` 가 맡는다 — 자동화 실행의 자식에 `-unattended` 를 넘긴다.
+# 6. 엔진 자식 손 명령: `Process::Command::at(` 은 `Process::Command::forEngineChild` 가 맡는다 — 자동화 실행의 자식에 `-unattended` 를 넘긴다.
 #    빠지면 넷 플레이 클라이언트가 사람의 실행으로 떠 사양으로 품질을 골라 서버와 합성이 갈렸다. 엔진이 아닌 도구(Tracy · tint · 편집기)는 예외 표에 까닭과 함께.
 #    형식으로 못 막는 까닭: 띄우는 실행 파일이 엔진인지는 실행 때의 값이고, 정당한 사용처(Core 테스트 실행기 · 엔진 · 에디터 도구)가 층에 걸쳐 Core 가 friend 로 알 수 없다.
 # 7. 에디터의 콘텐츠 트리 손 훑기: 에디터 코드(`/Editor/` 아래)의 `FileUtil::collectFiles(` · `collectFolders(` 는 `EditorContentScan` 이 맡는다 —
@@ -110,7 +110,7 @@ ONE_LINE_VALIDATOR_PATTERN = re.compile(
 SAVED_TEXT_PATTERN = re.compile(r"^\s*string\s+_savedText\s*;", re.M)
 MAKE_DELTA_PATTERN = re.compile(r"\bDataInheritance::tryMakeDelta\(")
 READ_TEXT_ASSET_PATTERN = re.compile(r"\bAssetIO::readTextAsset(?:OrLog)?\(\s*(\w+)?")
-ENGINE_CHILD_PATTERN = re.compile(r"\bProcessCommand::at\(")
+ENGINE_CHILD_PATTERN = re.compile(r"\bProcess::Command::at\(")
 DPI_SCALE_PATTERN = re.compile(r"\bEditorThemeUtil::getDPIScale\(")
 IMGUI_SIZE_PATTERN = re.compile(r"\bImGui::(SetNextItemWidth|PushItemWidth|ProgressBar|PlotLines|PlotHistogram|Dummy|InvisibleButton|Image|ImageWithBg)\(")
 IMGUI_SIZE_OWNERS = ("Source/Editor/Shell/Widget/", "Source/Editor/Shell/GUI/")   # 크기 형식을 ImGui 인자로 바꾸는 위젯 · 크롬
@@ -269,7 +269,7 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     for entrance in _find_id_dropping_entrances(code):
         list_violation.append(("assetEntrance", f"{path}|{entrance}", f"id 를 버리는 에셋 입구({entrance}) — AssetComposeContext::withAsset · parseAssetText · parseAssetRoot"))
     if ENGINE_CHILD_PATTERN.search(code):
-        list_violation.append(("engineChildCommand", path, "ProcessCommand::at 손 명령 — 엔진 자식은 ProcessCommand::forEngineChild"))
+        list_violation.append(("engineChildCommand", path, "Process::Command::at 손 명령 — 엔진 자식은 Process::Command::forEngineChild"))
     if DPI_SCALE_PATTERN.search(code):
         list_violation.append(("dpiScale", path, "위젯 밖 DPI 배율 곱 — 크기는 EditorPx · EditorWidth · EditorHeight · EditorSize 로 넘긴다"))
     if f"/{EDITOR_FOLDER}/" in path and not path.startswith(IMGUI_SIZE_OWNERS):
@@ -354,9 +354,9 @@ class HandWrittenPart(RulePart):
         assert _find_id_dropping_entrances(passing) == [], "읽은 id 를 그대로 넘기면 싣는 것이다"
         calling = "void D::f()\n{\n    if ( E::loadThing( x ) )\n    {\n        AssetIO::readTextAsset( AssetID{ p }, t );\n    }\n}"
         assert _find_id_dropping_entrances(calling) == [], "호출은 입구가 아니다"
-        child = "const ProcessCommand command = ProcessCommand::at( *executable, std::move( listArgument ) );"
+        child = "const Process::Command command = Process::Command::at( *executable, std::move( listArgument ) );"
         assert [v[0] for v in violations("Source/Editor/a.cpp", child)] == ["engineChildCommand"]
-        assert violations("Source/Editor/a.cpp", "ProcessCommand::forEngineChild( parent, path, {} );") == []
+        assert violations("Source/Editor/a.cpp", "Process::Command::forEngineChild( parent, path, {} );") == []
         scan = "(void)FileUtil::collectFiles( contentRoot, \"\", listFile, true );"
         assert [v[1] for v in violations("Source/Editor/a.cpp", scan)] == ["Source/Editor/a.cpp|contentRoot"]
         assert violations("Source/Engine/a.cpp", scan) == [], "에디터 밖(쿠커 · 엔진)은 보지 않는다"

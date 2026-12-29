@@ -398,12 +398,12 @@ namespace sw::editor
         pChild->_status._tracePath      = tracePath;
         if ( tracePath.empty() == false )
             StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_traceSaveOnExit ), tracePath.str() );
-        // 자동화 실행의 자식도 자동화 실행이다(ProcessCommand::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.net_asset_digest, Linux).
-        const ProcessCommand command     = ProcessCommand::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), executablePath, std::move( listArgument ) );
-        const string         commandText = command.toCommandLine(); // 로그용 — 비밀 값(디버그 채널 토큰)은 명령줄에 없다(표준 입력으로 넘긴다)
-        ProcessParams        params;
-        params._bPipeStandardInput = true; // `quit` 과 `pause` 를 보내는 채널
-        params._bEndWithParent     = true; // 에디터가 죽으면 서버 · 클라이언트도 끝난다 — 고아가 포트를 쥐고 남지 않게(감사 E-15, 언리얼 PIE 별도 프로세스와 같다)
+        // 자동화 실행의 자식도 자동화 실행이다(Process::Command::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.net_asset_digest, Linux).
+        const Process::Command command     = Process::Command::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), executablePath, std::move( listArgument ) );
+        const string           commandText = command.toCommandLine(); // 로그용 — 비밀 값(디버그 채널 토큰)은 명령줄에 없다(표준 입력으로 넘긴다)
+        Process::Params        params;
+        params._bPipeStandardInput = SW_TRUE; // `quit` 과 `pause` 를 보내는 채널
+        params._bEndWithParent     = SW_TRUE; // 에디터가 죽으면 서버 · 클라이언트도 끝난다 — 고아가 포트를 쥐고 남지 않게(감사 E-15, 언리얼 PIE 별도 프로세스와 같다)
         if ( pChild->_process.launch( command, params ) == false )
         {
             SW_LOG_ERROR_ID( "NetPlay.CouldNotLaunch", "Could not launch %#: %#", label, commandText );

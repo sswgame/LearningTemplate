@@ -107,7 +107,7 @@ namespace sw::editor
     private:
         /** @brief 지금 설정으로 진입점 명령을 만듭니다(작업 폴더는 저장소 루트). */
         FUNCTION( TestCallable )
-        ProcessCommand makeCommand() const;
+        Process::Command makeCommand() const;
 
     private:
         unique_ptr<EditorExternalToolJob> _pJob;

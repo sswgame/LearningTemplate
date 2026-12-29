@@ -53,9 +53,9 @@ SW_TEST_CASE( ProcessTest, LaunchAndReadOutput )
 {
     sw::Process proc;
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "SW_PROCESS_TEST_OUTPUT" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "echo", "SW_PROCESS_TEST_OUTPUT" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "echo", { "SW_PROCESS_TEST_OUTPUT" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "echo", { "SW_PROCESS_TEST_OUTPUT" } );
 #else
     #error "Unsupported platform"
 #endif
@@ -83,9 +83,9 @@ SW_TEST_CASE( ProcessTest, ExecuteHelper )
 {
     // 셸 문법(`&&`)이 필요하면 셸을 실행 파일로 적고 셸 줄을 인자 하나로 준다 — `Process` 는 셸을 거치지 않는다.
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo LINE1 && echo LINE2" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "echo LINE1 && echo LINE2" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sh", { "-c", "echo LINE1 && echo LINE2" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "sh", { "-c", "echo LINE1 && echo LINE2" } );
 #else
     #error "Unsupported platform"
 #endif
@@ -94,7 +94,7 @@ SW_TEST_CASE( ProcessTest, ExecuteHelper )
     const sw::expected<int32> exitCode = sw::Process::execute(
         cmd,
         {},
-        SW_DELEGATE_LAMBDA( sw::ProcessOutputDelegate, [&listLine]( sw::string_view line )
+        SW_DELEGATE_LAMBDA( sw::Process::OutputDelegate, [&listLine]( sw::string_view line )
     {
         listLine.push_back( sw::string( line ) );
     } ) );
@@ -115,7 +115,7 @@ SW_TEST_CASE( ProcessTest, ExitCodeStillActiveIsNotMistakenForRunning )
 {
     sw::Process proc;
 
-    SW_REQUIRE_TRUE( proc.launch( sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "exit", "259" } ) ) );
+    SW_REQUIRE_TRUE( proc.launch( sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "exit", "259" } ) ) );
     SW_EXPECT_TRUE( proc.waitForExit() == 259 ); // 기다리지 못하면 값이 없어 진다
     SW_EXPECT_FALSE( proc.isRunning() );
 }
@@ -135,10 +135,10 @@ SW_TEST_CASE( ProcessTest, TerminateProcess )
     sw::Process proc;
 
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand cmd              = sw::ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "10" } );
+    const sw::Process::Command cmd              = sw::Process::Command::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "10" } );
     const int32              expectedExitCode = 99;
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand cmd              = sw::ProcessCommand::fromSearchPath( "sleep", { "10" } );
+    const sw::Process::Command cmd              = sw::Process::Command::fromSearchPath( "sleep", { "10" } );
     const int32              expectedExitCode = 128 + SIGKILL;
 #else
     #error "Unsupported platform"
@@ -165,9 +165,9 @@ SW_TEST_CASE( ProcessTest, TerminateEndsGrandchildren )
 {
     sw::Process proc;
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "ping", "127.0.0.1", "-n", "20" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "ping", "127.0.0.1", "-n", "20" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sh", { "-c", "sleep 20; :" } ); // `; :` — 셸이 sleep 으로 바뀌지(exec) 않고 손자로 띄운다
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "sh", { "-c", "sleep 20; :" } ); // `; :` — 셸이 sleep 으로 바뀌지(exec) 않고 손자로 띄운다
 #else
     #error "Unsupported platform"
 #endif
@@ -194,9 +194,9 @@ SW_TEST_CASE( ProcessTest, IsRunningTurnsFalseWithoutEatingTheExitCode )
     sw::Process proc;
 
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "exit", "7" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "exit", "7" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sh", { "-c", "exit 7" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "sh", { "-c", "exit 7" } );
 #else
     #error "Unsupported platform"
 #endif
@@ -231,11 +231,11 @@ SW_TEST_CASE( ProcessTest, ChildInheritsOnlyItsOwnPipe )
     HANDLE hForeignRead        = nullptr;
     HANDLE hForeignWrite       = nullptr;
     SW_REQUIRE_TRUE( CreatePipe( &hForeignRead, &hForeignWrite, &inheritable, 0 ) != FALSE );
-    const sw::ProcessCommand longCommand = sw::ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "30" } ); // 테스트가 끝낼 때 죽인다 — 바쁜 기계에서도 읽기 전에 끝나지 않게 길게
+    const sw::Process::Command longCommand = sw::Process::Command::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "30" } ); // 테스트가 끝낼 때 죽인다 — 바쁜 기계에서도 읽기 전에 끝나지 않게 길게
 #elif defined( SW_PLATFORM_POSIX )
     int32 arrForeignFd[2] = { -1, -1 };
     SW_REQUIRE_TRUE( pipe( arrForeignFd ) == 0 );
-    const sw::ProcessCommand longCommand = sw::ProcessCommand::fromSearchPath( "sleep", { "30" } );
+    const sw::Process::Command longCommand = sw::Process::Command::fromSearchPath( "sleep", { "30" } );
 #else
     #error "Unsupported platform"
 #endif
@@ -281,20 +281,20 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     const sw::AbsolutePath markerPath  = sw::test::TestRunner::makeScratchPath( "detached_marker.txt" );
     const sw::AbsolutePath releasePath = sw::test::TestRunner::makeScratchPath( "detached_release.txt" );
     // 셸 줄에 경로를 넣지 않는다 — 작업 폴더를 표식의 폴더로 두고 파일 이름만 쓴다(셸 인용을 이 테스트가 떠안지 않게).
-    sw::ProcessParams params;
+    sw::Process::Params params;
     params._workingFolder = sw::PathUtil::getFolderPart( markerPath.str() );
     // 놓아 주기를 1 초 간격으로 10 번 본다(케이스 시한 30 초 안) — 그 안에 오지 않으면 timeout(분리 실행이 기다렸다는 뜻).
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath(
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath(
         "cmd.exe", { "/c", "(for /l %i in (1,1,10) do @(if exist detached_release.txt (echo done> detached_marker.txt& exit 0) else ping.exe 127.0.0.1 -n 2 > nul)) & echo timeout> detached_marker.txt" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath(
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath(
         "sh", { "-c", "i=0; while [ $i -lt 10 ]; do if [ -f detached_release.txt ]; then echo done > detached_marker.txt; exit 0; fi; sleep 1; i=$((i+1)); done; echo timeout > detached_marker.txt" } );
 #else
     #error "Unsupported platform"
 #endif
 
-    const sw::optional<sw::DetachedProcessID> detached = sw::Process::launchDetached( command, params );
+    const sw::optional<sw::Process::DetachedID> detached = sw::Process::launchDetached( command, params );
     SW_REQUIRE_TRUE( detached.has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( releasePath, "go" ).has_value() ); // 돌아온 뒤에만 닿는 줄 — 기다렸다면 자식은 이미 timeout 을 썼다
 
@@ -316,13 +316,13 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
  */
 SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
 {
-    sw::ProcessParams params;
-    params._bPipeStandardInput = true;
+    sw::Process::Params params;
+    params._bPipeStandardInput = SW_TRUE;
     sw::Process process;
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "findstr.exe", { "x" } ), params ) );
+    SW_REQUIRE_TRUE( process.launch( sw::Process::Command::fromSearchPath( "findstr.exe", { "x" } ), params ) );
 #elif defined( SW_PLATFORM_POSIX )
-    SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "grep", { "x" } ), params ) );
+    SW_REQUIRE_TRUE( process.launch( sw::Process::Command::fromSearchPath( "grep", { "x" } ), params ) );
 #else
     #error "Unsupported platform"
 #endif
@@ -346,12 +346,12 @@ SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
  */
 SW_TEST_CASE( ProcessTest, WaitForAnyExitReturnsWhenAChildEnds )
 {
-    sw::ProcessParams params;
-    params._bPipeStandardInput = true;
+    sw::Process::Params params;
+    params._bPipeStandardInput = SW_TRUE;
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "findstr.exe", { "x" } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "findstr.exe", { "x" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "grep", { "x" } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "grep", { "x" } );
 #else
     #error "Unsupported platform"
 #endif
@@ -417,7 +417,7 @@ SW_TEST_CASE( ProcessTest, WindowsCommandLineRoundTripsThroughTheArgumentSplitte
 {
     const sw::optional<sw::AbsolutePath> toolPath = sw::AbsolutePath::tryMake( "C:\\Program Files\\Tool\\tool.exe" );
     SW_REQUIRE_TRUE( toolPath.has_value() );
-    const sw::ProcessCommand command       = sw::ProcessCommand::at( *toolPath, makeTrickyProcessArguments() );
+    const sw::Process::Command command       = sw::Process::Command::at( *toolPath, makeTrickyProcessArguments() );
     const sw::wstring        wideLine      = sw::StringUtil::utf8ToUTF16( command.toCommandLine().c_str() );
     int32                    argumentCount = 0;
     LPWSTR*                  ppArgument    = CommandLineToArgvW( wideLine.c_str(), &argumentCount );
@@ -447,11 +447,11 @@ SW_TEST_CASE( ProcessTest, WindowsCommandLineRoundTripsThroughTheArgumentSplitte
 SW_TEST_CASE( ProcessTest, PosixChildReceivesArgumentsUnchanged )
 {
     const sw::vector<sw::string> listArgument = makeTrickyProcessArguments();
-    sw::ProcessCommand           command      = sw::ProcessCommand::fromSearchPath( "printf", { "%s\\n" } );
+    sw::Process::Command           command      = sw::Process::Command::fromSearchPath( "printf", { "%s\\n" } );
     command._listArgument.insert( command._listArgument.end(), listArgument.begin(), listArgument.end() );
 
     sw::vector<sw::string>    listLine;
-    const sw::expected<int32> exitCode = sw::Process::execute( command, {}, SW_DELEGATE_LAMBDA( sw::ProcessOutputDelegate, [&listLine]( sw::string_view line )
+    const sw::expected<int32> exitCode = sw::Process::execute( command, {}, SW_DELEGATE_LAMBDA( sw::Process::OutputDelegate, [&listLine]( sw::string_view line )
     {
         listLine.push_back( sw::string( line ) );
     } ) );
@@ -473,17 +473,17 @@ SW_TEST_CASE( ProcessTest, MissingExecutableFailsToLaunch )
     SW_EXPECT_LOG( "Process.LaunchFailed" ); // 검색 경로에 없는 이름
     SW_EXPECT_LOG( "Process.NoExecutable" ); // 빈 명령(띄우기 · 분리 실행)
     sw::Process process;
-    SW_EXPECT_FALSE( process.launch( sw::ProcessCommand::fromSearchPath( "sw_no_such_program_7f3a", { "x" } ) ) );
-    SW_EXPECT_FALSE( process.launch( sw::ProcessCommand{} ) );
-    SW_EXPECT_FALSE( sw::Process::launchDetached( sw::ProcessCommand{} ) );
+    SW_EXPECT_FALSE( process.launch( sw::Process::Command::fromSearchPath( "sw_no_such_program_7f3a", { "x" } ) ) );
+    SW_EXPECT_FALSE( process.launch( sw::Process::Command{} ) );
+    SW_EXPECT_FALSE( sw::Process::launchDetached( sw::Process::Command{} ) );
     // 동기 실행도 띄우기 실패는 종료 코드(-1)가 아니라 오류다 — -1 로 끝난 프로세스와 갈린다.
-    const sw::expected<int32> missing = sw::Process::execute( sw::ProcessCommand::fromSearchPath( "sw_no_such_program_7f3a", { "x" } ) );
+    const sw::expected<int32> missing = sw::Process::execute( sw::Process::Command::fromSearchPath( "sw_no_such_program_7f3a", { "x" } ) );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().detail().find( "sw_no_such_program_7f3a" ) != sw::string_view::npos );
 }
 
 /**
- * @brief 경로 명령(`ProcessCommand::at`)의 실행 파일이 없으면 띄우기 · 분리 실행 · 동기 실행 모두 진다(감사 P0-16)
+ * @brief 경로 명령(`Process::Command::at`)의 실행 파일이 없으면 띄우기 · 분리 실행 · 동기 실행 모두 진다(감사 P0-16)
  * @details POSIX 는 예전에 자식이 exec 에 지고 `_exit( 127 )` 만 해 부모가 true 를 돌려줬다 — 지금은 CLOEXEC 오류 파이프로 errno 가 돌아온다(Windows 는 CreateProcess 가 진다).
  */
 SW_TEST_CASE( ProcessTest, MissingPathExecutableFailsToLaunch )
@@ -495,9 +495,9 @@ SW_TEST_CASE( ProcessTest, MissingPathExecutableFailsToLaunch )
     const sw::optional<sw::AbsolutePath> missing = sw::AbsolutePath::tryMake( missingPath.view() );
     SW_REQUIRE_TRUE( missing.has_value() );
     sw::Process process;
-    SW_EXPECT_FALSE( process.launch( sw::ProcessCommand::at( *missing, { "x" } ) ) );
-    SW_EXPECT_FALSE( sw::Process::launchDetached( sw::ProcessCommand::at( *missing, { "x" } ) ) );
-    SW_EXPECT_FALSE( sw::Process::execute( sw::ProcessCommand::at( *missing, { "x" } ) ).has_value() );
+    SW_EXPECT_FALSE( process.launch( sw::Process::Command::at( *missing, { "x" } ) ) );
+    SW_EXPECT_FALSE( sw::Process::launchDetached( sw::Process::Command::at( *missing, { "x" } ) ) );
+    SW_EXPECT_FALSE( sw::Process::execute( sw::Process::Command::at( *missing, { "x" } ) ).has_value() );
 }
 
 /**
@@ -557,11 +557,11 @@ SW_TEST_CASE( ProcessTest, SearchPathSkipsEmptyAndRelativeEntries )
 {
     const auto anyFile = []( const sw::string& ) { return true; }; // 처음 물어본 후보가 답이다 — 건너뛴 칸이 무엇인지 보인다
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_EXPECT_EQUAL( sw::string( "C:\\sw_tools\\probe.exe" ), sw::ProcessCommand::findInSearchPath( "probe.exe", ";.;bin;\"C:\\sw_tools\"", anyFile ) );
-    SW_EXPECT_TRUE( sw::ProcessCommand::findInSearchPath( "probe.exe", ";.;bin;", anyFile ).empty() );
+    SW_EXPECT_EQUAL( sw::string( "C:\\sw_tools\\probe.exe" ), sw::Process::Command::findInSearchPath( "probe.exe", ";.;bin;\"C:\\sw_tools\"", anyFile ) );
+    SW_EXPECT_TRUE( sw::Process::Command::findInSearchPath( "probe.exe", ";.;bin;", anyFile ).empty() );
 #elif defined( SW_PLATFORM_POSIX )
-    SW_EXPECT_EQUAL( sw::string( "/opt/sw_tools/probe" ), sw::ProcessCommand::findInSearchPath( "probe", ":.:bin:/opt/sw_tools/", anyFile ) );
-    SW_EXPECT_TRUE( sw::ProcessCommand::findInSearchPath( "probe", ":.:bin:", anyFile ).empty() );
+    SW_EXPECT_EQUAL( sw::string( "/opt/sw_tools/probe" ), sw::Process::Command::findInSearchPath( "probe", ":.:bin:/opt/sw_tools/", anyFile ) );
+    SW_EXPECT_TRUE( sw::Process::Command::findInSearchPath( "probe", ":.:bin:", anyFile ).empty() );
 #else
     #error "Unsupported platform"
 #endif
@@ -601,12 +601,12 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideKeepsLongValues )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_LONG";
     const sw::string      value( 3000, 'v' );
-    sw::ProcessParams     params;
-    params._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, value } );
+    sw::Process::Params     params;
+    params._listEnvironment.push_back( sw::Process::EnvironmentEntry{ kName, value } );
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_LONG%" } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_LONG%" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "printenv", { kName } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "printenv", { kName } );
 #else
     #error "Unsupported platform"
 #endif
@@ -631,10 +631,10 @@ SW_TEST_CASE( ProcessTest, WriteInputToEndedChildKeepsSigpipeDisposition )
     struct sigaction before{};
     SW_REQUIRE_TRUE( sigaction( SIGPIPE, nullptr, &before ) == 0 );
 
-    sw::ProcessParams params;
-    params._bPipeStandardInput = true;
+    sw::Process::Params params;
+    params._bPipeStandardInput = SW_TRUE;
     sw::Process process;
-    SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "true", {} ), params ) );
+    SW_REQUIRE_TRUE( process.launch( sw::Process::Command::fromSearchPath( "true", {} ), params ) );
     SW_EXPECT_TRUE( process.waitForExit() == 0 );
     SW_EXPECT_FALSE( process.writeInput( "after exit\n" ) ); // 읽는 끝이 닫혔다(EPIPE)
 
@@ -820,18 +820,18 @@ SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen, ._time
 #endif
 
 /**
- * @brief `ProcessParams::_listEnvironment` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다
+ * @brief `Process::Params::_listEnvironment` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다
  * @details 변이: 덮어쓰기를 무시하면 첫 단언이 지고, 부모 환경을 바꾸면 둘째 단언이 진다.
  */
 SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_OVERRIDE";
-    sw::ProcessParams     params;
-    params._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, "from-option" } );
+    sw::Process::Params     params;
+    params._listEnvironment.push_back( sw::Process::EnvironmentEntry{ kName, "from-option" } );
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_OVERRIDE%" } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_OVERRIDE%" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "printenv", { kName } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "printenv", { kName } );
 #else
     #error "Unsupported platform"
 #endif
@@ -851,8 +851,8 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 
     SW_EXPECT_LOG( "Process.InvalidEnvironmentName" );
     SW_EXPECT_LOG( "Process.DetachedEnvironment" );
-    sw::ProcessParams badParams;
-    badParams._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ "A=B", "x" } );
+    sw::Process::Params badParams;
+    badParams._listEnvironment.push_back( sw::Process::EnvironmentEntry{ "A=B", "x" } );
     sw::Process badProcess;
     SW_EXPECT_FALSE( badProcess.launch( command, badParams ) );
     SW_EXPECT_FALSE( sw::Process::launchDetached( command, params ) );
@@ -878,7 +878,7 @@ SW_TEST_CASE( ProcessTest, ReleasingARunningChildWaitsAndReapsIt )
     pid_t childPid = 0;
     {
         sw::Process process;
-        SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "sleep", { "0.3" } ) ) );
+        SW_REQUIRE_TRUE( process.launch( sw::Process::Command::fromSearchPath( "sleep", { "0.3" } ) ) );
         childPid = static_cast<pid_t>( process.getProcessID() );
         SW_REQUIRE_TRUE( childPid > 0 );
         SW_EXPECT_LOG( "Process.WaitingOnRelease" ); // 기다림은 놓기 전에 거두지 않은 호출자에게 알린다
@@ -886,16 +886,16 @@ SW_TEST_CASE( ProcessTest, ReleasingARunningChildWaitsAndReapsIt )
     SW_EXPECT_TRUE( isChildReaped( childPid ) );
 }
 
-/** @brief [ProcessTest] `ProcessReleaseMode::Terminate` 로 띄운 자식은 놓을 때 죽이고 거둔다 — 기다리지 않고 좀비도 남지 않는다 */
+/** @brief [ProcessTest] `Process::ReleaseMode::Terminate` 로 띄운 자식은 놓을 때 죽이고 거둔다 — 기다리지 않고 좀비도 남지 않는다 */
 SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 {
-    sw::ProcessParams params;
-    params._releaseMode                     = sw::ProcessReleaseMode::Terminate;
+    sw::Process::Params params;
+    params._releaseMode                     = sw::Process::ReleaseMode::Terminate;
     pid_t                          childPid = 0;
     const sw::MonotonicNanoseconds start    = sw::MonotonicClock::now();
     {
         sw::Process process;
-        SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "sleep", { "30" } ), params ) );
+        SW_REQUIRE_TRUE( process.launch( sw::Process::Command::fromSearchPath( "sleep", { "30" } ), params ) );
         childPid = static_cast<pid_t>( process.getProcessID() );
         SW_REQUIRE_TRUE( childPid > 0 );
     }
@@ -905,20 +905,20 @@ SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 #endif
 
 /**
- * @brief 부모와 함께 끝낼 자식(`ProcessParams::_bEndWithParent`)은 `Process` 를 놓으면 트리째 끝난다 — 부모가 죽을 때도 같은 장치(Windows Job · Linux 부모 사망 신호)가 끝낸다(감사 E-15)
+ * @brief 부모와 함께 끝낼 자식(`Process::Params::_bEndWithParent`)은 `Process` 를 놓으면 트리째 끝난다 — 부모가 죽을 때도 같은 장치(Windows Job · Linux 부모 사망 신호)가 끝낸다(감사 E-15)
  * @details 예전에는 Job 에 KILL_ON_JOB_CLOSE 가 없어 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 고아로 남았다. 분리 실행은 이 옵션을 거절한다.
  */
 SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
 {
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "30" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "30" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sleep", { "30" } );
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "sleep", { "30" } );
 #else
     #error "Unsupported platform"
 #endif
-    sw::ProcessParams params;
-    params._bEndWithParent = true;
+    sw::Process::Params params;
+    params._bEndWithParent = SW_TRUE;
     int32 childID{ 0 };
     {
         sw::Process proc;
@@ -942,9 +942,9 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
 SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
 {
     SW_EXPECT_LOG( "PosixProcess.EndWithParentOffMainThread" );
-    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sleep", { "30" } );
-    sw::ProcessParams        params;
-    params._bEndWithParent = true;
+    const sw::Process::Command cmd = sw::Process::Command::fromSearchPath( "sleep", { "30" } );
+    sw::Process::Params        params;
+    params._bEndWithParent = SW_TRUE;
     bool        bLaunched  = true;
     sw::thread launchThread{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
@@ -960,13 +960,13 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
 SW_TEST_CASE( ProcessTest, DetachedExitCanBeAwaited )
 {
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "3" } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "3" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "sleep", { "2" } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "sleep", { "2" } );
 #else
     #error "Unsupported platform"
 #endif
-    const sw::optional<sw::DetachedProcessID> detached = sw::Process::launchDetached( command );
+    const sw::optional<sw::Process::DetachedID> detached = sw::Process::launchDetached( command );
     SW_REQUIRE_TRUE( detached.has_value() );
     SW_EXPECT_NOT_EQUAL( 0u, detached->_value );
     SW_EXPECT_FALSE_MSG( sw::Process::waitForDetachedExit( *detached, 100 ), "2 초 도는 명령이 0.1 초 안에 끝났다고 했다 — id 가 가운데 프로세스를 가리킨다" );
@@ -977,9 +977,9 @@ SW_TEST_CASE( ProcessTest, DetachedExitCanBeAwaited )
 SW_TEST_CASE( ProcessTest, MoveHandsTheChildOver )
 {
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "exit", "7" } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "cmd.exe", { "/c", "exit", "7" } );
 #elif defined( SW_PLATFORM_POSIX )
-    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "sh", { "-c", "exit 7" } );
+    const sw::Process::Command command = sw::Process::Command::fromSearchPath( "sh", { "-c", "exit 7" } );
 #else
     #error "Unsupported platform"
 #endif

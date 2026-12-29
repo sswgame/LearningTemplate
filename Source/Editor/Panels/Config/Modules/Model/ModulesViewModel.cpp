@@ -59,7 +59,7 @@ namespace sw::editor
                 toggle += bEnabled ? "=on" : "=off";
                 listArgument.push_back( std::move( toggle ) );
 
-                ProcessParams params;
+                Process::Params params;
                 params._workingFolder = ProcessRoots::get()._project.str();
                 string     output;
                 const auto collectLine = [&outTable, &output]( string_view line )
@@ -68,7 +68,7 @@ namespace sw::editor
                     target += line;
                     target += '\n';
                 };
-                const expected<int32> exitCode = Process::execute( ProcessCommand::at( *program, std::move( listArgument ) ), params, SW_DELEGATE_LAMBDA( ProcessOutputDelegate, collectLine ) );
+                const expected<int32> exitCode = Process::execute( Process::Command::at( *program, std::move( listArgument ) ), params, SW_DELEGATE_LAMBDA( Process::OutputDelegate, collectLine ) );
                 if ( exitCode.has_value() == false )
                     return unexpected( exitCode.error() );
                 if ( *exitCode != 0 )

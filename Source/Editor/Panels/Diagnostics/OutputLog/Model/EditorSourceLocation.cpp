@@ -133,7 +133,7 @@ namespace sw::editor
         return true;
     }
 
-    expected<ProcessCommand> EditorSourceLocation::makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location )
+    expected<Process::Command> EditorSourceLocation::makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location )
     {
         vector<string> listToken = StringUtil::splitQuotedTokens( commandTemplate );
         if ( listToken.empty() || location._file.empty() )
@@ -151,8 +151,8 @@ namespace sw::editor
         // 사람이 적은 설정이다 - 여기(입력 경계)에서 한 번 가른다: 절대 경로면 그 파일, 아니면 PATH 의 이름(`code`).
         const optional<AbsolutePath> executablePath = AbsolutePath::tryMake( executable );
         if ( executablePath.has_value() )
-            return ProcessCommand::at( *executablePath, std::move( listToken ) );
-        return ProcessCommand::fromSearchPath( executable, std::move( listToken ) );
+            return Process::Command::at( *executablePath, std::move( listToken ) );
+        return Process::Command::fromSearchPath( executable, std::move( listToken ) );
     }
 
     bool EditorSourceLocation::openInIDE( const EditorSourceLocation& location )
@@ -163,7 +163,7 @@ namespace sw::editor
         if ( filePath.has_value() )
             resolved._file = filePath->str();
 
-        const expected<ProcessCommand> command = makeOpenCommand( EditorSourceLocationInternal::getOpenCommandTemplate(), resolved );
+        const expected<Process::Command> command = makeOpenCommand( EditorSourceLocationInternal::getOpenCommandTemplate(), resolved );
         if ( command.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorLog.OpenIDENoCommand", "Open in IDE: %#", command.error() );

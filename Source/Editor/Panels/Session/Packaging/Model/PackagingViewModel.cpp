@@ -196,10 +196,10 @@ namespace sw::editor
         return StringUtil::contains( line, ": error ", TextCase::Exact ) || StringUtil::contains( line, ": error:", TextCase::Exact ) || StringUtil::contains( line, ": fatal error", TextCase::Exact );
     }
 
-    ProcessCommand PackagingViewModel::makeCommand() const
+    Process::Command PackagingViewModel::makeCommand() const
     {
-        ProcessCommand  command      = EditorExternalToolJob::makeScriptsCommand( kScriptsCommand );
-        vector<string>& listArgument = command._listArgument;
+        Process::Command command      = EditorExternalToolJob::makeScriptsCommand( kScriptsCommand );
+        vector<string>&  listArgument = command._listArgument;
         listArgument.insert( listArgument.end(), { "--platform", kArrPlatform[_platformIndex] } );
         if ( isDesktopPlatform() )
             listArgument.insert( listArgument.end(), { "--target", BuildTargetInfo::getName( kArrTarget[_targetIndex] ) } );
@@ -225,7 +225,7 @@ namespace sw::editor
 
     bool PackagingViewModel::startPackaging()
     {
-        const ProcessCommand command = makeCommand();
+        const Process::Command command = makeCommand();
         if ( _pJob->request( command, ProcessRoots::get()._project.str() ) == false )
             return false;
         _listLine.clear();

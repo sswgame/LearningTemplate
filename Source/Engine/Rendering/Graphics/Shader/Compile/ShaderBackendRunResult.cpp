@@ -451,17 +451,17 @@ namespace sw
                 const AbsolutePath wgslPath = spirvPath.removeExtension().appendSuffix( ".wgsl" ); // 잡은 이름에서 나온다 — 다른 작업과 겹치지 않는다
                 if ( FileUtil::writeFile( spirvPath, inoutBytecode ).has_value() == false )
                     return unexpected( Error{ ErrorType::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
-                string                      toolOutput;
-                const ProcessOutputDelegate onOutput         = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
+                string                        toolOutput;
+                const Process::OutputDelegate onOutput         = SW_DELEGATE_LAMBDA( Process::OutputDelegate, [&toolOutput]( string_view line )
                 {
                     toolOutput += line;
                     toolOutput += '\n'; // 경고 목록은 줄마다 가른다
                 } );
-                vector<string>              listTintArgument = ShaderBackendParams::makeTintArguments();
+                vector<string>                listTintArgument = ShaderBackendParams::makeTintArguments();
                 listTintArgument.push_back( "-o" );
                 listTintArgument.push_back( wgslPath.str() );
                 listTintArgument.push_back( spirvPath.str() );
-                const expected<int32> exitCode = Process::execute( ProcessCommand::at( tintText, std::move( listTintArgument ) ), {}, onOutput );
+                const expected<int32> exitCode = Process::execute( Process::Command::at( tintText, std::move( listTintArgument ) ), {}, onOutput );
                 vector<uint8>         wgslBytes;
                 const bool            bRead = exitCode.has_value() && *exitCode == 0 && FileUtil::readFile( wgslPath, wgslBytes ).has_value();
                 (void)FileUtil::removeFile( spirvPath );

@@ -757,8 +757,8 @@ namespace sw::test
     void TestRunnerInternal::launchSelf( vector<string> listArgument, Duration timeout, ChildRunResult& outResult )
     {
         ChildRunResult&      result  = outResult;
-        const ProcessCommand command = ProcessCommand::at( FileUtil::getExecutablePath(), std::move( listArgument ) );
-        ProcessParams        params;
+        const Process::Command command = Process::Command::at( FileUtil::getExecutablePath(), std::move( listArgument ) );
+        Process::Params        params;
         params._workingFolder = FileUtil::getCurrentPath().str();
         Process process;
         result._bLaunched = process.launch( command, params );

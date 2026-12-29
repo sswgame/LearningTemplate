@@ -20,7 +20,7 @@ namespace
     {
         static constexpr const utf8* kMakeOpenCommand = "makeOpenCommand";
 
-        static expected<ProcessCommand> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location ) { return test::ReflectedMethod<expected<ProcessCommand>( string_view, const EditorSourceLocation& )>::callStatic<EditorSourceLocation>( kMakeOpenCommand, commandTemplate, location ); }
+        static expected<Process::Command> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location ) { return test::ReflectedMethod<expected<Process::Command>( string_view, const EditorSourceLocation& )>::callStatic<EditorSourceLocation>( kMakeOpenCommand, commandTemplate, location ); }
     };
 } // namespace
 
@@ -30,11 +30,11 @@ namespace
 SW_TEST_CASE( EditorSourceLocationTest, PercentInThePathIsRejected )
 {
     constexpr string_view          kTemplate = "cmd /c code -g \"{file}:{line}\"";
-    const expected<ProcessCommand> plain     = EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{ "Source/a b.cpp", 7 } );
+    const expected<Process::Command> plain     = EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{ "Source/a b.cpp", 7 } );
     SW_REQUIRE_TRUE( plain.has_value() );
     SW_EXPECT_TRUE( plain->_listArgument.back() == "Source/a b.cpp:7" );
 
-    const expected<ProcessCommand> expanded = EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{ "x%COMSPEC%.cpp", 1 } );
+    const expected<Process::Command> expanded = EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{ "x%COMSPEC%.cpp", 1 } );
     SW_REQUIRE_FALSE( expanded.has_value() );
     SW_EXPECT_TRUE( expanded.error().type() == ErrorType::InvalidArgument );
 

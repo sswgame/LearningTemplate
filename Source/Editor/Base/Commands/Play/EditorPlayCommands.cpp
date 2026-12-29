@@ -41,7 +41,7 @@ namespace sw::editor
     class EditorPlayLayoutSubsystem final : public EditorSubsystem
     {
     public:
-        optional<DetachedProcessID> _standaloneProcess; ///< 마지막으로 띄운 새 창 플레이. 분리 실행이라 세우지는 못하고 도는지만 묻는다
+        optional<Process::DetachedID> _standaloneProcess; ///< 마지막으로 띄운 새 창 플레이. 분리 실행이라 세우지는 못하고 도는지만 묻는다
 
         uint8 _bParamsApplied    : 1; ///< 이 세션의 플레이 옵션(최대화)을 적용했다
         uint8 _bMaximizedForPlay : 1; ///< Maximize On Play 가 게임 뷰를 최대화했다. 멈추거나 Eject 하면 배치를 되돌린다
@@ -122,9 +122,9 @@ namespace sw::editor
                 // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
                 if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
                     editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationType::Warning } );
-                const ProcessCommand              command = makeStandaloneCommand( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
-                                                                                   EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
-                const optional<DetachedProcessID> process = Process::launchDetached( command );
+                const Process::Command              command = makeStandaloneCommand( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
+                                                                                     EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
+                const optional<Process::DetachedID> process = Process::launchDetached( command );
                 if ( process.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "EditorPlay.FailedLaunchStandaloneGame", "Failed to launch the standalone game: %#", command.toCommandLine() );
@@ -137,9 +137,9 @@ namespace sw::editor
 
             /**
              * @brief 새 창 플레이의 명령입니다 — 실행 파일, `-gv_firstScene=<씬>`, 환경설정의 덧붙일 인자(`StringUtil::splitQuotedTokens` 으로 나눈다) 순서입니다.
-             *        엔진 자식이라 @p parent 가 자동화 실행이면 `-unattended` 가 붙는다(`ProcessCommand::forEngineChild`).
+             *        엔진 자식이라 @p parent 가 자동화 실행이면 `-unattended` 가 붙는다(`Process::Command::forEngineChild`).
              */
-            static ProcessCommand makeStandaloneCommand( const CommandLine& parent, const AbsolutePath& executablePath, string_view scenePath, string_view extraArguments )
+            static Process::Command makeStandaloneCommand( const CommandLine& parent, const AbsolutePath& executablePath, string_view scenePath, string_view extraArguments )
             {
                 StringBuilder<constant::buffer::kMax256> sceneArgument;
                 sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_firstScene ), scenePath );
@@ -147,7 +147,7 @@ namespace sw::editor
                 const vector<string> listExtraArgument = StringUtil::splitQuotedTokens( extraArguments );
                 listArgument.insert( listArgument.end(), listExtraArgument.begin(), listExtraArgument.end() );
                 // 자동화 실행이 띄운 새 창은 사람의 설정 · 세이브를 건드리지 않는다. 경로가 절대 경로가 아니면 빈 명령 - 띄우기가 실패로 알린다
-                return ProcessCommand::forEngineChild( parent, executablePath, std::move( listArgument ) );
+                return Process::Command::forEngineChild( parent, executablePath, std::move( listArgument ) );
             }
         };
     } // namespace

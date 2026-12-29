@@ -30,16 +30,16 @@ SW_TEST_CASE( EngineChildProcessTest, AutomatedRunPassesUnattendedToChildren )
 
     sw::CommandLine humanRun;
     parseCommandLine( humanRun, nullptr );
-    const sw::ProcessCommand humanChild = sw::ProcessCommand::forEngineChild( humanRun, executable, { "-gv_firstScene=a.scene.xml" } );
+    const sw::Process::Command humanChild = sw::Process::Command::forEngineChild( humanRun, executable, { "-gv_firstScene=a.scene.xml" } );
     SW_EXPECT_EQUAL( size_t{ 1 }, humanChild._listArgument.size() );
 
     sw::CommandLine scenarioRun;
     parseCommandLine( scenarioRun, "-scenario=dev/editor/automation/engine/editor/idle.scenario.xml" );
-    const sw::ProcessCommand child = sw::ProcessCommand::forEngineChild( scenarioRun, executable, { "-gv_firstScene=a.scene.xml" } );
+    const sw::Process::Command child = sw::Process::Command::forEngineChild( scenarioRun, executable, { "-gv_firstScene=a.scene.xml" } );
     SW_REQUIRE_EQUAL( size_t{ 2 }, child._listArgument.size() );
     SW_EXPECT_EQUAL( sw::string( "-unattended" ), child._listArgument[1] );
 
-    const sw::ProcessCommand already = sw::ProcessCommand::forEngineChild( scenarioRun, executable, { "-unattended" } );
+    const sw::Process::Command already = sw::Process::Command::forEngineChild( scenarioRun, executable, { "-unattended" } );
     SW_EXPECT_EQUAL( size_t{ 1 }, already._listArgument.size() );
 }
 
@@ -50,7 +50,7 @@ SW_TEST_CASE( EngineChildProcessTest, EmptyExecutableMakesEmptyCommand )
 {
     sw::CommandLine humanRun;
     parseCommandLine( humanRun, nullptr );
-    const sw::ProcessCommand command = sw::ProcessCommand::forEngineChild( humanRun, sw::AbsolutePath{}, { "-x" } );
+    const sw::Process::Command command = sw::Process::Command::forEngineChild( humanRun, sw::AbsolutePath{}, { "-x" } );
     SW_EXPECT_TRUE( command._listArgument.empty() );
 }
 

@@ -23,115 +23,6 @@ namespace sw
     class CommandLine;
 
     /**
-     * @struct ProcessCommand
-     * @brief 띄울 실행 파일과 인자 목록입니다. `Process` 는 명령을 글 하나로 받지 않습니다 — 인자를 인용하는 일은 `Process` 안 한 곳만 합니다.
-     * @details 셸을 거치지 않습니다. POSIX 는 `execv` 로 인자 배열을 그대로 넘기고, Windows 는 `toCommandLine`(CommandLineToArgvW 규칙)으로
-     *          인용한 줄을 `CreateProcessW` 에 줍니다. 그래서 인자 안의 공백 · 따옴표 · 역슬래시 · `;` `&` `$` 는 그 인자의 글자일 뿐입니다.
-     *          예전에는 부르는 쪽이 따옴표를 손으로 붙였고(이스케이프가 빠진 자리가 여럿이었다), POSIX 는 그 글을 `sh -c` 에 넘겼다.
-     *          셸 문법(파이프 · 리디렉션 · `&&`)이 필요하면 셸을 실행 파일로 적는다(`/bin/sh` + `-c`, `cmd.exe` + `/c`) — 그때 셸 문법은 부르는 쪽 몫이다.
-     *          실행 파일은 만드는 함수가 종류를 정한다 - 절대 경로(`at`)이거나 검색 경로에서 찾을 이름(`fromSearchPath` - `cmake` · `git`)이다.
-     *          예전에는 글에 `/` 가 있는지로 경로인지 이름인지 추측했고(POSIX), Windows 는 `CreateProcessW` 가 작업 폴더까지 뒤졌다 - 상대 경로가 작업 폴더에 따라 달리 풀렸다.
-     */
-    struct SW_API ProcessCommand
-    {
-
-        string         _executable;
-        vector<string> _listArgument;
-        uint8          _bSearchPath : 1; ///< true 면 `_executable` 은 검색 경로에서 찾을 이름, false 면 절대 경로다
-        /** @brief 빈 명령입니다(띄우면 실패한다). */
-        ProcessCommand();
-
-        /** @brief 절대 경로 @p executable 을 그대로 띄우는 명령입니다(검색하지 않는다). 인자 목록을 반드시 함께 받는다 - `launch( "a b c" )` 가 컴파일되지 않게. */
-        [[nodiscard]] static ProcessCommand at( const AbsolutePath& executable, vector<string> listArgument );
-        /** @brief 이름 @p executableName(`git` · `py`)을 검색 경로(PATH)에서 찾아 띄우는 명령입니다. 이름에 구분자가 있으면 띄울 때 실패한다(경로는 `at`). */
-        [[nodiscard]] static ProcessCommand fromSearchPath( string_view executableName, vector<string> listArgument );
-        /**
-         * @brief 검색 경로 글 @p searchPath(플랫폼 구분자 — Windows `;`, 그 밖 `:`)의 칸마다 @p fileName 을 붙여 @p isExecutableFile 이 참인 첫 경로를 돌려줍니다. 없으면 빈 글입니다.
-         * @details 절대 경로 칸만 본다. 빈 칸 · `.` · 상대 칸은 작업 폴더 기준이라 거기 심은 실행 파일이 PATH 의 것보다 먼저 돈다(Go `os/exec.LookPath` 가 1.19 부터 거절하는 자리).
-         *          Windows 는 따옴표로 감싼 칸을 벗긴다. 두 플랫폼의 `launch` 가 이 함수 하나로 찾는다.
-         */
-        [[nodiscard]] static string findInSearchPath( string_view fileName, string_view searchPath, bool ( *isExecutableFile )( const string& path ) );
-        /**
-         * @brief 엔진 실행 파일(App · Server) @p executablePath 를 @p listArgument 로 띄우는 명령입니다. @p parent 가 자동화 실행이면 `-unattended` 를 더합니다(이미 있으면 그대로).
-         * @details 자동화 실행(`-unattended` · `-scenario` — `CommandLine::isAutomatedRun`)의 자식도 자동화 실행이어야 한다. 빠지면 자식이 사람의 실행으로 떠
-         *          사용자 설정을 읽고 사양으로 품질을 골라(WSL 의 클라이언트가 low) 서버와 합성이 갈렸고, 사람의 설정 · 세이브를 건드렸다.
-         *          엔진 자식은 이것으로만 만든다 — 엔진 자식에 `at` 을 직접 부르는 모양은 린트(code-patterns 의 engineChildCommand)가 막고, 자기 자신을 띄울 때는
-         *          `FileUtil::getExecutablePath()` 를 넘긴다(File 은 위 층이라 여기서 부르지 않는다). 엔진이 아닌 도구(Tracy · tint · 편집기)는 그 예외 표에 까닭과 함께 있다.
-         * @return 경로가 비었으면 빈 명령입니다 — 띄우기가 실패로 알린다.
-         */
-        [[nodiscard]] static ProcessCommand forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> listArgument );
-
-        /** @brief 실행 파일을 포함해 CommandLineToArgvW 규칙으로 인용한 명령줄입니다. Windows 가 `CreateProcessW` 에 넘기는 글이고, 양쪽 모두 로그에 씁니다. */
-        [[nodiscard]] string toCommandLine() const;
-    };
-
-    /**
-     * @brief 프로세스 출력 한 줄을 받는 콜백입니다.
-     * @details 표준 에러는 표준 출력에 합쳐져 들어옵니다. 두 구현 모두 일부러 그렇게 합니다(Windows 는
-     *          `si.hStdError = hStdOutWrite`, POSIX 는 자식 프로세스에서 `dup2` 로 둘을 같은 파이프에 겁니다). 빌드 로그처럼 두
-     *          스트림이 원래 순서대로 섞여야 읽을 수 있는 출력을 다루는 것이 이 클래스의 용도이기 때문입니다. 그래서 어느 쪽에서
-     *          온 줄인지 가려낼 방법은 없습니다.
-     */
-    using ProcessOutputDelegate = Delegate<void( string_view line )>;
-
-    /** @brief 자식에게 줄 환경 변수 한 개(이름 · 값)입니다. 값이 비어도 "빈 값으로 정함" 이다. */
-    struct ProcessEnvironmentEntry
-    {
-        string _name{};
-        string _value{};
-    };
-
-    /**
-     * @brief `Process` 가 아직 도는 자식을 놓을 때(소멸 · 다시 `launch`) 하는 일입니다. 어느 쪽이든 자식을 거둔 뒤 놓는다 — 좀비를 남기지 않는다.
-     * @details 언리얼 `FProcState`(Linux)도 도는 자식의 핸들을 닫을 때 끝날 때까지 기다린다. 기다리지 않고 버릴 실행은 `Process::launchDetached`(두 번 fork — init 이 거둔다)다.
-     */
-    enum class ProcessReleaseMode : uint8
-    {
-        WaitForExit, ///< 끝날 때까지 기다린다(경고를 남긴다 — 놓기 전에 `waitForExit` · `terminate` 를 부르는 것이 보통이다)
-        Terminate,   ///< 그룹째 죽이고(`terminate`) 거둔다 — 놓는 것이 곧 취소인 자식(빌드 · 외부 도구)
-    };
-
-    /**
-     * @struct ProcessParams
-     * @brief 프로세스 생성 옵션입니다.
-     */
-    struct ProcessParams
-    {
-        string _workingFolder{};
-        bool   _bCreateWindow{ false };
-        /** @brief 자식의 표준 입력을 파이프로 연결합니다 — `writeInput` · `closeInput` 으로 씁니다. 끄면 자식의 표준 입력은 비어 있다(NUL · /dev/null). */
-        bool _bPipeStandardInput{ false };
-        /**
-         * @brief Windows 에서 자식을 새 프로세스 그룹으로 띄웁니다(`CREATE_NEW_PROCESS_GROUP`) — `requestStop` 이 그 그룹에 Ctrl+Break 를 보낼 수 있게.
-         * @details 모든 자식에 걸면 터미널의 Ctrl+C 가 자식(빌드 중인 컴파일러)에 닿지 않으므로 옵션이다. POSIX 는 늘 자기 그룹이라 무시합니다.
-         */
-        bool _bNewProcessGroup{ false };
-        /**
-         * @brief 자식 트리가 이 프로세스(부모)와 함께 끝나게 합니다 — 부모가 비정상 종료해도 자식이 고아로 남지 않는다(감사 E-15: 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 남았다).
-         * @details Windows 는 자식을 묶는 Job 에 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 를 걸어 마지막 핸들이 닫힐 때(이 `Process` 를 놓거나 부모가 죽을 때) 트리째 끝낸다.
-         *          Linux · Android 는 자식이 `PR_SET_PDEATHSIG`(SIGKILL)을 걸고, 이 `Process` 를 놓을 때도 그룹에 SIGKILL 을 보낸다 — 두 구현이 같은 뜻이다.
-         *          그 신호는 띄운 스레드를 따르므로 Linux · Android 는 주 스레드에서만 띄울 수 있고, 다른 스레드에서 띄우면 `launch` 가 오류로 거절한다
-         *          (그 밖의 POSIX 는 부모 사망 신호가 없어 놓을 때만 끝낸다). `launch` 만 받는다. `launchDetached` 는 켜면 거절한다(분리한 자식은 부모와 묶지 않는다).
-         *          언리얼 `FPlatformProcess::CreateProc` 의 `bLaunchDetached=false` 자식이 에디터 Job 에 묶이는 것과 같은 자리다.
-         */
-        bool _bEndWithParent{ false };
-        /**
-         * @brief 이 프로세스의 환경에 덮어써서 자식에게 줄 환경 변수들입니다. 비면 환경을 그대로 물려줍니다.
-         * @details `launch` 만 받는다 — `launchDetached` 는 비어 있지 않으면 거절한다(조용히 무시하지 않는다). 이름이 비었거나 `=` 를 품으면 launch 가 실패합니다.
-         *          부모 프로세스의 환경은 바뀌지 않는다(`Process::trySetEnvironment` 은 부모 전체에 새고 다른 스레드가 읽는다).
-         */
-        vector<ProcessEnvironmentEntry> _listEnvironment{};
-        /** @brief 아직 도는 자식을 놓을 때 할 일입니다(`ProcessReleaseMode`). `launchDetached` 는 쓰지 않는다(놓을 자식이 없다). */
-        ProcessReleaseMode _releaseMode{ ProcessReleaseMode::WaitForExit };
-    };
-
-    /** @brief 분리 실행한 프로세스의 id 입니다 — Windows 는 띄운 프로세스, POSIX 는 두 번 fork 한 손자(실제로 명령을 도는 쪽)의 id 다(`Process::launchDetached`). */
-    struct DetachedProcessID
-    {
-        uint32 _value{ 0 };
-    };
-
-    /**
      * @class Process
      * @brief 외부 OS 프로세스를 만들고, 표준 출력을 파이프로 받아 오고, 종료를 기다리는 클래스입니다.
      * @details 두 구현이 같은 일을 합니다. Windows 는 `CreateProcess`, POSIX 는 `fork` + `exec` 으로 자식을 만들고, 양쪽 모두
@@ -142,10 +33,121 @@ namespace sw
     class SW_API Process
     {
     public:
+        /**
+         * @struct Command
+         * @brief 띄울 실행 파일과 인자 목록입니다. `Process` 는 명령을 글 하나로 받지 않습니다 — 인자를 인용하는 일은 `Process` 안 한 곳만 합니다.
+         * @details 셸을 거치지 않습니다. POSIX 는 `execv` 로 인자 배열을 그대로 넘기고, Windows 는 `toCommandLine`(CommandLineToArgvW 규칙)으로
+         *          인용한 줄을 `CreateProcessW` 에 줍니다. 그래서 인자 안의 공백 · 따옴표 · 역슬래시 · `;` `&` `$` 는 그 인자의 글자일 뿐입니다.
+         *          예전에는 부르는 쪽이 따옴표를 손으로 붙였고(이스케이프가 빠진 자리가 여럿이었다), POSIX 는 그 글을 `sh -c` 에 넘겼다.
+         *          셸 문법(파이프 · 리디렉션 · `&&`)이 필요하면 셸을 실행 파일로 적는다(`/bin/sh` + `-c`, `cmd.exe` + `/c`) — 그때 셸 문법은 부르는 쪽 몫이다.
+         *          실행 파일은 만드는 함수가 종류를 정한다 - 절대 경로(`at`)이거나 검색 경로에서 찾을 이름(`fromSearchPath` - `cmake` · `git`)이다.
+         *          예전에는 글에 `/` 가 있는지로 경로인지 이름인지 추측했고(POSIX), Windows 는 `CreateProcessW` 가 작업 폴더까지 뒤졌다 - 상대 경로가 작업 폴더에 따라 달리 풀렸다.
+         */
+        struct SW_API Command
+        {
+            string         _executable;
+            vector<string> _listArgument;
+            uint8          _bSearchPath : 1; ///< true 면 `_executable` 은 검색 경로에서 찾을 이름, false 면 절대 경로다
+            /** @brief 빈 명령입니다(띄우면 실패한다). */
+            Command();
+
+            /** @brief 절대 경로 @p executable 을 그대로 띄우는 명령입니다(검색하지 않는다). 인자 목록을 반드시 함께 받는다 - `launch( "a b c" )` 가 컴파일되지 않게. */
+            [[nodiscard]] static Command at( const AbsolutePath& executable, vector<string> listArgument );
+            /** @brief 이름 @p executableName(`git` · `py`)을 검색 경로(PATH)에서 찾아 띄우는 명령입니다. 이름에 구분자가 있으면 띄울 때 실패한다(경로는 `at`). */
+            [[nodiscard]] static Command fromSearchPath( string_view executableName, vector<string> listArgument );
+            /**
+             * @brief 검색 경로 글 @p searchPath(플랫폼 구분자 — Windows `;`, 그 밖 `:`)의 칸마다 @p fileName 을 붙여 @p isExecutableFile 이 참인 첫 경로를 돌려줍니다. 없으면 빈 글입니다.
+             * @details 절대 경로 칸만 본다. 빈 칸 · `.` · 상대 칸은 작업 폴더 기준이라 거기 심은 실행 파일이 PATH 의 것보다 먼저 돈다(Go `os/exec.LookPath` 가 1.19 부터 거절하는 자리).
+             *          Windows 는 따옴표로 감싼 칸을 벗긴다. 두 플랫폼의 `launch` 가 이 함수 하나로 찾는다.
+             */
+            [[nodiscard]] static string findInSearchPath( string_view fileName, string_view searchPath, bool ( *isExecutableFile )( const string& path ) );
+            /**
+             * @brief 엔진 실행 파일(App · Server) @p executablePath 를 @p listArgument 로 띄우는 명령입니다. @p parent 가 자동화 실행이면 `-unattended` 를 더합니다(이미 있으면 그대로).
+             * @details 자동화 실행(`-unattended` · `-scenario` — `CommandLine::isAutomatedRun`)의 자식도 자동화 실행이어야 한다. 빠지면 자식이 사람의 실행으로 떠
+             *          사용자 설정을 읽고 사양으로 품질을 골라(WSL 의 클라이언트가 low) 서버와 합성이 갈렸고, 사람의 설정 · 세이브를 건드렸다.
+             *          엔진 자식은 이것으로만 만든다 — 엔진 자식에 `at` 을 직접 부르는 모양은 린트(code-patterns 의 engineChildCommand)가 막고, 자기 자신을 띄울 때는
+             *          `FileUtil::getExecutablePath()` 를 넘긴다(File 은 위 층이라 여기서 부르지 않는다). 엔진이 아닌 도구(Tracy · tint · 편집기)는 그 예외 표에 까닭과 함께 있다.
+             * @return 경로가 비었으면 빈 명령입니다 — 띄우기가 실패로 알린다.
+             */
+            [[nodiscard]] static Command forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> listArgument );
+
+            /** @brief 실행 파일을 포함해 CommandLineToArgvW 규칙으로 인용한 명령줄입니다. Windows 가 `CreateProcessW` 에 넘기는 글이고, 양쪽 모두 로그에 씁니다. */
+            [[nodiscard]] string toCommandLine() const;
+        };
+
+        /**
+         * @brief 프로세스 출력 한 줄을 받는 콜백입니다.
+         * @details 표준 에러는 표준 출력에 합쳐져 들어옵니다. 두 구현 모두 일부러 그렇게 합니다(Windows 는
+         *          `si.hStdError = hStdOutWrite`, POSIX 는 자식 프로세스에서 `dup2` 로 둘을 같은 파이프에 겁니다). 빌드 로그처럼 두
+         *          스트림이 원래 순서대로 섞여야 읽을 수 있는 출력을 다루는 것이 이 클래스의 용도이기 때문입니다. 그래서 어느 쪽에서
+         *          온 줄인지 가려낼 방법은 없습니다.
+         */
+        using OutputDelegate = Delegate<void( string_view line )>;
+
+        /** @brief 자식에게 줄 환경 변수 한 개(이름 · 값)입니다. 값이 비어도 "빈 값으로 정함" 이다. */
+        struct EnvironmentEntry
+        {
+            string _name{};
+            string _value{};
+        };
+
+        /**
+         * @brief `Process` 가 아직 도는 자식을 놓을 때(소멸 · 다시 `launch`) 하는 일입니다. 어느 쪽이든 자식을 거둔 뒤 놓는다 — 좀비를 남기지 않는다.
+         * @details 언리얼 `FProcState`(Linux)도 도는 자식의 핸들을 닫을 때 끝날 때까지 기다린다. 기다리지 않고 버릴 실행은 `launchDetached`(두 번 fork — init 이 거둔다)다.
+         */
+        enum class ReleaseMode : uint8
+        {
+            WaitForExit, ///< 끝날 때까지 기다린다(경고를 남긴다 — 놓기 전에 `waitForExit` · `terminate` 를 부르는 것이 보통이다)
+            Terminate,   ///< 그룹째 죽이고(`terminate`) 거둔다 — 놓는 것이 곧 취소인 자식(빌드 · 외부 도구)
+        };
+
+        /**
+         * @struct Params
+         * @brief 프로세스 생성 옵션입니다.
+         * @details 기본값은 생성자가 준다 — 중첩 형식의 선언 기본값은 바깥 클래스의 `= {}` 기본 인자에서 GCC · Clang 이 거절한다.
+         */
+        struct SW_API Params
+        {
+            string _workingFolder;
+            uint8  _bCreateWindow : 1;
+            /** @brief 자식의 표준 입력을 파이프로 연결합니다 — `writeInput` · `closeInput` 으로 씁니다. 끄면 자식의 표준 입력은 비어 있다(NUL · /dev/null). */
+            uint8 _bPipeStandardInput : 1;
+            /**
+             * @brief Windows 에서 자식을 새 프로세스 그룹으로 띄웁니다(`CREATE_NEW_PROCESS_GROUP`) — `requestStop` 이 그 그룹에 Ctrl+Break 를 보낼 수 있게.
+             * @details 모든 자식에 걸면 터미널의 Ctrl+C 가 자식(빌드 중인 컴파일러)에 닿지 않으므로 옵션이다. POSIX 는 늘 자기 그룹이라 무시합니다.
+             */
+            uint8 _bNewProcessGroup : 1;
+            /**
+             * @brief 자식 트리가 이 프로세스(부모)와 함께 끝나게 합니다 — 부모가 비정상 종료해도 자식이 고아로 남지 않는다(감사 E-15: 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 남았다).
+             * @details Windows 는 자식을 묶는 Job 에 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 를 걸어 마지막 핸들이 닫힐 때(이 `Process` 를 놓거나 부모가 죽을 때) 트리째 끝낸다.
+             *          Linux · Android 는 자식이 `PR_SET_PDEATHSIG`(SIGKILL)을 걸고, 이 `Process` 를 놓을 때도 그룹에 SIGKILL 을 보낸다 — 두 구현이 같은 뜻이다.
+             *          그 신호는 띄운 스레드를 따르므로 Linux · Android 는 주 스레드에서만 띄울 수 있고, 다른 스레드에서 띄우면 `launch` 가 오류로 거절한다
+             *          (그 밖의 POSIX 는 부모 사망 신호가 없어 놓을 때만 끝낸다). `launch` 만 받는다. `launchDetached` 는 켜면 거절한다(분리한 자식은 부모와 묶지 않는다).
+             *          언리얼 `FPlatformProcess::CreateProc` 의 `bLaunchDetached=false` 자식이 에디터 Job 에 묶이는 것과 같은 자리다.
+             */
+            uint8 _bEndWithParent : 1;
+            /**
+             * @brief 이 프로세스의 환경에 덮어써서 자식에게 줄 환경 변수들입니다. 비면 환경을 그대로 물려줍니다.
+             * @details `launch` 만 받는다 — `launchDetached` 는 비어 있지 않으면 거절한다(조용히 무시하지 않는다). 이름이 비었거나 `=` 를 품으면 launch 가 실패합니다.
+             *          부모 프로세스의 환경은 바뀌지 않는다(`trySetEnvironment` 은 부모 전체에 새고 다른 스레드가 읽는다).
+             */
+            vector<EnvironmentEntry> _listEnvironment;
+            /** @brief 아직 도는 자식을 놓을 때 할 일입니다(`ReleaseMode`). `launchDetached` 는 쓰지 않는다(놓을 자식이 없다). */
+            ReleaseMode _releaseMode;
+
+            Params();
+        };
+
+        /** @brief 분리 실행한 프로세스의 id 입니다 — Windows 는 띄운 프로세스, POSIX 는 두 번 fork 한 손자(실제로 명령을 도는 쪽)의 id 다(`launchDetached`). */
+        struct DetachedID
+        {
+            uint32 _value{ 0 };
+        };
+
         /** @brief 빈 프로세스 핸들로 만듭니다. */
         Process();
         /**
-         * @brief 파이프를 닫고 자식을 거둔 뒤 자원을 정리합니다. 아직 돌면 `ProcessParams::_releaseMode` 대로 기다리거나 죽인 뒤 거둡니다.
+         * @brief 파이프를 닫고 자식을 거둔 뒤 자원을 정리합니다. 아직 돌면 `Params::_releaseMode` 대로 기다리거나 죽인 뒤 거둡니다.
          * @details 예전에는 도는 자식을 분리했다 — POSIX 에서는 그 자식이 나중에 끝나면 이 프로세스(에디터 · 서버)가 끝날 때까지 좀비로 남았다.
          *          기다리지 않을 실행은 `launchDetached` 를 쓴다. 파이프를 먼저 닫으므로 출력에 막힌 자식은 EPIPE 로 끝난다.
          */
@@ -159,11 +161,11 @@ namespace sw
 
         /**
          * @brief 자식 프로세스를 비동기로 실행하고 입출력 파이프를 연결합니다.
-         * @param command 실행 파일과 인자(셸을 거치지 않는다 — `ProcessCommand`)
+         * @param command 실행 파일과 인자(셸을 거치지 않는다 — `Command`)
          * @param params 작업 디렉터리 등 프로세스 옵션
          * @return 프로세스를 만들었으면 true. 실행 파일이 비었거나 찾지 못하면 false 입니다(POSIX 도 셸의 127 이 아니라 여기서 진다).
          */
-        bool launch( const ProcessCommand& command, const ProcessParams& params = {} );
+        bool launch( const Command& command, const Params& params = {} );
 
         /**
          * @brief 파이프에서 다음 출력 한 줄을 읽습니다.
@@ -249,7 +251,7 @@ namespace sw
          * @return 띄웠으면 그 프로세스의 종료 코드, 띄우지 못했으면(실행 파일 없음 · 빈 명령) 명령줄이 대상인 오류입니다.
          *         예전에는 띄우기 실패도 종료 코드 -1 이라 -1 로 끝난 프로세스와 갈리지 않았고, 부르는 쪽마다 -1 을 따로 비교했다.
          */
-        [[nodiscard]] static expected<int32> execute( const ProcessCommand& command, const ProcessParams& params = {}, const ProcessOutputDelegate& onOutput = {} );
+        [[nodiscard]] static expected<int32> execute( const Command& command, const Params& params = {}, const OutputDelegate& onOutput = {} );
 
         /**
          * @brief 출력을 받지 않고 기다리지도 않고 프로세스를 띄웁니다. 띄웠으면 true 입니다(종료 코드는 볼 수 없습니다).
@@ -260,13 +262,13 @@ namespace sw
          *          좀비를 남기지 않습니다).
          * @return 띄운 프로세스의 id 입니다(`waitForDetachedExit` 로 끝을 기다릴 수 있다). 띄우지 못했으면 없음이고 이유는 로그로 남겼다.
          */
-        static optional<DetachedProcessID> launchDetached( const ProcessCommand& command, const ProcessParams& params = {} );
+        static optional<DetachedID> launchDetached( const Command& command, const Params& params = {} );
         /**
          * @brief 분리 실행한 프로세스 @p id 가 끝날 때까지 많아야 @p timeoutMilliseconds 기다립니다. 끝났거나 이미 없으면 true 입니다.
          * @details 핸들을 들지 않은 실행이라 id 로 찾는다. 끝난 뒤 같은 id 를 다른 프로세스가 받으면 그것을 기다릴 수 있다(짧게 기다리는 테스트 · 도구만 쓴다).
          *          Windows 는 `OpenProcess( SYNCHRONIZE )` 의 대기, POSIX 는 pidfd 의 `poll` 이다(손자는 제 자식이 아니라 `waitpid` 로 기다릴 수 없다).
          */
-        [[nodiscard]] static bool waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds );
+        [[nodiscard]] static bool waitForDetachedExit( DetachedID id, uint32 timeoutMilliseconds );
 
         /**
          * @brief 기본 브라우저로 @p url 을 엽니다. 기다리지 않습니다. 띄웠으면 true, `isOpenableURL` 이 거절하거나 띄우지 못하면 오류를 남기고 false 입니다.
@@ -301,14 +303,14 @@ namespace sw
         /**
          * @brief 이 프로세스가 쓸 수 있는 논리 프로세서 수입니다(최소 1). 워커 풀 크기와 사양 조사는 이 값을 씁니다.
          * @details `std::thread::hardware_concurrency` 는 기계 전체를 세어 친화도 · Job Object(부하 검증의 하드웨어 흉내 `py -3 -m Scripts load`) ·
-         *          컨테이너 CPU 몫을 보지 못한다. Windows 는 프로세스 친화도 마스크의 비트 수를 Job Object CPU 속도 제한(`JobObjectLimit::readProcessorLimit`)으로, 리눅스 · Android 는 `sched_getaffinity` 의 비트 수를 컨트롤 그룹 CPU 몫
-         *          (`ControlGroup::readProcessorLimit`)으로 자른 값이고, 못 읽으면 기계 전체 값이다. 몫을 읽으려고 스레드 형식(Core 층 1)이 아니라 여기 둔다.
+         *          컨테이너 CPU 몫을 보지 못한다. Windows 는 프로세스 친화도 마스크의 비트 수를 Job Object CPU 속도 제한(`JobObjectLimit::findProcessorLimit`)으로, 리눅스 · Android 는 `sched_getaffinity` 의 비트 수를 컨트롤 그룹 CPU 몫
+         *          (`ControlGroup::findProcessorLimit`)으로 자른 값이고, 못 읽으면 기계 전체 값이다. 몫을 읽으려고 스레드 형식(Core 층 1)이 아니라 여기 둔다.
          */
         static uint32 getUsableProcessorCount();
         /**
-         * @brief OS 가 이 프로세스에 건 메모리 한도(바이트)입니다. Windows 는 Job Object(`JobObjectLimit::readMemoryLimit`), 리눅스 · Android 는 컨트롤 그룹
-         *        (`ControlGroup::readMemoryLimit`)이고, 웹이거나 한도가 없으면 비어 있다. 사양 조사가 물리 메모리와 작은 쪽을 고른다.
-         * @details `getUsableProcessorCount` 와 같은 자리다. 플랫폼마다 한도를 읽는 형식이 달라도 부르는 쪽은 이것 하나만 부른다.
+         * @brief OS 가 이 프로세스에 건 메모리 한도(바이트)입니다. Windows 는 Job Object, 리눅스 · Android 는 컨트롤 그룹(`ControlGroup::findMemoryLimit`)이고,
+         *        웹이거나 한도가 없으면 비어 있다. 사양 조사가 물리 메모리와 작은 쪽을 고른다.
+         * @details `getUsableProcessorCount` 와 같은 자리다. 플랫폼마다 한도를 읽는 길이 달라도 부르는 쪽은 이것 하나만 부른다.
          */
         [[nodiscard]] static optional<uint64> readMemoryLimit();
 
@@ -366,13 +368,64 @@ namespace sw
     private:
         friend struct ProcessTestAccess; ///< 테스트만 비공개 멤버를 본다
 
+        /**
+         * @struct ControlGroup
+         * @brief 리눅스 컨트롤 그룹(cgroup v2 · v1)이 이 프로세스에 건 메모리 한도와 CPU 몫을 판정합니다(모두 static).
+         * @details 컨테이너(도커 `--memory` · `--cpus`)와 Android 앱 프로세스는 기계 전체보다 작은 한도 안에서 돈다. `sysconf( _SC_PHYS_PAGES )` · 친화도 마스크는 그 한도를 보지 못한다.
+         *          JVM(`UseContainerSupport`) · .NET 이 같은 파일을 같은 차례로 읽는다. 판정은 파일 읽기를 함수로 받아 플랫폼과 무관하고 단위 테스트가 가짜 파일로 부른다.
+         *          이 프로세스의 파일을 읽는 쪽은 `PosixProcess.cpp` 의 `readMemoryLimit` · `getUsableProcessorCount` 다.
+         */
+        struct SW_API ControlGroup
+        {
+            /** @brief 파일 하나를 통째로 읽는 델리게이트입니다(`readKernelFile` 꼴). `Read` 가 아니면 그 파일을 건너뛴다. */
+            using ReadFileDelegate = Delegate<ReadResult( string_view path, string& outText )>;
+
+            /**
+             * @brief `/proc/self/cgroup` 글 @p procSelfText 에서 메모리 컨트롤러의 그룹을 찾고, 그 그룹부터 마운트 뿌리까지 한도 파일을 읽어 가장 작은 값을 고릅니다.
+             * @details v1 줄(`4:memory:/docker/id`, 컨트롤러는 쉼표로 묶일 수 있다)이 있으면 `/sys/fs/cgroup/memory/<그룹>/memory.limit_in_bytes`, 없으면 v2 줄
+             *          (`0::/그룹`)의 `/sys/fs/cgroup/<그룹>/memory.max` 다. 두 판이 섞인 구성은 v2 줄이 함께 있어도 컨트롤러가 v1 에 붙어 있다.
+             *          부모 그룹 한도도 이 프로세스에 걸려 위로 올라가며 본다. 도커 v1 은 호스트 쪽 경로(`/docker/<id>`)가 적히지만 컨테이너 안의 마운트 뿌리가
+             *          곧 그 그룹이라, 없는 파일은 건너뛰고 뿌리에서 읽는다. `max` 는 한도 없음이다.
+             * @return 가장 작은 한도(바이트)입니다. 하나도 못 읽으면 비어 있다. v1 의 "한도 없음" 은 아주 큰 수라 부르는 쪽이 물리 메모리와 작은 쪽을 고른다.
+             */
+            [[nodiscard]] static optional<uint64> findMemoryLimit( string_view procSelfText, const ReadFileDelegate& readFile );
+
+            /**
+             * @brief @p procSelfText 에서 CPU 컨트롤러의 그룹을 찾고, 그 그룹부터 마운트 뿌리까지 몫 / 주기를 읽어 가장 작은 몫을 올림한 프로세서 수를 고릅니다(최소 1).
+             * @details v1 은 `/sys/fs/cgroup/cpu/<그룹>/cpu.cfs_quota_us` · `cpu.cfs_period_us`(몫 -1 은 제한 없음), v2 는 `/sys/fs/cgroup/<그룹>/cpu.max`
+             *          (`<몫> <주기>`, 몫 `max` 는 제한 없음)다. 그룹 찾기 · 위로 오르기는 `findMemoryLimit` 과 같다.
+             * @return 몫이 걸린 그룹이 없으면 비어 있다. 친화도 수와 작은 쪽을 고르는 것은 부르는 쪽(`getUsableProcessorCount`)이다.
+             */
+            [[nodiscard]] static optional<uint32> findProcessorLimit( string_view procSelfText, const ReadFileDelegate& readFile );
+        };
+
+        /**
+         * @struct JobObjectLimit
+         * @brief Windows Job Object 가 이 프로세스에 건 CPU 속도 제한을 판정합니다(모두 static).
+         * @details 리눅스 컨트롤 그룹(`ControlGroup`)과 같은 자리다. 부하 검증의 하드웨어 흉내 · 컨테이너 · 작업 스케줄러가 Job Object 로 메모리와 CPU 를 묶는다.
+         *          .NET 6 은 `Environment.ProcessorCount` 와 GC 힙 한도에서 같은 값을 같은 식으로 읽고, 언리얼 `NumberOfCores` 는 하드웨어 코어 수라 읽지 않는다.
+         *          비율을 프로세서 수로 바꾸는 판정은 플랫폼과 무관해 단위 테스트가 가짜 값으로 부른다. Job 을 읽는 쪽은 `WindowsProcess.cpp` 의 `readMemoryLimit` · `getUsableProcessorCount` 다.
+         */
+        struct SW_API JobObjectLimit
+        {
+            /** @brief CPU 속도 제한의 100 % 값입니다(`CpuRate` · `MaxRate` 단위는 기계 전체 주기의 1/100 퍼센트). */
+            static constexpr uint32 kFullCPURate = 10000;
+
+            /**
+             * @brief 기계 전체 주기에 대한 CPU 속도 제한 @p cpuRate 가 프로세서 @p totalProcessorCount 개 중 몇 개 몫인지 올림해 셉니다(최소 1).
+             * @details 비율은 코어 하나의 몫이 아니고 기계 전체의 몫이다. 16 코어에서 5000 은 8 개다.
+             * @return 제한이 없거나(0) 기계 전체 이상이면 비어 있다. 친화도 수와 작은 쪽을 고르는 것은 부르는 쪽이다.
+             */
+            [[nodiscard]] static optional<uint32> findProcessorLimit( uint32 cpuRate, uint32 totalProcessorCount );
+        };
+
         void shutdown();
         /** @brief 이동 생성 · 이동 대입이 칸을 맞바꾸는 한 곳입니다. 칸을 더하면 여기만 고친다. */
         void swapWith( Process& other ) noexcept;
         /** @brief 두 플랫폼의 `launch` 가 띄우기 전에 함께 보는 조건(빈 실행 파일 · 잘못된 환경 이름)입니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool validateLaunchRequest( const ProcessCommand& command, const ProcessParams& params );
+        [[nodiscard]] static bool validateLaunchRequest( const Command& command, const Params& params );
         /** @brief `launchDetached` 의 조건입니다. 분리 실행이 받지 않는 옵션(부모와 함께 끝내기 · 환경 덮어쓰기)을 거절한 뒤 `validateLaunchRequest` 를 본다. */
-        [[nodiscard]] static bool validateDetachedLaunchRequest( const ProcessCommand& command, const ProcessParams& params );
+        [[nodiscard]] static bool validateDetachedLaunchRequest( const Command& command, const Params& params );
         /** @brief (플랫폼) 출력 파이프에서 바이트를 @p capacity 까지 읽습니다. 끝(EOF · 닫힘)이면 0 입니다. 읽을 것이 올 때까지 막힌다. */
         [[nodiscard]] size_t readOutputBytes( utf8* pBuffer, size_t capacity );
         /** @brief (플랫폼) `isOpenableURL` 을 통과한 @p url 을 기본 브라우저로 엽니다. */
@@ -385,7 +438,7 @@ namespace sw
         [[nodiscard]] static bool isOpenableURL( string_view url );
         /** @brief 자식의 표준 입력을 닫습니다(자식은 EOF 를 받는다). 두 번 불러도 됩니다. */
         void closeInput();
-        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_listEnvironment`)가 이것 하나로 본다. */
+        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`Params::_listEnvironment`)가 이것 하나로 본다. */
         [[nodiscard]] static bool isValidEnvironmentName( string_view name );
 
     private:
@@ -400,9 +453,9 @@ namespace sw
          *        계약이고(`ModuleCompiler::cancel` · 테스트의 자식 시한), `waitForExit` 은 거둔 뒤 이것을 0 으로 쓴다(보통 정수면 ThreadSanitizer 가
          *        두 스레드의 쓰기를 짚는다).
          */
-        atomic<int32>      _processID;
-        ProcessReleaseMode _releaseMode;      ///< 아직 도는 자식을 놓을 때 할 일(`launch` 의 옵션)
-        bool               _bNewProcessGroup; ///< `requestStop` 이 보낼 수 있는 자식인가(Windows) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`ProcessParams::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(`swapWith` 가 칸마다 맞바꾼다 — 비트 필드는 참조로 맞바꿀 수 없다)
+        atomic<int32> _processID;
+        ReleaseMode   _releaseMode;      ///< 아직 도는 자식을 놓을 때 할 일(`launch` 의 옵션)
+        bool          _bNewProcessGroup; ///< `requestStop` 이 보낼 수 있는 자식인가(Windows) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+        bool          _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`Params::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(`swapWith` 가 칸마다 맞바꾼다 — 비트 필드는 참조로 맞바꿀 수 없다)
     };
 } // namespace sw
