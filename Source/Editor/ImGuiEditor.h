@@ -182,9 +182,7 @@ namespace sw::editor
         /// @brief 이번 프레임에 그릴 그리기 목록(메인 · 캡처 · 보조 창)입니다. 렌더 스레드 전용이며 present 훅이 프레임마다 다시 채운다 — 저장소를 남겨 할당하지 않는다.
         vector<ImDrawData*> _listFrameDrawData;
         /// @brief 이번 프레임에 그릴 스냅샷 칸입니다. 렌더 스레드 전용 — `prepareRender` 가 집고(`DrawSnapshotHandoff::beginRender`) `render` 가 그린다. 집지 않았으면 무효입니다.
-        uint32       _renderSlot;
-        Subscription _closeQuery; ///< 창의 닫기 확인 칸 구독(단계 `WindowCloseQuery`)
-        Subscription _fileDrop;   ///< 창의 OS 파일 끌어 놓기 칸 구독(단계 `WindowCloseQuery`)
+        uint32 _renderSlot;
 
         EditorRegistrationScopes<EditorGameStepRegistration>  _gameStepScopes;  ///< 게임 단계 줄별 계측 구간(게임 스레드)
         EditorRegistrationScopes<EditorFrameStepRegistration> _frameStepScopes; ///< UI 단계 줄별 계측 구간(UI 스레드)

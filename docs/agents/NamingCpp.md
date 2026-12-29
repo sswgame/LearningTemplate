@@ -77,7 +77,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `…Controller` | 흐름 · 상태 기계 하나(`ModuleHotReloadController`). `…Manager` 가 아니다 |
 | `…Registration` | 등록 목록에 이어 붙는 정적 레코드(이름 · 순서 · 생성 함수) |
 | `…AutoRegister` | 등록을 더하고(모듈 이미지 안이면 모듈 등록이 붙일 때, 밖이면 만들 때) 떼거나 파괴될 때 지우는 정적 객체(`StaticAutoRegister` · `ModuleObjectAutoRegister`) |
-| `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`DelegateSlot::bind` · `ObserverSlot::bind` · 이벤트 구독) |
+| `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`ObserverSlot::bind` · 이벤트 구독) |
 | `Scoped…` | 만들 때 걸고 파괴될 때 푸는 RAII 객체(`ScopedLock`). 꼬리 `…Scope` 는 적용 범위 개념(`PackRuleScope`)만, `…Guard` 는 검증 보초만 |
 | `I…Listener` · `I…Sink` · `I…Hook` | 알림을 받는 인터페이스. 상태 변화 알림은 `…Listener`, 값을 흘려 넣는 출력은 `…Sink`, 확장점은 `…Hook`. 받는 능력의 계약은 `I…able` · `I…Collector`(`IHittable` · `IItemCollector`). `Observer` · `Receiver` · `Callback` 은 인터페이스 꼬리로 쓰지 않는다(델리게이트 형식은 `…Delegate`) |
 | `…Backend` | 인터페이스의 플랫폼 · 라이브러리 구현 |
@@ -209,7 +209,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` |
 | 형식 끝말: 리플렉션으로 읽는 칸 묶음 `Params`(`Fields` 는 칸 자체를 다루는 도구만), 비동기 일 하나 `Job`, 결과 `Result`, 테스트 조립 `Fixture`(`Rig` 은 애니메이션 리그만) |
 | `Reply` 는 키트 응답 본문, `OnlineResponse` 는 전송 봉투. `Since` 는 시간을 세는 칸만 |
-| 저작 정의는 `Def` 하나. 값의 갈래(무엇인가)를 고르는 열거형과 그 값을 든 멤버 · 인자 · 지역 · 데이터 속성은 `…Type`(`LightType` · `_type` · `getType` · `type=`), 동작 방식(어떻게 하는가)은 `…Mode`(`PackPatchMode`)다 — 언리얼 `ELightComponentType` · `EBlendMode`, 유니티 `LightType` · `ForceMode`, Godot `Variant::Type`. `Kind` 는 쓰지 않는다(강제: `_scopedWords` 의 `kind` — Source · Test 의 식별자만, 문자열과 스크립트로 넓히지 않는다. 사용자 결정 2026-12-29). `Type` 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 `…Category`(`ContainerCategory` 옆에 형식 이름 `_containerType` 이 있다). 바깥 API 철자(libclang `CXCursorKind` 와 필드 `kind`, 그것을 든 지역 `cursorKind` · `typeKind`)와 포커 족보(`FourOfAKind`)만 남긴다 |
+| 저작 정의는 `Def` 하나. 값의 갈래(무엇인가)를 고르는 열거형과 그 값을 든 멤버 · 인자 · 지역 · 데이터 속성은 `…Type`(`LightType` · `_type` · `getType` · `type=`), 동작 방식(어떻게 하는가)은 `…Mode`(`PackPatchMode`)다 — 언리얼 `ELightComponentType` · `EBlendMode`, 유니티 `LightType` · `ForceMode`, Godot `Variant::Type`. `Kind` 는 쓰지 않는다(강제: `_scopedWords` 의 `kind`. Source · Test 에 이어 Scripts · cmake · Tools 의 식별자까지 막는다 — 사용자 결정 2026-12-30, 린트를 넓히는 일은 NEXT 2 절. 문자열은 넣지 않는다: VS Code API · clang AST 의 철자가 있다). `Type` 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 `…Category`(`ContainerCategory` 옆에 형식 이름 `_containerType` 이 있다). 바깥 API 철자(libclang `CXCursorKind` 와 필드 `kind`, 그것을 든 지역 `cursorKind` · `typeKind`)와 포커 족보(`FourOfAKind`)만 남긴다 |
 | 읽기 · 쓰기 동사는 원본 종류를 넣고 짝을 맞춘다: `loadFromAsset` · `loadFromFile`/`saveToFile` · `loadFromDetachedText`(에셋 id 없는 글 — 되돌리기 · 붙여넣기 · 미리 보기)/`saveToString`. `read*`/`write*` 는 바이트 스트림 · Archive, `parse*` 는 글 → 스칼라만. `createGameObject` ↔ `destroyGameObject` |
 | 에디터 창 하나의 상태 · 명령은 `<창>ViewModel`(폴더 `Model/`), 문서 사본과 편집 연산은 `<문서>EditModel`([EditorUI](EditorUI.md)). 뷰포트 기즈모 · 핸들 · 브러시의 상태 · 명령도 `…ViewModel` 이고 `…Edit` 끝말은 쓰지 않는다. `Document` 는 메모리에 든 파일 내용만 |
 | 실행 중 바꿔 끼우기는 `HotReload`(모듈 · 셰이더 · 설정 · 에셋 — `Live` 는 `LiveOps` 만). 망 상태 흉내는 `NetEmulation`. 로그 창은 `OutputLog`, 명령 입력은 `DevConsole`. 속성 그리드 위젯 · 행 그리기 확장은 `PropertyGrid*` · `IPropertyDrawer`, 패널만 `Inspector` |

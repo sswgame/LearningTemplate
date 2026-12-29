@@ -420,8 +420,6 @@ namespace sw::editor
         , _pUICapture{ nullptr }
         , _listFrameDrawData{}
         , _renderSlot{ DrawSnapshotHandoff::kInvalidSlot }
-        , _closeQuery{}
-        , _fileDrop{}
         , _gameStepScopes{}
         , _frameStepScopes{}
         , _panelDump{}
@@ -763,23 +761,23 @@ namespace sw::editor
 
     bool ImGuiEditor::initializeWindowCloseQuery()
     {
-        // 창의 닫기 확인 칸은 주인이 하나다 — 이 단계가 구독을 쥐고, 내려갈 때 이 에디터가 건 것만 놓는다(창이 먼저 사라졌으면 구독은 이미 무효다).
-        _closeQuery = _pWindow->registerCloseQueryHandler( SW_DELEGATE_METHOD( WindowCloseQueryDelegate, &ImGuiEditor::onWindowCloseQuery, this ) );
-        // OS 파일 끌어 놓기도 창의 칸 하나다 — 같은 수명(에디터 범위 뒤 · 앞)으로 쥔다. 받는 창(콘텐츠 브라우저)은 `EditorFileDrop` 에서 꺼낸다.
-        _fileDrop = _pWindow->registerFileDropHandler( SW_DELEGATE_LAMBDA( WindowFileDropDelegate, []( const WindowFileDropEvent& event )
+        // 창의 닫기 확인 칸은 주인이 하나다 — 이 단계가 걸고, 내려갈 때 뗀다.
+        _pWindow->registerCloseQueryHandler( SW_DELEGATE_METHOD( WindowCloseQueryDelegate, &ImGuiEditor::onWindowCloseQuery, this ) );
+        // OS 파일 끌어 놓기도 창의 칸 하나다 — 같은 수명(에디터 범위 뒤 · 앞)으로 건다. 받는 창(콘텐츠 브라우저)은 `EditorFileDrop` 에서 꺼낸다.
+        _pWindow->registerFileDropHandler( SW_DELEGATE_LAMBDA( WindowFileDropDelegate, []( const WindowFileDropEvent& event )
         { EditorFileDrop::post( event ); } ) );
         return true;
     }
 
     void ImGuiEditor::shutdownWindowCloseQuery()
     {
-        _fileDrop.reset();
-        _closeQuery.reset();
         // 선택 조회(②): 종료 경로 - 창이 이미 닫혔으면 되돌릴 제목도 없다.
         MainWindowSubsystem* pWindowHost   = editor::EditorSubsystem::findSubsystem<MainWindowSubsystem>();
         GenericWindow*       pActiveWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pActiveWindow == nullptr )
             return;
+        pActiveWindow->unregisterFileDropHandler();
+        pActiveWindow->unregisterCloseQueryHandler();
         // 에디터를 종료하면 창 제목은 팩 설정 그대로 돌아간다. 창 제목의 출처는 팩 설정(`<Engine _windowTitle>`) 하나뿐이다.
         // 평소 제목만 돌린다 — 창에 거는 일은 엔진이 다음 프레임 끝에 한다(창 제목을 거는 길은 하나).
         pWindowHost->setBaseTitle( editor::EditorSubsystem::getSubsystem<const PackEngineSettings>()._windowTitle ); // 창이 살아 있으면 팩 설정도 있다

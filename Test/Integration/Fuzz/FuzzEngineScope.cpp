@@ -29,7 +29,6 @@ namespace sw
                 : _host{}
                 , _engine{}
                 , _listLoadedModule{}
-                , _unloadSubscription{}
                 , _bEngineStarted{ SW_FALSE }
             {
             }
@@ -54,7 +53,7 @@ namespace sw
                     SW_LOW_LEVEL_ERROR( "[Fuzz] host scope failed: %s", _host.getError().c_str() );
                     return false;
                 }
-                _unloadSubscription = moduleLoader.registerScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );
+                moduleLoader.registerScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );
                 utf8* arrArgument[] = { pProgramName, nullptr };
                 _bEngineStarted     = SW_TRUE;
                 return _engine.initialize( 1, arrArgument, EngineSubsystemHost::kServer, &_host );
@@ -99,7 +98,6 @@ namespace sw
             SubsystemCollection   _host;
             Engine                _engine;
             vector<ModuleLibrary> _listLoadedModule; ///< 올린 순서
-            Subscription          _unloadSubscription;
             uint8                 _bEngineStarted;
         };
     } // namespace

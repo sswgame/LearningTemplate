@@ -11,7 +11,7 @@
  *       등록 내용 자체(`releaseSubscription`)는 출처가 자기 잠금으로 지킨다. 출처의 소멸과 다른 스레드의 구독 해제는 겹쳐도 된다 — 잠금은 블록에 있어
  *       출처보다 오래 살고, 출처의 닫기(`closeSubscriptions`)는 이미 시작한 해제가 끝날 때까지 기다리며 그 뒤의 해제는 아무것도 부르지 않는다.
  *       전체 비우기(`detachAllSubscriptions`)는 기다리지 않는다(출처는 산다 — 진행 중인 해제는 출처의 잠금이 지킨다).
- *       출처 이동은 한 스레드 형식(`MulticastDelegate` · `DelegateSlot`)만 한다 — 여러 스레드 출처는 이동이 지워져 있다.
+ *       출처 이동은 한 스레드 형식(`MulticastDelegate`)만 한다 — 여러 스레드 출처는 이동이 지워져 있다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

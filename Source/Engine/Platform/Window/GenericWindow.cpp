@@ -92,7 +92,7 @@ namespace sw
             return;
         _bResizePending = SW_FALSE;
         if ( _onResize.isBound() )
-            _onResize.get()( _width, _height );
+            _onResize( _width, _height );
     }
 
     void GenericWindow::updateModalLoop()
@@ -101,7 +101,7 @@ namespace sw
         if ( bUpdateBlocked || _onModalLoopUpdate.isBound() == false )
             return;
         _bInModalLoopUpdate = SW_TRUE;
-        _onModalLoopUpdate.get()();
+        _onModalLoopUpdate();
         _bInModalLoopUpdate = SW_FALSE;
     }
 
@@ -129,7 +129,7 @@ namespace sw
             return;
         _lifecycleListeners.broadcast( event ); // 입력 · 오디오가 먼저 멈춘다 — 표면은 렌더러가 마지막에 놓는다
         if ( _onLifecycle.isBound() )
-            _onLifecycle.get()( event );
+            _onLifecycle( event );
     }
 
     void GenericWindow::advanceLifecycleTick()
@@ -194,7 +194,7 @@ namespace sw
         event.setNativeWindow( getSurfaceType(), getNativeHandle() );
         event._message = NativeWindowEvent::kMessageTextInput;
         event._lParam  = reinterpret_cast<intptr_t>( &input );
-        (void)_customHandler.get()( event ); // 글은 소비되어도 창이 달리 할 일이 없다
+        (void)_customHandler( event ); // 글은 소비되어도 창이 달리 할 일이 없다
     }
 
     void GenericWindow::dispatchPlatformInput( const PlatformInputEvent& input )
@@ -205,13 +205,13 @@ namespace sw
         event.setNativeWindow( getSurfaceType(), getNativeHandle() );
         event._message = NativeWindowEvent::kMessagePlatformInput;
         event._lParam  = reinterpret_cast<intptr_t>( &input );
-        (void)_customHandler.get()( event ); // 받은 쪽이 먹었는지는 창이 할 일을 바꾸지 않는다
+        (void)_customHandler( event ); // 받은 쪽이 먹었는지는 창이 할 일을 바꾸지 않는다
     }
 
     void GenericWindow::dispatchFileDrop( const WindowFileDropEvent& event )
     {
         if ( _onFileDrop.isBound() )
-            _onFileDrop.get()( event );
+            _onFileDrop( event );
     }
 
     void GenericWindow::setMinimumClientSize( uint32 width, uint32 height )
@@ -383,7 +383,7 @@ namespace sw
     {
         if ( _bShouldClose == SW_TRUE )
             return true;
-        if ( _closeQuery.isBound() && _closeQuery.get()() == false )
+        if ( _closeQuery.isBound() && _closeQuery() == false )
             return false;
         _bShouldClose = SW_TRUE;
         return true;

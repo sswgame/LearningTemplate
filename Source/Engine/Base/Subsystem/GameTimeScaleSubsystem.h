@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Delegate/DelegateSlot.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -79,13 +79,19 @@ namespace sw
          */
         RealSeconds getUnscaledDeltaTime() const;
         /**
-         * @brief 걸음 처리기를 겁니다. 칸은 하나이고(이미 차 있으면 단언) 돌려준 구독이 풀리면 빕니다.
+         * @brief 걸음 처리기를 겁니다. 칸은 하나이고(이미 차 있으면 단언) 건 쪽이 `unregisterStepHandler` 로 뗀다.
          * @details 자동화 실행기가 건다. 배속 프레임의 걸음을 시나리오 프레임으로 세고, 붙잡은 조건이 선 걸음에서 프레임을 닫아 1 배속과 같은 걸음에서 놓는다.
          *          처리기가 없으면 배속은 걸음을 모두 돈다(플레이어가 건 배속).
          */
-        [[nodiscard]] Subscription registerStepHandler( GameStepHandlerDelegate handler ) { return _stepHandler.bind( std::move( handler ) ); }
+        void registerStepHandler( GameStepHandlerDelegate handler )
+        {
+            SW_ASSERT( _stepHandler.isBound() == false );
+            _stepHandler = std::move( handler );
+        }
+        /** @brief 걸음 처리기 칸을 비웁니다. */
+        void unregisterStepHandler() { _stepHandler = {}; }
         /** @brief 배속 프레임의 앞 걸음 하나가 씬 진행까지 끝났습니다(호스트 루프가 걸음마다 부른다). 걸린 처리기의 답이고, 처리기가 없으면 이어 돕니다. */
-        [[nodiscard]] GameStepFlow notifyStepEnded() const { return _stepHandler.isBound() ? _stepHandler.get()() : GameStepFlow::Continue; }
+        [[nodiscard]] GameStepFlow notifyStepEnded() const { return _stepHandler.isBound() ? _stepHandler() : GameStepFlow::Continue; }
 
     private:
         /** @brief 정지 요청 하나의 구독이 풀렸습니다(@p reason 은 `GamePauseReason`). */
@@ -101,9 +107,9 @@ namespace sw
         atomic<uint32> _worldTimeShareCount;                         ///< 시간을 함께 쓰는 쪽의 수(`shareWorldTime`)
         float32        _unscaledDeltaSeconds;                        ///< 이번 프레임의 실제 경과(-1 = 아직 적지 않았다)
         /** @brief 배속 프레임의 걸음 처리기입니다(`registerStepHandler`). 비어 있으면 걸음을 모두 돈다. */
-        DelegateSlot<GameStepHandlerDelegate> _stepHandler;
-        SubscriptionList<>                    _pauseSubscriptions;
-        SubscriptionList<>                    _worldTimeShareSubscriptions;
+        GameStepHandlerDelegate _stepHandler;
+        SubscriptionList<>      _pauseSubscriptions;
+        SubscriptionList<>      _worldTimeShareSubscriptions;
 
         SW_SUBSYSTEM_SLOT( GameTimeScaleSubsystem, Required, GameVisible );
     };

@@ -4,7 +4,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Delegate/DecoratorChain.h"
-#include "Core/Delegate/DelegateSlot.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
@@ -34,13 +34,13 @@ namespace
         }
     };
 
-    /** @brief 붙이기 함수가 쥐는 관찰자 칸과 되돌린 횟수입니다. 붙이기 함수는 함수 포인터라 상태를 파일 범위에 둔다. */
+    /** @brief 붙이기 함수가 구독하는 관찰자 목록과 되돌린 횟수입니다. 붙이기 함수는 함수 포인터라 상태를 파일 범위에 둔다. */
     struct DevFeatureTestState
     {
-        static inline sw::DelegateSlot<sw::Delegate<void()>> s_observerSlot{};
-        static inline int32                                  s_attachCount  = 0;
-        static inline int32                                  s_cleanupCount = 0;
-        static inline int32                                  s_lastAttached = 0; ///< 마지막으로 붙은 판(1 = 옛 이미지, 2 = 새 이미지)
+        static inline sw::MulticastDelegate<void()> s_observers{};
+        static inline int32                         s_attachCount  = 0;
+        static inline int32                         s_cleanupCount = 0;
+        static inline int32                         s_lastAttached = 0; ///< 마지막으로 붙은 판(1 = 옛 이미지, 2 = 새 이미지)
 
         static void reset()
         {
@@ -53,7 +53,7 @@ namespace
         {
             ++s_attachCount;
             s_lastAttached = version;
-            cleanupList.addCleanup( s_observerSlot.bind( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() {} ) ) );
+            cleanupList.addCleanup( s_observers.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() {} ) ) );
             cleanupList.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []()
             { ++s_cleanupCount; } ) );
             return true;
@@ -88,7 +88,7 @@ namespace
     const sw::DevFeatureRegistration kValidationLayer{ "ValidationLayer", &attachValidationLayer };
 } // namespace
 
-// 등록하면 붙고, 구독을 놓으면(기능 DLL 이 내려가거나 매니페스트에서 빠져 올라오지 않으면) 쥔 관찰자 · 되돌릴 일이 모두 풀린다.
+// 등록하면 붙고, 구독을 놓으면(기능 DLL 이 내려가거나 매니페스트에서 빠져 올라오지 않으면) 쥔 관찰자 구독 · 되돌릴 일이 모두 풀린다.
 SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnRegisterAndReleasesOnUnregister )
 {
     DevFeatureTestState::reset();
@@ -97,11 +97,11 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnRegisterAndReleasesOnUnregister 
     sw::Subscription registration = registry.subscribeEntry( &kOldImage );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_TRUE( DevFeatureRegistrySubsystemTestAccess::isAttached( registry, "probe" ) );
-    SW_EXPECT_TRUE( DevFeatureTestState::s_observerSlot.isBound() );
+    SW_EXPECT_TRUE( DevFeatureTestState::s_observers.isBound() );
     SW_EXPECT_EQUAL( size_t{ 2 }, registry.getCleanupCount() );
     registration.reset();
     SW_EXPECT_FALSE( DevFeatureRegistrySubsystemTestAccess::isAttached( registry, "Probe" ) );
-    SW_EXPECT_FALSE( DevFeatureTestState::s_observerSlot.isBound() );
+    SW_EXPECT_FALSE( DevFeatureTestState::s_observers.isBound() );
     SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getCleanupCount() );
 }
@@ -142,7 +142,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, ReloadReattachesWithTheNewImage )
     SW_REQUIRE_TRUE( newRegistration.isActive() );
     SW_EXPECT_EQUAL( 2, DevFeatureTestState::s_lastAttached );
     SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
-    SW_EXPECT_TRUE( DevFeatureTestState::s_observerSlot.isBound() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, DevFeatureTestState::s_observers.getCount() ); // 옛 판의 구독은 풀렸다
     newRegistration.reset();
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getAttachedCount() );
 }
@@ -159,7 +159,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, ShutdownDoesNotReattach )
     sw::Subscription otherRegistration = registry.subscribeEntry( &kOther );
     SW_REQUIRE_TRUE( otherRegistration.isActive() );
     registry.shutdownSubsystem();
-    SW_EXPECT_FALSE( DevFeatureTestState::s_observerSlot.isBound() );
+    SW_EXPECT_FALSE( DevFeatureTestState::s_observers.isBound() );
     otherRegistration.reset();
     SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_attachCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getAttachedCount() );
@@ -180,7 +180,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnlyWhileTheEngineRuns )
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.getAttachTotal() );
 
     registry.setEngineRunning( false );
-    SW_EXPECT_FALSE( DevFeatureTestState::s_observerSlot.isBound() );
+    SW_EXPECT_FALSE( DevFeatureTestState::s_observers.isBound() );
     SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
 
     registry.setEngineRunning( true );

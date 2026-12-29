@@ -90,7 +90,6 @@ namespace sw
         unique_ptr<ShaderRecompiler>     _shaderRecompiler;
         shared_ptr<RendererReloadSignal> _pRendererReload;          ///< `subscribeRendererReload` 의 구독들
         Subscription                     _keptPreviousSubscription; ///< 주 렌더러 PSO 저장소의 되돌림 알림 구독(백엔드 교체로 다시 서면 다시 건다)
-        Subscription                     _recompiledSubscription;   ///< 재컴파일 알림 칸 구독(재컴파일기가 먼저 사라지면 무효가 된다)
         ShaderCompileRetrySubscription   _compileRetryRegistration; ///< 다시 컴파일 창 등록. 백엔드 교체로 다시 서도 그대로 둔다(만들 때 한 번 건다)
         const FrameRendererSubsystem&    _frameRendererSubsystem;
         const RenderThreadSubsystem&     _renderThreadSubsystem;

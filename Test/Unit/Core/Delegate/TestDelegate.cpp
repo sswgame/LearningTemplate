@@ -4,7 +4,6 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Delegate/WeakRef.h"
@@ -1349,59 +1348,6 @@ SW_TEST_CASE( DelegateTest, WeakRefEmptiesWhenTheTargetIsDestroyed )
     }
     SW_EXPECT_NULL( reference.get() );
     reference.reset(); // 사라진 출처를 부르지 않아야 한다(ASan 이 잡는다)
-}
-
-/**
- * @brief [DelegateTest] DelegateSlot 의 rebind 는 앞 값을 갈아 끼우고 앞 구독을 무효로 만든다 — 앞 구독이 늦게 풀려도 새 값이 남는다. clear 는 칸과 구독을 함께 비운다
- * @details 핫 리로드에서 새 인스턴스가 옛 인스턴스보다 먼저 거는 순서다(ModuleHotReloadManager 의 모듈 창구 · 워커 비우기 칸).
- */
-SW_TEST_CASE( DelegateTest, DelegateSlotRebindKeepsTheLaterOwner )
-{
-    int32                    first  = 1;
-    int32                    second = 2;
-    sw::DelegateSlot<int32*> slot;
-    sw::Subscription         older = slot.bind( &first );
-    sw::Subscription         newer = slot.rebind( &second );
-    SW_EXPECT_FALSE( older.isActive() );
-    SW_EXPECT_TRUE( newer.isActive() );
-    older.reset();
-    SW_REQUIRE_TRUE( slot.isBound() );
-    SW_EXPECT_EQUAL( 2, *slot.get() );
-
-    newer.reset();
-    SW_EXPECT_FALSE( slot.isBound() );
-
-    sw::DelegateSlot<sw::Delegate<void()>> callSlot;
-    int32                                  callCount    = 0;
-    const sw::Subscription                 subscription = callSlot.bind( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&callCount]()
-    { ++callCount; } ) );
-    callSlot.get()();
-    callSlot.clear();
-    SW_EXPECT_EQUAL( 1, callCount );
-    SW_EXPECT_FALSE( callSlot.isBound() );
-    SW_EXPECT_FALSE( subscription.isActive() );
-}
-
-/**
- * @brief 칸을 옮기면 원본은 빈 칸이 되고 구독은 새 칸을 푼다 — 창구 포인터 칸도 원본에 값이 남지 않는다
- */
-SW_TEST_CASE( DelegateTest, MovedDelegateSlotLeavesTheSourceEmpty )
-{
-    int32                    value = 7;
-    sw::DelegateSlot<int32*> source;
-    sw::Subscription         subscription = source.bind( &value );
-    sw::DelegateSlot<int32*> moved( std::move( source ) );
-    SW_EXPECT_FALSE( source.isBound() ); // NOLINT(bugprone-use-after-move): 옮긴 뒤의 원본 상태가 이 테스트가 보려는 것이다
-    SW_REQUIRE_TRUE( moved.isBound() );
-    SW_EXPECT_EQUAL( 7, *moved.get() );
-
-    sw::DelegateSlot<int32*> assigned;
-    assigned = std::move( moved );
-    SW_EXPECT_FALSE( moved.isBound() ); // NOLINT(bugprone-use-after-move): 위와 같다
-    SW_REQUIRE_TRUE( assigned.isBound() );
-
-    subscription.reset();
-    SW_EXPECT_FALSE( assigned.isBound() );
 }
 
 SW_TEST_FILE_END()

@@ -3,7 +3,6 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
@@ -158,9 +157,6 @@ namespace
         FileChangeWatcher          _fileWatch;
         ModuleHotReloadManager     _manager;
         HotReloadTrackerSubsystem& _tracker;
-        Subscription               _flushSubscription;
-        Subscription               _baseSubscription;
-        Subscription               _userSubscription;
 
         CascadeFixture()
             : _folder{ test::TestRunner::makeScratchPath( "ReloadCascade" ) }
@@ -172,10 +168,8 @@ namespace
             , _fileWatch{}
             , _manager{ _fileWatch, ModuleOpenMode::ShadowCopy, make_unique<FakeImageSource>( _folder, _listCopiedDependencyName ) }
             , _tracker{ requireTracker() }
-            , _flushSubscription{ _manager.registerFlushWorkers( SW_DELEGATE_FUNCTION( ModuleHotReloadManager::FlushWorkersDelegate, flushNothing ) ) }
-            , _baseSubscription{}
-            , _userSubscription{}
         {
+            _manager.rebindFlushWorkers( SW_DELEGATE_FUNCTION( ModuleHotReloadManager::FlushWorkersDelegate, flushNothing ) );
             _tracker.clear();
             // 빌드 스탬프가 없으면 첫 등록이 구성하지 않은 빌드 트리로 보고 경고한다
             SW_REQUIRE_TRUE( FileUtil::writeFile( _folder.join( "Modules" ).join( config::kFileModuleBuildMarker ), "stamp" ).has_value() );
@@ -184,8 +178,8 @@ namespace
             SW_REQUIRE_TRUE( _manager.registerModule( kBaseModule ) );
             SW_REQUIRE_TRUE( _manager.registerModule( kUserModule, { kBaseModule } ) );
             // 운영처럼 올린 뒤에 주인을 건다. 첫 시작은 `runAfterReload` 다.
-            _baseSubscription = _manager.registerModuleClient( kBaseModule, _baseClient );
-            _userSubscription = _manager.registerModuleClient( kUserModule, _userClient );
+            _manager.rebindModuleClient( kBaseModule, _baseClient );
+            _manager.rebindModuleClient( kUserModule, _userClient );
         }
         ~CascadeFixture() { _tracker.clear(); }
         CascadeFixture( const CascadeFixture& )            = delete;
@@ -233,6 +227,22 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, DependentsMoveToTheNewImages )
     SW_EXPECT_EQUAL( 1u, fixture._manager.getCompletedReloadCount() );
     SW_EXPECT_EQUAL( 1u, fixture._manager.getFinishedReloadCount() );
     SW_EXPECT_FALSE( HotReloadTrackerSubsystemTestAccess::isStale( fixture._tracker, HotReloadType::Module, kBaseModule ) );
+}
+
+/** @brief [ModuleHotReloadCascadeTest] 갈아 끼운 주인 창구는 앞 창구를 떼는 호출에 지워지지 않고, 자기를 떼는 호출에만 빈다 */
+SW_TEST_CASE( ModuleHotReloadCascadeTest, UnregisteringAReplacedClientKeepsTheNewOne )
+{
+    CascadeFixture        fixture;
+    RecordingReloadClient replacement{ "Replacement", fixture._listEvent };
+    fixture._manager.rebindModuleClient( kBaseModule, replacement );
+    fixture._manager.unregisterModuleClient( kBaseModule, fixture._baseClient );
+    SW_REQUIRE_TRUE( fixture._manager.runAfterReload( kBaseModule ) );
+    SW_EXPECT_TRUE( fixture._listEvent == vector<string>{ "Replacement.after" } );
+
+    fixture._manager.unregisterModuleClient( kBaseModule, replacement );
+    fixture._listEvent.clear();
+    SW_REQUIRE_TRUE( fixture._manager.runAfterReload( kBaseModule ) );
+    SW_EXPECT_TRUE( fixture._listEvent.empty() );
 }
 
 /**

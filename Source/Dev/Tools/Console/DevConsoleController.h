@@ -91,11 +91,10 @@ namespace sw
         string                      _pendingText; /**< 이번 프레임에 온 글자입니다(`update` 가 비웁니다). */
         unique_ptr<IDevConsoleView> _pWindow;     ///< 그리는 쪽(없으면 nullptr — 전용 서버 · UI 없는 실행)
         InputSubsystem*             _pInput;
-        Subscription                _textInputSubscription; ///< 입력 관리자의 콘솔 포커스 글자 칸 구독
-        Subscription                _keyboardFocus;         ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
-        uint64                      _shownOutputRevision;   ///< 마지막으로 그리는 쪽에 넘긴 출력 줄의 판(`DevConsole::getOutputRevision`)
-        vector<hashed_string>       _arrActionName;         ///< 콘솔 액션 이름. 자리는 cpp 의 `DevConsoleActions` 줄 번호다(`validateConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
-        hashed_string               _layerName;             ///< 콘솔 레이어 이름(같은 때 채운다)
+        Subscription                _keyboardFocus;       ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
+        uint64                      _shownOutputRevision; ///< 마지막으로 그리는 쪽에 넘긴 출력 줄의 판(`DevConsole::getOutputRevision`)
+        vector<hashed_string>       _arrActionName;       ///< 콘솔 액션 이름. 자리는 cpp 의 `DevConsoleActions` 줄 번호다(`validateConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
+        hashed_string               _layerName;           ///< 콘솔 레이어 이름(같은 때 채운다)
         uint8                       _bOpen             : 1;
         uint8                       _bShellMapChecked  : 1; /**< 디버그 키 맵을 한 번 검사했는지 나타냅니다. */
         uint8                       _bShellMapComplete : 1; /**< 검사한 디버그 키 맵에 콘솔 레이어와 액션이 모두 있었는지 나타냅니다. */

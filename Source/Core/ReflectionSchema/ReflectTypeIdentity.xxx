@@ -48,7 +48,6 @@ REGISTER_TYPE_IDENTITY( Absent, sw::Absent )
 // ── 호출 대상 · 구독 ─────────────────────────────────────────────────
 REGISTER_TYPE_IDENTITY( Delegate, sw::Delegate )
 REGISTER_TYPE_IDENTITY( MulticastDelegate, sw::MulticastDelegateImpl )
-REGISTER_TYPE_IDENTITY( DelegateSlot, sw::DelegateSlotImpl )
 REGISTER_TYPE_IDENTITY( Subscription, sw::Subscription )
 REGISTER_TYPE_IDENTITY( SubscriptionList, sw::SubscriptionListImpl )
 // 구독 출처의 닫기 래퍼 — 정체는 그 템플릿 인자(구현)로 읽는다(`CursorReader::getTypeIdentity`)

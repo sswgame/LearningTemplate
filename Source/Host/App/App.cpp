@@ -236,10 +236,7 @@ namespace sw
         ViewCameraProviderDelegate _sceneViewCameraProvider;
         /** @brief 설정 다시 읽기 알림(`ConfigSubsystem::onConfigReloaded`)의 구독입니다. 엔진이 설정 표를 내리면 무효가 된다. */
         Subscription _configReloadedSubscription;
-        /** @brief 주 창의 메시지 처리기 칸 구독입니다(`registerHostCallbacks`). 창이 엔진 종료 때 파괴되면 무효가 된다. 크기 칸은 엔진이 쥔다(스왑체인). */
-        Subscription _windowMessageSubscription;
-        Subscription _appLifecycleSubscription;    ///< 주 창 수명 구독자(`onAppLifecycle`)
-        Subscription _modalLoopUpdateSubscription; ///< 주 창 모달 루프 틱 칸 구독(`onWindowModalLoopUpdate`)
+        Subscription _appLifecycleSubscription; ///< 주 창 수명 구독자(`onAppLifecycle`)
         /// @brief 메인 루프가 쓰는 페이서입니다(`beginMainLoop` 이 주 창 서비스에서 받는다). 루프 밖이면 nullptr 입니다.
         FramePacer*            _pFramePacer;
         HostType               _hostType;                 ///< `-EnableEditor` 면 Editor(`loadModuleLibraries` — 개발 계층의 에디터 관리자를 쓴다)
@@ -296,9 +293,7 @@ namespace sw
         , _uiPlatformBinding{}
         , _sceneViewCameraProvider{}
         , _configReloadedSubscription{}
-        , _windowMessageSubscription{}
         , _appLifecycleSubscription{}
-        , _modalLoopUpdateSubscription{}
         , _pFramePacer{ nullptr }
         , _hostType{ HostType::Runtime }
         , _bQuitAfterInitialize{ SW_FALSE }
@@ -310,7 +305,15 @@ namespace sw
     {
     }
 
-    App::~App() = default;
+    App::~App()
+    {
+        // `shutdown` 을 거쳤으면 창은 이미 없다. 거치지 않았으면 창이 아직 살아 있을 때(`_launch` 소멸 전) 뗀다.
+        if ( _pWindow != nullptr )
+        {
+            _pWindow->unregisterCustomMessageHandler();
+            _pWindow->unregisterModalLoopUpdateCallback();
+        }
+    }
 
     GameHostLoop* App::getHostLoop() const
     {
@@ -512,10 +515,10 @@ namespace sw
 
     void App::registerHostCallbacks()
     {
-        // 주 창의 처리기 칸은 주인이 하나다 — 구독을 쥐고, 창(엔진 종료 때 파괴)이 먼저 사라지면 구독이 무효가 된다.
-        _windowMessageSubscription   = _pWindow->registerCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &App::onWindowMessage, this ) );
-        _appLifecycleSubscription    = _pWindow->registerLifecycleListener( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &App::onAppLifecycle, this ) );
-        _modalLoopUpdateSubscription = _pWindow->registerModalLoopUpdateCallback( SW_DELEGATE_METHOD( WindowModalLoopUpdateDelegate, &App::onWindowModalLoopUpdate, this ) );
+        // 주 창의 처리기 칸은 주인이 하나다(소멸자가 뗀다). 크기 칸은 엔진이 쥔다(스왑체인).
+        _pWindow->registerCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &App::onWindowMessage, this ) );
+        _appLifecycleSubscription = _pWindow->registerLifecycleListener( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &App::onAppLifecycle, this ) );
+        _pWindow->registerModalLoopUpdateCallback( SW_DELEGATE_METHOD( WindowModalLoopUpdateDelegate, &App::onWindowModalLoopUpdate, this ) );
 
         // 연결 대상이 프레임마다 바뀌지 않으므로 루프 안이 아니라 여기서 한 번만 연결한다.
         // 에디터 뷰 카메라는 에디터 모드에서만 연결한다. 비어 있다는 사실이 곧 "씬 카메라를 쓴다"는 뜻이므로 루프에서 모드를

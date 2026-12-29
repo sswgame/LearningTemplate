@@ -129,8 +129,6 @@ namespace sw
         , _consumption{}
         , _uiInputMap{}
         , _pInput{ nullptr }
-        , _textInputSubscription{}
-        , _textCompositionSubscription{}
         , _keyboardFocus{}
         , _lastPointerPosition{}
         , _lastMousePixel{}
@@ -146,17 +144,19 @@ namespace sw
     {
     }
 
-    UIInputRouter::~UIInputRouter() = default;
+    UIInputRouter::~UIInputRouter()
+    {
+        shutdown();
+    }
 
     bool UIInputRouter::initialize( InputSubsystem& inputManager, const AssetID& assetID )
     {
+        shutdown(); // 다시 세우면 앞서 건 글자 콜백부터 뗀다
         const string_view uiInputMapPath = assetID.view();
         _pInput                          = &inputManager;
         _bPointerKnown                   = SW_FALSE;
-        _consumption.clear();
-        _textInputSubscription = _pInput->registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextInput, this ), InputKeyboardFocus::UI );
-        _textCompositionSubscription =
-            _pInput->registerTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextComposition, this ), InputKeyboardFocus::UI );
+        _pInput->registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextInput, this ), InputKeyboardFocus::UI );
+        _pInput->registerTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextComposition, this ), InputKeyboardFocus::UI );
         if ( uiInputMapPath.empty() )
             return true;
         _uiInputMap = make_unique<InputMap>();
@@ -176,8 +176,11 @@ namespace sw
     void UIInputRouter::shutdown()
     {
         _keyboardFocus.reset();
-        _textInputSubscription.reset(); // 이 라우터가 건 UI 포커스 칸만 놓는다
-        _textCompositionSubscription.reset();
+        if ( _pInput != nullptr )
+        {
+            _pInput->unregisterTextInputCallback( InputKeyboardFocus::UI ); // 이 라우터가 건 UI 포커스 칸만 놓는다
+            _pInput->unregisterTextCompositionCallback( InputKeyboardFocus::UI );
+        }
         _uiInputMap.reset();
         _consumption.clear();
         _pInput = nullptr;

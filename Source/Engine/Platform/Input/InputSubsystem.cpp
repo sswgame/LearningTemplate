@@ -1162,20 +1162,34 @@ namespace sw
         }
     }
 
-    Subscription InputSubsystem::registerTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner )
+    void InputSubsystem::registerTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner )
     {
         SW_ASSERT( owner != InputKeyboardFocus::Count );
         if ( owner == InputKeyboardFocus::Count )
-            return Subscription{};
-        return _arrOnTextInput[static_cast<size_t>( owner )].bind( std::move( callback ) );
+            return;
+        TextInputDelegate& slot = _arrOnTextInput[static_cast<size_t>( owner )];
+        SW_ASSERT( slot.isBound() == false );
+        slot = std::move( callback );
     }
 
-    Subscription InputSubsystem::registerTextCompositionCallback( TextInputDelegate callback, InputKeyboardFocus owner )
+    void InputSubsystem::registerTextCompositionCallback( TextInputDelegate callback, InputKeyboardFocus owner )
     {
         SW_ASSERT( owner != InputKeyboardFocus::Count );
         if ( owner == InputKeyboardFocus::Count )
-            return Subscription{};
-        return _arrOnTextComposition[static_cast<size_t>( owner )].bind( std::move( callback ) );
+            return;
+        TextInputDelegate& slot = _arrOnTextComposition[static_cast<size_t>( owner )];
+        SW_ASSERT( slot.isBound() == false );
+        slot = std::move( callback );
+    }
+
+    void InputSubsystem::unregisterTextInputCallback( InputKeyboardFocus owner )
+    {
+        _arrOnTextInput[static_cast<size_t>( owner )] = {};
+    }
+
+    void InputSubsystem::unregisterTextCompositionCallback( InputKeyboardFocus owner )
+    {
+        _arrOnTextComposition[static_cast<size_t>( owner )] = {};
     }
 
     void InputSubsystem::setActiveGlyphStyle( InputGlyphStyle type )
@@ -1239,7 +1253,7 @@ namespace sw
 
     void InputSubsystem::onTextInput( string_view text )
     {
-        const TextInputDelegate& onTextInput = _arrOnTextInput[static_cast<size_t>( getKeyboardFocus() )].get();
+        const TextInputDelegate& onTextInput = _arrOnTextInput[static_cast<size_t>( getKeyboardFocus() )];
         if ( text.empty() == false && onTextInput.isBound() )
             onTextInput( text );
     }
@@ -1247,7 +1261,7 @@ namespace sw
     void InputSubsystem::onTextComposition( string_view text )
     {
         // 빈 글도 넘긴다 - 조합이 취소됐다는 소식이다. 막으면 위젯에 지운 조합 글이 남는다.
-        const TextInputDelegate& onTextComposition = _arrOnTextComposition[static_cast<size_t>( getKeyboardFocus() )].get();
+        const TextInputDelegate& onTextComposition = _arrOnTextComposition[static_cast<size_t>( getKeyboardFocus() )];
         if ( onTextComposition.isBound() )
             onTextComposition( text );
     }

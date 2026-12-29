@@ -73,9 +73,7 @@ namespace sw
         unique_ptr<OffscreenSceneRenderers> _offscreenRenderers;
         unique_ptr<RenderPacketBuilder>     _packetBuilder;
         const RHISubsystem&                 _rhiSubsystem;
-        /** @brief 파이프라인 변수(`gv_renderPipeline` · `gv_deferredShading`) 변경 훅의 구독입니다. 백엔드 교체로 내렸다 세울 때 다시 건다. */
-        Subscription _arrPipelineVariableSubscription[2];
-        Subscription _configReloadedSubscription; ///< 엔진 설정 다시 읽기(품질 단계) 구독
+        Subscription                        _configReloadedSubscription; ///< 엔진 설정 다시 읽기(품질 단계) 구독
         /// @brief 게임 스레드가 마지막으로 고른 파이프라인 경로입니다 — 품질 단계가 바뀌었을 때 고른 결과가 달라졌는지 본다(렌더러의 경로는 렌더 스레드가 바꾼다).
         string _chosenPipelinePath;
         /// @brief 파이프라인 공유 캐시의 다시 읽기 횟수를 본 값입니다(`refreshReloadedPipeline`).

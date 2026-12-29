@@ -13,7 +13,6 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -248,8 +247,7 @@ namespace sw
     /**
      * @class InputSubsystem
      * @brief 다형 IInputDevice 를 등록하고 관리하며, 락프리 원시 이벤트 큐로 OS 메시지를 프레임에 맞추는 중앙 허브입니다.
-     * @details 모듈이 단 콜백(글자 입력, 조합)은 구독(`Subscription`)이라 그 모듈의 소유자가 사라질 때 풀린다.
-     *          모듈 라이브러리를 언로드하기 전에 그 범위의 콜백을 해제하고, 그 범위에 vtable 이 있는 장치를 등록에서 제거한다(`onModuleUnloading`).
+     * @details 모듈이 단 콜백(글자 입력, 조합)은 건 쪽이 자기 종료에서 뗀다.
      */
     REFLECT( DevReflect )
     class SW_API InputSubsystem final : public Subsystem
@@ -377,11 +375,15 @@ namespace sw
 
         InputGlyphStyle getActiveGlyphStyle() const { return _activeGlyphStyle; }
         void            setActiveGlyphStyle( InputGlyphStyle type );
-        // 아래 콜백 칸은 칸마다 주인이 하나다 — 거는 쪽이 구독을 쥐고, 놓으면 칸이 빈다(이미 차 있으면 단언, `DelegateSlot`).
+        // 아래 콜백 칸은 칸마다 주인이 하나다(이미 차 있으면 단언). 건 쪽이 자기 종료에서 같은 @p owner 로 뗀다.
         /** @brief 키보드 포커스가 @p owner 일 때 오는 글자(UTF-8)를 받을 콜백을 겁니다. 주인(포커스)마다 칸 하나다. */
-        [[nodiscard]] Subscription registerTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner = InputKeyboardFocus::Game );
+        void registerTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner = InputKeyboardFocus::Game );
         /** @brief 키보드 포커스가 @p owner 일 때 오는 조합 중 글자(IME)를 받을 콜백을 겁니다. */
-        [[nodiscard]] Subscription registerTextCompositionCallback( TextInputDelegate callback, InputKeyboardFocus owner = InputKeyboardFocus::Game );
+        void registerTextCompositionCallback( TextInputDelegate callback, InputKeyboardFocus owner = InputKeyboardFocus::Game );
+        /** @brief `registerTextInputCallback` 으로 건 @p owner 의 칸을 비웁니다. */
+        void unregisterTextInputCallback( InputKeyboardFocus owner = InputKeyboardFocus::Game );
+        /** @brief `registerTextCompositionCallback` 으로 건 @p owner 의 칸을 비웁니다. */
+        void unregisterTextCompositionCallback( InputKeyboardFocus owner = InputKeyboardFocus::Game );
 
         /**
          * @brief @p owner 가 키보드를 쥡니다. 돌려준 구독이 쥔 동안이며, 쥔 주인들 가운데 우선순위(`InputKeyboardFocus` 순서)가 가장 높은 쪽이 받습니다. `Game` 은 아무도 쥐지 않은 상태라 쥘 수 없습니다.
@@ -771,8 +773,8 @@ namespace sw
         InputViewRect                                           _gameView;                                  ///< 게임 화면의 창 안 사각형(`setGameViewRect`)
         uint32                                                  _beginFrameCount;                           /**< `beginFrame` 을 부른 횟수입니다. */
         InputGlyphStyle                                         _activeGlyphStyle;                          /**< 마지막으로 조작이 감지된 장치 종류입니다(UI 글리프 자동 전환용). */
-        DelegateSlot<TextInputDelegate>                         _arrOnTextInput[kKeyboardFocusCount];       /**< 키보드 포커스 주인마다의 글자 콜백입니다. */
-        DelegateSlot<TextInputDelegate>                         _arrOnTextComposition[kKeyboardFocusCount]; /**< 키보드 포커스 주인마다의 조합 중 글자 콜백입니다. */
+        TextInputDelegate                                       _arrOnTextInput[kKeyboardFocusCount];       /**< 키보드 포커스 주인마다의 글자 콜백입니다. */
+        TextInputDelegate                                       _arrOnTextComposition[kKeyboardFocusCount]; /**< 키보드 포커스 주인마다의 조합 중 글자 콜백입니다. */
         string                                                  _pendingComposition;                        /**< 이어지는 조합 조각(`_bTextContinued`)을 마지막 조각까지 모으는 글입니다. 큐를 비우는 스레드만 쓴다. */
         uint64                                                  _arrCapturedKeyMask[kKeyMaskWordCount];     /**< 포커스가 `Game` 이 아닐 때 눌려서 게임에 보이지 않게 가린 키입니다(뗀 다음 프레임에 해제). */
         uint32                                                  _arrCapturedGamepadMask[kMaxGamepadSlot];   /**< 개발 콘솔이 키보드를 쥔 동안 눌려서 게임에 보이지 않게 가린 패드 컨트롤입니다(비트는 `makeGamepadControlBit`). */

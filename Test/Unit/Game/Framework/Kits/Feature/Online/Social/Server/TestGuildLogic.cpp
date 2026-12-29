@@ -129,7 +129,6 @@ namespace
         MemoryServiceStore    _store;
         GuildLogic            _service;
         GuildEventSink        _sink;
-        Subscription          _eventSubscription;
         uint64                _nextTag{ 1 };
 
         /** @param ledgerPolicy 원장 정책이다. 기본은 모든 자산이 이전 가능인 정책이다(공용 창고만 쓰는 케이스). */
@@ -138,10 +137,9 @@ namespace
             , _store{ &_database }
             , _service{}
             , _sink{}
-            , _eventSubscription{}
         {
             _service.initialize( &_store, policy, ledgerPolicy, &getGuildTestNameIndex() );
-            _eventSubscription = _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
+            _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
         GuildCompletion run( GuildOperation operation, AccountID accountID, AccountID targetID = kInvalidAccountID, string_view text = "", uint64 guildID = 0, UnixMilliseconds now = kNow )

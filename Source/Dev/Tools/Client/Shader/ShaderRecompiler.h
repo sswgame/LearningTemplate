@@ -9,7 +9,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/DelegateSlot.h"
+#include "Core/Delegate/Delegate.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -66,8 +66,14 @@ namespace sw
         /** @brief 재컴파일을 받는 상태로 둡니다(`shutdown` 뒤 백엔드가 다시 서면 다시 부른다). */
         void initialize();
 
-        /** @brief 어떤 셰이더든 다시 컴파일되면 부르는 콜백을 겁니다(PSO 바인딩 레이아웃 무효화용). 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
-        [[nodiscard]] Subscription registerAnyShaderRecompiled( ShaderRecompiledDelegate onAnyRecompiled ) { return _onAnyRecompiled.bind( std::move( onAnyRecompiled ) ); }
+        /** @brief 어떤 셰이더든 다시 컴파일되면 부르는 콜백을 겁니다(PSO 바인딩 레이아웃 무효화용). 칸 주인은 하나다(이미 걸려 있으면 단언). */
+        void registerAnyShaderRecompiled( ShaderRecompiledDelegate onAnyRecompiled )
+        {
+            SW_ASSERT( _onAnyRecompiled.isBound() == false );
+            _onAnyRecompiled = std::move( onAnyRecompiled );
+        }
+        /** @brief 재컴파일 콜백 칸을 비웁니다. 건 쪽이 내려갈 때 부른다. */
+        void unregisterAnyShaderRecompiled() { _onAnyRecompiled = {}; }
 
         /** @brief 대기 중인 리로드 목록을 꺼내 다시 컴파일합니다. */
         void update();
@@ -117,7 +123,7 @@ namespace sw
         mutable shared_mutex                         _mutex;
         vector<ShaderCompileDesc> _listPendingReload SW_GUARDED_BY( _mutex );
         vector<ShaderReloadFailure> _listLastFailure SW_GUARDED_BY( _mutex ); ///< `copyLastFailures` — 묶음 끝마다 통째로 바꾼다
-        DelegateSlot<ShaderRecompiledDelegate>       _onAnyRecompiled;
+        ShaderRecompiledDelegate                     _onAnyRecompiled;
         atomic<bool>                                 _bInitialized{ SW_FALSE }; ///< 시작 · 종료가 쓰고 update 가 잠금 없이 읽는다 — 원자값
         atomic<uint32>                               _completedPassCount{ 0 };  ///< 게임 스레드의 `update` 가 올리고 감시 값이 읽는다
         atomic<uint32>                               _failureSerial{ 0 };       ///< `getFailureSerial` — `_listLastFailure` 를 바꾼 뒤에 올린다

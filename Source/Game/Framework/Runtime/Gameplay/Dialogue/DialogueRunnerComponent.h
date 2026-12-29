@@ -4,7 +4,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/Countdown.h"
@@ -253,15 +252,35 @@ namespace sw
         const string&         getCurrentText() const;
         const vector<string>& getCurrentChoices() const;
 
-        // 대화 알림 칸은 칸마다 주인이 하나다(대화 UI) — 거는 쪽이 구독을 쥐고, 놓으면 칸이 빈다(이미 차 있으면 단언, `DelegateSlot`).
-        [[nodiscard]] Subscription registerDialogueLine( OnDialogueLineDelegate func ) { return _onLine.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription registerDialogueChoices( OnDialogueChoicesDelegate func ) { return _onChoices.bind( std::move( func ) ); }
+        // 대화 알림 칸은 칸마다 주인이 하나다(대화 UI) — 이미 차 있으면 단언한다. 러너보다 먼저 내려가는 쪽이 자기 `onEndPlay` · 종료에서 `unregister…` 로 뗀다.
+        void registerDialogueLine( OnDialogueLineDelegate func )
+        {
+            SW_ASSERT( _onLine.isBound() == false );
+            _onLine = std::move( func );
+        }
+        void unregisterDialogueLine() { _onLine = {}; }
+        void registerDialogueChoices( OnDialogueChoicesDelegate func )
+        {
+            SW_ASSERT( _onChoices.isBound() == false );
+            _onChoices = std::move( func );
+        }
+        void unregisterDialogueChoices() { _onChoices = {}; }
         /** @brief 선택지를 받는 화면이 걸려 있는지입니다. 없으면 선택에서 멈춘 대화를 이을 길이 없다. */
         bool hasChoiceView() const { return _onChoices.isBound(); }
         /** @brief 대화가 열려 있는지입니다(줄을 보이는 중이거나 선택을 기다리는 중). */
-        bool                       isWaiting() const { return _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice; }
-        [[nodiscard]] Subscription registerDialogueEvent( OnDialogueEventDelegate func ) { return _onEvent.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription registerDialogueFinished( DialogueFinishedDelegate func ) { return _onFinished.bind( std::move( func ) ); }
+        bool isWaiting() const { return _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice; }
+        void registerDialogueEvent( OnDialogueEventDelegate func )
+        {
+            SW_ASSERT( _onEvent.isBound() == false );
+            _onEvent = std::move( func );
+        }
+        void unregisterDialogueEvent() { _onEvent = {}; }
+        void registerDialogueFinished( DialogueFinishedDelegate func )
+        {
+            SW_ASSERT( _onFinished.isBound() == false );
+            _onFinished = std::move( func );
+        }
+        void unregisterDialogueFinished() { _onFinished = {}; }
 
     private:
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
@@ -310,7 +329,7 @@ namespace sw
         optional<uint32> findNextNode( uint32 nodeID, const DialogueStepInput& input ) const;
         /** @brief 상태를 Finished 로 두고 `_onFinished` 를 부릅니다. */
         void finishDialogue();
-        /** @brief `_onFinished` 를 사본으로 부릅니다. 핸들러가 안에서 구독을 놓아도 부르는 델리게이트는 산다. */
+        /** @brief `_onFinished` 를 사본으로 부릅니다. 핸들러가 안에서 칸을 떼어도 부르는 델리게이트는 산다. */
         void notifyFinished();
         void executeAction( uint32 nodeID, string actionCommand );
         /**
@@ -357,11 +376,11 @@ namespace sw
         PROPERTY( NoSave )
         string _currentText;
         PROPERTY( NoSave )
-        vector<string>                          _listCurrentChoice;
-        DelegateSlot<OnDialogueLineDelegate>    _onLine;
-        DelegateSlot<OnDialogueChoicesDelegate> _onChoices;
-        DelegateSlot<OnDialogueEventDelegate>   _onEvent;
-        DelegateSlot<DialogueFinishedDelegate>  _onFinished;
+        vector<string>            _listCurrentChoice;
+        OnDialogueLineDelegate    _onLine;
+        OnDialogueChoicesDelegate _onChoices;
+        OnDialogueEventDelegate   _onEvent;
+        DialogueFinishedDelegate  _onFinished;
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 그래프를 열기 전에 받은 복원 바이트
         PROPERTY( RuntimeState )

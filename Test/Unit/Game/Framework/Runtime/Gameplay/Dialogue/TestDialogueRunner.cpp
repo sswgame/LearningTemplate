@@ -138,21 +138,17 @@ namespace
         vector<string>           _listLine{};
         vector<string>           _listEvent{};
         vector<string>           _listChoice{};
-        Subscription             _lineSubscription{};
-        Subscription             _choiceSubscription{};
-        Subscription             _eventSubscription{};
-        Subscription             _finishSubscription{};
         int32                    _finishCount{ 0 };
         int32                    _stopOnEventCount{ 0 };
         uint8                    _bAdvanceOnLine{ SW_FALSE };
 
         void attach( DialogueRunnerComponent& runner )
         {
-            _pRunner            = &runner;
-            _lineSubscription   = runner.registerDialogueLine( SW_DELEGATE_METHOD( OnDialogueLineDelegate, &DialogueTestState::onLine, this ) );
-            _choiceSubscription = runner.registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &DialogueTestState::onChoices, this ) );
-            _eventSubscription  = runner.registerDialogueEvent( SW_DELEGATE_METHOD( OnDialogueEventDelegate, &DialogueTestState::onEvent, this ) );
-            _finishSubscription = runner.registerDialogueFinished( SW_DELEGATE_METHOD( DialogueFinishedDelegate, &DialogueTestState::onFinished, this ) );
+            _pRunner = &runner;
+            runner.registerDialogueLine( SW_DELEGATE_METHOD( OnDialogueLineDelegate, &DialogueTestState::onLine, this ) );
+            runner.registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &DialogueTestState::onChoices, this ) );
+            runner.registerDialogueEvent( SW_DELEGATE_METHOD( OnDialogueEventDelegate, &DialogueTestState::onEvent, this ) );
+            runner.registerDialogueFinished( SW_DELEGATE_METHOD( DialogueFinishedDelegate, &DialogueTestState::onFinished, this ) );
         }
 
         void onLine( const string& speaker, const string& text )

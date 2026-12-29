@@ -175,7 +175,6 @@ namespace sw
         , _renderStablePause{}
         , _assetWaitPause{}
         , _virtualInput{}
-        , _stepHandler{}
         , _evaluator{ std::move( pLogPolicy ) }
         , _run{}
         , _reportPath{}
@@ -205,7 +204,9 @@ namespace sw
     {
         (void)restoreFilesNow(); // 끝맺지 못하고 사라지는 실행(행 감시 · 강제 종료 길)도 맡긴 파일을 되돌린다 — 못 쓴 파일은 쓰기가 오류로 남겼다
         releaseWriteFilter();
-        endPlannedSteps(); // 건 배속을 남기지 않는다(걸지 않았으면 엔진 서비스를 건드리지 않는다)
+        endPlannedSteps();                                 // 건 배속을 남기지 않는다(걸지 않았으면 엔진 서비스를 건드리지 않는다)
+        if ( _bStarted == SW_TRUE && _bEnded == SW_FALSE ) // 끝맺은 실행은 `endRun` 이 이미 뗐다
+            engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().unregisterStepHandler();
     }
 
     void AutomationRunner::holdGameTimeUntilStart()
@@ -484,7 +485,7 @@ namespace sw
             _bStarted = SW_TRUE;
             _startPause.reset(); // 시작 프레임부터 게임 시간이 흐른다
             // 배속 프레임의 걸음마다 시나리오 프레임을 세고 붙잡은 조건을 본다(`planNextFrameSteps` 가 건 프레임만).
-            _stepHandler = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().registerStepHandler( SW_DELEGATE_METHOD( GameStepHandlerDelegate, &AutomationRunner::onGameStepEnded, this ) );
+            engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().registerStepHandler( SW_DELEGATE_METHOD( GameStepHandlerDelegate, &AutomationRunner::onGameStepEnded, this ) );
             // 상한을 다시 구한다 — 에디터 단계(CaptureEditorUI …)는 에디터 모듈이 실리며 등록돼, 시나리오를 읽던 때의 계산에는 그 단계 예산이 빠져 150 초로 남았다.
             // 행 감시도 같은 상한을 본다 — 바꿨으면 새 상한으로 다시 건다(옛 상한의 감시가 실행기보다 먼저 프로세스를 끝냈다).
             const Duration limitAtStart = computeWallLimit( _scenario );
@@ -1482,7 +1483,8 @@ namespace sw
         releaseWriteFilter();
         _hangWatchdog.stop();  // 정상 끝맺음이 보고를 쓴다 — 감시가 같은 보고를 덮거나 프로세스를 끝내지 못하게 먼저 내린다
         _virtualInput.reset(); // 이 실행이 부른 입력 재생(`bugreport.replay` …)도 함께 떨어진다
-        _stepHandler.reset();
+        if ( _bStarted == SW_TRUE )
+            engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().unregisterStepHandler();
         _evaluator.stopLogCapture();
         if ( _runResult.has_value() == false )
             _runResult = AutomationRunResult::failed( AutomationFailureType::Assertion, "the run ended without a result", describeRunPosition() ); // 끝맺는 길은 모두 판정을 정한다 — 남은 틈을 통과로 두지 않는다

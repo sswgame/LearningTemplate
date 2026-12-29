@@ -17,7 +17,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationChain.h"
@@ -538,10 +537,15 @@ namespace sw
 
         /**
          * @brief 값이 바뀔 때(`setValue*` · 명령줄 · 기본값 되돌리기) 부를 콜백을 겁니다. 칸은 하나다 — 이미 걸려 있으면 단언(주인이 둘이다).
-         * @details 구독이 풀리면 칸이 빈다. 변수가 먼저 사라져도(모듈 내리기 · 매니저 종료) 구독은 무효가 될 뿐 사라진 칸을 건드리지 않는다 — 예전에는 거는 쪽이
-         *          `{}` 대입으로 떼다가 남이 건 것까지 지울 수 있었고, 떼는 일을 잊으면 사라진 객체를 가리켰다.
+         * @details 건 쪽이 자기 종료에서 `unregisterValueChanged` 로 뗀다. 안 떼면 사라진 객체를 부른다.
          */
-        [[nodiscard]] Subscription registerValueChanged( GlobalVariableChangedDelegate delegate ) { return _onValueChanged.bind( std::move( delegate ) ); }
+        void registerValueChanged( GlobalVariableChangedDelegate delegate )
+        {
+            SW_ASSERT( _onValueChanged.isBound() == false );
+            _onValueChanged = std::move( delegate );
+        }
+        /** @brief 변경 콜백 칸을 비웁니다. `registerValueChanged` 로 건 쪽만 부른다. */
+        void unregisterValueChanged() { _onValueChanged = {}; }
 
         /**
          * @brief *_pData 를 @p T 로 읽습니다. bool(Boolean) · int32(Int32 · Enum) · float32(Float)이고, 변수 형식이 맞지 않으면 T{} 입니다(.cpp 에서 구체화).
@@ -619,7 +623,7 @@ namespace sw
         void notifyValueChanged();
 
     private:
-        DelegateSlot<GlobalVariableChangedDelegate> _onValueChanged; ///< 값 변경 콜백 칸(`registerValueChanged`)
+        GlobalVariableChangedDelegate _onValueChanged; ///< 값 변경 콜백 칸(`registerValueChanged`)
     };
 
     // 몸통은 .cpp 에 있다(처리 표 · enum 쓰기가 .cpp 안쪽이다) — 형식 넷만 구체화한다.

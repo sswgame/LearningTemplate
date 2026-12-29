@@ -635,7 +635,7 @@ namespace sw
     void GlobalVariableInfo::notifyValueChanged()
     {
         if ( _onValueChanged.isBound() )
-            _onValueChanged.get()( this );
+            _onValueChanged( this );
     }
 
     /**
@@ -898,7 +898,7 @@ namespace sw
                 GlobalVariableTypeTable::getRow( info->_type )._writeDefault( *info );
 
                 if ( info->_onValueChanged.isBound() )
-                    listPendingCallback.push_back( { info->_onValueChanged.get(), info.get() } );
+                    listPendingCallback.push_back( { info->_onValueChanged, info.get() } );
             }
         } // unique_lock 해제
 

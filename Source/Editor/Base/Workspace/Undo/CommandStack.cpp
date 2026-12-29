@@ -423,7 +423,7 @@ namespace sw
     void CommandStack::notifyObjectEdit( const ObjectEditEvent& event ) const
     {
         if ( _objectEditListener.isBound() )
-            _objectEditListener.get()( event );
+            _objectEditListener( event );
     }
 
     uint32 CommandStack::removeOwnedBy( uint64 ownerID )

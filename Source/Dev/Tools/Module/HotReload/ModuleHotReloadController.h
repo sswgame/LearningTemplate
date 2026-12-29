@@ -17,7 +17,6 @@ namespace sw
 {
     struct ModuleResolution;
     struct ProgramModule;
-    class Subscription;
 
     class DebugKeyActionsSubsystem;
     class FileChangeWatcher;

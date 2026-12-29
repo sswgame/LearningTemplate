@@ -8,7 +8,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/EngineMinimal.h"
@@ -330,8 +329,14 @@ namespace sw
          * @details 순수 가상이다 — 기본값(받지 않음)이 있으면 새 플랫폼 창이 끌어 놓기 길을 빠뜨려도 조용히 컴파일된다(`applyTextInputWanted` 와 같은 까닭). 받지 않는 창은 `None` 을 돌려주며 까닭을 적는다.
          */
         [[nodiscard]] virtual WindowFileDropSupport getFileDropSupport() const = 0;
-        /** @brief OS 파일 끌어 놓기 처리기를 겁니다(칸 하나 — `DelegateSlot`). 창 스레드(메인 스레드)에서 걸고 부른다. 받지 않는 창(`getFileDropSupport` 가 `None`)에서는 불리지 않는다. */
-        [[nodiscard]] Subscription registerFileDropHandler( WindowFileDropDelegate handler ) { return _onFileDrop.bind( std::move( handler ) ); }
+        /** @brief OS 파일 끌어 놓기 처리기를 겁니다(칸 하나 — 이미 차 있으면 단언). 창 스레드(메인 스레드)에서 걸고 부른다. 받지 않는 창(`getFileDropSupport` 가 `None`)에서는 불리지 않는다. */
+        void registerFileDropHandler( WindowFileDropDelegate handler )
+        {
+            SW_ASSERT( _onFileDrop.isBound() == false );
+            _onFileDrop = std::move( handler );
+        }
+        /** @brief 건 파일 끌어 놓기 처리기를 뗍니다. */
+        void unregisterFileDropHandler() { _onFileDrop = {}; }
 
         // ---- 입력기(IME). 모양은 `WindowTextInputEvent.h` 머리말. 글은 `NativeWindowEvent::kMessageTextInput` 으로 외부 처리기에 온다 ----
         /**
@@ -451,20 +456,38 @@ namespace sw
          */
         bool isVisibleRequested() const { return _bVisibleRequested == SW_TRUE; }
 
-        // 아래 네 처리기는 칸마다 주인이 하나다 — 거는 쪽이 구독을 쥐고, 놓으면 칸이 빈다(이미 차 있으면 단언, `DelegateSlot`). 창 스레드(메인 스레드)에서 걸고 부른다.
+        // 아래 처리기는 칸마다 주인이 하나다(이미 차 있으면 단언). 건 쪽이 창보다 먼저 사라지면 자기 종료에서 `unregister…` 로 뗀다. 창 스레드(메인 스레드)에서 걸고 떼고 부른다.
 
         /** @brief 외부 이벤트 처리기(예: ImGui)를 겁니다. */
-        [[nodiscard]] Subscription registerCustomMessageHandler( WindowMessageHandlerDelegate handler ) { return _customHandler.bind( std::move( handler ) ); }
+        void registerCustomMessageHandler( WindowMessageHandlerDelegate handler )
+        {
+            SW_ASSERT( _customHandler.isBound() == false );
+            _customHandler = std::move( handler );
+        }
+        /** @brief 건 외부 이벤트 처리기를 뗍니다. */
+        void unregisterCustomMessageHandler() { _customHandler = {}; }
 
         /**
          * @brief 접근성 클라이언트(스크린 리더)의 객체 요청에 답하는 처리기를 겁니다(Win32 `WM_GETOBJECT`). X11 은 보내는 메시지가 없어 부르지 않는다.
          * @details 외부 이벤트 처리기(`registerCustomMessageHandler`)와 따로 둔다 — 그쪽은 결과 값을 돌려줄 수 없고(처리하면 늘 1), 접근성 요청은 결과(제공자 핸들)가 답이다.
          *          처리기는 @p outResult 에 창 프로시저가 돌려줄 값을 적고 true 를 돌려준다. false 면 기본 처리로 간다.
          */
-        [[nodiscard]] Subscription registerAccessibilityQueryHandler( WindowAccessibilityQueryDelegate handler ) { return _accessibilityQuery.bind( std::move( handler ) ); }
+        void registerAccessibilityQueryHandler( WindowAccessibilityQueryDelegate handler )
+        {
+            SW_ASSERT( _accessibilityQuery.isBound() == false );
+            _accessibilityQuery = std::move( handler );
+        }
+        /** @brief 건 접근성 요청 처리기를 뗍니다. */
+        void unregisterAccessibilityQueryHandler() { _accessibilityQuery = {}; }
 
         /** @brief 창 크기가 바뀔 때 부를 콜백을 겁니다. 플랫폼 통보 안에서가 아니라 `applyPendingResize`(프레임 시작)에서 마지막 크기로 한 번 불린다. */
-        [[nodiscard]] Subscription registerResizeCallback( WindowResizeDelegate callback ) { return _onResize.bind( std::move( callback ) ); }
+        void registerResizeCallback( WindowResizeDelegate callback )
+        {
+            SW_ASSERT( _onResize.isBound() == false );
+            _onResize = std::move( callback );
+        }
+        /** @brief 건 크기 콜백을 뗍니다. */
+        void unregisterResizeCallback() { _onResize = {}; }
         /**
          * @brief 지난 적용 뒤 크기가 바뀌었으면 크기 콜백을 마지막 크기로 한 번 부릅니다. 메인 루프가 프레임 시작에 부른다(모달 루프 틱도 같다).
          * @details 창 메시지마다 스왑체인을 바꾸면 끌기 한 번에 `waitIdle` + `resize` 가 메시지 수만큼 돌았다(감사 P-2). 언리얼 `FSlateApplication` 도
@@ -476,11 +499,23 @@ namespace sw
          * @details 그 루프 안에서는 메인 루프의 `processMessages` 가 돌아오지 않아 게임 · 리슨 호스트 · 오디오가 멈췄다(감사 P-2). Godot 은 `WM_ENTERSIZEMOVE` 에
          *          타이머를 걸어 `WM_TIMER` 에서 `Main::iteration()` 을 부른다 — 같은 모양이다. 재진입은 `updateModalLoop` 가 막는다.
          */
-        [[nodiscard]] Subscription registerModalLoopUpdateCallback( WindowModalLoopUpdateDelegate callback ) { return _onModalLoopUpdate.bind( std::move( callback ) ); }
+        void registerModalLoopUpdateCallback( WindowModalLoopUpdateDelegate callback )
+        {
+            SW_ASSERT( _onModalLoopUpdate.isBound() == false );
+            _onModalLoopUpdate = std::move( callback );
+        }
+        /** @brief 건 모달 루프 틱 콜백을 뗍니다. */
+        void unregisterModalLoopUpdateCallback() { _onModalLoopUpdate = {}; }
         /** @brief 모달 루프 틱 콜백이 도는 중인지입니다. 그 안에서는 창을 다시 만들면 안 된다(그 창의 모달 루프가 아직 돈다). */
         [[nodiscard]] bool isInModalLoopUpdate() const { return _bInModalLoopUpdate == SW_TRUE; }
         /** @brief 렌더러의 수명 이벤트 처리기를 겁니다(`notifyLifecycleEvent`). 표면을 놓고 다시 짓는 쪽이라 구독자(`registerLifecycleListener`) 뒤에 마지막으로 불린다. */
-        [[nodiscard]] Subscription registerLifecycleCallback( WindowLifecycleDelegate callback ) { return _onLifecycle.bind( std::move( callback ) ); }
+        void registerLifecycleCallback( WindowLifecycleDelegate callback )
+        {
+            SW_ASSERT( _onLifecycle.isBound() == false );
+            _onLifecycle = std::move( callback );
+        }
+        /** @brief 건 렌더러 수명 처리기를 뗍니다. */
+        void unregisterLifecycleCallback() { _onLifecycle = {}; }
         /**
          * @brief 수명 이벤트 구독자를 더합니다 — 앱이 멈추면 입력 리셋 · 진동 정지 · 오디오 멈춤을 거는 자리다(감사 P-6).
          * @details 언리얼 `ApplicationWillEnterBackgroundDelegate`(멀티캐스트) · 유니티 `OnApplicationPause` 자리다. 렌더러 처리기(`registerLifecycleCallback`)보다 먼저, 더한 차례로 불린다.
@@ -488,7 +523,13 @@ namespace sw
         [[nodiscard]] Subscription registerLifecycleListener( const WindowLifecycleDelegate& listener ) { return _lifecycleListeners.add( listener ); }
 
         /** @brief 닫기 전에 불리는 처리기를 겁니다. false 를 반환하면 닫기를 보류합니다. */
-        [[nodiscard]] Subscription registerCloseQueryHandler( WindowCloseQueryDelegate handler ) { return _closeQuery.bind( std::move( handler ) ); }
+        void registerCloseQueryHandler( WindowCloseQueryDelegate handler )
+        {
+            SW_ASSERT( _closeQuery.isBound() == false );
+            _closeQuery = std::move( handler );
+        }
+        /** @brief 건 닫기 처리기를 뗍니다. */
+        void unregisterCloseQueryHandler() { _closeQuery = {}; }
         /** @brief 확인 없이 종료 플래그를 켭니다. */
         void forceClose();
         /** @brief 닫기 쿼리를 거쳐 종료를 시도합니다. 허용되면 true 입니다. */
@@ -584,12 +625,12 @@ namespace sw
          * @details 창 안의 고정 버퍼다. 창은 엔진 종료 뒤에 파괴되므로, 힙 문자열이면 기동 뒤에 바꾼 제목(에디터)이 엔진 종료 누수 보고에 그 태그의 증가로 남았다.
          */
         utf8                                            _arrTitle[kTitleCapacity];
-        DelegateSlot<WindowMessageHandlerDelegate>      _customHandler;
-        DelegateSlot<WindowAccessibilityQueryDelegate>  _accessibilityQuery;
-        DelegateSlot<WindowLifecycleDelegate>           _onLifecycle;
+        WindowMessageHandlerDelegate                    _customHandler;
+        WindowAccessibilityQueryDelegate                _accessibilityQuery;
+        WindowLifecycleDelegate                         _onLifecycle;
         MulticastDelegate<void( WindowLifecycleEvent )> _lifecycleListeners; ///< `registerLifecycleListener` — 렌더러 처리기보다 먼저 불린다
-        DelegateSlot<WindowCloseQueryDelegate>          _closeQuery;
-        DelegateSlot<WindowFileDropDelegate>            _onFileDrop; ///< `registerFileDropHandler`
+        WindowCloseQueryDelegate                        _closeQuery;
+        WindowFileDropDelegate                          _onFileDrop; ///< `registerFileDropHandler`
         uint32                                          _width;
         uint32                                          _height;
         uint8                                           _bShouldClose : 1;
@@ -620,8 +661,8 @@ namespace sw
 
     private:
         // 크기 콜백 칸은 기반만 만진다 — 플랫폼이 메시지 처리 안에서 바로 부르는 길(감사 P-2)을 형식으로 막는다. 플랫폼은 `notifyResized` 만 부른다.
-        DelegateSlot<WindowResizeDelegate>          _onResize;
-        DelegateSlot<WindowModalLoopUpdateDelegate> _onModalLoopUpdate;
+        WindowResizeDelegate          _onResize;
+        WindowModalLoopUpdateDelegate _onModalLoopUpdate;
         PROPERTY( NoSave )
         uint8                  _bResizePending     : 1; /**< 적용을 기다리는 크기 변경(`applyPendingResize`). */
         uint8                  _bInModalLoopUpdate : 1; /**< 모달 루프 틱 콜백이 도는 중(`updateModalLoop` 의 재진입 가드). */
