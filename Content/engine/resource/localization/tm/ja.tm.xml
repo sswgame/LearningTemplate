@@ -186,6 +186,8 @@
 		<entry source="Customize (release a slider to refit)"
 		       text="カスタマイズ(スライダーを離すと再フィット)" />
 		<entry source="DAY {day}  {hour}:00" text="{day}日目  {hour}:00" />
+		<entry source="Danger: a sweep - jump over it" text="危険: 薙ぎ払い - 跳び越えろ" />
+		<entry source="Danger: a thrust - roll into it" text="危険: 突き - 踏み込んで転がれ" />
 		<entry source="Data preset (scene use)" text="データプリセット(シーン用)" />
 		<entry source="Debug" text="デバッグ" />
 		<entry source="Debug HUD" text="デバッグ HUD" />

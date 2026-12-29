@@ -58,6 +58,7 @@
 					                        _moveAction="Move"
 					                        _attackAction="RuinTrial.Attack"
 					                        _rollAction="RuinTrial.Roll"
+					                        _jumpAction="RuinTrial.Jump"
 					                        _guardAction="RuinTrial.Guard"
 					                        _mountAction="RuinTrial.Mount"
 					                        _interactAction="RuinTrial.Interact"

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   폐허 시련의 방어 — 거인의 예고된 한 방을 받는 세 길: 닿기 직전에 막기(패링 → 되받아치기 2 배), 일찍 막기(20% 만 받음 → 가드 카운터 1.8 배), 막지 않기(전부 받음).
+  넷째 · 다섯째는 막을 수 없는 위험 공격이다: 찌르기는 거인 쪽으로 굴러 되받고(미키리), 쓸기는 뛰어넘어 되받는다. 되받으면 피해가 없고 반격이 2 배다.
   거인: 예고 1.1 초, 간격 2 초, 피해 30, 체력 900. 결투가의 한 타는 20 이다(definitions/ruin_trial/keep.ruintrial.xml).
   실행: App -scenario=dev/game/automation/ruin_trial/ruin_trial_guard.scenario.xml -unattended
 -->
@@ -43,6 +44,27 @@
 	<WaitUntil watch="RuinTrial.PlayerHealth" near="0.64" tolerance="0.002" timeoutFrames="90"/>
 	<Expect watch="RuinTrial.Parries" equals="1"/>
 	<Expect watch="RuinTrial.GuardCounters" equals="1"/>
+	<!-- 찌르기: 막기로는 받지 못한다. 닿기 직전에 거인 쪽(+x)으로 구르면 되받는다 -->
+	<WaitUntil watch="RuinTrial.BossWindup" atLeast="1" timeoutFrames="240"/>
+	<Expect watch="RuinTrial.CounterMove" is="StepIn"/>
+	<WaitUntil watch="RuinTrial.BossWindup" atMost="0.15" timeoutFrames="80"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<Action name="RuinTrial.Roll"/>
+	<WaitUntil watch="RuinTrial.Counters" equals="1" timeoutFrames="20"/>
+	<Expect watch="RuinTrial.PlayerHealth" near="0.64" tolerance="0.002"/>
+	<AdvanceSimulation frames="24"/> <!-- 구르기(0.45 초)가 끝나야 휘두른다(시간이 내용) -->
+	<DevCommand line="ruintrial.boss Director 0"/>
+	<Action name="RuinTrial.Attack"/>
+	<!-- 되받아치기 20 x 2 -->
+	<WaitUntil watch="RuinTrial.BossHealth" near="0.8711" tolerance="0.002" timeoutFrames="30"/>
+	<!-- 쓸기: 뛰어 있는 동안 지나가면 되받는다 -->
+	<WaitUntil watch="RuinTrial.BossWindup" atLeast="1" timeoutFrames="240"/>
+	<Expect watch="RuinTrial.CounterMove" is="Jump"/>
+	<WaitUntil watch="RuinTrial.BossWindup" atMost="0.25" timeoutFrames="80"/>
+	<Action name="RuinTrial.Jump"/>
+	<WaitUntil watch="RuinTrial.Counters" equals="2" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.PlayerHealth" near="0.64" tolerance="0.002"/>
+	<Expect watch="RuinTrial.Parries" equals="1"/>
 	<Expect watch="RuinTrial.Deaths" equals="0"/>
 	<Pass/>
 </Scenario>

@@ -63,6 +63,10 @@ namespace sw
         optional<float32> findBossWindup() const;
         FUNCTION( Watch = "RuinTrial.Parries", Tooltip = "Blows parried in this run" )
         optional<int32> findParries() const;
+        FUNCTION( Watch = "RuinTrial.CounterMove", Tooltip = "CounterMove that answers the perilous blow coming at the player (None: no such blow)" )
+        optional<CounterMove> findCounterMove() const;
+        FUNCTION( Watch = "RuinTrial.Counters", Tooltip = "Perilous blows answered with their counter move in this run" )
+        optional<int32> findCounters() const;
         FUNCTION( Watch = "RuinTrial.GuardCounters", Tooltip = "Guard counters landed in this run" )
         optional<int32> findGuardCounters() const;
         FUNCTION( Watch = "RuinTrial.Criticals", Tooltip = "Hits landed on a poise-broken target in this run" )

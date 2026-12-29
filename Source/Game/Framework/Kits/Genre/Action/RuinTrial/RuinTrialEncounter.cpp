@@ -23,6 +23,8 @@ namespace sw
             static constexpr Duration kTrailInterval = Duration::fromMilliseconds( 150 );
             static constexpr Duration kReviveGuard   = Duration::fromSeconds( 2 );
             static constexpr float32  kFlaskAt       = 0.4f;
+            static constexpr float32  kArcScale      = 4.0f; ///< `x(1-x)` 의 꼭대기를 1 로 맞춘다
+            static constexpr float32  kStepInDot     = 0.5f; ///< 구르는 방향이 공격자 쪽에서 60 도 안이면 파고든 것이다
 
             static float2 toward( const float2& from, const float2& to ) { return ( to - from ).normalizedOr( float2{ 1.0f, 0.0f }, MathUtil::kLooseEpsilon ); }
         };
@@ -98,7 +100,8 @@ namespace sw
             state._windup.clear();
             state._flee.clear();
             state._interval.start( def._interval );
-            state._bActive = def._bInvader == false;
+            state._attackCount = 0;
+            state._bActive     = def._bInvader == false;
         }
         _bInvaded = false;
     }
@@ -140,6 +143,7 @@ namespace sw
             return;
         const float2 direction = move.getLength() > MathUtil::kLooseEpsilon ? move.normalized() : _facing * -1.0f;
         _rollStep              = direction * ( load._rollDistance / load._rollTime.toSecondsFloat32() );
+        _rollOrigin            = _position;
         _rollTimer.start( load._rollTime );
         _swingTimer.clear();
         if ( load._invulnerable > Duration{} )
@@ -153,7 +157,8 @@ namespace sw
         const RuinTrialGearDef& gear  = _pCatalog->getGear()[static_cast<size_t>( _gear )];
         const RuinTrialBossDef& boss  = _pCatalog->getBoss();
 
-        _bGuarding = command._bGuardHeld && _rollTimer.isActive() == false && _swingTimer.isActive() == false;
+        const bool bMidMove = _rollTimer.isActive() || _swingTimer.isActive() || _jumpTimer.isActive();
+        _bGuarding          = command._bGuardHeld && bMidMove == false;
         _defense.setStance( _bGuarding ? DefenseStance::Standing : DefenseStance::None );
         if ( command._bGuardPress )
             _defense.pressGuard( _pCatalog->getDefense() );
@@ -239,9 +244,14 @@ namespace sw
         }
 
         const bool bOnFoot  = _bMounted == false && _bClimbing == false;
-        const bool bCanRoll = bOnFoot && _rollTimer.isActive() == false;
+        const bool bCanRoll = bOnFoot && _rollTimer.isActive() == false && _jumpTimer.isActive() == false;
         if ( command._bRoll && bCanRoll )
             startRoll( command._move );
+        const bool bCanJump   = bCanRoll && _rollTimer.isActive() == false && _swingTimer.isActive() == false;
+        const bool bWantsJump = command._bJump && bCanJump;
+        (void)_jumpTimer.update( frameTime );
+        if ( bWantsJump && _staminaGauge.trySpend( rules._jumpStamina ) )
+            _jumpTimer.start( rules._jumpTime );
 
         const bool bWasRolling = _rollTimer.isActive();
         (void)_rollTimer.update( frameTime );
@@ -269,7 +279,7 @@ namespace sw
         }
         else if ( command._bAttack )
         {
-            const bool bBusy = _recoveryTimer.isActive() || _rollTimer.isActive();
+            const bool bBusy = _recoveryTimer.isActive() || _rollTimer.isActive() || _jumpTimer.isActive();
             const bool bFree = bBusy == false && _cue == RuinTrialCue::None;
             if ( bFree && _staminaGauge.trySpend( gear._stamina ) )
             {
@@ -400,16 +410,71 @@ namespace sw
         }
     }
 
-    void RuinTrialEncounter::strikePlayer( float32 damage )
+    CounterMove RuinTrialEncounter::findAttackCounter( int32 foeIndex ) const
     {
-        const RuinTrialRules& rules = _pCatalog->getRules();
-        if ( _player.shouldIgnoreDamage() )
+        const bool                 bBoss      = foeIndex < 0;
+        const vector<CounterMove>& listAttack = bBoss ? _pCatalog->getBoss()._listAttack : findFoeDef( foeIndex )._listAttack;
+        const uint32               count      = bBoss ? _bossAttackCount : _listFoe[static_cast<size_t>( foeIndex )]._attackCount;
+        return listAttack.empty() ? CounterMove::None : listAttack[count % listAttack.size()];
+    }
+
+    CounterMove RuinTrialEncounter::findPlayerMove( const float2& attacker ) const
+    {
+        if ( _jumpTimer.isActive() )
+            return CounterMove::Jump;
+        if ( _rollTimer.isActive() == false )
+            return CounterMove::None;
+        const float2  toAttacker = RuinTrialEncounterInternal::toward( _rollOrigin, attacker );
+        const float2  direction  = _rollStep.normalizedOr( _facing, MathUtil::kLooseEpsilon );
+        const float32 dot        = direction._x * toAttacker._x + direction._y * toAttacker._y;
+        return dot >= RuinTrialEncounterInternal::kStepInDot ? CounterMove::StepIn : CounterMove::None;
+    }
+
+    CounterMove RuinTrialEncounter::findCounterMove() const
+    {
+        if ( _pCatalog == nullptr )
+            return CounterMove::None;
+        const bool bBossAims = _bossWindup.isActive() && float2::getDistance( _bossPosition, _position ) <= _pCatalog->getBoss()._reach;
+        if ( bBossAims && findAttackCounter( RuinTrialEncounterInternal::kBossTarget ) != CounterMove::None )
+            return findAttackCounter( RuinTrialEncounterInternal::kBossTarget );
+        for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
+        {
+            const RuinTrialFoeState& foe   = _listFoe[static_cast<size_t>( index )];
+            const bool               bAims = foe._health.isAlive() && foe._windup.isActive() && float2::getDistance( foe._position, _position ) <= findFoeDef( index )._reach;
+            if ( bAims && findAttackCounter( index ) != CounterMove::None )
+                return findAttackCounter( index );
+        }
+        return CounterMove::None;
+    }
+
+    float32 RuinTrialEncounter::getJumpHeight() const
+    {
+        if ( _jumpTimer.isActive() == false )
+            return 0.0f;
+        const float32 ratio = _jumpTimer.getRemaining() / _pCatalog->getRules()._jumpTime.toSecondsFloat32();
+        return _pCatalog->getRules()._jumpHeight * RuinTrialEncounterInternal::kArcScale * ratio * ( 1.0f - ratio );
+    }
+
+    void RuinTrialEncounter::strikePlayer( int32 foeIndex )
+    {
+        const RuinTrialRules& rules    = _pCatalog->getRules();
+        const bool            bBoss    = foeIndex < 0;
+        HealthStateMachine&   attacker = bBoss ? _boss : _listFoe[static_cast<size_t>( foeIndex )]._health;
+        DefenseAttack         attack;
+        attack._damage       = ( bBoss ? _pCatalog->getBoss()._damage : findFoeDef( foeIndex )._damage ) * ( _transformTimer.isActive() ? _pCatalog->getTransform()._takenScale : 1.0f );
+        attack._counter      = findAttackCounter( foeIndex );
+        attack._move         = findPlayerMove( bBoss ? _bossPosition : _listFoe[static_cast<size_t>( foeIndex )]._position );
+        attack._bUnblockable = attack._counter != CounterMove::None ? SW_TRUE : SW_FALSE;
+        // 파고드는 구르기에도 무적이 있다. 되받기를 먼저 보지 않으면 찌르기가 무적에 흘러 반격이 열리지 않는다
+        if ( _player.shouldIgnoreDamage() && attack.isCountered() == false )
             return;
-        if ( _transformTimer.isActive() )
-            damage *= _pCatalog->getTransform()._takenScale;
-        DefenseAttack attack;
-        attack._damage             = damage;
         const DefenseResult result = _defense.resolve( _pCatalog->getDefense(), attack, nullptr );
+        if ( result._type == DefenseType::Countered )
+        {
+            ++_stats._counters;
+            (void)attacker.applyDamage( 0.0f, _pCatalog->getDefense()._counterPoise );
+            return;
+        }
         if ( result._type == DefenseType::Parried )
         {
             ++_stats._parries;
@@ -418,7 +483,7 @@ namespace sw
         const bool bBlocked = result._type == DefenseType::Blocked || result._type == DefenseType::JustBlocked;
         if ( bBlocked )
             _counterTimer.start( rules._guardCounterWindow );
-        applyPlayerDamage( damage * result._damageScale );
+        applyPlayerDamage( attack._damage * result._damageScale );
     }
 
     void RuinTrialEncounter::applyPlayerDamage( float32 damage )
@@ -443,6 +508,7 @@ namespace sw
         _cue                        = RuinTrialCue::None;
         // 하던 동작은 쓰러지며 끊긴다. 남기면 일어선 자리에서 구르기 · 휘두르기 · 반격 창이 이어진다
         _rollTimer.clear();
+        _jumpTimer.clear();
         _swingTimer.clear();
         _recoveryTimer.clear();
         _counterTimer.clear();
@@ -486,6 +552,7 @@ namespace sw
         _immobilizeTimer.clear();
         _transformTimer.clear();
         _bossInterval.start( _pCatalog->getBoss()._interval );
+        _bossAttackCount = 0;
         resetFoes();
     }
 
@@ -671,9 +738,12 @@ namespace sw
             if ( foe._windup.isActive() )
             {
                 if ( foe._windup.update( frameTime ) && dist <= def._reach )
-                    strikePlayer( def._damage );
+                    strikePlayer( index );
                 if ( foe._windup.isActive() == false )
+                {
                     foe._interval.start( def._interval );
+                    ++foe._attackCount;
+                }
                 continue;
             }
             if ( dist > def._aggroRange )
@@ -732,9 +802,10 @@ namespace sw
                 }
                 else if ( dist <= def._reach )
                 {
-                    strikePlayer( def._damage );
+                    strikePlayer( Internal::kBossTarget );
                 }
                 _bossInterval.start( def._interval );
+                ++_bossAttackCount;
             }
             return;
         }

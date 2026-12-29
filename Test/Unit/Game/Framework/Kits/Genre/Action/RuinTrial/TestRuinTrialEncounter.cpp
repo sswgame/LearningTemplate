@@ -38,16 +38,16 @@ namespace
             <Gear id="heavy" weight="50" damage="40" reach="3"/>
             <Stance id="wind" strongAgainst="spear"/>
             <Foe id="duelist" type="sword" x="0" z="14" duelist="true" aggroRange="5"/>
-            <Foe id="spear" type="spear" x="0" z="17" aggroRange="5"/>
+            <Foe id="spear" type="spear" x="0" z="17" aggroRange="5" damage="15" reach="3" attacks="StepIn"/>
             <Foe id="intruder" type="sword" x="20" z="-10" invader="true"/>
             <Phrase id="beware" text="beware"/>
             <Word id="giant" text="giant"/>
-            <Boss type="brute" x="30" z="0" reach="4" aggroRange="10" invasionRatio="0.5"><Health maxHealth="900" poiseMax="200"/></Boss>
+            <Boss type="brute" x="30" z="0" reach="4" aggroRange="10" invasionRatio="0.5" attacks="None Jump"><Health maxHealth="900" poiseMax="200"/></Boss>
             <Transform focusCost="40" duration="8"/>
             <Clone focusCost="40" duration="5" count="2"/>
             <Immobilize focusCost="30" duration="5" breakDamage="30"/>
             <Summon x="4" z="-4" interval="0.5"/>
-            <Defense guardChip="0.2"><Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry></Defense>
+            <Defense guardChip="0.2" riposteMultiplier="2" riposteTime="1" counterPoise="80"><Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry></Defense>
             <Stamina max="100" regenRate="30"/>
         </RuinTrialCatalog>)" );
         return xml.toString();
@@ -363,6 +363,62 @@ SW_TEST_CASE( RuinTrialEncounterTest, RebindKeepsTheSpentStamina )
     const float32 spent = encounter.getStamina().getValue();
     SW_REQUIRE_TRUE( encounter.bind( trial._catalog ) );
     SW_EXPECT_TRUE( encounter.getStamina().getValue() == spent );
+}
+
+/** @brief [RuinTrialEncounterTest] 거인의 쓸기는 뛰어 있으면 되받고 막으면 그대로 맞는다. 되받힌 거인은 강인도가 깎이고 다음 공격은 평범한 차례로 돌아간다 */
+SW_TEST_CASE( RuinTrialEncounterTest, JumpAnswersTheSweepButGuardDoesNot )
+{
+    for ( const bool bJump : { true, false } )
+    {
+        Trial trial;
+        SW_REQUIRE_TRUE( trial.open() );
+        RuinTrialEncounter& encounter = trial._encounter;
+        encounter.placeByBoss( false );
+        // 첫 공격은 평범하다(차례 `None Jump`). 맞고 나면 쓸기 차례다
+        SW_EXPECT_TRUE( encounter.findCounterMove() == CounterMove::None );
+        trial.run( 10.0f, RuinTrialCommand{}, [&encounter]()
+        { return encounter.getPlayerHealth().getHealthRatio() < 1.0f; } );
+        trial.run( 10.0f, RuinTrialCommand{}, [&encounter]()
+        { return encounter.findCounterMove() == CounterMove::Jump && encounter.getBossWindup() <= 0.25f; } );
+        SW_REQUIRE_TRUE( encounter.findCounterMove() == CounterMove::Jump );
+
+        const float32    health = encounter.getPlayerHealth().getHealth();
+        const float32    poise  = encounter.getBossHealth().getPoise();
+        RuinTrialCommand answer;
+        answer._bJump      = bJump;
+        answer._bGuardHeld = bJump == false;
+        trial.step( answer );
+        trial.run( 1.0f, answer, [&encounter]()
+        { return encounter.isBossWindingUp() == false; } );
+        SW_EXPECT_EQUAL( bJump ? 1 : 0, encounter.getStats()._counters );
+        SW_EXPECT_EQUAL( bJump, encounter.getPlayerHealth().getHealth() == health );
+        SW_EXPECT_EQUAL( bJump, encounter.getBossHealth().getPoise() < poise );
+    }
+}
+
+/** @brief [RuinTrialEncounterTest] 찌르기는 공격자 쪽으로 구를 때만 되받는다. 뒤로 구르면 무적으로 흘릴 뿐이다 */
+SW_TEST_CASE( RuinTrialEncounterTest, OnlyARollTowardTheThrustCountersIt )
+{
+    for ( const float32 side : { 1.0f, -1.0f } )
+    {
+        Trial trial;
+        SW_REQUIRE_TRUE( trial.open() );
+        RuinTrialEncounter& encounter = trial._encounter;
+        encounter.placeByFoe( 1 ); // 창병의 -x 쪽
+        trial.run( 10.0f, RuinTrialCommand{}, [&encounter]()
+        { return encounter.findCounterMove() == CounterMove::StepIn; } );
+        SW_REQUIRE_TRUE( encounter.findCounterMove() == CounterMove::StepIn );
+        const vector<RuinTrialFoeState>& listFoe = encounter.getFoes();
+        trial.run( 1.0f, RuinTrialCommand{}, [&listFoe]()
+        { return listFoe[1]._windup.getRemaining() <= 0.1f; } );
+        RuinTrialCommand roll;
+        roll._bRoll = true;
+        roll._move  = ( listFoe[1]._position - encounter.getPosition() ).normalized() * side;
+        trial.step( roll );
+        trial.run( 0.3f, RuinTrialCommand{}, [&listFoe]()
+        { return listFoe[1]._windup.isActive() == false; } );
+        SW_EXPECT_EQUAL( side > 0.0f ? 1 : 0, encounter.getStats()._counters );
+    }
 }
 
 /** @brief [RuinTrialGameModeTest] 출발해야 시련이 열리고, 열린 시련과 고른 장비는 상태를 거쳐 새 디렉터로 이어진다 */

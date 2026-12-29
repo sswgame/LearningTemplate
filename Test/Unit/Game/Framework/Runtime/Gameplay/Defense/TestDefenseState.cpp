@@ -1,4 +1,4 @@
-// DefenseStateTest — 공용 방어 판정: 패리 · 저스트 가드 창, 정면 각, 가드 불가, 높이와 자세, 가드 게이지와 브레이크, 반격 한 번, 투사체 반사, 장비 · 성장 배율, 읽기(nogpu).
+// DefenseStateTest — 공용 방어 판정: 패리 · 저스트 가드 창, 위험 공격 되받기, 정면 각, 가드 불가, 높이와 자세, 가드 게이지와 브레이크, 반격 한 번, 투사체 반사, 장비 · 성장 배율, 읽기(nogpu).
 #include "pch.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -94,6 +94,32 @@ SW_TEST_CASE( DefenseStateTest, FacingUnblockableAndHeight )
     guarding.setStance( DefenseStance::Crouching );
     SW_EXPECT_TRUE( guarding.resolve( rules, makeAttack( 1.0f, AttackHeight::Low ), nullptr )._type == DefenseType::Blocked );
     SW_EXPECT_TRUE( guarding.resolve( rules, makeAttack( 1.0f, AttackHeight::High ), nullptr )._type == DefenseType::Evaded );
+}
+
+/** @brief [DefenseStateTest] 위험 공격은 정해진 움직임으로만 되받고, 되받으면 피해 없이 반격 창이 열린다. 평범한 공격은 움직임으로 되받지 못한다 */
+SW_TEST_CASE( DefenseStateTest, PerilousAttackNeedsItsOwnCounterMove )
+{
+    DefenseRules rules;
+    SW_REQUIRE_TRUE( loadDefense( rules, kDefenseXML ) );
+    DefenseState defense;
+    defense.setStance( DefenseStance::Standing );
+
+    DefenseAttack thrust = makeAttack( 8.0f );
+    thrust._bUnblockable = SW_TRUE;
+    thrust._counter      = CounterMove::StepIn;
+    SW_EXPECT_TRUE( defense.resolve( rules, thrust, nullptr )._type == DefenseType::Hit );
+    thrust._move = CounterMove::Jump;
+    SW_EXPECT_TRUE( defense.resolve( rules, thrust, nullptr )._type == DefenseType::Hit );
+    SW_EXPECT_FALSE( defense.isRiposteReady() );
+    thrust._move                  = CounterMove::StepIn;
+    const DefenseResult countered = defense.resolve( rules, thrust, nullptr );
+    SW_EXPECT_TRUE( countered._type == DefenseType::Countered );
+    SW_EXPECT_NEAR( 0.0f, countered._damageScale, 0.0001f );
+    SW_EXPECT_NEAR( 3.0f, defense.takeRiposte( rules ), 0.0001f );
+
+    DefenseAttack plain = makeAttack( 8.0f );
+    plain._move         = CounterMove::StepIn;
+    SW_EXPECT_TRUE( defense.resolve( rules, plain, nullptr )._type == DefenseType::Blocked );
 }
 
 /** @brief [DefenseStateTest] 게이지가 모자라면 가드가 깨져 남은 것을 비우고, 깨진 시간 동안은 막지 못한다. 비용 배율은 장비 · 성장의 입구다 */

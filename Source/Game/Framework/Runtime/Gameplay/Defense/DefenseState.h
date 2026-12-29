@@ -50,6 +50,7 @@ namespace sw
         Parried,     ///< 패리(피해가 없고 반격 창이 열린다)
         GuardBroken, ///< 게이지가 모자라 가드가 깨졌다(그대로 맞는다)
         Ignored,     ///< 죽었거나 무적이라 아무 일도 없다
+        Countered,   ///< 위험 공격을 정해진 움직임으로 되받았다(피해가 없고 반격 창이 열린다)
         Count,
     };
 
@@ -63,6 +64,15 @@ namespace sw
         Right,
     };
 
+    /** @brief 위험 공격을 되받는 움직임입니다(세키로: 찌르기는 파고들어 밟고, 하단 쓸기는 뛰어넘어 밟는다). */
+    ENUM()
+    enum class CounterMove : uint8
+    {
+        None = 0, ///< 되받는 움직임이 없다(평범한 공격 · 가만히 있는 전투원)
+        StepIn,   ///< 공격자 쪽으로 파고드는 회피
+        Jump,     ///< 뛰어오름
+    };
+
     /** @brief 들어오는 공격 하나입니다. */
     struct DefenseAttack
     {
@@ -71,6 +81,11 @@ namespace sw
         AttackHeight    _height{ AttackHeight::Mid };
         uint8           _bUnblockable{ SW_FALSE }; ///< 가드 · 저스트 가드 불가(높이로 피하기와 패리는 된다)
         AttackDirection _direction{ AttackDirection::None };
+        CounterMove     _counter{ CounterMove::None }; ///< 이 공격을 되받는 움직임(None 이면 되받을 수 없는 공격)
+        CounterMove     _move{ CounterMove::None };    ///< 맞는 쪽이 지금 하는 움직임. 방향은 부르는 쪽이 본다(공격자 쪽 회피만 StepIn)
+
+        /** @brief 맞는 쪽의 움직임이 이 공격을 되받는 것이면 true 입니다. 회피의 무적이 공격을 흘리기 전에 물어봅니다. */
+        bool isCountered() const { return _counter != CounterMove::None && _move == _counter; }
     };
 
     /** @brief `DefenseState::resolve` 의 결과입니다. 피해 · 강인도 피해에 배율을 곱해 씁니다. */
@@ -128,11 +143,13 @@ namespace sw
         PROPERTY()
         bool _bDirectionalGuard{ false }; ///< true 면 방향 있는 공격은 가드 방향이 같아야 패리 · 저스트 가드 · 가드가 된다
         PROPERTY( Min = 1.0 )
-        float32 _riposteMultiplier{ 1.0f }; ///< 패리한 뒤 반격 한 번의 피해 배율
+        float32 _riposteMultiplier{ 1.0f }; ///< 패리하거나 되받은 뒤 반격 한 번의 피해 배율
         PROPERTY( Min = 0.0, Units = s )
         Duration _riposteTime{}; ///< 반격 창 길이
         PROPERTY( Min = 0.0, Units = s )
         Duration _parryStagger{}; ///< 패리당한 공격자가 경직하는 시간
+        PROPERTY( Min = 0.0 )
+        float32 _counterPoise{ 0.0f }; ///< 위험 공격을 되받힌 공격자가 입는 강인도 피해
         PROPERTY( Min = 0.0 )
         float32 _reflectRadius{ 0.0f }; ///< 반사 창 동안 이 거리 안의 적 투사체를 되받아친다
         PROPERTY( Min = 0.0, Units = s )
@@ -180,7 +197,7 @@ namespace sw
         void update( const DefenseRules& rules, GameSeconds frameTime );
 
         /**
-         * @brief 공격이 지금 닿았음을 알립니다. 높이 회피, 패리, 저스트 가드, 가드(게이지), 맞음의 순서로 판정합니다.
+         * @brief 공격이 지금 닿았음을 알립니다. 위험 공격 되받기, 높이 회피, 패리, 저스트 가드, 가드(게이지), 맞음의 순서로 판정합니다.
          * @param pGuardGauge 가드 게이지입니다. nullptr 이면 게이지 없이 막습니다. 깨지면 남은 게이지를 모두 비웁니다.
          */
         DefenseResult resolve( const DefenseRules& rules, const DefenseAttack& attack, RegenGauge* pGuardGauge );

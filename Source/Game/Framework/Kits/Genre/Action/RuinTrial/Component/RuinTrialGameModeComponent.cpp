@@ -166,6 +166,16 @@ namespace sw
         return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._parries );
     }
 
+    optional<CounterMove> RuinTrialGameModeComponent::findCounterMove() const
+    {
+        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.findCounterMove() );
+    }
+
+    optional<int32> RuinTrialGameModeComponent::findCounters() const
+    {
+        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._counters );
+    }
+
     optional<int32> RuinTrialGameModeComponent::findGuardCounters() const
     {
         return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._guardCounters );
