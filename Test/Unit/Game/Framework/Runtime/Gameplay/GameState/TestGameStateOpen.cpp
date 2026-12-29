@@ -21,12 +21,6 @@
 
 namespace sw
 {
-    /** @struct GameStateComponentTestAccess @brief `GameStateComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameStateComponentTestAccess
-    {
-        static GameStateComponent* openOnOwner( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult ) { return GameStateComponent::openOnOwner( component, settings, outResult ); }
-    };
-
     /** @brief 늘 열린 자기 플래그를 내는 플래그 주인입니다. */
     REFLECT( HideInMenu )
     struct FlagsOwnerTestComponent : public Component
@@ -51,17 +45,14 @@ SW_TEST_FILE_BEGIN( TestGameStateOpen )
 using namespace sw;
 
 /**
- * @brief [GameStateOpenTest] 오브젝트에 붙지 않은(판 상태를 찾을 수 없는) 디렉터는 판을 열지 못하고 오류와 Refused 를 받는다
+ * @brief [GameStateOpenTest] 오브젝트에 붙지 않은(판 상태를 찾을 수 없는) 디렉터는 판을 열지 못하고 오류와 nullptr 를 받는다
  */
 SW_TEST_CASE( GameStateOpenTest, MissingStateIsRefused )
 {
     SW_EXPECT_LOG( "GameState.MissingOnOwner" );
     GameObject looseOwner;
     GameStateComponent  loose{ looseOwner };
-    GameStateInitResult result = GameStateInitResult::Fresh;
 
-    SW_EXPECT_TRUE( GameStateComponentTestAccess::openOnOwner( loose, GameStateDesc{}, result ) == nullptr );
-    SW_EXPECT_TRUE( result == GameStateInitResult::Refused );
     SW_EXPECT_TRUE( GameStateComponent::openOnOwner( loose, GameStateDesc{} ) == nullptr );
 }
 

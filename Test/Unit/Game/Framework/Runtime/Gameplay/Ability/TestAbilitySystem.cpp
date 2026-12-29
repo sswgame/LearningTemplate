@@ -223,8 +223,8 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetIsAllOrNothing )
     AbilitySystemComponent* pAbilities = manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>();
     pAbilities->setCatalog( &catalog );
     pAbilities->setClassRegistry( &classes );
-    SW_EXPECT_FALSE( pAbilities->giveAbilitySet( hashed_string( "AS_UnknownClass" ) ) );
-    SW_EXPECT_FALSE( pAbilities->giveAbilitySet( hashed_string( "AS_Incomplete" ) ) ); // Combat 의 체력 · 마나 값이 없다
+    SW_EXPECT_FALSE( pAbilities->giveAbilitySet( hashed_string( "AS_UnknownClass" ), AbilitySetAttributeSetEntry{} ) );
+    SW_EXPECT_FALSE( pAbilities->giveAbilitySet( hashed_string( "AS_Incomplete" ), AbilitySetAttributeSetEntry{} ) ); // Combat 의 체력 · 마나 값이 없다
     SW_EXPECT_FALSE( pAbilities->hasAttribute( hashed_string( "Stamina" ) ) );
 }
 
@@ -281,7 +281,7 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetTakesRowValues )
     AbilitySystemComponent* pNoRow = manager.createGameObject( hashed_string( "NoRow" ) )->addComponent<AbilitySystemComponent>();
     pNoRow->setCatalog( &catalog );
     pNoRow->setClassRegistry( &classes );
-    SW_EXPECT_FALSE( pNoRow->giveAbilitySet( hashed_string( "AS_Armored" ) ) ); // 행이 없으면 체력이 빠진 세트다
+    SW_EXPECT_FALSE( pNoRow->giveAbilitySet( hashed_string( "AS_Armored" ), AbilitySetAttributeSetEntry{} ) ); // 행이 없으면 체력이 빠진 세트다
 }
 
 SW_TEST_CASE( AbilityAttributeTest, HealthReadingNeedsBothAttributes )
@@ -428,9 +428,9 @@ SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
 
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.6f } );
     SW_EXPECT_NEAR( 0.4f, fixture._pAbilities->getActiveEffectRemainingTime( handle ), 1e-4f );
-    SW_EXPECT_TRUE( fixture._pAbilities->isActiveEffect( handle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.6f } );
-    SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
+    SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
     SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
 }
@@ -442,9 +442,9 @@ SW_TEST_CASE( AbilityEffectTest, CatchUpBeforeBeginPlayExpiresDurationEffects )
     shared_ptr<AbilityEffectDef> pDef   = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     const ActiveEffectHandle     handle = fixture.apply( pDef );
     fixture._pAbilities->catchUpTime( GameSeconds{ 2.0f } );
-    SW_EXPECT_TRUE( fixture._pAbilities->isActiveEffect( handle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
     fixture._manager.beginPlay();
-    SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
+    SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
 }
 
 SW_TEST_CASE( AbilityEffectTest, InfiniteEffectLastsUntilRemoved )
@@ -525,7 +525,7 @@ SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
     SW_EXPECT_EQUAL( 1, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pAbilities, handle ) );
     SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.1f } );
-    SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
+    SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
 }
 
 // ---------------------------------------------------------------------- 주기
@@ -675,7 +675,7 @@ SW_TEST_CASE( AbilityEffectTest, OngoingTagsInhibitAndResume )
     pDef->_grantedTags         = Util::makeTags( { hot } );
     AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = fixture.apply( pDef );
-    SW_REQUIRE_TRUE( fixture._pAbilities->isActiveEffect( handle ) ); // 조건이 없어도 멈춘 채로 걸린다
+    SW_REQUIRE_TRUE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) ); // 조건이 없어도 멈춘 채로 걸린다
     SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_FALSE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( hot ) );
 
@@ -686,7 +686,7 @@ SW_TEST_CASE( AbilityEffectTest, OngoingTagsInhibitAndResume )
     fixture._pAbilities->getOwnedTagCounts().updateCount( rage, -1 );
     SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_FALSE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( hot ) );
-    SW_EXPECT_TRUE( fixture._pAbilities->isActiveEffect( handle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
 }
 
 // 무적이 체력 내림을 막으면 맞은 것이 아니다 — 큐도 나가지 않는다. 회복은 막지 않는다.
@@ -767,7 +767,7 @@ SW_TEST_CASE( AbilityTest, GrantActivateEndAndClear )
     SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getAbilityCount() );
     const AbilitySpecHandle handle = ability.getSpecHandle();
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
-    SW_EXPECT_TRUE( fixture._pAbilities->isAbilityActive( handle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pAbilities, handle ) );
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::AlreadyActive );
 
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.1f } );
@@ -1006,7 +1006,7 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
     const ActiveEffectHandle handle = fixture.apply( pTimed );
     SW_EXPECT_TRUE( fixture._pAbilities->canEverTick() );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.1f } );
-    SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
+    SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() );
 
     CountingAbility& ability = fixture.give();
@@ -1018,7 +1018,7 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
 
     fixture._pAbilities->setManualTime( true );
     const ActiveEffectHandle manualHandle = fixture.apply( pTimed );
-    SW_EXPECT_TRUE( fixture._pAbilities->isActiveEffect( manualHandle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, manualHandle ) );
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() );
     fixture._pAbilities->setManualTime( false );
     SW_EXPECT_TRUE( fixture._pAbilities->canEverTick() );

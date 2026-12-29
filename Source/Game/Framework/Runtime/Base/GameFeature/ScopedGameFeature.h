@@ -52,7 +52,7 @@ namespace sw
         enum class CatalogRule : uint8
         {
             OwnedData, ///< 범위 이름이 소유(`owner`)인 줄을 먼저, 없으면 팩 공용 줄(미니게임 범위 — `GamePack::makeOwnedDataPath`)
-            PackData,  ///< 팩 공용 줄만(게임 범위 — gamesettings 데이터 항목, `GamePack::makeRequiredDataPath`)
+            PackData,  ///< 팩 공용 줄만(게임 범위 — gamesettings 데이터 항목, 빈 소유의 `GamePack::makeOwnedDataPath`)
         };
 
         /**
@@ -82,7 +82,7 @@ namespace sw
 
         /**
          * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataType`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`GameInstanceSubsystem::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
-         * @details 팩 매니페스트에 그 종류의 줄이 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePack::makeRequiredDataPath`).
+         * @details 팩 매니페스트에 그 종류의 줄이 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePack::makeOwnedDataPath`).
          *          공유 캐시의 `SharedAssetRef` 를 쥐고 다시 읽히면 `rebindReloadedCatalogs` 가 칸을 새 판으로 바꿔 건다 — 게임 인스턴스의 필수 카탈로그
          *          (`GameInstance::loadRequiredCatalog` · `followScopedSubsystem`)와 같은 길이다. 스냅숏 사본은 두지 않는다(찾는 쪽이 옛 판을 계속 보지 않게).
          * @return 경로를 못 만들거나(매니페스트에 줄이 없다) 못 읽거나 이미 걸려 있으면 알리고 false 입니다.

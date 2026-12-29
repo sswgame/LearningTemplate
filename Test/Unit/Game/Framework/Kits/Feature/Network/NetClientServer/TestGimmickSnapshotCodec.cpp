@@ -10,6 +10,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickTestUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 
@@ -114,7 +115,7 @@ namespace
             _door   = _circuit.findNode( hashed_string( "door" ) ).value();
         }
 
-        bool isOpened() const { return _circuit.getOutput( _door, hashed_string( "Opened" ) ); }
+        bool isOpened() const { return test::GimmickTestUtil::isOutputOn( _circuit, _door, hashed_string( "Opened" ) ); }
     };
 
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇습니다. */

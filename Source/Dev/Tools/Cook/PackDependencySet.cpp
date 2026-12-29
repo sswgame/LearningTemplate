@@ -537,7 +537,7 @@ namespace sw
                     return rootCount;
                 }
 
-                /** @brief 필수 데이터 한 줄을 팩 @p pack 이 싣는 팩 목록으로 풉니다(런타임 `GamePack::makeRequiredDataPath` 와 같다). 그 팩이 게임의 팩 목록 @p gamePacks 에 없거나 종류를 적지 않았으면 오류다. */
+                /** @brief 필수 데이터 한 줄을 팩 @p pack 이 싣는 팩 목록으로 풉니다(런타임 `GamePack::makeOwnedDataPath` 와 같다). 그 팩이 게임의 팩 목록 @p gamePacks 에 없거나 종류를 적지 않았으면 오류다. */
                 uint32 addRequiredData( const ContentPackList& gamePacks, const string& settingsID, string_view type, string_view pack )
                 {
                     if ( type.empty() || pack.empty() )

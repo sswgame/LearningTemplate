@@ -895,12 +895,6 @@ namespace sw
         return pPlayer == nullptr ? FogVisibility::Unexplored : _vision.get( pPlayer->_team, cell );
     }
 
-    bool RTSSimulation::isVisibleTo( int32 player, RTSUnitID unitID ) const
-    {
-        const RTSUnit* pUnit = findUnit( unitID );
-        return pUnit != nullptr && isVisibleTo( player, *pUnit );
-    }
-
     bool RTSSimulation::isVisibleTo( int32 player, const RTSUnit& unit ) const
     {
         const RTSPlayer* pPlayer = findPlayer( player );

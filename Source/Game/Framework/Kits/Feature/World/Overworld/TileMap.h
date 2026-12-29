@@ -72,8 +72,6 @@ namespace sw
         bool isWalkable( int32 x, int32 y ) const;
         /** @brief 조우 타일 여부를 반환합니다. */
         bool isEncounterTile( int32 x, int32 y ) const;
-        /** @brief 통과 타일 여부를 반환합니다. */
-        bool isPassThrough( int32 x, int32 y ) const;
         /** @brief 솔리드 타일 여부를 반환합니다. 보행할 수 없거나 맵 밖이면 true 입니다. */
         bool isSolid( int32 x, int32 y ) const;
         /** @brief 해당 좌표의 워프를 찾습니다. */
@@ -83,10 +81,6 @@ namespace sw
 
         /** @brief 보행 가능 여부를 설정합니다. */
         void setWalkable( int32 x, int32 y, bool bWalkable );
-        /** @brief 조우 타일 여부를 설정합니다. */
-        void setEncounter( int32 x, int32 y, bool bEncounter );
-        /** @brief 통과 타일 여부를 설정합니다. */
-        void setPassThrough( int32 x, int32 y, bool bPassThrough );
         /** @brief 타일 비주얼을 설정합니다. */
         void setTileVisual( int32 x, int32 y, const OverworldTileVisual& visual );
         /** @brief 워프를 제거합니다. */

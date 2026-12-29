@@ -16,7 +16,7 @@ namespace sw
     /**
      * @brief 대상에 적용된 이펙트 하나를 가리키는 핸들입니다(언리얼의 `FActiveGameplayEffectHandle` 에 해당).
      * @details 즉시(Instant) 이펙트도 적용에 성공하면 유효한 핸들을 받는다. 다만 활성 목록에는 없으므로 `findActiveEffect` 는 nullptr 을 반환한다.
-     *          "적용됐는가" 는 `isValid()` 로, "아직 걸려 있는가" 는 `AbilitySystemComponent::isActiveEffect` 로 확인한다.
+     *          "적용됐는가" 는 `isValid()` 로, "아직 걸려 있는가" 는 `getActiveEffects` 목록에서 핸들로 확인한다.
      */
     struct ActiveEffectHandle
     {

@@ -328,7 +328,7 @@ SW_TEST_CASE( EquipmentEffectsTest, SaveLoadResumesAbilityGrantedByEquipment )
     SW_REQUIRE_TRUE( EquipmentEffectsFixture::copyState( *pSource, *pSourceAbility, *pTarget, *pTargetAbility ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     const AbilitySpecHandle targetHold = pTargetAbility->findAbilitySpecHandle( hashed_string( "GA_Hold" ) );
-    SW_EXPECT_TRUE( pTargetAbility->isAbilityActive( targetHold ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *pTargetAbility, targetHold ) );
     SW_EXPECT_EQUAL( 1u, pTargetAbility->getAbilityCount() );
     SW_EXPECT_NEAR( 120.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "MaxHealth" ), 0.001f );
     manager.endPlay();

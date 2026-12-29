@@ -37,7 +37,7 @@ namespace sw
     /** @struct KartRaceTestAccess @brief `KartRace` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct KartRaceTestAccess
     {
-        static float32         toSeconds( const KartRace& self, uint64 stepCount ) { return self.toSeconds( stepCount ); }
+        static float32         toSeconds( const KartRace& self, uint64 stepCount ) { return self.toSeconds( KartStepCount{ stepCount } ); }
         static bool            useItem( KartRace& self, int32 racer ) { return self.useItem( racer ); }
         static bool            applyHit( KartRace& self, int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def ) { return self.applyHit( victim, attacker, itemID, def ); }
         static float32         computeRubberBandScale( const KartRace& self, int32 racer ) { return self.computeRubberBandScale( racer ); }

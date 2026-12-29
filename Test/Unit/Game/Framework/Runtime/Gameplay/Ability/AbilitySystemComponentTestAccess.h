@@ -20,6 +20,12 @@ namespace sw
         static AttributeSet*     findAttributeSetFor( const AbilitySystemComponent& self, const hashed_string& name ) { return self.findAttributeSetFor( name ); }
         static TagID             getInvulnerableTag() { return AbilitySystemComponent::getInvulnerableTag(); }
         static int32             getActiveEffectStackCount( const AbilitySystemComponent& self, ActiveEffectHandle handle ) { return self.getActiveEffectStackCount( handle ); }
+        static bool              isActiveEffect( const AbilitySystemComponent& self, ActiveEffectHandle handle ) { return self.findActiveEffect( handle ) != nullptr; }
+        static bool              isAbilityActive( const AbilitySystemComponent& self, AbilitySpecHandle handle )
+        {
+            const Ability* const pAbility = self.findAbility( handle );
+            return pAbility != nullptr && pAbility->isActive();
+        }
         static AbilitySpecHandle giveAbility( AbilitySystemComponent& self, unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID ) { return self.giveAbility( std::move( pAbility ), level, inputID ); }
         static bool              clearAbility( AbilitySystemComponent& self, AbilitySpecHandle handle ) { return self.clearAbility( handle ); }
         static void              cancelAbilitiesWithTags( AbilitySystemComponent& self, const TagContainer& tags, const Ability* pIgnore = nullptr ) { self.cancelAbilitiesWithTags( tags, pIgnore ); }

@@ -225,7 +225,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesRunningAbilityAtSameStage )
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.2f } );
 
     SW_REQUIRE_TRUE( fixture.roundTrip() );
-    SW_EXPECT_TRUE( fixture._pTarget->isAbilityActive( targetHandle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) );
     SW_EXPECT_EQUAL( 1, fixture._pTarget->getOwnedTagCounts().getCount( activationTag ) ); // 다시 세운 발동이 붙인 하나뿐이다
     SW_EXPECT_EQUAL( 2u, fixture._pTarget->getActiveEffectCount() );                       // 쿨다운 · 돌진 — 다시 세운 발동은 커밋 · 이펙트를 또 걸지 않는다
 
@@ -235,13 +235,13 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesRunningAbilityAtSameStage )
     {
         AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.05f } );
         AbilitySystemComponentTestAccess::advanceTime( *fixture._pTarget, GameSeconds{ 0.05f } );
-        SW_EXPECT_EQUAL( fixture._pSource->isAbilityActive( sourceHandle ), fixture._pTarget->isAbilityActive( targetHandle ) );
+        SW_EXPECT_EQUAL( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pSource, sourceHandle ), AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) );
         SW_EXPECT_EQUAL( fixture._pSource->getOwnedTagCounts().getCount( activationTag ), fixture._pTarget->getOwnedTagCounts().getCount( activationTag ) );
         SW_EXPECT_EQUAL( fixture._pSource->getOwnedTagCounts().getCount( effectTag ), fixture._pTarget->getOwnedTagCounts().getCount( effectTag ) );
         SW_EXPECT_EQUAL( AbilitySaveFixture::base( *fixture._pSource, CombatAttributes::health() ), AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::health() ) );
-        if ( sourceEndStep < 0 && fixture._pSource->isAbilityActive( sourceHandle ) == false )
+        if ( sourceEndStep < 0 && AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pSource, sourceHandle ) == false )
             sourceEndStep = step;
-        if ( targetEndStep < 0 && fixture._pTarget->isAbilityActive( targetHandle ) == false )
+        if ( targetEndStep < 0 && AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) == false )
             targetEndStep = step;
     }
     SW_EXPECT_TRUE( sourceEndStep >= 0 );
@@ -268,17 +268,17 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesEventTriggeredAbilityWithIt
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.1f } );
 
     SW_REQUIRE_TRUE( fixture.roundTrip() );
-    SW_REQUIRE_TRUE( fixture._pTarget->isAbilityActive( targetHandle ) );
+    SW_REQUIRE_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) );
     SW_EXPECT_EQUAL( 1u, fixture._pTarget->getActiveEffectCount() ); // 다시 세운 발동은 돌진을 또 걸지 않는다
 
     for ( int32 step = 0; step < 10; ++step )
     {
         AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.05f } );
         AbilitySystemComponentTestAccess::advanceTime( *fixture._pTarget, GameSeconds{ 0.05f } );
-        SW_EXPECT_EQUAL( fixture._pSource->isAbilityActive( sourceHandle ), fixture._pTarget->isAbilityActive( targetHandle ) );
+        SW_EXPECT_EQUAL( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pSource, sourceHandle ), AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) );
         SW_EXPECT_EQUAL( fixture._pSource->getOwnedTagCounts().getCount( effectTag ), fixture._pTarget->getOwnedTagCounts().getCount( effectTag ) );
     }
-    SW_EXPECT_FALSE( fixture._pTarget->isAbilityActive( targetHandle ) );
+    SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) );
     SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() ); // 받은 핸들이 복원한 이펙트를 가리켜 끝날 때 떼었다
 }
 

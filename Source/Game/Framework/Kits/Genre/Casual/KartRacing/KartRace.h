@@ -424,7 +424,6 @@ namespace sw
     private:
         friend struct KartRaceTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStepCount{ stepCount } ); }
         float32 toSeconds( KartStepCount steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
         /// 아이템에 쓰는 세 카탈로그입니다(빌린다). 아이템 없는 경기는 이 묶음 자체가 없어, 카탈로그마다 널을 검사하지 않는다.
         struct ItemSources

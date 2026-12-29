@@ -84,12 +84,12 @@ namespace sw
         return bWritten;
     }
 
-    LayoutReadResult GimmickStateSnapshot::read( const uint8* pData, size_t size )
+    LayoutReadResult GimmickStateSnapshot::read( const vector<uint8>& bytes )
     {
         // BitReader 는 int32 바이트 수를 받는다. 그보다 큰 입력은 항목 상한으로도 나올 수 없는 크기다.
-        if ( pData == nullptr || size > static_cast<size_t>( std::numeric_limits<int32>::max() ) )
+        if ( bytes.empty() || bytes.size() > static_cast<size_t>( std::numeric_limits<int32>::max() ) )
             return LayoutReadResult::Truncated;
-        return LayoutSerializer::read( pData, static_cast<int32>( size ), *this );
+        return LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), *this );
     }
 
     uint64 GimmickStateSnapshot::computeHash() const

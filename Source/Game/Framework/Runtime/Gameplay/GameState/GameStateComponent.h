@@ -129,7 +129,10 @@ namespace sw
 
         /** @brief @p component 와 같은 오브젝트에 있는 판 상태입니다. 없으면 nullptr 입니다. */
         static GameStateComponent* findOnOwner( const Component& component );
-        /** @brief `openOnOwner` 의 결과를 보지 않는 버전입니다. 시작값은 `isFreshGame` 으로 봅니다. */
+        /**
+         * @brief @p component 와 같은 오브젝트의 판 상태를 찾아 엽니다. 디렉터의 `startGame` 이 부릅니다. 판 상태가 없거나 설정이 거절되면 오류를 남기고 nullptr 입니다.
+         * @details 새 판의 시작값을 넣을지는 돌려받은 상태의 `isFreshGame` 으로 봅니다.
+         */
         [[nodiscard]] static GameStateComponent* openOnOwner( const Component& component, const GameStateDesc& settings );
         /**
          * @brief 씬 @p pManager 의 열린 판 상태(씬에 하나 — `onRegister` 가 둘째를 거절한다)입니다. 없으면 nullptr 입니다. 자동화 단계 · 감시 값 · 지역 · 날씨가 읽는다.
@@ -169,19 +172,12 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct GameStateComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이 컴포넌트가 있는 씬의 열린 판 상태입니다(`findOpen`). 없으면 nullptr 입니다. */
         const GameStateComponent* findOpenInOwnScene() const;
         /** @brief 날씨를 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkWeatherCatalog();
         /** @brief 날씨가 씬의 빛 · 바람 · 소리에 쓰는 쪽입니다(읽기 — 감시 값). */
         const WeatherSceneWriter& getWeatherScene() const { return _weatherScene; }
-        /**
-         * @brief @p component 와 같은 오브젝트의 판 상태를 찾아 엽니다. 디렉터의 `startGame` 이 부릅니다. 판 상태가 없거나 설정이 거절되면 오류를 남기고 nullptr 입니다.
-         * @param outResult 새 판의 시작값을 넣을 첫 디렉터인지 볼 때 쓰며(`Fresh`), 실패하면 `Refused` 입니다.
-         */
-        [[nodiscard]] static GameStateComponent* openOnOwner( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult );
 
     private:
         PROPERTY( RuntimeState )

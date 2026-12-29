@@ -17,6 +17,8 @@ namespace sw
     /** @struct TileMapTestAccess @brief `TileMap` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct TileMapTestAccess
     {
+        static bool isFlagSet( const TileMap& self, TileFlagLayer layer, int32 x, int32 y ) { return self.isFlagSet( layer, x, y ); }
+        static void setFlag( TileMap& self, TileFlagLayer layer, int32 x, int32 y, bool bSet ) { self.setFlag( layer, x, y, bSet ); }
         static void setOrUpdateWarp( TileMap& self, const TileWarp& warp ) { self.setOrUpdateWarp( warp ); }
     };
 } // namespace sw
@@ -220,7 +222,7 @@ SW_TEST_CASE( OverworldTileMoverTest, WarpIsRequestedOnceAndWinsOverEncounter )
     warp._targetTileX = 7;
     warp._targetTileY = 8;
     TileMapTestAccess::setOrUpdateWarp( fixture._map, warp );
-    fixture._map.setEncounter( 3, 2, true );
+    TileMapTestAccess::setFlag( fixture._map, TileFlagLayer::Encounter, 3, 2, true );
     OverworldTileMoverRules settings = getSettings( fixture._mover );
     settings._encounterRate          = 1.0f;
     fixture._mover.setSettings( settings );
@@ -241,8 +243,8 @@ SW_TEST_CASE( OverworldTileMoverTest, EncounterCountsOnlyEncounterTilesByPeriod 
 {
     OverworldFixture fixture;
     fixture._mover.setPosition( 0, 2 );
-    fixture._map.setEncounter( 2, 2, true );
-    fixture._map.setEncounter( 3, 2, true );
+    TileMapTestAccess::setFlag( fixture._map, TileFlagLayer::Encounter, 2, 2, true );
+    TileMapTestAccess::setFlag( fixture._map, TileFlagLayer::Encounter, 3, 2, true );
     fixture.walkRight(); // 1,2 는 조우 칸이 아니다
     fixture.walkRight();
     SW_EXPECT_FALSE( fixture._mover.consumeEncounterRequest() );
@@ -254,8 +256,8 @@ SW_TEST_CASE( OverworldTileMoverTest, EncounterCountsOnlyEncounterTilesByPeriod 
     OverworldTileMoverRules offRules = getSettings( off._mover );
     offRules._encounterRate          = 0.0f;
     off._mover.setSettings( offRules );
-    off._map.setEncounter( 3, 2, true );
-    off._map.setEncounter( 4, 2, true );
+    TileMapTestAccess::setFlag( off._map, TileFlagLayer::Encounter, 3, 2, true );
+    TileMapTestAccess::setFlag( off._map, TileFlagLayer::Encounter, 4, 2, true );
     off.walkRight();
     off.walkRight();
     SW_EXPECT_FALSE( off._mover.consumeEncounterRequest() );
@@ -388,14 +390,14 @@ SW_TEST_CASE( OverworldTileMapTest, PassThroughAndVisualAreWrittenInsideTheMapOn
 {
     TileMap map;
     map.resize( 3, 2 );
-    SW_EXPECT_FALSE( map.isPassThrough( 1, 1 ) );
-    map.setPassThrough( 1, 1, true );
-    SW_EXPECT_TRUE( map.isPassThrough( 1, 1 ) );
-    SW_EXPECT_FALSE( map.isPassThrough( 0, 1 ) ); // 이웃 칸은 그대로다
-    map.setPassThrough( 1, 1, false );
-    SW_EXPECT_FALSE( map.isPassThrough( 1, 1 ) );
-    map.setPassThrough( 9, 9, true ); // 맵 밖 쓰기는 무시한다
-    SW_EXPECT_FALSE( map.isPassThrough( 9, 9 ) );
+    SW_EXPECT_FALSE( TileMapTestAccess::isFlagSet( map, TileFlagLayer::PassThrough, 1, 1 ) );
+    TileMapTestAccess::setFlag( map, TileFlagLayer::PassThrough, 1, 1, true );
+    SW_EXPECT_TRUE( TileMapTestAccess::isFlagSet( map, TileFlagLayer::PassThrough, 1, 1 ) );
+    SW_EXPECT_FALSE( TileMapTestAccess::isFlagSet( map, TileFlagLayer::PassThrough, 0, 1 ) ); // 이웃 칸은 그대로다
+    TileMapTestAccess::setFlag( map, TileFlagLayer::PassThrough, 1, 1, false );
+    SW_EXPECT_FALSE( TileMapTestAccess::isFlagSet( map, TileFlagLayer::PassThrough, 1, 1 ) );
+    TileMapTestAccess::setFlag( map, TileFlagLayer::PassThrough, 9, 9, true ); // 맵 밖 쓰기는 무시한다
+    SW_EXPECT_FALSE( TileMapTestAccess::isFlagSet( map, TileFlagLayer::PassThrough, 9, 9 ) );
 
     OverworldTileVisual visual;
     visual._height  = 3;

@@ -7,6 +7,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestCollectStars )
 
@@ -52,12 +53,12 @@ SW_TEST_CASE( CollectStarsTest, StarsStayCollectedAndUnlockInSteps )
     };
 
     collect( "s1" );
-    SW_EXPECT_FALSE( circuit.getOutput( gate, hashed_string( "Out" ) ) );
+    SW_EXPECT_FALSE( test::GimmickTestUtil::isOutputOn( circuit, gate, hashed_string( "Out" ) ) );
     collect( "s2" );
-    SW_EXPECT_TRUE( circuit.getOutput( gate, hashed_string( "Out" ) ) );
-    SW_EXPECT_FALSE( circuit.getOutput( all, hashed_string( "Out" ) ) );
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( circuit, gate, hashed_string( "Out" ) ) );
+    SW_EXPECT_FALSE( test::GimmickTestUtil::isOutputOn( circuit, all, hashed_string( "Out" ) ) );
     collect( "s3" );
-    SW_EXPECT_TRUE( circuit.getOutput( all, hashed_string( "Out" ) ) );
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( circuit, all, hashed_string( "Out" ) ) );
 }
 
 SW_TEST_FILE_END()

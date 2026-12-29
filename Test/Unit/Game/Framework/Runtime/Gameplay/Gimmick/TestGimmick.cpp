@@ -28,6 +28,7 @@
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistryTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickTestUtil.h"
 
 namespace sw
 {
@@ -211,7 +212,7 @@ namespace
         {
             _circuit.addTriggerImpulse( _circuit.findNode( hashed_string( pButton ) ).value(), 1.0f );
             _circuit.step();
-            const bool bFail = _circuit.getOutput( _order, hashed_string( "OnFail" ) );
+            const bool bFail = test::GimmickTestUtil::isOutputOn( _circuit, _order, hashed_string( "OnFail" ) );
             _circuit.step();
             return bFail;
         }
@@ -266,8 +267,8 @@ SW_TEST_CASE( GimmickTest, SignalsFlowInOneStepInDependencyOrder )
 
     fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
     fixture._circuit.step();
-    SW_EXPECT_TRUE( fixture._circuit.getOutput( fixture._trigger, hashed_string( "Out" ) ) );
-    SW_EXPECT_TRUE( fixture._circuit.getOutput( fixture._gate, hashed_string( "Out" ) ) ); // 같은 스텝에 닿는다
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( fixture._circuit, fixture._trigger, hashed_string( "Out" ) ) );
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( fixture._circuit, fixture._gate, hashed_string( "Out" ) ) ); // 같은 스텝에 닿는다
     SW_EXPECT_EQUAL( 1, fixture._circuit.getIntState( fixture._count, 0 ) );
     SW_EXPECT_NEAR( 1.0f, fixture._circuit.getActuatorValue( fixture._count ), 1e-5f );
 
@@ -857,7 +858,7 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceTakesOneStepPerPress )
     SW_EXPECT_FALSE( fixture.press( "low" ) ); // 같은 버튼을 다시 눌러도 오름으로 잡힌다(정리 스텝)
     SW_EXPECT_EQUAL( 2, fixture.getProgress() );
     SW_EXPECT_FALSE( fixture.press( "high" ) );
-    SW_EXPECT_TRUE( fixture._circuit.getOutput( fixture._order, hashed_string( "Done" ) ) );
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( fixture._circuit, fixture._order, hashed_string( "Done" ) ) );
 }
 
 /** @brief [GimmickTest] wrongCountsAsFirst 가 1(기본)이면 틀린 In0 을 첫 걸음으로 세고, 0 이면 틀리면 0 부터다 */
@@ -961,16 +962,16 @@ SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
     fixture._circuit.step();
     fixture._circuit.addTriggerImpulse( use, 1.0f ); // 바로 다음 스텝
     fixture._circuit.step();
-    SW_EXPECT_FALSE( fixture._circuit.getOutput( use, hashed_string( "OnUsed" ) ) ); // 내림 스텝을 끼운다
+    SW_EXPECT_FALSE( test::GimmickTestUtil::isOutputOn( fixture._circuit, use, hashed_string( "OnUsed" ) ) ); // 내림 스텝을 끼운다
     fixture._circuit.step();
-    SW_EXPECT_TRUE( fixture._circuit.getOutput( use, hashed_string( "OnUsed" ) ) );
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( fixture._circuit, use, hashed_string( "OnUsed" ) ) );
     fixture._circuit.addTriggerImpulse( use, 2.0f ); // 한 스텝에 둘
     for ( int32 index = 0; index < 6; ++index )
     {
         fixture._circuit.step();
     }
     SW_EXPECT_EQUAL( 4, fixture.getProgress() );
-    SW_EXPECT_FALSE( fixture._circuit.getOutput( use, hashed_string( "Toggled" ) ) ); // 넷을 썼다 — 짝수 번 뒤집힘
+    SW_EXPECT_FALSE( test::GimmickTestUtil::isOutputOn( fixture._circuit, use, hashed_string( "Toggled" ) ) ); // 넷을 썼다 — 짝수 번 뒤집힘
 }
 
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 맞으면 OnDamaged 가 켜진 채라 오름이 하나였다. 한 스텝의 여러 피해는 오름 하나, 연속 스텝의 피해는 내림 스텝을 끼워 오름 하나씩이다 */
@@ -983,15 +984,15 @@ SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
     fixture._circuit.addTriggerImpulse( hit, 5.0f );
     fixture._circuit.addTriggerImpulse( hit, 5.0f );
     fixture._circuit.step();
-    SW_EXPECT_TRUE( fixture._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) );
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( fixture._circuit, hit, hashed_string( "OnDamaged" ) ) );
     fixture._circuit.addTriggerImpulse( hit, 10.0f ); // 바로 다음 스텝
     fixture._circuit.step();
-    SW_EXPECT_FALSE( fixture._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) ); // 내림 스텝을 끼운다
-    SW_EXPECT_FALSE( fixture._circuit.getOutput( hit, hashed_string( "Broken" ) ) );    // 누적 25 < 30
+    SW_EXPECT_FALSE( test::GimmickTestUtil::isOutputOn( fixture._circuit, hit, hashed_string( "OnDamaged" ) ) ); // 내림 스텝을 끼운다
+    SW_EXPECT_FALSE( test::GimmickTestUtil::isOutputOn( fixture._circuit, hit, hashed_string( "Broken" ) ) );    // 누적 25 < 30
     fixture._circuit.addTriggerImpulse( hit, 10.0f );
     fixture._circuit.step();
-    SW_EXPECT_TRUE( fixture._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) );
-    SW_EXPECT_TRUE( fixture._circuit.getOutput( hit, hashed_string( "Broken" ) ) ); // 누적은 맞은 스텝에 바로 반영한다
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( fixture._circuit, hit, hashed_string( "OnDamaged" ) ) );
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( fixture._circuit, hit, hashed_string( "Broken" ) ) ); // 누적은 맞은 스텝에 바로 반영한다
     for ( int32 index = 0; index < 4; ++index )
     {
         fixture._circuit.step();
@@ -1163,16 +1164,16 @@ SW_TEST_CASE( GimmickTest, SpawnerHoldsWhileItsLiveCountIsFull )
         circuit.setTriggerValue( spawner, aliveCount );
         circuit.setTriggerValue( signal, 1.0f );
         circuit.step();
-        const bool bSpawned = circuit.getOutput( spawner, hashed_string( "OnSpawn" ) );
+        const bool bSpawned = test::GimmickTestUtil::isOutputOn( circuit, spawner, hashed_string( "OnSpawn" ) );
         circuit.setTriggerValue( signal, 0.0f );
         circuit.step();
         return bSpawned;
     };
     SW_EXPECT_TRUE( press( 0.0f ) );
     SW_EXPECT_FALSE( press( 1.0f ) );                                              // 하나가 살아 있다
-    SW_EXPECT_FALSE( circuit.getOutput( spawner, hashed_string( "Exhausted" ) ) ); // 막힌 누름은 누계에 세지 않았다
+    SW_EXPECT_FALSE( test::GimmickTestUtil::isOutputOn( circuit, spawner, hashed_string( "Exhausted" ) ) ); // 막힌 누름은 누계에 세지 않았다
     SW_EXPECT_TRUE( press( 0.0f ) );                                               // 그것이 사라지면 다시 낸다
-    SW_EXPECT_TRUE( circuit.getOutput( spawner, hashed_string( "Exhausted" ) ) );  // 누계 2 = maxCount
+    SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( circuit, spawner, hashed_string( "Exhausted" ) ) );  // 누계 2 = maxCount
 }
 
 /**
@@ -1198,7 +1199,7 @@ SW_TEST_CASE( GimmickTest, SpawnerCountsLiveSpawnsByTheirMark )
     {
         pTrigger->setSignal( 1.0f );
         pGimmick->stepOnce();
-        const bool bSpawned = pGimmick->getCircuit().getOutput( spawner, hashed_string( "OnSpawn" ) );
+        const bool bSpawned = test::GimmickTestUtil::isOutputOn( pGimmick->getCircuit(), spawner, hashed_string( "OnSpawn" ) );
         pTrigger->setSignal( 0.0f );
         pGimmick->stepOnce();
         return bSpawned;

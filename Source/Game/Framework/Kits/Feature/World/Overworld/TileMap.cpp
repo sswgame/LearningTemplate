@@ -115,11 +115,6 @@ namespace sw
         return isFlagSet( TileFlagLayer::Encounter, x, y );
     }
 
-    bool TileMap::isPassThrough( int32 x, int32 y ) const
-    {
-        return isFlagSet( TileFlagLayer::PassThrough, x, y );
-    }
-
     bool TileMap::isSolid( int32 x, int32 y ) const
     {
         return isWalkable( x, y ) == false;
@@ -166,16 +161,6 @@ namespace sw
     void TileMap::setWalkable( int32 x, int32 y, bool bWalkable )
     {
         setFlag( TileFlagLayer::Walkable, x, y, bWalkable );
-    }
-
-    void TileMap::setEncounter( int32 x, int32 y, bool bEncounter )
-    {
-        setFlag( TileFlagLayer::Encounter, x, y, bEncounter );
-    }
-
-    void TileMap::setPassThrough( int32 x, int32 y, bool bPassThrough )
-    {
-        setFlag( TileFlagLayer::PassThrough, x, y, bPassThrough );
     }
 
     void TileMap::setTileVisual( int32 x, int32 y, const OverworldTileVisual& visual )

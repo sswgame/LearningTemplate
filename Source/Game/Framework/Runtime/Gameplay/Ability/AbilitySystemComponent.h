@@ -121,8 +121,8 @@ namespace sw
      * @class AbilitySystemComponent
      * @brief 오브젝트 하나의 어빌리티 시스템으로, 어트리뷰트 세트와 적용된 이펙트, 부여된 어빌리티, 태그 개수를 보관하고 시간을 진행합니다.
      * @details 쓰는 법(언리얼 GAS 와 같은 순서):
-     *          1. 오브젝트에 붙이고 어트리뷰트 세트를 추가한다. 코드(`addAttributeSet`)로 하거나 데이터로 할 수 있다.
-     *             데이터로 하면 `_abilitySetID` 가 가리키는 카탈로그의 `<AbilitySet>` 이 플레이 시작에 어트리뷰트 세트, 어빌리티, 시작 이펙트, 태그를 한 번에 준다.
+     *          1. 오브젝트에 붙이고 어트리뷰트 세트를 추가한다. 값의 정본은 데이터다 —
+     *             `_abilitySetID` 가 가리키는 카탈로그의 `<AbilitySet>` 이 플레이 시작에 어트리뷰트 세트, 어빌리티, 시작 이펙트, 태그를 한 번에 준다.
      *          2. 어빌리티를 준다(`giveAbility`, `giveAbilityByID`). 입력 번호를 주면 `abilityInputPressed( 번호 )` 가 어빌리티를 발동한다.
      *          3. 어빌리티는 이펙트 스펙(`makeOutgoingSpec`)을 만들어 자기 자신이나 다른 오브젝트에 적용한다(`applyEffectSpecToTarget`).
      *          4. 게임은 델리게이트(어트리뷰트, 태그, 큐, 이벤트)나 "game" 채널(`AbilityOwnerDiedEvent`)로 반응한다.
@@ -215,28 +215,16 @@ namespace sw
 
         /**
          * @brief 카탈로그의 어빌리티 세트 하나를 지금 줍니다. 어트리뷰트 세트와 기본값, 어빌리티(입력 번호 포함), 시작 이펙트, 태그가 들어 있습니다.
-         * @return 세트를 찾아 줬으면 true. 카탈로그나 세트가 없으면 경고를 남기고 false 입니다. 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
-         */
-        bool giveAbilitySet( const hashed_string& setID );
-        /**
-         * @brief 세트를 주되, 세트가 값을 적지 않은 어트리뷰트의 값을 @p rowValues(어트리뷰트 세트 클래스 하나와 그 값들)가 정합니다. 몬스터 표의 행이 전투 세트의 체력 · 공격력을 정하는 길입니다(언리얼 DataTable 행으로 ASC 를 초기화하는 자리).
-         * @details 값이 빠졌는지는 `giveAbilitySet( setID )` 와 같은 검사를 지나므로 행도 세트도 적지 않은 어트리뷰트는 오류입니다. 같은 어트리뷰트를 세트와 행이 함께 적어도 오류입니다 — 수치의 정본이 하나가 되게 한다.
-         *          @p rowValues 의 클래스가 세트에 없어도 오류입니다(쓰이지 않은 값이 말없이 버려지지 않게).
-         * @return 줬으면 true 입니다. 오류면 아무것도 주지 않습니다.
+         * @details 세트가 값을 적지 않은 어트리뷰트의 값은 @p rowValues(어트리뷰트 세트 클래스 하나와 그 값들)가 정한다. 몬스터 표의 행이 전투 세트의 체력 · 공격력을 정하는 길이다(언리얼 DataTable 행으로 ASC 를 초기화하는 자리).
+         *          세트가 값을 다 적었으면 클래스 이름이 빈 행(`AbilitySetAttributeSetEntry{}`)을 넘긴다. 행도 세트도 적지 않은 어트리뷰트, 세트와 행이 함께 적은 어트리뷰트(수치의 정본은 하나다),
+         *          세트에 없는 클래스의 행(쓰이지 않은 값이 말없이 버려지지 않게)은 오류다.
+         * @return 줬으면 true 입니다. 카탈로그나 세트가 없으면 경고를, 어트리뷰트가 위와 같이 틀리거나 클래스가 없으면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
          */
         bool giveAbilitySet( const hashed_string& setID, const AbilitySetAttributeSetEntry& rowValues );
 
         // --------------------------------------------------------------------------
         // 2) 어트리뷰트
         // --------------------------------------------------------------------------
-        /** @brief T 를 만들어 붙이고 반환합니다. 값을 데이터가 정해야 하는 세트(`AttributeSet::requireAttribute`)면 붙이지 않고 nullptr 입니다 — 값을 정한 세트를 넘긴다. */
-        template <typename T>
-        T* addAttributeSet()
-        {
-            unique_ptr<T> pAttributeSet = make_unique<T>();
-            T*            pRaw          = pAttributeSet.get();
-            return addAttributeSet( unique_ptr<AttributeSet>( std::move( pAttributeSet ) ) ) != nullptr ? pRaw : nullptr;
-        }
         /** @brief 붙은 어트리뷰트 세트 목록입니다(붙인 순서). */
         const vector<unique_ptr<AttributeSet>>& getAttributeSets() const { return _listAttributeSet; }
         /** @brief 어트리뷰트가 있으면 true 입니다. */
@@ -326,8 +314,6 @@ namespace sw
          * @details 다시 세우는 발동(`Ability::isRestoringActivation`)은 이펙트를 다시 걸지 않고, 상태가 이미 실어 온 자기 이펙트의 핸들을 이것으로 받는다.
          */
         ActiveEffectHandle findActiveEffectFromSource( const hashed_string& effectID, const hashed_string& sourceName ) const;
-        /** @brief 이펙트가 아직 걸려 있으면 true 입니다. */
-        bool isActiveEffect( ActiveEffectHandle handle ) const { return findActiveEffect( handle ) != nullptr; }
         /** @brief 걸려 있는 이펙트 수입니다. */
         uint32 getActiveEffectCount() const;
         /** @brief 적용된 이펙트 목록입니다(적용 순서). 지우는 중인 항목(`_bPendingRemove`)도 들어 있으므로 읽는 쪽이 거릅니다. 디버그 창이 씁니다. */
@@ -393,8 +379,6 @@ namespace sw
         AbilitySpecHandle findAbilitySpecHandleByInput( int32 inputID ) const;
         /** @brief 부여된 어빌리티를 찾습니다. 없거나 제거하는 중이면 nullptr 입니다. */
         Ability* findAbility( AbilitySpecHandle handle ) const;
-        /** @brief 어빌리티가 실행 중이면 true 입니다. */
-        bool isAbilityActive( AbilitySpecHandle handle ) const;
         /** @brief 실행 중인 어빌리티를 모두 취소합니다. */
         void cancelAllAbilities();
         /** @brief 부여된 어빌리티 수입니다. 제거하는 중인 것은 세지 않습니다. */
