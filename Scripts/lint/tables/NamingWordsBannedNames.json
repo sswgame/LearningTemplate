@@ -12776,6 +12776,20 @@
     "MeshModifierHandleCommandType": "EditorDragCommandType — 뷰포트 손잡이 끌기의 명령(누름 · 끄는 중 · 놓음)을 둘이 적었다",
     "RigDebugAttributeEditor": "RigNodeAttributeType — 칸이 가리키는 것이 위젯을 정해 옮기는 함수가 있었다",
     "EditorDragItemIDPolicy": "Requirement — 꼭 있어야 하는지(필수 · 선택)를 따로 적었다",
+    "RHIFenceWaitResult": "RHIWaitResult — GPU 를 기다린 결과(닿음 · 실패 · 시한 넘김)를 펜스와 전송이 따로 적었다",
+    "RHITransferWaitResult": "RHIWaitResult — GPU 를 기다린 결과(닿음 · 실패 · 시한 넘김)를 펜스와 전송이 따로 적었다",
+    "ComputeShaderParameterType": "RHIShaderSlotType — 컴퓨트 매개변수의 종류는 셰이더 슬롯(b# · t# · u#)의 종류다",
+    "RHIBindlessIndexSpace": "RHIViewableType — 자원이 텍스처인지 버퍼인지를 그래프와 bindless 검사가 따로 적었다",
+    "RenderGraphViewableType": "RHIViewableType — 자원이 텍스처인지 버퍼인지를 그래프와 bindless 검사가 따로 적었다",
+    "PlayerNotificationType": "UINotificationType — 알림 창구와 알림 화면의 종류는 같다(창구 쪽이 부분 집합이었다)",
+    "InteractionSessionState": "RunState — 한 번 도는 일의 상태다",
+    "PairedAnimationSessionState": "RunState — 한 번 도는 일의 상태다",
+    "LiveEventRecurrence": "ResetPeriod — 되풀이하는 주기(한 번 · 날 · 주)를 둘이 적었다",
+    "PartyGamePhase": "RoundSeriesPhase — 파티 게임의 단계는 라운드 시리즈의 단계다",
+    "AuctionResult": "MarketResult — 노점과 거래소의 거절 까닭은 같은 거래 규칙이다",
+    "StallResult": "MarketResult — 노점과 거래소의 거절 까닭은 같은 거래 규칙이다",
+    "ZoneLogEvent": "ZoneEvent — 지역 기록의 사건은 처리기에 넘기는 사건이다",
+    "FarmTileVisual": "FarmSoilState — 밭 칸의 흙 모습은 `FarmTile::getSoilState` 가 정한다(다 익음은 칸의 깃발이다)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

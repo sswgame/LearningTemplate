@@ -212,6 +212,10 @@ namespace sw::editor
                 formatTruncated( overlay, "Failed at %#", progress._stepName.c_str() );
                 break;
             }
+            case RunState::Count:
+            {
+                break;
+            }
         }
         EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
         if ( progress._state == RunState::Failed && progress._failure.empty() == false )

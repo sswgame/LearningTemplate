@@ -119,7 +119,7 @@ namespace sw
         , _stepIndex{ 0 }
         , _mashProgress{ 0.0f }
         , _reaction{}
-        , _state{ InteractionSessionState::Idle }
+        , _state{ RunState::Idle }
     {
     }
 
@@ -130,7 +130,7 @@ namespace sw
         _pDef          = std::move( pDef );
         _participantID = participantID;
         _stepIndex     = 0;
-        _state         = InteractionSessionState::Active;
+        _state         = RunState::Running;
         ++_beginCount;
         _eventBuffer.push( InteractionSessionEvent::Started );
         beginStep();
@@ -157,7 +157,7 @@ namespace sw
     {
         if ( _stepIndex + 1 >= getStepCount() )
         {
-            _state = InteractionSessionState::Completed;
+            _state = RunState::Succeeded;
             _eventBuffer.push( InteractionSessionEvent::Completed );
             return;
         }
@@ -168,7 +168,7 @@ namespace sw
 
     void InteractionSession::update( GameSeconds frameTime, bool bHeld, bool bPressed )
     {
-        if ( _state != InteractionSessionState::Active )
+        if ( _state != RunState::Running )
             return;
         const InteractionStepDef& step = _pDef->_steps[static_cast<size_t>( _stepIndex )];
         ModeOps::getRow( step._mode )._update( *this, step, frameTime, bHeld, bPressed );
@@ -176,9 +176,9 @@ namespace sw
 
     void InteractionSession::cancel()
     {
-        if ( _state != InteractionSessionState::Active )
+        if ( _state != RunState::Running )
             return;
-        _state = InteractionSessionState::Cancelled;
+        _state = RunState::Failed;
         _eventBuffer.push( InteractionSessionEvent::Cancelled );
     }
 
@@ -186,7 +186,7 @@ namespace sw
     {
         const InteractionStepDef* pStep = getStep();
         if ( pStep == nullptr )
-            return _state == InteractionSessionState::Completed ? 1.0f : 0.0f;
+            return _state == RunState::Succeeded ? 1.0f : 0.0f;
         return ModeOps::getRow( pStep->_mode )._getProgress( *this, *pStep );
     }
 
@@ -198,7 +198,7 @@ namespace sw
 
     const InteractionStepDef* InteractionSession::getStep() const
     {
-        if ( _state != InteractionSessionState::Active || _pDef == nullptr )
+        if ( _state != RunState::Running || _pDef == nullptr )
             return nullptr;
         return &_pDef->_steps[static_cast<size_t>( _stepIndex )];
     }
@@ -231,7 +231,7 @@ namespace sw
                 _eventBuffer.push( event );
             }
             const bool bStepFits = _pDef != nullptr && 0 <= _stepIndex && _stepIndex < getStepCount();
-            io.validate( _state != InteractionSessionState::Active || bStepFits );
+            io.validate( _state != RunState::Running || bStepFits );
             // 꺼내지 않은 완료 · 취소 이벤트는 다음 틱이 정의의 효과를 건다. 끝나고 이벤트도 비운 세션만 정의 없이 받는다.
             io.validate( events.empty() || _pDef != nullptr );
         }

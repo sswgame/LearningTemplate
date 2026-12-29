@@ -195,7 +195,7 @@ namespace sw
         RHIPhysicalExtent getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
 
         /** @brief 텍스처 · 버퍼 등록 표의 그 자리에 핸들이 있으면 true 입니다(DX11 은 인덱스를 슬롯 바인딩으로 흉내 낸다). */
-        bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
+        bool isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const override;
 
         /**
          * @brief 병렬 커맨드 기록 지원 여부를 런타임에 반영해 반환합니다.

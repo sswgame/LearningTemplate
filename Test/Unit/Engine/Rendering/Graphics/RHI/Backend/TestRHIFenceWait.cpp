@@ -10,35 +10,35 @@ SW_TEST_FILE_BEGIN( TestRHIFenceWait )
 using namespace sw;
 
 /**
- * @brief [RHIFenceWaitTest] 첫 조각에서 지점을 지나면 Reached 이고 조각은 한 번만 부른다
+ * @brief [RHIFenceWaitTest] 첫 조각에서 지점을 지나면 Completed 이고 조각은 한 번만 부른다
  */
 SW_TEST_CASE( RHIFenceWaitTest, ReachedStopsAtFirstSlice )
 {
-    const ManualClock clock{ MonotonicMilliseconds{ 1000 } };
-    uint32            sliceCount = 0;
-    const RHIFenceWaitResult result = RHIFenceWait::run( clock, Duration::fromSeconds( 20 ), [&sliceCount]( Duration slice )
+    const ManualClock   clock{ MonotonicMilliseconds{ 1000 } };
+    uint32              sliceCount = 0;
+    const RHIWaitResult result     = RHIFenceWait::run( clock, Duration::fromSeconds( 20 ), [&sliceCount]( Duration slice )
     {
         ++sliceCount;
         SW_EXPECT_TRUE( slice == RHIFenceWait::kSlice );
         return RHIFenceWaitStep::Reached;
     } );
-    SW_EXPECT_TRUE( result == RHIFenceWaitResult::Reached );
+    SW_EXPECT_TRUE( result == RHIWaitResult::Completed );
     SW_EXPECT_EQUAL( 1u, sliceCount );
 }
 
 /**
- * @brief [RHIFenceWaitTest] 장치 소실 조각은 시한 전이라도 바로 DeviceLost 로 끝난다
+ * @brief [RHIFenceWaitTest] 장치 소실 조각은 시한 전이라도 바로 Failed 로 끝난다
  */
 SW_TEST_CASE( RHIFenceWaitTest, DeviceLostPassesThrough )
 {
-    const ManualClock clock{ MonotonicMilliseconds{ 1000 } };
-    uint32            sliceCount = 0;
-    const RHIFenceWaitResult result = RHIFenceWait::run( clock, Duration::fromSeconds( 20 ), [&sliceCount]( Duration slice )
+    const ManualClock   clock{ MonotonicMilliseconds{ 1000 } };
+    uint32              sliceCount = 0;
+    const RHIWaitResult result     = RHIFenceWait::run( clock, Duration::fromSeconds( 20 ), [&sliceCount]( Duration slice )
     {
         (void)slice;
         return ++sliceCount < 3 ? RHIFenceWaitStep::Pending : RHIFenceWaitStep::DeviceLost;
     } );
-    SW_EXPECT_TRUE( result == RHIFenceWaitResult::DeviceLost );
+    SW_EXPECT_TRUE( result == RHIWaitResult::Failed );
     SW_EXPECT_EQUAL( 3u, sliceCount );
 }
 
@@ -47,18 +47,18 @@ SW_TEST_CASE( RHIFenceWaitTest, DeviceLostPassesThrough )
  */
 SW_TEST_CASE( RHIFenceWaitTest, PendingTimesOutAtDeadline )
 {
-    ManualClock    clock{ MonotonicMilliseconds{ 1000 } };
-    const Duration timeout    = Duration::fromMilliseconds( 1700 );
-    uint32         sliceCount = 0;
-    Duration       lastSlice{};
-    const RHIFenceWaitResult result = RHIFenceWait::run( clock, timeout, [&]( Duration slice )
+    ManualClock         clock{ MonotonicMilliseconds{ 1000 } };
+    const Duration      timeout    = Duration::fromMilliseconds( 1700 );
+    uint32              sliceCount = 0;
+    Duration            lastSlice{};
+    const RHIWaitResult result = RHIFenceWait::run( clock, timeout, [&]( Duration slice )
     {
         ++sliceCount;
         lastSlice = slice;
         clock.advance( slice );
         return RHIFenceWaitStep::Pending;
     } );
-    SW_EXPECT_TRUE( result == RHIFenceWaitResult::TimedOut );
+    SW_EXPECT_TRUE( result == RHIWaitResult::TimedOut );
     SW_EXPECT_EQUAL( 4u, sliceCount ); // 500 + 500 + 500 + 200 ms
     SW_EXPECT_TRUE( lastSlice == Duration::fromMilliseconds( 200 ) );
 }
@@ -68,14 +68,14 @@ SW_TEST_CASE( RHIFenceWaitTest, PendingTimesOutAtDeadline )
  */
 SW_TEST_CASE( RHIFenceWaitTest, ExpiredDeadlineStillAsksOnce )
 {
-    const ManualClock clock{ MonotonicMilliseconds{ 1000 } };
-    uint32            sliceCount = 0;
-    const RHIFenceWaitResult result = RHIFenceWait::run( clock, Duration::zero(), [&sliceCount]( Duration slice )
+    const ManualClock   clock{ MonotonicMilliseconds{ 1000 } };
+    uint32              sliceCount = 0;
+    const RHIWaitResult result     = RHIFenceWait::run( clock, Duration::zero(), [&sliceCount]( Duration slice )
     {
         ++sliceCount;
         return slice == Duration::zero() ? RHIFenceWaitStep::Reached : RHIFenceWaitStep::Pending;
     } );
-    SW_EXPECT_TRUE( result == RHIFenceWaitResult::Reached );
+    SW_EXPECT_TRUE( result == RHIWaitResult::Completed );
     SW_EXPECT_EQUAL( 1u, sliceCount );
 }
 

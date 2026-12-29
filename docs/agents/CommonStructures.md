@@ -15,6 +15,9 @@
 | 외부 API(RHI 백엔드 · 플랫폼 OS) · 서드파티 라이브러리의 값에 대응시키는 표 | 외부 API(RHI 백엔드 · 플랫폼 OS)와 서드파티 라이브러리(ImGui 커서 · Box2D · Jolt — 그 라이브러리를 쓰는 쪽이 값을 준다)의 값에 대응시키는 표는 하나를 더할 때 고치는 곳 1 의 예외다(사용자 결정 2026-12-28). 웹의 CSS 커서 이름(`CursorShape` 의 열거자 글)과 Vulkan 이미지 쓰임(`kImageUses`)은 예외가 아니다. 빠진 줄은 컴파일이 잡게 둔다 | Core/Container/EnumArray.h | 열쇠 없이 값만 나열한 배열(빠진 줄을 컴파일이 못 잡는다) |
 | 열거자와 그 값을 든 반사 칸(`PROPERTY`)을 함께 선언 | 같은 목록 매크로의 줄이 칸도 낸다(`PROPERTY propertyArguments Type _##name{};` — `SW_AUTOMATION_WATCH_RULE_LIST`). 리플렉션 파서는 펼친 선언의 annotate 를 읽고, 데이터 이름 검사 · 개명은 `serialized_rename.py` 의 `_expand_member_macros` 가 편다(목록 · 줄 매크로는 같은 파일) | Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h · Scripts/source_edit/serialized_rename.py | 목록 줄과 `PROPERTY` 칸을 따로 적기, 칸 이름과 속성 이름을 목록의 두 열로 적기 |
 | 열거 값의 "없음" | `optional<E>`(멤버 · 반환값. 이름 조회는 `tryParseEnum` 의 결과 그대로 — `findGamepadButtonByName` · `findMouseButtonByName`). `sw::optional` 은 값 복사 · 리터럴 형식이 아니라 잠금 없는 큐에 싣는 값은 `None` 열거자를 둔다(`EditorUICommandType::None`). 늘 채워지는 칸의 자리 표시 초기값은 값 초기화 `{}` | Core/Base/expected.h · Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h | 끝 표식 `Count` 를 "없음" · "아직 안 정함" 으로 두기, 조회가 `Count` 를 돌려주기 |
+| 한 번 도는 일의 상태(시작 전 · 도는 중 · 성공 · 실패) | `RunState`(반사 열거라 감시 값 · 저장 상태에 쓴다). 결과를 나중에 받는 요청은 `AsyncLoadState`(Core), 부를 때마다 이어 갈지를 돌려주는 걸음은 `ActionResult` | Engine/Base/EngineConstants.h · Core/Base/AsyncLoadState.h | 기능마다 `Idle` · `Playing` · `Finished` · `Aborted` 열거 |
+| 고치려 한 결과(바뀐 것 없음 · 바뀜 · 바꾸지 못함) | `ChangeResult` | Core/Base/ChangeResult.h | 기능마다 `None` · `Changed` · `Refused` 열거, 실패를 "바뀐 것 없음" 으로 접기 |
+| 다른 열거와 뜻이 같고 값이 같거나 부분 집합인 열거 | 넓은 쪽 열거를 그대로 쓴다(합치면 `switch` 에 처리할 수 없는 값이 생기면 따로 둔다). "없음" 이 더 있으면 `optional<E>` | (그 열거) | 부분 집합 열거 + 옮기는 `switch` · 표(`toWindowPointerLock` · 단추 짝 표) |
 | 헤더가 이름만 쓰는 공용 값 형식의 앞 선언 | `Core/CoreFwd.h`(`AbsolutePath` · `Duration`), `Engine/Base/EngineFwd.h`(`AssetID` · `StateIO`), include 상한에 세지 않는다 | Core/CoreFwd.h · Engine/Base/EngineFwd.h | 헤더마다 손 `class X;` |
 | 형식에 `serializeState( StateIO& )` 가 있나(물려받은 것 포함) | `HasSerializeState<T>`(생성 코드의 `kOverridesSerializeState` 와 함께 본다) | Engine/Base/EngineFwd.h | `void_t` · `declval` 판정 사본 |
 | 유한한 실수인가 | `MathUtil::isFinite` | Core/Math/MathUtil.h | `x - x == 0` · 지수 비트 손 판정 |
@@ -142,6 +145,7 @@
 | 파이프에 쓰는 동안 SIGPIPE 막기(POSIX) | `ScopedPipeSignalBlock`(EPIPE 뒤 `consumeBrokenPipeSignal`), 소켓은 `MSG_NOSIGNAL` | Core/Process/Posix/ScopedPipeSignalBlock.h | 전역 `signal( SIGPIPE, SIG_IGN )`(자식에 상속), 손 `pthread_sigmask` · `sigtimedwait` |
 | UDP 포트 하나를 소켓 여럿에 나눌 수 있나 | `PlatformSocketUtil::kCanShareUDPPort`(플랫폼 판정 `SW_PLATFORM_LINUX` 를 파일마다 쓰지 않는다) | Foundation/Network/Transport/PlatformSocketUtil.h | 파일마다 플랫폼 상수 |
 | 읽기 결과(없음 · 읽기 실패 · 읽음) | `ReadResult`, 선택 글 파일은 `readOptionalTextFile` | Core/Base/ReadResult.h · Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 |
+| 실패를 로그로 남길지 | `FailureLog` | Core/File/FileUtil.h | 함수마다 `bool` 인자 · 로그 여부 열거 |
 | 오래 쥐는 큰 읽기 전용 파일(시스템 글꼴) | `MappedFile`(OS 파일 캐시를 비춘다, 힙에 잡히지 않는다). 프로그램이 다시 쓰는 파일에는 쓰지 않는다 | Core/File/MappedFile.h | 파일 전체를 `vector<uint8>` 로 읽어 실행 내내 쥐기 |
 | 리눅스 의사 파일(`/proc` · `/sys`) 읽기 | `Process::readKernelFile` | Core/Process/Process.h | `FileUtil` 의 크기 재는 읽기(빈 글 · 짧은 읽기), 손 `read` 한 번 |
 | 컨테이너 · 프로세스 자원 한도(cgroup · Job Object) | 입구 `Process::readMemoryLimit` · `Process::getUsableProcessorCount`, 플랫폼별 `ControlGroup` · `JobObjectLimit`(`readMemoryLimit` · `readProcessorLimit`, 판정 `findMemoryLimit` · `findProcessorLimit`) | Core/Process/Process.h · Core/Process/ControlGroup.h · Core/Process/JobObjectLimit.h | 층마다 한도 파서, `hardware_concurrency` 를 바로 워커 수로, 빈 구현, 층마다 `QueryInformationJobObject` |
@@ -307,6 +311,7 @@
 | 적 상태 게이지(체간 · 강인도 · 실드), 방향 · 부위 배율, 카운터 · 파괴 · 일격 | `HealthStateMachine` 의 poise, `StrikeRules`(`<Strike>`) · `StrikeState`(`plan` → `record`) | Game/Framework/Runtime/Character/Combat/StrikeState.h · Health/HealthStateMachine.h | 키트 게이지, 손 피해 배율 |
 | 판을 넘는 진행 파일의 이름 · 읽고 쓰기 | 씬 칸 `GameModeComponent::_progressFile`(`getProgressFile`), `PlayerStatsSubsystem` 의 진행 입구에는 이름 글 대신 디렉터를 넘긴다 | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h · Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h | 키트의 파일 이름 상수(같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다), 정의 id 로 이름 잇기 |
 | 진행을 저장하는 디렉터의 열기 · 저장 · 초기화 | `PlayerStatsSubsystem` 의 정적 입구 넷. `startGame` 에서 `openProgress( *this, 상태 )` 가 false(파일 이름이 틀림)면 판을 열지 않는다. 읽지 못했거나 형식이 다른 파일은 입구가 오류를 남기고 상태를 그대로 둔 채 true 다. 저장은 조건 없이 `saveProgress`, 진행을 일부러 비우는 명령은 처음 상태를 넘기는 `resetProgress`(거절한 파일도 덮는다. 통계 · 업적 파일은 `discardRefusedStats`), 읽힌 뒤 키트 데이터와 맞지 않는 판정은 `refuseProgress`(로그라이트 계정 진행은 `RunAccountProgress::open` 이 카탈로그까지 본다). 상태 형식은 `SW_DECLARE_STATE_IO` 를 갖는다 | Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h | 디렉터가 이름 검사 · 서브시스템 찾기 · 거절 / 저장 실패 로그 · "읽었나" 깃발을 손으로 적기, 디렉터마다 같은 테스트 케이스 두기 |
+| 물건을 올려 파는 곳(노점 · 거래소)의 조작 결과 | `MarketResult` | Game/Framework/Runtime/Gameplay/Inventory/Shop/MarketResult.h | 가게마다 거절 까닭 열거 |
 
 ## UI · 입력
 
@@ -367,6 +372,7 @@
 | 내가 모는 몸을 입력 프레임에 그리기(평면 걷기, 드문 송신) | `NetSelfPose`(`reconcile` · `update` · `computeShown`), 호스트 `NetInputAck`. 권위 폰은 `ClientPawnPrediction`, 물리 폰은 `SeatPawnReplicationClient` | Game/Framework/Runtime/Base/Network/NetSelfPose.h | 내 몸도 `NetPoseTrack`, `ClientPrediction` + `PredictionSmoother` 묶음 |
 | 호스트가 간격 두고 보낸 여러 몸 이어 그리기 | `NetPoseTrack`(`beginSample` · `observe` · `follow` · `findPose` · `getSecondsSinceSample`) | Game/Framework/Runtime/Base/Network/NetPoseTrack.h | 받은 자리 그대로, `InterpolationBuffer` + `NetRenderClock` |
 | 플레이어 제작 콘텐츠 온라인 공유(올리기 · 받기 · 신고 · 내리기) | `UserContentClient` · `UserContentProtocol`, 설정 `UserContentKitConfig` · `usercontent._types`. 서버는 바이트를 안 읽으므로 받은 쪽이 그 종류 읽기로 검사(`applyIslandBytes`). 제재 계정은 지우지 않고 숨긴다. GM 은 `AdminTakeDownContentMethod` · `IUserContentModeration`. 예 `VoxelGameModeComponent`, 종류 글 `voxel_island` | Game/Framework/Kits/Feature/Online/UserContent | 종류마다 새 키트, 검사 없이 적용, 자유 글 제목(금칙어 필터를 지나지 않는다) |
+| 스트림에서 조각 하나를 읽은 결과(프레임 · 프록시 머리 · HTTP 머리와 응답 · RESP) | `StreamParseResult`(`Complete` · `NeedMore` · `Failed`) | Foundation/Network/StreamParseResult.h | 프로토콜마다 `Incomplete` · `Malformed` · `Invalid` 열거 |
 
 ## 렌더 · RHI
 
@@ -401,6 +407,8 @@
 | 컴퓨트 셰이더가 이름으로 받는 자원(상수 버퍼 · 읽기 버퍼 · UAV) | 셰이더 형식 = 매개변수 칸만 멤버로 둔 구조체(`ComputeShaderConstantBuffer` · `ComputeShaderBuffer` · `ComputeShaderUAV _이름{ "셰이더 선언 이름" }`). 패스는 `ComputeShaderParameters<형식>` 의 칸에 값을 넣고 `apply` 한다. 칸은 그 종류의 번호 형식만 받는다(읽기 칸에 UAV 번호는 컴파일 오류). 자원을 더하면 칸 한 줄이다 | Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h · ComputeShaderParameters.h | 매개변수 서수 열거 + 이름 · 종류 표, `set( 서수, 값 )` 과 종류 단언 |
 | 프로브의 베이크 데이터 · 개정 번호 | `BakedProbeData<에셋>`(`reload` · `assignIfFits` · `getRevision`). 에셋 읽기 `loadFromAsset` | Engine/Rendering/Graphics/Lighting/BakedProbeData.h | 컴포넌트 손 데이터 · 검증 |
 | 점 · 스폿 거리 감쇠와 0 나눗셈 하한 | `ShadingMath::computeRadiusFalloff` · `kLightFalloffEpsilon`(C++ `shadermath::`) | Content/engine/resource/shaders/shared/surface/shading_math.hlsli | 감쇠 함수 · 최소 거리 사본 |
+| CPU 가 GPU 를 기다린 결과(펜스 · 전송) | `RHIWaitResult` | Engine/Rendering/Graphics/RHI/Backend/RHIFenceWait.h | 기다리는 길마다 결과 열거 |
+| 자원이 텍스처인가 버퍼인가(그래프 자원 · bindless 공간) | `RHIViewableType` | Engine/Rendering/Graphics/RHI/RHIHandle.h | 층마다 `Texture` · `Buffer` 열거 |
 
 ## 에디터
 

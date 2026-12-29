@@ -18,9 +18,9 @@
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHITrackedState.h"
-#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
-#include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -62,7 +62,7 @@ SW_TEST_CASE( RHIReleaseQueueTest, CompletionIsAbandonedWhenFlushedWithoutWaitin
     RHIFrameCompletionDelegate completionDel = SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&results]( RHIFrameCompletion result )
     { results.push_back( result ); } );
     RHIResourceReleaseDelegate releaseDel    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [&releaseCount]()
-       { ++releaseCount; } );
+    { ++releaseCount; } );
 
     queue.enqueueCompletion( completionDel, 3 );
     queue.enqueueCompletion( completionDel, 5 );
@@ -356,16 +356,16 @@ SW_TEST_CASE( RHIBindlessRegistryTest, BorrowedIndexSurvivesTargetDestroy )
 SW_TEST_CASE( BindlessReadSlotTest, RetiredIndexIsNotLive )
 {
     RHIBindlessReadSlot slot;
-    SW_EXPECT_FALSE( slot.isLive( RHIBindlessIndexSpace::Texture ) );
+    SW_EXPECT_FALSE( slot.isLive( RHIViewableType::Texture ) );
     slot.publish( RHIBindlessReadRegistry::ShaderResource, 0, 0x1000u, 0, true );
-    SW_EXPECT_TRUE( slot.isLive( RHIBindlessIndexSpace::Texture ) );
-    SW_EXPECT_FALSE( slot.isLive( RHIBindlessIndexSpace::Buffer ) );
+    SW_EXPECT_TRUE( slot.isLive( RHIViewableType::Texture ) );
+    SW_EXPECT_FALSE( slot.isLive( RHIViewableType::Buffer ) );
     slot.retire();
-    SW_EXPECT_FALSE( slot.isLive( RHIBindlessIndexSpace::Texture ) );
+    SW_EXPECT_FALSE( slot.isLive( RHIViewableType::Texture ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 0x1000u ), slot.getOfflineView() ); // 값은 남는다 — 펜스까지 산 디스크립터다
 
     slot.publish( RHIBindlessReadRegistry::UnorderedAccess, 0x2000u, 0, 0, false );
-    SW_EXPECT_FALSE( slot.isLive( RHIBindlessIndexSpace::Buffer ) ); // UAV 표의 번호는 SRV 생존이 아니다
+    SW_EXPECT_FALSE( slot.isLive( RHIViewableType::Buffer ) ); // UAV 표의 번호는 SRV 생존이 아니다
     SW_EXPECT_TRUE( slot.isLiveIn( RHIBindlessReadRegistry::UnorderedAccess ) );
 }
 
@@ -598,7 +598,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     RHIPipelineStateDesc desc{};
     desc._vertexShaderPath = "test/shaders/request.hlsl";
     desc._pixelShaderPath  = "test/shaders/request.hlsl";
-    desc._shaderDefines = { "SW_FORWARD=1", "FOO" };
+    desc._shaderDefines    = { "SW_FORWARD=1", "FOO" };
 
     // 1) 기본: 진입점 기본값, define 은 두 스테이지에, RT 1.
     const RHIGraphicsShaderRequest plain = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
@@ -622,7 +622,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     SW_EXPECT_EQUAL( string( "MyPS" ), named._pixel._entryPoint );
 
     // 3) 뎁스 전용(RT 0 + 뎁스 테스트): RT 0. PS 경로가 있으면 PS 를 둔다(알파 컷오프의 버리기) — 패스 PSO 는 FrameRenderer 가 경로를 비운다.
-    desc._renderTargetCount                   = 0;
+    desc._renderTargetCount                  = 0;
     desc._renderState._bEnableDepthTest      = SW_TRUE;
     const RHIGraphicsShaderRequest depthOnly = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX11, RHICapabilities{} );
     SW_EXPECT_TRUE( depthOnly._bDepthOnly != SW_FALSE );
@@ -753,8 +753,8 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, KeepsPageSlicesApart )
     };
 
     RHIConstantBufferMirror shadow;
-    const uint8             firstArray[4]  = { 1, 2, 3, 4 };
-    const uint8             seconds[4] = { 5, 6, 7, 8 };
+    const uint8             firstArray[4] = { 1, 2, 3, 4 };
+    const uint8             seconds[4]    = { 5, 6, 7, 8 };
     shadow.write( RHIBufferHandle{ 9 }, 0, 0, firstArray, 4, writeSlot );
     shadow.write( RHIBufferHandle{ 9 }, 256, 0, seconds, 4, writeSlot );
 
@@ -859,7 +859,7 @@ SW_TEST_CASE( RHITrackedStateTest, ConcurrentTransitionHasOneWinner )
     constexpr uint32        kWorkerCount = 8;
     RHITrackedState<uint32> state;
     atomic<uint32>          winnerCount{ 0 };
-    vector<thread>     workers;
+    vector<thread>          workers;
     for ( uint32 worker = 0; worker < kWorkerCount; ++worker )
     {
         workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&state, &winnerCount]()

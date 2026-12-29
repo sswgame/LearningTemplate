@@ -303,7 +303,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideEntersOnceAndDestroyedExitsOnce )
     vector<ZoneLogEntry> logs;
     tracker.collectEventLog( logs );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( logs.size() ) );
-    SW_EXPECT_TRUE( logs[0]._event == ZoneLogEvent::Enter );
+    SW_EXPECT_TRUE( logs[0]._event == ZoneEvent::Enter );
     SW_EXPECT_EQUAL( 1u, fixture._pHero->getActiveEffectCount() ); // 진입 할 일은 한 번
 
     fixture._manager.destroyGameObject( &fixture.hero() ); // 로그아웃 · 죽음
@@ -312,7 +312,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideEntersOnceAndDestroyedExitsOnce )
     logs.clear();
     tracker.collectEventLog( logs );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( logs.size() ) );
-    SW_EXPECT_TRUE( logs[1]._event == ZoneLogEvent::Exit );
+    SW_EXPECT_TRUE( logs[1]._event == ZoneEvent::Exit );
     SW_EXPECT_TRUE( tracker.getOccupants().empty() );
 }
 
@@ -1067,7 +1067,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreWaitsForTheWalkIn )
     vector<ZoneLogEntry> logs;
     tracker.collectEventLog( logs );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( logs.size() ) );
-    SW_EXPECT_TRUE( logs[0]._event == ZoneLogEvent::Enter );
+    SW_EXPECT_TRUE( logs[0]._event == ZoneEvent::Enter );
 }
 
 /** @brief [ZoneTest] 나타남 Ignore: 창이 지난 뒤 걸어 들어온 대상은 진입하고, 안에서 태어난 오브젝트(스폰 · 부활)는 대상이 아니다. 기본(Activate)은 태어난 것도 진입한다 */

@@ -234,7 +234,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationNeedsSkeletalAnimatorComponent", "'%#': paired animation needs a SkeletalAnimatorComponent on its object", owner.getName().c_str() );
             return PairedAnimationStartResult::ParticipantMissing;
         }
-        if ( getSessionState() == PairedAnimationSessionState::Playing )
+        if ( getSessionState() == RunState::Running )
             return PairedAnimationStartResult::ParticipantBusy;
         vector<PairedAnimationBinding> bindings;
         bindings.reserve( otherBindings.size() + 1 );
@@ -293,10 +293,10 @@ namespace sw
             pSystem->abortSession( *pManager, _sessionID );
     }
 
-    PairedAnimationSessionState PairedAnimationComponent::getSessionState() const
+    RunState PairedAnimationComponent::getSessionState() const
     {
         const PairedAnimationSession* pSession = findSession();
-        return pSession != nullptr ? pSession->getState() : PairedAnimationSessionState::Idle;
+        return pSession != nullptr ? pSession->getState() : RunState::Idle;
     }
 
     const PairedAnimationSession* PairedAnimationComponent::findSession() const

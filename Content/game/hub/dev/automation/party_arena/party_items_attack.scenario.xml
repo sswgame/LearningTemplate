@@ -9,7 +9,7 @@
 <Scenario name="game.party_arena.party_items_attack" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="partyarena"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="PartyArena.Phase" is="Round" timeoutFrames="120"/>
+	<WaitUntil watch="PartyArena.Phase" is="RoundActive" timeoutFrames="120"/>
 	<DevCommand line="gamemode.holdbots Director 1"/>
 	<DevCommand line="party.giveitem Director 0 nothing" expect="Failed"/>
 	<DevCommand line="party.place Director 9 0 2 0" expect="Failed"/>
@@ -48,7 +48,7 @@
 	<Expect watch="PartyArena.PlayerTotal" equals="3"/>
 
 	<!-- 둘째 라운드: 다시 떨어뜨리고, 스스로 떨어졌다 돌아오면 잠깐 맞지 않는다 -->
-	<WaitUntil watch="PartyArena.Phase" is="Round" timeoutFrames="180"/>
+	<WaitUntil watch="PartyArena.Phase" is="RoundActive" timeoutFrames="180"/>
 	<Expect watch="PartyArena.Round" equals="1"/>
 	<Expect watch="PartyArena.PlayerScore" equals="0"/>
 	<Expect watch="PartyArena.Invulnerable" equals="1"/>

@@ -52,7 +52,7 @@ namespace sw
                 if ( showTutorialsKey.has_value() == false || pSettings->getBoolValue( *showTutorialsKey ) == false )
                     return ActionResult::Failed;
             }
-            const bool bPosted = LocalPlayerNotificationUtil::post( *pTarget, params._text, params._duration, PlayerNotificationType::Hint );
+            const bool bPosted = LocalPlayerNotificationUtil::post( *pTarget, params._text, params._duration, UINotificationType::Hint );
             return bPosted ? ActionResult::Succeeded : ActionResult::Failed;
         }
     } // namespace

@@ -2286,7 +2286,7 @@ namespace sw
                 (void)waitForQueuesIdle( "waitIdle: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
             }
             retireUploadBatch( uploadBatch );
-            // 큐가 비었으니 낸 전송 · 프레임은 모두 끝났다. 잃었으면 워터마크를 올리지 않는다 — 끝나지 않은 티켓이 Complete 로 보이면 안 된다.
+            // 큐가 비었으니 낸 전송 · 프레임은 모두 끝났다. 잃었으면 워터마크를 올리지 않는다 — 끝나지 않은 티켓이 Ready 로 보이면 안 된다.
             if ( isDeviceLost() == false )
             {
                 _frameFenceRing.markAllCompleted();
@@ -3669,7 +3669,7 @@ namespace sw
         ( bUAV ? _uavBufferReadSlots : _bufferReadSlots ).get()[index].store( buffer, std::memory_order_release );
     }
 
-    bool VulkanRHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
+    bool VulkanRHIDevice::isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const
     {
         // 해제 대기 칸은 살아 있지 않다 — 원소가 아직 옛 이미지를 가리키지만 그 이미지는 같은 펜스 뒤에 파괴된다.
         return _bindless.isLive( space, index );

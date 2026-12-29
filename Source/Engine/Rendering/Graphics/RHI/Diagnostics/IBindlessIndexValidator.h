@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    enum class RHIBindlessIndexSpace : uint8;
+    enum class RHIViewableType : uint8;
 
     class IRHIDevice;
 
@@ -40,7 +40,7 @@ namespace sw
          * @param fieldName 셰이더 쪽 이름(`g_ShadowMapIndex`, `SwMaterials`)이며 로그에 그대로 적힌다
          * @param element   같은 이름의 몇 번째인가(머티리얼 텍스처 서수). 하나뿐이면 0
          */
-        virtual bool validateIndex( const IRHIDevice& device, RHIBindlessIndexSpace space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName,
+        virtual bool validateIndex( const IRHIDevice& device, RHIViewableType space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName,
                                     uint32 element ) = 0;
         /** @brief "없음"(`kInvalidDescriptorIndex`)이 셰이더로 가는 자리 하나를 알립니다. 셰이더가 분기로 거르지 않으면 디바이스 손실 후보다. */
         virtual void recordAbsent( const hashed_string& passName, const hashed_string& fieldName, uint32 element ) = 0;
@@ -59,7 +59,7 @@ namespace sw
     {
     public:
         bool isEnabled() const override { return false; }
-        bool validateIndex( const IRHIDevice& device, RHIBindlessIndexSpace space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName, uint32 element ) override;
+        bool validateIndex( const IRHIDevice& device, RHIViewableType space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName, uint32 element ) override;
         void recordAbsent( const hashed_string& passName, const hashed_string& fieldName, uint32 element ) override;
         bool validateStride( const IRHIDevice& device, const hashed_string& passName, const hashed_string& fieldName, uint32 shaderStride, RHIBufferSRVIndex buffer ) override;
     };

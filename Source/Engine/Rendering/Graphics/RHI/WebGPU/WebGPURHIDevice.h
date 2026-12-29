@@ -360,7 +360,7 @@ namespace sw
         [[nodiscard]] bool          supportsTextureFormat( RHIFormat format ) const override;
         IRHICommandContext*         getFrameStreamContext() override;
         RHIBackend                  getBackendType() const override { return RHIBackend::WebGPU; }
-        bool                        isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
+        bool                        isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const override;
         const utf8*                 getBackendName() const override { return "WebGPU"; }
         unique_ptr<IRHICommandList> createCommandList() override;
 

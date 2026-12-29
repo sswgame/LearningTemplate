@@ -6,14 +6,14 @@
 #include "pch.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
-#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureUpload.h"
-#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
-#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureUpload.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 
 #include "Framework/ScopedAssertCapture.h"
@@ -85,10 +85,10 @@ namespace
         void discardTextureReadback( RHITransferTicket ) override { ++_discardCount; }
 
     protected: // 나머지 훅은 기반처럼 보호 구역이다(테스트는 `RHIDeviceTestAccess` 로 부른다)
-        bool              pollTextureTransferReadyNative() override { return true; }
-        RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
-        RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
-        RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return submit(); }
+        bool                   pollTextureTransferReadyNative() override { return true; }
+        RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
+        RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
+        RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return submit(); }
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
         RHIBufferHandle        createBufferNative( const RHIBufferDesc& ) override { return nullptr; }
@@ -340,14 +340,14 @@ SW_TEST_CASE( RHITransferTest, SerialsCarryTheDeviceGeneration )
 }
 
 /**
- * @brief [RHITransferTest] 폴링 대기: Pending 이 몇 번 돈 뒤 Complete, Failed 는 곧바로 돌아오고, 시간이 다 되면 TimedOut 이다(상태 열거형과 섞이지 않는다)
+ * @brief [RHITransferTest] 폴링 대기: Pending 이 몇 번 돈 뒤 Completed, Failed 는 곧바로 돌아오고, 시간이 다 되면 TimedOut 이다(상태 열거형과 섞이지 않는다)
  */
 SW_TEST_CASE( RHITransferTest, WaitWhilePendingStopsOnCompleteFailedAndTimeout )
 {
     SW_EXPECT_LOG( "RHI.TransferTimedOut" );
     int32 pollCount{ 0 };
     SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( [&pollCount]()
-    { return ++pollCount >= 3 ? AsyncLoadState::Ready : AsyncLoadState::Pending; } ) == RHITransferWaitResult::Complete );
+    { return ++pollCount >= 3 ? AsyncLoadState::Ready : AsyncLoadState::Pending; } ) == RHIWaitResult::Completed );
     SW_EXPECT_EQUAL( 3, pollCount );
 
     pollCount = 0;
@@ -355,11 +355,11 @@ SW_TEST_CASE( RHITransferTest, WaitWhilePendingStopsOnCompleteFailedAndTimeout )
     {
         ++pollCount;
         return AsyncLoadState::Failed;
-    } ) == RHITransferWaitResult::Failed );
+    } ) == RHIWaitResult::Failed );
     SW_EXPECT_EQUAL( 1, pollCount );
 
     SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( []()
-    { return AsyncLoadState::Pending; }, Duration::zero() ) == RHITransferWaitResult::TimedOut );
+    { return AsyncLoadState::Pending; }, Duration::zero() ) == RHIWaitResult::TimedOut );
 }
 
 /**
@@ -392,7 +392,7 @@ SW_TEST_CASE( RHITransferTest, SubmitWhileBusyRetriesBusyButNotRejected )
 }
 
 /**
- * @brief [RHITransferTest] 시리얼 발급기: 판정은 무효 · 다른 세대 · 발급 전 시리얼이 Failed, 워터마크 아래가 Complete, 나머지는 Pending 이고, 장치 손실 뒤 Pending 은 Failed 다
+ * @brief [RHITransferTest] 시리얼 발급기: 판정은 무효 · 다른 세대 · 발급 전 시리얼이 Failed, 워터마크 아래가 Ready, 나머지는 Pending 이고, 장치 손실 뒤 Pending 은 Failed 다
  */
 SW_TEST_CASE( RHITransferTest, SerialsClassifyTicketsByWatermarkAndGeneration )
 {
@@ -409,7 +409,7 @@ SW_TEST_CASE( RHITransferTest, SerialsClassifyTicketsByWatermarkAndGeneration )
 
     serials.advanceWatermark( first );
     SW_EXPECT_TRUE( serials.classify( firstTicket ) == AsyncLoadState::Ready );
-    SW_EXPECT_TRUE( serials.classify( firstTicket ) == AsyncLoadState::Ready ); // 다시 물어도 Complete 다
+    SW_EXPECT_TRUE( serials.classify( firstTicket ) == AsyncLoadState::Ready ); // 다시 물어도 Ready 다
     SW_EXPECT_TRUE( serials.classify( secondTicket ) == AsyncLoadState::Pending );
 
     serials.advanceWatermark( 0 ); // 워터마크는 내려가지 않는다
@@ -440,7 +440,7 @@ SW_TEST_CASE( RHITransferTest, SerialsClassifyTicketsByWatermarkAndGeneration )
 }
 
 /**
- * @brief [RHITransferTest] 펜스 줄: 끝난 제출은 앞에서부터 연속으로만 워터마크를 올린다. 뒤의 것이 먼저 끝나도 앞이 끝나기 전에는 Complete 가 아니다
+ * @brief [RHITransferTest] 펜스 줄: 끝난 제출은 앞에서부터 연속으로만 워터마크를 올린다. 뒤의 것이 먼저 끝나도 앞이 끝나기 전에는 Ready 가 아니다
  */
 SW_TEST_CASE( RHITransferTest, FenceQueueRaisesWatermarkOnlyOverAContiguousPrefix )
 {
@@ -486,7 +486,7 @@ SW_TEST_CASE( RHITransferTest, FenceQueueRaisesWatermarkOnlyOverAContiguousPrefi
 
 /**
  * @brief [RHITransferTest] 두 큐(그래픽스 · 복사)의 작업이 한 줄에 섞여도 워터마크는 덜 끝난 큐에서 멈춘다(DX12 `retireCompletedTransfers` 의 판정 꼴)
- * @details 작업마다 자기 큐의 펜스 값을 들고, 판정은 그 큐의 완료 값과 견준다. 복사 큐가 앞서 끝나도 먼저 낸 그래픽스 큐 작업이 끝나기 전에는 Complete 가 아니다.
+ * @details 작업마다 자기 큐의 펜스 값을 들고, 판정은 그 큐의 완료 값과 견준다. 복사 큐가 앞서 끝나도 먼저 낸 그래픽스 큐 작업이 끝나기 전에는 Ready 가 아니다.
  *          변이: 판정이 큐를 가리지 않고 한 펜스 값만 보면 둘째 단언(복사만 끝남)에서 워터마크가 오른다.
  */
 SW_TEST_CASE( RHITransferTest, FenceQueueStopsAtTheSlowerOfTwoQueues )
@@ -629,7 +629,7 @@ SW_TEST_CASE( RHITransferTest, AndWaitHelpersRetryBusyAndPairTakeOrDiscard )
     uploadFactory._pendingCountBeforeFinal = 3;
     SW_EXPECT_TRUE( RHITransferUtil::uploadTexture2DAndWait( uploadFactory, RHITextureHandle{ 1 }, uploadDesc ) );
     SW_EXPECT_EQUAL( 3u, uploadFactory._submitCount ); // Busy 두 번 + 받아들임
-    SW_EXPECT_EQUAL( 4u, uploadFactory._pollCount );   // Pending 세 번 + Complete
+    SW_EXPECT_EQUAL( 4u, uploadFactory._pollCount );   // Pending 세 번 + Ready
     SW_EXPECT_TRUE( RHITransferUtil::uploadTexture2DRegionAndWait( uploadFactory, RHITextureHandle{ 1 }, regionDesc ) );
 
     FakeTransferFactory rejectFactory;
@@ -694,9 +694,9 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
         RHITransferUtil::PendingReadback pending{
             factory, RHITransferTicket{ 4, kFakeDeviceGeneration }
         };
-        const RHITransferWaitResult result = RHITransferUtil::waitWhilePending( [&pending]()
+        const RHIWaitResult result = RHITransferUtil::waitWhilePending( [&pending]()
         { return pending.poll(); }, Duration::zero() );
-        SW_EXPECT_TRUE( result == RHITransferWaitResult::TimedOut );
+        SW_EXPECT_TRUE( result == RHIWaitResult::TimedOut );
     }
     SW_EXPECT_EQUAL( 3u, factory._discardCount );
 }

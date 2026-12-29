@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
@@ -34,16 +35,6 @@ namespace sw
     using LiveOpsServiceResult = OnlineServiceResult<LiveOpsResult>;
     /** @brief 변경 요청 · 기기 등록과 해지 요청의 완료입니다(라이브 운영 로직과 푸시 발송기가 함께 낸다). */
     using LiveOpsCompletion = OnlineServiceCompletion<LiveOpsResult>;
-
-    /** @brief 이벤트의 반복 방식입니다. 와이어 값입니다. */
-    ENUM()
-    enum class LiveEventRecurrence : uint8
-    {
-        Once = 0,
-        Daily,
-        Weekly,
-        Count,
-    };
 
     /** @brief 이벤트 매개변수 한 줄입니다. 값이 '@' 로 시작하면 원격 설정 키이며 서버가 해석해 줍니다. 상한은 `LiveOpsLimit` 와 같은 값입니다. */
     REFLECT()
@@ -88,7 +79,7 @@ namespace sw
         PROPERTY()
         uint32 _minBuildVersion{ 0 };
         PROPERTY()
-        LiveEventRecurrence _recurrence{ LiveEventRecurrence::Once };
+        ResetPeriod _recurrence{ ResetPeriod::Once };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bClientVisible{ SW_TRUE };
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).

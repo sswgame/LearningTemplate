@@ -26,21 +26,13 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct AbsolutePosition;
-
-    /** @brief 판의 단계입니다(감시 값 `PartyArena.Phase` 는 열거자 이름을 낸다). */
-    ENUM()
-    enum class PartyGamePhase : uint8
-    {
-        Round = 0,    ///< 라운드를 겨루는 중
-        Intermission, ///< 라운드 사이에 쉰다
-        Finished,     ///< 우승자가 정해졌다(무승부면 우승자가 없다)
-    };
 
     /**
      * @class PartyGameModeComponent
@@ -78,9 +70,9 @@ namespace sw
         const PartySeriesState& getSeries() const { return requireSeries(); }
         /** @brief 사람 @p player 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getPlayerPosition( int32 player ) const;
-        FUNCTION( Watch = "PartyArena.Phase", Tooltip = "PartyGamePhase name of the party game" )
-        PartyGamePhase getPhase() const { return _phase; }
-        int32          getRound() const { return requireSeries().getRoundNumber(); }
+        FUNCTION( Watch = "PartyArena.Phase", Tooltip = "RoundSeriesPhase name of the party game" )
+        RoundSeriesPhase getPhase() const { return _phase; }
+        int32            getRound() const { return requireSeries().getRoundNumber(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(시리즈가 아직 없다). */
         FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
         optional<int32> findRound() const { return _series.transform( &PartySeriesState::getRoundNumber ); }
@@ -158,7 +150,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _phaseTimer{}; ///< 쉬는 시간
         PROPERTY( RuntimeState )
-        PartyGamePhase _phase{ PartyGamePhase::Round };
+        RoundSeriesPhase _phase{ RoundSeriesPhase::RoundActive };
         PROPERTY( RuntimeState, Min = -1 )
         int32 _winner{ kNoWinner };
         PROPERTY( RuntimeState, Min = 0, Watch = "PartyArena.PlayerRingOuts", Tooltip = "Times the local player fell off the arena" )

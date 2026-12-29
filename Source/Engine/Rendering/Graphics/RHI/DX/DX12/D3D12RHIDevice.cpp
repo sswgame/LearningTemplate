@@ -2602,7 +2602,7 @@ namespace sw
         _bindlessReadSlots.get()[index].retire();
     }
 
-    bool D3D12RHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
+    bool D3D12RHIDevice::isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const
     {
         // 락이 없다(L-1). 드로우마다 묻는 진단이 `_bindless._mutex` 읽기 락을 잡던 자리다. 기록 경로와 같은 고정 표를 본다(종류까지, `RHIBindlessReadSlot::isLive`).
         return index < kBindlessDescriptorCapacity && _bindlessReadSlots.get()[index].isLive( space );
@@ -2817,7 +2817,7 @@ namespace sw
     {
         if ( _transferFence == nullptr )
             return;
-        // 잃은 장치의 펜스는 묻지 않는다: 제거된 장치의 펜스는 끝난 값(UINT64_MAX)을 돌려줘 끝나지 않은 전송이 Complete 로 보인다. 워터마크가 멈추고 남은 티켓은 Failed 다.
+        // 잃은 장치의 펜스는 묻지 않는다: 제거된 장치의 펜스는 끝난 값(UINT64_MAX)을 돌려줘 끝나지 않은 전송이 Ready 로 보인다. 워터마크가 멈추고 남은 티켓은 Failed 다.
         if ( _device != nullptr && pollDeviceLost() == false )
         {
             // 줄은 두 큐의 작업이 제출 순서대로 섞여 있다. 작업마다 자기 큐의 펜스로 보고 앞에서부터만 걷으므로 워터마크는 두 큐 가운데 덜 끝난 쪽에서 멈춘다.

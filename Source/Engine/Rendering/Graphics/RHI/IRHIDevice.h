@@ -169,14 +169,6 @@ namespace sw
         bool isValid() const { return _value != 0; }
     };
 
-    /** @brief bindless 인덱스가 속한 공간입니다. DX12 는 둘이 힙 하나를 나눠 쓰고, 나머지 백엔드는 공간마다 번호가 따로입니다. */
-    ENUM()
-    enum class RHIBindlessIndexSpace : uint8
-    {
-        Texture = 0, ///< `registerBindlessTexture` 가 준 텍스처 SRV 인덱스
-        Buffer,      ///< `registerBindlessBufferSRV` 가 준 버퍼(구조 버퍼 SRV · 상수 버퍼) 인덱스
-    };
-
     /** @brief `RHINativeHandles` 의 버전 번호입니다. 필드, 순서, 의미가 바뀌면 올립니다. */
     inline constexpr uint32 kRHINativeHandlesVersion = 0;
 
@@ -230,7 +222,7 @@ namespace sw
      *          - `readReadbackBuffer`: 기다리지 않는다. 복사를 기록한 프레임이 끝난 뒤(위 콜백)에만 부르고, 읽기 버퍼가 아닌 핸들과
      *            버퍼를 넘는 크기는 오류를 남기고 false 다(`ReadReadbackBufferRejectsWhatIsNotAReadbackBuffer`).
      *          - `submitTexture*` 와 `pollTransfer`: 제출은 소스를 복사하고 기다리지 않으며(다시 시도하면 될 때만 `Busy`, 안 되는 요청은 `Rejected`),
-     *            제출한 전송은 앞서 제출된 프레임 뒤, 뒤에 제출될 프레임 앞에서 실행된다. `Complete` 는 완료 워터마크 이상이라 다시 물어도 `Complete` 이고, 잃은 장치는 `Failed` 다.
+     *            제출한 전송은 앞서 제출된 프레임 뒤, 뒤에 제출될 프레임 앞에서 실행된다. `Ready` 는 완료 워터마크 이상이라 다시 물어도 `Ready` 이고, 잃은 장치는 `Failed` 다.
      *            읽기 결과는 `takeTextureReadback` 이나 `discardTextureReadback` 으로 놓는다. 기다리는 변형은 vtable 밖의 `RHITransferUtil::...AndWait` 뿐이다
      *            (`TextureReadbackMatchesUpload`, 계약 테스트는 U7).
      *          - `readTimestamps`: 기다리지 않고 마지막으로 모은 프레임을 준다. 묶음을 다시 쓰기 직전에 지난 결과를 모으는 자리(`beginFrame`)에서만
@@ -1067,7 +1059,7 @@ namespace sw
          *          Engine 의 `BindlessIndexValidator` 가, 생존 판정(등록 표 읽기)은 백엔드가 한다. `kInvalidDescriptorIndex` 는 묻지 않는다.
          *          병렬 기록 스레드에서 불러도 된다(등록 표를 읽기 잠금으로 읽는다). 등록 표가 없는 디바이스(테스트 목)는 늘 true 다.
          */
-        virtual bool isBindlessIndexLive( RHIBindlessIndexSpace /*space*/, RHIDescriptorIndex /*index*/ ) const { return true; }
+        virtual bool isBindlessIndexLive( RHIViewableType /*space*/, RHIDescriptorIndex /*index*/ ) const { return true; }
         /**
          * @brief 바인드 시점 bindless 검사의 지금 사슬 바깥입니다. 개발 기능이 감싸지 않았으면 검사하지 않는 바탕이고, 칸이 걸리지 않았으면(RHI 밖에서 선 테스트 목) nullptr 입니다. 병렬 기록 스레드에서 불러도 된다.
          * @details 칸은 RHI 가 들고 디바이스를 만들 때 건다(`setBindlessIndexValidatorSlot`) — 백엔드를 바꿔도 붙은 검사가 남는다.
@@ -1600,14 +1592,14 @@ namespace sw
         {
             if ( isDeviceLost() )
                 return false;
-            const RHIFenceWaitResult result = RHIFenceWait::run( SystemMonotonicClock{}, _gpuWaitTimeout, waitSliceFunction );
-            if ( result == RHIFenceWaitResult::Reached )
+            const RHIWaitResult result = RHIFenceWait::run( SystemMonotonicClock{}, _gpuWaitTimeout, waitSliceFunction );
+            if ( result == RHIWaitResult::Completed )
                 return true;
             reportGPUWaitFailure( pWhat, result );
             return false;
         }
         /** @brief `waitForGPU` 가 시한을 넘겼거나 장치를 잃었을 때의 진단 로그와 장치 소실 보고입니다. */
-        void reportGPUWaitFailure( const utf8* pWhat, RHIFenceWaitResult result );
+        void reportGPUWaitFailure( const utf8* pWhat, RHIWaitResult result );
         /**
          * @brief 닫은 리스트를 내지 못하고 버렸다고 알립니다(`RHI.CommandListDropped`, 한 번). 백엔드의 `executeCommandListInternal` 이 빈 값이 아닌 리스트를 버리는 모든 자리에서 부른다.
          * @details 프레임 밖 제출(낼 프레임 조각이 없다), 네이티브 리스트가 없는 리스트가 여기 온다. 기록 쪽 거절(`IRHICommandContext::isRecordable`)과 짝이다.

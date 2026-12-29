@@ -133,7 +133,7 @@ namespace sw
                     existing._access = access;
                 return;
             }
-            inoutAccesses.push_back( RenderGraphResourceAccess{ name, access, RenderGraphViewableType::Texture } );
+            inoutAccesses.push_back( RenderGraphResourceAccess{ name, access, RHIViewableType::Texture } );
         }
 
         struct FrameRecorderInternal
@@ -1364,7 +1364,7 @@ namespace sw
                     continue;
                 const RenderGraphImportedResourceTable::Entry& entry = table.getEntries()[entryIndex];
                 bRegistered                                          = true;
-                if ( barrier._viewable == RenderGraphViewableType::Buffer )
+                if ( barrier._viewable == RHIViewableType::Buffer )
                 {
                     if ( barrier._bUAVBarrier != 0 )
                     {
@@ -1394,7 +1394,7 @@ namespace sw
                 }
             }
             // 등록하지 않은 버퍼는 이 프레임 · 뷰에 일하지 않는다(등록 조건이 실행 조건) — 전이를 내지 않는다.
-            if ( bRegistered || barrier._viewable != RenderGraphViewableType::Texture )
+            if ( bRegistered || barrier._viewable != RHIViewableType::Texture )
                 continue;
             // 컴퓨트로 쓰고 읽는 첨부(UAV · UAV 읽기) — 앞 레벨의 UAV 쓰기 뒤면(`_bUAVBarrier`) 상태는 그대로이고 텍스처 UAV 배리어로 기다린다.
             if ( barrier._access == RenderGraphAccess::UnorderedAccess || barrier._access == RenderGraphAccess::UnorderedAccessRead )

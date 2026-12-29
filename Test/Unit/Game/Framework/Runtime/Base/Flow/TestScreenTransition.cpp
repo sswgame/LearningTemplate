@@ -114,20 +114,20 @@ SW_TEST_CASE( ScreenTransitionTest, FadeOutContinuesFromCurrentAlpha )
 SW_TEST_CASE( ScreenTransitionTest, ActionRunsOnceAtBlack )
 {
     ScreenTransitionSubsystem manager;
-    TransitionTestState           testState;
+    TransitionTestState       testState;
     testState._pManager = &manager;
     SW_EXPECT_FALSE( manager.isBusy() );
 
     SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     SW_EXPECT_TRUE( manager.isBusy() );
-    SW_EXPECT_TRUE( manager.getPhase() == ScreenTransitionSubsystem::Phase::FadeOut );
+    SW_EXPECT_TRUE( manager.getPhase() == FadePhase::FadingOut );
     manager.update( 0.5f );
     SW_EXPECT_EQUAL( 0, testState._actionCount );
 
     manager.update( 0.5f );
     SW_EXPECT_EQUAL( 1, testState._actionCount );
     SW_EXPECT_NEAR( 1.0f, testState._alphaAtAction, kTolerance );
-    SW_EXPECT_TRUE( manager.getPhase() == ScreenTransitionSubsystem::Phase::FadeIn );
+    SW_EXPECT_TRUE( manager.getPhase() == FadePhase::FadingIn );
 
     manager.update( 0.5f );
     SW_EXPECT_TRUE( manager.isBusy() );
@@ -135,32 +135,32 @@ SW_TEST_CASE( ScreenTransitionTest, ActionRunsOnceAtBlack )
     manager.update( 0.01f );
     SW_EXPECT_EQUAL( 1, testState._actionCount );
     SW_EXPECT_FALSE( manager.isBusy() );
-    SW_EXPECT_TRUE( manager.getPhase() == ScreenTransitionSubsystem::Phase::None );
+    SW_EXPECT_TRUE( manager.getPhase() == FadePhase::Idle );
 }
 
 /** @brief [ScreenTransitionTest] 액션 안에서 새 전환을 걸면 까만 채로 이어져 그 액션도 불린다(앞 전환의 밝아지기가 덮지 않는다) */
 SW_TEST_CASE( ScreenTransitionTest, ActionMayStartAnotherTransition )
 {
     ScreenTransitionSubsystem manager;
-    TransitionTestState           testState;
+    TransitionTestState       testState;
     testState._pManager = &manager;
     SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onActionStartingAnother, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 1.0f );
     SW_EXPECT_EQUAL( 1, testState._actionCount );
     SW_EXPECT_EQUAL( 1, testState._chainedAcceptedCount );
-    SW_EXPECT_TRUE( manager.getPhase() == ScreenTransitionSubsystem::Phase::FadeOut );
+    SW_EXPECT_TRUE( manager.getPhase() == FadePhase::FadingOut );
     SW_EXPECT_NEAR( 1.0f, manager.getFade().getOverlayAlpha(), kTolerance ); // 번쩍이지 않는다
 
     manager.update( 0.01f );
     SW_EXPECT_EQUAL( 1, testState._chainedCount );
-    SW_EXPECT_TRUE( manager.getPhase() == ScreenTransitionSubsystem::Phase::FadeIn );
+    SW_EXPECT_TRUE( manager.getPhase() == FadePhase::FadingIn );
 }
 
 /** @brief [ScreenTransitionTest] 초기화하면 액션을 부르지 않고 어둡기가 사라진다 */
 SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
 {
     ScreenTransitionSubsystem manager;
-    TransitionTestState           testState;
+    TransitionTestState       testState;
     testState._pManager = &manager;
     SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
@@ -175,7 +175,7 @@ SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
 SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirstAction )
 {
     ScreenTransitionSubsystem manager;
-    TransitionTestState           testState;
+    TransitionTestState       testState;
     testState._pManager = &manager;
     SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
@@ -195,7 +195,7 @@ SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirs
 SW_TEST_CASE( ScreenTransitionTest, FadeInRequestDoesNotStallAFadeOut )
 {
     ScreenTransitionSubsystem manager;
-    TransitionTestState           testState;
+    TransitionTestState       testState;
     testState._pManager = &manager;
     SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );

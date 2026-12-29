@@ -638,10 +638,10 @@ namespace sw
         return true;
     }
 
-    void IRHIDevice::reportGPUWaitFailure( const utf8* pWhat, RHIFenceWaitResult result )
+    void IRHIDevice::reportGPUWaitFailure( const utf8* pWhat, RHIWaitResult result )
     {
         const utf8* const pWaitName = pWhat != nullptr ? pWhat : "GPU wait";
-        if ( result == RHIFenceWaitResult::TimedOut )
+        if ( result == RHIWaitResult::TimedOut )
         {
             // 마지막 조각에서도 백엔드가 장치 소실을 답하지 않았다. 드라이버가 멈춘 것으로 보고 잃은 장치와 같은 길로 보낸다(기다림을 이어 가면 렌더 스레드가 영원히 선다).
             SW_LOG_ERROR_ID( "RHI.GPUWaitTimedOut", "%#: '%#' did not complete within %# ms and the device still reports present - treating the GPU as hung", getBackendName(), pWaitName,

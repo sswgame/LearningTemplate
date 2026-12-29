@@ -19,6 +19,6 @@ namespace sw
          * @brief @p target 이 로컬 플레이어의 것이면 @p text 를 알립니다.
          * @details 넷 월드에서는 이 월드의 로컬 플레이어가 조종하는 폰만 띄운다(언리얼 `IsLocallyControlled`). 남의 폰이거나 알림 화면이 없으면(서버) false 입니다.
          */
-        static bool post( const GameObject& target, const string& text, Duration duration, PlayerNotificationType type );
+        static bool post( const GameObject& target, const string& text, Duration duration, UINotificationType type );
     };
 } // namespace sw

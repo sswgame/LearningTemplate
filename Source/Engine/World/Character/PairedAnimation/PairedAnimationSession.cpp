@@ -37,7 +37,7 @@ namespace sw
         , _nextNotifyIndex{ 0 }
         , _anchorTime{ 0.0f }
         , _predictedAnchorTime{ 0.0f }
-        , _state{ PairedAnimationSessionState::Idle }
+        , _state{ RunState::Idle }
         , _abortReason{ PairedAnimationAbortReason::None }
         , _bClockStarted{ SW_FALSE }
     {
@@ -233,7 +233,7 @@ namespace sw
 
     PairedAnimationStartResult PairedAnimationSession::assignParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& bindings )
     {
-        SW_ASSERT( _state == PairedAnimationSessionState::Idle );
+        SW_ASSERT( _state == RunState::Idle );
         _roles.assign( _def->getRoles().size(), RoleState{} );
 
         // 1) 바인딩 — 모르는 역할, 같은 역할 두 번, 같은 애니메이터 두 번은 부르는 쪽의 결함이다.
@@ -271,7 +271,7 @@ namespace sw
         }
 
         // 5) 바꾼다 — 앵커 먼저(정렬 목표가 앵커 루트를 읽는다), 그다음 0 초에 들어오는 역할.
-        _state = PairedAnimationSessionState::Playing;
+        _state = RunState::Running;
         enterRole( manager, def.getAnchorRoleIndex(), 0.0f );
         for ( size_t roleIndex = 0; roleIndex < roleDefs.size(); ++roleIndex )
         {
@@ -284,7 +284,7 @@ namespace sw
 
     bool PairedAnimationSession::captureSnapshot( PairedAnimationSessionSnapshot& outSnapshot ) const
     {
-        if ( _state != PairedAnimationSessionState::Playing )
+        if ( _state != RunState::Running )
             return false;
         outSnapshot                  = PairedAnimationSessionSnapshot{};
         outSnapshot._sessionID       = _sessionID;
@@ -350,7 +350,7 @@ namespace sw
         }
 
         // 3) 바꾼다 — 서버의 앵커 시각과 알림 커서를 이어 받고, 역할마다 단계에 맞게 재생을 맞춘다. 트랜스폼은 서버 권위라 건드리지 않는다.
-        _state               = PairedAnimationSessionState::Playing;
+        _state               = RunState::Running;
         _anchorTime          = snapshot._anchorTime;
         _predictedAnchorTime = snapshot._anchorTime;
         _nextNotifyIndex     = snapshot._nextNotifyIndex;
@@ -486,20 +486,20 @@ namespace sw
         (void)pAnimator->crossfade( roleDef._exitState, LoopMode::Loop, roleDef._exitBlend ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
     }
 
-    void PairedAnimationSession::end( GameObjectManager& manager, PairedAnimationSessionState state, PairedAnimationAbortReason abortReason )
+    void PairedAnimationSession::end( GameObjectManager& manager, RunState state, PairedAnimationAbortReason abortReason )
     {
         for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
         {
             exitRole( manager, static_cast<uint32>( roleIndex ) );
         }
         _state       = state;
-        _abortReason = state == PairedAnimationSessionState::Aborted ? abortReason : PairedAnimationAbortReason::None;
+        _abortReason = state == RunState::Failed ? abortReason : PairedAnimationAbortReason::None;
     }
 
     void PairedAnimationSession::abort( GameObjectManager& manager )
     {
-        if ( _state == PairedAnimationSessionState::Playing )
-            end( manager, PairedAnimationSessionState::Aborted, PairedAnimationAbortReason::Requested );
+        if ( _state == RunState::Running )
+            end( manager, RunState::Failed, PairedAnimationAbortReason::Requested );
     }
 
     bool PairedAnimationSession::loseRole( GameObjectManager& manager, uint32 roleIndex, PairedAnimationAbortReason reason, const utf8* pDetail )
@@ -512,7 +512,7 @@ namespace sw
                 SW_LOG_INFO_ID( "PairedAnimation.ParticipantDeactivated", "Paired animation %# ends: required role '%#' %#", _sessionID, roleDef._name.c_str(), pDetail );
             else
                 SW_LOG_WARNING_ID( "PairedAnimation.PairedAnimationAbortsRequired", "Paired animation %# aborts: required role '%#' %#", _sessionID, roleDef._name.c_str(), pDetail );
-            end( manager, PairedAnimationSessionState::Aborted, reason );
+            end( manager, RunState::Failed, reason );
             return true;
         }
         exitRole( manager, roleIndex );
@@ -584,7 +584,7 @@ namespace sw
             if ( MathUtil::abs( clipTime - expected ) > MathUtil::kCoarseEpsilon )
             {
                 SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationAbortsRole", "Paired animation %# aborts: role '%#' time %# differs from the expected %#", _sessionID, _def->getRoles()[roleIndex]._name.c_str(), clipTime, expected );
-                end( manager, PairedAnimationSessionState::Aborted, PairedAnimationAbortReason::TimeMismatch );
+                end( manager, RunState::Failed, PairedAnimationAbortReason::TimeMismatch );
                 return true;
             }
         }
@@ -629,7 +629,7 @@ namespace sw
 
     void PairedAnimationSession::update( GameObjectManager& manager, float32 deltaSeconds )
     {
-        if ( _state != PairedAnimationSessionState::Playing )
+        if ( _state != RunState::Running )
             return;
         const PairedAnimationDef& def         = *_def;
         const uint32              anchorIndex = def.getAnchorRoleIndex();
@@ -649,7 +649,7 @@ namespace sw
         if ( _bClockStarted && MathUtil::abs( anchorTime - _predictedAnchorTime ) > MathUtil::kCoarseEpsilon )
         {
             SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationAbortsAnchor", "Paired animation %# aborts: anchor time %# differs from the expected %# (play rate or time changed outside the session)", _sessionID, anchorTime, _predictedAnchorTime );
-            end( manager, PairedAnimationSessionState::Aborted, PairedAnimationAbortReason::TimeMismatch );
+            end( manager, RunState::Failed, PairedAnimationAbortReason::TimeMismatch );
             return;
         }
         _bClockStarted = SW_TRUE;
@@ -674,7 +674,7 @@ namespace sw
         // 6) 앵커가 끝에 닿았다 — 남은 역할을 모두 내보낸다.
         if ( anchorTime + MathUtil::kCoarseEpsilon >= def.getDuration().toSecondsFloat32() )
         {
-            end( manager, PairedAnimationSessionState::Finished );
+            end( manager, RunState::Succeeded );
             return;
         }
         _predictedAnchorTime = predicted;

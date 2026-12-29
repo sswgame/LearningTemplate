@@ -37,7 +37,7 @@ namespace sw
         : _sony{}
         , _switch{}
         , _padIndex{ padIndex }
-        , _stage{ Stage::Idle }
+        , _stage{ AsyncLoadState::Idle }
         , _bSwitch{ SW_FALSE }
     {
     }
@@ -45,7 +45,7 @@ namespace sw
     void WebPadMotion::poll( GamepadDevice& pad, float32 deltaTime, bool bWanted )
     {
         // 원하지 않는 동안에는 WebHID 를 건드리지 않는다(선택 창 리스너도 달지 않는다)
-        const bool bUnused = bWanted == false && _stage == Stage::Idle;
+        const bool bUnused = bWanted == false && _stage == AsyncLoadState::Idle;
         if ( bUnused )
             return;
         const int deviceID = swWebPadMotionAcquire( static_cast<int>( _padIndex ) );
@@ -56,22 +56,22 @@ namespace sw
         }
         switch ( _stage )
         {
-            case Stage::Idle:
+            case AsyncLoadState::Idle:
             {
                 startProtocol( static_cast<uint32>( deviceID ) );
                 break;
             }
-            case Stage::Calibrating:
+            case AsyncLoadState::Pending:
             {
                 finishCalibration();
                 break;
             }
-            case Stage::Ready:
+            case AsyncLoadState::Ready:
             {
                 readReports( pad, deltaTime, bWanted );
                 break;
             }
-            case Stage::Failed:
+            case AsyncLoadState::Failed:
             {
                 break;
             }
@@ -86,9 +86,9 @@ namespace sw
 
     void WebPadMotion::reset( GamepadDevice& pad )
     {
-        if ( _stage == Stage::Ready )
+        if ( _stage == AsyncLoadState::Ready )
             pad.setSensorGyro( float3{} );
-        _stage = Stage::Idle;
+        _stage = AsyncLoadState::Idle;
     }
 
     void WebPadMotion::startProtocol( uint32 deviceID )
@@ -101,7 +101,7 @@ namespace sw
             const optional<SwitchPadType> type = SwitchPadProtocol::findType( productID );
             if ( type.has_value() == false )
             {
-                _stage = Stage::Failed;
+                _stage = AsyncLoadState::Failed;
                 return;
             }
             // 한 짝은 가로로, 브라우저가 좌우를 합친 패드는 세로로 쥔 자리다
@@ -109,14 +109,14 @@ namespace sw
             if ( swWebPadMotionIsJoyConPair( static_cast<int>( _padIndex ) ) != 0 )
                 _switch.setSideways( false );
             _bSwitch = SW_TRUE;
-            _stage   = Stage::Ready;
+            _stage   = AsyncLoadState::Ready;
             return;
         }
 
         const optional<SonyPadModel> model = SonyPadProtocol::findModel( productID );
         if ( vendorID != SonyPadProtocol::kVendorID || model.has_value() == false )
         {
-            _stage = Stage::Failed;
+            _stage = AsyncLoadState::Failed;
             return;
         }
         _sony             = SonyPadProtocol{};
@@ -126,7 +126,7 @@ namespace sw
         _bSwitch          = SW_FALSE;
         // 블루투스 패드는 이 보고를 읽으면 모션이 든 전체 보고로 바꾼다
         swWebPadMotionRequestFeature( static_cast<int>( _padIndex ), _sony.getCalibrationReportID() );
-        _stage = Stage::Calibrating;
+        _stage = AsyncLoadState::Pending;
     }
 
     void WebPadMotion::finishCalibration()
@@ -147,11 +147,11 @@ namespace sw
         }
         if ( length > 0 && _sony.parseCalibration( span<const uint8>{ reports, reportSize } ) )
         {
-            _stage = Stage::Ready;
+            _stage = AsyncLoadState::Ready;
             return;
         }
         SW_LOG_ERROR_ID( "WebPadMotion.CalibrationFailed", "패드 %# 의 자이로 보정 보고를 읽지 못했습니다", _padIndex );
-        _stage = Stage::Failed;
+        _stage = AsyncLoadState::Failed;
     }
 
     void WebPadMotion::readReports( GamepadDevice& pad, float32 deltaTime, bool bWanted )
@@ -188,7 +188,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "WebPadMotion.SwitchInitFailed", "패드 %# 의 Switch 컨트롤러가 초기화에 답하지 않아 자이로를 읽지 못합니다", _padIndex );
                 pad.setSensorGyro( float3{} );
-                _stage = Stage::Failed;
+                _stage = AsyncLoadState::Failed;
                 return;
             }
         }

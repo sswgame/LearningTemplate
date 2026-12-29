@@ -82,14 +82,6 @@ namespace sw
     /** @brief 텍스처 RHI 상태입니다(깊이는 형식이 DSV · 깊이 읽기 전용을 고른다). 복사 · 간접 인자는 없음 — 복사는 `blitTexture` 가 스스로 옮긴다. */
     SW_API optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access );
 
-    /** @brief 그래프 자원의 종류입니다. 받는 쪽(레벨 콜백)이 이름을 텍스처 표와 버퍼 표 중 어디서 찾을지 정한다. 파이프라인 XML 의 `_resources` 가 `_viewable` 로 적는다. */
-    ENUM()
-    enum class RenderGraphViewableType : uint8
-    {
-        Texture,
-        Buffer,
-    };
-
     /**
      * @struct RenderGraphBufferDesc
      * @brief 그래프가 만드는 버퍼(`RenderGraph::createBuffer`)의 모양입니다 — 언리얼 RDG `FRDGBufferDesc` · 유니티 RenderGraph `BufferDesc` 자리다.
@@ -105,9 +97,9 @@ namespace sw
     /** @struct RenderGraphResourceAccess @brief 패스 하나가 자원 하나를 쓰는 방식입니다(이름 · 접근 · 종류). 접근 핸들(`RenderGraphHandle`)이 이것으로 바뀐다. */
     struct RenderGraphResourceAccess
     {
-        hashed_string           _resource;
-        RenderGraphAccess       _access{ RenderGraphAccess::ShaderRead };
-        RenderGraphViewableType _viewable{ RenderGraphViewableType::Texture };
+        hashed_string     _resource;
+        RenderGraphAccess _access{ RenderGraphAccess::ShaderRead };
+        RHIViewableType   _viewable{ RHIViewableType::Texture };
     };
 
     /**
@@ -116,7 +108,7 @@ namespace sw
      * @details 언리얼 RDG `FRDGTextureSRVRef` · `FRDGBufferUAVRef`, Adria `RGTextureReadOnlyId` · `RGBufferReadWriteId` 자리다. 접근이 형식이라
      *          SRV 로 받은 자원을 UAV 로 쓰는 코드는 형식이 맞지 않는다. 패스 몸통은 같은 핸들로 RHI 핸들을 받는다(`RenderGraphPassContext::getBuffer`).
      */
-    template <RenderGraphViewableType kViewable, RenderGraphAccess kAccess>
+    template <RHIViewableType kViewable, RenderGraphAccess kAccess>
     struct RenderGraphHandle
     {
         hashed_string _name;
@@ -125,19 +117,19 @@ namespace sw
         operator RenderGraphResourceAccess() const { return RenderGraphResourceAccess{ _name, kAccess, kViewable }; } // NOLINT(misc-explicit-constructor): 선언 목록 `{ srv, uav }` 가 핸들을 그대로 받는다
     };
 
-    using RenderGraphTextureSRV             = RenderGraphHandle<RenderGraphViewableType::Texture, RenderGraphAccess::ShaderRead>;
-    using RenderGraphTextureUAV             = RenderGraphHandle<RenderGraphViewableType::Texture, RenderGraphAccess::UnorderedAccess>;
-    using RenderGraphTextureUAVRead         = RenderGraphHandle<RenderGraphViewableType::Texture, RenderGraphAccess::UnorderedAccessRead>;
-    using RenderGraphRenderTarget           = RenderGraphHandle<RenderGraphViewableType::Texture, RenderGraphAccess::RenderTarget>;
-    using RenderGraphDepthRead              = RenderGraphHandle<RenderGraphViewableType::Texture, RenderGraphAccess::DepthRead>;
-    using RenderGraphDepthWrite             = RenderGraphHandle<RenderGraphViewableType::Texture, RenderGraphAccess::DepthWrite>;
-    using RenderGraphTextureCopySource      = RenderGraphHandle<RenderGraphViewableType::Texture, RenderGraphAccess::CopySource>;
-    using RenderGraphTextureCopyDestination = RenderGraphHandle<RenderGraphViewableType::Texture, RenderGraphAccess::CopyDestination>;
-    using RenderGraphBufferSRV              = RenderGraphHandle<RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead>;
-    using RenderGraphBufferUAV              = RenderGraphHandle<RenderGraphViewableType::Buffer, RenderGraphAccess::UnorderedAccess>;
-    using RenderGraphIndirectArgs           = RenderGraphHandle<RenderGraphViewableType::Buffer, RenderGraphAccess::IndirectArgs>;
-    using RenderGraphBufferCopySource       = RenderGraphHandle<RenderGraphViewableType::Buffer, RenderGraphAccess::CopySource>;
-    using RenderGraphBufferCopyDestination  = RenderGraphHandle<RenderGraphViewableType::Buffer, RenderGraphAccess::CopyDestination>;
+    using RenderGraphTextureSRV             = RenderGraphHandle<RHIViewableType::Texture, RenderGraphAccess::ShaderRead>;
+    using RenderGraphTextureUAV             = RenderGraphHandle<RHIViewableType::Texture, RenderGraphAccess::UnorderedAccess>;
+    using RenderGraphTextureUAVRead         = RenderGraphHandle<RHIViewableType::Texture, RenderGraphAccess::UnorderedAccessRead>;
+    using RenderGraphRenderTarget           = RenderGraphHandle<RHIViewableType::Texture, RenderGraphAccess::RenderTarget>;
+    using RenderGraphDepthRead              = RenderGraphHandle<RHIViewableType::Texture, RenderGraphAccess::DepthRead>;
+    using RenderGraphDepthWrite             = RenderGraphHandle<RHIViewableType::Texture, RenderGraphAccess::DepthWrite>;
+    using RenderGraphTextureCopySource      = RenderGraphHandle<RHIViewableType::Texture, RenderGraphAccess::CopySource>;
+    using RenderGraphTextureCopyDestination = RenderGraphHandle<RHIViewableType::Texture, RenderGraphAccess::CopyDestination>;
+    using RenderGraphBufferSRV              = RenderGraphHandle<RHIViewableType::Buffer, RenderGraphAccess::ShaderRead>;
+    using RenderGraphBufferUAV              = RenderGraphHandle<RHIViewableType::Buffer, RenderGraphAccess::UnorderedAccess>;
+    using RenderGraphIndirectArgs           = RenderGraphHandle<RHIViewableType::Buffer, RenderGraphAccess::IndirectArgs>;
+    using RenderGraphBufferCopySource       = RenderGraphHandle<RHIViewableType::Buffer, RenderGraphAccess::CopySource>;
+    using RenderGraphBufferCopyDestination  = RenderGraphHandle<RHIViewableType::Buffer, RenderGraphAccess::CopyDestination>;
 
     /**
      * @struct RenderGraphBarrier
@@ -152,7 +144,7 @@ namespace sw
         hashed_string               _resource;
         optional<RenderGraphAccess> _before;                                  ///< 바뀌기 전 접근 — 없으면 이번 프레임에 처음 보는 자원이다(첫 UAV 쓰기 판정이 읽는다)
         RenderGraphAccess           _access{ RenderGraphAccess::ShaderRead }; ///< 바뀐 뒤의 접근 — 받는 쪽이 RHI 상태로 옮긴다
-        RenderGraphViewableType     _viewable{ RenderGraphViewableType::Texture };
+        RHIViewableType             _viewable{ RHIViewableType::Texture };
         uint8                       _bUAVBarrier{ 0 }; ///< 상태는 그대로 UAV 이고 앞 레벨의 UAV 쓰기를 기다린다(UAV → UAV)
     };
 
@@ -174,19 +166,19 @@ namespace sw
 
         /** @brief 이 패스가 선언한 버퍼 접근 @p handle 의 뷰 칸 @p slot 버퍼입니다. 선언하지 않은 접근 · 등록하지 않은 칸은 오류를 남기고 0 입니다. */
         template <RenderGraphAccess kAccess>
-        RHIBufferHandle getBuffer( RenderGraphHandle<RenderGraphViewableType::Buffer, kAccess> handle, uint32 slot = 0 ) const
+        RHIBufferHandle getBuffer( RenderGraphHandle<RHIViewableType::Buffer, kAccess> handle, uint32 slot = 0 ) const
         {
             return RHIBufferHandle{ findDeclaredHandle( handle, slot ) };
         }
         /** @brief 이 패스가 선언한 텍스처 접근 @p handle 의 뷰 칸 @p slot 텍스처입니다. 규칙은 `getBuffer` 와 같다. */
         template <RenderGraphAccess kAccess>
-        RHITextureHandle getTexture( RenderGraphHandle<RenderGraphViewableType::Texture, kAccess> handle, uint32 slot = 0 ) const
+        RHITextureHandle getTexture( RenderGraphHandle<RHIViewableType::Texture, kAccess> handle, uint32 slot = 0 ) const
         {
             return RHITextureHandle{ findDeclaredHandle( handle, slot ) };
         }
         /** @brief 이 패스가 선언한 버퍼 접근 @p handle 의 뷰 칸 @p slot 을 읽는 SRV 번호입니다(패스 안에서 쓰고 나서 읽는 UAV 선언도 받는다). 규칙은 `getBuffer` 와 같고 SRV 없는 버퍼는 무효 번호입니다. */
         template <RenderGraphAccess kAccess>
-        RHIBufferSRVIndex getBufferSRV( RenderGraphHandle<RenderGraphViewableType::Buffer, kAccess> handle, uint32 slot = 0 ) const
+        RHIBufferSRVIndex getBufferSRV( RenderGraphHandle<RHIViewableType::Buffer, kAccess> handle, uint32 slot = 0 ) const
         {
             return findDeclaredSRV( handle, slot );
         }
@@ -218,7 +210,7 @@ namespace sw
          *          전이는 이 패스의 리스트(`_pCommandList`)에 들어가고, 그래프는 이 접근을 자원의 끝 접근으로 이어 받는다(이름마다 하나 — 칸이 여럿이면 모든 칸을 같은 접근으로 남긴다).
          *          패스 기록 면(`IRHIPassCommandList`)에는 전이가 없어 이 길 하나다.
          */
-        template <RenderGraphViewableType kViewable, RenderGraphAccess kAccess>
+        template <RHIViewableType kViewable, RenderGraphAccess kAccess>
         void transition( RenderGraphHandle<kViewable, kAccess> handle, RenderGraphAccess access, uint32 slot = 0 ) const
         {
             static_assert( isRenderGraphWriteAccess( kAccess ), "a pass transitions only resources it declared as written - the graph transitions read declarations" );
@@ -228,7 +220,7 @@ namespace sw
          * @brief 이 패스가 선언한 @p handle 의 뷰 칸 @p slot 이 이번 프레임 표에 등록됐으면 true 입니다 — 오류를 남기지 않고 묻는다.
          * @details 등록 조건이 곧 실행 조건이다: 주인이 프레임 시작에 "이번 프레임에 도는가" 를 판정해 등록하고, 패스 몸통은 그 판정을 다시 하지 않고 이것만 본다.
          */
-        template <RenderGraphViewableType kViewable, RenderGraphAccess kAccess>
+        template <RHIViewableType kViewable, RenderGraphAccess kAccess>
         [[nodiscard]] bool isRegistered( RenderGraphHandle<kViewable, kAccess> handle, uint32 slot = 0 ) const
         {
             return isDeclared( handle ) && findRegisteredHandle( handle, slot ) != 0;
@@ -463,7 +455,7 @@ namespace sw
          *          백엔드만 안다(DX12 COMMON · Vulkan UNDEFINED) — 첫 사용은 늘 전이를 요구하고 같은 상태면 백엔드가 건너뛴다.
          *          수명 종류는 선언하지 않았으면 External 로 선언된다(Persistent 로 선언한 자원은 그대로).
          */
-        void importResource( const hashed_string& name, RenderGraphViewableType type, RenderGraphAccess initialAccess );
+        void importResource( const hashed_string& name, RHIViewableType type, RenderGraphAccess initialAccess );
         /** @brief 들인 자원을 표 @p table 의 등록으로 바꿉니다(첨부 등록 `RenderGraphImportedResourceTable::registerAttachment` 은 그래프의 것이라 빼고) — 프레임 · 뷰마다 실행 앞에 부른다. */
         void importResources( const RenderGraphImportedResourceTable& table );
 

@@ -63,7 +63,7 @@ namespace sw
         return BindlessIndexValidationLayerInternal::getLevel() >= BindlessIndexCheck::DeadIndex || _pInner->isEnabled();
     }
 
-    bool BindlessIndexValidationLayer::validateIndex( const IRHIDevice& device, RHIBindlessIndexSpace space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName,
+    bool BindlessIndexValidationLayer::validateIndex( const IRHIDevice& device, RHIViewableType space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName,
                                                       uint32 element )
     {
         using Internal         = BindlessIndexValidationLayerInternal;

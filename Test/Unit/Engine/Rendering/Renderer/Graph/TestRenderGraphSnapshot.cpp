@@ -46,7 +46,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     RenderGraph         graph;
     const hashed_string tiles( "Tiles" );
     // 들인 자원도 앞서 쓰는 패스 없는 읽기는 이번 프레임의 첫 쓰기를 읽는다(지난 값을 읽는 것은 Persistent 뿐, collectDependencyEdges). 그래서 Build 가 먼저 돈다.
-    graph.importResource( tiles, RenderGraphViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
+    graph.importResource( tiles, RHIViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
     graph.addPass( hashed_string( "Build" ), { RenderGraphBufferUAV{ tiles } } );
     graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferSRV{ tiles } } );
     SW_REQUIRE_TRUE( graph.compile() );
@@ -59,7 +59,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     const optional<uint32> tilesIndex = snapshot.findResource( "Tiles" );
     SW_REQUIRE_TRUE( tilesIndex.has_value() );
     SW_EXPECT_TRUE( snapshot._resources[*tilesIndex]._bImported != SW_FALSE );
-    SW_EXPECT_TRUE( snapshot._resources[*tilesIndex]._viewable == RenderGraphViewableType::Buffer );
+    SW_EXPECT_TRUE( snapshot._resources[*tilesIndex]._viewable == RHIViewableType::Buffer );
 }
 
 /**
@@ -75,9 +75,10 @@ SW_TEST_CASE( RenderGraphSnapshotTest, TransitionsFollowTheSelectedPlan )
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Bloom" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ bloom } }, {}, RHIQueueType::Graphics, 1 ) );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ bloom }, RenderGraphRenderTarget{ hashed_string( "Swapchain" ) } }, {}, RHIQueueType::Graphics, 2 ) );
     SW_REQUIRE_TRUE( graph.compile() );
-    graph.addPlan( { 0, 1, 0 }, {
-                                    { bloom, color }
-    } );
+    graph.addPlan( {
+                       0, 1, 0
+    },
+                   { { bloom, color } } );
 
     const RenderGraphSnapshot snapshot = RenderGraphSnapshot::capture( graph, "view" );
     SW_REQUIRE_EQUAL( size_t( 3 ), snapshot._passes.size() );

@@ -14,24 +14,13 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Base/RHIDescriptorIndex.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIRecordingBindings.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     class IRHIPassCommandList;
     class ShaderBindingLayout;
-
-    /** @brief 매개변수 하나의 종류입니다 — 거는 명령과 리플렉션 종류가 갈린다. */
-    ENUM()
-    enum class ComputeShaderParameterType : uint8
-    {
-        ConstantBuffer, ///< `cbuffer` (b#)
-        Buffer,         ///< `StructuredBuffer` · `ByteAddressBuffer` (t#)
-        UAV,            ///< `RWStructuredBuffer` · `RWByteAddressBuffer` · `RWTexture2D` (u#)
-        Count,          ///< 끝 표식(종류 수). 값으로 쓰지 않는다
-    };
 
     /**
      * @struct ComputeShaderParameter
@@ -41,13 +30,13 @@ namespace sw
      */
     struct ComputeShaderParameter
     {
-        const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
-        ComputeShaderParameterType _type;
-        uint32                     _value; ///< 걸 디스크립터 번호(무효 번호는 걸지 않는다)
+        const utf8*       _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
+        RHIShaderSlotType _type;
+        uint32            _value; ///< 걸 디스크립터 번호(무효 번호는 걸지 않는다)
     };
 
     /** @brief 종류 @p TParameterType 의 칸입니다. 값은 그 종류의 번호 형식 @p TIndex 로만 채운다 — 읽기 칸에 UAV 번호를 넣는 코드는 컴파일되지 않는다. */
-    template <ComputeShaderParameterType TParameterType, typename TIndex>
+    template <RHIShaderSlotType TParameterType, typename TIndex>
     struct ComputeShaderParameterOf : ComputeShaderParameter
     {
         constexpr explicit ComputeShaderParameterOf( const utf8* pName ) noexcept
@@ -62,9 +51,9 @@ namespace sw
         }
     };
 
-    using ComputeShaderConstantBuffer = ComputeShaderParameterOf<ComputeShaderParameterType::ConstantBuffer, RHIBufferSRVIndex>;
-    using ComputeShaderBuffer         = ComputeShaderParameterOf<ComputeShaderParameterType::Buffer, RHIBufferSRVIndex>;
-    using ComputeShaderUAV            = ComputeShaderParameterOf<ComputeShaderParameterType::UAV, RHIUnorderedAccessIndex>;
+    using ComputeShaderConstantBuffer = ComputeShaderParameterOf<RHIShaderSlotType::ConstantBuffer, RHIBufferSRVIndex>;
+    using ComputeShaderBuffer         = ComputeShaderParameterOf<RHIShaderSlotType::ShaderResource, RHIBufferSRVIndex>;
+    using ComputeShaderUAV            = ComputeShaderParameterOf<RHIShaderSlotType::UnorderedAccess, RHIUnorderedAccessIndex>;
 
     /** @brief 셰이더 형식 하나의 매개변수 칸들을 줄로 본 것입니다(소유하지 않는다). 칸이 없는 셰이더(루트 상수 · bindless 만 읽는다)는 빈 표입니다. */
     struct ComputeShaderParameterTable
@@ -154,7 +143,7 @@ namespace sw
             void ( *_pBind )( IRHIPassCommandList& commands, uint32 value, uint8 slot );
             uint32 _bindingTypeMask; ///< 받는 `ShaderBindingType` 의 비트
         };
-        static const ParameterTypeInfo& getParameterTypeInfo( ComputeShaderParameterType type );
+        static const ParameterTypeInfo& getParameterTypeInfo( RHIShaderSlotType type );
 
     private:
         template <class TShader>

@@ -29,11 +29,12 @@ namespace sw
     class GameObject;
     class GameObjectManager;
 
-    /** @brief 지역 기록 한 줄의 사건입니다. */
+    /** @brief 대상 하나가 지역에서 겪은 사건입니다. 처리기에는 셋 다 넘기고, 기록(`ZoneLogEntry`)에는 진입 · 이탈만 남는다. */
     ENUM()
-    enum class ZoneLogEvent : uint8
+    enum class ZoneEvent : uint8
     {
         Enter = 0,
+        Stay,
         Exit,
     };
 
@@ -43,7 +44,7 @@ namespace sw
         hashed_string    _source{};
         GameObjectHandle _target{};
         float32          _timeInside{ 0.0f };
-        ZoneLogEvent     _event{ ZoneLogEvent::Enter };
+        ZoneEvent        _event{ ZoneEvent::Enter };
     };
 
     /**
@@ -105,25 +106,16 @@ namespace sw
         void collectEventLog( vector<ZoneLogEntry>& outEntries ) const;
 
     private:
-        /** @brief 사건 종류입니다. */
-        ENUM()
-        enum class Event : uint8
-        {
-            Enter = 0,
-            Stay,
-            Exit,
-        };
-
         /**
          * @brief 기록 하나의 모듈마다 대상 역할을 다시 풀어, 새로 대상이 된 것에는 진입 · 이제 대상이 아닌 것에는 이탈 · 남은 것에는 체류를 넘깁니다. @p bInside 가 false(나갔다)면 붙든 대상 모두에 이탈입니다.
          * @details 역할의 답은 안에 있는 동안 바뀐다(타고 내림 · 근처를 드나듦). 나가는 때 다시 푼 답에만 이탈을 주면, 안에서 내린 탑승자에게 건 것이 남는다.
          */
         void updateModuleTargets( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source, OccupantRecord& occupancy, bool bInside, float32 deltaTime );
         /** @brief 대상 하나에 모듈의 사건 @p event 를 넘깁니다. */
-        static void dispatch( GameObjectManager& manager, const ZoneCompiledBehavior& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneBehaviorMemory& memory, Event event, float32 deltaTime );
+        static void dispatch( GameObjectManager& manager, const ZoneCompiledBehavior& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneBehaviorMemory& memory, ZoneEvent event, float32 deltaTime );
         /** @brief 모듈 @p module 의 대상 역할을 @p occupant 기준으로 풉니다. 근처 역할은 후보를 이 추적기의 작업 목록에 받는다. */
         void resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledBehavior& module, GameObject& occupant, vector<GameObject*>& outTargets );
-        void appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneLogEvent event );
+        void appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneEvent event );
         /** @brief 안에 든 @p target 을 나타남으로 뺄지입니다(`setIgnoreSpawnInside`) — 이미 빠져 있었거나, 아직 대상이 아닌데 진입이 나타남에서 왔으면 뺀다(`_spawnHeldNextList` 에 적는다). */
         bool holdSpawnedInside( const GameObject& target );
 

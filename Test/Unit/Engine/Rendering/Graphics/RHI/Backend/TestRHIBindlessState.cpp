@@ -23,7 +23,7 @@ SW_TEST_CASE( RHIBindlessStateTest, ReleasingAResourceWithOnlyBorrowedSlotsChang
     const uint64 serial = state.findChangeSerial();
 
     state.releaseOwnedBy( RHITextureHandle{ 7 } );
-    SW_EXPECT_TRUE( state.isLive( RHIBindlessIndexSpace::Texture, index ) ); // 빌린 칸은 남는다
+    SW_EXPECT_TRUE( state.isLive( RHIViewableType::Texture, index ) ); // 빌린 칸은 남는다
     SW_EXPECT_TRUE( serial < state.findChangeSerial() );
 
     const uint64 afterTexture = state.findChangeSerial();

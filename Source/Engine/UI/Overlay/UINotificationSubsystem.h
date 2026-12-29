@@ -27,16 +27,6 @@ namespace sw
     class UIScreen;
     class UISubsystem;
 
-    /** @brief 알림 종류입니다. 겉모습(스타일 클래스 `info`, `achievement`, `warning`, `hint`)과 기본 길이가 다릅니다. */
-    ENUM()
-    enum class UINotificationType : uint8
-    {
-        Info,        ///< 저장이나 설정 적용 같은 알림입니다.
-        Achievement, ///< 성취나 퀘스트 갱신입니다.
-        Warning,     ///< 다시 시작이 필요하거나 연결이 끊긴 경우입니다.
-        Hint,        ///< 튜토리얼 힌트입니다(`[action=이름]` 글리프를 가집니다).
-    };
-
     /** @brief 알림 하나입니다. 텍스트는 현지화 키이거나 텍스트 그대로이며(텍스트 위젯이 해석합니다), 리치 텍스트라서 `[action=Interact]` 가 지금 장치의 글리프가 됩니다. */
     struct UINotificationDef
     {
@@ -83,7 +73,7 @@ namespace sw
         /** @brief 알림을 올립니다(보일 자리가 있으면 다음 `update` 에 보이고, 없으면 기다립니다). */
         void post( const UINotificationDef& desc );
         /** @brief 게임 코드의 알림을 올립니다(`IPlayerNotificationSink`). 힌트는 종류 Hint · 우선순위 1 로 쌓인 알림보다 먼저 보인다. */
-        void postNotification( const string& text, Duration duration, PlayerNotificationType type );
+        void postNotification( const string& text, Duration duration, UINotificationType type );
         /** @brief 게임 코드의 알림을 받는 자리(`IPlayerNotificationSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         IPlayerNotificationSink& getPlayerNotificationSink() { return _notificationSink; }
         /** @brief 보이는 알림의 시간을 재고, 끝난 것을 내리고, 기다리는 것을 올립니다(UI 갱신의 화면 틱 뒤 칸이 부른다). */
@@ -140,7 +130,7 @@ namespace sw
             {
             }
 
-            void postNotification( const string& text, Duration duration, PlayerNotificationType type ) override { _owner.postNotification( text, duration, type ); }
+            void postNotification( const string& text, Duration duration, UINotificationType type ) override { _owner.postNotification( text, duration, type ); }
 
         private:
             UINotificationSubsystem& _owner;

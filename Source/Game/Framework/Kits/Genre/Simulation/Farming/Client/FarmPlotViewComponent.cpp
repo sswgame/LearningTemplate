@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmPlotGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
@@ -29,19 +30,6 @@ namespace sw
     class FarmPlotGameModeComponent;
     class GameObjectManager;
 
-    namespace
-    {
-        /** @brief 밭 칸의 모습(색)입니다. 칸 오브젝트는 그대로 두고 색만 바꾼다(`SimulationViewSync` 는 오브젝트가 서고 지는 것만 본다). 클래스의 `findFarmTileVisual` 이 쓰므로 클래스 앞에 둔다. */
-        ENUM()
-        enum class FarmTileVisual : uint8
-        {
-            Grass = 0,
-            Tilled,
-            Watered,
-            Ready,
-        };
-    } // namespace
-
     /**
      * @class FarmPlotViewComponent
      * @brief 밭 칸마다 판 하나를 세우고 칸 상태(풀 · 갈림 · 물 줌 · 다 익음)의 색을 입힙니다. 밭이 바뀐 때(`getViewRevision`)에 선 판의 색만 제자리에서 바꾼다.
@@ -52,15 +40,6 @@ namespace sw
     {
     private:
         static constexpr float32 kHalfTile = 0.5f;
-
-        static FarmTileVisual findFarmTileVisual( const FarmTile& tile )
-        {
-            if ( tile._bReady != SW_FALSE )
-                return FarmTileVisual::Ready;
-            if ( tile._bWatered != SW_FALSE )
-                return FarmTileVisual::Watered;
-            return tile._bTilled != SW_FALSE ? FarmTileVisual::Tilled : FarmTileVisual::Grass;
-        }
 
     public:
         REFLECT_BODY();
@@ -82,8 +61,8 @@ namespace sw
         void syncTiles( GameObjectManager& manager, const FarmPlotGameModeComponent& director );
         /** @brief 칸 하나를 @p center(절대 자리)에 세웁니다. 프리팹을 읽지 못하면 빈 핸들입니다. */
         GameObjectHandle spawnTile( GameObjectManager& manager, const float3& center );
-        /** @brief 칸 모습 @p look 의 선형 틴트입니다. */
-        const float4& findLookColor( FarmTileVisual look ) const;
+        /** @brief 칸 @p tile 의 선형 틴트입니다. 다 익은 작물이 흙 모습보다 앞선다. */
+        const float4& getTileColor( const FarmTile& tile ) const;
 
     private:
         PROPERTY( Category = "Prefabs", DisplayName = "Tile Prefab", Tooltip = "One tile view (a mesh)" )
@@ -161,18 +140,19 @@ namespace sw
             const FarmTile* const pTile = field.findTile( cell._x, cell._y );
             if ( pMesh == nullptr || pTile == nullptr )
                 continue;
-            if ( _tintCache.applyLinear( *pMesh, findLookColor( findFarmTileVisual( *pTile ) ) ) == false )
+            if ( _tintCache.applyLinear( *pMesh, getTileColor( *pTile ) ) == false )
                 SW_LOG_ERROR_ONCE_ID( "FarmPlotView.TileWithoutMaterial", "[FarmPlot]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _tilePrefab.c_str() );
         }
     }
 
-    const float4& FarmPlotViewComponent::findLookColor( FarmTileVisual look ) const
+    const float4& FarmPlotViewComponent::getTileColor( const FarmTile& tile ) const
     {
-        if ( look == FarmTileVisual::Ready )
+        if ( tile._bReady != SW_FALSE )
             return _readyColor;
-        if ( look == FarmTileVisual::Watered )
+        const FarmSoilState soil = tile.getSoilState();
+        if ( soil == FarmSoilState::Watered )
             return _wateredColor;
-        return look == FarmTileVisual::Tilled ? _tilledColor : _grassColor;
+        return soil == FarmSoilState::Tilled ? _tilledColor : _grassColor;
     }
 
     GameObjectHandle FarmPlotViewComponent::spawnTile( GameObjectManager& manager, const float3& center )

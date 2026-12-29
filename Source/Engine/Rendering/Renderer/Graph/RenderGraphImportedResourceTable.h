@@ -34,7 +34,7 @@ namespace sw
             hashed_string           _name;
             uint32                  _slot{ 0 };
             uint64                  _handle{ 0 }; ///< packed 값(종류는 `_viewable`)
-            RenderGraphViewableType _viewable{ RenderGraphViewableType::Buffer };
+            RHIViewableType         _viewable{ RHIViewableType::Buffer };
             RenderGraphAccess       _initialAccess{ RenderGraphAccess::ShaderRead }; ///< 그래프 실행의 시작이자 끝의 접근 — 그래프가 들이고 끝에 되돌린다(`RenderGraph::importResources`)
             uint32                  _elementSize{ 0 };                               ///< 버퍼 원소 바이트(텍스처는 0)
             uint32                  _elementCount{ 0 };                              ///< 원소 수(버퍼 용량, 텍스처는 0)
@@ -43,9 +43,9 @@ namespace sw
             bool                    _bGraphOwned{ false };
 
             /** @brief 버퍼 등록이면 그 버퍼, 아니면 0 입니다. */
-            RHIBufferHandle getBuffer() const { return _viewable == RenderGraphViewableType::Buffer ? RHIBufferHandle{ _handle } : RHIBufferHandle{}; }
+            RHIBufferHandle getBuffer() const { return _viewable == RHIViewableType::Buffer ? RHIBufferHandle{ _handle } : RHIBufferHandle{}; }
             /** @brief 텍스처 등록이면 그 텍스처, 아니면 0 입니다. */
-            RHITextureHandle getTexture() const { return _viewable == RenderGraphViewableType::Texture ? RHITextureHandle{ _handle } : RHITextureHandle{}; }
+            RHITextureHandle getTexture() const { return _viewable == RHIViewableType::Texture ? RHITextureHandle{ _handle } : RHITextureHandle{}; }
         };
 
         /** @brief 지난 프레임의 등록을 잊습니다(용량은 남긴다). 프레임 그래프를 돌리기 전에 부른다. */
@@ -72,13 +72,13 @@ namespace sw
         /** @brief 이름 @p name 칸 @p slot 의 버퍼입니다. 없으면 0 입니다. */
         RHIBufferHandle findBuffer( const hashed_string& name, uint32 slot ) const
         {
-            const Entry* pEntry = findEntry( name, slot, RenderGraphViewableType::Buffer );
+            const Entry* pEntry = findEntry( name, slot, RHIViewableType::Buffer );
             return pEntry != nullptr ? pEntry->getBuffer() : RHIBufferHandle{};
         }
         /** @brief 이름 @p name 칸 @p slot 의 텍스처입니다. 없으면 0 입니다. */
         RHITextureHandle findTexture( const hashed_string& name, uint32 slot ) const
         {
-            const Entry* pEntry = findEntry( name, slot, RenderGraphViewableType::Texture );
+            const Entry* pEntry = findEntry( name, slot, RHIViewableType::Texture );
             return pEntry != nullptr ? pEntry->getTexture() : RHITextureHandle{};
         }
         /** @brief 등록 전부입니다(등록 순서). */
@@ -90,7 +90,7 @@ namespace sw
         /** @brief 이름 @p name 칸 @p slot 의 등록입니다. 없으면 nullptr 입니다. */
         const Entry* findEntry( const hashed_string& name, uint32 slot ) const;
         /** @brief 이름 @p name 칸 @p slot 의 등록이 종류 @p viewable 이면 그 등록입니다. 없거나 다른 종류면 nullptr 입니다(조회 한 번으로 핸들 · 뷰 번호를 함께 읽는다). */
-        const Entry* findEntry( const hashed_string& name, uint32 slot, RenderGraphViewableType viewable ) const;
+        const Entry* findEntry( const hashed_string& name, uint32 slot, RHIViewableType viewable ) const;
 
     private:
         void registerEntry( const Entry& entry );

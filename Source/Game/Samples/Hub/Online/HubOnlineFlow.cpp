@@ -59,7 +59,7 @@ namespace sw
                 IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>();
                 const bool                     bKnownReason   = reason != KickReason::None && reason < KickReason::Count;
                 if ( pNotifications != nullptr && bKnownReason )
-                    pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), PlayerNotificationType::Info );
+                    pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), UINotificationType::Info );
             }
 
             /** @brief 활성 씬의 방 설정 초안(`ContentRulesComponent::isRoomDraft`)에서 선언 기본값과 다르게 고른 값을 로비 설정으로 옮깁니다. 범위 검사는 매치 서버가 다시 한다. */
