@@ -37,7 +37,6 @@ namespace sw
     struct WorldOrigin;
 
     class AssetManager;
-    class CameraComponent;
     class CameraRegistry;
     class Component;
     class ComponentRegistry;
