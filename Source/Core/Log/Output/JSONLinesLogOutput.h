@@ -12,19 +12,6 @@
 
 namespace sw
 {
-    /** @brief JSON 한 줄의 재료입니다. 글 칸은 줄을 만드는 동안만 빌려 씁니다. */
-    struct JSONLogFields
-    {
-        LogMetadata _metadata{}; ///< 남긴 순간 — 유닉스 밀리초 · 순번 · 스레드 · 시계 · 문맥 칸의 값이다
-        string_view _time{};     ///< 지역 시각 글(`2026-10-28 9:5:3.042`)
-        LogLevel    _level{ LogLevel::Info };
-        string_view _tag{};
-        string_view _message{}; ///< 유효한 UTF-8 이어야 한다(잘못된 바이트는 부르는 쪽이 `\xNN` 으로 바꾼다)
-        string_view _id{};      ///< 줄의 종류 id(`SW_LOG_ERROR_ID`). 비어 있으면 칸을 뺀다
-        string_view _file{};
-        int32       _line{ 0 };
-    };
-
     /**
      * @class JSONLinesLogOutput
      * @brief 줄마다 `{"time":…,"level":…,"tag":…,"msg":…}` 한 줄을 표준 출력에 씁니다.
@@ -35,6 +22,19 @@ namespace sw
     class SW_API JSONLinesLogOutput final : public ILogOutput
     {
     public:
+        /** @brief JSON 한 줄의 재료입니다. 글 칸은 줄을 만드는 동안만 빌려 씁니다. */
+        struct Line
+        {
+            LogMetadata _metadata{}; ///< 남긴 순간 — 유닉스 밀리초 · 순번 · 스레드 · 시계 · 문맥 칸의 값이다
+            string_view _time{};     ///< 지역 시각 글(`2026-10-28 9:5:3.042`)
+            LogLevel    _level{ LogLevel::Info };
+            string_view _tag{};
+            string_view _message{}; ///< 유효한 UTF-8 이어야 한다(잘못된 바이트는 부르는 쪽이 `\xNN` 으로 바꾼다)
+            string_view _id{};      ///< 줄의 종류 id(`SW_LOG_ERROR_ID`). 비어 있으면 칸을 뺀다
+            string_view _file{};
+            int32       _line{ 0 };
+        };
+
         JSONLinesLogOutput();
         ~JSONLinesLogOutput() override;
 
@@ -48,8 +48,8 @@ namespace sw
         void               flushWithoutWaiting() override;
         bool               needsStructuredProperties() const override { return true; }
 
-        /** @brief @p params 를 JSON 한 줄(끝의 줄바꿈 포함)로 만들어 @p outLine 뒤에 붙입니다. 백엔드와 테스트가 같이 씁니다. */
-        static void appendLine( string& outLine, const JSONLogFields& params );
+        /** @brief @p line 을 JSON 한 줄(끝의 줄바꿈 포함)로 만들어 @p outLine 뒤에 붙입니다. 백엔드와 테스트가 같이 씁니다. */
+        static void appendLine( string& outLine, const Line& line );
 
     private:
         mutex _mutex; ///< 이 장치 전용

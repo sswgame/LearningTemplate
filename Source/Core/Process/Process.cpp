@@ -145,6 +145,14 @@ namespace sw
         return line;
     }
 
+    Process::Params::Params()
+        : _bCreateWindow{ SW_FALSE }
+        , _bPipeStandardInput{ SW_FALSE }
+        , _bNewProcessGroup{ SW_FALSE }
+        , _bEndWithParent{ SW_FALSE }
+    {
+    }
+
     Process::Process()
         : _pNativeHandle{ nullptr }
         , _pStdOutRead{ nullptr }
@@ -194,14 +202,14 @@ namespace sw
         _processID.store( other._processID.exchange( _processID.load() ) );
     }
 
-    bool Process::validateLaunchRequest( const ProcessCommand& command, const ProcessParams& params )
+    bool Process::validateLaunchRequest( const ProcessCommand& command, const Params& params )
     {
         if ( command._executable.empty() )
         {
             SW_LOG_ERROR_ID( "Process.NoExecutable", "Process launch needs an executable" );
             return false;
         }
-        for ( const ProcessEnvironmentEntry& entry : params._listEnvironment )
+        for ( const Params::EnvironmentEntry& entry : params._listEnvironment )
         {
             if ( isValidEnvironmentName( entry._name ) == false )
             {
@@ -212,7 +220,7 @@ namespace sw
         return true;
     }
 
-    bool Process::validateDetachedLaunchRequest( const ProcessCommand& command, const ProcessParams& params )
+    bool Process::validateDetachedLaunchRequest( const ProcessCommand& command, const Params& params )
     {
         if ( params._bEndWithParent )
         {
@@ -227,11 +235,11 @@ namespace sw
         return validateLaunchRequest( command, params );
     }
 
-    expected<int32> Process::execute( const ProcessCommand& command, const ProcessParams& params, const ProcessOutputDelegate& onOutput )
+    expected<int32> Process::execute( const ProcessCommand& command, const Params& params, const ProcessOutputDelegate& onOutput )
     {
         Process proc;
         if ( proc.launch( command, params ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "could not launch the command", command.toCommandLine() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "could not launch the command", command.toCommandLine() } );
 
         string line;
         while ( proc.readOutputLine( line ) )

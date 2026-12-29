@@ -74,7 +74,7 @@ SW_TEST_CASE( AtomicFileWriterTest, ZeroRunPastTheOffsetLimitIsRejected )
     SW_REQUIRE_TRUE( writer.append( arrBody, sizeof( arrBody ) ).has_value() );
     const sw::expected<void> rejected = writer.appendZeros( std::numeric_limits<uint64>::max() );
     SW_REQUIRE_FALSE( rejected.has_value() );
-    SW_EXPECT_TRUE( rejected.error().type() == sw::ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( rejected.error().type() == sw::Error::Type::InvalidArgument );
     SW_EXPECT_EQUAL( writer.getSize(), static_cast<uint64>( 3 ) );
     SW_REQUIRE_TRUE( writer.commit().has_value() );
 }

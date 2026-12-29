@@ -40,7 +40,7 @@ namespace sw
             /** @brief 조상 테이블에 적는 이름입니다. 정규 이름의 intern 인덱스이고, 없으면 짧은 이름의 인덱스입니다. 둘 다 없으면 None 입니다. */
             static uint32 getCanonicalNameIndex( const TypeInfo& type )
             {
-                constexpr PredefinedNameType kNone = PredefinedNameType::NameType_None;
+                constexpr hashed_string::PredefinedNameType kNone = hashed_string::PredefinedNameType::NameType_None;
                 return type._fullyQualifiedName.isPredefinedType( kNone ) ? type._name.getIndex() : type._fullyQualifiedName.getIndex();
             }
 
@@ -55,7 +55,7 @@ namespace sw
                 // 단계마다 부르는 곳이라 intern 테이블은 만지지 않는다. `empty()` 는 길이를 보려고 테이블을
                 // 읽는다(단계당 캐시 라인 둘). 인덱스가 None 이 아니면 이름이 있는 것으로 보고, 인덱스가
                 // 같을 때(체인이 끝나는 적중)만 빈 이름을 걸러 낸다.
-                constexpr PredefinedNameType kNone = PredefinedNameType::NameType_None;
+                constexpr hashed_string::PredefinedNameType kNone = hashed_string::PredefinedNameType::NameType_None;
                 if ( lhs._fullyQualifiedName.isPredefinedType( kNone ) == false )
                     return lhs._fullyQualifiedName == rhs._fullyQualifiedName && lhs._fullyQualifiedName.empty() == false;
                 return lhs._name.isPredefinedType( kNone ) == false && lhs._name == rhs._name && lhs._name.empty() == false;
@@ -144,7 +144,7 @@ namespace sw
         _listDevMethod.reserve( desc._devMethodCount );
         for ( uint32 index = 0; index < desc._devMethodCount; ++index )
         {
-            const DevMethodDesc& method = desc._pDevMethod[index];
+            const TypeDesc::DevMethodDesc& method = desc._pDevMethod[index];
             _listDevMethod.push_back( DevMethodInfo{ hashed_string( method._pName ), method._signatureKey, method._pInvoke } );
         }
         _listEvent.reserve( desc._eventCount );
@@ -282,11 +282,11 @@ namespace sw
         if ( _parentFullyQualifiedName.empty() )
             return;
 
-        // 새 판을 다 지은 뒤 한 번에 바꿔 끼운다(`TypeInheritedPropertySlot`). 사슬을 모아 기반부터 단계마다 자기 선언 목록을 접는다.
+        // 새 판을 다 지은 뒤 한 번에 바꿔 끼운다(`InheritedPropertySlot`). 사슬을 모아 기반부터 단계마다 자기 선언 목록을 접는다.
         // 같은 타입이 사슬에 두 번 나오면 순환이다 — 자기 것만 둔다(로그는 잠금 밖 `TypeRegistry::rebuildAffected`).
-        unique_ptr<TypeInheritedPropertySlot::Snapshot> pSnapshot = make_unique<TypeInheritedPropertySlot::Snapshot>();
-        const TypeChain                                 chain     = getTypeChain();
-        const uint32                                    depth     = chain.isLoop() ? 1 : chain.size();
+        unique_ptr<InheritedPropertySlot::Snapshot> pSnapshot = make_unique<InheritedPropertySlot::Snapshot>();
+        const Chain                                 chain     = getTypeChain();
+        const uint32                                depth     = chain.isLoop() ? 1 : chain.size();
 
         vector<const PropertyInfo*>&         listProperty = pSnapshot->_listProperty;
         unordered_map<hashed_string, uint32> mapNameToIndex;
@@ -312,7 +312,7 @@ namespace sw
         // (`TypeRegistry::reportInterfaceProblems` — 여기는 독점 잠금 안이라 로그를 남기지 않는다).
         for ( uint32 level = depth; level > 0; --level )
         {
-            for ( const TypeInterfaceEntry& entry : chain[level - 1]->_ownInterfaces )
+            for ( const InterfaceTable::Entry& entry : chain[level - 1]->_ownInterfaces )
             {
                 (void)pSnapshot->_interfaces.add( entry._interfaceName, entry._portOffset );
             }
@@ -418,8 +418,8 @@ namespace sw
     void TypeInfo::computeDerivedFlags( const TypeResolver& resolver )
     {
         static const hashed_string kArrDynamicType[] = {
-            hashed_string{ PredefinedNameType::NameType_string },
-            hashed_string{ PredefinedNameType::NameType_hashed_string },
+            hashed_string{ hashed_string::PredefinedNameType::NameType_string },
+            hashed_string{ hashed_string::PredefinedNameType::NameType_hashed_string },
         };
 
         // 부모의 프로퍼티까지 본다. 자기 것만 보면 부모가 문자열이나 컨테이너를 가진 타입도 통째 복사로 간다.
@@ -471,28 +471,28 @@ namespace sw
         _derived._derivedFlags.store( flags, std::memory_order_release ); // 한 번에 바꾼다 — 읽기는 옛 판정이나 새 판정 하나를 본다
     }
 
-    PropertyListView TypeInfo::getProperties( TypeScope scope ) const
+    PropertyListView TypeInfo::getProperties( Scope scope ) const
     {
-        if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
+        if ( scope == Scope::Own || _parentFullyQualifiedName.empty() )
             return PropertyListView{ _listProperty.data(), _listProperty.size() };
-        const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
+        const InheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
         return PropertyListView{ snapshot._listProperty.data(), snapshot._listProperty.size() };
     }
 
-    const TypeInterfaceTable& TypeInfo::getInterfaces( TypeScope scope ) const
+    const TypeInfo::InterfaceTable& TypeInfo::getInterfaces( Scope scope ) const
     {
-        if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
+        if ( scope == Scope::Own || _parentFullyQualifiedName.empty() )
             return _ownInterfaces;
         // 모든 컴포넌트 등록이 이 길을 지난다(`ComponentRegistry::addComponent`) — 레지스트리 밖 사본(테스트 목의 손 `TypeInfo`)은 판이 없고 상속한 표도 없으니 자기 표다.
-        const TypeInheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
+        const InheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
         return pSnapshot != nullptr ? pSnapshot->_interfaces : _ownInterfaces;
     }
 
     const vector<hashed_string>& TypeInfo::getRegisteredComponentTypes() const
     {
         // 컴포넌트 형식은 모두 부모(`Component`)가 있다 — 판이 없는 것은 레지스트리 밖 사본(테스트 목의 손 `TypeInfo`)뿐이고, 올릴 목록이 없다.
-        static const vector<hashed_string>               s_listEmpty;
-        const TypeInheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
+        static const vector<hashed_string>           s_listEmpty;
+        const InheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
         return pSnapshot != nullptr ? pSnapshot->_listRegisteredComponentType : s_listEmpty;
     }
 
@@ -506,9 +506,9 @@ namespace sw
         return nullptr;
     }
 
-    const TypeInheritedPropertySlot::Snapshot& TypeInfo::loadInheritedProperties() const
+    const TypeInfo::InheritedPropertySlot::Snapshot& TypeInfo::loadInheritedProperties() const
     {
-        const TypeInheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
+        const InheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
         if ( pSnapshot == nullptr )
         {
             FatalFormat::reportFatalError( "TypeInfo %# has a parent but its inherited property list was not built - only TypeRegistry-owned types (rebuildDerivedCaches) can list inherited properties",
@@ -566,7 +566,7 @@ namespace sw
     // `TypeCastUtil::castTo` 는 `TypeInfo` 를 전방 선언만 보고 그 주소를 조상 표로 읽는다(`TypeCastHeader::of`) — 표가 맨 앞 멤버여야 한다.
     static_assert( offsetof( TypeInfo, _castHeader ) == 0, "TypeInfo::_castHeader must be the first member (castTo reads it through a forward-declared TypeInfo)" );
     // 부모 링크는 칸 접근이 아니라 형식 접근으로 막는다 — 칸 접근을 섞지 않아야 표준 배치가 남는다(위 offsetof).
-    static_assert( std::is_standard_layout_v<TypeParentLink> && sizeof( TypeParentLink ) == sizeof( atomic<const TypeInfo*> ), "TypeParentLink must stay a bare atomic pointer" );
+    static_assert( std::is_standard_layout_v<TypeInfo::DerivedCache::ParentLink> && sizeof( TypeInfo::DerivedCache::ParentLink ) == sizeof( atomic<const TypeInfo*> ), "TypeParentLink must stay a bare atomic pointer" );
 
     bool TypeCastUtil::isTypeDerivedFromSlow( const TypeInfo* pType, const TypeInfo* pTarget )
     {
@@ -622,14 +622,14 @@ namespace sw
 
     bool TypeInfo::computeAncestorDisplay() const
     {
-        constexpr uint32 kNone = static_cast<uint32>( PredefinedNameType::NameType_None );
+        constexpr uint32 kNone = static_cast<uint32>( hashed_string::PredefinedNameType::NameType_None );
 
         // 자기부터 위로 이름을 모은다. 순환은 테이블 깊이에서 걸린다. 찾을 수 없는 부모는 체인의 끝이다. `Component`
         // 처럼 등록되지 않은 기반은 이름만 적혀 있으므로, 그 이름을 실패한 캐스트마다 잠그고 레지스트리에서 찾지 않는다.
         // 부모가 나중에 등록되면 registerClass 가 테이블을 모두 비우므로 그때 다시 이어진다.
-        uint32          arrChain[constant::reflection::kAncestorDisplayDepth];
-        uint32          chainCount = 0;
-        const TypeChain chain      = getTypeChain();
+        uint32      arrChain[constant::reflection::kAncestorDisplayDepth];
+        uint32      chainCount = 0;
+        const Chain chain      = getTypeChain();
         // 고리 · 상한에서 끝난 사슬은 표를 만들지 않는다.
         bool bTableable = chain.isLoop() == false && chain._bCapped == SW_FALSE;
         for ( uint32 level = 0; level < chain.size() && bTableable; ++level )
@@ -654,10 +654,10 @@ namespace sw
         return true;
     }
 
-    TypeChain TypeInfo::getTypeChain() const
+    TypeInfo::Chain TypeInfo::getTypeChain() const
     {
         // 부모 사슬을 손으로 따라가는 유일한 자리다. 고리 · 상한을 여기서만 막는다.
-        TypeChain       chain;
+        Chain           chain;
         const TypeInfo* pCurrent = this;
         while ( pCurrent != nullptr )
         {
@@ -680,22 +680,22 @@ namespace sw
         return chain;
     }
 
-    const EventInfo* TypeInfo::findEvent( const hashed_string& eventName, TypeScope scope ) const
+    const EventInfo* TypeInfo::findEvent( const hashed_string& eventName, Scope scope ) const
     {
-        if ( scope == TypeScope::Own )
+        if ( scope == Scope::Own )
             return VectorUtil::findBy<&EventInfo::_name>( _listEvent, eventName );
         for ( const TypeInfo* pLevel : getTypeChain() )
         {
-            const EventInfo* pEvent = pLevel->findEvent( eventName, TypeScope::Own );
+            const EventInfo* pEvent = pLevel->findEvent( eventName, Scope::Own );
             if ( pEvent != nullptr )
                 return pEvent;
         }
         return nullptr;
     }
 
-    const FunctionInfo* TypeInfo::findMethod( const hashed_string& methodName, TypeScope scope ) const
+    const FunctionInfo* TypeInfo::findMethod( const hashed_string& methodName, Scope scope ) const
     {
-        if ( scope == TypeScope::Own )
+        if ( scope == Scope::Own )
         {
             if ( _derived._bIsCacheBuilt == SW_FALSE || _listMethod.size() <= constant::reflection::kLinearSearchThreshold )
                 return VectorUtil::findBy<&FunctionInfo::_hashName>( _listMethod, methodName );
@@ -705,17 +705,17 @@ namespace sw
         }
         for ( const TypeInfo* pLevel : getTypeChain() )
         {
-            const FunctionInfo* pMethod = pLevel->findMethod( methodName, TypeScope::Own );
+            const FunctionInfo* pMethod = pLevel->findMethod( methodName, Scope::Own );
             if ( pMethod != nullptr )
                 return pMethod;
         }
         return nullptr;
     }
 
-    const PropertyInfo* TypeInfo::findProperty( const hashed_string& propertyNameOrAlias, TypeScope scope ) const
+    const PropertyInfo* TypeInfo::findProperty( const hashed_string& propertyNameOrAlias, Scope scope ) const
     {
         // 부모가 없으면 기반까지 보는 조회도 자기 목록만 본다.
-        if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
+        if ( scope == Scope::Own || _parentFullyQualifiedName.empty() )
         {
             if ( _derived._bIsCacheBuilt == SW_FALSE || _listProperty.size() <= constant::reflection::kLinearSearchThreshold )
             {
@@ -727,8 +727,8 @@ namespace sw
             return it != _derived._mapNameToProperty.end() ? it->second : nullptr;
         }
         // 목록과 맵을 같은 판에서 읽는다 — 그 사이 다른 판이 발행돼도 섞이지 않는다.
-        const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
-        const PropertyListView                     listWithBase{ snapshot._listProperty.data(), snapshot._listProperty.size() };
+        const InheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
+        const PropertyListView                 listWithBase{ snapshot._listProperty.data(), snapshot._listProperty.size() };
 
         // 작으면 선형으로 찾는다. 뒤(파생)부터 보아 병합 규칙(파생이 이긴다)과 같은 결과를 낸다.
         if ( listWithBase.size() <= constant::reflection::kLinearSearchThreshold )

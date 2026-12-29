@@ -59,7 +59,7 @@ SW_TEST_CASE( JSONLinesLogOutputTest, EscapesQuotesBackslashesAndControlCharacte
 
 SW_TEST_CASE( JSONLinesLogOutputTest, LineHasThePropertiesThatArePresent )
 {
-    JSONLogFields params;
+    JSONLinesLogOutput::Line params;
     params._time               = "2026-10-28 9:5:3";
     params._metadata._time     = UnixMilliseconds{ 1234 };
     params._metadata._sequence = 5;

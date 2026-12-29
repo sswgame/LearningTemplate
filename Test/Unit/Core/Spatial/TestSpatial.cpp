@@ -266,7 +266,7 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
 {
     BVHTree3D            built;
     BVHTree3D            inserted;
-    vector<BVHBuildItem> listItem;
+    vector<BVHTree3D::BuildItem> listItem;
     for ( uint32 index = 0; index < 200; ++index )
     {
         const float32 x = static_cast<float32>( index % 10 ) * 4.0f;
@@ -277,7 +277,7 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
             {x + 2.0f, y + 2.0f, z + 2.0f}
         };
         const SlotHandle handle = SlotHandle::make( index, 1 );
-        listItem.push_back( BVHBuildItem{ handle, box } );
+        listItem.push_back( BVHTree3D::BuildItem{ handle, box } );
         inserted.insert( handle, box );
     }
     built.build( listItem );
@@ -331,7 +331,7 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
     SW_EXPECT_TRUE( containsHandle( listBuilt, movedHandle ) );
 
     // 빈 목록으로 다시 짓기: 지난 잎이 남지 않는다.
-    built.build( vector<BVHBuildItem>{} );
+    built.build( vector<BVHTree3D::BuildItem>{} );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( BVHTree3DTestAccess::getHandleCount( built ) ) );
     BVHTree3DTestAccess::queryAABB( built, probe, listBuilt );
     SW_EXPECT_TRUE( listBuilt.empty() );
@@ -645,7 +645,10 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildDropsInvalidAndReportsDuplicateHandles 
     BVHTree3D        bvh;
     {
         const test::ScopedAssertCapture capture;
-        bvh.build( vector<BVHBuildItem>{ BVHBuildItem{ eValid, box }, BVHBuildItem{ SlotHandle{}, box } } );
+        bvh.build( vector<BVHTree3D::BuildItem>{
+            BVHTree3D::BuildItem{      eValid, box},
+            BVHTree3D::BuildItem{SlotHandle{}, box}
+        } );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
     }
@@ -656,7 +659,10 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildDropsInvalidAndReportsDuplicateHandles 
     SW_EXPECT_TRUE( containsHandle( listHandle, eValid ) );
 
     const test::ScopedAssertCapture capture;
-    bvh.build( vector<BVHBuildItem>{ BVHBuildItem{ eValid, box }, BVHBuildItem{ eValid, box } } );
+    bvh.build( vector<BVHTree3D::BuildItem>{
+        BVHTree3D::BuildItem{eValid, box},
+        BVHTree3D::BuildItem{eValid, box}
+    } );
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
     SW_EXPECT_EQUAL( size_t{ 2 }, BVHTree3DTestAccess::getHandleCount( bvh ) ); // 겹친 잎을 고르는 값은 없다 — 부르는 쪽의 계약 위반을 알릴 뿐이다

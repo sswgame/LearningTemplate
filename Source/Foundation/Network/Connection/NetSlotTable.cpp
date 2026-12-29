@@ -46,8 +46,8 @@ namespace sw
         SW_ASSERT( removedFreeCount == 1 && "NetSlotTable::open needs a free slot" );
         _listSlot[static_cast<size_t>( slotIndex )]._state      = state;
         _listSlot[static_cast<size_t>( slotIndex )]._connection = make_unique<NetConnection>();
-        const auto liveIter                                     = VectorUtil::lowerBoundBy<&NetLiveSlot::_slotIndex>( _listLiveSlot, slotIndex );
-        _listLiveSlot.insert( liveIter, NetLiveSlot{ MonotonicNanoseconds::min(), slotIndex } );
+        const auto liveIter                                     = VectorUtil::lowerBoundBy<&LiveSlot::_slotIndex>( _listLiveSlot, slotIndex );
+        _listLiveSlot.insert( liveIter, LiveSlot{ MonotonicNanoseconds::min(), slotIndex } );
         ++_mapLiveCountByRemote[_listSlot[static_cast<size_t>( slotIndex )]._address.makeLimitKey()];
     }
 
@@ -107,7 +107,7 @@ namespace sw
 
     void NetSlotTable::markAllDue()
     {
-        for ( NetLiveSlot& live : _listLiveSlot )
+        for ( LiveSlot& live : _listLiveSlot )
         {
             live._dueTime = MonotonicNanoseconds::min();
         }
@@ -123,7 +123,7 @@ namespace sw
     MonotonicNanoseconds NetSlotTable::getNextDueTime() const
     {
         MonotonicNanoseconds nextDueTime = MonotonicNanoseconds::max();
-        for ( const NetLiveSlot& live : _listLiveSlot )
+        for ( const LiveSlot& live : _listLiveSlot )
         {
             nextDueTime = MathUtil::min( live._dueTime, nextDueTime );
         }
@@ -133,7 +133,7 @@ namespace sw
     void NetSlotTable::collectDueSlots( MonotonicNanoseconds now, vector<int32>& outListSlot ) const
     {
         outListSlot.clear();
-        for ( const NetLiveSlot& live : _listLiveSlot )
+        for ( const LiveSlot& live : _listLiveSlot )
         {
             if ( live._dueTime <= now )
                 outListSlot.push_back( live._slotIndex );
@@ -142,7 +142,7 @@ namespace sw
 
     optional<size_t> NetSlotTable::findLive( int32 slotIndex ) const
     {
-        const NetLiveSlot* const pLive = VectorUtil::findSortedBy<&NetLiveSlot::_slotIndex>( _listLiveSlot, slotIndex );
+        const LiveSlot* const pLive = VectorUtil::findSortedBy<&LiveSlot::_slotIndex>( _listLiveSlot, slotIndex );
         if ( pLive == nullptr )
             return nullopt;
         return static_cast<size_t>( pLive - _listLiveSlot.data() );
@@ -227,7 +227,7 @@ namespace sw
 
     int32 NetSlotTable::countConnected() const
     {
-        return ContainerUtil::countIf( _listLiveSlot, [this]( const NetLiveSlot& live )
+        return ContainerUtil::countIf( _listLiveSlot, [this]( const LiveSlot& live )
         { return _listSlot[static_cast<size_t>( live._slotIndex )]._state == NetConnectionState::Connected; } );
     }
 
@@ -240,7 +240,7 @@ namespace sw
     void NetSlotTable::collectConnected( vector<int32>& outListConnection ) const
     {
         outListConnection.clear();
-        for ( const NetLiveSlot& live : _listLiveSlot )
+        for ( const LiveSlot& live : _listLiveSlot )
         {
             if ( _listSlot[static_cast<size_t>( live._slotIndex )]._state == NetConnectionState::Connected )
                 outListConnection.push_back( live._slotIndex );

@@ -44,7 +44,7 @@ namespace sw
              * @brief 대체 시그널 스택의 크기입니다.
              * @details 스택 오버플로로 생긴 SIGSEGV 는 바닥난 스택 위에서 핸들러를 돌릴 수 없어 SA_ONSTACK 으로 이 스택에서 돌린다. 최신 glibc 의
              *          SIGSTKSZ 는 sysconf() 를 불러 상수가 아니라 넉넉한 고정 크기를 쓴다. 리포트 경로가 스택에 올리는 것은 StringBuilder<8192> 와
-             *          DeepCallStack(64 프레임) 정도이고 나머지는 힙이다.
+             *          CallStackCapture::DeepStack(64 프레임) 정도이고 나머지는 힙이다.
              */
             static constexpr size_t kSignalStackSize = 128 * 1024;
             /** @brief 익명 `mmap` 이 받는 파일 기술자 자리입니다(파일 없음). */

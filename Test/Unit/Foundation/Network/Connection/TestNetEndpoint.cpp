@@ -1091,11 +1091,11 @@ SW_TEST_CASE( NetEndpointTest, UnconfirmedAddressNeverGetsMoreThanItSent )
     NetEndpointDesc          settings;
     LoopbackNetwork          network;
     test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
-    LoopbackTransport*       pRequest   = network.createEndpoint( 6000 );
-    LoopbackTransport*       pForeign   = network.createEndpoint( 6001 );
-    LoopbackTransport*       pTruncated = network.createEndpoint( 6002 );
-    LoopbackTransport*       pInvalid   = network.createEndpoint( 6003 );
-    LoopbackTransport*       pPadded    = network.createEndpoint( 6004 );
+    LoopbackNetwork::Transport* pRequest   = network.createEndpoint( 6000 );
+    LoopbackNetwork::Transport* pForeign   = network.createEndpoint( 6001 );
+    LoopbackNetwork::Transport* pTruncated = network.createEndpoint( 6002 );
+    LoopbackNetwork::Transport* pInvalid   = network.createEndpoint( 6003 );
+    LoopbackNetwork::Transport* pPadded    = network.createEndpoint( 6004 );
     NetEndpoint              server;
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
@@ -1115,7 +1115,7 @@ SW_TEST_CASE( NetEndpointTest, UnconfirmedAddressNeverGetsMoreThanItSent )
     {
         server.update( kStart + kFrame * frame );
     }
-    for ( const LoopbackTransport* pPeer : { pRequest, pForeign, pTruncated, pInvalid, pPadded } )
+    for ( const LoopbackNetwork::Transport* pPeer : { pRequest, pForeign, pTruncated, pInvalid, pPadded } )
     {
         const test::RecordingTransport::Traffic& traffic = serverTransport.getTraffic( pPeer->getLocalAddress() );
         SW_EXPECT_TRUE( traffic._receivedBytes > 0 );
@@ -1140,8 +1140,8 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
     settings._debugHold      = NetDebugHold::Off;
     LoopbackNetwork          network;
     test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
-    LoopbackTransport*       pClient = network.createEndpoint( 5000 );
-    LoopbackTransport*       pLate   = network.createEndpoint( 6000 );
+    LoopbackNetwork::Transport* pClient = network.createEndpoint( 5000 );
+    LoopbackNetwork::Transport* pLate   = network.createEndpoint( 6000 );
     test::RecordingTransport clientTransport( pClient );
     NetEndpoint              server;
     NetEndpoint              client;
@@ -1354,7 +1354,7 @@ SW_TEST_CASE( NetEndpointTest, ReplayedChallengeResponseNeitherKeepsNorReopensAS
     settings._debugHold = NetDebugHold::Off;
     LoopbackNetwork          network;
     test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
-    LoopbackTransport*       pClient = network.createEndpoint( 5000 );
+    LoopbackNetwork::Transport* pClient = network.createEndpoint( 5000 );
     test::RecordingTransport clientTransport( pClient );
     NetEndpoint              server;
     NetEndpoint              client;

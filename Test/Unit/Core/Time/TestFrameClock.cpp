@@ -15,7 +15,7 @@ namespace sw
     {
         static bool      isConfigured( const FrameClock& self ) { return self.isConfigured(); }
         static bool      hasPendingStep( const FrameClock& self ) { return self.hasPendingStep(); }
-        static FrameTime nextStep( FrameClock& self, float32 timeScale ) { return self.nextStep( timeScale ); }
+        static FrameClock::Time nextStep( FrameClock& self, float32 timeScale ) { return self.nextStep( timeScale ); }
     };
 } // namespace sw
 
@@ -46,9 +46,9 @@ namespace
     }
 
     /** @brief 만들 때 넘기는 정책(엔진에서는 `EngineConfig.json` 의 값)이다. 몫이 6 이 되게 둔다. */
-    FrameClockParams makeTimestepDefaults()
+    FrameClock::Params makeTimestepDefaults()
     {
-        return FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 };
+        return FrameClock::Params{ 0.1f, 1.0f / 60.0f, 6, 8 };
     }
 
     /** @brief 게임 걸음을 모두 돌리며 모은 합입니다. */
@@ -61,7 +61,7 @@ namespace
     };
 
     /** @brief `advance` 가 준 첫 걸음부터 `nextStep` 이 끝날 때까지 호스트 루프(App)처럼 돕니다. */
-    void addFrameSteps( FrameClock& timeline, FrameTime step, float32 timeScale, FrameStepSum& outSum )
+    void addFrameSteps( FrameClock& timeline, FrameClock::Time step, float32 timeScale, FrameStepSum& outSum )
     {
         while ( true )
         {
@@ -84,11 +84,11 @@ SW_TEST_CASE( FrameClockTest, VariableDeltaIsClampedAndSplitIntoFixedSteps )
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
     // 2의 거듭제곱 분수로 준다 — 몫이 부동소수 오차 없이 딱 떨어진다(0.25 / 0.0625 = 4).
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8, 8 } );
+    timeline.configure( FrameClock::Params{ 0.25f, 0.0625f, 8, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
-    const FrameTime frame = timeline.advance();
+    const FrameClock::Time frame = timeline.advance();
 
     SW_EXPECT_NEAR( 0.25f, frame._deltaTime.count(), 0.0001f );
     SW_EXPECT_NEAR( 0.0625f, frame._fixedDeltaTime.count(), 0.0001f );
@@ -106,14 +106,14 @@ SW_TEST_CASE( FrameClockTest, StepCountIsCappedAndTheOverflowIsDropped )
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
     // 0.25초가 쌓이면 4스텝이 필요하지만 상한은 2 — 0.125초가 남는다.
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 2, 8 } );
+    timeline.configure( FrameClock::Params{ 0.25f, 0.0625f, 2, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
-    const FrameTime capped = timeline.advance();
+    const FrameClock::Time capped = timeline.advance();
     SW_EXPECT_EQUAL( 2u, capped._fixedStepCount );
 
-    const FrameTime next = timeline.advance();
+    const FrameClock::Time next = timeline.advance();
     SW_EXPECT_TRUE_MSG( next._fixedStepCount == 0u,
                         "버려야 할 잔액이 다음 프레임으로 넘어왔다 — 고정 스텝 스파이럴이다" );
 }
@@ -125,28 +125,28 @@ SW_TEST_CASE( FrameClockTest, TimeScaleShrinksTheStepOrAddsSteps )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 16, 8 } );
+    timeline.configure( FrameClock::Params{ 0.25f, 0.0625f, 16, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
-    const FrameTime slow = timeline.advance( 0.5f );
+    const FrameClock::Time slow = timeline.advance( 0.5f );
     SW_EXPECT_NEAR( 0.125f, slow._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 2u, slow._fixedStepCount );
     SW_EXPECT_FALSE( FrameClockTestAccess::hasPendingStep( timeline ) );
 
     clock.advance( kLongerThanAnyClamp );
-    const FrameTime fast = timeline.advance( 2.0f );
+    const FrameClock::Time fast = timeline.advance( 2.0f );
     SW_EXPECT_NEAR( 0.25f, fast._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 4u, fast._fixedStepCount );
     SW_REQUIRE_TRUE( FrameClockTestAccess::hasPendingStep( timeline ) );
-    const FrameTime second = FrameClockTestAccess::nextStep( timeline, 2.0f );
+    const FrameClock::Time second = FrameClockTestAccess::nextStep( timeline, 2.0f );
     SW_EXPECT_NEAR( 0.25f, second._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 4u, second._fixedStepCount );
     SW_EXPECT_NEAR( 0.0f, second._unscaledDeltaTime.count(), 0.0001f ); // 실제 경과는 첫 걸음만 받는다
     SW_EXPECT_FALSE( FrameClockTestAccess::hasPendingStep( timeline ) );
 
     clock.advance( kLongerThanAnyClamp );
-    const FrameTime frozen = timeline.advance( 0.0f );
+    const FrameClock::Time frozen = timeline.advance( 0.0f );
     SW_EXPECT_NEAR( 0.0f, frozen._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 0u, frozen._fixedStepCount );
     SW_EXPECT_FALSE( FrameClockTestAccess::hasPendingStep( timeline ) );
@@ -247,7 +247,7 @@ SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
         bool         isQuitRequested() const { return _bQuit; }
         float32      getTimeScale() const { return _timeScale; }
         void         advanceStepClock() { _listCall.push_back( Call::AdvanceClock ); }
-        void         updateGameStep( const FrameTime& ) { _listCall.push_back( Call::UpdateGame ); }
+        void         updateGameStep( const FrameClock::Time& ) { _listCall.push_back( Call::UpdateGame ); }
         GameStepFlow advanceGameStep( GameSeconds deltaTime )
         {
             _listCall.push_back( Call::AdvanceScene );
@@ -263,7 +263,7 @@ SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
     timeline.start();
 
     RecordingStepHost         full{};
-    const optional<FrameTime> last = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), full );
+    const optional<FrameClock::Time> last = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), full );
     SW_REQUIRE_EQUAL( size_t{ 9 }, full._listCall.size() );
     for ( size_t index = 0; index < full._listCall.size(); ++index )
     {
@@ -275,7 +275,7 @@ SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
 
     RecordingStepHost stopping{};
     stopping._scaleAfterFirstStep     = 0.0f;
-    const optional<FrameTime> stopped = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), stopping );
+    const optional<FrameClock::Time> stopped = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), stopping );
     SW_EXPECT_EQUAL( size_t{ 3 }, stopping._listCall.size() );
     SW_REQUIRE_TRUE( stopped.has_value() );
     SW_EXPECT_EQUAL( 0.0f, stopped->_deltaTime.count() );
@@ -288,7 +288,7 @@ SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
     // 둘째 걸음의 씬 진행 뒤에 호스트가 프레임을 닫는다 — 셋째 걸음의 게임 갱신을 돌지 않고, 부른 쪽이 진행할 걸음이 없다.
     RecordingStepHost ending{};
     ending._endFrameAfterSceneCount = 2;
-    const optional<FrameTime> ended = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), ending );
+    const optional<FrameClock::Time> ended = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), ending );
     SW_EXPECT_FALSE( ended.has_value() );
     SW_REQUIRE_EQUAL( size_t{ 4 }, ending._listCall.size() ); // 씬 → 시계 → 게임 → 씬
     SW_EXPECT_TRUE( ending._listCall.back() == Call::AdvanceScene );
@@ -304,7 +304,7 @@ SW_TEST_CASE( FrameClockTest, ChangingTheScaleDuringAFrameDropsTheRemainingSteps
 
     (void)timeline.advance( 4.0f, RealSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_TRUE( FrameClockTestAccess::hasPendingStep( timeline ) );
-    const FrameTime stopped = FrameClockTestAccess::nextStep( timeline, 0.0f );
+    const FrameClock::Time stopped = FrameClockTestAccess::nextStep( timeline, 0.0f );
 
     SW_EXPECT_NEAR( 0.0f, stopped._deltaTime.count(), 1e-6f );
     SW_EXPECT_EQUAL( 0u, stopped._fixedStepCount );
@@ -324,9 +324,9 @@ SW_TEST_CASE( FrameClockTest, UnconfiguredTimelineWaitsForTheConfiguredPolicy )
     timeline.start();
 
     // 정책만 본다 — 경과는 덮어쓴 프레임 시간으로 준다(벽시계를 재우지 않는다).
-    const FrameTime frame = timeline.advance( 1.0f, RealSeconds{ kLongerThanAnyClamp.toSecondsFloat32() } );
+    const FrameClock::Time frame = timeline.advance( 1.0f, RealSeconds{ kLongerThanAnyClamp.toSecondsFloat32() } );
 
-    const FrameClockParams policy = makeTimestepDefaults();
+    const FrameClock::Params policy = makeTimestepDefaults();
     SW_EXPECT_NEAR( policy._maxFrameDeltaTime, frame._deltaTime.count(), 0.0001f );
     SW_EXPECT_NEAR( policy._fixedDeltaTime, frame._fixedDeltaTime.count(), 0.0001f );
     SW_EXPECT_TRUE_MSG( frame._fixedStepCount <= policy._maxFixedStepPerFrame, "상한을 넘겨 스텝을 돌렸다" );
@@ -345,7 +345,7 @@ SW_TEST_CASE( FrameClockTest, StartRewindsTheTimerBeforeTheFirstFrame )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8, 8 } );
+    timeline.configure( FrameClock::Params{ 0.25f, 0.0625f, 8, 8 } );
 
     // 만든 시점과 루프 진입 사이에 시간이 흐른다.
     clock.advance( kLongerThanAnyClamp );
@@ -353,7 +353,7 @@ SW_TEST_CASE( FrameClockTest, StartRewindsTheTimerBeforeTheFirstFrame )
 
     // 루프에 들어가 한 프레임(0.1 초)을 보낸다. 타이머가 아예 돌지 않았다면 0 이고, start 이전의 시간이 섞이면 상한(0.25)이다.
     clock.advance( sw::Duration::fromMilliseconds( 100 ) );
-    const FrameTime firstFrame = timeline.advance();
+    const FrameClock::Time firstFrame = timeline.advance();
     SW_EXPECT_NEAR( 0.1f, firstFrame._deltaTime.count(), 1e-5f );
 }
 
@@ -366,7 +366,7 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 } );
+    timeline.configure( FrameClock::Params{ 0.1f, 1.0f / 60.0f, 6, 8 } );
     timeline.start();
 
     for ( const float32 overrideSeconds : { 1.0f / 60.0f, 0.0166667f } )
@@ -376,7 +376,7 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
             // 벽시계를 한 번 크게 흔든다 — 덮어쓴 시간이면 결과가 같아야 한다.
             if ( frameIndex == 3 )
                 clock.advance( kLongerThanAnyClamp );
-            const FrameTime frame = timeline.advance( 1.0f, RealSeconds{ overrideSeconds } );
+            const FrameClock::Time frame = timeline.advance( 1.0f, RealSeconds{ overrideSeconds } );
             SW_EXPECT_NEAR( overrideSeconds, frame._deltaTime.count(), 1e-6f );
             SW_EXPECT_EQUAL( 1u, frame._fixedStepCount );
         }
@@ -390,13 +390,13 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
 SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
 {
     FrameClock timeline{ makeTimestepDefaults() };
-    timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 } );
+    timeline.configure( FrameClock::Params{ 0.1f, 1.0f / 60.0f, 6, 8 } );
     timeline.start();
-    const FrameTime paused = timeline.advance( 0.0f, RealSeconds{ 0.02f } );
+    const FrameClock::Time paused = timeline.advance( 0.0f, RealSeconds{ 0.02f } );
     SW_EXPECT_NEAR( 0.0f, paused._deltaTime.count(), 1e-6f );
     SW_EXPECT_EQUAL( 0u, paused._fixedStepCount );
     SW_EXPECT_NEAR( 0.02f, paused._unscaledDeltaTime.count(), 1e-6f );
-    const FrameTime fast = timeline.advance( 4.0f, RealSeconds{ 0.5f } );
+    const FrameClock::Time fast = timeline.advance( 4.0f, RealSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 0.1f, fast._unscaledDeltaTime.count(), 1e-6f ); // 최대 델타로 자른 값, 배율은 곱하지 않는다
     FrameStepSum sum{};
     addFrameSteps( timeline, fast, 4.0f, sum );
@@ -408,7 +408,7 @@ SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
 SW_TEST_CHILD_ROLE( FrameClockTest, ZeroPolicyChild )
 {
     FrameClock timeline;
-    timeline.configure( FrameClockParams{ 0.1f, 0.0f, 6, 8 } );
+    timeline.configure( FrameClock::Params{ 0.1f, 0.0f, 6, 8 } );
     SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
 }
 

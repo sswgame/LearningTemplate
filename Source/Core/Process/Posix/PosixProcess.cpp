@@ -196,7 +196,7 @@ namespace sw
          * @brief 이 프로세스의 환경에 @p listEntry 를 덮어쓴 envp 를 fork 전에 @p inoutImage 에 만듭니다. 이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
          * @details `environ` 을 읽는 곳은 여기뿐이다(`getenv` 계열은 `Process::tryReadEnvironment` 가 맡는다) — 환경 전체를 복사해야 하는 일이라 이름 하나를 묻는 그쪽 API 로는 못 한다.
          */
-        void prepareEnvironmentOverride( const vector<ProcessEnvironmentEntry>& listEntry, PosixExecImage& inoutImage )
+        void prepareEnvironmentOverride( const vector<Process::Params::EnvironmentEntry>& listEntry, PosixExecImage& inoutImage )
         {
             inoutImage._bOverridesEnvironment = false;
             if ( listEntry.empty() )
@@ -206,7 +206,7 @@ namespace sw
             {
                 const string line( *ppLine );
                 bool         bOverridden = false;
-                for ( const ProcessEnvironmentEntry& entry : listEntry )
+                for ( const Process::Params::EnvironmentEntry& entry : listEntry )
                 {
                     const size_t nameLength   = entry._name.size();
                     const bool   bLongEnough  = line.size() > nameLength;
@@ -217,7 +217,7 @@ namespace sw
                 if ( bOverridden == false )
                     inoutImage._listEnvironmentText.push_back( line );
             }
-            for ( const ProcessEnvironmentEntry& entry : listEntry )
+            for ( const Process::Params::EnvironmentEntry& entry : listEntry )
             {
                 string text = entry._name; // 고정 버퍼로 지으면 긴 값(PATH · LD_LIBRARY_PATH)이 말없이 잘린 채 자식에게 간다
                 text += '=';
@@ -429,7 +429,7 @@ namespace sw
         _processID.store( 0 );
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessParams& params )
+    bool Process::launch( const ProcessCommand& command, const Params& params )
     {
         shutdown();
         _releaseMode = params._releaseMode;
@@ -517,7 +517,7 @@ namespace sw
         return true;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
+    optional<Process::DetachedID> Process::launchDetached( const ProcessCommand& command, const Params& params )
     {
         PosixExecImage image;
         if ( validateDetachedLaunchRequest( command, params ) == false || preparePosixExec( command, image ) == false )
@@ -600,10 +600,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Process.LaunchDetachedFailed", "Failed to launch detached command (%#): %#", execError != 0 ? strerror( execError ) : "fork failed", pCommand );
             return nullopt;
         }
-        return DetachedProcessID{ static_cast<uint32>( grandchildPid ) };
+        return DetachedID{ static_cast<uint32>( grandchildPid ) };
     }
 
-    bool Process::waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds )
+    bool Process::waitForDetachedExit( DetachedID id, uint32 timeoutMilliseconds )
     {
         // 손자의 부모는 init 이라 waitpid 로 기다릴 수 없다 — pidfd 가 끝남을 알린다. pidfd 를 열지 못한 실행은 시한 뒤 init 이 거뒀는지(ESRCH)로 답한다.
         const pid_t pid = static_cast<pid_t>( id._value );
@@ -647,7 +647,7 @@ namespace sw
         // pid 는 한 번만 읽어 지역 변수에 담는다. 아래 `terminate` 주석과 같은 이유다.
         const pid_t childPid = static_cast<pid_t>( _processID.load() );
         if ( childPid <= 0 )
-            return unexpected( Error{ ErrorType::NotFound, "there is no child process to wait for (never launched or already reaped)" } );
+            return unexpected( Error{ Error::Type::NotFound, "there is no child process to wait for (never launched or already reaped)" } );
 
         int32       status = 0;
         const pid_t reaped = retryOnInterrupt( [&]()
@@ -660,10 +660,10 @@ namespace sw
         _pNativeHandle = nullptr;
 
         if ( reaped < 0 )
-            return unexpected( Error{ ErrorType::ExternalFailure, "waitpid failed on the child process" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "waitpid failed on the child process" } );
         const optional<int32> exitCode = toExitCode( status );
         if ( exitCode.has_value() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "waitpid returned a status that is neither an exit nor a signal" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "waitpid returned a status that is neither an exit nor a signal" } );
         return *exitCode;
     }
 

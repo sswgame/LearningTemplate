@@ -173,11 +173,11 @@ SW_TEST_CASE( SpatialBenchTest, BVHMoveAndSphereQueryCost, ._pTags = "bench", ._
         }
         const int64 queryNanos = Internal::toNanosPerOp( queryWatch, Internal::kQueryCount );
 
-        vector<BVHBuildItem> listItem;
+        vector<BVHTree3D::BuildItem> listItem;
         listItem.reserve( handleCount );
         for ( uint32 index = 0; index < handleCount; ++index )
         {
-            listItem.push_back( BVHBuildItem{ SlotHandle::make( index, 1 ), Internal::makeBox( listPoint[index], 0.0f ) } );
+            listItem.push_back( BVHTree3D::BuildItem{ SlotHandle::make( index, 1 ), Internal::makeBox( listPoint[index], 0.0f ) } );
         }
         BVHTree3D       built;
         const Stopwatch buildWatch;

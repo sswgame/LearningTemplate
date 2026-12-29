@@ -21,7 +21,7 @@ SW_TEST_CASE( TestReportWriterTest, WritesHeadRunAndItemsWithCommonKeysFirst )
         writer.key( "seed" );
         writer.valueUint( 7 );
         report.beginItems();
-        report.beginItem( TestReportItem{ "Suite.Case", "Failed", "Assertion", "", 12, &listFailure } );
+        report.beginItem( TestReportWriter::Item{ "Suite.Case", "Failed", "Assertion", "", 12, &listFailure } );
         writer.key( "line" );
         writer.valueInt( 3 );
         report.endItem();
@@ -40,7 +40,7 @@ SW_TEST_CASE( TestReportWriterTest, FixedBufferReportHasTheSameShape )
     {
         TestReportWriter report{ writer, &TestReportTypes::_pScenario };
         report.beginItems();
-        report.beginItem( TestReportItem{ "hang", "TimedOut", "Hang", "stopped", 0, nullptr } );
+        report.beginItem( TestReportWriter::Item{ "hang", "TimedOut", "Hang", "stopped", 0, nullptr } );
         report.endItem();
         report.finish();
     }

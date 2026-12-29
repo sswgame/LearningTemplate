@@ -33,9 +33,9 @@ namespace sw
             /** @brief 콘솔 제어 처리기 — OS 가 새 스레드에서 부른다. TRUE 를 돌려주면 다음 처리기(기본 = 즉시 종료)로 넘기지 않는다. */
             static BOOL WINAPI onConsoleControl( DWORD controlType )
             {
-                const bool                 bInterrupt = controlType == CTRL_C_EVENT || controlType == CTRL_BREAK_EVENT;
-                const uint32               earlier    = bInterrupt ? ShutdownSignal::recordInterrupt() : 0u;
-                const ShutdownSignalAction action =
+                const bool                   bInterrupt = controlType == CTRL_C_EVENT || controlType == CTRL_BREAK_EVENT;
+                const uint32                 earlier    = bInterrupt ? ShutdownSignal::recordInterrupt() : 0u;
+                const ShutdownSignal::Action action =
                     ShutdownSignal::decideConsoleControl( static_cast<uint32>( controlType ), earlier, s_serviceMode.load( std::memory_order_relaxed ) != 0 );
                 if ( action._bPassToDefault || action._cause == ShutdownCause::None )
                     return FALSE;
@@ -77,7 +77,7 @@ namespace sw
         WindowsShutdownSignalInternal::s_serviceMode.store( bServiceMode ? 1u : 0u, std::memory_order_relaxed );
     }
 
-    ShutdownSignalAction ShutdownSignal::decideConsoleControl( uint32 controlType, uint32 earlierInterruptCount, bool bServiceMode )
+    ShutdownSignal::Action ShutdownSignal::decideConsoleControl( uint32 controlType, uint32 earlierInterruptCount, bool bServiceMode )
     {
         switch ( controlType )
         {
@@ -85,26 +85,26 @@ namespace sw
             case CTRL_BREAK_EVENT:
             {
                 if ( earlierInterruptCount >= 1 )
-                    return ShutdownSignalAction{ ShutdownCause::None, true, false };
-                return ShutdownSignalAction{ ShutdownCause::Interrupt, false, false };
+                    return Action{ ShutdownCause::None, true, false };
+                return Action{ ShutdownCause::Interrupt, false, false };
             }
             case CTRL_CLOSE_EVENT:
             {
-                return ShutdownSignalAction{ ShutdownCause::ConsoleClose, false, true };
+                return Action{ ShutdownCause::ConsoleClose, false, true };
             }
             case CTRL_LOGOFF_EVENT:
             {
                 if ( bServiceMode )
-                    return ShutdownSignalAction{ ShutdownCause::None, true, false }; // 서비스는 사용자가 로그오프해도 돈다
-                return ShutdownSignalAction{ ShutdownCause::SystemShutdown, false, true };
+                    return Action{ ShutdownCause::None, true, false }; // 서비스는 사용자가 로그오프해도 돈다
+                return Action{ ShutdownCause::SystemShutdown, false, true };
             }
             case CTRL_SHUTDOWN_EVENT:
             {
-                return ShutdownSignalAction{ ShutdownCause::SystemShutdown, false, true };
+                return Action{ ShutdownCause::SystemShutdown, false, true };
             }
             default:
             {
-                return ShutdownSignalAction{ ShutdownCause::None, true, false };
+                return Action{ ShutdownCause::None, true, false };
             }
         }
     }

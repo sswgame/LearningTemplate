@@ -40,20 +40,6 @@ namespace sw
     /** @brief 인자 하나의 저장 값입니다 — 표의 견본 값(`valueSample`)이 이 가운데 하나로 들어가 저장 타입을 정한다. */
     using CommandLineValue = std::variant<int32, bool, float32, string, CommandLineDiskPath, vector<string>, vector<CommandLineDiskPath>>;
 
-    /** @brief 인자를 적으면 따라오는 실행 성격입니다(`CommandLineOption`). */
-    enum class CommandLineRunMode : uint8
-    {
-        None,       /**< 없음 */
-        Unattended, /**< `-unattended` 와 같은 자동화 실행이다(`CommandLine::isAutomatedRun`) — `-scenario` 가 그렇다 */
-    };
-
-    /** @brief 글 인자가 빈 값(`-key=`)을 받는지입니다(`CommandLineOption`). */
-    enum class CommandLineTextRule : uint8
-    {
-        MayBeEmpty, /**< 받는다 — 빈 글은 "주지 않음" 이다(`CommandLine::readText`) */
-        NonEmpty,   /**< `parse` 가 거절한다 — 적지 않은 것이 "전부" 를 뜻하는 인자가 쓴다(빈 셸 변수가 범위를 조용히 넓히지 않는다) */
-    };
-
     /**
      * @struct CommandLineOption
      * @brief 층이 스스로 선언하는 명령줄 인자의 철자 · 범위입니다(언리얼 `FParse::Param` 을 쓰는 곳이 철자를 갖는 자리, 유니티 `Application.arguments` 를 읽는 쪽이 이름을 아는 자리).
@@ -62,11 +48,25 @@ namespace sw
      */
     struct CommandLineOption
     {
-        const utf8*         _pSpelling; ///< 앞의 `-` 없는 명령줄 철자
-        int32               _minValue;  ///< int32 인자가 받는 가장 작은 값(정수가 아닌 인자는 읽지 않는다)
-        int32               _maxValue;  ///< int32 인자가 받는 가장 큰 값
-        CommandLineRunMode  _runMode;
-        CommandLineTextRule _textRule; ///< 글 인자가 빈 값을 받는지(글이 아닌 인자는 읽지 않는다)
+        /** @brief 인자를 적으면 따라오는 실행 성격입니다(`CommandLineOption`). */
+        enum class RunMode : uint8
+        {
+            None,       /**< 없음 */
+            Unattended, /**< `-unattended` 와 같은 자동화 실행이다(`CommandLine::isAutomatedRun`) — `-scenario` 가 그렇다 */
+        };
+
+        /** @brief 글 인자가 빈 값(`-key=`)을 받는지입니다(`CommandLineOption`). */
+        enum class TextRule : uint8
+        {
+            MayBeEmpty, /**< 받는다 — 빈 글은 "주지 않음" 이다(`CommandLine::readText`) */
+            NonEmpty,   /**< `parse` 가 거절한다 — 적지 않은 것이 "전부" 를 뜻하는 인자가 쓴다(빈 셸 변수가 범위를 조용히 넓히지 않는다) */
+        };
+
+        const utf8* _pSpelling; ///< 앞의 `-` 없는 명령줄 철자
+        int32       _minValue;  ///< int32 인자가 받는 가장 작은 값(정수가 아닌 인자는 읽지 않는다)
+        int32       _maxValue;  ///< int32 인자가 받는 가장 큰 값
+        RunMode     _runMode;
+        TextRule    _textRule; ///< 글 인자가 빈 값을 받는지(글이 아닌 인자는 읽지 않는다)
 
         /** @brief 범위 없는 인자입니다. */
         constexpr explicit CommandLineOption( const utf8* pSpelling )
@@ -79,27 +79,27 @@ namespace sw
             : _pSpelling{ pSpelling }
             , _minValue{ minValue }
             , _maxValue{ maxValue }
-            , _runMode{ CommandLineRunMode::None }
-            , _textRule{ CommandLineTextRule::MayBeEmpty }
+            , _runMode{ RunMode::None }
+            , _textRule{ TextRule::MayBeEmpty }
         {
         }
 
         /** @brief 적으면 @p runMode 의 실행 성격이 되는 인자입니다. */
-        constexpr CommandLineOption( const utf8* pSpelling, CommandLineRunMode runMode )
+        constexpr CommandLineOption( const utf8* pSpelling, RunMode runMode )
             : _pSpelling{ pSpelling }
             , _minValue{ std::numeric_limits<int32>::min() }
             , _maxValue{ std::numeric_limits<int32>::max() }
             , _runMode{ runMode }
-            , _textRule{ CommandLineTextRule::MayBeEmpty }
+            , _textRule{ TextRule::MayBeEmpty }
         {
         }
 
         /** @brief 글 인자 — 빈 값을 받는지를 @p textRule 로 정한다. */
-        constexpr CommandLineOption( const utf8* pSpelling, CommandLineTextRule textRule )
+        constexpr CommandLineOption( const utf8* pSpelling, TextRule textRule )
             : _pSpelling{ pSpelling }
             , _minValue{ std::numeric_limits<int32>::min() }
             , _maxValue{ std::numeric_limits<int32>::max() }
-            , _runMode{ CommandLineRunMode::None }
+            , _runMode{ RunMode::None }
             , _textRule{ textRule }
         {
         }
@@ -211,43 +211,6 @@ namespace sw
         JoinedOrSeparate, /**< `-key=value` 와 `-key value`(값이 다음 인자) 둘 다 받는다 */
     };
 
-    /**
-     * @class CommandLineKey
-     * @brief 인자 하나를 가리키는 조회 열쇠입니다. 표준 인자(`CommandLineArgument`) · 층이 선언한 인자(`CommandLineOption`) · 철자 글에서 암시로 만들어진다 — 읽는 함수가 세 가지마다 한 벌씩 늘지 않는다.
-     * @details 글은 앞의 하이픈 없이 등록된 명령줄 철자("W", "lang")다. 파싱이 하이픈을 떼므로 `"--W"` 로는 찾지 못하고, 열거자 이름("WIDTH")도 열쇠가 아니다.
-     *          글을 가리키기만 하므로 함수 인자로만 쓴다.
-     */
-    class CommandLineKey
-    {
-    public:
-        CommandLineKey( const CommandLineArgument argument ) // NOLINT(misc-explicit-constructor): 읽는 함수의 인자로 그대로 적는다
-            : _spelling{}
-            , _argument{ argument }
-        {
-        }
-        CommandLineKey( const CommandLineOption& option ) // NOLINT(misc-explicit-constructor): 위와 같다
-            : _spelling{ option._pSpelling }
-            , _argument{}
-        {
-        }
-        /** @brief 글 상수 · `string` · `string_view` 를 한 번의 변환으로 받는다(`string_view` 만 받으면 글 상수는 암시 변환이 두 번이라 막힌다). */
-        template <typename TText SW_REQUIRES( std::is_convertible_v<const TText&, string_view> )>
-        CommandLineKey( const TText& spelling ) // NOLINT(misc-explicit-constructor): 위와 같다
-            : _spelling{ spelling }
-            , _argument{}
-        {
-        }
-
-        /** @brief 표준 인자면 그 열거값이고, 철자로 찾는 열쇠면 빈 값입니다. */
-        [[nodiscard]] const optional<CommandLineArgument>& findArgument() const { return _argument; }
-        /** @brief 철자입니다. 표준 인자의 열쇠면 빈 글입니다. */
-        [[nodiscard]] string_view getSpelling() const { return _spelling; }
-
-    private:
-        string_view                   _spelling;
-        optional<CommandLineArgument> _argument;
-    };
-
     // ------------------------------------------------------------------------------
     // 2) CommandLine — initialize(등록) → parse → tryGetArgument
     // ------------------------------------------------------------------------------
@@ -267,8 +230,8 @@ namespace sw
             int32                  _maxValue;    ///< int32 인자가 받는 가장 큰 값
             uint8                  _bParsed        : 1;
             uint8                  _bSeparateValue : 1; ///< `CommandLineValueForm::JoinedOrSeparate` 로 등록했다
-            uint8                  _bUnattendedRun : 1; ///< 적으면 자동화 실행이다(`CommandLineRunMode::Unattended`)
-            uint8                  _bNonEmptyText  : 1; ///< 빈 글을 거절한다(`CommandLineTextRule::NonEmpty`)
+            uint8                  _bUnattendedRun : 1; ///< 적으면 자동화 실행이다(`CommandLineOption::RunMode::Unattended`)
+            uint8                  _bNonEmptyText  : 1; ///< 빈 글을 거절한다(`CommandLineOption::TextRule::NonEmpty`)
             [[maybe_unused]] uint8 _reserved       : 4;
 
             /**
@@ -299,6 +262,43 @@ namespace sw
         };
 
     public:
+        /**
+         * @class Key
+         * @brief 인자 하나를 가리키는 조회 열쇠입니다. 표준 인자(`CommandLineArgument`) · 층이 선언한 인자(`CommandLineOption`) · 철자 글에서 암시로 만들어진다 — 읽는 함수가 세 가지마다 한 벌씩 늘지 않는다.
+         * @details 글은 앞의 하이픈 없이 등록된 명령줄 철자("W", "lang")다. 파싱이 하이픈을 떼므로 `"--W"` 로는 찾지 못하고, 열거자 이름("WIDTH")도 열쇠가 아니다.
+         *          글을 가리키기만 하므로 함수 인자로만 쓴다.
+         */
+        class Key
+        {
+        public:
+            Key( const CommandLineArgument argument ) // NOLINT(misc-explicit-constructor): 읽는 함수의 인자로 그대로 적는다
+                : _spelling{}
+                , _argument{ argument }
+            {
+            }
+            Key( const CommandLineOption& option ) // NOLINT(misc-explicit-constructor): 위와 같다
+                : _spelling{ option._pSpelling }
+                , _argument{}
+            {
+            }
+            /** @brief 글 상수 · `string` · `string_view` 를 한 번의 변환으로 받는다(`string_view` 만 받으면 글 상수는 암시 변환이 두 번이라 막힌다). */
+            template <typename TText SW_REQUIRES( std::is_convertible_v<const TText&, string_view> )>
+            Key( const TText& spelling ) // NOLINT(misc-explicit-constructor): 위와 같다
+                : _spelling{ spelling }
+                , _argument{}
+            {
+            }
+
+            /** @brief 표준 인자면 그 열거값이고, 철자로 찾는 열쇠면 빈 값입니다. */
+            [[nodiscard]] const optional<CommandLineArgument>& findArgument() const { return _argument; }
+            /** @brief 철자입니다. 표준 인자의 열쇠면 빈 글입니다. */
+            [[nodiscard]] string_view getSpelling() const { return _spelling; }
+
+        private:
+            string_view                   _spelling;
+            optional<CommandLineArgument> _argument;
+        };
+
         /** @brief 빈 인자 맵으로 둡니다. */
         CommandLine() = default;
         /** @brief 인자 맵을 해제합니다. */
@@ -377,7 +377,7 @@ namespace sw
         /** @brief `parse` 가 거절한 인자의 이유(한 줄씩)입니다. 비어 있지 않으면 기동을 멈춘다(`CommandLineSubsystem`). */
         [[nodiscard]] const vector<string>& getParseErrors() const { return _listParseError; }
 
-        // 읽는 함수는 모두 열쇠 하나(`CommandLineKey` — 표준 인자 · 층이 선언한 인자 · 철자)를 받는다. 이 구성이 등록하지 않은 인자(배포의 개발 인자)는 "주지 않음" 이다.
+        // 읽는 함수는 모두 열쇠 하나(`Key` — 표준 인자 · 층이 선언한 인자 · 철자)를 받는다. 이 구성이 등록하지 않은 인자(배포의 개발 인자)는 "주지 않음" 이다.
 
         /**
          * @brief 파싱된 인자 값을 찾습니다.
@@ -386,13 +386,13 @@ namespace sw
          * @return 인자가 적혔고 타입 변환에 성공하면 true. 정수 값이 @p T 의 범위 밖이면 false 이고 @p outValue 는 그대로다
          */
         template <typename T>
-        bool tryGetArgument( const CommandLineKey& key, T& outValue ) const;
+        bool tryGetArgument( const Key& key, T& outValue ) const;
 
         /** @brief 글 인자 @p key 를 읽어 @p outValue 에 둡니다. 적지 않았거나 빈 글(`-key=`)이면 false 다 — 빈 경로 · 이름을 "주지 않음" 으로 치는 읽기 하나. */
-        [[nodiscard]] bool readText( const CommandLineKey& key, string& outValue ) const { return tryGetArgument( key, outValue ) && outValue.empty() == false; }
+        [[nodiscard]] bool readText( const Key& key, string& outValue ) const { return tryGetArgument( key, outValue ) && outValue.empty() == false; }
 
         /** @brief 글 인자 @p key 가 비지 않게 적혔으면 true 입니다(`readText` 의 값을 버리는 판). */
-        [[nodiscard]] bool isTextGiven( const CommandLineKey& key ) const
+        [[nodiscard]] bool isTextGiven( const Key& key ) const
         {
             string value;
             return readText( key, value );
@@ -403,13 +403,13 @@ namespace sw
          * @details 값 형식은 등록 때 검사돼 적힌 값이 읽히지 않는 경우는 없다. 읽기 결과를 `(void)` 로 버리던 "적었으면 덮기" 줄의 이름 붙은 판이다.
          */
         template <typename T>
-        void overrideIfGiven( const CommandLineKey& key, T& inoutValue ) const
+        void overrideIfGiven( const Key& key, T& inoutValue ) const
         {
             (void)tryGetArgument( key, inoutValue ); // 안 적었으면 false 이고 값은 그대로다
         }
 
         /** @brief bool 인자 @p key 가 켜져 적혔으면 true 입니다(언리얼 `FParse::Param`). 안 적혔거나 `=false` 로 적혔으면 false 다. */
-        [[nodiscard]] bool isFlagGiven( const CommandLineKey& key ) const
+        [[nodiscard]] bool isFlagGiven( const Key& key ) const
         {
             bool bGiven = false;
             return tryGetArgument( key, bGiven ) && bGiven;
@@ -421,12 +421,12 @@ namespace sw
          *          기본값보다 커맨드라인이 우선" 같은 판단에는 이 함수가 필요합니다(안 그러면 `EngineConfig` 의 백엔드 기본값이
          *          `-gv_rhiBackend` 를 조용히 덮어씁니다).
          */
-        bool isArgumentProvided( const CommandLineKey& key ) const;
+        bool isArgumentProvided( const Key& key ) const;
 
         /**
          * @brief 자동화 실행(`-unattended` 또는 `-scenario`)이면 true 입니다 — 사람이 지켜보지 않고 사람의 사용자 설정 · 세이브 · 상태 폴더를 읽지도 쓰지도 않는 실행의 판정 하나입니다.
          * @details 사용자 설정의 무인 자리(`UserSettingsSubsystem`) · 사용자 데이터 뿌리 격리(`AutomationUserDataSubsystem`) · 어서트 대화상자 · 스플래시가 같은 판정을 쓴다(언리얼 `FApp::IsUnattended`).
-         *          `-unattended` 말고는 인자가 `CommandLineRunMode::Unattended` 로 스스로 밝힌다(`-scenario`) — 핵심 표가 위 층의 인자를 모른다.
+         *          `-unattended` 말고는 인자가 `CommandLineOption::RunMode::Unattended` 로 스스로 밝힌다(`-scenario`) — 핵심 표가 위 층의 인자를 모른다.
          *          전역 변수로 켜는 실행(`-gv_profileFrames`)을 사람 없이 돌리는 쪽은 `-unattended` 를 함께 준다(에디터 Test Runner 의 자식 실행처럼).
          *          변수 이름으로 따로 가르지 않는다 — 이름을 바꾸면 판정이 조용히 빠졌다. 창을 화면 밖에 그리는 판정(`MainWindowSubsystem::shouldRenderOffScreen`)은 `-unattended` 만 본다.
          */
@@ -502,9 +502,9 @@ namespace sw
         void addOption( const CommandLineOptionAutoRegister& autoRegister );
 
         /** @brief 열쇠가 가리키는 인자입니다. 없으면 nullptr 입니다. 열거값은 `_listArgument` 인덱스로 바로 쓴다(initialize 가 그 일치를 보장한다). */
-        const ArgumentRecord* findArgument( const CommandLineKey& key ) const;
+        const ArgumentRecord* findArgument( const Key& key ) const;
 
-        /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorType::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
+        /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `Error::Type::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
         [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& outputFolder );
 
         /** @brief 도움말 한 줄(철자들과 값 모양)을 @p inoutText 에 붙입니다. */
@@ -625,7 +625,7 @@ namespace sw
     }
 
     template <typename T>
-    bool CommandLine::tryGetArgument( const CommandLineKey& key, T& outValue ) const
+    bool CommandLine::tryGetArgument( const Key& key, T& outValue ) const
     {
         const ArgumentRecord* pArgument = findArgument( key );
         if ( pArgument == nullptr )

@@ -14,16 +14,16 @@ namespace sw
 {
     class SecretBuffer;
 
-    /** @brief 읽을 때 `+` 를 어떻게 볼지입니다. 폼(application/x-www-form-urlencoded)만 공백으로 본다. */
-    enum class PercentPlus : uint8
-    {
-        Literal,
-        Space,
-    };
-
     /** @brief 퍼센트 인코딩 쓰기 · 읽기 도우미입니다(전부 static). */
     struct SW_API PercentUtil
     {
+        /** @brief 읽을 때 `+` 를 어떻게 볼지입니다. 폼(application/x-www-form-urlencoded)만 공백으로 본다. */
+        enum class Plus : uint8
+        {
+            Literal,
+            Space,
+        };
+
         /** @brief 남길 글자를 고르는 판정입니다. true 인 글자는 그대로, 나머지는 `%XX` 로 쓴다. */
         using KeepPredicate = bool ( * )( utf8 ch );
 
@@ -41,7 +41,7 @@ namespace sw
          * @brief `%XX` 를 풀어 @p outText 에 씁니다(대소문자 무관). `%` 뒤에 16진 두 글자가 없으면 false 이고 @p outText 는 비웁니다.
          * @details `%` 아닌 글자는 그대로 옮긴다. 푼 값이 NUL · 제어 문자여도 거절하지 않으니, 이름 · 경로로 쓰는 쪽이 따로 가린다.
          */
-        [[nodiscard]] static bool decode( string_view text, string& outText, PercentPlus plus = PercentPlus::Literal );
+        [[nodiscard]] static bool decode( string_view text, string& outText, Plus plus = Plus::Literal );
 
     private:
         /** @brief RFC 3986 비예약 글자(`A-Za-z0-9-._~`)인지입니다. */

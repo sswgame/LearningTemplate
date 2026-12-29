@@ -132,7 +132,7 @@ namespace sw
         return inoutNear <= inoutFar;
     }
 
-    bool Ray::intersectTriangle( const Ray& ray, const float3& a, const float3& b, const float3& c, float32 maxDistance, RayTriangleHit& outHit )
+    bool Ray::intersectTriangle( const Ray& ray, const float3& a, const float3& b, const float3& c, float32 maxDistance, TriangleHit& outHit )
     {
         const float3  edge1       = b - a;
         const float3  edge2       = c - a;

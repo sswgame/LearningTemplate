@@ -64,8 +64,8 @@ namespace
     struct NetEmulationTestLink
     {
         LoopbackNetwork       _network;
-        LoopbackTransport*    _pSenderEndpoint{ _network.createEndpoint( 7000 ) };
-        LoopbackTransport*    _pReceiver{ _network.createEndpoint( 7001 ) };
+        LoopbackNetwork::Transport* _pSenderEndpoint{ _network.createEndpoint( 7000 ) };
+        LoopbackNetwork::Transport* _pReceiver{ _network.createEndpoint( 7001 ) };
         NetEmulationTransport _sender{ _pSenderEndpoint, 17u };
 
         /** @brief 시간을 넘기고 받은 패킷의 첫 바이트(일련번호)를 모읍니다. */
@@ -155,7 +155,7 @@ SW_TEST_CASE( NetEmulationTest, LossDuplicationAndReorderingFollowTheRates )
     }
     link.advance( time + Duration::fromSeconds( 1 ), listReceived );
 
-    const NetEmulationStats stats = link._sender.getStats();
+    const NetEmulationTransport::Stats stats = link._sender.getStats();
     SW_EXPECT_TRUE( 300u <= stats._droppedCount && stats._droppedCount <= 500u );       // 20 % ± 5 %
     SW_EXPECT_TRUE( 110u <= stats._duplicatedCount && stats._duplicatedCount <= 210u ); // 남은 1600 의 10 %
     SW_EXPECT_TRUE( stats._reorderedCount > 100u );
@@ -287,7 +287,7 @@ SW_TEST_CASE( NetEmulationTest, CorruptionFlipsOneBytePerPacket )
             manyByteCount += changedCount > 1 ? 1 : 0;
         }
     }
-    const NetEmulationStats stats = link._sender.getStats();
+    const NetEmulationTransport::Stats stats = link._sender.getStats();
     SW_EXPECT_EQUAL( kPacketCount, receivedCount ); // 깨진 패킷도 버리지 않는다
     SW_EXPECT_EQUAL( uint64( 0 ), stats._droppedCount );
     SW_EXPECT_TRUE( 150u <= stats._corruptedCount && stats._corruptedCount <= 250u ); // 10 % ± 2.5 %
@@ -308,7 +308,7 @@ SW_TEST_CASE( NetEmulationTest, OverridesMakeConditions )
     SW_EXPECT_EQUAL( overridden->_bandwidthBytesPerSecond, 256 * 1024 );
     const expected<NetEmulationConditions> unknownKey = NetEmulationConditions::parseOverrides( "latency=10 pingMs=5", *overridden );
     SW_REQUIRE_FALSE( unknownKey.has_value() );
-    SW_EXPECT_TRUE( unknownKey.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( unknownKey.error().type() == Error::Type::InvalidArgument );
     SW_EXPECT_TRUE( StringUtil::startsWith( unknownKey.error().detail(), "pingMs (" ) );        // 대상은 그 키
     SW_EXPECT_TRUE( unknownKey.error().detail().find( "bandwidthKBps" ) != string_view::npos ); // 받는 키는 칸 표에서 적는다
     SW_EXPECT_FALSE( NetEmulationConditions::parseOverrides( "lossPercent=-1", *overridden ).has_value() );

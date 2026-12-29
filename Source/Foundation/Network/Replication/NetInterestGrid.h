@@ -30,7 +30,7 @@ namespace sw
 
         /**
          * @brief 칸 크기와 두 반경을 정하고 비웁니다. 칸 크기가 0 이하이거나, 반경이 음수이거나, 나가는 반경이 들어오는 반경보다 작으면
-         *        `ErrorType::InvalidArgument` 이고 아무것도 바꾸지 않습니다(알리는 일은 부르는 쪽).
+         *        `Error::Type::InvalidArgument` 이고 아무것도 바꾸지 않습니다(알리는 일은 부르는 쪽).
          */
         [[nodiscard]] expected<void> initialize( float32 cellSize, float32 enterRadius, float32 leaveRadius );
 

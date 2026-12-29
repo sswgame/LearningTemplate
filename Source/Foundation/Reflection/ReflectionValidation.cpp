@@ -202,7 +202,7 @@ namespace sw
                 /** @brief 한 객체의 칸을 다 본 뒤 타입 검증을 기반부터 돌립니다 — 파생의 검증이 기반이 이미 본 것을 다시 적지 않게 순서를 정해 둔다. */
                 void onObjectEnd( const TypeInfo& type, const void* pInstance, const uint32 ) const
                 {
-                    const TypeChain chain = type.getTypeChain();
+                    const TypeInfo::Chain chain = type.getTypeChain();
                     for ( uint32 level = chain.size(); level > 0; --level )
                     {
                         const TypeInfo& levelType = *chain[level - 1];
@@ -304,7 +304,7 @@ namespace sw
     {
         if ( hasError() == false )
             return {};
-        Error error{ ErrorType::InvalidArgument, "the data does not pass validation" };
+        Error error{ Error::Type::InvalidArgument, "the data does not pass validation" };
         if ( _sourceLabel.empty() == false )
             error.appendDetail( _sourceLabel ).appendDetail( ": " );
         error.appendDetail( joinMessages() );

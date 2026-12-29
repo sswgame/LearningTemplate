@@ -43,7 +43,7 @@ namespace sw
         outToken._text   = markup.substr( start, cursor + 1 - start );
         outToken._name   = markup.substr( nameStart, nameEnd - nameStart );
         outToken._value  = markup.substr( valueStart, valueEnd - valueStart );
-        outToken._type   = bClose ? MarkupTokenType::CloseTag : MarkupTokenType::OpenTag;
+        outToken._type   = bClose ? Type::CloseTag : Type::OpenTag;
         return true;
     }
 
@@ -62,7 +62,7 @@ namespace sw
         {
             outToken._offset = start;
             outToken._text   = markup.substr( start, 2 );
-            outToken._type   = MarkupTokenType::EscapedBracket;
+            outToken._type   = Type::EscapedBracket;
             inoutOffset      = start + 2;
             return true;
         }
@@ -83,7 +83,7 @@ namespace sw
         }
         outToken._offset = start;
         outToken._text   = markup.substr( start, cursor - start );
-        outToken._type   = MarkupTokenType::Text;
+        outToken._type   = Type::Text;
         inoutOffset      = cursor;
         return true;
     }
@@ -95,11 +95,11 @@ namespace sw
         MarkupToken token{};
         while ( read( markup, offset, token ) )
         {
-            if ( token._type == MarkupTokenType::OpenTag )
+            if ( token._type == Type::OpenTag )
             {
                 outListTag.emplace_back( token._name );
             }
-            else if ( token._type == MarkupTokenType::CloseTag )
+            else if ( token._type == Type::CloseTag )
             {
                 StringBuilder<constant::buffer::kMax64> closeTag;
                 closeTag.appendFormat( "/%#", token._name );

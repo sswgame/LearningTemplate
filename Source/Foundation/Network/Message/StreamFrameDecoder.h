@@ -36,7 +36,7 @@ namespace sw
     {
         static constexpr int32 kHeaderSize          = 6;                                                         ///< 길이 4 + 종류 1 + 깃발 1
         static constexpr int32 kDefaultMaxFrameSize = static_cast<int32>( constant::memory::kBytesPerMegabyte ); ///< 몸 상한
-        static constexpr uint8 kCompressedFlag      = 0x01;                                                      ///< 몸이 압축 봉투다(`NetCompressionDesc`) — 받는 쪽은 자기 설정과 상관없이 푼다
+        static constexpr uint8 kCompressedFlag      = 0x01;                                                      ///< 몸이 압축 봉투다(`StreamEndpointDesc::CompressionDesc`) — 받는 쪽은 자기 설정과 상관없이 푼다
         static constexpr uint8 kKnownFlagMask       = kCompressedFlag;                                           ///< 모르는 깃발 비트는 거절한다
 
         const uint8*    _pBody{ nullptr };

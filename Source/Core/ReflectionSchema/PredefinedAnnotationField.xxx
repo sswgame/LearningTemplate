@@ -18,7 +18,7 @@
  *                     string · 목록    → 문자열  (`X = "..."`)
  *                     optional<string> → 선택 글 (단독 토큰 `X` 와 `X = "..."` 둘 다. 단독이면 빈 글이다)
  *                     float32          → 실수    (`X = 1.5`)
- *                     ParsedRangeExpr  → 범위    (`X = 1.5` 또는 숫자 · 필드 이름 목록 `X = "-_halfSize, 0"`)
+ *                     ParsedPropertyInfo::RangeExpr  → 범위    (`X = 1.5` 또는 숫자 · 필드 이름 목록 `X = "-_halfSize, 0"`)
  *                     uint32           → 개수    (`X = 16`, 1 이상의 정수 또는 C++ 정수 상수 이름)
  *                     FunctionNetRole  → 넷 역할 (단독 토큰 `Server` 등. 토큰 자체가 값입니다)
  *                   그대로 넣는 줄(`REGISTER_ANNOTATION_FIELD`)은 uint8 · string · optional<string> 만 받습니다. 나머지는 `_FN` 입니다.
@@ -205,5 +205,5 @@ REGISTER_ANNOTATION_FIELD( Function, Validate, _bValidate, Runtime )
 // 게임 상태 명령 함수다. 리플레이 명령 트랙의 이름으로는 이 표지를 단 함수만 부른다(`GameCommandCall`) — 결과 형식 · 인자 꼴이 같은 다른 반사 함수는 부르지 못한다
 REGISTER_ANNOTATION_FIELD( Function, Command, _bCommand, Runtime )
 // 원격 호출(`RemoteCall`)의 연결마다 · 함수마다 초당 상한(1 이상의 정수 또는 그 생성 코드에서 보이는 정수 상수 이름 — 클래스 상수는 `Type::kName` 으로 적는다).
-// 적지 않은 함수는 연결 상한(`RemoteCallServerDesc`)만 받는다 — 기본값으로 대신하는 것이 아니라 계약이다. `Server` 함수에만 적는다(다른 역할이면 등록이 거절한다)
+// 적지 않은 함수는 연결 상한(`RemoteCallServer::Desc`)만 받는다 — 기본값으로 대신하는 것이 아니라 계약이다. `Server` 함수에만 적는다(다른 역할이면 등록이 거절한다)
 REGISTER_ANNOTATION_FIELD_FN( Function, MaxCallsPerSecond, _maxCallsPerSecond, applyMaxCallsPerSecond, Manual )

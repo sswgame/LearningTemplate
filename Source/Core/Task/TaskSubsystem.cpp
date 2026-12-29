@@ -205,7 +205,7 @@ namespace sw
                     taskDelegate();
             }
 
-            void operator()( TaskArgsPayload& payload ) const
+            void operator()( TaskNode::ArgsPayload& payload ) const
             {
                 if ( payload._delegate.isBound() )
                     payload._delegate( payload._args );
@@ -571,7 +571,7 @@ namespace sw
         TaskNode* pNode = createTaskNode( name, affinity );
         if ( pNode == nullptr )
             return TaskHandle{};
-        pNode->_callable = TaskArgsPayload{ delegate, std::move( args ) };
+        pNode->_callable = TaskNode::ArgsPayload{ delegate, std::move( args ) };
         return TaskHandle{ pNode };
     }
 
@@ -842,8 +842,8 @@ namespace sw
         // 제 청크를 다 돌고도 남의 청크가 남았을 때만 합류 대기다 — 그때만 시계를 읽고 구간을 연다(곧 스핀 · 잠들 자리라 비용이 묻힌다).
         if ( pGroup->_join.getPending() > 0 )
         {
-            const TaskProfileZone      zone      = TaskProfileHook::beginZone( "parallelFor", TaskProfileZoneType::WaitJoin );
-            const MonotonicNanoseconds waitStart = MonotonicClock::now();
+            const TaskProfileHook::Zone zone      = TaskProfileHook::beginZone( "parallelFor", TaskProfileHook::ZoneType::WaitJoin );
+            const MonotonicNanoseconds  waitStart = MonotonicClock::now();
             // Low 줄(백그라운드 I/O)은 돕지 않는다 — 합류는 남이 도는 청크만 기다린다. Low 하나를 집으면 그 태스크만큼 합류가 늦어진다.
             waitForJoin( pGroup->_join );
             _joinWaitNanos.add( static_cast<uint64>( ( MonotonicClock::now() - waitStart ).toNanoseconds() ) );
@@ -1048,17 +1048,17 @@ namespace sw
         return s_profileHookSlot.rebind( pHook );
     }
 
-    TaskProfileZone TaskProfileHook::beginZone( const utf8* pName, TaskProfileZoneType type )
+    TaskProfileHook::Zone TaskProfileHook::beginZone( const utf8* pName, ZoneType type )
     {
         const TaskProfileHook* pHook = s_profileHookSlot.get();
         if ( pHook == nullptr || pName[0] == '\0' )
             return {};
-        TaskProfileZone zone = pHook->_pBeginZone( pName, type );
-        zone._pHook          = pHook;
+        Zone zone   = pHook->_pBeginZone( pName, type );
+        zone._pHook = pHook;
         return zone;
     }
 
-    void TaskProfileHook::endZone( const TaskProfileZone& zone )
+    void TaskProfileHook::endZone( const Zone& zone )
     {
         if ( zone._pContext != nullptr )
             zone._pHook->_pEndZone( zone );
@@ -1091,9 +1091,9 @@ namespace sw
         const JoinCounter& join       = taskGroup._pNode->_join;
         TaskGroup* const   pTaskGroup = taskGroup._pNode;
         // 이미 끝난 태스크 그룹은 구간을 열지 않는다. 배포는 남은 수를 읽지도 않는다(`kCompiled`).
-        const TaskProfileZone zone = ( TaskProfileHook::kCompiled && join.getPending() > 0 )
-                                       ? TaskProfileHook::beginZone( pTaskGroup->_name.c_str(), TaskProfileZoneType::WaitTaskGroup )
-                                       : TaskProfileZone{};
+        const TaskProfileHook::Zone zone = ( TaskProfileHook::kCompiled && join.getPending() > 0 )
+                                             ? TaskProfileHook::beginZone( pTaskGroup->_name.c_str(), TaskProfileHook::ZoneType::WaitTaskGroup )
+                                             : TaskProfileHook::Zone{};
         (void)waitWithProgressReport( owner, nullptr, bHelpLowQueue, [&join]
         { return join.getPending(); }, [this, pTaskGroup]
         { return _nodePool->describeFirstUnfinished( pTaskGroup ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
@@ -1373,9 +1373,9 @@ namespace sw
                 t_pCurrentRunningTask           = pNode;
                 const Priority previousPriority = t_threadState._runningPriority;
                 t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
-                const ScopedMemoryTag   taskMemoryTag{ pNode->_memoryTag };
-                const ScopedAllowDiskIO allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
-                const TaskProfileZone   zone = TaskProfileHook::beginZone( pNode->_name.c_str(), TaskProfileZoneType::Execute );
+                const ScopedMemoryTag       taskMemoryTag{ pNode->_memoryTag };
+                const ScopedAllowDiskIO     allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
+                const TaskProfileHook::Zone zone = TaskProfileHook::beginZone( pNode->_name.c_str(), TaskProfileHook::ZoneType::Execute );
 
                 BLOCK( "Execute Task Delegate" )
                 {

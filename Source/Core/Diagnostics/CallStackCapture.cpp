@@ -52,7 +52,7 @@ namespace sw
         return symbolizeFrames( stack._arrFrame, stack._frameCount, nullptr );
     }
 
-    string CallStackCapture::symbolize( const DeepCallStack& stack, atomic<uint32>* pFrameProgress )
+    string CallStackCapture::symbolize( const DeepStack& stack, atomic<uint32>* pFrameProgress )
     {
         return symbolizeFrames( stack._arrFrame, stack._frameCount, pFrameProgress );
     }

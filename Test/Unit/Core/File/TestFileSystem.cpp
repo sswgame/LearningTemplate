@@ -21,7 +21,7 @@ namespace
 {
     struct FileSystemTestInternal
     {
-        static bool countEntry( void* pContext, const FolderEntry& entry )
+        static bool countEntry( void* pContext, const FileUtil::FolderEntry& entry )
         {
             uint32& count = *static_cast<uint32*>( pContext );
             if ( entry._bFolder == false )
@@ -29,7 +29,7 @@ namespace
             return true;
         }
 
-        static bool stopAtFirst( void* pContext, const FolderEntry& )
+        static bool stopAtFirst( void* pContext, const FileUtil::FolderEntry& )
         {
             ++*static_cast<uint32*>( pContext );
             return false;
@@ -73,8 +73,8 @@ SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
     SW_EXPECT_EQUAL( uint64{ 2 }, stat._sizeBytes );
     SW_EXPECT_FALSE( FileUtil::tryGetFileStat( root.join( "a" ), stat ) );                              // 폴더는 크기가 없다
     SW_EXPECT_FALSE( FileUtil::tryGetFileStat( root.join( "missing" ), stat ) );                        // 없는 파일은 0 이 아니라 실패다
-    SW_EXPECT_TRUE( FileUtil::tryGetFileStat( root.join( "a" ), stat, FileStatTarget::FileOrFolder ) ); // 폴더의 쓰기 시각을 묻는 쪽은 폴더도 받는다
-    SW_EXPECT_FALSE( FileUtil::tryGetFileStat( root.join( "missing" ), stat, FileStatTarget::FileOrFolder ) );
+    SW_EXPECT_TRUE( FileUtil::tryGetFileStat( root.join( "a" ), stat, FileUtil::StatTarget::FileOrFolder ) ); // 폴더의 쓰기 시각을 묻는 쪽은 폴더도 받는다
+    SW_EXPECT_FALSE( FileUtil::tryGetFileStat( root.join( "missing" ), stat, FileUtil::StatTarget::FileOrFolder ) );
 
     // 읽기 전용 파일이 있어도 폴더째 지운다.
     SW_REQUIRE_TRUE( FileUtil::setWritable( root.join( "a/one.txt" ), false ).has_value() );
@@ -105,8 +105,8 @@ SW_TEST_CASE( FileSystemTest, DirectoryEntryCarriesTheFileStat )
     SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( file, expected ) );
 
     uint32     fileCount = 0;
-    const bool bWalked   = FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, [&fileCount, &expected]( const FolderEntry& entry )
-      {
+    const bool bWalked   = FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, [&fileCount, &expected]( const FileUtil::FolderEntry& entry )
+    {
         if ( entry._bFolder )
         {
             SW_EXPECT_TRUE( entry._fileStat == FileStat{} );

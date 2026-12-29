@@ -284,7 +284,7 @@ namespace sw
     {
         // 예외 컨텍스트에서 스택을 따라가야 디스패치 프레임(KiUserExceptionDispatcher 등)이 앞을 차지하지 않고
         // 실제 폴트 지점이 [0] 에 온다.
-        DeepCallStack stack{};
+        CallStackCapture::DeepStack stack{};
         CallStackCapture::captureFromContext( stack, pPlatformContext, pPlatformThread );
         recordProgress();
 

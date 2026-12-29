@@ -24,7 +24,7 @@
 namespace sw
 {
     /** @brief 봉투 머리에서 읽은 크기입니다. */
-    struct NetCompressionDesc::EnvelopeHeader
+    struct StreamEndpointDesc::CompressionDesc::EnvelopeHeader
     {
         int32 _rawSize{ 0 };    ///< 풀면 나올 크기(상한 · 비율을 지난 값)
         int32 _headerSize{ 0 }; ///< 압축 바이트가 시작하는 자리
@@ -65,7 +65,7 @@ namespace sw
              * @brief 풀지 않고 봉투 머리만 읽어 검사합니다. 원래 크기가 0 이거나 @p maxRawSize · 봉투 크기의 @p maxRatio 배를 넘으면, 또는 머리가 깨졌으면 비었습니다(압축 폭탄).
              * @details 받는 쪽은 이 크기로 받은 줄의 몫을 먼저 예약한 뒤 푼다.
              */
-            static optional<NetCompressionDesc::EnvelopeHeader> readEnvelopeHeader( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio )
+            static optional<StreamEndpointDesc::CompressionDesc::EnvelopeHeader> readEnvelopeHeader( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio )
             {
                 const bool bHasEnvelope = pData != nullptr && size >= 2;
                 if ( bHasEnvelope == false || maxRatio < 1 )
@@ -78,7 +78,7 @@ namespace sw
                 const bool bInvalidCompressedHeader = bReadSize == false || rawSize == 0 || rawSize > static_cast<uint32>( maxRawSize ) || bOverRatio;
                 if ( bInvalidCompressedHeader )
                     return nullopt;
-                return NetCompressionDesc::EnvelopeHeader{ static_cast<int32>( rawSize ), static_cast<int32>( headerSize ) };
+                return StreamEndpointDesc::CompressionDesc::EnvelopeHeader{ static_cast<int32>( rawSize ), static_cast<int32>( headerSize ) };
             }
         };
     } // namespace
@@ -450,7 +450,7 @@ namespace sw
         if ( bCompressed )
         {
             // 원래 크기가 본문 상한이나 봉투 크기의 비율 상한을 넘으면 풀기 전에 끊는다(압축 폭탄).
-            const optional<NetCompressionDesc::EnvelopeHeader> header =
+            const optional<StreamEndpointDesc::CompressionDesc::EnvelopeHeader> header =
                 StreamMessageEndpointInternal::readEnvelopeHeader( frame._pBody, frame._bodySize, settings._maxFrameBodySize, settings._maxDecompressRatio );
             if ( header.has_value() == false )
             {
@@ -473,7 +473,7 @@ namespace sw
         if ( bCompressed )
         {
             // 모르는 코덱이나 깨진 봉투도 끊는다.
-            if ( NetCompressionDesc::decompressEnvelope( frame._pBody, frame._bodySize, settings._maxFrameBodySize, settings._maxDecompressRatio, _decompressScratch ) == false )
+            if ( StreamEndpointDesc::CompressionDesc::decompressEnvelope( frame._pBody, frame._bodySize, settings._maxFrameBodySize, settings._maxDecompressRatio, _decompressScratch ) == false )
             {
                 endpoint._totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
                 closeForError( endpoint, StreamCloseReason::ProtocolError );
@@ -552,7 +552,7 @@ namespace sw
         const uint8* pFrameBody    = pBody;
         int32        frameBodySize = bodySize;
         uint8        flags         = 0;
-        if ( bodySize <= _settings->_maxFrameBodySize && NetCompressionDesc::compressEnvelope( _settings->_compression, pBody, bodySize, connection->_compressScratch ) )
+        if ( bodySize <= _settings->_maxFrameBodySize && StreamEndpointDesc::CompressionDesc::compressEnvelope( _settings->_compression, pBody, bodySize, connection->_compressScratch ) )
         {
             pFrameBody    = connection->_compressScratch.data();
             frameBodySize = static_cast<int32>( connection->_compressScratch.size() );
@@ -746,8 +746,8 @@ namespace sw
         return frameCount;
     }
 
-    bool NetCompressionDesc::compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
-                                               CompressionCodecRegistrySubsystem* pRegistry )
+    bool StreamEndpointDesc::CompressionDesc::compressEnvelope( const CompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
+                                                                CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.secureZero();
         const bool bCompressionSkipped = settings._codec == CompressionCodecType::None || size < settings._minInputBytes || size <= 0;
@@ -772,7 +772,7 @@ namespace sw
         return true;
     }
 
-    bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
+    bool StreamEndpointDesc::CompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.secureZero();
         const optional<EnvelopeHeader> header = StreamMessageEndpointInternal::readEnvelopeHeader( pData, size, maxRawSize, maxRatio );

@@ -81,7 +81,7 @@ namespace sw
 
     // ReflectionParser 가 이 헤더를 컴파일하므로 ENUM( Flags ) 대신 트레이트를 손으로 연다.
     template <>
-    struct IsBitFlagEnum<ReflectBuiltinRole> : std::true_type
+    struct EnumUtil::IsBitFlagEnum<ReflectBuiltinRole> : std::true_type
     {
     };
 

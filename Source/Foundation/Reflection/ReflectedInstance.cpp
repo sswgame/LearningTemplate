@@ -34,7 +34,7 @@ namespace sw
 
     ReflectedInstance ReflectedInstance::create( const TypeInfo& type )
     {
-        const FunctionInfo* pConstructor = type.findMethod( hashed_string( "$ctor" ), TypeScope::Own );
+        const FunctionInfo* pConstructor = type.findMethod( hashed_string( "$ctor" ), TypeInfo::Scope::Own );
         const bool          bHasCtor     = pConstructor != nullptr && pConstructor->_invoker.isBound();
         const bool          bHasDtor     = type._destroyInstance != nullptr && type._size != 0;
         if ( ( bHasCtor && bHasDtor ) == false )

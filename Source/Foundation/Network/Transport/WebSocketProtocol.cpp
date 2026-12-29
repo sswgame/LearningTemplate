@@ -295,7 +295,7 @@ namespace sw
         _buffer.append( pData, static_cast<size_t>( size ) );
     }
 
-    StreamParseResult WebSocketFrameDecoder::next( WebSocketFrameView& outFrame )
+    StreamParseResult WebSocketFrameDecoder::next( View& outFrame )
     {
         using Internal         = WebSocketProtocolInternal;
         const size_t available = _buffer.getUnreadSize();

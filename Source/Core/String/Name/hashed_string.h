@@ -37,21 +37,6 @@
 
 namespace sw
 {
-
-    /**
-     * @enum PredefinedNameType
-     * @brief PredefinedNameType.xxx 의 REGISTER_NAME 으로 만들어지는 미리 정의된 이름의 열거형입니다.
-     */
-    enum class PredefinedNameType : uint8
-    {
-// 열거자 값(줄 순서)이 곧 intern 인덱스다. 미리 정의된 이름은 빈 테이블에 줄 순서대로 적재되고, hashed_string 은 이 값을 그대로 인덱스로 캐스팅한다.
-#define REGISTER_NAME( name ) NameType_##name,
-#include "Core/String/Name/PredefinedNameType.xxx"
-
-#undef REGISTER_NAME
-        Count,
-    };
-
     /** @brief intern 표(청크 · 문자열 아레나 · 샤드 맵)입니다. 정의는 `HashedStringPoolStorage.h`(언리얼 FNamePool 자리). */
     class HashedStringPoolStorage;
 
@@ -74,6 +59,20 @@ namespace sw
         using hash_type  = uint32;
 
     public:
+        /**
+         * @enum PredefinedNameType
+         * @brief PredefinedNameType.xxx 의 REGISTER_NAME 으로 만들어지는 미리 정의된 이름의 열거형입니다.
+         */
+        enum class PredefinedNameType : uint8
+        {
+// 열거자 값(줄 순서)이 곧 intern 인덱스다. 미리 정의된 이름은 빈 테이블에 줄 순서대로 적재되고, hashed_string 은 이 값을 그대로 인덱스로 캐스팅한다.
+#define REGISTER_NAME( name ) NameType_##name,
+#include "Core/String/Name/PredefinedNameType.xxx"
+
+#undef REGISTER_NAME
+            Count,
+        };
+
         static constexpr uint32 kChunkShift     = 10;                  /**< 청크 크기의 비트 시프트(1024 = 2^10) */
         static constexpr uint32 kChunkSize      = 1u << kChunkShift;   /**< 청크 하나의 엔트리 수(1024) */
         static constexpr uint32 kChunkMask      = kChunkSize - 1u;     /**< 청크 안 오프셋 마스크 */

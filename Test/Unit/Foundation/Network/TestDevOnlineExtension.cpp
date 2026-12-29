@@ -30,7 +30,7 @@ SW_TEST_CASE( DevOnlineExtensionTest, ValueIsVisibleOnlyWhileSubscribed )
     {
         const expected<const DevOnlineTestValue*> missing = Extension::getOrError();
         SW_REQUIRE_FALSE( missing.has_value() );
-        SW_EXPECT_TRUE( missing.error().type() == ErrorType::Unsupported );
+        SW_EXPECT_TRUE( missing.error().type() == Error::Type::Unsupported );
         SW_EXPECT_TRUE( missing.error().detail() == "DevOnlineTestValue" );
         SW_EXPECT_NULL( Extension::find() );
         SW_EXPECT_NULL( Extension::findFakeType( "fake" ) );

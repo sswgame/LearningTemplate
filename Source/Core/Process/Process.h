@@ -74,13 +74,6 @@ namespace sw
      */
     using ProcessOutputDelegate = Delegate<void( string_view line )>;
 
-    /** @brief 자식에게 줄 환경 변수 한 개(이름 · 값)입니다. 값이 비어도 "빈 값으로 정함" 이다. */
-    struct ProcessEnvironmentEntry
-    {
-        string _name{};
-        string _value{};
-    };
-
     /**
      * @brief `Process` 가 아직 도는 자식을 놓을 때(소멸 · 다시 `launch`) 하는 일입니다. 어느 쪽이든 자식을 거둔 뒤 놓는다 — 좀비를 남기지 않는다.
      * @details 언리얼 `FProcState`(Linux)도 도는 자식의 핸들을 닫을 때 끝날 때까지 기다린다. 기다리지 않고 버릴 실행은 `Process::launchDetached`(두 번 fork — init 이 거둔다)다.
@@ -89,46 +82,6 @@ namespace sw
     {
         WaitForExit, ///< 끝날 때까지 기다린다(경고를 남긴다 — 놓기 전에 `waitForExit` · `terminate` 를 부르는 것이 보통이다)
         Terminate,   ///< 그룹째 죽이고(`terminate`) 거둔다 — 놓는 것이 곧 취소인 자식(빌드 · 외부 도구)
-    };
-
-    /**
-     * @struct ProcessParams
-     * @brief 프로세스 생성 옵션입니다.
-     */
-    struct ProcessParams
-    {
-        string _workingFolder{};
-        bool   _bCreateWindow{ false };
-        /** @brief 자식의 표준 입력을 파이프로 연결합니다 — `writeInput` · `closeInput` 으로 씁니다. 끄면 자식의 표준 입력은 비어 있다(NUL · /dev/null). */
-        bool _bPipeStandardInput{ false };
-        /**
-         * @brief Windows 에서 자식을 새 프로세스 그룹으로 띄웁니다(`CREATE_NEW_PROCESS_GROUP`) — `requestStop` 이 그 그룹에 Ctrl+Break 를 보낼 수 있게.
-         * @details 모든 자식에 걸면 터미널의 Ctrl+C 가 자식(빌드 중인 컴파일러)에 닿지 않으므로 옵션이다. POSIX 는 늘 자기 그룹이라 무시합니다.
-         */
-        bool _bNewProcessGroup{ false };
-        /**
-         * @brief 자식 트리가 이 프로세스(부모)와 함께 끝나게 합니다 — 부모가 비정상 종료해도 자식이 고아로 남지 않는다(감사 E-15: 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 남았다).
-         * @details Windows 는 자식을 묶는 Job 에 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 를 걸어 마지막 핸들이 닫힐 때(이 `Process` 를 놓거나 부모가 죽을 때) 트리째 끝낸다.
-         *          Linux · Android 는 자식이 `PR_SET_PDEATHSIG`(SIGKILL)을 걸고, 이 `Process` 를 놓을 때도 그룹에 SIGKILL 을 보낸다 — 두 구현이 같은 뜻이다.
-         *          그 신호는 띄운 스레드를 따르므로 Linux · Android 는 주 스레드에서만 띄울 수 있고, 다른 스레드에서 띄우면 `launch` 가 오류로 거절한다
-         *          (그 밖의 POSIX 는 부모 사망 신호가 없어 놓을 때만 끝낸다). `launch` 만 받는다. `launchDetached` 는 켜면 거절한다(분리한 자식은 부모와 묶지 않는다).
-         *          언리얼 `FPlatformProcess::CreateProc` 의 `bLaunchDetached=false` 자식이 에디터 Job 에 묶이는 것과 같은 자리다.
-         */
-        bool _bEndWithParent{ false };
-        /**
-         * @brief 이 프로세스의 환경에 덮어써서 자식에게 줄 환경 변수들입니다. 비면 환경을 그대로 물려줍니다.
-         * @details `launch` 만 받는다 — `launchDetached` 는 비어 있지 않으면 거절한다(조용히 무시하지 않는다). 이름이 비었거나 `=` 를 품으면 launch 가 실패합니다.
-         *          부모 프로세스의 환경은 바뀌지 않는다(`Process::trySetEnvironment` 은 부모 전체에 새고 다른 스레드가 읽는다).
-         */
-        vector<ProcessEnvironmentEntry> _listEnvironment{};
-        /** @brief 아직 도는 자식을 놓을 때 할 일입니다(`ProcessReleaseMode`). `launchDetached` 는 쓰지 않는다(놓을 자식이 없다). */
-        ProcessReleaseMode _releaseMode{ ProcessReleaseMode::WaitForExit };
-    };
-
-    /** @brief 분리 실행한 프로세스의 id 입니다 — Windows 는 띄운 프로세스, POSIX 는 두 번 fork 한 손자(실제로 명령을 도는 쪽)의 id 다(`Process::launchDetached`). */
-    struct DetachedProcessID
-    {
-        uint32 _value{ 0 };
     };
 
     /**
@@ -142,10 +95,59 @@ namespace sw
     class SW_API Process
     {
     public:
+        /**
+         * @struct Params
+         * @brief 프로세스 생성 옵션입니다.
+         */
+        struct Params
+        {
+            /** @brief 자식에게 줄 환경 변수 한 개(이름 · 값)입니다. 값이 비어도 "빈 값으로 정함" 이다. */
+            struct EnvironmentEntry
+            {
+                string _name{};
+                string _value{};
+            };
+
+            string _workingFolder{};
+            uint8  _bCreateWindow : 1;
+            /** @brief 자식의 표준 입력을 파이프로 연결합니다 — `writeInput` · `closeInput` 으로 씁니다. 끄면 자식의 표준 입력은 비어 있다(NUL · /dev/null). */
+            uint8 _bPipeStandardInput : 1;
+            /**
+             * @brief Windows 에서 자식을 새 프로세스 그룹으로 띄웁니다(`CREATE_NEW_PROCESS_GROUP`) — `requestStop` 이 그 그룹에 Ctrl+Break 를 보낼 수 있게.
+             * @details 모든 자식에 걸면 터미널의 Ctrl+C 가 자식(빌드 중인 컴파일러)에 닿지 않으므로 옵션이다. POSIX 는 늘 자기 그룹이라 무시합니다.
+             */
+            uint8 _bNewProcessGroup : 1;
+            /**
+             * @brief 자식 트리가 이 프로세스(부모)와 함께 끝나게 합니다 — 부모가 비정상 종료해도 자식이 고아로 남지 않는다(감사 E-15: 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 남았다).
+             * @details Windows 는 자식을 묶는 Job 에 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 를 걸어 마지막 핸들이 닫힐 때(이 `Process` 를 놓거나 부모가 죽을 때) 트리째 끝낸다.
+             *          Linux · Android 는 자식이 `PR_SET_PDEATHSIG`(SIGKILL)을 걸고, 이 `Process` 를 놓을 때도 그룹에 SIGKILL 을 보낸다 — 두 구현이 같은 뜻이다.
+             *          그 신호는 띄운 스레드를 따르므로 Linux · Android 는 주 스레드에서만 띄울 수 있고, 다른 스레드에서 띄우면 `launch` 가 오류로 거절한다
+             *          (그 밖의 POSIX 는 부모 사망 신호가 없어 놓을 때만 끝낸다). `launch` 만 받는다. `launchDetached` 는 켜면 거절한다(분리한 자식은 부모와 묶지 않는다).
+             *          언리얼 `FPlatformProcess::CreateProc` 의 `bLaunchDetached=false` 자식이 에디터 Job 에 묶이는 것과 같은 자리다.
+             */
+            uint8 _bEndWithParent : 1;
+            /**
+             * @brief 이 프로세스의 환경에 덮어써서 자식에게 줄 환경 변수들입니다. 비면 환경을 그대로 물려줍니다.
+             * @details `launch` 만 받는다 — `launchDetached` 는 비어 있지 않으면 거절한다(조용히 무시하지 않는다). 이름이 비었거나 `=` 를 품으면 launch 가 실패합니다.
+             *          부모 프로세스의 환경은 바뀌지 않는다(`Process::trySetEnvironment` 은 부모 전체에 새고 다른 스레드가 읽는다).
+             */
+            vector<EnvironmentEntry> _listEnvironment{};
+            /** @brief 아직 도는 자식을 놓을 때 할 일입니다(`ProcessReleaseMode`). `launchDetached` 는 쓰지 않는다(놓을 자식이 없다). */
+            ProcessReleaseMode _releaseMode{ ProcessReleaseMode::WaitForExit };
+
+            SW_API Params(); // 깃발 칸은 여기서 끈다. 정의는 .cpp — 기본 인자(`= {}`)로 쓰는 칸 기본값은 `Process` 가 닫힌 뒤에야 풀린다
+        };
+
+        /** @brief 분리 실행한 프로세스의 id 입니다 — Windows 는 띄운 프로세스, POSIX 는 두 번 fork 한 손자(실제로 명령을 도는 쪽)의 id 다(`Process::launchDetached`). */
+        struct DetachedID
+        {
+            uint32 _value{ 0 };
+        };
+
         /** @brief 빈 프로세스 핸들로 만듭니다. */
         Process();
         /**
-         * @brief 파이프를 닫고 자식을 거둔 뒤 자원을 정리합니다. 아직 돌면 `ProcessParams::_releaseMode` 대로 기다리거나 죽인 뒤 거둡니다.
+         * @brief 파이프를 닫고 자식을 거둔 뒤 자원을 정리합니다. 아직 돌면 `Params::_releaseMode` 대로 기다리거나 죽인 뒤 거둡니다.
          * @details 예전에는 도는 자식을 분리했다 — POSIX 에서는 그 자식이 나중에 끝나면 이 프로세스(에디터 · 서버)가 끝날 때까지 좀비로 남았다.
          *          기다리지 않을 실행은 `launchDetached` 를 쓴다. 파이프를 먼저 닫으므로 출력에 막힌 자식은 EPIPE 로 끝난다.
          */
@@ -163,7 +165,7 @@ namespace sw
          * @param params 작업 디렉터리 등 프로세스 옵션
          * @return 프로세스를 만들었으면 true. 실행 파일이 비었거나 찾지 못하면 false 입니다(POSIX 도 셸의 127 이 아니라 여기서 진다).
          */
-        bool launch( const ProcessCommand& command, const ProcessParams& params = {} );
+        bool launch( const ProcessCommand& command, const Params& params = {} );
 
         /**
          * @brief 파이프에서 다음 출력 한 줄을 읽습니다.
@@ -249,7 +251,7 @@ namespace sw
          * @return 띄웠으면 그 프로세스의 종료 코드, 띄우지 못했으면(실행 파일 없음 · 빈 명령) 명령줄이 대상인 오류입니다.
          *         예전에는 띄우기 실패도 종료 코드 -1 이라 -1 로 끝난 프로세스와 갈리지 않았고, 부르는 쪽마다 -1 을 따로 비교했다.
          */
-        [[nodiscard]] static expected<int32> execute( const ProcessCommand& command, const ProcessParams& params = {}, const ProcessOutputDelegate& onOutput = {} );
+        [[nodiscard]] static expected<int32> execute( const ProcessCommand& command, const Params& params = {}, const ProcessOutputDelegate& onOutput = {} );
 
         /**
          * @brief 출력을 받지 않고 기다리지도 않고 프로세스를 띄웁니다. 띄웠으면 true 입니다(종료 코드는 볼 수 없습니다).
@@ -260,13 +262,13 @@ namespace sw
          *          좀비를 남기지 않습니다).
          * @return 띄운 프로세스의 id 입니다(`waitForDetachedExit` 로 끝을 기다릴 수 있다). 띄우지 못했으면 없음이고 이유는 로그로 남겼다.
          */
-        static optional<DetachedProcessID> launchDetached( const ProcessCommand& command, const ProcessParams& params = {} );
+        static optional<DetachedID> launchDetached( const ProcessCommand& command, const Params& params = {} );
         /**
          * @brief 분리 실행한 프로세스 @p id 가 끝날 때까지 많아야 @p timeoutMilliseconds 기다립니다. 끝났거나 이미 없으면 true 입니다.
          * @details 핸들을 들지 않은 실행이라 id 로 찾는다. 끝난 뒤 같은 id 를 다른 프로세스가 받으면 그것을 기다릴 수 있다(짧게 기다리는 테스트 · 도구만 쓴다).
          *          Windows 는 `OpenProcess( SYNCHRONIZE )` 의 대기, POSIX 는 pidfd 의 `poll` 이다(손자는 제 자식이 아니라 `waitpid` 로 기다릴 수 없다).
          */
-        [[nodiscard]] static bool waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds );
+        [[nodiscard]] static bool waitForDetachedExit( DetachedID id, uint32 timeoutMilliseconds );
 
         /**
          * @brief 기본 브라우저로 @p url 을 엽니다. 기다리지 않습니다. 띄웠으면 true, `isOpenableURL` 이 거절하거나 띄우지 못하면 오류를 남기고 false 입니다.
@@ -370,9 +372,9 @@ namespace sw
         /** @brief 이동 생성 · 이동 대입이 칸을 맞바꾸는 한 곳입니다. 칸을 더하면 여기만 고친다. */
         void swapWith( Process& other ) noexcept;
         /** @brief 두 플랫폼의 `launch` 가 띄우기 전에 함께 보는 조건(빈 실행 파일 · 잘못된 환경 이름)입니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool validateLaunchRequest( const ProcessCommand& command, const ProcessParams& params );
+        [[nodiscard]] static bool validateLaunchRequest( const ProcessCommand& command, const Params& params );
         /** @brief `launchDetached` 의 조건입니다. 분리 실행이 받지 않는 옵션(부모와 함께 끝내기 · 환경 덮어쓰기)을 거절한 뒤 `validateLaunchRequest` 를 본다. */
-        [[nodiscard]] static bool validateDetachedLaunchRequest( const ProcessCommand& command, const ProcessParams& params );
+        [[nodiscard]] static bool validateDetachedLaunchRequest( const ProcessCommand& command, const Params& params );
         /** @brief (플랫폼) 출력 파이프에서 바이트를 @p capacity 까지 읽습니다. 끝(EOF · 닫힘)이면 0 입니다. 읽을 것이 올 때까지 막힌다. */
         [[nodiscard]] size_t readOutputBytes( utf8* pBuffer, size_t capacity );
         /** @brief (플랫폼) `isOpenableURL` 을 통과한 @p url 을 기본 브라우저로 엽니다. */
@@ -385,7 +387,7 @@ namespace sw
         [[nodiscard]] static bool isOpenableURL( string_view url );
         /** @brief 자식의 표준 입력을 닫습니다(자식은 EOF 를 받는다). 두 번 불러도 됩니다. */
         void closeInput();
-        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_listEnvironment`)가 이것 하나로 본다. */
+        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`Params::_listEnvironment`)가 이것 하나로 본다. */
         [[nodiscard]] static bool isValidEnvironmentName( string_view name );
 
     private:
@@ -403,6 +405,6 @@ namespace sw
         atomic<int32>      _processID;
         ProcessReleaseMode _releaseMode;      ///< 아직 도는 자식을 놓을 때 할 일(`launch` 의 옵션)
         bool               _bNewProcessGroup; ///< `requestStop` 이 보낼 수 있는 자식인가(Windows) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`ProcessParams::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(`swapWith` 가 칸마다 맞바꾼다 — 비트 필드는 참조로 맞바꿀 수 없다)
+        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`Params::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(`swapWith` 가 칸마다 맞바꾼다 — 비트 필드는 참조로 맞바꿀 수 없다)
     };
 } // namespace sw

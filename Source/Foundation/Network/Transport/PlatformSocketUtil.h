@@ -21,15 +21,6 @@ namespace sw
         Error,
     };
 
-    /** @brief 일괄 받기의 한 칸입니다. 부른 쪽이 버퍼를 정하고, 받은 뒤 `_from` 과 `_size` 가 채워진다. */
-    struct SocketReceiveEntry
-    {
-        NetAddress _from{};
-        uint8*     _pBuffer{ nullptr };
-        int32      _bufferSize{ 0 };
-        int32      _size{ 0 };
-    };
-
     /** @brief UDP 포트를 다른 소켓과 나누는가입니다. */
     ENUM()
     enum class UDPPortSharing : uint8
@@ -40,6 +31,15 @@ namespace sw
 
     struct SW_API PlatformSocketUtil
     {
+        /** @brief 일괄 받기의 한 칸입니다. 부른 쪽이 버퍼를 정하고, 받은 뒤 `_from` 과 `_size` 가 채워진다. */
+        struct ReceiveEntry
+        {
+            NetAddress _from{};
+            uint8*     _pBuffer{ nullptr };
+            int32      _bufferSize{ 0 };
+            int32      _size{ 0 };
+        };
+
         static constexpr uint64 kInvalidSocket = ~0ull;
 
         /** @brief 이 플랫폼에 UDP 소켓이 있습니다. 브라우저에는 없다 — 게임 세션 클라이언트가 스트림(`StreamNetTransport`)으로 붙는다. */
@@ -88,7 +88,7 @@ namespace sw
         /**
          * @brief 받을 수 있는 데이터그램을 @p count 칸(최대 `kMaxBatch`)까지 받고 받은 개수를 반환합니다(없거나 오류이면 0). 리눅스는 `recvmmsg`(논블로킹) 한 번, Windows 는 `recvfrom` 을 하나씩 부릅니다.
          */
-        static int32 receiveBatch( uint64 socketHandle, SocketReceiveEntry* pEntries, int32 count );
+        static int32 receiveBatch( uint64 socketHandle, ReceiveEntry* pEntries, int32 count );
         /**
          * @brief 받을 데이터그램이 생기거나 @p timeoutMilli 가 지날 때까지 잠듭니다(POSIX `poll` · Windows `WSAPoll` — `select` 의 FD_SETSIZE 한도가 없다).
          *        받을 것이 있으면 true 입니다. 기다리는 동안 소켓을 닫으면 안 된다(기다리는 스레드를 먼저 멈춘다).

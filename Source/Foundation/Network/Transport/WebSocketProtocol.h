@@ -59,14 +59,6 @@ namespace sw
         static string makeAcceptKey( string_view clientKey );
     };
 
-    /** @brief 읽은 클라이언트 프레임 하나 — 몸은 해독기 버퍼(가리개를 벗긴 것)를 가리키며 다음 `append` 전까지 유효합니다. */
-    struct WebSocketFrameView
-    {
-        const uint8*       _pPayload{ nullptr };
-        int32              _payloadSize{ 0 };
-        WebSocketFrameType _type{ WebSocketFrameType::Binary };
-    };
-
     /**
      * @class WebSocketFrameDecoder
      * @brief 클라이언트 → 서버 프레임을 읽습니다. 클라이언트 프레임은 반드시 가려져 있다(RFC 6455 5.1 — 아니면 Failed).
@@ -76,10 +68,18 @@ namespace sw
     class SW_API WebSocketFrameDecoder
     {
     public:
+        /** @brief 읽은 클라이언트 프레임 하나 — 몸은 해독기 버퍼(가리개를 벗긴 것)를 가리키며 다음 `append` 전까지 유효합니다. */
+        struct View
+        {
+            const uint8*       _pPayload{ nullptr };
+            int32              _payloadSize{ 0 };
+            WebSocketFrameType _type{ WebSocketFrameType::Binary };
+        };
+
         explicit WebSocketFrameDecoder( int32 maxPayloadBytes = StreamLimit::kDefaultMaxPendingReceiveBytes );
 
         void                            append( const uint8* pData, int32 size );
-        [[nodiscard]] StreamParseResult next( WebSocketFrameView& outFrame );
+        [[nodiscard]] StreamParseResult next( View& outFrame );
 
     private:
         SecretReceiveBuffer _buffer;

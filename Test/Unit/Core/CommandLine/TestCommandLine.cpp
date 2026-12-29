@@ -16,8 +16,8 @@ constexpr sw::CommandLineOption kLayerFlag{ "layer-test-flag" };
 constexpr sw::CommandLineOption kLayerCheck{ "layer-test-check" };
 constexpr sw::CommandLineOption kLayerPath{ "layer-test-dir" };
 constexpr sw::CommandLineOption kLayerOffset{ "layer-test-offset", -1, 100 };
-constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineRunMode::Unattended };
-constexpr sw::CommandLineOption kLayerScope{ "layer-test-scope", sw::CommandLineTextRule::NonEmpty };
+constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineOption::RunMode::Unattended };
+constexpr sw::CommandLineOption kLayerScope{ "layer-test-scope", sw::CommandLineOption::TextRule::NonEmpty };
 
 const sw::CommandLineOptionAutoRegister s_arrLayerAutoRegister[] = {
     { kLayerFlag, false }, { kLayerCheck, false }, { kLayerPath, sw::CommandLineDiskPath{} }, { kLayerOffset, 0 }, { kLayerRun, "" }, { kLayerScope, "" },
@@ -923,7 +923,7 @@ SW_TEST_CASE( CommandLineTest, LayerOptionRangeRefusesValueOutsideMinMax )
 }
 
 /**
- * @brief `CommandLineTextRule::NonEmpty` 인자는 빈 값을 `parse` 가 거절하고, 규칙 없는 글 인자는 빈 값을 그대로 받는다.
+ * @brief `CommandLineOption::TextRule::NonEmpty` 인자는 빈 값을 `parse` 가 거절하고, 규칙 없는 글 인자는 빈 값을 그대로 받는다.
  * @details 적지 않은 것이 "전부" 를 뜻하는 인자(`-cook-dlc`)가 빈 셸 변수로 범위를 조용히 넓히던 결함이다.
  */
 SW_TEST_CASE( CommandLineTest, NonEmptyTextRefusesAnEmptyValue )

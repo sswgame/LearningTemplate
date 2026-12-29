@@ -349,7 +349,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
         SW_REQUIRE_TRUE( messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
     }
     pair.run( 0.2 );
-    vector<NetReceivedMessage> listUnhandled;
+    vector<NetMessageRouter::ReceivedMessage> listUnhandled;
     SW_EXPECT_EQUAL( 7, router.poll( pair.getServer(), &listUnhandled ) );
     SW_EXPECT_EQUAL( 1, lockstep.getHandledCount() );
     SW_EXPECT_EQUAL( 1, gameFirst.getHandledCount() );
@@ -484,7 +484,7 @@ SW_TEST_CASE( NetMessageRouterTest, MalformedMessageIsCountedNotForwarded )
     messageWriter.begin( NetMessageRouterTestInternal::kGameType1 ).writeVarUint( 5u );
     SW_REQUIRE_TRUE( messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
     pair.run( 0.2 );
-    vector<NetReceivedMessage> listUnhandled;
+    vector<NetMessageRouter::ReceivedMessage> listUnhandled;
     SW_EXPECT_EQUAL( 2, router.poll( pair.getServer(), &listUnhandled ) );
     SW_EXPECT_EQUAL( 1, handler.getHandledCount() );
     SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getMalformedCount( router ).get() );
@@ -1275,7 +1275,7 @@ SW_TEST_CASE( NetMessageRouterTest, MissingHandlerReliableMessagesHaveARequestLi
         peers.receive( 1, NetChannelType::Unreliable, arrMessage, 2 );
     }
     peers.receive( 1, NetChannelType::ReliableOrdered, arrMessage, 2 );
-    vector<NetReceivedMessage> listUnhandled;
+    vector<NetMessageRouter::ReceivedMessage> listUnhandled;
     SW_EXPECT_LOG( "Net.RouterRequestLimit" );
     (void)router.poll( peers, &listUnhandled );
     SW_REQUIRE_EQUAL( size_t{ 1 }, peers._listDisconnected.size() );

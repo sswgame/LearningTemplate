@@ -18,7 +18,7 @@ namespace
         if ( character < '0' || character > '9' )
         {
             return sw::unexpected( sw::Error{
-                sw::ErrorType::InvalidArgument, "not a digit", sw::string_view{ &character, 1 }
+                sw::Error::Type::InvalidArgument, "not a digit", sw::string_view{ &character, 1 }
             } );
         }
         return character - '0';
@@ -34,7 +34,7 @@ namespace
     sw::expected<void> requirePositive( int32 value )
     {
         if ( value <= 0 )
-            return sw::unexpected( sw::Error{ sw::ErrorType::InvalidArgument, "not positive" } );
+            return sw::unexpected( sw::Error{ sw::Error::Type::InvalidArgument, "not positive" } );
         return {};
     }
 
@@ -58,7 +58,7 @@ SW_TEST_CASE( ExpectedTest, ValueAndError )
 
     const sw::expected<int32> bad = parseDigit( 'x' );
     SW_REQUIRE_FALSE( bad.has_value() );
-    SW_EXPECT_TRUE( bad.error().type() == sw::ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( bad.error().type() == sw::Error::Type::InvalidArgument );
     SW_EXPECT_TRUE( bad.error().message() == "not a digit" );
     SW_EXPECT_TRUE( bad.error().detail() == "x" );
     SW_EXPECT_EQUAL( bad.value_or( -1 ), -1 );
@@ -67,7 +67,7 @@ SW_TEST_CASE( ExpectedTest, ValueAndError )
 SW_TEST_CASE( ExpectedTest, ErrorDetailIsCopiedAndTruncated )
 {
     sw::string_view detail;
-    sw::Error       error{ sw::ErrorType::NotFound, "missing" };
+    sw::Error       error{ sw::Error::Type::NotFound, "missing" };
     {
         const sw::string temporary( sw::Error::kDetailCapacity + 20, 'a' );
         error.appendDetail( temporary ); // 입력이 사라져도 오류는 제 사본을 든다
@@ -81,17 +81,17 @@ SW_TEST_CASE( ExpectedTest, ErrorDetailIsCopiedAndTruncated )
 
 SW_TEST_CASE( ExpectedTest, ErrorPrependDetailKeepsTheFrontAndDropsTheTail )
 {
-    sw::Error error{ sw::ErrorType::InvalidArgument, "not a number", "x" };
+    sw::Error error{ sw::Error::Type::InvalidArgument, "not a number", "x" };
     error.prependDetail( "material 3: " );
     SW_EXPECT_TRUE( error.detail() == "material 3: x" );
     SW_EXPECT_TRUE( error.message() == "not a number" ); // 문장은 안쪽 리터럴 그대로
 
-    sw::Error full{ sw::ErrorType::NotFound, "missing", sw::string( sw::Error::kDetailCapacity, 'b' ) };
+    sw::Error full{ sw::Error::Type::NotFound, "missing", sw::string( sw::Error::kDetailCapacity, 'b' ) };
     full.prependDetail( "ctx:" ); // 넘치면 원래 대상의 끝을 버린다
     SW_EXPECT_EQUAL( full.detail().size(), sw::Error::kDetailCapacity );
     SW_EXPECT_TRUE( full.detail().substr( 0, 4 ) == "ctx:" && full.detail().back() == 'b' );
 
-    sw::Error huge{ sw::ErrorType::NotFound, "missing", "tail" };
+    sw::Error huge{ sw::Error::Type::NotFound, "missing", "tail" };
     huge.prependDetail( sw::string( sw::Error::kDetailCapacity + 5, 'c' ) ); // 앞 글이 칸보다 길면 앞 글만 남는다
     SW_EXPECT_EQUAL( huge.detail().size(), sw::Error::kDetailCapacity );
     SW_EXPECT_TRUE( huge.detail().back() == 'c' );
@@ -160,7 +160,7 @@ SW_TEST_CASE( ExpectedTest, Chaining )
     const sw::expected<int32> chained = parseDigit( '3' ).and_then( []( int32 value ) -> sw::expected<int32>
     {
         if ( value < 5 )
-            return sw::unexpected( sw::Error{ sw::ErrorType::InvalidArgument, "too small" } );
+            return sw::unexpected( sw::Error{ sw::Error::Type::InvalidArgument, "too small" } );
         return value;
     } );
     SW_REQUIRE_FALSE( chained.has_value() );
@@ -227,7 +227,7 @@ SW_TEST_CASE( ExpectedTest, CopyMoveKeepsNonTrivialValue )
 // 값과 오류가 모두 자명 복사면 결과도 자명 복사다(`std::optional` · `std::expected` 와 같다). 손으로 쓴 복사 생성자가 돌아오면 여기서 컴파일이 멈춘다.
 static_assert( std::is_trivially_copyable_v<sw::optional<int32>> && std::is_trivially_destructible_v<sw::optional<int32>> );
 static_assert( std::is_trivially_copyable_v<sw::expected<int32>> );
-static_assert( std::is_trivially_copyable_v<sw::expected<int32, sw::ErrorType>> );
+static_assert( std::is_trivially_copyable_v<sw::expected<int32, sw::Error::Type>> );
 static_assert( std::is_trivially_copyable_v<sw::optional<sw::string>> == false && std::is_copy_constructible_v<sw::optional<sw::string>> );
 static_assert( std::is_trivially_copyable_v<sw::expected<sw::string>> == false && std::is_move_assignable_v<sw::expected<sw::string>> );
 static_assert( sizeof( sw::optional<int32> ) == 2 * sizeof( int32 ) );

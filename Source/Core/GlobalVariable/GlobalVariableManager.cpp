@@ -662,19 +662,19 @@ namespace sw
     expected<void> GlobalVariableInfo::setValueFromCommandLine( string_view stringValue )
     {
         if ( _pData == nullptr )
-            return unexpected( Error{ ErrorType::Unsupported, "the variable has no storage to write", _name } );
+            return unexpected( Error{ Error::Type::Unsupported, "the variable has no storage to write", _name } );
         // 사람이 쓰는 명령줄은 열거자 이름만 받는다. 숫자는 열거자를 더하거나 순서를 바꾸면 뜻이 달라지고, 변수의 크기보다 큰 수는 조용히 잘려 다른 열거자가 된다.
         int32 number{ 0 };
         if ( _type == GlobalVariableType::Enum && StringUtil::parseInt( stringValue, number ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "takes an enumerator name, not a number (a number changes meaning when enumerators are added or reordered)", _enumType } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "takes an enumerator name, not a number (a number changes meaning when enumerators are added or reordered)", _enumType } );
         if ( setValueFromString( stringValue ) )
             return {};
         // 읽지 못한 이유는 타입이 정한다. 호출하는 쪽이 고정 문구로 덮으면 이름 없는 열거자 · 타입 불일치 · 파서 없음이 같은 말로 보인다.
         if ( _type == GlobalVariableType::Enum )
         {
             if ( _pEnumTextParser != nullptr && _pEnumTextParser->isBound() )
-                return unexpected( Error{ ErrorType::NotFound, "no enumerator of that name", _enumType } );
-            return unexpected( Error{ ErrorType::Unsupported, "no enumerator name table is registered", _enumType } );
+                return unexpected( Error{ Error::Type::NotFound, "no enumerator of that name", _enumType } );
+            return unexpected( Error{ Error::Type::Unsupported, "no enumerator name table is registered", _enumType } );
         }
         float32    parsedNumber{ 0.0f };
         const bool bNumberType = _type == GlobalVariableType::Int32 || _type == GlobalVariableType::Float;
@@ -683,9 +683,9 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> rangeText;
             rangeText.appendFormat( "[%#, %#]", _range._minValue, _range._maxValue );
-            return unexpected( Error{ ErrorType::InvalidArgument, "is outside the declared range of the variable", rangeText.toString() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "is outside the declared range of the variable", rangeText.toString() } );
         }
-        return unexpected( Error{ ErrorType::InvalidArgument, "cannot be read as the variable type", getTypeName() } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "cannot be read as the variable type", getTypeName() } );
     }
 
     /**
@@ -928,7 +928,7 @@ namespace sw
         {
             GlobalVariableInfo*  pInfo  = findVariable( name );
             const expected<void> result = pInfo != nullptr ? pInfo->setValueFromCommandLine( text )
-                                                           : expected<void>{ unexpected( Error{ ErrorType::NotFound, "no variable of that name is registered" } ) };
+                                                           : expected<void>{ unexpected( Error{ Error::Type::NotFound, "no variable of that name is registered" } ) };
             if ( result.has_value() )
                 continue;
             SW_LOG_ERROR_ID( "GlobalVariable.EnumTextNotApplied", "-%#=%# : not applied, %#", name.c_str(), text.c_str(), result.error() );

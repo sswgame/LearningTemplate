@@ -143,7 +143,7 @@ SW_TEST_CASE( TaskNodePoolTest, SuccessorListKeepsOrderPastInlineCapacity )
     TaskNodePool&            pool  = *pPool;
     TaskNode*                pNode = pool.allocate();
     vector<TaskNode*>        listSuccessor;
-    for ( uint32 index = 0; index < InlineSuccessorList::kInlineCapacity + 2; ++index )
+    for ( uint32 index = 0; index < TaskNode::InlineSuccessorList::kInlineCapacity + 2; ++index )
     {
         TaskNode* const pSuccessor = pool.allocate();
         pSuccessor->retain(); // 목록이 쥐는 몫

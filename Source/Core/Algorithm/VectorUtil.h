@@ -35,22 +35,22 @@ namespace sw
         Stable,   ///< 원래 순서를 지킨다(`std::stable_sort`). 결정적 순서가 필요한 곳
     };
 
-    /** @brief `VectorUtil::findMaxIndex` 의 결과입니다. 동점을 어떻게 처리할지는 부르는 쪽 규칙이라 값으로만 알린다. */
-    struct MaxIndexResult
-    {
-        int32 _index{ constant::invalid_index::kInt32 }; ///< 가장 큰 점수를 낸 첫 번호. 후보가 없으면 -1
-        bool  _bTied{ false };                           ///< 같은 최고 점수를 낸 번호가 둘 이상이다
-
-        /** @brief 최고 점수가 하나뿐일 때만 그 번호이고, 후보가 없거나 동점이면 -1 입니다. */
-        [[nodiscard]] int32 findUniqueIndex() const { return _bTied ? constant::invalid_index::kInt32 : _index; }
-    };
-
     /**
      * @struct VectorUtil
      * @brief 연속 배열의 순서 없는 삭제 · 멤버 기준 찾기 같은, 표준 vector 에 없는 연산을 모은 도우미입니다.
      */
     struct SW_API VectorUtil
     {
+        /** @brief `VectorUtil::findMaxIndex` 의 결과입니다. 동점을 어떻게 처리할지는 부르는 쪽 규칙이라 값으로만 알린다. */
+        struct MaxIndexResult
+        {
+            int32 _index{ constant::invalid_index::kInt32 }; ///< 가장 큰 점수를 낸 첫 번호. 후보가 없으면 -1
+            bool  _bTied{ false };                           ///< 같은 최고 점수를 낸 번호가 둘 이상이다
+
+            /** @brief 최고 점수가 하나뿐일 때만 그 번호이고, 후보가 없거나 동점이면 -1 입니다. */
+            [[nodiscard]] int32 findUniqueIndex() const { return _bTied ? constant::invalid_index::kInt32 : _index; }
+        };
+
         // `findBy` 의 뒤따르는 반환 타입이 이것을 쓰므로 공개 함수보다 먼저 선언한다. 반환 타입에서는 뒤에 선언한 멤버가 보이지 않는다.
     private:
         /** @brief 멤버 포인터 `M C::*` 의 클래스 `C` 입니다(데이터 멤버 · 멤버 함수 둘 다). */

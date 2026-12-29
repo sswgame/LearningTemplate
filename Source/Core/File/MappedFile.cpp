@@ -42,7 +42,7 @@ namespace sw
         if ( mapped._pBytes == nullptr )
         {
             SW_LOG_ERROR_ID( "MappedFile.CouldNotMap", "파일을 메모리에 비추지 못했다(크기 %#): %#", size, path.str() );
-            return unexpected( Error{ ErrorType::ExternalFailure, "MappedFile::open", path.str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "MappedFile::open", path.str() } );
         }
         PlatformFileUtil::recordFileOpenedForRead( path, 0 ); // 바이트는 만질 때 OS 가 읽는다
         return mapped;

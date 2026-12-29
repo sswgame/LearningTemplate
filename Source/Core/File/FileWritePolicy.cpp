@@ -43,7 +43,7 @@ namespace sw
                 if ( evaluation.has_value() )
                     return {};
                 SW_LOG_ERROR_ID( "File.CreateRefused", "Creating %# was refused: %#", path.str(), evaluation.error() );
-                return unexpected( Error{ ErrorType::AccessDenied, "the name rule refused the new path", path.str() } );
+                return unexpected( Error{ Error::Type::AccessDenied, "the name rule refused the new path", path.str() } );
             }
         };
     } // namespace
@@ -78,11 +78,11 @@ namespace sw
             if ( evaluation.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "File.WriteRefused", "Changing %# was refused: %#", path.str(), evaluation.error() );
-                return unexpected( Error{ ErrorType::AccessDenied, "the write filter refused the change", path.str() } );
+                return unexpected( Error{ Error::Type::AccessDenied, "the write filter refused the change", path.str() } );
             }
         }
         if ( FileWritePolicyInternal::rejectNotOpenForEdit( path ) )
-            return unexpected( Error{ ErrorType::AccessDenied, "the file is read-only (not checked out)", path.str() } );
+            return unexpected( Error{ Error::Type::AccessDenied, "the file is read-only (not checked out)", path.str() } );
         return FileWritePolicyInternal::validateCreateAllowed( path );
     }
 
@@ -98,7 +98,7 @@ namespace sw
         if ( status._type != PlatformFileSystem::FileType::Folder || status._bLink )
             return nullopt; // 폴더 링크는 링크만 지운다(가리키는 폴더는 그대로다)
         optional<AbsolutePath> found;
-        (void)FileUtil::forEachFolderEntry( path, ScanDepth::Recursive, [&found, pRule]( const FolderEntry& entry )
+        (void)FileUtil::forEachFolderEntry( path, ScanDepth::Recursive, [&found, pRule]( const FileUtil::FolderEntry& entry )
         {
             if ( entry._bReadOnly && pRule( entry._path ) ) // 나열이 준 읽기 전용 비트다 — 파일마다 상태를 다시 묻지 않는다
             {

@@ -154,7 +154,7 @@ SW_TEST_CASE( RayMathTest, TriangleBothSidesAndSharedEdge )
     const sw::float3   a{ -1.0f, -1.0f, 5.0f };
     const sw::float3   b{ 1.0f, -1.0f, 5.0f };
     const sw::float3   c{ 0.0f, 1.0f, 5.0f };
-    sw::RayTriangleHit hit{};
+    sw::Ray::TriangleHit hit{};
     SW_REQUIRE_TRUE( sw::Ray::intersectTriangle( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), a, b, c, 100.0f, hit ) );
     SW_EXPECT_NEAR( 5.0, hit._distance, kTolerance );
     SW_EXPECT_NEAR( 0.25, hit._baryU, kTolerance ); // (0, 0) 의 무게 — b 0.25 · c 0.5 · a 0.25

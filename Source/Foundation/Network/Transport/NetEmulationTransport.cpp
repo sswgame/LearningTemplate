@@ -153,7 +153,7 @@ namespace sw
             float32     value = 0.0f;
             if ( StringUtil::trySplitKeyValue( token, key, valueText ) == false || Internal::parseNonNegative( valueText, value ) == false )
             {
-                failure.emplace( ErrorType::InvalidArgument, "expected <key>=<non-negative number>", token );
+                failure.emplace( Error::Type::InvalidArgument, "expected <key>=<non-negative number>", token );
                 return false;
             }
             const Internal::ConditionField* pField = Internal::findConditionField( key );
@@ -167,12 +167,12 @@ namespace sw
                     detail.appendFormat( &field == &kArrConditionRow[0] ? "%#" : ", %#", field._key );
                 }
                 detail.append( ")" );
-                failure.emplace( ErrorType::InvalidArgument, "unknown key", detail.view() );
+                failure.emplace( Error::Type::InvalidArgument, "unknown key", detail.view() );
                 return false;
             }
             if ( pField->_pWrite( parsed, value ) == false )
             {
-                failure.emplace( ErrorType::InvalidArgument, "value out of range", token );
+                failure.emplace( Error::Type::InvalidArgument, "value out of range", token );
                 return false;
             }
             return true;
@@ -456,7 +456,7 @@ namespace sw
             _pInner->markHandshakeComplete( remote ); // 늦추지 않는다(회선을 지나는 패킷이 아니라 접속을 받았다는 알림)
     }
 
-    NetEmulationStats NetEmulationTransport::getStats() const
+    NetEmulationTransport::Stats NetEmulationTransport::getStats() const
     {
         ScopedLock<mutex> lock{ _mutex };
         return _stats;

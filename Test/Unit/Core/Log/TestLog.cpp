@@ -40,10 +40,10 @@
 
 namespace sw
 {
-    /** @struct LogLineTextTestAccess @brief `LogLineText` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct LogLineTextTestAccess @brief `LogRecord::LineText` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct LogLineTextTestAccess
     {
-        static bool isInline( const LogLineText& self ) { return self.isInline(); }
+        static bool isInline( const LogRecord::LineText& self ) { return self.isInline(); }
     };
 } // namespace sw
 
@@ -200,7 +200,7 @@ namespace
         return record;
     }
 
-    /** @brief `FileLogOutput` 의 시간별 파일을 보는 도우미 — 장치는 케이스 폴더에 연다(`FileLogOutputFolder`), 케이스 폴더는 테스트 틀이 치운다. */
+    /** @brief `FileLogOutput` 의 시간별 파일을 보는 도우미 — 장치는 케이스 폴더에 연다(`FileLogOutput::Folder`), 케이스 폴더는 테스트 틀이 치운다. */
     struct FileLogOutputTest
     {
         /** @brief 그 시각에 쓰는 파일의 경로(`LOG_<연>-<월>-<일>-<시>_<세션>.txt`)입니다. */
@@ -837,7 +837,7 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
  */
 SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
 {
-    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
+    sw::FileLogOutput output{ sw::FileLogOutput::Folder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
     output.write( makeProbeRecord( 3, sw::LogLevel::Info, "dropped before open\n" ) );
     SW_REQUIRE_TRUE( output.open() );
 
@@ -868,7 +868,7 @@ SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
 SW_TEST_CASE_F( FileLogOutputTest, FailedOpenIsNotRetriedOnEveryLine )
 {
     SW_EXPECT_LOG( "FileLogOutput.OpenFailed" ); // 실패는 한 번 알린다
-    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
+    sw::FileLogOutput output{ sw::FileLogOutput::Folder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
     SW_REQUIRE_TRUE( output.open() );
     const sw::AbsolutePath blockedPath = makeProbeLogPath( output, 5 );
     const sw::AbsolutePath nextPath    = makeProbeLogPath( output, 6 );
@@ -1238,7 +1238,7 @@ SW_TEST_CASE( LogTest, RecordLineTextKeepsShortLinesInline )
     SW_EXPECT_TRUE( sw::LogLineTextTestAccess::isInline( record._formatted ) );
     SW_EXPECT_EQUAL( sw::string_view{ "[Info][Engine] short line" }, record._formatted.view() );
 
-    const sw::string longLine( sw::LogLineText::kInlineCapacity + 10, 'x' );
+    const sw::string longLine( sw::LogRecord::LineText::kInlineCapacity + 10, 'x' );
     record._formatted = sw::string_view{ longLine };
     SW_EXPECT_FALSE( sw::LogLineTextTestAccess::isInline( record._formatted ) );
     SW_EXPECT_EQUAL( longLine.size(), record._formatted.size() );

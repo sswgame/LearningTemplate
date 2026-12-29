@@ -22,7 +22,7 @@ namespace sw
             static constexpr int32 kFirstSymbolDigit  = 62; ///< 두 글자표가 갈리는 끝 두 칸 가운데 앞
             static constexpr int32 kSecondSymbolDigit = 63;
 
-            static const utf8* getAlphabet( Base64Alphabet alphabet ) { return alphabet == Base64Alphabet::Standard ? kStandardAlphabet : kURLAlphabet; }
+            static const utf8* getAlphabet( Base64Util::Alphabet alphabet ) { return alphabet == Base64Util::Alphabet::Standard ? kStandardAlphabet : kURLAlphabet; }
 
             static string encode( const uint8* pData, size_t size, const utf8* pAlphabet, bool bPad )
             {
@@ -102,13 +102,13 @@ namespace sw
         };
     } // namespace
 
-    string Base64Util::encode( const uint8* pData, size_t size, Base64Alphabet alphabet )
+    string Base64Util::encode( const uint8* pData, size_t size, Alphabet alphabet )
     {
-        const bool bPad = alphabet == Base64Alphabet::Standard;
+        const bool bPad = alphabet == Alphabet::Standard;
         return Base64UtilInternal::encode( pData, size, Base64UtilInternal::getAlphabet( alphabet ), bPad );
     }
 
-    bool Base64Util::decode( string_view text, vector<uint8>& outBytes, Base64Alphabet alphabet )
+    bool Base64Util::decode( string_view text, vector<uint8>& outBytes, Alphabet alphabet )
     {
         return Base64UtilInternal::decode( text, Base64UtilInternal::getAlphabet( alphabet ), outBytes );
     }

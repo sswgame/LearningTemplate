@@ -20,7 +20,7 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
 /*
- * NetCompressionDesc: 네트워크 압축 봉투 `[u8 코덱 id][varuint 원래 크기][압축 바이트]` — 스트림 프레임 본문이 씁니다(구현은 `StreamMessageEndpoint.cpp`).
+ * StreamEndpointDesc::CompressionDesc: 네트워크 압축 봉투 `[u8 코덱 id][varuint 원래 크기][압축 바이트]` — 스트림 프레임 본문이 씁니다(구현은 `StreamMessageEndpoint.cpp`).
  * @details 코덱은 Foundation `CompressionCodecRegistrySubsystem` 의 id 로만 고른다(LZ4 · zstd 는 Engine 이 등록한다 — Core 네트워크는 라이브러리를 모른다).
  *          줄지 않으면 봉투를 쓰지 않는다(부르는 쪽이 원문을 보낸다). 받는 쪽은 원래 크기가 상한을 넘으면 풀기 전에 거절한다(압축 폭탄).
  *          순서는 압축 → 암호화(암호문은 줄지 않는다).
@@ -29,43 +29,43 @@ namespace sw
 {
     class CompressionCodecRegistrySubsystem;
 
-    /** @brief 압축 설정입니다. 기본은 꺼짐 — 켤지는 측정으로 정한다. */
-    struct SW_API NetCompressionDesc
-    {
-        CompressionCodecType _codec{ CompressionCodecType::None }; ///< None = 끈다
-        int32                _level{ 0 };                          ///< 코덱 레벨(0 = 코덱 기본)
-        int32                _minInputBytes{ 128 };                ///< 이보다 작은 몸은 압축하지 않는다
-
-        static constexpr int32 kMaxEnvelopeHeaderSize = 1 + 5; ///< 코덱 표식 + varuint(32 비트)
-
-        struct EnvelopeHeader;
-
-        /**
-         * @brief 압축해 @p outBytes 에 봉투를 씁니다. 줄었으면 true, 코덱이 없거나 줄지 않으면 false(@p outBytes 는 비운다 — 부르는 쪽이 원문을 보낸다).
-         * @param pRegistry nullptr 이면 활성 레지스트리(`CompressionCodecRegistrySubsystem::bindActive`).
-         */
-        [[nodiscard]] static bool compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
-                                                    CompressionCodecRegistrySubsystem* pRegistry = nullptr );
-        /**
-         * @brief 봉투를 풉니다. 원래 크기가 @p maxRawSize 나 봉투 크기의 @p maxRatio 배를 넘으면 풀기 전에 false(압축 폭탄), 코덱이 없거나 깨졌거나 푼 크기가 다르면 false.
-         * @param pRegistry nullptr 이면 활성 레지스트리.
-         * @details 두 함수 모두 서비스 메시지(로그인 비밀번호 · 티켓)를 다루므로 지우는 버퍼에만 쓴다.
-         *          푸는 도중의 출력은 원래 크기만큼 잡은 버퍼를 넘지 못한다(zstd `ZSTD_decompressDCtx` 의 dstCapacity, zlib `avail_out`, LZ4 `_safe`).
-         */
-        [[nodiscard]] static bool decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes,
-                                                      CompressionCodecRegistrySubsystem* pRegistry = nullptr );
-    };
-
     class ITLSContext;
-
-    /** @brief 스트림 엔드포인트의 TLS 설정입니다. 컨텍스트(인증서와 신뢰 목록)는 `INetSecurityProvider::createTLSContext` 로 만들어 엔드포인트보다 오래 두며, 없으면 평문입니다. */
-    struct StreamSecurityDesc
-    {
-        ITLSContext* _pTLSContext{ nullptr };
-    };
 
     struct StreamEndpointDesc
     {
+        /** @brief 압축 설정입니다. 기본은 꺼짐 — 켤지는 측정으로 정한다. */
+        struct SW_API CompressionDesc
+        {
+            CompressionCodecType _codec{ CompressionCodecType::None }; ///< None = 끈다
+            int32                _level{ 0 };                          ///< 코덱 레벨(0 = 코덱 기본)
+            int32                _minInputBytes{ 128 };                ///< 이보다 작은 몸은 압축하지 않는다
+
+            static constexpr int32 kMaxEnvelopeHeaderSize = 1 + 5; ///< 코덱 표식 + varuint(32 비트)
+
+            struct EnvelopeHeader;
+
+            /**
+             * @brief 압축해 @p outBytes 에 봉투를 씁니다. 줄었으면 true, 코덱이 없거나 줄지 않으면 false(@p outBytes 는 비운다 — 부르는 쪽이 원문을 보낸다).
+             * @param pRegistry nullptr 이면 활성 레지스트리(`CompressionCodecRegistrySubsystem::bindActive`).
+             */
+            [[nodiscard]] static bool compressEnvelope( const CompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
+                                                        CompressionCodecRegistrySubsystem* pRegistry = nullptr );
+            /**
+             * @brief 봉투를 풉니다. 원래 크기가 @p maxRawSize 나 봉투 크기의 @p maxRatio 배를 넘으면 풀기 전에 false(압축 폭탄), 코덱이 없거나 깨졌거나 푼 크기가 다르면 false.
+             * @param pRegistry nullptr 이면 활성 레지스트리.
+             * @details 두 함수 모두 서비스 메시지(로그인 비밀번호 · 티켓)를 다루므로 지우는 버퍼에만 쓴다.
+             *          푸는 도중의 출력은 원래 크기만큼 잡은 버퍼를 넘지 못한다(zstd `ZSTD_decompressDCtx` 의 dstCapacity, zlib `avail_out`, LZ4 `_safe`).
+             */
+            [[nodiscard]] static bool decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes,
+                                                          CompressionCodecRegistrySubsystem* pRegistry = nullptr );
+        };
+
+        /** @brief 스트림 엔드포인트의 TLS 설정입니다. 컨텍스트(인증서와 신뢰 목록)는 `INetSecurityProvider::createTLSContext` 로 만들어 엔드포인트보다 오래 두며, 없으면 평문입니다. */
+        struct SecurityDesc
+        {
+            ITLSContext* _pTLSContext{ nullptr };
+        };
+
         int32 _maxFrameBodySize{ StreamFrameView::kDefaultMaxFrameSize };
         int32 _maxPendingReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 연결 하나가 `poll` 를 기다리며 쌓아 둘 수 있는 바이트. 넘으면 읽기를 멈춘다.
         /**
@@ -74,14 +74,14 @@ namespace sw
          *          더 쌓을 수 있으므로, 합이 이 값의 네 배(프레임 하나가 이 값보다 크면 그 프레임의 네 배)에 닿으면 그 프레임을 쌓지 않고 연결을 `ReceiveOverflow` 로 끊는다(단단한 상한).
          *          아직 프레임이 되지 않았거나 멈춘 동안 해독하지 않은 바이트는 해독기가 들며 이 셈에 들지 않는다(연결마다 프레임 하나와 읽기 한 번 몫까지).
          */
-        int32              _maxTotalPendingReceiveBytes{ 16 * StreamLimit::kDefaultMaxPendingReceiveBytes };
-        int32              _maxDecompressRatio{ 256 };                       ///< 받은 압축 봉투가 제 크기의 몇 배까지 풀려도 되는가. 넘으면 풀기 전에 끊는다(압축 폭탄)
-        int32              _maxPingsPerSecond{ 4 };                          ///< 상대 핑에 1 초 동안 답하는 상한. 넘으면 끊는다(퐁 반사로 대역 · CPU 를 부풀리지 못하게)
-        int32              _maxOutstandingPings{ 4 };                        ///< 퐁을 받지 못한 채 보낸 핑 상한. 넘으면 IdleTimeout 으로 끊는다(바이트는 흘리면서 답하지 않는 상대)
-        Duration           _pingInterval{ Duration::fromSeconds( 15 ) };     ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
-        Duration           _handshakeTimeout{ Duration::fromSeconds( 10 ) }; ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
-        NetCompressionDesc _compression{};                                   ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
-        StreamSecurityDesc _security{};                                      ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
+        int32           _maxTotalPendingReceiveBytes{ 16 * StreamLimit::kDefaultMaxPendingReceiveBytes };
+        int32           _maxDecompressRatio{ 256 };                       ///< 받은 압축 봉투가 제 크기의 몇 배까지 풀려도 되는가. 넘으면 풀기 전에 끊는다(압축 폭탄)
+        int32           _maxPingsPerSecond{ 4 };                          ///< 상대 핑에 1 초 동안 답하는 상한. 넘으면 끊는다(퐁 반사로 대역 · CPU 를 부풀리지 못하게)
+        int32           _maxOutstandingPings{ 4 };                        ///< 퐁을 받지 못한 채 보낸 핑 상한. 넘으면 IdleTimeout 으로 끊는다(바이트는 흘리면서 답하지 않는 상대)
+        Duration        _pingInterval{ Duration::fromSeconds( 15 ) };     ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
+        Duration        _handshakeTimeout{ Duration::fromSeconds( 10 ) }; ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
+        CompressionDesc _compression{};                                   ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
+        SecurityDesc    _security{};                                      ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
     };
 
     /**

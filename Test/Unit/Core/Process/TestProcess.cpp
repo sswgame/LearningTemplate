@@ -281,7 +281,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     const sw::AbsolutePath markerPath  = sw::test::TestRunner::makeScratchPath( "detached_marker.txt" );
     const sw::AbsolutePath releasePath = sw::test::TestRunner::makeScratchPath( "detached_release.txt" );
     // 셸 줄에 경로를 넣지 않는다 — 작업 폴더를 표식의 폴더로 두고 파일 이름만 쓴다(셸 인용을 이 테스트가 떠안지 않게).
-    sw::ProcessParams params;
+    sw::Process::Params params;
     params._workingFolder = sw::PathUtil::getFolderPart( markerPath.str() );
     // 놓아 주기를 1 초 간격으로 10 번 본다(케이스 시한 30 초 안) — 그 안에 오지 않으면 timeout(분리 실행이 기다렸다는 뜻).
 #if defined( SW_PLATFORM_WINDOWS )
@@ -294,7 +294,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     #error "Unsupported platform"
 #endif
 
-    const sw::optional<sw::DetachedProcessID> detached = sw::Process::launchDetached( command, params );
+    const sw::optional<sw::Process::DetachedID> detached = sw::Process::launchDetached( command, params );
     SW_REQUIRE_TRUE( detached.has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( releasePath, "go" ).has_value() ); // 돌아온 뒤에만 닿는 줄 — 기다렸다면 자식은 이미 timeout 을 썼다
 
@@ -316,8 +316,8 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
  */
 SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
 {
-    sw::ProcessParams params;
-    params._bPipeStandardInput = true;
+    sw::Process::Params params;
+    params._bPipeStandardInput = SW_TRUE;
     sw::Process process;
 #if defined( SW_PLATFORM_WINDOWS )
     SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "findstr.exe", { "x" } ), params ) );
@@ -346,8 +346,8 @@ SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
  */
 SW_TEST_CASE( ProcessTest, WaitForAnyExitReturnsWhenAChildEnds )
 {
-    sw::ProcessParams params;
-    params._bPipeStandardInput = true;
+    sw::Process::Params params;
+    params._bPipeStandardInput = SW_TRUE;
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "findstr.exe", { "x" } );
 #elif defined( SW_PLATFORM_POSIX )
@@ -601,8 +601,8 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideKeepsLongValues )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_LONG";
     const sw::string      value( 3000, 'v' );
-    sw::ProcessParams     params;
-    params._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, value } );
+    sw::Process::Params   params;
+    params._listEnvironment.push_back( sw::Process::Params::EnvironmentEntry{ kName, value } );
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_LONG%" } );
 #elif defined( SW_PLATFORM_POSIX )
@@ -631,8 +631,8 @@ SW_TEST_CASE( ProcessTest, WriteInputToEndedChildKeepsSigpipeDisposition )
     struct sigaction before{};
     SW_REQUIRE_TRUE( sigaction( SIGPIPE, nullptr, &before ) == 0 );
 
-    sw::ProcessParams params;
-    params._bPipeStandardInput = true;
+    sw::Process::Params params;
+    params._bPipeStandardInput = SW_TRUE;
     sw::Process process;
     SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "true", {} ), params ) );
     SW_EXPECT_TRUE( process.waitForExit() == 0 );
@@ -820,14 +820,14 @@ SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen, ._time
 #endif
 
 /**
- * @brief `ProcessParams::_listEnvironment` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다
+ * @brief `Process::Params::_listEnvironment` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다
  * @details 변이: 덮어쓰기를 무시하면 첫 단언이 지고, 부모 환경을 바꾸면 둘째 단언이 진다.
  */
 SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_OVERRIDE";
-    sw::ProcessParams     params;
-    params._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, "from-option" } );
+    sw::Process::Params   params;
+    params._listEnvironment.push_back( sw::Process::Params::EnvironmentEntry{ kName, "from-option" } );
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_OVERRIDE%" } );
 #elif defined( SW_PLATFORM_POSIX )
@@ -851,8 +851,8 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 
     SW_EXPECT_LOG( "Process.InvalidEnvironmentName" );
     SW_EXPECT_LOG( "Process.DetachedEnvironment" );
-    sw::ProcessParams badParams;
-    badParams._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ "A=B", "x" } );
+    sw::Process::Params badParams;
+    badParams._listEnvironment.push_back( sw::Process::Params::EnvironmentEntry{ "A=B", "x" } );
     sw::Process badProcess;
     SW_EXPECT_FALSE( badProcess.launch( command, badParams ) );
     SW_EXPECT_FALSE( sw::Process::launchDetached( command, params ) );
@@ -889,7 +889,7 @@ SW_TEST_CASE( ProcessTest, ReleasingARunningChildWaitsAndReapsIt )
 /** @brief [ProcessTest] `ProcessReleaseMode::Terminate` 로 띄운 자식은 놓을 때 죽이고 거둔다 — 기다리지 않고 좀비도 남지 않는다 */
 SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 {
-    sw::ProcessParams params;
+    sw::Process::Params params;
     params._releaseMode                     = sw::ProcessReleaseMode::Terminate;
     pid_t                          childPid = 0;
     const sw::MonotonicNanoseconds start    = sw::MonotonicClock::now();
@@ -905,7 +905,7 @@ SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 #endif
 
 /**
- * @brief 부모와 함께 끝낼 자식(`ProcessParams::_bEndWithParent`)은 `Process` 를 놓으면 트리째 끝난다 — 부모가 죽을 때도 같은 장치(Windows Job · Linux 부모 사망 신호)가 끝낸다(감사 E-15)
+ * @brief 부모와 함께 끝낼 자식(`Process::Params::_bEndWithParent`)은 `Process` 를 놓으면 트리째 끝난다 — 부모가 죽을 때도 같은 장치(Windows Job · Linux 부모 사망 신호)가 끝낸다(감사 E-15)
  * @details 예전에는 Job 에 KILL_ON_JOB_CLOSE 가 없어 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 고아로 남았다. 분리 실행은 이 옵션을 거절한다.
  */
 SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
@@ -917,8 +917,8 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
 #else
     #error "Unsupported platform"
 #endif
-    sw::ProcessParams params;
-    params._bEndWithParent = true;
+    sw::Process::Params params;
+    params._bEndWithParent = SW_TRUE;
     int32 childID{ 0 };
     {
         sw::Process proc;
@@ -943,8 +943,8 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
 {
     SW_EXPECT_LOG( "PosixProcess.EndWithParentOffMainThread" );
     const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sleep", { "30" } );
-    sw::ProcessParams        params;
-    params._bEndWithParent = true;
+    sw::Process::Params      params;
+    params._bEndWithParent = SW_TRUE;
     bool        bLaunched  = true;
     sw::thread launchThread{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
@@ -966,7 +966,7 @@ SW_TEST_CASE( ProcessTest, DetachedExitCanBeAwaited )
 #else
     #error "Unsupported platform"
 #endif
-    const sw::optional<sw::DetachedProcessID> detached = sw::Process::launchDetached( command );
+    const sw::optional<sw::Process::DetachedID> detached = sw::Process::launchDetached( command );
     SW_REQUIRE_TRUE( detached.has_value() );
     SW_EXPECT_NOT_EQUAL( 0u, detached->_value );
     SW_EXPECT_FALSE_MSG( sw::Process::waitForDetachedExit( *detached, 100 ), "2 초 도는 명령이 0.1 초 안에 끝났다고 했다 — id 가 가운데 프로세스를 가리킨다" );

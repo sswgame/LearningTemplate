@@ -636,25 +636,25 @@ SW_TEST_CASE( VectorUtilTest, FindMaxIndexReportsTiesAndSkipsNonCandidates )
     const sw::vector<int32> listTiedThenHigher{ 4, 4, 6 };
     const sw::vector<int32> listEmpty;
 
-    const sw::MaxIndexResult negative = findMax( listNegative, kNoSkip );
+    const sw::VectorUtil::MaxIndexResult negative = findMax( listNegative, kNoSkip );
     SW_EXPECT_EQUAL( 1, negative._index );
     SW_EXPECT_FALSE( negative._bTied );
     SW_EXPECT_EQUAL( 1, negative.findUniqueIndex() );
 
-    const sw::MaxIndexResult none = findMax( listEmpty, kNoSkip );
+    const sw::VectorUtil::MaxIndexResult none = findMax( listEmpty, kNoSkip );
     SW_EXPECT_EQUAL( -1, none._index );
     SW_EXPECT_EQUAL( -1, none.findUniqueIndex() );
 
-    const sw::MaxIndexResult tied = findMax( listTied, kNoSkip );
+    const sw::VectorUtil::MaxIndexResult tied = findMax( listTied, kNoSkip );
     SW_EXPECT_EQUAL( 0, tied._index );
     SW_EXPECT_TRUE( tied._bTied );
     SW_EXPECT_EQUAL( -1, tied.findUniqueIndex() );
 
-    const sw::MaxIndexResult higher = findMax( listTiedThenHigher, kNoSkip );
+    const sw::VectorUtil::MaxIndexResult higher = findMax( listTiedThenHigher, kNoSkip );
     SW_EXPECT_EQUAL( 2, higher._index );
     SW_EXPECT_FALSE( higher._bTied );
 
-    const sw::MaxIndexResult skipped = findMax( listTiedThenHigher, 2 ); // 후보가 아닌 번호의 점수는 견주지 않는다
+    const sw::VectorUtil::MaxIndexResult skipped = findMax( listTiedThenHigher, 2 ); // 후보가 아닌 번호의 점수는 견주지 않는다
     SW_EXPECT_EQUAL( 0, skipped._index );
     SW_EXPECT_TRUE( skipped._bTied );
 }

@@ -60,7 +60,7 @@ namespace sw
         ~StateIOBase() = default;
     };
 
-    // 생성 코드가 내는 프로퍼티 함수 꼴이다. 서술자(`PropertyBindingDesc`)와 `PropertyInfo` 가 서로를 모르므로 둘 다 보는 이 머리에 한 번만 둔다.
+    // 생성 코드가 내는 프로퍼티 함수 꼴이다. 서술자(`PropertyDesc::BindingDesc`)와 `PropertyInfo` 가 서로를 모르므로 둘 다 보는 이 머리에 한 번만 둔다.
     /** @brief 값 형식 하나를 형식을 지운 채 상태 바이트로 싣는 함수입니다. `StateIO::findStateValue` 가 내고 프로퍼티 · 형식 묶음 · 서술자가 든다. */
     using StateValueFunction = void ( * )( StateIOBase& io, void* pValue );
     /** @brief 값이 객체 밖에 있는 프로퍼티의 값 주소를 돌려주는 함수입니다(`PropertyInfo::_pValueAccessor`). */

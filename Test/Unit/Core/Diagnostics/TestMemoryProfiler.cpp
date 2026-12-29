@@ -17,10 +17,10 @@
 
 namespace sw
 {
-    /** @struct MemoryLeakSpanTestAccess @brief `MemoryLeakSpan` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct MemoryLeakSpanTestAccess @brief `MemoryProfiler::LeakSpan` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MemoryLeakSpanTestAccess
     {
-        static void beginRound( MemoryLeakSpan& self ) { self.beginRound(); }
+        static void beginRound( MemoryProfiler::LeakSpan& self ) { self.beginRound(); }
     };
 } // namespace sw
 
@@ -31,9 +31,9 @@ using namespace sw;
 namespace
 {
     /** @brief 보고서에서 태그와 태어난 회차가 맞는 줄을 찾습니다. 없으면 nullptr 입니다. */
-    const LeakSpanEntry* findLeakEntry( const LeakSpanReport& report, MemoryTag tag, uint32 round )
+    const LeakSpanReport::Entry* findLeakEntry( const LeakSpanReport& report, MemoryTag tag, uint32 round )
     {
-        for ( const LeakSpanEntry& entry : report._listEntry )
+        for ( const LeakSpanReport::Entry& entry : report._listEntry )
         {
             if ( entry._tag == tag && entry._bornRound == round )
                 return &entry;
@@ -118,11 +118,11 @@ SW_TEST_CASE( MemoryProfilerTest, TotalAllocationCountSurvivesFrees )
     SW_EXPECT_EQUAL( uint64( 3 ), profiler.getTotalAllocationCount() - totalBefore );
     SW_EXPECT_EQUAL( uint64( 0 ), profiler.getStats( MemoryTag::EngineMisc )._currentAllocationCount );
 
-    const vector<CallStackAllocationStats> listByChurn = profiler.getTopCallStacks( TopCallStackOrder::TotalCount );
+    const vector<CallStackAllocationStats> listByChurn = profiler.getTopCallStacks( MemoryProfiler::TopCallStackOrder::TotalCount );
     SW_REQUIRE_FALSE( listByChurn.empty() );
     SW_EXPECT_EQUAL( uint64( 3 ), listByChurn.front()._totalCount );
     SW_EXPECT_EQUAL( uint64( 0 ), listByChurn.front()._currentCount );
-    SW_EXPECT_TRUE( profiler.getTopCallStacks( TopCallStackOrder::LiveBytes ).empty() );
+    SW_EXPECT_TRUE( profiler.getTopCallStacks( MemoryProfiler::TopCallStackOrder::LiveBytes ).empty() );
 
     profiler.shutdown();
 }
@@ -142,18 +142,18 @@ SW_TEST_CASE( MemoryProfilerTest, FreeAfterDetailedTrackingTurnedOffClearsTheSta
     void*                  pTracked = reinterpret_cast<void*>( 0x3579'BDF0 );
     const AllocationRecord tracked  = profiler.recordAllocation( pTracked, 512, MemoryTag::EngineMisc );
     SW_REQUIRE_TRUE( tracked._callStackHash != 0 );
-    SW_REQUIRE_FALSE( profiler.getTopCallStacks( TopCallStackOrder::LiveBytes ).empty() );
+    SW_REQUIRE_FALSE( profiler.getTopCallStacks( MemoryProfiler::TopCallStackOrder::LiveBytes ).empty() );
 
     profiler.setDetailedTrackingEnabled( false );
     profiler.recordFree( pTracked, 512, MemoryTag::EngineMisc, tracked );
-    SW_EXPECT_TRUE( profiler.getTopCallStacks( TopCallStackOrder::LiveBytes ).empty() );
+    SW_EXPECT_TRUE( profiler.getTopCallStacks( MemoryProfiler::TopCallStackOrder::LiveBytes ).empty() );
 
     void*                  pUntracked = reinterpret_cast<void*>( 0x4680'CE10 );
     const AllocationRecord untracked  = profiler.recordAllocation( pUntracked, 128, MemoryTag::EngineMisc );
     SW_EXPECT_EQUAL( uint64( 0 ), untracked._callStackHash );
     profiler.setDetailedTrackingEnabled( true );
     profiler.recordFree( pUntracked, 128, MemoryTag::EngineMisc, untracked );
-    SW_EXPECT_TRUE( profiler.getTopCallStacks( TopCallStackOrder::LiveBytes ).empty() );
+    SW_EXPECT_TRUE( profiler.getTopCallStacks( MemoryProfiler::TopCallStackOrder::LiveBytes ).empty() );
     SW_EXPECT_EQUAL( uint64( 0 ), profiler.getStats( MemoryTag::EngineMisc )._currentAllocationCount );
 
     profiler.shutdown();
@@ -516,9 +516,9 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowTagTotalsIgnoreFreesOfOlderBlocks )
     SW_EXPECT_TRUE( report._detail == LeakSpanDetail::TagTotals );
     SW_EXPECT_EQUAL( 1u, report._roundCount );
 
-    const LeakSpanEntry* pScript = findLeakEntry( report, MemoryTag::Script, 1 );
-    const LeakSpanEntry* pUI     = findLeakEntry( report, MemoryTag::UI, 1 );
-    const LeakSpanEntry* pScene  = findLeakEntry( report, MemoryTag::Scene, 1 );
+    const LeakSpanReport::Entry* pScript = findLeakEntry( report, MemoryTag::Script, 1 );
+    const LeakSpanReport::Entry* pUI     = findLeakEntry( report, MemoryTag::UI, 1 );
+    const LeakSpanReport::Entry* pScene  = findLeakEntry( report, MemoryTag::Scene, 1 );
     SW_REQUIRE_TRUE( pScript != nullptr && pUI != nullptr && pScene != nullptr );
     SW_EXPECT_EQUAL( uint64{ 640 }, pScript->_bytes );
     SW_EXPECT_EQUAL( uint64{ 1 }, pScript->_blockCount );
@@ -570,8 +570,8 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowFullStacksGroupByStackAndRound )
     SW_EXPECT_TRUE( report._detail == LeakSpanDetail::FullStacks );
     SW_EXPECT_EQUAL( 2u, report._roundCount );
 
-    const LeakSpanEntry* pRoundOne = findLeakEntry( report, MemoryTag::Scene, 1 );
-    const LeakSpanEntry* pRoundTwo = findLeakEntry( report, MemoryTag::Scene, 2 );
+    const LeakSpanReport::Entry* pRoundOne = findLeakEntry( report, MemoryTag::Scene, 1 );
+    const LeakSpanReport::Entry* pRoundTwo = findLeakEntry( report, MemoryTag::Scene, 2 );
     SW_REQUIRE_TRUE( pRoundOne != nullptr && pRoundTwo != nullptr );
     SW_EXPECT_EQUAL( uint64{ 128 }, pRoundOne->_bytes );
     SW_EXPECT_EQUAL( uint64{ 1 }, pRoundOne->_blockCount );

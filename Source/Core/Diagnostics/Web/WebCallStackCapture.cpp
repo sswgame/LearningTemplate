@@ -28,7 +28,7 @@ namespace sw
         outStack._hash       = outStack.computeHash();
     }
 
-    void CallStackCapture::captureFromContext( DeepCallStack& outStack, [[maybe_unused]] void* pPlatformContext, [[maybe_unused]] void* pPlatformThread )
+    void CallStackCapture::captureFromContext( DeepStack& outStack, [[maybe_unused]] void* pPlatformContext, [[maybe_unused]] void* pPlatformThread )
     {
         outStack._frameCount = 0;
     }

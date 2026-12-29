@@ -31,7 +31,7 @@ SW_TEST_CASE( PercentUtilTest, DecodesAnyCaseAndPlusOnlyForForms )
     string decoded;
     SW_REQUIRE_TRUE( PercentUtil::decode( "a%20b+c%2f%2F", decoded ) );
     SW_EXPECT_EQUAL( string( "a b+c//" ), decoded );
-    SW_REQUIRE_TRUE( PercentUtil::decode( "a%20b+c", decoded, PercentPlus::Space ) );
+    SW_REQUIRE_TRUE( PercentUtil::decode( "a%20b+c", decoded, PercentUtil::Plus::Space ) );
     SW_EXPECT_EQUAL( string( "a b c" ), decoded );
     SW_REQUIRE_TRUE( PercentUtil::decode( PercentUtil::encode( "%,: \x7F" ), decoded ) );
     SW_EXPECT_EQUAL( string( "%,: \x7F" ), decoded );
@@ -45,7 +45,7 @@ SW_TEST_CASE( PercentUtilTest, RejectsTruncatedOrNonHexEscapes )
     SW_EXPECT_FALSE( PercentUtil::decode( "bad%2", decoded ) );
     SW_EXPECT_FALSE( PercentUtil::decode( "bad%zz", decoded ) );
     SW_EXPECT_FALSE( PercentUtil::decode( "bad%g1", decoded ) );
-    SW_EXPECT_FALSE( PercentUtil::decode( "%+1", decoded, PercentPlus::Space ) );
+    SW_EXPECT_FALSE( PercentUtil::decode( "%+1", decoded, PercentUtil::Plus::Space ) );
     SW_EXPECT_TRUE( decoded.empty() );
 }
 

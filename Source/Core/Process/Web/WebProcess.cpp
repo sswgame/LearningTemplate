@@ -30,19 +30,19 @@ namespace sw
         _processID.store( 0 );
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessParams& /*params*/ )
+    bool Process::launch( const ProcessCommand& command, const Params& /*params*/ )
     {
         SW_LOG_ERROR_ID( "WebProcess.LaunchUnsupported", "A browser tab cannot launch a process: %#", command._executable );
         return false;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& /*params*/ )
+    optional<Process::DetachedID> Process::launchDetached( const ProcessCommand& command, const Params& /*params*/ )
     {
         SW_LOG_ERROR_ID( "WebProcess.LaunchUnsupported", "A browser tab cannot launch a process: %#", command._executable );
         return nullopt;
     }
 
-    bool Process::waitForDetachedExit( DetachedProcessID /*id*/, uint32 /*timeoutMilliseconds*/ )
+    bool Process::waitForDetachedExit( DetachedID /*id*/, uint32 /*timeoutMilliseconds*/ )
     {
         return true; // 띄운 프로세스가 없다
     }
@@ -65,7 +65,7 @@ namespace sw
 
     expected<int32> Process::waitForExit()
     {
-        return unexpected( Error{ ErrorType::Unsupported, "the browser has no child processes to wait for" } );
+        return unexpected( Error{ Error::Type::Unsupported, "the browser has no child processes to wait for" } );
     }
 
     bool Process::terminate( int32 /*exitCode*/ )

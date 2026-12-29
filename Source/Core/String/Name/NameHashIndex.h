@@ -47,7 +47,7 @@ namespace sw
             {
                 string detail;
                 detail.append( it->second._name ).append( " / " ).append( name );
-                return unexpected( Error{ ErrorType::AlreadyExists, "names share a hash", detail } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "names share a hash", detail } );
             }
             it->second._value = std::move( value );
             return {};

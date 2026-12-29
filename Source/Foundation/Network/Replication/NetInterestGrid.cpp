@@ -19,10 +19,10 @@ namespace sw
         const bool bFinite   = MathUtil::isFinite( cellSize ) && MathUtil::isFinite( enterRadius ) && MathUtil::isFinite( leaveRadius );
         const bool bBadValue = bFinite == false || cellSize <= 0.0f || enterRadius < 0.0f || leaveRadius < 0.0f;
         if ( bBadValue )
-            return unexpected( Error{ ErrorType::InvalidArgument, "cell size must be positive and radii must not be negative (all finite)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "cell size must be positive and radii must not be negative (all finite)" } );
         // 나가는 반경을 들어오는 반경으로 올려 받지 않는다 — 히스테리시스가 없는 설정은 설정 결함이다.
         if ( leaveRadius < enterRadius )
-            return unexpected( Error{ ErrorType::InvalidArgument, "leave radius is smaller than enter radius" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "leave radius is smaller than enter radius" } );
         _grid        = SpatialHashGrid2D{ cellSize };
         _enterRadius = enterRadius;
         _leaveRadius = leaveRadius;

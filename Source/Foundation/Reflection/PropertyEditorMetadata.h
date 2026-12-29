@@ -55,17 +55,17 @@ namespace sw
         static const TypeEditorMetadata& getDefault() noexcept;
     };
 
-    /** @brief 인스펙터가 칸을 반사 칸으로 그리는지입니다(`PROPERTY( Inspector = … )`). 열거자 이름이 그 키의 낱말이다. */
-    enum class InspectorMode : uint8
-    {
-        Default, ///< 적지 않았다. 반사 칸으로 그린다
-        Hidden,  ///< 늘 숨긴다
-        Custom,  ///< 인스펙터 확장이 그리는 칸이라 확장이 그려질 때만 반사 칸에서 뺀다
-    };
-
     /** @brief `PROPERTY()` 에 적은 에디터 메타데이터입니다. 이벤트(멀티캐스트 델리게이트 PROPERTY)도 같은 형식의 표시 칸을 쓴다. */
     struct SW_API PropertyEditorMetadata : EditorCategoryMetadata
     {
+        /** @brief 인스펙터가 칸을 반사 칸으로 그리는지입니다(`PROPERTY( Inspector = … )`). 열거자 이름이 그 키의 낱말이다. */
+        enum class InspectorMode : uint8
+        {
+            Default, ///< 적지 않았다. 반사 칸으로 그린다
+            Hidden,  ///< 늘 숨긴다
+            Custom,  ///< 인스펙터 확장이 그리는 칸이라 확장이 그려질 때만 반사 칸에서 뺀다
+        };
+
         /** @brief `EditCondition = "…"` 에 적은 글입니다(문서 · 덤프). 판정은 생성된 `PropertyMetadata::_pEditCondition` 이 합니다. */
         string _editCondition;
         /** @brief `VisibleCondition = "…"` 에 적은 글입니다. 비어 있지 않으면 `_pEditCondition` 이 거짓일 때 막지 않고 숨긴다. */
@@ -133,57 +133,6 @@ namespace sw
         const EnumeratorEditorMetadata& findEnumerator( const hashed_string& name ) const noexcept;
     };
 
-    /** @brief 에디터 메타데이터 줄이 붙는 대상입니다. */
-    enum class EditorMetadataTarget : uint8
-    {
-        Type,
-        Property,
-        Event,
-        Function,
-        Enum,
-        Enumerator,
-    };
-
-    /** @brief 에디터 메타데이터 줄의 칸입니다. 이름은 멤버 `_<x>` · `_b<X>` 의 X 다 — 생성기가 표(`PredefinedAnnotationField.xxx`)의 멤버 이름으로 짓는다. */
-    enum class EditorMetadataField : uint8
-    {
-        Category,
-        DisplayName,
-        Tooltip,
-        CustomMeta, ///< 글이 값이고 열쇠 칸이 키다
-        EditCondition,
-        VisibleCondition,
-        FileFilter,
-        EditorPreview,
-        HideInMenu,
-        Inspector, ///< 글은 `InspectorMode` 의 열거자 이름이다
-        ColorHDR,
-        Multiline,
-        CallInEditor,
-        DevCommand,
-        Watch,
-        WallWatch, ///< `_watch` 에 넣고 `FunctionEditorMetadata::_bWallClock` 을 켠다
-        Hidden,
-        Color,
-        Unit,
-        UIMinRange, ///< 숫자 칸
-        UIMaxRange, ///< 숫자 칸
-    };
-
-    /**
-     * @brief 개발 전용 생성 단위(`<이름>.gen.meta.cpp`)의 상수 줄 하나입니다 — 대상 하나의 칸 하나(언리얼 UHT 가 메타데이터를 `FMetaDataPairParam` 표로 넘기는 자리).
-     * @details 채우는 코드를 대상마다 내지 않는다. 엔진의 한 곳(`TypeEditorMetadataSource::fill`)이 줄을 돌며 넣는다. 그 대상에 없는 칸이면 멈춘다(생성기와 엔진이 어긋났다).
-     */
-    struct EditorMetadataRow
-    {
-        EditorMetadataTarget _target{};
-        EditorMetadataField  _field{};
-        const utf8*          _pName{};          ///< 프로퍼티 · 이벤트 이름, 메서드의 찾는 이름, 열거자 이름. 타입 · 열거형 자신이면 nullptr
-        const utf8*          _pText{ nullptr }; ///< 글 칸의 글(플래그 칸이면 nullptr — 줄이 있으면 켠다)
-        const utf8*          _pKey{ nullptr };  ///< 커스텀 메타의 키
-        float32              _number{ 0.0f };   ///< 숫자 칸의 값
-    };
-
     /**
      * @struct TypeEditorMetadataSet
      * @brief 타입 하나의 에디터 메타데이터 묶음입니다 — 타입 줄, 프로퍼티 · 이벤트(이름), 메서드(찾는 이름 `FunctionInfo::_hashName`).
@@ -207,9 +156,60 @@ namespace sw
      */
     struct SW_API EditorMetadataRowTable
     {
-        const utf8*              _pFullyQualifiedName; ///< 타입 · 열거형 정규 이름(`TypeInfo::_fullyQualifiedName`)
-        const EditorMetadataRow* _pRow;
-        uint32                   _rowCount;
+        /**
+         * @brief 개발 전용 생성 단위(`<이름>.gen.meta.cpp`)의 상수 줄 하나입니다 — 대상 하나의 칸 하나(언리얼 UHT 가 메타데이터를 `FMetaDataPairParam` 표로 넘기는 자리).
+         * @details 채우는 코드를 대상마다 내지 않는다. 엔진의 한 곳(`TypeEditorMetadataSource::fill`)이 줄을 돌며 넣는다. 그 대상에 없는 칸이면 멈춘다(생성기와 엔진이 어긋났다).
+         */
+        struct Row
+        {
+            /** @brief 에디터 메타데이터 줄이 붙는 대상입니다. */
+            enum class Target : uint8
+            {
+                Type,
+                Property,
+                Event,
+                Function,
+                Enum,
+                Enumerator,
+            };
+
+            /** @brief 에디터 메타데이터 줄의 칸입니다. 이름은 멤버 `_<x>` · `_b<X>` 의 X 다 — 생성기가 표(`PredefinedAnnotationField.xxx`)의 멤버 이름으로 짓는다. */
+            enum class Field : uint8
+            {
+                Category,
+                DisplayName,
+                Tooltip,
+                CustomMeta, ///< 글이 값이고 열쇠 칸이 키다
+                EditCondition,
+                VisibleCondition,
+                FileFilter,
+                EditorPreview,
+                HideInMenu,
+                Inspector, ///< 글은 `PropertyEditorMetadata::InspectorMode` 의 열거자 이름이다
+                ColorHDR,
+                Multiline,
+                CallInEditor,
+                DevCommand,
+                Watch,
+                WallWatch, ///< `_watch` 에 넣고 `FunctionEditorMetadata::_bWallClock` 을 켠다
+                Hidden,
+                Color,
+                Unit,
+                UIMinRange, ///< 숫자 칸
+                UIMaxRange, ///< 숫자 칸
+            };
+
+            Target      _target{};
+            Field       _field{};
+            const utf8* _pName{};          ///< 프로퍼티 · 이벤트 이름, 메서드의 찾는 이름, 열거자 이름. 타입 · 열거형 자신이면 nullptr
+            const utf8* _pText{ nullptr }; ///< 글 칸의 글(플래그 칸이면 nullptr — 줄이 있으면 켠다)
+            const utf8* _pKey{ nullptr };  ///< 커스텀 메타의 키
+            float32     _number{ 0.0f };   ///< 숫자 칸의 값
+        };
+
+        const utf8* _pFullyQualifiedName; ///< 타입 · 열거형 정규 이름(`TypeInfo::_fullyQualifiedName`)
+        const Row*  _pRow;
+        uint32      _rowCount;
 
         const utf8* getEntryName() const { return _pFullyQualifiedName; }
     };

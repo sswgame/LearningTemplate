@@ -346,7 +346,7 @@ SW_TEST_CASE( GlobalVariableTest, EnumRejectsNumbersOnTheCommandLine )
     SW_REQUIRE_NOT_NULL( pInfo );
     const sw::expected<void> number = pInfo->setValueFromCommandLine( "1" );
     SW_REQUIRE_FALSE( number.has_value() );
-    SW_EXPECT_TRUE( number.error().type() == sw::ErrorType::InvalidArgument ); // 거절은 이유와 함께 돌아온다
+    SW_EXPECT_TRUE( number.error().type() == sw::Error::Type::InvalidArgument ); // 거절은 이유와 함께 돌아온다
     SW_EXPECT_EQUAL( 0, readMode( numberValue ) );
     const sw::expected<void> unknownName = pInfo->setValueFromCommandLine( "NoSuchMode" ); // 파서가 이름을 받지 않는다
     SW_REQUIRE_FALSE( unknownName.has_value() );
@@ -679,7 +679,7 @@ SW_TEST_CASE( GlobalVariableTest, DeclaredRangeRejectsOutsideValuesAtEveryInput 
 
     const sw::expected<void> rejected = pOpacity->setValueFromCommandLine( "1.5" );
     SW_REQUIRE_FALSE( rejected.has_value() );
-    SW_EXPECT_TRUE( rejected.error().type() == sw::ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( rejected.error().type() == sw::Error::Type::InvalidArgument );
     SW_EXPECT_FALSE( pOpacity->setValue( -0.25f ) );
     SW_EXPECT_NEAR( 0.5f, static_cast<float32>( opacity ), 1e-6f );
     SW_EXPECT_TRUE( pOpacity->setValueFromCommandLine( "1" ).has_value() );

@@ -13,12 +13,6 @@
 
 namespace sw
 {
-    /** @brief 시간별 파일을 열 폴더입니다(`FileLogOutput` 의 기본 `Logs` 대신 — 테스트가 케이스 폴더에 연다). 고정 파일 경로와 형식으로 가른다. */
-    struct FileLogOutputFolder
-    {
-        AbsolutePath _path;
-    };
-
     /**
      * @class FileLogOutput
      * @brief 로그 한 줄을 `Logs/LOG_<날짜>_<세션>.txt` 에 씁니다.
@@ -31,12 +25,18 @@ namespace sw
     class SW_API FileLogOutput final : public ILogOutput
     {
     public:
+        /** @brief 시간별 파일을 열 폴더입니다(`FileLogOutput` 의 기본 `Logs` 대신 — 테스트가 케이스 폴더에 연다). 고정 파일 경로와 형식으로 가른다. */
+        struct Folder
+        {
+            AbsolutePath _path;
+        };
+
         static constexpr int32 kNoLogHour = -1; ///< 아직 연 로그 파일이 없다(시간 단위 회전의 기준)
 
         /** @param fixedFilePath 비면 `Logs/LOG_<날짜>_<세션>.txt`, 아니면 이 파일 하나(명령줄의 상대 경로는 `CommandLineDiskPath` 가 절대로 올린다). */
         explicit FileLogOutput( AbsolutePath fixedFilePath = {} );
         /** @param rollingFolder 시간별 파일(`LOG_<날짜>_<세션>.txt`)을 열 폴더입니다(`Logs` 대신). */
-        explicit FileLogOutput( FileLogOutputFolder rollingFolder );
+        explicit FileLogOutput( Folder rollingFolder );
         ~FileLogOutput() override;
 
         FileLogOutput( const FileLogOutput& )            = delete;
@@ -63,7 +63,7 @@ namespace sw
 
     private:
         /** @brief 두 공개 생성자의 본체입니다 — 고정 파일과 시간별 폴더 가운데 많아야 하나가 찬다. */
-        FileLogOutput( AbsolutePath fixedFilePath, FileLogOutputFolder rollingFolder );
+        FileLogOutput( AbsolutePath fixedFilePath, Folder rollingFolder );
         /** @brief `write` · `writeWithoutWaiting` 의 본체입니다. 파일 열기에 처음 졌으면 그 경로(`_mutex` 밖에서 알릴 것), 아니면 빈 글입니다. */
         [[nodiscard]] string writeLocked( const LogRecord& record ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 지금 쓸 파일을 엽니다. 지면 `_nextOpenAttempt` 까지 다시 열지 않고, 이번 실패의 첫 번째면 그 경로를 돌려줍니다. */

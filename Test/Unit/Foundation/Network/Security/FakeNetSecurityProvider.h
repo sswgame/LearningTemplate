@@ -171,7 +171,7 @@ namespace sw::test
         expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) override
         {
             (void)settings;
-            return unexpected( Error{ ErrorType::Unsupported, "not supported" } );
+            return unexpected( Error{ Error::Type::Unsupported, "not supported" } );
         }
         bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePEM, SecretBuffer& outPrivateKeyPEM ) override
         {

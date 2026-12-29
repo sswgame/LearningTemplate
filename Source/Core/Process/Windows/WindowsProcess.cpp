@@ -113,7 +113,7 @@ namespace sw
              * @details 이름은 대소문자를 가리지 않고 같게 본다(Windows 규칙). 블록은 이름 순(대소문자 무시)으로 정렬한다(`CreateProcessW` 문서가 권하는 모양).
              *          이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
              */
-            static void makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
+            static void makeEnvironmentBlock( const vector<Process::Params::EnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
             {
                 vector<EnvironmentLine> listLine;
                 LPWCH                   pBase = GetEnvironmentStringsW();
@@ -125,7 +125,7 @@ namespace sw
                     }
                     FreeEnvironmentStringsW( pBase );
                 }
-                for ( const ProcessEnvironmentEntry& entry : listEntry )
+                for ( const Process::Params::EnvironmentEntry& entry : listEntry )
                 {
                     const wstring upperName = StringUtil::toUpper( StringUtil::utf8ToUTF16( entry._name.c_str() ).c_str() );
                     VectorUtil::removeIf( listLine, [&upperName]( const EnvironmentLine& line )
@@ -364,7 +364,7 @@ namespace sw
         _bEndWithParent = false;
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessParams& params )
+    bool Process::launch( const ProcessCommand& command, const Params& params )
     {
         using Internal = WindowsProcessInternal;
         shutdown();
@@ -454,7 +454,7 @@ namespace sw
         return true;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
+    optional<Process::DetachedID> Process::launchDetached( const ProcessCommand& command, const Params& params )
     {
         if ( validateDetachedLaunchRequest( command, params ) == false )
             return nullopt;
@@ -478,10 +478,10 @@ namespace sw
         // 분리 실행은 핸들을 들지 않는다. 돌아가면서 닫는다(스레드 → 프로세스)
         const ScopedWindowsHandle process{ pi.hProcess };
         const ScopedWindowsHandle thread{ pi.hThread };
-        return DetachedProcessID{ static_cast<uint32>( pi.dwProcessId ) };
+        return DetachedID{ static_cast<uint32>( pi.dwProcessId ) };
     }
 
-    bool Process::waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds )
+    bool Process::waitForDetachedExit( DetachedID id, uint32 timeoutMilliseconds )
     {
         const ScopedWindowsHandle process{ OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>( id._value ) ) };
         if ( process.isValid() == false )
@@ -537,10 +537,10 @@ namespace sw
     expected<int32> Process::waitForExit()
     {
         if ( _pNativeHandle == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "there is no child process to wait for" } );
+            return unexpected( Error{ Error::Type::NotFound, "there is no child process to wait for" } );
 
         if ( WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), INFINITE ) != WAIT_OBJECT_0 )
-            return unexpected( Error{ ErrorType::ExternalFailure, "WaitForSingleObject failed on the child process" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "WaitForSingleObject failed on the child process" } );
 
         DWORD      exitCode  = 0;
         const BOOL bExitCode = GetExitCodeProcess( static_cast<HANDLE>( _pNativeHandle ), &exitCode );
@@ -549,7 +549,7 @@ namespace sw
         ScopedWindowsHandle::closeAndClear( _pNativeThread );
         _processID.store( 0 );
         if ( bExitCode == FALSE )
-            return unexpected( Error{ ErrorType::ExternalFailure, "GetExitCodeProcess failed on the child process" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "GetExitCodeProcess failed on the child process" } );
         return static_cast<int32>( exitCode );
     }
 

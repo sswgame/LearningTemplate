@@ -30,12 +30,12 @@ SW_TEST_CASE( MarkupTokenTest, ReadsTokensInOrder )
         listToken.push_back( token );
     }
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listToken.size() ) );
-    SW_EXPECT_TRUE( listToken[0]._type == MarkupTokenType::Text && listToken[0]._text == "a" );
-    SW_EXPECT_TRUE( listToken[1]._type == MarkupTokenType::OpenTag && listToken[1]._name == "color" && listToken[1]._value == "#ff0000" );
-    SW_EXPECT_TRUE( listToken[2]._type == MarkupTokenType::Text && listToken[2]._text == "b" );
-    SW_EXPECT_TRUE( listToken[3]._type == MarkupTokenType::CloseTag && listToken[3]._name == "color" );
-    SW_EXPECT_TRUE( listToken[4]._type == MarkupTokenType::EscapedBracket );
-    SW_EXPECT_TRUE( listToken[5]._type == MarkupTokenType::Text && listToken[5]._text == "c [1] [" );
+    SW_EXPECT_TRUE( listToken[0]._type == MarkupToken::Type::Text && listToken[0]._text == "a" );
+    SW_EXPECT_TRUE( listToken[1]._type == MarkupToken::Type::OpenTag && listToken[1]._name == "color" && listToken[1]._value == "#ff0000" );
+    SW_EXPECT_TRUE( listToken[2]._type == MarkupToken::Type::Text && listToken[2]._text == "b" );
+    SW_EXPECT_TRUE( listToken[3]._type == MarkupToken::Type::CloseTag && listToken[3]._name == "color" );
+    SW_EXPECT_TRUE( listToken[4]._type == MarkupToken::Type::EscapedBracket );
+    SW_EXPECT_TRUE( listToken[5]._type == MarkupToken::Type::Text && listToken[5]._text == "c [1] [" );
     SW_EXPECT_EQUAL( markup.size(), offset );
 }
 

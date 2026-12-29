@@ -14,25 +14,6 @@
 
 namespace sw
 {
-    /** @brief 단위의 차원입니다. 같은 차원끼리만 바꿉니다. */
-    enum class ReflectUnitDimension : uint8
-    {
-        Length,
-        Angle,
-        Time,
-        Ratio,
-        Speed,
-        AngularSpeed,
-        Acceleration,
-        Frequency,
-        Mass,
-        Force,
-        Torque,
-        Impulse,
-        Temperature, ///< 색온도 · 온도(K) — 화이트 밸런스(`PostProcessSettings::_whiteTemperature`)
-        Luminance,   ///< 휘도(nits = cd/m²) — 화면 출력(`DisplayOutputDesc`)
-    };
-
 /**
  * @brief 단위 표의 행(종류, 철자, 차원, 기준 단위로의 배율)입니다. 열거 `ReflectUnitType` 와 표 `kArrReflectUnit` 가 이 한 목록에서 나와 순서가 어긋날 수 없다.
  * @details `PROPERTY( Units = … )`는 `deg`를 받지 않습니다. 도 단위 입력은 `Radians` · `EulerAngles`에서만 허용하며, 값은 라디안으로 저장합니다.
@@ -83,10 +64,29 @@ namespace sw
     /** @brief 단위 하나 — 종류 · 철자 · 차원 · 기준 단위로의 배율(값 × 배율 = 기준 단위 값). */
     struct ReflectUnit
     {
-        ReflectUnitType      _type;
-        const utf8*          _pName;
-        ReflectUnitDimension _dimension;
-        float64              _toBase;
+        /** @brief 단위의 차원입니다. 같은 차원끼리만 바꿉니다. */
+        enum class Dimension : uint8
+        {
+            Length,
+            Angle,
+            Time,
+            Ratio,
+            Speed,
+            AngularSpeed,
+            Acceleration,
+            Frequency,
+            Mass,
+            Force,
+            Torque,
+            Impulse,
+            Temperature, ///< 색온도 · 온도(K) — 화이트 밸런스(`PostProcessSettings::_whiteTemperature`)
+            Luminance,   ///< 휘도(nits = cd/m²) — 화면 출력(`DisplayOutputDesc`)
+        };
+
+        ReflectUnitType _type;
+        const utf8*     _pName;
+        Dimension       _dimension;
+        float64         _toBase;
 
         // 단위 표를 찾고 값을 바꿉니다.
         /** @brief 철자(대소문자 구분 — `m` 과 `M` 은 다른 단위다)로 단위를 찾습니다. 없으면 nullptr 입니다. */
@@ -117,7 +117,7 @@ namespace sw
 
     /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( type )` 가 `type - 1` 로 짚는다). */
     inline constexpr ReflectUnit kArrReflectUnit[] = {
-#define SW_REFLECT_UNIT_ROW( type, name, dimension, toBase ) { ReflectUnitType::type, name, ReflectUnitDimension::dimension, toBase },
+#define SW_REFLECT_UNIT_ROW( type, name, dimension, toBase ) { ReflectUnitType::type, name, ReflectUnit::Dimension::dimension, toBase },
         SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_ROW )
 #undef SW_REFLECT_UNIT_ROW
     };

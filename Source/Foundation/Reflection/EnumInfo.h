@@ -14,21 +14,21 @@ namespace sw
     struct EnumInfoDesc;
     struct EnumeratorEditorMetadata;
 
-    /** @brief 열거자 하나(이름 · 값 · 고정 글)입니다. `EnumInfo::_listEnumerator` 의 원소입니다. */
-    struct EnumeratorInfo
-    {
-        hashed_string _name;
-        int64         _value{ 0 };
-        /**
-         * @brief 열거자 이름과 철자가 다른 고정 글(`ENUMERATOR( Text = "viewer" )`)입니다. 적지 않은 열거형은 비어 있습니다.
-         * @details 이름처럼 intern 하지 않고 값으로 든다. `hashed_string` 은 대소문자를 가리지 않아 `"viewer"` 가 먼저 올라온 `"Viewer"` 의 철자로 읽힌다.
-         */
-        string _text{};
-    };
-
     /// @brief 등록된 enum 의 정보입니다. 이름과 값의 대응, Flags 여부, Invalid 와 Count 센티널을 담습니다.
     struct SW_API EnumInfo
     {
+        /** @brief 열거자 하나(이름 · 값 · 고정 글)입니다. `EnumInfo::_listEnumerator` 의 원소입니다. */
+        struct EnumeratorInfo
+        {
+            hashed_string _name;
+            int64         _value{ 0 };
+            /**
+             * @brief 열거자 이름과 철자가 다른 고정 글(`ENUMERATOR( Text = "viewer" )`)입니다. 적지 않은 열거형은 비어 있습니다.
+             * @details 이름처럼 intern 하지 않고 값으로 든다. `hashed_string` 은 대소문자를 가리지 않아 `"viewer"` 가 먼저 올라온 `"Viewer"` 의 철자로 읽힌다.
+             */
+            string _text{};
+        };
+
         static constexpr int32 kFlagTextReserve = 64;
 
         unordered_map<hashed_string, int64> _mapNameToValue; ///< 지금 열거자 이름만 담습니다. 옛 이름은 `_mapRedirectNameToValue` 에 있습니다

@@ -51,11 +51,11 @@ namespace sw
         {
             Table* pTable = findTable();
             if ( pTable == nullptr )
-                return unexpected( Error{ ErrorType::Unsupported, "the name pool is not up (names are declared after it starts)", fullName } );
+                return unexpected( Error{ Error::Type::Unsupported, "the name pool is not up (names are declared after it starts)", fullName } );
             const hashed_string internedName{ fullName };
             // 이름 풀은 빈 글 · "None"(대소문자 무시)을 빈 이름으로 돌려준다. 그대로 담으면 철자 "" 로 저장되어 다음 같은 선언이 AlreadyExists 로 깨진다.
             if ( internedName.empty() )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the name is empty or the reserved empty name 'None'", fullName } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the name is empty or the reserved empty name 'None'", fullName } );
             const uint64             id = hashName( fullName );
             const ScopedMemoryTag    poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
             UniqueLock<shared_mutex> lock{ pTable->_mutex };
@@ -64,10 +64,10 @@ namespace sw
             if ( bInserted == false && string_view( it->second._pName ) != fullName )
             {
                 const bool bSameName = StringUtil::equals( string_view( it->second._pName ), fullName, TextCase::IgnoreCase );
-                return unexpected( Error{ ErrorType::AlreadyExists, bSameName ? "the name is already declared with another spelling" : "the name shares a hash with another declared name", fullName } );
+                return unexpected( Error{ Error::Type::AlreadyExists, bSameName ? "the name is already declared with another spelling" : "the name shares a hash with another declared name", fullName } );
             }
             if ( bInserted == false && it->second._payload != payload )
-                return unexpected( Error{ ErrorType::AlreadyExists, "the name is already declared with another value", fullName } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "the name is already declared with another value", fullName } );
             return DeclaredNameResult<TName>{ DeclaredNameAccess::make<TName>( id, it->second._pName ), bInserted };
         }
 
@@ -192,14 +192,14 @@ namespace sw
                     for ( const auto& [id, entry] : pTable->_mapEntry )
                     {
                         if ( entry._parentID == name.getID() )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "the name still has declared children (remove them first)", name.getString() } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "the name still has declared children (remove them first)", name.getString() } );
                     }
                     pTable->_mapEntry.erase( it );
                     HashedStringPool::clearNativeNames( kDomainKey ); // 뺀 이름을 든 칸이 남지 않게 한다(드문 길이라 칸을 모두 비운다)
                     return {};
                 }
             }
-            return unexpected( Error{ ErrorType::NotFound, "the name is not declared", name.isValid() ? name.getString() : "" } );
+            return unexpected( Error{ Error::Type::NotFound, "the name is not declared", name.isValid() ? name.getString() : "" } );
         }
 
     private:

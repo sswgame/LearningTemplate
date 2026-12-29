@@ -107,7 +107,7 @@ namespace sw
         // 다시 채우는 `beginWrite` 가 앞 데이터그램을 지운다. 운영체제가 쓰지 않은 칸은 `commitWrite( 0 )`, 버리는 칸은 `secureZero` 다.
         for ( int32 attempt = 0; attempt < 4; ++attempt )
         {
-            SocketReceiveEntry arrEntry[PlatformSocketUtil::kMaxBatch];
+            PlatformSocketUtil::ReceiveEntry arrEntry[PlatformSocketUtil::kMaxBatch];
             for ( int32 index = 0; index < batchCount; ++index )
             {
                 arrEntry[index]._pBuffer    = pOut[index]._buffer.beginWrite( static_cast<size_t>( kNetMaxPacketSize ) + 1 );

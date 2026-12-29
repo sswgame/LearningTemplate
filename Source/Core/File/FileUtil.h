@@ -43,95 +43,15 @@ namespace sw
     };
 
     /**
-     * @brief 디렉터리 순회가 항목마다 넘기는 값입니다.
-     * @details `_path` 는 콜백 안에서만 유효합니다(순회가 버퍼 하나를 다시 씁니다). 남기려면 `string` 으로 복사하십시오.
-     */
-    struct FolderEntry
-    {
-        string_view _path;               ///< 순회 루트로 시작하는 `/` 구분 UTF-8 경로(대소문자는 디스크 그대로)
-        FileStat    _fileStat{};         ///< 파일의 크기 · 쓰기 시각 — 나열이 함께 준 값이라 파일마다 `tryGetFileStat` 를 묻지 않아도 된다. 폴더 · 파일이 아닌 것은 0 이다
-        bool        _bFolder{ false };   ///< 디렉터리면 true(링크는 가리키는 쪽 기준)
-        bool        _bReadOnly{ false }; ///< 쓰기 권한 없는 파일이면 true(나열이 준 값 — 폴더 지우기 검사가 파일마다 다시 묻지 않는다). 폴더는 false 다
-
-        /** @brief 항목의 디스크 경로입니다(순회가 끝난 뒤에도 들 사본). 순회 루트가 절대 경로라 늘 절대 경로다. */
-        [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _path ).value_or( AbsolutePath{} ); }
-    };
-
-    /**
-     * @brief 쓰기가 내용을 저장 장치까지 내릴지입니다(`FileWriteParams` 의 칸, 기본은 `Fast`).
-     * @details 다시 만들 수 있는 산출물(쿠킹 · 캐시 · 에셋)은 `Fast` 다 — 파일마다 fsync 하면 쿠킹이 느려진다. 다시 만들 수 없는 사용자 데이터(세이브 · 장치 키 ·
-     *          사용자 설정)는 `Durable` 이다. 언리얼 `FILEWRITE_*` 에는 없고, .NET `FileOptions.WriteThrough` · SQLite `synchronous=FULL` 과 같은 자리다.
-     */
-    enum class FileSyncMode : uint8
-    {
-        Fast,    ///< 이름 바꾸기까지만 — 전원이 나가면 내용이 비거나 쓰레기일 수 있다(프로세스가 죽는 것은 안전하다)
-        Durable, ///< 닫기 전 fsync · 바꾼 뒤 폴더 fsync — 전원이 나가도 옛 것이거나 새 것이다
-    };
-
-    /** @brief 원자적 쓰기가 만드는 파일의 권한입니다(`FileWriteParams` 의 칸, 기본은 `Default`). */
-    enum class FileCreateAccess : uint8
-    {
-        Default,   ///< 플랫폼 기본(POSIX 0666 & ~umask)
-        OwnerOnly, ///< 만들 때부터 소유자만(POSIX 0600). 비밀 파일
-    };
-
-    /** @brief 쓰기가 대상을 통째로 바꿔 끼울지 끝에 덧붙일지입니다(`FileWriteParams` 의 칸, 기본은 `Replace`). */
-    enum class FileWriteMode : uint8
-    {
-        Replace, ///< 같은 폴더의 임시 파일에 다 쓰고 원본과 바꿔 끼운다(원자적)
-        Append,  ///< 끝에 덧붙인다(없으면 만든다). 원자적이지 않아 끊기면 마지막 줄이 잘릴 수 있으므로 스풀 · 기록 파일에만 쓴다
-    };
-
-    /**
-     * @brief 실패를 오류 로그로 남길지입니다(바꿔 끼우는 쓰기 `FileWriteParams` · `AtomicFileWriter::commit` 의 기본은 `Log`, 셰이더 컴파일 준비의 DDC 적중만 보는 빠른 길은 `Quiet` — 못 풀면 느린 길이 같은 까닭을 한 번 남긴다).
+     * @brief 실패를 오류 로그로 남길지입니다(바꿔 끼우는 쓰기 `FileUtil::WriteParams` · `AtomicFileWriter::commit` 의 기본은 `Log`, 셰이더 컴파일 준비의 DDC 적중만 보는 빠른 길은 `Quiet` — 못 풀면 느린 길이 같은 까닭을 한 번 남긴다).
      * @details 결과(`Error` 의 종류)는 어느 쪽이든 같다. 같은 자리를 여러 쓰는 쪽이 다투는 것이 정상인 캐시(DDC · 에셋 훑기 캐시)만 `Quiet` 를 쓴다.
-     *          교체에 진 것(`ErrorType::Conflict`)은 그 자리를 다시 볼 일이라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
+     *          교체에 진 것(`Error::Type::Conflict`)은 그 자리를 다시 볼 일이라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
      *          쓰기 게이트의 거절은 `FileWritePolicy::validateWriteAllowed` 가 늘 남긴다.
      */
     enum class FailureLog : uint8
     {
         Log,   ///< 거절(읽기 전용) · 쓰기 실패 · 교체 실패를 오류로 남긴다
         Quiet, ///< 결과만 돌려준다
-    };
-
-    /**
-     * @brief `FileUtil::writeFile` 의 모드입니다. 기본값은 가장 흔한 쓰기(바꿔 끼우기 · `Fast` · 기본 권한)입니다.
-     * @details 안전과 관련된 칸(`FileSyncMode::Durable` · `FileCreateAccess::OwnerOnly`)은 부르는 쪽이 열거 이름을 적어야 켜진다.
-     *          덧붙이기 + 소유자 전용은 만드는 생성자가 없다. 덧붙이기는 임시 파일 없이 대상을 열어 쓰므로 만들 때 권한을 줄 자리가 없다.
-     *          언리얼 `FFileHelper::SaveStringToFile( …, EEncodingOptions, IFileManager*, uint32 WriteFlags )` 의 `WriteFlags`(`FILEWRITE_Append` …) 자리이고,
-     *          글 · 바이트는 언리얼처럼 이름(SaveStringToFile · SaveArrayToFile)이 아니라 인자 형식으로 가른다.
-     */
-    class FileWriteParams
-    {
-    public:
-        constexpr FileWriteParams() = default;
-        /** @brief 바꿔 끼우는 쓰기의 동기화 · 권한입니다. */
-        constexpr explicit FileWriteParams( const FileSyncMode sync, const FileCreateAccess access = FileCreateAccess::Default )
-            : _sync{ sync }, _access{ access } {}
-        /** @brief 놓는 방식과 동기화입니다(권한은 기본). */
-        constexpr explicit FileWriteParams( const FileWriteMode placement, const FileSyncMode sync = FileSyncMode::Fast )
-            : _placement{ placement }, _sync{ sync } {}
-        /** @brief 바꿔 끼우는 `Fast` 쓰기의 실패 로그입니다(덧붙이기는 쓰기 게이트 밖의 실패를 로그 없이 돌려준다). */
-        constexpr explicit FileWriteParams( const FailureLog failureLog )
-            : _failureLog{ failureLog } {}
-
-        constexpr FileWriteMode    getPlacement() const { return _placement; }
-        constexpr FileSyncMode     getSync() const { return _sync; }
-        constexpr FileCreateAccess getAccess() const { return _access; }
-        constexpr FailureLog       getFailureLog() const { return _failureLog; }
-
-    private:
-        FileWriteMode    _placement{ FileWriteMode::Replace };
-        FileSyncMode     _sync{ FileSyncMode::Fast };
-        FileCreateAccess _access{ FileCreateAccess::Default };
-        FailureLog       _failureLog{ FailureLog::Log };
-    };
-
-    /** @brief `FileUtil::tryGetFileStat` 이 무엇을 받는지입니다. */
-    enum class FileStatTarget : uint8
-    {
-        FileOnly,     ///< 일반 파일만(폴더는 false). 크기를 묻는 곳 대부분
-        FileOrFolder, ///< 폴더도 받는다(폴더의 크기는 플랫폼 값이라 쓰지 않는다). 폴더의 쓰기 시각을 묻는 곳
     };
 
     /** @brief 폴더 훑기가 하위 폴더로 들어갈지입니다(유니티 `SearchOption.TopDirectoryOnly` · `AllDirectories` 자리). */
@@ -187,9 +107,6 @@ namespace sw
         Folder, ///< 빈 폴더
     };
 
-    /** @brief 디렉터리 순회 콜백입니다. false 를 돌려주면 순회를 멈춥니다. */
-    using FolderEntryVisitFunction = bool ( * )( void* pContext, const FolderEntry& entry );
-
     // ------------------------------------------------------------------------------
     // 2) FileUtil — 디스크 I/O 와 현재 폴더 · 실행 파일에 묶인 경로 풀기(언리얼 `IFileManager` 자리, 경로 글은 `PathUtil` — `FPaths` 자리)
     //    전부 static. 성공/실패만 있는 입구는 `expected<void>`(실패 = `ExternalFailure` · 연산 이름 · 대상 경로, 까닭 로그는 입구가 남긴다)를 돌려준다
@@ -197,6 +114,90 @@ namespace sw
     /** @brief 디스크 I/O 를 하는 정적 함수 묶음입니다. */
     struct SW_API FileUtil
     {
+        /**
+         * @brief 디렉터리 순회가 항목마다 넘기는 값입니다.
+         * @details `_path` 는 콜백 안에서만 유효합니다(순회가 버퍼 하나를 다시 씁니다). 남기려면 `string` 으로 복사하십시오.
+         */
+        struct FolderEntry
+        {
+            string_view _path;               ///< 순회 루트로 시작하는 `/` 구분 UTF-8 경로(대소문자는 디스크 그대로)
+            FileStat    _fileStat{};         ///< 파일의 크기 · 쓰기 시각 — 나열이 함께 준 값이라 파일마다 `tryGetFileStat` 를 묻지 않아도 된다. 폴더 · 파일이 아닌 것은 0 이다
+            bool        _bFolder{ false };   ///< 디렉터리면 true(링크는 가리키는 쪽 기준)
+            bool        _bReadOnly{ false }; ///< 쓰기 권한 없는 파일이면 true(나열이 준 값 — 폴더 지우기 검사가 파일마다 다시 묻지 않는다). 폴더는 false 다
+
+            /** @brief 항목의 디스크 경로입니다(순회가 끝난 뒤에도 들 사본). 순회 루트가 절대 경로라 늘 절대 경로다. */
+            [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _path ).value_or( AbsolutePath{} ); }
+        };
+
+        /**
+         * @brief `FileUtil::writeFile` 의 모드입니다. 기본값은 가장 흔한 쓰기(바꿔 끼우기 · `Fast` · 기본 권한)입니다.
+         * @details 안전과 관련된 칸(`WriteParams::SyncMode::Durable` · `WriteParams::CreateAccess::OwnerOnly`)은 부르는 쪽이 열거 이름을 적어야 켜진다.
+         *          덧붙이기 + 소유자 전용은 만드는 생성자가 없다. 덧붙이기는 임시 파일 없이 대상을 열어 쓰므로 만들 때 권한을 줄 자리가 없다.
+         *          언리얼 `FFileHelper::SaveStringToFile( …, EEncodingOptions, IFileManager*, uint32 WriteFlags )` 의 `WriteFlags`(`FILEWRITE_Append` …) 자리이고,
+         *          글 · 바이트는 언리얼처럼 이름(SaveStringToFile · SaveArrayToFile)이 아니라 인자 형식으로 가른다.
+         */
+        class WriteParams
+        {
+        public:
+            /**
+             * @brief 쓰기가 내용을 저장 장치까지 내릴지입니다(`WriteParams` 의 칸, 기본은 `Fast`).
+             * @details 다시 만들 수 있는 산출물(쿠킹 · 캐시 · 에셋)은 `Fast` 다 — 파일마다 fsync 하면 쿠킹이 느려진다. 다시 만들 수 없는 사용자 데이터(세이브 · 장치 키 ·
+             *          사용자 설정)는 `Durable` 이다. 언리얼 `FILEWRITE_*` 에는 없고, .NET `FileOptions.WriteThrough` · SQLite `synchronous=FULL` 과 같은 자리다.
+             */
+            enum class SyncMode : uint8
+            {
+                Fast,    ///< 이름 바꾸기까지만 — 전원이 나가면 내용이 비거나 쓰레기일 수 있다(프로세스가 죽는 것은 안전하다)
+                Durable, ///< 닫기 전 fsync · 바꾼 뒤 폴더 fsync — 전원이 나가도 옛 것이거나 새 것이다
+            };
+
+            /** @brief 원자적 쓰기가 만드는 파일의 권한입니다(`WriteParams` 의 칸, 기본은 `Default`). */
+            enum class CreateAccess : uint8
+            {
+                Default,   ///< 플랫폼 기본(POSIX 0666 & ~umask)
+                OwnerOnly, ///< 만들 때부터 소유자만(POSIX 0600). 비밀 파일
+            };
+
+            /** @brief 쓰기가 대상을 통째로 바꿔 끼울지 끝에 덧붙일지입니다(`WriteParams` 의 칸, 기본은 `Replace`). */
+            enum class Mode : uint8
+            {
+                Replace, ///< 같은 폴더의 임시 파일에 다 쓰고 원본과 바꿔 끼운다(원자적)
+                Append,  ///< 끝에 덧붙인다(없으면 만든다). 원자적이지 않아 끊기면 마지막 줄이 잘릴 수 있으므로 스풀 · 기록 파일에만 쓴다
+            };
+
+            constexpr WriteParams()
+                : WriteParams{ SyncMode::Fast } {} // 기본 인자(`WriteParams{}`)로 쓰여 `= default` 를 쓸 수 없다 — 칸 기본값은 `FileUtil` 이 닫힌 뒤에야 풀린다
+            /** @brief 바꿔 끼우는 쓰기의 동기화 · 권한입니다. */
+            constexpr explicit WriteParams( const SyncMode sync, const CreateAccess access = CreateAccess::Default )
+                : _sync{ sync }, _access{ access } {}
+            /** @brief 놓는 방식과 동기화입니다(권한은 기본). */
+            constexpr explicit WriteParams( const Mode placement, const SyncMode sync = SyncMode::Fast )
+                : _placement{ placement }, _sync{ sync } {}
+            /** @brief 바꿔 끼우는 `Fast` 쓰기의 실패 로그입니다(덧붙이기는 쓰기 게이트 밖의 실패를 로그 없이 돌려준다). */
+            constexpr explicit WriteParams( const FailureLog failureLog )
+                : _failureLog{ failureLog } {}
+
+            constexpr Mode         getPlacement() const { return _placement; }
+            constexpr SyncMode     getSync() const { return _sync; }
+            constexpr CreateAccess getAccess() const { return _access; }
+            constexpr FailureLog   getFailureLog() const { return _failureLog; }
+
+        private:
+            Mode         _placement{ Mode::Replace };
+            SyncMode     _sync{ SyncMode::Fast };
+            CreateAccess _access{ CreateAccess::Default };
+            FailureLog   _failureLog{ FailureLog::Log };
+        };
+
+        /** @brief `FileUtil::tryGetFileStat` 이 무엇을 받는지입니다. */
+        enum class StatTarget : uint8
+        {
+            FileOnly,     ///< 일반 파일만(폴더는 false). 크기를 묻는 곳 대부분
+            FileOrFolder, ///< 폴더도 받는다(폴더의 크기는 플랫폼 값이라 쓰지 않는다). 폴더의 쓰기 시각을 묻는 곳
+        };
+
+        /** @brief 디렉터리 순회 콜백입니다. false 를 돌려주면 순회를 멈춥니다. */
+        using FolderEntryVisitFunction = bool ( * )( void* pContext, const FolderEntry& entry );
+
         static constexpr uint32 kDefaultUniquePathAttempts = 1000; ///< `reserveUniquePath` 가 번호를 붙여 보는 횟수의 기본값
 
         /** @brief rootDir 기준 상대 경로를 만듭니다. */
@@ -292,7 +293,7 @@ namespace sw
          * @details 실패를 0 크기 · 0 시각으로 돌려주지 않는다(빈 파일과 구별된다). 시각은 같은 기계 · 같은 플랫폼 안에서만 비교합니다. 파일을 여는 것보다
          *          쌉니다(이 PC 에서 열기는 ~200 us, 이 조회는 ~75 us 입니다. 둘 다 필터 드라이버를 거칩니다). 언리얼 `IFileManager::GetStatData` 자리.
          */
-        [[nodiscard]] static bool tryGetFileStat( const DiskPath& fileName, FileStat& outStat, FileStatTarget target = FileStatTarget::FileOnly );
+        [[nodiscard]] static bool tryGetFileStat( const DiskPath& fileName, FileStat& outStat, StatTarget target = StatTarget::FileOnly );
         /**
          * @brief 이 프로세스가 파일 · 폴더를 만들었거나 바꿔 끼운 횟수입니다(`writeFile` · `copyFile` 이 성공할 때, `ensureFolderExists` 가 폴더를 만들 때마다 오릅니다).
          * @details "없는 파일" 을 기억하는 캐시(`AssetPaths`)가 이 값이 바뀌면 기억을 버립니다. 파일이 생겼는데 옛 "없음" 을 돌려주지 않게 한다. 이 값을 보는 쪽은
@@ -349,19 +350,19 @@ namespace sw
         static AbsolutePath getTempFolder();
         /**
          * @brief 바이트를 파일에 씁니다(쓰기 입구는 이것과 글 판 하나). 모드는 @p params 이고 기본은 원자적 바꿔 끼우기 · `Fast` · 기본 권한입니다.
-         * @details 바꿔 끼우기(`FileWriteMode::Replace`)는 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼운다. 실패하면(디스크 가득 · 잠김 · 도중 종료)
+         * @details 바꿔 끼우기(`WriteParams::Mode::Replace`)는 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼운다. 실패하면(디스크 가득 · 잠김 · 도중 종료)
          *          원본은 그대로 남고 반쯤 쓴 파일이 남지 않는다. 바꿔 끼우는 바이트 쓰기는 빈 내용(0 바이트)을 실패로 본다.
-         *          `FileSyncMode::Durable` 은 바꿔 끼우기 전에 내용을, 뒤에 폴더 항목을 저장 장치까지 내린다(덧붙이기는 돌아오기 전에 내용을, 새 파일이면 폴더 항목도).
+         *          `WriteParams::SyncMode::Durable` 은 바꿔 끼우기 전에 내용을, 뒤에 폴더 항목을 저장 장치까지 내린다(덧붙이기는 돌아오기 전에 내용을, 새 파일이면 폴더 항목도).
          *          다시 만들 수 없는 사용자 데이터(세이브 슬롯 · 장치 키 · 사용자 설정 · 되돌리기 기록)만 켠다. 파일마다 fsync 비용(수 ms)이 든다.
-         *          `FileCreateAccess::OwnerOnly` 는 임시 파일을 만들 때부터 소유자만 읽고 쓰게 연다(POSIX `open( O_CREAT | O_EXCL, 0600 )`, 비밀 파일 — 장치 키).
+         *          `WriteParams::CreateAccess::OwnerOnly` 는 임시 파일을 만들 때부터 소유자만 읽고 쓰게 연다(POSIX `open( O_CREAT | O_EXCL, 0600 )`, 비밀 파일 — 장치 키).
          *          쓴 뒤 `chmod` 로 줄이면 그 사이 다른 사용자가 파일을 열어 둘 수 있다. Windows 는 사용자 프로필 폴더의 상속 ACL 을 따른다(비밀은 DPAPI 로 이 사용자에게만 풀린다).
          *          없는 부모 폴더는 만듭니다(쓰기 입구 모두 — `AtomicFileWriter` 도). 부르는 쪽이 먼저 만들지 않는다.
          *          실패의 종류: 쓰기 게이트 · 읽기 전용 대상의 거절은 `AccessDenied`, 교체에 졌으면(다른 프로세스 · 스레드가 대상을 쥐고 있거나 막 바꿨다) `Conflict`,
          *          그 밖(디스크 가득 · 권한 · 빈 내용)은 `ExternalFailure` 다. 로그는 `FailureLog` 칸이 정한다.
          */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, vector_reference<const uint8> bytes, FileWriteParams params = FileWriteParams{} );
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, vector_reference<const uint8> bytes, WriteParams params = WriteParams{} );
         /** @brief UTF-8 글을 파일에 씁니다. 모드 · 결과는 바이트 판과 같고, 빈 글은 빈 파일(덧붙이기면 할 일 없음)로 성공입니다. */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteParams params = FileWriteParams{} );
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, WriteParams params = WriteParams{} );
         /**
          * @brief 파일의 @p range 를 outBytes 에 담습니다(기본은 파일 전체).
          * @details 구간이 파일 끝을 넘거나(`ByteRange::tryResolveSize`) 잰 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) 실패입니다. 끝까지 조각으로 읽는 쪽은 파일 크기로 마지막 조각을 줄인다.
