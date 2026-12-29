@@ -8,7 +8,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Process/JobObjectLimit.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
 #include "Core/String/FormatString.h"
@@ -28,6 +27,24 @@ namespace sw
             static constexpr int32 kShellExecuteErrorLimit       = 32;  ///< ShellExecute 는 이 값 이하를 오류 코드로 돌려준다(옛 계약)
             static constexpr int32 kInputPollTimeoutMilliseconds = 100; ///< 멈춤 요청을 다시 보는 간격
             static constexpr int32 kConsoleRecordBatch           = 64;
+            /** @brief 읽는 동안 다른 스레드가 값을 바꿔 길이가 달라지면 다시 읽는 횟수의 상한입니다. */
+            static constexpr uint32 kMaxEnvironmentReadAttempts = 4;
+
+            /** @brief 이 프로세스가 든 Job Object 의 CPU 속도 제한(`CpuRate` 단위)입니다. 상한이 걸려 있지 않거나 읽지 못하면 0 입니다. */
+            static uint32 readJobCPURate()
+            {
+                JOBOBJECT_CPU_RATE_CONTROL_INFORMATION rateControl{};
+                if ( QueryInformationJobObject( nullptr, JobObjectCpuRateControlInformation, &rateControl, sizeof( rateControl ), nullptr ) == FALSE )
+                    return 0;
+                // 무게 기반(WEIGHT_BASED)은 다른 Job 과 나눌 비중일 뿐 상한이 아니라 건너뛴다
+                constexpr DWORD kHardCap    = JOB_OBJECT_CPU_RATE_CONTROL_ENABLE | JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP;
+                constexpr DWORD kMinMaxRate = JOB_OBJECT_CPU_RATE_CONTROL_ENABLE | JOB_OBJECT_CPU_RATE_CONTROL_MIN_MAX_RATE;
+                if ( ( rateControl.ControlFlags & kHardCap ) == kHardCap )
+                    return rateControl.CpuRate;
+                if ( ( rateControl.ControlFlags & kMinMaxRate ) == kMinMaxRate )
+                    return rateControl.MaxRate;
+                return 0;
+            }
 
             /** @brief 절대 경로 실행 파일을 `CreateProcessW` 의 응용 프로그램 이름(UTF-16, 구분자 `\`)으로 바꿉니다. */
             static wstring toApplicationName( const string& executable )
@@ -38,11 +55,11 @@ namespace sw
             }
 
             /**
-             * @brief 명령의 실행 파일을 `CreateProcessW` 의 응용 프로그램 이름(전체 경로)으로 정합니다. 이름 명령은 `ProcessCommand::findInSearchPath` 로 찾습니다. 못 찾으면 빈 글입니다.
+             * @brief 명령의 실행 파일을 `CreateProcessW` 의 응용 프로그램 이름(전체 경로)으로 정합니다. 이름 명령은 `Process::Command::findInSearchPath` 로 찾습니다. 못 찾으면 빈 글입니다.
              * @details 응용 프로그램 이름 없이 명령줄만 주면 `CreateProcessW` 는 실행 파일 폴더 → 작업 폴더 → 시스템 폴더 → PATH 순으로 찾는다(작업 폴더의 `git.exe` 가 먼저 돈다).
              *          확장자가 없으면 `.exe` 를 붙인다(`CreateProcessW` 와 같은 규칙).
              */
-            static wstring resolveApplicationName( const ProcessCommand& command )
+            static wstring resolveApplicationName( const Process::Command& command )
             {
                 if ( command._bSearchPath == false )
                     return toApplicationName( command._executable );
@@ -54,7 +71,7 @@ namespace sw
                 string pathValue;
                 if ( Process::tryReadEnvironmentNonEmpty( "PATH", pathValue ) == false )
                     return {};
-                const string fullPath = ProcessCommand::findInSearchPath( candidate, pathValue, []( const string& path )
+                const string fullPath = Process::Command::findInSearchPath( candidate, pathValue, []( const string& path )
                 {
                     const DWORD attributes = GetFileAttributesW( StringUtil::utf8ToUTF16( path.c_str() ).c_str() );
                     return attributes != INVALID_FILE_ATTRIBUTES && ( attributes & FILE_ATTRIBUTE_DIRECTORY ) == 0;
@@ -113,7 +130,7 @@ namespace sw
              * @details 이름은 대소문자를 가리지 않고 같게 본다(Windows 규칙). 블록은 이름 순(대소문자 무시)으로 정렬한다(`CreateProcessW` 문서가 권하는 모양).
              *          이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
              */
-            static void makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
+            static void makeEnvironmentBlock( const vector<Process::EnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
             {
                 vector<EnvironmentLine> listLine;
                 LPWCH                   pBase = GetEnvironmentStringsW();
@@ -125,7 +142,7 @@ namespace sw
                     }
                     FreeEnvironmentStringsW( pBase );
                 }
-                for ( const ProcessEnvironmentEntry& entry : listEntry )
+                for ( const Process::EnvironmentEntry& entry : listEntry )
                 {
                     const wstring upperName = StringUtil::toUpper( StringUtil::utf8ToUTF16( entry._name.c_str() ).c_str() );
                     VectorUtil::removeIf( listLine, [&upperName]( const EnvironmentLine& line )
@@ -326,9 +343,6 @@ namespace sw
                 echo( hOutput, arrUnit, static_cast<DWORD>( completeCount ) );
             }
         };
-
-        /** @brief 읽는 동안 다른 스레드가 값을 바꿔 길이가 달라지면 다시 읽는 횟수의 상한입니다. */
-        constexpr uint32 kMaxEnvironmentReadAttempts = 4;
     } // namespace
 
     void Process::shutdown()
@@ -341,13 +355,13 @@ namespace sw
         // POSIX 와 같은 계약 — 도는 자식은 `_releaseMode` 대로 죽이거나 끝날 때까지 기다린 뒤 놓는다(Windows 는 좀비가 없지만 두 플랫폼이 같은 일을 한다).
         if ( _pNativeHandle != nullptr && WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), 0 ) == WAIT_TIMEOUT )
         {
-            if ( _releaseMode == ProcessReleaseMode::Terminate || _bEndWithParent ) // 부모와 함께 끝낼 자식은 기다리지 않고 트리째 끝낸다 — POSIX 와 같은 순서
+            if ( _releaseMode == ReleaseMode::Terminate || _bEndWithParent ) // 부모와 함께 끝낼 자식은 기다리지 않고 트리째 끝낸다 — POSIX 와 같은 순서
             {
                 (void)terminate();
             }
             else
             {
-                SW_LOG_WARNING_ID( "Process.WaitingOnRelease", "Releasing a running child (pid %#) - waiting for it to exit; call terminate() first or launch with ProcessReleaseMode::Terminate",
+                SW_LOG_WARNING_ID( "Process.WaitingOnRelease", "Releasing a running child (pid %#) - waiting for it to exit; call terminate() first or launch with Process::ReleaseMode::Terminate",
                                    _processID.load() );
             }
             (void)WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), INFINITE );
@@ -364,7 +378,7 @@ namespace sw
         _bEndWithParent = false;
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessParams& params )
+    bool Process::launch( const Command& command, const Params& params )
     {
         using Internal = WindowsProcessInternal;
         shutdown();
@@ -429,7 +443,7 @@ namespace sw
         // 부모와 함께 끝낼 자식은 Job 의 마지막 핸들이 닫힐 때 트리째 끝낸다 — 이 프로세스가 죽으면 OS 가 핸들을 닫는다(감사 E-15). 걸지 못하면 띄우지 않는다(고아를 남기지 않는다).
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
         limit.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        const bool bLimitSet                   = params._bEndWithParent == false || ( job.isValid() && SetInformationJobObject( job.get(), JobObjectExtendedLimitInformation, &limit, sizeof( limit ) ) != FALSE );
+        const bool bLimitSet                   = params._bEndWithParent == SW_FALSE || ( job.isValid() && SetInformationJobObject( job.get(), JobObjectExtendedLimitInformation, &limit, sizeof( limit ) ) != FALSE );
         const bool bJobReady                   = job.isValid() && bLimitSet;
         if ( bJobReady == false || AssignProcessToJobObject( job.get(), process.get() ) == FALSE )
         {
@@ -454,7 +468,7 @@ namespace sw
         return true;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
+    optional<Process::DetachedID> Process::launchDetached( const Command& command, const Params& params )
     {
         if ( validateDetachedLaunchRequest( command, params ) == false )
             return nullopt;
@@ -478,10 +492,10 @@ namespace sw
         // 분리 실행은 핸들을 들지 않는다. 돌아가면서 닫는다(스레드 → 프로세스)
         const ScopedWindowsHandle process{ pi.hProcess };
         const ScopedWindowsHandle thread{ pi.hThread };
-        return DetachedProcessID{ static_cast<uint32>( pi.dwProcessId ) };
+        return Process::DetachedID{ static_cast<uint32>( pi.dwProcessId ) };
     }
 
-    bool Process::waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds )
+    bool Process::waitForDetachedExit( DetachedID id, uint32 timeoutMilliseconds )
     {
         const ScopedWindowsHandle process{ OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>( id._value ) ) };
         if ( process.isValid() == false )
@@ -646,7 +660,8 @@ namespace sw
         // Job 의 친화도 한도는 프로세스 친화도 마스크에 이미 들어 있어 따로 읽지 않는다
         if ( count == 0 )
             count = std::thread::hardware_concurrency();
-        const optional<uint32> jobLimit = JobObjectLimit::readProcessorLimit();
+        // CPU 속도 제한의 비율은 프로세서 그룹을 모두 합친 기계 전체의 몫이다
+        const optional<uint32> jobLimit = JobObjectLimit::findProcessorLimit( WindowsProcessInternal::readJobCPURate(), static_cast<uint32>( GetActiveProcessorCount( ALL_PROCESSOR_GROUPS ) ) );
         if ( jobLimit.has_value() && *jobLimit < count )
             count = *jobLimit;
         return count == 0 ? 1 : count;
@@ -654,7 +669,21 @@ namespace sw
 
     optional<uint64> Process::readMemoryLimit()
     {
-        return JobObjectLimit::readMemoryLimit();
+        // 핸들 nullptr 는 이 프로세스가 든 Job 이다. Job 밖이면 실패하거나 한도 표지가 비어 있다.
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
+        if ( QueryInformationJobObject( nullptr, JobObjectExtendedLimitInformation, &limit, sizeof( limit ), nullptr ) == FALSE )
+            return nullopt;
+        optional<uint64> smallest;
+        const DWORD      flags = limit.BasicLimitInformation.LimitFlags;
+        if ( ( flags & JOB_OBJECT_LIMIT_PROCESS_MEMORY ) != 0 && limit.ProcessMemoryLimit != 0 )
+            smallest = static_cast<uint64>( limit.ProcessMemoryLimit );
+        // Job 전체 한도도 이 프로세스 하나가 넘을 수 없다(.NET GC 도 둘 중 작은 쪽을 쓴다)
+        if ( ( flags & JOB_OBJECT_LIMIT_JOB_MEMORY ) != 0 && limit.JobMemoryLimit != 0 )
+        {
+            const uint64 jobBytes = static_cast<uint64>( limit.JobMemoryLimit );
+            smallest              = smallest.has_value() ? MathUtil::min( *smallest, jobBytes ) : jobBytes;
+        }
+        return smallest;
     }
 
     bool Process::isDebuggerPresent()
@@ -672,7 +701,7 @@ namespace sw
         if ( isValidEnvironmentName( name ) == false )
             return false;
         const wstring wideName = StringUtil::utf8ToUTF16( string{ name }.c_str() );
-        for ( uint32 attempt = 0; attempt < kMaxEnvironmentReadAttempts; ++attempt )
+        for ( uint32 attempt = 0; attempt < WindowsProcessInternal::kMaxEnvironmentReadAttempts; ++attempt )
         {
             // 값이 빈 변수도 0 을 돌려준다 — 오류 코드를 먼저 지워 "없음"(ERROR_ENVVAR_NOT_FOUND)과 가른다.
             SetLastError( ERROR_SUCCESS );

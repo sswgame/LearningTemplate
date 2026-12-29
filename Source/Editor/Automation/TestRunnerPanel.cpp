@@ -284,8 +284,8 @@ namespace sw::editor
             {
                 const string& scenarioPath = _scenarios.getSelectedScenario();
                 // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateFolder`).
-                const string         backendArgument = makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
-                const ProcessCommand command         = ProcessCommand::forEngineChild(
+                const string           backendArgument = makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
+                const Process::Command command         = Process::Command::forEngineChild(
                     editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
                 if ( _pJob->request( command, getBinFolder() ) )
                 {
@@ -319,8 +319,8 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
         {
             // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
-            // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
-            const ProcessCommand command = ProcessCommand::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
+            // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(Process::Command::forEngineChild)
+            const Process::Command command = Process::Command::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
             if ( _pJob->request( command, getBinFolder() ) )
             {
                 _externalRunType = ExternalRunType::UnitTestRun;

@@ -8,6 +8,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Path/PathRules.h"
@@ -17,93 +18,214 @@
 #include "Core/Time/WallClock.h"
 
 #include <cstdio>
+#include <limits>
 
 namespace sw
 {
     namespace
     {
-        constexpr int32 kProcessSessionTextCapacity = 24;
-
-        /**
-         * @brief 인자 하나를 CommandLineToArgvW(= MSVC C 런타임) 규칙으로 인용해 붙입니다.
-         * @details 공백 · 따옴표가 없으면 그대로 붙인다. 있으면 큰따옴표로 감싸고, 따옴표 앞의 역슬래시 n 개는 2n+1 개(따옴표를 글자로),
-         *          닫는 따옴표 앞의 역슬래시 n 개는 2n 개로 늘린다. 다른 글자 앞의 역슬래시는 그대로다(`C:\a b\` 같은 경로가 깨지지 않는다).
-         *          `& | < > ^` 가 든 인자도 감싼다 — 표준 규칙으로는 필요 없지만 자식이 `cmd.exe /c` 이면 따옴표 밖의 그 글자가 명령을 나눈다(`code.cmd` 를 띄우는 IDE 열기).
-         *          `%` 는 따옴표 안에서도 cmd 가 펼치므로 막지 못한다 — cmd 를 실행 파일로 고르는 쪽이 바깥 글의 `%` 를 거절한다(IDE 열기 `EditorSourceLocation::makeOpenCommand`).
-         */
-        void appendQuotedProcessArgument( string_view argument, string& inoutLine )
+        struct ProcessInternal
         {
-            const bool bNeedsQuotes = argument.empty() || argument.find_first_of( " \t\n\v\"&|<>^" ) != string_view::npos;
-            if ( bNeedsQuotes == false )
+            static constexpr int32 kSessionTextCapacity = 24;
+
+            /**
+             * @brief 인자 하나를 CommandLineToArgvW(= MSVC C 런타임) 규칙으로 인용해 붙입니다.
+             * @details 공백 · 따옴표가 없으면 그대로 붙인다. 있으면 큰따옴표로 감싸고, 따옴표 앞의 역슬래시 n 개는 2n+1 개(따옴표를 글자로),
+             *          닫는 따옴표 앞의 역슬래시 n 개는 2n 개로 늘린다. 다른 글자 앞의 역슬래시는 그대로다(`C:\a b\` 같은 경로가 깨지지 않는다).
+             *          `& | < > ^` 가 든 인자도 감싼다 — 표준 규칙으로는 필요 없지만 자식이 `cmd.exe /c` 이면 따옴표 밖의 그 글자가 명령을 나눈다(`code.cmd` 를 띄우는 IDE 열기).
+             *          `%` 는 따옴표 안에서도 cmd 가 펼치므로 막지 못한다 — cmd 를 실행 파일로 고르는 쪽이 바깥 글의 `%` 를 거절한다(IDE 열기 `EditorSourceLocation::makeOpenCommand`).
+             */
+            static void appendQuotedArgument( string_view argument, string& inoutLine )
             {
-                inoutLine += argument;
-                return;
-            }
-            inoutLine += '"';
-            size_t backslashCount = 0;
-            for ( const utf8 character : argument )
-            {
-                if ( character == '\\' )
+                const bool bNeedsQuotes = argument.empty() || argument.find_first_of( " \t\n\v\"&|<>^" ) != string_view::npos;
+                if ( bNeedsQuotes == false )
                 {
-                    ++backslashCount;
-                    continue;
+                    inoutLine += argument;
+                    return;
                 }
-                inoutLine.append( character == '"' ? backslashCount * 2 + 1 : backslashCount, '\\' );
-                inoutLine += character;
-                backslashCount = 0;
+                inoutLine += '"';
+                size_t backslashCount = 0;
+                for ( const utf8 character : argument )
+                {
+                    if ( character == '\\' )
+                    {
+                        ++backslashCount;
+                        continue;
+                    }
+                    inoutLine.append( character == '"' ? backslashCount * 2 + 1 : backslashCount, '\\' );
+                    inoutLine += character;
+                    backslashCount = 0;
+                }
+                inoutLine.append( backslashCount * 2, '\\' );
+                inoutLine += '"';
             }
-            inoutLine.append( backslashCount * 2, '\\' );
-            inoutLine += '"';
-        }
 
-        /** @brief 세션 ID 글자입니다(16 자리 16진수 + 널). */
-        struct ProcessSessionText
-        {
-            utf8 _arrText[kProcessSessionTextCapacity]{};
+            /** @brief 세션 ID 글자입니다(16 자리 16진수 + 널). */
+            struct SessionText
+            {
+                utf8 _arrText[kSessionTextCapacity]{};
+            };
+
+            /**
+             * @brief 시각과 난수를 섞은 16진수 세션 ID 를 새로 만듭니다.
+             * @details GUID API 를 쓰지 않는다 — 플랫폼마다 헤더가 다르고, 여기서 필요한 것은 "이 실행을 다른 실행과 구분하는 것" 뿐이다.
+             */
+            static SessionText makeSessionText()
+            {
+                const uint64 nowTicks    = static_cast<uint64>( MonotonicClock::now().count() );
+                const uint64 wallSeconds = static_cast<uint64>( WallClock::nowUnixMilliseconds().count() );
+                const uint64 mixed       = nowTicks ^ ( wallSeconds << 16 ) ^ SecureRandom::nextUint64();
+
+                SessionText session{};
+                CharUtil::writeHexDigits( session._arrText, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
+                return session;
+            }
+
+            /** @brief 컨트롤 그룹에서 한 컨트롤러의 그룹 자리입니다. */
+            struct ControlGroupLocation
+            {
+                string_view _mount;              ///< 마운트 뿌리 폴더
+                string_view _group;              ///< `/proc/self/cgroup` 에 적힌 그룹 경로
+                bool        _bVersion1{ false }; ///< v1 줄에서 찾았다
+            };
+
+            /** @brief @p procSelfText 에서 컨트롤러 @p controller 의 v1 줄을 먼저, 없으면 v2 `0::` 줄을 찾습니다. 둘 다 없으면 비어 있다. */
+            static optional<ControlGroupLocation> findControlGroupLocation( string_view procSelfText, string_view controller, string_view versionOneMount )
+            {
+                bool        bVersion1 = false;
+                bool        bVersion2 = false;
+                string_view group;
+                StringUtil::forEachLine( procSelfText, [&bVersion1, &bVersion2, &group, controller]( string_view line )
+                {
+                    string_view hierarchyID;
+                    string_view rest;
+                    string_view controllerList;
+                    string_view path;
+                    if ( StringUtil::trySplitOnce( line, ':', hierarchyID, rest ) == false || StringUtil::trySplitOnce( rest, ':', controllerList, path ) == false )
+                        return true;
+                    if ( controllerList.empty() )
+                    {
+                        bVersion2 = bVersion2 || hierarchyID == "0";
+                        group     = hierarchyID == "0" ? path : group;
+                        return true;
+                    }
+                    bool bFound = false;
+                    StringUtil::forEachToken( controllerList, ",", [&bFound, controller]( string_view name )
+                    { bFound = bFound || name == controller; } );
+                    if ( bFound )
+                    {
+                        bVersion1 = true;
+                        group     = path;
+                    }
+                    return bFound == false; // v1 줄을 찾으면 뒤의 v2 줄을 보지 않는다
+                } );
+                if ( bVersion1 == false && bVersion2 == false )
+                    return nullopt;
+                return ControlGroupLocation{ bVersion1 ? versionOneMount : string_view( "/sys/fs/cgroup" ), group, bVersion1 };
+            }
+
+            /** @brief 제 그룹부터 마운트 뿌리까지 폴더 경로마다 @p visit( const string& folderPath ) 를 부릅니다(부모 그룹의 한도도 이 프로세스에 걸린다). */
+            template <typename TVisit>
+            static void forEachFolderUpward( const ControlGroupLocation& location, const TVisit& visit )
+            {
+                const auto visitAt = [&location, &visit]( string_view folder )
+                {
+                    string folderPath( location._mount );
+                    if ( folder.empty() == false )
+                    {
+                        folderPath += '/';
+                        folderPath += folder;
+                    }
+                    visit( folderPath );
+                };
+                const string_view relative = StringUtil::trim( location._group, "/" );
+                if ( relative.empty() == false )
+                {
+                    visitAt( relative );
+                    PathRules::forEachAncestorFolder( relative, visitAt );
+                }
+                visitAt( {} );
+            }
+
+            /** @brief 폴더 @p folderPath 의 파일 @p fileName 을 @p readFile 로 읽은 글입니다(앞뒤 공백을 뗀다). 못 읽으면 비어 있다. */
+            template <typename TReadFile>
+            static optional<string> readControlGroupValue( const TReadFile& readFile, const string& folderPath, string_view fileName )
+            {
+                string filePath( folderPath );
+                filePath += '/';
+                filePath += fileName;
+                string text;
+                if ( readFile( filePath, text ) != ReadResult::Read )
+                    return nullopt;
+                return string( StringUtil::trim( text ) );
+            }
+
+            /** @brief 양의 정수 글이면 그 값입니다. `max` · `-1` · 0 · 수가 아닌 글은 비어 있다(제한 없음 · 깨진 값은 건너뛴다). */
+            static optional<uint64> parsePositive( string_view text )
+            {
+                int64 value = 0;
+                if ( StringUtil::parseInt64( StringUtil::trim( text ), value ) == false || value <= 0 )
+                    return nullopt;
+                return static_cast<uint64>( value );
+            }
+
+            /** @brief 그룹 하나의 CPU 몫을 올림한 프로세서 수입니다. 제한이 없거나 못 읽으면 비어 있다. */
+            template <typename TReadFile>
+            static optional<uint64> readProcessorCeiling( const TReadFile& readFile, const ControlGroupLocation& location, const string& folderPath )
+            {
+                optional<uint64> quota;
+                optional<uint64> period;
+                if ( location._bVersion1 )
+                {
+                    const optional<string> quotaText  = readControlGroupValue( readFile, folderPath, "cpu.cfs_quota_us" );
+                    const optional<string> periodText = readControlGroupValue( readFile, folderPath, "cpu.cfs_period_us" );
+                    quota                             = quotaText.and_then( parsePositive );
+                    period                            = periodText.and_then( parsePositive );
+                }
+                else
+                {
+                    const optional<string> maxText = readControlGroupValue( readFile, folderPath, "cpu.max" );
+                    string_view            quotaText;
+                    string_view            periodText;
+                    if ( maxText.has_value() && StringUtil::trySplitOnce( *maxText, ' ', quotaText, periodText ) )
+                    {
+                        quota  = parsePositive( quotaText );
+                        period = parsePositive( periodText );
+                    }
+                }
+                if ( quota.has_value() == false || period.has_value() == false )
+                    return nullopt;
+                return *quota / *period + ( *quota % *period != 0 ? 1 : 0 );
+            }
         };
-
-        /**
-         * @brief 시각과 난수를 섞은 16진수 세션 ID 를 새로 만듭니다.
-         * @details GUID API 를 쓰지 않는다 — 플랫폼마다 헤더가 다르고, 여기서 필요한 것은 "이 실행을 다른 실행과 구분하는 것" 뿐이다.
-         */
-        ProcessSessionText makeProcessSessionText()
-        {
-            const uint64 nowTicks    = static_cast<uint64>( MonotonicClock::now().count() );
-            const uint64 wallSeconds = static_cast<uint64>( WallClock::nowUnixMilliseconds().count() );
-            const uint64 mixed       = nowTicks ^ ( wallSeconds << 16 ) ^ SecureRandom::nextUint64();
-
-            ProcessSessionText session{};
-            CharUtil::writeHexDigits( session._arrText, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
-            return session;
-        }
     } // namespace
 
-    ProcessCommand::ProcessCommand()
+    Process::Command::Command()
         : _executable{}
         , _listArgument{}
         , _bSearchPath{ SW_FALSE }
     {
     }
 
-    ProcessCommand ProcessCommand::at( const AbsolutePath& executable, vector<string> listArgument )
+    Process::Command Process::Command::at( const AbsolutePath& executable, vector<string> listArgument )
     {
-        ProcessCommand command;
+        Command command;
         command._executable   = executable.str();
         command._listArgument = std::move( listArgument );
         command._bSearchPath  = SW_FALSE;
         return command;
     }
 
-    ProcessCommand ProcessCommand::fromSearchPath( string_view executableName, vector<string> listArgument )
+    Process::Command Process::Command::fromSearchPath( string_view executableName, vector<string> listArgument )
     {
-        ProcessCommand command;
+        Command command;
         command._executable   = string{ executableName };
         command._listArgument = std::move( listArgument );
         command._bSearchPath  = SW_TRUE;
         return command;
     }
 
-    string ProcessCommand::findInSearchPath( string_view fileName, string_view searchPath, bool ( *isExecutableFile )( const string& path ) )
+    string Process::Command::findInSearchPath( string_view fileName, string_view searchPath, bool ( *isExecutableFile )( const string& path ) )
     {
 #if defined( SW_PLATFORM_WINDOWS )
         static constexpr string_view kSeparator   = ";";
@@ -132,17 +254,44 @@ namespace sw
         return found;
     }
 
-    string ProcessCommand::toCommandLine() const
+    string Process::Command::toCommandLine() const
     {
         // 첫 토큰(실행 파일)은 CommandLineToArgvW 가 역슬래시를 풀지 않고 따옴표만 본다 — Windows 경로에는 따옴표가 없으므로 같은 함수로 감싸도 같다.
         string line;
-        appendQuotedProcessArgument( _executable, line );
+        ProcessInternal::appendQuotedArgument( _executable, line );
         for ( const string& argument : _listArgument )
         {
             line += ' ';
-            appendQuotedProcessArgument( argument, line );
+            ProcessInternal::appendQuotedArgument( argument, line );
         }
         return line;
+    }
+
+    // ------------------------------------------------------------------------------
+    // 엔진 자식 명령
+    // ------------------------------------------------------------------------------
+    Process::Command Process::Command::forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> listArgument )
+    {
+        if ( executablePath.empty() )
+            return {};
+        if ( parent.isAutomatedRun() )
+        {
+            StringBuilder<constant::buffer::kMax64> unattended;
+            unattended.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
+            VectorUtil::addUnique( listArgument, unattended.toString() );
+        }
+        return at( executablePath, std::move( listArgument ) );
+    }
+
+    Process::Params::Params()
+        : _workingFolder{}
+        , _bCreateWindow{ SW_FALSE }
+        , _bPipeStandardInput{ SW_FALSE }
+        , _bNewProcessGroup{ SW_FALSE }
+        , _bEndWithParent{ SW_FALSE }
+        , _listEnvironment{}
+        , _releaseMode{ ReleaseMode::WaitForExit }
+    {
     }
 
     Process::Process()
@@ -153,7 +302,7 @@ namespace sw
         , _pStdInWrite{ nullptr }
         , _bufferedOutput{}
         , _processID{ 0 }
-        , _releaseMode{ ProcessReleaseMode::WaitForExit }
+        , _releaseMode{ ReleaseMode::WaitForExit }
         , _bNewProcessGroup{ false }
         , _bEndWithParent{ false }
     {
@@ -194,14 +343,14 @@ namespace sw
         _processID.store( other._processID.exchange( _processID.load() ) );
     }
 
-    bool Process::validateLaunchRequest( const ProcessCommand& command, const ProcessParams& params )
+    bool Process::validateLaunchRequest( const Command& command, const Params& params )
     {
         if ( command._executable.empty() )
         {
             SW_LOG_ERROR_ID( "Process.NoExecutable", "Process launch needs an executable" );
             return false;
         }
-        for ( const ProcessEnvironmentEntry& entry : params._listEnvironment )
+        for ( const EnvironmentEntry& entry : params._listEnvironment )
         {
             if ( isValidEnvironmentName( entry._name ) == false )
             {
@@ -212,7 +361,7 @@ namespace sw
         return true;
     }
 
-    bool Process::validateDetachedLaunchRequest( const ProcessCommand& command, const ProcessParams& params )
+    bool Process::validateDetachedLaunchRequest( const Command& command, const Params& params )
     {
         if ( params._bEndWithParent )
         {
@@ -227,7 +376,7 @@ namespace sw
         return validateLaunchRequest( command, params );
     }
 
-    expected<int32> Process::execute( const ProcessCommand& command, const ProcessParams& params, const ProcessOutputDelegate& onOutput )
+    expected<int32> Process::execute( const Command& command, const Params& params, const OutputDelegate& onOutput )
     {
         Process proc;
         if ( proc.launch( command, params ) == false )
@@ -326,19 +475,54 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
-    // 엔진 자식 명령
+    // 자원 한도 판정 — 컨트롤 그룹 · Job Object
     // ------------------------------------------------------------------------------
-    ProcessCommand ProcessCommand::forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> listArgument )
+    optional<uint64> Process::ControlGroup::findMemoryLimit( string_view procSelfText, const ReadFileDelegate& readFile )
     {
-        if ( executablePath.empty() )
-            return {};
-        if ( parent.isAutomatedRun() )
+        const optional<ProcessInternal::ControlGroupLocation> location = ProcessInternal::findControlGroupLocation( procSelfText, "memory", "/sys/fs/cgroup/memory" );
+        if ( location.has_value() == false )
+            return nullopt;
+        const string_view fileName = location->_bVersion1 ? "memory.limit_in_bytes" : "memory.max";
+        optional<uint64>  smallest;
+        ProcessInternal::forEachFolderUpward( *location, [&]( const string& folderPath )
         {
-            StringBuilder<constant::buffer::kMax64> unattended;
-            unattended.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
-            VectorUtil::addUnique( listArgument, unattended.toString() );
-        }
-        return at( executablePath, std::move( listArgument ) );
+            const optional<string> text  = ProcessInternal::readControlGroupValue( readFile, folderPath, fileName );
+            const optional<uint64> bytes = text.and_then( ProcessInternal::parsePositive );
+            if ( bytes.has_value() == false )
+                return;
+            if ( smallest.has_value() == false || *bytes < *smallest )
+                smallest = bytes;
+        } );
+        return smallest;
+    }
+
+    optional<uint32> Process::ControlGroup::findProcessorLimit( string_view procSelfText, const ReadFileDelegate& readFile )
+    {
+        // cgroup v1은 systemd · Docker의 기본 경로(`/sys/fs/cgroup/cpu`)만 찾는다. 다른 경로의 마운트도 지원하려면 `/proc/self/mountinfo`에서 실제 위치를 읽어야 한다.
+        const optional<ProcessInternal::ControlGroupLocation> location = ProcessInternal::findControlGroupLocation( procSelfText, "cpu", "/sys/fs/cgroup/cpu" );
+        if ( location.has_value() == false )
+            return nullopt;
+        optional<uint64> smallest;
+        ProcessInternal::forEachFolderUpward( *location, [&]( const string& folderPath )
+        {
+            const optional<uint64> ceiling = ProcessInternal::readProcessorCeiling( readFile, *location, folderPath );
+            if ( ceiling.has_value() == false )
+                return;
+            if ( smallest.has_value() == false || *ceiling < *smallest )
+                smallest = ceiling;
+        } );
+        if ( smallest.has_value() == false )
+            return nullopt;
+        return static_cast<uint32>( MathUtil::min( *smallest, uint64{ std::numeric_limits<uint32>::max() } ) );
+    }
+
+    optional<uint32> Process::JobObjectLimit::findProcessorLimit( uint32 cpuRate, uint32 totalProcessorCount )
+    {
+        const bool bRateLimited = 0 < cpuRate && cpuRate < kFullCPURate;
+        if ( bRateLimited == false || totalProcessorCount == 0 )
+            return nullopt;
+        const uint64 scaled = static_cast<uint64>( cpuRate ) * totalProcessorCount;
+        return static_cast<uint32>( MathUtil::max( uint64{ 1 }, ( scaled + kFullCPURate - 1 ) / kFullCPURate ) );
     }
 
     // ------------------------------------------------------------------------------
@@ -360,7 +544,7 @@ namespace sw
 
     const utf8* Process::getSessionID()
     {
-        static const ProcessSessionText s_session = makeProcessSessionText();
+        static const ProcessInternal::SessionText s_session = ProcessInternal::makeSessionText();
         return s_session._arrText;
     }
 

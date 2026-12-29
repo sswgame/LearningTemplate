@@ -6,11 +6,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
+#include "Core/Process/Process.h"
 
 namespace sw
 {
     class CommandLine;
-    struct ProcessCommand;
 } // namespace sw
 
 namespace sw::editor

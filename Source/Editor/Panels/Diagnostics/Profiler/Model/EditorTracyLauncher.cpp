@@ -62,13 +62,13 @@ namespace sw::editor
             }
 
             /** @brief 뷰어를 localhost 의 @p port 에 붙여 띄우는 명령입니다(실행 파일은 이 OS 의 구분자로). */
-            static ProcessCommand makeViewerCommand( string_view viewerPath, uint16 port )
+            static Process::Command makeViewerCommand( string_view viewerPath, uint16 port )
             {
                 // `-a <주소>` 는 뜨자마자 그 주소에 붙는다(Tracy 뷰어 명령줄). 같은 PC 라 localhost 다.
                 const optional<AbsolutePath> executable = AbsolutePath::tryMake( viewerPath );
                 if ( executable.has_value() == false )
                     return {}; // 빈 명령 - 띄우기가 실패로 알린다(뷰어 경로는 찾은 파일의 절대 경로다)
-                return ProcessCommand::at( *executable, { "-a", "127.0.0.1", "-p", to_string( static_cast<uint32>( port ) ) } );
+                return Process::Command::at( *executable, { "-a", "127.0.0.1", "-p", to_string( static_cast<uint32>( port ) ) } );
             }
         };
     } // namespace
@@ -97,7 +97,7 @@ namespace sw::editor
         if ( TracyProfilerBackend::start( false ) == false )
             return EditorTracyLaunchResult::TracyStartFailed; // 링크는 됐다(위에서 봤다) — 까닭은 `start` 가 경고로 남겼다
 
-        const ProcessCommand command = EditorTracyLauncherInternal::makeViewerCommand( viewerPath, TracyProfilerBackend::getDataPort() );
+        const Process::Command command = EditorTracyLauncherInternal::makeViewerCommand( viewerPath, TracyProfilerBackend::getDataPort() );
         if ( Process::launchDetached( command ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorTracy.FailedLaunchTracyViewer", "Failed to launch the Tracy viewer: %#", command.toCommandLine() );

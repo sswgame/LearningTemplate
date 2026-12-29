@@ -115,7 +115,7 @@ SW_TEST_CASE( EditorBackgroundJobTest, StartPublishesJobResult )
 /** @brief [EditorExternalToolJobTest] 스크립트 명령은 검색 경로의 실행기에 `-m Scripts <명령>` 을 주고, 요청하지 않은 잡은 줄도 결과도 없다 */
 SW_TEST_CASE( EditorExternalToolJobTest, ScriptCommandAndIdleJob )
 {
-    const ProcessCommand command = EditorExternalToolJob::makeScriptsCommand( "package" );
+    const Process::Command command = EditorExternalToolJob::makeScriptsCommand( "package" );
     SW_EXPECT_TRUE( command._bSearchPath != 0 );
     SW_REQUIRE_TRUE( command._listArgument.size() >= 3 );
     const size_t argumentCount = command._listArgument.size();

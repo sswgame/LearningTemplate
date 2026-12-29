@@ -221,8 +221,8 @@ namespace sw
     expected<string> AutomationGoldenUtil::findRecordingCommit()
     {
         string                firstLine;
-        const expected<int32> exitCode = Process::execute( ProcessCommand::fromSearchPath( "git", { "-C", string( ProcessRoots::get()._project.str() ), "describe", "--always", "--dirty", "--abbrev=40" } ), {},
-                                                           SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&firstLine]( string_view line )
+        const expected<int32> exitCode = Process::execute( Process::Command::fromSearchPath( "git", { "-C", string( ProcessRoots::get()._project.str() ), "describe", "--always", "--dirty", "--abbrev=40" } ), {},
+                                                           SW_DELEGATE_LAMBDA( Process::OutputDelegate, [&firstLine]( string_view line )
         {
             if ( firstLine.empty() )
                 firstLine = string( StringUtil::trim( line ) );

@@ -102,9 +102,9 @@ namespace
         static unique_ptr<Process> launchLongChild()
         {
 #if defined( SW_PLATFORM_WINDOWS )
-            const ProcessCommand command = ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "120" } );
+            const Process::Command command = Process::Command::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "120" } );
 #elif defined( SW_PLATFORM_POSIX )
-            const ProcessCommand command = ProcessCommand::fromSearchPath( "sleep", { "120" } );
+            const Process::Command command = Process::Command::fromSearchPath( "sleep", { "120" } );
 #else
     #error "Unsupported platform"
 #endif

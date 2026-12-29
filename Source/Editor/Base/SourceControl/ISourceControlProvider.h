@@ -6,13 +6,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Process/Process.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-namespace sw
-{
-    struct ProcessCommand;
-} // namespace sw
 
 namespace sw::editor
 {
@@ -57,13 +53,13 @@ namespace sw::editor
         static constexpr int32 kHistoryCount = 20;
 
         /** @brief git 을 쓸 수 있는지 묻는 명령(`git --version`)입니다 — 종료 코드 0 이면 씁니다. */
-        static ProcessCommand makeProbeCommand();
-        static ProcessCommand makeStatusCommand();
+        static Process::Command makeProbeCommand();
+        static Process::Command makeStatusCommand();
         /** @brief `git status --porcelain=v1` 출력을 읽습니다. porcelain 꼴이 아닌 줄(합쳐 받은 stderr 의 경고)은 건너뛰고, 꼴은 맞는데 모르는 상태 조합이 있으면 false 이고 @p outListChange 는 비어 있습니다. */
         [[nodiscard]] static bool parseStatusOutput( const vector<string>& listLine, vector<SourceControlChange>& outListChange );
-        static ProcessCommand     makeDiffCommand( string_view repositoryPath );
-        static ProcessCommand     makeHistoryCommand( string_view repositoryPath );
-        static ProcessCommand     makeRevertCommand( string_view repositoryPath );
+        static Process::Command   makeDiffCommand( string_view repositoryPath );
+        static Process::Command   makeHistoryCommand( string_view repositoryPath );
+        static Process::Command   makeRevertCommand( string_view repositoryPath );
         /** @brief 이 변경을 되돌릴 수 있으면 true 입니다 — 추적 파일의 고침 · 지움 · 이름 바꾸기 · 더하기(색인)만. 추적 밖 파일과 충돌은 되돌리지 않는다. */
         static bool canRevert( const SourceControlChange& change );
     };
@@ -84,13 +80,13 @@ namespace sw::editor
         /** @brief 잠그기 · 풀기를 할 수 있으면 true 입니다. */
         virtual bool canLock() const = 0;
         /** @brief 잠금 목록을 묻는 명령입니다. 실행 파일이 비면 묻지 않습니다. */
-        virtual ProcessCommand makeRefreshCommand() const = 0;
+        virtual Process::Command makeRefreshCommand() const = 0;
         /** @brief 잠금 목록 명령의 출력을 읽습니다. 형식이 틀리면 false 이고 @p outListLock 은 비어 있습니다. */
         [[nodiscard]] virtual bool parseRefreshOutput( const vector<string>& listLine, vector<SourceControlLock>& outListLock ) const = 0;
         /** @brief 파일 하나(저장소 기준 경로)를 잠그는 명령입니다. 실행 파일이 비면 잠글 수 없습니다. */
-        virtual ProcessCommand makeLockCommand( string_view repositoryPath ) const = 0;
+        virtual Process::Command makeLockCommand( string_view repositoryPath ) const = 0;
         /** @brief 파일 하나의 잠금을 푸는 명령입니다. 실행 파일이 비면 풀 수 없습니다. */
-        virtual ProcessCommand makeUnlockCommand( string_view repositoryPath ) const = 0;
+        virtual Process::Command makeUnlockCommand( string_view repositoryPath ) const = 0;
         /** @brief 바뀐 파일 목록 · diff · 이력 · 되돌리기를 할 수 있으면 true 입니다(git 공급자). 명령은 `GitChangeCommands` 다. */
         virtual bool canTrackChanges() const = 0;
     };
@@ -105,13 +101,13 @@ namespace sw::editor
     public:
         string_view        getName() const override { return "Git LFS"; }
         bool               canLock() const override { return true; }
-        ProcessCommand     makeRefreshCommand() const override;
+        Process::Command   makeRefreshCommand() const override;
         [[nodiscard]] bool parseRefreshOutput( const vector<string>& listLine, vector<SourceControlLock>& outListLock ) const override;
-        ProcessCommand     makeLockCommand( string_view repositoryPath ) const override;
-        ProcessCommand     makeUnlockCommand( string_view repositoryPath ) const override;
+        Process::Command   makeLockCommand( string_view repositoryPath ) const override;
+        Process::Command   makeUnlockCommand( string_view repositoryPath ) const override;
         bool               canTrackChanges() const override { return true; }
 
         /** @brief 공급자를 쓸 수 있는지 묻는 명령(`git lfs version`)입니다 — 종료 코드 0 이면 씁니다. */
-        static ProcessCommand makeProbeCommand();
+        static Process::Command makeProbeCommand();
     };
 } // namespace sw::editor

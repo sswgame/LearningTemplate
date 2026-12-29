@@ -6,7 +6,7 @@
  *          에셋 id 를 푼 경로(`AssetPaths::toDiskPath` · `findLooseFile`)는 `DiskPath` 라, 콘텐츠 파일을 읽기 전용 · 밖에서 바뀜 확인 없이 바로 쓰는 코드가 컴파일되지 않는다.
  *          쓰는 자리는 문(에디터 `AssetWriter`, 엔진 쪽은 `AssetWriteKey` 의 친구) 하나를 지난다. 언리얼이 저장을 `UPackage::SavePackage` 로, 유니티가 `AssetDatabase` 로 모은 자리다.
  *          만들 때 한 번 검증한 값을 들고 다니는 형식이다(언리얼 `FPaths::IsRelative` 의 반대와는 다르다).
- *          로그 · 파일을 쓰지 않는 값 형식이라 낮은 층(`Core/Path`)에 둔다 - 프로세스(`ProcessCommand`) · 파일 · 모듈이 함께 쓴다.
+ *          로그 · 파일을 쓰지 않는 값 형식이라 낮은 층(`Core/Path`)에 둔다 - 프로세스(`Process::Command`) · 파일 · 모듈이 함께 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

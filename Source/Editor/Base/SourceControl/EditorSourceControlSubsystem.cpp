@@ -42,15 +42,15 @@ namespace sw::editor
 
             string_view        getName() const override { return _pName; }
             bool               canLock() const override { return false; }
-            ProcessCommand     makeRefreshCommand() const override { return {}; }
+            Process::Command   makeRefreshCommand() const override { return {}; }
             [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*listLine*/, vector<SourceControlLock>& outListLock ) const override
             {
                 outListLock.clear();
                 return true;
             }
-            ProcessCommand makeLockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
-            ProcessCommand makeUnlockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
-            bool           canTrackChanges() const override { return _bTracksChanges == SW_TRUE; }
+            Process::Command makeLockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
+            Process::Command makeUnlockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
+            bool             canTrackChanges() const override { return _bTracksChanges == SW_TRUE; }
 
         private:
             const utf8* _pName;
@@ -66,19 +66,19 @@ namespace sw::editor
         public:
             string_view        getName() const override { return "Memory"; }
             bool               canLock() const override { return true; }
-            ProcessCommand     makeRefreshCommand() const override { return GitChangeCommands::makeProbeCommand(); }
+            Process::Command   makeRefreshCommand() const override { return GitChangeCommands::makeProbeCommand(); }
             [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*listLine*/, vector<SourceControlLock>& outListLock ) const override
             {
                 outListLock = _listLock;
                 return true;
             }
-            ProcessCommand makeLockCommand( string_view repositoryPath ) const override
+            Process::Command makeLockCommand( string_view repositoryPath ) const override
             {
                 (void)makeUnlockCommand( repositoryPath ); // 앞 도구가 안 끝나면 같은 명령을 다시 만든다 - 잠금이 겹치지 않게
                 _listLock.push_back( SourceControlLock{ string( repositoryPath ), "scenario", "1" } );
                 return GitChangeCommands::makeProbeCommand();
             }
-            ProcessCommand makeUnlockCommand( string_view repositoryPath ) const override
+            Process::Command makeUnlockCommand( string_view repositoryPath ) const override
             {
                 VectorUtil::removeIf( _listLock, [repositoryPath]( const SourceControlLock& lock )
                 { return lock._path == repositoryPath; } );
@@ -295,19 +295,19 @@ namespace sw::editor
 
     struct EditorSourceControlSubsystem::OperationOps
     {
-        ProcessCommand ( *_pMakeCommand )( EditorSourceControlSubsystem& self, const string& repositoryPath );
+        Process::Command ( *_pMakeCommand )( EditorSourceControlSubsystem& self, const string& repositoryPath );
         void ( *_pApply )( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool );
 
-        static ProcessCommand makeNoCommand( EditorSourceControlSubsystem&, const string& ) { return ProcessCommand{}; }
-        static ProcessCommand makeProbe( EditorSourceControlSubsystem&, const string& ) { return GitLfsSourceControlProvider::makeProbeCommand(); }
-        static ProcessCommand makeProbeGit( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeProbeCommand(); }
-        static ProcessCommand makeRefresh( EditorSourceControlSubsystem& self, const string& ) { return self._pProvider->makeRefreshCommand(); }
-        static ProcessCommand makeLock( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeLockCommand( repositoryPath ); }
-        static ProcessCommand makeUnlock( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeUnlockCommand( repositoryPath ); }
-        static ProcessCommand makeStatus( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeStatusCommand(); }
-        static ProcessCommand makeDiff( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeDiffCommand( repositoryPath ); }
-        static ProcessCommand makeHistory( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeHistoryCommand( repositoryPath ); }
-        static ProcessCommand makeRevert( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeRevertCommand( repositoryPath ); }
+        static Process::Command makeNoCommand( EditorSourceControlSubsystem&, const string& ) { return Process::Command{}; }
+        static Process::Command makeProbe( EditorSourceControlSubsystem&, const string& ) { return GitLfsSourceControlProvider::makeProbeCommand(); }
+        static Process::Command makeProbeGit( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeProbeCommand(); }
+        static Process::Command makeRefresh( EditorSourceControlSubsystem& self, const string& ) { return self._pProvider->makeRefreshCommand(); }
+        static Process::Command makeLock( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeLockCommand( repositoryPath ); }
+        static Process::Command makeUnlock( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeUnlockCommand( repositoryPath ); }
+        static Process::Command makeStatus( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeStatusCommand(); }
+        static Process::Command makeDiff( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeDiffCommand( repositoryPath ); }
+        static Process::Command makeHistory( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeHistoryCommand( repositoryPath ); }
+        static Process::Command makeRevert( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeRevertCommand( repositoryPath ); }
 
         static void applyNothing( EditorSourceControlSubsystem&, const PendingOperation&, const FinishedTool& ) {}
 
@@ -443,7 +443,7 @@ namespace sw::editor
 
         // 맨 앞 작업은 도구를 띄운 뒤에야 줄에서 뺀다. 먼저 빼면 띄우기가 거절될 때 작업이 사라진다.
         const PendingOperation next    = _listPending.front();
-        ProcessCommand         command = OperationOps::get( next._operation )._pMakeCommand( *this, next._repositoryPath );
+        Process::Command       command = OperationOps::get( next._operation )._pMakeCommand( *this, next._repositoryPath );
         if ( command._executable.empty() )
         {
             // 그 사이 공급자가 바뀌어 이 작업을 할 수 없다. 띄우지 못한 작업으로 끝내 창 · 로그가 실패를 알린다.

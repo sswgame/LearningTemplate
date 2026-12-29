@@ -262,11 +262,11 @@ namespace sw
         const string targetDisplayName = targetName.empty() ? "all" : targetName;
         SW_LOG_INFO_ID( "ModuleCompiler.StartingCompilationTargetBuild", "Starting compilation for target '%#' (Build dir: %#)...", targetDisplayName.c_str(), buildDir.c_str() );
 
-        const ProcessCommand command = ProcessCommand::fromSearchPath( "cmake", makeBuildArguments( buildDir, targetName ) );
+        const Process::Command command = Process::Command::fromSearchPath( "cmake", makeBuildArguments( buildDir, targetName ) );
 
-        ProcessParams params{};
+        Process::Params params{};
         params._workingFolder = buildDir.str();
-        params._bCreateWindow = false;
+        params._bCreateWindow = SW_FALSE;
 
         unique_ptr<Process> pProcess = make_unique<Process>();
         if ( pProcess->launch( command, params ) == false )

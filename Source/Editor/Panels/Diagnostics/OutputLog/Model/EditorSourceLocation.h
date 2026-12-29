@@ -50,7 +50,7 @@ namespace sw::editor
          *          `%` 는 인용으로 막지 못한다. cmd 가 따옴표 안에서도 환경 변수를 펼쳐 로그 본문이 명령 줄을 바꾼다.
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        static expected<ProcessCommand> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location );
+        static expected<Process::Command> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location );
     };
 
     /**

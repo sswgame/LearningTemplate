@@ -18,14 +18,14 @@ namespace
     {
         static constexpr const utf8* kMakeCommand = "makeCommand";
 
-        static ProcessCommand makeCommand( const PackagingViewModel& self ) { return test::ReflectedMethod<ProcessCommand()>::call( self, kMakeCommand ); }
+        static Process::Command makeCommand( const PackagingViewModel& self ) { return test::ReflectedMethod<Process::Command()>::call( self, kMakeCommand ); }
     };
 } // namespace
 
 /** @brief [PackagingViewModelTest] 플랫폼 — 데스크톱은 타깃을 넘기고, 다른 플랫폼은 플랫폼만 넘긴다(클라이언트뿐이고 백엔드 · 이 에디터의 Bin 은 그 패키지와 상관없다) */
 SW_TEST_CASE( PackagingViewModelTest, PlatformChoosesTheCommandArguments )
 {
-    const auto contains = []( const sw::ProcessCommand& command, sw::string_view argument )
+    const auto contains = []( const sw::Process::Command& command, sw::string_view argument )
     {
         for ( const sw::string& value : command._listArgument )
         {
@@ -38,13 +38,13 @@ SW_TEST_CASE( PackagingViewModelTest, PlatformChoosesTheCommandArguments )
     model.editTargetIndex()          = 1;
     model.editRHIIndex()             = 1;
     model.editSkipBuild()            = SW_TRUE;
-    const sw::ProcessCommand desktop = PackagingViewModelTestAccess::makeCommand( model );
+    const sw::Process::Command desktop = PackagingViewModelTestAccess::makeCommand( model );
     SW_EXPECT_TRUE( contains( desktop, "Desktop" ) && contains( desktop, "Server" ) && contains( desktop, "--rhi" ) && contains( desktop, "--bin-dir" ) );
 
     for ( uint32 platform = 1; platform < sw::editor::PackagingViewModel::getPlatformCount(); ++platform )
     {
         model.editPlatformIndex()      = platform;
-        const sw::ProcessCommand other = PackagingViewModelTestAccess::makeCommand( model );
+        const sw::Process::Command other = PackagingViewModelTestAccess::makeCommand( model );
         SW_EXPECT_TRUE( contains( other, sw::editor::PackagingViewModel::getPlatformName( platform ) ) && contains( other, "--skip-build" ) );
         SW_EXPECT_FALSE( contains( other, "--target" ) || contains( other, "--rhi" ) || contains( other, "--bin-dir" ) );
     }
