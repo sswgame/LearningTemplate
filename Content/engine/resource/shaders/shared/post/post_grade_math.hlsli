@@ -13,16 +13,16 @@ SW_SHADER_SHARED_BEGIN
 
 struct PostGradeMath
 {
-    static float computeLUTU( float red, float size, float slice ); ///< 파랑 조각 @p slice 안 빨강의 텍셀 중심 U
-    static float computeLUTV( float green, float size );            ///< 초록의 텍셀 중심 V
+    static float computeLUTCoordinateU( float red, float size, float slice ); ///< 파랑 조각 @p slice 안 빨강의 텍셀 중심 U
+    static float computeLUTCoordinateV( float green, float size );            ///< 초록의 텍셀 중심 V
 };
 
-SW_SHADER_SHARED_DEFINITION float PostGradeMath::computeLUTU( float red, float size, float slice )
+SW_SHADER_SHARED_DEFINITION float PostGradeMath::computeLUTCoordinateU( float red, float size, float slice )
 {
     return ( slice * size + saturate( red ) * ( size - 1.0f ) + 0.5f ) / ( size * size );
 }
 
-SW_SHADER_SHARED_DEFINITION float PostGradeMath::computeLUTV( float green, float size )
+SW_SHADER_SHARED_DEFINITION float PostGradeMath::computeLUTCoordinateV( float green, float size )
 {
     return ( saturate( green ) * ( size - 1.0f ) + 0.5f ) / size;
 }

@@ -790,7 +790,7 @@ namespace sw
             return;
         constants.markFlushed();
 
-        // 루트 상수는 계약 슬롯(b SW_SLOT_ROOT_CB_EMUL, SW_ROOT_CONSTANTS_BEGIN)에 건다.
+        // 루트 상수는 계약 슬롯(b SW_SLOT_ROOT_CB_EMULATION, SW_ROOT_CONSTANTS_BEGIN)에 건다.
         // 동적 버퍼의 WRITE_DISCARD 이름 바꾸기는 건 바인딩에 그대로 보이므로 같은 버퍼면 그림자가 다시 걸기를 건너뛴다.
         if ( point == RHIBindPoint::Compute )
         {

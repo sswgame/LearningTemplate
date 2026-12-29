@@ -394,9 +394,9 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_GAME_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path", SW_MODIFIER_PATHDEFORM );
-    SW_GAME_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform, SW_MODIFIER_WORLDPATHDEFORM );
-    SW_GAME_MESH_MODIFIER( RopeDeformModifier, "ropedeform", "Rope Deform", "Path", SW_MODIFIER_ROPEDEFORM );
+    SW_GAME_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path", SW_MODIFIER_PATH_DEFORM );
+    SW_GAME_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform, SW_MODIFIER_WORLD_PATH_DEFORM );
+    SW_GAME_MESH_MODIFIER( RopeDeformModifier, "ropedeform", "Rope Deform", "Path", SW_MODIFIER_ROPE_DEFORM );
 } // namespace sw::editor
 
 #include "PathDeformModifier.cpp.gen.inl"

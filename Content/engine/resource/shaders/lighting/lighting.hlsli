@@ -729,20 +729,20 @@ static float LightProfile::evaluate( int base, float3 localDirection )
     float profile = 1.0f;
     SW_BRANCH if ( base >= 0 )
     {
-        const float3 direction  = normalize( localDirection + float3( 0.0f, 0.0f, 1e-6f ) );
-        const float  vertical   = acos( clamp( direction.z, -1.0f, 1.0f ) ) / kPi * (float)( SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
-        const float  turn       = atan2( direction.y, direction.x ) / ( 2.0f * kPi );
-        const float  horizontal = ( turn - floor( turn ) ) * (float)SW_LIGHT_PROFILE_HORIZONTAL_COUNT;
-        const uint   v0         = min( (uint)vertical, SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
-        const uint   v1         = min( v0 + 1u, SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
-        const uint   h0         = min( (uint)horizontal, SW_LIGHT_PROFILE_HORIZONTAL_COUNT - 1u );
-        const uint   h1         = ( h0 + 1u ) % SW_LIGHT_PROFILE_HORIZONTAL_COUNT;
-        const float  tv         = saturate( vertical - (float)v0 );
-        const float  th         = saturate( horizontal - (float)h0 );
-        const uint   first      = (uint)base;
-        const float  row0       = lerp( LightProfile::read( first, h0, v0 ), LightProfile::read( first, h0, v1 ), tv );
-        const float  row1       = lerp( LightProfile::read( first, h1, v0 ), LightProfile::read( first, h1, v1 ), tv );
-        profile                 = lerp( row0, row1, th );
+        const float3 direction          = normalize( localDirection + float3( 0.0f, 0.0f, 1e-6f ) );
+        const float  vertical           = acos( clamp( direction.z, -1.0f, 1.0f ) ) / kPi * (float)( SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
+        const float  turn               = atan2( direction.y, direction.x ) / ( 2.0f * kPi );
+        const float  horizontal         = ( turn - floor( turn ) ) * (float)SW_LIGHT_PROFILE_HORIZONTAL_COUNT;
+        const uint   v0                 = min( (uint)vertical, SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
+        const uint   v1                 = min( v0 + 1u, SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
+        const uint   h0                 = min( (uint)horizontal, SW_LIGHT_PROFILE_HORIZONTAL_COUNT - 1u );
+        const uint   h1                 = ( h0 + 1u ) % SW_LIGHT_PROFILE_HORIZONTAL_COUNT;
+        const float  verticalFraction   = saturate( vertical - (float)v0 );
+        const float  horizontalFraction = saturate( horizontal - (float)h0 );
+        const uint   first              = (uint)base;
+        const float  row0               = lerp( LightProfile::read( first, h0, v0 ), LightProfile::read( first, h0, v1 ), verticalFraction );
+        const float  row1               = lerp( LightProfile::read( first, h1, v0 ), LightProfile::read( first, h1, v1 ), verticalFraction );
+        profile                         = lerp( row0, row1, horizontalFraction );
     }
     return profile;
 }

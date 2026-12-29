@@ -76,5 +76,5 @@ namespace sw::editor
         uint32 _angleParam;
     };
 
-    SW_GAME_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform", SW_MODIFIER_RADIALSKEW );
+    SW_GAME_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform", SW_MODIFIER_RADIAL_SKEW );
 } // namespace sw::editor

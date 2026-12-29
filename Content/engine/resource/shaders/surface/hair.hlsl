@@ -104,7 +104,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     return surface._albedo;
 }
-#elif SW_VIEWMODE_SKIPS_LIGHTING
+#elif SW_VIEW_MODE_SKIPS_LIGHTING
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     return surface._albedo;

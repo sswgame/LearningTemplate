@@ -140,9 +140,9 @@ static float Lighting2d::computeShadow( float2 pixel, float2 lightPosition, floa
     }
     else
     {
-        const float2 toLight = lightPosition - pixel;
-        const float  len     = length( toLight );
-        const float2 across  = ( len > 1e-6f ) ? float2( -toLight.y, toLight.x ) / len : float2( 1.0f, 0.0f );
+        const float2 toLight         = lightPosition - pixel;
+        const float  distanceToLight = length( toLight );
+        const float2 across          = ( distanceToLight > 1e-6f ) ? float2( -toLight.y, toLight.x ) / distanceToLight : float2( 1.0f, 0.0f );
         SW_UNROLL for ( uint sampleIndex = 0u; sampleIndex < SW_LIGHT2D_SOFT_SHADOW_SAMPLES; ++sampleIndex )
         {
             const float offset = ( (float)sampleIndex / (float)( SW_LIGHT2D_SOFT_SHADOW_SAMPLES - 1u ) ) * 2.0f - 1.0f;

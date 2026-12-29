@@ -19,7 +19,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "shared/mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_POINTCACHE(등록 인자)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_POINT_CACHE(등록 인자)
 
 namespace sw::editor
 {
@@ -197,5 +197,5 @@ namespace sw::editor
         uint32                 _loopParam;
     };
 
-    SW_GAME_MESH_MODIFIER( PointCacheModifier, "pointcache", "Point Cache", "Data", SW_MODIFIER_POINTCACHE );
+    SW_GAME_MESH_MODIFIER( PointCacheModifier, "pointcache", "Point Cache", "Data", SW_MODIFIER_POINT_CACHE );
 } // namespace sw::editor

@@ -1334,7 +1334,7 @@ namespace sw
         if ( pResource == nullptr )
             return kInvalidDescriptorIndex;
 
-        // 텍스처 UAV 도 같은 힙 인덱스 공간이다. 셰이더가 RWTexture2D g_SwBindlessRWTex2D[] (u0 space1) 을 이 인덱스로 고른다.
+        // 텍스처 UAV 도 같은 힙 인덱스 공간이다. 셰이더가 RWTexture2D g_SwBindlessRWTexture2D[] (u0 space1) 을 이 인덱스로 고른다.
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
         const RHIDescriptorIndex     index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )

@@ -318,7 +318,8 @@ class DataMigration:
         key = (literal, with_includes)
         if key not in self._scope_cache:
             list_file = [item for path in self.literal_files.get(literal, ())
-                         for item in (path, path[:-4] + ".h" if path.endswith(".cpp") else path) if item in self._map_source]
+                         for item in (path, path[:-4] + ".h" if path.endswith(".cpp") else path, path[:-2] + ".cpp" if path.endswith(".h") else path)
+                         if item in self._map_source]
             if with_includes:
                 list_file += [included for path in set(list_file) for included in self._list_included(path)]
             found = set().union(*(self._types_in(path) for path in set(list_file)))

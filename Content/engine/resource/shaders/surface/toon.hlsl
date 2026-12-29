@@ -354,17 +354,17 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-    #if SW_VIEWMODE_SKIPS_LIGHTING
+    #if SW_VIEW_MODE_SKIPS_LIGHTING
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     return surface._albedo;
 }
     #else
     // 보기 모드 LightingOnly 는 그늘색도 회색으로 바꾼다(기본색은 ViewMode::overrideLightingAlbedo). 계단 셰이딩은 그대로 둔다.
-        #if defined( SW_VIEWMODE_LIGHTINGONLY )
+        #if defined( SW_VIEW_MODE_LIGHTING_ONLY )
 float3 computeShadeColor( PixelContext context, MaterialData material, float2 uv )
 {
-    return SW_VIEWMODE_LIGHTINGONLY_ALBEDO;
+    return SW_VIEW_MODE_LIGHTING_ONLY_ALBEDO;
 }
         #else
 float3 computeShadeColor( PixelContext context, MaterialData material, float2 uv )

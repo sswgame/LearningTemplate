@@ -108,7 +108,7 @@ struct MeshDeform
     static float3            pageFlip( float3 location, inout ModifierContext context );
     static float3            treeBend( float3 location, inout ModifierContext context );
     static float3            vertNoise( float3 location, float3 surfaceNormal, float noiseValue, inout ModifierContext context );
-    static float3            zstretchNoise( float3 location, float wobble, inout ModifierContext context );
+    static float3            zStretchNoise( float3 location, float wobble, inout ModifierContext context );
     static float3            waving( float3 location, inout ModifierContext context );
     static float3            displaceLimits( float3 location, inout ModifierContext context );
     static float3            bezierAttractor( float3 location, inout ModifierContext context );
@@ -380,14 +380,14 @@ static float3 MeshDeform::sampleNoise( uint modifierType, float3 location, inout
 {
     const bool bVector = modifierType == SW_MODIFIER_NOISE || modifierType == SW_MODIFIER_CRUMPLE;
     float3     result  = float3( 0.0f, 0.0f, 0.0f );
-    SW_BRANCH if ( bVector || modifierType == SW_MODIFIER_VERTNOISE || modifierType == SW_MODIFIER_ZSTRETCHNOISE )
+    SW_BRANCH if ( bVector || modifierType == SW_MODIFIER_VERTEX_NOISE || modifierType == SW_MODIFIER_Z_STRETCH_NOISE )
     {
-        const uint   seed        = (uint)context.paramInt( modifierType == SW_MODIFIER_ZSTRETCHNOISE ? 3u : 2u );
-        const float  frequency   = context.param( modifierType == SW_MODIFIER_ZSTRETCHNOISE ? 2u : 1u );
+        const uint   seed        = (uint)context.paramInt( modifierType == SW_MODIFIER_Z_STRETCH_NOISE ? 3u : 2u );
+        const float  frequency   = context.param( modifierType == SW_MODIFIER_Z_STRETCH_NOISE ? 2u : 1u );
         const float  drift       = context.param( modifierType == SW_MODIFIER_NOISE ? 4u : 3u ) * context._time;
-        const float3 flow        = modifierType == SW_MODIFIER_NOISE     ? float3( drift, drift, drift )
-                                 : modifierType == SW_MODIFIER_VERTNOISE ? float3( drift, drift * 0.5f, drift * 0.25f )
-                                                                         : float3( 0.0f, 0.0f, 0.0f );
+        const float3 flow        = modifierType == SW_MODIFIER_NOISE        ? float3( drift, drift, drift )
+                                 : modifierType == SW_MODIFIER_VERTEX_NOISE ? float3( drift, drift * 0.5f, drift * 0.25f )
+                                                                            : float3( 0.0f, 0.0f, 0.0f );
         const float3 samplePoint = location * frequency + flow;
         SW_LOOP for ( uint axis = 0u; axis < ( bVector ? 3u : 1u ); ++axis )
         {
@@ -537,7 +537,7 @@ static float3 MeshDeform::vertNoise( float3 location, float3 surfaceNormal, floa
     return MeshDeform::fromAxisPoint( axisPoint, 0u );
 }
 
-static float3 MeshDeform::zstretchNoise( float3 location, float wobble, inout ModifierContext context )
+static float3 MeshDeform::zStretchNoise( float3 location, float wobble, inout ModifierContext context )
 {
     const uint axis = context.paramAxis( 4u );
     return MeshDeform::set( location, axis, MeshModifierMath::computeStretchNoiseCoordinate( MeshDeform::get( location, axis ), context.param( 0u ), context.param( 1u ), wobble ) );
@@ -578,10 +578,10 @@ static uint MeshDeform::findCaseType( uint modifierType )
     uint       result   = modifierType;
     result              = modifierType == SW_MODIFIER_RIPPLE ? SW_MODIFIER_WAVE : result;
     result              = modifierType == SW_MODIFIER_GLOBE ? SW_MODIFIER_CYLINDRIFY : result;
-    result              = modifierType == SW_MODIFIER_WORLDPATHDEFORM ? SW_MODIFIER_PATHDEFORM : result;
-    result              = modifierType == SW_MODIFIER_DISPLACEWEBCAM ? SW_MODIFIER_DISPLACERENDERTARGET : result;
+    result              = modifierType == SW_MODIFIER_WORLD_PATH_DEFORM ? SW_MODIFIER_PATH_DEFORM : result;
+    result              = modifierType == SW_MODIFIER_DISPLACE_WEB_CAM ? SW_MODIFIER_DISPLACE_RENDER_TARGET : result;
     result              = bLattice ? SW_MODIFIER_LATTICE : result;
-    result              = modifierType == SW_MODIFIER_CONFORMMULTI ? SW_MODIFIER_CONFORM : result;
+    result              = modifierType == SW_MODIFIER_CONFORM_MULTI ? SW_MODIFIER_CONFORM : result;
     return result;
 }
 
@@ -638,7 +638,7 @@ static float3 MeshDeform::deformPoint( uint modifierType, float3 location, float
         case SW_MODIFIER_HUMP:
             result = MeshDeform::hump( location, context );
             break;
-        case SW_MODIFIER_RADIALSKEW:
+        case SW_MODIFIER_RADIAL_SKEW:
             result = MeshDeform::radialSkew( location, context );
             break;
         case SW_MODIFIER_SKEW:
@@ -653,13 +653,13 @@ static float3 MeshDeform::deformPoint( uint modifierType, float3 location, float
         case SW_MODIFIER_SCALE:
             result = MeshDeform::fromAxisPoint( MeshModifierMath::applyScale( MeshDeform::toAxisPoint( location, 0u ), context.param( 0u ), MeshDeform::toAxisPoint( context.param3( 1u ), 0u ) ), 0u );
             break;
-        case SW_MODIFIER_SINUSCURVE:
+        case SW_MODIFIER_SINUS_CURVE:
             result = MeshDeform::sinusCurve( location, context );
             break;
         case SW_MODIFIER_ROLLED:
             result = MeshDeform::rolled( location, context );
             break;
-        case SW_MODIFIER_SIMPLEMOD:
+        case SW_MODIFIER_SIMPLE_MOD:
             result = MeshDeform::fromAxisPoint( MeshModifierMath::applySimpleMod( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( context.param3( 0u ), 0u ),
                                                                                   MeshDeform::toAxisPoint( context.param3( 1u ), 0u ), MeshDeform::toAxisPoint( context.param3( 2u ), 0u ) ),
                                                 0u );
@@ -667,52 +667,52 @@ static float3 MeshDeform::deformPoint( uint modifierType, float3 location, float
         case SW_MODIFIER_CRUMPLE:
             result = MeshDeform::crumple( location, surfaceNormal, noiseVector, context );
             break;
-        case SW_MODIFIER_DYNAMICRIPPLE:
+        case SW_MODIFIER_DYNAMIC_RIPPLE:
             result = MeshDeform::dynamicRipple( location, context );
             break;
-        case SW_MODIFIER_PAGEFLIP:
+        case SW_MODIFIER_PAGE_FLIP:
             result = MeshDeform::pageFlip( location, context );
             break;
-        case SW_MODIFIER_TREEBEND:
+        case SW_MODIFIER_TREE_BEND:
             result = MeshDeform::treeBend( location, context );
             break;
-        case SW_MODIFIER_VERTNOISE:
+        case SW_MODIFIER_VERTEX_NOISE:
             result = MeshDeform::vertNoise( location, surfaceNormal, noiseVector.x, context );
             break;
-        case SW_MODIFIER_ZSTRETCHNOISE:
-            result = MeshDeform::zstretchNoise( location, noiseVector.x, context );
+        case SW_MODIFIER_Z_STRETCH_NOISE:
+            result = MeshDeform::zStretchNoise( location, noiseVector.x, context );
             break;
         case SW_MODIFIER_WAVING:
             result = MeshDeform::waving( location, context );
             break;
-        case SW_MODIFIER_PIVOTADJUST:
+        case SW_MODIFIER_PIVOT_ADJUST:
             result = MeshDeform::fromAxisPoint( MeshModifierMath::applyPivotAdjust( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( context.param3( 0u ), 0u ) ), 0u );
             break;
-        case SW_MODIFIER_DISPLACELIMITS:
+        case SW_MODIFIER_DISPLACE_LIMITS:
             result = MeshDeform::displaceLimits( location, context );
             break;
-        case SW_MODIFIER_BEZIERATTRACTOR:
+        case SW_MODIFIER_BEZIER_ATTRACTOR:
             result = MeshDeform::bezierAttractor( location, context );
             break;
         case SW_MODIFIER_RUBBER:
             result = MeshDeform::rubber( location, context );
             break;
-        case SW_MODIFIER_CURVEDEFORM:
+        case SW_MODIFIER_CURVE_DEFORM:
             result = MeshDeform::curveDeform( location, context );
             break;
-        case SW_MODIFIER_CURVESCULPT:
+        case SW_MODIFIER_CURVE_SCULPT:
             result = MeshDeform::curveSculpt( location, surfaceNormal, context );
             break;
-        case SW_MODIFIER_CURVESCULPTLAYERED:
+        case SW_MODIFIER_CURVE_SCULPT_LAYERED:
             result = MeshDeform::curveSculptLayered( location, surfaceNormal, context );
             break;
-        case SW_MODIFIER_ROPEDEFORM:
+        case SW_MODIFIER_ROPE_DEFORM:
             result = MeshDeform::ropeDeform( location, context );
             break;
-        case SW_MODIFIER_PATHDEFORM:
-            result = MeshDeform::pathDeform( location, context, modifierType == SW_MODIFIER_WORLDPATHDEFORM );
+        case SW_MODIFIER_PATH_DEFORM:
+            result = MeshDeform::pathDeform( location, context, modifierType == SW_MODIFIER_WORLD_PATH_DEFORM );
             break;
-        case SW_MODIFIER_DISPLACERENDERTARGET:
+        case SW_MODIFIER_DISPLACE_RENDER_TARGET:
         {
             // 매개변수 0 양 · 1 중간값 · 2 채널(격자가 이미 한 채널이라 안 쓴다) · 3 타일링 · 4 오프셋, 격자 머리는 5. 웹캠 프리셋은 타일링 · 오프셋 시작 값만 다르다
             const float2 textureUV = context._uv * context.param3( 3u ).xy + context.param3( 4u ).xy;
@@ -725,19 +725,19 @@ static float3 MeshDeform::deformPoint( uint modifierType, float3 location, float
         case SW_MODIFIER_FFD2D:
             result = MeshDeform::ffd2D( location, context );
             break;
-        case SW_MODIFIER_COLLISIONDEFORM:
+        case SW_MODIFIER_COLLISION_DEFORM:
             result = MeshDeform::collisionDeform( location, context );
             break;
-        case SW_MODIFIER_HITDEFORM:
+        case SW_MODIFIER_HIT_DEFORM:
             result = MeshDeform::hitDeform( location, context );
             break;
         case SW_MODIFIER_CONFORM:
             result = MeshDeform::conform( location, surfaceNormal, context );
             break;
-        case SW_MODIFIER_POINTCACHE:
+        case SW_MODIFIER_POINT_CACHE:
             result = MeshDeform::pointCache( location, context );
             break;
-        case SW_MODIFIER_VERTEXANIM:
+        case SW_MODIFIER_VERTEX_ANIM:
             result = MeshDeform::vertexAnim( location, context );
             break;
         default:

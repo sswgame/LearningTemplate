@@ -171,7 +171,7 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_GAME_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave", SW_MODIFIER_DYNAMICRIPPLE );
+    SW_GAME_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave", SW_MODIFIER_DYNAMIC_RIPPLE );
 
     /**
      * @brief 바람에 흔들리는 나무처럼 높이의 제곱에 비례해 옆으로 휘는 모디파이어입니다.
@@ -214,5 +214,5 @@ namespace sw::editor
         uint32 _rootHeightParam;
     };
 
-    SW_GAME_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave", SW_MODIFIER_TREEBEND );
+    SW_GAME_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave", SW_MODIFIER_TREE_BEND );
 } // namespace sw::editor

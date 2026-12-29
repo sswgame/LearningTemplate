@@ -68,9 +68,9 @@ namespace sw
             record._id = pRecord[SW_GPU_MESSAGE_RECORD_ID];
             record._x  = pRecord[SW_GPU_MESSAGE_RECORD_X];
             record._y  = pRecord[SW_GPU_MESSAGE_RECORD_Y];
-            for ( uint32 argumentIndex = 0; argumentIndex < SW_GPU_MESSAGE_ARG_COUNT; ++argumentIndex )
+            for ( uint32 argumentIndex = 0; argumentIndex < SW_GPU_MESSAGE_ARGUMENT_COUNT; ++argumentIndex )
             {
-                record._arrArgument[argumentIndex] = pRecord[SW_GPU_MESSAGE_RECORD_ARG0 + argumentIndex];
+                record._arrArgument[argumentIndex] = pRecord[SW_GPU_MESSAGE_RECORD_ARGUMENT0 + argumentIndex];
             }
             result._listRecord.push_back( record );
         }

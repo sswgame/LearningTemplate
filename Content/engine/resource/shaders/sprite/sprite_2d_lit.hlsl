@@ -86,7 +86,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#if SW_VIEWMODE_SKIPS_LIGHTING
+#if SW_VIEW_MODE_SKIPS_LIGHTING
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     // 보기 모드(Unlit · Normals · Depth · Overdraw) — 2D 빛 없이 보기 모드의 색(뼈대의 SurfaceOutput::store 가 바꾼다).

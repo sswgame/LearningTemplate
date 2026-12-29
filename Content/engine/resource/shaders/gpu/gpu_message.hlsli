@@ -254,15 +254,15 @@ static void GPUMessage::write( GPUMessageContext context, uint messageID, uint4 
 {
     uint sequence = 0u;
     InterlockedAdd( g_GPUMessageRW[SW_GPU_MESSAGE_HEADER_COUNTER], 1u, sequence );
-    const uint base                                        = SW_GPU_MESSAGE_HEADER_UINTS + SW_GPU_MESSAGE_BUDGET_SLOTS + ( sequence % SW_GPU_MESSAGE_RING_CAPACITY ) * SW_GPU_MESSAGE_RECORD_UINTS;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ID]        = messageID;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_X]         = context._x;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_Y]         = context._y;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0]      = argumentBits.x;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 1u] = argumentBits.y;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 2u] = argumentBits.z;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 3u] = argumentBits.w;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_SEQUENCE]  = sequence + 1u;
+    const uint base                                             = SW_GPU_MESSAGE_HEADER_UINTS + SW_GPU_MESSAGE_BUDGET_SLOTS + ( sequence % SW_GPU_MESSAGE_RING_CAPACITY ) * SW_GPU_MESSAGE_RECORD_UINTS;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ID]             = messageID;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_X]              = context._x;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_Y]              = context._y;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARGUMENT0]      = argumentBits.x;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARGUMENT0 + 1u] = argumentBits.y;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARGUMENT0 + 2u] = argumentBits.z;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARGUMENT0 + 3u] = argumentBits.w;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_SEQUENCE]       = sequence + 1u;
 }
 
 /** @brief 틀린 검사를 기억합니다. 이미 기억한 것이 있으면 그대로 둔다. 첫 실패가 원인이고 뒤 실패는 대개 그 결과다. */

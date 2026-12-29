@@ -209,7 +209,7 @@ MaterialInterpolants VSMain( MaterialVertexInput input, SW_INSTANCE_SLOT_INPUT( 
     output.storeVaryings( context, worldPosition, clipPosition );
     output.storeVelocity( context, instanceSlot, clipPosition );
     SW_APPEARANCE_WRITE( output, Appearance::makeVarying( context._instance._appearance, context._instance._cameraFade ) )
-    SW_LODDEBUG_WRITE( output, instanceSlot )
+    SW_LOD_DEBUG_WRITE( output, instanceSlot )
     return output;
 }
 #endif // MATERIAL_DISPLACEMENT
@@ -278,7 +278,7 @@ float2 MaterialInterpolants::computeSurfaceVelocity()
 static PixelContext PixelContext::make( MaterialInterpolants input, bool bFrontFace )
 {
     PixelContext context;
-    context._lodEntry        = SW_LODDEBUG_READ( input );
+    context._lodEntry        = SW_LOD_DEBUG_READ( input );
     context._surfaceVelocity = input.computeSurfaceVelocity();
     context._position        = input._position;
     context._color           = input._color;
@@ -360,7 +360,7 @@ float4 PixelContext::computeSelectedLighting( MaterialSurface surface )
 {
     return surface._albedo;
 }
-    #elif SW_VIEWMODE_SKIPS_LIGHTING
+    #elif SW_VIEW_MODE_SKIPS_LIGHTING
 /** @brief 보기 모드 Unlit 등 — 조명 · 그림자를 컴파일 아웃하고 알베도 그대로. */
 float4 PixelContext::computeSelectedLighting( MaterialSurface surface )
 {

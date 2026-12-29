@@ -107,7 +107,7 @@ namespace sw::editor
         uint32 _clampDisplacementParam;
     };
 
-    SW_GAME_MESH_MODIFIER( DisplaceClampModifier, "displacelimits", "Displace Limits", "Surface", SW_MODIFIER_DISPLACELIMITS );
+    SW_GAME_MESH_MODIFIER( DisplaceClampModifier, "displacelimits", "Displace Limits", "Surface", SW_MODIFIER_DISPLACE_LIMITS );
 
     /**
      * @brief 기즈모 중심 둘레를 주축 방향으로 볼록(양수)하거나 오목(음수)하게 찌르는 모디파이어입니다.

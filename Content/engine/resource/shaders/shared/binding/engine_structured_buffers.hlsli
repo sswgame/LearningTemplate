@@ -32,7 +32,7 @@
     X( LightGrid, SW_SLOT_LIGHT_GRID_SRV, sizeof( uint32 ) )                       /* 뷰마다의 라이트 그리드 단어. CPU · GPU 생산자 공통 */ \
     X( LightProbes, SW_SLOT_LIGHT_PROBE_SRV, sizeof( float4 ) )                    /* 라이트 프로브 SH9(프로브 하나가 float4 일곱 개). 볼륨이 있는 프레임에만 걸고 프로브 볼륨 원소는 걸렸을 때만 읽는다 */ \
     X( SkinResultOffsets, SW_SLOT_SKIN_RESULT_OFFSET_SRV, 2 * sizeof( uint32 ) )   /* 스킨 칸 → (결과 시작, 변형한 LOD 단계의 첫 정점) 표 */ \
-    X( PreviousInstanceWorlds, SW_SLOT_PREV_INSTANCE_WORLD_SRV, sizeof( float4x4 ) ) /* 인스턴스마다의 지난 월드 행렬(binding.hlsli InstancePreviousWorld). 걸리지 않으면 지난 행렬이 이번 행렬이다(속도는 카메라 움직임뿐) */
+    X( PreviousInstanceWorlds, SW_SLOT_PREVIOUS_INSTANCE_WORLD_SRV, sizeof( float4x4 ) ) /* 인스턴스마다의 지난 월드 행렬(binding.hlsli InstancePreviousWorld). 걸리지 않으면 지난 행렬이 이번 행렬이다(속도는 카메라 움직임뿐) */
 
 // 번호 칸이 없는 버퍼 — 읽는 패스가 돌 때는 늘 걸려 있다. Materials 는 배치마다 바뀌어, 번호 칸을 두면 PassCB 를 배치마다 다시 올린다(FrameResourceRegistry::getNonMaterialVersion).
 #define SW_ENGINE_UNINDEXED_BUFFERS( X ) \

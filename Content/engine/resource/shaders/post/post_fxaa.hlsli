@@ -22,7 +22,7 @@ struct Fxaa
 };
 
 // FXAA 3.11 기본값(fxaaQualitySubpix · fxaaQualityEdgeThreshold · fxaaQualityEdgeThresholdMin).
-static const float kFxaaSubpix           = 0.75f;
+static const float kFxaaSubpixel         = 0.75f;
 static const float kFxaaEdgeThreshold    = 0.166f;
 static const float kFxaaEdgeThresholdMin = 0.0833f;
 // FXAA_QUALITY__PRESET 12 의 걸음(FXAA_QUALITY__P0 .. P4).
@@ -63,12 +63,12 @@ static float Fxaa::sampleLuma( float2 uv, float2 sourceTexel, float hdrExposure,
  */
 static float3 Fxaa::apply( float2 uv, float2 sourceTexel, float3 center, float hdrExposure, bool bLensSource )
 {
-    const float2 rcpFrame = sourceTexel / max( g_ViewRectScale.xy, 1e-4f );
-    const float  lumaM    = Fxaa::computeLuma( center, hdrExposure );
-    const float  lumaS    = Fxaa::sampleLuma( uv + float2( 0.0f, rcpFrame.y ), sourceTexel, hdrExposure, bLensSource );
-    const float  lumaE    = Fxaa::sampleLuma( uv + float2( rcpFrame.x, 0.0f ), sourceTexel, hdrExposure, bLensSource );
-    const float  lumaN    = Fxaa::sampleLuma( uv - float2( 0.0f, rcpFrame.y ), sourceTexel, hdrExposure, bLensSource );
-    const float  lumaW    = Fxaa::sampleLuma( uv - float2( rcpFrame.x, 0.0f ), sourceTexel, hdrExposure, bLensSource );
+    const float2 frameTexelSize = sourceTexel / max( g_ViewRectScale.xy, 1e-4f );
+    const float  lumaM          = Fxaa::computeLuma( center, hdrExposure );
+    const float  lumaS          = Fxaa::sampleLuma( uv + float2( 0.0f, frameTexelSize.y ), sourceTexel, hdrExposure, bLensSource );
+    const float  lumaE          = Fxaa::sampleLuma( uv + float2( frameTexelSize.x, 0.0f ), sourceTexel, hdrExposure, bLensSource );
+    const float  lumaN          = Fxaa::sampleLuma( uv - float2( 0.0f, frameTexelSize.y ), sourceTexel, hdrExposure, bLensSource );
+    const float  lumaW          = Fxaa::sampleLuma( uv - float2( frameTexelSize.x, 0.0f ), sourceTexel, hdrExposure, bLensSource );
 
     const float rangeMax = max( max( lumaN, lumaW ), max( lumaE, max( lumaS, lumaM ) ) );
     const float rangeMin = min( min( lumaN, lumaW ), min( lumaE, min( lumaS, lumaM ) ) );
@@ -76,45 +76,45 @@ static float3 Fxaa::apply( float2 uv, float2 sourceTexel, float3 center, float h
     float3      result   = center;
     SW_BRANCH if ( range >= max( kFxaaEdgeThresholdMin, rangeMax * kFxaaEdgeThreshold ) )
     {
-        const float lumaNW = Fxaa::sampleLuma( uv + float2( -rcpFrame.x, -rcpFrame.y ), sourceTexel, hdrExposure, bLensSource );
-        const float lumaSE = Fxaa::sampleLuma( uv + float2( rcpFrame.x, rcpFrame.y ), sourceTexel, hdrExposure, bLensSource );
-        const float lumaNE = Fxaa::sampleLuma( uv + float2( rcpFrame.x, -rcpFrame.y ), sourceTexel, hdrExposure, bLensSource );
-        const float lumaSW = Fxaa::sampleLuma( uv + float2( -rcpFrame.x, rcpFrame.y ), sourceTexel, hdrExposure, bLensSource );
+        const float lumaNorthWest = Fxaa::sampleLuma( uv + float2( -frameTexelSize.x, -frameTexelSize.y ), sourceTexel, hdrExposure, bLensSource );
+        const float lumaSouthEast = Fxaa::sampleLuma( uv + float2( frameTexelSize.x, frameTexelSize.y ), sourceTexel, hdrExposure, bLensSource );
+        const float lumaNorthEast = Fxaa::sampleLuma( uv + float2( frameTexelSize.x, -frameTexelSize.y ), sourceTexel, hdrExposure, bLensSource );
+        const float lumaSouthWest = Fxaa::sampleLuma( uv + float2( -frameTexelSize.x, frameTexelSize.y ), sourceTexel, hdrExposure, bLensSource );
 
         // 가로 · 세로 가장자리 세기(3x3 의 2 차 차분)로 탐색 방향을 고른다.
-        const float lumaNS    = lumaN + lumaS;
-        const float lumaWE    = lumaW + lumaE;
-        const float lumaNESE  = lumaNE + lumaSE;
-        const float lumaNWNE  = lumaNW + lumaNE;
-        const float lumaNWSW  = lumaNW + lumaSW;
-        const float lumaSWSE  = lumaSW + lumaSE;
-        const float edgeHorz  = abs( -2.0f * lumaW + lumaNWSW ) + abs( -2.0f * lumaM + lumaNS ) * 2.0f + abs( -2.0f * lumaE + lumaNESE );
-        const float edgeVert  = abs( -2.0f * lumaS + lumaSWSE ) + abs( -2.0f * lumaM + lumaWE ) * 2.0f + abs( -2.0f * lumaN + lumaNWNE );
-        const bool  bHorzSpan = edgeHorz >= edgeVert;
+        const float lumaNorthSouth   = lumaN + lumaS;
+        const float lumaWestEast     = lumaW + lumaE;
+        const float lumaEastCorners  = lumaNorthEast + lumaSouthEast;
+        const float lumaNorthCorners = lumaNorthWest + lumaNorthEast;
+        const float lumaWestCorners  = lumaNorthWest + lumaSouthWest;
+        const float lumaSouthCorners = lumaSouthWest + lumaSouthEast;
+        const float edgeHorizontal   = abs( -2.0f * lumaW + lumaWestCorners ) + abs( -2.0f * lumaM + lumaNorthSouth ) * 2.0f + abs( -2.0f * lumaE + lumaEastCorners );
+        const float edgeVertical     = abs( -2.0f * lumaS + lumaSouthCorners ) + abs( -2.0f * lumaM + lumaWestEast ) * 2.0f + abs( -2.0f * lumaN + lumaNorthCorners );
+        const bool  bHorizontalSpan  = edgeHorizontal >= edgeVertical;
 
         // 부분 픽셀 섞음 — 3x3 평균과 가운데의 차이를 범위로 나눈 값(FXAA subpix).
-        const float subpixA = ( lumaNS + lumaWE ) * 2.0f + lumaNWSW + lumaNESE;
-        const float subpixC = saturate( abs( subpixA * ( 1.0f / 12.0f ) - lumaM ) / range );
-        const float subpixF = ( -2.0f * subpixC + 3.0f ) * subpixC * subpixC;
-        const float subpixH = subpixF * subpixF * kFxaaSubpix;
+        const float subpixelA = ( lumaNorthSouth + lumaWestEast ) * 2.0f + lumaWestCorners + lumaEastCorners;
+        const float subpixelC = saturate( abs( subpixelA * ( 1.0f / 12.0f ) - lumaM ) / range );
+        const float subpixelF = ( -2.0f * subpixelC + 3.0f ) * subpixelC * subpixelC;
+        const float subpixelH = subpixelF * subpixelF * kFxaaSubpixel;
 
         // 가장자리에 수직인 두 이웃 중 기울기가 큰 쪽으로 반 텍셀 옮겨 가장자리 위에서 양쪽 끝을 찾는다.
-        const float  lumaNear     = bHorzSpan ? lumaN : lumaW;
-        const float  lumaFar      = bHorzSpan ? lumaS : lumaE;
+        const float  lumaNear     = bHorizontalSpan ? lumaN : lumaW;
+        const float  lumaFar      = bHorizontalSpan ? lumaS : lumaE;
         const float  gradientN    = lumaNear - lumaM;
         const float  gradientS    = lumaFar - lumaM;
         const bool   bPairN       = abs( gradientN ) >= abs( gradientS );
         const float  gradient     = max( abs( gradientN ), abs( gradientS ) );
-        const float  lengthSign   = ( bHorzSpan ? rcpFrame.y : rcpFrame.x ) * ( bPairN ? -1.0f : 1.0f );
+        const float  lengthSign   = ( bHorizontalSpan ? frameTexelSize.y : frameTexelSize.x ) * ( bPairN ? -1.0f : 1.0f );
         const float  lumaPairMean = ( ( bPairN ? lumaNear : lumaFar ) + lumaM ) * 0.5f;
-        const float2 offNP        = bHorzSpan ? float2( rcpFrame.x, 0.0f ) : float2( 0.0f, rcpFrame.y );
-        const float2 posB         = uv + ( bHorzSpan ? float2( 0.0f, lengthSign * 0.5f ) : float2( lengthSign * 0.5f, 0.0f ) );
+        const float2 offNP        = bHorizontalSpan ? float2( frameTexelSize.x, 0.0f ) : float2( 0.0f, frameTexelSize.y );
+        const float2 positionB    = uv + ( bHorizontalSpan ? float2( 0.0f, lengthSign * 0.5f ) : float2( lengthSign * 0.5f, 0.0f ) );
 
         const float gradientScaled = gradient * 0.25f;
-        float2      posN           = posB - offNP * kArrFxaaSearchStep[0];
-        float2      posP           = posB + offNP * kArrFxaaSearchStep[0];
-        float       lumaEndN       = Fxaa::sampleLuma( posN, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
-        float       lumaEndP       = Fxaa::sampleLuma( posP, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
+        float2      positionN      = positionB - offNP * kArrFxaaSearchStep[0];
+        float2      positionP      = positionB + offNP * kArrFxaaSearchStep[0];
+        float       lumaEndN       = Fxaa::sampleLuma( positionN, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
+        float       lumaEndP       = Fxaa::sampleLuma( positionP, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
         bool        bDoneN         = abs( lumaEndN ) >= gradientScaled;
         bool        bDoneP         = abs( lumaEndP ) >= gradientScaled;
         // 마지막 걸음(12 텍셀)은 옮기기만 하고 읽지 않는다 — 끝을 못 찾은 쪽의 짐작 거리다(FXAA 3.11 의 마지막 단계와 같다).
@@ -122,31 +122,31 @@ static float3 Fxaa::apply( float2 uv, float2 sourceTexel, float3 center, float h
         {
             if ( bDoneN && bDoneP )
                 break;
-            posN -= bDoneN ? float2( 0.0f, 0.0f ) : offNP * kArrFxaaSearchStep[step];
-            posP += bDoneP ? float2( 0.0f, 0.0f ) : offNP * kArrFxaaSearchStep[step];
+            positionN -= bDoneN ? float2( 0.0f, 0.0f ) : offNP * kArrFxaaSearchStep[step];
+            positionP += bDoneP ? float2( 0.0f, 0.0f ) : offNP * kArrFxaaSearchStep[step];
             if ( step + 1u == kFxaaSearchStepCount )
                 break;
             if ( bDoneN == false )
             {
-                lumaEndN = Fxaa::sampleLuma( posN, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
+                lumaEndN = Fxaa::sampleLuma( positionN, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
                 bDoneN   = abs( lumaEndN ) >= gradientScaled;
             }
             if ( bDoneP == false )
             {
-                lumaEndP = Fxaa::sampleLuma( posP, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
+                lumaEndP = Fxaa::sampleLuma( positionP, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
                 bDoneP   = abs( lumaEndP ) >= gradientScaled;
             }
         }
 
         // 가까운 끝까지의 거리로 가장자리를 가로지르는 비율을 정한다. 끝의 휘도 부호가 가운데와 같은 쪽이면 그 끝은 이 가장자리가 아니다.
-        const float  distanceN   = bHorzSpan ? uv.x - posN.x : uv.y - posN.y;
-        const float  distanceP   = bHorzSpan ? posP.x - uv.x : posP.y - uv.y;
+        const float  distanceN   = bHorizontalSpan ? uv.x - positionN.x : uv.y - positionN.y;
+        const float  distanceP   = bHorizontalSpan ? positionP.x - uv.x : positionP.y - uv.y;
         const bool   bLumaMBelow = lumaM - lumaPairMean < 0.0f;
         const bool   bDirectionN = distanceN < distanceP;
         const bool   bGoodSpan   = bDirectionN ? ( ( lumaEndN < 0.0f ) != bLumaMBelow ) : ( ( lumaEndP < 0.0f ) != bLumaMBelow );
         const float  pixelOffset = bGoodSpan ? 0.5f - min( distanceN, distanceP ) / ( distanceN + distanceP ) : 0.0f;
-        const float  offset      = max( pixelOffset, subpixH ) * lengthSign;
-        const float2 finalUV     = uv + ( bHorzSpan ? float2( 0.0f, offset ) : float2( offset, 0.0f ) );
+        const float  offset      = max( pixelOffset, subpixelH ) * lengthSign;
+        const float2 finalUV     = uv + ( bHorizontalSpan ? float2( 0.0f, offset ) : float2( offset, 0.0f ) );
         result                   = Fxaa::sampleColor( finalUV, sourceTexel, bLensSource );
     }
     return result;

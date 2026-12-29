@@ -45,5 +45,5 @@ namespace sw::editor
         uint32 _directionParam;
     };
 
-    SW_GAME_MESH_MODIFIER( SineBendModifier, "sinuscurve", "Sinus Curve", "Deform", SW_MODIFIER_SINUSCURVE );
+    SW_GAME_MESH_MODIFIER( SineBendModifier, "sinuscurve", "Sinus Curve", "Deform", SW_MODIFIER_SINUS_CURVE );
 } // namespace sw::editor

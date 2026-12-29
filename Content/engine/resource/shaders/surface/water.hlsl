@@ -233,7 +233,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#if SW_VIEWMODE_SKIPS_LIGHTING
+#if SW_VIEW_MODE_SKIPS_LIGHTING
 void computeWaterLighting( PixelContext context, float3 normal, float3 toView, float roughness, out float3 outBody, out float outSpecular )
 {
     // 보기 모드 Unlit — 물 색 그대로, 주광 반사 없음(하늘 반사 · 거품은 조명이 아니라 표면 색이라 남긴다).

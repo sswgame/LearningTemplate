@@ -47,7 +47,7 @@ namespace sw
         ShadedWireframe ENUMERATOR( DisplayName = "Shaded Wireframe" ),
         /**
          * @brief 그리는 인스턴스의 LOD 단계를 색으로 보인다(언리얼 Visualize LOD Coloration, 유니티 Scene 뷰 LOD 색). 0 초록 · 1 연두 · 2 노랑 · 3 주황 · 4 빨강 · 5 보라 · 6 파랑 · 7 청록이다.
-         * @details 컬링이 가시 목록 항목에 쓴 단계 번호(`gpu_cull.hlsl`)를 정점 단계가 픽셀로 넘긴다(binding.hlsli `SW_LODDEBUG_*`). 머티리얼 셰이더 경로의 메시만 읽고 그 밖의 셰이더는 회색이다.
+         * @details 컬링이 가시 목록 항목에 쓴 단계 번호(`gpu_cull.hlsl`)를 정점 단계가 픽셀로 넘긴다(binding.hlsli `SW_LOD_DEBUG_*`). 머티리얼 셰이더 경로의 메시만 읽고 그 밖의 셰이더는 회색이다.
          */
         LODLevel ENUMERATOR( DisplayName = "LOD Level" ),
         /**
@@ -160,23 +160,23 @@ namespace sw
     /** @brief 보기 모드 테이블입니다. 쿠커, PSO 변형, 툴바가 모두 이것을 읽습니다. 항목 순서가 열거값입니다. */
     inline constexpr auto kArrRenderViewModeInfo = EnumArray<RenderViewMode, RenderViewModeInfo>::makeKeyed( {
         {               RenderViewMode::Lit,                                                                               { nullptr, false, false, false, false }},
-        {             RenderViewMode::Unlit,                                                                 { "SW_VIEWMODE_UNLIT=1", false, false, false, false }},
+        {             RenderViewMode::Unlit,                                                                { "SW_VIEW_MODE_UNLIT=1", false, false, false, false }},
         {         RenderViewMode::Wireframe,                                                                                { nullptr, true, false, false, false }},
-        {           RenderViewMode::Normals,                                                                { "SW_VIEWMODE_NORMALS=1", false, false, true, false }},
-        {             RenderViewMode::Depth,                                                                  { "SW_VIEWMODE_DEPTH=1", false, false, true, false }},
-        {          RenderViewMode::Overdraw,                                                                { "SW_VIEWMODE_OVERDRAW=1", false, true, true, false }},
-        {      RenderViewMode::LightingOnly,                                                          { "SW_VIEWMODE_LIGHTINGONLY=1", false, false, false, false }},
-        {         RenderViewMode::Roughness,                                                              { "SW_VIEWMODE_ROUGHNESS=1", false, false, true, false }},
-        {          RenderViewMode::Metallic,                                                               { "SW_VIEWMODE_METALLIC=1", false, false, true, false }},
-        {           RenderViewMode::Mipmaps,                                                                { "SW_VIEWMODE_MIPMAPS=1", false, false, true, false }},
-        {   RenderViewMode::LightComplexity,                                                        { "SW_VIEWMODE_LIGHTCOMPLEXITY=1", false, false, true, false }},
-        {   RenderViewMode::ShadedWireframe,                                                             { "SW_VIEWMODE_WIREOVERLAY=1", true, false, false, true }},
-        {          RenderViewMode::LODLevel,                                                               { "SW_VIEWMODE_LODLEVEL=1", false, false, true, false }},
-        {       RenderViewMode::LODFadeCode,                                                                { "SW_VIEWMODE_LODFADE=1", false, false, true, false }},
+        {           RenderViewMode::Normals,                                                               { "SW_VIEW_MODE_NORMALS=1", false, false, true, false }},
+        {             RenderViewMode::Depth,                                                                 { "SW_VIEW_MODE_DEPTH=1", false, false, true, false }},
+        {          RenderViewMode::Overdraw,                                                               { "SW_VIEW_MODE_OVERDRAW=1", false, true, true, false }},
+        {      RenderViewMode::LightingOnly,                                                        { "SW_VIEW_MODE_LIGHTING_ONLY=1", false, false, false, false }},
+        {         RenderViewMode::Roughness,                                                             { "SW_VIEW_MODE_ROUGHNESS=1", false, false, true, false }},
+        {          RenderViewMode::Metallic,                                                              { "SW_VIEW_MODE_METALLIC=1", false, false, true, false }},
+        {           RenderViewMode::Mipmaps,                                                               { "SW_VIEW_MODE_MIPMAPS=1", false, false, true, false }},
+        {   RenderViewMode::LightComplexity,                                                      { "SW_VIEW_MODE_LIGHT_COMPLEXITY=1", false, false, true, false }},
+        {   RenderViewMode::ShadedWireframe,                                                           { "SW_VIEW_MODE_WIRE_OVERLAY=1", true, false, false, true }},
+        {          RenderViewMode::LODLevel,                                                             { "SW_VIEW_MODE_LOD_LEVEL=1", false, false, true, false }},
+        {       RenderViewMode::LODFadeCode,                                                              { "SW_VIEW_MODE_LOD_FADE=1", false, false, true, false }},
         {       RenderViewMode::MarkerSlots,                                                                               { nullptr, false, false, false, false }},
-        {       RenderViewMode::ShadingPath,                                                            { "SW_VIEWMODE_SHADINGPATH=1", false, false, true, false }},
-        {    RenderViewMode::ShadowCascades,                                                          { "SW_VIEWMODE_SHADOWCASCADE=1", false, false, true, false }},
-        {         RenderViewMode::BaseColor,                                                              { "SW_VIEWMODE_BASECOLOR=1", false, false, true, false }},
+        {       RenderViewMode::ShadingPath,                                                          { "SW_VIEW_MODE_SHADING_PATH=1", false, false, true, false }},
+        {    RenderViewMode::ShadowCascades,                                                        { "SW_VIEW_MODE_SHADOW_CASCADE=1", false, false, true, false }},
+        {         RenderViewMode::BaseColor,                                                            { "SW_VIEW_MODE_BASE_COLOR=1", false, false, true, false }},
         {  RenderViewMode::AmbientOcclusion,   { nullptr, false, false, false, false, RenderViewScreenBuffer::AmbientOcclusion, RenderViewModePass::ScreenBuffer }},
         {          RenderViewMode::Velocity,           { nullptr, false, false, false, false, RenderViewScreenBuffer::Velocity, RenderViewModePass::ScreenBuffer }},
         {RenderViewMode::PreTonemapHDRColor, { nullptr, false, false, false, false, RenderViewScreenBuffer::PreTonemapHDRColor, RenderViewModePass::ScreenBuffer }},

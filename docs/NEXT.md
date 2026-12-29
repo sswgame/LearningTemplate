@@ -58,6 +58,8 @@
   - (4) 임시 단언으로 상황 여섯을 확인한 뒤 갈라진 길 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 단언 셋을 한 커밋으로 지운다.
   - (5) 고를 수 있는 일: 로딩 화면이 PSO 를 기다리게 한다(`GameSceneSubsystem.cpp:81`).
 - `DelegateSubsystem` 을 `LambdaSubsystem` 으로, `DelegateGameInstanceSubsystem` 을 `LambdaGameInstanceSubsystem` 으로 개명하고, `DeclaredNameAccess` · `DeclaredNameResult` 를 `DeclaredName` 의 내부 형식으로 넣는다(사용자 결정 2026-12-30, `w-lambdasub` 가 하는 중).
+- 줄임말 `matgraph` 를 푼다: 생성 셰이더의 폴더 · 파일과 `.matgraph.xml` 에셋 형식 이름, 69 파일 149 곳이다. 에셋 형식 이름이 바뀌므로 데이터와 함께 옮긴다(`reports/w-naming.md`).
+- 낱말 린트가 셰이더의 파일 · 폴더 이름과 매크로 매개변수 이름을 보지 않는다. 매개변수 204 개는 지금 걸릴 것이 없고, 파일 · 폴더 이름은 `matgraph` 밖에 `cctv` · `ssgi` · `vsm` · `painterly` 를 표에 올려야 한다(`reports/w-naming.md`).
 - `Core/Process` 의 형식을 `Process` 의 내부 클래스나 `.cpp` 의 Internal 로 정리한다(사용자 결정 2026-12-30, `w-proctypes` 가 하는 중).
 - `SourcePathUtil.h` 에 박힌 폴더 이름을 고친다(사용자 승인 2026-12-30, `w-srcpath` 가 하는 중). 테스트 뿌리와 폴더 이름을 `Config/Build/DevFolders.json` 표로 모아 C++ · CMake · 파이썬이 함께 읽고, 헤더의 `static_assert` 40 여 줄은 단위 테스트로 옮긴다.
 - 상수 하나를 들려고 만든 형식을 없애고 관련된 형식의 `static constexpr` 로 옮긴다(사용자 결정 2026-12-30, 예: `Core/Path/PathKey.h` 의 `LowercaseFold` · `DiskCaseFold`. `w-constholder` 가 하는 중). 규칙은 CppStyle 「Constants」 에 적었다.

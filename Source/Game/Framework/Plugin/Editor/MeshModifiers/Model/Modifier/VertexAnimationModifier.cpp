@@ -66,5 +66,5 @@ namespace sw::editor
         uint32 _seedParam;
     };
 
-    SW_GAME_MESH_MODIFIER( VertexAnimationModifier, "vertexanim", "Vertex Anim", "Animation", SW_MODIFIER_VERTEXANIM );
+    SW_GAME_MESH_MODIFIER( VertexAnimationModifier, "vertexanim", "Vertex Anim", "Animation", SW_MODIFIER_VERTEX_ANIM );
 } // namespace sw::editor

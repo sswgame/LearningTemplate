@@ -49,7 +49,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
 static const float kConeScaleTolerance = 1.0e-3f;
 
 /** @brief 월드 구가 절두체 안에 걸치면 true 입니다. */
-bool isSphereInFrustum( float3 center, float radius )
+bool overlapsFrustum( float3 center, float radius )
 {
     SW_UNROLL for ( uint planeIndex = 0u; planeIndex < 6u; ++planeIndex )
     {
@@ -94,7 +94,7 @@ bool isMeshletVisible( InstanceData instance, GPUMeshlet meshlet )
                                           max( dot( instance._world[1].xyz, instance._world[1].xyz ), dot( instance._world[2].xyz, instance._world[2].xyz ) ) ) );
     const float3 worldCenter = mul( float4( meshlet._center, 1.0f ), instance._world ).xyz;
     const float  worldRadius = meshlet._radius * maxScale;
-    if ( isSphereInFrustum( worldCenter, worldRadius ) == false )
+    if ( overlapsFrustum( worldCenter, worldRadius ) == false )
         return false;
     if ( isBackfacing( instance, meshlet, worldCenter, worldRadius ) )
         return false;

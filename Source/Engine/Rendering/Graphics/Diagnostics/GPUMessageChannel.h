@@ -46,7 +46,7 @@ namespace sw
         uint32 _id{ 0 };
         uint32 _x{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 x 또는 스레드 · 정점 · 프리미티브 번호
         uint32 _y{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 y 또는 번호의 종류(`SW_GPU_MESSAGE_NO_COORD` = 스레드, `SW_GPU_MESSAGE_Y_VERTEX`, `SW_GPU_MESSAGE_Y_PRIMITIVE`)
-        uint32 _arrArgument[SW_GPU_MESSAGE_ARG_COUNT]{};
+        uint32 _arrArgument[SW_GPU_MESSAGE_ARGUMENT_COUNT]{};
 
         /** @brief 기록을 낸 곳을 로그에 실을 글("pixel 3,4" · "vertex 7" …)로 @p pOut 에 씁니다(넘치면 자른다). */
         void formatLocation( utf8* pOut, uint32 capacity ) const;
@@ -89,7 +89,7 @@ namespace sw
 
     static_assert( SW_GPU_MESSAGE_BUFFER_UINTS == SW_GPU_MESSAGE_HEADER_UINTS + SW_GPU_MESSAGE_BUDGET_SLOTS + SW_GPU_MESSAGE_RING_CAPACITY * SW_GPU_MESSAGE_RECORD_UINTS, "메시지 버퍼 크기가 배치와 다르다" );
     static_assert( SW_GPU_MESSAGE_CONTROL_UINTS == ( SW_GPU_MESSAGE_HEADER_UINTS - 1 ) + SW_GPU_MESSAGE_BUDGET_SLOTS, "제어 구간은 머리 [1..7] 과 예산 칸 전부다" );
-    static_assert( SW_GPU_MESSAGE_RECORD_ARG0 + SW_GPU_MESSAGE_ARG_COUNT == SW_GPU_MESSAGE_RECORD_SEQUENCE && SW_GPU_MESSAGE_RECORD_SEQUENCE + 1 == SW_GPU_MESSAGE_RECORD_UINTS, "기록 칸 배치가 크기와 다르다" );
+    static_assert( SW_GPU_MESSAGE_RECORD_ARGUMENT0 + SW_GPU_MESSAGE_ARGUMENT_COUNT == SW_GPU_MESSAGE_RECORD_SEQUENCE && SW_GPU_MESSAGE_RECORD_SEQUENCE + 1 == SW_GPU_MESSAGE_RECORD_UINTS, "기록 칸 배치가 크기와 다르다" );
 
     static_assert( SW_GPU_MESSAGE_Y_PRIMITIVE < SW_GPU_MESSAGE_Y_VERTEX && SW_GPU_MESSAGE_Y_VERTEX < SW_GPU_MESSAGE_NO_COORD, "isPixel 은 가장 작은 종류 표지와 견준다" );
 

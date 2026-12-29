@@ -30,7 +30,7 @@ namespace
     float2 computeLUTUV( const float3& color, uint32 lutSize, uint32 slice )
     {
         const float32 size = static_cast<float32>( lutSize );
-        return float2{ shadermath::PostGradeMath::computeLUTU( color._x, size, static_cast<float32>( slice ) ), shadermath::PostGradeMath::computeLUTV( color._y, size ) };
+        return float2{ shadermath::PostGradeMath::computeLUTCoordinateU( color._x, size, static_cast<float32>( slice ) ), shadermath::PostGradeMath::computeLUTCoordinateV( color._y, size ) };
     }
 } // namespace
 

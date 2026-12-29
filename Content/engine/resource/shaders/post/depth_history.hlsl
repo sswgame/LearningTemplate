@@ -24,7 +24,7 @@ static uint SurfaceRotation::getQuarterTurns()
 // 여기서 원본의 행을 뒤집어 히스토리를 D3D 순서로 만든다(GL 에서만 깊이 충돌이 안 닿던 결함 — 입자가 바닥 아래로 떨어져 빛이 사라졌다).
 int findSourceRow( int row )
 {
-    return int( Bindless::getEngineTextureSize( SW_ROOT( g_DepthHistorySource ), SW_EMU_SLOT_SceneDepth ).y ) - 1 - row;
+    return int( Bindless::getEngineTextureSize( SW_ROOT( g_DepthHistorySource ), SW_EMULATION_SLOT_SceneDepth ).y ) - 1 - row;
 }
 #else
 int findSourceRow( int row )
@@ -37,6 +37,6 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     int2 texel        = int2( input._position.xy );
     texel.y           = findSourceRow( texel.y );
-    const float depth = Bindless::loadEngineTexel( SW_ROOT( g_DepthHistorySource ), SW_EMU_SLOT_SceneDepth, texel ).r;
+    const float depth = Bindless::loadEngineTexel( SW_ROOT( g_DepthHistorySource ), SW_EMULATION_SLOT_SceneDepth, texel ).r;
     return float4( depth, 0.0f, 0.0f, 1.0f );
 }

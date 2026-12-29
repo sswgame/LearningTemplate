@@ -19,6 +19,6 @@ static uint SurfaceRotation::getQuarterTurns()
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
-    const float4 texel = Bindless::sampleIndexLevelZero( SW_ROOT( g_Root )._textureIndex, SW_EMU_SLOT_WaterRipple, float2( 0.5f, 0.5f ) );
+    const float4 texel = Bindless::sampleIndexLevelZero( SW_ROOT( g_Root )._textureIndex, SW_EMULATION_SLOT_WaterRipple, float2( 0.5f, 0.5f ) );
     return SW_ROOT( g_Root )._color + g_RHIContractValues[0] + texel;
 }

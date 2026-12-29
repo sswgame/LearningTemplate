@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Iterator, NamedTuple, Sequence
 
-from common.cpp_text import find_param_list_end, get_line_of, match_brace, strip_comments_and_strings
+from common.cpp_text import CPP_IDENTIFIER, find_param_list_end, get_line_of, match_brace, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES
 from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_ROOT, THIRD_PARTY_FOLDER
@@ -424,6 +424,8 @@ ALIAS_DECLARATION = re.compile(r"\busing\s+([A-Za-z_]\w*)\s*=|\btypedef\b[^;{}]*
 MACRO_DECLARATION = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)", re.M)
 FUNCTION_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+((?:[A-Za-z_]\w*::)*)~?([A-Za-z_]\w*)\s*\(")
 VARIABLE_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+([A-Za-z_]\w*)\s*(?=[;=\{\[,\)]|:(?!:))")
+#: 구조적 바인딩 `auto& [ key, value ] = …` · `for ( auto [ a, b ] : … )` — 이름 앞이 형식이 아니라 `[` · `,` 라 `VARIABLE_DECLARATION` 이 놓친다
+STRUCTURED_BINDING = re.compile(r"\bauto\s*(?:const\s*)?&{0,2}\s*\[([\w\s,]+)\]\s*(?=[=:{(])")
 MACRO_NAME = re.compile(r"[A-Z0-9_]+")
 LETTERS = re.compile(r"[A-Za-z]+")
 # 선언 앞 낱말로 받지 않는 것 — `NOT_NAME` 에서 선언 앞에 올 수 있는 한정어를 뺀다
@@ -469,6 +471,8 @@ def collect_declarations(code: str) -> list[tuple[str, str]]:
         if before not in NOT_BEFORE_VARIABLE and name not in NOT_NAME \
                 and MACRO_NAME.fullmatch(name) is None:
             list_declaration.append((_classify_variable(name), name))
+    for match in STRUCTURED_BINDING.finditer(code):
+        list_declaration += [(_classify_variable(name), name) for name in CPP_IDENTIFIER.findall(match.group(1))]
     return list_declaration
 
 
@@ -577,9 +581,11 @@ def _is_tool_script(path: str) -> bool:
 
 
 def list_path_names(path: str) -> list[tuple[str, str]]:
-    """경로의 (file · folder, 이름) — Source 의 모든 파일과 스크립트."""
+    """경로의 (file · folder, 이름) — Source 의 모든 파일과 스크립트, 애드온의 패키지 폴더 · 모듈 파일."""
     if path.startswith(CODE_ROOTS):
         return collect_path_names(path)
+    if _is_tool_script(path):
+        return collect_path_names(path, 3)   # `Tools/DCC/<프로그램>/` 아래만 — 프로그램 폴더 이름(Blender)은 바깥 것이다
     if _is_script(path):
         return [(category, name) for category, name in collect_path_names(path, 2 if path.startswith((".claude/", SCRIPT_TEST_ROOT)) else 1) if name != "CMakeLists"]
     return []

@@ -532,7 +532,7 @@ namespace sw
 
         if ( constants.isDirty() == false || _pDevice->ensureRootConstantUbo( point ) == false )
             return;
-        // GL 에는 루트 상수가 없다 — 계약 슬롯(b SW_SLOT_ROOT_CB_EMUL → UBO binding, SW_ROOT_CONSTANTS_BEGIN)의 작은 UBO 로 흉내 낸다. 바인드 포인트마다 따로다.
+        // GL 에는 루트 상수가 없다 — 계약 슬롯(b SW_SLOT_ROOT_CB_EMULATION → UBO binding, SW_ROOT_CONSTANTS_BEGIN)의 작은 UBO 로 흉내 낸다. 바인드 포인트마다 따로다.
         const GLuint ubo = _pDevice->_arrRootConstantUbo[static_cast<uint32>( point )];
         glNamedBufferSubData( ubo, 0, static_cast<GLsizeiptr>( sizeof( constants._arrDword ) ), constants._arrDword ); // 초기화가 GL 4.5 함수를 확인했다
         glBindBufferBase( GL_UNIFORM_BUFFER, shaderslot::kRootConstantEmulationSlot, ubo );

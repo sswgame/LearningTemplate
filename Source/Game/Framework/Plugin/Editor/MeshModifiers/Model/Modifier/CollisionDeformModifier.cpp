@@ -92,5 +92,5 @@ namespace sw::editor
         uint32 _softnessParam;
     };
 
-    SW_GAME_MESH_MODIFIER( CollisionDeformModifier, "collisiondeform", "Collision Deform", "Data", SW_MODIFIER_COLLISIONDEFORM );
+    SW_GAME_MESH_MODIFIER( CollisionDeformModifier, "collisiondeform", "Collision Deform", "Data", SW_MODIFIER_COLLISION_DEFORM );
 } // namespace sw::editor

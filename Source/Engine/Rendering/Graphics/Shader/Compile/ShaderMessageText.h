@@ -40,7 +40,7 @@ namespace sw
         /** @brief 번호에 든 심각도입니다. 글을 찾지 못한 번호에도 쓸 수 있다. */
         [[nodiscard]] static LogLevel getSeverity( uint32 id );
 
-        /** @brief 인자 비트 @p pArgument(`SW_GPU_MESSAGE_ARG_COUNT` 칸)를 서식에 채워 @p pOut 에 씁니다(할당 없음, 넘치면 자른다). */
+        /** @brief 인자 비트 @p pArgument(`SW_GPU_MESSAGE_ARGUMENT_COUNT` 칸)를 서식에 채워 @p pOut 에 씁니다(할당 없음, 넘치면 자른다). */
         void format( const uint32* pArgument, utf8* pOut, uint32 capacity ) const;
 
         /** @brief DDC 항목의 서술입니다. 번호 하나에 항목 하나다. */
