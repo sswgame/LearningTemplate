@@ -306,13 +306,13 @@ namespace sw::editor
         };
 
         /**
-         * @class AnimationPreview
+         * @class AnimationPlayback
          * @brief 고른 애니메이션과 재생 조작입니다. 재생기는 화면의 것이라 부를 때마다 받는다.
          */
-        class AnimationPreview
+        class AnimationPlayback
         {
         public:
-            AnimationPreview();
+            AnimationPlayback();
 
             bool   isPaused() const { return _bPaused; }
             uint8& editLoop() { return _bLoop; }
@@ -384,7 +384,7 @@ namespace sw::editor
         string                            _error;               ///< 마지막으로 열지 못한 까닭
         string                            _language;            ///< 고른 언어 코드. 빈 값 = 게임 언어 그대로
         ViewParams                        _viewParams;
-        AnimationPreview                  _animation;
+        AnimationPlayback                 _animation;
         UIViewport                        _viewport;
         UIPointerState                    _pointer;        ///< 입력 흉내의 포인터 상태(미리보기 트리 하나만 본다)
         UIPreviewPointerTracker           _pointerTracker; ///< 입력 흉내의 포인터 판단(누른 버튼 · 안에 있음 · 마지막 위치)

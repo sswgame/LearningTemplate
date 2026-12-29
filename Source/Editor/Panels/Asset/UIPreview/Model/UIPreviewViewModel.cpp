@@ -928,9 +928,9 @@ namespace sw::editor
     }
 
     // ------------------------------------------------------------------------------
-    // AnimationPreview
+    // AnimationPlayback
     // ------------------------------------------------------------------------------
-    UIPreviewViewModel::AnimationPreview::AnimationPreview()
+    UIPreviewViewModel::AnimationPlayback::AnimationPlayback()
         : _name{}
         , _scrubTime{}
         , _bLoop{ SW_FALSE }
@@ -938,13 +938,13 @@ namespace sw::editor
     {
     }
 
-    void UIPreviewViewModel::AnimationPreview::resetPlayback()
+    void UIPreviewViewModel::AnimationPlayback::resetPlayback()
     {
         _bPaused   = SW_FALSE;
         _scrubTime = Duration{};
     }
 
-    const hashed_string& UIPreviewViewModel::AnimationPreview::sync( const UIAnimationPlayer& player )
+    const hashed_string& UIPreviewViewModel::AnimationPlayback::sync( const UIAnimationPlayer& player )
     {
         const vector<UIAnimation>& listAnimation = player.getAnimations();
         if ( listAnimation.empty() )
@@ -954,7 +954,7 @@ namespace sw::editor
         return _name;
     }
 
-    void UIPreviewViewModel::AnimationPreview::choose( UIAnimationPlayer& player, const hashed_string& name )
+    void UIPreviewViewModel::AnimationPlayback::choose( UIAnimationPlayer& player, const hashed_string& name )
     {
         player.stopAll();
         _name      = name;
@@ -962,25 +962,25 @@ namespace sw::editor
         _scrubTime = Duration{};
     }
 
-    void UIPreviewViewModel::AnimationPreview::play( UIAnimationPlayer& player )
+    void UIPreviewViewModel::AnimationPlayback::play( UIAnimationPlayer& player )
     {
         _bPaused = SW_FALSE;
         (void)player.play( _name, 1.0f, _bLoop == SW_TRUE ? 0u : 1u );
     }
 
-    bool UIPreviewViewModel::AnimationPreview::isActive( const UIAnimationPlayer& player ) const
+    bool UIPreviewViewModel::AnimationPlayback::isActive( const UIAnimationPlayer& player ) const
     {
         float32 time{ 0.0f };
         float32 duration{ 0.0f };
         return player.tryGetPlaybackTime( _name, time, duration );
     }
 
-    bool UIPreviewViewModel::AnimationPreview::tryGetPlaybackTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration ) const
+    bool UIPreviewViewModel::AnimationPlayback::tryGetPlaybackTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration ) const
     {
         return player.tryGetPlaybackTime( _name, outTime, outDuration );
     }
 
-    void UIPreviewViewModel::AnimationPreview::togglePause( UIAnimationPlayer& player )
+    void UIPreviewViewModel::AnimationPlayback::togglePause( UIAnimationPlayer& player )
     {
         if ( isActive( player ) == false )
             return; // 떠 있지 않은 애니메이션에는 멈출 것이 없다 — 표시만 "Resume" 으로 바뀌었다
@@ -988,13 +988,13 @@ namespace sw::editor
         player.setPaused( _name, _bPaused );
     }
 
-    void UIPreviewViewModel::AnimationPreview::stop( UIAnimationPlayer& player )
+    void UIPreviewViewModel::AnimationPlayback::stop( UIAnimationPlayer& player )
     {
         player.stop( _name );
         _bPaused = SW_FALSE;
     }
 
-    bool UIPreviewViewModel::AnimationPreview::readTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration )
+    bool UIPreviewViewModel::AnimationPlayback::readTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration )
     {
         outTime            = 0.0f;
         outDuration        = 0.0f;
@@ -1010,7 +1010,7 @@ namespace sw::editor
         return false;
     }
 
-    void UIPreviewViewModel::AnimationPreview::scrub( UIAnimationPlayer& player, float32 seconds )
+    void UIPreviewViewModel::AnimationPlayback::scrub( UIAnimationPlayer& player, float32 seconds )
     {
         _scrubTime = Duration::fromSeconds( seconds );
         _bPaused   = SW_TRUE;

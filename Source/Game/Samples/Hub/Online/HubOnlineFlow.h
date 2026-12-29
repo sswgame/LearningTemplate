@@ -198,10 +198,10 @@ namespace sw
     private:
         friend struct HubOnlineFlowTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        class LobbyFlow;
-        class MatchFlow;
-        class PeopleFlow;
-        class MailFlow;
+        class Lobby;
+        class MatchSession;
+        class Social;
+        class Mailbox;
 
         void onScoreSubmitted( const OnlineResult<LeaderboardSubmitReply>& result );
         void onTopKills( const OnlineResult<LeaderboardEntriesReply>& result );
@@ -210,7 +210,7 @@ namespace sw
         /**
          * @brief 잃은 허브에 다시 붙을지입니다 — 시간 초과 · 줄 넘침(회선 · 서버가 죽음, 앱이 멈춘 동안 밀림)과 서버 재시작이면 붙고, 점검 · 운영자 종료 · 추방이면 붙지 않습니다.
          * @details 까닭 없이 서버가 닫은 것(`Remote`)은 추방이나 같은 계정의 다른 접속일 수 있다 — 저절로 다시 붙으면 두 쪽이 서로 밀어낸다.
-         *          상태 없는 판정이라 `MatchFlow`(.cpp) 대신 여기 둔다 — 단위 테스트가 부른다.
+         *          상태 없는 판정이라 `MatchSession`(.cpp) 대신 여기 둔다 — 단위 테스트가 부른다.
          */
         static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification );
 
@@ -223,10 +223,10 @@ namespace sw
         LoginServiceResult                      _lastAccountResult;
         shared_ptr<const OfferCatalog>          _offers;          ///< 상점 상품(처음 상점을 열 때 읽는다)
         unique_ptr<EconomyShopPurchaseProvider> _shopProvider;    ///< 상점 화면의 온라인 공급자(`findShopProvider`)
-        unique_ptr<LobbyFlow>                   _lobbyFlow;       ///< 든 로비와 로비 요청
-        unique_ptr<MatchFlow>                   _matchFlow;       ///< 매치 세션의 걸음(`_lobbyFlow` · `_sessionKick` 을 빌린다)
-        unique_ptr<PeopleFlow>                  _peopleFlow;      ///< 친구 · 길드 · 거래
-        unique_ptr<MailFlow>                    _mailFlow;        ///< 우편 · 소포 · 창고
+        unique_ptr<Lobby>                       _pLobby;          ///< 든 로비와 로비 요청
+        unique_ptr<MatchSession>                _pMatchSession;   ///< 매치 세션의 걸음(`_pLobby` · `_sessionKick` 을 빌린다)
+        unique_ptr<Social>                      _pSocial;         ///< 친구 · 길드 · 거래
+        unique_ptr<Mailbox>                     _pMailbox;        ///< 우편 · 소포 · 창고
         uint32                                  _accountRevision; ///< 마지막으로 본 `AccountClient::getAccountRevision`
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;
